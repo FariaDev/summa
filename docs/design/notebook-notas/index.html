@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notebook com notas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&family=STIX+Two+Text:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: mock de produto, a própria Mesa
+   IDEA a aba Notebook da Mesa, agora com Revisão e Notas lado a lado
+   PICTURE a janela da Mesa inteira, aberta numa nota de Matemática Discreta
+   COLOUR tokens do desk/style.css (cinzas neutros, acento grafite)
+   TYPE IBM Plex Sans na UI, STIX Two Text no título da nota, Plex Mono no caminho
+   LAYOUT janela no topo; abaixo, o cartão do chat e as decisões em duas colunas */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#161616);--surface:light-dark(#ffffff,#161616);--stage:light-dark(#f4f4f4,#262626);
+ --fg:light-dark(#161616,#f4f4f4);--fg-strong:light-dark(#0e0e0e,#ffffff);--muted:light-dark(#525252,#c6c6c6);--faint:light-dark(#6f6f6f,#a8a8a8);
+ --border:light-dark(#e0e0e0,#393939);--hover:light-dark(#e8e8e8,#333333);--selected:light-dark(#dedede,#393939);
+ --accent-fill:light-dark(#303030,#e6e6e6);--accent-text:light-dark(#303030,#e6e6e6);--accent-fg:light-dark(#ffffff,#161616);
+ --success-text:light-dark(#1a7f37,#42be65);--code:light-dark(#f4f4f4,#262626);--page:light-dark(#f4f4f4,#0e0e0e);
+ --serif:"STIX Two Text",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,monospace;
+ --fs-sm:12px;--fs-md:13px;--fs-lg:14px;--fs-2xl:18px;--fs-3xl:22px;--r-sm:4px;--r-md:8px;--bar:40px;--pad:16px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:transparent;color:var(--fg);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent-text);outline-offset:1px}
+.wrap{max-width:1240px;margin:0 auto;padding:8px 0 16px}
+h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:600;color:var(--fg-strong)}
+.lede{margin:0 0 20px;color:var(--muted);max-width:68ch}
+.win{border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:var(--bg);box-shadow:0 16px 48px -24px rgb(0 0 0/.35);display:flex;flex-direction:column;height:600px}
+.top{height:44px;flex:none;display:flex;align-items:stretch;gap:4px;padding:0 12px;border-bottom:1px solid var(--border)}
+.brand{align-self:center;font-family:var(--serif);font-size:22px;padding-right:10px}
+.tabs{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none}
+.tab{border:0;background:none;padding:0 12px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tab:hover{background:var(--hover)}
+.tab.on{color:var(--fg);font-weight:500;border-bottom-color:var(--accent-fill)}
+.badge{font-size:var(--fs-sm);background:var(--stage);border-radius:var(--r-sm);padding:0 6px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:var(--bar);flex:none;display:flex;align-items:center;gap:12px;padding:0 8px 0 var(--pad);border-bottom:1px solid var(--border)}
+.bar h2{margin:0;font-size:var(--fs-md);font-weight:600;color:var(--fg-strong);white-space:nowrap}
+.course{font-size:var(--fs-md);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{margin-left:auto;display:flex;border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;gap:2px;flex:none}
+.seg button{border:0;background:none;height:26px;padding:0 10px;border-radius:2px;font-size:var(--fs-md);color:var(--muted);display:flex;gap:6px;align-items:center}
+.seg button[aria-selected=true]{background:var(--selected);color:var(--fg);font-weight:500}
+.close{border:0;background:none;width:32px;height:32px;font-size:18px;color:var(--muted);border-radius:var(--r-sm)}
+.close:hover{background:var(--hover)}
+.view{flex:1;min-height:0;display:grid;grid-template-columns:clamp(220px,30%,320px) minmax(0,1fr)}
+.list{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+.find{margin:10px var(--pad) 4px;height:32px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);padding:0 10px;font:inherit;font-size:var(--fs-md);color:var(--fg)}
+.rows{overflow:auto;padding-bottom:8px}
+.grp{margin:0;padding:12px var(--pad) 4px;font-size:var(--fs-sm);font-weight:600;color:var(--faint)}
+.row{display:flex;flex-direction:column;gap:2px;width:100%;border:0;background:none;text-align:left;padding:8px var(--pad)}
+.row:hover{background:var(--hover)}
+.row[aria-current=true]{background:var(--selected)}
+.rt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm{font-size:var(--fs-sm);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader{overflow:auto;padding:24px clamp(16px,4vw,40px) 32px;display:flex;flex-direction:column;gap:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts button{height:30px;padding:0 12px;border:0;border-radius:var(--r-sm);background:transparent;font-size:var(--fs-md)}
+.acts button:hover{background:var(--hover)}
+.acts .primary{background:var(--accent-fill);color:var(--accent-fg);font-weight:600}
+.acts .sp{flex:1}
+.path{border:0;background:none;padding:0;text-align:left;text-decoration:underline dotted;font-family:var(--mono);font-size:var(--fs-sm);color:var(--faint);overflow-wrap:anywhere}
+.doc{max-width:68ch}
+.doc h3{font-family:var(--serif);font-weight:500;font-size:var(--fs-3xl);line-height:1.25;margin:0 0 10px;color:var(--fg-strong)}
+.doc h4{font-size:15px;margin:22px 0 6px;color:var(--fg-strong)}
+.doc p,.doc li{color:var(--fg);line-height:1.6}
+.doc .src{color:var(--muted);font-size:var(--fs-lg)}
+.doc hr{border:0;border-top:1px solid var(--border);margin:18px 0}
+.doc code{font-family:var(--mono);background:var(--code);padding:1px 4px;border-radius:var(--r-sm);font-size:.92em}
+.empty{grid-column:1/-1;align-self:center;justify-self:center;width:min(420px,90%);display:flex;flex-direction:column;gap:12px}
+.empty b{font-family:var(--serif);font-weight:500;font-size:var(--fs-3xl);color:var(--fg-strong)}
+.empty p{margin:0;color:var(--muted)}
+.below{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;margin-top:28px}
+.panel{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:18px 20px}
+.panel h2{margin:0 0 12px;font-size:var(--fs-2xl);font-weight:600;color:var(--fg-strong)}
+.card{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--stage);padding:14px}
+.card .lbl{font-size:var(--fs-sm);font-weight:600;color:var(--faint)}
+.card .t{font-weight:600;margin:6px 0 8px}
+.card pre{margin:0;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px;font-family:var(--mono);font-size:12px;white-space:pre-wrap;max-height:84px;overflow:hidden}
+.saved{margin:10px 0 0;font-size:var(--fs-md);color:var(--success-text);display:flex;flex-wrap:wrap;gap:4px 10px}
+.saved button{border:0;background:none;padding:0;color:var(--accent-text);text-decoration:underline;font-size:var(--fs-md)}
+.was{margin:8px 0 0;font-size:var(--fs-sm);color:var(--faint)}
+ol.dec{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+ol.dec li{line-height:1.5}
+ol.dec b{color:var(--fg-strong)}
+.note{margin:14px 0 0;font-size:var(--fs-sm);color:var(--faint)}
+@media(max-width:720px){.view{grid-template-columns:1fr}.list{border-right:0;border-bottom:1px solid var(--border);max-height:190px}.below{grid-template-columns:1fr}.course{display:none}}
+@media(max-width:480px){.win{height:auto}.reader{overflow:visible}.seg button{padding:0 8px}}
+@media(prefers-reduced-motion:no-preference){.reader>*{animation:in .18s cubic-bezier(.22,.61,.36,1)}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Notas dentro do Notebook</h1>
+<p class="lede">A aba Notebook ganha duas vistas: Revisão (o caderno de hoje) e Notas (os <code>.md</code> que o tutor sugeriu e você guardou). As notas continuam no vault; a Mesa só lê a pasta <code>Notas/</code> da matéria.</p>
+
+<div class="win" role="img" aria-label="Mock da janela da Mesa">
+ <div class="top">
+  <span class="brand" aria-hidden="true">∫</span>
+  <div class="tabs" role="tablist">
+   <button class="tab" role="tab">Calculus II</button>
+   <button class="tab" role="tab">Discrete Math</button>
+   <button class="tab" role="tab">Linear Algebra</button>
+   <button class="tab on" role="tab" aria-selected="true">Notebook <span class="badge" id="badge">0</span></button>
+  </div>
+ </div>
+ <div class="bar">
+  <h2>Notebook</h2>
+  <span class="course">Discrete Math</span>
+  <div class="seg" role="tablist" aria-label="Vista do Notebook">
+   <button id="seg-review" role="tab" aria-selected="false">Review <span class="badge">0</span></button>
+   <button id="seg-notes" role="tab" aria-selected="true">Notes <span class="badge" id="nnotes">4</span></button>
+  </div>
+  <button class="close" aria-label="Close notebook">×</button>
+ </div>
+ <div class="view" id="view"></div>
+</div>
+
+<div class="below">
+ <section class="panel">
+  <h2>No chat, depois de guardar</h2>
+  <div class="card">
+   <div class="lbl">Suggested note</div>
+   <div class="t">Contagem - erros comuns</div>
+   <pre># Contagem: erros comuns
+
+Fontes: *Apostila de Combinatória* …</pre>
+   <p class="saved">Saved to Notas/Contagem - erros comuns-2.md. <button id="open-from-chat">Open in Notebook</button></p>
+  </div>
+  <p class="was">O link abre o Notebook na vista Notes, com a nota selecionada.</p>
+ </section>
+ <section class="panel">
+  <h2>O que muda</h2>
+  <ol class="dec">
+   <li><b>Notes ao lado de Review.</b> O mesmo Notebook, um alternador no cabeçalho. O número da aba continua sendo só o que vence hoje: nota não vence.</li>
+   <li><b>Fonte é o vault.</b> A lista lê <code>Obsidian Vault/Courses/Discrete Math/Notas/*.md</code> da matéria atual, a mesma pasta que o funil de <code>course-notes.cjs</code> já grava. Nota criada à mão no Obsidian também aparece.</li>
+   <li><b>Só leitura na Mesa.</b> Editar é no Obsidian. A Mesa não reescreve o arquivo, então não disputa o vault com ele. O caminho abre a pasta.</li>
+   <li><b>Ações que ligam ao estudo.</b> Ask tutor anexa a nota no composer; Make review card abre o diálogo Guardar para revisar com o trecho.</li>
+   <li><b>Cópias -2, -3.</b> Ficam visíveis como notas separadas, com a data, para você decidir no Obsidian qual manter.</li>
+  </ol>
+ </section>
+</div>
+<p class="note">Conteúdo de exemplo: notas, datas e matérias são inventadas.</p>
+</div>
+
+<script>
+{
+const notes=[
+ {id:'n1',grp:'This week',title:'Contagem - erros comuns-2',meta:'Today 14:32 · from chat “Contagem”',file:'Contagem - erros comuns-2.md',
+  body:`<h3>Contagem: erros comuns</h3>
+<p class="src">Fontes: <i>Apostila de Combinatória</i> (princípio da multiplicação, princípio da adição, árvores de decisão) e <i>Lista 4</i> (Q2, Q4, Q6).</p><hr>
+<h4>0. Antes de calcular, perguntar</h4>
+<ol><li>As escolhas são feitas <b>juntas, em etapas</b> (E)? → <b>multiplica</b>.</li>
+<li>São <b>casos separados</b>, um <b>OU</b> outro, sem sobreposição? → <b>soma</b>.</li>
+<li>O nº de opções de uma etapa <b>depende</b> da anterior? → <b>não</b> dá para multiplicar direto: árvore ou casos.</li></ol>
+<h4>1. Pegadinha: contar duas vezes</h4>
+<p>Quando os casos se sobrepõem, a soma simples conta a interseção duas vezes. Use <code>|A ∪ B| = |A| + |B| − |A ∩ B|</code>.</p>`},
+ {id:'n2',grp:'This week',title:'Contagem - erros comuns',meta:'Today 14:05 · from chat “Contagem”',file:'Contagem - erros comuns.md',
+  body:`<h3>Contagem: erros comuns</h3><p class="src">Primeira versão, antes de incluir a Q6 da lista.</p><hr><h4>0. Antes de calcular, perguntar</h4><p>E multiplica, OU soma, dependência pede árvore.</p>`},
+ {id:'n3',grp:'Earlier',title:'Indução forte vs. fraca',meta:'Nov 21 · from chat “Indução”',file:'Indução forte vs. fraca.md',
+  body:`<h3>Indução forte vs. fraca</h3><p class="src">Fonte: <i>Apostila de Indução</i>.</p><hr><h4>Quando a fraca não basta</h4><p>Se o passo usa P(k−1) <b>e</b> P(k−2), a hipótese precisa cobrir todos os anteriores: indução forte, com duas bases.</p>`},
+ {id:'n4',grp:'Earlier',title:'Relações: reflexiva, simétrica, transitiva',meta:'Nov 14 · created in Obsidian',file:'Relações - propriedades.md',
+  body:`<h3>Relações: reflexiva, simétrica, transitiva</h3><p class="src">Escrita à mão no Obsidian.</p><hr><p>Contraexemplo rápido: <code>R = {(1,2),(2,1)}</code> é simétrica, não é transitiva (falta (1,1)).</p>`}
+];
+const view=document.getElementById('view');
+const segR=document.getElementById('seg-review'),segN=document.getElementById('seg-notes');
+let cur='n1',mode='notes',q='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function listHtml(){
+ const hit=notes.filter(n=>n.title.toLowerCase().includes(q.toLowerCase()));
+ let out='',g='';
+ for(const n of hit){if(n.grp!==g){g=n.grp;out+=`<p class="grp">${g}</p>`}
+  out+=`<button class="row" data-id="${n.id}" aria-current="${n.id===cur}"><span class="rt">${esc(n.title)}</span><span class="rm">${esc(n.meta)}</span></button>`}
+ return out||'<p class="grp">No notes match.</p>';
+}
+function readerHtml(){
+ const n=notes.find(x=>x.id===cur);
+ return `<div class="acts"><button class="primary">Open in Obsidian</button><button>Ask tutor</button><button>Make review card</button></div>
+<button class="path" title="Show in folder">Obsidian Vault/Courses/Discrete Math/Notas/${esc(n.file)}</button><article class="doc">${n.body}</article>`;
+}
+function render(){
+ segR.setAttribute('aria-selected',mode==='review');segN.setAttribute('aria-selected',mode==='notes');
+ if(mode==='review'){view.innerHTML='<div class="empty"><b>Nothing saved yet</b><p>When the tutor gives a good answer, press “Save for review”.</p></div>';return}
+ view.innerHTML=`<div class="list"><input class="find" id="find" placeholder="Search notes" value="${esc(q)}" aria-label="Search notes"><div class="rows" id="rows">${listHtml()}</div></div><div class="reader" id="reader">${readerHtml()}</div>`;
+}
+view.addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;cur=r.dataset.id;document.getElementById('rows').innerHTML=listHtml();document.getElementById('reader').innerHTML=readerHtml()});
+view.addEventListener('input',e=>{if(e.target.id!=='find')return;q=e.target.value;document.getElementById('rows').innerHTML=listHtml()});
+segR.addEventListener('click',()=>{mode='review';render()});
+segN.addEventListener('click',()=>{mode='notes';render()});
+document.getElementById('open-from-chat').addEventListener('click',()=>{mode='notes';cur='n1';q='';render();document.querySelector('.win').scrollIntoView({behavior:'smooth'})});
+render();
+}
+</script>
+</body>
+</html>
