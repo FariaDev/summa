@@ -84,20 +84,23 @@ test('proposalDecision separa aprovação, edição e descarte', () => {
 test('aprovado grava a versão do aluno, com a referência da página e sem o caminho para o agente', async () => {
   const box = harness();
   try {
-    const pending = box.host.propose(box.scope, {...CARD, question: '  versão do tutor  ', ref: {path: '/segredo'}});
+    const pending = box.host.propose(box.scope, {...CARD, question: '  versão do tutor  ', errorKind: 'concept', ref: {path: '/segredo'}});
     assert.equal(sentProposal(box.win).length, 1);
     assert.equal(sentProposal(box.win)[0].payload.ref, undefined);
+    assert.equal(sentProposal(box.win)[0].payload.errorKind, 'concept');
     const id = sentProposal(box.win)[0].payload.id;
-    const ipc = box.host.respond({ok: true}, {id, status: 'approved', item: {question: '  versão do aluno  ', attempt: CARD.attempt, difficulty: CARD.difficulty, ref: REF}});
+    const ipc = box.host.respond({ok: true}, {id, status: 'approved', item: {question: '  versão do aluno  ', attempt: CARD.attempt, difficulty: CARD.difficulty, errorKind: 'concept', ref: REF}});
     const agent = await pending;
     assert.equal(agent.status, 'approved');
     assert.equal(agent.saved, true);
     assert.equal(agent.item.question, 'versão do aluno');
+    assert.equal(agent.item.errorKind, 'concept');
     assert.deepEqual(agent.item.ref, {name: 'Limites', page: 7});
     assert.equal('items' in agent, false);
     assert.equal(ipc.ok, true);
     assert.equal(ipc.items[0].ref.path, REF.path);
     assert.equal(box.stored()[0].ref.path, REF.path);
+    assert.equal(box.stored()[0].errorKind, 'concept');
     assert.equal(box.host.pending.size, 0);
   } finally {
     fs.rmSync(box.runtime, {recursive: true, force: true});
@@ -250,10 +253,11 @@ test('a ponte /review-proposal devolve o veredito sem o caderno; sem o host a ro
   await bridge.start();
   try {
     const grant = bridge.grant({conversationId: 'c', generation: 1, engine: 'pi'});
-    const data = await proposeReview(grant, {...CARD, ref: {path: '/segredo'}});
+    const data = await proposeReview(grant, {...CARD, errorKind: 'reading', ref: {path: '/segredo'}});
     assert.equal(data.proposed, true);
     assert.equal(data.items, undefined);
     assert.equal(seen[0].raw.ref, undefined);
+    assert.equal(seen[0].raw.errorKind, 'reading');
     assert.equal(seen[0].scope.conversationId, 'c');
     const forged = await fetch(grant.url.replace(/\/activity$/, '/review-proposal'), {method: 'POST', headers: {'content-type': 'application/json', 'x-mesa-token': 'outro'}, body: '{}'});
     assert.equal(forged.status, 403);

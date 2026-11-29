@@ -9,7 +9,7 @@ await withArtifacts('improvements',async ctx=>{
  fs.writeFileSync(path.join(course,'Limites.pdf'),tinyPdf('Exercise'));
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Teste',path:course}],desk:{pinnedExtensions:false}});
  const refusalLog=path.join(runtime,'refusals.jsonl'),queueLog=path.join(runtime,'queue.jsonl');
- const draft={question:'Limite lateral',attempt:'Dividi por x',difficulty:'Sinal pela direita'};
+ const draft={question:'Limite lateral',attempt:'Dividi por x',difficulty:'Sinal pela direita',errorKind:'reading'};
  ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_REVIEW_DRAFT:JSON.stringify(draft),FAKE_OPENCODE_REVIEW_DELAY:'900',FAKE_OPENCODE_REFUSAL_LOG:refusalLog,FAKE_OPENCODE_QUEUE_LOG:queueLog,FAKE_OPENCODE_QUEUE_HOLD_MS:'1500'}});
  const page=await ctx.app.firstWindow();await statusOnline(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  // Hover and focus cannot open a menu; click/keyboard and Escape own its state.
@@ -30,16 +30,21 @@ await withArtifacts('improvements',async ctx=>{
  await page.locator('.message.assistant button.msg-review').first().click();
  await page.waitForSelector('#review-dialog[open]');
  await page.locator('#review-question').fill('Minha questão editada');
+ const chips=page.locator('#review-dialog .review-kind-chips');
+ assert.equal(await chips.getByRole('button',{name:'Sem tipo'}).getAttribute('aria-pressed'),'true');
+ await chips.getByRole('button',{name:'Execução'}).click();
  await page.waitForFunction(()=>document.querySelector('#review-draft-status')?.textContent.includes('pronta'),undefined,{timeout:10000});
  assert.equal(await page.locator('#review-question').inputValue(),'Minha questão editada');
  assert.equal(await page.locator('#review-attempt').inputValue(),draft.attempt);
  assert.equal(await page.locator('#review-difficulty').inputValue(),draft.difficulty);
+ assert.equal(await chips.getByRole('button',{name:'Execução'}).getAttribute('aria-pressed'),'true');
  assert.equal(fs.existsSync(path.join(runtime,'review.json')),false);
  await page.locator('#review-difficulty').fill('Minha dificuldade');await page.locator('#review-save').click();
  await page.waitForFunction(()=>!document.querySelector('#review-dialog').open);
  await toastWait(page,'Guardado');
  const stored=JSON.parse(fs.readFileSync(path.join(runtime,'review.json'),'utf8')).Test[0];
  assert.equal(stored.question,'Minha questão editada');assert.equal(stored.difficulty,'Minha dificuldade');
+ assert.equal(stored.errorKind,'execution');
  // Cancel an in-flight draft. It must not reopen or overwrite a later dialog.
  await page.locator('.message.assistant').first().hover();
  await page.locator('.message.assistant button.msg-review').first().click();await page.locator('#review-dialog button[value=cancel]').click();

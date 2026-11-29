@@ -2,6 +2,7 @@ import Base
 import ../msg.bend as M
 import ../reviewschedule.bend as N
 import ../view.bend as V
+import ../errorkind.bend as K
 
 # ---------------------------------------------------------------------------
 # Contrato da agenda do caderno de revisão (Mesa). Prefixo `sched_`.
@@ -15,10 +16,10 @@ import ../view.bend as V
 # ---------------------------------------------------------------------------
 
 def logErrei30() -> N.ReviewLog:
-  N.ReviewLog{30n, N.ResultErrei{}}
+  N.ReviewLog{30n, N.ResultErrei{}, K.KindMethod{}}
 
 def logBom31() -> N.ReviewLog:
-  N.ReviewLog{31n, N.ResultBom{}}
+  N.ReviewLog{31n, N.ResultBom{}, K.KindNone{}}
 
 # ---------- constantes ----------
 
@@ -178,19 +179,37 @@ law sched_migrated_due_today:
 # ---------- histórico ----------
 
 law sched_history_empty_starts:
-  {N.pushHistory(Nil{}, logBom31()) == [logBom31()] : List<&2, N.ReviewLog>}
+  {N.pushHistory(Nil{}, 31n, N.ResultBom{}, K.KindMethod{}) == [logBom31()] : List<&2, N.ReviewLog>}
 
 law sched_history_new_first:
-  {List.get(&2, N.ReviewLog, N.pushHistory([logErrei30()], logBom31()), 0n) == Some{logBom31()} : Maybe<&2, N.ReviewLog>}
+  {List.get(&2, N.ReviewLog, N.pushHistory([logErrei30()], 31n, N.ResultBom{}, K.KindMethod{}), 0n) == Some{logBom31()} : Maybe<&2, N.ReviewLog>}
 
 law sched_history_keeps_old:
-  {List.get(&2, N.ReviewLog, N.pushHistory([logErrei30()], logBom31()), 1n) == Some{logErrei30()} : Maybe<&2, N.ReviewLog>}
+  {List.get(&2, N.ReviewLog, N.pushHistory([logErrei30()], 31n, N.ResultBom{}, K.KindMethod{}), 1n) == Some{logErrei30()} : Maybe<&2, N.ReviewLog>}
 
 law sched_history_caps:
-  {List.length(&2, N.ReviewLog, N.pushHistory(List.replicate(N.ReviewLog, 50n, logErrei30()), logBom31())) == 50n : Nat}
+  {List.length(&2, N.ReviewLog, N.pushHistory(List.replicate(N.ReviewLog, 50n, logErrei30()), 31n, N.ResultBom{}, K.KindMethod{})) == 50n : Nat}
 
 law sched_history_cap_drops_oldest:
-  {List.get(&2, N.ReviewLog, N.pushHistory(List.replicate(N.ReviewLog, 50n, logErrei30()), logBom31()), 49n) == Some{logErrei30()} : Maybe<&2, N.ReviewLog>}
+  {List.get(&2, N.ReviewLog, N.pushHistory(List.replicate(N.ReviewLog, 50n, logErrei30()), 31n, N.ResultBom{}, K.KindMethod{}), 49n) == Some{logErrei30()} : Maybe<&2, N.ReviewLog>}
+
+law sched_kind_only_head:
+  {N.amendKind([logErrei30(), logErrei30()], K.KindReading{}) == [N.ReviewLog{30n, N.ResultErrei{}, K.KindReading{}}, logErrei30()] : List<&2, N.ReviewLog>}
+
+law sched_kind_ignores_correct:
+  {N.amendKind([logBom31(), logErrei30()], K.KindReading{}) == [logBom31(), logErrei30()] : List<&2, N.ReviewLog>}
+
+law sched_kind_empty:
+  {N.amendKind(Nil{}, K.KindReading{}) == Nil{} : List<&2, N.ReviewLog>}
+
+law sched_kind_push_errei:
+  {N.pushHistory(Nil{}, 30n, N.ResultErrei{}, K.KindMethod{}) == [logErrei30()] : List<&2, N.ReviewLog>}
+
+law sched_kind_push_hard:
+  {N.pushHistory(Nil{}, 30n, N.ResultDificil{}, K.KindMethod{}) == [N.ReviewLog{30n, N.ResultDificil{}, K.KindNone{}}] : List<&2, N.ReviewLog>}
+
+law sched_kind_push_easy:
+  {N.pushHistory(Nil{}, 30n, N.ResultFacil{}, K.KindMethod{}) == [N.ReviewLog{30n, N.ResultFacil{}, K.KindNone{}}] : List<&2, N.ReviewLog>}
 
 # ---------- identidade ----------
 

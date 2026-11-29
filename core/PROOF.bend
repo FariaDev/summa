@@ -74,6 +74,7 @@ import ./proofs/notesuggestion.bend as NoteSuggestion
 import ./proofs/quizcard.bend as QuizCard
 import ./proofs/studystats.bend as StudyStats
 import ./proofs/reviewschedule.bend as ReviewSchedule
+import ./proofs/errorkind.bend as ErrorKind
 import ./proofs/guideview.bend as GuideView
 import ./proofs/activityview.bend as ActivityView
 import ./proofs/msg.bend as Msg
