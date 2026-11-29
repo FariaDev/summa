@@ -7,7 +7,7 @@
 .livros-numero,.livros-contagem{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--fs-sm)}
 .livros-vista{flex:1;min-height:0;overflow:auto;padding:24px 32px;background:var(--stage);scrollbar-width:thin}
 .livros-vista:focus{outline:0}
-.livros-vista:focus-visible{outline:1px solid var(--border);outline-offset:-1px}
+.livros-vista:focus-visible{outline:1px solid var(--ring);outline-offset:-1px}
 .livros-folha{position:relative;width:min(100%,620px);margin:0 auto;outline:1px solid var(--border)}
 .livros-folha canvas{display:block;width:100%;height:auto}
 .livros-velo{position:absolute;backdrop-filter:blur(5px);background:var(--livros-velo);cursor:pointer}
@@ -30,9 +30,11 @@
 .livros-toc-marca{color:var(--accent-text);font-size:var(--fs-sm)}
 :root[data-theme="dark"] .pagina-invertida canvas{filter:invert(1) hue-rotate(180deg)}
 :root[data-theme="dark"] .pagina-invertida .livros-velo{background:var(--livros-velo-invertido)}
+:root[data-theme="dark"] .pagina-invertida .livros-passo-atual{background:var(--accent-text)}
 @media(prefers-color-scheme:dark){
  :root:not([data-theme]) .pagina-invertida canvas{filter:invert(1) hue-rotate(180deg)}
  :root:not([data-theme]) .pagina-invertida .livros-velo{background:var(--livros-velo-invertido)}
+ :root:not([data-theme]) .pagina-invertida .livros-passo-atual{background:var(--accent-text)}
 }
 @media(prefers-reduced-motion:reduce){
  .livros-velo.is-revealed{transition:none}

@@ -42,6 +42,35 @@ async function medir(page,modo){
  return medido;
 }
 
+async function medirContrasteInvertido(page){
+ await page.keyboard.press('Tab');
+ await page.locator('.livros-vista').focus();
+ const cores=await page.locator('.livros-vista').evaluate(vista=>{
+  const raiz=document.documentElement,original=raiz.dataset.accent;
+  const amostra=document.createElement('span');
+  amostra.style.color='var(--ring)';
+  vista.append(amostra);
+  try{
+   return ['graphite','violet'].map(acento=>{
+    raiz.dataset.accent=acento;
+    return {acento,marcador:getComputedStyle(vista.querySelector('.livros-passo-atual')).backgroundColor,
+     foco:getComputedStyle(vista).outlineColor,largura:getComputedStyle(vista).outlineWidth,ring:getComputedStyle(amostra).color};
+   });
+  }finally{
+   if(original===undefined)delete raiz.dataset.accent;else raiz.dataset.accent=original;
+   amostra.remove();
+  }
+ });
+ for(const {acento,marcador,foco,largura,ring} of cores){
+  const canais=marcador.match(/\d+/g).map(c=>Number(c)/255);
+  const [r,g,b]=canais.map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4);
+  const contraste=1+(0.2126*r+0.7152*g+0.0722*b)/0.05;
+  assert.ok(contraste>=3,acento+': contraste do marcador sobre preto '+contraste.toFixed(2)+':1');
+  assert.equal(foco,ring,acento+': foco usa o token --ring');
+  assert.equal(largura,'1px');
+ }
+}
+
 await withArtifacts('livros-leitor',async ctx=>{
  const runtime=ctx.runtime=newRuntime('livros-leitor'),curso=seedCourse(runtime,'calc');
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo I',path:curso}]});
@@ -100,6 +129,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  assert.equal(await canvas.evaluate(el=>getComputedStyle(el).filter),'invert(1) hue-rotate(180deg)');
  await shot(page,'05-pagina-invertida');
  await medir(page,'escura invertida');
+ await medirContrasteInvertido(page);
  const grande=caixas.locator('xpath=self::*[@data-passo="4"]');
  await grande.first().click({position:{x:4,y:3}});
  assert.equal(await page.locator('.livros-velo:not(.is-revealed)').evaluateAll(els=>els.some(el=>Number(el.dataset.passo)<=4)),false);
