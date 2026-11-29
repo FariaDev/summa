@@ -117,7 +117,7 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
    const target=revisionTarget(captured,{activityId,previaId});
    const item=await store.publish({...captured,spec:resolved,activityId:target.activityId||'',heights:measured.heights,toolCallId:target.toolCallId||caller.toolCallId,callRef:caller.callRef||'',
     recordPiece:resolved?.peca&&checkPiece?async entradas=>{
-     const total=await checkPiece(resolved,entradas);
+     const total=await checkPiece(resolved,entradas).catch(()=>1);
      if(!scopeIsCurrent(captured))throw Error(message('err.activity.sessionChangedPublishing'));
      return total;
     }:undefined});

@@ -9,14 +9,31 @@ const require=createRequire(import.meta.url);
 const {createActivityHost}=require('../activity-host.cjs');
 const {createActivityStore}=require('../activity-store.cjs');
 const spec={title:'Sintético',objective:'Explorar',alternativeMarkdown:'Alternativa',html:'<p>teste</p>',css:'',js:''};
-function fixture({measure=null,resolvePreview=null,draftFor=null}={}){
+function fixture({measure=null,checkPiece=null,resolvePreview=null,draftFor=null}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-host-activity-'));
  let scope={courseId:'mesa-free',conversationId:path.join(root,'A.jsonl'),freeSessionId:'A',generation:1};
  const store=createActivityStore({runtime:root}),events=[],remembered=[];
  const host=createActivityHost({store,runtime:{remember:(...args)=>{remembered.push(args);return true;}},captureScope:()=>({...scope}),
-  scopeIsCurrent:s=>JSON.stringify(s)===JSON.stringify(scope),emit:e=>events.push(e),measure,resolvePreview,draftFor});
+  scopeIsCurrent:s=>JSON.stringify(s)===JSON.stringify(scope),emit:e=>events.push(e),measure,checkPiece,resolvePreview,draftFor});
  return {host,store,events,remembered,scope:()=>({...scope}),switch:()=>{scope={...scope,conversationId:path.join(root,'B.jsonl'),freeSessionId:'B',generation:2};host.invalidate();},cleanup:()=>fs.rmSync(root,{recursive:true,force:true})};
 }
+test('revisão publica sem devolver ao tutor erros causados por entradas do aluno',async()=>{
+ const peca={kit:'roteiro',titulo:'Busca',arquivo:'busca.js',linguagem:'JavaScript',codigo:['busca()'],
+  entradas:{alvo:{valor:'1',rotulo:'Alvo'}},roteiro:'k => k.linha(1)'};
+ const f=fixture({checkPiece:async(raw,entradas)=>{
+  if(raw.title==='Padrão inválido')throw Error('erro nas entradas padrão');
+  if(entradas?.alvo==='entrada privada')throw Error(`alvo inválido: ${entradas.alvo}`);
+  return 4;
+ }});
+ try{
+  const first=await f.host.publish(f.scope(),{...spec,peca},{toolCallId:'piece-1'});
+  await f.host.stateSave({...first,state:{values:{passo:3,entradas:{alvo:'entrada privada'}}}});
+  const second=await f.host.publish(f.scope(),{...spec,peca,activityId:first.id,title:'Revisão'},{toolCallId:'piece-2'});
+  assert.doesNotMatch(JSON.stringify(second),/entrada privada/);
+  assert.equal(f.host.stateGet(second).state.values.passo,0);
+  await assert.rejects(f.host.publish(f.scope(),{...spec,peca,activityId:first.id,title:'Padrão inválido'},{toolCallId:'piece-3'}),/erro nas entradas padrão/);
+ }finally{f.cleanup();}
+});
 test('published metadata and all shell APIs are bound to original conversation scope',async()=>{
  const f=fixture();try{
   const item=await f.host.publish(f.scope(),spec,{toolCallId:'call-1'});
