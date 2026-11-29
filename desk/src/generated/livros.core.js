@@ -11,6 +11,25 @@ function run_lib(f, n) {
 }
 var $0eff = Object.create(null);
 var io_file_append = new Set;
+function $podeLerAntesDoLimite(_depois_0, _resposta_0, _tentou_0) {
+  if (!_depois_0) {
+    if (_resposta_0) {
+      if (_tentou_0) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return true;
+    }
+  } else {
+    return false;
+  }
+}
+function $podeLer(_pagina_0, _leuAte_0, _resposta_0, _tentou_0) {
+  const _limite_0 = _leuAte_0["pagina"];
+  return $podeLerAntesDoLimite(_pagina_0 > _limite_0, _resposta_0, _tentou_0);
+}
 function $depois_posicao(_p_0, _q_0, _s_0, _t_0) {
   const _x_0 = _p_0 > _q_0;
   const _x_1 = $$Bool_and(_p_0 === _q_0, _s_0 > _t_0);
@@ -46,6 +65,8 @@ function $Bool_and(_a_0, _b_0) {
 var $$Bool_and = $Bool_and;
 var $$depois = $depois;
 var livros_default = {
+  podeLerAntesDoLimite: run_lib((a0, a1, a2) => run_loop($podeLerAntesDoLimite(a0, a1, a2)), 3),
+  podeLer: run_lib((a0, a1, a2, a3) => run_loop($podeLer(a0, a1, a2, a3)), 4),
   "depois.posicao": run_lib((a0, a1, a2, a3) => run_loop($depois_posicao(a0, a1, a2, a3)), 4),
   depois: run_lib((a0, a1) => run_loop($depois(a0, a1)), 2),
   "avancar.quando": run_lib((a0, a1, a2) => run_loop($avancar_quando(a0, a1, a2)), 3),
