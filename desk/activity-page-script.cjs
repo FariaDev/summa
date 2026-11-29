@@ -247,7 +247,9 @@ const RUNTIME_SCRIPT = `(() => {
     send('error', {message: 'promessa rejeitada no artefato'});
   });
   const scheduleHeight = () => {
-    if (heightTimer) return;
+    /* Antes do load, uma biblioteca bloqueando o parser deixa a altura do
+       HTML parcial menor que a prévia; não sobrescreva a medição (#1). */
+    if (heightTimer || document.readyState !== 'complete') return;
     heightTimer = setTimeout(() => {
       heightTimer = 0;
       rememberChartRatios();
