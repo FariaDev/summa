@@ -78,6 +78,12 @@ function renderTabsView(){
  renderCourseMenu();
  fitTabs();
 }
+/** Fecha a estante ao abrir outra superfície de estudo. @example closeLivrosTab(); */
+export function closeLivrosTab(){
+ if(!estanteAberta())return;
+ fecharEstante();
+ renderTabsView();
+}
 /* Janela estreita: o seletor único (`#course-menu`) lista as matérias e a
    barra mostra só ele, o "+", o Caderno e o GeoGebra. O `tabs-compact` do
    header liga em janela estreita ou quando as abas de matéria não cabem na
