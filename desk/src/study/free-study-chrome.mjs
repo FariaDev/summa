@@ -3,6 +3,7 @@ import {$,S,toast,loadCourse,layoutSnapshot} from '../state.mjs';
 import {t,text as translated} from '../ui-text.mjs';
 import {displayFreeTitle} from './free-names.mjs';
 import {FREE_COURSE_ID,FREE_DIALOGS,freeState,hasOpenPdf,isFreeData,mainOf,refsOf,workspaceOf} from './free-study-base.mjs';
+import {renderQuadroTabs} from './quadro/quadro-tabs.mjs';
 
 /* Aba Livre — o cabeçalho da sessão (materiais, vazio orientado), a chegada
    dos dados do host com guarda de geração e os avisos dos diálogos.
@@ -17,26 +18,6 @@ function setEmpty(empty){
  tutorPdf?.classList.toggle('primary',!empty);
  tutorPdf?.classList.toggle('free-quiet',!!empty);
 }
-function renderMaterials(materials){
- const select=$('#free-materials');
- if(!select)return;
- const list=Array.isArray(materials)?materials.filter(material=>material&&(material.path||material.id||material.name)):[];
- const current=select.value;
- select.replaceChildren();
- if(!list.length){
-  select.append(new Option(t('free.materials.none'),''));
-  select.disabled=true;
-  return;
- }
- select.disabled=false;
- select.append(new Option(t('free.materials.open'),''));
- for(const material of list){
-  const value=String(material.path||material.id||'');
-  if(!value)continue;
-  select.append(new Option(String(material.name||material.id||value),value));
- }
- if([...select.options].some(option=>option.value===current))select.value=current;
-}
 function paint(data){
  let free=isFreeData(data);
  /* O host é autoritativo: com uma matéria real ativa, nenhum resíduo de
@@ -47,9 +28,11 @@ function paint(data){
  const pdfDraft=free?workspaceOf(data)?.pdfDraft:data.pdfDraft;
  showTutorPdfDraft(pdfDraft);
  const main=mainOf(),references=refsOf();
+ const tabs=document.getElementById('quadro-tabs');
  main?.classList.toggle('workspace-free',free);
  references?.classList.toggle('workspace-free',free);
  if(!free){
+  if(tabs)renderQuadroTabs(tabs,[]);
   setEmpty(false);
   return;
  }
@@ -60,8 +43,12 @@ function paint(data){
   const title=displayFreeTitle(String(workspace.title||''));
   if(input.value!==title)input.value=title;
  }
- renderMaterials(workspace.materials);
- setEmpty(!hasOpenPdf());
+ const materials=workspace.materials||[];
+ const reader=S.panels?.[0];
+ const path=reader?.path||data.state?.pdfs?.[0]?.path;
+ const open=materials.find(material=>material.path===path)?.id;
+ if(tabs)renderQuadroTabs(tabs,materials,reader,open);
+ setEmpty(!materials.length&&!hasOpenPdf());
 }
 /* O `loadCourse` avisa o chrome antes de terminar de carregar os PDFs (os
    caminhos entram logo depois, no mesmo tick): repintar no próximo frame pega o
@@ -131,8 +118,6 @@ function setBarBusy(busy){
   const button=$(selector);
   if(button)button.disabled=!!busy;
  }
- const select=$('#free-materials');
- if(select&&!busy)select.disabled=!((workspaceOf(freeState.lastData)?.materials||[]).length);
 }
 function showTutorPdfDraft(draft){
  const status=$('#tutor-material-status');if(!status)return;

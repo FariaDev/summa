@@ -70,6 +70,24 @@ await withArtifacts('free-study-integration-ui',async ctx=>{
  const generatedText=await page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return (await (await S.panels[0].doc.getPage(1)).getTextContent()).items.map(x=>x.str).join(' ');});
  assert.match(generatedText,/Resumo revisado/);assert.match(generatedText,/Material verificado pelo usuario/,'PDF final contém o conteúdo revisado');
  assert.equal(await page.locator('#prompt').inputValue(),'rascunho A ainda nao enviado','gerar não perde rascunho do chat');
+ const quadro=page.locator('#quadro-tabs'),tabs=quadro.getByRole('tab');
+ assert.deepEqual(await tabs.allTextContents(),generated.workspace.materials.map(material=>material.name));
+ await quadro.locator('[aria-selected="true"]').filter({hasText:'Resumo revisado'}).waitFor();
+ await tabs.last().press('ArrowLeft');
+ await page.waitForFunction(copy=>window.__mesaState.panels[0].path===copy&&document.querySelector('#quadro-tab-0')?.getAttribute('aria-selected')==='true',copy);
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'quadro-tab-0');
+ await page.waitForFunction(()=>!window.__mesaState.panels[0].loading);
+ const quadroKey=`free:${generated.workspace.sessionId}`;
+ await page.evaluate(async()=>{const {layoutSnapshot}=await import('./src/state.mjs');await window.desk.save(layoutSnapshot());});
+ const stored=JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8'));
+ assert.deepEqual(stored.quadro[quadroKey],{tabs:generated.workspace.materials.map(material=>material.id),open:generated.workspace.materials[0].id});
+ await openSessionById(page,sessionB);await waitSession(page,sessionB);
+ assert.equal(await quadro.isHidden(),true);
+ await openSessionById(page,sessionA);await waitSession(page,sessionA);
+ await quadro.locator('#quadro-tab-0[aria-selected="true"]').waitFor();
+ assert.equal((await facts(page)).path,copy,'reabrir a sessão restaura a aba escolhida, não a última criada');
+ await tabs.last().click();
+ await page.waitForFunction(generatedPath=>window.__mesaState.panels[0].path===generatedPath&&!window.__mesaState.panels[0].loading,generatedPath);
  // Cancelar promoção preserva dados; colisão preserva destino existente.
  await freeMenuClick(page,'#free-promote');await page.locator('#free-promote-name').fill('Materia revisada');await stubPicker(ctx.app,null);await page.locator('#free-promote-save').click();
  await page.waitForFunction(()=>/cancelada/.test(document.querySelector('#free-promote-error').textContent));assert.equal((await facts(page)).courseId,'mesa-free');assert.equal(fs.readdirSync(parent).length,1);

@@ -425,7 +425,7 @@ function openAddMaterial(){
  if(!courses.length){toast(t('free.add.needCourse'));return;}
  const pdfs=$('#free-add-pdf'),targets=$('#free-add-course');
  pdfs.replaceChildren(...materials.map(m=>new Option(m.name,m.id)));
- const current=materials.find(m=>m.path===$('#free-materials').value||S.panels?.some(p=>p.path===m.path));if(current)pdfs.value=current.id;
+ const current=materials.find(m=>m.path===S.panels?.[0]?.path);if(current)pdfs.value=current.id;
  targets.replaceChildren(...courses.map(c=>new Option(c.name,c.id)));
  notice('#free-add-error','');$('#free-add-dialog').showModal();targets.focus();
 }

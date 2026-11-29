@@ -14,6 +14,7 @@ const {normalizeModelDefault}=require('./src/model-default.mjs');
 const {sanitizeStudyPlan}=require('./src/study/study-plan.mjs');
 const {normalizeComposerPins,savedComposerPins}=require('./src/composer/composer-pins.mjs');
 const {normalizeMaterialFolders}=require('./src/material-picker.mjs');
+const {sanitizeQuadro}=require('./src/study/quadro/quadro-state.mjs');
 
 /* Sanitização do desk.json (#43 fase 2: saiu do main.cjs sem mudar regra). */
 /* Estado lido é dado não confiável (arquivo editado à mão, versão antiga ou
@@ -105,6 +106,7 @@ function sanitizeState(value){
   opencodePaidOk:source.opencodePaidOk===true,
   toolNotices:sanitizeNotices(source.toolNotices),
   pdfModels:materialModel.sanitizeMemory(source.pdfModels),
+  quadro:sanitizeQuadro(source.quadro),
   /* Recentes do seletor de modelo (#59): por motor, estado de interface, fora do `config.json`. */
   modelRecents:normalizeRecents(source.modelRecents),
   /* Favoritos do seletor (estrela, acabamento da #59): por motor, mesmo lugar dos recentes. */
