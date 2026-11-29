@@ -2,6 +2,7 @@
 import {icon} from '../../icons.mjs';
 import {t,text,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {markup,hydrateMathIn} from '../markdown.mjs';
+import {installMessageLinks} from '../chat/message-links.mjs';
 
 /** @typedef {{pagina:number,passo:number,total:number,capitulo:number,secao:string,trecho:string,recorte:string,leuAte:{pagina:number,passo:number}}} Contexto */
 
@@ -86,6 +87,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  pop.hidden=true;linha.hidden=true;parar.hidden=true;chip.setAttribute('aria-expanded','false');
  head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(motor,parar,enviar);
  form.append(pop,linha,campo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
+ installMessageLinks(chat);
  function mostrarErro(valor){erro.textContent=valor?text(valor):'';erro.hidden=!valor;}
  function popAberto(aberto){pop.hidden=!aberto;chip.setAttribute('aria-expanded',String(aberto));}
  function atualizar(){

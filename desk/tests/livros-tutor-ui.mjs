@@ -73,6 +73,10 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect.poll(()=>chipEnviado.locator('img:first-child').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
  await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
  await shot(page,'04-resposta');
+ await tutor.getByRole('link',{name:'Referência'}).click();
+ await expect(page.locator('#link-dialog')).toBeVisible();
+ await expect(page.locator('#link-host')).toHaveText('example.com');
+ await page.locator('#link-dialog').getByRole('button',{name:'Cancelar'}).click();
  await page.getByRole('button',{name:'Voltar à estante'}).click();
  await continuar.click();
  await expect(tutor.getByRole('log')).toContainText('O que acontece na página 6?');

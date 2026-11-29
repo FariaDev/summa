@@ -22,7 +22,7 @@ export function query(args){
     }
     fs.writeFileSync(process.env.FAKE_LIVROS_RESULT,JSON.stringify(resultados));
    }
-   const text='A página 6 apresenta o algoritmo passo a passo.\n\n'+resultados[1].split('\n')[0];
+   const text='A página 6 apresenta o algoritmo passo a passo.\n\n'+resultados[1].split('\n')[0]+'\n\n[Referência](https://example.com/arrays)';
    yield {...original,message:{...original.message,content:[{type:'text',text}]}};
   }
  })();
