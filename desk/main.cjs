@@ -24,6 +24,7 @@ const {restoreConfiguration}=require('./src/study-data/restore-config.cjs');
 const {adoptPackage}=require('./src/study-data/adopt-package.cjs');
 const {deskLayout}=require('./state-adapter.cjs');
 const {createDeskStateHost}=require('./desk-state-host.cjs');
+const {createPassivityFacts}=require('./passivity-host.cjs');
 const {isPlainObject,asString,sanitizeCourseState,sanitizeState,sanitizePdfPageOffsets}=require('./desk-state-sanitize.cjs');
 const {createDeskLog,processGoneEntry}=require('./desk-log.cjs');
 const {createGgbCache}=require('./ggb-cache.cjs');
@@ -505,7 +506,7 @@ ipcMain.handle('chat-attach-pdf',async(_e,rawPath)=>{
  assertNoNav();
  return chatPdfHost.attach(rawPath);
 });
-createDeskStateHost({ipcMain,live,allowed,allowedXopp,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
+createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates,freeId:FREE_ID,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
 const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,claudeBinary,claudeDetector,testClaudeSdkLoader,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
 registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine,testClaudeSdkLoader});
 ipcMain.handle('get-config',async()=>{await startBootReady();return {config:normalize(config),...conversationData({messages:false}),captureAvailable:captureAvailable(),windowCaptureAvailable:windowCaptureAvailable(),ambitusLinked:ambitusLinked(),platform:process.platform,needsSetup:needsSetup(config,courses),deskVersion:deskVersionLabel(),usesSystemNode};});
@@ -544,10 +545,11 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  return initialData();
 }));
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
-const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request)});
+const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
+const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts});
 /* Teto de SUGESTÕES de nota (#139): cartões contam, `newStudentTurn` abre o turno; a MESMA época nos dois. */
 const noteTurns=createNoteTurnCap();
-cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({courseId,conversation:session,freeSessionId}),freeId:FREE_ID,sendText:(text,target)=>promptHost.sendText(text,{conversationId:target}),writeNote:payload=>live.studyServices.noteSave(null,payload),emit:payload=>{if(win&&!win.isDestroyed())win.webContents.send('desk-card',payload);}});
+cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({courseId,conversation:session,freeSessionId}),freeId:FREE_ID,sendText:(text,target)=>promptHost.sendText(text,{conversationId:target}),writeNote:payload=>live.studyServices.noteSave(null,payload),passivityFacts,emit:payload=>{if(win&&!win.isDestroyed())win.webContents.send('desk-card',payload);}});
 /* ---------- chat lateral: IPC e listagem de conversas ----------
    O manager valida escopo (conversa principal + matéria) e limites; o preload
    já corta o que é obviamente inválido. A listagem é SÓ leitura do que o main

@@ -4,6 +4,7 @@ import {createLayoutSaver} from './layout-save.mjs';
 import {noteOwnScroll} from './chat/chat-scroll-view.mjs';
 export {distanceFromEnd,revealInChat,applyChatScroll} from './chat/chat-scroll-view.mjs';
 import {showHistory,historyIdentityShown,resetAttachments,restoreAttachments} from './chat/chat.mjs';
+import {setPassivityEnabled,settlePassivity} from './chat/passivity-notice.mjs';
 import {adopt as adoptQueue} from './queue/queue.mjs';
 import {setResumeRecord} from './resume.mjs';
 import {PdfPanel,makePdfDivider,setPdfSplitPct,pdfSplitValue,pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf.mjs';
@@ -292,11 +293,12 @@ export function layoutSnapshot(){return {draft:$('#prompt').value,study:studySna
 /* A seta de Enviar só acende quando há o que enviar: texto (sem só espaços),
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
    fila tem o "Enviar agora" da própria faixa. O estado de Parar não muda. */
+/** @example if (composerHasDraft()) sendDraft(); */
+export function composerHasDraft(){return Boolean($('#prompt')?.value.trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount());}
 export function paintComposerSend(){
  const send=$('#send');
  if(!send)return;
- const text=$('#prompt')?.value||'';
- send.classList.toggle('primary',Boolean(String(text).trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount()));
+ send.classList.toggle('primary',composerHasDraft());
 }
 const layoutSaver=createLayoutSaver({state:S,desk:window.desk,snapshot:layoutSnapshot,onError:e=>toast(e.message)});
 export function save(immediate=false){paintComposerSend();layoutSaver.save(immediate);}
@@ -636,6 +638,8 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
     conversa): o `fillSessions` avisa na troca de sessão; aqui o escopo também
     mudou para quem congela matéria+sessão (chat lateral/avisos). */
  if(previousCourseId!==S.currentCourseId&&previousSession===S.currentSession)window.dispatchEvent(new Event('desk-conversation-changed'));
+ settlePassivity(false);
+ setPassivityEnabled(data.state.passivityNotice!==false);
  $('#prompt').value=data.state.draft||'';
  paintComposerSend();
  applyTheme(data.state.theme);

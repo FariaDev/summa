@@ -80,7 +80,7 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
    const previous=courseStates[live.courseId]||{};
    const sessionStudies={...(previous.sessionStudies||{}),[live.session]:cleanStudy(live.state.study)};
    const sessionLayouts={...(previous.sessionLayouts||{}),[live.session]:chatState.capture({...live.state,study:cleanStudy(live.state.study)})};
-   courseStates[live.courseId]={pdfs:live.state.pdfs,materialFolders:live.state.materialFolders||{},referenceVisible:live.state.referenceVisible,chatWidth:live.state.chatWidth,calcHeight:live.state.calcHeight,pdfSplit:live.state.pdfSplit,draft:live.state.draft,study:cleanStudy(live.state.study),pdfRotations:live.state.pdfRotations||{},studyPlan:live.state.studyPlan,sessionStudies,sessionLayouts,session:live.session,sessions:courseSessions()};
+   courseStates[live.courseId]={pdfs:live.state.pdfs,materialFolders:live.state.materialFolders||{},referenceVisible:live.state.referenceVisible,chatWidth:live.state.chatWidth,calcHeight:live.state.calcHeight,pdfSplit:live.state.pdfSplit,draft:live.state.draft,study:cleanStudy(live.state.study),pdfRotations:live.state.pdfRotations||{},studyPlan:live.state.studyPlan,passivityDismissals:previous.passivityDismissals,sessionStudies,sessionLayouts,session:live.session,sessions:courseSessions()};
    ggbCache.persist(live.courseId,typeof live.state.ggbBase64==='string'?live.state.ggbBase64:'');
   }
   const payload=deskPayload();
