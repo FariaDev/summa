@@ -1,8 +1,9 @@
 // @ts-check
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
 const {performance}=require('node:perf_hooks');
+const {setTimeout:delay}=require('node:timers/promises');
 const {message: uiMsg,parseMessage}=require('./src/i18n.mjs');
-const {causeArg}=require('./src/error-detail.mjs');
+const {causeArg,causeText}=require('./src/error-detail.mjs');
 const {writeReadableLog}=require('./desk-log.cjs');
 const updater=require('./updater.cjs');
 const components=require('./components.cjs');
@@ -18,6 +19,8 @@ const {isMacosRelease}=require('./macos-release.cjs');
 const installerSwitch=require('./installer-switch.cjs');
 const {lockedUpdateError}=require('./update-lock-refusal.cjs');
 const {takeSwitchNote}=require('./installed-app-redirect.cjs');
+const dialogsCore=require('./src/generated/dialogsview.core.js').default;
+const {installerAssetName,appImageAssetName,dmgAssetName}=require('./updater-signature.cjs');
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
@@ -98,20 +101,95 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
     código. Falha antes de abrir o instalador deixa a Summa aberta nesta versão. */
  const installerDir=path.join(runtime,'update-installer');
  const dmgDir=path.join(runtime,'update-dmg');
- async function applyWithDmg(target,installed){
-  const bundle=path.resolve(deskDir,'..','..','..');
-  dmgUpdate.assertWritableBundle(bundle);
+ const appImage=String(env.APPIMAGE||'');
+ const nativeKind=linuxAppImage?'appimage':installerUpdate.isWindowsInstalledApp({platform,deskDir,env})?'installer':isMacosRelease({deskDir,platform})?'dmg':'';
+ /** @type {{status:string,version:string,received?:number,declared?:number,reason?:string}|null} */
+ let updateProgress=null;
+ /** @type {{controller:AbortController,run:Promise<object>}|null} */
+ let download=null;
+ /** @type {{file:string,verify:()=>Promise<void>,state:{$:'UpdateStaged',version:string},target:string,installed:string}|null} */
+ let staged=null;
+ /** @type {{quitting:boolean}|null} */
+ let verification=null;
+ function publishProgress(status,version,details={}){
+  updateProgress={status,version,...details};
+  const target=win();
+  if(target&&!target.isDestroyed())target.webContents.send('update-progress',updateProgress);
+ }
+ function publishFailure(target,error,bytes={},fallback='update.failurePrepare'){
+  const detail=error?.cause??error;
+  const refusal=error?.updateReason??detail?.updateReason;
+  const key=refusal==='err.update.signatureInvalid'?'update.failureSignature':
+   detail?.code==='UPDATE_CONNECTION'?'update.failureConnection':fallback;
+  appendLog('update',causeText(error));
+  publishProgress('failed',target,{...bytes,reason:uiMsg(key)});
+ }
+ function progressCallbacks(target){
+  let last=-Infinity;
+  let bytes={received:0,declared:0};
+  return {
+   onProgress(next){
+    bytes=next;
+    const now=performance.now();
+    if(now-last<250)return;
+    last=now;
+    publishProgress('downloading',target,bytes);
+   },
+   async onVerify(){
+    publishProgress('verifying',target,bytes);
+    // #244: o hash já foi acumulado durante o download; a conferência precisa aparecer antes de "Pronta".
+    await delay(450);
+   },
+   failure(error){publishFailure(target,error,bytes);},
+  };
+ }
+ function cancelDmg(){
+  fs.mkdirSync(dmgDir,{recursive:true});
+  fs.writeFileSync(path.join(dmgDir,'cancel'),'cancel\n');
+ }
+ async function prepareNativeFile(options){
+  if(nativeKind==='appimage')return appImageUpdate.prepareAppImageUpdate({...options,dir:path.dirname(appImage)});
+  if(nativeKind==='installer')return installerUpdate.prepareInstallerUpdate({...options,dir:installerDir});
+  dmgUpdate.assertWritableBundle(path.resolve(deskDir,'..','..','..'));
+  return dmgUpdate.prepareDmgUpdate({...options,dir:dmgDir});
+ }
+ async function prepareNative(target,installed){
+  const controller=new AbortController();
+  const callbacks=progressCallbacks(target);
   const lock=updater.acquireLock(runtime);
-  if(!lock.ok)throw lockedUpdateError({lock,appendLog});
+  if(!lock.ok){
+   const error=lockedUpdateError({lock,appendLog});
+   callbacks.failure(error);
+   throw error;
+  }
+  publishProgress('downloading',target,{received:0,declared:0});
+  const run=(async()=>{
+   try{
+    const publicKey=updater.readUpdatePublicKey(path.join(deskDir,'update-signing-key.pub'));
+    const {file,verify}=await prepareNativeFile({version:target,publicKey,signal:controller.signal,...callbacks});
+    if(controller.signal.aborted){fs.rmSync(file,{force:true});controller.signal.throwIfAborted();}
+    staged={file,verify,state:{$:'UpdateStaged',version:target},target,installed};
+    publishProgress('ready',target);
+    return {ok:true,version:target,ready:true};
+   }catch(error){
+    if(!controller.signal.aborted){callbacks.failure(error);throw error;}
+    if(nativeKind==='dmg')cancelDmg();
+    publishProgress('available',target);
+    return {ok:false,cancelled:true};
+   }finally{updater.releaseLock(lock.file);}
+  })();
+  download={controller,run};
+  try{return await run;}finally{download=null;}
+ }
+ async function applyWithDmg({target,installed,file,lock}){
+  const bundle=path.resolve(deskDir,'..','..','..');
   let child;
   try{
-   const publicKey=updater.readUpdatePublicKey(path.join(deskDir,'update-signing-key.pub'));
-   const {file}=await dmgUpdate.prepareDmgUpdate({version:target,publicKey,dir:dmgDir});
    await dmgUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
    child=await dmgUpdate.launchDmgUpdate({file,app:bundle,dir:dmgDir,version:target,lockFile:lock.file,env});
    await dmgUpdate.waitForDmgReady({child,dir:dmgDir});
   }catch(error){
-   if(fs.existsSync(dmgDir))fs.writeFileSync(path.join(dmgDir,'cancel'),'cancel\n');
+   if(fs.existsSync(dmgDir))cancelDmg();
    await dmgUpdate.clearInstallerPending({cacheFile:updateCacheFile});
    if(!child||child.exitCode!==null&&child.exitCode!==undefined)updater.releaseLock(lock.file);
    throw error;
@@ -119,12 +197,8 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  }
- async function applyWithInstaller(target,installed){
-  const lock=updater.acquireLock(runtime);
-  if(!lock.ok)throw lockedUpdateError({lock,appendLog});
+ async function applyWithInstaller({target,installed,file,lock}){
   try{
-   const publicKey=updater.readUpdatePublicKey(path.join(deskDir,'update-signing-key.pub'));
-   const {file}=await installerUpdate.prepareInstallerUpdate({version:target,publicKey,dir:installerDir});
    await installerUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
    const readyFile=installerUpdate.installerReadyFile({env});
    try{
@@ -140,16 +214,10 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  }
- async function applyWithAppImage(target,installed){
-  const appImage=String(env.APPIMAGE||'');
-  const lock=updater.acquireLock(runtime);
-  if(!lock.ok)throw lockedUpdateError({lock,appendLog});
-  let partial='';
+ async function applyWithAppImage({target,installed,file,lock}){
+  let partial=file;
   let backup='';
   try{
-   const publicKey=updater.readUpdatePublicKey(path.join(deskDir,'update-signing-key.pub'));
-   const {file}=await appImageUpdate.prepareAppImageUpdate({version:target,publicKey,dir:path.dirname(appImage)});
-   partial=file;
    await installerUpdate.markInstallerPending({cacheFile:updateCacheFile,version:target,from:installed});
    backup=appImageUpdate.swapAppImage({file,appImage});
    partial='';
@@ -168,6 +236,65 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  }
+ ipcMain.handle('update-progress-state',()=>updateProgress);
+ ipcMain.handle('update-cancel',async()=>{
+  if(updateProgress?.status!=='downloading'||!download)return false;
+  download.controller.abort();
+  await download.run;
+  return true;
+ });
+ async function verifyBeforeApply(ready){
+  const checking={quitting:false};
+  verification=checking;
+  let verified=false;
+  try{
+   await ready.verify();
+   verified=!checking.quitting;
+   return verified;
+  }finally{
+   verification=null;
+   if(!verified){
+    try{fs.rmSync(ready.file,{force:true});}
+    catch(cleanupError){appendLog('update',causeText(cleanupError));}
+    finally{updater.releaseLock(ready.lock.file);}
+   }
+   if(checking.quitting)app.quit();
+  }
+ }
+ ipcMain.handle('update-restart',async()=>{
+  if(!staged||!dialogsCore.updateMayRestart(staged.state,true))return {ok:false};
+  const lock=updater.acquireLock(runtime);
+  if(!lock.ok)throw lockedUpdateError({lock,appendLog});
+  const ready={...staged,lock};
+  staged=null;
+  publishProgress('applying',ready.target);
+  try{
+   if(!await verifyBeforeApply(ready))return {ok:false};
+   if(nativeKind==='appimage')return await applyWithAppImage(ready);
+   if(nativeKind==='installer')return await applyWithInstaller(ready);
+   return await applyWithDmg(ready);
+  }catch(error){
+   publishFailure(ready.target,error,{},'update.failureRestart');
+   throw error;
+  }
+ });
+ app.on?.('will-quit',event=>{
+  if(verification){
+   event.preventDefault();
+   verification.quitting=true;
+   return;
+  }
+  if(staged){
+   try{fs.rmSync(staged.file,{force:true});}
+   catch(error){appendLog('update',`pacote descartado: ${causeArg(error)}`);}
+   staged=null;
+  }
+  if(download){
+   event.preventDefault();
+   download.controller.abort();
+   void download.run.catch(()=>{}).finally(()=>app.quit());
+  }
+ });
  /* Uma segunda abertura continua após app.quit(); não pode encerrar nem apagar
     a atualização que a instância com o lock ainda está aplicando. */
  if(!TEST_MODE&&app.hasSingleInstanceLock()){
@@ -188,16 +315,22 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   }
  }
  ipcMain.handle('update-origin',()=>originFacts());
+ function classifyUpdate(result){
+  /* #21: com versão nova anunciada, a instalação do repositório antigo vira o
+     aviso de reinstalar — nunca o "Atualizar e reiniciar" que recusaria. */
+  if(result.status==='update'&&oldRepository())return {...result,status:'legacy-origin'};
+  if(result.status==='update'&&nativeKind){
+   const assetName={appimage:appImageAssetName,installer:installerAssetName,dmg:dmgAssetName}[nativeKind](result.version);
+   return {...result,size:result.assetSizes?.[assetName]};
+  }
+  return result;
+ }
  ipcMain.handle('update-check',async(_e,opts)=>{
   /* Origem que não recebe atualização não vira "Atualizada": o Sobre diz que
      não dá para verificar (#109). */
   if(originFacts().kind==='unavailable')return {status:'unverifiable',version:'',notes:'',url:'',current:app.getVersion()};
   if(TEST_MODE)return {status:'unknown',version:'',notes:'',url:'',current:app.getVersion()};
-  const result=await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile});
-  /* #21: com versão nova anunciada, a instalação do repositório antigo vira o
-     aviso de reinstalar — nunca o "Atualizar e reiniciar" que recusaria. */
-  if(result.status==='update'&&oldRepository())return {...result,status:'legacy-origin'};
-  return result;
+  return classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile}));
  });
  ipcMain.handle('update-apply',async()=>{
   if(TEST_MODE)throw Error(uiMsg('err.update.testMode'));
@@ -208,9 +341,10 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
      mais nova que a instalada. */
   const installed=app.getVersion();
   if(!updater.isNewer(target,installed))throw Error(uiMsg('err.update.notNewer',{announced:target,installed}));
-  if(linuxAppImage)return applyWithAppImage(target,installed);
-  if(installerUpdate.isWindowsInstalledApp({platform,deskDir,env}))return applyWithInstaller(target,installed);
-  if(isMacosRelease({deskDir,platform}))return applyWithDmg(target,installed);
+  if(nativeKind){
+   if(download||staged||updateProgress?.status==='applying')return {ok:false};
+   return prepareNative(target,installed);
+  }
   /* #21: clone/bundle do repositório antigo não recebe a tag do Summa —
      recusa antes do lock, do worker e de qualquer git/rede; reinstalar é o
      caminho, e a pasta de dados não muda. */
@@ -271,8 +405,10 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  ipcMain.handle('update-result',()=>{
   if(TEST_MODE)return null;
   if(switchNote===null)switchNote=takeSwitchNote({runtime,deskDir,platform,env});
-  const r=updater.readCache(updateCacheFile)?.lastResult;
-  const result=r&&typeof r==='object'?{...r,fresh:Number(r.at)>=performance.timeOrigin}:null;
+  const cache=updater.readCache(updateCacheFile);
+  const r=cache?.lastResult;
+  const url=r?.status==='applied'&&cache.release?.version===r.version?cache.release.url:'';
+  const result=r&&typeof r==='object'?{...r,fresh:Number(r.at)>=performance.timeOrigin,...(url?{url}:{})}:null;
   return switchNote?{...result,switchNote:true}:result;
  });
  /* Acesso ao desk.log (C1): o resultado de rollback se explica no log. O
@@ -298,9 +434,9 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
     /* #109: sem origem válida não há "vX disponível" no cabeçalho — a
        atualização não poderia ser aplicada. Pi/Claude seguem normais. */
     if(originFacts().kind!=='unavailable'){
-     const r=await updater.checkForUpdates({current:app.getVersion(),manual:false,cacheFile:updateCacheFile});
-     if(r.status==='update'&&r.version&&target&&!target.isDestroyed()){
-      target.webContents.send('update-available',{version:r.version});
+     const r=classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:false,cacheFile:updateCacheFile}));
+     if((r.status==='update'||r.status==='legacy-origin')&&r.version&&target&&!target.isDestroyed()){
+      target.webContents.send('update-available',{version:r.version,status:r.status});
      }
     }
     await updater.claudeLatest({cacheFile:updateCacheFile});

@@ -10,12 +10,29 @@ import {fakeAboutUpdate} from './fake-about-update.mjs';
 
 installDom();
 const {resultStateOf, updateStateOf, refreshMesaUpdate, aboutHandlers} = await import('../src/about-update.mjs');
+const {updateProgressLabels} = await import('../src/update-progress-ui.mjs');
+const {renderAboutUpdate} = await import('../src/dialogs.mjs');
 
 function renderedText(node){
   return [node.textContent,...node.children.map(renderedText)].join(' ');
 }
 
 function renderedNodes(node){return [node,...node.children.flatMap(renderedNodes)];}
+
+test('falhas de rede e assinatura mostram só o motivo curto e a garantia',()=>{
+ const progress={status:'failed',version:'1.4.4',received:36e6,declared:137e6};
+ const box=document.querySelector('#about-update');
+ box.replaceChildren=function(...children){this.children=children;};
+ for(const [key,expected] of [
+  ['update.failureConnection','A conexão caiu em 36 de 137 MB.'],
+  ['update.failureSignature','A assinatura da atualização não confere.'],
+ ]){
+  const {failure}=updateProgressLabels({...progress,reason:message(key)},0);
+  renderAboutUpdate({$:'UpdateTransferFailed',reason:failure},aboutHandlers);
+  assert.equal(renderedText(box).replace(/\s+/g,' ').trim(),
+   `! Atualização não concluída · ${expected} Nada foi trocado. Tentar de novo`);
+ }
+});
 
 test('refresh automático conserva recuperação e botão explícito permite tentar de novo', async () => {
  for(const status of ['recovered','failed']){
@@ -43,6 +60,16 @@ test('refresh automático com recuperação antiga, sem resultado ou com sucesso
     await refreshMesaUpdate(false);
     assert.deepEqual(fake.checks,[{manual:false}]);
   }
+});
+
+test('a primeira abertura da versão instalada conserva o resultado e as notas',async()=>{
+ const fake=fakeAboutUpdate({status:'applied',version:'1.4.4',url:'https://example.com/release',fresh:true});
+ Object.assign(window.desk,fake.desk);
+ const box=document.querySelector('#about-update');
+ await refreshMesaUpdate(false);
+ assert.match(renderedText(box),/Atualizada para v1\.4\.4/);
+ assert.ok(renderedNodes(box).some(node=>node.getAttribute('id')==='update-notes'));
+ assert.equal(fake.checks.length,0);
 });
 
 test('#160: clone sujo recusado vira UpdateDirtyClone com a contagem', () => {
@@ -85,6 +112,15 @@ test('#21: versão nova em instalação do repositório antigo vira UpdateLegacy
     updateStateOf({status: 'legacy-origin', version: '1.3.0'}),
     {$: 'UpdateLegacyOrigin'},
   );
+});
+
+test('#21: o painel troca a ação de atualizar pelo aviso ao detectar origem legada', () => {
+ updateStateOf({status:'update',version:'1.3.0'});
+ assert.equal(document.querySelector('#update-panel-start').hidden,false);
+ updateStateOf({status:'legacy-origin',version:'1.3.0'});
+ assert.equal(document.querySelector('#update-panel-start').hidden,true);
+ assert.match(document.querySelector('#update-panel-status').textContent,/mesa-de-estudos/);
+ assert.equal(document.querySelector('#update-panel-about').hidden,false);
 });
 
 test('#21: versão nova em instalação normal continua UpdateReady', () => {

@@ -171,6 +171,7 @@ export function renderAboutLead(version) {
 export function renderAboutUpdate(state, handlers = {}) {
   const box = $('#about-update');
   if (!box) return;
+  delete box.dataset.updatePhase;
   renderChildren(box, dialogsCore.aboutUpdateChildren(state || {$: 'UpdateIdle'}), handlers);
 }
 

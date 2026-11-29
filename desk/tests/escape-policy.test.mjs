@@ -78,6 +78,7 @@ const SELECTORS = {
   '#quote-btn:not([hidden])': 'quote',
   '.pdf-find:not([hidden])': 'find',
   '#chat-find:not([hidden])': 'chatfind',
+  '#update-panel:popover-open': 'updatepanel',
 };
 
 function fakeDoc(present = []) {
@@ -92,6 +93,12 @@ function fakeDoc(present = []) {
     },
   };
 }
+
+test('o painel de atualização aberto vence o tutor ocupado no Esc', () => {
+  const busy = {busy:true, panels:[]};
+  assert.equal(decideEscape(collectEscapeFacts(fakeDoc(['updatepanel']), busy)), 'popover');
+  assert.equal(decideEscape(collectEscapeFacts(fakeDoc(), busy)), 'tutor');
+});
 
 test('collector mapeia cada camada ao seu seletor exato', () => {
   const doc = fakeDoc(['dialog', 'palette', 'menu', 'sidechat', 'quote', 'find']);

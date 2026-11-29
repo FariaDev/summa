@@ -128,7 +128,7 @@
 .about-origin-label{flex:none}
 .about-origin-path{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--font-mono);color:var(--muted)}
 .about-head .dialog-close{align-self:flex-start}
-.about-update{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px;padding:6px 20px;box-sizing:border-box;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--code);flex:none}
+.about-update{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px;padding:6px 20px;box-sizing:border-box;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--code);flex:none}
 .update-icon{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:var(--r-round);font-size:var(--fs-sm);font-weight:700;line-height:1;background:var(--selected);color:var(--muted)}
 .update-icon[data-state="ok"]{background:color-mix(in oklab,var(--success) 22%,transparent);color:var(--success-text)}
 .update-icon[data-state="new"]{background:var(--accent-fill);color:var(--accent-fg)}
@@ -142,6 +142,40 @@
 .about-update button.primary:hover{text-decoration:none;filter:brightness(1.06)}
 .about-update button.primary[disabled]{opacity:.55}
 .about-update .icon-btn{width:30px;height:30px;color:var(--muted)}
+.update-icon[data-state="download"]{background:transparent;border:2px solid var(--border);border-top-color:var(--accent-text);box-sizing:border-box;animation:update-spin var(--t-loop) linear infinite}
+.update-about-steps{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;font-size:var(--fs-xs);color:var(--muted);line-height:1.2}
+.update-about-steps span:first-child{font-weight:600;color:var(--accent-text)}
+.update-about-steps span+span::before{content:'›';margin-inline-end:6px}
+@keyframes update-spin{to{transform:rotate(1turn)}}
+
+body>header:is([data-update-phase="downloading"],[data-update-phase="verifying"]),
+#update-notice,#update-panel-bar{position:relative}
+:is(body>header,#update-notice,#update-panel-bar,#about-update):is([data-update-phase="downloading"],[data-update-phase="verifying"])::after{
+ content:'';position:absolute;bottom:0;left:0;height:2px;width:100%;
+ background:var(--accent-text);transform-origin:left;transform:scaleX(var(--update-progress,0));transition:transform var(--t-base) var(--ease-move);pointer-events:none
+}
+:is(body>header,#update-notice,#update-panel-bar,#about-update)[data-update-phase="verifying"]::after{
+ width:30%;transform:translateX(0);transition:none;animation:update-scan var(--t-loop) var(--ease-move) infinite alternate
+}
+@keyframes update-scan{to{transform:translateX(233.33%)}}
+@media(prefers-reduced-motion:reduce){
+ .update-icon[data-state="download"]{animation:none}
+ :is(body>header,#update-notice,#update-panel-bar,#about-update)::after{animation:none!important;transition:none!important}
+}
+
+#update-panel{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:14px;
+ border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--fg);box-shadow:var(--shadow-pop);font-size:var(--fs-sm)}
+#update-panel-status{margin:0;font-weight:600;color:var(--fg-strong)}
+#update-panel-steps{display:grid;gap:6px;margin:10px 0;padding-inline-start:22px;color:var(--muted)}
+#update-panel-steps li{padding-inline-start:4px}
+#update-panel-steps[data-update-phase="downloading"] li:nth-child(1),
+#update-panel-steps[data-update-phase="verifying"] li:nth-child(2),
+#update-panel-steps:is([data-update-phase="ready"],[data-update-phase="applying"]) li:nth-child(3){font-weight:600;color:var(--accent-text)}
+#update-panel-bytes{float:inline-end;font-weight:400;font-variant-numeric:tabular-nums}
+#update-panel-bar{height:2px;margin:4px 0;background:var(--border);border-radius:var(--r-round);clear:both}
+#update-panel-bar:is([data-update-phase="ready"],[data-update-phase="applying"]){background:var(--accent-text)}
+#update-panel-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#update-panel-actions button{font-size:var(--fs-sm)}
 .about-installer-switch{padding:6px 20px;border-bottom:1px solid var(--border);flex:none}
 .about-installer-switch button{min-height:30px;max-width:100%;white-space:normal;font-size:var(--fs-sm)}
 .update-notes{flex-basis:100%;margin:0 0 4px;padding-left:30px;font-size:var(--fs-xs);color:var(--faint);white-space:pre-wrap}

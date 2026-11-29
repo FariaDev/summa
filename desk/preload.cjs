@@ -589,6 +589,10 @@ const deskApi={
  onMenuSettings:fn=>ipcRenderer.on('menu-settings',fn),
  onMenuAbout:fn=>ipcRenderer.on('menu-about',fn),
  onUpdateAvailable:fn=>ipcRenderer.on('update-available',(_e,data)=>{if(typeof fn==='function')fn(data);}),
+ onUpdateProgress:fn=>ipcRenderer.on('update-progress',(_e,data)=>{if(typeof fn==='function')fn(data);}),
+ updateProgressState:()=>invoke('update-progress-state'),
+ updateCancel:()=>invoke('update-cancel'),
+ updateRestart:()=>invoke('update-restart'),
  onToolNotices:fn=>ipcRenderer.on('tool-notices',(_e,data)=>{if(typeof fn==='function')fn(data);}),
  onToolRunOutput:fn=>ipcRenderer.on('tool-run-output',(_e,data)=>{if(typeof fn==='function')fn(data);})
 };

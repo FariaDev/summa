@@ -1125,6 +1125,13 @@ function $dialogsview_courseRows(_cs_0) {
     return { $: "Con", head: $$dialogsview_courseRow(_h_0), tail: $$dialogsview_courseRows_go(_t_0) };
   }
 }
+function $dialogsview_updateMayRestart(_s_0, _clicked_0) {
+  if (_s_0.$ === "UpdateStaged") {
+    return _clicked_0;
+  } else {
+    return false;
+  }
+}
 function $dialogsview_checkUpdateLabel() {
   return $msg_msg("update.check");
 }
@@ -1233,6 +1240,12 @@ function $dialogsview_updateReadyChildren(_version_0, _url_0) {
 function $dialogsview_updateNotesNode(_notes_0) {
   return $view_viewEl("p", { $: "Con", head: $$view_attrClass("update-notes"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_notes_0), tail: { $: "Nil" } });
 }
+function $dialogsview_updateAction(_id_0, _intent_0, _label_0, _style_0) {
+  return $view_viewEl("button", { $: "Con", head: $$view_attrId(_id_0), tail: { $: "Con", head: $$view_attrType("button"), tail: { $: "Con", head: $$view_attrClass(_style_0), tail: { $: "Con", head: $$view_attrOn("click", _intent_0), tail: { $: "Nil" } } } } }, { $: "Con", head: $$view_viewText($$msg_msg(_label_0)), tail: { $: "Nil" } });
+}
+function $dialogsview_updateRestartButton() {
+  return $dialogsview_updateAction("update-restart", "RestartUpdate", "update.restart", "primary");
+}
 function $dialogsview_aboutUpdateChildren(_s_0) {
   if (_s_0.$ === "UpdateIdle") {
     return { $: "Con", head: $$dialogsview_updateIcon("idle", "↻"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateIdleText()), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
@@ -1247,6 +1260,11 @@ function $dialogsview_aboutUpdateChildren(_s_0) {
     const _notes_0 = _s_0["notes"];
     const _url_0 = _s_0["url"];
     return $view_viewConcat($$dialogsview_updateReadyChildren(_version_0, _url_0), $$view_viewWhen($$Bool_not($$String_is_empty(_notes_0)), $$dialogsview_updateNotesNode(_notes_0)));
+  } else if (_s_0.$ === "UpdateAvailable") {
+    const _version_1 = _s_0["version"];
+    const _size_0 = _s_0["size"];
+    const _url_1 = _s_0["url"];
+    return $view_viewJoin({ $: "Con", head: { $: "Con", head: $$dialogsview_updateIcon("new", "↑"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$msg_msg2("update.availableSize", "version", _version_1, "size", _size_0)), tail: { $: "Nil" } } }, tail: { $: "Con", head: $$view_viewWhen($$Bool_not($$String_is_empty(_url_1)), $$dialogsview_releaseNotesButton(_url_1)), tail: { $: "Con", head: { $: "Con", head: $$dialogsview_applyUpdateButton(), tail: { $: "Nil" } }, tail: { $: "Nil" } } } });
   } else if (_s_0.$ === "UpdateFailed") {
     return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLine2($$dialogsview_updateFailedText(), $$dialogsview_updateFailedRest()), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateOffline") {
@@ -1260,17 +1278,33 @@ function $dialogsview_aboutUpdateChildren(_s_0) {
     return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateDirtyCloneText(_files_0)), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateApplying") {
     return { $: "Con", head: $$dialogsview_updateIcon("busy", "…"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateApplyingText()), tail: { $: "Con", head: $$dialogsview_applyingUpdateButton(), tail: { $: "Nil" } } } };
-  } else if (_s_0.$ === "UpdateDone") {
-    const _version_1 = _s_0["version"];
-    return { $: "Con", head: $$dialogsview_updateIcon("ok", "✓"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateDoneText(_version_1)), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
-  } else if (_s_0.$ === "UpdateRecovered") {
-    const _version_2 = _s_0["version"];
-    const _reason_0 = _s_0["reason"];
-    return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateRecoveredText(_version_2, _reason_0)), tail: { $: "Con", head: $$dialogsview_updateLogButton(), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } } };
-  } else {
+  } else if (_s_0.$ === "UpdateDownloading") {
+    const _display_0 = _s_0["display"];
+    return { $: "Con", head: $$dialogsview_updateIcon("download", ""), tail: { $: "Con", head: $$dialogsview_updateLineNode(_display_0), tail: { $: "Con", head: $$dialogsview_updateAction("update-cancel", "CancelUpdate", "update.cancel", ""), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateVerifying") {
     const _version_3 = _s_0["version"];
+    return { $: "Con", head: $$dialogsview_updateIcon("download", ""), tail: { $: "Con", head: $$dialogsview_updateLineNode($$msg_msg1("update.verifying", "version", _version_3)), tail: { $: "Nil" } } };
+  } else if (_s_0.$ === "UpdateStaged") {
+    const _version_4 = _s_0["version"];
+    return { $: "Con", head: $$dialogsview_updateIcon("ok", "✓"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$msg_msg1("update.staged", "version", _version_4)), tail: { $: "Con", head: $$dialogsview_updateAction("update-later", "PostponeUpdate", "update.later", ""), tail: { $: "Con", head: $$dialogsview_updateRestartButton(), tail: { $: "Nil" } } } } };
+  } else if (_s_0.$ === "UpdateTransferFailed") {
+    const _reason_0 = _s_0["reason"];
+    return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLine2($$msg_msg("update.transferFailed"), $$msg_msg1("update.transferFailureDetail", "reason", _reason_0)), tail: { $: "Con", head: $$dialogsview_updateAction("update-retry", "ApplyUpdate", "update.retry", "primary"), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateInstalled") {
+    const _version_5 = _s_0["version"];
+    const _url_2 = _s_0["url"];
+    return { $: "Con", head: $$dialogsview_updateIcon("ok", "✓"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateDoneText(_version_5)), tail: { $: "Con", head: $$dialogsview_releaseNotesButton(_url_2), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateDone") {
+    const _version_6 = _s_0["version"];
+    return { $: "Con", head: $$dialogsview_updateIcon("ok", "✓"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateDoneText(_version_6)), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateRecovered") {
+    const _version_7 = _s_0["version"];
     const _reason_1 = _s_0["reason"];
-    return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateIncompleteText(_version_3, _reason_1)), tail: { $: "Con", head: $$dialogsview_updateLogButton(), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } } };
+    return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateRecoveredText(_version_7, _reason_1)), tail: { $: "Con", head: $$dialogsview_updateLogButton(), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } } };
+  } else {
+    const _version_8 = _s_0["version"];
+    const _reason_2 = _s_0["reason"];
+    return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateIncompleteText(_version_8, _reason_2)), tail: { $: "Con", head: $$dialogsview_updateLogButton(), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } } };
   }
 }
 function $dialogsview_componentIds() {
@@ -2055,6 +2089,7 @@ var $$dialogsview_updateNoneRest = $dialogsview_updateNoneRest;
 var $$dialogsview_updateLine2 = $dialogsview_updateLine2;
 var $$dialogsview_updateReadyChildren = $dialogsview_updateReadyChildren;
 var $$dialogsview_updateNotesNode = $dialogsview_updateNotesNode;
+var $$msg_msg2 = $msg_msg2;
 var $$dialogsview_updateFailedText = $dialogsview_updateFailedText;
 var $$dialogsview_updateFailedRest = $dialogsview_updateFailedRest;
 var $$dialogsview_updateOfflineText = $dialogsview_updateOfflineText;
@@ -2063,6 +2098,8 @@ var $$dialogsview_updateLegacyOriginText = $dialogsview_updateLegacyOriginText;
 var $$dialogsview_updateDirtyCloneText = $dialogsview_updateDirtyCloneText;
 var $$dialogsview_updateApplyingText = $dialogsview_updateApplyingText;
 var $$dialogsview_applyingUpdateButton = $dialogsview_applyingUpdateButton;
+var $$dialogsview_updateAction = $dialogsview_updateAction;
+var $$dialogsview_updateRestartButton = $dialogsview_updateRestartButton;
 var $$dialogsview_updateDoneText = $dialogsview_updateDoneText;
 var $$dialogsview_updateRecoveredText = $dialogsview_updateRecoveredText;
 var $$dialogsview_updateLogButton = $dialogsview_updateLogButton;
@@ -2340,6 +2377,7 @@ var firstrun_default = {
   "dialogsview:courseHead": run_lib(() => run_loop($dialogsview_courseHead()), 0),
   "dialogsview:courseRows.go": run_lib((a0) => run_loop($dialogsview_courseRows_go(a0)), 1),
   "dialogsview:courseRows": run_lib((a0) => run_loop($dialogsview_courseRows(a0)), 1),
+  "dialogsview:updateMayRestart": run_lib((a0, a1) => run_loop($dialogsview_updateMayRestart(a0, a1)), 2),
   "dialogsview:checkUpdateLabel": run_lib(() => str_out(run_loop($dialogsview_checkUpdateLabel())), 0),
   "dialogsview:updateIdleText": run_lib(() => str_out(run_loop($dialogsview_updateIdleText())), 0),
   "dialogsview:updateCheckingText": run_lib(() => str_out(run_loop($dialogsview_updateCheckingText())), 0),
@@ -2372,6 +2410,8 @@ var firstrun_default = {
   "dialogsview:checkUpdateButton": run_lib(() => run_loop($dialogsview_checkUpdateButton()), 0),
   "dialogsview:updateReadyChildren": run_lib((a0, a1) => run_loop($dialogsview_updateReadyChildren(str_in(a0), str_in(a1))), 2),
   "dialogsview:updateNotesNode": run_lib((a0) => run_loop($dialogsview_updateNotesNode(str_in(a0))), 1),
+  "dialogsview:updateAction": run_lib((a0, a1, a2, a3) => run_loop($dialogsview_updateAction(str_in(a0), str_in(a1), str_in(a2), str_in(a3))), 4),
+  "dialogsview:updateRestartButton": run_lib(() => run_loop($dialogsview_updateRestartButton()), 0),
   "dialogsview:aboutUpdateChildren": run_lib((a0) => run_loop($dialogsview_aboutUpdateChildren(a0)), 1),
   "dialogsview:componentIds": run_lib(() => run_loop($dialogsview_componentIds()), 0),
   "dialogsview:componentStateText": run_lib((a0) => str_out(run_loop($dialogsview_componentStateText(a0))), 1),

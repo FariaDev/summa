@@ -50,7 +50,7 @@ import {toggleDensity} from './settings/density.mjs';
 import {openEditor as openShortcuts} from './keys.mjs';
 import {closeMenus,initNavMenus} from './nav-menus.mjs';
 import {menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs} from './header-tabs.mjs';
-import {aboutHandlers,openAbout,openHelp,paintUpdateNotice,refreshAbout,syncUpdateNotice} from './about-update.mjs';
+import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,refreshAbout,syncUpdateNotice} from './about-update.mjs';
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
 import {newSession,continueSession,openConversation,renderConversations} from './course-conversations.mjs';
@@ -219,6 +219,7 @@ window.addEventListener('keydown',e=>{
   if(action==='menu'){closeMenus({blur:true});return;}
   if(action==='popover'){
    e.preventDefault();
+   $('#update-panel:popover-open')?.hidePopover();
    closeConferirNote({restoreFocus:true});closeTutorPops({restoreFocus:true});closePhonePop({restoreFocus:true});
    return;
   }
@@ -372,8 +373,8 @@ window.desk.onMenuAbout(openAbout);
 initToolNotices(aboutHandlers);
 /* "Ver no Sobre" da linha nas Configurações (#52): o Sobre abre por cima, sem fechar nem descartar o que a pessoa editou. */
 aboutHandlers.OpenAboutFromNotice=()=>openAbout().catch(err=>toast(err.message));
-$('#update-notice').onclick=()=>openAbout();
-window.desk.onUpdateAvailable?.(data=>syncUpdateNotice({status:'update',version:data?.version}));
+initUpdateProgress();
+window.desk.onUpdateAvailable?.(data=>syncUpdateNotice({status:data?.status||'update',version:data?.version}));
 const DESK_SETTINGS=['endDay','studyContext','calculator','xournal','conferir','refsToggle'];
 /* Layout (pedido 9): o módulo é do outro agente (`src/settings/layout-settings.mjs`).
    Import dinâmico: o resto das Configurações funciona mesmo antes do módulo

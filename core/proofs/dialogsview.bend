@@ -1,6 +1,21 @@
 import Base
 import ../laws/dialogsview.bend as Laws
 
+def Laws.dlg_upd_pronta_nao_reinicia_sozinha():
+  {==}
+
+def Laws.dlg_upd_pronta_reinicia_ao_clicar():
+  {==}
+
+def Laws.dlg_upd_falha_nao_troca():
+  {==}
+
+def Laws.dlg_upd_download_nao_troca():
+  {==}
+
+def Laws.dlg_upd_conferencia_nao_troca():
+  {==}
+
 # Provas dos diálogos da Mesa. Aceitador: `bend proofs/dialogsview.bend`.
 # Todas as leis são cenários concretos: fecham por computação.
 
