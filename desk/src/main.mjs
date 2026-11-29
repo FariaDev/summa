@@ -219,6 +219,7 @@ window.addEventListener('keydown',e=>{
   if(action==='menu'){closeMenus({blur:true});return;}
   if(action==='popover'){
    e.preventDefault();
+   $('#update-panel:popover-open')?.hidePopover();
    closeConferirNote({restoreFocus:true});closeTutorPops({restoreFocus:true});closePhonePop({restoreFocus:true});
    return;
   }
