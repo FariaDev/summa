@@ -150,5 +150,17 @@ await withArtifacts('livros-leitor',async ctx=>{
  await ativa.uncheck();
  await vista.evaluate(el=>{el.scrollTop=el.scrollHeight;});
  await expect.poll(()=>lido().leuAte).toEqual({pagina:3,passo:total});
+ await vista.evaluate(el=>{el.style.maxHeight='0';el.style.padding='0';});
+ await page.getByRole('button',{name:'Próxima página'}).click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 4 / 4');
+ const passoFinal=page.locator('.livros-velo');
+ assert.equal(await passoFinal.count(),1);
+ assert.deepEqual(lido().leuAte,{pagina:3,passo:total},'o bloco da última página começa fora da vista');
+ const posicao=await vista.evaluate(el=>el.scrollTop);
+ await vista.evaluate(el=>{el.style.maxHeight='';el.style.padding='';});
+ await expect.poll(()=>lido().leuAte).toEqual({pagina:4,passo:1});
+ assert.equal(await vista.evaluate(el=>el.scrollTop),posicao,'a área cresceu sem rolar a página');
+ await ativa.check();
+ assert.equal(await passoFinal.evaluate(el=>el.classList.contains('is-revealed')),true,'religar não cobre o bloco já visto');
 });
 console.log('livros-leitor: PASS — PDF, corte, comandos, sumário, leitura e retomada');

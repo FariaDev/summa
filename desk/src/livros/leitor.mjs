@@ -187,10 +187,16 @@ export function abrirLeitor(painel,id,{voltar,erro}){
   tema.addEventListener('change',pintarTema,{signal});
   pintarTema();
   c.anterior.onclick=()=>void navegar(pagina-1);c.seguinte.onclick=()=>void navegar(pagina+1);
-  c.ativa.onchange=()=>{ativa=c.ativa.checked;pintar();marcarVisivel();salvar();};
+  c.ativa.onchange=()=>{
+   if(c.ativa.checked)marcarVisivel();
+   ativa=c.ativa.checked;pintar();marcarVisivel();salvar();
+  };
   c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
   c.revelar.onclick=()=>revelar();
   c.vista.addEventListener('scroll',marcarVisivel,{signal});
+  const dimensoes=new ResizeObserver(marcarVisivel);
+  dimensoes.observe(c.vista);
+  signal.addEventListener('abort',()=>dimensoes.disconnect(),{once:true});
   document.addEventListener('pointerdown',e=>{
    if(!(e.target instanceof Node)||[c.sumario,c.menu,c.titulo,c.mais].some(el=>el.contains(e.target)))return;
    pop(null);
