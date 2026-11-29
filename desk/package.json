@@ -9,7 +9,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "test": "node --test --test-timeout=180000 --test-force-exit tests/*.test.mjs",
+    "test": "node --test --test-timeout=180000 tests/*.test.mjs",
     "pretest": "node scripts/core-gate.mjs",
     "check": "node tests/syntax-check.mjs",
     "typecheck": "node scripts/typecheck-ratchet.mjs",
