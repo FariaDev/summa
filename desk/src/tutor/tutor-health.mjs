@@ -24,8 +24,7 @@ async function pollTutorHealth(){
    catch(e){S.connected=false;connectionState('error','',lostConnection(e.message));}
    return;
   }
-  let data=null;
-  try{data=await window.desk.health();}catch{}
+  const data=await window.desk.health().catch(()=>null);
   if(!data){
    /* Ocupado: health mudo é a única evidência de ponte morta (o timeout não
       mata mais a conexão) — duas falhas seguidas (30s) destravam a UI. */
