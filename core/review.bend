@@ -2,6 +2,7 @@ import Base
 import msg.bend as M
 import view.bend as V
 import reviewschedule.bend as R
+import errorkind.bend as K
 
 # ---------------------------------------------------------------------------
 # Caderno de revisão (pedido 6): o que o aluno guarda de uma conversa para
@@ -36,7 +37,7 @@ type ReviewRef is Data:
   ReviewRef{name: String, page: Nat, path: String}
 
 type ReviewItem is Data:
-  ReviewItem{question: String, attempt: String, difficulty: String, ref: ReviewRef}
+  ReviewItem{question: String, attempt: String, difficulty: String, ref: ReviewRef, errorKind: K.ErrorKind}
 
 # ---------- tetos (o host compara; o núcleo documenta) ----------
 
@@ -105,9 +106,9 @@ def newRef(name: String, page: Nat, path: String) -> ReviewRef:
   ReviewRef{fitName(name), pageFloor(page), fitPath(path)}
 
 def newItem(
-  question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String
+  question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String, errorKind: K.ErrorKind
 ) -> ReviewItem:
-  ReviewItem{fitQuestion(question), fitAttempt(attempt), fitDifficulty(difficulty), newRef(name, page, path)}
+  ReviewItem{fitQuestion(question), fitAttempt(attempt), fitDifficulty(difficulty), newRef(name, page, path), errorKind}
 
 # A questão é o que dá sentido ao item (o host recusa o diálogo sem ela).
 def keepQuestion.blank(blank: Bool) -> Bool:
@@ -122,7 +123,7 @@ def keepQuestion(question: String) -> Bool:
 
 def keepItem(item: ReviewItem) -> Bool:
   match item:
-    case ReviewItem{question, _, _, _}:
+    case ReviewItem{question, _, _, _, _}:
       keepQuestion(question)
 
 # Mesmo item = mesma questão no mesmo material (guardar de novo atualiza).
@@ -138,9 +139,9 @@ def sameRef(a: ReviewRef, b: ReviewRef) -> Bool:
 
 def sameItem(a: ReviewItem, b: ReviewItem) -> Bool:
   match a:
-    case ReviewItem{question, _, _, ref}:
+    case ReviewItem{question, _, _, ref, _}:
       match b:
-        case ReviewItem{question2, _, _, ref2}:
+        case ReviewItem{question2, _, _, ref2, _}:
           Bool.and(String.eq(question, question2), sameRef(ref, ref2))
 
 # A cauda da lista já filtrada e o casamento como parâmetro (match em valor

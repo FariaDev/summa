@@ -497,6 +497,7 @@ type UpdateState is Data:
   UpdateChecking{}
   UpdateNone{current: String, checked: String}
   UpdateReady{version: String, notes: String, url: String}
+  UpdateAvailable{version: String, size: String, url: String}
   UpdateFailed{}
   # A rede caiu (#142): o Sobre diz "sem internet", não o erro genérico.
   UpdateOffline{}
@@ -509,9 +510,21 @@ type UpdateState is Data:
   # diz que nada foi atualizado e deixa verificar de novo.
   UpdateDirtyClone{files: String}
   UpdateApplying{}
+  UpdateDownloading{version: String, received: U32, declared: U32, display: String}
+  UpdateVerifying{version: String}
+  UpdateStaged{version: String}
+  UpdateTransferFailed{reason: String}
+  UpdateInstalled{version: String, url: String}
   UpdateDone{version: String}
   UpdateRecovered{version: String, reason: String}
   UpdateIncomplete{version: String, reason: String}
+
+def updateMayRestart(s: UpdateState, clicked: Bool) -> Bool:
+  match s:
+    case UpdateStaged{_version}:
+      clicked
+    case _:
+      False{}
 
 def checkUpdateLabel() -> String:
   M.msg("update.check")
@@ -678,6 +691,12 @@ def updateReadyChildren(version: String, +url: String) -> List<&2, V.ViewNode>:
 def updateNotesNode(notes: String) -> V.ViewNode:
   V.viewEl("p", [V.attrClass("update-notes")], [V.viewText(notes)])
 
+def updateAction(id: String, intent: String, label: String, style: String) -> V.ViewNode:
+  V.viewEl("button", [V.attrId(id), V.attrType("button"), V.attrClass(style), V.attrOn("click", intent)], [V.viewText(M.msg(label))])
+
+def updateRestartButton() -> V.ViewNode:
+  updateAction("update-restart", "RestartUpdate", "update.restart", "primary")
+
 def aboutUpdateChildren(s: UpdateState) -> List<&2, V.ViewNode>:
   match s:
     case UpdateIdle{}:
@@ -695,6 +714,12 @@ def aboutUpdateChildren(s: UpdateState) -> List<&2, V.ViewNode>:
         updateReadyChildren(version, url),
         V.viewWhen(Bool.not(String.is_empty(notes)), updateNotesNode(notes))
       )
+    case UpdateAvailable{version, size, +url}:
+      V.viewJoin([
+        [updateIcon("new", "↑"), updateLineNode(M.msg2("update.availableSize", "version", version, "size", size))],
+        V.viewWhen(Bool.not(String.is_empty(url)), releaseNotesButton(url)),
+        [applyUpdateButton()]
+      ])
     case UpdateFailed{}:
       [
         updateIcon("warn", "!"),
@@ -727,6 +752,25 @@ def aboutUpdateChildren(s: UpdateState) -> List<&2, V.ViewNode>:
       ]
     case UpdateApplying{}:
       [updateIcon("busy", "…"), updateLineNode(updateApplyingText()), applyingUpdateButton()]
+    case UpdateDownloading{version, received, declared, display}:
+      [updateIcon("download", ""), updateLineNode(display), updateAction("update-cancel", "CancelUpdate", "update.cancel", "")]
+    case UpdateVerifying{version}:
+      [updateIcon("download", ""), updateLineNode(M.msg1("update.verifying", "version", version))]
+    case UpdateStaged{version}:
+      [
+        updateIcon("ok", "✓"),
+        updateLineNode(M.msg1("update.staged", "version", version)),
+        updateAction("update-later", "PostponeUpdate", "update.later", ""),
+        updateRestartButton()
+      ]
+    case UpdateTransferFailed{reason}:
+      [
+        updateIcon("warn", "!"),
+        updateLine2(M.msg("update.transferFailed"), M.msg1("update.transferFailureDetail", "reason", reason)),
+        updateAction("update-retry", "ApplyUpdate", "update.retry", "primary")
+      ]
+    case UpdateInstalled{version, url}:
+      [updateIcon("ok", "✓"), updateLineNode(updateDoneText(version)), releaseNotesButton(url)]
     case UpdateDone{version}:
       [updateIcon("ok", "✓"), updateLineNode(updateDoneText(version)), checkUpdateButton()]
     case UpdateRecovered{version, reason}:

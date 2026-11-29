@@ -73,6 +73,58 @@ function $msg_msg4(_key_0, _n1_0, _v1_0, _n2_0, _v2_0, _n3_0, _v3_0, _n4_0, _v4_
 function $msg_isMsg(_s_0) {
   return $String_starts_with(_s_0, $$msg_mark());
 }
+function $errorkind_kindTag(_kind_0) {
+  if (_kind_0.$ === "KindConcept") {
+    return "concept";
+  } else if (_kind_0.$ === "KindMethod") {
+    return "method";
+  } else if (_kind_0.$ === "KindExecution") {
+    return "execution";
+  } else if (_kind_0.$ === "KindReading") {
+    return "reading";
+  } else if (_kind_0.$ === "KindRecall") {
+    return "recall";
+  } else {
+    return "none";
+  }
+}
+function $errorkind_kindLabel(_kind_0) {
+  if (_kind_0.$ === "KindConcept") {
+    return $msg_msg("review.kind.concept");
+  } else if (_kind_0.$ === "KindMethod") {
+    return $msg_msg("review.kind.method");
+  } else if (_kind_0.$ === "KindExecution") {
+    return $msg_msg("review.kind.execution");
+  } else if (_kind_0.$ === "KindReading") {
+    return $msg_msg("review.kind.reading");
+  } else if (_kind_0.$ === "KindRecall") {
+    return $msg_msg("review.kind.recall");
+  } else {
+    return $msg_msg("review.kind.none");
+  }
+}
+function $errorkind_kindsOrder() {
+  return { $: "Con", head: { $: "KindConcept" }, tail: { $: "Con", head: { $: "KindMethod" }, tail: { $: "Con", head: { $: "KindExecution" }, tail: { $: "Con", head: { $: "KindReading" }, tail: { $: "Con", head: { $: "KindRecall" }, tail: { $: "Con", head: { $: "KindNone" }, tail: { $: "Nil" } } } } } } };
+}
+function $errorkind_findKind_match(_found_0, _kind_0, _rest_0) {
+  if (_found_0) {
+    return _kind_0;
+  } else {
+    return _rest_0;
+  }
+}
+function $errorkind_findKind(_kinds_0, _tag_0) {
+  if (_kinds_0.$ === "Nil") {
+    return { $: "KindNone" };
+  } else {
+    const _kind_0 = _kinds_0["head"];
+    const _rest_0 = _kinds_0["tail"];
+    return $errorkind_findKind_match($$String_eq($$errorkind_kindTag(_kind_0), _tag_0), _kind_0, $$errorkind_findKind(_rest_0, _tag_0));
+  }
+}
+function $errorkind_kindFromTag(_tag_0) {
+  return $errorkind_findKind($$errorkind_kindsOrder(), _tag_0);
+}
 function $historyCap() {
   return 50;
 }
@@ -209,8 +261,44 @@ function $stateAfter(_today_0, _state_0, _result_0) {
 function $migratedState(_today_0) {
   return { $: "ScheduleState", interval: 0, reps: 0, lapses: 0, due: _today_0 };
 }
-function $pushHistory(_history_0, _log_0) {
-  return $List_take({ $: "Con", head: _log_0, tail: _history_0 }, $$historyCap());
+function $resultKind(_result_0, _kind_0) {
+  if (_result_0.$ === "ResultErrei") {
+    return _kind_0;
+  } else if (_result_0.$ === "ResultDificil") {
+    return { $: "KindNone" };
+  } else if (_result_0.$ === "ResultBom") {
+    return { $: "KindNone" };
+  } else {
+    return { $: "KindNone" };
+  }
+}
+function $pushHistory(_history_0, _day_0, _result_0, _kind_0) {
+  return $List_take({ $: "Con", head: { $: "ReviewLog", day: _day_0, result: _result_0, kind: $$resultKind(_result_0, _kind_0) }, tail: _history_0 }, $$historyCap());
+}
+function $amendKind_head(_log_0, _kind_0) {
+  const _day_0 = _log_0["day"];
+  const _t_0 = _log_0["result"];
+  if (_t_0.$ === "ResultErrei") {
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultErrei" }, kind: _kind_0 };
+  } else if (_t_0.$ === "ResultDificil") {
+    const __1 = _log_0["kind"];
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultDificil" }, kind: __1 };
+  } else if (_t_0.$ === "ResultBom") {
+    const __2 = _log_0["kind"];
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultBom" }, kind: __2 };
+  } else {
+    const __3 = _log_0["kind"];
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultFacil" }, kind: __3 };
+  }
+}
+function $amendKind(_history_0, _kind_0) {
+  if (_history_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _log_0 = _history_0["head"];
+    const _rest_0 = _history_0["tail"];
+    return { $: "Con", head: $$amendKind_head(_log_0, _kind_0), tail: _rest_0 };
+  }
 }
 function $keySource(_question_0, _name_0, _page_0, _path_0) {
   const _x_0 = $$String_trim(_path_0);
@@ -636,6 +724,10 @@ function $Bool_and(_a_0, _b_0) {
 var $$msg_mark = $msg_mark;
 var $$msg_sep = $msg_sep;
 var $$String_join = $String_join;
+var $$errorkind_kindTag = $errorkind_kindTag;
+var $$String_eq = $String_eq;
+var $$errorkind_findKind = $errorkind_findKind;
+var $$errorkind_kindsOrder = $errorkind_kindsOrder;
 var $$resultTag = $resultTag;
 var $$Nat_div = $Nat_div;
 var $$maxIntervalDays = $maxIntervalDays;
@@ -646,7 +738,9 @@ var $$Nat_is_le = $Nat_is_le;
 var $$nextReps = $nextReps;
 var $$nextLapses = $nextLapses;
 var $$nextDue = $nextDue;
+var $$resultKind = $resultKind;
 var $$historyCap = $historyCap;
+var $$amendKind_head = $amendKind_head;
 var $$String_trim = $String_trim;
 var $$dayDiff = $dayDiff;
 var $$String_order = $String_order;
@@ -668,6 +762,12 @@ var reviewschedule_default = {
   "msg:msg3": run_lib((a0, a1, a2, a3, a4, a5, a6) => str_out(run_loop($msg_msg3(str_in(a0), str_in(a1), str_in(a2), str_in(a3), str_in(a4), str_in(a5), str_in(a6)))), 7),
   "msg:msg4": run_lib((a0, a1, a2, a3, a4, a5, a6, a7, a8) => str_out(run_loop($msg_msg4(str_in(a0), str_in(a1), str_in(a2), str_in(a3), str_in(a4), str_in(a5), str_in(a6), str_in(a7), str_in(a8)))), 9),
   "msg:isMsg": run_lib((a0) => run_loop($msg_isMsg(str_in(a0))), 1),
+  "errorkind:kindTag": run_lib((a0) => str_out(run_loop($errorkind_kindTag(a0))), 1),
+  "errorkind:kindLabel": run_lib((a0) => str_out(run_loop($errorkind_kindLabel(a0))), 1),
+  "errorkind:kindsOrder": run_lib(() => run_loop($errorkind_kindsOrder()), 0),
+  "errorkind:findKind.match": run_lib((a0, a1, a2) => run_loop($errorkind_findKind_match(a0, a1, a2)), 3),
+  "errorkind:findKind": run_lib((a0, a1) => run_loop($errorkind_findKind(a0, str_in(a1))), 2),
+  "errorkind:kindFromTag": run_lib((a0) => run_loop($errorkind_kindFromTag(str_in(a0))), 1),
   historyCap: run_lib(() => run_loop($historyCap()), 0),
   maxIntervalDays: run_lib(() => run_loop($maxIntervalDays()), 0),
   resultCount: run_lib(() => run_loop($resultCount()), 0),
@@ -690,7 +790,10 @@ var reviewschedule_default = {
   nextLapses: run_lib((a0, a1) => run_loop($nextLapses(nat_in(a0), a1)), 2),
   stateAfter: run_lib((a0, a1, a2) => run_loop($stateAfter(nat_in(a0), a1, a2)), 3),
   migratedState: run_lib((a0) => run_loop($migratedState(nat_in(a0))), 1),
-  pushHistory: run_lib((a0, a1) => run_loop($pushHistory(a0, a1)), 2),
+  resultKind: run_lib((a0, a1) => run_loop($resultKind(a0, a1)), 2),
+  pushHistory: run_lib((a0, a1, a2, a3) => run_loop($pushHistory(a0, nat_in(a1), a2, a3)), 4),
+  "amendKind.head": run_lib((a0, a1) => run_loop($amendKind_head(a0, a1)), 2),
+  amendKind: run_lib((a0, a1) => run_loop($amendKind(a0, a1)), 2),
   keySource: run_lib((a0, a1, a2, a3) => str_out(run_loop($keySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3)))), 4),
   sameId: run_lib((a0, a1) => run_loop($sameId(str_in(a0), str_in(a1))), 2),
   "refState.lib": run_lib((a0) => run_loop($refState_lib(a0)), 1),

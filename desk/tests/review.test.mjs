@@ -69,9 +69,24 @@ test('guardar apara os textos e levanta a página para 1', () => {
         attempt: 'dividi por x²',
         difficulty: 'não vi a fatoração',
         ref: {name: 'Limites.pdf', page: 1, path: '/p/Limites.pdf'},
+        errorKind: 'none',
       },
     ]);
     assert.deepEqual(stored(runtime).A, saved);
+  });
+});
+
+test('itens antigos carregam Sem tipo sem reescrever o caderno; editar o tipo não duplica', () => {
+  withRuntime((runtime) => {
+    const legacy = JSON.stringify({A: [item('Limites')]});
+    writeFileSync(join(runtime, review.FILENAME), legacy);
+    const [loaded] = review.readItems(runtime, 'A');
+    assert.equal(loaded.errorKind, 'none');
+    assert.equal(readFileSync(join(runtime, review.FILENAME), 'utf8'), legacy);
+    const saved = review.reviewSave(runtime, {courseId: 'A', mode: 'add', item: {...loaded, errorKind: 'concept'}});
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].errorKind, 'concept');
+    assert.equal(review.readItems(runtime, 'A')[0].errorKind, 'concept');
   });
 });
 

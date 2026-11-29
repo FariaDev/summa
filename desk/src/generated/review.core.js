@@ -277,6 +277,58 @@ function $view_viewMapTextI_go(_xs_0, _i_0) {
 function $view_viewMapTextI(_xs_0) {
   return $view_viewMapTextI_go(_xs_0, 0);
 }
+function $errorkind_kindTag(_kind_0) {
+  if (_kind_0.$ === "KindConcept") {
+    return "concept";
+  } else if (_kind_0.$ === "KindMethod") {
+    return "method";
+  } else if (_kind_0.$ === "KindExecution") {
+    return "execution";
+  } else if (_kind_0.$ === "KindReading") {
+    return "reading";
+  } else if (_kind_0.$ === "KindRecall") {
+    return "recall";
+  } else {
+    return "none";
+  }
+}
+function $errorkind_kindLabel(_kind_0) {
+  if (_kind_0.$ === "KindConcept") {
+    return $msg_msg("review.kind.concept");
+  } else if (_kind_0.$ === "KindMethod") {
+    return $msg_msg("review.kind.method");
+  } else if (_kind_0.$ === "KindExecution") {
+    return $msg_msg("review.kind.execution");
+  } else if (_kind_0.$ === "KindReading") {
+    return $msg_msg("review.kind.reading");
+  } else if (_kind_0.$ === "KindRecall") {
+    return $msg_msg("review.kind.recall");
+  } else {
+    return $msg_msg("review.kind.none");
+  }
+}
+function $errorkind_kindsOrder() {
+  return { $: "Con", head: { $: "KindConcept" }, tail: { $: "Con", head: { $: "KindMethod" }, tail: { $: "Con", head: { $: "KindExecution" }, tail: { $: "Con", head: { $: "KindReading" }, tail: { $: "Con", head: { $: "KindRecall" }, tail: { $: "Con", head: { $: "KindNone" }, tail: { $: "Nil" } } } } } } };
+}
+function $errorkind_findKind_match(_found_0, _kind_0, _rest_0) {
+  if (_found_0) {
+    return _kind_0;
+  } else {
+    return _rest_0;
+  }
+}
+function $errorkind_findKind(_kinds_0, _tag_0) {
+  if (_kinds_0.$ === "Nil") {
+    return { $: "KindNone" };
+  } else {
+    const _kind_0 = _kinds_0["head"];
+    const _rest_0 = _kinds_0["tail"];
+    return $errorkind_findKind_match($$String_eq($$errorkind_kindTag(_kind_0), _tag_0), _kind_0, $$errorkind_findKind(_rest_0, _tag_0));
+  }
+}
+function $errorkind_kindFromTag(_tag_0) {
+  return $errorkind_findKind($$errorkind_kindsOrder(), _tag_0);
+}
 function $reviewschedule_historyCap() {
   return 50;
 }
@@ -413,8 +465,44 @@ function $reviewschedule_stateAfter(_today_0, _state_0, _result_0) {
 function $reviewschedule_migratedState(_today_0) {
   return { $: "ScheduleState", interval: 0, reps: 0, lapses: 0, due: _today_0 };
 }
-function $reviewschedule_pushHistory(_history_0, _log_0) {
-  return $List_take({ $: "Con", head: _log_0, tail: _history_0 }, $$reviewschedule_historyCap());
+function $reviewschedule_resultKind(_result_0, _kind_0) {
+  if (_result_0.$ === "ResultErrei") {
+    return _kind_0;
+  } else if (_result_0.$ === "ResultDificil") {
+    return { $: "KindNone" };
+  } else if (_result_0.$ === "ResultBom") {
+    return { $: "KindNone" };
+  } else {
+    return { $: "KindNone" };
+  }
+}
+function $reviewschedule_pushHistory(_history_0, _day_0, _result_0, _kind_0) {
+  return $List_take({ $: "Con", head: { $: "ReviewLog", day: _day_0, result: _result_0, kind: $$reviewschedule_resultKind(_result_0, _kind_0) }, tail: _history_0 }, $$reviewschedule_historyCap());
+}
+function $reviewschedule_amendKind_head(_log_0, _kind_0) {
+  const _day_0 = _log_0["day"];
+  const _t_0 = _log_0["result"];
+  if (_t_0.$ === "ResultErrei") {
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultErrei" }, kind: _kind_0 };
+  } else if (_t_0.$ === "ResultDificil") {
+    const __1 = _log_0["kind"];
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultDificil" }, kind: __1 };
+  } else if (_t_0.$ === "ResultBom") {
+    const __2 = _log_0["kind"];
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultBom" }, kind: __2 };
+  } else {
+    const __3 = _log_0["kind"];
+    return { $: "ReviewLog", day: _day_0, result: { $: "ResultFacil" }, kind: __3 };
+  }
+}
+function $reviewschedule_amendKind(_history_0, _kind_0) {
+  if (_history_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _log_0 = _history_0["head"];
+    const _rest_0 = _history_0["tail"];
+    return { $: "Con", head: $$reviewschedule_amendKind_head(_log_0, _kind_0), tail: _rest_0 };
+  }
 }
 function $reviewschedule_keySource(_question_0, _name_0, _page_0, _path_0) {
   const _x_0 = $$String_trim(_path_0);
@@ -620,8 +708,8 @@ function $pageFloor(_page_0) {
 function $newRef(_name_0, _page_0, _path_0) {
   return { $: "ReviewRef", name: $$fitName(_name_0), page: $$pageFloor(_page_0), path: $$fitPath(_path_0) };
 }
-function $newItem(_question_0, _attempt_0, _difficulty_0, _name_0, _page_0, _path_0) {
-  return { $: "ReviewItem", question: $$fitQuestion(_question_0), attempt: $$fitAttempt(_attempt_0), difficulty: $$fitDifficulty(_difficulty_0), ref: $$newRef(_name_0, _page_0, _path_0) };
+function $newItem(_question_0, _attempt_0, _difficulty_0, _name_0, _page_0, _path_0, _errorKind_0) {
+  return { $: "ReviewItem", question: $$fitQuestion(_question_0), attempt: $$fitAttempt(_attempt_0), difficulty: $$fitDifficulty(_difficulty_0), ref: $$newRef(_name_0, _page_0, _path_0), errorKind: _errorKind_0 };
 }
 function $keepQuestion_blank(_blank_0) {
   if (_blank_0) {
@@ -1530,6 +1618,9 @@ var $$view_boolStr = $view_boolStr;
 var $$String_is_empty = $String_is_empty;
 var $$view_classNext_on = $view_classNext_on;
 var $$view_classValue = $view_classValue;
+var $$errorkind_kindTag = $errorkind_kindTag;
+var $$errorkind_findKind = $errorkind_findKind;
+var $$errorkind_kindsOrder = $errorkind_kindsOrder;
 var $$reviewschedule_resultTag = $reviewschedule_resultTag;
 var $$Nat_div = $Nat_div;
 var $$reviewschedule_maxIntervalDays = $reviewschedule_maxIntervalDays;
@@ -1540,7 +1631,9 @@ var $$Nat_is_le = $Nat_is_le;
 var $$reviewschedule_nextReps = $reviewschedule_nextReps;
 var $$reviewschedule_nextLapses = $reviewschedule_nextLapses;
 var $$reviewschedule_nextDue = $reviewschedule_nextDue;
+var $$reviewschedule_resultKind = $reviewschedule_resultKind;
 var $$reviewschedule_historyCap = $reviewschedule_historyCap;
+var $$reviewschedule_amendKind_head = $reviewschedule_amendKind_head;
 var $$String_trim = $String_trim;
 var $$reviewschedule_dayDiff = $reviewschedule_dayDiff;
 var $$Nat_is_gt = $Nat_is_gt;
@@ -1718,6 +1811,12 @@ var review_default = {
   "view:asTextI": run_lib((a0, a1) => run_loop($view_asTextI(nat_in(a0), str_in(a1))), 2),
   "view:viewMapTextI.go": run_lib((a0, a1) => run_loop($view_viewMapTextI_go(a0, nat_in(a1))), 2),
   "view:viewMapTextI": run_lib((a0) => run_loop($view_viewMapTextI(a0)), 1),
+  "errorkind:kindTag": run_lib((a0) => str_out(run_loop($errorkind_kindTag(a0))), 1),
+  "errorkind:kindLabel": run_lib((a0) => str_out(run_loop($errorkind_kindLabel(a0))), 1),
+  "errorkind:kindsOrder": run_lib(() => run_loop($errorkind_kindsOrder()), 0),
+  "errorkind:findKind.match": run_lib((a0, a1, a2) => run_loop($errorkind_findKind_match(a0, a1, a2)), 3),
+  "errorkind:findKind": run_lib((a0, a1) => run_loop($errorkind_findKind(a0, str_in(a1))), 2),
+  "errorkind:kindFromTag": run_lib((a0) => run_loop($errorkind_kindFromTag(str_in(a0))), 1),
   "reviewschedule:historyCap": run_lib(() => run_loop($reviewschedule_historyCap()), 0),
   "reviewschedule:maxIntervalDays": run_lib(() => run_loop($reviewschedule_maxIntervalDays()), 0),
   "reviewschedule:resultCount": run_lib(() => run_loop($reviewschedule_resultCount()), 0),
@@ -1740,7 +1839,10 @@ var review_default = {
   "reviewschedule:nextLapses": run_lib((a0, a1) => run_loop($reviewschedule_nextLapses(nat_in(a0), a1)), 2),
   "reviewschedule:stateAfter": run_lib((a0, a1, a2) => run_loop($reviewschedule_stateAfter(nat_in(a0), a1, a2)), 3),
   "reviewschedule:migratedState": run_lib((a0) => run_loop($reviewschedule_migratedState(nat_in(a0))), 1),
-  "reviewschedule:pushHistory": run_lib((a0, a1) => run_loop($reviewschedule_pushHistory(a0, a1)), 2),
+  "reviewschedule:resultKind": run_lib((a0, a1) => run_loop($reviewschedule_resultKind(a0, a1)), 2),
+  "reviewschedule:pushHistory": run_lib((a0, a1, a2, a3) => run_loop($reviewschedule_pushHistory(a0, nat_in(a1), a2, a3)), 4),
+  "reviewschedule:amendKind.head": run_lib((a0, a1) => run_loop($reviewschedule_amendKind_head(a0, a1)), 2),
+  "reviewschedule:amendKind": run_lib((a0, a1) => run_loop($reviewschedule_amendKind(a0, a1)), 2),
   "reviewschedule:keySource": run_lib((a0, a1, a2, a3) => str_out(run_loop($reviewschedule_keySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3)))), 4),
   "reviewschedule:sameId": run_lib((a0, a1) => run_loop($reviewschedule_sameId(str_in(a0), str_in(a1))), 2),
   "reviewschedule:refState.lib": run_lib((a0) => run_loop($reviewschedule_refState_lib(a0)), 1),
@@ -1784,7 +1886,7 @@ var review_default = {
   "pageFloor.if": run_lib((a0, a1) => run_loop($pageFloor_if(nat_in(a0), a1)), 2),
   pageFloor: run_lib((a0) => run_loop($pageFloor(nat_in(a0))), 1),
   newRef: run_lib((a0, a1, a2) => run_loop($newRef(str_in(a0), nat_in(a1), str_in(a2))), 3),
-  newItem: run_lib((a0, a1, a2, a3, a4, a5) => run_loop($newItem(str_in(a0), str_in(a1), str_in(a2), str_in(a3), nat_in(a4), str_in(a5))), 6),
+  newItem: run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($newItem(str_in(a0), str_in(a1), str_in(a2), str_in(a3), nat_in(a4), str_in(a5), a6)), 7),
   "keepQuestion.blank": run_lib((a0) => run_loop($keepQuestion_blank(a0)), 1),
   keepQuestion: run_lib((a0) => run_loop($keepQuestion(str_in(a0))), 1),
   keepItem: run_lib((a0) => run_loop($keepItem(a0)), 1),

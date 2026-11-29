@@ -2,6 +2,8 @@
 import {$,S,toast,markCourseTab,updateContextSummary,supportsCapability} from './state.mjs';
 import {build,renderChildren} from './view-host.mjs';
 import {renderReview} from './review-dialog.mjs';
+import {selectErrorKind} from './review-kind-chips.mjs';
+import {createReviewGrading} from './review-grading.mjs';
 import {openRef} from './nav-loader.mjs';
 import {showUndoNotice,cancelUndoNotice} from './undo-deletion.mjs';
 import reviewCore from './generated/review.core.js';
@@ -63,13 +65,13 @@ function coreItem(item){
  };
 }
 
-/* O registro como o caderno o guarda (a identidade de editar e remover): só a
-   questão, a tentativa, a dificuldade e a referência — nada da agenda. */
+/* O registro como o caderno o guarda, sem os campos da agenda. */
 function coreItemPlain(item){
  return {
   question:String(item.question||''),
   attempt:String(item.attempt||''),
   difficulty:String(item.difficulty||''),
+  errorKind:String(item.errorKind||''),
   ref:{name:String(item.ref?.name||''),page:Number(item.ref?.page)||1,path:String(item.ref?.path||'')}
  };
 }
@@ -86,6 +88,10 @@ function coreItemPlain(item){
    "1 de 2" a cada item que sai da fila. */
 
 const board={data:null,selected:'',done:0,sequence:0};
+const grading=createReviewGrading({items:scheduleItems,select:selectReview,refresh,scored:(wasDue,selected)=>{
+ if(wasDue)board.done+=1;
+ board.selected=selected;
+}});
 
 function savedLabel(at){
  const time=Number(at);
@@ -156,6 +162,7 @@ function paint(){
  const view=$('#review-view');
  if(!view)return;
  renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true));
+ grading.paint(view.querySelector('.review-grades'),known);
  for(const kid of view.querySelectorAll('.review-card .review-question'))kid.tabIndex=-1;
  restoreFocus(key);
 }
@@ -181,24 +188,9 @@ export function drawReview(){
 }
 
 function selectReview(id){
+ grading.accept();
  board.selected=String(id||'');
  paint();
-}
-
-async function gradeReview(id,result){
- const api=window.desk;
- if(!id||typeof api?.studyReviewGrade!=='function')return;
- const wasDue=scheduleItems().find(item=>String(item.id)===String(id))?.dueNow!==false;
- try{
-  const graded=await api.studyReviewGrade({id,result});
-  if(wasDue)board.done+=1;
-  board.selected='';
-  toast(graded?.explain||message('review.graded'));
-  await refresh();
-  $('#review-view .review-card .review-question')?.focus({preventScroll:true});
- }catch(error){
-  toast(error.message);
- }
 }
 
 function entryItem(id){
@@ -215,11 +207,13 @@ export function activateReview(){
  if(view)view.hidden=false;
  markCourseTab('review');
  board.done=0;board.selected='';board.data=null;
+ grading.reset();
  updateContextSummary();
  drawReview();
 }
 
 export function deactivateReview(){
+ grading.reset();
  S.reviewActive=false;
  $('#references')?.classList.remove('review');
  const bar=$('#review-bar'),view=$('#review-view');
@@ -320,7 +314,13 @@ function fillReviewDialog({mode='add',item,ref}={}){
   String(source.question||''),
   String(source.attempt||''),
   String(source.difficulty||''),
-  uiText(reviewCore.refHint(coreRef(reference)))+refStateSuffix(source.refState)
+  uiText(reviewCore.refHint(coreRef(reference)))+refStateSuffix(source.refState),
+  String(source.errorKind||''),
+  tag=>{
+   dialog._dirty.add('errorKind');
+   const row=dialog.querySelector('.review-kind-chips');
+   if(row)selectErrorKind(row,tag);
+  }
  );
  return dialog;
 }
@@ -395,6 +395,8 @@ export function openReviewFromMessage(node=null){
    const field=dialog.querySelector(`#review-${key}`);
    if(field&&reviewCore.canFillDraft(dialog.open,dialog._draftId===id,!dialog._dirty.has(key)))field.value=String(item[key]||'');
   }
+  const row=dialog.querySelector('.review-kind-chips');
+  if(row&&reviewCore.canFillDraft(dialog.open,dialog._draftId===id,!dialog._dirty.has('errorKind')))selectErrorKind(row,item.errorKind);
   if(dialog.open&&dialog._draftId===id)draftStatus(message('review.draft.ready'));
  }).catch(error=>{
   if(dialog.open&&dialog._draftId===id)draftStatus(message('review.draft.failed',{reason:error.message}));
@@ -411,6 +413,7 @@ function formItem(dialog){
   question:String(dialog.querySelector('#review-question')?.value||''),
   attempt:String(dialog.querySelector('#review-attempt')?.value||''),
   difficulty:String(dialog.querySelector('#review-difficulty')?.value||''),
+  errorKind:String(dialog.querySelector('.review-kind-chip[aria-pressed=true]')?.getAttribute('data-kind')||''),
   ref:dialog._ref||openRefOf()
  };
 }
@@ -447,7 +450,7 @@ const reviewHandlers={
  SimilarReview:event=>usePrompt(event.currentTarget.dataset.id,'similar'),
  RedoReview:event=>usePrompt(event.currentTarget.dataset.id,'redo'),
  RemoveReview:event=>removeItem(event.currentTarget.dataset.id),
- GradeReview:event=>gradeReview(event.currentTarget.dataset.id,event.currentTarget.dataset.result),
+ GradeReview:event=>grading.grade(event.currentTarget.dataset.id,event.currentTarget.dataset.result),
  SelectReview:event=>selectReview(event.currentTarget.dataset.id),
  OpenReviewRef:event=>{
   const button=event.currentTarget;

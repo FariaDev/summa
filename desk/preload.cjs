@@ -332,6 +332,7 @@ const deskApi={
  studyNotesSave:p=>invoke('study-notes-save',asPlain(p,'Anotação inválida.')),
  studyReviewToday:()=>invoke('study-review-today'),
  studyReviewGrade:p=>invoke('study-review-grade',asPlain(p,'Revisão inválida.')),
+ studyReviewKind:p=>invoke('study-review-kind',asPlain(p,'Revisão inválida.')),
  studyStatsSummary:p=>invoke('study-stats-summary',asPlain(p,'Período inválido.')),
  studyStatsControl:p=>invoke('study-stats-control',asPlain(p,'Sessão inválida.')),
  studyStatsReset:p=>invoke('study-stats-reset',asPlain(p,'Pedido inválido.')),
@@ -592,6 +593,10 @@ const deskApi={
  onMenuSettings:fn=>ipcRenderer.on('menu-settings',fn),
  onMenuAbout:fn=>ipcRenderer.on('menu-about',fn),
  onUpdateAvailable:fn=>ipcRenderer.on('update-available',(_e,data)=>{if(typeof fn==='function')fn(data);}),
+ onUpdateProgress:fn=>ipcRenderer.on('update-progress',(_e,data)=>{if(typeof fn==='function')fn(data);}),
+ updateProgressState:()=>invoke('update-progress-state'),
+ updateCancel:()=>invoke('update-cancel'),
+ updateRestart:()=>invoke('update-restart'),
  onToolNotices:fn=>ipcRenderer.on('tool-notices',(_e,data)=>{if(typeof fn==='function')fn(data);}),
  onToolRunOutput:fn=>ipcRenderer.on('tool-run-output',(_e,data)=>{if(typeof fn==='function')fn(data);})
 };

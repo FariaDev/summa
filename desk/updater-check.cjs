@@ -11,9 +11,10 @@ const {invalidValue}=require('./src/error-detail.mjs');
    (`WORKER_FILES`). */
 
 /* Prazo nos fetches: rede presa não segura o Sobre (o sinal aborta o request). */
-/** @param {any} url @param {{timeout?: number, headers?: any}} [options] */
-function timedFetch(url,{timeout=15000,headers}={}){
- return fetch(url,{headers,signal:AbortSignal.timeout(timeout)});
+/** @param {any} url @param {{timeout?: number, headers?: any, signal?:AbortSignal}} [options] */
+function timedFetch(url,{timeout=15000,headers,signal}={}){
+ const deadline=AbortSignal.timeout(timeout);
+ return fetch(url,{headers,signal:signal?AbortSignal.any([signal,deadline]):deadline});
 }
 /* Metadata GETs may repeat once after a transient failure. Prompts and ZIP
    downloads are not part of this policy; uncertain delivery never retries here. */
@@ -40,9 +41,9 @@ async function defaultFetchJson(url){
 /* #80: todo download do updater tem teto. `content-length` maior que o teto
    aborta antes de ler; sem ele, o stream é lido em pedaços e cancelado assim
    que passa do limite (um corpo mentiroso não enche a memória). */
-/** @param {any} url @param {{timeout?: number, maxBytes?: number}} [options] */
-async function defaultFetchBuffer(url,{timeout=120000,maxBytes=0}={}){
- const res=await timedFetch(url,{timeout,headers:{'user-agent':'summa'}});
+/** @param {any} url @param {{timeout?: number, maxBytes?: number, signal?:AbortSignal}} [options] */
+async function defaultFetchBuffer(url,{timeout=120000,maxBytes=0,signal}={}){
+ const res=await timedFetch(url,{timeout,headers:{'user-agent':'summa'},signal});
  if(!res.ok)throw Error('HTTP '+res.status);
  const declared=Number(res.headers.get('content-length'));
  if(maxBytes&&Number.isFinite(declared)&&declared>maxBytes){
@@ -104,7 +105,10 @@ function releaseFromGithub(json){
  if(!json||typeof json!=='object')return null;
  const version=String(json.tag_name||'').replace(/^v/,'').trim();
  if(!semverParse(version))return null;
- return {version,notes:clipNotes(plainifyNotes(json.body)),url:String(json.html_url||'')};
+ const assetSizes=Object.fromEntries((Array.isArray(json.assets)?json.assets:[])
+  .filter(asset=>typeof asset?.name==='string'&&Number.isSafeInteger(asset.size)&&asset.size>0)
+  .map(asset=>[asset.name,asset.size]));
+ return {version,notes:clipNotes(plainifyNotes(json.body)),url:String(json.html_url||''),...(Object.keys(assetSizes).length?{assetSizes}:{})};
 }
 /* Fallback `tags`: pega a maior semver listada (a lista não vem garantida em
    ordem). Sem URL — não há botão de notas a mostrar (o núcleo omite). */
@@ -125,7 +129,7 @@ async function checkForUpdates({current='',manual=false,cacheFile='',fetchJson=d
  const cache=cacheFile?readCache(cacheFile):{};
  const cached=cache.release;
  if(!manual&&fresh(cached,now)){
-  return {status:isNewer(cached.version,current)?'update':'current',version:cached.version||'',notes:cached.notes||'',url:cached.url||'',current,cached:true,checkedAt:Number(cached.at)||0};
+  return {status:isNewer(cached.version,current)?'update':'current',version:cached.version||'',notes:cached.notes||'',url:cached.url||'',current,cached:true,checkedAt:Number(cached.at)||0,...(cached.assetSizes?{assetSizes:cached.assetSizes}:{})};
  }
  let release=null;
  try{
@@ -136,8 +140,8 @@ async function checkForUpdates({current='',manual=false,cacheFile='',fetchJson=d
   return {status:'error',error:String(e&&e.message||e)||'sem rede',version:'',notes:'',url:'',current,cached:false};
  }
  if(!release)return {status:'error',error:'sem release publicada',version:'',notes:'',url:'',current,cached:false};
- if(cacheFile)await cacheWrite(cacheFile,prev=>({...prev,release:{at:now,version:release.version,notes:release.notes,url:release.url}}));
- return {status:isNewer(release.version,current)?'update':'current',version:release.version,notes:release.notes,url:release.url,current,cached:false,checkedAt:now};
+ if(cacheFile)await cacheWrite(cacheFile,prev=>({...prev,release:{...release,at:now}}));
+ return {status:isNewer(release.version,current)?'update':'current',...release,current,cached:false,checkedAt:now};
 }
 /** @param {any} key @param {any} url @param {{cacheFile?: string, fetchJson?: any, now?: any, manual?: boolean, cacheOnly?: boolean}} [options] */
 async function registryLatest(key,url,{cacheFile='',fetchJson=defaultFetchJson,now=Date.now(),manual=false,cacheOnly=false}={}){

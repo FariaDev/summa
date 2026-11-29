@@ -15,7 +15,7 @@ const ptCatalog=require('./src/locales/pt-BR.json');
    O `reason` do update viaja como texto puro para o Sobre (como em
    updater-files.cjs): traduzimos aqui, na fonte, e não vazamos caminho pessoal. */
 const REFUSED=createI18n({catalogs:{'pt-BR':ptCatalog,en:ptCatalog},language:'pt-BR'}).t;
-function refuse(key,args){return Error(REFUSED(key,args));}
+function refuse(key,args){return Object.assign(Error(REFUSED(key,args)),{updateReason:key});}
 
 const PLACEHOLDER_MARK='PLACEHOLDER';
 const MANIFEST_MAX_BYTES=64*1024;

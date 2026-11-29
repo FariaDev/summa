@@ -101,6 +101,7 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   notesUndo:payload=>notes.notesUndo(runtime(),scope(),{token:payload?.token,authorizedPaths:[...allowed()]}),
   reviewToday:()=>{const opts=syncReview();return {items:schedule.dueItems(runtime(),opts),all:schedule.listItems(runtime(),opts).filter(item=>item.active),summary:schedule.summary(runtime(),opts)};},
   reviewGrade:payload=>schedule.grade(runtime(),{id:payload?.id,result:payload?.result,...syncReview()}),
+  reviewKind:payload=>schedule.amendKind(runtime(),{id:payload?.id,at:payload?.at,kind:payload?.kind,courseId:scope().courseId}),
   statsSummary:payload=>stats.summary(runtime(),{period:payload?.period,start:payload?.start,end:payload?.end,courseId:payload?.courseId&&courses().some(c=>c.id===payload.courseId)?payload.courseId:''}),
   statsControl:payload=>stats.control(runtime(),{action:payload?.action,courseId:scope().courseId,by:'user'}),
   statsReset:payload=>stats.reset(runtime(),{confirm:payload?.confirm===true}),

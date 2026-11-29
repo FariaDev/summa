@@ -17,6 +17,8 @@ const ESPERADO = 'dentro de src/, assets/, templates/, scripts/ ou tests/, ou na
 const EXCECOES = new Set([
   // Metadado do git. O app não faz require dele.
   'desk/.gitignore',
+  // #243: PDF sintético usado só pelo teste de leitura, nunca pela Mesa instalada.
+  'desk/tests/fixtures/ler-pdf-latex.pdf',
   /* #80: a regra da 0.5.0 não conhece .pub na raiz. Instalação por zip dessa
      época não recebe o arquivo e usa a cópia da chave em updater-signature.cjs.
      Da 1.0.3 em diante a lista aceita .pub. */

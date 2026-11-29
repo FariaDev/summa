@@ -3,6 +3,7 @@ import ../msg.bend as M
 import ../review.bend as N
 import ../view.bend as V
 import ../reviewschedule.bend as R
+import ../errorkind.bend as K
 
 # ---------------------------------------------------------------------------
 # Contrato do caderno de revisão. Prefixo `review_`.
@@ -37,7 +38,7 @@ def firstQuestion(xs: List<&2, N.ReviewItem>) -> String:
       ""
     case Con{h, t}:
       match h:
-        case N.ReviewItem{q, _, _, _}:
+        case N.ReviewItem{q, _, _, _, _}:
           q
 
 def secondQuestion(xs: List<&2, N.ReviewItem>) -> String:
@@ -53,23 +54,25 @@ def itemHere() -> N.ReviewItem:
     "Limites no infinito",
     "dividi por x²",
     "não vi a fatoração",
-    N.ReviewRef{"Limites.pdf", 3n, "/p/Limites.pdf"}
+    N.ReviewRef{"Limites.pdf", 3n, "/p/Limites.pdf"},
+    K.KindMethod{}
   }
 
 # O item magro: só a questão.
 def itemThin() -> N.ReviewItem:
-  N.ReviewItem{"Derivadas", "", "", N.ReviewRef{"", 0n, ""}}
+  N.ReviewItem{"Derivadas", "", "", N.ReviewRef{"", 0n, ""}, K.KindNone{}}
 
 # O item sem questão (o host recusa guardar assim).
 def itemBlank() -> N.ReviewItem:
-  N.ReviewItem{"   ", "", "", N.ReviewRef{"", 0n, ""}}
+  N.ReviewItem{"   ", "", "", N.ReviewRef{"", 0n, ""}, K.KindNone{}}
 
 def itemOther() -> N.ReviewItem:
   N.ReviewItem{
     "Continuidade",
     "tentei o limite",
     "",
-    N.ReviewRef{"Limites.pdf", 7n, "/p/Limites.pdf"}
+    N.ReviewRef{"Limites.pdf", 7n, "/p/Limites.pdf"},
+    K.KindNone{}
   }
 
 # Mesma questão, outro material.
@@ -78,7 +81,8 @@ def itemElsewhere() -> N.ReviewItem:
     "Limites no infinito",
     "",
     "",
-    N.ReviewRef{"Limites.pdf", 3n, "/p/Outro.pdf"}
+    N.ReviewRef{"Limites.pdf", 3n, "/p/Outro.pdf"},
+    K.KindNone{}
   }
 
 def itemsTwo() -> List<&2, N.ReviewItem>:
@@ -145,6 +149,9 @@ law review_keep_item_uses_question:
 
 law review_same_item_same:
   {V.boolStr(N.sameItem(itemHere(), itemHere())) == "true" : String}
+
+law review_identity_ignores_kind:
+  {N.sameItem(itemHere(), N.newItem("Limites no infinito", "dividi por x²", "não vi a fatoração", "Limites.pdf", 3n, "/p/Limites.pdf", K.KindExecution{})) == True{} : Bool}
 
 law review_same_item_other:
   {V.boolStr(N.sameItem(itemHere(), itemOther())) == "false" : String}

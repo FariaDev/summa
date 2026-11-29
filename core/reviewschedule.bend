@@ -1,5 +1,6 @@
 import Base
 import msg.bend as M
+import errorkind.bend as K
 
 # ---------------------------------------------------------------------------
 # Caderno de revisão — agenda (Mesa).
@@ -40,7 +41,7 @@ type ScheduleState is Data:
   ScheduleState{interval: Nat, reps: Nat, lapses: Nat, due: Nat}
 
 type ReviewLog is Data:
-  ReviewLog{day: Nat, result: ReviewResult}
+  ReviewLog{day: Nat, result: ReviewResult, kind: K.ErrorKind}
 
 type RefState is Data:
   RefOk{}
@@ -199,8 +200,39 @@ def migratedState(today: Nat) -> ScheduleState:
 
 # ---------- histórico ----------
 
-def pushHistory(history: List<&2, ReviewLog>, log: ReviewLog) -> List<&2, ReviewLog>:
-  List.take(&2, ReviewLog, Con{log, history}, historyCap())
+def resultKind(result: ReviewResult, kind: K.ErrorKind) -> K.ErrorKind:
+  match result:
+    case ResultErrei{}:
+      kind
+    case ResultDificil{}:
+      K.KindNone{}
+    case ResultBom{}:
+      K.KindNone{}
+    case ResultFacil{}:
+      K.KindNone{}
+
+def pushHistory(history: List<&2, ReviewLog>, day: Nat, +result: ReviewResult, kind: K.ErrorKind) -> List<&2, ReviewLog>:
+  List.take(&2, ReviewLog, Con{ReviewLog{day, result, resultKind(result, kind)}, history}, historyCap())
+
+def amendKind.head(+log: ReviewLog, +kind: K.ErrorKind) -> ReviewLog:
+  match log:
+    case ReviewLog{day, result, _}:
+      match result:
+        case ResultErrei{}:
+          ReviewLog{day, ResultErrei{}, kind}
+        case ResultDificil{}:
+          log
+        case ResultBom{}:
+          log
+        case ResultFacil{}:
+          log
+
+def amendKind(history: List<&2, ReviewLog>, kind: K.ErrorKind) -> List<&2, ReviewLog>:
+  match history:
+    case Nil{}:
+      Nil{}
+    case Con{log, rest}:
+      Con{amendKind.head(log, kind), rest}
 
 # ---------- identidade estável ----------
 

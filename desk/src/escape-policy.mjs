@@ -61,7 +61,7 @@ export function collectEscapeFacts(doc = globalThis.document, state = {}) {
     dialog: !!doc.querySelector('dialog[open]'),
     palette: !!doc.querySelector('#command-palette:not([hidden])'),
     menu: visible(doc, '.nav-menu.open'),
-    popover: visible(doc, '#attach-pop') || visible(doc, '#attach-pin-pop') || visible(doc, '#phone-pop') || visible(doc, '#check-note') || visible(doc, '#free-more-pop') || visible(doc, '#conversations-pop') || visible(doc, '#model-pop') || visible(doc, '#new-session-pop') || visible(doc, '#chat-more-pop') || visible(doc, '#sidechat-more-pop') || visible(doc, '#sidechat-context-pop') || visible(doc, '.pdf-nav-pop') || visible(doc, '.pdf-more-pop') || visible(doc, '.material-pop'),
+    popover: !!doc.querySelector('#update-panel:popover-open') || visible(doc, '#attach-pop') || visible(doc, '#attach-pin-pop') || visible(doc, '#phone-pop') || visible(doc, '#check-note') || visible(doc, '#free-more-pop') || visible(doc, '#conversations-pop') || visible(doc, '#model-pop') || visible(doc, '#new-session-pop') || visible(doc, '#chat-more-pop') || visible(doc, '#sidechat-more-pop') || visible(doc, '#sidechat-context-pop') || visible(doc, '.pdf-nav-pop') || visible(doc, '.pdf-more-pop') || visible(doc, '.material-pop'),
     citation: visible(doc, '#quote-btn'),
     search: pdfFind || visible(doc, '#chat-find'),
     tutor: !!state?.busy,

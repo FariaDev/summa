@@ -12,10 +12,10 @@
 #free-bar:not([hidden]){display:flex}
 #free-bar>strong{font-size:var(--fs-sm);font-weight:600;color:var(--fg-strong);flex:0 0 auto}
 .free-field{display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-xs);color:var(--muted);min-width:0}
-/* O campo e o seletor já dizem o que são (texto de exemplo e primeira opção);
+/* O campo já diz o que é (texto de exemplo);
    o rótulo fica só para leitor de tela. */
 .free-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#free-bar input[type="text"],#free-bar select{
+#free-bar input[type="text"]{
  border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);
  font-size:var(--fs-sm);padding:0 6px;min-width:0;
 }
@@ -25,15 +25,14 @@
    borda, e ganham fundo só sob o cursor. */
 #free-bar .free-quiet{border-color:transparent;background:transparent;box-shadow:none;color:var(--muted)}
 #free-bar .free-quiet:hover:not(:disabled){background:var(--hover);color:var(--fg)}
-/* A barra é uma linha só e guarda o essencial: título, materiais, Abrir PDF,
+/* A barra é uma linha só e guarda o essencial: título, Abrir PDF,
    PDF pelo tutor e o menu ···. Montar PDF, Adicionar à matéria e Criar matéria
    moram nesse menu, então nenhum rótulo some "um a um": só em coluna muito
-   estreita as duas ações viram ícone de uma vez. O título e o seletor encolhem. */
+   estreita as duas ações viram ícone de uma vez. O título encolhe. */
 #free-bar{flex-wrap:nowrap;container-type:inline-size;container-name:free-host}
 #free-bar .free-field{flex:0 1 auto;min-width:72px}
-#free-bar .free-field>:is(input,select){min-width:0;width:100%}
+#free-bar .free-field>input{min-width:0;width:100%}
 #free-bar .free-field:has(#free-title){width:190px}
-#free-bar .free-field:has(#free-materials){width:200px}
 #free-bar button{flex:none}
 #free-bar #free-more{padding:0}
 #free-bar .free-more-pop{right:var(--space-2)}
@@ -45,6 +44,17 @@
  #free-bar :is(#free-open-pdf,#free-tutor-pdf)>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 #tutor-material-status{margin:0;padding:var(--space-3) var(--pad);background:var(--surface);border-bottom:1px solid var(--border);font-size:var(--fs-sm);flex-shrink:0}
+#quadro-tabs:not([hidden]){
+ display:flex;flex:none;gap:var(--space-2);overflow-x:auto;padding:var(--space-2);
+ background:var(--surface);border-bottom:1px solid var(--border);
+}
+#quadro-tabs button{
+ flex:none;max-width:220px;gap:var(--space-2);font-size:var(--fs-sm);
+ color:var(--muted);background:transparent;border-color:transparent;box-shadow:none;
+}
+#quadro-tabs button:hover{background:var(--hover);color:var(--fg)}
+#quadro-tabs button[aria-selected="true"]{background:var(--hover);color:var(--fg);border-color:var(--border)}
+#quadro-tabs button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #free-empty h2{margin:0;font-size:var(--fs-xl)}
 /* Os três caminhos dividem a linha em partes iguais, sem encolher abaixo do
    conteúdo (G2 da rodada 6): min-width:max-content troca o corte por quebra, e
