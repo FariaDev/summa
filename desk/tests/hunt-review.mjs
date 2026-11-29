@@ -170,6 +170,7 @@ if(only('caderno')){
     question:'Lista 3 — Limites',
     attempt:'tentei dividir por x²',
     difficulty:'pela direita',
+    errorKind:'none',
     ref:{name:'Limites',page:1,path:pdf}
    });
   });
