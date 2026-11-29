@@ -38,3 +38,18 @@ law quadro_caps_step:
 
 law quadro_no_steps:
   {Q.clampStep(False{}, 7n, 0n) == 0n : Nat}
+
+# Lei 2 de #225: revisão conserva só o que ainda vale no mesmo kit.
+law quadro_revision_same_kit:
+  {Q.revisePiece("roteiro", "roteiro", False{}, 2n, 4n, [Q.Entrada{"alvo", "23"}], ["alvo", "novo"]) == Q.Revisao{2n, [Q.Entrada{"alvo", "23"}]} : Q.QuadroRevision}
+
+law quadro_revision_limits_state:
+  {Q.revisePiece("roteiro", "roteiro", False{}, 7n, 3n, [Q.Entrada{"antigo", "2"}, Q.Entrada{"alvo", "23"}], ["alvo"]) == Q.Revisao{2n, [Q.Entrada{"alvo", "23"}]} : Q.QuadroRevision}
+
+law quadro_revision_different_kit:
+  for negative: Bool
+  for step: Nat
+  for total: Nat
+  for inputs: List<&2, Q.QuadroInput>
+  for names: List<&2, String>
+  {Q.revisePiece("roteiro", "cena", negative, step, total, inputs, names) == Q.Revisao{0n, []} : Q.QuadroRevision}

@@ -36,6 +36,7 @@ export function toZod(z, field) {
       if (field.max != null) schema = schema.max(field.max);
       break;
     case 'object': schema = z.object(zodShape(z, field.fields)); break;
+    case 'record': schema = z.record(z.string().min(1).max(80), toZod(z, field.items)); break;
     default: throw Error(`tipo de campo desconhecido: ${field.type}`);
   }
   if (field.default !== undefined) schema = schema.default(field.default);
@@ -77,6 +78,7 @@ export function toTypebox(Type, field) {
       break;
     }
     case 'object': schema = typeboxObject(Type, field.fields, options); break;
+    case 'record': schema = Type.Record(Type.String({minLength: 1, maxLength: 80}), toTypebox(Type, field.items), {...options, maxProperties: field.max}); break;
     default: throw Error(`tipo de campo desconhecido: ${field.type}`);
   }
   return field.optional || field.default !== undefined ? Type.Optional(schema) : schema;
@@ -143,6 +145,7 @@ export function jsonSchemaOf(fields) {
       case 'anyOf': return {anyOf: field.of.map(toJson), ...base};
       case 'array': return {type: 'array', items: toJson(field.items), minItems: field.min, maxItems: field.max, ...base};
       case 'object': return {...objectJson(field.fields), ...base};
+      case 'record': return {type: 'object', maxProperties: field.max, propertyNames: {minLength: 1, maxLength: 80}, additionalProperties: toJson(field.items), ...base};
       default: throw Error(`tipo de campo desconhecido: ${field.type}`);
     }
   };

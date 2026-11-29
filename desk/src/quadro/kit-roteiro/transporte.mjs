@@ -190,8 +190,17 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
     }));
     try {
       const nextRec = rec && fields.every(([name]) => values[name] === ini[name]) ? rec : gravar(def, values);
+      if (state.quadroReview === true) {
+        const repeated = gravar(def, values);
+        if (JSON.stringify(nextRec) !== JSON.stringify(repeated)) throw new Error(textos.naoDeterminista);
+        mesa.state({quadroReviewSteps: repeated.frames.length});
+        return;
+      }
       atualizarGravacao(nextRec, values, state.passo);
       preencher();
-    } catch (error) { note.textContent = mensagem('erroEntrada', {erro: error.message}); }
+    } catch (error) {
+      note.textContent = mensagem('erroEntrada', {erro: error.message});
+      if (state.quadroReview === true) mesa.error(error.message);
+    }
   });
 }

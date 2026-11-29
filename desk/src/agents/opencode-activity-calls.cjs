@@ -18,7 +18,7 @@ const {paramsHashOfToolInput} = require('../../activity-bridge.cjs');
 
 const CLAIM_WAIT_MS = 3000;
 const MAX_CALLS = 64;
-const ACTIVITY_TOOL_RE = /(?:^|_)criar_atividade$/;
+const ACTIVITY_TOOL_RE = /(?:^|_)criar_(atividade|peca)$/;
 
 /**
  * @typedef {{hash: string, id: string}} ObservedCall
@@ -37,9 +37,10 @@ function createOpenCodeActivityCalls({waitMs = CLAIM_WAIT_MS, log = () => {}} = 
   const waiting = new Map();
 
   function observe(event) {
-    if (event?.type !== 'tool_start' || !ACTIVITY_TOOL_RE.test(String(event.name || ''))) return;
+    const kind = event?.type === 'tool_start' && ACTIVITY_TOOL_RE.exec(String(event.name || ''))?.[1];
+    if (!kind) return;
     const id = String(event.id || '');
-    const hash = paramsHashOfToolInput(event.args);
+    const hash = paramsHashOfToolInput(event.args, kind === 'peca');
     if (!id || !hash) return;
     const waiter = waiting.get(hash)?.shift();
     if (waiter) { waiter(id); return; }

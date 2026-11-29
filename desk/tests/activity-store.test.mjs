@@ -24,6 +24,44 @@ function tempRuntime(tag) {
   return tempDir(`mesa-activity-store-${tag}`);
 }
 
+test('revisão de peça leva o estado filtrado e limita o passo à nova gravação', async () => {
+  const runtime = tempRuntime('piece-revision');
+  const store = createActivityStore({runtime});
+  const conversationId = 'piece-session';
+  const peca = {
+    kit: 'roteiro', titulo: 'Busca', arquivo: 'busca.js', linguagem: 'JavaScript', codigo: ['busca()'],
+    entradas: {alvo: {valor: '1', rotulo: 'Alvo'}, removida: {valor: '2', rotulo: 'Removida'}},
+    roteiro: 'k => k.linha(1, "Busca")',
+  };
+  const spec = {...SPEC, html: '', peca};
+  try {
+    const first = await store.publish({conversationId, spec, toolCallId: 'piece-create'});
+    const state = {values: {passo: 100, entradas: {alvo: '23', removida: '10'}}};
+    await store.stateSave({...first, state});
+    const second = await store.publish({
+      conversationId, activityId: first.id, toolCallId: 'piece-revise',
+      spec: {...spec, peca: {...peca, entradas: {alvo: peca.entradas.alvo}}},
+      async recordPiece(entradas) {
+        assert.deepEqual(entradas, {alvo: '23'});
+        return 3;
+      },
+    });
+    assert.equal(second.id, first.id);
+    assert.deepEqual(store.stateGet(second).state, {values: {passo: 2, entradas: {alvo: '23'}}});
+    assert.deepEqual(store.stateGet(first).state, state);
+    const ordinary = await store.publish({conversationId, spec: SPEC, toolCallId: 'ordinary'});
+    await store.stateSave({...ordinary, state});
+    const normalRevision = await store.publish({conversationId, spec: SPEC, activityId: ordinary.id, toolCallId: 'ordinary-edit'});
+    assert.equal(store.stateGet(normalRevision).state, null);
+    await assert.rejects(store.publish({conversationId, spec, activityId: ordinary.id}), /pecaId/);
+    const empty = await store.publish({conversationId, spec, toolCallId: 'piece-empty'});
+    const emptyRevision = await store.publish({conversationId, spec, activityId: empty.id, toolCallId: 'piece-empty-edit'});
+    assert.equal(store.stateGet(emptyRevision).state, null);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
 test('normalizeSpec aplica tetos e o hash é determinístico', () => {
   assert.throws(() => normalizeSpec({title: '', objective: 'o', alternativeMarkdown: 'a', html: '<p/>'}), ptMatches(/^Atividade: title recebeu ""; esperado string\(1\.\.160\)\.$/));
   assert.throws(() => normalizeSpec({title: 't', objective: 'o', alternativeMarkdown: 'a', html: '', js: ''}), ptMatches(/html ou js/));

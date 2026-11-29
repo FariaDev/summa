@@ -13,7 +13,7 @@ const en = require('../../locales/en.json');
 
 const LIB_ROTEIRO = 'quadro-roteiro.js';
 const ROTULOS = ['rodar', 'pausar', 'anterior', 'proximo', 'scrub', 'codigo', 'aplicar', 'visual', 'leitura', 'passo',
-  'erroEntrada', 'tamanhoEstado', 'pilhaTitulo', 'vazia', 'campo', 'texto', 'objeto', 'valor', 'lista', 'inteiro', 'noId', 'raiz', 'lado', 'pilha', 'umaPilha', 'sincrono'];
+  'erroEntrada', 'tamanhoEstado', 'pilhaTitulo', 'vazia', 'campo', 'texto', 'objeto', 'valor', 'lista', 'inteiro', 'noId', 'raiz', 'lado', 'pilha', 'umaPilha', 'sincrono', 'naoDeterminista'];
 let lib, css;
 
 /** Rótulos do kit, resolvidos pelo host para o idioma deste documento.

@@ -434,11 +434,11 @@ try {
     assert.equal(provider.state.lastTools.includes(native), false, `${native} não chega ao modelo`);
   }
   assert.equal(provider.state.lastTools.some((name) => name.startsWith('opencode_')), false, 'nenhuma ferramenta opencode_* chega ao modelo');
-  /* A lista real do 2.2.7 é exatamente as 13 da Mesa MAIS `read` (o
+  /* A lista real do 2.2.7 é exatamente as 14 da Mesa MAIS `read` (o
      destravamento do Zen) e `skill`, que o servidor injeta e a permissão
      `*: deny` recusa (2c). Não há como retirá-los pelo config sem devolver
      o 429. */
-  const mesaTools = ['mesa_buscar_material', 'mesa_calcular', 'mesa_criar_atividade', 'mesa_criar_pdf', 'mesa_ler_caderno', 'mesa_ler_pdf', 'mesa_listar_materiais', 'mesa_perguntar', 'mesa_previsualizar_atividade', 'mesa_propor_revisao', 'mesa_quiz', 'mesa_salvar_nota', 'mesa_ver_figura'];
+  const mesaTools = ['mesa_buscar_material', 'mesa_calcular', 'mesa_criar_atividade', 'mesa_criar_pdf', 'mesa_criar_peca', 'mesa_ler_caderno', 'mesa_ler_pdf', 'mesa_listar_materiais', 'mesa_perguntar', 'mesa_previsualizar_atividade', 'mesa_propor_revisao', 'mesa_quiz', 'mesa_salvar_nota', 'mesa_ver_figura'];
   assert.deepEqual([...provider.state.lastTools].sort(), [...mesaTools, 'read', 'skill'].sort(), `a lista é a Mesa + read + skill negada: ${provider.state.lastTools.join(', ')}`);
   assert.ok(provider.state.lastTools.every((name) => name.startsWith('mesa_') || name === 'read' || name === 'skill'), `só Mesa, read e skill negada: ${provider.state.lastTools.join(', ')}`);
 
