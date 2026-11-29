@@ -20,10 +20,15 @@ function resumo(id,indice,capa) {
   secao:secao?.nivel>1?secao.titulo:indice.secoes[capitulo]?.titulo};
 }
 
+async function lerIndice(dir) {
+ return JSON.parse(await fs.readFile(path.join(dir,'indice.json'),'utf8'));
+}
+
 async function lerLivro(pasta,id) {
  const dir=path.join(pasta,id);
- const [indice,capa]=await Promise.all([fs.readFile(path.join(dir,'indice.json'),'utf8'),fs.readFile(path.join(dir,'capa.png'))]);
- return resumo(id,JSON.parse(indice),capa);
+ const [indice,capa,pdf]=await Promise.all([lerIndice(dir),fs.readFile(path.join(dir,'capa.png')),fs.stat(path.join(dir,'livro.pdf'))]);
+ if(!pdf.isFile())return null;
+ return resumo(id,indice,capa);
 }
 
 async function listarLivros(pasta) {
@@ -73,8 +78,16 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
    await fs.copyFile(original,arquivo);
    const id=await sha256(arquivo),existente=await lerLivro(pasta,id).catch(()=>null);
    if(existente)return {estado:'concluido',livro:existente};
+   const dir=path.join(pasta,id),restaurado=await lerIndice(dir).catch(()=>null);
    const {indice,capa}=await indexar(arquivo,(pagina,total)=>avisa({titulo,pagina,total}));
-   const candidato={temporaria,id,indice:{...indice,titulo},capa:Buffer.from(capa,'base64')};
+   const imagem=Buffer.from(capa,'base64');
+   if(restaurado){
+    await fs.writeFile(path.join(temporaria,'capa.png'),imagem);
+    await fs.rename(arquivo,path.join(dir,'livro.pdf'));
+    await fs.rename(path.join(temporaria,'capa.png'),path.join(dir,'capa.png'));
+    return {estado:'concluido',livro:resumo(id,restaurado,imagem)};
+   }
+   const candidato={temporaria,id,indice:{...indice,titulo},capa:imagem};
    if(indice.origemSumario!=='titulos')return {estado:'concluido',livro:await publicar(pasta,candidato)};
    pendente=candidato;
    return {estado:'confirmar',...confirmacaoPendente()};

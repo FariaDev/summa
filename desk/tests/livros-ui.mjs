@@ -62,7 +62,7 @@ await withArtifacts('livros',async ctx=>{
  if(evidence)await resizeWindow(app,page,1200,820);
  const livro=fixture(runtime,'Algorithms in practice',{paginas:250});
  const semMarcadores=fixture(runtime,'Sem marcadores',{marcadores:false});
- await escolherLivros(app,[livro.arquivo,livro.arquivo,semMarcadores.arquivo,semMarcadores.arquivo]);
+ await escolherLivros(app,[livro.arquivo,livro.arquivo,semMarcadores.arquivo,semMarcadores.arquivo,semMarcadores.arquivo]);
  const iniciado=performance.now();
  await adicionar.click();
  const progresso=page.getByText(/Página \d+ de 250/),erro=page.locator('.livros-erro');
@@ -115,5 +115,18 @@ await withArtifacts('livros',async ctx=>{
  await page.locator('#livros-tab').click();
  await page.getByRole('heading',{name:'Sem marcadores'}).waitFor();
  assert.equal(await cartao.count(),2,'estante recarrega os livros do runtime');
+
+ const restaurado=path.join(runtime,'livros',semMarcadores.id);
+ const indiceRestaurado=fs.readFileSync(path.join(restaurado,'indice.json'),'utf8');
+ for(const binario of ['livro.pdf','capa.png'])fs.rmSync(path.join(restaurado,binario));
+ await page.reload();
+ await statusOnline(page);
+ await page.locator('#livros-tab').click();
+ await page.getByRole('heading',{name:'Algorithms in practice'}).waitFor();
+ assert.equal(await cartao.count(),1,'backup sem binários não exibe o livro incompleto');
+ await adicionar.click();
+ await page.getByRole('heading',{name:'Sem marcadores'}).and(page.locator('.livros-card:not(.livros-montagem) h2')).waitFor();
+ lerResultado(runtime,semMarcadores);
+ assert.equal(fs.readFileSync(path.join(restaurado,'indice.json'),'utf8'),indiceRestaurado,'reimportar restaura os binários sem trocar o índice confirmado');
 });
 console.log('livros-ui: PASS — estante, importação, hash, rasterização e confirmação sem marcadores');
