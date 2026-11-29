@@ -376,6 +376,7 @@ await withArtifacts('hunt-pdf',async ctx=>{
   check('divisor clampa no máximo de 80%',(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--pdf-left').trim()))==='80%');
 
   // ☑ página 200 como imagem no chat
+  await waitPainted(0,200);
   await field(0,'.page-shot').click();
   await page.waitForSelector('#attachments .attachment img',{timeout:15000});
   check('page-shot anexa a página restaurada',/p200\.png/.test(await page.locator('#attachments .attachment img').getAttribute('alt')));
