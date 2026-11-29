@@ -35,7 +35,8 @@
  *   [claude:multi]             deltas fragmentados (texto quebrado em pedaços)
  *
  * Variáveis de ambiente úteis ao host de teste:
- *   FAKE_CLAUDE_LOG       arquivo append (1 JSON por prompt recebido)
+ *   FAKE_CLAUDE_LOG       arquivo append (1 JSON por prompt recebido, exceto quiz de livro)
+ *   FAKE_BOOK_QUIZ_LOG    arquivo append dos prompts do quiz de livro
  *   FAKE_CLAUDE_STORE     pasta da sessão artificial (default: <cwd>/.claude-fake-sessions)
  *   FAKE_CLAUDE_SCENARIO  roteiro default quando o texto não tem marcador
  *   FAKE_CLAUDE_DELAY_MS  pausa entre deltas (default 8)
@@ -91,8 +92,7 @@ export async function getSessionMessages(sessionId,options={}){
  return rows;
 }
 
-function logPrompt(entry){
- const file=process.env.FAKE_CLAUDE_LOG;
+function logPrompt(entry,file=process.env.FAKE_CLAUDE_LOG){
  if(!file)return;
  try{fs.appendFileSync(file,JSON.stringify({at:Date.now(),...entry})+'\n');}catch{}
 }
@@ -258,7 +258,10 @@ export function query({prompt,options={}}={}){
   state.interrupted=false;
   state.abort=new AbortController();
   const marker=markerOf(payload.text)||String(process.env.FAKE_CLAUDE_SCENARIO||'text');
-  logPrompt({text:payload.text,images:payload.images.length,marker,streaming:!!wireUuid,model:state.model,effort:state.effort,priority:item?.priority||null});
+  const draftTurn=options.persistSession===false&&Array.isArray(options.tools)&&options.tools.length===0;
+  const bookQuiz=draftTurn&&payload.text.startsWith('{"section":');
+  logPrompt({text:payload.text,images:payload.images.length,marker,streaming:!!wireUuid,model:state.model,effort:state.effort,priority:item?.priority||null},
+   bookQuiz?(process.env.FAKE_BOOK_QUIZ_LOG||''):process.env.FAKE_CLAUDE_LOG);
   /* Eco oficial: o adaptador usa este frame como ACEITE (correlação por uuid). */
   const stored=[];
   if(wireUuid){
@@ -357,9 +360,7 @@ export function query({prompt,options={}}={}){
   const errorTurn=marker==='error';
   /* Rascunho de revisão (#58): a ponte descartável abre a consulta sem
      ferramentas e sem gravar sessão; a fixture devolve o JSON do contrato. */
-  const draftTurn=options.persistSession===false&&Array.isArray(options.tools)&&options.tools.length===0;
   const imageNote=payload.images.length?`Recebi ${payload.images.length} bloco(s) de imagem.`:'';
-  const bookQuiz=draftTurn&&payload.text.startsWith('{"section":');
   if(bookQuiz&&process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS&&JSON.parse(payload.text).section==='Algorithms in practice'){
    await sleep(Number(process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS));
   }
