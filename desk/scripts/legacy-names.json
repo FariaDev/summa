@@ -138,6 +138,8 @@
     "src/extensions/mesa-calc/guide.mjs",
     "src/extensions/mesa-figure/client.mjs",
     "src/extensions/mesa-figure/guide.mjs",
+    "src/extensions/mesa-livro/guide.mjs",
+    "src/extensions/mesa-livro/tool.mjs",
     "src/extensions/mesa-geogebra/client.mjs",
     "src/extensions/mesa-geogebra/guide.mjs",
     "src/extensions/mesa-materials/client.mjs",

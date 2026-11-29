@@ -14,7 +14,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarLivroPdf({paginas:9}));
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_DESK_VAULT:runtime,LEARNING_VAULT:runtime,
+ const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
   LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-livros-fake.mjs'),FAKE_CLAUDE_LOG:log,FAKE_LIVROS_RESULT:mcp}});
  const page=await app.firstWindow();
  await statusOnline(page);

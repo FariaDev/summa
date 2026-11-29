@@ -317,7 +317,7 @@ export function mesaTools(env) {
   let grant;
   try { grant = JSON.parse(env.LEARNING_DESK_ACTIVITY_BRIDGE || ''); } catch { grant = null; }
   const grantOk = grant && typeof grant.url === 'string' && typeof grant.token === 'string';
-  if (env.LEARNING_DESK_BOOK_ONLY === '1') {
+  if (env.SUMMA_BOOK_ONLY === '1') {
     if (grantOk) tools.push(livroBridgeTool(grant, env.LEARNING_DESK_TUTOR_LANGUAGE), figureTool({grant}));
     return tools;
   }

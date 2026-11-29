@@ -50,7 +50,7 @@ function mesaMcpConfig({execPath, ggbBridge, activityGrant, materialGrant = null
       LEARNING_DESK_CARD_BRIDGE: cardGrant ? JSON.stringify(cardGrant) : '',
       LEARNING_DESK_TUTOR_LANGUAGE: tutorLanguage,
       ...(pdfOnly ? {LEARNING_DESK_PDF_ONLY: '1'} : {}),
-      ...(bookOnly ? {LEARNING_DESK_BOOK_ONLY: '1'} : {}),
+      ...(bookOnly ? {SUMMA_BOOK_ONLY: '1'} : {}),
     },
     enabled: true,
     /* O OpenCode 2.0.32 põe as ferramentas MCP no Code Mode por padrão: o modelo

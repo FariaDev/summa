@@ -66,7 +66,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   if(!pergunta||pergunta.length>16000)throw Error(message('livros.tutor.erro'));
   const ponto=payload?.ponto,pagina=Number.isSafeInteger(ponto?.pagina)?ponto.pagina:0;
   const local=localDoLivro(indice.secoes,pagina||leuAte.pagina);
-  let contexto=t('livros.tutor.contexto',{livro:indice.titulo,limite:leuAte.pagina,passo:leuAte.passo});
+  let contexto=t('livros.tutor.promptContexto',{livro:indice.titulo,limite:leuAte.pagina,passo:leuAte.passo});
   let images=[];
   if(ponto){
    const leitura=await ler(id,{pagina});
@@ -74,7 +74,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
    if(leitura.motivo||!blocos.length||(pagina===leuAte.pagina&&ponto.passo>leuAte.passo)||typeof ponto.recorte!=='string')throw Error(message('livros.tutor.erro'));
    images=promptImages([ponto.recorte]);
    if(images.length!==1)throw Error(message('livros.tutor.erro'));
-   contexto+='\n'+t('livros.tutor.trechoMotor',{pagina,passo:ponto.passo,trecho:blocos.map(b=>b.texto).join('\n')});
+   contexto+='\n'+t('livros.tutor.promptTrecho',{pagina,passo:ponto.passo,trecho:blocos.map(b=>b.texto).join('\n')});
   }
   const file=vinculo(id,true),canal=canalDoLivro(id,file);
   if(canal.isBusy())throw Error(message('livros.tutor.ocupado'));
