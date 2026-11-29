@@ -81,7 +81,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  const parar=botao(t('livros.tutor.parar'),'square'),mensagemErro=()=>mostrarErro(t('livros.tutor.erro'));
  /** @type {Contexto|null} */
  let ponto=null;
- let ocupado=false,enviando=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
+ let ocupado=false,enviando=false,parando=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
  tutor.setAttribute('aria-label',t('livros.tutor.nome'));chat.setAttribute('role','log');
  erro.setAttribute('role','status');campo.rows=2;campo.maxLength=16000;chip.type='button';enviar.type='submit';
  pop.hidden=true;linha.hidden=true;parar.hidden=true;chip.setAttribute('aria-expanded','false');
@@ -95,7 +95,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
   remover.setAttribute('aria-label',t('livros.tutor.remover'));
   if(!ponto)popAberto(false);
   campo.placeholder=t('livros.tutor.pergunta');campo.setAttribute('aria-label',campo.placeholder);
-  enviar.disabled=ocupado||enviando||!campo.value.trim();parar.hidden=!ocupado;
+  enviar.disabled=ocupado||enviando||!campo.value.trim();parar.hidden=!(ocupado||enviando);parar.disabled=parando;
   const {capitulo,secao}=localAtual,pg='p. '+formatNumber(paginaAtual);
   subtitulo.textContent=capitulo?t('livros.tutor.local',{capitulo:formatNumber(capitulo),pagina:[secao,pg].filter(Boolean).join(' · ')}):pg;
  }
@@ -126,14 +126,20 @@ export function montarTutorLivro(layout,id,titulo,signal){
   if(!pergunta||ocupado||enviando)return;
   enviando=true;mostrarErro('');atualizar();
   try{
-   mostrar(await window.desk.livrosTutorEnviar(id,{text:pergunta,ponto:anexo&&{pagina:anexo.pagina,passo:anexo.passo,recorte:anexo.recorte}}));
-   if(signal.aborted)return;
+   const state=await window.desk.livrosTutorEnviar(id,{text:pergunta,ponto:anexo&&{pagina:anexo.pagina,passo:anexo.passo,recorte:anexo.recorte}});
+   if(!state||signal.aborted)return;
+   mostrar(state);
    if(campo.value.trim()===pergunta)campo.value='';
    if(ponto===anexo)ponto=null;
-  }catch(error){if(!signal.aborted)mostrarErro(error?.message||t('livros.tutor.erro'));}
+  }catch(error){if(!signal.aborted&&!parando)mostrarErro(error?.message||t('livros.tutor.erro'));}
   finally{enviando=false;if(!signal.aborted)atualizar();}
  };
- parar.onclick=()=>void window.desk.livrosTutorParar(id).catch(mensagemErro);
+ parar.onclick=async()=>{
+  parando=true;atualizar();
+  try{await window.desk.livrosTutorParar(id);}
+  catch{if(!signal.aborted)mensagemErro();}
+  finally{parando=false;if(!signal.aborted)atualizar();}
+ };
  atualizar();
  return {
   local(local,pagina){localAtual=local;paginaAtual=pagina;atualizar();},

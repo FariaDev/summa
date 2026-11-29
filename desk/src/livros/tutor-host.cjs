@@ -29,7 +29,7 @@ function falas(list,options){
  */
 function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,promptImages,ler,t}){
  const canais=new Map();
- const enviando=new Set();
+ const enviando=new Map();
  const nome=id=>'livro:'+id;
  const registro=file=>conversas.readClaudeConversation(file,{runtime});
  const estado=(file,canal)=>{
@@ -75,7 +75,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   const file=vinculo(id,false);
   return file?estado(file,canais.get(id)):{engine:engine(),mensagens:[],ocupado:false};
  });
- async function enviar(id,{indice,leuAte},payload){
+ async function enviar(id,{indice,leuAte},payload,envio){
   const pergunta=typeof payload?.text==='string'?payload.text.trim():'';
   if(!pergunta||pergunta.length>16000)throw Error(message('livros.tutor.erro'));
   const ponto=payload?.ponto,pagina=Number.isSafeInteger(ponto?.pagina)?ponto.pagina:0;
@@ -90,18 +90,28 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
    if(images.length!==1)throw Error(message('livros.tutor.erro'));
    contexto+='\n'+t('livros.tutor.promptTrecho',{pagina,passo:ponto.passo,trecho:blocos.map(b=>b.texto).join('\n')});
   }
+  if(envio.cancelado)return null;
   const file=vinculo(id,true),canal=canalDoLivro(id,file);
   if(canal.isBusy())throw Error(message('livros.tutor.ocupado'));
+  envio.canal=canal;
   await canal.prompt({text:turnoDoLivro(pergunta,local.capitulo,contexto,ponto),images});
   return estado(file,canal);
  }
- handle('livros-tutor-enviar',async(id,leitura,payload)=>{
+ ipcMain.handle('livros-tutor-enviar',async(e,id,payload)=>{
+  if(!allowSender(e))throw Error(message('livros.tutor.erro'));
   if(enviando.has(id))throw Error(message('livros.tutor.ocupado'));
-  enviando.add(id);
-  try{return await enviar(id,leitura,payload);}
+  const envio={cancelado:false,canal:null};
+  enviando.set(id,envio);
+  try{return await enviar(id,await abrirIndiceTutor(runtime,id),payload,envio);}
   finally{enviando.delete(id);}
  });
- handle('livros-tutor-parar',id=>canais.get(id)?.abort());
+ ipcMain.handle('livros-tutor-parar',(e,id)=>{
+  if(!allowSender(e))throw Error(message('livros.tutor.erro'));
+  const envio=enviando.get(id);
+  if(!envio)return canais.get(id)?.abort();
+  envio.cancelado=true;
+  return envio.canal?.abort();
+ });
  return {
   close(){for(const canal of canais.values())canal.close();canais.clear();}
  };

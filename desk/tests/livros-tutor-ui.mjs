@@ -66,6 +66,18 @@ await withArtifacts('livros-tutor',async ctx=>{
  await page.getByRole('button',{name:'Próxima página'}).focus();
  await page.keyboard.press('ArrowDown');
  await expect(revelados).toHaveCount(vistos);
+ await campo.fill('Não enviar esta pergunta.');
+ const parouAntesDoMotor=await tutor.evaluate(el=>{
+  el.querySelector('form').requestSubmit();
+  const stop=el.querySelector('button[aria-label="Parar"]');
+  if(stop.hidden||stop.disabled)return false;
+  stop.click();
+  return true;
+ });
+ assert.equal(parouAntesDoMotor,true,'Parar está disponível já no submit');
+ await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
+ await expect(campo).toHaveValue('Não enviar esta pergunta.');
+ assert.equal(fs.existsSync(log),false,'Parar antes do motor não entrega a pergunta');
  await campo.fill('O que acontece na página 6?');
  await shot(page,'03-pergunta');
  await tutor.getByRole('button',{name:'Enviar'}).click();
