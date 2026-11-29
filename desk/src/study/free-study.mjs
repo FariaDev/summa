@@ -71,35 +71,6 @@ export function receiveFreeWorkspace(data){
  receive(data);
 }
 
-/* ---------- materiais da sessão ---------- */
-
-function openMaterial(value){
- if(!value)return;
- const workspace=workspaceOf(freeState.lastData);
- const list=workspace&&Array.isArray(workspace.materials)?workspace.materials:[];
- const hit=list.find(material=>String(material.path||material.id||'')===String(value));
- if(!hit)return;
- const path=String(hit.path||'');
- if(!path){
-  toast(t('free.material.noFile'));
-  return;
- }
- const panel=Array.isArray(S.panels)?S.panels[0]:null;
- if(!panel){
-  toast(t('free.material.noReader'));
-  return;
- }
- /* Mesmo caminho do leitor normal: entra na biblioteca da sessão (uma vez) e
-    carrega no primeiro painel. */
- if(!S.library.some(entry=>entry.path===path)){
-  S.library.push({path,name:String(hit.name||path.split(/[/\\]/).at(-1)||'PDF')});
-  for(const other of S.panels)other.populate();
- }
- Promise.resolve(panel.load(path)).catch(error=>toast(error&&error.message?translated(error.message):t('free.material.openFail'))).finally(()=>{
-  if(freeState.lastData)paint(freeState.lastData);
- });
-}
-
 /* ---------- criar matéria ---------- */
 
 function openPromoteDialog(){
@@ -355,7 +326,6 @@ export function initFreeStudy(){
  $('#free-empty-promote').onclick=openPromoteDialog;
  $('#free-generate-pdf').onclick=()=>openPdfDialog();
  $('#free-promote').onclick=openPromoteDialog;
- $('#free-materials').addEventListener('change',event=>openMaterial(event.target.value));
  $('#free-title').addEventListener('change',renameSession);
  $('#free-title').addEventListener('keydown',event=>{
   if(event.isComposing)return;
@@ -405,6 +375,7 @@ export function initFreeStudy(){
  window.desk.onTutorMaterial?.(data=>receiveTutorMaterial(data).catch(error=>toast(error.message)));
  window.addEventListener('desk-workspace',event=>receive(event&&event.detail));
  window.addEventListener('desk-chrome',schedulePaint);
+ window.addEventListener('desk-free-reader',schedulePaint);
  /* O root hidrata S.workspace antes de despachar; se a montagem vier depois do
     primeiro `desk-workspace`, o fato já hidratado evita uma aba morta. */
  if(isFreeData({workspace:S.workspace}))receive({workspace:S.workspace});

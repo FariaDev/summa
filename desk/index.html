@@ -75,11 +75,6 @@
       <label class="free-field" for="free-title"><span class="free-field-label" data-i18n="free.field.title">Título</span>
         <input id="free-title" type="text" maxlength="120" autocomplete="off" placeholder="Sessão livre" title="Título da sessão" data-i18n-attr="placeholder=free.title.placeholder;title=free.title.title">
       </label>
-      <label class="free-field" for="free-materials"><span class="free-field-label" data-i18n="free.field.materials">Materiais</span>
-        <select id="free-materials" aria-label="Materiais desta sessão" title="Materiais desta sessão" data-i18n-attr="aria-label=free.materials.aria;title=free.materials.aria">
-          <option value="" data-i18n="free.materials.none">Nenhum material ainda</option>
-        </select>
-      </label>
       <span class="free-bar-spacer"></span>
       <button type="button" id="free-open-pdf" class="free-quiet" title="Abrir PDF: abre um PDF do computador nesta sessão" data-i18n="free.openPdf" data-i18n-attr="title=free.openPdf.title">Abrir PDF</button>
       <button type="button" id="free-tutor-pdf" class="primary" title="PDF pelo tutor: ele escreve o conteúdo; você revisa a prévia e salva" data-i18n="study.tutorPdf" data-i18n-attr="title=free.tutorPdf.title">PDF pelo tutor</button>
@@ -99,6 +94,7 @@
         <button type="button" id="free-empty-promote" data-i18n="free.promote">Criar matéria</button>
       </div>
     </div>
+    <div id="quadro-tabs" role="tablist" aria-label="Peças do Quadro" data-i18n-attr="aria-label=free.quadro.tabs" hidden></div>
     <!-- Área de apoio (segundo leitor e chat lateral): não há barra de abas.
          O chat lateral abre e fecha pelo botão do cabeçalho do tutor e pelo
          próprio cabeçalho dele; o Formulário, pelo menu Estudar e pela faixa

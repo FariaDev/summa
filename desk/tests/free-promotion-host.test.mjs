@@ -13,6 +13,7 @@ const {normalize} = require('../config.cjs');
 const {createFreePromotionHost} = require('../free-promotion-host.cjs');
 const {writeConfigPreservingExtras} = require('../config-write.cjs');
 const conversations = require('../src/agents/conversations.cjs');
+const {createActivityStore} = require('../activity-store.cjs');
 
 const dirs = [];
 after(() => { for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true}); });
@@ -66,11 +67,23 @@ test('promoção de conversa OpenCode muda o courseId do descritor nativo', asyn
   const record = store.ensureWorkspace(rt, {sessionId: 's', title: 'Cálculo'});
   const live = fakeLive();
   live.session = descriptor;
+  const activities = createActivityStore({runtime: rt});
+  const activity = await activities.publish({conversationId: descriptor, toolCallId: 'call-promo', spec: {
+    title: 'Vetores', objective: 'Somar vetores', alternativeMarkdown: 'Soma', html: '<p>Exercício</p>',
+  }});
+  const activityState = {values: {tentativa: 2}};
+  await activities.stateSave({conversationId: descriptor, id: activity.id, version: activity.version, hash: activity.hash, state: activityState});
   const {host} = promotionHost(rt, live, {engine: () => 'opencode'});
   const {course} = await host.runFreePromotion({record, parentDir: parent, name: 'Cálculo'});
   const saved = JSON.parse(fs.readFileSync(descriptor, 'utf8'));
   assert.equal(saved.courseId, course.id, 'a conversa promovida passa a pertencer à matéria nova');
   assert.equal(saved.engine, 'opencode');
+  const promoted = JSON.parse(fs.readFileSync(path.join(rt, 'desk.json'), 'utf8'));
+  const promotedConversation = promoted.courseStates[course.id].session;
+  const reopened = createActivityStore({runtime: rt});
+  assert.equal(reopened.portableIdentity(promotedConversation).key, activities.portableIdentity(descriptor).key);
+  assert.equal(reopened.read({conversationId: promotedConversation, id: activity.id, version: activity.version}).spec.title, 'Vetores');
+  assert.deepEqual(reopened.stateGet({conversationId: promotedConversation, id: activity.id, version: activity.version, hash: activity.hash}).state, activityState);
 });
 
 test('runFreePromotion desfaz o destino novo quando a gravação falha antes do commit', async () => {

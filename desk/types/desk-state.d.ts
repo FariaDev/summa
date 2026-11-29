@@ -22,6 +22,7 @@ export type DeskState = {
  modelRecents?: Record<string, Array<[string, string]>>,
  modelFavorites?: Record<string, Array<[string, string]>>,
  pdfModels?: Record<string, {model: string, options: object}>,
+ quadro?: Record<string, {tabs: string[], open: string}>,
  free?: {activeId: string, sessions: Record<string, {nativePath?: string, engine?: string, draft?: string, study?: StudyRef, [field: string]: unknown}>},
  theme?: string,
  accent?: string,

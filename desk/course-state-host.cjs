@@ -172,9 +172,10 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
  function initialData(){
   const freeActive=live.courseId===FREE_ID;
   const record=freeActive?free.findWorkspace(runtime,live.freeSessionId):null;
+  const freeWorkspace=freeActive?freeWorkspacePayload(record):null;
   /* Em Livre a biblioteca é SÓ o manifesto da sessão: nada de varrer pasta de
     matéria nem herdar fontes de outro curso. */
-  const library=freeActive?((record?.materials||[]).map(material=>({name:material.name,path:material.path}))):(live.course?withPdfFolders(live.course,courseLibrary(live.course)):[]);
+  const library=freeActive?((freeWorkspace?.materials||[]).map(material=>({name:material.name,path:material.path}))):(live.course?withPdfFolders(live.course,courseLibrary(live.course)):[]);
   /* Reabertura: biblioteca volta como biblioteca; leitor fora dela volta só por
      inteiro (avulso que volta ao reabrir não vira pasta). */
   pdfGrants.reset(library.map(p=>p.path),(live.state.pdfs||[]).filter(p=>p?.path&&fs.existsSync(p.path)).map(p=>p.path));
@@ -196,7 +197,7 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
    library,state:live.state,
    course:freeActive?free.freeCourseName():(live.courses.find(c=>c.id===live.courseId)?.name||''),
    courseId:live.courseId,courses:allCourses(),
-   workspace:freeActive?freeWorkspacePayload(record):{kind:'course',id:live.courseId},
+   workspace:freeWorkspace||{kind:'course',id:live.courseId},
    pdfDraft:freeActive?null:coursePdfDraft(),
    pdfModel:lastPdfModel(),
    session:live.session,sessions:courseSessions(),...conversation,
