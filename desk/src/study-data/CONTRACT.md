@@ -31,12 +31,15 @@ falha com mensagem clara.
 ## IPC (já no preload)
 
 ```
-studyReviewToday()                        -> {items, summary}
+studyReviewToday()                        -> {items, all, summary, errorPattern}
 studyReviewGrade({id, result})            -> {item, explain, nextDue, nextLabel}
 studyStatsSummary({period, start, end, courseId}) -> statistics.summary(...)
 studyStatsControl({action, courseId})     -> estado do timer
 studyStatsReset({confirm:true})           -> reset consciente
 ```
+
+`errorPattern` é `null` ou `{kind, count, total, text}` para a matéria ativa;
+`text` é uma mensagem do núcleo a traduzir no renderer.
 
 `main.cjs` já registra `study-review-today`, `study-review-grade` e
 `study-stats-*` via `createStudyServices(...)`. O renderer **não manda

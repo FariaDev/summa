@@ -3,6 +3,24 @@
 function cmp_new(a, b) {
   return { $: a < b ? "LT" : a === b ? "EQ" : "GT" };
 }
+function nat_divmod(a, b) {
+  return b === 0 ? { $: "Tuple", fst: 0, snd: a } : { $: "Tuple", fst: Math.trunc(a / b), snd: a % b };
+}
+function nat_chk(n) {
+  if (n > 281474976710655) {
+    throw "bend: a Nat past the largest immediate 2^48-1";
+  }
+  return n;
+}
+function nat_in(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 2 ** 53) {
+    throw "bend: expected a Nat host number: an integer from 0 to 2^53";
+  }
+  return n;
+}
+var char_new = function char_new(c) {
+  return c < 55296 || c >= 57344 && c <= 1114111 ? String.fromCodePoint(c) : String.fromCharCode(56320, c >>> 22, c >>> 11 & 2047, c & 2047);
+};
 function char_len(s, at = 0) {
   return s[at] === "\uDC00" ? 4 : s.codePointAt(at) > 65535 ? 2 : 1;
 }
@@ -107,6 +125,100 @@ function $findKind(_kinds_0, _tag_0) {
 function $kindFromTag(_tag_0) {
   return $findKind($$kindsOrder(), _tag_0);
 }
+function $patternDays() {
+  return 14;
+}
+function $inPatternWindow(_today_0, _day_0) {
+  const _x_0 = _today_0 < _day_0 ? 0 : _today_0 - _day_0;
+  const _x_1 = $$patternDays();
+  return $Bool_and($$Nat_is_le(_day_0, _today_0), _x_0 < _x_1);
+}
+function $patternKindAt_inside(_inside_0, _kind_0) {
+  if (_inside_0) {
+    return _kind_0;
+  } else {
+    return { $: "KindNone" };
+  }
+}
+function $patternKindAt(_kind_0, _today_0, _day_0) {
+  return $patternKindAt_inside($$inPatternWindow(_today_0, _day_0), _kind_0);
+}
+function $topKind_choose(_higher_0, _kind_0, _count_0, _previous_0, _best_0, _tied_0) {
+  if (_higher_0) {
+    return { $: "TopKind", kind: _kind_0, count: _count_0, tied: false };
+  } else {
+    const _x_0 = $$Nat_is_eq(_count_0, _best_0);
+    return { $: "TopKind", kind: _previous_0, count: _best_0, tied: _tied_0 || _x_0 };
+  }
+}
+function $topKind_compare(_kind_0, _count_0, _top_0) {
+  const _previous_0 = _top_0["kind"];
+  const _best_0 = _top_0["count"];
+  const _tied_0 = _top_0["tied"];
+  return $topKind_choose($$Nat_is_gt(_count_0, _best_0), _kind_0, _count_0, _previous_0, _best_0, _tied_0);
+}
+function $topKind_take(_kind_0, _count_0, _top_0) {
+  if (_kind_0.$ === "KindNone") {
+    return _top_0;
+  } else {
+    return $topKind_compare(_kind_0, _count_0, _top_0);
+  }
+}
+function $topKind(_counts_0) {
+  if (_counts_0.$ === "Nil") {
+    return { $: "TopKind", kind: { $: "KindNone" }, count: 0, tied: false };
+  } else {
+    const _t_0 = _counts_0["head"];
+    const _kind_0 = _t_0["kind"];
+    const _count_0 = _t_0["count"];
+    const _rest_0 = _counts_0["tail"];
+    return $topKind_take(_kind_0, _count_0, $$topKind(_rest_0));
+  }
+}
+function $patternOf_majority(_supported_0, _kind_0, _count_0, _total_0) {
+  if (_supported_0) {
+    return { $: "Some", value: { $: "ErrorPattern", kind: _kind_0, count: _count_0, total: _total_0 } };
+  } else {
+    return { $: "None" };
+  }
+}
+function $patternOf_top(_top_0, _total_0) {
+  const _kind_0 = _top_0["kind"];
+  const _count_0 = _top_0["count"];
+  const _tied_0 = _top_0["tied"];
+  return $patternOf_majority($$Bool_and($$Bool_not(_tied_0), $$Nat_is_le(_total_0, nat_chk(_count_0 + _count_0))), _kind_0, _count_0, _total_0);
+}
+function $patternOf_enough(_enough_0, _top_0, _total_0) {
+  if (_enough_0) {
+    return $patternOf_top(_top_0, _total_0);
+  } else {
+    return { $: "None" };
+  }
+}
+function $patternOf(_counts_0, _total_0) {
+  return $patternOf_enough($$Nat_is_le(6, _total_0), $$topKind(_counts_0), _total_0);
+}
+function $patternKey(_kind_0) {
+  if (_kind_0.$ === "KindConcept") {
+    return "review.pattern.kind.concept";
+  } else if (_kind_0.$ === "KindMethod") {
+    return "review.pattern.kind.method";
+  } else if (_kind_0.$ === "KindExecution") {
+    return "review.pattern.kind.execution";
+  } else if (_kind_0.$ === "KindReading") {
+    return "review.pattern.kind.reading";
+  } else if (_kind_0.$ === "KindRecall") {
+    return "review.pattern.kind.recall";
+  } else {
+    return "";
+  }
+}
+function $patternText(_pattern_0, _course_0) {
+  const _kind_0 = _pattern_0["kind"];
+  const _count_0 = _pattern_0["count"];
+  const _total_0 = _pattern_0["total"];
+  return $msg_pack({ $: "Con", head: "review.pattern", tail: { $: "Con", head: "days", tail: { $: "Con", head: $$Nat_show($$patternDays()), tail: { $: "Con", head: "n", tail: { $: "Con", head: $$Nat_show(_count_0), tail: { $: "Con", head: "total", tail: { $: "Con", head: $$Nat_show(_total_0), tail: { $: "Con", head: "course", tail: { $: "Con", head: _course_0, tail: { $: "Con", head: "kind", tail: { $: "Con", head: $$patternKey(_kind_0), tail: { $: "Nil" } } } } } } } } } } } });
+}
 function $String_join(_xs_0, _sep_0) {
   if (_xs_0.$ === "Nil") {
     return "";
@@ -121,6 +233,33 @@ function $String_starts_with(_s_0, _p_0) {
 }
 function $String_eq(_a_0, _b_0) {
   return $Cmp_is_eq($$String_order(_a_0, _b_0));
+}
+function $Bool_and(_a_0, _b_0) {
+  if (!_a_0) {
+    return false;
+  } else {
+    return _b_0;
+  }
+}
+function $Nat_is_le(_a_0, _b_0) {
+  return $Cmp_is_le(cmp_new(_a_0, _b_0));
+}
+function $Nat_is_eq(_a_0, _b_0) {
+  return $Cmp_is_eq(cmp_new(_a_0, _b_0));
+}
+function $Nat_is_gt(_a_0, _b_0) {
+  return $Cmp_is_gt(cmp_new(_a_0, _b_0));
+}
+function $Bool_not(_b_0) {
+  if (!_b_0) {
+    return true;
+  } else {
+    return false;
+  }
+}
+function $Nat_show(_n_0) {
+  const _m_0 = _n_0;
+  return $Nat_show_fin(_m_0, "", $$Nat_show_put(nat_divmod(_m_0, 10)));
 }
 function $String_join_go(_xs_0, _h_0, _sep_0) {
   if (_xs_0.$ === "Nil") {
@@ -183,6 +322,63 @@ function $Cmp_is_eq(_c_0) {
 function $String_order(_a_0, _b_0) {
   return $String_order_go(_a_0, _b_0, { $: "EQ" });
 }
+function $Cmp_is_le(_c_0) {
+  if (_c_0.$ === "GT") {
+    return false;
+  } else {
+    return true;
+  }
+}
+function $Cmp_is_gt(_c_0) {
+  if (_c_0.$ === "GT") {
+    return true;
+  } else {
+    return false;
+  }
+}
+function $Nat_show_fin($0, $1, $2) {
+  let $pc = 0;
+  for (;; )
+    switch ($pc) {
+      case 0: {
+        const _g_0 = $0;
+        const _acc_0 = $1;
+        const _dq_0 = $2;
+        const _d_0 = _dq_0["fst"];
+        const _t_0 = _dq_0["snd"];
+        if (_t_0 == 0) {
+          return _d_0 + _acc_0;
+        } else {
+          $0 = _g_0;
+          $1 = _t_0;
+          $2 = _d_0 + _acc_0;
+          $pc = 1;
+          continue;
+        }
+      }
+      case 1: {
+        const _f_0 = $0;
+        const _n_0 = $1;
+        const _acc_0 = $2;
+        if (_f_0 == 0) {
+          return _acc_0;
+        } else {
+          const _g_0 = _f_0 - 1;
+          $0 = _g_0;
+          $1 = _acc_0;
+          $2 = $$Nat_show_put(nat_divmod(_n_0, 10));
+          $pc = 0;
+          continue;
+        }
+      }
+    }
+}
+function $Nat_show_put(_qr_0) {
+  const _q_0 = _qr_0["fst"];
+  const _r_0 = _qr_0["snd"];
+  const _x_0 = nat_chk(48 + _r_0);
+  return { $: "Tuple", fst: char_new(_x_0 >>> 0), snd: _q_0 };
+}
 function $Char_is_eq(_a_0, _b_0) {
   const _x_0 = char_code(_a_0);
   const _y_0 = char_code(_b_0);
@@ -238,7 +434,18 @@ var $$kindTag = $kindTag;
 var $$String_eq = $String_eq;
 var $$findKind = $findKind;
 var $$kindsOrder = $kindsOrder;
+var $$Nat_is_le = $Nat_is_le;
+var $$patternDays = $patternDays;
+var $$inPatternWindow = $inPatternWindow;
+var $$Nat_is_eq = $Nat_is_eq;
+var $$Nat_is_gt = $Nat_is_gt;
+var $$topKind = $topKind;
+var $$Bool_not = $Bool_not;
+var $$Bool_and = $Bool_and;
+var $$Nat_show = $Nat_show;
+var $$patternKey = $patternKey;
 var $$String_order = $String_order;
+var $$Nat_show_put = $Nat_show_put;
 var $$String_join_go = $String_join_go;
 var $$Char_is_eq = $Char_is_eq;
 var errorkind_default = {
@@ -256,7 +463,21 @@ var errorkind_default = {
   kindsOrder: run_lib(() => run_loop($kindsOrder()), 0),
   "findKind.match": run_lib((a0, a1, a2) => run_loop($findKind_match(a0, a1, a2)), 3),
   findKind: run_lib((a0, a1) => run_loop($findKind(a0, str_in(a1))), 2),
-  kindFromTag: run_lib((a0) => run_loop($kindFromTag(str_in(a0))), 1)
+  kindFromTag: run_lib((a0) => run_loop($kindFromTag(str_in(a0))), 1),
+  patternDays: run_lib(() => run_loop($patternDays()), 0),
+  inPatternWindow: run_lib((a0, a1) => run_loop($inPatternWindow(nat_in(a0), nat_in(a1))), 2),
+  "patternKindAt.inside": run_lib((a0, a1) => run_loop($patternKindAt_inside(a0, a1)), 2),
+  patternKindAt: run_lib((a0, a1, a2) => run_loop($patternKindAt(a0, nat_in(a1), nat_in(a2))), 3),
+  "topKind.choose": run_lib((a0, a1, a2, a3, a4, a5) => run_loop($topKind_choose(a0, a1, nat_in(a2), a3, nat_in(a4), a5)), 6),
+  "topKind.compare": run_lib((a0, a1, a2) => run_loop($topKind_compare(a0, nat_in(a1), a2)), 3),
+  "topKind.take": run_lib((a0, a1, a2) => run_loop($topKind_take(a0, nat_in(a1), a2)), 3),
+  topKind: run_lib((a0) => run_loop($topKind(a0)), 1),
+  "patternOf.majority": run_lib((a0, a1, a2, a3) => run_loop($patternOf_majority(a0, a1, nat_in(a2), nat_in(a3))), 4),
+  "patternOf.top": run_lib((a0, a1) => run_loop($patternOf_top(a0, nat_in(a1))), 2),
+  "patternOf.enough": run_lib((a0, a1, a2) => run_loop($patternOf_enough(a0, a1, nat_in(a2))), 3),
+  patternOf: run_lib((a0, a1) => run_loop($patternOf(a0, nat_in(a1))), 2),
+  patternKey: run_lib((a0) => str_out(run_loop($patternKey(a0))), 1),
+  patternText: run_lib((a0, a1) => str_out(run_loop($patternText(a0, str_in(a1)))), 2)
 };
 export {
   errorkind_default as default

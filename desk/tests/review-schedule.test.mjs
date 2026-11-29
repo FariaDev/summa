@@ -17,7 +17,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {buildStudyCores, studyCoreSkipReason} from './study-core-build.mjs';
-import {ptText} from './pt-text.mjs';
+import {enText, ptText} from './pt-text.mjs';
 
 const skip = studyCoreSkipReason();
 const built = skip ? null : buildStudyCores({entries: ['studystats.bend', 'reviewschedule.bend']});
@@ -141,6 +141,37 @@ withToolchain('arquivo corrompido não derruba a leitura', () => {
     const {dueLabel, ...counts} = schedule.summary(runtime, {courseId: 'A', today: TODAY});
     assert.deepEqual(counts, {due: 0, total: 0, active: 0, inactive: 0, history: 0});
     assert.equal(ptText(dueLabel), 'nada para revisar hoje');
+  });
+});
+
+withToolchain('padrão de erro exige seis Errei classificados e uma liderança de pelo menos metade', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', courseName: 'Cálculo', today: TODAY, at: AT};
+    const items = [item('Limites'), item('Derivadas')];
+    schedule.sync(runtime, {...options, items});
+    schedule.sync(runtime, {...options, courseId: 'B', items: [item('Álgebra')]});
+    const store = stored(runtime);
+    const [limits, derivatives] = store.courses.A.items;
+    const log = (kind, age = 0, result = 'errei') => ({day: TODAY - age, at: AT, result, kind});
+    store.courses.B.items[0].history = Array.from({length: 6}, () => log('concept'));
+    const pattern = () => {
+      writeFileSync(fileOf(runtime), JSON.stringify(store));
+      return schedule.errorPattern(runtime, options);
+    };
+    limits.history = [log('execution'), log('execution'), log('execution', 13), log('method')];
+    derivatives.history = [log('method'), log('execution', 15), log('execution', 14), log('execution', -1),
+      log('execution', 0, 'bom'), log('execution', 0, 'invalid'), log(), log('unknown'), log('none')];
+    assert.equal(pattern(), null, 'cinco válidos; excluir fora da janela, outra matéria e sem tipo');
+    derivatives.history.unshift(log('reading'));
+    const {text, ...match} = pattern();
+    assert.deepEqual(match, {kind: 'execution', count: 3, total: 6});
+    assert.equal(ptText(text), 'Nos últimos 14 dias, 3 dos 6 Errei em Cálculo foram de execução.');
+    assert.equal(enText(text), 'Last 14 days: 3 of 6 Missed reviews in Cálculo were execution errors.');
+    derivatives.history[0] = log('method');
+    assert.equal(pattern(), null, 'empate no primeiro lugar');
+    derivatives.history[0] = log('reading');
+    derivatives.history.unshift(log('concept'));
+    assert.equal(pattern(), null, 'liderança abaixo da metade');
   });
 });
 

@@ -27,6 +27,11 @@ export function createReviewGrading({items,select,scored,refresh}){
    if(!changed||missed!==log)return;
    log.kind=changed.kind;
    selectErrorKind(row,changed.kind);
+   const focused=row.contains(document.activeElement);
+   await refresh();
+   if(focused&&missed===log&&document.activeElement===document.body){
+    $('#review-view .review-kind-chip[aria-pressed=true]')?.focus({preventScroll:true});
+   }
   }catch(error){
    toast(error.message);
   }

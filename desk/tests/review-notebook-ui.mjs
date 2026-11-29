@@ -203,6 +203,41 @@ await withArtifacts('review-notebook',async ctx=>{
  assert.equal(await page.locator('#review-view').isHidden(),true,'o × fecha o caderno');
  assert.deepEqual(errors,[]);
 });
+await withArtifacts('review-error-pattern',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('review-error-pattern');
+ const calc=seedCourse(runtime,'calc');
+ const pdf=path.join(calc,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
+ writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:calc}]});
+ writeDeskJson(runtime,{courseId:'calc'});
+ ctx.app=await launchDesk({runtime});
+ const page=await ctx.app.firstWindow();
+ await statusOnline(page);
+ const {id,today}=await page.evaluate(async path=>{
+  await window.desk.reviewSave({mode:'add',item:{question:'Calcule o limite',ref:{name:'Limites',path,page:1}}});
+  const {all:[item]}=await window.desk.studyReviewToday();
+  return {id:item.id,today:item.due};
+ },pdf);
+ const scheduleFile=path.join(runtime,'review-schedule.json');
+ const store=JSON.parse(fs.readFileSync(scheduleFile,'utf8'));
+ const [entry]=store.courses.calc.items;
+ const seed=(execution,method)=>{
+  entry.history=Array.from({length:execution+method},(_,i)=>({day:today-i,at:Date.now()-i*86400000,result:'errei',kind:i<execution?'execution':'method'}));
+  fs.writeFileSync(scheduleFile,JSON.stringify(store));
+ };
+ seed(4,1);
+ await openCaderno(page);
+ await page.locator(`.review-row[data-id="${id}"]`).waitFor();
+ assert.equal(await page.locator('.review-pattern').count(),0,'cinco Errei não dão o diagnóstico');
+ const pattern=page.locator('#review-list .review-pattern');
+ await page.locator('.review-grade[data-result=errei]').click();
+ await page.locator('.review-kind-chip[data-kind=execution]').click();
+ await pattern.filter({hasText:'Nos últimos 14 dias, 5 dos 6 Errei em Cálculo foram de execução.'}).waitFor();
+ await page.locator('.review-close').click();
+ seed(6,3);
+ await openCaderno(page);
+ await pattern.waitFor();
+ assert.equal(await pattern.textContent(),'Nos últimos 14 dias, 6 dos 9 Errei em Cálculo foram de execução.');
+});
 /* ---------- #42 (6): Caderno aberto + clicar numa matéria ----------
    Clicar na matéria fecha o Caderno e vai para ela. Durante a resposta do
    tutor as OUTRAS matérias seguem travadas (com a dica), mas a atual fica
