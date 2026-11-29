@@ -1,3 +1,4 @@
+// @ts-check
 import {eExercicios,eRespostas} from './indice-sumario.mjs';
 
 const numeroDe=texto=>texto.match(/^\s*(\d+\.\d+)(?=\s|[.):]|$)/)?.[1]||null;

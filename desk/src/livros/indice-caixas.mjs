@@ -1,3 +1,4 @@
+// @ts-check
 /** Envolve as caixas em pontos, com origem no canto superior esquerdo. */
 export function envolver(caixas) {
  const x=Math.min(...caixas.map(c=>c[0])),y=Math.min(...caixas.map(c=>c[1]));

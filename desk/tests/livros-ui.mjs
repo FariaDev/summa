@@ -68,23 +68,30 @@ await withArtifacts('livros',async ctx=>{
  const progresso=page.getByText(/Página \d+ de 250/),erro=page.locator('.livros-erro');
  await progresso.or(erro).waitFor();
  assert.deepEqual(await erro.allTextContents(),[]);
+ const montagem=page.locator('.livros-montagem');
+ const [caixaMontagem,caixaTitulo,caixaAdicionar]=await Promise.all([
+  montagem.boundingBox(),montagem.locator('h2').boundingBox(),adicionar.boundingBox(),
+ ]);
+ assert.ok(caixaTitulo.y-caixaMontagem.y<=20,'card de montagem começa pelo título');
+ assert.ok(caixaMontagem.width>caixaAdicionar.width*2,'card de montagem ocupa duas colunas');
  await shot(page,'03-montagem');
  await page.getByRole('heading',{name:'Algorithms in practice'}).and(page.locator('.livros-card:not(.livros-montagem) h2')).waitFor({timeout:45000});
  console.log('livros-ui: importação de 250 páginas em '+((performance.now()-iniciado)/1000).toFixed(2)+' s');
  await shot(page,'04-importacao-concluida');
  const indice=lerResultado(runtime,livro);
+ assert.ok(await page.locator('.livros-capa').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
  assert.equal(indice.versao,1);
  assert.equal(indice.paginas,250);
  assert.deepEqual(indice.secoes.map(s=>[s.nivel,s.titulo]),[[1,'Chapter 1'],[2,'Arrays'],[1,'Answers to exercises'],[1,'Credits']]);
  assert.deepEqual(indice.paginasRespostas,[249]);
  assert.equal(indice.respostas['1.1'].pagina,249);
  assert.match(indice.respostas['1.1'].texto,/Use a table/);
- const primeira=indice.blocos.filter(b=>b.pagina===1);
+ const primeira=indice.blocos.filter(b=>b.pagina===2);
  assert.deepEqual(new Set(primeira.map(b=>b.tipo)),new Set(['titulo','texto','codigo','nota','figura','exercicio']));
  assert.ok(primeira.some(b=>b.texto==='This paragraph describes an algorithm. Its second line stays together.'));
  assert.equal(primeira.find(b=>b.tipo==='codigo').texto,'for i in range(4):\n  print(i)');
  assert.ok(primeira.every(b=>b.caixa.every(Number.isFinite)));
- assert.ok(!primeira.some(b=>b.texto.includes('SYNTHETIC RUNNING HEAD')||b.texto==='1'));
+ assert.ok(!primeira.some(b=>b.texto.includes('SYNTHETIC RUNNING HEAD')||b.texto==='2'));
  assert.equal(primeira.filter(b=>b.tipo==='figura').length,1,'texto não vira figura');
  assert.equal(primeira.find(b=>b.tipo==='nota').passo,primeira.find(b=>b.tipo==='figura').passo);
  assert.deepEqual(primeira.filter(b=>b.tipo==='exercicio').map(b=>b.exercicio),['1.1','1.2']);

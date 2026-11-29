@@ -1,3 +1,4 @@
+// @ts-check
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
 export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
 
@@ -21,7 +22,7 @@ async function percorrer(doc,itens,nivel=1) {
 
 /**
  * Resolve destinos diretos e nomeados dos marcadores, preservando a hierarquia.
- * @param {object} doc documento do pdf.js
+ * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
  * @example const secoes=await lerMarcadores(doc);
  */
 export async function lerMarcadores(doc) {
@@ -50,7 +51,8 @@ export function paginasMarcadas(secoes,total,inclui) {
  secoes.forEach(({titulo,pagina,nivel},i)=>{
   if(!inclui(titulo))return;
   const proxima=secoes.slice(i+1).find(s=>s.nivel<=nivel&&s.pagina>pagina);
-  for(let n=pagina;n<=(proxima?.pagina-1||total);n++)paginas.add(n);
+  const ultima=proxima?proxima.pagina-1:total;
+  for(let n=pagina;n<=ultima;n++)paginas.add(n);
  });
  return paginas;
 }

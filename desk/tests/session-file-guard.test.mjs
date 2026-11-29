@@ -17,7 +17,7 @@ const fileUrl = (...segments) => pathToFileURL(path.join(...segments)).href;
 
 test('file: estático passa; fora do app cancela', () => {
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'src', 'x.mjs'), resourceType: 'image'})).cancel, false);
-  assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'livros', 'indice-render.mjs'), resourceType: 'script'})).cancel, false);
+  assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'src', 'livros', 'indice-render.mjs'), resourceType: 'script'})).cancel, false);
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'renderer.mjs'), resourceType: 'script'})).cancel, false);
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'index.html'), resourceType: 'image'})).cancel, false);
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(path.resolve('/tmp'), 'x.png'), resourceType: 'image'})).cancel, true);
@@ -123,7 +123,7 @@ test('documento principal segue; sem raiz falha fechada', () => {
 
 test('estáticos do app: pastas e soltos da raiz', () => {
   const entries = staticAppEntries(APP);
-  assert.deepEqual(entries.dirs, [path.join(APP, 'src'), path.join(APP, 'assets'), path.join(APP, 'livros'), path.join(APP, 'node_modules'), path.join(APP, 'out', 'renderer')]);
+  assert.deepEqual(entries.dirs, [path.join(APP, 'src'), path.join(APP, 'assets'), path.join(APP, 'node_modules'), path.join(APP, 'out', 'renderer')]);
   assert.ok(entries.files.includes(path.join(APP, 'index.html')));
   assert.ok(entries.files.includes(path.join(APP, 'preload.cjs')));
 });

@@ -1,7 +1,17 @@
 const escapePdf=s=>s.replace(/[()\\]/g,'\\$&');
 const texto=(s,x,y,size=11,font='F1')=>['BT /'+font,size,'Tf',x,y,'Td ('+escapePdf(s)+') Tj ET'].join(' ');
 
+function capaPdf() {
+ return [
+  '0.98 0.97 0.94 rg 0 0 540 792 re f',
+  '0.60 0.14 0.12 rg',texto('Algorithms',48,660,62,'F3'),
+  '0.10 0.10 0.10 rg',texto('in practice',48,587,72,'F3'),
+  texto('Synthetic test edition',48,95,22,'F1'),
+ ].join('\n');
+}
+
 function conteudo(pagina,total) {
+ if(pagina===1&&total>=4)return capaPdf();
  if(pagina===total)return '0.3 g 60 160 380 400 re f';
  if(pagina===total-1)return [texto('Answers to exercises',60,700,18),texto('1.1 Use a table.',60,668),texto('1.2 Use an array.',60,644)].join('\n');
  return [
@@ -18,8 +28,8 @@ function marcadoresPdf(ref,refs) {
  const dest=p=>'/Dest ['+p+' 0 R /Fit]';
  return [
   '<< /Type /Outlines /Count 4 /First '+chapter+' 0 R /Last '+credits+' 0 R >>',
-  '<< /Parent '+ref+' 0 R /Next '+answers+' 0 R /First '+section+' 0 R /Last '+section+' 0 R /Count 1 /Title (Chapter 1) '+dest(refs[0])+' >>',
-  '<< /Parent '+chapter+' 0 R /Title (Arrays) '+dest(refs[0])+' >>',
+  '<< /Parent '+ref+' 0 R /Next '+answers+' 0 R /First '+section+' 0 R /Last '+section+' 0 R /Count 1 /Title (Chapter 1) '+dest(refs[refs.length>=4?1:0])+' >>',
+  '<< /Parent '+chapter+' 0 R /Title (Arrays) '+dest(refs[refs.length>=4?1:0])+' >>',
   '<< /Parent '+ref+' 0 R /Prev '+chapter+' 0 R /Next '+credits+' 0 R /Title (Answers to exercises) '+dest(refs.at(-2))+' >>',
   '<< /Parent '+ref+' 0 R /Prev '+answers+' 0 R /Title (Credits) '+dest(refs.at(-1))+' >>',
  ];
@@ -41,6 +51,9 @@ export function gerarLivroPdf({paginas=4,marcadores=true}={}) {
   objetos.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
  }
  objetos[1]='<< /Type /Pages /Count '+paginas+' /Kids ['+refs.map(r=>r+' 0 R').join(' ')+'] >>';
+ const fonteCapa=objetos.length+1;
+ objetos[refs[0]-1]=objetos[refs[0]-1].replace('/F2 4 0 R','/F2 4 0 R /F3 '+fonteCapa+' 0 R');
+ objetos.push('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>');
  const outline=objetos.length+1;
  objetos[0]='<< /Type /Catalog /Pages 2 0 R '+(marcadores?'/Outlines '+outline+' 0 R':'')+' >>';
  if(marcadores)objetos.push(...marcadoresPdf(outline,refs));

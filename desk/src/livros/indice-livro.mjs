@@ -1,3 +1,4 @@
+// @ts-check
 import {extrairLinhas} from './indice-linhas.mjs';
 import {agruparParagrafos} from './indice-paragrafos.mjs';
 import {detectarFiguras,ESCALA_TINTA} from './indice-figuras.mjs';
@@ -39,7 +40,7 @@ function finalizar({paginas,marcadores,titulos,semTexto,total}) {
 
 /**
  * Constrói o índice local e a capa da primeira página; libera cada página após uso.
- * @param {object} doc documento pdf.js aberto
+ * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento pdf.js aberto
  * @param {{rasterizar:Function,progresso?:Function}} deps
  * @example const {indice,capa}=await montarIndice(doc,{rasterizar,progresso});
  */

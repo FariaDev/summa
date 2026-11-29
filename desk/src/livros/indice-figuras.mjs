@@ -1,3 +1,4 @@
+// @ts-check
 const GRADE=8;
 export const ESCALA_TINTA=54/72;
 

@@ -1,3 +1,4 @@
+// @ts-check
 import {envolver} from './indice-caixas.mjs';
 
 function trecho(item, styles, viewport) {
@@ -44,7 +45,7 @@ function colunas(grupo) {
 /**
  * Agrupa itens pela linha de base, sem fundir uma nota de margem com o corpo.
  * @param {{items:Array,styles:object}} texto camada de texto do pdf.js
- * @param {object} viewport viewport de escala 1
+ * @param {Pick<import('pdfjs-dist').PageViewport,'height'|'scale'|'convertToViewportPoint'>} viewport viewport de escala 1
  * @example const {linhas, mascaras}=extrairLinhas(await page.getTextContent(), page.getViewport({scale:1}));
  */
 export function extrairLinhas({items,styles},viewport) {

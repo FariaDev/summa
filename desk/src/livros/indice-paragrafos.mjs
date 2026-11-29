@@ -1,3 +1,4 @@
+// @ts-check
 import {envolver} from './indice-caixas.mjs';
 import {tipoLinha} from './indice-tipos.mjs';
 

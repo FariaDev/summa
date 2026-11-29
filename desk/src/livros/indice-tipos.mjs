@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Classifica uma linha pelas características tipográficas do PDF.
  * @param {{mono:boolean,corpo:number,caixa:number[]}} linha

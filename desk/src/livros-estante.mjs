@@ -34,9 +34,9 @@ function barra(chave,atual,total) {
 
 function achados(livro) {
  const lista=elemento('dl','livros-achados');
- for(const [chave,n] of [['paginas',livro.paginas],['capitulos',livro.capitulos],['blocos',livro.blocos],['figuras',livro.figuras],
-  ['respostas',livro.paginasRespostas],...(livro.semTexto?[['semTexto',livro.semTexto]]:[])]){
-  lista.append(elemento('dt','',t('livros.'+chave)),elemento('dd','',formatNumber(n)));
+ for(const [chave,n] of [['livros.paginas',livro.paginas],['livros.capitulos',livro.capitulos],['livros.blocos',livro.blocos],['livros.figuras',livro.figuras],
+  ['livros.respostas',livro.paginasRespostas],...(livro.semTexto?[['livros.semTexto',livro.semTexto]]:[])]){
+  lista.append(elemento('dt','',t(chave)),elemento('dd','',formatNumber(n)));
  }
  return lista;
 }

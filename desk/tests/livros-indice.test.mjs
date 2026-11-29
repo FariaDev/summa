@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {extrairLinhas} from '../livros/indice-linhas.mjs';
-import {agruparParagrafos} from '../livros/indice-paragrafos.mjs';
-import {tipoLinha} from '../livros/indice-tipos.mjs';
-import {detectarFiguras} from '../livros/indice-figuras.mjs';
-import {atribuirPassos} from '../livros/indice-passos.mjs';
-import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../livros/indice-sumario.mjs';
-import {identificarExercicios} from '../livros/indice-exercicios.mjs';
+import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
+import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
+import {tipoLinha} from '../src/livros/indice-tipos.mjs';
+import {detectarFiguras} from '../src/livros/indice-figuras.mjs';
+import {atribuirPassos} from '../src/livros/indice-passos.mjs';
+import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../src/livros/indice-sumario.mjs';
+import {identificarExercicios} from '../src/livros/indice-exercicios.mjs';
 
 const bloco=(tipo,caixa,texto='')=>({tipo,caixa,texto,exercicio:null});
 const item=(str,x,y,width=80,h=11,fontName='normal')=>({str,transform:[h,0,0,h,x,y],width,fontName});
