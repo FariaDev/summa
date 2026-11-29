@@ -7,14 +7,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {tinyPdf} from './helpers.mjs';
+import {PLOT_PNG, tinyPdf} from './helpers.mjs';
+import {fakeSlowRender} from './fake-pdf-render.mjs';
 import {imagePagesPdf, multiPagePdf} from './synthetic-pdf.mjs';
 import {message} from '../src/i18n.mjs';
 import {PDF_FIELDS, createPdfSession, pdfTool, pdfPagesText, readPdfPages} from '../src/extensions/summa-mcp/pdf-tool.mjs';
 import {mesaTools} from '../src/extensions/summa-mcp/tools.mjs';
 
 const require = createRequire(import.meta.url);
-const {createPdfPageReader, pageText, pageRange} = require('../pdf-page-text.cjs');
+const {createPdfPageReader, pageText, pageRange, kindFromCounts, mathGlyphCounts, FORMULA_MATH_GLYPHS} = require('../pdf-page-text.cjs');
 const {resolveTutorPdf} = require('../pdf-read-path.cjs');
 const {createActivityBridge} = require('../activity-bridge.cjs');
 const {toolErrorText} = require('../src/agents/tool-error-text.cjs');
@@ -38,10 +39,128 @@ test('o leitor devolve o texto da página com as quebras de linha do PDF', () =>
   assert.equal(result.file, 'Apostila de M03.pdf');
   assert.equal(result.total, 1);
   assert.deepEqual(result.pages.map((page) => page.page), [1]);
+  assert.equal(result.pages[0].kind, 'text');
   assert.match(result.pages[0].text, /Limites fundamentais/);
   assert.match(result.pages[0].text, /sen x sobre x tende a 1/);
   assert.equal(await createPdfPageReader().count(file), result.total);
 }));
+
+test('ler_pdf detecta a fórmula LaTeX e manda o PNG em auto, com aviso nos dois modos (#243)', async () => {
+  const file = path.join(import.meta.dirname, 'fixtures', 'ler-pdf-latex.pdf');
+  const reader = createPdfPageReader({renderPage: fakeSlowRender({delayMs: 0, png: PLOT_PNG})});
+  const bridge = createActivityBridge({
+    publish: async () => { throw Error('não publica'); },
+    pdfPage: (raw) => reader.read({...raw, file}),
+  });
+  await bridge.start();
+  try {
+    const grant = bridge.grant({conversationId: 'latex', generation: 1}, {engine: 'opencode'});
+    const tool = pdfTool({grant});
+    const auto = await tool.call({caminho: file, pagina: 1, imagem: 'auto'});
+    assert.equal(auto.isError, undefined);
+    assert.deepEqual(auto.content[1], {type: 'image', data: PLOT_PNG, mimeType: 'image/png'});
+    assert.match(auto.content[0].text, /área da região/);
+    assert.match(auto.content[0].text, /fórmulas podem sair embaralhadas no texto; leia-as na imagem que segue/);
+    assert.match(tool.description, /formulas may be garbled.*imagem: "sim"/i);
+
+    const onlyText = await tool.call({caminho: file, pagina: 1, imagem: 'nao'});
+    assert.equal(onlyText.content.length, 1);
+    assert.match(onlyText.content[0].text, /fórmulas podem sair embaralhadas no texto; peça imagem: "sim" para esta página/);
+    const result = await reader.read({file, first: 1, imagem: 'nao'});
+    assert.equal(result.pages[0].kind, 'formula');
+  } finally {
+    await bridge.close();
+  }
+});
+
+test('acentos OT1 da lista voltam como letras compostas, inclusive entre itens (#243)', () => {
+  assert.equal(pageText([{str: '´area da regi˜'}, {str: 'ao: func¸˜ao'}]), 'área da região: função');
+  assert.equal(pageText([{str: '´a ˆa ˜a ¨u ˇc ˘a ˙z ˚a ˝o c¸'}]), 'á â ã ü č ă ż å ő ç');
+  assert.equal(pageText([{str: '´q ˜2 q¸ ´ a'}, {str: ' ´', hasEOL: true}, {str: 'a'}]), '´q ˜2 q¸ ´ a ´\na');
+});
+
+test('crase OT1 sobreposta se junta, mas um backtick literal fica intacto (#243)', () => {
+  const accent = {str: 'texto: `', fontName: 'f1', width: 40, transform: [10, 0, 0, 10, 180, 707]};
+  const base = {str: 'e', fontName: 'f1', transform: [10, 0, 0, 10, 215, 707]};
+  assert.equal(pageText([accent, base]), 'texto: è');
+  assert.equal(pageText([{str: '`echo`', fontName: 'f2'}]), '`echo`');
+  assert.equal(pageText([accent, {...base, transform: [10, 0, 0, 10, 220, 707]}]), 'texto: `e');
+});
+
+test('acentos OT1 elevados se juntam à maiúscula no início da linha (#243)', () => {
+  const run = (str, x, y, width) => ({str, width, fontName: 'f1', transform: [9.9626, 0, 0, 9.9626, x, y]});
+  for (const [mark, rest, inset, expected] of [
+    ['`', 'A direita', 1.246, 'À direita'],
+    ['´', 'E assim', 0.9, 'É assim'],
+    ['´', 'Otimo', 1.384, 'Ótimo'],
+    ['˜', 'Angulo', 1.246, 'Ãngulo'],
+  ]) {
+    assert.equal(pageText([
+      run(mark, 133.768 + inset, 697.688, 4.9813),
+      run(rest, 133.768, 695.17, 41.813),
+    ]), expected);
+  }
+  assert.equal(pageText([
+    run('`', 133.768, 695.17, 4.9813),
+    run('Away`', 138.75, 695.17, 24),
+  ]), '`Away`');
+});
+
+test('cedilha OT1 sobreposta à próxima letra não se junta à anterior (#243)', () => {
+  const accent = {str: 'fun¸', fontName: 'f1', width: 35, transform: [10, 0, 0, 10, 266, 707]};
+  const base = {str: 'c˜ao', fontName: 'f1', transform: [10, 0, 0, 10, 296, 707]};
+  assert.equal(pageText([accent, base]), 'função');
+});
+
+test('fontes matemáticas pelo nome PDF, com subconjuntos, e caracteres Unicode contam sem duplicar (#243)', () => {
+  const mathFonts = [
+    'CMMI10', 'CMSY8', 'CMBSY10', 'MSAM10', 'MSBM10', 'EUFM10', 'EUSM10', 'RSFS10',
+    'LMMath', 'Latin Modern Math', 'STIXTwoMath-Regular', 'Cambria Math', 'XITS Math',
+    'TeX Gyre Pagella Math', 'TeXGyreTermesMath',
+  ];
+  const countsIn = (name, str) => mathGlyphCounts(
+    [{fontName: 'g_d0_f1', str}],
+    new Map([['g_d0_f1', {name: 'ABCDEF+' + name}]]),
+  );
+  for (const font of mathFonts) {
+    assert.deepEqual(countsIn(font, 'X α'), {mathGlyphs: 2, cmexGlyphs: 0}, font);
+  }
+  assert.deepEqual(countsIn('CMR10', '∫∑∏√≤≥≠→∞α'), {mathGlyphs: 9, cmexGlyphs: 0});
+  assert.deepEqual(countsIn('SymbolicText', 'Página de texto.'), {mathGlyphs: 0, cmexGlyphs: 0});
+  const body = 'texto '.repeat(100);
+  const cmex = countsIn('CMEX10', 'Z');
+  assert.deepEqual(cmex, {mathGlyphs: 1, cmexGlyphs: 1});
+  assert.equal(kindFromCounts(body, 0, 0, cmex), 'formula');
+  assert.equal(kindFromCounts(body, 0, 0, countsIn('CMMI10', 'X'.repeat(FORMULA_MATH_GLYPHS - 1))), 'text');
+  assert.equal(kindFromCounts(body, 0, 0, countsIn('CMMI10', 'X'.repeat(FORMULA_MATH_GLYPHS))), 'formula');
+});
+
+test('listas em Symbol e prosa grega em fonte de texto não pedem imagem (#243)', () => {
+  const names = new Map([
+    ['symbol', {name: 'Symbol'}], ['mt', {name: 'MT Extra'}], ['text', {name: 'TimesNewRomanPSMT'}],
+  ]);
+  const bullets = '• \uf0b7 '.repeat(FORMULA_MATH_GLYPHS);
+  const prose = 'Μια ελληνική σελίδα κειμένου';
+  const plain = mathGlyphCounts([{fontName: 'symbol', str: bullets}, {fontName: 'text', str: prose}], names);
+  assert.deepEqual(plain, {mathGlyphs: 0, cmexGlyphs: 0});
+  assert.equal(kindFromCounts(bullets + prose, 0, 0, plain), 'text');
+  for (const fontName of ['symbol', 'mt']) {
+    const mixed = mathGlyphCounts([{fontName, str: 'X • \uf0b7 α∫→'}], names);
+    assert.deepEqual(mixed, {mathGlyphs: 3, cmexGlyphs: 0});
+  }
+});
+
+test('nomes Type 1 do Latin Modern contam fontes de extensão como CMEX (#243)', () => {
+  const names = new Map([
+    ['i', {name: 'ABCDEF+LMMathItalic10-Regular'}],
+    ['s', {name: 'ABCDEF+LMMathSymbols10-Regular'}],
+    ['e', {name: 'ABCDEF+LMMathExtension10-Regular'}],
+  ]);
+  assert.deepEqual(mathGlyphCounts([{fontName: 'i', str: 'x'}, {fontName: 's', str: 'X'}], names), {mathGlyphs: 2, cmexGlyphs: 0});
+  const extension = mathGlyphCounts([{fontName: 'e', str: 'Z'}], names);
+  assert.deepEqual(extension, {mathGlyphs: 1, cmexGlyphs: 1});
+  assert.equal(kindFromCounts('texto '.repeat(100), 0, 0, extension), 'formula');
+});
 
 test('página fora do PDF é erro com o valor e o intervalo; o teto é de 10 páginas', () => {
   assert.throws(() => pageRange(53, undefined, 9), /Página 53 fora do PDF; esperado de 1 a 9/);

@@ -11,6 +11,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
+const {pageText, mathGlyphCounts} = require('./pdf-page-glyphs.cjs');
 const {normalizePageView} = require('./pdf-page-view.cjs');
 
 /* Páginas de texto são baratas; o PNG da página é o que pesa. A faixa para
@@ -33,6 +34,7 @@ const MAX_IMAGE_CHARS = 1800000;
 const READ_BUDGET_MS = 22000;
 const FORMULA_PATHS = 100;
 const FORMULA_TEXT = 250;
+const FORMULA_MATH_GLYPHS = 8;
 const PATH_OPS = new Set(['constructPath', 'stroke', 'fill', 'eoFill', 'fillStroke', 'eoFillStroke']);
 const IDENTITY = [1, 0, 0, 1, 0, 0];
 
@@ -40,16 +42,6 @@ const IDENTITY = [1, 0, 0, 1, 0, 0];
 
 /** O pdf.js do app (build legacy, que roda em Node sem DOM). */
 const loadDefaultPdfjs = () => import(pathToFileURL(require.resolve('pdfjs-dist/legacy/build/pdf.mjs')).href);
-
-/**
- * Junta os trechos de uma página em linhas: `hasEOL` é a quebra que o pdf.js viu.
- * @param {Array<{str?: string, hasEOL?: boolean}>} items
- * @returns {string}
- */
-function pageText(items) {
-  const text = items.map((item) => `${item.str || ''}${item.hasEOL ? '\n' : ''}`).join('');
-  return text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-}
 
 /**
  * Corta o texto da página em `MAX_CHARS_PER_PAGE` tentando terminar numa
@@ -82,15 +74,17 @@ function pageRange(first, last, total) {
 }
 
 /**
- * scan: sem texto. figure: imagem cobrindo área relevante. formula: muito
- * traço e pouco texto. Logo e tarja pequenos somem na conta e a página fica
- * como texto; o modelo ainda pode pedir `imagem: "sim"` (auditoria M3).
+ * scan: sem texto. formula: fonte/símbolos matemáticos ou muito traço e
+ * pouco texto. figure: imagem cobrindo área relevante. Logo e tarja pequenos
+ * somem na conta; o modelo ainda pode pedir `imagem: "sim"` (auditoria M3).
  * @param {string} text @param {number} imageRatio @param {number} paths
+ * @param {{mathGlyphs: number, cmexGlyphs: number}} [math]
  * @returns {'scan'|'figure'|'formula'|'text'}
  */
-function kindFromCounts(text, imageRatio, paths) {
+function kindFromCounts(text, imageRatio, paths, math) {
   const body = String(text || '').trim();
   if (!body) return 'scan';
+  if (math && (math.cmexGlyphs > 0 || math.mathGlyphs >= FORMULA_MATH_GLYPHS)) return 'formula';
   if (imageRatio >= FIGURE_AREA_RATIO) return 'figure';
   if (paths > FORMULA_PATHS && body.length < FORMULA_TEXT) return 'formula';
   return 'text';
@@ -215,16 +209,17 @@ function pageAreaOf(pdfPage) {
  * @param {{fnArray?: number[], argsArray?: any[]}} operatorList
  * @param {string} text
  * @param {number} pageArea
+ * @param {{mathGlyphs: number, cmexGlyphs: number}} [math]
  * @returns {{kind: 'scan'|'figure'|'formula'|'text', imageRatio: number, paths: number}}
  */
-function pageStats(pdfjs, operatorList, text, pageArea) {
+function pageStats(pdfjs, operatorList, text, pageArea, math) {
   const byId = opsByName(pdfjs);
   let paths = 0;
   for (const id of operatorList?.fnArray || []) {
     if (PATH_OPS.has(byId.get(id) || '')) paths += 1;
   }
   const imageRatio = imageAreaRatio(byId, operatorList?.fnArray, operatorList?.argsArray, pageArea);
-  return {kind: kindFromCounts(text, imageRatio, paths), imageRatio, paths};
+  return {kind: kindFromCounts(text, imageRatio, paths, math), imageRatio, paths};
 }
 
 /**
@@ -232,10 +227,11 @@ function pageStats(pdfjs, operatorList, text, pageArea) {
  * @param {{fnArray?: number[], argsArray?: any[]}} operatorList
  * @param {string} text
  * @param {number} pageArea
+ * @param {{mathGlyphs: number, cmexGlyphs: number}} [math]
  * @returns {'scan'|'figure'|'formula'|'text'}
  */
-function pageKind(pdfjs, operatorList, text, pageArea) {
-  return pageStats(pdfjs, operatorList, text, pageArea).kind;
+function pageKind(pdfjs, operatorList, text, pageArea, math) {
+  return pageStats(pdfjs, operatorList, text, pageArea, math).kind;
 }
 
 /**
@@ -250,7 +246,8 @@ async function openDocument(pdfjs, file, readFile) {
   } catch (error) {
     throw Error(`Não abri ${JSON.stringify(file)}: ${error.message}. Esperado: o arquivo ainda estar no disco.`);
   }
-  const loading = pdfjs.getDocument({data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: false, verbosity: 0});
+  // #243: sem fontExtraProperties, commonObjs omite o nome PDF da fonte.
+  const loading = pdfjs.getDocument({data: new Uint8Array(bytes), isEvalSupported: false, useSystemFonts: false, verbosity: 0, fontExtraProperties: true});
   try {
     return {loading, doc: await loading.promise};
   } catch (error) {
@@ -271,12 +268,14 @@ async function inspectPage({pdfjs, doc, number}) {
   const cut = cutPageText(pageText(content.items));
   const page = {page: number, text: cut.text, kind: 'text', textLength: cut.total, textTruncated: cut.truncated, imageRatio: 0};
   try {
-    const stats = pageStats(pdfjs, await pdfPage.getOperatorList(), page.text, pageAreaOf(pdfPage));
+    const ops = await pdfPage.getOperatorList();
+    const math = mathGlyphCounts(content.items, pdfPage.commonObjs);
+    const stats = pageStats(pdfjs, ops, page.text, pageAreaOf(pdfPage), math);
     page.kind = stats.kind;
     page.imageRatio = stats.imageRatio;
   } catch {
-    /* sem a lista de operadores, texto segue como texto e página muda pede imagem */
-    page.kind = page.text ? 'text' : 'scan';
+    /* #243: sem a lista de operadores, ainda dá para detectar pelo Unicode. */
+    page.kind = kindFromCounts(page.text, 0, 0, mathGlyphCounts(content.items));
   }
   return page;
 }
@@ -497,4 +496,4 @@ function createPdfPageReader({loadPdfjs = loadDefaultPdfjs, readFile = (file) =>
   return {read, warm, count};
 }
 
-module.exports = {createPdfPageReader, pageText, cutPageText, pageRange, pageStats, pageKind, kindFromCounts, imageAreaRatio, opsByName, MAX_PAGES, MAX_IMAGE_PAGES, MAX_CHARS_PER_PAGE, FIGURE_AREA_RATIO, MAX_IMAGE_CHARS, READ_BUDGET_MS, FORMULA_PATHS, FORMULA_TEXT};
+module.exports = {createPdfPageReader, pageText, cutPageText, pageRange, pageStats, pageKind, kindFromCounts, mathGlyphCounts, imageAreaRatio, opsByName, MAX_PAGES, MAX_IMAGE_PAGES, MAX_CHARS_PER_PAGE, FIGURE_AREA_RATIO, MAX_IMAGE_CHARS, READ_BUDGET_MS, FORMULA_PATHS, FORMULA_TEXT, FORMULA_MATH_GLYPHS};
