@@ -121,6 +121,26 @@ function readItems(runtime, courseId) {
   return normalizeList(store[keyOf(courseId)]);
 }
 
+const isBookKey = key => typeof key === 'string' && /^livro:[a-f0-9]{64}$/.test(key);
+
+/** Lê os itens de livro sem misturá-los aos arquivos de nenhuma matéria.
+ * @param {string} runtime @example bookGroups(runtime)
+ */
+function bookGroups(runtime) {
+  return Object.entries(readStore(runtime)).filter(([key]) => isBookKey(key))
+    .map(([courseId, list]) => ({courseId, items: normalizeList(list).filter(item => item.ref.path === courseId)}));
+}
+
+/** @param {string} runtime @param {string} key @example bookReferenceExists(runtime, key) */
+function bookReferenceExists(runtime, key) {
+  if (!isBookKey(key)) return false;
+  const dir = path.join(runtime, 'livros', key.slice(6));
+  try {
+    return fs.lstatSync(dir).isDirectory() && fs.lstatSync(path.join(dir, 'livro.pdf')).isFile()
+      && fs.lstatSync(path.join(dir, 'indice.json')).isFile();
+  } catch { return false; }
+}
+
 function writeItems(runtime, courseId, items) {
   const store = readStore(runtime);
   const key = keyOf(courseId);
@@ -270,4 +290,5 @@ function reviewUndo(runtime, {courseId, conversation='', token, authorized=()=>t
   return {ok: true, restored: merged.restored, items};
 }
 
-module.exports = {FILENAME, readItems, writeItems, reviewSave, normalizeOne, annotateVisibility, reviewRemoveWithUndo, reviewUndo};
+module.exports = {FILENAME, readItems, writeItems, reviewSave, normalizeOne, annotateVisibility, reviewRemoveWithUndo, reviewUndo,
+  isBookKey, bookGroups, bookReferenceExists};

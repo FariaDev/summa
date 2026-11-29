@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import quizHost from '../src/livros/secao-quiz.cjs';
+import review from '../review.cjs';
+import core from '../src/generated/livros.core.js';
+import servicesHost from '../src/study-data/services.cjs';
+
+const quiz={question:'Como começa uma busca binária?',options:[{label:'No meio'},{label:'No fim'}],correctAnswer:'No meio'};
+class FakeQuizWorker extends EventEmitter{
+ async request(_type,{message}){
+  assert.match(JSON.parse(message).text,/Texto/);
+  assert.doesNotMatch(message,/Gabarito/);
+  this.emit('event',{type:'message_end',message:{role:'assistant',content:[{type:'text',text:JSON.stringify(quiz)}]}});
+  this.emit('event',{type:'agent_settled'});
+ }
+ stop(){}
+}
+
+class FakeFailedQuizWorker extends FakeQuizWorker{
+ async request(){this.emit('event',{type:'desk_error',message:'fixture: engine offline'});}
+}
+
+test('portão limita a revelação ao último passo somente enquanto a pergunta está pendente',()=>{
+ const fim={$:'Ponto',pagina:2,passo:3},alvo={$:'Ponto',pagina:3,passo:1};
+ assert.deepEqual(core.revelarNaSecao(true,fim,alvo),fim);
+ assert.deepEqual(core.revelarNaSecao(false,fim,alvo),alvo);
+});
+
+test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do livro',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-quiz-')),id='b'.repeat(64),dir=path.join(runtime,'livros',id);
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ await fs.mkdir(dir,{recursive:true});
+ const indice={paginas:6,titulo:'Busca binária',secoes:[1,3,5].map(pagina=>({pagina,titulo:'Seção '+pagina})),
+  paginasRespostas:[2],blocos:[1,2,3,5].map(pagina=>({pagina,texto:pagina===2?'Gabarito':'Texto '+pagina}))};
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
+ await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
+ const handlers=new Map(),ipcMain={handle:(name,fn)=>handlers.set(name,fn)};
+ const call=(op,pagina,choice)=>handlers.get('livros-quiz-'+op)({},id,pagina,choice);
+ let generations=0;
+ function fakeWorker({systemPrompt}){
+  assert.match(systemPrompt,/in English/);generations++;return new FakeQuizWorker();
+ }
+ const read=()=>review.readItems(runtime,'livro:'+id);
+ const host=quizHost.registrarQuizSecao({ipcMain,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,reviewPayload:read,
+  log:(_scope,error)=>assert.fail(error)});
+ t.after(()=>host.close());
+ assert.equal(await call('abrir',2),null);
+ const [card,again]=await Promise.all([call('abrir',1),call('abrir',1)]);
+ assert.deepEqual(card,{question:quiz.question,options:['No meio','No fim']});
+ assert.deepEqual(card,again);
+ assert.equal(generations,1);
+ assert.equal((await call('concluir',1,2)).answer,'No meio');
+ assert.equal(await call('abrir',1),null);
+ assert.equal(read()[0].ref.page,2);
+ assert.equal(read()[0].ref.name,'Busca binária');
+ assert.equal(read()[0].attempt,'No meio');
+ await call('abrir',3);
+ assert.equal((await call('concluir',3,null)).answer,'');
+ await call('abrir',5);
+ assert.equal((await call('concluir',5,1)).correct,true);
+ assert.deepEqual(read().map(item=>item.ref.page),[4,2]);
+ const services=servicesHost.createStudyServices({runtime:()=>runtime,courses:()=>[],scope:()=>({courseId:'calc'}),
+  allowed:()=>new Set(),persist:()=>{},log:()=>{}});
+ const board=services.reviewToday();
+ assert.equal(board.summary.due,2);
+ assert.equal(board.all[0].ref.name,'Busca binária');
+ assert.equal(board.all[0].ref.path,'livro:'+id);
+ services.reviewGrade({id:board.items[0].id,result:'bom'});
+ assert.equal(services.reviewToday().summary.due,1);
+});
+
+test('erro de geração não entrega pergunta nem grava no Caderno',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-quiz-')),id='a'.repeat(64),dir=path.join(runtime,'livros',id);
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ await fs.mkdir(dir,{recursive:true});
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:1,titulo:'Livro',secoes:[],
+  paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
+ const handlers=new Map(),log=[];
+ const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
+  allowSender:()=>true,language:()=>'pt-BR',worker:()=>new FakeFailedQuizWorker(),
+  reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
+ t.after(()=>host.close());
+ assert.equal(await handlers.get('livros-quiz-abrir')({},id,1),null);
+ assert.deepEqual(log,['fixture: engine offline']);
+ assert.deepEqual(review.readItems(runtime,'livro:'+id),[]);
+});

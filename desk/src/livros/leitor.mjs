@@ -7,6 +7,7 @@ import {blocosPorPagina,pontoExibido,trilha} from './leitura-dados.mjs';
 import {montarPagina} from './leitura-pagina.mjs';
 import {montarTutorLivro} from './tutor-view.mjs';
 import {localDoLivro} from './tutor-contexto.mjs';
+import {montarQuizSecao} from './secao-quiz-view.mjs';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);
@@ -56,11 +57,11 @@ function controles(){
 /**
  * Monta um leitor de uso único; fechar libera o PDF e descarta renders obsoletos.
  * @param {HTMLElement} painel @param {string} id
- * @param {{voltar:()=>void,erro:()=>void}} acoes
+ * @param {{pagina?:number,voltar:()=>void,erro:()=>void}} acoes
  * @returns {()=>void}
  * @example const fechar=abrirLeitor(painel,id,{voltar,erro});
  */
-export function abrirLeitor(painel,id,{voltar,erro}){
+export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
  const c=controles(),vida=new AbortController(),{signal}=vida;
  const layout=no('div','livros-leitura-layout');
  layout.append(c.leitor);painel.append(layout);
@@ -91,6 +92,9 @@ export function abrirLeitor(painel,id,{voltar,erro}){
   const secoes=trilha(indice,cumulativo);
   const tutor=montarTutorLivro(layout,id,indice.titulo,signal);
   let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter;
+  const quiz=montarQuizSecao({id,leitor:c.leitor,signal,atualizar:barra,
+   avancar:()=>{quiz.fechar();c.vista.focus();revelar();},
+   review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
   function salvar(){
    const ponto=pontoExibido(pagina,passo);
    if(passo>0)leuAte=core.avancar({$:'Ponto',...leuAte},{$:'Ponto',...ponto});
@@ -108,7 +112,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
     preenchimento.style.width=100*Math.max(0,Math.min(1,(vistos-s.inicio)/s.total))+'%';
     segmento.append(preenchimento);return segmento;
    }));
-   c.revelar.disabled=pagina===indice.paginas&&passo>=totais[pagina];
+   c.revelar.disabled=quiz.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pronto());
    c.perguntar.disabled=!passo||indice.paginasRespostas.includes(pagina);
   }
   function pintar(){
@@ -126,6 +130,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
   }
   async function navegar(destino,guardar=true){
    if(destino<1||destino>indice.paginas)return;
+   if(quiz.aberto())quiz.fechar();
    const vez=++geracao;
    carregando?.render.cancel();
    c.vista.setAttribute('aria-busy','true');
@@ -138,6 +143,8 @@ export function abrirLeitor(painel,id,{voltar,erro}){
     if(signal.aborted||vez!==geracao)return;
     pagina=destino;passo=inicial;folha=nova;
     c.vista.replaceChildren(nova.folha);c.vista.scrollTop=0;
+    const secao=secoes[atual()];
+    quiz.entrar(secao.total?secao.pagina:0,nome(secao));
     pintar();nova.pintar(passo,passo>0&&ativa);
     if(guardar)salvar();
    }catch{if(!signal.aborted&&vez===geracao)erro();}
@@ -149,9 +156,17 @@ export function abrirLeitor(painel,id,{voltar,erro}){
    }
   }
   function revelar(alvo=passo+1){
-   if(!ativa||!folha||c.vista.getAttribute('aria-busy')==='true'||alvo<=passo)return;
-   if(passo===totais[pagina]){void navegar(pagina+1);return;}
-   passo=Math.min(alvo,totais[pagina]);
+   if(!ativa||!folha||quiz.aberto()||c.vista.getAttribute('aria-busy')==='true'||alvo<=passo)return;
+   const proxima=passo===totais[pagina],fim=(secoes[atual()+1]?.pagina??indice.paginas+1)-1;
+   const limite={$:'Ponto',pagina:fim,passo:totais[fim]};
+   const destino={$:'Ponto',pagina:proxima?pagina+1:pagina,passo:proxima?1:Math.min(alvo,totais[pagina])};
+   const permitido=core.revelarNaSecao(quiz.pronto(),limite,destino);
+   if(permitido.pagina!==destino.pagina){quiz.abrir();return;}
+   if(proxima){
+    if(pagina===fim)quiz.dispensar();
+    void navegar(permitido.pagina);return;
+   }
+   passo=permitido.passo;
    folha.pintar(passo,true);barra();salvar();
   }
   function marcarVisivel(){
@@ -195,6 +210,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
   c.anterior.onclick=()=>void navegar(pagina-1);c.seguinte.onclick=()=>void navegar(pagina+1);
   c.ativa.onchange=()=>{
    if(c.ativa.checked)marcarVisivel();
+   else quiz.fechar();
    ativa=c.ativa.checked;pintar();marcarVisivel();salvar();
   };
   c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
@@ -231,7 +247,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
     revelar(passo===totais[pagina]?passo+1:folha?.paginaAbaixo(passo,c.vista.getBoundingClientRect().bottom));
    }
   },{signal});
-  await navegar(pagina,false);
+  await navegar(referencia>=1&&referencia<=indice.paginas?referencia:pagina,false);
  }
  void iniciar().catch(()=>{if(!signal.aborted)erro();});
  return fechar;

@@ -114,18 +114,24 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
  });
  ipcMain.handle('review-draft-cancel',(_e,id)=>activeReviewDraft?.id===id?cancelReviewDraft():null);
  ipcMain.handle('review-save',(_e,payload)=>{
-  assertNoFreeMutation();assertNoNav();
   const raw=isPlainObject(payload)?payload:{};
+  const bookRef=(raw.key||raw.item)?.ref?.path;
+  const book=review.isBookKey(bookRef)&&raw.courseId===bookRef&&(raw.mode==='remove'||(raw.mode==='edit'&&raw.key?.ref));
+  if(!book)assertNoFreeMutation();
+  assertNoNav();
+  const courseId=book?bookRef:live.courseId;
   if(raw.mode==='remove'){
-   const result=review.reviewRemoveWithUndo(runtime,{mode:'remove',item:raw.item,key:raw.key,courseId:live.courseId,conversation:live.session});
+   const result=review.reviewRemoveWithUndo(runtime,{mode:'remove',item:raw.item,key:raw.key,courseId,conversation:live.session});
    return {items:reviewPayload(),undoToken:result.undoToken,undoExpiresAt:result.undoExpiresAt};
   }
-  review.reviewSave(runtime,{...raw,courseId:live.courseId});
+  review.reviewSave(runtime,{...raw,...(book?{item:{...raw.item,ref:raw.key.ref}}:{}),courseId});
   return reviewPayload();
  });
  ipcMain.handle('review-undo',(_e,payload)=>{
-  assertNoFreeMutation();assertNoNav();
-  const result=review.reviewUndo(runtime,{courseId:live.courseId,conversation:live.session,token:asString(payload?.token).slice(0,64)});
+  const book=review.isBookKey(payload?.courseId);
+  if(!book)assertNoFreeMutation();
+  assertNoNav();
+  const result=review.reviewUndo(runtime,{courseId:book?payload.courseId:live.courseId,conversation:live.session,token:asString(payload?.token).slice(0,64)});
   return {ok:result.ok,reason:result.reason,items:reviewPayload()};
  });
  /* Aborta e espera o `finally` do rascunho, que apaga a sessão temporária do

@@ -359,7 +359,13 @@ export function query({prompt,options={}}={}){
      ferramentas e sem gravar sessão; a fixture devolve o JSON do contrato. */
   const draftTurn=options.persistSession===false&&Array.isArray(options.tools)&&options.tools.length===0;
   const imageNote=payload.images.length?`Recebi ${payload.images.length} bloco(s) de imagem.`:'';
-  const answer=draftTurn?JSON.stringify({question:'Pergunta do rascunho (fixture).',attempt:'',difficulty:'Dificuldade do rascunho (fixture).'})
+  const bookQuiz=draftTurn&&payload.text.startsWith('{"section":');
+  if(bookQuiz&&process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS&&JSON.parse(payload.text).section==='Algorithms in practice'){
+   await sleep(Number(process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS));
+  }
+  const answer=bookQuiz?JSON.stringify({question:'O que os parágrafos desta seção descrevem?',
+   options:[{label:'Um algoritmo'},{label:'Uma equação'},{label:'Uma função trigonométrica'}],correctAnswer:'Um algoritmo'})
+   :draftTurn?JSON.stringify({question:'Pergunta do rascunho (fixture).',attempt:'',difficulty:'Dificuldade do rascunho (fixture).'})
    :errorTurn?'Falha simulada da fixture.'
    :(marker==='image'?`${imageNote||'Recebi 0 bloco(s) de imagem.'}\n${permissionText}`.trim()
    :(`${[imageNote,permissionText,steerText,'Resposta de teste do Claude (fixture).'].filter(Boolean).join(' ')}${payload.text?`\nVocê disse: ${payload.text.split('\n')[0].slice(0,160)}`:''}`.trim()));

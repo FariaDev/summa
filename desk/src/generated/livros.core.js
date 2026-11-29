@@ -55,6 +55,27 @@ function $avancar(_anterior_0, _novo_0) {
 function $pontoDoChip(_exibido_0) {
   return _exibido_0;
 }
+function $portaoDaSecao(_alem_0, _fim_0, _alvo_0) {
+  if (_alem_0) {
+    return _fim_0;
+  } else {
+    return _alvo_0;
+  }
+}
+function $revelarNaSecao(_pendente_0, _fim_0, _alvo_0) {
+  if (_pendente_0) {
+    return $portaoDaSecao($$depois(_alvo_0, _fim_0), _fim_0, _alvo_0);
+  } else {
+    return _alvo_0;
+  }
+}
+function $revisaSecao(_resultado_0) {
+  if (_resultado_0.$ === "Secao.Acerto") {
+    return false;
+  } else {
+    return true;
+  }
+}
 function $Bool_and(_a_0, _b_0) {
   if (!_a_0) {
     return false;
@@ -71,7 +92,10 @@ var livros_default = {
   depois: run_lib((a0, a1) => run_loop($depois(a0, a1)), 2),
   "avancar.quando": run_lib((a0, a1, a2) => run_loop($avancar_quando(a0, a1, a2)), 3),
   avancar: run_lib((a0, a1) => run_loop($avancar(a0, a1)), 2),
-  pontoDoChip: run_lib((a0) => run_loop($pontoDoChip(a0)), 1)
+  pontoDoChip: run_lib((a0) => run_loop($pontoDoChip(a0)), 1),
+  portaoDaSecao: run_lib((a0, a1, a2) => run_loop($portaoDaSecao(a0, a1, a2)), 3),
+  revelarNaSecao: run_lib((a0, a1, a2) => run_loop($revelarNaSecao(a0, a1, a2)), 3),
+  revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1)
 };
 export {
   livros_default as default

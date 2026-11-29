@@ -30,3 +30,19 @@ def Laws.ponto_nao_recua_passo():
 
 def Laws.chip_leva_ponto_exibido(exibido):
   {==}
+
+def Laws.pergunta_pendente_para_no_fim(fim, alvo, h):
+  %Equal.sym(Bool, L.depois(alvo, fim), True{}, h) : {L.portaoDaSecao(_, fim, alvo) == fim : L.Ponto}
+  {==}
+
+def Laws.pergunta_resolvida_libera(fim, alvo):
+  {==}
+
+def Laws.erro_vai_ao_caderno():
+  {==}
+
+def Laws.pulo_vai_ao_caderno():
+  {==}
+
+def Laws.acerto_nao_vai_ao_caderno():
+  {==}
