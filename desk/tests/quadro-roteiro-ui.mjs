@@ -6,6 +6,16 @@ import store from '../activity-store.cjs';
 
 const out = screenshotDirectory('quadro-roteiro');
 const specs = roteiros.map(specRoteiro);
+const pares = specRoteiro({
+  titulo: 'Entradas vinculadas', arquivo: 'pares.roteiro.js', linguagem: 'JavaScript',
+  codigo: ['return inicio === fim;'],
+  entradas: {inicio: {valor: '1', rotulo: 'Início'}, fim: {valor: '1', rotulo: 'Fim'}},
+  roteiro(k, {inicio, fim}) {
+    if (inicio !== fim) throw new Error('Os valores devem ser iguais.');
+    k.linha(1, `Par: ${inicio}, ${fim}.`);
+    k.linha(1, 'Fim.');
+  },
+});
 await withArtifacts('quadro-roteiro-ui', async ctx => {
   ctx.runtime = tempDir('mesa-quadro-roteiro');
   ctx.app = await launchDesk({runtime: ctx.runtime});
@@ -120,5 +130,26 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   assert.equal(await timeline.getAttribute('aria-valuenow'), '4');
   assert.equal(await valores.inputValue(), valoresGravados, 'após rejeição o campo deve mostrar a entrada da gravação mantida');
   console.log('quadro-roteiro-ui: PASS — após entrada rejeitada, avançar mantém o valor da gravação exibido.');
+  await page.keyboard.press('Escape');
+
+  const linked = await abrir(pares);
+  const inicio = linked.getByRole('textbox', {name: 'Início'}), fim = linked.getByRole('textbox', {name: 'Fim'});
+  const aplicar = linked.locator('[data-r="fork"]'), nota = linked.locator('[data-r="nota"]');
+  await inicio.fill('2');
+  await fim.fill('2');
+  await aplicar.click();
+  assert.equal(await nota.innerText(), 'Par: 2, 2.', 'E se… deve aplicar as duas entradas juntas');
+  console.log('quadro-roteiro-ui: PASS — E se… aplica as duas entradas vinculadas juntas.');
+
+  const passos = linked.getByRole('slider');
+  await passos.press('End');
+  await aplicar.click();
+  assert.equal(await passos.getAttribute('aria-valuenow'), '2');
+  await inicio.fill('3');
+  await fim.fill('4');
+  await fim.press('Enter');
+  assert.match(await nota.innerText(), /Os valores devem ser iguais/);
+  assert.deepEqual([await inicio.inputValue(), await fim.inputValue()], ['2', '2']);
+  assert.equal(await passos.getAttribute('aria-valuenow'), '2');
 });
 console.log('quadro-roteiro-ui: PASS — dois roteiros na sandbox, identidade do SVG, transporte, entrada editada e erro preservam a gravação anterior.');

@@ -166,7 +166,6 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
   prev.addEventListener('click', () => seek(i - 1));
   next.addEventListener('click', () => seek(i + 1));
   apply.addEventListener('click', aplicarEntradas);
-  inputs.addEventListener('change', aplicarEntradas);
   inputs.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing && event.target instanceof HTMLInputElement) {
       event.preventDefault();
