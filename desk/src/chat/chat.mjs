@@ -12,7 +12,7 @@ import {tutorNotebooksSnapshot,releaseTutorNotebooks,tutorNotebookFind} from '..
 import {notebookPageImages} from '../notebook-send.mjs';
 import {installQuoteListeners} from './chat-quote.mjs';
 import {conferir} from './chat-conferir.mjs';
-import {markPassivityRedo,startPassivity,settlePassivity} from './passivity-notice.mjs';
+import {markPassivityRedo,promptWithPassivity,startPassivity,settlePassivity} from './passivity-notice.mjs';
 export {conferir};
 import {showDialog,cancelDialogRequest,installDialogListeners} from './chat-dialogs.mjs';
 import {createCardBoard} from './chat-cards.mjs';
@@ -334,9 +334,7 @@ export async function send(text,images,options={}){
   /* A fala do aluno termina aqui: entra na fonte da busca (#122). */
   addChatSearchEntry({text,el:userMessage});
   if(fromComposer&&$('#prompt').value===text)$('#prompt').value='';
-  const idea=startPassivity({text,image:attachedImages.length>0});
-  const result=await window.desk.prompt({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,attemptId,passivityRedo:idea.fromReview})
-   .then(result=>{idea.resolve(result?.sent===false?false:result?.passivity??null);return result;},error=>{idea.resolve(false);throw error;});
+  const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,attemptId},{text,image:attachedImages.length>0});
   if(result?.sent===false){knownNotSent=result.retryable===true;throw Error(result.error||uiMessage('send.refused'));}
   if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);}
   /* `streaming` só libera o composer quando o Pi DISSE que não está no turno.
@@ -379,7 +377,7 @@ export async function conferirGeogebra(){
   addChatSearchEntry({text:label,el:bubble});
   $('#prompt').value='';
   const text=note||await tutorText('ggb.checkPrompt');
-  const result=await window.desk.prompt({text,refs:refs()});
+  const result=await promptWithPassivity({text,refs:refs()},{text:note,image:true});
   if(result?.streaming===false)setBusy(false);
   if(result?.warning)toast(result.warning);
  }catch(e){setBusy(false);toast(e.message);}

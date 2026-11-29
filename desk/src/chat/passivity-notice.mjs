@@ -38,6 +38,21 @@ export function startPassivity(input){
  return {fromReview,resolve:tracker.start({...input,key,question,notebook:study.xopp,redo:fromReview})};
 }
 
+/**
+ * Keep the attempt signals separate from the tutor prompt (which can contain app-generated text).
+ * @param {{text:string,[key:string]:any}} payload
+ * @param {{text?:string,image?:boolean}} input
+ * @example await promptWithPassivity({text,refs},{text,image:true});
+ */
+export async function promptWithPassivity(payload,input){
+ const idea=startPassivity(input);
+ try{
+  const result=await window.desk.prompt({...payload,passivityRedo:idea.fromReview});
+  idea.resolve(result?.sent===false?false:result?.passivity??null);
+  return result;
+ }catch(error){idea.resolve(false);throw error;}
+}
+
 /** @param {boolean} answered @example settlePassivity(true) */
 export function settlePassivity(answered){tracker.settle(answered);}
 
