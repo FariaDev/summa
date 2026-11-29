@@ -448,15 +448,16 @@ function createActivityStore({runtime} = {}) {
     /* Publica (ou repete de forma idempotente). `spec` é o payload do modelo;
        `toolCallId`/`callRef` são a identidade da chamada; `generation` é a
        geração da conversa capturada pelo host. */
-    /** @param {{conversationId?: any, generation?: number, toolCallId?: string, callRef?: string, spec?: any, activityId?: string, heights?: any, createdAt?: any, recordPiece?: (entradas: Record<string, string>) => Promise<number>}} [options] */
-    async publish({conversationId, generation = 0, toolCallId = '', callRef = '', spec, activityId = '', heights, createdAt = Date.now(), recordPiece} = {}) {
+    /** @param {{conversationId?: any, generation?: number, toolCallId?: string, callRef?: string, spec?: any, activityId?: string, heights?: any, createdAt?: any, recordPiece?: (entradas: Record<string, string>) => Promise<number>, commitPiece?: (write: () => Promise<any>) => Promise<any>}} [options] */
+    async publish({conversationId, generation = 0, toolCallId = '', callRef = '', spec, activityId = '', heights, createdAt = Date.now(), recordPiece, commitPiece = write => write()} = {}) {
       const clean = normalizeSpec(spec);
       const measured = normalizeHeights(heights);
       const hash = specHash(clean);
       const cleanToolCall = typeof toolCallId === 'string' ? toolCallId.slice(0, MAX_TOOL_CALL) : '';
       const cleanCallRef = typeof callRef === 'string' ? callRef.slice(0, MAX_CALL_REF) : '';
       const identity = portableIdentity(runtime, conversationId);
-      return withLock(identity.key, async () => {
+      let total = 400, recorded;
+      const write = () => withLock(identity.key, async () => {
         const {dir} = locateDir(conversationId);
         const data = loadIndex(dir, conversationId, identity);
         const gen = Number.isFinite(Number(generation)) ? Number(generation) : 0;
@@ -488,11 +489,9 @@ function createActivityStore({runtime} = {}) {
             const current = readStateFile(dir);
             const prior = current.items[stateKey(previous)];
             if (prior?.state?.values) {
-              const carried = revisedPieceState(prior.state, old, clean.peca, 400);
-              if (recordPiece) {
-                const total = await recordPiece(carried.values.entradas);
-                carried.values.passo = revisedPieceState(prior.state, old, clean.peca, total).values.passo;
-              }
+              const carried = revisedPieceState(prior.state, old, clean.peca, total);
+              const entries = carried.values.entradas;
+              if (recordPiece && JSON.stringify(entries) !== recorded) return {recordInputs: entries};
               current.items[stateKey(item)] = {state: normalizeState(carried), updatedAt: prior.updatedAt};
               writeJsonAtomic(stateFile(dir), {schema: SCHEMA, items: current.items});
             }
@@ -520,6 +519,14 @@ function createActivityStore({runtime} = {}) {
         writeIndex(dir, conversationId, identity, data.items);
         return {...item, reused: false, revision: false};
       });
+      if (!recordPiece) return write();
+      // A gravação não segura as travas de mutação; o passo é relido na publicação.
+      while (true) {
+        const result = await commitPiece(write);
+        if (!result.recordInputs) return result;
+        total = await recordPiece(result.recordInputs);
+        recorded = JSON.stringify(result.recordInputs);
+      }
     },
 
     /** @param {{conversationId?: any, id?: any, version?: any, hash?: any}} [options] */

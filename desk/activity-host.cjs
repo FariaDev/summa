@@ -106,9 +106,12 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
    await checkPiece(resolved);
   }
   const measured=scopeIsCurrent(captured)?await inspect(resolved):{};
-  return mutate('activity-publish',async()=>{
+  const guard=()=>{
    if(!scopeIsCurrent(captured))throw Error(message('err.activity.sessionChangedNotPublished'));
    if(typeof caller?.toolCallId!=='string'||!caller.toolCallId.trim())throw Error(message('err.activity.callerMissing',{received:describeReceived(caller?.toolCallId)}));
+  };
+  const publishResolved=async()=>{
+   guard();
    // Establish the shell scope before the publication's event.
    current();
    // Revisão opcional: o store confere que o id existe NESTA conversa.
@@ -120,13 +123,14 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
      const total=await checkPiece(resolved,entradas).catch(()=>1);
      if(!scopeIsCurrent(captured))throw Error(message('err.activity.sessionChangedPublishing'));
      return total;
-    }:undefined});
+    }:undefined,commitPiece:write=>mutate('activity-publish',async()=>{guard();return write();})});
    if(!scopeIsCurrent(captured))throw Error(message('err.activity.sessionChangedPublishing'));
    if(!runtime.remember(item,resolved))throw Error(message('err.activity.documentInvalid',{id:item.id,version:item.version}));
    const activity={...scoped(item),...(target.previaId?{previaId:target.previaId}:{}),...(measured.failed?{measureFailed:true}:{})};
    emit({status:'published',courseId:captured.courseId,conversationId:captured.conversationId,scope:{...captured,scopeRef},activity});
    return activity;
-  });
+  };
+  return resolved?.peca?publishResolved():mutate('activity-publish',publishResolved);
  }
  /* H4: o tutor pré-visualizou e não publicou. O shell pede a publicação do
     rascunho no fim do turno; o id do log é sintético (`previa:…`), então o
