@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import {launchDesk, withArtifacts, enterFree, resizeWindow, screenshotDirectory, reviewShot} from './helpers.mjs';
+import {tempDir} from './temp-dir.mjs';
+import {roteiros, specRoteiro} from './fixtures/quadro-roteiros.mjs';
+import store from '../activity-store.cjs';
+
+const out = screenshotDirectory('quadro-roteiro');
+const specs = roteiros.map(specRoteiro);
+await withArtifacts('quadro-roteiro-ui', async ctx => {
+  ctx.runtime = tempDir('mesa-quadro-roteiro');
+  ctx.app = await launchDesk({runtime: ctx.runtime});
+  const page = await ctx.app.firstWindow();
+  await resizeWindow(ctx.app, page, 1440, 900, {content: true});
+  await enterFree(page);
+  await page.evaluate(async () => { await (await import('./src/state.mjs')).connect(); });
+  await page.locator('#prompt').fill('Exemplos de algoritmos');
+  await page.locator('#send').click();
+  await page.waitForFunction(async () => !!(await window.desk.activityScope()).conversationId);
+  const {conversationId} = await page.evaluate(() => window.desk.activityScope());
+  const activities = store.createActivityStore({runtime: ctx.runtime});
+  const cardFor = spec => page.locator('.activity-card').filter({hasText: spec.title});
+  async function abrir(spec) {
+    const toolCallId = `fixture-${spec.peca.arquivo}`;
+    await activities.publish({conversationId, spec, toolCallId});
+    await page.evaluate(id => {
+      const slot = document.createElement('div');
+      slot.className = 'activity-slot';
+      slot.dataset.activityCall = id;
+      slot.dataset.status = 'completed';
+      document.getElementById('messages').append(slot);
+    }, toolCallId);
+    const card = cardFor(spec);
+    await card.locator('[data-act="open"]').click();
+    await card.locator('.activity-iframe').waitFor();
+    await card.locator('.activity-stage').hover();
+    await card.locator('[data-act="expand"]').click();
+    const frame = await (await card.locator('.activity-iframe').elementHandle()).contentFrame();
+    await frame.locator('.qr-head h1').filter({hasText: spec.title}).waitFor();
+    return frame;
+  }
+
+  const busca = await abrir(specs[0]), slider = busca.getByRole('slider');
+  await busca.locator('.est-cel').first().evaluate(node => { window.primeiraCelula = node; });
+  await slider.press('ArrowRight');
+  await slider.press('ArrowRight');
+  assert.equal(await slider.getAttribute('aria-valuenow'), '3');
+  assert.equal(await slider.getAttribute('aria-valuemax'), '12');
+  assert.equal(await busca.locator('.est-cel').first().evaluate(node => node === window.primeiraCelula), true);
+  assert.equal(await busca.locator('.est-ptr-t').count(), 3);
+  await reviewShot(page, out, 'busca-binaria.png');
+  await busca.locator('[data-r="play"]').click();
+  await busca.waitForFunction(() => Number(document.querySelector('[role="slider"]').getAttribute('aria-valuenow')) > 3);
+  await busca.locator('[data-r="play"]').click();
+  await slider.press('End');
+  assert.equal(await slider.getAttribute('aria-valuenow'), '12');
+  const alvo = busca.getByRole('textbox', {name: 'alvo'});
+  await alvo.fill('16');
+  await alvo.press('Enter');
+  assert.equal(await slider.getAttribute('aria-valuenow'), '1');
+  await slider.press('End');
+  const saved = Number(await slider.getAttribute('aria-valuenow')) - 1;
+  await busca.waitForFunction(step => window.mesa.getState()?.passo === step && window.mesa.getState().entradas.alvo === '16', saved);
+  await page.keyboard.press('Escape');
+
+  const tree = await abrir(specs[1]), timeline = tree.getByRole('slider');
+  const original = await tree.locator('.est-no').first().evaluate(node => node.style.transform);
+  await timeline.press('ArrowRight');
+  await timeline.press('ArrowRight');
+  assert.equal(await timeline.getAttribute('aria-valuemax'), '29');
+  assert.equal(await tree.locator('.qr-marco').count(), 7);
+  assert.equal(await tree.locator('.est-no').count(), 2);
+  assert.equal(await tree.locator('.est-no').first().evaluate(node => node.style.transform), original);
+  assert.equal(await tree.locator('.est-no.novo').count(), 1);
+  assert.equal(await tree.locator('.qr-chamada').count(), 2);
+  await reviewShot(page, out, 'arvore-busca.png');
+  const valores = tree.getByRole('textbox', {name: 'valores'});
+  await valores.fill('inválido');
+  await valores.press('Enter');
+  assert.match(await tree.locator('[data-r="nota"]').innerText(), /inválida|invalid input/i);
+  assert.equal(await timeline.getAttribute('aria-valuenow'), '3');
+  assert.equal(await tree.locator('.est-no').count(), 2);
+});
+console.log('quadro-roteiro-ui: PASS — dois roteiros na sandbox, identidade do SVG, transporte, entrada editada e erro preservam a gravação anterior.');
