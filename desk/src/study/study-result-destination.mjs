@@ -5,7 +5,7 @@
    `tests/file-size.test.mjs`; `main.mjs` fica com a troca de matéria/sessão. */
 import {toast} from '../state.mjs';
 import {t} from '../ui-text.mjs';
-import {selectTab} from '../header-tabs.mjs';
+import {selectTab,closeLivrosTab} from '../header-tabs.mjs';
 import {selectTab as selectSupportTab} from '../support.mjs';
 import {openSavedSidechat,revealSidechatMessage} from '../sidechat/sidechat-loader.mjs';
 import {openPdfNotes} from '../pdf/pdf-notes-loader.mjs';
@@ -24,6 +24,7 @@ import {revealHistoryMessage,afterHistoryLayout} from '../chat/chat.mjs';
  */
 export async function openStudyDestination(destination,hit,sidechat,{annotate=false}={}){
  if(destination.kind==='review'){selectTab('review');return true;}
+ closeLivrosTab();
  /* #183: o lateral também abre na fala encontrada, como o principal. */
  if(destination.kind==='sidechat'){
   selectSupportTab('chat');await openSavedSidechat(sidechat);await afterHistoryLayout();
