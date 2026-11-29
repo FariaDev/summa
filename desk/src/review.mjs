@@ -177,6 +177,7 @@ async function refresh(){
   const all=Array.isArray(data?.all)?data.all:(Array.isArray(data?.items)?data.items:[]);
   board.data={items:all,summary:data?.summary||null,errorPattern:String(data?.errorPattern?.text||'')};
   paint();
+  window.dispatchEvent(new Event('desk-review-summary'));
  }catch(error){
   if(sequence===board.sequence)toast(t('review.loadFailed',{reason:uiText(error.message)}));
  }

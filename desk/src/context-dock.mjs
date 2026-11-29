@@ -5,6 +5,8 @@ import {icon} from '../icons.mjs';
 import {sessionContextLine,pdfGoesName} from './session-context.mjs';
 import {createContextNotice} from './context-notice.mjs';
 import {passivityNotices} from './chat/passivity-notice.mjs';
+import {createExamContextNotice} from './study/exam-context-notice.mjs';
+import {openReviewToday} from './header-tabs.mjs';
 
 /* Painel Contexto encaixado (r2, "Cabeçalho e Contexto"): a linha de baixo do
    cabeçalho abre, no fluxo da coluna e logo abaixo do cabeçalho, um painel
@@ -25,6 +27,14 @@ const NOTE_CAPTURE='context.captureNote';
 let ui=null;
 /** @type {ReturnType<typeof createContextNotice> | undefined} */
 let notice;
+const exams=createExamContextNotice({paint:paintNotices,openNotebook:()=>{
+ closeContextDock({restoreFocus:true});
+ void openReviewToday();
+}});
+
+function paintNotices(){
+ notice?.paint([...exams.notices(),...passivityNotices()]);
+}
 
 /** @type {{courseId: string, files: TutorContractFile[], signature: string} | null} */
 let contract=null;
@@ -254,7 +264,7 @@ export function updateContextDock(){
  paintLabels();
  paintLine();
  paintItems();
- notice?.paint(passivityNotices());
+ paintNotices();
  syncContract();
  paintUsage();
  paintSummarize();
@@ -290,6 +300,7 @@ function keepDockAtTop(){
  *  @returns {void} */
 export function closeContextDock({restoreFocus=false}={}){
  if(!contextDockOpen())return;
+ exams.stop();
  resetContractRead();
  ui.dock.hidden=true;
  ui.line.setAttribute('aria-expanded','false');
@@ -311,6 +322,7 @@ export function openContextDock({focusReturn=null,focus=false}={}){
   ui.dock.hidden=false;
   ui.line.setAttribute('aria-expanded','true');
   updateContextDock();
+  exams.refresh();
  }
  void loadContract({force:true});
  keepDockAtTop();
@@ -394,7 +406,10 @@ function wire(){
  ui.close.addEventListener('click',()=>closeContextDock({restoreFocus:true}));
  ui.contractBack.addEventListener('click',()=>closeContractRead({restoreFocus:true}));
  ui.summarize.addEventListener('click',()=>hostCompactNow?.());
- window.addEventListener('desk-context-notice',()=>notice?.paint(passivityNotices()));
+ window.addEventListener('desk-context-notice',paintNotices);
+ for(const event of ['desk-study-plan-changed','desk-review-summary','focus']){
+  window.addEventListener(event,()=>{if(contextDockOpen())exams.refresh();});
+ }
  document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.key!=='Escape'||!contextDockOpen())return;
   event.preventDefault();event.stopPropagation();closeContextDock({restoreFocus:true});

@@ -10,18 +10,19 @@
    remove; subir e descer reordenam. Cada operação devolve um plano novo. */
 
 /** Teto de cada campo. O `sanitizeStudyPlan` do main usa o mesmo objeto: mudar aqui muda o saneador. */
-export const PLAN_LIMITS = Object.freeze({tasks: 200, text: 500, notes: 20000, pdf: 4096, page: 99999, id: 64});
+export const PLAN_LIMITS = Object.freeze({tasks: 200, text: 500, notes: 20000, pdf: 4096, page: 99999, id: 64, exams: 100, examName: 120});
 
 /** @typedef {{id: string, text: string, done: boolean, pdf: string, page: number}} PlanTask */
-/** @typedef {{tasks: PlanTask[], notes: string}} StudyPlan */
+/** @typedef {{id:string, date:string, name:string}} PlanExam */
+/** @typedef {{tasks: PlanTask[], notes: string, exams: PlanExam[], examDismissedOn: string}} StudyPlan */
 
 /**
  * Plano vazio: nenhuma tarefa e Anotações em branco.
  * @returns {StudyPlan}
- * @example emptyStudyPlan() // {tasks: [], notes: ''}
+ * @example emptyStudyPlan().exams // []
  */
 export function emptyStudyPlan() {
-  return {tasks: [], notes: ''};
+  return {tasks: [], notes: '', exams: [], examDismissedOn: ''};
 }
 
 /**
@@ -190,6 +191,60 @@ export function setNotes(plan, notes) {
   return {...plan, notes: clip(notes, PLAN_LIMITS.notes)};
 }
 
+/** @param {unknown} value @returns {number|null} */
+function examDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return null;
+  const date = new Date(value);
+  return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value ? +date / 86400000 : null;
+}
+
+/** @param {StudyPlan} plan @param {PlanExam} exam
+ * @example putExam(emptyStudyPlan(), {id: 'p1', date: '2027-05-10', name: 'P1'})
+ */
+export function putExam(plan, exam) {
+  if (examDay(exam.date) === null) throw new RangeError(`Data recebida: ${JSON.stringify(exam.date)}; esperado YYYY-MM-DD.`);
+  const clean = sanitizeExam(exam);
+  if (!clean) return plan;
+  const index = plan.exams.findIndex(row => row.id === clean.id);
+  if (index < 0 && plan.exams.length >= PLAN_LIMITS.exams) return plan;
+  const exams = plan.exams.slice();
+  exams.splice(index < 0 ? exams.length : index, index < 0 ? 0 : 1, clean);
+  return {...plan, exams};
+}
+
+/** @param {StudyPlan} plan @param {string} id
+ * @example removeExam(plan, 'p1')
+ */
+export function removeExam(plan, id) {
+  return {...plan, exams: plan.exams.filter(exam => exam.id !== id)};
+}
+
+/** @param {StudyPlan} plan @param {string} today civil date
+ * @example dismissExamNotice(plan, '2027-05-01')
+ */
+export function dismissExamNotice(plan, today) {
+  return examDay(today) === null ? plan : {...plan, examDismissedOn: today};
+}
+
+/** @param {StudyPlan} plan @param {string} today civil date
+ * @example nextExam(plan, '2027-05-01')
+ */
+export function nextExam(plan, today) {
+  if (examDay(today) === null) return null;
+  return plan.exams.reduce((/** @type {PlanExam|null} */ next, exam) =>
+    exam.date >= today && (!next || exam.date < next.date) ? exam : next, null);
+}
+
+/** @param {StudyPlan} plan @param {string} today civil date @param {number} dueCount
+ * @example examNotice(plan, '2027-05-01', 5)
+ */
+export function examNotice(plan, today, dueCount) {
+  const exam = nextExam(plan, today);
+  if (!exam || plan.examDismissedOn === today) return null;
+  const days = Number(examDay(exam.date)) - Number(examDay(today));
+  return days <= 14 ? {exam, days, dueCount} : null;
+}
+
 /**
  * Saneia o plano que vem do `desk.json` ou do `save-state`. Forma inválida cai
  * em vazio; tarefa sem id some; id repetido fica só o primeiro; um PDF só
@@ -211,7 +266,22 @@ export function sanitizeStudyPlan(value, {allowed} = {}) {
     seen.add(task.id);
     tasks.push(task);
   }
-  return {tasks, notes: clip(source.notes, PLAN_LIMITS.notes)};
+  const exams = new Map();
+  for (const raw of Array.isArray(source.exams) ? source.exams : []) {
+    if (exams.size >= PLAN_LIMITS.exams) break;
+    const exam = sanitizeExam(raw);
+    if (exam && !exams.has(exam.id)) exams.set(exam.id, exam);
+  }
+  const examDismissedOn = typeof source.examDismissedOn === 'string' && examDay(source.examDismissedOn) !== null ? source.examDismissedOn : '';
+  return {tasks, notes: clip(source.notes, PLAN_LIMITS.notes), exams: [...exams.values()], examDismissedOn};
+}
+
+/** @param {unknown} entry @returns {PlanExam|null} */
+function sanitizeExam(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const {id, date, name} = /** @type {Record<string,unknown>} */ (entry);
+  const cleanId = clip(id, PLAN_LIMITS.id).trim(), cleanName = clip(name, PLAN_LIMITS.examName).trim();
+  return cleanId && cleanName && typeof date === 'string' && examDay(date) !== null ? {id: cleanId, date, name: cleanName} : null;
 }
 
 /** @param {unknown} entry @param {Set<string> | undefined} allowed @returns {PlanTask | null} */
