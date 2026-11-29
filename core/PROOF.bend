@@ -38,6 +38,7 @@ import ./proofs/review.bend as Review
 import ./proofs/pdfview.bend as PdfView
 import ./proofs/tabsview.bend as TabsView
 import ./proofs/quadroview.bend as QuadroView
+import ./proofs/livros.bend as Livros
 import ./proofs/toastview.bend as ToastView
 import ./proofs/talkview.bend as TalkView
 import ./proofs/dialogsview.bend as DialogsView

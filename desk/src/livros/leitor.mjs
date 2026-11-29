@@ -1,0 +1,223 @@
+// @ts-check
+import {icon} from '../../icons.mjs';
+import core from '../generated/livros.core.js';
+import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
+import {loadPdfjs,pdfjsDataUrls} from '../pdf/pdfjs-loader.mjs';
+import {blocosPorPagina,pontoExibido,trilha} from './leitura-dados.mjs';
+import {montarPagina} from './leitura-pagina.mjs';
+
+function no(tag,classe='',texto=''){
+ const el=document.createElement(tag);
+ el.className=classe;
+ el.textContent=texto;
+ return el;
+}
+
+function botao(classe,rotulo,svg=''){
+ const el=no('button',classe);
+ el.type='button';
+ if(svg)el.innerHTML=icon(svg);
+ el.setAttribute('aria-label',rotulo);
+ return el;
+}
+
+function controles(){
+ const leitor=no('section','livros-leitor'),cab=no('div','livros-leitor-cab');
+ const voltar=botao('icon-btn',t('livros.voltar'),'arrowLeft'),titulo=botao('livros-titulo-livro',t('livros.sumario'));
+ const anterior=botao('icon-btn',t('livros.paginaAnterior'),'chevronLeft');
+ const seguinte=botao('icon-btn',t('livros.paginaSeguinte'),'chevronRight');
+ const numero=no('span','livros-numero'),rotulo=no('label','livros-interruptor');
+ const ativa=no('input');
+ ativa.type='checkbox';ativa.setAttribute('role','switch');
+ rotulo.append(ativa,no('span','',t('livros.ativa')));
+ const mais=botao('icon-btn livros-mais',t('livros.opcoes'),'menu');
+ cab.append(voltar,titulo,anterior,numero,seguinte,rotulo,mais);
+ const sumario=no('div','livros-pop livros-sumario'),menu=no('div','livros-pop livros-menu');
+ const inverter=no('button','',t('livros.inverter'));inverter.type='button';
+ menu.append(inverter);
+ for(const [gatilho,pop,nome] of [[titulo,sumario,'livros.sumario'],[mais,menu,'livros.opcoes']]){
+  pop.hidden=true;pop.setAttribute('role','region');pop.setAttribute('aria-label',t(nome));
+  gatilho.setAttribute('aria-expanded','false');
+ }
+ const vista=no('div','livros-vista'),barra=no('div','livros-leitor-barra');
+ vista.tabIndex=0;
+ const revelar=botao('livros-revelar',t('livros.revelar'),'chevronDown');
+ revelar.append(no('span','',t('livros.revelar')));
+ const faixa=no('div','livros-trilha'),contagem=no('span','livros-contagem');
+ faixa.setAttribute('aria-label',t('livros.trilha'));
+ const perguntar=no('button','livros-perguntar',t('livros.perguntar'));perguntar.disabled=true;
+ barra.append(revelar,faixa,contagem,perguntar);
+ leitor.append(cab,vista,barra,sumario,menu);
+ return {leitor,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,inverter,vista,barra,revelar,faixa,contagem};
+}
+
+/**
+ * Monta um leitor de uso único; fechar libera o PDF e descarta renders obsoletos.
+ * @param {HTMLElement} painel @param {string} id
+ * @param {{voltar:()=>void,erro:()=>void}} acoes
+ * @returns {()=>void}
+ * @example const fechar=abrirLeitor(painel,id,{voltar,erro});
+ */
+export function abrirLeitor(painel,id,{voltar,erro}){
+ const c=controles(),vida=new AbortController(),{signal}=vida;
+ painel.append(c.leitor);
+ c.vista.focus();
+ /** @type {import('pdfjs-dist').PDFDocumentLoadingTask|undefined} */
+ let pdf;
+ /** @type {ReturnType<typeof montarPagina>|undefined} */
+ let folha;
+ /** @type {ReturnType<typeof montarPagina>|undefined} */
+ let carregando;
+ let geracao=0;
+ const fechar=()=>{
+  vida.abort();carregando?.render.cancel();c.leitor.remove();void pdf?.destroy().catch(()=>{});
+ };
+ c.voltar.onclick=voltar;
+ async function iniciar(){
+  const [{pdf:bytes,indice,leitura},pdfjs]=await Promise.all([window.desk.livrosAbrir(id),loadPdfjs()]);
+  if(signal.aborted)return;
+  const carregamento=/** @type {import('pdfjs-dist').PDFDocumentLoadingTask} */ (pdfjs.getDocument({data:new Uint8Array(bytes),...pdfjsDataUrls(document.baseURI),cMapPacked:true,isEvalSupported:false,verbosity:0}));
+  pdf=carregamento;
+  const doc=await carregamento.promise;
+  if(signal.aborted)return;
+  const paginas=blocosPorPagina(indice.blocos),totais=[0],cumulativo=[0];
+  for(let n=1;n<=indice.paginas;n++){
+   totais[n]=(paginas.get(n)||[]).reduce((max,b)=>Math.max(max,b.passo),0);
+   cumulativo[n]=cumulativo[n-1]+totais[n];
+  }
+  const secoes=trilha(indice,cumulativo);
+  let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter;
+  function salvar(){
+   const ponto=pontoExibido(pagina,passo);
+   if(passo>0)leuAte=core.avancar({$:'Ponto',...leuAte},{$:'Ponto',...ponto});
+   void window.desk.livrosSalvarLeitura(id,{...ponto,ativa,inverter:invertida}).catch(()=>{if(!signal.aborted)erro();});
+  }
+  const atual=()=>secoes.findLastIndex(secao=>secao.pagina<=pagina);
+  const nome=secao=>secao.titulo||t('livros.inicio');
+  const fracao=(n,total)=>t('livros.fracao',{n:formatNumber(n),total:formatNumber(total)});
+  function barra(){
+   const i=atual(),secao=secoes[i],vistos=cumulativo[pagina-1]+passo;
+   c.contagem.textContent=fracao(Math.min(secao.total,vistos-secao.inicio),secao.total);
+   c.faixa.replaceChildren(...secoes.filter(s=>s.capitulo===secao.capitulo&&s.total>0).map(s=>{
+    const segmento=no('span',s===secao?'is-current':''),preenchimento=no('i');
+    segmento.title=nome(s);segmento.style.flexGrow=String(s.total);
+    preenchimento.style.width=100*Math.max(0,Math.min(1,(vistos-s.inicio)/s.total))+'%';
+    segmento.append(preenchimento);return segmento;
+   }));
+   c.revelar.disabled=pagina===indice.paginas&&passo>=totais[pagina];
+  }
+  function pintar(){
+   const capitulo=secoes.find(s=>s.capitulo===secoes[atual()]?.capitulo);
+   c.titulo.textContent=capitulo?.titulo?capitulo.capitulo+' · '+capitulo.titulo:indice.titulo;
+   c.titulo.title=c.titulo.textContent;
+   c.numero.textContent=t('livros.paginaTotal',{n:formatNumber(pagina),total:formatNumber(indice.paginas)});
+   c.anterior.disabled=pagina<=1;c.seguinte.disabled=pagina>=indice.paginas;
+   c.ativa.checked=ativa;c.barra.hidden=!ativa;
+   c.leitor.classList.toggle('leitura-livre',!ativa);
+   c.leitor.classList.toggle('pagina-invertida',invertida);
+   c.inverter.setAttribute('aria-pressed',String(invertida));
+   barra();
+  }
+  async function navegar(destino,guardar=true){
+   if(destino<1||destino>indice.paginas)return;
+   const vez=++geracao;
+   carregando?.render.cancel();
+   c.vista.setAttribute('aria-busy','true');
+   try{
+    const page=await doc.getPage(destino);
+    if(signal.aborted||vez!==geracao)return;
+    const inicial=destino<leuAte.pagina?totais[destino]:destino===leuAte.pagina?leuAte.passo:0;
+    const nova=carregando=montarPagina(page,paginas.get(destino)||[],inicial,revelar);
+    await nova.render.promise;
+    if(signal.aborted||vez!==geracao)return;
+    pagina=destino;passo=inicial;folha=nova;
+    c.vista.replaceChildren(nova.folha);c.vista.scrollTop=0;
+    pintar();nova.pintar(passo,passo>0&&ativa);
+    if(guardar)salvar();
+   }catch{if(!signal.aborted&&vez===geracao)erro();}
+   finally{
+    if(vez===geracao){
+     carregando=undefined;c.vista.removeAttribute('aria-busy');
+     marcarVisivel();
+    }
+   }
+  }
+  function revelar(alvo=passo+1){
+   if(!ativa||!folha||c.vista.getAttribute('aria-busy')==='true'||alvo<=passo)return;
+   if(passo===totais[pagina]){void navegar(pagina+1);return;}
+   passo=Math.min(alvo,totais[pagina]);
+   folha.pintar(passo,true);barra();salvar();
+  }
+  function marcarVisivel(){
+   if(ativa||!folha||c.vista.getAttribute('aria-busy')==='true')return;
+   const visto=folha.visivelAte(c.vista.getBoundingClientRect().bottom);
+   if(visto<=passo)return;
+   passo=visto;folha.pintar(passo,false);salvar();
+  }
+  function pop(aberto){
+   c.sumario.hidden=aberto!==c.sumario;c.menu.hidden=aberto!==c.menu;
+   c.titulo.setAttribute('aria-expanded',String(!c.sumario.hidden));
+   c.mais.setAttribute('aria-expanded',String(!c.menu.hidden));
+  }
+  function pintarSumario(){
+   const idxLido=secoes.findLastIndex(s=>s.pagina<=leuAte.pagina);
+   c.sumario.replaceChildren(...secoes.map((s,i)=>{
+    const linha=no('button','livros-toc-linha');linha.type='button';
+    linha.style.paddingInlineStart=(8+Math.min(5,s.nivel-1)*12)+'px';
+    if(i===idxLido){
+     linha.setAttribute('aria-current','location');
+     linha.title=t('livros.leuAte',{n:leuAte.pagina,passo:leuAte.passo});
+    }
+    const marcador=no('span','livros-toc-marca',i===idxLido?'●':s.nivel===1&&s.capitulo?String(s.capitulo):'');
+    linha.append(marcador,no('span','',nome(s)),no('span','livros-numero',formatNumber(s.pagina)));
+    linha.onclick=()=>{pop(null);c.titulo.focus();void navegar(s.pagina);};
+    return linha;
+   }));
+  }
+  c.titulo.onclick=()=>{if(!c.sumario.hidden){pop(null);return;}pintarSumario();pop(c.sumario);};
+  c.mais.onclick=()=>pop(c.menu.hidden?c.menu:null);
+  const tema=matchMedia('(prefers-color-scheme: dark)');
+  function pintarTema(){
+   c.mais.disabled=(document.documentElement.dataset.theme|| (tema.matches?'dark':'light'))!=='dark';
+   if(c.mais.disabled&&!c.menu.hidden)pop(null);
+  }
+  const observador=new MutationObserver(pintarTema);
+  observador.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  signal.addEventListener('abort',()=>observador.disconnect(),{once:true});
+  tema.addEventListener('change',pintarTema,{signal});
+  pintarTema();
+  c.anterior.onclick=()=>void navegar(pagina-1);c.seguinte.onclick=()=>void navegar(pagina+1);
+  c.ativa.onchange=()=>{
+   if(c.ativa.checked)marcarVisivel();
+   ativa=c.ativa.checked;pintar();marcarVisivel();salvar();
+  };
+  c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
+  c.revelar.onclick=()=>revelar();
+  c.vista.addEventListener('scroll',marcarVisivel,{signal});
+  const dimensoes=new ResizeObserver(marcarVisivel);
+  dimensoes.observe(c.vista);
+  signal.addEventListener('abort',()=>dimensoes.disconnect(),{once:true});
+  document.addEventListener('pointerdown',e=>{
+   if(!(e.target instanceof Node)||[c.sumario,c.menu,c.titulo,c.mais].some(el=>el.contains(e.target)))return;
+   pop(null);
+ },{signal});
+ window.addEventListener(LANGUAGE_EVENT,()=>pintar(),{signal});
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]'))return;
+  const gatilho=!c.sumario.hidden?c.titulo:!c.menu.hidden?c.mais:null;
+  if(gatilho){pop(null);gatilho.focus();}
+ },{signal});
+ window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
+   if(!ativa||!c.sumario.hidden||!c.menu.hidden||!(e.target instanceof HTMLElement)||e.target.closest('input,textarea,[contenteditable]'))return;
+   if(e.key==='ArrowDown'||(e.key===' '&&!e.target.closest('button'))){e.preventDefault();revelar();}
+   if(e.key==='PageDown'){
+    e.preventDefault();
+    revelar(passo===totais[pagina]?passo+1:folha?.paginaAbaixo(passo,c.vista.getBoundingClientRect().bottom));
+   }
+  },{signal});
+  await navegar(pagina,false);
+ }
+ void iniciar().catch(()=>{if(!signal.aborted)erro();});
+ return fechar;
+}
