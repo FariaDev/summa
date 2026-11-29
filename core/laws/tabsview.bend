@@ -47,7 +47,7 @@ law tabs_comprimento:
   for dis: Bool
   for rc: String
   {List.length(&2, V.ViewNode, T.courseTabs(cs, activeId, ggb, dis, rc))
-    == Nat.add(List.length(&2, T.Tab, cs), 4n) : Nat}
+    == Nat.add(List.length(&2, T.Tab, cs), 5n) : Nat}
 
 # Ordem: matérias na ordem da lista, "+", separador, Caderno e GeoGebra no fim;
 # a ativa é a primeira (o cenário do smoke com duas matérias).
@@ -59,12 +59,13 @@ law tabs_duas_materias_ordem:
        , T.tabSep()
        , T.reviewTab("0", False{})
        , T.ggbTab(False{}, False{})
+       , T.livrosTab(False{})
        ] : List<&2, V.ViewNode>}
 
 # Sem matérias sobram o "+", o separador, o Caderno e a aba GeoGebra.
 law tabs_sem_materias:
   {T.courseTabs(Nil{}, "A", False{}, False{}, "0")
-    == [T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(False{}, False{})] : List<&2, V.ViewNode>}
+    == [T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(False{}, False{}), T.livrosTab(False{})] : List<&2, V.ViewNode>}
 
 # Com o Caderno aberto (`review` ativo) ele é a aba ativa e nenhuma matéria é.
 law tabs_caderno_ativo:
@@ -74,12 +75,20 @@ law tabs_caderno_ativo:
        , T.tabSep()
        , T.reviewTab("3", True{})
        , T.ggbTab(False{}, False{})
+       , T.livrosTab(False{})
        ] : List<&2, V.ViewNode>}
 
 # Com o GeoGebra ligado nem o Caderno fica ativo.
 law tabs_ggb_desativa_caderno:
   {T.courseTabs(Nil{}, "review", True{}, False{}, "0")
-    == [T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(True{}, False{})] : List<&2, V.ViewNode>}
+    == [T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(True{}, False{}), T.livrosTab(False{})] : List<&2, V.ViewNode>}
+
+law tabs_livros_ativo_depois_do_ggb:
+  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "livros", "A", False{}, True{}, "0")
+    == [ T.tabNode("A", "Matéria A", False{}, False{})
+       , T.newTab(), T.tabSep(), T.reviewTab("0", False{})
+       , T.ggbTab(False{}, True{}), T.livrosTab(True{})
+       ] : List<&2, V.ViewNode>}
 
 # Desabilitar (conexão/troca) vale para as matérias e o GeoGebra, não para o "+"
 # nem para o Caderno (abre sem tocar na sessão).
@@ -90,6 +99,7 @@ law tabs_desabilitadas_juntas:
        , T.tabSep()
        , T.reviewTab("0", False{})
        , T.ggbTab(False{}, True{})
+       , T.livrosTab(False{})
        ] : List<&2, V.ViewNode>}
 
 # ---------- abas: matéria ativa ----------
@@ -204,6 +214,7 @@ law tabs_atual_livre_na_resposta:
        , T.tabSep()
        , T.reviewTab("0", True{})
        , T.ggbTab(False{}, True{})
+       , T.livrosTab(False{})
        ] : List<&2, V.ViewNode>}
 
 # Livre (sem resposta), nada trava, nem a atual nem as outras.

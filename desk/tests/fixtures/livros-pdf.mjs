@@ -1,0 +1,54 @@
+const escapePdf=s=>s.replace(/[()\\]/g,'\\$&');
+const texto=(s,x,y,size=11,font='F1')=>['BT /'+font,size,'Tf',x,y,'Td ('+escapePdf(s)+') Tj ET'].join(' ');
+
+function conteudo(pagina,total) {
+ if(pagina===total)return '0.3 g 60 160 380 400 re f';
+ if(pagina===total-1)return [texto('Answers to exercises',60,700,18),texto('1.1 Use a table.',60,668),texto('1.2 Use an array.',60,644)].join('\n');
+ return [
+  texto('SYNTHETIC RUNNING HEAD',60,775,8),texto('Algorithms in practice',60,700,22),
+  texto('This paragraph describes an algorithm.',60,670),texto('Its second line stays together.',60,656),
+  texto('Another paragraph starts here.',60,631),texto('for i in range(4):',60,605,11,'F2'),texto('  print(i)',60,593,11,'F2'),
+  '0.2 g 60 455 200 100 re f 0 g',texto('Margin note',263,521,8),texto('Exercises',60,420,15),
+  texto('1.1 Find the next element.',60,393),texto('1.2 Count the entries.',60,379),texto(String(pagina),260,30,8),
+ ].join('\n');
+}
+
+function marcadoresPdf(ref,refs) {
+ const chapter=ref+1,section=ref+2,answers=ref+3,credits=ref+4;
+ const dest=p=>'/Dest ['+p+' 0 R /Fit]';
+ return [
+  '<< /Type /Outlines /Count 4 /First '+chapter+' 0 R /Last '+credits+' 0 R >>',
+  '<< /Parent '+ref+' 0 R /Next '+answers+' 0 R /First '+section+' 0 R /Last '+section+' 0 R /Count 1 /Title (Chapter 1) '+dest(refs[0])+' >>',
+  '<< /Parent '+chapter+' 0 R /Title (Arrays) '+dest(refs[0])+' >>',
+  '<< /Parent '+ref+' 0 R /Prev '+chapter+' 0 R /Next '+credits+' 0 R /Title (Answers to exercises) '+dest(refs.at(-2))+' >>',
+  '<< /Parent '+ref+' 0 R /Prev '+answers+' 0 R /Title (Credits) '+dest(refs.at(-1))+' >>',
+ ];
+}
+
+/**
+ * Gera um PDF sintético, sem copiar material de curso.
+ * @param {{paginas?:number,marcadores?:boolean}} [options]
+ * @example await fs.writeFile(file, gerarLivroPdf({paginas:250}));
+ */
+export function gerarLivroPdf({paginas=4,marcadores=true}={}) {
+ if(paginas<3)throw RangeError('fixture espera três páginas ou mais');
+ const objetos=['','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>'];
+ const refs=[];
+ for(let p=1;p<=paginas;p++){
+  const ref=objetos.length+1,stream=conteudo(p,paginas);
+  refs.push(ref);
+  objetos.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 540 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(ref+1)+' 0 R >>');
+  objetos.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
+ }
+ objetos[1]='<< /Type /Pages /Count '+paginas+' /Kids ['+refs.map(r=>r+' 0 R').join(' ')+'] >>';
+ const outline=objetos.length+1;
+ objetos[0]='<< /Type /Catalog /Pages 2 0 R '+(marcadores?'/Outlines '+outline+' 0 R':'')+' >>';
+ if(marcadores)objetos.push(...marcadoresPdf(outline,refs));
+ let pdf='%PDF-1.7\n';
+ const offsets=[0];
+ objetos.forEach((obj,i)=>{offsets.push(pdf.length);pdf+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
+ const xref=pdf.length;
+ pdf+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n';
+ pdf+=offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('');
+ return Buffer.from(pdf+'trailer\n<< /Root 1 0 R /Size '+offsets.length+' >>\nstartxref\n'+xref+'\n%%EOF\n');
+}

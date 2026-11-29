@@ -436,6 +436,10 @@ const deskApi={
     passa escopo nem caminho — o main captura o workspace ativo, guarda o
     escopo antes/depois dos awaits nativos e revalida antes de gravar. */
  freeOpenPdf:()=>invoke('free-open-pdf'),
+ livrosListar:()=>invoke('livros-listar'),
+ livrosImportar:()=>invoke('livros-importar'),
+ livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
+ onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),
  /* Largura do texto da resposta (#42): a prévia do tutor mede nela por padrão. */

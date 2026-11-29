@@ -54,7 +54,7 @@ function stageBundlePayload(desk,dest){
     instalado recusa toda atualização. */
  const files=[...modules,'index.html','ggb.html','pdf-render.html','style.css','package.json','config.example.json','free-models.json','update-signing-key.pub'];
  /* Os catálogos ficam em `src/locales` (#72) e `language-host.cjs` os lê ao subir (#41): `src` já entra no payload. Sem eles o app instalado não abre. */
- const dirs=['src','assets','templates'];
+ const dirs=['src','assets','templates','livros'];
  /* `chart.js` é servido às atividades pelo `mesa-activity://lib` (#42); fora
     daqui, atividade com gráfico abria sem a biblioteca no `.app` (#132). */
  const packages=runtimePackages(path.join(desk,'node_modules'),['marked','katex','dompurify','pdfjs-dist','chart.js','@anthropic-ai/claude-agent-sdk'],{externalClaude:true,omitOptional:['@napi-rs/canvas']});

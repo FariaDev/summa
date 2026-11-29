@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="src/opencode-providers.css">
   <link rel="stylesheet" href="src/mini-mode.css">
   <link rel="stylesheet" href="src/study/study-plan.css">
+  <link rel="stylesheet" href="src/livros-estante.css">
 </head>
 <body>
 <!-- Primeira abertura em tela cheia (#64, docs/design/setup-guia-r1/Setup-passos.dc.html):
@@ -58,6 +59,9 @@
   </div>
 </header>
 <main>
+  <section id="livros-shelf" role="tabpanel" aria-labelledby="livros-tab" hidden>
+    <div id="livros-grid"></div>
+  </section>
   <section id="references" aria-label="Referências de estudo" data-i18n-attr="aria-label=layout.referencesAria">
     <div id="ggb-bar" hidden>
       <strong>GeoGebra</strong>

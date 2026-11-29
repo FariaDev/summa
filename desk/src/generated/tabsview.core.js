@@ -370,8 +370,11 @@ function $reviewAttrs(_count_0, _active_0) {
 function $reviewTab(_count_0, _active_0) {
   return $view_viewEl("button", $$reviewAttrs(_count_0, _active_0), { $: "Con", head: $$view_viewText($$msg_msg("tabs.review")), tail: { $: "Con", head: $$view_viewText(" "), tail: { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrId("review-count"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_count_0), tail: { $: "Nil" } }), tail: { $: "Nil" } } } });
 }
+function $livrosTab(_active_0) {
+  return $view_viewEl("button", { $: "Con", head: $$view_attrType("button"), tail: { $: "Con", head: $$view_attrId("livros-tab"), tail: { $: "Con", head: $$view_classes({ $: "Con", head: $$view_classOn("active", _active_0), tail: { $: "Nil" } }), tail: { $: "Con", head: $$view_attrData("id", "livros"), tail: { $: "Con", head: $$view_attr("role", "tab"), tail: { $: "Con", head: $$view_attrAria("controls", "livros-shelf"), tail: { $: "Con", head: $$view_attrAria("selected", $$view_boolStr(_active_0)), tail: { $: "Con", head: $$view_attr("tabindex", $$rovingTabindex(_active_0)), tail: { $: "Con", head: $$view_attrData("icon", "bookshelf"), tail: { $: "Con", head: $$view_attrData("icon-tight", ""), tail: { $: "Con", head: $$view_attrOn("click", "OpenLivros"), tail: { $: "Nil" } } } } } } } } } } } }, { $: "Con", head: $$view_viewText($$msg_msg("tabs.livros")), tail: { $: "Nil" } });
+}
 function $courseTabs_tools(_reviewCount_0, _activeId_0, _ggbActive_0, _disabled_0) {
-  return { $: "Con", head: $$newTab(), tail: { $: "Con", head: $$tabSep(), tail: { $: "Con", head: $$reviewTab(_reviewCount_0, $$tabActive("review", _activeId_0, _ggbActive_0)), tail: { $: "Con", head: $$ggbTab(_ggbActive_0, _disabled_0), tail: { $: "Nil" } } } } };
+  return { $: "Con", head: $$newTab(), tail: { $: "Con", head: $$tabSep(), tail: { $: "Con", head: $$reviewTab(_reviewCount_0, $$tabActive("review", _activeId_0, _ggbActive_0)), tail: { $: "Con", head: $$ggbTab(_ggbActive_0, _disabled_0), tail: { $: "Con", head: $$livrosTab($$tabActive("livros", _activeId_0, _ggbActive_0)), tail: { $: "Nil" } } } } } };
 }
 function $courseTabs(_cs_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0) {
   if (_cs_0.$ === "Nil") {
@@ -707,6 +710,7 @@ var $$newTab = $newTab;
 var $$tabSep = $tabSep;
 var $$reviewTab = $reviewTab;
 var $$ggbTab = $ggbTab;
+var $$livrosTab = $livrosTab;
 var $$tabNodeOf = $tabNodeOf;
 var $$courseTabs = $courseTabs;
 var $$tabLocked = $tabLocked;
@@ -815,6 +819,7 @@ var tabsview_default = {
   reviewTitle: run_lib((a0) => str_out(run_loop($reviewTitle(str_in(a0)))), 1),
   reviewAttrs: run_lib((a0, a1) => run_loop($reviewAttrs(str_in(a0), a1)), 2),
   reviewTab: run_lib((a0, a1) => run_loop($reviewTab(str_in(a0), a1)), 2),
+  livrosTab: run_lib((a0) => run_loop($livrosTab(a0)), 1),
   "courseTabs.tools": run_lib((a0, a1, a2, a3) => run_loop($courseTabs_tools(str_in(a0), str_in(a1), a2, a3)), 4),
   courseTabs: run_lib((a0, a1, a2, a3, a4) => run_loop($courseTabs(a0, str_in(a1), a2, a3, str_in(a4))), 5),
   tabNodeAt: run_lib((a0, a1, a2, a3, a4) => run_loop($tabNodeAt(a0, str_in(a1), str_in(a2), a3, a4)), 5),

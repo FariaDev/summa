@@ -40,12 +40,12 @@ header{
 #course-tabs button[role="tab"]:not(.active):hover{background:var(--hover);color:var(--fg)}
 #new-tab{border-color:transparent;background:transparent;flex:0 0 auto;height:var(--ctl);align-self:center;border-bottom:0}
 .tab-sep{width:1px;height:16px;background:var(--border);margin:0 var(--space-1);flex-shrink:0}
-.ggb-tab{gap:5px}
+.ggb-tab,#livros-tab{gap:5px}
 /* Seletor único: só aparece com `header.tabs-compact`. */
 #course-menu{display:none;flex:0 1 auto;min-width:0}
 header.tabs-compact #course-menu{display:block}
-header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab){display:none}
-#course-menu .nav-trigger{display:inline-flex;align-items:center;gap:var(--space-2);max-width:200px;padding:0 var(--space-3);font-weight:600;color:var(--fg-strong)}
+header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab):not(#livros-tab){display:none}
+#course-menu .nav-trigger{display:inline-flex;align-items:center;gap:var(--space-2);max-width:min(200px,100%);padding:0 var(--space-3);font-weight:600;color:var(--fg-strong)}
 #course-menu .nav-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #course-menu .nav-trigger .icon{flex:none;width:14px;height:14px;color:var(--muted)}
 #course-menu .nav-pop{left:0;right:auto;max-width:min(320px,calc(100vw - 2 * var(--pad)))}
