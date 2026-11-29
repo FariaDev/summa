@@ -17,9 +17,9 @@ const OT1_ACCENT_PAIR = new RegExp(`([${OT1_SPACING_ACCENTS}])(\\p{L})|(\\p{L})�
 /** @typedef {{str?: string, hasEOL?: boolean, fontName?: string, transform?: number[], width?: number}} TextRun */
 
 /** @param {TextRun} accent @param {TextRun} [base] */
-function graveOverlapsBase(accent, base) {
-  // #243: no OT1, a letra sob a crase começa antes do fim do trecho do acento.
-  if (!accent.str?.endsWith('`') || accent.hasEOL || !base?.str || accent.fontName !== base.fontName) return false;
+function accentOverlapsBase(accent, base) {
+  // #243: no OT1, a letra sob o acento começa antes do fim do trecho do acento.
+  if (accent.hasEOL || !base?.str || accent.fontName !== base.fontName) return false;
   if (!accent.transform || !base.transform || !accent.width) return false;
   const [a, b, , , x, y] = accent.transform;
   const [, , , , nextX, nextY] = base.transform;
@@ -37,17 +37,20 @@ function graveOverlapsBase(accent, base) {
  * @example pageText([{str: '´area'}]) // 'área'
  */
 function pageText(items) {
-  const graveOffsets = new Set();
+  const overlapOffsets = new Set();
   let offset = 0;
   const text = items.map((item, index) => {
     const run = item.str || '';
-    if (graveOverlapsBase(item, items[index + 1])) graveOffsets.add(offset + run.length - 1);
+    if (/[`¸]$/.test(run) && accentOverlapsBase(item, items[index + 1])) overlapOffsets.add(offset + run.length - 1);
     const chunk = item.hasEOL ? run + '\n' : run;
     offset += chunk.length;
     return chunk;
   }).join('');
-  const composed = text.replace(OT1_ACCENT_PAIR, (pair, accent, letter, cedillaBase, at) => {
-    if (accent === '`' && !graveOffsets.has(at)) return pair;
+  const ordered = text.replace(/¸(\p{L})/gu, (pair, base, at) => (
+    overlapOffsets.has(at) && /^\p{L}$/u.test((base + '\u0327').normalize('NFC')) ? base + '¸' : pair
+  ));
+  const composed = ordered.replace(OT1_ACCENT_PAIR, (pair, accent, letter, cedillaBase, at) => {
+    if (accent === '`' && !overlapOffsets.has(at)) return pair;
     const mark = accent ? OT1_COMBINING_ACCENTS[OT1_SPACING_ACCENTS.indexOf(accent)] : '\u0327';
     const composedLetter = ((letter || cedillaBase) + mark).normalize('NFC');
     return /^\p{L}$/u.test(composedLetter) ? composedLetter : pair;

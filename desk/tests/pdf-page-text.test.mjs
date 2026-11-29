@@ -87,6 +87,12 @@ test('crase OT1 sobreposta se junta, mas um backtick literal fica intacto (#243)
   assert.equal(pageText([accent, {...base, transform: [10, 0, 0, 10, 220, 707]}]), 'texto: `e');
 });
 
+test('cedilha OT1 sobreposta à próxima letra não se junta à anterior (#243)', () => {
+  const accent = {str: 'fun¸', fontName: 'f1', width: 35, transform: [10, 0, 0, 10, 266, 707]};
+  const base = {str: 'c˜ao', fontName: 'f1', transform: [10, 0, 0, 10, 296, 707]};
+  assert.equal(pageText([accent, base]), 'função');
+});
+
 test('fontes matemáticas pelo nome PDF, com subconjuntos, e caracteres Unicode contam sem duplicar (#243)', () => {
   const mathFonts = [
     'CMMI10', 'CMSY8', 'CMBSY10', 'MSAM10', 'MSBM10', 'EUFM10', 'EUSM10', 'RSFS10',
