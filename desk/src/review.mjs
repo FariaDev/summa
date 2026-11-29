@@ -162,7 +162,7 @@ function paint(){
  const view=$('#review-view');
  if(!view)return;
  renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true));
- grading.paint(view.querySelector('.review-grades'));
+ grading.paint(view.querySelector('.review-grades'),known);
  for(const kid of view.querySelectorAll('.review-card .review-question'))kid.tabIndex=-1;
  restoreFocus(key);
 }

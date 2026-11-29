@@ -32,11 +32,16 @@ export function createReviewGrading({items,select,scored,refresh}){
   }
  }
 
- /** @param {HTMLElement|null} grades */
- function paint(grades){
+ /**
+  * @param {HTMLElement|null} grades
+  * @param {boolean} known
+  */
+ function paint(grades,known){
+  if(!known)return;
   const log=missed;
   const grade=grades?.querySelector('button.review-grade');
-  if(!log||!grades||grade?.getAttribute('data-id')!==log.id)return;
+  if(!log)return;
+  if(!grades||grade?.getAttribute('data-id')!==log.id){accept();return;}
   for(const button of grades.querySelectorAll('button.review-grade')){
    button.setAttribute('disabled','');
   }
