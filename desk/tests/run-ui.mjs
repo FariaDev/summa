@@ -37,4 +37,7 @@ if(!files.length){
  process.exit(shard?0:1);
 }
 if(shard)console.log(`fatia ${shard.index}/${shard.count}: ${files.length} de ${picked.length} arquivos`);
-process.exit(await runSuite({label:'janelas',dir:here,files,jobs,block,timeout,verbose}));
+/* O seletor mede o tempo real de abertura e de cada tecla. Com outros
+   Electrons concorrentes no macOS, o escalonador estourava esse teto (#1). */
+const serialFiles=new Set(['model-picker-catalog-ui.mjs']);
+process.exit(await runSuite({label:'janelas',dir:here,files,jobs,block,timeout,verbose,serialFiles}));

@@ -67,27 +67,30 @@ export function runFile(dir,file,{block='',timeout=600000,grace=5000,env={}}={})
  });
 }
 
-export async function runSuite({label,dir,files,jobs,block='',timeout=600000,verbose=false}){
+export async function runSuite({label,dir,files,jobs,block='',timeout=600000,verbose=false,serialFiles=new Set()}){
  /* Um download antes de N Electrons em paralelo (Electron 45, relatório do Mac). */
  ensureElectronBinary({electronDir:path.join(dir,'..','node_modules','electron')});
  const started=Date.now();
  const run=new Date(started).toISOString();
  const results=[];
+ async function runOne(file,concurrency){
+  const at=Date.now();
+  const out=await runFile(dir,file,{block,timeout,env:{MESA_LAUNCH_TIMES:LAUNCH_TIMES_FILE}});
+  const ms=Date.now()-at;
+  const seconds=Math.round(ms/1000);
+  const status=out.code===0?'ok':out.code===SKIPPED?'pulado':'falha';
+  results.push({file,status,text:out.text,seconds,ms,orphans:out.orphans||[]});
+  appendTimingRow(SUITE_TIMES_FILE,{suite:label,file,ms,status,jobs:concurrency,run,ts:new Date().toISOString()});
+  console.log(`${{ok:'ok   ',pulado:'pulado',falha:'FALHA'}[status]} ${file} (${seconds}s)`);
+ }
+ for(const file of files)if(serialFiles.has(file))await runOne(file,1);
+ const parallel=files.filter(file=>!serialFiles.has(file));
+ const concurrency=Math.min(jobs,parallel.length);
  let next=0;
  async function worker(){
-  while(next<files.length){
-   const file=files[next++];
-   const at=Date.now();
-   const out=await runFile(dir,file,{block,timeout,env:{MESA_LAUNCH_TIMES:LAUNCH_TIMES_FILE}});
-   const ms=Date.now()-at;
-   const seconds=Math.round(ms/1000);
-   const status=out.code===0?'ok':out.code===SKIPPED?'pulado':'falha';
-   results.push({file,status,text:out.text,seconds,ms,orphans:out.orphans||[]});
-   appendTimingRow(SUITE_TIMES_FILE,{suite:label,file,ms,status,jobs,run,ts:new Date().toISOString()});
-   console.log(`${{ok:'ok   ',pulado:'pulado',falha:'FALHA'}[status]} ${file} (${seconds}s)`);
-  }
+  while(next<parallel.length)await runOne(parallel[next++],concurrency);
  }
- await Promise.all(Array.from({length:Math.min(jobs,files.length)},worker));
+ await Promise.all(Array.from({length:concurrency},worker));
  results.sort((a,b)=>a.file.localeCompare(b.file));
  for(const r of results){
   if(r.status==='ok'&&!verbose)continue;
