@@ -75,8 +75,16 @@ test('ler_pdf detecta a fórmula LaTeX e manda o PNG em auto, com aviso nos dois
 
 test('acentos OT1 da lista voltam como letras compostas, inclusive entre itens (#243)', () => {
   assert.equal(pageText([{str: '´area da regi˜'}, {str: 'ao: func¸˜ao'}]), 'área da região: função');
-  assert.equal(pageText([{str: '´a `a ˆa ˜a ¨u ˇc ˘a ˙z ˚a ˝o c¸'}]), 'á à â ã ü č ă ż å ő ç');
+  assert.equal(pageText([{str: '´a ˆa ˜a ¨u ˇc ˘a ˙z ˚a ˝o c¸'}]), 'á â ã ü č ă ż å ő ç');
   assert.equal(pageText([{str: '´q ˜2 q¸ ´ a'}, {str: ' ´', hasEOL: true}, {str: 'a'}]), '´q ˜2 q¸ ´ a ´\na');
+});
+
+test('crase OT1 sobreposta se junta, mas um backtick literal fica intacto (#243)', () => {
+  const accent = {str: 'texto: `', fontName: 'f1', width: 40, transform: [10, 0, 0, 10, 180, 707]};
+  const base = {str: 'e', fontName: 'f1', transform: [10, 0, 0, 10, 215, 707]};
+  assert.equal(pageText([accent, base]), 'texto: è');
+  assert.equal(pageText([{str: '`echo`', fontName: 'f2'}]), '`echo`');
+  assert.equal(pageText([accent, {...base, transform: [10, 0, 0, 10, 220, 707]}]), 'texto: `e');
 });
 
 test('fontes matemáticas pelo nome PDF, com subconjuntos, e caracteres Unicode contam sem duplicar (#243)', () => {
