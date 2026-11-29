@@ -12,7 +12,10 @@ async function createStudyToolsServer({createMaterial,createActivity,previewActi
  /* Calcular é local e vale em toda sessão: não depende de ponte nem de matéria. */
  tools.push(await require('./calc-tool.cjs').createCalcTool({language:tutorLanguage}));
  if(typeof createMaterial==='function')tools.push(await require('./tutor-pdf.cjs').createTutorPdfTool(createMaterial,{language:tutorLanguage}));
- if(typeof createActivity==='function')tools.push(await require('./activity-tools.cjs').createActivityTool(createActivity,{language:tutorLanguage}));
+ if(typeof createActivity==='function'){
+  const {createActivityTool,createPieceTool}=require('./activity-tools.cjs');
+  tools.push(await createActivityTool(createActivity,{language:tutorLanguage}),await createPieceTool(createActivity,{language:tutorLanguage}));
+ }
  /* A prévia do quadro (#42) anda junto da ferramenta de mostrar. */
  if(typeof createActivity==='function'&&typeof previewActivity==='function')tools.push(await require('./activity-tools.cjs').createPreviewTool(previewActivity,{language:tutorLanguage}));
  /* "Ver o que desenhei" (#60): o print do SVG ou da cerca plot. */

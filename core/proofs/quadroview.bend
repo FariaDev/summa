@@ -30,3 +30,12 @@ def Laws.quadro_caps_step():
 
 def Laws.quadro_no_steps():
   {==}
+
+def Laws.quadro_revision_same_kit():
+  {==}
+
+def Laws.quadro_revision_limits_state():
+  {==}
+
+def Laws.quadro_revision_different_kit(negative, step, total, inputs, names):
+  {==}

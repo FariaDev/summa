@@ -16,6 +16,7 @@ import {BRIDGE_CLOSED, callGeogebra} from '../mesa-geogebra/client.mjs';
 import {guideFor} from '../mesa-geogebra/guide.mjs';
 import {createActivity, previewActivity} from '../mesa-activity/client.mjs';
 import {CREATE_DESCRIPTION, CREATE_FIELDS, PREVIEW_DESCRIPTION, PREVIEW_FIELDS, previewText, publishedText} from '../mesa-activity/guide.mjs';
+import {PIECE_DESCRIPTION, PIECE_FIELDS, piecePublishedText} from '../mesa-peca/guide.mjs';
 import {viewFigure} from '../mesa-figure/client.mjs';
 import {FIGURE_DESCRIPTION, FIGURE_FIELDS, figureText} from '../mesa-figure/guide.mjs';
 import {proposeReview} from '../mesa-review/client.mjs';
@@ -87,7 +88,7 @@ export function geogebraTool({bridgeFile, language, call = callGeogebra}) {
  * A identidade da chamada é um `callRef` novo; a Mesa casa com o id do SSE.
  * @param {{grant: {url: string, token: string}, create?: typeof createActivity, preview?: typeof previewActivity}} options
  * @returns {McpTool[]}
- * @example activityTools({grant: {url: 'http://127.0.0.1:5000/activity', token}}).map((tool) => tool.name) // ['previsualizar_atividade', 'criar_atividade']
+ * @example activityTools({grant: {url: 'http://127.0.0.1:5000/activity', token}}).map((tool) => tool.name) // ['previsualizar_atividade', 'criar_atividade', 'criar_peca']
  */
 export function activityTools({grant, create = createActivity, preview = previewActivity}) {
   return [
@@ -107,6 +108,15 @@ export function activityTools({grant, create = createActivity, preview = preview
       async call(args) {
         const result = await create(grant, args, {callRef: `opencode-${crypto.randomUUID()}`});
         return text(publishedText(result, args.kind));
+      },
+    },
+    {
+      name: 'criar_peca',
+      description: PIECE_DESCRIPTION,
+      inputSchema: jsonSchemaOf(PIECE_FIELDS),
+      async call(args) {
+        const result = await create(grant, args, {callRef: `opencode-${crypto.randomUUID()}`, piece: true});
+        return text(piecePublishedText(result));
       },
     },
   ];

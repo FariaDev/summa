@@ -21,6 +21,7 @@ const {describeReceived}=require('./src/error-detail.mjs');
  *   emit?: (event: object) => void,
  *   allowSender?: import('./types/host-deps').AllowSender,
  *   measure?: ((spec: object) => Promise<{heights?: number[][], consoleMessages?: {level: string, text: string}[]}>) | null,
+ *   checkPiece?: ((spec: object, entradas?: Record<string, string>) => Promise<number>) | null,
  *   resolvePreview?: ((scope: ActivityScope, spec: object) => object | null) | null,
  *   draftFor?: ((scope: ActivityScope, previewId: string) => object | null) | null,
  * }} deps
@@ -28,7 +29,7 @@ const {describeReceived}=require('./src/error-detail.mjs');
  * const host = createActivityHost({store, runtime, captureScope, scopeIsCurrent});
  * host.register(ipcMain);
  */
-function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_label,fn)=>fn(),emit=()=>{},allowSender=()=>true,measure=null,resolvePreview=null,draftFor=null}){
+function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_label,fn)=>fn(),emit=()=>{},allowSender=()=>true,measure=null,checkPiece=null,resolvePreview=null,draftFor=null}){
  let scopeRef='',scope=null;
  /* Largura do texto da resposta na coluna do tutor (#42): o renderer informa;
     é a largura padrão da prévia do tutor. */
@@ -100,23 +101,36 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
  }
  async function publish(captured,spec,caller){
   const resolved=contentFor(captured,spec);
+  if(resolved?.peca&&scopeIsCurrent(captured)){
+   if(!checkPiece)throw Error(message('err.activity.pieceRecording',{received:describeReceived(checkPiece)}));
+   await checkPiece(resolved);
+  }
   const measured=scopeIsCurrent(captured)?await inspect(resolved):{};
-  return mutate('activity-publish',async()=>{
+  const guard=()=>{
    if(!scopeIsCurrent(captured))throw Error(message('err.activity.sessionChangedNotPublished'));
    if(typeof caller?.toolCallId!=='string'||!caller.toolCallId.trim())throw Error(message('err.activity.callerMissing',{received:describeReceived(caller?.toolCallId)}));
+  };
+  const publishResolved=async()=>{
+   guard();
    // Establish the shell scope before the publication's event.
    current();
    // Revisão opcional: o store confere que o id existe NESTA conversa.
    const activityId=resolved&&typeof resolved.activityId==='string'?resolved.activityId:'';
    const previaId=resolved&&typeof resolved.previaId==='string'?resolved.previaId:'';
    const target=revisionTarget(captured,{activityId,previaId});
-   const item=await store.publish({...captured,spec:resolved,activityId:target.activityId||'',heights:measured.heights,toolCallId:target.toolCallId||caller.toolCallId,callRef:caller.callRef||''});
+   const item=await store.publish({...captured,spec:resolved,activityId:target.activityId||'',heights:measured.heights,toolCallId:target.toolCallId||caller.toolCallId,callRef:caller.callRef||'',
+    recordPiece:resolved?.peca&&checkPiece?async entradas=>{
+     const total=await checkPiece(resolved,entradas).catch(()=>1);
+     if(!scopeIsCurrent(captured))throw Error(message('err.activity.sessionChangedPublishing'));
+     return total;
+    }:undefined,commitPiece:write=>mutate('activity-publish',async()=>{guard();return write();})});
    if(!scopeIsCurrent(captured))throw Error(message('err.activity.sessionChangedPublishing'));
    if(!runtime.remember(item,resolved))throw Error(message('err.activity.documentInvalid',{id:item.id,version:item.version}));
    const activity={...scoped(item),...(target.previaId?{previaId:target.previaId}:{}),...(measured.failed?{measureFailed:true}:{})};
    emit({status:'published',courseId:captured.courseId,conversationId:captured.conversationId,scope:{...captured,scopeRef},activity});
    return activity;
-  });
+  };
+  return resolved?.peca?publishResolved():mutate('activity-publish',publishResolved);
  }
  /* H4: o tutor pré-visualizou e não publicou. O shell pede a publicação do
     rascunho no fim do turno; o id do log é sintético (`previa:…`), então o

@@ -30,3 +30,35 @@ def clampStep(negative: Bool, step: Nat, total: Nat) -> Nat:
       0n
     case False{}:
       Nat.min(step, Nat.sub(total, 1n))
+
+type QuadroInput is Data:
+  Entrada{name: String, value: String}
+
+type QuadroRevision is Data:
+  Revisao{step: Nat, inputs: List<&2, QuadroInput>}
+
+def revisePiece.keep(found: Bool, input: QuadroInput, tail: List<&2, QuadroInput>) -> List<&2, QuadroInput>:
+  match found:
+    case True{}:
+      Con{input, tail}
+    case False{}:
+      tail
+
+def revisePiece.inputs(inputs: List<&2, QuadroInput>, +names: List<&2, String>) -> List<&2, QuadroInput>:
+  match inputs:
+    case Nil{}:
+      Nil{}
+    case Con{head, tail}:
+      match head:
+        case Entrada{+name, value}:
+          revisePiece.keep(restoreTab.has(names, name), Entrada{name, value}, revisePiece.inputs(tail, names))
+
+def revisePiece.byKit(same: Bool, negative: Bool, step: Nat, total: Nat, inputs: List<&2, QuadroInput>, names: List<&2, String>) -> QuadroRevision:
+  match same:
+    case True{}:
+      Revisao{clampStep(negative, step, total), revisePiece.inputs(inputs, names)}
+    case False{}:
+      Revisao{0n, Nil{}}
+
+def revisePiece(oldKit: String, newKit: String, negative: Bool, step: Nat, total: Nat, inputs: List<&2, QuadroInput>, names: List<&2, String>) -> QuadroRevision:
+  revisePiece.byKit(String.eq(oldKit, newKit), negative, step, total, inputs, names)

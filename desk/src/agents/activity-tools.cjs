@@ -27,16 +27,36 @@
  */
 
 const ACTIVITY_TOOL_NAME = 'mcp__mesa__criar_atividade';
+const PIECE_TOOL_NAME = 'mcp__mesa__criar_peca';
 const PREVIEW_TOOL_NAME = 'mcp__mesa__previsualizar_atividade';
 
 /* Texto, campos e resultado são os MESMOS da extensão do Pi (`guide.mjs`, #42):
    mudam juntos, e `tests/native-tool-parity.mjs` confere. */
 const guide = require('../extensions/mesa-activity/guide.mjs');
+const pieceGuide = require('../extensions/mesa-peca/guide.mjs');
 const {zodShape} = require('../extensions/tool-fields.mjs');
 const {toolErrorText} = require('./tool-error-text.cjs');
 const {assertActivityArgsFit} = require('../../activity-bridge.cjs');
+const {pickPiecePayload} = require('../../activity-piece.cjs');
 const ACTIVITY_TOOL_DESCRIPTION = guide.CREATE_DESCRIPTION;
 const PREVIEW_TOOL_DESCRIPTION = guide.PREVIEW_DESCRIPTION;
+
+/** Register the shared criar_peca schema and delegate publication to the host.
+ * @param {(args: any, piece: true) => Promise<any>} publish
+ * @param {{language?: any}} [options]
+ * @example await createPieceTool(publish)
+ */
+async function createPieceTool(publish, {language} = {}) {
+  const [{tool}, {z}] = await Promise.all([import('@anthropic-ai/claude-agent-sdk'), import('zod')]);
+  return tool('criar_peca', pieceGuide.PIECE_DESCRIPTION, /** @type {any} */ (z.object(zodShape(z, pieceGuide.PIECE_FIELDS)).passthrough()), async args => {
+    try {
+      pickPiecePayload(args);
+      return {content: [{type: 'text', text: pieceGuide.piecePublishedText(await publish(args, true))}]};
+    } catch (error) {
+      return {isError: true, content: [{type: 'text', text: toolErrorText(error, language, 'err.bridge.failed')}]};
+    }
+  }, {annotations: {readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false}, alwaysLoad: true});
+}
 
 /** @param {any} createActivity @param {{language?: any}} [options] */
 async function createActivityTool(createActivity, {language} = {}) {
@@ -84,7 +104,7 @@ async function createActivityServer(createActivity, previewActivity = null) {
     import('@anthropic-ai/claude-agent-sdk'),
     createActivityTool(createActivity),
   ]);
-  const tools = [activityTool];
+  const tools = [activityTool, await createPieceTool(createActivity)];
   if (typeof previewActivity === 'function') tools.push(await createPreviewTool(previewActivity));
   return createSdkMcpServer({
     name: 'mesa',
@@ -93,4 +113,4 @@ async function createActivityServer(createActivity, previewActivity = null) {
   });
 }
 
-module.exports = {ACTIVITY_TOOL_NAME, ACTIVITY_TOOL_DESCRIPTION, PREVIEW_TOOL_NAME, PREVIEW_TOOL_DESCRIPTION, createActivityTool, createPreviewTool, createActivityServer};
+module.exports = {ACTIVITY_TOOL_NAME, ACTIVITY_TOOL_DESCRIPTION, PIECE_TOOL_NAME, PREVIEW_TOOL_NAME, PREVIEW_TOOL_DESCRIPTION, createActivityTool, createPieceTool, createPreviewTool, createActivityServer};

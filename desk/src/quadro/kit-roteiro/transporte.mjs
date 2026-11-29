@@ -8,6 +8,8 @@
  * @example transporte(root, def, kit)
  */
 export function transporte(root, def, {gravar, palco, clampStep, textos, mensagem, mesa, jsonSize, maxStateBytes}) {
+  const recordingJson = recording => JSON.stringify(recording, (_key, value) =>
+    typeof value === 'bigint' ? `bigint:${value}` : typeof value === 'string' ? `string:${value}` : value);
   /** @param {string} name @returns {Element} */
   const r = name => {
     const node = root.querySelector(`[data-r="${name}"]`);
@@ -190,8 +192,17 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
     }));
     try {
       const nextRec = rec && fields.every(([name]) => values[name] === ini[name]) ? rec : gravar(def, values);
+      if (state.quadroReview === true) {
+        const repeated = gravar(def, values);
+        if (recordingJson(nextRec) !== recordingJson(repeated)) throw new Error(textos.naoDeterminista);
+        mesa.state({quadroReviewSteps: repeated.frames.length});
+        return;
+      }
       atualizarGravacao(nextRec, values, state.passo);
       preencher();
-    } catch (error) { note.textContent = mensagem('erroEntrada', {erro: error.message}); }
+    } catch (error) {
+      note.textContent = mensagem('erroEntrada', {erro: error.message});
+      if (state.quadroReview === true) mesa.error(error.message);
+    }
   });
 }

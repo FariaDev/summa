@@ -33,6 +33,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {message: uiMsg} = require('./src/i18n.mjs');
 const {causeText, describeReceived, invalidValue} = require('./src/error-detail.mjs');
+const {default: quadro} = require('./src/generated/quadroview.core.js');
 
 const SCHEMA = 1;
 const MAX_TITLE = 160;
@@ -234,6 +235,25 @@ function normalizeState(raw) {
   return JSON.parse(text);
 }
 
+/** Apply Lei 2 to the state envelope before writing a new piece version.
+ * @param {any} state @param {any} previous @param {any} next @param {number} total
+ * @example revisedPieceState({values: {passo: 3, entradas: {}}}, oldPiece, newPiece, 2)
+ */
+function revisedPieceState(state, previous, next, total) {
+  const list = entries => entries.reduceRight((tail, head) => ({$: 'Con', head, tail}), {$: 'Nil'});
+  const raw = state?.values;
+  const inputs = Object.entries(isPlainObject(raw?.entradas) ? raw.entradas : {})
+    .filter(([, value]) => typeof value === 'string' && value.length <= 512)
+    .map(([name, value]) => ({$: 'Entrada', name, value}));
+  const passo = Number.isSafeInteger(raw?.passo) ? raw.passo : 0;
+  const revised = quadro.revisePiece(previous.kit, next.kit, passo < 0, Math.abs(passo), total, list(inputs), list(Object.keys(next.entradas)));
+  const entries = [];
+  for (let node = revised.inputs; node.$ === 'Con'; node = node.tail) {
+    entries.push([node.head.name, node.head.value]);
+  }
+  return {values: {passo: revised.step, entradas: Object.fromEntries(entries)}};
+}
+
 function readJson(file) {
   const text = fs.readFileSync(file, 'utf8');
   try {
@@ -428,15 +448,16 @@ function createActivityStore({runtime} = {}) {
     /* Publica (ou repete de forma idempotente). `spec` é o payload do modelo;
        `toolCallId`/`callRef` são a identidade da chamada; `generation` é a
        geração da conversa capturada pelo host. */
-    /** @param {{conversationId?: any, generation?: number, toolCallId?: string, callRef?: string, spec?: any, activityId?: string, heights?: any, createdAt?: any}} [options] */
-    async publish({conversationId, generation = 0, toolCallId = '', callRef = '', spec, activityId = '', heights, createdAt = Date.now()} = {}) {
+    /** @param {{conversationId?: any, generation?: number, toolCallId?: string, callRef?: string, spec?: any, activityId?: string, heights?: any, createdAt?: any, recordPiece?: (entradas: Record<string, string>) => Promise<number>, commitPiece?: (write: () => Promise<any>) => Promise<any>}} [options] */
+    async publish({conversationId, generation = 0, toolCallId = '', callRef = '', spec, activityId = '', heights, createdAt = Date.now(), recordPiece, commitPiece = write => write()} = {}) {
       const clean = normalizeSpec(spec);
       const measured = normalizeHeights(heights);
       const hash = specHash(clean);
       const cleanToolCall = typeof toolCallId === 'string' ? toolCallId.slice(0, MAX_TOOL_CALL) : '';
       const cleanCallRef = typeof callRef === 'string' ? callRef.slice(0, MAX_CALL_REF) : '';
       const identity = portableIdentity(runtime, conversationId);
-      return withLock(identity.key, async () => {
+      let total = 400, recorded;
+      const write = () => withLock(identity.key, async () => {
         const {dir} = locateDir(conversationId);
         const data = loadIndex(dir, conversationId, identity);
         const gen = Number.isFinite(Number(generation)) ? Number(generation) : 0;
@@ -460,6 +481,21 @@ function createActivityStore({runtime} = {}) {
             bytes: utf8(canonicalSpec(clean)), katex: clean.katex === true,
             ...(clean.kind ? {view: clean.kind} : {}), ...(measured ? {heights: measured} : {}),
           };
+          if (clean.peca) {
+            const previous = revision.find(entry => entry.version === version - 1);
+            const old = store.read({conversationId, id: activityId, version: previous.version}).spec.peca;
+            if (!old) throw fieldError('BAD_INPUT', 'pecaId', activityId, 'id de peça');
+            if (recordPiece || previous.pieceCallId) Object.assign(item, {pieceCallId: previous.pieceCallId || previous.toolCallId});
+            const current = readStateFile(dir);
+            const prior = current.items[stateKey(previous)];
+            if (prior?.state?.values) {
+              const carried = revisedPieceState(prior.state, old, clean.peca, total);
+              const entries = carried.values.entradas;
+              if (recordPiece && JSON.stringify(entries) !== recorded) return {recordInputs: entries};
+              current.items[stateKey(item)] = {state: normalizeState(carried), updatedAt: prior.updatedAt};
+              writeJsonAtomic(stateFile(dir), {schema: SCHEMA, items: current.items});
+            }
+          }
           writeJsonAtomic(docFile(dir, item), {schema: SCHEMA, hash, spec: clean});
           data.items.push(item);
           writeIndex(dir, conversationId, identity, data.items);
@@ -476,12 +512,21 @@ function createActivityStore({runtime} = {}) {
           title: clean.title, objective: clean.objective, createdAt: Number(createdAt) || Date.now(),
           bytes: utf8(canonicalSpec(clean)), katex: clean.katex === true,
           ...(clean.kind ? {view: clean.kind} : {}), ...(measured ? {heights: measured} : {}),
+          ...(clean.peca && recordPiece ? {pieceCallId: cleanToolCall} : {}),
         };
         writeJsonAtomic(docFile(dir, item), {schema: SCHEMA, hash, spec: clean});
         data.items.push(item);
         writeIndex(dir, conversationId, identity, data.items);
         return {...item, reused: false, revision: false};
       });
+      if (!recordPiece) return write();
+      // A gravação não segura as travas de mutação; o passo é relido na publicação.
+      while (true) {
+        const result = await commitPiece(write);
+        if (!result.recordInputs) return result;
+        total = await recordPiece(result.recordInputs);
+        recorded = JSON.stringify(result.recordInputs);
+      }
     },
 
     /** @param {{conversationId?: any, id?: any, version?: any, hash?: any}} [options] */

@@ -101,7 +101,7 @@ test('A3: previaId atravessa o cliente e casa o hash do SSE sem reenviar o conte
 test('sem ponte no ambiente a ferramenta não existe', () => {
   assert.deepEqual(mesaTools({}).map((tool) => tool.name), ['calcular']);
   assert.deepEqual(mesaTools({LEARNING_DESK_GGB_BRIDGE: '/r/ggb.json', LEARNING_DESK_ACTIVITY_BRIDGE: JSON.stringify(GRANT)}).map((tool) => tool.name),
-    ['calcular', 'geogebra', 'previsualizar_atividade', 'criar_atividade', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
+    ['calcular', 'geogebra', 'previsualizar_atividade', 'criar_atividade', 'criar_peca', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
   assert.deepEqual(mesaTools({LEARNING_DESK_ACTIVITY_BRIDGE: 'torto'}).map((tool) => tool.name), ['calcular']);
 });
 
@@ -136,5 +136,5 @@ test('ponta a ponta por stdio: o servidor sobe e lista as ferramentas da Mesa', 
   await listed;
   child.kill();
   assert.equal(answers[0].result.serverInfo.name, 'mesa');
-  assert.deepEqual(answers[1].result.tools.map((tool) => tool.name), ['calcular', 'geogebra', 'previsualizar_atividade', 'criar_atividade', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
+  assert.deepEqual(answers[1].result.tools.map((tool) => tool.name), ['calcular', 'geogebra', 'previsualizar_atividade', 'criar_atividade', 'criar_peca', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
 });

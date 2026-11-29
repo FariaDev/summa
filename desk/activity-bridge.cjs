@@ -20,6 +20,7 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
 const {normalizeSpec, canonicalSpec, isSafeId, ActivityStoreError, MAX_SPEC_BYTES} = require('./activity-store.cjs');
+const {hashOf, pickPiecePayload} = require('./activity-piece.cjs');
 const {message} = require('./src/i18n.mjs');
 const {describeReceived, invalidValue} = require('./src/error-detail.mjs');
 
@@ -120,10 +121,6 @@ const previewHashFields = (raw, previewId, activityId) => JSON.stringify({
   alternativeMarkdown: textOf(raw.alternativeMarkdown),
 });
 
-function hashOf(value) {
-  return 'sha256:' + crypto.createHash('sha256').update(value, 'utf8').digest('hex');
-}
-
 /* A mesma soma do `normalizeSpec` (store, 64 KiB), medida no handler comum
    antes de abrir a prévia ou publicar (M9): o modelo recebe o tamanho e o teto
    sem pagar uma janela ou uma gravação que só falhariam depois. */
@@ -216,7 +213,7 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
     const token = String(req.headers['x-mesa-token'] || '');
     const grant = grants.get(token);
     /* `/preview` (#42): a prévia do tutor — mesmo token, nada gravado. */
-    const route = req.url === '/activity' ? 'activity'
+    const route = req.url === '/activity' ? 'activity' : req.url === '/peca' ? 'peca'
       : req.url === '/preview' && typeof preview === 'function' ? 'preview'
         /* `/figure` (#60): o print da figura (SVG ou `plot`) — mesmo token, nada gravado. */
         : req.url === '/figure' && typeof figure === 'function' ? 'figure'
@@ -317,7 +314,7 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
         reply(res, 200, {previewed: true, ...(typeof publishPreview === 'function' ? await publishPreview({...grant.scope}, result) : result)}); // #62: prévia sem erro publica na própria chamada
         return;
       }
-      const {spec, toolCallId, callRef, paramsHash, activityId} = pickPayload(raw);
+      const {spec, toolCallId, callRef, paramsHash, activityId} = route === 'peca' ? pickPiecePayload(raw) : pickPayload(raw);
       const caller = {toolCallId, callRef, paramsHash, engine: grant.engine || engine};
       const result = await publish({...grant.scope}, activityId ? {...spec, activityId} : spec, caller);
       if (grants.get(token) !== grant) {
@@ -390,9 +387,9 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
 /* Hash do input do hook PreToolUse, idêntico ao que o handler calcula.
    O hook registra a chamada com ESTE hash e o handler revalida com ele: se o
    input mudar entre o hook e a execução, a referência não resolve. */
-function paramsHashOfToolInput(input) {
+function paramsHashOfToolInput(input, piece = false) {
   try {
-    return pickPayload(input).paramsHash;
+    return (piece ? pickPiecePayload(input) : pickPayload(input)).paramsHash;
   } catch {
     return '';
   }

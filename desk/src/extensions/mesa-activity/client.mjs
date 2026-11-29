@@ -2,8 +2,8 @@
 /* A identidade da chamada é o `toolCallId` do motor (Pi). No MCP `mesa` do
    OpenCode (#57) o servidor MCP não conhece o id da chamada: ele manda um
    `callRef` e a Mesa casa a chamada com o `session.tool.called` do SSE. */
-/** @param {any} bridge @param {any} spec @param {{toolCallId?: string, callRef?: string, signal?: any}} [options] */
-export async function createActivity(bridge, spec, {toolCallId = '', callRef = '', signal} = {}) {
+/** @param {any} bridge @param {any} spec @param {{toolCallId?: string, callRef?: string, signal?: any, piece?: boolean}} [options] */
+export async function createActivity(bridge, spec, {toolCallId = '', callRef = '', signal, piece = false} = {}) {
   if (!bridge || typeof bridge.token !== 'string' || !/^http:\/\/127\.0\.0\.1:\d+\/activity$/.test(bridge.url || '')) {
     throw Error('Publicar atividade pelo tutor está disponível na sessão principal da Mesa.');
   }
@@ -33,10 +33,10 @@ export async function createActivity(bridge, spec, {toolCallId = '', callRef = '
   signal?.addEventListener('abort', abort, {once: true});
   const timer = setTimeout(abort, 30000);
   try {
-    const response = await fetch(bridge.url, {
+    const response = await fetch(piece ? bridge.url.replace(/\/activity$/, '/peca') : bridge.url, {
       method: 'POST',
       headers: {'content-type': 'application/json', 'x-mesa-token': bridge.token},
-      body: JSON.stringify(body),
+      body: JSON.stringify(piece ? {...spec, toolCallId: body.toolCallId, callRef: body.callRef} : body),
       signal: controller.signal,
     });
     const data = await response.json().catch(() => null);

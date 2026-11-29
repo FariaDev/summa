@@ -11,7 +11,7 @@ import {HEIGHT_RESERVED,MAX_ATTEMPT_BYTES,MAX_STATE_BYTES,MAX_STATE_ENVELOPE_BYT
 /**
  * Cria as funções deste grupo sobre o contexto compartilhado do host.
  * @param {Record<string, any>} ctx estado e funções do `createActivityHost` (getters preguiçosos)
- * @returns {{stopFrame, flushState, postRaw, post, onMessage, mount}}
+ * @returns {{stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot}}
  * @example Object.assign(ctx,createActivityFrame(ctx));
  */
 export function createActivityFrame(ctx) {
@@ -345,5 +345,14 @@ export function createActivityFrame(ctx) {
     ctl.frameHost.append(frame);
     return true;
   }
-  return {stopFrame, flushState, postRaw, post, onMessage, mount};
+  function releasePieceSlot(node) {
+    if (!node.dataset?.quadroPiece || node.isConnected) return;
+    const call = node.dataset.activityCall;
+    const ctl = ctx.host.cards.get(call);
+    if (ctl?.slot !== node) return;
+    flushState(ctl);
+    stopFrame(ctl);
+    ctx.host.cards.delete(call);
+  }
+  return {stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot};
 }

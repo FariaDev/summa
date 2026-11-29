@@ -1,7 +1,7 @@
 // @ts-check
 import {labelBtn,save} from '../../state.mjs';
 
-/** @typedef {{id: string, name: string, path: string}} PdfPiece */
+/** @typedef {{id: string, name: string, path?: string}} QuadroPiece */
 /** @typedef {{el: HTMLElement, path: string|null, load: (path: string) => Promise<boolean>}} QuadroReader */
 
 /** @type {WeakMap<HTMLElement, QuadroReader>} */
@@ -19,30 +19,26 @@ function navigateTabs(event){
  tabs[next].click();
 }
 
-/** @param {PdfPiece} material @param {QuadroReader} reader @param {number} index */
+/** @param {QuadroPiece} material @param {QuadroReader} reader @param {number} index */
 function createPieceTab(material,reader,index){
  const button=document.createElement('button');
  button.type='button';button.id=`quadro-tab-${index}`;button.dataset.pieceTab=material.id;
- button.setAttribute('role','tab');button.setAttribute('aria-controls','quadro-reader');
+ button.setAttribute('role','tab');button.setAttribute('aria-controls',material.path?'quadro-reader':'quadro-piece');
  const label=document.createElement('span');label.textContent=material.name;
- button.title=material.name;labelBtn(button,'file','');button.append(label);
- button.onclick=()=>{
-  if(reader.path===material.path)return;
-  void reader.load(material.path);
-  save();
- };
+ button.title=material.name;labelBtn(button,material.path?'file':'book','');button.append(label);
  return button;
 }
 
 /**
- * Pinta uma aba por PDF sem recriar o botão focado ao trocar de material.
+ * Pinta as abas sem recriar o botão focado ao trocar de material.
  * @param {HTMLElement} list
- * @param {PdfPiece[]} materials
+ * @param {QuadroPiece[]} materials
  * @param {QuadroReader} [reader]
  * @param {string} [open]
+ * @param {(piece: QuadroPiece) => void} [select]
  * @example renderQuadroTabs(tablist, materials, primaryReader, 'm1')
  */
-export function renderQuadroTabs(list,materials,reader,open=''){
+export function renderQuadroTabs(list,materials,reader,open='',select){
  const current=[...list.querySelectorAll('button')];
  const previous=tabReaders.get(list);
  list.hidden=!reader||!materials.length;
@@ -61,9 +57,16 @@ export function renderQuadroTabs(list,materials,reader,open=''){
  tabReaders.set(list,reader);
  list.onkeydown=navigateTabs;
  const selected=tabs.find(button=>button.dataset.pieceTab===open);
- if(selected)reader.el.setAttribute('aria-labelledby',selected.id);
+ if(selected?.getAttribute('aria-controls')==='quadro-reader')reader.el.setAttribute('aria-labelledby',selected.id);
  else reader.el.removeAttribute('aria-labelledby');
- for(const button of tabs){
+ for(const [i,button] of tabs.entries()){
+  const material=materials[i];
+  button.onclick=()=>{
+   select?.(material);
+   if(!material.path||reader.path===material.path)return;
+   void reader.load(material.path);
+   save();
+  };
   button.setAttribute('aria-selected',String(button===selected));
   button.tabIndex=button===(selected||tabs[0])?0:-1;
  }

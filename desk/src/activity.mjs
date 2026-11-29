@@ -84,7 +84,7 @@ export function createActivityHost({
   };
   Object.assign(ctx, createActivityCardDom(ctx));
   Object.assign(ctx, createActivityFrame(ctx));
-  const {element, renderCard, factLines, onEscape, stopFrame, flushState, postRaw, post, onMessage, mount} = ctx;
+  const {element, renderCard, factLines, onEscape, stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot} = ctx;
 
   async function refreshScope() {
     host.scope = null;
@@ -156,7 +156,7 @@ export function createActivityHost({
   function itemFor(itemsList, toolCallId) {
     let found = null;
     for (const item of itemsList) {
-      if (!item || item.toolCallId !== toolCallId) continue;
+      if (!item || ![item.toolCallId, item.pieceCallId, item.pieceCallId && `quadro:${item.id}`].includes(toolCallId)) continue;
       if (!found || Number(item.version) > Number(found.version)) found = item;
     }
     return found;
@@ -256,6 +256,10 @@ export function createActivityHost({
       return null;
     }
     if (epoch !== host.epoch || !slot.isConnected) return null;
+    if (chosen.pieceCallId && chosen.pieceCallId !== toolCallId && !slot.dataset.quadroPiece) {
+      slot.replaceChildren();
+      return null;
+    }
     let read;
     try {
       read = await desk.activityRead({id: chosen.id, version: chosen.version, scopeRef: chosen.scopeRef});
@@ -282,6 +286,11 @@ export function createActivityHost({
     }
     if (epoch !== host.epoch || !slot.isConnected) return null;
     pendingEvents.delete(toolCallId);
+    if (resolvedItem.pieceCallId) {
+      const old = host.cards.get(toolCallId);
+      if (old && old.item.version !== resolvedItem.version) stopFrame(old);
+      return renderCard(slot, {...resolvedItem, toolCallId}, spec, saved, {live: !!slot.dataset.quadroPiece, stopped: blockedLive});
+    }
     return renderCard(slot, resolvedItem, spec, saved, {live: isLive, stopped: blockedLive});
   }
 
@@ -318,9 +327,13 @@ export function createActivityHost({
       const eventRef = eventScope.scopeRef || activity.scopeRef || '';
       if (currentRef && eventRef && currentRef !== eventRef) return;
     }
-    pendingEvents.set(activity.toolCallId, event);
-    const slot = slotOf(activity.toolCallId);
-    if (slot) hydrateSlot(slot, {live: event.status === 'published'});
+    if (activity.pieceCallId) listCache.at = 0;
+    const calls = new Set([activity.toolCallId, activity.pieceCallId].filter(Boolean));
+    for (const call of calls) {
+      pendingEvents.set(call, event);
+      const slot = slotOf(call);
+      if (slot) hydrateSlot(slot, {live: event.status === 'published'});
+    }
   }
 
   function hydrateAll() {
@@ -379,6 +392,7 @@ export function createActivityHost({
               else if (node.querySelectorAll) for (const slot of node.querySelectorAll('.activity-slot[data-activity-call]')) hydrateSlot(slot);
             }
           }
+          for (const removed of mutation.removedNodes || []) releasePieceSlot(removed);
         }
       });
       observer.observe(doc.body, {

@@ -408,8 +408,10 @@ export async function createFakeOpencodeServe(options = {}) {
     const next = {...input};
     const preview = /previaId\s+"(prv-[a-z0-9]{8,24})"/.exec(state.lastMcpResult);
     const activity = /Quadro publicado: (act-[a-z0-9][a-z0-9-]{2,63}) v\d+/.exec(state.lastMcpResult);
+    const piece = /pecaId\s+"(act-[a-z0-9][a-z0-9-]{2,63})"/.exec(state.lastMcpResult);
     if (next.previaId === '$last' && preview) next.previaId = preview[1];
     if (next.activityId === '$last' && activity) next.activityId = activity[1];
+    if (next.pecaId === '$last' && piece) next.pecaId = piece[1];
     return next;
   }
 

@@ -13,7 +13,7 @@
  * Não há confirmação de bash/edit/write, classificador de shell, jaula de SO
  * nem política de caminhos: essas ferramentas não existem para o modelo. */
 
-const {ACTIVITY_TOOL_NAME} = require('./activity-tools.cjs');
+const {ACTIVITY_TOOL_NAME, PIECE_TOOL_NAME} = require('./activity-tools.cjs');
 
 const MESA_TOOL_PREFIX = 'mcp__mesa__';
 
@@ -41,9 +41,9 @@ class ClaudeAdapterGate extends AdapterBase {
       return {continue: true, hookSpecificOutput: {hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'conexão antiga'}};
     }
     const toolName = input?.tool_name;
-    if (toolName === ACTIVITY_TOOL_NAME && this._activityCallGate && !this._closed) {
+    if ((toolName === ACTIVITY_TOOL_NAME || toolName === PIECE_TOOL_NAME) && this._activityCallGate && !this._closed) {
       try {
-        const updatedInput = this._activityCallGate.reserve(input);
+        const updatedInput = this._activityCallGate.reserve(input, toolName === PIECE_TOOL_NAME);
         return {continue: true, hookSpecificOutput: {hookEventName: 'PreToolUse', permissionDecision: 'allow', updatedInput}};
       } catch (error) {
         return {continue: true, hookSpecificOutput: {hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: error.message || 'Não foi possível correlacionar a atividade.'}};

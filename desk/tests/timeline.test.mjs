@@ -12,11 +12,13 @@ import {
 test('isActivityTool reconhece só os nomes de publicação (Pi e MCP)', () => {
  assert.equal(isActivityTool('mesa_criar_atividade'),true);
  assert.equal(isActivityTool('mcp__mesa__criar_atividade'),true);
+ assert.equal(isActivityTool('mesa_criar_peca'),true);
+ assert.equal(isActivityTool('mcp__mesa__criar_peca'),true);
  assert.equal(isActivityTool('quiz'),false);
  assert.equal(isActivityTool('mcp__mesa__outra'),false);
  assert.equal(isActivityTool(''),false);
  assert.equal(isActivityTool(undefined),false);
- assert.deepEqual([...ACTIVITY_TOOLS],['mesa_criar_atividade','mcp__mesa__criar_atividade']);
+ assert.deepEqual([...ACTIVITY_TOOLS],['mesa_criar_atividade','mcp__mesa__criar_atividade','mesa_criar_peca','mcp__mesa__criar_peca']);
 });
 
 test('isPreviewTool reconhece a prévia sem confundir com a publicação (H4)', () => {

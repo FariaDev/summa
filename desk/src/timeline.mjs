@@ -15,7 +15,7 @@
 
 /* Ferramentas que publicam um artefato interativo no chat. O nome é o contrato
    com o tutor (Pi usa o nome da extensão; Claude usa o nome MCP). */
-export const ACTIVITY_TOOLS=Object.freeze(['mesa_criar_atividade','mcp__mesa__criar_atividade']);
+export const ACTIVITY_TOOLS=Object.freeze(['mesa_criar_atividade','mcp__mesa__criar_atividade','mesa_criar_peca','mcp__mesa__criar_peca']);
 /* A prévia não é publicada: o slot só nasce na publicação. O nome serve para o
    fim do turno saber que houve prévia sem quadro (H4). */
 export const PREVIEW_TOOLS=Object.freeze(['mesa_previsualizar_atividade','mcp__mesa__previsualizar_atividade']);

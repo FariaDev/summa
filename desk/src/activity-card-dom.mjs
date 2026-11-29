@@ -112,7 +112,9 @@ export function createActivityCardDom(ctx) {
     const kind = quadro.kindOf(spec.kind || item.view || '');
     const controls = new Set(quadro.controlIds(kind));
     const parts = shell(card, {title: spec.title, kind, status: live ? 'loading' : 'idle'});
-    const openBtn = actionButton(parts.poster, quadro.TEXT.open, 'open', {hidden: false, iconName: 'rotateCw'});
+    const pieceLink = item.pieceCallId && !slot.dataset.quadroPiece;
+    if (pieceLink) parts.poster.querySelector('.activity-poster-text').textContent = spec.title;
+    const openBtn = actionButton(parts.poster, pieceLink ? t('activity.openPiece') : quadro.TEXT.open, 'open', {hidden: false, iconName: 'rotateCw'});
     const restartBtn = actionButton(parts.tools, quadro.TEXT.restart, 'restart', {hidden: true, iconName: 'rotateCw', iconOnly: true});
     const stopBtn = actionButton(parts.tools, quadro.TEXT.stop, 'stop', {hidden: true, iconName: 'square', iconOnly: true});
     const expandBtn = actionButton(parts.tools, quadro.TEXT.fullscreen, 'expand', {hidden: !live, iconName: 'unfold', iconOnly: true, className: 'activity-action activity-expand'});
@@ -152,6 +154,10 @@ export function createActivityCardDom(ctx) {
     parts.foot.append(ctl.status);
 
     openBtn.addEventListener('click', () => {
+      if (pieceLink && ctx.host.scope?.courseId === 'mesa-free') {
+        window.dispatchEvent(new CustomEvent('quadro-open-piece', {detail: item}));
+        return;
+      }
       ctl.opened = true;
       if (ctl.stopped) {
         ctl.stopped = false;
@@ -159,6 +165,7 @@ export function createActivityCardDom(ctx) {
       }
       ctl.auto = true;
       ctx.mount(ctl);
+      if (pieceLink) setFullscreen(ctl, true);
       updateButtons();
     });
     expandBtn.addEventListener('click', () => setFullscreen(ctl, !card.classList.contains('activity-fullscreen')));
