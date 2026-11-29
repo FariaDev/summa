@@ -3,6 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {withArtifacts,newRuntime,seedCourse,writeConfigJson,launchDesk,statusOnline} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
+import {closeApp} from './proc-tree.mjs';
+
+async function expectCleanExit(ctx,mode,requestQuit){
+ const proc=ctx.app.process();
+ // O evento close do Playwright pode ficar preso nos pipes mesmo após o exit (#1).
+ await closeApp(ctx.app,{requestQuit});
+ ctx.app=null;
+ assert.equal(proc.exitCode,0,`${mode}: Electron must exit normally (signal: ${proc.signalCode})`);
+}
 
 for(const mode of ['close','quit'])await withArtifacts(`close-save-${mode}`,async ctx=>{
  const runtime=ctx.runtime=newRuntime(`close-save-${mode}`),course=seedCourse(runtime,'Test');
@@ -21,10 +30,11 @@ for(const mode of ['close','quit'])await withArtifacts(`close-save-${mode}`,asyn
   const prompt=document.querySelector('#prompt');
   prompt.value='Pending draft';prompt.dispatchEvent(new Event('input',{bubbles:true}));
  });
- const closed=ctx.app.waitForEvent('close',{timeout:10000});
- if(mode==='quit')await ctx.app.evaluate(({app})=>app.quit());
- else await (await ctx.app.browserWindow(page)).evaluate(win=>win.close());
- await closed;ctx.app=null;
+ if(mode==='quit')await expectCleanExit(ctx,mode);
+ else{
+  const win=await ctx.app.browserWindow(page);
+  await expectCleanExit(ctx,mode,()=>win.evaluate(win=>win.close()));
+ }
  assert.equal(saved().courseStates.Test.studyPlan.tasks[0].text,'Pending title',`${mode}: pending plan reaches disk`);
  assert.equal(saved().draft,'Pending draft',`${mode}: pending draft reaches disk`);
  ctx.app=await launchDesk({runtime});page=await ctx.app.firstWindow();
@@ -50,10 +60,10 @@ for(const mode of ['idle','error','unresponsive','crashed','quit-unresponsive','
  if(mode.endsWith('unresponsive'))await page.evaluate(()=>setTimeout(()=>{while(true){ /* renderer travado */ }},0));
  const window=await ctx.app.browserWindow(page);
  if(mode.endsWith('crashed'))await window.evaluate(win=>win.webContents.forcefullyCrashRenderer());
- const closed=ctx.app.waitForEvent('close',{timeout:10000});
- if(mode.startsWith('quit-'))await ctx.app.evaluate(({app})=>{app.removeAllListeners('window-all-closed');app.quit();});
- else await window.evaluate(win=>win.close());
- await closed;ctx.app=null;
+ const requestQuit=mode.startsWith('quit-')
+  ?()=>ctx.app.evaluate(({app})=>{app.removeAllListeners('window-all-closed');app.quit();})
+  :()=>window.evaluate(win=>win.close());
+ await expectCleanExit(ctx,mode,requestQuit);
  assert.equal(fs.existsSync(marker),mode==='error',`${mode}: only pending saves invoke save-state`);
 });
 console.log('close-save-ui: ok (close, quit, idle, rejected save, unresponsive and crashed renderer, quit without window-all-closed fallback)');

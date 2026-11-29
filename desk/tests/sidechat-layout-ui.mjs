@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,screenshotDirectory,setTheme,freezeMotion,resizeWindow} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,screenshotDirectory,setTheme,freezeMotion,resizeWindow,windowWorkArea} from './helpers.mjs';
 import {BAR,measure,assertLayout,near,settle} from './layout-measure.mjs';
 import {layoutStable} from './waits.mjs';
 
@@ -25,9 +25,11 @@ const THEMES=[['light','claro'],['dark','escuro']];
    1440×900 não cabe num MacBook de 1440×900, que oferece 1440×803. Mede a
    área real e mantém 1440 de largura quando ela cabe — as mesmas afirmações,
    no tamanho que a pessoa realmente tem. */
-async function wideSize(app){
- const area=await app.evaluate(({screen})=>screen.getPrimaryDisplay().workAreaSize);
- return [Math.min(1440,area.width),Math.min(900,area.height)];
+async function wideSize(app,page){
+ const area=await windowWorkArea(app,page);
+ // No Mac o frame nativo pode ficar alguns pixels abaixo do topo da área útil (#1).
+ const frameInset=process.platform==='darwin'?8:0;
+ return [Math.min(1440,area.width),Math.min(900,Math.max(MINIMUM[1],area.height-frameInset))];
 }
 async function setSize(app,page,[width,height]){
  await resizeWindow(app,page,width,height);
@@ -130,7 +132,7 @@ async function assertSendAndScope(page,label){
 
 await withArtifacts('lateral-dois-leitores',async ctx=>{
  const {page,errors}=await openDesk(ctx,'lateral-dois',{two:true});
- const WIDE=await wideSize(ctx.app);
+ const WIDE=await wideSize(ctx.app,page);
 
  /* Sem a barra de abas de apoio: o chat lateral abre e fecha pelo cabeçalho. */
  assert.equal(await page.locator('#support-bar').count(),0,'não há mais a barra de abas de apoio');
@@ -249,7 +251,7 @@ await withArtifacts('lateral-dois-leitores',async ctx=>{
 
 await withArtifacts('lateral-um-leitor',async ctx=>{
  const {page,errors}=await openDesk(ctx,'lateral-um',{two:false});
- const WIDE=await wideSize(ctx.app);
+ const WIDE=await wideSize(ctx.app,page);
  assert.equal(await page.locator('#support-bar').count(),0,'sem barra de abas de apoio');
  assert.equal(await page.locator('#support-restore').isHidden(),true,'com um leitor não há faixa de reabrir');
  assert.equal(await page.locator('#support-slot').isHidden(),true,'o layout padrão (um leitor) fica intacto');

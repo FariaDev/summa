@@ -74,14 +74,17 @@ test('closeApp com o app que o teste já fechou não lança',async()=>{
  await closeApp(closed);
 });
 
-test('closeApp solta os cinco stdio do Playwright, não só os três primeiros (#165)',{timeout:20000},async()=>{
+test('closeApp aceita o pedido de fechar a janela e solta os cinco pipes após o exit (#1, #165)',{timeout:20000},async()=>{
  /* O Electron só usa 0–2, mas o Playwright abre cinco pipes; um neto do
     Chromium que sobrevive ao main segura as pontas 3/4 e o teste não sai. */
  const child=spawn(process.execPath,[path.join(FIXTURES,'hold-extra-stdio.mjs')],{stdio:['ignore','pipe','pipe','pipe','pipe']});
  const grandPid=Number(await firstLine(child));
  const app={process:()=>child,evaluate:async()=>{}};
+ let requested=false;
  try{
-  await closeApp(app);
+  await closeApp(app,{requestQuit:async()=>{requested=true;}});
+  assert.ok(requested,'usa o pedido de fechamento do teste em vez de app.quit()');
+  assert.equal(child.exitCode,0,'o processo principal saiu normalmente');
   assert.deepEqual(child.stdio.map((stream,fd)=>fd===0?null:stream?.destroyed),[null,true,true,true,true],'os cinco pipes fecham');
  }finally{
   try{process.kill(grandPid,'SIGKILL');}catch{/* já saiu */}

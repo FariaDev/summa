@@ -146,7 +146,7 @@ function quitTrace(file){
   return lines.slice(-12).join(' | ');
  }catch{return '';}
 }
-export async function closeApp(app,{timeout=15000,ledgerDir=''}={}){
+export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>app.evaluate(({app})=>app.quit())}={}){
  if(!app)return;
  const runtime=ledgerDir||app.mesaRuntime||'';
  const trace=runtime?path.join(runtime,'fechamento.log'):'';
@@ -169,7 +169,7 @@ export async function closeApp(app,{timeout=15000,ledgerDir=''}={}){
  });
  let quitTimer=null;
  const quitSent=Promise.race([
-  app.evaluate(({app})=>app.quit()).then(()=>true,()=>true),
+  requestQuit().then(()=>true,()=>true),
   new Promise(resolve=>{quitTimer=setTimeout(()=>resolve(false),2000);}),
  ]);
  await quitSent;
