@@ -29,11 +29,12 @@ const {imageOnlyPrompt}=require('./src/image-only-send.mjs');
  *   promptImages: import('./types/main-hosts').PromptImages['promptImages'], validPdf: (path: string) => string,
  *   authorizePdfs?: (raw: unknown) => Array<{name: string, path: string, pages: number}>,
  *   assertNoFreeMutation: import('./types/main-hosts').DeskGuards['assertNoFreeMutation'], assertNoNav: import('./types/main-hosts').DeskGuards['assertNoNav'],
- *   warmPdf?: (request: {file: string, first: number}) => unknown}} options
+ *   warmPdf?: (request: {file: string, first: number}) => unknown,
+ *   passivityFacts?: (redo: boolean) => {mtime: number|null, limit: number}|null}} options
  * @returns {{sendText: (text: string, options?: {conversationId?: string}) => Promise<any>}}
  * @example registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav});
  */
-function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav,warmPdf}){
+function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav,warmPdf,passivityFacts=(_redo)=>null}){
  /* OpenCode: o texto do PDF citado sai do caminho do envio. O timer deixa o
     prompt ir primeiro; a leitura cai no cache quando o tutor pedir `ler_pdf`. */
  function warmListedPdfs(list){
@@ -101,11 +102,12 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
   /* Cadernos anexados (a página que o Ambitus manda, no modo mini): o caminho vai escondido ao motor, como no chat lateral; só vale caderno que a Mesa já autorizou. */
   const notebookBlock=notebookNote(payload.notebooks,{allowedXopp,tutorT:(key,args)=>live.languageHost.tutorT(key,args)});
   if(notebookBlock)promptText+='\n\n'+notebookBlock;
-   const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model});
+  const passivity=passivityFacts(payload.passivityRedo===true);
+  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model});
     /* Turno novo do aluno: libera o teto de `salvar_nota` para esta rodada.
        Resultado de cartão (`sendText`) não é turno e não libera. */
     live.studyServices.newStudentTurn?.();}});
-  return delivered;
+  return passivity?{...delivered,passivity}:delivered;
  });
 
  /* Envio de uma mensagem da própria Mesa (resultado de cartão, #92): mesmo

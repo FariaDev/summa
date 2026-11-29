@@ -241,6 +241,7 @@ function usePrompt(id,kind){
  if(!text)return;
  const prompt=$('#prompt');
  if(!prompt)return;
+ window.dispatchEvent(new CustomEvent('desk-review-prompt',{detail:kind}));
  prompt.value=text;
  prompt.focus();
  prompt.setSelectionRange?.(text.length,text.length);

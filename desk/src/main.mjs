@@ -5,6 +5,7 @@ import {icon} from '../icons.mjs';
 import {$,S,toast,toastFailure,conferirAppName,updateCheckButton,applyCaptureAvailability,cancelConnect,connectionState,save,calcHeightPx,studySnapshot,pageRefs,refs,layoutSnapshot,updateContextSummary,sessionTitleOf,applyStudy,applyTheme,applyAccent,ACCENTS,labelBtn,settings,connect,invalidateConnect,loadCourse,switchCourse,supportsCapability,relabelTutorColumn,relabelFreeCourseName,paintComposerSend} from './state.mjs';
 import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySession} from './visible-engines-ui.mjs';
 import {conferir,conferirGeogebra,send,hideQuoteButton,doCompact,openChatSearch,closeChatSearch} from './chat/chat.mjs';
+import {fillPassivitySetting,passivitySettingDirty,saveSettingsFields} from './settings/passivity-settings.mjs';
 import {toggleReferencePanel,selectTab as selectSupportTab,supportState,setOpen as setSupportOpen} from './support.mjs';
 import {openStudyDestination} from './study/study-result-destination.mjs';
 import {studyToolHandlers} from './study/study-tools.mjs';
@@ -393,7 +394,7 @@ const layoutSettingsReady=(async()=>{
  }
 })();
 async function fillSettingsForm(cfg){
- $('#cfg-title').value=cfg.desk?.title||'';
+ $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();
  for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;
  $('#cfg-vault').value=cfg.vaultPath||'';
  $('#cfg-claude').value=cfg.claudePath||'';
@@ -551,7 +552,7 @@ let settingsSaving=false;
 let settingsBaseline='';
 function settingsDirty(){
  if(!$('#settings-dialog')?.open||!settingsBaseline)return false;
- try{return JSON.stringify(readSettingsForm())!==settingsBaseline;}catch{return true;}
+ try{return JSON.stringify(readSettingsForm())!==settingsBaseline||passivitySettingDirty();}catch{return true;}
 }
 function syncSettingsFooter(){
  if(!$('#settings-dialog')?.open)return;
@@ -569,10 +570,9 @@ async function saveSettings(){
   if(!settingsDirty()){$('#settings-dialog').close('ok');return;}
   syncSettingsFooter();
   if(settings.saveBlockedNow())return;
-  const data=await window.desk.saveConfig(readSettingsForm());
+  const data=await saveSettingsFields(readSettingsForm(),settingsBaseline);
   $('#settings-dialog').close('ok');
-  const ready=await adoptSavedConfig(data);
-  if(!data.needsSetup&&!isFirstRun()&&ready)connect().catch(()=>{});
+  if(data&&await adoptSavedConfig(data)&&!data.needsSetup&&!isFirstRun())connect().catch(()=>{});
  }catch(err){
   /* Recusa do main (ex.: a resposta começou entre o clique e o pedido): o
      aviso fica dentro do diálogo, ao lado do Salvar; o diálogo segue aberto. */

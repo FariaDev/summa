@@ -42,9 +42,9 @@ function harness({allowed = new Set(), allowedXopp = new Set()} = {}) {
   return {ipcMain, live, calls, win, appIcon};
 }
 
-test('registra save-state e os dois canais de presets de layout', () => {
+test('registra save-state, os canais de passividade e os dois de presets de layout', () => {
   const {ipcMain} = harness();
-  assert.deepEqual([...ipcMain.handlers.keys()].sort(), ['layout-presets-get', 'layout-presets-save', 'save-state']);
+  assert.deepEqual([...ipcMain.handlers.keys()].sort(), ['layout-presets-get', 'layout-presets-save', 'passivity-dismiss', 'passivity-preference', 'save-state']);
 });
 
 test('save-state filtra PDFs e rotações, guarda só o .xopp autorizado e aplica tema/ícone', async () => {

@@ -4,6 +4,7 @@ import {createLayoutSaver} from './layout-save.mjs';
 import {noteOwnScroll} from './chat/chat-scroll-view.mjs';
 export {distanceFromEnd,revealInChat,applyChatScroll} from './chat/chat-scroll-view.mjs';
 import {showHistory,historyIdentityShown,resetAttachments,restoreAttachments} from './chat/chat.mjs';
+import {setPassivityEnabled,settlePassivity} from './chat/passivity-notice.mjs';
 import {adopt as adoptQueue} from './queue/queue.mjs';
 import {setResumeRecord} from './resume.mjs';
 import {PdfPanel,makePdfDivider,setPdfSplitPct,pdfSplitValue,pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf.mjs';
@@ -636,6 +637,8 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
     conversa): o `fillSessions` avisa na troca de sessão; aqui o escopo também
     mudou para quem congela matéria+sessão (chat lateral/avisos). */
  if(previousCourseId!==S.currentCourseId&&previousSession===S.currentSession)window.dispatchEvent(new Event('desk-conversation-changed'));
+ settlePassivity(false);
+ setPassivityEnabled(data.state.passivityNotice!==false);
  $('#prompt').value=data.state.draft||'';
  paintComposerSend();
  applyTheme(data.state.theme);

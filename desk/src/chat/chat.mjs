@@ -12,6 +12,7 @@ import {tutorNotebooksSnapshot,releaseTutorNotebooks,tutorNotebookFind} from '..
 import {notebookPageImages} from '../notebook-send.mjs';
 import {installQuoteListeners} from './chat-quote.mjs';
 import {conferir} from './chat-conferir.mjs';
+import {markPassivityRedo,startPassivity,settlePassivity} from './passivity-notice.mjs';
 export {conferir};
 import {showDialog,cancelDialogRequest,installDialogListeners} from './chat-dialogs.mjs';
 import {createCardBoard} from './chat-cards.mjs';
@@ -62,9 +63,9 @@ const cardBoard=createCardBoard({
   /* Nota sugerida (#139): só este clique grava em Notas/; o main revalida. */
   noteSave:id=>window.desk.noteCardSave({id}),
  },
- onSending(){turnState.promptArmed=true;setBusy(true);activity(uiMessage('tutor.thinking'));},
+ onSending(card){if(card.kind==='quiz')startPassivity({quiz:true}).resolve({});turnState.promptArmed=true;setBusy(true);activity(uiMessage('tutor.thinking'));},
  onSettled(_card,streaming){turnState.promptArmed=false;setBusy(streaming);if(!streaming)activity('');},
- onFailed(_card,error){turnState.promptArmed=false;setBusy(false);activity('');toast(error||uiMessage('quiz.sendFailed'));},
+ onFailed(_card,error){settlePassivity(false);turnState.promptArmed=false;setBusy(false);activity('');toast(error||uiMessage('quiz.sendFailed'));},
 });
 /* #143: o índice da busca global vai na bolha montada; sem ele o resultado
    abria no fim da conversa. */
@@ -333,7 +334,9 @@ export async function send(text,images,options={}){
   /* A fala do aluno termina aqui: entra na fonte da busca (#122). */
   addChatSearchEntry({text,el:userMessage});
   if(fromComposer&&$('#prompt').value===text)$('#prompt').value='';
-  const result=await window.desk.prompt({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,attemptId});
+  const idea=startPassivity({text,image:attachedImages.length>0});
+  const result=await window.desk.prompt({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,attemptId,passivityRedo:idea.fromReview})
+   .then(result=>{idea.resolve(result?.sent===false?false:result?.passivity??null);return result;},error=>{idea.resolve(false);throw error;});
   if(result?.sent===false){knownNotSent=result.retryable===true;throw Error(result.error||uiMessage('send.refused'));}
   if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);}
   /* `streaming` só libera o composer quando o Pi DISSE que não está no turno.
@@ -383,10 +386,12 @@ export async function conferirGeogebra(){
 }
 installAttachmentListeners();
 installQuoteListeners();
+window.addEventListener('desk-review-prompt',event=>markPassivityRedo(/** @type {CustomEvent} */ (event).detail==='redo'));
 /* Fatos que a fila consulta (via `mayAdvanceQueue` em state.mjs): o
    cancelamento é do turno (some no turno novo / no comando do usuário) e a
    incerteza é da conversa (o host a mantém até outra conversa). */
 window.addEventListener('desk-stop',()=>{
+ settlePassivity(false);
  turnState.stoppedTurn=true;S.turnCancelled=true;if(turnState.turnLog)settleTurn({reason:'stopped'});
  /* Parar é decisão da pessoa: o envio em voo não vira aviso de erro depois.
     Sem a marca, o catch do `send` mostrava "Chamada ao tutor cancelada" e
@@ -667,6 +672,7 @@ window.desk.onEvent(e=>{
      Parar/erro limpam o pendente no `settleTurn`. */
   const unpublishedPreview=!turnState.turnPublished?turnState.turnPreview:null;
   const turnConversation=turnState.turnConversation||S.currentSession;
+  settlePassivity(turnState.turnHadAnswer&&!cancelled&&!failed&&!uncertain);
   settleTurn({reason:cancelled?'stopped':(failed||uncertain?'error':'')});
   setBusy(false);refreshMeter();
   if(!cancelled&&!failed&&!uncertain)window.dispatchEvent(new Event('desk-idle'));
@@ -735,6 +741,7 @@ window.desk.onEvent(e=>{
      auditoria de UI: sem conexão saía no cartão e no aviso). */
   if(!fatal&&!diaryShows)toast(e.message);
   if(fatal){
+   settlePassivity(false);
    if(turnState.turnLog)settleTurn({reason:'error'});
    S.connected=false;connectionState('error','',e.message);setBusy(false);$('#auto-compact').hidden=true;
    /* O turno morreu sem `agent_end`: a fila tenta o que sobrou agora. */

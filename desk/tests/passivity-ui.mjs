@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {captureFixtureEnv,launchDesk,newRuntime,seedCourse,statusOnline,tutorMore,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
+
+await withArtifacts('passivity',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('passivity');
+ const course=seedCourse(runtime,'calc');
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
+ writeDeskJson(runtime,{courseId:'calc'});
+ ctx.app=await launchDesk({runtime,env:captureFixtureEnv(runtime)});
+ const page=await ctx.app.firstWindow();
+ await statusOnline(page);
+ await tutorMore(page,'#more-context').click();
+ await page.locator('#context-dock').waitFor();
+ let turns=0;
+ await page.evaluate(()=>{window.passivityTestTurns=0;window.addEventListener('desk-idle',()=>window.passivityTestTurns++);});
+ const prompt=page.locator('#prompt');
+ const question=page.locator('#exercise-title');
+ const notice=page.locator('#context-dock #context-notice');
+ async function ask(text='e agora?'){
+  await prompt.fill(text);
+  await prompt.press('Enter');
+  await page.waitForFunction(expected=>window.passivityTestTurns===expected,++turns);
+ }
+ async function askFour(){for(let n=0;n<4;n++)await ask();}
+ await askFour();
+ assert.equal(await notice.isHidden(),true,'sem questão ativa não conta');
+ await question.fill('Limites · questão 2');
+ await ask();await ask();await ask();
+ await ask('Eu faria por substituição u = x², faz a conta pra mim');
+ assert.equal(await notice.isHidden(),true,'o método do autor zera a sequência');
+ await ask();await ask();await ask();
+ await page.keyboard.press('ControlOrMeta+Shift+c');
+ await page.locator('#attachments .attachment-remove').first().waitFor();
+ await ask();
+ assert.equal(await notice.isHidden(),true,'a captura do Conferir zera a sequência');
+ await askFour();
+ await notice.waitFor();
+ assert.equal(await notice.getByRole('status').textContent(),'As 4 últimas respostas vieram sem tentativa sua.');
+ assert.equal(await page.locator('#messages #context-notice').count(),0);
+ assert.doesNotMatch(await page.locator('#messages').textContent(),/vieram sem tentativa sua/);
+ assert.equal(await prompt.evaluate(el=>el===document.activeElement),true,'o aviso não rouba foco');
+ await prompt.fill('pode conferir?');
+ await notice.getByRole('button',{name:'Conferir'}).click();
+ await page.waitForFunction(expected=>window.passivityTestTurns===expected,++turns);
+ assert.match(await page.locator('#messages').textContent(),/pode conferir\?/);
+ await notice.getByRole('button',{name:'Dispensar'}).click();
+ await notice.waitFor({state:'hidden'});
+ await askFour();
+ assert.equal(await notice.isHidden(),true,'dispensa cala a sessão');
+ const disk=()=>JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8'));
+ assert.equal(disk().courseStates.calc.passivityDismissals.exercise.raised,false);
+ await page.keyboard.press('Escape');
+ await page.keyboard.press('ControlOrMeta+,');
+ await page.locator('#settings-tab-mesa').click();
+ const toggle=page.locator('#cfg-passivity-notice');
+ assert.equal(await toggle.isChecked(),true);
+ await toggle.uncheck();
+ await page.locator('#settings-save').click();
+ await page.locator('#settings-dialog').waitFor({state:'hidden'});
+ assert.equal(disk().passivityNotice,false);
+ assert.equal(JSON.parse(fs.readFileSync(path.join(runtime,'config.json'),'utf8')).desk?.passivityNotice,undefined);
+});
