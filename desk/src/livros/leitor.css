@@ -1,0 +1,38 @@
+.livros-leitor{position:relative;display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;background:var(--surface)}
+.livros-leitor-cab{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--border)}
+.livros-titulo-livro{min-width:0;margin-inline-end:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.livros-titulo-livro::after{content:"⌄";margin-inline-start:6px;color:var(--muted)}
+.livros-interruptor{display:flex;align-items:center;gap:6px;margin-inline:8px;color:var(--muted);font-size:var(--fs-sm);white-space:nowrap;cursor:pointer}
+.livros-interruptor input{accent-color:var(--accent-fill)}
+.livros-numero,.livros-contagem{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--fs-sm)}
+.livros-vista{flex:1;min-height:0;overflow:auto;padding:24px 32px;background:var(--stage);scrollbar-width:thin}
+.livros-vista:focus{outline:0}
+.livros-vista:focus-visible{outline:1px solid var(--border);outline-offset:-1px}
+.livros-folha{position:relative;width:min(100%,620px);margin:0 auto;outline:1px solid var(--border)}
+.livros-folha canvas{display:block;width:100%;height:auto}
+.livros-velo{position:absolute;backdrop-filter:blur(5px);background:var(--livros-velo);cursor:pointer}
+.livros-velo.is-revealed{opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
+.livros-passo-atual{position:absolute;z-index:1;width:3px;margin-left:-9px;border-radius:var(--r-round);background:var(--accent-paper);pointer-events:none}
+.leitura-livre .livros-velo,.leitura-livre .livros-passo-atual{display:none}
+.livros-leitor-barra{display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 12px;padding:4px;border:1px solid var(--border);border-radius:var(--r-round);background:var(--bg)}
+.livros-leitor-barra[hidden]{display:none}
+.livros-revelar,.livros-perguntar{display:flex;align-items:center;gap:4px;border-radius:var(--r-round)}
+.livros-trilha{display:flex;align-items:center;flex:1;gap:4px;padding-inline:6px}
+.livros-trilha span{position:relative;flex-basis:0;height:4px;border-radius:var(--r-round);overflow:hidden;background:var(--border)}
+.livros-trilha span.is-current{height:6px}
+.livros-trilha i{position:absolute;inset:0 auto 0 0;background:var(--accent-fill)}
+.livros-pop{position:absolute;z-index:2;top:43px;max-height:min(440px,70%);overflow:auto;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-pop)}
+.livros-sumario{left:44px;width:min(340px,calc(100% - 52px))}
+.livros-menu{right:8px}
+.livros-toc-linha{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:32px;text-align:start}
+.livros-toc-linha[aria-current]{border-inline-start-color:var(--accent-fill);background:var(--stage)}
+.livros-toc-marca{color:var(--accent-text);font-size:var(--fs-sm)}
+:root[data-theme="dark"] .pagina-invertida canvas{filter:invert(1) hue-rotate(180deg)}
+:root[data-theme="dark"] .pagina-invertida .livros-velo{background:var(--livros-velo-invertido)}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme]) .pagina-invertida canvas{filter:invert(1) hue-rotate(180deg)}
+ :root:not([data-theme]) .pagina-invertida .livros-velo{background:var(--livros-velo-invertido)}
+}
+@media(prefers-reduced-motion:reduce){
+ .livros-velo.is-revealed{transition:none}
+}

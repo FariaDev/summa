@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const {createReadStream}=require('node:fs');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
+const {criarLeituraHost}=require('./src/livros/leitura-host.cjs');
 
 async function sha256(arquivo) {
  const hash=createHash('sha256');
@@ -52,6 +53,7 @@ async function publicar(pasta,{temporaria,id,indice,capa}) {
  */
 function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  const pasta=path.join(runtime,'livros');
+ const leitor=criarLeituraHost(pasta);
  let ocupado=false;
  /** @type {{temporaria:string,id:string,indice:any,capa:Buffer}|null} */
  let pendente=null;
@@ -119,5 +121,7 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  handle('livros-listar',async()=>({livros:await listarLivros(pasta),pendente:confirmacaoPendente()}));
  handle('livros-importar',importar);
  handle('livros-confirmar',(_sender,id,aceito)=>confirmar(id,aceito));
+ handle('livros-abrir',(_sender,id)=>leitor.abrir(id));
+ handle('livros-salvar-leitura',(_sender,id,leitura)=>leitor.salvar(id,leitura));
 }
 module.exports={registerLivrosHost};

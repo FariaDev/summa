@@ -1,6 +1,7 @@
 // @ts-check
 import {icon} from '../icons.mjs';
 import {t,formatNumber,LANGUAGE_EVENT} from './ui-text.mjs';
+import {abrirLeitor} from './livros/leitor.mjs';
 
 let livros=[],ocupado=false,falha='';
 /** @type {{titulo:string,pagina:number,total:number}|null} */
@@ -9,6 +10,24 @@ let montagem=null;
 let confirmacao=null;
 const shelf=()=>document.querySelector('section#livros-shelf');
 const grid=()=>document.querySelector('#livros-grid');
+/** @type {(()=>void)|null} */
+let fecharLeitor=null;
+
+function voltarEstante(){
+ fecharLeitor?.();fecharLeitor=null;
+ const box=grid();
+ if(box instanceof HTMLElement)box.hidden=false;
+ box?.querySelector('button')?.focus();
+}
+
+function ler(id){
+ const painel=shelf(),box=grid();
+ if(!(painel instanceof HTMLElement)||!(box instanceof HTMLElement)||fecharLeitor)return;
+ box.hidden=true;
+ fecharLeitor=abrirLeitor(painel,id,{voltar:voltarEstante,erro:()=>{
+  falha='livros.erroLeitor';voltarEstante();pintar();
+ }});
+}
 
 function elemento(tag,classe='',texto='') {
  const el=document.createElement(tag);
@@ -50,9 +69,7 @@ function cartao(livro) {
  progresso.append(elemento('span','',livro.secao?t('livros.secao',{secao:livro.secao}):t('livros.inicio')),elemento('span','',formatNumber(0,{style:'percent'})));
  corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',0,100),achados(livro));
  const rodape=elemento('div','livros-card-rodape');
- const continuar=botao(t('livros.continuar'),()=>{},'primary');
- continuar.disabled=true;
- continuar.title=t('livros.leitorDepois');
+ const continuar=botao(t('livros.continuar'),()=>ler(livro.id),'primary');
  rodape.append(continuar,elemento('span','',t('livros.caderno',{count:0})));
  card.append(capa,corpo,rodape);
  return card;
@@ -161,6 +178,11 @@ export function abrirEstante() {
 }
 
 /** Oculta a estante sem interromper uma importação. */
-export function fecharEstante(){const painel=shelf();if(painel)painel.hidden=true;}
+export function fecharEstante(){
+ fecharLeitor?.();fecharLeitor=null;
+ const box=grid(),painel=shelf();
+ if(box instanceof HTMLElement)box.hidden=false;
+ if(painel)painel.hidden=true;
+}
 /** Informa se a estante está à vista. */
 export function estanteAberta(){return shelf()?.hidden===false;}

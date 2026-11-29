@@ -1,0 +1,57 @@
+// GERADO de core/livros.bend por `bun core/build.mjs` — não editar à mão.
+// core/livros.bend
+function run_loop(r) {
+  while (r !== null && typeof r === "object" && r.$ === "$JMP") {
+    r = r.f(r.x);
+  }
+  return r;
+}
+function run_lib(f, n) {
+  return (...a) => a.length < n ? run_lib((...b) => f(...a, ...b), n - a.length) : run_loop(f(...a));
+}
+var $0eff = Object.create(null);
+var io_file_append = new Set;
+function $depois_posicao(_p_0, _q_0, _s_0, _t_0) {
+  const _x_0 = _p_0 > _q_0;
+  const _x_1 = $$Bool_and(_p_0 === _q_0, _s_0 > _t_0);
+  return _x_0 || _x_1;
+}
+function $depois(_novo_0, _anterior_0) {
+  const _p_0 = _novo_0["pagina"];
+  const _s_0 = _novo_0["passo"];
+  const _q_0 = _anterior_0["pagina"];
+  const _t_0 = _anterior_0["passo"];
+  return $depois_posicao(_p_0, _q_0, _s_0, _t_0);
+}
+function $avancar_quando(_muda_0, _anterior_0, _novo_0) {
+  if (_muda_0) {
+    return _novo_0;
+  } else {
+    return _anterior_0;
+  }
+}
+function $avancar(_anterior_0, _novo_0) {
+  return $avancar_quando($$depois(_novo_0, _anterior_0), _anterior_0, _novo_0);
+}
+function $pontoDoChip(_exibido_0) {
+  return _exibido_0;
+}
+function $Bool_and(_a_0, _b_0) {
+  if (!_a_0) {
+    return false;
+  } else {
+    return _b_0;
+  }
+}
+var $$Bool_and = $Bool_and;
+var $$depois = $depois;
+var livros_default = {
+  "depois.posicao": run_lib((a0, a1, a2, a3) => run_loop($depois_posicao(a0, a1, a2, a3)), 4),
+  depois: run_lib((a0, a1) => run_loop($depois(a0, a1)), 2),
+  "avancar.quando": run_lib((a0, a1, a2) => run_loop($avancar_quando(a0, a1, a2)), 3),
+  avancar: run_lib((a0, a1) => run_loop($avancar(a0, a1)), 2),
+  pontoDoChip: run_lib((a0) => run_loop($pontoDoChip(a0)), 1)
+};
+export {
+  livros_default as default
+};
