@@ -87,6 +87,25 @@ test('crase OT1 sobreposta se junta, mas um backtick literal fica intacto (#243)
   assert.equal(pageText([accent, {...base, transform: [10, 0, 0, 10, 220, 707]}]), 'texto: `e');
 });
 
+test('acentos OT1 elevados se juntam à maiúscula no início da linha (#243)', () => {
+  const run = (str, x, y, width) => ({str, width, fontName: 'f1', transform: [9.9626, 0, 0, 9.9626, x, y]});
+  for (const [mark, rest, inset, expected] of [
+    ['`', 'A direita', 1.246, 'À direita'],
+    ['´', 'E assim', 0.9, 'É assim'],
+    ['´', 'Otimo', 1.384, 'Ótimo'],
+    ['˜', 'Angulo', 1.246, 'Ãngulo'],
+  ]) {
+    assert.equal(pageText([
+      run(mark, 133.768 + inset, 697.688, 4.9813),
+      run(rest, 133.768, 695.17, 41.813),
+    ]), expected);
+  }
+  assert.equal(pageText([
+    run('`', 133.768, 695.17, 4.9813),
+    run('Away`', 138.75, 695.17, 24),
+  ]), '`Away`');
+});
+
 test('cedilha OT1 sobreposta à próxima letra não se junta à anterior (#243)', () => {
   const accent = {str: 'fun¸', fontName: 'f1', width: 35, transform: [10, 0, 0, 10, 266, 707]};
   const base = {str: 'c˜ao', fontName: 'f1', transform: [10, 0, 0, 10, 296, 707]};

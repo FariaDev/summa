@@ -18,7 +18,6 @@ const OT1_ACCENT_PAIR = new RegExp(`([${OT1_SPACING_ACCENTS}])(\\p{L})|(\\p{L})�
 
 /** @param {TextRun} accent @param {TextRun} [base] */
 function accentOverlapsBase(accent, base) {
-  // #243: no OT1, a letra sob o acento começa antes do fim do trecho do acento.
   if (accent.hasEOL || !base?.str || accent.fontName !== base.fontName) return false;
   if (!accent.transform || !base.transform || !accent.width) return false;
   const [a, b, , , x, y] = accent.transform;
@@ -27,7 +26,12 @@ function accentOverlapsBase(accent, base) {
   const dx = nextX - x;
   const dy = nextY - y;
   const along = (a * dx + b * dy) / advance;
-  return Math.abs(a * dy - b * dx) < advance * 0.1 && along >= 0 && along < accent.width;
+  const rise = (b * dx - a * dy) / advance;
+  if (Math.abs(rise) < advance * 0.1) return along >= 0 && along < accent.width;
+  // #243: o OT1 eleva a crase isolada sobre a maiúscula, que pode começar à sua esquerda.
+  return accent.str === '`' && /^\p{Lu}/u.test(base.str)
+    && rise > advance * 0.1 && rise < advance * 0.5
+    && along >= -advance * 0.5 && along < accent.width;
 }
 
 /**
