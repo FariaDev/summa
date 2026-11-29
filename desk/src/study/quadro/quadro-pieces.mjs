@@ -1,12 +1,16 @@
 // @ts-check
-import {S} from '../../state.mjs';
+import {S,layoutSnapshot,toast} from '../../state.mjs';
 import {FREE_COURSE_ID} from '../free-study-base.mjs';
 
 /** @typedef {{id: string, version: number, title: string, pieceCallId?: string}} PieceItem */
 /** @type {Map<string, PieceItem>} */
 const pieces=new Map();
-const selection=new Map();
 let session='', open='', pdf='';
+
+function persistSelection(id){
+ if(!session||session!==S.currentSession)return;
+ void window.desk.save({...layoutSnapshot(),quadroPiece:{session,id}}).catch(error=>toast(error.message));
+}
 
 /** Subscribe to confirmed publications for the current Livre conversation.
  * @param {() => void} paint
@@ -18,7 +22,7 @@ export function connectQuadroPieces(paint){
   loadQuadroPieces(S.currentSession,paint);
   pieces.set(item.id,item);
   open=item.id;
-  selection.set(session,open);
+  persistSelection(open);
   paint();
  };
  window.desk.onActivity?.(event=>{
@@ -28,13 +32,13 @@ export function connectQuadroPieces(paint){
 }
 
 /** Load stored piece tabs once per conversation; discard stale replies.
- * @param {string} conversation @param {() => void} paint
+ * @param {string} conversation @param {() => void} paint @param {string} [remembered]
  * @example loadQuadroPieces(sessionId, schedulePaint)
  */
-export function loadQuadroPieces(conversation,paint){
+export function loadQuadroPieces(conversation,paint,remembered=''){
  if(session===conversation)return;
  session=conversation;
- open=selection.get(session)||'';
+ open=remembered.startsWith('act-')?remembered:'';
  pdf='';
  pieces.clear();
  if(!conversation)return;
@@ -54,7 +58,7 @@ export function loadQuadroPieces(conversation,paint){
  */
 export function paintQuadroPieces(panel,pdfTab){
  if(pdfTab!==pdf){
-  if(pdfTab&&pdf){open='';selection.delete(session);}
+  if(pdfTab&&pdf)open='';
   pdf=pdfTab;
  }
  if(!open&&!pdf)open=[...pieces.keys()].at(-1)||'';
@@ -82,6 +86,5 @@ export function paintQuadroPieces(panel,pdfTab){
  */
 export function selectQuadroPiece(id){
  open=pieces.has(id)?id:'';
- if(open)selection.set(session,open);
- else selection.delete(session);
+ persistSelection(open);
 }

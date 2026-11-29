@@ -10,7 +10,7 @@ const [search, tree] = roteiros.map(specRoteiro).map(({peca, alternativeMarkdown
 const revised = {...search, titulo: 'Busca binária revisada', pecaId: '$last'};
 const invalid = {...search, roteiro: 'k => { k.linha(401, "fora"); }'};
 const unstable = {...search, roteiro: 'k => { globalThis.testRun = (globalThis.testRun || 0) + 1; k.linha(1, String(globalThis.testRun)); }'};
-const bigint = {...search, titulo: 'Contagem exata', roteiro: 'k => k.linha(1, "Contagem", {total: 9007199254740993n})'};
+const bigint = {...search, titulo: 'Contagem exata', roteiro: fs.readFileSync(new URL('./fixtures/bigint.roteiro.txt', import.meta.url), 'utf8').trim()};
 const out = screenshotDirectory('criar-peca');
 
 await withArtifacts('criar-peca-ui', async ctx => {
@@ -97,4 +97,22 @@ await withArtifacts('criar-peca-ui', async ctx => {
   await card.frameLocator('iframe').getByRole('heading', {name: tree.titulo}).waitFor();
   assert.equal(await card.evaluate(node => node.classList.contains('activity-fullscreen')), true);
   console.log('criar-peca-ui: PASS — abre na Livre, revisa com estado, recusa roteiros inválidos e abre pelo cartão na matéria.');
+
+  await card.locator('.activity-expand').click();
+  await page.locator('#course-tabs button[data-id="mesa-free"]').click();
+  await enterFree(page);
+  await page.getByRole('tab', {name: revised.titulo}).click();
+  await player.getByRole('heading', {name: revised.titulo}).waitFor();
+  const selectedId = await page.getByRole('tab', {name: revised.titulo}).getAttribute('data-piece-tab');
+  await pollUntil(() => {
+    const state = JSON.parse(fs.readFileSync(path.join(ctx.runtime, 'desk.json'), 'utf8'));
+    return state.quadro?.[`free:${state.free.activeId}`]?.open;
+  }, id => id === selectedId, {what: 'gravar aba ativa do Quadro'});
+  await ctx.app.close();
+  ctx.app = await launchDesk({runtime: ctx.runtime});
+  const reopened = await ctx.app.firstWindow();
+  await enterFree(reopened);
+  assert.equal(await reopened.getByRole('tab', {name: revised.titulo}).getAttribute('aria-selected'), 'true');
+  await reopened.locator('#quadro-piece').frameLocator('iframe').getByRole('heading', {name: revised.titulo}).waitFor();
+  console.log('criar-peca-ui: PASS — reabre a peça selecionada após reiniciar, não a última publicada.');
 });

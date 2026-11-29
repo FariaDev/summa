@@ -50,7 +50,7 @@ function paint(data){
  const reader=S.panels?.[0];
  const path=reader?.path||data.state?.pdfs?.[0]?.path;
  const open=materials.find(material=>material.path===path)?.id||'';
- loadQuadroPieces(S.currentSession||'',schedulePaint);
+ loadQuadroPieces(S.currentSession||'',schedulePaint,workspace.quadroOpen);
  const quadro=piece?paintQuadroPieces(piece,open):{open,tabs:[]};
  if(tabs)renderQuadroTabs(tabs,[...materials,...quadro.tabs],reader,quadro.open,material=>{
   selectQuadroPiece(material.id);
