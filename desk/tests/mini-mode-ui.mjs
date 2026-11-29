@@ -9,13 +9,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {gzipSync} from 'node:zlib';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,seedNativeSession,tinyPdf,statusOnline,resizeWindow,pageWindow,freezeMotion,PLOT_PNG} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,seedNativeSession,tinyPdf,statusOnline,pageWindow,windowWorkArea,freezeMotion,PLOT_PNG} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
 import {pollUntil} from './waits.mjs';
 
 const XML=`<?xml version="1.0" standalone="no"?><xournal version="4"><page width="589" height="845"><background type="solid" color="#ffffffff" style="lined"/><layer><text fn="" size="12" color="#0013ff" font="Sans" x="100" y="100">Primeira</text></layer></page></xournal>`;
 const MINI={width:360,height:480};
 const MARGIN=16;
+const NORMAL_EDGE=8;
 const SHOT=process.env.MINI_MODE_SHOT||'';
 
 /** Os limites da janela da página, lidos do main. */
@@ -40,14 +41,14 @@ await withArtifacts('mini-mode',async ctx=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await statusOnline(page);
  await page.waitForSelector('#messages .message',{timeout:20000});
- await resizeWindow(ctx.app,page,1000,700);
  let win=await pageWindow(ctx.app,page);
- /* No Debian/X11 a barra do sistema pode começar no topo (#1). A janela
-    normal precisa estar na área útil para a saída do mini não a resgatar. */
- const work=await ctx.app.evaluate(({screen},bounds)=>screen.getDisplayMatching(bounds).workArea,await boundsOf(win));
- const expectedNormal={x:work.x+20,y:work.y+24,width:1000,height:700};
- await win.evaluate((bw,{x,y})=>bw.setPosition(x,y),expectedNormal);
- const normal=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,expectedNormal),{timeout:10000,interval:100,what:'a janela normal assentar na área de trabalho em 1000×700'});
+ /* O teste mede a restauração, não o resgate de janela: no Debian a barra
+    pode estar no topo e o macOS pode limitar a altura ao fechar (#1). */
+ const work=await windowWorkArea(ctx.app,page);
+ const width=Math.min(1000,work.width-2*NORMAL_EDGE),height=Math.min(700,work.height-2*NORMAL_EDGE);
+ const expectedNormal={x:work.x+Math.min(20,work.width-width-NORMAL_EDGE),y:work.y+Math.min(24,work.height-height-NORMAL_EDGE),width,height};
+ await win.evaluate((bw,bounds)=>bw.setBounds(bounds),expectedNormal);
+ const normal=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,expectedNormal),{timeout:10000,interval:100,what:`a janela normal assentar em ${width}×${height} dentro da área útil`});
  await freezeMotion(page);
 
  const corner={x:work.x+work.width-MINI.width-MARGIN,y:work.y+work.height-MINI.height-MARGIN,...MINI};

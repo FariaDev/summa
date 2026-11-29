@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,artifactDir,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,freezeMotion,setTheme,resizeWindow,workAreaSize} from './helpers.mjs';
+import {withArtifacts,artifactDir,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,freezeMotion,setTheme,resizeWindow,windowWorkArea} from './helpers.mjs';
 import {layoutStable,pollUntil} from './waits.mjs';
 
 /* Chat lateral solto em janela estreita (#157, Etapa 1): a janela solta com
@@ -116,8 +116,6 @@ await withArtifacts('lateral-solto-estreito',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Cálculo I',path:course}],desk:{pinnedExtensions:false}});
  ctx.app=await launchDesk({runtime});
  const page=await ctx.app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const available=await workAreaSize(ctx.app);
- const SIZES=[[380,Math.min(800,available.height)],[420,Math.min(1000,available.height)]];
  await statusOnline(page);
  await page.waitForSelector('.pdf-panel canvas',{timeout:25000});
  await freezeMotion(page);
@@ -127,10 +125,13 @@ await withArtifacts('lateral-solto-estreito',async ctx=>{
  await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.assistant .sidechat-body')].some(el=>el.textContent.includes('Pitágoras')),undefined,{timeout:30000});
  const dir=artifactDir('lateral-solto-estreito');
  const child=await detachChild(page,ctx.app);
+ const {height}=await windowWorkArea(ctx.app,child);
+ /* O macOS pode descontar parte da moldura nativa ao aceitar `setSize` (#1). */
+ const sizes=[[380,Math.min(800,height-16)],[420,Math.min(1000,height-16)]];
  for(const [theme,tag] of THEMES){
   await setTheme(page,theme);
   await pollUntil(()=>child.evaluate(()=>document.documentElement.dataset.theme||'auto'),v=>v===theme,{timeout:10000,interval:100,what:`o tema ${theme} chegar à filha`});
-  for(const [width,height] of SIZES){
+  for(const [width,height] of sizes){
    const label=`solto-${tag}-${width}x${height}`;
    await resizeWindow(ctx.app,child,width,height);
    await layoutStable(child,'#sidechat',{timeout:10000});

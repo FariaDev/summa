@@ -316,15 +316,15 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
    vir antes na lista e levar o redimensionamento, a medida ou o evento. */
 export const pageWindow=(app,page)=>app.browserWindow(page);
 
-/* Área útil da tela principal, como o macOS entrega ao `setSize` (menu e Dock
-   descontados). Teste de janela baixa pede no máximo isso, senão o sistema
-   encolhe a janela e a medida falha. */
-export async function workAreaSize(app){
- const size=await app.evaluate(({screen})=>{
-  const {workAreaSize}=screen.getPrimaryDisplay();
-  return {width:workAreaSize.width,height:workAreaSize.height};
- });
- return {width:Math.round(size.width),height:Math.round(size.height)};
+/** Área útil (sem barra do sistema/Dock) da tela que contém a janela testada.
+ * @param {import('playwright').ElectronApplication} app
+ * @param {import('playwright').Page} page
+ * @example const work=await windowWorkArea(app,page);
+ */
+export async function windowWorkArea(app,page){
+ const win=await pageWindow(app,page);
+ const bounds=await win.evaluate(bw=>bw.getBounds());
+ return app.evaluate(({screen},rect)=>screen.getDisplayMatching(rect).workArea,bounds);
 }
 
 /* Redimensiona a janela da página (`setSize`; `content:true` usa

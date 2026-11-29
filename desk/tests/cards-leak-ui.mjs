@@ -108,9 +108,12 @@ await withArtifacts('p1-histórico-legado',async ctx=>{
   legacy('card-2','ask_user'),resultOf('card-2'),
   legacy('card-3','AskUserQuestion'),resultOf('card-3'),
  ]);
- writeDeskJson(runtime,{session,courseId:'Calculus I',courseStates:{'Calculus I':{session,sessions:[{path:session,started:1700000000000}]}}});
+ const current=seedNativeSession(runtime,[{role:'assistant',content:[{type:'text',text:'Sessão atual.'}]}],{courseId:'Calculus I'});
+ writeDeskJson(runtime,{session:current,courseId:'Calculus I',courseStates:{'Calculus I':{session:current,sessions:[{path:session,started:1700000000000}]}}});
  const app=ctx.app=await launchDesk({runtime});
  const page=await app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await statusOnline(page);
+ await page.getByText('Sessão atual.',{exact:true}).waitFor({timeout:30000});
  await openSessionById(page,session);
  await assertHidden(page,'legado');
  assert.deepEqual(errors,[]);
