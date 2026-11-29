@@ -132,6 +132,7 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
   }
   function aplicarEntradas() {
     const values = Object.fromEntries(fields.map(([name, input]) => [name, input.value]));
+    if (rec && fields.every(([name]) => values[name] === entradas[name])) return;
     parar();
     try {
       atualizarGravacao(gravar(def, values), values, 0);

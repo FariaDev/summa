@@ -58,6 +58,10 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   await alvo.fill('16');
   await alvo.press('Enter');
   assert.equal(await slider.getAttribute('aria-valuenow'), '1');
+  const {width: scrubWidth, height: scrubHeight} = await slider.boundingBox();
+  await slider.click({position: {x: scrubWidth / (Number(await slider.getAttribute('aria-valuemax')) - 1), y: scrubHeight / 2}});
+  assert.equal(await slider.getAttribute('aria-valuenow'), '2', 'sair da entrada já aplicada não deve desfazer o clique no scrub');
+  console.log('quadro-roteiro-ui: PASS — clicar no scrub após Enter preserva o passo escolhido.');
   await slider.press('End');
   const saved = Number(await slider.getAttribute('aria-valuenow')) - 1;
   await busca.waitForFunction(step => window.mesa.getState()?.passo === step && window.mesa.getState().entradas.alvo === '16', saved);
