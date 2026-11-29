@@ -35,7 +35,8 @@ function menuFactsOf(){
  const panels=Array.isArray(desk.panels)?desk.panels:[];
  return {$:'MenuFacts',twoPanels:panels.length>1,toggle:String(panels[1]?.toggle||''),refVisible:!!S.refVisible,xournal:xournalMenuAvailable(S.appConfig),win32:S.appConfig.platform==='win32',hasXournalPath:!!S.appConfig.xournalPath};
 }
-const tabsHandlers={SelectCourse:e=>selectTab(e.currentTarget.dataset.id),OpenGeoGebra:()=>selectTab('geogebra'),OpenReview:()=>selectTab('review'),OpenLivros:()=>selectTab('livros'),NewCourse:()=>headerActions.openSettings()};
+const LIVROS_TAB_ID='/livros';
+const tabsHandlers={SelectCourse:e=>selectTab(e.currentTarget.dataset.id),OpenGeoGebra:()=>selectTab('geogebra'),OpenReview:()=>selectTab('review'),OpenLivros:()=>selectTab(LIVROS_TAB_ID),NewCourse:()=>headerActions.openSettings()};
 /* As ferramentas de estudo (Buscar estudos, Anotações…) entram aqui quando os
    módulos de domínio montam (`studyToolHandlers`, mais abaixo). */
 /* Preenchido pelo main em `initHeaderTabs` (as ações moram lá). */
@@ -60,7 +61,7 @@ function iconize(root){
    como aba aberta (nenhuma matéria fica ativa). */
 let renderedReviewCount=-1;
 function reviewCount(){return Array.isArray(S.reviewItems)?S.reviewItems.length:0;}
-function activeTabId(){return estanteAberta()?'livros':S.reviewActive?'review':(S.currentCourseId||'');}
+function activeTabId(){return estanteAberta()?LIVROS_TAB_ID:S.reviewActive?'review':(S.currentCourseId||'');}
 /* Abas travadas (resposta, ligação, troca): o fato vem do `setTabsDisabled`
    do estado; antes do primeiro, o que o estado já diz. */
 function tabsLocked(){return typeof S.tabsLocked==='boolean'?S.tabsLocked:!!(S.busy||S.connecting||S.switching);}
@@ -118,7 +119,7 @@ function renderMenus(){
 }
 function selectTab(id){
  if(!id)return;
- if(id==='livros'){
+ if(id===LIVROS_TAB_ID){
   if(!estanteAberta()){deactivateReview();deactivateGeogebra();abrirEstante();markCourseTab(id);}
   return;
  }
@@ -188,7 +189,7 @@ function moveTabFocus(dir){
  const next=tabs[(i+dir+tabs.length)%tabs.length];
  const id=next.dataset.id||'';
  next.focus();
- if(id&&id!=='geogebra'&&id!=='livros')tabFocusId=id;
+ if(id&&id!=='geogebra'&&id!==LIVROS_TAB_ID)tabFocusId=id;
  selectTab(id);
 }
 /* Abas que valem para ⌘⌥←/→ e ⌘1–9: as matérias e o GeoGebra, as que estão à
@@ -225,8 +226,8 @@ function initHeaderTabs({openSettings,syncPaletteField,menu}){
  {const header=document.querySelector('header');if(header&&typeof ResizeObserver==='function')new ResizeObserver(()=>fitTabs()).observe(header);}
  window.addEventListener('desk-tab-marked',event=>{
   const id=/** @type {CustomEvent<{id:string}>} */ (event).detail?.id;
-  if(id!=='livros'&&estanteAberta())fecharEstante();
-  if(id==='livros'||document.querySelector('#livros-tab[tabindex="0"]'))renderTabsView();
+  if(id!==LIVROS_TAB_ID&&estanteAberta())fecharEstante();
+  if(id===LIVROS_TAB_ID||document.querySelector('#livros-tab[tabindex="0"]'))renderTabsView();
   else renderCourseMenu();
  });
  window.addEventListener('desk-tabs-lock',()=>renderTabsView());

@@ -45,6 +45,9 @@ async function barraCompacta(app,page) {
 
 await withArtifacts('livros',async ctx=>{
  const runtime=ctx.runtime=newRuntime('livros'),curso=seedCourse(runtime,'calc'),extra=seedCourse(runtime,'algo');
+ const pastaLivros=path.join(runtime,'Courses','livros');
+ fs.mkdirSync(pastaLivros,{recursive:true});
+ fs.writeFileSync(path.join(pastaLivros,'_state.md'),'# livros\n');
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},
   courses:[{id:'calc',name:'Cálculo I',path:curso},{id:'algo',name:'Algoritmos e Estruturas de Dados',path:extra}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',bounds:{width:1200,height:820}});
@@ -128,5 +131,11 @@ await withArtifacts('livros',async ctx=>{
  await page.getByRole('heading',{name:'Sem marcadores'}).and(page.locator('.livros-card:not(.livros-montagem) h2')).waitFor();
  lerResultado(runtime,semMarcadores);
  assert.equal(fs.readFileSync(path.join(restaurado,'indice.json'),'utf8'),indiceRestaurado,'reimportar restaura os binários sem trocar o índice confirmado');
+ await page.locator('#course-menu .nav-trigger').click();
+ await page.locator('#course-pop [data-id="livros"]').click();
+ await statusOnline(page);
+ assert.equal(await page.locator('#livros-shelf').isVisible(),false,'matéria descoberta fecha a estante');
+ await page.waitForFunction(()=>document.querySelector('#course-tabs [data-id="livros"][aria-selected="true"]'));
+ assert.equal(await page.locator('#livros-tab').getAttribute('aria-selected'),'false');
 });
 console.log('livros-ui: PASS — estante, importação, hash, rasterização e confirmação sem marcadores');

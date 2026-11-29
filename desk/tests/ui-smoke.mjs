@@ -779,7 +779,7 @@ await withArtifacts('tabs',async ctx=>{
  await page.locator('#course-tabs button[data-id="A"]').focus();
  await page.keyboard.press('ArrowRight');
  await page.waitForFunction(()=>{const t=document.querySelector('#course-tabs button[data-id="B"]');return document.activeElement===t&&t.classList.contains('active');},{timeout:15000});
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['mesa-free','-1',false],['A','-1',false],['B','0',true],['geogebra','-1',false],['livros','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['mesa-free','-1',false],['A','-1',false],['B','0',true],['geogebra','-1',false],['/livros','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
  /* #42: durante a ligação a matéria atual fica livre e as outras travam (a seta
     pula as travadas); espera o tutor ligar antes de voltar com a seta. */
  await statusOnline(page);

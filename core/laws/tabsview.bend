@@ -84,7 +84,7 @@ law tabs_ggb_desativa_caderno:
     == [T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(True{}, False{}), T.livrosTab(False{})] : List<&2, V.ViewNode>}
 
 law tabs_livros_ativo_depois_do_ggb:
-  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "livros", "A", False{}, True{}, "0")
+  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "/livros", "A", False{}, True{}, "0")
     == [ T.tabNode("A", "Matéria A", False{}, False{})
        , T.newTab(), T.tabSep(), T.reviewTab("0", False{})
        , T.ggbTab(False{}, True{}), T.livrosTab(True{})

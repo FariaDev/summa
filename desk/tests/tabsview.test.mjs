@@ -94,11 +94,17 @@ test('paridade: árvore do Bend × renderTabs antigo (aleatório)',()=>{
 });
 
 test('Livros vem depois de GeoGebra e é a única aba selecionada quando a estante abre',()=>{
- const abas=nodes(core.courseTabsAt(list(tab('mat','Matéria')),'livros','mat',false,true,'0')).map(attrs);
- assert.deepEqual(abas.map(a=>a['data-id']||a.id||''),['mat','new-tab','','review','geogebra','livros']);
- assert.deepEqual(abas.filter(a=>a['aria-selected']==='true').map(a=>a['data-id']),['livros']);
+ const abas=nodes(core.courseTabsAt(list(tab('mat','Matéria')),'/livros','mat',false,true,'0')).map(attrs);
+ assert.deepEqual(abas.map(a=>a['data-id']||a.id||''),['mat','new-tab','','review','geogebra','/livros']);
+ assert.deepEqual(abas.filter(a=>a['aria-selected']==='true').map(a=>a['data-id']),['/livros']);
  const livros=abas.at(-1);
  assert.equal(livros['data-icon'],'bookshelf');
  assert.equal(livros.tabindex,'0');
  assert.equal(livros.disabled,undefined);
+});
+
+test('uma matéria chamada livros não ativa a estante',()=>{
+ const abas=nodes(core.courseTabsAt(list(tab('livros','Matéria')),'livros','livros',false,false,'0')).map(attrs);
+ assert.deepEqual(abas.filter(a=>a['aria-selected']==='true').map(a=>a['data-id']),['livros']);
+ assert.equal(abas.find(a=>a.id==='livros-tab')['aria-selected'],'false');
 });
