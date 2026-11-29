@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {expect} from '@playwright/test';
+import conversas from '../src/agents/conversations.cjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,DESK} from './helpers.mjs';
@@ -14,9 +16,9 @@ await withArtifacts('livros-tutor',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarLivroPdf({paginas:9}));
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
+ const launch=()=>launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
   LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-livros-fake.mjs'),FAKE_CLAUDE_LOG:log,FAKE_LIVROS_RESULT:mcp}});
- const page=await app.firstWindow();
+ const app=ctx.app=await launch(),page=await app.firstWindow();
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);
  await page.locator('#livros-tab').click();
@@ -117,5 +119,39 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect(semAnexo).toBeVisible();
  await expect(semAnexo.locator('img')).toHaveCount(0);
  assert.deepEqual(turnos().map(turno=>turno.images),[1,0]);
+ await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
+ await campo.fill('[claude:stall]');
+ await tutor.getByRole('button',{name:'Enviar'}).click();
+ const id=createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex');
+ const arquivoVinculo=path.join(runtime,'livros',id,'tutor.json');
+ const vinculo=()=>JSON.parse(fs.readFileSync(arquivoVinculo,'utf8'));
+ const antigo=vinculo(),descriptor=conversas.descriptorPath(runtime,antigo.id,antigo.engine);
+ await expect.poll(()=>conversas.readClaudeConversation(descriptor,{runtime})?.delivery?.status).toBe('accepted');
+ await app.close();
+
+ const reaberto=ctx.app=await launch(),novaPagina=await reaberto.firstWindow();
+ await statusOnline(novaPagina);
+ await novaPagina.locator('#livros-tab').click();
+ await novaPagina.getByRole('button',{name:'Continuar'}).click();
+ const novoTutor=novaPagina.getByRole('complementary',{name:'Tutor do livro'}),novoCampo=novoTutor.getByRole('textbox');
+ const novaSessao=novoTutor.getByRole('button',{name:'Nova sessão'});
+ await expect(novoTutor.getByRole('log')).toContainText('O que acontece na página 6?');
+ await expect(novoTutor.getByText('Há uma entrega incerta nesta sessão', {exact:false})).toBeVisible();
+ await novoCampo.fill('Não reenviar');
+ await expect(novoTutor.getByRole('button',{name:'Enviar'})).toBeDisabled();
+ const totalAntes=turnos().length;
+ novaPagina.once('dialog',dialog=>dialog.dismiss());
+ await novaSessao.click();
+ assert.equal(vinculo().id,antigo.id);
+ novaPagina.once('dialog',dialog=>dialog.accept());
+ await novaSessao.click();
+ await expect(novaSessao).toBeHidden();
+ await expect(novoCampo).toBeEmpty();
+ assert.notEqual(vinculo().id,antigo.id);
+ assert.equal(conversas.readClaudeConversation(descriptor,{runtime})?.delivery?.status,'uncertain');
+ assert.equal(turnos().length,totalAntes,'não reenvia a pergunta incerta');
+ await novoCampo.fill('Pergunta na nova sessão.');
+ await novoTutor.getByRole('button',{name:'Enviar'}).click();
+ await expect(novoTutor.getByRole('log')).toContainText('Pergunta na nova sessão.');
 });
 console.log('livros-tutor: PASS — página 6 lida, página 7 recusada, sumário e recorte, sem envio pelo chip');

@@ -78,15 +78,17 @@ export function montarTutorLivro(layout,id,titulo,signal){
  const chip=no('button','livros-tutor-chip'),remover=botao(t('livros.tutor.remover'),'close');
  const campo=no('textarea'),rodape=no('div','livros-tutor-rodape'),motor=no('span','livros-tutor-motor');
  const erro=no('p','livros-tutor-erro'),enviar=botao(t('livros.tutor.enviar'),'arrowUp','livros-tutor-enviar primary');
+ const aviso=no('p','livros-tutor-erro'),novo=no('button');
  const parar=botao(t('livros.tutor.parar'),'square'),mensagemErro=()=>mostrarErro(t('livros.tutor.erro'));
  /** @type {Contexto|null} */
  let ponto=null;
- let ocupado=false,enviando=false,parando=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
+ let ocupado=false,incerto=false,enviando=false,parando=false,renovando=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
  tutor.setAttribute('aria-label',t('livros.tutor.nome'));chat.setAttribute('role','log');
  erro.setAttribute('role','status');campo.rows=2;campo.maxLength=16000;chip.type='button';enviar.type='submit';
+ aviso.setAttribute('role','status');novo.type='button';
  pop.hidden=true;linha.hidden=true;parar.hidden=true;chip.setAttribute('aria-expanded','false');
  head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(motor,parar,enviar);
- form.append(pop,linha,campo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
+ form.append(pop,linha,campo,aviso,novo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
  installMessageLinks(chat);
  function mostrarErro(valor){erro.textContent=valor?text(valor):'';erro.hidden=!valor;}
  function popAberto(aberto){pop.hidden=!aberto;chip.setAttribute('aria-expanded',String(aberto));}
@@ -95,13 +97,15 @@ export function montarTutorLivro(layout,id,titulo,signal){
   remover.setAttribute('aria-label',t('livros.tutor.remover'));
   if(!ponto)popAberto(false);
   campo.placeholder=t('livros.tutor.pergunta');campo.setAttribute('aria-label',campo.placeholder);
-  enviar.disabled=ocupado||enviando||!campo.value.trim();parar.hidden=!(ocupado||enviando);parar.disabled=parando;
+  enviar.disabled=ocupado||enviando||incerto||renovando||!campo.value.trim();parar.hidden=!(ocupado||enviando);parar.disabled=parando;
+  aviso.hidden=novo.hidden=!incerto;aviso.textContent=t('tutor.uncertainDelivery');novo.textContent=t('header.newSession');
+  novo.disabled=ocupado||enviando||renovando;
   const {capitulo,secao}=localAtual,pg='p. '+formatNumber(paginaAtual);
   subtitulo.textContent=capitulo?t('livros.tutor.local',{capitulo:formatNumber(capitulo),pagina:[secao,pg].filter(Boolean).join(' · ')}):pg;
  }
  function mostrar(state){
   if(signal.aborted)return;
-  dados=state;ocupado=state.ocupado;motor.textContent=state.engine==='claude'?'Claude':state.engine==='opencode'?'OpenCode':'';
+  dados=state;ocupado=state.ocupado;incerto=state.incerto;motor.textContent=state.engine==='claude'?'Claude':state.engine==='opencode'?'OpenCode':'';
   historico(chat,state.mensagens);if(state.erro)mostrarErro(state.erro);atualizar();
  }
  const unsubscribe=window.desk.onLivrosTutor(({id:alvo,state})=>{if(alvo===id)mostrar(state);});
@@ -123,7 +127,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  form.onsubmit=async e=>{
   e.preventDefault();
   const pergunta=campo.value.trim(),anexo=ponto;
-  if(!pergunta||ocupado||enviando)return;
+  if(!pergunta||ocupado||enviando||incerto||renovando)return;
   enviando=true;mostrarErro('');atualizar();
   try{
    const state=await window.desk.livrosTutorEnviar(id,{text:pergunta,ponto:anexo&&{pagina:anexo.pagina,passo:anexo.passo,recorte:anexo.recorte}});
@@ -133,6 +137,16 @@ export function montarTutorLivro(layout,id,titulo,signal){
    if(ponto===anexo)ponto=null;
   }catch(error){if(!signal.aborted&&!parando)mostrarErro(error?.message||t('livros.tutor.erro'));}
   finally{enviando=false;if(!signal.aborted)atualizar();}
+ };
+ novo.onclick=async()=>{
+  if(novo.disabled||!confirm(t('sidechat.confirmNewUncertain')))return;
+  renovando=true;atualizar();
+  try{
+   mostrar(await window.desk.livrosTutorAbrir(id,{fresh:true}));
+   if(signal.aborted)return;
+   campo.value='';ponto=null;mostrarErro('');campo.focus();
+  }catch{if(!signal.aborted)mensagemErro();}
+  finally{renovando=false;if(!signal.aborted)atualizar();}
  };
  parar.onclick=async()=>{
   parando=true;atualizar();
