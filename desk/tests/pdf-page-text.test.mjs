@@ -91,7 +91,7 @@ test('fontes matemáticas pelo nome PDF, com subconjuntos, e caracteres Unicode 
   const mathFonts = [
     'CMMI10', 'CMSY8', 'CMBSY10', 'MSAM10', 'MSBM10', 'EUFM10', 'EUSM10', 'RSFS10',
     'LMMath', 'Latin Modern Math', 'STIXTwoMath-Regular', 'Cambria Math', 'XITS Math',
-    'TeX Gyre Pagella Math', 'Symbol', 'MT Extra',
+    'TeX Gyre Pagella Math', 'TeXGyreTermesMath',
   ];
   const countsIn = (name, str) => mathGlyphCounts(
     [{fontName: 'g_d0_f1', str}],
@@ -100,7 +100,7 @@ test('fontes matemáticas pelo nome PDF, com subconjuntos, e caracteres Unicode 
   for (const font of mathFonts) {
     assert.deepEqual(countsIn(font, 'X α'), {mathGlyphs: 2, cmexGlyphs: 0}, font);
   }
-  assert.deepEqual(countsIn('CMR10', '∫∑∏√≤≥≠→∞α'), {mathGlyphs: 10, cmexGlyphs: 0});
+  assert.deepEqual(countsIn('CMR10', '∫∑∏√≤≥≠→∞α'), {mathGlyphs: 9, cmexGlyphs: 0});
   assert.deepEqual(countsIn('SymbolicText', 'Página de texto.'), {mathGlyphs: 0, cmexGlyphs: 0});
   const body = 'texto '.repeat(100);
   const cmex = countsIn('CMEX10', 'Z');
@@ -108,6 +108,21 @@ test('fontes matemáticas pelo nome PDF, com subconjuntos, e caracteres Unicode 
   assert.equal(kindFromCounts(body, 0, 0, cmex), 'formula');
   assert.equal(kindFromCounts(body, 0, 0, countsIn('CMMI10', 'X'.repeat(FORMULA_MATH_GLYPHS - 1))), 'text');
   assert.equal(kindFromCounts(body, 0, 0, countsIn('CMMI10', 'X'.repeat(FORMULA_MATH_GLYPHS))), 'formula');
+});
+
+test('listas em Symbol e prosa grega em fonte de texto não pedem imagem (#243)', () => {
+  const names = new Map([
+    ['symbol', {name: 'Symbol'}], ['mt', {name: 'MT Extra'}], ['text', {name: 'TimesNewRomanPSMT'}],
+  ]);
+  const bullets = '• \uf0b7 '.repeat(FORMULA_MATH_GLYPHS);
+  const prose = 'Μια ελληνική σελίδα κειμένου';
+  const plain = mathGlyphCounts([{fontName: 'symbol', str: bullets}, {fontName: 'text', str: prose}], names);
+  assert.deepEqual(plain, {mathGlyphs: 0, cmexGlyphs: 0});
+  assert.equal(kindFromCounts(bullets + prose, 0, 0, plain), 'text');
+  for (const fontName of ['symbol', 'mt']) {
+    const mixed = mathGlyphCounts([{fontName, str: 'X • \uf0b7 α∫→'}], names);
+    assert.deepEqual(mixed, {mathGlyphs: 3, cmexGlyphs: 0});
+  }
 });
 
 test('nomes Type 1 do Latin Modern contam fontes de extensão como CMEX (#243)', () => {

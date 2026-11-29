@@ -5,9 +5,11 @@ const MATH_EXTENSION_FONT = /^(?:CMEX|LMMATHEXTENSION)\d*$/;
 const MATH_FONTS = [
   /^(?:CMMIB?|CMSY|CMBSY|MSAM|MSBM|EUFM|EUSM|RSFS)\d*$/,
   /^LMMATH(?:(?:ITALIC|SYMBOLS)\d*)?$/,
-  /^(?:LATINMODERNMATH|STIX[A-Z0-9]*MATH|CAMBRIAMATH|XITSMATH|TEXGYRE[A-Z]+MATH|SYMBOL(?:MT)?|MTEXTRA)$/,
+  /^(?:LATINMODERNMATH|STIX[A-Z0-9]*MATH|CAMBRIAMATH|XITSMATH|TEXGYRE[A-Z]+MATH)$/,
 ];
-const MATH_CHAR = /\p{Math}|(?=\p{Script=Greek})\p{L}/u;
+const MIXED_SYMBOL_FONT = /^(?:SYMBOL(?:MT)?|MTEXTRA)$/;
+const MATH_CHAR = /\p{Math}/u;
+const GREEK_LETTER = /(?=\p{Script=Greek})\p{L}/u;
 const OT1_SPACING_ACCENTS = '´`ˆ˜¨ˇ˘˙˚˝';
 const OT1_COMBINING_ACCENTS = '\u0301\u0300\u0302\u0303\u0308\u030c\u0306\u0307\u030a\u030b';
 const OT1_ACCENT_PAIR = new RegExp(`([${OT1_SPACING_ACCENTS}])(\\p{L})|(\\p{L})¸`, 'gu');
@@ -57,7 +59,15 @@ function pageText(items) {
 function mathFontKind(name) {
   const family = name.replace(/^[A-Z]{6}\+/, '').replace(/[-,]Regular$/i, '').replace(/[\s-]/g, '').toUpperCase();
   if (MATH_EXTENSION_FONT.test(family)) return 'cmex';
+  if (MIXED_SYMBOL_FONT.test(family)) return 'symbol';
   return MATH_FONTS.some((font) => font.test(family)) ? 'math' : '';
+}
+
+/** @param {string} char @param {ReturnType<typeof mathFontKind>} kind */
+function isMathGlyph(char, kind) {
+  if (kind === 'cmex' || kind === 'math') return true;
+  if (kind === 'symbol') return MATH_CHAR.test(char) || GREEK_LETTER.test(char);
+  return (char.codePointAt(0) ?? 0) > 127 && MATH_CHAR.test(char) && !GREEK_LETTER.test(char);
 }
 
 /**
@@ -66,7 +76,7 @@ function mathFontKind(name) {
  * @param {Array<{str?: string, fontName?: string}>} items
  * @param {{has: (id: string) => boolean, get: (id: string) => {name?: string}}} [fonts] commonObjs, depois de getOperatorList()
  * @returns {{mathGlyphs: number, cmexGlyphs: number}}
- * @example mathGlyphCounts([{str: 'α≤2'}]) // {mathGlyphs: 2, cmexGlyphs: 0}
+ * @example mathGlyphCounts([{str: 'α≤2'}]) // {mathGlyphs: 1, cmexGlyphs: 0}
  */
 function mathGlyphCounts(items, fonts) {
   const kinds = new Map();
@@ -82,7 +92,7 @@ function mathGlyphCounts(items, fonts) {
     for (const char of str) {
       if (!/\S/u.test(char)) continue;
       if (kind === 'cmex') cmexGlyphs += 1;
-      if (kind || ((char.codePointAt(0) ?? 0) > 127 && MATH_CHAR.test(char))) mathGlyphs += 1;
+      if (isMathGlyph(char, kind)) mathGlyphs += 1;
     }
   }
   return {mathGlyphs, cmexGlyphs};
