@@ -19,6 +19,7 @@ const {message} = require('./src/i18n.mjs');
  *   noteTurns?: ReturnType<typeof import('./src/study-data/note-turn-cap.cjs').createNoteTurnCap>,
  *   scope?: () => {courseId: string, conversation: string, freeSessionId: string},
  *   freeId?: string,
+ *   passivityFacts?: ReturnType<typeof import('./passivity-host.cjs').createPassivityFacts>,
  *   appendLog?: import('./types/host-deps').AppendLog}} options
  * @returns {{show: (scope: {conversationId: string}, raw: {kind?: unknown, args?: unknown}) => object,
  *   suggestNote: (scope: {conversationId: string}, raw: {titulo?: unknown, conteudo?: unknown}) => object,
@@ -27,11 +28,16 @@ const {message} = require('./src/i18n.mjs');
  *   conclude: (id: string) => Promise<object>}}
  * @example const cardHost = createCardHost({ipcMain, runtime, live, emit, sendText, writeNote});
  */
-function createCardHost({ipcMain, runtime, live, emit, sendText, writeNote = null, noteTurns, scope = null, freeId = '', appendLog = () => {}}) {
+function createCardHost({ipcMain, runtime, live, emit, sendText, writeNote = null, noteTurns, scope = null, freeId = '', passivityFacts, appendLog = () => {}}) {
   /* O main passa o MESMO `noteTurns` do `studyServices`: `newStudentTurn` abre
      o turno para a sugestão, e o clique "Guardar" (que também passa por aqui)
      não mexe na conta. */
-  const cards = createCardSession({runtime, conversation: () => String(live.session || ''), sendText, writeNote, noteTurns, emit, appendLog});
+  const cards = createCardSession({runtime, conversation: () => String(live.session || ''), sendText, writeNote, noteTurns, appendLog, emit(payload) {
+    const event = /** @type {{type?: string, card?: {kind?: string}}} */ (payload);
+    if (passivityFacts && event.type === 'sending' && event.card?.kind === 'quiz') {
+      emit({...payload, passivity: {exercise: passivityFacts(false), reviewRedo: passivityFacts(true)}});
+    } else emit(payload);
+  }});
 
   function show(scope, raw) {
     return cards.show(raw, String(scope?.conversationId || ''));

@@ -63,7 +63,13 @@ const cardBoard=createCardBoard({
   /* Nota sugerida (#139): só este clique grava em Notas/; o main revalida. */
   noteSave:id=>window.desk.noteCardSave({id}),
  },
- onSending(card){if(card.kind==='quiz')startPassivity({quiz:true}).resolve({});turnState.promptArmed=true;setBusy(true);activity(uiMessage('tutor.thinking'));},
+ onSending(card,passivity){
+  if(card.kind==='quiz'){
+   const pending=startPassivity({quiz:Array.isArray(card.answer?.selected)&&card.answer.selected.length>0});
+   pending.resolve(passivity?.[pending.fromReview?'reviewRedo':'exercise']??null);
+  }
+  turnState.promptArmed=true;setBusy(true);activity(uiMessage('tutor.thinking'));
+ },
  onSettled(_card,streaming){turnState.promptArmed=false;setBusy(streaming);if(!streaming)activity('');},
  onFailed(_card,error){settlePassivity(false);turnState.promptArmed=false;setBusy(false);activity('');toast(error||uiMessage('quiz.sendFailed'));},
 });
