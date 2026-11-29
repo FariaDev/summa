@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
 import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow,pageWindow
@@ -155,6 +156,27 @@ await withArtifacts('about',async ctx=>{
  assert.match(await page.locator('#about-update').textContent(),/91 de 216 MB/);
  assert.ok(near((await measure(page)).strip.height,44,1),'andamento mantém a altura da faixa');
  await page.locator('#about-dialog .dialog-close').click();
+ await ctx.app.evaluate(({ipcMain})=>{
+  globalThis.updatePanelGgbStates=[];
+  ipcMain.removeHandler('ggb-view');
+  ipcMain.handle('ggb-view',(_event,{covered})=>{globalThis.updatePanelGgbStates.push(covered);});
+ });
+ await page.evaluate(async()=>{(await import('./src/state.mjs')).S.ggbActive=true;});
+ const waitForGgb=async covered=>{
+  for(let attempt=0;attempt<25;attempt++){
+   const last=await ctx.app.evaluate(()=>globalThis.updatePanelGgbStates.at(-1));
+   if(last===covered)return;
+   await delay(80);
+  }
+  assert.fail(`o painel de atualização deve deixar covered=${covered} no GeoGebra`);
+ };
+ await page.locator('#update-notice').click();
+ await page.waitForSelector('#update-panel:popover-open');
+ await waitForGgb(true);
+ await page.keyboard.press('Escape');
+ await page.waitForSelector('#update-panel:popover-open',{state:'hidden'});
+ await waitForGgb(false);
+ await page.evaluate(async()=>{(await import('./src/state.mjs')).S.ggbActive=false;});
  await page.locator('#update-notice').click();
  await page.waitForSelector('#update-panel:popover-open');
  assert.match(await page.locator('#update-panel-bytes').textContent(),/91 de 216 MB/);
