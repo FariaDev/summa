@@ -3,7 +3,7 @@ import {icon} from '../../icons.mjs';
 import {t,text,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {markup,hydrateMathIn} from '../markdown.mjs';
 
-/** @typedef {{pagina:number,passo:number,capitulo:number,secao:string,trecho:string,recorte:string,leuAte:{pagina:number,passo:number}}} Contexto */
+/** @typedef {{pagina:number,passo:number,total:number,capitulo:number,secao:string,trecho:string,recorte:string,leuAte:{pagina:number,passo:number}}} Contexto */
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);
@@ -19,9 +19,15 @@ function botao(rotulo,svg,classe='icon-btn'){
 
 const pontoTexto=({pagina,passo})=>t('livros.tutor.chip',{pagina:formatNumber(pagina),passo:formatNumber(passo)});
 
+function miniatura(ponto){
+ const imagem=no('img','livros-tutor-miniatura');
+ imagem.src=ponto.recorte;imagem.alt='';
+ return [imagem,document.createTextNode(pontoTexto(ponto))];
+}
+
 function painelDoChip(titulo,ponto){
  const dl=no('dl'),imagem=no('img');
- const posicao=pontoTexto(ponto);
+ const posicao=t('livros.tutor.passoTotal',{ponto:pontoTexto(ponto),total:formatNumber(ponto.total)});
  const onde=ponto.capitulo?(ponto.secao?t('livros.tutor.onde',{capitulo:ponto.capitulo,secao:ponto.secao,ponto:posicao}):
   t('livros.tutor.local',{capitulo:ponto.capitulo,pagina:posicao})):posicao;
  imagem.src=ponto.recorte;imagem.alt=t('livros.tutor.recorte');
@@ -45,7 +51,14 @@ function historico(chat,mensagens){
    ultimo=m.capitulo;
   }
   const fala=no('div','livros-tutor-fala livros-tutor-'+m.role);
-  if(m.role==='assistant')fala.innerHTML=markup(m.text,false);else fala.textContent=m.text;
+  if(m.role==='assistant')fala.innerHTML=markup(m.text,false);
+  else{
+   if(m.anexo){
+    const chip=no('div','livros-tutor-chip livros-tutor-chip-enviado');
+    chip.append(...miniatura(m.anexo));fala.append(chip);
+   }
+   fala.append(no('div','',m.text));
+  }
   nos.push(fala);
  }
  chat.replaceChildren(...nos);
@@ -61,7 +74,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  const tutor=no('aside','livros-tutor'),head=no('header','livros-tutor-head');
  const subtitulo=no('div','livros-tutor-local'),chat=no('div','livros-tutor-chat'),form=no('form','livros-tutor-form');
  const pop=no('div','livros-pop livros-tutor-pop'),linha=no('div','livros-tutor-chips');
- const chip=no('button','livros-tutor-chip'),remover=botao(t('livros.tutor.remover'),'x');
+ const chip=no('button','livros-tutor-chip'),remover=botao(t('livros.tutor.remover'),'close');
  const campo=no('textarea'),rodape=no('div','livros-tutor-rodape'),motor=no('span','livros-tutor-motor');
  const erro=no('p','livros-tutor-erro'),enviar=botao(t('livros.tutor.enviar'),'arrowUp','livros-tutor-enviar primary');
  const parar=botao(t('livros.tutor.parar'),'square'),mensagemErro=()=>mostrarErro(t('livros.tutor.erro'));
@@ -76,7 +89,8 @@ export function montarTutorLivro(layout,id,titulo,signal){
  function mostrarErro(valor){erro.textContent=valor?text(valor):'';erro.hidden=!valor;}
  function popAberto(aberto){pop.hidden=!aberto;chip.setAttribute('aria-expanded',String(aberto));}
  function atualizar(){
-  linha.hidden=!ponto;chip.textContent=ponto?pontoTexto(ponto):'';
+  linha.hidden=!ponto;chip.replaceChildren(...(ponto?miniatura(ponto):[]));
+  remover.setAttribute('aria-label',t('livros.tutor.remover'));
   if(!ponto)popAberto(false);
   campo.placeholder=t('livros.tutor.pergunta');campo.setAttribute('aria-label',campo.placeholder);
   enviar.disabled=ocupado||enviando||!campo.value.trim();parar.hidden=!ocupado;

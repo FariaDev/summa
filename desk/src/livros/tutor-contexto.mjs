@@ -18,10 +18,12 @@ export function localDoLivro(secoes,pagina){
 /**
  * Embala contexto no turno do motor, sem mostrá-lo na bolha do aluno.
  * @param {string} pergunta @param {number} capitulo @param {string} contexto
+ * @param {{pagina:number,passo:number}} [ponto]
  * @example turnoDoLivro('Por quê?',1,'p. 6');
  */
-export function turnoDoLivro(pergunta,capitulo,contexto){
- return '[[mesa-livro:'+capitulo+':'+pergunta.length+']]\n'+pergunta+'\n\n'+contexto;
+export function turnoDoLivro(pergunta,capitulo,contexto,ponto){
+ const anexo=ponto?':'+ponto.pagina+':'+ponto.passo:'';
+ return '[[mesa-livro:'+capitulo+':'+pergunta.length+anexo+']]\n'+pergunta+'\n\n'+contexto;
 }
 
 /**
@@ -30,7 +32,9 @@ export function turnoDoLivro(pergunta,capitulo,contexto){
  * @example falaDoLivro(turnoDoLivro('Por quê?',1,'p. 6'));
  */
 export function falaDoLivro(text){
- const prefixo=/^\[\[mesa-livro:(\d+):(\d+)\]\]\n/.exec(text);
+ const prefixo=/^\[\[mesa-livro:(\d+):(\d+)(?::(\d+):(\d+))?\]\]\n/.exec(text);
  if(!prefixo)return {capitulo:0,text};
- return {capitulo:Number(prefixo[1]),text:text.slice(prefixo[0].length,prefixo[0].length+Number(prefixo[2]))};
+ const [,capitulo,tamanho,pagina,passo]=prefixo,inicio=prefixo[0].length;
+ return {capitulo:Number(capitulo),text:text.slice(inicio,inicio+Number(tamanho)),
+  ...(pagina&&passo?{ponto:{pagina:Number(pagina),passo:Number(passo)}}:{})};
 }

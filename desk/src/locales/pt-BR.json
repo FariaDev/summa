@@ -2720,6 +2720,7 @@
   "livros.tutor.divisor": "{data} · Cap. {capitulo}",
   "livros.tutor.hoje": "Hoje",
   "livros.tutor.chip": "p. {pagina} · passo {passo}",
+  "livros.tutor.passoTotal": "{ponto} de {total}",
   "livros.tutor.local": "Cap. {capitulo} · {pagina}",
   "livros.tutor.onde": "Cap. {capitulo} › {secao} · {ponto}",
   "livros.tutor.pacote": "Vai com a mensagem",

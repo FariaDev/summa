@@ -4,13 +4,21 @@
 const path=require('node:path');
 const {readJson,atomicWrite}=require('../../json-file.cjs');
 const conversas=require('../agents/conversations.cjs');
+const {resolveImageParts}=require('../agents/conversation-attachments.cjs');
 const {message}=require('../i18n.mjs');
 const {localDoLivro,turnoDoLivro,falaDoLivro}=require('./tutor-contexto.mjs');
 const {abrirIndiceTutor}=require('./tutor-leitura.cjs');
 
 const textoDaFala=m=>(m?.content||[]).filter(p=>p.type==='text').map(p=>p.text).join('\n');
-const falas=list=>list.filter(m=>m.role==='user'||m.role==='assistant').map(m=>({role:m.role,
- ...(m.role==='user'?falaDoLivro(textoDaFala(m)):{text:textoDaFala(m)}),timestamp:m.timestamp})).filter(m=>m.text);
+function falas(list,options){
+ return list.filter(m=>m.role==='user'||m.role==='assistant').map(m=>{
+  const fala={role:m.role,text:textoDaFala(m),timestamp:m.timestamp};
+  if(m.role!=='user')return fala;
+  const {ponto,...aluno}=falaDoLivro(fala.text);
+  const imagem=ponto&&resolveImageParts(m.content,options)[0];
+  return {...fala,...aluno,...(imagem?.data?{anexo:{...ponto,recorte:'data:'+imagem.mimeType+';base64,'+imagem.data}}:{})};
+ }).filter(m=>m.text);
+}
 
 /**
  * Registra sessões nativas contínuas, separadas das conversas das matérias.
@@ -24,7 +32,10 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
  const enviando=new Set();
  const nome=id=>'livro:'+id;
  const registro=file=>conversas.readClaudeConversation(file,{runtime});
- const estado=(file,canal)=>({engine:registro(file)?.engine,mensagens:falas(canal?.messages()??registro(file)?.messages??[]),ocupado:!!canal?.isBusy()});
+ const estado=(file,canal)=>{
+  const record=registro(file);
+  return {engine:record?.engine,mensagens:falas(canal?.messages()??record?.messages??[],{runtime,descriptor:file}),ocupado:!!canal?.isBusy()};
+ };
  function vinculo(id,criar){
   const file=path.join(runtime,'livros',id,'tutor.json');
   const salvo=readJson(file);
@@ -41,11 +52,14 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
  }
  function canalDoLivro(id,descriptor){
   if(canais.has(id))return canais.get(id);
-  const onEvent=e=>{
-   if(!['message_end','agent_start','agent_settled','desk_error'].includes(e.type))return;
+  const notificar=e=>{
    const canal=canais.get(id);
    emit(id,{...estado(descriptor,canal),
     ...(e.type==='desk_error'?{erro:e.message}:{})});
+  };
+  const onEvent=e=>{
+   if(e.type==='agent_settled')queueMicrotask(()=>notificar(e));
+   else if(['message_end','agent_start','desk_error'].includes(e.type))notificar(e);
   };
   const canal=connect({id,descriptor,engine:registro(descriptor)?.engine,onEvent});
   canais.set(id,canal);
@@ -78,7 +92,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   }
   const file=vinculo(id,true),canal=canalDoLivro(id,file);
   if(canal.isBusy())throw Error(message('livros.tutor.ocupado'));
-  await canal.prompt({text:turnoDoLivro(pergunta,local.capitulo,contexto),images});
+  await canal.prompt({text:turnoDoLivro(pergunta,local.capitulo,contexto,ponto),images});
   return estado(file,canal);
  }
  handle('livros-tutor-enviar',async(id,leitura,payload)=>{

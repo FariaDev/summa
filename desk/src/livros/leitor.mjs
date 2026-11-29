@@ -204,7 +204,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
    const recorte=folha.recorte(passo);
    if(!recorte)return;
    const trecho=paginas.get(pagina)?.filter(b=>b.passo===passo).map(b=>b.texto).filter(Boolean).join('\n')||'';
-   tutor.anexar({...pontoExibido(pagina,passo),...localDoLivro(indice.secoes,pagina),trecho,recorte,leuAte});
+   tutor.anexar({...pontoExibido(pagina,passo),...localDoLivro(indice.secoes,pagina),trecho,recorte,leuAte,total:totais[pagina]});
   };
   c.vista.addEventListener('scroll',marcarVisivel,{signal});
   const dimensoes=new ResizeObserver(marcarVisivel);

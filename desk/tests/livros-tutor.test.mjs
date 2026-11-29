@@ -54,6 +54,8 @@ test('o capítulo do ponto exibido e a pergunta original sobrevivem ao históric
  const text='E a próxima linha?\nPor quê?';
  assert.deepEqual(falaDoLivro(turnoDoLivro(text,2,'Contexto que não aparece no histórico')),{capitulo:2,text});
  assert.deepEqual(falaDoLivro(text),{capitulo:0,text});
+ const ponto={pagina:6,passo:1};
+ assert.deepEqual(falaDoLivro(turnoDoLivro(text,2,'Recorte em anexo',ponto)),{capitulo:2,text,ponto});
 });
 
 async function fakePublicar(){throw Error('A leitura não deveria publicar atividade');}
