@@ -294,10 +294,7 @@ export function layoutSnapshot(){return {draft:$('#prompt').value,study:studySna
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
    fila tem o "Enviar agora" da própria faixa. O estado de Parar não muda. */
 /** @example if (composerHasDraft()) sendDraft(); */
-export function composerHasDraft(){
- const text=$('#prompt')?.value||'';
- return Boolean(String(text).trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount());
-}
+export function composerHasDraft(){return Boolean($('#prompt')?.value.trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount());}
 export function paintComposerSend(){
  const send=$('#send');
  if(!send)return;
