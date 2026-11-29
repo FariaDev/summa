@@ -117,6 +117,9 @@ await withArtifacts('livros-leitor',async ctx=>{
  await page.getByRole('button',{name:'Próxima página'}).click();
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
  await page.getByRole('button',{name:'Voltar à estante'}).click();
+ const progresso=page.getByRole('progressbar',{name:'Progresso de leitura'});
+ await expect.poll(()=>progresso.evaluate(el=>el.position)).toBeGreaterThan(0);
+ await expect(page.locator('.livros-meta')).toContainText('Cap. 1 · Arrays');
  await page.reload();
  await statusOnline(page);
  await setTheme(page,'dark');

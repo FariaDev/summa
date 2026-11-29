@@ -2672,7 +2672,7 @@
   "livros.figuras": "Figures",
   "livros.respostas": "Answer pages",
   "livros.semTexto": "Pages without text",
-  "livros.secao": "Ch. 1 · {secao}",
+  "livros.secao": "Ch. {capitulo} · {secao}",
   "livros.inicio": "Start of the book",
   "livros.leitura": "Reading progress",
   "livros.continuar": "Continue",

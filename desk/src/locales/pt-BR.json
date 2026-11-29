@@ -2672,7 +2672,7 @@
   "livros.figuras": "Figuras",
   "livros.respostas": "Páginas de respostas",
   "livros.semTexto": "Páginas sem texto",
-  "livros.secao": "Cap. 1 · {secao}",
+  "livros.secao": "Cap. {capitulo} · {secao}",
   "livros.inicio": "Início do livro",
   "livros.leitura": "Progresso de leitura",
   "livros.continuar": "Continuar",

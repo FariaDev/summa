@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const {createReadStream}=require('node:fs');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
-const {criarLeituraHost}=require('./src/livros/leitura-host.cjs');
+const {criarLeituraHost,resumoLeitura}=require('./src/livros/leitura-host.cjs');
 
 async function sha256(arquivo) {
  const hash=createHash('sha256');
@@ -12,13 +12,11 @@ async function sha256(arquivo) {
  return hash.digest('hex');
 }
 
-function resumo(id,indice,capa) {
- const capitulo=indice.secoes.findIndex(s=>s.nivel===1);
- const secao=indice.secoes[capitulo+1];
+function resumo(dir,id,indice,capa) {
  return {id,titulo:indice.titulo,capa:'data:image/png;base64,'+capa.toString('base64'),paginas:indice.paginas,
   capitulos:indice.capitulos,blocos:indice.blocos.length,figuras:indice.figuras,semTexto:indice.semTexto.length,
   paginasRespostas:indice.paginasRespostas.length,origemSumario:indice.origemSumario,
-  secao:secao?.nivel>1?secao.titulo:indice.secoes[capitulo]?.titulo};
+  ...resumoLeitura(dir,indice)};
 }
 
 async function lerIndice(dir) {
@@ -29,7 +27,7 @@ async function lerLivro(pasta,id) {
  const dir=path.join(pasta,id);
  const [indice,capa,pdf]=await Promise.all([lerIndice(dir),fs.readFile(path.join(dir,'capa.png')),fs.stat(path.join(dir,'livro.pdf'))]);
  if(!pdf.isFile())return null;
- return resumo(id,indice,capa);
+ return resumo(dir,id,indice,capa);
 }
 
 async function listarLivros(pasta) {
@@ -43,7 +41,7 @@ async function publicar(pasta,{temporaria,id,indice,capa}) {
  await Promise.all([fs.writeFile(path.join(temporaria,'indice.json'),JSON.stringify(indice)+'\n'),
   fs.writeFile(path.join(temporaria,'capa.png'),capa)]);
  await fs.rename(temporaria,path.join(pasta,id));
- return resumo(id,indice,capa);
+ return resumo(path.join(pasta,id),id,indice,capa);
 }
 
 /**
@@ -87,7 +85,7 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
     await fs.writeFile(path.join(temporaria,'capa.png'),imagem);
     await fs.rename(arquivo,path.join(dir,'livro.pdf'));
     await fs.rename(path.join(temporaria,'capa.png'),path.join(dir,'capa.png'));
-    return {estado:'concluido',livro:resumo(id,restaurado,imagem)};
+    return {estado:'concluido',livro:resumo(dir,id,restaurado,imagem)};
    }
    const candidato={temporaria,id,indice:{...indice,titulo},capa:imagem};
    if(indice.origemSumario!=='titulos')return {estado:'concluido',livro:await publicar(pasta,candidato)};

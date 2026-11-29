@@ -15,6 +15,33 @@ function normalizar(dados,total,passos) {
   inverter:dados?.inverter===true,ativa:dados?.ativa!==false};
 }
 
+function passosPorPagina(indice) {
+ const passos=new Map();
+ for(const b of indice.blocos)passos.set(b.pagina,Math.max(passos.get(b.pagina)||0,b.passo));
+ return passos;
+}
+
+/**
+ * Resume o cursor aberto e a fração dos passos já lidos.
+ * @param {string} dir @param {{paginas:number,blocos:Array<{pagina:number,passo:number}>,secoes:Array<{pagina:number,nivel:number,titulo:string}>}} indice
+ * @example resumoLeitura(pastaDoLivro,indice);
+ */
+function resumoLeitura(dir,indice) {
+ const passos=passosPorPagina(indice);
+ const {pagina,leuAte}=normalizar(readJson(path.join(dir,'leitura.json')),indice.paginas,passos);
+ let total=0,lidos=leuAte.passo,capitulo=0,secao='';
+ for(const [p,n] of passos){
+  total+=n;
+  if(p<leuAte.pagina)lidos+=n;
+ }
+ for(const s of [...indice.secoes].sort((a,b)=>a.pagina-b.pagina)){
+  if(s.pagina>pagina)break;
+  if(s.nivel===1)capitulo++;
+  if(capitulo)secao=s.titulo;
+ }
+ return {progresso:total?lidos/total:0,capitulo,secao};
+}
+
 /**
  * Abre somente livros importados; salva o cursor e o ponto máximo por livro.
  * @param {string} pasta pasta de livros do runtime
@@ -27,8 +54,7 @@ function criarLeituraHost(pasta) {
   const dir=path.join(pasta,id),arquivo=path.join(dir,'livro.pdf'),indiceFile=path.join(dir,'indice.json');
   if(!(await fs.lstat(dir)).isDirectory()||!(await fs.lstat(arquivo)).isFile()||!(await fs.lstat(indiceFile)).isFile())throw Error('livros: livro inválido');
   const [pdf,json]=await Promise.all([fs.readFile(arquivo),fs.readFile(indiceFile,'utf8')]);
-  const indice=JSON.parse(json),passos=new Map(),total=indice.paginas;
-  for(const b of indice.blocos)passos.set(b.pagina,Math.max(passos.get(b.pagina)||0,b.passo));
+  const indice=JSON.parse(json),passos=passosPorPagina(indice),total=indice.paginas;
   const file=path.join(dir,'leitura.json');
   abertos.set(id,{file,total,passos});
   return {pdf,indice,leitura:normalizar(readJson(file),total,passos)};
@@ -46,4 +72,4 @@ function criarLeituraHost(pasta) {
  }
  return {abrir,salvar};
 }
-module.exports={criarLeituraHost};
+module.exports={criarLeituraHost,resumoLeitura};

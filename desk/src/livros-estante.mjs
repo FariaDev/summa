@@ -18,6 +18,7 @@ function voltarEstante(){
  const box=grid();
  if(box instanceof HTMLElement)box.hidden=false;
  box?.querySelector('button')?.focus();
+ void atualizarEstante();
 }
 
 function ler(id){
@@ -66,8 +67,9 @@ function cartao(livro) {
  capa.alt='';
  const corpo=elemento('div','livros-card-corpo');
  const progresso=elemento('div','livros-meta');
- progresso.append(elemento('span','',livro.secao?t('livros.secao',{secao:livro.secao}):t('livros.inicio')),elemento('span','',formatNumber(0,{style:'percent'})));
- corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',0,100),achados(livro));
+ progresso.append(elemento('span','',livro.secao?t('livros.secao',{capitulo:formatNumber(livro.capitulo),secao:livro.secao}):t('livros.inicio')),
+  elemento('span','',formatNumber(livro.progresso,{style:'percent'})));
+ corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
  const rodape=elemento('div','livros-card-rodape');
  const continuar=botao(t('livros.continuar'),()=>ler(livro.id),'primary');
  rodape.append(continuar,elemento('span','',t('livros.caderno',{count:0})));
@@ -133,12 +135,18 @@ function aplicarResultado(resultado) {
 
 function restaurarEstante({livros:lista,pendente}) {
  if(ocupado||confirmacao)return;
+ const box=grid(),foco=box?.contains(document.activeElement);
  livros=lista;
  if(pendente){
   confirmacao=pendente;
   montagem={titulo:pendente.titulo,pagina:0,total:0};
  }
  pintar();
+ if(foco)box?.querySelector('button')?.focus();
+}
+
+function atualizarEstante(){
+ return window.desk.livrosListar().then(restaurarEstante).catch(()=>{falha='livros.erroEstante';pintar();});
 }
 
 async function comImportacao(acao) {
@@ -174,7 +182,7 @@ export function abrirEstante() {
  }
  painel.hidden=false;
  pintar();
- window.desk.livrosListar().then(restaurarEstante).catch(()=>{falha='livros.erroEstante';pintar();});
+ void atualizarEstante();
 }
 
 /** Oculta a estante sem interromper uma importação. */
