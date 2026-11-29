@@ -1,5 +1,6 @@
 // @ts-check
 import {$} from './state.mjs';
+import {parseMessage} from './i18n.mjs';
 import {formatNumber,t,text} from './ui-text.mjs';
 
 const updateSteps=['update.stepDownload','update.stepVerify','update.stepRestart'];
@@ -71,7 +72,8 @@ export function updateProgressLabels({status,version,received=0,declared=0,reaso
   percent,bytes,
   download:bytes?t('update.downloadPercent',{download,percent}):download,
   detail:seconds>0?t('update.downloadEta',{download:detail,seconds}):detail,
-  failure:status==='failed'&&bytes&&received<declared?t('update.failureAt',{bytes,reason:translatedReason}):translatedReason,
+  failure:status==='failed'&&bytes&&received>0&&received<declared&&parseMessage(reason)?.key==='update.failureConnection'
+   ?t('update.failureAt',{bytes}):translatedReason,
  };
 }
 

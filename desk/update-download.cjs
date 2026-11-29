@@ -5,6 +5,10 @@ const fs=require('node:fs');
 
 /** @typedef {{signal?:AbortSignal,onProgress?:(bytes:{received:number,declared:number})=>void,onVerify?:()=>void|Promise<void>}} ReleaseDownloadOptions */
 
+function connectionError(cause){
+ return Object.assign(Error(cause instanceof Error?cause.message:String(cause),{cause}),{code:'UPDATE_CONNECTION'});
+}
+
 /**
  * Grava um stream com teto de bytes e SHA-256 incremental.
  * @param {{response:Response,partial:string,maxBytes:number,fsImpl?:typeof fs} & ReleaseDownloadOptions} input
@@ -23,7 +27,7 @@ async function downloadReleaseFile({response,partial,maxBytes,fsImpl=fs,signal,o
   signal?.addEventListener('abort',abort,{once:true});
   try{
    for(;;){
-    const {done,value}=await reader.read();
+    const {done,value}=await reader.read().catch(cause=>{throw connectionError(cause);});
     signal?.throwIfAborted();
     if(done)break;
     bytes+=value.length;
@@ -53,6 +57,7 @@ async function downloadReleaseFile({response,partial,maxBytes,fsImpl=fs,signal,o
  */
 function fetchReleaseFile(url,signal){
  const timeout=AbortSignal.timeout(30*60*1000);
- return fetch(url,{headers:{'user-agent':'summa'},signal:signal?AbortSignal.any([signal,timeout]):timeout});
+ return fetch(url,{headers:{'user-agent':'summa'},signal:signal?AbortSignal.any([signal,timeout]):timeout})
+  .catch(cause=>{throw connectionError(cause);});
 }
 module.exports={downloadReleaseFile,fetchReleaseFile};

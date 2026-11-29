@@ -10,12 +10,29 @@ import {fakeAboutUpdate} from './fake-about-update.mjs';
 
 installDom();
 const {resultStateOf, updateStateOf, refreshMesaUpdate, aboutHandlers} = await import('../src/about-update.mjs');
+const {updateProgressLabels} = await import('../src/update-progress-ui.mjs');
+const {renderAboutUpdate} = await import('../src/dialogs.mjs');
 
 function renderedText(node){
   return [node.textContent,...node.children.map(renderedText)].join(' ');
 }
 
 function renderedNodes(node){return [node,...node.children.flatMap(renderedNodes)];}
+
+test('falhas de rede e assinatura mostram só o motivo curto e a garantia',()=>{
+ const progress={status:'failed',version:'1.4.4',received:36e6,declared:137e6};
+ const box=document.querySelector('#about-update');
+ box.replaceChildren=function(...children){this.children=children;};
+ for(const [key,expected] of [
+  ['update.failureConnection','A conexão caiu em 36 de 137 MB.'],
+  ['update.failureSignature','A assinatura da atualização não confere.'],
+ ]){
+  const {failure}=updateProgressLabels({...progress,reason:message(key)},0);
+  renderAboutUpdate({$:'UpdateTransferFailed',reason:failure},aboutHandlers);
+  assert.equal(renderedText(box).replace(/\s+/g,' ').trim(),
+   `! Atualização não concluída · ${expected} Nada foi trocado. Tentar de novo`);
+ }
+});
 
 test('refresh automático conserva recuperação e botão explícito permite tentar de novo', async () => {
  for(const status of ['recovered','failed']){

@@ -5,7 +5,7 @@ const crypto=require('node:crypto');
 const fs=require('node:fs');
 const {semverParse}=require('./updater-core.cjs');
 const {causeText,invalidValue}=require('./src/error-detail.mjs');
-const {createI18n,message:uiMsg}=require('./src/i18n.mjs');
+const {createI18n}=require('./src/i18n.mjs');
 const ptCatalog=require('./src/locales/pt-BR.json');
 
 /* Atualização assinada (#80): o release publica um manifesto com versão,
@@ -15,7 +15,7 @@ const ptCatalog=require('./src/locales/pt-BR.json');
    O `reason` do update viaja como texto puro para o Sobre (como em
    updater-files.cjs): traduzimos aqui, na fonte, e não vazamos caminho pessoal. */
 const REFUSED=createI18n({catalogs:{'pt-BR':ptCatalog,en:ptCatalog},language:'pt-BR'}).t;
-function refuse(key,args){return Object.assign(Error(REFUSED(key,args)),{updateReason:uiMsg(key,args)});}
+function refuse(key,args){return Object.assign(Error(REFUSED(key,args)),{updateReason:key});}
 
 const PLACEHOLDER_MARK='PLACEHOLDER';
 const MANIFEST_MAX_BYTES=64*1024;

@@ -9,6 +9,7 @@ import {fakeIpcMain,fakeShell} from './fake-electron-shell.mjs';
 import {tempDir} from './temp-dir.mjs';
 import {fakeReleaseDownload} from './fake-release-download.mjs';
 import {setTimeout as delay} from 'node:timers/promises';
+import {parseMessage} from '../src/i18n.mjs';
 
 const require=createRequire(import.meta.url);
 const image=require('../linux-appimage-update.cjs');
@@ -54,13 +55,32 @@ test('download em blocos é medido pelo manifesto; cancelar ou perder a rede lim
   }else{
    stream.fail();
    assert.match((await outcome).message,/connection reset/);
-   assert.equal(ipcMain.invoke('update-progress-state').status,'failed');
+   const failure=ipcMain.invoke('update-progress-state');
+   assert.equal(failure.status,'failed');
+   assert.equal(parseMessage(failure.reason).key,'update.failureConnection');
+   assert.equal(failure.received,9);
+   assert.ok(fake.calls.some(call=>call.category==='update'&&call.line.includes('connection reset')));
    assert.deepEqual(await ipcMain.invoke('update-restart'),{ok:false});
   }
   assert.deepEqual(fs.readdirSync(dir),['Summa.AppImage']);
   assert.equal(fs.readFileSync(appImage,'utf8'),'original');
   assert.equal(fs.existsSync(path.join(runtime,'update.lock')),false);
  }
+});
+
+test('assinatura recusada publica motivo curto e conserva o diagnóstico no log',async()=>{
+ const runtime=tempDir('summa-signature-runtime-'),ipcMain=fakeIpcMain();
+ const release=makeSignedRelease({version:'1.3.4',appImage:bytes,signatureBytes:Buffer.from('YWJjZA==')});
+ const fake=fakeAppImageHost(image);
+ fake.appImageUpdate.prepareAppImageUpdate=options=>image.prepareAppImageUpdate({
+  ...options,publicKey:release.publicKey,fetchBuffer:release.fetchBuffer,
+ });
+ updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:release.version}});
+ registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env});
+ await assert.rejects(ipcMain.invoke('update-apply'),/assinatura.*chave pública/);
+ assert.equal(parseMessage(ipcMain.invoke('update-progress-state').reason).key,'update.failureSignature');
+ assert.ok(fake.calls.some(call=>call.category==='update'&&call.line.includes('chave pública')));
+ assert.deepEqual(await ipcMain.invoke('update-restart'),{ok:false});
 });
 
 test('AppImage que sai antes de pronto rejeita e restaura bytes originais sem fechar a Mesa',async()=>{

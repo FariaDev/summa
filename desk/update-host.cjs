@@ -114,8 +114,13 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   const target=win();
   if(target&&!target.isDestroyed())target.webContents.send('update-progress',updateProgress);
  }
- function failureReason(error){
-  return error?.updateReason||error?.cause?.updateReason||causeText(error);
+ function publishFailure(target,error,bytes={},fallback='update.failurePrepare'){
+  const detail=error?.cause??error;
+  const refusal=error?.updateReason??detail?.updateReason;
+  const key=refusal==='err.update.signatureInvalid'?'update.failureSignature':
+   detail?.code==='UPDATE_CONNECTION'?'update.failureConnection':fallback;
+  appendLog('update',causeText(error));
+  publishProgress('failed',target,{...bytes,reason:uiMsg(key)});
  }
  function progressCallbacks(target){
   let last=-Infinity;
@@ -133,7 +138,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
     // #244: o hash já foi acumulado durante o download; a conferência precisa aparecer antes de "Pronta".
     await delay(450);
    },
-   failure(error){publishProgress('failed',target,{...bytes,reason:failureReason(error)});},
+   failure(error){publishFailure(target,error,bytes);},
   };
  }
  function cancelDmg(){
@@ -248,7 +253,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
    if(nativeKind==='installer')return await applyWithInstaller(ready);
    return await applyWithDmg(ready);
   }catch(error){
-   publishProgress('failed',ready.target,{reason:failureReason(error)});
+   publishFailure(ready.target,error,{},'update.failureRestart');
    throw error;
   }
  });
