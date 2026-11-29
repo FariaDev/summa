@@ -42,14 +42,15 @@ await withArtifacts('mini-mode',async ctx=>{
  await page.waitForSelector('#messages .message',{timeout:20000});
  await resizeWindow(ctx.app,page,1000,700);
  let win=await pageWindow(ctx.app,page);
- await win.evaluate(bw=>bw.setPosition(20,24));
+ /* No Debian/X11 a barra do sistema pode começar no topo (#1). A janela
+    normal precisa estar na área útil para a saída do mini não a resgatar. */
+ const work=await ctx.app.evaluate(({screen},bounds)=>screen.getDisplayMatching(bounds).workArea,await boundsOf(win));
+ const expectedNormal={x:work.x+20,y:work.y+24,width:1000,height:700};
+ await win.evaluate((bw,{x,y})=>bw.setPosition(x,y),expectedNormal);
+ const normal=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,expectedNormal),{timeout:10000,interval:100,what:'a janela normal assentar na área de trabalho em 1000×700'});
  await freezeMotion(page);
 
- /* A área de trabalho da tela onde a janela está: o canto do mini sai dela. */
- const work=await ctx.app.evaluate(({screen},bounds)=>screen.getDisplayMatching(bounds).workArea,await boundsOf(win));
  const corner={x:work.x+work.width-MINI.width-MARGIN,y:work.y+work.height-MINI.height-MARGIN,...MINI};
- const normal=await pollUntil(()=>boundsOf(win),b=>b.width===1000&&b.height===700,{timeout:10000,interval:100,what:'a janela normal assentar em 1000×700'});
- assert.equal(normal.x,20);
  const inMini=()=>page.evaluate(()=>document.body.classList.contains('mini-mode'));
  const waitMini=value=>page.waitForFunction(want=>document.body.classList.contains('mini-mode')===want,value,{timeout:10000});
 
