@@ -194,11 +194,15 @@ export function abrirLeitor(painel,id,{voltar,erro}){
   document.addEventListener('pointerdown',e=>{
    if(!(e.target instanceof Node)||[c.sumario,c.menu,c.titulo,c.mais].some(el=>el.contains(e.target)))return;
    pop(null);
-  },{signal});
-  window.addEventListener(LANGUAGE_EVENT,()=>pintar(),{signal});
-  window.addEventListener('keydown',e=>{
-   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
-   if(e.key==='Escape'&&(!c.sumario.hidden||!c.menu.hidden)){pop(null);return;}
+ },{signal});
+ window.addEventListener(LANGUAGE_EVENT,()=>pintar(),{signal});
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]'))return;
+  const gatilho=!c.sumario.hidden?c.titulo:!c.menu.hidden?c.mais:null;
+  if(gatilho){pop(null);gatilho.focus();}
+ },{signal});
+ window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
    if(!ativa||!c.sumario.hidden||!c.menu.hidden||!(e.target instanceof HTMLElement)||e.target.closest('input,textarea,[contenteditable]'))return;
    if(e.key==='ArrowDown'||(e.key===' '&&!e.target.closest('button'))){e.preventDefault();revelar();}
    if(e.key==='PageDown'){

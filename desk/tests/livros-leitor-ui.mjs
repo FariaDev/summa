@@ -11,6 +11,21 @@ const evidence=process.env.LIVROS_LEITOR_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png')});};
 const assentar=page=>page.locator('.livros-folha').evaluate(el=>Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished)));
 
+async function fecharSemCancelar(page,pop){
+ const parar=await page.evaluateHandle(async()=>{
+  const {S}=await import('./src/state.mjs');
+  let cancelado=false;
+  const ouvir=()=>{cancelado=true;};
+  window.addEventListener('desk-stop',ouvir);
+  S.busy=true;
+  return ()=>{S.busy=false;window.removeEventListener('desk-stop',ouvir);return cancelado;};
+ });
+ await page.keyboard.press('Escape');
+ assert.equal(await parar.evaluate(encerrar=>encerrar()),false,'Esc não cancela o turno com popover de Livros aberto');
+ await parar.dispose();
+ assert.ok(await page.locator(pop).isHidden(),'Esc fecha o popover de Livros');
+}
+
 async function medir(page,modo){
  const medido=await page.evaluate(()=>{
   const folha=document.querySelector('.livros-folha').getBoundingClientRect();
@@ -74,10 +89,12 @@ await withArtifacts('livros-leitor',async ctx=>{
  await page.locator('.livros-toc-linha[aria-current]').waitFor();
  assert.match(await page.locator('.livros-toc-linha[aria-current]').getAttribute('title'),/página 2, passo 2/);
  await shot(page,'04-sumario');
- await page.keyboard.press('Escape');
+ await fecharSemCancelar(page,'.livros-sumario');
  await setTheme(page,'dark');
  await medir(page,'escura');
  await shot(page,'03-cortina-escura');
+ await page.getByRole('button',{name:'Mais opções do livro'}).click();
+ await fecharSemCancelar(page,'.livros-menu');
  await page.getByRole('button',{name:'Mais opções do livro'}).click();
  await page.getByRole('button',{name:'Inverter página'}).click();
  assert.equal(await canvas.evaluate(el=>getComputedStyle(el).filter),'invert(1) hue-rotate(180deg)');
