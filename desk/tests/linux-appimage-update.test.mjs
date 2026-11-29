@@ -104,6 +104,34 @@ test('reiniciar recusa AppImage trocado depois de pronto, mesmo com o mesmo tama
  assert.equal(fake.calls.some(call=>['swap','relaunch','quit'].includes(call)),false);
 });
 
+test('sair durante a reconferência do AppImage descarta o pacote e libera o lock sem aplicar',async()=>{
+ const dir=tempDir('summa-image-quit-'),runtime=tempDir('summa-image-runtime-');
+ const appImage=path.join(dir,'Summa.AppImage'),file=path.join(dir,'.new.part');
+ fs.writeFileSync(appImage,'original');fs.writeFileSync(file,bytes);
+ const fake=fakeAppImageHost(image),ipcMain=fakeIpcMain();
+ const verification=Promise.withResolvers();
+ let willQuit;
+ fake.app.on=(name,listener)=>{if(name==='will-quit')willQuit=listener;};
+ fake.appImageUpdate.prepareAppImageUpdate=async()=>({file,verify:()=>verification.promise});
+ updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'1.3.4'}});
+ registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
+ await ipcMain.invoke('update-apply');
+ const restarting=ipcMain.invoke('update-restart');
+ const lockFile=path.join(runtime,'update.lock');
+ assert.equal(fs.existsSync(lockFile),true);
+ let prevented=false;
+ willQuit({preventDefault:()=>{prevented=true;}});
+ assert.equal(prevented,true,'sair antes da limpeza deixaria o lock no disco');
+ assert.equal(fake.calls.includes('quit'),false);
+ verification.resolve();
+ assert.deepEqual(await restarting,{ok:false});
+ assert.equal(fs.existsSync(lockFile),false);
+ assert.deepEqual(fs.readdirSync(dir),['Summa.AppImage']);
+ assert.equal(fs.readFileSync(appImage,'utf8'),'original');
+ assert.equal(fake.calls.some(call=>['swap','relaunch'].includes(call)),false);
+ assert.equal(fake.calls.includes('quit'),true);
+});
+
 test('AppImage que sai antes de pronto rejeita e restaura bytes originais sem fechar a Mesa',async()=>{
  const dir=tempDir('summa-rollback-'),runtime=tempDir('summa-rollback-runtime-');
  const appImage=path.join(dir,'Summa.AppImage'),file=path.join(dir,'.new.part');

@@ -109,6 +109,8 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  let download=null;
  /** @type {{file:string,verify:()=>Promise<void>,state:{$:'UpdateStaged',version:string},target:string,installed:string}|null} */
  let staged=null;
+ /** @type {{quitting:boolean}|null} */
+ let verification=null;
  function publishProgress(status,version,details={}){
   updateProgress={status,version,...details};
   const target=win();
@@ -241,6 +243,24 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   await download.run;
   return true;
  });
+ async function verifyBeforeApply(ready){
+  const checking={quitting:false};
+  verification=checking;
+  let verified=false;
+  try{
+   await ready.verify();
+   verified=!checking.quitting;
+   return verified;
+  }finally{
+   verification=null;
+   if(!verified){
+    try{fs.rmSync(ready.file,{force:true});}
+    catch(cleanupError){appendLog('update',causeText(cleanupError));}
+    finally{updater.releaseLock(ready.lock.file);}
+   }
+   if(checking.quitting)app.quit();
+  }
+ }
  ipcMain.handle('update-restart',async()=>{
   if(!staged||!dialogsCore.updateMayRestart(staged.state,true))return {ok:false};
   const lock=updater.acquireLock(runtime);
@@ -249,13 +269,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   staged=null;
   publishProgress('applying',ready.target);
   try{
-   try{await ready.verify();}
-   catch(error){
-    try{fs.rmSync(ready.file,{force:true});}
-    catch(cleanupError){appendLog('update',causeText(cleanupError));}
-    finally{updater.releaseLock(lock.file);}
-    throw error;
-   }
+   if(!await verifyBeforeApply(ready))return {ok:false};
    if(nativeKind==='appimage')return await applyWithAppImage(ready);
    if(nativeKind==='installer')return await applyWithInstaller(ready);
    return await applyWithDmg(ready);
@@ -265,6 +279,11 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   }
  });
  app.on?.('will-quit',event=>{
+  if(verification){
+   event.preventDefault();
+   verification.quitting=true;
+   return;
+  }
   if(staged){
    try{fs.rmSync(staged.file,{force:true});}
    catch(error){appendLog('update',`pacote descartado: ${causeArg(error)}`);}
