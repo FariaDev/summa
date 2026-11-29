@@ -2,7 +2,8 @@
 import {$,S,toast,markCourseTab,updateContextSummary,supportsCapability} from './state.mjs';
 import {build,renderChildren} from './view-host.mjs';
 import {renderReview} from './review-dialog.mjs';
-import {renderErrorKindChips,selectErrorKind} from './review-kind-chips.mjs';
+import {selectErrorKind} from './review-kind-chips.mjs';
+import {createReviewGrading} from './review-grading.mjs';
 import {openRef} from './nav-loader.mjs';
 import {showUndoNotice,cancelUndoNotice} from './undo-deletion.mjs';
 import reviewCore from './generated/review.core.js';
@@ -86,8 +87,11 @@ function coreItemPlain(item){
    `done` conta o que o aluno já marcou nesta abertura: o "1 de 3" não volta a
    "1 de 2" a cada item que sai da fila. */
 
-/** @typedef {{id: string, at: number, kind: string}} MissedReview */
-const board={data:null,selected:'',done:0,sequence:0,visit:0,grading:false,missed:/** @type {MissedReview|null} */ (null)};
+const board={data:null,selected:'',done:0,sequence:0};
+const grading=createReviewGrading({items:scheduleItems,select:selectReview,refresh,scored:(wasDue,selected)=>{
+ if(wasDue)board.done+=1;
+ board.selected=selected;
+}});
 
 function savedLabel(at){
  const time=Number(at);
@@ -158,7 +162,7 @@ function paint(){
  const view=$('#review-view');
  if(!view)return;
  renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true));
- paintMissed(view.querySelector('.review-grades'));
+ grading.paint(view.querySelector('.review-grades'));
  for(const kid of view.querySelectorAll('.review-card .review-question'))kid.tabIndex=-1;
  restoreFocus(key);
 }
@@ -184,64 +188,9 @@ export function drawReview(){
 }
 
 function selectReview(id){
- board.missed=null;
+ grading.accept();
  board.selected=String(id||'');
  paint();
-}
-
-function paintMissed(grades){
- const missed=board.missed;
- if(!missed||grades?.querySelector('.review-grade')?.dataset.id!==missed.id)return;
- for(const button of grades.querySelectorAll('.review-grade'))button.disabled=true;
- const correction=document.createElement('div');
- correction.className='review-kind-correction';
- const row=renderErrorKindChips(missed.kind,tag=>amendMissed(missed,row,tag));
- const next=document.createElement('button');
- next.type='button';
- next.className='review-kind-next';
- next.textContent=t(scheduleItems().some(item=>item.dueNow)?'review.nextItem':'review.kind.done');
- next.addEventListener('click',()=>{
-  selectReview('');
-  $('#review-view .review-card .review-question')?.focus({preventScroll:true});
- });
- correction.append(row,next);
- grades.append(correction);
-}
-
-async function amendMissed(missed,row,kind){
- try{
-  const changed=await window.desk.studyReviewKind({id:missed.id,at:missed.at,kind});
-  if(!changed||board.missed!==missed)return;
-  missed.kind=changed.kind;
-  selectErrorKind(row,changed.kind);
- }catch(error){
-  toast(error.message);
- }
-}
-
-async function gradeReview(id,result){
- const api=window.desk;
- if(!id||board.grading||board.missed||typeof api?.studyReviewGrade!=='function')return;
- board.grading=true;
- const visit=board.visit;
- const wasDue=scheduleItems().find(item=>String(item.id)===String(id))?.dueNow!==false;
- try{
-  const graded=await api.studyReviewGrade({id,result});
-  if(visit!==board.visit)return;
-  const latest=graded?.item?.history?.[0];
-  if(latest?.result==='errei'&&typeof api.studyReviewKind==='function'){
-   board.missed={id,at:latest.at,kind:latest.kind};
-  }
-  if(wasDue)board.done+=1;
-  board.selected=board.missed?id:'';
-  toast(graded?.explain||message('review.graded'));
-  await refresh();
-  if(visit===board.visit)($('#review-view .review-kind-chip[aria-pressed=true]')||$('#review-view .review-card .review-question'))?.focus({preventScroll:true});
- }catch(error){
-  toast(error.message);
- }finally{
-  if(visit===board.visit)board.grading=false;
- }
 }
 
 function entryItem(id){
@@ -258,13 +207,13 @@ export function activateReview(){
  if(view)view.hidden=false;
  markCourseTab('review');
  board.done=0;board.selected='';board.data=null;
- board.missed=null;board.grading=false;board.visit+=1;
+ grading.reset();
  updateContextSummary();
  drawReview();
 }
 
 export function deactivateReview(){
- board.missed=null;board.grading=false;board.visit+=1;
+ grading.reset();
  S.reviewActive=false;
  $('#references')?.classList.remove('review');
  const bar=$('#review-bar'),view=$('#review-view');
@@ -501,7 +450,7 @@ const reviewHandlers={
  SimilarReview:event=>usePrompt(event.currentTarget.dataset.id,'similar'),
  RedoReview:event=>usePrompt(event.currentTarget.dataset.id,'redo'),
  RemoveReview:event=>removeItem(event.currentTarget.dataset.id),
- GradeReview:event=>gradeReview(event.currentTarget.dataset.id,event.currentTarget.dataset.result),
+ GradeReview:event=>grading.grade(event.currentTarget.dataset.id,event.currentTarget.dataset.result),
  SelectReview:event=>selectReview(event.currentTarget.dataset.id),
  OpenReviewRef:event=>{
   const button=event.currentTarget;

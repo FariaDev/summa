@@ -59,7 +59,7 @@
 .review-grade-name{font-weight:600}
 .review-grade-when{font-size:var(--fs-sm);color:var(--faint)}
 .review-kind-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
-.review-kind-chip{height:30px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);box-shadow:none;color:var(--muted);white-space:nowrap}
+.review-kind-chip{height:30px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-round);background:var(--surface);box-shadow:none;color:var(--muted);white-space:nowrap}
 .review-kind-chip:hover{background:var(--hover);color:var(--fg)}
 .review-kind-chip[aria-pressed=true]{background:var(--selected);border-color:var(--accent-text);color:var(--accent-text)}
 .review-kind-chip:focus-visible,.review-kind-next:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
