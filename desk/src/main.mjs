@@ -374,7 +374,7 @@ initToolNotices(aboutHandlers);
 /* "Ver no Sobre" da linha nas Configurações (#52): o Sobre abre por cima, sem fechar nem descartar o que a pessoa editou. */
 aboutHandlers.OpenAboutFromNotice=()=>openAbout().catch(err=>toast(err.message));
 initUpdateProgress();
-window.desk.onUpdateAvailable?.(data=>syncUpdateNotice({status:'update',version:data?.version}));
+window.desk.onUpdateAvailable?.(data=>syncUpdateNotice({status:data?.status||'update',version:data?.version}));
 const DESK_SETTINGS=['endDay','studyContext','calculator','xournal','conferir','refsToggle'];
 /* Layout (pedido 9): o módulo é do outro agente (`src/settings/layout-settings.mjs`).
    Import dinâmico: o resto das Configurações funciona mesmo antes do módulo

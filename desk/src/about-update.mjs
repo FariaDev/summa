@@ -15,6 +15,7 @@ let progressStarted=0;
 /** @type {ReturnType<typeof updateStateOf>|null} */
 let availableState=null;
 let updateVersion='';
+let updateNoticeStatus='available';
 let applyInFlight=false;
 const hasActiveUpdate=()=>!!activeProgress&&activeProgress.status!=='available';
 
@@ -191,13 +192,14 @@ function syncUpdateNotice(result){
  const button=$('#update-notice');
  if(result?.status==='current'&&!hasActiveUpdate()){updateVersion='';button.hidden=true;button.textContent='';return;}
  // Uma falha de rede não apaga uma atualização já confirmada.
- if(result?.status!=='update'||!result.version)return;
+ if(!['update','legacy-origin'].includes(result?.status)||!result.version)return;
  updateVersion=String(result.version);
+ updateNoticeStatus=result.status==='legacy-origin'?'legacy-origin':'available';
  paintUpdateNotice();
 }
 function paintUpdateNotice(){
  const button=$('#update-notice');
- const phase=activeProgress&&hasActiveUpdate()?activeProgress:{status:'available',version:updateVersion};
+ const phase=activeProgress&&hasActiveUpdate()?activeProgress:{status:updateNoticeStatus,version:updateVersion};
  if(!phase.version)return;
  const labels=updateProgressLabels(phase,(performance.now()-progressStarted)/1000);
  const label=pillProgressLabel(phase.status,phase.version,labels.download);
@@ -205,7 +207,7 @@ function paintUpdateNotice(){
  button.hidden=false;
  paintUpdateBar(button,phase.status,labels.percent);
  paintUpdateBar(document.querySelector('body > header'),phase.status,labels.percent);
- paintUpdatePanel({status:phase.status,label,...labels});
+ paintUpdatePanel({status:phase.status,label:phase.status==='legacy-origin'?t('update.legacyOrigin'):label,...labels});
  if(hasActiveUpdate())paintAboutProgress(phase,labels);
 }
 

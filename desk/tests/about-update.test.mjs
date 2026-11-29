@@ -114,6 +114,15 @@ test('#21: versão nova em instalação do repositório antigo vira UpdateLegacy
   );
 });
 
+test('#21: o painel troca a ação de atualizar pelo aviso ao detectar origem legada', () => {
+ updateStateOf({status:'update',version:'1.3.0'});
+ assert.equal(document.querySelector('#update-panel-start').hidden,false);
+ updateStateOf({status:'legacy-origin',version:'1.3.0'});
+ assert.equal(document.querySelector('#update-panel-start').hidden,true);
+ assert.match(document.querySelector('#update-panel-status').textContent,/mesa-de-estudos/);
+ assert.equal(document.querySelector('#update-panel-about').hidden,false);
+});
+
 test('#21: versão nova em instalação normal continua UpdateReady', () => {
   assert.deepEqual(
     updateStateOf({status: 'update', version: '1.3.0', notes: '', url: ''}),

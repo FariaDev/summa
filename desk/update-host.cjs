@@ -296,12 +296,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   }
  }
  ipcMain.handle('update-origin',()=>originFacts());
- ipcMain.handle('update-check',async(_e,opts)=>{
-  /* Origem que não recebe atualização não vira "Atualizada": o Sobre diz que
-     não dá para verificar (#109). */
-  if(originFacts().kind==='unavailable')return {status:'unverifiable',version:'',notes:'',url:'',current:app.getVersion()};
-  if(TEST_MODE)return {status:'unknown',version:'',notes:'',url:'',current:app.getVersion()};
-  const result=await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile});
+ function classifyUpdate(result){
   /* #21: com versão nova anunciada, a instalação do repositório antigo vira o
      aviso de reinstalar — nunca o "Atualizar e reiniciar" que recusaria. */
   if(result.status==='update'&&oldRepository())return {...result,status:'legacy-origin'};
@@ -310,6 +305,13 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
    return {...result,size:result.assetSizes?.[assetName]};
   }
   return result;
+ }
+ ipcMain.handle('update-check',async(_e,opts)=>{
+  /* Origem que não recebe atualização não vira "Atualizada": o Sobre diz que
+     não dá para verificar (#109). */
+  if(originFacts().kind==='unavailable')return {status:'unverifiable',version:'',notes:'',url:'',current:app.getVersion()};
+  if(TEST_MODE)return {status:'unknown',version:'',notes:'',url:'',current:app.getVersion()};
+  return classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile}));
  });
  ipcMain.handle('update-apply',async()=>{
   if(TEST_MODE)throw Error(uiMsg('err.update.testMode'));
@@ -413,9 +415,9 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
     /* #109: sem origem válida não há "vX disponível" no cabeçalho — a
        atualização não poderia ser aplicada. Pi/Claude seguem normais. */
     if(originFacts().kind!=='unavailable'){
-     const r=await updater.checkForUpdates({current:app.getVersion(),manual:false,cacheFile:updateCacheFile});
-     if(r.status==='update'&&r.version&&target&&!target.isDestroyed()){
-      target.webContents.send('update-available',{version:r.version});
+     const r=classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:false,cacheFile:updateCacheFile}));
+     if((r.status==='update'||r.status==='legacy-origin')&&r.version&&target&&!target.isDestroyed()){
+      target.webContents.send('update-available',{version:r.version,status:r.status});
      }
     }
     await updater.claudeLatest({cacheFile:updateCacheFile});

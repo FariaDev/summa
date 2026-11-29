@@ -38,14 +38,14 @@ function bundleOf(clone,remote=OLD){
  return desk;
 }
 
-function hostWith({runtime,deskDir}){
+function hostWith({runtime,deskDir,win=()=>null}){
  const ipcMain=fakeIpcMain();
- registerUpdateHost({
+ const {scheduleUpdateCheck}=registerUpdateHost({
   ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,
-  app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.2.0',quit:()=>{}},config:()=>({}),win:()=>null,appendLog:()=>{},
+  app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.2.0',quit:()=>{}},config:()=>({}),win,appendLog:()=>{},
   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},
  });
- return ipcMain;
+ return Object.assign(ipcMain,{scheduleUpdateCheck});
 }
 
 function cacheUpdate(runtime,version='1.3.0'){
@@ -136,6 +136,19 @@ test('update-check: versão nova no clone antigo vira legado; no summa segue upd
  }finally{
   updater.checkForUpdates=original;
  }
+});
+
+test('checagem programada anuncia ao cabeçalho que a atualização é legada',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ t.mock.method(updater,'checkForUpdates',async()=>({status:'update',version:'1.3.0'}));
+ t.mock.method(updater,'claudeLatest',async()=>{throw Error('sem checagem de ferramentas neste teste');});
+ const clone=gitClone(path.join(tmp(),'mesa-de-estudos'),OLD);
+ const events=[];
+ const win=()=>({isDestroyed:()=>false,webContents:{send:(...args)=>events.push(args)}});
+ hostWith({runtime:tmp(),deskDir:clone.desk,win}).scheduleUpdateCheck();
+ t.mock.timers.tick(5000);
+ await Promise.resolve();
+ assert.deepEqual(events,[['update-available',{version:'1.3.0',status:'legacy-origin'}]]);
 });
 
 test('update-check: sem versão nova o clone antigo continua "current"',async()=>{
