@@ -1231,6 +1231,7 @@
   "quadro.roteiro.leitura": "{passo} / {total}",
   "quadro.roteiro.passo": "Step {passo} of {total}",
   "quadro.roteiro.erroEntrada": "Invalid input: {erro}",
+  "quadro.roteiro.tamanhoEstado": "Playback state is {bytes} bytes; the maximum is {max}.",
   "quadro.roteiro.pilhaTitulo": "Call stack",
   "quadro.roteiro.vazia": "Empty",
   "quadro.roteiro.campo": "{campo}: received {valor}; expected {formato}",

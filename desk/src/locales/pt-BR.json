@@ -1231,6 +1231,7 @@
   "quadro.roteiro.leitura": "{passo} / {total}",
   "quadro.roteiro.passo": "Passo {passo} de {total}",
   "quadro.roteiro.erroEntrada": "Entrada inválida: {erro}",
+  "quadro.roteiro.tamanhoEstado": "O estado de reprodução tem {bytes} bytes; o máximo é {max}.",
   "quadro.roteiro.pilhaTitulo": "Pilha",
   "quadro.roteiro.vazia": "Vazia",
   "quadro.roteiro.campo": "{campo}: recebi {valor}; esperado {formato}",

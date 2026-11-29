@@ -7,12 +7,13 @@ const {estruturas} = require('./estruturas.mjs');
 const {gravador} = require('./gravar.mjs');
 const {palco} = require('./palco.mjs');
 const {transporte} = require('./transporte.mjs');
+const {jsonSize, MAX_STATE_BYTES} = require('../../activity-messages.mjs');
 const ptBR = require('../../locales/pt-BR.json');
 const en = require('../../locales/en.json');
 
 const LIB_ROTEIRO = 'quadro-roteiro.js';
 const ROTULOS = ['rodar', 'pausar', 'anterior', 'proximo', 'scrub', 'codigo', 'aplicar', 'visual', 'leitura', 'passo',
-  'erroEntrada', 'pilhaTitulo', 'vazia', 'campo', 'texto', 'objeto', 'valor', 'lista', 'inteiro', 'noId', 'raiz', 'lado', 'pilha', 'umaPilha', 'sincrono'];
+  'erroEntrada', 'tamanhoEstado', 'pilhaTitulo', 'vazia', 'campo', 'texto', 'objeto', 'valor', 'lista', 'inteiro', 'noId', 'raiz', 'lado', 'pilha', 'umaPilha', 'sincrono'];
 let lib, css;
 
 /** Rótulos do kit, resolvidos pelo host para o idioma deste documento.
@@ -33,7 +34,7 @@ function libRoteiro() {
   const exportDefault = /\bexport\s*\{\s*(\w+)\s+as default\s*\};\s*$/;
   if (!exportDefault.test(core)) throw new Error('quadroview.core.js: expected a default export');
   const classicCore = core.replace(exportDefault, 'return $1;');
-  const factories = [estruturas, gravador, palco, transporte].map(factory => factory.toString()).join('\n');
+  const factories = [estruturas, gravador, palco, transporte, jsonSize].map(factory => factory.toString()).join('\n');
   lib = `(() => {
   'use strict';
   ${factories}
@@ -43,7 +44,8 @@ function libRoteiro() {
     const stage = palco();
     transporte(document.getElementById('mesa-activity-root'), {...def, roteiro}, {
       gravar: gravador(elementos, stage.medidas, textos), palco: stage,
-      clampStep: core.clampStep, textos, mensagem: elementos.mensagem, mesa: window.mesa
+      clampStep: core.clampStep, textos, mensagem: elementos.mensagem, mesa: window.mesa,
+      jsonSize, maxStateBytes: ${MAX_STATE_BYTES}
     });
   };
 })();`;

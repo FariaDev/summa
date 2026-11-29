@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {launchDesk, withArtifacts, enterFree, resizeWindow, screenshotDirectory, reviewShot} from './helpers.mjs';
 import {tempDir} from './temp-dir.mjs';
 import {roteiros, specRoteiro} from './fixtures/quadro-roteiros.mjs';
+import {jsonSize, MAX_STATE_BYTES} from '../src/activity-messages.mjs';
 import store from '../activity-store.cjs';
 
 const out = screenshotDirectory('quadro-roteiro');
@@ -14,6 +15,14 @@ const pares = specRoteiro({
     if (inicio !== fim) throw new Error('Os valores devem ser iguais.');
     k.linha(1, `Par: ${inicio}, ${fim}.`);
     k.linha(1, 'Fim.');
+  },
+});
+const volume = specRoteiro({
+  titulo: 'Volume de entradas', arquivo: 'volume.roteiro.js', linguagem: 'JavaScript',
+  codigo: ['registrar(v);'],
+  entradas: Object.fromEntries(Array.from({length: 11}, (_, i) => [`v${i}`, {valor: '', rotulo: `Entrada ${i}`}])),
+  roteiro(k) {
+    for (let i = 0; i < 11; i++) k.linha(1, `Passo ${i + 1}`);
   },
 });
 await withArtifacts('quadro-roteiro-ui', async ctx => {
@@ -151,5 +160,28 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   assert.match(await nota.innerText(), /Os valores devem ser iguais/);
   assert.deepEqual([await inicio.inputValue(), await fim.inputValue()], ['2', '2']);
   assert.equal(await passos.getAttribute('aria-valuenow'), '2');
+  await page.keyboard.press('Escape');
+
+  const large = await abrir(volume), largeTimeline = large.getByRole('slider');
+  const campos = large.getByRole('textbox');
+  const valoresNoTeto = Object.fromEntries(Object.keys(volume.peca.entradas).map((name, i) => [name, i < 10 ? '漢'.repeat(500) : '']));
+  const faltam = MAX_STATE_BYTES - jsonSize({passo: 10, entradas: valoresNoTeto});
+  valoresNoTeto.v10 = '漢'.repeat(Math.floor(faltam / 3)) + 'x'.repeat(faltam % 3);
+  assert.equal(jsonSize({passo: 10, entradas: valoresNoTeto}), MAX_STATE_BYTES);
+  for (const [i, value] of Object.values(valoresNoTeto).entries()) await campos.nth(i).fill(value);
+  await large.locator('[data-r="fork"]').click();
+  await largeTimeline.press('End');
+  const estadoNoTeto = await large.evaluate(() => window.mesa.getState());
+  assert.equal(estadoNoTeto?.passo, 10);
+  assert.equal(jsonSize(estadoNoTeto), MAX_STATE_BYTES);
+
+  const ultimoCampo = campos.nth(10);
+  await ultimoCampo.fill(valoresNoTeto.v10 + 'x');
+  await ultimoCampo.press('Enter');
+  const limite = new RegExp(`${MAX_STATE_BYTES + 1}.*${MAX_STATE_BYTES}`);
+  assert.match(await large.locator('[data-r="nota"]').innerText(), limite, 'o estado do último passo deve caber no limite de bytes');
+  assert.equal(await ultimoCampo.inputValue(), valoresNoTeto.v10);
+  assert.equal(await largeTimeline.getAttribute('aria-valuenow'), '11');
+  console.log('quadro-roteiro-ui: PASS — estado no limite é salvo; um byte a mais rejeita e restaura a entrada.');
 });
 console.log('quadro-roteiro-ui: PASS — dois roteiros na sandbox, identidade do SVG, transporte, entrada editada e erro preservam a gravação anterior.');

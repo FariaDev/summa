@@ -4,10 +4,10 @@
  * Liga controles e estado do aluno à gravação, sem executar o roteiro ao buscar um passo.
  * @param {HTMLElement} root
  * @param {any} def
- * @param {{gravar: Function, palco: ReturnType<typeof import('./palco.mjs').palco>, clampStep: Function, textos: Record<string, string>, mensagem: Function, mesa: any}} kit
+ * @param {{gravar: Function, palco: ReturnType<typeof import('./palco.mjs').palco>, clampStep: Function, textos: Record<string, string>, mensagem: Function, mesa: any, jsonSize: typeof import('../../activity-messages.mjs').jsonSize, maxStateBytes: number}} kit
  * @example transporte(root, def, kit)
  */
-export function transporte(root, def, {gravar, palco, clampStep, textos, mensagem, mesa}) {
+export function transporte(root, def, {gravar, palco, clampStep, textos, mensagem, mesa, jsonSize, maxStateBytes}) {
   /** @param {string} name @returns {Element} */
   const r = name => {
     const node = root.querySelector(`[data-r="${name}"]`);
@@ -135,7 +135,10 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
     if (rec && fields.every(([name]) => values[name] === entradas[name])) return;
     parar();
     try {
-      atualizarGravacao(gravar(def, values), values, 0);
+      const nextRec = gravar(def, values);
+      const bytes = jsonSize({passo: nextRec.frames.length - 1, entradas: values});
+      if (bytes > maxStateBytes) throw new Error(mensagem('tamanhoEstado', {bytes, max: maxStateBytes}));
+      atualizarGravacao(nextRec, values, 0);
       salvar();
     } catch (error) {
       preencher();
