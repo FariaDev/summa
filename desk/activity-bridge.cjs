@@ -189,7 +189,7 @@ function pickPayload(raw) {
  * @param {{publish?: (scope: Record<string, any>, spec: Record<string, any>, caller: {toolCallId: string, callRef?: string}) => Promise<any>,
  *   preview?: ((raw: unknown, options: object) => Promise<any>) | null, publishPreview?: ((scope: object, result: object) => Promise<object>) | null,
  *   figure?: ((raw: unknown) => Promise<any>) | null, pdfPage?: ((raw: {path?: unknown, first?: unknown, last?: unknown, imagem?: unknown, girar?: unknown, recorte?: unknown, ampliar?: unknown, marcas?: unknown}) => Promise<object>) | null,
- *   notebookPage?: ((raw: {caminho?: unknown, pagina?: unknown}) => Promise<object>) | null,
+ *   notebookPage?: ((raw: {caminho?: unknown, pagina?: unknown}) => Promise<object>) | null, bookPage?: ((id: string, raw: {pagina?: unknown}) => Promise<object>) | null,
  *   searchMaterial?: ((scope: object, raw: {consulta?: unknown, limite?: unknown}) => Promise<object>) | null,
  *   materialList?: ((scope: object) => Promise<object>) | null,
  *   reviewProposal?: ((scope: object, raw: object, options: {signal?: AbortSignal}) => Promise<object>) | null,
@@ -198,7 +198,7 @@ function pickPayload(raw) {
  *   `tutorText` põe a mensagem marcada no idioma do tutor: a resposta vai ao
  *   modelo, que não lê a marca U+E000 (#43 fase 3).
  */
-function createActivityBridge({publish, preview = null, publishPreview = null, figure = null, pdfPage = null, notebookPage = null, searchMaterial = null, materialList = null, reviewProposal = null, card = null, engine = 'opencode', maxBodyBytes = MAX_BODY_BYTES, tutorText = (raw) => raw} = {}) {
+function createActivityBridge({publish, preview = null, publishPreview = null, figure = null, pdfPage = null, notebookPage = null, bookPage = null, searchMaterial = null, materialList = null, reviewProposal = null, card = null, engine = 'opencode', maxBodyBytes = MAX_BODY_BYTES, tutorText = (raw) => raw} = {}) {
   if (typeof publish !== 'function') throw new Error(invalidValue('publish', publish, 'function'));
   const grants = new Map();
   let port = 0;
@@ -228,12 +228,12 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
               : req.url === '/materials' && typeof materialList === 'function' ? 'materials'
                 /* `/review-proposal`: o tutor propõe um card; quem grava é o aluno. */
                 : req.url === '/review-proposal' && typeof reviewProposal === 'function' ? 'review-proposal'
-                  : req.url === '/card' && typeof card === 'function' ? 'card' : '';
+                  : req.url === '/card' && typeof card === 'function' ? 'card' : req.url === '/book-page' && bookPage ? 'book-page' : '';
     if (req.method !== 'POST' || !route) {
       refuse(res, 404, 'err.bridge.unavailable', {method: describeReceived(req.method), route: describeReceived(req.url)});
       return;
     }
-    if (!grant) {
+    if (!grant || (route === 'book-page' ? !grant.scope.bookId : grant.scope.bookId && route !== 'figure')) {
       refuse(res, 403, 'err.bridge.notAuthorized');
       return;
     }
@@ -292,9 +292,9 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
         }
         return;
       }
-      if (route === 'pdf-page' || route === 'notebook-page') {
+      if (route === 'pdf-page' || route === 'notebook-page' || route === 'book-page') {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ActivityStoreError('BAD_INPUT', message('err.bridge.badPayload', {what: route, received: describeReceived(raw)}));
-        reply(res, 200, {read: true, ...(await (route === 'pdf-page' ? pdfPage : notebookPage)(raw))}); return;
+        reply(res, 200, {read: true, ...(await (route === 'book-page' && bookPage ? bookPage(grant.scope.bookId, raw) : (route === 'pdf-page' ? pdfPage : notebookPage)(raw)))}); return;
       }
       if (route === 'search') {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ActivityStoreError('BAD_INPUT', message('err.bridge.badPayload', {what: 'search', received: describeReceived(raw)}));

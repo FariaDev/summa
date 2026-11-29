@@ -23,6 +23,7 @@ import {REVIEW_DESCRIPTION, REVIEW_FIELDS, proposalText} from '../mesa-review/gu
 import {jsonSchemaOf} from '../tool-fields.mjs';
 import {notebookBridgeTool} from './notebook-tool.mjs';
 import {pdfTool} from './pdf-tool.mjs';
+import {livroBridgeTool} from '../mesa-livro/tool.mjs';
 import {searchMaterial} from '../mesa-search/client.mjs';
 import {SEARCH_DESCRIPTION, SEARCH_FIELDS, searchText} from '../mesa-search/guide.mjs';
 import {calculateValue} from '../mesa-calc/client.mjs';
@@ -316,6 +317,10 @@ export function mesaTools(env) {
   let grant;
   try { grant = JSON.parse(env.LEARNING_DESK_ACTIVITY_BRIDGE || ''); } catch { grant = null; }
   const grantOk = grant && typeof grant.url === 'string' && typeof grant.token === 'string';
+  if (env.SUMMA_BOOK_ONLY === '1') {
+    if (grantOk) tools.push(livroBridgeTool(grant, env.LEARNING_DESK_TUTOR_LANGUAGE), figureTool({grant}));
+    return tools;
+  }
   /* Nota só na sessão principal: a ponte de material não existe no lateral. */
   let materialGrant;
   try { materialGrant = JSON.parse(env.LEARNING_DESK_MATERIAL_BRIDGE || ''); } catch { materialGrant = null; }

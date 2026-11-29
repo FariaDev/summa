@@ -1,0 +1,65 @@
+// @ts-check
+import {ateFimDaTela} from './leitura-dados.mjs';
+import {recorteDoPasso} from './tutor-recorte.mjs';
+
+/** @typedef {import('./leitura-dados.mjs').Bloco} Bloco */
+/** @typedef {import('pdfjs-dist').PDFPageProxy} PDFPage */
+
+/** @param {HTMLElement} el @param {number[]} caixa @param {number} largura @param {number} altura */
+function retangulo(el,caixa,largura,altura){
+ const [x,y,w,h]=caixa;
+ const l=Math.max(0,x-2),t=Math.max(0,y-2);
+ for(const [nome,v] of Object.entries({left:l/largura,top:t/altura,
+  width:(Math.min(largura,x+w+2)-l)/largura,height:(Math.min(altura,y+h+2)-t)/altura})){
+  el.style[nome]=100*v+'%';
+ }
+}
+
+/**
+ * Desenha a página fora do DOM; as caixas já nascem no seu estado final.
+ * @param {PDFPage} pdf @param {Bloco[]} blocos @param {number} passo @param {(p:number)=>void} revelar
+ * @example const folha=montarPagina(pdf,blocos,0,revelar); await folha.render.promise;
+ */
+export function montarPagina(pdf,blocos,passo,revelar){
+ const base=pdf.getViewport({scale:1}),viewport=pdf.getViewport({scale:Math.max(1.5,devicePixelRatio)});
+ const folha=document.createElement('div'),canvas=document.createElement('canvas');
+ folha.className='livros-folha';
+ canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+ canvas.style.aspectRatio=base.width+' / '+base.height;
+ folha.append(canvas);
+ const caixas=blocos.map(bloco=>{
+  const caixa=document.createElement('div');
+  caixa.className='livros-velo';
+  caixa.dataset.passo=String(bloco.passo);
+  caixa.setAttribute('aria-hidden','true');
+  retangulo(caixa,bloco.caixa,base.width,base.height);
+  caixa.addEventListener('click',()=>revelar(bloco.passo));
+  folha.append(caixa);
+  return {caixa,passo:bloco.passo};
+ });
+ const acento=document.createElement('span');
+ acento.className='livros-passo-atual';
+ acento.hidden=true;
+ folha.append(acento);
+ function pintar(proximo,rolar){
+  for(const entrada of caixas)entrada.caixa.classList.toggle('is-revealed',entrada.passo<=proximo);
+  const atual=caixas.find(entrada=>entrada.passo===proximo)?.caixa;
+  acento.hidden=!atual;
+  if(!atual)return;
+  acento.style.top=atual.style.top;
+  acento.style.height=atual.style.height;
+  acento.style.left=atual.style.left;
+  if(rolar)atual.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }
+ pintar(passo,false);
+ const render=pdf.render({canvas,viewport,background:'#ffffff'});
+ function topos(){
+  const pos=[];
+  for(const {caixa,passo} of caixas)pos[passo-1]=Math.min(pos[passo-1]??Infinity,caixa.getBoundingClientRect().top);
+  return pos;
+ }
+ return {folha,render,pintar,
+  recorte:passo=>recorteDoPasso(canvas,blocos.filter(b=>b.passo===passo).map(b=>b.caixa),viewport.scale),
+  paginaAbaixo:(atual,limite)=>ateFimDaTela(topos(),atual,limite),
+  visivelAte:limite=>topos().reduce((max,y,i)=>y<limite?i+1:max,0)};
+}

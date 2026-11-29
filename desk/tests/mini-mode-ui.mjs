@@ -138,8 +138,12 @@ await withArtifacts('mini-mode',async ctx=>{
  if(process.platform!=='darwin')assert.deepEqual(await win.evaluate(bw=>[bw.isMenuBarVisible(),bw.isMenuBarAutoHide()]),[false,true],'a barra volta escondida, ainda com Alt');
 
  /* ---- 5. Ctrl+Shift+M alterna; o mini volta ao lugar guardado ---- */
+ await page.locator('#livros-tab').click();
+ await page.locator('#livros-shelf').waitFor({state:'visible'});
  await page.keyboard.press('Control+Shift+M');
  await waitMini(true);
+ await page.locator('#mini-back').waitFor({state:'visible'});
+ assert.equal(await page.locator('#livros-shelf').isVisible(),false,'atalho do mini fecha a estante');
  await pollUntil(()=>boundsOf(win),b=>sameBounds(b,moved),{timeout:10000,interval:100,what:'o mini voltar ao lugar guardado'});
  await page.keyboard.press('Control+Shift+M');
  await waitMini(false);

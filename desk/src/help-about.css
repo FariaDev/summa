@@ -136,8 +136,9 @@
 .about-update .update-text{flex:1;min-width:0;margin:0;font-size:var(--fs-sm)}
 .update-main{font-weight:600;color:var(--fg-strong)}
 .update-muted{color:var(--muted)}
-.about-update button:not(.icon-btn){height:30px;padding:0 10px;border:0;background:transparent;box-shadow:none;color:var(--accent-text)}
-.about-update button:not(.icon-btn):hover{text-decoration:underline}
+.about-update button:not(.icon-btn){height:30px;padding:0 10px;box-shadow:none}
+.about-update button:not(.icon-btn,.btn-layer){border:0;background:transparent;color:var(--accent-text)}
+.about-update button:not(.icon-btn,.btn-layer):hover{text-decoration:underline}
 .about-update button.primary{background:var(--accent-fill);color:var(--accent-fg);border-radius:var(--r-sm)}
 .about-update button.primary:hover{text-decoration:none;filter:brightness(1.06)}
 .about-update button.primary[disabled]{opacity:.55}

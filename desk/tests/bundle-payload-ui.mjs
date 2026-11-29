@@ -19,6 +19,9 @@ await withArtifacts('bundle-payload-ui',async ctx=>{
  const managed=bundle.stageBundlePayload(DESK,payload);
  /* `path.join` devolve `\` no Windows; o manifesto é o mesmo caminho relativo. */
  assert.ok(managed.map(item=>item.split(path.sep).join('/')).includes('node_modules/@anthropic-ai/claude-agent-sdk'));
+ for(const file of ['indice-render.html','indice-render.mjs','indice-preload.cjs','indice-janela.cjs']){
+  assert.ok(fs.existsSync(path.join(payload,'src','livros',file)),file+' entra no payload de Livros');
+ }
  const require=createRequire(path.join(payload,'package.json'));
  const sdkPath=require.resolve('@anthropic-ai/claude-agent-sdk');
  assert.ok(sdkPath.startsWith(payload+path.sep),'SDK resolvido dentro do payload');

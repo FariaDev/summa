@@ -437,6 +437,20 @@ const deskApi={
     passa escopo nem caminho — o main captura o workspace ativo, guarda o
     escopo antes/depois dos awaits nativos e revalida antes de gravar. */
  freeOpenPdf:()=>invoke('free-open-pdf'),
+ livrosListar:()=>invoke('livros-listar'),
+ livrosImportar:()=>invoke('livros-importar'),
+ livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
+ livrosAbrir:id=>invoke('livros-abrir',id),
+ livrosSalvarLeitura:(id,leitura)=>invoke('livros-salvar-leitura',id,leitura),
+ livrosTutorAbrir:(id,options)=>invoke('livros-tutor-abrir',id,options),
+ livrosTutorEnviar:(id,payload)=>invoke('livros-tutor-enviar',id,payload),
+ livrosTutorParar:id=>invoke('livros-tutor-parar',id),
+ onLivrosTutor:fn=>{
+  const listener=(_e,dados)=>fn(dados);
+  ipcRenderer.on('livros-tutor-evento',listener);
+  return ()=>ipcRenderer.removeListener('livros-tutor-evento',listener);
+ },
+ onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),
  /* Largura do texto da resposta (#42): a prévia do tutor mede nela por padrão. */
@@ -513,7 +527,7 @@ const deskApi={
  sidechatAlwaysOnTop:on=>invoke('sidechat-always-on-top',{on:on===true}),
  /* Modo mini (mini-mode-host.cjs): `{on?, alwaysOnTop?}` → `{on, alwaysOnTop}`. */
  miniMode:p=>invoke('mini-mode',asPlain(p,'Pedido inválido.')),
- getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
+ getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),passivityPreference:enabled=>invoke('passivity-preference',enabled),passivityDismiss:details=>invoke('passivity-dismiss',details),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
  /* Contrato do tutor (#180): nome, origem e texto; o main não devolve caminho. */
  tutorContract:()=>invoke('tutor-contract'),
  openCodeInstall:()=>invoke('opencode-install'),openCodeInstallSupported:()=>invoke('opencode-install-supported'),

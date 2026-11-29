@@ -80,6 +80,38 @@ function requireString(value, field, max, {allowEmpty = false} = {}) {
   return value;
 }
 
+/** Normaliza o contrato do kit sem alterar documentos de atividades comuns.
+ * @param {any} raw
+ * @example normalizePeca({kit: 'roteiro', titulo: 'Busca', arquivo: 'busca.js', linguagem: 'JS', codigo: ['return 1;'], entradas: {}, roteiro: 'function (k) {}'})
+ */
+function normalizePeca(raw) {
+  if (!isPlainObject(raw)) throw fieldError('BAD_SPEC', 'peca', raw, 'object');
+  if (raw.kit !== 'roteiro') throw fieldError('BAD_SPEC', 'peca.kit', raw.kit, "'roteiro'");
+  if (!Array.isArray(raw.codigo) || raw.codigo.length < 1 || raw.codigo.length > 400) {
+    throw fieldError('BAD_SPEC', 'peca.codigo', raw.codigo, 'string[1..400]');
+  }
+  if (!isPlainObject(raw.entradas) || Object.keys(raw.entradas).length > 16) {
+    throw fieldError('BAD_SPEC', 'peca.entradas', raw.entradas, '{[name]: {valor: string, rotulo: string}} (0..16)');
+  }
+  const entradas = Object.fromEntries(Object.entries(raw.entradas).map(([name, input]) => {
+    if (!name.trim() || name.length > 80) throw fieldError('BAD_SPEC', 'peca.entradas', name, 'key(1..80)');
+    if (!isPlainObject(input)) throw fieldError('BAD_SPEC', `peca.entradas.${name}`, input, '{valor: string, rotulo: string}');
+    return [name, {
+      valor: requireString(input.valor, `peca.entradas.${name}.valor`, 512, {allowEmpty: true}),
+      rotulo: requireString(input.rotulo, `peca.entradas.${name}.rotulo`, 80),
+    }];
+  }));
+  return {
+    kit: 'roteiro',
+    titulo: requireString(raw.titulo, 'peca.titulo', MAX_TITLE),
+    arquivo: requireString(raw.arquivo, 'peca.arquivo', MAX_TITLE),
+    linguagem: requireString(raw.linguagem, 'peca.linguagem', 80),
+    codigo: Array.from(raw.codigo, (line, index) => requireString(line, `peca.codigo[${index}]`, 512, {allowEmpty: true})),
+    entradas,
+    roteiro: requireString(raw.roteiro, 'peca.roteiro', MAX_JS),
+  };
+}
+
 function normalizeSpec(raw) {
   if (!isPlainObject(raw)) throw fieldError('BAD_SPEC', 'spec', raw, 'object');
   const spec = {
@@ -90,16 +122,18 @@ function normalizeSpec(raw) {
     css: requireString(raw.css === undefined ? '' : raw.css, 'css', MAX_CSS, {allowEmpty: true}),
     js: requireString(raw.js === undefined ? '' : raw.js, 'js', MAX_JS, {allowEmpty: true}),
     katex: raw.katex === true,
+    ...(raw.peca === undefined ? {} : {peca: normalizePeca(raw.peca)}),
+    ...(raw.kind === 'visualizacao' ? {kind: 'visualizacao'} : {}),
+    ...(raw.charts === true ? {charts: true} : {}),
   };
   /* #42: o tipo (visualização × atividade) e a biblioteca de gráficos só entram
      no documento quando usados. Fora disso o JSON canônico — e o hash — é o de
      antes: as atividades salvas continuam abrindo com a mesma identidade. */
-  if (raw.kind === 'visualizacao') spec.kind = 'visualizacao';
-  if (raw.charts === true) spec.charts = true;
-  if (spec.html.trim() === '' && spec.js.trim() === '') {
+  if (!spec.peca && spec.html.trim() === '' && spec.js.trim() === '') {
     throw new ActivityStoreError('BAD_SPEC', uiMsg('err.activity.specEmpty'));
   }
-  const bytes = utf8(spec.title) + utf8(spec.objective) + utf8(spec.alternativeMarkdown) + utf8(spec.html) + utf8(spec.css) + utf8(spec.js);
+  const bytes = utf8(spec.title) + utf8(spec.objective) + utf8(spec.alternativeMarkdown) + utf8(spec.html) + utf8(spec.css) + utf8(spec.js)
+    + (spec.peca ? utf8(JSON.stringify(spec.peca)) : 0);
   if (bytes > MAX_SPEC_BYTES) throw new ActivityStoreError('TOO_BIG', uiMsg('err.activity.specTooBig', {bytes, max: MAX_SPEC_BYTES}));
   return spec;
 }

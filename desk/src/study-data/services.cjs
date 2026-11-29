@@ -99,7 +99,12 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   notesSave:payload=>({scope:notes.scopeOf(scope()),items:notes.saveNote(runtime(),scope(),{...payload,authorizedPaths:[...allowed()]})}),
   notesRemoveWithUndo:payload=>notes.notesRemoveWithUndo(runtime(),scope(),{mode:'remove',key:payload?.key,id:payload?.id,item:payload?.item,authorizedPaths:[...allowed()]}),
   notesUndo:payload=>notes.notesUndo(runtime(),scope(),{token:payload?.token,authorizedPaths:[...allowed()]}),
-  reviewToday:()=>{const opts=syncReview();return {items:schedule.dueItems(runtime(),opts),all:schedule.listItems(runtime(),opts).filter(item=>item.active),summary:schedule.summary(runtime(),opts)};},
+  reviewToday:()=>{
+   const opts=syncReview();
+   const courseName=courses().find(course=>course.id===opts.courseId)?.name;
+   return {items:schedule.dueItems(runtime(),opts),all:schedule.listItems(runtime(),opts).filter(item=>item.active),
+    summary:schedule.summary(runtime(),opts),errorPattern:schedule.errorPattern(runtime(),{...opts,courseName})};
+  },
   reviewGrade:payload=>schedule.grade(runtime(),{id:payload?.id,result:payload?.result,...syncReview()}),
   reviewKind:payload=>schedule.amendKind(runtime(),{id:payload?.id,at:payload?.at,kind:payload?.kind,courseId:scope().courseId}),
   statsSummary:payload=>stats.summary(runtime(),{period:payload?.period,start:payload?.start,end:payload?.end,courseId:payload?.courseId&&courses().some(c=>c.id===payload.courseId)?payload.courseId:''}),

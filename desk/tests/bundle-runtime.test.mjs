@@ -81,6 +81,11 @@ test('toda biblioteca servida às atividades entra no payload do .app (#132)',()
  const {LIB_FILES}=require('../activity-protocol.cjs');
  const modules=path.join(desk,'node_modules')+path.sep;
  for(const file of LIB_FILES.values()){
+  if(typeof file==='function'){
+   assert.ok(source.includes("'src'"),'bibliotecas construídas a partir de src entram no payload');
+   assert.equal(typeof file(),'string');
+   continue;
+  }
   assert.ok(file.startsWith(modules),`biblioteca fora de node_modules: ${file}`);
   const parts=file.slice(modules.length).split(path.sep);
   const name=parts[0].startsWith('@')?parts.slice(0,2).join('/'):parts[0];

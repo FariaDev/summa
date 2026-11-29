@@ -75,6 +75,7 @@ function previewSpec(raw = {}) {
     katex: raw.katex === true,
     kind: raw.kind === 'visualizacao' ? 'visualizacao' : undefined,
     charts: raw.charts === true,
+    peca: raw.peca,
   });
 }
 

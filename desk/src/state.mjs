@@ -4,6 +4,7 @@ import {createLayoutSaver} from './layout-save.mjs';
 import {noteOwnScroll} from './chat/chat-scroll-view.mjs';
 export {distanceFromEnd,revealInChat,applyChatScroll} from './chat/chat-scroll-view.mjs';
 import {showHistory,historyIdentityShown,resetAttachments,restoreAttachments} from './chat/chat.mjs';
+import {setPassivityEnabled,settlePassivity} from './chat/passivity-notice.mjs';
 import {adopt as adoptQueue} from './queue/queue.mjs';
 import {setResumeRecord} from './resume.mjs';
 import {PdfPanel,makePdfDivider,setPdfSplitPct,pdfSplitValue,pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf.mjs';
@@ -24,9 +25,9 @@ import {translatedPanelLabel,translatedPanelToggle} from './settings/layout-sett
 import {t,text as translate,formatDate,currentLanguage} from './ui-text.mjs';
 import {displayFreeTitle} from './study/free-names.mjs';
 import {updateContextDock,contextDockOpen} from './context-dock.mjs';
-import {message,parseMessage} from './i18n.mjs';
+import {message} from './i18n.mjs';
 import {applyAttrs,applyAttrsOn,applyView} from './live-view.mjs';
-import {updateMeter,renderAutoCompact,refreshMeter,installContextMeter,meterUsage} from './context-meter.mjs';
+import {updateMeter,renderAutoCompact,refreshMeter,installContextMeter} from './context-meter.mjs';
 export {refreshMeter};
 import {applyEngineVisibility,setLegacySession} from './visible-engines-ui.mjs';
 import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,sessionEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
@@ -292,11 +293,12 @@ export function layoutSnapshot(){return {draft:$('#prompt').value,study:studySna
 /* A seta de Enviar só acende quando há o que enviar: texto (sem só espaços),
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
    fila tem o "Enviar agora" da própria faixa. O estado de Parar não muda. */
+/** @example if (composerHasDraft()) sendDraft(); */
+export function composerHasDraft(){return Boolean($('#prompt')?.value.trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount());}
 export function paintComposerSend(){
  const send=$('#send');
  if(!send)return;
- const text=$('#prompt')?.value||'';
- send.classList.toggle('primary',Boolean(String(text).trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount()));
+ send.classList.toggle('primary',composerHasDraft());
 }
 const layoutSaver=createLayoutSaver({state:S,desk:window.desk,snapshot:layoutSnapshot,onError:e=>toast(e.message)});
 export function save(immediate=false){paintComposerSend();layoutSaver.save(immediate);}
@@ -636,6 +638,8 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
     conversa): o `fillSessions` avisa na troca de sessão; aqui o escopo também
     mudou para quem congela matéria+sessão (chat lateral/avisos). */
  if(previousCourseId!==S.currentCourseId&&previousSession===S.currentSession)window.dispatchEvent(new Event('desk-conversation-changed'));
+ settlePassivity(false);
+ setPassivityEnabled(data.state.passivityNotice!==false);
  $('#prompt').value=data.state.draft||'';
  paintComposerSend();
  applyTheme(data.state.theme);
@@ -753,48 +757,6 @@ export async function switchCourse(id,{connect:autoConnect=true}={}){
   renderModelPicker({catalog:[],selected:null});S.effortLevels=[];S.effortLevel='';paintEffortStrip();setTutorChoice('','');
   setBusy(false);await loadCourse(data);if(autoConnect)connect().catch(()=>{});
  }catch(e){toast(e.message);}finally{S.switching=false;setTabsDisabled(S.busy||!!S.connecting);}
-}
-/* O motivo que o motor devolveu pode já ser mensagem do catálogo ("O tutor parou
-   (7)…"): então ela vale sozinha; texto cru entra em "Conexão perdida: …". */
-function lostConnection(reason){
- const raw=String(reason??'');
- return parseMessage(raw)?raw:message('tutor.error.lost',{reason:raw});
-}
-let healthPending=false;
-/** Liga a sondagem periódica no boot da janela principal.
- * @example startTutorHealthPolling();
- */
-export function startTutorHealthPolling(){setInterval(pollTutorHealth,15000);}
-async function pollTutorHealth(){
- if(healthPending||!S.connected||S.connecting||document.hidden)return;
- healthPending=true;
- try{
- if(!S.busy){
-  S.busyStall=0;
-  try{const data=await window.desk.health();S.healthFails=0;connectionState('online');if(capabilities().contextUsage===true)updateMeter(meterUsage(data));}
-  catch(e){S.connected=false;connectionState('error','',lostConnection(e.message));}
-  return;
- }
- let data=null;
- try{data=await window.desk.health();}catch{}
- if(!data){
-  /* Ocupado: health mudo é a única evidência de ponte morta (o timeout não
-     mata mais a conexão) — duas falhas seguidas (30s) destravam a UI. */
-  S.healthFails=(S.healthFails||0)+1;
-  if(S.healthFails>=2){
-   S.healthFails=0;S.connected=false;
-   connectionState('error','',message('tutor.error.lostSilent'));setBusy(false);
-   toast(message('tutor.stalled'));
-  }
-  return;
- }
- S.healthFails=0;
- if(capabilities().contextUsage===true)updateMeter(meterUsage(data));
- if(data.isRunning||data.isStreaming||data.isCompacting||data.pendingMessageCount){S.busyStall=0;return;}
- if(!S.busySince||Date.now()-S.busySince<=60000)return;
- S.busyStall++;
- if(S.busyStall>=3){S.busyStall=0;setBusy(false);toast(message('tutor.inactive'));}
- }finally{healthPending=false;}
 }
 function deskLogError(line){try{window.desk.logError(String(line??'').slice(0,4000)).catch(()=>{});}catch{}}
 window.addEventListener('error',e=>deskLogError(e?.error?.stack||e?.message||e));

@@ -24,6 +24,7 @@ const {restoreConfiguration}=require('./src/study-data/restore-config.cjs');
 const {adoptPackage}=require('./src/study-data/adopt-package.cjs');
 const {deskLayout}=require('./state-adapter.cjs');
 const {createDeskStateHost}=require('./desk-state-host.cjs');
+const {createPassivityFacts}=require('./passivity-host.cjs');
 const {isPlainObject,asString,sanitizeCourseState,sanitizeState,sanitizePdfPageOffsets}=require('./desk-state-sanitize.cjs');
 const {createDeskLog,processGoneEntry}=require('./desk-log.cjs');
 const {createGgbCache}=require('./ggb-cache.cjs');
@@ -274,7 +275,7 @@ const sidechatManager=createMesaSidechat({runtime,activityBridge:()=>activityBri
 const freeJobs=new Set();
 const tutorMaterialBridge=createTutorMaterialBridge({createMaterial:prepareTutorMaterial,suggestNote:(scope,payload)=>live.cardHost.suggestNoteFromGrant(scope,payload),tutorText:raw=>languageHost.tutorText(raw)});
 const activityStore=createActivityStore({runtime});
-const activityRuntime=createActivityRuntime({store:activityStore});
+const activityRuntime=createActivityRuntime({language:()=>languageHost.ui()});
 function captureActivityScope(){return {courseId,conversationId:session,freeSessionId,generation:activityGeneration};}
 function activityScopeIsCurrent(scope){return !quitting&&!navInFlight&&scope.courseId===courseId&&scope.conversationId===session&&scope.freeSessionId===freeSessionId&&scope.generation===activityGeneration;}
 function trustedMainSender(event){return !!win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame;}
@@ -346,6 +347,20 @@ function renderPdfPage(request,options){
  return pdfRenderer.render(request,options);
 }
 const pdfPageReader=createPdfPageReader({renderPage:renderPdfPage});
+require('./livros-host.cjs').registerLivrosHost({ipcMain,dialog,win:()=>win,runtime,allowSender:trustedMainSender,
+ indexar:require('./src/livros/indice-janela.cjs').criarIndexador({BrowserWindow,ipcMain})});
+const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor({runtime});
+const tutorLivro=require('./src/livros/tutor-host.cjs').registrarTutorLivro({
+ runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),
+ emit:(id,state)=>{if(win&&!win.isDestroyed())win.webContents.send('livros-tutor-evento',{id,state});},
+ connect:({id,descriptor,engine,onEvent})=>{
+  const {createClaudeSideEngine,createOpenCodeSideEngine}=require('./sidechat-engine.cjs');
+  const options={id,descriptor,runtime,onEvent,log:appendLog};
+  if(engine==='opencode')return createOpenCodeSideEngine({...options,connect:side=>openCodeTutor.connectSide({...side,bookId:id})});
+  return createClaudeSideEngine({...options,prepare:record=>prepareClaudeSide(record,id),sdkLoader:testClaudeSdkLoader(),claudePath:claudeBinary(),
+   detectClaude:claudeDetector(),readBook:args=>lerLivroTutor(id,args),viewFigure:raw=>figurePreview.preview(raw),tutorLanguage:()=>languageHost.tutorLanguage()});
+ },
+});
 /* Leitura do tutor: a pasta irmã vale só para a biblioteca; avulso (aberto,
    solto, restaurado fora da biblioteca) vale só por inteiro (`exact`). */
 const chatPdfGrants=createChatPdfGrants({runtime,session:()=>session});
@@ -367,7 +382,7 @@ activityHost.register(ipcMain);
 /* OpenCode (#57): o MCP não sabe o id da chamada; `identifyCaller` o casa pelo SSE. */
 const activityBridge=createActivityBridge({publish:async(scope,spec,caller)=>activityHost.publish(scope,spec,await openCodeTutor.identifyCaller(caller)),preview:(raw,options)=>activityPreview.preview(raw,options),publishPreview:(scope,result)=>activityHost.publishPreviewResult(scope,result),figure:raw=>figurePreview.preview(raw),
  /* `ler_pdf`: biblioteca (NFC/NFD) ou PDF na mesma pasta. `validPdf` segue para o IPC da janela. */
- pdfPage:raw=>readTutorPdf(raw),notebookPage:raw=>live.readTutorNotebook(raw),
+ pdfPage:raw=>readTutorPdf(raw),notebookPage:raw=>live.readTutorNotebook(raw),bookPage:lerLivroTutor,
  searchMaterial:(scope,raw)=>live.studyServices.materialSearch(scope,raw),materialList:async scope=>live.studyServices.materialList(scope),
  reviewProposal:(scope,raw,options)=>reviewProposalHost.propose(scope,raw,options),
  card:(scope,raw)=>{const id=String(/** @type {{conversationId?: string}} */ (scope)?.conversationId||'');if(id.startsWith('sc-'))return sidechatManager.showCard(id,raw);if(!cardHost)throw Error('Os cartões ainda não estão prontos nesta janela.');return cardHost.show(scope,raw);},
@@ -503,7 +518,7 @@ ipcMain.handle('chat-attach-pdf',async(_e,rawPath)=>{
  assertNoNav();
  return chatPdfHost.attach(rawPath);
 });
-createDeskStateHost({ipcMain,live,allowed,allowedXopp,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
+createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates,freeId:FREE_ID,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
 const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,claudeBinary,claudeDetector,testClaudeSdkLoader,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
 registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine,testClaudeSdkLoader});
 ipcMain.handle('get-config',async()=>{await startBootReady();return {config:normalize(config),...conversationData({messages:false}),captureAvailable:captureAvailable(),windowCaptureAvailable:windowCaptureAvailable(),ambitusLinked:ambitusLinked(),platform:process.platform,needsSetup:needsSetup(config,courses),deskVersion:deskVersionLabel(),usesSystemNode};});
@@ -542,10 +557,11 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  return initialData();
 }));
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
-const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request)});
+const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
+const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts});
 /* Teto de SUGESTÕES de nota (#139): cartões contam, `newStudentTurn` abre o turno; a MESMA época nos dois. */
 const noteTurns=createNoteTurnCap();
-cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({courseId,conversation:session,freeSessionId}),freeId:FREE_ID,sendText:(text,target)=>promptHost.sendText(text,{conversationId:target}),writeNote:payload=>live.studyServices.noteSave(null,payload),emit:payload=>{if(win&&!win.isDestroyed())win.webContents.send('desk-card',payload);}});
+cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({courseId,conversation:session,freeSessionId}),freeId:FREE_ID,sendText:(text,target)=>promptHost.sendText(text,{conversationId:target}),writeNote:payload=>live.studyServices.noteSave(null,payload),passivityFacts,emit:payload=>{if(win&&!win.isDestroyed())win.webContents.send('desk-card',payload);}});
 /* ---------- chat lateral: IPC e listagem de conversas ----------
    O manager valida escopo (conversa principal + matéria) e limites; o preload
    já corta o que é obviamente inválido. A listagem é SÓ leitura do que o main
@@ -744,6 +760,7 @@ app.on('before-quit',(event)=>{quitting=true;
  studyServices.lifecycle('freeze');
  tutorMaterialBridge.close().catch(()=>{/* encerrando: ponte já fechada */});
  try{sidechatManager?.suspend('encerrando o aplicativo');}catch{/* encerrando: o chat lateral já parou */}
+ tutorLivro.close();
  try{pdfRenderer?.close();}catch{/* encerrando: a janela de render já fechou */}
  /* O rascunho apaga a sessão temporária no `finally`; esperar evita que `openCodeTutor.stop()` derrube o servidor antes (#93). */
  const draft=cancelReviewDraft();

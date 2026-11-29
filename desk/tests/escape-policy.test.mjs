@@ -75,6 +75,7 @@ const SELECTORS = {
   '.pdf-nav-pop:not([hidden])': 'navpop',
   '.pdf-more-pop:not([hidden])': 'morepop',
   '.material-pop:not([hidden])': 'materialpop',
+  '.livros-pop:not([hidden])': 'livrospop',
   '#quote-btn:not([hidden])': 'quote',
   '.pdf-find:not([hidden])': 'find',
   '#chat-find:not([hidden])': 'chatfind',
@@ -137,6 +138,12 @@ test('o seletor de janela do Conferir aberto conta como popover (Esc fecha e nã
 test('o menu Mais opções da aba Livre aberto conta como popover (Esc fecha e não cancela o turno)', () => {
   const facts = collectEscapeFacts(fakeDoc(['freemore']), {busy: true, panels: []});
   assert.equal(facts.popover, true);
+  assert.equal(decideEscape(facts), 'popover');
+  assert.equal(stopsTutor(decideEscape(facts)), false);
+});
+
+test('o Sumário e o menu de Livros contam como popover antes do tutor ocupado', () => {
+  const facts = collectEscapeFacts(fakeDoc(['livrospop']), {busy: true});
   assert.equal(decideEscape(facts), 'popover');
   assert.equal(stopsTutor(decideEscape(facts)), false);
 });

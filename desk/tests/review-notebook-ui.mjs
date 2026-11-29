@@ -167,9 +167,37 @@ await withArtifacts('review-notebook',async ctx=>{
  const card=page.locator('.review-card');
  const id=await card.getAttribute('data-id');
  const history=()=>JSON.parse(fs.readFileSync(path.join(runtime,'review-schedule.json'),'utf8')).courses.calc.items.find(item=>item.id===id).history;
+ await resize(ctx,page,900,650);
+ await setTheme(page,'light');
  await page.locator('.review-grade[data-result=errei]').click();
  const row=page.locator('.review-grades .review-kind-chips');
  await row.locator('[data-kind=method][aria-pressed=true]').waitFor();
+ await page.waitForFunction(()=>document.activeElement?.matches('.review-kind-chip[data-kind=method][aria-pressed=true]'));
+ await reviewShot(page,out,'errei-chip-focus.png');
+ const inPanel=await row.locator('[data-kind=method]').evaluate(chip=>{
+  const box=chip.getBoundingClientRect(),panel=chip.closest('.review-main').getBoundingClientRect();
+  return box.top>=panel.top-1&&box.bottom<=panel.bottom+1;
+ });
+ assert.ok(inPanel,'após Errei a 900×650, o chip focado fica visível na coluna do Caderno');
+ await page.evaluate(async()=>{(await import('./src/state.mjs')).applyAccent('violet');});
+ const activeChip=row.locator('[aria-pressed=true]');
+ for(const theme of ['light','dark']){
+  await setTheme(page,theme);
+  await reviewShot(row,out,`errei-chip-contrast-${theme}.png`);
+  const colors=await activeChip.evaluate(chip=>{
+   const style=getComputedStyle(chip),probe=document.createElement('span');
+   chip.append(probe);
+   const token=name=>{
+    probe.style.color=`var(--${name})`;
+    return getComputedStyle(probe).color;
+   };
+   const colors={text:style.color,border:style.borderTopColor,fg:token('fg'),accent:token('accent-text')};
+   probe.remove();
+   return colors;
+  });
+  assert.equal(colors.text,colors.fg,`${theme}: chip selecionado mantém texto --fg com o acento violeta`);
+  assert.equal(colors.border,colors.accent,`${theme}: chip selecionado mantém o acento na borda`);
+ }
  assert.deepEqual(await row.getByRole('button').allTextContents(),['Conceito','Método','Execução','Leitura','Lembrança','Sem tipo']);
  assert.equal(await card.getAttribute('data-id'),id,'corrige o Errei do cartão que acabou de ser marcado');
  const logs=history();
@@ -202,6 +230,41 @@ await withArtifacts('review-notebook',async ctx=>{
  await page.locator('.review-close').click();
  assert.equal(await page.locator('#review-view').isHidden(),true,'o × fecha o caderno');
  assert.deepEqual(errors,[]);
+});
+await withArtifacts('review-error-pattern',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('review-error-pattern');
+ const calc=seedCourse(runtime,'calc');
+ const pdf=path.join(calc,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
+ writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:calc}]});
+ writeDeskJson(runtime,{courseId:'calc'});
+ ctx.app=await launchDesk({runtime});
+ const page=await ctx.app.firstWindow();
+ await statusOnline(page);
+ const {id,today}=await page.evaluate(async path=>{
+  await window.desk.reviewSave({mode:'add',item:{question:'Calcule o limite',ref:{name:'Limites',path,page:1}}});
+  const {all:[item]}=await window.desk.studyReviewToday();
+  return {id:item.id,today:item.due};
+ },pdf);
+ const scheduleFile=path.join(runtime,'review-schedule.json');
+ const store=JSON.parse(fs.readFileSync(scheduleFile,'utf8'));
+ const [entry]=store.courses.calc.items;
+ const seed=(execution,method)=>{
+  entry.history=Array.from({length:execution+method},(_,i)=>({day:today-i,at:Date.now()-i*86400000,result:'errei',kind:i<execution?'execution':'method'}));
+  fs.writeFileSync(scheduleFile,JSON.stringify(store));
+ };
+ seed(4,1);
+ await openCaderno(page);
+ await page.locator(`.review-row[data-id="${id}"]`).waitFor();
+ assert.equal(await page.locator('.review-pattern').count(),0,'cinco Errei não dão o diagnóstico');
+ const pattern=page.locator('#review-list .review-pattern');
+ await page.locator('.review-grade[data-result=errei]').click();
+ await page.locator('.review-kind-chip[data-kind=execution]').click();
+ await pattern.filter({hasText:'Nos últimos 14 dias, 5 dos 6 Errei em Cálculo foram de execução.'}).waitFor();
+ await page.locator('.review-close').click();
+ seed(6,3);
+ await openCaderno(page);
+ await pattern.waitFor();
+ assert.equal(await pattern.textContent(),'Nos últimos 14 dias, 6 dos 9 Errei em Cálculo foram de execução.');
 });
 /* ---------- #42 (6): Caderno aberto + clicar numa matéria ----------
    Clicar na matéria fecha o Caderno e vai para ela. Durante a resposta do

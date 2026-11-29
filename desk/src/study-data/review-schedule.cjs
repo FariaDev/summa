@@ -130,11 +130,11 @@ function normalizeLog(raw) {
   const source = isPlainObject(raw) ? raw : {};
   const order = coreArray(core().resultsOrder());
   const tag = textOf(source.result, MAX_TAG);
-  const result = order.find((one) => core().tagMatches(one, tag)) || order[0];
+  const result = order.find((one) => core().tagMatches(one, tag));
   return {
     day: whole(source.day),
-    result: core().resultTag(result),
-    kind: kindCore.kindTag(core().resultKind(result, kindOf(source.kind))),
+    result: core().resultTag(result || order[0]),
+    kind: result ? kindCore.kindTag(core().resultKind(result, kindOf(source.kind))) : 'none',
     at: timeOf(source.at),
   };
 }
@@ -368,6 +368,32 @@ function summary(runtime, options = {}) {
   };
 }
 
+/**
+ * Conta os tipos de Errei nos últimos dias da matéria, inclusive de itens removidos.
+ * @param {string} runtime
+ * @param {{courseId: string, today: number, courseName?: string}} options
+ * @example errorPattern(runtime, {courseId: 'calc', today, courseName: 'Cálculo'})
+ */
+function errorPattern(runtime, {courseId, today, courseName = courseId}) {
+  const bucket = readStore(runtime).courses[courseKey(courseId)];
+  const day = wholeNat(today);
+  const counts = new Map();
+  let total = 0;
+  for (const log of (bucket?.items || []).flatMap((item) => item.history)) {
+    if (log.result !== 'errei') continue;
+    const kind = kindCore.kindTag(kindCore.patternKindAt(kindOf(log.kind), day, wholeNat(log.day)));
+    if (kind === 'none') continue;
+    counts.set(kind, (counts.get(kind) || 0) + 1);
+    total += 1;
+  }
+  const bins = [...counts].map(([tag, count]) => ({$: 'KindCount', kind: kindOf(tag), count: toNat(count)}));
+  const pattern = kindCore.patternOf(coreListOf(bins), toNat(total));
+  if (pattern.$ !== 'Some') return null;
+  const result = pattern.value;
+  return {kind: kindCore.kindTag(result.kind), count: Number(result.count), total: Number(result.total),
+    text: kindCore.patternText(result, courseName)};
+}
+
 /* ---------- marcar o resultado ---------- */
 
 function grade(runtime, options = {}) {
@@ -465,6 +491,7 @@ module.exports = {
   listItems,
   dueItems,
   summary,
+  errorPattern,
   grade,
   amendKind,
   dayOf,

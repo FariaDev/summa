@@ -37,6 +37,8 @@ import ./proofs/pdfnav.bend as PdfNav
 import ./proofs/review.bend as Review
 import ./proofs/pdfview.bend as PdfView
 import ./proofs/tabsview.bend as TabsView
+import ./proofs/quadroview.bend as QuadroView
+import ./proofs/livros.bend as Livros
 import ./proofs/toastview.bend as ToastView
 import ./proofs/talkview.bend as TalkView
 import ./proofs/dialogsview.bend as DialogsView
@@ -75,6 +77,7 @@ import ./proofs/quizcard.bend as QuizCard
 import ./proofs/studystats.bend as StudyStats
 import ./proofs/reviewschedule.bend as ReviewSchedule
 import ./proofs/errorkind.bend as ErrorKind
+import ./proofs/passivity.bend as Passivity
 import ./proofs/guideview.bend as GuideView
 import ./proofs/activityview.bend as ActivityView
 import ./proofs/msg.bend as Msg

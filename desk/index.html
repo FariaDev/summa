@@ -24,6 +24,8 @@
   <link rel="stylesheet" href="src/opencode-providers.css">
   <link rel="stylesheet" href="src/mini-mode.css">
   <link rel="stylesheet" href="src/study/study-plan.css">
+  <link rel="stylesheet" href="src/livros-estante.css">
+  <link rel="stylesheet" href="src/livros/leitor.css">
 </head>
 <body>
 <!-- Primeira abertura em tela cheia (#64, docs/design/setup-guia-r1/Setup-passos.dc.html):
@@ -58,6 +60,7 @@
   </div>
 </header>
 <main>
+  <section id="livros-shelf" role="tabpanel" aria-labelledby="livros-tab" hidden><div id="livros-grid"></div></section>
   <section id="references" aria-label="Referências de estudo" data-i18n-attr="aria-label=layout.referencesAria">
     <div id="ggb-bar" hidden>
       <strong>GeoGebra</strong>
@@ -74,11 +77,6 @@
     <div id="free-bar" hidden>
       <label class="free-field" for="free-title"><span class="free-field-label" data-i18n="free.field.title">Título</span>
         <input id="free-title" type="text" maxlength="120" autocomplete="off" placeholder="Sessão livre" title="Título da sessão" data-i18n-attr="placeholder=free.title.placeholder;title=free.title.title">
-      </label>
-      <label class="free-field" for="free-materials"><span class="free-field-label" data-i18n="free.field.materials">Materiais</span>
-        <select id="free-materials" aria-label="Materiais desta sessão" title="Materiais desta sessão" data-i18n-attr="aria-label=free.materials.aria;title=free.materials.aria">
-          <option value="" data-i18n="free.materials.none">Nenhum material ainda</option>
-        </select>
       </label>
       <span class="free-bar-spacer"></span>
       <button type="button" id="free-open-pdf" class="free-quiet" title="Abrir PDF: abre um PDF do computador nesta sessão" data-i18n="free.openPdf" data-i18n-attr="title=free.openPdf.title">Abrir PDF</button>
@@ -99,6 +97,7 @@
         <button type="button" id="free-empty-promote" data-i18n="free.promote">Criar matéria</button>
       </div>
     </div>
+    <div id="quadro-tabs" role="tablist" aria-label="Peças do Quadro" data-i18n-attr="aria-label=free.quadro.tabs" hidden></div>
     <!-- Área de apoio (segundo leitor e chat lateral): não há barra de abas.
          O chat lateral abre e fecha pelo botão do cabeçalho do tutor e pelo
          próprio cabeçalho dele; o Formulário, pelo menu Estudar e pela faixa
@@ -568,6 +567,7 @@
           <label class="set-check"><input type="checkbox" id="cfg-desk-xournal"><span id="cfg-desk-xournal-label">Botão para abrir o Xournal++</span></label>
           <label class="set-check"><input type="checkbox" id="cfg-desk-conferir"><span id="cfg-desk-conferir-label">Conferir Xournal++</span></label>
           <label class="set-check" title="Esconder o botão não tira os PDFs das mensagens." data-i18n-attr="title=settings.features.refsNote"><input type="checkbox" id="cfg-desk-refsToggle"><span data-i18n="settings.features.refsToggle">Botão para incluir referências no tutor</span></label>
+          <label class="set-check"><input type="checkbox" id="cfg-passivity-notice"><span data-i18n="settings.features.passivity">Aviso de respostas sem tentativa</span></label>
         </div>
       </section>
       <section class="set-sec" id="settings-sec-avisos" data-sec="avisos" aria-labelledby="set-avisos" hidden>

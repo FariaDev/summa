@@ -62,6 +62,7 @@ class ClaudeAdapterQuery extends AdapterBase {
         previewActivity:this._previewActivity?guard(args=>this._previewActivity(args)):null,
         viewFigure:this._viewFigure?guard(args=>this._viewFigure(args)):null,
         readPdf:this._readPdf?guard(args=>this._readPdf(args)):null,
+        readBook:this._readBook?guard(args=>this._readBook(args)):null,
         readNotebook:this._readNotebook?guard(args=>this._readNotebook(args)):null,
         searchMaterial:this._searchMaterial?guard(args=>this._searchMaterial(args)):null,
         proposeReview:this._proposeReview?guard((args,options)=>this._proposeReview(args,options)):null,
@@ -318,7 +319,7 @@ class ClaudeAdapterQuery extends AdapterBase {
       if (typeof message.model === 'string' && message.model) this._model = message.model;
       this._emitInitOnce(this._turn);
       const servers = Array.isArray(message.mcp_servers) ? message.mcp_servers : [];
-      const mesaExpected=!!(this._createMaterial||this._createActivity||this._geogebra||this._viewFigure||this._readPdf||this._readNotebook||this._searchMaterial||this._proposeReview||this._showCard);
+      const mesaExpected=!!(this._createMaterial||this._createActivity||this._geogebra||this._viewFigure||this._readPdf||this._readBook||this._readNotebook||this._searchMaterial||this._proposeReview||this._showCard);
       const unexpected = servers.filter(server=>!(mesaExpected&&server?.name==='mesa'));
       if (unexpected.length) {
         this._emit('warning', {message: `MCP inesperado nesta sessão: ${unexpected.map((server) => server?.name).filter(Boolean).join(', ')}`, code: 'CLAUDE_MCP_UNEXPECTED'});

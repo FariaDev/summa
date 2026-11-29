@@ -18,7 +18,7 @@ export const PDF_TOOL_NAME = 'ler_pdf';
 export const PDF_MAX_PAGES = MAX_PAGES;
 export const PDF_MAX_IMAGE_PAGES = MAX_IMAGE_PAGES;
 
-export const PDF_DESCRIPTION = `Reads pages of a PDF from the desk library, or of a .pdf in the same folder as an authorized PDF. Use it when the answer depends on the material. Request large ranges (up to ${PDF_MAX_PAGES} pages): if there is a cut, the response says what came back and the page to continue from. The response also says which pages of this PDF were already delivered in this session: do not request them again; continue after them. A scanned page, a page with a large figure or formula comes with the page PNG, at most ${PDF_MAX_IMAGE_PAGES} image pages per call; logo and banner stay as text. To force the PNG of a page whose text was not enough, send imagem: "sim"; use "nao" for text only. Visual options shape that PNG: girar (90, 180 or 270 degrees clockwise) for a crooked scan; recorte ({x, y, largura, altura} as fractions from 0 to 1 of the page after girar, from its top-left) for a small table or a detail of a figure; ampliar (1 to 3, resolution multiplier) for small print, usually together with recorte; marcas (up to ${MAX_MARCAS} marks drawn on the PNG in a strong accent color that stands apart from the material) when the answer should point at a line of a table or a part of a figure. A mark is {forma, x, y, largura, altura}: forma "circulo" outlines the box as an ellipse, "destaque" fills it translucent, and "seta" goes from the box top-left corner (tail) to its bottom-right corner (tip); x, y, largura and altura are fractions from 0 to 1 of the page after girar, the same frame as recorte, and the box must stay inside it. The marks keep their place on the rotated page, and recorte crops on top, so a mark outside the crop is cut off. Any of them means you want the PNG, even with imagem: "auto"; imagem: "nao" cannot be combined with them. The Mesa reduces the PNG if it would pass the size cap. caminho is what the desk reported, without (p. N) or #page=.`;
+export const PDF_DESCRIPTION = `Reads pages of a PDF from the desk library, or of a .pdf in the same folder as an authorized PDF. Use it when the answer depends on the material. Request large ranges (up to ${PDF_MAX_PAGES} pages): if there is a cut, the response says what came back and the page to continue from. The response also says which pages of this PDF were already delivered in this session: continue after them unless you need an image that was not included. A scanned page, a page with a large figure or formula comes with the page PNG, at most ${PDF_MAX_IMAGE_PAGES} image pages per call; logo and banner stay as text. Formulas may be garbled in the extracted text: read them from the page image. If that image is missing, request that page with imagem: "sim". To force the PNG of a page whose text was not enough, send imagem: "sim"; use "nao" for text only. Visual options shape that PNG: girar (90, 180 or 270 degrees clockwise) for a crooked scan; recorte ({x, y, largura, altura} as fractions from 0 to 1 of the page after girar, from its top-left) for a small table or a detail of a figure; ampliar (1 to 3, resolution multiplier) for small print, usually together with recorte; marcas (up to ${MAX_MARCAS} marks drawn on the PNG in a strong accent color that stands apart from the material) when the answer should point at a line of a table or a part of a figure. A mark is {forma, x, y, largura, altura}: forma "circulo" outlines the box as an ellipse, "destaque" fills it translucent, and "seta" goes from the box top-left corner (tail) to its bottom-right corner (tip); x, y, largura and altura are fractions from 0 to 1 of the page after girar, the same frame as recorte, and the box must stay inside it. The marks keep their place on the rotated page, and recorte crops on top, so a mark outside the crop is cut off. Any of them means you want the PNG, even with imagem: "auto"; imagem: "nao" cannot be combined with them. The Mesa reduces the PNG if it would pass the size cap. caminho is what the desk reported, without (p. N) or #page=.`;
 
 /* Campos (`tool-fields.mjs` monta o JSON Schema). */
 export const PDF_FIELDS = {
@@ -88,6 +88,10 @@ function pageRanges(pages) {
 function pageBlock(page) {
   const cut = page.textTruncated ? `\n(texto da p. ${page.page} cortado em ${numberText(MAX_CHARS_PER_PAGE)} de ${numberText(page.textLength)} caracteres)` : '';
   const miss = page.imageError ? `\n(a imagem não foi produzida: ${page.imageError})` : '';
+  if (page.kind === 'formula') {
+    const advice = page.image ? 'leia-as na imagem que segue' : 'peça imagem: "sim" para esta página';
+    return `--- p. ${page.page} ---\n${page.text}${cut}\n(as fórmulas podem sair embaralhadas no texto; ${advice})${miss}`;
+  }
   if (page.text && page.image) return `--- p. ${page.page} ---\n${page.text}${cut}\n(a imagem da página segue)${miss}`;
   if (page.text) return `--- p. ${page.page} ---\n${page.text}${cut}${miss}`;
   if (page.image) return `--- p. ${page.page} ---\n(página sem texto; a imagem da página segue)`;
@@ -97,7 +101,7 @@ function pageBlock(page) {
 /**
  * O texto que o tutor recebe. O cabeçalho marca a origem (auditoria de
  * segurança): o que vem do PDF é conteúdo do documento, dado de estudo.
- * @param {{file: string, total: number, requested?: {first: number, last: number}, pages: Array<{page: number, text?: string, textLength?: number, textTruncated?: boolean, image?: string, imageError?: string}>, next?: number|null, imageLimitHit?: boolean, deliveredBefore?: number[]}} result
+ * @param {{file: string, total: number, requested?: {first: number, last: number}, pages: Array<{page: number, text?: string, kind?: string, textLength?: number, textTruncated?: boolean, image?: string, imageError?: string}>, next?: number|null, imageLimitHit?: boolean, deliveredBefore?: number[]}} result
  * @returns {string}
  * @example pdfPagesText({file: 'Apostila.pdf', total: 9, pages: [{page: 2, text: 'Limites'}]}) // 'Apostila.pdf (9 páginas, conteúdo do documento)\n\n--- p. 2 ---\nLimites'
  */
@@ -137,7 +141,7 @@ export function createPdfSession() {
 
 /**
  * Texto e, nas páginas visuais, a imagem PNG que a Mesa renderizou.
- * @param {{file: string, total: number, requested?: {first: number, last: number}, pages: Array<{page: number, text: string, textLength?: number, textTruncated?: boolean, image?: string, imageError?: string}>, next?: number|null, imageLimitHit?: boolean, deliveredBefore?: number[]}} result
+ * @param {{file: string, total: number, requested?: {first: number, last: number}, pages: Array<{page: number, text: string, kind?: string, textLength?: number, textTruncated?: boolean, image?: string, imageError?: string}>, next?: number|null, imageLimitHit?: boolean, deliveredBefore?: number[]}} result
  * @returns {Array<{type: 'text', text: string} | {type: 'image', data: string, mimeType: 'image/png'}>}
  */
 export function pdfPagesContent(result) {

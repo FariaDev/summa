@@ -702,13 +702,14 @@ def groupNode(+title: String, +current: String, +xs: List<&2, ReviewEntry>) -> L
     })
   )
 
-def reviewAside(+xs: List<&2, ReviewEntry>, +current: String) -> V.ViewNode:
+def reviewAside(+xs: List<&2, ReviewEntry>, +current: String, +pattern: String) -> V.ViewNode:
   V.viewEl("aside", [V.attrId("review-list"), V.attrClass("review-all"), V.attrAria("label", allTitle())], [
     V.viewEl("div", [V.attrClass("review-all-head")], [
       V.viewEl("h3", Nil{}, [V.viewText(allTitle())]),
       V.viewEl("span", [V.attrClass("review-all-count")], [V.viewText(Nat.show(countEntries(xs)))])
     ]),
     V.viewEl("div", [V.attrClass("review-all-body")], V.viewJoin([
+      V.viewWhen(Bool.not(blank(pattern)), V.viewEl("p", [V.attrClass("review-pattern")], [V.viewText(pattern)])),
       groupNode(dueGroupTitle(), current, dueEntries(xs)),
       groupNode(laterGroupTitle(), current, laterEntries(xs))
     ]))
@@ -732,18 +733,18 @@ def reviewEmpty() -> V.ViewNode:
     V.viewEl("p", [V.attrClass("review-empty")], [V.viewText(emptyBody())])
   ])
 
-def reviewBoard.full(+xs: List<&2, ReviewEntry>, +m: Maybe<&2, ReviewEntry>, +done: Nat, +grades: Bool) -> List<&2, V.ViewNode>:
-  [reviewMain.pick(m, xs, done, grades), reviewAside(xs, currentId(m))]
+def reviewBoard.full(+xs: List<&2, ReviewEntry>, +m: Maybe<&2, ReviewEntry>, +done: Nat, +grades: Bool, pattern: String) -> List<&2, V.ViewNode>:
+  [reviewMain.pick(m, xs, done, grades), reviewAside(xs, currentId(m), pattern)]
 
-def reviewBoard.pick(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool, +empty: Bool) -> List<&2, V.ViewNode>:
+def reviewBoard.pick(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool, +empty: Bool, +pattern: String) -> List<&2, V.ViewNode>:
   match empty:
     case True{}:
-      [reviewEmpty()]
+      Con{reviewEmpty(), V.viewWhen(Bool.not(blank(pattern)), reviewAside(xs, "", pattern))}
     case False{}:
-      reviewBoard.full(xs, currentEntry(xs, id), done, grades)
+      reviewBoard.full(xs, currentEntry(xs, id), done, grades, pattern)
 
-def reviewBoard(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool) -> List<&2, V.ViewNode>:
-  reviewBoard.pick(xs, id, done, grades, Nat.is_eq(countEntries(xs), 0n))
+def reviewBoard(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool, pattern: String) -> List<&2, V.ViewNode>:
+  reviewBoard.pick(xs, id, done, grades, Nat.is_eq(countEntries(xs), 0n), pattern)
 
 # ---------- barra e vazio ----------
 

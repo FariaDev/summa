@@ -173,6 +173,7 @@ export function renderAboutUpdate(state, handlers = {}) {
   if (!box) return;
   delete box.dataset.updatePhase;
   renderChildren(box, dialogsCore.aboutUpdateChildren(state || {$: 'UpdateIdle'}), handlers);
+  box.querySelector('#update-cancel')?.classList.add('btn-layer');
 }
 
 /* A ação da linha é decisão do host + núcleo: Claude Code = "Atualizar" (com

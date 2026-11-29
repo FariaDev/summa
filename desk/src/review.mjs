@@ -87,7 +87,7 @@ function coreItemPlain(item){
    `done` conta o que o aluno já marcou nesta abertura: o "1 de 3" não volta a
    "1 de 2" a cada item que sai da fila. */
 
-const board={data:null,selected:'',done:0,sequence:0};
+const board={data:/** @type {{items: Record<string, any>[], summary: unknown, errorPattern: string}|null} */ (null),selected:'',done:0,sequence:0};
 const grading=createReviewGrading({items:scheduleItems,select:selectReview,refresh,scored:(wasDue,selected)=>{
  if(wasDue)board.done+=1;
  board.selected=selected;
@@ -161,7 +161,7 @@ function paint(){
  if(bar)renderChildren(bar,[reviewCore.reviewBar(courseName(),toNat(due),toNat(entries.length),known)]);
  const view=$('#review-view');
  if(!view)return;
- renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true));
+ renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true,board.data?.errorPattern||''));
  grading.paint(view.querySelector('.review-grades'),known);
  for(const kid of view.querySelectorAll('.review-card .review-question'))kid.tabIndex=-1;
  restoreFocus(key);
@@ -175,7 +175,7 @@ async function refresh(){
   const data=await api.studyReviewToday();
   if(sequence!==board.sequence)return;
   const all=Array.isArray(data?.all)?data.all:(Array.isArray(data?.items)?data.items:[]);
-  board.data={items:all,summary:data?.summary||null};
+  board.data={items:all,summary:data?.summary||null,errorPattern:String(data?.errorPattern?.text||'')};
   paint();
  }catch(error){
   if(sequence===board.sequence)toast(t('review.loadFailed',{reason:uiText(error.message)}));
@@ -241,6 +241,7 @@ function usePrompt(id,kind){
  if(!text)return;
  const prompt=$('#prompt');
  if(!prompt)return;
+ window.dispatchEvent(new CustomEvent('desk-review-prompt',{detail:kind}));
  prompt.value=text;
  prompt.focus();
  prompt.setSelectionRange?.(text.length,text.length);
