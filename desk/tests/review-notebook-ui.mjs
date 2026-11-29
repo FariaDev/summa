@@ -179,6 +179,25 @@ await withArtifacts('review-notebook',async ctx=>{
   return box.top>=panel.top-1&&box.bottom<=panel.bottom+1;
  });
  assert.ok(inPanel,'após Errei a 900×650, o chip focado fica visível na coluna do Caderno');
+ await page.evaluate(async()=>{(await import('./src/state.mjs')).applyAccent('violet');});
+ const activeChip=row.locator('[aria-pressed=true]');
+ for(const theme of ['light','dark']){
+  await setTheme(page,theme);
+  await reviewShot(row,out,`errei-chip-contrast-${theme}.png`);
+  const colors=await activeChip.evaluate(chip=>{
+   const style=getComputedStyle(chip),probe=document.createElement('span');
+   chip.append(probe);
+   const token=name=>{
+    probe.style.color=`var(--${name})`;
+    return getComputedStyle(probe).color;
+   };
+   const colors={text:style.color,border:style.borderTopColor,fg:token('fg'),accent:token('accent-text')};
+   probe.remove();
+   return colors;
+  });
+  assert.equal(colors.text,colors.fg,`${theme}: chip selecionado mantém texto --fg com o acento violeta`);
+  assert.equal(colors.border,colors.accent,`${theme}: chip selecionado mantém o acento na borda`);
+ }
  assert.deepEqual(await row.getByRole('button').allTextContents(),['Conceito','Método','Execução','Leitura','Lembrança','Sem tipo']);
  assert.equal(await card.getAttribute('data-id'),id,'corrige o Errei do cartão que acabou de ser marcado');
  const logs=history();
