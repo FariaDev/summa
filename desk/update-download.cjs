@@ -3,34 +3,43 @@
 const crypto=require('node:crypto');
 const fs=require('node:fs');
 
+/** @typedef {{signal?:AbortSignal,onProgress?:(bytes:{received:number,declared:number})=>void,onVerify?:()=>void|Promise<void>}} ReleaseDownloadOptions */
+
 /**
  * Grava um stream com teto de bytes e SHA-256 incremental.
- * @param {{response:Response,partial:string,maxBytes:number,fsImpl?:typeof fs}} input
+ * @param {{response:Response,partial:string,maxBytes:number,fsImpl?:typeof fs} & ReleaseDownloadOptions} input
  * @returns {Promise<{bytes:number,sha256:string}>}
  * @example await downloadReleaseFile({response,partial:'update.part',maxBytes:1024})
  */
-async function downloadReleaseFile({response,partial,maxBytes,fsImpl=fs}){
+async function downloadReleaseFile({response,partial,maxBytes,fsImpl=fs,signal,onProgress}){
  if(!response.body)throw Error('Download sem corpo; esperado stream de bytes');
+ signal?.throwIfAborted();
  const hash=crypto.createHash('sha256');
  const output=fsImpl.openSync(partial,fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_TRUNC|(fs.constants.O_NOFOLLOW||0),0o600);
  let bytes=0;
  try{
   const reader=response.body.getReader();
-  for(;;){
-   const {done,value}=await reader.read();
-   if(done)break;
-   bytes+=value.length;
-   if(bytes>maxBytes){
-    await reader.cancel().catch(()=>{});
-    break;
+  const abort=()=>{void reader.cancel().catch(()=>{});};
+  signal?.addEventListener('abort',abort,{once:true});
+  try{
+   for(;;){
+    const {done,value}=await reader.read();
+    signal?.throwIfAborted();
+    if(done)break;
+    bytes+=value.length;
+    if(bytes>maxBytes){
+     await reader.cancel().catch(()=>{});
+     break;
+    }
+    hash.update(value);
+    for(let offset=0;offset<value.length;){
+     const written=fsImpl.writeSync(output,value,offset,value.length-offset);
+     if(written<=0)throw Error('Escrita sem progresso; esperado gravar o download completo');
+     offset+=written;
+    }
+    onProgress?.({received:bytes,declared:maxBytes});
    }
-   hash.update(value);
-   for(let offset=0;offset<value.length;){
-    const written=fsImpl.writeSync(output,value,offset,value.length-offset);
-    if(written<=0)throw Error('Escrita sem progresso; esperado gravar o download completo');
-    offset+=written;
-   }
-  }
+  }finally{signal?.removeEventListener('abort',abort);reader.releaseLock();}
  }finally{fsImpl.closeSync(output);}
  return {bytes,sha256:hash.digest('hex')};
 }
@@ -38,10 +47,12 @@ async function downloadReleaseFile({response,partial,maxBytes,fsImpl=fs}){
 /**
  * Abre o download de um pacote com prazo de trinta minutos.
  * @param {string} url
+ * @param {AbortSignal} [signal]
  * @returns {Promise<Response>}
  * @example await fetchReleaseFile('https://example.org/Summa.AppImage')
  */
-function fetchReleaseFile(url){
- return fetch(url,{headers:{'user-agent':'summa'},signal:AbortSignal.timeout(30*60*1000)});
+function fetchReleaseFile(url,signal){
+ const timeout=AbortSignal.timeout(30*60*1000);
+ return fetch(url,{headers:{'user-agent':'summa'},signal:signal?AbortSignal.any([signal,timeout]):timeout});
 }
 module.exports={downloadReleaseFile,fetchReleaseFile};

@@ -34,12 +34,13 @@ function isWindowsInstalledApp({platform=process.platform,deskDir,env=process.en
 /**
  * Baixa o instalador da versão e confere tamanho e SHA-256 com o manifesto
  * assinado. Qualquer divergência apaga o download e recusa a atualização.
- * @param {{version: string, publicKey: string, dir: string, fetchBuffer?: Function, fetchInstaller?: (url: string) => Promise<Response>}} input
+ * @param {{version: string, publicKey: string, dir: string, fetchBuffer?: Function, fetchInstaller?: (url:string,signal?:AbortSignal) => Promise<Response>} & import('./update-download.cjs').ReleaseDownloadOptions} input
  * @returns {Promise<{file: string, manifest: object}>}
  * @example await prepareInstallerUpdate({version:'1.4.0',publicKey,dir:'C:\\dados\\update-installer'})
  */
-async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchInstaller=fetchReleaseFile}){
- const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer,needZip:false});
+async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchInstaller=fetchReleaseFile,signal,onProgress,onVerify}){
+ const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer:(url,opts)=>fetchBuffer(url,{...opts,signal}),needZip:false});
+ signal?.throwIfAborted();
  const declared=signature.assertInstallerDeclared(manifest);
  fs.rmSync(dir,{recursive:true,force:true});
  fs.mkdirSync(dir,{recursive:true});
@@ -47,9 +48,11 @@ async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=default
  const partial=`${file}.part`;
  let received;
  try{
-  const response=await fetchInstaller(urls.installer);
+  onProgress?.({received:0,declared:declared.exeBytes});
+  const response=await fetchInstaller(urls.installer,signal);
   if(!response.ok||!response.body)throw Error(`HTTP ${response.status}`);
-  received=await downloadReleaseFile({response,partial,maxBytes:declared.exeBytes});
+  received=await downloadReleaseFile({response,partial,maxBytes:declared.exeBytes,signal,onProgress});
+  await onVerify?.();
  }catch(error){
   fs.rmSync(dir,{recursive:true,force:true});
   throw Error(uiMsg('err.update.installerDownload',{version:manifest.version,error:causeArg(error)}));

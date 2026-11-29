@@ -89,12 +89,14 @@ try{
  await page.waitForTimeout(4500);// espera fixa: o aviso de atualização tem de durar além do toast (~4 s) — o tempo é o que se testa
  assert.equal(await page.locator('#update-notice').isVisible(),true,'aviso persiste além do toast');
  await page.locator('#update-notice').click();
+ await page.locator('#update-panel-about').click();
  await page.waitForSelector('#about-dialog[open]');
  await page.waitForSelector('#update-apply');
  assert.match(await page.locator('#about-update').textContent(),/9\.9\.9/);
  await page.keyboard.press('Escape');
  await resizeWindow(app,page,900,650);
  await page.locator('#update-notice').click();
+ await page.locator('#update-panel-about').click();
  await page.waitForSelector('#about-dialog[open]');
  await page.keyboard.press('Escape');
  await openSettings(page);
@@ -108,6 +110,7 @@ try{
   ipcMain.removeHandler('update-check');ipcMain.handle('update-check',()=>({status:'current',current:'9.9.9'}));
  });
  await page.locator('#update-notice').click();
+ await page.locator('#update-panel-about').click();
  await page.waitForFunction(()=>document.querySelector('#update-notice').hidden);
  assert.deepEqual(errors,[]);
  console.log('PASSED: cancelar, salvar, persistir, reativar, preservar painéis/questão e aviso clicável/persistente (900×650).');

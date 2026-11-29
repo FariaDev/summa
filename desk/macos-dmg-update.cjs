@@ -15,29 +15,33 @@ const WORKER_FILES=['macos-dmg-worker.cjs','src/i18n.mjs'];
 
 /**
  * Baixa uma imagem autenticada, sem deixar arquivos parciais em uma recusa.
- * @param {{version:string,publicKey:string,dir:string,fetchBuffer?:Function,fetchInstaller?:Function}} input
+ * @param {{version:string,publicKey:string,dir:string,fetchBuffer?:Function,fetchInstaller?:Function} & import('./update-download.cjs').ReleaseDownloadOptions} input
  * @returns {Promise<{file:string}>}
  * @example await prepareDmgUpdate({version:'1.4.1',publicKey,dir})
  */
-async function prepareDmgUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchInstaller=fetchReleaseFile}){
+async function prepareDmgUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchInstaller=fetchReleaseFile,signal,onProgress,onVerify}){
  fs.rmSync(dir,{recursive:true,force:true});
  try{
-  const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer,needZip:false});
+  const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer:(url,opts)=>fetchBuffer(url,{...opts,signal}),needZip:false});
+  signal?.throwIfAborted();
   const declared=signature.assertDmgDeclared(manifest);
   fs.mkdirSync(dir,{recursive:true});
   const file=path.join(dir,signature.dmgAssetName(version)),partial=file+'.part';
-  await downloadDmg({url:urls.dmg,partial,declared,fetchInstaller,version:manifest.version});
+  await downloadDmg({url:urls.dmg,partial,declared,fetchInstaller,version:manifest.version,signal,onProgress,onVerify});
   fs.renameSync(partial,file);
   return {file};
  }catch(error){fs.rmSync(dir,{recursive:true,force:true});throw error;}
 }
 
-async function downloadDmg({url,partial,declared,fetchInstaller,version}){
+async function downloadDmg({url,partial,declared,fetchInstaller,version,signal,onProgress,onVerify}){
  try{
-  const response=await fetchInstaller(url);
+  onProgress?.({received:0,declared:declared.dmgBytes});
+  const response=await fetchInstaller(url,signal);
   if(!response.ok||!response.body)throw Error(`HTTP ${response.status}`);
-  signature.assertDmgMatches(await downloadReleaseFile({response,partial,maxBytes:declared.dmgBytes}),declared);
- }catch(error){throw Error(uiMsg('err.update.dmgDownload',{version,error:causeArg(error)}));}
+  const received=await downloadReleaseFile({response,partial,maxBytes:declared.dmgBytes,signal,onProgress});
+  await onVerify?.();
+  signature.assertDmgMatches(received,declared);
+ }catch(error){throw Error(uiMsg('err.update.dmgDownload',{version,error:causeArg(error)}),{cause:error});}
 }
 
 /** Verifica o destino sem fechar o app. @param {string} app @returns {void} @example assertWritableBundle(app) */

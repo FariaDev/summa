@@ -7,6 +7,16 @@ import {renderAboutLead,renderAboutOrigin,renderAboutUpdate,renderComponentCheck
 import {noticesOpened,showRows,askUpdate} from './tool-notices.mjs';
 import {isOffline,onOfflineChange} from './offline-state.mjs';
 import {refreshInstallerSwitch} from './installer-switch.mjs';
+import {appendAboutUpdateSteps,megabytes,mountUpdatePanel,paintUpdateBar,paintUpdatePanel,pillProgressLabel,updateProgressLabels} from './update-progress-ui.mjs';
+
+/** @type {{status:string,version:string,received?:number,declared?:number,reason?:string}|null} */
+let activeProgress=null;
+let progressStarted=0;
+/** @type {ReturnType<typeof updateStateOf>|null} */
+let availableState=null;
+let updateVersion='';
+let applyInFlight=false;
+const hasActiveUpdate=()=>!!activeProgress&&activeProgress.status!=='available';
 
 /* Guia, Sobre e aviso de atualização: estado da verificação, componentes,
    abrir o Sobre e o selo do cabeçalho.
@@ -48,7 +58,12 @@ function checkedLabel(at){
 }
 function updateStateOf(result){
  syncUpdateNotice(result);
- if(result?.status==='update'){offlinePainted=false;return {$:'UpdateReady',version:String(result.version||''),notes:String(result.notes||'').replace(/\s+/g,' ').trim().slice(0,400),url:String(result.url||'')};}
+ if(result?.status==='update'){
+  offlinePainted=false;
+  const version=String(result.version||''),url=String(result.url||'');
+  if(result.size>0)return {$:'UpdateAvailable',version,url,size:megabytes(result.size)+' MB'};
+  return {$:'UpdateReady',version,url,notes:String(result.notes||'').replace(/\s+/g,' ').trim().slice(0,400)};
+ }
  /* #21: instalação do repositório antigo não recebe as tags do Summa — o
     Sobre manda reinstalar no lugar do botão que recusaria. */
  if(result?.status==='legacy-origin'){offlinePainted=false;return {$:'UpdateLegacyOrigin'};}
@@ -67,7 +82,7 @@ function paintOfflineUpdate(){
  renderAboutUpdate({$:'UpdateOffline'},aboutHandlers);
 }
 onOfflineChange(offline=>{
- if(!$('#about-dialog')?.open)return;
+ if(!$('#about-dialog')?.open||hasActiveUpdate()||applyInFlight)return;
  if(offline){paintOfflineUpdate();return;}
  if(offlinePainted){offlinePainted=false;refreshMesaUpdate(false);}
 });
@@ -75,7 +90,10 @@ onOfflineChange(offline=>{
    update.json) vira estado do núcleo — é o que o Sobre mostra na reabertura. */
 function resultStateOf(result){
  if(!result)return {$:'UpdateIdle'};
- if(result.status==='applied')return {$:'UpdateDone',version:String(result.version||'')};
+ if(result.status==='applied'){
+  const version=String(result.version||'');
+  return {$:'UpdateInstalled',version,url:String(result.url||`https://github.com/FariaDev/summa/releases/tag/v${encodeURIComponent(version)}`)};
+ }
  /* #160: clone sujo recusado antes de qualquer troca — o Sobre diz que nada
     foi atualizado, com a contagem de arquivos, no lugar de "voltou". */
  if(result.status==='refused'&&result.reason==='dirty-clone')return {$:'UpdateDirtyClone',files:String(result.files||'')};
@@ -96,20 +114,26 @@ const aboutHandlers={
  OpenLink:e=>{const url=e.currentTarget?.dataset?.url;if(url)window.desk.openExternal(url).catch(err=>toast(err.message));},
  /* C1: abre o desk.log do runtime (o motivo de um rollback fica lá). */
  OpenLog:async()=>{try{await window.desk.openLog();}catch(err){toast(err.message);}},
- CheckUpdate:async()=>{if(isOffline()){paintOfflineUpdate();return;}renderAboutUpdate({$:'UpdateChecking'},aboutHandlers);try{await readOrigin();renderAboutUpdate(updateStateOf(await window.desk.updateCheck({manual:true})),aboutHandlers);}catch(e){renderAboutUpdate(updateStateOf({status:'error'}),aboutHandlers);if(!isOffline())toast(e.message);}},
+ CheckUpdate:async()=>{if(isOffline()){paintOfflineUpdate();return;}renderAboutUpdate({$:'UpdateChecking'},aboutHandlers);await refreshMesaUpdate(true);},
  RefreshComponents:()=>refreshAbout(true),
  /* C1: aplicar desliga a ação; na falha o Sobre volta ao resultado real. */
  ApplyUpdate:async()=>{
+  if(applyInFlight||['ready','applying','downloading','verifying'].includes(activeProgress?.status||''))return;
+  applyInFlight=true;
   renderAboutUpdate({$:'UpdateApplying'},aboutHandlers);
   try{
    const r=await window.desk.updateApply();
-   toast(t('update.restarting',{version:r?.version||''}));
+   if(r?.ok&&!r.ready)toast(t('update.restarting',{version:r?.version||''}));
   }catch(e){
+   if(hasActiveUpdate()){paintUpdateNotice();return;}
    toast(e.message);
    try{renderAboutUpdate(resultStateOf(await window.desk.updateResult()),aboutHandlers);}
    catch{renderAboutUpdate({$:'UpdateIdle'},aboutHandlers);}
-  }
+  }finally{applyInFlight=false;}
  },
+ CancelUpdate:async()=>{try{await window.desk.updateCancel();}catch(e){toast(e.message);}},
+ PostponeUpdate:()=>$('#about-dialog').close(),
+ RestartUpdate:async()=>{try{await window.desk.updateRestart();}catch(e){if(activeProgress?.status!=='failed')toast(e.message);}},
 };
 /* B4: os componentes não esperam a checagem da Mesa — versões/estados locais
    primeiro (com a checagem de rede deles, que tem prazo), linha do update
@@ -119,15 +143,20 @@ async function refreshComponents(manual){
  catch(e){if(manual)toast(e.message);}
 }
 async function refreshMesaUpdate(manual){
+ if(hasActiveUpdate()||applyInFlight)return;
  try{
   if(!manual){
    const result=await window.desk.updateResult();
-   if((result?.status==='recovered'||result?.status==='failed')&&result.fresh){renderAboutUpdate(resultStateOf(result),aboutHandlers);return;}
+   if(hasActiveUpdate()||applyInFlight)return;
+   if(['applied','recovered','failed'].includes(result?.status)&&result.fresh){renderAboutUpdate(resultStateOf(result),aboutHandlers);return;}
   }
   if(isOffline()){paintOfflineUpdate();return;}
   await readOrigin();
-  renderAboutUpdate(updateStateOf(await window.desk.updateCheck({manual:!!manual})),aboutHandlers);
- }catch(e){if(manual)toast(e.message);}
+  const result=await window.desk.updateCheck({manual:!!manual});
+  const state=updateStateOf(result);
+  if(result?.status==='update')availableState=state;
+  if(!hasActiveUpdate()&&!applyInFlight)renderAboutUpdate(state,aboutHandlers);
+ }catch(e){if(manual&&!hasActiveUpdate()){renderAboutUpdate(updateStateOf({status:'error'}),aboutHandlers);toast(e.message);}}
 }
 /* O painel de componentes pinta por conta própria, sem esperar a checagem da
    Mesa; a promessa devolvida é a das linhas (quem precisa delas espera só ela). */
@@ -149,17 +178,18 @@ async function openAbout(options){
  $('#about-dialog').showModal();
  noticesOpened();
  await readOrigin();
- try{renderAboutUpdate(resultStateOf(await window.desk.updateResult()),aboutHandlers);}
- catch{renderAboutUpdate({$:'UpdateIdle'},aboutHandlers);}
+ try{
+  const result=await window.desk.updateResult();
+  if(!hasActiveUpdate()&&!applyInFlight)renderAboutUpdate(resultStateOf(result),aboutHandlers);
+ }catch{if(!hasActiveUpdate()&&!applyInFlight)renderAboutUpdate({$:'UpdateIdle'},aboutHandlers);}
  const rows=refreshAbout(false);
  if(!ask)return;
  await rows;
  askUpdate(ask);
 }
-let updateVersion='';
 function syncUpdateNotice(result){
  const button=$('#update-notice');
- if(result?.status==='current'){updateVersion='';button.hidden=true;button.textContent='';return;}
+ if(result?.status==='current'&&!hasActiveUpdate()){updateVersion='';button.hidden=true;button.textContent='';return;}
  // Uma falha de rede não apaga uma atualização já confirmada.
  if(result?.status!=='update'||!result.version)return;
  updateVersion=String(result.version);
@@ -167,9 +197,56 @@ function syncUpdateNotice(result){
 }
 function paintUpdateNotice(){
  const button=$('#update-notice');
- if(!updateVersion)return;
- button.textContent=t('chrome.update.available',{version:updateVersion});
+ const phase=activeProgress&&hasActiveUpdate()?activeProgress:{status:'available',version:updateVersion};
+ if(!phase.version)return;
+ const labels=updateProgressLabels(phase,(performance.now()-progressStarted)/1000);
+ const label=pillProgressLabel(phase.status,phase.version,labels.download);
+ button.textContent=label;
  button.hidden=false;
+ paintUpdateBar(button,phase.status,labels.percent);
+ paintUpdateBar(document.querySelector('body > header'),phase.status,labels.percent);
+ paintUpdatePanel({status:phase.status,label,...labels});
+ if(hasActiveUpdate())paintAboutProgress(phase,labels);
 }
 
-export {openHelp,aboutHandlers,refreshAbout,refreshMesaUpdate,openAbout,syncUpdateNotice,paintUpdateNotice,resultStateOf,updateStateOf};
+function aboutProgressState({status,version,received=0,declared=0},labels){
+ if(status==='downloading')return {$:'UpdateDownloading',version,received,declared,display:labels.detail};
+ if(status==='verifying')return {$:'UpdateVerifying',version};
+ if(status==='ready')return {$:'UpdateStaged',version};
+ if(status==='failed')return {$:'UpdateTransferFailed',reason:labels.failure};
+ return {$:'UpdateApplying'};
+}
+function paintAboutProgress(phase,labels){
+ const band=$('#about-update');
+ if(phase.status!=='downloading'||band.dataset.updatePhase!==phase.status||!band.querySelector('.update-icon[data-state="download"]')){
+  renderAboutUpdate(aboutProgressState(phase,labels),aboutHandlers);
+  if(phase.status==='downloading')appendAboutUpdateSteps(band);
+ }else{
+  band.querySelector('.update-main').textContent=labels.detail;
+ }
+ paintUpdateBar(band,phase.status,labels.percent);
+}
+function receiveUpdateProgress(snapshot){
+ if(!snapshot)return;
+ if(snapshot.status==='downloading'&&activeProgress?.status!=='downloading')progressStarted=performance.now();
+ activeProgress=snapshot;
+ if(snapshot.status==='available')renderAboutUpdate(availableState||updateStateOf({status:'update',version:snapshot.version}),aboutHandlers);
+ paintUpdateNotice();
+}
+function initUpdateProgress(){
+ const pill=$('#update-notice');
+ const panel=mountUpdatePanel(pill);
+ pill.addEventListener('click',()=>{
+  const rect=pill.getBoundingClientRect();
+  panel.style.top=rect.bottom+6+'px';
+  panel.style.right=Math.max(12,innerWidth-rect.right)+'px';
+ });
+ $('#update-panel-about').onclick=()=>{panel.hidePopover();return openAbout();};
+ $('#update-panel-start').onclick=()=>aboutHandlers.ApplyUpdate();
+ $('#update-panel-retry').onclick=()=>aboutHandlers.ApplyUpdate();
+ $('#update-panel-restart').onclick=()=>aboutHandlers.RestartUpdate();
+ window.desk.onUpdateProgress(receiveUpdateProgress);
+ window.desk.updateProgressState().then(snapshot=>{if(!activeProgress)receiveUpdateProgress(snapshot);}).catch(()=>{});
+}
+
+export {openHelp,aboutHandlers,refreshAbout,refreshMesaUpdate,openAbout,syncUpdateNotice,paintUpdateNotice,resultStateOf,updateStateOf,initUpdateProgress};

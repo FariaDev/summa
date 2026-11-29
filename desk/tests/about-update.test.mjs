@@ -45,6 +45,16 @@ test('refresh automático com recuperação antiga, sem resultado ou com sucesso
   }
 });
 
+test('a primeira abertura da versão instalada conserva o resultado e as notas',async()=>{
+ const fake=fakeAboutUpdate({status:'applied',version:'1.4.4',url:'https://example.com/release',fresh:true});
+ Object.assign(window.desk,fake.desk);
+ const box=document.querySelector('#about-update');
+ await refreshMesaUpdate(false);
+ assert.match(renderedText(box),/Atualizada para v1\.4\.4/);
+ assert.ok(renderedNodes(box).some(node=>node.getAttribute('id')==='update-notes'));
+ assert.equal(fake.checks.length,0);
+});
+
 test('#160: clone sujo recusado vira UpdateDirtyClone com a contagem', () => {
   assert.deepEqual(
     resultStateOf({status: 'refused', reason: 'dirty-clone', files: 3, mode: 'git', version: '0.4.1'}),

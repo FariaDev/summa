@@ -476,6 +476,21 @@ law dlg_upd_repouso:
     }
   } : List<&2, V.ViewNode>}
 
+law dlg_upd_pronta_nao_reinicia_sozinha:
+  {D.updateMayRestart(D.UpdateStaged{"1.4.4"}, False{}) == False{} : Bool}
+
+law dlg_upd_pronta_reinicia_ao_clicar:
+  {D.updateMayRestart(D.UpdateStaged{"1.4.4"}, True{}) == True{} : Bool}
+
+law dlg_upd_falha_nao_troca:
+  {D.updateMayRestart(D.UpdateTransferFailed{"SHA-256"}, True{}) == False{} : Bool}
+
+law dlg_upd_download_nao_troca:
+  {D.updateMayRestart(D.UpdateDownloading{"1.4.4", 91, 216, ""}, True{}) == False{} : Bool}
+
+law dlg_upd_conferencia_nao_troca:
+  {D.updateMayRestart(D.UpdateVerifying{"1.4.4"}, True{}) == False{} : Bool}
+
 law dlg_upd_verificando:
   {D.aboutUpdateChildren(D.UpdateChecking{}) == Con{
     D.updateIcon("busy", "…"),

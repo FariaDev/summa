@@ -8,9 +8,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,
- reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
+ reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow,pageWindow
 } from './helpers.mjs';
 import {layoutStable} from './waits.mjs';
+import {sendReleaseProgress} from './fake-release-download.mjs';
 
 const out=screenshotDirectory('about');
 const near=(a,b,tol=1)=>Math.abs(a-b)<=tol;
@@ -142,6 +143,28 @@ await withArtifacts('about',async ctx=>{
   assert.ok(near(m.foot.height,52,1)&&m.dialog.bottom-m.foot.bottom<=1,`${theme}: rodapé intacto`);
   await reviewShot(page,out,`sobre-disponivel-${theme}-1440.png`);
  }
+ const realWindow=await pageWindow(ctx.app,page);
+ const download={status:'downloading',version:'0.6.0',declared:216_000_000};
+ await sendReleaseProgress(realWindow,{...download,received:42_000_000});
+ await page.waitForSelector('#about-update .update-icon[data-state=download]');
+ const spinner=await page.locator('#about-update .update-icon').elementHandle();
+ await sendReleaseProgress(realWindow,{...download,received:91_000_000});
+ await page.waitForFunction(()=>document.querySelector('#about-update .update-main').textContent.includes('42%'));
+ assert.equal(await spinner.evaluate(el=>el===document.querySelector('#about-update .update-icon')),true,'o segundo tique não troca o spinner');
+ assert.match(await page.locator('#update-notice').textContent(),/42%/);
+ assert.match(await page.locator('#about-update').textContent(),/91 de 216 MB/);
+ assert.ok(near((await measure(page)).strip.height,44,1),'andamento mantém a altura da faixa');
+ await page.locator('#about-dialog .dialog-close').click();
+ await page.locator('#update-notice').click();
+ await page.waitForSelector('#update-panel:popover-open');
+ assert.match(await page.locator('#update-panel-bytes').textContent(),/91 de 216 MB/);
+ await page.locator('#update-panel-about').click();
+ await sendReleaseProgress(realWindow,{status:'verifying',version:'0.6.0'});
+ await page.waitForFunction(()=>document.querySelector('#about-update .update-main')?.textContent==='Conferindo v0.6.0');
+ assert.equal(await page.locator('#update-cancel').count(),0);
+ await sendReleaseProgress(realWindow,{status:'ready',version:'0.6.0'});
+ await page.locator('#update-restart').waitFor();
+ assert.equal((await page.locator('#update-restart').textContent()).trim(),'Reiniciar agora');
  await page.locator('#about-dialog .dialog-close').click();
  await page.waitForFunction(()=>!document.querySelector('#about-dialog').open);
  assert.deepEqual(errors,[]);

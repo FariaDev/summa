@@ -222,7 +222,10 @@ test('resultado informa se foi registrado neste processo sem alterar o cache',()
 test('host despacha pelo marcador, mostra origem normal e só fecha depois de ready',async()=>{
  const host=hostFixture();
  assert.equal(host.ipcMain.invoke('update-origin').kind,'normal');
- assert.deepEqual(await host.ipcMain.invoke('update-apply'),{ok:true,version:'1.4.1'});
+ assert.deepEqual(await host.ipcMain.invoke('update-apply'),{ok:true,version:'1.4.1',ready:true});
+ assert.deepEqual(host.calls,['settle','writable','prepare']);
+ assert.equal(host.quits,0);
+ assert.deepEqual(await host.ipcMain.invoke('update-restart'),{ok:true,version:'1.4.1'});
  assert.deepEqual(host.calls,['settle','writable','prepare','pending','launch','ready']);
  assert.ok(fs.existsSync(path.join(host.runtime,'update.lock')),'helper herda o lock');
  await new Promise(resolve=>setTimeout(resolve,450));
@@ -236,10 +239,13 @@ test('host sem marcador mantém caminho antigo; recusas não fecham nem deixam p
  assert.deepEqual(source.calls,[]);
  for(const fail of ['writable','prepare','launch','ready']){
   const host=hostFixture({fail});
-  await assert.rejects(host.ipcMain.invoke('update-apply'));
+  if(fail==='launch'||fail==='ready'){
+   await host.ipcMain.invoke('update-apply');
+   await assert.rejects(host.ipcMain.invoke('update-restart'));
+  }else await assert.rejects(host.ipcMain.invoke('update-apply'));
   assert.equal(host.quits,0);
   if(fail==='writable')assert.deepEqual(host.calls,['settle','writable']);
-  else assert.equal(host.calls.at(-1),'clear');
+  else assert.equal(host.calls.at(-1),fail==='prepare'?'prepare':'clear');
   if(fail!=='ready')assert.equal(fs.existsSync(path.join(host.runtime,'update.lock')),false);
   updater.releaseLock(path.join(host.runtime,'update.lock'));
  }

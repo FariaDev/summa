@@ -42,13 +42,14 @@ function cleanupAppImagePartials(dir,{backups=false,appImage=''}={}){
 
 /**
  * Baixa e autentica no mesmo sistema de arquivos do AppImage instalado.
- * @param {{version:string,publicKey:string,dir:string,fetchBuffer?:Function,fetchAppImage?:(url:string)=>Promise<Response>}} input
+ * @param {{version:string,publicKey:string,dir:string,fetchBuffer?:Function,fetchAppImage?:(url:string,signal?:AbortSignal)=>Promise<Response>} & import('./update-download.cjs').ReleaseDownloadOptions} input
  * @returns {Promise<{file:string,manifest:object}>}
  * @example await prepareAppImageUpdate({version:'1.4.1',publicKey,dir:'/home/ana/Applications'})
  */
-async function prepareAppImageUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchAppImage=fetchReleaseFile}){
+async function prepareAppImageUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchAppImage=fetchReleaseFile,signal,onProgress,onVerify}){
  cleanupAppImagePartials(dir);
- const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer,needZip:false});
+ const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer:(url,opts)=>fetchBuffer(url,{...opts,signal}),needZip:false});
+ signal?.throwIfAborted();
  const declared=signature.assertAppImageDeclared(manifest);
  const file=path.join(dir,`.${signature.appImageAssetName(manifest.version)}.part`);
  try{
@@ -57,15 +58,17 @@ async function prepareAppImageUpdate({version,publicKey,dir,fetchBuffer=defaultF
   fs.closeSync(fs.openSync(file,'wx',0o600));
  }catch(error){throw Error(uiMsg('err.update.appImageNotWritable',{error:causeArg(error)}));}
  try{
-  const response=await fetchAppImage(urls.appImage);
+  onProgress?.({received:0,declared:declared.appImageBytes});
+  const response=await fetchAppImage(urls.appImage,signal);
   if(!response.ok||!response.body)throw Error(`HTTP ${response.status}`);
-  const received=await downloadReleaseFile({response,partial:file,maxBytes:declared.appImageBytes});
+  const received=await downloadReleaseFile({response,partial:file,maxBytes:declared.appImageBytes,signal,onProgress});
+  await onVerify?.();
   signature.assertAppImageMatches(received,declared);
   fs.chmodSync(file,0o755);
   return {file,manifest};
  }catch(error){
   fs.rmSync(file,{force:true});
-  throw Error(uiMsg('err.update.appImageDownload',{version:manifest.version,error:causeArg(error)}));
+  throw Error(uiMsg('err.update.appImageDownload',{version:manifest.version,error:causeArg(error)}),{cause:error});
  }
 }
 
