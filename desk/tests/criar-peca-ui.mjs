@@ -10,6 +10,7 @@ const [search, tree] = roteiros.map(specRoteiro).map(({peca, alternativeMarkdown
 const revised = {...search, titulo: 'Busca binária revisada', pecaId: '$last'};
 const invalid = {...search, roteiro: 'k => { k.linha(401, "fora"); }'};
 const unstable = {...search, roteiro: 'k => { globalThis.testRun = (globalThis.testRun || 0) + 1; k.linha(1, String(globalThis.testRun)); }'};
+const bigint = {...search, titulo: 'Contagem exata', roteiro: 'k => k.linha(1, "Contagem", {total: 9007199254740993n})'};
 const out = screenshotDirectory('criar-peca');
 
 await withArtifacts('criar-peca-ui', async ctx => {
@@ -17,7 +18,7 @@ await withArtifacts('criar-peca-ui', async ctx => {
   const course = seedCourse(ctx.runtime, 'Algoritmos');
   writeConfigJson(ctx.runtime, {runtimePath: ctx.runtime, vaultPath: ctx.runtime, courses: [{id: 'Algoritmos', name: 'Algoritmos', path: course}]});
   writeDeskJson(ctx.runtime, {courseId: 'Algoritmos'});
-  const calls = [search, revised, invalid, unstable, tree].map((input, i) => ({name: 'criar_peca', id: `piece-test-${i}`, input}));
+  const calls = [search, revised, invalid, unstable, bigint, tree].map((input, i) => ({name: 'criar_peca', id: `piece-test-${i}`, input}));
   const log = path.join(ctx.runtime, 'piece-calls.log');
   const results = () => fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line).result);
   ctx.app = await launchDesk({runtime: ctx.runtime, env: {
@@ -77,6 +78,12 @@ await withArtifacts('criar-peca-ui', async ctx => {
     assert.match(replies[i + 2], expected);
     assert.equal((await page.evaluate(() => window.desk.activityList())).items.length, 2);
   }
+
+  await ask('Publique uma contagem inteira exata.');
+  const bigintReplies = await pollUntil(results, values => values.length === 5, {what: 'validar BigInt'});
+  assert.match(bigintReplies[4], /Peça “Contagem exata” mostrada/);
+  await player.getByText('9007199254740993', {exact: true}).waitFor();
+  console.log('criar-peca-ui: PASS — publica e exibe uma variável BigInt sem perda.');
 
   await page.locator('#course-tabs button[data-id="Algoritmos"]').click();
   await page.waitForSelector('#free-bar[hidden]', {state: 'attached'});
