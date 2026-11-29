@@ -743,13 +743,14 @@ await withArtifacts('tabs',async ctx=>{
  page.on('console',m=>{if(m.text().startsWith('[dbg]'))console.log('[page]',m.text());});
  await page.waitForSelector('.pdf-panel',{timeout:30000});
  const tabs=page.locator('#course-tabs button[role="tab"]:not(#review-tab)');
- await page.waitForFunction(()=>{const tabs=[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')];return tabs.length===4&&tabs.every(tab=>!tab.disabled);},{timeout:30000});
+ await page.waitForFunction(()=>{const tabs=[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')];return tabs.length===5&&tabs.every(tab=>!tab.disabled);},{timeout:30000});
  // deixa a conexão automática do boot assentar: clicar durante o connect inicial é a corrida que o waitIdle cobre, mas o teste não precisa dela
  await statusOnline(page);
  await sendEnabled(page,{timeout:30000});
- assert.equal(await tabs.count(),4,'Livre, two courses and the GeoGebra tab');
+ assert.equal(await tabs.count(),5,'Livre, two courses, GeoGebra and Livros');
  assert.equal(await page.locator('#course-tabs button[data-id="mesa-free"]').textContent(),'Livre','the fixed Livre tab is present');
- assert.equal(await tabs.last().textContent(),'GeoGebra','last tab is GeoGebra');
+ assert.equal(await tabs.nth(-2).textContent(),'GeoGebra','GeoGebra precedes Livros');
+ assert.equal(await tabs.last().textContent(),'Livros','last tab is Livros');
  assert.equal(await page.locator('#course-tabs button[data-id="A"]').getAttribute('aria-selected'),'true','saved course starts active');
  // abas e menus vêm da view do Bend (core/tabsview.bend): ids/ordem e andaime limpo
  assert.equal(await page.locator('#new-tab').getAttribute('title'),'Nova matéria (abre as Configurações)','o "+" é o nó da view');
@@ -774,11 +775,11 @@ await withArtifacts('tabs',async ctx=>{
  // roving tabindex vem do núcleo: ativa `0`, demais `-1`; as setas movem o
  // foco e ativam como o clique (⌘1..9 (Livre occupies ⌘1) e clique seguem iguais)
  const rovingInitial=await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')]));
- assert.deepEqual(rovingInitial,[['mesa-free','-1',false],['A','0',true],['B','-1',false],['geogebra','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
+ assert.deepEqual(rovingInitial,[['mesa-free','-1',false],['A','0',true],['B','-1',false],['geogebra','-1',false],['/livros','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
  await page.locator('#course-tabs button[data-id="A"]').focus();
  await page.keyboard.press('ArrowRight');
  await page.waitForFunction(()=>{const t=document.querySelector('#course-tabs button[data-id="B"]');return document.activeElement===t&&t.classList.contains('active');},{timeout:15000});
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['mesa-free','-1',false],['A','-1',false],['B','0',true],['geogebra','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['mesa-free','-1',false],['A','-1',false],['B','0',true],['geogebra','-1',false],['/livros','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
  /* #42: durante a ligação a matéria atual fica livre e as outras travam (a seta
     pula as travadas); espera o tutor ligar antes de voltar com a seta. */
  await statusOnline(page);

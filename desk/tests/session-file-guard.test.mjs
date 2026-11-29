@@ -17,6 +17,7 @@ const fileUrl = (...segments) => pathToFileURL(path.join(...segments)).href;
 
 test('file: estático passa; fora do app cancela', () => {
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'src', 'x.mjs'), resourceType: 'image'})).cancel, false);
+  assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'src', 'livros', 'indice-render.mjs'), resourceType: 'script'})).cancel, false);
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'renderer.mjs'), resourceType: 'script'})).cancel, false);
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(APP, 'index.html'), resourceType: 'image'})).cancel, false);
   assert.equal(fileSubresourceBlocked(opt({url: fileUrl(path.resolve('/tmp'), 'x.png'), resourceType: 'image'})).cancel, true);

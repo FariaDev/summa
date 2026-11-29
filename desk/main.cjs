@@ -346,6 +346,8 @@ function renderPdfPage(request,options){
  return pdfRenderer.render(request,options);
 }
 const pdfPageReader=createPdfPageReader({renderPage:renderPdfPage});
+require('./livros-host.cjs').registerLivrosHost({ipcMain,dialog,win:()=>win,runtime,allowSender:trustedMainSender,
+ indexar:require('./src/livros/indice-janela.cjs').criarIndexador({BrowserWindow,ipcMain})});
 /* Leitura do tutor: a pasta irmã vale só para a biblioteca; avulso (aberto,
    solto, restaurado fora da biblioteca) vale só por inteiro (`exact`). */
 const chatPdfGrants=createChatPdfGrants({runtime,session:()=>session});

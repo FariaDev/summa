@@ -215,7 +215,23 @@ def reviewTab(+count: String, active: Bool) -> V.ViewNode:
     ]
   )
 
-# Filhos do `#course-tabs`: matérias, "+", separador, Caderno e GeoGebra. O
+def livrosTab(+active: Bool) -> V.ViewNode:
+  V.viewEl("button",
+    [ V.attrType("button")
+    , V.attrId("livros-tab")
+    , V.classes([V.classOn("active", active)])
+    , V.attrData("id", "/livros")
+    , V.attr("role", "tab")
+    , V.attrAria("controls", "livros-shelf")
+    , V.attrAria("selected", V.boolStr(active))
+    , V.attr("tabindex", rovingTabindex(active))
+    , V.attrData("icon", "bookshelf")
+    , V.attrData("icon-tight", "")
+    , V.attrOn("click", "OpenLivros")
+    ],
+    [V.viewText(M.msg("tabs.livros"))])
+
+# Filhos do `#course-tabs`: matérias, "+", separador, Caderno, GeoGebra e Livros. O
 # `activeId` "review" marca o Caderno aberto (nenhuma matéria fica ativa).
 def courseTabs.tools(
   +reviewCount: String, +activeId: String, +ggbActive: Bool, +disabled: Bool
@@ -224,6 +240,7 @@ def courseTabs.tools(
   , tabSep()
   , reviewTab(reviewCount, tabActive("review", activeId, ggbActive))
   , ggbTab(ggbActive, disabled)
+  , livrosTab(tabActive("/livros", activeId, ggbActive))
   ]
 
 def courseTabs(

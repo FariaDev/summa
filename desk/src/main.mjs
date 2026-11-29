@@ -49,7 +49,7 @@ import * as queue from './queue/queue.mjs';
 import {toggleDensity} from './settings/density.mjs';
 import {openEditor as openShortcuts} from './keys.mjs';
 import {closeMenus,initNavMenus} from './nav-menus.mjs';
-import {menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs} from './header-tabs.mjs';
+import {menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
 import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,refreshAbout,syncUpdateNotice} from './about-update.mjs';
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
@@ -175,7 +175,7 @@ function setChatCollapsed(value){
 function toggleChat(){const now=Date.now();if(now-lastChatToggle<150)return;lastChatToggle=now;setChatCollapsed(!chatCollapsed);}
 /* #98: estado global da execução, sem persistir; a tecla mora no módulo. */
 initChatFull({expandTutor:()=>setChatCollapsed(false)});
-initMiniMode({expandTutor:()=>setChatCollapsed(false),prepare:()=>{closeTutorPops();closeConferirNote();closePhonePop();},onError:toastFailure});
+initMiniMode({expandTutor:()=>{closeLivrosTab();setChatCollapsed(false);},prepare:()=>{closeTutorPops();closeConferirNote();closePhonePop();},onError:toastFailure});
 function focusPdfFind(){(S.panels.find(p=>p.el.contains(document.activeElement))||S.panels[0])?.setFind(true);}
 /* Fecha a busca do PDF da camada ativa: o formulário focado primeiro; senão o
    primeiro leitor com termo — o mesmo comportamento de antes, agora decidido

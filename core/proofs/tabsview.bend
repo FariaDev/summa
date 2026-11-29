@@ -16,9 +16,9 @@ def Laws.tabs_comprimento(cs, activeId, ggb, dis, rc):
       %Equal.sym(
         Nat,
         List.length(&2, V.ViewNode, T.courseTabs(t, activeId, ggb, dis, rc)),
-        Nat.add(List.length(&2, T.Tab, t), 4n),
+        Nat.add(List.length(&2, T.Tab, t), 5n),
         Laws.tabs_comprimento(t, activeId, ggb, dis, rc)
-      ) : {1n+_ == 1n+Nat.add(List.length(&2, T.Tab, t), 4n) : Nat}
+      ) : {1n+_ == 1n+Nat.add(List.length(&2, T.Tab, t), 5n) : Nat}
       {==}
 
 # ---------- abas: forma e ordem ----------
@@ -33,6 +33,9 @@ def Laws.tabs_caderno_ativo():
   {==}
 
 def Laws.tabs_ggb_desativa_caderno():
+  {==}
+
+def Laws.tabs_livros_ativo_depois_do_ggb():
   {==}
 
 def Laws.tabs_desabilitadas_juntas():
