@@ -41,6 +41,10 @@ await withArtifacts('passivity',async ctx=>{
  assert.equal(await page.locator('#messages #context-notice').count(),0);
  assert.doesNotMatch(await page.locator('#messages').textContent(),/vieram sem tentativa sua/);
  assert.equal(await prompt.evaluate(el=>el===document.activeElement),true,'o aviso não rouba foco');
+ await notice.getByRole('button',{name:'Conferir'}).click();
+ const captured=page.locator('#attachments .attachment-remove').first();
+ await captured.waitFor({timeout:5000});
+ await captured.click();
  await prompt.fill('pode conferir?');
  await notice.getByRole('button',{name:'Conferir'}).click();
  await page.waitForFunction(expected=>window.passivityTestTurns===expected,++turns);

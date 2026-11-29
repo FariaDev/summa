@@ -293,11 +293,15 @@ export function layoutSnapshot(){return {draft:$('#prompt').value,study:studySna
 /* A seta de Enviar só acende quando há o que enviar: texto (sem só espaços),
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
    fila tem o "Enviar agora" da própria faixa. O estado de Parar não muda. */
+/** @example if (composerHasDraft()) sendDraft(); */
+export function composerHasDraft(){
+ const text=$('#prompt')?.value||'';
+ return Boolean(String(text).trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount());
+}
 export function paintComposerSend(){
  const send=$('#send');
  if(!send)return;
- const text=$('#prompt')?.value||'';
- send.classList.toggle('primary',Boolean(String(text).trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount()));
+ send.classList.toggle('primary',composerHasDraft());
 }
 const layoutSaver=createLayoutSaver({state:S,desk:window.desk,snapshot:layoutSnapshot,onError:e=>toast(e.message)});
 export function save(immediate=false){paintComposerSend();layoutSaver.save(immediate);}

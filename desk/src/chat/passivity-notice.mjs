@@ -1,7 +1,8 @@
 // @ts-check
-import {$,S,studySnapshot,toast} from '../state.mjs';
+import {$,S,composerHasDraft,studySnapshot,toast} from '../state.mjs';
 import {t} from '../ui-text.mjs';
 import {createPassivityTracker} from './passivity.mjs';
+import {conferir} from './chat-conferir.mjs';
 
 const keyOf=()=>JSON.stringify([S.currentCourseId,S.currentSession]);
 const gate=()=>enabled&&/** @type {{kind?:string}|null} */ (S.workspace)?.kind==='course'&&S.appConfig.desk?.studyContext!==false;
@@ -50,7 +51,7 @@ export function passivityNotices(){
  return [{
   id:'passivity',text:t('context.passivity',{count:Number(notice.limit)}),
   actions:[
-   {text:t('context.passivity.check'),run:()=>$('#send').click()},
+   {text:t('context.passivity.check'),run:()=>{if(composerHasDraft())$('#send').click();else void conferir();}},
    {text:t('context.passivity.dismiss'),run:()=>{
     tracker.dismiss(key);
     window.desk.passivityDismiss({courseId,session,redo:notice.redo}).catch(error=>toast(error.message));
