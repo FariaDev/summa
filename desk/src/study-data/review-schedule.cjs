@@ -188,10 +188,15 @@ function readStore(runtime) {
 }
 
 function writeStore(runtime, store) {
+  let text = `${JSON.stringify(store, null, 1)}\n`;
+  if (Buffer.byteLength(text) > MAX_STORE_BYTES) {
+    text = `${JSON.stringify(store)}\n`;
+    if (Buffer.byteLength(text) > MAX_STORE_BYTES) throw new Error(message('review.error.scheduleTooBig'));
+  }
   const file = fileOf(runtime);
   fs.mkdirSync(path.dirname(file), {recursive: true});
   const temporary = `${file}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(store, null, 1)}\n`, 'utf8');
+  fs.writeFileSync(temporary, text, 'utf8');
   fs.renameSync(temporary, file);
   return store;
 }

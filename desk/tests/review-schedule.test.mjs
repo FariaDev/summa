@@ -104,6 +104,37 @@ withToolchain('Errei usa o tipo do item; corrigir muda só o registro Errei mais
   });
 });
 
+withToolchain('reescrever uma agenda antiga perto do teto preserva o histórico', () => {
+  withRuntime((runtime) => {
+    const cap = 2 * 1024 * 1024;
+    const options = {courseId: 'A', today: TODAY, at: AT};
+    const items = Array.from({length: 390}, (_, i) => item(`Limites ${i}`));
+    schedule.sync(runtime, {...options, items});
+    const legacy = stored(runtime);
+    for (const entry of legacy.courses.A.items) {
+      delete entry.errorKind;
+      entry.history = Array.from({length: 50}, (_, i) => ({day: TODAY - i, result: 'errei', at: AT - i * DAY}));
+    }
+    const raw = `${JSON.stringify(legacy, null, 1)}\n`;
+    assert.ok(Buffer.byteLength(raw) < cap);
+    writeFileSync(fileOf(runtime), raw);
+    const [first] = items;
+    const id = schedule.stableId(first);
+    assert.equal(schedule.summary(runtime, options).history, 19500);
+    schedule.amendKind(runtime, {...options, id, kind: 'method'});
+    const {items: resynced, added} = schedule.sync(runtime, {...options, items});
+    assert.equal(added, 0, 'a agenda gravada continua legível no próximo sync');
+    assert.equal(schedule.summary(runtime, options).history, 19500);
+    assert.deepEqual(resynced.find((entry) => entry.id === id).history[0], {day: TODAY, result: 'errei', at: AT, kind: 'method'});
+    const saved = readFileSync(fileOf(runtime), 'utf8');
+    assert.ok(Buffer.byteLength(saved) <= cap);
+    const tooBig = stored(runtime);
+    for (const course of ['B', 'C', 'D']) tooBig.courses[course] = tooBig.courses.A;
+    assert.throws(() => schedule.writeStore(runtime, tooBig), /review\.error\.scheduleTooBig/);
+    assert.equal(readFileSync(fileOf(runtime), 'utf8'), saved);
+  });
+});
+
 withToolchain('arquivo corrompido não derruba a leitura', () => {
   withRuntime((runtime) => {
     writeFileSync(fileOf(runtime), 'não é json');

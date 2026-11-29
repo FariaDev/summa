@@ -2130,6 +2130,7 @@
   "review.error.questionRequired": "Escreva a questão do item para guardar.",
   "review.error.request": "Pedido de revisão inválido.",
   "review.error.retry": "O tutor não conseguiu preparar a sugestão. Você pode preencher os campos.",
+  "review.error.scheduleTooBig": "A agenda de revisão é grande demais para salvar. Seu histórico foi preservado.",
   "review.error.timeout": "A sugestão demorou demais. Você pode preencher os campos.",
   "review.error.tooBig": "A sugestão do tutor veio grande demais.",
   "review.error.unknownResult": "resultado de revisão desconhecido: {tag}",
