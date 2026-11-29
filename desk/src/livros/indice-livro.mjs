@@ -25,7 +25,7 @@ async function lerPagina(doc,pagina,rasterizar) {
 
 function finalizar({paginas,marcadores,titulos,semTexto,total}) {
  const secoes=marcadores.length?marcadores:proporSecoes(titulos);
- const paginasRespostas=paginasMarcadas(marcadores,total,eRespostas);
+ const paginasRespostas=paginasMarcadas(secoes,total,eRespostas);
  const exercicios=paginasMarcadas(marcadores,total,eExercicios);
  const respostas=identificarExercicios(paginas,{exercicios,respostas:paginasRespostas});
  const blocos=paginas.flatMap((pagina,i)=>atribuirPassos(pagina,i+1));

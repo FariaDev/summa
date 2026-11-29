@@ -112,7 +112,11 @@ await withArtifacts('livros',async ctx=>{
  await adicionar.click();
  await confirmar.click();
  await page.getByRole('heading',{name:'Sem marcadores'}).and(page.locator('.livros-card:not(.livros-montagem) h2')).waitFor();
- assert.equal(lerResultado(runtime,semMarcadores).origemSumario,'titulos');
+ const indiceInferido=lerResultado(runtime,semMarcadores);
+ assert.equal(indiceInferido.origemSumario,'titulos');
+ assert.equal(indiceInferido.paginasRespostas[0],3,'título inferido delimita o apêndice');
+ assert.equal(indiceInferido.respostas['1.1'].pagina,3);
+ assert.match(indiceInferido.respostas['1.1'].texto,/Use a table/);
  await page.reload();
  await statusOnline(page);
  await page.locator('#livros-tab').click();
