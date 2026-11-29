@@ -232,7 +232,7 @@ await withArtifacts('hunt-queue',async ctx=>{
  await idle();
  assert.equal(await quietQueue(page),true,'a faixa da fila parou de re-renderizar depois do abort');
  for(let i=0;i<3;i++){
-  await page.locator('.queue-item button[title="Remover da fila"]').last().click();
+  await page.locator('.queue-item .queue-remove').last().click();
   await page.waitForFunction(n=>document.querySelectorAll('.queue-item').length===n,2-i,{timeout:10000});
  }
  await page.waitForFunction(()=>!document.querySelector('.queue-strip'),undefined,{timeout:10000});
