@@ -775,7 +775,7 @@ await withArtifacts('tabs',async ctx=>{
  // roving tabindex vem do núcleo: ativa `0`, demais `-1`; as setas movem o
  // foco e ativam como o clique (⌘1..9 (Livre occupies ⌘1) e clique seguem iguais)
  const rovingInitial=await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')]));
- assert.deepEqual(rovingInitial,[['mesa-free','-1',false],['A','0',true],['B','-1',false],['geogebra','-1',false],['livros','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
+ assert.deepEqual(rovingInitial,[['mesa-free','-1',false],['A','0',true],['B','-1',false],['geogebra','-1',false],['/livros','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
  await page.locator('#course-tabs button[data-id="A"]').focus();
  await page.keyboard.press('ArrowRight');
  await page.waitForFunction(()=>{const t=document.querySelector('#course-tabs button[data-id="B"]');return document.activeElement===t&&t.classList.contains('active');},{timeout:15000});
