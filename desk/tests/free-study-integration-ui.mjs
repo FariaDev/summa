@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {launchDesk,tinyPdf,withArtifacts,moreClick,newSession,openSessionById,sessionLocked,enterFree,freeMenuClick,resizeWindow} from './helpers.mjs';
+import {launchDesk,tinyPdf,withArtifacts,moreClick,newSession,openSessionById,sessionLocked,enterFree,freeMenuClick,resizeWindow,reviewShot,screenshotDirectory} from './helpers.mjs';
 import {layoutStable} from './waits.mjs';
 import {ptText} from './pt-text.mjs';
 
+const out=screenshotDirectory('quadro');
 const runtime=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-free-integrated-ui-'));
 fs.writeFileSync(path.join(runtime,'config.json'),JSON.stringify({runtimePath:runtime,vaultPath:runtime,courses:[],desk:{customPreference:{keep:true},panels:[{label:'Material',customTag:'preservar'}]},customUserValue:'preservar'},null,2));
 const original=path.join(runtime,'original.pdf'),originalBytes=tinyPdf('Material original da sessao',3);
@@ -73,6 +74,14 @@ await withArtifacts('free-study-integration-ui',async ctx=>{
  const quadro=page.locator('#quadro-tabs'),tabs=quadro.getByRole('tab');
  assert.deepEqual(await tabs.allTextContents(),generated.workspace.materials.map(material=>material.name));
  await quadro.locator('[aria-selected="true"]').filter({hasText:'Resumo revisado'}).waitFor();
+ await reviewShot(page,out,'quadro-selected-tab.png');
+ const underline=await tabs.last().evaluate(tab=>{
+  const selected=getComputedStyle(tab);
+  const course=getComputedStyle(document.querySelector('#course-tabs button.active'));
+  return {selected:[selected.borderBottomWidth,selected.borderBottomColor,selected.backgroundColor],
+   course:[course.borderBottomWidth,course.borderBottomColor,course.backgroundColor]};
+ });
+ assert.deepEqual(underline.selected,underline.course,'a aba selecionada do Quadro usa o mesmo sublinhado de 2 px e fundo da aba de matéria');
  await tabs.last().press('ArrowLeft');
  await page.waitForFunction(copy=>window.__mesaState.panels[0].path===copy&&document.querySelector('#quadro-tab-0')?.getAttribute('aria-selected')==='true',copy);
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'quadro-tab-0');

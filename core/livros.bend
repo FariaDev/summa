@@ -1,0 +1,25 @@
+import Base
+
+type Ponto is Data:
+  Ponto{pagina: U32, passo: U32}
+
+def depois.posicao(+p: U32, +q: U32, s: U32, t: U32) -> Bool:
+  Bool.or(U32.is_gt(p, q), Bool.and(U32.is_eq(p, q), U32.is_gt(s, t)))
+
+def depois(novo: Ponto, anterior: Ponto) -> Bool:
+  match novo anterior:
+    case Ponto{p, s} Ponto{q, t}:
+      depois.posicao(p, q, s, t)
+
+def avancar.quando(muda: Bool, anterior: Ponto, novo: Ponto) -> Ponto:
+  match muda:
+    case True{}:
+      novo
+    case False{}:
+      anterior
+
+def avancar(+anterior: Ponto, +novo: Ponto) -> Ponto:
+  avancar.quando(depois(novo, anterior), anterior, novo)
+
+def pontoDoChip(exibido: Ponto) -> Ponto:
+  exibido

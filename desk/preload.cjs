@@ -440,6 +440,8 @@ const deskApi={
  livrosListar:()=>invoke('livros-listar'),
  livrosImportar:()=>invoke('livros-importar'),
  livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
+ livrosAbrir:id=>invoke('livros-abrir',id),
+ livrosSalvarLeitura:(id,leitura)=>invoke('livros-salvar-leitura',id,leitura),
  onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),

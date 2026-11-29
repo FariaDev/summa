@@ -160,6 +160,8 @@
     O tom Suave levanta o papel para cinza escuro e baixa o brilho do texto. */
  --pdf-dark-filter:invert(1) hue-rotate(180deg);
  --pdf-dark-paper:#000;
+ --livros-velo:rgb(255 255 255 / .45);
+ --livros-velo-invertido:rgb(0 0 0 / .45);
  --chat:390px;--calc:220px;--header:44px;--bar:40px;--ctl:28px;--control-md:40px;--pad:12px;
  --strip:34px;
  --bar-y:calc((var(--bar) - var(--ctl)) / 2);--bar-end:calc(var(--pad) - (var(--ctl) - 16px) / 2);

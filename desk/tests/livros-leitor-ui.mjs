@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {expect} from '@playwright/test';
+import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
+import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,setTheme} from './helpers.mjs';
+
+const evidence=process.env.LIVROS_LEITOR_EVIDENCE;
+const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png')});};
+const assentar=page=>page.locator('.livros-folha').evaluate(el=>Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished)));
+
+async function fecharSemCancelar(page,pop){
+ const parar=await page.evaluateHandle(async()=>{
+  const {S}=await import('./src/state.mjs');
+  let cancelado=false;
+  const ouvir=()=>{cancelado=true;};
+  window.addEventListener('desk-stop',ouvir);
+  S.busy=true;
+  return ()=>{S.busy=false;window.removeEventListener('desk-stop',ouvir);return cancelado;};
+ });
+ await page.keyboard.press('Escape');
+ assert.equal(await parar.evaluate(encerrar=>encerrar()),false,'Esc não cancela o turno com popover de Livros aberto');
+ await parar.dispose();
+ assert.ok(await page.locator(pop).isHidden(),'Esc fecha o popover de Livros');
+}
+
+async function medir(page,modo){
+ const medido=await page.evaluate(()=>{
+  const folha=document.querySelector('.livros-folha').getBoundingClientRect();
+  return [...document.querySelectorAll('.livros-velo:not(.is-revealed)')].map(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   return {x:r.x-folha.x,y:r.y-folha.y,w:r.width,h:r.height,blur:s.backdropFilter,cor:s.backgroundColor,
+    animacoes:el.getAnimations().length};
+  });
+ });
+ assert.ok(medido.length>0,modo+': ainda há blocos cobertos');
+ assert.ok(medido.every(r=>r.w>0&&r.h>0&&r.x>=0&&r.y>=0&&r.blur==='blur(5px)'&&r.cor.endsWith('0.45)')&&r.animacoes===0),
+  modo+': caixas cobertas, tintura 0,45 e nenhuma transição');
+ console.log('livros-leitor: cortina '+modo+' — '+medido.length+' caixas cobertas, blur(5px), alfa 0,45, sem transição');
+ return medido;
+}
+
+async function medirContrasteInvertido(page){
+ await page.keyboard.press('Tab');
+ await page.locator('.livros-vista').focus();
+ const cores=await page.locator('.livros-vista').evaluate(vista=>{
+  const raiz=document.documentElement,original=raiz.dataset.accent;
+  const amostra=document.createElement('span');
+  amostra.style.color='var(--ring)';
+  vista.append(amostra);
+  try{
+   return ['graphite','violet'].map(acento=>{
+    raiz.dataset.accent=acento;
+    return {acento,marcador:getComputedStyle(vista.querySelector('.livros-passo-atual')).backgroundColor,
+     foco:getComputedStyle(vista).outlineColor,largura:getComputedStyle(vista).outlineWidth,ring:getComputedStyle(amostra).color};
+   });
+  }finally{
+   if(original===undefined)delete raiz.dataset.accent;else raiz.dataset.accent=original;
+   amostra.remove();
+  }
+ });
+ for(const {acento,marcador,foco,largura,ring} of cores){
+  const canais=marcador.match(/\d+/g).map(c=>Number(c)/255);
+  const [r,g,b]=canais.map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4);
+  const contraste=1+(0.2126*r+0.7152*g+0.0722*b)/0.05;
+  assert.ok(contraste>=3,acento+': contraste do marcador sobre preto '+contraste.toFixed(2)+':1');
+  assert.equal(foco,ring,acento+': foco usa o token --ring');
+  assert.equal(largura,'1px');
+ }
+}
+
+await withArtifacts('livros-leitor',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('livros-leitor'),curso=seedCourse(runtime,'calc');
+ writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo I',path:curso}]});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime}});
+ const page=await app.firstWindow();
+ await statusOnline(page);
+ const pdf=gerarLivroPdf(),arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ fs.writeFileSync(arquivo,pdf);
+ await escolherLivros(app,[arquivo]);
+ await page.locator('#livros-tab').click();
+ await page.getByRole('button',{name:'Adicionar livro'}).click();
+ const continuar=page.getByRole('button',{name:'Continuar'});
+ await continuar.click();
+ await page.locator('.livros-folha canvas').waitFor();
+ await shot(page,'01-leitor-aberto');
+ await page.getByRole('button',{name:'Próxima página'}).click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
+ const canvas=await page.locator('.livros-folha canvas').elementHandle();
+ const caixas=page.locator('.livros-velo');
+ assert.equal(await page.locator('.livros-velo.is-revealed').count(),0,'a página nasce coberta');
+ await page.locator('.livros-vista').focus();
+ await shot(page,'revelar-00');
+ await page.keyboard.press('ArrowDown');
+ assert.equal(await page.locator('.livros-velo.is-revealed[data-passo="1"]').count(),2,'título e parágrafo compartilham o passo');
+ if(evidence){
+  await assentar(page);
+  await shot(page,'revelar-01');
+ }
+ await page.keyboard.press('Space');
+ assert.ok(await page.locator('.livros-velo.is-revealed[data-passo="2"]').count()>0);
+ assert.equal(await canvas.evaluate(el=>el===document.querySelector('.livros-folha canvas')),true,'revelar mantém o canvas');
+ await page.locator('.livros-passo-atual').waitFor();
+ await medir(page,'clara');
+ if(evidence){
+  await assentar(page);
+  await shot(page,'revelar-02');
+ }
+ await shot(page,'02-cortina-clara');
+ assert.match(await page.locator('.livros-contagem').textContent(),/^2 \/ \d+$/);
+ assert.equal(await page.locator('.livros-trilha .is-current').count(),1);
+ assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isDisabled(),true);
+ assert.equal(await page.getByRole('button',{name:'Mais opções do livro'}).isDisabled(),true);
+ await page.getByRole('button',{name:'Sumário'}).click();
+ await page.locator('.livros-toc-linha[aria-current]').waitFor();
+ assert.match(await page.locator('.livros-toc-linha[aria-current]').getAttribute('title'),/página 2, passo 2/);
+ await shot(page,'04-sumario');
+ await fecharSemCancelar(page,'.livros-sumario');
+ await setTheme(page,'dark');
+ await medir(page,'escura');
+ await shot(page,'03-cortina-escura');
+ await page.getByRole('button',{name:'Mais opções do livro'}).click();
+ await fecharSemCancelar(page,'.livros-menu');
+ await page.getByRole('button',{name:'Mais opções do livro'}).click();
+ await page.getByRole('button',{name:'Inverter página'}).click();
+ assert.equal(await canvas.evaluate(el=>getComputedStyle(el).filter),'invert(1) hue-rotate(180deg)');
+ await shot(page,'05-pagina-invertida');
+ await medir(page,'escura invertida');
+ await medirContrasteInvertido(page);
+ const grande=caixas.locator('xpath=self::*[@data-passo="4"]');
+ await grande.first().click({position:{x:4,y:3}});
+ assert.equal(await page.locator('.livros-velo:not(.is-revealed)').evaluateAll(els=>els.some(el=>Number(el.dataset.passo)<=4)),false);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('.livros-vista').focus();
+ await page.keyboard.press('PageDown');
+ assert.equal(await page.locator('.livros-velo.is-revealed').last().evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+ const id=createHash('sha256').update(pdf).digest('hex'),arquivoLeitura=path.join(runtime,'livros',id,'leitura.json');
+ const lido=()=>JSON.parse(fs.readFileSync(arquivoLeitura,'utf8'));
+ const passo=Number(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'));
+ assert.ok(passo>=5,'Page Down revela pelo menos mais um passo');
+ await page.getByRole('button',{name:'Página anterior'}).click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 1 / 4');
+ assert.deepEqual(lido().leuAte,{pagina:2,passo});
+ await page.getByRole('button',{name:'Próxima página'}).click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
+ await page.getByRole('button',{name:'Voltar à estante'}).click();
+ const progresso=page.getByRole('progressbar',{name:'Progresso de leitura'});
+ await expect.poll(()=>progresso.evaluate(el=>el.position)).toBeGreaterThan(0);
+ await expect(page.locator('.livros-meta')).toContainText('Cap. 1 · Arrays');
+ await page.reload();
+ await statusOnline(page);
+ await setTheme(page,'dark');
+ await page.locator('#livros-tab').click();
+ await continuar.click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
+ assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo));
+ assert.equal(await page.locator('.livros-folha canvas').evaluate(el=>getComputedStyle(el).filter),'invert(1) hue-rotate(180deg)');
+ await shot(page,'06-retomada');
+ await page.getByRole('switch',{name:'Leitura ativa'}).uncheck();
+ assert.ok(await page.locator('.livros-velo').first().isHidden());
+ assert.equal(await page.locator('.livros-leitor-barra').isHidden(),true);
+ const ativa=page.getByRole('switch',{name:'Leitura ativa'});
+ await ativa.check();
+ await page.getByRole('button',{name:'Próxima página'}).click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 3 / 4');
+ const vista=page.locator('.livros-vista');
+ const [visivel,total]=await vista.evaluate(el=>{
+  const blocos=[...el.querySelectorAll('.livros-velo')];
+  const top=el.getBoundingClientRect().top,ultimo=Math.max(...blocos.map(b=>b.getBoundingClientRect().top));
+  el.style.maxHeight=(ultimo-top-1)+'px';
+  const limite=el.getBoundingClientRect().bottom;
+  return [Math.max(0,...blocos.filter(b=>b.getBoundingClientRect().top<limite).map(b=>Number(b.dataset.passo))),
+   Math.max(...blocos.map(b=>Number(b.dataset.passo)))];
+ });
+ assert.ok(visivel>0&&visivel<total,'o viewport deixa pelo menos um passo abaixo da dobra');
+ await ativa.uncheck();
+ await expect.poll(()=>lido().leuAte).toEqual({pagina:3,passo:visivel});
+ await ativa.check();
+ assert.ok(await page.locator(`.livros-velo[data-passo="${total}"]:not(.is-revealed)`).count(),'religar mantém o passo fora da tela coberto');
+ await ativa.uncheck();
+ await vista.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+ await expect.poll(()=>lido().leuAte).toEqual({pagina:3,passo:total});
+ await vista.evaluate(el=>{el.style.maxHeight='0';el.style.padding='0';});
+ await page.getByRole('button',{name:'Próxima página'}).click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 4 / 4');
+ const passoFinal=page.locator('.livros-velo');
+ assert.equal(await passoFinal.count(),1);
+ assert.deepEqual(lido().leuAte,{pagina:3,passo:total},'o bloco da última página começa fora da vista');
+ const posicao=await vista.evaluate(el=>el.scrollTop);
+ await vista.evaluate(el=>{el.style.maxHeight='';el.style.padding='';});
+ await expect.poll(()=>lido().leuAte).toEqual({pagina:4,passo:1});
+ assert.equal(await vista.evaluate(el=>el.scrollTop),posicao,'a área cresceu sem rolar a página');
+ await ativa.check();
+ assert.equal(await passoFinal.evaluate(el=>el.classList.contains('is-revealed')),true,'religar não cobre o bloco já visto');
+});
+console.log('livros-leitor: PASS — PDF, corte, comandos, sumário, leitura e retomada');
