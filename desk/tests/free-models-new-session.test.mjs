@@ -5,7 +5,7 @@
    recebia `newSession` 0 vezes. O clique descarta o voo de fundo: a sessão
    nova sai uma vez, sem conexão dupla (o voo descartado assentando não
    escreve).
-   Rodar: node --test --test-force-exit tests/free-models-new-session.test.mjs */
+   Rodar: node --test tests/free-models-new-session.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {installDom} from './dom-shim.mjs';
@@ -68,12 +68,18 @@ test('o clique em "Começar sessão OpenCode" cria a sessão com o reconnect de 
   assert.equal(S.engine, 'opencode', 'o voo de fundo tardio não troca o motor');
 });
 
-test('se o new-session falha depois do clique, a coluna não fica presa em "conectando"', async () => {
+test('se o new-session falha depois do clique, a coluna não fica presa em "conectando"', async (t) => {
   primeState('/antiga.jsonl');
   window.desk.save = async () => true;
   window.desk.newSession = async () => { throw new Error('new-session recusado no teste'); };
   await startWithKey({relink: {relinked: true}});
   await tick();
+  const reconnect = S.connecting;
+  const flight = desk.flights.at(-1);
+  t.after(async () => {
+    flight.resolve({engine: 'claude', models: [], session: '/antiga.jsonl'});
+    await reconnect;
+  });
   assert.equal(S.link.state, 'connecting', 'o voo de fundo pinta "conectando"');
   initFreeModels();
   await elFor('#free-models-start').onclick();
