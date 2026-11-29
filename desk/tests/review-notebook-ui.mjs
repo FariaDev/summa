@@ -167,9 +167,18 @@ await withArtifacts('review-notebook',async ctx=>{
  const card=page.locator('.review-card');
  const id=await card.getAttribute('data-id');
  const history=()=>JSON.parse(fs.readFileSync(path.join(runtime,'review-schedule.json'),'utf8')).courses.calc.items.find(item=>item.id===id).history;
+ await resize(ctx,page,900,650);
+ await setTheme(page,'light');
  await page.locator('.review-grade[data-result=errei]').click();
  const row=page.locator('.review-grades .review-kind-chips');
  await row.locator('[data-kind=method][aria-pressed=true]').waitFor();
+ await page.waitForFunction(()=>document.activeElement?.matches('.review-kind-chip[data-kind=method][aria-pressed=true]'));
+ await reviewShot(page,out,'errei-chip-focus.png');
+ const inPanel=await row.locator('[data-kind=method]').evaluate(chip=>{
+  const box=chip.getBoundingClientRect(),panel=chip.closest('.review-main').getBoundingClientRect();
+  return box.top>=panel.top-1&&box.bottom<=panel.bottom+1;
+ });
+ assert.ok(inPanel,'após Errei a 900×650, o chip focado fica visível na coluna do Caderno');
  assert.deepEqual(await row.getByRole('button').allTextContents(),['Conceito','Método','Execução','Leitura','Lembrança','Sem tipo']);
  assert.equal(await card.getAttribute('data-id'),id,'corrige o Errei do cartão que acabou de ser marcado');
  const logs=history();
