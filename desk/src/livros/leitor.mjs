@@ -5,6 +5,8 @@ import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {loadPdfjs,pdfjsDataUrls} from '../pdf/pdfjs-loader.mjs';
 import {blocosPorPagina,pontoExibido,trilha} from './leitura-dados.mjs';
 import {montarPagina} from './leitura-pagina.mjs';
+import {montarTutorLivro} from './tutor-view.mjs';
+import {localDoLivro} from './tutor-contexto.mjs';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);
@@ -48,7 +50,7 @@ function controles(){
  const perguntar=no('button','livros-perguntar',t('livros.perguntar'));perguntar.disabled=true;
  barra.append(revelar,faixa,contagem,perguntar);
  leitor.append(cab,vista,barra,sumario,menu);
- return {leitor,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,inverter,vista,barra,revelar,faixa,contagem};
+ return {leitor,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,inverter,vista,barra,revelar,faixa,contagem,perguntar};
 }
 
 /**
@@ -60,7 +62,8 @@ function controles(){
  */
 export function abrirLeitor(painel,id,{voltar,erro}){
  const c=controles(),vida=new AbortController(),{signal}=vida;
- painel.append(c.leitor);
+ const layout=no('div','livros-leitura-layout');
+ layout.append(c.leitor);painel.append(layout);
  c.vista.focus();
  /** @type {import('pdfjs-dist').PDFDocumentLoadingTask|undefined} */
  let pdf;
@@ -70,7 +73,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
  let carregando;
  let geracao=0;
  const fechar=()=>{
-  vida.abort();carregando?.render.cancel();c.leitor.remove();void pdf?.destroy().catch(()=>{});
+  vida.abort();carregando?.render.cancel();layout.remove();void pdf?.destroy().catch(()=>{});
  };
  c.voltar.onclick=voltar;
  async function iniciar(){
@@ -86,6 +89,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
    cumulativo[n]=cumulativo[n-1]+totais[n];
   }
   const secoes=trilha(indice,cumulativo);
+  const tutor=montarTutorLivro(layout,id,indice.titulo,signal);
   let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter;
   function salvar(){
    const ponto=pontoExibido(pagina,passo);
@@ -105,6 +109,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
     segmento.append(preenchimento);return segmento;
    }));
    c.revelar.disabled=pagina===indice.paginas&&passo>=totais[pagina];
+   c.perguntar.disabled=!passo||indice.paginasRespostas.includes(pagina);
   }
   function pintar(){
    const capitulo=secoes.find(s=>s.capitulo===secoes[atual()]?.capitulo);
@@ -117,6 +122,7 @@ export function abrirLeitor(painel,id,{voltar,erro}){
    c.leitor.classList.toggle('pagina-invertida',invertida);
    c.inverter.setAttribute('aria-pressed',String(invertida));
    barra();
+   tutor.local(localDoLivro(indice.secoes,pagina),pagina);
   }
   async function navegar(destino,guardar=true){
    if(destino<1||destino>indice.paginas)return;
@@ -193,6 +199,13 @@ export function abrirLeitor(painel,id,{voltar,erro}){
   };
   c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
   c.revelar.onclick=()=>revelar();
+  c.perguntar.onclick=()=>{
+   if(c.perguntar.disabled||!folha||c.vista.getAttribute('aria-busy')==='true')return;
+   const recorte=folha.recorte(passo);
+   if(!recorte)return;
+   const trecho=paginas.get(pagina)?.filter(b=>b.passo===passo).map(b=>b.texto).filter(Boolean).join('\n')||'';
+   tutor.anexar({...pontoExibido(pagina,passo),...localDoLivro(indice.secoes,pagina),trecho,recorte,leuAte,total:totais[pagina]});
+  };
   c.vista.addEventListener('scroll',marcarVisivel,{signal});
   const dimensoes=new ResizeObserver(marcarVisivel);
   dimensoes.observe(c.vista);
@@ -209,8 +222,10 @@ export function abrirLeitor(painel,id,{voltar,erro}){
  },{signal});
  window.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
-   if(!ativa||!c.sumario.hidden||!c.menu.hidden||!(e.target instanceof HTMLElement)||e.target.closest('input,textarea,[contenteditable]'))return;
-   if(e.key==='ArrowDown'||(e.key===' '&&!e.target.closest('button'))){e.preventDefault();revelar();}
+   if(!ativa||!c.sumario.hidden||!c.menu.hidden||!(e.target instanceof Element))return;
+   if(e.target!==document.body&&!c.leitor.contains(e.target))return;
+   if(e.target.closest('button,a[href],input,textarea,select,summary,[contenteditable],[role="button"],[role="link"]'))return;
+   if(e.key==='ArrowDown'||e.key===' '){e.preventDefault();revelar();}
    if(e.key==='PageDown'){
     e.preventDefault();
     revelar(passo===totais[pagina]?passo+1:folha?.paginaAbaixo(passo,c.vista.getBoundingClientRect().bottom));

@@ -2,8 +2,8 @@
 'use strict';
 
 // One native MCP server keeps every study tool under the existing mesa name.
-/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
-async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewFigure,geogebra,readPdf,readNotebook,searchMaterial,proposeReview,listMaterials,suggestNote,showCard,tutorLanguage}={}) {
+/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readBook?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
+async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewFigure,geogebra,readPdf,readBook,readNotebook,searchMaterial,proposeReview,listMaterials,suggestNote,showCard,tutorLanguage}={}) {
  const {createSdkMcpServer}=await import('@anthropic-ai/claude-agent-sdk');
  /* As fábricas não dependem uma da outra, mas carregam em série: em paralelo,
     ESM e CJS na mesma rodada davam ERR_REQUIRE_ESM_RACE_CONDITION no Node 24
@@ -21,6 +21,7 @@ async function createStudyToolsServer({createMaterial,createActivity,previewActi
  if(geogebra&&typeof geogebra.run==='function')tools.push(await require('./geogebra-tool.cjs').createGeogebraTool(geogebra,{language:tutorLanguage}));
  /* Ler PDF: o Read nativo pede poppler. O chat lateral passa só este callback. */
  if(typeof readPdf==='function')tools.push(await require('./pdf-read-tool.cjs').createPdfReadTool(readPdf,{language:tutorLanguage}));
+ if(typeof readBook==='function')tools.push(await (await import('../extensions/mesa-livro/tool.mjs')).claudeLivroTool(readBook,tutorLanguage));
  if(typeof readNotebook==='function')tools.push(await require('./notebook-read-tool.cjs').createNotebookReadTool(readNotebook,{language:tutorLanguage}));
  /* Buscar no material: o índice da Mesa evita varrer a aula com `ler_pdf`. */
  if(typeof searchMaterial==='function')tools.push(await require('./search-tool.cjs').createSearchTool(searchMaterial,{language:tutorLanguage}));

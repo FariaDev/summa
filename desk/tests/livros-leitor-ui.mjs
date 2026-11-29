@@ -86,6 +86,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  const continuar=page.getByRole('button',{name:'Continuar'});
  await continuar.click();
  await page.locator('.livros-folha canvas').waitFor();
+ assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isDisabled(),true);
  await shot(page,'01-leitor-aberto');
  await page.getByRole('button',{name:'Próxima página'}).click();
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
@@ -112,7 +113,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  await shot(page,'02-cortina-clara');
  assert.match(await page.locator('.livros-contagem').textContent(),/^2 \/ \d+$/);
  assert.equal(await page.locator('.livros-trilha .is-current').count(),1);
- assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isDisabled(),true);
+ assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isEnabled(),true);
  assert.equal(await page.getByRole('button',{name:'Mais opções do livro'}).isDisabled(),true);
  await page.getByRole('button',{name:'Sumário'}).click();
  await page.locator('.livros-toc-linha[aria-current]').waitFor();

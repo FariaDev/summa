@@ -1,5 +1,6 @@
 // @ts-check
 import {ateFimDaTela} from './leitura-dados.mjs';
+import {recorteDoPasso} from './tutor-recorte.mjs';
 
 /** @typedef {import('./leitura-dados.mjs').Bloco} Bloco */
 /** @typedef {import('pdfjs-dist').PDFPageProxy} PDFPage */
@@ -58,6 +59,7 @@ export function montarPagina(pdf,blocos,passo,revelar){
   return pos;
  }
  return {folha,render,pintar,
+  recorte:passo=>recorteDoPasso(canvas,blocos.filter(b=>b.passo===passo).map(b=>b.caixa),viewport.scale),
   paginaAbaixo:(atual,limite)=>ateFimDaTela(topos(),atual,limite),
   visivelAte:limite=>topos().reduce((max,y,i)=>y<limite?i+1:max,0)};
 }
