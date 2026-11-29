@@ -155,6 +155,25 @@ await withArtifacts('about',async ctx=>{
  assert.match(await page.locator('#update-notice').textContent(),/42%/);
  assert.match(await page.locator('#about-update').textContent(),/91 de 216 MB/);
  assert.ok(near((await measure(page)).strip.height,44,1),'andamento mantém a altura da faixa');
+ const cancel=page.locator('#update-cancel');
+ await cancel.hover();
+ await reviewShot(page,out,'update-cancel-layer.png');
+ await cancel.evaluate(button=>Promise.all(button.getAnimations().map(animation=>animation.finished)));
+ const secondary=await cancel.evaluate(button=>{
+  const style=getComputedStyle(button),reference=document.createElement('span');
+  button.append(reference);
+  reference.style.color='var(--fg)';
+  reference.style.background='var(--hover)';
+  const expected=getComputedStyle(reference);
+  const colors={text:style.color,fg:expected.color,background:style.backgroundColor,
+   hover:expected.backgroundColor,decoration:style.textDecorationLine,border:style.borderTopWidth};
+  reference.remove();
+  return colors;
+ });
+ assert.equal(secondary.text,secondary.fg,'Cancelar usa texto neutro de ação secundária');
+ assert.equal(secondary.background,secondary.hover,'Cancelar usa a camada de hover');
+ assert.equal(secondary.decoration,'none','Cancelar não tem aparência de link em hover');
+ assert.equal(secondary.border,'0px','Cancelar não tem borda');
  await page.locator('#about-dialog .dialog-close').click();
  await ctx.app.evaluate(({ipcMain})=>{
   globalThis.updatePanelGgbStates=[];
