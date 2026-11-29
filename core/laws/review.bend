@@ -237,10 +237,10 @@ def entriesLater() -> List<&2, N.ReviewEntry>:
   [entryC()]
 
 def boardAll() -> List<&2, V.ViewNode>:
-  N.reviewBoard(entriesAll(), "b2", 1n, True{})
+  N.reviewBoard(entriesAll(), "b2", 1n, True{}, "")
 
 def boardNoGrades() -> List<&2, V.ViewNode>:
-  N.reviewBoard(entriesAll(), "", 0n, False{})
+  N.reviewBoard(entriesAll(), "", 0n, False{}, "")
 
 def mainAll() -> V.ViewNode:
   first(boardAll())
@@ -355,10 +355,10 @@ law review_grade_button_id:
 # ---------- a tela ----------
 
 law review_board_empty_one_block:
-  {List.length(&2, V.ViewNode, N.reviewBoard(Nil{}, "", 0n, False{})) == 1n : Nat}
+  {List.length(&2, V.ViewNode, N.reviewBoard(Nil{}, "", 0n, False{}, "")) == 1n : Nat}
 
 law review_board_empty_class:
-  {V.attrGet(V.attrsOf(first(N.reviewBoard(Nil{}, "", 0n, False{}))), "class") == Some{"review-empty-block"} : Maybe<&2, String>}
+  {V.attrGet(V.attrsOf(first(N.reviewBoard(Nil{}, "", 0n, False{}, ""))), "class") == Some{"review-empty-block"} : Maybe<&2, String>}
 
 law review_board_two_columns:
   {List.length(&2, V.ViewNode, boardAll()) == 2n : Nat}
@@ -415,7 +415,7 @@ law review_aside_groups:
 
 # Só o que vence hoje: um grupo.
 law review_aside_one_group:
-  {List.length(&2, V.ViewNode, V.kidsOf(kidAt(V.kidsOf(N.reviewAside(entriesLater(), "c3")), 1n))) == 1n : Nat}
+  {List.length(&2, V.ViewNode, V.kidsOf(kidAt(V.kidsOf(N.reviewAside(entriesLater(), "c3", "")), 1n))) == 1n : Nat}
 
 law review_aside_group_title:
   {V.textOf(first(V.kidsOf(first(V.kidsOf(first(V.kidsOf(kidAt(V.kidsOf(asideAll()), 1n)))))))) == M.msg("review.group.due") : String}
