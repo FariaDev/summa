@@ -72,9 +72,14 @@ async function readStagedRelease(file,maxBytes){
  if(!stat.isFile()||stat.size!==maxBytes)return {bytes:stat.size,sha256:''};
  const hash=crypto.createHash('sha256');
  let bytes=0;
- for await(const chunk of fs.createReadStream(file,{flags:fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0),end:maxBytes})){
-  bytes+=chunk.length;
-  hash.update(chunk);
+ const handle=await fs.promises.open(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0));
+ try{
+  for await(const chunk of handle.createReadStream({autoClose:false,end:maxBytes})){
+   bytes+=chunk.length;
+   hash.update(chunk);
+  }
+ }finally{
+  await handle.close();
  }
  return {bytes,sha256:hash.digest('hex')};
 }
