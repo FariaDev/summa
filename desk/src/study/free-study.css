@@ -58,7 +58,8 @@
 }
 #quadro-tabs button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #quadro-piece:not([hidden]){flex:1;min-height:0;overflow:auto}
-#quadro-piece:not([hidden]) ~ #pdf-grid{display:none}
+#references:not(.support-chat) #quadro-piece:not([hidden]) ~ #pdf-grid{display:none}
+#quadro-piece:not([hidden]) ~ #pdf-grid>.pdf-panel,#quadro-piece:not([hidden]) ~ #pdf-grid .pdf-divider{display:none}
 #quadro-piece .activity-foot{display:none}
 #free-empty h2{margin:0;font-size:var(--fs-xl)}
 /* Os três caminhos dividem a linha em partes iguais, sem encolher abaixo do

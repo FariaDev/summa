@@ -43,6 +43,11 @@ await withArtifacts('criar-peca-ui', async ctx => {
   await player.getByRole('heading', {name: search.titulo}).waitFor();
   assert.equal(await page.getByRole('tab', {name: search.titulo}).getAttribute('aria-selected'), 'true');
   await reviewShot(page, out, 'livre.png');
+  await page.locator('#sidechat-toggle').click();
+  await page.locator('#support-slot #sidechat-prompt').waitFor({state: 'visible', timeout: 5000});
+  assert.equal(await panel.isVisible(), true);
+  await page.locator('#sidechat-close').click();
+  console.log('criar-peca-ui: PASS — chat lateral permanece acessível com a peça aberta.');
 
   const alvo = player.getByRole('textbox', {name: 'alvo'});
   await alvo.fill('16');
