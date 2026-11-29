@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {expect} from '@playwright/test';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,setTheme} from './helpers.mjs';
@@ -111,5 +112,26 @@ await withArtifacts('livros-leitor',async ctx=>{
  await page.getByRole('switch',{name:'Leitura ativa'}).uncheck();
  assert.ok(await page.locator('.livros-velo').first().isHidden());
  assert.equal(await page.locator('.livros-leitor-barra').isHidden(),true);
+ const ativa=page.getByRole('switch',{name:'Leitura ativa'});
+ await ativa.check();
+ await page.getByRole('button',{name:'Próxima página'}).click();
+ await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 3 / 4');
+ const vista=page.locator('.livros-vista');
+ const [visivel,total]=await vista.evaluate(el=>{
+  const blocos=[...el.querySelectorAll('.livros-velo')];
+  const top=el.getBoundingClientRect().top,ultimo=Math.max(...blocos.map(b=>b.getBoundingClientRect().top));
+  el.style.maxHeight=(ultimo-top-1)+'px';
+  const limite=el.getBoundingClientRect().bottom;
+  return [Math.max(0,...blocos.filter(b=>b.getBoundingClientRect().top<limite).map(b=>Number(b.dataset.passo))),
+   Math.max(...blocos.map(b=>Number(b.dataset.passo)))];
+ });
+ assert.ok(visivel>0&&visivel<total,'o viewport deixa pelo menos um passo abaixo da dobra');
+ await ativa.uncheck();
+ await expect.poll(()=>lido().leuAte).toEqual({pagina:3,passo:visivel});
+ await ativa.check();
+ assert.ok(await page.locator(`.livros-velo[data-passo="${total}"]:not(.is-revealed)`).count(),'religar mantém o passo fora da tela coberto');
+ await ativa.uncheck();
+ await vista.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+ await expect.poll(()=>lido().leuAte).toEqual({pagina:3,passo:total});
 });
 console.log('livros-leitor: PASS — PDF, corte, comandos, sumário, leitura e retomada');

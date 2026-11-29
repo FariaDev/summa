@@ -13,7 +13,8 @@
 .livros-velo{position:absolute;backdrop-filter:blur(5px);background:var(--livros-velo);cursor:pointer}
 .livros-velo.is-revealed{opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
 .livros-passo-atual{position:absolute;z-index:1;width:3px;margin-left:-9px;border-radius:var(--r-round);background:var(--accent-paper);pointer-events:none}
-.leitura-livre .livros-velo,.leitura-livre .livros-passo-atual{display:none}
+.leitura-livre .livros-velo{visibility:hidden}
+.leitura-livre .livros-passo-atual{display:none}
 .livros-leitor-barra{display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 12px;padding:4px;border:1px solid var(--border);border-radius:var(--r-round);background:var(--bg)}
 .livros-leitor-barra[hidden]{display:none}
 .livros-revelar,.livros-perguntar{display:flex;align-items:center;gap:4px;border-radius:var(--r-round)}
