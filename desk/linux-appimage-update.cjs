@@ -6,7 +6,7 @@ const {randomUUID}=require('node:crypto');
 const {spawn}=require('node:child_process');
 const signature=require('./updater-signature.cjs');
 const {defaultFetchBuffer}=require('./updater-check.cjs');
-const {downloadReleaseFile,fetchReleaseFile}=require('./update-download.cjs');
+const {downloadReleaseFile,fetchReleaseFile,readStagedRelease}=require('./update-download.cjs');
 const {message:uiMsg}=require('./src/i18n.mjs');
 const {causeArg}=require('./src/error-detail.mjs');
 
@@ -43,7 +43,7 @@ function cleanupAppImagePartials(dir,{backups=false,appImage=''}={}){
 /**
  * Baixa e autentica no mesmo sistema de arquivos do AppImage instalado.
  * @param {{version:string,publicKey:string,dir:string,fetchBuffer?:Function,fetchAppImage?:(url:string,signal?:AbortSignal)=>Promise<Response>} & import('./update-download.cjs').ReleaseDownloadOptions} input
- * @returns {Promise<{file:string,manifest:object}>}
+ * @returns {Promise<{file:string,manifest:object,verify:()=>Promise<void>}>}
  * @example await prepareAppImageUpdate({version:'1.4.1',publicKey,dir:'/home/ana/Applications'})
  */
 async function prepareAppImageUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchAppImage=fetchReleaseFile,signal,onProgress,onVerify}){
@@ -65,7 +65,7 @@ async function prepareAppImageUpdate({version,publicKey,dir,fetchBuffer=defaultF
   await onVerify?.();
   signature.assertAppImageMatches(received,declared);
   fs.chmodSync(file,0o755);
-  return {file,manifest};
+  return {file,manifest,verify:async()=>{signature.assertAppImageMatches(await readStagedRelease(file,declared.appImageBytes),declared);}};
  }catch(error){
   fs.rmSync(file,{force:true});
   throw Error(uiMsg('err.update.appImageDownload',{version:manifest.version,error:causeArg(error)}),{cause:error});

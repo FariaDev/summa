@@ -60,4 +60,22 @@ function fetchReleaseFile(url,signal){
  return fetch(url,{headers:{'user-agent':'summa'},signal:signal?AbortSignal.any([signal,timeout]):timeout})
   .catch(cause=>{throw connectionError(cause);});
 }
-module.exports={downloadReleaseFile,fetchReleaseFile};
+/**
+ * Read a staged package again, without following symbolic links or reading beyond the signed size.
+ * @param {string} file
+ * @param {number} maxBytes
+ * @returns {Promise<{bytes:number,sha256:string}>}
+ * @example await readStagedRelease('update.part',1024)
+ */
+async function readStagedRelease(file,maxBytes){
+ const stat=await fs.promises.lstat(file);
+ if(!stat.isFile()||stat.size!==maxBytes)return {bytes:stat.size,sha256:''};
+ const hash=crypto.createHash('sha256');
+ let bytes=0;
+ for await(const chunk of fs.createReadStream(file,{flags:fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0),end:maxBytes})){
+  bytes+=chunk.length;
+  hash.update(chunk);
+ }
+ return {bytes,sha256:hash.digest('hex')};
+}
+module.exports={downloadReleaseFile,fetchReleaseFile,readStagedRelease};

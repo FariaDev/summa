@@ -107,7 +107,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  let updateProgress=null;
  /** @type {{controller:AbortController,run:Promise<object>}|null} */
  let download=null;
- /** @type {{file:string,state:{$:'UpdateStaged',version:string},target:string,installed:string}|null} */
+ /** @type {{file:string,verify:()=>Promise<void>,state:{$:'UpdateStaged',version:string},target:string,installed:string}|null} */
  let staged=null;
  function publishProgress(status,version,details={}){
   updateProgress={status,version,...details};
@@ -164,9 +164,9 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   const run=(async()=>{
    try{
     const publicKey=updater.readUpdatePublicKey(path.join(deskDir,'update-signing-key.pub'));
-    const {file}=await prepareNativeFile({version:target,publicKey,signal:controller.signal,...callbacks});
+    const {file,verify}=await prepareNativeFile({version:target,publicKey,signal:controller.signal,...callbacks});
     if(controller.signal.aborted){fs.rmSync(file,{force:true});controller.signal.throwIfAborted();}
-    staged={file,state:{$:'UpdateStaged',version:target},target,installed};
+    staged={file,verify,state:{$:'UpdateStaged',version:target},target,installed};
     publishProgress('ready',target);
     return {ok:true,version:target,ready:true};
    }catch(error){
@@ -249,6 +249,13 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   staged=null;
   publishProgress('applying',ready.target);
   try{
+   try{await ready.verify();}
+   catch(error){
+    try{fs.rmSync(ready.file,{force:true});}
+    catch(cleanupError){appendLog('update',causeText(cleanupError));}
+    finally{updater.releaseLock(lock.file);}
+    throw error;
+   }
    if(nativeKind==='appimage')return await applyWithAppImage(ready);
    if(nativeKind==='installer')return await applyWithInstaller(ready);
    return await applyWithDmg(ready);

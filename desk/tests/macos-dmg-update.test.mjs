@@ -59,6 +59,14 @@ test('adulteração, tamanho excessivo, vazio e rede limpam os arquivos',async()
  }
 });
 
+test('confere novamente os bytes assinados do DMG depois de pronto',async()=>{
+ const {file,verify}=await download(makeSignedRelease({version:'1.4.1',dmg:DMG})).run;
+ await verify();
+ const altered=Buffer.from(DMG);altered[0]^=1;
+ fs.writeFileSync(file,altered);
+ await assert.rejects(verify,/SHA-256/);
+});
+
 test('assinatura ou declaração inválida recusa antes do download',async()=>{
  const bad=makeSignedRelease({version:'1.4.1',dmg:DMG,signingKey:makeSignedRelease().privateKey});
  const missing=makeSignedRelease({version:'1.4.1'});

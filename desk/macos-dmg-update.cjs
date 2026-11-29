@@ -6,7 +6,7 @@ const {spawn}=require('node:child_process');
 const signature=require('./updater-signature.cjs');
 const {defaultFetchBuffer}=require('./updater-check.cjs');
 const installer=require('./windows-installer-update.cjs');
-const {downloadReleaseFile,fetchReleaseFile}=require('./update-download.cjs');
+const {downloadReleaseFile,fetchReleaseFile,readStagedRelease}=require('./update-download.cjs');
 const {message:uiMsg}=require('./src/i18n.mjs');
 const {causeArg}=require('./src/error-detail.mjs');
 
@@ -16,7 +16,7 @@ const WORKER_FILES=['macos-dmg-worker.cjs','src/i18n.mjs'];
 /**
  * Baixa uma imagem autenticada, sem deixar arquivos parciais em uma recusa.
  * @param {{version:string,publicKey:string,dir:string,fetchBuffer?:Function,fetchInstaller?:Function} & import('./update-download.cjs').ReleaseDownloadOptions} input
- * @returns {Promise<{file:string}>}
+ * @returns {Promise<{file:string,verify:()=>Promise<void>}>}
  * @example await prepareDmgUpdate({version:'1.4.1',publicKey,dir})
  */
 async function prepareDmgUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchInstaller=fetchReleaseFile,signal,onProgress,onVerify}){
@@ -29,7 +29,7 @@ async function prepareDmgUpdate({version,publicKey,dir,fetchBuffer=defaultFetchB
   const file=path.join(dir,signature.dmgAssetName(version)),partial=file+'.part';
   await downloadDmg({url:urls.dmg,partial,declared,fetchInstaller,version:manifest.version,signal,onProgress,onVerify});
   fs.renameSync(partial,file);
-  return {file};
+  return {file,verify:async()=>{signature.assertDmgMatches(await readStagedRelease(file,declared.dmgBytes),declared);}};
  }catch(error){fs.rmSync(dir,{recursive:true,force:true});throw error;}
 }
 

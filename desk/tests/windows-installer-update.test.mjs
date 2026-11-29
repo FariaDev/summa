@@ -223,7 +223,7 @@ function fakeInstallerUpdate(overrides={}){
  const calls=[];
  return {calls,fake:{
   isWindowsInstalledApp:installerUpdate.isWindowsInstalledApp,
-  prepareInstallerUpdate:async input=>{calls.push(['prepare',input.version]);return {file:'C:\\d\\setup.exe'};},
+  prepareInstallerUpdate:async input=>{calls.push(['prepare',input.version]);return {file:'C:\\d\\setup.exe',verify:async()=>{}};},
   markInstallerPending:async input=>{calls.push(['pending',input.version,input.from]);},
   clearInstallerPending:async()=>{calls.push(['clear']);},
   installerReadyFile:installerUpdate.installerReadyFile,
@@ -233,6 +233,18 @@ function fakeInstallerUpdate(overrides={}){
   ...overrides,
  }};
 }
+
+test('confere novamente os bytes assinados do instalador depois de pronto',async()=>{
+ const dir=path.join(tmp(),'installer');
+ const release=makeSignedRelease({version:'1.4.1',installer:INSTALLER});
+ const {file,verify}=await installerUpdate.prepareInstallerUpdate({
+  version:release.version,publicKey:release.publicKey,dir,fetchBuffer:release.fetchBuffer,fetchInstaller:serveInstaller(INSTALLER),
+ });
+ await verify();
+ const altered=Buffer.from(INSTALLER);altered[0]^=1;
+ fs.writeFileSync(file,altered);
+ await assert.rejects(verify,/SHA-256/);
+});
 
 test('#119: o clique no Windows instalado confere, marca, abre o instalador e fecha, sem worker',async t=>{
  const runtime=tmp();

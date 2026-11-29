@@ -59,7 +59,7 @@ export function fakeDmgCommands({dir,version='1.4.1',markerKind='macos-dmg',mark
 export function fakeDmgHost({runtime,deskDir,fail=''}){
  const calls=[];
  let quits=0;
- function record(name){return async input=>{calls.push(name);if(fail===name)throw Error(`falhou ${name}`);return name==='prepare'?{file:path.join(input.dir,'Summa-1.4.1.dmg')}:{};};}
+ function record(name){return async input=>{calls.push(name);if(fail===name)throw Error(`falhou ${name}`);return name==='prepare'?{file:path.join(input.dir,'Summa-1.4.1.dmg'),verify:async()=>{}}:{};};}
  const dmgUpdate={
   assertWritableBundle(){calls.push('writable');if(fail==='writable')throw Error('pasta não gravável');},
   prepareDmgUpdate:record('prepare'),markInstallerPending:record('pending'),clearInstallerPending:record('clear'),

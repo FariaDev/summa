@@ -83,13 +83,34 @@ test('assinatura recusada publica motivo curto e conserva o diagnóstico no log'
  assert.deepEqual(await ipcMain.invoke('update-restart'),{ok:false});
 });
 
+test('reiniciar recusa AppImage trocado depois de pronto, mesmo com o mesmo tamanho',async()=>{
+ const dir=tempDir('summa-image-tamper-'),runtime=tempDir('summa-image-runtime-');
+ const appImage=path.join(dir,'Summa.AppImage'),ipcMain=fakeIpcMain();
+ fs.writeFileSync(appImage,'original');
+ const release=makeSignedRelease({version:'1.3.4',appImage:bytes});
+ const fake=fakeAppImageHost(image);
+ fake.appImageUpdate.prepareAppImageUpdate=options=>image.prepareAppImageUpdate({
+  ...options,publicKey:release.publicKey,fetchBuffer:release.fetchBuffer,fetchAppImage:fakeAppImageDownload(bytes),
+ });
+ updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:release.version}});
+ registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
+ assert.equal((await ipcMain.invoke('update-apply')).ready,true);
+ fs.writeFileSync(path.join(dir,`.${path.basename(release.urls.appImage)}.part`),Buffer.alloc(bytes.length,88));
+ await assert.rejects(ipcMain.invoke('update-restart'),/SHA-256/);
+ assert.equal(ipcMain.invoke('update-progress-state').status,'failed');
+ assert.deepEqual(fs.readdirSync(dir),['Summa.AppImage']);
+ assert.equal(fs.readFileSync(appImage,'utf8'),'original');
+ assert.equal(fs.existsSync(path.join(runtime,'update.lock')),false);
+ assert.equal(fake.calls.some(call=>['swap','relaunch','quit'].includes(call)),false);
+});
+
 test('AppImage que sai antes de pronto rejeita e restaura bytes originais sem fechar a Mesa',async()=>{
  const dir=tempDir('summa-rollback-'),runtime=tempDir('summa-rollback-runtime-');
  const appImage=path.join(dir,'Summa.AppImage'),file=path.join(dir,'.new.part');
  fs.writeFileSync(appImage,'original');fs.writeFileSync(file,'nova quebrada');
  const fake=fakeAppImageHost(image),ipcMain=fakeIpcMain();
  const process=fakeAppImageProcess({exitImmediately:true});
- fake.appImageUpdate={...image,prepareAppImageUpdate:async()=>({file}),
+ fake.appImageUpdate={...image,prepareAppImageUpdate:async()=>({file,verify:async()=>{}}),
   relaunchAppImage:opts=>image.relaunchAppImage({...opts,spawnFn:process.spawnFn})};
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'1.3.4'}});
  registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
