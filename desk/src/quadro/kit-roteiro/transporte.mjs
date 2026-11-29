@@ -138,6 +138,7 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
       atualizarGravacao(gravar(def, values), values, 0);
       salvar();
     } catch (error) {
+      preencher();
       if (rec) pintar();
       note.textContent = mensagem('erroEntrada', {erro: error.message});
     }

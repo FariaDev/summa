@@ -101,6 +101,7 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   await timeline.press('Home');
   await timeline.press('ArrowRight');
   await timeline.press('ArrowRight');
+  const valoresGravados = await valores.inputValue();
   const inputWidth = () => valores.evaluate(input => input.getBoundingClientRect().width);
   const defaultWidth = await inputWidth();
   await valores.fill('');
@@ -115,5 +116,9 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   assert.match(await tree.locator('[data-r="nota"]').innerText(), /inválida|invalid input/i);
   assert.equal(await timeline.getAttribute('aria-valuenow'), '3');
   assert.equal(await tree.locator('.est-no').count(), 2);
+  await timeline.press('ArrowRight');
+  assert.equal(await timeline.getAttribute('aria-valuenow'), '4');
+  assert.equal(await valores.inputValue(), valoresGravados, 'após rejeição o campo deve mostrar a entrada da gravação mantida');
+  console.log('quadro-roteiro-ui: PASS — após entrada rejeitada, avançar mantém o valor da gravação exibido.');
 });
 console.log('quadro-roteiro-ui: PASS — dois roteiros na sandbox, identidade do SVG, transporte, entrada editada e erro preservam a gravação anterior.');
