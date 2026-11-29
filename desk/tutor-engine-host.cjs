@@ -263,20 +263,20 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
  /* Preparação do chat lateral Claude: workspace PRÓPRIO (record.id do descritor
     lateral), mesmo perfil de estudo e mesma recusa de matéria — nunca inicia
     outro motor como fallback. */
- function prepareSide(kind,record){
-  if(!record||record.courseId!==live.courseId)throw Error(message(NATIVE_ERRORS[kind].course));
+ function prepareSide(kind,record,bookId=''){
+  if(!record||record.courseId!==(bookId?'livro:'+bookId:live.courseId))throw Error(message(NATIVE_ERRORS[kind].course));
   const cwd=path.join(runtime,`${kind}-workspaces`,record.id);fs.mkdirSync(cwd,{recursive:true});
   return cwd;
  }
- function prepareClaudeSide(record){
-  const cwd=prepareSide('claude',record);
+ function prepareClaudeSide(record,bookId=''){
+  const cwd=prepareSide('claude',record,bookId);
   return {cwd,systemPrompt:claudePrompt({profile:claudeProfile(),tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app})};
  }
  /* O lateral OpenCode (#74): o mesmo preparo, com o prompt do OpenCode.
     `sidechat` troca as ofertas da sessão principal pelo texto lateral: o MCP
     desse chat é `pdfOnly` e só tem ler_pdf e buscar_material (A4). */
- function prepareOpenCodeSide(record){
-  const cwd=prepareSide('opencode',record);
+ function prepareOpenCodeSide(record,bookId=''){
+  const cwd=prepareSide('opencode',record,bookId);
   return {cwd,systemPrompt:openCodePrompt({profile:claudeProfile(),sidechat:true,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app})};
  }
  function testClaudeSdkLoader(){

@@ -442,6 +442,14 @@ const deskApi={
  livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
  livrosAbrir:id=>invoke('livros-abrir',id),
  livrosSalvarLeitura:(id,leitura)=>invoke('livros-salvar-leitura',id,leitura),
+ livrosTutorAbrir:id=>invoke('livros-tutor-abrir',id),
+ livrosTutorEnviar:(id,payload)=>invoke('livros-tutor-enviar',id,payload),
+ livrosTutorParar:id=>invoke('livros-tutor-parar',id),
+ onLivrosTutor:fn=>{
+  const listener=(_e,dados)=>fn(dados);
+  ipcRenderer.on('livros-tutor-evento',listener);
+  return ()=>ipcRenderer.removeListener('livros-tutor-evento',listener);
+ },
  onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),

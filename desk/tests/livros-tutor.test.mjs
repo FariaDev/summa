@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import leitura from '../src/livros/tutor-leitura.cjs';
+import bridge from '../activity-bridge.cjs';
+import {livroBridgeTool} from '../src/extensions/mesa-livro/tool.mjs';
+import {mesaTools} from '../src/extensions/summa-mcp/tools.mjs';
+import {localDoLivro,turnoDoLivro,falaDoLivro} from '../src/livros/tutor-contexto.mjs';
+import openCode from '../opencode-tutor-host.cjs';
+import conversas from '../src/agents/conversations.cjs';
+
+test('concessão do livro lê só o que foi revelado e inclui o sumário mesmo ao recusar',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-tutor-')),id='a'.repeat(64),dir=path.join(runtime,'livros',id);
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ await fs.mkdir(dir,{recursive:true});
+ const indice={paginas:8,secoes:[{titulo:'Capítulo',pagina:6,nivel:1}],
+  paginasRespostas:[4],blocos:[{pagina:4,passo:1,texto:'Gabarito'},{pagina:6,passo:1,texto:'Lido'},
+   {pagina:6,passo:2,texto:'Coberto'},{pagina:7,passo:1,texto:'Futuro'}]};
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
+ await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify({leuAte:{pagina:6,passo:1}}));
+ const ler=leitura.criarLeituraTutor({runtime});
+ const servidor=bridge.createActivityBridge({publish:fakePublicar,bookPage:ler});
+ await servidor.start();
+ t.after(()=>servidor.close());
+ const descriptor=conversas.createClaudeConversation({runtime,courseId:'livro:'+id,engine:'opencode'});
+ const record=conversas.readClaudeConversation(descriptor,{runtime});
+ const host=openCode.createOpenCodeTutorHost({runtime,
+  live:{activityBridge:servidor,languageHost:{tutorLanguage:fakeIdioma}},
+  captureActivityScope:fakeEscopo,prepareOpenCodeSide:fakePreparar,createOwner:fakeDono});
+ const servico=host.connectSide({id,bookId:id,descriptor,record});
+ t.after(()=>servico.stop());
+ const {environment}=servico.adapter.options.mcpConfig();
+ const tools=mesaTools(environment);
+ assert.deepEqual(tools.map(tool=>tool.name).sort(),['calcular','ler_livro','ver_figura']);
+ const call=tools.find(tool=>tool.name==='ler_livro').call;
+ const texto=async pagina=>(await call({pagina})).content[0].text;
+ assert.equal(await texto(6),'Lido\nContents:\n6 · Capítulo');
+ assert.equal(await texto(7),'Page 7 refused: you have read through page 6.\nContents:\n6 · Capítulo');
+ assert.match(await texto(4),/after the first attempt/);
+ assert.match(await texto(99),/choose a page/);
+ const tentou=leitura.criarLeituraTutor({runtime,tentou:fakeTentativa});
+ assert.equal((await tentou(id,{pagina:4})).texto,'Gabarito');
+ await assert.rejects(leitura.abrirIndiceTutor(runtime,'../livro'),/id inválido/);
+ const geral=servidor.grant({conversationId:'matéria'});
+ assert.equal((await livroBridgeTool(geral,'en').call({pagina:6})).isError,true);
+});
+
+test('o capítulo do ponto exibido e a pergunta original sobrevivem ao histórico',()=>{
+ const secoes=[{titulo:'Cap. 2',pagina:8,nivel:1},{titulo:'Cap. 1',pagina:2,nivel:1},{titulo:'Arrays',pagina:6,nivel:2}];
+ assert.deepEqual(localDoLivro(secoes,6),{capitulo:1,secao:'Arrays'});
+ assert.deepEqual(localDoLivro(secoes,8),{capitulo:2,secao:''});
+ const text='E a próxima linha?\nPor quê?';
+ assert.deepEqual(falaDoLivro(turnoDoLivro(text,2,'Contexto que não aparece no histórico')),{capitulo:2,text});
+ assert.deepEqual(falaDoLivro(text),{capitulo:0,text});
+});
+
+async function fakePublicar(){throw Error('A leitura não deveria publicar atividade');}
+function fakeTentativa(_id,pagina){return pagina===4;}
+function fakeIdioma(){return 'en';}
+function fakeEscopo(){return {courseId:'matéria',conversationId:'principal',generation:1};}
+function fakePreparar(_record,bookId){
+ assert.equal(bookId,'a'.repeat(64));
+ return {cwd:os.tmpdir(),systemPrompt:'Tutor sintético'};
+}
+function fakeDono(){return {};}

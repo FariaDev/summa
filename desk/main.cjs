@@ -348,6 +348,18 @@ function renderPdfPage(request,options){
 const pdfPageReader=createPdfPageReader({renderPage:renderPdfPage});
 require('./livros-host.cjs').registerLivrosHost({ipcMain,dialog,win:()=>win,runtime,allowSender:trustedMainSender,
  indexar:require('./src/livros/indice-janela.cjs').criarIndexador({BrowserWindow,ipcMain})});
+const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor({runtime});
+const tutorLivro=require('./src/livros/tutor-host.cjs').registrarTutorLivro({
+ runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),
+ emit:(id,state)=>{if(win&&!win.isDestroyed())win.webContents.send('livros-tutor-evento',{id,state});},
+ connect:({id,descriptor,engine,onEvent})=>{
+  const {createClaudeSideEngine,createOpenCodeSideEngine}=require('./sidechat-engine.cjs');
+  const options={id,descriptor,runtime,onEvent,log:appendLog};
+  if(engine==='opencode')return createOpenCodeSideEngine({...options,connect:side=>openCodeTutor.connectSide({...side,bookId:id})});
+  return createClaudeSideEngine({...options,prepare:record=>prepareClaudeSide(record,id),sdkLoader:testClaudeSdkLoader(),claudePath:claudeBinary(),
+   detectClaude:claudeDetector(),readBook:args=>lerLivroTutor(id,args),viewFigure:raw=>figurePreview.preview(raw),tutorLanguage:()=>languageHost.tutorLanguage()});
+ },
+});
 /* Leitura do tutor: a pasta irmã vale só para a biblioteca; avulso (aberto,
    solto, restaurado fora da biblioteca) vale só por inteiro (`exact`). */
 const chatPdfGrants=createChatPdfGrants({runtime,session:()=>session});
@@ -369,7 +381,7 @@ activityHost.register(ipcMain);
 /* OpenCode (#57): o MCP não sabe o id da chamada; `identifyCaller` o casa pelo SSE. */
 const activityBridge=createActivityBridge({publish:async(scope,spec,caller)=>activityHost.publish(scope,spec,await openCodeTutor.identifyCaller(caller)),preview:(raw,options)=>activityPreview.preview(raw,options),publishPreview:(scope,result)=>activityHost.publishPreviewResult(scope,result),figure:raw=>figurePreview.preview(raw),
  /* `ler_pdf`: biblioteca (NFC/NFD) ou PDF na mesma pasta. `validPdf` segue para o IPC da janela. */
- pdfPage:raw=>readTutorPdf(raw),notebookPage:raw=>live.readTutorNotebook(raw),
+ pdfPage:raw=>readTutorPdf(raw),notebookPage:raw=>live.readTutorNotebook(raw),bookPage:lerLivroTutor,
  searchMaterial:(scope,raw)=>live.studyServices.materialSearch(scope,raw),materialList:async scope=>live.studyServices.materialList(scope),
  reviewProposal:(scope,raw,options)=>reviewProposalHost.propose(scope,raw,options),
  card:(scope,raw)=>{const id=String(/** @type {{conversationId?: string}} */ (scope)?.conversationId||'');if(id.startsWith('sc-'))return sidechatManager.showCard(id,raw);if(!cardHost)throw Error('Os cartões ainda não estão prontos nesta janela.');return cardHost.show(scope,raw);},
@@ -746,6 +758,7 @@ app.on('before-quit',(event)=>{quitting=true;
  studyServices.lifecycle('freeze');
  tutorMaterialBridge.close().catch(()=>{/* encerrando: ponte já fechada */});
  try{sidechatManager?.suspend('encerrando o aplicativo');}catch{/* encerrando: o chat lateral já parou */}
+ tutorLivro.close();
  try{pdfRenderer?.close();}catch{/* encerrando: a janela de render já fechou */}
  /* O rascunho apaga a sessão temporária no `finally`; esperar evita que `openCodeTutor.stop()` derrube o servidor antes (#93). */
  const draft=cancelReviewDraft();

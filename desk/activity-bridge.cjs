@@ -190,6 +190,7 @@ function pickPayload(raw) {
  *   preview?: ((raw: unknown, options: object) => Promise<any>) | null, publishPreview?: ((scope: object, result: object) => Promise<object>) | null,
  *   figure?: ((raw: unknown) => Promise<any>) | null, pdfPage?: ((raw: {path?: unknown, first?: unknown, last?: unknown, imagem?: unknown, girar?: unknown, recorte?: unknown, ampliar?: unknown, marcas?: unknown}) => Promise<object>) | null,
  *   notebookPage?: ((raw: {caminho?: unknown, pagina?: unknown}) => Promise<object>) | null,
+ *   bookPage?: ((id: string, raw: {pagina?: unknown}) => Promise<object>) | null,
  *   searchMaterial?: ((scope: object, raw: {consulta?: unknown, limite?: unknown}) => Promise<object>) | null,
  *   materialList?: ((scope: object) => Promise<object>) | null,
  *   reviewProposal?: ((scope: object, raw: object, options: {signal?: AbortSignal}) => Promise<object>) | null,
@@ -198,7 +199,7 @@ function pickPayload(raw) {
  *   `tutorText` põe a mensagem marcada no idioma do tutor: a resposta vai ao
  *   modelo, que não lê a marca U+E000 (#43 fase 3).
  */
-function createActivityBridge({publish, preview = null, publishPreview = null, figure = null, pdfPage = null, notebookPage = null, searchMaterial = null, materialList = null, reviewProposal = null, card = null, engine = 'opencode', maxBodyBytes = MAX_BODY_BYTES, tutorText = (raw) => raw} = {}) {
+function createActivityBridge({publish, preview = null, publishPreview = null, figure = null, pdfPage = null, notebookPage = null, bookPage = null, searchMaterial = null, materialList = null, reviewProposal = null, card = null, engine = 'opencode', maxBodyBytes = MAX_BODY_BYTES, tutorText = (raw) => raw} = {}) {
   if (typeof publish !== 'function') throw new Error(invalidValue('publish', publish, 'function'));
   const grants = new Map();
   let port = 0;
@@ -216,7 +217,8 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
     const token = String(req.headers['x-mesa-token'] || '');
     const grant = grants.get(token);
     /* `/preview` (#42): a prévia do tutor — mesmo token, nada gravado. */
-    const route = req.url === '/activity' ? 'activity'
+    const route = req.url === '/book-page' && typeof bookPage === 'function' ? 'book-page'
+      : req.url === '/activity' ? 'activity'
       : req.url === '/preview' && typeof preview === 'function' ? 'preview'
         /* `/figure` (#60): o print da figura (SVG ou `plot`) — mesmo token, nada gravado. */
         : req.url === '/figure' && typeof figure === 'function' ? 'figure'
@@ -233,7 +235,7 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
       refuse(res, 404, 'err.bridge.unavailable', {method: describeReceived(req.method), route: describeReceived(req.url)});
       return;
     }
-    if (!grant) {
+    if (!grant || (route === 'book-page' ? !grant.scope.bookId : grant.scope.bookId && route !== 'figure')) {
       refuse(res, 403, 'err.bridge.notAuthorized');
       return;
     }
@@ -270,6 +272,9 @@ function createActivityBridge({publish, preview = null, publishPreview = null, f
       if (grants.get(token) !== grant) {
         refuse(res, 409, 'err.bridge.sessionChanged');
         return;
+      }
+      if (route === 'book-page' && bookPage) {
+        reply(res, 200, await bookPage(grant.scope.bookId, raw)); return;
       }
       if (route === 'card') {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ActivityStoreError('BAD_INPUT', message('err.bridge.badPayload', {what: 'card', received: describeReceived(raw)}));
