@@ -13,8 +13,9 @@ const pares = specRoteiro({
   entradas: {inicio: {valor: '1', rotulo: 'Início'}, fim: {valor: '1', rotulo: 'Fim'}},
   roteiro(k, {inicio, fim}) {
     if (inicio !== fim) throw new Error('Os valores devem ser iguais.');
-    k.linha(1, `Par: ${inicio}, ${fim}.`);
-    k.linha(1, 'Fim.');
+    const par = [inicio, fim];
+    k.linha(1, `Par: ${inicio}, ${fim}.`, {par, percurso: [inicio]});
+    k.linha(1, 'Fim.', {par, percurso: [inicio, fim], novo: []});
   },
 });
 const volume = specRoteiro({
@@ -152,6 +153,9 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
 
   const passos = linked.getByRole('slider');
   await passos.press('End');
+  assert.deepEqual(await linked.locator('.qr-var b').allTextContents(), ['2,2', '2,2', '']);
+  assert.deepEqual(await linked.locator('.qr-var.mudou span').allTextContents(), ['percurso'], 'só o array cujo texto mudou deve ser destacado');
+  console.log('quadro-roteiro-ui: PASS — arrays são destacados somente quando seu texto muda.');
   await aplicar.click();
   assert.equal(await passos.getAttribute('aria-valuenow'), '2');
   await inicio.fill('3');

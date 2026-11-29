@@ -69,10 +69,12 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
   }
   function pintarVars(frame) {
     const prior = rec.frames[i - 1]?.vars;
+    const textoVar = value => String(value ?? '—');
     vars.replaceChildren(...Object.entries(frame.vars).map(([name, value]) => {
-      const changed = prior && Object.hasOwn(prior, name) && !Object.is(prior[name], value);
+      const text = textoVar(value);
+      const changed = prior && Object.hasOwn(prior, name) && textoVar(prior[name]) !== text;
       const row = el('div', changed ? 'qr-var mudou' : 'qr-var');
-      row.append(el('span', '', name), el('b', '', value ?? '—'));
+      row.append(el('span', '', name), el('b', '', text));
       return row;
     }));
   }
