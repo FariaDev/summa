@@ -102,6 +102,18 @@ test('fontes matemáticas pelo nome PDF, com subconjuntos, e caracteres Unicode 
   assert.equal(kindFromCounts(body, 0, 0, countsIn('CMMI10', 'X'.repeat(FORMULA_MATH_GLYPHS))), 'formula');
 });
 
+test('nomes Type 1 do Latin Modern contam fontes de extensão como CMEX (#243)', () => {
+  const names = new Map([
+    ['i', {name: 'ABCDEF+LMMathItalic10-Regular'}],
+    ['s', {name: 'ABCDEF+LMMathSymbols10-Regular'}],
+    ['e', {name: 'ABCDEF+LMMathExtension10-Regular'}],
+  ]);
+  assert.deepEqual(mathGlyphCounts([{fontName: 'i', str: 'x'}, {fontName: 's', str: 'X'}], names), {mathGlyphs: 2, cmexGlyphs: 0});
+  const extension = mathGlyphCounts([{fontName: 'e', str: 'Z'}], names);
+  assert.deepEqual(extension, {mathGlyphs: 1, cmexGlyphs: 1});
+  assert.equal(kindFromCounts('texto '.repeat(100), 0, 0, extension), 'formula');
+});
+
 test('página fora do PDF é erro com o valor e o intervalo; o teto é de 10 páginas', () => {
   assert.throws(() => pageRange(53, undefined, 9), /Página 53 fora do PDF; esperado de 1 a 9/);
   assert.throws(() => pageRange('x', undefined, 9), /Página "x" fora do PDF/);

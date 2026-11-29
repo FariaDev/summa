@@ -1,10 +1,11 @@
 // @ts-check
 'use strict';
 
-const CMEX_FONT = /^CMEX\d*$/;
+const MATH_EXTENSION_FONT = /^(?:CMEX|LMMATHEXTENSION)\d*$/;
 const MATH_FONTS = [
   /^(?:CMMIB?|CMSY|CMBSY|MSAM|MSBM|EUFM|EUSM|RSFS)\d*$/,
-  /^(?:LMMATH|LATINMODERNMATH|STIX[A-Z0-9]*MATH|CAMBRIAMATH|XITSMATH|TEXGYRE[A-Z]+MATH|SYMBOL(?:MT)?|MTEXTRA)$/,
+  /^LMMATH(?:(?:ITALIC|SYMBOLS)\d*)?$/,
+  /^(?:LATINMODERNMATH|STIX[A-Z0-9]*MATH|CAMBRIAMATH|XITSMATH|TEXGYRE[A-Z]+MATH|SYMBOL(?:MT)?|MTEXTRA)$/,
 ];
 const MATH_CHAR = /\p{Math}|(?=\p{Script=Greek})\p{L}/u;
 const OT1_SPACING_ACCENTS = '´`ˆ˜¨ˇ˘˙˚˝';
@@ -30,7 +31,7 @@ function pageText(items) {
 /** @param {string} name */
 function mathFontKind(name) {
   const family = name.replace(/^[A-Z]{6}\+/, '').replace(/[-,]Regular$/i, '').replace(/[\s-]/g, '').toUpperCase();
-  if (CMEX_FONT.test(family)) return 'cmex';
+  if (MATH_EXTENSION_FONT.test(family)) return 'cmex';
   return MATH_FONTS.some((font) => font.test(family)) ? 'math' : '';
 }
 
