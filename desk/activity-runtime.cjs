@@ -37,8 +37,8 @@ const {buildActivityDocument, cspFor} = require('./activity-document.cjs');
    reexportadas para compatibilidade dos testes e dos hosts. */
 const {filePathForUrl, isFileUrl, isPathUnderRoot, staticAppEntries, fileSubresourceBlocked, fileGuardOptions} = require('./file-guard.cjs');
 
-/** @param {{onWatchdog?: any, store?: unknown}} [options] */
-function createActivityRuntime({onWatchdog} = {}) {
+/** @param {{onWatchdog?: Function, language?: () => string}} [options] */
+function createActivityRuntime({onWatchdog, language = () => 'pt-BR'} = {}) {
   const registry = new Map();
   const watchdogEvent = (event) => {
     try { if (typeof onWatchdog === 'function') onWatchdog(event); } catch { /* log é observabilidade */ }
@@ -80,7 +80,7 @@ function createActivityRuntime({onWatchdog} = {}) {
     const entry = get(parsed.id, parsed.version);
     if (!entry) return new Response('atividade não publicada', {status: 404, headers: {'content-type': 'text/plain; charset=utf-8'}});
     const theme = parsed.theme || 'system';
-    const html = buildActivityDocument(entry.spec, {id: entry.id, version: entry.version, hash: entry.hash, theme, accent: parsed.accent || 'graphite'});
+    const html = buildActivityDocument(entry.spec, {id: entry.id, version: entry.version, hash: entry.hash, theme, accent: parsed.accent || 'graphite', language: language()});
     return new Response(html, {status: 200, headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
   };
 
@@ -102,9 +102,11 @@ function createActivityRuntime({onWatchdog} = {}) {
   };
 
   const libResponse = (parsed) => {
+    const headers = {'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store'};
     const file = LIB_FILES.get(parsed.relative);
+    if (typeof file === 'function') return new Response(file(), {status: 200, headers});
     if (!file || !fs.existsSync(file)) return new Response('não encontrado', {status: 404});
-    return new Response(fs.readFileSync(file), {status: 200, headers: {'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store'}});
+    return new Response(fs.readFileSync(file), {status: 200, headers});
   };
 
   const protocolHandler = (request) => {
