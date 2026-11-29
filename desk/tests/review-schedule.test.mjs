@@ -60,6 +60,50 @@ withToolchain('sem arquivo a agenda é vazia e a leitura não cria nada', () => 
   });
 });
 
+withToolchain('histórico e itens antigos carregam Sem tipo sem reescrever a agenda', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', items: [item('Limites')], today: TODAY};
+    const {items: [one]} = schedule.sync(runtime, options);
+    const old = stored(runtime);
+    const [oldItem] = old.courses.A.items;
+    delete oldItem.errorKind;
+    oldItem.history = [{day: TODAY - 1, result: 'errei', at: AT - DAY}];
+    const raw = JSON.stringify(old);
+    writeFileSync(fileOf(runtime), raw);
+    assert.equal(schedule.listItems(runtime, options)[0].errorKind, 'none');
+    assert.deepEqual(schedule.sync(runtime, options).items[0].history, [{...oldItem.history[0], kind: 'none'}]);
+    assert.equal(readFileSync(fileOf(runtime), 'utf8'), raw);
+    assert.equal(schedule.stableId({...options.items[0], errorKind: 'reading'}), one.id);
+  });
+});
+
+withToolchain('Errei usa o tipo do item; corrigir muda só o registro Errei mais novo', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', today: TODAY, at: AT};
+    const source = {...item('Limites'), errorKind: 'method'};
+    const other = {...item('Derivadas'), errorKind: 'recall'};
+    const {items: [one, second]} = schedule.sync(runtime, {...options, items: [source, other]});
+    const attempt = {...options, id: one.id, result: 'errei'};
+    const original = schedule.grade(runtime, attempt).item;
+    const compared = schedule.grade(runtime, {...attempt, id: second.id}).item;
+    const state = ({interval, reps, lapses, due}) => ({interval, reps, lapses, due});
+    assert.deepEqual(state(original), state(compared));
+    const graded = schedule.grade(runtime, attempt).item;
+    const at = graded.history[0].at;
+    assert.equal(graded.history[0].kind, 'method');
+    assert.equal(schedule.amendKind(runtime, {...attempt, at: original.history[0].at, kind: 'reading'}), null);
+    assert.deepEqual(schedule.amendKind(runtime, {...attempt, at, kind: 'reading'}), {kind: 'reading'});
+    const reread = schedule.readStore(runtime).courses.A.items.find((entry) => entry.id === one.id);
+    assert.deepEqual(reread.history, [{...graded.history[0], kind: 'reading'}, original.history[0]]);
+    assert.deepEqual(state(reread), state(graded));
+    assert.equal(reread.errorKind, 'method');
+    const good = schedule.grade(runtime, {...attempt, result: 'bom'}).item;
+    const before = readFileSync(fileOf(runtime), 'utf8');
+    assert.deepEqual(schedule.amendKind(runtime, {...attempt, at: good.history[0].at, kind: 'concept'}), {kind: 'none'});
+    assert.equal(readFileSync(fileOf(runtime), 'utf8'), before);
+  });
+});
+
 withToolchain('arquivo corrompido não derruba a leitura', () => {
   withRuntime((runtime) => {
     writeFileSync(fileOf(runtime), 'não é json');
@@ -159,7 +203,7 @@ withToolchain('marcar o resultado agenda a próxima revisão e guarda o históri
     assert.equal(first.item.lastResult, 'bom');
     assert.equal(ptText(first.explain), 'Bom: primeira revisão amanhã (1 dia).');
     assert.equal(ptText(first.nextLabel), 'amanhã');
-    assert.deepEqual(first.item.history, [{day: TODAY, result: 'bom', at: AT}]);
+    assert.deepEqual(first.item.history, [{day: TODAY, result: 'bom', kind: 'none', at: AT}]);
 
     const second = schedule.grade(runtime, {courseId: 'A', id, result: 'bom', at: AT + DAY, today: TODAY + 1});
     assert.equal(second.nextDue, TODAY + 3, '1 dia cresce para 2');

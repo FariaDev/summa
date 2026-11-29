@@ -332,6 +332,7 @@ const deskApi={
  studyNotesSave:p=>invoke('study-notes-save',asPlain(p,'Anotação inválida.')),
  studyReviewToday:()=>invoke('study-review-today'),
  studyReviewGrade:p=>invoke('study-review-grade',asPlain(p,'Revisão inválida.')),
+ studyReviewKind:p=>invoke('study-review-kind',asPlain(p,'Revisão inválida.')),
  studyStatsSummary:p=>invoke('study-stats-summary',asPlain(p,'Período inválido.')),
  studyStatsControl:p=>invoke('study-stats-control',asPlain(p,'Sessão inválida.')),
  studyStatsReset:p=>invoke('study-stats-reset',asPlain(p,'Pedido inválido.')),

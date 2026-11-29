@@ -2,6 +2,7 @@
 import {$,S,toast,markCourseTab,updateContextSummary,supportsCapability} from './state.mjs';
 import {build,renderChildren} from './view-host.mjs';
 import {renderReview} from './review-dialog.mjs';
+import {renderErrorKindChips,selectErrorKind} from './review-kind-chips.mjs';
 import {openRef} from './nav-loader.mjs';
 import {showUndoNotice,cancelUndoNotice} from './undo-deletion.mjs';
 import reviewCore from './generated/review.core.js';
@@ -63,13 +64,13 @@ function coreItem(item){
  };
 }
 
-/* O registro como o caderno o guarda (a identidade de editar e remover): só a
-   questão, a tentativa, a dificuldade e a referência — nada da agenda. */
+/* O registro como o caderno o guarda, sem os campos da agenda. */
 function coreItemPlain(item){
  return {
   question:String(item.question||''),
   attempt:String(item.attempt||''),
   difficulty:String(item.difficulty||''),
+  errorKind:String(item.errorKind||''),
   ref:{name:String(item.ref?.name||''),page:Number(item.ref?.page)||1,path:String(item.ref?.path||'')}
  };
 }
@@ -85,7 +86,8 @@ function coreItemPlain(item){
    `done` conta o que o aluno já marcou nesta abertura: o "1 de 3" não volta a
    "1 de 2" a cada item que sai da fila. */
 
-const board={data:null,selected:'',done:0,sequence:0};
+/** @typedef {{id: string, at: number, kind: string}} MissedReview */
+const board={data:null,selected:'',done:0,sequence:0,visit:0,grading:false,missed:/** @type {MissedReview|null} */ (null)};
 
 function savedLabel(at){
  const time=Number(at);
@@ -156,6 +158,7 @@ function paint(){
  const view=$('#review-view');
  if(!view)return;
  renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true));
+ paintMissed(view.querySelector('.review-grades'));
  for(const kid of view.querySelectorAll('.review-card .review-question'))kid.tabIndex=-1;
  restoreFocus(key);
 }
@@ -181,23 +184,63 @@ export function drawReview(){
 }
 
 function selectReview(id){
+ board.missed=null;
  board.selected=String(id||'');
  paint();
 }
 
+function paintMissed(grades){
+ const missed=board.missed;
+ if(!missed||grades?.querySelector('.review-grade')?.dataset.id!==missed.id)return;
+ for(const button of grades.querySelectorAll('.review-grade'))button.disabled=true;
+ const correction=document.createElement('div');
+ correction.className='review-kind-correction';
+ const row=renderErrorKindChips(missed.kind,tag=>amendMissed(missed,row,tag));
+ const next=document.createElement('button');
+ next.type='button';
+ next.className='review-kind-next';
+ next.textContent=t(scheduleItems().some(item=>item.dueNow)?'review.nextItem':'review.kind.done');
+ next.addEventListener('click',()=>{
+  selectReview('');
+  $('#review-view .review-card .review-question')?.focus({preventScroll:true});
+ });
+ correction.append(row,next);
+ grades.append(correction);
+}
+
+async function amendMissed(missed,row,kind){
+ try{
+  const changed=await window.desk.studyReviewKind({id:missed.id,at:missed.at,kind});
+  if(!changed||board.missed!==missed)return;
+  missed.kind=changed.kind;
+  selectErrorKind(row,changed.kind);
+ }catch(error){
+  toast(error.message);
+ }
+}
+
 async function gradeReview(id,result){
  const api=window.desk;
- if(!id||typeof api?.studyReviewGrade!=='function')return;
+ if(!id||board.grading||board.missed||typeof api?.studyReviewGrade!=='function')return;
+ board.grading=true;
+ const visit=board.visit;
  const wasDue=scheduleItems().find(item=>String(item.id)===String(id))?.dueNow!==false;
  try{
   const graded=await api.studyReviewGrade({id,result});
+  if(visit!==board.visit)return;
+  const latest=graded?.item?.history?.[0];
+  if(latest?.result==='errei'&&typeof api.studyReviewKind==='function'){
+   board.missed={id,at:latest.at,kind:latest.kind};
+  }
   if(wasDue)board.done+=1;
-  board.selected='';
+  board.selected=board.missed?id:'';
   toast(graded?.explain||message('review.graded'));
   await refresh();
-  $('#review-view .review-card .review-question')?.focus({preventScroll:true});
+  if(visit===board.visit)($('#review-view .review-kind-chip[aria-pressed=true]')||$('#review-view .review-card .review-question'))?.focus({preventScroll:true});
  }catch(error){
   toast(error.message);
+ }finally{
+  if(visit===board.visit)board.grading=false;
  }
 }
 
@@ -215,11 +258,13 @@ export function activateReview(){
  if(view)view.hidden=false;
  markCourseTab('review');
  board.done=0;board.selected='';board.data=null;
+ board.missed=null;board.grading=false;board.visit+=1;
  updateContextSummary();
  drawReview();
 }
 
 export function deactivateReview(){
+ board.missed=null;board.grading=false;board.visit+=1;
  S.reviewActive=false;
  $('#references')?.classList.remove('review');
  const bar=$('#review-bar'),view=$('#review-view');
@@ -320,7 +365,13 @@ function fillReviewDialog({mode='add',item,ref}={}){
   String(source.question||''),
   String(source.attempt||''),
   String(source.difficulty||''),
-  uiText(reviewCore.refHint(coreRef(reference)))+refStateSuffix(source.refState)
+  uiText(reviewCore.refHint(coreRef(reference)))+refStateSuffix(source.refState),
+  String(source.errorKind||''),
+  tag=>{
+   dialog._dirty.add('errorKind');
+   const row=dialog.querySelector('.review-kind-chips');
+   if(row)selectErrorKind(row,tag);
+  }
  );
  return dialog;
 }
@@ -395,6 +446,8 @@ export function openReviewFromMessage(node=null){
    const field=dialog.querySelector(`#review-${key}`);
    if(field&&reviewCore.canFillDraft(dialog.open,dialog._draftId===id,!dialog._dirty.has(key)))field.value=String(item[key]||'');
   }
+  const row=dialog.querySelector('.review-kind-chips');
+  if(row&&reviewCore.canFillDraft(dialog.open,dialog._draftId===id,!dialog._dirty.has('errorKind')))selectErrorKind(row,item.errorKind);
   if(dialog.open&&dialog._draftId===id)draftStatus(message('review.draft.ready'));
  }).catch(error=>{
   if(dialog.open&&dialog._draftId===id)draftStatus(message('review.draft.failed',{reason:error.message}));
@@ -411,6 +464,7 @@ function formItem(dialog){
   question:String(dialog.querySelector('#review-question')?.value||''),
   attempt:String(dialog.querySelector('#review-attempt')?.value||''),
   difficulty:String(dialog.querySelector('#review-difficulty')?.value||''),
+  errorKind:String(dialog.querySelector('.review-kind-chip[aria-pressed=true]')?.getAttribute('data-kind')||''),
   ref:dialog._ref||openRefOf()
  };
 }

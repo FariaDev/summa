@@ -95,7 +95,7 @@ await withArtifacts('review-notebook',async ctx=>{
  /* ---------- com itens ---------- */
  await page.evaluate(async path=>{
   const ref=(page)=>({path,name:'Limites.pdf',page});
-  await window.desk.reviewSave({mode:'add',item:{question:'Calcule o limite de (x² − 4)/(x − 2) quando x tende a 2 e explique por que substituir direto não funciona.',attempt:'Esqueci de fatorar antes de substituir. Dá 0/0.',difficulty:'Fatorar (x−2)(x+2).',ref:ref(12)}});
+  await window.desk.reviewSave({mode:'add',item:{question:'Calcule o limite de (x² − 4)/(x − 2) quando x tende a 2 e explique por que substituir direto não funciona.',attempt:'Esqueci de fatorar antes de substituir. Dá 0/0.',difficulty:'Fatorar (x−2)(x+2).',errorKind:'method',ref:ref(12)}});
   await window.desk.reviewSave({mode:'add',item:{question:'Limite lateral de |x|/x em 0',attempt:'',difficulty:'',ref:ref(3)}});
   await window.desk.reviewSave({mode:'add',item:{question:'Regra de L’Hôpital: quando vale',attempt:'',difficulty:'Esqueço a hipótese de indeterminação.',ref:ref(31)}});
  },pdf);
@@ -162,6 +162,24 @@ await withArtifacts('review-notebook',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='2 para hoje · 3 no caderno');
  assert.deepEqual(await page.locator('.review-group-title').allTextContents(),['Vence hoje','Próximos']);
  assert.equal((await page.locator('.review-position').textContent()).trim(),'2 de 3');
+ assert.equal(await page.locator('.review-kind-chips').count(),0,'Bom não oferece correção do tipo');
+ await page.locator('.review-row',{hasText:'Calcule o limite'}).click();
+ const card=page.locator('.review-card');
+ const id=await card.getAttribute('data-id');
+ const history=()=>JSON.parse(fs.readFileSync(path.join(runtime,'review-schedule.json'),'utf8')).courses.calc.items.find(item=>item.id===id).history;
+ await page.locator('.review-grade[data-result=errei]').click();
+ const row=page.locator('.review-grades .review-kind-chips');
+ await row.locator('[data-kind=method][aria-pressed=true]').waitFor();
+ assert.deepEqual(await row.getByRole('button').allTextContents(),['Conceito','Método','Execução','Leitura','Lembrança','Sem tipo']);
+ assert.equal(await card.getAttribute('data-id'),id,'corrige o Errei do cartão que acabou de ser marcado');
+ const logs=history();
+ assert.equal(logs[0].kind,'method','Errei grava antes da escolha no chip');
+ await row.getByRole('button',{name:'Execução'}).click();
+ await row.locator('[data-kind=execution][aria-pressed=true]').waitFor();
+ assert.deepEqual(history(),[{...logs[0],kind:'execution'},...logs.slice(1)]);
+ await page.getByRole('button',{name:'Próximo item'}).click();
+ assert.equal(await row.count(),0,'seguir aceita a escolha e esconde a fileira');
+ assert.notEqual(await card.getAttribute('data-id'),id);
  await page.locator('.review-close').click();
  assert.equal(await page.locator('#review-view').isHidden(),true,'o × fecha o caderno');
  assert.deepEqual(errors,[]);

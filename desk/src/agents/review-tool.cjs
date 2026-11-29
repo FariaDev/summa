@@ -21,7 +21,7 @@ async function createReviewTool(proposeReview, {language} = {}) {
   ]);
   return tool('propor_revisao', guide.REVIEW_DESCRIPTION, fields.zodShape(z, guide.REVIEW_FIELDS), async (args, extra) => {
     try {
-      const result = await proposeReview({question: args.question, attempt: args.attempt, difficulty: args.difficulty}, {signal: /** @type {any} */ (extra)?.signal});
+      const result = await proposeReview({question: args.question, attempt: args.attempt, difficulty: args.difficulty, errorKind: args.errorKind}, {signal: /** @type {any} */ (extra)?.signal});
       return {content: [{type: 'text', text: guide.proposalText(result)}]};
     } catch (error) {
       return {isError: true, content: [{type: 'text', text: toolErrorText(error, language, 'err.operation.failed')}]};

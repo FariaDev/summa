@@ -60,18 +60,22 @@ const MAX_TAG = 20;
 const MAX_HISTORY = 50;
 const ID_LENGTH = 16;
 
+/** @typedef {Record<string, (...args: any[]) => any>} ScheduleCore */
+/** @type {ScheduleCore | null} */
 let coreCache = null;
 function core() {
   if (!coreCache) {
     const file = process.env.MESA_REVIEWSCHEDULE_CORE
       || path.join(__dirname, '..', 'generated', 'reviewschedule.core.js');
-    coreCache = require(file).default;
+    coreCache = /** @type {ScheduleCore} */ (require(file).default);
   }
   return coreCache;
 }
 
 const {isPlainObject} = require('../../plain-object.cjs');
 const {toNat, wholeNat} = require('../bend-nat.mjs');
+const kindCore = require('../generated/errorkind.core.js').default;
+const kindOf = (tag) => kindCore.kindFromTag(typeof tag === 'string' ? tag : '');
 const NIL = {$: 'Nil'};
 const coreListOf = (items) => items.reduceRight((tail, head) => ({$: 'Con', head, tail}), NIL);
 const coreArray = (node) => {
@@ -124,11 +128,13 @@ function normalizeRef(raw) {
 
 function normalizeLog(raw) {
   const source = isPlainObject(raw) ? raw : {};
-  const result = textOf(source.result, MAX_TAG);
   const order = coreArray(core().resultsOrder());
+  const tag = textOf(source.result, MAX_TAG);
+  const result = order.find((one) => core().tagMatches(one, tag)) || order[0];
   return {
     day: whole(source.day),
-    result: core().resultTag(order.find((one) => core().tagMatches(one, result)) || order[0]),
+    result: core().resultTag(result),
+    kind: kindCore.kindTag(core().resultKind(result, kindOf(source.kind))),
     at: timeOf(source.at),
   };
 }
@@ -140,6 +146,7 @@ function normalizeItem(raw) {
     question: textOf(source.question, MAX_QUESTION),
     attempt: textOf(source.attempt, MAX_ATTEMPT),
     difficulty: textOf(source.difficulty, MAX_DIFFICULTY),
+    errorKind: kindCore.kindTag(kindOf(source.errorKind)),
     ref: normalizeRef(source.ref),
     interval: whole(source.interval),
     reps: whole(source.reps),
@@ -254,6 +261,7 @@ function itemFromChecklist(one, at, today) {
     question: source.question,
     attempt: source.attempt,
     difficulty: source.difficulty,
+    errorKind: source.errorKind,
     ref,
     interval: 0,
     reps: 0,
@@ -277,6 +285,7 @@ function sync(runtime, options = {}) {
   const at = timeOf(options.at, Date.now());
   const today = whole(options.today);
   const bucket = store.courses[courseId] || {items: []};
+  let changed = false;
   const byId = new Map(bucket.items.map((item) => [item.id, item]));
   let added = 0;
   let kept = 0;
@@ -286,16 +295,17 @@ function sync(runtime, options = {}) {
     if (byId.has(item.id)) {
       /* O caderno manda no texto; a agenda manda nas datas. */
       const current = byId.get(item.id);
-      current.question = item.question;
-      current.attempt = item.attempt;
-      current.difficulty = item.difficulty;
-      current.ref = item.ref;
-      current.active = true;
-      current.updatedAt = at;
+      const {question, attempt, difficulty, ref, errorKind, active} = item;
+      const checklist = {question, attempt, difficulty, ref, errorKind, active};
+      if (Object.entries(checklist).some(([key, value]) => JSON.stringify(current[key]) !== JSON.stringify(value))) {
+        Object.assign(current, checklist, {updatedAt: at});
+        changed = true;
+      }
       kept += 1;
       continue;
     }
     byId.set(item.id, item);
+    changed = true;
     added += 1;
   }
   const present = new Set();
@@ -304,13 +314,18 @@ function sync(runtime, options = {}) {
     if (item) present.add(item.id);
   }
   for (const item of byId.values()) {
-    if (!present.has(item.id)) item.active = false;
+    if (!present.has(item.id) && item.active) {
+      item.active = false;
+      changed = true;
+    }
   }
   const items = [...byId.values()];
-  store.courses[courseId] = {items};
-  store.meta.createdAt = store.meta.createdAt || at;
-  store.meta.lastSync = at;
-  writeStore(runtime, store);
+  if (changed) {
+    store.courses[courseId] = {items};
+    store.meta.createdAt = store.meta.createdAt || at;
+    store.meta.lastSync = at;
+    writeStore(runtime, store);
+  }
   return {items: items.map((item) => viewOf(item, today, options.exists, options.allowed)), added, kept};
 }
 
@@ -360,13 +375,13 @@ function grade(runtime, options = {}) {
   const id = textOf(options.id, MAX_ID);
   const item = bucket?.items.find((one) => one.id === id);
   if (!item) throw new Error(message('review.error.itemNotFound'));
-  const at = timeOf(options.at, Date.now());
+  const at = Math.max(timeOf(options.at, Date.now()), (item.history[0]?.at || 0) + 1);
   const today = whole(options.today);
   const previous = toCoreState(item);
   const next = core().stateAfter(wholeNat(today), previous, result);
   const pushed = fromCoreHistory(core().pushHistory(
     toCoreHistory(item.history),
-    {$: 'ReviewLog', day: wholeNat(today), result},
+    wholeNat(today), result, kindOf(item.errorKind),
   ));
   /* O núcleo manda no dia/resultado; o `at` de cada linha é do host. O novo
      log é o primeiro e a cauda acompanha o histórico antigo. */
@@ -403,15 +418,37 @@ function toCoreHistory(history) {
     $: 'ReviewLog',
     day: wholeNat(log.day),
     result: order.find((one) => core().tagMatches(one, textOf(log.result, MAX_TAG))) || order[0],
+    kind: kindOf(log.kind),
   })));
 }
 
 function fromCoreHistory(history) {
   const out = [];
   for (const log of coreArray(history)) {
-    out.push({day: Number(log.day), result: core().resultTag(log.result), at: 0});
+    out.push({day: Number(log.day), result: core().resultTag(log.result), kind: kindCore.kindTag(log.kind), at: 0});
   }
   return out;
+}
+
+/**
+ * Corrige o tipo do registro recém-marcado, sem mudar a agenda.
+ * @param {string} runtime
+ * @param {{courseId?: string, id: string, at: number, kind?: string}} options
+ * @example amendKind(runtime, {courseId: 'calc', id, at, kind: 'method'})
+ */
+function amendKind(runtime, options) {
+  const store = readStore(runtime);
+  const bucket = store.courses[courseKey(options.courseId)];
+  const item = bucket?.items.find((one) => one.id === textOf(options.id, MAX_ID));
+  const latest = item?.history[0];
+  if (!item?.active || !latest || latest.at !== options.at) return null;
+  const [head] = coreArray(core().amendKind(toCoreHistory(item.history), kindOf(options.kind)));
+  const kind = kindCore.kindTag(head.kind);
+  if (latest.kind !== kind) {
+    latest.kind = kind;
+    writeStore(runtime, store);
+  }
+  return {kind};
 }
 
 module.exports = {
@@ -424,6 +461,7 @@ module.exports = {
   dueItems,
   summary,
   grade,
+  amendKind,
   dayOf,
   localDay,
 };

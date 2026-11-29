@@ -85,6 +85,7 @@ function registerStudyHost({ipcMain,studyServices,sidechatManager,runtime,freeId
  });
  ipcMain.handle('study-review-today',()=>studyServices.reviewToday());
  ipcMain.handle('study-review-grade',(_e,payload)=>studyServices.reviewGrade(payload));
+ ipcMain.handle('study-review-kind',(_e,payload)=>studyServices.reviewKind(payload));
  ipcMain.handle('study-stats-summary',(_e,payload)=>studyServices.statsSummary(payload));
  ipcMain.handle('study-stats-control',(_e,payload)=>studyServices.statsControl(payload));
  ipcMain.handle('study-stats-reset',(_e,payload)=>studyServices.statsReset(payload));

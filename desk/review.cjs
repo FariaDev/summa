@@ -29,6 +29,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const reviewCore = require('./src/generated/review.core.js').default;
+const kindCore = require('./src/generated/errorkind.core.js').default;
 const {wholeNat} = require('./src/bend-nat.mjs');
 const {message} = require('./src/i18n.mjs');
 const deletionUndo = require('./deletion-undo.cjs');
@@ -57,6 +58,7 @@ const coreItemOf = (one) => ({
   attempt: one.attempt,
   difficulty: one.difficulty,
   ref: {name: one.ref.name, page: wholeNat(one.ref.page), path: one.ref.path},
+  errorKind: kindCore.kindFromTag(one.errorKind),
 });
 const coreItemsOf = (items) => coreList(items.map(coreItemOf));
 /* Duas listas do host iguais? A operação que não achou a chave (a tela
@@ -74,7 +76,8 @@ function normalizeOne(raw) {
     typeof source.difficulty === 'string' ? source.difficulty : '',
     typeof ref.name === 'string' ? ref.name : '',
     wholeNat(ref.page),
-    typeof ref.path === 'string' ? ref.path : ''
+    typeof ref.path === 'string' ? ref.path : '',
+    kindCore.kindFromTag(typeof source.errorKind === 'string' ? source.errorKind : '')
   );
   if (!reviewCore.keepItem(item)) return null;
   return {
@@ -82,6 +85,7 @@ function normalizeOne(raw) {
     attempt: item.attempt,
     difficulty: item.difficulty,
     ref: {name: item.ref.name, page: Number(item.ref.page), path: item.ref.path},
+    errorKind: kindCore.kindTag(item.errorKind),
   };
 }
 
@@ -149,7 +153,10 @@ function reviewSave(runtime, {courseId, mode, item, key} = {}) {
   } else if (source) {
     next = coreArray(reviewCore.addItem(coreItemsOf(current), coreItemOf(source)));
   }
-  const shaped = normalizeList(next);
+  const shaped = normalizeList(next.map((one) => ({
+    ...one,
+    errorKind: typeof one.errorKind === 'string' ? one.errorKind : kindCore.kindTag(one.errorKind),
+  })));
   if (sameList(shaped, current)) return current;
   return writeItems(runtime, courseId, shaped);
 }

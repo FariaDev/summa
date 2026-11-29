@@ -38,6 +38,7 @@ const BUILD = [
   {entry: "sessionhandoff.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "studystats.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "reviewschedule.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
+  {entry: "errorkind.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "studycontext.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "config.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "agentcaps.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},

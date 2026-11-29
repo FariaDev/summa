@@ -54,6 +54,9 @@ def Laws.review_keep_item_uses_question():
 def Laws.review_same_item_same():
   {==}
 
+def Laws.review_identity_ignores_kind():
+  {==}
+
 def Laws.review_same_item_other():
   {==}
 
