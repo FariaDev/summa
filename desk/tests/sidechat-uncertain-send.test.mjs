@@ -6,7 +6,7 @@
    `markup` (DOMPurify) não roda em Node, então os cenários ficam no incerto,
    onde nenhuma bolha nasce e nada é renderizado; o caminho feliz segue coberto
    na janela (`sidechat-ui-races.mjs`).
-   Rodar: node --test --test-force-exit tests/sidechat-uncertain-send.test.mjs */
+   Rodar: node --test tests/sidechat-uncertain-send.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -74,6 +74,12 @@ class FakeEl {
   }
   setAttribute(name, value) {
     this.attrs.set(String(name), String(value));
+  }
+  removeAttribute(name) {
+    this.attrs.delete(String(name));
+  }
+  get attributes() {
+    return [...this.attrs].map(([name, value]) => ({name, value}));
   }
   getAttribute(name) {
     return this.attrs.has(String(name)) ? this.attrs.get(String(name)) : null;

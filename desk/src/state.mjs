@@ -761,7 +761,11 @@ function lostConnection(reason){
  return parseMessage(raw)?raw:message('tutor.error.lost',{reason:raw});
 }
 let healthPending=false;
-setInterval(async()=>{
+/** Liga a sondagem periódica no boot da janela principal.
+ * @example startTutorHealthPolling();
+ */
+export function startTutorHealthPolling(){setInterval(pollTutorHealth,15000);}
+async function pollTutorHealth(){
  if(healthPending||!S.connected||S.connecting||document.hidden)return;
  healthPending=true;
  try{
@@ -791,7 +795,7 @@ setInterval(async()=>{
  S.busyStall++;
  if(S.busyStall>=3){S.busyStall=0;setBusy(false);toast(message('tutor.inactive'));}
  }finally{healthPending=false;}
-},15000);
+}
 function deskLogError(line){try{window.desk.logError(String(line??'').slice(0,4000)).catch(()=>{});}catch{}}
 window.addEventListener('error',e=>deskLogError(e?.error?.stack||e?.message||e));
 window.addEventListener('unhandledrejection',e=>{const reason=e?.reason;deskLogError(reason&&(reason.stack||reason.message)||reason||'rejeição sem motivo');});
