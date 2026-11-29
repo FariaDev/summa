@@ -222,8 +222,10 @@ export function abrirLeitor(painel,id,{voltar,erro}){
  },{signal});
  window.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
-   if(!ativa||!c.sumario.hidden||!c.menu.hidden||!(e.target instanceof HTMLElement)||e.target.closest('input,textarea,[contenteditable]'))return;
-   if(e.key==='ArrowDown'||(e.key===' '&&!e.target.closest('button'))){e.preventDefault();revelar();}
+   if(!ativa||!c.sumario.hidden||!c.menu.hidden||!(e.target instanceof Element))return;
+   if(e.target!==document.body&&!c.leitor.contains(e.target))return;
+   if(e.target.closest('button,a[href],input,textarea,select,summary,[contenteditable],[role="button"],[role="link"]'))return;
+   if(e.key==='ArrowDown'||e.key===' '){e.preventDefault();revelar();}
    if(e.key==='PageDown'){
     e.preventDefault();
     revelar(passo===totais[pagina]?passo+1:folha?.paginaAbaixo(passo,c.vista.getBoundingClientRect().bottom));

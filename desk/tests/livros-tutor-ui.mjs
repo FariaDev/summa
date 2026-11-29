@@ -55,6 +55,17 @@ await withArtifacts('livros-tutor',async ctx=>{
  await page.keyboard.press('Escape');
  await expect(pop).toBeHidden();
  const tutor=page.getByRole('complementary',{name:'Tutor do livro'}),campo=tutor.getByRole('textbox');
+ await expect(chip).toBeFocused();
+ const revelados=page.locator('.livros-velo.is-revealed');
+ const vistos=await revelados.count();
+ for(const key of ['ArrowDown','PageDown','Space']){
+  await page.keyboard.press(key);
+  await expect(revelados).toHaveCount(vistos);
+ }
+ if(await pop.isVisible())await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Próxima página'}).focus();
+ await page.keyboard.press('ArrowDown');
+ await expect(revelados).toHaveCount(vistos);
  await campo.fill('O que acontece na página 6?');
  await shot(page,'03-pergunta');
  await tutor.getByRole('button',{name:'Enviar'}).click();
