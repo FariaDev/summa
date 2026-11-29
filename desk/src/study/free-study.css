@@ -50,10 +50,12 @@
 }
 #quadro-tabs button{
  flex:none;max-width:220px;gap:var(--space-2);font-size:var(--fs-sm);
- color:var(--muted);background:transparent;border-color:transparent;box-shadow:none;
+ color:var(--muted);background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;
 }
 #quadro-tabs button:hover{background:var(--hover);color:var(--fg)}
-#quadro-tabs button[aria-selected="true"]{background:var(--hover);color:var(--fg);border-color:var(--border)}
+#quadro-tabs button[aria-selected="true"],#quadro-tabs button[aria-selected="true"]:hover{
+ background:transparent;color:var(--fg);border-bottom-color:var(--accent-fill);
+}
 #quadro-tabs button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #free-empty h2{margin:0;font-size:var(--fs-xl)}
 /* Os três caminhos dividem a linha em partes iguais, sem encolher abaixo do
