@@ -47,6 +47,7 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   assert.equal(await slider.getAttribute('aria-valuemax'), '12');
   assert.equal(await busca.locator('.est-cel').first().evaluate(node => node === window.primeiraCelula), true);
   assert.equal(await busca.locator('.est-ptr-t').count(), 3);
+  await slider.evaluate(node => node.blur());
   await reviewShot(page, out, 'busca-binaria.png');
   await busca.locator('[data-r="play"]').click();
   await busca.waitForFunction(() => Number(document.querySelector('[role="slider"]').getAttribute('aria-valuenow')) > 3);
@@ -72,8 +73,39 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   assert.equal(await tree.locator('.est-no').first().evaluate(node => node.style.transform), original);
   assert.equal(await tree.locator('.est-no.novo').count(), 1);
   assert.equal(await tree.locator('.qr-chamada').count(), 2);
-  await reviewShot(page, out, 'arvore-busca.png');
   const valores = tree.getByRole('textbox', {name: 'valores'});
+  const width = await valores.evaluate(input => {
+    const style = getComputedStyle(input);
+    const canvas = document.createElement('canvas').getContext('2d');
+    canvas.font = `${style.fontSize} ${style.fontFamily}`;
+    const available = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return {available, needed: canvas.measureText(input.value).width};
+  });
+  assert.ok(width.available >= width.needed - 1, 'valores deve caber sem rolagem no campo');
+  await timeline.evaluate(node => node.blur());
+  await reviewShot(page, out, 'arvore-busca.png');
+
+  await timeline.press('End');
+  for (let i = 0; i < 3; i++) await timeline.press('ArrowLeft');
+  assert.equal(await timeline.getAttribute('aria-valuenow'), '26');
+  assert.equal(await tree.locator('.est-no').count(), 7);
+  assert.equal(await tree.locator('.est-no-t').filter({hasText: /^45$/}).count(), 1);
+  assert.equal(await tree.locator('.est-no').first().evaluate(node => node.style.transform), original);
+  await timeline.evaluate(node => node.blur());
+  await reviewShot(page, out, 'arvore-busca-passo-26.png');
+
+  await timeline.press('Home');
+  await timeline.press('ArrowRight');
+  await timeline.press('ArrowRight');
+  const inputWidth = () => valores.evaluate(input => input.getBoundingClientRect().width);
+  const defaultWidth = await inputWidth();
+  await valores.fill('');
+  const emptyWidth = await inputWidth();
+  assert.ok(emptyWidth > 0 && emptyWidth < defaultWidth);
+  await valores.fill('50 '.repeat(150));
+  assert.ok(await inputWidth() > defaultWidth);
+  assert.ok(await valores.evaluate(input => input.getBoundingClientRect().right <= input.closest('.qr-entradas').getBoundingClientRect().right));
+  assert.ok(await tree.locator('.qr-entradas').evaluate(row => row.getBoundingClientRect().width <= row.closest('.qr-col').querySelector('.qr-stage').getBoundingClientRect().width));
   await valores.fill('inválido');
   await valores.press('Enter');
   assert.match(await tree.locator('[data-r="nota"]').innerText(), /inválida|invalid input/i);

@@ -48,8 +48,8 @@ html[data-display="fullscreen"] #mesa-activity-root:has(.qr){width:min(100%,960p
 .qr-var b{color:var(--mesa-fg)}
 .qr-nota{margin:10px 0;min-height:1.5em;color:var(--mesa-fg);overflow-wrap:anywhere}
 .qr-entradas{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.qr-entrada{flex-direction:row;align-items:center}
-.qr-entrada input{max-width:100%;font-family:var(--mesa-font-mono)}
+.qr-entrada{flex-direction:row;align-items:center;max-width:100%}
+.qr-entrada input{field-sizing:content;min-width:min(8ch,100%);font-family:var(--mesa-font-mono)}
 @media (max-width:590px){
  .qr-grid{grid-template-columns:minmax(0,1fr)}
  .qr-code{font-size:var(--qr-text-small)}

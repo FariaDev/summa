@@ -34,7 +34,6 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
   const fields = entries.map(([name, e]) => {
     const label = el('label', 'qr-entrada', e.rotulo), input = el('input', '');
     input.maxLength = 512;
-    input.size = 12;
     input.spellcheck = false;
     label.append(input);
     inputs.insertBefore(label, apply);
@@ -101,6 +100,7 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
     i = limitar(step);
     stage.setAttribute('viewBox', `0 0 ${rec.W} ${rec.H}`);
     stage.style.maxWidth = `${rec.W}px`;
+    inputs.style.maxWidth = stage.style.maxWidth;
     stage.toggleAttribute('hidden', !rec.topo.length);
     scrub.replaceChildren(...rec.marcos.map(({t, label}, j) => {
       const mark = el('span', 'qr-marco');
