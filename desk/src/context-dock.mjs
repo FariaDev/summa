@@ -4,6 +4,7 @@ import {t} from './ui-text.mjs';
 import {icon} from '../icons.mjs';
 import {sessionContextLine,pdfGoesName} from './session-context.mjs';
 import {createContextNotice} from './context-notice.mjs';
+import {setChatFull} from './chat/chat-full.mjs';
 import {passivityNotices} from './chat/passivity-notice.mjs';
 import {createExamContextNotice} from './study/exam-context-notice.mjs';
 import {openReviewToday} from './header-tabs.mjs';
@@ -29,6 +30,7 @@ let ui=null;
 let notice;
 const exams=createExamContextNotice({paint:paintNotices,openNotebook:()=>{
  closeContextDock({restoreFocus:true});
+ setChatFull(false);
  void openReviewToday();
 }});
 

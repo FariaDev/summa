@@ -72,9 +72,12 @@ await withArtifacts('provas-plano', async ctx => {
  await notice().waitFor({state: 'hidden'});
  await page.clock.setFixedTime(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12));
  await page.locator('#context-dock-close').click();
+ await page.locator('#chat-full').click();
+ assert.equal(await page.locator('body.chat-full').count(), 1);
  await openContext();
  await seen('P1 de Cálculo em 8 dias · 5 revisões vencidas');
  await notice().getByRole('button', {name: 'Abrir o Caderno'}).click();
+ assert.equal(await page.locator('body.chat-full').count(), 0, 'Opening the Notebook exits full-screen chat');
  await page.locator('#review-today').waitFor();
  await reviewShot(page.locator('#review-today'), shots, 'caderno-aberto.png');
 
