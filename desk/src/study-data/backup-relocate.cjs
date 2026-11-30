@@ -31,8 +31,11 @@ const RELOCATABLE_FILES = new Set(['desk.json', 'config.json', 'chat-library.jso
    automático só quando a pasta de origem não existe nesta máquina) e a pasta
    original permanece intacta. */
 const MATERIAL_REMAP_FILES = new Set([...RELOCATABLE_FILES, 'review.json', 'bookmarks.json', 'resume.json', 'pdf-notes.json']);
+function isMaterialRemapEntry(rel) {
+  return MATERIAL_REMAP_FILES.has(rel) || /^exam-rounds\/[0-9a-f]{64}\.json$/.test(rel);
+}
 function isRelocatableEntry(rel) {
-  if (MATERIAL_REMAP_FILES.has(rel) || rel === 'external/mesa-config.json') return true;
+  if (isMaterialRemapEntry(rel) || rel === 'external/mesa-config.json') return true;
   return /^free\/[^/]+\/workspace\.json$/.test(rel);
 }
 /* Alguma string da estrutura começa com `from` (um diretório)? Usado para
@@ -139,4 +142,4 @@ function relocateStagedFile(staged, {from, to}) {
   return {changed: true, stale};
 }
 
-module.exports = {assertPlanId, RELOCATABLE_FILES, MATERIAL_REMAP_FILES, isRelocatableEntry, pathPrefixIn, materialGroupsOf, remapRuntimePaths, relocateStagedFile};
+module.exports = {assertPlanId, RELOCATABLE_FILES, MATERIAL_REMAP_FILES, isRelocatableEntry, isMaterialRemapEntry, pathPrefixIn, materialGroupsOf, remapRuntimePaths, relocateStagedFile};

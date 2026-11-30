@@ -19,7 +19,7 @@ const {maxImages} = require('./src/generated/attachments.core.js').default;
  */
 function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, worker, allowSender, grant, openPdf, t, language, captureAvailable, ask = askRoundTutor, savePdf = material.savePdf}) {
  const pending = new Set();
- const file = ({course, session}) => path.join(runtime, 'exam-rounds', createHash('sha256').update(JSON.stringify([course.id, session])).digest('hex') + '.json');
+ const file = ({course, session}) => path.join(runtime, 'exam-rounds', createHash('sha256').update(JSON.stringify([course.id, path.basename(session)])).digest('hex') + '.json');
  const read = scope => scope?.course && scope.session ? readJson(file(scope)) : null;
  const write = (scope, record) => atomicWrite(file(scope), JSON.stringify(record));
  const attempt = record => ({$: `Rodada.${record.phase}`});

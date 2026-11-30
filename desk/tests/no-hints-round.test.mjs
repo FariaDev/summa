@@ -6,6 +6,8 @@ import path from 'node:path';
 import core from '../src/generated/rodadasemdicas.core.js';
 import {parseRoundReply} from '../no-hints-tutor.cjs';
 import {createNoHintsHost} from '../no-hints-host.cjs';
+import backup from '../src/study-data/backup.cjs';
+import {createClaudeConversation} from '../src/agents/conversations.cjs';
 import {isoOfDay, localDayOf} from '../src/study/study-stats-range.mjs';
 
 test('só uma entrega aceita libera a correção da rodada, nem abandono libera', () => {
@@ -84,4 +86,36 @@ test('captura não libera chave; entrega persiste e uma falha na correção reut
   assert.equal(result.grade[0].errorKind, 'method');
   assert.equal(Object.hasOwn(result, 'key'), false);
   assert.deepEqual(requests, ['questions','key','grade','grade']);
+});
+
+test('restaurar em outra raiz preserva o bloqueio e o PDF da sessão da rodada', async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-round-backup-'));
+  t.after(() => fs.rmSync(root, {recursive:true,force:true}));
+  const source = path.join(root, 'source'), target = path.join(root, 'target'), dest = path.join(root, 'snapshots');
+  fs.mkdirSync(source); fs.mkdirSync(target);
+  const session = createClaudeConversation({runtime:source,courseId:'calc',engine:'opencode'});
+  let handle;
+  const hostAt = (runtime, session) => createNoHintsHost({
+    ipcMain:{handle:(_channel, fn) => {handle = fn;}}, runtime,
+    current:() => ({course:{id:'calc',name:'Cálculo',path:runtime}, session}),
+    allowSender:() => true, grant:() => {}, t:key => key, language:() => 'pt-BR',
+    ask:async () => ['Calcule.'],
+    savePdf:async ({dir}) => {
+      const file = path.join(dir, 'Simulado.pdf');
+      fs.writeFileSync(file, 'fixture PDF');
+      return {name:'Simulado.pdf',path:file};
+    },
+  });
+  const host = hostAt(source, session);
+  host.start({id:'p1',name:'P1'}); host.register();
+  await handle({}, 'generate');
+  const snapshot = await backup.backupNow({runtime:source,root:dest,reason:'manual'});
+  const plan = await backup.prepareRestore({runtime:target,root:dest,snapshotId:snapshot.snapshotId});
+  await backup.applyRestore({runtime:target,planId:plan.planId});
+  const restored = hostAt(target, path.join(target, path.relative(source, session)));
+  restored.register();
+  assert.equal(restored.locked(), true);
+  const view = await handle({}, 'view');
+  assert.equal(view.pdf.path, path.join(target, 'Materiais da Mesa', 'Simulado.pdf'));
+  assert.ok(fs.existsSync(view.pdf.path));
 });
