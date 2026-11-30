@@ -107,12 +107,6 @@ def Laws.next_fallback(page, count, t):
   %Equal.sym(Maybe<Nat>, F.walkFound(t, Laws.allFalse(t), None{}), None{}, Laws.walk_all_false(t)) : {F.finishWalk(_, Some{page}) == Some{page} : Maybe<Nat>}
   {==}
 
-def Laws.cycle_new(pages, current):
-  {==}
-
-def Laws.cycle_same(pages, current):
-  {==}
-
 # ---------------------------------------------------------------------------
 # Contador
 # ---------------------------------------------------------------------------
@@ -198,3 +192,61 @@ def Laws.got_upper(before, extra, after):
 
 def Laws.count_second_hit_bounds(q, c0, extra, t):
   (Laws.got_lower(c0), Laws.got_upper(c0, extra, F.totalHits(t)))
+
+# ---------------------------------------------------------------------------
+# Ocorrência ativa
+# ---------------------------------------------------------------------------
+
+def Laws.lt_add_succ(i, c):
+  match i:
+    case 0n:
+      {==}
+    case 1n+p:
+      Laws.lt_add_succ(p, c)
+
+def Laws.lt_self(n):
+  match n:
+    case 0n:
+      {==}
+    case 1n+p:
+      Laws.lt_self(p)
+
+def Laws.occ_walk_kept(pages, i, o):
+  match pages:
+    case Nil{}:
+      {==}
+    case Con{F.PageHits{page, count}, t}:
+      Laws.occ_walk_kept(t, Nat.sub(i, count), o)
+
+def Laws.occ_on_page(page, i, c, t):
+  %Equal.sym(Bool, Nat.is_lt(i, 1n+Nat.add(i, c)), True{}, Laws.lt_add_succ(i, c)) : {F.occWalk(t, Nat.sub(i, 1n+Nat.add(i, c)), F.occPick(None{}, page, i, _)) == Some{F.FindOcc{page, i}} : Maybe<F.FindOcc>}
+  Laws.occ_walk_kept(t, Nat.sub(i, 1n+Nat.add(i, c)), F.FindOcc{page, i})
+
+def Laws.next_inside(at, c):
+  %Equal.sym(Bool, Nat.is_lt(at, 1n+Nat.add(at, c)), True{}, Laws.lt_add_succ(at, c)) : {F.stepNext.go(_, at) == 1n+at : Nat}
+  {==}
+
+def Laws.next_last(n):
+  %Equal.sym(Bool, Nat.is_lt(n, n), False{}, Laws.lt_self(n)) : {F.stepNext.go(_, n) == 1n : Nat}
+  {==}
+
+def Laws.prev_first(total):
+  {==}
+
+def Laws.prev_inside(total, q):
+  {==}
+
+def Laws.new_forward(pages, current, active):
+  {==}
+
+def Laws.new_backward(pages, current, active):
+  {==}
+
+def Laws.three_on_one_page():
+  {==}
+
+def Laws.three_on_one_page_count():
+  {==}
+
+def Laws.enter_scrolled_page():
+  {==}

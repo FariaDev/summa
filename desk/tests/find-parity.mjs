@@ -6,7 +6,16 @@ import findCore from '../src/generated/find.core.js';
 const hitsList=hits=>hits.reduceRight((tail,{page,count})=>({$:'Con',head:{page,count},tail}),{$:'Nil'});
 
 // --- antigo (o que estava inline no pdf.mjs) -------------------------------
-function oldTarget(cycle,pages,current){return cycle?(pages.find(p=>p.page>current)||pages[0]).page:pages[0].page;}
+// O alvo é a ocorrência (1-based) em ordem de leitura (TASK-179): a referência
+// lista as ocorrências e anda nelas; o ciclo por página parava numa só.
+function oldTarget(cycle,forward,pages,current,active){
+ const occs=pages.flatMap(p=>Array.from({length:p.count},()=>p.page)),total=occs.length;
+ const back=at=>at>1?at-1:total;
+ if(!cycle)return forward?1:total;
+ if(occs[active-1]===current)return forward?(active<total?active+1:1):back(active);
+ const start=occs.findIndex(page=>page>=current)+1||1;
+ return forward?start:back(start);
+}
 function oldCount(term,pages,total,current){
  if(!term||!total)return{hidden:true,text:''};
  const here=pages.find(p=>p.page===current),before=pages.filter(p=>p.page<current).reduce((s,p)=>s+p.count,0);
@@ -14,10 +23,7 @@ function oldCount(term,pages,total,current){
 }
 
 // --- novo (via núcleo) ------------------------------------------------------
-function newTarget(cycle,pages,current){
- const hit=findCore.cycleTarget(cycle,hitsList(pages),current);
- return hit.$==='Some'?Number(hit.value):pages[0].page;
-}
+function newTarget(cycle,forward,pages,current,active){return findCore.findTarget(cycle,forward,hitsList(pages),current,active);}
 function newCount(term,pages,total,current){
  if(!term||!total)return{hidden:true,text:''};
  const out=findCore.findCount(hitsList(pages),current);
@@ -39,8 +45,9 @@ for(let i=0;i<CASES;i++){
  const cycle=rnd(2)===0;
  const same=term!==''&&total>0&&pages.length>0; // ciclo só existe com termo e lista
  if(same){
-  const a=oldTarget(cycle,pages,current),b=newTarget(cycle,pages,current);
-  if(a!==b){console.error(`ciclo divergiu: pages=${JSON.stringify(pages)} current=${current} cycle=${cycle} old=${a} new=${b}`);process.exit(1);}
+  const forward=rnd(2)===0,active=rnd(total+2);
+  const a=oldTarget(cycle,forward,pages,current,active),b=newTarget(cycle,forward,pages,current,active);
+  if(a!==b){console.error(`ciclo divergiu: pages=${JSON.stringify(pages)} current=${current} active=${active} cycle=${cycle} forward=${forward} old=${a} new=${b}`);process.exit(1);}
   checked++;
  }
  const a=oldCount(term,pages,total,current),b=newCount(term,pages,total,current);

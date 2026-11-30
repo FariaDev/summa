@@ -22,12 +22,12 @@ import {roundNat, toNat} from '../bend-nat.mjs';
 import {causeArg} from '../error-detail.mjs';
 import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
-import {findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer} from './pdf-find.mjs';
+import {findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit} from './pdf-find.mjs';
 // Páginas com ocorrências no formato do artefato Bend (`PageHits{page,count}`; Nat = BigInt).
 const hitsList=hits=>hits.reduceRight((tail,{page,count})=>({$:'Con',head:{page:toNat(page),count:toNat(count)},tail}),{$:'Nil'});
-function findFacts(term,pages,total,page){
+function findFacts(term,pages,total,page,active){
  if(!term||!total)return{hidden:true,shown:false,index:0,total:0};
- const out=findCore.findCount(hitsList(pages),toNat(page));
+ const out=findCore.activeCount(hitsList(pages),toNat(page),toNat(active));
  const hidden=out.$==='Hidden',shown=out.$==='Shown';
  return{hidden,shown,index:shown?out.index:0,total:hidden?0:out.total};
 }
@@ -163,7 +163,7 @@ export class PdfPanel {
   /** @type {number} */ this._renderSeq=0;
   this._findRevision=0;
   /** @type {Map<any, any>} */ this.docMemo=new Map();
-  Object.assign(this,{page:1,zoom:1,scrollX:0,scrollY:0,invert:false,minimized:false,findOpen:false,loading:false,path:null,doc:null,rotation:0,pageEls:[],findTerm:'',findPages:[],findTotal:0,textDoc:null,textPages:null,pageLabels:[],pageOffset:null,printedOpen:false,dropHint:null,printedRow:null,_dropping:false,_dropOver:false,_drop:null});
+  Object.assign(this,{page:1,zoom:1,scrollX:0,scrollY:0,invert:false,minimized:false,findOpen:false,loading:false,path:null,doc:null,rotation:0,pageEls:[],findTerm:'',findPages:[],findTotal:0,findActive:0,findOcc:null,textDoc:null,textPages:null,pageLabels:[],pageOffset:null,printedOpen:false,dropHint:null,printedRow:null,_dropping:false,_dropOver:false,_drop:null});
   this.handlers={
    // A última opção do seletor é "Abrir PDF…": ela abre o arquivo e devolve a
    // seleção ao documento atual (o `<select>` não fica preso na sentinela).
@@ -206,6 +206,8 @@ export class PdfPanel {
   this.el.addEventListener('pointerdown',()=>rememberPdfReader(this));
   $('#pdf-grid').append(this.el);this.q=s=>this.el.querySelector(s);
   this.q('.pdf-find input').addEventListener('input',()=>this.clearFind());
+  // Shift+Enter recua uma ocorrência; o submit não diz a tecla (TASK-179).
+  this.q('.pdf-find input').addEventListener('keydown',e=>{this._findBackward=e.key==='Enter'&&e.shiftKey;});
   /* Seletor de material (#74): o `<select>` continua sendo o valor e o nome
      acessível; clique/teclado nele abrem a busca e os grupos por subpasta. */
   this.materialPicker=createMaterialPicker({
@@ -538,13 +540,14 @@ export class PdfPanel {
     if(count){pages.push({page:n,count});total+=count;}
    }
    if(version!==this.version||doc!==this.doc||revision!==this._findRevision)return;
-   const cycle=this.findTerm===term&&this.findPages.length>0;
-   this.findTerm=total?term:'';this.findPages=pages;this.findTotal=total;this.refreshFind();this.updateFindCount();
-   if(!total){toast(uiMessage('pdf.find.none'));return;}
-   const hit=findCore.cycleTarget(cycle,hitsList(this.findPages),toNat(this.page));
-   const target=hit.$==='Some'?Number(hit.value):this.findPages[0].page;
-   this.goto(target);
-   toast(uiMessage(cycle?'pdf.find.cycle':'pdf.find.found',{page:target}));
+   const cycle=this.findTerm===term&&this.findPages.length>0,forward=!this._findBackward;
+   this._findBackward=false;
+   this.findTerm=total?term:'';this.findPages=pages;this.findTotal=total;
+   // O mesmo termo já está destacado: o passo só troca a ativa, sem repintar.
+   if(!cycle)this.refreshFind();
+   if(!total){this.findActive=0;this.findOcc=null;this.updateFindCount();toast(uiMessage('pdf.find.none'));return;}
+   this.stepFind(findCore.findTarget(cycle,forward,hitsList(pages),toNat(this.page),toNat(cycle?this.findActive:0)));
+   toast(uiMessage(cycle?'pdf.find.cycle':'pdf.find.found',{page:this.findOcc.page}));
    }catch(e){toast(e.message);}
    /* O rótulo volta do núcleo (`findButtonLabel` = `common.search`), no idioma
       atual (E8 da auditoria EN, rodada 8): o `finally` fixava 'Buscar' e o
@@ -619,7 +622,7 @@ export class PdfPanel {
    orientação. O mapa só decide quando o snapshot é legado (sem o campo). */
 const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation');this.loading=true;this.failReason='';this.path=path;
   if(this.index===0&&inFreeSpace())window.dispatchEvent(new Event('desk-free-reader'));
-  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:(pdfRotations.get(path)??0));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();this.loading=false;updateWindowTitle();save();return true;}catch(e){
+  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:(pdfRotations.get(path)??0));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();this.loading=false;updateWindowTitle();save();return true;}catch(e){
    /* Falha ao ler/abrir: o leitor sai do estado de carregamento e mostra o
       motivo no próprio painel (#90). A base só trocava o rodapé; sem ele, o
       toast sozinho deixava o miolo em "carregando" para sempre. */
@@ -681,16 +684,34 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
  updateFindCount(){
   const el=this.q('.find-count');
   if(!el)return;
-  const facts=findFacts(this.findTerm,this.findPages,this.findTotal,this.page);
+  const facts=findFacts(this.findTerm,this.findPages,this.findTotal,this.page,this.findActive);
   const chrome=pdfView.findCountChrome(facts.hidden,facts.shown,facts.index,facts.total);
   el.hidden=chrome.hidden;
   renderInto(el,pdfView.findCountLabel(chrome));
+ }
+ // Vai à ocorrência `active` (1-based, do `findTarget`): página dela e, já
+ // com o texto pintado, a marca dela no centro da área de leitura.
+ stepFind(active){
+  const occ=findCore.occAt(hitsList(this.findPages),toNat(active));
+  if(occ.$!=='Some')return;
+  this.findActive=Number(active);this.findOcc={page:Number(occ.value.page),nth:Number(occ.value.nth)};this._revealHit=true;
+  this.goto(this.findOcc.page);
+  this.paintActiveHit();
+ }
+ paintActiveHit(){
+  const occ=this.findOcc,mark=markActiveHit(this.el,occ&&this.pageEls[occ.page-1],occ?.nth??0);
+  if(!mark||!this._revealHit)return;
+  this._revealHit=false;
+  const box=this.q('.pdf-viewport'),at=mark.getBoundingClientRect(),view=box.getBoundingClientRect();
+  box.scrollTo({top:box.scrollTop+at.top-view.top-(box.clientHeight-at.height)/2,left:box.scrollLeft,behavior:'auto'});
+  this.scrollY=box.scrollTop;
+  this.updateFindCount();
  }
  refreshFind(){for(const el of this.pageEls)if(el.dataset.rendered)delete el.dataset.rendered;this.renderVisible();}
  clearFind(){
   this._findRevision++;
   if(!this.findTerm)return;
-  this.findTerm='';this.findPages=[];this.findTotal=0;
+  this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;
   for(const mark of this.el.querySelectorAll('.pdf-hl'))mark.replaceWith(mark.textContent??'');
   this.updateFindCount();
  }
@@ -765,6 +786,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
    if(textView){
     if(this.findTerm)highlightLayer(textView,this.findTerm);
     el.append(textView.layer);
+    if(this.findOcc?.page===n)this.paintActiveHit();
    }
    el.dataset.rendered=key;
   }catch(e){if(!stale()&&e.name!=='RenderingCancelledException')toast(uiMessage('pdf.err.render',{page:n,reason:e.message}));}

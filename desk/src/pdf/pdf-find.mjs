@@ -25,18 +25,21 @@ function originalOffset(text,index,end){
  return original;
 }
 function paintFindSpan(span,text,foldedLength,ranges){
- const nodes=[],node=pdfPage['hlNode.go'];
+ const nodes=[],nths=[],node=pdfPage['hlNode.go'];
  let cursor=0;
- for(const [from,to] of ranges){
+ for(const [from,to,nth] of ranges){
   const start=Math.max(cursor,foldedLength===text.length?from:originalOffset(text,from,false));
   const end=foldedLength===text.length?to:originalOffset(text,to,true);
   if(end<=start)continue;
   if(start>cursor)nodes.push(node(text.slice(cursor,start),false));
-  nodes.push(node(text.slice(start,end),true));
+  nodes.push(node(text.slice(start,end),true));nths.push(nth);
   cursor=end;
  }
  if(cursor<text.length)nodes.push(node(text.slice(cursor),false));
  renderChildren(span,nodes);
+ // A posição da ocorrência na página (`FindOcc.nth`, ordem do texto) acha a
+ // ativa entre as marcas; uma ocorrência partida entre spans repete o número.
+ span.querySelectorAll('.pdf-hl').forEach((mark,k)=>{mark.dataset.findNth=String(nths[k]);});
 }
 export async function makeTextLayer(page,viewport){
  try{
@@ -49,17 +52,33 @@ export async function makeTextLayer(page,viewport){
 export function highlightLayer({textLayer,textContent},term){
  const spans=textLayer.textDivs,items=textItems(textContent),folded=items.map(foldSearch);
  const matches=folded.join(' ').matchAll(findPattern(term));
- let match=matches.next().value,offset=0;
+ let match=matches.next().value,offset=0,nth=0;
  // O PDF.js mantém um span por item, inclusive os vazios fora do DOM.
  for(let i=0;match&&i<spans.length;i++){
   const length=folded[i].length,end=offset+length,ranges=[];
   while(length&&match&&match.index<end){
    const matchEnd=match.index+match[0].length;
-   if(matchEnd>offset)ranges.push([Math.max(match.index,offset)-offset,Math.min(matchEnd,end)-offset]);
+   if(matchEnd>offset)ranges.push([Math.max(match.index,offset)-offset,Math.min(matchEnd,end)-offset,nth]);
    if(matchEnd>end)break;
-   match=matches.next().value;
+   match=matches.next().value;nth++;
   }
   if(ranges.length)paintFindSpan(spans[i],items[i],length,ranges);
   offset=end+1;
  }
+}
+/**
+ * Marca a ocorrência ativa da busca (TASK-179): tira `current` das outras
+ * marcas do leitor e põe nas da posição `nth` da página `pageEl`.
+ * @param {ParentNode} root leitor inteiro
+ * @param {Element|null|undefined} pageEl página da ocorrência ativa
+ * @param {number} nth posição na página (0-based), como `FindOcc.nth`
+ * @returns {HTMLElement|null} primeira marca da ativa, se a página já tem texto
+ * @example markActiveHit(panel.el, panel.pageEls[2], 1) // 2ª ocorrência da pág. 3
+ */
+export function markActiveHit(root,pageEl,nth){
+ for(const mark of root.querySelectorAll('.pdf-hl.current'))mark.classList.remove('current');
+ if(!pageEl)return null;
+ const marks=pageEl.querySelectorAll(`.pdf-hl[data-find-nth="${nth}"]`);
+ for(const mark of marks)mark.classList.add('current');
+ return /** @type {HTMLElement|null} */(marks[0]||null);
 }

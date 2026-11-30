@@ -158,17 +158,6 @@ law next_fallback:
   for +t: List<&2, F.PageHits>
   {F.nextHitFacts(Con{F.PageHits{page, count}, t}, allFalse(Con{F.PageHits{page, count}, t})) == Some{page} : Maybe<Nat>}
 
-# O que o despacho do alvo faz: termo novo vs mesmo termo.
-law cycle_new:
-  for pages: List<&2, F.PageHits>
-  for current: Nat
-  {F.cycleTarget(False{}, pages, current) == F.firstHit(pages) : Maybe<Nat>}
-
-law cycle_same:
-  for pages: List<&2, F.PageHits>
-  for current: Nat
-  {F.cycleTarget(True{}, pages, current) == F.nextHit(pages, current) : Maybe<Nat>}
-
 # ---------------------------------------------------------------------------
 # Leis do contador
 # ---------------------------------------------------------------------------
@@ -302,3 +291,81 @@ law count_second_hit_bounds:
   for extra: Nat
   for t: List<&2, F.PageHits>
   {Le(1n, Nat.add(c0, 1n)) & Le(Nat.add(c0, 1n), Nat.add(c0, Nat.add(Nat.add(1n, extra), F.totalHits(t)))) : Type}
+
+# ---------------------------------------------------------------------------
+# Leis da ocorrência ativa (o passo do Enter, TASK-179)
+# ---------------------------------------------------------------------------
+
+# i < 1+i+c: o índice cabe numa página com mais ocorrências que ele.
+law lt_add_succ:
+  for i: Nat
+  for c: Nat
+  {Nat.is_lt(i, 1n+Nat.add(i, c)) == True{} : Bool}
+
+# n < n é falso.
+law lt_self:
+  for n: Nat
+  {Nat.is_lt(n, n) == False{} : Bool}
+
+# Um achado já feito é mantido até o fim da varredura das ocorrências.
+law occ_walk_kept:
+  for pages: List<&2, F.PageHits>
+  for i: Nat
+  for o: F.FindOcc
+  {F.occWalk(pages, i, Some{o}) == Some{o} : Maybe<F.FindOcc>}
+
+# LAW: a ocorrência 1+i de uma página com mais de i ocorrências fica nela, na
+# posição i: as várias ocorrências de uma página têm, cada uma, o seu passo.
+law occ_on_page:
+  for +page: Nat
+  for +i: Nat
+  for +c: Nat
+  for +t: List<&2, F.PageHits>
+  {F.occAt(Con{F.PageHits{page, 1n+Nat.add(i, c)}, t}, 1n+i) == Some{F.FindOcc{page, i}} : Maybe<F.FindOcc>}
+
+# LAW: antes da última, avançar vai para a seguinte (o passo nunca fica parado).
+law next_inside:
+  for +at: Nat
+  for +c: Nat
+  {F.stepNext(1n+Nat.add(at, c), at) == 1n+at : Nat}
+
+# LAW: da última, avançar volta à primeira.
+law next_last:
+  for +n: Nat
+  {F.stepNext(n, n) == 1n : Nat}
+
+# LAW: recuar da primeira volta à última; das outras, vai para a anterior.
+law prev_first:
+  for total: Nat
+  {F.stepPrev(total, 1n) == total : Nat}
+
+law prev_inside:
+  for total: Nat
+  for q: Nat
+  {F.stepPrev(total, 1n+1n+q) == 1n+q : Nat}
+
+# LAW: termo novo entra pela primeira ocorrência; recuando, pela última.
+law new_forward:
+  for pages: List<&2, F.PageHits>
+  for current: Nat
+  for active: Nat
+  {F.findTarget(False{}, True{}, pages, current, active) == 1n : Nat}
+
+law new_backward:
+  for +pages: List<&2, F.PageHits>
+  for current: Nat
+  for active: Nat
+  {F.findTarget(False{}, False{}, pages, current, active) == F.totalHits(pages) : Nat}
+
+# LAW (o caso do relato): três ocorrências na página 1, o Enter anda 1→2→3→1,
+# o Shift+Enter 1→3, e o contador mostra a ativa.
+law three_on_one_page:
+  {[F.findTarget(True{}, True{}, [F.PageHits{1n, 3n}], 1n, 1n), F.findTarget(True{}, True{}, [F.PageHits{1n, 3n}], 1n, 2n), F.findTarget(True{}, True{}, [F.PageHits{1n, 3n}], 1n, 3n), F.findTarget(True{}, False{}, [F.PageHits{1n, 3n}], 1n, 1n)] == [2n, 3n, 1n, 3n] : List<Nat>}
+
+law three_on_one_page_count:
+  {F.activeCount([F.PageHits{1n, 3n}], 1n, 2n) == F.Shown{2n, 3n} : F.FindCount}
+
+# LAW: rolando para uma página sem a ativa, o passo entra pela primeira
+# ocorrência dela (2 na página 1 e 2 na página 3: ativa 1, página 3 → 3).
+law enter_scrolled_page:
+  {F.findTarget(True{}, True{}, [F.PageHits{1n, 2n}, F.PageHits{3n, 2n}], 3n, 1n) == 3n : Nat}
