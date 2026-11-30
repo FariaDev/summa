@@ -43,7 +43,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  const notesCount = node('span', 'notebook-count');
  const empty = node('p', 'notebook-notes-empty');
  const labels = [document.createTextNode(''), document.createTextNode('')];
- let active = false, notes = false, opening = 0, reading = 0, selected = '', due = 0;
+ let active = false, notes = false, opening = 0, reading = 0, selected = '', due = 0, openedCourse = '';
  /** @type {{rel:string,title:string,mtime:number}[]} */
  let entries = [];
  /** @type {{title:string,rel:string,content:string,displayPath:string}|null} */
@@ -56,6 +56,9 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  view.append(list, reader, empty);
  search.addEventListener('input', paintRows);
  window.addEventListener(LANGUAGE_EVENT, () => { paintTabs(); paintRows(); paintReader(); });
+ window.addEventListener('desk-workspace', () => {
+  if (active && openedCourse !== course()) open();
+ });
 
  function paintTabs() {
   labels[0].data = t('notebook.review');
@@ -96,13 +99,16 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   reader.replaceChildren();
   const note = documentNote;
   if (!note) return;
-  const request = {courseId:course(), rel:note.rel};
+  const request = {courseId:openedCourse, rel:note.rel};
+  const inScope = action => () => {
+   if (active && notes && request.courseId === course() && note === documentNote) action();
+  };
   const actions = node('div', 'notebook-note-actions');
   actions.append(
    button('primary', t('notebook.obsidian'), () => api.openExternal({kind:'course-note', ...request}).catch(report)),
-   button('', t('notebook.ask'), () => ask(t('notebook.askPrompt', {title:note.title, content:note.content})
-    .slice(0, stateCore.maxDraftChars()))),
-   button('', t('notebook.makeReview'), () => review(note)));
+   button('', t('notebook.ask'), inScope(() => ask(t('notebook.askPrompt', {title:note.title, content:note.content})
+    .slice(0, stateCore.maxDraftChars())))),
+   button('', t('notebook.makeReview'), inScope(() => review(note))));
   const source = button('notebook-note-path', note.displayPath, () => api.courseNotesReveal(request).catch(report));
   source.title = t('notebook.reveal');
   const article = node('article', 'notebook-note-document');
@@ -160,6 +166,23 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   if (notes) void reload(preferred);
  }
 
+ function open(preferred = '') {
+  active = true;
+  openedCourse = course();
+  opening++;
+  reading++;
+  entries = [];
+  selected = '';
+  documentNote = null;
+  search.value = '';
+  paintRows();
+  paintReader();
+  notes = Boolean(openedCourse) && Boolean(preferred || localStorage.getItem(STORE) === 'notes');
+  if (preferred && notes) localStorage.setItem(STORE, 'notes');
+  sync();
+  void reload(preferred);
+ }
+
  return {
   attach(head, count) {
    due = count;
@@ -171,19 +194,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
    }
    paintTabs();
   },
-  open(preferred = '') {
-   active = true;
-   entries = [];
-   selected = '';
-   documentNote = null;
-   search.value = '';
-   paintRows();
-   paintReader();
-   notes = Boolean(course()) && Boolean(preferred || localStorage.getItem(STORE) === 'notes');
-   if (preferred && notes) localStorage.setItem(STORE, 'notes');
-   sync();
-   void reload(preferred);
-  },
+  open,
   close() { active = false; opening++; reading++; sync(); },
   showNote: (rel) => switchView(true, rel),
   showReview: () => switchView(false),

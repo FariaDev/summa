@@ -28,7 +28,9 @@ await withArtifacts('notebook-notes',async ctx=>{
  fs.utimesSync(path.join(dir,'Counting - common mistakes-2.md'),earlier,earlier);
  fs.utimesSync(path.join(dir,'Strong vs. weak induction.md'),earlier,earlier);
  const session=seedNativeSession(runtime,[{role:'assistant',content:[{type:'text',text:'Let’s save a quick note.'}]}],{courseId:'math'});
- writeDeskJson(runtime,{session,courseId:'math',uiLanguage:'en'});
+ const destinationText='A distinctive linear algebra conversation.';
+ const destinationSession=seedNativeSession(runtime,[{role:'assistant',content:[{type:'text',text:destinationText}]}],{courseId:'empty'});
+ writeDeskJson(runtime,{session,courseId:'math',uiLanguage:'en',courseStates:{empty:{session:destinationSession,sessions:[{path:destinationSession}]}}});
  const card=createNoteCard(runtime,session,{title:'Relations',content:'A short note about reflexivity.'});
  const app=ctx.app=await launchDesk({runtime});
  const page=await app.firstWindow();
@@ -110,4 +112,17 @@ await withArtifacts('notebook-notes',async ctx=>{
  await reviewTab.click();
  await page.locator('.notebook-notes-empty').waitFor();
  await reviewShot(page,out,'empty.png');
+ await page.locator('#course-tabs button[data-id="math"]').click();
+ await statusOnline(page);
+ await reviewTab.click();
+ await reader.waitFor();
+ await page.locator('#study-menu .nav-trigger').click();
+ await page.locator('#study-search-open').click();
+ await page.locator('#study-search-input').fill(destinationText);
+ await page.locator('#study-search-submit').click();
+ await page.locator('.study-search-result').filter({hasText:destinationText}).locator('.study-search-open-result').first().click();
+ await page.waitForFunction(()=>!document.querySelector('#study-search-dialog').open);
+ await page.locator('#messages').getByText(destinationText).waitFor();
+ assert.equal(await page.locator('.notebook-note-actions').count(),0,'no note from the preceding course can create a review card');
+ await page.locator('.notebook-notes-empty').waitFor({timeout:5000});
 });
