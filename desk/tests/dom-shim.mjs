@@ -7,6 +7,7 @@ class El extends EventTarget {
   querySelector(){return new El();} querySelectorAll(){return [];} getBoundingClientRect(){return {top:0,left:0,right:0,bottom:0,width:0,height:0};}
   get firstElementChild(){return this.children[0]||null;} get lastElementChild(){return this.children.at(-1)||null;}
   insertAdjacentHTML(){} remove(){} scrollTo(){} scrollBy(){} scrollIntoView(){} setSelectionRange(){} select(){} click(){this.dispatchEvent(new Event('click'));}
+  getContext(){return {};}
   insertBefore(n){this.children.push(n);return n;} removeChild(){} replaceWith(){} cloneNode(){return new El();} getRootNode(){return this;} animate(){return {cancel(){},finished:Promise.resolve()};}
 }
 const els=new Map();

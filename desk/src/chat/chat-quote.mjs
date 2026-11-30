@@ -55,10 +55,9 @@ function enclosingTex(range){
 function formulaQuote(selection,pdf,file){
  const canvas=pdf.pageEl?.querySelector(':scope > canvas');
  if(!canvas)return null;
- const box=canvas.getBoundingClientRect();
- const crop=cropRect(selection.getRangeAt(0).getBoundingClientRect(),box,canvas.width/box.width);
+ const crop=cropRect(selection.getRangeAt(0).getBoundingClientRect(),canvas.getBoundingClientRect(),1);
  if(!crop)return null;
- return {text:t('quote.formula',{file,page:pdf.page}),crop:{canvas,rect:crop,name:`${file.replace(/\.pdf$/i,'')} p${pdf.page}.png`}};
+ return {text:t('quote.formula',{file,page:pdf.page}),crop:{panel:pdf.panel,page:pdf.page,rect:crop,name:`${file.replace(/\.pdf$/i,'')} p${pdf.page}.png`}};
 }
 function pdfQuote(selection,pdf){
  const file=pdf.panel.path.split(/[/\\]/).at(-1);
@@ -68,13 +67,20 @@ function pdfQuote(selection,pdf){
  if(text.length>8000)text=text.slice(0,8000).trimEnd()+'…';
  return {text:text+`\n\n(${file}, p. ${pdf.page})`};
 }
-/* O recorte sai do canvas já desenhado (sem render novo): é o que o aluno vê. */
-/** @param {{canvas?: any, rect?: any, name?: any}} options */
-async function attachCrop({canvas,rect,name}){
+/* O recorte sai de um render da página em 2× (#252): a tela desenha na escala
+   da tela e, em DPR 1, a fórmula chegaria borrada ao tutor. O retângulo vem em
+   pixels da tela e cresce na escala do render. */
+/** @param {{panel: any, page: number, rect: {x: number, y: number, width: number, height: number}, name: string}} options */
+async function attachCrop({panel,page,rect,name}){
+ const source=await panel.exportCanvas(page);
+ if(!source)return;
+ const scale=source.width/parseFloat(source.style.width);
  const out=document.createElement('canvas');
- out.width=rect.width;out.height=rect.height;
- out.getContext('2d').drawImage(canvas,rect.x,rect.y,rect.width,rect.height,0,0,rect.width,rect.height);
+ out.width=Math.round(rect.width*scale);out.height=Math.round(rect.height*scale);
+ out.getContext('2d').drawImage(source,rect.x*scale,rect.y*scale,out.width,out.height,0,0,out.width,out.height);
+ source.width=0;source.height=0;
  const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
+ out.width=0;out.height=0;
  if(blob)await addAttachments([new File([blob],name,{type:'image/png'})]);
 }
 /** A citação da seleção: `{text}` no chat; no PDF, `crop` quando é fórmula. */

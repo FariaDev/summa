@@ -176,11 +176,12 @@ await withArtifacts('hunt-pdf',async ctx=>{
   check('restaurar o leitor minimizado mantém a página 1',(await num(1,'.page-number'))==='1');
   check('pager do leitor restaurado fica pronto',(await field(1,'.pager').textContent()).replace(/\s+/g,'')==='1/3',(await field(1,'.pager').textContent()).trim());
 
-  // nitidez: canvas com fator >= 2 (dpr ou 2), medido depois de o leitor 1
-  // repintar na largura nova (restaurar o leitor 2 o estreitou)
+  // nitidez: canvas na escala da tela (dpr), medido depois de o leitor 1
+  // repintar na largura nova (restaurar o leitor 2 o estreitou). Era >= 2x até
+  // a #252: o 2× fixo em DPR 1 quadruplicava a memória sem ganho na tela.
   await waitPainted(0,200);
-  const crisp=await page.evaluate(()=>{const c=document.querySelectorAll('.pdf-panel')[0].querySelector('.pdf-page[data-page="200"] canvas');return c?{w:c.width,cw:c.clientWidth}:null;});
-  check('canvas nítido: backing store >= 2x o CSS',!!crisp&&crisp.w>=crisp.cw*2-2,JSON.stringify(crisp));
+  const crisp=await page.evaluate(()=>{const c=document.querySelectorAll('.pdf-panel')[0].querySelector('.pdf-page[data-page="200"] canvas');return c?{w:c.width,cw:c.clientWidth,dpr:window.devicePixelRatio||1}:null;});
+  check('canvas nítido: backing store >= dpr x o CSS',!!crisp&&crisp.w>=crisp.cw*crisp.dpr-2,JSON.stringify(crisp));
 
   // navegação: pager vira campo e o goto clampa nos extremos
   await gotoPage(0,220);
