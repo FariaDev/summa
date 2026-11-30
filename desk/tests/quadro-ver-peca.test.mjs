@@ -249,6 +249,7 @@ test('pintarFolha desenha a pilha de chamadas nos quadros-chave', () => {
   const texto = (node) => [node.textContent, ...(node.children || []).flatMap(texto)].filter(Boolean);
   const textos = texto(root);
   assert.ok(textos.includes('chamadas') && textos.includes('fib(2)') && textos.includes('fib(1)'), 'pilha deve aparecer nos quadros-chave');
+  assert.ok(textos.includes('chamada raiz') && textos.some(t => t.includes('linha1();')), 'código e nota devem acompanhar a pilha quando não há palco');
 });
 
 test('viewPiece rejeita entrada não declarada na peça em vez de ignorar', async () => {

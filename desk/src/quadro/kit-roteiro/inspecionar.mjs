@@ -115,7 +115,7 @@ export function inspecionar(gravar, medirArvore, textos, mensagem) {
         if (!items.length) stack.append(criar('span', '', textos.vazia));
         fig.append(stack);
       }
-      if (!hasStage && !hasStack) {
+      if (!hasStage) {
         const box = criar('div', 'qr-quadro-texto');
         const codeLine = def.codigo[frame.linha - 1] || '';
         box.append(criar('code', '', `${frame.linha}: ${codeLine.trim()}`));
