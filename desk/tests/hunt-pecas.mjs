@@ -6,10 +6,10 @@
    Para cada peça final confere as quatro regras de `julgarPeca` com a mesma
    `ver_peca` do app (janela escondida de `fixtures/pecas-inspect-main.cjs`) e
    guarda a folha de quadros-chave, a peça e o veredito em
-   `.runtime/hunt-pecas/<data>/` (ou `MESA_HUNT_PECAS_OUT`), com a tabela em
+   `.runtime/hunt-pecas/<data>/` (ou `SUMMA_HUNT_PECAS_OUT`), com a tabela em
    `resultado.md`. Reprova se alguma peça falhar.
 
-   Gasta tokens: sem `MESA_HUNT_PECAS=1`, PULA (77), e o `npm run hunts` segue.
+   Gasta tokens: sem `SUMMA_HUNT_PECAS=1`, PULA (77), e o `npm run hunts` segue.
    Motores pelo ambiente, um ou os dois: `LEARNING_DESK_CLAUDE` (o `claude`
    logado; o login vem de `CLAUDE_CONFIG_DIR`, padrão `~/.claude`) e
    `LEARNING_DESK_OPENCODE` (binário 2.x). Sem nenhum, PULA. */
@@ -113,11 +113,11 @@ function guardar(pasta, nome, {spec, review, veredito}) {
   fs.writeFileSync(path.join(pasta, `${nome}.json`), JSON.stringify({peca: spec?.peca || null, review: review ? semImagem : null, veredito}, null, 2));
 }
 
-if (process.env.MESA_HUNT_PECAS !== '1') skip('banco de peças gasta tokens; rode com MESA_HUNT_PECAS=1 (docs/agents/portoes.md)');
+if (process.env.SUMMA_HUNT_PECAS !== '1') skip('banco de peças gasta tokens; rode com SUMMA_HUNT_PECAS=1 (docs/agents/portoes.md)');
 const motores = motoresDoAmbiente();
 if (!motores.length) skip('nenhum motor: aponte LEARNING_DESK_CLAUDE e/ou LEARNING_DESK_OPENCODE (2.x)');
 
-const pasta = process.env.MESA_HUNT_PECAS_OUT || path.join(DESK, '.runtime', 'hunt-pecas', new Date().toISOString().replace(/[:.]/g, '-'));
+const pasta = process.env.SUMMA_HUNT_PECAS_OUT || path.join(DESK, '.runtime', 'hunt-pecas', new Date().toISOString().replace(/[:.]/g, '-'));
 fs.mkdirSync(pasta, {recursive: true});
 const inspetor = await abrirInspetor();
 const linhas = [];
