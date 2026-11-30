@@ -182,10 +182,13 @@ function createActivityPreview({runtime, createWindow, columnWidth = () => 360, 
       try {
         const contentHeight = await settle(win);
         const list = await events(win);
-        const error = list.find(({data}) => data?.v === 1 && data.type === 'error')?.data?.payload?.message;
-        const review = list.find(({data}) => data?.v === 1 && data.type === 'state' && data.payload?.quadroReview)?.data.payload.quadroReview;
-        const steps = review?.passos ?? list.find(({data}) => data?.v === 1 && data.type === 'state' && Number.isInteger(data.payload?.quadroReviewSteps))?.data.payload.quadroReviewSteps;
-        if (error || typeof steps !== 'number' || !Number.isInteger(steps) || steps < 1 || steps > 400) {
+        const reviewIdx = list.findLastIndex(({data}) => data?.v === 1 && data.type === 'state' && (data.payload?.quadroReview || Number.isInteger(data.payload?.quadroReviewSteps)));
+        const errorIdx = list.findLastIndex(({data}) => data?.v === 1 && data.type === 'error');
+        const review = reviewIdx >= 0 ? list[reviewIdx].data.payload.quadroReview : null;
+        const steps = review?.passos ?? (reviewIdx >= 0 ? list[reviewIdx].data.payload.quadroReviewSteps : undefined);
+        const error = errorIdx >= 0 ? list[errorIdx].data?.payload?.message : undefined;
+        const hasValidSteps = typeof steps === 'number' && Number.isInteger(steps) && steps >= 1 && steps <= 400;
+        if (!hasValidSteps || errorIdx > reviewIdx) {
           throw Error(message('err.activity.pieceRecording', {received: error || describeReceived(steps)}));
         }
         const avisos = Array.isArray(review?.avisos) ? review.avisos : [];
