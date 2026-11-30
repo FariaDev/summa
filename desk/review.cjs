@@ -64,7 +64,7 @@ const coreItemOf = (one) => ({
   attempt: one.attempt,
   solution: one.solution,
   difficulty: one.difficulty,
-  ref: {name: one.ref.name, page: wholeNat(one.ref.page), path: one.ref.path},
+  ref: {name: one.ref.name, page: wholeNat(one.ref.page), path: one.ref.path, exercise: one.ref.exercise || ''},
   errorKind: kindCore.kindFromTag(one.errorKind),
 });
 const coreItemsOf = (items) => coreList(items.map(coreItemOf));
@@ -89,12 +89,14 @@ function normalizeOne(raw) {
   if (!reviewCore.keepItem(item)) return null;
   const solution = item.ref.path.startsWith('livro:') && typeof source.solution === 'string'
     ? reviewCore.fitAttempt(source.solution) : '';
+  const exercise = isBookKey(item.ref.path) && typeof ref.exercise === 'string' && /^\d{1,10}:\d{1,10}$/.test(ref.exercise)
+    ? ref.exercise : '';
   return {
     question: item.question,
     attempt: item.attempt,
     ...(solution ? {solution} : {}),
     difficulty: item.difficulty,
-    ref: {name: item.ref.name, page: Number(item.ref.page), path: item.ref.path},
+    ref: {name: item.ref.name, page: Number(item.ref.page), path: item.ref.path, ...(exercise ? {exercise} : {})},
     errorKind: kindCore.kindTag(item.errorKind),
   };
 }

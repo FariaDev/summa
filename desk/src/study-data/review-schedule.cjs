@@ -122,7 +122,7 @@ function normalizeRef(raw) {
   return {
     name: textOf(source.name, MAX_NAME),
     page: whole(source.page),
-    path: textOf(source.path, MAX_PATH),
+    path: textOf(source.path, MAX_PATH), ...(source.exercise ? {exercise: textOf(source.exercise, MAX_ID)} : {}),
   };
 }
 
@@ -212,7 +212,7 @@ function stableId(item = {}) {
     wholeNat(ref.page),
     textOf(ref.path, MAX_PATH),
   );
-  return crypto.createHash('sha1').update(source).digest('hex').slice(0, ID_LENGTH);
+  return crypto.createHash('sha1').update(source + (ref.exercise ? '|'+textOf(ref.exercise, MAX_ID) : '')).digest('hex').slice(0, ID_LENGTH);
 }
 
 /* ---------- referência visível ---------- */

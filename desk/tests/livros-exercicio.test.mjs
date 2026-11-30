@@ -7,6 +7,7 @@ import path from 'node:path';
 import exercise from '../src/livros/exercicio-host.cjs';
 import leitura from '../src/livros/tutor-leitura.cjs';
 import review from '../review.cjs';
+import schedule from '../src/study-data/review-schedule.cjs';
 
 class FakeExerciseTutor extends EventEmitter{
  constructor(next){super();this.next=next;}
@@ -53,7 +54,7 @@ async function fixture(t){
   return (numero,acao,attempt)=>handler({},id,ids.get(numero)||numero,acao,attempt);
  }
  const ler=leitura.criarLeituraTutor({runtime,tentativas:(id,numero)=>exercise.tentativasExercicio(runtime,id,numero)});
- return {runtime,key,call:registrar(),registrar,respostasFake,pedidos,ler:()=>ler(id,{pagina:3})};
+ return {runtime,key,dir,call:registrar(),registrar,respostasFake,pedidos,ler:()=>ler(id,{pagina:3})};
 }
 
 test('a primeira tentativa abre somente sua resposta e guarda o que o aluno tentou',async t=>{
@@ -124,4 +125,20 @@ test('Caderno cheio não impede guardar o cartão nem altera o arquivo',async t=
  assert.equal(result.status,'notebookFull');
  assert.equal((await registrar()('1.3','abrir')).card.unlocked,true);
  assert.equal(await fs.readFile(file,'utf8'),full);
+});
+
+test('Caderno e agenda distinguem exercícios da mesma página com enunciados iguais',async t=>{
+ const {call,runtime,key,dir,respostasFake}=await fixture(t);
+ const file=path.join(dir,'indice.json'),indice=JSON.parse(await fs.readFile(file,'utf8'));
+ indice.blocos.at(-1).texto=indice.blocos[0].texto;
+ await fs.writeFile(file,JSON.stringify(indice));
+ respostasFake.push({correct:false,text:'Tente de novo.'},{correct:false,text:'Tente de novo.'});
+ await call('1.1','conferir','Primeira tentativa');
+ await call('2:5','conferir','Segunda tentativa');
+ const items=review.readItems(runtime,key);
+ assert.deepEqual(items.map(item=>item.attempt),['Segunda tentativa','Primeira tentativa']);
+ assert.notEqual(schedule.stableId(items[0]),schedule.stableId(items[1]));
+ const [segundo,primeiro]=items;
+ review.reviewSave(runtime,{courseId:key,mode:'edit',key:primeiro,item:{...primeiro,solution:'Editada'}});
+ assert.deepEqual(review.readItems(runtime,key).map(item=>item.solution),[segundo.solution,'Editada']);
 });

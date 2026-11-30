@@ -35,13 +35,12 @@ function cartao(exercicio,estado){
 }
 
 function registrarNoCaderno(runtime,id,exercicio,estado,errada){
- const {question,answer,book,page}=exercicio,courseId='livro:'+id;
+ const {id:exercise,question,answer,book,page}=exercicio,courseId='livro:'+id;
  const tentativa=errada||estado.attempts.findLast(t=>!t.correct)||estado.attempts.at(-1);
  const solution=core.respostaVisivel(estado.attempts.length)?answer:'';
- const item={question,attempt:tentativa?.text||'',solution,ref:{name:book,page,path:courseId}};
+ const item={question,attempt:tentativa?.text||'',solution,ref:{name:book,page,path:courseId,exercise}};
  if(!estado.noted){review.reviewSave(runtime,{courseId,mode:'add',item});return true;}
- const chave=review.normalizeOne(item);
- const anterior=review.readItems(runtime,courseId).find(one=>one.question===chave?.question&&one.ref.page===page&&one.ref.path===courseId);
+ const anterior=review.readItems(runtime,courseId).find(one=>one.ref.exercise===exercise);
  if(!anterior||(anterior.attempt||!errada)&&(anterior.solution||!solution))return false;
  review.reviewSave(runtime,{courseId,mode:'edit',key:anterior,item:{...anterior,
   attempt:anterior.attempt||errada?.text||'',solution:anterior.solution||solution}});
