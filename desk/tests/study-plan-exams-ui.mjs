@@ -48,6 +48,29 @@ await withArtifacts('provas-plano', async ctx => {
   await pop().waitFor();
  }
  const seen = text => status().filter({hasText: text}).waitFor({timeout: 5000});
+
+ const cdp = await page.context().newCDPSession(page);
+ await cdp.send('Emulation.setTimezoneOverride', {timezoneId: 'America/Sao_Paulo'});
+ await openPlan();
+ const examDate = pop().locator(`time[datetime="${date(9)}"]`);
+ const [year, month, dayOfMonth] = date(9).split('-');
+ const examDates = [];
+ for (const language of ['pt-BR', 'en']) {
+  await page.evaluate(async language => {
+   const {setUiLanguage} = await import('./src/ui-text.mjs');
+   await setUiLanguage(language);
+  }, language);
+  examDates.push(await examDate.textContent());
+ }
+ assert.deepEqual(examDates, [`${dayOfMonth}/${month}/${year}`, `${month}/${dayOfMonth}/${year}`]);
+ await page.evaluate(async () => {
+  const {setUiLanguage} = await import('./src/ui-text.mjs');
+  await setUiLanguage('pt-BR');
+ });
+ await page.keyboard.press('Escape');
+ await cdp.send('Emulation.setTimezoneOverride', {timezoneId: ''});
+ await cdp.detach();
+
  await openContext();
  await seen('P1 de Cálculo em 9 dias · 5 revisões vencidas');
  await reviewShot(page.locator('#context-dock'), shots, 'contexto-5-revisoes.png');
