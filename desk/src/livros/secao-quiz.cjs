@@ -89,7 +89,7 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   const respondido=pula?quizCore.newCard():quizCore.answerCard(quizCore.newCard(),escolha.value,correta);
   if(livrosCore.revisaSecao({$:pula?'Secao.Pulo':correta?'Secao.Acerto':'Secao.Erro'})){
    review.reviewSave(runtime,{courseId:'livro:'+id,mode:'add',item:{question:card.question,
-    attempt:certa.label,difficulty:'',
+    attempt:pula?'':escolha.label,solution:certa.label,difficulty:'',
     ref:{name:indice.titulo,page:contexto.fim,path:'livro:'+id}}});
   }
   atomicWrite(arquivo(id),JSON.stringify({...concluidas,[pagina]:true})+'\n');

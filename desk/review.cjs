@@ -56,6 +56,7 @@ const coreLimit = () => Number(reviewCore.maxItems());
 const coreItemOf = (one) => ({
   question: one.question,
   attempt: one.attempt,
+  solution: one.solution,
   difficulty: one.difficulty,
   ref: {name: one.ref.name, page: wholeNat(one.ref.page), path: one.ref.path},
   errorKind: kindCore.kindFromTag(one.errorKind),
@@ -80,9 +81,12 @@ function normalizeOne(raw) {
     kindCore.kindFromTag(typeof source.errorKind === 'string' ? source.errorKind : '')
   );
   if (!reviewCore.keepItem(item)) return null;
+  const solution = item.ref.path.startsWith('livro:') && typeof source.solution === 'string'
+    ? reviewCore.fitAttempt(source.solution) : '';
   return {
     question: item.question,
     attempt: item.attempt,
+    ...(solution ? {solution} : {}),
     difficulty: item.difficulty,
     ref: {name: item.ref.name, page: Number(item.ref.page), path: item.ref.path},
     errorKind: kindCore.kindTag(item.errorKind),
@@ -171,7 +175,8 @@ function reviewSave(runtime, {courseId, mode, item, key} = {}) {
   if (mode === 'remove') {
     if (target) next = coreArray(reviewCore.removeSame(coreItemsOf(current), coreItemOf(target)));
   } else if (mode === 'edit') {
-    next = coreArray(reviewCore.replaceSame(coreItemsOf(current), coreItemOf(target), coreItemOf(source)));
+    const solution = current.find((one) => sameIdentity(one, target))?.solution;
+    next = coreArray(reviewCore.replaceSame(coreItemsOf(current), coreItemOf(target), coreItemOf({...source, solution})));
   } else if (source) {
     next = coreArray(reviewCore.addItem(coreItemsOf(current), coreItemOf(source)));
   }

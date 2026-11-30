@@ -32,7 +32,7 @@ export function entryOf(item){
  return {
   id:String(item.id||''),
   question:String(item.question||''),
-  attempt:String(item.attempt||''),
+  attempt:String(item.solution||item.attempt||''),
   difficulty:String(item.difficulty||''),
   ref:coreRef(item.ref),
   due:item.active!==false&&item.dueNow!==false,

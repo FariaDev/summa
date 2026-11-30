@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import quizHost from '../src/livros/secao-quiz.cjs';
 import review from '../review.cjs';
+import {reviewPrompt} from '../src/review-prompts.mjs';
 import core from '../src/generated/livros.core.js';
 import servicesHost from '../src/study-data/services.cjs';
 
@@ -57,9 +58,12 @@ test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do li
  assert.equal(await call('abrir',1),null);
  assert.equal(read()[0].ref.page,2);
  assert.equal(read()[0].ref.name,'Busca binária');
- assert.equal(read()[0].attempt,'No meio');
+ assert.equal(read()[0].attempt,'No fim');
+ assert.equal(read()[0].solution,'No meio');
  await call('abrir',3);
  assert.equal((await call('concluir',3,null)).answer,'');
+ assert.equal(read()[0].attempt,'');
+ assert.equal(read()[0].solution,'No meio');
  await call('abrir',5);
  assert.equal((await call('concluir',5,1)).correct,true);
  assert.deepEqual(read().map(item=>item.ref.page),[4,2]);
@@ -69,6 +73,12 @@ test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do li
  assert.equal(board.summary.due,2);
  assert.equal(board.all[0].ref.name,'Busca binária');
  assert.equal(board.all[0].ref.path,'livro:'+id);
+ const wrong=board.all.find(item=>item.ref.page===2),skipped=board.all.find(item=>item.ref.page===4);
+ const translate=(key,args)=>key==='review.prompt.attempt'? `What I tried: ${args.attempt}`:key;
+ assert.equal(wrong.solution,'No meio');
+ assert.match(reviewPrompt(wrong,'redo',translate),/What I tried: No fim/);
+ assert.doesNotMatch(reviewPrompt(wrong,'redo',translate),/No meio/);
+ assert.doesNotMatch(reviewPrompt(skipped,'redo',translate),/What I tried:/);
  services.reviewGrade({id:board.items[0].id,result:'bom'});
  assert.equal(services.reviewToday().summary.due,1);
 });
