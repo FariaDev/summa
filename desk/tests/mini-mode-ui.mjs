@@ -80,10 +80,11 @@ await withArtifacts('mini-mode',async ctx=>{
 
  /* ---- 2. Como fica: 360×480 no canto, por cima, sem o cabeçalho da Mesa ---- */
  /* No macOS a altura mudou de 675 para 677 durante o teste (#1); a margem
-    exata é relativa à área que o host usou, não a outra leitura da tela. */
- const entry=fs.readFileSync(path.join(runtime,'desk.log'),'utf8').split('\n').map(parseLogLine).findLast(line=>line?.area==='janela'&&line.miniPlacement);
- assert.ok(entry,'o host registrou o posicionamento do mini');
- const {target:requested,workArea}=JSON.parse(entry.miniPlacement);
+    exata é relativa à área que o host usou. A classe já pode aparecer antes do IPC. */
+ const placement=await pollUntil(
+  ()=>fs.readFileSync(path.join(runtime,'desk.log'),'utf8').split('\n').map(parseLogLine).findLast(line=>line?.area==='janela'&&line.miniPlacement)?.miniPlacement,
+  value=>typeof value==='string',{what:'o registro do host do posicionamento do mini'});
+ const {target:requested,workArea}=JSON.parse(placement);
  assert.ok(workArea,'o host registrou a área útil para o canto do mini');
  const corner={x:workArea.x+workArea.width-MINI.width-MARGIN,y:workArea.y+workArea.height-MINI.height-MARGIN,...MINI};
  const native=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,corner),{timeout:10000,interval:100,onTimeout:'return'});
