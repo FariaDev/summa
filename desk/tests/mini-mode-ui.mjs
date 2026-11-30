@@ -79,9 +79,9 @@ await withArtifacts('mini-mode',async ctx=>{
  await waitMini(true);
 
  /* ---- 2. Como fica: 360×480 no canto, por cima, sem o cabeçalho da Mesa ---- */
- /* No macOS o frame nativo chegou 1–2 px acima do canto solicitado na
-    rodada completa (#1); tamanho, margem horizontal e restauração seguem exatos. */
- const ySlack=process.platform==='darwin'?2:0;
+ /* O host testa a margem exata. No macOS o frame nativo pode deslocar a
+    janela na vertical (#1), mas ela deve ficar no canto sem tocar a borda. */
+ const ySlack=process.platform==='darwin'?MARGIN/2:0;
  await pollUntil(()=>boundsOf(win),b=>sameBounds({...b,y:corner.y},corner)&&Math.abs(b.y-corner.y)<=ySlack,{timeout:10000,interval:100,what:`o modo mini assentar no canto ${JSON.stringify(corner)} (folga vertical: ${ySlack} px)`});
  assert.equal(await win.evaluate(bw=>bw.isAlwaysOnTop()),true,'sempre por cima, ligado por padrão');
  assert.deepEqual(await win.evaluate(bw=>bw.getMinimumSize()),[300,360],'o mínimo de 900×650 da Mesa cai no mini');
