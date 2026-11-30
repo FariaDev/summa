@@ -12,6 +12,7 @@ import {gzipSync} from 'node:zlib';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,seedNativeSession,tinyPdf,statusOnline,pageWindow,windowWorkArea,freezeMotion,PLOT_PNG} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
 import {pollUntil} from './waits.mjs';
+import {parseLogLine} from '../src/log-entry.mjs';
 
 const XML=`<?xml version="1.0" standalone="no"?><xournal version="4"><page width="589" height="845"><background type="solid" color="#ffffffff" style="lined"/><layer><text fn="" size="12" color="#0013ff" font="Sans" x="100" y="100">Primeira</text></layer></page></xournal>`;
 const MINI={width:360,height:480};
@@ -51,7 +52,6 @@ await withArtifacts('mini-mode',async ctx=>{
  const normal=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,expectedNormal),{timeout:10000,interval:100,what:`a janela normal assentar em ${width}×${height} dentro da área útil`});
  await freezeMotion(page);
 
- const corner={x:work.x+work.width-MINI.width-MARGIN,y:work.y+work.height-MINI.height-MARGIN,...MINI};
  const inMini=()=>page.evaluate(()=>document.body.classList.contains('mini-mode'));
  const waitMini=value=>page.waitForFunction(want=>document.body.classList.contains('mini-mode')===want,value,{timeout:10000});
 
@@ -75,23 +75,21 @@ await withArtifacts('mini-mode',async ctx=>{
  assert.equal(await item.count(),1,'a paleta de comandos tem a ação');
  /* A própria paleta liga o modo (é a terceira porta de entrada). */
  await page.waitForTimeout(250);// espera fixa: o filtro da paleta tem debounce
- await win.evaluate(bw=>{
-  const setBounds=bw.setBounds;
-  bw.setBounds=(...args)=>{
-   bw.setBounds=setBounds;
-   bw.requestedMiniBounds=args[0];
-   return setBounds.apply(bw,args);
-  };
- });
  await page.keyboard.press('Enter');
  await waitMini(true);
 
  /* ---- 2. Como fica: 360×480 no canto, por cima, sem o cabeçalho da Mesa ---- */
+ /* No macOS a altura mudou de 675 para 677 durante o teste (#1); a margem
+    exata é relativa à área que o host usou, não a outra leitura da tela. */
+ const entry=fs.readFileSync(path.join(runtime,'desk.log'),'utf8').split('\n').map(parseLogLine).findLast(line=>line?.area==='janela'&&line.miniPlacement);
+ assert.ok(entry,'o host registrou o posicionamento do mini');
+ const {target:requested,workArea}=JSON.parse(entry.miniPlacement);
+ assert.ok(workArea,'o host registrou a área útil para o canto do mini');
+ const corner={x:workArea.x+workArea.width-MINI.width-MARGIN,y:workArea.y+workArea.height-MINI.height-MARGIN,...MINI};
  const native=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,corner),{timeout:10000,interval:100,onTimeout:'return'});
  if(!sameBounds(native,corner)){
-  const requested=await win.evaluate(bw=>bw.requestedMiniBounds??null);
   const currentWorkArea=await windowWorkArea(ctx.app,page);
-  assert.deepEqual(native,corner,`modo mini: frame pedido ${JSON.stringify(requested)}, leitura nativa ${JSON.stringify(native)}, área útil ${JSON.stringify(currentWorkArea)} (área inicial ${JSON.stringify(work)})`);
+  assert.deepEqual(native,corner,`modo mini: frame pedido ${JSON.stringify(requested)}, leitura nativa ${JSON.stringify(native)}, área usada ${JSON.stringify(workArea)} (inicial ${JSON.stringify(work)}, atual ${JSON.stringify(currentWorkArea)})`);
  }
  assert.equal(await win.evaluate(bw=>bw.isAlwaysOnTop()),true,'sempre por cima, ligado por padrão');
  assert.deepEqual(await win.evaluate(bw=>bw.getMinimumSize()),[300,360],'o mínimo de 900×650 da Mesa cai no mini');

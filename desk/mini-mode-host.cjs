@@ -92,17 +92,22 @@ function constrainMiniBounds(bounds,workArea){
  * Onde o mini nasce: os limites salvos da última vez, se ainda tocam alguma
  * tela (limitados a ela); senão o canto da tela onde a Mesa está.
  * @param {{displays?: Array<{workArea?: Bounds}>, primary?: {workArea?: Bounds} | null, mainBounds?: Bounds | null, saved?: unknown}} input
- * @returns {Bounds | {width: number, height: number}} sem nenhuma tela conhecida, só o tamanho
- * @example resolveMiniBounds({displays, primary, mainBounds: {x: 100, y: 100, width: 900, height: 650}, saved: null}) // o canto da tela da Mesa
+ * @returns {{target: Bounds | {width: number, height: number}, workArea: Bounds | null}} sem tela conhecida, só o tamanho
+ * @example resolveMiniPlacement({displays, primary, mainBounds: {x: 100, y: 100, width: 900, height: 650}, saved: null}) // o canto da tela da Mesa e sua área
  */
-function resolveMiniBounds({displays=[],primary=null,mainBounds=null,saved=null}){
+function resolveMiniPlacement({displays=[],primary=null,mainBounds=null,saved=null}){
  const clean=asBounds(saved);
  if(clean){
-  const area=pickWorkArea(displays,clean,null);
-  if(area&&displays.some(display=>display?.workArea&&overlapArea(clean,display.workArea)>0))return constrainMiniBounds(clean,area);
+  const workArea=pickWorkArea(displays,clean,null);
+  if(workArea&&displays.some(display=>display?.workArea&&overlapArea(clean,display.workArea)>0))return {target:constrainMiniBounds(clean,workArea),workArea};
  }
- const area=pickWorkArea(displays,mainBounds,primary);
- return area?cornerBounds(area):{...MINI_SIZE};
+ const workArea=pickWorkArea(displays,mainBounds,primary);
+ return {target:workArea?cornerBounds(workArea):{...MINI_SIZE},workArea};
+}
+
+/** @param {Parameters<typeof resolveMiniPlacement>[0]} options */
+function resolveMiniBounds(options){
+ return resolveMiniPlacement(options).target;
 }
 
 /** @param {unknown} payload @returns {{on?: boolean, alwaysOnTop?: boolean}} */
@@ -120,7 +125,7 @@ function parseRequest(payload){
  * Tudo entra por parâmetro, então o teste dirige uma janela e uma tela falsas.
  * @param {{win: any, screen?: any, ipcMain?: {handle: (channel: string, fn: (event: any, payload: unknown) => unknown) => void},
  *   trusted?: (event: any) => boolean, loadState?: () => {miniBounds?: unknown, miniAlwaysOnTop?: unknown},
- *   saveState?: (patch: object) => void, log?: (line: string) => void, debounceMs?: number, settleMs?: number}} host
+ *   saveState?: (patch: object) => void, log?: (line: string, extra?: {miniPlacement: string}) => void, debounceMs?: number, settleMs?: number}} host
  * @returns {{enter: () => Promise<{on: boolean, alwaysOnTop: boolean}>, leave: () => {on: boolean, alwaysOnTop: boolean}, isOn: () => boolean, windowBounds: () => Bounds | null}}
  * @example const mini = registerMiniModeHost({win, screen, ipcMain, trusted, loadState, saveState}); await mini.enter();
  */
@@ -159,14 +164,14 @@ function registerMiniModeHost({win,screen,ipcMain,trusted=()=>true,loadState=()=
   before={bounds,maximized,fullScreen,onTop:win.isAlwaysOnTop(),min:win.getMinimumSize(),menuBar:win.isMenuBarVisible?.()!==false};
   if(fullScreen){win.setFullScreen(false);await settle('leave-full-screen');}
   if(maximized){win.unmaximize();await settle('unmaximize');}
-  const target=resolveMiniBounds({displays:displays(),primary:primary(),mainBounds:bounds,saved:stored().miniBounds});
+  const {target,workArea}=resolveMiniPlacement({displays:displays(),primary:primary(),mainBounds:bounds,saved:stored().miniBounds});
   /* O mínimo cai ANTES do setBounds: com 900×650 de mínimo a janela não encolhia. */
   win.setMinimumSize(MINI_MIN.width,MINI_MIN.height);
   win.setMenuBarVisibility?.(false);
   win.setBounds(target);
   win.setAlwaysOnTop(pinned());
   on=true;
-  log(`modo mini ligado (${target.width}×${target.height})`);
+  log(`modo mini ligado (${target.width}×${target.height})`,{miniPlacement:JSON.stringify({target,workArea})});
  }
 
  /** Liga o modo; chamadas repetidas esperam a primeira. */
