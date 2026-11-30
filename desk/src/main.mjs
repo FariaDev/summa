@@ -591,6 +591,7 @@ $('#settings-form').addEventListener('keydown',e=>{
  const field=e.target;
  if(!field?.matches?.('input,select'))return;
  e.preventDefault();
+ if(e.isComposing)return;
  saveSettings();
 });
 $('#settings-form').addEventListener('submit',e=>{
