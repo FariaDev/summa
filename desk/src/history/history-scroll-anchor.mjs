@@ -48,6 +48,21 @@ export function anchorDrift({anchorTop, previousTop, scrollTop, previousScroll})
 }
 
 /**
+ * No topo, o começo da conversa fica no topo (#293). Formatar a primeira bolha
+ * faz a âncora ser o irmão seguinte (#149), e o crescimento dela virava rolagem:
+ * quem subiu até o topo parava 8px abaixo. Rolagem parada em 0 antes e depois
+ * não é corrigida; o resto do histórico segue a âncora como antes.
+ * @param {number} scrollTop agora
+ * @param {number} previousScroll na medida anterior
+ * @returns {boolean}
+ * @example pinnedAtTop(0, 0) // true: não empurra o topo
+ * @example pinnedAtTop(120, 120) // false: no meio, a âncora corrige
+ */
+export function pinnedAtTop(scrollTop, previousScroll) {
+  return Number(scrollTop) <= EPSILON && Number(previousScroll) <= EPSILON;
+}
+
+/**
  * Liga a âncora ao rolador da conversa (o `showHistory` chama no lote).
  * @param {(() => {scrollTop: number, scrollHeight: number, clientHeight: number, style: Record<string, any>, getBoundingClientRect: () => DOMRect})|null} getter
  * @returns {void}
@@ -214,6 +229,10 @@ function drainPendingDrift(scroller) {
     lastScroll = scrollTop;
     return;
   }
+  if (pinnedAtTop(scrollTop, lastScroll)) {
+    lastTop = box.top;
+    return;
+  }
   const drift = anchorDrift({anchorTop: box.top, previousTop: lastTop, scrollTop, previousScroll: lastScroll});
   if (Math.abs(drift) <= EPSILON) return;
   writeScroll(scroller, scroller.scrollTop + drift);
@@ -274,7 +293,7 @@ function tick() {
     retarget(scroller);
     return;
   }
-  const drift = anchorDrift({anchorTop: box.top, previousTop: lastTop, scrollTop, previousScroll: lastScroll});
+  const drift = pinnedAtTop(scrollTop, lastScroll) ? 0 : anchorDrift({anchorTop: box.top, previousTop: lastTop, scrollTop, previousScroll: lastScroll});
   if (Math.abs(drift) > EPSILON) {
     writeScroll(scroller, scrollTop + drift);
     lastTop = anchor.getBoundingClientRect().top;
@@ -345,7 +364,7 @@ export function aroundHistoryLayout(scroller, run, skip = null) {
   lastScroll = beforeScroll;
   run();
   if (target && target.isConnected) {
-    const drift = anchorDrift({anchorTop: target.getBoundingClientRect().top, previousTop: beforeTop, scrollTop: scroller.scrollTop, previousScroll: beforeScroll});
+    const drift = pinnedAtTop(scroller.scrollTop, beforeScroll) ? 0 : anchorDrift({anchorTop: target.getBoundingClientRect().top, previousTop: beforeTop, scrollTop: scroller.scrollTop, previousScroll: beforeScroll});
     if (Math.abs(drift) > EPSILON) writeScroll(scroller, scroller.scrollTop + drift);
     lastTop = target.getBoundingClientRect().top;
     lastScroll = scroller.scrollTop;
