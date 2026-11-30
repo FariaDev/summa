@@ -126,6 +126,24 @@ await withArtifacts('livros',async ctx=>{
  await page.getByRole('heading',{name:'Sem marcadores'}).waitFor();
  assert.equal(await cartao.count(),2,'estante recarrega os livros do runtime');
 
+ const segundo=cartao.filter({has:page.getByRole('heading',{name:'Sem marcadores'})});
+ const continuar=segundo.getByRole('button',{name:'Continuar'});
+ const botaoAnterior=await continuar.elementHandle();
+ await continuar.press('Enter');
+ await page.locator('.livros-folha canvas').waitFor();
+ const focoAoVoltar=await page.evaluateHandle(()=>{
+  const foco={titulo:null};
+  document.querySelector('#livros-grid').addEventListener('focusin',event=>{
+   foco.titulo=event.target.closest('.livros-card')?.querySelector('h2')?.textContent??null;
+  },{once:true});
+  return foco;
+ });
+ await page.getByRole('button',{name:'Voltar à estante'}).press('Enter');
+ await page.waitForFunction(botao=>!botao.isConnected,botaoAnterior);
+ assert.equal(await focoAoVoltar.evaluate(foco=>foco.titulo),'Sem marcadores','ao voltar, o foco retorna ao segundo livro');
+ assert.ok(await continuar.evaluate(botao=>botao===document.activeElement),'a atualização da estante mantém o foco no segundo livro');
+ console.log('livros-ui: foco volta ao segundo livro e permanece após atualizar a estante');
+
  const restaurado=path.join(runtime,'livros',semMarcadores.id);
  const indiceRestaurado=fs.readFileSync(path.join(restaurado,'indice.json'),'utf8');
  for(const binario of ['livro.pdf','capa.png'])fs.rmSync(path.join(restaurado,binario));
