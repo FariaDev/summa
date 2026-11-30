@@ -187,9 +187,11 @@ try {
     acquire: async () => ({baseUrl: server.baseUrl, password: server.password, binary, pid: server.pid}),
     log: () => {},
   });
+  /* A frase traz a versão do binário: qualquer 1.19.x que passou do pulo acima
+     (o 1.19.6 local falhava com o "1.19.5" fixo). */
   await assert.rejects(refusing.connect(), (error) => {
     const parsed = parseMessage(error.message);
-    return parsed?.key === 'err.opencode.versionUnsupported' && parsed.args.version === '1.19.5' && error.notSent === true;
+    return parsed?.key === 'err.opencode.versionUnsupported' && parsed.args.version === version && error.notSent === true;
   });
   assert.equal(refusing.sessionId, '', 'nenhum ses_ foi cunhado antes da recusa');
   refusing.stop();
