@@ -133,10 +133,10 @@ export function screenshotDirectory(tag){
  return dir;
 }
 
-export function tinyPdf(text,repeat=1){
+export function tinyPdf(text,repeat=1,fontSizes=[]){
  /* Parêntese e barra sem escape quebram a string do PDF (#70: a fórmula do pdf-quote-ui). */
  const lines=(Array.isArray(text)?text:[text]).map(line=>String(line).replace(/[\\()]/g,'\\$&'));
- const contents=Array.from({length:repeat},(_,i)=>`BT /F1 16 Tf 72 ${720-i*30} Td (${lines[i%lines.length]}) Tj ET`).join('\n');
+ const contents=Array.from({length:repeat},(_,i)=>`BT /F1 ${fontSizes[i]??16} Tf 72 ${720-i*30} Td (${lines[i%lines.length]}) Tj ET`).join('\n');
  const objects=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>','<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>','<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',`<</Length ${contents.length}>>\nstream\n${contents}\nendstream`];
  let out='%PDF-1.4\n';const offsets=[];
  objects.forEach((obj,i)=>{offsets.push(out.length);out+=`${i+1} 0 obj\n${obj}\nendobj\n`;});
