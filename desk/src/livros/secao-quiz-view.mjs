@@ -1,0 +1,92 @@
+// @ts-check
+import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
+import {toast} from '../state.mjs';
+
+function no(tag,classe='',texto=''){
+ const el=document.createElement(tag);el.className=classe;el.textContent=texto;return el;
+}
+
+function botao(texto,acao,classe=''){
+ const el=no('button',classe,texto);el.type='button';el.onclick=acao;return el;
+}
+
+/**
+ * Pré-carrega a pergunta da seção atual e mostra o cartão somente na fronteira.
+ * @param {{id:string,leitor:HTMLElement,signal:AbortSignal,atualizar:()=>void,
+ * avancar:()=>void,review:(items:any[])=>void}} deps
+ * @example const quiz=montarQuizSecao(deps);
+ */
+export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
+ const painel=no('section','livros-quiz');
+ painel.hidden=true;leitor.append(painel);
+ let pagina=0,titulo='',sequencia=0,card,resultado,selecionada=null,gravando=false,erro=false;
+ function pintar(){
+  if(painel.hidden||!card)return;
+  painel.setAttribute('aria-label',t('livros.quiz.titulo'));
+  const head=no('div','livros-quiz-head');
+  head.append(no('strong','',t('livros.quiz.titulo')),no('span','',titulo),
+   no('span','livros-quiz-fracao',t('livros.fracao',{n:formatNumber(1),total:formatNumber(1)})));
+  const opcoes=no('div','livros-quiz-opcoes');
+  card.options.forEach((rotulo,i)=>{
+   const el=botao(rotulo,()=>void concluir(i+1));
+   el.disabled=gravando||!!resultado;
+   if(resultado&&rotulo===resultado.answer)el.classList.add('is-correct');
+   else if(resultado&&i+1===selecionada)el.classList.add('is-wrong');
+   opcoes.append(el);
+  });
+  const rodape=no('div','livros-quiz-foot');
+  const acao=resultado?botao(t('livros.quiz.proxima'),avancar,'primary'):botao(t('livros.quiz.pular'),()=>void concluir(null));
+  acao.disabled=gravando;rodape.append(acao,no('span','',t('livros.quiz.caderno')));
+  painel.replaceChildren(head,no('p','livros-quiz-pergunta',card.question),opcoes,rodape);
+  if(resultado||erro){
+   const status=no('p','livros-quiz-feedback',erro?t('livros.quiz.erro'):resultado.correct?t('livros.quiz.certo'):
+    t('livros.quiz.errado',{answer:resultado.answer}));
+   status.setAttribute('role','status');rodape.before(status);
+  }
+ }
+ function fechar(){
+  painel.hidden=true;painel.replaceChildren();atualizar();
+ }
+ async function concluir(opcao){
+  if(gravando||resultado)return;
+  const vez=sequencia;
+  gravando=true;erro=false;selecionada=opcao;pintar();
+  try{
+   const valor=await window.desk.livrosQuizConcluir(id,pagina,opcao);
+   if(valor?.review&&!signal.aborted)review(valor.review);
+   if(vez!==sequencia||signal.aborted)return;
+   if(valor?.notebookFull)toast(t('livros.quiz.cadernoCheio'));
+   if(!valor||opcao===null){card=null;avancar();return;}
+   resultado=valor;
+  }catch{if(vez===sequencia&&!signal.aborted)erro=true;}
+  finally{
+   if(vez===sequencia&&!signal.aborted){
+    gravando=false;pintar();atualizar();
+    if(resultado)painel.querySelector('button.primary')?.focus();
+   }
+  }
+ }
+ function entrar(nova,nome){
+  if(pagina===nova)return;
+  const vez=++sequencia;
+  pagina=nova;titulo=nome;card=null;resultado=null;erro=false;gravando=false;
+  fechar();
+  if(!nova)return;
+  void window.desk.livrosQuizAbrir(id,nova).then(valor=>{
+   if(vez===sequencia&&!signal.aborted){card=valor;atualizar();}
+  }).catch(()=>{});
+ }
+ window.addEventListener(LANGUAGE_EVENT,()=>{
+  const atual=pagina;pagina=0;entrar(atual,titulo);
+ },{signal});
+ return {
+  entrar,fechar,
+  pronto:()=>!!card&&!resultado,
+  aberto:()=>!painel.hidden,
+  dispensar(){sequencia++;card=null;fechar();},
+  abrir(){
+   painel.hidden=false;pintar();atualizar();
+   painel.querySelector('button')?.focus();
+  },
+ };
+}

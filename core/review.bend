@@ -543,11 +543,23 @@ def noteNode(+cls: String, +label: String, +text: String) -> List<&2, V.ViewNode
     ])
   )
 
-def notesNode(+attempt: String, +difficulty: String) -> List<&2, V.ViewNode>:
+def attemptLabelFor(isBook: Bool) -> String:
+  match isBook:
+    case True{}:
+      M.msg("review.bookAnswer")
+    case False{}:
+      attemptLabel()
+
+def refAttemptLabel(ref: ReviewRef) -> String:
+  match ref:
+    case ReviewRef{_, _, path}:
+      attemptLabelFor(String.starts_with(path, "livro:"))
+
+def notesNode(+attempt: String, +difficulty: String, +ref: ReviewRef) -> List<&2, V.ViewNode>:
   V.viewWhen(
     Bool.or(Bool.not(blank(attempt)), Bool.not(blank(difficulty))),
     V.viewEl("div", [V.attrClass("review-notes")], V.viewJoin([
-      noteNode("review-attempt", attemptLabel(), attempt),
+      noteNode("review-attempt", refAttemptLabel(ref), attempt),
       noteNode("review-trouble", difficultyLabel(), difficulty)
     ]))
   )
@@ -580,7 +592,7 @@ def reviewCard(+e: ReviewEntry) -> V.ViewNode:
         [metaRow(ref, saved, warn)],
         [V.viewEl("h3", [V.attrClass("review-question")], [V.viewText(question)])],
         warnNode(warn),
-        notesNode(attempt, difficulty),
+        notesNode(attempt, difficulty, ref),
         [cardActions(id)]
       ]))
 

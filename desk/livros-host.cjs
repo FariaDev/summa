@@ -5,6 +5,7 @@ const {createReadStream}=require('node:fs');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
 const {criarLeituraHost,resumoLeitura}=require('./src/livros/leitura-host.cjs');
+const {readItems}=require('./review.cjs');
 
 async function sha256(arquivo) {
  const hash=createHash('sha256');
@@ -16,6 +17,7 @@ function resumo(dir,id,indice,capa) {
  return {id,titulo:indice.titulo,capa:'data:image/png;base64,'+capa.toString('base64'),paginas:indice.paginas,
   capitulos:indice.capitulos,blocos:indice.blocos.length,figuras:indice.figuras,semTexto:indice.semTexto.length,
   paginasRespostas:indice.paginasRespostas.length,origemSumario:indice.origemSumario,
+  noCaderno:readItems(path.dirname(path.dirname(dir)),'livro:'+id).length,
   ...resumoLeitura(dir,indice)};
 }
 

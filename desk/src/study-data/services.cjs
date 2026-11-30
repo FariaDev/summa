@@ -12,6 +12,8 @@ const free=require('../../free-workspaces.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const {message}=require('../i18n.mjs');
+const reviewScheduleCore=require('../generated/reviewschedule.core.js').default;
+const {wholeNat}=require('../bend-nat.mjs');
 
 const MAX_LISTED_MATERIALS=200;
 const sameFree=entry=>entry?.courseId===search.FREE_COURSE_ID?String(entry.freeSessionId||''):'';
@@ -46,6 +48,15 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   return stats.control(runtime(),{action:timer.startedAt&&timer.courseId===courseId?'resume':'start',courseId});
  };
  const syncReview=()=>{const opts=reviewOptions();schedule.sync(runtime(),{...opts,items:review.readItems(runtime(),opts.courseId)});return opts;};
+ const syncBookReviews=()=>review.bookGroups(runtime()).map(({courseId,items})=>{
+  const opts={...reviewOptions(),courseId,exists:ref=>review.bookReferenceExists(runtime(),ref),allowed:ref=>ref===courseId};
+  schedule.sync(runtime(),{...opts,items});
+  return opts;
+ });
+ function reviewScopeFor(id){
+  const course=syncReview();
+  return syncBookReviews().find(opts=>schedule.listItems(runtime(),opts).some(item=>item.active&&item.id===id))||course;
+ }
  return {
    /* Turno novo do aluno: libera o teto de SUGESTÕES de `salvar_nota` para a
       próxima rodada. O host chama a cada mensagem aceita do aluno; resultado
@@ -102,11 +113,20 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   reviewToday:()=>{
    const opts=syncReview();
    const courseName=courses().find(course=>course.id===opts.courseId)?.name;
-   return {items:schedule.dueItems(runtime(),opts),all:schedule.listItems(runtime(),opts).filter(item=>item.active),
-    summary:schedule.summary(runtime(),opts),errorPattern:schedule.errorPattern(runtime(),{...opts,courseName})};
+   const scopes=[opts,...syncBookReviews()];
+   const all=scopes.flatMap(one=>schedule.listItems(runtime(),one)).filter(item=>item.active)
+    .sort((a,b)=>a.due-b.due||a.question.localeCompare(b.question));
+   const items=all.filter(item=>item.dueNow);
+   const summary=scopes.reduce((total,one)=>{
+    const bucket=schedule.summary(runtime(),one);
+    for(const key of ['due','total','active','inactive','history'])total[key]+=bucket[key];
+    return total;
+   },{due:0,total:0,active:0,inactive:0,history:0});
+   return {items,all,summary:{...summary,dueLabel:reviewScheduleCore.dueCount(wholeNat(summary.due))},
+    errorPattern:schedule.errorPattern(runtime(),{...opts,courseName})};
   },
-  reviewGrade:payload=>schedule.grade(runtime(),{id:payload?.id,result:payload?.result,...syncReview()}),
-  reviewKind:payload=>schedule.amendKind(runtime(),{id:payload?.id,at:payload?.at,kind:payload?.kind,courseId:scope().courseId}),
+  reviewGrade:payload=>schedule.grade(runtime(),{id:payload?.id,result:payload?.result,...reviewScopeFor(payload?.id)}),
+  reviewKind:payload=>schedule.amendKind(runtime(),{id:payload?.id,at:payload?.at,kind:payload?.kind,courseId:reviewScopeFor(payload?.id).courseId}),
   statsSummary:payload=>stats.summary(runtime(),{period:payload?.period,start:payload?.start,end:payload?.end,courseId:payload?.courseId&&courses().some(c=>c.id===payload.courseId)?payload.courseId:''}),
   statsControl:payload=>stats.control(runtime(),{action:payload?.action,courseId:scope().courseId,by:'user'}),
   statsReset:payload=>stats.reset(runtime(),{confirm:payload?.confirm===true}),

@@ -7,12 +7,14 @@ import {createReviewGrading} from './review-grading.mjs';
 import {openRef} from './nav-loader.mjs';
 import {showUndoNotice,cancelUndoNotice} from './undo-deletion.mjs';
 import reviewCore from './generated/review.core.js';
-import {t,text as uiText,formatDate} from './ui-text.mjs';
+import {t,text as uiText} from './ui-text.mjs';
 import {message} from './i18n.mjs';
 import {flashMark,savedMark} from './icon-motion.mjs';
 import {reviewPrompt} from './review-prompts.mjs';
 import {showProposal,silenceProposal,finishProposal} from './review-proposal.mjs';
-import {toNat, wholeNat} from './bend-nat.mjs';
+import {toNat} from './bend-nat.mjs';
+import {abrirLivroDoCaderno} from './livros-estante.mjs';
+import {coreRef,entryOf} from './review-entry.mjs';
 
 /* ---------------------------------------------------------------------------
    Caderno de revisão (pedido 6): a aba que guarda o que o aluno quer revisar.
@@ -49,12 +51,6 @@ function openRefOf(){
  return {name:libraryName(panel.path),page:Math.max(1,Number(panel.page)||1),path:String(panel.path||'')};
 }
 
-/* O núcleo espera o registro posicional `ReviewRef` (a página é Nat). */
-function coreRef(ref){
- const source=ref||{};
- return {name:String(source.name||''),page:wholeNat(source.page,1),path:String(source.path||'')};
-}
-
 function coreItem(item){
  const source=item||{};
  return {
@@ -70,6 +66,7 @@ function coreItemPlain(item){
  return {
   question:String(item.question||''),
   attempt:String(item.attempt||''),
+  solution:String(item.solution||''),
   difficulty:String(item.difficulty||''),
   errorKind:String(item.errorKind||''),
   ref:{name:String(item.ref?.name||''),page:Number(item.ref?.page)||1,path:String(item.ref?.path||'')}
@@ -92,34 +89,6 @@ const grading=createReviewGrading({items:scheduleItems,select:selectReview,refre
  if(wasDue)board.done+=1;
  board.selected=selected;
 }});
-
-function savedLabel(at){
- const time=Number(at);
- if(!Number.isFinite(time)||time<=0)return '';
- const date=new Date(time);
- return formatDate(date,{day:'numeric',month:'short'});
-}
-
-function warnOf(state){
- if(state==='missing')return message('review.warn.missing');
- if(state==='outside')return message('review.warn.outside');
- return '';
-}
-
-function entryOf(item){
- return {
-  id:String(item.id||''),
-  question:String(item.question||''),
-  attempt:String(item.attempt||''),
-  difficulty:String(item.difficulty||''),
-  ref:coreRef(item.ref),
-  due:item.active!==false&&item.dueNow!==false,
-  when:String(item.nextLabel||message('review.when.today')),
-  saved:savedLabel(item.createdAt),
-  interval:wholeNat(item.interval),
-  warn:warnOf(item.refState)
- };
-}
 
 function scheduleItems(){
  if(board.data)return board.data.items;
@@ -188,6 +157,13 @@ export function drawReview(){
  refresh();
 }
 
+/** Atualiza a lista e a contagem depois de uma alteração vinda do leitor.
+ * @param {any[]} items @example applyReviewItems(items)
+ */
+export function applyReviewItems(items){
+ S.reviewItems=items;board.data=null;drawReview();
+}
+
 function selectReview(id){
  grading.accept();
  board.selected=String(id||'');
@@ -254,7 +230,9 @@ function usePrompt(id,kind){
 
 async function saveReview(payload){
  try{
-  const saved=await window.desk.reviewSave({...payload,courseId:S.currentCourseId});
+  const ref=(payload.key||payload.item)?.ref?.path;
+  const book=/^livro:[a-f0-9]{64}$/.test(ref||'')?ref:'';
+  const saved=await window.desk.reviewSave({...payload,courseId:book||S.currentCourseId});
   /* O `reviewSave` do host continua devolvendo array; a remoção com Desfazer
      responde `{items, undoToken, undoExpiresAt}` — as duas formas valem. */
   S.reviewItems=Array.isArray(saved)?saved:(Array.isArray(saved?.items)?saved.items:[]);
@@ -264,6 +242,7 @@ async function saveReview(payload){
    showUndoNotice({
     kind:'review',
     token:saved.undoToken,
+    reviewCourseId:book,
     expiresAt:saved.undoExpiresAt,
     scopeKey:String(S.currentCourseId||''),
     scopeNow:()=>String(S.currentCourseId||''),
@@ -322,7 +301,8 @@ function fillReviewDialog({mode='add',item,ref}={}){
    dialog._dirty.add('errorKind');
    const row=dialog.querySelector('.review-kind-chips');
    if(row)selectErrorKind(row,tag);
-  }
+  },
+  mode==='edit'&&source.solution?String(source.solution):null
  );
  return dialog;
 }
@@ -411,9 +391,11 @@ $('#review-dialog')?.addEventListener('input',event=>{
 });
 
 function formItem(dialog){
+ const solution=dialog.querySelector('#review-solution')?.value;
  return {
   question:String(dialog.querySelector('#review-question')?.value||''),
   attempt:String(dialog.querySelector('#review-attempt')?.value||''),
+  ...(solution!==undefined?{solution}:{}),
   difficulty:String(dialog.querySelector('#review-difficulty')?.value||''),
   errorKind:String(dialog.querySelector('.review-kind-chip[aria-pressed=true]')?.getAttribute('data-kind')||''),
   ref:dialog._ref||openRefOf()
@@ -457,6 +439,8 @@ const reviewHandlers={
  OpenReviewRef:event=>{
   const button=event.currentTarget;
   closeTab();
+  const book=/^livro:([a-f0-9]{64})$/.exec(button.dataset.path||'');
+  if(book){markCourseTab('/livros');abrirLivroDoCaderno(book[1],Number(button.dataset.page)||1);return;}
   openRef(button.dataset.name||'',Number(button.dataset.page)||1,button.dataset.path||'').catch(error=>toast(error.message));
  }
 };

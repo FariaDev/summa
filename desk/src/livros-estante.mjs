@@ -21,11 +21,11 @@ function voltarEstante(){
  void atualizarEstante();
 }
 
-function ler(id){
+function ler(id,pagina=0){
  const painel=shelf(),box=grid();
  if(!(painel instanceof HTMLElement)||!(box instanceof HTMLElement)||fecharLeitor)return;
  box.hidden=true;
- fecharLeitor=abrirLeitor(painel,id,{voltar:voltarEstante,erro:()=>{
+ fecharLeitor=abrirLeitor(painel,id,{pagina,voltar:voltarEstante,erro:()=>{
   falha='livros.erroLeitor';voltarEstante();pintar();
  }});
 }
@@ -72,7 +72,7 @@ function cartao(livro) {
  corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
  const rodape=elemento('div','livros-card-rodape');
  const continuar=botao(t('livros.continuar'),()=>ler(livro.id),'primary');
- rodape.append(continuar,elemento('span','',t('livros.caderno',{count:0})));
+ rodape.append(continuar,elemento('span','',t('livros.caderno',{count:formatNumber(livro.noCaderno??0)})));
  card.append(capa,corpo,rodape);
  return card;
 }
@@ -183,6 +183,16 @@ export function abrirEstante() {
  painel.hidden=false;
  pintar();
  void atualizarEstante();
+}
+
+/**
+ * Abre a referência do Caderno no leitor do livro, sem mudar o limite lido.
+ * @param {string} id @param {number} pagina
+ * @example abrirLivroDoCaderno(id, 6);
+ */
+export function abrirLivroDoCaderno(id,pagina){
+ abrirEstante();
+ ler(id,pagina);
 }
 
 /** Oculta a estante sem interromper uma importação. */

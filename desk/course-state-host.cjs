@@ -140,7 +140,10 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
  /* Uma referência ausente continua visível: a questão e a tentativa ainda
     pertencem ao caderno, mesmo quando o PDF mudou de lugar. */
  function reviewPayload(){
-  return review.annotateVisibility(review.readItems(runtime,live.courseId),allowed);
+  const course=live.courseId===FREE_ID?[]:review.annotateVisibility(review.readItems(runtime,live.courseId),allowed);
+  const books=review.bookGroups(runtime).flatMap(group=>group.items.map(item=>({...item,
+   refState:review.bookReferenceExists(runtime,group.courseId)?'ok':'missing'})));
+  return [...course,...books];
  }
  function bookmarksPayload(){
   return bookmarks.readBookmarks(runtime,live.courseId).filter(item=>allowed.has(item.path));
@@ -208,7 +211,7 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
       não há matéria, então o cartão e os favoritos ficam vazios. */
    resume:freeActive?null:resumePayload(),
    bookmarks:freeActive?[]:bookmarksPayload(),
-   review:freeActive?[]:reviewPayload(),
+   review:reviewPayload(),
    config:cfg,
    preferred:freeActive?[]:(pickPdfs(library,cfg.desk.panels)||[]).map(p=>p?.path||null),
    needsSetup:needsSetup(live.config,live.courses),

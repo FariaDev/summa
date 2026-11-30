@@ -36,6 +36,9 @@ function parseDraft(text,ref){
  return item;
 }
 function generateReviewDraft({bridge,context,ref,signal,timeoutMs=30000}){
+ return collectDraftResponse({bridge,context,signal,timeoutMs,parse:text=>parseDraft(text,ref)});
+}
+function collectDraftResponse({bridge,context,signal,timeoutMs=30000,parse}){
  return new Promise((resolve,reject)=>{
   let text='',done=false;
   const finish=(error,value)=>{
@@ -59,7 +62,7 @@ function generateReviewDraft({bridge,context,ref,signal,timeoutMs=30000}){
    // Drafts never retry in the background or run interactive extensions.
    if(e.type==='auto_retry_start'||e.type==='extension_ui_request')return finish(Error(message('review.error.retry')));
    if(e.type==='agent_settled'){
-    try{finish(null,parseDraft(text,ref));}catch(error){finish(error);}
+    try{finish(null,parse(text));}catch(error){finish(error);}
    }
   };
   const timer=setTimeout(()=>finish(Error(message('review.error.timeout'))),timeoutMs);
@@ -69,4 +72,4 @@ function generateReviewDraft({bridge,context,ref,signal,timeoutMs=30000}){
   catch(error){finish(error);}
  });
 }
-module.exports={DRAFT_PROMPT,draftPrompt,draftContext,parseDraft,generateReviewDraft};
+module.exports={DRAFT_PROMPT,draftPrompt,draftContext,parseDraft,generateReviewDraft,collectDraftResponse};

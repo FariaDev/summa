@@ -1168,10 +1168,21 @@ function $warnNode(_warn_0) {
 function $noteNode(_cls_0, _label_0, _text_0) {
   return $view_viewWhen($$Bool_not($$blank(_text_0)), $$view_viewEl("div", { $: "Con", head: $$view_attrClass("review-note"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("review-note-label"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_label_0), tail: { $: "Nil" } }), tail: { $: "Con", head: $$view_viewEl("p", { $: "Con", head: $$view_attrClass(_cls_0), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_text_0), tail: { $: "Nil" } }), tail: { $: "Nil" } } }));
 }
-function $notesNode(_attempt_0, _difficulty_0) {
+function $attemptLabelFor(_isBook_0) {
+  if (_isBook_0) {
+    return $msg_msg("review.bookAnswer");
+  } else {
+    return $attemptLabel();
+  }
+}
+function $refAttemptLabel(_ref_0) {
+  const _path_0 = _ref_0["path"];
+  return $attemptLabelFor($$String_starts_with(_path_0, "livro:"));
+}
+function $notesNode(_attempt_0, _difficulty_0, _ref_0) {
   const _x_0 = $$Bool_not($$blank(_attempt_0));
   const _x_1 = $$Bool_not($$blank(_difficulty_0));
-  return $view_viewWhen(_x_0 || _x_1, $$view_viewEl("div", { $: "Con", head: $$view_attrClass("review-notes"), tail: { $: "Nil" } }, $$view_viewJoin({ $: "Con", head: $$noteNode("review-attempt", $$attemptLabel(), _attempt_0), tail: { $: "Con", head: $$noteNode("review-trouble", $$difficultyLabel(), _difficulty_0), tail: { $: "Nil" } } })));
+  return $view_viewWhen(_x_0 || _x_1, $$view_viewEl("div", { $: "Con", head: $$view_attrClass("review-notes"), tail: { $: "Nil" } }, $$view_viewJoin({ $: "Con", head: $$noteNode("review-attempt", $$refAttemptLabel(_ref_0), _attempt_0), tail: { $: "Con", head: $$noteNode("review-trouble", $$difficultyLabel(), _difficulty_0), tail: { $: "Nil" } } })));
 }
 function $cardButton(_id_0, _cls_0, _label_0, _title_0) {
   return $view_viewEl("button", { $: "Con", head: $$view_attrType("button"), tail: { $: "Con", head: $$view_attrClass(_cls_0), tail: { $: "Con", head: $$view_attrData("id", _id_0), tail: { $: "Con", head: $$view_attrTitle(_title_0), tail: { $: "Con", head: $$view_attrAria("label", _title_0), tail: { $: "Nil" } } } } } }, { $: "Con", head: $$view_viewText(_label_0), tail: { $: "Nil" } });
@@ -1187,7 +1198,7 @@ function $reviewCard(_e_0) {
   const _ref_0 = _e_0["ref"];
   const _saved_0 = _e_0["saved"];
   const _warn_0 = _e_0["warn"];
-  return $view_viewEl("article", $$view_attrJoin({ $: "Con", head: { $: "Con", head: $$view_attrClass("review-item review-card"), tail: { $: "Nil" } }, tail: { $: "Con", head: { $: "Con", head: $$view_attrData("id", _id_0), tail: { $: "Nil" } }, tail: { $: "Nil" } } }), $$view_viewJoin({ $: "Con", head: { $: "Con", head: $$metaRow(_ref_0, _saved_0, _warn_0), tail: { $: "Nil" } }, tail: { $: "Con", head: { $: "Con", head: $$view_viewEl("h3", { $: "Con", head: $$view_attrClass("review-question"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_question_0), tail: { $: "Nil" } }), tail: { $: "Nil" } }, tail: { $: "Con", head: $$warnNode(_warn_0), tail: { $: "Con", head: $$notesNode(_attempt_0, _difficulty_0), tail: { $: "Con", head: { $: "Con", head: $$cardActions(_id_0), tail: { $: "Nil" } }, tail: { $: "Nil" } } } } } }));
+  return $view_viewEl("article", $$view_attrJoin({ $: "Con", head: { $: "Con", head: $$view_attrClass("review-item review-card"), tail: { $: "Nil" } }, tail: { $: "Con", head: { $: "Con", head: $$view_attrData("id", _id_0), tail: { $: "Nil" } }, tail: { $: "Nil" } } }), $$view_viewJoin({ $: "Con", head: { $: "Con", head: $$metaRow(_ref_0, _saved_0, _warn_0), tail: { $: "Nil" } }, tail: { $: "Con", head: { $: "Con", head: $$view_viewEl("h3", { $: "Con", head: $$view_attrClass("review-question"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_question_0), tail: { $: "Nil" } }), tail: { $: "Nil" } }, tail: { $: "Con", head: $$warnNode(_warn_0), tail: { $: "Con", head: $$notesNode(_attempt_0, _difficulty_0, _ref_0), tail: { $: "Con", head: { $: "Con", head: $$cardActions(_id_0), tail: { $: "Nil" } }, tail: { $: "Nil" } } } } } }));
 }
 function $progressNode(_shown_0, _total_0) {
   return $view_viewEl("div", { $: "Con", head: $$view_attrClass("review-progress"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("review-kicker"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText($$todayKicker()), tail: { $: "Nil" } }), tail: { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("review-position"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText($$progressText(_shown_0, _total_0)), tail: { $: "Nil" } }), tail: { $: "Con", head: $$view_viewEl("progress", { $: "Con", head: $$view_attrClass("review-bar-track"), tail: { $: "Con", head: $$view_attr("max", $$Nat_show(_total_0)), tail: { $: "Con", head: $$view_attr("value", $$Nat_show(_shown_0)), tail: { $: "Con", head: $$view_attrAria("label", $$progressText(_shown_0, _total_0)), tail: { $: "Nil" } } } } }, { $: "Nil" }), tail: { $: "Nil" } } } });
@@ -1787,7 +1798,8 @@ var $$msg_msg1 = $msg_msg1;
 var $$refNodeWhen = $refNodeWhen;
 var $$savedNode = $savedNode;
 var $$view_viewJoin = $view_viewJoin;
-var $$attemptLabel = $attemptLabel;
+var $$String_starts_with = $String_starts_with;
+var $$refAttemptLabel = $refAttemptLabel;
 var $$noteNode = $noteNode;
 var $$difficultyLabel = $difficultyLabel;
 var $$redoLabel = $redoLabel;
@@ -1837,6 +1849,7 @@ var $$countLine = $countLine;
 var $$closeLabel = $closeLabel;
 var $$view_attrOn = $view_attrOn;
 var $$questionLabel = $questionLabel;
+var $$attemptLabel = $attemptLabel;
 var $$cancelLabel = $cancelLabel;
 var $$saveLabel = $saveLabel;
 var $$dialogTitle = $dialogTitle;
@@ -2079,7 +2092,9 @@ var review_default = {
   metaRow: run_lib((a0, a1, a2) => run_loop($metaRow(a0, str_in(a1), str_in(a2))), 3),
   warnNode: run_lib((a0) => run_loop($warnNode(str_in(a0))), 1),
   noteNode: run_lib((a0, a1, a2) => run_loop($noteNode(str_in(a0), str_in(a1), str_in(a2))), 3),
-  notesNode: run_lib((a0, a1) => run_loop($notesNode(str_in(a0), str_in(a1))), 2),
+  attemptLabelFor: run_lib((a0) => str_out(run_loop($attemptLabelFor(a0))), 1),
+  refAttemptLabel: run_lib((a0) => str_out(run_loop($refAttemptLabel(a0))), 1),
+  notesNode: run_lib((a0, a1, a2) => run_loop($notesNode(str_in(a0), str_in(a1), a2)), 3),
   cardButton: run_lib((a0, a1, a2, a3) => run_loop($cardButton(str_in(a0), str_in(a1), str_in(a2), str_in(a3))), 4),
   cardActions: run_lib((a0) => run_loop($cardActions(str_in(a0))), 1),
   reviewCard: run_lib((a0) => run_loop($reviewCard(a0)), 1),

@@ -44,6 +44,27 @@ law ponto_nao_recua_pagina:
 law ponto_nao_recua_passo:
   {L.avancar(L.Ponto{6, 2}, L.Ponto{6, 1}) == L.Ponto{6, 2} : L.Ponto}
 
+# Lei 5: só a pergunta pendente limita o avanço; erro e pulo vão ao Caderno.
+law pergunta_pendente_para_no_fim:
+  for fim: L.Ponto
+  for alvo: L.Ponto
+  for h: {L.depois(alvo, fim) == True{} : Bool}
+  {L.revelarNaSecao(True{}, fim, alvo) == fim : L.Ponto}
+
+law pergunta_resolvida_libera:
+  for fim: L.Ponto
+  for alvo: L.Ponto
+  {L.revelarNaSecao(False{}, fim, alvo) == alvo : L.Ponto}
+
+law erro_vai_ao_caderno:
+  {L.revisaSecao(L.Secao.Erro{}) == True{} : Bool}
+
+law pulo_vai_ao_caderno:
+  {L.revisaSecao(L.Secao.Pulo{}) == True{} : Bool}
+
+law acerto_nao_vai_ao_caderno:
+  {L.revisaSecao(L.Secao.Acerto{}) == False{} : Bool}
+
 # Lei 6: o chip usa o ponto exibido, não o ponto máximo lido.
 law chip_leva_ponto_exibido:
   for exibido: L.Ponto

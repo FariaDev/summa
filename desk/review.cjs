@@ -40,6 +40,12 @@ const MAX_STORED_BYTES = 1024 * 1024;
 const MAX_KEY = 120;
 const NIL = {$: 'Nil'};
 
+class ReviewStoreFullError extends Error {
+  constructor() {
+    super(message('review.error.storeTooBig'));
+  }
+}
+
 const fileOf = (runtime) => path.join(runtime, FILENAME);
 const {isPlainObject} = require('./plain-object.cjs');
 const coreList = (items) => items.reduceRight((tail, head) => ({$: 'Con', head, tail}), NIL);
@@ -56,6 +62,7 @@ const coreLimit = () => Number(reviewCore.maxItems());
 const coreItemOf = (one) => ({
   question: one.question,
   attempt: one.attempt,
+  solution: one.solution,
   difficulty: one.difficulty,
   ref: {name: one.ref.name, page: wholeNat(one.ref.page), path: one.ref.path},
   errorKind: kindCore.kindFromTag(one.errorKind),
@@ -80,9 +87,12 @@ function normalizeOne(raw) {
     kindCore.kindFromTag(typeof source.errorKind === 'string' ? source.errorKind : '')
   );
   if (!reviewCore.keepItem(item)) return null;
+  const solution = item.ref.path.startsWith('livro:') && typeof source.solution === 'string'
+    ? reviewCore.fitAttempt(source.solution) : '';
   return {
     question: item.question,
     attempt: item.attempt,
+    ...(solution ? {solution} : {}),
     difficulty: item.difficulty,
     ref: {name: item.ref.name, page: Number(item.ref.page), path: item.ref.path},
     errorKind: kindCore.kindTag(item.errorKind),
@@ -121,16 +131,38 @@ function readItems(runtime, courseId) {
   return normalizeList(store[keyOf(courseId)]);
 }
 
+const isBookKey = key => typeof key === 'string' && /^livro:[a-f0-9]{64}$/.test(key);
+
+/** Lê os itens de livro sem misturá-los aos arquivos de nenhuma matéria.
+ * @param {string} runtime @example bookGroups(runtime)
+ */
+function bookGroups(runtime) {
+  return Object.entries(readStore(runtime)).filter(([key]) => isBookKey(key))
+    .map(([courseId, list]) => ({courseId, items: normalizeList(list).filter(item => item.ref.path === courseId)}));
+}
+
+/** @param {string} runtime @param {string} key @example bookReferenceExists(runtime, key) */
+function bookReferenceExists(runtime, key) {
+  if (!isBookKey(key)) return false;
+  const dir = path.join(runtime, 'livros', key.slice(6));
+  try {
+    return fs.lstatSync(dir).isDirectory() && fs.lstatSync(path.join(dir, 'livro.pdf')).isFile()
+      && fs.lstatSync(path.join(dir, 'indice.json')).isFile();
+  } catch { return false; }
+}
+
 function writeItems(runtime, courseId, items) {
   const store = readStore(runtime);
   const key = keyOf(courseId);
   const list = normalizeList(items);
   if (list.length) store[key] = list;
   else delete store[key];
+  const text = `${JSON.stringify(store, null, 1)}\n`;
+  if (Buffer.byteLength(text) > MAX_STORED_BYTES) throw new ReviewStoreFullError();
   const file = fileOf(runtime);
   fs.mkdirSync(path.dirname(file), {recursive: true});
   const temporary = `${file}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(store, null, 1)}\n`, 'utf8');
+  fs.writeFileSync(temporary, text, 'utf8');
   fs.renameSync(temporary, file);
   return list;
 }
@@ -149,7 +181,11 @@ function reviewSave(runtime, {courseId, mode, item, key} = {}) {
   if (mode === 'remove') {
     if (target) next = coreArray(reviewCore.removeSame(coreItemsOf(current), coreItemOf(target)));
   } else if (mode === 'edit') {
-    next = coreArray(reviewCore.replaceSame(coreItemsOf(current), coreItemOf(target), coreItemOf(source)));
+    if (isBookKey(courseId) && Object.hasOwn(item || {}, 'solution') && !source?.solution) {
+      throw new Error(message('review.error.solutionRequired'));
+    }
+    const solution = source?.solution || current.find((one) => sameIdentity(one, target))?.solution;
+    next = coreArray(reviewCore.replaceSame(coreItemsOf(current), coreItemOf(target), coreItemOf({...source, solution})));
   } else if (source) {
     next = coreArray(reviewCore.addItem(coreItemsOf(current), coreItemOf(source)));
   }
@@ -270,4 +306,5 @@ function reviewUndo(runtime, {courseId, conversation='', token, authorized=()=>t
   return {ok: true, restored: merged.restored, items};
 }
 
-module.exports = {FILENAME, readItems, writeItems, reviewSave, normalizeOne, annotateVisibility, reviewRemoveWithUndo, reviewUndo};
+module.exports = {FILENAME, readItems, writeItems, reviewSave, normalizeOne, annotateVisibility, reviewRemoveWithUndo, reviewUndo,
+  isBookKey, bookGroups, bookReferenceExists, ReviewStoreFullError};

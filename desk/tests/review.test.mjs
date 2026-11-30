@@ -51,6 +51,33 @@ test('sem arquivo não há itens e nada é criado na leitura', () => {
   });
 });
 
+test('recusa salvar acima do teto em bytes sem perder itens de outras matérias', () => {
+  withRuntime((runtime) => {
+    const cap = 1024 * 1024;
+    const entry = (n) => review.normalizeOne(item(`Questão ${n}`, {
+      attempt: '界'.repeat(400),
+      difficulty: '界'.repeat(240),
+      ref: {name: 'Livro', page: 3, path: '/' + '界'.repeat(1023)},
+    }));
+    const store = {A: [], B: []};
+    const serialize = () => JSON.stringify(store, null, 1) + '\n';
+    for (const list of Object.values(store)) {
+      for (let n = 0; n < 200; n++) {
+        list.push(entry(n));
+        if (Buffer.byteLength(serialize()) <= cap) continue;
+        list.pop();
+        break;
+      }
+    }
+    const before = serialize();
+    writeFileSync(fileOf(runtime), before);
+    assert.throws(() => review.reviewSave(runtime, {courseId: 'C', mode: 'add', item: entry(999)}));
+    assert.equal(readFileSync(fileOf(runtime), 'utf8'), before);
+    assert.equal(review.readItems(runtime, 'A').length, store.A.length);
+    assert.equal(review.readItems(runtime, 'B').length, store.B.length);
+  });
+});
+
 test('guardar apara os textos e levanta a página para 1', () => {
   withRuntime((runtime) => {
     const saved = review.reviewSave(runtime, {

@@ -145,6 +145,7 @@ function normalizeItem(raw) {
     id: textOf(source.id, MAX_ID),
     question: textOf(source.question, MAX_QUESTION),
     attempt: textOf(source.attempt, MAX_ATTEMPT),
+    ...(typeof source.solution === 'string' && source.solution ? {solution: textOf(source.solution, MAX_ATTEMPT)} : {}),
     difficulty: textOf(source.difficulty, MAX_DIFFICULTY),
     errorKind: kindCore.kindTag(kindOf(source.errorKind)),
     ref: normalizeRef(source.ref),
@@ -265,6 +266,7 @@ function itemFromChecklist(one, at, today) {
     id: stableId({...source, ref}),
     question: source.question,
     attempt: source.attempt,
+    solution: source.solution,
     difficulty: source.difficulty,
     errorKind: source.errorKind,
     ref,
@@ -278,8 +280,7 @@ function itemFromChecklist(one, at, today) {
     updatedAt: at,
     active: true,
   });
-  if (!item.question.trim()) return null;
-  return item;
+  return item.question.trim() ? item : null;
 }
 
 /* Sincroniza a agenda com o caderno: cria o que falta (vencendo hoje), marca o
@@ -300,8 +301,8 @@ function sync(runtime, options = {}) {
     if (byId.has(item.id)) {
       /* O caderno manda no texto; a agenda manda nas datas. */
       const current = byId.get(item.id);
-      const {question, attempt, difficulty, ref, errorKind, active} = item;
-      const checklist = {question, attempt, difficulty, ref, errorKind, active};
+      const {question, attempt, solution, difficulty, ref, errorKind, active} = item;
+      const checklist = {question, attempt, solution, difficulty, ref, errorKind, active};
       if (Object.entries(checklist).some(([key, value]) => JSON.stringify(current[key]) !== JSON.stringify(value))) {
         Object.assign(current, checklist, {updatedAt: at});
         changed = true;
