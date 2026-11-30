@@ -3,7 +3,8 @@
    larga em vez de parar em 960px, e a estante centra os livros com o "Adicionar
    livro" do tamanho de uma capa. Mede em 900 e 1440: 1920 não cabe na tela
    padrão do xvfb-run, e 1440 já passa dos tetos antigos (960px e a grade de
-   1040px com o livro à esquerda). */
+   1040px com o livro à esquerda). O leitor tem 620px de piso e, numa janela
+   alta, cresce até a página caber inteira na altura. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -113,5 +114,19 @@ await withArtifacts('responsividade-ui-estante', async ctx => {
     assert.ok(Math.abs(m.add - m.capa) <= 4 && m.add < m.card, `a ${w}px o "Adicionar livro" deve ter a altura de uma capa: ${JSON.stringify(m)}`);
     await reviewShot(page, out, `estante-${w}.png`);
   }
-  console.log('responsividade-ui: PASS — estante centrada e "Adicionar livro" do tamanho de uma capa em 900 e 1440.');
+  await page.getByRole('button', {name: 'Continuar'}).click();
+  await page.locator('.livros-folha canvas').waitFor();
+  const medirFolha = () => page.evaluate(() => {
+    const vista = document.querySelector('.livros-vista'), folha = document.querySelector('.livros-folha').getBoundingClientRect();
+    return {w: folha.width, h: folha.height, vistaW: vista.clientWidth - 64, vistaH: vista.clientHeight - 48};
+  });
+  await resizeWindow(app, page, 1440, 900, {content: true});
+  const baixa = await medirFolha();
+  assert.ok(Math.abs(baixa.w - 620) <= 1, `a 1440×900 a página fica nos 620px de piso: ${JSON.stringify(baixa)}`);
+  await resizeWindow(app, page, 1280, 1400, {content: true});
+  const alta = await medirFolha();
+  assert.ok(alta.w > 640, `numa janela alta a página deve crescer além dos 620px: ${JSON.stringify(alta)}`);
+  assert.ok(alta.h <= alta.vistaH + 1 || alta.w >= alta.vistaW - 1, `a página que cresce deve caber na altura da vista: ${JSON.stringify(alta)}`);
+  await reviewShot(page, out, 'leitor-alto.png');
+  console.log('responsividade-ui: PASS — estante centrada e "Adicionar livro" do tamanho de uma capa em 900 e 1440; a página do leitor cresce até a altura da vista.');
 });
