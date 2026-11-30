@@ -71,6 +71,20 @@ await withArtifacts('composer-latex',async ctx=>{
  assert.deepEqual((await formulas(page)).map(formula=>formula.display),[false,false,false,true,true],'$$ e \\[ desenham em bloco');
  await shot(page,'varias-formulas.png');
 
+ const aligned='$$\\begin{aligned}\na&=b+c\\\\\nd&=e+f\n\\end{aligned}$$';
+ const wide=`$$${'x+y+'.repeat(80)}z$$`;
+ await field.fill(`Aligned equation:\n${aligned}\n${wide}\nContinue typing.`);
+ await waitLabels(page,[aligned,wide],'as fórmulas curtas e largas desenharem');
+ await page.evaluate(()=>document.fonts.ready.then(()=>{}));
+ const displays=page.locator('#composer-field .composer-math-display');
+ const shortMath=await displays.first().evaluate(node=>({width:node.clientWidth,scrollWidth:node.scrollWidth}));
+ assert.ok(shortMath.scrollWidth<=shortMath.width,`aligned curto cabe sem rolagem (${shortMath.scrollWidth} > ${shortMath.width})`);
+ const wideMathScrolls=await displays.last().evaluate(node=>[node,node.closest('.cm-scroller')].some(box=>{
+  box.scrollLeft=box.scrollWidth;
+  return box.scrollWidth>box.clientWidth&&box.scrollLeft>0;
+ }));
+ assert.ok(wideMathScrolls,'fórmula larga ainda rola na horizontal');
+
  await field.fill('');
  await page.keyboard.type('linha um');
  await page.keyboard.press('Shift+Enter');

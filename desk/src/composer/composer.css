@@ -218,7 +218,7 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .composer-math{cursor:text;border-radius:var(--r-sm)}
 .composer-math:hover{background:var(--hover)}
 .composer-math-display{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
-.composer-math-display .katex-display{margin:0}
+.composer-math-display .katex-display{margin:0;padding-inline-end:var(--space-1)}
 /* Foco do campo na janela solta: igual ao da Mesa — só a linha de cima do
    compositor pinta (`:is(#composer,#sidechat-composer):focus-within`, acima), sem
    anel de 2px em volta do campo, que existia só na filha. */
