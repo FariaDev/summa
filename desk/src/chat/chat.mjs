@@ -354,7 +354,7 @@ export async function send(text,images,options={}){
   if(fromComposer&&composerText()===text)setComposerText('');
   const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,...(pieceAsk?{pieceAsk}:{}),attemptId},{text,image:attachedImages.length>0});
   if(result?.sent===false){knownNotSent=result.retryable===true;throw Error(result.error||uiMessage('send.refused'));}
-  if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);if(pieceAsk)clearPieceAsk();}
+  if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);if(pieceAsk)clearPieceAsk(pieceAsk);}
   /* `streaming` só libera o composer quando o Pi DISSE que não está no turno.
      Estado desconhecido (a leitura falhou depois do aceite) NÃO é envio falho:
      o item sai da fila e o aviso aparece — quem fecha o turno, nesse caso, são

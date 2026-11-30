@@ -83,8 +83,16 @@ await withArtifacts('quadro-perguntar-ui', async ctx => {
   await piece.waitForFunction(() => document.querySelector('[role="slider"]').getAttribute('aria-valuenow') === '4');
   console.log('quadro-perguntar-ui: PASS — o link mesa-peca: da resposta leva a peça ao passo 4.');
 
-  /* Teto de 50 pedidos por montagem: gasta o desta para provar que reabrir zera. */
-  for (let n = 0; n < 50; n += 1) await piece.getByRole('button', {name: 'Perguntar aqui'}).press('Enter');
+  /* Teto de 50 pedidos por montagem: gasta o desta para provar que reabrir zera.
+     Cada pedido aceito leva o foco ao campo; sem esperar por isso, o foco chega
+     atrasado bem no Enter seguinte e o Enter envia o rascunho (#317). Esta
+     montagem já fez 2 pedidos (Perguntar aqui e E se…). */
+  const askedBefore = 2;
+  for (let n = 0; n < 50; n += 1) {
+    await piece.getByRole('button', {name: 'Perguntar aqui'}).press('Enter');
+    if (askedBefore + n + 1 <= 50) await page.waitForFunction(() => document.activeElement === document.querySelector('#prompt'));
+  }
+  assert.equal(await page.locator('#messages .message.user').count(), sentBefore, 'gastar o teto não envia nada');
   /* Peça parada (como a da matéria reaberta): o link monta de novo e leva ao passo. */
   await card.locator('[data-act="stop"]').evaluate(button => button.click());
   await page.locator('.activity-card[data-state="stopped"]').filter({hasText: arvore.title}).waitFor();
