@@ -206,6 +206,9 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
    if(!found?.spec?.peca)throw new ActivityStoreError('MISSING',invalidValue('pecaId',pecaId,'peça do Quadro nesta conversa'));
    spec=found.spec;
   }
+  const declared=spec?.peca?.entradas&&typeof spec.peca.entradas==='object'?spec.peca.entradas:{};
+  const unknown=Object.keys(entradas||{}).filter(key=>!Object.hasOwn(declared,key));
+  if(unknown.length)throw new ActivityStoreError('BAD_INPUT',invalidValue('entradas',unknown[0],Object.keys(declared).join(' | ')||'sem entradas'));
   const result=await inspectPiece(spec,{entradas,theme,width,capture:true});
   return {...result,...(pecaId?{pecaId}:{})};
  }

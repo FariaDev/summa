@@ -250,3 +250,17 @@ test('pintarFolha desenha a pilha de chamadas nos quadros-chave', () => {
   const textos = texto(root);
   assert.ok(textos.includes('chamadas') && textos.includes('fib(2)') && textos.includes('fib(1)'), 'pilha deve aparecer nos quadros-chave');
 });
+
+test('viewPiece rejeita entrada não declarada na peça em vez de ignorar', async () => {
+  const {createActivityHost} = require('../activity-host.cjs');
+  let called = false;
+  const host = createActivityHost({
+    store: {list: () => [], read: () => null, publish: () => ({}), stateGet: () => null, stateSave: () => ({})},
+    inspectPiece: async () => { called = true; return {passos: 1, avisos: [], bloqueante: false, quadros: []}; },
+  });
+  await assert.rejects(
+    () => host.viewPiece({conversationId: 'c1'}, {peca: {...baseDef, roteiro: 'k => { k.linha(1, "ok"); }'}, entradas: {desconhecida: '99'}}),
+    /desconhecida.*alvo/
+  );
+  assert.equal(called, false);
+});
