@@ -1263,7 +1263,7 @@
   "quadro.roteiro.naoDeterminista": "two recordings differed for the same inputs",
   "quadro.roteiro.avisoSemNota": "step without a note",
   "quadro.roteiro.avisoNotaLonga": "note has {encontrado} characters; limit is {limite}",
-  "quadro.roteiro.avisoLinhaFora": "line outside the code; code spans lines 1 to {limite}",
+  "quadro.roteiro.avisoLinhaFora": "line {encontrado} outside the code; code spans lines 1 to {limite}",
   "quadro.roteiro.avisoPassoIgual": "step is identical to the previous one; advancing changes nothing",
   "quadro.roteiro.avisoVetor": "array has {encontrado} cells; the board reads well up to {limite}",
   "quadro.roteiro.avisoArvoreNiveis": "tree has {encontrado} levels; the board reads well up to {limite}",

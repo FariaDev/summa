@@ -1263,7 +1263,7 @@
   "quadro.roteiro.naoDeterminista": "duas gravações com as mesmas entradas ficaram diferentes",
   "quadro.roteiro.avisoSemNota": "passo sem nota",
   "quadro.roteiro.avisoNotaLonga": "nota com {encontrado} caracteres; o limite é {limite}",
-  "quadro.roteiro.avisoLinhaFora": "linha fora do código; o código vai de 1 a {limite}",
+  "quadro.roteiro.avisoLinhaFora": "linha {encontrado} fora do código; o código vai de 1 a {limite}",
   "quadro.roteiro.avisoPassoIgual": "passo igual ao anterior; o aluno avança e nada muda",
   "quadro.roteiro.avisoVetor": "vetor com {encontrado} células; o quadro lê bem até {limite}",
   "quadro.roteiro.avisoArvoreNiveis": "árvore com {encontrado} níveis; o quadro lê bem até {limite}",

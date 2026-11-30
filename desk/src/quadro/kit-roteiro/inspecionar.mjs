@@ -44,7 +44,7 @@ export function inspecionar(gravar, medirArvore, textos, mensagem) {
     adicionar('notaLonga', mensagem('avisoNotaLonga', {encontrado: maxNota, limite: LIMITE.nota}), maxNota, LIMITE.nota, passos(f => f.nota.length > LIMITE.nota));
     const fora = passos(f => !(Number.isInteger(f.linha) && f.linha >= 1 && f.linha <= def.codigo.length));
     if (fora.length) {
-      avisos.push({codigo: 'linhaFora', texto: mensagem('avisoLinhaFora', {limite: def.codigo.length}), encontrado: fr[fora[0]].linha, limite: def.codigo.length, passos: fora, bloqueante: true});
+      avisos.push({codigo: 'linhaFora', texto: mensagem('avisoLinhaFora', {encontrado: fr[fora[0]].linha, limite: def.codigo.length}), encontrado: fr[fora[0]].linha, limite: def.codigo.length, passos: fora, bloqueante: true});
     }
     const framesJson = fr.map(serializar);
     adicionar('passoIgual', textos.avisoPassoIgual, null, null, passos((_f, i) => i > 0 && framesJson[i] === framesJson[i - 1]));
