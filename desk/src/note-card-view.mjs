@@ -29,7 +29,7 @@ function button(label, className, action, {disabled = false, key = ''} = {}) {
 /**
  * Cria o cartão de uma nota sugerida.
  * @param {Record<string, any>} card cartão público (`kind: 'note'`)
- * @param {{noteSave?: Function, dismiss?: Function}} api
+ * @param {{noteSave?: Function, dismiss?: Function, openNote?: Function, canOpenNote?:()=>boolean}} api
  * @returns {HTMLElement}
  * @example const el = noteCardElement(card, {noteSave: (id) => window.desk.noteCardSave({id})});
  */
@@ -83,7 +83,13 @@ export function noteCardElement(card, api) {
     parts.push(node('pre', 'note-content', String(state.card.content || '')));
     const status = statusOf(state.card);
     if (status === 'saved') {
-      parts.push(node('p', 'quiz-sent note-status', t('note.saved', {rel: state.card.saved?.rel || 'Notas/'})));
+      const rel = state.card.saved?.rel;
+      const saved = node('p', 'quiz-sent note-status', t('note.saved', {rel: rel || 'Notas/'}));
+      const openNote = api.openNote;
+      if (rel && openNote && api.canOpenNote?.()) {
+        saved.append(' ', button(t('notebook.openFromCard'), 'note-open-notebook', () => openNote(rel)));
+      }
+      parts.push(saved);
     } else if (status === 'dismissed') {
       parts.push(node('p', 'quiz-dismissed note-status', t('note.dismissed')));
     } else {

@@ -31,7 +31,13 @@ const sameScope=(provided,current)=>!!provided&&provided.courseId===current.cour
 function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},noteTurns=createNoteTurnCap()}){
  const options=()=>({courses:courses()});
  const safe=fn=>{try{return fn();}catch(error){log('study',error.message);return null;}};
- const reviewOptions=()=>({courseId:scope().courseId,today:schedule.localDay(Date.now()),exists:fs.existsSync,allowed:file=>allowed().has(file)});
+ const reviewOptions=()=>{
+  const {courseId}=scope();
+  const root=courses().find(course=>course.id===courseId)?.path||'';
+  return {courseId,today:schedule.localDay(Date.now()),
+   exists:file=>file.startsWith('note:')?courseNotes.noteReferenceExists(root,file):fs.existsSync(file),
+   allowed:file=>file.startsWith('note:')||allowed().has(file)};
+ };
   /* Teto de SUGESTÕES de `salvar_nota` por turno do aluno (auditoria de
      segurança): a época é compartilhada com o host dos cartões, que conta na
      criação da sugestão e não no clique "Guardar". O host avisa o turno novo
