@@ -31,9 +31,11 @@ const boxFacts=page=>page.evaluate(()=>{
  /* Na janela baixa o #chat rola e a barra do sistema ocupa a direita: a
     coluna útil é o clientWidth, não o rect com a barra. */
  const column={width:chat.clientWidth,left:columnRect.left,right:columnRect.left+chat.clientWidth};
- const field=document.querySelector('#prompt'),fs=getComputedStyle(field),fr=field.getBoundingClientRect();
+ const field=document.querySelector('#composer-field'),fs=getComputedStyle(field),fr=field.getBoundingClientRect();
  const visible=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.height>0;};
- const desc=[...box.querySelectorAll('*')].filter(visible).map(el=>{const r=el.getBoundingClientRect();return {name:el.id||el.className||el.tagName,r};});
+ /* `.cm-announced` é a região ao vivo do CodeMirror (#56): fora da vista, só
+    para o leitor de tela. */
+ const desc=[...box.querySelectorAll('*')].filter(el=>visible(el)&&!el.classList.contains('cm-announced')).map(el=>{const r=el.getBoundingClientRect();return {name:el.id||el.className||el.tagName,r};});
  const outside=desc.filter(({r})=>r.left<b.left-0.5||r.top<b.top-0.5||r.right>b.right+0.5||r.bottom>b.bottom+0.5).map(({name})=>name);
  const send=[document.querySelector('#send'),document.querySelector('#stop')].filter(el=>el&&visible(el)).map(el=>{const r=el.getBoundingClientRect();return {right:c.right-r.right,bottom:c.bottom-r.bottom};});
  const label=document.querySelector('#composer-box .queue-label'),item=document.querySelector('#composer-box .queue-item');
@@ -131,7 +133,7 @@ await withArtifacts('composer-box',async ctx=>{
    summaryInHeader:!!document.querySelector('.chat-top')?.contains(document.querySelector('#context-summary')),
   };
  });
- assert.deepEqual(parts.kids,['mention-chips','piece-ask','attachments','prompt','composer-actions'],'a caixa tem chips das ferramentas (#53), o chip da peça (#227), anexos, campo e fileira, nessa ordem; o contexto saiu para Mais opções (#123)');
+ assert.deepEqual(parts.kids,['mention-chips','piece-ask','attachments','composer-field','composer-actions'],'a caixa tem chips das ferramentas (#53), o chip da peça (#227), anexos, campo e fileira, nessa ordem; o contexto saiu para Mais opções (#123)');
  assert.deepEqual(parts.inBox,[],'anexar, Referências e Enviar/Parar moram dentro da caixa; o Conferir fica no menu Anexar');
  assert.equal(parts.hint,false,'a dica de atalhos saiu da tela principal');
  assert.equal(parts.refsState,false,'a etiqueta de estado das referências saiu (a linha Vai junto a substitui)');
@@ -147,13 +149,13 @@ await withArtifacts('composer-box',async ctx=>{
  assert.equal(await page.locator('#send svg.icon').count(),1,'Enviar mostra o ícone de seta');
  assert.equal(await page.locator('#send').getAttribute('aria-label'),'Enviar mensagem','a seta mantém o nome acessível');
  assert.equal(await page.locator('#stop').isHidden(),true,'Parar não aparece com o tutor livre');
- const emptyField=await rect(page,'#prompt');
+ const emptyField=await rect(page,'#composer-field');
  assert.ok(emptyField.height>=70,`em repouso o campo já mostra três linhas (#123: ${emptyField.height}px)`);
  await page.locator('#prompt').fill('linha um\nlinha dois\nlinha três\nlinha quatro\nlinha cinco\nlinha seis');
  await nextFrames(page);
- const grownField=await rect(page,'#prompt');
+ const grownField=await rect(page,'#composer-field');
  assert.ok(Math.abs(grownField.height-emptyField.height)<=0.5,`com texto longo o campo não cresce (${emptyField.height} -> ${grownField.height}px)`);
- const scrolled=await page.locator('#prompt').evaluate(el=>({scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollTop:el.scrollTop}));
+ const scrolled=await page.locator('#composer-field .cm-scroller').evaluate(el=>({scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,scrollTop:el.scrollTop}));
  assert.ok(scrolled.scrollHeight>scrolled.clientHeight&&scrolled.scrollTop>0,`o texto longo rola por dentro e mantém o cursor à vista (${JSON.stringify(scrolled)})`);
  assert.equal(await page.locator('#send').getAttribute('class'),'primary','com texto, Enviar acende no acento');
  await page.locator('#prompt').fill('');
@@ -223,7 +225,7 @@ await withArtifacts('composer-box',async ctx=>{
  await page.locator('#attachments .attachment-remove').first().click();
  await page.waitForFunction(()=>document.querySelector('#attachments').hidden);
  assert.equal(await page.locator('#attachments .attachment').count(),0,'a captura se remove antes de enviar');
- assert.equal(await page.locator('#prompt').inputValue(),'olha o passo 3','remover o anexo não toca no texto');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'olha o passo 3','remover o anexo não toca no texto');
  // anexar pelo clipe também entra na caixa
  await page.locator('#attach-input').setInputFiles(PNG);
  await page.waitForSelector('#composer-box #attachments:not([hidden]) .attachment');
@@ -256,7 +258,7 @@ await withArtifacts('composer-box',async ctx=>{
  await page.waitForSelector('#composer-box .queue-strip');
  assert.equal(await page.locator('.queue-label').textContent(),'Na fila · 1','a faixa da fila abre dentro da caixa, com a contagem');
  assert.deepEqual(await page.locator('.queue-item span').allTextContents(),['segunda na fila']);
- assert.equal(await page.locator('#prompt').inputValue(),'','enfileirar esvazia o campo');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','enfileirar esvazia o campo');
  await reviewShot(page,out,'com-fila-claro-1440.png');
  assert.ok(!sentLines().includes('segunda na fila'),'nada vai ao Pi antes do fim do turno');
  await waitSent('segunda na fila');
@@ -388,7 +390,7 @@ await withArtifacts('composer-box',async ctx=>{
  await statusOnline(page);
  await freezeMotion(page);
  await stubCapture();
- assert.equal(await page.locator('#prompt').inputValue(),'rascunho guardado','o rascunho volta');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho guardado','o rascunho volta');
  assert.equal(await page.locator('#composer-box #attachments .attachment').count(),1,'o anexo guardado volta, dentro da caixa');
  await page.locator('#attachments .attachment-remove').first().click();
  await page.locator('#prompt').fill('');
@@ -413,14 +415,14 @@ await withArtifacts('composer-box',async ctx=>{
   const boxRect=await rect(page,'#composer-box');
   inside(boxRect,viewport,`${tag} caixa`);
   const facts=await assertBoxSkin(page,tag);
-  for(const id of ['#attach','#include-refs','#send','#prompt']){
+  for(const id of ['#attach','#include-refs','#send','#composer-field']){
    const box=await rect(page,id);
    inside(box,boxRect,`${tag} ${id}`);
   }
   /* Fila, anexos, pílula e fileira começam na mesma coluna do texto do campo. */
   const aligned=await page.evaluate(()=>{
    const composer=document.querySelector('#composer').getBoundingClientRect();
-   const field=document.querySelector('#prompt'),fr=field.getBoundingClientRect();
+   const field=document.querySelector('#composer-field'),fr=field.getBoundingClientRect();
    const textLeft=fr.left+parseFloat(getComputedStyle(field).paddingLeft);
    const rows=['#composer-box #attachments','#composer-box .composer-actions'].map(selector=>{
     const el=document.querySelector(selector),r=el.getBoundingClientRect(),style=getComputedStyle(el);
@@ -562,7 +564,7 @@ await withArtifacts('composer-box',async ctx=>{
      const range=document.createRange();range.setStart(firstText,0);range.setEnd(firstText,1);
      firstLetter=range.getBoundingClientRect().left;
     }
-    const field=document.querySelector('#prompt');
+    const field=document.querySelector('#composer-field');
     const fieldStart=field.getBoundingClientRect().left+parseFloat(getComputedStyle(field).paddingLeft);
     const summary=document.querySelector('#context-summary');
     const summaryBox=summary?.getBoundingClientRect();

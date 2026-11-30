@@ -16,7 +16,7 @@ import {
 /** Mede as linhas e a coluna que definem os limites da altura.
  *  @param {HTMLElement} field @param {HTMLElement|null} column
  *  @returns {{lineHeight:number, columnHeight:number}}
- *  @example composerHeightFacts(document.querySelector('#prompt'), document.querySelector('#chat'))
+ *  @example composerHeightFacts(document.querySelector('#composer-field'), document.querySelector('#chat'))
  */
 export function composerHeightFacts(field, column) {
   const line = Number.parseFloat(getComputedStyle(field).lineHeight);

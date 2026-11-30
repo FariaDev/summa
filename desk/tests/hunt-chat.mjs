@@ -511,12 +511,12 @@ if(want('composer'))await withArtifacts('hunt-composer',async ctx=>{
  await page.locator('#course-tabs button[data-id="B"]').click();
  await page.waitForFunction(()=>{const t=document.querySelector('#course-tabs button[data-id="B"]');return t?.classList.contains('active');},{timeout:20000});
  await statusOnline(page,{timeout:30000});
- assert.equal(await page.locator('#prompt').inputValue(),'','matéria B não herda o rascunho de A');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','matéria B não herda o rascunho de A');
  await page.locator('#prompt').fill('rascunho da matéria B');
  await page.locator('#course-tabs button[data-id="A"]').click();
  await page.waitForFunction(()=>{const t=document.querySelector('#course-tabs button[data-id="A"]');return t?.classList.contains('active');},{timeout:20000});
  await statusOnline(page,{timeout:30000});
- await page.waitForFunction(()=>document.querySelector('#prompt').value==='rascunho da matéria A',undefined,{timeout:10000});
+ await page.waitForFunction(()=>document.querySelector('#composer-field').value==='rascunho da matéria A',undefined,{timeout:10000});
  assert.deepEqual(w.errors,[]);
  const dlog=deskLog(runtime);if(dlog)log('[composer] desk.log:',dlog.slice(0,400));
  if(EVIDENCE)await saveArtifacts(ctx);
@@ -546,7 +546,7 @@ if(want('quote'))await withArtifacts('hunt-quote',async ctx=>{
  });
  await page.waitForSelector('#quote-btn:not([hidden])',{timeout:8000});
  await page.locator('#quote-btn').dispatchEvent('click');
- const quoted=await page.locator('#prompt').inputValue();
+ const quoted=await page.locator('#composer-field').evaluate(el=>el.value);
  const flat=quoted.split('\n').map(line=>line.replace(/^> ?/,'')).join('\n').trim();
  log('[quote] quoted length:',quoted.length,'flat length:',flat.length);
  assert.ok(quoted.startsWith('> '),'citação vira blockquote');
@@ -559,7 +559,7 @@ if(want('quote'))await withArtifacts('hunt-quote',async ctx=>{
  await page.locator('#prompt').press('Shift+Enter');
  await page.waitForTimeout(200);// espera fixa: "nada acontece em 0,2 s" — ⇧⏎ não envia
  assert.equal(await page.locator('#messages .message.user').count(),1,'⇧⏎ não envia');
- assert.match(await page.locator('#prompt').inputValue(),/\n/,'⇧⏎ quebra linha');
+ assert.match(await page.locator('#composer-field').evaluate(el=>el.value),/\n/,'⇧⏎ quebra linha');
  await page.locator('#prompt').press('Enter');
  await page.waitForFunction(()=>document.querySelectorAll('#messages .message.user').length===2,undefined,{timeout:10000});
  await page.waitForFunction(()=>[...document.querySelectorAll('.message.assistant .body')].some(el=>el.textContent.includes('Pitágoras')),undefined,{timeout:20000});

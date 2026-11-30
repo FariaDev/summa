@@ -3,6 +3,7 @@ import {$,S,save} from '../state.mjs';
 import {t} from '../ui-text.mjs';
 import {addAttachments} from './chat-attachments.mjs';
 import {cropRect,formulaLike} from '../pdf/pdf-quote.mjs';
+import {composerField} from '../composer/composer-field.mjs';
 
 /* Citar seleção (mensagens ou PDF) e inserir texto no rascunho principal
    (extraído de chat.mjs, #29). O botão #quote-btn e o rascunho são do host; o
@@ -149,7 +150,8 @@ function insertQuote(){
  if(!quote)return;
  const {text,crop}=quote;
  if(crop)attachCrop(crop);
- const prompt=$('#prompt');
+ const prompt=composerField();
+ if(!prompt)return;
  /* A seleção da conversa/PDF sai ANTES de focar o campo (#110): com o composer
     focado, o `window.getSelection()` do Chromium é a seleção interna do
     textarea, e `removeAllRanges()` zerava o cursor recém-postado no fim. */
@@ -164,7 +166,7 @@ function insertQuote(){
    que já estava digitado (append previsível — separador só quando já há texto).
    O envio continua sendo decisão do usuário; nenhum prompt sai daqui. */
 export function insertMainDraft(text){
- const prompt=$('#prompt');
+ const prompt=composerField();
  const body=String(text||'').trim();
  if(!prompt||!body)return false;
  const base=prompt.value;

@@ -9,6 +9,7 @@ import {visibleRecord,resumeStudy,forgetResume,leaveResume} from '../resume.mjs'
 import {t,text,currentLanguage,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {engineReady,otherEngineDetected,otherReadyVisibleEngine} from '../engine-facts.mjs';
 import {visibleEngines} from '../visible-engines-ui.mjs';
+import {composerField} from '../composer/composer-field.mjs';
 
 /* Estados do tutor na coluna (ticket #17): desligado (com ou sem "onde parei"),
    ligando e sem resposta. A árvore sai do núcleo (`core/tutorstate.bend`); aqui
@@ -69,7 +70,7 @@ const handlers=()=>({
 /* O campo da mensagem diz o que acontece se a pessoa escrever agora (#27). Na
    primeira abertura (#64) a caixa fica atrás da tela cheia, `inert`. */
 function paintComposerHint(){
- const prompt=$('#prompt');if(!prompt)return;
+ const prompt=composerField();if(!prompt)return;
  const hint=text(tutorStateCore.composerHint(String(S.link?.state||'')));
  if(prompt.placeholder!==hint)prompt.placeholder=hint;
 }

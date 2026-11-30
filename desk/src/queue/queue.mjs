@@ -13,6 +13,7 @@ import {message} from '../i18n.mjs';
 import {icon} from '../../icons.mjs';
 import {createQueueIntake} from './queue-intake.mjs';import {tutorNotebookCount} from '../tutor/tutor-notebooks.mjs';
 import {platformKeyText} from '../platform-key-text.mjs';
+import {composerField} from '../composer/composer-field.mjs';
 
 /* Fila de mensagens da Mesa — nasceu como espelho da fila da Conversa (aposentada na #50)
    e segue sobre o núcleo (`core/composerview.bend`), com uma diferença que aqui é
@@ -310,7 +311,7 @@ function finishEdit(keep,refocus){
  persist(true);
  /* Enter/Esc salvam ou cancelam pelo teclado: o input some no re-render e o
     foco ficaria no body. Devolve ao composer (o blur do mouse não passa aqui). */
- if(refocus)$('#prompt')?.focus();
+ if(refocus)composerField()?.focus();
 }
 
 function enqueue(text){
@@ -334,7 +335,7 @@ function onPromptKeydown(e){
  if(e.isComposing)return;
  if(e.target?.id!=='prompt')return;
  if(e.metaKey||e.ctrlKey)return;
- const el=$('#prompt');
+ const el=composerField();
  if(!el)return;
  if(e.key!=='Enter'||e.shiftKey)return;
  if(!S.busy)return;
@@ -399,7 +400,7 @@ const intake=createQueueIntake({
  enqueue:(text)=>enqueue(text),release:()=>release(),isHeld:()=>held,
  rehold:()=>{if(held||!queue.length)return;held=true;renderQueue();persist(true);},
  send:(text,images,options)=>send(text,images,options),isComposerCommand:(text)=>isComposerCommand(text),
- state:()=>S,notebookCount:()=>tutorNotebookCount(),prompt:()=>$('#prompt'),connect:()=>connect(),roundLocked
+ state:()=>S,notebookCount:()=>tutorNotebookCount(),prompt:()=>composerField(),connect:()=>connect(),roundLocked
 });
 export const enqueueFromComposer=intake.enqueueFromComposer;
 export const submit=intake.submit;

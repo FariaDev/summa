@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' file:; frame-src mesa-activity:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-wEoAG8kIV501/TcB8FfgAFeUyEupKU79thNPJRaekeM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' file:; frame-src mesa-activity:;">
+  <script type="importmap">{"imports":{"@codemirror/state":"./node_modules/@codemirror/state/dist/index.js","@codemirror/view":"./node_modules/@codemirror/view/dist/index.js","@codemirror/commands":"./node_modules/@codemirror/commands/dist/index.js","@codemirror/language":"./node_modules/@codemirror/language/dist/index.js","@lezer/common":"./node_modules/@lezer/common/dist/index.js","@lezer/highlight":"./node_modules/@lezer/highlight/dist/index.js","@lezer/lr":"./node_modules/@lezer/lr/dist/index.js","@marijn/find-cluster-break":"./node_modules/@marijn/find-cluster-break/src/index.js","style-mod":"./node_modules/style-mod/src/style-mod.js","w3c-keyname":"./node_modules/w3c-keyname/index.js","crelt":"./node_modules/crelt/index.js","@codemirror/streamparser":"./node_modules/@codemirror/streamparser/dist/index.js"}}</script>
   <title>Summa</title>
   <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
   <link rel="stylesheet" href="style.css">
@@ -170,7 +171,7 @@
           <div id="mention-chips" class="mention-chips" role="group" aria-label="Ferramentas pedidas" data-i18n-attr="aria-label=mention.chips" hidden></div>
           <div id="piece-ask" class="piece-ask" role="group" aria-label="Pergunta sobre a peça" data-i18n-attr="aria-label=quadro.ask.chips" hidden></div>
           <div id="attachments" hidden></div>
-          <textarea id="prompt" class="composer-field" rows="3" placeholder="Pergunte ao tutor…" aria-label="Mensagem para o tutor" data-i18n-attr="placeholder=composer.hint.online;aria-label=composer.messageAria"></textarea>
+          <summa-composer id="composer-field" class="composer-field" placeholder="Pergunte ao tutor…" aria-label="Mensagem para o tutor" data-i18n-attr="placeholder=composer.hint.online;aria-label=composer.messageAria"></summa-composer>
           <div class="composer-actions">
             <button id="attach" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="attach-pop attach-pin-pop" aria-label="Anexar" title="Anexar (⌘V)" data-i18n-attr="aria-label=composer.attachAria;title=composer.attachTitle">Anexar</button>
             <button id="include-refs" type="button" aria-pressed="true" aria-label="Referências" title="Incluir PDFs na mensagem" data-i18n-attr="aria-label=composer.refs;title=composer.refsTitle">Referências</button>
@@ -691,6 +692,9 @@
           <li data-package="electron"><strong>Electron</strong> 45.4.1 — <span data-i18n="about.credit.electron">janela do aplicativo (MIT, © Electron contributors, © 2013-2020 GitHub Inc.)</span></li>
           <li data-package="pdfjs-dist"><strong>PDF.js</strong> 6.5.438 — <span data-i18n="about.credit.pdfjs">leitores de PDF (Apache-2.0, © Mozilla Foundation)</span></li>
           <li data-package="katex"><strong>KaTeX</strong> 0.19.1 — <span data-i18n="about.credit.katex">fórmulas na sessão (MIT, © 2013-2020 Khan Academy and other contributors)</span></li>
+          <li data-package="@codemirror/view"><strong>CodeMirror</strong> 6.44.2 — <span data-i18n="about.credit.codemirror">campo de mensagem do tutor, com as fórmulas desenhadas enquanto você digita (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
+          <li data-package="@codemirror/state"><strong>CodeMirror state</strong> 6.7.6 — <span data-i18n="about.credit.codemirrorState">estado do campo de mensagem (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
+          <li data-package="@codemirror/commands"><strong>CodeMirror commands</strong> 6.11.2 — <span data-i18n="about.credit.codemirrorCommands">atalhos e desfazer do campo de mensagem (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
           <li data-package="marked"><strong>marked</strong> 18.2.1 — <span data-i18n="about.credit.marked">texto em Markdown do chat e dos modelos de PDF (MIT, © 2018+ MarkedJS, © 2011-2018 Christopher Jeffrey; trecho do Markdown, © 2004 John Gruber)</span></li>
           <li data-package="dompurify"><strong>DOMPurify</strong> 3.5.0 — <span data-i18n="about.credit.dompurify">limpeza do HTML das visualizações (Apache-2.0 ou MPL-2.0, © Cure53 e colaboradores)</span></li>
           <li data-package="chart.js"><strong>Chart.js</strong> 4.6.1 — <span data-i18n="about.credit.chartjs">gráficos das visualizações do tutor, embutido e offline (MIT, © 2014-2024 Chart.js Contributors)</span></li>

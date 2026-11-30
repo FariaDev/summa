@@ -38,7 +38,7 @@ await withArtifacts('pdf-quote',async ctx=>{
  await reviewShot(page,out,'formula-selecionada.png');
  await page.locator('#quote-btn').click();
  await page.waitForSelector('#attachments .attachment img',{timeout:15000});
- const prompt=await page.locator('#prompt').inputValue();
+ const prompt=await page.locator('#composer-field').evaluate(el=>el.value);
  assert.equal(prompt.trim(),'> (Formula.pdf, p. 1: fórmula anexada como imagem)','o rascunho leva só a origem, sem retalhos');
  assert.equal(await page.locator('#attachments .attachment img').getAttribute('alt'),'Anexo: Formula p1.png');
  const crop=await page.locator('#attachments .attachment img').evaluate(img=>new Promise(resolve=>{const done=()=>resolve({w:img.naturalWidth,h:img.naturalHeight});img.complete?done():img.onload=done;}));

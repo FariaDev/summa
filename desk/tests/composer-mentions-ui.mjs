@@ -25,7 +25,7 @@ const menuState=page=>page.evaluate(()=>{
   icon:!!row.querySelector('.mention-icon svg'),
  }));
  const box=menu.getBoundingClientRect();
- return {hidden:menu.hidden,rows,box:{top:box.top,left:box.left,right:box.right,bottom:box.bottom},value:document.querySelector('#prompt').value};
+ return {hidden:menu.hidden,rows,box:{top:box.top,left:box.left,right:box.right,bottom:box.bottom},value:document.querySelector('#composer-field').value};
 });
 const chipIds=page=>page.locator('#mention-chips .mention-chip').evaluateAll(chips=>chips.map(chip=>chip.dataset.tool));
 const waitMenu=(page,hidden)=>page.waitForFunction(want=>document.querySelector('#mention-menu').hidden===want,hidden,{timeout:5000});
@@ -76,7 +76,7 @@ await withArtifacts('composer-mentions',async ctx=>{
   assert.equal((await menuState(page)).rows.find(row=>row.active)?.key,'visualizar',`${label}: ↓ avança`);
   await page.keyboard.press('Escape');
   await waitMenu(page,true);
-  assert.equal(await field.inputValue(),'@',`${label}: Esc fecha sem apagar o texto`);
+  assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'@',`${label}: Esc fecha sem apagar o texto`);
   assert.equal((await chipIds(page)).length,0,`${label}: Esc não cria chip`);
 
   /* Filtro pelo nome e ⏎: o chip entra, o `@trecho` sai e o texto do aluno fica. */
@@ -87,7 +87,7 @@ await withArtifacts('composer-mentions',async ctx=>{
   await page.keyboard.press('Enter');
   await waitMenu(page,true);
   assert.deepEqual(await chipIds(page),['geogebra'],`${label}: ⏎ insere o chip`);
-  assert.equal(await field.inputValue(),'Mostre isso ',`${label}: o @trecho sai do campo e o texto do aluno fica`);
+  assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'Mostre isso ',`${label}: o @trecho sai do campo e o texto do aluno fica`);
   await layoutStable(page,'#mention-chips');
   const chipFits=await page.evaluate(()=>{
    const chip=document.querySelector('#mention-chips .mention-chip').getBoundingClientRect(),box=document.querySelector('#composer-box').getBoundingClientRect();

@@ -1,4 +1,5 @@
 // @ts-check
+import './composer/composer-field-element.mjs';
 import {bindPointerDrag} from './pointer-drag.mjs';
 import {xournalMenuAvailable} from './study/xournal-menu.mjs';
 import {icon} from '../icons.mjs';
@@ -55,6 +56,7 @@ import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,re
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
 import {newSession,continueSession,openConversation,renderConversations} from './course-conversations.mjs';
+import {composerField,composerText} from './composer/composer-field.mjs';
 /* "Pedir PDF ao tutor" é da aba Livre (#desempenho); a falha de carga vira toast. */
 function openTutorPdf(seed){return openTutorPdfDialog(seed).catch(error=>toast(error.message));}
 /* Configurações (#desempenho): o núcleo `settingsview.core.js` (133 KiB) e o
@@ -95,18 +97,18 @@ function openEndDay(){
 function toggleDensityMode(){
  toggleDensity();
 }
-$('#send').onclick=()=>{queue.submit($('#prompt').value);};
+$('#send').onclick=()=>{queue.submit(composerText());};
 /* ⏎ envia; ⇧⏎ quebra linha; ⌘/Ctrl+⏎ interrompe e envia (steer) com o Pi
    ocupado — livre, vale como ⏎. Ocupado, o ⏎ do composer vira fila: quem captura
    antes é o `queue.mjs` (com o menu `/` aberto, o slash consome na janela e passa
    na frente dos dois). Enviar à mão solta a fila segurada (`release`): o usuário
    voltou ao comando. */
-$('#prompt').onkeydown=e=>{
+composerField()?.addEventListener('keydown',e=>{
  if(e.key!=='Enter'||e.isComposing)return;
  const steer=e.metaKey||e.ctrlKey;
  if(e.shiftKey&&!steer)return;
  e.preventDefault();
- const value=$('#prompt').value;
+ const value=composerText();
  if(steer){
   /* Motor sem steer: ⌘/Ctrl+⏎ com o turno aberto enfileira — a Mesa não promete
      interromper e reenviar onde o transporte não oferece. */
@@ -115,7 +117,7 @@ $('#prompt').onkeydown=e=>{
   return;
  }
  if(!S.busy)queue.submit(value);
-};
+});
 $('#check').onclick=()=>conferir();$('#stop').onclick=()=>{window.dispatchEvent(new Event('desk-stop'));window.desk.abort(S.sendAttemptId||'').catch(e=>toast(e.message));};
 $('#exercise-title').addEventListener('input',()=>{updateContextSummary();save();});
 $('#pick-xopp').onclick=async()=>{try{const file=await window.desk.pickXopp();if(file)applyStudy({...studySnapshot(),xopp:file});save(true);}catch(e){toast(e.message);}};
@@ -157,7 +159,8 @@ $('#include-refs').onclick=()=>{S.includeRefs=!S.includeRefs;$('#include-refs').
    expandido (o CSS a esconde na linha recolhida): arrastar nunca precisa
    reabrir a calculadora. */
 initCalculator();
-initComposerResize({field:$('#prompt'),grip:$('#composer-grip'),column:$('#chat'),save});
+const composerInput=composerField();
+if(composerInput)initComposerResize({field:composerInput,grip:$('#composer-grip'),column:$('#chat'),save});
 bindPointerDrag($('#divider'),e=>{document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,innerWidth-e.clientX))+'px');},()=>{save();thawGgbView();},freezeGgbView);
 $('#divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,w+(e.key==='ArrowLeft'?20:-20)))+'px');save();}};
 bindPointerDrag($('#calc-divider'),e=>{const side=$('#sidebar').getBoundingClientRect();const height=Math.max(72,Math.min(side.height*0.7,side.bottom-e.clientY));document.documentElement.style.setProperty('--calc',Math.round(height)+'px');},save);
@@ -600,13 +603,13 @@ $('#settings-form').addEventListener('submit',e=>{
  if(e.submitter?.id==='settings-save'||e.submitter?.value==='ok'){saveSettings();return;}
  $('#settings-dialog').close('cancel');
 });
-$('#prompt').addEventListener('input',()=>{save();paintComposerSend();});
+composerField()?.addEventListener('input',()=>{save();paintComposerSend();});
 /* Foco no campo: liga o tutor se ele ainda não está, e no OpenCode adianta o
    texto dos PDFs citados. Não manda mensagem e não gasta resposta do modelo.
    Só o primeiro foco desde que a Mesa abriu liga: quem encerrou a sessão de
    propósito não vê o tutor voltar por clicar no campo. */
 let focusConnectUsed=false;
-$('#prompt').addEventListener('focus',()=>{
+composerField()?.addEventListener('focus',()=>{
  const first=!focusConnectUsed;focusConnectUsed=true;
  if(first&&!S.connected&&!S.connecting&&!isFirstRun()&&S.link?.state!=='error')connect().catch(()=>{});
  if(S.engine==='opencode')window.desk.tutorWarm?.(refs()).catch(()=>{});
@@ -633,7 +636,7 @@ mountFreeStudyBoot({window, state:S, toast});
 window.addEventListener('desk-reader-sheet',event=>{
  if(event.detail?.action==='tutor')openTutorPdf(event.detail.seed);
 });
-mountActivityBoot({composer:()=>$('#prompt'),ask:payload=>import('./composer/piece-ask.mjs').then(chip=>chip.setPieceAsk(payload)),getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
+mountActivityBoot({composer:()=>composerField(),ask:payload=>import('./composer/piece-ask.mjs').then(chip=>chip.setPieceAsk(payload)),getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
 /* Fila de mensagens + steer da Mesa (feature que veio da Conversa, aposentada na #50, sobre o núcleo
    `core/composerview.bend`): ⏎ ocupado enfileira, ⌘/Ctrl+⏎ interrompe e envia. */
 queue.init();

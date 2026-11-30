@@ -2,6 +2,7 @@
 import {notebookCardOf, notebookSendFacts} from '../ambitus-page.mjs';
 import {notebookCardNode} from '../notebook-card.mjs';
 import {notebookCardKey} from '../notebook-facts.mjs';
+import {composerField} from '../composer/composer-field.mjs';
 
 /* Cartões de caderno na bandeja do tutor principal: a página que o Ambitus
    manda, com ou sem o modo mini (`ambitus-page.mjs`).
@@ -171,7 +172,7 @@ export function restoreTutorNotebooks(raw) {
 export function attachTutorNotebook(raw) {
   if (!tray.add(raw)) return false;
   changed();
-  /** @type {HTMLElement|null} */ (document.querySelector('#prompt'))?.focus();
+  composerField()?.focus();
   return true;
 }
 
@@ -210,7 +211,7 @@ function cardNode(item) {
     onRemove: () => {
       tray.remove(item);
       changed();
-      /** @type {HTMLElement|null} */ (document.querySelector('#prompt'))?.focus();
+      composerField()?.focus();
     },
   });
 }

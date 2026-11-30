@@ -66,7 +66,7 @@ await withArtifacts('exam-offers', async ctx => {
       }
       if (kind === 'plan') await reviewShot(surface === 'plano' ? plan : context, shots, `${surface}.png`);
       await host.getByRole('button', {name: label, exact: true}).click({timeout: 5000});
-      await page.waitForFunction(() => document.activeElement?.id === 'prompt' && document.querySelector('#prompt').value.length > 0);
+      await page.waitForFunction(() => document.activeElement?.id === 'prompt' && document.querySelector('#composer-field').value.length > 0);
       const text = await prompt.inputValue();
       assert.ok(text.includes(expectedDate));
       assert.ok(text.includes(expectedPattern));

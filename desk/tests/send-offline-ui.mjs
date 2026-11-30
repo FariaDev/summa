@@ -133,7 +133,7 @@ await withArtifacts('send-offline',async ctx=>{
  /* ---- enviar desligado: liga sozinho e guarda ---- */
  await type(page,'primeira pergunta');
  await page.waitForSelector('#tutor-state[data-state="connecting"]',{timeout:10000});
- assert.equal(await page.locator('#prompt').inputValue(),'','a caixa esvazia: a mensagem foi guardada');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','a caixa esvazia: a mensagem foi guardada');
  let view=await strip(page);
  assert.equal(view.label,'Guardada. Vai quando ele atender.');
  assert.deepEqual(view.rows,['primeira pergunta']);

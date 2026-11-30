@@ -1,8 +1,9 @@
 // @ts-check
-import {$,S,toast,applyStudy,save} from './state.mjs';
+import {S,toast,applyStudy,save} from './state.mjs';
 import resumeCore from './generated/resume.core.js';
 import {text} from './ui-text.mjs';
 import {message} from './i18n.mjs';
+import {composerField} from './composer/composer-field.mjs';
 
 /* Registro do "Encerrar por hoje" (Mesa). A árvore que o mostra mora no
    bloco de estados do tutor (`tutor-state.mjs` + `core/tutorstate.bend`): aqui
@@ -39,7 +40,7 @@ export async function resumeStudy(){
   const ref=pages[i];
   if(ref?.path)S.panels[i].load(ref.path,{page:ref.page});
  }
- const prompt=$('#prompt');
+ const prompt=composerField();
  if(prompt){
   prompt.value=text(resumeCore.resumeDraft(saved.stopped,saved.next));
   prompt.dispatchEvent(new Event('input'));

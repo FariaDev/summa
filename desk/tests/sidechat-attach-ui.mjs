@@ -104,7 +104,7 @@ await withArtifacts('sidechat-anexos',async ctx=>{
  assert.match(await tutorCard.locator('.notebook-page').innerText(),/^pág\. 2$/,'a etiqueta fica sobre a miniatura do tutor');
  assert.equal(await page.locator('#sidechat-attachments .notebook-card').count(),0,'o chat lateral aberto não recebe o cartão');
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'prompt','o foco vai ao campo do tutor');
- assert.equal(await page.locator('#prompt').inputValue(),'','o campo do tutor fica vazio, pronto para a pergunta');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','o campo do tutor fica vazio, pronto para a pergunta');
  fs.mkdirSync(shots,{recursive:true});
  await page.screenshot({path:path.join(shots,'bandeja-tutor-com-lateral.png')});
  /* O cartão do tutor sai pelo × para não atrapalhar o resto do teste. */
