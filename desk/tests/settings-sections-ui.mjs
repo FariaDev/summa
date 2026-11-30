@@ -7,7 +7,7 @@ import {layoutStable,pollUntil} from './waits.mjs';
 
 /* Configurações com seções na lateral (ticket #20 da spec de redesenho): mede e
    exercita na janela real, nos dois temas e em 1440×900 e 900×650, o que o
-   usuário vê — as cinco seções, a abertura em Matérias, o inventário de campos,
+   usuário vê — as seis seções, a abertura em Matérias, o inventário de campos,
    Salvar que aplica, Cancelar/Esc que descartam as edições de todas as seções,
    o erro ao lado do campo que leva à seção dele, os campos extras dos leitores,
    tema e acento na hora, o recuo de 24px e o item selecionado em cinza neutro.
@@ -17,14 +17,16 @@ import {layoutStable,pollUntil} from './waits.mjs';
 
 const SHOT_DIR=screenshotDirectory('configuracoes');
 const SIZES=[[1440,900],[900,650]];
-const SECTIONS=['materias','leitores','mesa','avisos','pastas'];
-const LABELS=['Matérias','Leitores','Recursos da mesa','Aparência e avisos','Pastas e programas'];
+const SECTIONS=['materias','leitores','abas','mesa','avisos','pastas'];
+const LABELS=['Matérias','Leitores','Abas','Recursos da mesa','Aparência e avisos','Pastas e programas'];
 const FLAGS=['endDay','studyContext','calculator','xournal','conferir','refsToggle'];
+const TAB_FLAGS=['notebookTab','geogebraTab','booksTab','freeTab','planTab'];
 
 /* Todo campo das Configurações de antes, e a seção em que ele mora agora. */
 const INVENTORY={
  materias:['#cfg-courses','#cfg-add-course'],
  leitores:['#cfg-layout','#layout-presets-open'],
+ abas:TAB_FLAGS.map(key=>'#cfg-desk-'+key),
  mesa:['#cfg-title',...FLAGS.map(key=>'#cfg-desk-'+key),'#cfg-passivity-notice','#cfg-ambitus-ink'],
  avisos:['#ui-language','#tutor-language','#theme-mode','#accent-mode','#density-mode','#reading-size','#reading-width','#code-size','#pdf-dark','#notify-sound','#notify-desktop','#notify-focused'],
  pastas:['#cfg-vault','#cfg-vault-browse','#cfg-claude','#cfg-claude-browse','#cfg-claude-clear','#cfg-xournal','#cfg-xournal-browse','#cfg-xournal-clear','#cfg-opencode-key','#cfg-opencode-save','#cfg-opencode-create','#cfg-opencode-provider-select']
@@ -111,11 +113,11 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
   claude:document.querySelector('#cfg-claude').value,xournal:document.querySelector('#cfg-xournal').value
  }));
 
- /* ---- 1. Abre em Matérias, com as cinco seções na lateral ---- */
+ /* ---- 1. Abre em Matérias, com as seis seções na lateral ---- */
  assert.deepEqual(await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(el=>el.id);return ids.filter((id,i)=>ids.indexOf(id)!==i);}),[],'IDs únicos');
  await open();
  assert.equal(await page.locator('#settings-title').textContent(),'Configurações');
- assert.deepEqual(await page.locator('#settings-tabs .settings-tab').evaluateAll(list=>list.map(el=>el.textContent.trim())),LABELS,'cinco seções, na ordem da spec');
+ assert.deepEqual(await page.locator('#settings-tabs .settings-tab').evaluateAll(list=>list.map(el=>el.textContent.trim())),LABELS,'seis seções, na ordem da spec');
  assert.equal(await current(),'materias','abre em Matérias');
  assert.deepEqual(await visibleSections(),['materias'],'só a seção corrente aparece');
  assert.equal(await page.locator('#settings-save').isVisible(),true,'rodapé com Salvar');
@@ -137,7 +139,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
   .filter(el=>!el.closest('#cfg-courses,#cfg-layout'))
   .map(el=>el.id));
  for(const id of stray)assert.ok(known.has(id),`campo ${id} está no inventário`);
- for(const id of ['cfg-title','cfg-vault','cfg-claude','cfg-xournal','theme-mode','density-mode','notify-sound','notify-desktop','notify-focused',...FLAGS.map(k=>'cfg-desk-'+k)]){
+ for(const id of ['cfg-title','cfg-vault','cfg-claude','cfg-xournal','theme-mode','density-mode','notify-sound','notify-desktop','notify-focused',...[...FLAGS,...TAB_FLAGS].map(k=>'cfg-desk-'+k)]){
   assert.ok(stray.includes(id),`campo ${id} continua existindo`);
  }
 
@@ -249,7 +251,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  const saved=readConfig();
  assert.deepEqual(saved.courses.map(c=>[c.id,c.name,c.path]),[['A','Cálculo I',courseA],['B','Física',courseB],['Química','Química',courseC]],'matérias gravadas como antes');
  assert.equal(saved.desk.title,'Mesa nova');
- for(const key of FLAGS)assert.equal(saved.desk[key],!['conferir','refsToggle'].includes(key),`flag ${key}`);
+ for(const key of [...FLAGS,...TAB_FLAGS])assert.equal(saved.desk[key],!['conferir','refsToggle'].includes(key),`flag ${key}`);
  assert.equal(saved.claudePath,'/tmp/claude-secoes');
  assert.equal(saved.xournalPath,'/tmp/xournal-secoes');
  assert.equal(saved.vaultPath,runtime,'a pasta de dados segue igual');
@@ -277,7 +279,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.accent),'violet','o acento volta na abertura seguinte');
  await cancel();
 
- /* ---- 8. Medidas e capturas: dois temas × dois tamanhos × cinco seções ---- */
+ /* ---- 8. Medidas e capturas: dois temas × dois tamanhos × seis seções ---- */
  const measure=()=>page.evaluate(()=>{
   const box=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
   const pad=el=>{const s=getComputedStyle(el);return [s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft].map(parseFloat);};
@@ -471,7 +473,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  await setSize([1440,900]);
 
  assert.deepEqual(errors,[]);
- console.log('PASS: Configurações com seções — cinco seções, inventário, salvar/cancelar/Esc, erro ao lado do campo, tema e acento na hora, 16px e seleção neutra (dois temas, 1440×900 e 900×650).');
+ console.log('PASS: Configurações com seções — seis seções, inventário, salvar/cancelar/Esc, erro ao lado do campo, tema e acento na hora, 16px e seleção neutra (dois temas, 1440×900 e 900×650).');
 });
 
 console.log('Screenshots:',SHOT_DIR);

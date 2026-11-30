@@ -12,6 +12,7 @@ const doc = () => document;
 /* Rótulos que são uma linha inteira (rótulo + controle). Os do editor de
    leitores têm o ritmo próprio (rótulo acima do campo) e ficam de fora. */
 const ROW_LABELS = [
+  '#settings-sec-abas > .set-group > label',
   '#settings-sec-mesa > .set-group > label',
   '#settings-sec-avisos > .set-group > label',
   '#settings-sec-avisos > label',

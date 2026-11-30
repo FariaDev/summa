@@ -13,6 +13,8 @@ import {initStudyPlanView} from './study/study-plan-view.mjs';
 import {xournalMenuAvailable} from './study/xournal-menu.mjs';
 import {setChatFull} from './chat/chat-full.mjs';
 import {translatedPanelToggle} from './settings/layout-settings.mjs';
+import {courseTabsOnly,tabShown,toolTabsFacts} from './tab-choice.mjs';
+import {FREE_COURSE_ID} from './study/free-names.mjs';
 
 /* Abas de matéria e menus Estudar/Ajustes (#43 fase 2: saiu do main.mjs). As
    ações dos itens moram no main e entram por `initHeaderTabs`. */
@@ -87,7 +89,7 @@ function renderTabsView(){
  /* A trava re-renderiza as abas (#42): a aba que tinha o foco (setas do
     tablist) continua com ele, se ainda puder recebê-lo. */
  const focused=box.contains(document.activeElement)?/** @type {HTMLElement|null} */ (document.activeElement)?.dataset?.id||'':'';
- renderChildren(box,tabsCore.courseTabsAt(toCoreCourses(tabsCourses),activeTabId(),String(S.currentCourseId||''),!!S.ggbActive,busy,String(renderedReviewCount)),tabsHandlers);
+ renderChildren(box,tabsCore.courseTabsAt(toCoreCourses(courseTabsOnly(tabsCourses)),activeTabId(),String(S.currentCourseId||''),!!S.ggbActive,busy,String(renderedReviewCount),toolTabsFacts(S.appConfig.desk,t('free.tab'))),tabsHandlers);
  iconize(box);
  if(focused){const again=box.querySelector(`button[data-id="${CSS.escape(focused)}"]`);if(again&&!again.disabled&&document.activeElement!==again)again.focus();}
  renderCourseMenu();
@@ -100,14 +102,15 @@ export function closeLivrosTab(){
  renderTabsView();
 }
 /* Janela estreita: o seletor único (`#course-menu`) lista as matérias e a
-   barra mostra só ele, o "+", o Caderno e o GeoGebra. O `tabs-compact` do
+   barra mostra só ele, o "+" e as ferramentas (Caderno, GeoGebra, Livros e
+   Livre, #326). O `tabs-compact` do
    header liga em janela estreita ou quando as abas de matéria não cabem na
    linha; é medido na janela e re-medido a cada mudança de tamanho ou de
    conteúdo. */
 function renderCourseMenu(){
  const pop=$('#course-pop'),label=$('#course-menu-label');
  if(!pop)return;
- renderChildren(pop,tabsCore.courseMenuItemsAt(toCoreCourses(tabsCourses),activeTabId(),String(S.currentCourseId||''),!!S.ggbActive,tabsLocked()),tabsHandlers);
+ renderChildren(pop,tabsCore.courseMenuItemsAt(toCoreCourses(courseTabsOnly(tabsCourses)),activeTabId(),String(S.currentCourseId||''),!!S.ggbActive,tabsLocked()),tabsHandlers);
  iconize(pop);
  const current=tabsCourses.find(c=>c?.id===S.currentCourseId);
  const courseName=String(current?.name||current?.id||t('tabs.course'));
@@ -138,8 +141,10 @@ function renderMenus(){
  renderTutorMenus();
  headerActions.syncPaletteField();
 }
+/* A aba some da barra e também dos atalhos e links que a abririam (#326). */
+function tabVisible(id){return tabShown(S.appConfig.desk,id,courseTabsOnly(tabsCourses).length>0);}
 function selectTab(id,target=''){
- if(!id)return;
+ if(!id||!tabVisible(id))return;
  if(id===LIVROS_TAB_ID){
   if(!estanteAberta()){deactivateReview();deactivateGeogebra();abrirEstante();markCourseTab(id);}
   return;
@@ -231,6 +236,22 @@ function cycleToTab(dir){
  selectTab(tabs[((i<0?0:i)+dir+tabs.length)%tabs.length].dataset.id);
 }
 
+/**
+ * Aplica a escolha de abas (#326) depois do boot ou do Salvar: a ferramenta
+ * aberta que ficou escondida fecha (Caderno, GeoGebra, estante), da Livre
+ * escondida a Mesa vai à primeira matéria, e o Plano se repinta.
+ * @returns {Promise<void>}
+ * @example await applyTabChoice();
+ */
+async function applyTabChoice(){
+ window.dispatchEvent(new Event('desk-tab-choice'));
+ if(S.reviewActive&&!tabVisible('review'))deactivateReview();
+ if(S.ggbActive&&!tabVisible('geogebra'))deactivateGeogebra();
+ if(estanteAberta()&&!tabVisible(LIVROS_TAB_ID))fecharEstante();
+ const first=courseTabsOnly(tabsCourses)[0]?.id;
+ if(S.currentCourseId===FREE_COURSE_ID&&!tabVisible(FREE_COURSE_ID)&&first)await selectCourse(first);
+ else renderTabsView();
+}
 /** Matérias que as abas mostram (o main as troca quando a lista muda). */
 function getTabsCourses(){return tabsCourses;}
 /** @param {Array<{id?:string,name?:string,kind?:string}>} courses */
@@ -262,4 +283,4 @@ function initHeaderTabs({openSettings,syncPaletteField,menu}){
  initTitleBar({doc:document,desk:/** @type {any} */ (window).desk,label:()=>t('chrome.appMenu'),languageEvent:LANGUAGE_EVENT});
 }
 
-export {menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};
+export {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};

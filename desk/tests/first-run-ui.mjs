@@ -23,7 +23,7 @@ const WIDE=[1440,900],MINIMUM=[900,650];
 const THEMES=[['light','claro'],['dark','escuro']];
 const HINT_FOLDER='Falta a pasta dos PDFs.';
 const HINT_NAME='Falta o nome da matéria.';
-const STEPS=['welcome','tour','name','folder','tutor','ready'];
+const STEPS=['welcome','tour','name','folder','tutor','tools','ready'];
 
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
@@ -236,7 +236,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.deskInert,true,'a Mesa atrás fica inert');
  assert.equal(f.dialogOpen,false,'nenhum diálogo de boas-vindas');
  assert.equal(f.step,'welcome');
- assert.deepEqual(f.trail,['current','todo','todo','todo','todo','todo']);
+ assert.deepEqual(f.trail,['current','todo','todo','todo','todo','todo','todo']);
  const firstMarks=await trailMarks(page);
  assert.ok(firstMarks[0].dx<=1&&firstMarks[0].dy<=1,`o número da etapa ativa fica centrado no selo (${JSON.stringify(firstMarks[0])})`);
  assert.equal(new Set(firstMarks.map(mark=>mark.gap)).size,1,'o respiro entre selo e rótulo é o mesmo em todas as etapas');
@@ -547,6 +547,12 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.match(f.title,/O tutor está ligado/);
  assert.equal(f.firstRun,'true','ligar o tutor não cria matéria');
  await clickNext(page);
+ /* #326: o passo Abas vem antes do Pronto, com as quatro abas marcadas. */
+ assert.equal(await page.locator('#setup-card').getAttribute('data-step'),'tools');
+ assert.deepEqual(await page.locator('#setup-tools [data-tool]').evaluateAll(es=>es.map(e=>[e.dataset.tool,e.getAttribute('aria-checked')])),[['notebookTab','true'],['geogebraTab','true'],['booksTab','true'],['freeTab','true']]);
+ assert.equal(await page.locator('#setup-next').textContent(),'Continuar','escolher abas não trava o avanço');
+ await shot(page,'abas-claro-1440x900.png');
+ await clickNext(page);
  /* A integral volta ao Pronto por transição de opacidade: no runner Windows a
     leitura caía no começo dela ('0'), run 43426988577 (#165). Espera o fim. */
  await page.waitForFunction(()=>{
@@ -610,6 +616,10 @@ await withArtifacts('primeira-abertura-criar',async ctx=>{
  assert.equal(fs.existsSync(s.configFile)?(s.readConfig().courses||[]).length:0,0,'nenhuma matéria gravada ainda');
  await shot(page,'pasta-claro-1440x900.png');
 
+ /* #326: desmarcar o GeoGebra no passo Abas leva a escolha ao config.json. */
+ await walkTo(page,'tools');
+ await page.locator('#setup-tools [data-tool="geogebraTab"]').click();
+ assert.equal(await page.locator('#setup-tools [data-tool="geogebraTab"]').getAttribute('aria-checked'),'false');
  /* No pronto, Enter fora de um campo cria. */
  await walkTo(page,'ready');
  f=await setupFacts(page);
@@ -623,6 +633,8 @@ await withArtifacts('primeira-abertura-criar',async ctx=>{
  const cfg=s.readConfig();
  assert.deepEqual(cfg.courses.map(c=>({id:c.id,name:c.name,path:c.path})),[{id:'Cálculo I',name:'Cálculo I',path:pdfs}]);
  assert.equal(cfg.vaultPath,s.dataDefault,'a pasta de dados confirmada vai para o config.json local');
+ assert.equal(cfg.desk?.geogebraTab,false,'a aba desmarcada no passo Abas fica escondida');
+ assert.equal(cfg.desk?.booksTab,true);
  assert.equal(fs.statSync(s.dataDefault).isDirectory(),true,'a pasta de dados foi criada ao confirmar');
  assert.deepEqual(fs.readdirSync(pdfs).sort().map(n=>[n,sha(path.join(pdfs,n))]),before,'os PDFs não foram tocados nem ganharam companhia');
 
@@ -632,6 +644,7 @@ await withArtifacts('primeira-abertura-criar',async ctx=>{
  assert.equal(f.deskInert,false);
  assert.equal(f.prompt.disabled,false,'a caixa volta a ser a de sempre');
  assert.ok(f.tabs.find(t=>t.id==='Cálculo I'),'a aba da matéria nova existe');
+ assert.equal(await page.locator('#course-tabs [data-id="geogebra"]').count(),0,'sem a aba GeoGebra escolhida no passo Abas');
  assert.equal(await page.evaluate(()=>document.querySelector('#course-tabs [data-id="Cálculo I"]')?.getAttribute('aria-selected')),'true');
  await page.waitForSelector('#status-dot.online',{timeout:30000,state:'attached'});
  await shot(page,'depois-de-criar-claro-1440x900.png');

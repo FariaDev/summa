@@ -27,7 +27,7 @@ import ../config.bend as C
 # ---------- vocabulário auxiliar (só para falar do núcleo) ----------
 
 def emptyDeskFacts() -> C.DeskFacts:
-  C.DeskFacts{None{}, None{}, None{}, None{}, None{}, None{}, None{}, Nil{}}
+  C.DeskFacts{None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, Nil{}}
 
 def emptyFacts() -> C.ConfigFacts:
   C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, None{}, Nil{}, None{}}
@@ -85,9 +85,11 @@ law config_desk_delegado:
 # Título apara; flags ausentes ficam true; painéis ausentes ficam os dois.
 law config_flags_default_true:
   {C.normalizeDesk(Some{C.DeskFacts{
-    Some{"  Mesa da Ana  "}, None{}, None{}, None{}, None{}, None{}, None{}, Nil{}
+    Some{"  Mesa da Ana  "}, None{}, None{}, None{}, None{}, None{}, None{},
+    None{}, None{}, None{}, None{}, None{}, Nil{}
   }}) == C.Desk{
-    "Mesa da Ana", True{}, True{}, True{}, True{}, True{}, True{}, C.defaultPanels()
+    "Mesa da Ana", True{}, True{}, True{}, True{}, True{}, True{},
+    True{}, True{}, True{}, True{}, True{}, C.defaultPanels()
   } : C.Desk}
 
 # `false` de verdade desliga todas.
@@ -95,17 +97,21 @@ law config_flags_false:
   {C.normalizeDesk(Some{C.DeskFacts{
     None{},
     Some{False{}}, Some{False{}}, Some{False{}}, Some{False{}}, Some{False{}}, Some{False{}},
+    Some{False{}}, Some{False{}}, Some{False{}}, Some{False{}}, Some{False{}},
     Nil{}
   }}) == C.Desk{
-    "Summa", False{}, False{}, False{}, False{}, False{}, False{}, C.defaultPanels()
+    "Summa", False{}, False{}, False{}, False{}, False{}, False{},
+    False{}, False{}, False{}, False{}, False{}, C.defaultPanels()
   } : C.Desk}
 
 # Liga/desliga campo a campo: só o que veio false muda.
 law config_flags_parciais:
   {C.normalizeDesk(Some{C.DeskFacts{
-    None{}, Some{False{}}, None{}, None{}, Some{False{}}, None{}, None{}, Nil{}
+    None{}, Some{False{}}, None{}, None{}, Some{False{}}, None{}, None{},
+    None{}, Some{False{}}, None{}, None{}, None{}, Nil{}
   }}) == C.Desk{
-    "Summa", False{}, True{}, True{}, False{}, True{}, True{}, C.defaultPanels()
+    "Summa", False{}, True{}, True{}, False{}, True{}, True{},
+    True{}, False{}, True{}, True{}, True{}, C.defaultPanels()
   } : C.Desk}
 
 law config_flag_ausente:

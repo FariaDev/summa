@@ -9,6 +9,7 @@ import {$, S, save, pageRefs, toast} from '../state.mjs';
 import {setMenuOpen} from '../nav-menus.mjs';
 import {openRef} from '../nav-loader.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
+import {planShown} from '../tab-choice.mjs';
 import {icon} from '../../icons.mjs';
 import {t, formatDate} from '../ui-text.mjs';
 import {draftExamPrompt} from './exam-composer.mjs';
@@ -29,6 +30,7 @@ let pop = null;
  * @example planAvailable() // false no Livre
  */
 function planAvailable() {
+  if (!planShown(S.appConfig?.desk)) return false;
   return Boolean(S.currentCourseId) && S.currentCourseId !== FREE_COURSE_ID && S.workspace?.kind !== 'free';
 }
 
@@ -467,6 +469,8 @@ export function initStudyPlanView() {
     paintTrigger();
     renderPop();
   });
+  /* Plano escondido ou religado nas Configurações (#326). */
+  window.addEventListener('desk-tab-choice', paintTrigger);
   window.addEventListener('desk-study-plan-changed', () => {
     paintTrigger();
     renderPop();

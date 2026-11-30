@@ -7,7 +7,7 @@ import ../laws/settingsview.bend as Laws
 def Laws.settings_primeira_secao_e_materias():
   {==}
 
-def Laws.settings_cinco_secoes_na_ordem_da_spec():
+def Laws.settings_seis_secoes_na_ordem_da_spec():
   {==}
 
 def Laws.settings_rotulo_materias():
@@ -64,7 +64,7 @@ def Laws.settings_nav_botao_chama_handler():
 def Laws.settings_nav_botao_texto():
   {==}
 
-def Laws.settings_nav_cinco_botoes():
+def Laws.settings_nav_seis_botoes():
   {==}
 
 def Laws.settings_nav_desconhecida_marca_materias():
@@ -162,4 +162,16 @@ def Laws.config_rodape_livre_e_o_da_secao():
   {==}
 
 def Laws.config_rodape_respondendo_sem_mudanca():
+  {==}
+
+def Laws.settings_rotulo_abas():
+  {==}
+
+def Laws.settings_proxima_depois_de_abas():
+  {==}
+
+def Laws.settings_anterior_antes_de_recursos():
+  {==}
+
+def Laws.settings_dica_do_rodape_abas_espera_o_salvar():
   {==}

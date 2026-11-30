@@ -34,6 +34,11 @@ Defaults (o jeito do autor — deixe assim se o usuário não pediu o contrário
     "refsToggle": true,
     "endDay": true,
     "studyContext": true,
+    "notebookTab": true,
+    "geogebraTab": true,
+    "booksTab": true,
+    "freeTab": true,
+    "planTab": true,
     "panels": [
       { "label": "Enunciado", "prefer": ["Limites"] },
       { "label": "Formulário & apoio", "prefer": ["Formul"], "toggle": "Formulário" }
@@ -49,6 +54,7 @@ Defaults (o jeito do autor — deixe assim se o usuário não pediu o contrário
 | `refsToggle` | `false` esconde o botão Referências (as referências continuam indo ao tutor e aparecem no resumo de Mais opções → Contexto) |
 | `endDay` | `false` esconde Encerrar por hoje |
 | `studyContext` | `false` esconde a edição do contexto no submenu Mais opções → Contexto (questão ativa e Rascunho `.xopp`) e tira matéria, questão e rascunho do que vai com a mensagem |
+| `notebookTab`, `geogebraTab`, `booksTab`, `freeTab`, `planTab` | `false` esconde a aba Caderno, GeoGebra, Livros, Livre ou o Plano de estudo (#326). Nada se apaga; religar devolve a aba. Sem GeoGebra, os gráficos saem no Quadro ou em SVG no chat. Sem matéria, a Livre aparece mesmo com `freeTab: false` |
 | `xournal` | `false` esconde o botão Xournal++ |
 | `conferir` | `false` esconde Conferir Xournal++ |
 | `panels` | 1 ou 2 leitores. `label` é o título do painel. `prefer` são trechos do nome do PDF (sem acento importa; “Limites” pega `Limites.pdf`). O 1º painel pega o primeiro `prefer`; se não houver, um arquivo que não case com o outro painel. `toggle` é o texto do botão que recolhe o 2º painel. Um item só em `panels` = um PDF. |

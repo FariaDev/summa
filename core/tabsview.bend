@@ -21,8 +21,10 @@ import studytoolsview.bend as ST
 #     lista; a matéria ativa ganha `.active` e `aria-selected="true"` (e nenhuma
 #     fica ativa com o GeoGebra ligado ou com o Caderno aberto); depois o "+"
 #     de nova matéria, `span.tab-sep`, o `button#review-tab[data-id=review]`
-#     (Caderno, com a contagem de revisar hoje) e o
-#     `button[data-id=geogebra]` (`.ggb-tab`) por último; o tablist usa roving
+#     (Caderno, com a contagem de revisar hoje), o
+#     `button[data-id=geogebra]` (`.ggb-tab`), Livros e a Livre
+#     (`data-id=mesa-free`), cada ferramenta só se a pessoa a quer à vista
+#     (`ToolTabs`, #326); o tablist usa roving
 #     tabindex (aba ativa `0`, demais `-1`; as setas são do host);
 #   - o seletor único da janela estreita (`#course-pop`) lista as mesmas
 #     matérias como `menuitem`, a ativa marcada;
@@ -231,29 +233,73 @@ def livrosTab(+active: Bool) -> V.ViewNode:
     ],
     [V.viewText(M.msg("tabs.livros"))])
 
-# Filhos do `#course-tabs`: matérias, "+", separador, Caderno, GeoGebra e Livros. O
-# `activeId` "review" marca o Caderno aberto (nenhuma matéria fica ativa).
-def courseTabs.tools(
-  +reviewCount: String, +activeId: String, +ggbActive: Bool, +disabled: Bool
-) -> List<&2, V.ViewNode>:
-  [ newTab()
-  , tabSep()
-  , reviewTab(reviewCount, tabActive("review", activeId, ggbActive))
-  , ggbTab(ggbActive, disabled)
-  , livrosTab(tabActive("/livros", activeId, ggbActive))
-  ]
+# Abas de ferramenta que a pessoa escolheu ver (#326, `desk.*Tab`) e o rótulo
+# da Livre no idioma da interface. O host tira a Livre da lista de matérias:
+# ela vira ferramenta, ao lado de Livros.
+type ToolTabs is Data:
+  ToolTabs{notebook: Bool, geogebra: Bool, books: Bool, free: Bool, freeName: String}
 
-def courseTabs(
-  cs: List<&2, Tab>, +activeId: String, +ggbActive: Bool, +disabled: Bool, +reviewCount: String
+# A Livre é a única área de estudo de quem ainda não tem matéria: esconder a
+# aba nesse caso deixaria a pessoa sem onde estudar, então ela fica (#326).
+def freeTabShown(free: Bool, hasCourses: Bool) -> Bool:
+  Bool.or(free, Bool.not(hasCourses))
+
+def hasTabs(cs: List<&2, Tab>) -> Bool:
+  match cs:
+    case Nil{}:
+      False{}
+    case Con{_, _}:
+      True{}
+
+def toolWhen(shown: Bool, +node: V.ViewNode) -> List<&2, V.ViewNode>:
+  match shown:
+    case True{}:
+      [node]
+    case False{}:
+      Nil{}
+
+# Como ferramenta, a Livre ganha ícone, igual a GeoGebra e Livros; o clique é o
+# de matéria (`SelectCourse`), porque ela é uma área de estudo.
+def freeTab(+name: String, +activeId: String, +currentId: String, +ggbActive: Bool, locked: Bool) -> V.ViewNode:
+  V.viewEl("button",
+    V.attrConcat(
+      tabAttrs("mesa-free", tabActive("mesa-free", activeId, ggbActive), tabLocked("mesa-free", currentId, locked)),
+      [V.attrData("icon", "messageSquare"), V.attrData("icon-tight", "")]
+    ),
+    [V.viewText(name)])
+
+# Filhos do `#course-tabs`: matérias, "+", separador e as ferramentas à vista
+# (Caderno, GeoGebra, Livros, Livre). O `activeId` "review" marca o Caderno
+# aberto (nenhuma matéria fica ativa).
+def courseTabs.tools(
+  +reviewCount: String, +activeId: String, +currentId: String, +ggbActive: Bool, +disabled: Bool, +hasCourses: Bool, tools: ToolTabs
+) -> List<&2, V.ViewNode>:
+  match tools:
+    case ToolTabs{notebook, geogebra, books, free, freeName}:
+      List.concat(&2, V.ViewNode, [
+        [newTab(), tabSep()],
+        toolWhen(notebook, reviewTab(reviewCount, tabActive("review", activeId, ggbActive))),
+        toolWhen(geogebra, ggbTab(ggbActive, disabled)),
+        toolWhen(books, livrosTab(tabActive("/livros", activeId, ggbActive))),
+        toolWhen(freeTabShown(free, hasCourses), freeTab(freeName, activeId, currentId, ggbActive, disabled))
+      ])
+
+def courseTabs.go(
+  cs: List<&2, Tab>, +activeId: String, +ggbActive: Bool, +disabled: Bool, +reviewCount: String, +hasCourses: Bool, tools: ToolTabs
 ) -> List<&2, V.ViewNode>:
   match cs:
     case Nil{}:
-      courseTabs.tools(reviewCount, activeId, ggbActive, disabled)
+      courseTabs.tools(reviewCount, activeId, "", ggbActive, disabled, hasCourses, tools)
     case Con{h, t}:
       Con{
         tabNodeOf(h, activeId, ggbActive, disabled),
-        courseTabs(t, activeId, ggbActive, disabled, reviewCount)
+        courseTabs.go(t, activeId, ggbActive, disabled, reviewCount, hasCourses, tools)
       }
+
+def courseTabs(
+  +cs: List<&2, Tab>, +activeId: String, +ggbActive: Bool, +disabled: Bool, +reviewCount: String, tools: ToolTabs
+) -> List<&2, V.ViewNode>:
+  courseTabs.go(cs, activeId, ggbActive, disabled, reviewCount, hasTabs(cs), tools)
 
 # As abas com a matéria atual conhecida (#42): ela fica livre durante a
 # resposta, as outras travam com a dica. `courseTabs` é o caso sem matéria
@@ -263,17 +309,22 @@ def tabNodeAt(+h: Tab, +activeId: String, +currentId: String, +ggbActive: Bool, 
     case Tab{+id, name}:
       tabNode(id, name, tabActive(id, activeId, ggbActive), tabLocked(id, currentId, locked))
 
-def courseTabsAt(
-  cs: List<&2, Tab>, +activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +reviewCount: String
+def courseTabsAt.go(
+  cs: List<&2, Tab>, +activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +reviewCount: String, +hasCourses: Bool, tools: ToolTabs
 ) -> List<&2, V.ViewNode>:
   match cs:
     case Nil{}:
-      courseTabs.tools(reviewCount, activeId, ggbActive, locked)
+      courseTabs.tools(reviewCount, activeId, currentId, ggbActive, locked, hasCourses, tools)
     case Con{h, t}:
       Con{
         tabNodeAt(h, activeId, currentId, ggbActive, locked),
-        courseTabsAt(t, activeId, currentId, ggbActive, locked, reviewCount)
+        courseTabsAt.go(t, activeId, currentId, ggbActive, locked, reviewCount, hasCourses, tools)
       }
+
+def courseTabsAt(
+  +cs: List<&2, Tab>, +activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +reviewCount: String, tools: ToolTabs
+) -> List<&2, V.ViewNode>:
+  courseTabsAt.go(cs, activeId, currentId, ggbActive, locked, reviewCount, hasTabs(cs), tools)
 
 # ---------- itens de menu ----------
 

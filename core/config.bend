@@ -49,7 +49,9 @@ type PanelFacts is Data:
     toggle: Maybe<&2, String>
   }
 
-# Fatos do bloco `desk` (o host só monta quando raw.desk é objeto).
+# Fatos do bloco `desk` (o host só monta quando raw.desk é objeto). As cinco
+# `*Tab` dizem que abas aparecem na barra (#326); como as outras flags, só o
+# `false` explícito esconde, então quem não mexe vê a Mesa como antes.
 type DeskFacts is Data:
   DeskFacts{
     title: Maybe<&2, String>,
@@ -59,6 +61,11 @@ type DeskFacts is Data:
     refsToggle: Maybe<&2, Bool>,
     endDay: Maybe<&2, Bool>,
     studyContext: Maybe<&2, Bool>,
+    notebookTab: Maybe<&2, Bool>,
+    geogebraTab: Maybe<&2, Bool>,
+    booksTab: Maybe<&2, Bool>,
+    freeTab: Maybe<&2, Bool>,
+    planTab: Maybe<&2, Bool>,
     panels: +List<PanelFacts>
   }
 
@@ -89,6 +96,11 @@ type Desk is Data:
     refsToggle: Bool,
     endDay: Bool,
     studyContext: Bool,
+    notebookTab: Bool,
+    geogebraTab: Bool,
+    booksTab: Bool,
+    freeTab: Bool,
+    planTab: Bool,
     panels: +List<Panel>
   }
 
@@ -222,6 +234,11 @@ def defaultDesk() -> Desk:
     True{},
     True{},
     True{},
+    True{},
+    True{},
+    True{},
+    True{},
+    True{},
     defaultPanels()
   }
 
@@ -229,7 +246,7 @@ def normalizeDesk(desk: Maybe<&2, DeskFacts>) -> Desk:
   match desk:
     case None{}:
       defaultDesk()
-    case Some{DeskFacts{title, calculator, xournal, conferir, refsToggle, endDay, studyContext, panels}}:
+    case Some{DeskFacts{title, calculator, xournal, conferir, refsToggle, endDay, studyContext, notebookTab, geogebraTab, booksTab, freeTab, planTab, panels}}:
       Desk{
         trimmedOr(title, "Summa"),
         flagOf(calculator),
@@ -238,6 +255,11 @@ def normalizeDesk(desk: Maybe<&2, DeskFacts>) -> Desk:
         flagOf(refsToggle),
         flagOf(endDay),
         flagOf(studyContext),
+        flagOf(notebookTab),
+        flagOf(geogebraTab),
+        flagOf(booksTab),
+        flagOf(freeTab),
+        flagOf(planTab),
         normalizePanels(panels)
       }
 

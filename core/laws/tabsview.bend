@@ -37,22 +37,33 @@ def doisPaineis() -> T.MenuFacts:
 def desligado() -> T.MenuFacts:
   T.MenuFacts{False{}, "", False{}, False{}, False{}, False{}}
 
+# As ferramentas à vista de sempre, sem a aba Livre pedida (#326).
+def semLivre() -> T.ToolTabs:
+  T.ToolTabs{True{}, True{}, True{}, False{}, "Livre"}
+
+def todas() -> T.ToolTabs:
+  T.ToolTabs{True{}, True{}, True{}, True{}, "Livre"}
+
+def nenhuma() -> T.ToolTabs:
+  T.ToolTabs{False{}, False{}, False{}, False{}, "Livre"}
+
 # ---------- abas: forma e ordem ----------
 
-# Uma aba por matéria, mais o "+", o separador, o Caderno e a aba GeoGebra.
+# Uma aba por matéria, mais o "+", o separador, o Caderno, o GeoGebra, Livros e a Livre.
 law tabs_comprimento:
   for +cs: List<&2, T.Tab>
   for activeId: String
   for ggb: Bool
   for dis: Bool
   for rc: String
-  {List.length(&2, V.ViewNode, T.courseTabs(cs, activeId, ggb, dis, rc))
-    == Nat.add(List.length(&2, T.Tab, cs), 5n) : Nat}
+  for hasCourses: Bool
+  {List.length(&2, V.ViewNode, T.courseTabs.go(cs, activeId, ggb, dis, rc, hasCourses, todas()))
+    == Nat.add(List.length(&2, T.Tab, cs), 6n) : Nat}
 
 # Ordem: matérias na ordem da lista, "+", separador, Caderno e GeoGebra no fim;
 # a ativa é a primeira (o cenário do smoke com duas matérias).
 law tabs_duas_materias_ordem:
-  {T.courseTabs([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "A", False{}, False{}, "0")
+  {T.courseTabs([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "A", False{}, False{}, "0", semLivre())
     == [ T.tabNode("A", "Matéria A", True{}, False{})
        , T.tabNode("B", "Matéria B", False{}, False{})
        , T.newTab()
@@ -62,14 +73,17 @@ law tabs_duas_materias_ordem:
        , T.livrosTab(False{})
        ] : List<&2, V.ViewNode>}
 
-# Sem matérias sobram o "+", o separador, o Caderno e a aba GeoGebra.
+# Sem matérias sobram o "+", o separador e as ferramentas; a Livre fica mesmo
+# desligada, porque é a única área de estudo (#326).
 law tabs_sem_materias:
-  {T.courseTabs(Nil{}, "A", False{}, False{}, "0")
-    == [T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(False{}, False{}), T.livrosTab(False{})] : List<&2, V.ViewNode>}
+  {T.courseTabs(Nil{}, "A", False{}, False{}, "0", semLivre())
+    == [ T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(False{}, False{}), T.livrosTab(False{})
+       , T.freeTab("Livre", "A", "", False{}, False{})
+       ] : List<&2, V.ViewNode>}
 
 # Com o Caderno aberto (`review` ativo) ele é a aba ativa e nenhuma matéria é.
 law tabs_caderno_ativo:
-  {T.courseTabs([T.Tab{"A", "Matéria A"}], "review", False{}, False{}, "3")
+  {T.courseTabs([T.Tab{"A", "Matéria A"}], "review", False{}, False{}, "3", semLivre())
     == [ T.tabNode("A", "Matéria A", False{}, False{})
        , T.newTab()
        , T.tabSep()
@@ -80,11 +94,44 @@ law tabs_caderno_ativo:
 
 # Com o GeoGebra ligado nem o Caderno fica ativo.
 law tabs_ggb_desativa_caderno:
-  {T.courseTabs(Nil{}, "review", True{}, False{}, "0")
-    == [T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(True{}, False{}), T.livrosTab(False{})] : List<&2, V.ViewNode>}
+  {T.courseTabs([T.Tab{"A", "Matéria A"}], "review", True{}, False{}, "0", semLivre())
+    == [ T.tabNode("A", "Matéria A", False{}, False{})
+       , T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(True{}, False{}), T.livrosTab(False{})
+       ] : List<&2, V.ViewNode>}
+
+# ---------- abas: o que a pessoa escolhe ver (#326) ----------
+
+# A Livre vem depois de Livros, como ferramenta; ativa quando é a área atual.
+law tabs_livre_depois_de_livros:
+  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "mesa-free", "mesa-free", False{}, False{}, "0", todas())
+    == [ T.tabNode("A", "Matéria A", False{}, False{})
+       , T.newTab(), T.tabSep(), T.reviewTab("0", False{})
+       , T.ggbTab(False{}, False{}), T.livrosTab(False{})
+       , T.freeTab("Livre", "mesa-free", "mesa-free", False{}, False{})
+       ] : List<&2, V.ViewNode>}
+
+law tabs_livre_ativa:
+  {V.attrGet(V.attrsOf(T.freeTab("Livre", "mesa-free", "mesa-free", False{}, False{})), "aria-selected")
+    == Some{"true"} : Maybe<&2, String>}
+
+# Desligadas, as ferramentas saem da barra; a matéria fica.
+law tabs_ferramentas_escondidas:
+  {T.courseTabs([T.Tab{"A", "Matéria A"}], "A", False{}, False{}, "0", nenhuma())
+    == [T.tabNode("A", "Matéria A", True{}, False{}), T.newTab(), T.tabSep()] : List<&2, V.ViewNode>}
+
+# Sem matéria, a Livre não some: seria ficar sem onde estudar.
+law tabs_livre_sem_materia_fica:
+  {T.freeTabShown(False{}, False{}) == True{} : Bool}
+
+law tabs_livre_desligada_com_materia:
+  {T.freeTabShown(False{}, True{}) == False{} : Bool}
+
+law tabs_livre_ligada:
+  for hasCourses: Bool
+  {T.freeTabShown(True{}, hasCourses) == True{} : Bool}
 
 law tabs_livros_ativo_depois_do_ggb:
-  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "/livros", "A", False{}, True{}, "0")
+  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "/livros", "A", False{}, True{}, "0", semLivre())
     == [ T.tabNode("A", "Matéria A", False{}, False{})
        , T.newTab(), T.tabSep(), T.reviewTab("0", False{})
        , T.ggbTab(False{}, True{}), T.livrosTab(True{})
@@ -93,7 +140,7 @@ law tabs_livros_ativo_depois_do_ggb:
 # Desabilitar (conexão/troca) vale para as matérias e o GeoGebra, não para o "+"
 # nem para o Caderno (abre sem tocar na sessão).
 law tabs_desabilitadas_juntas:
-  {T.courseTabs([T.Tab{"A", "Matéria A"}], "A", False{}, True{}, "0")
+  {T.courseTabs([T.Tab{"A", "Matéria A"}], "A", False{}, True{}, "0", semLivre())
     == [ T.tabNode("A", "Matéria A", True{}, True{})
        , T.newTab()
        , T.tabSep()
@@ -207,7 +254,7 @@ law tabs_seletor_travado_dica:
 # A matéria atual não trava (#42): do Caderno aberto durante a resposta dá
 # para voltar a ela; as outras travam com a dica.
 law tabs_atual_livre_na_resposta:
-  {T.courseTabsAt([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "review", "A", False{}, True{}, "0")
+  {T.courseTabsAt([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "review", "A", False{}, True{}, "0", semLivre())
     == [ T.tabNode("A", "Matéria A", False{}, False{})
        , T.tabNode("B", "Matéria B", False{}, True{})
        , T.newTab()
@@ -219,13 +266,13 @@ law tabs_atual_livre_na_resposta:
 
 # Livre (sem resposta), nada trava, nem a atual nem as outras.
 law tabs_at_livre:
-  {T.courseTabsAt([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "A", "A", False{}, False{}, "0")
-    == T.courseTabs([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "A", False{}, False{}, "0") : List<&2, V.ViewNode>}
+  {T.courseTabsAt([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "A", "A", False{}, False{}, "0", semLivre())
+    == T.courseTabs([T.Tab{"A", "Matéria A"}, T.Tab{"B", "Matéria B"}], "A", False{}, False{}, "0", semLivre()) : List<&2, V.ViewNode>}
 
 # Sem matéria atual conhecida, todas travam juntas (o `courseTabs` de sempre).
 law tabs_at_sem_atual:
-  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "A", "", False{}, True{}, "0")
-    == T.courseTabs([T.Tab{"A", "Matéria A"}], "A", False{}, True{}, "0") : List<&2, V.ViewNode>}
+  {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "A", "", False{}, True{}, "0", semLivre())
+    == T.courseTabs([T.Tab{"A", "Matéria A"}], "A", False{}, True{}, "0", semLivre()) : List<&2, V.ViewNode>}
 
 law tabs_travada_so_outras:
   for locked: Bool

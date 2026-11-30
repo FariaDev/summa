@@ -18,7 +18,7 @@ import {uiTexts,assertNoOtherLanguage,assertEnglishVocabulary} from './language-
 const SHOT_DIR=screenshotDirectory('idioma');
 const SIZES=[[1440,900],[900,650]];
 const THEMES=['light','dark'];
-const SECTIONS=['materias','leitores','mesa','avisos','pastas'];
+const SECTIONS=['materias','leitores','abas','mesa','avisos','pastas'];
 
 /** Elementos visíveis cujo conteúdo é maior que a caixa (texto cortado ou vazando). A camada de texto do PDF é o conteúdo do material (pdf.js), o `.pdf-viewport` rola de propósito e o `.pdf-divider` é uma barra de 1px com área de arraste: nenhum é texto da interface. */
 const clipped=(page,selector)=>page.evaluate(sel=>{

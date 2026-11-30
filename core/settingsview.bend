@@ -8,7 +8,7 @@ import dialogsview.bend as D
 # Módulo só da Mesa: a Conversa não importa daqui e este artefato não é gerado
 # para ela.
 #
-# O diálogo vira uma navegação lateral de cinco seções e um rodapé fixo. O
+# O diálogo vira uma navegação lateral de seis seções e um rodapé fixo. O
 # casco (o `<dialog>`, o `<form>` e os campos de cada seção) continua no
 # `desk/index.html`; este núcleo decide o que NÃO pode quebrar:
 #
@@ -33,10 +33,11 @@ import dialogsview.bend as D
 def firstSection() -> String:
   "materias"
 
-# A ordem é a da lateral e a da spec (#4): Matérias, Leitores, Recursos da
-# mesa, Aparência e avisos, Pastas e programas.
+# A ordem é a da lateral e a da spec (#4): Matérias, Leitores, Abas (#326,
+# saiu de Recursos da mesa, onde ficava perdida entre os interruptores),
+# Recursos da mesa, Aparência e avisos, Pastas e programas.
 def sectionIds() -> List<&2, String>:
-  ["materias", "leitores", "mesa", "avisos", "pastas"]
+  ["materias", "leitores", "abas", "mesa", "avisos", "pastas"]
 
 def pickText(hit: Bool, found: String, rest: String) -> String:
   match hit:
@@ -51,10 +52,13 @@ def sectionLabel(+id: String) -> String:
     pickText(
       String.eq(id, "leitores"), M.msg("settings.sec.readers"),
       pickText(
-        String.eq(id, "mesa"), M.msg("settings.sec.features"),
+        String.eq(id, "abas"), M.msg("settings.sec.tabs"),
         pickText(
-          String.eq(id, "avisos"), M.msg("settings.sec.appearance"),
-          pickText(String.eq(id, "pastas"), M.msg("settings.sec.folders"), "")
+          String.eq(id, "mesa"), M.msg("settings.sec.features"),
+          pickText(
+            String.eq(id, "avisos"), M.msg("settings.sec.appearance"),
+            pickText(String.eq(id, "pastas"), M.msg("settings.sec.folders"), "")
+          )
         )
       )
     )
@@ -66,8 +70,11 @@ def isSection(+id: String) -> Bool:
     Bool.or(
       String.eq(id, "leitores"),
       Bool.or(
-        String.eq(id, "mesa"),
-        Bool.or(String.eq(id, "avisos"), String.eq(id, "pastas"))
+        String.eq(id, "abas"),
+        Bool.or(
+          String.eq(id, "mesa"),
+          Bool.or(String.eq(id, "avisos"), String.eq(id, "pastas"))
+        )
       )
     )
   )
@@ -81,10 +88,13 @@ def nextSection(+id: String) -> String:
   pickText(
     String.eq(id, "materias"), "leitores",
     pickText(
-      String.eq(id, "leitores"), "mesa",
+      String.eq(id, "leitores"), "abas",
       pickText(
-        String.eq(id, "mesa"), "avisos",
-        pickText(String.eq(id, "avisos"), "pastas", "materias")
+        String.eq(id, "abas"), "mesa",
+        pickText(
+          String.eq(id, "mesa"), "avisos",
+          pickText(String.eq(id, "avisos"), "pastas", "materias")
+        )
       )
     )
   )
@@ -95,8 +105,11 @@ def prevSection(+id: String) -> String:
     pickText(
       String.eq(id, "leitores"), "materias",
       pickText(
-        String.eq(id, "mesa"), "leitores",
-        pickText(String.eq(id, "avisos"), "mesa", "avisos")
+        String.eq(id, "abas"), "leitores",
+        pickText(
+          String.eq(id, "mesa"), "abas",
+          pickText(String.eq(id, "avisos"), "mesa", "avisos")
+        )
       )
     )
   )

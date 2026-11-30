@@ -58,6 +58,10 @@ await block('first-run',async ctx=>{
   await page.waitForFunction(()=>document.querySelector('#setup-next').textContent.trim()==='Continuar',undefined,{timeout:60000});
   await shots(page,app,'first-run-tutor-ligado');
   await page.locator('#setup-next').click();
+  /* #326: entre Tutor e Pronto vem o passo Abas. */
+  await page.waitForFunction(()=>document.querySelector('#setup-card')?.dataset.step==='tools');
+  await shots(page,app,'first-run-abas');
+  await page.locator('#setup-next').click();
   await page.waitForFunction(()=>document.querySelector('#setup-card')?.dataset.step==='ready');
   await shots(page,app,'first-run-pronto');
 });
@@ -314,7 +318,7 @@ await block('ajustes-sobre',async ctx=>{
   const {page,app}=await bootCourse(ctx,'aud-ajustes');
   await page.keyboard.press('ControlOrMeta+,');
   await page.waitForSelector('#settings-dialog[open]');
-  for(const sec of ['materias','leitores','mesa','avisos','pastas']){
+  for(const sec of ['materias','leitores','abas','mesa','avisos','pastas']){
     await page.locator('#settings-tab-'+sec).click();
     await nextFrames(page);
     await page.mouse.move(1,1);

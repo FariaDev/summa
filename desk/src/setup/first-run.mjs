@@ -5,7 +5,7 @@ import {applyIcons} from '../view-host.mjs';
 import {icon} from '../../icons.mjs';
 import firstRun from '../generated/firstrun.core.js';
 import {t,setUiLanguage,LANGUAGE_EVENT} from '../ui-text.mjs';
-import {initialSetup,nextSetup,backSetup,goToStep,stepId,clearFolder,advanceTour,tourRuns,goToTourFrame,tourKeyFrame} from './setup-flow.mjs';
+import {initialSetup,nextSetup,backSetup,goToStep,stepId,clearFolder,advanceTour,tourRuns,goToTourFrame,tourKeyFrame,toggleSetupTool} from './setup-flow.mjs';
 import {paintSetup,focusTarget} from './setup-view.mjs';
 import {initOpenCodeProviders,refreshOpenCodeProviders,cancelOpenCodeProviderLogin} from '../opencode-providers-loader.mjs';
 
@@ -159,7 +159,7 @@ async function create(){
  creating=true;
  try{
   /* "empty": a pasta de dados já valia e não é pedida nem regravada. */
-  await hooks.createCourse({id:firstRun.courseId(typed,state.folder),name:typed.trim(),folder:state.folder,dataFolder:String(firstRun.dataToConfirm(kind,facts.dataFolder))});
+  await hooks.createCourse({id:firstRun.courseId(typed,state.folder),name:typed.trim(),folder:state.folder,dataFolder:String(firstRun.dataToConfirm(kind,facts.dataFolder)),tools:state.tools});
   leave();
  }catch(error){toast(error?.message||t('firstrun.error.create'));}
  finally{creating=false;}
@@ -328,6 +328,10 @@ function wire(){
  $('#setup-free').addEventListener('click',leave);
  $('#first-run-language').addEventListener('click',chooseLanguage);
  $('#setup-language').addEventListener('click',chooseLanguage);
+ $('#setup-tools').addEventListener('click',event=>{
+  const tool=/** @type {HTMLElement|null} */(event.target)?.closest?.('[data-tool]');
+  if(tool)move(toggleSetupTool(state,/** @type {HTMLElement} */(tool).dataset.tool||''));
+ });
  /* Enter no último passo cria, fora de um campo ou botão (que já agem sozinhos). */
  setup.addEventListener('keydown',event=>{
   if(event.key!=='Enter'||stepId(state)!=='ready'||event.target.closest?.('button,input'))return;

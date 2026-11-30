@@ -4,7 +4,7 @@ import core from '../src/generated/settingsview.core.js';
 import {ptText} from './pt-text.mjs';
 
 /* Contrato do artefato `settingsview.core.js` (gerado de core/settingsview.bend):
-   as cinco seções das Configurações (ticket #20), a árvore da navegação lateral
+   as seis seções das Configurações (ticket #20), a árvore da navegação lateral
    e a validação das matérias. As leis fixam a forma; aqui se confere o que o
    aplicador (`src/settings/settings.mjs`) recebe. */
 
@@ -15,10 +15,10 @@ const list=(xs)=>xs.reduceRight((tail,head)=>({$:'Con',head,tail}),{$:'Nil'});
 const row=(id,name,path)=>({$:'SettingsRow',id,name,path});
 const issues=(rows)=>nodes(core.settingsIssues(list(rows)));
 
-const ORDER=['materias','leitores','mesa','avisos','pastas'];
-const LABELS=['Matérias','Leitores','Recursos da mesa','Aparência e avisos','Pastas e programas'];
+const ORDER=['materias','leitores','abas','mesa','avisos','pastas'];
+const LABELS=['Matérias','Leitores','Abas','Recursos da mesa','Aparência e avisos','Pastas e programas'];
 
-test('as cinco seções, na ordem da lateral, e Matérias abre primeiro',()=>{
+test('as seis seções, na ordem da lateral, e Matérias abre primeiro',()=>{
  assert.deepEqual(nodes(core.sectionIds()),ORDER);
  assert.equal(core.firstSection(),'materias');
  assert.deepEqual(ORDER.map(id=>ptText(core.sectionLabel(id))),LABELS);

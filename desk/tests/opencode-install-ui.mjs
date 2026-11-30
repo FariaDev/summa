@@ -147,6 +147,9 @@ await withArtifacts('opencode-install-ui',async ctx=>{
  await setTheme(page,'light');
 
  await page.locator('#setup-next').click();
+ /* #326: o passo Abas vem entre Tutor e Pronto. */
+ await page.waitForSelector('#setup-card[data-step="tools"]');
+ await page.locator('#setup-next').click();
  await page.waitForSelector('#setup-card[data-step="ready"]');
  const login=await page.locator('#setup-ready-login code').textContent();
  const installed=path.join(runtime,'opencode',testedVersions.opencode,'bin','opencode');
