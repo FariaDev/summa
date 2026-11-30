@@ -206,6 +206,65 @@ try {
     if (!referenceWasOpen) await toggleReference();
   });
 
+  await step('Ctrl+F abre a busca no leitor visível com foco, ou em outro leitor visível', async () => {
+    const reference = page.locator('#reference-toggle');
+    const referenceWasOpen = await reference.getAttribute('aria-pressed') === 'true';
+    const toggleReference = async () => {
+      await page.locator('#study-menu .nav-trigger').click();
+      await reference.click();
+    };
+    if (!referenceWasOpen) await toggleReference();
+    const [first, second] = [0, 1].map(index => page.locator('.pdf-panel').nth(index));
+    const firstFind = first.locator('.pdf-find');
+    const secondFind = second.locator('.pdf-find');
+
+    await first.locator('.more').click();
+    await first.locator('.pdf-more-pop .collapse').click();
+    await first.locator('.pdf-restore').waitFor({state: 'visible'});
+
+    const focusHeaderCourse = () => page.locator('header.tabs-compact #course-menu .nav-trigger, header:not(.tabs-compact) #course-tabs button.active').first().focus();
+    await focusHeaderCourse();
+    await page.keyboard.press('ControlOrMeta+f');
+    await secondFind.waitFor({state: 'visible', timeout: 3000});
+    assert.equal(await secondFind.locator('input').evaluate(el => el === document.activeElement), true, 'foca o campo de busca do leitor visível');
+    assert.equal(await firstFind.evaluate(el => el.hidden), true, 'não abre busca no leitor recolhido');
+    await page.keyboard.press('Escape');
+    await secondFind.waitFor({state: 'hidden', timeout: 3000});
+
+    await first.locator('.pdf-restore').focus();
+    await page.keyboard.press('ControlOrMeta+f');
+    await secondFind.waitFor({state: 'visible', timeout: 3000});
+    assert.equal(await firstFind.evaluate(el => el.hidden), true, 'foco na faixa recolhida não abre busca no leitor recolhido');
+    await page.keyboard.press('Escape');
+    await secondFind.waitFor({state: 'hidden', timeout: 3000});
+
+    await first.locator('.pdf-restore').click();
+    await first.locator('.pdf-viewport .pdf-page').first().waitFor({state: 'visible'});
+    await second.locator('.pdf-viewport .pdf-page').first().click();
+    await page.keyboard.press('ControlOrMeta+f');
+    await secondFind.waitFor({state: 'visible', timeout: 3000});
+    assert.equal(await secondFind.locator('input').evaluate(el => el === document.activeElement), true, 'prefere o leitor visível com foco');
+    assert.equal(await firstFind.evaluate(el => el.hidden), true, 'mantém fechada a busca do outro leitor');
+    await page.keyboard.press('Escape');
+    await secondFind.waitFor({state: 'hidden', timeout: 3000});
+
+    await first.locator('.more').click();
+    await first.locator('.pdf-more-pop .collapse').click();
+    await first.locator('.pdf-restore').waitFor({state: 'visible'});
+    await second.locator('.more').click();
+    await second.locator('.pdf-more-pop .collapse').click();
+    await second.locator('.pdf-restore').waitFor({state: 'visible'});
+    await focusHeaderCourse();
+    await page.keyboard.press('ControlOrMeta+f');
+    await page.waitForTimeout(150); // espera fixa: "nada abre em 0,15 s" — Ctrl+F sem leitor visível não abre busca
+    assert.equal(await firstFind.evaluate(el => el.hidden), true, 'sem leitor visível, primeiro leitor não abre busca');
+    assert.equal(await secondFind.evaluate(el => el.hidden), true, 'sem leitor visível, segundo leitor não abre busca');
+
+    await first.locator('.pdf-restore').click();
+    await second.locator('.pdf-restore').click();
+    if (!referenceWasOpen) await toggleReference();
+  });
+
   await step('paleta abre no ⌘K, aceita filtro sem acento e restaura o foco', async () => {
     assert.equal(await page.evaluate(() => typeof window.mesaPalette?.open), 'function');
     await page.locator('#prompt').click();

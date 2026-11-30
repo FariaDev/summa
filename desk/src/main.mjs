@@ -174,12 +174,12 @@ function toggleChat(){const now=Date.now();if(now-lastChatToggle<150)return;last
 /* #98: estado global da execução, sem persistir; a tecla mora no módulo. */
 initChatFull({expandTutor:()=>setChatCollapsed(false)});
 initMiniMode({expandTutor:()=>{closeLivrosTab();setChatCollapsed(false);},prepare:()=>{closeTutorPops();closeConferirNote();closePhonePop();},onError:toastFailure});
-function focusPdfFind(){(S.panels.find(p=>p.el.contains(document.activeElement))||S.panels[0])?.setFind(true);}
-/* Fecha a busca do leitor visível com foco, ou de outro leitor visível antes
-   de recorrer aos leitores ocultos. */
+function visiblePdfPanels(){return S.panels.filter(p=>!p.minimized&&p.el.getClientRects().length>0&&getComputedStyle(p.el).visibility!=='hidden');}
+function focusPdfFind(){const v=visiblePdfPanels();(v.find(p=>p.el.contains(document.activeElement))||v.find(p=>p.doc)||v[0])?.setFind(true);}
+/* Fecha a busca do leitor visível com foco, ou de outro visível antes dos ocultos. */
 function closePdfSearchLayer(){
  const active=document.activeElement;
- const visible=S.panels.filter(p=>!p.minimized&&p.el.getClientRects().length>0);
+ const visible=visiblePdfPanels();
  const panel=visible.find(p=>(p.findOpen||p.findTerm)&&p.el.contains(active))
   ||visible.find(p=>p.findOpen)||visible.find(p=>p.findTerm)
   ||S.panels.find(p=>p.findOpen)||S.panels.find(p=>p.findTerm);
