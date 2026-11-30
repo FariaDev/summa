@@ -296,7 +296,10 @@ function wire(){
  const setup=$('#setup');
  const input=$('#first-run-name');
  input.addEventListener('input',typing);
- input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();advance();}});
+ input.addEventListener('keydown',event=>{
+  if(event.key!=='Enter'||event.isComposing||event.keyCode===229)return;
+  event.preventDefault();advance();
+ });
  $('#setup-examples').addEventListener('click',event=>{
   const example=event.target.closest?.('button');
   if(!example)return;
