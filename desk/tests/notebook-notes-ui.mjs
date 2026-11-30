@@ -98,6 +98,14 @@ await withArtifacts('notebook-notes',async ctx=>{
  await page.locator('.review-close').click();
  await reviewTab.click();
  await page.locator('#notebook-notes').waitFor();
+ await page.locator('#study-menu .nav-trigger').click();
+ await page.locator('#study-search-open').click();
+ await page.locator('#study-search-input').fill('Counting - common mistakes');
+ await page.locator('#study-search-submit').click();
+ await page.locator('.study-search-open-result[data-hit^="rv:"]').first().click();
+ await page.waitForFunction(()=>!document.querySelector('#study-search-dialog').open);
+ assert.equal(await page.locator('#review-view').isVisible(),true,'review search results open Review even with Notes selected');
+ await notes.click();
  await page.locator('.review-close').click();
  const saved=page.locator(`[data-tool="${card.id}"]`);
  await saved.locator('.note-save').click();
