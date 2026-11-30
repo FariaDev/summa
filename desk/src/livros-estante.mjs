@@ -13,11 +13,19 @@ const grid=()=>document.querySelector('#livros-grid');
 /** @type {(()=>void)|null} */
 let fecharLeitor=null;
 
-function voltarEstante(){
+function focarLivro(id){
+ const box=grid();
+ if(!box)return;
+ const botoes=Array.from(box.querySelectorAll('button'));
+ const continuar=botoes.find(botao=>id&&botao.dataset.livroId===id);
+ (continuar??botoes[0])?.focus();
+}
+
+function voltarEstante(id){
  fecharLeitor?.();fecharLeitor=null;
  const box=grid();
  if(box instanceof HTMLElement)box.hidden=false;
- box?.querySelector('button')?.focus();
+ focarLivro(id);
  void atualizarEstante();
 }
 
@@ -25,8 +33,8 @@ function ler(id,pagina=0){
  const painel=shelf(),box=grid();
  if(!(painel instanceof HTMLElement)||!(box instanceof HTMLElement)||fecharLeitor)return;
  box.hidden=true;
- fecharLeitor=abrirLeitor(painel,id,{pagina,voltar:voltarEstante,erro:()=>{
-  falha='livros.erroLeitor';voltarEstante();pintar();
+ fecharLeitor=abrirLeitor(painel,id,{pagina,voltar:()=>voltarEstante(id),erro:()=>{
+  falha='livros.erroLeitor';pintar();voltarEstante(id);
  }});
 }
 
@@ -72,6 +80,7 @@ function cartao(livro) {
  corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
  const rodape=elemento('div','livros-card-rodape');
  const continuar=botao(t('livros.continuar'),()=>ler(livro.id),'primary');
+ continuar.dataset.livroId=livro.id;
  rodape.append(continuar,elemento('span','',t('livros.caderno',{count:formatNumber(livro.noCaderno??0)})));
  card.append(capa,corpo,rodape);
  return card;
@@ -133,20 +142,26 @@ function aplicarResultado(resultado) {
  confirmacao=null;
 }
 
+function repintarEstante(){
+ const box=grid(),ativo=document.activeElement;
+ const foco=box?.contains(ativo);
+ const id=ativo instanceof HTMLButtonElement?ativo.dataset.livroId:undefined;
+ pintar();
+ if(foco)focarLivro(id);
+}
+
 function restaurarEstante({livros:lista,pendente}) {
  if(ocupado||confirmacao)return;
- const box=grid(),foco=box?.contains(document.activeElement);
  livros=lista;
  if(pendente){
   confirmacao=pendente;
   montagem={titulo:pendente.titulo,pagina:0,total:0};
  }
- pintar();
- if(foco)box?.querySelector('button')?.focus();
+ repintarEstante();
 }
 
 function atualizarEstante(){
- return window.desk.livrosListar().then(restaurarEstante).catch(()=>{falha='livros.erroEstante';pintar();});
+ return window.desk.livrosListar().then(restaurarEstante).catch(()=>{falha='livros.erroEstante';repintarEstante();});
 }
 
 async function comImportacao(acao) {
