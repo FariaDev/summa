@@ -171,7 +171,7 @@ test('installBundle: versão no Info.plist, payload, manifesto e órfãos, sem b
   fs.mkdirSync(path.join(source,'scripts'),{recursive:true});
   for(const name of ['index.html','ggb.html','pdf-render.html','style.css','package.json','config.example.json','free-models.json','update-signing-key.pub','scripts/install-app.mjs','main.cjs'])fs.writeFileSync(path.join(source,name),'{}');
   const pkg=(rel,json)=>{const dir=path.join(nm,rel);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({name:rel,...json}));};
-  for(const name of ['marked','katex','dompurify','pdfjs-dist','chart.js'])pkg(name,{});
+  for(const name of ['marked','katex','dompurify','pdfjs-dist','chart.js','@codemirror/view','@codemirror/state','@codemirror/commands'])pkg(name,{});
   const cli='@anthropic-ai/claude-agent-sdk-darwin-arm64';
   pkg('@anthropic-ai/claude-agent-sdk',{optionalDependencies:{[cli]:'1'}});pkg(cli,{});
   fs.mkdirSync(path.join(source,'assets'),{recursive:true});
