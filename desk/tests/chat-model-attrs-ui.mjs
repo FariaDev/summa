@@ -56,7 +56,7 @@ await withArtifacts('chat-model-clobber',async ctx=>{
  await statusOnline(back);
  await back.waitForSelector('#messages .message.assistant',{timeout:30000});
  await back.waitForTimeout(1200);// espera fixa: hidratação do composer
- const composer=await back.evaluate(()=>document.querySelector('#composer #prompt')?.value);
+ const composer=await back.evaluate(()=>document.querySelector('#composer #composer-field')?.value);
  assert.equal(composer,PLANTED,`o rascunho que volta é o do aluno: ${JSON.stringify(composer)}`);
 });
 
@@ -173,7 +173,7 @@ await withArtifacts('chat-model-labels',async ctx=>{
   active:document.activeElement?.id||document.activeElement?.tagName,
   piOpen:document.querySelector('#pi-dialog')?.open??null,
   linkOpen:document.querySelector('body > #link-dialog')?.open??null,
-  composer:document.querySelector('#composer #prompt')?.value,
+  composer:document.querySelector('#composer #composer-field')?.value,
  }));
  assert.deepEqual(facts.users,['oi'],`o rascunho foi enviado pelo rótulo: ${JSON.stringify(facts.users)}`);
  assert.deepEqual(facts.attachments,[],`o conferir capturou pelo rótulo: ${JSON.stringify(facts.attachments)}`);

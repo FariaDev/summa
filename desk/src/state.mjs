@@ -35,9 +35,8 @@ import {detachConnectFlight,createConnectRunner} from './connect-flight.mjs';
 import {applyDisplayState} from './settings/display-preferences.mjs';
 import {normalizeComposerPins} from './composer/composer-pins.mjs';
 import {loadStudyPlan,studyPlanSnapshot} from './study/study-plan.mjs';
-import {applyComposerHeight} from './composer/composer-resize.mjs';
+import {applyComposerHeight} from './composer/composer-resize.mjs';import {composerField,composerText,setComposerText} from './composer/composer-field.mjs';
 import {tutorNotebookCount} from './tutor/tutor-notebooks.mjs';
-import {composerField,composerText,setComposerText} from './composer/composer-field.mjs';
 
 /* Quem chama sabe o tipo do elemento (input, select, dialog...), por isso `any`. */
 /** @param {string} s @returns {any} */
@@ -720,8 +719,7 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
  updateContextSummary();
  document.documentElement.style.setProperty('--chat',(data.state.chatWidth||390)+'px');
  document.documentElement.style.setProperty('--calc',(data.state.calcHeight||220)+'px');
- const composerInput=composerField();
- if(composerInput)applyComposerHeight(composerInput,$('#chat'),data.state.composerHeight);
+ applyComposerHeight(composerField(),$('#chat'),data.state.composerHeight);
  window.dispatchEvent(new CustomEvent('desk-layout-ready',{detail:{layout:data.state.viewLayout??null}}));
  save();
  return true;

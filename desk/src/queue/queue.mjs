@@ -12,8 +12,7 @@ import {t,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {message} from '../i18n.mjs';
 import {icon} from '../../icons.mjs';
 import {createQueueIntake} from './queue-intake.mjs';import {tutorNotebookCount} from '../tutor/tutor-notebooks.mjs';
-import {platformKeyText} from '../platform-key-text.mjs';
-import {composerField} from '../composer/composer-field.mjs';
+import {platformKeyText} from '../platform-key-text.mjs';import {composerField} from '../composer/composer-field.mjs';
 
 /* Fila de mensagens da Mesa — nasceu como espelho da fila da Conversa (aposentada na #50)
    e segue sobre o núcleo (`core/composerview.bend`), com uma diferença que aqui é

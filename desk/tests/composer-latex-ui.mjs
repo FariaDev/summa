@@ -86,6 +86,7 @@ await withArtifacts('composer-latex',async ctx=>{
  await page.keyboard.press('Enter');
  await cdp.send('Input.insertText',{text:'あ'});
  assert.match(await value(page),/^IME \$k\$ あ/,'o ⏎ do IME só fecha a composição: o texto fica no campo, sem enviar');
+ // espera fixa: um envio por engano gravaria o log no tique seguinte
  await page.waitForTimeout(500);
  assert.equal(fs.existsSync(promptLog)&&fs.readFileSync(promptLog,'utf8').trim()!=='',false,'nada chegou ao tutor');
 

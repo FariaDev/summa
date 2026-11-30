@@ -62,7 +62,7 @@ await withArtifacts('quadro-perguntar-ui', async ctx => {
   await valores.fill('50 30 70 25');
   await piece.getByRole('button', {name: 'E se…'}).press('Enter');
   assert.match(await chip.innerText(), /^Ramo · linha 2 · passo 10 de 29$/);
-  assert.equal(await prompt.inputValue(), 'E se ', 'E se… começa a mensagem');
+  assert.equal(await page.locator('#composer-field').evaluate(el=>el.value), 'E se ', 'E se… começa a mensagem');
   await chip.click();
   assert.match((await page.locator('#piece-ask-payload').innerText()), /valores = 50 30 70 25[\s\S]*outra execução com a entrada nova; a sua não muda/);
   assert.equal(await valores.inputValue(), original, 'a peça do aluno não muda');

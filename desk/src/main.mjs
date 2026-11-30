@@ -57,6 +57,7 @@ import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
 import {newSession,continueSession,openConversation,renderConversations} from './course-conversations.mjs';
 import {composerField,composerText} from './composer/composer-field.mjs';
+import {composerEnterAction} from './composer/composer-enter.mjs';
 /* "Pedir PDF ao tutor" é da aba Livre (#desempenho); a falha de carga vira toast. */
 function openTutorPdf(seed){return openTutorPdfDialog(seed).catch(error=>toast(error.message));}
 /* Configurações (#desempenho): o núcleo `settingsview.core.js` (133 KiB) e o
@@ -104,19 +105,11 @@ $('#send').onclick=()=>{queue.submit(composerText());};
    na frente dos dois). Enviar à mão solta a fila segurada (`release`): o usuário
    voltou ao comando. */
 composerField()?.addEventListener('keydown',e=>{
- if(e.key!=='Enter'||e.isComposing)return;
- const steer=e.metaKey||e.ctrlKey;
- if(e.shiftKey&&!steer)return;
- e.preventDefault();
- const value=composerText();
- if(steer){
-  /* Motor sem steer: ⌘/Ctrl+⏎ com o turno aberto enfileira — a Mesa não promete
-     interromper e reenviar onde o transporte não oferece. */
-  if(S.busy&&!supportsCapability('steer')){queue.enqueueFromComposer();return;}
-  if(value.trim()||S.attachments.length||S.pdfAttachments.length)queue.submit(value,{steer:true,release:false});
-  return;
- }
- if(!S.busy)queue.submit(value);
+ const action=composerEnterAction(e,{busy:S.busy,steers:supportsCapability('steer'),filled:Boolean(composerText().trim()||S.attachments.length||S.pdfAttachments.length)});
+ if(action!=='type')e.preventDefault();
+ if(action==='queue')queue.enqueueFromComposer();
+ else if(action==='steer')queue.submit(composerText(),{steer:true,release:false});
+ else if(action==='send')queue.submit(composerText());
 });
 $('#check').onclick=()=>conferir();$('#stop').onclick=()=>{window.dispatchEvent(new Event('desk-stop'));window.desk.abort(S.sendAttemptId||'').catch(e=>toast(e.message));};
 $('#exercise-title').addEventListener('input',()=>{updateContextSummary();save();});
@@ -159,8 +152,7 @@ $('#include-refs').onclick=()=>{S.includeRefs=!S.includeRefs;$('#include-refs').
    expandido (o CSS a esconde na linha recolhida): arrastar nunca precisa
    reabrir a calculadora. */
 initCalculator();
-const composerInput=composerField();
-if(composerInput)initComposerResize({field:composerInput,grip:$('#composer-grip'),column:$('#chat'),save});
+initComposerResize({field:composerField(),grip:$('#composer-grip'),column:$('#chat'),save});
 bindPointerDrag($('#divider'),e=>{document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,innerWidth-e.clientX))+'px');},()=>{save();thawGgbView();},freezeGgbView);
 $('#divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,w+(e.key==='ArrowLeft'?20:-20)))+'px');save();}};
 bindPointerDrag($('#calc-divider'),e=>{const side=$('#sidebar').getBoundingClientRect();const height=Math.max(72,Math.min(side.height*0.7,side.bottom-e.clientY));document.documentElement.style.setProperty('--calc',Math.round(height)+'px');},save);
