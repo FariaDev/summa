@@ -27,28 +27,32 @@ function parear(questoes,respostas,ligacoes){
 /**
  * Identifica exercícios N.M em seções de exercícios e liga respostas do apêndice.
  * @param {Array<Array<{tipo:string,caixa:number[],texto:string,exercicio:string|null}>>} paginas
- * @param {{exercicios:Set<number>,respostas:Set<number>,secoes?:{titulo:string,pagina:number}[]}} marcadas
+ * @param {{exercicios:Set<number>,respostas:Set<number>,secoes?:{titulo:string,pagina:number,y?:number}[]}} marcadas
  * @example const ligacoes=identificarExercicios(paginas,{exercicios,respostas});
  */
 export function identificarExercicios(paginas,marcadas) {
  const questoes=new Map(),respostas=new Map(),capitulos=new Map(),aberturas=new Set();
- for(const {titulo,pagina} of marcadas.secoes||[]){
+ for(const {titulo,pagina,y} of marcadas.secoes||[]){
   const capitulo=capituloDe(titulo);
   if(capitulo==='')aberturas.add(pagina);
-  else if(capitulo&&!capitulos.has(pagina))capitulos.set(pagina,capitulo);
+  else if(capitulo){
+   if(!capitulos.has(pagina))capitulos.set(pagina,[]);
+   capitulos.get(pagina).push({capitulo,y});
+  }
  }
  let exercitando=false,capituloQuestao='',capituloResposta='';
  paginas.forEach((blocos,i)=>{
   const pagina=i+1,apendice=marcadas.respostas.has(pagina);
   if(apendice)exercitando=false;
-  const capituloMarcado=capitulos.get(pagina);
+  const marcadores=capitulos.get(pagina)||[];
   const abreApendice=aberturas.has(pagina);
-  let capitulo=capituloMarcado??(abreApendice?'':apendice?capituloResposta:capituloQuestao);
+  const limites=abreApendice?marcadores.filter(m=>Number.isFinite(m.y)).sort((a,b)=>a.y-b.y):[];
+  let proximo=0;
+  let capitulo=abreApendice?'':marcadores[0]?.capitulo??(apendice?capituloResposta:capituloQuestao);
   for(const bloco of blocos){
-   if(bloco.tipo==='titulo'||(apendice&&bloco.tipo==='texto')){
-    const rotulo=capituloDe(bloco.texto,bloco.tipo==='texto');
-    if(rotulo!==undefined)capitulo=rotulo||(abreApendice?capituloMarcado??'':'');
-   }
+   while(proximo<limites.length&&limites[proximo].y<=bloco.caixa[1])capitulo=limites[proximo++].capitulo;
+   if(bloco.tipo==='titulo'||(apendice&&bloco.tipo==='texto'))
+    capitulo=capituloDe(bloco.texto,bloco.tipo==='texto')??capitulo;
    const numero=numeroDe(bloco.texto);
    if(apendice){if(numero)agrupar(respostas,numero,bloco,capitulo);continue;}
    if(eExercicios(bloco.texto))exercitando=true;
@@ -59,7 +63,8 @@ export function identificarExercicios(paginas,marcadas) {
     agrupar(questoes,numero,bloco,capitulo);
    }
   }
-  if(apendice)capituloResposta=capitulo;
+  if(apendice)capituloResposta=(limites.length>proximo?limites.at(-1).capitulo:capitulo)
+   ||(abreApendice&&marcadores.length===1?marcadores[0].capitulo:'');
   else capituloQuestao=capitulo;
  });
  const ligacoes=new Map();
