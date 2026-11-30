@@ -103,8 +103,9 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
   if(mentionIds.length)promptText+=mentionBlock(mentionIds,live.languageHost.tutorLanguage());
   /* "Perguntar aqui" do Quadro (#227): o passo que o aluno viu, com o id da peça. */
   promptText+=pieceAskBlock(validPieceAsk(payload.pieceAsk));
-  /* Abrir no quadro (#228): a sessão Livre diz uma vez ao tutor de que matéria a peça veio. */
-  const linked=live.courseId===FREE_ID?linkedConversationBlock(live.state.free?.sessions?.[live.freeSessionId]?.linked,id=>live.courses.find(c=>c.id===id)?.name||id):'';
+  /* Abrir no quadro (#228): a sessão Livre diz uma vez ao tutor de que matéria a peça veio;
+     o nome da matéria é contexto de estudo, então `studyContext:false` também o cala. */
+  const linked=live.courseId===FREE_ID&&!studyContextOff?linkedConversationBlock(live.state.free?.sessions?.[live.freeSessionId]?.linked,id=>live.courses.find(c=>c.id===id)?.name||id):'';
   const linkedKey=linked?`${live.session}|${linked}`:'';
   if(linkedKey&&linkedKey!==sentLinked)promptText+=linked;
   if(block.text)promptText+='\n\n'+block.text;
