@@ -154,3 +154,14 @@ test('aceita dicas e retorno para um gabarito simbólico sem deixar escapar o s�
  assert.equal(pedidos.length,2);
  assert.equal((await call('1.1','conferir','{}')).card.attempts[0].feedback,'Certo.');
 });
+
+test('espaços dentro de um gabarito simbólico não permitem vazá-lo',async t=>{
+ const {call,dir,respostasFake,pedidos}=await fixture(t);
+ const file=path.join(dir,'indice.json'),indice=JSON.parse(await fs.readFile(file,'utf8'));
+ indice.respostas['2:1'].texto='1.1 {}';
+ await fs.writeFile(file,JSON.stringify(indice));
+ respostasFake.push({text:'Use { }.'},{text:'Conte os elementos.'},{correct:true,text:'Está certo: {   }.'});
+ assert.deepEqual((await call('1.1','dica')).card.hints,['Conte os elementos.']);
+ assert.equal(pedidos.length,2);
+ assert.equal((await call('1.1','conferir','∅')).card.attempts[0].feedback,'');
+});

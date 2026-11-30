@@ -25,7 +25,7 @@ function lerRetorno(raw,conferir){
  */
 async function pedirAoTutorExercicio({runtime,worker,signal,idioma,dicas,contexto}){
  const conferir=contexto.attempt!==undefined;
- const comparar=normalizar(contexto.answer)?normalizar:texto=>texto.normalize('NFC').trim();
+ const comparar=normalizar(contexto.answer)?normalizar:texto=>texto.normalize('NFC').replace(/\s+/gu,'');
  const resposta=comparar(contexto.answer);
  const cwd=fs.mkdtempSync(path.join(runtime,'.livros-exercicio-'));
  try{
