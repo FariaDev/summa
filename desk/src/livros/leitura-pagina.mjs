@@ -59,6 +59,8 @@ export function montarPagina(pdf,blocos,passo,revelar){
   return pos;
  }
  return {folha,render,pintar,
+  posicionar:(el,caixa)=>retangulo(el,caixa,base.width,base.height),
+  alturaPdf:y=>{const r=canvas.getBoundingClientRect();return (y-r.top)*base.height/r.height;},
   recorte:passo=>recorteDoPasso(canvas,blocos.filter(b=>b.passo===passo).map(b=>b.caixa),viewport.scale),
   paginaAbaixo:(atual,limite)=>ateFimDaTela(topos(),atual,limite),
   visivelAte:limite=>topos().reduce((max,y,i)=>y<limite?i+1:max,0)};
