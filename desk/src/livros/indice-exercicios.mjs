@@ -77,7 +77,7 @@ export function identificarExercicios(paginas,marcadas) {
     agrupar(questoes,numero,bloco,capitulo);
    }
   }
-  if(apendice)capituloResposta=(limites.length>proximo?limites.at(-1).capitulo:capitulo)
+  if(apendice)capituloResposta=(limites.length>proximo?limites[limites.length-1].capitulo:capitulo)
    ||(abreApendice&&marcadores.length===1?marcadores[0].capitulo:'');
   else capituloQuestao=capitulo;
  });
