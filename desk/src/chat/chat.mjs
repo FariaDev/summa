@@ -15,7 +15,7 @@ import {installQuoteListeners} from './chat-quote.mjs';
 import {conferir} from './chat-conferir.mjs';
 import {roundLocked} from '../study/no-hints-round.mjs';
 import {markPassivityRedo,promptWithPassivity,startPassivity,settlePassivity} from './passivity-notice.mjs';
-export {conferir};
+export {conferir,roundLocked};
 import {showDialog,cancelDialogRequest,installDialogListeners} from './chat-dialogs.mjs';
 import {createCardBoard} from './chat-cards.mjs';
 import {revealMessageBubble} from './reveal-message.mjs';

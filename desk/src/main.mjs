@@ -1,7 +1,6 @@
 // @ts-check
 import {bindPointerDrag} from './pointer-drag.mjs';
 import {xournalMenuAvailable} from './study/xournal-menu.mjs';
-import {roundLocked} from './study/no-hints-round.mjs';
 import {icon} from '../icons.mjs';
 import {$,S,toast,toastFailure,conferirAppName,updateCheckButton,applyCaptureAvailability,cancelConnect,connectionState,save,calcHeightPx,studySnapshot,pageRefs,refs,layoutSnapshot,updateContextSummary,sessionTitleOf,applyStudy,applyTheme,applyAccent,ACCENTS,labelBtn,settings,connect,invalidateConnect,loadCourse,switchCourse,supportsCapability,relabelTutorColumn,relabelFreeCourseName,paintComposerSend} from './state.mjs';
 import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySession} from './visible-engines-ui.mjs';
@@ -96,7 +95,7 @@ function openEndDay(){
 function toggleDensityMode(){
  toggleDensity();
 }
-$('#send').onclick=()=>{if(roundLocked())void send($('#prompt').value);else queue.submit($('#prompt').value);};
+$('#send').onclick=()=>{queue.submit($('#prompt').value);};
 /* ⏎ envia; ⇧⏎ quebra linha; ⌘/Ctrl+⏎ interrompe e envia (steer) com o Pi
    ocupado — livre, vale como ⏎. Ocupado, o ⏎ do composer vira fila: quem captura
    antes é o `queue.mjs` (com o menu `/` aberto, o slash consome na janela e passa
@@ -108,7 +107,6 @@ $('#prompt').onkeydown=e=>{
  if(e.shiftKey&&!steer)return;
  e.preventDefault();
  const value=$('#prompt').value;
- if(roundLocked()){void send(value);return;}
  if(steer){
   /* Motor sem steer: ⌘/Ctrl+⏎ com o turno aberto enfileira — a Mesa não promete
      interromper e reenviar onde o transporte não oferece. */
