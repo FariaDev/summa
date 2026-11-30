@@ -22,15 +22,7 @@ import {roundNat, toNat} from '../bend-nat.mjs';
 import {causeArg} from '../error-detail.mjs';
 import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
-import {findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit} from './pdf-find.mjs';
-// Páginas com ocorrências no formato do artefato Bend (`PageHits{page,count}`; Nat = BigInt).
-const hitsList=hits=>hits.reduceRight((tail,{page,count})=>({$:'Con',head:{page:toNat(page),count:toNat(count)},tail}),{$:'Nil'});
-function findFacts(term,pages,total,page,active){
- if(!term||!total)return{hidden:true,shown:false,index:0,total:0};
- const out=findCore.activeCount(hitsList(pages),toNat(page),toNat(active));
- const hidden=out.$==='Hidden',shown=out.$==='Shown';
- return{hidden,shown,index:shown?out.index:0,total:hidden?0:out.total};
-}
+import {centerFindMark,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
 // A árvore do leitor vem do `core/pdfpageview.bend` (moldura, páginas e
 // destaques) e do `core/pdfview.bend` (rótulos/classes do chrome). Este arquivo
 // só aplica no DOM (`view-host.mjs`), injeta os SVGs e fica com o mundo:
@@ -546,7 +538,7 @@ export class PdfPanel {
    // O mesmo termo já está destacado: o passo só troca a ativa, sem repintar.
    if(!cycle)this.refreshFind();
    if(!total){this.findActive=0;this.findOcc=null;this.updateFindCount();toast(uiMessage('pdf.find.none'));return;}
-   this.stepFind(findCore.findTarget(cycle,forward,hitsList(pages),toNat(this.page),toNat(cycle?this.findActive:0)));
+   this.stepFind(findCore.findTarget(cycle,forward,pageHitsList(pages),toNat(this.page),toNat(cycle?this.findActive:0)));
    toast(uiMessage(cycle?'pdf.find.cycle':'pdf.find.found',{page:this.findOcc.page}));
    }catch(e){toast(e.message);}
    /* O rótulo volta do núcleo (`findButtonLabel` = `common.search`), no idioma
@@ -692,20 +684,13 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
  // Vai à ocorrência `active` (1-based, do `findTarget`): página dela e, já
  // com o texto pintado, a marca dela no centro da área de leitura.
  stepFind(active){
-  const occ=findCore.occAt(hitsList(this.findPages),toNat(active));
-  if(occ.$!=='Some')return;
-  this.findActive=Number(active);this.findOcc={page:Number(occ.value.page),nth:Number(occ.value.nth)};this._revealHit=true;
-  this.goto(this.findOcc.page);
-  this.paintActiveHit();
+  this.findOcc=findOccurrence(this.findPages,active);this.findActive=this.findOcc?Number(active):0;this._revealHit=!!this.findOcc;
+  if(this.findOcc){this.goto(this.findOcc.page);this.paintActiveHit();}
  }
  paintActiveHit(){
   const occ=this.findOcc,mark=markActiveHit(this.el,occ&&this.pageEls[occ.page-1],occ?.nth??0);
   if(!mark||!this._revealHit)return;
-  this._revealHit=false;
-  const box=this.q('.pdf-viewport'),at=mark.getBoundingClientRect(),view=box.getBoundingClientRect();
-  box.scrollTo({top:box.scrollTop+at.top-view.top-(box.clientHeight-at.height)/2,left:box.scrollLeft,behavior:'auto'});
-  this.scrollY=box.scrollTop;
-  this.updateFindCount();
+  this._revealHit=false;this.scrollY=centerFindMark(this.q('.pdf-viewport'),mark);this.updateFindCount();
  }
  refreshFind(){for(const el of this.pageEls)if(el.dataset.rendered)delete el.dataset.rendered;this.renderVisible();}
  clearFind(){

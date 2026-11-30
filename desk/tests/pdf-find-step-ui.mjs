@@ -14,25 +14,23 @@ await withArtifacts('pdf-find-step',async ctx=>{
  fs.writeFileSync(path.join(course,'Integrals.pdf'),tinyPdfPages(2,'integral, integral and integral -'));
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculus',name:'Calculus',path:course}]});
  const app=ctx.app=await launchDesk({runtime});
- const panel=(await app.firstWindow()).locator('.pdf-panel').first();
+ const page=await app.firstWindow();
+ const panel=page.locator('.pdf-panel').first();
  const input=panel.locator('.pdf-find input');
- const state=()=>panel.evaluate(el=>({
+ await panel.evaluate(el=>{el.findStepState=()=>({
   count:el.querySelector('.find-count').textContent,
   current:[...el.querySelectorAll('.pdf-hl.current')].map(mark=>`p${[...el.querySelectorAll('.pdf-page')].indexOf(mark.closest('.pdf-page'))+1}#${mark.dataset.findNth}`)
- }));
+ });});
+ const handle=await panel.elementHandle();
  // Junta o que cada tecla mostrou e compara a sequência inteira no fim: o
  // relato era o contador parado em 1/N com o Enter.
  const seen=[],want=[];
  const step=async(key,count,current,shot)=>{
-  if(key)await input.press(key);
+  await input.press(key);
   const target={count,current:[current]};
-  let got;
-  for(const until=Date.now()+5000;Date.now()<until;await new Promise(r=>setTimeout(r,50))){
-   got=await state();
-   if(JSON.stringify(got)===JSON.stringify(target))break;
-  }
+  await page.waitForFunction(({el,goal})=>JSON.stringify(el.findStepState())===goal,{el:handle,goal:JSON.stringify(target)},{timeout:5000}).catch(()=>{});
   if(shot&&shots)await reviewShot(panel,shots,shot);
-  seen.push({key,...got});want.push({key,...target});
+  seen.push({key,...await panel.evaluate(el=>el.findStepState())});want.push({key,...target});
  };
  await panel.locator('.pdf-page').first().locator('.textLayer span').first().waitFor();
  await panel.locator('.find-toggle').click();

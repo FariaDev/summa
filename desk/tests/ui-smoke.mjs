@@ -823,7 +823,7 @@ await withArtifacts('tabs',async ctx=>{
  assert.ok(findCount.trim(),'find counter shows a result count');
  assert.match(findCount,/1\/3/,'counter is first of three occurrences');
  const hl=await panel.locator('.pdf-hl').first().evaluate(el=>({tag:el.tagName,cls:el.className,text:el.textContent,layer:!!el.closest('.textLayer')}));
- assert.equal(hl.tag,'I');assert.equal(hl.cls,'pdf-hl');assert.match(hl.text,/^Integral$/,'o destaque guarda o texto original');assert.equal(hl.layer,true,'o destaque vive no textLayer');
+ assert.equal(hl.tag,'I');assert.equal(hl.cls,'pdf-hl current','a primeira ocorrência é a ativa');assert.match(hl.text,/^Integral$/,'o destaque guarda o texto original');assert.equal(hl.layer,true,'o destaque vive no textLayer');
  await panel.locator('.pdf-find button').click();
  await panel.locator('.pdf-hl').first().waitFor({state:'visible',timeout:5000}).catch(()=>{});
  assert.ok(await panel.locator('.pdf-hl').first().isVisible(),'cycling the search keeps highlights');

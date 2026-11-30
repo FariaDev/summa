@@ -1,6 +1,8 @@
 // @ts-check
 import {loadPdfjs} from './pdfjs-loader.mjs';
 import pdfPage from '../generated/pdfpageview.core.js';
+import findCore from '../generated/find.core.js';
+import {toNat} from '../bend-nat.mjs';
 import {renderChildren} from '../view-host.mjs';
 
 // Minúsculas + acentos pt-BR → letra base.
@@ -81,4 +83,29 @@ export function markActiveHit(root,pageEl,nth){
  const marks=pageEl.querySelectorAll(`.pdf-hl[data-find-nth="${nth}"]`);
  for(const mark of marks)mark.classList.add('current');
  return /** @type {HTMLElement|null} */(marks[0]||null);
+}
+// Páginas com ocorrências no formato do artefato Bend (`PageHits{page,count}`).
+export const pageHitsList=hits=>hits.reduceRight((tail,{page,count})=>({$:'Con',head:{page:toNat(page),count:toNat(count)},tail}),{$:'Nil'});
+export function findFacts(term,pages,total,page,active){
+ if(!term||!total)return{hidden:true,shown:false,index:0,total:0};
+ const out=findCore.activeCount(pageHitsList(pages),toNat(page),toNat(active));
+ const hidden=out.$==='Hidden',shown=out.$==='Shown';
+ return{hidden,shown,index:shown?out.index:0,total:hidden?0:out.total};
+}
+/**
+ * Página e posição da ocorrência `active` (1-based), como `FindOcc` do núcleo.
+ * @param {{page:number,count:number}[]} pages páginas com ocorrências
+ * @param {number} active ocorrência 1-based (o que `findTarget` devolve)
+ * @returns {{page:number,nth:number}|null} null fora de 1..total
+ * @example findOccurrence([{page:2,count:3}],2) // {page:2,nth:1}
+ */
+export function findOccurrence(pages,active){
+ const occ=findCore.occAt(pageHitsList(pages),toNat(active));
+ return occ.$==='Some'?{page:Number(occ.value.page),nth:Number(occ.value.nth)}:null;
+}
+// Põe a marca ativa no meio da área de leitura; devolve o novo `scrollTop`.
+export function centerFindMark(box,mark){
+ const at=mark.getBoundingClientRect(),view=box.getBoundingClientRect();
+ box.scrollTo({top:box.scrollTop+at.top-view.top-(box.clientHeight-at.height)/2,left:box.scrollLeft,behavior:'auto'});
+ return box.scrollTop;
 }
