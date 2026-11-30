@@ -779,7 +779,7 @@ if(only('tabs')){
   await s.launch({env:{LEARNING_VAULT:s.runtime,FAKE_OPENCODE_MCP_CALL:JSON.stringify({name:'quiz',input:{question:'Quiz da troca',options:[{label:'A'},{label:'B'}],correctAnswer:'A'}})}});
   const page=s.page;
   await page.waitForSelector('.pdf-panel',{timeout:30000});
-  await page.waitForFunction(()=>{const t=[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab):not([data-id="geogebra"])')];return t.length===3&&t.every(b=>!b.disabled);},{timeout:30000});
+  await page.waitForFunction(()=>['mesa-free','A','B'].every(id=>document.querySelector(`#course-tabs button[data-id="${id}"]`)?.disabled===false),undefined,{timeout:30000});
   await statusOnline(page);
 
   await s.step('troca de matéria com conversa aberta conecta e titula',async()=>{
@@ -821,8 +821,7 @@ if(only('tabs')){
    await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('sessão da A')||document.querySelector('#messages').textContent.includes('quiz durante a troca'),undefined,{timeout:20000});
   });
 
-  await s.step('⌘Tab percorre B, GeoGebra, Livre e volta para A',async()=>{
-   // a ordem é a da barra: Livre, A, B, GeoGebra — a mesma lista do ⌘1–9
+  await s.step('⌘Tab percorre B, GeoGebra, Livros, Livre e volta para A',async()=>{
    const enabled=()=>page.waitForFunction(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].every(b=>!b.disabled),undefined,{timeout:30000});
    await page.keyboard.press('ControlOrMeta+Tab');
    await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="B"]')?.classList.contains('active'),undefined,{timeout:60000});
@@ -830,6 +829,10 @@ if(only('tabs')){
    await page.keyboard.press('ControlOrMeta+Tab');
    await page.waitForFunction(()=>document.querySelector('#references').classList.contains('ggb'),undefined,{timeout:30000});
    assert.equal(await page.locator('#course-tabs button[data-id="geogebra"]').getAttribute('aria-selected'),'true');
+   await enabled();
+   await page.keyboard.press('ControlOrMeta+Tab');
+   await page.waitForFunction(()=>document.querySelector('#livros-tab')?.getAttribute('aria-selected')==='true',undefined,{timeout:30000});
+   assert.equal(await page.evaluate(()=>document.querySelector('#references').classList.contains('ggb')),false,'em Livros o GeoGebra já saiu');
    await enabled();
    await page.keyboard.press('ControlOrMeta+Tab');
    await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="mesa-free"]')?.classList.contains('active'),undefined,{timeout:30000});
@@ -1113,7 +1116,8 @@ if(only('busy')){
    await page.waitForFunction(()=>document.querySelector('#send').disabled,undefined,{timeout:10000});
    assert.equal(await page.locator('#stop').isHidden(),false,'Parar aparece no turno');
    /* #42: as outras matérias travam (com a dica); a atual fica livre — voltar a ela não troca contexto. */
-   const locks=await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(b=>({id:b.dataset.id,active:b.classList.contains('active'),disabled:b.disabled,title:b.getAttribute('title')||b.dataset.tip||''})));
+   /* Caderno e Livros não trocam de matéria, então ficam livres no turno (core/tabsview.bend, courseTabs.tools). */
+   const locks=await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab):not(#livros-tab)')].map(b=>({id:b.dataset.id,active:b.classList.contains('active'),disabled:b.disabled,title:b.getAttribute('title')||b.dataset.tip||''})));
    assert.equal(locks.filter(b=>!b.active).every(b=>b.disabled),true,`as outras abas travam no turno (${JSON.stringify(locks)})`);
    assert.equal(locks.find(b=>b.active)?.disabled,false,'a aba da matéria atual fica livre no turno');
    assert.equal(locks.filter(b=>!b.active&&b.id!=='geogebra').every(b=>b.title==='Espere a resposta terminar para trocar de matéria'),true,'as travadas dizem por quê');
@@ -1129,7 +1133,7 @@ if(only('busy')){
    s.note('⌘4 liga o GeoGebra mesmo com as abas desabilitadas (atalho ignora o disabled; herdado do Electron)');
    await page.keyboard.press('ControlOrMeta+2');
    await page.waitForFunction(()=>!document.querySelector('#references').classList.contains('ggb'),undefined,{timeout:10000});
-   // ⌘3 espera o turno (waitIdle ~12s) e o host recusa com o Pi ainda streamando
+   // ⌘3 tenta trocar de matéria, mas o turno continua aberto.
    await page.keyboard.press('ControlOrMeta+3');
    await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Pare a resposta antes de trocar'),undefined,{timeout:25000});
    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].find(b=>b.classList.contains('active'))?.dataset.id),'A');

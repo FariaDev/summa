@@ -104,9 +104,11 @@ try {
   check('cartão do quiz chega ao lateral', card, (value) => value?.kind === 'quiz' && value.options.length === 3);
   const answered = await page.evaluate(({id, cardId}) => window.desk.sidechatCardAnswer({id, cardId, answer: {selected: [3]}}), {id: reopened.id, cardId: card.id});
   check('resposta do cartão roteada ao canal', answered, (value) => value?.answered === true && value.correct === true);
+  /* O cartão pode chegar durante o turno. Concluir envia um novo prompt. */
+  await page.waitForFunction((id) => window.__scEvents.some((payload) => payload.id === id && payload.event.type === 'agent_settled'), reopened.id, {timeout: 20000});
   const concluded = await page.evaluate(({id, cardId}) => window.desk.sidechatCardConclude({id, cardId}), {id: reopened.id, cardId: card.id});
   check('resultado do cartão enviado uma vez', concluded, (value) => value?.ok === true && value.card?.sendState === 'sent');
-  await page.waitForFunction((id) => window.__scEvents.some((payload) => payload.id === id && payload.event.type === 'message_end'), reopened.id, {timeout: 20000});
+  await page.waitForFunction((id) => window.__scEvents.filter((payload) => payload.id === id && payload.event.type === 'agent_settled').length >= 2, reopened.id, {timeout: 20000});
   const quizRead = await page.evaluate((id) => window.desk.sidechatRead({id}), reopened.id);
   check('quiz respondido entra no histórico', quizRead, (value) => value.messages.some((message) => message.role === 'assistant') && value.cards.some((item) => item.id === card.id && item.sendState === 'sent'));
   const stale = await page.evaluate(() => window.desk.sidechatRead({id: 'sc-11111111-1111-4111-8111-111111111111'}).then(() => 'sem-erro', (error) => error.message));

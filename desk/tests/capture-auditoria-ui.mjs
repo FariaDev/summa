@@ -248,10 +248,14 @@ await block('legada',async ctx=>{
   courseWithPdf(runtime);
   const old=path.join(runtime,'pi-1700000000000.jsonl');
   fs.writeFileSync(old,[{type:'message',message:{role:'user',content:[{type:'text',text:'Como resolvo a lista?'}]}},{type:'message',message:{role:'assistant',content:[{type:'text',text:'Comece isolando o termo.'}]}}].map(line=>JSON.stringify(line)).join('\n')+'\n');
-  writeDeskJson(runtime,{courseId:'calc',session:old,courseStates:{calc:{session:old,sessions:[{path:old,started:1700000000000,preview:'Como resolvo a lista?'}]}}});
+  const current=seedNativeSession(runtime,[{role:'assistant',content:[{type:'text',text:'Sessão atual.'}]}],{courseId:'calc'});
+  writeDeskJson(runtime,{courseId:'calc',session:current,courseStates:{calc:{session:current,sessions:[{path:old,started:1700000000000,preview:'Como resolvo a lista?'}]}}});
   const app=ctx.app=await launchDesk({runtime,env:{LEARNING_DESK_VISIBLE_ENGINES:'opencode'}});
   const page=await app.firstWindow();
   await resizeWindow(app,page,1440,900);
+  /* Abrir a sessão que já está ativa não atualiza a faixa de leitura (#1). */
+  await statusOnline(page);
+  await page.locator('#messages').getByText('Sessão atual.',{exact:true}).waitFor({timeout:30000});
   await freezeMotion(page);
   await openSessionById(page,old);
   await page.waitForFunction(()=>!document.querySelector('#legacy-session')?.hidden,undefined,{timeout:30000});

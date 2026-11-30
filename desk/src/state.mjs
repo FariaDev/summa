@@ -24,9 +24,9 @@ import {captureViewLayout} from './layout-presets.mjs';
 import {t,text as translate,formatDate,currentLanguage} from './ui-text.mjs';
 import {displayFreeTitle} from './study/free-names.mjs';
 import {updateContextDock,contextDockOpen} from './context-dock.mjs';
-import {message,parseMessage} from './i18n.mjs';
+import {message} from './i18n.mjs';
 import {applyAttrs,applyAttrsOn,applyView} from './live-view.mjs';
-import {updateMeter,renderAutoCompact,refreshMeter,installContextMeter,meterUsage} from './context-meter.mjs';
+import {updateMeter,renderAutoCompact,refreshMeter,installContextMeter} from './context-meter.mjs';
 export {refreshMeter};
 import {applyEngineVisibility,setLegacySession} from './visible-engines-ui.mjs';
 import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,sessionEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
@@ -757,44 +757,6 @@ export async function switchCourse(id,{connect:autoConnect=true,load}={}){
   setBusy(false);await loadCourse(data);if(autoConnect)connect().catch(()=>{});
  }catch(e){toast(e.message);}finally{S.switching=false;setTabsDisabled(S.busy||!!S.connecting);}
 }
-/* O motivo que o motor devolveu pode já ser mensagem do catálogo ("O tutor parou
-   (7)…"): então ela vale sozinha; texto cru entra em "Conexão perdida: …". */
-function lostConnection(reason){
- const raw=String(reason??'');
- return parseMessage(raw)?raw:message('tutor.error.lost',{reason:raw});
-}
-let healthPending=false;
-setInterval(async()=>{
- if(healthPending||!S.connected||S.connecting||document.hidden)return;
- healthPending=true;
- try{
- if(!S.busy){
-  S.busyStall=0;
-  try{const data=await window.desk.health();S.healthFails=0;connectionState('online');if(capabilities().contextUsage===true)updateMeter(meterUsage(data));}
-  catch(e){S.connected=false;connectionState('error','',lostConnection(e.message));}
-  return;
- }
- let data=null;
- try{data=await window.desk.health();}catch{}
- if(!data){
-  /* Ocupado: health mudo é a única evidência de ponte morta (o timeout não
-     mata mais a conexão) — duas falhas seguidas (30s) destravam a UI. */
-  S.healthFails=(S.healthFails||0)+1;
-  if(S.healthFails>=2){
-   S.healthFails=0;S.connected=false;
-   connectionState('error','',message('tutor.error.lostSilent'));setBusy(false);
-   toast(message('tutor.stalled'));
-  }
-  return;
- }
- S.healthFails=0;
- if(capabilities().contextUsage===true)updateMeter(meterUsage(data));
- if(data.isRunning||data.isStreaming||data.isCompacting||data.pendingMessageCount){S.busyStall=0;return;}
- if(!S.busySince||Date.now()-S.busySince<=60000)return;
- S.busyStall++;
- if(S.busyStall>=3){S.busyStall=0;setBusy(false);toast(message('tutor.inactive'));}
- }finally{healthPending=false;}
-},15000);
 function deskLogError(line){try{window.desk.logError(String(line??'').slice(0,4000)).catch(()=>{});}catch{}}
 window.addEventListener('error',e=>deskLogError(e?.error?.stack||e?.message||e));
 window.addEventListener('unhandledrejection',e=>{const reason=e?.reason;deskLogError(reason&&(reason.stack||reason.message)||reason||'rejeição sem motivo');});

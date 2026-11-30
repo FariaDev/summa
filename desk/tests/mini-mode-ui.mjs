@@ -9,13 +9,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {gzipSync} from 'node:zlib';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,seedNativeSession,tinyPdf,statusOnline,resizeWindow,pageWindow,freezeMotion,PLOT_PNG} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,seedNativeSession,tinyPdf,statusOnline,pageWindow,windowWorkArea,freezeMotion,PLOT_PNG} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
 import {pollUntil} from './waits.mjs';
+import {parseLogLine} from '../src/log-entry.mjs';
 
 const XML=`<?xml version="1.0" standalone="no"?><xournal version="4"><page width="589" height="845"><background type="solid" color="#ffffffff" style="lined"/><layer><text fn="" size="12" color="#0013ff" font="Sans" x="100" y="100">Primeira</text></layer></page></xournal>`;
 const MINI={width:360,height:480};
 const MARGIN=16;
+const NORMAL_EDGE=8;
 const SHOT=process.env.MINI_MODE_SHOT||'';
 
 /** Os limites da janela da página, lidos do main. */
@@ -40,16 +42,16 @@ await withArtifacts('mini-mode',async ctx=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await statusOnline(page);
  await page.waitForSelector('#messages .message',{timeout:20000});
- await resizeWindow(ctx.app,page,1000,700);
  let win=await pageWindow(ctx.app,page);
- await win.evaluate(bw=>bw.setPosition(20,24));
+ /* O teste mede a restauração, não o resgate de janela: no Debian a barra
+    pode estar no topo e o macOS pode limitar a altura ao fechar (#1). */
+ const work=await windowWorkArea(ctx.app,page);
+ const width=Math.min(1000,work.width-2*NORMAL_EDGE),height=Math.min(700,work.height-2*NORMAL_EDGE);
+ const expectedNormal={x:work.x+Math.min(20,work.width-width-NORMAL_EDGE),y:work.y+Math.min(24,work.height-height-NORMAL_EDGE),width,height};
+ await win.evaluate((bw,bounds)=>bw.setBounds(bounds),expectedNormal);
+ const normal=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,expectedNormal),{timeout:10000,interval:100,what:`a janela normal assentar em ${width}×${height} dentro da área útil`});
  await freezeMotion(page);
 
- /* A área de trabalho da tela onde a janela está: o canto do mini sai dela. */
- const work=await ctx.app.evaluate(({screen},bounds)=>screen.getDisplayMatching(bounds).workArea,await boundsOf(win));
- const corner={x:work.x+work.width-MINI.width-MARGIN,y:work.y+work.height-MINI.height-MARGIN,...MINI};
- const normal=await pollUntil(()=>boundsOf(win),b=>b.width===1000&&b.height===700,{timeout:10000,interval:100,what:'a janela normal assentar em 1000×700'});
- assert.equal(normal.x,20);
  const inMini=()=>page.evaluate(()=>document.body.classList.contains('mini-mode'));
  const waitMini=value=>page.waitForFunction(want=>document.body.classList.contains('mini-mode')===want,value,{timeout:10000});
 
@@ -77,8 +79,23 @@ await withArtifacts('mini-mode',async ctx=>{
  await waitMini(true);
 
  /* ---- 2. Como fica: 360×480 no canto, por cima, sem o cabeçalho da Mesa ---- */
- const entered=await pollUntil(()=>boundsOf(win),b=>b.width===MINI.width&&b.height===MINI.height,{timeout:10000,interval:100,what:'a janela encolher para 360×480'});
- assert.deepEqual(entered,corner,'canto de baixo à direita da área de trabalho da tela da janela');
+ /* No macOS a altura mudou de 675 para 677 durante o teste (#1); a margem
+    exata é relativa à área que o host usou. A classe já pode aparecer antes do IPC. */
+ const placement=await pollUntil(
+  ()=>fs.readFileSync(path.join(runtime,'desk.log'),'utf8').split('\n').map(parseLogLine).findLast(line=>line?.area==='janela'&&line.miniPlacement)?.miniPlacement,
+  value=>typeof value==='string',{what:'o registro do host do posicionamento do mini'});
+ const {target:requested,workArea}=JSON.parse(placement);
+ assert.ok(workArea,'o host registrou a área útil para o canto do mini');
+ /* A tela escolhida é conferida contra a leitura do próprio teste, não só
+    contra o registro do host; a altura pode variar uns pixels no macOS (#1). */
+ const sameScreen=workArea.x===work.x&&workArea.y===work.y&&workArea.width===work.width&&Math.abs(workArea.height-work.height)<=4;
+ assert.ok(sameScreen,`o mini nasce na tela da janela: área do host ${JSON.stringify(workArea)}, área lida pelo teste ${JSON.stringify(work)}`);
+ const corner={x:workArea.x+workArea.width-MINI.width-MARGIN,y:workArea.y+workArea.height-MINI.height-MARGIN,...MINI};
+ const native=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,corner),{timeout:10000,interval:100,onTimeout:'return'});
+ if(!sameBounds(native,corner)){
+  const currentWorkArea=await windowWorkArea(ctx.app,page);
+  assert.deepEqual(native,corner,`modo mini: frame pedido ${JSON.stringify(requested)}, leitura nativa ${JSON.stringify(native)}, área usada ${JSON.stringify(workArea)} (inicial ${JSON.stringify(work)}, atual ${JSON.stringify(currentWorkArea)})`);
+ }
  assert.equal(await win.evaluate(bw=>bw.isAlwaysOnTop()),true,'sempre por cima, ligado por padrão');
  assert.deepEqual(await win.evaluate(bw=>bw.getMinimumSize()),[300,360],'o mínimo de 900×650 da Mesa cai no mini');
  assert.equal(await page.evaluate(()=>document.body.classList.contains('chat-full')),true,'o mini aproveita a tela inteira do chat');

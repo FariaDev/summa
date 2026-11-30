@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,freezeMotion} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,freezeMotion,windowWorkArea} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
 /* Chat solto lembra lugar e por cima (#157, fatia 2): soltar, mover/
@@ -38,7 +38,9 @@ await withArtifacts('lateral-solto-lembrar', async (ctx) => {
   await child.locator('#sidechat').waitFor({state: 'visible'});
   await freezeMotion(child);
 
-  const moved = {x: 650, y: 60, width: 420, height: 600};
+  /* O macOS traz a janela inteira para dentro da tela ao reabrir (#1). */
+  const work = await windowWorkArea(ctx.app, child);
+  const moved = {x: work.x + Math.min(650, work.width - 420 - 16), y: work.y + 24, width: 420, height: 600};
   const childWin = await ctx.app.browserWindow(child);
   await childWin.evaluate((bw, next) => bw.setBounds(next), moved);
   await pollUntil(() => { try { return JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8')).sidechatBounds; } catch { return null; } }, b => b && b.x === moved.x && b.y === moved.y && b.width === moved.width && b.height === moved.height, {timeout: 10000, interval: 100, what: 'a posição nova gravada no desk.json'});

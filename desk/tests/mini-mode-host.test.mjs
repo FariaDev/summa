@@ -63,7 +63,7 @@ function setup({win = new FakeMainWindow({bounds: NORMAL}), displays = [PRIMARY]
     ipcMain: {handle: (channel, fn) => { handlers[channel] = fn; }},
     loadState: () => ({...store}),
     saveState: (patch) => { Object.assign(store, patch); saves.push({...patch}); },
-    log: (line) => logs.push(line),
+    log: (line, extra) => logs.push({line, extra}),
   });
   return {win, screen, mini, store, saves, handlers, logs, call: (payload, event = {sender: win.webContents}) => handlers['mini-mode'](event, payload)};
 }
@@ -78,8 +78,19 @@ test('entrar: 360×480 no canto, por cima, sem barra de menu; a janela normal fi
   assert.deepEqual(win.getMinimumSize(), [300, 360], 'o mínimo da Mesa (900×650) cai antes do setBounds');
   assert.equal(win.isMenuBarVisible(), false);
   assert.deepEqual(mini.windowBounds(), NORMAL, 'com o mini ligado, o que se grava em `bounds` é a janela normal');
-  assert.ok(logs.some((line) => /ligado/.test(line)));
+  assert.ok(logs.some(({line}) => /ligado/.test(line)));
   assert.equal((await call({on: true})).on, true, 'ligar de novo não faz nada');
+});
+
+test('o log do canto usa a área da entrada mesmo quando a área útil muda (#1)', async () => {
+  const display = (height) => ({...PRIMARY, workArea: {x: 0, y: 31, width: 1024, height}});
+  const {win, screen, mini, logs} = setup({displays: [display(675)]});
+  screen.replaceDisplays([display(674)], 'display-metrics-changed');
+  await mini.enter();
+  screen.replaceDisplays([display(677)], 'display-metrics-changed');
+  const target = {x: 648, y: 209, width: 360, height: 480};
+  assert.deepEqual(JSON.parse(logs[0].extra.miniPlacement), {target, workArea: display(674).workArea});
+  assert.deepEqual(win.getBounds(), target);
 });
 
 test('voltar: bounds, mínimo, por cima e menu de antes; o lugar do mini fica salvo', async () => {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {withArtifacts,setTheme,resizeWindow,workAreaSize} from './helpers.mjs';
+import {withArtifacts,setTheme,resizeWindow,windowWorkArea} from './helpers.mjs';
 import {bootCourse,openSidechat,detachSidechat,applyTheme} from './capture-ciclo2-chat-solto-kit.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -217,7 +217,9 @@ await block('chat-solto-visual-composer',async ctx=>{
  await setTheme(page,'light');
 
  const child=await detachSidechat(page,app);
- const narrowHeight=Math.min(1000,(await workAreaSize(app)).height);
+ const {height:workHeight}=await windowWorkArea(app,child);
+ const maxHeight=workHeight-16;
+ const narrowHeight=Math.min(1000,maxHeight);
  const narrowLabel=`420x${narrowHeight}`;
  await resizeWindow(app,child,420,narrowHeight);
  await check(`composer ${narrowLabel}`,()=>assertComposerThreeLines(child,`janela solta ${narrowLabel}`));
@@ -262,7 +264,7 @@ await block('chat-solto-visual-composer',async ctx=>{
  await check('ações no escuro (janela solta)',()=>assertContrast(child,'.sidechat-msg-actions button',4.5,'ações de mensagem na janela solta, escuro'));
 
  await applyTheme(page,child,'light');
- for(const [width,height] of [[380,800],[420,650]]){
+ for(const [width,height] of [[380,Math.min(800,maxHeight)],[420,Math.min(650,maxHeight)]]){
   await resizeWindow(app,child,width,height);
   await check(`composer ${width}x${height}`,()=>assertComposerThreeLines(child,`janela solta ${width}x${height}`));
  }

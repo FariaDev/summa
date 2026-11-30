@@ -33,6 +33,18 @@ async function assertHidden(page,label){
  }
 }
 
+async function bootWithLegacyHistory(ctx,legacySession){
+ const runtime=ctx.runtime;
+ const current=seedNativeSession(runtime,[{role:'assistant',content:[{type:'text',text:'Sessão atual.'}]}],{courseId:'Calculus I'});
+ writeDeskJson(runtime,{session:current,courseId:'Calculus I',courseStates:{'Calculus I':{session:current,sessions:[{path:legacySession,started:1700000000000}]}}});
+ const app=ctx.app=await launchDesk({runtime});
+ const page=await app.firstWindow();
+ /* A lista só recebe cliques depois do boot; a sessão alvo não é a atual (#1). */
+ await statusOnline(page);
+ await page.getByText('Sessão atual.',{exact:true}).waitFor({timeout:30000});
+ return page;
+}
+
 await withArtifacts('p1-histórico-pi',async ctx=>{
  const runtime=ctx.runtime=newRuntime('p1-pi');
  seed(runtime);
@@ -41,9 +53,7 @@ await withArtifacts('p1-histórico-pi',async ctx=>{
   {type:'message',message:message('mesa_quiz')},
   {type:'message',message:{role:'toolResult',toolCallId:'card-1',content:[{type:'text',text:'Mostrado ao aluno.'}],timestamp:3_000}},
  ]);
- writeDeskJson(runtime,{session,courseId:'Calculus I',courseStates:{'Calculus I':{session,sessions:[{path:session,started:1700000000000}]}}});
- const app=ctx.app=await launchDesk({runtime});
- const page=await app.firstWindow();
+ const page=await bootWithLegacyHistory(ctx,session);
  await openSessionById(page,session);
  await assertHidden(page,'Pi JSONL');
 });
@@ -108,9 +118,8 @@ await withArtifacts('p1-histórico-legado',async ctx=>{
   legacy('card-2','ask_user'),resultOf('card-2'),
   legacy('card-3','AskUserQuestion'),resultOf('card-3'),
  ]);
- writeDeskJson(runtime,{session,courseId:'Calculus I',courseStates:{'Calculus I':{session,sessions:[{path:session,started:1700000000000}]}}});
- const app=ctx.app=await launchDesk({runtime});
- const page=await app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await bootWithLegacyHistory(ctx,session);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await openSessionById(page,session);
  await assertHidden(page,'legado');
  assert.deepEqual(errors,[]);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
+import {runInNewContext} from 'node:vm';
 const require = createRequire(import.meta.url);
 const {
   createActivityRuntime,
@@ -13,8 +14,37 @@ const {
   LOCKDOWN_SCRIPT,
 } = require('../activity-runtime.cjs');
 const {normalizeSpec, specHash} = require('../activity-store.cjs');
+const {RUNTIME_SCRIPT} = require('../activity-page-script.cjs');
 
 const SPEC = {title: 'MRUV', objective: 'Explorar a', alternativeMarkdown: 's = v t', html: '<p>x</p>', css: '', js: 'window.mesa.state({a:1});'};
+
+test('a altura automática não encolhe o quadro enquanto o script da atividade ainda carrega', () => {
+  const timers = [], messages = [], listeners = new Map();
+  const root = {dataset: {}, addEventListener() {}};
+  const observe = (name, fn) => listeners.set(name, fn);
+  let height = 259, resize;
+  const body = {getBoundingClientRect: () => ({height})};
+  const document = {documentElement: root, body, readyState: 'loading', addEventListener: observe};
+  runInNewContext(RUNTIME_SCRIPT, {
+    document,
+    window: {addEventListener: observe, getComputedStyle: () => ({})},
+    parent: {postMessage: value => messages.push(value)},
+    setTimeout(fn) { return timers.push(fn); },
+    ResizeObserver: class { constructor(fn) { resize = fn; } observe() {} },
+  });
+  const sizes = () => messages.filter(v => v.method === 'ui/notifications/size-changed').map(v => v.params.height);
+  const flush = () => { for (const fn of timers.splice(0)) fn(); };
+
+  resize(); flush();
+  assert.deepEqual(sizes(), [], 'até o load, mantém a altura pré-medida pelo host');
+  height = 476;
+  document.readyState = 'complete';
+  listeners.get('load')(); flush();
+  assert.deepEqual(sizes(), [476]);
+  height = 390;
+  resize(); flush();
+  assert.deepEqual(sizes(), [476, 390], 'mudanças reais depois do load continuam chegando');
+});
 
 test('parseActivityUrl aceita o host com id+versão e recusa formatos antigos (#89)', () => {
   /* #89: o host carrega id E versão — cada revisão da mesma atividade tem
