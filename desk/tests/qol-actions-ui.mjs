@@ -222,7 +222,8 @@ try {
     await first.locator('.pdf-more-pop .collapse').click();
     await first.locator('.pdf-restore').waitFor({state: 'visible'});
 
-    await page.locator('#course-tabs button.active').click();
+    const focusHeaderCourse = () => page.locator('header.tabs-compact #course-menu .nav-trigger, header:not(.tabs-compact) #course-tabs button.active').first().focus();
+    await focusHeaderCourse();
     await page.keyboard.press('ControlOrMeta+f');
     await secondFind.waitFor({state: 'visible', timeout: 3000});
     assert.equal(await secondFind.locator('input').evaluate(el => el === document.activeElement), true, 'foca o campo de busca do leitor visível');
@@ -253,7 +254,7 @@ try {
     await second.locator('.more').click();
     await second.locator('.pdf-more-pop .collapse').click();
     await second.locator('.pdf-restore').waitFor({state: 'visible'});
-    await page.locator('#course-tabs button.active').click();
+    await focusHeaderCourse();
     await page.keyboard.press('ControlOrMeta+f');
     await page.waitForTimeout(150); // espera fixa: "nada abre em 0,15 s" — Ctrl+F sem leitor visível não abre busca
     assert.equal(await firstFind.evaluate(el => el.hidden), true, 'sem leitor visível, primeiro leitor não abre busca');
