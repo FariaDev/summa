@@ -6,10 +6,21 @@ import {
  withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
 } from './helpers.mjs';
+import {pollUntil} from './waits.mjs';
 
 const require=createRequire(import.meta.url);
 const {createNoteCard}=require('../card-store.cjs');
 const out=screenshotDirectory('notebook-notes');
+const noteLink='https://example.com/combinatorics';
+
+async function installFakeExternalOpener(app){
+ await app.evaluate(({shell})=>{
+  const opened=[];
+  globalThis.notebookOpenedLinks=opened;
+  shell.openExternal=async function fakeOpenExternal(url){opened.push(url);};
+ });
+ return ()=>app.evaluate(()=>globalThis.notebookOpenedLinks);
+}
 
 await withArtifacts('notebook-notes',async ctx=>{
  const runtime=ctx.runtime=newRuntime('notebook-notes');
@@ -33,6 +44,7 @@ await withArtifacts('notebook-notes',async ctx=>{
  writeDeskJson(runtime,{session,courseId:'math',uiLanguage:'en',courseStates:{empty:{session:destinationSession,sessions:[{path:destinationSession}]}}});
  const card=createNoteCard(runtime,session,{title:'Relations',content:'A short note about reflexivity.'});
  const app=ctx.app=await launchDesk({runtime});
+ const opened=await installFakeExternalOpener(app);
  const page=await app.firstWindow();
  await statusOnline(page);
  await freezeMotion(page);
@@ -57,9 +69,20 @@ await withArtifacts('notebook-notes',async ctx=>{
  await search.fill('');
  await review.click();
  await page.locator('#review-view').waitFor();
- fs.writeFileSync(path.join(dir,'Manual.md'),'Added without restarting the Mesa.');
+ fs.writeFileSync(path.join(dir,'Manual.md'),`Added without restarting the Mesa. [Guide](${noteLink}).`);
  await notes.click();
  await noteRows.filter({hasText:'Manual'}).waitFor();
+ await noteRows.filter({hasText:'Manual'}).click();
+ const guide=page.locator(`.notebook-note-markdown a[href="${noteLink}"]`);
+ await guide.waitFor();
+ await guide.dispatchEvent('click');
+ const linkDialog=page.locator('#link-dialog');
+ await linkDialog.waitFor({state:'visible',timeout:5000});
+ assert.equal(await linkDialog.locator('#link-host').textContent(),'example.com');
+ assert.deepEqual(await opened(),[]);
+ await linkDialog.locator('button[value="ok"]').click();
+ await pollUntil(opened,urls=>urls.length>0,{what:'confirmed external note link'});
+ assert.deepEqual(await opened(),[noteLink]);
  await noteRows.filter({hasText:'Counting - common mistakes',hasNotText:'-2'}).click();
  await page.locator('.notebook-note-path').waitFor();
  assert.match(await page.locator('.notebook-note-path').textContent(),/^Courses\/Discrete Math\/Notas\//);

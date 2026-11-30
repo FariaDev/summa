@@ -1,5 +1,6 @@
 // @ts-check
 import {markup, ensureMath, hydrateMathIn} from './markdown.mjs';
+import {installMessageLinks} from './chat/message-links.mjs';
 import {formatDate, t, LANGUAGE_EVENT} from './ui-text.mjs';
 import stateCore from './generated/state.core.js';
 
@@ -114,6 +115,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   const article = node('article', 'notebook-note-document');
   const body = node('div', 'notebook-note-markdown');
   body.innerHTML = markup(note.content, false);
+  installMessageLinks(body);
   article.append(node('h3', 'notebook-note-title', note.title), body);
   reader.append(actions, source, article);
   reader.scrollTop = 0;
