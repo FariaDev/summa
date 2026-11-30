@@ -224,17 +224,22 @@ export function initSettings() {
   });
   const tabs = $('#settings-tabs');
   tabs?.addEventListener('keydown', (event) => {
+    const visible = [...tabs.querySelectorAll('button[data-sec]:not([hidden])')];
+    const index = visible.findIndex((button) => button === event.target);
+    if (index < 0) return;
+    const next = visible[(index + 1) % visible.length];
+    const previous = visible[(index + visible.length - 1) % visible.length];
     const target = {
-      ArrowDown: settingsCore.nextSection(current),
-      ArrowRight: settingsCore.nextSection(current),
-      ArrowUp: settingsCore.prevSection(current),
-      ArrowLeft: settingsCore.prevSection(current),
-      Home: settingsCore.firstSection(),
-      End: settingsCore.prevSection(settingsCore.firstSection()),
+      ArrowDown: next,
+      ArrowRight: next,
+      ArrowUp: previous,
+      ArrowLeft: previous,
+      Home: visible[0],
+      End: visible.at(-1),
     }[event.key];
-    if (!target) return;
+    if (!(target instanceof HTMLButtonElement)) return;
     event.preventDefault();
-    showSection(target, {focus: true});
+    showSection(target.dataset.sec, {focus: true});
   });
   const courses = $('#cfg-courses');
   /* Corrigir o campo tira o aviso; remover/escolher pasta numa linha também
