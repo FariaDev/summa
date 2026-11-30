@@ -349,14 +349,19 @@ function renderPdfPage(request,options){
 const pdfPageReader=createPdfPageReader({renderPage:renderPdfPage});
 require('./livros-host.cjs').registerLivrosHost({ipcMain,dialog,win:()=>win,runtime,allowSender:trustedMainSender,
  indexar:require('./src/livros/indice-janela.cjs').criarIndexador({BrowserWindow,ipcMain})});
-const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor({runtime});
-const quizSecaoLivro=require('./src/livros/secao-quiz.cjs').registrarQuizSecao({
+const {registrarExercicios,tentativasExercicio}=require('./src/livros/exercicio-host.cjs');
+const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor({
+ runtime,tentativas:(id,exercicioId)=>tentativasExercicio(runtime,id,exercicioId),
+});
+const depsAtividadeLivro={
  ipcMain,runtime,allowSender:trustedMainSender,language:()=>languageHost.ui(),reviewPayload,log:appendLog,
  worker:({cwd,systemPrompt})=>defaultEngine()==='claude'
   ?require('./src/agents/claude-review-draft.cjs').createClaudeDraftBridge({cwd,systemPrompt,claudePath:claudeBinary(),
    detectClaude:claudeDetector(),sdkLoader:testClaudeSdkLoader()})
   :openCodeTutor.draft({cwd,systemPrompt}),
-});
+};
+const quizSecaoLivro=require('./src/livros/secao-quiz.cjs').registrarQuizSecao(depsAtividadeLivro);
+const exerciciosLivro=registrarExercicios(depsAtividadeLivro);
 const tutorLivro=require('./src/livros/tutor-host.cjs').registrarTutorLivro({
  runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),
  emit:(id,state)=>{if(win&&!win.isDestroyed())win.webContents.send('livros-tutor-evento',{id,state});},
@@ -767,7 +772,7 @@ app.on('before-quit',(event)=>{quitting=true;
  studyServices.lifecycle('freeze');
  tutorMaterialBridge.close().catch(()=>{/* encerrando: ponte já fechada */});
  try{sidechatManager?.suspend('encerrando o aplicativo');}catch{/* encerrando: o chat lateral já parou */}
- quizSecaoLivro.close();tutorLivro.close();
+ quizSecaoLivro.close();exerciciosLivro.close();tutorLivro.close();
  try{pdfRenderer?.close();}catch{/* encerrando: a janela de render já fechou */}
  /* O rascunho apaga a sessão temporária no `finally`; esperar evita que `openCodeTutor.stop()` derrube o servidor antes (#93). */
  const draft=cancelReviewDraft();

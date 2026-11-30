@@ -445,6 +445,7 @@ const deskApi={
  livrosCorrigirBlocos:(id,operacoes)=>invoke('livros-corrigir-blocos',id,operacoes),
  livrosQuizAbrir:(id,pagina)=>invoke('livros-quiz-abrir',id,pagina),
  livrosQuizConcluir:(id,pagina,opcao)=>invoke('livros-quiz-concluir',id,pagina,opcao),
+ livrosExercicio:(id,exercicioId,acao,tentativa)=>invoke('livros-exercicio',id,exercicioId,acao,tentativa),
  livrosTutorAbrir:(id,options)=>invoke('livros-tutor-abrir',id,options),
  livrosTutorEnviar:(id,payload)=>invoke('livros-tutor-enviar',id,payload),
  livrosTutorParar:id=>invoke('livros-tutor-parar',id),

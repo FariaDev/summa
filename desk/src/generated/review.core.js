@@ -800,7 +800,7 @@ function $pageFloor(_page_0) {
   return $pageFloor_if(_page_0, _page_0 < 1);
 }
 function $newRef(_name_0, _page_0, _path_0) {
-  return { $: "ReviewRef", name: $$fitName(_name_0), page: $$pageFloor(_page_0), path: $$fitPath(_path_0) };
+  return { $: "ReviewRef", name: $$fitName(_name_0), page: $$pageFloor(_page_0), path: $$fitPath(_path_0), exercise: "" };
 }
 function $newItem(_question_0, _attempt_0, _difficulty_0, _name_0, _page_0, _path_0, _errorKind_0) {
   return { $: "ReviewItem", question: $$fitQuestion(_question_0), attempt: $$fitAttempt(_attempt_0), difficulty: $$fitDifficulty(_difficulty_0), ref: $$newRef(_name_0, _page_0, _path_0), errorKind: _errorKind_0 };
@@ -823,10 +823,12 @@ function $sameRef(_a_0, _b_0) {
   const _name_0 = _a_0["name"];
   const _page_0 = _a_0["page"];
   const _path_0 = _a_0["path"];
+  const _exercise_0 = _a_0["exercise"];
   const _name2_0 = _b_0["name"];
   const _page2_0 = _b_0["page"];
   const _path2_0 = _b_0["path"];
-  return $Bool_and($$Bool_and($$String_eq(_name_0, _name2_0), $$Nat_is_eq(_page_0, _page2_0)), $$String_eq(_path_0, _path2_0));
+  const _exercise2_0 = _b_0["exercise"];
+  return $Bool_and($$Bool_and($$String_eq(_name_0, _name2_0), $$Nat_is_eq(_page_0, _page2_0)), $$Bool_and($$String_eq(_path_0, _path2_0), $$String_eq(_exercise_0, _exercise2_0)));
 }
 function $sameItem(_a_0, _b_0) {
   const _question_0 = _a_0["question"];

@@ -4,12 +4,13 @@ import {message} from './i18n.mjs';
 import {formatDate} from './ui-text.mjs';
 
 /** O núcleo espera o registro posicional `ReviewRef` (a página é Nat).
- * @param {{name?:unknown,page?:unknown,path?:unknown}|null} ref
+ * @param {{name?:unknown,page?:unknown,path?:unknown,exercise?:unknown}|null} ref
  * @example coreRef({name:'Livro', page:6, path:'livro:id'});
  */
 export function coreRef(ref){
  const source=ref||{};
- return {name:String(source.name||''),page:wholeNat(source.page,1),path:String(source.path||'')};
+ return {name:String(source.name||''),page:wholeNat(source.page,1),path:String(source.path||''),
+  ...(source.exercise?{exercise:String(source.exercise)}:{})};
 }
 
 function savedLabel(at){

@@ -3,6 +3,7 @@ import {icon} from '../../icons.mjs';
 import {t,text,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {markup,hydrateMathIn} from '../markdown.mjs';
 import {installMessageLinks} from '../chat/message-links.mjs';
+import {montarExercicio} from './exercicio-view.mjs';
 
 /** @typedef {{pagina:number,passo:number,total:number,capitulo:number,secao:string,trecho:string,recorte:string,leuAte:{pagina:number,passo:number}}} Contexto */
 
@@ -73,7 +74,7 @@ function historico(chat,mensagens){
  */
 export function montarTutorLivro(layout,id,titulo,signal){
  const tutor=no('aside','livros-tutor'),head=no('header','livros-tutor-head');
- const subtitulo=no('div','livros-tutor-local'),chat=no('div','livros-tutor-chat'),form=no('form','livros-tutor-form');
+ const subtitulo=no('div','livros-tutor-local'),chat=no('div','livros-tutor-chat'),form=no('form','livros-tutor-form'),mensagens=no('div');
  const pop=no('div','livros-pop livros-tutor-pop'),linha=no('div','livros-tutor-chips');
  const chip=no('button','livros-tutor-chip'),remover=botao(t('livros.tutor.remover'),'close');
  const campo=no('textarea'),rodape=no('div','livros-tutor-rodape'),motor=no('span','livros-tutor-motor');
@@ -83,12 +84,16 @@ export function montarTutorLivro(layout,id,titulo,signal){
  /** @type {Contexto|null} */
  let ponto=null;
  let ocupado=false,incerto=false,enviando=false,parando=false,renovando=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
- tutor.setAttribute('aria-label',t('livros.tutor.nome'));chat.setAttribute('role','log');
+ tutor.setAttribute('aria-label',t('livros.tutor.nome'));mensagens.setAttribute('role','log');
  erro.setAttribute('role','status');campo.rows=2;campo.maxLength=16000;chip.type='button';enviar.type='submit';
  aviso.setAttribute('role','status');novo.type='button';
  pop.hidden=true;linha.hidden=true;parar.hidden=true;chip.setAttribute('aria-expanded','false');
  head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(motor,parar,enviar);
  form.append(pop,linha,campo,aviso,novo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
+ chat.append(mensagens);
+ const exercicio=montarExercicio({id,painel:chat,signal,review:items=>{
+  void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));
+ }});
  installMessageLinks(chat);
  function mostrarErro(valor){erro.textContent=valor?text(valor):'';erro.hidden=!valor;}
  function popAberto(aberto){pop.hidden=!aberto;chip.setAttribute('aria-expanded',String(aberto));}
@@ -106,7 +111,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  function mostrar(state){
   if(signal.aborted)return;
   dados=state;ocupado=state.ocupado;incerto=state.incerto;motor.textContent=state.engine==='claude'?'Claude':state.engine==='opencode'?'OpenCode':'';
-  historico(chat,state.mensagens);if(state.erro)mostrarErro(state.erro);atualizar();
+  historico(mensagens,state.mensagens);chat.scrollTop=chat.scrollHeight;if(state.erro)mostrarErro(state.erro);atualizar();
  }
  const unsubscribe=window.desk.onLivrosTutor(({id:alvo,state})=>{if(alvo===id)mostrar(state);});
  signal.addEventListener('abort',unsubscribe,{once:true});
@@ -123,7 +128,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!pop.hidden){e.preventDefault();popAberto(false);chip.focus();}
  },{signal});
- window.addEventListener(LANGUAGE_EVENT,()=>{atualizar();if(dados)historico(chat,dados.mensagens);if(ponto&&!pop.hidden)pop.replaceChildren(...painelDoChip(titulo,ponto));},{signal});
+ window.addEventListener(LANGUAGE_EVENT,()=>{atualizar();if(dados)historico(mensagens,dados.mensagens);if(ponto&&!pop.hidden)pop.replaceChildren(...painelDoChip(titulo,ponto));},{signal});
  form.onsubmit=async e=>{
   e.preventDefault();
   const pergunta=campo.value.trim(),anexo=ponto;
@@ -156,6 +161,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  };
  atualizar();
  return {
+  exercicio:exercicio.abrir,
   local(local,pagina){localAtual=local;paginaAtual=pagina;atualizar();},
   limparAnexo(pagina){if(ponto?.pagina===pagina){ponto=null;atualizar();}},
   /** @param {Contexto} contexto */

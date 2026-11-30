@@ -63,6 +63,9 @@ def Laws.review_same_item_other():
 def Laws.review_same_item_other_ref():
   {==}
 
+def Laws.review_different_exercises_same_page():
+  {==}
+
 def Laws.review_add_item_first():
   {==}
 

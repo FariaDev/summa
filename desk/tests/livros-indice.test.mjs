@@ -52,10 +52,15 @@ test('sumário resolve destinos, hierarquia, apêndice e alternativa pelo corpo'
  const ref={num:20,gen:0};
  const doc={numPages:7,getOutline:async()=>[
   {title:'Chapter',dest:[0],items:[{title:'Section',dest:[1],items:[]}]},
-  {title:'Answers to exercises',dest:'appendix',items:[]},{title:'Credits',dest:[6],items:[]}],
- getDestination:async()=>[ref],getPageIndex:async r=>{assert.equal(r,ref);return 4;}};
+  {title:'Answers to exercises',dest:'appendix',items:[{title:'Chapter 2',dest:[ref,{name:'XYZ'},null,640,null],items:[]}]},
+  {title:'Credits',dest:[6,{name:'FitH'},710],items:[]}],
+ getDestination:async()=>[ref,{name:'Fit'}],getPageIndex:async r=>{assert.equal(r,ref);return 4;},
+ getPage:async pagina=>{
+  assert.ok(pagina===5||pagina===7);
+  return {getViewport:()=>({viewBox:[0,0,540,792],rotation:0,convertToViewportPoint:(x,y)=>[x,792-y]})};
+ }};
  const secoes=await lerMarcadores(doc);
- assert.deepEqual(secoes.map(s=>[s.pagina,s.nivel]),[[1,1],[2,2],[5,1],[7,1]]);
+ assert.deepEqual(secoes.map(s=>[s.pagina,s.nivel,s.y]),[[1,1,undefined],[2,2,undefined],[5,1,undefined],[5,2,152],[7,1,82]]);
  assert.deepEqual([...paginasMarcadas(secoes,7,eRespostas)],[5,6]);
  assert.deepEqual(proporSecoes([{titulo:'A',pagina:1,corpo:18},{titulo:'B',pagina:2,corpo:13}]).map(s=>s.nivel),[1,2]);
 });
@@ -72,5 +77,79 @@ test('exercícios numerados só viram exercícios na seção e ligam respostas c
  assert.equal(zero.exercicio,'1.1');
  assert.equal(one.exercicio,'1.2');
  assert.equal(resposta.tipo,'texto');
- assert.deepEqual([...ligacoes],[['1.1',resposta]]);
+ assert.deepEqual([...ligacoes],[[zero,resposta]]);
+});
+
+test('pareia gabaritos por capítulo ou por número único sem capítulo no gabarito',async t=>{
+ const titulo='Chapter 3: Answers to Exercises';
+ const capitulo='Chapter 2';
+ const cenario=[
+  ['número único no mesmo capítulo', ['Cap. 2'], [[capitulo,'A']], [[0,'A']]],
+  ['número único de outro capítulo', ['Capítulo 1'], [[capitulo,'A']], []],
+  ['número único com capítulo conhecido só no gabarito', [''], [[capitulo,'A']], []],
+  ['número único sem capítulo no gabarito', ['Capítulo 1'], [['A']], [[0,'A']]],
+  ['número único com dois gabaritos sem capítulo', ['Capítulo 1'], [['A','B']], []],
+  ['cabeçalho do apêndice não atribui capítulo', ['Capítulo 1'], [[titulo,'A']], [[0,'A']]],
+  ['marcador do apêndice não atribui capítulo', ['Capítulo 1'], [['A']], [[0,'A']],titulo],
+  ['cabeçalho limpa o capítulo até o próximo subtítulo', ['Capítulo 1'], [[capitulo],[titulo,'A','Chapter 3']], [[0,'A']]],
+  ['marcador limpa o capítulo até o próximo subtítulo', ['Capítulo 1'], [[capitulo],['A']], [[0,'A']],titulo],
+  ['subtítulo real depois do cabeçalho', ['Capítulo 1'], [[titulo,capitulo,'A']], []],
+  ['resposta só do segundo exercício', ['Capítulo 1','Cap. 2'], [[capitulo,'A']], [[1,'A']]],
+  ['rótulo isolado em corpo de texto', ['Capítulo 1','Cap. 2'], [[capitulo,'A']], [[1,'A']],null,true],
+  ['duplicatas em capítulos distintos seguem os subtítulos, não a ordem', ['Capítulo 1','Cap. 2'],
+   [[capitulo,'B','Chapter 1','A']], [[0,'A'],[1,'B']]],
+  ['duplicatas completas no mesmo capítulo preservam a ordem', ['Cap. 2','Cap. 2'],
+   [[capitulo,'A','B']], [[0,'A'],[1,'B']]],
+  ['duplicatas incompletas no mesmo capítulo não têm ordem segura', ['Cap. 2','Cap. 2'], [[capitulo,'A']], []],
+  ['duplicatas sem capítulo no gabarito não têm ordem segura', ['',''], [['A','B']], []],
+  ['cabeçalho não entrega gabarito sem capítulo à primeira duplicata', ['Chapter 3','Cap. 2'], [[titulo,'A']], []],
+  ['cabeçalho não herda o capítulo anterior para a duplicata', ['Cap. 2','Chapter 3'],
+   [[capitulo],[titulo,'A']], []],
+  ['marcador de capítulo separa respostas acima e abaixo dele', ['Capítulo 1','Cap. 2'],
+   [[titulo,'A','B']], [[1,'B']], [{titulo},{titulo:capitulo,y:60}]],
+  ['cabeçalho não apaga o marcador de capítulo na mesma altura', ['Capítulo 1','Cap. 2'],
+   [[titulo,'A']], [[1,'A']], [{titulo},{titulo:capitulo,y:10}]],
+  ['marcadores de capítulos diferentes na mesma altura não resolvem duplicatas', ['Capítulo 1','Cap. 2'],
+   [[titulo,'A']], [], [{titulo},{titulo:'Chapter 1',y:10},{titulo:capitulo,y:10}]],
+  ['marcadores conflitantes na mesma altura não ligam nem número único', ['Capítulo 1'],
+   [[titulo,'A']], [], [{titulo},{titulo:'Chapter 1',y:10},{titulo:capitulo,y:10}]],
+  ['marcadores repetidos do mesmo capítulo na mesma altura não são ambíguos', ['Capítulo 1','Cap. 2'],
+   [[titulo,'A']], [[1,'A']], [{titulo},{titulo:capitulo,y:10},{titulo:'Capítulo 2',y:10}]],
+  ['marcador sem y não atribui capítulo às duplicatas na página', ['Capítulo 1','Cap. 2'],
+   [[titulo,'A']], [], [{titulo},{titulo:capitulo}]],
+  ['marcador sem y ainda permite ligar número único', ['Capítulo 1'],
+   [[titulo,'A']], [[0,'A']], [{titulo},{titulo:capitulo}]],
+ ];
+ for(const [nome,capitulos,apendice,esperado,marcador,corpoDeTexto] of cenario)await t.test(nome,()=>{
+  const questoes=capitulos.map((_,i)=>bloco('texto',[0,30,10,10],'1.1 Pergunta '+i));
+  const secoes=capitulos.flatMap((titulo,i)=>titulo?[{pagina:i+1,titulo}]:[]);
+  const paginaMarcada=questoes.length+apendice.length;
+  if(Array.isArray(marcador))secoes.push(...marcador.map(m=>({pagina:paginaMarcada,...m})));
+  else if(marcador)secoes.push({pagina:paginaMarcada,titulo:marcador});
+  const respostas=apendice.map(pagina=>pagina.map((item,i)=>{
+   const texto=item.length===1?'1.1 '+item:item;
+   if(corpoDeTexto)return agruparParagrafos([linha(texto,i*30+10,11)])[0];
+   return bloco(item.length===1?'texto':'titulo',[0,i*30+10,10,10],texto);
+  }));
+  const ligacoes=identificarExercicios([...questoes.map(bloco=>[bloco]),...respostas],{
+   exercicios:new Set(questoes.map((_,i)=>i+1)),respostas:new Set(apendice.map((_,i)=>questoes.length+i+1)),secoes});
+  const pares=[...ligacoes].map(([q,r])=>[questoes.indexOf(q),r.texto.slice(4)]);
+  assert.deepEqual(pares.sort((a,b)=>a[0]-b[0]),esperado);
+ });
+});
+
+test('marcadores de apêndice e de capítulo valem na mesma página',()=>{
+ const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
+ const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
+ const cabecalho=bloco('titulo',[0,10,10,10],'Chapter 3: Answers to Exercises');
+ const resposta=bloco('texto',[0,60,10,10],'1.1 Segunda resposta');
+ const inicio=[{pagina:1,titulo:'Capítulo 1',nivel:1},{pagina:2,titulo:'Capítulo 2',nivel:1}];
+ const apendice={pagina:3,titulo:cabecalho.texto,nivel:1};
+ const capitulo={pagina:3,titulo:'Chapter 2',nivel:2,y:45};
+ for(const marcadores of [[apendice,capitulo],[capitulo,apendice]]){
+  const secoes=[...inicio,...marcadores];
+  const marcadas={exercicios:new Set([1,2]),respostas:paginasMarcadas(secoes,3,eRespostas),secoes};
+  assert.deepEqual([...identificarExercicios([[primeira],[segunda],[resposta]],marcadas)],[[segunda,resposta]]);
+  assert.deepEqual([...identificarExercicios([[primeira],[segunda],[cabecalho,resposta]],marcadas)],[[segunda,resposta]]);
+ }
 });

@@ -26,11 +26,13 @@ function finalizar({paginas,marcadores,titulos,semTexto,total}) {
  const secoes=marcadores.length?marcadores:proporSecoes(titulos);
  const paginasRespostas=paginasMarcadas(secoes,total,eRespostas);
  const exercicios=paginasMarcadas(marcadores,total,eExercicios);
- const respostas=identificarExercicios(paginas,{exercicios,respostas:paginasRespostas});
- const blocos=paginas.flatMap((pagina,i)=>atribuirPassos(pagina,i+1));
- const ligacoes=Object.fromEntries([...respostas].map(([numero,bloco])=>{
-  const pagina=paginas.findIndex(p=>p.includes(bloco))+1;
-  return [numero,blocos.find(b=>b.pagina===pagina&&b.caixa===bloco.caixa)];
+ const respostas=identificarExercicios(paginas,{exercicios,respostas:paginasRespostas,secoes});
+ const blocos=paginas.flatMap((pagina,i)=>atribuirPassos(pagina,i+1).map(b=>b.exercicio
+  ?{...b,exercicioId:b.pagina+':'+b.passo}:b));
+ const porCaixa=new Map(blocos.map(bloco=>[bloco.caixa,bloco]));
+ const ligacoes=Object.fromEntries([...respostas].map(([questao,resposta])=>{
+  const exercicioId=porCaixa.get(questao.caixa).exercicioId;
+  return [exercicioId,Object.assign(porCaixa.get(resposta.caixa),{respostaPara:exercicioId})];
  }));
  return {versao:VERSAO_INDICE,paginas:total,secoes,origemSumario:marcadores.length?'marcadores':secoes.length?'titulos':null,
   semTexto,blocos,paginasRespostas:[...paginasRespostas].sort((a,b)=>a-b),respostas:ligacoes,

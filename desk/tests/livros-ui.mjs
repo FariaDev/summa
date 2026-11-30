@@ -88,8 +88,9 @@ await withArtifacts('livros',async ctx=>{
  assert.equal(indice.paginas,250);
  assert.deepEqual(indice.secoes.map(s=>[s.nivel,s.titulo]),[[1,'Chapter 1'],[2,'Arrays'],[1,'Answers to exercises'],[1,'Credits']]);
  assert.deepEqual(indice.paginasRespostas,[249]);
- assert.equal(indice.respostas['1.1'].pagina,249);
- assert.match(indice.respostas['1.1'].texto,/Use a table/);
+ const resposta=indice.respostas[indice.blocos.find(b=>b.exercicio==='1.1').exercicioId];
+ assert.equal(resposta.pagina,249);
+ assert.match(resposta.texto,/Use a table/);
  const primeira=indice.blocos.filter(b=>b.pagina===2);
  assert.deepEqual(new Set(primeira.map(b=>b.tipo)),new Set(['titulo','texto','codigo','nota','figura','exercicio']));
  assert.ok(primeira.some(b=>b.texto==='This paragraph describes an algorithm. Its second line stays together.'));
@@ -116,8 +117,9 @@ await withArtifacts('livros',async ctx=>{
  const indiceInferido=lerResultado(runtime,semMarcadores);
  assert.equal(indiceInferido.origemSumario,'titulos');
  assert.equal(indiceInferido.paginasRespostas[0],3,'título inferido delimita o apêndice');
- assert.equal(indiceInferido.respostas['1.1'].pagina,3);
- assert.match(indiceInferido.respostas['1.1'].texto,/Use a table/);
+ const respostaInferida=indiceInferido.respostas[indiceInferido.blocos.find(b=>b.exercicio==='1.1').exercicioId];
+ assert.equal(respostaInferida.pagina,3);
+ assert.match(respostaInferida.texto,/Use a table/);
  await page.reload();
  await statusOnline(page);
  await page.locator('#livros-tab').click();

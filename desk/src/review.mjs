@@ -69,7 +69,7 @@ function coreItemPlain(item){
   solution:String(item.solution||''),
   difficulty:String(item.difficulty||''),
   errorKind:String(item.errorKind||''),
-  ref:{name:String(item.ref?.name||''),page:Number(item.ref?.page)||1,path:String(item.ref?.path||'')}
+  ref:{...coreRef(item.ref),page:Number(item.ref?.page)||1}
  };
 }
 
