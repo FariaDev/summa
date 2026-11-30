@@ -135,6 +135,39 @@ test('peça revisada na matéria revisa a mesma cópia na Livre', async () => {
   assert.equal(new Set(store.list({conversationId: conversation}).map(item => item.id)).size, 1);
 });
 
+test('matéria que volta ao conteúdo anterior volta também na Livre', async () => {
+  const {live, store, host, courseSession, backToCourse} = setup();
+  const spec = specRoteiro(roteiros[0]);
+  const piece = await publishCoursePiece(store, courseSession, spec, 3, 1000);
+  await host.openFromCourse({id: piece.id});
+  const conversation = live.session;
+  backToCourse();
+  await store.publish({conversationId: courseSession, spec: {...spec, title: 'Outra', peca: {...spec.peca, titulo: 'Outra'}}, activityId: piece.id, toolCallId: 'piece-call-2', recordPiece: fakeCheckPiece});
+  await host.openFromCourse({id: piece.id});
+  backToCourse();
+  const restored = await store.publish({conversationId: courseSession, spec, activityId: piece.id, toolCallId: 'piece-call-3', recordPiece: fakeCheckPiece});
+  await host.openFromCourse({id: piece.id});
+  const latest = latestItem(store.list({conversationId: conversation}), () => true);
+  assert.equal(latest.version, 3);
+  assert.equal(latest.hash, restored.hash);
+  assert.equal(live.state.quadro[`free:${live.freeSessionId}`].open, latest.id);
+});
+
+test('revisão do tutor na Livre fica e recebe o passo novo da matéria', async () => {
+  const {live, store, host, courseSession, backToCourse} = setup();
+  const spec = specRoteiro(roteiros[0]);
+  const piece = await publishCoursePiece(store, courseSession, spec, 3, 1000);
+  await host.openFromCourse({id: piece.id});
+  const conversation = live.session;
+  const [copy] = store.list({conversationId: conversation});
+  const tutor = await store.publish({conversationId: conversation, spec: {...spec, title: 'Do tutor', peca: {...spec.peca, titulo: 'Do tutor'}}, activityId: copy.id, toolCallId: 'tutor-call', recordPiece: fakeCheckPiece});
+  backToCourse();
+  await store.stateSave({conversationId: courseSession, id: piece.id, version: piece.version, hash: piece.hash, state: {values: {passo: 7, entradas: {}}}, updatedAt: 5000});
+  await host.openFromCourse({id: piece.id});
+  assert.equal(store.list({conversationId: conversation}).length, 2, 'a matéria não mudou: nada a revisar');
+  assert.equal(stepOf(store, conversation, tutor), 7, 'o passo vai para a versão que a Livre mostra');
+});
+
 test('recusa abrir de dentro da Livre e peça que não está na conversa', async () => {
   const {live, host} = setup();
   await assert.rejects(host.openFromCourse({id: 'act-ausente'}), /act-ausente/);

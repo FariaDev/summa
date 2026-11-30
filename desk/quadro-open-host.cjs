@@ -109,18 +109,21 @@ function createQuadroOpenHost(deps){
    const linked=sanitizeLinked(entry?.linked).some(link=>link.courseId===source.courseId&&link.session===source.session);
    const record=linked?free.findWorkspace(runtime,id):null;
    if(!record?.nativePath||record.promotion?.status==='promoted')continue;
-   const copy=latestItem(store.list({conversationId:record.nativePath}),item=>item.toolCallId===callId);
-   if(copy)return {record,copy};
+   const items=store.list({conversationId:record.nativePath});
+   const synced=latestItem(items,item=>item.toolCallId===callId||item.toolCallId.startsWith(`${callId}@`));
+   if(synced)return {record,synced,copy:latestItem(items,item=>item.id===synced.id)};
   }
   return null;
  }
 
- /* Publica (ou revisa) a cópia na sessão Livre ativa, pela mesma regra do store. */
- async function publishCopy(source,existing){
-  const conversationId=live.session;
-  const activityId=existing&&existing.hash!==source.item.hash?existing.id:'';
-  return store.publish({conversationId,generation:live.activityGeneration,toolCallId:openCallId(source.item.id),spec:source.spec,activityId,
-   heights:source.item.heights,recordPiece:entradas=>checkPiece(source.spec,entradas).catch(()=>1)});
+ /* A cópia só é revisada quando a peça da matéria mudou desde a última vez; uma
+    revisão do tutor na Livre fica. O `@v<n>` impede que o retry idempotente do store
+    devolva uma versão velha quando a matéria volta a um conteúdo anterior. */
+ async function publishCopy(source,found){
+  if(found&&found.synced.hash===source.item.hash)return found.copy;
+  const callId=openCallId(source.item.id);
+  return store.publish({conversationId:live.session,generation:live.activityGeneration,toolCallId:found?`${callId}@v${found.copy.version+1}`:callId,
+   spec:source.spec,activityId:found?found.copy.id:'',heights:source.item.heights,recordPiece:entradas=>checkPiece(source.spec,entradas).catch(()=>1)});
  }
 
  /* O passo onde a peça parou por último: o da matéria, se foi mexida depois. */
@@ -149,7 +152,7 @@ function createQuadroOpenHost(deps){
    persist();stopBridge();
    live.courseId=FREE_ID;live.course='';live.lastContextKey='';
    if(found)hydrateFreeRecord(found.record);else createFreeSession();
-   const copy=await publishCopy(source,found?.copy);
+   const copy=await publishCopy(source,found);
    await carryState(source,copy);
    selectCopy(source,copy);
    persist();
