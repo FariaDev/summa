@@ -74,6 +74,13 @@ test('D3: \\( dentro de código não é fórmula em chegada', {skip}, () => {
     `o final perdeu o texto depois do \\( em código: ${JSON.stringify(codeParenFinal)}`);
 });
 
+test('código inline não suprime a fórmula adjacente no vivo nem no final', {skip}, () => {
+  for (const html of got().adjacentCodeMath) {
+    assert.ok(html.includes('<code>a$b\\$</code>'), 'o código preserva os cifrões e a barra');
+    assert.ok(html.includes('<span data-tex="$c$" class="katex">'), 'a fórmula adjacente renderiza');
+  }
+});
+
 test('D3: $ dentro de cerca não engole o resto da mensagem', {skip}, () => {
   const {fenceDollar, fenceDollarFinal} = got();
   assert.ok(fenceDollar.text.includes('fim do bloco'),

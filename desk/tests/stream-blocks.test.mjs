@@ -106,6 +106,11 @@ test('cifrão de fechamento escapado não fecha fórmula', () => {
   assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), [String.raw`$x\$y$`, '$z$']);
 });
 
+test('cifrões em código inline não ocultam a fórmula adjacente', () => {
+  const text = '`a$b\\$`-$c$';
+  assert.deepEqual(mathSpans(text), [{start: text.indexOf('$c$'), end: text.length}]);
+});
+
 test('o stream só espera por delimitadores de cifrão não escapados', () => {
   assert.equal(openMathRange(String.raw`a \$x`), null);
   assert.equal(openMathRange(String.raw`a \$$x`), null);

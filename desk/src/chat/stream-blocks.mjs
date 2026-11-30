@@ -86,10 +86,27 @@ export function codeRanges(text){
   return ranges;
 }
 
-/** Uma regex nova do par de fórmulas (o `markdown.mjs` usa `replace`, que com
- * `g` reinicia o `lastIndex`, mas a fonte compartilhada evita divergência).
- * @returns {RegExp} */
-export function mathPattern(){return new RegExp(MATH_SOURCE,'g');}
+/**
+ * Fórmulas fora de código, com as capturas dos delimitadores na ordem do texto.
+ * @param {string} text
+ * @returns {IterableIterator<RegExpExecArray>}
+ * @example [...mathMatches('a $x$')][0][0] // '$x$'
+ */
+export function* mathMatches(text){
+ const codes=codeRanges(text);
+ const pattern=new RegExp(MATH_SOURCE,'g');
+ let codeIndex=0;
+ for(let match=pattern.exec(text);match;match=pattern.exec(text)){
+  const start=match.index;
+  while(codeIndex<codes.length&&codes[codeIndex].end<=start)codeIndex++;
+  const code=codes[codeIndex];
+  if(code&&code.start<start+match[0].length){
+   pattern.lastIndex=start<code.start?start+1:code.end;
+   continue;
+  }
+  yield match;
+ }
+}
 
 /**
  * Trechos que o `markdown.mjs` transforma em KaTeX, na ordem do texto.
@@ -98,16 +115,7 @@ export function mathPattern(){return new RegExp(MATH_SOURCE,'g');}
  * @example mathSpans('a $$x$$ b') // [{start:2,end:7}]
  */
 export function mathSpans(text){
- const value=String(text??'');
- const codes=value?codeRanges(value):[];
- const spans=[];
- const pattern=mathPattern();
- for(let match=pattern.exec(value);match;match=pattern.exec(value)){
-  const start=match.index,end=start+match[0].length;
-  if(!inRanges(codes,start,end-start))spans.push({start,end});
-  if(!match[0].length)pattern.lastIndex+=1;
- }
- return spans;
+ return Array.from(mathMatches(String(text??'')),match=>({start:match.index,end:match.index+match[0].length}));
 }
 
 /* HTML cru pode engolir parágrafos (um `<details>` aberto atravessa linha em

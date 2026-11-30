@@ -12,7 +12,7 @@ import {svgFence} from './figures/svg-fence.mjs';
 import {dropBlankSvg,svgFallbackHtml} from './figures/svg-blank.mjs';
 import {createMathCache} from './math-cache.mjs';
 import {cachedMarkup,setMarkupPipeline} from './history/history-render-cache.mjs';
-import {mathPattern,openMathRange,codeRanges} from './chat/stream-blocks.mjs';
+import {mathMatches,openMathRange,codeRanges} from './chat/stream-blocks.mjs';
 import {modelAttrsPresent,stripModelAttrs} from './model-attrs.mjs';
 export {modelAttrsPresent,stripModelAttrs} from './model-attrs.mjs';
 
@@ -186,9 +186,15 @@ export function markup(text,allowAssets=true){
  markupCalls++;
  const math=[],assets=[];
  const value=String(text??'');
- const codeSpans=value?codeRanges(value):[];
- const inCode=(index,length)=>codeSpans.some(range=>index<range.end&&index+(length||0)>range.start);
- const withMath=value.replace(mathPattern(),(match,a,b,c,d,offset)=>{if(inCode(offset,match.length))return match;const n=math.length,tex=a??b??c??d,display=a!==undefined||b!==undefined;math.push(mathCache.render(tex,display)??match);return `MATHPLACEHOLDER${n}END`;});
+ let withMath='',end=0;
+ for(const match of mathMatches(value)){
+  const [source,a,b,c,d]=match;
+  const tex=a??b??c??d,display=a!==undefined||b!==undefined;
+  withMath+=value.slice(end,match.index)+`MATHPLACEHOLDER${math.length}END`;
+  math.push(mathCache.render(tex,display)??source);
+  end=match.index+source.length;
+ }
+ withMath+=value.slice(end);
  const protectedText=withMath.replace(ASSET_MARKDOWN,(match,alt,bracketed,plain)=>{const source=(bracketed??plain??'').trim();if(!assetSource(source))return match;if(!allowAssets)return `\`${source}\``;assets.push({source,alt:(alt||'').trim()});return `ASSETPLACEHOLDER${assets.length-1}END`;});
  let html=marked.parse(pieceLinksAsAnchors(protectedText),{breaks:true});
  /* SVG solto que a guarda esvaziaria (#150): a cerca já virava código, mas o
