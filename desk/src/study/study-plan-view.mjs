@@ -10,7 +10,7 @@ import {setMenuOpen} from '../nav-menus.mjs';
 import {openRef} from '../nav-loader.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
 import {icon} from '../../icons.mjs';
-import {t} from '../ui-text.mjs';
+import {t, formatDate} from '../ui-text.mjs';
 import {draftExamPrompt} from './exam-composer.mjs';
 import {startExamRound} from './no-hints-round.mjs';
 import {isoOfDay, localDayOf} from './study-stats-range.mjs';
@@ -174,9 +174,10 @@ function examSection(exams) {
 /** @param {plan.PlanExam} exam @param {string} today */
 function examRow(exam, today) {
   const days = plan.examOfferDays(exam, today);
+  const date = formatDate(new Date(exam.date), {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC'});
   return make('li', {class: 'study-plan-exam'}, [
     make('span', {class: 'study-plan-exam-name'}, [exam.name]),
-    make('time', {datetime: exam.date}, [exam.date]),
+    make('time', {datetime: exam.date}, [date]),
     toolButton('exam-edit', 'plan.exam.edit', 'pencil', exam.id),
     toolButton('exam-delete', 'plan.exam.delete', 'close', exam.id),
     days === null ? null : make('div', {class: 'study-plan-actions study-plan-exam-offers'}, [
