@@ -293,7 +293,7 @@ function recordLaunchTime(app,startedAt,launchedAt){
    o rAF cai para 1 Hz e a rolagem chega 1–3 s depois da tecla (#151). Os
    testes não precisam da GPU; o renderizador de software mantém os 60 fps
    com o monitor desligado. */
-const UNTHROTTLED_SWITCHES=[
+export const UNTHROTTLED_SWITCHES=[
  '--disable-renderer-backgrounding',
  '--disable-background-timer-throttling',
  '--disable-backgrounding-occluded-windows',
