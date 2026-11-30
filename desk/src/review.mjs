@@ -96,6 +96,11 @@ const grading=createReviewGrading({items:scheduleItems,select:selectReview,refre
  if(wasDue)board.done+=1;
  board.selected=selected;
 }});
+let boardCourse='';
+
+window.addEventListener('desk-workspace',()=>{
+ if(S.reviewActive&&boardCourse!==S.currentCourseId)loadReviewBoard();
+});
 
 function scheduleItems(){
  if(board.data)return board.data.items;
@@ -196,9 +201,15 @@ export function activateReview(target){
  if(view)notebook.open(target==='review'?'':target);
  if(target==='review')notebook.showReview();
  markCourseTab('review');
+ updateContextSummary();
+ loadReviewBoard();
+}
+
+function loadReviewBoard(){
+ boardCourse=S.currentCourseId;
+ board.sequence++;
  board.done=0;board.selected='';board.data=null;
  grading.reset();
- updateContextSummary();
  drawReview();
 }
 

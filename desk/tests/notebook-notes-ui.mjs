@@ -143,6 +143,8 @@ await withArtifacts('notebook-notes',async ctx=>{
  await reviewTab.click();
  await page.locator('.notebook-notes-empty').waitFor();
  await reviewShot(page,out,'empty.png');
+ const destinationReview='Compare linear transformations';
+ await page.evaluate(question=>window.desk.reviewSave({mode:'add',item:{question,attempt:'Compare their kernels'}}),destinationReview);
  await page.locator('#course-tabs button[data-id="math"]').click();
  await statusOnline(page);
  await reviewTab.click();
@@ -156,4 +158,18 @@ await withArtifacts('notebook-notes',async ctx=>{
  await page.locator('#messages').getByText(destinationText).waitFor();
  assert.equal(await page.locator('.notebook-note-actions').count(),0,'no note from the preceding course can create a review card');
  await page.locator('.notebook-notes-empty').waitFor({timeout:5000});
+ await page.locator('#course-tabs button[data-id="math"]').click();
+ await statusOnline(page);
+ await reviewTab.click();
+ await reader.waitFor();
+ await page.locator('#study-menu .nav-trigger').click();
+ await page.locator('#study-search-open').click();
+ await page.locator('#study-search-input').fill(destinationReview);
+ await page.locator('#study-search-submit').click();
+ await page.locator('.study-search-open-result[data-hit^="rv:"]').first().click();
+ await page.waitForFunction(()=>!document.querySelector('#study-search-dialog').open);
+ const reviewView=page.locator('#review-view');
+ assert.equal(await reviewView.isVisible(),true,'the other course’s result opens Review instead of Notes');
+ assert.doesNotMatch(await reviewView.textContent(),/Counting - common mistakes/,'Review must not show the preceding course’s cards');
+ assert.match(await reviewView.textContent(),/Compare linear transformations/);
 });
