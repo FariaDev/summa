@@ -11,6 +11,8 @@ import {openRef} from '../nav-loader.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
 import {icon} from '../../icons.mjs';
 import {t} from '../ui-text.mjs';
+import {draftExamPrompt} from './exam-composer.mjs';
+import {isoOfDay, localDayOf} from './study-stats-range.mjs';
 import * as plan from './study-plan.mjs';
 
 /** @typedef {{id: string, action: string}} FocusTarget controle a focar depois de repintar (`data-id` + `data-action`) */
@@ -157,12 +159,8 @@ function renderPop() {
 
 /** @param {plan.PlanExam[]} exams */
 function examSection(exams) {
-  const rows = exams.map(exam => make('li', {class: 'study-plan-exam'}, [
-    make('span', {class: 'study-plan-exam-name'}, [exam.name]),
-    make('time', {datetime: exam.date}, [exam.date]),
-    toolButton('exam-edit', 'plan.exam.edit', 'pencil', exam.id),
-    toolButton('exam-delete', 'plan.exam.delete', 'close', exam.id),
-  ]));
+  const today = isoOfDay(localDayOf(new Date()));
+  const rows = exams.map(exam => examRow(exam, today));
   const add = make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'exam-add'}, [iconNode('plus'), t('plan.exam.add')]);
   if (exams.length >= plan.PLAN_LIMITS.exams) add.setAttribute('disabled', '');
   return make('section', {class: 'study-plan-exams', 'aria-labelledby': 'study-plan-exams-title'}, [
@@ -170,6 +168,31 @@ function examSection(exams) {
     rows.length ? make('ul', {class: 'study-plan-exam-list'}, rows) : null,
     add,
   ]);
+}
+
+/** @param {plan.PlanExam} exam @param {string} today */
+function examRow(exam, today) {
+  const days = plan.examOfferDays(exam, today);
+  return make('li', {class: 'study-plan-exam'}, [
+    make('span', {class: 'study-plan-exam-name'}, [exam.name]),
+    make('time', {datetime: exam.date}, [exam.date]),
+    toolButton('exam-edit', 'plan.exam.edit', 'pencil', exam.id),
+    toolButton('exam-delete', 'plan.exam.delete', 'close', exam.id),
+    days === null ? null : make('div', {class: 'study-plan-actions study-plan-exam-offers'}, [
+      make('button', {type: 'button', 'data-action': 'exam-plan', 'data-id': exam.id}, [t('exam.offer.plan')]),
+      make('button', {type: 'button', 'data-action': 'exam-mock', 'data-id': exam.id}, [t('exam.offer.mock')]),
+    ]),
+  ]);
+}
+
+/** @param {string} id @param {import('./exam-prompts.mjs').ExamPromptKind} kind */
+function useExamOffer(id, kind) {
+  const exam = plan.studyPlanSnapshot().exams.find(entry => entry.id === id);
+  if (!exam) return;
+  const days = plan.examOfferDays(exam, isoOfDay(localDayOf(new Date())));
+  if (days === null) return;
+  setMenuOpen(menu, false, {animate: false});
+  void draftExamPrompt(exam, days, kind);
 }
 
 /** @param {string} id */
@@ -351,6 +374,7 @@ function onPopClick(event) {
     focusControl({id, action: id ? 'exam-edit' : 'exam-add'});
   }
   else if (action === 'exam-delete') commitExam(plan.removeExam(plan.studyPlanSnapshot(), id), {id: '', action: 'exam-add'});
+  else if (action === 'exam-plan' || action === 'exam-mock') useExamOffer(id, action === 'exam-plan' ? 'plan' : 'mock');
   else if (action === 'link') linkToOpenPdf(id);
   else if (action === 'open') openTaskPage(id);
   else if (action === 'unlink') unlinkFromPdf(id);

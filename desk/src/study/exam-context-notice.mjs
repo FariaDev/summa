@@ -1,6 +1,7 @@
 // @ts-check
 import {S, save} from '../state.mjs';
 import {t} from '../ui-text.mjs';
+import {draftExamPrompt} from './exam-composer.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
 import {isoOfDay, localDayOf} from './study-stats-range.mjs';
 import {dismissExamNotice, examNotice, setStudyPlan, studyPlanSnapshot} from './study-plan.mjs';
@@ -8,10 +9,10 @@ import {dismissExamNotice, examNotice, setStudyPlan, studyPlanSnapshot} from './
 /**
  * Fornece o aviso do Plano enquanto o Contexto está aberto e consulta o mesmo
  * resumo por matéria que o Caderno.
- * @param {{paint: () => void, openNotebook: () => void}} deps
- * @example const exams = createExamContextNotice({paint, openNotebook}); exams.refresh();
+ * @param {{paint: () => void, openNotebook: () => void, close: () => void}} deps
+ * @example const exams = createExamContextNotice({paint, openNotebook, close}); exams.refresh();
  */
-export function createExamContextNotice({paint, openNotebook}) {
+export function createExamContextNotice({paint, openNotebook, close}) {
   let revision = 0, due = 0, scope = '', day = '';
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let tomorrow;
@@ -54,8 +55,15 @@ export function createExamContextNotice({paint, openNotebook}) {
     const notice = t(days === 0 ? 'context.exam.today' : days === 1 ? 'context.exam.oneDay' : 'context.exam',
       {exam: exam.name, course: S.activeCourseName, days});
     const text = dueCount > 0 ? t(dueCount === 1 ? 'context.exam.oneDue' : 'context.exam.due', {notice, count: dueCount}) : notice;
+    /** @param {import('./exam-prompts.mjs').ExamPromptKind} kind */
+    const offer = kind => {
+      close();
+      void draftExamPrompt(exam, days, kind);
+    };
     return [{id: 'exam', text, actions: [
       {text: t('context.exam.open'), run: openNotebook},
+      {text: t('exam.offer.plan'), run: () => offer('plan')},
+      {text: t('exam.offer.mock'), run: () => offer('mock')},
       {text: t('context.exam.dismiss'), run: () => {
         setStudyPlan(dismissExamNotice(studyPlanSnapshot(), day));
         save();
