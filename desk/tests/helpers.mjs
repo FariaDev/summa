@@ -150,10 +150,16 @@ export function tinyPdf(text,repeat=1,fontSizes=[]){
  *  `tinyPdf(text, repeat)` repete linhas na MESMA página.
  *  @example fs.writeFileSync(path.join(course,'Lista.pdf'),tinyPdfPages(3)); */
 export function tinyPdfPages(count,label='pagina'){
+ return sizedPdfPages(Array.from({length:count},(_,i)=>({text:`${label} ${i+1}`})));
+}
+// PDF com páginas de tamanhos e alturas de texto próprios: `{text, width=612,
+// height=792, y=720}` por página (y conta do pé da página, como no PDF).
+export function sizedPdfPages(pages){
+ const count=pages.length;
  const objects=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Kids[${Array.from({length:count},(_,i)=>`${4+i} 0 R`).join(' ')}]/Count ${count}>>`,'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
- for(let i=0;i<count;i++)objects.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R>>>>/Contents ${4+count+i} 0 R>>`);
- for(let i=0;i<count;i++){
-  const contents=`BT /F1 16 Tf 72 720 Td (${label} ${i+1}) Tj ET`;
+ for(let i=0;i<count;i++)objects.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pages[i].width??612} ${pages[i].height??792}]/Resources<</Font<</F1 3 0 R>>>>/Contents ${4+count+i} 0 R>>`);
+ for(const {text,y=720} of pages){
+  const contents=`BT /F1 16 Tf 72 ${y} Td (${text}) Tj ET`;
   objects.push(`<</Length ${contents.length}>>\nstream\n${contents}\nendstream`);
  }
  let out='%PDF-1.4\n';const offsets=[];

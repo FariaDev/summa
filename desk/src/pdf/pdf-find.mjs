@@ -109,3 +109,22 @@ export function centerFindMark(box,mark){
  box.scrollTo({top:box.scrollTop+at.top-view.top-(box.clientHeight-at.height)/2,left:box.scrollLeft,behavior:'auto'});
  return box.scrollTop;
 }
+
+/**
+ * Página de onde o próximo passo do Find parte: a da ocorrência ativa enquanto
+ * a marca dela cruza a área visível; senão, a página que o leitor rolou.
+ * Centrar uma ocorrência no pé de uma página alta pode pôr a página seguinte
+ * no centro do leitor e prender o Enter na primeira ocorrência (#320).
+ * @param {HTMLElement} box viewport do PDF
+ * @param {Element[]|undefined} pageEls páginas do leitor, em ordem
+ * @param {{page:number,nth:number}|null|undefined} occ ocorrência ativa
+ * @param {number} [page] página atual (1-based) pelo scroll
+ * @returns {number}
+ * @example findAnchorPage(viewport, pages, {page: 1, nth: 2}, 2) // 1 se a marca está à vista
+ */
+export function findAnchorPage(box,pageEls,occ,page=1){
+ const mark=occ&&pageEls?.[occ.page-1]?.querySelector('.pdf-hl.current');
+ if(!mark)return page;
+ const at=mark.getBoundingClientRect(),view=box.getBoundingClientRect();
+ return at.bottom>view.top&&at.top<view.bottom?occ.page:page;
+}
