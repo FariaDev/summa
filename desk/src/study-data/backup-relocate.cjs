@@ -31,6 +31,10 @@ const RELOCATABLE_FILES = new Set(['desk.json', 'config.json', 'chat-library.jso
    automático só quando a pasta de origem não existe nesta máquina) e a pasta
    original permanece intacta. */
 const MATERIAL_REMAP_FILES = new Set([...RELOCATABLE_FILES, 'review.json', 'bookmarks.json', 'resume.json', 'pdf-notes.json']);
+/** Indica se o arquivo pode referenciar material de uma matéria.
+ * @param {string} rel Caminho relativo no snapshot.
+ * @example isMaterialRemapEntry('review.json');
+ */
 function isMaterialRemapEntry(rel) {
   return MATERIAL_REMAP_FILES.has(rel) || /^exam-rounds\/[0-9a-f]{64}\.json$/.test(rel);
 }

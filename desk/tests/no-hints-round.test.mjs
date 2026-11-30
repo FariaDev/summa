@@ -89,7 +89,7 @@ test('captura não libera chave; entrega persiste e uma falha na correção reut
 });
 
 test('restaurar em outra raiz preserva o bloqueio e o PDF da sessão da rodada', async t => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-round-backup-'));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-round-backup-')));
   t.after(() => fs.rmSync(root, {recursive:true,force:true}));
   const source = path.join(root, 'source'), target = path.join(root, 'target'), dest = path.join(root, 'snapshots');
   fs.mkdirSync(source); fs.mkdirSync(target);
