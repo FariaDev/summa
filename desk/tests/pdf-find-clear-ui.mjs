@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,reviewShot,screenshotDirectory,seedCourse,tinyPdfPages,writeConfigJson} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,reviewShot,screenshotDirectory,seedCourse,tinyPdf,tinyPdfPages,writeConfigJson} from './helpers.mjs';
 
 const shots=process.env.MESA_REVIEW_SHOTS?screenshotDirectory('pdf-find-clear'):'';
 
@@ -55,3 +55,34 @@ await withArtifacts('pdf-find-clear',async ctx=>{
  await expectCleared('emptying Find removes the old results without submitting');
 });
 console.log('pdf-find-clear-ui: PASS — nonempty edit, empty field and repeat-submit cycling');
+
+await withArtifacts('pdf-find-across-items',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('pdf-find-across-items');
+ const course=seedCourse(runtime,'Algorithms');
+ fs.writeFileSync(path.join(course,'Find demo.pdf'),tinyPdf(['Topic: Algorithms','in practice today'],2,[16,20]));
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Algorithms',name:'Algorithms',path:course}]});
+ const app=ctx.app=await launchDesk({runtime});
+ const panel=(await app.firstWindow()).locator('.pdf-panel').first();
+ const spans=panel.locator('.textLayer span');
+ const lines=['Topic: Algorithms','in practice today'];
+ await spans.nth(1).waitFor();
+ assert.deepEqual(await spans.allTextContents(),lines);
+ await panel.locator('.find-toggle').click();
+ const input=panel.locator('.pdf-find input');
+ const results=[];
+ for(const query of ['Algorithms in practice','Algorithms  in practice']){
+  await input.fill(query);
+  await input.press('Enter');
+  await panel.locator('.pdf-find button:enabled').waitFor();
+  const count=await panel.locator('.find-count').textContent();
+  if(count)await panel.locator('.pdf-page[data-rendered]').first().waitFor();
+  const highlights=await spans.evaluateAll(nodes=>nodes.map(span=>[...span.querySelectorAll('.pdf-hl')].map(mark=>mark.textContent)));
+  results.push({query,count,highlights});
+  assert.deepEqual(await spans.allTextContents(),lines);
+ }
+ assert.deepEqual(results,['Algorithms in practice','Algorithms  in practice'].map(query=>({query,count:'1/1',highlights:[['Algorithms'],['in practice']]})));
+ await input.fill('Algorithms');
+ assert.equal(await panel.locator('.pdf-hl').count(),0);
+ assert.deepEqual(await spans.allTextContents(),lines);
+});
+console.log('pdf-find-across-items: PASS — single and double spaces count one hit and highlight both extracted lines');

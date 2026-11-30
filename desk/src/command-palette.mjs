@@ -1,6 +1,6 @@
 // @ts-check
 import paletteCore from './generated/mesaqolpalette.core.js';
-import {foldSearch} from './pdf/pdf.mjs';
+import {foldSearch} from './pdf/pdf-find.mjs';
 import {icon} from '../icons.mjs';
 import {build, htmlNode, preserveScroll, renderChildren} from './view-host.mjs';
 import {t} from './ui-text.mjs';
@@ -63,7 +63,7 @@ const listToCore = (items, convert = (value) => value) => {
   return out;
 };
 
-/* Dobra sem acento do leitor/busca (`pdf.mjs#foldSearch` preserva o
+/* Dobra sem acento do leitor/busca (`pdf-find.mjs#foldSearch` preserva o
    comprimento, então o índice dobrado vale no texto original). */
 function tokensOf(value) {
   return foldSearch(value).split(/\s+/).filter(Boolean);
