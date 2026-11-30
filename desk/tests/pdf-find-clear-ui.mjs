@@ -86,3 +86,27 @@ await withArtifacts('pdf-find-across-items',async ctx=>{
  assert.deepEqual(await spans.allTextContents(),lines);
 });
 console.log('pdf-find-across-items: PASS — single and double spaces count one hit and highlight both extracted lines');
+
+await withArtifacts('pdf-find-page-cap',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('pdf-find-page-cap');
+ const course=seedCourse(runtime,'Calculus');
+ fs.writeFileSync(path.join(course,'Long.pdf'),tinyPdfPages(401,'Example page'));
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculus',name:'Calculus',path:course}]});
+ const app=ctx.app=await launchDesk({runtime});
+ const page=await app.firstWindow();
+ const panel=page.locator('.pdf-panel').first();
+ await panel.locator('.pdf-page canvas').first().waitFor();
+ await panel.locator('.find-toggle').click();
+ const input=panel.locator('.pdf-find input');
+ const search=async number=>{
+  await input.fill('Example page '+number);
+  await input.press('Enter');
+  await panel.locator('.pdf-find button:enabled').waitFor();
+  return page.locator('#toast .toast-item').textContent();
+ };
+ assert.equal(await search(400),'Encontrado na página 400.');
+ assert.equal(await panel.locator('.find-count').textContent(),'1/1');
+ assert.equal(await search(401),'Nenhuma ocorrência nas primeiras 400 páginas. As demais não foram pesquisadas.');
+ assert.equal(await panel.locator('.find-count').isHidden(),true);
+});
+console.log('pdf-find-page-cap: PASS — page 400 is searched and a miss reports that later pages were not searched');
