@@ -73,6 +73,18 @@ function renderAttachments(){
   box.hidden=!S.attachments.length&&!S.pdfAttachments.length&&!tutorNotebookCount();
   paintComposerSend();
 }
+/* Troca de idioma ao vivo: refaz os chips já montados na bandeja (rótulo de
+   páginas do PDF, `alt` das miniaturas, cartões de caderno e `aria-label` dos ×)
+   mantendo anexos, rascunho e o foco no × se ele estiver focado. */
+function relabelAttachments(){
+  if(!S.attachments.length&&!S.pdfAttachments.length&&!tutorNotebookCount())return;
+  const box=$('#attachments');
+  if(!box)return;
+  const active=document.activeElement;
+  const focusedKey=active&&box.contains(active)?/** @type {HTMLElement|null} */ (active.closest('.attachment'))?.dataset?.key||'':'';
+  renderAttachments();
+  if(focusedKey)/** @type {HTMLElement|null} */ (box.querySelector(`.attachment[data-key="${CSS.escape(focusedKey)}"] .attachment-remove`))?.focus();
+}
 onTutorNotebooksChange(renderAttachments);
 onTutorNotebooksPersist(persistTray);
 /* A bandeja sobrevive ao fechamento: as imagens pendentes são guardadas por
@@ -362,7 +374,7 @@ function initAttachMenu(){
   closeAttachPinMenu();
  });
  window.addEventListener('resize',()=>{if(attachMenuOpen())placeAttachMenu();if(attachPinOpen())placeAttachPinMenu();});
- window.addEventListener(LANGUAGE_EVENT,()=>{paintAttachLabels();paintAttachPinLabels();});
+ window.addEventListener(LANGUAGE_EVENT,()=>{paintAttachLabels();paintAttachPinLabels();relabelAttachments();});
  paintAttachLabels();
 }
 
