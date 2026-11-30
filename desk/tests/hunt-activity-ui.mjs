@@ -127,9 +127,9 @@ try {
   check('erro de save some após retry bem-sucedido', !!errorCleared);
 
   /* 2. Levar ao tutor anexa sem apagar o rascunho e sem disparar prompt. */
-  const beforeDraft = await page.locator('#composer-field').evaluate(el=>el.value);
+  const beforeDraft = await page.locator('#prompt').inputValue();
   await page.locator('.activity-slot[data-activity-call="call-live-1"] [data-act="draft"]').click();
-  const afterDraft = await page.locator('#composer-field').evaluate(el=>el.value);
+  const afterDraft = await page.locator('#prompt').inputValue();
   check('rascunho preserva o texto anterior', afterDraft.startsWith(beforeDraft) && afterDraft.length > beforeDraft.length, afterDraft);
   check('rascunho identifica a atividade', afterDraft.includes('[Atividade: MRUV'), afterDraft.slice(-160));
 
