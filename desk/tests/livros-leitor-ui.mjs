@@ -102,7 +102,14 @@ await withArtifacts('livros-leitor',async ctx=>{
   const ligado=cores();el.checked=false;const desligado=cores();el.checked=true;
   return {ligado,desligado};
  });
+ await page.keyboard.press('Tab');await page.getByRole('switch',{name:'Leitura ativa'}).focus();
+ const foco=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(el=>{
+  const amostra=document.createElement('span');amostra.style.color='Highlight';el.after(amostra);
+  const realce=getComputedStyle(amostra).color;amostra.remove();
+  return {visivel:el.matches(':focus-visible'),realce:getComputedStyle(el).outlineColor===realce};
+ });
  await page.emulateMedia({forcedColors:'none'});
+ assert.deepEqual(foco,{visivel:true,realce:true},'no alto contraste o foco do interruptor usa a cor de sistema Highlight');
  assert.deepEqual(contraste,{ligado:true,desligado:true},'no modo de alto contraste o botão do interruptor continua visível sobre o trilho');
  await page.getByRole('button',{name:'Próxima página'}).click();
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');

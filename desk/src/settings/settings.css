@@ -148,6 +148,7 @@
  .set-check input[type=checkbox]::before{background:CanvasText}
  .set-check input[type=checkbox]:checked{background:Highlight;border-color:Highlight}
  .set-check input[type=checkbox]:checked::before{background:HighlightText}
+ .set-check input[type=checkbox]:focus-visible{outline-color:Highlight}
 }
 #settings-form .set-row.set-check{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--space-7);align-items:center;padding:var(--space-3) 0;border-bottom:1px solid var(--border);min-height:0;font-size:var(--fs-lg);color:var(--fg)}
 #settings-form .set-row.set-check:last-child{border-bottom:0}
