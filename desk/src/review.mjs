@@ -14,7 +14,7 @@ import {reviewPrompt} from './review-prompts.mjs';
 import {showProposal,silenceProposal,finishProposal} from './review-proposal.mjs';
 import {toNat} from './bend-nat.mjs';
 import {abrirLivroDoCaderno} from './livros-estante.mjs';
-import {coreRef,entryOf} from './review-entry.mjs';
+import {coreRef,coreItem,coreItemPlain,entryOf} from './review-entry.mjs';
 import {createNotebookNotes,draftNoteQuestion} from './notebook-notes.mjs';
 
 /* ---------------------------------------------------------------------------
@@ -56,28 +56,6 @@ function openRefOf(){
  const panel=(S.panels||[]).find(p=>p.path);
  if(!panel)return {name:'',page:1,path:''};
  return {name:libraryName(panel.path),page:Math.max(1,Number(panel.page)||1),path:String(panel.path||'')};
-}
-
-function coreItem(item){
- const source=item||{};
- return {
-  question:String(source.question||''),
-  attempt:String(source.attempt||''),
-  difficulty:String(source.difficulty||''),
-  ref:coreRef(source.ref)
- };
-}
-
-/* O registro como o caderno o guarda, sem os campos da agenda. */
-function coreItemPlain(item){
- return {
-  question:String(item.question||''),
-  attempt:String(item.attempt||''),
-  solution:String(item.solution||''),
-  difficulty:String(item.difficulty||''),
-  errorKind:String(item.errorKind||''),
-  ref:{...coreRef(item.ref),page:Number(item.ref?.page)||1}
- };
 }
 
 /* ---------- desenho ---------- */

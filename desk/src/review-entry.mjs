@@ -20,6 +20,33 @@ function savedLabel(at){
  return formatDate(date,{day:'numeric',month:'short'});
 }
 
+/** Converte a origem da edição na chave do registro.
+ * @param {Record<string, any>} item @example coreItem({question:'Pergunta'});
+ */
+export function coreItem(item){
+ const source=item||{};
+ return {
+  question:String(source.question||''),
+  attempt:String(source.attempt||''),
+  difficulty:String(source.difficulty||''),
+  ref:coreRef(source.ref)
+ };
+}
+
+/** O registro como o caderno o guarda, sem os campos da agenda.
+ * @param {Record<string, any>} item @example coreItemPlain({question:'Pergunta'});
+ */
+export function coreItemPlain(item){
+ return {
+  question:String(item.question||''),
+  attempt:String(item.attempt||''),
+  solution:String(item.solution||''),
+  difficulty:String(item.difficulty||''),
+  errorKind:String(item.errorKind||''),
+  ref:{...coreRef(item.ref),page:Number(item.ref?.page)||1}
+ };
+}
+
 function warnOf(state){
  if(state==='missing')return message('review.warn.missing');
  if(state==='outside')return message('review.warn.outside');
