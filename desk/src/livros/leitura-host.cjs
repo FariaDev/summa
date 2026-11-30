@@ -4,6 +4,8 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {readJson,atomicWrite}=require('../../json-file.cjs');
 const core=require('../generated/livros.core.js').default;
+const {ajustarBlocos,indiceCorrigido,remapearPonto}=require('./blocos-ajustes.mjs');
+const {VERSAO_INDICE}=require('./indice-versao.mjs');
 
 const ponto=(pagina,passo)=>({$:'Ponto',pagina,passo});
 const numero=(n,min,max)=>Number.isSafeInteger(n)?Math.max(min,Math.min(max,n)):min;
@@ -19,6 +21,34 @@ function passosPorPagina(indice) {
  const passos=new Map();
  for(const b of indice.blocos)passos.set(b.pagina,Math.max(passos.get(b.pagina)||0,b.passo));
  return passos;
+}
+
+function operacaoValida(op,pagina){
+ return op?.pagina===pagina&&Array.isArray(op.alvos)&&op.alvos.every(alvo=>
+  typeof alvo?.tipo==='string'&&Array.isArray(alvo.caixa)&&alvo.caixa.length===4&&alvo.caixa.every(Number.isFinite))&&
+  (op.tipo==='juntar'?op.alvos.length>=2:op.tipo==='tirar'?op.alvos.length>=1:
+   op.tipo==='separar'&&op.alvos.length===1&&Number.isFinite(op.linha));
+}
+
+function prepararLivro(dir,base){
+ const indice=indiceCorrigido(base);
+ return {indice,base,dir,file:path.join(dir,'leitura.json'),total:indice.paginas,passos:passosPorPagina(indice)};
+}
+
+function guardarIndice(livro,base){
+ const novo=prepararLivro(livro.dir,base);
+ const leitura=normalizar(readJson(livro.file),livro.total,livro.passos);
+ const {pagina,passo}=remapearPonto(leitura.leuAte,livro.indice.blocos,novo.indice.blocos);
+ leitura.leuAte=ponto(pagina,passo);
+ atomicWrite(path.join(livro.dir,'indice.json'),JSON.stringify(base)+'\n');
+ atomicWrite(livro.file,JSON.stringify(leitura)+'\n');
+ return novo;
+}
+
+function indiceRemontado(anterior,gerado){
+ const sumario=anterior.origemSumario==='titulos'
+  ?{secoes:anterior.secoes,origemSumario:anterior.origemSumario,capitulos:anterior.capitulos}:null;
+ return {...gerado,...sumario,titulo:anterior.titulo,operacoes:anterior.operacoes};
 }
 
 /**
@@ -45,19 +75,23 @@ function resumoLeitura(dir,indice) {
 /**
  * Abre somente livros importados; salva o cursor e o ponto máximo por livro.
  * @param {string} pasta pasta de livros do runtime
+ * @param {Function} [indexar] reconstrói o índice de uma versão anterior
  * @example const leitor=criarLeituraHost(path.join(runtime,'livros'));
  */
-function criarLeituraHost(pasta) {
+function criarLeituraHost(pasta,indexar) {
  const abertos=new Map();
  async function abrir(id) {
   if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id))throw Error('livros: id inválido');
   const dir=path.join(pasta,id),arquivo=path.join(dir,'livro.pdf'),indiceFile=path.join(dir,'indice.json');
   if(!(await fs.lstat(dir)).isDirectory()||!(await fs.lstat(arquivo)).isFile()||!(await fs.lstat(indiceFile)).isFile())throw Error('livros: livro inválido');
   const [pdf,json]=await Promise.all([fs.readFile(arquivo),fs.readFile(indiceFile,'utf8')]);
-  const indice=JSON.parse(json),passos=passosPorPagina(indice),total=indice.paginas;
-  const file=path.join(dir,'leitura.json');
-  abertos.set(id,{file,total,passos});
-  return {pdf,indice,leitura:normalizar(readJson(file),total,passos)};
+  let livro=prepararLivro(dir,JSON.parse(json));
+  if(indexar&&livro.base.versao<VERSAO_INDICE){
+   const {indice}=await indexar(arquivo,()=>{});
+   livro=guardarIndice(livro,indiceRemontado(livro.base,indice));
+  }
+  abertos.set(id,livro);
+  return {pdf,indice:livro.indice,leitura:normalizar(readJson(livro.file),livro.total,livro.passos)};
  }
  function salvar(id,dados) {
   const livro=abertos.get(id);
@@ -70,6 +104,26 @@ function criarLeituraHost(pasta) {
   atomicWrite(file,JSON.stringify(leitura)+'\n');
   return leitura;
  }
- return {abrir,salvar};
+ function corrigir(id,ops){
+  const livro=abertos.get(id);
+  if(!livro)throw Error('livros: livro não aberto');
+  const pagina=ops?.[0]?.pagina;
+  if(!Array.isArray(ops)||!Number.isSafeInteger(pagina)||pagina<1||pagina>livro.total)
+   throw Error('livros: correção inválida');
+  let blocos=livro.indice.blocos.filter(b=>b.pagina===pagina);
+  const operacoes=[];
+  for(const op of ops){
+   if(!operacaoValida(op,pagina))throw Error('livros: correção inválida');
+   const limpa={pagina,tipo:op.tipo,alvos:op.alvos.map(({tipo,caixa})=>({tipo,caixa})),
+    ...(op.tipo==='separar'?{linha:op.linha}:{})};
+   const novos=ajustarBlocos(blocos,limpa);
+   if(novos===blocos)throw Error('livros: bloco não encontrado');
+   operacoes.push(limpa);blocos=novos;
+  }
+  const novo=guardarIndice(livro,{...livro.base,operacoes:[...(livro.base.operacoes||[]),...operacoes]});
+  abertos.set(id,novo);
+  return {indice:novo.indice,leitura:normalizar(readJson(novo.file),novo.total,novo.passos)};
+ }
+ return {abrir,salvar,corrigir};
 }
 module.exports={criarLeituraHost,resumoLeitura};

@@ -5,8 +5,7 @@ import {detectarFiguras,ESCALA_TINTA} from './indice-figuras.mjs';
 import {atribuirPassos} from './indice-passos.mjs';
 import {eExercicios,eRespostas,lerMarcadores,paginasMarcadas,proporSecoes} from './indice-sumario.mjs';
 import {identificarExercicios} from './indice-exercicios.mjs';
-
-const VERSAO=1;
+import {VERSAO_INDICE} from './indice-versao.mjs';
 
 async function lerPagina(doc,pagina,rasterizar) {
  const page=await doc.getPage(pagina);
@@ -33,7 +32,7 @@ function finalizar({paginas,marcadores,titulos,semTexto,total}) {
   const pagina=paginas.findIndex(p=>p.includes(bloco))+1;
   return [numero,blocos.find(b=>b.pagina===pagina&&b.caixa===bloco.caixa)];
  }));
- return {versao:VERSAO,paginas:total,secoes,origemSumario:marcadores.length?'marcadores':secoes.length?'titulos':null,
+ return {versao:VERSAO_INDICE,paginas:total,secoes,origemSumario:marcadores.length?'marcadores':secoes.length?'titulos':null,
   semTexto,blocos,paginasRespostas:[...paginasRespostas].sort((a,b)=>a-b),respostas:ligacoes,
   capitulos:secoes.filter(s=>s.nivel===1).length,figuras:blocos.filter(b=>b.tipo==='figura').length};
 }
