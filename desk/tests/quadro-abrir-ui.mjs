@@ -51,12 +51,10 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   await slider.waitFor();
   for (let i = 0; i < 9; i++) await slider.press('ArrowRight');
   assert.equal(await slider.getAttribute('aria-valuenow'), '10');
-  const stateOf = () => activities.stateGet({conversationId, id: item.id, version: item.version, hash: item.hash});
-  await pollUntil(() => stateOf().state?.values?.passo, passo => passo >= 9, {what: 'gravar o passo da peça na matéria'});
   await page.keyboard.press('Escape');
   await reviewShot(page, out, 'materia.png');
-  const courseBefore = JSON.stringify([activities.list({conversationId}), stateOf().state, fs.readFileSync(conversationId, 'utf8')]);
 
+  /* Sem esperar o autosave: Abrir no quadro grava o passo pendente antes de abrir. */
   await board.press('Enter');
   await page.waitForSelector('#free-bar:not([hidden])');
   const tab = page.getByRole('tab', {name: arvore.title});
@@ -68,11 +66,12 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   const linked = await pollUntil(() => desk().free?.sessions?.[desk().free.activeId]?.linked, value => Array.isArray(value), {what: 'gravar a conversa ligada'});
   assert.deepEqual(linked, [{courseId: 'Algoritmos', session: conversationId}]);
   const session = desk().free.activeId;
+  const stateOf = () => activities.stateGet({conversationId, id: item.id, version: item.version, hash: item.hash});
+  const courseBefore = JSON.stringify([activities.list({conversationId}), stateOf().state, fs.readFileSync(conversationId, 'utf8')]);
   /* A foto espera o quadro na altura cheia e o tutor ligado, como o aluno vê. */
   await page.waitForFunction(async () => (document.querySelector('#quadro-piece iframe')?.getBoundingClientRect().height || 0) > 400
     && !(await import('./src/state.mjs')).S.connecting);
   await reviewShot(page, out, 'livre.png');
-  assert.equal(JSON.stringify([activities.list({conversationId}), stateOf().state, fs.readFileSync(conversationId, 'utf8')]), courseBefore, 'a conversa da matéria não muda');
   console.log('quadro-abrir-ui: PASS — Abrir no quadro leva a peça da matéria à Livre ligada, na aba dela e no passo 10.');
 
   await page.locator('#course-tabs button[data-id="Algoritmos"]').click();
@@ -84,5 +83,6 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   await pollUntil(() => tab.getAttribute('aria-selected'), value => value === 'true', {what: 'selecionar a aba de novo'});
   assert.equal(desk().free.activeId, session, 'reabre na sessão onde a peça já está');
   assert.equal(await page.getByRole('tab', {name: arvore.title}).count(), 1);
+  assert.equal(JSON.stringify([activities.list({conversationId}), stateOf().state, fs.readFileSync(conversationId, 'utf8')]), courseBefore, 'a conversa da matéria não muda');
   console.log('quadro-abrir-ui: PASS — reabrir volta à mesma sessão Livre, sem aba repetida.');
 });

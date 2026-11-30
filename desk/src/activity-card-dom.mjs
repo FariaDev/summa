@@ -4,6 +4,7 @@ import {markup} from './markdown.mjs';
 import {icon} from '../icons.mjs';
 import {t,formatNumber} from './ui-text.mjs';
 import {HEIGHT_RESERVED} from './activity-messages.mjs';
+import {settleActivityState} from './activity-settle.mjs';
 
 /* Quadro de atividade — o cartão no DOM: casca, botões, status, fatos do
    rascunho e tela cheia.
@@ -173,8 +174,11 @@ export function createActivityCardDom(ctx) {
       if (pieceLink) setFullscreen(ctl, true);
       updateButtons();
     });
-    boardBtn?.addEventListener('click', () => {
-      void import('./study/quadro/quadro-open.mjs').then(({openPieceInQuadro}) => openPieceInQuadro(item.id));
+    boardBtn?.addEventListener('click', async () => {
+      /* O host lê o passo da matéria no disco: o save pendente vai antes (#228). */
+      await settleActivityState(ctl, ctx.flushState);
+      const {openPieceInQuadro} = await import('./study/quadro/quadro-open.mjs');
+      await openPieceInQuadro(item.id);
     });
     expandBtn.addEventListener('click', () => setFullscreen(ctl, !card.classList.contains('activity-fullscreen')));
     restartBtn.addEventListener('click', () => {
