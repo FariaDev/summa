@@ -39,13 +39,27 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver){
   folha.append(caixa);
   const numero=bloco.exercicio;
   const botao=resolver&&bloco.tipo==='exercicio'&&numero?document.createElement('button'):undefined;
+  const [ ,topo, ,altura]=bloco.linhas?.[0]?.caixa||bloco.caixa;
+  const centro=(topo+altura/2)/base.height;
   if(botao&&resolver&&numero){
    botao.className='livros-resolver';botao.type='button';
-   botao.style.top=caixa.style.top;botao.style.left=caixa.style.left;
+   botao.style.top=100*centro+'%';
    botao.onclick=()=>resolver(numero);folha.append(botao);
   }
-  return {caixa,passo:bloco.passo,botao};
+  return {caixa,passo:bloco.passo,botao,centro};
  });
+ const resolvedores=caixas.filter(entrada=>entrada.botao).sort((a,b)=>a.centro-b.centro);
+ function alinharResolvedores(){
+  if(!resolvedores.length)return;
+  const altura=folha.clientHeight,quadros=[];
+  for(const {botao,centro} of resolvedores){
+   const y=centro*altura;
+   const coluna=quadros.findIndex(anterior=>y-anterior>=32);
+   const slot=coluna<0?quadros.length:coluna;
+   quadros[slot]=y;
+   botao?.style.setProperty('--livros-resolver-coluna',String(slot));
+  }
+ }
  const acento=document.createElement('span');
  acento.className='livros-passo-atual';
  acento.hidden=true;
@@ -71,7 +85,7 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver){
   for(const {caixa,passo} of caixas)pos[passo-1]=Math.min(pos[passo-1]??Infinity,caixa.getBoundingClientRect().top);
   return pos;
  }
- return {folha,render,pintar,
+ return {folha,render,pintar,alinharResolvedores,
   posicionar:(el,caixa)=>retangulo(el,caixa,base.width,base.height),
   alturaPdf:y=>{const r=canvas.getBoundingClientRect();return (y-r.top)*base.height/r.height;},
   recorte:passo=>recorteDoPasso(canvas,blocos.filter(b=>b.passo===passo).map(b=>b.caixa),viewport.scale),

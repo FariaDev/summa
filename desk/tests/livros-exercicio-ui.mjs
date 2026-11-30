@@ -30,7 +30,32 @@ await withArtifacts('livros-exercicio',async ctx=>{
  const covered=page.locator('.livros-velo:not(.is-revealed)');
  while(await covered.count())await botao('Revelar').click();
  if(process.env.LIVROS_EXERCICIO_BASELINE){await expect(resolver).toHaveCount(0);await shot(page,'00-main');return;}
+ await expect(resolver).toHaveCount(2);
+ const verificarResolvedores=async()=>{
+  const pills=await resolver.evaluateAll(buttons=>buttons.map(button=>{
+   const pill=button.getBoundingClientRect(),block=button.previousElementSibling.getBoundingClientRect();
+   const sheet=button.parentElement.getBoundingClientRect(),style=getComputedStyle(button);
+   return {x:pill.x,right:pill.right,width:pill.width,height:pill.height,
+    centerOffset:(pill.top+pill.bottom-block.top-block.bottom)/2,blockGap:pill.left-block.right,
+    inset:sheet.right-pill.right,radius:parseFloat(style.borderTopLeftRadius),
+    border:style.borderTopStyle,font:parseFloat(style.fontSize),color:style.color,background:style.backgroundColor};
+  }));
+  for(const pill of pills){
+   expect(pill.blockGap).toBeGreaterThan(0);
+   expect(pill.inset).toBeGreaterThanOrEqual(24);
+   expect(Math.abs(pill.centerOffset)).toBeLessThan(1);
+   expect(pill.height).toBe(28);
+   expect(pill.width).toBeGreaterThanOrEqual(70);
+   expect(pill.font).toBeGreaterThanOrEqual(12);
+   expect(pill.radius).toBeGreaterThan(pill.height/2);
+   expect(pill.border).toBe('solid');
+   expect(pill.color).not.toBe(pill.background);
+  }
+  expect(pills[0].x-pills[1].right).toBeGreaterThanOrEqual(8);
+  return pills[0];
+ };
  await expect(resolver.first()).toBeVisible();
+ const claro=await verificarResolvedores();
  await shot(page,'00-resolver');
  await resolver.first().click();
  const card=page.getByRole('region',{name:'Exercício 1.1'}),ver=botao('Ver a resposta do livro');
@@ -41,7 +66,11 @@ await withArtifacts('livros-exercicio',async ctx=>{
  await expect(ver).toHaveAttribute('title','Depois da primeira tentativa');
  await expect(card).not.toContainText('Use a table.');
  await shot(page,'01-claro');
- await setTheme(page,'dark');await shot(page,'02-escuro');await setTheme(page,'light');
+ await setTheme(page,'dark');
+ const escuro=await verificarResolvedores();
+ expect(escuro.color).not.toBe(claro.color);
+ expect(escuro.background).not.toBe(claro.background);
+ await shot(page,'02-escuro');await setTheme(page,'light');
  await botao('Pedir dica').click();
  await expect(card).toContainText('Compare as opções de organização.');
  await expect(card).not.toContainText('Use a table.');

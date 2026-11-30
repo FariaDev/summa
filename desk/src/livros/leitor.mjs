@@ -150,6 +150,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     if(signal.aborted||vez!==geracao)return;
     pagina=destino;passo=inicial;folha=nova;
     c.vista.replaceChildren(nova.folha);c.vista.scrollTop=0;
+    nova.alinharResolvedores();
     const secao=secoes[atual()];
     quiz.entrar(secao.total?secao.pagina:0,nome(secao));
     pintar();nova.pintar(passo,passo>0&&ativa);
@@ -246,7 +247,10 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    tutor.anexar({...pontoExibido(pagina,passo),...localDoLivro(indice.secoes,pagina),trecho,recorte,leuAte,total:totais[pagina]});
   };
   c.vista.addEventListener('scroll',marcarVisivel,{signal});
-  const dimensoes=new ResizeObserver(marcarVisivel);
+  const dimensoes=new ResizeObserver(()=>{
+   folha?.alinharResolvedores();
+   marcarVisivel();
+  });
   dimensoes.observe(c.vista);
   signal.addEventListener('abort',()=>dimensoes.disconnect(),{once:true});
   document.addEventListener('pointerdown',e=>{
