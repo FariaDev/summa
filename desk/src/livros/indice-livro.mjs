@@ -26,7 +26,7 @@ function finalizar({paginas,marcadores,titulos,semTexto,total}) {
  const secoes=marcadores.length?marcadores:proporSecoes(titulos);
  const paginasRespostas=paginasMarcadas(secoes,total,eRespostas);
  const exercicios=paginasMarcadas(marcadores,total,eExercicios);
- const respostas=identificarExercicios(paginas,{exercicios,respostas:paginasRespostas});
+ const respostas=identificarExercicios(paginas,{exercicios,respostas:paginasRespostas,secoes});
  const blocos=paginas.flatMap((pagina,i)=>atribuirPassos(pagina,i+1).map(b=>b.exercicio
   ?{...b,exercicioId:b.pagina+':'+b.passo}:b));
  const porCaixa=new Map(blocos.map(bloco=>[bloco.caixa,bloco]));

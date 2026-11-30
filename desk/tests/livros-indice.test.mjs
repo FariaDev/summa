@@ -83,3 +83,14 @@ test('liga cada ocorrência do mesmo número à resposta correspondente no apên
  const ligacoes=identificarExercicios([[primeira],[segunda],[answer,other]],{exercicios:new Set([1,2]),respostas:new Set([3])});
  assert.deepEqual([...ligacoes],[[primeira,answer],[segunda,other]]);
 });
+
+test('um gabarito do capítulo seguinte não responde ao exercício sem solução',()=>{
+ const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
+ const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
+ const resposta=bloco('texto',[0,60,10,10],'1.1 Segunda resposta');
+ const capitulo=bloco('titulo',[0,30,10,10],'Chapter 2');
+ const marcadas={exercicios:new Set([1,2]),respostas:new Set([3]),
+  secoes:[{pagina:1,titulo:'Capítulo 1'},{pagina:2,titulo:'Cap. 2'}]};
+ assert.deepEqual([...identificarExercicios([[primeira],[segunda],[capitulo,resposta]],marcadas)],[[segunda,resposta]]);
+ assert.deepEqual([...identificarExercicios([[primeira],[segunda],[resposta]],marcadas)],[]);
+});
