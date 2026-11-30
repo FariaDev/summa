@@ -2,8 +2,8 @@
 .livros-leitor-cab{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--border)}
 .livros-titulo-livro{min-width:0;margin-inline-end:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .livros-titulo-livro::after{content:"⌄";margin-inline-start:6px;color:var(--muted)}
-.livros-interruptor{display:flex;align-items:center;gap:6px;margin-inline:8px;color:var(--muted);font-size:var(--fs-sm);white-space:nowrap;cursor:pointer}
-.livros-interruptor input{accent-color:var(--accent-fill)}
+/* O interruptor redondo do design (DECISOES.md) vem do `.set-check`; aqui só o lugar no cabeçalho. */
+.livros-interruptor{margin-inline:8px;white-space:nowrap}
 .livros-numero,.livros-contagem{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--fs-sm)}
 .livros-vista{flex:1;min-height:0;overflow:auto;padding:24px 32px;background:var(--stage);scrollbar-width:thin}
 .livros-vista:focus{outline:0}

@@ -88,6 +88,14 @@ await withArtifacts('livros-leitor',async ctx=>{
  await page.locator('.livros-folha canvas').waitFor();
  assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isDisabled(),true);
  await shot(page,'01-leitor-aberto');
+ const interruptor=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(el=>{
+  const s=getComputedStyle(el),amostra=document.createElement('span');
+  amostra.style.color='var(--accent-fill)';el.after(amostra);
+  const acento=getComputedStyle(amostra).color;amostra.remove();
+  return {checked:el.checked,aparencia:s.appearance,largura:s.width,altura:s.height,fundo:s.backgroundColor,acento};
+ });
+ assert.deepEqual({...interruptor,acento:undefined,fundo:interruptor.fundo===interruptor.acento},
+  {checked:true,aparencia:'none',largura:'40px',altura:'20px',acento:undefined,fundo:true},'Leitura ativa usa o interruptor redondo do design (DECISOES.md)');
  await page.getByRole('button',{name:'Próxima página'}).click();
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
  const canvas=await page.locator('.livros-folha canvas').elementHandle();

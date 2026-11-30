@@ -30,7 +30,7 @@ function controles(){
  const voltar=botao('icon-btn',t('livros.voltar'),'arrowLeft'),titulo=botao('livros-titulo-livro',t('livros.sumario'));
  const anterior=botao('icon-btn',t('livros.paginaAnterior'),'chevronLeft');
  const seguinte=botao('icon-btn',t('livros.paginaSeguinte'),'chevronRight');
- const numero=no('span','livros-numero'),rotulo=no('label','livros-interruptor');
+ const numero=no('span','livros-numero'),rotulo=no('label','set-check livros-interruptor');
  const ativa=no('input');
  ativa.type='checkbox';ativa.setAttribute('role','switch');
  rotulo.append(ativa,no('span','',t('livros.ativa')));
