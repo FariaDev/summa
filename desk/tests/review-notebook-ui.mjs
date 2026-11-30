@@ -291,6 +291,16 @@ await withArtifacts('review-notebook-course',async ctx=>{
    await page.locator(`#course-pop button[data-id="${id}"]`).click();
   }else await page.locator(`#course-tabs button[data-id="${id}"]`).click();
  };
+ for(const [width,height] of [[1440,900],[900,650]]){
+  await resize(ctx,page,width,height);
+  await openTab();
+  await page.locator('.review-close').press('Enter');
+  await page.locator('#references.review').waitFor({state:'detached'});
+  const focus=await page.evaluate(()=>document.activeElement?.matches('#course-tabs button[data-id="calc"][aria-selected="true"]')
+   ? 'calc' : document.activeElement?.closest('#course-menu')?.id || document.activeElement?.tagName);
+  assert.equal(focus,width===1440?'calc':'course-menu',`${width}×${height}: Enter em Fechar devolve o foco ao controle da matéria`);
+ }
+ await resize(ctx,page,1440,900);
  /* livre: outra matéria fecha o Caderno e vai para ela; a mesma também */
  await openTab();
  await clickCourse('fis');
