@@ -54,6 +54,8 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   await page.keyboard.press('Escape');
   await reviewShot(page, out, 'materia.png');
 
+  const courseOf = () => JSON.stringify([activities.list({conversationId}), fs.readFileSync(conversationId, 'utf8')]);
+  const courseBefore = courseOf();
   /* Sem esperar o autosave: Abrir no quadro grava o passo pendente antes de abrir. */
   await board.press('Enter');
   await page.waitForSelector('#free-bar:not([hidden])');
@@ -66,8 +68,9 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   const linked = await pollUntil(() => desk().free?.sessions?.[desk().free.activeId]?.linked, value => Array.isArray(value), {what: 'gravar a conversa ligada'});
   assert.deepEqual(linked, [{courseId: 'Algoritmos', session: conversationId}]);
   const session = desk().free.activeId;
-  const stateOf = () => activities.stateGet({conversationId, id: item.id, version: item.version, hash: item.hash});
-  const courseBefore = JSON.stringify([activities.list({conversationId}), stateOf().state, fs.readFileSync(conversationId, 'utf8')]);
+  assert.equal(courseOf(), courseBefore, 'a conversa da matéria não muda');
+  const coursePasso = activities.stateGet({conversationId, id: item.id, version: item.version, hash: item.hash}).state?.values?.passo;
+  assert.ok(coursePasso >= 9, `o passo da matéria foi gravado antes de abrir (recebi ${coursePasso})`);
   /* A foto espera o quadro na altura cheia e o tutor ligado, como o aluno vê. */
   await page.waitForFunction(async () => (document.querySelector('#quadro-piece iframe')?.getBoundingClientRect().height || 0) > 400
     && !(await import('./src/state.mjs')).S.connecting);
@@ -83,6 +86,5 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   await pollUntil(() => tab.getAttribute('aria-selected'), value => value === 'true', {what: 'selecionar a aba de novo'});
   assert.equal(desk().free.activeId, session, 'reabre na sessão onde a peça já está');
   assert.equal(await page.getByRole('tab', {name: arvore.title}).count(), 1);
-  assert.equal(JSON.stringify([activities.list({conversationId}), stateOf().state, fs.readFileSync(conversationId, 'utf8')]), courseBefore, 'a conversa da matéria não muda');
   console.log('quadro-abrir-ui: PASS — reabrir volta à mesma sessão Livre, sem aba repetida.');
 });
