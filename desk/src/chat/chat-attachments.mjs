@@ -7,7 +7,7 @@ import attachview from '../generated/attachview.core.js';
 import attachCore from '../generated/attachments.core.js';
 import {MAX_CHAT_PDFS} from './chat-pdf.mjs';
 import {isPdfFile} from '../pdf/pdf-drop.mjs';
-import {renderChildren} from '../view-host.mjs';
+import {renderChildren,patchTree} from '../view-host.mjs';
 import {addAttachmentPreviews,bendList} from './chat-assets.mjs';
 import {PIN_IDS,PIN_LIMIT,normalizeComposerPins,toggleComposerPin} from '../composer/composer-pins.mjs';
 import {imageFacts} from '../attach-image-facts.mjs';
@@ -65,14 +65,28 @@ function pdfFacts(){
   removeLabel:t('attach.remove',{name:item.name}),removeTitle:'',handler:'RemoveAttachment'
  })));
 }
-function renderAttachments(){
-  const box=$('#attachments');
+function renderAttachmentItems(box){
   renderChildren(box,attachview.attachmentViews(attachmentFacts(),pdfFacts()),attachmentHandlers);
   /* Cartões de caderno (a página do Ambitus no modo mini): estado e nó em tutor-notebooks.mjs, no fim da bandeja. */
   appendTutorNotebookCards(box);
   addAttachmentPreviews(box);
+}
+function renderAttachments(){
+  const box=$('#attachments');
+  renderAttachmentItems(box);
   box.hidden=!S.attachments.length&&!S.pdfAttachments.length&&!tutorNotebookCount();
   paintComposerSend();
+}
+/* Troca de idioma ao vivo: atualiza texto e atributos dos chips no lugar com
+   `patchTree`, mantendo os nós vivos (foco atual e retorno de `<dialog>` ao
+   fechar Configurações), anexos e rascunho. */
+function relabelAttachments(){
+  if(!S.attachments.length&&!S.pdfAttachments.length&&!tutorNotebookCount())return;
+  const box=$('#attachments');
+  if(!box)return;
+  const fresh=/** @type {HTMLElement} */ (box.cloneNode(false));
+  renderAttachmentItems(fresh);
+  patchTree(box,fresh);
 }
 onTutorNotebooksChange(renderAttachments);
 onTutorNotebooksPersist(persistTray);
@@ -363,7 +377,7 @@ function initAttachMenu(){
   closeAttachPinMenu();
  });
  window.addEventListener('resize',()=>{if(attachMenuOpen())placeAttachMenu();if(attachPinOpen())placeAttachPinMenu();});
- window.addEventListener(LANGUAGE_EVENT,()=>{paintAttachLabels();paintAttachPinLabels();});
+ window.addEventListener(LANGUAGE_EVENT,()=>{paintAttachLabels();paintAttachPinLabels();relabelAttachments();});
  paintAttachLabels();
 }
 
