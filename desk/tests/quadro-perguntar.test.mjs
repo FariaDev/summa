@@ -76,6 +76,13 @@ test('nota com quebra e entrada longa cabem no chip: até 12 linhas de uma linha
   assert.equal(validPieceAsk({...parsed.payload, pecaId: 'act-1'}).linhas.length, 12, 'e o envio aceita o mesmo chip');
 });
 
+test('espaços dentro de código e entrada chegam como o aluno os vê', () => {
+  const rec = {frames: [{linha: 1, vars: {s: 'a  b'}, pilha: null, est: [], nota: ''}]};
+  const ask = montar({codigo: ['x  =  1;']}, rec, 0, {texto: '  dois  espaços'}, true);
+  assert.equal(ask.linhas.find(([n]) => n === 'Linha')[1], '1: x  =  1;');
+  assert.match(ask.linhas.find(([n]) => n === 'Entrada')[1], /texto = {3}dois {2}espaços/);
+});
+
 test('o kit traz o botão Perguntar aqui e os textos nas duas línguas', () => {
   for (const language of ['pt-BR', 'en']) {
     const t = documento.textosRoteiro(language);

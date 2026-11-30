@@ -11,9 +11,11 @@
 export function pergunta(mensagem, askStep) {
   const texto = value => String(value ?? '—');
   /* O host aceita até 12 linhas de uma linha só com 600 caracteres (#227):
-     nota com quebra e entrada longa encurtam aqui, em vez de o chip sumir. */
+     nota com quebra vira uma linha e entrada longa encurta aqui, em vez de o
+     chip sumir; espaços dentro da linha ficam como o aluno os vê. */
   const curto = value => {
-    const uma = String(value).replace(/\s+/g, ' ').trim() || '—';
+    const uma = String(value).replace(/\s*[\r\n]+\s*/g, ' ');
+    if (!uma.trim()) return '—';
     return uma.length > 600 ? `${uma.slice(0, 599)}…` : uma;
   };
   const pares = values => Object.entries(values).map(([name, value]) => `${name} = ${texto(value)}`).join(' · ');
