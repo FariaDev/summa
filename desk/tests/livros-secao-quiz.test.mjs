@@ -97,8 +97,20 @@ async function singleSection(t,worker){
  t.after(()=>host.close());
  return {open:()=>handlers.get('livros-quiz-abrir')({},id,1),
   finish:choice=>handlers.get('livros-quiz-concluir')({},id,1,choice),
-  read:()=>review.readItems(runtime,'livro:'+id),log,runtime};
+  read:()=>review.readItems(runtime,'livro:'+id),log,runtime,courseId:'livro:'+id};
 }
+
+test('editar uma revisão de livro atualiza a resposta certa sem trocar a tentativa',async t=>{
+ const {open,finish,read,runtime,courseId}=await singleSection(t,()=>new FakeQuizWorker());
+ await open();
+ await finish(2);
+ const [key]=read();
+ review.reviewSave(runtime,{courseId,mode:'edit',key,item:{...key,question:'Onde termina a busca?',solution:'Em qualquer posição'}});
+ const [edited]=read();
+ assert.equal(edited.question,'Onde termina a busca?');
+ assert.equal(edited.solution,'Em qualquer posição');
+ assert.equal(edited.attempt,'No fim');
+});
 
 test('Caderno cheio não bloqueia a saída após pular ou errar',async t=>{
  for(const choice of [null,2]){

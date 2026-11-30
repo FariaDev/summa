@@ -72,5 +72,14 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  await expect(row).toHaveCount(0);
  await page.locator('.undo-notice-undo').click();
  await expect(row).toContainText('Algorithms in practice');
+ await page.locator('.review-edit').click();
+ const dialog=page.locator('#review-dialog');
+ await expect(dialog.locator('#review-attempt')).toHaveValue('Uma equação');
+ await expect(dialog.getByLabel('Resposta certa')).toHaveValue('Um algoritmo');
+ await dialog.locator('#review-question').fill('O que a seção descreve?');
+ await dialog.getByLabel('Resposta certa').fill('Um procedimento');
+ await dialog.locator('#review-save').click();
+ await expect(page.locator('.review-row')).toContainText('O que a seção descreve?');
+ await expect(page.locator('.review-note').filter({hasText:'Resposta certa'})).toContainText('Um procedimento');
  console.log('livros-secao-quiz: portão, resposta errada, referência e contagens de livro no Electron');
 });

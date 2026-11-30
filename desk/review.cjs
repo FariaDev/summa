@@ -181,7 +181,7 @@ function reviewSave(runtime, {courseId, mode, item, key} = {}) {
   if (mode === 'remove') {
     if (target) next = coreArray(reviewCore.removeSame(coreItemsOf(current), coreItemOf(target)));
   } else if (mode === 'edit') {
-    const solution = current.find((one) => sameIdentity(one, target))?.solution;
+    const solution = source?.solution || current.find((one) => sameIdentity(one, target))?.solution;
     next = coreArray(reviewCore.replaceSame(coreItemsOf(current), coreItemOf(target), coreItemOf({...source, solution})));
   } else if (source) {
     next = coreArray(reviewCore.addItem(coreItemsOf(current), coreItemOf(source)));

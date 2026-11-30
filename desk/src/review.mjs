@@ -66,6 +66,7 @@ function coreItemPlain(item){
  return {
   question:String(item.question||''),
   attempt:String(item.attempt||''),
+  solution:String(item.solution||''),
   difficulty:String(item.difficulty||''),
   errorKind:String(item.errorKind||''),
   ref:{name:String(item.ref?.name||''),page:Number(item.ref?.page)||1,path:String(item.ref?.path||'')}
@@ -299,7 +300,8 @@ function fillReviewDialog({mode='add',item,ref}={}){
    dialog._dirty.add('errorKind');
    const row=dialog.querySelector('.review-kind-chips');
    if(row)selectErrorKind(row,tag);
-  }
+  },
+  mode==='edit'&&source.solution?String(source.solution):null
  );
  return dialog;
 }
@@ -388,9 +390,11 @@ $('#review-dialog')?.addEventListener('input',event=>{
 });
 
 function formItem(dialog){
+ const solution=dialog.querySelector('#review-solution')?.value;
  return {
   question:String(dialog.querySelector('#review-question')?.value||''),
   attempt:String(dialog.querySelector('#review-attempt')?.value||''),
+  ...(solution!==undefined?{solution}:{}),
   difficulty:String(dialog.querySelector('#review-difficulty')?.value||''),
   errorKind:String(dialog.querySelector('.review-kind-chip[aria-pressed=true]')?.getAttribute('data-kind')||''),
   ref:dialog._ref||openRefOf()
