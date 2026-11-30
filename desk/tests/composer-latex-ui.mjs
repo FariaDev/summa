@@ -14,6 +14,7 @@ import {
 import {pollUntil} from './waits.mjs';
 
 const out=screenshotDirectory('composer-latex');
+const escapedDollar=String.raw`Literal dollar in Markdown: \$x$ next.`;
 const value=page=>page.locator('#composer-field').evaluate(el=>el.value);
 const formulas=page=>page.locator('#composer-field .composer-math').evaluateAll(nodes=>nodes.map(node=>({
  label:node.getAttribute('aria-label'),katex:!!node.querySelector('.katex'),hidden:node.firstElementChild?.getAttribute('aria-hidden'),
@@ -30,7 +31,7 @@ await withArtifacts('composer-latex',async ctx=>{
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:course}]});
  writeDeskJson(runtime,{courseId:'calc',courseStates:{calc:{pdfs:[{path:pdf,page:1}],study:{title:'',xopp:''}}}});
  const promptLog=path.join(runtime,'prompts.jsonl');
- ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_QUEUE_LOG:promptLog}});
+ ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_QUEUE_LOG:promptLog,FAKE_OPENCODE_REPLY:escapedDollar}});
  const page=await ctx.app.firstWindow(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  await resizeWindow(ctx.app,page,1440,900);
  await statusOnline(page);
@@ -70,6 +71,10 @@ await withArtifacts('composer-latex',async ctx=>{
  await waitLabels(page,['$a$','$b$','\\(c\\)','$$\\int_0^1 f$$','\\[d\\]'],'citação, várias na linha e \\(…\\)/\\[…\\] desenharem');
  assert.deepEqual((await formulas(page)).map(formula=>formula.display),[false,false,false,true,true],'$$ e \\[ desenham em bloco');
  await shot(page,'varias-formulas.png');
+
+ await field.fill(`${escapedDollar}\nReal math: $y$ next.`);
+ await waitLabels(page,['$y$'],'só o cifrão sem escape desenha a fórmula');
+ assert.ok((await value(page)).startsWith(escapedDollar),'o Composer preserva a barra de escape');
 
  const aligned='$$\\begin{aligned}\na&=b+c\\\\\nd&=e+f\n\\end{aligned}$$';
  const wide=`$$${'x+y+'.repeat(80)}z$$`;
@@ -112,6 +117,9 @@ await withArtifacts('composer-latex',async ctx=>{
  const received=await pollUntil(()=>{try{return fs.readFileSync(promptLog,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line).message);}catch{return [];}},list=>list.length>0,{what:'a mensagem chegar ao tutor'});
  assert.ok(received[0].startsWith(typed),`o tutor recebe o LaTeX byte a byte (${JSON.stringify(received[0])})`);
  assert.equal(await value(page),'','o envio esvazia o campo');
+ const reply=page.locator('#messages .message.assistant .body').last();
+ await reply.getByText('Literal dollar in Markdown: $x$ next.',{exact:true}).waitFor();
+ assert.equal(await reply.locator('.katex').count(),0,'o chat mostra os cifrões como texto');
  assert.deepEqual(errors,[],'sem erro de página');
 });
 console.log('composer-latex-ui: PASS — o LaTeX desenha enquanto se digita, o código volta no cursor e no clique, fórmula aberta ou inválida fica texto e o envio leva o texto como foi digitado.');
