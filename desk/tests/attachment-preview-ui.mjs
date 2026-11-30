@@ -3,7 +3,7 @@ import {withArtifacts,launchDesk,newRuntime,seedCourse,seedNativeSession,writeCo
 
 const image={name:'grafico.png',mimeType:'image/png',buffer:Buffer.from(syntheticFigurePng(),'base64')};
 
-async function checkTray(page,{trayId,inputId,promptId},shots,label=trayId){
+async function checkTray(page,{trayId,inputId,promptId},shots,{label=trayId,verifyCopy=false}={}){
  const tray=page.locator('#'+trayId);
  const thumbnail=tray.locator('img');
  const preview=tray.getByRole('button',{name:/^Abrir prévia.*grafico\.png/});
@@ -35,6 +35,11 @@ async function checkTray(page,{trayId,inputId,promptId},shots,label=trayId){
 
  await thumbnail.click();
  await dialog.waitFor({state:'visible',timeout:5000});
+ if(verifyCopy){
+  await dialog.getByRole('button',{name:'Copiar'}).click();
+  await dialog.getByRole('status').filter({hasText:'Imagem copiada.'}).waitFor({timeout:5000});
+  await reviewShot(page,shots,label+'-copiada.png');
+ }
  await dialog.getByRole('button',{name:'Fechar a imagem'}).click();
  await dialog.waitFor({state:'hidden',timeout:5000});
  await page.keyboard.press('Tab');
@@ -71,8 +76,9 @@ await withArtifacts('attachment-preview',async ctx=>{
  const detached=await opened;
  detached.on('pageerror',error=>errors.push(error.message));
  await detached.waitForSelector('#sidechat-prompt:enabled');
- await checkTray(detached,side,shots,'lateral-solto');
+ await checkTray(detached,side,shots,{label:'lateral-solto',verifyCopy:true});
  assert.equal(await page.locator('#image-dialog').isVisible(),false,'a prévia do lateral solto fica na janela dele');
+ assert.equal(await page.locator('#toast').getByText('Imagem copiada.').count(),0,'a confirmação não aparece na janela principal');
  assert.deepEqual(errors,[]);
- console.log('Prévias no tutor e no lateral (acoplado e solto): foco pelo teclado, Enter, Esc, clique e Remover separado.');
+ console.log('Prévias no tutor e no lateral (acoplado e solto): foco pelo teclado, Enter, Esc, clique e Remover separado. O lateral solto confirma a cópia na própria janela.');
 });

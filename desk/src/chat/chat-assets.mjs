@@ -81,13 +81,13 @@ export function wrapCopy(img){
  wrap.append(copy);
  return wrap;
 }
+const boundImageDialogs=new WeakSet();
 function imageDialogFor(doc){
  const existing=/** @type {HTMLDialogElement|null} */ (doc.getElementById('image-dialog'));
  if(existing)return existing;
  const dialog=doc.importNode($('#image-dialog'),true);
  dialog.removeAttribute('open');
  clearImagePreview(dialog);
- bindImagePreview(dialog);
  doc.body.append(dialog);
  return dialog;
 }
@@ -106,10 +106,11 @@ export function openImageDialog(file,source,alt,doc=document){
  if(dialog.open)return;
  if(doc!==document)applyStaticText(dialog);
  const preview=/** @type {HTMLImageElement} */ (dialog.querySelector('#image-preview'));
+ bindImagePreview(dialog,preview);
  preview.src=source;
  preview.alt=alt||t('dialogs.image.fallback');
  renderImageChrome({file:file||'',hasFile:!!file},{
-  ImageCopy:async()=>{try{await copyImageElement(preview);toast(message('toast.imageCopied'));}catch(e){toast(e.message);}},
+  ImageCopy:()=>copyImagePreview(dialog,preview),
   ImageOpen:()=>{if(file)window.desk.openImage(file).catch(e=>toast(e.message));}
  },dialog);
  dialog.showModal();
@@ -138,11 +139,24 @@ function clearImagePreview(dialog){
  const preview=dialog.querySelector('#image-preview');
  preview.removeAttribute('src');
  preview.parentElement.style.removeProperty('--ar');
+ dialog.querySelector('.image-copy-status').textContent='';
 }
 
-function bindImagePreview(dialog){
+async function copyImagePreview(dialog,preview){
+ const status=dialog.ownerDocument===document?null:dialog.querySelector('.image-copy-status');
+ if(status)status.textContent='';
+ let feedback;
+ try{await copyImageElement(preview);feedback=t('toast.imageCopied');}
+ catch(error){feedback=error.message;}
+ if(!status)toast(feedback);
+ else if(dialog.open)status.textContent=feedback;
+}
+
+function bindImagePreview(dialog,preview){
+ if(boundImageDialogs.has(dialog))return;
+ boundImageDialogs.add(dialog);
  /* A caixa toma a proporção da imagem ao carregar (#52). */
- const preview=dialog.querySelector('#image-preview'),frame=preview.parentElement;
+ const frame=preview.parentElement;
  preview.addEventListener('load',()=>{if(preview.naturalWidth>0&&preview.naturalHeight>0)frame.style.setProperty('--ar',(preview.naturalWidth/preview.naturalHeight).toFixed(4));});
  dialog.addEventListener('close',()=>{if(!dialog.open)clearImagePreview(dialog);});
 }
@@ -156,5 +170,4 @@ export function installAssetListeners(){
   try{await navigator.clipboard.writeText(pre.textContent);
    flashMark(button,copiedMark(),'',{ms:1500});}catch(err){toast(err.message);}});
  $('#messages').addEventListener('click',e=>{const img=e.target.closest?.('img.plot,img.shot');if(img)openImageDialog(img.dataset.path||'',img.src,img.alt);});
- bindImagePreview($('#image-dialog'));
 }
