@@ -17,40 +17,51 @@ function no(tag,classe='',texto=''){
  return el;
 }
 
-function botao(classe,rotulo,svg=''){
+function texto(tag,classe,chave){
+ const el=no(tag,classe,t(chave));
+ el.dataset.i18n=chave;
+ return el;
+}
+
+function rotular(el,chave){
+ el.dataset.i18nAttr='aria-label='+chave;
+ el.setAttribute('aria-label',t(chave));
+}
+
+function botao(classe,chave,svg=''){
  const el=no('button',classe);
  el.type='button';
  if(svg)el.innerHTML=icon(svg);
- el.setAttribute('aria-label',rotulo);
+ rotular(el,chave);
  return el;
 }
 
 function controles(){
  const leitor=no('section','livros-leitor'),cab=no('div','livros-leitor-cab');
- const voltar=botao('icon-btn',t('livros.voltar'),'arrowLeft'),titulo=botao('livros-titulo-livro',t('livros.sumario'));
- const anterior=botao('icon-btn',t('livros.paginaAnterior'),'chevronLeft');
- const seguinte=botao('icon-btn',t('livros.paginaSeguinte'),'chevronRight');
+ const voltar=botao('icon-btn','livros.voltar','arrowLeft'),titulo=botao('livros-titulo-livro','livros.sumario');
+ const anterior=botao('icon-btn','livros.paginaAnterior','chevronLeft');
+ const seguinte=botao('icon-btn','livros.paginaSeguinte','chevronRight');
  const numero=no('span','livros-numero'),rotulo=no('label','set-check livros-interruptor');
  const ativa=no('input');
  ativa.type='checkbox';ativa.setAttribute('role','switch');
- rotulo.append(ativa,no('span','',t('livros.ativa')));
- const mais=botao('icon-btn livros-mais',t('livros.opcoes'),'menu');
+ rotulo.append(ativa,texto('span','','livros.ativa'));
+ const mais=botao('icon-btn livros-mais','livros.opcoes','menu');
  cab.append(voltar,titulo,anterior,numero,seguinte,rotulo,mais);
  const sumario=no('div','livros-pop livros-sumario'),menu=no('div','livros-pop livros-menu');
- const inverter=no('button','',t('livros.inverter'));inverter.type='button';
- const blocos=no('button','livros-ver-blocos',t('livros.blocos.abrir'));
+ const inverter=texto('button','','livros.inverter');inverter.type='button';
+ const blocos=texto('button','livros-ver-blocos','livros.blocos.abrir');
  menu.append(blocos,inverter);
  for(const [gatilho,pop,nome] of [[titulo,sumario,'livros.sumario'],[mais,menu,'livros.opcoes']]){
-  pop.hidden=true;pop.setAttribute('role','region');pop.setAttribute('aria-label',t(nome));
+  pop.hidden=true;pop.setAttribute('role','region');rotular(pop,nome);
   gatilho.setAttribute('aria-expanded','false');
  }
  const vista=no('div','livros-vista'),barra=no('div','livros-leitor-barra');
  vista.tabIndex=0;
- const revelar=botao('livros-revelar',t('livros.revelar'),'chevronDown');
- revelar.append(no('span','',t('livros.revelar')));
+ const revelar=botao('livros-revelar','livros.revelar','chevronDown');
+ revelar.append(texto('span','','livros.revelar'));
  const faixa=no('div','livros-trilha'),contagem=no('span','livros-contagem');
- faixa.setAttribute('aria-label',t('livros.trilha'));
- const perguntar=no('button','livros-perguntar',t('livros.perguntar'));perguntar.disabled=true;
+ rotular(faixa,'livros.trilha');
+ const perguntar=texto('button','livros-perguntar','livros.perguntar');perguntar.disabled=true;
  barra.append(revelar,faixa,contagem,perguntar);
  leitor.append(cab,vista,barra,sumario,menu);
  return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,blocos,inverter,vista,barra,revelar,faixa,contagem,perguntar};

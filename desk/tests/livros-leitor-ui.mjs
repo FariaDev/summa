@@ -11,6 +11,16 @@ const evidence=process.env.LIVROS_LEITOR_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png')});};
 const assentar=page=>page.locator('.livros-folha').evaluate(el=>Promise.allSettled(el.getAnimations({subtree:true}).map(a=>a.finished)));
 
+async function trocarIdioma(page,idioma){
+ const ajustes=page.locator('#settings-dialog');
+ await page.keyboard.press('ControlOrMeta+,');
+ await ajustes.locator('#settings-tab-avisos').click();
+ await ajustes.locator('#ui-language').selectOption(idioma);
+ await expect(page.locator('html')).toHaveAttribute('lang',idioma);
+ await ajustes.locator('#settings-save').click();
+ await expect(ajustes).toBeHidden();
+}
+
 async function fecharSemCancelar(page,pop){
  const parar=await page.evaluateHandle(async()=>{
   const {S}=await import('./src/state.mjs');
@@ -142,6 +152,26 @@ await withArtifacts('livros-leitor',async ctx=>{
  assert.match(await page.locator('.livros-contagem').textContent(),/^2 \/ \d+$/);
  assert.equal(await page.locator('.livros-trilha .is-current').count(),1);
  assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isEnabled(),true);
+ const leitor=page.locator('.livros-leitor'),contagem=leitor.locator('.livros-contagem');
+ const progressoAntes=await contagem.textContent();
+ for(const [idioma,ativa,revelar,perguntar,anterior] of [
+  ['en','Active reading','Reveal','Ask here','Previous page'],
+  ['pt-BR','Leitura ativa','Revelar','Perguntar aqui','Página anterior'],
+ ]){
+  await trocarIdioma(page,idioma);
+  await expect(leitor.locator('.livros-interruptor span')).toHaveText(ativa);
+  await expect(leitor.getByRole('switch',{name:ativa,exact:true})).toBeChecked();
+  await expect(leitor.getByRole('button',{name:revelar,exact:true})).toHaveText(revelar);
+  const pedir=leitor.getByRole('button',{name:perguntar,exact:true});
+  await expect(pedir).toHaveText(perguntar);
+  await expect(pedir).toBeEnabled();
+  await expect(leitor.getByRole('button',{name:anterior,exact:true})).toBeEnabled();
+  await expect(leitor.locator('.livros-leitor-cab .livros-numero')).toHaveText('p. 2 / 4');
+  await expect(contagem).toHaveText(progressoAntes);
+  await expect(leitor.locator('.livros-velo.is-revealed').last()).toHaveAttribute('data-passo','2');
+  assert.equal(await canvas.evaluate(el=>el===document.querySelector('.livros-folha canvas')),true,'trocar o idioma mantém o canvas');
+ }
+ console.log('livros-leitor: en → pt-BR — rótulos e nomes acessíveis atualizados sem remontar a página ou perder o progresso');
  assert.equal(await page.getByRole('button',{name:'Mais opções do livro'}).isEnabled(),true,'o inspetor também abre no tema claro');
  await page.getByRole('button',{name:'Sumário'}).click();
  await page.locator('.livros-toc-linha[aria-current]').waitFor();
