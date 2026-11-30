@@ -13,7 +13,7 @@
  "exam.round.captureMissing": "Capture o simulado preenchido com Conferir antes de entregar.",
  "exam.round.busy": "Aguarde a ação da rodada terminar.",
  "exam.round.unavailable": "Esta rodada não está disponível.",
- "exam.round.captureUnavailable": "Esta rodada precisa de uma captura. Conecte o Ambitus ou use um computador que permita capturar janelas.",
+ "exam.round.captureUnavailable": "A rodada precisa de uma captura. Conecte o Ambitus.",
  "update.switch.exe": "Instalar a versão para Windows (.exe)",
  "update.switch.dmg": "Instalar a versão para macOS (DMG)",
  "update.switch.appimage": "Instalar a versão para Linux (AppImage)",
