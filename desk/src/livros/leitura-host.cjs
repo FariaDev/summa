@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 const fs=require('node:fs/promises');
+const {randomUUID}=require('node:crypto');
 const path=require('node:path');
 const {readJson,atomicWrite}=require('../../json-file.cjs');
 const core=require('../generated/livros.core.js').default;
@@ -35,13 +36,24 @@ function prepararLivro(dir,base){
  return {indice,base,dir,file:path.join(dir,'leitura.json'),total:indice.paginas,passos:passosPorPagina(indice)};
 }
 
+/**
+ * Escolhe o ponto gravado para esta revisão ou o ponto publicado com o índice.
+ * @param {string} dir @param {{leituraBase?:{revisao:string}}} indice
+ * @example const leitura=lerLeitura(dir,indice);
+ */
+function lerLeitura(dir,indice){
+ const dados=readJson(path.join(dir,'leitura.json'));
+ return dados?.revisao===indice.leituraBase?.revisao?dados:indice.leituraBase;
+}
+
 function guardarIndice(livro,base){
  const novo=prepararLivro(livro.dir,base);
- const leitura=normalizar(readJson(livro.file),livro.total,livro.passos);
+ const leitura=normalizar(lerLeitura(livro.dir,livro.base),livro.total,livro.passos);
  const {pagina,passo}=remapearPonto(leitura.leuAte,livro.indice.blocos,novo.indice.blocos);
- leitura.leuAte=ponto(pagina,passo);
- atomicWrite(path.join(livro.dir,'indice.json'),JSON.stringify(base)+'\n');
- atomicWrite(livro.file,JSON.stringify(leitura)+'\n');
+ const leituraBase={...leitura,leuAte:{pagina,passo},revisao:randomUUID()};
+ novo.base={...novo.base,leituraBase};
+ novo.indice={...novo.indice,leituraBase};
+ atomicWrite(path.join(livro.dir,'indice.json'),JSON.stringify(novo.base)+'\n');
  return novo;
 }
 
@@ -53,12 +65,12 @@ function indiceRemontado(anterior,gerado){
 
 /**
  * Resume o cursor aberto e a fração dos passos já lidos.
- * @param {string} dir @param {{paginas:number,blocos:Array<{pagina:number,passo:number}>,secoes:Array<{pagina:number,nivel:number,titulo:string}>}} indice
+ * @param {string} dir @param {{paginas:number,blocos:Array<{pagina:number,passo:number}>,secoes:Array<{pagina:number,nivel:number,titulo:string}>,leituraBase?:{revisao:string}}} indice
  * @example resumoLeitura(pastaDoLivro,indice);
  */
 function resumoLeitura(dir,indice) {
  const passos=passosPorPagina(indice);
- const {pagina,leuAte}=normalizar(readJson(path.join(dir,'leitura.json')),indice.paginas,passos);
+ const {pagina,leuAte}=normalizar(lerLeitura(dir,indice),indice.paginas,passos);
  let total=0,lidos=leuAte.passo,capitulo=0,secao='';
  for(const [p,n] of passos){
   total+=n;
@@ -91,17 +103,17 @@ function criarLeituraHost(pasta,indexar) {
    livro=guardarIndice(livro,indiceRemontado(livro.base,indice));
   }
   abertos.set(id,livro);
-  return {pdf,indice:livro.indice,leitura:normalizar(readJson(livro.file),livro.total,livro.passos)};
+  return {pdf,indice:livro.indice,leitura:normalizar(lerLeitura(dir,livro.base),livro.total,livro.passos)};
  }
  function salvar(id,dados) {
   const livro=abertos.get(id);
   if(!livro)throw Error('livros: livro não aberto');
-  const {file,total,passos}=livro,anterior=normalizar(readJson(file),total,passos);
+  const {dir,file,total,passos,base}=livro,anterior=normalizar(lerLeitura(dir,base),total,passos);
   const novo=normalizar(dados,total,passos);
   const exibido=core.pontoDoChip(ponto(novo.pagina,numero(dados?.passo,0,passos.get(novo.pagina)||0)));
   const leuAte=exibido.passo?core.avancar(anterior.leuAte,exibido):anterior.leuAte;
   const leitura={pagina:novo.pagina,leuAte:{pagina:leuAte.pagina,passo:leuAte.passo},inverter:novo.inverter,ativa:novo.ativa};
-  atomicWrite(file,JSON.stringify(leitura)+'\n');
+  atomicWrite(file,JSON.stringify({...leitura,revisao:base.leituraBase?.revisao})+'\n');
   return leitura;
  }
  function corrigir(id,ops){
@@ -122,8 +134,8 @@ function criarLeituraHost(pasta,indexar) {
   }
   const novo=guardarIndice(livro,{...livro.base,operacoes:[...(livro.base.operacoes||[]),...operacoes]});
   abertos.set(id,novo);
-  return {indice:novo.indice,leitura:normalizar(readJson(novo.file),novo.total,novo.passos)};
+  return {indice:novo.indice,leitura:normalizar(novo.base.leituraBase,novo.total,novo.passos)};
  }
  return {abrir,salvar,corrigir};
 }
-module.exports={criarLeituraHost,resumoLeitura};
+module.exports={criarLeituraHost,lerLeitura,resumoLeitura};

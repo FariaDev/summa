@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {ajustarBlocos,indiceCorrigido,linhaDoCorte,remapearPonto} from '../src/livros/blocos-ajustes.mjs';
 import {VERSAO_INDICE} from '../src/livros/indice-versao.mjs';
 import leituraHost from '../src/livros/leitura-host.cjs';
+import tutorLeitura from '../src/livros/tutor-leitura.cjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 
 const bloco=(passo,tipo,y,linhas=[tipo])=>({
@@ -105,4 +107,38 @@ test('grava só as operações e refaz o índice antigo sem mudar o PDF ou o pon
  await atualizado.abrir(id);
  assert.equal(remontagens,1);
  assert.deepEqual(await fs.readFile(arquivo),pdf);
+});
+
+test('a correção publica o índice e o ponto juntos sem reescrever leitura.json',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-blocos-atomico-'));
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ const pasta=path.join(runtime,'livros'),id='c'.repeat(64),dir=path.join(pasta,id);
+ const indiceFile=path.join(dir,'indice.json'),leituraFile=path.join(dir,'leitura.json');
+ await fs.mkdir(dir,{recursive:true});
+ await Promise.all([fs.writeFile(path.join(dir,'livro.pdf'),gerarLivroPdf()),
+  fs.writeFile(indiceFile,JSON.stringify({versao:VERSAO_INDICE,paginas:1,secoes:[],blocos:base}))]);
+ const leitor=leituraHost.criarLeituraHost(pasta);
+ await leitor.abrir(id);
+ leitor.salvar(id,lido(1));
+ const leituraAntiga=await fs.readFile(leituraFile,'utf8');
+ const renomear=fsSync.renameSync;
+ function interromperSegundaGravacao(origem,destino){
+  if(destino===leituraFile)throw Error('interrompido após publicar o índice');
+  return renomear(origem,destino);
+ }
+ const falha=t.mock.method(fsSync,'renameSync',interromperSegundaGravacao);
+ try{leitor.corrigir(id,[op('tirar',[codigo])]);}
+ catch(error){assert.match(error.message,/interrompido após publicar o índice/);}
+ finally{falha.mock.restore();}
+
+ assert.equal(await fs.readFile(leituraFile,'utf8'),leituraAntiga);
+ const novoLeitor=leituraHost.criarLeituraHost(pasta);
+ const reaberto=await novoLeitor.abrir(id);
+ assert.deepEqual(passos(reaberto.indice.blocos),[1,2]);
+ assert.equal(reaberto.leitura.leuAte.passo,0,'não lê a nota usando a numeração antiga');
+ assert.equal(leituraHost.resumoLeitura(dir,reaberto.indice).progresso,0);
+ assert.deepEqual((await tutorLeitura.abrirIndiceTutor(runtime,id)).leuAte,lido(0));
+ novoLeitor.salvar(id,lido(1));
+ assert.deepEqual((await tutorLeitura.abrirIndiceTutor(runtime,id)).leuAte,lido(1));
+ assert.equal(leituraHost.resumoLeitura(dir,reaberto.indice).progresso,.5);
 });
