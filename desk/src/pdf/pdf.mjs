@@ -526,7 +526,8 @@ export class PdfPanel {
   button.disabled=true;button.textContent='…';
   try{
    const pages=[],pattern=findPattern(term);let total=0;
-   const limit=Math.min(doc.numPages,400);if(doc.numPages>limit)toast(uiMessage('pdf.find.limited'));
+   const limit=Math.min(doc.numPages,400),limited=limit<doc.numPages;
+   if(limited)toast(uiMessage('pdf.find.limited',{pages:limit}));
    for(let n=1;n<=limit;n++){
     const text=await this.pageText(doc,n);
     // A geração da carga invalida a varredura no ato do `load` (o `doc` só
@@ -540,7 +541,10 @@ export class PdfPanel {
    if(version!==this.version||doc!==this.doc||revision!==this._findRevision)return;
    const cycle=this.findTerm===term&&this.findPages.length>0;
    this.findTerm=total?term:'';this.findPages=pages;this.findTotal=total;this.refreshFind();this.updateFindCount();
-   if(!total){toast(uiMessage('pdf.find.none'));return;}
+   if(!total){
+    toast(limited?uiMessage('pdf.find.noneLimited',{pages:limit}):uiMessage('pdf.find.none'));
+    return;
+   }
    const hit=findCore.cycleTarget(cycle,hitsList(this.findPages),toNat(this.page));
    const target=hit.$==='Some'?Number(hit.value):this.findPages[0].page;
    this.goto(target);
