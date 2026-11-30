@@ -14,6 +14,7 @@ html[data-display="fullscreen"] #mesa-activity-root:has(.qr){width:min(100%,960p
 .qr-scrub{position:relative;display:flex;align-items:center;gap:2px;flex:1;min-width:24px;height:30px;cursor:ew-resize;touch-action:none}
 .qr-marco{height:6px;flex-basis:0;border-radius:var(--r-round);background:var(--mesa-input)}
 .qr-pino{position:absolute;inset-inline-start:var(--qr-progresso,0%);width:8px;height:14px;border-radius:var(--r-round);background:var(--mesa-accent);transform:translateX(-50%);pointer-events:none}
+.qr-ask{margin-left:auto}
 .qr-read{white-space:nowrap;color:var(--mesa-muted);font:var(--qr-text-small) var(--mesa-font-mono)}
 .qr-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start}
 .qr-code{overflow:auto;padding:8px 0;border:1px solid var(--mesa-border);border-radius:var(--r-md);background:var(--mesa-code-bg);color:var(--mesa-code-fg);font:var(--qr-text-medium)/1.6 var(--mesa-font-mono)}

@@ -4,10 +4,10 @@
  * Liga controles e estado do aluno à gravação, sem executar o roteiro ao buscar um passo.
  * @param {HTMLElement} root
  * @param {any} def
- * @param {{gravar: Function, palco: ReturnType<typeof import('./palco.mjs').palco>, inspecionar?: ReturnType<typeof import('./inspecionar.mjs').inspecionar>, clampStep: Function, textos: Record<string, string>, mensagem: Function, mesa: any, jsonSize: typeof import('../../activity-messages.mjs').jsonSize, maxStateBytes: number}} kit
+ * @param {{gravar: Function, palco: ReturnType<typeof import('./palco.mjs').palco>, inspecionar?: ReturnType<typeof import('./inspecionar.mjs').inspecionar>, pergunta: ReturnType<typeof import('./pergunta.mjs').pergunta>, clampStep: Function, textos: Record<string, string>, mensagem: Function, mesa: any, jsonSize: typeof import('../../activity-messages.mjs').jsonSize, maxStateBytes: number}} kit
  * @example transporte(root, def, kit)
  */
-export function transporte(root, def, {gravar, palco, inspecionar, clampStep, textos, mensagem, mesa, jsonSize, maxStateBytes}) {
+export function transporte(root, def, {gravar, palco, inspecionar, pergunta, clampStep, textos, mensagem, mesa, jsonSize, maxStateBytes}) {
   const recordingJson = recording => JSON.stringify(recording, (_key, value) =>
     typeof value === 'bigint' ? `bigint:${value}` : typeof value === 'string' ? `string:${value}` : value);
   /** @param {string} name @returns {Element} */
@@ -32,7 +32,7 @@ export function transporte(root, def, {gravar, palco, inspecionar, clampStep, te
   const stack = /** @type {HTMLElement} */ (r('pilha'));
   const prev = /** @type {HTMLButtonElement} */ (r('prev'));
   const next = /** @type {HTMLButtonElement} */ (r('next'));
-  const read = r('read'), note = r('nota'), vars = r('vars'), play = r('play');
+  const read = r('read'), note = r('nota'), vars = r('vars'), play = r('play'), ask = r('ask');
   const fields = entries.map(([name, e]) => {
     const label = el('label', 'qr-entrada', e.rotulo), input = el('input', '');
     input.maxLength = 512;
@@ -95,6 +95,7 @@ export function transporte(root, def, {gravar, palco, inspecionar, clampStep, te
     scrub.setAttribute('aria-valuetext', mensagem('passo', step));
     scrub.style.setProperty('--qr-progresso', `${ultimo() ? i / ultimo() * 100 : 0}%`);
     play.textContent = timer ? textos.pausar : textos.rodar;
+    ask.toggleAttribute('hidden', Boolean(timer));
     prev.disabled = i === 0;
     next.disabled = i === ultimo();
   }
@@ -150,6 +151,16 @@ export function transporte(root, def, {gravar, palco, inspecionar, clampStep, te
       note.textContent = mensagem('erroEntrada', {erro: error.message});
     }
   }
+  /* "Perguntar aqui" e "E se…" (#227): o chip leva o passo pintado; o ramo
+     leva as entradas digitadas sem regravar a peça do aluno. */
+  function perguntar(ramo) {
+    if (!rec) return;
+    parar();
+    const digitadas = Object.fromEntries(fields.map(([name, input]) => [name, input.value]));
+    mesa.ask(pergunta.montar(def, rec, i, ramo ? digitadas : entradas, ramo));
+    preencher();
+    pintar();
+  }
   function apontar(event) {
     const {left, width} = scrub.getBoundingClientRect();
     if (rec && width > 0) seek(Math.round((event.clientX - left) / width * ultimo()));
@@ -172,7 +183,8 @@ export function transporte(root, def, {gravar, palco, inspecionar, clampStep, te
   play.addEventListener('click', reproduzir);
   prev.addEventListener('click', () => seek(i - 1));
   next.addEventListener('click', () => seek(i + 1));
-  apply.addEventListener('click', aplicarEntradas);
+  apply.addEventListener('click', () => perguntar(true));
+  ask.addEventListener('click', () => perguntar(false));
   inputs.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing && event.target instanceof HTMLInputElement) {
       event.preventDefault();
@@ -182,7 +194,8 @@ export function transporte(root, def, {gravar, palco, inspecionar, clampStep, te
   preencher();
   try { atualizarGravacao(gravar(def, ini), ini, 0); }
   catch (error) { note.textContent = error.message; mesa.error(error.message); }
-  mesa.onMessage(({type, state}) => {
+  mesa.onMessage(({type, state, passo}) => {
+    if (type === 'goto') { seek(Number(passo) - 1); return; }
     if (init || type !== 'init') return;
     init = true;
     if (!state || edited) return;
