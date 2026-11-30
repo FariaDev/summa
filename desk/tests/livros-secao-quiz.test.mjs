@@ -112,6 +112,16 @@ test('editar uma revisão de livro atualiza a resposta certa sem trocar a tentat
  assert.equal(edited.attempt,'No fim');
 });
 
+test('editar a resposta certa com espaços não altera o item',async t=>{
+ const {open,finish,read,runtime,courseId}=await singleSection(t,()=>new FakeQuizWorker());
+ await open();
+ await finish(2);
+ const [key]=read();
+ assert.throws(()=>review.reviewSave(runtime,{courseId,mode:'edit',key,
+  item:{...key,question:'Outra pergunta',solution:' \t\n '}}),/review.error.solutionRequired/);
+ assert.deepEqual(read(),[key]);
+});
+
 test('Caderno cheio não bloqueia a saída após pular ou errar',async t=>{
  for(const choice of [null,2]){
   await t.test(choice===null?'pular':'errar',async t=>{

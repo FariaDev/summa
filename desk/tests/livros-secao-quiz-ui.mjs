@@ -77,6 +77,10 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  await expect(dialog.locator('#review-attempt')).toHaveValue('Uma equação');
  await expect(dialog.getByLabel('Resposta certa')).toHaveValue('Um algoritmo');
  await dialog.locator('#review-question').fill('O que a seção descreve?');
+ await dialog.getByLabel('Resposta certa').fill('   ');
+ await dialog.locator('#review-save').click();
+ await expect(dialog).toBeVisible();
+ await expect(dialog.getByLabel('Resposta certa')).toHaveJSProperty('validationMessage','Escreva a resposta certa do item para guardar.');
  await dialog.getByLabel('Resposta certa').fill('Um procedimento');
  await dialog.locator('#review-save').click();
  await expect(page.locator('.review-row')).toContainText('O que a seção descreve?');

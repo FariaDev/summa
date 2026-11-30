@@ -37,6 +37,9 @@ export function renderReview(question = '', attempt = '', difficulty = '', hint 
     field.maxLength = Number(reviewCore.maxAttempt());
     field.required = true;
     field.value = solution;
+    field.addEventListener('input', () => {
+      field.setCustomValidity(field.value && !field.value.trim() ? t('review.error.solutionRequired') : '');
+    });
     label.append(t('review.bookAnswer'), field);
     form.querySelector('#review-attempt')?.closest('label')?.after(label);
   }
