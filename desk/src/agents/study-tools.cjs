@@ -2,8 +2,8 @@
 'use strict';
 
 // One native MCP server keeps every study tool under the existing mesa name.
-/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readBook?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
-async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewFigure,geogebra,readPdf,readBook,readNotebook,searchMaterial,proposeReview,listMaterials,suggestNote,showCard,tutorLanguage}={}) {
+/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewPiece?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readBook?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
+async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewPiece,viewFigure,geogebra,readPdf,readBook,readNotebook,searchMaterial,proposeReview,listMaterials,suggestNote,showCard,tutorLanguage}={}) {
  const {createSdkMcpServer}=await import('@anthropic-ai/claude-agent-sdk');
  /* As fábricas não dependem uma da outra, mas carregam em série: em paralelo,
     ESM e CJS na mesma rodada davam ERR_REQUIRE_ESM_RACE_CONDITION no Node 24
@@ -18,6 +18,7 @@ async function createStudyToolsServer({createMaterial,createActivity,previewActi
  }
  /* A prévia do quadro (#42) anda junto da ferramenta de mostrar. */
  if(typeof createActivity==='function'&&typeof previewActivity==='function')tools.push(await require('./activity-tools.cjs').createPreviewTool(previewActivity,{language:tutorLanguage}));
+ if(typeof createActivity==='function'&&typeof viewPiece==='function')tools.push(await require('./activity-tools.cjs').createPieceViewTool(viewPiece,{language:tutorLanguage}));
  /* "Ver o que desenhei" (#60): o print do SVG ou da cerca plot. */
  if(typeof viewFigure==='function')tools.push(await require('./figure-tool.cjs').createFigureTool(viewFigure,{language:tutorLanguage}));
  /* GeoGebra (#53): a mesma ferramenta do Pi, sobre o serviço do host. */

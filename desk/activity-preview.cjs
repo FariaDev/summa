@@ -166,27 +166,72 @@ function createActivityPreview({runtime, createWindow, columnWidth = () => 360, 
     return out.slice(0, 200);
   }
 
-  /** Validate the piece by recording twice in the same sandbox as playback.
-   * @param {object} raw @param {Record<string, string>} [entradas]
-   * @example await checkPiece(pieceSpec, {alvo: '23'})
+  /** Record the piece twice in the hidden sandbox, collect §6.2 warnings, and optionally capture a keyframe sheet PNG.
+   * @param {Record<string, any>} raw @param {{entradas?: Record<string, string>, theme?: any, accent?: any, width?: any, capture?: boolean}} [options]
+   * @example await inspectPiece(pieceSpec, {entradas: {alvo: '40'}})
    */
-  function checkPiece(raw, entradas = {}) {
+  function inspectPiece(raw, options = {}) {
     return serial(async () => {
       const spec = previewSpec(raw);
-      const {win, close} = await open(spec, {theme: 'light', accent: 'graphite', width: 800, state: {quadroReview: true, entradas}});
+      const capture = options.capture !== false;
+      const theme = cleanTheme(options.theme ?? raw?.tema ?? raw?.theme);
+      const accent = view.accentOf(options.accent ?? raw?.accent ?? 'graphite');
+      const width = cleanWidth(options.width ?? raw?.largura ?? raw?.width, 800);
+      const entradas = options.entradas && typeof options.entradas === 'object' ? options.entradas : {};
+      const {win, close} = await open(spec, {theme, accent, width, state: {quadroReview: true, quadroSheet: capture, entradas}});
       try {
-        await settle(win);
+        const contentHeight = await settle(win);
         const list = await events(win);
-        const error = list.find(({data}) => data?.v === 1 && data.type === 'error')?.data?.payload?.message;
-        const steps = list.find(({data}) => data?.v === 1 && data.type === 'state' && Number.isInteger(data.payload?.quadroReviewSteps))?.data.payload.quadroReviewSteps;
-        if (error || typeof steps !== 'number' || !Number.isInteger(steps) || steps < 1 || steps > 400) {
+        const reviewIdx = list.findLastIndex(({data}) => data?.v === 1 && data.type === 'state' && (data.payload?.quadroReview || Number.isInteger(data.payload?.quadroReviewSteps)));
+        const errorIdx = list.findLastIndex(({data}) => data?.v === 1 && data.type === 'error');
+        const review = reviewIdx >= 0 ? list[reviewIdx].data.payload.quadroReview : null;
+        const steps = review?.passos ?? (reviewIdx >= 0 ? list[reviewIdx].data.payload.quadroReviewSteps : undefined);
+        const error = errorIdx >= 0 ? list[errorIdx].data?.payload?.message : undefined;
+        const hasValidSteps = typeof steps === 'number' && Number.isInteger(steps) && steps >= 1 && steps <= 400;
+        if (!hasValidSteps || errorIdx > reviewIdx) {
           throw Error(message('err.activity.pieceRecording', {received: error || describeReceived(steps)}));
         }
-        return steps;
+        const avisos = Array.isArray(review?.avisos) ? review.avisos : [];
+        const quadros = Array.isArray(review?.quadros) ? review.quadros : [];
+        const bloqueante = avisos.some(aviso => aviso && aviso.bloqueante === true);
+        /** @type {{mimeType: string, data: string, width: number, height: number} | null} */
+        let screenshot = null;
+        if (capture) {
+          const captured = Math.min(MAX_CAPTURE, Math.max(120, contentHeight || 360));
+          await win.webContents.executeJavaScript(`document.querySelector('iframe').style.height='${captured}px';true`);
+          win.setContentSize(width, captured);
+          await sleep(160);
+          const image = await win.webContents.capturePage({x: 0, y: 0, width, height: captured});
+          const size = image.getSize();
+          const scaled = size.width > width ? image.resize({width, height: captured, quality: 'best'}) : image;
+          const shot = scaled.getSize();
+          screenshot = {mimeType: 'image/png', data: scaled.toPNG().toString('base64'), width: shot.width, height: shot.height};
+        }
+        return {
+          passos: steps,
+          avisos,
+          bloqueante,
+          quadros,
+          entradas: review?.entradas || entradas,
+          ...(screenshot ? {screenshot} : {}),
+        };
       } finally {
         close();
       }
     });
+  }
+
+  /** Validate the piece by recording twice in the same sandbox as playback; rejects on blocking warnings.
+   * @param {object} raw @param {Record<string, string>} [entradas]
+   * @example await checkPiece(pieceSpec, {alvo: '23'})
+   */
+  async function checkPiece(raw, entradas = {}) {
+    const result = await inspectPiece(raw, {entradas, capture: false});
+    if (result.bloqueante) {
+      const reasons = result.avisos.filter(aviso => aviso.bloqueante).map(aviso => aviso.texto).join('; ');
+      throw Error(message('err.activity.pieceBlocked', {reasons}));
+    }
+    return result.passos;
   }
 
   /* A prévia: print, altura e console. Não grava nada; guarda o conteúdo em
@@ -281,7 +326,7 @@ function createActivityPreview({runtime, createWindow, columnWidth = () => 360, 
 
   function clearDrafts() { drafts.clear(); }
 
-  return {preview, measure, checkPiece, previewSpec, resolveDraft, draftSpec, clearDrafts, drafts};
+  return {preview, measure, checkPiece, inspectPiece, previewSpec, resolveDraft, draftSpec, clearDrafts, drafts};
 }
 
 module.exports = {createActivityPreview, previewSpec, cleanWidth, cleanTheme};

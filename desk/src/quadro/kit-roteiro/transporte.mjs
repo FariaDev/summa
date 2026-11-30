@@ -4,10 +4,10 @@
  * Liga controles e estado do aluno à gravação, sem executar o roteiro ao buscar um passo.
  * @param {HTMLElement} root
  * @param {any} def
- * @param {{gravar: Function, palco: ReturnType<typeof import('./palco.mjs').palco>, clampStep: Function, textos: Record<string, string>, mensagem: Function, mesa: any, jsonSize: typeof import('../../activity-messages.mjs').jsonSize, maxStateBytes: number}} kit
+ * @param {{gravar: Function, palco: ReturnType<typeof import('./palco.mjs').palco>, inspecionar?: ReturnType<typeof import('./inspecionar.mjs').inspecionar>, clampStep: Function, textos: Record<string, string>, mensagem: Function, mesa: any, jsonSize: typeof import('../../activity-messages.mjs').jsonSize, maxStateBytes: number}} kit
  * @example transporte(root, def, kit)
  */
-export function transporte(root, def, {gravar, palco, clampStep, textos, mensagem, mesa, jsonSize, maxStateBytes}) {
+export function transporte(root, def, {gravar, palco, inspecionar, clampStep, textos, mensagem, mesa, jsonSize, maxStateBytes}) {
   const recordingJson = recording => JSON.stringify(recording, (_key, value) =>
     typeof value === 'bigint' ? `bigint:${value}` : typeof value === 'string' ? `string:${value}` : value);
   /** @param {string} name @returns {Element} */
@@ -191,13 +191,21 @@ export function transporte(root, def, {gravar, palco, clampStep, textos, mensage
       return [name, typeof value === 'string' && value.length <= 512 ? value : ini[name]];
     }));
     try {
-      const nextRec = rec && fields.every(([name]) => values[name] === ini[name]) ? rec : gravar(def, values);
+      const sameIni = Boolean(rec) && fields.every(([name]) => values[name] === ini[name]);
       if (state.quadroReview === true) {
+        if (inspecionar) {
+          const reviewed = inspecionar.analisar(def, values, sameIni ? rec : null);
+          if (state.quadroSheet === true) inspecionar.pintarFolha(root, def, reviewed, palco);
+          mesa.state({quadroReview: {passos: reviewed.passos, avisos: reviewed.avisos, quadros: reviewed.quadros, entradas: values}, quadroReviewSteps: reviewed.passos});
+          return;
+        }
+        const nextRec = sameIni ? rec : gravar(def, values);
         const repeated = gravar(def, values);
         if (recordingJson(nextRec) !== recordingJson(repeated)) throw new Error(textos.naoDeterminista);
         mesa.state({quadroReviewSteps: repeated.frames.length});
         return;
       }
+      const nextRec = sameIni ? rec : gravar(def, values);
       atualizarGravacao(nextRec, values, state.passo);
       preencher();
     } catch (error) {

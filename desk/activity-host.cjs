@@ -2,7 +2,9 @@
 'use strict';
 const crypto=require('node:crypto');
 const {message}=require('./src/i18n.mjs');
-const {describeReceived}=require('./src/error-detail.mjs');
+const {describeReceived,invalidValue}=require('./src/error-detail.mjs');
+const {pickPieceViewPayload}=require('./activity-piece.cjs');
+const {ActivityStoreError}=require('./activity-store.cjs');
 
 // Only the trusted shell gets these APIs. scopeRef binds asynchronous UI work
 // to the conversation and host generation from which its metadata was read.
@@ -22,6 +24,7 @@ const {describeReceived}=require('./src/error-detail.mjs');
  *   allowSender?: import('./types/host-deps').AllowSender,
  *   measure?: ((spec: object) => Promise<{heights?: number[][], consoleMessages?: {level: string, text: string}[]}>) | null,
  *   checkPiece?: ((spec: object, entradas?: Record<string, string>) => Promise<number>) | null,
+ *   inspectPiece?: ((spec: object, options?: object) => Promise<any>) | null,
  *   resolvePreview?: ((scope: ActivityScope, spec: object) => object | null) | null,
  *   draftFor?: ((scope: ActivityScope, previewId: string) => object | null) | null,
  * }} deps
@@ -29,7 +32,7 @@ const {describeReceived}=require('./src/error-detail.mjs');
  * const host = createActivityHost({store, runtime, captureScope, scopeIsCurrent});
  * host.register(ipcMain);
  */
-function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_label,fn)=>fn(),emit=()=>{},allowSender=()=>true,measure=null,checkPiece=null,resolvePreview=null,draftFor=null}){
+function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_label,fn)=>fn(),emit=()=>{},allowSender=()=>true,measure=null,checkPiece=null,inspectPiece=null,resolvePreview=null,draftFor=null}){
  let scopeRef='',scope=null;
  /* Largura do texto da resposta na coluna do tutor (#42): o renderer informa;
     é a largura padrão da prévia do tutor. */
@@ -192,6 +195,23 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
    });
   }
  }
- return {publish,publishPreview,publishPreviewResult,list,read,stateGet,stateSave,register,invalidate,activeScope,columnWidth:()=>columnWidth};
+ async function viewPiece(captured,raw){
+  if(!inspectPiece)throw Error(message('err.bridge.pieceViewFailed'));
+  const {pecaId,spec:inlineSpec,entradas,theme,width}=pickPieceViewPayload(raw);
+  let spec=inlineSpec;
+  if(!spec){
+   const latest=store.list(captured).find(item=>item.id===pecaId);
+   if(!latest)throw new ActivityStoreError('MISSING',invalidValue('pecaId',pecaId,'peça do Quadro nesta conversa'));
+   const found=store.read({...captured,id:pecaId,version:latest.version});
+   if(!found?.spec?.peca)throw new ActivityStoreError('MISSING',invalidValue('pecaId',pecaId,'peça do Quadro nesta conversa'));
+   spec=found.spec;
+  }
+  const declared=spec?.peca?.entradas&&typeof spec.peca.entradas==='object'?spec.peca.entradas:{};
+  const unknown=Object.keys(entradas||{}).filter(key=>!Object.hasOwn(declared,key));
+  if(unknown.length)throw new ActivityStoreError('BAD_INPUT',invalidValue('entradas',unknown[0],Object.keys(declared).join(' | ')||'sem entradas'));
+  const result=await inspectPiece(spec,{entradas,theme,width,capture:true});
+  return {...result,...(pecaId?{pecaId}:{})};
+ }
+ return {publish,publishPreview,publishPreviewResult,viewPiece,list,read,stateGet,stateSave,register,invalidate,activeScope,columnWidth:()=>columnWidth};
 }
 module.exports={createActivityHost};

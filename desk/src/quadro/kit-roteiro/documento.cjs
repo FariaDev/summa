@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {estruturas} = require('./estruturas.mjs');
 const {gravador} = require('./gravar.mjs');
+const {inspecionar} = require('./inspecionar.mjs');
 const {palco} = require('./palco.mjs');
 const {transporte} = require('./transporte.mjs');
 const {jsonSize, MAX_STATE_BYTES} = require('../../activity-messages.mjs');
@@ -13,7 +14,8 @@ const en = require('../../locales/en.json');
 
 const LIB_ROTEIRO = 'quadro-roteiro.js';
 const ROTULOS = ['rodar', 'pausar', 'anterior', 'proximo', 'scrub', 'codigo', 'aplicar', 'visual', 'leitura', 'passo',
-  'erroEntrada', 'tamanhoEstado', 'pilhaTitulo', 'vazia', 'campo', 'texto', 'objeto', 'valor', 'lista', 'inteiro', 'noId', 'raiz', 'lado', 'pilha', 'umaPilha', 'sincrono', 'naoDeterminista'];
+  'erroEntrada', 'tamanhoEstado', 'pilhaTitulo', 'vazia', 'campo', 'texto', 'objeto', 'valor', 'lista', 'inteiro', 'noId', 'raiz', 'lado', 'pilha', 'umaPilha', 'sincrono', 'naoDeterminista',
+  'avisoSemNota', 'avisoNotaLonga', 'avisoLinhaFora', 'avisoPassoIgual', 'avisoVetor', 'avisoArvoreNiveis', 'avisoArvoreLargura', 'avisoPilha', 'avisoItemPilha', 'avisoPassos', 'folhaPassos', 'folhaPasso'];
 let lib, css;
 
 /** Rótulos do kit, resolvidos pelo host para o idioma deste documento.
@@ -34,7 +36,7 @@ function libRoteiro() {
   const exportDefault = /\bexport\s*\{\s*(\w+)\s+as default\s*\};\s*$/;
   if (!exportDefault.test(core)) throw new Error('quadroview.core.js: expected a default export');
   const classicCore = core.replace(exportDefault, 'return $1;');
-  const factories = [estruturas, gravador, palco, transporte, jsonSize].map(factory => factory.toString()).join('\n');
+  const factories = [estruturas, gravador, inspecionar, palco, transporte, jsonSize].map(factory => factory.toString()).join('\n');
   lib = `(() => {
   'use strict';
   ${factories}
@@ -42,8 +44,9 @@ function libRoteiro() {
   window.summaQuadroRoteiro = (def, roteiro, textos) => {
     const elementos = estruturas(textos);
     const stage = palco();
+    const gravar = gravador(elementos, stage.medidas, textos);
     transporte(document.getElementById('mesa-activity-root'), {...def, roteiro}, {
-      gravar: gravador(elementos, stage.medidas, textos), palco: stage,
+      gravar, palco: stage, inspecionar: inspecionar(gravar, stage.medirArvore, textos, elementos.mensagem),
       clampStep: core.clampStep, textos, mensagem: elementos.mensagem, mesa: window.mesa,
       jsonSize, maxStateBytes: ${MAX_STATE_BYTES}
     });

@@ -173,6 +173,7 @@ class ClaudeAdapter extends AdapterEmitter {
       createMaterial = null,
       createActivity = null,
       previewActivity = null,
+      viewPiece = null,
       viewFigure = null,
       geogebra = null,
       readPdf = null, readBook = null, readNotebook = null, searchMaterial = null, listMaterials = null, suggestNote = null, proposeReview = null, showCard = null,
@@ -210,6 +211,7 @@ class ClaudeAdapter extends AdapterEmitter {
     this._tutorLanguage = typeof tutorLanguage === 'function' ? tutorLanguage : () => 'pt-BR';
     /* Prévia do quadro (#42): só existe junto da ferramenta de mostrar. */
     this._previewActivity = this._createActivity && typeof previewActivity === 'function' ? previewActivity : null;
+    this._viewPiece = this._createActivity && typeof viewPiece === 'function' ? viewPiece : null;
     /* Ver a figura (#60): o print do SVG ou da cerca `plot`; não grava nada. */
     this._viewFigure = typeof viewFigure === 'function' ? viewFigure : null;
     /* Ler PDF no processo: o Read nativo pede poppler. O rascunho (`noTools`) não recebe. */

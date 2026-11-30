@@ -447,7 +447,8 @@ export async function createFakeOpencodeServe(options = {}) {
     const toolContent = config ? await callMcpTool(config, name, input) : [{type: 'text', text: 'MCP mesa não registrado.'}];
     const result = toolContent.map((part) => part.text || '').join('\n');
     state.lastMcpResult = result;
-    if (process.env.FAKE_OPENCODE_MCP_LOG) { try { fs.appendFileSync(process.env.FAKE_OPENCODE_MCP_LOG, `${JSON.stringify({name, result})}\n`); } catch { /* log opcional */ } }
+    const images = toolContent.filter((part) => part.type === 'image').map((part) => ({mimeType: part.mimeType, data: part.data}));
+    if (process.env.FAKE_OPENCODE_MCP_LOG) { try { fs.appendFileSync(process.env.FAKE_OPENCODE_MCP_LOG, `${JSON.stringify({name, result, ...(images.length ? {images} : {})})}\n`); } catch { /* log opcional */ } }
     const output = toolContent;
     emit('session.tool.success', {sessionID: session.id, id: callID, content: output});
     const toolPart = {type: 'tool', id: callID, name: toolName, state: {status: 'completed', input: toolInput, content: output, structured: {}}, time: {created: Date.now(), completed: Date.now()}};
