@@ -1,7 +1,9 @@
 main:has(>#livros-shelf:not([hidden])){display:flex}
 main:has(>#livros-shelf:not([hidden]))>:not(#livros-shelf){display:none!important}
 #livros-shelf{flex:1;min-height:0;overflow:auto;padding:clamp(16px,3vw,32px);background:var(--stage);container-type:inline-size}
-#livros-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));align-items:start;gap:24px;max-width:1040px;margin:0 auto}
+/* #327: auto-fit com teto de 260px fecha as colunas vazias e centra os livros;
+   com auto-fill e 1fr, um livro só ficava no canto esquerdo de uma grade de 1040px. */
+#livros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),260px));justify-content:center;align-items:start;gap:24px;max-width:1280px;margin:0 auto}
 #livros-grid[hidden]{display:none}
 #livros-shelf:has(>.livros-leitura-layout){display:flex;padding:0;overflow:hidden}
 #livros-shelf[hidden]{display:none}
@@ -26,7 +28,8 @@ main:has(>#livros-shelf:not([hidden]))>:not(#livros-shelf){display:none!importan
 .livros-secoes{max-height:200px;overflow:auto;list-style:none;padding:0;margin:12px 0 0;font-size:var(--fs-sm)}
 .livros-secoes li{padding:6px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--border)}
 .livros-secoes .livros-subsecao{padding-inline-start:12px;color:var(--muted)}
-.livros-adicionar{display:flex;flex-direction:column;align-self:stretch;justify-content:center;gap:12px;width:100%;min-height:280px;padding:24px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:transparent;color:var(--fg);font-weight:500}
+/* #327: do tamanho de uma capa, e não da altura do card ao lado. */
+.livros-adicionar{display:flex;flex-direction:column;justify-content:center;gap:12px;width:100%;aspect-ratio:4/5;padding:24px;border:1px dashed var(--border-strong);border-radius:var(--r-md);background:transparent;color:var(--fg);font-weight:500}
 .livros-adicionar:hover:enabled{background:var(--hover);border-color:var(--accent-fill)}
 .livros-adicionar .icon{width:23px;height:23px;color:var(--muted)}
 .livros-erro{grid-column:1/-1;margin:0;padding:12px;color:var(--danger-text)}

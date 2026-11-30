@@ -4,7 +4,10 @@
  --qr-text-small:11px;--qr-text-medium:12px;--qr-text-large:13px;
  padding:12px
 }
-html[data-display="fullscreen"] #mesa-activity-root:has(.qr){width:min(100%,960px)}
+/* #327: ampliado, o roteiro usa a tela larga (antes parava em 960px) e o
+   desenho cresce até 1,6× a largura natural. */
+html[data-display="fullscreen"] #mesa-activity-root:has(.qr){width:min(100%,1280px)}
+html[data-display="fullscreen"] .qr{--qr-escala:1.6}
 .qr [hidden]{display:none}
 .qr-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
 .qr-head h1{margin:0}
@@ -16,12 +19,15 @@ html[data-display="fullscreen"] #mesa-activity-root:has(.qr){width:min(100%,960p
 .qr-pino{position:absolute;inset-inline-start:var(--qr-progresso,0%);width:8px;height:14px;border-radius:var(--r-round);background:var(--mesa-accent);transform:translateX(-50%);pointer-events:none}
 .qr-ask{margin-left:auto}
 .qr-read{white-space:nowrap;color:var(--mesa-muted);font:var(--qr-text-small) var(--mesa-font-mono)}
-.qr-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;align-items:start}
-.qr-code{overflow:auto;padding:8px 0;border:1px solid var(--mesa-border);border-radius:var(--r-md);background:var(--mesa-code-bg);color:var(--mesa-code-fg);font:var(--qr-text-medium)/1.6 var(--mesa-font-mono)}
+/* #327: o código fica na largura das linhas dele e o palco leva o resto; sem
+   espaço para os dois (palco abaixo de 320px), o código vai para cima e o palco
+   para baixo, em vez de o código ganhar rolagem lateral. */
+.qr-grid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.qr-code{flex:1 1 auto;max-width:100%;overflow:auto;padding:8px 0;border:1px solid var(--mesa-border);border-radius:var(--r-md);background:var(--mesa-code-bg);color:var(--mesa-code-fg);font:var(--qr-text-medium)/1.6 var(--mesa-font-mono)}
 .qr-linha{display:flex;gap:9px;min-width:max-content;padding:0 8px;border-inline-start:2px solid transparent;white-space:pre}
 .qr-linha[aria-current]{border-inline-start-color:var(--mesa-accent);background:var(--mesa-hover)}
 .qr-num{min-width:2ch;text-align:right;color:var(--mesa-muted);user-select:none}
-.qr-col{min-width:0}
+.qr-col{flex:999 1 320px;min-width:0}
 .qr-stage{display:block;width:100%;height:auto;margin:0 auto 10px;font-family:var(--mesa-font-mono);overflow:visible}
 .est-cel{fill:var(--mesa-card);stroke:var(--mesa-input);stroke-width:1}
 .est-cel.atual{stroke:var(--mesa-accent);stroke-width:2}
@@ -52,7 +58,6 @@ html[data-display="fullscreen"] #mesa-activity-root:has(.qr){width:min(100%,960p
 .qr-entrada{flex-direction:row;align-items:center;max-width:100%}
 .qr-entrada input{field-sizing:content;min-width:min(8ch,100%);font-family:var(--mesa-font-mono)}
 @media (max-width:590px){
- .qr-grid{grid-template-columns:minmax(0,1fr)}
  .qr-code{font-size:var(--qr-text-small)}
 }
 .qr-sheet .qr-stage [data-k]{transition:none}

@@ -28,6 +28,7 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver){
  folha.className='livros-folha';
  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
  canvas.style.aspectRatio=base.width+' / '+base.height;
+ folha.style.setProperty('--livros-razao',String(base.width/base.height));
  folha.append(canvas);
  const caixas=blocos.map(bloco=>{
   const caixa=document.createElement('div');
