@@ -4,6 +4,30 @@ import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
 const {ACTIVITY_TOOL_NAME, ACTIVITY_TOOL_DESCRIPTION, createActivityTool, createActivityServer} = require('../src/agents/activity-tools.cjs');
 
+test('criar_peca no Claude usa a correlação e recusa o esquema inválido', async () => {
+  const {createPieceTool, PIECE_TOOL_NAME} = require('../src/agents/activity-tools.cjs');
+  const {createActivityCallGate} = require('../src/agents/activity-call-gate.cjs');
+  const calls = [];
+  const gate = createActivityCallGate({
+    current: () => ({active: true, runId: 'run', conversationId: 'session', generation: 1}),
+    publish: async payload => { calls.push(payload); return {title: payload.title, id: 'act-abc', version: 1}; },
+  });
+  const tool = await createPieceTool(gate.execute);
+  const args = {kit: 'roteiro', titulo: 'Busca', arquivo: 'busca.js', linguagem: 'JavaScript', codigo: ['busca()'], entradas: {}, roteiro: 'k => k.linha(1, "Busca")', alternativeMarkdown: 'Busca.'};
+  assert.equal(tool.inputSchema.safeParse(args).success, true);
+  assert.equal(tool.inputSchema.safeParse({...args, entradas: []}).success, false);
+  const reserved = gate.reserve({tool_name: PIECE_TOOL_NAME, tool_use_id: 'piece-call', tool_input: args}, true);
+  const published = await tool.handler(reserved, {});
+  assert.match(published.content[0].text, /pecaId "act-abc"/);
+  assert.equal(calls[0].toolCallId, 'piece-call');
+  assert.equal(calls[0].peca.titulo, 'Busca');
+  const invalid = await tool.handler({...reserved, codigo: []}, {});
+  assert.equal(invalid.isError, true);
+  const spoofed = await tool.handler({...reserved, titulo: 'Outra'}, {});
+  assert.equal(spoofed.isError, true);
+  assert.equal(calls.length, 1);
+});
+
 test('createActivityTool devolve a definição da ferramenta com schema e handler', async () => {
   assert.equal(ACTIVITY_TOOL_NAME, 'mcp__mesa__criar_atividade');
   assert.match(ACTIVITY_TOOL_DESCRIPTION, /alternativeMarkdown/);
@@ -188,7 +212,7 @@ test('o servidor mesa inclui a prévia só junto da ferramenta de mostrar', asyn
   const withPreview = await study.createStudyToolsServer({createActivity: async () => ({}), previewActivity: async () => ({})});
   const without = await study.createStudyToolsServer({previewActivity: async () => ({})});
   const names = (server) => [...(server.instance?._registeredTools ? Object.keys(server.instance._registeredTools) : [])];
-  assert.deepEqual(names(withPreview).sort(), ['calcular', 'criar_atividade', 'previsualizar_atividade']);
+  assert.deepEqual(names(withPreview).sort(), ['calcular', 'criar_atividade', 'criar_peca', 'previsualizar_atividade']);
   assert.deepEqual(names(without), ['calcular']);
   assert.equal(withPreview.name, 'mesa');
 });

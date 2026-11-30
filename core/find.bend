@@ -1,8 +1,9 @@
 import Base
 
 # Contador e ciclo da busca do PDF (o "Buscar neste PDF…" de cada leitor).
-# O núcleo é puro: o app entrega as páginas com ocorrências e as decisões já
-# resolvidas (Bool) e recebe o alvo do ciclo e o que o contador deve mostrar.
+# O núcleo é puro: o app entrega as páginas com ocorrências, a ocorrência ativa
+# e as decisões já resolvidas (Bool) e recebe o alvo do ciclo e o que o
+# contador deve mostrar.
 # A precisão da contagem (texto da página, via PDF.js) fica fora, no app.
 # A lista de páginas é `&2` (o app pode reusá-la); helpers primeiro: Bend não
 # tem referência para frente.
@@ -92,14 +93,6 @@ def afterFacts(pages: List<&2, PageHits>, +current: Nat) -> List<&2, Bool>:
 def nextHit(+pages: List<&2, PageHits>, current: Nat) -> Maybe<Nat>:
   nextHitFacts(pages, afterFacts(pages, current))
 
-# Alvo da busca: termo novo vai para a primeira página; mesmo termo cicla.
-def cycleTarget(cycle: Bool, pages: List<&2, PageHits>, current: Nat) -> Maybe<Nat>:
-  match cycle:
-    case True{}:
-      nextHit(pages, current)
-    case False{}:
-      firstHit(pages)
-
 # Soma das ocorrências (o total mostrado no contador).
 def totalHits(pages: List<&2, PageHits>) -> Nat:
   match pages:
@@ -167,3 +160,142 @@ def findCount(+pages: List<&2, PageHits>, current: Nat) -> FindCount:
       Hidden{}
     case Con{h, t}:
       countFacts(pages, sameFacts(pages, current), totalHits(pages), Looking{0n})
+
+# ---------- ocorrência ativa (o passo do Enter) ----------
+# O ciclo andava por página: três "integral" numa linha mostravam 1/3 e o Enter
+# não saía da primeira (TASK-179). O app guarda a ocorrência ativa (`active`,
+# 1-based sobre o total; 0 = nenhuma) e o núcleo decide para onde o passo vai.
+
+# Uma ocorrência: a página e a posição dela na página (0-based, ordem do texto).
+type FindOcc is Data:
+  FindOcc{page: Nat, nth: Nat}
+
+def occPick.here(page: Nat, i: Nat, here: Bool) -> Maybe<FindOcc>:
+  match here:
+    case True{}:
+      Some{FindOcc{page, i}}
+    case False{}:
+      None{}
+
+# Achado manda (como em `setFound`); procurando, `here` diz se i cabe na página.
+def occPick(found: Maybe<FindOcc>, page: Nat, i: Nat, here: Bool) -> Maybe<FindOcc>:
+  match found:
+    case Some{o}:
+      Some{o}
+    case None{}:
+      occPick.here(page, i, here)
+
+# `i` é o índice 0-based ainda por andar; cada página desconta as suas.
+def occWalk(pages: List<&2, PageHits>, +i: Nat, found: Maybe<FindOcc>) -> Maybe<FindOcc>:
+  match pages:
+    case Nil{}:
+      found
+    case Con{h, t}:
+      match h:
+        case PageHits{page, +count}:
+          occWalk(t, Nat.sub(i, count), occPick(found, page, i, Nat.is_lt(i, count)))
+
+# Onde está a ocorrência k (1-based); None para 0 ou além do total.
+def occAt(pages: List<&2, PageHits>, k: Nat) -> Maybe<FindOcc>:
+  match k:
+    case 0n:
+      None{}
+    case 1n+i:
+      occWalk(pages, i, None{})
+
+# A ocorrência está na página atual?
+def occOnPage(m: Maybe<FindOcc>, current: Nat) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{o}:
+      match o:
+        case FindOcc{page, nth}:
+          Nat.is_eq(page, current)
+
+# Próxima no ciclo 1..total: depois da última, volta à primeira.
+def stepNext.go(more: Bool, at: Nat) -> Nat:
+  match more:
+    case True{}:
+      1n+at
+    case False{}:
+      1n
+
+def stepNext(total: Nat, +at: Nat) -> Nat:
+  stepNext.go(Nat.is_lt(at, total), at)
+
+# Anterior no ciclo: antes da primeira, volta à última.
+def stepPrev(total: Nat, at: Nat) -> Nat:
+  match at:
+    case 0n:
+      total
+    case 1n+p:
+      match p:
+        case 0n:
+          total
+        case 1n+q:
+          1n+q
+
+# Índice da primeira ocorrência de uma página (o do contador nela).
+def firstOcc.of(c: FindCount) -> Nat:
+  match c:
+    case Hidden{}:
+      1n
+    case All{total}:
+      1n
+    case Shown{index, total}:
+      index
+
+def firstOcc(m: Maybe<Nat>, pages: List<&2, PageHits>) -> Nat:
+  match m:
+    case None{}:
+      1n
+    case Some{p}:
+      firstOcc.of(findCount(pages, p))
+
+# Entrando no ciclo por `start` (ainda não visitada): avançar fica nela;
+# recuar vai à anterior.
+def enterFrom(forward: Bool, total: Nat, start: Nat) -> Nat:
+  match forward:
+    case True{}:
+      start
+    case False{}:
+      stepPrev(total, start)
+
+# Saindo da ativa: a vizinha no ciclo.
+def stepFrom(forward: Bool, total: Nat, at: Nat) -> Nat:
+  match forward:
+    case True{}:
+      stepNext(total, at)
+    case False{}:
+      stepPrev(total, at)
+
+# Com a ativa na página atual, o passo sai dela. Senão (o aluno rolou para
+# outra página), entra pela primeira ocorrência da página atual ou da seguinte
+# (`nextHit` de current-1 = primeira página ≥ current, voltando à primeira).
+def stepTarget(onPage: Bool, forward: Bool, +pages: List<&2, PageHits>, current: Nat, active: Nat) -> Nat:
+  match onPage:
+    case True{}:
+      stepFrom(forward, totalHits(pages), active)
+    case False{}:
+      enterFrom(forward, totalHits(pages), firstOcc(nextHit(pages, Nat.sub(current, 1n)), pages))
+
+# Alvo da busca (ocorrência 1-based): termo novo entra pela primeira (pela
+# última, recuando); o mesmo termo anda uma ocorrência.
+def findTarget(cycle: Bool, forward: Bool, +pages: List<&2, PageHits>, +current: Nat, +active: Nat) -> Nat:
+  match cycle:
+    case True{}:
+      stepTarget(occOnPage(occAt(pages, active), current), forward, pages, current, active)
+    case False{}:
+      enterFrom(forward, totalHits(pages), 1n)
+
+def activeCount.pick(onPage: Bool, +pages: List<&2, PageHits>, current: Nat, active: Nat) -> FindCount:
+  match onPage:
+    case True{}:
+      Shown{active, totalHits(pages)}
+    case False{}:
+      findCount(pages, current)
+
+# Contador com a ativa: na página dela, a posição dela; fora, como `findCount`.
+def activeCount(+pages: List<&2, PageHits>, +current: Nat, +active: Nat) -> FindCount:
+  activeCount.pick(occOnPage(occAt(pages, active), current), pages, current, active)

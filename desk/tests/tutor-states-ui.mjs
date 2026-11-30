@@ -160,10 +160,10 @@ await withArtifacts('tutor-states',async ctx=>{
  assert.equal(view.activityText,'','a linha de atividade não repete "Chamando o tutor…"');
  typography(view,'ligando 1440');withinColumn(view,'ligando 1440');record('1440x900',view);
  assert.equal(await page.locator('#tutor-state').getAttribute('role'),'status','"ligando" é anunciado como estado');
- assert.equal(await page.locator('#prompt').getAttribute('placeholder'),'Pode ir escrevendo: vai assim que ele atender…','ligando: a caixa diz que a mensagem vai quando ele atender (#27)');
+ assert.equal(await page.locator('#composer-field').getAttribute('placeholder'),'Pode ir escrevendo: vai assim que ele atender…','ligando: a caixa diz que a mensagem vai quando ele atender (#27)');
  /* a caixa aceita texto enquanto liga */
  await page.locator('#prompt').fill('mensagem enquanto o tutor liga');
- assert.equal(await page.locator('#prompt').inputValue(),'mensagem enquanto o tutor liga');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'mensagem enquanto o tutor liga');
  await page.locator('#prompt').fill('');
  for(const theme of ['light','dark']){
   await setTheme(page,theme);await nextFrames(page);
@@ -192,9 +192,9 @@ await withArtifacts('tutor-states',async ctx=>{
  assert.deepEqual(view.buttons.map(b=>b.text),['Retomar','Sessão nova','Esquecer']);
  typography(view,'retomada 1440');withinColumn(view,'retomada 1440');record('1440x900',view);
  assert.equal(view.activityText,'');
- assert.equal(await page.locator('#prompt').getAttribute('placeholder'),'Ou escreva: o tutor liga para responder…','desligado: a caixa diz que o tutor liga para responder (#27)');
+ assert.equal(await page.locator('#composer-field').getAttribute('placeholder'),'Ou escreva: o tutor liga para responder…','desligado: a caixa diz que o tutor liga para responder (#27)');
  await page.locator('#prompt').fill('texto com o tutor desligado');
- assert.equal(await page.locator('#prompt').inputValue(),'texto com o tutor desligado','a caixa aceita texto desligado');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'texto com o tutor desligado','a caixa aceita texto desligado');
  await page.locator('#prompt').fill('');
  for(const theme of ['light','dark']){
   await setTheme(page,theme);await nextFrames(page);
@@ -206,7 +206,7 @@ await withArtifacts('tutor-states',async ctx=>{
  /* ---- Retomar: devolve questão/página e escreve a mensagem; nada é enviado ---- */
  await page.locator('#resume-go').click();
  await page.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='off',undefined,{timeout:10000});
- assert.equal(await page.locator('#prompt').inputValue(),'Continuar de onde parei.\n\nOnde parei: travei na 3 do item b\n\nPróximo passo: seguir para a 4 e depois revisar a 2');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'Continuar de onde parei.\n\nOnde parei: travei na 3 do item b\n\nPróximo passo: seguir para a 4 e depois revisar a 2');
  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(runtime,'resume.json'),'utf8'))),[],'Retomar limpa o registro');
  await page.locator('#prompt').fill('');
 
@@ -283,11 +283,11 @@ await withArtifacts('tutor-states-error',async ctx=>{
  assert.equal(/\d/.test(view.fine),false,'nenhum número na frase');
  assert.deepEqual(view.buttons.map(b=>b.text),['Chamar de novo','Ver o log','Continuar no Claude (experimental)'],'sem resposta com o outro motor pronto: a saída D7=C (#87, rótulo curto B2)');
  assert.equal(view.activityText,'','o erro não vai também para a linha de atividade');
- assert.equal(await page.locator('#prompt').getAttribute('placeholder'),'Pode ir escrevendo: vai assim que ele atender…','sem resposta: a mensagem fica guardada e vai quando ele atender (#27)');
+ assert.equal(await page.locator('#composer-field').getAttribute('placeholder'),'Pode ir escrevendo: vai assim que ele atender…','sem resposta: a mensagem fica guardada e vai quando ele atender (#27)');
  assert.equal(await page.locator('#toast > *').count(),0,'sem aviso flutuante repetindo o erro que a coluna já escreve (#23)');
  typography(view,'erro 1440');withinColumn(view,'erro 1440');record('1440x900',view);
  await page.locator('#prompt').fill('texto sem resposta do tutor');
- assert.equal(await page.locator('#prompt').inputValue(),'texto sem resposta do tutor','a caixa aceita texto sem resposta');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'texto sem resposta do tutor','a caixa aceita texto sem resposta');
  await page.locator('#prompt').fill('');
  for(const theme of ['light','dark']){
   await setTheme(page,theme);await nextFrames(page);

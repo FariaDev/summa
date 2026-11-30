@@ -3,6 +3,12 @@ import {$,S,refs,studySnapshot,supportsCapability} from './state.mjs';
 import {t} from './ui-text.mjs';
 import {icon} from '../icons.mjs';
 import {sessionContextLine,pdfGoesName} from './session-context.mjs';
+import {createContextNotice} from './context-notice.mjs';
+import {setChatFull} from './chat/chat-full.mjs';
+import {passivityNotices} from './chat/passivity-notice.mjs';
+import {createExamContextNotice} from './study/exam-context-notice.mjs';
+import {roundLocked} from './study/no-hints-round.mjs';
+import {openReviewToday} from './header-tabs.mjs';
 
 /* Painel Contexto encaixado (r2, "Cabeçalho e Contexto"): a linha de baixo do
    cabeçalho abre, no fluxo da coluna e logo abaixo do cabeçalho, um painel
@@ -21,6 +27,17 @@ const NOTE_CAPTURE='context.captureNote';
 
 /** @type {null | {line: HTMLButtonElement, summary: HTMLElement, dock: HTMLElement, title: HTMLElement, close: HTMLButtonElement, group: HTMLElement, items: HTMLElement, contractGroup: HTMLElement, contractItems: HTMLElement, contractList: HTMLElement, contractRead: HTMLElement, contractOrigin: HTMLElement, contractText: HTMLElement, contractBack: HTMLButtonElement, contractBackLabel: HTMLElement, contractReading: boolean, contractFile: TutorContractFile | null, contractReturn: HTMLElement | null, questionLabel: HTMLLabelElement, draftLabel: HTMLLabelElement, usageText: HTMLElement, summarize: HTMLButtonElement, returnFocus: HTMLElement | null}} */
 let ui=null;
+/** @type {ReturnType<typeof createContextNotice> | undefined} */
+let notice;
+const exams=createExamContextNotice({paint:paintNotices,close:closeContextDock,openNotebook:()=>{
+ closeContextDock({restoreFocus:true});
+ setChatFull(false);
+ void openReviewToday();
+}});
+
+function paintNotices(){
+ notice?.paint([...exams.notices(),...passivityNotices()]);
+}
 
 /** @type {{courseId: string, files: TutorContractFile[], signature: string} | null} */
 let contract=null;
@@ -57,11 +74,12 @@ function goesExercise(){return S.appConfig.desk?.studyContext===false?'':studySn
 
 function paintLine(){
  if(!ui)return;
- const text=sessionContextLine({pdfs:goesPdfs(),exercise:goesExercise()});
+ const text=roundLocked()?t('exam.round.noHints'):sessionContextLine({pdfs:goesPdfs(),exercise:goesExercise()});
  ui.summary.textContent=text;
  ui.line.hidden=!text;
  ui.line.title=text;
 }
+window.addEventListener('desk-round-changed',paintLine);
 
 function goesRow(item){
  const row=document.createElement('div');row.className='ctx-row';
@@ -250,6 +268,7 @@ export function updateContextDock(){
  paintLabels();
  paintLine();
  paintItems();
+ paintNotices();
  syncContract();
  paintUsage();
  paintSummarize();
@@ -285,6 +304,7 @@ function keepDockAtTop(){
  *  @returns {void} */
 export function closeContextDock({restoreFocus=false}={}){
  if(!contextDockOpen())return;
+ exams.stop();
  resetContractRead();
  ui.dock.hidden=true;
  ui.line.setAttribute('aria-expanded','false');
@@ -306,6 +326,7 @@ export function openContextDock({focusReturn=null,focus=false}={}){
   ui.dock.hidden=false;
   ui.line.setAttribute('aria-expanded','true');
   updateContextDock();
+  exams.refresh();
  }
  void loadContract({force:true});
  keepDockAtTop();
@@ -375,7 +396,8 @@ function buildDock(){
  const summarize=document.createElement('button');
  summarize.type='button';summarize.id='context-summarize';summarize.className='btn-layer';
  usage.append(usageCopy,summarize);
- list.append(group,items,contractGroup,contractItems,study,usage);
+ notice=createContextNotice();
+ list.append(group,items,notice.node,contractGroup,contractItems,study,usage);
  body.append(list,contractRead);
  dock.append(head,body);
  top.after(dock);
@@ -388,6 +410,10 @@ function wire(){
  ui.close.addEventListener('click',()=>closeContextDock({restoreFocus:true}));
  ui.contractBack.addEventListener('click',()=>closeContractRead({restoreFocus:true}));
  ui.summarize.addEventListener('click',()=>hostCompactNow?.());
+ window.addEventListener('desk-context-notice',paintNotices);
+ for(const event of ['desk-study-plan-changed','desk-review-summary','focus']){
+  window.addEventListener(event,()=>{if(contextDockOpen())exams.refresh();});
+ }
  document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.key!=='Escape'||!contextDockOpen())return;
   event.preventDefault();event.stopPropagation();closeContextDock({restoreFocus:true});

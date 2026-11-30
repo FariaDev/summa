@@ -36,7 +36,7 @@ export const uiTexts=(page,selector='body',exclude='')=>page.evaluate(({sel,excl
   for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]'))texts.push(...['placeholder','aria-label','title'].map(a=>el.getAttribute(a)).filter(Boolean));
   /* Os rótulos padrão dos leitores vêm de `config.cjs` e ficam como estão (dado, não frase da interface).
      "Made with GeoGebra®" é a atribuição que a licença do GeoGebra pede, em inglês nos dois idiomas (#55). */
-  return texts.map(text=>text.replaceAll('Formulário & apoio','').replaceAll('Formulário','').replaceAll('Enunciado','').replaceAll('Khan Academy and other contributors','').replaceAll('Made with GeoGebra®','').trim()).filter(Boolean);
+  return texts.map(text=>text.replaceAll('Formulário & apoio','').replaceAll('Formulário','').replaceAll('Enunciado','').replaceAll('Khan Academy and other contributors','').replaceAll('Marijn Haverbeke and others','').replaceAll('Made with GeoGebra®','').trim()).filter(Boolean);
 },{sel:selector,exclude});
 
 /** Falha se algum texto tem palavra do outro idioma ou uma mensagem de núcleo sem tradução. */

@@ -34,11 +34,11 @@ const MCP_SERVER = path.join(__dirname, 'src', 'extensions', 'summa-mcp', 'serve
 /**
  * O ambiente do MCP `mesa`: as pontes da conversa e o idioma; nada de chave.
  * O Node é o do Electron (`ELECTRON_RUN_AS_NODE`), que o app já carrega.
- * @param {{execPath: string, ggbBridge: string, activityGrant: Record<string, any>|null, materialGrant?: Record<string, any>|null, cardGrant?: Record<string, any>|null, tutorLanguage: string, pdfOnly?: boolean}} options
+ * @param {{execPath: string, ggbBridge: string, activityGrant: Record<string, any>|null, materialGrant?: Record<string, any>|null, cardGrant?: Record<string, any>|null, tutorLanguage: string, pdfOnly?: boolean, bookOnly?: boolean}} options
  * @returns {{type: 'local', command: string[], environment: Record<string, string>, enabled: true, codemode: false}}
  * @example mesaMcpConfig({execPath: process.execPath, ggbBridge: '/r/ggb.json', activityGrant: grant, tutorLanguage: 'pt-BR'})
  */
-function mesaMcpConfig({execPath, ggbBridge, activityGrant, materialGrant = null, cardGrant = null, tutorLanguage, pdfOnly = false}) {
+function mesaMcpConfig({execPath, ggbBridge, activityGrant, materialGrant = null, cardGrant = null, tutorLanguage, pdfOnly = false, bookOnly = false}) {
   return {
     type: 'local',
     command: [execPath, MCP_SERVER],
@@ -50,6 +50,7 @@ function mesaMcpConfig({execPath, ggbBridge, activityGrant, materialGrant = null
       LEARNING_DESK_CARD_BRIDGE: cardGrant ? JSON.stringify(cardGrant) : '',
       LEARNING_DESK_TUTOR_LANGUAGE: tutorLanguage,
       ...(pdfOnly ? {LEARNING_DESK_PDF_ONLY: '1'} : {}),
+      ...(bookOnly ? {SUMMA_BOOK_ONLY: '1'} : {}),
     },
     enabled: true,
     /* O OpenCode 2.0.32 põe as ferramentas MCP no Code Mode por padrão: o modelo
@@ -158,21 +159,21 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
    * Serviço do chat lateral OpenCode (#74): mesmo servidor da principal,
    * descritor e pasta próprios. O MCP traz só `ler_pdf`: o lateral não publica
    * atividade nem figura. O token é próprio e não substitui o da principal.
-   * @param {{descriptor: string, record: NonNullable<ReturnType<typeof conversations.readClaudeConversation>>, id?: string}} side
+   * @param {{descriptor: string, record: NonNullable<ReturnType<typeof conversations.readClaudeConversation>>, id?: string, bookId?:string}} side
    * @returns {InstanceType<typeof NativeService>}
    */
-  function connectSide({descriptor, record, id = ''}) {
-    const {cwd, systemPrompt} = prepareOpenCodeSide(record);
+  function connectSide({descriptor, record, id = '', bookId = ''}) {
+    const {cwd, systemPrompt} = prepareOpenCodeSide(record,bookId);
     const persistence = nativePersistence({descriptor, runtime, preview: record.preview});
     /* O laudo lateral herda o escopo da sessão principal (matéria/Livre) para
        `listar_materiais`; só a conversa é a do lateral. Sem `courseId`, a
        rota `/materials` recusaria a lista como sessão trocada. */
-    const activityGrant = live.activityBridge.grant({...captureActivityScope(), conversationId: descriptor}, {engine: 'opencode'});
-    sideTokens.add(activityGrant.token);
+    const activityGrant = live.activityBridge.grant({...captureActivityScope(), conversationId: descriptor, ...(bookId?{bookId,courseId:record.courseId,freeSessionId:''}:{})}, {engine: 'opencode'});
+    if(!bookId)sideTokens.add(activityGrant.token);
     /* O cartão do lateral é roteado pelo id `sc-…`, não pelo descritor do
        motor: sem a concessão própria, o `quiz` do OpenCode caía na conversa
        principal (#74). O grant de PDF continua no descritor. */
-    const cardGrant = id
+    const cardGrant = id&&!bookId
       ? live.activityBridge.grant({...captureActivityScope(), conversationId: id}, {engine: 'opencode'})
       : activityGrant;
     if (cardGrant !== activityGrant) sideTokens.add(cardGrant.token);
@@ -181,13 +182,18 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
       systemPrompt, selection: {model: record.model || null, effort: record.effort || null}, sessionTitle: sessionTitle(),
       ...ownerSeat(), persistDelivery: persistence.persistDelivery, log, readVersion,
       onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime}),
-      mcpConfig: () => mesaMcpConfig({execPath, ggbBridge: '', activityGrant, cardGrant, tutorLanguage: live.languageHost.tutorLanguage(), pdfOnly: true}),
+      mcpConfig: () => mesaMcpConfig({execPath, ggbBridge: '', activityGrant, cardGrant, tutorLanguage: live.languageHost.tutorLanguage(), pdfOnly: !bookId, bookOnly: Boolean(bookId)}),
       mcpUnavailableNote: () => live.languageHost.tutorT('opencode.mcp.unavailableTutor'),
     });
-    return new NativeService({adapter, engine: 'opencode', uncertain: record.delivery?.status === 'uncertain', messages: record.messages || [],
+    const service=new NativeService({adapter, engine: 'opencode', uncertain: record.delivery?.status === 'uncertain', messages: record.messages || [],
       onMessages: persistence.onMessages, onSelection: persistence.onSelection,
       resolveImages: parts => attachments.resolveImageParts(parts, {runtime, descriptor}),
       lastTurn: persistence.lastTurn, onTurn: persistence.onTurn});
+    if(bookId){
+      const stop=service.stop.bind(service);
+      service.stop=()=>{live.activityBridge.revoke(activityGrant.token);return stop();};
+    }
+    return service;
   }
 
   /**

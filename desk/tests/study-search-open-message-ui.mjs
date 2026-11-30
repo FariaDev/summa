@@ -46,6 +46,8 @@ await withArtifacts('study-search-open-message', async (ctx) => {
   assert.equal(before.found, true, 'a mensagem alvo está no histórico montado');
   assert.equal(before.visible, false, 'a conversa abre no fim, com a mensagem do meio fora da vista');
 
+  await page.locator('#livros-tab').click();
+  await page.locator('#livros-shelf').waitFor({state:'visible'});
   await page.locator('#study-menu .nav-trigger').click();
   await page.locator('#study-menu #study-search-open').click();
   await page.locator('#study-search-input').fill(FOUND);
@@ -53,6 +55,7 @@ await withArtifacts('study-search-open-message', async (ctx) => {
   await page.waitForSelector('.study-search-result', {timeout: 30000});
   await page.locator('.study-search-result').filter({hasText: FOUND}).locator('.study-search-open-result').first().click();
   await page.waitForFunction(() => !document.querySelector('#study-search-dialog')?.open, undefined, {timeout: 30000});
+  await page.locator('#livros-shelf').waitFor({state:'hidden'});
 
   await pollUntil(() => foundState(page), (state) => state.visible, {timeout: 15000, what: 'a mensagem encontrada na vista'});
   await nextFrames(page, 6);

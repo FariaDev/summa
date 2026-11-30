@@ -223,7 +223,7 @@ function fakeInstallerUpdate(overrides={}){
  const calls=[];
  return {calls,fake:{
   isWindowsInstalledApp:installerUpdate.isWindowsInstalledApp,
-  prepareInstallerUpdate:async input=>{calls.push(['prepare',input.version]);return {file:'C:\\d\\setup.exe'};},
+  prepareInstallerUpdate:async input=>{calls.push(['prepare',input.version]);return {file:'C:\\d\\setup.exe',verify:async()=>{}};},
   markInstallerPending:async input=>{calls.push(['pending',input.version,input.from]);},
   clearInstallerPending:async()=>{calls.push(['clear']);},
   installerReadyFile:installerUpdate.installerReadyFile,
@@ -234,6 +234,18 @@ function fakeInstallerUpdate(overrides={}){
  }};
 }
 
+test('confere novamente os bytes assinados do instalador depois de pronto',async()=>{
+ const dir=path.join(tmp(),'installer');
+ const release=makeSignedRelease({version:'1.4.1',installer:INSTALLER});
+ const {file,verify}=await installerUpdate.prepareInstallerUpdate({
+  version:release.version,publicKey:release.publicKey,dir,fetchBuffer:release.fetchBuffer,fetchInstaller:serveInstaller(INSTALLER),
+ });
+ await verify();
+ const altered=Buffer.from(INSTALLER);altered[0]^=1;
+ fs.writeFileSync(file,altered);
+ await assert.rejects(verify,/SHA-256/);
+});
+
 test('#119: o clique no Windows instalado confere, marca, abre o instalador e fecha, sem worker',async t=>{
  const runtime=tmp();
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'1.4.1',notes:'',url:''}});
@@ -241,7 +253,11 @@ test('#119: o clique no Windows instalado confere, marca, abre o instalador e fe
  const {calls,fake}=fakeInstallerUpdate();
  let quits=0;
  const ipcMain=installerHost({runtime,fake,quit:()=>{quits++;}});
- assert.deepEqual(await ipcMain.invoke('update-apply'),{ok:true,version:'1.4.1'});
+ assert.deepEqual(await ipcMain.invoke('update-apply'),{ok:true,version:'1.4.1',ready:true});
+ assert.deepEqual(calls.map(call=>call[0]),['prepare']);
+ assert.equal(quits,0);
+ assert.equal(fs.existsSync(path.join(runtime,'update.lock')),false,'Mais tarde não retém o lock');
+ assert.deepEqual(await ipcMain.invoke('update-restart'),{ok:true,version:'1.4.1'});
  assert.deepEqual(calls.map(call=>call[0]),['prepare','pending','launch','ready']);
  assert.deepEqual(calls[1],['pending','1.4.1','1.4.0']);
  assert.equal(fs.existsSync(path.join(runtime,'update.lock')),false,'o lock não sobra para a próxima abertura');
@@ -267,13 +283,14 @@ test('#119: instalador que falha na extração desfaz a marca e não fecha o app
  const {calls,fake}=fakeInstallerUpdate({waitForInstallerReady:async()=>{throw Error('o instalador saiu com o código 2');}});
  let quits=0;
  const ipcMain=installerHost({runtime,fake,quit:()=>{quits++;}});
- await assert.rejects(ipcMain.invoke('update-apply'),/installerStart/);
+ await ipcMain.invoke('update-apply');
+ await assert.rejects(ipcMain.invoke('update-restart'),/installerStart/);
  assert.deepEqual(calls.at(-1),['clear']);
  await new Promise(resolve=>setTimeout(resolve,450));
  assert.equal(quits,0);
 });
 
-test('update-apply preserves translated installer exit errors',async()=>{
+test('update-restart preserves translated installer exit errors',async()=>{
  for(const [code,english] of [
   [2,'The installer exited with code 2; expected 0 and the ready signal.'],
   [3,'Another Summa installer is already open. Close it and try again.'],
@@ -285,7 +302,8 @@ test('update-apply preserves translated installer exit errors',async()=>{
    waitForInstallerReady:installerUpdate.waitForInstallerReady,
   });
   const ipcMain=installerHost({runtime,fake});
-  await assert.rejects(ipcMain.invoke('update-apply'),error=>{
+  await ipcMain.invoke('update-apply');
+  await assert.rejects(ipcMain.invoke('update-restart'),error=>{
    assert.equal(enText(error.message),english);
    return true;
   });
@@ -300,7 +318,8 @@ test('#119: instalador que não abre desfaz a marca e mantém o app aberto',asyn
  const {calls,fake}=fakeInstallerUpdate({launchInstaller:async()=>{throw Error('EACCES');}});
  let quits=0;
  const ipcMain=installerHost({runtime,fake,quit:()=>{quits++;}});
- await assert.rejects(ipcMain.invoke('update-apply'),/installerStart/);
+ await ipcMain.invoke('update-apply');
+ await assert.rejects(ipcMain.invoke('update-restart'),/installerStart/);
  assert.deepEqual(calls.at(-1),['clear']);
  await new Promise(resolve=>setTimeout(resolve,450));
  assert.equal(quits,0);

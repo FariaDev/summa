@@ -15,7 +15,7 @@ import escapeCore from './generated/mesaqolescape.core.js';
      dialog    qualquer <dialog open> (nativo fecha sozinho)
      palette   #command-palette visível
      menu      .nav-menu aberto e não oculto (inclui o Plano de estudo)
-     popover   contexto de estudo (Editar), Foto do celular, Mais opções da aba Livre, sessões, modelo e esforço, sessão nova e Mais opções do tutor, Mais opções e contexto do chat lateral, navegação, Mais opções e seletor de material do leitor
+     popover   contexto de estudo (Editar), Foto do celular, Mais opções da aba Livre, sessões, modelo e esforço, sessão nova e Mais opções do tutor, Mais opções e contexto do chat lateral, navegação, Mais opções e seletor de material do leitor, Sumário e Mais opções de Livros
      citation  #quote-btn visível (seleção de texto)
      search    busca do PDF aberta/ativa ou a busca da conversa aberta
      tutor     S.busy (turno aberto)
@@ -61,7 +61,7 @@ export function collectEscapeFacts(doc = globalThis.document, state = {}) {
     dialog: !!doc.querySelector('dialog[open]'),
     palette: !!doc.querySelector('#command-palette:not([hidden])'),
     menu: visible(doc, '.nav-menu.open'),
-    popover: visible(doc, '#attach-pop') || visible(doc, '#attach-pin-pop') || visible(doc, '#phone-pop') || visible(doc, '#check-note') || visible(doc, '#free-more-pop') || visible(doc, '#conversations-pop') || visible(doc, '#model-pop') || visible(doc, '#new-session-pop') || visible(doc, '#chat-more-pop') || visible(doc, '#sidechat-more-pop') || visible(doc, '#sidechat-context-pop') || visible(doc, '.pdf-nav-pop') || visible(doc, '.pdf-more-pop') || visible(doc, '.material-pop'),
+    popover: !!doc.querySelector('#update-panel:popover-open') || visible(doc, '#attach-pop') || visible(doc, '#attach-pin-pop') || visible(doc, '#phone-pop') || visible(doc, '#check-note') || visible(doc, '#free-more-pop') || visible(doc, '#conversations-pop') || visible(doc, '#model-pop') || visible(doc, '#new-session-pop') || visible(doc, '#chat-more-pop') || visible(doc, '#sidechat-more-pop') || visible(doc, '#sidechat-context-pop') || visible(doc, '.pdf-nav-pop') || visible(doc, '.pdf-more-pop') || visible(doc, '.material-pop') || visible(doc, '.livros-pop'),
     citation: visible(doc, '#quote-btn'),
     search: pdfFind || visible(doc, '#chat-find'),
     tutor: !!state?.busy,

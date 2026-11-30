@@ -10,7 +10,10 @@ import {setMenuOpen} from '../nav-menus.mjs';
 import {openRef} from '../nav-loader.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
 import {icon} from '../../icons.mjs';
-import {t} from '../ui-text.mjs';
+import {t, formatDate} from '../ui-text.mjs';
+import {draftExamPrompt} from './exam-composer.mjs';
+import {startExamRound} from './no-hints-round.mjs';
+import {isoOfDay, localDayOf} from './study-stats-range.mjs';
 import * as plan from './study-plan.mjs';
 
 /** @typedef {{id: string, action: string}} FocusTarget controle a focar depois de repintar (`data-id` + `data-action`) */
@@ -75,8 +78,11 @@ function paintTrigger() {
   menu.hidden = !planAvailable();
   const cur = plan.studyPlanSnapshot();
   const now = cur.tasks.find((task) => task.id === plan.currentTaskId(cur));
-  const label = menu.querySelector('.study-plan-now');
-  if (label) label.textContent = now ? ` ${t('plan.now', {text: now.text})}` : '';
+  const trigger = menu.querySelector('.study-plan-trigger');
+  const label = trigger?.querySelector('.study-plan-now');
+  const nowText = now ? t('plan.now', {text: now.text}) : '';
+  if (label) label.textContent = nowText ? ` ${nowText}` : '';
+  trigger?.setAttribute('data-tip', nowText || t('plan.title'));
 }
 
 /**
@@ -151,7 +157,102 @@ function renderPop() {
     make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length))),
     make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'add'}, [iconNode('plus'), t('plan.add')]),
     make('div', {class: 'study-plan-notes'}, [make('label', {class: 'study-plan-label', for: 'study-plan-notes'}, [t('plan.notes')]), notes]),
+    examSection(cur.exams ?? []),
   );
+}
+
+/** @param {plan.PlanExam[]} exams */
+function examSection(exams) {
+  const today = isoOfDay(localDayOf(new Date()));
+  const rows = exams.map(exam => examRow(exam, today));
+  const add = make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'exam-add'}, [iconNode('plus'), t('plan.exam.add')]);
+  if (exams.length >= plan.PLAN_LIMITS.exams) add.setAttribute('disabled', '');
+  return make('section', {class: 'study-plan-exams', 'aria-labelledby': 'study-plan-exams-title'}, [
+    make('h3', {id: 'study-plan-exams-title', class: 'study-plan-label'}, [t('plan.exam.title')]),
+    rows.length ? make('ul', {class: 'study-plan-exam-list'}, rows) : null,
+    add,
+  ]);
+}
+
+/** @param {plan.PlanExam} exam @param {string} today */
+function examRow(exam, today) {
+  const days = plan.examOfferDays(exam, today);
+  const date = formatDate(new Date(exam.date), {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC'});
+  return make('li', {class: 'study-plan-exam'}, [
+    make('span', {class: 'study-plan-exam-name'}, [exam.name]),
+    make('time', {datetime: exam.date}, [date]),
+    toolButton('exam-edit', 'plan.exam.edit', 'pencil', exam.id),
+    toolButton('exam-delete', 'plan.exam.delete', 'close', exam.id),
+    days === null ? null : make('div', {class: 'study-plan-actions study-plan-exam-offers'}, [
+      make('button', {type: 'button', 'data-action': 'exam-plan', 'data-id': exam.id}, [t('exam.offer.plan')]),
+      make('button', {type: 'button', 'data-action': 'exam-mock', 'data-id': exam.id}, [t('exam.offer.mock')]),
+      days <= 7 ? make('button', {type: 'button', 'data-action': 'exam-round', 'data-id': exam.id}, [t('exam.round.offer')]) : null,
+    ]),
+  ]);
+}
+
+/** @param {string} id @param {import('./exam-prompts.mjs').ExamPromptKind} kind */
+function useExamOffer(id, kind) {
+  const exam = plan.studyPlanSnapshot().exams.find(entry => entry.id === id);
+  if (!exam) return;
+  const days = plan.examOfferDays(exam, isoOfDay(localDayOf(new Date())));
+  if (days === null) return;
+  setMenuOpen(menu, false, {animate: false});
+  void draftExamPrompt(exam, days, kind);
+}
+
+/** @param {string} id */
+function editExam(id) {
+  renderPop();
+  const section = pop?.querySelector('.study-plan-exams');
+  if (!section) return;
+  const exam = plan.studyPlanSnapshot().exams.find(entry => entry.id === id);
+  const name = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-name', type: 'text', value: exam?.name ?? '', maxlength: plan.PLAN_LIMITS.examName}));
+  const date = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-date', type: 'text', value: exam?.date ?? '', placeholder: 'YYYY-MM-DD', 'aria-describedby': 'plan-exam-error'}));
+  const error = make('p', {id: 'plan-exam-error', role: 'alert', hidden: ''});
+  const actions = make('div', {class: 'study-plan-exam-buttons'}, [
+    make('button', {type: 'submit', class: 'btn-layer'}, [t('plan.exam.save')]),
+    make('button', {type: 'button', class: 'btn-layer', 'data-action': 'exam-cancel', 'data-id': id}, [t('plan.exam.cancel')]),
+  ]);
+  const form = make('form', {class: 'study-plan-exam-form'}, [
+    make('label', {for: name.id}, [t('plan.exam.name'), name]),
+    make('label', {for: date.id}, [t('plan.exam.date'), date]),
+    error, actions,
+  ]);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    saveExam(exam?.id ?? plan.newTaskId(), name, date, error);
+  });
+  section.append(form);
+  name.focus();
+}
+
+/** @param {string} id @param {HTMLInputElement} name @param {HTMLInputElement} date @param {HTMLElement} error */
+function saveExam(id, name, date, error) {
+  if (!name.value.trim()) {
+    error.textContent = t('plan.exam.nameRequired');
+    error.hidden = false;
+    name.focus();
+    return;
+  }
+  const cur = plan.studyPlanSnapshot();
+  try {
+    commitExam(plan.putExam(cur, {id, name: name.value, date: date.value}), {id, action: 'exam-edit'});
+  } catch (cause) {
+    if (!(cause instanceof RangeError)) throw cause;
+    error.textContent = t('plan.exam.invalidDate', {date: JSON.stringify(date.value)});
+    error.hidden = false;
+    date.setAttribute('aria-invalid', 'true');
+    date.focus();
+  }
+}
+
+/** @param {plan.StudyPlan} next @param {FocusTarget} focus */
+function commitExam(next, focus) {
+  plan.setStudyPlan(next);
+  save();
+  window.dispatchEvent(new Event('desk-study-plan-changed'));
+  focusControl(focus);
 }
 
 /**
@@ -273,6 +374,17 @@ function onPopClick(event) {
   const action = button.dataset.action || '';
   const id = button.dataset.id || '';
   if (action === 'add') addTaskAt('');
+  else if (action === 'exam-add' || action === 'exam-edit') editExam(id);
+  else if (action === 'exam-cancel') {
+    renderPop();
+    focusControl({id, action: id ? 'exam-edit' : 'exam-add'});
+  }
+  else if (action === 'exam-delete') commitExam(plan.removeExam(plan.studyPlanSnapshot(), id), {id: '', action: 'exam-add'});
+  else if (action === 'exam-plan' || action === 'exam-mock') useExamOffer(id, action === 'exam-plan' ? 'plan' : 'mock');
+  else if (action === 'exam-round') {
+    setMenuOpen(menu, false, {animate: false});
+    void startExamRound(id);
+  }
   else if (action === 'link') linkToOpenPdf(id);
   else if (action === 'open') openTaskPage(id);
   else if (action === 'unlink') unlinkFromPdf(id);

@@ -34,6 +34,8 @@ export const EXCEPTIONS = new Map([
   ['releaseNotes.login.grokHint', 'janela de novidades: frase inteira que explica a mudança do Pi para o OpenCode'],
   ['releaseNotes.opencode.lead', 'janela de novidades: frase inteira que explica a mudança do Pi para o OpenCode'],
   ['about.credit.chartjs', 'crédito legal (licença do Chart.js)'],
+  ['about.credit.codemirror', 'crédito legal (licença do CodeMirror)'],
+  ['about.credit.codemirrorCommands', 'crédito legal (licença do CodeMirror)'],
   ['about.credit.dompurify', 'crédito legal (licença do DOMPurify)'],
   ['about.credit.geogebra', 'crédito legal (licença do GeoGebra)'],
   ['about.credit.marked', 'crédito legal (licença do marked)'],

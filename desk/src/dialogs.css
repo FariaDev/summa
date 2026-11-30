@@ -48,6 +48,7 @@ dialog select,dialog input:is([type=text],[type=search],[type=number],[type=url]
 #image-dialog .image-body{overflow:auto;padding:0 18px 6px;min-height:0}
 #image-dialog .image-frame{width:min(100%,calc(78vh * var(--ar,1.5)));aspect-ratio:var(--ar,1.5);margin:0 auto;background:var(--mix-white);border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
 #image-dialog .image-frame img{display:block;width:100%;height:100%;object-fit:contain}
+#image-dialog .image-copy-status:not(:empty){padding:0 18px var(--space-3);color:var(--fg);font-size:var(--fs-sm);overflow-wrap:anywhere}
 #image-dialog .dialog-actions{align-items:center;min-height:52px;margin:0;padding:0 18px;border-top:1px solid var(--border);flex-shrink:0}
 #end-day-dialog form{padding:20px}
 #end-day-dialog label{display:block;font-size:var(--fs-sm);color:var(--muted);margin-top:var(--space-6)}

@@ -42,7 +42,7 @@ export function ensureActivityHost() {
  * partida quando a conversa não tem atividade.
  * @param {any} [options] opções do `initActivityHost`
  * @returns {{load: () => Promise<any>}} `load` para testes e chamadas tardias
- * @example const host = mountActivityBoot({composer: () => document.querySelector('#prompt')});
+ * @example const host = mountActivityBoot({composer: () => composerField()});
  */
 export function mountActivityBoot(options = {}) {
   activity.init(options);

@@ -28,6 +28,7 @@ const require = createRequire(import.meta.url);
 const {createStudyServices} = require('../src/study-data/services.cjs');
 const statistics = require('../src/study-data/statistics.cjs');
 const review = require('../review.cjs');
+const schedule = require('../src/study-data/review-schedule.cjs');
 
 function withServices(fn, library = []) {
   const runtime = mkdtempSync(join(tmpdir(), 'mesa-study-services-'));
@@ -63,6 +64,7 @@ withToolchain('reviewToday migra o caderno antigo e reviewGrade agenda a próxim
       const today = services.reviewToday();
       assert.equal(today.items.length, 1, 'o item do caderno vence hoje e entra na fila');
       assert.equal(today.summary.due, 1);
+      assert.equal(today.errorPattern, null);
       assert.equal(today.items[0].question, 'Limites no infinito');
       assert.equal(today.items[0].refState, 'ok', 'na biblioteca e no disco nada é acusado');
       assert.equal(readFileSync(join(runtime, 'review-schedule.json'), 'utf8').includes('Limites'), true, 'a agenda foi gravada');
@@ -80,6 +82,24 @@ withToolchain('reviewToday migra o caderno antigo e reviewGrade agenda a próxim
   } finally {
     rmSync(pdf, {force: true});
   }
+});
+
+withToolchain('reviewToday expõe o padrão de erro da matéria', () => {
+  withServices(({runtime, services}) => {
+    review.writeItems(runtime, 'A', [{...reviewItem, errorKind: 'execution'}]);
+    const {items: [entry]} = services.reviewToday();
+    const at = Date.now();
+    const today = schedule.localDay(at);
+    const store = schedule.readStore(runtime);
+    store.courses.A.items[0].history = Array.from({length: 9}, (_, i) => ({
+      day: today - i, at: at - i * 86400000, result: 'errei', kind: i < 6 ? 'execution' : 'method',
+    }));
+    schedule.writeStore(runtime, store);
+    const {all: [reread], errorPattern: {text, ...pattern}} = services.reviewToday();
+    assert.equal(reread.id, entry.id);
+    assert.deepEqual(pattern, {kind: 'execution', count: 6, total: 9});
+    assert.equal(ptText(text), 'Nos últimos 14 dias, 6 dos 9 Errei em Cálculo foram de execução.');
+  });
 });
 
 withToolchain('reviewGrade recusa resultado e id desconhecidos', () => {

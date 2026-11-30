@@ -80,7 +80,7 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
    const previous=courseStates[live.courseId]||{};
    const sessionStudies={...(previous.sessionStudies||{}),[live.session]:cleanStudy(live.state.study)};
    const sessionLayouts={...(previous.sessionLayouts||{}),[live.session]:chatState.capture({...live.state,study:cleanStudy(live.state.study)})};
-   courseStates[live.courseId]={pdfs:live.state.pdfs,materialFolders:live.state.materialFolders||{},referenceVisible:live.state.referenceVisible,chatWidth:live.state.chatWidth,calcHeight:live.state.calcHeight,pdfSplit:live.state.pdfSplit,draft:live.state.draft,study:cleanStudy(live.state.study),pdfRotations:live.state.pdfRotations||{},studyPlan:live.state.studyPlan,sessionStudies,sessionLayouts,session:live.session,sessions:courseSessions()};
+   courseStates[live.courseId]={pdfs:live.state.pdfs,materialFolders:live.state.materialFolders||{},referenceVisible:live.state.referenceVisible,chatWidth:live.state.chatWidth,calcHeight:live.state.calcHeight,pdfSplit:live.state.pdfSplit,draft:live.state.draft,study:cleanStudy(live.state.study),pdfRotations:live.state.pdfRotations||{},studyPlan:live.state.studyPlan,passivityDismissals:previous.passivityDismissals,sessionStudies,sessionLayouts,session:live.session,sessions:courseSessions()};
    ggbCache.persist(live.courseId,typeof live.state.ggbBase64==='string'?live.state.ggbBase64:'');
   }
   const payload=deskPayload();
@@ -140,7 +140,10 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
  /* Uma referência ausente continua visível: a questão e a tentativa ainda
     pertencem ao caderno, mesmo quando o PDF mudou de lugar. */
  function reviewPayload(){
-  return review.annotateVisibility(review.readItems(runtime,live.courseId),allowed);
+  const course=live.courseId===FREE_ID?[]:review.annotateVisibility(review.readItems(runtime,live.courseId),allowed);
+  const books=review.bookGroups(runtime).flatMap(group=>group.items.map(item=>({...item,
+   refState:review.bookReferenceExists(runtime,group.courseId)?'ok':'missing'})));
+  return [...course,...books];
  }
  function bookmarksPayload(){
   return bookmarks.readBookmarks(runtime,live.courseId).filter(item=>allowed.has(item.path));
@@ -172,9 +175,10 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
  function initialData(){
   const freeActive=live.courseId===FREE_ID;
   const record=freeActive?free.findWorkspace(runtime,live.freeSessionId):null;
+  const freeWorkspace=freeActive?freeWorkspacePayload(record):null;
   /* Em Livre a biblioteca é SÓ o manifesto da sessão: nada de varrer pasta de
     matéria nem herdar fontes de outro curso. */
-  const library=freeActive?((record?.materials||[]).map(material=>({name:material.name,path:material.path}))):(live.course?withPdfFolders(live.course,courseLibrary(live.course)):[]);
+  const library=freeActive?((freeWorkspace?.materials||[]).map(material=>({name:material.name,path:material.path}))):(live.course?withPdfFolders(live.course,courseLibrary(live.course)):[]);
   /* Reabertura: biblioteca volta como biblioteca; leitor fora dela volta só por
      inteiro (avulso que volta ao reabrir não vira pasta). */
   pdfGrants.reset(library.map(p=>p.path),(live.state.pdfs||[]).filter(p=>p?.path&&fs.existsSync(p.path)).map(p=>p.path));
@@ -196,7 +200,7 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
    library,state:live.state,
    course:freeActive?free.freeCourseName():(live.courses.find(c=>c.id===live.courseId)?.name||''),
    courseId:live.courseId,courses:allCourses(),
-   workspace:freeActive?freeWorkspacePayload(record):{kind:'course',id:live.courseId},
+   workspace:freeWorkspace||{kind:'course',id:live.courseId},
    pdfDraft:freeActive?null:coursePdfDraft(),
    pdfModel:lastPdfModel(),
    session:live.session,sessions:courseSessions(),...conversation,
@@ -207,7 +211,7 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
       não há matéria, então o cartão e os favoritos ficam vazios. */
    resume:freeActive?null:resumePayload(),
    bookmarks:freeActive?[]:bookmarksPayload(),
-   review:freeActive?[]:reviewPayload(),
+   review:reviewPayload(),
    config:cfg,
    preferred:freeActive?[]:(pickPdfs(library,cfg.desk.panels)||[]).map(p=>p?.path||null),
    needsSetup:needsSetup(live.config,live.courses),

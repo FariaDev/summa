@@ -9,6 +9,7 @@ import {closeTutorPops} from './tutor/tutor-header.mjs';
 import {sessionEngine} from './engine-facts.mjs';
 import {createSessionSwitch,leftBehind} from './session-switch.mjs';
 import {displayUserText} from '../text.mjs';
+import {composerText,setComposerText} from './composer/composer-field.mjs';
 
 /* Uma troca de sessão por vez (#87): dois cliques rápidos criam um destino
    só; o segundo avisa e não cria outro. */
@@ -41,18 +42,18 @@ async function newSession(options){
  /* D4=A: fila, rascunho e anexos ficam na conversa antiga; a nova começa
     vazia. Mede antes de trocar, que é quando eles ainda estão aqui. */
  const carried=request.carryFrom||null;
- const stayedBehind=carried?leftBehind({queued:queue.pendingCount(),draft:$('#prompt')?.value||'',attachments:S.attachments.length+S.pdfAttachments.length}):[];
+ const stayedBehind=carried?leftBehind({queued:queue.pendingCount(),draft:composerText()||'',attachments:S.attachments.length+S.pdfAttachments.length}):[];
  const outcome=await sessionSwitch.run(async()=>{
   try{
    clearTimeout(S.saveTimer);await window.desk.save(layoutSnapshot());
-   const data=await window.desk.newSession(carried?{engine,carryFrom:carried,mode:request.mode||'digest'}:engine);
+   const data=await window.desk.newSession(request.roundExamId?{roundExamId:request.roundExamId}:carried?{engine,carryFrom:carried,mode:request.mode||'digest'}:engine);
    S.connected=false;invalidateConnect();setLegacySession(false);
    if(data.workspace){$('#messages').replaceChildren();await loadCourse(data);}
    else fillSessions(data);
    connectionState('');
    if(!data.workspace){
     applyStudy(data.state?.study);
-    $('#prompt').value=data.state?.draft||'';
+    setComposerText(data.state?.draft||'');
     $('#messages').replaceChildren();
     /* Cache do descritor antes do connect: offline/sem login, a conversa Claude
        continua visível (nada de cair para o Pi). */
@@ -70,6 +71,7 @@ async function newSession(options){
  if(!outcome.value)return;
  if(stayedBehind.length)toast(`${t('session.started')} ${t('session.carryLeftBehind')}`);
  else toast(t('session.started'));
+ return true;
 }
 /* Continuar a conversa aberta em outro motor (#87): a sessão nova leva o
    digest da antiga e a antiga continua na lista, sem escrita. */
@@ -92,7 +94,7 @@ async function openConversation(file){
   connectionState('');
   if(!data.workspace){
    applyStudy(data.state?.study);
-   $('#prompt').value=data.state?.draft||'';
+   setComposerText(data.state?.draft||'');
    $('#messages').replaceChildren();
    if((Array.isArray(data.messages)&&data.messages.length)||data.cards?.length)showHistory(Array.isArray(data.messages)?data.messages:[],data.cards||[],data.historyIdentity);
    resetAttachments();queue.adopt(data.pending);restoreAttachments(data.pending);setResumeRecord(data.resume);

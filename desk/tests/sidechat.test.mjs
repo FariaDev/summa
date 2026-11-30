@@ -124,7 +124,7 @@ class FakeEngine {
   }
 }
 
-function harness({tag = 'geral', engine = 'opencode'} = {}) {
+function harness({tag = 'geral', engine = 'opencode', roundRefusal} = {}) {
   const runtime = newRuntime(tag);
   const state = {session: '/principal/opencode-1.json', courseId: 'Calculo I', engine};
   const allowed = new Set([PDF, PDF2]);
@@ -137,6 +137,7 @@ function harness({tag = 'geral', engine = 'opencode'} = {}) {
   const deps = {
     runtime,
     current: () => ({...state}),
+    roundRefusal,
     snapshot: ({refs}) => {
       snapshots += 1;
       const at = ++clock;
@@ -175,6 +176,18 @@ function harness({tag = 'geral', engine = 'opencode'} = {}) {
     },
   };
 }
+
+test('a rodada bloqueia o envio lateral sem iniciar o motor e só na própria sessão', async () => {
+  const lockedSession = '/principal/opencode-1.json';
+  const message = 'Sem dicas até você entregar';
+  const h = harness({roundRefusal:() => h.state.session === lockedSession ? message : ''});
+  const {id} = h.manager.open({});
+  assert.deepEqual(await h.manager.prompt({id,text:'Pode dar uma dica?'}), {sent:false,retryable:false,error:message});
+  assert.equal(h.engines.size, 0);
+  h.state.session = '/principal/opencode-2.json';
+  const other = h.manager.open({});
+  assert.equal((await h.manager.prompt({id:other.id,text:'Pode dar uma dica?'})).sent, true);
+});
 
 function waitFor(predicate, timeoutMs = 2000) {
   const start = Date.now();

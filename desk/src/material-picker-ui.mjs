@@ -41,13 +41,13 @@ export function materialFoldersSnapshot() {
  * Monta o popover de um leitor. `library` devolve a biblioteca viva
  * (`S.library`), `onPick` abre o caminho escolhido e `onFoldersChanged` avisa
  * que o estado aberto/fechado mudou (o `save()` do renderer).
- * @param {{select: HTMLSelectElement | null, label: string, library: () => MaterialEntry[],
+ * @param {{select: HTMLSelectElement | null, panelLabel: () => string, library: () => MaterialEntry[],
  *   onPick: (path: string) => void, onOpenFile: () => void, onFoldersChanged: () => void}} wiring
  * @returns {{refresh: () => void, open: () => void, close: (restoreFocus?: boolean) => void,
  *   closeOutside: (target: EventTarget | null) => void, isOpen: () => boolean} | null}
- * @example const picker = createMaterialPicker({select: panel.querySelector('.pdf-select'), label: 'Enunciado', library: () => S.library, onPick, onOpenFile, onFoldersChanged: save});
+ * @example const picker = createMaterialPicker({select: panel.querySelector('.pdf-select'), panelLabel: () => panel.label, library: () => S.library, onPick, onOpenFile, onFoldersChanged: save});
  */
-export function createMaterialPicker({select, label, library, onPick, onOpenFile, onFoldersChanged}) {
+export function createMaterialPicker({select, panelLabel, library, onPick, onOpenFile, onFoldersChanged}) {
   const panel = select?.closest('.pdf-panel');
   if (!select || !panel) return null;
   const id = ++seq;
@@ -99,6 +99,7 @@ export function createMaterialPicker({select, label, library, onPick, onOpenFile
     isOpen: () => !box.hidden,
   };
   function labels() {
+    const label = panelLabel();
     const name = t('pdf.material.aria', {label});
     box.setAttribute('aria-label', name);
     search.placeholder = t('pdf.material.search');

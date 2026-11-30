@@ -2,6 +2,7 @@ import Base
 import msg.bend as M
 import view.bend as V
 import reviewschedule.bend as R
+import errorkind.bend as K
 
 # ---------------------------------------------------------------------------
 # Caderno de revisão (pedido 6): o que o aluno guarda de uma conversa para
@@ -33,10 +34,10 @@ import reviewschedule.bend as R
 # ---------------------------------------------------------------------------
 
 type ReviewRef is Data:
-  ReviewRef{name: String, page: Nat, path: String}
+  ReviewRef{name: String, page: Nat, path: String, exercise: String}
 
 type ReviewItem is Data:
-  ReviewItem{question: String, attempt: String, difficulty: String, ref: ReviewRef}
+  ReviewItem{question: String, attempt: String, difficulty: String, ref: ReviewRef, errorKind: K.ErrorKind}
 
 # ---------- tetos (o host compara; o núcleo documenta) ----------
 
@@ -102,12 +103,12 @@ def pageFloor(+page: Nat) -> Nat:
 # ---------- item novo ----------
 
 def newRef(name: String, page: Nat, path: String) -> ReviewRef:
-  ReviewRef{fitName(name), pageFloor(page), fitPath(path)}
+  ReviewRef{fitName(name), pageFloor(page), fitPath(path), ""}
 
 def newItem(
-  question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String
+  question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String, errorKind: K.ErrorKind
 ) -> ReviewItem:
-  ReviewItem{fitQuestion(question), fitAttempt(attempt), fitDifficulty(difficulty), newRef(name, page, path)}
+  ReviewItem{fitQuestion(question), fitAttempt(attempt), fitDifficulty(difficulty), newRef(name, page, path), errorKind}
 
 # A questão é o que dá sentido ao item (o host recusa o diálogo sem ela).
 def keepQuestion.blank(blank: Bool) -> Bool:
@@ -122,25 +123,25 @@ def keepQuestion(question: String) -> Bool:
 
 def keepItem(item: ReviewItem) -> Bool:
   match item:
-    case ReviewItem{question, _, _, _}:
+    case ReviewItem{question, _, _, _, _}:
       keepQuestion(question)
 
 # Mesmo item = mesma questão no mesmo material (guardar de novo atualiza).
 def sameRef(a: ReviewRef, b: ReviewRef) -> Bool:
   match a:
-    case ReviewRef{+name, +page, +path}:
+    case ReviewRef{+name, +page, +path, +exercise}:
       match b:
-        case ReviewRef{+name2, +page2, +path2}:
+        case ReviewRef{+name2, +page2, +path2, +exercise2}:
           Bool.and(
             Bool.and(String.eq(name, name2), Nat.is_eq(page, page2)),
-            String.eq(path, path2)
+            Bool.and(String.eq(path, path2), String.eq(exercise, exercise2))
           )
 
 def sameItem(a: ReviewItem, b: ReviewItem) -> Bool:
   match a:
-    case ReviewItem{question, _, _, ref}:
+    case ReviewItem{question, _, _, ref, _}:
       match b:
-        case ReviewItem{question2, _, _, ref2}:
+        case ReviewItem{question2, _, _, ref2, _}:
           Bool.and(String.eq(question, question2), sameRef(ref, ref2))
 
 # A cauda da lista já filtrada e o casamento como parâmetro (match em valor
@@ -512,7 +513,7 @@ def refNodeFrom(+name: String, +page: Nat, +path: String, +warn: String) -> V.Vi
 # Sem caminho não há para onde abrir: a citação não aparece.
 def refNodeWhen(+ref: ReviewRef, +warn: String) -> List<&2, V.ViewNode>:
   match ref:
-    case ReviewRef{+name, +page, +path}:
+    case ReviewRef{+name, +page, +path, _}:
       V.viewWhen(Bool.not(blank(path)), refNodeFrom(name, page, path, warn))
 
 def savedNode(+saved: String) -> List<&2, V.ViewNode>:
@@ -542,11 +543,23 @@ def noteNode(+cls: String, +label: String, +text: String) -> List<&2, V.ViewNode
     ])
   )
 
-def notesNode(+attempt: String, +difficulty: String) -> List<&2, V.ViewNode>:
+def attemptLabelFor(isBook: Bool) -> String:
+  match isBook:
+    case True{}:
+      M.msg("review.bookAnswer")
+    case False{}:
+      attemptLabel()
+
+def refAttemptLabel(ref: ReviewRef) -> String:
+  match ref:
+    case ReviewRef{_, _, path, _}:
+      attemptLabelFor(String.starts_with(path, "livro:"))
+
+def notesNode(+attempt: String, +difficulty: String, +ref: ReviewRef) -> List<&2, V.ViewNode>:
   V.viewWhen(
     Bool.or(Bool.not(blank(attempt)), Bool.not(blank(difficulty))),
     V.viewEl("div", [V.attrClass("review-notes")], V.viewJoin([
-      noteNode("review-attempt", attemptLabel(), attempt),
+      noteNode("review-attempt", refAttemptLabel(ref), attempt),
       noteNode("review-trouble", difficultyLabel(), difficulty)
     ]))
   )
@@ -579,7 +592,7 @@ def reviewCard(+e: ReviewEntry) -> V.ViewNode:
         [metaRow(ref, saved, warn)],
         [V.viewEl("h3", [V.attrClass("review-question")], [V.viewText(question)])],
         warnNode(warn),
-        notesNode(attempt, difficulty),
+        notesNode(attempt, difficulty, ref),
         [cardActions(id)]
       ]))
 
@@ -671,7 +684,7 @@ def rowSrc(+name: String, +page: Nat, +path: String) -> String:
 
 def rowNode(+current: String, +e: ReviewEntry) -> V.ViewNode:
   match e:
-    case ReviewEntry{+id, +question, _, _, ReviewRef{+name, +page, +path}, +due, +when, _, _, _}:
+    case ReviewEntry{+id, +question, _, _, ReviewRef{+name, +page, +path, _}, +due, +when, _, _, _}:
       V.viewEl("button", V.attrJoin([
         [V.attrType("button")],
         [V.attrClass("review-row")],
@@ -701,13 +714,14 @@ def groupNode(+title: String, +current: String, +xs: List<&2, ReviewEntry>) -> L
     })
   )
 
-def reviewAside(+xs: List<&2, ReviewEntry>, +current: String) -> V.ViewNode:
+def reviewAside(+xs: List<&2, ReviewEntry>, +current: String, +pattern: String) -> V.ViewNode:
   V.viewEl("aside", [V.attrId("review-list"), V.attrClass("review-all"), V.attrAria("label", allTitle())], [
     V.viewEl("div", [V.attrClass("review-all-head")], [
       V.viewEl("h3", Nil{}, [V.viewText(allTitle())]),
       V.viewEl("span", [V.attrClass("review-all-count")], [V.viewText(Nat.show(countEntries(xs)))])
     ]),
     V.viewEl("div", [V.attrClass("review-all-body")], V.viewJoin([
+      V.viewWhen(Bool.not(blank(pattern)), V.viewEl("p", [V.attrClass("review-pattern")], [V.viewText(pattern)])),
       groupNode(dueGroupTitle(), current, dueEntries(xs)),
       groupNode(laterGroupTitle(), current, laterEntries(xs))
     ]))
@@ -731,18 +745,18 @@ def reviewEmpty() -> V.ViewNode:
     V.viewEl("p", [V.attrClass("review-empty")], [V.viewText(emptyBody())])
   ])
 
-def reviewBoard.full(+xs: List<&2, ReviewEntry>, +m: Maybe<&2, ReviewEntry>, +done: Nat, +grades: Bool) -> List<&2, V.ViewNode>:
-  [reviewMain.pick(m, xs, done, grades), reviewAside(xs, currentId(m))]
+def reviewBoard.full(+xs: List<&2, ReviewEntry>, +m: Maybe<&2, ReviewEntry>, +done: Nat, +grades: Bool, pattern: String) -> List<&2, V.ViewNode>:
+  [reviewMain.pick(m, xs, done, grades), reviewAside(xs, currentId(m), pattern)]
 
-def reviewBoard.pick(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool, +empty: Bool) -> List<&2, V.ViewNode>:
+def reviewBoard.pick(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool, +empty: Bool, +pattern: String) -> List<&2, V.ViewNode>:
   match empty:
     case True{}:
-      [reviewEmpty()]
+      Con{reviewEmpty(), V.viewWhen(Bool.not(blank(pattern)), reviewAside(xs, "", pattern))}
     case False{}:
-      reviewBoard.full(xs, currentEntry(xs, id), done, grades)
+      reviewBoard.full(xs, currentEntry(xs, id), done, grades, pattern)
 
-def reviewBoard(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool) -> List<&2, V.ViewNode>:
-  reviewBoard.pick(xs, id, done, grades, Nat.is_eq(countEntries(xs), 0n))
+def reviewBoard(+xs: List<&2, ReviewEntry>, +id: String, +done: Nat, +grades: Bool, pattern: String) -> List<&2, V.ViewNode>:
+  reviewBoard.pick(xs, id, done, grades, Nat.is_eq(countEntries(xs), 0n), pattern)
 
 # ---------- barra e vazio ----------
 
@@ -813,7 +827,7 @@ def refHint.if(+name: String, +page: Nat, noPath: Bool) -> String:
 
 def refHint(ref: ReviewRef) -> String:
   match ref:
-    case ReviewRef{+name, +page, +path}:
+    case ReviewRef{+name, +page, +path, _}:
       refHint.if(name, page, String.is_empty(String.trim(path)))
 
 def reviewDialogActions() -> V.ViewNode:

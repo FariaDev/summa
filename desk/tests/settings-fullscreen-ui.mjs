@@ -131,6 +131,40 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-search').fill('');
   await page.locator('#settings-tab-mesa').click();
 
+  await page.locator('#settings-tab-avisos').click();
+  await page.selectOption('#ui-language', 'en');
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  const search = page.locator('#settings-search');
+  const visibleTabs = page.locator('#settings-tabs button:visible');
+  const focusedTab = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+  await search.fill('open');
+  assert.deepEqual(await visibleTabs.allTextContents(), ['Summa features', 'Folders and programs']);
+  await page.keyboard.press('Tab');
+  assert.equal(await focusedTab(), 'settings-tab-mesa', 'Tab foca o primeiro resultado');
+  for (const [key, section] of [
+    ['ArrowDown', 'pastas'], ['ArrowDown', 'mesa'], ['ArrowUp', 'pastas'],
+    ['ArrowLeft', 'mesa'], ['ArrowRight', 'pastas'], ['Home', 'mesa'], ['End', 'pastas'],
+  ]) {
+    await page.keyboard.press(key);
+    assert.equal(await focusedTab(), `settings-tab-${section}`, `${key}: o foco vai para a seção visível`);
+    assert.equal(await page.locator(`#settings-tab-${section}`).getAttribute('aria-current'), 'page');
+  }
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Tab');
+  assert.equal(await focusedTab(), 'settings-tab-pastas', 'Tab foca o segundo resultado sem selecioná-lo');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focusedTab(), 'settings-tab-mesa', 'a seta parte da seção focada, não da seção selecionada');
+  await search.fill('Summa features');
+  assert.equal(await visibleTabs.count(), 1);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focusedTab(), 'settings-tab-mesa', 'a seta mantém o foco no único resultado');
+  await search.fill('');
+  await page.locator('#settings-tab-avisos').click();
+  await page.selectOption('#ui-language', 'pt-BR');
+  await page.waitForFunction(() => document.documentElement.lang === 'pt-BR');
+  await page.locator('#settings-tab-mesa').click();
+
   /* ---- 3. O interruptor muda o mesmo checkbox que o Salvar lê ---- */
   const switchBox = await page.locator('#cfg-desk-calculator').evaluate((el) => {
     const s = getComputedStyle(el);

@@ -13,7 +13,7 @@ const {causeArg}=require('./src/error-detail.mjs');
    `.exe`, confere com o manifesto assinado e só então o abre em silêncio. Quem
    troca os arquivos é o instalador, depois de a Summa fechar: o Windows trava o
    `electron.exe` em uso. Nada aqui depende de Node do sistema, npm ou clone. */
-const {downloadReleaseFile,fetchReleaseFile}=require('./update-download.cjs');
+const {downloadReleaseFile,fetchReleaseFile,readStagedRelease}=require('./update-download.cjs');
 /* A Summa fica aberta durante a extração (31 s na VM de teste) e só fecha quando
    a versão nova está pronta para a troca. O prazo folga para máquinas bem lentas. */
 const INSTALLER_READY_TIMEOUT_MS=20*60*1000;
@@ -34,12 +34,13 @@ function isWindowsInstalledApp({platform=process.platform,deskDir,env=process.en
 /**
  * Baixa o instalador da versão e confere tamanho e SHA-256 com o manifesto
  * assinado. Qualquer divergência apaga o download e recusa a atualização.
- * @param {{version: string, publicKey: string, dir: string, fetchBuffer?: Function, fetchInstaller?: (url: string) => Promise<Response>}} input
- * @returns {Promise<{file: string, manifest: object}>}
+ * @param {{version: string, publicKey: string, dir: string, fetchBuffer?: Function, fetchInstaller?: (url:string,signal?:AbortSignal) => Promise<Response>} & import('./update-download.cjs').ReleaseDownloadOptions} input
+ * @returns {Promise<{file:string,manifest:object,verify:()=>Promise<void>}>}
  * @example await prepareInstallerUpdate({version:'1.4.0',publicKey,dir:'C:\\dados\\update-installer'})
  */
-async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchInstaller=fetchReleaseFile}){
- const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer,needZip:false});
+async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=defaultFetchBuffer,fetchInstaller=fetchReleaseFile,signal,onProgress,onVerify}){
+ const {manifest,urls}=await signature.loadSignedRelease({version,publicKey,fetchBuffer:(url,opts)=>fetchBuffer(url,{...opts,signal}),needZip:false});
+ signal?.throwIfAborted();
  const declared=signature.assertInstallerDeclared(manifest);
  fs.rmSync(dir,{recursive:true,force:true});
  fs.mkdirSync(dir,{recursive:true});
@@ -47,9 +48,11 @@ async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=default
  const partial=`${file}.part`;
  let received;
  try{
-  const response=await fetchInstaller(urls.installer);
+  onProgress?.({received:0,declared:declared.exeBytes});
+  const response=await fetchInstaller(urls.installer,signal);
   if(!response.ok||!response.body)throw Error(`HTTP ${response.status}`);
-  received=await downloadReleaseFile({response,partial,maxBytes:declared.exeBytes});
+  received=await downloadReleaseFile({response,partial,maxBytes:declared.exeBytes,signal,onProgress});
+  await onVerify?.();
  }catch(error){
   fs.rmSync(dir,{recursive:true,force:true});
   throw Error(uiMsg('err.update.installerDownload',{version:manifest.version,error:causeArg(error)}));
@@ -60,7 +63,7 @@ async function prepareInstallerUpdate({version,publicKey,dir,fetchBuffer=default
   throw error;
  }
  fs.renameSync(partial,file);
- return {file,manifest};
+ return {file,manifest,verify:async()=>{signature.assertInstallerMatches(await readStagedRelease(file,declared.exeBytes),declared);}};
 }
 
 /**

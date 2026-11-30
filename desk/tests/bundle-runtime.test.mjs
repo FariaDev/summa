@@ -39,7 +39,7 @@ test('bundle usa Claude externo sem perder peers, codecs ou versões aninhadas',
     fs.mkdirSync(path.join(source,'src','locales'),{recursive:true});fs.writeFileSync(path.join(source,'src','locales','en.json'),'{}');
   for(const name of ['index.html','ggb.html','pdf-render.html','style.css','package.json','config.example.json','free-models.json','update-signing-key.pub','scripts/install-app.mjs'])fs.writeFileSync(path.join(source,name),'{}');
   const pkg=(rel,json,js="module.exports=true")=>{const dir=path.join(nm,rel);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({name:rel,main:'index.cjs',...json}));fs.writeFileSync(path.join(dir,'index.cjs'),js);};
-  for(const name of ['marked','katex','dompurify','chart.js'])pkg(name,{});
+  for(const name of ['marked','katex','dompurify','chart.js','@codemirror/view','@codemirror/state','@codemirror/commands'])pkg(name,{});
   const cli='@anthropic-ai/claude-agent-sdk-darwin-arm64';
   pkg('@anthropic-ai/claude-agent-sdk',{peerDependencies:{peer:'1'},optionalDependencies:{[cli]:'1',other:'1'}},"module.exports=[require('peer'),require('other')]");
   pkg('@anthropic-ai/claude-agent-sdk/node_modules/'+cli,{name:cli});
@@ -81,6 +81,11 @@ test('toda biblioteca servida às atividades entra no payload do .app (#132)',()
  const {LIB_FILES}=require('../activity-protocol.cjs');
  const modules=path.join(desk,'node_modules')+path.sep;
  for(const file of LIB_FILES.values()){
+  if(typeof file==='function'){
+   assert.ok(source.includes("'src'"),'bibliotecas construídas a partir de src entram no payload');
+   assert.equal(typeof file(),'string');
+   continue;
+  }
   assert.ok(file.startsWith(modules),`biblioteca fora de node_modules: ${file}`);
   const parts=file.slice(modules.length).split(path.sep);
   const name=parts[0].startsWith('@')?parts.slice(0,2).join('/'):parts[0];
@@ -138,7 +143,7 @@ test('installWindowsBundle: payload em resources/app igual ao do .app, com proce
   fs.mkdirSync(path.join(source,'src','locales'),{recursive:true});fs.writeFileSync(path.join(source,'src','locales','en.json'),'{}');
   for(const name of ['index.html','ggb.html','pdf-render.html','style.css','package.json','config.example.json','free-models.json','update-signing-key.pub','scripts/install-app.mjs','main.cjs'])fs.writeFileSync(path.join(source,name),'{}');
   const pkg=(rel)=>{const dir=path.join(nm,rel);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({name:rel,main:'index.cjs'}));};
-  for(const name of ['marked','katex','dompurify','pdfjs-dist','chart.js','@anthropic-ai/claude-agent-sdk'])pkg(name);
+  for(const name of ['marked','katex','dompurify','pdfjs-dist','chart.js','@codemirror/view','@codemirror/state','@codemirror/commands','@anthropic-ai/claude-agent-sdk'])pkg(name);
   fs.mkdirSync(path.join(root,'.git'),{recursive:true});
   const installDir=path.join(root,'Programs','Summa');
   const out=installWindowsBundle({desk:source,root,installDir,version:'9.8.7'});
@@ -166,7 +171,7 @@ test('installBundle: versão no Info.plist, payload, manifesto e órfãos, sem b
   fs.mkdirSync(path.join(source,'scripts'),{recursive:true});
   for(const name of ['index.html','ggb.html','pdf-render.html','style.css','package.json','config.example.json','free-models.json','update-signing-key.pub','scripts/install-app.mjs','main.cjs'])fs.writeFileSync(path.join(source,name),'{}');
   const pkg=(rel,json)=>{const dir=path.join(nm,rel);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'package.json'),JSON.stringify({name:rel,...json}));};
-  for(const name of ['marked','katex','dompurify','pdfjs-dist','chart.js'])pkg(name,{});
+  for(const name of ['marked','katex','dompurify','pdfjs-dist','chart.js','@codemirror/view','@codemirror/state','@codemirror/commands'])pkg(name,{});
   const cli='@anthropic-ai/claude-agent-sdk-darwin-arm64';
   pkg('@anthropic-ai/claude-agent-sdk',{optionalDependencies:{[cli]:'1'}});pkg(cli,{});
   fs.mkdirSync(path.join(source,'assets'),{recursive:true});

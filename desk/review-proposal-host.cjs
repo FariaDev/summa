@@ -37,6 +37,7 @@ function proposalFields(raw) {
     question,
     attempt: typeof raw.attempt === 'string' ? raw.attempt : '',
     difficulty: typeof raw.difficulty === 'string' ? raw.difficulty : '',
+    errorKind: typeof raw.errorKind === 'string' ? raw.errorKind : undefined,
   };
 }
 
@@ -44,7 +45,7 @@ function proposalFields(raw) {
 function publicItem(item) {
   if (!item) return null;
   const ref = item.ref || {};
-  return {question: item.question, attempt: item.attempt, difficulty: item.difficulty, ref: {name: ref.name, page: ref.page}};
+  return {question: item.question, attempt: item.attempt, difficulty: item.difficulty, errorKind: item.errorKind, ref: {name: ref.name, page: ref.page}};
 }
 
 /** @typedef {{courseId: string, conversationId: string, freeSessionId: string, generation: number}} ReviewScope */
@@ -119,7 +120,7 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
     const job = {resolve, scope: captured, win, timer: null, onClosed: () => cancel(id, 'window')};
     pending.set(id, job);
     win.on?.('closed', job.onClosed);
-    const payload = {id, question: fields.question, attempt: fields.attempt, difficulty: fields.difficulty};
+    const payload = {id, ...fields};
     if (!deliverTo(win, payload)) {
       settle(id, agentResult({status: 'pending', reason: 'window'}));
       return done;

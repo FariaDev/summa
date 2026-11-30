@@ -151,10 +151,10 @@ await block('chat-solto-visual-vao',async ctx=>{
  await page.locator('#sidechat-prompt').fill('teorema do chat lateral');
  await page.locator('#sidechat-prompt').press('Enter');
  await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.assistant .sidechat-body')].some(el=>el.textContent.includes('Pitágoras')),undefined,{timeout:40000});
- const tutorBefore=await page.evaluate(()=>({composer:document.querySelector('#composer').getBoundingClientRect().height,prompt:document.querySelector('#prompt').getBoundingClientRect().height}));
+ const tutorBefore=await page.evaluate(()=>({composer:document.querySelector('#composer').getBoundingClientRect().height,prompt:document.querySelector('#composer-field').getBoundingClientRect().height}));
  await detachSidechat(page,app);
  await check('composer principal estável',async()=>{
-  const tutorAfter=await page.evaluate(()=>({composer:document.querySelector('#composer').getBoundingClientRect().height,prompt:document.querySelector('#prompt').getBoundingClientRect().height}));
+  const tutorAfter=await page.evaluate(()=>({composer:document.querySelector('#composer').getBoundingClientRect().height,prompt:document.querySelector('#composer-field').getBoundingClientRect().height}));
   assert.ok(near(tutorAfter.composer,tutorBefore.composer,0.5),`composer do tutor mudou de ${tutorBefore.composer}px para ${tutorAfter.composer}px ao soltar o chat`);
   assert.ok(near(tutorAfter.prompt,tutorBefore.prompt,0.5),`campo do tutor mudou de ${tutorBefore.prompt}px para ${tutorAfter.prompt}px ao soltar o chat`);
  });

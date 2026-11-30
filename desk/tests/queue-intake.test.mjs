@@ -9,7 +9,7 @@ import {createQueueIntake} from '../src/queue/queue-intake.mjs';
 import {fakeChatSend, UNCERTAIN, REFUSED, ACCEPTED} from './fixtures/fake-chat-send.mjs';
 import {fakeHeldQueue} from './fixtures/fake-held-queue.mjs';
 
-function harness(hostOutcomes) {
+function harness(hostOutcomes, locked = false) {
   const queue = fakeHeldQueue(['guardada']);
   const fake = fakeChatSend(hostOutcomes);
   const heldWhenSent = [];
@@ -23,12 +23,21 @@ function harness(hostOutcomes) {
       return fake.send(...args);
     },
     isComposerCommand: () => false,
-    state: () => ({attachments: [], pdfAttachments: [], connected: true, busy: false, switching: false}),
+    state: () => ({attachments: [], pdfAttachments: [], connected: !locked, busy: false, switching: false}),
+    roundLocked: () => locked,
     prompt: () => null,
     connect: async () => {},
   });
   return {queue, fake, intake, heldWhenSent};
 }
+
+test('a rodada recusa localmente mesmo offline e não solta nem alimenta a fila', async () => {
+  const {queue, fake, intake} = harness([REFUSED], true);
+  await intake.submit('Pode dar uma dica?');
+  assert.equal(fake.calls[0].text, 'Pode dar uma dica?');
+  assert.deepEqual(queue.items, ['guardada']);
+  assert.equal(queue.held, true);
+});
 
 for (const [name, outcome] of [['incerto', UNCERTAIN], ['recusado', REFUSED]]) {
   test(`envio ${name} não solta a fila guardada: o item fica e "Enviar agora" continua`, async () => {

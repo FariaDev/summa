@@ -7,7 +7,7 @@
 import {cardElement, updateCard} from '../cards-view.mjs';
 
 /**
- * @param {{messages: () => HTMLElement|null, api: {answer: Function, draft: Function, dismiss: Function, conclude: Function, noteSave?: Function}, onSending?: Function,
+ * @param {{messages: () => HTMLElement|null, api: {answer: Function, draft: Function, dismiss: Function, conclude: Function, noteSave?: Function, openNote?: Function, canOpenNote?:()=>boolean}, onSending?: Function,
  *   onSettled?: Function, onFailed?: Function}} options
  * @returns {{make: (card: Record<string, any>) => HTMLElement, mount: (card: Record<string, any>) => void,
  *   update: (card: Record<string, any>) => void, reset: () => void, api: object, handle: (payload: Record<string, any>) => void}}
@@ -42,7 +42,7 @@ export function createCardBoard({messages, api, onSending = () => {}, onSettled 
     if (!payload || typeof payload !== 'object' || !payload.card?.id) return;
     if (payload.type === 'shown') { mount(payload.card); return; }
     update(payload.card);
-    if (payload.type === 'sending') onSending(payload.card);
+    if (payload.type === 'sending') onSending(payload.card, payload.passivity);
     else if (payload.type === 'update' && payload.sent === true) onSettled(payload.card, payload.streaming === true);
     else if (payload.type === 'failed') onFailed(payload.card, String(payload.error || ''));
   };

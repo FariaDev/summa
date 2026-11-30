@@ -126,6 +126,14 @@ async function assertAccentLabels(page,language){
  assert.equal(widths.length,2,`${language}: dois rótulos de acento`);
  assert.ok(boxes[1].x>=boxes[0].x+boxes[0].width,`${language}: os rótulos do acento não se sobrepõem (${JSON.stringify(boxes)})`);
  for(const label of widths)assert.ok(label.scrollWidth<=label.clientWidth,`${language}: "${label.text}" cabe inteiro (${label.scrollWidth} > ${label.clientWidth})`);
+ /* As cores eram bolinhas soltas fora da grade: agora são cartões nas mesmas
+    colunas e com a mesma largura dos cartões de idioma logo acima. */
+ const languages=page.locator('#setup-language button');
+ const columns=[await languages.nth(0).boundingBox(),await languages.nth(1).boundingBox()];
+ for(const i of [0,1]){
+  assert.ok(Math.abs(boxes[i].x-columns[i].x)<=1,`${language}: a cor ${i+1} começa na coluna do idioma (${boxes[i].x} vs ${columns[i].x})`);
+  assert.ok(Math.abs(boxes[i].width-columns[i].width)<=1,`${language}: a cor ${i+1} tem a largura do idioma (${boxes[i].width} vs ${columns[i].width})`);
+ }
 }
 
 const setupFacts=page=>page.evaluate(()=>{
@@ -169,7 +177,7 @@ const setupFacts=page=>page.evaluate(()=>{
   cardInside:cardBox.left>=0&&cardBox.right<=innerWidth+1&&cardBox.bottom<=innerHeight+1,
   hScroll:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
   deskInert:!!document.querySelector('body > main')?.inert||!!document.querySelector('body > header')?.inert,
-  prompt:{disabled:document.querySelector('#prompt').disabled},
+  prompt:{disabled:document.querySelector('#composer-field').disabled},
   tabs:[...document.querySelectorAll('#course-tabs [data-id]')].map(el=>({id:el.dataset.id,selected:el.getAttribute('aria-selected')})),
  };
 });
@@ -196,6 +204,23 @@ async function createThrough(ctx,page,name,folder){
  await clickNext(page);
  await page.waitForFunction(()=>!document.body.dataset.firstRun,undefined,{timeout:30000});
 }
+
+await withArtifacts('primeira-abertura-nome-ime',async ctx=>{
+ const {page}=await boot(ctx,scenario('first-run-name-ime'));
+ await walkTo(page,'name');
+ const cdp=await page.context().newCDPSession(page);
+ const text='数学';
+ await cdp.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length});
+ await page.keyboard.press('Enter');
+ let f=await setupFacts(page);
+ assert.equal(f.step,'name','Enter durante a composição não avança para os PDFs');
+ assert.equal(f.focusId,'first-run-name');
+ await cdp.send('Input.insertText',{text});
+ assert.equal(await page.locator('#first-run-name').inputValue(),text);
+ await page.keyboard.press('Enter');
+ f=await setupFacts(page);
+ assert.equal(f.step,'folder','Enter fora da composição avança para os PDFs');
+});
 
 /* ------------------------------------------------------------------ */
 /* A. abrir sem configuração: tela cheia, passos e tutor opcional       */

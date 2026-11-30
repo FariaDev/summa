@@ -39,7 +39,7 @@ const {invalidRequest}=require('./src/error-detail.mjs');
  *   applyCourse: (id: string) => void, initialData: () => any,
  *   rememberSession: () => void, allowedXopp: Set<string>,
  *   t: (key: string, args?: Record<string, string | number>) => string}} deps
- * @returns {{register: () => void, libraryAuthorizedChats: () => Array<Record<string, any>>, openSessionWithinNav: (file: string) => Promise<any>}}
+ * @returns {{register: (rounds?: {eligible: (id: string) => any, start: (exam: any) => void}) => void, libraryAuthorizedChats: () => Array<Record<string, any>>, openSessionWithinNav: (file: string) => Promise<any>}}
  * @example const sessionLibrary=createSessionLibraryHost({ipcMain,live,runtime,...});
  */
 function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,courseSessions,freeSessionList,freeRecordForToken,isPromotedRecord,ensureFreeNativePath,hydrateFreeRecord,createFreeSession,sessionInfo,previewFile,visibleEngines,defaultEngine,newSessionPath,sessionHandoff,withHostNav,assertIdle,persist,stopBridge,applyCourse,initialData,rememberSession,allowedXopp,t}){
@@ -89,7 +89,8 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
   live.state.study=authorizeRestoredStudy(live.state.study,allowedXopp);persist();
   return initialData();
  }
- function register(){
+ /** @param {{eligible: (id: string) => any, start: (exam: any) => void}|null} [rounds] */
+ function register(rounds=null){
   ipcMain.handle('library-chats',()=>chatLibrary.list(runtime,libraryAuthorizedChats()));
   ipcMain.handle('library-chat-update',(_e,payload)=>chatLibrary.update(runtime,payload?.id,payload?.patch,libraryAuthorizedChats()));
   ipcMain.handle('library-chat-open',async(_e,id)=>withHostNav(async()=>{
@@ -102,9 +103,10 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
    if(options.engine!=null&&!['claude','opencode'].includes(options.engine))throw Error(invalidRequest('new-session','engine',options.engine,'"claude"|"opencode"|null'));
    if(options.carryFrom!=null&&(typeof options.carryFrom!=='string'||!options.carryFrom))throw Error(invalidRequest('new-session','carryFrom',options.carryFrom,'string(1..)'));
    await assertIdle(message('err.idle.newSession'));
+   const round=options.roundExamId!=null?rounds?.eligible(options.roundExamId):null;
    /* Motor fora da vista cai no padrão (OpenCode); com passagem o motor é explícito. */
    const requested=options.engine||null, chosen=requested&&visibleEngines().includes(requested)?requested:defaultEngine();
-   const carry=sessionHandoff.carryFor(options.carryFrom,requested,options.mode||'digest');
+   const carry=sessionHandoff.carryFor(round?null:options.carryFrom,requested,options.mode||'digest');
    if(live.courseId===FREE_ID){
     /* Conversa Livre nova: workspace/vazio próprio, caminho nativo único e caminho pelo seletor. */
     persist();stopBridge();createFreeSession(chosen,carry);
@@ -112,7 +114,9 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
     return initialData();
    }
    persist();rememberSession();stopBridge();
-   live.session=newSessionPath(live.courseId,chosen,carry);live.lastContextKey='';live.state={...live.state,draft:'',study:{title:'',xopp:''}};persist();return initialData();
+   live.session=newSessionPath(live.courseId,chosen,carry);live.lastContextKey='';live.state={...live.state,draft:'',study:{title:'',xopp:''}};
+   if(round)rounds?.start(round);
+   persist();return initialData();
   }));
   ipcMain.handle('open-session',async(_e,file)=>withHostNav(()=>openSessionWithinNav(file)));
  }

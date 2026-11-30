@@ -15,17 +15,25 @@ export const REVIEW_DESCRIPTION = [
   'Wait for this result and do not repeat the proposal in the same turn.',
 ].join(' ')
 
+import kindCore from '../../generated/errorkind.core.js';
+
+export const REVIEW_KIND_TAGS = [];
+for (let kinds = kindCore.kindsOrder(); kinds.$ === 'Con'; kinds = kinds.tail) {
+  REVIEW_KIND_TAGS.push(kindCore.kindTag(kinds.head));
+}
+
 /* Campos (`tool-fields.mjs` monta o zod do Claude, o TypeBox do Pi e o JSON Schema do OpenCode). */
 export const REVIEW_FIELDS = {
   question: {type: 'string', min: 1, max: 400, trim: true, description: 'The question, in the wording the student should be able to redo.'},
   attempt: {type: 'string', max: 400, optional: true, trim: true, description: 'What the student tried, if they showed it.'},
   difficulty: {type: 'string', max: 240, optional: true, trim: true, description: 'Where they got stuck, or the concept that was missing.'},
+  errorKind: {type: 'enum', values: REVIEW_KIND_TAGS, optional: true, description: 'The error type: concept (misunderstood the idea), method (wrong approach), execution (algebra, sign or calculation), reading (misread the question), recall (forgot a formula or definition), or none (no clear type).'},
 }
 
 /**
  * O texto que volta ao tutor. Aprovado e editado trazem a versão final, com a
  * referência só como nome e página — o caminho do arquivo fica no caderno.
- * @param {{status?: string, reason?: string, item?: {question?: string, attempt?: string, difficulty?: string, ref?: {name?: string, page?: number, path?: string}}}} result
+ * @param {{status?: string, reason?: string, item?: {question?: string, attempt?: string, difficulty?: string, errorKind?: string, ref?: {name?: string, page?: number, path?: string}}}} result
  * @returns {string}
  * @example proposalText({status: 'busy'}).includes('diálogo') // true
  */
@@ -42,6 +50,7 @@ function savedText(status, item) {
   const lines = [verb, `Questão: ${item.question || ''}`]
   if (item.attempt) lines.push(`Tentativa: ${item.attempt}`)
   if (item.difficulty) lines.push(`Dificuldade: ${item.difficulty}`)
+  if (item.errorKind) lines.push(`errorKind: ${item.errorKind}`)
   const ref = item.ref || {}
   if (ref.name) lines.push(`Referência: ${ref.name}, p. ${ref.page || 1}`)
   return lines.join('\n')

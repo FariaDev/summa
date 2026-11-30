@@ -3,6 +3,7 @@ import ../msg.bend as M
 import ../review.bend as N
 import ../view.bend as V
 import ../reviewschedule.bend as R
+import ../errorkind.bend as K
 
 # ---------------------------------------------------------------------------
 # Contrato do caderno de revisão. Prefixo `review_`.
@@ -37,7 +38,7 @@ def firstQuestion(xs: List<&2, N.ReviewItem>) -> String:
       ""
     case Con{h, t}:
       match h:
-        case N.ReviewItem{q, _, _, _}:
+        case N.ReviewItem{q, _, _, _, _}:
           q
 
 def secondQuestion(xs: List<&2, N.ReviewItem>) -> String:
@@ -53,23 +54,25 @@ def itemHere() -> N.ReviewItem:
     "Limites no infinito",
     "dividi por x²",
     "não vi a fatoração",
-    N.ReviewRef{"Limites.pdf", 3n, "/p/Limites.pdf"}
+    N.ReviewRef{"Limites.pdf", 3n, "/p/Limites.pdf", ""},
+    K.KindMethod{}
   }
 
 # O item magro: só a questão.
 def itemThin() -> N.ReviewItem:
-  N.ReviewItem{"Derivadas", "", "", N.ReviewRef{"", 0n, ""}}
+  N.ReviewItem{"Derivadas", "", "", N.ReviewRef{"", 0n, "", ""}, K.KindNone{}}
 
 # O item sem questão (o host recusa guardar assim).
 def itemBlank() -> N.ReviewItem:
-  N.ReviewItem{"   ", "", "", N.ReviewRef{"", 0n, ""}}
+  N.ReviewItem{"   ", "", "", N.ReviewRef{"", 0n, "", ""}, K.KindNone{}}
 
 def itemOther() -> N.ReviewItem:
   N.ReviewItem{
     "Continuidade",
     "tentei o limite",
     "",
-    N.ReviewRef{"Limites.pdf", 7n, "/p/Limites.pdf"}
+    N.ReviewRef{"Limites.pdf", 7n, "/p/Limites.pdf", ""},
+    K.KindNone{}
   }
 
 # Mesma questão, outro material.
@@ -78,14 +81,15 @@ def itemElsewhere() -> N.ReviewItem:
     "Limites no infinito",
     "",
     "",
-    N.ReviewRef{"Limites.pdf", 3n, "/p/Outro.pdf"}
+    N.ReviewRef{"Limites.pdf", 3n, "/p/Outro.pdf", ""},
+    K.KindNone{}
   }
 
 def itemsTwo() -> List<&2, N.ReviewItem>:
   [itemHere(), itemOther()]
 
 def itemHereRef() -> N.ReviewRef:
-  N.ReviewRef{"Limites.pdf", 3n, "/p/Limites.pdf"}
+  N.ReviewRef{"Limites.pdf", 3n, "/p/Limites.pdf", ""}
 
 def dialogHere() -> List<&2, V.ViewNode>:
   N.reviewDialogChildren("limites", "dividi", "travei", N.refHint(itemHereRef()))
@@ -146,11 +150,17 @@ law review_keep_item_uses_question:
 law review_same_item_same:
   {V.boolStr(N.sameItem(itemHere(), itemHere())) == "true" : String}
 
+law review_identity_ignores_kind:
+  {N.sameItem(itemHere(), N.newItem("Limites no infinito", "dividi por x²", "não vi a fatoração", "Limites.pdf", 3n, "/p/Limites.pdf", K.KindExecution{})) == True{} : Bool}
+
 law review_same_item_other:
   {V.boolStr(N.sameItem(itemHere(), itemOther())) == "false" : String}
 
 law review_same_item_other_ref:
   {V.boolStr(N.sameItem(itemHere(), itemElsewhere())) == "false" : String}
+
+law review_different_exercises_same_page:
+  {N.sameRef(N.ReviewRef{"Livro", 2n, "livro:id", "2:1"}, N.ReviewRef{"Livro", 2n, "livro:id", "2:5"}) == False{} : Bool}
 
 law review_add_item_first:
   {firstQuestion(N.addItem(itemsTwo(), itemOther())) == "Continuidade" : String}
@@ -207,7 +217,7 @@ law review_ref_hint_line:
   {N.refHint(itemHereRef()) == M.msg2("review.refHint.named", "name", "Limites.pdf", "page", "3") : String}
 
 law review_ref_hint_none:
-  {N.refHint(N.ReviewRef{"", 0n, ""}) == M.msg("review.refHint.none") : String}
+  {N.refHint(N.ReviewRef{"", 0n, "", ""}) == M.msg("review.refHint.none") : String}
 
 # ---------- os itens da tela (fatos já resolvidos pelo host) ----------
 
@@ -215,10 +225,10 @@ def entryA() -> N.ReviewEntry:
   N.ReviewEntry{"a1", "Limites no infinito", "dividi por x²", "não vi a fatoração", itemHereRef(), True{}, M.msg("review.when.today"), "9 out", 3n, ""}
 
 def entryB() -> N.ReviewEntry:
-  N.ReviewEntry{"b2", "Continuidade", "", "", N.ReviewRef{"Limites.pdf", 7n, "/p/Limites.pdf"}, True{}, M.msg("review.when.today"), "10 out", 1n, ""}
+  N.ReviewEntry{"b2", "Continuidade", "", "", N.ReviewRef{"Limites.pdf", 7n, "/p/Limites.pdf", ""}, True{}, M.msg("review.when.today"), "10 out", 1n, ""}
 
 def entryC() -> N.ReviewEntry:
-  N.ReviewEntry{"c3", "Derivadas", "", "", N.ReviewRef{"", 0n, ""}, False{}, M.msg1("review.when.inDays", "count", "4"), "", 4n, ""}
+  N.ReviewEntry{"c3", "Derivadas", "", "", N.ReviewRef{"", 0n, "", ""}, False{}, M.msg1("review.when.inDays", "count", "4"), "", 4n, ""}
 
 def entryWarn() -> N.ReviewEntry:
   N.ReviewEntry{"w4", "Integrais", "", "", itemHereRef(), True{}, M.msg("review.when.today"), "", 0n, M.msg("review.warn.missing")}
@@ -230,10 +240,10 @@ def entriesLater() -> List<&2, N.ReviewEntry>:
   [entryC()]
 
 def boardAll() -> List<&2, V.ViewNode>:
-  N.reviewBoard(entriesAll(), "b2", 1n, True{})
+  N.reviewBoard(entriesAll(), "b2", 1n, True{}, "")
 
 def boardNoGrades() -> List<&2, V.ViewNode>:
-  N.reviewBoard(entriesAll(), "", 0n, False{})
+  N.reviewBoard(entriesAll(), "", 0n, False{}, "")
 
 def mainAll() -> V.ViewNode:
   first(boardAll())
@@ -348,10 +358,10 @@ law review_grade_button_id:
 # ---------- a tela ----------
 
 law review_board_empty_one_block:
-  {List.length(&2, V.ViewNode, N.reviewBoard(Nil{}, "", 0n, False{})) == 1n : Nat}
+  {List.length(&2, V.ViewNode, N.reviewBoard(Nil{}, "", 0n, False{}, "")) == 1n : Nat}
 
 law review_board_empty_class:
-  {V.attrGet(V.attrsOf(first(N.reviewBoard(Nil{}, "", 0n, False{}))), "class") == Some{"review-empty-block"} : Maybe<&2, String>}
+  {V.attrGet(V.attrsOf(first(N.reviewBoard(Nil{}, "", 0n, False{}, ""))), "class") == Some{"review-empty-block"} : Maybe<&2, String>}
 
 law review_board_two_columns:
   {List.length(&2, V.ViewNode, boardAll()) == 2n : Nat}
@@ -408,7 +418,7 @@ law review_aside_groups:
 
 # Só o que vence hoje: um grupo.
 law review_aside_one_group:
-  {List.length(&2, V.ViewNode, V.kidsOf(kidAt(V.kidsOf(N.reviewAside(entriesLater(), "c3")), 1n))) == 1n : Nat}
+  {List.length(&2, V.ViewNode, V.kidsOf(kidAt(V.kidsOf(N.reviewAside(entriesLater(), "c3", "")), 1n))) == 1n : Nat}
 
 law review_aside_group_title:
   {V.textOf(first(V.kidsOf(first(V.kidsOf(first(V.kidsOf(kidAt(V.kidsOf(asideAll()), 1n)))))))) == M.msg("review.group.due") : String}

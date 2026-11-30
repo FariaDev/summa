@@ -62,12 +62,12 @@ const isNative = (engine) => conversations.NATIVE_ENGINES.includes(engine);
  *   revokeCardGrant?: ((grant: {token: string}) => void) | null, now?: () => number,
  *   validateImages?: ((images: unknown) => Record<string, any>[]) | null,
  *   notebookNote?: ((notebooks: unknown) => string) | null,
- *   imageOnlyText?: (() => string) | null}} options
+ *   imageOnlyText?: (() => string) | null, roundRefusal?: () => string}} options
  *   `validateImages` mede e encolhe os anexos de imagem (o mesmo `promptImages` do tutor);
  *   `notebookNote` confere os cadernos anexados e devolve o bloco escondido que o motor lê (lança se algum não é conhecido);
  *   `imageOnlyText` dá a frase padrão que o motor lê quando a pessoa manda só imagem (#109).
  */
-function createSideChatManager({runtime, current, snapshot, validPdf, createEngine, emit, log, revokeCardGrant = null, now = Date.now, validateImages = null, notebookNote = null, imageOnlyText = null} = /** @type {any} */ ({})) {
+function createSideChatManager({runtime, current, snapshot, validPdf, createEngine, emit, log, revokeCardGrant = null, now = Date.now, validateImages = null, notebookNote = null, imageOnlyText = null, roundRefusal = () => ''} = /** @type {any} */ ({})) {
   if (typeof runtime !== 'string' || !runtime) fail('runtime obrigatório para o chat lateral.');
   if (typeof current !== 'function') fail('current() obrigatório para o chat lateral.');
   if (typeof snapshot !== 'function') fail('snapshot() obrigatório para o chat lateral.');
@@ -499,6 +499,8 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
     async prompt(input = {}) {
       if (!isPlainObject(input)) fail('Pedido inválido.');
       const entry = resolve(input);
+      const refusal = roundRefusal();
+      if (refusal) return {sent: false, retryable: false, error: refusal};
       const descriptor = entry.descriptor;
       /* Anexos da bandeja (imagens e cadernos): conferidos antes de qualquer escrita. */
       const images = attachedImages(input.images);

@@ -91,8 +91,8 @@ await withArtifacts('free-study-ui',async ctx=>{
  assert.equal(await page.locator('#free-title').inputValue(),'Sessão sintética','título da sessão no campo');
  assert.equal(await page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return S.workspace.kind;}),'free','loadCourse hidrata o workspace livre');
  assert.equal(await page.locator('#course-tabs button[data-id="mesa-free"]').count(),1,'evento de loadCourse publica as abas');
- assert.equal(await page.locator('#free-materials').isDisabled(),true,'sem materiais o seletor fica desabilitado');
- assert.match(await page.locator('#free-materials option').first().textContent(),/Nenhum material/);
+ assert.equal(await page.locator('#quadro-tabs').isHidden(),true,'sem materiais não há trilho de abas');
+ assert.equal(await page.locator('#quadro-tabs [role="tab"]').count(),0);
  assert.equal(await page.locator('#references').evaluate(el=>el.classList.contains('free-empty')),true,'sem PDF a sessão entra no vazio');
  assert.equal(await page.locator('#free-empty').isVisible(),true,'texto orientado visível');
  /* Vazio em linha (#90, polimento): pergunta e os três caminhos, sem cartões. */
@@ -113,6 +113,17 @@ await withArtifacts('free-study-ui',async ctx=>{
  const emptySidebar=await page.locator('#sidebar').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(emptySidebar>=320,`no vazio a conversa ocupa espaço útil (${emptySidebar}px)`);
 
+ /* O Caderno e o GeoGebra abertos da Livre vazia cobrem o vazio: a pergunta e
+    os três caminhos não aparecem por baixo deles (achado do scouting). */
+ for(const [label,tab,surface] of [['Caderno','#review-tab','#review-view'],['GeoGebra','#course-tabs .ggb-tab','#ggb-bar']]){
+  await page.locator(tab).click();
+  await page.waitForSelector(`${surface}:not([hidden])`);
+  assert.equal(await page.locator('#free-empty').isHidden(),true,`${label} aberto da Livre esconde o vazio`);
+  await page.locator('#course-tabs button[data-id="mesa-free"]').click();
+  await page.waitForSelector(`${surface}`,{state:'hidden'});
+  assert.equal(await page.locator('#free-empty').isVisible(),true,`de volta à Livre depois do ${label}, o vazio volta`);
+ }
+
  /* ---------- abrir PDF pela ponte do contrato ---------- */
  await page.evaluate(pdf=>{
   window.deskFreeBridge={
@@ -132,8 +143,8 @@ await withArtifacts('free-study-ui',async ctx=>{
   return references.classList.contains('workspace-free')&&!references.classList.contains('free-empty');
  },undefined,{timeout:20000});
  assert.equal(await page.evaluate(()=>window.__freeCalls.filter(call=>call.api==='freeOpenPdf').length),1,'freeOpenPdf chamado uma vez');
- assert.equal(await page.locator('#free-materials').isEnabled(),true,'material listado habilita o seletor');
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#free-materials option')].map(option=>option.textContent)),['Abrir um material…','sessao-sintetica.pdf']);
+ assert.equal(await page.locator('#quadro-tabs').isVisible(),true,'material listado aparece no Quadro');
+ assert.deepEqual(await page.locator('#quadro-tabs [role="tab"]').allTextContents(),['sessao-sintetica.pdf']);
  assert.equal(await page.locator('#free-empty').isHidden(),true,'PDF aberto sai do vazio');
  /* Largura útil: o leitor saiu do `display:none` do vazio e precisa renderizar na
     largura real da coluna (o observador de tamanho re-renderiza). */
@@ -143,9 +154,8 @@ await withArtifacts('free-study-ui',async ctx=>{
  },undefined,{timeout:30000});
  const pageWidth=await page.evaluate(()=>document.querySelector('#pdf-grid .pdf-page[data-rendered]').getBoundingClientRect().width);
  assert.ok(pageWidth>100,`página do PDF com largura útil (${pageWidth}px)`);
- /* Selecionar o material no cabeçalho reusa o leitor normal (mesmo caminho do
-    "Abrir um material…"). */
- await page.selectOption('#free-materials',pdfPath);
+ /* A aba do Quadro aponta para o mesmo PDF no leitor normal. */
+ await page.getByRole('tab',{name:'sessao-sintetica.pdf'}).click();
  await page.waitForFunction(p=>document.querySelector('#pdf-grid .pdf-select')?.value===p,pdfPath,{timeout:10000});
 
  /* Payload sem histórico é uma atualização parcial da conversa Pi; uma
@@ -253,7 +263,10 @@ await withArtifacts('free-study-ui',async ctx=>{
  },pdfPath);
  await page.locator('#free-pdf-save').click();
  await page.waitForFunction(()=>!document.querySelector('#free-pdf-dialog').open,undefined,{timeout:20000});
- await page.waitForFunction(()=>[...document.querySelectorAll('#free-materials option')].some(option=>option.textContent==='Resumo sintético'));
+ await page.getByRole('tab',{name:'Resumo sintético'}).waitFor();
+ await freeMenuClick(page,'#free-add-material');
+ assert.equal(await page.locator('#free-add-pdf').inputValue(),'m1','Adicionar à matéria começa pelo PDF da aba ativa');
+ await page.keyboard.press('Escape');
  const saved=await page.evaluate(()=>window.__freeCalls.find(call=>call.api==='freeSaveMaterial'));
  assert.equal(saved.payload.title,'Resumo sintético','título enviado ao host');
  assert.match(saved.payload.markdown,/x\^2\+1/,'Markdown/LaTeX cru enviado sem serializar o DOM');
@@ -425,7 +438,7 @@ await withArtifacts('free-study-ui',async ctx=>{
  assert.doesNotMatch(await page.locator('#messages').textContent(),/Histórico da sessão A/);
  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--chat').trim()),'505px','resultado atrasado não reaplica medidas de layout');
  assert.deepEqual(await page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return S.library;}),[],'biblioteca da sessão A não vaza para B');
- assert.equal(await page.locator('#free-materials').isDisabled(),true,'sessão B sem materiais mantém o seletor vazio');
+ assert.equal(await page.locator('#quadro-tabs').isHidden(),true,'sessão B sem materiais não mostra abas');
  assert.equal(await page.locator('#free-pdf-dialog').evaluate(dialog=>dialog.open),false,'diálogo de salvar continua fechado');
 
  /* ---------- epoch: carga anterior não reaplica medidas depois da carga nova ---------- */

@@ -87,18 +87,32 @@ function samePlace(a,b,platform){
 /**
  * O registro que manda esta cópia abrir o app instalado, ou null para abrir normal.
  * Nunca redireciona o próprio app instalado, outro checkout que divide o runtime,
- * os testes (sem `SUMMA_REDIRECT_IN_TEST=1`) nem quem pediu `SUMMA_NO_REDIRECT=1`.
+ * os testes (sem `SUMMA_REDIRECT_IN_TEST=1`), o `npm start` nem quem pediu `SUMMA_NO_REDIRECT=1`.
  * @param {{runtime:string,deskDir:string,testMode:boolean,platform?:string,env?:NodeJS.ProcessEnv}} input
  * @returns {InstalledAppRecord|null}
  * @example redirectRecord({runtime,deskDir:__dirname,testMode:false})?.path // '/Applications/Summa.app'
  */
 function redirectRecord({runtime,deskDir,testMode,platform=process.platform,env=process.env}){
  if(env.SUMMA_NO_REDIRECT==='1')return null;
+ /* Quem digita `npm start` no clone quer rodar o código, não o app instalado (#196).
+    Os atalhos (Summa.app, .lnk, .desktop) abrem o Electron direto, sem o npm. */
+ if(env.npm_lifecycle_event==='start')return null;
  if(testMode&&env.SUMMA_REDIRECT_IN_TEST!=='1')return null;
  if(isReleaseInstall({deskDir,platform,env}))return null;
+ return replacedCopyRecord({runtime,root:installRoot(deskDir),platform});
+}
+
+/**
+ * O registro da troca, se ela substituiu a cópia em `root` e o app instalado
+ * ainda existe. O `npm run install-app` usa para não recriar o alias (#196).
+ * @param {{runtime:string,root:string,platform?:string}} input
+ * @returns {InstalledAppRecord|null}
+ * @example replacedCopyRecord({runtime,root:'/Users/ana/summa'})?.path // '/Applications/Summa.app'
+ */
+function replacedCopyRecord({runtime,root,platform=process.platform}){
  const record=readInstalledApp(runtime);
  if(!record||!fs.existsSync(record.path))return null;
- return samePlace(record.from,installRoot(deskDir),platform)?record:null;
+ return samePlace(record.from,root,platform)?record:null;
 }
 
 /**
@@ -147,4 +161,4 @@ function takeSwitchNote({runtime,deskDir,platform=process.platform,env=process.e
  return true;
 }
 
-module.exports={installedAppFile,installedAppPath,recordInstalledApp,readInstalledApp,isReleaseInstall,redirectRecord,launchInstalledApp,redirectToInstalledApp,takeSwitchNote};
+module.exports={installedAppFile,installedAppPath,recordInstalledApp,readInstalledApp,isReleaseInstall,redirectRecord,replacedCopyRecord,launchInstalledApp,redirectToInstalledApp,takeSwitchNote};
