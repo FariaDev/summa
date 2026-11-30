@@ -5,7 +5,7 @@ import {build,renderChildren} from '../view-host.mjs';
 import {assetLocalPath} from '../markdown.mjs';
 import {renderImageChrome} from '../dialogs.mjs';
 import {message} from '../i18n.mjs';
-import {t} from '../ui-text.mjs';
+import {applyStaticText,t} from '../ui-text.mjs';
 import {copiedMark,flashMark} from '../icon-motion.mjs';
 
 /* Imagens geradas, cópia e pré-visualização (extraído de chat.mjs, #29). */
@@ -68,7 +68,7 @@ async function copyImageElement(img){
  const src=img?.src||'';
  if(!src)throw Error(message('image.unavailable'));
  const png=src.startsWith('data:image/png')?Promise.resolve(dataUrlToBlob(src)):toPngBlob(src);
- await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+ await img.ownerDocument.defaultView.navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
 }
 export function wrapCopy(img){
  if(img.closest('.img-wrap'))return img;
@@ -81,19 +81,72 @@ export function wrapCopy(img){
  wrap.append(copy);
  return wrap;
 }
-export function openImageDialog(file,source,alt){
- if(!source||$('#image-dialog').open)return;
- $('#image-preview').src=source;
- $('#image-preview').alt=alt||t('dialogs.image.fallback');
- renderImageChrome({file:file||'',hasFile:!!file},imageDialogHandlers);
- $('#image-dialog').showModal();
+function imageDialogFor(doc){
+ const existing=/** @type {HTMLDialogElement|null} */ (doc.getElementById('image-dialog'));
+ if(existing)return existing;
+ const dialog=doc.importNode($('#image-dialog'),true);
+ dialog.removeAttribute('open');
+ clearImagePreview(dialog);
+ bindImagePreview(dialog);
+ doc.body.append(dialog);
+ return dialog;
 }
-const imageDialogHandlers={
- ImageCopy:async()=>{try{await copyImageElement($('#image-preview'));toast(message('toast.imageCopied'));}catch(e){toast(e.message);}},
- ImageOpen:()=>{const file=$('#image-dialog').dataset.path;if(!file)return;window.desk.openImage(file).catch(e=>toast(e.message));},
-};
-/* Os cliques delegados em #messages e o close do #image-dialog entram na mesma
-   posição em que o chat sempre os registrou: o chat chama esta função. */
+
+/**
+ * Abre a prévia no documento que recebeu a ação, inclusive na janela do lateral.
+ * @param {string} file caminho opcional para abrir a imagem fora da Mesa
+ * @param {string} source URL da imagem
+ * @param {string} alt descrição da imagem
+ * @param {Document} [doc] documento da janela de origem
+ * @example openImageDialog('', thumbnail.src, thumbnail.alt, thumbnail.ownerDocument)
+ */
+export function openImageDialog(file,source,alt,doc=document){
+ if(!source)return;
+ const dialog=imageDialogFor(doc);
+ if(dialog.open)return;
+ if(doc!==document)applyStaticText(dialog);
+ const preview=/** @type {HTMLImageElement} */ (dialog.querySelector('#image-preview'));
+ preview.src=source;
+ preview.alt=alt||t('dialogs.image.fallback');
+ renderImageChrome({file:file||'',hasFile:!!file},{
+  ImageCopy:async()=>{try{await copyImageElement(preview);toast(message('toast.imageCopied'));}catch(e){toast(e.message);}},
+  ImageOpen:()=>{if(file)window.desk.openImage(file).catch(e=>toast(e.message));}
+ },dialog);
+ dialog.showModal();
+}
+
+/**
+ * Faz da miniatura (inclusive de caderno) um botão separado de Remover.
+ * @param {HTMLElement} tray bandeja recém-renderizada
+ * @example addAttachmentPreviews(document.querySelector('#attachments'))
+ */
+export function addAttachmentPreviews(tray){
+ for(const img of tray.querySelectorAll(':scope > .attachment > img')){
+  const image=/** @type {HTMLImageElement} */ (img);
+  const button=image.ownerDocument.createElement('button');
+  button.type='button';
+  button.className='attachment-preview';
+  button.setAttribute('aria-label',t('attach.preview',{image:image.alt||t('attach.altImage')}));
+  button.setAttribute('aria-haspopup','dialog');
+  button.addEventListener('click',()=>openImageDialog('',image.src,image.alt,image.ownerDocument));
+  image.replaceWith(button);
+  button.append(image);
+ }
+}
+
+function clearImagePreview(dialog){
+ const preview=dialog.querySelector('#image-preview');
+ preview.removeAttribute('src');
+ preview.parentElement.style.removeProperty('--ar');
+}
+
+function bindImagePreview(dialog){
+ /* A caixa toma a proporção da imagem ao carregar (#52). */
+ const preview=dialog.querySelector('#image-preview'),frame=preview.parentElement;
+ preview.addEventListener('load',()=>{if(preview.naturalWidth>0&&preview.naturalHeight>0)frame.style.setProperty('--ar',(preview.naturalWidth/preview.naturalHeight).toFixed(4));});
+ dialog.addEventListener('close',()=>{if(!dialog.open)clearImagePreview(dialog);});
+}
+
 export function installAssetListeners(){
  $('#messages').addEventListener('click',async e=>{const button=e.target.closest?.('.code-copy');
   if(!button)return;
@@ -103,9 +156,5 @@ export function installAssetListeners(){
   try{await navigator.clipboard.writeText(pre.textContent);
    flashMark(button,copiedMark(),'',{ms:1500});}catch(err){toast(err.message);}});
  $('#messages').addEventListener('click',e=>{const img=e.target.closest?.('img.plot,img.shot');if(img)openImageDialog(img.dataset.path||'',img.src,img.alt);});
- /* A caixa da imagem toma a proporção dela ao carregar (#52); quem põe o `src`
-    (o chat, o diálogo do tutor) não precisa saber. */
- const preview=$('#image-preview'),frame=preview.parentElement;
- preview.addEventListener('load',()=>{if(preview.naturalWidth>0&&preview.naturalHeight>0)frame.style.setProperty('--ar',(preview.naturalWidth/preview.naturalHeight).toFixed(4));});
- $('#image-dialog').addEventListener('close',()=>{preview.removeAttribute('src');frame.style.removeProperty('--ar');});
+ bindImagePreview($('#image-dialog'));
 }

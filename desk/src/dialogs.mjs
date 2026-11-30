@@ -251,11 +251,10 @@ export function renderPiDialog({title = '', message = '', field = null} = {}, {i
 /* `#image-dialog`: título pelo nome do arquivo, ações e o caminho no `dataset`
    (o mesmo `#image-dialog` + `#image-preview.src` do chat). Copiar/abrir
    continuam handlers de quem chama (clipboard/Preview são do host). */
-/** @param {{file?: string, hasFile?: boolean}} [chrome] @param {Record<string, Function>} [handlers] */
-export function renderImageChrome({file = '', hasFile} = {}, handlers = {}) {
-  const dialog = $('#image-dialog');
-  const title = $('#image-title');
-  const actions = $('#image-dialog .dialog-actions');
+/** @param {{file?: string, hasFile?: boolean}} [chrome] @param {Record<string, Function>} [handlers] @param {HTMLDialogElement|null} [dialog] */
+export function renderImageChrome({file = '', hasFile} = {}, handlers = {}, dialog = /** @type {HTMLDialogElement|null} */ ($('#image-dialog'))) {
+  const title = dialog?.querySelector('#image-title');
+  const actions = dialog?.querySelector('.dialog-actions');
   const path = String(file ?? '');
   if (title) renderInto(title, dialogsCore.imageTitleNode(path));
   if (actions) renderChildren(actions, dialogsCore.imageActions(hasFile ?? !!path), handlers);

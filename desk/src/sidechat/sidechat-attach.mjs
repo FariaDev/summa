@@ -5,7 +5,7 @@ import {icon} from '../../icons.mjs';
 import attachview from '../generated/attachview.core.js';
 import conferirCore from '../generated/conferir.core.js';
 import {renderChildren} from '../view-host.mjs';
-import {bendList,openImageDialog} from '../chat/chat-assets.mjs';
+import {addAttachmentPreviews,bendList} from '../chat/chat-assets.mjs';
 import {imageFacts} from '../attach-image-facts.mjs';
 import {h} from './sidechat-message-view.mjs';
 import {notebookCardOf, notebookSendFacts} from '../ambitus-page.mjs';
@@ -93,6 +93,7 @@ export function bindSidechatAttach(parts, {prompt, root, onChange = () => {}}) {
     const views = images.length ? attachview.attachmentViews(imageFacts(images), bendList([])) : [];
     renderChildren(tray, views, handlers);
     tray.append(...notebooks.map(notebookCard));
+    addAttachmentPreviews(tray);
     tray.hidden = !images.length && !notebooks.length;
     /* Só imagem envia (#109): o Enviar do lateral precisa saber da bandeja. */
     onChange();
@@ -290,13 +291,6 @@ export function bindSidechatAttach(parts, {prompt, root, onChange = () => {}}) {
     event.preventDefault();
     const at = list.indexOf(/** @type {HTMLButtonElement} */ (doc().activeElement));
     focusItem(event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 : (at + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length);
-  });
-  /* Clique na miniatura abre a prévia; o × é dono do remover (como na bandeja do tutor). */
-  tray.addEventListener('click', (/** @type {Event} */ event) => {
-    const target = /** @type {HTMLElement} */ (event.target);
-    if (target.closest?.('.attachment-remove')) return;
-    const img = /** @type {HTMLImageElement|null} */ (target.closest?.('.attachment > img'));
-    if (img) openImageDialog('', img.src, img.alt || t('attach.altImage'));
   });
   /* Colar uma imagem no campo entra na bandeja do lateral, não na do tutor. */
   prompt.addEventListener('paste', (/** @type {ClipboardEvent} */ event) => {

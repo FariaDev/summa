@@ -8,7 +8,7 @@ import attachCore from '../generated/attachments.core.js';
 import {MAX_CHAT_PDFS} from './chat-pdf.mjs';
 import {isPdfFile} from '../pdf/pdf-drop.mjs';
 import {renderChildren} from '../view-host.mjs';
-import {bendList,openImageDialog} from './chat-assets.mjs';
+import {addAttachmentPreviews,bendList} from './chat-assets.mjs';
 import {PIN_IDS,PIN_LIMIT,normalizeComposerPins,toggleComposerPin} from '../composer/composer-pins.mjs';
 import {imageFacts} from '../attach-image-facts.mjs';
 import {appendTutorNotebookCards,tutorNotebookCount,onTutorNotebooksChange,onTutorNotebooksPersist,clearTutorNotebooks,restoreTutorNotebooks,tutorNotebooksForSave} from '../tutor/tutor-notebooks.mjs';
@@ -70,6 +70,7 @@ function renderAttachments(){
   renderChildren(box,attachview.attachmentViews(attachmentFacts(),pdfFacts()),attachmentHandlers);
   /* Cartões de caderno (a página do Ambitus no modo mini): estado e nó em tutor-notebooks.mjs, no fim da bandeja. */
   appendTutorNotebookCards(box);
+  addAttachmentPreviews(box);
   box.hidden=!S.attachments.length&&!S.pdfAttachments.length&&!tutorNotebookCount();
   paintComposerSend();
 }
@@ -367,13 +368,6 @@ function initAttachMenu(){
 }
 
 export function installAttachmentListeners(){
- /* Clique na miniatura abre a prévia (o × continua dono do remover): sem isso o
-    clique "mudava" a bandeja quando caía no × sobreposto ao canto da imagem. */
- $('#attachments').addEventListener('click',e=>{
-   if(e.target.closest?.('.attachment-remove'))return;
-   const img=e.target.closest?.('.attachment img');
-   if(img)openImageDialog('',img.src,img.alt||t('attach.altImage'));
- });
  window.addEventListener('desk-composer-pins',applyComposerPins);
  initAttachMenu();
  $('#attach-input').onchange=()=>{addAttachments($('#attach-input').files);$('#attach-input').value='';};
