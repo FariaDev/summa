@@ -40,8 +40,14 @@ export function setPieceAsk(ask) {
   field.setSelectionRange(field.value.length, field.value.length);
 }
 
-/** Tira o chip (enviado ou descartado). @example clearPieceAsk() */
-export function clearPieceAsk() {
+/**
+ * Tira o chip (enviado ou descartado). Com `sent`, só tira se o chip ainda for
+ * o que foi enviado: um "Perguntar aqui" feito durante o envio fica (#317).
+ * @param {PieceAsk|null} [sent]
+ * @example clearPieceAsk(); clearPieceAsk(askQueFoiEnviado)
+ */
+export function clearPieceAsk(sent = null) {
+  if (sent && current !== sent) return;
   current = null;
   open = false;
   renderPieceAsk();

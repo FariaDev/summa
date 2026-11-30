@@ -11,6 +11,7 @@ import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,tinyPdf,tinyPdfPages,
  freezeMotion,resizeWindow
 } from './helpers.mjs';
+import {pollUntil} from './waits.mjs';
 
 const FAKE_OPENCODE=path.resolve(import.meta.dirname,'fake-opencode.mjs');
 
@@ -32,13 +33,16 @@ await withArtifacts('tutor-context',async ctx=>{
  await resizeWindow(app,page,1440,900);
  await freezeMotion(page);
 
- /* A linha do cabeçalho abre o painel; dois PDFs viram o primeiro + "+1".
-    Espera a linha assentar: no CI do Windows (run 45106707934) ela foi lida
-    com "p. 2" enquanto o leitor ainda se ajustava à janela redimensionada. */
- const settled=/Limites\.pdf, p\.\s?1 \+1/;
- await page.waitForFunction(source=>new RegExp(source).test(document.querySelector('#context-summary')?.textContent||''),settled.source,{timeout:10000}).catch(()=>{});
- const lineText=(await page.locator('#context-summary').textContent()).trim();
- assert.match(lineText,settled,'a linha mostra o primeiro PDF e "+1"');
+ /* A linha do cabeçalho abre o painel; dois PDFs viram o primeiro + "+1", na
+    página em que o leitor está. A página não é fixa: ela é a do centro do
+    leitor, e na tela menor do runner do Windows o centro cai na página 2 (#316). */
+ const line=()=>page.evaluate(()=>({
+  text:(document.querySelector('#context-summary')?.textContent||'').trim(),
+  pager:document.querySelector('.pdf-panel .pager-current')?.textContent.trim()||'',
+ }));
+ const agrees=({text,pager})=>pager!==''&&new RegExp(`^Limites\\.pdf, p\\.\\s?${pager} \\+1$`).test(text);
+ const shown=await pollUntil(line,agrees,{timeout:10000,interval:100,onTimeout:'return'});
+ assert.ok(agrees(shown),`a linha mostra o primeiro PDF, a página do leitor e "+1" (${JSON.stringify(shown)})`);
  await page.locator('#context-line').click();
  await page.waitForSelector('#context-dock:not([hidden])');
  assert.equal(await page.locator('#context-dock #study-context').isVisible(),true,'a edição está à vista');
