@@ -101,7 +101,7 @@ await withArtifacts('activity-card-ui',async ctx=>{
  /* "Levar ao tutor" anexa, nunca envia. */
  await page.locator('#prompt').fill('');
  await slot.locator('[data-act="draft"]').click();
- assert.match(await page.locator('#prompt').inputValue(),/^\[Atividade: Explorar o MRUV\]/);
+ assert.match(await page.locator('#composer-field').evaluate(el=>el.value),/^\[Atividade: Explorar o MRUV\]/);
  assert.match(await slot.locator('.activity-status').textContent(),/Tentativa anexada ao rascunho/);
  assert.deepEqual(errors,[]);
 });

@@ -17,7 +17,7 @@ const {OpenCodeAdapter}=require('../src/agents/opencode-adapter.cjs');
 const {generateReviewDraft,draftPrompt}=require('../review-draft.cjs');
 
 const PASSWORD='senha-do-rascunho';
-const DRAFT={question:'Limite lateral',attempt:'Dividi por x',difficulty:'Sinal pela direita'};
+const DRAFT={question:'Limite lateral',attempt:'Dividi por x',difficulty:'Sinal pela direita',errorKind:'execution'};
 
 test('rascunho no OpenCode: consulta temporária, sem MCP e sem sessão salva', async (t) => {
  const serve=await createFakeOpencodeServe({password:PASSWORD,reply:()=>JSON.stringify(DRAFT)});

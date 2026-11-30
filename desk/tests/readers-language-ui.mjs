@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
-import {DESK, deskEnv, newRuntime, seedCourse, tinyPdf, writeConfigJson, withArtifacts, freezeMotion, resizeWindow, setTheme, writeUserDataEntry} from './helpers.mjs';
+import {DESK, deskEnv, newRuntime, seedCourse, tinyPdfPages, writeConfigJson, withArtifacts, freezeMotion, resizeWindow, setTheme, writeUserDataEntry} from './helpers.mjs';
 import {layoutStable, pollUntil} from './waits.mjs';
 
 const OUT = '/tmp/opencode/ui-rodada7-consertos';
@@ -26,7 +26,7 @@ await withArtifacts('readers-language', async (ctx) => {
   fs.mkdirSync(OUT, {recursive: true});
   const runtime = ctx.runtime = newRuntime('readers-language');
   const course = seedCourse(runtime, 'calc');
-  fs.writeFileSync(path.join(course, 'Limites.pdf'), tinyPdf('Limites'));
+  fs.writeFileSync(path.join(course, 'Limites.pdf'), tinyPdfPages(3, 'Limites'));
   writeConfigJson(runtime, {runtimePath: runtime, vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo I', path: course}], desk: {panels: PT_PANELS}});
   const configFile = path.join(runtime, 'config.json');
   const readPanels = () => JSON.parse(fs.readFileSync(configFile, 'utf8')).desk.panels;
@@ -63,6 +63,12 @@ await withArtifacts('readers-language', async (ctx) => {
     toggle2: document.querySelector('#cfg-layout-toggle-2')?.value ?? null,
   }));
   const barLabels = () => page.evaluate(() => [...document.querySelectorAll('#pdf-grid .pdf-panel > .pdf-title > strong')].map((el) => el.textContent.trim()));
+  const selectNames = () => page.locator('.pdf-panel .pdf-select').evaluateAll((selects) => selects.map((select) => select.getAttribute('aria-label')));
+  const switchLanguage = async (language) => {
+    await page.locator('#settings-tab-avisos').click();
+    await page.selectOption('#ui-language', language);
+    await page.waitForFunction((lang) => document.documentElement.lang === lang, language, {timeout: 10000});
+  };
 
   /* 1. A barra já traduz; o editor acompanha, nos dois temas e tamanhos. */
   assert.deepEqual(await barLabels(), ['Problems', 'Formula sheet & support'], 'a barra traduz os defaults em EN');
@@ -96,14 +102,38 @@ await withArtifacts('readers-language', async (ctx) => {
   assert.equal(readPanels()[1].toggle, 'Formulário', 'o atalho continua em português');
 
   /* 3. De volta ao PT, o original aparece. */
+  const reader = page.locator('.pdf-panel').first();
+  const pager = reader.locator('.pager');
+  await pager.click();
+  await reader.locator('.page-number').fill('2');
+  await reader.locator('.page-number').press('Enter');
+  await page.waitForFunction(() => document.querySelector('.pdf-panel .pager-current').textContent === '2');
+  const originalReader = await reader.elementHandle();
+  const selectedPdf = await reader.locator('.pdf-select').inputValue();
+  const labelChrome = () => Promise.all([
+    reader.locator('.material-pop').getAttribute('aria-label'),
+    reader.locator('.printed-input').getAttribute('aria-label'),
+    reader.locator('.pdf-drop-hint').textContent(),
+    page.locator('#support-restore .pdf-restore-label').textContent(),
+    page.locator('#reference-toggle').textContent().then((label) => label.trim()),
+  ]);
   await openSettings();
-  await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language', 'pt-BR');
-  await page.waitForFunction(() => document.documentElement.lang === 'pt-BR', undefined, {timeout: 10000});
+  await switchLanguage('pt-BR');
+  assert.deepEqual(await barLabels(), ['Enunciado', 'Formulário & apoio'], 'EN → PT: leitores já montados mudam de rótulo');
+  assert.deepEqual(await selectNames(), ['Documento de Enunciado', 'Documento de Formulário & apoio'], 'EN → PT: nomes acessíveis acompanham a barra');
+  assert.deepEqual(await labelChrome(), ['Material de Enunciado', 'Ir para página impressa em Enunciado', 'Solte para abrir em Enunciado', 'Formulário & apoio', 'Formulário'], 'EN → PT: demais rótulos do leitor e do apoio');
   await page.locator('#settings-tab-leitores').click();
   assert.deepEqual(await readerFields(), {label1: 'Enunciado', label2: 'Formulário & apoio', toggle2: 'Formulário'}, 'em PT, os nomes originais aparecem');
   await page.screenshot({path: path.join(OUT, 'd1-ajustes-leitores-pt-light-1440x900.png')});
+  await switchLanguage('en');
+  assert.deepEqual(await barLabels(), ['Problems', 'Formula sheet & support'], 'PT → EN: leitores já montados mudam de rótulo');
+  assert.deepEqual(await selectNames(), ['Document in Problems', 'Document in Formula sheet & support'], 'PT → EN: nomes acessíveis acompanham a barra');
+  assert.deepEqual(await labelChrome(), ['Material for Problems', 'Go to printed page in Problems', 'Drop to open in Problems', 'Formula sheet & support', 'Formula sheet'], 'PT → EN: demais rótulos do leitor e do apoio');
+  await switchLanguage('pt-BR');
   await closeSettings();
+  assert.ok(await originalReader.evaluate((el) => el.isConnected), 'a troca de idioma não remonta o leitor');
+  assert.equal(await reader.locator('.pdf-select').inputValue(), selectedPdf, 'o PDF selecionado continua aberto');
+  assert.equal(await pager.locator('.pager-current').textContent(), '2', 'a página atual é preservada');
 
   /* 4. Nome editado de verdade grava o digitado e vale nos dois idiomas. */
   await openSettings();
@@ -119,11 +149,14 @@ await withArtifacts('readers-language', async (ctx) => {
   await page.locator('#settings-tab-avisos').click();
   await page.selectOption('#ui-language', 'en');
   await page.waitForFunction(() => document.documentElement.lang === 'en', undefined, {timeout: 10000});
+  assert.deepEqual(await barLabels(), ['Lista da Ana', 'Formula sheet & support'], 'nome personalizado fica intacto ao lado do default traduzido');
+  assert.equal((await selectNames())[0], 'Document in Lista da Ana', 'nome acessível usa o rótulo personalizado intacto');
+  assert.equal((await labelChrome()).at(-1), 'Apoio', 'atalho personalizado não é traduzido');
   await page.locator('#settings-tab-leitores').click();
   assert.equal((await readerFields()).label1, 'Lista da Ana', 'em EN, o nome editado passa direto, sem traduzir');
   await pollUntil(() => JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8')).uiLanguage, (value) => value === 'en', {what: 'uiLanguage "en" em desk.json'});
   await closeSettings();
 
   assert.deepEqual(errors, [], 'sem erro de página');
-  console.log('READERS LANGUAGE UI PASSED: editor traduz os defaults em EN, salvar sem editar preserva o PT, editado grava o digitado.');
+  console.log('READERS LANGUAGE UI PASSED: tradução ao vivo nos dois sentidos, PDF e página preservados, rótulo personalizado intacto.');
 });

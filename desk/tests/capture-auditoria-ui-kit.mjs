@@ -63,5 +63,5 @@ export const send=async(page,text)=>{
 };
 export const readState=page=>page.evaluate(()=>{
   const state=document.querySelector('#tutor-state');
-  return {state:state?.dataset.state||'',lead:state?.querySelector('.ts-lead')?.textContent.trim()||'',fine:state?.querySelector('.ts-fine')?.textContent.trim()||'',placeholder:document.querySelector('#prompt')?.placeholder||''};
+  return {state:state?.dataset.state||'',lead:state?.querySelector('.ts-lead')?.textContent.trim()||'',fine:state?.querySelector('.ts-fine')?.textContent.trim()||'',placeholder:document.querySelector('#composer-field')?.placeholder||''};
 });

@@ -3,6 +3,7 @@ import {icon} from '../icons.mjs';
 import {$,S,toast,markCourseTab,switchCourse} from './state.mjs';
 import {activateGeogebra,deactivateGeogebra} from './ggb.mjs';
 import {activateReview,deactivateReview} from './review-loader.mjs';
+import {abrirEstante,fecharEstante,estanteAberta} from './livros-estante.mjs';
 import tabsCore from './generated/tabsview.core.js';
 import {renderChildren} from './view-host.mjs';
 import {t,LANGUAGE_EVENT} from './ui-text.mjs';
@@ -10,6 +11,8 @@ import {initTitleBar} from './title-bar.mjs';
 import {renderTutorMenus} from './tutor/tutor-header.mjs';
 import {initStudyPlanView} from './study/study-plan-view.mjs';
 import {xournalMenuAvailable} from './study/xournal-menu.mjs';
+import {setChatFull} from './chat/chat-full.mjs';
+import {translatedPanelToggle} from './settings/layout-settings.mjs';
 
 /* Abas de matéria e menus Estudar/Ajustes (#43 fase 2: saiu do main.mjs). As
    ações dos itens moram no main e entram por `initHeaderTabs`. */
@@ -32,9 +35,10 @@ function toCoreCourses(courses){
 function menuFactsOf(){
  const desk=S.appConfig.desk||{};
  const panels=Array.isArray(desk.panels)?desk.panels:[];
- return {$:'MenuFacts',twoPanels:panels.length>1,toggle:String(panels[1]?.toggle||''),refVisible:!!S.refVisible,xournal:xournalMenuAvailable(S.appConfig),win32:S.appConfig.platform==='win32',hasXournalPath:!!S.appConfig.xournalPath};
+ return {$:'MenuFacts',twoPanels:panels.length>1,toggle:translatedPanelToggle(String(panels[1]?.toggle||'')),refVisible:!!S.refVisible,xournal:xournalMenuAvailable(S.appConfig),win32:S.appConfig.platform==='win32',hasXournalPath:!!S.appConfig.xournalPath};
 }
-const tabsHandlers={SelectCourse:e=>selectTab(e.currentTarget.dataset.id),OpenGeoGebra:()=>selectTab('geogebra'),OpenReview:()=>selectTab('review'),NewCourse:()=>headerActions.openSettings()};
+const LIVROS_TAB_ID='/livros';
+const tabsHandlers={SelectCourse:e=>selectTab(e.currentTarget.dataset.id),OpenGeoGebra:()=>selectTab('geogebra'),OpenReview:()=>selectTab('review'),OpenLivros:()=>selectTab(LIVROS_TAB_ID),NewCourse:()=>headerActions.openSettings()};
 /* As ferramentas de estudo (Buscar estudos, Anotações…) entram aqui quando os
    módulos de domínio montam (`studyToolHandlers`, mais abaixo). */
 /* Preenchido pelo main em `initHeaderTabs` (as ações moram lá). */
@@ -58,8 +62,21 @@ function iconize(root){
 /* O Caderno mostra a contagem de revisar hoje; o `activeId` "review" o marca
    como aba aberta (nenhuma matéria fica ativa). */
 let renderedReviewCount=-1;
-function reviewCount(){return Array.isArray(S.reviewItems)?S.reviewItems.length:0;}
-function activeTabId(){return S.reviewActive?'review':(S.currentCourseId||'');}
+let dueReviews=0,dueRequest=0;
+function reviewCount(){return dueReviews;}
+window.addEventListener('desk-layout-ready',()=>{
+ const request=++dueRequest;
+ dueReviews=0;refreshTabsOnReviewCount();
+ void window.desk?.studyReviewToday?.().then(result=>{
+  if(request===dueRequest){dueReviews=Number(result?.summary?.due)||0;refreshTabsOnReviewCount();}
+ }).catch(()=>{});
+});
+window.addEventListener('desk-review-summary',event=>{
+ dueRequest++;
+ dueReviews=Number((/** @type {CustomEvent} */ (event)).detail?.due)||0;
+ refreshTabsOnReviewCount();
+});
+function activeTabId(){return estanteAberta()?LIVROS_TAB_ID:S.reviewActive?'review':(S.currentCourseId||'');}
 /* Abas travadas (resposta, ligação, troca): o fato vem do `setTabsDisabled`
    do estado; antes do primeiro, o que o estado já diz. */
 function tabsLocked(){return typeof S.tabsLocked==='boolean'?S.tabsLocked:!!(S.busy||S.connecting||S.switching);}
@@ -75,6 +92,12 @@ function renderTabsView(){
  if(focused){const again=box.querySelector(`button[data-id="${CSS.escape(focused)}"]`);if(again&&!again.disabled&&document.activeElement!==again)again.focus();}
  renderCourseMenu();
  fitTabs();
+}
+/** Fecha a estante ao abrir outra superfície de estudo. @example closeLivrosTab(); */
+export function closeLivrosTab(){
+ if(!estanteAberta())return;
+ fecharEstante();
+ renderTabsView();
 }
 /* Janela estreita: o seletor único (`#course-menu`) lista as matérias e a
    barra mostra só ele, o "+", o Caderno e o GeoGebra. O `tabs-compact` do
@@ -115,10 +138,16 @@ function renderMenus(){
  renderTutorMenus();
  headerActions.syncPaletteField();
 }
-function selectTab(id){
+function selectTab(id,target=''){
  if(!id)return;
- /* O caderno e o applet não dividem a área de estudo: abrir um fecha o outro. */
- if(id==='review'){if(!S.reviewActive){deactivateGeogebra();return activateReview().catch(error=>toast(error.message));}return;}
+ if(id===LIVROS_TAB_ID){
+  if(!estanteAberta()){deactivateReview();deactivateGeogebra();abrirEstante();markCourseTab(id);}
+  return;
+ }
+ const saiuEstante=estanteAberta();
+ if(saiuEstante)fecharEstante();
+ /* O caderno, o applet e a estante não dividem a área de estudo. */
+ if(id==='review'){if(!S.reviewActive||target){deactivateGeogebra();return activateReview(target).catch(error=>toast(error.message));}return;}
  if(id==='geogebra'){if(!S.ggbActive){deactivateReview();activateGeogebra();}return;}
  /* Qualquer outra aba sai do Caderno — inclusive a ativação que ainda está
     carregando (#desempenho): `deactivateReview` cancela a intenção pendente. */
@@ -128,7 +157,7 @@ function selectTab(id){
  /* A matéria atual já aberta: nada a trocar (durante a resposta ela fica
     clicável para voltar do Caderno/GeoGebra; aqui não pode virar recusa). */
  if(id===S.currentCourseId&&!S.ggbActive){
-  if(reviewWasActive)markCourseTab(id);
+  if(reviewWasActive||saiuEstante)markCourseTab(id);
   return;
  }
  selectCourse(id);
@@ -140,10 +169,16 @@ function selectTab(id){
  * @example await openReviewToday();
  */
 async function openReviewToday(){
- await selectTab('review');
+ await selectTab('review','review');
  if(!S.reviewActive)return;
  document.querySelector('#review-today')?.scrollIntoView({block:'start'});
 }
+window.addEventListener('desk-open-notebook-note',event=>{
+ const rel=(/** @type {CustomEvent} */ (event)).detail;
+ if(typeof rel!=='string')return;
+ setChatFull(false);
+ void selectTab('review',rel);
+});
 let tabFocusId='',tabFocusGen=0;
 /* A troca recria as abas e o connect que ela dispara as desabilita por um
    instante (botão disabled não recebe foco): espera a aba ativa poder recebê-lo. */
@@ -181,7 +216,7 @@ function moveTabFocus(dir){
  const next=tabs[(i+dir+tabs.length)%tabs.length];
  const id=next.dataset.id||'';
  next.focus();
- if(id&&id!=='geogebra')tabFocusId=id;
+ if(id&&id!=='geogebra'&&id!==LIVROS_TAB_ID)tabFocusId=id;
  selectTab(id);
 }
 /* Abas que valem para ⌘⌥←/→ e ⌘1–9: as matérias e o GeoGebra, as que estão à
@@ -216,7 +251,12 @@ function initHeaderTabs({openSettings,syncPaletteField,menu}){
  Object.assign(menuHandlers,menu);
  window.addEventListener('resize',fitTabs);
  {const header=document.querySelector('header');if(header&&typeof ResizeObserver==='function')new ResizeObserver(()=>fitTabs()).observe(header);}
- window.addEventListener('desk-tab-marked',()=>renderCourseMenu());
+ window.addEventListener('desk-tab-marked',event=>{
+  const id=/** @type {CustomEvent<{id:string}>} */ (event).detail?.id;
+  if(id!==LIVROS_TAB_ID&&estanteAberta())fecharEstante();
+  if(id===LIVROS_TAB_ID||document.querySelector('#livros-tab[tabindex="0"]'))renderTabsView();
+  else renderCourseMenu();
+ });
  window.addEventListener('desk-tabs-lock',()=>renderTabsView());
  initStudyPlanView();
  initTitleBar({doc:document,desk:/** @type {any} */ (window).desk,label:()=>t('chrome.appMenu'),languageEvent:LANGUAGE_EVENT});

@@ -9,6 +9,19 @@ const {formatSessionLabel}=require('./lib.cjs');
 const {cleanStudy}=require('./study.cjs');
 const {deskLayout}=require('./state-adapter.cjs');
 const {sanitizeCourseState}=require('./desk-state-sanitize.cjs');
+const {restoreQuadro}=require('./src/study/quadro/quadro-state.mjs');
+
+/** @typedef {{id: string, name: string, path: string, kind: string}} FreePdfMaterial */
+
+/**
+ * Lista em ordem de entrada os materiais ainda disponíveis no Quadro.
+ * @param {FreePdfMaterial[]} materials
+ * @returns {FreePdfMaterial[]}
+ * @example availableFreeMaterials(record.materials)
+ */
+function availableFreeMaterials(materials){
+ return materials.filter(material=>fs.existsSync(material.path));
+}
 
 /* Sessões da aba Livre (workspace virtual `mesa-free`, #43 fase 2: saiu do
    main.cjs). Cada conversa Livre tem workspace próprio no store
@@ -26,10 +39,11 @@ const {sanitizeCourseState}=require('./desk-state-sanitize.cjs');
  *   engine: import('./types/main-hosts').TutorEngineHost['engine'],
  *   defaultEngine: import('./types/main-hosts').TutorEngineHost['defaultEngine'],
  *   visibleEngines: () => string[],
- *   previewFile: import('./types/main-hosts').TutorEngineHost['previewFile']}} options
+ *   previewFile: import('./types/main-hosts').TutorEngineHost['previewFile'],
+ *   listActivities?: (conversationId: string) => {id: string, pieceCallId?: string}[]}} options
  * @example const {ensureFreeRecord,hydrateFreeRecord}=createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,visibleEngines,previewFile});
  */
-function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,visibleEngines,previewFile}){
+function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,visibleEngines,previewFile,listActivities=()=>[]}){
  function isPromotedRecord(record){return !!(record&&record.promotion&&record.promotion.status==='promoted');}
  function freeRecordForToken(file){
   if(typeof file!=='string'||!file)return null;
@@ -78,12 +92,28 @@ function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,vi
  }
  function createFreeSession(engine,extra={}){const record=createFreeRecord(engine,extra);hydrateFreeRecord(record);return record;}
  function freeEntryOf(id){return (live.state.free&&live.state.free.sessions&&live.state.free.sessions[id])||{};}
+ function restoreFreeQuadro(record,materials,readerPath){
+  const remembered=live.state.quadro?.[`free:${record.id}`]?.open||'';
+  let pieces=[];
+  try{
+   if(record.nativePath)pieces=[...new Set(listActivities(record.nativePath).reverse()
+    .filter(item=>item.pieceCallId).map(item=>item.id))].map(id=>({id}));
+  }catch{/* Um índice de atividades ilegível não impede abrir os PDFs. */}
+  return restoreQuadro([...materials,...pieces],remembered,remembered.startsWith('act-')?undefined:readerPath);
+ }
  function hydrateFreeRecord(record){
   const entry=freeEntryOf(record.id);
   const saved=sanitizeCourseState(entry);
   const layout=deskLayout({...saved,theme:live.state.theme});
+  const pdfs=(saved.pdfs||[]).slice(),key=`free:${record.id}`;
+  const materials=availableFreeMaterials(record.materials);
+  const remembered=live.state.quadro?.[key];
+  const quadro=restoreFreeQuadro(record,materials,remembered?undefined:pdfs[0]?.path);
+  const selected=materials.find(material=>material.id===quadro.open);
+  if(selected&&selected.path!==pdfs[0]?.path)pdfs[0]={path:selected.path,page:1,zoom:1};
+  else if(!selected&&pdfs[0]?.path&&!fs.existsSync(pdfs[0].path))pdfs[0]={path:'',page:1,zoom:1};
   live.state={...live.state,
-   pdfs:saved.pdfs||[],
+   pdfs,quadro:{...live.state.quadro,[key]:quadro},
    pdfRotations:saved.pdfRotations||{},
    referenceVisible:layout.referenceVisible,
    chatWidth:layout.chatWidth,
@@ -104,8 +134,9 @@ function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,vi
     título só muda no `free-rename`. */
  function persistFreeSession(){
   if(!live.freeSessionId)return;
-  let record=free.findWorkspace(runtime,live.freeSessionId);
-  if(!record)return;
+  const current=free.findWorkspace(runtime,live.freeSessionId);
+  if(!current)return;
+  let record=current;
   const draft=free.cutDraft(typeof live.state.draft==='string'?live.state.draft:'');
   const native=live.session||record.nativePath;
   if(record.draft!==draft||(native&&record.nativePath!==native)){
@@ -117,6 +148,9 @@ function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,vi
   }
   let kind='pi';
   try{kind=engine(record.nativePath||live.session);}catch{/* descritor ilegível: segue como Pi */}
+  const key=`free:${record.id}`;
+  const quadro=restoreFreeQuadro(record,availableFreeMaterials(record.materials),live.state.pdfs?.[0]?.path);
+  live.state.quadro={...live.state.quadro,[key]:quadro};
   const entry={...freeEntryOf(live.freeSessionId),nativePath:record.nativePath||native||'',engine:kind,draft,pdfs:live.state.pdfs||[],pdfRotations:live.state.pdfRotations||{},study:cleanStudy(live.state.study),referenceVisible:live.state.referenceVisible,chatWidth:live.state.chatWidth,calcHeight:live.state.calcHeight,pdfSplit:live.state.pdfSplit,ggbBase64:typeof live.state.ggbBase64==='string'?live.state.ggbBase64:''};
   live.state.free={...(live.state.free||{}),activeId:live.freeSessionId,sessions:{...(live.state.free?.sessions||{}),[live.freeSessionId]:entry}};
  }
@@ -138,7 +172,10 @@ function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,vi
   }).filter(Boolean).sort((a,b)=>(b.started||0)-(a.started||0));
  }
  function freeWorkspacePayload(record){
-  if(record)return free.workspacePayload(record);
+  if(record){
+   const workspace=free.workspacePayload(record);
+   return {...workspace,materials:availableFreeMaterials(workspace.materials),quadroOpen:live.state.quadro?.[`free:${record.id}`]?.open||''};
+  }
   return {kind:'free',id:FREE_ID,sessionId:'',title:free.defaultTitle(),materials:[],promotedCourseId:''};
  }
  /* Material recém-importado/gerado aparece no PRIMEIRO leitor antes do
@@ -150,6 +187,8 @@ function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,vi
   const first={path:material.path,page:1,zoom:1,rotation:0,scrollX:0,scrollY:0,invert:false,minimized:false};
   const next=current.slice(0,2);next[index]=first;
   live.state={...live.state,pdfs:next};
+  const entry=live.state.quadro?.[`free:${live.freeSessionId}`];
+  if(index===0&&entry)entry.open='';
  }
  function applyFreeCourse(){
   live.courseId=FREE_ID;live.course='';

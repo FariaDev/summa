@@ -329,9 +329,13 @@ const deskApi={
  studySearchResolve:p=>invoke('study-search-resolve',{id:asString(asPlain(p,'Resultado inválido.').id,'Resultado inválido.',200)}),
  studySearchOpen:p=>invoke('study-search-open',{id:asString(asPlain(p,'Resultado inválido.').id,'Resultado inválido.',200)}),
  studyNotesRead:()=>invoke('study-notes-read'),
+ courseNotesList:courseId=>invoke('course-notes-list',{courseId}),
+ courseNotesRead:request=>invoke('course-notes-read',request),
+ courseNotesReveal:request=>invoke('course-notes-reveal',request),
  studyNotesSave:p=>invoke('study-notes-save',asPlain(p,'Anotação inválida.')),
  studyReviewToday:()=>invoke('study-review-today'),
  studyReviewGrade:p=>invoke('study-review-grade',asPlain(p,'Revisão inválida.')),
+ studyReviewKind:p=>invoke('study-review-kind',asPlain(p,'Revisão inválida.')),
  studyStatsSummary:p=>invoke('study-stats-summary',asPlain(p,'Período inválido.')),
  studyStatsControl:p=>invoke('study-stats-control',asPlain(p,'Sessão inválida.')),
  studyStatsReset:p=>invoke('study-stats-reset',asPlain(p,'Pedido inválido.')),
@@ -429,15 +433,37 @@ const deskApi={
   if(raw.engine!=null)request.engine=asString(raw.engine,'Sessão inválida.',24);
   if(raw.carryFrom!=null)request.carryFrom=asString(raw.carryFrom,'Sessão inválida.',4096);
   if(raw.mode!=null)request.mode=asString(raw.mode,'Sessão inválida.',16);
+  if(raw.roundExamId!=null)request.roundExamId=asString(raw.roundExamId,'Prova inválida.',64);
   return invoke('new-session',request);
  },
+ examRound:action=>invoke('exam-round',action),
  openSession:p=>invoke('open-session',p),captureReady:()=>invoke('capture-ready'),captureWindows:()=>invoke('capture-windows'),captureChoose:p=>invoke('capture-choose',p),captureDefault:()=>invoke('capture-default'),openXournal:()=>invoke('open-xournal'),exportChat:()=>invoke('export-chat'),
  /* Aba Livre: sessões avulsas do workspace virtual `mesa-free`. O renderer não
     passa escopo nem caminho — o main captura o workspace ativo, guarda o
     escopo antes/depois dos awaits nativos e revalida antes de gravar. */
  freeOpenPdf:()=>invoke('free-open-pdf'),
+ livrosListar:()=>invoke('livros-listar'),
+ livrosImportar:()=>invoke('livros-importar'),
+ livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
+ livrosAbrir:id=>invoke('livros-abrir',id),
+ livrosSalvarLeitura:(id,leitura)=>invoke('livros-salvar-leitura',id,leitura),
+ livrosCorrigirBlocos:(id,operacoes)=>invoke('livros-corrigir-blocos',id,operacoes),
+ livrosQuizAbrir:(id,pagina)=>invoke('livros-quiz-abrir',id,pagina),
+ livrosQuizConcluir:(id,pagina,opcao)=>invoke('livros-quiz-concluir',id,pagina,opcao),
+ livrosExercicio:(id,exercicioId,acao,tentativa)=>invoke('livros-exercicio',id,exercicioId,acao,tentativa),
+ livrosTutorAbrir:(id,options)=>invoke('livros-tutor-abrir',id,options),
+ livrosTutorEnviar:(id,payload)=>invoke('livros-tutor-enviar',id,payload),
+ livrosTutorParar:id=>invoke('livros-tutor-parar',id),
+ onLivrosTutor:fn=>{
+  const listener=(_e,dados)=>fn(dados);
+  ipcRenderer.on('livros-tutor-evento',listener);
+  return ()=>ipcRenderer.removeListener('livros-tutor-evento',listener);
+ },
+ onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),
+ /* Abrir no quadro (#228): só o id da peça; o host lê o resto da matéria ativa. */
+ quadroOpenFromCourse:id=>invoke('quadro-open-from-course',{id:asString(id,'Peça inválida.',80)}),
  /* Largura do texto da resposta (#42): a prévia do tutor mede nela por padrão. */
  activityColumn:width=>invoke('activity-column',{width:Number(width)||0}),
  activityRead:p=>invoke('activity-read',activityArgs(p)),
@@ -512,7 +538,7 @@ const deskApi={
  sidechatAlwaysOnTop:on=>invoke('sidechat-always-on-top',{on:on===true}),
  /* Modo mini (mini-mode-host.cjs): `{on?, alwaysOnTop?}` → `{on, alwaysOnTop}`. */
  miniMode:p=>invoke('mini-mode',asPlain(p,'Pedido inválido.')),
- getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
+ getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),passivityPreference:enabled=>invoke('passivity-preference',enabled),passivityDismiss:details=>invoke('passivity-dismiss',details),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
  /* Contrato do tutor (#180): nome, origem e texto; o main não devolve caminho. */
  tutorContract:()=>invoke('tutor-contract'),
  openCodeInstall:()=>invoke('opencode-install'),openCodeInstallSupported:()=>invoke('opencode-install-supported'),
@@ -588,6 +614,10 @@ const deskApi={
  onMenuSettings:fn=>ipcRenderer.on('menu-settings',fn),
  onMenuAbout:fn=>ipcRenderer.on('menu-about',fn),
  onUpdateAvailable:fn=>ipcRenderer.on('update-available',(_e,data)=>{if(typeof fn==='function')fn(data);}),
+ onUpdateProgress:fn=>ipcRenderer.on('update-progress',(_e,data)=>{if(typeof fn==='function')fn(data);}),
+ updateProgressState:()=>invoke('update-progress-state'),
+ updateCancel:()=>invoke('update-cancel'),
+ updateRestart:()=>invoke('update-restart'),
  onToolNotices:fn=>ipcRenderer.on('tool-notices',(_e,data)=>{if(typeof fn==='function')fn(data);}),
  onToolRunOutput:fn=>ipcRenderer.on('tool-run-output',(_e,data)=>{if(typeof fn==='function')fn(data);})
 };

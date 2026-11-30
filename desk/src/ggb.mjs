@@ -31,7 +31,7 @@ export function deactivateGeogebra(){
    aqui (ou ganha `dialog[open]`), nunca num caso por tela. A decisão é do núcleo
    (`core/overlay.bend`): "coberta" esconde a view sem fechar, então a construção
    e o retângulo ficam e ela volta no mesmo lugar. */
-export const OVERLAY_SELECTOR='dialog[open],#command-palette:not([hidden]),.activity-fullscreen,body.chat-full';
+export const OVERLAY_SELECTOR='dialog[open],#command-palette:not([hidden]),.activity-fullscreen,body.chat-full,#update-panel:popover-open';
 const openOverlays=()=>document.querySelectorAll(OVERLAY_SELECTOR).length;
 /* Arrasto do divisor do chat (ajustes do GeoGebra): a view nativa não segue o
    DOM e recarrega o applet a cada tamanho, então durante o arrasto ela vira uma
@@ -95,7 +95,11 @@ if(typeof ResizeObserver==='function'){
   });
  }).observe($('#references'));
 }
-new MutationObserver(overlayWatch({active:()=>!!S.ggbActive,count:openOverlays,onChange:sendGgbRect})).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','open','class']});
+const watchOverlays=overlayWatch({active:()=>!!S.ggbActive,count:openOverlays,onChange:sendGgbRect});
+new MutationObserver(watchOverlays).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','open','class']});
+document.addEventListener('toggle',event=>{
+ if(event.target instanceof Element&&event.target.id==='update-panel')watchOverlays();
+},true);
 /* O print chega em data URL. O CSP do renderer (`connect-src 'self' file:`)
    barra `fetch(data:...)` — o caminho antigo caía em "Failed to fetch" e o
    anexo nunca entrava. Decodificar o base64 em bytes resolve sem afrouxar o

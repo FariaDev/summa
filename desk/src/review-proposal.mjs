@@ -23,7 +23,7 @@ export function proposalDecision({returnValue, dirty} = {}) {
  * aluno no meio de outro card), responde `busy` e não troca nada. A referência
  * é a página aberta, nunca um caminho que o modelo tenha mandado.
  * @param {ProposalDialog|null} dialog
- * @param {{id?: string, question?: string, attempt?: string, difficulty?: string}} payload
+ * @param {{id?: string, question?: string, attempt?: string, difficulty?: string, errorKind?: string}} payload
  * @param {{fill: (options: Record<string, any>) => unknown, openRef: () => object, respond?: (answer: Record<string, any>) => Promise<unknown>, t: (key: string) => string}} deps
  * @example showProposal(dialogOf(), {id: 'p1', question: 'Por que N = P cos θ?'}, {fill, openRef, respond, t})
  */
@@ -38,7 +38,7 @@ export function showProposal(dialog, payload, {fill, openRef, respond, t}) {
      O erro é relançado para não sumir. */
   try {
     const ref = openRef()
-    const item = {question: String(payload?.question || ''), attempt: String(payload?.attempt || ''), difficulty: String(payload?.difficulty || ''), ref}
+    const item = {question: String(payload?.question || ''), attempt: String(payload?.attempt || ''), difficulty: String(payload?.difficulty || ''), errorKind: payload?.errorKind, ref}
     fill({mode: 'add', item, ref})
     Object.assign(dialog, {_mode: 'proposal', _proposalId: id, _proposalSilent: false, returnValue: ''})
     const form = dialog.querySelector('#review-form')

@@ -261,3 +261,21 @@ def Laws.sched_grade_note_errei():
 
 def Laws.sched_grade_note_facil():
   {==}
+
+def Laws.sched_kind_only_head():
+  {==}
+
+def Laws.sched_kind_ignores_correct():
+  {==}
+
+def Laws.sched_kind_empty():
+  {==}
+
+def Laws.sched_kind_push_errei():
+  {==}
+
+def Laws.sched_kind_push_hard():
+  {==}
+
+def Laws.sched_kind_push_easy():
+  {==}

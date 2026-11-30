@@ -5,6 +5,8 @@ const {cleanStudy}=require('./study.cjs');
 const layoutPolicy=require('./layout-presets.cjs');
 const {saveState}=require('./state-adapter.cjs');
 const {sanitizeStudyPlan}=require('./src/study/study-plan.mjs');
+const {dismissPassivity}=require('./passivity-host.cjs');
+const {isSafeId}=require('./activity-store.cjs');
 const {asComposerHeight,sanitizeRotation,sanitizePdfRotations,sanitizeModelRecents,sanitizeModelFavorites,sanitizeModelDefault,sanitizeModelLast,sanitizeMaterialFolders,savedComposerPins}=require('./desk-state-sanitize.cjs');
 
 /* Estado de interface da Mesa no IPC (#194: o main.cjs estava no teto de 800
@@ -18,6 +20,7 @@ const {asComposerHeight,sanitizeRotation,sanitizePdfRotations,sanitizeModelRecen
  * o `.xopp` só entram no estado se a Mesa já autorizou o caminho.
  * @param {{ipcMain: {handle: Function}, live: import('./main.cjs').DeskLive,
  *   allowed: Set<string>, allowedXopp: Set<string>,
+ *   courseStates?: Record<string, any>, freeId?: string,
  *   assertNoFreeMutation: () => void, assertNoNav: () => void,
  *   persist: (force?: boolean) => void,
  *   win: () => ({isDestroyed?: () => boolean, setBackgroundColor?: (color: string) => void} | null),
@@ -25,7 +28,7 @@ const {asComposerHeight,sanitizeRotation,sanitizePdfRotations,sanitizeModelRecen
  * @returns {{register: () => void, save: (value: any) => void}}
  * @example createDeskStateHost({ipcMain,live,allowed,allowedXopp,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
  */
-function createDeskStateHost({ipcMain,live,allowed,allowedXopp,assertNoFreeMutation,assertNoNav,persist,win,appIcon}){
+function createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates={},freeId='',assertNoFreeMutation,assertNoNav,persist,win,appIcon}){
  function save(value){
   const pdfs=(value.pdfs||[]).slice(0,2).filter(p=>!p?.path||allowed.has(p.path)).map(p=>({path:p.path,page:p.page,zoom:p.zoom,rotation:sanitizeRotation(p.rotation),scrollX:Number(p.scrollX)||0,scrollY:Number(p.scrollY)||0,invert:!!p.invert,minimized:!!p.minimized}));
   const pdfRotations=sanitizePdfRotations(value.pdfRotations);
@@ -37,12 +40,21 @@ function createDeskStateHost({ipcMain,live,allowed,allowedXopp,assertNoFreeMutat
   const theme=layout.theme;
   live.state={...live.state,draft:layout.draft,study,pdfs,pdfRotations,referenceVisible:layout.referenceVisible,chatWidth:layout.chatWidth,calcHeight:layout.calcHeight,pdfSplit:layout.pdfSplit,theme,accent:layout.accent,readingSize:layout.readingSize,readingWidth:layout.readingWidth,codeSize:layout.codeSize,pdfDark:layout.pdfDark,viewLayout:layoutPolicy.normalizeViewLayout(value?.viewLayout)??live.state.viewLayout??null,composerHeight:asComposerHeight(value?.composerHeight)??live.state.composerHeight,modelRecents:value?.modelRecents===undefined?live.state.modelRecents:sanitizeModelRecents(value.modelRecents),modelFavorites:value?.modelFavorites===undefined?live.state.modelFavorites:sanitizeModelFavorites(value.modelFavorites),modelDefault:value?.modelDefault===undefined?live.state.modelDefault:sanitizeModelDefault(value.modelDefault),modelLast:value?.modelLast===undefined?live.state.modelLast:sanitizeModelLast(value.modelLast),composerPins:savedComposerPins(live.state.composerPins,value?.composerPins),studyPlan:value?.studyPlan===undefined?live.state.studyPlan:sanitizeStudyPlan(value.studyPlan,{allowed}),materialFolders:value?.materialFolders===undefined?live.state.materialFolders:sanitizeMaterialFolders(value.materialFolders),releaseNotesSeen:typeof value?.releaseNotesSeen==='string'?value.releaseNotesSeen.slice(0,24):live.state.releaseNotesSeen};
   const window=win();
+  const selection=value.quadroPiece;
+  if(live.courseId===freeId&&live.freeSessionId&&selection?.session===live.session&&(selection.id===''||isSafeId(selection.id))){
+   const key=`free:${live.freeSessionId}`;
+   live.state.quadro={...live.state.quadro,[key]:{tabs:live.state.quadro?.[key]?.tabs||[],open:selection.id}};
+  }
   if(window&&!window.isDestroyed?.())window.setBackgroundColor?.(theme==='dark'?'#191919':'#f7f7f7');
   appIcon()?.apply(window,live.state.accent,live.state.theme);
   persist();
  }
  function register(){
   ipcMain.handle('save-state',(_e,value)=>save(value));
+  ipcMain.handle('passivity-preference',(_e,enabled)=>{
+   live.state={...live.state,passivityNotice:enabled!==false};persist();
+  });
+  ipcMain.handle('passivity-dismiss',(_e,payload)=>dismissPassivity({live,courseStates,freeId,persist},payload));
   ipcMain.handle('layout-presets-get',()=>layoutPolicy.read(live.state));
   ipcMain.handle('layout-presets-save',(_e,payload)=>{
    assertNoFreeMutation();assertNoNav();

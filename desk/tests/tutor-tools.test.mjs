@@ -190,7 +190,7 @@ test('MCP mesa: calcular, listar_materiais e salvar_nota chamam a fonte certa', 
   });
   const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
   assert.equal((await byName.calcular.call({expressao: '2+2'})).content[0].text, 'Resultado: 4');
-  assert.deepEqual(Object.keys(byName), ['calcular', 'previsualizar_atividade', 'criar_atividade', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno', 'criar_pdf', 'salvar_nota']);
+  assert.deepEqual(Object.keys(byName), ['calcular', 'previsualizar_atividade', 'criar_atividade', 'criar_peca', 'ver_peca', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno', 'criar_pdf', 'salvar_nota']);
   const saved = await byName.salvar_nota.call({titulo: 'Limites', conteudo: 'x'});
   assert.equal(saved.isError, true, 'sem ponte de verdade a chamada é erro, não sucesso inventado');
   const side = mesaTools({LEARNING_DESK_ACTIVITY_BRIDGE: JSON.stringify(grant), LEARNING_DESK_PDF_ONLY: '1'});

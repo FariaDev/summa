@@ -29,6 +29,7 @@ const {normalizePdfFacts} = require('./src/chat/chat-pdf.mjs');
 const {notebookRecorte, notebookCardKey} = require('./src/notebook-facts.mjs');
 const {toNat, wholeNat} = require('./src/bend-nat.mjs');
 const {MAX_DRAFT} = require('./state-adapter.cjs');
+const {validPieceAsk} = require('./piece-ask-host.cjs');
 
 const FILENAME = 'pending.json';
 /* Tetos do núcleo: `maxStoredBytes` é o arquivo inteiro; `maxDraftChars` do
@@ -160,6 +161,19 @@ function normalizeMentions(raw) {
   return out;
 }
 
+/* Chip do "Perguntar aqui" (#227) na fila: sem ele a pergunta restaurada iria
+   sem a peça e o passo; formato estranho cai sem derrubar o item. */
+function normalizePieceAsk(raw) {
+  try {
+    const ask = validPieceAsk(raw);
+    if (!ask) return null;
+    const rotulo = typeof raw.rotulo === 'string' && raw.rotulo.trim() && raw.rotulo.length <= 160 ? raw.rotulo : '';
+    return rotulo ? {...ask, rotulo, ramo: raw.ramo === true} : null;
+  } catch {
+    return null;
+  }
+}
+
 function normalizeItem(raw, index) {
   if (!isPlainObject(raw)) return null;
   const id = typeof raw.id === 'string' && raw.id ? raw.id.slice(0, MAX_ID) : `fila-${index}`;
@@ -172,10 +186,12 @@ function normalizeItem(raw, index) {
   const notebooks = normalizeNotebooks(raw.notebooks);
   if (!pendingCore.keepItem(text, toNat(images.length + pdfs.length + notebooks.length))) return null;
   const mentions = normalizeMentions(raw.mentions);
+  const pieceAsk = normalizePieceAsk(raw.pieceAsk);
   return {
     id, text, refs, images, pdfs,
     ...(notebooks.length ? {notebooks} : {}),
     ...(mentions.length ? {mentions} : {}),
+    ...(pieceAsk ? {pieceAsk} : {}),
   };
 }
 

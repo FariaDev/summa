@@ -10,13 +10,28 @@ import {confirmOpenLink,openConfirmedLink} from '../link-confirm.mjs';
 /**
  * O que o clique num `href` de mensagem faz: só `https:` pede confirmação.
  * @param {unknown} href o `href` do link
- * @returns {'confirm'|'none'}
+ * @returns {'confirm'|'piece'|'none'}
  * @example messageLinkAction('https://exemplo.com/guia') // 'confirm'
  */
 export function messageLinkAction(href){
  const url=String(href||'');
+ if(pieceLinkTarget(url))return 'piece';
  if(!url||url.startsWith('#'))return 'none';
  try{return new URL(url).protocol==='https:'?'confirm':'none';}catch{return 'none';}
+}
+
+/* Link de peça (#227): `markdown.mjs` troca `mesa-peca:` por `#mesa-peca:`. */
+const PIECE_HREF=/^#mesa-peca:(act-[\w-]{1,64})\?passo=([1-9]\d{0,3})$/;
+
+/**
+ * A peça e o passo de um link `[passo N](mesa-peca:<pecaId>?passo=N)`.
+ * @param {unknown} href o `href` já desenhado
+ * @returns {{pecaId: string, passo: number}|null}
+ * @example pieceLinkTarget('#mesa-peca:act-1?passo=3') // {pecaId: 'act-1', passo: 3}
+ */
+export function pieceLinkTarget(href){
+ const match=PIECE_HREF.exec(String(href||''));
+ return match?{pecaId:match[1],passo:Number(match[2])}:null;
 }
 
 /**
@@ -37,6 +52,8 @@ export function installMessageLinks(root){
      diálogo normal — clique morto nela virava silêncio. */
   if(/** @type {HTMLElement} */ (event.target)?.closest?.('img.plot,img.shot')){event.preventDefault();return;}
   event.preventDefault();
+  const piece=pieceLinkTarget(anchor.getAttribute('href'));
+  if(piece){window.dispatchEvent(new CustomEvent('quadro-goto-piece',{detail:piece}));return;}
   if(messageLinkAction(anchor.getAttribute('href'))!=='confirm')return;
   openConfirmedLink(anchor.getAttribute('href'),{confirm:confirmOpenLink,open:(url)=>window.desk.openExternal(url)}).catch(()=>{});
  });

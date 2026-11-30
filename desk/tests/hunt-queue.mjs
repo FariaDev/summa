@@ -108,7 +108,7 @@ await withArtifacts('hunt-queue',async ctx=>{
   label:document.querySelector('.queue-label')?.textContent,
   rows:[...document.querySelectorAll('.queue-item span')].map(span=>span.textContent),
   sending:document.querySelectorAll('.queue-item.sending').length,
-  field:document.querySelector('#prompt').value,
+  field:document.querySelector('#composer-field').value,
  }));
  log('[fila] enfileirado:',JSON.stringify(queued));
  assert.equal(queued.label,'Na fila · 2','a faixa conta os dois itens');
@@ -149,7 +149,7 @@ await withArtifacts('hunt-queue',async ctx=>{
  log('[fila] prompts:',JSON.stringify(flushed));
  assert.deepEqual(flushed.map(entry=>String(entry.message).split('\n')[0]),['base','um editado'],'a fila esvaziou na ordem');
  assert.ok(flushed.every(entry=>entry.streamingBehavior==='followUp'),'na Mesa o envio normal vai como followUp');
- assert.equal(await page.locator('#prompt').inputValue(),'rascunho novo','o rascunho digitado durante o envio não some');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho novo','o rascunho digitado durante o envio não some');
  await page.locator('#prompt').fill('');
 
  /* ---------- 4. ⌘/Ctrl+⏎ com o OpenCode ocupado sai como steer ---------- */
@@ -232,7 +232,7 @@ await withArtifacts('hunt-queue',async ctx=>{
  await idle();
  assert.equal(await quietQueue(page),true,'a faixa da fila parou de re-renderizar depois do abort');
  for(let i=0;i<3;i++){
-  await page.locator('.queue-item button[title="Remover da fila"]').last().click();
+  await page.locator('.queue-item .queue-remove').last().click();
   await page.waitForFunction(n=>document.querySelectorAll('.queue-item').length===n,2-i,{timeout:10000});
  }
  await page.waitForFunction(()=>!document.querySelector('.queue-strip'),undefined,{timeout:10000});

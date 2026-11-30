@@ -60,8 +60,17 @@ function wireMenu(el){
   if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMenu(el);if(el.classList.contains('open'))focusMenuItem(el,'Home');return;}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!el.classList.contains('open'))toggleMenu(el);focusMenuItem(el,e.key==='ArrowDown'?'Home':'End');}
  });
- el.querySelector('.nav-pop')?.addEventListener('keydown',e=>{
-  if(e.key==='Tab'){setMenuOpen(el,false,{animate:false});return;}
+ const pop=el.querySelector('.nav-pop');
+ pop?.addEventListener('keydown',e=>{
+  if(e.key==='Tab'){
+   if(pop.getAttribute('role')==='dialog'){
+    const controls=[...pop.querySelectorAll('button, input, textarea')].filter(node=>!node.matches(':disabled')&&node.tabIndex>=0&&node.getClientRects().length);
+    const index=controls.indexOf(document.activeElement);
+    if(index>=0&&(e.shiftKey?index>0:index<controls.length-1))return;
+   }
+   setMenuOpen(el,false,{animate:false});
+   return;
+  }
   if(focusMenuItem(el,e.key))e.preventDefault();
  });
  /* Escolher um item fecha o menu (o handler do item já rodou: o alvo é o botão). */

@@ -20,18 +20,9 @@ import {text as uiText,t as uiT} from '../ui-text.mjs';
 import {message as uiMessage,parseMessage} from '../i18n.mjs';
 import {roundNat, toNat} from '../bend-nat.mjs';
 import {causeArg} from '../error-detail.mjs';
-// Dobra de acento que preserva o comprimento da string (índices continuam válidos
-// para o destaque): minúsculas + acentos pt-BR → letra base.
-const FOLD_MAP={á:'a',à:'a',â:'a',ã:'a',ä:'a',å:'a',é:'e',è:'e',ê:'e',ë:'e',í:'i',ì:'i',î:'i',ï:'i',ó:'o',ò:'o',ô:'o',õ:'o',ö:'o',ú:'u',ù:'u',û:'u',ü:'u',ç:'c',ñ:'n',ý:'y',ÿ:'y'};
-export function foldSearch(text){return String(text??'').toLowerCase().replace(/[áàâãäåéèêëíìîïóòôõöúùûüçñýÿ]/g,ch=>FOLD_MAP[ch]||ch);}
-// Páginas com ocorrências no formato do artefato Bend (`PageHits{page,count}`; Nat = BigInt).
-const hitsList=hits=>hits.reduceRight((tail,{page,count})=>({$:'Con',head:{page:toNat(page),count:toNat(count)},tail}),{$:'Nil'});
-function findFacts(term,pages,total,page){
- if(!term||!total)return{hidden:true,shown:false,index:0,total:0};
- const out=findCore.findCount(hitsList(pages),toNat(page));
- const hidden=out.$==='Hidden',shown=out.$==='Shown';
- return{hidden,shown,index:shown?out.index:0,total:hidden?0:out.total};
-}
+import {translatedPanelLabel} from '../settings/layout-settings.mjs';
+import {paintPdfDropHint} from './pdf-reader-labels.mjs';
+import {centerFindMark,findAnchorPage,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
 // A árvore do leitor vem do `core/pdfpageview.bend` (moldura, páginas e
 // destaques) e do `core/pdfview.bend` (rótulos/classes do chrome). Este arquivo
 // só aplica no DOM (`view-host.mjs`), injeta os SVGs e fica com o mundo:
@@ -156,15 +147,15 @@ const PDF_KEEP_UP=2,PDF_KEEP_DOWN=3;
 const PDF_MAX_RETAINED_CANVASES=12;
 const PDF_MAX_RETAINED_PIXELS=40*1024*1024;
 export class PdfPanel {
- constructor(index,label){
+ constructor(index,configuredLabel){
   /** @type {number} */ this.index=index;
-  /** @type {string} */ this.label=label;
+  /** @type {string} */ this.configuredLabel=configuredLabel;
   /** @type {Map<number, any>} */ this.renderTasks=new Map();
   /** @type {number} */ this.version=0;
   /** @type {number} */ this._renderSeq=0;
   this._findRevision=0;
   /** @type {Map<any, any>} */ this.docMemo=new Map();
-  Object.assign(this,{page:1,zoom:1,scrollX:0,scrollY:0,invert:false,minimized:false,findOpen:false,loading:false,path:null,doc:null,rotation:0,pageEls:[],findTerm:'',findPages:[],findTotal:0,textDoc:null,textPages:null,pageLabels:[],pageOffset:null,printedOpen:false,dropHint:null,printedRow:null,_dropping:false,_dropOver:false,_drop:null});
+  Object.assign(this,{page:1,zoom:1,scrollX:0,scrollY:0,invert:false,minimized:false,findOpen:false,loading:false,path:null,doc:null,rotation:0,pageEls:[],findTerm:'',findPages:[],findTotal:0,findActive:0,findOcc:null,textDoc:null,textPages:null,pageLabels:[],pageOffset:null,printedOpen:false,dropHint:null,printedRow:null,_dropping:false,_dropOver:false,_drop:null});
   this.handlers={
    // A última opção do seletor é "Abrir PDF…": ela abre o arquivo e devolve a
    // seleção ao documento atual (o `<select>` não fica preso na sentinela).
@@ -206,15 +197,14 @@ export class PdfPanel {
   iconize(this.el);
   this.el.addEventListener('pointerdown',()=>rememberPdfReader(this));
   $('#pdf-grid').append(this.el);this.q=s=>this.el.querySelector(s);
-  this.q('.pdf-find input').addEventListener('input',event=>{
-   const input=/** @type {HTMLInputElement} */ (event.currentTarget);
-   if(!input.value.trim())this.clearFind();
-  });
+  this.q('.pdf-find input').addEventListener('input',()=>this.clearFind());
+  // Shift+Enter recua uma ocorrência; o submit não diz a tecla (TASK-179).
+  this.q('.pdf-find input').addEventListener('keydown',e=>{this._findBackward=e.key==='Enter'&&e.shiftKey;});
   /* Seletor de material (#74): o `<select>` continua sendo o valor e o nome
      acessível; clique/teclado nele abrem a busca e os grupos por subpasta. */
   this.materialPicker=createMaterialPicker({
    select:this.q('.pdf-select'),
-   label:this.label,
+   panelLabel:()=>this.label,
    library:()=>S.library,
    onPick:path=>{const select=this.q('.pdf-select');select.value=path;select.dispatchEvent(new Event('change',{bubbles:true}));},
    onOpenFile:()=>this.openFile(),
@@ -275,6 +265,7 @@ export class PdfPanel {
      a volta devolve a posição que a pessoa deixou (#98). */
   this.resize=new ResizeObserver(()=>{const w=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-w}px`);if(!box.offsetWidth){this._hidden=true;return;}if(this._hidden){this._hidden=false;box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;}if(w===this._width)return;this._width=w;this.rememberScroll();clearTimeout(this.resizeTimer);this.resizeTimer=setTimeout(()=>this.render(),120);});this.resize.observe(box);
  }
+ get label(){return translatedPanelLabel(this.configuredLabel);}
  // Fatos do painel para o núcleo: rótulo, biblioteca, documento atual e os
  // estados de minimizar/busca (a `pinned` é do `state.mjs`, depois do build).
  shellFacts(){return{$:'PdfShell',label:this.label,options:this.optionList(),path:this.path||'',minimized:!!this.minimized,findOpen:!!this.findOpen,rotation:toNat(this.rotation)};}
@@ -351,7 +342,7 @@ export class PdfPanel {
  async pageText(doc,n){
   if(this.textDoc!==doc){this.textDoc=doc;this.textPages=new Map();}
   if(this.textPages.has(n))return this.textPages.get(n);
-  const job=(async()=>{const t=await (await doc.getPage(n)).getTextContent();return foldSearch(t.items.map(i=>i.str||'').join(' '));})();
+  const job=(async()=>indexedPageText(await (await doc.getPage(n)).getTextContent()))();
   this.textPages.set(n,job);
   try{return await job;}catch(e){this.textPages.delete(n);throw e;}
  }
@@ -472,7 +463,7 @@ export class PdfPanel {
   if(!this.dropHint)return;
   this.dropHint.hidden=!on;
   this.dropHint.classList.toggle('busy',!!on);
-  this.dropHint.textContent=uiText(on?pdfPage.dropOpeningText():pdfPage.dropHintText(this.label));
+  paintPdfDropHint(this.dropHint,this.label,on);
  }
  async dropPDF(file){
   if(!isPdfFile(file)){toast(pdfPage.dropInvalidText());return;}
@@ -523,31 +514,33 @@ export class PdfPanel {
  async find(e){
   e.preventDefault();
   if(!this.doc)return;
-  const term=foldSearch(this.q('.pdf-find input').value.trim());
+  const term=findTermFor(this.q('.pdf-find input').value);
   if(!term){this.clearFind();return;}
   const doc=this.doc,button=this.q('.pdf-find button'),version=this.version,revision=this._findRevision;
   button.disabled=true;button.textContent='…';
   try{
-   const pages=[];let total=0;
-   const limit=Math.min(doc.numPages,400);if(doc.numPages>limit)toast(uiMessage('pdf.find.limited'));
+   const pages=[],pattern=findPattern(term);let total=0;
+   const limit=Math.min(doc.numPages,400),limited=limit<doc.numPages;
+   if(limited)toast(uiMessage('pdf.find.limited',{max:limit}));
    for(let n=1;n<=limit;n++){
     const text=await this.pageText(doc,n);
     // A geração da carga invalida a varredura no ato do `load` (o `doc` só
     // troca depois do PDF novo abrir; sem isto a varredura do doc antigo
     // terminava nessa janela e deixava contador/estado presos no doc novo).
     if(version!==this.version||doc!==this.doc||revision!==this._findRevision)return;
-    let idx=0,count=0;
-    while((idx=text.indexOf(term,idx))!==-1){count++;idx+=term.length;}
+    let count=0;
+    for(const _match of text.matchAll(pattern))count++;
     if(count){pages.push({page:n,count});total+=count;}
    }
    if(version!==this.version||doc!==this.doc||revision!==this._findRevision)return;
-   const cycle=this.findTerm===term&&this.findPages.length>0;
-   this.findTerm=total?term:'';this.findPages=pages;this.findTotal=total;this.refreshFind();this.updateFindCount();
-   if(!total){toast(uiMessage('pdf.find.none'));return;}
-   const hit=findCore.cycleTarget(cycle,hitsList(this.findPages),toNat(this.page));
-   const target=hit.$==='Some'?Number(hit.value):this.findPages[0].page;
-   this.goto(target);
-   toast(uiMessage(cycle?'pdf.find.cycle':'pdf.find.found',{page:target}));
+   const cycle=this.findTerm===term&&this.findPages.length>0,forward=!this._findBackward;
+   this._findBackward=false;
+   this.findTerm=total?term:'';this.findPages=pages;this.findTotal=total;
+   // O mesmo termo já está destacado: o passo só troca a ativa, sem repintar.
+   if(!cycle)this.refreshFind();
+   if(!total){this.findActive=0;this.findOcc=null;this.updateFindCount();toast(limited?uiMessage('pdf.find.noneLimited',{max:limit}):uiMessage('pdf.find.none'));return;}
+   this.stepFind(findCore.findTarget(cycle,forward,pageHitsList(pages),toNat(this.findAnchor()),toNat(cycle?this.findActive:0)));
+   toast(uiMessage(cycle?'pdf.find.cycle':'pdf.find.found',{page:this.findOcc.page}));
    }catch(e){toast(e.message);}
    /* O rótulo volta do núcleo (`findButtonLabel` = `common.search`), no idioma
       atual (E8 da auditoria EN, rodada 8): o `finally` fixava 'Buscar' e o
@@ -620,7 +613,9 @@ export class PdfPanel {
    (0 incluído) > mapa por caminho. O mapa é compartilhado entre leitores; o
    snapshot é de cada painel — com o mesmo PDF nos dois, cada um volta na sua
    orientação. O mapa só decide quando o snapshot é legado (sem o campo). */
-const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation');this.loading=true;this.failReason='';this.path=path;this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:(pdfRotations.get(path)??0));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();this.loading=false;updateWindowTitle();save();return true;}catch(e){
+const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation');this.loading=true;this.failReason='';this.path=path;
+  if(this.index===0&&inFreeSpace())window.dispatchEvent(new Event('desk-free-reader'));
+  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:(pdfRotations.get(path)??0));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();this.loading=false;updateWindowTitle();save();return true;}catch(e){
    /* Falha ao ler/abrir: o leitor sai do estado de carregamento e mostra o
       motivo no próprio painel (#90). A base só trocava o rodapé; sem ele, o
       toast sozinho deixava o miolo em "carregando" para sempre. */
@@ -679,26 +674,33 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   this.paintPrinted();
   this.updateFindCount();updateContextSummary();updateWindowTitle();
  }
+ findAnchor(){return findAnchorPage(this.q('.pdf-viewport'),this.pageEls,this.findOcc,this.page);}
  updateFindCount(){
   const el=this.q('.find-count');
   if(!el)return;
-  const facts=findFacts(this.findTerm,this.findPages,this.findTotal,this.page);
+  const facts=findFacts(this.findTerm,this.findPages,this.findTotal,this.findAnchor(),this.findActive);
   const chrome=pdfView.findCountChrome(facts.hidden,facts.shown,facts.index,facts.total);
   el.hidden=chrome.hidden;
   renderInto(el,pdfView.findCountLabel(chrome));
  }
+ // Vai à ocorrência `active` (1-based, do `findTarget`): página dela e, já
+ // com o texto pintado, a marca dela no centro da área de leitura.
+ stepFind(active){
+  this.findOcc=findOccurrence(this.findPages,active);this.findActive=this.findOcc?Number(active):0;this._revealHit=!!this.findOcc;
+  if(this.findOcc){this.goto(this.findOcc.page);this.paintActiveHit();}
+ }
+ paintActiveHit(){
+  const occ=this.findOcc,mark=markActiveHit(this.el,occ&&this.pageEls[occ.page-1],occ?.nth??0);
+  if(!mark||!this._revealHit)return;
+  this._revealHit=false;this.scrollY=centerFindMark(this.q('.pdf-viewport'),mark);this.updateFindCount();
+ }
  refreshFind(){for(const el of this.pageEls)if(el.dataset.rendered)delete el.dataset.rendered;this.renderVisible();}
- clearFind(){this._findRevision++;this.findTerm='';this.findPages=[];this.findTotal=0;this.refreshFind();this.updateFindCount();}
- // Cada `span` do textLayer vira texto + `.pdf-hl` no núcleo; aqui só entra a
- // dobra (mesma largura) e o recorte dos spans que contêm o termo.
- highlightLayer(layer){
-  const term=this.findTerm;
-  if(!term)return;
-  for(const span of layer.querySelectorAll('span')){
-   const text=span.textContent,lower=foldSearch(text);
-   if(lower.length!==text.length||!lower.includes(term))continue;
-   renderChildren(span,pdfPage.hlSegments(text,lower,term),{});
-  }
+ clearFind(){
+  this._findRevision++;
+  if(!this.findTerm)return;
+  this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;
+  for(const mark of this.el.querySelectorAll('.pdf-hl'))mark.replaceWith(mark.textContent??'');
+  this.updateFindCount();
  }
  updateCurrentPage(){if(!this.pageEls.length||!this.el.isConnected)return;const box=this.q('.pdf-viewport');const center=box.scrollTop+box.clientHeight/2;const page=nearestPageIndex(this.pageEls,center)+1;if(page!==this.page){this.page=page;this.updatePageUI();}}
  // Mede todas as páginas de uma vez. A rotação efetiva é nativa do PDF mais a
@@ -763,12 +765,16 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
    task=page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,transform:output===1?null:[output,0,0,output,0,0],intent:'display'});
    this.renderTasks.set(n,task);await task.promise;if(this.renderTasks.get(n)===task)this.renderTasks.delete(n);
    if(stale())return;
-   let layer=null;
-   try{const pdfjs=await loadPdfjs();layer=document.createElement('div');layer.className='textLayer';layer.style.setProperty('--total-scale-factor',String(viewport.scale));const tl=new pdfjs.TextLayer({textContentSource:await page.getTextContent(),container:layer,viewport});await tl.render();if(!layer.querySelector('span'))layer=null;}catch{layer=null;}
+   const textView=await makeTextLayer(page,viewport);
    if(stale())return;
    const previous=el.querySelector(':scope > canvas');
    if(previous){previous.width=0;previous.height=0;}
-   el.replaceChildren(canvas);installed=true;if(layer){if(this.findTerm)this.highlightLayer(layer);el.append(layer);}
+   el.replaceChildren(canvas);installed=true;
+   if(textView){
+    if(this.findTerm)highlightLayer(textView,this.findTerm);
+    el.append(textView.layer);
+    if(this.findOcc?.page===n)this.paintActiveHit();
+   }
    el.dataset.rendered=key;
   }catch(e){if(!stale()&&e.name!=='RenderingCancelledException')toast(uiMessage('pdf.err.render',{page:n,reason:e.message}));}
   finally{

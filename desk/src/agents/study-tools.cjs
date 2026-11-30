@@ -2,8 +2,8 @@
 'use strict';
 
 // One native MCP server keeps every study tool under the existing mesa name.
-/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
-async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewFigure,geogebra,readPdf,readNotebook,searchMaterial,proposeReview,listMaterials,suggestNote,showCard,tutorLanguage}={}) {
+/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewPiece?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readBook?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
+async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewPiece,viewFigure,geogebra,readPdf,readBook,readNotebook,searchMaterial,proposeReview,listMaterials,suggestNote,showCard,tutorLanguage}={}) {
  const {createSdkMcpServer}=await import('@anthropic-ai/claude-agent-sdk');
  /* As fábricas não dependem uma da outra, mas carregam em série: em paralelo,
     ESM e CJS na mesma rodada davam ERR_REQUIRE_ESM_RACE_CONDITION no Node 24
@@ -12,15 +12,20 @@ async function createStudyToolsServer({createMaterial,createActivity,previewActi
  /* Calcular é local e vale em toda sessão: não depende de ponte nem de matéria. */
  tools.push(await require('./calc-tool.cjs').createCalcTool({language:tutorLanguage}));
  if(typeof createMaterial==='function')tools.push(await require('./tutor-pdf.cjs').createTutorPdfTool(createMaterial,{language:tutorLanguage}));
- if(typeof createActivity==='function')tools.push(await require('./activity-tools.cjs').createActivityTool(createActivity,{language:tutorLanguage}));
+ if(typeof createActivity==='function'){
+  const {createActivityTool,createPieceTool}=require('./activity-tools.cjs');
+  tools.push(await createActivityTool(createActivity,{language:tutorLanguage}),await createPieceTool(createActivity,{language:tutorLanguage}));
+ }
  /* A prévia do quadro (#42) anda junto da ferramenta de mostrar. */
  if(typeof createActivity==='function'&&typeof previewActivity==='function')tools.push(await require('./activity-tools.cjs').createPreviewTool(previewActivity,{language:tutorLanguage}));
+ if(typeof createActivity==='function'&&typeof viewPiece==='function')tools.push(await require('./activity-tools.cjs').createPieceViewTool(viewPiece,{language:tutorLanguage}));
  /* "Ver o que desenhei" (#60): o print do SVG ou da cerca plot. */
  if(typeof viewFigure==='function')tools.push(await require('./figure-tool.cjs').createFigureTool(viewFigure,{language:tutorLanguage}));
  /* GeoGebra (#53): a mesma ferramenta do Pi, sobre o serviço do host. */
  if(geogebra&&typeof geogebra.run==='function')tools.push(await require('./geogebra-tool.cjs').createGeogebraTool(geogebra,{language:tutorLanguage}));
  /* Ler PDF: o Read nativo pede poppler. O chat lateral passa só este callback. */
  if(typeof readPdf==='function')tools.push(await require('./pdf-read-tool.cjs').createPdfReadTool(readPdf,{language:tutorLanguage}));
+ if(typeof readBook==='function')tools.push(await (await import('../extensions/mesa-livro/tool.mjs')).claudeLivroTool(readBook,tutorLanguage));
  if(typeof readNotebook==='function')tools.push(await require('./notebook-read-tool.cjs').createNotebookReadTool(readNotebook,{language:tutorLanguage}));
  /* Buscar no material: o índice da Mesa evita varrer a aula com `ler_pdf`. */
  if(typeof searchMaterial==='function')tools.push(await require('./search-tool.cjs').createSearchTool(searchMaterial,{language:tutorLanguage}));

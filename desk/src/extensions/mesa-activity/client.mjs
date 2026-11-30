@@ -2,8 +2,8 @@
 /* A identidade da chamada é o `toolCallId` do motor (Pi). No MCP `mesa` do
    OpenCode (#57) o servidor MCP não conhece o id da chamada: ele manda um
    `callRef` e a Mesa casa a chamada com o `session.tool.called` do SSE. */
-/** @param {any} bridge @param {any} spec @param {{toolCallId?: string, callRef?: string, signal?: any}} [options] */
-export async function createActivity(bridge, spec, {toolCallId = '', callRef = '', signal} = {}) {
+/** @param {any} bridge @param {any} spec @param {{toolCallId?: string, callRef?: string, signal?: any, piece?: boolean}} [options] */
+export async function createActivity(bridge, spec, {toolCallId = '', callRef = '', signal, piece = false} = {}) {
   if (!bridge || typeof bridge.token !== 'string' || !/^http:\/\/127\.0\.0\.1:\d+\/activity$/.test(bridge.url || '')) {
     throw Error('Publicar atividade pelo tutor está disponível na sessão principal da Mesa.');
   }
@@ -33,10 +33,10 @@ export async function createActivity(bridge, spec, {toolCallId = '', callRef = '
   signal?.addEventListener('abort', abort, {once: true});
   const timer = setTimeout(abort, 30000);
   try {
-    const response = await fetch(bridge.url, {
+    const response = await fetch(piece ? bridge.url.replace(/\/activity$/, '/peca') : bridge.url, {
       method: 'POST',
       headers: {'content-type': 'application/json', 'x-mesa-token': bridge.token},
-      body: JSON.stringify(body),
+      body: JSON.stringify(piece ? {...spec, toolCallId: body.toolCallId, callRef: body.callRef} : body),
       signal: controller.signal,
     });
     const data = await response.json().catch(() => null);
@@ -79,6 +79,34 @@ export async function previewActivity(bridge, spec, {signal} = {}) {
     });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data || data.previewed !== true) throw Error((data && data.error) || 'A Mesa não conseguiu montar a prévia.');
+    return data;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
+}
+
+/** Inspeciona uma peça do Quadro pela rota `/ver-peca` da ponte local.
+ * @param {{url: string, token: string}} bridge
+ * @param {Record<string, any>} payload
+ * @param {{signal?: AbortSignal}} [options]
+ * @example await viewPiece(grant, {pecaId: 'act-abc', entradas: {alvo: '40'}})
+ */
+export async function viewPiece(bridge, payload, {signal} = {}) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) throw Error('Inspeção cancelada.');
+  signal?.addEventListener('abort', abort, {once: true});
+  const timer = setTimeout(abort, 30000);
+  try {
+    const response = await fetch(bridge.url.replace(/\/activity$/, '/ver-peca'), {
+      method: 'POST',
+      headers: {'content-type': 'application/json', 'x-mesa-token': bridge.token},
+      body: JSON.stringify(payload || {}),
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || data.viewed !== true) throw Error((data && data.error) || 'A Mesa não conseguiu inspecionar a peça.');
     return data;
   } finally {
     clearTimeout(timer);

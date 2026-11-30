@@ -2,6 +2,7 @@
 'use strict';
 
 const path = require('node:path');
+const {LIB_ROTEIRO, libRoteiro} = require('./src/quadro/kit-roteiro/documento.cjs');
 /* Núcleo do quadro (#42): tokens, paleta e espelho MCP Apps. */
 const activityView = require('./src/activity-view.mjs');
 const {ACTIVITY_SCHEME, activityHost, parseActivityHost} = require('./src/activity-host.mjs');
@@ -39,9 +40,12 @@ const ARTIFACT_MOUNT_GRACE_MS = 8000;
 const KATEX_DIST = path.join(__dirname, 'node_modules', 'katex', 'dist');
 const KATEX_FILES = new Set(['katex.min.css', 'katex.min.js', 'contrib/auto-render.min.js', 'contrib/mhchem.min.js']);
 /* Bibliotecas embutidas para gráficos (#42), servidas pelo próprio esquema —
-   nada de rede. Hoje só o Chart.js (MIT, © Chart.js Contributors). */
+   nada de rede. Chart.js (MIT, © Chart.js Contributors) e o kit do Quadro. */
 const LIB_HOST = 'lib';
-const LIB_FILES = new Map([['chart.umd.min.js', path.join(__dirname, 'node_modules', 'chart.js', 'dist', 'chart.umd.min.js')]]);
+const LIB_FILES = new Map(/** @type {[string, string | (() => string)][]} */ ([
+  ['chart.umd.min.js', path.join(__dirname, 'node_modules', 'chart.js', 'dist', 'chart.umd.min.js')],
+  [LIB_ROTEIRO, libRoteiro],
+]));
 /** @param {{entry?: any, mainPid?: any, metric?: any, livePids?: any}} [options] */
 function canTerminateActivityProcess({entry,mainPid,metric,livePids}={}) {
   return !!entry&&Number.isInteger(entry.pid)&&entry.pid>0&&Number.isInteger(mainPid)&&mainPid>0&&entry.pid!==mainPid

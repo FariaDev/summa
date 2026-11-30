@@ -101,7 +101,7 @@ if(only('caderno')){
   writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'A',name:'Matéria A',path:course}]});
   const draft={question:'Lista 3 — Limites',attempt:'tentei dividir por x²',difficulty:'pela direita'};
   const page=await s.launch({env:{FAKE_OPENCODE_REVIEW_DRAFT:JSON.stringify(draft),FAKE_OPENCODE_REVIEW_DELAY:'0'}});
-  const prompt=()=>page.locator('#prompt').inputValue();
+  const prompt=()=>page.locator('#composer-field').evaluate(el=>el.value);
   const fileOf=()=>path.join(runtime,'review.json');
   const itemsOf=()=>{
    try{return (JSON.parse(fs.readFileSync(fileOf(),'utf8')).A)||[];}catch{return [];}
@@ -170,6 +170,7 @@ if(only('caderno')){
     question:'Lista 3 — Limites',
     attempt:'tentei dividir por x²',
     difficulty:'pela direita',
+    errorKind:'none',
     ref:{name:'Limites',page:1,path:pdf}
    });
   });

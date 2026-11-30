@@ -55,6 +55,29 @@ test('focusFreeMaterial põe o material no primeiro leitor sem mexer no segundo'
   assert.equal(live.state.pdfs[1].path, '/b.pdf');
 });
 
+test('hidratar usa a aba persistida, e se o PDF sumiu cai na última aba que existe', () => {
+  const {runtime, live, host} = setup();
+  let record = host.createFreeSession('opencode');
+  const files = ['a','b','c'].map(name => {
+    const file = path.join(runtime,`${name}.pdf`);
+    fs.writeFileSync(file,'%PDF-1.4\n%%EOF\n');
+    return free.importPdf(runtime,record.id,{sourcePath:file,name}).material;
+  });
+  record = free.findWorkspace(runtime,record.id);
+  const key = `free:${record.id}`;
+  host.focusFreeMaterial(files[0]);
+  host.persistFreeSession();
+  assert.deepEqual(live.state.quadro[key],{tabs:files.map(file=>file.id),open:files[0].id});
+  live.state.free.sessions[record.id].pdfs=[{path:files[1].path,page:7,zoom:2}];
+  host.hydrateFreeRecord(record);
+  assert.equal(live.state.pdfs[0].path,files[0].path,'Quadro precede o layout legado');
+  fs.rmSync(files[0].path);
+  host.hydrateFreeRecord(record);
+  assert.deepEqual(live.state.quadro[key],{tabs:files.slice(1).map(file=>file.id),open:files[2].id});
+  assert.equal(live.state.pdfs[0].path,files[2].path);
+  assert.deepEqual(host.freeWorkspacePayload(record).materials.map(file=>file.id),files.slice(1).map(file=>file.id));
+});
+
 /* Regressão (#43 fase 3, achado pelo tsc): a fase 2 levou `ensureFreeNativePath`
    para este host sem devolvê-lo, e o main ainda o chamava ao abrir uma sessão
    Livre sem caminho nativo, o que dava ReferenceError. */

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
- withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,
+ withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,tinyPdfPages,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
 } from './helpers.mjs';
 import {layoutStable} from './waits.mjs';
@@ -95,7 +95,7 @@ await withArtifacts('review-notebook',async ctx=>{
  /* ---------- com itens ---------- */
  await page.evaluate(async path=>{
   const ref=(page)=>({path,name:'Limites.pdf',page});
-  await window.desk.reviewSave({mode:'add',item:{question:'Calcule o limite de (x² − 4)/(x − 2) quando x tende a 2 e explique por que substituir direto não funciona.',attempt:'Esqueci de fatorar antes de substituir. Dá 0/0.',difficulty:'Fatorar (x−2)(x+2).',ref:ref(12)}});
+  await window.desk.reviewSave({mode:'add',item:{question:'Calcule o limite de (x² − 4)/(x − 2) quando x tende a 2 e explique por que substituir direto não funciona.',attempt:'Esqueci de fatorar antes de substituir. Dá 0/0.',difficulty:'Fatorar (x−2)(x+2).',errorKind:'method',ref:ref(12)}});
   await window.desk.reviewSave({mode:'add',item:{question:'Limite lateral de |x|/x em 0',attempt:'',difficulty:'',ref:ref(3)}});
   await window.desk.reviewSave({mode:'add',item:{question:'Regra de L’Hôpital: quando vale',attempt:'',difficulty:'Esqueço a hipótese de indeterminação.',ref:ref(31)}});
  },pdf);
@@ -162,9 +162,109 @@ await withArtifacts('review-notebook',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='2 para hoje · 3 no caderno');
  assert.deepEqual(await page.locator('.review-group-title').allTextContents(),['Vence hoje','Próximos']);
  assert.equal((await page.locator('.review-position').textContent()).trim(),'2 de 3');
+ assert.equal(await page.locator('.review-kind-chips').count(),0,'Bom não oferece correção do tipo');
+ await page.locator('.review-row',{hasText:'Calcule o limite'}).click();
+ const card=page.locator('.review-card');
+ const id=await card.getAttribute('data-id');
+ const history=()=>JSON.parse(fs.readFileSync(path.join(runtime,'review-schedule.json'),'utf8')).courses.calc.items.find(item=>item.id===id).history;
+ await resize(ctx,page,900,650);
+ await setTheme(page,'light');
+ await page.locator('.review-grade[data-result=errei]').click();
+ const row=page.locator('.review-grades .review-kind-chips');
+ await row.locator('[data-kind=method][aria-pressed=true]').waitFor();
+ await page.waitForFunction(()=>document.activeElement?.matches('.review-kind-chip[data-kind=method][aria-pressed=true]'));
+ await reviewShot(page,out,'errei-chip-focus.png');
+ const inPanel=await row.locator('[data-kind=method]').evaluate(chip=>{
+  const box=chip.getBoundingClientRect(),panel=chip.closest('.review-main').getBoundingClientRect();
+  return box.top>=panel.top-1&&box.bottom<=panel.bottom+1;
+ });
+ assert.ok(inPanel,'após Errei a 900×650, o chip focado fica visível na coluna do Caderno');
+ await page.evaluate(async()=>{(await import('./src/state.mjs')).applyAccent('violet');});
+ const activeChip=row.locator('[aria-pressed=true]');
+ for(const theme of ['light','dark']){
+  await setTheme(page,theme);
+  await reviewShot(row,out,`errei-chip-contrast-${theme}.png`);
+  const colors=await activeChip.evaluate(chip=>{
+   const style=getComputedStyle(chip),probe=document.createElement('span');
+   chip.append(probe);
+   const token=name=>{
+    probe.style.color=`var(--${name})`;
+    return getComputedStyle(probe).color;
+   };
+   const colors={text:style.color,border:style.borderTopColor,fg:token('fg'),accent:token('accent-text')};
+   probe.remove();
+   return colors;
+  });
+  assert.equal(colors.text,colors.fg,`${theme}: chip selecionado mantém texto --fg com o acento violeta`);
+  assert.equal(colors.border,colors.accent,`${theme}: chip selecionado mantém o acento na borda`);
+ }
+ assert.deepEqual(await row.getByRole('button').allTextContents(),['Conceito','Método','Execução','Leitura','Lembrança','Sem tipo']);
+ assert.equal(await card.getAttribute('data-id'),id,'corrige o Errei do cartão que acabou de ser marcado');
+ const logs=history();
+ assert.equal(logs[0].kind,'method','Errei grava antes da escolha no chip');
+ await row.getByRole('button',{name:'Execução'}).click();
+ await row.locator('[data-kind=execution][aria-pressed=true]').waitFor();
+ assert.deepEqual(history(),[{...logs[0],kind:'execution'},...logs.slice(1)]);
+ await page.getByRole('button',{name:'Próximo item'}).click();
+ assert.equal(await row.count(),0,'seguir aceita a escolha e esconde a fileira');
+ assert.notEqual(await card.getAttribute('data-id'),id);
+ const removedId=await card.getAttribute('data-id');
+ const scheduledCard=page.locator('.review-card:not([data-id^="item-"])');
+ await page.locator('.review-grade[data-result=errei]').click();
+ await row.waitFor();
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('.review-remove').click();
+ await page.locator(`.review-row[data-id="${removedId}"]`).waitFor({state:'detached'});
+ const nextId=await scheduledCard.getAttribute('data-id');
+ assert.notEqual(nextId,removedId);
+ await page.locator('.review-grade[data-result=errei]').click();
+ await row.waitFor({timeout:5000});
+ await page.locator('.review-edit').click();
+ const edited='Questão reescrita depois de Errei';
+ await page.locator('#review-question').fill(edited);
+ await page.locator('#review-save').click();
+ await page.locator('.review-row:not([data-id^="item-"])',{hasText:edited}).waitFor();
+ assert.notEqual(await scheduledCard.getAttribute('data-id'),nextId);
+ await page.locator('.review-grade[data-result=errei]').click();
+ await row.waitFor({timeout:5000});
  await page.locator('.review-close').click();
  assert.equal(await page.locator('#review-view').isHidden(),true,'o × fecha o caderno');
  assert.deepEqual(errors,[]);
+});
+await withArtifacts('review-error-pattern',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('review-error-pattern');
+ const calc=seedCourse(runtime,'calc');
+ const pdf=path.join(calc,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
+ writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:calc}]});
+ writeDeskJson(runtime,{courseId:'calc'});
+ ctx.app=await launchDesk({runtime});
+ const page=await ctx.app.firstWindow();
+ await statusOnline(page);
+ const {id,today}=await page.evaluate(async path=>{
+  await window.desk.reviewSave({mode:'add',item:{question:'Calcule o limite',ref:{name:'Limites',path,page:1}}});
+  const {all:[item]}=await window.desk.studyReviewToday();
+  return {id:item.id,today:item.due};
+ },pdf);
+ const scheduleFile=path.join(runtime,'review-schedule.json');
+ const store=JSON.parse(fs.readFileSync(scheduleFile,'utf8'));
+ const [entry]=store.courses.calc.items;
+ const seed=(execution,method)=>{
+  entry.history=Array.from({length:execution+method},(_,i)=>({day:today-i,at:Date.now()-i*86400000,result:'errei',kind:i<execution?'execution':'method'}));
+  fs.writeFileSync(scheduleFile,JSON.stringify(store));
+ };
+ seed(4,1);
+ await openCaderno(page);
+ await page.locator(`.review-row[data-id="${id}"]`).waitFor();
+ assert.equal(await page.locator('.review-pattern').count(),0,'cinco Errei não dão o diagnóstico');
+ const pattern=page.locator('#review-list .review-pattern');
+ await page.locator('.review-grade[data-result=errei]').click();
+ await page.locator('.review-kind-chip[data-kind=execution]').click();
+ await pattern.filter({hasText:'Nos últimos 14 dias, 5 dos 6 Errei em Cálculo foram de execução.'}).waitFor();
+ await page.locator('.review-close').click();
+ seed(6,3);
+ await openCaderno(page);
+ await pattern.waitFor();
+ assert.equal(await pattern.textContent(),'Nos últimos 14 dias, 6 dos 9 Errei em Cálculo foram de execução.');
 });
 /* ---------- #42 (6): Caderno aberto + clicar numa matéria ----------
    Clicar na matéria fecha o Caderno e vai para ela. Durante a resposta do
@@ -173,7 +273,7 @@ await withArtifacts('review-notebook',async ctx=>{
 await withArtifacts('review-notebook-course',async ctx=>{
  const runtime=ctx.runtime=newRuntime('review-course');
  const calc=seedCourse(runtime,'calc'),fis=seedCourse(runtime,'fis');
- const pdf=path.join(calc,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
+ const pdf=path.join(calc,'Limites.pdf');fs.writeFileSync(pdf,tinyPdfPages(2,'Limites'));
  fs.writeFileSync(path.join(fis,'Ondas.pdf'),tinyPdf('Ondas'));
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:calc},{id:'fis',name:'Física',path:fis}]});
  writeDeskJson(runtime,{courseId:'calc',courseStates:{calc:{pdfs:[{path:pdf,page:1}],study:{title:'',xopp:''}}}});
@@ -191,6 +291,24 @@ await withArtifacts('review-notebook-course',async ctx=>{
    await page.locator(`#course-pop button[data-id="${id}"]`).click();
   }else await page.locator(`#course-tabs button[data-id="${id}"]`).click();
  };
+ for(const [width,height] of [[1440,900],[900,650]]){
+  await resize(ctx,page,width,height);
+  await openTab();
+  await page.locator('.review-close').press('Enter');
+  await page.locator('#references.review').waitFor({state:'detached'});
+  const focus=await page.evaluate(()=>document.activeElement?.matches('#course-tabs button[data-id="calc"][aria-selected="true"]')
+   ? 'calc' : document.activeElement?.closest('#course-menu')?.id || document.activeElement?.tagName);
+  assert.equal(focus,width===1440?'calc':'course-menu',`${width}×${height}: Enter em Fechar devolve o foco ao controle da matéria`);
+ }
+ await resize(ctx,page,1440,900);
+ await page.waitForSelector('.pdf-panel canvas');
+ await openTab();
+ await page.locator('.review-close').click();
+ await page.locator('#references.review').waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>document.activeElement?.closest('#course-tabs')?.id),undefined,
+  'clicar em Fechar não deve mover o foco para as abas');
+ await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>document.querySelector('.pdf-panel .page-number')?.value==='2');
  /* livre: outra matéria fecha o Caderno e vai para ela; a mesma também */
  await openTab();
  await clickCourse('fis');

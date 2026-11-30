@@ -69,7 +69,7 @@ Consolidação (2026-09-18): caça adversarial (A1–A9) + onda de texto grande 
 ### 1.5 Busca no PDF
 
 - DOM: `form.pdf-find` (criado em `desk/src/pdf/pdf.mjs:39`), classe `.closing` na saída `:98-118`, `.pdf-hl` no `textLayer` `:153-169`, `.find-count` `:150`.
-- Decisão pura: `core/find.bend` via `findCore.cycleTarget`/`findCore.findCount` `desk/src/pdf/pdf.mjs:5,89-90,150` (paridade em `desk/tests/find-parity.mjs:17-25`).
+- Decisão pura: `core/find.bend` via `findCore.findTarget`/`findCore.activeCount`/`findCore.occAt` `desk/src/pdf/pdf.mjs:5,89-90,150` (paridade em `desk/tests/find-parity.mjs:17-25`).
 - Testes: `⌘F` foca o painel ativo, `Esc` limpa e devolve o foco `desk/tests/ui-smoke.mjs:202-206`; varredura + contador `1/3` + ciclo preservando destaque `:308-318`; ajuda descreve a busca varrer todas as páginas `desk/index.html:205`.
 
 ### 1.6 Conversa (sidebar/chat)

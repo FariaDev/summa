@@ -14,8 +14,9 @@
 import crypto from 'node:crypto';
 import {BRIDGE_CLOSED, callGeogebra} from '../mesa-geogebra/client.mjs';
 import {guideFor} from '../mesa-geogebra/guide.mjs';
-import {createActivity, previewActivity} from '../mesa-activity/client.mjs';
+import {createActivity, previewActivity, viewPiece} from '../mesa-activity/client.mjs';
 import {CREATE_DESCRIPTION, CREATE_FIELDS, PREVIEW_DESCRIPTION, PREVIEW_FIELDS, previewText, publishedText} from '../mesa-activity/guide.mjs';
+import {PIECE_DESCRIPTION, PIECE_FIELDS, VIEW_PIECE_DESCRIPTION, VIEW_PIECE_FIELDS, piecePublishedText, pieceViewText} from '../mesa-peca/guide.mjs';
 import {viewFigure} from '../mesa-figure/client.mjs';
 import {FIGURE_DESCRIPTION, FIGURE_FIELDS, figureText} from '../mesa-figure/guide.mjs';
 import {proposeReview} from '../mesa-review/client.mjs';
@@ -23,6 +24,7 @@ import {REVIEW_DESCRIPTION, REVIEW_FIELDS, proposalText} from '../mesa-review/gu
 import {jsonSchemaOf} from '../tool-fields.mjs';
 import {notebookBridgeTool} from './notebook-tool.mjs';
 import {pdfTool} from './pdf-tool.mjs';
+import {livroBridgeTool} from '../mesa-livro/tool.mjs';
 import {searchMaterial} from '../mesa-search/client.mjs';
 import {SEARCH_DESCRIPTION, SEARCH_FIELDS, searchText} from '../mesa-search/guide.mjs';
 import {calculateValue} from '../mesa-calc/client.mjs';
@@ -82,13 +84,13 @@ export function geogebraTool({bridgeFile, language, call = callGeogebra}) {
 }
 
 /**
- * As ferramentas de quadro (mostrar e prévia), ligadas à concessão da ponte.
+ * As ferramentas de quadro (mostrar, prévia e peças), ligadas à concessão da ponte.
  * A identidade da chamada é um `callRef` novo; a Mesa casa com o id do SSE.
- * @param {{grant: {url: string, token: string}, create?: typeof createActivity, preview?: typeof previewActivity}} options
+ * @param {{grant: {url: string, token: string}, create?: typeof createActivity, preview?: typeof previewActivity, inspectPiece?: typeof viewPiece}} options
  * @returns {McpTool[]}
- * @example activityTools({grant: {url: 'http://127.0.0.1:5000/activity', token}}).map((tool) => tool.name) // ['previsualizar_atividade', 'criar_atividade']
+ * @example activityTools({grant: {url: 'http://127.0.0.1:5000/activity', token}}).map((tool) => tool.name) // ['previsualizar_atividade', 'criar_atividade', 'criar_peca', 'ver_peca']
  */
-export function activityTools({grant, create = createActivity, preview = previewActivity}) {
+export function activityTools({grant, create = createActivity, preview = previewActivity, inspectPiece = viewPiece}) {
   return [
     {
       name: 'previsualizar_atividade',
@@ -106,6 +108,28 @@ export function activityTools({grant, create = createActivity, preview = preview
       async call(args) {
         const result = await create(grant, args, {callRef: `opencode-${crypto.randomUUID()}`});
         return text(publishedText(result, args.kind));
+      },
+    },
+    {
+      name: 'criar_peca',
+      description: PIECE_DESCRIPTION,
+      inputSchema: jsonSchemaOf(PIECE_FIELDS),
+      async call(args) {
+        const result = await create(grant, args, {callRef: `opencode-${crypto.randomUUID()}`, piece: true});
+        return text(piecePublishedText(result));
+      },
+    },
+    {
+      name: 'ver_peca',
+      description: VIEW_PIECE_DESCRIPTION,
+      inputSchema: jsonSchemaOf(VIEW_PIECE_FIELDS),
+      async call(args) {
+        const result = await inspectPiece(grant, args);
+        /** @type {import('./protocol.mjs').ToolResult['content']} */
+        const content = [];
+        if (result.screenshot) content.push({type: 'image', data: result.screenshot.data, mimeType: result.screenshot.mimeType});
+        content.push({type: 'text', text: pieceViewText(result)});
+        return {content};
       },
     },
   ];
@@ -316,6 +340,10 @@ export function mesaTools(env) {
   let grant;
   try { grant = JSON.parse(env.LEARNING_DESK_ACTIVITY_BRIDGE || ''); } catch { grant = null; }
   const grantOk = grant && typeof grant.url === 'string' && typeof grant.token === 'string';
+  if (env.SUMMA_BOOK_ONLY === '1') {
+    if (grantOk) tools.push(livroBridgeTool(grant, env.LEARNING_DESK_TUTOR_LANGUAGE), figureTool({grant}));
+    return tools;
+  }
   /* Nota só na sessão principal: a ponte de material não existe no lateral. */
   let materialGrant;
   try { materialGrant = JSON.parse(env.LEARNING_DESK_MATERIAL_BRIDGE || ''); } catch { materialGrant = null; }

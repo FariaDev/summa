@@ -4,6 +4,7 @@ import {build,renderChildren,applyIcons} from '../view-host.mjs';
 import core from '../generated/toolmentions.core.js';
 import {supportsCapability,toast} from '../state.mjs';
 import {t,LANGUAGE_EVENT} from '../ui-text.mjs';
+import {composerField} from './composer-field.mjs';
 
 /* Menções `@` das ferramentas do tutor (#53): digitar `@` no campo abre a lista
    curta do que o motor atual oferece; ↑↓ navegam com wrap, ⏎/Tab escolhem, Esc
@@ -20,7 +21,9 @@ const WIDTH=400;
 const TRIGGER=/(^|\s)@([^\s@]*)$/;
 const Nil={$:'Nil'};
 
-let field=null,menu=null,list=null,chipBox=null;
+/** @type {import('./composer-field.mjs').ComposerField|null} */
+let field=null;
+let menu=null,list=null,chipBox=null;
 let built=false,open=false;
 let hits=[],active=-1,frame=0;
 let chips=[];
@@ -177,7 +180,7 @@ const consume=(event)=>{event.preventDefault();event.stopPropagation();};
 
 /* Captura na janela: com o menu aberto o ⏎ não pode chegar ao envio e ↑↓ são do menu. */
 function onKeyDown(event){
- if(!open||event.target!==field||event.isComposing)return;
+ if(!open||!field||!(event.target instanceof Node)||!field.contains(event.target)||event.isComposing)return;
  if(event.key==='Escape'){consume(event);hide();return;}
  if(event.key==='ArrowDown'||event.key==='ArrowUp'){consume(event);move(event.key==='ArrowDown'?1:-1);return;}
  if(event.key==='Tab'||event.key==='Enter'){
@@ -205,7 +208,7 @@ function reposition(){
 }
 
 export function init(){
- const el=document.querySelector('#prompt');
+ const el=composerField();
  if(!el||built||document.querySelector('#mention-menu'))return;
  field=el;
  menu=build(core.menuView(false,Nil,''));

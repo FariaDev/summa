@@ -17,7 +17,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {buildStudyCores, studyCoreSkipReason} from './study-core-build.mjs';
-import {ptText} from './pt-text.mjs';
+import {enText, ptText} from './pt-text.mjs';
 
 const skip = studyCoreSkipReason();
 const built = skip ? null : buildStudyCores({entries: ['studystats.bend', 'reviewschedule.bend']});
@@ -60,12 +60,118 @@ withToolchain('sem arquivo a agenda é vazia e a leitura não cria nada', () => 
   });
 });
 
+withToolchain('histórico e itens antigos carregam Sem tipo sem reescrever a agenda', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', items: [item('Limites')], today: TODAY};
+    const {items: [one]} = schedule.sync(runtime, options);
+    const old = stored(runtime);
+    const [oldItem] = old.courses.A.items;
+    delete oldItem.errorKind;
+    oldItem.history = [{day: TODAY - 1, result: 'errei', at: AT - DAY}];
+    const raw = JSON.stringify(old);
+    writeFileSync(fileOf(runtime), raw);
+    assert.equal(schedule.listItems(runtime, options)[0].errorKind, 'none');
+    assert.deepEqual(schedule.sync(runtime, options).items[0].history, [{...oldItem.history[0], kind: 'none'}]);
+    assert.equal(readFileSync(fileOf(runtime), 'utf8'), raw);
+    assert.equal(schedule.stableId({...options.items[0], errorKind: 'reading'}), one.id);
+  });
+});
+
+withToolchain('Errei usa o tipo do item; corrigir muda só o registro Errei mais novo', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', today: TODAY, at: AT};
+    const source = {...item('Limites'), errorKind: 'method'};
+    const other = {...item('Derivadas'), errorKind: 'recall'};
+    const {items: [one, second]} = schedule.sync(runtime, {...options, items: [source, other]});
+    const attempt = {...options, id: one.id, result: 'errei'};
+    const original = schedule.grade(runtime, attempt).item;
+    const compared = schedule.grade(runtime, {...attempt, id: second.id}).item;
+    const state = ({interval, reps, lapses, due}) => ({interval, reps, lapses, due});
+    assert.deepEqual(state(original), state(compared));
+    const graded = schedule.grade(runtime, attempt).item;
+    const at = graded.history[0].at;
+    assert.equal(graded.history[0].kind, 'method');
+    assert.equal(schedule.amendKind(runtime, {...attempt, at: original.history[0].at, kind: 'reading'}), null);
+    assert.deepEqual(schedule.amendKind(runtime, {...attempt, at, kind: 'reading'}), {kind: 'reading'});
+    const reread = schedule.readStore(runtime).courses.A.items.find((entry) => entry.id === one.id);
+    assert.deepEqual(reread.history, [{...graded.history[0], kind: 'reading'}, original.history[0]]);
+    assert.deepEqual(state(reread), state(graded));
+    assert.equal(reread.errorKind, 'method');
+    const good = schedule.grade(runtime, {...attempt, result: 'bom'}).item;
+    const before = readFileSync(fileOf(runtime), 'utf8');
+    assert.deepEqual(schedule.amendKind(runtime, {...attempt, at: good.history[0].at, kind: 'concept'}), {kind: 'none'});
+    assert.equal(readFileSync(fileOf(runtime), 'utf8'), before);
+  });
+});
+
+withToolchain('reescrever uma agenda antiga perto do teto preserva o histórico', () => {
+  withRuntime((runtime) => {
+    const cap = 2 * 1024 * 1024;
+    const options = {courseId: 'A', today: TODAY, at: AT};
+    const items = Array.from({length: 390}, (_, i) => item(`Limites ${i}`));
+    schedule.sync(runtime, {...options, items});
+    const legacy = stored(runtime);
+    for (const entry of legacy.courses.A.items) {
+      delete entry.errorKind;
+      entry.history = Array.from({length: 50}, (_, i) => ({day: TODAY - i, result: 'errei', at: AT - i * DAY}));
+    }
+    const raw = `${JSON.stringify(legacy, null, 1)}\n`;
+    assert.ok(Buffer.byteLength(raw) < cap);
+    writeFileSync(fileOf(runtime), raw);
+    const [first] = items;
+    const id = schedule.stableId(first);
+    assert.equal(schedule.summary(runtime, options).history, 19500);
+    schedule.amendKind(runtime, {...options, id, kind: 'method'});
+    const {items: resynced, added} = schedule.sync(runtime, {...options, items});
+    assert.equal(added, 0, 'a agenda gravada continua legível no próximo sync');
+    assert.equal(schedule.summary(runtime, options).history, 19500);
+    assert.deepEqual(resynced.find((entry) => entry.id === id).history[0], {day: TODAY, result: 'errei', at: AT, kind: 'method'});
+    const saved = readFileSync(fileOf(runtime), 'utf8');
+    assert.ok(Buffer.byteLength(saved) <= cap);
+    const tooBig = stored(runtime);
+    for (const course of ['B', 'C', 'D']) tooBig.courses[course] = tooBig.courses.A;
+    assert.throws(() => schedule.writeStore(runtime, tooBig), /review\.error\.scheduleTooBig/);
+    assert.equal(readFileSync(fileOf(runtime), 'utf8'), saved);
+  });
+});
+
 withToolchain('arquivo corrompido não derruba a leitura', () => {
   withRuntime((runtime) => {
     writeFileSync(fileOf(runtime), 'não é json');
     const {dueLabel, ...counts} = schedule.summary(runtime, {courseId: 'A', today: TODAY});
     assert.deepEqual(counts, {due: 0, total: 0, active: 0, inactive: 0, history: 0});
     assert.equal(ptText(dueLabel), 'nada para revisar hoje');
+  });
+});
+
+withToolchain('padrão de erro exige seis Errei classificados e uma liderança de pelo menos metade', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', courseName: 'Cálculo', today: TODAY, at: AT};
+    const items = [item('Limites'), item('Derivadas')];
+    schedule.sync(runtime, {...options, items});
+    schedule.sync(runtime, {...options, courseId: 'B', items: [item('Álgebra')]});
+    const store = stored(runtime);
+    const [limits, derivatives] = store.courses.A.items;
+    const log = (kind, age = 0, result = 'errei') => ({day: TODAY - age, at: AT, result, kind});
+    store.courses.B.items[0].history = Array.from({length: 6}, () => log('concept'));
+    const pattern = () => {
+      writeFileSync(fileOf(runtime), JSON.stringify(store));
+      return schedule.errorPattern(runtime, options);
+    };
+    limits.history = [log('execution'), log('execution'), log('execution', 13), log('method')];
+    derivatives.history = [log('method'), log('execution', 15), log('execution', 14), log('execution', -1),
+      log('execution', 0, 'bom'), log('execution', 0, 'invalid'), log(), log('unknown'), log('none')];
+    assert.equal(pattern(), null, 'cinco válidos; excluir fora da janela, outra matéria e sem tipo');
+    derivatives.history.unshift(log('reading'));
+    const {text, ...match} = pattern();
+    assert.deepEqual(match, {kind: 'execution', count: 3, total: 6});
+    assert.equal(ptText(text), 'Nos últimos 14 dias, 3 dos 6 Errei em Cálculo foram de execução.');
+    assert.equal(enText(text), 'Last 14 days: 3 of 6 Missed reviews in Cálculo were execution errors.');
+    derivatives.history[0] = log('method');
+    assert.equal(pattern(), null, 'empate no primeiro lugar');
+    derivatives.history[0] = log('reading');
+    derivatives.history.unshift(log('concept'));
+    assert.equal(pattern(), null, 'liderança abaixo da metade');
   });
 });
 
@@ -159,7 +265,7 @@ withToolchain('marcar o resultado agenda a próxima revisão e guarda o históri
     assert.equal(first.item.lastResult, 'bom');
     assert.equal(ptText(first.explain), 'Bom: primeira revisão amanhã (1 dia).');
     assert.equal(ptText(first.nextLabel), 'amanhã');
-    assert.deepEqual(first.item.history, [{day: TODAY, result: 'bom', at: AT}]);
+    assert.deepEqual(first.item.history, [{day: TODAY, result: 'bom', kind: 'none', at: AT}]);
 
     const second = schedule.grade(runtime, {courseId: 'A', id, result: 'bom', at: AT + DAY, today: TODAY + 1});
     assert.equal(second.nextDue, TODAY + 3, '1 dia cresce para 2');

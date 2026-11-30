@@ -14,6 +14,8 @@ const {normalizeModelDefault}=require('./src/model-default.mjs');
 const {sanitizeStudyPlan}=require('./src/study/study-plan.mjs');
 const {normalizeComposerPins,savedComposerPins}=require('./src/composer/composer-pins.mjs');
 const {normalizeMaterialFolders}=require('./src/material-picker.mjs');
+const {sanitizeQuadro}=require('./src/study/quadro/quadro-state.mjs');
+const {cleanDismissals}=require('./src/passivity-calibration.mjs');
 
 /* Sanitização do desk.json (#43 fase 2: saiu do main.cjs sem mudar regra). */
 /* Estado lido é dado não confiável (arquivo editado à mão, versão antiga ou
@@ -82,6 +84,7 @@ function sanitizeCourseState(value){
   pdfRotations:sanitizePdfRotations(source.pdfRotations),
   materialFolders:normalizeMaterialFolders(source.materialFolders),
   studyPlan:sanitizeStudyPlan(source.studyPlan),
+  passivityDismissals:cleanDismissals(source.passivityDismissals),
   ggbBase64:asString(source.ggbBase64)};
 }
 function sanitizeState(value){
@@ -105,6 +108,7 @@ function sanitizeState(value){
   opencodePaidOk:source.opencodePaidOk===true,
   toolNotices:sanitizeNotices(source.toolNotices),
   pdfModels:materialModel.sanitizeMemory(source.pdfModels),
+  quadro:sanitizeQuadro(source.quadro),
   /* Recentes do seletor de modelo (#59): por motor, estado de interface, fora do `config.json`. */
   modelRecents:normalizeRecents(source.modelRecents),
   /* Favoritos do seletor (estrela, acabamento da #59): por motor, mesmo lugar dos recentes. */
@@ -121,6 +125,7 @@ function sanitizeState(value){
   miniAlwaysOnTop:source.miniAlwaysOnTop!==false,
   /* Leitura da tinta para o Ambitus por opt-in (#158): estado de interface, nunca no config.json. */
   inkReading:source.inkReading===true,
+  passivityNotice:source.passivityNotice!==false,
   /* Ações do menu Anexar fixadas no composer (#99): estado de interface, até duas. */
   composerPins:normalizeComposerPins(source.composerPins),
   /* Novidades: a última versão cuja janela já abriu (`src/release-notes.mjs`). */

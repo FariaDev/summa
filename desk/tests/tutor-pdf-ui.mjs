@@ -50,7 +50,7 @@ await withArtifacts('tutor-pdf-ui',async ctx=>{
  await page.locator('#free-pdf-content').fill(markdown+'\n\n**Nota da minha revisão:** identificar o ângulo reto primeiro.');
  await page.locator('#free-pdf-save').click();
  await page.waitForFunction(()=>!document.querySelector('#free-pdf-dialog').open&&!!document.querySelector('.pdf-page[data-rendered] canvas'),undefined,{timeout:60000});
- assert.equal(await page.locator('#prompt').inputValue(),'Rascunho preservado');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'Rascunho preservado');
  await page.locator('#tutor-material-status').waitFor({state:'hidden',timeout:15000});
  const saved={path:await page.evaluate(()=>window.__mesaState.panels[0].path)};assert.ok(fs.statSync(saved.path).size>1000);
  /* `-enc UTF-8`: sem isso o stdout do pdftotext no Windows sai na página de

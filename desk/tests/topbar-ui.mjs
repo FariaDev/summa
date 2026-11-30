@@ -56,12 +56,12 @@ function barra(page){
   const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
   const header=document.querySelector('header');
   const q=sel=>{const el=header.querySelector(sel);return shown(el)?{...rect(el),text:(el.textContent||'').trim(),label:el.getAttribute('aria-label')||''}:null;};
-  const tabs=[...header.querySelectorAll('#course-tabs button[role=tab]')].filter(shown).filter(el=>el.id!=='review-tab'&&el.dataset.id!=='geogebra').map(el=>({...rect(el),text:el.textContent.trim(),active:el.classList.contains('active')}));
+  const tabs=[...header.querySelectorAll('#course-tabs button[role=tab]:not(#review-tab,.ggb-tab,#livros-tab)')].filter(shown).map(el=>({...rect(el),text:el.textContent.trim(),active:el.classList.contains('active')}));
   const controls=[...header.querySelectorAll('button,select,input')].filter(shown).map(el=>({id:el.id,left:rect(el).left,right:rect(el).right,top:rect(el).top,bottom:rect(el).bottom,label:el.getAttribute('aria-label')||el.textContent.trim()}));
   return {
    header:rect(header),headerScroll:header.scrollWidth-header.clientWidth,docScroll:document.documentElement.scrollWidth-innerWidth,
    brand:q('.brand'),tabs,selector:q('#course-menu .nav-trigger'),
-   review:q('#review-tab'),reviewCount:q('#review-count'),ggb:q('#course-tabs [data-id=geogebra]'),
+   review:q('#review-tab'),reviewCount:q('#review-count'),ggb:q('#course-tabs [data-id=geogebra]'),livros:q('#livros-tab'),
    study:q('#study-menu .nav-trigger'),palette:q('#palette-field'),ajustes:q('#settings-menu .nav-trigger'),
    notice:q('#update-notice'),controls,
    legacy:{mesaMenu:!!document.querySelector('#mesa-menu'),themeCycle:!!document.querySelector('#theme-cycle'),toolsBar:!!document.querySelector('#study-tools-bar'),pdfBar:!!document.querySelector('#course-pdf-bar')},
@@ -93,6 +93,7 @@ function assertBar(bar,label,{narrow}){
  assert.ok(bar.review&&/^Caderno/.test(bar.review.text),`${label}: Caderno à vista`);
  assert.ok(bar.reviewCount&&/^\d+$/.test(bar.reviewCount.text),`${label}: a contagem de revisar hoje continua no Caderno (${bar.reviewCount?.text})`);
  assert.ok(bar.ggb&&/GeoGebra/.test(bar.ggb.text),`${label}: GeoGebra à vista`);
+ assert.ok(bar.livros&&bar.livros.text==='Livros',`${label}: Livros à vista`);
  if(narrow){
   assert.equal(bar.tabs.length,0,`${label}: janela estreita não mostra as abas de matéria`);
   assert.ok(bar.selector,`${label}: as abas viram um seletor único`);
@@ -102,7 +103,7 @@ function assertBar(bar,label,{narrow}){
  }
  assertInOrder([
   narrow?['seletor de matéria',bar.selector]:['abas de matéria',bar.tabs.at(-1)],
-  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
+  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
  ],label);
  if(!narrow){
   const first=bar.tabs[0];

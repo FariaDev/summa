@@ -33,6 +33,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {message: uiMsg} = require('./src/i18n.mjs');
 const {causeText, describeReceived, invalidValue} = require('./src/error-detail.mjs');
+const {default: quadro} = require('./src/generated/quadroview.core.js');
 
 const SCHEMA = 1;
 const MAX_TITLE = 160;
@@ -80,6 +81,38 @@ function requireString(value, field, max, {allowEmpty = false} = {}) {
   return value;
 }
 
+/** Normaliza o contrato do kit sem alterar documentos de atividades comuns.
+ * @param {any} raw
+ * @example normalizePeca({kit: 'roteiro', titulo: 'Busca', arquivo: 'busca.js', linguagem: 'JS', codigo: ['return 1;'], entradas: {}, roteiro: 'function (k) {}'})
+ */
+function normalizePeca(raw) {
+  if (!isPlainObject(raw)) throw fieldError('BAD_SPEC', 'peca', raw, 'object');
+  if (raw.kit !== 'roteiro') throw fieldError('BAD_SPEC', 'peca.kit', raw.kit, "'roteiro'");
+  if (!Array.isArray(raw.codigo) || raw.codigo.length < 1 || raw.codigo.length > 400) {
+    throw fieldError('BAD_SPEC', 'peca.codigo', raw.codigo, 'string[1..400]');
+  }
+  if (!isPlainObject(raw.entradas) || Object.keys(raw.entradas).length > 16) {
+    throw fieldError('BAD_SPEC', 'peca.entradas', raw.entradas, '{[name]: {valor: string, rotulo: string}} (0..16)');
+  }
+  const entradas = Object.fromEntries(Object.entries(raw.entradas).map(([name, input]) => {
+    if (!name.trim() || name.length > 80) throw fieldError('BAD_SPEC', 'peca.entradas', name, 'key(1..80)');
+    if (!isPlainObject(input)) throw fieldError('BAD_SPEC', `peca.entradas.${name}`, input, '{valor: string, rotulo: string}');
+    return [name, {
+      valor: requireString(input.valor, `peca.entradas.${name}.valor`, 512, {allowEmpty: true}),
+      rotulo: requireString(input.rotulo, `peca.entradas.${name}.rotulo`, 80),
+    }];
+  }));
+  return {
+    kit: 'roteiro',
+    titulo: requireString(raw.titulo, 'peca.titulo', MAX_TITLE),
+    arquivo: requireString(raw.arquivo, 'peca.arquivo', MAX_TITLE),
+    linguagem: requireString(raw.linguagem, 'peca.linguagem', 80),
+    codigo: Array.from(raw.codigo, (line, index) => requireString(line, `peca.codigo[${index}]`, 512, {allowEmpty: true})),
+    entradas,
+    roteiro: requireString(raw.roteiro, 'peca.roteiro', MAX_JS),
+  };
+}
+
 function normalizeSpec(raw) {
   if (!isPlainObject(raw)) throw fieldError('BAD_SPEC', 'spec', raw, 'object');
   const spec = {
@@ -90,16 +123,18 @@ function normalizeSpec(raw) {
     css: requireString(raw.css === undefined ? '' : raw.css, 'css', MAX_CSS, {allowEmpty: true}),
     js: requireString(raw.js === undefined ? '' : raw.js, 'js', MAX_JS, {allowEmpty: true}),
     katex: raw.katex === true,
+    ...(raw.peca === undefined ? {} : {peca: normalizePeca(raw.peca)}),
+    ...(raw.kind === 'visualizacao' ? {kind: 'visualizacao'} : {}),
+    ...(raw.charts === true ? {charts: true} : {}),
   };
   /* #42: o tipo (visualização × atividade) e a biblioteca de gráficos só entram
      no documento quando usados. Fora disso o JSON canônico — e o hash — é o de
      antes: as atividades salvas continuam abrindo com a mesma identidade. */
-  if (raw.kind === 'visualizacao') spec.kind = 'visualizacao';
-  if (raw.charts === true) spec.charts = true;
-  if (spec.html.trim() === '' && spec.js.trim() === '') {
+  if (!spec.peca && spec.html.trim() === '' && spec.js.trim() === '') {
     throw new ActivityStoreError('BAD_SPEC', uiMsg('err.activity.specEmpty'));
   }
-  const bytes = utf8(spec.title) + utf8(spec.objective) + utf8(spec.alternativeMarkdown) + utf8(spec.html) + utf8(spec.css) + utf8(spec.js);
+  const bytes = utf8(spec.title) + utf8(spec.objective) + utf8(spec.alternativeMarkdown) + utf8(spec.html) + utf8(spec.css) + utf8(spec.js)
+    + (spec.peca ? utf8(JSON.stringify(spec.peca)) : 0);
   if (bytes > MAX_SPEC_BYTES) throw new ActivityStoreError('TOO_BIG', uiMsg('err.activity.specTooBig', {bytes, max: MAX_SPEC_BYTES}));
   return spec;
 }
@@ -198,6 +233,25 @@ function normalizeState(raw) {
     }
   }
   return JSON.parse(text);
+}
+
+/** Apply Lei 2 to the state envelope before writing a new piece version.
+ * @param {any} state @param {any} previous @param {any} next @param {number} total
+ * @example revisedPieceState({values: {passo: 3, entradas: {}}}, oldPiece, newPiece, 2)
+ */
+function revisedPieceState(state, previous, next, total) {
+  const list = entries => entries.reduceRight((tail, head) => ({$: 'Con', head, tail}), {$: 'Nil'});
+  const raw = state?.values;
+  const inputs = Object.entries(isPlainObject(raw?.entradas) ? raw.entradas : {})
+    .filter(([, value]) => typeof value === 'string' && value.length <= 512)
+    .map(([name, value]) => ({$: 'Entrada', name, value}));
+  const passo = Number.isSafeInteger(raw?.passo) ? raw.passo : 0;
+  const revised = quadro.revisePiece(previous.kit, next.kit, passo < 0, Math.abs(passo), total, list(inputs), list(Object.keys(next.entradas)));
+  const entries = [];
+  for (let node = revised.inputs; node.$ === 'Con'; node = node.tail) {
+    entries.push([node.head.name, node.head.value]);
+  }
+  return {values: {passo: revised.step, entradas: Object.fromEntries(entries)}};
 }
 
 function readJson(file) {
@@ -394,15 +448,16 @@ function createActivityStore({runtime} = {}) {
     /* Publica (ou repete de forma idempotente). `spec` é o payload do modelo;
        `toolCallId`/`callRef` são a identidade da chamada; `generation` é a
        geração da conversa capturada pelo host. */
-    /** @param {{conversationId?: any, generation?: number, toolCallId?: string, callRef?: string, spec?: any, activityId?: string, heights?: any, createdAt?: any}} [options] */
-    async publish({conversationId, generation = 0, toolCallId = '', callRef = '', spec, activityId = '', heights, createdAt = Date.now()} = {}) {
+    /** @param {{conversationId?: any, generation?: number, toolCallId?: string, callRef?: string, spec?: any, activityId?: string, heights?: any, createdAt?: any, recordPiece?: (entradas: Record<string, string>) => Promise<number>, commitPiece?: (write: () => Promise<any>) => Promise<any>}} [options] */
+    async publish({conversationId, generation = 0, toolCallId = '', callRef = '', spec, activityId = '', heights, createdAt = Date.now(), recordPiece, commitPiece = write => write()} = {}) {
       const clean = normalizeSpec(spec);
       const measured = normalizeHeights(heights);
       const hash = specHash(clean);
       const cleanToolCall = typeof toolCallId === 'string' ? toolCallId.slice(0, MAX_TOOL_CALL) : '';
       const cleanCallRef = typeof callRef === 'string' ? callRef.slice(0, MAX_CALL_REF) : '';
       const identity = portableIdentity(runtime, conversationId);
-      return withLock(identity.key, async () => {
+      let total = 400, recorded;
+      const write = () => withLock(identity.key, async () => {
         const {dir} = locateDir(conversationId);
         const data = loadIndex(dir, conversationId, identity);
         const gen = Number.isFinite(Number(generation)) ? Number(generation) : 0;
@@ -426,6 +481,21 @@ function createActivityStore({runtime} = {}) {
             bytes: utf8(canonicalSpec(clean)), katex: clean.katex === true,
             ...(clean.kind ? {view: clean.kind} : {}), ...(measured ? {heights: measured} : {}),
           };
+          if (clean.peca) {
+            const previous = revision.find(entry => entry.version === version - 1);
+            const old = store.read({conversationId, id: activityId, version: previous.version}).spec.peca;
+            if (!old) throw fieldError('BAD_INPUT', 'pecaId', activityId, 'id de peça');
+            if (recordPiece || previous.pieceCallId) Object.assign(item, {pieceCallId: previous.pieceCallId || previous.toolCallId});
+            const current = readStateFile(dir);
+            const prior = current.items[stateKey(previous)];
+            if (prior?.state?.values) {
+              const carried = revisedPieceState(prior.state, old, clean.peca, total);
+              const entries = carried.values.entradas;
+              if (recordPiece && JSON.stringify(entries) !== recorded) return {recordInputs: entries};
+              current.items[stateKey(item)] = {state: normalizeState(carried), updatedAt: prior.updatedAt};
+              writeJsonAtomic(stateFile(dir), {schema: SCHEMA, items: current.items});
+            }
+          }
           writeJsonAtomic(docFile(dir, item), {schema: SCHEMA, hash, spec: clean});
           data.items.push(item);
           writeIndex(dir, conversationId, identity, data.items);
@@ -442,12 +512,21 @@ function createActivityStore({runtime} = {}) {
           title: clean.title, objective: clean.objective, createdAt: Number(createdAt) || Date.now(),
           bytes: utf8(canonicalSpec(clean)), katex: clean.katex === true,
           ...(clean.kind ? {view: clean.kind} : {}), ...(measured ? {heights: measured} : {}),
+          ...(clean.peca && recordPiece ? {pieceCallId: cleanToolCall} : {}),
         };
         writeJsonAtomic(docFile(dir, item), {schema: SCHEMA, hash, spec: clean});
         data.items.push(item);
         writeIndex(dir, conversationId, identity, data.items);
         return {...item, reused: false, revision: false};
       });
+      if (!recordPiece) return write();
+      // A gravação não segura as travas de mutação; o passo é relido na publicação.
+      while (true) {
+        const result = await commitPiece(write);
+        if (!result.recordInputs) return result;
+        total = await recordPiece(result.recordInputs);
+        recorded = JSON.stringify(result.recordInputs);
+      }
     },
 
     /** @param {{conversationId?: any, id?: any, version?: any, hash?: any}} [options] */

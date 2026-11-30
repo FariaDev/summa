@@ -176,7 +176,7 @@ test('as operações não mudam o plano que receberam', () => {
 test('sanitizeStudyPlan: forma inválida vira plano vazio', () => {
   assert.deepEqual(sanitizeStudyPlan(undefined), emptyStudyPlan());
   assert.deepEqual(sanitizeStudyPlan('lixo'), emptyStudyPlan());
-  assert.deepEqual(sanitizeStudyPlan({tasks: 'nao é lista', notes: 7}), {tasks: [], notes: ''});
+  assert.deepEqual(sanitizeStudyPlan({tasks: 'nao é lista', notes: 7}), emptyStudyPlan());
 });
 
 test('sanitizeStudyPlan: tarefa sem id some e id repetido fica só o primeiro', () => {
@@ -212,7 +212,7 @@ test('sanitizeStudyPlan: textos e lista respeitam os tetos', () => {
 
 test('o saneador da matéria (desk.json) guarda o plano e aceita matéria sem plano', () => {
   const saved = sanitizeCourseState({studyPlan: {tasks: [{id: 'a', text: 'Q1', done: true}], notes: 'oi'}});
-  assert.deepEqual(saved.studyPlan, {tasks: [{id: 'a', text: 'Q1', done: true, pdf: '', page: 0}], notes: 'oi'});
+  assert.deepEqual(saved.studyPlan, {...emptyStudyPlan(), tasks: [{id: 'a', text: 'Q1', done: true, pdf: '', page: 0}], notes: 'oi'});
   assert.deepEqual(sanitizeCourseState({}).studyPlan, emptyStudyPlan());
 });
 

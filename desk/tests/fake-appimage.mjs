@@ -68,7 +68,7 @@ export function fakeAppImageHost(update,{fail=false,hasLock=true,restoreFail=fal
   config:()=>({}),win:()=>null,appendLog:(category,line)=>calls.push({category,line}),
   appImageUpdate:{isLinuxAppImage:update.isLinuxAppImage,
    cleanupAppImagePartials:update.cleanupAppImagePartials,
-   prepareAppImageUpdate:async()=>{calls.push('prepare');if(fail)throw Error('hash recusado');return {file:'/apps/.new.part'};},
+   prepareAppImageUpdate:async()=>{calls.push('prepare');if(fail)throw Error('hash recusado');return {file:'/apps/.new.part',verify:async()=>{}};},
    swapAppImage:()=>{calls.push('swap');if(restoreFail)return '/missing-summa-backup/image.old';},
    relaunchAppImage:async()=>{
     calls.push('relaunch');

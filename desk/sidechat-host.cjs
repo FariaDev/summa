@@ -16,7 +16,7 @@ const {notebookNote:sharedNotebookNote}=require('./notebook-note.cjs');
    O main entrega o que o lateral lê do principal como acessores (`session`,
    `courseId`, `courses`, `config`, `state`, `bridge` são reatribuídos lá) e as
    preparações que dependem do motor (`prepareClaudeSide`). */
-function createMesaSidechat({runtime,freeId,session,courseId,courses,config,state,bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,prepareClaudeSide,connectOpenCodeSide,testClaudeSdkLoader,claudeBinary,claudeDetector,win,appendLog,languageHost,readPdf,readNotebook,searchMaterial,listMaterials,activityBridge}){
+function createMesaSidechat({runtime,freeId,session,courseId,courses,config,state,bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,prepareClaudeSide,connectOpenCodeSide,testClaudeSdkLoader,claudeBinary,claudeDetector,win,appendLog,languageHost,readPdf,readNotebook,searchMaterial,listMaterials,activityBridge,roundRefusal}){
  /* O digest vai ao modelo: os rótulos seguem o idioma do tutor (#41). */
  const roleLabel=(isUser)=>languageHost.tutorT(isUser?'sidechatctx.roleUser':'sidechatctx.roleAssistant');
  function mainHistoryLines(limit=12){
@@ -82,6 +82,7 @@ function createMesaSidechat({runtime,freeId,session,courseId,courses,config,stat
  function notebookNote(notebooks){return sharedNotebookNote(notebooks,{allowedXopp,tutorT:(key,args)=>languageHost.tutorT(key,args)});}
  const manager=createSideChatManager({
   runtime,
+  roundRefusal,
   validateImages:promptImages,
   notebookNote,
   imageOnlyText:()=>languageHost.tutorT('send.imageOnly'),

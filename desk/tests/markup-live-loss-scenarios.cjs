@@ -27,8 +27,11 @@ app.whenReady().then(async () => {
   const win = new BrowserWindow({show: false, webPreferences: {sandbox: true, contextIsolation: true}});
   await win.loadFile(path.join(DESK, 'tests', 'figures-page.html'));
   const data = await win.webContents.executeJavaScript(`(async () => {
-    const {markupLive, markup} = await import(${JSON.stringify(url('src/markdown.mjs'))});
+    const {markupLive, markup, ensureMath} = await import(${JSON.stringify(url('src/markdown.mjs'))});
     const {openMathRange} = await import(${JSON.stringify(url('src/chat/stream-blocks.mjs'))});
+    await ensureMath();
+    const adjacentMath = ${JSON.stringify('`a$b\\$`-$c$')};
+    const rejectedDisplay = ${JSON.stringify('$$a `literal` b$$ then $$c$$')};
     const textOf = (html) => {
       const root = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html').body;
       return {text: root.textContent || '', pending: root.querySelector('.math-pending') !== null};
@@ -43,6 +46,8 @@ app.whenReady().then(async () => {
       dollarLineFinal: measureFinal('a $x+y\\n\\npróximo parágrafo continua\\n'),
       codeDollar: measure('use \`echo $HOME\` no terminal\\ne mais texto aqui\\n'),
       codeDollarFinal: measureFinal('use \`echo $HOME\` no terminal\\ne mais texto aqui\\n'),
+      adjacentCodeMath: [markupLive(adjacentMath), markup(adjacentMath)],
+      rejectedDisplayMath: [markupLive(rejectedDisplay), markup(rejectedDisplay)],
       codeParen: measure('rode \`grep \\\\( arquivo\` e siga\\n'),
       codeParenFinal: measureFinal('rode \`grep \\\\( arquivo\` e siga\\n'),
       fenceDollar: measure('\`\`\`\\necho $x\\n\`\`\`\\nfim do bloco\\n'),

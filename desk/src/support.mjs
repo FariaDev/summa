@@ -1,7 +1,8 @@
 // @ts-check
 import {$,S,save,toast,updateContextSummary} from './state.mjs';
 import {icon} from '../icons.mjs';
-import {t} from './ui-text.mjs';
+import {t,LANGUAGE_EVENT} from './ui-text.mjs';
+import {translatedPanelLabel} from './settings/layout-settings.mjs';
 import {loadSidechat,mountSidechat,setSidechatVisible,sidechatElement} from './sidechat/sidechat-loader.mjs';
 import {isDetachedSidechat,focusDetachedSidechat,attachSidechat,paintDetachButton,setDetachedWindowState,reopenDetachedSidechat} from './sidechat/sidechat-detach.mjs';
 
@@ -139,7 +140,7 @@ function setPanelVisible(panel,visible){
 /* Com dois leitores e a área recolhida, o slot vira uma faixa estreita com o
    rótulo na vertical (a mesma forma do leitor recolhido); um clique reabre o
    Formulário. Com um leitor só não há o que reabrir. */
-function paintRestore(collapsed){
+function paintRestore(collapsed=supportState.two&&!supportState.open){
  if(!restore)return;
  const detached=isDetachedSidechat();
  restore.hidden=!(collapsed||detached);
@@ -152,7 +153,7 @@ function paintRestore(collapsed){
   if(text&&text.textContent!==strip)text.textContent=strip;
   return;
  }
- const label=supportState.formLabel;
+ const label=translatedPanelLabel(supportState.formLabel);
  restore.title=t('palette.refToggle.show',{name:label});
  restore.setAttribute('aria-label',t('palette.refToggle.show',{name:label}));
  const text=restore.querySelector('.pdf-restore-label');
@@ -322,6 +323,7 @@ window.addEventListener('desk-sidechat-close',()=>{
 window.addEventListener('desk-sidechat-detached',()=>{if(supportState.ready)apply();});
 /* Entrar ou sair da tela inteira reposiciona o mesmo lateral (#193). */
 window.addEventListener('desk-chat-full-changed',()=>{if(supportState.ready)apply();});
+window.addEventListener(LANGUAGE_EVENT,()=>paintRestore());
 /* Redimensionar decide entre painel encaixado e painel por cima. */
 window.addEventListener('resize',()=>fitFullSidechat());
 

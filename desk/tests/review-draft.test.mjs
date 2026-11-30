@@ -4,10 +4,10 @@ import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 import {ptText} from './pt-text.mjs';
-const {draftContext,parseDraft,generateReviewDraft}=require('../review-draft.cjs');
+const {draftPrompt,draftContext,parseDraft,generateReviewDraft}=require('../review-draft.cjs');
 const core=require('../src/generated/review.core.js').default;
 const ref={name:'PDF',path:'/local/lista.pdf',page:2};
-const result={question:'Limite lateral',attempt:'Dividi por x',difficulty:'Sinal pela direita'};
+const result={question:'Limite lateral',attempt:'Dividi por x',difficulty:'Sinal pela direita',errorKind:'execution'};
 class Bridge extends EventEmitter{
  stopped=0;request(){return Promise.resolve({});}stop(){this.stopped++;}
 }
@@ -18,6 +18,12 @@ test('draft validates model JSON, applies limits and preserves only the supplied
  assert.throws(()=>parseDraft('not JSON',ref),says(/válida/));assert.throws(()=>parseDraft('{"question":"","attempt":"","difficulty":""}',ref),says(/sem questão/));
  assert.throws(()=>parseDraft('{"question":"Q","attempt":[]}',ref),says(/questão, tentativa/));
  assert.equal(draftContext({answer:'a'.repeat(30000)}).answer.length,16000);
+});
+test('draft asks for the same closed tags in both languages and tolerates missing or invalid tags',()=>{
+ for(const lang of ['en','pt-BR'])assert.match(draftPrompt(lang),/errorKind: .*concept, method, execution, reading, recall, none/);
+ for(const errorKind of [undefined,'arbitrary']){
+  assert.equal(parseDraft(JSON.stringify({...result,errorKind}),ref).errorKind,'none');
+ }
 });
 test('completed model draft stops worker and removes listeners',async()=>{
  const b=new Bridge(),p=generateReviewDraft({bridge:b,context:{},ref});

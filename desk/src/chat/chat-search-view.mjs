@@ -13,6 +13,7 @@ import {messageScroller} from '../state.mjs';
 import {revealInChat} from './chat-scroll-view.mjs';
 import {formatLazyShell} from '../history/history-format-lazy.mjs';
 import {noteHistoryOwnScroll} from '../history/history-scroll-anchor.mjs';
+import {composerField} from '../composer/composer-field.mjs';
 
 const HIGHLIGHT='mesa-chat-find';
 const SEARCH_DELAY=80;
@@ -353,7 +354,7 @@ export function closeChatSearch(){
   clearHighlight();
   current=-1;
   if(countEl){countEl.textContent='';countEl.hidden=true;}
-  const prompt=document.getElementById('prompt');
+  const prompt=composerField();
   prompt?.focus();
   return true;
 }

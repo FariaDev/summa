@@ -37,7 +37,7 @@ await withArtifacts('caderno-sozinho', async ctx => {
  await page.locator('#attachments .attachment.notebook-card img.notebook-thumb').waitFor({timeout: 10000});
 
  /* ---- O cartão sozinho liga o Enviar e a mensagem sai ---- */
- assert.equal(await page.locator('#prompt').inputValue(), '', 'o campo segue vazio');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value), '', 'o campo segue vazio');
  await page.waitForFunction(() => document.querySelector('#send')?.classList.contains('primary'), undefined, {timeout: 10000});
  await page.locator('#send').click();
  const bubble = page.locator('#messages .message.user').last();

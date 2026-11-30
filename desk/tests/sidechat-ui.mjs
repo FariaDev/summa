@@ -105,7 +105,7 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  await page.locator('#prompt').fill('rascunho principal existente');
  const beforeMessages=await page.locator('#messages .message.user').count();
  await page.locator('#sidechat-messages .sidechat-msg.assistant .sidechat-to-main').last().click();
- const draft=await page.locator('#prompt').inputValue();
+ const draft=await page.locator('#composer-field').evaluate(el=>el.value);
  assert.match(draft,/^rascunho principal existente\n\n/,'o rascunho principal é preservado e a resposta é anexada');
  assert.match(draft,/Pitágoras/,'a resposta lateral entrou no rascunho');
  assert.equal(await page.locator('#messages .message.user').count(),beforeMessages,'nada foi enviado ao principal');
@@ -159,7 +159,7 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  const deskAfterFlip=JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8'));
  const stateAfterFlip=deskAfterFlip.courseStates?.Test||deskAfterFlip;
  assert.equal(stateAfterFlip.session===older,true,'a conversa escolhida vira a sessão da matéria');
- assert.equal(await page.locator('#prompt').inputValue(),'','o rascunho do principal não vaza entre conversas');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','o rascunho do principal não vaza entre conversas');
  await page.waitForFunction(()=>document.querySelector('#sidechat-prompt')?.value===''||document.querySelector('#sidechat').hidden,undefined,{timeout:15000});
  assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','o rascunho do chat lateral não vaza na troca de conversa');
 

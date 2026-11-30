@@ -60,7 +60,7 @@ export async function claudeTools(deskDir = desk) {
   const {createStudyToolsServer} = fromDesk(deskDir, 'src/agents/study-tools.cjs');
   const noop = async () => ({});
   const server = await createStudyToolsServer({
-    createMaterial: noop, createActivity: noop, previewActivity: noop, viewFigure: noop,
+    createMaterial: noop, createActivity: noop, previewActivity: noop, viewPiece: noop, viewFigure: noop,
     geogebra: {run: noop, state: noop, screenshot: noop}, readPdf: noop, readNotebook: noop, searchMaterial: noop, proposeReview: noop,
     listMaterials: noop, suggestNote: noop, showCard: noop,
   });

@@ -18,7 +18,7 @@ fs.mkdirSync(shots,{recursive:true});
 const columnShot=async(page,file)=>{const box=await page.locator('#chat').boundingBox();await page.screenshot({path:file,clip:box});};
 
 const fieldFacts=page=>page.evaluate(()=>{
-  const field=document.querySelector('#prompt');
+  const field=document.querySelector('#composer-field');
   const style=getComputedStyle(field),box=field.getBoundingClientRect();
   const chat=document.querySelector('#chat'),composer=document.querySelector('#composer');
   const attach=document.querySelector('#composer-box .composer-actions #attach');
@@ -137,7 +137,7 @@ await withArtifacts('composer-height',async ctx=>{
   assert.equal(await grip.getAttribute('aria-label'),'Message box height','o nome do separador acompanha o idioma');
   await page.reload({waitUntil:'load'});
   await page.waitForSelector('#prompt');
-  await page.waitForFunction(height=>Math.abs(document.querySelector('#prompt').getBoundingClientRect().height-height)<=1,chosen.height,{timeout:10000});
+  await page.waitForFunction(height=>Math.abs(document.querySelector('#composer-field').getBoundingClientRect().height-height)<=1,chosen.height,{timeout:10000});
   const reloaded=await fieldFacts(page);
   assert.ok(Math.abs(reloaded.height-chosen.height)<=1,`a altura sobrevive ao reload (${reloaded.height}px × ${chosen.height}px)`);
   await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('pt-BR');});

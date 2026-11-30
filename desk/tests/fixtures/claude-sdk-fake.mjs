@@ -35,7 +35,8 @@
  *   [claude:multi]             deltas fragmentados (texto quebrado em pedaços)
  *
  * Variáveis de ambiente úteis ao host de teste:
- *   FAKE_CLAUDE_LOG       arquivo append (1 JSON por prompt recebido)
+ *   FAKE_CLAUDE_LOG       arquivo append (1 JSON por prompt recebido, exceto quiz de livro)
+ *   FAKE_BOOK_QUIZ_LOG    arquivo append dos prompts do quiz de livro
  *   FAKE_CLAUDE_STORE     pasta da sessão artificial (default: <cwd>/.claude-fake-sessions)
  *   FAKE_CLAUDE_SCENARIO  roteiro default quando o texto não tem marcador
  *   FAKE_CLAUDE_DELAY_MS  pausa entre deltas (default 8)
@@ -91,8 +92,7 @@ export async function getSessionMessages(sessionId,options={}){
  return rows;
 }
 
-function logPrompt(entry){
- const file=process.env.FAKE_CLAUDE_LOG;
+function logPrompt(entry,file=process.env.FAKE_CLAUDE_LOG){
  if(!file)return;
  try{fs.appendFileSync(file,JSON.stringify({at:Date.now(),...entry})+'\n');}catch{}
 }
@@ -244,6 +244,14 @@ function chunkText(text,mode){
  * controle do SDK real (initializationResult/supportedModels/getSessionMessages/
  * interrupt/close) — o adaptador consome sem saber que é fixture.
  */
+function bookExerciseReply({action,hints,attempt,answer,rejected}){
+ if(action==='check')return attempt==='Uma tabela'
+  ?{correct:true,text:'Certo. Essa estrutura registra os próximos elementos.'}
+  :{correct:false,text:'Ainda não. Pense em como organizar os elementos.'};
+ if(!hints.length&&!rejected)return {text:answer};
+ return {text:['Compare as opções de organização.','Escreva os primeiros elementos.','Observe como cada entrada aponta para a seguinte.'][hints.length]};
+}
+
 export function query({prompt,options={}}={}){
  const sessionId=String(options.resume||options.sessionId||uuid());
  trace('query',{sessionId,resume:options.resume||null,newSession:options.sessionId||null});
@@ -258,7 +266,11 @@ export function query({prompt,options={}}={}){
   state.interrupted=false;
   state.abort=new AbortController();
   const marker=markerOf(payload.text)||String(process.env.FAKE_CLAUDE_SCENARIO||'text');
-  logPrompt({text:payload.text,images:payload.images.length,marker,streaming:!!wireUuid,model:state.model,effort:state.effort,priority:item?.priority||null});
+  const draftTurn=options.persistSession===false&&Array.isArray(options.tools)&&options.tools.length===0;
+  const bookQuiz=draftTurn&&payload.text.startsWith('{"section":');
+  const bookExercise=draftTurn&&/^\{"action":"(?:hint|check)"/.test(payload.text);
+  logPrompt({text:payload.text,images:payload.images.length,marker,streaming:!!wireUuid,model:state.model,effort:state.effort,priority:item?.priority||null},
+   bookQuiz?(process.env.FAKE_BOOK_QUIZ_LOG||''):bookExercise?(process.env.FAKE_BOOK_EXERCISE_LOG||''):process.env.FAKE_CLAUDE_LOG);
   /* Eco oficial: o adaptador usa este frame como ACEITE (correlação por uuid). */
   const stored=[];
   if(wireUuid){
@@ -357,9 +369,14 @@ export function query({prompt,options={}}={}){
   const errorTurn=marker==='error';
   /* Rascunho de revisão (#58): a ponte descartável abre a consulta sem
      ferramentas e sem gravar sessão; a fixture devolve o JSON do contrato. */
-  const draftTurn=options.persistSession===false&&Array.isArray(options.tools)&&options.tools.length===0;
   const imageNote=payload.images.length?`Recebi ${payload.images.length} bloco(s) de imagem.`:'';
-  const answer=draftTurn?JSON.stringify({question:'Pergunta do rascunho (fixture).',attempt:'',difficulty:'Dificuldade do rascunho (fixture).'})
+  if(bookQuiz&&process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS&&JSON.parse(payload.text).section==='Algorithms in practice'){
+   await sleep(Number(process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS));
+  }
+  const answer=bookExercise?JSON.stringify(bookExerciseReply(JSON.parse(payload.text)))
+   :bookQuiz?JSON.stringify({question:'O que os parágrafos desta seção descrevem?',
+   options:[{label:'Um algoritmo'},{label:'Uma equação'},{label:'Uma função trigonométrica'}],correctAnswer:'Um algoritmo'})
+   :draftTurn?JSON.stringify({question:'Pergunta do rascunho (fixture).',attempt:'',difficulty:'Dificuldade do rascunho (fixture).'})
    :errorTurn?'Falha simulada da fixture.'
    :(marker==='image'?`${imageNote||'Recebi 0 bloco(s) de imagem.'}\n${permissionText}`.trim()
    :(`${[imageNote,permissionText,steerText,'Resposta de teste do Claude (fixture).'].filter(Boolean).join(' ')}${payload.text?`\nVocê disse: ${payload.text.split('\n')[0].slice(0,160)}`:''}`.trim()));

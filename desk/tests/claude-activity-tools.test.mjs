@@ -21,7 +21,7 @@ test('SDK MCP anuncia PDF e atividade; hook injeta ID nativo sem confirmação e
   const [a,b]=InMemoryTransport.createLinkedPair();
   client=new Client({name:'mesa-activity-contract',version:'1'});
   await options.mcpServers.mesa.instance.connect(b);await client.connect(a);
-  assert.deepEqual((await client.listTools()).tools.map(t=>t.name),['calcular','criar_pdf','criar_atividade']);
+  assert.deepEqual((await client.listTools()).tools.map(t=>t.name),['calcular','criar_pdf','criar_atividade','criar_peca']);
   const invoke=args=>client.callTool({name:'criar_atividade',arguments:args});
   assert.equal((await invoke({...spec,callRef:'invented'})).isError,true);
   adapter._turn={finalized:false};adapter._runId='synthetic-turn';

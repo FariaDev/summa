@@ -1125,6 +1125,13 @@ function $courseRows(_cs_0) {
     return { $: "Con", head: $$courseRow(_h_0), tail: $$courseRows_go(_t_0) };
   }
 }
+function $updateMayRestart(_s_0, _clicked_0) {
+  if (_s_0.$ === "UpdateStaged") {
+    return _clicked_0;
+  } else {
+    return false;
+  }
+}
 function $checkUpdateLabel() {
   return $msg_msg("update.check");
 }
@@ -1233,6 +1240,12 @@ function $updateReadyChildren(_version_0, _url_0) {
 function $updateNotesNode(_notes_0) {
   return $view_viewEl("p", { $: "Con", head: $$view_attrClass("update-notes"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_notes_0), tail: { $: "Nil" } });
 }
+function $updateAction(_id_0, _intent_0, _label_0, _style_0) {
+  return $view_viewEl("button", { $: "Con", head: $$view_attrId(_id_0), tail: { $: "Con", head: $$view_attrType("button"), tail: { $: "Con", head: $$view_attrClass(_style_0), tail: { $: "Con", head: $$view_attrOn("click", _intent_0), tail: { $: "Nil" } } } } }, { $: "Con", head: $$view_viewText($$msg_msg(_label_0)), tail: { $: "Nil" } });
+}
+function $updateRestartButton() {
+  return $updateAction("update-restart", "RestartUpdate", "update.restart", "primary");
+}
 function $aboutUpdateChildren(_s_0) {
   if (_s_0.$ === "UpdateIdle") {
     return { $: "Con", head: $$updateIcon("idle", "↻"), tail: { $: "Con", head: $$updateLineNode($$updateIdleText()), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
@@ -1247,6 +1260,11 @@ function $aboutUpdateChildren(_s_0) {
     const _notes_0 = _s_0["notes"];
     const _url_0 = _s_0["url"];
     return $view_viewConcat($$updateReadyChildren(_version_0, _url_0), $$view_viewWhen($$Bool_not($$String_is_empty(_notes_0)), $$updateNotesNode(_notes_0)));
+  } else if (_s_0.$ === "UpdateAvailable") {
+    const _version_1 = _s_0["version"];
+    const _size_0 = _s_0["size"];
+    const _url_1 = _s_0["url"];
+    return $view_viewJoin({ $: "Con", head: { $: "Con", head: $$updateIcon("new", "↑"), tail: { $: "Con", head: $$updateLineNode($$msg_msg2("update.availableSize", "version", _version_1, "size", _size_0)), tail: { $: "Nil" } } }, tail: { $: "Con", head: $$view_viewWhen($$Bool_not($$String_is_empty(_url_1)), $$releaseNotesButton(_url_1)), tail: { $: "Con", head: { $: "Con", head: $$applyUpdateButton(), tail: { $: "Nil" } }, tail: { $: "Nil" } } } });
   } else if (_s_0.$ === "UpdateFailed") {
     return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLine2($$updateFailedText(), $$updateFailedRest()), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateOffline") {
@@ -1260,17 +1278,33 @@ function $aboutUpdateChildren(_s_0) {
     return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLineNode($$updateDirtyCloneText(_files_0)), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateApplying") {
     return { $: "Con", head: $$updateIcon("busy", "…"), tail: { $: "Con", head: $$updateLineNode($$updateApplyingText()), tail: { $: "Con", head: $$applyingUpdateButton(), tail: { $: "Nil" } } } };
-  } else if (_s_0.$ === "UpdateDone") {
-    const _version_1 = _s_0["version"];
-    return { $: "Con", head: $$updateIcon("ok", "✓"), tail: { $: "Con", head: $$updateLineNode($$updateDoneText(_version_1)), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
-  } else if (_s_0.$ === "UpdateRecovered") {
-    const _version_2 = _s_0["version"];
-    const _reason_0 = _s_0["reason"];
-    return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLineNode($$updateRecoveredText(_version_2, _reason_0)), tail: { $: "Con", head: $$updateLogButton(), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } } };
-  } else {
+  } else if (_s_0.$ === "UpdateDownloading") {
+    const _display_0 = _s_0["display"];
+    return { $: "Con", head: $$updateIcon("download", ""), tail: { $: "Con", head: $$updateLineNode(_display_0), tail: { $: "Con", head: $$updateAction("update-cancel", "CancelUpdate", "update.cancel", ""), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateVerifying") {
     const _version_3 = _s_0["version"];
+    return { $: "Con", head: $$updateIcon("download", ""), tail: { $: "Con", head: $$updateLineNode($$msg_msg1("update.verifying", "version", _version_3)), tail: { $: "Nil" } } };
+  } else if (_s_0.$ === "UpdateStaged") {
+    const _version_4 = _s_0["version"];
+    return { $: "Con", head: $$updateIcon("ok", "✓"), tail: { $: "Con", head: $$updateLineNode($$msg_msg1("update.staged", "version", _version_4)), tail: { $: "Con", head: $$updateAction("update-later", "PostponeUpdate", "update.later", ""), tail: { $: "Con", head: $$updateRestartButton(), tail: { $: "Nil" } } } } };
+  } else if (_s_0.$ === "UpdateTransferFailed") {
+    const _reason_0 = _s_0["reason"];
+    return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLine2($$msg_msg("update.transferFailed"), $$msg_msg1("update.transferFailureDetail", "reason", _reason_0)), tail: { $: "Con", head: $$updateAction("update-retry", "ApplyUpdate", "update.retry", "primary"), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateInstalled") {
+    const _version_5 = _s_0["version"];
+    const _url_2 = _s_0["url"];
+    return { $: "Con", head: $$updateIcon("ok", "✓"), tail: { $: "Con", head: $$updateLineNode($$updateDoneText(_version_5)), tail: { $: "Con", head: $$releaseNotesButton(_url_2), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateDone") {
+    const _version_6 = _s_0["version"];
+    return { $: "Con", head: $$updateIcon("ok", "✓"), tail: { $: "Con", head: $$updateLineNode($$updateDoneText(_version_6)), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateRecovered") {
+    const _version_7 = _s_0["version"];
     const _reason_1 = _s_0["reason"];
-    return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLineNode($$updateIncompleteText(_version_3, _reason_1)), tail: { $: "Con", head: $$updateLogButton(), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } } };
+    return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLineNode($$updateRecoveredText(_version_7, _reason_1)), tail: { $: "Con", head: $$updateLogButton(), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } } };
+  } else {
+    const _version_8 = _s_0["version"];
+    const _reason_2 = _s_0["reason"];
+    return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLineNode($$updateIncompleteText(_version_8, _reason_2)), tail: { $: "Con", head: $$updateLogButton(), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } } };
   }
 }
 function $componentIds() {
@@ -1985,6 +2019,7 @@ var $$updateNoneRest = $updateNoneRest;
 var $$updateLine2 = $updateLine2;
 var $$updateReadyChildren = $updateReadyChildren;
 var $$updateNotesNode = $updateNotesNode;
+var $$msg_msg2 = $msg_msg2;
 var $$updateFailedText = $updateFailedText;
 var $$updateFailedRest = $updateFailedRest;
 var $$updateOfflineText = $updateOfflineText;
@@ -1993,6 +2028,8 @@ var $$updateLegacyOriginText = $updateLegacyOriginText;
 var $$updateDirtyCloneText = $updateDirtyCloneText;
 var $$updateApplyingText = $updateApplyingText;
 var $$applyingUpdateButton = $applyingUpdateButton;
+var $$updateAction = $updateAction;
+var $$updateRestartButton = $updateRestartButton;
 var $$updateDoneText = $updateDoneText;
 var $$updateRecoveredText = $updateRecoveredText;
 var $$updateLogButton = $updateLogButton;
@@ -2267,6 +2304,7 @@ var dialogsview_default = {
   courseHead: run_lib(() => run_loop($courseHead()), 0),
   "courseRows.go": run_lib((a0) => run_loop($courseRows_go(a0)), 1),
   courseRows: run_lib((a0) => run_loop($courseRows(a0)), 1),
+  updateMayRestart: run_lib((a0, a1) => run_loop($updateMayRestart(a0, a1)), 2),
   checkUpdateLabel: run_lib(() => str_out(run_loop($checkUpdateLabel())), 0),
   updateIdleText: run_lib(() => str_out(run_loop($updateIdleText())), 0),
   updateCheckingText: run_lib(() => str_out(run_loop($updateCheckingText())), 0),
@@ -2299,6 +2337,8 @@ var dialogsview_default = {
   checkUpdateButton: run_lib(() => run_loop($checkUpdateButton()), 0),
   updateReadyChildren: run_lib((a0, a1) => run_loop($updateReadyChildren(str_in(a0), str_in(a1))), 2),
   updateNotesNode: run_lib((a0) => run_loop($updateNotesNode(str_in(a0))), 1),
+  updateAction: run_lib((a0, a1, a2, a3) => run_loop($updateAction(str_in(a0), str_in(a1), str_in(a2), str_in(a3))), 4),
+  updateRestartButton: run_lib(() => run_loop($updateRestartButton()), 0),
   aboutUpdateChildren: run_lib((a0) => run_loop($aboutUpdateChildren(a0)), 1),
   componentIds: run_lib(() => run_loop($componentIds()), 0),
   componentStateText: run_lib((a0) => str_out(run_loop($componentStateText(a0))), 1),
