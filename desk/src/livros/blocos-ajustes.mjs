@@ -127,7 +127,8 @@ export function remapearPonto(ponto,antes,depois){
  let passo=0;
  for(const b of depois){
   if(b.pagina!==pagina)continue;
-  const origem=porLinha.get(b.linhas?.[0])||porCaixa.get(ancora(b));
+  const linha=b.linhas?.[0];
+  const origem=(linha&&porLinha.get(linha))||porCaixa.get(ancora(b));
   if(!origem){alterados.push(b);continue;}
   preservados.add(origem);
   if(origem.passo<=ponto.passo)passo=Math.max(passo,b.passo);
