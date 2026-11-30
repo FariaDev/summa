@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
- withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,
+ withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,tinyPdfPages,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
 } from './helpers.mjs';
 import {layoutStable} from './waits.mjs';
@@ -273,7 +273,7 @@ await withArtifacts('review-error-pattern',async ctx=>{
 await withArtifacts('review-notebook-course',async ctx=>{
  const runtime=ctx.runtime=newRuntime('review-course');
  const calc=seedCourse(runtime,'calc'),fis=seedCourse(runtime,'fis');
- const pdf=path.join(calc,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
+ const pdf=path.join(calc,'Limites.pdf');fs.writeFileSync(pdf,tinyPdfPages(2,'Limites'));
  fs.writeFileSync(path.join(fis,'Ondas.pdf'),tinyPdf('Ondas'));
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:calc},{id:'fis',name:'Física',path:fis}]});
  writeDeskJson(runtime,{courseId:'calc',courseStates:{calc:{pdfs:[{path:pdf,page:1}],study:{title:'',xopp:''}}}});
@@ -291,6 +291,24 @@ await withArtifacts('review-notebook-course',async ctx=>{
    await page.locator(`#course-pop button[data-id="${id}"]`).click();
   }else await page.locator(`#course-tabs button[data-id="${id}"]`).click();
  };
+ for(const [width,height] of [[1440,900],[900,650]]){
+  await resize(ctx,page,width,height);
+  await openTab();
+  await page.locator('.review-close').press('Enter');
+  await page.locator('#references.review').waitFor({state:'detached'});
+  const focus=await page.evaluate(()=>document.activeElement?.matches('#course-tabs button[data-id="calc"][aria-selected="true"]')
+   ? 'calc' : document.activeElement?.closest('#course-menu')?.id || document.activeElement?.tagName);
+  assert.equal(focus,width===1440?'calc':'course-menu',`${width}×${height}: Enter em Fechar devolve o foco ao controle da matéria`);
+ }
+ await resize(ctx,page,1440,900);
+ await page.waitForSelector('.pdf-panel canvas');
+ await openTab();
+ await page.locator('.review-close').click();
+ await page.locator('#references.review').waitFor({state:'detached'});
+ assert.equal(await page.evaluate(()=>document.activeElement?.closest('#course-tabs')?.id),undefined,
+  'clicar em Fechar não deve mover o foco para as abas');
+ await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>document.querySelector('.pdf-panel .page-number')?.value==='2');
  /* livre: outra matéria fecha o Caderno e vai para ela; a mesma também */
  await openTab();
  await clickCourse('fis');

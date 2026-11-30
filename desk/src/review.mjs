@@ -429,7 +429,12 @@ $('#review-dialog')?.addEventListener('close',event=>{
 /* ---------- os cliques da lista ---------- */
 
 const reviewHandlers={
- CloseReview:()=>closeTab(),
+ CloseReview:({detail})=>{
+  closeTab();
+  if(detail!==0)return;
+  const target=$('header.tabs-compact #course-menu .nav-trigger')||$('#course-tabs button[role="tab"][aria-selected="true"]');
+  if(target instanceof HTMLElement)target.focus();
+ },
  EditReview:event=>{
   const item=entryItem(event.currentTarget.dataset.id);
   if(item)openReviewDialog({mode:'edit',item:coreItemPlain(item)});
@@ -472,7 +477,7 @@ function delegate(container){
   const handler=handlerFrom(button);
   if(!handler)return;
   event.preventDefault();
-  handler({currentTarget:button});
+  handler({currentTarget:button,detail:event.detail});
  });
 }
 
