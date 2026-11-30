@@ -1,6 +1,7 @@
 // @ts-check
 import {ateFimDaTela} from './leitura-dados.mjs';
 import {recorteDoPasso} from './tutor-recorte.mjs';
+import {t} from '../ui-text.mjs';
 
 /** @typedef {import('./leitura-dados.mjs').Bloco} Bloco */
 /** @typedef {import('pdfjs-dist').PDFPageProxy} PDFPage */
@@ -18,9 +19,10 @@ function retangulo(el,caixa,largura,altura){
 /**
  * Desenha a página fora do DOM; as caixas já nascem no seu estado final.
  * @param {PDFPage} pdf @param {Bloco[]} blocos @param {number} passo @param {(p:number)=>void} revelar
+ * @param {(numero:string)=>void} [resolver]
  * @example const folha=montarPagina(pdf,blocos,0,revelar); await folha.render.promise;
  */
-export function montarPagina(pdf,blocos,passo,revelar){
+export function montarPagina(pdf,blocos,passo,revelar,resolver){
  const base=pdf.getViewport({scale:1}),viewport=pdf.getViewport({scale:Math.max(1.5,devicePixelRatio)});
  const folha=document.createElement('div'),canvas=document.createElement('canvas');
  folha.className='livros-folha';
@@ -35,14 +37,25 @@ export function montarPagina(pdf,blocos,passo,revelar){
   retangulo(caixa,bloco.caixa,base.width,base.height);
   caixa.addEventListener('click',()=>revelar(bloco.passo));
   folha.append(caixa);
-  return {caixa,passo:bloco.passo};
+  const numero=bloco.exercicio;
+  const botao=resolver&&bloco.tipo==='exercicio'&&numero?document.createElement('button'):undefined;
+  if(botao&&resolver&&numero){
+   botao.className='livros-resolver';botao.type='button';
+   botao.style.top=caixa.style.top;botao.style.left=caixa.style.left;
+   botao.onclick=()=>resolver(numero);folha.append(botao);
+  }
+  return {caixa,passo:bloco.passo,botao};
  });
  const acento=document.createElement('span');
  acento.className='livros-passo-atual';
  acento.hidden=true;
  folha.append(acento);
  function pintar(proximo,rolar){
-  for(const entrada of caixas)entrada.caixa.classList.toggle('is-revealed',entrada.passo<=proximo);
+  for(const entrada of caixas){
+   const visivel=entrada.passo<=proximo;
+   entrada.caixa.classList.toggle('is-revealed',visivel);
+   if(entrada.botao){entrada.botao.hidden=!visivel;entrada.botao.textContent=t('livros.exercicio.abrir');}
+  }
   const atual=caixas.find(entrada=>entrada.passo===proximo)?.caixa;
   acento.hidden=!atual;
   if(!atual)return;

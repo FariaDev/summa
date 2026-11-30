@@ -85,6 +85,26 @@
 .livros-tutor-pop dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .livros-tutor-pop img{display:block;width:140px;max-width:100%;height:56px;object-fit:contain;border:1px solid var(--border)}
 .livros-tutor-erro{font-size:var(--fs-sm)}
+.livros-resolver{position:absolute;z-index:1;translate:calc(-100% - 5px);padding:2px 5px;border:1px solid var(--border);
+ border-radius:var(--r-round);background:var(--bg);color:var(--accent-text);font-size:var(--fs-xs)}
+.inspecionando-blocos .livros-resolver,.livros-resolver[hidden]{display:none}
+.livros-exercicio{padding:16px;border:1px solid var(--border);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5}
+.livros-exercicio-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.livros-exercicio-head span{font-size:var(--fs-sm);color:var(--muted)}
+.livros-exercicio-head span:last-child{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.livros-exercicio-pergunta{margin:12px 0;font:var(--fs-lg)/1.5 Georgia,serif;overflow-wrap:anywhere}
+.livros-exercicio-linha{display:grid;grid-template-columns:minmax(0,96px) minmax(0,1fr);gap:8px;
+ padding:8px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.livros-exercicio-linha b{font-weight:500;color:var(--muted)}
+.livros-exercicio-linha.is-correct b{color:var(--success-text)}
+.livros-exercicio-linha.is-wrong b{color:var(--danger-text)}
+.livros-exercicio-form,.livros-exercicio-acoes{display:flex;gap:8px;margin-top:8px}
+.livros-exercicio-form input{min-width:0;flex:1;padding:6px 8px;border:1px solid var(--border);
+ border-radius:var(--r-sm);background:var(--bg);color:var(--fg);font-family:monospace}
+.livros-exercicio-acoes{flex-wrap:wrap;gap:4px;margin-inline-start:-5px}
+.livros-exercicio-acoes button{padding:4px 5px;border-color:transparent;background:transparent;font-size:var(--fs-sm)}
+.livros-exercicio-acoes button:disabled{color:var(--muted)}
+.livros-exercicio-status{margin:8px 0 0;color:var(--muted);font-size:var(--fs-sm)}
 .livros-quiz{position:absolute;z-index:2;inset:auto 32px 68px;width:min(calc(100% - 64px),556px);max-height:calc(100% - 128px);margin-inline:auto;overflow:auto;padding:16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg);box-shadow:var(--shadow-pop);font-size:var(--fs-lg)}
 .livros-quiz[hidden]{display:none}
 .livros-quiz-head,.livros-quiz-foot{display:flex;align-items:baseline;gap:8px}

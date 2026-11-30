@@ -244,6 +244,14 @@ function chunkText(text,mode){
  * controle do SDK real (initializationResult/supportedModels/getSessionMessages/
  * interrupt/close) — o adaptador consome sem saber que é fixture.
  */
+function bookExerciseReply({action,hints,attempt,answer,rejected}){
+ if(action==='check')return attempt==='Uma tabela'
+  ?{correct:true,text:'Certo. Essa estrutura registra os próximos elementos.'}
+  :{correct:false,text:'Ainda não. Pense em como organizar os elementos.'};
+ if(!hints.length&&!rejected)return {text:answer};
+ return {text:['Compare as opções de organização.','Escreva os primeiros elementos.','Observe como cada entrada aponta para a seguinte.'][hints.length]};
+}
+
 export function query({prompt,options={}}={}){
  const sessionId=String(options.resume||options.sessionId||uuid());
  trace('query',{sessionId,resume:options.resume||null,newSession:options.sessionId||null});
@@ -260,8 +268,9 @@ export function query({prompt,options={}}={}){
   const marker=markerOf(payload.text)||String(process.env.FAKE_CLAUDE_SCENARIO||'text');
   const draftTurn=options.persistSession===false&&Array.isArray(options.tools)&&options.tools.length===0;
   const bookQuiz=draftTurn&&payload.text.startsWith('{"section":');
+  const bookExercise=draftTurn&&/^\{"action":"(?:hint|check)"/.test(payload.text);
   logPrompt({text:payload.text,images:payload.images.length,marker,streaming:!!wireUuid,model:state.model,effort:state.effort,priority:item?.priority||null},
-   bookQuiz?(process.env.FAKE_BOOK_QUIZ_LOG||''):process.env.FAKE_CLAUDE_LOG);
+   bookQuiz?(process.env.FAKE_BOOK_QUIZ_LOG||''):bookExercise?(process.env.FAKE_BOOK_EXERCISE_LOG||''):process.env.FAKE_CLAUDE_LOG);
   /* Eco oficial: o adaptador usa este frame como ACEITE (correlação por uuid). */
   const stored=[];
   if(wireUuid){
@@ -364,7 +373,8 @@ export function query({prompt,options={}}={}){
   if(bookQuiz&&process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS&&JSON.parse(payload.text).section==='Algorithms in practice'){
    await sleep(Number(process.env.FAKE_BOOK_QUIZ_COVER_DELAY_MS));
   }
-  const answer=bookQuiz?JSON.stringify({question:'O que os parágrafos desta seção descrevem?',
+  const answer=bookExercise?JSON.stringify(bookExerciseReply(JSON.parse(payload.text)))
+   :bookQuiz?JSON.stringify({question:'O que os parágrafos desta seção descrevem?',
    options:[{label:'Um algoritmo'},{label:'Uma equação'},{label:'Uma função trigonométrica'}],correctAnswer:'Um algoritmo'})
    :draftTurn?JSON.stringify({question:'Pergunta do rascunho (fixture).',attempt:'',difficulty:'Dificuldade do rascunho (fixture).'})
    :errorTurn?'Falha simulada da fixture.'
