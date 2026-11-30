@@ -116,3 +116,19 @@ test('pareia gabaritos por capítulo ou por número único sem capítulo no gaba
   assert.deepEqual(pares.sort((a,b)=>a[0]-b[0]),esperado);
  });
 });
+
+test('marcadores de apêndice e de capítulo valem na mesma página',()=>{
+ const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
+ const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
+ const cabecalho=bloco('titulo',[0,10,10,10],'Chapter 3: Answers to Exercises');
+ const resposta=bloco('texto',[0,60,10,10],'1.1 Segunda resposta');
+ const inicio=[{pagina:1,titulo:'Capítulo 1',nivel:1},{pagina:2,titulo:'Capítulo 2',nivel:1}];
+ const apendice={pagina:3,titulo:cabecalho.texto,nivel:1};
+ const capitulo={pagina:3,titulo:'Chapter 2',nivel:2};
+ for(const marcadores of [[apendice,capitulo],[capitulo,apendice]]){
+  const secoes=[...inicio,...marcadores];
+  const marcadas={exercicios:new Set([1,2]),respostas:paginasMarcadas(secoes,3,eRespostas),secoes};
+  assert.deepEqual([...identificarExercicios([[primeira],[segunda],[resposta]],marcadas)],[[segunda,resposta]]);
+  assert.deepEqual([...identificarExercicios([[primeira],[segunda],[cabecalho,resposta]],marcadas)],[[segunda,resposta]]);
+ }
+});

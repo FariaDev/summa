@@ -31,20 +31,24 @@ function parear(questoes,respostas,ligacoes){
  * @example const ligacoes=identificarExercicios(paginas,{exercicios,respostas});
  */
 export function identificarExercicios(paginas,marcadas) {
- const questoes=new Map(),respostas=new Map(),capitulos=new Map();
+ const questoes=new Map(),respostas=new Map(),capitulos=new Map(),aberturas=new Set();
  for(const {titulo,pagina} of marcadas.secoes||[]){
   const capitulo=capituloDe(titulo);
-  if(capitulo!==undefined&&!capitulos.has(pagina))capitulos.set(pagina,capitulo);
+  if(capitulo==='')aberturas.add(pagina);
+  else if(capitulo&&!capitulos.has(pagina))capitulos.set(pagina,capitulo);
  }
  let exercitando=false,capituloQuestao='',capituloResposta='';
  paginas.forEach((blocos,i)=>{
   const pagina=i+1,apendice=marcadas.respostas.has(pagina);
   if(apendice)exercitando=false;
   const capituloMarcado=capitulos.get(pagina);
-  let capitulo=capituloMarcado??(apendice?capituloResposta:capituloQuestao);
+  const abreApendice=aberturas.has(pagina);
+  let capitulo=capituloMarcado??(abreApendice?'':apendice?capituloResposta:capituloQuestao);
   for(const bloco of blocos){
-   if(bloco.tipo==='titulo'||(apendice&&bloco.tipo==='texto'))
-    capitulo=capituloDe(bloco.texto,bloco.tipo==='texto')??capitulo;
+   if(bloco.tipo==='titulo'||(apendice&&bloco.tipo==='texto')){
+    const rotulo=capituloDe(bloco.texto,bloco.tipo==='texto');
+    if(rotulo!==undefined)capitulo=rotulo||(abreApendice?capituloMarcado??'':'');
+   }
    const numero=numeroDe(bloco.texto);
    if(apendice){if(numero)agrupar(respostas,numero,bloco,capitulo);continue;}
    if(eExercicios(bloco.texto))exercitando=true;
