@@ -95,7 +95,7 @@
 #references.free-empty.support-chat #free-empty{display:none}
 main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54vw,640px))}
 /* GeoGebra/Caderno tomam a área de estudo inteira? A barra some como o resto. */
-#references.review #free-bar,#references.ggb #free-bar{display:none}
+#references.review #free-bar,#references.ggb #free-bar,#references.review #free-empty,#references.ggb #free-empty{display:none}
 /* Diálogos da sessão livre (mesmo casco dos outros: cabeça, corpo rolável,
    ações fixas). Altura limitada para caber em 900x650 sem empurrar as ações. */
 #free-promote-dialog,#tutor-pdf-dialog{max-width:640px;width:min(640px,94vw);max-height:min(720px,90vh);padding:0;overflow:hidden}
