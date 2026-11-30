@@ -104,7 +104,9 @@ export function transporte(root, def, {gravar, palco, inspecionar, pergunta, cla
     entradas = values;
     i = limitar(step);
     stage.setAttribute('viewBox', `0 0 ${rec.W} ${rec.H}`);
-    stage.style.maxWidth = `${rec.W}px`;
+    /* Largura natural do desenho (texto em 1:1); o Quadro ampliado sobe a
+       escala pelo `--qr-escala` do roteiro.css (#327). */
+    stage.style.maxWidth = `calc(${rec.W}px * var(--qr-escala, 1))`;
     inputs.style.maxWidth = stage.style.maxWidth;
     stage.toggleAttribute('hidden', !rec.topo.length);
     scrub.replaceChildren(...rec.marcos.map(({t, label}, j) => {
