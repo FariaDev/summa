@@ -80,11 +80,14 @@ test('erro de geração não entrega pergunta nem grava no Caderno',async t=>{
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:1,titulo:'Livro',secoes:[],
   paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
  const handlers=new Map(),log=[];
+ let attempts=0;
  const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
-  allowSender:()=>true,language:()=>'pt-BR',worker:()=>new FakeFailedQuizWorker(),
+  allowSender:()=>true,language:()=>'pt-BR',worker:()=>++attempts===1?new FakeFailedQuizWorker():new FakeQuizWorker(),
   reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
  assert.equal(await handlers.get('livros-quiz-abrir')({},id,1),null);
  assert.deepEqual(log,['fixture: engine offline']);
  assert.deepEqual(review.readItems(runtime,'livro:'+id),[]);
+ assert.equal((await handlers.get('livros-quiz-abrir')({},id,1))?.question,quiz.question);
+ assert.equal(attempts,2);
 });

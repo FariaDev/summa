@@ -70,7 +70,9 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   if(!contexto)return null;
   const idioma=language(),key=chave(id,pagina,idioma);
   if(!perguntas.has(key))perguntas.set(key,gerar(contexto,idioma));
-  const card=await perguntas.get(key);
+  const pedido=perguntas.get(key);
+  const card=await pedido.catch(()=>null);
+  if(!card&&perguntas.get(key)===pedido)perguntas.delete(key);
   if(!card)return null;
   return {question:card.question,options:card.options.map(option=>option.label)};
  });
