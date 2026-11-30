@@ -25,6 +25,16 @@ function imageOnlyPaste(event){
  return [...clipboard.items].some(item=>item.kind==='file');
 }
 
+/* Arquivo solto no campo vai para os anexos (chat-attachments.mjs); o
+   CodeMirror leria o texto dele (um PDF sem compressão passa) para o rascunho. */
+/** @param {DragEvent} event */
+function fileDrop(event){return Boolean(event.dataTransfer?.files?.length);}
+
+/* Sem seleção, recortar e copiar não fazem nada, como no <textarea>; o
+   CodeMirror levaria a linha inteira. */
+/** @param {ClipboardEvent} _event @param {EditorView} view */
+function emptyClipboard(_event,view){return view.state.selection.ranges.every(range=>range.empty);}
+
 function contentAttributes(host){
  const attrs={id:'prompt',spellcheck:'true'};
  for(const name of MIRRORED){const value=host.getAttribute(name);if(value!==null)attrs[name]=value;}
@@ -53,7 +63,7 @@ class SummaComposer extends HTMLElement{
    this.attrs.of(EditorView.contentAttributes.of(contentAttributes(this))),
    this.hint.of(placeholderText(this.placeholder)),
    this.lock.of(EditorView.editable.of(!this.disabled)),
-   EditorView.domEventHandlers({paste:imageOnlyPaste}),
+   EditorView.domEventHandlers({paste:imageOnlyPaste,drop:fileDrop,cut:emptyClipboard,copy:emptyClipboard}),
    EditorView.updateListener.of(update=>this.announce(update)),
   ];
  }
@@ -77,14 +87,15 @@ class SummaComposer extends HTMLElement{
  set disabled(locked){this.toggleAttribute('disabled',Boolean(locked));}
  get placeholder(){return this.getAttribute('placeholder')||'';}
  set placeholder(text){this.setAttribute('placeholder',String(text));}
- /* Como no <textarea>: trocar o valor por código não dispara `input`, põe o
-    cursor no fim e não entra no desfazer de quem digita. */
+ /* Como no <textarea>: trocar o valor por código não dispara `input`, troca
+    CRLF por LF, põe o cursor no fim e zera o desfazer, para o ⌘Z não trazer o
+    rascunho de outra conversa. */
  get value(){return this.view?.state.doc.toString()??'';}
  set value(text){
   const view=this.view;if(!view)return;
-  const next=String(text??'');
+  const next=String(text??'').replace(/\r\n?/g,'\n');
   if(next===this.value)return;
-  view.dispatch({changes:{from:0,to:view.state.doc.length,insert:next},selection:{anchor:next.length}});
+  view.setState(EditorState.create({doc:next,selection:{anchor:next.length},extensions:this.extensions()}));
  }
  get selectionStart(){return this.view?.state.selection.main.from??0;}
  set selectionStart(start){this.setSelectionRange(start,Math.max(start,this.selectionEnd));}
