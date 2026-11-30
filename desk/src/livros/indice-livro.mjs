@@ -27,11 +27,12 @@ function finalizar({paginas,marcadores,titulos,semTexto,total}) {
  const paginasRespostas=paginasMarcadas(secoes,total,eRespostas);
  const exercicios=paginasMarcadas(marcadores,total,eExercicios);
  const respostas=identificarExercicios(paginas,{exercicios,respostas:paginasRespostas});
- const blocos=paginas.flatMap((pagina,i)=>atribuirPassos(pagina,i+1));
- const ligacoes=Object.fromEntries([...respostas].map(([numero,bloco])=>{
-  const pagina=paginas.findIndex(p=>p.includes(bloco))+1;
-  return [numero,blocos.find(b=>b.pagina===pagina&&b.caixa===bloco.caixa)];
- }));
+ const blocos=paginas.flatMap((pagina,i)=>atribuirPassos(pagina,i+1).map(b=>b.exercicio
+  ?{...b,exercicioId:b.pagina+':'+b.passo}:b));
+ const porCaixa=new Map(blocos.map(bloco=>[bloco.caixa,bloco]));
+ const ligacoes=Object.fromEntries([...respostas].map(([questao,resposta])=>[
+  porCaixa.get(questao.caixa).exercicioId,porCaixa.get(resposta.caixa),
+ ]));
  return {versao:VERSAO_INDICE,paginas:total,secoes,origemSumario:marcadores.length?'marcadores':secoes.length?'titulos':null,
   semTexto,blocos,paginasRespostas:[...paginasRespostas].sort((a,b)=>a-b),respostas:ligacoes,
   capitulos:secoes.filter(s=>s.nivel===1).length,figuras:blocos.filter(b=>b.tipo==='figura').length};

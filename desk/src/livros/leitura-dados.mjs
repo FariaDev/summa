@@ -2,7 +2,7 @@
 import core from '../generated/livros.core.js';
 
 /** @typedef {{pagina:number,passo:number}} Ponto */
-/** @typedef {{pagina:number,passo:number,caixa:number[],linhas?:{caixa:number[]}[],texto?:string,tipo?:string,exercicio?:string|null}} Bloco */
+/** @typedef {{pagina:number,passo:number,caixa:number[],linhas?:{caixa:number[]}[],texto?:string,tipo?:string,exercicio?:string|null,exercicioId?:string}} Bloco */
 /** @typedef {{titulo:string,pagina:number,nivel:number}} Secao */
 /** @typedef {{titulo:string,paginas:number,blocos:Bloco[],secoes:Secao[]}} Indice */
 

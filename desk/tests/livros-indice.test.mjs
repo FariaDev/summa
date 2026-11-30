@@ -72,5 +72,14 @@ test('exercícios numerados só viram exercícios na seção e ligam respostas c
  assert.equal(zero.exercicio,'1.1');
  assert.equal(one.exercicio,'1.2');
  assert.equal(resposta.tipo,'texto');
- assert.deepEqual([...ligacoes],[['1.1',resposta]]);
+ assert.deepEqual([...ligacoes],[[zero,resposta]]);
+});
+
+test('liga cada ocorrência do mesmo número à resposta correspondente no apêndice',()=>{
+ const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
+ const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
+ const answer=bloco('texto',[0,30,10,10],'1.1 Primeira resposta');
+ const other=bloco('texto',[0,60,10,10],'1.1 Segunda resposta');
+ const ligacoes=identificarExercicios([[primeira],[segunda],[answer,other]],{exercicios:new Set([1,2]),respostas:new Set([3])});
+ assert.deepEqual([...ligacoes],[[primeira,answer],[segunda,other]]);
 });

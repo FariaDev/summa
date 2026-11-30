@@ -28,7 +28,7 @@ async function abrirIndiceTutor(runtime,id){
 
 /**
  * Autoriza cada resposta ligada a um exercício, nunca o apêndice inteiro.
- * @param {{runtime:string,tentativas?: (id:string,numero:string)=>number}} options
+ * @param {{runtime:string,tentativas?: (id:string,exercicioId:string)=>number}} options
  * @example const ler=criarLeituraTutor({runtime});
  */
 function criarLeituraTutor({runtime,tentativas=()=>0}){
@@ -41,8 +41,8 @@ function criarLeituraTutor({runtime,tentativas=()=>0}){
   const ponto={$:'Ponto',...leuAte};
   if(!core.podeLer(pagina,ponto,false,false))return {...base,motivo:'adiantada'};
   if(indice.paginasRespostas.includes(pagina)){
-   const autorizadas=Object.entries(indice.respostas||{}).filter(([numero,b])=>b?.pagina===pagina&&
-    (pagina<leuAte.pagina||b.passo<=leuAte.passo)&&core.podeLerResposta(pagina,ponto,tentativas(id,numero)));
+   const autorizadas=Object.entries(indice.respostas||{}).filter(([exercicioId,b])=>b?.pagina===pagina&&
+    (pagina<leuAte.pagina||b.passo<=leuAte.passo)&&core.podeLerResposta(pagina,ponto,tentativas(id,exercicioId)));
    return autorizadas.length?{...base,texto:autorizadas.map(([,b])=>b.texto).join('\n\n')}:{...base,motivo:'resposta'};
   }
   const texto=indice.blocos.filter(b=>b.pagina===pagina&&(pagina<leuAte.pagina||b.passo<=leuAte.passo)).map(b=>b.texto).filter(Boolean).join('\n\n');

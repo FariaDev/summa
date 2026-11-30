@@ -16,7 +16,7 @@ test('concessão do livro lê só o que foi revelado e inclui o sumário mesmo a
  t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
  await fs.mkdir(dir,{recursive:true});
  const indice={paginas:8,secoes:[{titulo:'Capítulo',pagina:6,nivel:1}],
-  paginasRespostas:[4],respostas:{'1.1':{pagina:4,passo:1,texto:'Gabarito'}},blocos:[{pagina:4,passo:1,texto:'Gabarito'},{pagina:6,passo:1,texto:'Lido'},
+  paginasRespostas:[4],respostas:{'3:1':{pagina:4,passo:1,texto:'Gabarito'}},blocos:[{pagina:4,passo:1,texto:'Gabarito'},{pagina:6,passo:1,texto:'Lido'},
    {pagina:6,passo:2,texto:'Coberto'},{pagina:7,passo:1,texto:'Futuro'}]};
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
  await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify({leuAte:{pagina:6,passo:1}}));
@@ -59,7 +59,7 @@ test('o capítulo do ponto exibido e a pergunta original sobrevivem ao históric
 });
 
 async function fakePublicar(){throw Error('A leitura não deveria publicar atividade');}
-function fakeTentativa(_id,numero){return numero==='1.1'?1:0;}
+function fakeTentativa(_id,exercicioId){return exercicioId==='3:1'?1:0;}
 function fakeIdioma(){return 'en';}
 function fakeEscopo(){return {courseId:'matéria',conversationId:'principal',generation:1};}
 function fakePreparar(_record,bookId){

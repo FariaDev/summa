@@ -26,7 +26,7 @@ export function montarExercicio({id,painel,signal,review}){
  dica.type=ver.type='button';
  head.append(nome,pagina,contagem);form.append(campo,conferir);acoes.append(dica,ver);
  card.append(head,pergunta,registros,form,acoes,status);painel.append(card);
- let numero='',vez=0,ocupado=false,estado,aviso;
+ let exercicioId='',vez=0,ocupado=false,estado,aviso;
  function mensagem(){
   if(aviso==='retry')return t('livros.exercicio.retry');
   if(aviso==='notebookFull')return t('livros.exercicio.cadernoCheio');
@@ -43,7 +43,7 @@ export function montarExercicio({id,painel,signal,review}){
   status.textContent=mensagem();status.hidden=!status.textContent;
  }
  function pintar(){
-  nome.textContent=t('livros.exercicio.nome',{numero});card.setAttribute('aria-label',nome.textContent);
+  nome.textContent=estado?t('livros.exercicio.nome',{numero:estado.number}):'';card.setAttribute('aria-label',nome.textContent);
   pagina.textContent=estado?'p. '+formatNumber(estado.page):'';
   contagem.textContent=estado?t('livros.exercicio.contagem',{n:formatNumber(estado.hints.length)}):'';
   campo.placeholder=t('livros.exercicio.sua');campo.setAttribute('aria-label',campo.placeholder);
@@ -62,7 +62,7 @@ export function montarExercicio({id,painel,signal,review}){
   const atual=vez;
   ocupado=true;aviso=undefined;pintar();
   try{
-   const resultado=await window.desk.livrosExercicio(id,numero,acao,acao==='conferir'?campo.value:undefined);
+   const resultado=await window.desk.livrosExercicio(id,exercicioId,acao,acao==='conferir'?campo.value:undefined);
    if(signal.aborted)return;
    if(resultado.review)review(resultado.review);
    if(atual!==vez)return;
@@ -79,7 +79,7 @@ export function montarExercicio({id,painel,signal,review}){
  window.addEventListener(LANGUAGE_EVENT,pintar,{signal});
  return {
   abrir(alvo){
-   if(alvo!==numero){numero=alvo;estado=undefined;campo.value='';vez++;void pedir('abrir');}
+   if(alvo!==exercicioId){exercicioId=alvo;estado=undefined;campo.value='';vez++;void pedir('abrir');}
    else if(!estado&&!ocupado){void pedir('abrir');}
    card.hidden=false;card.scrollIntoView({block:'nearest'});card.focus({preventScroll:true});
   },

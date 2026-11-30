@@ -12,18 +12,18 @@ const arquivo=(runtime,id)=>path.join(runtime,'livros',id,'exercicios.json');
 const vazio=()=>({hints:[],attempts:[],seen:false,noted:false});
 const semNumero=texto=>String(texto||'').replace(/^\s*\d+\.\d+(?:[.):])?\s*/,'').trim();
 
-/** @param {string} runtime @param {string} id @param {string} numero
- * @example tentativasExercicio(runtime,id,'1.1');
+/** @param {string} runtime @param {string} id @param {string} exercicioId
+ * @example tentativasExercicio(runtime,id,'2:4');
  */
-function tentativasExercicio(runtime,id,numero){
- return readJson(arquivo(runtime,id))?.[numero]?.attempts?.length||0;
+function tentativasExercicio(runtime,id,exercicioId){
+ return readJson(arquivo(runtime,id))?.[exercicioId]?.attempts?.length||0;
 }
 
-function definirExercicio(indice,numero){
- const bloco=indice.blocos.find(b=>b.tipo==='exercicio'&&b.exercicio===numero);
+function definirExercicio(indice,exercicioId){
+ const bloco=indice.blocos.find(b=>b.exercicio&&b.exercicioId===exercicioId);
  if(!bloco)return null;
- const resposta=indice.respostas?.[numero];
- return {number:numero,page:bloco.pagina,question:semNumero(bloco.texto),answer:semNumero(resposta?.texto),
+ const resposta=indice.respostas?.[exercicioId];
+ return {id:exercicioId,number:bloco.exercicio,page:bloco.pagina,question:semNumero(bloco.texto),answer:semNumero(resposta?.texto),
   answerPage:resposta?.pagina,book:indice.titulo};
 }
 
@@ -55,20 +55,20 @@ function registrarNoCaderno(runtime,id,exercicio,estado,errada){
  */
 function registrarExercicios({runtime,ipcMain,allowSender,language,worker,reviewPayload}){
  const pendentes=new Set(),controller=new AbortController();
- ipcMain.handle('livros-exercicio',async(event,id,numero,acao,tentativa)=>{
-  if(!allowSender(event)||typeof numero!=='string'||!/^\d+\.\d+$/.test(numero))throw Error('livros: exercício inválido');
-  const {indice}=await abrirIndiceTutor(runtime,id),exercicio=definirExercicio(indice,numero);
+ ipcMain.handle('livros-exercicio',async(event,id,exercicioId,acao,tentativa)=>{
+  if(!allowSender(event)||typeof exercicioId!=='string'||!/^\d+:\d+$/.test(exercicioId))throw Error('livros: exercício inválido');
+  const {indice}=await abrirIndiceTutor(runtime,id),exercicio=definirExercicio(indice,exercicioId);
   if(!exercicio)throw Error('livros: exercício não encontrado');
-  const file=arquivo(runtime,id),estado=readJson(file)?.[numero]||vazio();
+  const file=arquivo(runtime,id),estado=readJson(file)?.[exercicioId]||vazio();
   if(acao==='abrir')return {card:cartao(exercicio,estado)};
-  const chave=id+':'+numero;
+  const chave=id+':'+exercicioId;
   if(pendentes.has(chave))return {card:cartao(exercicio,estado),status:'busy'};
   pendentes.add(chave);
   try{return await agir(file,id,exercicio,estado,acao,tentativa);}
   finally{pendentes.delete(chave);}
  });
  async function agir(file,id,exercicio,estado,acao,tentativa){
-  const {number,question,answer}=exercicio,{hints,attempts}=estado;
+  const {id:exercicioId,question,answer}=exercicio,{hints,attempts}=estado;
   const retornar=(status,extra={})=>({card:cartao(exercicio,estado),status,...extra});
   if(!answer)return retornar('unavailable');
   if(acao==='ver'&&!core.respostaVisivel(attempts.length))return retornar('locked');
@@ -95,7 +95,7 @@ function registrarExercicios({runtime,ipcMain,allowSender,language,worker,review
     estado.noted=true;
    }catch(error){status=error instanceof review.ReviewStoreFullError?'notebookFull':'notebookFailed';}
   }
-  atomicWrite(file,JSON.stringify({...readJson(file),[number]:estado})+'\n');
+  atomicWrite(file,JSON.stringify({...readJson(file),[exercicioId]:estado})+'\n');
   return retornar(status,atualizacao);
  }
  return {close(){controller.abort();}};

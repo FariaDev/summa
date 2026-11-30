@@ -28,8 +28,17 @@ async function fixture(t){
  const blocos=['1.1','1.2','1.3','1.4'].map((exercicio,i)=>({pagina:2,passo:i+1,tipo:'exercicio',exercicio,texto:exercicio+' Qual é o método '+i+'?'}));
  respostas['1.3']={pagina:3,passo:3,texto:'1.3 Via direta.'};
  respostas['1.4']={pagina:3,passo:4,texto:'1.4 Caminho inverso.'};
- await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:4,paginasRespostas:[3],titulo:'Métodos',secoes:[],respostas,blocos}));
- await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify({leuAte:{pagina:3,passo:4}}));
+ const ids=new Map();
+ const ligacoes={};
+ for(const bloco of blocos){
+  bloco.exercicioId=bloco.pagina+':'+bloco.passo;
+  ids.set(bloco.exercicio,bloco.exercicioId);
+  ligacoes[bloco.exercicioId]=respostas[bloco.exercicio];
+ }
+ blocos.push({pagina:2,passo:5,tipo:'exercicio',exercicio:'1.1',exercicioId:'2:5',texto:'1.1 Outra pergunta?'});
+ ligacoes['2:5']={pagina:3,passo:5,texto:'1.1 Outra resposta.'};
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:4,paginasRespostas:[3],titulo:'Métodos',secoes:[],respostas:ligacoes,blocos}));
+ await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify({leuAte:{pagina:3,passo:5}}));
  const respostasFake=[],pedidos=[];
  function fakeWorker({systemPrompt}){
   assert.match(systemPrompt,/in English/);
@@ -41,7 +50,7 @@ async function fixture(t){
   const host=exercise.registrarExercicios({ipcMain,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,
    reviewPayload:()=>review.readItems(runtime,key)});
   t.after(()=>host.close());
-  return (numero,acao,attempt)=>handler({},id,numero,acao,attempt);
+  return (numero,acao,attempt)=>handler({},id,ids.get(numero)||numero,acao,attempt);
  }
  const ler=leitura.criarLeituraTutor({runtime,tentativas:(id,numero)=>exercise.tentativasExercicio(runtime,id,numero)});
  return {runtime,key,call:registrar(),registrar,respostasFake,pedidos,ler:()=>ler(id,{pagina:3})};
@@ -68,6 +77,21 @@ test('a primeira tentativa abre somente sua resposta e guarda o que o aluno tent
  assert.equal(review.readItems(runtime,key)[0].solution,'Minha edição');
  assert.deepEqual((await registrar()('1.1','abrir')).card.attempts,wrong.card.attempts);
  assert.equal((await registrar()('1.1','abrir')).card.answer,'Série linear.');
+});
+
+test('exercícios de mesmo número mantêm respostas, tentativas e dicas independentes',async t=>{
+ const {call,ler,respostasFake,registrar}=await fixture(t);
+ assert.equal((await call('2:5','abrir')).card.question,'Outra pergunta?');
+ respostasFake.push({text:'Compare os termos.'},{correct:true,text:'Certo.'});
+ await call('2:5','dica');
+ await call('2:5','conferir','Minha hipótese');
+ assert.equal((await call('2:5','ver')).card.answer,'Outra resposta.');
+ assert.equal((await ler()).texto,'1.1 Outra resposta.');
+ assert.equal((await registrar()('2:5','abrir')).card.hints.length,1);
+ const {card}=await registrar()('1.1','abrir');
+ assert.deepEqual(card.hints,[]);
+ assert.deepEqual(card.attempts,[]);
+ assert.equal(card.unlocked,false);
 });
 
 test('recusa e pede outra dica, cobra só três pistas e registra os gatilhos no Caderno',async t=>{

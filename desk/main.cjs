@@ -351,7 +351,7 @@ require('./livros-host.cjs').registerLivrosHost({ipcMain,dialog,win:()=>win,runt
  indexar:require('./src/livros/indice-janela.cjs').criarIndexador({BrowserWindow,ipcMain})});
 const {registrarExercicios,tentativasExercicio}=require('./src/livros/exercicio-host.cjs');
 const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor({
- runtime,tentativas:(id,numero)=>tentativasExercicio(runtime,id,numero),
+ runtime,tentativas:(id,exercicioId)=>tentativasExercicio(runtime,id,exercicioId),
 });
 const depsAtividadeLivro={
  ipcMain,runtime,allowSender:trustedMainSender,language:()=>languageHost.ui(),reviewPayload,log:appendLog,

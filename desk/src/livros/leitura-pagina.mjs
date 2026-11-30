@@ -19,7 +19,7 @@ function retangulo(el,caixa,largura,altura){
 /**
  * Desenha a página fora do DOM; as caixas já nascem no seu estado final.
  * @param {PDFPage} pdf @param {Bloco[]} blocos @param {number} passo @param {(p:number)=>void} revelar
- * @param {(numero:string)=>void} [resolver]
+ * @param {(exercicioId:string)=>void} [resolver]
  * @example const folha=montarPagina(pdf,blocos,0,revelar); await folha.render.promise;
  */
 export function montarPagina(pdf,blocos,passo,revelar,resolver){
@@ -37,14 +37,14 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver){
   retangulo(caixa,bloco.caixa,base.width,base.height);
   caixa.addEventListener('click',()=>revelar(bloco.passo));
   folha.append(caixa);
-  const numero=bloco.exercicio;
-  const botao=resolver&&bloco.tipo==='exercicio'&&numero?document.createElement('button'):undefined;
+  const exercicioId=bloco.exercicio&&bloco.exercicioId;
+  const botao=resolver&&exercicioId?document.createElement('button'):undefined;
   const [ ,topo, ,altura]=bloco.linhas?.[0]?.caixa||bloco.caixa;
   const centro=(topo+altura/2)/base.height;
-  if(botao&&resolver&&numero){
+  if(botao&&resolver&&exercicioId){
    botao.className='livros-resolver';botao.type='button';
    botao.style.top=100*centro+'%';
-   botao.onclick=()=>resolver(numero);folha.append(botao);
+   botao.onclick=()=>resolver(exercicioId);folha.append(botao);
   }
   return {caixa,passo:bloco.passo,botao,centro};
  });
