@@ -165,6 +165,47 @@ try {
     await waitIdle();
   });
 
+  await step('Esc fecha a busca visível antes da busca no leitor recolhido', async () => {
+    const reference = page.locator('#reference-toggle');
+    const referenceWasOpen = await reference.getAttribute('aria-pressed') === 'true';
+    const toggleReference = async () => {
+      await page.locator('#study-menu .nav-trigger').click();
+      await reference.click();
+    };
+    if (!referenceWasOpen) await toggleReference();
+    const [first, second] = [0, 1].map(index => page.locator('.pdf-panel').nth(index));
+    const firstFind = first.locator('.pdf-find');
+    const secondFind = second.locator('.pdf-find');
+    await first.locator('.find-toggle').click();
+    await firstFind.locator('input').fill('Exercise');
+    await first.locator('.more').click();
+    await first.locator('.pdf-more-pop .collapse').click();
+    await firstFind.waitFor({state: 'hidden'});
+    assert.equal(await firstFind.evaluate(el => el.hidden), false, 'a busca recolhida segue aberta');
+
+    await second.locator('.find-toggle').click();
+    await secondFind.locator('input').fill('Support');
+    await secondFind.locator('input').press('Enter');
+    await second.locator('.pdf-hl').first().waitFor();
+    await page.locator('#prompt').click();
+    assert.equal(await secondFind.evaluate(el => el.contains(document.activeElement)), false);
+    await page.keyboard.press('Escape');
+    await secondFind.waitFor({state: 'hidden', timeout: 3000});
+    assert.equal(await second.locator('.pdf-hl').count(), 0, 'limpa o resultado da busca visível');
+
+    await first.locator('.pdf-restore').click();
+    await firstFind.waitFor({state: 'visible'});
+    await second.locator('.find-toggle').click();
+    await second.locator('.pdf-viewport .pdf-page').first().click();
+    assert.equal(await second.evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press('Escape');
+    await secondFind.waitFor({state: 'hidden', timeout: 3000});
+    assert.equal(await firstFind.isVisible(), true, 'preserva a busca no leitor sem foco');
+    await firstFind.locator('input').press('Escape');
+    await firstFind.waitFor({state: 'hidden'});
+    if (!referenceWasOpen) await toggleReference();
+  });
+
   await step('paleta abre no ⌘K, aceita filtro sem acento e restaura o foco', async () => {
     assert.equal(await page.evaluate(() => typeof window.mesaPalette?.open), 'function');
     await page.locator('#prompt').click();

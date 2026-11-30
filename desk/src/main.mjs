@@ -175,17 +175,17 @@ function toggleChat(){const now=Date.now();if(now-lastChatToggle<150)return;last
 initChatFull({expandTutor:()=>setChatCollapsed(false)});
 initMiniMode({expandTutor:()=>{closeLivrosTab();setChatCollapsed(false);},prepare:()=>{closeTutorPops();closeConferirNote();closePhonePop();},onError:toastFailure});
 function focusPdfFind(){(S.panels.find(p=>p.el.contains(document.activeElement))||S.panels[0])?.setFind(true);}
-/* Fecha a busca do PDF da camada ativa: o formulário focado primeiro; senão
-   um formulário aberto ou os resultados de uma busca anterior. */
+/* Fecha a busca do leitor visível com foco, ou de outro leitor visível antes
+   de recorrer aos leitores ocultos. */
 function closePdfSearchLayer(){
- const focusedFind=document.activeElement?.closest?.('.pdf-find');
- if(focusedFind&&!focusedFind.hidden){
-  const panel=S.panels.find(p=>p.el===focusedFind.closest('.pdf-panel'));
-  if(panel){panel.clearFind();panel.setFind(false);panel.el.focus();return true;}
- }
- const panel=S.panels.find(p=>p.findOpen)||S.panels.find(p=>p.findTerm);
+ const active=document.activeElement;
+ const visible=S.panels.filter(p=>!p.minimized&&p.el.getClientRects().length>0);
+ const panel=visible.find(p=>(p.findOpen||p.findTerm)&&p.el.contains(active))
+  ||visible.find(p=>p.findOpen)||visible.find(p=>p.findTerm)
+  ||S.panels.find(p=>p.findOpen)||S.panels.find(p=>p.findTerm);
  if(!panel)return false;
  panel.clearFind();panel.setFind(false);
+ if(active?.closest?.('.pdf-find')&&panel.el.contains(active))panel.el.focus();
  return true;
 }
 $('#chat-restore').onclick=()=>setChatCollapsed(false);
