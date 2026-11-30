@@ -205,6 +205,23 @@ async function createThrough(ctx,page,name,folder){
  await page.waitForFunction(()=>!document.body.dataset.firstRun,undefined,{timeout:30000});
 }
 
+await withArtifacts('primeira-abertura-nome-ime',async ctx=>{
+ const {page}=await boot(ctx,scenario('first-run-name-ime'));
+ await walkTo(page,'name');
+ const cdp=await page.context().newCDPSession(page);
+ const text='数学';
+ await cdp.send('Input.imeSetComposition',{text,selectionStart:text.length,selectionEnd:text.length});
+ await page.keyboard.press('Enter');
+ let f=await setupFacts(page);
+ assert.equal(f.step,'name','Enter durante a composição não avança para os PDFs');
+ assert.equal(f.focusId,'first-run-name');
+ await cdp.send('Input.insertText',{text});
+ assert.equal(await page.locator('#first-run-name').inputValue(),text);
+ await page.keyboard.press('Enter');
+ f=await setupFacts(page);
+ assert.equal(f.step,'folder','Enter fora da composição avança para os PDFs');
+});
+
 /* ------------------------------------------------------------------ */
 /* A. abrir sem configuração: tela cheia, passos e tutor opcional       */
 /* ------------------------------------------------------------------ */
