@@ -88,6 +88,34 @@ await withArtifacts('livros-leitor',async ctx=>{
  await page.locator('.livros-folha canvas').waitFor();
  assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isDisabled(),true);
  await shot(page,'01-leitor-aberto');
+ const interruptor=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(async el=>{
+  // O trilho anima até o acento quando o leitor marca o interruptor; lê a cor final.
+  getComputedStyle(el).backgroundColor;await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished));
+  const s=getComputedStyle(el),amostra=document.createElement('span');
+  amostra.style.color='var(--accent-fill)';el.after(amostra);
+  const acento=getComputedStyle(amostra).color;amostra.remove();
+  return {checked:el.checked,aparencia:s.appearance,largura:s.width,altura:s.height,fundo:s.backgroundColor,acento};
+ });
+ assert.deepEqual({...interruptor,acento:undefined,fundo:interruptor.fundo===interruptor.acento},
+  {checked:true,aparencia:'none',largura:'40px',altura:'20px',acento:undefined,fundo:true},'Leitura ativa usa o interruptor redondo do design (DECISOES.md)');
+ await page.emulateMedia({forcedColors:'active'});
+ const contraste=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(async el=>{
+  const cores=async()=>{
+   getComputedStyle(el).backgroundColor;await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished));
+   return getComputedStyle(el).backgroundColor!==getComputedStyle(el,'::before').backgroundColor;
+  };
+  const ligado=await cores();el.checked=false;const desligado=await cores();el.checked=true;
+  return {ligado,desligado};
+ });
+ await page.keyboard.press('Tab');await page.getByRole('switch',{name:'Leitura ativa'}).focus();
+ const foco=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(el=>{
+  const amostra=document.createElement('span');amostra.style.color='Highlight';el.after(amostra);
+  const realce=getComputedStyle(amostra).color;amostra.remove();
+  return {visivel:el.matches(':focus-visible'),realce:getComputedStyle(el).outlineColor===realce};
+ });
+ await page.emulateMedia({forcedColors:'none'});
+ assert.deepEqual(foco,{visivel:true,realce:true},'no alto contraste o foco do interruptor usa a cor de sistema Highlight');
+ assert.deepEqual(contraste,{ligado:true,desligado:true},'no modo de alto contraste o botão do interruptor continua visível sobre o trilho');
  await page.getByRole('button',{name:'Próxima página'}).click();
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
  const canvas=await page.locator('.livros-folha canvas').elementHandle();
