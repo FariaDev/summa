@@ -41,6 +41,7 @@ export function sceneOf(state, facts = {}, install = {}) {
     return {mode: 'app', region: 'readers', tone};
   }
   if (id === 'tutor') return {mode: 'app', region: 'tutor', tone: tutorTone(state, facts, install)};
+  if (id === 'tools') return {mode: 'app', region: 'top', tone: 'idle'};
   return {mode: 'ready', region: '', tone: 'idle'};
 }
 

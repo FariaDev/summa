@@ -270,3 +270,15 @@
 /* Nota de uma opção ainda fica junto da linha, com o fio embaixo. */
 #settings-form .set-sec[data-sec] > label:not(.set-check) + .fine,
 #settings-form .set-sec[data-sec] > .set-group > label:not(.set-check) + .fine{margin:0;padding:0 0 var(--space-5);border-bottom:1px solid var(--border)}
+
+/* Prévia da seção Abas (#326): a barra de cima em tamanho real (altura
+   --header, texto --fs-lg, sublinhado no acento), para a pessoa reconhecer o
+   que muda. A primeira versão, miniatura de 36px, parecia um campo de texto. */
+.cfg-tabs-preview{
+ display:flex;align-items:stretch;height:var(--header);margin:0 0 var(--space-4);padding:0 var(--space-2);
+ border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);font-size:var(--fs-lg);color:var(--muted);overflow:hidden;
+}
+.cfg-tabs-preview > span{display:inline-flex;align-items:center;gap:5px;padding:0 var(--space-5);white-space:nowrap;flex:none}
+.cfg-tabs-preview .icon{width:16px;height:16px}
+.cfg-tabs-preview > .cfg-tabs-preview-course{color:var(--fg);font-weight:500;border-bottom:2px solid var(--accent-fill);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cfg-tabs-preview > .cfg-tabs-preview-sep{align-self:center;width:1px;height:16px;padding:0;margin:0 var(--space-1);background:var(--border)}

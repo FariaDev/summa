@@ -50,10 +50,10 @@ import {initToolNotices,noticesOpened} from './tool-notices.mjs';
 import * as slash from './composer/slash.mjs';
 import * as mentions from './composer/mentions.mjs';
 import * as queue from './queue/queue.mjs';
-import {toggleDensity} from './settings/density.mjs';
+import {toggleDensity} from './settings/density.mjs';import {mountTabsSettings,paintTabsPreview} from './settings/tabs-settings.mjs';
 import {openEditor as openShortcuts} from './keys.mjs';
 import {closeMenus,initNavMenus} from './nav-menus.mjs';
-import {menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
+import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
 import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,refreshAbout,syncUpdateNotice} from './about-update.mjs';
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
@@ -75,7 +75,7 @@ const syncFirstRun=(data,hooks)=>firstRunBoot.sync(data,hooks);
 const isFirstRun=()=>firstRunBoot.isActive();
 /* Idioma (#41): o texto estático e o <html lang> seguem antes do primeiro desenho; o catálogo ativo entra sob demanda (#desempenho) e é esperado aqui, antes de montar/pintar texto, para não haver chave crua nem idioma de fallback. O markup do #setup entra antes do primeiro `setUiLanguage` para ser traduzido junto. */
 await uiTextReady;
-mountSetupMarkup();mountAccentOptions();mountReadingSettings();mountInkSettings();
+mountSetupMarkup();mountTabsSettings();mountAccentOptions();mountReadingSettings();mountInkSettings();
 const inkSettings=initInkSettings({status:()=>window.desk.ambitusInkStatus(),set:p=>window.desk.ambitusInkSet(p)});
 /* A página mandada pelo Ambitus vai SEMPRE à bandeja do tutor principal (ambitus-page.mjs). */
 window.desk.onAmbitusPage?.(createAmbitusPage({ready:()=>supportState.ready,attachTutor:attachTutorNotebook,toast}));window.desk.onAmbitusPageThumb?.(data=>{setTutorNotebookThumb(data);});window.desk.onCaptureAvailability?.(applyCaptureAvailability);
@@ -374,7 +374,7 @@ initToolNotices(aboutHandlers);
 aboutHandlers.OpenAboutFromNotice=()=>openAbout().catch(err=>toast(err.message));
 initUpdateProgress();
 window.desk.onUpdateAvailable?.(data=>syncUpdateNotice({status:data?.status||'update',version:data?.version}));
-const DESK_SETTINGS=['endDay','studyContext','calculator','xournal','conferir','refsToggle'];
+const DESK_SETTINGS=['endDay','studyContext','calculator','xournal','conferir','refsToggle','notebookTab','geogebraTab','booksTab','freeTab','planTab'];
 /* Layout (pedido 9): o módulo é do outro agente (`src/settings/layout-settings.mjs`).
    Import dinâmico: o resto das Configurações funciona mesmo antes do módulo
    existir, e nada do `desk` é sobrescrito sem o ler/editar dele. */
@@ -393,7 +393,7 @@ const layoutSettingsReady=(async()=>{
 })();
 async function fillSettingsForm(cfg){
  $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();
- for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;
+ for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;paintTabsPreview();
  $('#cfg-vault').value=cfg.vaultPath||'';
  $('#cfg-claude').value=cfg.claudePath||'';
  $('#cfg-xournal').value=cfg.xournalPath||'';
@@ -524,7 +524,7 @@ async function adoptSavedConfig(data){
  setTabsCourses(localizeFreeCourse(data.courses));
  await loadCourse(data);
  connectionState('');
- renderTabsView();renderMenus();
+ renderTabsView();renderMenus();await applyTabChoice();
  /* Sem matéria (apagou todas) a folha volta; com matéria ela sai. */
  await syncFirstRun(data);
  return engineReady(data);
@@ -533,10 +533,10 @@ async function adoptSavedConfig(data){
    matéria. A pasta de dados confirmada é criada e gravada na configuração local
    (`vaultPath`, o "Pasta do vault / dados" das Configurações) pelo mesmo
    `save-config` das Configurações; depois a Mesa vai para a matéria nova. */
-/** @param {{id?: any, name?: any, folder?: any, dataFolder?: any}} options */ async function createFirstCourse({id,name,folder,dataFolder}){
+/** @param {{id?: any, name?: any, folder?: any, dataFolder?: any, tools?: Record<string, boolean>}} options */ async function createFirstCourse({id,name,folder,dataFolder,tools}){
  if(dataFolder)await window.desk.firstRunPrepare(dataFolder);
  const info=await window.desk.getConfig();
- const config={...info.config,courses:[...(info.config?.courses||[]),{id,name,path:folder}]};
+ const config={...info.config,courses:[...(info.config?.courses||[]),{id,name,path:folder}],desk:{...info.config?.desk,...tools}};
  if(dataFolder)config.vaultPath=dataFolder;
  const data=await window.desk.saveConfig(config);
  const ready=await adoptSavedConfig(data);
@@ -722,8 +722,8 @@ function paletteAvailableActions(){
   const toggleName=translatedPanelToggle(String(panelsCfg[1]?.toggle||''))||t('tabs.referenceToggle');
   command('reference-toggle',t(S.refVisible?'palette.refToggle.hide':'palette.refToggle.show',{name:toggleName}),'columns',{search:t('palette.refToggle.search',{name:toggleName}),run:()=>toggleReference()});
  }
- command('review-open',t('palette.reviewNotebook'),'book',{run:()=>selectTab('review')});
- command('geogebra-open','GeoGebra','graph',{disabled:busy,reason:waitReply,run:()=>selectTab('geogebra')});
+ if(desk.notebookTab!==false)command('review-open',t('palette.reviewNotebook'),'book',{run:()=>selectTab('review')});/* aba escondida (#326) sai da busca */
+ if(desk.geogebraTab!==false)command('geogebra-open','GeoGebra','graph',{disabled:busy,reason:waitReply,run:()=>selectTab('geogebra')});
  command('help',t('menu.help'),'help',{run:()=>openHelp()});
  command('shortcuts',t('menu.shortcuts'),'keyboard',{run:()=>openShortcuts().catch(err=>toast(err.message))});
  command('about',t('menu.about'),'help',{run:()=>openAbout()});command('release-notes',t('menu.releaseNotes'),'sparkles',{run:()=>openReleaseNotes()});command('report-problem',t('triage.menu'),'alert',{run:()=>openTriage().catch(error=>toast(error.message))});
@@ -794,7 +794,7 @@ try{
  await layoutPresetsUi.refresh();
  setTabsCourses(localizeFreeCourse(data.courses));
  await loadCourse(data);
- renderTabsView();renderMenus();updateReviewBadge();
+ renderTabsView();renderMenus();updateReviewBadge();await applyTabChoice();
  if(!isFirstRun()&&engineReady(data))connect().catch(()=>{});
  showTutorState();await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});
 }catch(e){toast(e.message);showTutorState();}

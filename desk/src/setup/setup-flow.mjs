@@ -1,14 +1,19 @@
 // @ts-check
 /* Primeira abertura em tela cheia (#64, docs/design/setup-guia-r1/Setup-passos.dc.html):
-   a parte sem DOM. Seis passos, um por vez — boas-vindas, como a Mesa
-   funciona (quatro quadros), nome, PDFs, tutor (opcional) e pronto —, o que
+   a parte sem DOM. Sete passos, um por vez — boas-vindas, como a Mesa
+   funciona (quatro quadros), nome, PDFs, tutor (opcional), o que vai usar
+   (#326) e pronto —, o que
    trava o botão, o texto dele, a trilha e a fala.
 
    Pela ADR 0001 isto é interface e mora em JS com teste. A invariante ("só
    cria com nome e pasta") é do núcleo `core/firstrun.bend`; quem cria é o
    `first-run.mjs`, que pergunta ao núcleo antes. */
 
-export const STEPS = /** @type {const} */ (['welcome', 'tour', 'name', 'folder', 'tutor', 'ready']);
+export const STEPS = /** @type {const} */ (['welcome', 'tour', 'name', 'folder', 'tutor', 'tools', 'ready']);
+
+/* As abas que o passo "O que você vai usar?" oferece (#326), na ordem da barra.
+   O Plano fica só nas Configurações: ele é da matéria, e a matéria ainda nem existe. */
+export const SETUP_TOOLS = /** @type {const} */ (['notebookTab', 'geogebraTab', 'booksTab', 'freeTab']);
 /** @typedef {typeof STEPS[number]} SetupStep */
 
 /* Os quatro quadros do passeio: a região do desenho que a luz acesa mostra. */
@@ -29,6 +34,7 @@ export const TOUR = /** @type {const} */ ([
  * @property {number} pdfCount PDFs na pasta
  * @property {boolean} online o tutor está ligado
  * @property {boolean} alert algo está sendo arrastado para a tela
+ * @property {Record<string, boolean>} tools abas escolhidas no passo "tools" (#326)
  */
 
 const isBlank = (/** @type {string} */ value) => !String(value ?? '').trim();
@@ -41,7 +47,21 @@ const isBlank = (/** @type {string} */ value) => !String(value ?? '').trim();
  * @example initialSetup('empty').step // 2
  */
 export function initialSetup(kind) {
-  return {step: kind === 'empty' ? STEPS.indexOf('name') : 0, frame: 0, tourHeld: false, name: '', folder: '', pdfCount: 0, online: false, alert: false};
+  const tools = Object.fromEntries(SETUP_TOOLS.map((key) => [key, true]));
+  return {step: kind === 'empty' ? STEPS.indexOf('name') : 0, frame: 0, tourHeld: false, name: '', folder: '', pdfCount: 0, online: false, alert: false, tools};
+}
+
+/**
+ * Marca ou desmarca uma aba no passo "O que você vai usar?" (#326). Chave fora
+ * da lista não muda nada.
+ * @param {SetupState} state
+ * @param {string} key uma de `SETUP_TOOLS`
+ * @returns {SetupState}
+ * @example toggleSetupTool(initialSetup('setup'), 'geogebraTab').tools.geogebraTab // false
+ */
+export function toggleSetupTool(state, key) {
+  if (!SETUP_TOOLS.includes(/** @type {any} */ (key))) return state;
+  return {...state, tools: {...state.tools, [key]: !state.tools[key]}};
 }
 
 /**
@@ -184,7 +204,7 @@ export function goToStep(state, id) {
  * A chave do texto do botão principal.
  * @param {SetupState} state
  * @returns {string}
- * @example primaryKey({...initialSetup('setup'), step: 5}) // 'setup.create'
+ * @example primaryKey({...initialSetup('setup'), step: 6}) // 'setup.create'
  */
 export function primaryKey(state) {
   const id = stepId(state);
@@ -232,6 +252,7 @@ export function speechOf(state) {
   if (id === 'name') return nameSpeech(state);
   if (id === 'folder') return folderSpeech(state);
   if (id === 'tutor') return {key: state.online ? 'setup.say.tutorOn' : ''};
+  if (id === 'tools') return {key: ''};
   return {key: 'setup.say.ready'};
 }
 

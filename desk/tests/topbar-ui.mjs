@@ -6,7 +6,8 @@ import {HEADER,near,settle} from './layout-measure.mjs';
 import {nextFrames} from './waits.mjs';
 
 /* Barra superior (ticket #10 da spec de redesenho): marca, abas de matéria
-   (com Livre), Caderno, GeoGebra, menu Estudar, campo da busca de comandos e o
+   Caderno, GeoGebra, Livros, Livre (#326: a Livre é ferramenta, à vista
+   também na barra compacta), menu Estudar, campo da busca de comandos e o
    botão Ajustes, nessa ordem. As ferramentas de estudo moram no menu Estudar e
    cada uma abre como antes; Ajustes reúne Configurações, Ajuda, Atalhos,
    Novidades e Sobre; o ciclo de tema saiu da barra e tudo o que saiu da tela
@@ -56,12 +57,12 @@ function barra(page){
   const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
   const header=document.querySelector('header');
   const q=sel=>{const el=header.querySelector(sel);return shown(el)?{...rect(el),text:(el.textContent||'').trim(),label:el.getAttribute('aria-label')||''}:null;};
-  const tabs=[...header.querySelectorAll('#course-tabs button[role=tab]:not(#review-tab,.ggb-tab,#livros-tab)')].filter(shown).map(el=>({...rect(el),text:el.textContent.trim(),active:el.classList.contains('active')}));
+  const tabs=[...header.querySelectorAll('#course-tabs button[role=tab]:not(#review-tab,.ggb-tab,#livros-tab,[data-id="mesa-free"])')].filter(shown).map(el=>({...rect(el),text:el.textContent.trim(),active:el.classList.contains('active')}));
   const controls=[...header.querySelectorAll('button,select,input')].filter(shown).map(el=>({id:el.id,left:rect(el).left,right:rect(el).right,top:rect(el).top,bottom:rect(el).bottom,label:el.getAttribute('aria-label')||el.textContent.trim()}));
   return {
    header:rect(header),headerScroll:header.scrollWidth-header.clientWidth,docScroll:document.documentElement.scrollWidth-innerWidth,
    brand:q('.brand'),tabs,selector:q('#course-menu .nav-trigger'),
-   review:q('#review-tab'),reviewCount:q('#review-count'),ggb:q('#course-tabs [data-id=geogebra]'),livros:q('#livros-tab'),
+   review:q('#review-tab'),reviewCount:q('#review-count'),ggb:q('#course-tabs [data-id=geogebra]'),livros:q('#livros-tab'),livre:q('#course-tabs [data-id="mesa-free"]'),
    study:q('#study-menu .nav-trigger'),palette:q('#palette-field'),ajustes:q('#settings-menu .nav-trigger'),
    notice:q('#update-notice'),controls,
    legacy:{mesaMenu:!!document.querySelector('#mesa-menu'),themeCycle:!!document.querySelector('#theme-cycle'),toolsBar:!!document.querySelector('#study-tools-bar'),pdfBar:!!document.querySelector('#course-pdf-bar')},
@@ -98,12 +99,12 @@ function assertBar(bar,label,{narrow}){
   assert.equal(bar.tabs.length,0,`${label}: janela estreita não mostra as abas de matéria`);
   assert.ok(bar.selector,`${label}: as abas viram um seletor único`);
  }else{
-  assert.ok(bar.tabs.length>=3,`${label}: abas de matéria (Livre, Cálculo I, Física I) à vista (${bar.tabs.map(t=>t.text)})`);
+  assert.ok(bar.tabs.length>=2,`${label}: abas de matéria (Cálculo I, Física I) à vista (${bar.tabs.map(t=>t.text)})`);
   assert.equal(bar.selector,null,`${label}: sem seletor com a janela larga`);
  }
  assertInOrder([
   narrow?['seletor de matéria',bar.selector]:['abas de matéria',bar.tabs.at(-1)],
-  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
+  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Livre',bar.livre],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
  ],label);
  if(!narrow){
   const first=bar.tabs[0];
@@ -333,7 +334,7 @@ await withArtifacts('barra-superior',async ctx=>{
  await setSize(ctx.app,page,MINIMUM);
  await page.locator('#course-menu .nav-trigger').click();
  await page.waitForSelector('#course-menu.open .nav-pop');
- assert.deepEqual(await itemTexts(page,'#course-menu'),['Livre','Cálculo I','Física I'],'o seletor lista as matérias na ordem das abas');
+ assert.deepEqual(await itemTexts(page,'#course-menu'),['Cálculo I','Física I'],'o seletor lista as matérias na ordem das abas (a Livre fica na barra, como ferramenta)');
  await shot(page,'seletor-claro-900x650.png');
  await page.locator('#course-menu .nav-pop button',{hasText:/^\s*Física I\s*$/}).click();
  await page.waitForFunction(()=>/Física I/.test(document.querySelector('#course-menu .nav-trigger')?.textContent||''),undefined,{timeout:15000});

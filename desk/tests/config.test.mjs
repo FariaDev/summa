@@ -131,6 +131,15 @@ test('desk flags survive normalize with sane defaults',()=>{
 });
 
 
+test('#326: as abas aparecem por padrão e só o false explícito as esconde',()=>{
+ const keys=['notebookTab','geogebraTab','booksTab','freeTab','planTab'];
+ const base=normalize({});
+ for(const key of keys)assert.equal(base.desk[key],true,key);
+ const off=normalize({desk:{geogebraTab:false,planTab:false,booksTab:'não'}});
+ assert.deepEqual(keys.map(key=>off.desk[key]),[true,false,true,true,false],'valor que não é booleano cai no padrão');
+ assert.equal(defaultDesk().freeTab,true);
+});
+
 test('Claude executable path survives config normalization without changing Pi defaults',()=>{
  const config=normalize({claudePath:'/original/claude',piPath:'/original/pi'});
  assert.equal(config.claudePath,'/original/claude');

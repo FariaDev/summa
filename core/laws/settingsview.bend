@@ -28,14 +28,17 @@ def row(id: String, name: String, path: String) -> S.SettingsRow:
 law settings_primeira_secao_e_materias:
   {S.firstSection() == "materias" : String}
 
-law settings_cinco_secoes_na_ordem_da_spec:
-  {S.sectionIds() == ["materias", "leitores", "mesa", "avisos", "pastas"] : List<&2, String>}
+law settings_seis_secoes_na_ordem_da_spec:
+  {S.sectionIds() == ["materias", "leitores", "abas", "mesa", "avisos", "pastas"] : List<&2, String>}
 
 law settings_rotulo_materias:
   {S.sectionLabel("materias") == M.msg("settings.sec.courses") : String}
 
 law settings_rotulo_leitores:
   {S.sectionLabel("leitores") == M.msg("settings.sec.readers") : String}
+
+law settings_rotulo_abas:
+  {S.sectionLabel("abas") == M.msg("settings.sec.tabs") : String}
 
 law settings_rotulo_recursos:
   {S.sectionLabel("mesa") == M.msg("settings.sec.features") : String}
@@ -58,13 +61,19 @@ law settings_secao_vazia_vale_materias:
 
 # As setas percorrem a lateral e fecham o ciclo nas pontas.
 law settings_proxima_avanca:
-  {S.nextSection("leitores") == "mesa" : String}
+  {S.nextSection("leitores") == "abas" : String}
+
+law settings_proxima_depois_de_abas:
+  {S.nextSection("abas") == "mesa" : String}
 
 law settings_proxima_fecha_o_ciclo:
   {S.nextSection("pastas") == "materias" : String}
 
 law settings_anterior_recua:
   {S.prevSection("avisos") == "mesa" : String}
+
+law settings_anterior_antes_de_recursos:
+  {S.prevSection("mesa") == "abas" : String}
 
 law settings_anterior_fecha_o_ciclo:
   {S.prevSection("materias") == "pastas" : String}
@@ -90,11 +99,12 @@ law settings_nav_botao_chama_handler:
 law settings_nav_botao_texto:
   {V.kidsOf(S.navButton("materias", "mesa")) == [V.viewText(M.msg("settings.sec.features"))] : List<&2, V.ViewNode>}
 
-# A lateral inteira: cinco botões, na ordem, com a corrente marcada.
-law settings_nav_cinco_botoes:
+# A lateral inteira: seis botões, na ordem, com a corrente marcada.
+law settings_nav_seis_botoes:
   {S.navChildren("leitores") == [
     S.navButton("leitores", "materias"),
     S.navButton("leitores", "leitores"),
+    S.navButton("leitores", "abas"),
     S.navButton("leitores", "mesa"),
     S.navButton("leitores", "avisos"),
     S.navButton("leitores", "pastas")
@@ -109,6 +119,9 @@ law settings_dica_do_rodape:
 
 law settings_dica_do_rodape_vale_para_as_seccoes_de_formulario:
   {S.footerHint("leitores") == S.footerHint("materias") : String}
+
+law settings_dica_do_rodape_abas_espera_o_salvar:
+  {S.footerHint("abas") == S.footerHint("materias") : String}
 
 # Pastas e programas: os caminhos esperam o Salvar, mas o programa de escrita
 # do Conferir vale na hora — o aviso diz as duas coisas.

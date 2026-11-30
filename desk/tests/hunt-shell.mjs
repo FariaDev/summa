@@ -222,11 +222,12 @@ if(only('menus')){
    await page.waitForFunction(()=>!document.querySelector('#settings-menu').classList.contains('open'));
   });
 
-  await s.step('⌘3 troca para a segunda matéria',async()=>{
-   await page.keyboard.press('ControlOrMeta+3');
+  /* #326: a Livre foi para o fim da barra, então ⌘1 é a primeira matéria. */
+  await s.step('⌘2 troca para a segunda matéria',async()=>{
+   await page.keyboard.press('ControlOrMeta+2');
    await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="B"]')?.classList.contains('active'),undefined,{timeout:30000});
    assert.match(await page.title(),/B/);
-   await page.keyboard.press('ControlOrMeta+2');
+   await page.keyboard.press('ControlOrMeta+1');
    await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="A"]')?.classList.contains('active'),undefined,{timeout:30000});
   });
  }finally{await s.close();}
@@ -790,8 +791,8 @@ if(only('tabs')){
    assert.equal(await page.evaluate(()=>document.querySelector('#course-tabs button[data-id="B"]').getAttribute('aria-selected')),'true');
   });
 
-  await s.step('⌘2 volta e o título/página acompanham',async()=>{
-   await page.keyboard.press('ControlOrMeta+2');
+  await s.step('⌘1 volta e o título/página acompanham',async()=>{
+   await page.keyboard.press('ControlOrMeta+1');
    await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="A"]')?.classList.contains('active'),undefined,{timeout:30000});
    await statusOnline(page,{timeout:30000});
    await page.waitForFunction(()=>document.title.includes('Matéria A'),undefined,{timeout:15000});
@@ -806,7 +807,7 @@ if(only('tabs')){
    await sendEnabled(page,{timeout:15000});
    /* O cartão é da conversa, não do turno: o aluno pode trocar de matéria com
       ele aberto; a matéria nova não herda o cartão da anterior. */
-   await page.keyboard.press('ControlOrMeta+3');
+   await page.keyboard.press('ControlOrMeta+2');
    await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="B"]')?.classList.contains('active'),undefined,{timeout:60000});
    await statusOnline(page,{timeout:30000});
    await page.waitForFunction(()=>document.title.includes('Matéria B'),undefined,{timeout:15000}).catch(()=>{});
@@ -1071,6 +1072,8 @@ if(only('config')){
    await page.waitForFunction(()=>!document.querySelector('#setup-next').disabled);
    await page.locator('#setup-next').click();
    await page.locator('#setup-next').click();
+   assert.equal(await page.locator('#setup-card').getAttribute('data-step'),'tools','#326: o passo Abas vem antes do Pronto');
+   await page.locator('#setup-next').click();
    assert.equal(await page.locator('#setup-card').getAttribute('data-step'),'ready');
    await page.locator('#setup-next').click();
    await page.waitForFunction(()=>!document.body.dataset.firstRun,undefined,{timeout:30000});
@@ -1127,14 +1130,14 @@ if(only('busy')){
   });
 
   await s.step('atalhos de aba durante o turno travado (documenta o herdado)',async()=>{
-   // atalho não respeita o disabled das abas (herdado): ⌘4 liga o GeoGebra no meio do turno
-   await page.keyboard.press('ControlOrMeta+4');
-   await page.waitForFunction(()=>document.querySelector('#references').classList.contains('ggb'),undefined,{timeout:10000});
-   s.note('⌘4 liga o GeoGebra mesmo com as abas desabilitadas (atalho ignora o disabled; herdado do Electron)');
-   await page.keyboard.press('ControlOrMeta+2');
-   await page.waitForFunction(()=>!document.querySelector('#references').classList.contains('ggb'),undefined,{timeout:10000});
-   // ⌘3 tenta trocar de matéria, mas o turno continua aberto.
+   // atalho não respeita o disabled das abas (herdado): ⌘3 liga o GeoGebra no meio do turno (#326: A, B, GeoGebra, Livros, Livre)
    await page.keyboard.press('ControlOrMeta+3');
+   await page.waitForFunction(()=>document.querySelector('#references').classList.contains('ggb'),undefined,{timeout:10000});
+   s.note('⌘3 liga o GeoGebra mesmo com as abas desabilitadas (atalho ignora o disabled; herdado do Electron)');
+   await page.keyboard.press('ControlOrMeta+1');
+   await page.waitForFunction(()=>!document.querySelector('#references').classList.contains('ggb'),undefined,{timeout:10000});
+   // ⌘2 tenta trocar de matéria, mas o turno continua aberto.
+   await page.keyboard.press('ControlOrMeta+2');
    await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Pare a resposta antes de trocar'),undefined,{timeout:25000});
    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].find(b=>b.classList.contains('active'))?.dataset.id),'A');
    assert.equal(await page.locator('#send').isDisabled(),true,'o turno continua preso (o stop é do usuário)');

@@ -78,6 +78,9 @@ const none={$:'None'},some=value=>({$:'Some',value});
 const stringFact=value=>value?some(String(value)):none;
 const boolFact=value=>typeof value==='boolean'?some(value):none;
 
+/* Abas que a pessoa pode esconder (#326), na ordem da barra. */
+const DESK_TAB_FLAGS=['notebookTab','geogebraTab','booksTab','freeTab','planTab'];
+
 function deskFacts(raw){
  if(!raw||typeof raw!=='object')return none;
  return some({
@@ -89,6 +92,7 @@ function deskFacts(raw){
   refsToggle:boolFact(raw.refsToggle),
   endDay:boolFact(raw.endDay),
   studyContext:boolFact(raw.studyContext),
+  ...Object.fromEntries(DESK_TAB_FLAGS.map(key=>[key,boolFact(raw[key])])),
   panels:toCoreList(Array.isArray(raw.panels)?raw.panels:[],panel=>{
    const p=panel&&typeof panel==='object'?panel:{};
    return {
@@ -104,6 +108,7 @@ function deskFacts(raw){
 const fromDesk=desk=>({
  title:desk.title,calculator:desk.calculator,xournal:desk.xournal,conferir:desk.conferir,
  refsToggle:desk.refsToggle,endDay:desk.endDay,studyContext:desk.studyContext,
+ ...Object.fromEntries(DESK_TAB_FLAGS.map(key=>[key,desk[key]])),
  panels:coreListToArray(desk.panels).map(p=>({label:p.label,prefer:coreListToArray(p.prefer),toggle:p.toggle}))
 });
 

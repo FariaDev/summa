@@ -747,10 +747,11 @@ await withArtifacts('tabs',async ctx=>{
  // deixa a conexão automática do boot assentar: clicar durante o connect inicial é a corrida que o waitIdle cobre, mas o teste não precisa dela
  await statusOnline(page);
  await sendEnabled(page,{timeout:30000});
- assert.equal(await tabs.count(),5,'Livre, two courses, GeoGebra and Livros');
+ assert.equal(await tabs.count(),5,'two courses, GeoGebra, Livros and Livre');
  assert.equal(await page.locator('#course-tabs button[data-id="mesa-free"]').textContent(),'Livre','the fixed Livre tab is present');
- assert.equal(await tabs.nth(-2).textContent(),'GeoGebra','GeoGebra precedes Livros');
- assert.equal(await tabs.last().textContent(),'Livros','last tab is Livros');
+ assert.equal(await tabs.nth(-3).textContent(),'GeoGebra','GeoGebra precedes Livros');
+ assert.equal(await tabs.nth(-2).textContent(),'Livros','Livros precedes Livre');
+ assert.equal(await tabs.last().getAttribute('data-id'),'mesa-free','Livre is a tool tab next to Livros (#326)');
  assert.equal(await page.locator('#course-tabs button[data-id="A"]').getAttribute('aria-selected'),'true','saved course starts active');
  // abas e menus vêm da view do Bend (core/tabsview.bend): ids/ordem e andaime limpo
  assert.equal(await page.locator('#new-tab').getAttribute('title'),'Nova matéria (abre as Configurações)','o "+" é o nó da view');
@@ -768,18 +769,18 @@ await withArtifacts('tabs',async ctx=>{
  assert.equal(await page.locator('.reader-sheet').count(),2,'empty course shows the Lista 0 sheet in each reader');
  await statusOnline(page);
  await page.waitForFunction(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].every(tab=>!tab.disabled),{timeout:30000});
- await page.keyboard.press('ControlOrMeta+2');
+ await page.keyboard.press('ControlOrMeta+1');
  await page.waitForFunction(()=>{const tab=document.querySelector('#course-tabs button[data-id="A"]');return tab?.classList.contains('active')&&tab?.getAttribute('aria-selected')==='true';},{timeout:15000});
- assert.match(await page.title(),/Matéria A/,'⌘2 returns to the first configured course');
+ assert.match(await page.title(),/Matéria A/,'⌘1 returns to the first configured course (Livre is now after Livros, #326)');
  await page.waitForFunction(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].every(tab=>!tab.disabled),{timeout:30000});
  // roving tabindex vem do núcleo: ativa `0`, demais `-1`; as setas movem o
- // foco e ativam como o clique (⌘1..9 (Livre occupies ⌘1) e clique seguem iguais)
+ // foco e ativam como o clique (⌘1..9 e clique seguem iguais; a Livre é a última ferramenta, #326)
  const rovingInitial=await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')]));
- assert.deepEqual(rovingInitial,[['mesa-free','-1',false],['A','0',true],['B','-1',false],['geogebra','-1',false],['/livros','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
+ assert.deepEqual(rovingInitial,[['A','0',true],['B','-1',false],['geogebra','-1',false],['/livros','-1',false],['mesa-free','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
  await page.locator('#course-tabs button[data-id="A"]').focus();
  await page.keyboard.press('ArrowRight');
  await page.waitForFunction(()=>{const t=document.querySelector('#course-tabs button[data-id="B"]');return document.activeElement===t&&t.classList.contains('active');},{timeout:15000});
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['mesa-free','-1',false],['A','-1',false],['B','0',true],['geogebra','-1',false],['/livros','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['A','-1',false],['B','0',true],['geogebra','-1',false],['/livros','-1',false],['mesa-free','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
  /* #42: durante a ligação a matéria atual fica livre e as outras travam (a seta
     pula as travadas); espera o tutor ligar antes de voltar com a seta. */
  await statusOnline(page);

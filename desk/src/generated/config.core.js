@@ -117,7 +117,7 @@ function $normalizePanels(_panels_0) {
   }
 }
 function $defaultDesk() {
-  return { $: "Desk", title: "Summa", calculator: true, xournal: true, conferir: true, refsToggle: true, endDay: true, studyContext: true, panels: $$defaultPanels() };
+  return { $: "Desk", title: "Summa", calculator: true, xournal: true, conferir: true, refsToggle: true, endDay: true, studyContext: true, notebookTab: true, geogebraTab: true, booksTab: true, freeTab: true, planTab: true, panels: $$defaultPanels() };
 }
 function $normalizeDesk(_desk_0) {
   if (_desk_0.$ === "None") {
@@ -131,8 +131,13 @@ function $normalizeDesk(_desk_0) {
     const _refsToggle_0 = _t_0["refsToggle"];
     const _endDay_0 = _t_0["endDay"];
     const _studyContext_0 = _t_0["studyContext"];
+    const _notebookTab_0 = _t_0["notebookTab"];
+    const _geogebraTab_0 = _t_0["geogebraTab"];
+    const _booksTab_0 = _t_0["booksTab"];
+    const _freeTab_0 = _t_0["freeTab"];
+    const _planTab_0 = _t_0["planTab"];
     const _panels_0 = _t_0["panels"];
-    return { $: "Desk", title: $$trimmedOr(_title_0, "Summa"), calculator: $$flagOf(_calculator_0), xournal: $$flagOf(_xournal_0), conferir: $$flagOf(_conferir_0), refsToggle: $$flagOf(_refsToggle_0), endDay: $$flagOf(_endDay_0), studyContext: $$flagOf(_studyContext_0), panels: $$normalizePanels(_panels_0) };
+    return { $: "Desk", title: $$trimmedOr(_title_0, "Summa"), calculator: $$flagOf(_calculator_0), xournal: $$flagOf(_xournal_0), conferir: $$flagOf(_conferir_0), refsToggle: $$flagOf(_refsToggle_0), endDay: $$flagOf(_endDay_0), studyContext: $$flagOf(_studyContext_0), notebookTab: $$flagOf(_notebookTab_0), geogebraTab: $$flagOf(_geogebraTab_0), booksTab: $$flagOf(_booksTab_0), freeTab: $$flagOf(_freeTab_0), planTab: $$flagOf(_planTab_0), panels: $$normalizePanels(_panels_0) };
   }
 }
 function $courseId(_f_0) {

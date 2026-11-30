@@ -1469,7 +1469,7 @@ function $firstSection() {
   return "materias";
 }
 function $sectionIds() {
-  return { $: "Con", head: "materias", tail: { $: "Con", head: "leitores", tail: { $: "Con", head: "mesa", tail: { $: "Con", head: "avisos", tail: { $: "Con", head: "pastas", tail: { $: "Nil" } } } } } };
+  return { $: "Con", head: "materias", tail: { $: "Con", head: "leitores", tail: { $: "Con", head: "abas", tail: { $: "Con", head: "mesa", tail: { $: "Con", head: "avisos", tail: { $: "Con", head: "pastas", tail: { $: "Nil" } } } } } } };
 }
 function $pickText(_hit_0, _found_0, _rest_0) {
   if (_hit_0) {
@@ -1479,27 +1479,29 @@ function $pickText(_hit_0, _found_0, _rest_0) {
   }
 }
 function $sectionLabel(_id_0) {
-  return $pickText($$String_eq(_id_0, "materias"), $$msg_msg("settings.sec.courses"), $$pickText($$String_eq(_id_0, "leitores"), $$msg_msg("settings.sec.readers"), $$pickText($$String_eq(_id_0, "mesa"), $$msg_msg("settings.sec.features"), $$pickText($$String_eq(_id_0, "avisos"), $$msg_msg("settings.sec.appearance"), $$pickText($$String_eq(_id_0, "pastas"), $$msg_msg("settings.sec.folders"), "")))));
+  return $pickText($$String_eq(_id_0, "materias"), $$msg_msg("settings.sec.courses"), $$pickText($$String_eq(_id_0, "leitores"), $$msg_msg("settings.sec.readers"), $$pickText($$String_eq(_id_0, "abas"), $$msg_msg("settings.sec.tabs"), $$pickText($$String_eq(_id_0, "mesa"), $$msg_msg("settings.sec.features"), $$pickText($$String_eq(_id_0, "avisos"), $$msg_msg("settings.sec.appearance"), $$pickText($$String_eq(_id_0, "pastas"), $$msg_msg("settings.sec.folders"), ""))))));
 }
 function $isSection(_id_0) {
   const _x_0 = $$String_eq(_id_0, "avisos");
   const _x_1 = $$String_eq(_id_0, "pastas");
   const _x_2 = $$String_eq(_id_0, "mesa");
   const _x_3 = _x_0 || _x_1;
-  const _x_4 = $$String_eq(_id_0, "leitores");
+  const _x_4 = $$String_eq(_id_0, "abas");
   const _x_5 = _x_2 || _x_3;
-  const _x_6 = $$String_eq(_id_0, "materias");
+  const _x_6 = $$String_eq(_id_0, "leitores");
   const _x_7 = _x_4 || _x_5;
-  return _x_6 || _x_7;
+  const _x_8 = $$String_eq(_id_0, "materias");
+  const _x_9 = _x_6 || _x_7;
+  return _x_8 || _x_9;
 }
 function $activeSection(_id_0) {
   return $pickText($$isSection(_id_0), _id_0, $$firstSection());
 }
 function $nextSection(_id_0) {
-  return $pickText($$String_eq(_id_0, "materias"), "leitores", $$pickText($$String_eq(_id_0, "leitores"), "mesa", $$pickText($$String_eq(_id_0, "mesa"), "avisos", $$pickText($$String_eq(_id_0, "avisos"), "pastas", "materias"))));
+  return $pickText($$String_eq(_id_0, "materias"), "leitores", $$pickText($$String_eq(_id_0, "leitores"), "abas", $$pickText($$String_eq(_id_0, "abas"), "mesa", $$pickText($$String_eq(_id_0, "mesa"), "avisos", $$pickText($$String_eq(_id_0, "avisos"), "pastas", "materias")))));
 }
 function $prevSection(_id_0) {
-  return $pickText($$String_eq(_id_0, "materias"), "pastas", $$pickText($$String_eq(_id_0, "leitores"), "materias", $$pickText($$String_eq(_id_0, "mesa"), "leitores", $$pickText($$String_eq(_id_0, "avisos"), "mesa", "avisos"))));
+  return $pickText($$String_eq(_id_0, "materias"), "pastas", $$pickText($$String_eq(_id_0, "leitores"), "materias", $$pickText($$String_eq(_id_0, "abas"), "leitores", $$pickText($$String_eq(_id_0, "mesa"), "abas", $$pickText($$String_eq(_id_0, "avisos"), "mesa", "avisos")))));
 }
 function $tabId(_id_0) {
   return "settings-tab-" + _id_0;

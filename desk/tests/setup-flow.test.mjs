@@ -5,7 +5,7 @@ import en from '../src/locales/en.json' with {type: 'json'};
 import {createI18n} from '../src/i18n.mjs';
 import {
   STEPS, TOUR, initialSetup, stepId, setupBlocked, nextSetup, backSetup, goToStep, primaryKey, hintKey,
-  setupTrail, speechOf, pdfPreview, clearFolder, nextTourFrame, tourRuns, advanceTour, goToTourFrame, tourKeyFrame,
+  setupTrail, speechOf, pdfPreview, clearFolder, toggleSetupTool, SETUP_TOOLS, nextTourFrame, tourRuns, advanceTour, goToTourFrame, tourKeyFrame,
 } from '../src/setup/setup-flow.mjs';
 
 /* #64: a primeira abertura em tela cheia, um passo por vez. */
@@ -13,8 +13,8 @@ const pt = createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'});
 const at = (id, extra = {}) => ({...goToStep(initialSetup('setup'), id), ...extra});
 const walk = (state, times) => Array.from({length: times}).reduce((s) => nextSetup(s), state);
 
-test('seis passos na ordem do protótipo; "empty" já começa no nome', () => {
-  assert.deepEqual([...STEPS], ['welcome', 'tour', 'name', 'folder', 'tutor', 'ready']);
+test('sete passos na ordem do protótipo; "empty" já começa no nome', () => {
+  assert.deepEqual([...STEPS], ['welcome', 'tour', 'name', 'folder', 'tutor', 'tools', 'ready']);
   assert.equal(stepId(initialSetup('setup')), 'welcome');
   assert.equal(stepId(initialSetup('empty')), 'name');
 });
@@ -94,7 +94,7 @@ test('o último passo não avança sozinho: a matéria nasce no botão Criar a m
 
 test('o botão principal diz o que faz em cada passo', () => {
   const labels = STEPS.map((id) => pt.t(primaryKey(at(id))));
-  assert.deepEqual(labels, ['Começar', 'Próximo', 'Continuar', 'Continuar', 'Pular por agora', 'Criar a matéria']);
+  assert.deepEqual(labels, ['Começar', 'Próximo', 'Continuar', 'Continuar', 'Pular por agora', 'Continuar', 'Criar a matéria']);
   assert.equal(pt.t(primaryKey(at('tutor', {online: true}))), 'Continuar', 'com o tutor ligado não é "pular"');
 });
 
@@ -107,9 +107,9 @@ test('a dica diz o que falta só quando falta', () => {
 
 test('a trilha marca o feito com ✓ e o atual', () => {
   const trail = setupTrail(at('folder'));
-  assert.deepEqual(trail.map((item) => item.status), ['done', 'done', 'done', 'current', 'todo', 'todo']);
-  assert.deepEqual(trail.map((item) => item.mark), ['✓', '✓', '✓', '4', '5', '6']);
-  assert.deepEqual(STEPS.map((id) => pt.t(`setup.step.${id}`)), ['Boas-vindas', 'Como funciona', 'Nome', 'PDFs', 'Tutor', 'Pronto']);
+  assert.deepEqual(trail.map((item) => item.status), ['done', 'done', 'done', 'current', 'todo', 'todo', 'todo']);
+  assert.deepEqual(trail.map((item) => item.mark), ['✓', '✓', '✓', '4', '5', '6', '7']);
+  assert.deepEqual(STEPS.map((id) => pt.t(`setup.step.${id}`)), ['Boas-vindas', 'Como funciona', 'Nome', 'PDFs', 'Tutor', 'Abas', 'Pronto']);
 });
 
 test('a fala diz o que aconteceu ou o que fazer, sem falar como personagem', () => {
@@ -183,4 +183,19 @@ test('#70: tirar a pasta volta ao quadro vazio e trava o Continuar', () => {
   assert.equal(cleared.name, 'Cálculo', 'o nome digitado fica');
   assert.equal(stepId(cleared), 'folder', 'continua no passo PDFs');
   assert.equal(setupBlocked(cleared), true);
+});
+
+/* #326: o passo Abas começa com tudo marcado e não trava o avanço. */
+test('#326: o passo Abas começa com as quatro abas marcadas e alterna uma por vez', () => {
+  const tools = goToStep(initialSetup('setup'), 'tools');
+  assert.deepEqual(tools.tools, {notebookTab: true, geogebraTab: true, booksTab: true, freeTab: true});
+  assert.deepEqual([...SETUP_TOOLS], Object.keys(tools.tools));
+  assert.equal(setupBlocked(tools), false, 'desmarcar tudo também é escolha');
+  const semGgb = toggleSetupTool(tools, 'geogebraTab');
+  assert.equal(semGgb.tools.geogebraTab, false);
+  assert.equal(semGgb.tools.notebookTab, true);
+  assert.equal(toggleSetupTool(semGgb, 'geogebraTab').tools.geogebraTab, true);
+  assert.equal(toggleSetupTool(tools, 'planTab'), tools, 'chave fora da lista não muda nada');
+  assert.equal(stepId(nextSetup(semGgb)), 'ready');
+  assert.deepEqual(nextSetup(semGgb).tools, semGgb.tools, 'a escolha segue até o Criar');
 });

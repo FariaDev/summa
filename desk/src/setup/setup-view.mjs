@@ -293,6 +293,11 @@ function paintScene(state,facts,install){
  ring.setAttribute('height',String(box.h));
 }
 
+/** Os cartões do passo "O que você vai usar?" (#326). @param {import('./setup-flow.mjs').SetupState} state */
+function paintTools(state){
+ for(const card of document.querySelectorAll('#setup-tools [data-tool]'))card.setAttribute('aria-checked',String(state.tools?.[/** @type {HTMLElement} */(card).dataset.tool||'']!==false));
+}
+
 /** @param {import('./setup-flow.mjs').SetupState} state */
 function paintFoot(state){
  const id=stepId(state);
@@ -338,6 +343,7 @@ export function paintSetup(state,facts,actions,install={state:'idle'}){
  paintScene(state,facts,install);
  if(id==='tutor')paintTutor(state,facts,actions,install);
  paintReady(state,facts);
+ paintTools(state);
  paintFoot(state);
  for(const button of document.querySelectorAll('#first-run-language [data-language]'))button.setAttribute('aria-pressed',String(/** @type {HTMLElement} */(button).dataset.language===currentLanguage()));
  for(const button of document.querySelectorAll('#setup-language [data-language]'))button.setAttribute('aria-checked',String(/** @type {HTMLElement} */(button).dataset.language===currentLanguage()));

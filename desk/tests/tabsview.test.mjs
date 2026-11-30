@@ -11,6 +11,8 @@ const con=(head,tail)=>({$:'Con',head,tail});
 const list=(...xs)=>xs.reduceRight((tail,head)=>con(head,tail),Nil);
 const nodes=(l)=>{const out=[];for(let c=l;c&&c.$==='Con';c=c.tail)out.push(c.head);return out;};
 const tab=(id,name)=>({$:'Tab',id,name});
+/* As ferramentas de sempre, sem a Livre como aba (#326). */
+const TOOLS={$:'ToolTabs',notebook:true,geogebra:true,books:true,free:false,freeName:'Livre'};
 const facts=(over={})=>({$:'MenuFacts',twoPanels:true,toggle:'Formulário',refVisible:true,xournal:true,win32:false,hasXournalPath:false,...over});
 const attrs=(node)=>{const out={};for(let a=node.attrs;a&&a.$==='Con';a=a.tail)out[a.head.name]=ptText(a.head.value);return out;};
 const texts=(node)=>nodes(node.kids).map(k=>ptText(k.text??''));
@@ -81,7 +83,7 @@ test('paridade: árvore do Bend × renderTabs antigo (aleatório)',()=>{
   for(let k=0,n=1+rnd(4);k<n;k++)courses.push({id:rnd(2)?`C${k}`:'',name:['Matéria A','Cálculo I',''][rnd(3)]});
   const activeId=courses[0]?.id||'';
   const ggb=!!rnd(2),dis=!!rnd(2);
-  const mine=nodes(core.courseTabs(list(...courses.map(c=>tab(c.id,c.name))),activeId,ggb,dis,'0')).filter(n=>!['new-tab','review-tab','livros-tab'].includes(attrs(n).id)).map(n=>shape(n,dis));
+  const mine=nodes(core.courseTabs(list(...courses.map(c=>tab(c.id,c.name))),activeId,ggb,dis,'0',TOOLS)).filter(n=>!['new-tab','review-tab','livros-tab'].includes(attrs(n).id)).map(n=>shape(n,dis));
   const ref=oldTabs(courses,activeId,ggb,dis).map(({tag,attrs:raw,disabled,text})=>{
    const a={...raw};
    if(!a.class)delete a.class;
@@ -94,7 +96,7 @@ test('paridade: árvore do Bend × renderTabs antigo (aleatório)',()=>{
 });
 
 test('Livros vem depois de GeoGebra e é a única aba selecionada quando a estante abre',()=>{
- const abas=nodes(core.courseTabsAt(list(tab('mat','Matéria')),'/livros','mat',false,true,'0')).map(attrs);
+ const abas=nodes(core.courseTabsAt(list(tab('mat','Matéria')),'/livros','mat',false,true,'0',TOOLS)).map(attrs);
  assert.deepEqual(abas.map(a=>a['data-id']||a.id||''),['mat','new-tab','','review','geogebra','/livros']);
  assert.deepEqual(abas.filter(a=>a['aria-selected']==='true').map(a=>a['data-id']),['/livros']);
  const livros=abas.at(-1);
@@ -104,7 +106,27 @@ test('Livros vem depois de GeoGebra e é a única aba selecionada quando a estan
 });
 
 test('uma matéria chamada livros não ativa a estante',()=>{
- const abas=nodes(core.courseTabsAt(list(tab('livros','Matéria')),'livros','livros',false,false,'0')).map(attrs);
+ const abas=nodes(core.courseTabsAt(list(tab('livros','Matéria')),'livros','livros',false,false,'0',TOOLS)).map(attrs);
  assert.deepEqual(abas.filter(a=>a['aria-selected']==='true').map(a=>a['data-id']),['livros']);
  assert.equal(abas.find(a=>a.id==='livros-tab')['aria-selected'],'false');
+});
+
+test('#326: a Livre vira ferramenta depois de Livros e cada ferramenta some pela sua flag',()=>{
+ const todas={...TOOLS,free:true};
+ const abas=nodes(core.courseTabsAt(list(tab('mat','Matéria')),'mesa-free','mesa-free',false,true,'0',todas)).map(attrs);
+ assert.deepEqual(abas.map(a=>a['data-id']||a.id||''),['mat','new-tab','','review','geogebra','/livros','mesa-free']);
+ const livre=abas.at(-1);
+ assert.equal(livre['aria-selected'],'true');
+ assert.equal(livre['data-icon'],'messageSquare');
+ assert.equal(livre.disabled,undefined,'a área atual não trava durante a resposta');
+ const nenhuma={...TOOLS,notebook:false,geogebra:false,books:false};
+ const so=nodes(core.courseTabs(list(tab('mat','Matéria')),'mat',false,false,'0',nenhuma)).map(attrs);
+ assert.deepEqual(so.map(a=>a['data-id']||a.id||''),['mat','new-tab','']);
+});
+
+test('#326: sem matéria a Livre fica na barra mesmo desligada',()=>{
+ const abas=nodes(core.courseTabs(Nil,'mesa-free',false,false,'0',TOOLS)).map(attrs);
+ assert.equal(abas.at(-1)['data-id'],'mesa-free');
+ assert.equal(core.freeTabShown(false,false),true);
+ assert.equal(core.freeTabShown(false,true),false);
 });
