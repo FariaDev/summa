@@ -85,8 +85,9 @@ await withArtifacts('composer-latex',async ctx=>{
  await cdp.send('Input.imeSetComposition',{text:'あ',selectionStart:1,selectionEnd:1});
  await page.keyboard.press('Enter');
  await cdp.send('Input.insertText',{text:'あ'});
- assert.equal(fs.existsSync(promptLog)&&fs.readFileSync(promptLog,'utf8').trim()!=='',false,'o ⏎ do IME não envia');
- assert.match(await value(page),/^IME \$k\$ あ/,'a composição entra no texto');
+ assert.match(await value(page),/^IME \$k\$ あ/,'o ⏎ do IME só fecha a composição: o texto fica no campo, sem enviar');
+ await page.waitForTimeout(500);
+ assert.equal(fs.existsSync(promptLog)&&fs.readFileSync(promptLog,'utf8').trim()!=='',false,'nada chegou ao tutor');
 
  const typed='Calcule $\\lim_{x\\to 0} \\frac{\\sin x}{x}$ e $$\\int_0^1 x^2\\,dx$$ — ok?';
  await field.fill(typed);
