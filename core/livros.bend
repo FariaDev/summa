@@ -17,6 +17,21 @@ def podeLer(pagina: U32, leuAte: Ponto, resposta: Bool, tentou: Bool) -> Bool:
     case Ponto{limite, _}:
       podeLerAntesDoLimite(U32.is_gt(pagina, limite), resposta, tentou)
 
+def respostaVisivel(tentativas: U32) -> Bool:
+  U32.is_gt(tentativas, 0)
+
+def podeLerResposta(pagina: U32, leuAte: Ponto, tentativas: U32) -> Bool:
+  podeLer(pagina, leuAte, True{}, respostaVisivel(tentativas))
+
+def podePedirDica(dicas: U32) -> Bool:
+  U32.is_lt(dicas, 3)
+
+def aceitaDica(dicas: U32, dica: String, resposta: String) -> Bool:
+  Bool.and(podePedirDica(dicas), Bool.not(String.contains(dica, resposta)))
+
+def revisaExercicio(errou: Bool, viu: Bool, dicas: U32) -> Bool:
+  Bool.or(errou, Bool.or(viu, Bool.not(podePedirDica(dicas))))
+
 def depois.posicao(+p: U32, +q: U32, s: U32, t: U32) -> Bool:
   Bool.or(U32.is_gt(p, q), Bool.and(U32.is_eq(p, q), U32.is_gt(s, t)))
 
