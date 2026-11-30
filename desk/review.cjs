@@ -40,6 +40,12 @@ const MAX_STORED_BYTES = 1024 * 1024;
 const MAX_KEY = 120;
 const NIL = {$: 'Nil'};
 
+class ReviewStoreFullError extends Error {
+  constructor() {
+    super(message('review.error.storeTooBig'));
+  }
+}
+
 const fileOf = (runtime) => path.join(runtime, FILENAME);
 const {isPlainObject} = require('./plain-object.cjs');
 const coreList = (items) => items.reduceRight((tail, head) => ({$: 'Con', head, tail}), NIL);
@@ -152,7 +158,7 @@ function writeItems(runtime, courseId, items) {
   if (list.length) store[key] = list;
   else delete store[key];
   const text = `${JSON.stringify(store, null, 1)}\n`;
-  if (Buffer.byteLength(text) > MAX_STORED_BYTES) throw new Error(message('review.error.storeTooBig'));
+  if (Buffer.byteLength(text) > MAX_STORED_BYTES) throw new ReviewStoreFullError();
   const file = fileOf(runtime);
   fs.mkdirSync(path.dirname(file), {recursive: true});
   const temporary = `${file}.tmp`;
@@ -298,4 +304,4 @@ function reviewUndo(runtime, {courseId, conversation='', token, authorized=()=>t
 }
 
 module.exports = {FILENAME, readItems, writeItems, reviewSave, normalizeOne, annotateVisibility, reviewRemoveWithUndo, reviewUndo,
-  isBookKey, bookGroups, bookReferenceExists};
+  isBookKey, bookGroups, bookReferenceExists, ReviewStoreFullError};

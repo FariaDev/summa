@@ -2765,6 +2765,7 @@
   "livros.quiz.certo": "Certo.",
   "livros.quiz.errado": "Ainda não. Resposta: {answer}. Vai para o Caderno.",
   "livros.quiz.erro": "Não deu para guardar a resposta. Tente de novo.",
+  "livros.quiz.cadernoCheio": "O Caderno está cheio. A questão não foi guardada.",
   "livros.confirmarTexto": "Sem marcadores no PDF. Usar estas seções sugeridas pelos títulos?",
   "livros.secaoPagina": "{titulo} · p. {pagina}",
   "livros.confirmar": "Confirmar seções",

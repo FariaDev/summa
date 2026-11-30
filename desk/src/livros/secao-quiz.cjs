@@ -93,14 +93,20 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   if(!certa||(!pula&&!escolha))throw Error('livros: resposta inválida');
   const correta=!pula&&escolha?.value===certa.value;
   const respondido=pula?quizCore.newCard():quizCore.answerCard(quizCore.newCard(),escolha.value,correta);
+  let notebookFull=false;
   if(livrosCore.revisaSecao({$:pula?'Secao.Pulo':correta?'Secao.Acerto':'Secao.Erro'})){
-   review.reviewSave(runtime,{courseId:'livro:'+id,mode:'add',item:{question:card.question,
-    attempt:pula?'':escolha.label,solution:certa.label,difficulty:'',
-    ref:{name:indice.titulo,page:contexto.fim,path:'livro:'+id}}});
+   try{
+    review.reviewSave(runtime,{courseId:'livro:'+id,mode:'add',item:{question:card.question,
+     attempt:pula?'':escolha.label,solution:certa.label,difficulty:'',
+     ref:{name:indice.titulo,page:contexto.fim,path:'livro:'+id}}});
+   }catch(error){
+    if(!(error instanceof review.ReviewStoreFullError))throw error;
+    notebookFull=true;
+   }
   }
   atomicWrite(arquivo(id),JSON.stringify({...concluidas,[pagina]:true})+'\n');
   perguntas.delete(key);
-  return {correct:correta,answer:quizCore.revealAllowed(respondido)?certa.label:'',review:reviewPayload()};
+  return {correct:correta,answer:quizCore.revealAllowed(respondido)?certa.label:'',review:reviewPayload(),notebookFull};
  });
  return {close(){controller.abort();}};
 }

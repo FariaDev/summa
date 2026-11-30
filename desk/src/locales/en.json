@@ -2765,6 +2765,7 @@
   "livros.quiz.certo": "Correct.",
   "livros.quiz.errado": "Not quite. Answer: {answer}. Added to your Notebook.",
   "livros.quiz.erro": "Couldn't save the answer. Try again.",
+  "livros.quiz.cadernoCheio": "The notebook is full. The question was not saved.",
   "livros.confirmarTexto": "No PDF bookmarks. Use these sections suggested from the headings?",
   "livros.secaoPagina": "{titulo} · p. {pagina}",
   "livros.confirmar": "Confirm sections",

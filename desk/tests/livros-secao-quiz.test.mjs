@@ -95,8 +95,28 @@ async function singleSection(t,worker){
   allowSender:()=>true,language:()=>'pt-BR',worker,
   reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
- return {open:()=>handlers.get('livros-quiz-abrir')({},id,1),read:()=>review.readItems(runtime,'livro:'+id),log};
+ return {open:()=>handlers.get('livros-quiz-abrir')({},id,1),
+  finish:choice=>handlers.get('livros-quiz-concluir')({},id,1,choice),
+  read:()=>review.readItems(runtime,'livro:'+id),log,runtime};
 }
+
+test('Caderno cheio não bloqueia a saída após pular ou errar',async t=>{
+ for(const choice of [null,2]){
+  await t.test(choice===null?'pular':'errar',async t=>{
+   const {open,finish,runtime}=await singleSection(t,()=>new FakeQuizWorker());
+   const file=path.join(runtime,review.FILENAME);
+   const existing=JSON.stringify({padding:'x'.repeat(1024*1024-14)});
+   assert.equal(Buffer.byteLength(existing),1024*1024);
+   await fs.writeFile(file,existing);
+   assert.ok(await open());
+   const result=await finish(choice);
+   assert.equal(result.notebookFull,true);
+   assert.equal(result.answer,choice===null?'':'No meio');
+   assert.equal(await open(),null);
+   assert.equal(await fs.readFile(file,'utf8'),existing);
+  });
+ }
+});
 
 test('erro de geração não entrega pergunta nem grava no Caderno',async t=>{
  let attempts=0;

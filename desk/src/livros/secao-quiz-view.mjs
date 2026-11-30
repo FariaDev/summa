@@ -1,5 +1,6 @@
 // @ts-check
 import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
+import {toast} from '../state.mjs';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);el.className=classe;el.textContent=texto;return el;
@@ -54,6 +55,7 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
    const valor=await window.desk.livrosQuizConcluir(id,pagina,opcao);
    if(valor?.review&&!signal.aborted)review(valor.review);
    if(vez!==sequencia||signal.aborted)return;
+   if(valor?.notebookFull)toast(t('livros.quiz.cadernoCheio'));
    if(!valor||opcao===null){card=null;avancar();return;}
    resultado=valor;
   }catch{if(vez===sequencia&&!signal.aborted)erro=true;}
