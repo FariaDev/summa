@@ -17,10 +17,13 @@
  * de uma linha. O `markdown.mjs` importa esta fonte para não haver duas regex.
  * O `$` solto segue a regra usual: abertura não é seguida de espaço, o
  * fechamento não é precedido de espaço nem seguido de dígito — preço
- * ("custa $5 e $6") continua texto (o `$5 e $` fecharia com espaço antes). */
-const MATH_SPAN=/\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|(?<!\$)\$(?!\s|\$)([^\n$]*?[^\s$])\$(?!\$|\d)/g;
-const MATH_SOURCE=MATH_SPAN.source;
-const MATH_OPENER=/\$\$|\\\[|\\\(/;
+ * ("custa $5 e $6") continua texto (o `$5 e $` fecharia com espaço antes).
+ * Um cifrão só delimita fórmula se a sequência de barras que o precede for par. */
+const DOLLAR=String.raw`(?<!(?<!\\)\\(?:\\\\)*)\$`;
+const DISPLAY_DOLLAR=String.raw`${DOLLAR}\$`;
+const SINGLE_DOLLAR=String.raw`(?<!\$)${DOLLAR}(?!\$)`;
+const MATH_SOURCE=String.raw`${DISPLAY_DOLLAR}([\s\S]*?)${DISPLAY_DOLLAR}|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|${SINGLE_DOLLAR}(?!\s)((?:\\[^\n]|[^\\\n$])*?)(?<!\s)${DOLLAR}(?!\$|\d)`;
+const BLOCK_MATH_OPENER=String.raw`${DISPLAY_DOLLAR}|\\\[|\\\(`;
 
 /* Código nunca é lido como fórmula, no vivo nem no final (auditoria rodada
  * 5, D3): cerca (fechada ou ainda aberta no stream) e crase inline fechada.
@@ -152,13 +155,12 @@ function closesFence(body,fence){
  return pattern.test(body);
 }
 
-function openMathOutside(text,spans){
- const codes=codeRanges(text);
- const opener=new RegExp(MATH_OPENER.source,'g');
+function blockOpenStart(text,spans,codes){
+ const opener=new RegExp(BLOCK_MATH_OPENER,'g');
  for(let match=opener.exec(text);match;match=opener.exec(text)){
-  if(!spanAt(spans,match.index,match[0].length)&&!inRanges(codes,match.index,match[0].length))return true;
+  if(!spanAt(spans,match.index,match[0].length)&&!inRanges(codes,match.index,match[0].length))return match.index;
  }
- return false;
+ return -1;
 }
 
 /* Fórmula aberta no fim do stream (auditoria rodada 5, D3): o índice onde
@@ -176,30 +178,18 @@ function spanAt(spans,index,length){
  return null;
 }
 
-function firstDoubleOutside(text,spans,codes,token){
- let from=0;
- for(;;){
-  const found=text.indexOf(token,from);
-  if(found<0)return -1;
-  if(!spanAt(spans,found,token.length)&&!inRanges(codes,found,token.length))return found;
-  from=found+token.length;
- }
-}
-
 /* `$` solto que abre fórmula: fora de par fechado, de `$$` e de código, com
-   cara de fórmula depois e sem outro `$` na mesma linha para fechar. */
+   cara de fórmula depois e sem outro `$` não escapado na mesma linha. */
 function singleOpenStart(text,spans,codes){
- const formulaAfter=/[A-Za-z\\({]/;
- for(let i=0;i<text.length;i++){
-  if(text[i]!=='$')continue;
-  if(text[i+1]==='$'||text[i-1]==='$')continue;
+ const opener=new RegExp(String.raw`${SINGLE_DOLLAR}(?=[A-Za-z\\({])`,'g');
+ const dollar=new RegExp(DOLLAR);
+ for(let match=opener.exec(text);match;match=opener.exec(text)){
+  const i=match.index;
   if(spanAt(spans,i,1))continue;
   if(inRanges(codes,i,1))continue;
-  const next=text[i+1]||'';
-  if(!formulaAfter.test(next))continue;
   const lineEnd=text.indexOf('\n',i+1);
   const line=text.slice(i+1,lineEnd<0?text.length:lineEnd);
-  if(line.includes('$'))continue;
+  if(dollar.test(line))continue;
   return i;
  }
  return -1;
@@ -218,14 +208,8 @@ export function openMathRange(text){
  if(!value)return null;
  const spans=mathSpans(value);
  const codes=codeRanges(value);
- const display=firstDoubleOutside(value,spans,codes,'$$');
- const bracket=firstDoubleOutside(value,spans,codes,'\\[');
- const paren=firstDoubleOutside(value,spans,codes,'\\(');
- const starts=[display,bracket,paren].filter(at=>at>=0);
- if(starts.length){
-  const start=Math.min(...starts);
-  return {start,end:value.length};
- }
+ const block=blockOpenStart(value,spans,codes);
+ if(block>=0)return {start:block,end:value.length};
  const single=singleOpenStart(value,spans,codes);
  if(single>=0){
   const lineEnd=value.indexOf('\n',single+1);
@@ -261,7 +245,7 @@ export function splitStreamBlocks(text){
  if(REFERENCE_DEFINITION.test(value))return no('reference-definition');
  if(RAW_HTML.test(value)||RAW_HTML_LINE.test(value))return no('raw-html');
  const spans=mathSpans(value);
- if(openMathOutside(value,spans))return no('open-math');
+ if(blockOpenStart(value,spans,codeRanges(value))>=0)return no('open-math');
  const safeEnds=[];
  let fence=null,suspicious=false,blankRun=false,previousWasList=false;
  for(const line of linesOf(value)){
