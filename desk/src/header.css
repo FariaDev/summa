@@ -44,6 +44,7 @@ header{
 /* Seletor único: só aparece com `header.tabs-compact`. */
 #course-menu{display:none;flex:0 1 auto;min-width:0}
 header.tabs-compact #course-menu{display:block}
+header.tabs-compact #course-tabs{flex-shrink:0}
 header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab):not(#livros-tab){display:none}
 #course-menu .nav-trigger{display:inline-flex;align-items:center;gap:var(--space-2);max-width:min(200px,100%);padding:0 var(--space-3);font-weight:600;color:var(--fg-strong)}
 #course-menu .nav-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
