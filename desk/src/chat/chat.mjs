@@ -64,6 +64,8 @@ const cardBoard=createCardBoard({
   conclude:id=>window.desk.cardConclude({id}),
   /* Nota sugerida (#139): só este clique grava em Notas/; o main revalida. */
   noteSave:id=>window.desk.noteCardSave({id}),
+  openNote:rel=>window.dispatchEvent(new CustomEvent('desk-open-notebook-note',{detail:rel})),
+  canOpenNote:()=>(/** @type {{kind:string}|null} */ (S.workspace))?.kind==='course',
  },
  onSending(card,passivity){
   if(card.kind==='quiz'){

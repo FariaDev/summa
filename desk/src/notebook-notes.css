@@ -1,0 +1,40 @@
+#review-bar .review-head:has(.notebook-segment:not([hidden])) .review-count{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.notebook-segment{margin-left:auto;display:flex;flex:none;gap:2px;padding:0 2px;border:1px solid var(--border);border-radius:var(--r-sm)}
+.notebook-segment[hidden],#notebook-notes[hidden]{display:none}
+.notebook-segment button{display:flex;align-items:center;gap:6px;height:26px;padding:0 9px;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--muted);white-space:nowrap}
+.notebook-segment button[aria-pressed=true]{background:var(--selected);color:var(--fg);font-weight:600}
+.notebook-count{padding:0 5px;border-radius:var(--r-sm);background:var(--stage);color:var(--muted);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+#notebook-notes{flex:1;min-height:0;display:grid;grid-template-columns:clamp(180px,30%,320px) minmax(0,1fr);background:var(--bg)}
+.notebook-notes-list{border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0;min-height:0}
+.notebook-notes-search{flex:none;width:auto;margin:10px var(--pad) 4px;height:32px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);padding:0 10px;font:inherit;font-size:var(--fs-md);color:var(--fg)}
+.notebook-notes-rows{overflow:auto;padding-bottom:8px}
+.notebook-notes-group{margin:0;padding:12px var(--pad) 4px;font-size:var(--fs-sm);font-weight:600;color:var(--faint)}
+.notebook-notes-row{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;height:auto;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;padding:8px var(--pad)}
+.notebook-notes-row:hover{background:var(--hover)}
+.notebook-notes-row[aria-current=true]{background:var(--selected)}
+.notebook-note-label{overflow-wrap:anywhere}
+.notebook-note-date{font-size:var(--fs-sm);color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notebook-notes-reader{min-width:0;min-height:0;overflow:auto;padding:24px clamp(16px,3vw,40px) 32px;display:flex;flex-direction:column;align-items:start;gap:14px}
+.notebook-note-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.notebook-note-actions button{height:30px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;font-size:var(--fs-md)}
+.notebook-note-actions button:hover{background:var(--hover)}
+.notebook-note-actions .primary{background:var(--accent-fill);color:var(--accent-fg);font-weight:600}
+.notebook-note-path,.note-status .note-open-notebook{height:auto;min-height:0;border:0;background:none;box-shadow:none;padding:0;text-align:left;text-decoration:underline;color:var(--accent-text)}
+.notebook-note-path{font-family:var(--mono);font-size:var(--fs-sm);color:var(--faint);text-decoration-style:dotted;overflow-wrap:anywhere}
+.note-status .note-open-notebook{margin-inline-start:6px;font-size:inherit}
+.notebook-note-document{width:100%;max-width:68ch;min-width:0;overflow-wrap:anywhere;line-height:1.6}
+.notebook-note-title{font:500 var(--fs-3xl)/1.25 var(--serif);margin:0 0 12px;color:var(--fg-strong)}
+.notebook-note-markdown :is(h1,h2,h3,h4){font-size:var(--fs-lg);line-height:1.35;margin:20px 0 6px}
+.notebook-note-markdown :first-child{margin-top:0}
+.notebook-note-markdown hr{border:0;border-top:1px solid var(--border);margin:18px 0}
+.notebook-note-markdown code{background:var(--stage);border-radius:var(--r-sm);padding:1px 4px}
+.notebook-note-markdown :is(pre,.katex-display){max-width:100%;overflow:auto}
+.notebook-notes-empty{display:none;grid-column:1/-1;align-self:center;justify-self:center;margin:var(--pad);color:var(--muted)}
+#notebook-notes.is-empty :is(.notebook-notes-list,.notebook-notes-reader){display:none}
+#notebook-notes.is-empty .notebook-notes-empty{display:block}
+@media(max-width:720px){
+ #notebook-notes{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ .notebook-notes-list{max-height:190px;border-right:0;border-bottom:1px solid var(--border)}
+}

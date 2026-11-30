@@ -27,6 +27,8 @@ const {toNat} = require('../bend-nat.mjs');
 const {message} = require('../i18n.mjs');
 
 const MAX_ATTEMPTS = 500;
+const MAX_CONTENT = Number(core.maxContent());
+const MAX_READ_BYTES = 4 * MAX_CONTENT;
 const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 
 /**
@@ -52,22 +54,104 @@ function noteStem(raw) {
   return text;
 }
 
-function assertRoot(root, {realpathSync}) {
+function assertRoot(root, {realpathSync, rejectLink = false}) {
   if (typeof root !== 'string' || !path.isAbsolute(root)) throw Error(message('err.note.badRoot'));
+  if (rejectLink && fs.lstatSync(path.resolve(root)).isSymbolicLink()) throw Error(message('err.note.badRoot'));
   const real = realpathSync(root);
   const stats = fs.lstatSync(real);
   if (!stats.isDirectory() || stats.isSymbolicLink()) throw Error(message('err.note.badRoot'));
   return real;
 }
 
-function notesDirectory(rootReal) {
+function notesDirectory(rootReal, create = true) {
   const folder = String(core.folder());
   const dir = path.join(rootReal, folder);
-  fs.mkdirSync(dir, {recursive: true});
-  const link = fs.lstatSync(dir);
+  if (create) fs.mkdirSync(dir, {recursive: true});
+  const link = fs.lstatSync(dir, {throwIfNoEntry: false});
+  if (!link) return null;
   if (!link.isDirectory() || link.isSymbolicLink()) throw Error(message('err.note.badRoot'));
   if (fs.realpathSync(dir) !== path.join(rootReal, folder)) throw Error(message('err.note.badRoot'));
   return dir;
+}
+
+function noteFile(dir, rel) {
+  if (!dir || typeof rel !== 'string') throw Error(message('err.note.badPath'));
+  const prefix = `${core.folder()}/`;
+  const stem = rel.startsWith(prefix) && rel.endsWith('.md') ? rel.slice(prefix.length, -3) : '';
+  const base = core.noteTarget('', stem);
+  const copy = /^(.*)-([2-9]|[1-9][0-9]{1,2})$/.exec(stem);
+  const target = base.$ === 'NoteTarget.Ok' && base.rel === rel ? base
+    : copy ? core.noteTargetAt('', copy[1], toNat(Number(copy[2]) - 1)) : null;
+  if (!target || target.$ !== 'NoteTarget.Ok' || target.rel !== rel) throw Error(message('err.note.badPath'));
+  const file = path.join(dir, stem + '.md');
+  const stat = fs.lstatSync(file, {throwIfNoEntry:false});
+  if (!stat?.isFile() || stat.isSymbolicLink() || stat.size > MAX_READ_BYTES || fs.realpathSync(file) !== file) {
+    throw Error(message('err.note.badPath'));
+  }
+  return {file, stat, title:stem};
+}
+
+/** Lista somente os Markdown legíveis na pasta Notas da matéria.
+ * @param {string} root
+ * @example listCourseNotes('/vault/Courses/Álgebra');
+ */
+function listCourseNotes(root) {
+  const dir = notesDirectory(assertRoot(root, {realpathSync:fs.realpathSync, rejectLink:true}), false);
+  if (!dir) return [];
+  return fs.readdirSync(dir).flatMap(name => {
+    const rel = `${core.folder()}/${name}`;
+    try {
+      const {file, title, stat} = noteFile(dir, rel);
+      if (stat.size > MAX_CONTENT) readContent(file, stat);
+      return [{rel, title, mtime:stat.mtimeMs}];
+    } catch { return []; }
+  });
+}
+
+function readContent(file, stat) {
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+  try {
+    const opened = fs.fstatSync(fd);
+    if (!opened.isFile() || opened.dev !== stat.dev || opened.ino !== stat.ino || opened.size > MAX_READ_BYTES) {
+      throw Error(message('err.note.badPath'));
+    }
+    const bytes = Buffer.allocUnsafe(MAX_READ_BYTES + 1);
+    const count = fs.readSync(fd, bytes, 0, bytes.length, 0);
+    if (count > MAX_READ_BYTES) throw Error(message('err.note.badPath'));
+    const content = bytes.toString('utf8', 0, count);
+    if (content.length > MAX_CONTENT) throw Error(message('err.note.badPath'));
+    return content;
+  } finally { fs.closeSync(fd); }
+}
+
+/** Lê uma nota direta, sem devolver conteúdo de links ou arquivos acima do teto.
+ * @param {string} root @param {string} rel @param {string} [vault]
+ * @example readCourseNote('/vault/Courses/Álgebra', 'Notas/Polinômios.md', '/vault');
+ */
+function readCourseNote(root, rel, vault) {
+  const dir = notesDirectory(assertRoot(root, {realpathSync:fs.realpathSync, rejectLink:true}), false);
+  const {file, stat, title} = noteFile(dir, rel);
+  const content = readContent(file, stat);
+  let displayPath = rel;
+  if (vault && fs.existsSync(vault)) {
+    const relative = path.relative(fs.realpathSync(vault), file);
+    if (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)) {
+      displayPath = relative.split(path.sep).join('/');
+    }
+  }
+  return {title, rel, path:file, displayPath, content};
+}
+
+/** Verifica a referência `note:` de um cartão na pasta da própria matéria.
+ * @param {string} root @param {string} reference
+ * @example noteReferenceExists('/vault/Courses/Álgebra', 'note:Notas/Polinômios.md');
+ */
+function noteReferenceExists(root, reference) {
+  if (!root || !reference.startsWith('note:')) return false;
+  try {
+    readCourseNote(root, reference.slice(5));
+    return true;
+  } catch { return false; }
 }
 
 /* Publica o temporário sem NUNCA sobrescrever: link exclusivo e, onde ele não
@@ -117,13 +201,14 @@ function writeTemporary(dir, content) {
 function saveNote({root, title, content, writeTemporary: write = writeTemporary, realpathSync = fs.realpathSync}) {
   const trimmed = typeof title === 'string' ? title.trim() : '';
   const text = typeof content === 'string' ? content : '';
-  if (!text.trim() || text.length > Number(core.maxContent())) throw Error(message('err.note.badContent', {max: Number(core.maxContent())}));
+  if (!text.trim() || text.length > MAX_CONTENT) throw Error(message('err.note.badContent', {max: MAX_CONTENT}));
   if (!trimmed || core.noteTarget('', trimmed).$ === 'NoteTarget.Refused') throw Error(message('err.note.badTitle', {max: Number(core.maxTitle())}));
   const stem = noteStem(trimmed);
   if (!stem || core.noteTarget('', stem).$ === 'NoteTarget.Refused') throw Error(message('err.note.badTitle', {max: Number(core.maxTitle())}));
 
   const rootReal = assertRoot(root, {realpathSync});
   const dir = notesDirectory(rootReal);
+  if (!dir) throw Error(message('err.note.badRoot'));
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const target = core.noteTargetAt(rootReal, stem, toNat(attempt));
@@ -149,4 +234,4 @@ function saveNote({root, title, content, writeTemporary: write = writeTemporary,
   throw Error(message('err.note.noName'));
 }
 
-module.exports = {MAX_ATTEMPTS, noteStem, saveNote};
+module.exports = {MAX_ATTEMPTS, noteStem, saveNote, listCourseNotes, readCourseNote, noteReferenceExists};

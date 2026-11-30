@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {
+ withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,
+ reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
+} from './helpers.mjs';
+
+const require=createRequire(import.meta.url);
+const {createNoteCard}=require('../card-store.cjs');
+const out=screenshotDirectory('notebook-notes');
+
+await withArtifacts('notebook-notes',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('notebook-notes');
+ const math=seedCourse(runtime,'Discrete Math');
+ const empty=seedCourse(runtime,'Linear Algebra');
+ writeConfigJson(runtime,{vaultPath:path.join(runtime,'learning'),courses:[
+  {id:'math',name:'Discrete Math',path:math},{id:'empty',name:'Linear Algebra',path:empty},
+ ]});
+ const dir=path.join(math,'Notas');
+ fs.mkdirSync(dir);
+ fs.writeFileSync(path.join(dir,'Counting - common mistakes.md'),
+  'Sources: *Combinatorics notes* and *Worksheet 4*.\n\n---\n\n## Before calculating\n\nAsk whether to add or multiply. If the choices depend on each other, draw a tree.\n\n## Example\n\nThree shirts and two trousers give $3\\times2 = 6$ outfits.\n\n<script>alert(1)</script>');
+ fs.writeFileSync(path.join(dir,'Counting - common mistakes-2.md'),'An earlier draft.');
+ fs.writeFileSync(path.join(dir,'Strong vs. weak induction.md'),'Try two base cases.');
+ const earlier=new Date(Date.now()-14*86400000);
+ fs.utimesSync(path.join(dir,'Counting - common mistakes-2.md'),earlier,earlier);
+ fs.utimesSync(path.join(dir,'Strong vs. weak induction.md'),earlier,earlier);
+ const session=seedNativeSession(runtime,[{role:'assistant',content:[{type:'text',text:'Let’s save a quick note.'}]}],{courseId:'math'});
+ writeDeskJson(runtime,{session,courseId:'math',uiLanguage:'en'});
+ const card=createNoteCard(runtime,session,{title:'Relations',content:'A short note about reflexivity.'});
+ const app=ctx.app=await launchDesk({runtime});
+ const page=await app.firstWindow();
+ await statusOnline(page);
+ await freezeMotion(page);
+ const reviewTab=page.locator('#course-tabs button[data-id="review"]');
+ const review=page.locator('.notebook-segment button').nth(0);
+ const notes=page.locator('.notebook-segment button').nth(1);
+ const noteRows=page.locator('.notebook-notes-row');
+ const reader=page.locator('.notebook-note-title');
+ await reviewTab.click();
+ await notes.click({timeout:5000});
+ await reader.waitFor();
+ assert.equal(await reader.textContent(),'Counting - common mistakes');
+ assert.equal(await noteRows.count(),3);
+ assert.equal(await reviewTab.locator('#review-count').textContent(),'0');
+ assert.equal(await page.locator('.notebook-note-markdown script').count(),0);
+ await page.locator('.notebook-note-markdown .katex').waitFor();
+ const search=page.locator('.notebook-notes-search');
+ await search.fill('induction');
+ assert.equal(await noteRows.count(),1);
+ await noteRows.click();
+ await page.waitForFunction(()=>document.querySelector('.notebook-note-title')?.textContent==='Strong vs. weak induction');
+ await search.fill('');
+ await review.click();
+ await page.locator('#review-view').waitFor();
+ fs.writeFileSync(path.join(dir,'Manual.md'),'Added without restarting the Mesa.');
+ await notes.click();
+ await noteRows.filter({hasText:'Manual'}).waitFor();
+ await noteRows.filter({hasText:'Counting - common mistakes',hasNotText:'-2'}).click();
+ await page.locator('.notebook-note-path').waitFor();
+ assert.match(await page.locator('.notebook-note-path').textContent(),/^Courses\/Discrete Math\/Notas\//);
+ for(const [width,height] of [[1440,900],[900,650]]){
+  await resizeWindow(app,page,width,height,{content:true});
+  for(const theme of ['dark','light']){
+   await setTheme(page,theme);
+   const metrics=await page.locator('#notebook-notes').evaluate(view=>{
+    const list=view.querySelector('.notebook-notes-list').getBoundingClientRect();
+    const reader=view.querySelector('.notebook-notes-reader').getBoundingClientRect();
+    const font=getComputedStyle(view.querySelector('.notebook-note-title')).fontFamily;
+    return {list:list.width,reader:reader.width,adjacent:Math.abs(list.right-reader.left)<1,font,overflow:view.scrollWidth-view.clientWidth};
+   });
+   assert.ok(metrics.list>=179 && metrics.reader>=170 && metrics.adjacent);
+   assert.match(metrics.font,/STIX Two Text/);
+   assert.equal(metrics.overflow,0);
+   await reviewShot(page,out,`notes-${theme}-${width}x${height}.png`);
+  }
+ }
+ await resizeWindow(app,page,1440,900,{content:true});
+ const actions=page.locator('.notebook-note-actions button');
+ const messages=await page.locator('#messages .message').count();
+ await actions.nth(1).click();
+ assert.match(await page.locator('#prompt').inputValue(),/Counting - common mistakes/);
+ assert.match(await page.locator('#prompt').inputValue(),/Three shirts/);
+ assert.equal(await page.locator('#messages .message').count(),messages);
+ await actions.nth(2).click();
+ assert.equal(await page.locator('#review-question').inputValue(),'Counting - common mistakes');
+ assert.match(await page.locator('#review-ref').textContent(),/Notas\/Counting - common mistakes.md/);
+ await page.locator('#review-save').click();
+ await page.waitForFunction(()=>document.querySelector('#review-count')?.textContent==='1');
+ await review.click();
+ await page.locator('.review-question').waitFor();
+ assert.equal(await page.locator('.review-reference-warning').count(),0);
+ await notes.click();
+ await page.locator('.review-close').click();
+ await reviewTab.click();
+ await page.locator('#notebook-notes').waitFor();
+ await page.locator('.review-close').click();
+ const saved=page.locator(`[data-tool="${card.id}"]`);
+ await saved.locator('.note-save').click();
+ const link=saved.locator('.note-open-notebook');
+ await link.waitFor();
+ await reviewShot(saved,out,'note-card-link.png');
+ await link.click();
+ await page.waitForFunction(()=>document.querySelector('.notebook-note-title')?.textContent==='Relations');
+ assert.match(await noteRows.and(page.locator('[aria-current=true]')).textContent(),/Relations/);
+ await page.locator('#course-tabs button[data-id="empty"]').click();
+ await statusOnline(page);
+ await reviewTab.click();
+ await page.locator('.notebook-notes-empty').waitFor();
+ await reviewShot(page,out,'empty.png');
+});
