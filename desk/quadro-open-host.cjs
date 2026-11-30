@@ -128,7 +128,8 @@ function createQuadroOpenHost(deps){
 
  /* O passo onde a peça parou por último: o da matéria, se foi mexida depois. */
  async function carryState(source,copy){
-  if(!source.state)return;
+  /* Só na cópia com o conteúdo da matéria: numa revisão do tutor as entradas podem não valer. */
+  if(!source.state||copy.hash!==source.item.hash)return;
   const conversationId=live.session;
   const current=store.stateGet({conversationId,id:copy.id,version:copy.version,hash:copy.hash});
   if(current.state&&current.updatedAt>=source.updatedAt)return;

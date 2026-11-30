@@ -153,7 +153,7 @@ test('matéria que volta ao conteúdo anterior volta também na Livre', async ()
   assert.equal(live.state.quadro[`free:${live.freeSessionId}`].open, latest.id);
 });
 
-test('revisão do tutor na Livre fica e recebe o passo novo da matéria', async () => {
+test('revisão do tutor na Livre fica, com o progresso dela', async () => {
   const {live, store, host, courseSession, backToCourse} = setup();
   const spec = specRoteiro(roteiros[0]);
   const piece = await publishCoursePiece(store, courseSession, spec, 3, 1000);
@@ -165,7 +165,8 @@ test('revisão do tutor na Livre fica e recebe o passo novo da matéria', async 
   await store.stateSave({conversationId: courseSession, id: piece.id, version: piece.version, hash: piece.hash, state: {values: {passo: 7, entradas: {}}}, updatedAt: 5000});
   await host.openFromCourse({id: piece.id});
   assert.equal(store.list({conversationId: conversation}).length, 2, 'a matéria não mudou: nada a revisar');
-  assert.equal(stepOf(store, conversation, tutor), 7, 'o passo vai para a versão que a Livre mostra');
+  assert.notEqual(stepOf(store, conversation, tutor), 7, 'o passo da matéria não vale para outro conteúdo');
+  assert.equal(live.state.quadro[`free:${live.freeSessionId}`].open, tutor.id);
 });
 
 test('recusa abrir de dentro da Livre e peça que não está na conversa', async () => {
