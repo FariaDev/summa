@@ -24,6 +24,16 @@ function parear(questoes,respostas,ligacoes){
  }
 }
 
+function capitulosPorAltura(marcadores){
+ const porAltura=new Map();
+ for(const {capitulo,y} of marcadores){
+  if(!Number.isFinite(y))continue;
+  const anterior=porAltura.get(y);
+  porAltura.set(y,anterior===undefined||anterior===capitulo?capitulo:'');
+ }
+ return [...porAltura].sort(([a],[b])=>a-b).map(([y,capitulo])=>({y,capitulo}));
+}
+
 /**
  * Identifica exercícios N.M em seções de exercícios e liga respostas do apêndice.
  * @param {Array<Array<{tipo:string,caixa:number[],texto:string,exercicio:string|null}>>} paginas
@@ -46,7 +56,7 @@ export function identificarExercicios(paginas,marcadas) {
   if(apendice)exercitando=false;
   const marcadores=capitulos.get(pagina)||[];
   const abreApendice=aberturas.has(pagina);
-  const limites=abreApendice?marcadores.filter(m=>Number.isFinite(m.y)).sort((a,b)=>a.y-b.y):[];
+  const limites=abreApendice?capitulosPorAltura(marcadores):[];
   let proximo=0;
   let capitulo=abreApendice?'':marcadores[0]?.capitulo??(apendice?capituloResposta:capituloQuestao);
   for(const bloco of blocos){
