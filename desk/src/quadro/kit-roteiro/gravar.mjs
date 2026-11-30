@@ -34,7 +34,7 @@ export function gravador(criar, medir, textos) {
     }
   }
 
-  return function gravar(def, entradas) {
+  return function gravar(def, entradas, {permitirLinhaFora = false} = {}) {
     const frames = [], marcos = new Map(), est = [];
     /** @type {ReturnType<typeof criar.pilha> | null} */
     let pilha = null;
@@ -53,7 +53,7 @@ export function gravador(criar, medir, textos) {
       linha(n, nota, vars = {}) {
         excedeu ||= frames.length >= maxPassos;
         limitar();
-        criar.exigir(Number.isInteger(n) && n > 0 && n <= def.codigo.length, 'linha', n, `1..${def.codigo.length}`);
+        if (!permitirLinhaFora) criar.exigir(Number.isInteger(n) && n > 0 && n <= def.codigo.length, 'linha', n, `1..${def.codigo.length}`);
         criar.exigir(typeof nota === 'string', 'nota', nota, textos.texto);
         frames.push({linha: n, nota, vars: structuredClone(criar.objeto(vars, 'vars')), est: est.map(s => s.snap()), pilha: pilha?.snap() ?? null});
       },

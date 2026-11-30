@@ -111,15 +111,17 @@ test('inspecionar: largura da árvore (>10) e muitos passos (>120)', () => {
 });
 
 test('inspecionar: linha fora do código é sinalizada como bloqueante', () => {
-  const {textos, elem, stage} = makeKit();
-  const fakeGravar = () => ({frames: [{linha: 9, nota: 'fora', vars: {}, est: [], pilha: null}], marcos: [{t: 0, label: 'início'}], topo: [], W: 400, H: 120});
-  const insp = inspecionar(fakeGravar, stage.medirArvore, textos, elem.mensagem);
-  const res = insp.analisar(baseDef, {});
+  const {insp} = makeKit();
+  const def = {...baseDef, roteiro: k => {
+    k.linha(1, 'ok');
+    k.linha(9, 'fora');
+  }};
+  const res = insp.analisar(def, {});
   const fora = res.avisos.find(a => a.codigo === 'linhaFora');
   assert.equal(fora.bloqueante, true);
   assert.equal(fora.encontrado, 9);
   assert.equal(fora.limite, 3);
-  assert.deepEqual(fora.passos, [0]);
+  assert.deepEqual(fora.passos, [1]);
 });
 
 test('quadrosChave: menos de 3 marcos espalha 4 instantes; 3 a 6 usa fim de cada marco; mais de 6 espalha 6', () => {

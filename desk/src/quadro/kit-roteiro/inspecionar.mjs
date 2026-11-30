@@ -25,8 +25,8 @@ export function inspecionar(gravar, medirArvore, textos, mensagem) {
   }
 
   function analisar(def, entradas, primeira = null) {
-    const a = primeira || gravar(def, entradas);
-    const b = gravar(def, entradas);
+    const a = primeira || gravar(def, entradas, {permitirLinhaFora: true});
+    const b = gravar(def, entradas, {permitirLinhaFora: true});
     const fr = a.frames;
     /** @type {{codigo: string, texto: string, encontrado: number | null, limite: number | null, passos: number[], bloqueante: boolean}[]} */
     const avisos = [];
