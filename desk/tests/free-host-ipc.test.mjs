@@ -208,6 +208,40 @@ test('boot conclui diário committing: publica pasta, recibo e matéria no confi
   }
 });
 
+test('abrir PDF na Livre copia o arquivo com uma única extensão .pdf', {timeout: 300000}, async () => {
+  const fx = makeRuntime('open-pdf-name');
+  const app = await launch(fx);
+  try {
+    const page = await app.firstWindow();
+    await waitDesk(page);
+    await settleRenderer(page);
+    await page.evaluate(() => window.desk.switchCourse('mesa-free'));
+    const openPdf = () => page.evaluate(() => window.desk.freeOpenPdf());
+    await stubDialog(app, null);
+    assert.deepEqual(await openPdf(), {cancelled: true});
+    await stubDialog(app, [path.join(fx.runtime, 'missing.pdf')]);
+    await assert.rejects(openPdf);
+
+    const names = [];
+    const filenames = [];
+    for (const picked of ['Scout material.pdf', 'Scout handout.PDF']) {
+      const source = path.join(fx.runtime, picked);
+      fs.writeFileSync(source, tinyPdf(picked));
+      await stubDialog(app, [source]);
+      const opened = await openPdf();
+      const material = opened.workspace.materials.at(-1);
+      names.push(material.name);
+      filenames.push(path.basename(material.path));
+      assert.deepEqual(fs.readFileSync(material.path), fs.readFileSync(source));
+    }
+    const expected = ['Scout material.pdf', 'Scout handout.pdf'];
+    assert.deepEqual(filenames, expected);
+    assert.deepEqual(names, expected);
+  } finally {
+    await close(app);
+  }
+});
+
 test('falha pós-commit não desfaz a promoção e o boot acorda no curso novo', {timeout: 300000}, async () => {
   const fx = makeRuntime('post-commit');
   const source = path.join(fx.runtime, 'pos.pdf');
