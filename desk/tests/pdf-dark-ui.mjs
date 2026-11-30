@@ -195,6 +195,15 @@ await withArtifacts('pdf-dark-ui',async ctx=>{
  const shotPixels=await attachmentPixels(page,0,[{x:.01,y:.01},{x:.85,y:.08}]);
  assert.ok(shotPixels[0].r>220&&shotPixels[0].g>220&&shotPixels[0].b>220,`a captura da página sai do canvas cru, sem filtro (${JSON.stringify(shotPixels[0])})`);
  assert.ok(shotPixels[1].r>240&&shotPixels[1].g>240&&shotPixels[1].b>240,`o papel da captura segue branco (${JSON.stringify(shotPixels[1])})`);
+ /* #252: a tela desenha na escala da tela (o 2× fixo quadruplicava a memória em
+    DPR 1), mas a captura que vai ao tutor sai em pelo menos 2×. */
+ const scales=await page.evaluate(()=>{
+  const canvas=document.querySelector('.pdf-panel .pdf-page > canvas'),img=document.querySelector('#attachments .attachment img');
+  const css=parseFloat(canvas.style.width),dpr=window.devicePixelRatio||1;
+  return {dpr,display:canvas.width/css,shot:img.naturalWidth/css};
+ });
+ assert.ok(Math.abs(scales.display-scales.dpr)<.01,`o canvas da tela fica na escala da tela (${JSON.stringify(scales)})`);
+ assert.ok(scales.shot>=Math.max(scales.dpr,2)-.01,`a captura sai em pelo menos 2× (${JSON.stringify(scales)})`);
  /* Citar a fórmula do PDF usa o mesmo canvas cru: o recorte também fica branco.
     O glifo de seta entra na camada de texto real (o PDF sintético usa Helvetica,
     sem glifo matemático) só para a seleção ser reconhecida como fórmula. */

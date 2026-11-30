@@ -138,8 +138,9 @@ await withArtifacts('pdf-retention',async ctx=>{
   await field(0,'.in').click();
   await page.waitForFunction(()=>document.querySelectorAll('.pdf-panel')[0].querySelector('.zoom-label').textContent.trim()==='120%',undefined,{timeout:5000});
   await settle();await waitCanvas(0,30);
-  const crisp=await page.evaluate(()=>{const c=document.querySelectorAll('.pdf-panel')[0].querySelector('.pdf-page[data-page="30"] canvas');return c?{w:c.width,cw:c.clientWidth,h:c.height,ch:c.clientHeight}:null;});
-  check('zoom após descarte: canvas nítido >= 2x o CSS',!!crisp&&crisp.w>=crisp.cw*2-2&&crisp.h>=crisp.ch*2-2,JSON.stringify(crisp));
+  // Escala da tela (dpr) desde a #252; antes era >= 2x fixo.
+  const crisp=await page.evaluate(()=>{const c=document.querySelectorAll('.pdf-panel')[0].querySelector('.pdf-page[data-page="30"] canvas');return c?{w:c.width,cw:c.clientWidth,h:c.height,ch:c.clientHeight,dpr:window.devicePixelRatio||1}:null;});
+  check('zoom após descarte: canvas nítido >= dpr x o CSS',!!crisp&&crisp.w>=crisp.cw*crisp.dpr-2&&crisp.h>=crisp.ch*crisp.dpr-2,JSON.stringify(crisp));
   await field(0,'.fit').click();
   await page.waitForFunction(()=>document.querySelectorAll('.pdf-panel')[0].querySelector('.zoom-label').textContent.trim()==='100%',undefined,{timeout:5000});
   await settle();await waitCanvas(0,30);

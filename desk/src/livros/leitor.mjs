@@ -2,7 +2,7 @@
 import {icon} from '../../icons.mjs';
 import core from '../generated/livros.core.js';
 import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
-import {loadPdfjs,pdfjsDataUrls} from '../pdf/pdfjs-loader.mjs';
+import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from '../pdf/pdfjs-loader.mjs';
 import {blocosPorPagina,pontoExibido,trilha} from './leitura-dados.mjs';
 import {montarPagina} from './leitura-pagina.mjs';
 import {montarTutorLivro} from './tutor-view.mjs';
@@ -93,7 +93,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
  async function iniciar(){
   const [{pdf:bytes,indice:aberto,leitura},pdfjs]=await Promise.all([window.desk.livrosAbrir(id),loadPdfjs()]);
   if(signal.aborted)return;
-  const carregamento=/** @type {import('pdfjs-dist').PDFDocumentLoadingTask} */ (pdfjs.getDocument({data:new Uint8Array(bytes),...pdfjsDataUrls(document.baseURI),cMapPacked:true,isEvalSupported:false,verbosity:0}));
+  const carregamento=/** @type {import('pdfjs-dist').PDFDocumentLoadingTask} */ (pdfjs.getDocument({data:new Uint8Array(bytes),...pdfjsDataUrls(document.baseURI),cMapPacked:true,isEvalSupported:false,worker:sharedPdfWorker(pdfjs),verbosity:0}));
   pdf=carregamento;
   const doc=await carregamento.promise;
   if(signal.aborted)return;

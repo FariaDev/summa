@@ -48,3 +48,20 @@ export function createPdfjsLoader({load = () => import('../../node_modules/pdfjs
 
 /** O carregador da janela: um pdf.js por renderer, avaliado no primeiro PDF. */
 export const loadPdfjs = createPdfjsLoader();
+
+/** @type {any} */
+let sharedWorker = null;
+
+/**
+ * O worker do pdf.js que todos os documentos da janela dividem (#252). Sem ele,
+ * cada `getDocument` sobe um worker próprio dentro do processo da página. Passado
+ * como `worker`, o pdf.js não o destrói junto com o documento (o `workerPort`
+ * global seria destruído e derrubaria os outros documentos).
+ * @param {{PDFWorker: new (options?: object) => {destroyed: boolean}}} pdfjs o módulo de `loadPdfjs()`
+ * @returns {any} o `PDFWorker` da janela
+ * @example pdfjs.getDocument({data, worker: sharedPdfWorker(pdfjs)})
+ */
+export function sharedPdfWorker(pdfjs) {
+  if (!sharedWorker || sharedWorker.destroyed) sharedWorker = new pdfjs.PDFWorker({name: 'mesa-pdf'});
+  return sharedWorker;
+}

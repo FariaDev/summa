@@ -35,6 +35,7 @@ await withArtifacts('pdf-quote',async ctx=>{
  await statusOnline(page);
  await page.waitForSelector('.pdf-panel canvas',{timeout:30000});
  await selectLayer(page);
+ const selectedWidth=await page.evaluate(()=>getSelection().getRangeAt(0).getBoundingClientRect().width);
  await reviewShot(page,out,'formula-selecionada.png');
  await page.locator('#quote-btn').click();
  await page.waitForSelector('#attachments .attachment img',{timeout:15000});
@@ -43,6 +44,8 @@ await withArtifacts('pdf-quote',async ctx=>{
  assert.equal(await page.locator('#attachments .attachment img').getAttribute('alt'),'Anexo: Formula p1.png');
  const crop=await page.locator('#attachments .attachment img').evaluate(img=>new Promise(resolve=>{const done=()=>resolve({w:img.naturalWidth,h:img.naturalHeight});img.complete?done():img.onload=done;}));
  assert.ok(crop.w>20&&crop.h>20,`o recorte tem conteúdo (${crop.w}×${crop.h})`);
+ /* #252: a tela desenha em 1× nos testes; o recorte sai de um render em 2×. */
+ assert.ok(crop.w>=2*selectedWidth,`o recorte sai em 2× (${crop.w} px para ${selectedWidth} px selecionados)`);
  await reviewShot(page,out,'formula-citada.png');
  assert.deepEqual(errors,[]);
 });

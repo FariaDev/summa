@@ -1,6 +1,6 @@
 // @ts-check
 import {bindPointerDrag} from '../pointer-drag.mjs';
-import {loadPdfjs,pdfjsDataUrls} from './pdfjs-loader.mjs';
+import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from './pdfjs-loader.mjs';
 import {nearestPageIndex} from './pdf-scroll.mjs';
 import {icon} from '../../icons.mjs';
 import {$,S,toast,save,updateContextSummary,updateWindowTitle,layoutSnapshot,loadCourse} from '../state.mjs';
@@ -23,6 +23,7 @@ import {causeArg} from '../error-detail.mjs';
 import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
 import {centerFindMark,findAnchorPage,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
+import {pageCanvas,exportPageCanvas} from './page-canvas.mjs';
 // A árvore do leitor vem do `core/pdfpageview.bend` (moldura, páginas e
 // destaques) e do `core/pdfview.bend` (rótulos/classes do chrome). Este arquivo
 // só aplica no DOM (`view-host.mjs`), injeta os SVGs e fica com o mundo:
@@ -39,7 +40,7 @@ async function cachedPdf(file){
   // wasmUrl o PDF.js pode concluir a página omitindo partes da imagem.
   // As pastas partem da base do documento: Vite reescreve `new URL` literal
   // junto de `import.meta.url` e, no build, elas ficam fora do bundle.
-  const loading=pdfjs.getDocument({data:bytes,...pdfjsDataUrls(document.baseURI),cMapPacked:true});
+  const loading=pdfjs.getDocument({data:bytes,...pdfjsDataUrls(document.baseURI),cMapPacked:true,worker:sharedPdfWorker(pdfjs)});
   const doc=await loading.promise;
   const hit={doc,loading};
   pdfCache.set(file,hit);
@@ -141,7 +142,7 @@ document.addEventListener('keydown',event=>{
    (histerese de 1 viewport por ponta), com orçamento para páginas fora da banda —
    em canvases e em pixels, porque o zoom alto multiplica cada backing store.
    Descartar zera width/height antes de soltar o canvas; o shell e as dimensões
-   ficam e o textLayer visível nunca é tocado. */
+   ficam e o textLayer visível nunca é tocado. Faixa menor não compensou (#252). */
 const PDF_RENDER_UP=1,PDF_RENDER_DOWN=2;
 const PDF_KEEP_UP=2,PDF_KEEP_DOWN=3;
 const PDF_MAX_RETAINED_CANVASES=12;
@@ -495,12 +496,10 @@ export class PdfPanel {
   }
  }
  async pageShot(){
-  if(!this.doc)return;
-  const n=this.page,el=this.pageEls[n-1];
-  if(!el)return;
+  const n=this.page;
+  /** @type {HTMLCanvasElement|null} */let canvas=null;
   try{
-   if(!el.querySelector('canvas'))await this.renderPage(n,el);
-   const canvas=el.querySelector('canvas');
+   canvas=await this.exportCanvas(n);
    if(!canvas)return;
    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
    if(!blob)return;
@@ -508,8 +507,10 @@ export class PdfPanel {
    if(S.attachments.length>=MAX_ATTACH){toast(uiMessage('pdf.attach.max',{max:MAX_ATTACH}));return;}
    const name=(this.path.split(/[/\\]/).at(-1)||'').replace(/\.pdf$/i,'')||'pagina';
    if(await addAttachments([new File([blob],`${name}-p${n}.png`,{type:'image/png'})]))toast(uiMessage('pdf.attach.done',{page:n}));
-  }catch(e){toast(e.message);}
+  }catch(e){toast(e.message);}finally{if(canvas){canvas.width=0;canvas.height=0;}}
  }
+ /** A página `n` em 2× para o tutor (#252); quem chama zera. @param {number} n @returns {Promise<HTMLCanvasElement|null>} */
+ async exportCanvas(n){const doc=this.doc,viewport=this.pageEls[n-1]?._viewport;return doc&&viewport?exportPageCanvas(await doc.getPage(n),viewport,window.devicePixelRatio||1):null;}
  fitWidth(){const ratio=1/this.zoom;this.zoom=1;this.scrollY*=ratio;this.render();save(true);}
  async find(e){
   e.preventDefault();
@@ -760,9 +761,9 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   try{
    const page=await doc.getPage(n);
    if(stale())return;
-   const viewport=el._viewport,dpr=window.devicePixelRatio||1;let output=Math.max(dpr,2);const maxPx=16777216,need=viewport.width*output*viewport.height*output;if(need>maxPx)output=Math.sqrt(maxPx/(viewport.width*viewport.height));canvas=document.createElement('canvas');
-   (el._pendingCanvases??=new Set()).add(canvas);canvas.width=Math.ceil(viewport.width*output);canvas.height=Math.ceil(viewport.height*output);canvas.style.width=`${viewport.width}px`;canvas.style.height=`${viewport.height}px`;
-   task=page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,transform:output===1?null:[output,0,0,output,0,0],intent:'display'});
+   const viewport=el._viewport,drawn=pageCanvas(viewport,window.devicePixelRatio||1);canvas=drawn.canvas;// escala da tela (#252)
+   (el._pendingCanvases??=new Set()).add(canvas);
+   task=page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport,transform:drawn.transform,intent:'display'});
    this.renderTasks.set(n,task);await task.promise;if(this.renderTasks.get(n)===task)this.renderTasks.delete(n);
    if(stale())return;
    const textView=await makeTextLayer(page,viewport);

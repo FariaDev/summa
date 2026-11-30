@@ -21,11 +21,12 @@ import {multiPagePdf} from './synthetic-pdf.mjs';
 import {memoryProbe,electronMemory,formatMemory} from './memory-meter.mjs';
 
 /* Teto em MB do total depois de rolar: o valor medido com uns 15% de folga.
-   Linux: 570–588 MB em três rodadas (Debian 13, Xvfb, DPR 1 e o `--disable-gpu`
-   dos testes, 2026-11-30); 588 × 1,15 ≈ 680. A #252 baixa este número.
+   Linux: 570–588 MB antes da #252 (Debian 13, Xvfb, DPR 1 e o `--disable-gpu`
+   dos testes, 2026-11-30); com o worker único e o canvas na escala da tela,
+   450–451 MB em duas rodadas; 451 × 1,15 ≈ 520.
    macOS: sem medida neste hunt ainda; o hunt mede e avisa em vez de inventar um
    número (a #252 mediu ~650 MB num Mac Retina com PDFs reais). */
-const CEILING_MB={linux:680,darwin:null};
+const CEILING_MB={linux:520,darwin:null};
 const BASELINE=process.env.SUMMA_MEMORY_BASELINE==='1';
 const SCREENS=40;
 const WIDTH=1440,HEIGHT=900;
