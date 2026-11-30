@@ -141,12 +141,11 @@ function normalizeLog(raw) {
 
 function normalizeItem(raw) {
   const source = isPlainObject(raw) ? raw : {};
-  const solution = textOf(source.solution, MAX_ATTEMPT);
   return {
     id: textOf(source.id, MAX_ID),
     question: textOf(source.question, MAX_QUESTION),
     attempt: textOf(source.attempt, MAX_ATTEMPT),
-    ...(solution ? {solution} : {}),
+    ...(typeof source.solution === 'string' && source.solution ? {solution: textOf(source.solution, MAX_ATTEMPT)} : {}),
     difficulty: textOf(source.difficulty, MAX_DIFFICULTY),
     errorKind: kindCore.kindTag(kindOf(source.errorKind)),
     ref: normalizeRef(source.ref),
@@ -281,8 +280,7 @@ function itemFromChecklist(one, at, today) {
     updatedAt: at,
     active: true,
   });
-  if (!item.question.trim()) return null;
-  return item;
+  return item.question.trim() ? item : null;
 }
 
 /* Sincroniza a agenda com o caderno: cria o que falta (vencendo hoje), marca o
