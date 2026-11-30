@@ -7,6 +7,7 @@ const {collectDraftResponse}=require('../../review-draft.cjs');
 const review=require('../../review.cjs');
 const {normalizeQuiz,normalizeQuizAnswer}=require('../cards/input.mjs');
 const quizCore=require('../generated/quizcard.core.js').default;
+const reviewCore=require('../generated/review.core.js').default;
 const livrosCore=require('../generated/livros.core.js').default;
 const {abrirIndiceTutor}=require('./tutor-leitura.cjs');
 
@@ -34,6 +35,11 @@ function trechoSecao(indice,inicio){
 function parseQuiz(text){
  const card=normalizeQuiz(JSON.parse(text.trim().replace(/^```(?:json)?\s*\n?/i,'').replace(/\n?```$/,'')));
  if(card.multiSelect)throw Error('quiz: single answer required');
+ const maxQuestion=Number(reviewCore.maxQuestion()),maxOption=Number(reviewCore.maxAttempt());
+ if(card.question.length>maxQuestion)throw Error(`quiz: question has ${card.question.length} characters; expected at most ${maxQuestion}`);
+ for(const {label} of card.options){
+  if(label.length>maxOption)throw Error(`quiz: option has ${label.length} characters; expected at most ${maxOption}`);
+ }
  return card;
 }
 

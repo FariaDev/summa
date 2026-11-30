@@ -12,10 +12,11 @@ import servicesHost from '../src/study-data/services.cjs';
 
 const quiz={question:'Como começa uma busca binária?',options:[{label:'No meio'},{label:'No fim'}],correctAnswer:'No meio'};
 class FakeQuizWorker extends EventEmitter{
+ constructor(card=quiz){super();this.card=card;}
  async request(_type,{message}){
   assert.match(JSON.parse(message).text,/Texto/);
   assert.doesNotMatch(message,/Gabarito/);
-  this.emit('event',{type:'message_end',message:{role:'assistant',content:[{type:'text',text:JSON.stringify(quiz)}]}});
+  this.emit('event',{type:'message_end',message:{role:'assistant',content:[{type:'text',text:JSON.stringify(this.card)}]}});
   this.emit('event',{type:'agent_settled'});
  }
  stop(){}
@@ -83,21 +84,40 @@ test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do li
  assert.equal(services.reviewToday().summary.due,1);
 });
 
-test('erro de geração não entrega pergunta nem grava no Caderno',async t=>{
+async function singleSection(t,worker){
  const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-quiz-')),id='a'.repeat(64),dir=path.join(runtime,'livros',id);
  t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
  await fs.mkdir(dir,{recursive:true});
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:1,titulo:'Livro',secoes:[],
   paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
  const handlers=new Map(),log=[];
- let attempts=0;
  const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
-  allowSender:()=>true,language:()=>'pt-BR',worker:()=>++attempts===1?new FakeFailedQuizWorker():new FakeQuizWorker(),
+  allowSender:()=>true,language:()=>'pt-BR',worker,
   reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
- assert.equal(await handlers.get('livros-quiz-abrir')({},id,1),null);
+ return {open:()=>handlers.get('livros-quiz-abrir')({},id,1),read:()=>review.readItems(runtime,'livro:'+id),log};
+}
+
+test('erro de geração não entrega pergunta nem grava no Caderno',async t=>{
+ let attempts=0;
+ const {open,read,log}=await singleSection(t,()=>++attempts===1?new FakeFailedQuizWorker():new FakeQuizWorker());
+ assert.equal(await open(),null);
  assert.deepEqual(log,['fixture: engine offline']);
- assert.deepEqual(review.readItems(runtime,'livro:'+id),[]);
- assert.equal((await handlers.get('livros-quiz-abrir')({},id,1))?.question,quiz.question);
+ assert.deepEqual(read(),[]);
+ assert.equal((await open())?.question,quiz.question);
  assert.equal(attempts,2);
+});
+
+test('quiz rejeita questão ou opção que não caberia no Caderno e tenta de novo',async t=>{
+ const question='Q'.repeat(400),label='A'.repeat(400);
+ const cards=[
+  {...quiz,question:question+'?'},
+  {...quiz,options:[quiz.options[0],{label:label+'!'}]},
+  {...quiz,question,options:[{label,value:'a'},quiz.options[1]],correctAnswer:'a'},
+ ];
+ const {open,read}=await singleSection(t,()=>new FakeQuizWorker(cards.shift()));
+ assert.equal(await open(),null);
+ assert.equal(await open(),null);
+ assert.deepEqual(await open(),{question,options:[label,quiz.options[1].label]});
+ assert.deepEqual(read(),[]);
 });
