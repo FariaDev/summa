@@ -83,6 +83,8 @@ await withArtifacts('quadro-perguntar-ui', async ctx => {
   await piece.waitForFunction(() => document.querySelector('[role="slider"]').getAttribute('aria-valuenow') === '4');
   console.log('quadro-perguntar-ui: PASS — o link mesa-peca: da resposta leva a peça ao passo 4.');
 
+  /* Teto de 50 pedidos por montagem: gasta o desta para provar que reabrir zera. */
+  for (let n = 0; n < 50; n += 1) await piece.getByRole('button', {name: 'Perguntar aqui'}).press('Enter');
   /* Peça parada (como a da matéria reaberta): o link monta de novo e leva ao passo. */
   await card.locator('[data-act="stop"]').evaluate(button => button.click());
   await page.locator('.activity-card[data-state="stopped"]').filter({hasText: arvore.title}).waitFor();
@@ -95,6 +97,9 @@ await withArtifacts('quadro-perguntar-ui', async ctx => {
   const reaberta = await (await card.locator('.activity-iframe').elementHandle()).contentFrame();
   await reaberta.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '7');
   console.log('quadro-perguntar-ui: PASS — o link de uma peça parada abre a peça no passo 7.');
+  await reaberta.getByRole('button', {name: 'Perguntar aqui'}).press('Enter');
+  await page.waitForFunction(() => /passo 7 de 29$/.test(document.querySelector('#piece-ask .piece-ask-chip')?.innerText || ''));
+  console.log('quadro-perguntar-ui: PASS — reabrir a peça zera o teto de pedidos.');
 
   /* Sem gesto do aluno a atividade não troca o chip: o pedido sai 6 s depois do
      último clique, quando a ativação do Chromium (5 s) já venceu. */

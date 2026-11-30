@@ -304,6 +304,7 @@ export function createActivityFrame(ctx) {
        snapshot velho. */
     ctl.initialized = false;
     ctl.messageCount = 0;
+    ctl.asks = 0;
     ctl.lastStateAt = 0;
     ctl.lastHeightAt = 0;
     ctl.lastErrorAt = 0;
