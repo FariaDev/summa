@@ -93,7 +93,8 @@ await withArtifacts('criar-peca-ui', async ctx => {
   await open.waitFor();
   assert.equal(await card.locator('iframe').count(), 0);
   await reviewShot(page, out, 'materia.png');
-  await open.click();
+  /* Tocável no próprio chat (#228): "Abrir no quadro" leva à Livre, coberto em quadro-abrir-ui.mjs. */
+  await card.locator('[data-act="open"]').click();
   await card.frameLocator('iframe').getByRole('heading', {name: tree.titulo}).waitFor();
   assert.equal(await card.evaluate(node => node.classList.contains('activity-fullscreen')), true);
   console.log('criar-peca-ui: PASS — abre na Livre, revisa com estado, recusa roteiros inválidos e abre pelo cartão na matéria.');
