@@ -56,6 +56,19 @@ test('separa antes da linha clicada, com as caixas e o recuo originais',()=>{
  assert.deepEqual(remapearPonto(lido(1),base,novos),lido(2));
 });
 
+test('mantém todos os fragmentos lidos quando um deles conserva a caixa original',()=>{
+ const linhas=[
+  {texto:'primeira',caixa:[20,40,140,30]},
+  {texto:'segunda',caixa:[20,60,60,10]},
+ ];
+ const original={...codigo,linhas,caixa:linhas[0].caixa};
+ const antes=[original,resto];
+ const depois=ajustarBlocos(antes,op('separar',[original],linhaDoCorte(original,65)));
+ assert.deepEqual(passos(depois),[1,2,3]);
+ assert.deepEqual(depois[0].caixa,original.caixa);
+ assert.deepEqual(remapearPonto(lido(1),antes,depois),lido(2));
+});
+
 test('separa pela ordem das linhas quando alturas diferentes invertem seus centros',()=>{
  const linhas=[
   {texto:'primeira',caixa:[20,40,140,8]},

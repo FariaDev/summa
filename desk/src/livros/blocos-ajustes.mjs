@@ -118,20 +118,22 @@ export function remapearPonto(ponto,antes,depois){
  const {pagina}=ponto;
  const origens=antes.filter(b=>b.pagina===pagina);
  const ancora=({tipo,caixa})=>JSON.stringify([tipo,caixa]);
- const antigas=new Set(origens.map(ancora));
- const exatos=new Map();
+ const porCaixa=new Map(origens.map(b=>[ancora(b),b]));
+ /** @type {Map<Linha,Bloco>} */
+ const porLinha=new Map();
+ for(const b of origens)for(const l of b.linhas||[])porLinha.set(l,b);
+ const preservados=new Set();
  const alterados=[];
+ let passo=0;
  for(const b of depois){
   if(b.pagina!==pagina)continue;
-  const chave=ancora(b);
-  if(antigas.has(chave))exatos.set(chave,Math.max(exatos.get(chave)||0,b.passo));
-  else alterados.push(b);
+  const origem=porLinha.get(b.linhas?.[0])||porCaixa.get(ancora(b));
+  if(!origem){alterados.push(b);continue;}
+  preservados.add(origem);
+  if(origem.passo<=ponto.passo)passo=Math.max(passo,b.passo);
  }
- let passo=0;
  for(const b of origens){
-  if(b.passo>ponto.passo)continue;
-  const exato=exatos.get(ancora(b));
-  if(exato!==undefined){passo=Math.max(passo,exato);continue;}
+  if(b.passo>ponto.passo||preservados.has(b))continue;
   for(const n of alterados){
    if(b.tipo===n.tipo&&intersecao(b.caixa,n.caixa)>.7*Math.min(area(b.caixa),area(n.caixa)))passo=Math.max(passo,n.passo);
   }
