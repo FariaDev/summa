@@ -62,3 +62,8 @@ def revisePiece.byKit(same: Bool, negative: Bool, step: Nat, total: Nat, inputs:
 
 def revisePiece(oldKit: String, newKit: String, negative: Bool, step: Nat, total: Nat, inputs: List<&2, QuadroInput>, names: List<&2, String>) -> QuadroRevision:
   revisePiece.byKit(String.eq(oldKit, newKit), negative, step, total, inputs, names)
+
+# Lei 3 de #227: o passo do "Perguntar aqui" é o passo pintado quando o botão
+# foi apertado, limitado à gravação; nunca o seguinte.
+def askStep(painted: Nat, total: Nat) -> Nat:
+  clampStep(False{}, painted, total)

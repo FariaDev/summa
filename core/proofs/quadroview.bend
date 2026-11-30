@@ -39,3 +39,15 @@ def Laws.quadro_revision_limits_state():
 
 def Laws.quadro_revision_different_kit(negative, step, total, inputs, names):
   {==}
+
+def Laws.quadro_ask_painted_step(painted, total):
+  {==}
+
+def Laws.quadro_ask_keeps_step():
+  {==}
+
+def Laws.quadro_ask_last_step():
+  {==}
+
+def Laws.quadro_ask_caps_stale_step():
+  {==}
