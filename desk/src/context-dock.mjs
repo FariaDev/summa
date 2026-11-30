@@ -28,7 +28,7 @@ const NOTE_CAPTURE='context.captureNote';
 let ui=null;
 /** @type {ReturnType<typeof createContextNotice> | undefined} */
 let notice;
-const exams=createExamContextNotice({paint:paintNotices,openNotebook:()=>{
+const exams=createExamContextNotice({paint:paintNotices,close:closeContextDock,openNotebook:()=>{
  closeContextDock({restoreFocus:true});
  setChatFull(false);
  void openReviewToday();

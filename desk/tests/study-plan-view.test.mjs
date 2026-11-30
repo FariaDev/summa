@@ -33,7 +33,8 @@ function harness(count) {
   const root = new PlanNode('div');
   const context = vm.createContext({document: {createElement: tag => new PlanNode(tag)},
     plan: {...plan, studyPlanSnapshot: () => current, setStudyPlan: next => { current = next; }},
-    pageRefs: () => [], icon: () => '', t: key => key, save() {}, CSS: {escape: id => id}});
+    pageRefs: () => [], icon: () => '', t: key => key, save() {}, CSS: {escape: id => id},
+    isoOfDay: () => '2027-05-01', localDayOf: () => 0});
   vm.runInContext(`${source}\npop = root; renderPop();`, Object.assign(context, {root}));
   return {root, move: (action, id) => vm.runInContext(`moveOrRemove('${action}', '${id}')`, context)};
 }
