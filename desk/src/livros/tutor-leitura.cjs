@@ -40,12 +40,13 @@ function criarLeituraTutor({runtime,tentativas=()=>0}){
   if(!Number.isSafeInteger(pagina)||pagina<1||pagina>indice.paginas)return {...base,motivo:'pagina'};
   const ponto={$:'Ponto',...leuAte};
   if(!core.podeLer(pagina,ponto,false,false))return {...base,motivo:'adiantada'};
+  const lidos=indice.blocos.filter(b=>b.pagina===pagina&&(pagina<leuAte.pagina||b.passo<=leuAte.passo));
   if(indice.paginasRespostas.includes(pagina)){
-   const autorizadas=Object.entries(indice.respostas||{}).filter(([exercicioId,b])=>b?.pagina===pagina&&
-    (pagina<leuAte.pagina||b.passo<=leuAte.passo)&&core.podeLerResposta(pagina,ponto,tentativas(id,exercicioId)));
-   return autorizadas.length?{...base,texto:autorizadas.map(([,b])=>b.texto).join('\n\n')}:{...base,motivo:'resposta'};
+   const texto=lidos.filter(b=>b.respostaPara&&core.podeLerResposta(pagina,ponto,tentativas(id,b.respostaPara)))
+    .map(b=>b.texto).filter(Boolean).join('\n\n');
+   return texto?{...base,texto}:{...base,motivo:'resposta'};
   }
-  const texto=indice.blocos.filter(b=>b.pagina===pagina&&(pagina<leuAte.pagina||b.passo<=leuAte.passo)).map(b=>b.texto).filter(Boolean).join('\n\n');
+  const texto=lidos.map(b=>b.texto).filter(Boolean).join('\n\n');
   return {...base,texto};
  };
 }

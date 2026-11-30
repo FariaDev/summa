@@ -38,7 +38,8 @@ async function fixture(t){
  }
  blocos.push({pagina:2,passo:5,tipo:'exercicio',exercicio:'1.1',exercicioId:'2:5',texto:'1.1 Outra pergunta?'});
  ligacoes['2:5']={pagina:3,passo:5,texto:'1.1 Outra resposta.'};
- await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:4,paginasRespostas:[3],titulo:'Métodos',secoes:[],respostas:ligacoes,blocos}));
+ const apendice=Object.entries(ligacoes).map(([respostaPara,b])=>({...b,respostaPara}));
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:4,paginasRespostas:[3],titulo:'Métodos',secoes:[],respostas:ligacoes,blocos:[...blocos,...apendice]}));
  await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify({leuAte:{pagina:3,passo:5}}));
  const respostasFake=[],pedidos=[];
  function fakeWorker({systemPrompt}){
@@ -130,7 +131,7 @@ test('Caderno cheio não impede guardar o cartão nem altera o arquivo',async t=
 test('Caderno e agenda distinguem exercícios da mesma página com enunciados iguais',async t=>{
  const {call,runtime,key,dir,respostasFake}=await fixture(t);
  const file=path.join(dir,'indice.json'),indice=JSON.parse(await fs.readFile(file,'utf8'));
- indice.blocos.at(-1).texto=indice.blocos[0].texto;
+ indice.blocos.find(bloco=>bloco.exercicioId==='2:5').texto=indice.blocos[0].texto;
  await fs.writeFile(file,JSON.stringify(indice));
  respostasFake.push({correct:false,text:'Tente de novo.'},{correct:false,text:'Tente de novo.'});
  await call('1.1','conferir','Primeira tentativa');

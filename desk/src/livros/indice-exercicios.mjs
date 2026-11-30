@@ -31,5 +31,10 @@ export function identificarExercicios(paginas,marcadas) {
    }
   }
  });
- return new Map(questoes.map(bloco=>[bloco,respostas.get(bloco.exercicio)?.shift()]).filter(([,resposta])=>resposta));
+ const ligacoes=new Map();
+ for(const bloco of questoes){
+  const resposta=respostas.get(bloco.exercicio)?.shift();
+  if(resposta)ligacoes.set(bloco,resposta);
+ }
+ return ligacoes;
 }
