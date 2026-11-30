@@ -206,10 +206,7 @@ export class PdfPanel {
   iconize(this.el);
   this.el.addEventListener('pointerdown',()=>rememberPdfReader(this));
   $('#pdf-grid').append(this.el);this.q=s=>this.el.querySelector(s);
-  this.q('.pdf-find input').addEventListener('input',event=>{
-   const input=/** @type {HTMLInputElement} */ (event.currentTarget);
-   if(!input.value.trim())this.clearFind();
-  });
+  this.q('.pdf-find input').addEventListener('input',()=>this.clearFind());
   /* Seletor de material (#74): o `<select>` continua sendo o valor e o nome
      acessível; clique/teclado nele abrem a busca e os grupos por subpasta. */
   this.materialPicker=createMaterialPicker({
@@ -690,7 +687,13 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   renderInto(el,pdfView.findCountLabel(chrome));
  }
  refreshFind(){for(const el of this.pageEls)if(el.dataset.rendered)delete el.dataset.rendered;this.renderVisible();}
- clearFind(){this._findRevision++;this.findTerm='';this.findPages=[];this.findTotal=0;this.refreshFind();this.updateFindCount();}
+ clearFind(){
+  this._findRevision++;
+  if(!this.findTerm)return;
+  this.findTerm='';this.findPages=[];this.findTotal=0;
+  for(const mark of this.el.querySelectorAll('.pdf-hl'))mark.replaceWith(mark.textContent??'');
+  this.updateFindCount();
+ }
  // Cada `span` do textLayer vira texto + `.pdf-hl` no núcleo; aqui só entra a
  // dobra (mesma largura) e o recorte dos spans que contêm o termo.
  highlightLayer(layer){
