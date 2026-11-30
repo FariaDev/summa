@@ -34,6 +34,16 @@ test('juntar passos não consecutivos não cobre de novo um bloco lido entre ele
  assert.deepEqual(remapearPonto(lido(3),base,novos),lido(2));
 });
 
+test('a figura lida não revela a figura menor dentro dela após uma correção',()=>{
+ const grande={...bloco(1,'figura',40),caixa:[20,40,140,30]};
+ const pequena={...bloco(3,'figura',50),caixa:[30,50,40,10]};
+ const antes=[grande,nota,pequena];
+ const depois=ajustarBlocos(antes,op('tirar',[nota]));
+ assert.deepEqual(passos(depois),[1,2]);
+ assert.deepEqual(remapearPonto(lido(1),antes,depois),lido(1));
+ assert.deepEqual(remapearPonto(lido(1),antes,ajustarBlocos(antes,op('tirar',[grande]))),lido(0));
+});
+
 test('separa antes da linha clicada, com as caixas e o recuo originais',()=>{
  assert.equal(linhaDoCorte(codigo,45),undefined);
  assert.equal(linhaDoCorte(nota,75),undefined);

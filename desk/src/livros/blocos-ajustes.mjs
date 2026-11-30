@@ -116,11 +116,23 @@ export function indiceCorrigido(indice){
  */
 export function remapearPonto(ponto,antes,depois){
  const {pagina}=ponto;
- const destinos=depois.filter(b=>b.pagina===pagina);
+ const origens=antes.filter(b=>b.pagina===pagina);
+ const ancora=({tipo,caixa})=>JSON.stringify([tipo,caixa]);
+ const antigas=new Set(origens.map(ancora));
+ const exatos=new Map();
+ const alterados=[];
+ for(const b of depois){
+  if(b.pagina!==pagina)continue;
+  const chave=ancora(b);
+  if(antigas.has(chave))exatos.set(chave,Math.max(exatos.get(chave)||0,b.passo));
+  else alterados.push(b);
+ }
  let passo=0;
- for(const b of antes){
-  if(b.pagina!==pagina||b.passo>ponto.passo)continue;
-  for(const n of destinos){
+ for(const b of origens){
+  if(b.passo>ponto.passo)continue;
+  const exato=exatos.get(ancora(b));
+  if(exato!==undefined){passo=Math.max(passo,exato);continue;}
+  for(const n of alterados){
    if(b.tipo===n.tipo&&intersecao(b.caixa,n.caixa)>.7*Math.min(area(b.caixa),area(n.caixa)))passo=Math.max(passo,n.passo);
   }
  }
