@@ -78,8 +78,11 @@ function paintTrigger() {
   menu.hidden = !planAvailable();
   const cur = plan.studyPlanSnapshot();
   const now = cur.tasks.find((task) => task.id === plan.currentTaskId(cur));
-  const label = menu.querySelector('.study-plan-now');
-  if (label) label.textContent = now ? ` ${t('plan.now', {text: now.text})}` : '';
+  const trigger = menu.querySelector('.study-plan-trigger');
+  const label = trigger?.querySelector('.study-plan-now');
+  const nowText = now ? t('plan.now', {text: now.text}) : '';
+  if (label) label.textContent = nowText ? ` ${nowText}` : '';
+  trigger?.setAttribute('data-tip', nowText || t('plan.title'));
 }
 
 /**
