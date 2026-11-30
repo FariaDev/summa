@@ -142,3 +142,14 @@ test('Caderno e agenda distinguem exercícios da mesma página com enunciados ig
  review.reviewSave(runtime,{courseId:key,mode:'edit',key:primeiro,item:{...primeiro,solution:'Editada'}});
  assert.deepEqual(review.readItems(runtime,key).map(item=>item.solution),[segundo.solution,'Editada']);
 });
+
+test('aceita dicas e retorno para um gabarito simbólico sem deixar escapar o símbolo',async t=>{
+ const {call,dir,respostasFake,pedidos}=await fixture(t);
+ const file=path.join(dir,'indice.json'),indice=JSON.parse(await fs.readFile(file,'utf8'));
+ indice.respostas['2:1'].texto='1.1 ∅';
+ await fs.writeFile(file,JSON.stringify(indice));
+ respostasFake.push({text:'Escreva ∅.'},{text:'Conte os elementos.'},{correct:true,text:'Certo.'});
+ assert.deepEqual((await call('1.1','dica')).card.hints,['Conte os elementos.']);
+ assert.equal(pedidos.length,2);
+ assert.equal((await call('1.1','conferir','{}')).card.attempts[0].feedback,'Certo.');
+});

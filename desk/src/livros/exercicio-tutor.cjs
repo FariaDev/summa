@@ -24,7 +24,9 @@ function lerRetorno(raw,conferir){
  * @example await pedirAoTutorExercicio({runtime,worker,signal,idioma,dicas,contexto});
  */
 async function pedirAoTutorExercicio({runtime,worker,signal,idioma,dicas,contexto}){
- const conferir=contexto.attempt!==undefined,resposta=normalizar(contexto.answer);
+ const conferir=contexto.attempt!==undefined;
+ const comparar=normalizar(contexto.answer)?normalizar:texto=>texto.normalize('NFC').trim();
+ const resposta=comparar(contexto.answer);
  const cwd=fs.mkdtempSync(path.join(runtime,'.livros-exercicio-'));
  try{
   for(let pedido=0;pedido<(conferir?1:3);pedido++){
@@ -32,8 +34,9 @@ async function pedirAoTutorExercicio({runtime,worker,signal,idioma,dicas,context
    const retorno=await collectDraftResponse({bridge,context:{action:conferir?'check':'hint',...contexto,
     ...(pedido?{rejected:'Previous hint contained the answer. Give a different clue without it.'}:{})},
     signal,parse:raw=>lerRetorno(raw,conferir)});
-   if(conferir)return {...retorno,text:resposta&&core.aceitaDica(0,normalizar(retorno.text),resposta)?retorno.text:''};
-   if(resposta&&core.aceitaDica(dicas,normalizar(retorno.text),resposta))return retorno;
+   const aceita=core.aceitaDica(conferir?0:dicas,comparar(retorno.text),resposta);
+   if(conferir)return {...retorno,text:aceita?retorno.text:''};
+   if(aceita)return retorno;
   }
   return null;
  }finally{fs.rmSync(cwd,{recursive:true,force:true});}
