@@ -89,7 +89,7 @@ await withArtifacts('sidechat-anexos',async ctx=>{
  await page.waitForSelector('#sidechat-attachments .attachment img',{timeout:10000});
  assert.equal(await page.locator('#sidechat-attachments .attachment').count(),1);
  assert.equal(await page.locator('#attachments .attachment').count(),0,'a bandeja do tutor não recebeu nada');
- const imageBox=await page.locator('#sidechat-attachments .attachment img').evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,remove:!!el.parentElement.querySelector('.attachment-remove')}));
+ const imageBox=await page.locator('#sidechat-attachments .attachment img').evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,remove:!!el.closest('.attachment')?.querySelector('.attachment-remove')}));
  assert.deepEqual(imageBox,{width:54,height:54,remove:true},'miniatura de 54px e ×, como no tutor');
 
  /* ---- 4. A página do Ambitus vai ao TUTOR, mesmo com o lateral aberto ---- */
@@ -128,7 +128,7 @@ await withArtifacts('sidechat-anexos',async ctx=>{
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'sidechat-prompt','e com foco, pronto para a pergunta');
  await page.waitForSelector('#sidechat-attachments .notebook-card img.notebook-thumb',{timeout:10000});
  assert.equal(await card.locator('img.notebook-thumb').getAttribute('src'),thumb,'a miniatura é o PNG que veio do lado do main');
- const cardBox=await card.locator('img.notebook-thumb').evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,remove:!!el.parentElement.querySelector('.attachment-remove')}));
+ const cardBox=await card.locator('img.notebook-thumb').evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,remove:!!el.closest('.attachment')?.querySelector('.attachment-remove')}));
  assert.deepEqual(cardBox,{width:54,height:54,remove:true},'a página ocupa o mesmo quadrado das outras imagens, com o mesmo ×');
  fs.mkdirSync(shots,{recursive:true});
  await page.screenshot({path:path.join(shots,'bandeja-lateral.png')});

@@ -283,13 +283,14 @@
     <div class="dialog-actions"><button value="cancel" autofocus data-i18n="common.cancel">Cancelar</button><button value="ok" class="primary" data-i18n="link.confirm.open">Abrir</button></div>
   </form>
 </dialog>
-<dialog id="image-dialog">
+<dialog id="image-dialog" aria-labelledby="image-title">
   <form method="dialog">
     <div class="help-head">
       <h2 id="image-title" data-i18n="dialogs.image.fallback">Imagem</h2>
       <button value="cancel" class="icon-btn dialog-close" aria-label="Fechar a imagem" data-i18n-attr="aria-label=dialogs.image.close">×</button>
     </div>
     <div class="image-body"><div class="image-frame"><img id="image-preview" alt="Visualização da imagem" data-i18n-attr="alt=dialogs.image.alt"></div></div>
+    <div class="image-copy-status" role="status"></div>
     <div class="dialog-actions">
       <button type="button" id="image-copy" data-i18n="common.copy">Copiar</button>
       <button type="button" id="image-open" data-i18n="dialogs.image.openPreview">Abrir no Preview</button>

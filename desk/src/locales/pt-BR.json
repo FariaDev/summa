@@ -124,6 +124,7 @@
   "annot.useQuoteTitle": "Trazer o trecho selecionado no leitor",
   "attach.alt": "Anexo: {name}",
   "attach.altImage": "Imagem anexada",
+  "attach.preview": "Abrir prévia: {image}",
   "attach.imageFallbackName": "imagem",
   "attach.imageWord": "imagem",
   "attach.noVision": "Este modelo não aceita imagens; escolha um modelo com visão.",

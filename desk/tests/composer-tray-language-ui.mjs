@@ -133,6 +133,19 @@ await withArtifacts('composer-tray-language', async (ctx) => {
     'foco volta ao mesmo botão remover do chip ao fechar Configurações após troca',
   );
 
+  const preview = page.getByRole('button', {name: 'Open preview: Attachment: diagram.png'});
+  await preview.focus();
+  await page.evaluate(async () => {
+    const {setUiLanguage} = await import('./src/ui-text.mjs');
+    await setUiLanguage('pt-BR');
+  });
+  const ptPreview = page.getByRole('button', {name: 'Abrir prévia: Anexo: diagram.png'});
+  assert.equal(await ptPreview.and(page.locator(':focus')).count(), 1, 'troca o rótulo da prévia sem perder o foco');
+  await page.keyboard.press('Enter');
+  await page.getByRole('dialog', {name: 'Imagem', exact: true}).waitFor({timeout: 5000});
+  await page.keyboard.press('Escape');
+  assert.equal(await ptPreview.and(page.locator(':focus')).count(), 1, 'Esc devolve o foco ao botão atualizado');
+
   /* O clique no × continua removendo o anexo depois da troca de idioma. */
   await page.locator('#attachments .attachment[data-key="pdf-0"] .attachment-remove').click();
   await page.waitForFunction(

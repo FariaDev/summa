@@ -124,6 +124,7 @@
   "annot.useQuoteTitle": "Bring in the excerpt selected in the reader",
   "attach.alt": "Attachment: {name}",
   "attach.altImage": "Attached image",
+  "attach.preview": "Open preview: {image}",
   "attach.imageFallbackName": "image",
   "attach.imageWord": "image",
   "attach.noVision": "This model doesn't accept images; choose a model with vision.",
