@@ -75,14 +75,24 @@ await withArtifacts('mini-mode',async ctx=>{
  assert.equal(await item.count(),1,'a paleta de comandos tem a ação');
  /* A própria paleta liga o modo (é a terceira porta de entrada). */
  await page.waitForTimeout(250);// espera fixa: o filtro da paleta tem debounce
+ await win.evaluate(bw=>{
+  const setBounds=bw.setBounds;
+  bw.setBounds=(...args)=>{
+   bw.setBounds=setBounds;
+   bw.requestedMiniBounds=args[0];
+   return setBounds.apply(bw,args);
+  };
+ });
  await page.keyboard.press('Enter');
  await waitMini(true);
 
  /* ---- 2. Como fica: 360×480 no canto, por cima, sem o cabeçalho da Mesa ---- */
- /* O host testa a margem exata. No macOS o frame nativo pode deslocar a
-    janela na vertical (#1), mas ela deve ficar no canto sem tocar a borda. */
- const ySlack=process.platform==='darwin'?MARGIN/2:0;
- await pollUntil(()=>boundsOf(win),b=>sameBounds({...b,y:corner.y},corner)&&Math.abs(b.y-corner.y)<=ySlack,{timeout:10000,interval:100,what:`o modo mini assentar no canto ${JSON.stringify(corner)} (folga vertical: ${ySlack} px)`});
+ const native=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,corner),{timeout:10000,interval:100,onTimeout:'return'});
+ if(!sameBounds(native,corner)){
+  const requested=await win.evaluate(bw=>bw.requestedMiniBounds??null);
+  const currentWorkArea=await windowWorkArea(ctx.app,page);
+  assert.deepEqual(native,corner,`modo mini: frame pedido ${JSON.stringify(requested)}, leitura nativa ${JSON.stringify(native)}, área útil ${JSON.stringify(currentWorkArea)} (área inicial ${JSON.stringify(work)})`);
+ }
  assert.equal(await win.evaluate(bw=>bw.isAlwaysOnTop()),true,'sempre por cima, ligado por padrão');
  assert.deepEqual(await win.evaluate(bw=>bw.getMinimumSize()),[300,360],'o mínimo de 900×650 da Mesa cai no mini');
  assert.equal(await page.evaluate(()=>document.body.classList.contains('chat-full')),true,'o mini aproveita a tela inteira do chat');
