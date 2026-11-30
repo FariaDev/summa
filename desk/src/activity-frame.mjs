@@ -11,7 +11,7 @@ import {HEIGHT_RESERVED,MAX_ATTEMPT_BYTES,MAX_STATE_BYTES,MAX_STATE_ENVELOPE_BYT
 /**
  * Cria as funções deste grupo sobre o contexto compartilhado do host.
  * @param {Record<string, any>} ctx estado e funções do `createActivityHost` (getters preguiçosos)
- * @returns {{stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot}}
+ * @returns {{stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot, gotoPiece}}
  * @example Object.assign(ctx,createActivityFrame(ctx));
  */
 export function createActivityFrame(ctx) {
@@ -163,6 +163,11 @@ export function createActivityFrame(ctx) {
       openLink(ctl, message);
       return;
     }
+    /* "Perguntar aqui" (#227): o chip leva o id da peça; o envio é do aluno. */
+    if (message.type === 'ask') {
+      askFromPiece(ctl, message.payload);
+      return;
+    }
     if (message.type === 'pointer') {
       ctl.card.classList.toggle('activity-hover', message.payload.inside);
       return;
@@ -223,6 +228,7 @@ export function createActivityFrame(ctx) {
       }
       /* Tokens completos do tema e do acento (#42), no nome do MCP Apps. */
       postRaw(ctl, ctx.hostContext());
+      deliverPendingGoto(ctl);
       return;
     }
     if (message.type === 'height') {
@@ -354,5 +360,31 @@ export function createActivityFrame(ctx) {
     stopFrame(ctl);
     ctx.host.cards.delete(call);
   }
-  return {stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot};
+  /* Link `mesa-peca:` da resposta do tutor (#227): na Livre a aba da peça abre
+     e recebe o passo quando ficar pronta; na matéria vai o cartão do chat. */
+  function gotoPiece({pecaId, passo}) {
+    const cards = [...ctx.host.cards.values()].filter((ctl) => ctl.item?.id === pecaId);
+    if (!cards.length) return false;
+    const inQuadro = (ctl) => Boolean(ctl.card?.closest?.('[data-quadro-piece]'));
+    if (ctx.host.scope?.courseId === 'mesa-free' && cards[0].item.pieceCallId) {
+      window.dispatchEvent(new CustomEvent('quadro-open-piece', {detail: cards[0].item}));
+    }
+    ctx.host.pendingGoto = {pecaId, passo, at: ctx.now()};
+    const ready = cards.filter((ctl) => ctl.card?.isConnected && ctl.card.dataset.state === 'ready');
+    const target = ready.find(inQuadro) || ready.at(-1);
+    if (target) deliverPendingGoto(target);
+    (target || cards.find(inQuadro) || cards.at(-1)).card?.scrollIntoView?.({block: 'nearest'});
+    return true;
+  }
+  function askFromPiece(ctl, payload) {
+    if (typeof ctx.ask === 'function') ctx.ask({...payload, pecaId: ctl.item.id});
+  }
+  function deliverPendingGoto(ctl) {
+    const pending = ctx.host.pendingGoto;
+    if (!pending || pending.pecaId !== ctl.item?.id) return;
+    if (ctx.now() - pending.at > 10000) { ctx.host.pendingGoto = null; return; }
+    ctx.host.pendingGoto = null;
+    postRaw(ctl, {jsonrpc: '2.0', method: 'mesa/notifications/goto', params: {passo: pending.passo}});
+  }
+  return {stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot, gotoPiece};
 }

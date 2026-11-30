@@ -46,6 +46,7 @@ import {appendCourseRow,relabelCourseRows,clearEndDay,renderAboutLead,renderCour
 import {initToolNotices,noticesOpened} from './tool-notices.mjs';
 import * as slash from './composer/slash.mjs';
 import * as mentions from './composer/mentions.mjs';
+import {setPieceAsk} from './composer/piece-ask.mjs';
 import * as queue from './queue/queue.mjs';
 import {toggleDensity} from './settings/density.mjs';
 import {openEditor as openShortcuts} from './keys.mjs';
@@ -633,7 +634,7 @@ mountFreeStudyBoot({window, state:S, toast});
 window.addEventListener('desk-reader-sheet',event=>{
  if(event.detail?.action==='tutor')openTutorPdf(event.detail.seed);
 });
-mountActivityBoot({composer:()=>$('#prompt'),getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
+mountActivityBoot({composer:()=>$('#prompt'),ask:setPieceAsk,getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
 /* Fila de mensagens + steer da Mesa (feature que veio da Conversa, aposentada na #50, sobre o núcleo
    `core/composerview.bend`): ⏎ ocupado enfileira, ⌘/Ctrl+⏎ interrompe e envia. */
 queue.init();

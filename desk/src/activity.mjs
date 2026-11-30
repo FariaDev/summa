@@ -45,11 +45,12 @@ import {watchActivityColumn} from './activity-column.mjs';
 /* API pública de sempre: os limites e a URL moram em activity-messages.mjs. */
 export {ACTIVITY_SCHEME, MAX_STATE_BYTES, MAX_ATTEMPT_BYTES, MAX_STATE_ENVELOPE_BYTES, HEIGHT_MIN, HEIGHT_MAX, HEIGHT_RESERVED, READY_TIMEOUT_MS, buildActivityUrl} from './activity-messages.mjs';
 
-/** @param {{doc?: any, api?: any, composer?: any, getScope?: any, maxMounted?: number, readyTimeoutMs?: any, now?: any}} [options] */
+/** @param {{doc?: any, api?: any, composer?: any, ask?: any, getScope?: any, maxMounted?: number, readyTimeoutMs?: any, now?: any}} [options] */
 export function createActivityHost({
   doc = document,
   api = null,
   composer = null,
+  ask = null,
   getScope = null,
   maxMounted = 3,
   readyTimeoutMs = READY_TIMEOUT_MS,
@@ -70,6 +71,7 @@ export function createActivityHost({
      daqui por getters, lidos só quando as funções rodam. */
   const ctx = {
     get composerElement() { return composerElement; },
+    get ask() { return ask; },
     get currentAccent() { return currentAccent; },
     get currentTheme() { return currentTheme; },
     get desk() { return desk; },
@@ -84,7 +86,8 @@ export function createActivityHost({
   };
   Object.assign(ctx, createActivityCardDom(ctx));
   Object.assign(ctx, createActivityFrame(ctx));
-  const {element, renderCard, factLines, onEscape, stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot} = ctx;
+  const {element, renderCard, factLines, onEscape, stopFrame, flushState, postRaw, post, onMessage, mount, releasePieceSlot, gotoPiece} = ctx;
+  const onGotoPiece = (event) => { if (event?.detail) gotoPiece(event.detail); };
 
   async function refreshScope() {
     host.scope = null;
@@ -376,6 +379,7 @@ export function createActivityHost({
     }
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('message', onMessage);
+      window.addEventListener('quadro-goto-piece', onGotoPiece);
     }
     if (typeof doc.body === 'object' && doc.body && typeof MutationObserver === 'function') {
       observer = new MutationObserver((mutations) => {
@@ -457,6 +461,7 @@ export function createActivityHost({
     }
     if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
       window.removeEventListener('message', onMessage);
+      window.removeEventListener('quadro-goto-piece', onGotoPiece);
     }
     for (const ctl of [...host.cards.values()]) {
       flushState(ctl);

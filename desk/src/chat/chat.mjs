@@ -8,6 +8,7 @@ import {createWorkLogView} from '../worklog/worklog-view.mjs';
 import {installAssetListeners} from './chat-assets.mjs';
 import {clearAttachments,installAttachmentListeners} from './chat-attachments.mjs';
 import {mentionIds,clearMentions} from '../composer/mentions.mjs';
+import {pieceAskPayload,clearPieceAsk} from '../composer/piece-ask.mjs';
 import {tutorNotebooksSnapshot,releaseTutorNotebooks,tutorNotebookFind} from '../tutor/tutor-notebooks.mjs';
 import {notebookPageImages} from '../notebook-send.mjs';
 import {installQuoteListeners} from './chat-quote.mjs';
@@ -293,6 +294,8 @@ let sendAttempt=null;
 export async function send(text,images,options={}){
  /* Menções `@` (#53): a fila leva as do momento do enqueue; o composer, as dos chips agora. */
  const mentionList=Array.isArray(options.mentions)?options.mentions:(images===undefined?mentionIds():[]);
+ /* Chip do Quadro (#227): a fila leva o do enqueue; o composer, o de agora. */
+ const pieceAsk=options.pieceAsk!==undefined?options.pieceAsk:(images===undefined?pieceAskPayload():null);
  /* Steer só existe onde o motor oferece (capabilities.steer). Sem ele, ocupado
     é recusado: quem enfileira é o `queue.mjs`/o `#prompt` do main — a Mesa
     nunca finge interromper e reenviar. */
@@ -340,9 +343,9 @@ export async function send(text,images,options={}){
   /* A fala do aluno termina aqui: entra na fonte da busca (#122). */
   addChatSearchEntry({text,el:userMessage});
   if(fromComposer&&$('#prompt').value===text)$('#prompt').value='';
-  const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,attemptId},{text,image:attachedImages.length>0});
+  const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,...(pieceAsk?{pieceAsk}:{}),attemptId},{text,image:attachedImages.length>0});
   if(result?.sent===false){knownNotSent=result.retryable===true;throw Error(result.error||uiMessage('send.refused'));}
-  if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);}
+  if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);if(pieceAsk)clearPieceAsk();}
   /* `streaming` só libera o composer quando o Pi DISSE que não está no turno.
      Estado desconhecido (a leitura falhou depois do aceite) NÃO é envio falho:
      o item sai da fila e o aviso aparece — quem fecha o turno, nesse caso, são

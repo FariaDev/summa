@@ -66,9 +66,25 @@ function parseRpc(data) {
   }
   if (data.method === 'notifications/message') return {type: 'log', payload: params};
   if (data.method === 'mesa/notifications/pointer') return {type: 'pointer', payload: {inside: params.inside === true}};
+  if (data.method === 'mesa/notifications/ask') {
+    const ask = parseAsk(params);
+    return ask ? {type: 'ask', payload: ask} : null;
+  }
   /* O quadro só pode pedir para SAIR da tela cheia (Esc com o foco dentro). */
   if (data.method === 'ui/request-display-mode') return params.mode === 'inline' ? {type: 'inline', payload: null, id: typeof data.id === 'string' || typeof data.id === 'number' ? data.id : null} : null;
   return null;
+}
+/* "Perguntar aqui" da peça (#227): `{rotulo, linhas, passo, ramo?}`, só texto
+   curto; o host monta o chip e nunca envia sozinho. */
+const ASK_MAX_LINES = 12;
+const ASK_MAX_TEXT = 600;
+function parseAsk(params) {
+  const shortText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
+  const {rotulo, linhas, passo} = params;
+  if (!shortText(rotulo, 160) || !Number.isSafeInteger(passo) || passo < 1) return null;
+  if (!Array.isArray(linhas) || !linhas.length || linhas.length > ASK_MAX_LINES) return null;
+  if (!linhas.every((row) => Array.isArray(row) && row.length === 2 && shortText(row[0], 40) && shortText(row[1], ASK_MAX_TEXT))) return null;
+  return {rotulo, linhas: linhas.map(([name, value]) => [name, value]), passo, ramo: params.ramo === true};
 }
 function jsonSize(value) {
   try {

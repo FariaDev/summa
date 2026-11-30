@@ -22,6 +22,7 @@ export const PIECE_DESCRIPTION = [
   'O roteiro roda de forma síncrona e determinística, com Math.random e Date fixos. Erros, divergência entre gravações, linhas fora do código ou mais de 400 passos impedem a publicação. Use ver_peca para inspecionar avisos, quadros-chave e testar outras entradas sem publicar.',
   'Para facilitar a leitura: até 120 passos, notas de até 110 caracteres, vetor de até 11 células, árvore de até 6 níveis e 10 nós lado a lado, pilha de até 7 chamadas com 24 caracteres por item.',
   'A peça abre no Quadro da Livre ou aparece no chat da matéria. Para revisar no lugar, use o pecaId retornado e envie a peça completa. Não anuncie nem repita a peça, ela já está na tela.',
+  'Quando a mensagem do aluno traz [Peça na Mesa: <pecaId> · passo N], ele perguntou sobre aquele passo; as linhas seguintes são o que ele viu. Para apontar um passo na resposta, escreva [passo N](mesa-peca:<pecaId>?passo=N): o link vira um botão que abre a peça naquele passo. Num “E se…”, responda com ver_peca e entradas novas, sem revisar a peça do aluno.',
 ].join('\n');
 
 export const VIEW_PIECE_FIELDS = {
