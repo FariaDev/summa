@@ -1,5 +1,4 @@
 // @ts-check
-const path=require('node:path');
 const free=require('./free-workspaces.cjs');
 const materialPdf=require('./material-pdf.cjs');
 const courseMaterials=require('./src/study-data/course-materials.cjs');
@@ -43,7 +42,7 @@ function registerFreeHost({ipcMain,dialog,win,runtime,courses,courseId,session,f
    if(picked.canceled||!picked.filePaths[0])return {cancelled:true};
    free.assertScope(runtime,scope);
    if(!isFree()||freeSessionId()!==record.id)throw Error(message('err.free.changedImport'));
-   const imported=free.importPdf(runtime,record.id,{sourcePath:picked.filePaths[0],name:path.basename(picked.filePaths[0])});
+   const imported=free.importPdf(runtime,record.id,{sourcePath:picked.filePaths[0]});
    focusFreeMaterial(imported.material);
    persist();
    return {cancelled:false};

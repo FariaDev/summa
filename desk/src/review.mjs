@@ -14,7 +14,8 @@ import {reviewPrompt} from './review-prompts.mjs';
 import {showProposal,silenceProposal,finishProposal} from './review-proposal.mjs';
 import {toNat} from './bend-nat.mjs';
 import {abrirLivroDoCaderno} from './livros-estante.mjs';
-import {coreRef,entryOf} from './review-entry.mjs';
+import {coreRef,coreItem,coreItemPlain,entryOf} from './review-entry.mjs';
+import {createNotebookNotes,draftNoteQuestion} from './notebook-notes.mjs';
 import {composerField} from './composer/composer-field.mjs';
 
 /* ---------------------------------------------------------------------------
@@ -37,6 +38,12 @@ import {composerField} from './composer/composer-field.mjs';
 const MAX_PROMPT_CHARS = 4000;
 
 const dialogOf=()=>$('#review-dialog');
+const notebook=createNotebookNotes({
+ course:()=>S.workspace?.kind==='course'?S.currentCourseId:'',
+ api:window.desk,error:toast,ask:draftNoteQuestion,
+ review:note=>openReviewDialog({item:{question:note.title},
+  ref:{name:note.displayPath,path:'note:'+note.rel,page:1}}),
+});
 
 function baseName(path){return String(path||'').split(/[/\\]/).pop()||'';}
 
@@ -50,28 +57,6 @@ function openRefOf(){
  const panel=(S.panels||[]).find(p=>p.path);
  if(!panel)return {name:'',page:1,path:''};
  return {name:libraryName(panel.path),page:Math.max(1,Number(panel.page)||1),path:String(panel.path||'')};
-}
-
-function coreItem(item){
- const source=item||{};
- return {
-  question:String(source.question||''),
-  attempt:String(source.attempt||''),
-  difficulty:String(source.difficulty||''),
-  ref:coreRef(source.ref)
- };
-}
-
-/* O registro como o caderno o guarda, sem os campos da agenda. */
-function coreItemPlain(item){
- return {
-  question:String(item.question||''),
-  attempt:String(item.attempt||''),
-  solution:String(item.solution||''),
-  difficulty:String(item.difficulty||''),
-  errorKind:String(item.errorKind||''),
-  ref:{...coreRef(item.ref),page:Number(item.ref?.page)||1}
- };
 }
 
 /* ---------- desenho ---------- */
@@ -90,6 +75,11 @@ const grading=createReviewGrading({items:scheduleItems,select:selectReview,refre
  if(wasDue)board.done+=1;
  board.selected=selected;
 }});
+let boardCourse='';
+
+window.addEventListener('desk-workspace',()=>{
+ if(S.reviewActive&&boardCourse!==S.currentCourseId)loadReviewBoard();
+});
 
 function scheduleItems(){
  if(board.data)return board.data.items;
@@ -129,6 +119,7 @@ function paint(){
  const key=focusKey();
  const bar=$('#review-bar');
  if(bar)renderChildren(bar,[reviewCore.reviewBar(courseName(),toNat(due),toNat(entries.length),known)]);
+ notebook.attach(bar?.querySelector('.review-head'),known?due:0);
  const view=$('#review-view');
  if(!view)return;
  renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true,board.data?.errorPattern||''));
@@ -147,7 +138,7 @@ async function refresh(){
   const all=Array.isArray(data?.all)?data.all:(Array.isArray(data?.items)?data.items:[]);
   board.data={items:all,summary:data?.summary||null,errorPattern:String(data?.errorPattern?.text||'')};
   paint();
-  window.dispatchEvent(new Event('desk-review-summary'));
+  window.dispatchEvent(new CustomEvent('desk-review-summary',{detail:{due:data?.summary?.due}}));
  }catch(error){
   if(sequence===board.sequence)toast(t('review.loadFailed',{reason:uiText(error.message)}));
  }
@@ -177,16 +168,27 @@ function entryItem(id){
 
 /* ---------- a aba ---------- */
 
-export function activateReview(){
+/** Abre o Notebook, opcionalmente direto na revisão ou em uma nota.
+ * @param {string} [target] @example activateReview('Notas/Indução.md');
+ */
+export function activateReview(target){
+ if(S.reviewActive&&target){if(target==='review')notebook.showReview();else notebook.showNote(target);return;}
  S.reviewActive=true;
  $('#references')?.classList.add('review');
  const bar=$('#review-bar'),view=$('#review-view');
  if(bar)bar.hidden=false;
- if(view)view.hidden=false;
+ if(view)notebook.open(target==='review'?'':target);
+ if(target==='review')notebook.showReview();
  markCourseTab('review');
+ updateContextSummary();
+ loadReviewBoard();
+}
+
+function loadReviewBoard(){
+ boardCourse=S.currentCourseId;
+ board.sequence++;
  board.done=0;board.selected='';board.data=null;
  grading.reset();
- updateContextSummary();
  drawReview();
 }
 
@@ -196,7 +198,7 @@ export function deactivateReview(){
  $('#references')?.classList.remove('review');
  const bar=$('#review-bar'),view=$('#review-view');
  if(bar)bar.hidden=true;
- if(view)view.hidden=true;
+ if(view)notebook.close();
 }
 
 function closeTab(){
@@ -296,7 +298,7 @@ function fillReviewDialog({mode='add',item,ref}={}){
   String(source.question||''),
   String(source.attempt||''),
   String(source.difficulty||''),
-  uiText(reviewCore.refHint(coreRef(reference)))+refStateSuffix(source.refState),
+  (String(reference.path||'').startsWith('note:')?String(reference.name):uiText(reviewCore.refHint(coreRef(reference))))+refStateSuffix(source.refState),
   String(source.errorKind||''),
   tag=>{
    dialog._dirty.add('errorKind');
@@ -439,6 +441,7 @@ const reviewHandlers={
  SelectReview:event=>selectReview(event.currentTarget.dataset.id),
  OpenReviewRef:event=>{
   const button=event.currentTarget;
+  if(button.dataset.path?.startsWith('note:')){notebook.showNote(button.dataset.path.slice(5));return;}
   closeTab();
   const book=/^livro:([a-f0-9]{64})$/.exec(button.dataset.path||'');
   if(book){markCourseTab('/livros');abrirLivroDoCaderno(book[1],Number(button.dataset.page)||1);return;}

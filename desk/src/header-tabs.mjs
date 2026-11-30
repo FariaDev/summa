@@ -11,6 +11,7 @@ import {initTitleBar} from './title-bar.mjs';
 import {renderTutorMenus} from './tutor/tutor-header.mjs';
 import {initStudyPlanView} from './study/study-plan-view.mjs';
 import {xournalMenuAvailable} from './study/xournal-menu.mjs';
+import {setChatFull} from './chat/chat-full.mjs';
 
 /* Abas de matéria e menus Estudar/Ajustes (#43 fase 2: saiu do main.mjs). As
    ações dos itens moram no main e entram por `initHeaderTabs`. */
@@ -60,7 +61,20 @@ function iconize(root){
 /* O Caderno mostra a contagem de revisar hoje; o `activeId` "review" o marca
    como aba aberta (nenhuma matéria fica ativa). */
 let renderedReviewCount=-1;
-function reviewCount(){return Array.isArray(S.reviewItems)?S.reviewItems.length:0;}
+let dueReviews=0,dueRequest=0;
+function reviewCount(){return dueReviews;}
+window.addEventListener('desk-layout-ready',()=>{
+ const request=++dueRequest;
+ dueReviews=0;refreshTabsOnReviewCount();
+ void window.desk?.studyReviewToday?.().then(result=>{
+  if(request===dueRequest){dueReviews=Number(result?.summary?.due)||0;refreshTabsOnReviewCount();}
+ }).catch(()=>{});
+});
+window.addEventListener('desk-review-summary',event=>{
+ dueRequest++;
+ dueReviews=Number((/** @type {CustomEvent} */ (event)).detail?.due)||0;
+ refreshTabsOnReviewCount();
+});
 function activeTabId(){return estanteAberta()?LIVROS_TAB_ID:S.reviewActive?'review':(S.currentCourseId||'');}
 /* Abas travadas (resposta, ligação, troca): o fato vem do `setTabsDisabled`
    do estado; antes do primeiro, o que o estado já diz. */
@@ -123,7 +137,7 @@ function renderMenus(){
  renderTutorMenus();
  headerActions.syncPaletteField();
 }
-function selectTab(id){
+function selectTab(id,target=''){
  if(!id)return;
  if(id===LIVROS_TAB_ID){
   if(!estanteAberta()){deactivateReview();deactivateGeogebra();abrirEstante();markCourseTab(id);}
@@ -132,7 +146,7 @@ function selectTab(id){
  const saiuEstante=estanteAberta();
  if(saiuEstante)fecharEstante();
  /* O caderno, o applet e a estante não dividem a área de estudo. */
- if(id==='review'){if(!S.reviewActive){deactivateGeogebra();return activateReview().catch(error=>toast(error.message));}return;}
+ if(id==='review'){if(!S.reviewActive||target){deactivateGeogebra();return activateReview(target).catch(error=>toast(error.message));}return;}
  if(id==='geogebra'){if(!S.ggbActive){deactivateReview();activateGeogebra();}return;}
  /* Qualquer outra aba sai do Caderno — inclusive a ativação que ainda está
     carregando (#desempenho): `deactivateReview` cancela a intenção pendente. */
@@ -154,10 +168,16 @@ function selectTab(id){
  * @example await openReviewToday();
  */
 async function openReviewToday(){
- await selectTab('review');
+ await selectTab('review','review');
  if(!S.reviewActive)return;
  document.querySelector('#review-today')?.scrollIntoView({block:'start'});
 }
+window.addEventListener('desk-open-notebook-note',event=>{
+ const rel=(/** @type {CustomEvent} */ (event)).detail;
+ if(typeof rel!=='string')return;
+ setChatFull(false);
+ void selectTab('review',rel);
+});
 let tabFocusId='',tabFocusGen=0;
 /* A troca recria as abas e o connect que ela dispara as desabilita por um
    instante (botão disabled não recebe foco): espera a aba ativa poder recebê-lo. */

@@ -23,7 +23,7 @@ import {revealHistoryMessage,afterHistoryLayout} from '../chat/chat.mjs';
  * @example await openStudyDestination({kind:'review'}, hit, null) // true
  */
 export async function openStudyDestination(destination,hit,sidechat,{annotate=false}={}){
- if(destination.kind==='review'){selectTab('review');return true;}
+ if(destination.kind==='review'){await selectTab('review','review');return true;}
  closeLivrosTab();
  /* #183: o lateral também abre na fala encontrada, como o principal. */
  if(destination.kind==='sidechat'){
