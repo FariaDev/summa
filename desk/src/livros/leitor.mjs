@@ -211,6 +211,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     if(ops.length){
      const salvo=await window.desk.livrosCorrigirBlocos(id,ops);
      if(signal.aborted)return;
+     tutor.limparAnexo(pagina);
      indice=salvo.indice;leuAte=salvo.leitura.leuAte;contar();
     }
     inspetor.fechar();inspetor=undefined;c.cab.inert=false;c.leitor.classList.remove('inspecionando-blocos');

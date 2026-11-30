@@ -29,6 +29,11 @@ await withArtifacts('livros-blocos',async ctx=>{
  await expect(page.locator('.livros-leitor-cab .livros-numero')).toHaveText('p. 2 / 4');
  await botao('Revelar').click();
  await botao('Revelar').click();
+ await botao('Revelar').click();
+ await botao('Perguntar aqui').click();
+ const chip=page.locator('.livros-tutor-chip'),rascunho=page.locator('.livros-tutor textarea');
+ await expect(chip).toContainText('p. 2 · passo 3');
+ await rascunho.fill('Como funciona o laço?');
  await setTheme(page,'dark');
  await botao('Mais opções do livro').click();
  await shot(page,'01-menu');
@@ -70,6 +75,8 @@ await withArtifacts('livros-blocos',async ctx=>{
  await shot(page,'07-juntos');
  await botao('Pronto').click();
  await expect(caixas).toHaveCount(0);
+ await expect(chip).toBeHidden();
+ await expect(rascunho).toHaveValue('Como funciona o laço?');
  await expect(page.locator('.livros-velo.is-revealed[data-passo="2"]')).toHaveCount(3);
  await expect(page.locator('.livros-velo:not(.is-revealed)')).toHaveCount(1);
  await shot(page,'08-leitura');

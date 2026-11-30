@@ -157,6 +157,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  atualizar();
  return {
   local(local,pagina){localAtual=local;paginaAtual=pagina;atualizar();},
+  limparAnexo(pagina){if(ponto?.pagina===pagina){ponto=null;atualizar();}},
   /** @param {Contexto} contexto */
   anexar(contexto){ponto=contexto;popAberto(false);atualizar();campo.focus();}
  };
