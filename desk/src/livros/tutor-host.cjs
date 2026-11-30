@@ -94,6 +94,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   let contexto=t('livros.tutor.promptContexto',{livro:indice.titulo,limite:leuAte.pagina,passo:leuAte.passo});
   let images=[];
   if(ponto){
+   if(indice.paginasRespostas.includes(pagina))throw Error(message('livros.tutor.erro'));
    const leitura=await ler(id,{pagina});
    const blocos=indice.blocos.filter(b=>b.pagina===pagina&&b.passo===ponto.passo);
    if(leitura.motivo||!blocos.length||(pagina===leuAte.pagina&&ponto.passo>leuAte.passo)||typeof ponto.recorte!=='string')throw Error(message('livros.tutor.erro'));
