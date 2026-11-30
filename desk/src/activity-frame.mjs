@@ -373,11 +373,18 @@ export function createActivityFrame(ctx) {
     const ready = cards.filter((ctl) => ctl.card?.isConnected && ctl.card.dataset.state === 'ready');
     const target = ready.find(inQuadro) || ready.at(-1);
     if (target) deliverPendingGoto(target);
+    /* Na matéria a peça antiga só monta com Abrir; o link faz o clique. */
+    const last = cards.at(-1), closed = !target && !last.frame && !inQuadro(last) ? last : null;
+    closed?.card?.querySelector?.('button[data-act="open"]')?.click();
     (target || cards.find(inQuadro) || cards.at(-1)).card?.scrollIntoView?.({block: 'nearest'});
     return true;
   }
+  /* Só com gesto do aluno no quadro (a ativação sobe ao host): a atividade não
+     troca o chip nem o rascunho sozinha, e há teto por montagem como nos links. */
   function askFromPiece(ctl, payload) {
-    if (typeof ctx.ask === 'function') ctx.ask({...payload, pecaId: ctl.item.id});
+    ctl.asks = (ctl.asks || 0) + 1;
+    if (ctl.asks > 50 || !ctx.userActive() || typeof ctx.ask !== 'function') return;
+    ctx.ask({...payload, pecaId: ctl.item.id});
   }
   function deliverPendingGoto(ctl) {
     const pending = ctx.host.pendingGoto;

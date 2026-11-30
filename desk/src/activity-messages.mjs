@@ -75,11 +75,12 @@ function parseRpc(data) {
   return null;
 }
 /* "Perguntar aqui" da peça (#227): `{rotulo, linhas, passo, ramo?}`, só texto
-   curto; o host monta o chip e nunca envia sozinho. */
+   curto de uma linha, o mesmo que `piece-ask-host.cjs` aceita ao enviar; o
+   host monta o chip e nunca envia sozinho. */
 const ASK_MAX_LINES = 12;
 const ASK_MAX_TEXT = 600;
 function parseAsk(params) {
-  const shortText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max;
+  const shortText = (value, max) => typeof value === 'string' && value.trim() !== '' && value.length <= max && !/[\r\n]/.test(value);
   const {rotulo, linhas, passo} = params;
   if (!shortText(rotulo, 160) || !Number.isSafeInteger(passo) || passo < 1) return null;
   if (!Array.isArray(linhas) || !linhas.length || linhas.length > ASK_MAX_LINES) return null;

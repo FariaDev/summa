@@ -10,6 +10,12 @@
  */
 export function pergunta(mensagem, askStep) {
   const texto = value => String(value ?? '—');
+  /* O host aceita até 12 linhas de uma linha só com 600 caracteres (#227):
+     nota com quebra e entrada longa encurtam aqui, em vez de o chip sumir. */
+  const curto = value => {
+    const uma = String(value).replace(/\s+/g, ' ').trim() || '—';
+    return uma.length > 600 ? `${uma.slice(0, 599)}…` : uma;
+  };
   const pares = values => Object.entries(values).map(([name, value]) => `${name} = ${texto(value)}`).join(' · ');
   function resumoVetor(e) {
     const partes = [`${e.nome} = [${e.valores.map(texto).join(', ')}]`];
@@ -43,15 +49,19 @@ export function pergunta(mensagem, askStep) {
   function montar(def, rec, pintado, entradas, ramo) {
     const total = rec.frames.length, i = askStep(pintado, total), frame = rec.frames[i];
     const passo = {passo: i + 1, total, linha: frame.linha};
-    const linhas = [
+    const antes = [
       [mensagem('perguntaLinha'), `${frame.linha}: ${String(def.codigo[frame.linha - 1] ?? '').trim()}`],
       [mensagem('perguntaVariaveis'), pares(frame.vars) || '—'],
       ...linhaPilha(frame.pilha),
-      ...frame.est.map(e => e.tipo === 'vetor' ? [mensagem('perguntaVetor'), resumoVetor(e)] : [mensagem('perguntaArvore'), resumoArvore(e)]),
+    ];
+    const depois = [
       ...(Object.keys(entradas).length ? [[mensagem('perguntaEntrada'), pares(entradas)]] : []),
       [mensagem('perguntaPasso'), mensagem('perguntaPassoNota', {...passo, nota: frame.nota})],
       ...(ramo ? [[mensagem('perguntaRamo'), mensagem('perguntaRamoNota')]] : []),
     ];
+    const est = frame.est.slice(0, 12 - antes.length - depois.length)
+      .map(e => e.tipo === 'vetor' ? [mensagem('perguntaVetor'), resumoVetor(e)] : [mensagem('perguntaArvore'), resumoArvore(e)]);
+    const linhas = [...antes, ...est, ...depois].map(([nome, valor]) => [nome, curto(valor)]);
     return {rotulo: mensagem(ramo ? 'perguntaRotuloRamo' : 'perguntaRotulo', passo), linhas, passo: i + 1, ramo};
   }
   return {montar};

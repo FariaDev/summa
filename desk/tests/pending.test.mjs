@@ -56,6 +56,18 @@ test('a fila guarda ordem, texto, referências e anexos do item', () => {
   });
 });
 
+test('a fila guarda o chip do Perguntar aqui e larga um chip fora do formato (#227)', () => {
+  withRuntime((runtime) => {
+    const session = join(runtime, SESSION);
+    const pieceAsk = {pecaId: 'act-1', rotulo: 'Roteiro · linha 2 · passo 3 de 9', linhas: [['Linha', '2: x']], passo: 3, ramo: true};
+    pending.saveQueue(runtime, session, [{text: 'por quê?', images: [], pieceAsk}, {text: 'outra', images: [], pieceAsk: {...pieceAsk, passo: 0}}], false);
+    const [kept, dropped] = pending.readPending(runtime, session).items;
+    assert.deepEqual(kept.pieceAsk, pieceAsk);
+    assert.equal(dropped.text, 'outra');
+    assert.equal(dropped.pieceAsk, undefined);
+  });
+});
+
 test('item sem texto e sem anexo não entra na fila', () => {
   withRuntime((runtime) => {
     const session = join(runtime, SESSION);

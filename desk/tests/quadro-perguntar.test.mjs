@@ -61,6 +61,21 @@ test('E se… marca o ramo e leva a entrada nova sem mexer na gravação', () =>
   assert.equal(JSON.stringify(rec), antes);
 });
 
+test('nota com quebra e entrada longa cabem no chip: até 12 linhas de uma linha só com 600 caracteres', () => {
+  const vetor = n => ({tipo: 'vetor', nome: `v${n}`, valores: [n], faixa: null, ponteiros: {}, marcas: {}});
+  const rec = {frames: [{linha: 1, vars: {i: 0}, pilha: {itens: ['f(1)']}, est: Array.from({length: 14}, (_, n) => vetor(n)), nota: 'primeira\nsegunda'}]};
+  const ask = montar({codigo: ['  laco();']}, rec, 0, {valores: '9 '.repeat(400)}, true);
+  assert.equal(ask.linhas.length, 12);
+  assert.deepEqual(ask.linhas.slice(-3).map(([nome]) => nome), ['Entrada', 'Passo', 'Ramo'], 'o fim da pergunta nunca é cortado');
+  assert.equal(ask.linhas.find(([n]) => n === 'Passo')[1], '1 de 1: primeira segunda');
+  const entrada = ask.linhas.find(([n]) => n === 'Entrada')[1];
+  assert.equal(entrada.length, 600);
+  assert.ok(entrada.endsWith('…'));
+  const parsed = parseRpc({jsonrpc: '2.0', method: 'mesa/notifications/ask', params: ask});
+  assert.equal(parsed.type, 'ask', 'o composer aceita');
+  assert.equal(validPieceAsk({...parsed.payload, pecaId: 'act-1'}).linhas.length, 12, 'e o envio aceita o mesmo chip');
+});
+
 test('o kit traz o botão Perguntar aqui e os textos nas duas línguas', () => {
   for (const language of ['pt-BR', 'en']) {
     const t = documento.textosRoteiro(language);
@@ -73,7 +88,7 @@ test('mesa/notifications/ask só aceita rótulo, linhas curtas e passo inteiro',
   const params = {rotulo: 'Roteiro · linha 2 · passo 3 de 9', linhas: [['Linha', '2: x']], passo: 3, ramo: true};
   assert.deepEqual(parseRpc({jsonrpc: '2.0', method: 'mesa/notifications/ask', params}), {type: 'ask', payload: params});
   for (const bad of [{...params, passo: 0}, {...params, passo: 1.5}, {...params, rotulo: ''}, {...params, linhas: []},
-    {...params, linhas: [['Linha']]}, {...params, linhas: [['Linha', 'x'.repeat(601)]]}, {...params, linhas: Array(13).fill(['a', 'b'])}]) {
+    {...params, linhas: [['Linha']]}, {...params, linhas: [['Linha', 'x'.repeat(601)]]}, {...params, linhas: Array(13).fill(['a', 'b'])}, {...params, linhas: [['Passo', 'a\nb']]}]) {
     assert.equal(parseRpc({jsonrpc: '2.0', method: 'mesa/notifications/ask', params: bad}), null, JSON.stringify(bad).slice(0, 80));
   }
   assert.equal(parseRpc({jsonrpc: '2.0', method: 'mesa/notifications/ask', params: {...params, ramo: 'sim'}}).payload.ramo, false);

@@ -83,6 +83,27 @@ await withArtifacts('quadro-perguntar-ui', async ctx => {
   await piece.waitForFunction(() => document.querySelector('[role="slider"]').getAttribute('aria-valuenow') === '4');
   console.log('quadro-perguntar-ui: PASS — o link mesa-peca: da resposta leva a peça ao passo 4.');
 
+  /* Peça parada (como a da matéria reaberta): o link monta de novo e leva ao passo. */
+  await card.locator('[data-act="stop"]').evaluate(button => button.click());
+  await page.locator('.activity-card[data-state="stopped"]').filter({hasText: arvore.title}).waitFor();
+  await page.evaluate(async id => {
+    const {markup} = await import('./src/markdown.mjs');
+    document.querySelector('.piece-link-fixture').innerHTML = markup(`Volte ao [passo 7](mesa-peca:${id}?passo=7).`);
+  }, item.id);
+  await page.locator('.piece-link-fixture a', {hasText: 'passo 7'}).click();
+  await card.locator('.activity-iframe').waitFor();
+  const reaberta = await (await card.locator('.activity-iframe').elementHandle()).contentFrame();
+  await reaberta.waitForFunction(() => document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow') === '7');
+  console.log('quadro-perguntar-ui: PASS — o link de uma peça parada abre a peça no passo 7.');
+
+  /* Sem gesto do aluno a atividade não troca o chip: o pedido sai 6 s depois do
+     último clique, quando a ativação do Chromium (5 s) já venceu. */
+  const chipAntes = await chip.innerText();
+  await reaberta.evaluate(() => setTimeout(() => window.mesa.ask({rotulo: 'Forjado', linhas: [['Linha', '1: x']], passo: 1}), 6000));
+  await page.waitForTimeout(7000);// espera fixa: a ativação transitória do Chromium dura 5 s
+  assert.equal(await chip.innerText(), chipAntes, 'um ask sem gesto não troca o chip');
+  console.log('quadro-perguntar-ui: PASS — ask sem gesto do aluno é ignorado.');
+
   await prompt.fill('E se entrasse 25?');
   await page.locator('#send').click();
   await page.locator('#messages .message.user').nth(sentBefore).waitFor();
