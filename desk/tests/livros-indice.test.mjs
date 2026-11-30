@@ -104,3 +104,21 @@ test('o rótulo isolado do capítulo liga o gabarito mesmo em corpo de texto',()
  assert.equal(apendice[0].tipo,'texto');
  assert.deepEqual([...identificarExercicios([[primeira],[segunda],apendice],marcadas)],[[segunda,apendice[1]]]);
 });
+
+test('o título do apêndice não atribui um capítulo ao gabarito',()=>{
+ const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
+ const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
+ const unica=bloco('texto',[0,90,10,10],'1.2 Pergunta única');
+ const titulo='Chapter 3: Answers to Exercises';
+ const resposta=bloco('texto',[0,60,10,10],'1.1 Resposta sem rótulo de capítulo');
+ const solucao=bloco('texto',[0,90,10,10],'1.2 Resposta única');
+ const marcadas={exercicios:new Set([1,2]),respostas:new Set([3]),
+  secoes:[{pagina:1,titulo:'Chapter 3'},{pagina:2,titulo:'Chapter 2'}]};
+ const ligar=(apendice,secoes=marcadas.secoes)=>
+  [...identificarExercicios([[primeira],[segunda,unica],apendice],{...marcadas,secoes})];
+ const cabecalho=bloco('titulo',[0,10,10,10],titulo);
+ assert.deepEqual(ligar([cabecalho,resposta,solucao]),[[unica,solucao]]);
+ assert.deepEqual(ligar([resposta,solucao],[...marcadas.secoes,{pagina:3,titulo}]),[[unica,solucao]]);
+ const capitulo=bloco('titulo',[0,30,10,10],'Chapter 3');
+ assert.deepEqual(ligar([cabecalho,resposta,capitulo,solucao]),[[unica,solucao]]);
+});

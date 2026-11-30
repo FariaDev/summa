@@ -3,6 +3,7 @@ import {eExercicios,eRespostas} from './indice-sumario.mjs';
 
 const numeroDe=texto=>texto.match(/^\s*(\d+\.\d+)(?=\s|[.):]|$)/)?.[1]||null;
 function capituloDe(texto,isolado=false){
+ if(eRespostas(texto))return '';
  const titulo=texto.trim(),rotulo=titulo.match(/^(?:chapter|cap(?:[íi]tulo|\.))\s*(\d+)\b/i);
  return rotulo&&(!isolado||rotulo[0]===titulo)?rotulo[1]:'';
 }
@@ -13,6 +14,10 @@ function agrupar(grupos,numero,bloco,capitulo){
 }
 
 function parear(questoes,respostas,ligacoes){
+ if(questoes.length===1&&respostas.length===1){
+  ligacoes.set(questoes[0].bloco,respostas[0].bloco);
+  return;
+ }
  const usadas=new Set();
  function ligar(pergunta,resposta){
   ligacoes.set(pergunta.bloco,resposta.bloco);
