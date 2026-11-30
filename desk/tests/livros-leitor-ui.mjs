@@ -96,7 +96,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  const continuar=page.getByRole('button',{name:'Continuar'});
  await continuar.click();
  await page.locator('.livros-folha canvas').waitFor();
- assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isDisabled(),true);
+ assert.equal(await page.locator('.livros-velo:not(.is-revealed)').count(),0,'a capa nasce revelada: não se pede Revelar para ver o título');
  await shot(page,'01-leitor-aberto');
  const interruptor=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(async el=>{
   // O trilho anima até o acento quando o leitor marca o interruptor; lê a cor final.

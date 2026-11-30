@@ -11,10 +11,23 @@ const {VERSAO_INDICE}=require('./indice-versao.mjs');
 const ponto=(pagina,passo)=>({$:'Ponto',pagina,passo});
 const numero=(n,min,max)=>Number.isSafeInteger(n)?Math.max(min,Math.min(max,n)):min;
 
+/**
+ * Menor passo lido numa página: a capa (página 1, a que a estante mostra) começa
+ * lida, porque velar a capa e pedir Revelar para ver o título não ensina nada.
+ * Num PDF de uma página só, essa página é o conteúdo e continua velada.
+ * O leitor e o tutor partem daqui, para concordarem sobre o que já foi lido.
+ * @param {number} pagina @param {number} total páginas do livro @param {Map<number,number>} passos passos por página
+ * @returns {number}
+ * @example pisoLido(1,300,new Map([[1,3]])); // 3
+ */
+function pisoLido(pagina,total,passos) {
+ return pagina===1&&total>1?passos.get(1)||0:0;
+}
+
 function normalizar(dados,total,passos) {
  const pagina=numero(dados?.pagina,1,total);
- const pgLida=numero(dados?.leuAte?.pagina,1,total);
- return {pagina,leuAte:ponto(pgLida,numero(dados?.leuAte?.passo,0,passos.get(pgLida)||0)),
+ const pgLida=numero(dados?.leuAte?.pagina,1,total),maximo=passos.get(pgLida)||0;
+ return {pagina,leuAte:ponto(pgLida,numero(dados?.leuAte?.passo,pisoLido(pgLida,total,passos),maximo)),
   inverter:dados?.inverter===true,ativa:dados?.ativa!==false};
 }
 
@@ -138,4 +151,4 @@ function criarLeituraHost(pasta,indexar) {
  }
  return {abrir,salvar,corrigir};
 }
-module.exports={criarLeituraHost,lerLeitura,resumoLeitura};
+module.exports={criarLeituraHost,lerLeitura,resumoLeitura,pisoLido,passosPorPagina};
