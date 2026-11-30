@@ -35,7 +35,7 @@ import {detachConnectFlight,createConnectRunner} from './connect-flight.mjs';
 import {applyDisplayState} from './settings/display-preferences.mjs';
 import {normalizeComposerPins} from './composer/composer-pins.mjs';
 import {loadStudyPlan,studyPlanSnapshot} from './study/study-plan.mjs';
-import {applyComposerHeight} from './composer/composer-resize.mjs';
+import {applyComposerHeight} from './composer/composer-resize.mjs';import {composerField,composerText,setComposerText} from './composer/composer-field.mjs';
 import {tutorNotebookCount} from './tutor/tutor-notebooks.mjs';
 
 /* Quem chama sabe o tipo do elemento (input, select, dialog...), por isso `any`. */
@@ -103,7 +103,7 @@ export function applyEngineData(data){
    chamado no boot, em cada troca e a cada connect. */
 function applyEngineFacts(){
  const caps=capabilities();
- const prompt=$('#prompt');
+ const prompt=composerField();
  if(prompt)prompt.setAttribute('aria-label',t('composer.messageAria'));
  const modelField=$('#model-field');if(modelField)modelField.hidden=caps.modelSelection!==true;
  /* Esforço fica à vista: no Claude sem modelo explícito ele aparece
@@ -289,12 +289,12 @@ export function studySnapshot(){return {title:$('#exercise-title').value.trim(),
 /* Páginas abertas (caminho + página) para o registro do Encerrar: os PDFs da
    mesa na ordem dos painéis — a forma e o teto saem do núcleo (`core/resume.bend`). */
 export function pageRefs(){return S.panels.filter(p=>p.path).map(p=>({path:p.path,page:p.page}));}
-export function layoutSnapshot(){return {draft:$('#prompt').value,study:studySnapshot(),pdfs:pdfSnapshot(),pdfRotations:pdfRotationsSnapshot(),materialFolders:materialFoldersSnapshot(),pdfSplit:pdfSplitValue(),referenceVisible:S.refVisible,chatWidth:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat')),calcHeight:calcHeightPx(),theme:S.currentTheme,accent:S.currentAccent,readingSize:S.readingSize,readingWidth:S.readingWidth,codeSize:S.codeSize,pdfDark:S.pdfDark,composerPins:S.composerPins,composerHeight:Math.round($('#prompt').getBoundingClientRect().height),viewLayout:captureViewLayout(),modelRecents:modelRecentsSnapshot(),modelFavorites:modelFavoritesSnapshot(),modelDefault:modelDefaultSnapshot(),modelLast:modelLastSnapshot(),releaseNotesSeen:releaseNotesSeen(),studyPlan:studyPlanSnapshot()};}
+export function layoutSnapshot(){return {draft:composerText(),study:studySnapshot(),pdfs:pdfSnapshot(),pdfRotations:pdfRotationsSnapshot(),materialFolders:materialFoldersSnapshot(),pdfSplit:pdfSplitValue(),referenceVisible:S.refVisible,chatWidth:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat')),calcHeight:calcHeightPx(),theme:S.currentTheme,accent:S.currentAccent,readingSize:S.readingSize,readingWidth:S.readingWidth,codeSize:S.codeSize,pdfDark:S.pdfDark,composerPins:S.composerPins,composerHeight:Math.round(composerField()?.getBoundingClientRect().height??0),viewLayout:captureViewLayout(),modelRecents:modelRecentsSnapshot(),modelFavorites:modelFavoritesSnapshot(),modelDefault:modelDefaultSnapshot(),modelLast:modelLastSnapshot(),releaseNotesSeen:releaseNotesSeen(),studyPlan:studyPlanSnapshot()};}
 /* A seta de Enviar só acende quando há o que enviar: texto (sem só espaços),
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
    fila tem o "Enviar agora" da própria faixa. O estado de Parar não muda. */
 /** @example if (composerHasDraft()) sendDraft(); */
-export function composerHasDraft(){return Boolean($('#prompt')?.value.trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount());}
+export function composerHasDraft(){return Boolean(composerText().trim()||S.attachments.length||S.pdfAttachments.length||tutorNotebookCount());}
 export function paintComposerSend(){
  const send=$('#send');
  if(!send)return;
@@ -640,7 +640,7 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
  if(previousCourseId!==S.currentCourseId&&previousSession===S.currentSession)window.dispatchEvent(new Event('desk-conversation-changed'));
  settlePassivity(false);
  setPassivityEnabled(data.state.passivityNotice!==false);
- $('#prompt').value=data.state.draft||'';
+ setComposerText(data.state.draft||'');
  paintComposerSend();
  applyTheme(data.state.theme);
  applyAccent(data.state.accent);applyDisplayState(S,data.state);
@@ -719,7 +719,7 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
  updateContextSummary();
  document.documentElement.style.setProperty('--chat',(data.state.chatWidth||390)+'px');
  document.documentElement.style.setProperty('--calc',(data.state.calcHeight||220)+'px');
- applyComposerHeight($('#prompt'),$('#chat'),data.state.composerHeight);
+ applyComposerHeight(composerField(),$('#chat'),data.state.composerHeight);
  window.dispatchEvent(new CustomEvent('desk-layout-ready',{detail:{layout:data.state.viewLayout??null}}));
  save();
  return true;

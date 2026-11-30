@@ -37,7 +37,7 @@ const selectLayer=page=>page.waitForFunction(()=>{
 },undefined,{timeout:20000});
 
 const composerState=page=>page.evaluate(()=>{
- const prompt=document.querySelector('#prompt');
+ const prompt=document.querySelector('#composer-field');
  return {active:document.activeElement?.id||document.activeElement?.tagName,start:prompt.selectionStart,end:prompt.selectionEnd,length:prompt.value.length,value:prompt.value};
 });
 

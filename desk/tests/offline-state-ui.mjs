@@ -70,7 +70,7 @@ await withArtifacts('offline-state',async ctx=>{
  const draft='rascunho que continua aqui sem rede';
  await page.locator('#prompt').fill(draft);
  assert.equal(await page.locator('#prompt').isEditable(),true,'o rascunho continua editável');
- assert.equal(await page.locator('#prompt').inputValue(),draft);
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),draft);
  /* Repinturas do indicador (evento de vínculo, troca de idioma) não reanunciam. */
  const announced=await page.evaluate(async()=>{
   const region=document.querySelector('#offline-live');
@@ -111,7 +111,7 @@ await withArtifacts('offline-state',async ctx=>{
  await page.waitForFunction(()=>!document.querySelector('#model-indicator').hasAttribute('data-offline'),undefined,{timeout:5000});
  assert.notEqual(await indicatorText(page),'Sem internet','o indicador volta ao modelo e ao esforço');
  assert.equal((await live.textContent()).trim(),'','o aviso some da região ao vivo');
- assert.equal(await page.locator('#prompt').inputValue(),draft,'o rascunho sobrevive à volta da rede');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),draft,'o rascunho sobrevive à volta da rede');
  assert.equal(errors.length,0,`sem erros de página: ${errors.join(' | ')}`);
  await layoutStable(page,'#prompt');
  await shot(page,'voltou-1440x900.png');

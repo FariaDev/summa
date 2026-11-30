@@ -178,12 +178,12 @@ await withArtifacts('tutor-header',async ctx=>{
  await statusOnline(page);
  assert.match(await sessionTitle(page),/derivadas/i,'o título acompanha a sessão aberta');
  assert.equal(await page.locator('#conversations-pop').isHidden(),true,'escolher uma sessão fecha a lista');
- assert.equal(await page.locator('#prompt').inputValue(),'','a outra sessão não herda o rascunho');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','a outra sessão não herda o rascunho');
  await page.locator('#prompt').fill('rascunho da sessão B');
  await openSessionById(page,sessionA);
  await page.waitForFunction(id=>document.querySelector('#session-title').dataset.session===id,sessionA,{timeout:30000});
  await statusOnline(page);
- assert.equal(await page.locator('#prompt').inputValue(),'rascunho da sessão A','o rascunho volta com a sessão');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho da sessão A','o rascunho volta com a sessão');
  assert.equal(await page.locator('#attachments .attachment').count(),1,'o anexo volta com a sessão');
 
  /* ---------- a biblioteca de sessões continua alcançável ---------- */
@@ -211,7 +211,7 @@ await withArtifacts('tutor-header',async ctx=>{
  assert.equal(await currentEngine(page),'opencode','a sessão nova nasce no motor padrão');
  assert.equal((await sessionRows(page)).length,3,'a sessão nova entra na lista');
  await closeSessionList(page);
- assert.equal(await page.locator('#prompt').inputValue(),'','a sessão nova começa sem rascunho');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','a sessão nova começa sem rascunho');
 
  /* ---------- Mais opções ---------- */
  await openTutorMore(page);

@@ -1,6 +1,7 @@
 // @ts-check
 import {$, S} from '../state.mjs';
 import {examPrompt} from './exam-prompts.mjs';
+import {composerField} from '../composer/composer-field.mjs';
 
 let request = 0;
 
@@ -14,7 +15,7 @@ export async function draftExamPrompt(exam, days, kind) {
   const version = ++request;
   const course = S.currentCourseId;
   const session = S.currentSession;
-  const field = $('#prompt');
+  const field = composerField();
   if (!field) return;
   const draft = field.value;
   const result = await window.desk?.studyReviewToday?.().catch(() => null);

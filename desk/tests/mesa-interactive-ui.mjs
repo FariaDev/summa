@@ -43,7 +43,7 @@ await withArtifacts('mesa-interactive-integrated',async ctx=>{
  await waitDesk(async()=>{const items=await window.desk.activityList();if(!items.items[0])return false;const state=await window.desk.activityStateGet(items.items[0]);return state.state?.attempt?.posicao===24&&state.state?.values?.a===4;});
  await page.locator('#prompt').fill('Meu rascunho preservado.');
  await slot.locator('[data-act="draft"]').click();
- assert.match(await page.locator('#prompt').inputValue(),/^Meu rascunho preservado\./);assert.match(await page.locator('#prompt').inputValue(),/24/);
+ assert.match(await page.locator('#composer-field').evaluate(el=>el.value),/^Meu rascunho preservado\./);assert.match(await page.locator('#composer-field').evaluate(el=>el.value),/24/);
  const facts=await page.evaluate(()=>[...document.querySelector('#messages').children].map(el=>el.classList.contains('activity-slot')?'activity':el.querySelector('.body')?.textContent||''));
  assert.ok(facts.findIndex(x=>x.includes('Antes da atividade.'))<facts.indexOf('activity'));
  assert.ok(facts.indexOf('activity')<facts.findIndex(x=>x.includes('Depois da declaração.')));
@@ -92,7 +92,7 @@ await withArtifacts('mesa-interactive-integrated',async ctx=>{
  await page.locator('#prompt').fill('Host responsivo durante laço.');
  await loop.locator('[data-act="stop"]').click();
  assert.equal(await loop.locator('.activity-iframe').count(),0,'trusted stop removes looping activity without closing Mesa');
- assert.equal(await page.locator('#prompt').inputValue(),'Host responsivo durante laço.');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'Host responsivo durante laço.');
  await page.waitForFunction(()=>!document.querySelector('#new-session').disabled);
  await newSession(page);
  await waitDesk(async old=>{const scope=await window.desk.activityScope();return scope.conversationId!==old;},oldItem.conversationId);

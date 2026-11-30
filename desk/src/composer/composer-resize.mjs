@@ -16,7 +16,7 @@ import {
 /** Mede as linhas e a coluna que definem os limites da altura.
  *  @param {HTMLElement} field @param {HTMLElement|null} column
  *  @returns {{lineHeight:number, columnHeight:number}}
- *  @example composerHeightFacts(document.querySelector('#prompt'), document.querySelector('#chat'))
+ *  @example composerHeightFacts(document.querySelector('#composer-field'), document.querySelector('#chat'))
  */
 export function composerHeightFacts(field, column) {
   const line = Number.parseFloat(getComputedStyle(field).lineHeight);
@@ -27,11 +27,12 @@ export function composerHeightFacts(field, column) {
 }
 
 /** Aplica a altura lembrada (ou volta ao padrão de três linhas) no campo.
- *  @param {HTMLElement} field @param {HTMLElement|null} column @param {number|null|undefined} value
+ *  @param {HTMLElement|null} field @param {HTMLElement|null} column @param {number|null|undefined} value
  *  @returns {number} a altura aplicada
  *  @example applyComposerHeight(prompt, chat, 96)
  */
 export function applyComposerHeight(field, column, value) {
+  if (!field) return 0;
   const facts = composerHeightFacts(field, column);
   const stored = Number(value);
   if (!Number.isFinite(stored) || stored <= 0) {

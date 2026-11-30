@@ -38,7 +38,7 @@ await withArtifacts('no-hints-round', async ctx => {
   await start.click();
   const round = page.locator('#exam-round');
   await round.getByRole('button',{name:'Abrir simulado'}).waitFor({timeout:45000});
-  assert.equal(await prompt.inputValue(), '');
+  assert.equal(await page.locator('#composer-field').evaluate(el=>el.value), '');
   await reviewShot(round,shots,'rodada.png');
   const before = await page.locator('#messages').innerText();
   await prompt.fill('Pode dar uma dica?');

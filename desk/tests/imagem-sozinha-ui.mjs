@@ -39,7 +39,7 @@ await withArtifacts('imagem-sozinha', async ctx => {
  /* ---- 2. Tutor: a imagem sozinha envia ---- */
  await page.locator('#attach-input').setInputFiles(IMAGE);
  await page.waitForSelector('#attachments .attachment img', {timeout: 10000});
- assert.equal(await page.locator('#prompt').inputValue(), '', 'o campo segue vazio');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value), '', 'o campo segue vazio');
  await page.locator('#send').click();
  const mainBubble = page.locator('#messages .message.user').last();
  await mainBubble.locator('img').first().waitFor({timeout: 15000});

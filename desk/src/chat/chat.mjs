@@ -45,6 +45,7 @@ import {cachedHistoryTurns} from '../history/history-render-cache.mjs';
 import {beginLazyHistory,finishLazyHistory} from '../history/history-format-lazy.mjs';
 import {previewAnchorElement,recoverActivitySlots} from '../history/history-activity-slots.mjs';
 import {openChatSearch,closeChatSearch,setChatSearchSource,addChatSearchEntry} from './chat-search-view.mjs';
+import {composerText,setComposerText} from '../composer/composer-field.mjs';
 export {openChatSearch,closeChatSearch,pieceAskPayload,clearPieceAsk};
 
 /* Identidade do histórico que está no DOM (#115). Quem a calcula é o main (o
@@ -316,12 +317,12 @@ export async function send(text,images,options={}){
  if(!text.trim()&&!pending.length&&!pdfs.length&&!notebooks.length)return false;
  if(images===undefined&&COMPACT_CMD.test(text.trim())){if(!supportsCapability('compact')){toast(uiMessage('compact.notAvailable'));
    return false;}if(S.busy){toast(uiMessage('compact.stopFirst'));
-   return false;}$('#prompt').value='';paintComposerSend();
+   return false;}setComposerText('');paintComposerSend();
   await doCompact(text.trim());
   return false;}
  /* `/conferir` digitado na mão não vai mais para o Pi (evita a captura dupla da
     extensão visual): redireciona para o anexo e devolve a observação como rascunho. */
- if(images===undefined&&CONFERIR_CMD.test(text.trim())){const note=text.trim().replace(/^\/conferir\b/i,'').trim();$('#prompt').value='';paintComposerSend();await conferir();if(note){$('#prompt').value=note;paintComposerSend();}return false;}
+ if(images===undefined&&CONFERIR_CMD.test(text.trim())){const note=text.trim().replace(/^\/conferir\b/i,'').trim();setComposerText('');paintComposerSend();await conferir();if(note){setComposerText(note);paintComposerSend();}return false;}
  let stage='save',userMessage=null,knownNotSent=false;
  const attemptId=globalThis.crypto?.randomUUID?.()||`send-${Date.now()}-${Math.random().toString(36).slice(2)}`;
  const attempt={id:attemptId,stage:'save',cancelled:false,wake:null};
@@ -348,7 +349,7 @@ export async function send(text,images,options={}){
   userMessage=message('user',text,attachedImages.map(item=>typeof item==='string'?item:item.dataUrl),null,pdfs,[],0,'','',notebooks);
   /* A fala do aluno termina aqui: entra na fonte da busca (#122). */
   addChatSearchEntry({text,el:userMessage});
-  if(fromComposer&&$('#prompt').value===text)$('#prompt').value='';
+  if(fromComposer&&composerText()===text)setComposerText('');
   const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,...(pieceAsk?{pieceAsk}:{}),attemptId},{text,image:attachedImages.length>0});
   if(result?.sent===false){knownNotSent=result.retryable===true;throw Error(result.error||uiMessage('send.refused'));}
   if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);if(pieceAsk)clearPieceAsk();}
@@ -363,7 +364,7 @@ export async function send(text,images,options={}){
   const safe=stage==='save'||stage==='connect'||knownNotSent;
   if(safe)turnState.promptArmed=false;
   if(knownNotSent)userMessage?.remove();
-  if(fromComposer&&!$('#prompt').value){$('#prompt').value=text;save();}
+  if(fromComposer&&!composerText()){setComposerText(text);save();}
   options.onFailure?.(safe);
   setBusy(false);
   /* O Parar do usuário já tem a resposta na tela (o turno fecha e, com fila,
@@ -385,12 +386,12 @@ export async function conferirGeogebra(){
  try{
   setBusy(true);
   const shot=await window.desk.ggbShot();
-  const note=$('#prompt').value.trim();
+  const note=composerText().trim();
   const title=uiT('menu.checkGeogebra');
   const label=note?`${title}\n${note}`:title;
   const bubble=message('user',label,[shot.dataUrl]);
   addChatSearchEntry({text:label,el:bubble});
-  $('#prompt').value='';
+  setComposerText('');
   const text=note||await tutorText('ggb.checkPrompt');
   const result=await promptWithPassivity({text,refs:refs()},{text:note,image:true});
   if(result?.streaming===false)setBusy(false);
@@ -766,7 +767,7 @@ window.desk.onEvent(e=>{
  if(e.type==='extension_ui_request'){
   if(e.method==='notify'){toast(e.message);if(e.notifyType==='error')setBusy(false);}
   else if(['select','confirm','input','editor'].includes(e.method))showDialog(e);
-  else if(e.method==='set_editor_text'&&e.text){$('#prompt').value=e.text;paintComposerSend();}
+  else if(e.method==='set_editor_text'&&e.text){setComposerText(e.text);paintComposerSend();}
  }
  /* Pedido interativo vencido: o diálogo daquele id sai SEM resposta. */
  if(e.type==='agent_request_cancelled')cancelDialogRequest(String(e.id||''));

@@ -78,7 +78,7 @@ await withArtifacts('duas-aberturas',async ctx=>{
  await statusOnline(page);
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark','o tema volta');
  assert.equal(await page.locator('#course-tabs button[data-id="fis"]').getAttribute('aria-selected'),'true','a matéria volta');
- assert.equal(await page.locator('#prompt').inputValue(),'rascunho que sobrevive','o rascunho volta');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho que sobrevive','o rascunho volta');
  await openStudyContext(page);
  assert.equal(await page.locator('#exercise-title').inputValue(),'Lista 9 · questão 3','o estudo volta');
  assert.deepEqual(errors,[],`sem pageerror (${JSON.stringify(errors)})`);

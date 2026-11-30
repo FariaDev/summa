@@ -5,6 +5,7 @@ import core from '../generated/slashview.core.js';
 import {supportsCapability} from '../state.mjs';
 import {t} from '../ui-text.mjs';
 import {message} from '../i18n.mjs';
+import {composerField} from './composer-field.mjs';
 
 /* Menu de comandos slash do Pi na Mesa (mesma mecânica do app Conversa):
    digitar "/" abre a lista filtrada pelo trecho digitado; ↑↓ navega com wrap,
@@ -34,7 +35,9 @@ const LOCAL=[
 
 const Nil={$:'Nil'};
 
-let field=null,menu=null,list=null;
+/** @type {import('./composer-field.mjs').ComposerField|null} */
+let field=null;
+let menu=null,list=null;
 let built=false,open=false,armed=false;
 let commands=null,fetchedAt=0,inflight=null;
 let hits=[],active=-1,query='',lastQuery='',frame=0;
@@ -241,7 +244,7 @@ function consume(event){
 /* Captura na janela: com o menu aberto o ⏎ não pode chegar ao envio (chat.mjs)
    e ↑↓ são do menu. */
 function onKeyDown(event){
- if(!open||!field||event.target!==field||event.isComposing)return;
+ if(!open||!field||!(event.target instanceof Node)||!field.contains(event.target)||event.isComposing)return;
  if(event.key==='Escape'){armed=false;consume(event);hide();return;}
  if(event.key==='ArrowDown'||event.key==='ArrowUp'){
   consume(event);
@@ -295,7 +298,7 @@ function buildMenu(){
 }
 
 export function init(){
- const el=document.querySelector('#prompt');
+ const el=composerField();
  if(!el||built||document.querySelector('#slash-menu'))return;
  field=el;
  buildMenu();

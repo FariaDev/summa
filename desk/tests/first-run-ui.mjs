@@ -177,7 +177,7 @@ const setupFacts=page=>page.evaluate(()=>{
   cardInside:cardBox.left>=0&&cardBox.right<=innerWidth+1&&cardBox.bottom<=innerHeight+1,
   hScroll:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
   deskInert:!!document.querySelector('body > main')?.inert||!!document.querySelector('body > header')?.inert,
-  prompt:{disabled:document.querySelector('#prompt').disabled},
+  prompt:{disabled:document.querySelector('#composer-field').disabled},
   tabs:[...document.querySelectorAll('#course-tabs [data-id]')].map(el=>({id:el.dataset.id,selected:el.getAttribute('aria-selected')})),
  };
 });

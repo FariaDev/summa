@@ -10,6 +10,7 @@ import {playShutter} from '../icon-motion.mjs';
 import {beginCaptureLock,captureLockValid,endCaptureLock} from '../capture-lock.mjs';
 import {addAttachments} from './chat-attachments.mjs';
 import {roundAction,roundLocked} from '../study/no-hints-round.mjs';
+import {composerField} from '../composer/composer-field.mjs';
 /* dataURL → File sem `fetch` (o CSP do index.html não deixa `connect-src data:`):
    o base64 é decodificado na mão. */
 function dataUrlFile(dataUrl,name){
@@ -64,7 +65,7 @@ export async function conferir(sink){
   if(!added)return;
   playShutter(sink?sink.shutter:$('#attach'));
   toast(page?uiMessage('check.attached.ambitus'):uiText(conferirCore.attachedText(app)));
-  if(sink)sink.focus();else $('#prompt').focus();
+  if(sink)sink.focus();else composerField()?.focus();
  }catch(e){toast(e.message);}
  finally{endCaptureLock(S,lock);}
 }
