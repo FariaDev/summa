@@ -44,7 +44,7 @@ await withArtifacts('provas-plano', async ctx => {
   await page.locator('#context-dock').waitFor();
  }
  async function openPlan() {
-  await page.locator('.study-plan-trigger').click();
+  await page.locator('.study-plan-trigger').press('Enter');
   await pop().waitFor();
  }
  const seen = text => status().filter({hasText: text}).waitFor({timeout: 5000});
@@ -81,7 +81,16 @@ await withArtifacts('provas-plano', async ctx => {
  await openPlan();
  await pop().getByText('P0', {exact: true}).waitFor();
  await reviewShot(pop(), shots, 'plano-provas.png');
- await pop().getByRole('button', {name: 'Adicionar prova'}).click();
+ await page.keyboard.press('Tab');
+ assert.equal(await pop().locator('[data-action="add"]').evaluate(el => el === document.activeElement), true);
+ await page.keyboard.press('Tab');
+ assert.equal(await pop().isVisible(), true, 'Tab keeps the Plan open while moving between controls');
+ assert.equal(await pop().locator('#study-plan-notes').evaluate(el => el === document.activeElement), true);
+ for (const action of ['exam-edit', 'exam-delete', 'exam-edit', 'exam-delete', 'exam-edit', 'exam-delete', 'exam-add']) {
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator(':focus').getAttribute('data-action'), action);
+ }
+ await page.keyboard.press('Enter');
  const name = pop().getByRole('textbox', {name: 'Nome da prova'});
  const day = pop().getByRole('textbox', {name: 'Data'});
  await name.fill('Substitutiva');

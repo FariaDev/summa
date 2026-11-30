@@ -397,11 +397,6 @@ function onPopInput(event) {
 function onPopKey(event) {
   if (event.isComposing) return;
   const field = /** @type {HTMLElement} */ (event.target);
-  if (event.key === 'Tab' && field?.closest?.('.study-plan-exam-form')) {
-    const leaving = event.shiftKey ? field.id === 'plan-exam-name' : field.dataset.action === 'exam-cancel';
-    if (!leaving) event.stopImmediatePropagation();
-    return;
-  }
   if (field?.dataset.action !== 'text') return;
   const id = field.dataset.id || '';
   if (event.key === 'Enter') {
@@ -431,7 +426,7 @@ export function initStudyPlanView() {
   pop.addEventListener('click', onPopClick);
   pop.addEventListener('change', onPopChange);
   pop.addEventListener('input', onPopInput);
-  pop.addEventListener('keydown', onPopKey, {capture: true});
+  pop.addEventListener('keydown', onPopKey);
   menu.addEventListener('desk-menu-open', renderPop);
   /* Trocar o idioma repinta o Plano: a lista já desenhada guardava o texto antigo (#110). */
   window.addEventListener('desk-language', () => {
