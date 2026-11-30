@@ -22,48 +22,7 @@ import {roundNat, toNat} from '../bend-nat.mjs';
 import {causeArg} from '../error-detail.mjs';
 import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
-// Minúsculas + acentos pt-BR → letra base.
-const FOLD_MAP={á:'a',à:'a',â:'a',ã:'a',ä:'a',å:'a',é:'e',è:'e',ê:'e',ë:'e',í:'i',ì:'i',î:'i',ï:'i',ó:'o',ò:'o',ô:'o',õ:'o',ö:'o',ú:'u',ù:'u',û:'u',ü:'u',ç:'c',ñ:'n',ý:'y',ÿ:'y'};
-export function foldSearch(text){return String(text??'').toLowerCase().replace(/[áàâãäåéèêëíìîïóòôõöúùûüçñýÿ]/g,ch=>FOLD_MAP[ch]||ch);}
-const textItems=content=>content.items.filter(item=>typeof item.str==='string').map(item=>item.str);
-const findTermFor=query=>foldSearch(query).trim().replace(/\s+/g,' ');
-function findPattern(term){
- const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+');
- return new RegExp(pattern,'g');
-}
-function originalOffset(text,index,end){
- let original=0,folded=0;
- for(const char of text){
-  const next=folded+foldSearch(char).length;
-  if(index===folded||(!end&&index<next))return original;
-  original+=char.length;
-  if(index<=next)return original;
-  folded=next;
- }
- return original;
-}
-function paintFindSpan(span,text,foldedLength,ranges){
- const nodes=[],node=pdfPage['hlNode.go'];
- let cursor=0;
- for(const [from,to] of ranges){
-  const start=Math.max(cursor,foldedLength===text.length?from:originalOffset(text,from,false));
-  const end=foldedLength===text.length?to:originalOffset(text,to,true);
-  if(end<=start)continue;
-  if(start>cursor)nodes.push(node(text.slice(cursor,start),false));
-  nodes.push(node(text.slice(start,end),true));
-  cursor=end;
- }
- if(cursor<text.length)nodes.push(node(text.slice(cursor),false));
- renderChildren(span,nodes);
-}
-async function makeTextLayer(page,viewport){
- try{
-  const pdfjs=await loadPdfjs(),textContent=await page.getTextContent();
-  const layer=document.createElement('div');layer.className='textLayer';layer.style.setProperty('--total-scale-factor',String(viewport.scale));
-  const textLayer=new pdfjs.TextLayer({textContentSource:textContent,container:layer,viewport});await textLayer.render();
-  return layer.querySelector('span')?{layer,textLayer,textContent}:null;
- }catch{return null;}
-}
+import {findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer} from './pdf-find.mjs';
 // Páginas com ocorrências no formato do artefato Bend (`PageHits{page,count}`; Nat = BigInt).
 const hitsList=hits=>hits.reduceRight((tail,{page,count})=>({$:'Con',head:{page:toNat(page),count:toNat(count)},tail}),{$:'Nil'});
 function findFacts(term,pages,total,page){
@@ -389,7 +348,7 @@ export class PdfPanel {
  async pageText(doc,n){
   if(this.textDoc!==doc){this.textDoc=doc;this.textPages=new Map();}
   if(this.textPages.has(n))return this.textPages.get(n);
-  const job=(async()=>{const t=await (await doc.getPage(n)).getTextContent();return textItems(t).map(foldSearch).join(' ');})();
+  const job=(async()=>indexedPageText(await (await doc.getPage(n)).getTextContent()))();
   this.textPages.set(n,job);
   try{return await job;}catch(e){this.textPages.delete(n);throw e;}
  }
@@ -735,24 +694,6 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   for(const mark of this.el.querySelectorAll('.pdf-hl'))mark.replaceWith(mark.textContent??'');
   this.updateFindCount();
  }
- highlightLayer(spans,items){
-  const term=this.findTerm;
-  if(!term)return;
-  const folded=items.map(foldSearch),matches=folded.join(' ').matchAll(findPattern(term));
-  let match=matches.next().value,offset=0;
-  // O PDF.js mantém um span por item, inclusive os vazios fora do DOM.
-  for(let i=0;match&&i<spans.length;i++){
-   const length=folded[i].length,end=offset+length,ranges=[];
-   while(length&&match&&match.index<end){
-    const matchEnd=match.index+match[0].length;
-    if(matchEnd>offset)ranges.push([Math.max(match.index,offset)-offset,Math.min(matchEnd,end)-offset]);
-    if(matchEnd>end)break;
-    match=matches.next().value;
-   }
-   if(ranges.length)paintFindSpan(spans[i],items[i],length,ranges);
-   offset=end+1;
-  }
- }
  updateCurrentPage(){if(!this.pageEls.length||!this.el.isConnected)return;const box=this.q('.pdf-viewport');const center=box.scrollTop+box.clientHeight/2;const page=nearestPageIndex(this.pageEls,center)+1;if(page!==this.page){this.page=page;this.updatePageUI();}}
  // Mede todas as páginas de uma vez. A rotação efetiva é nativa do PDF mais a
  // volta do usuário: entra na base (fit), no viewport final e na chave de
@@ -822,7 +763,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
    if(previous){previous.width=0;previous.height=0;}
    el.replaceChildren(canvas);installed=true;
    if(textView){
-    if(this.findTerm)this.highlightLayer(textView.textLayer.textDivs,textItems(textView.textContent));
+    if(this.findTerm)highlightLayer(textView,this.findTerm);
     el.append(textView.layer);
    }
    el.dataset.rendered=key;
