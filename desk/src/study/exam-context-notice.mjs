@@ -2,6 +2,7 @@
 import {S, save} from '../state.mjs';
 import {t} from '../ui-text.mjs';
 import {draftExamPrompt} from './exam-composer.mjs';
+import {startExamRound} from './no-hints-round.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
 import {isoOfDay, localDayOf} from './study-stats-range.mjs';
 import {dismissExamNotice, examNotice, setStudyPlan, studyPlanSnapshot} from './study-plan.mjs';
@@ -64,6 +65,7 @@ export function createExamContextNotice({paint, openNotebook, close}) {
       {text: t('context.exam.open'), run: openNotebook},
       {text: t('exam.offer.plan'), run: () => offer('plan')},
       {text: t('exam.offer.mock'), run: () => offer('mock')},
+      ...(days <= 7 ? [{text: t('exam.round.offer'), run: () => {close(); void startExamRound(exam.id);}}] : []),
       {text: t('context.exam.dismiss'), run: () => {
         setStudyPlan(dismissExamNotice(studyPlanSnapshot(), day));
         save();

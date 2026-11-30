@@ -570,7 +570,12 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
 }));
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
-const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts});
+const rounds=require('./no-hints-host.cjs').createNoHintsHost({ipcMain,runtime,
+ current:()=>({course:courses.find(entry=>entry.id===courseId),session,plan:state.studyPlan}),capture:()=>conferirHost.ready(),
+ promptImages,worker:depsAtividadeLivro.worker,allowSender:trustedMainSender,
+ grant:file=>pdfGrants.addLibrary([file]),openPdf:async file=>{const error=await shell.openPath(validPdf(file));if(error)throw Error(languageHost.t('exam.round.unavailable'));},
+ t:(key,args)=>languageHost.t(key,args),language:()=>languageHost.tutorLanguage()});
+const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts,roundLocked:rounds.locked});
 /* Teto de SUGESTÕES de nota (#139): cartões contam, `newStudentTurn` abre o turno; a MESMA época nos dois. */
 const noteTurns=createNoteTurnCap();
 cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({courseId,conversation:session,freeSessionId}),freeId:FREE_ID,sendText:(text,target)=>promptHost.sendText(text,{conversationId:target}),writeNote:payload=>live.studyServices.noteSave(null,payload),passivityFacts,emit:payload=>{if(win&&!win.isDestroyed())win.webContents.send('desk-card',payload);}});
@@ -614,7 +619,7 @@ app.whenReady().then(()=>{
 createStudyHeartbeat({guard:()=>freeMutation||quitting,active:()=>!!win&&!win.isDestroyed()&&(TEST_MODE||heartbeatActive({visible:systemAwake&&win.isVisible(),minimized:win.isMinimized()})),beat:()=>studyServices.beat(systemAwake&&win.isVisible()&&!win.isMinimized()&&(powerMonitor?.getSystemIdleTime?.()??Infinity)<120)});
 const sessionLibraryHost=createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,courseSessions,freeSessionList,freeRecordForToken,isPromotedRecord,ensureFreeNativePath,hydrateFreeRecord,createFreeSession,sessionInfo,previewFile,visibleEngines,defaultEngine,newSessionPath,sessionHandoff,withHostNav,assertIdle,persist,stopBridge,applyCourse,initialData,rememberSession,allowedXopp,t:(key,args)=>languageHost.t(key,args)});
 const {libraryAuthorizedChats,openSessionWithinNav}=sessionLibraryHost;
-sessionLibraryHost.register();
+sessionLibraryHost.register(rounds);
 registerStudyHost({ipcMain,studyServices,sidechatManager,runtime,freeId:FREE_ID,courseStates,courses:()=>courses,courseId:()=>courseId,session:()=>session,state:()=>state,isPlainObject,asString,withHostNav,assertIdle,assertNoFreeMutation,assertNoNav,freeRecordForToken,libraryAuthorizedChats,courseSessions,openSessionWithinNav,persist,stopBridge,applyCourse,initialData});
 /* APIs da aba Livre e `course-save-material`: free-host.cjs (mesma posição de registro). */
 registerFreeHost({ipcMain,dialog,win:()=>win,runtime,courses:()=>courses,courseId:()=>courseId,session:()=>session,freeSessionId:()=>freeSessionId,state:()=>state,setState:next=>{state=next;},pdfGrants,freeJobs,isFree,isPromotedRecord,freeMutate,assertIdle,focusFreeMaterial,runFreePromotion,persist,initialData,appendLog,contextName:materialContext,rememberPdfModel,t:(key,args)=>languageHost.t(key,args)});
@@ -712,6 +717,7 @@ const conferirHost=createConferirHost({
  },
 });
 conferirHost.register();
+rounds.register();
 /* Foto do celular (#36): o servidor da rede local só sobe pelo popover (`phone-start`) e desliga ao fechá-lo, com 10 min sem uso ou ao fechar a Mesa.
    Em teste, LEARNING_DESK_PHONE_HOST força o endereço (127.0.0.1): o cliente HTTP do teste faz o papel do celular. */
 let phonePaletteCache=null;

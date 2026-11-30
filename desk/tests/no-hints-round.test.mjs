@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import core from '../src/generated/rodadasemdicas.core.js';
+import {parseRoundReply} from '../no-hints-tutor.cjs';
+import {createNoHintsHost} from '../no-hints-host.cjs';
+import {isoOfDay, localDayOf} from '../src/study/study-stats-range.mjs';
+
+test('só uma entrega aceita libera a correção da rodada, nem abandono libera', () => {
+  assert.equal(core.gabaritoPermitido({$: 'Rodada.Tentando'}), false);
+  assert.equal(core.gabaritoPermitido({$: 'Rodada.Abandonada'}), false);
+  assert.equal(core.gabaritoPermitido({$: 'Rodada.Entregue'}), true);
+});
+
+test('o PDF só aceita enunciados, nunca um campo de gabarito nem uma seção Markdown de respostas', () => {
+  assert.deepEqual(parseRoundReply('questions', '{"questions":["Calcule a derivada de x²."]}', 0), ['Calcule a derivada de x².']);
+  assert.throws(() => parseRoundReply('questions', '{"questions":["Calcule."],"answer":"2x"}', 0));
+  assert.throws(() => parseRoundReply('questions', '{"questions":["Calcule.\n## Gabarito\n2x"]}', 0));
+});
+
+test('gabarito e correção correspondem às questões congeladas e o tipo é fechado', () => {
+  assert.deepEqual(parseRoundReply('key', '{"key":["2x"]}', 1), ['2x']);
+  assert.throws(() => parseRoundReply('key', '{"key":["2x","x"]}', 1));
+  const grade = '{"grade":[{"correct":false,"feedback":"Faltou baixar o expoente.","errorKind":"method"}]}';
+  assert.equal(parseRoundReply('grade', grade, 1)[0].errorKind, 'method');
+  assert.throws(() => parseRoundReply('grade', grade.replace('method', 'outro'), 1));
+});
+
+test('captura não libera chave; entrega persiste e uma falha na correção reutiliza a chave', async t => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-round-'));
+  t.after(() => fs.rmSync(runtime, {recursive:true,force:true}));
+  const exam = {id:'p1',name:'P1',date:isoOfDay(localDayOf() + 7)};
+  const scope = {course:{id:'calc',name:'Cálculo',path:runtime},session:'first',plan:{exams:[exam]}};
+  const requests = [];
+  let handle, fail = true;
+  const deps = {
+    ipcMain:{handle:(_channel, fn) => {handle = fn;}}, runtime, current:() => scope,
+    capture:async () => ({dataUrl:'fixture capture'}), promptImages:images => images,
+    allowSender:() => true, grant:() => {}, t:key => key, language:() => 'pt-BR',
+    savePdf:async ({markdown}) => {
+      assert.equal(markdown, '## Questão 1\n\nCalcule a derivada de x².');
+      return {name:'Simulado.pdf',path:path.join(runtime,'Simulado.pdf')};
+    },
+    ask:async ({stage, context}) => {
+      requests.push(stage);
+      if (stage === 'questions') return ['Calcule a derivada de x².'];
+      if (stage === 'key') return ['2x'];
+      assert.deepEqual(context.key, ['2x']);
+      if (fail) throw Error('fixture failure');
+      return [{correct:false,feedback:'Revise a regra.',errorKind:'method'}];
+    },
+  };
+  const host = createNoHintsHost(deps);
+  host.register();
+  const action = value => handle({}, value);
+  host.start(host.eligible('p1'));
+  assert.equal(host.locked(), true);
+  await action('generate');
+  await assert.rejects(action('submit'), /captureMissing/);
+  await action('capture');
+  assert.equal((await action('grade')).grade, undefined);
+  assert.deepEqual(requests, ['questions']);
+  scope.session = 'second';
+  assert.equal(host.locked(), false);
+  assert.equal(await action('grade'), null);
+  scope.session = 'first';
+  assert.equal((await action('submit')).phase, 'Entregue');
+  await assert.rejects(action('grade'), /fixture failure/);
+  createNoHintsHost(deps).register();
+  fail = false;
+  const result = await action('grade');
+  assert.equal(result.grade[0].errorKind, 'method');
+  assert.equal(Object.hasOwn(result, 'key'), false);
+  assert.deepEqual(requests, ['questions','key','grade','grade']);
+});

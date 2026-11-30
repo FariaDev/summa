@@ -13,6 +13,7 @@ import {tutorNotebooksSnapshot,releaseTutorNotebooks,tutorNotebookFind} from '..
 import {notebookPageImages} from '../notebook-send.mjs';
 import {installQuoteListeners} from './chat-quote.mjs';
 import {conferir} from './chat-conferir.mjs';
+import {roundLocked} from '../study/no-hints-round.mjs';
 import {markPassivityRedo,promptWithPassivity,startPassivity,settlePassivity} from './passivity-notice.mjs';
 export {conferir};
 import {showDialog,cancelDialogRequest,installDialogListeners} from './chat-dialogs.mjs';
@@ -292,6 +293,11 @@ export function isComposerCommand(text){const t=String(text??'').trim();return C
    o serviço cancela exatamente esse envio, não o próximo. */
 let sendAttempt=null;
 export async function send(text,images,options={}){
+ if(roundLocked()){
+  if(CONFERIR_CMD.test(text.trim()))await conferir();
+  else toast(uiMessage('exam.round.noHints'));
+  return false;
+ }
  /* Menções `@` (#53): a fila leva as do momento do enqueue; o composer, as dos chips agora. */
  const mentionList=Array.isArray(options.mentions)?options.mentions:(images===undefined?mentionIds():[]);
  /* Chip do Quadro (#227): a fila leva o do enqueue; o composer, o de agora. */

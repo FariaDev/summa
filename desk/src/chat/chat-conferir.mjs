@@ -9,6 +9,7 @@ import {captureFileName} from '../capture-name.mjs';
 import {playShutter} from '../icon-motion.mjs';
 import {beginCaptureLock,captureLockValid,endCaptureLock} from '../capture-lock.mjs';
 import {addAttachments} from './chat-attachments.mjs';
+import {roundAction,roundLocked} from '../study/no-hints-round.mjs';
 /* dataURL → File sem `fetch` (o CSP do index.html não deixa `connect-src data:`):
    o base64 é decodificado na mão. */
 function dataUrlFile(dataUrl,name){
@@ -33,6 +34,7 @@ function dataUrlFile(dataUrl,name){
    Com o Ambitus na ponte a página vem renderizada por ele (`shot.ambitus`): no lateral, caderno salvo entra como cartão
    (`notebook`, com a imagem de miniatura); sem caminho, ou no tutor, entra como imagem. */
 export async function conferir(sink){
+ if(!sink&&roundLocked()){await roundAction('capture');return;}
  if(S.busy&&!sink)return;
  if(S.appConfig.desk?.conferir===false)return;
  const appNow=conferirAppName();

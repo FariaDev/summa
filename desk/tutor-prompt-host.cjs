@@ -31,11 +31,12 @@ const {imageOnlyPrompt}=require('./src/image-only-send.mjs');
  *   authorizePdfs?: (raw: unknown) => Array<{name: string, path: string, pages: number}>,
  *   assertNoFreeMutation: import('./types/main-hosts').DeskGuards['assertNoFreeMutation'], assertNoNav: import('./types/main-hosts').DeskGuards['assertNoNav'],
  *   warmPdf?: (request: {file: string, first: number}) => unknown,
- *   passivityFacts?: (redo: boolean) => {mtime: number|null, limit: number}|null}} options
+ *   passivityFacts?: (redo: boolean) => {mtime: number|null, limit: number}|null,
+ *   roundLocked?: () => boolean}} options
  * @returns {{sendText: (text: string, options?: {conversationId?: string}) => Promise<any>}}
  * @example registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav});
  */
-function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav,warmPdf,passivityFacts=(_redo)=>null}){
+function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav,warmPdf,passivityFacts=(_redo)=>null,roundLocked=()=>false}){
  /* OpenCode: o texto do PDF citado sai do caminho do envio. O timer deixa o
     prompt ir primeiro; a leitura cai no cache quando o tutor pedir `ler_pdf`. */
  function warmListedPdfs(list){
@@ -57,6 +58,7 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
  });
  ipcMain.handle('pi-prompt',async(_e,payload)=>{
   assertNoFreeMutation();assertNoNav();
+  if(roundLocked())throw Error(live.languageHost.t('exam.round.noHints'));
   if(typeof payload?.text!=='string'||payload.text.length>MAX_DRAFT)throw Error(invalidRequest('pi-prompt','text',payload?.text,`string(0..${MAX_DRAFT})`));
   /* `promptText`, não `message`: o nome sombreava a função do i18n e a ref
      inválida virava TypeError (#43 fase 2). */
@@ -145,6 +147,7 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
   const wrongConversation=()=>expectedConversation&&live.session!==expectedConversation;
   const notSent=()=>({sent:false,retryable:true,error:live.languageHost.t('quiz.wrongConversation')});
   if(wrongConversation())return notSent();
+  if(roundLocked())return {sent:false,retryable:true,error:live.languageHost.t('exam.round.noHints')};
   ggb.newRequest();
   const kind=engine();
   if(conversations.NATIVE_ENGINES.includes(kind)){
