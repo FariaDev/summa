@@ -55,6 +55,8 @@
 .study-plan-exam{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:var(--space-2);padding:var(--space-2) 0;font-size:var(--fs-sm)}
 .study-plan-exam-name{overflow-wrap:anywhere}
 .study-plan-exam time{color:var(--muted);font-variant-numeric:tabular-nums}
+.study-plan-exam-offers{grid-column:1/-1;padding-inline-start:0;column-gap:var(--space-4)}
+#study-plan-pop .study-plan-exam-offers>button{color:var(--muted);text-align:left}
 #study-plan-pop .study-plan-exams>.study-plan-add{margin:0}
 .study-plan-exam-form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-3);padding:var(--space-3);background:var(--code);border-radius:var(--r-sm)}
 .study-plan-exam-form label{display:grid;gap:var(--space-1);font-size:var(--fs-xs);color:var(--muted)}

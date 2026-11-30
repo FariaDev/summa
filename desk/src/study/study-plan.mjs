@@ -235,14 +235,24 @@ export function nextExam(plan, today) {
     exam.date >= today && (!next || exam.date < next.date) ? exam : next, null);
 }
 
+/** @param {PlanExam} exam @param {string} today civil date @returns {number|null}
+ * @example examOfferDays({id: 'p1', name: 'P1', date: '2027-05-10'}, '2027-05-01')
+ */
+export function examOfferDays(exam, today) {
+  const start = examDay(today), end = examDay(exam.date);
+  if (start === null || end === null) return null;
+  const days = end - start;
+  return days >= 0 && days <= 14 ? days : null;
+}
+
 /** @param {StudyPlan} plan @param {string} today civil date @param {number} dueCount
  * @example examNotice(plan, '2027-05-01', 5)
  */
 export function examNotice(plan, today, dueCount) {
   const exam = nextExam(plan, today);
   if (!exam || plan.examDismissedOn === today) return null;
-  const days = Number(examDay(exam.date)) - Number(examDay(today));
-  return days <= 14 ? {exam, days, dueCount} : null;
+  const days = examOfferDays(exam, today);
+  return days === null ? null : {exam, days, dueCount};
 }
 
 /**

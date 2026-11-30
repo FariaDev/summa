@@ -28,6 +28,7 @@ export function createContextNotice(){
  return {node,paint(/** @type {Notice[]} */ candidates){
   active=pickContextNotice(candidates);
   node.hidden=!active;
+  node.dataset.notice=active?.id||'';
   const next=active?JSON.stringify([active.id,active.text,active.actions.map(action=>action.text)]):'';
   if(next===signature)return;
   signature=next;

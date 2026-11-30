@@ -89,7 +89,7 @@ await withArtifacts('provas-plano', async ctx => {
  await page.keyboard.press('Tab');
  assert.equal(await pop().isVisible(), true, 'Tab keeps the Plan open while moving between controls');
  assert.equal(await pop().locator('#study-plan-notes').evaluate(el => el === document.activeElement), true);
- for (const action of ['exam-edit', 'exam-delete', 'exam-edit', 'exam-delete', 'exam-edit', 'exam-delete', 'exam-add']) {
+ for (const action of ['exam-edit', 'exam-delete', 'exam-plan', 'exam-mock', 'exam-edit', 'exam-delete', 'exam-plan', 'exam-mock', 'exam-edit', 'exam-delete', 'exam-add']) {
   await page.keyboard.press('Tab');
   assert.equal(await page.locator(':focus').getAttribute('data-action'), action);
  }
