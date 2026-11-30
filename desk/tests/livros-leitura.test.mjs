@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {blocosPorPagina,trilha,pontoExibido,ateFimDaTela} from '../src/livros/leitura-dados.mjs';
 import leituraHost from '../src/livros/leitura-host.cjs';
+import tutorLeitura from '../src/livros/tutor-leitura.cjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 
 const blocos=[{pagina:1,passo:1},{pagina:1,passo:1},{pagina:2,passo:1},{pagina:2,passo:2}];
@@ -27,11 +28,14 @@ test('salva cursor, preferências e máximo sem recuar na mesma página nem ao v
  await fs.writeFile(path.join(dir,'livro.pdf'),pdf);
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:4,blocos}));
  const indice={paginas:4,blocos,secoes:[{pagina:1,nivel:1,titulo:'Um'},{pagina:2,nivel:1,titulo:'Dois'}]};
- assert.deepEqual(leituraHost.resumoLeitura(dir,indice),{progresso:0,capitulo:1,secao:'Um'});
+ /* A capa já conta como lida: 1 dos 3 passos. */
+ assert.deepEqual(leituraHost.resumoLeitura(dir,indice),{progresso:1/3,capitulo:1,secao:'Um'});
  const leitor=leituraHost.criarLeituraHost(pasta);
  await assert.rejects(()=>leitor.abrir('../livro'),/id inválido/);
  assert.throws(()=>leitor.salvar(id,{}),/livro não aberto/);
- assert.deepEqual((await leitor.abrir(id)).pdf,pdf);
+ const aberto=await leitor.abrir(id);
+ assert.deepEqual(aberto.pdf,pdf);
+ assert.deepEqual(aberto.leitura.leuAte,{$:'Ponto',pagina:1,passo:1},'livro novo abre com a capa revelada');
  leitor.salvar(id,{pagina:2,passo:1});
  assert.deepEqual(leituraHost.resumoLeitura(dir,indice),{progresso:2/3,capitulo:2,secao:'Dois'});
  leitor.salvar(id,{pagina:2,passo:2});
@@ -44,4 +48,26 @@ test('salva cursor, preferências e máximo sem recuar na mesma página nem ao v
  assert.equal(reiniciado.leitura.pagina,1);
  assert.equal(reiniciado.leitura.leuAte.passo,2);
  assert.equal(reiniciado.leitura.inverter,true);
+});
+
+test('a capa começa lida para o leitor e o tutor; outra página salva e um PDF de uma página não mudam',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-capa-'));
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ const pasta=path.join(runtime,'livros');
+ async function livro(id,paginas,blocosDoLivro,leitura){
+  const dir=path.join(pasta,id);
+  await fs.mkdir(dir,{recursive:true});
+  await fs.writeFile(path.join(dir,'livro.pdf'),gerarLivroPdf());
+  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas,blocos:blocosDoLivro}));
+  await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify(leitura));
+  return [(await leituraHost.criarLeituraHost(pasta).abrir(id)).leitura.leuAte,(await tutorLeitura.abrirIndiceTutor(runtime,id)).leuAte];
+ }
+ const capa=[{pagina:1,passo:1},{pagina:1,passo:2},{pagina:2,passo:1}];
+ const [leitor,tutor]=await livro('b'.repeat(64),2,capa,{pagina:1,leuAte:{pagina:1,passo:0}});
+ assert.deepEqual(leitor,{$:'Ponto',pagina:1,passo:2});
+ assert.deepEqual(tutor,{pagina:1,passo:2},'o tutor concorda com o leitor sobre a capa lida');
+ const [adiante]=await livro('c'.repeat(64),2,capa,{pagina:2,leuAte:{pagina:2,passo:0}});
+ assert.deepEqual(adiante,{$:'Ponto',pagina:2,passo:0});
+ const [folhaUnica,tutorFolha]=await livro('d'.repeat(64),1,[{pagina:1,passo:1}],{pagina:1,leuAte:{pagina:1,passo:0}});
+ assert.deepEqual([folhaUnica.passo,tutorFolha.passo],[0,0],'num PDF de uma página, a página é conteúdo e continua velada');
 });

@@ -2,7 +2,7 @@
 'use strict';
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const {lerLeitura}=require('./leitura-host.cjs');
+const {lerLeitura,pisoLido,passosPorPagina}=require('./leitura-host.cjs');
 const core=require('../generated/livros.core.js').default;
 const {indiceCorrigido}=require('./blocos-ajustes.mjs');
 
@@ -22,7 +22,8 @@ async function abrirIndiceTutor(runtime,id){
  const indice=indiceCorrigido(JSON.parse(await fs.readFile(file,'utf8')));
  const leitura=lerLeitura(dir,indice)?.leuAte;
  const pagina=Number.isSafeInteger(leitura?.pagina)&&leitura.pagina>=1&&leitura.pagina<=indice.paginas?leitura.pagina:1;
- const passo=Number.isSafeInteger(leitura?.passo)&&leitura.passo>=0?leitura.passo:0;
+ const piso=pisoLido(pagina,indice.paginas,passosPorPagina(indice));
+ const passo=Number.isSafeInteger(leitura?.passo)&&leitura.passo>=piso?leitura.passo:piso;
  return {indice,leuAte:{pagina,passo}};
 }
 
