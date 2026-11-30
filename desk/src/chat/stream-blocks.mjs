@@ -86,6 +86,21 @@ export function codeRanges(text){
   return ranges;
 }
 
+function* mathPairs(text,codes){
+ const pattern=new RegExp(MATH_SOURCE,'g');
+ let codeIndex=0;
+ for(let match=pattern.exec(text);match;match=pattern.exec(text)){
+  const start=match.index;
+  while(codeIndex<codes.length&&codes[codeIndex].end<=start)codeIndex++;
+  const code=codes[codeIndex];
+  if(code&&code.start<=start){
+   pattern.lastIndex=code.end;
+   continue;
+  }
+  yield {match,crossesCode:!!code&&code.start<start+match[0].length};
+ }
+}
+
 /**
  * Fórmulas fora de código, com as capturas dos delimitadores na ordem do texto.
  * @param {string} text
@@ -93,20 +108,12 @@ export function codeRanges(text){
  * @example [...mathMatches('a $x$')][0][0] // '$x$'
  */
 export function* mathMatches(text){
- const codes=codeRanges(text);
- const pattern=new RegExp(MATH_SOURCE,'g');
- let codeIndex=0;
- for(let match=pattern.exec(text);match;match=pattern.exec(text)){
-  const start=match.index;
-  while(codeIndex<codes.length&&codes[codeIndex].end<=start)codeIndex++;
-  const code=codes[codeIndex];
-  if(code&&code.start<start+match[0].length){
-   pattern.lastIndex=start<code.start?start+1:code.end;
-   continue;
-  }
-  yield match;
+ for(const {match,crossesCode} of mathPairs(text,codeRanges(text))){
+  if(!crossesCode)yield match;
  }
 }
+
+function mathSpan(match){return {start:match.index,end:match.index+match[0].length};}
 
 /**
  * Trechos que o `markdown.mjs` transforma em KaTeX, na ordem do texto.
@@ -115,7 +122,7 @@ export function* mathMatches(text){
  * @example mathSpans('a $$x$$ b') // [{start:2,end:7}]
  */
 export function mathSpans(text){
- return Array.from(mathMatches(String(text??'')),match=>({start:match.index,end:match.index+match[0].length}));
+ return Array.from(mathMatches(String(text??'')),mathSpan);
 }
 
 /* HTML cru pode engolir parágrafos (um `<details>` aberto atravessa linha em
@@ -214,8 +221,9 @@ function singleOpenStart(text,spans,codes){
 export function openMathRange(text){
  const value=String(text??'');
  if(!value)return null;
- const spans=mathSpans(value);
  const codes=codeRanges(value);
+ // Um par que cruza código fica em texto, mas seus delimitadores já fecharam.
+ const spans=Array.from(mathPairs(value,codes),({match})=>mathSpan(match));
  const block=blockOpenStart(value,spans,codes);
  if(block>=0)return {start:block,end:value.length};
  const single=singleOpenStart(value,spans,codes);

@@ -31,6 +31,7 @@ app.whenReady().then(async () => {
     const {openMathRange} = await import(${JSON.stringify(url('src/chat/stream-blocks.mjs'))});
     await ensureMath();
     const adjacentMath = ${JSON.stringify('`a$b\\$`-$c$')};
+    const rejectedDisplay = ${JSON.stringify('$$a `literal` b$$ then $$c$$')};
     const textOf = (html) => {
       const root = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html').body;
       return {text: root.textContent || '', pending: root.querySelector('.math-pending') !== null};
@@ -46,6 +47,7 @@ app.whenReady().then(async () => {
       codeDollar: measure('use \`echo $HOME\` no terminal\\ne mais texto aqui\\n'),
       codeDollarFinal: measureFinal('use \`echo $HOME\` no terminal\\ne mais texto aqui\\n'),
       adjacentCodeMath: [markupLive(adjacentMath), markup(adjacentMath)],
+      rejectedDisplayMath: [markupLive(rejectedDisplay), markup(rejectedDisplay)],
       codeParen: measure('rode \`grep \\\\( arquivo\` e siga\\n'),
       codeParenFinal: measureFinal('rode \`grep \\\\( arquivo\` e siga\\n'),
       fenceDollar: measure('\`\`\`\\necho $x\\n\`\`\`\\nfim do bloco\\n'),

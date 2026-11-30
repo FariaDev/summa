@@ -81,6 +81,14 @@ test('código inline não suprime a fórmula adjacente no vivo nem no final', {s
   }
 });
 
+test('uma fórmula rejeitada não suprime o próximo bloco no vivo nem no final', {skip}, () => {
+  for (const html of got().rejectedDisplayMath) {
+    assert.ok(html.includes('$$a <code>literal</code> b$$ then'), 'o par rejeitado fica literal');
+    assert.ok(html.includes('data-tex="$$c$$" class="katex-display"'), 'o segundo bloco renderiza');
+    assert.ok(!html.includes('class="math-pending"'), 'um par rejeitado não fica em chegada');
+  }
+});
+
 test('D3: $ dentro de cerca não engole o resto da mensagem', {skip}, () => {
   const {fenceDollar, fenceDollarFinal} = got();
   assert.ok(fenceDollar.text.includes('fim do bloco'),

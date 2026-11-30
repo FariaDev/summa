@@ -111,6 +111,12 @@ test('cifrões em código inline não ocultam a fórmula adjacente', () => {
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$c$'), end: text.length}]);
 });
 
+test('uma fórmula rejeitada por cruzar código não rouba o próximo delimitador', () => {
+  const text = '$$a `literal` b$$ then $$c$$';
+  assert.deepEqual(mathSpans(text), [{start: text.indexOf('$$c$$'), end: text.length}]);
+  assert.equal(openMathRange(text), null, 'o par rejeitado está fechado, não em chegada');
+});
+
 test('o stream só espera por delimitadores de cifrão não escapados', () => {
   assert.equal(openMathRange(String.raw`a \$x`), null);
   assert.equal(openMathRange(String.raw`a \$$x`), null);
