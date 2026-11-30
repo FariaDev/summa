@@ -12,8 +12,9 @@ await withArtifacts('study-plan-trigger',async ctx=>{
  const runtime=ctx.runtime=newRuntime('studyplantrigger');
  const course=seedCourse(runtime,'calc');
  fs.writeFileSync(path.join(course,'Apostila.pdf'),tinyPdf('Apostila'));
- writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
- writeDeskJson(runtime,{courseId:'calc',uiLanguage:'en'});
+ writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Differential and Integral Calculus for Engineering',path:course}]});
+ const studyPlan={exams:[{id:'midterm',name:'Calculus midterm',date:'2099-08-21'}]};
+ writeDeskJson(runtime,{courseId:'calc',uiLanguage:'en',studyPlan,courseStates:{calc:{studyPlan}}});
  ctx.app=await launchDesk({runtime});
  const page=await ctx.app.firstWindow();
  await statusOnline(page);
@@ -51,6 +52,27 @@ await withArtifacts('study-plan-trigger',async ctx=>{
  for(const selector of ['#review-tab','.ggb-tab','#livros-tab']){
   assert.equal(await page.locator(selector).isVisible(),true,`${selector} remains on the compact header`);
  }
+
+ await trigger.click();
+ const pop=page.locator('#study-plan-pop');
+ await pop.waitFor({state:'visible'});
+ assert.equal(await pop.locator('[data-action="exam-edit"],[data-action="exam-delete"]').count(),2);
+ const row=await pop.locator('.study-plan-row').boundingBox();
+ await page.mouse.move(row.x+12,row.y+row.height/2);
+ await reviewShot(page,out,'open-plan-900x650.png');
+ const popover=await pop.evaluate(el=>{
+  const {left,right,top,bottom}=el.getBoundingClientRect();
+  const inside=left>=0&&right<=innerWidth&&top>=0&&bottom<=innerHeight;
+  const missed=[...el.querySelectorAll('button:not(:disabled)')].filter(button=>{
+   const {x,y,width,height}=button.getBoundingClientRect();
+   return document.elementFromPoint(x+width/2,y+height/2)?.closest('button')!==button;
+  }).map(button=>button.dataset.action);
+  return {inside,missed,bounds:`${left},${top}–${right},${bottom} in ${innerWidth}×${innerHeight}`};
+ });
+ assert.ok(popover.inside&&!popover.missed.length,`Plan popover and its buttons fit: ${JSON.stringify(popover)}`);
+ console.log(`Plan popover fits and its buttons receive clicks: ${popover.bounds}`);
+ await trigger.click();
+
  assert.deepEqual(unavailable,[],'all header tabs fit and receive clicks at 900×650 with a long Plan task');
  await page.mouse.move(1,100);
  await trigger.hover();
