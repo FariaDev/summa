@@ -21,7 +21,6 @@ import {build} from './view-host.mjs';
 import {applyHelpFlags} from './dialogs.mjs';
 import deliveryCore from './generated/agentdelivery.core.js';
 import {captureViewLayout} from './layout-presets.mjs';
-import {translatedPanelLabel,translatedPanelToggle} from './settings/layout-settings.mjs';
 import {t,text as translate,formatDate,currentLanguage} from './ui-text.mjs';
 import {displayFreeTitle} from './study/free-names.mjs';
 import {updateContextDock,contextDockOpen} from './context-dock.mjs';
@@ -590,9 +589,9 @@ function updateCourseFacts(data){
 }
 function applyDesk(desk){
  const title=desk?.title||'Summa';
- /* Os padrões do núcleo vêm em português; `translatedPanelLabel` os põe no
-    idioma da interface (auditoria rodada 5). O digitado passa direto. */
- const specs=(desk?.panels?.length?desk.panels:[{label:'Enunciado'},{label:'Formulário & apoio',toggle:'Formulário'}]).map((spec)=>({...spec,label:translatedPanelLabel(spec.label),toggle:spec.toggle===undefined?spec.toggle:translatedPanelToggle(spec.toggle)}));
+ /* Os padrões do núcleo vêm em português; o leitor e os menus os traduzem
+    ao pintar (auditoria rodada 5). O digitado passa direto. */
+ const specs=desk?.panels?.length?desk.panels:[{label:'Enunciado'},{label:'Formulário & apoio',toggle:'Formulário'}];
  const two=specs.length>1;
  /* `#reference-toggle` (hidden e rótulo) e `#xournal` (hidden) são decididos
     pelo `core/tabsview.bend` e aplicados no `renderMenus` do `main.mjs` — o

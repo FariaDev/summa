@@ -20,6 +20,8 @@ import {text as uiText,t as uiT} from '../ui-text.mjs';
 import {message as uiMessage,parseMessage} from '../i18n.mjs';
 import {roundNat, toNat} from '../bend-nat.mjs';
 import {causeArg} from '../error-detail.mjs';
+import {translatedPanelLabel} from '../settings/layout-settings.mjs';
+import {paintPdfDropHint} from './pdf-reader-labels.mjs';
 // Dobra de acento que preserva o comprimento da string (índices continuam válidos
 // para o destaque): minúsculas + acentos pt-BR → letra base.
 const FOLD_MAP={á:'a',à:'a',â:'a',ã:'a',ä:'a',å:'a',é:'e',è:'e',ê:'e',ë:'e',í:'i',ì:'i',î:'i',ï:'i',ó:'o',ò:'o',ô:'o',õ:'o',ö:'o',ú:'u',ù:'u',û:'u',ü:'u',ç:'c',ñ:'n',ý:'y',ÿ:'y'};
@@ -156,9 +158,9 @@ const PDF_KEEP_UP=2,PDF_KEEP_DOWN=3;
 const PDF_MAX_RETAINED_CANVASES=12;
 const PDF_MAX_RETAINED_PIXELS=40*1024*1024;
 export class PdfPanel {
- constructor(index,label){
+ constructor(index,configuredLabel){
   /** @type {number} */ this.index=index;
-  /** @type {string} */ this.label=label;
+  /** @type {string} */ this.configuredLabel=configuredLabel;
   /** @type {Map<number, any>} */ this.renderTasks=new Map();
   /** @type {number} */ this.version=0;
   /** @type {number} */ this._renderSeq=0;
@@ -211,7 +213,7 @@ export class PdfPanel {
      acessível; clique/teclado nele abrem a busca e os grupos por subpasta. */
   this.materialPicker=createMaterialPicker({
    select:this.q('.pdf-select'),
-   label:this.label,
+   panelLabel:()=>this.label,
    library:()=>S.library,
    onPick:path=>{const select=this.q('.pdf-select');select.value=path;select.dispatchEvent(new Event('change',{bubbles:true}));},
    onOpenFile:()=>this.openFile(),
@@ -272,6 +274,7 @@ export class PdfPanel {
      a volta devolve a posição que a pessoa deixou (#98). */
   this.resize=new ResizeObserver(()=>{const w=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-w}px`);if(!box.offsetWidth){this._hidden=true;return;}if(this._hidden){this._hidden=false;box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;}if(w===this._width)return;this._width=w;this.rememberScroll();clearTimeout(this.resizeTimer);this.resizeTimer=setTimeout(()=>this.render(),120);});this.resize.observe(box);
  }
+ get label(){return translatedPanelLabel(this.configuredLabel);}
  // Fatos do painel para o núcleo: rótulo, biblioteca, documento atual e os
  // estados de minimizar/busca (a `pinned` é do `state.mjs`, depois do build).
  shellFacts(){return{$:'PdfShell',label:this.label,options:this.optionList(),path:this.path||'',minimized:!!this.minimized,findOpen:!!this.findOpen,rotation:toNat(this.rotation)};}
@@ -469,7 +472,7 @@ export class PdfPanel {
   if(!this.dropHint)return;
   this.dropHint.hidden=!on;
   this.dropHint.classList.toggle('busy',!!on);
-  this.dropHint.textContent=uiText(on?pdfPage.dropOpeningText():pdfPage.dropHintText(this.label));
+  paintPdfDropHint(this.dropHint,this.label,on);
  }
  async dropPDF(file){
   if(!isPdfFile(file)){toast(pdfPage.dropInvalidText());return;}
