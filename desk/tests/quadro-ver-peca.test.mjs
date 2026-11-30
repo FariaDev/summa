@@ -223,7 +223,7 @@ test('ver_peca nos dois motores (Claude e OpenCode) e rota /ver-peca da ponte', 
 test('hasPieceViewWarning identifica avisos da ver_peca no diário do chat', () => {
   assert.equal(hasPieceViewWarning({toolName: 'ver_peca', status: 'done', resultText: '4 passos.\nAvisos (1):\n- passo sem nota'}), true);
   assert.equal(hasPieceViewWarning({toolName: 'mcp__mesa__ver_peca', status: 'done', resultText: '4 passos.\nSem avisos.'}), false);
-  assert.equal(hasPieceViewWarning({toolName: 'mesa_ver_peca', status: 'running', resultText: 'Avisos (1):'}), false);
+  assert.equal(hasPieceViewWarning({toolName: 'ver_peca', status: 'running', resultText: 'Avisos (1):'}), false);
   assert.equal(hasPieceViewWarning({toolName: 'ver_peca', status: 'error', resultText: 'erro'}), true);
   assert.equal(hasPieceViewWarning({toolName: 'criar_peca', status: 'done', resultText: 'Avisos (1):'}), false);
 });
