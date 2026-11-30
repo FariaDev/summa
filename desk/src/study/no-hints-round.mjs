@@ -3,7 +3,7 @@ import {$, S, toast} from '../state.mjs';
 import {t} from '../ui-text.mjs';
 import {newSession} from '../course-conversations.mjs';
 
-/** @typedef {{phase:string, questions:string[], pdf?:{path:string,name:string}, capture?:string, grade?:{correct:boolean, feedback:string, errorKind:string}[]}} Round */
+/** @typedef {{phase:string, questions:string[], pdf?:{path:string,name:string}, captures?:string[], grade?:{correct:boolean, feedback:string, errorKind:string}[]}} Round */
 /** @type {Round|null} */
 let round = null;
 let scope = '', revision = 0;
@@ -77,15 +77,15 @@ function paint() {
   if (!active.pdf) add('generate', 'generate');
   else {
    add('capture', 'capture');
-   if (active.capture) {
+   for (const capture of active.captures || []) {
     const image = document.createElement('img');
-    image.src = active.capture;
+    image.src = capture;
     image.alt = msg('capture');
     image.width = 100;
     panel.append(image);
    }
    const submit = button(msg('submit'), () => void roundAction('submit'));
-   submit.disabled = !active.capture;
+   submit.disabled = !active.captures?.length;
    panel.append(submit);
   }
   add('abandon', 'abandon');

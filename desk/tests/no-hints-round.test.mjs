@@ -34,20 +34,21 @@ test('captura não libera chave; entrega persiste e uma falha na correção reut
   const exam = {id:'p1',name:'P1',date:isoOfDay(localDayOf() + 7)};
   const scope = {course:{id:'calc',name:'Cálculo',path:runtime},session:'first',plan:{exams:[exam]}};
   const requests = [];
-  let handle, fail = true;
+  let handle, fail = true, page = 0;
   const deps = {
     ipcMain:{handle:(_channel, fn) => {handle = fn;}}, runtime, current:() => scope,
-    capture:async () => ({dataUrl:'fixture capture'}), promptImages:images => images,
+    capture:async () => ({dataUrl:`fixture capture ${++page}`}), promptImages:images => images.slice(0, 4),
     allowSender:() => true, grant:() => {}, t:key => key, language:() => 'pt-BR',
     savePdf:async ({markdown}) => {
       assert.equal(markdown, '## Questão 1\n\nCalcule a derivada de x².');
       return {name:'Simulado.pdf',path:path.join(runtime,'Simulado.pdf')};
     },
-    ask:async ({stage, context}) => {
+    ask:async ({stage, context, images}) => {
       requests.push(stage);
       if (stage === 'questions') return ['Calcule a derivada de x².'];
       if (stage === 'key') return ['2x'];
       assert.deepEqual(context.key, ['2x']);
+      assert.deepEqual(images, ['fixture capture 1', 'fixture capture 2', 'fixture capture 3', 'fixture capture 4']);
       if (fail) throw Error('fixture failure');
       return [{correct:false,feedback:'Revise a regra.',errorKind:'method'}];
     },
@@ -62,6 +63,8 @@ test('captura não libera chave; entrega persiste e uma falha na correção reut
   await action('capture');
   assert.equal((await action('grade')).grade, undefined);
   assert.deepEqual(requests, ['questions']);
+  for (let i = 0; i < 3; i++) await action('capture');
+  await assert.rejects(action('capture'), /attach.max/);
   scope.session = 'second';
   assert.equal(host.locked(), false);
   assert.equal(await action('grade'), null);

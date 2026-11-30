@@ -9,6 +9,7 @@ const {examOfferDays, sanitizeStudyPlan} = require('./src/study/study-plan.mjs')
 const {isoOfDay, localDayOf} = require('./src/study/study-stats-range.mjs');
 const {askRoundTutor} = require('./no-hints-tutor.cjs');
 const core = require('./src/generated/rodadasemdicas.core.js').default;
+const {maxImages} = require('./src/generated/attachments.core.js').default;
 
 /** Create the course/session-scoped round host; only this host handles the key.
  * @param {{ipcMain:import('electron').IpcMain, runtime:string, current:Function, capture:Function, promptImages:Function,
@@ -44,7 +45,7 @@ function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, wo
   const record = read(scope);
   if (!record) return null;
   if (record.pdf) grant(record.pdf.path);
-  return {phase:record.phase, exam:record.exam, pdf:record.pdf, capture:record.capture,
+  return {phase:record.phase, exam:record.exam, pdf:record.pdf, captures:record.captures,
    questions:record.questions, grade:core.gabaritoPermitido(attempt(record)) ? record.grade : undefined};
  }
 
@@ -75,18 +76,22 @@ function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, wo
     } else if (action === 'capture' && record.phase === 'Tentando' && record.pdf) {
      const shot = await capture();
      if (!same(scope)) throw error('unavailable');
-     if (!shot?.dataUrl || !promptImages([shot.dataUrl]).length) throw error('captureMissing');
-     commit({...record, capture:shot.dataUrl});
+     if (!shot?.dataUrl) throw error('captureMissing');
+     const captures = [...(record.captures || []), shot.dataUrl];
+     if (captures.length > maxImages()) throw Error(t('pdf.attach.max', {max:maxImages()}));
+     if (promptImages(captures).length !== captures.length) throw error('captureMissing');
+     commit({...record, captures});
     } else if (action === 'abandon' && record.phase === 'Tentando') {
      commit({phase:'Abandonada', exam:record.exam});
     } else if (action === 'submit' && record.phase === 'Tentando') {
-     const next = core.entregar(attempt(record), !!(record.pdf && record.capture && promptImages([record.capture]).length));
+     const captures = record.captures || [];
+     const next = core.entregar(attempt(record), !!(record.pdf && captures.length && promptImages(captures).length === captures.length));
      if (!core.gabaritoPermitido(next)) throw error('captureMissing');
      commit({...record, phase:'Entregue'});
     } else if (action === 'grade' && core.gabaritoPermitido(attempt(record)) && !record.grade) {
      const key = record.key || await run('key', {questions:record.questions});
      if (!record.key) commit({...record, key});
-     const grade = await run('grade', {questions:record.questions, key}, promptImages([record.capture]));
+     const grade = await run('grade', {questions:record.questions, key}, promptImages(record.captures));
      commit({...record, key, grade});
     }
     return same(scope) ? view(scope) : null;
