@@ -29,18 +29,23 @@ function localizar(blocos,alvo){
  return indice;
 }
 
-/** Linha selecionada; a primeira não tem conteúdo acima para separar.
- * @param {Bloco} bloco @param {number} y coordenada em pontos no PDF
- * @example const linha=linhaDoCorte(bloco,240);
- */
-export function linhaDoCorte(bloco,y){
- const linhas=bloco.linhas||[];
+/** @param {Linha[]} linhas @param {number} y */
+function indiceDaLinha(linhas,y){
  let proxima=0,distancia=Infinity;
  linhas.forEach((linha,i)=>{
   const d=Math.abs(meio(linha.caixa)-y);
   if(d<distancia){distancia=d;proxima=i;}
  });
- return proxima?meio(linhas[proxima].caixa):undefined;
+ return proxima;
+}
+
+/** Linha selecionada; a primeira não tem conteúdo acima para separar.
+ * @param {Bloco} bloco @param {number} y coordenada em pontos no PDF
+ * @example const linha=linhaDoCorte(bloco,240);
+ */
+export function linhaDoCorte(bloco,y){
+ const linhas=bloco.linhas||[],indice=indiceDaLinha(linhas,y);
+ return indice?meio(linhas[indice].caixa):undefined;
 }
 
 /** @param {Bloco} bloco @param {Linha[]} linhas @returns {Bloco} */
@@ -60,10 +65,9 @@ function juntar(blocos,passos){
 function separar(blocos,indice,linha){
  const bloco=blocos[indice];
  if(!Number.isFinite(linha)||!bloco.linhas)return blocos;
- const corte=linhaDoCorte(bloco,Number(linha));
- if(corte===undefined)return blocos;
- const alto=bloco.linhas.filter(l=>meio(l.caixa)<corte),baixo=bloco.linhas.slice(alto.length);
- if(!alto.length||!baixo.length)return blocos;
+ const corte=indiceDaLinha(bloco.linhas,Number(linha));
+ if(!corte)return blocos;
+ const alto=bloco.linhas.slice(0,corte),baixo=bloco.linhas.slice(corte);
  return blocos.flatMap((b,i)=>i===indice?[parte(b,alto),{...parte(b,baixo),passo:b.passo+1,exercicio:null}]
   :[b.passo>bloco.passo?{...b,passo:b.passo+1}:b]);
 }
