@@ -1,0 +1,143 @@
+// Abrir no quadro a partir da matéria (#228), num runtime temporário com o store real.
+import test, {after} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {roteiros, specRoteiro} from './fixtures/quadro-roteiros.mjs';
+
+const require = createRequire(import.meta.url);
+const {createQuadroOpenHost, openCallId, latestItem, pieceIdOf, linkConversation, sanitizeLinked, linkedConversationBlock} = require('../quadro-open-host.cjs');
+const {createFreeSessionHost} = require('../free-session-host.cjs');
+const {createActivityStore} = require('../activity-store.cjs');
+const free = require('../free-workspaces.cjs');
+const conversations = require('../src/agents/conversations.cjs');
+
+const FREE_ID = free.freeCourseId();
+const COURSE = 'Algoritmos';
+const runtimes = [];
+after(() => { for (const dir of runtimes) fs.rmSync(dir, {recursive: true, force: true}); });
+
+/* A janela escondida da prévia não existe aqui: a gravação devolve um total fixo. */
+async function fakeCheckPiece() { return 29; }
+function fakeIpcMain() {
+  const handlers = {};
+  return {handlers, handle(channel, fn) { handlers[channel] = fn; }};
+}
+
+function setup() {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-quadro-open-'));
+  runtimes.push(runtime);
+  const courseSession = conversations.createClaudeConversation({runtime, courseId: COURSE, engine: 'opencode'});
+  const live = {courseId: COURSE, course: '/c', session: courseSession, freeSessionId: '', activityGeneration: 1, lastContextKey: 'antigo',
+    state: {theme: 'dark', free: {activeId: '', sessions: {}}, quadro: {}}, languageHost: {t: () => 'Nova conversa'}};
+  const store = createActivityStore({runtime});
+  const freeHost = createFreeSessionHost({live, runtime, FREE_ID, ggb: {resetRestored() {}}, engine: () => 'opencode',
+    defaultEngine: () => 'opencode', visibleEngines: () => ['opencode'], previewFile: () => '',
+    listActivities: conversationId => store.list({conversationId})});
+  const ipcMain = fakeIpcMain();
+  const host = createQuadroOpenHost({ipcMain, live, runtime, FREE_ID, store, checkPiece: fakeCheckPiece,
+    withHostNav: fn => fn(), assertIdle: async () => {},
+    persist: () => { if (live.courseId === FREE_ID) freeHost.persistFreeSession(); },
+    stopBridge: () => { live.activityGeneration += 1; },
+    createFreeSession: engine => freeHost.createFreeSession(engine), hydrateFreeRecord: record => freeHost.hydrateFreeRecord(record),
+    initialData: () => ({courseId: live.courseId, session: live.session})});
+  host.register();
+  const backToCourse = () => { live.courseId = COURSE; live.course = '/c'; live.session = courseSession; };
+  return {runtime, live, store, host, ipcMain, courseSession, backToCourse};
+}
+
+async function publishCoursePiece(store, conversationId, spec, passo, updatedAt) {
+  const item = await store.publish({conversationId, spec, toolCallId: 'piece-call-1', recordPiece: fakeCheckPiece});
+  await store.stateSave({conversationId, id: item.id, version: item.version, hash: item.hash, state: {values: {passo, entradas: {}}}, updatedAt});
+  return item;
+}
+const stepOf = (store, conversationId, item) => store.stateGet({conversationId, id: item.id, version: item.version, hash: item.hash}).state?.values?.passo;
+const courseSnapshot = (store, conversationId) => JSON.stringify(store.list({conversationId}).map(item => [item, store.stateGet({conversationId, id: item.id, version: item.version, hash: item.hash}).state]));
+
+test('openCallId, pieceIdOf e latestItem identificam a peça e a versão mais nova', () => {
+  assert.equal(openCallId('act-1a2b'), 'quadro-open:act-1a2b');
+  assert.equal(pieceIdOf({id: 'act-1a2b'}), 'act-1a2b');
+  assert.throws(() => pieceIdOf({id: '../x'}), /err\.quadro\.openInvalid.*"\.\.\/x"/);
+  assert.throws(() => pieceIdOf(null), /err\.quadro\.openInvalid.*undefined/);
+  assert.deepEqual(latestItem([{id: 'a', version: 1}, {id: 'a', version: 3}, {id: 'b', version: 9}], item => item.id === 'a'), {id: 'a', version: 3});
+  assert.equal(latestItem([], () => true), null);
+});
+
+test('linkConversation não repete e sanitizeLinked descarta entradas inválidas', () => {
+  const link = {courseId: COURSE, session: '/r/c.json'};
+  assert.deepEqual(linkConversation([link], link), [link]);
+  assert.deepEqual(linkConversation(undefined, link), [link]);
+  assert.deepEqual(sanitizeLinked([link, 'lixo', {courseId: '', session: '/x'}, {courseId: 'X', session: 3}]), [link]);
+  assert.equal(sanitizeLinked(Array.from({length: 30}, (_, i) => ({courseId: `c${i}`, session: '/s'}))).length, 20);
+});
+
+test('linkedConversationBlock nomeia a matéria sem o caminho da conversa', () => {
+  const block = linkedConversationBlock([{courseId: 'calc', session: '/home/aluno/conversa.json'}], () => 'Cálculo I');
+  assert.match(block, /^\n\n\[Conversa ligada: Cálculo I\. .*nada muda na conversa da matéria\.\]$/);
+  assert.doesNotMatch(block, /aluno/);
+  assert.equal(linkedConversationBlock([], id => id), '');
+});
+
+test('abre a peça da matéria numa sessão Livre nova, ligada, na aba e no passo dela', async () => {
+  const {live, store, ipcMain, courseSession} = setup();
+  const spec = specRoteiro(roteiros[0]);
+  const piece = await publishCoursePiece(store, courseSession, spec, 7, 1000);
+  const before = courseSnapshot(store, courseSession);
+  const data = await ipcMain.handlers['quadro-open-from-course']({}, {id: piece.id});
+  assert.equal(data.courseId, FREE_ID);
+  assert.equal(live.lastContextKey, '');
+  const [copy, ...rest] = store.list({conversationId: live.session});
+  assert.equal(rest.length, 0);
+  assert.equal(copy.toolCallId, openCallId(piece.id));
+  assert.ok(copy.pieceCallId, 'a cópia é peça do Quadro');
+  assert.equal(stepOf(store, live.session, copy), 7);
+  assert.deepEqual(live.state.free.sessions[live.freeSessionId].linked, [{courseId: COURSE, session: courseSession}]);
+  assert.equal(live.state.quadro[`free:${live.freeSessionId}`].open, copy.id);
+  assert.equal(courseSnapshot(store, courseSession), before, 'a conversa da matéria não muda');
+});
+
+test('reabrir usa a mesma sessão e a mesma aba, no passo mexido por último', async () => {
+  const {live, store, host, courseSession, backToCourse} = setup();
+  const piece = await publishCoursePiece(store, courseSession, specRoteiro(roteiros[0]), 7, 1000);
+  await host.openFromCourse({id: piece.id});
+  const session = live.freeSessionId, conversation = live.session;
+  const [copy] = store.list({conversationId: conversation});
+  await store.stateSave({conversationId: conversation, id: copy.id, version: copy.version, hash: copy.hash, state: {values: {passo: 12, entradas: {}}}, updatedAt: 2000});
+  backToCourse();
+  await host.openFromCourse({id: piece.id});
+  assert.equal(live.freeSessionId, session);
+  assert.equal(store.list({conversationId: conversation}).length, 1);
+  assert.equal(stepOf(store, conversation, copy), 12, 'o passo da Livre é o mais recente');
+  backToCourse();
+  await store.stateSave({conversationId: courseSession, id: piece.id, version: piece.version, hash: piece.hash, state: {values: {passo: 20, entradas: {}}}, updatedAt: 3000});
+  await host.openFromCourse({id: piece.id});
+  assert.equal(stepOf(store, conversation, copy), 20, 'a peça foi mexida na matéria depois');
+  assert.equal(live.state.quadro[`free:${session}`].open, copy.id);
+});
+
+test('peça revisada na matéria revisa a mesma cópia na Livre', async () => {
+  const {live, store, host, courseSession, backToCourse} = setup();
+  const spec = specRoteiro(roteiros[0]);
+  const piece = await publishCoursePiece(store, courseSession, spec, 3, 1000);
+  await host.openFromCourse({id: piece.id});
+  const conversation = live.session;
+  const [copy] = store.list({conversationId: conversation});
+  backToCourse();
+  const revised = await store.publish({conversationId: courseSession, spec: {...spec, title: 'Busca revisada', peca: {...spec.peca, titulo: 'Busca revisada'}},
+    activityId: piece.id, toolCallId: 'piece-call-2', recordPiece: fakeCheckPiece});
+  assert.equal(revised.version, 2);
+  await host.openFromCourse({id: piece.id});
+  const latest = latestItem(store.list({conversationId: conversation}), item => item.id === copy.id);
+  assert.equal(latest.version, 2);
+  assert.equal(latest.title, 'Busca revisada');
+  assert.equal(new Set(store.list({conversationId: conversation}).map(item => item.id)).size, 1);
+});
+
+test('recusa abrir de dentro da Livre e peça que não está na conversa', async () => {
+  const {live, host} = setup();
+  await assert.rejects(host.openFromCourse({id: 'act-ausente'}), /act-ausente/);
+  live.courseId = FREE_ID;
+  await assert.rejects(host.openFromCourse({id: 'act-ausente'}), /err\.quadro\.openNotCourse/);
+});

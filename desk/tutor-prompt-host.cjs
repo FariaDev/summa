@@ -11,6 +11,7 @@ const {message}=require('./src/i18n.mjs');
 const {causeArg,invalidRequest}=require('./src/error-detail.mjs');
 const {validMentions,mentionBlock}=require('./mentions-host.cjs');
 const {validPieceAsk,pieceAskBlock}=require('./piece-ask-host.cjs');
+const {linkedConversationBlock}=require('./quadro-open-host.cjs');
 const {notebookNote}=require('./notebook-note.cjs');
 const {imageOnlyPrompt}=require('./src/image-only-send.mjs');
 
@@ -36,6 +37,8 @@ const {imageOnlyPrompt}=require('./src/image-only-send.mjs');
  * @example registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav});
  */
 function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav,warmPdf,passivityFacts=(_redo)=>null}){
+ /* Último aviso de conversa ligada aceito pelo motor (#228): vai uma vez por sessão. */
+ let sentLinked='';
  /* OpenCode: o texto do PDF citado sai do caminho do envio. O timer deixa o
     prompt ir primeiro; a leitura cai no cache quando o tutor pedir `ler_pdf`. */
  function warmListedPdfs(list){
@@ -100,13 +103,17 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
   if(mentionIds.length)promptText+=mentionBlock(mentionIds,live.languageHost.tutorLanguage());
   /* "Perguntar aqui" do Quadro (#227): o passo que o aluno viu, com o id da peça. */
   promptText+=pieceAskBlock(validPieceAsk(payload.pieceAsk));
+  /* Abrir no quadro (#228): a sessão Livre diz uma vez ao tutor de que matéria a peça veio. */
+  const linked=live.courseId===FREE_ID?linkedConversationBlock(live.state.free?.sessions?.[live.freeSessionId]?.linked,id=>live.courses.find(c=>c.id===id)?.name||id):'';
+  const linkedKey=linked?`${live.session}|${linked}`:'';
+  if(linkedKey&&linkedKey!==sentLinked)promptText+=linked;
   if(block.text)promptText+='\n\n'+block.text;
   if(pdfBlock)promptText+='\n\n'+pdfBlock;
   /* Cadernos anexados (a página que o Ambitus manda, no modo mini): o caminho vai escondido ao motor, como no chat lateral; só vale caderno que a Mesa já autorizou. */
   const notebookBlock=notebookNote(payload.notebooks,{allowedXopp,tutorT:(key,args)=>live.languageHost.tutorT(key,args)});
   if(notebookBlock)promptText+='\n\n'+notebookBlock;
   const passivity=passivityFacts(payload.passivityRedo===true);
-  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model});
+  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;if(linkedKey)sentLinked=linkedKey;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model});
     /* Turno novo do aluno: libera o teto de `salvar_nota` para esta rodada.
        Resultado de cartão (`sendText`) não é turno e não libera. */
     live.studyServices.newStudentTurn?.();}});

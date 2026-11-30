@@ -113,12 +113,17 @@ export function createActivityCardDom(ctx) {
     const controls = new Set(quadro.controlIds(kind));
     const parts = shell(card, {title: spec.title, kind, status: live ? 'loading' : 'idle'});
     const pieceLink = item.pieceCallId && !slot.dataset.quadroPiece;
+    /* Na matéria a peça é tocável no chat e ganha "Abrir no quadro" (#228). */
+    const coursePiece = pieceLink && ctx.host.scope?.courseId !== 'mesa-free';
     if (pieceLink) parts.poster.querySelector('.activity-poster-text').textContent = spec.title;
-    const openBtn = actionButton(parts.poster, pieceLink ? t('activity.openPiece') : quadro.TEXT.open, 'open', {hidden: false, iconName: 'rotateCw'});
+    const openBtn = actionButton(parts.poster, pieceLink && !coursePiece ? t('activity.openPiece') : quadro.TEXT.open, 'open', {hidden: false, iconName: 'rotateCw'});
     const restartBtn = actionButton(parts.tools, quadro.TEXT.restart, 'restart', {hidden: true, iconName: 'rotateCw', iconOnly: true});
     const stopBtn = actionButton(parts.tools, quadro.TEXT.stop, 'stop', {hidden: true, iconName: 'square', iconOnly: true});
     const expandBtn = actionButton(parts.tools, quadro.TEXT.fullscreen, 'expand', {hidden: !live, iconName: 'unfold', iconOnly: true, className: 'activity-action activity-expand'});
     const draftBtn = actionButton(parts.foot, quadro.TEXT.bring, 'draft', {hidden: !controls.has('bring'), iconName: 'messageSquare'});
+    /* Fica embaixo da peça, à vista antes e depois de tocar (#228). */
+    const boardBtn = coursePiece ? actionButton(parts.foot, t('activity.openPiece'), 'board', {hidden: false, iconName: 'unfold'}) : null;
+    if (boardBtn) parts.foot.hidden = false;
     /* Descrição textual: no DOM para o leitor de tela, fora da vista. */
     const alternative = element('div', 'activity-sr activity-alternative');
     alternative.append(element('span', '', `${quadro.TEXT.description}: `));
@@ -167,6 +172,9 @@ export function createActivityCardDom(ctx) {
       ctx.mount(ctl);
       if (pieceLink) setFullscreen(ctl, true);
       updateButtons();
+    });
+    boardBtn?.addEventListener('click', () => {
+      void import('./study/quadro/quadro-open.mjs').then(({openPieceInQuadro}) => openPieceInQuadro(item.id));
     });
     expandBtn.addEventListener('click', () => setFullscreen(ctl, !card.classList.contains('activity-fullscreen')));
     restartBtn.addEventListener('click', () => {

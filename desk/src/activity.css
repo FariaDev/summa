@@ -159,6 +159,10 @@
   margin-left: calc(var(--space-3, 8px) * -1);
 }
 
+.activity-foot .activity-action + .activity-action {
+  margin-left: 0;
+}
+
 .activity-action:hover {
   background: var(--hover);
   color: var(--fg);

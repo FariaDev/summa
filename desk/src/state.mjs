@@ -730,8 +730,8 @@ function promptPending(){return !!S.dialogPending;}
 async function waitIdle(){for(let i=0;i<80;i++){if(!S.busy&&!S.connecting&&!promptPending())return true;await new Promise(r=>setTimeout(r,150));}return !S.busy&&!S.connecting&&!promptPending();}
 /* `{connect:false}`: a primeira matéria criada na primeira abertura não liga o
    tutor sozinha quando o motor não foi encontrado (o aviso da coluna já diz). */
-/** @param {any} id @param {{connect?: boolean}} [options] */
-export async function switchCourse(id,{connect:autoConnect=true}={}){
+/** @param {any} id @param {{connect?: boolean, load?: () => Promise<any>}} [options] `load` troca por outro IPC que também navega (#228) */
+export async function switchCourse(id,{connect:autoConnect=true,load}={}){
  if(S.switching)return;
  /* Com o turno aberto a troca é recusada pelo host; avisar antes do `waitIdle`
     evita 12 s de silêncio no atalho (⌘2) até o toast de recusa. */
@@ -744,7 +744,7 @@ export async function switchCourse(id,{connect:autoConnect=true}={}){
  S.switching=true;setTabsDisabled(true);invalidateConnect();
  try{
   await layoutSaver.write();
-  const data=await window.desk.switchCourse(id);
+  const data=await (load?load():window.desk.switchCourse(id));
   /* A matéria troca junto com a conversa ativa dela: metadados do motor antes
      do vazio e do connect para o rótulo e as capacidades já serem os novos. */
   applyEngineData(data);

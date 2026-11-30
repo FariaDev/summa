@@ -456,6 +456,8 @@ const deskApi={
  onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),
+ /* Abrir no quadro (#228): só o id da peça; o host lê o resto da matéria ativa. */
+ quadroOpenFromCourse:id=>invoke('quadro-open-from-course',{id:asString(id,'Peça inválida.',80)}),
  /* Largura do texto da resposta (#42): a prévia do tutor mede nela por padrão. */
  activityColumn:width=>invoke('activity-column',{width:Number(width)||0}),
  activityRead:p=>invoke('activity-read',activityArgs(p)),
