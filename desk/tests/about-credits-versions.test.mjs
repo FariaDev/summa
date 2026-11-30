@@ -20,7 +20,8 @@ function installedVersion(pkg) {
 test('o Sobre credita as bibliotecas embutidas, cada uma com versão e licença', () => {
   const found = credits.map((entry) => entry.pkg).sort();
   assert.deepEqual(found, [
-    '@anthropic-ai/claude-agent-sdk', 'chart.js', 'dompurify', 'electron', 'katex', 'marked', 'pdfjs-dist',
+    '@anthropic-ai/claude-agent-sdk', '@codemirror/commands', '@codemirror/state', '@codemirror/view', 'chart.js', 'dompurify',
+    'electron', 'katex', 'marked', 'pdfjs-dist',
   ], `pacotes creditados em desk/index.html: ${found.join(', ')}`);
 });
 

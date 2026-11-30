@@ -1,6 +1,7 @@
 // @ts-check
 import {markup, ensureMath, hydrateMathIn} from './markdown.mjs';
 import {installMessageLinks} from './chat/message-links.mjs';
+import {composerField} from './composer/composer-field.mjs';
 import {formatDate, t, LANGUAGE_EVENT} from './ui-text.mjs';
 import stateCore from './generated/state.core.js';
 
@@ -9,8 +10,8 @@ const STORE = 'mesa.notebookView';
  * @example draftNoteQuestion('Help with induction');
  */
 export function draftNoteQuestion(text) {
- const prompt = document.querySelector('#prompt');
- if (!(prompt instanceof HTMLTextAreaElement)) return;
+ const prompt = composerField();
+ if (!prompt) return;
  prompt.value = text;
  prompt.dispatchEvent(new Event('input', {bubbles:true}));
  prompt.focus();

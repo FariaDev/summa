@@ -106,8 +106,9 @@ await withArtifacts('notebook-notes',async ctx=>{
  const actions=page.locator('.notebook-note-actions button');
  const messages=await page.locator('#messages .message').count();
  await actions.nth(1).click();
- assert.match(await page.locator('#prompt').inputValue(),/Counting - common mistakes/);
- assert.match(await page.locator('#prompt').inputValue(),/Three shirts/);
+ const draft=await page.locator('#composer-field').evaluate(field=>field.value);
+ assert.match(draft,/Counting - common mistakes/);
+ assert.match(draft,/Three shirts/);
  assert.equal(await page.locator('#messages .message').count(),messages);
  await actions.nth(2).click();
  assert.equal(await page.locator('#review-question').inputValue(),'Counting - common mistakes');

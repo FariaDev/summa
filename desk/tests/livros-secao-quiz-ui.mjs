@@ -62,8 +62,8 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  await expect(page.locator('.review-note').filter({hasText:'Resposta certa'})).toContainText('Um algoritmo');
  await shot(page,'06-caderno');
  await page.locator('.review-redo').click();
- await expect(page.locator('#prompt')).toHaveValue(/O que eu tentei: Uma equação/);
- await expect(page.locator('#prompt')).not.toHaveValue(/Um algoritmo/);
+ await expect.poll(()=>page.locator('#composer-field').evaluate(el=>el.value)).toMatch(/O que eu tentei: Uma equação/);
+ await expect.poll(()=>page.locator('#composer-field').evaluate(el=>el.value)).not.toMatch(/Um algoritmo/);
  await page.locator('.review-ref').click();
  await expect(marker).toHaveText('p. 2 / 4');
  await page.getByRole('tab',{name:'Caderno'}).click();

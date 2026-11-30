@@ -105,7 +105,7 @@ if(only('revisar hoje completa')){
    await page.locator('#study-menu .nav-trigger').click();
    await page.locator('#study-menu #study-review-today').click();
   };
-  const prompt=()=>page.locator('#prompt').inputValue();
+  const prompt=()=>page.locator('#composer-field').evaluate(el=>el.value);
 
   const rowOf=title=>page.locator('.review-row',{hasText:title});
   await s.step('a aba Caderno mostra o item do dia, a fila migrada e o progresso',async()=>{

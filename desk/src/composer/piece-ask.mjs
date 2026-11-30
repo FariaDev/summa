@@ -1,5 +1,6 @@
 // @ts-check
 import {t} from '../ui-text.mjs';
+import {composerField} from './composer-field.mjs';
 
 /* "Perguntar aqui" do Quadro (#227): a peça manda o passo pintado e o composer
    guarda UM chip, anexo do rascunho que nunca envia sozinho. Abrir o chip mostra
@@ -12,7 +13,7 @@ let current = null;
 let open = false;
 
 const box = () => document.querySelector('#piece-ask');
-const prompt = () => /** @type {HTMLTextAreaElement|null} */ (document.querySelector('#prompt'));
+const prompt = () => composerField();
 
 /** O chip do momento, para o envio. @returns {PieceAsk|null} */
 export function pieceAskPayload() {

@@ -16,6 +16,7 @@ import {toNat} from './bend-nat.mjs';
 import {abrirLivroDoCaderno} from './livros-estante.mjs';
 import {coreRef,coreItem,coreItemPlain,entryOf} from './review-entry.mjs';
 import {createNotebookNotes,draftNoteQuestion} from './notebook-notes.mjs';
+import {composerField} from './composer/composer-field.mjs';
 
 /* ---------------------------------------------------------------------------
    Caderno de revisão (pedido 6): a aba que guarda o que o aluno quer revisar.
@@ -218,7 +219,7 @@ function promptFor(item,kind){
 function usePrompt(id,kind){
  const text=promptFor(entryItem(id),kind);
  if(!text)return;
- const prompt=$('#prompt');
+ const prompt=composerField();
  if(!prompt)return;
  window.dispatchEvent(new CustomEvent('desk-review-prompt',{detail:kind}));
  prompt.value=text;

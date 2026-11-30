@@ -60,7 +60,7 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('.chat-library-row').length===2);
  await page.locator('.chat-library-row').filter({hasText:'Uma dúvida sobre derivadas'}).locator('.chat-library-resume').click();
  await page.waitForFunction(()=>!document.querySelector('#chat-library-dialog').open);
- assert.equal(await page.locator('#prompt').inputValue(),'');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'');
  await page.locator('#prompt').fill('rascunho B separado');
  await page.evaluate(async()=>{const data=await window.desk.init();await window.desk.save({...data.state,draft:'rascunho B separado'});});
  await openSessionLibrary(page);
@@ -68,14 +68,14 @@ try{
  assert.equal(await page.locator('.chat-library-row').count(),1);
  await page.locator('.chat-library-resume').click();
  await page.waitForFunction(()=>!document.querySelector('#chat-library-dialog').open);
- assert.equal(await page.locator('#prompt').inputValue(),'rascunho A que precisa continuar');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho A que precisa continuar');
  const labels=JSON.parse(fs.readFileSync(path.join(runtime,'chat-library.json'),'utf8'));assert.ok(Object.values(labels.items).some(x=>x.topic==='Limites'&&x.favorite));
  await closeApp(app,{ledgerDir:runtime});app=null;
  app=await launchDesk({runtime});const reopened=await app.firstWindow();
  await statusOnline(reopened);await openSessionLibrary(reopened);
  await reopened.locator('#chat-library-favorites').check();assert.equal(await reopened.locator('.chat-library-row').count(),1);
  assert.ok((await reopened.locator('.chat-library-row').textContent()).includes('Limites: propriedades e exemplos'));
- assert.equal(await reopened.locator('#prompt').inputValue(),'rascunho A que precisa continuar');
+ assert.equal(await reopened.locator('#composer-field').evaluate(el=>el.value),'rascunho A que precisa continuar');
  /* A janela muda depois de o pedido voltar: mede só com a página em 900×650. */
  await resizeWindow(app,reopened,900,650,{content:true});
  const bounds=await reopened.locator('#chat-library-dialog').boundingBox();assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=900&&bounds.y+bounds.height<=650);
