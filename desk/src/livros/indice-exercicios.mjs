@@ -2,6 +2,8 @@
 import {eExercicios,eRespostas} from './indice-sumario.mjs';
 
 const numeroDe=texto=>texto.match(/^\s*(\d+\.\d+)(?=\s|[.):]|$)/)?.[1]||null;
+const CAPITULO_AMBIGUO=Symbol('capítulo ambíguo');
+
 function capituloDe(texto,isolado=false){
  if(!isolado&&eRespostas(texto))return '';
  const titulo=texto.trim(),rotulo=titulo.match(/^(?:chapter|cap(?:[íi]tulo|\.))\s*(\d+)\b/i);
@@ -14,11 +16,11 @@ function agrupar(grupos,numero,bloco,capitulo){
 }
 
 function parear(questoes,respostas,ligacoes){
- if(questoes.length===1&&respostas.length===1&&!respostas[0].capitulo){
+ if(questoes.length===1&&respostas.length===1&&respostas[0].capitulo===''&&questoes[0].capitulo!==CAPITULO_AMBIGUO){
   ligacoes.set(questoes[0].bloco,respostas[0].bloco);
   return;
  }
- for(const capitulo of new Set(questoes.map(q=>q.capitulo).filter(Boolean))){
+ for(const capitulo of new Set(questoes.map(q=>q.capitulo).filter(c=>c&&c!==CAPITULO_AMBIGUO))){
   const qs=questoes.filter(q=>q.capitulo===capitulo),rs=respostas.filter(r=>r.capitulo===capitulo);
   if(qs.length===rs.length)qs.forEach((q,i)=>ligacoes.set(q.bloco,rs[i].bloco));
  }
@@ -29,7 +31,7 @@ function capitulosPorAltura(marcadores){
  for(const {capitulo,y} of marcadores){
   if(!Number.isFinite(y))continue;
   const anterior=porAltura.get(y);
-  porAltura.set(y,anterior===undefined||anterior===capitulo?capitulo:'');
+  porAltura.set(y,anterior===undefined||anterior===capitulo?capitulo:CAPITULO_AMBIGUO);
  }
  return [...porAltura].sort(([a],[b])=>a-b).map(([y,capitulo])=>({y,capitulo}));
 }
