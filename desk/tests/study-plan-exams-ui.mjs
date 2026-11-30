@@ -104,7 +104,15 @@ await withArtifacts('provas-plano', async ctx => {
  await reviewShot(pop(), shots, 'plano-apos-apagar.png');
  await page.keyboard.press('Escape');
 
- await page.locator('#course-tabs button[data-id="physics"]').click();
+ const physicsTab = page.locator('#course-tabs button[data-id="physics"]');
+ const courseMenu = page.locator('#course-menu .nav-trigger');
+ if (await courseMenu.isVisible()) {
+  await courseMenu.click();
+  await page.locator('#course-pop button[data-id="physics"]').click();
+ } else {
+  await physicsTab.click();
+ }
+ await page.locator('#course-tabs button[data-id="physics"].active').waitFor({state: 'attached'});
  await statusOnline(page);
  await page.clock.setFixedTime(today);
  await openContext();
