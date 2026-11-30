@@ -96,6 +96,14 @@ await withArtifacts('livros-leitor',async ctx=>{
  });
  assert.deepEqual({...interruptor,acento:undefined,fundo:interruptor.fundo===interruptor.acento},
   {checked:true,aparencia:'none',largura:'40px',altura:'20px',acento:undefined,fundo:true},'Leitura ativa usa o interruptor redondo do design (DECISOES.md)');
+ await page.emulateMedia({forcedColors:'active'});
+ const contraste=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(el=>{
+  const cores=()=>{const s=getComputedStyle(el);return s.backgroundColor!==getComputedStyle(el,'::before').backgroundColor;};
+  const ligado=cores();el.checked=false;const desligado=cores();el.checked=true;
+  return {ligado,desligado};
+ });
+ await page.emulateMedia({forcedColors:'none'});
+ assert.deepEqual(contraste,{ligado:true,desligado:true},'no modo de alto contraste o botão do interruptor continua visível sobre o trilho');
  await page.getByRole('button',{name:'Próxima página'}).click();
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
  const canvas=await page.locator('.livros-folha canvas').elementHandle();
