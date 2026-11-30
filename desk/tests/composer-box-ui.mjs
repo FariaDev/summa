@@ -131,7 +131,7 @@ await withArtifacts('composer-box',async ctx=>{
    summaryInHeader:!!document.querySelector('.chat-top')?.contains(document.querySelector('#context-summary')),
   };
  });
- assert.deepEqual(parts.kids,['mention-chips','attachments','prompt','composer-actions'],'a caixa tem chips das ferramentas (#53), anexos, campo e fileira, nessa ordem; o contexto saiu para Mais opções (#123)');
+ assert.deepEqual(parts.kids,['mention-chips','piece-ask','attachments','prompt','composer-actions'],'a caixa tem chips das ferramentas (#53), o chip da peça (#227), anexos, campo e fileira, nessa ordem; o contexto saiu para Mais opções (#123)');
  assert.deepEqual(parts.inBox,[],'anexar, Referências e Enviar/Parar moram dentro da caixa; o Conferir fica no menu Anexar');
  assert.equal(parts.hint,false,'a dica de atalhos saiu da tela principal');
  assert.equal(parts.refsState,false,'a etiqueta de estado das referências saiu (a linha Vai junto a substitui)');

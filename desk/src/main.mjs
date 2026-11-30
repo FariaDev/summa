@@ -633,7 +633,7 @@ mountFreeStudyBoot({window, state:S, toast});
 window.addEventListener('desk-reader-sheet',event=>{
  if(event.detail?.action==='tutor')openTutorPdf(event.detail.seed);
 });
-mountActivityBoot({composer:()=>$('#prompt'),getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
+mountActivityBoot({composer:()=>$('#prompt'),ask:payload=>import('./composer/piece-ask.mjs').then(chip=>chip.setPieceAsk(payload)),getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
 /* Fila de mensagens + steer da Mesa (feature que veio da Conversa, aposentada na #50, sobre o núcleo
    `core/composerview.bend`): ⏎ ocupado enfileira, ⌘/Ctrl+⏎ interrompe e envia. */
 queue.init();

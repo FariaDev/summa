@@ -106,6 +106,9 @@ function $revisePiece_byKit(_same_0, _negative_0, _step_0, _total_0, _inputs_0, 
 function $revisePiece(_oldKit_0, _newKit_0, _negative_0, _step_0, _total_0, _inputs_0, _names_0) {
   return $revisePiece_byKit($$String_eq(_oldKit_0, _newKit_0), _negative_0, _step_0, _total_0, _inputs_0, _names_0);
 }
+function $askStep(_painted_0, _total_0) {
+  return $clampStep(false, _painted_0, _total_0);
+}
 function $String_eq(_a_0, _b_0) {
   return $Cmp_is_eq($$String_order(_a_0, _b_0));
 }
@@ -176,7 +179,8 @@ var quadroview_default = {
   "revisePiece.keep": run_lib((a0, a1, a2) => run_loop($revisePiece_keep(a0, a1, a2)), 3),
   "revisePiece.inputs": run_lib((a0, a1) => run_loop($revisePiece_inputs(a0, a1)), 2),
   "revisePiece.byKit": run_lib((a0, a1, a2, a3, a4, a5) => run_loop($revisePiece_byKit(a0, a1, nat_in(a2), nat_in(a3), a4, a5)), 6),
-  revisePiece: run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($revisePiece(str_in(a0), str_in(a1), a2, nat_in(a3), nat_in(a4), a5, a6)), 7)
+  revisePiece: run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($revisePiece(str_in(a0), str_in(a1), a2, nat_in(a3), nat_in(a4), a5, a6)), 7),
+  askStep: run_lib((a0, a1) => run_loop($askStep(nat_in(a0), nat_in(a1))), 2)
 };
 export {
   quadroview_default as default

@@ -30,6 +30,8 @@ const PDF_BLOCK=new RegExp(`\\n\\n\\[(?:${PDF_HEADERS.map(escapeRegExp).join('|'
 const CONTEXT_BLOCKS=[
  /* Menção `@` (#53): cabeçalho e a linha de instruções; só esse trecho sai, o contexto vem depois. */
  /\n\n\[Ferramenta pedida na Mesa:[^\]\n]*\][^\n]*\n[^\n]*/,
+ /* "Perguntar aqui" do Quadro (#227): cabeçalho da peça e uma linha por fato. */
+ /\n\n\[Peça na Mesa:[^\]\n]*\](?:\n[^\n]+)*/,
  /\n\n\[Da Conversa\][\s\S]*$/,
  /\n\n\[(?:Contexto da Mesa|Desk context)\][\s\S]*$/,
  PDF_BLOCK,

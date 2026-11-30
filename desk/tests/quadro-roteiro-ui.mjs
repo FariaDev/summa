@@ -144,19 +144,19 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
 
   const linked = await abrir(pares);
   const inicio = linked.getByRole('textbox', {name: 'Início'}), fim = linked.getByRole('textbox', {name: 'Fim'});
-  const aplicar = linked.locator('[data-r="fork"]'), nota = linked.locator('[data-r="nota"]');
+  const nota = linked.locator('[data-r="nota"]');
   await inicio.fill('2');
   await fim.fill('2');
-  await aplicar.click();
-  assert.equal(await nota.innerText(), 'Par: 2, 2.', 'E se… deve aplicar as duas entradas juntas');
-  console.log('quadro-roteiro-ui: PASS — E se… aplica as duas entradas vinculadas juntas.');
+  await fim.press('Enter');
+  assert.equal(await nota.innerText(), 'Par: 2, 2.', 'Enter deve aplicar as duas entradas juntas');
+  console.log('quadro-roteiro-ui: PASS — Enter aplica as duas entradas vinculadas juntas.');
 
   const passos = linked.getByRole('slider');
   await passos.press('End');
   assert.deepEqual(await linked.locator('.qr-var b').allTextContents(), ['2,2', '2,2', '']);
   assert.deepEqual(await linked.locator('.qr-var.mudou span').allTextContents(), ['percurso'], 'só o array cujo texto mudou deve ser destacado');
   console.log('quadro-roteiro-ui: PASS — arrays são destacados somente quando seu texto muda.');
-  await aplicar.click();
+  await fim.press('Enter');
   assert.equal(await passos.getAttribute('aria-valuenow'), '2');
   await inicio.fill('3');
   await fim.fill('4');
@@ -173,7 +173,7 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   valoresNoTeto.v10 = '漢'.repeat(Math.floor(faltam / 3)) + 'x'.repeat(faltam % 3);
   assert.equal(jsonSize({passo: 10, entradas: valoresNoTeto}), MAX_STATE_BYTES);
   for (const [i, value] of Object.values(valoresNoTeto).entries()) await campos.nth(i).fill(value);
-  await large.locator('[data-r="fork"]').click();
+  await campos.nth(10).press('Enter');
   await largeTimeline.press('End');
   const estadoNoTeto = await large.evaluate(() => window.mesa.getState());
   assert.equal(estadoNoTeto?.passo, 10);

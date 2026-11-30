@@ -147,6 +147,20 @@ body:not(.chat-full) #composer-box{padding-top:24px}
 .mention-chip-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
 .mention-chip-remove{flex:none;width:18px;height:18px;min-width:0;padding:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font-size:var(--fs-md);line-height:1;cursor:pointer}
 .mention-chip-remove:hover{background:var(--active);color:var(--fg)}
+/* "Perguntar aqui" do Quadro (#227): um chip só, que abre o que vai com a mensagem. */
+.piece-ask{margin:0;padding:var(--space-3) var(--space-3) 0}
+.piece-ask[hidden]{display:none}
+.piece-ask-row{display:flex;align-items:center;gap:var(--space-1);max-width:100%}
+.piece-ask-chip{min-width:0;max-width:100%;padding:2px var(--space-3);border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--hover);color:var(--fg);font-size:var(--fs-sm);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.piece-ask-chip[aria-expanded="true"]{background:var(--active)}
+.piece-ask-remove{flex:none;width:24px;height:24px;min-width:0;padding:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font-size:var(--fs-md);line-height:1;cursor:pointer}
+.piece-ask-remove:hover{background:var(--active);color:var(--fg)}
+.piece-ask-payload{margin-top:var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-sm)}
+.piece-ask-payload[hidden]{display:none}
+.piece-ask-title{margin:0 0 var(--space-1);color:var(--muted)}
+.piece-ask-payload dl{display:grid;grid-template-columns:max-content 1fr;gap:2px var(--space-3);margin:0}
+.piece-ask-payload dt{color:var(--muted)}
+.piece-ask-payload dd{margin:0;font-family:var(--font-mono);overflow-wrap:anywhere}
 /* #67: o desenho fica em 18px, mas o alvo de clique chega a 24px (WCAG 2.5.8)
    por uma borda invisível de 3px; o vão entre chips e entre anexos é maior
    que isso, então dois alvos não se sobrepõem. tests/target-size.test.mjs. */

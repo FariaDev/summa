@@ -10,6 +10,7 @@ const {MAX_DRAFT}=require('./state-adapter.cjs');
 const {message}=require('./src/i18n.mjs');
 const {causeArg,invalidRequest}=require('./src/error-detail.mjs');
 const {validMentions,mentionBlock}=require('./mentions-host.cjs');
+const {validPieceAsk,pieceAskBlock}=require('./piece-ask-host.cjs');
 const {notebookNote}=require('./notebook-note.cjs');
 const {imageOnlyPrompt}=require('./src/image-only-send.mjs');
 
@@ -97,6 +98,8 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
      contexto, que segue até o fim da mensagem; o idioma é o do aluno. */
   const mentionIds=validMentions(payload.mentions,true);
   if(mentionIds.length)promptText+=mentionBlock(mentionIds,live.languageHost.tutorLanguage());
+  /* "Perguntar aqui" do Quadro (#227): o passo que o aluno viu, com o id da peça. */
+  promptText+=pieceAskBlock(validPieceAsk(payload.pieceAsk));
   if(block.text)promptText+='\n\n'+block.text;
   if(pdfBlock)promptText+='\n\n'+pdfBlock;
   /* Cadernos anexados (a página que o Ambitus manda, no modo mini): o caminho vai escondido ao motor, como no chat lateral; só vale caderno que a Mesa já autorizou. */

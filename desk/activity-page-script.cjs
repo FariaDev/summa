@@ -194,6 +194,7 @@ const RUNTIME_SCRIPT = `(() => {
     getAttempt: () => lastAttempt,
     height: (value) => { const number = Number(value); sizeChanged(Number.isFinite(number) ? Math.round(number) : 0); },
     error: (message) => send('error', {message: String(message === undefined ? '' : message).slice(0, 400)}),
+    ask: (payload) => rpc('mesa/notifications/ask', statePayload(payload)),
     onMessage: (fn) => { if (typeof fn === 'function') listeners.push(fn); },
   });
   /* Altura do CONTEÚDO, não do quadro: documentElement nunca é menor que o
@@ -217,6 +218,12 @@ const RUNTIME_SCRIPT = `(() => {
     const data = event && event.data;
     if (data && data.jsonrpc === '2.0' && data.method === 'ui/notifications/host-context-changed' && event.source === parent) {
       applyHostContext(data.params);
+      return;
+    }
+    /* Link \`mesa-peca:\` na resposta do tutor (#227): o host leva a peça ao passo. */
+    if (data && data.jsonrpc === '2.0' && data.method === 'mesa/notifications/goto' && event.source === parent) {
+      const passo = Number(data.params && data.params.passo);
+      if (Number.isSafeInteger(passo) && passo > 0) listeners.forEach((fn) => { try { fn({type: 'goto', passo}); } catch (error) { /* ouvinte do artefato */ } });
       return;
     }
     if (!data || data.v !== 1 || data.type === undefined) return;

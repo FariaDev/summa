@@ -32,7 +32,7 @@ export {modelAttrsPresent,stripModelAttrs} from './model-attrs.mjs';
    módulo carrega, e ler `katex.version` aqui quebrava o arquivo inteiro. */
 const MARKED_VERSION='18.2.1';
 const KATEX_VERSION='0.19.1';
-const MARKUP_PIPELINE=`marked=${MARKED_VERSION};katex=${KATEX_VERSION};dompurify=${DOMPurify.version};sanitize=2;figures=2;highlight=1;model-attrs=1`;
+const MARKUP_PIPELINE=`marked=${MARKED_VERSION};katex=${KATEX_VERSION};dompurify=${DOMPurify.version};sanitize=2;figures=2;highlight=1;model-attrs=1;piece-links=1`;
 setMarkupPipeline(MARKUP_PIPELINE);
 
 const ASSET_EXT=/\.(?:png|jpe?g|gif|webp|svg)$/i;
@@ -173,6 +173,14 @@ function scheduleMathObserverStop(){
 let markupCalls=0;
 let markupStrips=0;
 export function markupStats(){return {calls:markupCalls,math:mathCache.stats(),strips:markupStrips};}
+/* Link `[passo N](mesa-peca:<pecaId>?passo=N)` do tutor (#227): o DOMPurify
+   descarta esquema desconhecido, então ele vira âncora interna `#mesa-peca:`,
+   que `message-links.mjs` leva ao passo da peça. Dentro de código fica como está. */
+const PIECE_LINK=/\]\(\s*mesa-peca:/g;
+function pieceLinksAsAnchors(text){
+ const spans=codeRanges(text);
+ return text.replace(PIECE_LINK,(match,offset)=>spans.some(range=>offset<range.end&&offset+match.length>range.start)?match:'](#mesa-peca:');
+}
 export function resetMarkupStats(){markupCalls=0;markupStrips=0;mathCache.reset();}
 export function markup(text,allowAssets=true){
  markupCalls++;
@@ -182,7 +190,7 @@ export function markup(text,allowAssets=true){
  const inCode=(index,length)=>codeSpans.some(range=>index<range.end&&index+(length||0)>range.start);
  const withMath=value.replace(mathPattern(),(match,a,b,c,d,offset)=>{if(inCode(offset,match.length))return match;const n=math.length,tex=a??b??c??d,display=a!==undefined||b!==undefined;math.push(mathCache.render(tex,display)??match);return `MATHPLACEHOLDER${n}END`;});
  const protectedText=withMath.replace(ASSET_MARKDOWN,(match,alt,bracketed,plain)=>{const source=(bracketed??plain??'').trim();if(!assetSource(source))return match;if(!allowAssets)return `\`${source}\``;assets.push({source,alt:(alt||'').trim()});return `ASSETPLACEHOLDER${assets.length-1}END`;});
- let html=marked.parse(protectedText,{breaks:true});
+ let html=marked.parse(pieceLinksAsAnchors(protectedText),{breaks:true});
  /* SVG solto que a guarda esvaziaria (#150): a cerca já virava código, mas o
     inline sumia calado e deixava um quadro em branco. O original é guardado
     antes da faixa e o token vira aviso + código depois do DOMPurify, como o
