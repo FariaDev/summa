@@ -93,7 +93,9 @@ export function inspecionar(gravar, medirArvore, textos, mensagem) {
       const frame = rec.frames[idx];
       const info = quadros[pos];
       const fig = criar('figure', 'qr-quadro');
-      if (rec.topo.length) {
+      const hasStage = Boolean(rec.topo.length);
+      const hasStack = Boolean(rec.maxPilha || frame.pilha);
+      if (hasStage) {
         const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('class', 'qr-stage');
         svg.setAttribute('viewBox', `0 0 ${rec.W} ${rec.H}`);
@@ -104,7 +106,16 @@ export function inspecionar(gravar, medirArvore, textos, mensagem) {
         }
         palco.syncStage(svg, palco.itensDoPasso(frame, rec));
         fig.append(svg);
-      } else {
+      }
+      if (hasStack) {
+        const stack = criar('div', 'qr-pilha');
+        const items = frame.pilha?.itens || [];
+        stack.append(criar('strong', '', frame.pilha?.nome || textos.pilhaTitulo));
+        [...items].reverse().forEach((text, n) => stack.append(criar('div', n ? 'qr-chamada' : 'qr-chamada topo', text)));
+        if (!items.length) stack.append(criar('span', '', textos.vazia));
+        fig.append(stack);
+      }
+      if (!hasStage && !hasStack) {
         const box = criar('div', 'qr-quadro-texto');
         const codeLine = def.codigo[frame.linha - 1] || '';
         box.append(criar('code', '', `${frame.linha}: ${codeLine.trim()}`));

@@ -227,3 +227,24 @@ test('hasPieceViewWarning identifica avisos da ver_peca no diário do chat', () 
   assert.equal(hasPieceViewWarning({toolName: 'ver_peca', status: 'error', resultText: 'erro'}), true);
   assert.equal(hasPieceViewWarning({toolName: 'criar_peca', status: 'done', resultText: 'Avisos (1):'}), false);
 });
+
+test('pintarFolha desenha a pilha de chamadas nos quadros-chave', () => {
+  const {insp, stage} = makeKit();
+  const def = {...baseDef, roteiro: k => {
+    const p = k.pilha('chamadas');
+    p.empilhar('fib(2)');
+    k.linha(1, 'chamada raiz');
+    p.empilhar('fib(1)');
+    k.linha(2, 'chamada filha');
+  }};
+  const res = insp.analisar(def, {});
+  const makeEl = tag => {
+    const node = {tag, className: '', textContent: '', children: [], dataset: {}, setAttribute() {}, append(...kids) { this.children.push(...kids); }, replaceChildren(...kids) { this.children = [...kids]; }};
+    return node;
+  };
+  const root = {...makeEl('div'), ownerDocument: {createElement: makeEl, createElementNS: (_ns, tag) => makeEl(tag)}};
+  insp.pintarFolha(root, def, res, stage);
+  const texto = (node) => [node.textContent, ...(node.children || []).flatMap(texto)].filter(Boolean);
+  const textos = texto(root);
+  assert.ok(textos.includes('chamadas') && textos.includes('fib(2)') && textos.includes('fib(1)'), 'pilha deve aparecer nos quadros-chave');
+});
