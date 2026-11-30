@@ -26,6 +26,12 @@ test('junta as caixas sem misturar seus tipos e renumera os passos',()=>{
  assert.equal(ajustarBlocos(novos,op('juntar',novos)),novos);
 });
 
+test('juntar passos não consecutivos não cobre de novo um bloco lido entre eles',()=>{
+ const novos=ajustarBlocos(base,op('juntar',[codigo,resto]));
+ assert.deepEqual(passos(novos),[1,1,2]);
+ assert.deepEqual(remapearPonto(lido(3),base,novos),lido(2));
+});
+
 test('separa antes da linha clicada, com as caixas e o recuo originais',()=>{
  assert.equal(linhaDoCorte(codigo,45),undefined);
  assert.equal(linhaDoCorte(nota,75),undefined);

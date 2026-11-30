@@ -105,7 +105,7 @@ export function indiceCorrigido(indice){
  return {...indice,blocos:[...paginas.values()].flat()};
 }
 
-/** Mantém o bloco lido; se removido, recua ao último bloco sobrevivente já lido.
+/** Mantém lidos todos os blocos que sobreviveram, mesmo quando mudam de ordem.
  * @param {Ponto} ponto @param {Bloco[]} antes @param {Bloco[]} depois
  * @returns {Ponto}
  * @example const novo=remapearPonto({pagina:1,passo:2},gerados,corrigidos);
@@ -113,12 +113,12 @@ export function indiceCorrigido(indice){
 export function remapearPonto(ponto,antes,depois){
  const {pagina}=ponto;
  const destinos=depois.filter(b=>b.pagina===pagina);
- let anterior=0,passo=0;
+ let passo=0;
  for(const b of antes){
-  if(b.pagina!==pagina||b.passo>ponto.passo||b.passo<anterior)continue;
-  const novo=destinos.reduce((max,n)=>b.tipo===n.tipo&&
-   intersecao(b.caixa,n.caixa)>.7*Math.min(area(b.caixa),area(n.caixa))?Math.max(max,n.passo):max,0);
-  if(novo){passo=b.passo===anterior?Math.max(novo,passo):novo;anterior=b.passo;}
+  if(b.pagina!==pagina||b.passo>ponto.passo)continue;
+  for(const n of destinos){
+   if(b.tipo===n.tipo&&intersecao(b.caixa,n.caixa)>.7*Math.min(area(b.caixa),area(n.caixa)))passo=Math.max(passo,n.passo);
+  }
  }
  return {pagina,passo};
 }
