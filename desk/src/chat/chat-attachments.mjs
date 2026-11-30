@@ -7,7 +7,7 @@ import attachview from '../generated/attachview.core.js';
 import attachCore from '../generated/attachments.core.js';
 import {MAX_CHAT_PDFS} from './chat-pdf.mjs';
 import {isPdfFile} from '../pdf/pdf-drop.mjs';
-import {renderChildren} from '../view-host.mjs';
+import {renderChildren,patchTree} from '../view-host.mjs';
 import {bendList,openImageDialog} from './chat-assets.mjs';
 import {PIN_IDS,PIN_LIMIT,normalizeComposerPins,toggleComposerPin} from '../composer/composer-pins.mjs';
 import {imageFacts} from '../attach-image-facts.mjs';
@@ -73,17 +73,17 @@ function renderAttachments(){
   box.hidden=!S.attachments.length&&!S.pdfAttachments.length&&!tutorNotebookCount();
   paintComposerSend();
 }
-/* Troca de idioma ao vivo: refaz os chips já montados na bandeja (rótulo de
-   páginas do PDF, `alt` das miniaturas, cartões de caderno e `aria-label` dos ×)
-   mantendo anexos, rascunho e o foco no × se ele estiver focado. */
+/* Troca de idioma ao vivo: atualiza texto e atributos dos chips no lugar com
+   `patchTree`, mantendo os nós vivos (foco atual e retorno de `<dialog>` ao
+   fechar Configurações), anexos e rascunho. */
 function relabelAttachments(){
   if(!S.attachments.length&&!S.pdfAttachments.length&&!tutorNotebookCount())return;
   const box=$('#attachments');
   if(!box)return;
-  const active=document.activeElement;
-  const focusedKey=active&&box.contains(active)?/** @type {HTMLElement|null} */ (active.closest('.attachment'))?.dataset?.key||'':'';
-  renderAttachments();
-  if(focusedKey)/** @type {HTMLElement|null} */ (box.querySelector(`.attachment[data-key="${CSS.escape(focusedKey)}"] .attachment-remove`))?.focus();
+  const fresh=/** @type {HTMLElement} */ (box.cloneNode(false));
+  renderChildren(fresh,attachview.attachmentViews(attachmentFacts(),pdfFacts()),attachmentHandlers);
+  appendTutorNotebookCards(fresh);
+  patchTree(box,fresh);
 }
 onTutorNotebooksChange(renderAttachments);
 onTutorNotebooksPersist(persistTray);

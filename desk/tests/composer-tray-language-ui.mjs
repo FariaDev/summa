@@ -113,13 +113,16 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   assert.equal(ptBack.imgRemoveLabel, 'Remover diagram.png');
   assert.equal(ptBack.draft, 'Revisar este exemplo', 'rascunho continua intacto');
 
-  /* Foco no botão remover de um chip dentro da bandeja também é preservado. */
+  /* Foco no botão remover de um chip dentro da bandeja também é preservado,
+     inclusive quando Configurações abre a partir dele e fecha após a troca. */
   await page.locator('#attachments .attachment[data-key="pdf-0"] .attachment-remove').focus();
-  await page.evaluate(async () => {
-    const {setUiLanguage} = await import('./src/ui-text.mjs');
-    await setUiLanguage('en');
-  });
+  await page.keyboard.press('ControlOrMeta+,');
+  await page.waitForSelector('#settings-dialog[open]');
+  await page.locator('#settings-tab-avisos').click();
+  await page.selectOption('#ui-language', 'en');
   await waitLang(page, 'en');
+  await page.locator('#settings-dialog button[value="cancel"]').last().click();
+  await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
   const focusedRemove = await page.evaluate(() => ({
     key: document.activeElement?.closest?.('.attachment')?.dataset?.key ?? null,
     label: document.activeElement?.getAttribute?.('aria-label') ?? null,
@@ -127,7 +130,7 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   assert.deepEqual(
     focusedRemove,
     {key: 'pdf-0', label: 'Remove sample.pdf'},
-    'foco no botão remover do chip é preservado após relabel',
+    'foco volta ao mesmo botão remover do chip ao fechar Configurações após troca',
   );
 
   /* O clique no × continua removendo o anexo depois da troca de idioma. */
