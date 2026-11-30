@@ -114,7 +114,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  assert.match(await page.locator('.livros-contagem').textContent(),/^2 \/ \d+$/);
  assert.equal(await page.locator('.livros-trilha .is-current').count(),1);
  assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isEnabled(),true);
- assert.equal(await page.getByRole('button',{name:'Mais opções do livro'}).isDisabled(),true);
+ assert.equal(await page.getByRole('button',{name:'Mais opções do livro'}).isEnabled(),true,'o inspetor também abre no tema claro');
  await page.getByRole('button',{name:'Sumário'}).click();
  await page.locator('.livros-toc-linha[aria-current]').waitFor();
  assert.match(await page.locator('.livros-toc-linha[aria-current]').getAttribute('title'),/página 2, passo 2/);

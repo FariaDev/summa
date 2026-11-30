@@ -34,8 +34,10 @@ export function agruparParagrafos(linhas) {
    anteriores.set(tipo,novo);
   }
  }
- return grupos.map(({tipo,linhas})=>({
-  tipo,caixa:envolver(linhas.map(l=>l.caixa)),
-  texto:tipo==='codigo'?textoCodigo(linhas):linhas.map(l=>l.texto).join(' '),exercicio:null,
- }));
+ return grupos.map(({tipo,linhas})=>{
+  const textos=tipo==='codigo'?textoCodigo(linhas).split('\n'):linhas.map(l=>l.texto);
+  return {tipo,caixa:envolver(linhas.map(l=>l.caixa)),
+   texto:textos.join(tipo==='codigo'?'\n':' '),exercicio:null,
+   ...(linhas.length>1?{linhas:linhas.map((l,i)=>({caixa:l.caixa,texto:textos[i]}))}:{})};
+ });
 }

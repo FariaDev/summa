@@ -25,6 +25,22 @@
 .livros-pop{position:absolute;z-index:2;top:43px;max-height:min(440px,70%);overflow:auto;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-pop)}
 .livros-sumario{left:44px;width:min(340px,calc(100% - 52px))}
 .livros-menu{right:8px}
+.livros-menu button{display:block;width:100%;text-align:start}
+.livros-menu button[hidden],.livros-blocos-faixa [hidden]{display:none}
+.inspecionando-blocos .livros-leitor-barra,
+.inspecionando-blocos .livros-velo,.inspecionando-blocos .livros-passo-atual{display:none}
+.livros-blocos-faixa,.livros-blocos-acoes{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.livros-blocos-faixa{min-height:44px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--bg)}
+.livros-blocos-acoes{flex:1}
+.livros-blocos-selecao,.livros-blocos-erro{font-size:var(--fs-sm);color:var(--muted)}
+.livros-blocos-primario{background:var(--accent-fill);color:var(--accent-fg)}
+.livros-blocos-primario:hover{background:var(--primary-hover)}
+.livros-bloco-caixa{position:absolute;padding:0;border:1.5px solid var(--bloco-cor);border-radius:var(--r-sm);background:transparent}
+.livros-bloco-caixa:hover{background:color-mix(in oklch,var(--bloco-cor) 8%,transparent)}
+.livros-bloco-caixa[aria-pressed=true]{outline:1px solid var(--bloco-cor);background:color-mix(in oklch,var(--bloco-cor) 14%,transparent)}
+.livros-bloco-caixa:focus-visible{z-index:1;outline:2px solid var(--ring)}
+.livros-bloco-caixa span{position:absolute;top:-1.5px;left:-1.5px;transform:translateX(-100%);min-width:16px;
+ padding:0 3px;border-radius:var(--r-sm);background:var(--bloco-cor);color:var(--bg);font:600 var(--fs-xs)/16px monospace;pointer-events:none}
 .livros-toc-linha{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:32px;text-align:start}
 .livros-toc-linha[aria-current]{border-inline-start-color:var(--accent-fill);background:var(--stage)}
 .livros-toc-marca{color:var(--accent-text);font-size:var(--fs-sm)}

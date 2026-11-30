@@ -2,8 +2,9 @@
 'use strict';
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const {readJson}=require('../../json-file.cjs');
+const {lerLeitura}=require('./leitura-host.cjs');
 const core=require('../generated/livros.core.js').default;
+const {indiceCorrigido}=require('./blocos-ajustes.mjs');
 
 const livroId=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
 
@@ -18,8 +19,8 @@ async function abrirIndiceTutor(runtime,id){
  if(!(await fs.lstat(dir)).isDirectory())throw Error('livros: diretório inválido');
  const file=path.join(dir,'indice.json');
  if(!(await fs.lstat(file)).isFile())throw Error('livros: índice inválido');
- const indice=JSON.parse(await fs.readFile(file,'utf8'));
- const leitura=readJson(path.join(dir,'leitura.json'))?.leuAte;
+ const indice=indiceCorrigido(JSON.parse(await fs.readFile(file,'utf8')));
+ const leitura=lerLeitura(dir,indice)?.leuAte;
  const pagina=Number.isSafeInteger(leitura?.pagina)&&leitura.pagina>=1&&leitura.pagina<=indice.paginas?leitura.pagina:1;
  const passo=Number.isSafeInteger(leitura?.passo)&&leitura.passo>=0?leitura.passo:0;
  return {indice,leuAte:{pagina,passo}};

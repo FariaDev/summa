@@ -1,9 +1,12 @@
 // @ts-check
 'use strict';
 const fs=require('node:fs/promises');
+const {randomUUID}=require('node:crypto');
 const path=require('node:path');
 const {readJson,atomicWrite}=require('../../json-file.cjs');
 const core=require('../generated/livros.core.js').default;
+const {ajustarBlocos,indiceCorrigido,remapearPonto}=require('./blocos-ajustes.mjs');
+const {VERSAO_INDICE}=require('./indice-versao.mjs');
 
 const ponto=(pagina,passo)=>({$:'Ponto',pagina,passo});
 const numero=(n,min,max)=>Number.isSafeInteger(n)?Math.max(min,Math.min(max,n)):min;
@@ -21,14 +24,53 @@ function passosPorPagina(indice) {
  return passos;
 }
 
+function operacaoValida(op,pagina){
+ return op?.pagina===pagina&&Array.isArray(op.alvos)&&op.alvos.every(alvo=>
+  typeof alvo?.tipo==='string'&&Array.isArray(alvo.caixa)&&alvo.caixa.length===4&&alvo.caixa.every(Number.isFinite))&&
+  (op.tipo==='juntar'?op.alvos.length>=2:op.tipo==='tirar'?op.alvos.length>=1:
+   op.tipo==='separar'&&op.alvos.length===1&&Number.isFinite(op.linha));
+}
+
+function prepararLivro(dir,base){
+ const indice=indiceCorrigido(base);
+ return {indice,base,dir,file:path.join(dir,'leitura.json'),total:indice.paginas,passos:passosPorPagina(indice)};
+}
+
+/**
+ * Escolhe o ponto gravado para esta revisão ou o ponto publicado com o índice.
+ * @param {string} dir @param {{leituraBase?:{revisao:string}}} indice
+ * @example const leitura=lerLeitura(dir,indice);
+ */
+function lerLeitura(dir,indice){
+ const dados=readJson(path.join(dir,'leitura.json'));
+ return dados?.revisao===indice.leituraBase?.revisao?dados:indice.leituraBase;
+}
+
+function guardarIndice(livro,base){
+ const novo=prepararLivro(livro.dir,base);
+ const leitura=normalizar(lerLeitura(livro.dir,livro.base),livro.total,livro.passos);
+ const {pagina,passo}=remapearPonto(leitura.leuAte,livro.indice.blocos,novo.indice.blocos);
+ const leituraBase={...leitura,leuAte:{pagina,passo},revisao:randomUUID()};
+ novo.base={...novo.base,leituraBase};
+ novo.indice={...novo.indice,leituraBase};
+ atomicWrite(path.join(livro.dir,'indice.json'),JSON.stringify(novo.base)+'\n');
+ return novo;
+}
+
+function indiceRemontado(anterior,gerado){
+ const sumario=anterior.origemSumario==='titulos'
+  ?{secoes:anterior.secoes,origemSumario:anterior.origemSumario,capitulos:anterior.capitulos}:null;
+ return {...gerado,...sumario,titulo:anterior.titulo,operacoes:anterior.operacoes};
+}
+
 /**
  * Resume o cursor aberto e a fração dos passos já lidos.
- * @param {string} dir @param {{paginas:number,blocos:Array<{pagina:number,passo:number}>,secoes:Array<{pagina:number,nivel:number,titulo:string}>}} indice
+ * @param {string} dir @param {{paginas:number,blocos:Array<{pagina:number,passo:number}>,secoes:Array<{pagina:number,nivel:number,titulo:string}>,leituraBase?:{revisao:string}}} indice
  * @example resumoLeitura(pastaDoLivro,indice);
  */
 function resumoLeitura(dir,indice) {
  const passos=passosPorPagina(indice);
- const {pagina,leuAte}=normalizar(readJson(path.join(dir,'leitura.json')),indice.paginas,passos);
+ const {pagina,leuAte}=normalizar(lerLeitura(dir,indice),indice.paginas,passos);
  let total=0,lidos=leuAte.passo,capitulo=0,secao='';
  for(const [p,n] of passos){
   total+=n;
@@ -45,31 +87,55 @@ function resumoLeitura(dir,indice) {
 /**
  * Abre somente livros importados; salva o cursor e o ponto máximo por livro.
  * @param {string} pasta pasta de livros do runtime
+ * @param {Function} [indexar] reconstrói o índice de uma versão anterior
  * @example const leitor=criarLeituraHost(path.join(runtime,'livros'));
  */
-function criarLeituraHost(pasta) {
+function criarLeituraHost(pasta,indexar) {
  const abertos=new Map();
  async function abrir(id) {
   if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id))throw Error('livros: id inválido');
   const dir=path.join(pasta,id),arquivo=path.join(dir,'livro.pdf'),indiceFile=path.join(dir,'indice.json');
   if(!(await fs.lstat(dir)).isDirectory()||!(await fs.lstat(arquivo)).isFile()||!(await fs.lstat(indiceFile)).isFile())throw Error('livros: livro inválido');
   const [pdf,json]=await Promise.all([fs.readFile(arquivo),fs.readFile(indiceFile,'utf8')]);
-  const indice=JSON.parse(json),passos=passosPorPagina(indice),total=indice.paginas;
-  const file=path.join(dir,'leitura.json');
-  abertos.set(id,{file,total,passos});
-  return {pdf,indice,leitura:normalizar(readJson(file),total,passos)};
+  let livro=prepararLivro(dir,JSON.parse(json));
+  if(indexar&&livro.base.versao<VERSAO_INDICE){
+   const {indice}=await indexar(arquivo,()=>{});
+   livro=guardarIndice(livro,indiceRemontado(livro.base,indice));
+  }
+  abertos.set(id,livro);
+  return {pdf,indice:livro.indice,leitura:normalizar(lerLeitura(dir,livro.base),livro.total,livro.passos)};
  }
  function salvar(id,dados) {
   const livro=abertos.get(id);
   if(!livro)throw Error('livros: livro não aberto');
-  const {file,total,passos}=livro,anterior=normalizar(readJson(file),total,passos);
+  const {dir,file,total,passos,base}=livro,anterior=normalizar(lerLeitura(dir,base),total,passos);
   const novo=normalizar(dados,total,passos);
   const exibido=core.pontoDoChip(ponto(novo.pagina,numero(dados?.passo,0,passos.get(novo.pagina)||0)));
   const leuAte=exibido.passo?core.avancar(anterior.leuAte,exibido):anterior.leuAte;
   const leitura={pagina:novo.pagina,leuAte:{pagina:leuAte.pagina,passo:leuAte.passo},inverter:novo.inverter,ativa:novo.ativa};
-  atomicWrite(file,JSON.stringify(leitura)+'\n');
+  atomicWrite(file,JSON.stringify({...leitura,revisao:base.leituraBase?.revisao})+'\n');
   return leitura;
  }
- return {abrir,salvar};
+ function corrigir(id,ops){
+  const livro=abertos.get(id);
+  if(!livro)throw Error('livros: livro não aberto');
+  const pagina=ops?.[0]?.pagina;
+  if(!Array.isArray(ops)||!Number.isSafeInteger(pagina)||pagina<1||pagina>livro.total)
+   throw Error('livros: correção inválida');
+  let blocos=livro.indice.blocos.filter(b=>b.pagina===pagina);
+  const operacoes=[];
+  for(const op of ops){
+   if(!operacaoValida(op,pagina))throw Error('livros: correção inválida');
+   const limpa={pagina,tipo:op.tipo,alvos:op.alvos.map(({tipo,caixa})=>({tipo,caixa})),
+    ...(op.tipo==='separar'?{linha:op.linha}:{})};
+   const novos=ajustarBlocos(blocos,limpa);
+   if(novos===blocos)throw Error('livros: bloco não encontrado');
+   operacoes.push(limpa);blocos=novos;
+  }
+  const novo=guardarIndice(livro,{...livro.base,operacoes:[...(livro.base.operacoes||[]),...operacoes]});
+  abertos.set(id,novo);
+  return {indice:novo.indice,leitura:normalizar(novo.base.leituraBase,novo.total,novo.passos)};
+ }
+ return {abrir,salvar,corrigir};
 }
-module.exports={criarLeituraHost,resumoLeitura};
+module.exports={criarLeituraHost,lerLeitura,resumoLeitura};

@@ -5,6 +5,7 @@ const {createReadStream}=require('node:fs');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
 const {criarLeituraHost,resumoLeitura}=require('./src/livros/leitura-host.cjs');
+const {indiceCorrigido}=require('./src/livros/blocos-ajustes.mjs');
 const {readItems}=require('./review.cjs');
 
 async function sha256(arquivo) {
@@ -14,8 +15,9 @@ async function sha256(arquivo) {
 }
 
 function resumo(dir,id,indice,capa) {
+ indice=indiceCorrigido(indice);
  return {id,titulo:indice.titulo,capa:'data:image/png;base64,'+capa.toString('base64'),paginas:indice.paginas,
-  capitulos:indice.capitulos,blocos:indice.blocos.length,figuras:indice.figuras,semTexto:indice.semTexto.length,
+  capitulos:indice.capitulos,blocos:indice.blocos.length,figuras:indice.blocos.filter(b=>b.tipo==='figura').length,semTexto:indice.semTexto.length,
   paginasRespostas:indice.paginasRespostas.length,origemSumario:indice.origemSumario,
   noCaderno:readItems(path.dirname(path.dirname(dir)),'livro:'+id).length,
   ...resumoLeitura(dir,indice)};
@@ -53,7 +55,7 @@ async function publicar(pasta,{temporaria,id,indice,capa}) {
  */
 function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  const pasta=path.join(runtime,'livros');
- const leitor=criarLeituraHost(pasta);
+ const leitor=criarLeituraHost(pasta,indexar);
  let ocupado=false;
  /** @type {{temporaria:string,id:string,indice:any,capa:Buffer}|null} */
  let pendente=null;
@@ -123,5 +125,6 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  handle('livros-confirmar',(_sender,id,aceito)=>confirmar(id,aceito));
  handle('livros-abrir',(_sender,id)=>leitor.abrir(id));
  handle('livros-salvar-leitura',(_sender,id,leitura)=>leitor.salvar(id,leitura));
+ handle('livros-corrigir-blocos',(_sender,id,operacoes)=>leitor.corrigir(id,operacoes));
 }
 module.exports={registerLivrosHost};

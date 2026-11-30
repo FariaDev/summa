@@ -4,6 +4,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
+import {VERSAO_INDICE} from '../src/livros/indice-versao.mjs';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,resizeWindow,freezeMotion} from './helpers.mjs';
 
 const evidence=process.env.LIVROS_EVIDENCE;
@@ -83,7 +84,7 @@ await withArtifacts('livros',async ctx=>{
  await shot(page,'04-importacao-concluida');
  const indice=lerResultado(runtime,livro);
  assert.ok(await page.locator('.livros-capa').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
- assert.equal(indice.versao,1);
+ assert.equal(indice.versao,VERSAO_INDICE);
  assert.equal(indice.paginas,250);
  assert.deepEqual(indice.secoes.map(s=>[s.nivel,s.titulo]),[[1,'Chapter 1'],[2,'Arrays'],[1,'Answers to exercises'],[1,'Credits']]);
  assert.deepEqual(indice.paginasRespostas,[249]);
