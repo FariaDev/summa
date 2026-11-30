@@ -88,7 +88,9 @@ await withArtifacts('livros-leitor',async ctx=>{
  await page.locator('.livros-folha canvas').waitFor();
  assert.equal(await page.getByRole('button',{name:'Perguntar aqui'}).isDisabled(),true);
  await shot(page,'01-leitor-aberto');
- const interruptor=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(el=>{
+ const interruptor=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(async el=>{
+  // O trilho anima até o acento quando o leitor marca o interruptor; lê a cor final.
+  getComputedStyle(el).backgroundColor;await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished));
   const s=getComputedStyle(el),amostra=document.createElement('span');
   amostra.style.color='var(--accent-fill)';el.after(amostra);
   const acento=getComputedStyle(amostra).color;amostra.remove();
@@ -97,9 +99,12 @@ await withArtifacts('livros-leitor',async ctx=>{
  assert.deepEqual({...interruptor,acento:undefined,fundo:interruptor.fundo===interruptor.acento},
   {checked:true,aparencia:'none',largura:'40px',altura:'20px',acento:undefined,fundo:true},'Leitura ativa usa o interruptor redondo do design (DECISOES.md)');
  await page.emulateMedia({forcedColors:'active'});
- const contraste=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(el=>{
-  const cores=()=>{const s=getComputedStyle(el);return s.backgroundColor!==getComputedStyle(el,'::before').backgroundColor;};
-  const ligado=cores();el.checked=false;const desligado=cores();el.checked=true;
+ const contraste=await page.getByRole('switch',{name:'Leitura ativa'}).evaluate(async el=>{
+  const cores=async()=>{
+   getComputedStyle(el).backgroundColor;await Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished));
+   return getComputedStyle(el).backgroundColor!==getComputedStyle(el,'::before').backgroundColor;
+  };
+  const ligado=await cores();el.checked=false;const desligado=await cores();el.checked=true;
   return {ligado,desligado};
  });
  await page.keyboard.press('Tab');await page.getByRole('switch',{name:'Leitura ativa'}).focus();
