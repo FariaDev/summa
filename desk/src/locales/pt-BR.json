@@ -1765,7 +1765,6 @@
   "quadro.ask.payload": "Vai com a mensagem",
   "quadro.ask.remove": "Tirar a pergunta sobre a peça",
   "quadro.ask.whatIf": "E se ",
-  "quadro.ask.link": "Abrir a peça no passo {passo}",
   "mention.foot": "↑↓ escolhem · ⏎ insere · Esc fecha",
   "mention.full": "No máximo {count:number} ferramentas por mensagem.",
   "mention.geogebra.desc": "Constrói e mostra figuras no GeoGebra",

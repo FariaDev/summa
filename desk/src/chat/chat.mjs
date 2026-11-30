@@ -44,7 +44,7 @@ import {cachedHistoryTurns} from '../history/history-render-cache.mjs';
 import {beginLazyHistory,finishLazyHistory} from '../history/history-format-lazy.mjs';
 import {previewAnchorElement,recoverActivitySlots} from '../history/history-activity-slots.mjs';
 import {openChatSearch,closeChatSearch,setChatSearchSource,addChatSearchEntry} from './chat-search-view.mjs';
-export {openChatSearch,closeChatSearch};
+export {openChatSearch,closeChatSearch,pieceAskPayload,clearPieceAsk};
 
 /* Identidade do histórico que está no DOM (#115). Quem a calcula é o main (o
    mesmo hash nos dois payloads); aqui só guardamos a última montagem para o

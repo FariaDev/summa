@@ -53,7 +53,7 @@ await withArtifacts('quadro-perguntar-ui', async ctx => {
   assert.equal(await page.locator('.piece-ask-title').innerText(), 'Vai com a mensagem');
   assert.deepEqual(await page.locator('#piece-ask-payload dt').allInnerTexts(), ['Linha', 'Variáveis', 'Pilha', 'Árvore', 'Entrada', 'Passo']);
   assert.equal(await page.locator('#piece-ask-payload dd').last().innerText(), '10 de 29: Lugar vazio à esquerda de 30: 20 entra aqui.');
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(400);// espera fixa: um envio automático do chip apareceria em 0,4 s
   assert.equal(await page.locator('#messages .message.user').count(), sentBefore, 'o chip nunca envia sozinho');
   await reviewShot(page, out, 'perguntar-aqui.png');
   console.log('quadro-perguntar-ui: PASS — Perguntar aqui põe o chip do passo pintado, mostra Vai com a mensagem e não envia.');

@@ -1,8 +1,7 @@
 // @ts-check
 import {$,S,connect,toast,refs,mayAdvanceQueue,supportsCapability} from '../state.mjs';
 import {mentionIds,clearMentions} from '../composer/mentions.mjs';
-import {pieceAskPayload,clearPieceAsk} from '../composer/piece-ask.mjs';
-import {send,isComposerCommand,resetAttachments,persistTray,tutorNotebooksSnapshot,queuedNotebooks} from '../chat/chat.mjs';
+import {send,isComposerCommand,resetAttachments,persistTray,tutorNotebooksSnapshot,queuedNotebooks,pieceAskPayload,clearPieceAsk} from '../chat/chat.mjs';
 import core from '../generated/composerview.core.js';
 import pendingCore from '../generated/pending.core.js';
 import {createQueueRetry} from './queue-retry.mjs';
@@ -321,8 +320,7 @@ function enqueue(text){
     nem ser capturado pelo envio anterior (que ainda não voltou). A bandeja
     esvaziada também vai para o disco — senão o anexo ficaria nos dois lugares. */
  queue.push({id:`fila-${Date.now()}-${seq}`,text,payload:{images:S.attachments.slice(),pdfs:S.pdfAttachments.slice(),notebooks:tutorNotebooksSnapshot(),refs:refs(),mentions:mentionIds(),pieceAsk:pieceAskPayload()}});
- clearMentions();
- clearPieceAsk();
+ clearMentions();clearPieceAsk();
  resetAttachments();
  persistTray();
  renderQueue();
