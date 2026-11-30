@@ -7,7 +7,7 @@
 // Rodar em desk/ (Linux sem tela: `xvfb-run -a`):
 //   node tests/hunt-memory.mjs
 // Só medir, sem exigir o teto (para recalibrar depois de mudar o leitor):
-//   MESA_MEMORY_BASELINE=1 node tests/hunt-memory.mjs
+//   SUMMA_MEMORY_BASELINE=1 node tests/hunt-memory.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +26,7 @@ import {memoryProbe,electronMemory,formatMemory} from './memory-meter.mjs';
    macOS: sem medida neste hunt ainda; o hunt mede e avisa em vez de inventar um
    número (a #252 mediu ~650 MB num Mac Retina com PDFs reais). */
 const CEILING_MB={linux:680,darwin:null};
-const BASELINE=process.env.MESA_MEMORY_BASELINE==='1';
+const BASELINE=process.env.SUMMA_MEMORY_BASELINE==='1';
 const SCREENS=40;
 const WIDTH=1440,HEIGHT=900;
 
@@ -92,8 +92,8 @@ await withArtifacts('hunt-memory',async ctx=>{
  console.log(`Mesa com 2 PDFs, depois de rolar ${SCREENS} telas: ${formatMemory(scrolled)}`);
 
  const ceiling=CEILING_MB[process.platform];
- if(BASELINE){console.log(`MESA_MEMORY_BASELINE=1: só medida (${probe.label}).`);return;}
- if(ceiling==null){console.log(`sem teto para ${process.platform} ainda: meça com MESA_MEMORY_BASELINE=1 e preencha CEILING_MB.`);return;}
+ if(BASELINE){console.log(`SUMMA_MEMORY_BASELINE=1: só medida (${probe.label}).`);return;}
+ if(ceiling==null){console.log(`sem teto para ${process.platform} ainda: meça com SUMMA_MEMORY_BASELINE=1 e preencha CEILING_MB.`);return;}
  failed=scrolled.totalMb>ceiling;
  console.log(`${failed?'FAIL':'ok  '} total depois de rolar ${scrolled.totalMb} MB, teto ${ceiling} MB (${probe.label})`);
 });
