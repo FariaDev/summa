@@ -75,50 +75,44 @@ test('exercícios numerados só viram exercícios na seção e ligam respostas c
  assert.deepEqual([...ligacoes],[[zero,resposta]]);
 });
 
-test('liga cada ocorrência do mesmo número à resposta correspondente no apêndice',()=>{
- const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
- const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
- const answer=bloco('texto',[0,30,10,10],'1.1 Primeira resposta');
- const other=bloco('texto',[0,60,10,10],'1.1 Segunda resposta');
- const ligacoes=identificarExercicios([[primeira],[segunda],[answer,other]],{exercicios:new Set([1,2]),respostas:new Set([3])});
- assert.deepEqual([...ligacoes],[[primeira,answer],[segunda,other]]);
-});
-
-test('um gabarito do capítulo seguinte não responde ao exercício sem solução',()=>{
- const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
- const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
- const resposta=bloco('texto',[0,60,10,10],'1.1 Segunda resposta');
- const capitulo=bloco('titulo',[0,30,10,10],'Chapter 2');
- const marcadas={exercicios:new Set([1,2]),respostas:new Set([3]),
-  secoes:[{pagina:1,titulo:'Capítulo 1'},{pagina:2,titulo:'Cap. 2'}]};
- assert.deepEqual([...identificarExercicios([[primeira],[segunda],[capitulo,resposta]],marcadas)],[[segunda,resposta]]);
- assert.deepEqual([...identificarExercicios([[primeira],[segunda],[resposta]],marcadas)],[]);
-});
-
-test('o rótulo isolado do capítulo liga o gabarito mesmo em corpo de texto',()=>{
- const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
- const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
- const apendice=agruparParagrafos([linha('Chapter 2',30,11),linha('1.1 Segunda resposta',60,11)]);
- const marcadas={exercicios:new Set([1,2]),respostas:new Set([3]),
-  secoes:[{pagina:1,titulo:'Capítulo 1'},{pagina:2,titulo:'Capítulo 2'}]};
- assert.equal(apendice[0].tipo,'texto');
- assert.deepEqual([...identificarExercicios([[primeira],[segunda],apendice],marcadas)],[[segunda,apendice[1]]]);
-});
-
-test('o título do apêndice não atribui um capítulo ao gabarito',()=>{
- const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
- const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
- const unica=bloco('texto',[0,90,10,10],'1.2 Pergunta única');
+test('pareia gabaritos por capítulo ou por número único sem capítulo no gabarito',async t=>{
  const titulo='Chapter 3: Answers to Exercises';
- const resposta=bloco('texto',[0,60,10,10],'1.1 Resposta sem rótulo de capítulo');
- const solucao=bloco('texto',[0,90,10,10],'1.2 Resposta única');
- const marcadas={exercicios:new Set([1,2]),respostas:new Set([3]),
-  secoes:[{pagina:1,titulo:'Chapter 3'},{pagina:2,titulo:'Chapter 2'}]};
- const ligar=(apendice,secoes=marcadas.secoes)=>
-  [...identificarExercicios([[primeira],[segunda,unica],apendice],{...marcadas,secoes})];
- const cabecalho=bloco('titulo',[0,10,10,10],titulo);
- assert.deepEqual(ligar([cabecalho,resposta,solucao]),[[unica,solucao]]);
- assert.deepEqual(ligar([resposta,solucao],[...marcadas.secoes,{pagina:3,titulo}]),[[unica,solucao]]);
- const capitulo=bloco('titulo',[0,30,10,10],'Chapter 3');
- assert.deepEqual(ligar([cabecalho,resposta,capitulo,solucao]),[[unica,solucao]]);
+ const capitulo='Chapter 2';
+ const cenario=[
+  ['número único no mesmo capítulo', ['Cap. 2'], [[capitulo,'A']], [[0,'A']]],
+  ['número único de outro capítulo', ['Capítulo 1'], [[capitulo,'A']], []],
+  ['número único com capítulo conhecido só no gabarito', [''], [[capitulo,'A']], []],
+  ['número único sem capítulo no gabarito', ['Capítulo 1'], [['A']], [[0,'A']]],
+  ['número único com dois gabaritos sem capítulo', ['Capítulo 1'], [['A','B']], []],
+  ['cabeçalho do apêndice não atribui capítulo', ['Capítulo 1'], [[titulo,'A']], [[0,'A']]],
+  ['marcador do apêndice não atribui capítulo', ['Capítulo 1'], [['A']], [[0,'A']],titulo],
+  ['cabeçalho limpa o capítulo até o próximo subtítulo', ['Capítulo 1'], [[capitulo],[titulo,'A','Chapter 3']], [[0,'A']]],
+  ['marcador limpa o capítulo até o próximo subtítulo', ['Capítulo 1'], [[capitulo],['A']], [[0,'A']],titulo],
+  ['subtítulo real depois do cabeçalho', ['Capítulo 1'], [[titulo,capitulo,'A']], []],
+  ['resposta só do segundo exercício', ['Capítulo 1','Cap. 2'], [[capitulo,'A']], [[1,'A']]],
+  ['rótulo isolado em corpo de texto', ['Capítulo 1','Cap. 2'], [[capitulo,'A']], [[1,'A']],null,true],
+  ['duplicatas em capítulos distintos seguem os subtítulos, não a ordem', ['Capítulo 1','Cap. 2'],
+   [[capitulo,'B','Chapter 1','A']], [[0,'A'],[1,'B']]],
+  ['duplicatas completas no mesmo capítulo preservam a ordem', ['Cap. 2','Cap. 2'],
+   [[capitulo,'A','B']], [[0,'A'],[1,'B']]],
+  ['duplicatas incompletas no mesmo capítulo não têm ordem segura', ['Cap. 2','Cap. 2'], [[capitulo,'A']], []],
+  ['duplicatas sem capítulo no gabarito não têm ordem segura', ['',''], [['A','B']], []],
+  ['cabeçalho não entrega gabarito sem capítulo à primeira duplicata', ['Chapter 3','Cap. 2'], [[titulo,'A']], []],
+  ['cabeçalho não herda o capítulo anterior para a duplicata', ['Cap. 2','Chapter 3'],
+   [[capitulo],[titulo,'A']], []],
+ ];
+ for(const [nome,capitulos,apendice,esperado,marcador,corpoDeTexto] of cenario)await t.test(nome,()=>{
+  const questoes=capitulos.map((_,i)=>bloco('texto',[0,30,10,10],'1.1 Pergunta '+i));
+  const secoes=capitulos.flatMap((titulo,i)=>titulo?[{pagina:i+1,titulo}]:[]);
+  if(marcador)secoes.push({pagina:questoes.length+apendice.length,titulo:marcador});
+  const respostas=apendice.map(pagina=>pagina.map((item,i)=>{
+   const texto=item.length===1?'1.1 '+item:item;
+   if(corpoDeTexto)return agruparParagrafos([linha(texto,i*30+10,11)])[0];
+   return bloco(item.length===1?'texto':'titulo',[0,i*30+10,10,10],texto);
+  }));
+  const ligacoes=identificarExercicios([...questoes.map(bloco=>[bloco]),...respostas],{
+   exercicios:new Set(questoes.map((_,i)=>i+1)),respostas:new Set(apendice.map((_,i)=>questoes.length+i+1)),secoes});
+  const pares=[...ligacoes].map(([q,r])=>[questoes.indexOf(q),r.texto.slice(4)]);
+  assert.deepEqual(pares.sort((a,b)=>a[0]-b[0]),esperado);
+ });
 });
