@@ -39,6 +39,8 @@ import {registerLayoutSurface,applyViewLayout,initLayoutPresetsUI,applyLayout,bu
 import {retranslateTree} from './view-host.mjs';
 import {createLazyModule} from './lazy-module.mjs';
 import {t,text,setUiLanguage,currentLanguage,LANGUAGE_EVENT,uiTextReady} from './ui-text.mjs';
+import {translatedPanelToggle} from './settings/layout-settings.mjs';
+import {relabelPdfReader} from './pdf/pdf-reader-labels.mjs';
 import {localizeFreeCourse} from './study/free-names.mjs';
 import {initTutorHeader,closeTutorPops,syncTutorMenus} from './tutor/tutor-header.mjs';
 import {initPhonePhoto,closePhonePop} from './phone/phone-photo.mjs';
@@ -497,7 +499,7 @@ window.addEventListener(LANGUAGE_EVENT,()=>{
  setTabsCourses(localizeFreeCourse(getTabsCourses()));relabelFreeCourseName();
   renderTabsView();renderMenus();updateReviewBadge();paintUpdateNotice();relabelCourseRows();
   relabelTutorColumn();relabelCalculator(); relabelGuide(); renderHelpVersion(S.deskVersion); renderAboutLead(S.deskVersion);relabelLegacySession();
-  for(const panel of S.panels){panel.paintPrinted();panel.paintInvertState?.();}
+  for(const panel of S.panels)relabelPdfReader(panel);
 });
 $('#components-refresh').onclick=()=>refreshAbout(true);
 $('#about-credits-toggle').onclick=()=>{
@@ -714,8 +716,8 @@ function paletteAvailableActions(){
  if(desk.endDay!==false)command('end-day',t('palette.endDay'),'moon',{disabled:!!S.busy,reason:t('palette.reason.stopFirst'),run:()=>openEndDay()});
  const panelsCfg=Array.isArray(desk.panels)?desk.panels:[];
  if(panelsCfg.length>1){
-  /* O nome do botão do painel de apoio é dado da pessoa (`config.json`), não frase da Mesa. */
-  const toggleName=String(panelsCfg[1]?.toggle||'')||t('tabs.referenceToggle');
+  /* O nome personalizado do painel de apoio vem do config.json e não é traduzido. */
+  const toggleName=translatedPanelToggle(String(panelsCfg[1]?.toggle||''))||t('tabs.referenceToggle');
   command('reference-toggle',t(S.refVisible?'palette.refToggle.hide':'palette.refToggle.show',{name:toggleName}),'columns',{search:t('palette.refToggle.search',{name:toggleName}),run:()=>toggleReference()});
  }
  command('review-open',t('palette.reviewNotebook'),'book',{run:()=>selectTab('review')});
