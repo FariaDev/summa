@@ -430,8 +430,10 @@ const deskApi={
   if(raw.engine!=null)request.engine=asString(raw.engine,'Sessão inválida.',24);
   if(raw.carryFrom!=null)request.carryFrom=asString(raw.carryFrom,'Sessão inválida.',4096);
   if(raw.mode!=null)request.mode=asString(raw.mode,'Sessão inválida.',16);
+  if(raw.roundExamId!=null)request.roundExamId=asString(raw.roundExamId,'Prova inválida.',64);
   return invoke('new-session',request);
  },
+ examRound:action=>invoke('exam-round',action),
  openSession:p=>invoke('open-session',p),captureReady:()=>invoke('capture-ready'),captureWindows:()=>invoke('capture-windows'),captureChoose:p=>invoke('capture-choose',p),captureDefault:()=>invoke('capture-default'),openXournal:()=>invoke('open-xournal'),exportChat:()=>invoke('export-chat'),
  /* Aba Livre: sessões avulsas do workspace virtual `mesa-free`. O renderer não
     passa escopo nem caminho — o main captura o workspace ativo, guarda o

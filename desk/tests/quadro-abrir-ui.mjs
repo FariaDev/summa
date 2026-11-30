@@ -26,8 +26,12 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   await page.locator('#prompt').fill('Mostre a inserção na árvore de busca.');
   await page.locator('#send').click();
   await page.waitForFunction(async () => !!(await window.desk.activityScope()).conversationId);
-  await page.waitForFunction(async () => !(await import('./src/state.mjs')).S.busy);
   const {conversationId} = await page.evaluate(() => window.desk.activityScope());
+  // O renderer pode estar ocioso antes do envio; espere a resposta gravada antes de comparar a conversa.
+  await pollUntil(() => JSON.parse(fs.readFileSync(conversationId, 'utf8')),
+    record => record.delivery?.status === 'settled' && record.messages?.some(message => message.role === 'assistant'),
+    {what: 'gravar a resposta do tutor na conversa da matéria'});
+  await page.waitForFunction(async () => !(await import('./src/state.mjs')).S.busy);
   const activities = store.createActivityStore({runtime: ctx.runtime});
   const toolCallId = 'fixture-arvore-materia';
   const item = await activities.publish({conversationId, spec: arvore, toolCallId, recordPiece: async () => 29});

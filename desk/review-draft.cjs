@@ -38,7 +38,7 @@ function parseDraft(text,ref){
 function generateReviewDraft({bridge,context,ref,signal,timeoutMs=30000}){
  return collectDraftResponse({bridge,context,signal,timeoutMs,parse:text=>parseDraft(text,ref)});
 }
-function collectDraftResponse({bridge,context,signal,timeoutMs=30000,parse}){
+function collectDraftResponse({bridge,context,signal,timeoutMs=30000,parse,images=/** @type {any[]} */ ([])}){
  return new Promise((resolve,reject)=>{
   let text='',done=false;
   const finish=(error,value)=>{
@@ -68,7 +68,7 @@ function collectDraftResponse({bridge,context,signal,timeoutMs=30000,parse}){
   const timer=setTimeout(()=>finish(Error(message('review.error.timeout'))),timeoutMs);
   bridge.on('event',event);signal?.addEventListener('abort',abort,{once:true});
   if(signal?.aborted){abort();return;}
-  try{bridge.request('prompt',{message:JSON.stringify(context)},Math.min(timeoutMs,10000)).then(result=>{if(result?.disposition==='handled')finish(Error(message('review.error.notStarted')));}).catch(error=>finish(error));}
+  try{bridge.request('prompt',{message:JSON.stringify(context),...(images.length?{images}:{})},Math.min(timeoutMs,10000)).then(result=>{if(result?.disposition==='handled')finish(Error(message('review.error.notStarted')));}).catch(error=>finish(error));}
   catch(error){finish(error);}
  });
 }

@@ -45,7 +45,7 @@ async function newSession(options){
  const outcome=await sessionSwitch.run(async()=>{
   try{
    clearTimeout(S.saveTimer);await window.desk.save(layoutSnapshot());
-   const data=await window.desk.newSession(carried?{engine,carryFrom:carried,mode:request.mode||'digest'}:engine);
+   const data=await window.desk.newSession(request.roundExamId?{roundExamId:request.roundExamId}:carried?{engine,carryFrom:carried,mode:request.mode||'digest'}:engine);
    S.connected=false;invalidateConnect();setLegacySession(false);
    if(data.workspace){$('#messages').replaceChildren();await loadCourse(data);}
    else fillSessions(data);
@@ -70,6 +70,7 @@ async function newSession(options){
  if(!outcome.value)return;
  if(stayedBehind.length)toast(`${t('session.started')} ${t('session.carryLeftBehind')}`);
  else toast(t('session.started'));
+ return true;
 }
 /* Continuar a conversa aberta em outro motor (#87): a sessão nova leva o
    digest da antiga e a antiga continua na lista, sem escrita. */

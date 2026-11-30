@@ -7,6 +7,7 @@ import {createContextNotice} from './context-notice.mjs';
 import {setChatFull} from './chat/chat-full.mjs';
 import {passivityNotices} from './chat/passivity-notice.mjs';
 import {createExamContextNotice} from './study/exam-context-notice.mjs';
+import {roundLocked} from './study/no-hints-round.mjs';
 import {openReviewToday} from './header-tabs.mjs';
 
 /* Painel Contexto encaixado (r2, "Cabeçalho e Contexto"): a linha de baixo do
@@ -73,11 +74,12 @@ function goesExercise(){return S.appConfig.desk?.studyContext===false?'':studySn
 
 function paintLine(){
  if(!ui)return;
- const text=sessionContextLine({pdfs:goesPdfs(),exercise:goesExercise()});
+ const text=roundLocked()?t('exam.round.noHints'):sessionContextLine({pdfs:goesPdfs(),exercise:goesExercise()});
  ui.summary.textContent=text;
  ui.line.hidden=!text;
  ui.line.title=text;
 }
+window.addEventListener('desk-round-changed',paintLine);
 
 function goesRow(item){
  const row=document.createElement('div');row.className='ctx-row';

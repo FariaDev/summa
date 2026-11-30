@@ -1,7 +1,7 @@
 // @ts-check
 import {$,S,connect,toast,refs,mayAdvanceQueue,supportsCapability} from '../state.mjs';
 import {mentionIds,clearMentions} from '../composer/mentions.mjs';
-import {send,isComposerCommand,resetAttachments,persistTray,tutorNotebooksSnapshot,queuedNotebooks,pieceAskPayload,clearPieceAsk} from '../chat/chat.mjs';
+import {send,isComposerCommand,resetAttachments,persistTray,tutorNotebooksSnapshot,queuedNotebooks,pieceAskPayload,clearPieceAsk,roundLocked} from '../chat/chat.mjs';
 import core from '../generated/composerview.core.js';
 import pendingCore from '../generated/pending.core.js';
 import {createQueueRetry} from './queue-retry.mjs';
@@ -399,7 +399,7 @@ const intake=createQueueIntake({
  enqueue:(text)=>enqueue(text),release:()=>release(),isHeld:()=>held,
  rehold:()=>{if(held||!queue.length)return;held=true;renderQueue();persist(true);},
  send:(text,images,options)=>send(text,images,options),isComposerCommand:(text)=>isComposerCommand(text),
- state:()=>S,notebookCount:()=>tutorNotebookCount(),prompt:()=>$('#prompt'),connect:()=>connect()
+ state:()=>S,notebookCount:()=>tutorNotebookCount(),prompt:()=>$('#prompt'),connect:()=>connect(),roundLocked
 });
 export const enqueueFromComposer=intake.enqueueFromComposer;
 export const submit=intake.submit;

@@ -64,6 +64,7 @@ const BUILD = [
   {entry: "tabsview.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "quadroview.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "livros.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
+  {entry: "rodadasemdicas.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "tutorheader.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "toastview.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "talkview.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},

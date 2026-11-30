@@ -12,6 +12,7 @@ import {FREE_COURSE_ID} from './free-study-base.mjs';
 import {icon} from '../../icons.mjs';
 import {t} from '../ui-text.mjs';
 import {draftExamPrompt} from './exam-composer.mjs';
+import {startExamRound} from './no-hints-round.mjs';
 import {isoOfDay, localDayOf} from './study-stats-range.mjs';
 import * as plan from './study-plan.mjs';
 
@@ -181,6 +182,7 @@ function examRow(exam, today) {
     days === null ? null : make('div', {class: 'study-plan-actions study-plan-exam-offers'}, [
       make('button', {type: 'button', 'data-action': 'exam-plan', 'data-id': exam.id}, [t('exam.offer.plan')]),
       make('button', {type: 'button', 'data-action': 'exam-mock', 'data-id': exam.id}, [t('exam.offer.mock')]),
+      days <= 7 ? make('button', {type: 'button', 'data-action': 'exam-round', 'data-id': exam.id}, [t('exam.round.offer')]) : null,
     ]),
   ]);
 }
@@ -375,6 +377,10 @@ function onPopClick(event) {
   }
   else if (action === 'exam-delete') commitExam(plan.removeExam(plan.studyPlanSnapshot(), id), {id: '', action: 'exam-add'});
   else if (action === 'exam-plan' || action === 'exam-mock') useExamOffer(id, action === 'exam-plan' ? 'plan' : 'mock');
+  else if (action === 'exam-round') {
+    setMenuOpen(menu, false, {animate: false});
+    void startExamRound(id);
+  }
   else if (action === 'link') linkToOpenPdf(id);
   else if (action === 'open') openTaskPage(id);
   else if (action === 'unlink') unlinkFromPdf(id);
