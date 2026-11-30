@@ -175,17 +175,18 @@ function toggleChat(){const now=Date.now();if(now-lastChatToggle<150)return;last
 initChatFull({expandTutor:()=>setChatCollapsed(false)});
 initMiniMode({expandTutor:()=>{closeLivrosTab();setChatCollapsed(false);},prepare:()=>{closeTutorPops();closeConferirNote();closePhonePop();},onError:toastFailure});
 function focusPdfFind(){(S.panels.find(p=>p.el.contains(document.activeElement))||S.panels[0])?.setFind(true);}
-/* Fecha a busca do PDF da camada ativa: o formulário focado primeiro; senão o
-   primeiro leitor com termo — o mesmo comportamento de antes, agora decidido
-   pela política do Esc (`core/mesaqolescape.bend`). */
+/* Fecha a busca do PDF da camada ativa: o formulário focado primeiro; senão
+   um formulário aberto ou os resultados de uma busca anterior. */
 function closePdfSearchLayer(){
  const focusedFind=document.activeElement?.closest?.('.pdf-find');
  if(focusedFind&&!focusedFind.hidden){
   const panel=S.panels.find(p=>p.el===focusedFind.closest('.pdf-panel'));
   if(panel){panel.clearFind();panel.setFind(false);panel.el.focus();return true;}
  }
- if(S.panels.some(p=>p.findTerm)){const panel=S.panels.find(p=>p.findTerm);if(panel){panel.clearFind();panel.setFind(false);}return true;}
- return false;
+ const panel=S.panels.find(p=>p.findOpen)||S.panels.find(p=>p.findTerm);
+ if(!panel)return false;
+ panel.clearFind();panel.setFind(false);
+ return true;
 }
 $('#chat-restore').onclick=()=>setChatCollapsed(false);
 /* Recolher é item do menu Mais opções do tutor (`#chat-collapse`), no mesmo

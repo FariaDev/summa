@@ -149,6 +149,22 @@ try {
     await waitIdle();
   });
 
+  await step('Esc fecha a busca do PDF sem foco e sem envio, sem cancelar o tutor', async () => {
+    await openHeldTurn('segure enquanto busco no PDF');
+    const panel = page.locator('.pdf-panel').first();
+    const find = panel.locator('.pdf-find');
+    const input = find.locator('input');
+    await panel.locator('.find-toggle').click();
+    await input.fill('Exercise');
+    await panel.locator('.pdf-viewport .pdf-page').first().click();
+    assert.equal(await input.evaluate(el => el === document.activeElement), false);
+    await page.keyboard.press('Escape');
+    await find.waitFor({state: 'hidden', timeout: 3000});
+    assert.equal(await page.locator('#stop').isHidden(), false, 'o turno segue aberto depois do find');
+    await page.keyboard.press('Escape');
+    await waitIdle();
+  });
+
   await step('paleta abre no ⌘K, aceita filtro sem acento e restaura o foco', async () => {
     assert.equal(await page.evaluate(() => typeof window.mesaPalette?.open), 'function');
     await page.locator('#prompt').click();
