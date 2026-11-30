@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' file:; frame-src mesa-activity:;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-wEoAG8kIV501/TcB8FfgAFeUyEupKU79thNPJRaekeM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' file:; frame-src mesa-activity:;">
+  <script type="importmap">{"imports":{"@codemirror/state":"./node_modules/@codemirror/state/dist/index.js","@codemirror/view":"./node_modules/@codemirror/view/dist/index.js","@codemirror/commands":"./node_modules/@codemirror/commands/dist/index.js","@codemirror/language":"./node_modules/@codemirror/language/dist/index.js","@lezer/common":"./node_modules/@lezer/common/dist/index.js","@lezer/highlight":"./node_modules/@lezer/highlight/dist/index.js","@lezer/lr":"./node_modules/@lezer/lr/dist/index.js","@marijn/find-cluster-break":"./node_modules/@marijn/find-cluster-break/src/index.js","style-mod":"./node_modules/style-mod/src/style-mod.js","w3c-keyname":"./node_modules/w3c-keyname/index.js","crelt":"./node_modules/crelt/index.js","@codemirror/streamparser":"./node_modules/@codemirror/streamparser/dist/index.js"}}</script>
   <title>Summa</title>
   <link rel="stylesheet" href="node_modules/katex/dist/katex.min.css">
   <link rel="stylesheet" href="style.css">
@@ -42,7 +43,7 @@
     </div>
     <div id="course-tabs" role="tablist" aria-label="Matérias" data-i18n-attr="aria-label=chrome.courses"></div>
     <div class="nav-menu" id="study-plan-menu" hidden>
-      <button type="button" class="nav-trigger study-plan-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="study-plan-pop" data-i18n-attr="title=plan.title"><span class="study-plan-icon" aria-hidden="true"></span><span data-i18n="plan.trigger">Plano</span><span class="study-plan-now"></span></button>
+      <button type="button" class="nav-trigger study-plan-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="study-plan-pop"><span class="study-plan-icon" aria-hidden="true"></span><span data-i18n="plan.trigger">Plano</span><span class="study-plan-now"></span></button>
       <div class="nav-pop" id="study-plan-pop" role="dialog" data-i18n-attr="aria-label=plan.title"></div>
     </div>
   </div>
@@ -98,6 +99,7 @@
       </div>
     </div>
     <div id="quadro-tabs" role="tablist" aria-label="Peças do Quadro" data-i18n-attr="aria-label=free.quadro.tabs" hidden></div>
+    <div id="quadro-piece" hidden role="tabpanel"></div>
     <!-- Área de apoio (segundo leitor e chat lateral): não há barra de abas.
          O chat lateral abre e fecha pelo botão do cabeçalho do tutor e pelo
          próprio cabeçalho dele; o Formulário, pelo menu Estudar e pela faixa
@@ -164,10 +166,12 @@
             <button id="legacy-new-session" type="button" class="secondary" data-i18n="session.legacy.action">Nova sessão</button>
           </span>
         </div>
+        <section id="exam-round" aria-live="polite" hidden></section>
         <div id="composer-box" class="composer-box">
           <div id="mention-chips" class="mention-chips" role="group" aria-label="Ferramentas pedidas" data-i18n-attr="aria-label=mention.chips" hidden></div>
+          <div id="piece-ask" class="piece-ask" role="group" aria-label="Pergunta sobre a peça" data-i18n-attr="aria-label=quadro.ask.chips" hidden></div>
           <div id="attachments" hidden></div>
-          <textarea id="prompt" class="composer-field" rows="3" placeholder="Pergunte ao tutor…" aria-label="Mensagem para o tutor" data-i18n-attr="placeholder=composer.hint.online;aria-label=composer.messageAria"></textarea>
+          <summa-composer id="composer-field" class="composer-field" placeholder="Pergunte ao tutor…" aria-label="Mensagem para o tutor" data-i18n-attr="placeholder=composer.hint.online;aria-label=composer.messageAria"></summa-composer>
           <div class="composer-actions">
             <button id="attach" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="attach-pop attach-pin-pop" aria-label="Anexar" title="Anexar (⌘V)" data-i18n-attr="aria-label=composer.attachAria;title=composer.attachTitle">Anexar</button>
             <button id="include-refs" type="button" aria-pressed="true" aria-label="Referências" title="Incluir PDFs na mensagem" data-i18n-attr="aria-label=composer.refs;title=composer.refsTitle">Referências</button>
@@ -279,13 +283,14 @@
     <div class="dialog-actions"><button value="cancel" autofocus data-i18n="common.cancel">Cancelar</button><button value="ok" class="primary" data-i18n="link.confirm.open">Abrir</button></div>
   </form>
 </dialog>
-<dialog id="image-dialog">
+<dialog id="image-dialog" aria-labelledby="image-title">
   <form method="dialog">
     <div class="help-head">
       <h2 id="image-title" data-i18n="dialogs.image.fallback">Imagem</h2>
       <button value="cancel" class="icon-btn dialog-close" aria-label="Fechar a imagem" data-i18n-attr="aria-label=dialogs.image.close">×</button>
     </div>
     <div class="image-body"><div class="image-frame"><img id="image-preview" alt="Visualização da imagem" data-i18n-attr="alt=dialogs.image.alt"></div></div>
+    <div class="image-copy-status" role="status"></div>
     <div class="dialog-actions">
       <button type="button" id="image-copy" data-i18n="common.copy">Copiar</button>
       <button type="button" id="image-open" data-i18n="dialogs.image.openPreview">Abrir no Preview</button>
@@ -415,7 +420,7 @@
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t2.title">Buscar</h4>
-                <p data-i18n-html="guide.leitores.t2.body"><kbd>⌘</kbd><kbd>F</kbd> busca no PDF focado: varre todas as páginas, destaca cada ocorrência e conta; <strong>Buscar</strong> de novo vai para a seguinte e <kbd>Esc</kbd> limpa.</p>
+                <p data-i18n-html="guide.leitores.t2.body"><kbd>⌘</kbd><kbd>F</kbd> busca até as primeiras 400 páginas do PDF focado, destacando e contando as ocorrências nesse trecho. <strong>Buscar</strong> de novo vai para a próxima página com ocorrências; <kbd>Esc</kbd> fecha a busca.</p>
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t3.title">Mais opções do leitor</h4>
@@ -435,7 +440,6 @@
               </section>
             </div>
           </section>
-
           <section data-section="lateral" hidden>
             <div class="guide-topics">
               <section class="guide-topic" data-search>
@@ -452,7 +456,6 @@
               </section>
             </div>
           </section>
-
           <section data-section="revisao" hidden>
             <div class="guide-topics">
               <section class="guide-topic" data-search>
@@ -469,7 +472,6 @@
               </section>
             </div>
           </section>
-
           <section data-section="calc" hidden>
             <div class="guide-topics">
               <section class="guide-topic" data-search>
@@ -486,7 +488,6 @@
               </section>
             </div>
           </section>
-
           <section data-section="atalhos" hidden>
             <div class="guide-keygroups">
               <section class="guide-keygroup">
@@ -521,7 +522,6 @@
               </section>
             </div>
           </section>
-
           <!-- Busca (#64): os tópicos que casam, de todas as seções, cada um com a seção de onde veio. -->
           <div id="guide-results" class="guide-topics guide-results" hidden></div>
           <div id="guide-empty" class="guide-empty" hidden><div class="guide-empty-mascote" id="guide-empty-mascote"></div><p data-i18n="guide.noHits">Nada no guia com esse termo.</p></div>
@@ -688,6 +688,9 @@
           <li data-package="electron"><strong>Electron</strong> 45.4.1 — <span data-i18n="about.credit.electron">janela do aplicativo (MIT, © Electron contributors, © 2013-2020 GitHub Inc.)</span></li>
           <li data-package="pdfjs-dist"><strong>PDF.js</strong> 6.5.438 — <span data-i18n="about.credit.pdfjs">leitores de PDF (Apache-2.0, © Mozilla Foundation)</span></li>
           <li data-package="katex"><strong>KaTeX</strong> 0.19.1 — <span data-i18n="about.credit.katex">fórmulas na sessão (MIT, © 2013-2020 Khan Academy and other contributors)</span></li>
+          <li data-package="@codemirror/view"><strong>CodeMirror</strong> 6.44.2 — <span data-i18n="about.credit.codemirror">campo de mensagem do tutor, com as fórmulas desenhadas enquanto você digita (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
+          <li data-package="@codemirror/state"><strong>CodeMirror state</strong> 6.7.6 — <span data-i18n="about.credit.codemirrorState">estado do campo de mensagem (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
+          <li data-package="@codemirror/commands"><strong>CodeMirror commands</strong> 6.11.2 — <span data-i18n="about.credit.codemirrorCommands">atalhos e desfazer do campo de mensagem (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
           <li data-package="marked"><strong>marked</strong> 18.2.1 — <span data-i18n="about.credit.marked">texto em Markdown do chat e dos modelos de PDF (MIT, © 2018+ MarkedJS, © 2011-2018 Christopher Jeffrey; trecho do Markdown, © 2004 John Gruber)</span></li>
           <li data-package="dompurify"><strong>DOMPurify</strong> 3.5.0 — <span data-i18n="about.credit.dompurify">limpeza do HTML das visualizações (Apache-2.0 ou MPL-2.0, © Cure53 e colaboradores)</span></li>
           <li data-package="chart.js"><strong>Chart.js</strong> 4.6.1 — <span data-i18n="about.credit.chartjs">gráficos das visualizações do tutor, embutido e offline (MIT, © 2014-2024 Chart.js Contributors)</span></li>

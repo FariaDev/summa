@@ -57,6 +57,10 @@
  background:transparent;color:var(--fg);border-bottom-color:var(--accent-fill);
 }
 #quadro-tabs button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quadro-piece:not([hidden]){flex:1;min-height:0;overflow:auto}
+#references:not(.support-chat) #quadro-piece:not([hidden]) ~ #pdf-grid{display:none}
+#quadro-piece:not([hidden]) ~ #pdf-grid>.pdf-panel,#quadro-piece:not([hidden]) ~ #pdf-grid .pdf-divider{display:none}
+#quadro-piece .activity-foot{display:none}
 #free-empty h2{margin:0;font-size:var(--fs-xl)}
 /* Os três caminhos dividem a linha em partes iguais, sem encolher abaixo do
    conteúdo (G2 da rodada 6): min-width:max-content troca o corte por quebra, e
@@ -91,7 +95,7 @@
 #references.free-empty.support-chat #free-empty{display:none}
 main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54vw,640px))}
 /* GeoGebra/Caderno tomam a área de estudo inteira? A barra some como o resto. */
-#references.review #free-bar,#references.ggb #free-bar{display:none}
+#references.review #free-bar,#references.ggb #free-bar,#references.review #free-empty,#references.ggb #free-empty{display:none}
 /* Diálogos da sessão livre (mesmo casco dos outros: cabeça, corpo rolável,
    ações fixas). Altura limitada para caber em 900x650 sem empurrar as ações. */
 #free-promote-dialog,#tutor-pdf-dialog{max-width:640px;width:min(640px,94vw);max-height:min(720px,90vh);padding:0;overflow:hidden}

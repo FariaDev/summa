@@ -299,7 +299,7 @@ test('OpenCode: propor_revisao usa o esquema do guia e o chat lateral fica com l
   assert.equal((await tool.call(CARD)).content[0].text.includes('/segredo'), false);
   const grant = JSON.stringify({url: 'http://127.0.0.1:1/activity', token: 't'});
   const names = mesaTools({LEARNING_DESK_GGB_BRIDGE: '/r/ggb.json', LEARNING_DESK_ACTIVITY_BRIDGE: grant}).map((entry) => entry.name);
-  assert.deepEqual(names, ['calcular', 'geogebra', 'previsualizar_atividade', 'criar_atividade', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
+  assert.deepEqual(names, ['calcular', 'geogebra', 'previsualizar_atividade', 'criar_atividade', 'criar_peca', 'ver_peca', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
   assert.deepEqual(mesaTools({LEARNING_DESK_ACTIVITY_BRIDGE: grant, LEARNING_DESK_PDF_ONLY: '1'}).map((entry) => entry.name), ['calcular', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
   assert.equal(calls[0].args.question, CARD.question);
 });

@@ -1,0 +1,44 @@
+// @ts-check
+const {listCourseNotes, readCourseNote} = require('./src/study-data/course-notes.cjs');
+
+/** Serve somente notas da matéria ativa; nenhum caminho absoluto vem do renderer.
+ * @param {{ipcMain:import('electron').IpcMain, shell:typeof import('electron').shell,
+ *   app:import('electron').App, current:()=>{courseId:string, root:string, vault:string},
+ *   allowSender:(event:import('electron').IpcMainInvokeEvent)=>boolean, t:(key:string)=>string}} deps
+ * @example const notes = registerCourseNotesHost(deps); await notes.open(event, request);
+ */
+function registerCourseNotesHost({ipcMain, shell, app, current, allowSender, t}) {
+  function scope(event, request) {
+    const active = current();
+    if (!allowSender(event) || !active.root || request?.courseId !== active.courseId) {
+      throw Error(t('err.note.badPath'));
+    }
+    return active;
+  }
+
+  function resolve(event, request) {
+    const {root, vault} = scope(event, request);
+    return readCourseNote(root, request.rel, vault);
+  }
+
+  ipcMain.handle('course-notes-list', (event, request) => listCourseNotes(scope(event, request).root));
+  ipcMain.handle('course-notes-read', (event, request) => {
+    const {title, rel, displayPath, content} = resolve(event, request);
+    return {title, rel, displayPath, content};
+  });
+  ipcMain.handle('course-notes-reveal', (event, request) => {
+    shell.showItemInFolder(resolve(event, request).path);
+  });
+
+  async function open(event, request) {
+    const {path} = resolve(event, request);
+    const url = `obsidian://open?path=${encodeURIComponent(path)}`;
+    if (app.getApplicationNameForProtocol(url)) {
+      try { await shell.openExternal(url); return; } catch { /* Obsidian pode ter sido removido. */ }
+    }
+    if (await shell.openPath(path)) throw Error(t('err.note.openFailed'));
+  }
+  return {open};
+}
+
+module.exports = {registerCourseNotesHost};

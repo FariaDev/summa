@@ -336,8 +336,8 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  /* Clique de DOM: no X11 o clique do Playwright recheca estabilidade/visibilidade
     enquanto o botão flutua sobre a seleção e o timer de 120 ms pode escondê-lo. */
  await page.evaluate(()=>document.querySelector('#quote-btn').click());
- await page.waitForFunction(()=>document.querySelector('#prompt').value.includes('$a^2 + b^2 = c^2$'));
- const quoted=await page.locator('#prompt').inputValue();
+ await page.waitForFunction(()=>document.querySelector('#composer-field').value.includes('$a^2 + b^2 = c^2$'));
+ const quoted=await page.locator('#composer-field').evaluate(el=>el.value);
  assert.ok(quoted.startsWith('> '),'quote should be a Markdown blockquote');
  assert.match(quoted,/\$a\^2 \+ b\^2 = c\^2\$/, 'quote should keep the LaTeX source');
  /* O botão sai com fade (#63): espera a saída em vez de ler no mesmo instante;
@@ -368,7 +368,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
   });
   await page.waitForSelector('#quote-btn:not([hidden])');
   await page.evaluate(()=>document.querySelector('#quote-btn').click());
-  await page.waitForFunction(()=>document.querySelector('#prompt').value.trim()==='> $a^2 + b^2 = c^2$');
+  await page.waitForFunction(()=>document.querySelector('#composer-field').value.trim()==='> $a^2 + b^2 = c^2$');
  await page.locator('#prompt').fill('');
  await page.evaluate(()=>{
   const display=document.querySelector('#messages .message.assistant:not(.quiz) .katex-display');
@@ -378,7 +378,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  });
  await page.waitForSelector('#quote-btn:not([hidden])');
  await page.evaluate(()=>document.querySelector('#quote-btn').click());
- await page.waitForFunction(()=>document.querySelector('#prompt').value.trim()==='> $$E = mc^2$$');
+ await page.waitForFunction(()=>document.querySelector('#composer-field').value.trim()==='> $$E = mc^2$$');
  await page.locator('#prompt').fill('');
  await page.setInputFiles('#attach-input',plot);
  await page.waitForSelector('#attachments .attachment img');
@@ -667,7 +667,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
   await page.locator('#send').click();
   await page.waitForFunction(()=>document.querySelectorAll('#attachments .attachment').length===1,undefined,{timeout:8000});
   assert.equal(await page.locator('#attachments .attachment').count(),1,'/conferir vira anexo, não envio');
-  await page.waitForFunction(()=>document.querySelector('#prompt')?.value==='olha o passo 3',undefined,{timeout:8000});
+  await page.waitForFunction(()=>document.querySelector('#composer-field')?.value==='olha o passo 3',undefined,{timeout:8000});
   assert.equal(await page.locator('#messages .message').count(),countAfterSend,'o /conferir não enviou mensagem');
   await page.locator('#attachments .attachment-remove').click();
   await page.locator('#prompt').fill('');
@@ -808,8 +808,8 @@ await withArtifacts('tabs',async ctx=>{
   return !document.querySelector('#quote-btn').hidden;
  },{timeout:15000});
  await page.locator('#quote-btn').click();
- await page.waitForFunction(()=>document.querySelector('#prompt').value.includes('> Integral de teste'));
- const pdfQuote=await page.locator('#prompt').inputValue();
+ await page.waitForFunction(()=>document.querySelector('#composer-field').value.includes('> Integral de teste'));
+ const pdfQuote=await page.locator('#composer-field').evaluate(el=>el.value);
  assert.match(pdfQuote,/Integral\.pdf, p\. 1/,'PDF quote carries the file name and page');
  await menuLocator(page.locator('.pdf-panel').first(),'.page-shot').click();
  await page.waitForSelector('#attachments .attachment img',{timeout:15000});
@@ -823,7 +823,7 @@ await withArtifacts('tabs',async ctx=>{
  assert.ok(findCount.trim(),'find counter shows a result count');
  assert.match(findCount,/1\/3/,'counter is first of three occurrences');
  const hl=await panel.locator('.pdf-hl').first().evaluate(el=>({tag:el.tagName,cls:el.className,text:el.textContent,layer:!!el.closest('.textLayer')}));
- assert.equal(hl.tag,'I');assert.equal(hl.cls,'pdf-hl');assert.match(hl.text,/^Integral$/,'o destaque guarda o texto original');assert.equal(hl.layer,true,'o destaque vive no textLayer');
+ assert.equal(hl.tag,'I');assert.equal(hl.cls,'pdf-hl current','a primeira ocorrência é a ativa');assert.match(hl.text,/^Integral$/,'o destaque guarda o texto original');assert.equal(hl.layer,true,'o destaque vive no textLayer');
  await panel.locator('.pdf-find button').click();
  await panel.locator('.pdf-hl').first().waitFor({state:'visible',timeout:5000}).catch(()=>{});
  assert.ok(await panel.locator('.pdf-hl').first().isVisible(),'cycling the search keeps highlights');
@@ -1300,14 +1300,14 @@ await withArtifacts('fila-guardada',async ctx=>{
  });
  assert.deepEqual(order.column,['#composer-grip','#composer-box'],'a alça e a caixa são as filhas visíveis da coluna');
  assert.deepEqual(order.chat,['#messages','#tutor-state','#activity','#composer'],'o "onde parei" mora na coluna, entre as mensagens e a caixa');
- assert.deepEqual(order.box.slice(0,3),['.queue-strip','#attachments','#prompt'],'fila, bandeja e campo moram dentro da caixa; o contexto saiu para Mais opções (#123)');
+ assert.deepEqual(order.box.slice(0,3),['.queue-strip','#attachments','#composer-field'],'fila, bandeja e campo moram dentro da caixa; o contexto saiu para Mais opções (#123)');
  assert.equal(await page.locator('.queue-label').textContent(),'Recuperadas · 1','a fila guardada diz de onde veio, com a contagem');
  assert.equal(await page.locator('.queue-send-now').isVisible(),true,'Enviar agora no lugar do envio automático');
  assert.equal(await page.locator('.queue-clear').isVisible(),false,'com uma mensagem só, o × é quem descarta (Limpar só com 2+)');
  assert.equal(await page.locator('#attachments .attachment').count(),1,'a bandeja guardada volta com o boot');
  assert.equal(await page.locator('#tutor-state .ts-lead').textContent(),'Da última vez você parou em Lista 2 · 7b: travei na 3','a coluna diz onde a pessoa parou');
  assert.equal(await page.locator('#tutor-state .ts-fine').textContent(),'Próximo passo: seguir para a 4');
- assert.equal(await page.locator('#prompt').inputValue(),'','nada é escrito sozinho no composer');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'','nada é escrito sozinho no composer');
  await page.waitForTimeout(1500);// espera fixa: "nada acontece em 1,5 s" — a fila retomada não sai sozinha
  assert.equal(await page.locator('.message.user').count(),1,'só o turno do histórico: a fila não saiu sozinha');
  await page.locator('#resume-forget').click();

@@ -48,7 +48,7 @@ await withArtifacts('opencode-activity',async ctx=>{
  if(await work.getAttribute('data-expanded')!=='true') await work.locator('.work-head').click();
  for(const theme of ['light','dark']){
   await setTheme(page,theme);
-  await page.locator('#composer textarea').hover();
+  await page.locator('#composer-field').hover();
   /* espera fixa: a transição de background do cabeçalho (120 ms) terminar. */
   await page.waitForTimeout(250);
   const look=await work.evaluate((el)=>{

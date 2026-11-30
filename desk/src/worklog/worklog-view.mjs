@@ -16,6 +16,7 @@ import {build,patchTree,preserveFocus} from '../view-host.mjs';
 import core from '../generated/worklogview.core.js';
 import {t} from '../ui-text.mjs';
 import {STEP,formatDuration,headLine,isPdfRead,liveLabel as liveLabelBase,runningStep,stepDetail,stepDuration,stepLabel as stepLabelBase,stepPreview,toolTarget} from './worklog.mjs';
+import {hasPieceViewWarning} from '../extensions/mesa-peca/guide.mjs';
 import {shouldStartOpen} from './worklog-head.mjs';
 import {VIEW_KIND_CORE,VIEW_STATUS_CORE} from './worklog-tags.mjs';
 import {thinkingMarkMarkup} from '../thinking-mark.mjs';
@@ -326,7 +327,10 @@ function fillIcons(root,log,live){
    if(thinking)groupThinkingMark(mark);
   }else{
    const failed=!!log?.reason||(log?.steps||[]).some(step=>step.status==='error');
-   fillSlot(mark,failed?'alert':'check',icon(failed?'alert':'check'));
+   const warned=!failed&&(log?.steps||[]).some(hasPieceViewWarning);
+   fillSlot(mark,(failed||warned)?'alert':'check',icon((failed||warned)?'alert':'check'));
+   if(warned)root.dataset.warning='true';
+   else delete root.dataset.warning;
   }
  }
  const chevron=root.querySelector('.work-chevron');
@@ -335,12 +339,15 @@ function fillIcons(root,log,live){
   const step=(log?.steps||[]).find(item=>String(item.id||'')===String(node.dataset.key||''));
   const row=isToolRow(step);
   if(row)decorateToolRow(node,step);
+  const warned=hasPieceViewWarning(step);
+  if(warned)node.dataset.warning='true';
+  else delete node.dataset.warning;
   const iconEl=node.querySelector('.step-icon');
-  const kindIcon=stepIcons.get(node.dataset.key)||STEP_ICON[node.dataset.kind]||'wrench';
-  const statusIcon=node.dataset.status==='error'?'alert':node.dataset.status==='stopped'?'stop':'check';
+  const kindIcon=warned?'alert':(stepIcons.get(node.dataset.key)||STEP_ICON[node.dataset.kind]||'wrench');
+  const statusIcon=(node.dataset.status==='error'||warned)?'alert':node.dataset.status==='stopped'?'stop':'check';
   /* Na linha de ferramenta o ✓ (ou o alerta) fica à esquerda, como no
      protótipo; correndo, o ícone é o do tipo e o spinner fica à direita. */
-  const rowIcon=row&&node.dataset.status==='error'?statusIcon:kindIcon;
+  const rowIcon=row&&(node.dataset.status==='error'||warned)?statusIcon:kindIcon;
   if(iconEl)fillSlot(iconEl,rowIcon,icon(rowIcon));
   if(node.dataset.status==='running')continue;
   if(row)continue;

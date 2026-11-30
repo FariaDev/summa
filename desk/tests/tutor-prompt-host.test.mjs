@@ -192,3 +192,17 @@ test('pi-prompt aceito abre turno novo; resultado de cartão não abre', async (
   await api.sendText('[Resultado do cartão: card-x]');
   assert.equal(live.studyServices.newStudentTurnCalls, 1, 'resultado de cartão não abre turno novo');
 });
+
+/* #228: a sessão Livre ligada a uma matéria diz o nome dela, menos com o contexto de estudo desligado. */
+test('pi-prompt na Livre ligada nomeia a matéria só com o contexto de estudo ligado', async () => {
+  for (const studyContext of [true, false]) {
+    const {ipcMain, bridge, live} = tutorPromptHost();
+    let sent = null;
+    bridge.request = async (method, params) => { if (method === 'prompt') sent = params; return method === 'get_state' ? {isStreaming: true} : {}; };
+    Object.assign(live, {courseId: '__free__', freeSessionId: 'livre-1', config: {desk: {studyContext}}});
+    live.state.free = {sessions: {'livre-1': {linked: [{courseId: 'calc', session: '/curso.jsonl'}]}}};
+    await ipcMain.invoke('pi-prompt', {text: 'oi'});
+    if (studyContext) assert.match(sent.message, /Cálculo/);
+    else assert.doesNotMatch(sent.message, /Cálculo/);
+  }
+});

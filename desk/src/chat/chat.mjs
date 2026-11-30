@@ -8,12 +8,14 @@ import {createWorkLogView} from '../worklog/worklog-view.mjs';
 import {installAssetListeners} from './chat-assets.mjs';
 import {clearAttachments,installAttachmentListeners} from './chat-attachments.mjs';
 import {mentionIds,clearMentions} from '../composer/mentions.mjs';
+import {pieceAskPayload,clearPieceAsk} from '../composer/piece-ask.mjs';
 import {tutorNotebooksSnapshot,releaseTutorNotebooks,tutorNotebookFind} from '../tutor/tutor-notebooks.mjs';
 import {notebookPageImages} from '../notebook-send.mjs';
 import {installQuoteListeners} from './chat-quote.mjs';
 import {conferir} from './chat-conferir.mjs';
+import {roundLocked} from '../study/no-hints-round.mjs';
 import {markPassivityRedo,promptWithPassivity,startPassivity,settlePassivity} from './passivity-notice.mjs';
-export {conferir};
+export {conferir,roundLocked};
 import {showDialog,cancelDialogRequest,installDialogListeners} from './chat-dialogs.mjs';
 import {createCardBoard} from './chat-cards.mjs';
 import {revealMessageBubble} from './reveal-message.mjs';
@@ -43,7 +45,8 @@ import {cachedHistoryTurns} from '../history/history-render-cache.mjs';
 import {beginLazyHistory,finishLazyHistory} from '../history/history-format-lazy.mjs';
 import {previewAnchorElement,recoverActivitySlots} from '../history/history-activity-slots.mjs';
 import {openChatSearch,closeChatSearch,setChatSearchSource,addChatSearchEntry} from './chat-search-view.mjs';
-export {openChatSearch,closeChatSearch};
+import {composerText,setComposerText} from '../composer/composer-field.mjs';
+export {openChatSearch,closeChatSearch,pieceAskPayload,clearPieceAsk};
 
 /* Identidade do histórico que está no DOM (#115). Quem a calcula é o main (o
    mesmo hash nos dois payloads); aqui só guardamos a última montagem para o
@@ -62,6 +65,8 @@ const cardBoard=createCardBoard({
   conclude:id=>window.desk.cardConclude({id}),
   /* Nota sugerida (#139): só este clique grava em Notas/; o main revalida. */
   noteSave:id=>window.desk.noteCardSave({id}),
+  openNote:rel=>window.dispatchEvent(new CustomEvent('desk-open-notebook-note',{detail:rel})),
+  canOpenNote:()=>(/** @type {{kind:string}|null} */ (S.workspace))?.kind==='course',
  },
  onSending(card,passivity){
   if(card.kind==='quiz'){
@@ -291,8 +296,15 @@ export function isComposerCommand(text){const t=String(text??'').trim();return C
    o serviço cancela exatamente esse envio, não o próximo. */
 let sendAttempt=null;
 export async function send(text,images,options={}){
+ if(roundLocked()){
+  if(CONFERIR_CMD.test(text.trim()))await conferir();
+  else toast(uiMessage('exam.round.noHints'));
+  return false;
+ }
  /* Menções `@` (#53): a fila leva as do momento do enqueue; o composer, as dos chips agora. */
  const mentionList=Array.isArray(options.mentions)?options.mentions:(images===undefined?mentionIds():[]);
+ /* Chip do Quadro (#227): a fila leva o do enqueue; o composer, o de agora. */
+ const pieceAsk=options.pieceAsk!==undefined?options.pieceAsk:(images===undefined?pieceAskPayload():null);
  /* Steer só existe onde o motor oferece (capabilities.steer). Sem ele, ocupado
     é recusado: quem enfileira é o `queue.mjs`/o `#prompt` do main — a Mesa
     nunca finge interromper e reenviar. */
@@ -307,12 +319,12 @@ export async function send(text,images,options={}){
  if(!text.trim()&&!pending.length&&!pdfs.length&&!notebooks.length)return false;
  if(images===undefined&&COMPACT_CMD.test(text.trim())){if(!supportsCapability('compact')){toast(uiMessage('compact.notAvailable'));
    return false;}if(S.busy){toast(uiMessage('compact.stopFirst'));
-   return false;}$('#prompt').value='';paintComposerSend();
+   return false;}setComposerText('');paintComposerSend();
   await doCompact(text.trim());
   return false;}
  /* `/conferir` digitado na mão não vai mais para o Pi (evita a captura dupla da
     extensão visual): redireciona para o anexo e devolve a observação como rascunho. */
- if(images===undefined&&CONFERIR_CMD.test(text.trim())){const note=text.trim().replace(/^\/conferir\b/i,'').trim();$('#prompt').value='';paintComposerSend();await conferir();if(note){$('#prompt').value=note;paintComposerSend();}return false;}
+ if(images===undefined&&CONFERIR_CMD.test(text.trim())){const note=text.trim().replace(/^\/conferir\b/i,'').trim();setComposerText('');paintComposerSend();await conferir();if(note){setComposerText(note);paintComposerSend();}return false;}
  let stage='save',userMessage=null,knownNotSent=false;
  const attemptId=globalThis.crypto?.randomUUID?.()||`send-${Date.now()}-${Math.random().toString(36).slice(2)}`;
  const attempt={id:attemptId,stage:'save',cancelled:false,wake:null};
@@ -339,10 +351,10 @@ export async function send(text,images,options={}){
   userMessage=message('user',text,attachedImages.map(item=>typeof item==='string'?item:item.dataUrl),null,pdfs,[],0,'','',notebooks);
   /* A fala do aluno termina aqui: entra na fonte da busca (#122). */
   addChatSearchEntry({text,el:userMessage});
-  if(fromComposer&&$('#prompt').value===text)$('#prompt').value='';
-  const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,attemptId},{text,image:attachedImages.length>0});
+  if(fromComposer&&composerText()===text)setComposerText('');
+  const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,...(pieceAsk?{pieceAsk}:{}),attemptId},{text,image:attachedImages.length>0});
   if(result?.sent===false){knownNotSent=result.retryable===true;throw Error(result.error||uiMessage('send.refused'));}
-  if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);}
+  if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);if(pieceAsk)clearPieceAsk();}
   /* `streaming` só libera o composer quando o Pi DISSE que não está no turno.
      Estado desconhecido (a leitura falhou depois do aceite) NÃO é envio falho:
      o item sai da fila e o aviso aparece — quem fecha o turno, nesse caso, são
@@ -354,7 +366,7 @@ export async function send(text,images,options={}){
   const safe=stage==='save'||stage==='connect'||knownNotSent;
   if(safe)turnState.promptArmed=false;
   if(knownNotSent)userMessage?.remove();
-  if(fromComposer&&!$('#prompt').value){$('#prompt').value=text;save();}
+  if(fromComposer&&!composerText()){setComposerText(text);save();}
   options.onFailure?.(safe);
   setBusy(false);
   /* O Parar do usuário já tem a resposta na tela (o turno fecha e, com fila,
@@ -376,12 +388,12 @@ export async function conferirGeogebra(){
  try{
   setBusy(true);
   const shot=await window.desk.ggbShot();
-  const note=$('#prompt').value.trim();
+  const note=composerText().trim();
   const title=uiT('menu.checkGeogebra');
   const label=note?`${title}\n${note}`:title;
   const bubble=message('user',label,[shot.dataUrl]);
   addChatSearchEntry({text:label,el:bubble});
-  $('#prompt').value='';
+  setComposerText('');
   const text=note||await tutorText('ggb.checkPrompt');
   const result=await promptWithPassivity({text,refs:refs()},{text:note,image:true});
   if(result?.streaming===false)setBusy(false);
@@ -757,7 +769,7 @@ window.desk.onEvent(e=>{
  if(e.type==='extension_ui_request'){
   if(e.method==='notify'){toast(e.message);if(e.notifyType==='error')setBusy(false);}
   else if(['select','confirm','input','editor'].includes(e.method))showDialog(e);
-  else if(e.method==='set_editor_text'&&e.text){$('#prompt').value=e.text;paintComposerSend();}
+  else if(e.method==='set_editor_text'&&e.text){setComposerText(e.text);paintComposerSend();}
  }
  /* Pedido interativo vencido: o diálogo daquele id sai SEM resposta. */
  if(e.type==='agent_request_cancelled')cancelDialogRequest(String(e.id||''));

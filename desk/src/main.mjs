@@ -1,4 +1,5 @@
 // @ts-check
+import './composer/composer-field-element.mjs';
 import {bindPointerDrag} from './pointer-drag.mjs';
 import {xournalMenuAvailable} from './study/xournal-menu.mjs';
 import {icon} from '../icons.mjs';
@@ -38,6 +39,8 @@ import {registerLayoutSurface,applyViewLayout,initLayoutPresetsUI,applyLayout,bu
 import {retranslateTree} from './view-host.mjs';
 import {createLazyModule} from './lazy-module.mjs';
 import {t,text,setUiLanguage,currentLanguage,LANGUAGE_EVENT,uiTextReady} from './ui-text.mjs';
+import {translatedPanelToggle} from './settings/layout-settings.mjs';
+import {relabelPdfReader} from './pdf/pdf-reader-labels.mjs';
 import {localizeFreeCourse} from './study/free-names.mjs';
 import {initTutorHeader,closeTutorPops,syncTutorMenus} from './tutor/tutor-header.mjs';
 import {initPhonePhoto,closePhonePop} from './phone/phone-photo.mjs';
@@ -55,6 +58,8 @@ import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,re
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
 import {newSession,continueSession,openConversation,renderConversations} from './course-conversations.mjs';
+import {composerField,composerText} from './composer/composer-field.mjs';
+import {composerEnterAction} from './composer/composer-enter.mjs';
 /* "Pedir PDF ao tutor" é da aba Livre (#desempenho); a falha de carga vira toast. */
 function openTutorPdf(seed){return openTutorPdfDialog(seed).catch(error=>toast(error.message));}
 /* Configurações (#desempenho): o núcleo `settingsview.core.js` (133 KiB) e o
@@ -95,27 +100,19 @@ function openEndDay(){
 function toggleDensityMode(){
  toggleDensity();
 }
-$('#send').onclick=()=>{queue.submit($('#prompt').value);};
+$('#send').onclick=()=>{queue.submit(composerText());};
 /* ⏎ envia; ⇧⏎ quebra linha; ⌘/Ctrl+⏎ interrompe e envia (steer) com o Pi
    ocupado — livre, vale como ⏎. Ocupado, o ⏎ do composer vira fila: quem captura
    antes é o `queue.mjs` (com o menu `/` aberto, o slash consome na janela e passa
    na frente dos dois). Enviar à mão solta a fila segurada (`release`): o usuário
    voltou ao comando. */
-$('#prompt').onkeydown=e=>{
- if(e.key!=='Enter'||e.isComposing)return;
- const steer=e.metaKey||e.ctrlKey;
- if(e.shiftKey&&!steer)return;
- e.preventDefault();
- const value=$('#prompt').value;
- if(steer){
-  /* Motor sem steer: ⌘/Ctrl+⏎ com o turno aberto enfileira — a Mesa não promete
-     interromper e reenviar onde o transporte não oferece. */
-  if(S.busy&&!supportsCapability('steer')){queue.enqueueFromComposer();return;}
-  if(value.trim()||S.attachments.length||S.pdfAttachments.length)queue.submit(value,{steer:true,release:false});
-  return;
- }
- if(!S.busy)queue.submit(value);
-};
+composerField()?.addEventListener('keydown',e=>{
+ const action=composerEnterAction(e,{busy:S.busy,steers:supportsCapability('steer'),filled:Boolean(composerText().trim()||S.attachments.length||S.pdfAttachments.length)});
+ if(action!=='type')e.preventDefault();
+ if(action==='queue')queue.enqueueFromComposer();
+ else if(action==='steer')queue.submit(composerText(),{steer:true,release:false});
+ else if(action==='send')queue.submit(composerText());
+});
 $('#check').onclick=()=>conferir();$('#stop').onclick=()=>{window.dispatchEvent(new Event('desk-stop'));window.desk.abort(S.sendAttemptId||'').catch(e=>toast(e.message));};
 $('#exercise-title').addEventListener('input',()=>{updateContextSummary();save();});
 $('#pick-xopp').onclick=async()=>{try{const file=await window.desk.pickXopp();if(file)applyStudy({...studySnapshot(),xopp:file});save(true);}catch(e){toast(e.message);}};
@@ -157,7 +154,7 @@ $('#include-refs').onclick=()=>{S.includeRefs=!S.includeRefs;$('#include-refs').
    expandido (o CSS a esconde na linha recolhida): arrastar nunca precisa
    reabrir a calculadora. */
 initCalculator();
-initComposerResize({field:$('#prompt'),grip:$('#composer-grip'),column:$('#chat'),save});
+initComposerResize({field:composerField(),grip:$('#composer-grip'),column:$('#chat'),save});
 bindPointerDrag($('#divider'),e=>{document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,innerWidth-e.clientX))+'px');},()=>{save();thawGgbView();},freezeGgbView);
 $('#divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,w+(e.key==='ArrowLeft'?20:-20)))+'px');save();}};
 bindPointerDrag($('#calc-divider'),e=>{const side=$('#sidebar').getBoundingClientRect();const height=Math.max(72,Math.min(side.height*0.7,side.bottom-e.clientY));document.documentElement.style.setProperty('--calc',Math.round(height)+'px');},save);
@@ -177,18 +174,19 @@ function toggleChat(){const now=Date.now();if(now-lastChatToggle<150)return;last
 /* #98: estado global da execução, sem persistir; a tecla mora no módulo. */
 initChatFull({expandTutor:()=>setChatCollapsed(false)});
 initMiniMode({expandTutor:()=>{closeLivrosTab();setChatCollapsed(false);},prepare:()=>{closeTutorPops();closeConferirNote();closePhonePop();},onError:toastFailure});
-function focusPdfFind(){(S.panels.find(p=>p.el.contains(document.activeElement))||S.panels[0])?.setFind(true);}
-/* Fecha a busca do PDF da camada ativa: o formulário focado primeiro; senão o
-   primeiro leitor com termo — o mesmo comportamento de antes, agora decidido
-   pela política do Esc (`core/mesaqolescape.bend`). */
+function visiblePdfPanels(){return S.panels.filter(p=>!p.minimized&&p.el.getClientRects().length>0&&getComputedStyle(p.el).visibility!=='hidden');}
+function focusPdfFind(){const v=visiblePdfPanels();(v.find(p=>p.el.contains(document.activeElement))||v.find(p=>p.doc)||v[0])?.setFind(true);}
+/* Fecha a busca do leitor visível com foco, ou de outro visível antes dos ocultos. */
 function closePdfSearchLayer(){
- const focusedFind=document.activeElement?.closest?.('.pdf-find');
- if(focusedFind&&!focusedFind.hidden){
-  const panel=S.panels.find(p=>p.el===focusedFind.closest('.pdf-panel'));
-  if(panel){panel.clearFind();panel.setFind(false);panel.el.focus();return true;}
- }
- if(S.panels.some(p=>p.findTerm)){const panel=S.panels.find(p=>p.findTerm);if(panel){panel.clearFind();panel.setFind(false);}return true;}
- return false;
+ const active=document.activeElement;
+ const visible=visiblePdfPanels();
+ const panel=visible.find(p=>(p.findOpen||p.findTerm)&&p.el.contains(active))
+  ||visible.find(p=>p.findOpen)||visible.find(p=>p.findTerm)
+  ||S.panels.find(p=>p.findOpen)||S.panels.find(p=>p.findTerm);
+ if(!panel)return false;
+ panel.clearFind();panel.setFind(false);
+ if(active?.closest?.('.pdf-find')&&panel.el.contains(active))panel.el.focus();
+ return true;
 }
 $('#chat-restore').onclick=()=>setChatCollapsed(false);
 /* Recolher é item do menu Mais opções do tutor (`#chat-collapse`), no mesmo
@@ -502,7 +500,7 @@ window.addEventListener(LANGUAGE_EVENT,()=>{
  setTabsCourses(localizeFreeCourse(getTabsCourses()));relabelFreeCourseName();
   renderTabsView();renderMenus();updateReviewBadge();paintUpdateNotice();relabelCourseRows();
   relabelTutorColumn();relabelCalculator(); relabelGuide(); renderHelpVersion(S.deskVersion); renderAboutLead(S.deskVersion);relabelLegacySession();
-  for(const panel of S.panels){panel.paintPrinted();panel.paintInvertState?.();}
+  for(const panel of S.panels)relabelPdfReader(panel);
 });
 $('#components-refresh').onclick=()=>refreshAbout(true);
 $('#about-credits-toggle').onclick=()=>{
@@ -593,6 +591,7 @@ $('#settings-form').addEventListener('keydown',e=>{
  const field=e.target;
  if(!field?.matches?.('input,select'))return;
  e.preventDefault();
+ if(e.isComposing)return;
  saveSettings();
 });
 $('#settings-form').addEventListener('submit',e=>{
@@ -600,13 +599,13 @@ $('#settings-form').addEventListener('submit',e=>{
  if(e.submitter?.id==='settings-save'||e.submitter?.value==='ok'){saveSettings();return;}
  $('#settings-dialog').close('cancel');
 });
-$('#prompt').addEventListener('input',()=>{save();paintComposerSend();});
+composerField()?.addEventListener('input',()=>{save();paintComposerSend();});
 /* Foco no campo: liga o tutor se ele ainda não está, e no OpenCode adianta o
    texto dos PDFs citados. Não manda mensagem e não gasta resposta do modelo.
    Só o primeiro foco desde que a Mesa abriu liga: quem encerrou a sessão de
    propósito não vê o tutor voltar por clicar no campo. */
 let focusConnectUsed=false;
-$('#prompt').addEventListener('focus',()=>{
+composerField()?.addEventListener('focus',()=>{
  const first=!focusConnectUsed;focusConnectUsed=true;
  if(first&&!S.connected&&!S.connecting&&!isFirstRun()&&S.link?.state!=='error')connect().catch(()=>{});
  if(S.engine==='opencode')window.desk.tutorWarm?.(refs()).catch(()=>{});
@@ -633,7 +632,7 @@ mountFreeStudyBoot({window, state:S, toast});
 window.addEventListener('desk-reader-sheet',event=>{
  if(event.detail?.action==='tutor')openTutorPdf(event.detail.seed);
 });
-mountActivityBoot({composer:()=>$('#prompt'),getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
+mountActivityBoot({composer:()=>composerField(),ask:payload=>import('./composer/piece-ask.mjs').then(chip=>chip.setPieceAsk(payload)),getScope:()=>({courseId:S.currentCourseId,conversationId:S.currentSession})});
 /* Fila de mensagens + steer da Mesa (feature que veio da Conversa, aposentada na #50, sobre o núcleo
    `core/composerview.bend`): ⏎ ocupado enfileira, ⌘/Ctrl+⏎ interrompe e envia. */
 queue.init();
@@ -719,8 +718,8 @@ function paletteAvailableActions(){
  if(desk.endDay!==false)command('end-day',t('palette.endDay'),'moon',{disabled:!!S.busy,reason:t('palette.reason.stopFirst'),run:()=>openEndDay()});
  const panelsCfg=Array.isArray(desk.panels)?desk.panels:[];
  if(panelsCfg.length>1){
-  /* O nome do botão do painel de apoio é dado da pessoa (`config.json`), não frase da Mesa. */
-  const toggleName=String(panelsCfg[1]?.toggle||'')||t('tabs.referenceToggle');
+  /* O nome personalizado do painel de apoio vem do config.json e não é traduzido. */
+  const toggleName=translatedPanelToggle(String(panelsCfg[1]?.toggle||''))||t('tabs.referenceToggle');
   command('reference-toggle',t(S.refVisible?'palette.refToggle.hide':'palette.refToggle.show',{name:toggleName}),'columns',{search:t('palette.refToggle.search',{name:toggleName}),run:()=>toggleReference()});
  }
  command('review-open',t('palette.reviewNotebook'),'book',{run:()=>selectTab('review')});

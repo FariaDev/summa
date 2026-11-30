@@ -210,13 +210,13 @@ async function undoActive() {
   const timers = timersOf();
   if (active.interval) timers.clearInterval(active.interval);
   active.interval = 0;
-  const {token, kind, onUndone} = active;
+  const {token, kind, onUndone, reviewCourseId} = active;
   const request = active;
   try {
     const host = deps.host || winOf()?.desk || null;
     const call = kind === 'note' ? host?.studyNotesUndo : host?.reviewUndo;
     if (typeof call !== 'function') throw new Error(uiText(core.failedText()));
-    const result = await Promise.resolve(call.call(host, {token}));
+    const result = await Promise.resolve(call.call(host, {token,...(reviewCourseId?{courseId:reviewCourseId}:{})}));
     if (active !== request) return;
     if (result && result.ok === false) {
       showError(reasonText(core, result.reason));
@@ -242,7 +242,7 @@ async function undoActive() {
 /* Mostra o aviso de UMA remoção. `scopeKey`/`scopeNow` desativam o aviso quando
  * o escopo muda; `onUndone` recebe a resposta do host (ex.: `{items}`) para o
  * chamador redesenhar. */
-export async function showUndoNotice({kind = 'review', token = '', expiresAt = 0, scopeKey = '', scopeNow = null, onUndone = null, restoreFocus = null, container = null} = {}) {
+export async function showUndoNotice({kind = 'review', token = '', expiresAt = 0, scopeKey = '', scopeNow = null, onUndone = null, restoreFocus = null, container = null, reviewCourseId = ''} = {}) {
   if (typeof token !== 'string' || !token) return false;
   install();
   const core = await ensureCore();
@@ -255,6 +255,7 @@ export async function showUndoNotice({kind = 'review', token = '', expiresAt = 0
   active = {
     core,
     token,
+    reviewCourseId,
     kind: kind === 'note' ? 'note' : 'review',
     scopeKey: String(scopeKey || ''),
     scopeNow: typeof scopeNow === 'function' ? scopeNow : null,

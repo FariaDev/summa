@@ -6,7 +6,7 @@ import {createLazyModule} from './lazy-module.mjs';
  * `review.core.js`) só entram quando a aba abre, uma resposta é guardada para
  * revisar ou o tutor propõe um card.
  * @param {() => Promise<typeof import('./review.mjs')>} importModule
- * @returns {{init: () => Promise<void>, activate: () => Promise<void>, deactivate: () => void, openFromMessage: (node?: Record<string, any> | null) => Promise<void>, openProposal: (payload: Record<string, any>) => Promise<void>, cancelProposal: (payload: Record<string, any>) => void, current: () => any | null}}
+ * @returns {{init: () => Promise<void>, activate: (target?: string) => Promise<void>, deactivate: () => void, openFromMessage: (node?: Record<string, any> | null) => Promise<void>, openProposal: (payload: Record<string, any>) => Promise<void>, cancelProposal: (payload: Record<string, any>) => void, current: () => any | null}}
  * @example const review = createReviewLoader(); await review.activate();
  */
 export function createReviewLoader(importModule = () => import('./review.mjs')) {
@@ -23,7 +23,7 @@ export function createReviewLoader(importModule = () => import('./review.mjs')) 
   const proposalId = (payload) => String(payload?.id ?? '');
   return {
     init: () => lazy.load().then(() => undefined),
-    activate: async () => {
+    activate: async (target) => {
       wanted = true;
       const current = ++activation;
       let module;
@@ -33,7 +33,10 @@ export function createReviewLoader(importModule = () => import('./review.mjs')) 
         if (current === activation) wanted = false;
         throw error;
       }
-      if (wanted && current === activation) module.activateReview();
+      if (wanted && current === activation) {
+        if(target)module.activateReview(target);
+        else module.activateReview();
+      }
     },
     /* Sair do caderno desmarca a intenção mesmo antes da carga; o módulo só é
        tocado se já veio (trocar de aba não paga o import para esconder uma view
@@ -65,10 +68,11 @@ const review = createReviewLoader();
  */
 export const initReview = () => review.init();
 /** Abre a aba do Caderno; a ativação só vale se a pessoa não saiu durante a carga.
+ * @param {string} [target]
  * @returns {Promise<void>}
  * @example await activateReview();
  */
-export const activateReview = () => review.activate();
+export const activateReview = (target) => review.activate(target);
 /** Sai do Caderno e cancela uma ativação que ainda esteja carregando.
  * @returns {void}
  * @example deactivateReview();

@@ -58,8 +58,9 @@ class ClaudeAdapterQuery extends AdapterBase {
       };
       options.mcpServers={mesa:await createStudyToolsServer({
         createMaterial:this._createMaterial?guard(args=>this._createMaterial(args)):null,
-        createActivity:this._activityCallGate?guard(args=>this._activityCallGate.execute(args)):null,
+        createActivity:this._activityCallGate?guard((args,piece)=>this._activityCallGate.execute(args,piece)):null,
         previewActivity:this._previewActivity?guard(args=>this._previewActivity(args)):null,
+        viewPiece:this._viewPiece?guard(args=>this._viewPiece(args)):null,
         viewFigure:this._viewFigure?guard(args=>this._viewFigure(args)):null,
         readPdf:this._readPdf?guard(args=>this._readPdf(args)):null,
         readBook:this._readBook?guard(args=>this._readBook(args)):null,

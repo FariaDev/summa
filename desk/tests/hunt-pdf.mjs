@@ -272,7 +272,7 @@ await withArtifacts('hunt-pdf',async ctx=>{
   await waitFindText(1,'1/3');
   check('busca com acento e caixa encontra as 3 ocorrências',true);
   const hl=await p1.locator('.pdf-hl').first().evaluate(el=>({tag:el.tagName,text:el.textContent,cls:el.className}));
-  check('destaque preserva o texto original',hl.tag==='I'&&hl.text==='ação'&&hl.cls==='pdf-hl',JSON.stringify(hl));
+  check('destaque preserva o texto original',hl.tag==='I'&&hl.text==='ação'&&hl.cls==='pdf-hl current',JSON.stringify(hl));
   await field(1,'.pdf-find button').click();
   await waitFindText(1,'2/3');
   check('ciclo da busca avança para a próxima página',(await num(1,'.page-number'))==='2',(await num(1,'.page-number')));

@@ -106,13 +106,6 @@ function $afterFacts(_pages_0, _current_0) {
 function $nextHit(_pages_0, _current_0) {
   return $nextHitFacts(_pages_0, $$afterFacts(_pages_0, _current_0));
 }
-function $cycleTarget(_cycle_0, _pages_0, _current_0) {
-  if (_cycle_0) {
-    return $nextHit(_pages_0, _current_0);
-  } else {
-    return $firstHit(_pages_0);
-  }
-}
 function $totalHits(_pages_0) {
   if (_pages_0.$ === "Nil") {
     return 0;
@@ -194,6 +187,135 @@ function $findCount(_pages_0, _current_0) {
     return $countFacts({ $: "Con", head: _h_0, tail: _t_0 }, $$sameFacts({ $: "Con", head: _h_0, tail: _t_0 }, _current_0), $$totalHits({ $: "Con", head: _h_0, tail: _t_0 }), { $: "Looking", before: 0 });
   }
 }
+function $occPick_here(_page_0, _i_0, _here_0) {
+  if (_here_0) {
+    return { $: "Some", value: { $: "FindOcc", page: _page_0, nth: _i_0 } };
+  } else {
+    return { $: "None" };
+  }
+}
+function $occPick(_found_0, _page_0, _i_0, _here_0) {
+  if (_found_0.$ === "Some") {
+    const _o_0 = _found_0["value"];
+    return { $: "Some", value: _o_0 };
+  } else {
+    return $occPick_here(_page_0, _i_0, _here_0);
+  }
+}
+function $occWalk($0, $1, $2) {
+  for (;; ) {
+    {
+      const _pages_0 = $0;
+      const _i_0 = $1;
+      const _found_0 = $2;
+      if (_pages_0.$ === "Nil") {
+        return _found_0;
+      } else {
+        const _t_0 = _pages_0["head"];
+        const _page_0 = _t_0["page"];
+        const _count_0 = _t_0["count"];
+        const _t_1 = _pages_0["tail"];
+        $0 = _t_1;
+        $1 = _i_0 < _count_0 ? 0 : _i_0 - _count_0;
+        $2 = $$occPick(_found_0, _page_0, _i_0, _i_0 < _count_0);
+        continue;
+      }
+    }
+  }
+}
+function $occAt(_pages_0, _k_0) {
+  if (_k_0 == 0) {
+    return { $: "None" };
+  } else {
+    const _i_0 = _k_0 - 1;
+    return $occWalk(_pages_0, _i_0, { $: "None" });
+  }
+}
+function $occOnPage(_m_0, _current_0) {
+  if (_m_0.$ === "None") {
+    return false;
+  } else {
+    const _t_0 = _m_0["value"];
+    const _page_0 = _t_0["page"];
+    return $Nat_is_eq(_page_0, _current_0);
+  }
+}
+function $stepNext_go(_more_0, _at_0) {
+  if (_more_0) {
+    return nat_chk(_at_0 + 1);
+  } else {
+    return 1;
+  }
+}
+function $stepNext(_total_0, _at_0) {
+  return $stepNext_go(_at_0 < _total_0, _at_0);
+}
+function $stepPrev(_total_0, _at_0) {
+  if (_at_0 == 0) {
+    return _total_0;
+  } else if (_at_0 == 1) {
+    return _total_0;
+  } else {
+    const _q_0 = _at_0 - 2;
+    return nat_chk(_q_0 + 1);
+  }
+}
+function $firstOcc_of(_c_0) {
+  if (_c_0.$ === "Hidden") {
+    return 1;
+  } else if (_c_0.$ === "All") {
+    return 1;
+  } else {
+    const _index_0 = _c_0["index"];
+    return _index_0;
+  }
+}
+function $firstOcc(_m_0, _pages_0) {
+  if (_m_0.$ === "None") {
+    return 1;
+  } else {
+    const _p_0 = _m_0["value"];
+    return $firstOcc_of($$findCount(_pages_0, _p_0));
+  }
+}
+function $enterFrom(_forward_0, _total_0, _start_0) {
+  if (_forward_0) {
+    return _start_0;
+  } else {
+    return $stepPrev(_total_0, _start_0);
+  }
+}
+function $stepFrom(_forward_0, _total_0, _at_0) {
+  if (_forward_0) {
+    return $stepNext(_total_0, _at_0);
+  } else {
+    return $stepPrev(_total_0, _at_0);
+  }
+}
+function $stepTarget(_onPage_0, _forward_0, _pages_0, _current_0, _active_0) {
+  if (_onPage_0) {
+    return $stepFrom(_forward_0, $$totalHits(_pages_0), _active_0);
+  } else {
+    return $enterFrom(_forward_0, $$totalHits(_pages_0), $$firstOcc($$nextHit(_pages_0, _current_0 < 1 ? 0 : _current_0 - 1), _pages_0));
+  }
+}
+function $findTarget(_cycle_0, _forward_0, _pages_0, _current_0, _active_0) {
+  if (_cycle_0) {
+    return $stepTarget($$occOnPage($$occAt(_pages_0, _active_0), _current_0), _forward_0, _pages_0, _current_0, _active_0);
+  } else {
+    return $enterFrom(_forward_0, $$totalHits(_pages_0), 1);
+  }
+}
+function $activeCount_pick(_onPage_0, _pages_0, _current_0, _active_0) {
+  if (_onPage_0) {
+    return { $: "Shown", index: _active_0, total: $$totalHits(_pages_0) };
+  } else {
+    return $findCount(_pages_0, _current_0);
+  }
+}
+function $activeCount(_pages_0, _current_0, _active_0) {
+  return $activeCount_pick($$occOnPage($$occAt(_pages_0, _active_0), _current_0), _pages_0, _current_0, _active_0);
+}
 function $Nat_is_gt(_a_0, _b_0) {
   return $Cmp_is_gt(cmp_new(_a_0, _b_0));
 }
@@ -225,6 +347,12 @@ var $$countOf = $countOf;
 var $$scanStep = $scanStep;
 var $$Nat_is_eq = $Nat_is_eq;
 var $$sameFacts = $sameFacts;
+var $$occPick = $occPick;
+var $$findCount = $findCount;
+var $$nextHit = $nextHit;
+var $$firstOcc = $firstOcc;
+var $$occAt = $occAt;
+var $$occOnPage = $occOnPage;
 var find_default = {
   pageOf: run_lib((a0) => run_loop($pageOf(a0)), 1),
   countOf: run_lib((a0) => run_loop($countOf(a0)), 1),
@@ -236,14 +364,29 @@ var find_default = {
   nextHitFacts: run_lib((a0, a1) => run_loop($nextHitFacts(a0, a1)), 2),
   afterFacts: run_lib((a0, a1) => run_loop($afterFacts(a0, nat_in(a1))), 2),
   nextHit: run_lib((a0, a1) => run_loop($nextHit(a0, nat_in(a1))), 2),
-  cycleTarget: run_lib((a0, a1, a2) => run_loop($cycleTarget(a0, a1, nat_in(a2))), 3),
   totalHits: run_lib((a0) => run_loop($totalHits(a0)), 1),
   "scanStep.look": run_lib((a0, a1, a2) => run_loop($scanStep_look(nat_in(a0), nat_in(a1), a2)), 3),
   scanStep: run_lib((a0, a1, a2) => run_loop($scanStep(a0, nat_in(a1), a2)), 3),
   finishScan: run_lib((a0, a1) => run_loop($finishScan(a0, nat_in(a1))), 2),
   countFacts: run_lib((a0, a1, a2, a3) => run_loop($countFacts(a0, a1, nat_in(a2), a3)), 4),
   sameFacts: run_lib((a0, a1) => run_loop($sameFacts(a0, nat_in(a1))), 2),
-  findCount: run_lib((a0, a1) => run_loop($findCount(a0, nat_in(a1))), 2)
+  findCount: run_lib((a0, a1) => run_loop($findCount(a0, nat_in(a1))), 2),
+  "occPick.here": run_lib((a0, a1, a2) => run_loop($occPick_here(nat_in(a0), nat_in(a1), a2)), 3),
+  occPick: run_lib((a0, a1, a2, a3) => run_loop($occPick(a0, nat_in(a1), nat_in(a2), a3)), 4),
+  occWalk: run_lib((a0, a1, a2) => run_loop($occWalk(a0, nat_in(a1), a2)), 3),
+  occAt: run_lib((a0, a1) => run_loop($occAt(a0, nat_in(a1))), 2),
+  occOnPage: run_lib((a0, a1) => run_loop($occOnPage(a0, nat_in(a1))), 2),
+  "stepNext.go": run_lib((a0, a1) => run_loop($stepNext_go(a0, nat_in(a1))), 2),
+  stepNext: run_lib((a0, a1) => run_loop($stepNext(nat_in(a0), nat_in(a1))), 2),
+  stepPrev: run_lib((a0, a1) => run_loop($stepPrev(nat_in(a0), nat_in(a1))), 2),
+  "firstOcc.of": run_lib((a0) => run_loop($firstOcc_of(a0)), 1),
+  firstOcc: run_lib((a0, a1) => run_loop($firstOcc(a0, a1)), 2),
+  enterFrom: run_lib((a0, a1, a2) => run_loop($enterFrom(a0, nat_in(a1), nat_in(a2))), 3),
+  stepFrom: run_lib((a0, a1, a2) => run_loop($stepFrom(a0, nat_in(a1), nat_in(a2))), 3),
+  stepTarget: run_lib((a0, a1, a2, a3, a4) => run_loop($stepTarget(a0, a1, a2, nat_in(a3), nat_in(a4))), 5),
+  findTarget: run_lib((a0, a1, a2, a3, a4) => run_loop($findTarget(a0, a1, a2, nat_in(a3), nat_in(a4))), 5),
+  "activeCount.pick": run_lib((a0, a1, a2, a3) => run_loop($activeCount_pick(a0, a1, nat_in(a2), nat_in(a3))), 4),
+  activeCount: run_lib((a0, a1, a2) => run_loop($activeCount(a0, nat_in(a1), nat_in(a2))), 3)
 };
 export {
   find_default as default

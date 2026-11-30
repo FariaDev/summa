@@ -7,7 +7,7 @@
 import {cardElement, updateCard} from '../cards-view.mjs';
 
 /**
- * @param {{messages: () => HTMLElement|null, api: {answer: Function, draft: Function, dismiss: Function, conclude: Function, noteSave?: Function}, onSending?: Function,
+ * @param {{messages: () => HTMLElement|null, api: {answer: Function, draft: Function, dismiss: Function, conclude: Function, noteSave?: Function, openNote?: Function, canOpenNote?:()=>boolean}, onSending?: Function,
  *   onSettled?: Function, onFailed?: Function}} options
  * @returns {{make: (card: Record<string, any>) => HTMLElement, mount: (card: Record<string, any>) => void,
  *   update: (card: Record<string, any>) => void, reset: () => void, api: object, handle: (payload: Record<string, any>) => void}}

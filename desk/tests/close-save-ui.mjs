@@ -27,7 +27,7 @@ for(const mode of ['close','quit'])await withArtifacts(`close-save-${mode}`,asyn
  await page.evaluate(()=>{
   const task=document.querySelector('.study-plan-text');
   task.value='Pending title';task.dispatchEvent(new Event('input',{bubbles:true}));
-  const prompt=document.querySelector('#prompt');
+  const prompt=document.querySelector('#composer-field');
   prompt.value='Pending draft';prompt.dispatchEvent(new Event('input',{bubbles:true}));
  });
  if(mode==='quit')await expectCleanExit(ctx,mode);
@@ -41,7 +41,7 @@ for(const mode of ['close','quit'])await withArtifacts(`close-save-${mode}`,asyn
  await statusOnline(page);
  await page.locator('#study-plan-menu .study-plan-trigger').click();
  assert.equal(await page.locator('.study-plan-text').first().inputValue(),'Pending title');
- assert.equal(await page.locator('#prompt').inputValue(),'Pending draft');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'Pending draft');
 });
 for(const mode of ['idle','error','unresponsive','crashed','quit-unresponsive','quit-crashed'])await withArtifacts(`close-save-${mode}`,async ctx=>{
  const runtime=ctx.runtime=newRuntime(`close-save-${mode}`),course=seedCourse(runtime,'Test');

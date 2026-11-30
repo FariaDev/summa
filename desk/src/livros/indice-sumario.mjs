@@ -2,20 +2,36 @@
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
 export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
 
+async function alturaDestino(doc,pagina,posicao){
+ const [,modo,...args]=posicao,{name}=modo||{};
+ const topo=name==='XYZ'?args[1]:name==='FitH'||name==='FitBH'?args[0]:name==='FitR'?args[3]:null;
+ if(!Number.isFinite(topo))return undefined;
+ try{
+  const viewport=(await doc.getPage(pagina)).getViewport({scale:1});
+  const esquerda=name==='XYZ'||name==='FitR'?args[0]:null;
+  if(viewport.rotation%180&&!Number.isFinite(esquerda))return undefined;
+  const [,y]=viewport.convertToViewportPoint(esquerda??viewport.viewBox[0],topo);
+  return Number.isFinite(y)?y:undefined;
+ }catch{return undefined;}
+}
+
 async function destino(doc,dest) {
  try{
-  const ref=(typeof dest==='string'?await doc.getDestination(dest):dest)?.[0];
-  if(Number.isInteger(ref))return ref>=0&&ref<doc.numPages?ref+1:null;
-  return ref?1+await doc.getPageIndex(ref):null;
+  const posicao=typeof dest==='string'?await doc.getDestination(dest):dest;
+  const ref=posicao?.[0];
+  const pagina=Number.isInteger(ref)?ref+1:ref?1+await doc.getPageIndex(ref):0;
+  if(pagina<1||pagina>doc.numPages)return null;
+  const y=await alturaDestino(doc,pagina,posicao);
+  return y===undefined?{pagina}:{pagina,y};
  }catch{return null;}
 }
 
 async function percorrer(doc,itens,nivel=1) {
  const secoes=[];
  for(const item of itens||[]){
-  const pagina=await destino(doc,item.dest);
-  if(pagina&&item.title.trim())secoes.push({titulo:item.title.trim(),pagina,nivel});
-  secoes.push(...await percorrer(doc,item.items,nivel+(pagina?1:0)));
+  const ponto=await destino(doc,item.dest);
+  if(ponto&&item.title.trim())secoes.push({titulo:item.title.trim(),...ponto,nivel});
+  secoes.push(...await percorrer(doc,item.items,nivel+(ponto?1:0)));
  }
  return secoes;
 }

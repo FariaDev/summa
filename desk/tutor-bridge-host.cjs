@@ -63,6 +63,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
     /* #62: prévia sem erro publica no ponto da chamada; o resultado leva o
        `activity` e o texto do guia diz que o aluno já vê o quadro. */
     previewActivity:async payload=>live.activityHost.publishPreviewResult(activityScope,await live.activityPreview.preview(payload,{theme:payload?.theme,width:payload?.width,scope:activityScope})),
+    viewPiece:payload=>live.activityHost.viewPiece(activityScope,payload),
     viewFigure:payload=>live.figurePreview.preview(payload),
     geogebra:ggb.service,readPdf:typeof live.readTutorPdf==='function'?raw=>live.readTutorPdf(raw):null,readNotebook:typeof live.readTutorNotebook==='function'?raw=>live.readTutorNotebook(raw):null,
     searchMaterial:typeof live.studyServices?.materialSearch==='function'?raw=>live.studyServices.materialSearch(null,raw):null,

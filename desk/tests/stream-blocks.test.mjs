@@ -90,6 +90,41 @@ test('mathSpans acha os mesmos pares que o markup substitui', () => {
   assert.deepEqual(spans.map((span) => text.slice(span.start, span.end)), ['$$x$$', '\\(y\\)', '\\[z\\]', '$solto$']);
 });
 
+test('cifrão de abertura escapado não começa fórmula', () => {
+  for (const text of [String.raw`\$x$ next.`, String.raw`\\\$x$`, String.raw`\$$x$$`]) {
+    assert.deepEqual(mathSpans(text), [], text);
+  }
+  assert.deepEqual(mathSpans(String.raw`\\$x$`), [{start: 2, end: 5}]);
+  assert.deepEqual(mathSpans(String.raw`\\$$x$$`), [{start: 2, end: 7}]);
+});
+
+test('cifrão de fechamento escapado não fecha fórmula', () => {
+  assert.deepEqual(mathSpans(String.raw`$x\$`), []);
+  assert.deepEqual(mathSpans(String.raw`$$x\$$`), []);
+  assert.deepEqual(mathSpans(String.raw`$x\\$`), [{start: 0, end: 5}]);
+  const text = String.raw`a $x\$y$ e $z$`;
+  assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), [String.raw`$x\$y$`, '$z$']);
+});
+
+test('cifrões em código inline não ocultam a fórmula adjacente', () => {
+  const text = '`a$b\\$`-$c$';
+  assert.deepEqual(mathSpans(text), [{start: text.indexOf('$c$'), end: text.length}]);
+});
+
+test('uma fórmula rejeitada por cruzar código não rouba o próximo delimitador', () => {
+  const text = '$$a `literal` b$$ then $$c$$';
+  assert.deepEqual(mathSpans(text), [{start: text.indexOf('$$c$$'), end: text.length}]);
+  assert.equal(openMathRange(text), null, 'o par rejeitado está fechado, não em chegada');
+});
+
+test('o stream só espera por delimitadores de cifrão não escapados', () => {
+  assert.equal(openMathRange(String.raw`a \$x`), null);
+  assert.equal(openMathRange(String.raw`a \$$x`), null);
+  const inlineOpen = String.raw`a $x\$`;
+  assert.deepEqual(openMathRange(inlineOpen), {start: 2, end: inlineOpen.length});
+  assert.equal(splitStreamBlocks('a\n\nb \\$$x\n').reusable, true);
+});
+
 test('openMathRange acha a fórmula aberta e ignora preço (auditoria rodada 5, D3)', () => {
   assert.deepEqual(openMathRange('a $$\\int_0^1'), {start: 2, end: 'a $$\\int_0^1'.length});
   assert.deepEqual(openMathRange('a \\[x+y'), {start: 2, end: 'a \\[x+y'.length});

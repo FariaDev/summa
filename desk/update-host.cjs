@@ -24,7 +24,7 @@ const {installerAssetName,appImageAssetName,dmgAssetName}=require('./updater-sig
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
-function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
+function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  /* ---------- updater por clique + painel de componentes ----------
     Somente GETs públicos (releases do GitHub + registry npm); zero telemetria.
@@ -420,7 +420,8 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   catch(error){throw Error(uiMsg('err.log.readableFailed',{detail:causeArg(error)}));}
   return shell.openPath(readable);
  });
- ipcMain.handle('open-external',(_e,url)=>{
+ ipcMain.handle('open-external',(event,url)=>{
+  if(openCourseNote&&url?.kind==='course-note')return openCourseNote(event,url);
   if(typeof url!=='string'||!/^https:\/\//.test(url))throw Error(uiMsg('err.update.badLink'));
   return shell.openExternal(url);
  });

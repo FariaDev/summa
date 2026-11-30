@@ -408,8 +408,10 @@ export async function createFakeOpencodeServe(options = {}) {
     const next = {...input};
     const preview = /previaId\s+"(prv-[a-z0-9]{8,24})"/.exec(state.lastMcpResult);
     const activity = /Quadro publicado: (act-[a-z0-9][a-z0-9-]{2,63}) v\d+/.exec(state.lastMcpResult);
+    const piece = /pecaId\s+"(act-[a-z0-9][a-z0-9-]{2,63})"/.exec(state.lastMcpResult);
     if (next.previaId === '$last' && preview) next.previaId = preview[1];
     if (next.activityId === '$last' && activity) next.activityId = activity[1];
+    if (next.pecaId === '$last' && piece) next.pecaId = piece[1];
     return next;
   }
 
@@ -445,7 +447,8 @@ export async function createFakeOpencodeServe(options = {}) {
     const toolContent = config ? await callMcpTool(config, name, input) : [{type: 'text', text: 'MCP mesa não registrado.'}];
     const result = toolContent.map((part) => part.text || '').join('\n');
     state.lastMcpResult = result;
-    if (process.env.FAKE_OPENCODE_MCP_LOG) { try { fs.appendFileSync(process.env.FAKE_OPENCODE_MCP_LOG, `${JSON.stringify({name, result})}\n`); } catch { /* log opcional */ } }
+    const images = toolContent.filter((part) => part.type === 'image').map((part) => ({mimeType: part.mimeType, data: part.data}));
+    if (process.env.FAKE_OPENCODE_MCP_LOG) { try { fs.appendFileSync(process.env.FAKE_OPENCODE_MCP_LOG, `${JSON.stringify({name, result, ...(images.length ? {images} : {})})}\n`); } catch { /* log opcional */ } }
     const output = toolContent;
     emit('session.tool.success', {sessionID: session.id, id: callID, content: output});
     const toolPart = {type: 'tool', id: callID, name: toolName, state: {status: 'completed', input: toolInput, content: output, structured: {}}, time: {created: Date.now(), completed: Date.now()}};
@@ -943,6 +946,7 @@ async function runAsBinary(argv) {
     try { fs.appendFileSync(file, `${JSON.stringify(entry)}\n`); } catch { /* o log do teste não derruba o motor */ }
   };
   const replyText = process.env.FAKE_OPENCODE_REPLY || '';
+  const roundReplies = process.env.FAKE_OPENCODE_EXAM_ROUND ? JSON.parse(process.env.FAKE_OPENCODE_EXAM_ROUND) : null;
   const serve = await createFakeOpencodeServe({password: process.env.OPENCODE_PASSWORD || '', log: write,
     oauthOutcome: process.env.FAKE_OPENCODE_OAUTH || 'complete',
     oauthPolls: Number(process.env.FAKE_OPENCODE_OAUTH_POLLS || 1),
@@ -950,7 +954,10 @@ async function runAsBinary(argv) {
     keyOutcome: process.env.FAKE_OPENCODE_KEY || 'accept',
     loginModels: process.env.FAKE_OPENCODE_LOGIN_MODELS ? JSON.parse(process.env.FAKE_OPENCODE_LOGIN_MODELS) : [],
     ...(process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY ? {models: modelsFromEnv()} : {}),
-    ...(replyText ? {reply: (text) => process.env.FAKE_OPENCODE_REPLY_ECHO === '1' ? `${replyText}${text.slice(-40)}` : replyText} : {}),
+    ...(roundReplies ? {reply: (text) => {
+      const request = JSON.parse(text);
+      return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);
+    }} : replyText ? {reply: (text) => process.env.FAKE_OPENCODE_REPLY_ECHO === '1' ? `${replyText}${text.slice(-40)}` : replyText} : {}),
     ask: process.env.FAKE_OPENCODE_ASK === '1', mcpCall: process.env.FAKE_OPENCODE_MCP_CALL ? JSON.parse(process.env.FAKE_OPENCODE_MCP_CALL) : null, mcpCalls: process.env.FAKE_OPENCODE_MCP_CALLS ? JSON.parse(process.env.FAKE_OPENCODE_MCP_CALLS) : null, failTurn: ['free-tier', 'free-limit', 'network'].includes(process.env.FAKE_OPENCODE_FAIL) ? process.env.FAKE_OPENCODE_FAIL : undefined, promptStatus: Number(process.env.FAKE_OPENCODE_PROMPT_STATUS || 200),
     revertStatus: Number(process.env.FAKE_OPENCODE_REVERT_STATUS || 200),
     turnDelayMs: Number(process.env.FAKE_OPENCODE_QUEUE_HOLD_MS || 0) || undefined,

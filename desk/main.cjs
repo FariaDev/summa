@@ -247,7 +247,8 @@ session=resumeSession(session,courseId);
 const {readableImage,promptImages,trimMessageImages}=createPromptImages({runtime,deskDir,learningRoot,nativeImage});
 const openCodeTutor=createOpenCodeTutorHost({live,runtime,ggbBridge:()=>ggb.bridgeFile,appendLog,captureActivityScope,prepareOpenCode,prepareOpenCodeSide,openCodeBinary});createOpenCodeInstallHost({ipcMain,win:()=>win,runtime,env:process.env,testMode:TEST_MODE,log:appendLog,detect:()=>({detectedOpenCode:openCodeBinary()})});
 const {connect,assertIdle,stopBridge}=createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captureActivityScope,prepareTutorMaterial,engine,prepareClaude,testClaudeSdkLoader,claudeBinary,claudeDetector,isNative,openCodeTutor});
-const {isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse}=createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,visibleEngines,previewFile});
+const activityStore=createActivityStore({runtime});
+const {isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse}=createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,visibleEngines,previewFile,listActivities:conversationId=>activityStore.list({conversationId})});
 const {courseSessions,rememberSession,persist,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData}=createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allowed,pdfGrants,allowedXopp,ggb,ggbCache,appendLog,previewFile,sessionInfo,conversationData,historyIdentity,trimMessageImages,resumeSession,freeSessionList,persistFreeSession,applyFreeCourse,freeWorkspacePayload,captureAvailable,deskVersionLabel});
 const {isFree,assertNoFreeMutation,assertNoNav,freeMutate,activityMutate,withHostNav}=createDeskGuards({live,FREE_ID,persist,appendLog});
 const {runFreePromotion}=createFreePromotionHost({live,runtime,configFile,stateFile,persistConfig,courseStates,allowedXopp,ggbCache,appendLog,freeEntryOf,previewFile,engine,stopBridge,applyCourse,persist});
@@ -265,7 +266,7 @@ function captureAvailabilityPayload(){return {captureAvailable:captureAvailable(
 function validPdf(p){if(typeof p!=='string'||!allowed.has(p))throw Error(message('err.pdf.pick'));return p;}
 /* chat lateral: o gerenciador mora em sidechat-host.cjs; o main entrega o que
    lê do principal por acessores (as variáveis são reatribuídas aqui). */
-const sidechatManager=createMesaSidechat({runtime,activityBridge:()=>activityBridge,freeId:FREE_ID,session:()=>session,courseId:()=>courseId,courses:()=>courses,config:()=>config,state:()=>state,bridge:()=>bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,prepareClaudeSide,connectOpenCodeSide:side=>openCodeTutor.connectSide(side),testClaudeSdkLoader,claudeBinary,claudeDetector,win:()=>win,appendLog,languageHost:{tutorT:(...args)=>languageHost.tutorT(...args),tutorLanguage:()=>languageHost.tutorLanguage()},readPdf:raw=>live.readTutorPdf(raw),readNotebook:raw=>live.readTutorNotebook(raw),searchMaterial:raw=>live.studyServices.materialSearch(null,raw),listMaterials:()=>live.studyServices.materialList(null)});
+const sidechatManager=createMesaSidechat({runtime,roundRefusal:()=>rounds.locked()?languageHost.t('exam.round.noHints'):'',activityBridge:()=>activityBridge,freeId:FREE_ID,session:()=>session,courseId:()=>courseId,courses:()=>courses,config:()=>config,state:()=>state,bridge:()=>bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,prepareClaudeSide,connectOpenCodeSide:side=>openCodeTutor.connectSide(side),testClaudeSdkLoader,claudeBinary,claudeDetector,win:()=>win,appendLog,languageHost:{tutorT:(...args)=>languageHost.tutorT(...args),tutorLanguage:()=>languageHost.tutorLanguage()},readPdf:raw=>live.readTutorPdf(raw),readNotebook:raw=>live.readTutorNotebook(raw),searchMaterial:raw=>live.studyServices.materialSearch(null,raw),listMaterials:()=>live.studyServices.materialList(null)});
 /* ---------- aba Livre (workspace virtual `mesa-free`) ----------
    Cada conversa Livre tem workspace próprio no store (`free-workspaces.cjs`):
    título/rascunho/materiais/nativePath ficam lá; layout, estudo e rotações
@@ -274,7 +275,6 @@ const sidechatManager=createMesaSidechat({runtime,activityBridge:()=>activityBri
    ou descritor Claude), e é ele que a fila/`pending` usa como chave. */
 const freeJobs=new Set();
 const tutorMaterialBridge=createTutorMaterialBridge({createMaterial:prepareTutorMaterial,suggestNote:(scope,payload)=>live.cardHost.suggestNoteFromGrant(scope,payload),tutorText:raw=>languageHost.tutorText(raw)});
-const activityStore=createActivityStore({runtime});
 const activityRuntime=createActivityRuntime({language:()=>languageHost.ui()});
 function captureActivityScope(){return {courseId,conversationId:session,freeSessionId,generation:activityGeneration};}
 function activityScopeIsCurrent(scope){return !quitting&&!navInFlight&&scope.courseId===courseId&&scope.conversationId===session&&scope.freeSessionId===freeSessionId&&scope.generation===activityGeneration;}
@@ -349,7 +349,19 @@ function renderPdfPage(request,options){
 const pdfPageReader=createPdfPageReader({renderPage:renderPdfPage});
 require('./livros-host.cjs').registerLivrosHost({ipcMain,dialog,win:()=>win,runtime,allowSender:trustedMainSender,
  indexar:require('./src/livros/indice-janela.cjs').criarIndexador({BrowserWindow,ipcMain})});
-const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor({runtime});
+const {registrarExercicios,tentativasExercicio}=require('./src/livros/exercicio-host.cjs');
+const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor({
+ runtime,tentativas:(id,exercicioId)=>tentativasExercicio(runtime,id,exercicioId),
+});
+const depsAtividadeLivro={
+ ipcMain,runtime,allowSender:trustedMainSender,language:()=>languageHost.ui(),reviewPayload,log:appendLog,
+ worker:({cwd,systemPrompt})=>defaultEngine()==='claude'
+  ?require('./src/agents/claude-review-draft.cjs').createClaudeDraftBridge({cwd,systemPrompt,claudePath:claudeBinary(),
+   detectClaude:claudeDetector(),sdkLoader:testClaudeSdkLoader()})
+  :openCodeTutor.draft({cwd,systemPrompt}),
+};
+const quizSecaoLivro=require('./src/livros/secao-quiz.cjs').registrarQuizSecao(depsAtividadeLivro);
+const exerciciosLivro=registrarExercicios(depsAtividadeLivro);
 const tutorLivro=require('./src/livros/tutor-host.cjs').registrarTutorLivro({
  runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),
  emit:(id,state)=>{if(win&&!win.isDestroyed())win.webContents.send('livros-tutor-evento',{id,state});},
@@ -375,12 +387,12 @@ live.readTutorNotebook=raw=>require('./src/extensions/summa-mcp/notebook-tool.mj
 /* O envio pula o PDF que sumiu e segue (`onSkip`): o motivo fica no log, sem o caminho. */
 const chatPdfHost=createChatPdfHost({pageCount:file=>pdfPageReader.count(file),grant:file=>chatPdfGrants.grant(file),sources:()=>chatPdfGrants.list(),onSkip:text=>appendLog('chat-pdf',text)});
 const activityHost=createActivityHost({store:activityStore,runtime:activityRuntime,captureScope:captureActivityScope,scopeIsCurrent:activityScopeIsCurrent,mutate:activityMutate,allowSender:trustedMainSender,
- measure:spec=>activityPreview.measure(spec),resolvePreview:(scope,spec)=>activityPreview.resolveDraft(scope,spec),draftFor:(scope,previaId)=>activityPreview.draftSpec(scope,previaId),
+ measure:spec=>activityPreview.measure(spec),checkPiece:(spec,entradas)=>activityPreview.checkPiece(spec,entradas),inspectPiece:(spec,options)=>activityPreview.inspectPiece(spec,options),resolvePreview:(scope,spec)=>activityPreview.resolveDraft(scope,spec),draftFor:(scope,previaId)=>activityPreview.draftSpec(scope,previaId),
  emit:event=>{if(win&&!win.isDestroyed())win.webContents.send('desk-activity',event);},
 });
 activityHost.register(ipcMain);
 /* OpenCode (#57): o MCP não sabe o id da chamada; `identifyCaller` o casa pelo SSE. */
-const activityBridge=createActivityBridge({publish:async(scope,spec,caller)=>activityHost.publish(scope,spec,await openCodeTutor.identifyCaller(caller)),preview:(raw,options)=>activityPreview.preview(raw,options),publishPreview:(scope,result)=>activityHost.publishPreviewResult(scope,result),figure:raw=>figurePreview.preview(raw),
+const activityBridge=createActivityBridge({publish:async(scope,spec,caller)=>activityHost.publish(scope,spec,await openCodeTutor.identifyCaller(caller)),preview:(raw,options)=>activityPreview.preview(raw,options),publishPreview:(scope,result)=>activityHost.publishPreviewResult(scope,result),viewPiece:(scope,raw)=>activityHost.viewPiece(scope,raw),figure:raw=>figurePreview.preview(raw),
  /* `ler_pdf`: biblioteca (NFC/NFD) ou PDF na mesma pasta. `validPdf` segue para o IPC da janela. */
  pdfPage:raw=>readTutorPdf(raw),notebookPage:raw=>live.readTutorNotebook(raw),bookPage:lerLivroTutor,
  searchMaterial:(scope,raw)=>live.studyServices.materialSearch(scope,raw),materialList:async scope=>live.studyServices.materialList(scope),
@@ -558,7 +570,12 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
 }));
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
-const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts});
+const rounds=require('./no-hints-host.cjs').createNoHintsHost({ipcMain,runtime,
+ current:()=>({course:courses.find(entry=>entry.id===courseId),session,plan:state.studyPlan}),capture:()=>conferirHost.ready(),
+ promptImages,captureAvailable,worker:depsAtividadeLivro.worker,allowSender:trustedMainSender,
+ grant:file=>pdfGrants.addLibrary([file]),openPdf:async file=>{const error=await shell.openPath(validPdf(file));if(error)throw Error(languageHost.t('exam.round.unavailable'));},
+ t:(key,args)=>languageHost.t(key,args),language:()=>languageHost.tutorLanguage()});
+const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts,roundLocked:rounds.locked});
 /* Teto de SUGESTÕES de nota (#139): cartões contam, `newStudentTurn` abre o turno; a MESMA época nos dois. */
 const noteTurns=createNoteTurnCap();
 cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({courseId,conversation:session,freeSessionId}),freeId:FREE_ID,sendText:(text,target)=>promptHost.sendText(text,{conversationId:target}),writeNote:payload=>live.studyServices.noteSave(null,payload),passivityFacts,emit:payload=>{if(win&&!win.isDestroyed())win.webContents.send('desk-card',payload);}});
@@ -602,7 +619,8 @@ app.whenReady().then(()=>{
 createStudyHeartbeat({guard:()=>freeMutation||quitting,active:()=>!!win&&!win.isDestroyed()&&(TEST_MODE||heartbeatActive({visible:systemAwake&&win.isVisible(),minimized:win.isMinimized()})),beat:()=>studyServices.beat(systemAwake&&win.isVisible()&&!win.isMinimized()&&(powerMonitor?.getSystemIdleTime?.()??Infinity)<120)});
 const sessionLibraryHost=createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,courseSessions,freeSessionList,freeRecordForToken,isPromotedRecord,ensureFreeNativePath,hydrateFreeRecord,createFreeSession,sessionInfo,previewFile,visibleEngines,defaultEngine,newSessionPath,sessionHandoff,withHostNav,assertIdle,persist,stopBridge,applyCourse,initialData,rememberSession,allowedXopp,t:(key,args)=>languageHost.t(key,args)});
 const {libraryAuthorizedChats,openSessionWithinNav}=sessionLibraryHost;
-sessionLibraryHost.register();
+sessionLibraryHost.register(rounds);
+require('./quadro-open-host.cjs').createQuadroOpenHost({ipcMain,live,runtime,FREE_ID,store:activityStore,checkPiece:(spec,entradas)=>activityPreview.checkPiece(spec,entradas),withHostNav,assertIdle,persist,stopBridge,createFreeSession,hydrateFreeRecord,initialData}).register();
 registerStudyHost({ipcMain,studyServices,sidechatManager,runtime,freeId:FREE_ID,courseStates,courses:()=>courses,courseId:()=>courseId,session:()=>session,state:()=>state,isPlainObject,asString,withHostNav,assertIdle,assertNoFreeMutation,assertNoNav,freeRecordForToken,libraryAuthorizedChats,courseSessions,openSessionWithinNav,persist,stopBridge,applyCourse,initialData});
 /* APIs da aba Livre e `course-save-material`: free-host.cjs (mesma posição de registro). */
 registerFreeHost({ipcMain,dialog,win:()=>win,runtime,courses:()=>courses,courseId:()=>courseId,session:()=>session,freeSessionId:()=>freeSessionId,state:()=>state,setState:next=>{state=next;},pdfGrants,freeJobs,isFree,isPromotedRecord,freeMutate,assertIdle,focusFreeMaterial,runFreePromotion,persist,initialData,appendLog,contextName:materialContext,rememberPdfModel,t:(key,args)=>languageHost.t(key,args)});
@@ -700,6 +718,7 @@ const conferirHost=createConferirHost({
  },
 });
 conferirHost.register();
+rounds.register();
 /* Foto do celular (#36): o servidor da rede local só sobe pelo popover (`phone-start`) e desliga ao fechá-lo, com 10 min sem uso ou ao fechar a Mesa.
    Em teste, LEARNING_DESK_PHONE_HOST força o endereço (127.0.0.1): o cliente HTTP do teste faz o papel do celular. */
 let phonePaletteCache=null;
@@ -743,7 +762,8 @@ const toolHost={
  relink:()=>{persist();stopBridge();},
  fixtures:toolTestFixtures(TEST_MODE),
 };
-const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,toolHost});
+const courseNotes=require('./course-notes-host.cjs').registerCourseNotesHost({ipcMain,shell,app,allowSender:trustedMainSender,t:key=>languageHost.t(key),current:()=>({courseId,root:courseId===FREE_ID?'':courses.find(entry=>entry.id===courseId)?.path||'',vault:config.vaultPath})});
+const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,toolHost,openCourseNote:courseNotes.open});
 ggb.register(ipcMain);
 
 app.on('window-all-closed',()=>app.quit());
@@ -760,7 +780,7 @@ app.on('before-quit',(event)=>{quitting=true;
  studyServices.lifecycle('freeze');
  tutorMaterialBridge.close().catch(()=>{/* encerrando: ponte já fechada */});
  try{sidechatManager?.suspend('encerrando o aplicativo');}catch{/* encerrando: o chat lateral já parou */}
- tutorLivro.close();
+ quizSecaoLivro.close();exerciciosLivro.close();tutorLivro.close();
  try{pdfRenderer?.close();}catch{/* encerrando: a janela de render já fechou */}
  /* O rascunho apaga a sessão temporária no `finally`; esperar evita que `openCodeTutor.stop()` derrube o servidor antes (#93). */
  const draft=cancelReviewDraft();

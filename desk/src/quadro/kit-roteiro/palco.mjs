@@ -129,5 +129,5 @@ export function palco() {
     }
     vivos.forEach((el) => el.remove());
   }
-  return {medidas, itensDoPasso, syncStage};
+  return {medidas, medirArvore: MEDIR.arvore, itensDoPasso, syncStage};
 }

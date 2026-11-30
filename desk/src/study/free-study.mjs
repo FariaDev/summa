@@ -7,6 +7,7 @@ import {displayFreeTitle} from './free-names.mjs';
 import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeState,isFree,isFreeData,workspaceOf} from './free-study-base.mjs';
 import {addMaterial,ensureMaterialStyles,fitPreviewZoom,invalidatePreview,onModelChange,openAddMaterial,openPdfDialog,paintPageIndicator,savePdf,showMaterialDiagnostics,updatePdfPreview,verifyPdf} from './free-study-pdf.mjs';
 import {applyData,connectPdfDialog,flushState,notice,paint,receive,schedulePaint,setBarBusy,setDialogBusy} from './free-study-chrome.mjs';
+import {connectQuadroPieces} from './quadro/quadro-pieces.mjs';
 
 /* Aba Livre — a sessão avulsa (workspace `mesa-free`). Este módulo é a UI do
    contrato congelado em /tmp/mesa-free-20261006/contract.md: monta o cabeçalho
@@ -312,6 +313,7 @@ export function initFreeStudy(){
  connectPdfDialog(openPdfDialog);
  if(window.__deskFreeStudy||!$('#free-bar'))return;
  window.__deskFreeStudy=true;
+ connectQuadroPieces(schedulePaint);
  setupPreviewControls();
  labelBtn($('#free-more'),'more');
  paintBarLabels();

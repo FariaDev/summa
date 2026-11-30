@@ -4,6 +4,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
+import {VERSAO_INDICE} from '../src/livros/indice-versao.mjs';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,resizeWindow,freezeMotion} from './helpers.mjs';
 
 const evidence=process.env.LIVROS_EVIDENCE;
@@ -83,12 +84,13 @@ await withArtifacts('livros',async ctx=>{
  await shot(page,'04-importacao-concluida');
  const indice=lerResultado(runtime,livro);
  assert.ok(await page.locator('.livros-capa').evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
- assert.equal(indice.versao,1);
+ assert.equal(indice.versao,VERSAO_INDICE);
  assert.equal(indice.paginas,250);
  assert.deepEqual(indice.secoes.map(s=>[s.nivel,s.titulo]),[[1,'Chapter 1'],[2,'Arrays'],[1,'Answers to exercises'],[1,'Credits']]);
  assert.deepEqual(indice.paginasRespostas,[249]);
- assert.equal(indice.respostas['1.1'].pagina,249);
- assert.match(indice.respostas['1.1'].texto,/Use a table/);
+ const resposta=indice.respostas[indice.blocos.find(b=>b.exercicio==='1.1').exercicioId];
+ assert.equal(resposta.pagina,249);
+ assert.match(resposta.texto,/Use a table/);
  const primeira=indice.blocos.filter(b=>b.pagina===2);
  assert.deepEqual(new Set(primeira.map(b=>b.tipo)),new Set(['titulo','texto','codigo','nota','figura','exercicio']));
  assert.ok(primeira.some(b=>b.texto==='This paragraph describes an algorithm. Its second line stays together.'));
@@ -115,13 +117,32 @@ await withArtifacts('livros',async ctx=>{
  const indiceInferido=lerResultado(runtime,semMarcadores);
  assert.equal(indiceInferido.origemSumario,'titulos');
  assert.equal(indiceInferido.paginasRespostas[0],3,'título inferido delimita o apêndice');
- assert.equal(indiceInferido.respostas['1.1'].pagina,3);
- assert.match(indiceInferido.respostas['1.1'].texto,/Use a table/);
+ const respostaInferida=indiceInferido.respostas[indiceInferido.blocos.find(b=>b.exercicio==='1.1').exercicioId];
+ assert.equal(respostaInferida.pagina,3);
+ assert.match(respostaInferida.texto,/Use a table/);
  await page.reload();
  await statusOnline(page);
  await page.locator('#livros-tab').click();
  await page.getByRole('heading',{name:'Sem marcadores'}).waitFor();
  assert.equal(await cartao.count(),2,'estante recarrega os livros do runtime');
+
+ const segundo=cartao.filter({has:page.getByRole('heading',{name:'Sem marcadores'})});
+ const continuar=segundo.getByRole('button',{name:'Continuar'});
+ const botaoAnterior=await continuar.elementHandle();
+ await continuar.press('Enter');
+ await page.locator('.livros-folha canvas').waitFor();
+ const focoAoVoltar=await page.evaluateHandle(()=>{
+  const foco={titulo:null};
+  document.querySelector('#livros-grid').addEventListener('focusin',event=>{
+   foco.titulo=event.target.closest('.livros-card')?.querySelector('h2')?.textContent??null;
+  },{once:true});
+  return foco;
+ });
+ await page.getByRole('button',{name:'Voltar à estante'}).press('Enter');
+ await page.waitForFunction(botao=>!botao.isConnected,botaoAnterior);
+ assert.equal(await focoAoVoltar.evaluate(foco=>foco.titulo),'Sem marcadores','ao voltar, o foco retorna ao segundo livro');
+ assert.ok(await continuar.evaluate(botao=>botao===document.activeElement),'a atualização da estante mantém o foco no segundo livro');
+ console.log('livros-ui: foco volta ao segundo livro e permanece após atualizar a estante');
 
  const restaurado=path.join(runtime,'livros',semMarcadores.id);
  const indiceRestaurado=fs.readFileSync(path.join(restaurado,'indice.json'),'utf8');

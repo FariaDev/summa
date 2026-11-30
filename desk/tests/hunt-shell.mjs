@@ -608,7 +608,7 @@ if(only('encerrar')){
    await p2.waitForSelector('#tutor-state[data-state="resume"]',{timeout:30000});
    assert.equal(await p2.locator('#tutor-state .ts-lead').textContent(),'Da última vez você parou em Lista 2 · 7b: travei na 3');
    assert.equal(await p2.locator('#tutor-state .ts-fine').textContent(),'Próximo passo: seguir para a 4');
-   assert.equal(await p2.locator('#prompt').inputValue(),'','o registro não escreve nada sozinho no composer');
+   assert.equal(await p2.locator('#composer-field').evaluate(el=>el.value),'','o registro não escreve nada sozinho no composer');
    /* Sai da página 2 antes de retomar: é o Retomar que tem de voltar com ela.
       O campo de página só aparece no pager (#90); abre pelo "1 / 3". */
    await p2.locator('.pdf-panel').first().locator('.pager-current').click();
@@ -621,7 +621,7 @@ if(only('encerrar')){
    assert.equal(await p2.locator('#exercise-title').inputValue(),'Lista 2 · 7b','a questão volta');
    assert.equal(await p2.locator('#pick-xopp').getAttribute('data-path'),xopp,'o rascunho .xopp volta');
    await p2.waitForFunction(()=>document.querySelector('.page-number')?.value==='2',undefined,{timeout:30000});
-   assert.equal(await p2.locator('#prompt').inputValue(),'Continuar de onde parei.\n\nOnde parei: travei na 3\n\nPróximo passo: seguir para a 4','a mensagem fica pronta no composer');
+   assert.equal(await p2.locator('#composer-field').evaluate(el=>el.value),'Continuar de onde parei.\n\nOnde parei: travei na 3\n\nPróximo passo: seguir para a 4','a mensagem fica pronta no composer');
    assert.equal(await p2.locator('.message.user').count(),0,'Retomar não envia nada');
    assert.deepEqual(Object.keys(stored()),[],'Retomar limpa o registro');
    const desk=await pollUntil(()=>readDesk(s.runtime),state=>(state?.courseStates?.A?.study||state?.study)?.title==='Lista 2 · 7b'&&state?.courseStates?.A?.pdfs?.[0]?.page===2,{what:'desk.json com o contexto retomado (Lista 2 · 7b, página 2)'});
@@ -900,7 +900,7 @@ if(only('tabs')){
    await p2.waitForSelector('.pdf-panel',{timeout:30000});
    await p2.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="A"]')?.classList.contains('active'),undefined,{timeout:30000});
    assert.equal(await p2.evaluate(()=>document.documentElement.dataset.theme),'light');
-   assert.equal(await p2.locator('#prompt').inputValue(),'rascunho para voltar');
+   assert.equal(await p2.locator('#composer-field').evaluate(el=>el.value),'rascunho para voltar');
    assert.equal(await p2.locator('.pdf-panel').nth(1).isHidden(),true);
    assert.equal(await p2.locator('#reference-toggle').getAttribute('aria-pressed'),'false');
    assert.equal(await p2.locator('#exercise-title').inputValue(),'Lista 3 · questão 1');

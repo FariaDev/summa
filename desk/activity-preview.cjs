@@ -27,7 +27,7 @@ const {normalizeSpec, specHash} = require('./activity-store.cjs');
 const {createActivityPreviewDrafts} = require('./activity-preview-drafts.cjs');
 const view = require('./src/activity-view.mjs');
 const {message} = require('./src/i18n.mjs');
-const {invalidValue} = require('./src/error-detail.mjs');
+const {describeReceived, invalidValue} = require('./src/error-detail.mjs');
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 1600;
@@ -48,7 +48,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function hostPage({background}) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:${background};overflow:hidden}iframe{display:block;border:0;width:100%;height:900px}</style></head><body><iframe sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><script>
 window.__mesaPreview={events:[],ready:false};
-window.addEventListener('message',function(event){var frame=document.querySelector('iframe');if(!frame||event.source!==frame.contentWindow)return;var data=event.data;window.__mesaPreview.events.push({at:Date.now(),data:data});if(data&&data.v===1&&data.type==='ready'&&window.__mesaPreview.boot&&!window.__mesaPreview.ready){window.__mesaPreview.ready=true;var boot=window.__mesaPreview.boot;frame.contentWindow.postMessage({v:1,type:'init',id:boot.id,version:boot.version,hash:boot.hash,payload:{theme:boot.theme,state:null}},'*');frame.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/host-context-changed',params:{theme:boot.theme,styles:{variables:boot.variables}}},'*');}});
+window.addEventListener('message',function(event){var frame=document.querySelector('iframe');if(!frame||event.source!==frame.contentWindow)return;var data=event.data;window.__mesaPreview.events.push({at:Date.now(),data:data});if(data&&data.v===1&&data.type==='ready'&&window.__mesaPreview.boot&&!window.__mesaPreview.ready){window.__mesaPreview.ready=true;var boot=window.__mesaPreview.boot;frame.contentWindow.postMessage({v:1,type:'init',id:boot.id,version:boot.version,hash:boot.hash,payload:{theme:boot.theme,state:boot.state}},'*');frame.contentWindow.postMessage({jsonrpc:'2.0',method:'ui/notifications/host-context-changed',params:{theme:boot.theme,styles:{variables:boot.variables}}},'*');}});
 </script></body></html>`;
 }
 
@@ -96,8 +96,8 @@ function createActivityPreview({runtime, createWindow, columnWidth = () => 360, 
   };
 
   /* Abre a janela escondida com o documento registrado e espera o `ready`. */
-  /** @param {any} spec @param {{theme?: any, accent?: any, width?: any}} options */
-  async function open(spec, {theme, accent, width}) {
+  /** @param {any} spec @param {{theme?: any, accent?: any, width?: any, state?: any}} options */
+  async function open(spec, {theme, accent, width, state = null}) {
     const id = `pv-${crypto.randomBytes(6).toString('hex')}`;
     const hash = specHash(spec);
     if (!runtime.remember({id, version: 1, hash}, spec)) throw new Error(message('err.activity.documentInvalid', {id, version: 1}));
@@ -109,7 +109,7 @@ function createActivityPreview({runtime, createWindow, columnWidth = () => 360, 
     };
     try {
       await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(hostPage({background: variables['--mesa-bg']}))}`);
-      const boot = {id, version: 1, hash, theme, variables};
+      const boot = {id, version: 1, hash, theme, variables, state};
       await win.webContents.executeJavaScript(`window.__mesaPreview.boot=${JSON.stringify(boot)};document.querySelector('iframe').src=${JSON.stringify(activityArtifactUrl(id, 1, theme, accent))};true`);
       const until = Date.now() + readyMs;
       while (Date.now() < until) {
@@ -164,6 +164,74 @@ function createActivityPreview({runtime, createWindow, columnWidth = () => 360, 
       out.push({level, text: String(data.params.data || '').slice(0, 2000)});
     }
     return out.slice(0, 200);
+  }
+
+  /** Record the piece twice in the hidden sandbox, collect §6.2 warnings, and optionally capture a keyframe sheet PNG.
+   * @param {Record<string, any>} raw @param {{entradas?: Record<string, string>, theme?: any, accent?: any, width?: any, capture?: boolean}} [options]
+   * @example await inspectPiece(pieceSpec, {entradas: {alvo: '40'}})
+   */
+  function inspectPiece(raw, options = {}) {
+    return serial(async () => {
+      const spec = previewSpec(raw);
+      const capture = options.capture !== false;
+      const theme = cleanTheme(options.theme ?? raw?.tema ?? raw?.theme);
+      const accent = view.accentOf(options.accent ?? raw?.accent ?? 'graphite');
+      const width = cleanWidth(options.width ?? raw?.largura ?? raw?.width, 800);
+      const entradas = options.entradas && typeof options.entradas === 'object' ? options.entradas : {};
+      const {win, close} = await open(spec, {theme, accent, width, state: {quadroReview: true, quadroSheet: capture, entradas}});
+      try {
+        const contentHeight = await settle(win);
+        const list = await events(win);
+        const reviewIdx = list.findLastIndex(({data}) => data?.v === 1 && data.type === 'state' && (data.payload?.quadroReview || Number.isInteger(data.payload?.quadroReviewSteps)));
+        const errorIdx = list.findLastIndex(({data}) => data?.v === 1 && data.type === 'error');
+        const review = reviewIdx >= 0 ? list[reviewIdx].data.payload.quadroReview : null;
+        const steps = review?.passos ?? (reviewIdx >= 0 ? list[reviewIdx].data.payload.quadroReviewSteps : undefined);
+        const error = errorIdx >= 0 ? list[errorIdx].data?.payload?.message : undefined;
+        const hasValidSteps = typeof steps === 'number' && Number.isInteger(steps) && steps >= 1 && steps <= 400;
+        if (!hasValidSteps || errorIdx > reviewIdx) {
+          throw Error(message('err.activity.pieceRecording', {received: error || describeReceived(steps)}));
+        }
+        const avisos = Array.isArray(review?.avisos) ? review.avisos : [];
+        const quadros = Array.isArray(review?.quadros) ? review.quadros : [];
+        const bloqueante = avisos.some(aviso => aviso && aviso.bloqueante === true);
+        /** @type {{mimeType: string, data: string, width: number, height: number} | null} */
+        let screenshot = null;
+        if (capture) {
+          const captured = Math.min(MAX_CAPTURE, Math.max(120, contentHeight || 360));
+          await win.webContents.executeJavaScript(`document.querySelector('iframe').style.height='${captured}px';true`);
+          win.setContentSize(width, captured);
+          await sleep(160);
+          const image = await win.webContents.capturePage({x: 0, y: 0, width, height: captured});
+          const size = image.getSize();
+          const scaled = size.width > width ? image.resize({width, height: captured, quality: 'best'}) : image;
+          const shot = scaled.getSize();
+          screenshot = {mimeType: 'image/png', data: scaled.toPNG().toString('base64'), width: shot.width, height: shot.height};
+        }
+        return {
+          passos: steps,
+          avisos,
+          bloqueante,
+          quadros,
+          entradas: review?.entradas || entradas,
+          ...(screenshot ? {screenshot} : {}),
+        };
+      } finally {
+        close();
+      }
+    });
+  }
+
+  /** Validate the piece by recording twice in the same sandbox as playback; rejects on blocking warnings.
+   * @param {object} raw @param {Record<string, string>} [entradas]
+   * @example await checkPiece(pieceSpec, {alvo: '23'})
+   */
+  async function checkPiece(raw, entradas = {}) {
+    const result = await inspectPiece(raw, {entradas, capture: false});
+    if (result.bloqueante) {
+      const reasons = result.avisos.filter(aviso => aviso.bloqueante).map(aviso => aviso.texto).join('; ');
+      throw Error(message('err.activity.pieceBlocked', {reasons}));
+    }
+    return result.passos;
   }
 
   /* A prévia: print, altura e console. Não grava nada; guarda o conteúdo em
@@ -258,7 +326,7 @@ function createActivityPreview({runtime, createWindow, columnWidth = () => 360, 
 
   function clearDrafts() { drafts.clear(); }
 
-  return {preview, measure, previewSpec, resolveDraft, draftSpec, clearDrafts, drafts};
+  return {preview, measure, checkPiece, inspectPiece, previewSpec, resolveDraft, draftSpec, clearDrafts, drafts};
 }
 
 module.exports = {createActivityPreview, previewSpec, cleanWidth, cleanTheme};

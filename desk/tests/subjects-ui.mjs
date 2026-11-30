@@ -37,12 +37,12 @@ await withArtifacts('subjects',async ctx=>{
  await pickModel(p,...JSON.parse(original));await pickEffort(p,effort);await p.waitForFunction(()=>document.querySelector('#effort-strip').getAttribute('aria-disabled')==='false');
  console.log('MODELS',(await modelRows(p)).length,'EFFORTS',(await effortState(p)).levels.join(','));
  await closeModelPop(p);
- await p.locator('#course-tabs button[data-id="Discrete Math"]').click();await p.waitForFunction(()=>document.title.includes('Discreta'));assert.equal(await p.locator('#prompt').inputValue(),'');
+ await p.locator('#course-tabs button[data-id="Discrete Math"]').click();await p.waitForFunction(()=>document.title.includes('Discreta'));assert.equal(await p.locator('#composer-field').evaluate(el=>el.value),'');
  await goOnline(p);
  assert.equal(await p.locator('.message').count(),0);
  await p.locator('#course-tabs button[data-id="Physics I"]').click();await p.waitForFunction(()=>document.title.includes('Física'));await goOnline(p);
  await p.locator('#course-tabs button[data-id="Calculus I"]').click();await p.waitForFunction(()=>document.title.includes('Cálculo'));await p.waitForFunction(()=>document.querySelectorAll('.page-number')[0].value==='3',{timeout:30000});
- assert.equal(await p.locator('.page-number').first().inputValue(),'3');assert.equal(await p.locator('#prompt').inputValue(),'rascunho de cálculo');
+ assert.equal(await p.locator('.page-number').first().inputValue(),'3');assert.equal(await p.locator('#composer-field').evaluate(el=>el.value),'rascunho de cálculo');
  await p.locator('#calc-toggle').click();await p.locator('#calc-guide summary').click();await p.locator('#expression').fill('sin(pi/2)');await p.locator('#calc-form button').click();assert.equal(await p.locator('#result').textContent(),'1');
  await p.screenshot({path:'ui-subjects.png'});assert.deepEqual(errors,[]);console.log('SUBJECTS PASSED: course libraries and drafts isolated, model/effort RPC accepted, saved page restored, calculator guide.');
  }catch(e){console.log('UI ERROR',await p.locator('#toast').textContent(),'TITLE',await p.title(),errors);throw e;}

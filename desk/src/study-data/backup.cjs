@@ -43,7 +43,7 @@ const {message: uiMsg} = require('../i18n.mjs');
 const {causeArg} = require('../error-detail.mjs');
 const {joinUnder} = require('./zipkit.cjs');
 const {BACKUP_ERROR, BackupError, DEFAULT_IDLE_MINUTES, DEFAULT_INTERVAL_HOURS, DEFAULT_KEEP, EXCLUDED_NAME, FORMAT_VERSION, MANIFEST_NAME, RESTORE_ERROR, RestoreError, SNAPSHOTS_DIR, atomicWrite, copyFileStreaming, hashBuffer, hashFile, isPlainObject, manifestPath, readJson, readManifest, removeQuiet, runtimeExclusion, snapshotDirFor, snapshotsRoot} = require('./backup-files.cjs');
-const {MATERIAL_REMAP_FILES, RELOCATABLE_FILES, assertPlanId, isRelocatableEntry, materialGroupsOf, pathPrefixIn, relocateStagedFile, remapRuntimePaths} = require('./backup-relocate.cjs');
+const {MATERIAL_REMAP_FILES, RELOCATABLE_FILES, assertPlanId, isRelocatableEntry, isMaterialRemapEntry, materialGroupsOf, pathPrefixIn, relocateStagedFile, remapRuntimePaths} = require('./backup-relocate.cjs');
 const {assertRuntimeAtRest, backupNow, latestActivity, list, prune, readStatus, snapshot, verifySnapshot, writeStatus} = require('./backup-snapshot.cjs');
 const {buildSources} = require('./backup-capture.cjs');
 const {readAutoState, runAutoBackup, shouldAutoBackup, writeAutoState} = require('./backup-schedule.cjs');
@@ -142,7 +142,7 @@ async function prepareRestore({runtime, root, snapshotId, recentMs = 0, allowAct
   for (const group of materialGroups) {
     if (!group.from && !group.courseId) continue;
     for (const rel of [...replaced, ...created]) {
-      if (!MATERIAL_REMAP_FILES.has(rel)) continue;
+      if (!isMaterialRemapEntry(rel)) continue;
       const raw = readJson(joinUnder(staging, rel));
       if (raw === null) continue;
       const prefixes = (Array.isArray(group.froms) && group.froms.length ? group.froms : [group.from]).filter((prefix) => prefix && prefix !== group.to);
@@ -241,7 +241,7 @@ async function applyRestore({runtime, planId, materials = 'auto', recentMs = 0, 
       const prefixes = (Array.isArray(group.froms) && group.froms.length ? group.froms : [group.from]).filter((prefix) => prefix && prefix !== group.to);
       let changed = false;
       for (const rel of [...plan.replaced, ...plan.created]) {
-        if (!MATERIAL_REMAP_FILES.has(rel)) continue;
+        if (!isMaterialRemapEntry(rel)) continue;
         const staged = joinUnder(staging, rel);
         const raw = readJson(staged);
         if (raw === null) continue;

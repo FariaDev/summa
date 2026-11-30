@@ -7,12 +7,16 @@ import {createReviewGrading} from './review-grading.mjs';
 import {openRef} from './nav-loader.mjs';
 import {showUndoNotice,cancelUndoNotice} from './undo-deletion.mjs';
 import reviewCore from './generated/review.core.js';
-import {t,text as uiText,formatDate} from './ui-text.mjs';
+import {t,text as uiText} from './ui-text.mjs';
 import {message} from './i18n.mjs';
 import {flashMark,savedMark} from './icon-motion.mjs';
 import {reviewPrompt} from './review-prompts.mjs';
 import {showProposal,silenceProposal,finishProposal} from './review-proposal.mjs';
-import {toNat, wholeNat} from './bend-nat.mjs';
+import {toNat} from './bend-nat.mjs';
+import {abrirLivroDoCaderno} from './livros-estante.mjs';
+import {coreRef,coreItem,coreItemPlain,entryOf} from './review-entry.mjs';
+import {createNotebookNotes,draftNoteQuestion} from './notebook-notes.mjs';
+import {composerField} from './composer/composer-field.mjs';
 
 /* ---------------------------------------------------------------------------
    Caderno de revisão (pedido 6): a aba que guarda o que o aluno quer revisar.
@@ -34,6 +38,12 @@ import {toNat, wholeNat} from './bend-nat.mjs';
 const MAX_PROMPT_CHARS = 4000;
 
 const dialogOf=()=>$('#review-dialog');
+const notebook=createNotebookNotes({
+ course:()=>S.workspace?.kind==='course'?S.currentCourseId:'',
+ api:window.desk,error:toast,ask:draftNoteQuestion,
+ review:note=>openReviewDialog({item:{question:note.title},
+  ref:{name:note.displayPath,path:'note:'+note.rel,page:1}}),
+});
 
 function baseName(path){return String(path||'').split(/[/\\]/).pop()||'';}
 
@@ -47,33 +57,6 @@ function openRefOf(){
  const panel=(S.panels||[]).find(p=>p.path);
  if(!panel)return {name:'',page:1,path:''};
  return {name:libraryName(panel.path),page:Math.max(1,Number(panel.page)||1),path:String(panel.path||'')};
-}
-
-/* O núcleo espera o registro posicional `ReviewRef` (a página é Nat). */
-function coreRef(ref){
- const source=ref||{};
- return {name:String(source.name||''),page:wholeNat(source.page,1),path:String(source.path||'')};
-}
-
-function coreItem(item){
- const source=item||{};
- return {
-  question:String(source.question||''),
-  attempt:String(source.attempt||''),
-  difficulty:String(source.difficulty||''),
-  ref:coreRef(source.ref)
- };
-}
-
-/* O registro como o caderno o guarda, sem os campos da agenda. */
-function coreItemPlain(item){
- return {
-  question:String(item.question||''),
-  attempt:String(item.attempt||''),
-  difficulty:String(item.difficulty||''),
-  errorKind:String(item.errorKind||''),
-  ref:{name:String(item.ref?.name||''),page:Number(item.ref?.page)||1,path:String(item.ref?.path||'')}
- };
 }
 
 /* ---------- desenho ---------- */
@@ -92,34 +75,11 @@ const grading=createReviewGrading({items:scheduleItems,select:selectReview,refre
  if(wasDue)board.done+=1;
  board.selected=selected;
 }});
+let boardCourse='';
 
-function savedLabel(at){
- const time=Number(at);
- if(!Number.isFinite(time)||time<=0)return '';
- const date=new Date(time);
- return formatDate(date,{day:'numeric',month:'short'});
-}
-
-function warnOf(state){
- if(state==='missing')return message('review.warn.missing');
- if(state==='outside')return message('review.warn.outside');
- return '';
-}
-
-function entryOf(item){
- return {
-  id:String(item.id||''),
-  question:String(item.question||''),
-  attempt:String(item.attempt||''),
-  difficulty:String(item.difficulty||''),
-  ref:coreRef(item.ref),
-  due:item.active!==false&&item.dueNow!==false,
-  when:String(item.nextLabel||message('review.when.today')),
-  saved:savedLabel(item.createdAt),
-  interval:wholeNat(item.interval),
-  warn:warnOf(item.refState)
- };
-}
+window.addEventListener('desk-workspace',()=>{
+ if(S.reviewActive&&boardCourse!==S.currentCourseId)loadReviewBoard();
+});
 
 function scheduleItems(){
  if(board.data)return board.data.items;
@@ -159,6 +119,7 @@ function paint(){
  const key=focusKey();
  const bar=$('#review-bar');
  if(bar)renderChildren(bar,[reviewCore.reviewBar(courseName(),toNat(due),toNat(entries.length),known)]);
+ notebook.attach(bar?.querySelector('.review-head'),known?due:0);
  const view=$('#review-view');
  if(!view)return;
  renderChildren(view,reviewCore.reviewBoard(toList(entries),String(board.selected||''),toNat(board.done),true,board.data?.errorPattern||''));
@@ -177,6 +138,7 @@ async function refresh(){
   const all=Array.isArray(data?.all)?data.all:(Array.isArray(data?.items)?data.items:[]);
   board.data={items:all,summary:data?.summary||null,errorPattern:String(data?.errorPattern?.text||'')};
   paint();
+  window.dispatchEvent(new CustomEvent('desk-review-summary',{detail:{due:data?.summary?.due}}));
  }catch(error){
   if(sequence===board.sequence)toast(t('review.loadFailed',{reason:uiText(error.message)}));
  }
@@ -185,6 +147,13 @@ async function refresh(){
 export function drawReview(){
  paint();
  refresh();
+}
+
+/** Atualiza a lista e a contagem depois de uma alteração vinda do leitor.
+ * @param {any[]} items @example applyReviewItems(items)
+ */
+export function applyReviewItems(items){
+ S.reviewItems=items;board.data=null;drawReview();
 }
 
 function selectReview(id){
@@ -199,16 +168,27 @@ function entryItem(id){
 
 /* ---------- a aba ---------- */
 
-export function activateReview(){
+/** Abre o Notebook, opcionalmente direto na revisão ou em uma nota.
+ * @param {string} [target] @example activateReview('Notas/Indução.md');
+ */
+export function activateReview(target){
+ if(S.reviewActive&&target){if(target==='review')notebook.showReview();else notebook.showNote(target);return;}
  S.reviewActive=true;
  $('#references')?.classList.add('review');
  const bar=$('#review-bar'),view=$('#review-view');
  if(bar)bar.hidden=false;
- if(view)view.hidden=false;
+ if(view)notebook.open(target==='review'?'':target);
+ if(target==='review')notebook.showReview();
  markCourseTab('review');
+ updateContextSummary();
+ loadReviewBoard();
+}
+
+function loadReviewBoard(){
+ boardCourse=S.currentCourseId;
+ board.sequence++;
  board.done=0;board.selected='';board.data=null;
  grading.reset();
- updateContextSummary();
  drawReview();
 }
 
@@ -218,7 +198,7 @@ export function deactivateReview(){
  $('#references')?.classList.remove('review');
  const bar=$('#review-bar'),view=$('#review-view');
  if(bar)bar.hidden=true;
- if(view)view.hidden=true;
+ if(view)notebook.close();
 }
 
 function closeTab(){
@@ -239,7 +219,7 @@ function promptFor(item,kind){
 function usePrompt(id,kind){
  const text=promptFor(entryItem(id),kind);
  if(!text)return;
- const prompt=$('#prompt');
+ const prompt=composerField();
  if(!prompt)return;
  window.dispatchEvent(new CustomEvent('desk-review-prompt',{detail:kind}));
  prompt.value=text;
@@ -253,7 +233,9 @@ function usePrompt(id,kind){
 
 async function saveReview(payload){
  try{
-  const saved=await window.desk.reviewSave({...payload,courseId:S.currentCourseId});
+  const ref=(payload.key||payload.item)?.ref?.path;
+  const book=/^livro:[a-f0-9]{64}$/.test(ref||'')?ref:'';
+  const saved=await window.desk.reviewSave({...payload,courseId:book||S.currentCourseId});
   /* O `reviewSave` do host continua devolvendo array; a remoção com Desfazer
      responde `{items, undoToken, undoExpiresAt}` — as duas formas valem. */
   S.reviewItems=Array.isArray(saved)?saved:(Array.isArray(saved?.items)?saved.items:[]);
@@ -263,6 +245,7 @@ async function saveReview(payload){
    showUndoNotice({
     kind:'review',
     token:saved.undoToken,
+    reviewCourseId:book,
     expiresAt:saved.undoExpiresAt,
     scopeKey:String(S.currentCourseId||''),
     scopeNow:()=>String(S.currentCourseId||''),
@@ -315,13 +298,14 @@ function fillReviewDialog({mode='add',item,ref}={}){
   String(source.question||''),
   String(source.attempt||''),
   String(source.difficulty||''),
-  uiText(reviewCore.refHint(coreRef(reference)))+refStateSuffix(source.refState),
+  (String(reference.path||'').startsWith('note:')?String(reference.name):uiText(reviewCore.refHint(coreRef(reference))))+refStateSuffix(source.refState),
   String(source.errorKind||''),
   tag=>{
    dialog._dirty.add('errorKind');
    const row=dialog.querySelector('.review-kind-chips');
    if(row)selectErrorKind(row,tag);
-  }
+  },
+  mode==='edit'&&source.solution?String(source.solution):null
  );
  return dialog;
 }
@@ -410,9 +394,11 @@ $('#review-dialog')?.addEventListener('input',event=>{
 });
 
 function formItem(dialog){
+ const solution=dialog.querySelector('#review-solution')?.value;
  return {
   question:String(dialog.querySelector('#review-question')?.value||''),
   attempt:String(dialog.querySelector('#review-attempt')?.value||''),
+  ...(solution!==undefined?{solution}:{}),
   difficulty:String(dialog.querySelector('#review-difficulty')?.value||''),
   errorKind:String(dialog.querySelector('.review-kind-chip[aria-pressed=true]')?.getAttribute('data-kind')||''),
   ref:dialog._ref||openRefOf()
@@ -443,7 +429,12 @@ $('#review-dialog')?.addEventListener('close',event=>{
 /* ---------- os cliques da lista ---------- */
 
 const reviewHandlers={
- CloseReview:()=>closeTab(),
+ CloseReview:({detail})=>{
+  closeTab();
+  if(detail!==0)return;
+  const target=$('header.tabs-compact #course-menu .nav-trigger')||$('#course-tabs button[role="tab"][aria-selected="true"]');
+  if(target instanceof HTMLElement)target.focus();
+ },
  EditReview:event=>{
   const item=entryItem(event.currentTarget.dataset.id);
   if(item)openReviewDialog({mode:'edit',item:coreItemPlain(item)});
@@ -455,7 +446,10 @@ const reviewHandlers={
  SelectReview:event=>selectReview(event.currentTarget.dataset.id),
  OpenReviewRef:event=>{
   const button=event.currentTarget;
+  if(button.dataset.path?.startsWith('note:')){notebook.showNote(button.dataset.path.slice(5));return;}
   closeTab();
+  const book=/^livro:([a-f0-9]{64})$/.exec(button.dataset.path||'');
+  if(book){markCourseTab('/livros');abrirLivroDoCaderno(book[1],Number(button.dataset.page)||1);return;}
   openRef(button.dataset.name||'',Number(button.dataset.page)||1,button.dataset.path||'').catch(error=>toast(error.message));
  }
 };
@@ -483,7 +477,7 @@ function delegate(container){
   const handler=handlerFrom(button);
   if(!handler)return;
   event.preventDefault();
-  handler({currentTarget:button});
+  handler({currentTarget:button,detail:event.detail});
  });
 }
 

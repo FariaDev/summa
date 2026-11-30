@@ -23,11 +23,12 @@ import {toNat} from '../bend-nat.mjs';
  *   prompt: () => ({value: string, dispatchEvent: (event: Event) => void} | null),
  *   connect: () => Promise<unknown>,
  *   notebookCount?: () => number,
+ *   roundLocked?: () => boolean,
  * }} deps
  * @returns {{enqueueFromComposer: () => boolean, submit: (value: unknown, options?: {release?: boolean, steer?: boolean}) => unknown}}
  * @example const {submit} = createQueueIntake({enqueue: (text) => {}, release: () => {}, ...});
  */
-export function createQueueIntake({enqueue, release, isHeld, rehold, send, isComposerCommand, state, prompt, connect, notebookCount = () => 0}) {
+export function createQueueIntake({enqueue, release, isHeld, rehold, send, isComposerCommand, state, prompt, connect, notebookCount = () => 0, roundLocked = () => false}) {
  function clearPrompt(el){
   el.value='';
   el.dispatchEvent(new Event('input'));
@@ -37,6 +38,7 @@ export function createQueueIntake({enqueue, release, isHeld, rehold, send, isCom
   const el=prompt();
   if(!el)return false;
   const text=el.value.trim();
+  if(roundLocked()){void send(text,undefined,{});return false;}
   const current=state();
   /* A página do Ambitus sozinha também é mensagem (#109). */
   if(!text&&!current.attachments.length&&!current.pdfAttachments.length&&!notebookCount())return false;
@@ -47,6 +49,7 @@ export function createQueueIntake({enqueue, release, isHeld, rehold, send, isCom
 
  function submit(value,options={}){
   const text=String(value??'').trim();
+  if(roundLocked())return send(text,undefined,{});
   const current=state();
   const releases=options.release!==false;
   const wasHeld=releases&&isHeld();

@@ -4,6 +4,7 @@ import {t,text as translated} from '../ui-text.mjs';
 import {displayFreeTitle} from './free-names.mjs';
 import {FREE_COURSE_ID,FREE_DIALOGS,freeState,hasOpenPdf,isFreeData,mainOf,refsOf,workspaceOf} from './free-study-base.mjs';
 import {renderQuadroTabs} from './quadro/quadro-tabs.mjs';
+import {loadQuadroPieces,paintQuadroPieces,selectQuadroPiece} from './quadro/quadro-pieces.mjs';
 
 /* Aba Livre — o cabeçalho da sessão (materiais, vazio orientado), a chegada
    dos dados do host com guarda de geração e os avisos dos diálogos.
@@ -29,10 +30,12 @@ function paint(data){
  showTutorPdfDraft(pdfDraft);
  const main=mainOf(),references=refsOf();
  const tabs=document.getElementById('quadro-tabs');
+ const piece=document.getElementById('quadro-piece');
  main?.classList.toggle('workspace-free',free);
  references?.classList.toggle('workspace-free',free);
  if(!free){
   if(tabs)renderQuadroTabs(tabs,[]);
+  if(piece){loadQuadroPieces('',schedulePaint);paintQuadroPieces(piece,'');}
   setEmpty(false);
   return;
  }
@@ -46,9 +49,18 @@ function paint(data){
  const materials=workspace.materials||[];
  const reader=S.panels?.[0];
  const path=reader?.path||data.state?.pdfs?.[0]?.path;
- const open=materials.find(material=>material.path===path)?.id;
- if(tabs)renderQuadroTabs(tabs,materials,reader,open);
- setEmpty(!materials.length&&!hasOpenPdf());
+ const open=materials.find(material=>material.path===path)?.id||'';
+ loadQuadroPieces(S.currentSession||'',schedulePaint,workspace.quadroOpen);
+ const quadro=piece?paintQuadroPieces(piece,open):{open,tabs:[]};
+ if(tabs)renderQuadroTabs(tabs,[...materials,...quadro.tabs],reader,quadro.open,material=>{
+  selectQuadroPiece(material.id);
+  schedulePaint();
+ });
+ if(piece&&!piece.hidden){
+  const label=tabs?.querySelector('[aria-selected="true"]');
+  if(label)piece.setAttribute('aria-labelledby',label.id);
+ }
+ setEmpty(!materials.length&&!quadro.tabs.length&&!hasOpenPdf());
 }
 /* O `loadCourse` avisa o chrome antes de terminar de carregar os PDFs (os
    caminhos entram logo depois, no mesmo tick): repintar no próximo frame pega o

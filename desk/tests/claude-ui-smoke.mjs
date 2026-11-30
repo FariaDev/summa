@@ -236,7 +236,7 @@ await withArtifacts('claude-ui',async ctx=>{
  /* ---------- 5. fila: erro do SDK, cancelamento e incerteza ---------- */
  // Exercise an actual SDK error/result, beyond the uncertain IPC fixture.
  await page.evaluate(()=>{
-  const prompt=document.querySelector('#prompt');
+  const prompt=document.querySelector('#composer-field');
   prompt.value='[claude:error]';prompt.dispatchEvent(new Event('input'));
   document.querySelector('#send').click();
   prompt.value='fila após erro SDK';prompt.dispatchEvent(new Event('input'));

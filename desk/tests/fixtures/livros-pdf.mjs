@@ -10,16 +10,25 @@ function capaPdf() {
  ].join('\n');
 }
 
-function conteudo(pagina,total) {
+function conteudo(pagina,total,anotado) {
  if(pagina===1&&total>=4)return capaPdf();
  if(pagina===total)return '0.3 g 60 160 380 400 re f';
  if(pagina===total-1)return [texto('Answers to exercises',60,700,18),texto('1.1 Use a table.',60,668),texto('1.2 Use an array.',60,644)].join('\n');
+ if(anotado)return [
+  texto('Arrays with annotations',60,700,22),
+  texto('The loop walks the whole array.',60,666),
+  texto('for i in range(len(items)):',60,620,11,'F2'),texto('  item = items[i]',60,607,11,'F2'),
+  texto('Indices start at zero.',72,583,8),
+  texto('  print(item)',60,554,11,'F2'),texto('  total += item',60,541,11,'F2'),
+  texto('The loop visits each entry once.',60,503),texto('The sum is stored in total.',60,489),
+ ].join('\n');
+ const numero=pagina-(total>=4?1:0);
  return [
   texto('SYNTHETIC RUNNING HEAD',60,775,8),texto('Algorithms in practice',60,700,22),
   texto('This paragraph describes an algorithm.',60,670),texto('Its second line stays together.',60,656),
   texto('Another paragraph starts here.',60,631),texto('for i in range(4):',60,605,11,'F2'),texto('  print(i)',60,593,11,'F2'),
   '0.2 g 60 455 200 100 re f 0 g',texto('Margin note',263,521,8),texto('Exercises',60,420,15),
-  texto('1.1 Find the next element.',60,393),texto('1.2 Count the entries.',60,379),texto(String(pagina),260,30,8),
+  texto(numero+'.1 Find the next element.',60,393),texto(numero+'.2 Count the entries.',60,379),texto(String(pagina),260,30,8),
  ].join('\n');
 }
 
@@ -37,15 +46,15 @@ function marcadoresPdf(ref,refs) {
 
 /**
  * Gera um PDF sintético, sem copiar material de curso.
- * @param {{paginas?:number,marcadores?:boolean}} [options]
+ * @param {{paginas?:number,marcadores?:boolean,anotado?:boolean}} [options]
  * @example await fs.writeFile(file, gerarLivroPdf({paginas:250}));
  */
-export function gerarLivroPdf({paginas=4,marcadores=true}={}) {
+export function gerarLivroPdf({paginas=4,marcadores=true,anotado=false}={}) {
  if(paginas<3)throw RangeError('fixture espera três páginas ou mais');
  const objetos=['','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>'];
  const refs=[];
  for(let p=1;p<=paginas;p++){
-  const ref=objetos.length+1,stream=conteudo(p,paginas);
+  const ref=objetos.length+1,stream=conteudo(p,paginas,anotado);
   refs.push(ref);
   objetos.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 540 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(ref+1)+' 0 R >>');
   objetos.push('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');

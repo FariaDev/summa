@@ -329,6 +329,9 @@ const deskApi={
  studySearchResolve:p=>invoke('study-search-resolve',{id:asString(asPlain(p,'Resultado inválido.').id,'Resultado inválido.',200)}),
  studySearchOpen:p=>invoke('study-search-open',{id:asString(asPlain(p,'Resultado inválido.').id,'Resultado inválido.',200)}),
  studyNotesRead:()=>invoke('study-notes-read'),
+ courseNotesList:courseId=>invoke('course-notes-list',{courseId}),
+ courseNotesRead:request=>invoke('course-notes-read',request),
+ courseNotesReveal:request=>invoke('course-notes-reveal',request),
  studyNotesSave:p=>invoke('study-notes-save',asPlain(p,'Anotação inválida.')),
  studyReviewToday:()=>invoke('study-review-today'),
  studyReviewGrade:p=>invoke('study-review-grade',asPlain(p,'Revisão inválida.')),
@@ -430,8 +433,10 @@ const deskApi={
   if(raw.engine!=null)request.engine=asString(raw.engine,'Sessão inválida.',24);
   if(raw.carryFrom!=null)request.carryFrom=asString(raw.carryFrom,'Sessão inválida.',4096);
   if(raw.mode!=null)request.mode=asString(raw.mode,'Sessão inválida.',16);
+  if(raw.roundExamId!=null)request.roundExamId=asString(raw.roundExamId,'Prova inválida.',64);
   return invoke('new-session',request);
  },
+ examRound:action=>invoke('exam-round',action),
  openSession:p=>invoke('open-session',p),captureReady:()=>invoke('capture-ready'),captureWindows:()=>invoke('capture-windows'),captureChoose:p=>invoke('capture-choose',p),captureDefault:()=>invoke('capture-default'),openXournal:()=>invoke('open-xournal'),exportChat:()=>invoke('export-chat'),
  /* Aba Livre: sessões avulsas do workspace virtual `mesa-free`. O renderer não
     passa escopo nem caminho — o main captura o workspace ativo, guarda o
@@ -442,6 +447,10 @@ const deskApi={
  livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
  livrosAbrir:id=>invoke('livros-abrir',id),
  livrosSalvarLeitura:(id,leitura)=>invoke('livros-salvar-leitura',id,leitura),
+ livrosCorrigirBlocos:(id,operacoes)=>invoke('livros-corrigir-blocos',id,operacoes),
+ livrosQuizAbrir:(id,pagina)=>invoke('livros-quiz-abrir',id,pagina),
+ livrosQuizConcluir:(id,pagina,opcao)=>invoke('livros-quiz-concluir',id,pagina,opcao),
+ livrosExercicio:(id,exercicioId,acao,tentativa)=>invoke('livros-exercicio',id,exercicioId,acao,tentativa),
  livrosTutorAbrir:(id,options)=>invoke('livros-tutor-abrir',id,options),
  livrosTutorEnviar:(id,payload)=>invoke('livros-tutor-enviar',id,payload),
  livrosTutorParar:id=>invoke('livros-tutor-parar',id),
@@ -453,6 +462,8 @@ const deskApi={
  onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),
+ /* Abrir no quadro (#228): só o id da peça; o host lê o resto da matéria ativa. */
+ quadroOpenFromCourse:id=>invoke('quadro-open-from-course',{id:asString(id,'Peça inválida.',80)}),
  /* Largura do texto da resposta (#42): a prévia do tutor mede nela por padrão. */
  activityColumn:width=>invoke('activity-column',{width:Number(width)||0}),
  activityRead:p=>invoke('activity-read',activityArgs(p)),

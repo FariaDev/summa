@@ -25,6 +25,46 @@ law resposta_com_tentativa_liberada:
   for h: {U32.is_gt(pagina, limite) == False{} : Bool}
   {L.podeLer(pagina, L.Ponto{limite, passo}, True{}, True{}) == True{} : Bool}
 
+law apendice_sem_tentativa_fechado:
+  for pagina: U32
+  for limite: U32
+  for passo: U32
+  for h: {U32.is_gt(pagina, limite) == False{} : Bool}
+  {L.podeLerResposta(pagina, L.Ponto{limite, passo}, 0) == False{} : Bool}
+
+# Leis 3 e 4: resposta só após tentar; dica sem resposta e dentro da cota.
+law resposta_invisivel_sem_tentativa:
+  {L.respostaVisivel(0) == False{} : Bool}
+
+law resposta_visivel_com_tentativa:
+  for n: U32
+  for h: {U32.is_gt(n, 0) == True{} : Bool}
+  {L.respostaVisivel(n) == True{} : Bool}
+
+law dica_acima_da_cota_recusada:
+  for n: U32
+  for dica: String
+  for resposta: String
+  for h: {U32.is_lt(n, 3) == False{} : Bool}
+  {L.aceitaDica(n, dica, resposta) == False{} : Bool}
+
+law dica_com_resposta_recusada:
+  for n: U32
+  for dica: String
+  for resposta: String
+  for h: {String.contains(dica, resposta) == True{} : Bool}
+  {L.aceitaDica(n, dica, resposta) == False{} : Bool}
+
+law terceira_dica_vai_ao_caderno:
+  {L.revisaExercicio(False{}, False{}, 3) == True{} : Bool}
+
+law tentativa_errada_vai_ao_caderno:
+  for n: U32
+  {L.revisaExercicio(True{}, False{}, n) == True{} : Bool}
+
+law ver_resposta_vai_ao_caderno:
+  {L.revisaExercicio(False{}, True{}, 0) == True{} : Bool}
+
 # Lei 2: avancar escolhe o maior ponto segundo a ordem lexicográfica de depois.
 law ponto_anterior_se_nao_avanca:
   for anterior: L.Ponto
@@ -43,6 +83,27 @@ law ponto_nao_recua_pagina:
 
 law ponto_nao_recua_passo:
   {L.avancar(L.Ponto{6, 2}, L.Ponto{6, 1}) == L.Ponto{6, 2} : L.Ponto}
+
+# Lei 5: só a pergunta pendente limita o avanço; erro e pulo vão ao Caderno.
+law pergunta_pendente_para_no_fim:
+  for fim: L.Ponto
+  for alvo: L.Ponto
+  for h: {L.depois(alvo, fim) == True{} : Bool}
+  {L.revelarNaSecao(True{}, fim, alvo) == fim : L.Ponto}
+
+law pergunta_resolvida_libera:
+  for fim: L.Ponto
+  for alvo: L.Ponto
+  {L.revelarNaSecao(False{}, fim, alvo) == alvo : L.Ponto}
+
+law erro_vai_ao_caderno:
+  {L.revisaSecao(L.Secao.Erro{}) == True{} : Bool}
+
+law pulo_vai_ao_caderno:
+  {L.revisaSecao(L.Secao.Pulo{}) == True{} : Bool}
+
+law acerto_nao_vai_ao_caderno:
+  {L.revisaSecao(L.Secao.Acerto{}) == False{} : Bool}
 
 # Lei 6: o chip usa o ponto exibido, não o ponto máximo lido.
 law chip_leva_ponto_exibido:

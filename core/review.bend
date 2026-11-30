@@ -34,7 +34,7 @@ import errorkind.bend as K
 # ---------------------------------------------------------------------------
 
 type ReviewRef is Data:
-  ReviewRef{name: String, page: Nat, path: String}
+  ReviewRef{name: String, page: Nat, path: String, exercise: String}
 
 type ReviewItem is Data:
   ReviewItem{question: String, attempt: String, difficulty: String, ref: ReviewRef, errorKind: K.ErrorKind}
@@ -103,7 +103,7 @@ def pageFloor(+page: Nat) -> Nat:
 # ---------- item novo ----------
 
 def newRef(name: String, page: Nat, path: String) -> ReviewRef:
-  ReviewRef{fitName(name), pageFloor(page), fitPath(path)}
+  ReviewRef{fitName(name), pageFloor(page), fitPath(path), ""}
 
 def newItem(
   question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String, errorKind: K.ErrorKind
@@ -129,12 +129,12 @@ def keepItem(item: ReviewItem) -> Bool:
 # Mesmo item = mesma questão no mesmo material (guardar de novo atualiza).
 def sameRef(a: ReviewRef, b: ReviewRef) -> Bool:
   match a:
-    case ReviewRef{+name, +page, +path}:
+    case ReviewRef{+name, +page, +path, +exercise}:
       match b:
-        case ReviewRef{+name2, +page2, +path2}:
+        case ReviewRef{+name2, +page2, +path2, +exercise2}:
           Bool.and(
             Bool.and(String.eq(name, name2), Nat.is_eq(page, page2)),
-            String.eq(path, path2)
+            Bool.and(String.eq(path, path2), String.eq(exercise, exercise2))
           )
 
 def sameItem(a: ReviewItem, b: ReviewItem) -> Bool:
@@ -513,7 +513,7 @@ def refNodeFrom(+name: String, +page: Nat, +path: String, +warn: String) -> V.Vi
 # Sem caminho não há para onde abrir: a citação não aparece.
 def refNodeWhen(+ref: ReviewRef, +warn: String) -> List<&2, V.ViewNode>:
   match ref:
-    case ReviewRef{+name, +page, +path}:
+    case ReviewRef{+name, +page, +path, _}:
       V.viewWhen(Bool.not(blank(path)), refNodeFrom(name, page, path, warn))
 
 def savedNode(+saved: String) -> List<&2, V.ViewNode>:
@@ -543,11 +543,23 @@ def noteNode(+cls: String, +label: String, +text: String) -> List<&2, V.ViewNode
     ])
   )
 
-def notesNode(+attempt: String, +difficulty: String) -> List<&2, V.ViewNode>:
+def attemptLabelFor(isBook: Bool) -> String:
+  match isBook:
+    case True{}:
+      M.msg("review.bookAnswer")
+    case False{}:
+      attemptLabel()
+
+def refAttemptLabel(ref: ReviewRef) -> String:
+  match ref:
+    case ReviewRef{_, _, path, _}:
+      attemptLabelFor(String.starts_with(path, "livro:"))
+
+def notesNode(+attempt: String, +difficulty: String, +ref: ReviewRef) -> List<&2, V.ViewNode>:
   V.viewWhen(
     Bool.or(Bool.not(blank(attempt)), Bool.not(blank(difficulty))),
     V.viewEl("div", [V.attrClass("review-notes")], V.viewJoin([
-      noteNode("review-attempt", attemptLabel(), attempt),
+      noteNode("review-attempt", refAttemptLabel(ref), attempt),
       noteNode("review-trouble", difficultyLabel(), difficulty)
     ]))
   )
@@ -580,7 +592,7 @@ def reviewCard(+e: ReviewEntry) -> V.ViewNode:
         [metaRow(ref, saved, warn)],
         [V.viewEl("h3", [V.attrClass("review-question")], [V.viewText(question)])],
         warnNode(warn),
-        notesNode(attempt, difficulty),
+        notesNode(attempt, difficulty, ref),
         [cardActions(id)]
       ]))
 
@@ -672,7 +684,7 @@ def rowSrc(+name: String, +page: Nat, +path: String) -> String:
 
 def rowNode(+current: String, +e: ReviewEntry) -> V.ViewNode:
   match e:
-    case ReviewEntry{+id, +question, _, _, ReviewRef{+name, +page, +path}, +due, +when, _, _, _}:
+    case ReviewEntry{+id, +question, _, _, ReviewRef{+name, +page, +path, _}, +due, +when, _, _, _}:
       V.viewEl("button", V.attrJoin([
         [V.attrType("button")],
         [V.attrClass("review-row")],
@@ -815,7 +827,7 @@ def refHint.if(+name: String, +page: Nat, noPath: Bool) -> String:
 
 def refHint(ref: ReviewRef) -> String:
   match ref:
-    case ReviewRef{+name, +page, +path}:
+    case ReviewRef{+name, +page, +path, _}:
       refHint.if(name, page, String.is_empty(String.trim(path)))
 
 def reviewDialogActions() -> V.ViewNode:

@@ -113,6 +113,17 @@ await withArtifacts('free-study-ui',async ctx=>{
  const emptySidebar=await page.locator('#sidebar').evaluate(el=>el.getBoundingClientRect().width);
  assert.ok(emptySidebar>=320,`no vazio a conversa ocupa espaço útil (${emptySidebar}px)`);
 
+ /* O Caderno e o GeoGebra abertos da Livre vazia cobrem o vazio: a pergunta e
+    os três caminhos não aparecem por baixo deles (achado do scouting). */
+ for(const [label,tab,surface] of [['Caderno','#review-tab','#review-view'],['GeoGebra','#course-tabs .ggb-tab','#ggb-bar']]){
+  await page.locator(tab).click();
+  await page.waitForSelector(`${surface}:not([hidden])`);
+  assert.equal(await page.locator('#free-empty').isHidden(),true,`${label} aberto da Livre esconde o vazio`);
+  await page.locator('#course-tabs button[data-id="mesa-free"]').click();
+  await page.waitForSelector(`${surface}`,{state:'hidden'});
+  assert.equal(await page.locator('#free-empty').isVisible(),true,`de volta à Livre depois do ${label}, o vazio volta`);
+ }
+
  /* ---------- abrir PDF pela ponte do contrato ---------- */
  await page.evaluate(pdf=>{
   window.deskFreeBridge={

@@ -52,15 +52,15 @@ await withArtifacts('free-study-integration-ui',async ctx=>{
  await ready(page);await newSession(page);
  await page.waitForFunction(old=>{const S=window.__mesaState;return S.currentSession!==old&&S.connected&&!S.connecting;},sessionA,{timeout:30000});
  const b=await facts(page),sessionB=b.session;
- assert.equal(b.workspace.kind,'free');assert.equal(b.workspace.materials.length,0,'sessão B sem materiais de A');assert.deepEqual(b.library,[]);assert.equal(await page.locator('#prompt').inputValue(),'');assert.equal(await page.locator('#free-empty').isVisible(),true);assert.doesNotMatch(await page.locator('#messages').textContent(),/É o OD\./,'histórico de A não aparece em B');
+ assert.equal(b.workspace.kind,'free');assert.equal(b.workspace.materials.length,0,'sessão B sem materiais de A');assert.deepEqual(b.library,[]);assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'');assert.equal(await page.locator('#free-empty').isVisible(),true);assert.doesNotMatch(await page.locator('#messages').textContent(),/É o OD\./,'histórico de A não aparece em B');
  assert.match(await page.evaluate(p=>window.desk.readPDF(p).then(()=>'autorizado',e=>e.message),copy).then(ptText),/biblioteca|seletor/i,'PDF de A não é autorizado em B');
  await page.locator('#prompt').fill('rascunho B');
  await openSessionById(page,sessionA);await waitSession(page,sessionA);
- assert.equal(await page.locator('#prompt').inputValue(),'rascunho A ainda nao enviado');assert.equal((await facts(page)).rotation,90,'orientação isolada volta em A');assert.match(await page.locator('#messages').textContent(),/É o OD\./);
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho A ainda nao enviado');assert.equal((await facts(page)).rotation,90,'orientação isolada volta em A');assert.match(await page.locator('#messages').textContent(),/É o OD\./);
  // Restart por UI: o app volta à mesma sessão com biblioteca/layout/histórico.
  await page.evaluate(async()=>{const {S,layoutSnapshot}=await import('./src/state.mjs');clearTimeout(S.saveTimer);await window.desk.save(layoutSnapshot());});
  await ctx.app.close();ctx.app=null;page=await boot(ctx);page.on('pageerror',e=>errors.push(e.message));await connectIfNeeded(page);await enterFree(page);/* a primeira abertura é decidida depois do connect; sem isso a barra Livre pode sumir sob o clique */
- assert.equal((await facts(page)).session,sessionA);assert.equal((await facts(page)).workspace.title,'Sessao A');assert.equal((await facts(page)).rotation,90);assert.equal(await page.locator('#prompt').inputValue(),'rascunho A ainda nao enviado');assert.match(await page.locator('#messages').textContent(),/É o OD\./);
+ assert.equal((await facts(page)).session,sessionA);assert.equal((await facts(page)).workspace.title,'Sessao A');assert.equal((await facts(page)).rotation,90);assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho A ainda nao enviado');assert.match(await page.locator('#messages').textContent(),/É o OD\./);
  // Geração REAL pela prévia editável e confirmação de teclado.
  await freeMenuClick(page,'#free-generate-pdf');await page.waitForSelector('#free-pdf-dialog[open]');
  assert.equal(await page.locator('#free-pdf-content').inputValue(),'É o OD.','origem vem do texto cru do histórico');
@@ -70,7 +70,7 @@ await withArtifacts('free-study-integration-ui',async ctx=>{
  const generated=await facts(page),generatedPath=generated.path;assert.equal(fs.readFileSync(generatedPath).subarray(0,5).toString(),'%PDF-');
  const generatedText=await page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return (await (await S.panels[0].doc.getPage(1)).getTextContent()).items.map(x=>x.str).join(' ');});
  assert.match(generatedText,/Resumo revisado/);assert.match(generatedText,/Material verificado pelo usuario/,'PDF final contém o conteúdo revisado');
- assert.equal(await page.locator('#prompt').inputValue(),'rascunho A ainda nao enviado','gerar não perde rascunho do chat');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho A ainda nao enviado','gerar não perde rascunho do chat');
  const quadro=page.locator('#quadro-tabs'),tabs=quadro.getByRole('tab');
  assert.deepEqual(await tabs.allTextContents(),generated.workspace.materials.map(material=>material.name));
  await quadro.locator('[aria-selected="true"]').filter({hasText:'Resumo revisado'}).waitFor();
@@ -103,10 +103,10 @@ await withArtifacts('free-study-integration-ui',async ctx=>{
  await stubPicker(ctx.app,[parent]);await page.locator('#free-promote-save').click();
  await page.waitForFunction(()=>{const S=window.__mesaState;return S.workspace?.kind==='course'&&S.connected&&!S.connecting&&!document.querySelector('#free-promote-save').disabled;},undefined,{timeout:30000});
  const promoted=await facts(page),courseId=promoted.courseId;
- assert.equal(promoted.session,sessionA,'promoção transfere a conversa nativa');assert.match(await page.locator('#messages').textContent(),/É o OD\./,'promoção conserva histórico');assert.equal(await page.locator('#prompt').inputValue(),'rascunho A ainda nao enviado');assert.equal(promoted.library.length,2);assert.equal(await page.locator(`#course-tabs button[data-id="${courseId}"]`).getAttribute('aria-selected'),'true','nova matéria já aparece ativa');
+ assert.equal(promoted.session,sessionA,'promoção transfere a conversa nativa');assert.match(await page.locator('#messages').textContent(),/É o OD\./,'promoção conserva histórico');assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho A ainda nao enviado');assert.equal(promoted.library.length,2);assert.equal(await page.locator(`#course-tabs button[data-id="${courseId}"]`).getAttribute('aria-selected'),'true','nova matéria já aparece ativa');
  const cfg=JSON.parse(fs.readFileSync(path.join(runtime,'config.json'),'utf8'));assert.equal(cfg.customUserValue,'preservar');assert.deepEqual(cfg.desk.customPreference,{keep:true});assert.equal(cfg.desk.panels[0].customTag,'preservar');assert.equal(cfg.courses.some(x=>x.id==='mesa-free'),false);
  const newCourse=cfg.courses.find(x=>x.id===courseId);assert.notEqual(newCourse.path,collision);assert.equal(fs.readFileSync(path.join(collision,'nao-substituir.txt'),'utf8'),'preservar');assert.ok(promoted.path.startsWith(newCourse.path+path.sep));
- await page.locator('#course-tabs button[data-id="mesa-free"]').click();await waitSession(page,sessionB);assert.equal(await sessionLocked(page),false,'a lista de sessões destrava depois de trocar matéria');assert.equal((await facts(page)).workspace.kind,'free');assert.equal(await page.locator('#prompt').inputValue(),'rascunho B');assert.equal((await facts(page)).library.length,0);
+ await page.locator('#course-tabs button[data-id="mesa-free"]').click();await waitSession(page,sessionB);assert.equal(await sessionLocked(page),false,'a lista de sessões destrava depois de trocar matéria');assert.equal((await facts(page)).workspace.kind,'free');assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'rascunho B');assert.equal((await facts(page)).library.length,0);
  await openSessionById(page,sessionA);await waitSession(page,sessionA);assert.equal((await facts(page)).courseId,courseId,'recibo Livre redireciona para matéria promovida');assert.match(await page.locator('#messages').textContent(),/É o OD\./);assert.deepEqual(fs.readFileSync(original),originalBytes,'original continua intacto após todos os fluxos');
  assert.deepEqual(errors,[],'nenhum erro de renderer no fluxo integrado');
 });
