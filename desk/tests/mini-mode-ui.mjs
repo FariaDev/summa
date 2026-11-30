@@ -86,6 +86,10 @@ await withArtifacts('mini-mode',async ctx=>{
   value=>typeof value==='string',{what:'o registro do host do posicionamento do mini'});
  const {target:requested,workArea}=JSON.parse(placement);
  assert.ok(workArea,'o host registrou a área útil para o canto do mini');
+ /* A tela escolhida é conferida contra a leitura do próprio teste, não só
+    contra o registro do host; a altura pode variar uns pixels no macOS (#1). */
+ const sameScreen=workArea.x===work.x&&workArea.y===work.y&&workArea.width===work.width&&Math.abs(workArea.height-work.height)<=4;
+ assert.ok(sameScreen,`o mini nasce na tela da janela: área do host ${JSON.stringify(workArea)}, área lida pelo teste ${JSON.stringify(work)}`);
  const corner={x:workArea.x+workArea.width-MINI.width-MARGIN,y:workArea.y+workArea.height-MINI.height-MARGIN,...MINI};
  const native=await pollUntil(()=>boundsOf(win),b=>sameBounds(b,corner),{timeout:10000,interval:100,onTimeout:'return'});
  if(!sameBounds(native,corner)){

@@ -1116,6 +1116,7 @@ if(only('busy')){
    await page.waitForFunction(()=>document.querySelector('#send').disabled,undefined,{timeout:10000});
    assert.equal(await page.locator('#stop').isHidden(),false,'Parar aparece no turno');
    /* #42: as outras matérias travam (com a dica); a atual fica livre — voltar a ela não troca contexto. */
+   /* Caderno e Livros não trocam de matéria, então ficam livres no turno (core/tabsview.bend, courseTabs.tools). */
    const locks=await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab):not(#livros-tab)')].map(b=>({id:b.dataset.id,active:b.classList.contains('active'),disabled:b.disabled,title:b.getAttribute('title')||b.dataset.tip||''})));
    assert.equal(locks.filter(b=>!b.active).every(b=>b.disabled),true,`as outras abas travam no turno (${JSON.stringify(locks)})`);
    assert.equal(locks.find(b=>b.active)?.disabled,false,'a aba da matéria atual fica livre no turno');
