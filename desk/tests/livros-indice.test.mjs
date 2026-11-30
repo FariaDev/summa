@@ -107,6 +107,8 @@ test('pareia gabaritos por capítulo ou por número único sem capítulo no gaba
    [[capitulo],[titulo,'A']], []],
   ['marcador de capítulo separa respostas acima e abaixo dele', ['Capítulo 1','Cap. 2'],
    [[titulo,'A','B']], [[1,'B']], [{titulo},{titulo:capitulo,y:60}]],
+  ['cabeçalho não apaga o marcador de capítulo na mesma altura', ['Capítulo 1','Cap. 2'],
+   [[titulo,'A']], [[1,'A']], [{titulo},{titulo:capitulo,y:10}]],
   ['marcador sem y não atribui capítulo às duplicatas na página', ['Capítulo 1','Cap. 2'],
    [[titulo,'A']], [], [{titulo},{titulo:capitulo}]],
   ['marcador sem y ainda permite ligar número único', ['Capítulo 1'],

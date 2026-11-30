@@ -50,9 +50,13 @@ export function identificarExercicios(paginas,marcadas) {
   let proximo=0;
   let capitulo=abreApendice?'':marcadores[0]?.capitulo??(apendice?capituloResposta:capituloQuestao);
   for(const bloco of blocos){
-   while(proximo<limites.length&&limites[proximo].y<=bloco.caixa[1])capitulo=limites[proximo++].capitulo;
-   if(bloco.tipo==='titulo'||(apendice&&bloco.tipo==='texto'))
-    capitulo=capituloDe(bloco.texto,bloco.tipo==='texto')??capitulo;
+   const topo=bloco.caixa[1];
+   while(proximo<limites.length&&limites[proximo].y<=topo)capitulo=limites[proximo++].capitulo;
+   if(bloco.tipo==='titulo'||(apendice&&bloco.tipo==='texto')){
+    const rotulo=capituloDe(bloco.texto,bloco.tipo==='texto');
+    const marcadoAqui=limites[proximo-1]?.y===topo;
+    if(rotulo||(rotulo===''&&!marcadoAqui))capitulo=rotulo;
+   }
    const numero=numeroDe(bloco.texto);
    if(apendice){if(numero)agrupar(respostas,numero,bloco,capitulo);continue;}
    if(eExercicios(bloco.texto))exercitando=true;
