@@ -22,7 +22,7 @@ import {roundNat, toNat} from '../bend-nat.mjs';
 import {causeArg} from '../error-detail.mjs';
 import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
-import {centerFindMark,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
+import {centerFindMark,findAnchorPage,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
 // A árvore do leitor vem do `core/pdfpageview.bend` (moldura, páginas e
 // destaques) e do `core/pdfview.bend` (rótulos/classes do chrome). Este arquivo
 // só aplica no DOM (`view-host.mjs`), injeta os SVGs e fica com o mundo:
@@ -520,7 +520,8 @@ export class PdfPanel {
   button.disabled=true;button.textContent='…';
   try{
    const pages=[],pattern=findPattern(term);let total=0;
-   const limit=Math.min(doc.numPages,400);if(doc.numPages>limit)toast(uiMessage('pdf.find.limited'));
+   const limit=Math.min(doc.numPages,400),limited=limit<doc.numPages;
+   if(limited)toast(uiMessage('pdf.find.limited',{max:limit}));
    for(let n=1;n<=limit;n++){
     const text=await this.pageText(doc,n);
     // A geração da carga invalida a varredura no ato do `load` (o `doc` só
@@ -537,8 +538,8 @@ export class PdfPanel {
    this.findTerm=total?term:'';this.findPages=pages;this.findTotal=total;
    // O mesmo termo já está destacado: o passo só troca a ativa, sem repintar.
    if(!cycle)this.refreshFind();
-   if(!total){this.findActive=0;this.findOcc=null;this.updateFindCount();toast(uiMessage('pdf.find.none'));return;}
-   this.stepFind(findCore.findTarget(cycle,forward,pageHitsList(pages),toNat(this.page),toNat(cycle?this.findActive:0)));
+   if(!total){this.findActive=0;this.findOcc=null;this.updateFindCount();toast(limited?uiMessage('pdf.find.noneLimited',{max:limit}):uiMessage('pdf.find.none'));return;}
+   this.stepFind(findCore.findTarget(cycle,forward,pageHitsList(pages),toNat(this.findAnchor()),toNat(cycle?this.findActive:0)));
    toast(uiMessage(cycle?'pdf.find.cycle':'pdf.find.found',{page:this.findOcc.page}));
    }catch(e){toast(e.message);}
    /* O rótulo volta do núcleo (`findButtonLabel` = `common.search`), no idioma
@@ -673,10 +674,11 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   this.paintPrinted();
   this.updateFindCount();updateContextSummary();updateWindowTitle();
  }
+ findAnchor(){return findAnchorPage(this.q('.pdf-viewport'),this.pageEls,this.findOcc,this.page);}
  updateFindCount(){
   const el=this.q('.find-count');
   if(!el)return;
-  const facts=findFacts(this.findTerm,this.findPages,this.findTotal,this.page,this.findActive);
+  const facts=findFacts(this.findTerm,this.findPages,this.findTotal,this.findAnchor(),this.findActive);
   const chrome=pdfView.findCountChrome(facts.hidden,facts.shown,facts.index,facts.total);
   el.hidden=chrome.hidden;
   renderInto(el,pdfView.findCountLabel(chrome));
