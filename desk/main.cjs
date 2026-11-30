@@ -382,12 +382,12 @@ live.readTutorNotebook=raw=>require('./src/extensions/summa-mcp/notebook-tool.mj
 /* O envio pula o PDF que sumiu e segue (`onSkip`): o motivo fica no log, sem o caminho. */
 const chatPdfHost=createChatPdfHost({pageCount:file=>pdfPageReader.count(file),grant:file=>chatPdfGrants.grant(file),sources:()=>chatPdfGrants.list(),onSkip:text=>appendLog('chat-pdf',text)});
 const activityHost=createActivityHost({store:activityStore,runtime:activityRuntime,captureScope:captureActivityScope,scopeIsCurrent:activityScopeIsCurrent,mutate:activityMutate,allowSender:trustedMainSender,
- measure:spec=>activityPreview.measure(spec),checkPiece:(spec,entradas)=>activityPreview.checkPiece(spec,entradas),resolvePreview:(scope,spec)=>activityPreview.resolveDraft(scope,spec),draftFor:(scope,previaId)=>activityPreview.draftSpec(scope,previaId),
+ measure:spec=>activityPreview.measure(spec),checkPiece:(spec,entradas)=>activityPreview.checkPiece(spec,entradas),inspectPiece:(spec,options)=>activityPreview.inspectPiece(spec,options),resolvePreview:(scope,spec)=>activityPreview.resolveDraft(scope,spec),draftFor:(scope,previaId)=>activityPreview.draftSpec(scope,previaId),
  emit:event=>{if(win&&!win.isDestroyed())win.webContents.send('desk-activity',event);},
 });
 activityHost.register(ipcMain);
 /* OpenCode (#57): o MCP não sabe o id da chamada; `identifyCaller` o casa pelo SSE. */
-const activityBridge=createActivityBridge({publish:async(scope,spec,caller)=>activityHost.publish(scope,spec,await openCodeTutor.identifyCaller(caller)),preview:(raw,options)=>activityPreview.preview(raw,options),publishPreview:(scope,result)=>activityHost.publishPreviewResult(scope,result),figure:raw=>figurePreview.preview(raw),
+const activityBridge=createActivityBridge({publish:async(scope,spec,caller)=>activityHost.publish(scope,spec,await openCodeTutor.identifyCaller(caller)),preview:(raw,options)=>activityPreview.preview(raw,options),publishPreview:(scope,result)=>activityHost.publishPreviewResult(scope,result),viewPiece:(scope,raw)=>activityHost.viewPiece(scope,raw),figure:raw=>figurePreview.preview(raw),
  /* `ler_pdf`: biblioteca (NFC/NFD) ou PDF na mesma pasta. `validPdf` segue para o IPC da janela. */
  pdfPage:raw=>readTutorPdf(raw),notebookPage:raw=>live.readTutorNotebook(raw),bookPage:lerLivroTutor,
  searchMaterial:(scope,raw)=>live.studyServices.materialSearch(scope,raw),materialList:async scope=>live.studyServices.materialList(scope),

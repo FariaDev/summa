@@ -85,3 +85,31 @@ export async function previewActivity(bridge, spec, {signal} = {}) {
     signal?.removeEventListener('abort', abort);
   }
 }
+
+/** Inspeciona uma peça do Quadro pela rota `/ver-peca` da ponte local.
+ * @param {{url: string, token: string}} bridge
+ * @param {Record<string, any>} payload
+ * @param {{signal?: AbortSignal}} [options]
+ * @example await viewPiece(grant, {pecaId: 'act-abc', entradas: {alvo: '40'}})
+ */
+export async function viewPiece(bridge, payload, {signal} = {}) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) throw Error('Inspeção cancelada.');
+  signal?.addEventListener('abort', abort, {once: true});
+  const timer = setTimeout(abort, 30000);
+  try {
+    const response = await fetch(bridge.url.replace(/\/activity$/, '/ver-peca'), {
+      method: 'POST',
+      headers: {'content-type': 'application/json', 'x-mesa-token': bridge.token},
+      body: JSON.stringify(payload || {}),
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || data.viewed !== true) throw Error((data && data.error) || 'A Mesa não conseguiu inspecionar a peça.');
+    return data;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
+}

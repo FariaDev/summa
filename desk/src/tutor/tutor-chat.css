@@ -408,6 +408,8 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
    ícone de alerta sozinho ficava cinza e parecia um turno bem-sucedido. */
 .work[data-failed=true] .work-mark{color:var(--danger-text)}
 .work[data-failed=true] .work-title{color:var(--danger-text)}
+.work[data-warning=true] .work-mark{color:var(--danger-text)}
+.work-step[data-warning=true] .step-icon,.work-step[data-warning=true] .step-status{color:var(--danger-text)}
 .work-meta{flex:none;font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
 .work-chevron{display:inline-flex;color:var(--faint)}
 .work-chevron .icon{width:12px;height:12px;transition:transform var(--t-base) var(--ease-move)}

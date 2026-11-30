@@ -28,6 +28,7 @@
 
 const ACTIVITY_TOOL_NAME = 'mcp__mesa__criar_atividade';
 const PIECE_TOOL_NAME = 'mcp__mesa__criar_peca';
+const VIEW_PIECE_TOOL_NAME = 'mcp__mesa__ver_peca';
 const PREVIEW_TOOL_NAME = 'mcp__mesa__previsualizar_atividade';
 
 /* Texto, campos e resultado são os MESMOS da extensão do Pi (`guide.mjs`, #42):
@@ -37,7 +38,7 @@ const pieceGuide = require('../extensions/mesa-peca/guide.mjs');
 const {zodShape} = require('../extensions/tool-fields.mjs');
 const {toolErrorText} = require('./tool-error-text.cjs');
 const {assertActivityArgsFit} = require('../../activity-bridge.cjs');
-const {pickPiecePayload} = require('../../activity-piece.cjs');
+const {pickPiecePayload, pickPieceViewPayload} = require('../../activity-piece.cjs');
 const ACTIVITY_TOOL_DESCRIPTION = guide.CREATE_DESCRIPTION;
 const PREVIEW_TOOL_DESCRIPTION = guide.PREVIEW_DESCRIPTION;
 
@@ -97,15 +98,38 @@ async function createPreviewTool(previewActivity, {language} = {}) {
   }, {annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false}, alwaysLoad: true});
 }
 
+/** Register the shared ver_peca schema and delegate inspection to the host.
+ * @param {(args: any) => Promise<any>} inspectPiece
+ * @param {{language?: any}} [options]
+ * @example await createPieceViewTool(inspectPiece)
+ */
+async function createPieceViewTool(inspectPiece, {language} = {}) {
+  const [{tool}, {z}] = await Promise.all([import('@anthropic-ai/claude-agent-sdk'), import('zod')]);
+  return tool('ver_peca', pieceGuide.VIEW_PIECE_DESCRIPTION, zodShape(z, pieceGuide.VIEW_PIECE_FIELDS), async args => {
+    try {
+      pickPieceViewPayload(args);
+      const result = await inspectPiece({...args});
+      /** @type {Array<{type: 'image', data: string, mimeType: string} | {type: 'text', text: string}>} */
+      const content = [];
+      if (result.screenshot) content.push({type: 'image', data: result.screenshot.data, mimeType: result.screenshot.mimeType});
+      content.push({type: 'text', text: pieceGuide.pieceViewText(result)});
+      return {content};
+    } catch (error) {
+      return {isError: true, content: [{type: 'text', text: toolErrorText(error, language, 'err.bridge.pieceViewFailed')}]};
+    }
+  }, {annotations: {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false}, alwaysLoad: true});
+}
+
 /* Wrapper de servidor único `mesa`. O root combina com o factory de PDF:
    `tools:[await createActivityTool(fn), await createTutorPdfTool(fn)]`. */
-async function createActivityServer(createActivity, previewActivity = null) {
+async function createActivityServer(createActivity, previewActivity = null, viewPiece = null) {
   const [{createSdkMcpServer}, activityTool] = await Promise.all([
     import('@anthropic-ai/claude-agent-sdk'),
     createActivityTool(createActivity),
   ]);
   const tools = [activityTool, await createPieceTool(createActivity)];
   if (typeof previewActivity === 'function') tools.push(await createPreviewTool(previewActivity));
+  if (typeof viewPiece === 'function') tools.push(await createPieceViewTool(viewPiece));
   return createSdkMcpServer({
     name: 'mesa',
     version: '1.2.0',
@@ -113,4 +137,4 @@ async function createActivityServer(createActivity, previewActivity = null) {
   });
 }
 
-module.exports = {ACTIVITY_TOOL_NAME, ACTIVITY_TOOL_DESCRIPTION, PIECE_TOOL_NAME, PREVIEW_TOOL_NAME, PREVIEW_TOOL_DESCRIPTION, createActivityTool, createPieceTool, createPreviewTool, createActivityServer};
+module.exports = {ACTIVITY_TOOL_NAME, ACTIVITY_TOOL_DESCRIPTION, PIECE_TOOL_NAME, VIEW_PIECE_TOOL_NAME, PREVIEW_TOOL_NAME, PREVIEW_TOOL_DESCRIPTION, createActivityTool, createPieceTool, createPieceViewTool, createPreviewTool, createActivityServer};
