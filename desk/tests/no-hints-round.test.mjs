@@ -34,10 +34,11 @@ test('captura não libera chave; entrega persiste e uma falha na correção reut
   const exam = {id:'p1',name:'P1',date:isoOfDay(localDayOf() + 7)};
   const scope = {course:{id:'calc',name:'Cálculo',path:runtime},session:'first',plan:{exams:[exam]}};
   const requests = [];
-  let handle, fail = true, page = 0;
+  let handle, fail = true, page = 0, captureAvailable = false;
   const deps = {
     ipcMain:{handle:(_channel, fn) => {handle = fn;}}, runtime, current:() => scope,
     capture:async () => ({dataUrl:`fixture capture ${++page}`}), promptImages:images => images.slice(0, 4),
+    captureAvailable:() => captureAvailable,
     allowSender:() => true, grant:() => {}, t:key => key, language:() => 'pt-BR',
     savePdf:async ({markdown}) => {
       assert.equal(markdown, '## Questão 1\n\nCalcule a derivada de x².');
@@ -56,10 +57,16 @@ test('captura não libera chave; entrega persiste e uma falha na correção reut
   const host = createNoHintsHost(deps);
   host.register();
   const action = value => handle({}, value);
+  assert.throws(() => host.eligible('p1'), /captureUnavailable/);
+  captureAvailable = true;
   host.start(host.eligible('p1'));
   assert.equal(host.locked(), true);
   await action('generate');
   await assert.rejects(action('submit'), /captureMissing/);
+  captureAvailable = false;
+  await assert.rejects(action('capture'), /captureUnavailable/);
+  assert.equal(page, 0);
+  captureAvailable = true;
   await action('capture');
   assert.equal((await action('grade')).grade, undefined);
   assert.deepEqual(requests, ['questions']);

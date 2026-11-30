@@ -572,7 +572,7 @@ registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,co
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
 const rounds=require('./no-hints-host.cjs').createNoHintsHost({ipcMain,runtime,
  current:()=>({course:courses.find(entry=>entry.id===courseId),session,plan:state.studyPlan}),capture:()=>conferirHost.ready(),
- promptImages,worker:depsAtividadeLivro.worker,allowSender:trustedMainSender,
+ promptImages,captureAvailable,worker:depsAtividadeLivro.worker,allowSender:trustedMainSender,
  grant:file=>pdfGrants.addLibrary([file]),openPdf:async file=>{const error=await shell.openPath(validPdf(file));if(error)throw Error(languageHost.t('exam.round.unavailable'));},
  t:(key,args)=>languageHost.t(key,args),language:()=>languageHost.tutorLanguage()});
 const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts,roundLocked:rounds.locked});

@@ -13,11 +13,11 @@ const {maxImages} = require('./src/generated/attachments.core.js').default;
 
 /** Create the course/session-scoped round host; only this host handles the key.
  * @param {{ipcMain:import('electron').IpcMain, runtime:string, current:Function, capture:Function, promptImages:Function,
- *   worker:Function, allowSender:Function, grant:Function, openPdf:Function, t:Function, language:Function,
+ *   worker:Function, allowSender:Function, grant:Function, openPdf:Function, t:Function, language:Function, captureAvailable:()=>boolean,
  *   ask?:typeof askRoundTutor, savePdf?:typeof material.savePdf}} deps
  * @example const rounds = createNoHintsHost(deps); rounds.register();
  */
-function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, worker, allowSender, grant, openPdf, t, language, ask = askRoundTutor, savePdf = material.savePdf}) {
+function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, worker, allowSender, grant, openPdf, t, language, captureAvailable, ask = askRoundTutor, savePdf = material.savePdf}) {
  const pending = new Set();
  const file = ({course, session}) => path.join(runtime, 'exam-rounds', createHash('sha256').update(JSON.stringify([course.id, session])).digest('hex') + '.json');
  const read = scope => scope?.course && scope.session ? readJson(file(scope)) : null;
@@ -34,6 +34,7 @@ function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, wo
   const exam = sanitizeStudyPlan(scope.plan).exams.find(entry => entry.id === examId);
   const days = exam ? examOfferDays(exam, isoOfDay(localDayOf(new Date()))) : null;
   if (!scope.course || !exam || days === null || days > 7) throw error('unavailable');
+  if (!captureAvailable()) throw error('captureUnavailable');
   return exam;
  }
 
@@ -74,6 +75,7 @@ function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, wo
      const pdf = await savePdf({dir:materialDirectory(scope.course), stem:material.sanitizeStem(title), title, markdown, model:'simulado', context:scope.course.name});
      commit({...record, questions, pdf:{path:pdf.path, name:pdf.name}});
     } else if (action === 'capture' && record.phase === 'Tentando' && record.pdf) {
+     if (!captureAvailable()) throw error('captureUnavailable');
      const shot = await capture();
      if (!same(scope)) throw error('unavailable');
      if (!shot?.dataUrl) throw error('captureMissing');

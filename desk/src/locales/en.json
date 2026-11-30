@@ -13,6 +13,7 @@
  "exam.round.captureMissing": "Capture your completed exam with Check before submitting.",
  "exam.round.busy": "Wait for the round action to finish.",
  "exam.round.unavailable": "This round is unavailable.",
+ "exam.round.captureUnavailable": "This round requires a capture. Connect Ambitus or use a computer that supports window capture.",
  "update.switch.exe": "Install the Windows version (.exe)",
  "update.switch.dmg": "Install the macOS version (DMG)",
  "update.switch.appimage": "Install the Linux version (AppImage)",
