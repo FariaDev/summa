@@ -2,7 +2,10 @@
 import {eExercicios,eRespostas} from './indice-sumario.mjs';
 
 const numeroDe=texto=>texto.match(/^\s*(\d+\.\d+)(?=\s|[.):]|$)/)?.[1]||null;
-const capituloDe=texto=>texto.trim().match(/^(?:chapter|cap(?:[íi]tulo|\.))\s*(\d+)\b/i)?.[1]||'';
+function capituloDe(texto,isolado=false){
+ const titulo=texto.trim(),rotulo=titulo.match(/^(?:chapter|cap(?:[íi]tulo|\.))\s*(\d+)\b/i);
+ return rotulo&&(!isolado||rotulo[0]===titulo)?rotulo[1]:'';
+}
 
 function agrupar(grupos,numero,bloco,capitulo){
  if(!grupos.has(numero))grupos.set(numero,[]);
@@ -43,7 +46,8 @@ export function identificarExercicios(paginas,marcadas) {
   const capituloMarcado=capitulos.get(pagina);
   let capitulo=capituloMarcado||(apendice?capituloResposta:capituloQuestao);
   for(const bloco of blocos){
-   if(bloco.tipo==='titulo')capitulo=capituloDe(bloco.texto)||capitulo;
+   if(bloco.tipo==='titulo'||(apendice&&bloco.tipo==='texto'))
+    capitulo=capituloDe(bloco.texto,bloco.tipo==='texto')||capitulo;
    const numero=numeroDe(bloco.texto);
    if(apendice){if(numero)agrupar(respostas,numero,bloco,capitulo);continue;}
    if(eExercicios(bloco.texto))exercitando=true;

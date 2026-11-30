@@ -94,3 +94,13 @@ test('um gabarito do capítulo seguinte não responde ao exercício sem soluçã
  assert.deepEqual([...identificarExercicios([[primeira],[segunda],[capitulo,resposta]],marcadas)],[[segunda,resposta]]);
  assert.deepEqual([...identificarExercicios([[primeira],[segunda],[resposta]],marcadas)],[]);
 });
+
+test('o rótulo isolado do capítulo liga o gabarito mesmo em corpo de texto',()=>{
+ const primeira=bloco('texto',[0,30,10,10],'1.1 Primeira pergunta');
+ const segunda=bloco('texto',[0,60,10,10],'1.1 Segunda pergunta');
+ const apendice=agruparParagrafos([linha('Chapter 2',30,11),linha('1.1 Segunda resposta',60,11)]);
+ const marcadas={exercicios:new Set([1,2]),respostas:new Set([3]),
+  secoes:[{pagina:1,titulo:'Capítulo 1'},{pagina:2,titulo:'Capítulo 2'}]};
+ assert.equal(apendice[0].tipo,'texto');
+ assert.deepEqual([...identificarExercicios([[primeira],[segunda],apendice],marcadas)],[[segunda,apendice[1]]]);
+});
