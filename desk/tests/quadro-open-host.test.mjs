@@ -8,7 +8,7 @@ import {createRequire} from 'node:module';
 import {roteiros, specRoteiro} from './fixtures/quadro-roteiros.mjs';
 
 const require = createRequire(import.meta.url);
-const {createQuadroOpenHost, openCallId, latestItem, pieceIdOf, linkConversation, sanitizeLinked, linkedConversationBlock} = require('../quadro-open-host.cjs');
+const {createQuadroOpenHost, pendingStateOf, openCallId, latestItem, pieceIdOf, linkConversation, sanitizeLinked, linkedConversationBlock} = require('../quadro-open-host.cjs');
 const {createFreeSessionHost} = require('../free-session-host.cjs');
 const {createActivityStore} = require('../activity-store.cjs');
 const free = require('../free-workspaces.cjs');
@@ -115,6 +115,24 @@ test('reabrir usa a mesma sessão e a mesma aba, no passo mexido por último', a
   await host.openFromCourse({id: piece.id});
   assert.equal(stepOf(store, conversation, copy), 20, 'a peça foi mexida na matéria depois');
   assert.equal(live.state.quadro[`free:${session}`].open, copy.id);
+});
+
+test('estado que o card não gravou a tempo vale sobre o do disco, e só ele', async () => {
+  const {live, store, host, courseSession, backToCourse} = setup();
+  const piece = await publishCoursePiece(store, courseSession, specRoteiro(roteiros[0]), 8, 1000);
+  await host.openFromCourse({id: piece.id, state: {values: {passo: 9, entradas: {}}, attempt: null}});
+  const conversation = live.session;
+  const [copy] = store.list({conversationId: conversation});
+  assert.equal(stepOf(store, conversation, copy), 9, 'abre no passo do card, não no 8 do disco');
+  assert.equal(stepOf(store, courseSession, piece), 8, 'a matéria só muda pela gravação do próprio card');
+  backToCourse();
+  await host.openFromCourse({id: piece.id});
+  assert.equal(stepOf(store, conversation, copy), 9, 'sem estado pendente, o disco da matéria (mais velho) não volta a cópia');
+});
+
+test('pendingStateOf só aceita objeto simples', () => {
+  assert.deepEqual(pendingStateOf({id: 'act-1a2b', state: {values: {passo: 2}}}), {values: {passo: 2}});
+  for (const payload of [{id: 'act-1a2b'}, {state: null}, {state: [1]}, {state: 'x'}, null]) assert.equal(pendingStateOf(payload), null, JSON.stringify(payload));
 });
 
 test('peça revisada na matéria revisa a mesma cópia na Livre', async () => {

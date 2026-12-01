@@ -35,6 +35,18 @@ function latestItem(items,match){
  * @returns {string}
  * @example pieceIdOf({id:'act-1a2b3c'}) // 'act-1a2b3c'
  */
+/**
+ * Estado que o card da matéria ainda não tinha gravado quando o aluno abriu no
+ * quadro: o preload já cortou forma e tamanho; aqui só objeto simples passa.
+ * @param {unknown} payload
+ * @returns {object | null}
+ * @example pendingStateOf({id:'act-1a2b3c', state:{values:{passo:9}}}) // {values:{passo:9}}
+ */
+function pendingStateOf(payload){
+ const state=payload&&typeof payload==='object'?/** @type {{state?: unknown}} */ (payload).state:undefined;
+ return state&&typeof state==='object'&&!Array.isArray(state)?state:null;
+}
+
 function pieceIdOf(payload){
  const id=payload&&typeof payload==='object'?/** @type {{id?: unknown}} */ (payload).id:undefined;
  if(typeof id!=='string'||!PIECE_ID.test(id))throw Error(message('err.quadro.openInvalid',{received:JSON.stringify(id)??'undefined'}));
@@ -146,8 +158,12 @@ function createQuadroOpenHost(deps){
 
  async function openFromCourse(payload){
   const id=pieceIdOf(payload);
+  const pending=pendingStateOf(payload);
   return withHostNav(async()=>{
-   const source=readCoursePiece(id);
+   /* O card não conseguiu gravar a tempo: o estado dele é o mais novo da
+      matéria (o aluno mexeu ali agora), então vale sobre o do disco. */
+   const read=readCoursePiece(id);
+   const source=pending?{...read,state:pending,updatedAt:Date.now()}:read;
    await assertIdle(message('err.idle.switchSession'));
    const found=findCopySession(source);
    persist();stopBridge();
@@ -165,4 +181,4 @@ function createQuadroOpenHost(deps){
  return {register,openFromCourse};
 }
 
-module.exports={createQuadroOpenHost,openCallId,latestItem,pieceIdOf,linkConversation,sanitizeLinked,linkedConversationBlock};
+module.exports={createQuadroOpenHost,pendingStateOf,openCallId,latestItem,pieceIdOf,linkConversation,sanitizeLinked,linkedConversationBlock};

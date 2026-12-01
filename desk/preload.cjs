@@ -28,21 +28,23 @@ function activityArgs(value,{hash=false,state=false}={}){
  if(!/^act-[a-z0-9][a-z0-9-]{2,63}$/.test(id)||!Number.isInteger(raw.version)||raw.version<1)fail('Atividade inválida.');
  const out={id,version:raw.version,scopeRef:asString(raw.scopeRef,'A sessão mudou; reabra a atividade.',80)};
  if(hash)out.hash=asString(raw.hash,'Versão inválida.',80);
- if(state){
-  if(raw.state===null||typeof raw.state!=='object'||Array.isArray(raw.state))fail('Estado da atividade inválido.');
-  const envelope=JSON.stringify(raw.state);
-  if(!envelope||new TextEncoder().encode(envelope).length>MAX_ACTIVITY_ENVELOPE)fail('Estado da atividade acima do limite.');
-  /** @type {Array<[string,number]>} */
-  const limits=[['values',MAX_ACTIVITY_VALUES],['attempt',MAX_ACTIVITY_ATTEMPT]];
-  for(const [key,max] of limits){
-   const part=raw.state[key];
-   if(part===undefined||part===null)continue;
-   const text=JSON.stringify(part);
-   if(!text||new TextEncoder().encode(text).length>max)fail('Estado da atividade acima do limite.');
-  }
-  out.state=raw.state;
- }
+ if(state)out.state=activityStateArg(raw.state);
  return out;
+}
+/** Estado de peça (valores + tentativa) nos tetos do store; o Abrir no quadro usa o mesmo corte. */
+function activityStateArg(value){
+ if(value===null||typeof value!=='object'||Array.isArray(value))fail('Estado da atividade inválido.');
+ const envelope=JSON.stringify(value);
+ if(!envelope||new TextEncoder().encode(envelope).length>MAX_ACTIVITY_ENVELOPE)fail('Estado da atividade acima do limite.');
+ /** @type {Array<[string,number]>} */
+ const limits=[['values',MAX_ACTIVITY_VALUES],['attempt',MAX_ACTIVITY_ATTEMPT]];
+ for(const [key,max] of limits){
+  const part=value[key];
+  if(part===undefined||part===null)continue;
+  const text=JSON.stringify(part);
+  if(!text||new TextEncoder().encode(text).length>max)fail('Estado da atividade acima do limite.');
+ }
+ return value;
 }
 /* H4: publicar o rascunho da prévia no fim do turno. O main confere o escopo e
    resolve o id; o preload só corta forma e tamanho. */
@@ -462,8 +464,9 @@ const deskApi={
  onLivrosProgresso:fn=>ipcRenderer.on('livros-progresso',(_e,progresso)=>fn(progresso)),
  activityList:()=>invoke('activity-list'),
  activityScope:()=>invoke('activity-scope'),
- /* Abrir no quadro (#228): só o id da peça; o host lê o resto da matéria ativa. */
- quadroOpenFromCourse:id=>invoke('quadro-open-from-course',{id:asString(id,'Peça inválida.',80)}),
+ /* Abrir no quadro (#228): o id da peça; o host lê o resto da matéria ativa. O
+    estado só vem quando a gravação do card não terminou a tempo. */
+ quadroOpenFromCourse:(id,state)=>invoke('quadro-open-from-course',{id:asString(id,'Peça inválida.',80),...(state===undefined?{}:{state:activityStateArg(state)})}),
  /* Largura do texto da resposta (#42): a prévia do tutor mede nela por padrão. */
  activityColumn:width=>invoke('activity-column',{width:Number(width)||0}),
  activityRead:p=>invoke('activity-read',activityArgs(p)),
