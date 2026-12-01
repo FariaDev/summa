@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bucketSeries, DAILY_BARS, dayOfIso, defaultRange, ensureRangeValues, isoOfDay, localDayOf, MONTHLY_BARS, rangeMissing, rangeNotice} from '../src/study/study-stats-range.mjs';
+import {bucketSeries, chartTotalMinutes, DAILY_BARS, dayOfIso, defaultRange, ensureRangeValues, isoOfDay, localDayOf, MONTHLY_BARS, rangeMissing, rangeNotice} from '../src/study/study-stats-range.mjs';
 
 test('data civil vira o dia do store; data inexistente é recusada', () => {
   assert.equal(dayOfIso('1970-01-01'), 0);
@@ -106,4 +106,18 @@ test('o seletor só preenche as datas quando elas estão vazias', () => {
   end.value = '2026-01-02';
   ensureRangeValues(start, end, 100);
   assert.equal(start.value, '2026-01-01', 'a escolha da pessoa não é sobrescrita');
+});
+
+test('o total do gráfico arredonda uma vez, não grupo a grupo (#335)', () => {
+  /* 30 s no último dia de novembro e 270 s no dia 1º de dezembro: 0,5 + 4,5 min.
+     Grupo a grupo dava 1 + 5 = 6; o total certo é 5, como na manchete. */
+  const nov30 = dayOfIso('2026-11-30');
+  const series = Array.from({length: MONTHLY_BARS + 1}, (_, index) => ({day: nov30 - MONTHLY_BARS + 1 + index, seconds: 0}));
+  series[MONTHLY_BARS - 1].seconds = 30;
+  series[MONTHLY_BARS].seconds = 270;
+  const {mode, buckets} = bucketSeries(series);
+  assert.equal(mode, 'month');
+  assert.equal(buckets.reduce((sum, bucket) => sum + bucket.minutes, 0), 6, 'os grupos arredondados somam 6');
+  assert.equal(chartTotalMinutes(buckets), 5);
+  assert.equal(chartTotalMinutes([]), 0);
 });
