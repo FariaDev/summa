@@ -84,8 +84,15 @@ await withArtifacts('quadro-abrir-ui', async ctx => {
   await page.locator('#course-tabs button[data-id="Algoritmos"]').click();
   await page.waitForSelector('#free-bar[hidden]', {state: 'attached'});
   await page.waitForFunction(async () => (await window.desk.activityScope()).courseId === 'Algoritmos');
-  await addSlot();
-  await card.getByRole('button', {name: 'Abrir no quadro'}).press('Enter');
+  /* #334: a recarga do histórico da matéria pode chegar depois e apagar o slot
+     posto à mão; o Enter só falha quando o botão sumiu, então o slot volta e o
+     Enter repete. Um Enter que chegou não repete (abriria duas vezes). */
+  for (let attempt = 0; ; attempt++) {
+    if (!(await page.locator(`#messages [data-activity-call="${toolCallId}"]`).count())) await addSlot();
+    const pressed = await card.getByRole('button', {name: 'Abrir no quadro'}).press('Enter', {timeout: 3000}).then(() => true, () => false);
+    if (pressed) break;
+    assert.ok(attempt < 10, 'o botão Abrir no quadro não ficou na matéria');
+  }
   await page.waitForSelector('#free-bar:not([hidden])');
   await pollUntil(() => tab.getAttribute('aria-selected'), value => value === 'true', {what: 'selecionar a aba de novo'});
   assert.equal(desk().free.activeId, session, 'reabre na sessão onde a peça já está');

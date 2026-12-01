@@ -24,6 +24,10 @@ export function createActivityFrame(ctx) {
     ctl.lastState = ctl.pendingState;
     ctl.pendingState = undefined;
     ctl.lastStateAt = ctx.now();
+    /* #334: o estado coalescido ainda não estava marcado para salvar (quem marca
+       é o timer que acabou de ser cancelado). Sem isto, o flush do "Abrir no
+       quadro" aplicava o passo 10 e voltava sem gravar, e o Quadro lia o 9. */
+    ctl.dirty = true;
   }
   function stateForMount(ctl) {
     return ctl.lastState !== null && ctl.lastState !== undefined ? ctl.lastState : ctl.restoreState;
