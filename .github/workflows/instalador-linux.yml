@@ -20,8 +20,8 @@ jobs:
       run:
         working-directory: desk
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.19.0'
           cache: npm
@@ -42,7 +42,7 @@ jobs:
         run: xvfb-run -a bash scripts/appimage-smoke.sh "$RUNNER_TEMP"/appimage/Summa-*.AppImage
       - name: SHA-256
         run: sha256sum "$RUNNER_TEMP"/appimage/Summa-*.AppImage
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: appimage-linux
           path: ${{ runner.temp }}/appimage/Summa-*.AppImage
