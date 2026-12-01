@@ -124,6 +124,10 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  assert.equal(await page.locator('#settings-dialog button[value="cancel"]').last().isVisible(),true,'rodapé com Cancelar');
 
  /* ---- 2. Inventário: nenhum campo sumiu e cada um mora na seção dita ---- */
+ /* #336: o seletor de provedor só nasce quando a lista do OpenCode responde
+    (opencode-providers.mjs, `repaint` depois de `opencodeProviders()`); com a
+    máquina carregada a consulta chegava antes e lia null. */
+ await page.waitForSelector('#cfg-opencode-provider-select',{state:'attached'});
  for(const [section,selectors] of Object.entries(INVENTORY)){
   for(const selector of selectors){
    const where=await page.evaluate(sel=>document.querySelector(sel)?.closest('[data-sec]')?.dataset.sec??null,selector);
