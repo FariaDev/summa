@@ -459,6 +459,11 @@ await withArtifacts('free-study-ui',async ctx=>{
  await layoutStable(page,'main');
  await page.evaluate(()=>window.__applyWorkspace(window.__freePayload({state:{},workspace:{title:'Sessão sintética'}})));
  await page.waitForFunction(()=>!document.querySelector('#free-bar').hidden);
+ /* Vazio: Abrir PDF e PDF pelo tutor moram no centro, e a barra não os repete. */
+ const emptyBar=await page.evaluate(()=>['#free-open-pdf','#free-tutor-pdf','#free-empty-open','#free-empty-tutor'].map(sel=>getComputedStyle(document.querySelector(sel)).display!=='none'));
+ assert.deepEqual(emptyBar,[false,false,true,true],'vazio: as ações ficam só no centro');
+ await page.evaluate(pdf=>window.__applyWorkspace(window.__freePayload({state:{},workspace:{title:'Sessão sintética',materials:[{id:'m1',name:'sessao-sintetica.pdf',path:pdf,kind:'pdf'}]}})),pdfPath);
+ await page.waitForFunction(()=>!document.querySelector('#references').classList.contains('free-empty'));
  const barFit=await page.evaluate(()=>{
   const rect=document.querySelector('#free-bar').getBoundingClientRect();
   return {top:rect.top,bottom:rect.bottom,left:rect.left,right:rect.right};
@@ -484,6 +489,8 @@ await withArtifacts('free-study-ui',async ctx=>{
  assert.equal(barView.menuHidden,true,'o menu não abre sozinho');
  assert.deepEqual(barView.items,[false,false,false],'Montar PDF, Adicionar à matéria e Criar matéria saem da barra');
  assert.ok(barView.over<=1,`900×650: a barra não estoura (${barView.over}px)`);
+ await page.evaluate(()=>window.__applyWorkspace(window.__freePayload({state:{},workspace:{title:'Sessão sintética'}})));
+ await page.waitForFunction(()=>document.querySelector('#references').classList.contains('free-empty'));
  await page.locator('#free-more').click();
  await page.locator('#free-more-pop').waitFor({state:'visible'});
  assert.equal(await page.locator('#free-more').getAttribute('aria-expanded'),'true');
@@ -516,7 +523,7 @@ await withArtifacts('free-study-ui',async ctx=>{
  await page.waitForFunction(()=>!document.querySelector('#free-tutor-pdf').disabled);
  assert.doesNotMatch(await page.locator('#free-tutor-pdf').getAttribute('title'),/não cria PDF/,'o OpenCode habilita o PDF do tutor sem a dica antiga');
  assert.equal(await page.locator('#free-empty-tutor').isDisabled(),false,'o vazio da Livre também fica habilitado');
- await freeMenuClick(page,'#free-tutor-pdf');
+ await page.locator('#free-empty-tutor').click();
  await page.waitForSelector('#tutor-pdf-dialog[open]');
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#tutor-pdf-dialog').open);

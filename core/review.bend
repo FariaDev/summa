@@ -220,8 +220,9 @@ def countText(+n: Nat) -> String:
   M.msg1("review.count", "count", Nat.show(n))
 
 # A contagem da barra. Com a agenda carregada: "3 para hoje · 7 no caderno",
-# "Nada para hoje · 7 no caderno" ou "0 itens". Sem a agenda (host sem ela, ou
-# ainda carregando) sobra só o total: "1 item" / "N itens".
+# "Nada para hoje · 7 no caderno" ou nada (caderno vazio: a aba já diz 0 e o
+# vazio diz "Nada guardado ainda", então "0 itens" só repetia). Sem a agenda
+# (host sem ela, ou ainda carregando) sobra só o total: "1 item" / "N itens".
 def countLine.none(+total: Nat) -> String:
   M.msg1("review.countLine.none", "total", Nat.show(total))
 
@@ -235,7 +236,7 @@ def countLine.some(+due: Nat, +total: Nat, +noDue: Bool) -> String:
 def countLine.known(+due: Nat, +total: Nat, +empty: Bool) -> String:
   match empty:
     case True{}:
-      countText(0n)
+      ""
     case False{}:
       countLine.some(due, total, Nat.is_eq(due, 0n))
 

@@ -224,7 +224,7 @@ if(only('caderno')){
    await page.waitForSelector('.review-empty');
    assert.equal(await page.locator('.review-item').count(),0);
    assert.equal((await page.locator('.review-empty-title').textContent()).trim(),'Nada guardado ainda');
-   assert.equal((await page.locator('.review-count').textContent()).trim(),'0 itens');
+   assert.equal((await page.locator('.review-count').textContent()).trim(),'','caderno vazio: a aba já diz 0');
    assert.deepEqual(itemsOf(),[]);
   });
 

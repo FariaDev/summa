@@ -25,7 +25,7 @@ await withArtifacts('tutor-pdf-ui',async ctx=>{
  await page.locator('#sidechat-toggle').click();await page.waitForSelector('#sidechat:not([hidden])');
  assert.ok(await page.locator('#sidechat').isVisible());await page.locator('#sidechat-close').click();
  await page.locator('#prompt').fill('Rascunho preservado');
- await page.locator('#free-tutor-pdf').click();await page.locator('#tutor-pdf-request').fill('Um resumo de Pitágoras com exemplo resolvido e exercícios.');
+ await page.locator('#free-empty-tutor').click();await page.locator('#tutor-pdf-request').fill('Um resumo de Pitágoras com exemplo resolvido e exercícios.');
  await shot('02-pedido');
  const margins=async selector=>page.locator(selector).evaluate(async dialog=>{
   await Promise.all(dialog.getAnimations().map(animation=>animation.finished.catch(()=>{})));

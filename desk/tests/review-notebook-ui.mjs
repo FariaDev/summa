@@ -72,7 +72,7 @@ await withArtifacts('review-notebook',async ctx=>{
    assert.equal((await page.locator('#review-bar h2').textContent()).trim(),'Caderno de revisão',`${tag}: título`);
    assert.equal(m.course.width>0,true,`${tag}: a matéria aparece na barra`);
    assert.equal((await page.locator('.review-course').textContent()).trim(),'Cálculo I');
-   assert.equal((await page.locator('.review-count').textContent()).trim(),'0 itens',`${tag}: contagem`);
+   assert.equal((await page.locator('.review-count').textContent()).trim(),'',`${tag}: caderno vazio não repete a contagem da aba`);
    assert.ok(near(m.close.width,28,0.6)&&near(m.close.height,28,0.6),`${tag}: × de 28px (${m.close.width}×${m.close.height})`);
    assert.equal(await page.locator('.review-close').getAttribute('aria-label'),'Fechar o caderno');
    assert.equal(m.emptyTitle.font,'22px',`${tag}: título do vazio em 22px`);

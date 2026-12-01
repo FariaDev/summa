@@ -275,7 +275,7 @@ law review_count_line_none_due:
   {N.countLine(0n, 7n, True{}) == M.msg1("review.countLine.none", "total", "7") : String}
 
 law review_count_line_empty:
-  {N.countLine(0n, 0n, True{}) == M.msg1("review.count", "count", "0") : String}
+  {N.countLine(0n, 0n, True{}) == "" : String}
 
 law review_count_line_unknown:
   {N.countLine(0n, 5n, False{}) == M.msg1("review.count", "count", "5") : String}

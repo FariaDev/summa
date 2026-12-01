@@ -88,6 +88,9 @@
  gap:var(--space-5);text-align:center;padding:var(--space-5);overflow:auto;
 }
 #references.free-empty #free-empty{display:flex}
+/* O vazio já oferece Abrir PDF e PDF pelo tutor no centro; a barra não repete.
+   Com o chat de suporte o centro some, e a barra volta a ser o caminho. */
+#references.free-empty:not(.support-chat) #free-bar :is(#free-open-pdf,#free-tutor-pdf){display:none}
 #references.free-empty #pdf-grid{display:none}
 #references.free-empty.support-chat #pdf-grid{display:flex;flex:1;min-height:0}
 #references.free-empty.support-chat #pdf-grid>.pdf-panel,#references.free-empty.support-chat .pdf-divider{display:none}

@@ -919,7 +919,7 @@ function $countLine_some(_due_0, _total_0, _noDue_0) {
 }
 function $countLine_known(_due_0, _total_0, _empty_0) {
   if (_empty_0) {
-    return $countText(0);
+    return "";
   } else {
     return $countLine_some(_due_0, _total_0, $$Nat_is_eq(_due_0, 0));
   }
