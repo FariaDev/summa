@@ -11,7 +11,7 @@ import {canonical, canonicalFields} from '../src/extensions/tool-fields.mjs';
 import {PLOT_PARABOLA as PARABOLA_BODY, TRIANGLE_SVG as TRIANGLE_BODY} from './figures-fixtures.mjs';
 const require = createRequire(import.meta.url);
 const {createActivityBridge} = require('../activity-bridge.cjs');
-const {createFigurePreview, cleanRequest, cleanWidth, allowedFile} = require('../figure-preview.cjs');
+const {createFigurePreview, trackLoadStages, DEFAULT_LOAD_MS, cleanRequest, cleanWidth, allowedFile} = require('../figure-preview.cjs');
 const {createFigureTool, FIGURE_TOOL_NAME} = require('../src/agents/figure-tool.cjs');
 
 const SHOT = {mimeType: 'image/png', data: 'iVBOR', width: 560, height: 300};
@@ -154,6 +154,28 @@ test('host: captura com UnknownVizError tenta de novo; erro de outra espécie so
   other.webContents.capturePage = async () => { throw Error('falha permanente'); };
   const failing = createFigurePreview({createWindow: () => other});
   await assert.rejects(failing.preview({kind: 'plot', source: PARABOLA_BODY}), /falha permanente/);
+});
+
+test('host: prazo da carga diz em que etapa a página parou (#287)', async () => {
+  const win = createFakeFigureWindow();
+  const listeners = {};
+  win.webContents.on = (stage, listener) => { listeners[stage] = listener; };
+  win.loadFile = () => { listeners['did-start-loading'](); return new Promise(() => {}); };
+  const {preview} = createFigurePreview({createWindow: () => win, loadMs: 30});
+  await assert.rejects(preview({kind: 'plot', source: PARABOLA_BODY}),
+    /não carregou em 30 ms \(etapas: did-start-loading \d+ ms; sem dom-ready\)/);
+  assert.equal(win.destroyed, true, 'a janela presa é destruída');
+  assert.ok(DEFAULT_LOAD_MS >= 30000, `o prazo padrão cobre os 8,9 s vistos num macOS que passou (recebi ${DEFAULT_LOAD_MS})`);
+});
+
+test('trackLoadStages: etapas em ordem com o tempo; dom-ready visto não vira aviso', () => {
+  const listeners = {};
+  let clock = 1000;
+  const stages = trackLoadStages({on: (stage, listener) => { listeners[stage] = listener; }}, () => clock);
+  clock = 1039; listeners['did-start-loading']();
+  clock = 1200; listeners['dom-ready']();
+  assert.equal(stages.describe(), 'did-start-loading 39 ms; dom-ready 200 ms');
+  assert.equal(trackLoadStages({}).describe(), 'sem dom-ready', 'janela sem eventos só diz o que faltou');
 });
 
 test('host: pedido inválido falha sem abrir janela, e uma falha não trava a fila', async () => {

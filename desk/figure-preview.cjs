@@ -23,6 +23,35 @@ const KINDS = ['plot', 'svg'];
 const MAX_SOURCE_CHARS = 8000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/* #287: no macOS da CI a janela escondida chegou a levar 8,9 s até o DOM num
+   rastro que PASSOU (90% dos 10 s de antes); a demora é antes do DOM, na
+   subida do renderer. 30 s dá folga sem prender o tutor: a ponte não tem prazo
+   menor que esse para `/figure`. */
+const DEFAULT_LOAD_MS = 30000;
+const LOAD_STAGES = ['did-start-loading', 'dom-ready', 'did-finish-load', 'did-fail-load', 'render-process-gone'];
+
+/**
+ * Anota em que ms cada etapa da carga aconteceu, para o erro de prazo dizer
+ * onde a página parou (#287 pede a navegação que falha, não só o tempo).
+ * @param {{on?: Function}} contents webContents da janela
+ * @param {() => number} [now]
+ * @returns {{describe: () => string}}
+ * @example trackLoadStages(win.webContents).describe() // 'did-start-loading 39 ms; sem dom-ready'
+ */
+function trackLoadStages(contents, now = Date.now) {
+  const started = now();
+  /** @type {Array<[string, number]>} */
+  const seen = [];
+  if (typeof contents?.on === 'function') {
+    for (const stage of LOAD_STAGES) contents.on(stage, () => seen.push([stage, now() - started]));
+  }
+  const describe = () => {
+    const parts = seen.map(([stage, ms]) => `${stage} ${ms} ms`);
+    if (!seen.some(([stage]) => stage === 'dom-ready')) parts.push('sem dom-ready');
+    return parts.join('; ');
+  };
+  return {describe};
+}
 /* O compositor do Chromium pode não ter uma superfície pronta para copiar
    quando a janela escondida acabou de mudar de tamanho; sob carga ele devolve
    `UnknownVizError` em vez do PNG. A captura é idempotente, então tentar de
@@ -102,7 +131,7 @@ function cleanRequest(raw) {
  * @returns {{preview: (raw: unknown) => Promise<Record<string, any>>}}
  * @example const {preview} = createFigurePreview({createWindow}); const {screenshot} = await preview({kind: 'plot', source: 'funcao: x^2'});
  */
-function createFigurePreview({createWindow = (size) => createFigureWindow(require('electron'), size), loadMs = 10000} = {}) {
+function createFigurePreview({createWindow = (size) => createFigureWindow(require('electron'), size), loadMs = DEFAULT_LOAD_MS} = {}) {
   let chain = Promise.resolve();
   const serial = (job) => {
     const run = chain.then(job, job);
@@ -112,8 +141,9 @@ function createFigurePreview({createWindow = (size) => createFigureWindow(requir
 
   async function draw(request) {
     const win = createWindow({width: request.width});
+    const stages = trackLoadStages(win.webContents);
     try {
-      await Promise.race([win.loadFile(FIGURE_HTML), sleep(loadMs).then(() => { throw new Error(`a página da figura não carregou em ${loadMs} ms`); })]);
+      await Promise.race([win.loadFile(FIGURE_HTML), sleep(loadMs).then(() => { throw new Error(`a página da figura não carregou em ${loadMs} ms (etapas: ${stages.describe()})`); })]);
       /* `loadFile` resolve no load da página, mas o módulo pode ainda não ter
          publicado `window.mesaFigure`: espera o contrato antes de chamar. */
       const ready = await win.webContents.executeJavaScript(`new Promise((resolve) => { const started = Date.now(); const tick = () => { if (window.mesaFigure) resolve(true); else if (Date.now() - started > ${loadMs}) resolve(false); else setTimeout(tick, 20); }; tick(); })`);
@@ -139,4 +169,4 @@ function createFigurePreview({createWindow = (size) => createFigureWindow(requir
   return {preview: (raw) => /** @type {Promise<Record<string, any>>} */ (/** @type {unknown} */ (serial(() => draw(cleanRequest(raw)))))};
 }
 
-module.exports = {createFigurePreview, cleanRequest, cleanWidth, lockFigureSession, allowedFile, captureWithRetry};
+module.exports = {createFigurePreview, trackLoadStages, DEFAULT_LOAD_MS, cleanRequest, cleanWidth, lockFigureSession, allowedFile, captureWithRetry};
