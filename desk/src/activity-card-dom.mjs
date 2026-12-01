@@ -175,10 +175,13 @@ export function createActivityCardDom(ctx) {
       updateButtons();
     });
     boardBtn?.addEventListener('click', async () => {
-      /* O host lê o passo da matéria no disco: o save pendente vai antes (#228). */
-      await settleActivityState(ctl, ctx.flushState);
+      /* O host lê o passo da matéria no disco: o save pendente vai antes (#228).
+         Se ele não assentar no prazo (disco ou fila lentos), o estado do card
+         vai junto, para o Quadro não abrir num passo velho. */
+      const settled = await settleActivityState(ctl, ctx.flushState);
+      const pendingState = !settled && ctl.lastState != null ? {values: ctl.lastState, attempt: ctl.lastAttempt ?? null} : undefined;
       const {openPieceInQuadro} = await import('./study/quadro/quadro-open.mjs');
-      await openPieceInQuadro(item.id);
+      await openPieceInQuadro(item.id, {pendingState});
     });
     expandBtn.addEventListener('click', () => setFullscreen(ctl, !card.classList.contains('activity-fullscreen')));
     restartBtn.addEventListener('click', () => {
