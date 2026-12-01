@@ -25,9 +25,9 @@ jobs:
       run:
         working-directory: desk
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.19.0'
           cache: npm
@@ -55,7 +55,7 @@ jobs:
       - name: SHA-256 do instalador
         run: shasum -a 256 "${{ runner.temp }}"/instalador/Summa-*.dmg
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: instalador-macos
           path: ${{ runner.temp }}/instalador/Summa-*.dmg

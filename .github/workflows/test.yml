@@ -28,9 +28,9 @@ jobs:
       run:
         working-directory: desk
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.23.5'
           cache: npm
@@ -116,9 +116,9 @@ jobs:
       run:
         working-directory: desk
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.23.5'
           cache: npm
@@ -151,7 +151,7 @@ jobs:
       # qualquer passo que falhe, inclusive o dos motores pesados.
       - name: Capturas da falha
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: capturas-${{ runner.os }}-fatia-${{ matrix.shard }}
           path: desk/tests/artifacts/
@@ -163,15 +163,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.23.5'
 
       - name: Cache da toolchain do Bend
         id: toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.bend

@@ -27,9 +27,9 @@ jobs:
       run:
         working-directory: desk
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22.19.0'
           cache: npm
@@ -64,7 +64,7 @@ jobs:
         shell: pwsh
         run: Get-FileHash "${{ runner.temp }}\instalador\Summa-Setup-*.exe" -Algorithm SHA256 | Format-List Path, Hash
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: instalador-windows
           path: ${{ runner.temp }}/instalador/Summa-Setup-*.exe
