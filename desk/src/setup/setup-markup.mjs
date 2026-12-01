@@ -32,7 +32,7 @@ const SETUP_MARKUP = `
           <span class="setup-label" data-i18n="setup.language.title">Idioma da Mesa</span>
           <div id="setup-language" role="radiogroup" aria-label="Idioma / Language">
             <button type="button" role="radio" data-language="pt-BR" aria-checked="true"><strong>Português</strong><span data-i18n="setup.language.ptNote">do Brasil</span></button>
-            <button type="button" role="radio" data-language="en" aria-checked="false"><strong>English</strong><span data-i18n="setup.language.enNote">dá para trocar depois</span></button>
+            <button type="button" role="radio" data-language="en" aria-checked="false"><strong>English</strong></button>
           </div>
         </div>
         <!-- Cor de acento (#70): vale na hora, como nas Configurações. -->

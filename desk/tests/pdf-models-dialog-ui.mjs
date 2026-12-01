@@ -47,7 +47,7 @@ await withArtifacts('pdf-models-dialog-ui',async ctx=>{
  const shot=async name=>{if(!out)return;await nextFrames(page,4);await page.screenshot({path:path.join(out,name+'.png')});};
 
  /* ---------- o tutor pede a Lista: o diálogo abre nela ---------- */
- await page.locator('#free-tutor-pdf').click();
+ await page.locator('#free-empty-tutor').click();
  await page.locator('#tutor-pdf-request').fill('Uma lista curta de trigonometria.');
  await page.locator('#tutor-pdf-send').click();
  await page.waitForFunction(()=>document.querySelector('#free-pdf-dialog').open&&!window.__mesaState.busy,undefined,{timeout:30000});
