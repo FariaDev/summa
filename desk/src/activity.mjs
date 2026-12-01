@@ -19,7 +19,8 @@
  *
  * Garantias desta camada:
  *   - carga de histórico é preguiçosa: sem evento ao vivo, o card abre com
- *     pôster + alternativa e só monta o iframe quando o aluno pede;
+ *     pôster + alternativa e só monta o iframe quando o aluno pede (o que ele
+ *     deixou aberto volta aberto numa recarga, `activity-reopen.mjs`);
  *   - iframe `sandbox="allow-scripts"` com origem `mesa-activity:`; mensagens
  *     validadas por `event.source`, origem opaca e identidade id/version/hash;
  *   - ampliar só muda o CSS do MESMO iframe (sem reparenting, o contexto não
@@ -42,6 +43,8 @@ import {READY_TIMEOUT_MS} from './activity-messages.mjs';
 import {createActivityCardDom} from './activity-card-dom.mjs';
 import {createActivityFrame} from './activity-frame.mjs';
 import {watchActivityColumn} from './activity-column.mjs';
+import {createCardReopen} from './activity-reopen.mjs';
+import {filledScopeFields} from './activity-scope-fields.mjs';
 /* API pública de sempre: os limites e a URL moram em activity-messages.mjs. */
 export {ACTIVITY_SCHEME, MAX_STATE_BYTES, MAX_ATTEMPT_BYTES, MAX_STATE_ENVELOPE_BYTES, HEIGHT_MIN, HEIGHT_MAX, HEIGHT_RESERVED, READY_TIMEOUT_MS, buildActivityUrl} from './activity-messages.mjs';
 
@@ -64,6 +67,7 @@ export function createActivityHost({
   };
   const listCache = {at: 0, items: []};
   const pendingEvents = new Map();
+  const reopen = createCardReopen();
   let observer = null;
   let themeObserver = null;
   let unsubscribe = null;
@@ -108,21 +112,12 @@ export function createActivityHost({
       try {
         const local = getScope();
         if (local && typeof local === 'object' && typeof local.conversationId === 'string') {
-          scope = scope && scope.conversationId === local.conversationId ? {...scope, ...nonEmpty(local)} : {...local};
+          scope = scope && scope.conversationId === local.conversationId ? {...scope, ...filledScopeFields(local)} : {...local};
         }
       } catch { /* mantém o escopo do host */ }
     }
     if (scope && typeof scope.conversationId === 'string') host.scope = scope;
   }
-
-  const nonEmpty = (value) => {
-    const clean = {};
-    for (const [key, item] of Object.entries(value || {})) {
-      if (item === undefined || item === null || item === '') continue;
-      clean[key] = item;
-    }
-    return clean;
-  };
 
   const desk = api || (typeof window !== 'undefined' ? window.desk : null) || {};
   const composerElement = () => (typeof composer === 'function' ? composer() : composer);
@@ -294,9 +289,9 @@ export function createActivityHost({
     if (resolvedItem.pieceCallId) {
       const old = host.cards.get(toolCallId);
       if (old && old.item.version !== resolvedItem.version) stopFrame(old);
-      return renderCard(slot, {...resolvedItem, toolCallId}, spec, saved, {live: !!slot.dataset.quadroPiece, stopped: blockedLive});
+      return reopen.apply(renderCard(slot, {...resolvedItem, toolCallId}, spec, saved, {live: !!slot.dataset.quadroPiece, stopped: blockedLive}), intersection ? null : mount);
     }
-    return renderCard(slot, resolvedItem, spec, saved, {live: isLive, stopped: blockedLive});
+    return reopen.apply(renderCard(slot, resolvedItem, spec, saved, {live: isLive, stopped: blockedLive}), intersection ? null : mount);
   }
 
   function handleActivityEvent(event) {
@@ -312,7 +307,7 @@ export function createActivityHost({
           const previous = host.scope || {};
           host.scope = previous.conversationId && previous.conversationId !== fresh.conversationId
             ? {...fresh}
-            : {...previous, ...nonEmpty(fresh)};
+            : {...previous, ...filledScopeFields(fresh)};
         }
       } catch { /* mantém o escopo anterior */ }
     }
@@ -353,6 +348,7 @@ export function createActivityHost({
       if (slot) hydrateSlot(slot);
     };
     const onHistoryEvent = () => {
+      reopen.remember(host.cards.values());
       host.epoch += 1;
       listCache.at = 0;
       listCache.items = [];
