@@ -173,3 +173,16 @@ export function bucketSeries(series) {
   if (current) buckets.push(current);
   return {mode, buckets};
 }
+
+/**
+ * Total do gráfico em minutos, arredondado uma vez sobre os segundos de todos
+ * os grupos. Somar os minutos já arredondados de cada grupo dava 6 min para
+ * 30 s num mês e 270 s no outro, e o leitor de tela desmentia a manchete (#335).
+ * @param {ChartBucket[]} buckets
+ * @returns {number}
+ * @example chartTotalMinutes(bucketSeries(series).buckets) // 5
+ */
+export function chartTotalMinutes(buckets) {
+  const seconds = (Array.isArray(buckets) ? buckets : []).reduce((sum, bucket) => sum + numberOrZero(bucket.seconds), 0);
+  return Math.round(seconds / 60);
+}

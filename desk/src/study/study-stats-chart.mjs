@@ -5,7 +5,7 @@
    mesmo grupo, para o tooltip e o leitor de tela contarem a mesma história. */
 import statsCore from '../generated/studystats.core.js';
 import {t, text, formatDate} from '../ui-text.mjs';
-import {bucketSeries} from './study-stats-range.mjs';
+import {bucketSeries, chartTotalMinutes} from './study-stats-range.mjs';
 import {wholeNat} from '../bend-nat.mjs';
 
 /**
@@ -16,7 +16,7 @@ import {wholeNat} from '../bend-nat.mjs';
 export function renderChart(bars, series) {
   const {mode, buckets} = bucketSeries(series);
   const max = buckets.reduce((peak, bucket) => Math.max(peak, Number(bucket.minutes) || 0), 0);
-  const total = buckets.reduce((sum, bucket) => sum + (Number(bucket.minutes) || 0), 0);
+  const total = chartTotalMinutes(buckets);
   bars.replaceChildren();
   /* Sem barras o gráfico vira uma linha quieta (G1): o vão de 150 px parecia
      área não carregada. */
