@@ -50,6 +50,10 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
       document.getElementById('messages').append(slot);
     }, toolCallId);
     const card = cardFor(spec);
+    /* #338: com o foco no quadro, o Escape anterior sai da tela cheia por
+       mensagem (activity-page-script.cjs); clicar antes dela chegar acertava o
+       lugar de antes do layout mudar e o cartão ficava fechado. */
+    await page.waitForFunction(() => !document.querySelector('.activity-card.activity-fullscreen'));
     await card.locator('[data-act="open"]').click();
     await card.locator('.activity-iframe').waitFor();
     await card.locator('.activity-stage').hover();
