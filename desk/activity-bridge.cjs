@@ -190,13 +190,14 @@ function pickPayload(raw) {
  *   notebookPage?: ((raw: {caminho?: unknown, pagina?: unknown}) => Promise<object>) | null, bookPage?: ((id: string, raw: {pagina?: unknown}) => Promise<object>) | null,
  *   searchMaterial?: ((scope: object, raw: {consulta?: unknown, limite?: unknown}) => Promise<object>) | null,
  *   materialList?: ((scope: object) => Promise<object>) | null,
+ *   progressSummary?: ((scope: object) => Promise<object>|object) | null,
  *   reviewProposal?: ((scope: object, raw: object, options: {signal?: AbortSignal}) => Promise<object>) | null,
  *   card?: ((scope: object, raw: object, caller: {engine?: string}) => Promise<object>|object) | null, engine?: string, maxBodyBytes?: number,
  *   tutorText?: (raw: string) => string}} [options]
  *   `tutorText` põe a mensagem marcada no idioma do tutor: a resposta vai ao
  *   modelo, que não lê a marca U+E000 (#43 fase 3).
  */
-function createActivityBridge({publish, preview = null, publishPreview = null, viewPiece = null, figure = null, pdfPage = null, notebookPage = null, bookPage = null, searchMaterial = null, materialList = null, reviewProposal = null, card = null, engine = 'opencode', maxBodyBytes = MAX_BODY_BYTES, tutorText = (raw) => raw} = {}) {
+function createActivityBridge({publish, preview = null, publishPreview = null, viewPiece = null, figure = null, pdfPage = null, notebookPage = null, bookPage = null, searchMaterial = null, materialList = null, progressSummary = null, reviewProposal = null, card = null, engine = 'opencode', maxBodyBytes = MAX_BODY_BYTES, tutorText = (raw) => raw} = {}) {
   if (typeof publish !== 'function') throw new Error(invalidValue('publish', publish, 'function'));
   const grants = new Map();
   let port = 0;
@@ -225,6 +226,8 @@ function createActivityBridge({publish, preview = null, publishPreview = null, v
             : req.url === '/search' && typeof searchMaterial === 'function' ? 'search'
               /* `/materials`: os PDFs da matéria/Livre, com o caminho canônico. */
               : req.url === '/materials' && typeof materialList === 'function' ? 'materials'
+                /* `/progress`: contagens do Caderno que o app calcula; só leitura. */
+                : req.url === '/progress' && typeof progressSummary === 'function' ? 'progress'
                 /* `/review-proposal`: o tutor propõe um card; quem grava é o aluno. */
                 : req.url === '/review-proposal' && typeof reviewProposal === 'function' ? 'review-proposal'
                   : req.url === '/card' && typeof card === 'function' ? 'card' : req.url === '/book-page' && bookPage ? 'book-page' : '';
@@ -301,6 +304,7 @@ function createActivityBridge({publish, preview = null, publishPreview = null, v
         return;
       }
       if (route === 'materials') return void reply(res, 200, {listed: true, ...(await materialList({...grant.scope}))});
+      if (route === 'progress' && progressSummary) return void reply(res, 200, {progress: true, ...(await progressSummary({...grant.scope}))});
       if (route === 'ver-peca' && typeof viewPiece === 'function') {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ActivityStoreError('BAD_INPUT', message('err.bridge.badPayload', {what: 'ver-peca', received: describeReceived(raw)}));
         return void reply(res, 200, {viewed: true, ...(await viewPiece({...grant.scope}, raw))});

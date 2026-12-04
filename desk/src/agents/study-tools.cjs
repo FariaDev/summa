@@ -2,8 +2,8 @@
 'use strict';
 
 // One native MCP server keeps every study tool under the existing mesa name.
-/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewPiece?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readBook?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
-async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewPiece,viewFigure,geogebra,readPdf,readBook,readNotebook,searchMaterial,proposeReview,listMaterials,suggestNote,showCard,tutorLanguage}={}) {
+/** @param {{createMaterial?: any, createActivity?: any, previewActivity?: any, viewPiece?: any, viewFigure?: any, geogebra?: any, readPdf?: any, readBook?: any, readNotebook?: any, searchMaterial?: any, proposeReview?: any, listMaterials?: any, viewProgress?: any, suggestNote?: any, showCard?: any, tutorLanguage?: any}} [options] */
+async function createStudyToolsServer({createMaterial,createActivity,previewActivity,viewPiece,viewFigure,geogebra,readPdf,readBook,readNotebook,searchMaterial,proposeReview,listMaterials,viewProgress,suggestNote,showCard,tutorLanguage}={}) {
  const {createSdkMcpServer}=await import('@anthropic-ai/claude-agent-sdk');
  /* As fábricas não dependem uma da outra, mas carregam em série: em paralelo,
     ESM e CJS na mesma rodada davam ERR_REQUIRE_ESM_RACE_CONDITION no Node 24
@@ -33,6 +33,8 @@ async function createStudyToolsServer({createMaterial,createActivity,previewActi
  if(typeof proposeReview==='function')tools.push(await require('./review-tool.cjs').createReviewTool(proposeReview,{language:tutorLanguage}));
  /* Lista os PDFs da sessão; o host recorta a biblioteca. */
  if(typeof listMaterials==='function')tools.push(await require('./materials-tool.cjs').createMaterialsTool(listMaterials,{language:tutorLanguage}));
+ /* Progresso: só contagens do Caderno que o app calcula; a sessão principal passa o callback. */
+ if(typeof viewProgress==='function')tools.push(await require('./progress-tool.cjs').createProgressTool(viewProgress,{language:tutorLanguage}));
  /* Nota sugerida em `Notas/` (#91/#139): só a sessão principal passa o callback. */
  if(typeof suggestNote==='function')tools.push(await require('./note-tool.cjs').createNoteTool(suggestNote,{language:tutorLanguage}));
  /* Cartões `quiz`/`perguntar` (#92): o host registra e a ferramenta volta. */

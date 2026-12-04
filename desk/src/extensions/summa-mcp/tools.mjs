@@ -31,6 +31,8 @@ import {calculateValue} from '../mesa-calc/client.mjs';
 import {CALC_DESCRIPTION, CALC_FIELDS, calcText} from '../mesa-calc/guide.mjs';
 import {listMaterials} from '../mesa-materials/client.mjs';
 import {MATERIALS_DESCRIPTION, MATERIALS_FIELDS, materialsText} from '../mesa-materials/guide.mjs';
+import {viewProgress} from '../mesa-progresso/client.mjs';
+import {PROGRESS_DESCRIPTION, PROGRESS_FIELDS, progressText} from '../mesa-progresso/guide.mjs';
 import {suggestNote} from '../mesa-notes/client.mjs';
 import {NOTES_DESCRIPTION, NOTES_FIELDS, noteText} from '../mesa-notes/guide.mjs';
 import {createTutorPdf} from '../tutor-pdf/client.mjs';
@@ -237,6 +239,27 @@ export function materialsTool({grant, list = listMaterials}) {
 }
 
 /**
+ * `ver_progresso`: contagens do Caderno que o app calcula (só leitura).
+ * @param {{grant: {url: string, token: string}, view?: typeof viewProgress}} options
+ * @returns {McpTool}
+ * @example progressTool({grant: {url: 'http://127.0.0.1:5000/activity', token}}).name // 'ver_progresso'
+ */
+export function progressTool({grant, view = viewProgress}) {
+  return {
+    name: 'ver_progresso',
+    description: PROGRESS_DESCRIPTION,
+    inputSchema: jsonSchemaOf(PROGRESS_FIELDS),
+    async call() {
+      try {
+        return text(progressText(await view(grant)));
+      } catch (error) {
+        return text(String(error?.message || error), {isError: true});
+      }
+    },
+  };
+}
+
+/**
  * `criar_pdf`: prepara o PDF no diálogo de revisão pela ponte de material.
  * O texto, os campos e o resultado são os MESMOS do Pi e do Claude.
  * @param {{grant: {url: string, token: string}, create?: typeof createTutorPdf, language?: string}} options
@@ -363,7 +386,7 @@ export function mesaTools(env) {
   if (cardOk) tools.push(quizTool({grant: cardGrant}), askTool({grant: cardGrant}));
   const bridgeFile = String(env.LEARNING_DESK_GGB_BRIDGE || '').trim();
   if (bridgeFile) tools.push(geogebraTool({bridgeFile, language: env.LEARNING_DESK_TUTOR_LANGUAGE}));
-  if (grantOk) tools.push(...activityTools({grant}), figureTool({grant}), reviewTool({grant}), pdfTool({grant, language: env.LEARNING_DESK_TUTOR_LANGUAGE}), searchTool({grant}), materialsTool({grant}), notebookBridgeTool({grant, language: env.LEARNING_DESK_TUTOR_LANGUAGE}));
+  if (grantOk) tools.push(...activityTools({grant}), figureTool({grant}), reviewTool({grant}), pdfTool({grant, language: env.LEARNING_DESK_TUTOR_LANGUAGE}), searchTool({grant}), materialsTool({grant}), progressTool({grant}), notebookBridgeTool({grant, language: env.LEARNING_DESK_TUTOR_LANGUAGE}));
   if (materialOk) tools.push(materialPdfTool({grant: materialGrant, language: env.LEARNING_DESK_TUTOR_LANGUAGE}), noteTool({grant: materialGrant}));
   return tools;
 }
