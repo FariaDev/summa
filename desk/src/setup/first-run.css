@@ -261,3 +261,24 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-tool-check .icon{width:14px;height:14px}
 .setup-tools button[aria-checked="true"]{border-color:var(--accent-paper);background:var(--tint,var(--hover))}
 .setup-tools button[aria-checked="true"] .setup-tool-check{opacity:1}
+
+/* Mesa afinada (carbon-r3, A): com a janela larga, os passos viram uma coluna
+   à esquerda, o passo fica sem moldura no meio e a cena vai para a direita.
+   O passo atual é o número cheio no acento; os feitos ganham tinta forte.
+   Abaixo de 1100px vale o arranjo de cima (cena em faixa e passos em linha). */
+@media (min-width:1101px){
+ .setup-stage{gap:48px}
+ .setup-scene-column{order:2;--scene-w:clamp(200px,calc(100vw - 1040px),420px)}
+ .setup-card{
+  width:880px;flex:0 1 880px;min-width:0;display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:40px;
+  padding:8px 0 0;border-color:transparent;background:transparent;
+ }
+ .setup-trail{grid-column:1;grid-row:1 / span 2;flex-direction:column;flex-wrap:nowrap;align-self:start;gap:10px;margin:6px 0 0}
+ .setup-trail li{height:28px;padding:0;gap:12px;font-size:var(--fs-md)}
+ .setup-trail li[data-status="current"]{background:transparent;color:var(--fg-strong);font-weight:600}
+ .setup-trail-mark{width:22px;height:22px;border:1px solid var(--border-strong);background:transparent;font-size:var(--fs-xs)}
+ .setup-trail li[data-status="current"] .setup-trail-mark{border-color:var(--accent-fill);background:var(--accent-fill);color:var(--accent-fg)}
+ .setup-trail li[data-status="done"] .setup-trail-mark{border-color:var(--accent-paper)}
+ .setup-card>.setup-step{grid-column:2;grid-row:1}
+ .setup-card>.setup-foot{grid-column:2;grid-row:2}
+}
