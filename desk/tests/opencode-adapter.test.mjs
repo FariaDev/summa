@@ -633,6 +633,45 @@ test('steer aceito NÃO abre outro turno: a resposta interrompida não duplica (
     'o turno principal liquida a entrega principal, não o steer');
 });
 
+test('"Enviar agora" não espera a resposta em voo: interrupt com retomada no mesmo turno', async (t) => {
+  /* O 2.2.7 só entrega o steer "antes da próxima chamada do modelo"; numa
+     resposta só de texto, isso era depois do fim dela (revisão do Lucas,
+     2026-12-04). A resposta longa aqui leva 5 s; o steer responde antes. */
+  const serve = await createFakeOpencodeServe({password: PASSWORD, turnDelayMs: 5000});
+  t.after(() => serve.close());
+  const {adapter, events, deliveries} = createHarness(serve);
+  t.after(() => adapter.stop());
+  await adapter.send({id: 'u1', text: 'primeira'});
+  await waitFor(events, (item) => item.type === 'turn_start', 'turno principal');
+  const mainRun = events.find((item) => item.type === 'turn_start').runId;
+  const started = performance.now();
+  await adapter.send({id: 'u2', text: 'mude', delivery: 'steer'});
+  const interrupt = serve.requests.find((item) => item.url.includes('/interrupt'));
+  assert.ok(interrupt && /[?&]resume=true\b/.test(interrupt.url), 'o steer aceito pede interrupt com retomada');
+  await waitFor(events, (item) => item.type === 'turn_end', 'fim do turno');
+  assert.ok(performance.now() - started < 2000, 'a resposta ao steer não esperou a resposta longa');
+  const end = events.find((item) => item.type === 'turn_end');
+  assert.equal(end.cancelled, false, 'o eco do interrupt não fechou o turno como interrompido');
+  assert.equal(events.filter((item) => item.type === 'turn_start').length, 1, 'steer não reabre o turno');
+  assert.ok(events.filter((item) => item.type === 'message_end' || item.type === 'turn_end').every((item) => item.runId === mainRun), 'eventos seguem no MESMO runId');
+  assert.deepEqual(deliveries, [{id: 'u1', status: 'accepted'}, {id: 'u2', status: 'accepted'}, {id: 'u1', status: 'settled'}]);
+});
+
+test('"Enviar agora" sem nada a retomar: o vigia fecha o turno', async () => {
+  const {RESUME_WATCH_MS, watchResume} = require('../src/agents/opencode-steer-now.cjs');
+  assert.ok(RESUME_WATCH_MS >= 2000, 'o vigia dá folga para o provedor responder');
+  const settled = [];
+  const adapter = {client: {}, turn: {id: 'u1'}, resumeWatch: null, settleTurn(end) { settled.push(end); this.turn = null; }};
+  watchResume(adapter, 20);
+  await new Promise((resolve) => setTimeout(resolve, 60)); // espera fixa: o vigia de 20 ms
+  assert.deepEqual(settled, [{cancelled: true}], 'sem retomada, o turno fecha como interrompido');
+  const other = {client: {}, turn: {id: 'u2'}, resumeWatch: null, settleTurn(end) { settled.push(end); }};
+  watchResume(other, 20);
+  other.turn = {id: 'u3'};
+  await new Promise((resolve) => setTimeout(resolve, 60)); // espera fixa: o vigia de 20 ms
+  assert.equal(settled.length, 1, 'um turno novo não é fechado pelo vigia do anterior');
+});
+
 test('erro imediato do provedor chega DEPOIS do turn_start e abre o diário (#89)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD, failTurn: 'free-tier', turnDelayMs: 5});
   t.after(() => serve.close());
