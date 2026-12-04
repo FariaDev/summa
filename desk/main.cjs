@@ -361,6 +361,7 @@ const depsAtividadeLivro={
   :openCodeTutor.draft({cwd,systemPrompt}),
 };
 const quizSecaoLivro=require('./src/livros/secao-quiz.cjs').registrarQuizSecao(depsAtividadeLivro);
+const provaCapituloLivro=require('./src/livros/prova-capitulo.cjs').registrarProvaCapitulo(depsAtividadeLivro);
 const exerciciosLivro=registrarExercicios(depsAtividadeLivro);
 const tutorLivro=require('./src/livros/tutor-host.cjs').registrarTutorLivro({
  runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),
@@ -780,7 +781,7 @@ app.on('before-quit',(event)=>{quitting=true;
  studyServices.lifecycle('freeze');
  tutorMaterialBridge.close().catch(()=>{/* encerrando: ponte já fechada */});
  try{sidechatManager?.suspend('encerrando o aplicativo');}catch{/* encerrando: o chat lateral já parou */}
- quizSecaoLivro.close();exerciciosLivro.close();tutorLivro.close();
+ quizSecaoLivro.close();provaCapituloLivro.close();exerciciosLivro.close();tutorLivro.close();
  try{pdfRenderer?.close();}catch{/* encerrando: a janela de render já fechou */}
  /* O rascunho apaga a sessão temporária no `finally`; esperar evita que `openCodeTutor.stop()` derrube o servidor antes (#93). */
  const draft=cancelReviewDraft();

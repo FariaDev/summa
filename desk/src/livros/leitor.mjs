@@ -8,6 +8,7 @@ import {montarPagina} from './leitura-pagina.mjs';
 import {montarTutorLivro} from './tutor-view.mjs';
 import {localDoLivro} from './tutor-contexto.mjs';
 import {montarQuizSecao} from './secao-quiz-view.mjs';
+import {montarProvaCapitulo} from './prova-capitulo-view.mjs';
 import {montarInspetor} from './blocos-view.mjs';
 
 function no(tag,classe='',texto=''){
@@ -50,7 +51,8 @@ function controles(){
  const sumario=no('div','livros-pop livros-sumario'),menu=no('div','livros-pop livros-menu');
  const inverter=texto('button','','livros.inverter');inverter.type='button';
  const blocos=texto('button','livros-ver-blocos','livros.blocos.abrir');
- menu.append(blocos,inverter);
+ const prova=texto('button','livros-prova-abrir','livros.prova.menu');prova.type='button';
+ menu.append(prova,blocos,inverter);
  for(const [gatilho,pop,nome] of [[titulo,sumario,'livros.sumario'],[mais,menu,'livros.opcoes']]){
   pop.hidden=true;pop.setAttribute('role','region');rotular(pop,nome);
   gatilho.setAttribute('aria-expanded','false');
@@ -64,7 +66,7 @@ function controles(){
  const perguntar=texto('button','livros-perguntar','livros.perguntar');perguntar.disabled=true;
  barra.append(revelar,faixa,contagem,perguntar);
  leitor.append(cab,vista,barra,sumario,menu);
- return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,blocos,inverter,vista,barra,revelar,faixa,contagem,perguntar};
+ return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,prova,blocos,inverter,vista,barra,revelar,faixa,contagem,perguntar};
 }
 
 /**
@@ -113,6 +115,8 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   const quiz=montarQuizSecao({id,leitor:c.leitor,signal,atualizar:barra,
    avancar:()=>{quiz.fechar();c.vista.focus();revelar();},
    review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
+  const prova=montarProvaCapitulo({id,leitor:c.leitor,signal,atualizar:barra,
+   review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
   function salvar(){
    const ponto=pontoExibido(pagina,passo);
    if(passo>0)leuAte=core.avancar({$:'Ponto',...leuAte},{$:'Ponto',...ponto});
@@ -132,7 +136,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     preenchimento.style.width=100*Math.max(0,Math.min(1,(vistos-s.inicio)/s.total))+'%';
     segmento.append(preenchimento);return segmento;
    }));
-   c.revelar.disabled=quiz.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pronto());
+   c.revelar.disabled=quiz.aberto()||prova.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pronto());
    c.perguntar.disabled=!passo||indice.paginasRespostas.includes(pagina);
   }
   function pintar(){
@@ -152,6 +156,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   async function navegar(destino,guardar=true){
    if(inspetor||destino<1||destino>indice.paginas)return;
    if(quiz.aberto())quiz.fechar();
+   if(prova.aberto())prova.fechar();
    const vez=++geracao;
    carregando?.render.cancel();
    c.vista.setAttribute('aria-busy','true');
@@ -197,7 +202,17 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    if(visto<=passo)return;
    passo=visto;folha.pintar(passo,false);salvar();
   }
+  /* A prova é opcional: só fica ao alcance quando o aluno já leu o capítulo até o fim. */
+  function pintarProva(){
+   const capitulo=secoes[atual()]?.capitulo||0;
+   const proximo=secoes.find(s=>s.capitulo>capitulo);
+   const fim=(proximo?.pagina??indice.paginas+1)-1;
+   const lido=capitulo>0&&!core.depois({$:'Ponto',pagina:fim,passo:totais[fim]},{$:'Ponto',...leuAte});
+   c.prova.hidden=!capitulo;c.prova.disabled=!lido||!!inspetor;
+   c.prova.title=lido?'':t('livros.prova.menuDica');
+  }
   function pop(aberto){
+   if(aberto===c.menu)pintarProva();
    c.sumario.hidden=aberto!==c.sumario;c.menu.hidden=aberto!==c.menu;
    c.titulo.setAttribute('aria-expanded',String(!c.sumario.hidden));
    c.mais.setAttribute('aria-expanded',String(!c.menu.hidden));
@@ -219,6 +234,12 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   }
   c.titulo.onclick=()=>{if(!c.sumario.hidden){pop(null);return;}pintarSumario();pop(c.sumario);};
   c.mais.onclick=()=>pop(c.menu.hidden?c.menu:null);
+  c.prova.onclick=()=>{
+   if(c.prova.disabled||inspetor||c.vista.getAttribute('aria-busy')==='true')return;
+   const secao=secoes.find(s=>s.capitulo===secoes[atual()].capitulo&&s.nivel===1&&s.titulo);
+   pop(null);quiz.fechar();
+   void prova.abrir(secoes[atual()].capitulo,secao?.titulo||nome(secoes[atual()]));
+  };
   c.blocos.onclick=()=>{
    if(!folha||inspetor||c.vista.getAttribute('aria-busy')==='true')return;
    pop(null);quiz.fechar();
@@ -248,7 +269,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   c.anterior.onclick=()=>void navegar(pagina-1);c.seguinte.onclick=()=>void navegar(pagina+1);
   c.ativa.onchange=()=>{
    if(c.ativa.checked)marcarVisivel();
-   else quiz.fechar();
+   else{quiz.fechar();prova.fechar();}
    ativa=c.ativa.checked;pintar();marcarVisivel();salvar();
   };
   c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
