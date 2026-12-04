@@ -198,7 +198,7 @@ test('o modo treino do TUTOR.md só liga a pedido do aluno e respeita o "só me 
   const section = tutorTemplate.split('## Modo treino')[1] || '';
   assert.match(section, /Só quando o aluno pedir/);
   assert.match(section, /Uma pergunta por vez/);
-  assert.match(section, /só me diga/);
+  assert.match(section, /Só me diga/);
   /* O resto do contrato continua valendo fora do modo: a entrega imediata a pedido está acima dele. */
   assert.match(tutorTemplate.split('## Modo treino')[0], /Se ele pedir a resposta[^.]*entregue na hora/);
 });
