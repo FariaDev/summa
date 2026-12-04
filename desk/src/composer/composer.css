@@ -441,3 +441,25 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .queue-actions button:hover{background:var(--hover);color:var(--fg)}
 .queue-actions button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .queue-actions .queue-clear{color:var(--muted)}
+/* ---------- Composer "Campo" (carbon-r3, escolhido pelo Lucas em 2026-12-04) ----------
+   A caixa do tutor ganha moldura própria: borda de --border-strong, raio de
+   4px e o fundo da página, com o campo e a fileira por dentro. O foco acende
+   a moldura (anel de 2px por dentro, sem mudar o layout); o fio de cima do
+   composer some da vista, mas continua sendo a alça da altura. O chat lateral
+   recebe a mesma moldura numa fatia própria: as alturas medidas dele
+   (rodadas 3 a 5 do #157) precisam ser refeitas junto.
+   Protótipo: docs/design/carbon-r3/composer.html (coluna "Campo"). */
+#composer,#composer:focus-within{border-top-color:transparent}
+/* A reserva de 24px do escopo lateral (#123) vira margem fora da moldura,
+   descontada a borda e o respiro de dentro: o texto do campo continua 24px
+   abaixo do topo, alinhado com o do chat lateral. */
+body:not(.chat-full) #composer-box{margin-top:calc(var(--space-7) - var(--space-3) - 1px)}
+/* O par de seletores vence a regra antiga da reserva (`body:not(.chat-full)`)
+   com ou sem tela cheia. */
+#composer-box,body:not(.chat-full) #composer-box{
+ border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);
+ padding:var(--space-3) var(--space-1) var(--space-1) var(--space-3);
+ transition:outline-color var(--t-fast) var(--ease-out);outline:2px solid transparent;outline-offset:-1px;
+}
+#composer-box:focus-within,body:not(.chat-full) #composer-box:focus-within{outline-color:var(--ring)}
+#composer-box .composer-field{padding-right:var(--space-2)}
