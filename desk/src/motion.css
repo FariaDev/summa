@@ -69,3 +69,7 @@ dialog[open]::backdrop{opacity:1;transition-duration:var(--t-base)}
 @media (prefers-reduced-motion:reduce){
  :root{--t-base:var(--t-fast);--t-slow:0s;--t-loop:0s;--from-drop:none;--from-rise:none;--from-zoom:none}
 }
+/* A mesma redução quando a pessoa a liga em Acessibilidade (`data-motion` no
+   <html>). Cada tela que tem regra própria de movimento reduzido repete a regra
+   para `:root[data-motion=reduce]`, logo abaixo da do sistema. */
+:root[data-motion=reduce]{--t-base:var(--t-fast);--t-slow:0s;--t-loop:0s;--from-drop:none;--from-rise:none;--from-zoom:none}

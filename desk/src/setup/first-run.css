@@ -89,6 +89,13 @@ body[data-first-run] #toast{z-index:60}
  .setup-scene[data-tone="connecting"] .scene-ring{animation:none!important}
  .setup-scene[data-leaving] .layer.brand{transform:none}
 }
+:root[data-motion=reduce]{
+ .setup-scene .layer.brand,.setup-scene .layer.app,.setup-scene .mini-region,.setup-scene .scene-ring{transition:none}
+ .setup-scene .brand-spine{animation:none!important;stroke-dasharray:none!important;stroke-dashoffset:0!important}
+ .setup-scene .caret{animation:none!important}
+ .setup-scene[data-tone="connecting"] .scene-ring{animation:none!important}
+ .setup-scene[data-leaving] .layer.brand{transform:none}
+}
 
 .setup-card{
  width:720px;max-width:100%;height:600px;max-height:100%;flex:none;box-sizing:border-box;display:flex;flex-direction:column;
@@ -185,6 +192,7 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-install-text{grid-column:1/-1;min-height:1.4em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes setup-progress{from{background-position:100% 0}to{background-position:-140% 0}}
 @media (prefers-reduced-motion:reduce){.setup-install progress:indeterminate::-webkit-progress-bar{animation:none;background:var(--selected)}}
+:root[data-motion=reduce] .setup-install progress:indeterminate::-webkit-progress-bar{animation:none;background:var(--selected)}
 .setup-tutor-actions.setup-done{animation:mesa-fade var(--t-base) var(--ease-out)}
 .setup-note{margin:0;font-size:var(--fs-sm);color:var(--muted)}
 

@@ -401,6 +401,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .work-shine{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;-webkit-mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:work-shine calc(var(--t-loop) * 1.5) linear infinite}
 @keyframes work-shine{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
 @media (prefers-reduced-motion:reduce){.work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}}
+:root[data-motion=reduce] .work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}
 @keyframes work-breathe{50%{opacity:.4}}
 .work-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .work[data-live=true] .work-title{color:var(--fg)}

@@ -5,6 +5,8 @@
    entra antes do primeiro `setUiLanguage` para nascer traduzido. Quem aplica é
    `settings-appearance.mjs`. */
 
+import {mountAccessibilitySettings} from './accessibility-settings.mjs';
+
 const READING_CONTROLS = `
 <label><span data-i18n="settings.readingSize">Tamanho do texto do chat</span>
  <select id="reading-size">
@@ -47,5 +49,6 @@ export function mountReadingSettings(doc = document) {
   const density = section?.querySelector('#density-mode')?.closest('label');
   if (!section || !density || section.querySelector('#reading-size')) return false;
   density.insertAdjacentHTML('afterend', READING_CONTROLS);
+  mountAccessibilitySettings(doc);
   return true;
 }

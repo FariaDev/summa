@@ -163,6 +163,10 @@ body>header:is([data-update-phase="downloading"],[data-update-phase="verifying"]
  .update-icon[data-state="download"]{animation:none}
  :is(body>header,#update-notice,#update-panel-bar,#about-update)::after{animation:none!important;transition:none!important}
 }
+:root[data-motion=reduce]{
+ .update-icon[data-state="download"]{animation:none}
+ :is(body>header,#update-notice,#update-panel-bar,#about-update)::after{animation:none!important;transition:none!important}
+}
 
 #update-panel{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:14px;
  border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--fg);box-shadow:var(--shadow-pop);font-size:var(--fs-sm)}

@@ -29,6 +29,8 @@ export type DeskState = {
  readingSize?: string,
  readingWidth?: string,
  pdfDark?: string,
+ /** Acessibilidade (src/settings/accessibility-preferences.mjs). */
+ a11y?: {reduceMotion: boolean, uiScale: number, moreContrast: boolean, underlineLinks: boolean},
  mascot?: string,
  appIcon?: string | null,
  draft?: string,
