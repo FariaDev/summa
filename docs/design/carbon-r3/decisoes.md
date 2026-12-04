@@ -1,4 +1,4 @@
-# Decisões do Lucas: rodada carbon-r3, tela principal
+# Decisões do Lucas: rodada carbon-r3
 
 O pedido veio do `summa-redesenho/PROMPT.md` (repositório Experimentos):
 redesenhar a Summa começando pela tela principal (matéria aberta, dois PDFs e o
@@ -7,6 +7,75 @@ aprovação. Nada em `desk/` mudou.
 
 Cada item traz as opções, a minha recomendação e a captura que mostra a
 diferença. Quem decide é você.
+
+## Atualização de 4 dez: o que você escolheu e o que veio depois
+
+**Escolhido:** a **A. Mesa afinada**, para substituir a tela de hoje. O
+composer da A foi refeito em três opções (`composer.html`) e você escolheu
+**Campo**: caixa com borda, anexar, cadernos, Conferir e enviar dentro dela, e
+"Vai junto" numa linha de texto embaixo. A B ("muito com cara de feito por
+IA") e a C ficam na rodada só como registro. A recomendação "C com a pele da
+A" da D1 abaixo fica superada.
+
+### A em todas as telas
+
+| Tela | Página | O que muda em relação ao app de hoje |
+| --- | --- | --- |
+| Ajustes | `ajustes.html?secao=` | Seis seções numa lateral, rodapé Cancelar/Salvar com o que a seção salva, prévia das abas ao ligar e desligar. |
+| Primeira abertura | `setup.html?passo=&sub=` | Idioma aparece uma vez só; passos numa lista vertical; a ilustração é a própria Mesa em miniatura, com a região do passo destacada, e o Xournal++ ao lado. |
+| Abas | `abas.html?aba=` | Caderno com revisão do dia (De novo, Difícil, Bom, Fácil) e notas; GeoGebra com "Enviar a tela ao tutor"; Livros como estante com progresso; Livre com "Criar matéria com esta conversa"; Plano por cima da mesa, com "Agora" e tarefas que abrem o PDF na página. |
+| Site | `site.html` | A demonstração é a Mesa de verdade (a mesma página da rodada) ao lado do Xournal++; as seções não dependem da rolagem para aparecer. |
+
+### Duas versões novas: decisões de UI/UX que poderiam ser outras
+
+Você disse ter medo de que o formato do app não seja o melhor. As duas versões
+usam a pele da A (para não misturar gosto visual com arranjo) e mudam uma
+premissa cada.
+
+**D. A questão no centro** (`d-questao.html`, `?q=1..6`)
+
+- Premissa de hoje: a unidade é a **sessão** do tutor, e os dois leitores
+  ficam abertos o tempo todo.
+- Premissa da D: a unidade é a **questão da lista**. A coluna da esquerda
+  lista as questões com estado (não tentada, em andamento, conferida, rever);
+  o centro mostra a página com a questão marcada e, em abas, o material que o
+  tutor achou para ela (formulário, linha 7; apostila, p. 12); o tutor
+  conversa sobre aquela questão, e trocar de questão troca a conversa.
+- Ganha: o progresso da lista fica à vista, a sessão deixa de ser algo que
+  você precisa nomear e organizar, e "Vai junto" passa a ser automático (a
+  questão e o material dela). Revisar antes da prova vira "abrir as questões
+  em rever".
+- Perde: um leitor a menos na tela (o segundo PDF vira aba, com botão para
+  pôr lado a lado); estudo que não é lista (ler a apostila, tirar dúvida
+  solta) continua precisando da sessão livre, que aqui iria para a aba Livre.
+  Precisa separar as questões do PDF (o tutor faz isso uma vez por lista).
+
+**E. A Summa ao lado** (`e-lado.html`, `?tutor=fechado`)
+
+- Premissa de hoje: a Mesa é desenhada para a tela inteira e encolhe quando
+  divide a tela com o Xournal++.
+- Premissa da E: a Mesa **nasce estreita** (cerca de 40% da tela, de 480 a
+  640 px) e o Xournal++ fica com o resto. Um PDF por vez em cima, com os
+  abertos em abas curtas; o tutor embaixo, com divisória que arrasta e botão
+  para recolher até a última fala; Conferir sai do composer e vai para a barra
+  do topo, sempre à vista; matéria num seletor; Caderno, GeoGebra, Livros e
+  Plano num menu.
+- Ganha: o caderno de verdade (o Xournal++) fica grande, que é onde o método
+  acontece; a Summa não briga por espaço; a mesma tela serve no notebook e no
+  monitor grande.
+- Perde: dois PDFs lado a lado deixam de existir (são abas); a conversa longa
+  tem menos altura; as matérias deixam de estar todas à vista.
+
+**Minha leitura.** As duas resolvem problemas diferentes. Se o seu uso real é
+lista de exercícios com o Xournal++ aberto, a E é a mudança de maior efeito e
+a mais barata de levar para `desk/` (é um arranjo, não um modelo de dados
+novo). A D é a ideia de produto mais forte, mas mexe no modelo (sessões viram
+questões) e deveria vir depois, se você gostar dela, como modo da A ou da E.
+Recomendo olhar `capturas/e-1440-claro.png` e `capturas/d-1440-claro.png` e,
+se nenhuma das duas convencer, seguir com a A como está.
+
+Capturas novas: `a2-*`, `ajustes-*`, `setup-*`, `aba-*`, `site-*`, `d-*` e
+`e-*`. `comparar.html` e `estados.html` também abrem a D e a E.
 
 ## Como abrir
 

@@ -32,3 +32,5 @@ body{background:var(--bg)}
 .par h2{font:600 14px/20px var(--font-ui);margin-bottom:var(--s-8);color:var(--text-2)}
 .tela{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
 .tela > iframe,.tela > img{position:absolute;top:0;left:0;border:0;transform-origin:0 0}
+.vitrine-sec{margin-top:var(--s-48)}
+.vitrine-sec + .cartoes{margin-top:var(--s-16)}

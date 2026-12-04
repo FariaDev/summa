@@ -4,7 +4,7 @@
 (() => {
   const root = document.documentElement;
   const params = new URLSearchParams(location.search);
-  const DIRS = [['a', 'A. Mesa afinada', 'a-mesa.html'], ['b', 'B. Margem', 'b-margem.html'], ['c', 'C. Foco', 'c-foco.html']];
+  const DIRS = [['a', 'A. Mesa afinada', 'a-mesa.html'], ['b', 'B. Margem', 'b-margem.html'], ['c', 'C. Foco', 'c-foco.html'], ['d', 'D. A questão no centro', 'd-questao.html'], ['e', 'E. A Summa ao lado', 'e-lado.html']];
   const ATUAL = ['atual', 'Hoje (captura do app)'];
   const ESTADOS = [['conversa', 'Conversa'], ['longa', 'Resposta longa com fórmulas'], ['dezenas', 'Dezenas de mensagens'],
     ['carregando', 'Carregando'], ['erro', 'Erro'], ['vazio', 'Vazio'], ['desligado', 'Tutor desligado']];
@@ -68,7 +68,8 @@
     const dir = params.get('dir') || 'c';
     const w = Number(params.get('w') || 1920);
     const h = w === 1920 ? 1080 : 900;
-    fill(document.getElementById('dir'), DIRS, dir);
+    // A E já traz o Xournal++ na própria página: aqui entram só as que ocupam a tela inteira.
+    fill(document.getElementById('dir'), DIRS.filter(([d]) => d !== 'e'), dir);
     document.getElementById('w').value = String(w);
     document.getElementById('w').addEventListener('change', (e) => { params.set('w', e.target.value); location.replace(`?${params}`); });
     const monitor = document.getElementById('monitor');

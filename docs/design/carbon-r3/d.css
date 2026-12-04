@@ -1,0 +1,64 @@
+/* Versão D · A questão no centro.
+   Mesma pele da A. Muda a unidade de trabalho: em vez de "sessão" livre com
+   dois PDFs abertos, a tela gira em torno da questão da lista. Cada questão
+   tem a própria conversa, o próprio estado (não tentada, em andamento,
+   conferida, rever) e o material que o tutor achou para ela. */
+.mesa-d{flex:1;display:grid;grid-template-columns:272px minmax(0,1fr) var(--tutor-w);min-height:0}
+.mesa-d > * + *{border-left:var(--stroke) solid var(--line)}
+
+/* ---------- Lista de questões ---------- */
+.questoes{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.questoes .leitor-head{gap:var(--s-8)}
+.q-prog{padding:var(--s-12) var(--s-16) var(--s-8);display:flex;flex-direction:column;gap:var(--s-6);font-size:var(--t-12);color:var(--text-2)}
+.q-prog .barra{height:4px;background:var(--chip-bg);border-radius:2px;overflow:hidden}
+.q-prog .barra i{display:block;height:100%;background:var(--accent-text)}
+.q-lista{list-style:none;overflow-y:auto;flex:1;padding:var(--s-4) var(--s-8)}
+.q{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 var(--s-8);width:100%;text-align:left;padding:var(--s-8);border-radius:var(--radius);color:var(--text)}
+.q:hover{background:var(--hover)}
+.q[aria-current="true"]{background:var(--chip-bg)}
+.q-n{font:var(--w-medium) var(--t-13)/22px var(--font-mono);color:var(--text-3)}
+.q[aria-current="true"] .q-n{color:var(--text)}
+.q-txt{font-size:var(--t-14);line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-est{grid-column:2;display:flex;align-items:center;gap:var(--s-6);font-size:var(--t-12);line-height:18px;color:var(--text-3)}
+.q-est::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line-strong);flex:none}
+.q-est.feita{color:var(--text-2)}
+.q-est.feita::before{background:var(--success);border-color:var(--success)}
+.q-est.andando::before{background:linear-gradient(90deg,var(--text-2) 50%,transparent 50%);border-color:var(--text-2)}
+.q-est.rever{color:var(--danger-text)}
+.q-est.rever::before{border-color:var(--danger-text)}
+.q-pe{border-top:var(--stroke) solid var(--line);padding:var(--s-12) var(--s-16);display:flex;flex-direction:column;gap:var(--s-4);font-size:var(--t-13)}
+.q-pe small{color:var(--text-3);font-size:var(--t-12)}
+.q-pe .link{text-align:left}
+
+/* ---------- Centro: a questão e o material dela ---------- */
+.centro{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface)}
+.material{display:flex;align-items:stretch;gap:0;min-width:0;overflow:hidden}
+.material .tab{display:inline-flex;align-items:center;gap:var(--s-6);font-size:var(--t-13)}
+.material .tab small{color:var(--text-3);font:var(--t-12)/16px var(--font-mono)}
+.material .tab[aria-selected="true"]::after{left:var(--s-8);right:var(--s-8)}
+.centro .stage{--stage-pad:0}
+/* A questão aberta fica marcada na página; o resto da página continua lá. */
+.centro .pdf-page ol > li{position:relative;border-radius:2px}
+.centro .pdf-page ol > li.alvo{background:#fff7d6;box-shadow:0 0 0 6px #fff7d6;outline:0}
+.centro .pdf-page ol > li.alvo::before{content:"";position:absolute;left:-30px;top:2px;bottom:2px;width:3px;background:#161616;border-radius:2px}
+.passos{flex:none;display:flex;align-items:center;gap:var(--s-8);height:52px;padding:0 var(--s-12);border-top:var(--stroke) solid var(--line);background:var(--bg)}
+.passos .meta{color:var(--text-2);font-size:var(--t-13)}
+.passos .btn .icon{width:16px;height:16px}
+
+/* Na coluna do tutor, o cabeçalho diz de qual questão é a conversa. */
+.tutor-q{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:0 var(--s-8)}
+.tutor-q b{font-weight:var(--w-semibold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tutor-q small{color:var(--text-3);font-size:var(--t-12);line-height:16px}
+
+@media (max-width:1279px){.mesa-d{grid-template-columns:232px minmax(0,1fr) var(--tutor-w)}}
+@media (max-width:1100px){
+  .mesa-d{grid-template-columns:56px minmax(0,1fr) var(--tutor-w)}
+  .questoes .q-txt,.questoes .q-est,.q-prog span,.q-pe,.questoes .leitor-head > :not(.q-curto){display:none}
+  .q{grid-template-columns:1fr;justify-items:center;padding:var(--s-8) 0}
+  .q-n{position:relative}
+  .q-curto{display:inline!important;font:var(--w-medium) var(--t-12)/1 var(--font-mono);margin:auto}
+}
+.q-curto{display:none}
+@media (max-width:1100px){.passos .meta{display:none}}
+@media (max-width:1100px){.q-lista .reader-notice{display:none}}
+:root[data-estado="vazio"] .passos,:root[data-estado="vazio"] .material .tab:not(:first-child){display:none}

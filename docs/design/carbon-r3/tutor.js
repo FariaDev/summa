@@ -88,7 +88,8 @@
       <button type="button" class="vj-edit" data-i18n="editar">Editar</button></div>`;
   }
 
-  function composer(estado, calcInside) {
+  function composer(estado, calcInside, variant) {
+    if (estado !== 'desligado' && window.SummaComposer?.[variant]) return window.SummaComposer[variant](estado);
     if (estado === 'desligado') {
       return `<div class="tutor-off" role="status">${ic('power')}<span data-i18n="desligado">Tutor desligado.</span>
         <button type="button" class="btn btn-secondary" data-i18n="ligar">Ligar nos Ajustes</button></div>`;
@@ -113,6 +114,8 @@
     <label class="sr-only" for="calc">Calculadora</label><input id="calc" class="calc-input" value="sqrt(16) + sin(pi/2)" spellcheck="false">
     <output class="calc-out" for="calc">= 5</output><button type="button" class="calc-mode">RAD</button></div>`;
 
+  window.SummaTutorKit = { ic, calc };
+
   /** Monta a coluna do tutor dentro de el, para o estado dado. */
   function renderTutor(el, estado) {
     const title = estado === 'vazio' ? '<span data-i18n="vazioTutor">Nova sessão</span>' : '<span data-i18n="sessao">Regra do produto</span>';
@@ -123,7 +126,7 @@
           <button type="button" class="icon-btn" aria-label="Mais opções" title="Mais opções" data-i18n-attr="aria-label:maisTutor,title:maisTutor">${ic('more')}</button>
         </span></header>
       <div class="conversa" role="log" aria-label="Conversa com o tutor" tabindex="0"><div class="conversa-inner">${CONVERSA[estado]().join('')}</div></div>
-      ${composer(estado, el.dataset.calc === 'dentro')}${el.dataset.calc === '' ? calc : ''}`;
+      ${composer(estado, el.dataset.calc === 'dentro', el.dataset.composer || document.documentElement.dataset.composer)}${el.dataset.calc === '' ? calc : ''}`;
     const log = el.querySelector('.conversa');
     requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
   }
