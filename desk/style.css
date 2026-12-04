@@ -58,6 +58,7 @@
  --ring:var(--accent-text);
  --danger:light-dark(#dc2626,#e2483d);
  --success:light-dark(#24a148,#42be65);
+ --info:light-dark(#2f6fd6,#6ea1f0);
  --warn:light-dark(#d97706,#fbbf24);
  /* #67: as três acima pintam ícone, borda e fundo; como cor de texto elas
     ficavam abaixo de 4,5:1 (o verde e o âmbar no claro, o vermelho nos dois).
@@ -200,6 +201,14 @@ body[data-first-run] #setup{
    escondem a barra) valerem por cima; a cor herda da raiz. */
 :root{scrollbar-color:light-dark(#c4c4c4,#4a4a4a) transparent}
 :where(*){scrollbar-width:thin}
+/* Seção que abre e fecha (<details>): o triângulo cheio do sistema dava cara
+   de página antiga (pedido do Lucas, 2026-12-04). No lugar, o mesmo chevron
+   fino que gira ao abrir, como no "Mais opções" da primeira abertura. Quem
+   desenha o próprio marcador tem especificidade maior e ganha. */
+:where(details)>:where(summary){list-style:none;cursor:pointer}
+:where(details)>:where(summary)::-webkit-details-marker{display:none}
+:where(details)>:where(summary)::before{content:"";display:inline-block;flex:none;width:6px;height:6px;margin:0 8px 2px 2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--t-fast) var(--ease-out);vertical-align:middle}
+:where(details[open])>:where(summary)::before{transform:rotate(45deg) translate(-2px,-1px)}
 /* Círculos e pílulas continuam redondos: o squircle é para os cantos comuns.
    Pílula nova (raio 999px ou 50%) entra nesta lista, mesmo morando noutra folha. */
 #status-dot,.step-spin,.pulse,.attachment .attachment-remove,#chat-restore,#quote-btn,

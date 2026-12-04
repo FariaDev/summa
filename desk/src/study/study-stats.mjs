@@ -127,6 +127,7 @@ function ensureStyles() {
 .study-stats-usage summary{cursor:pointer; font-size:var(--fs-sm); font-weight:600; display:flex; align-items:center; gap:8px; min-height:24px; list-style:none; border-radius:var(--r-sm)}
 .study-stats-usage summary::-webkit-details-marker{display:none}
 .study-stats-usage summary::marker{content:''}
+.study-stats-usage summary::before{content:none}
 .study-stats-usage-label{flex:1 1 auto}
 .study-stats-usage-chevron{flex:none; display:inline-flex; color:var(--muted)}
 .study-stats-usage-chevron .icon{width:14px; height:14px; transition:transform var(--t-base) var(--ease-move)}

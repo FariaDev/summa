@@ -231,6 +231,7 @@
   "backup.preview.changes": "{replaced} substituído(s) · {created} novo(s)",
   "backup.preview.courseFallback": "matéria",
   "backup.preview.currentMissing": " · pasta atual ausente",
+  "backup.preview.details": "Detalhes",
   "backup.preview.excluded.one": "{count} arquivo ficou fora da versão.",
   "backup.preview.excluded.other": "{count} arquivos ficaram fora da versão.",
   "backup.preview.external": " · {count} de área externa",

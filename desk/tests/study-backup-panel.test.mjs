@@ -564,7 +564,8 @@ test('painel: listar versões, conferir e prévia de restauração antes de apli
   assert.match(box.textContent, /1 novo\(s\)/);
   /* Regressão (#43 fase 3): a data da versão saía como "—" porque a lista de
      arquivos novos tinha a mesma chave `created`. */
-  assert.match(box.textContent, /12 arquivos · [^·]+ · 07\/10\/2026/);
+  assert.match(box.textContent, /Prévia de 07\/10\/2026/);
+  assert.match(box.textContent, /12 arquivos · [^·]+ · 2 substituído/);
   assert.match(box.textContent, /PDFs/);
   assert.match(box.textContent, /ficou fora da versão/);
   assert.equal(dialog.querySelector('[data-bkp-act="aplicar"]').textContent, 'Restaurar agora');
