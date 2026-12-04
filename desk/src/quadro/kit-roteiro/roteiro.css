@@ -8,13 +8,16 @@
    desenho cresce até 1,6× a largura natural. */
 html[data-display="fullscreen"] #mesa-activity-root:has(.qr){width:min(100%,1280px)}
 html[data-display="fullscreen"] .qr{--qr-escala:1.6}
+/* O título começa no mesmo lugar em todo roteiro: centralizado na vertical ele
+   subia e descia conforme a altura do desenho (Busca binária x Árvore). */
+html[data-display="fullscreen"]:has(.qr){align-content:start}
 .qr [hidden]{display:none}
 .qr-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
 .qr-head h1{margin:0}
-.qr-transporte{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.qr-transporte{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .qr-transporte button{flex:none;padding-inline:8px}
 .qr-transporte [data-r="play"]{min-width:62px}
-.qr-scrub{position:relative;display:flex;align-items:center;gap:2px;flex:1;min-width:24px;height:30px;cursor:ew-resize;touch-action:none}
+.qr-scrub{position:relative;display:flex;align-items:center;gap:2px;flex:1 1 140px;min-width:140px;height:30px;cursor:ew-resize;touch-action:none}
 .qr-marco{height:6px;flex-basis:0;border-radius:var(--r-round);background:var(--mesa-input)}
 .qr-pino{position:absolute;inset-inline-start:var(--qr-progresso,0%);width:8px;height:14px;border-radius:var(--r-round);background:var(--mesa-accent);transform:translateX(-50%);pointer-events:none}
 .qr-ask{margin-left:auto}
@@ -55,8 +58,8 @@ html[data-display="fullscreen"] .qr{--qr-escala:1.6}
 .qr-var b{color:var(--mesa-fg)}
 .qr-nota{margin:10px 0;min-height:1.5em;color:var(--mesa-fg);overflow-wrap:anywhere}
 .qr-entradas{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.qr-entrada{flex-direction:row;align-items:center;max-width:100%}
-.qr-entrada input{field-sizing:content;min-width:min(8ch,100%);font-family:var(--mesa-font-mono)}
+.qr-entrada{flex:none;flex-direction:row;align-items:center;max-width:100%}
+.qr-entrada input{field-sizing:content;min-width:8ch;max-width:100%;font-family:var(--mesa-font-mono)}
 @media (max-width:590px){
  .qr-code{font-size:var(--qr-text-small)}
 }

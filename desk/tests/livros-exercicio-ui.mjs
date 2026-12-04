@@ -21,7 +21,7 @@ await withArtifacts('livros-exercicio',async ctx=>{
  await escolherLivros(app,[arquivo]);
  await page.locator('#livros-tab').click();
  await botao('Adicionar livro').click();
- await botao('Continuar').click();
+ await botao(/^(Continuar|Começar)$/).click();
  const numero=page.locator('.livros-leitor-cab .livros-numero'),resolver=botao('Resolver');
  await expect(numero).toHaveText('p. 1 / 4');
  await botao('Próxima página').click();

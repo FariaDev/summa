@@ -62,8 +62,8 @@ function barra(chave,atual,total) {
 
 function achados(livro) {
  const lista=elemento('dl','livros-achados');
- for(const [chave,n] of [['livros.paginas',livro.paginas],['livros.capitulos',livro.capitulos],['livros.blocos',livro.blocos],['livros.figuras',livro.figuras],
-  ['livros.respostas',livro.paginasRespostas],...(livro.semTexto?[['livros.semTexto',livro.semTexto]]:[])]){
+ for(const [chave,n] of [['livros.paginas',livro.paginas],['livros.capitulos',livro.capitulos],
+  ...(livro.semTexto?[['livros.semTexto',livro.semTexto]]:[])]){
   lista.append(elemento('dt','',t(chave)),elemento('dd','',formatNumber(n)));
  }
  return lista;
@@ -79,7 +79,7 @@ function cartao(livro) {
   elemento('span','',formatNumber(livro.progresso,{style:'percent'})));
  corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
  const rodape=elemento('div','livros-card-rodape');
- const continuar=botao(t('livros.continuar'),()=>ler(livro.id),'primary');
+ const continuar=botao(t(livro.progresso>0?'livros.continuar':'livros.comecar'),()=>ler(livro.id),'primary');
  continuar.dataset.livroId=livro.id;
  rodape.append(continuar,elemento('span','',t('livros.caderno',{count:formatNumber(livro.noCaderno??0)})));
  card.append(capa,corpo,rodape);
