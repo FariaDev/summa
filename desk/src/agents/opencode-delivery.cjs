@@ -10,6 +10,7 @@
 const deliveryCore = require('../generated/agentdelivery.core.js').default;
 const {isRefusal, wireItem} = require('./opencode-http.cjs');
 const {message} = require('../i18n.mjs');
+const {steerNow} = require('./opencode-steer-now.cjs');
 
 const PROMPT_TIMEOUT_MS = 120000;
 
@@ -65,6 +66,9 @@ async function openTurn(port, id, response, {steer = false, token = null} = {}) 
   if (steer) {
     await port.delivery('accepted', id);
     if (token?.cancelled) await port.cancelledAcceptance?.(token, id);
+    /* "Enviar agora": o steer só valeria na próxima chamada do modelo; o
+       interrupt com retomada faz ele valer já (`opencode-steer-now.cjs`). */
+    else await steerNow(port);
     return {id, accepted: true, ...(messageId ? {messageId} : {}), ...(token?.cancelled ? {cancelled: true} : {})};
   }
   port.runId = String(inboxUser(response.payload) ? item.id || id : id);

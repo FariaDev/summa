@@ -38,3 +38,21 @@ test('settleExecution consome o eco e liquida o resto', () => {
   guard.settleExecution((end) => settled.push(end), 'failed');
   assert.deepEqual(settled.at(-1), {isError: true, cancelled: false});
 });
+
+test('interrupt com retomada ("Enviar agora"): o eco liga o vigia e não fecha o turno', () => {
+  const guard = createTurnGuard({cancelled});
+  const settled = [];
+  let resumed = 0;
+  guard.onResume = () => { resumed += 1; };
+  guard.noteResume();
+  guard.settleExecution((end) => settled.push(end), 'interrupted');
+  assert.deepEqual(settled, [], 'o eco da retomada não fecha o turno');
+  assert.equal(resumed, 1, 'o eco avisa para vigiar a retomada');
+  guard.noteResume();
+  guard.dropResume();
+  guard.settleExecution((end) => settled.push(end), 'interrupted');
+  assert.deepEqual(settled, [{isError: false, cancelled: true}], 'sem interrupt de fato (interrupted=false), a dívida some e o Parar vale');
+  guard.noteResume();
+  guard.forgetEchoes();
+  assert.equal(guard.resumeEchoes, 0, 'o SSE caiu: nenhuma dívida sobra');
+});
