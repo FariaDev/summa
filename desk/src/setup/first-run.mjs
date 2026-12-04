@@ -7,6 +7,7 @@ import firstRun from '../generated/firstrun.core.js';
 import {t,setUiLanguage,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {initialSetup,nextSetup,backSetup,goToStep,stepId,clearFolder,advanceTour,tourRuns,goToTourFrame,tourKeyFrame,toggleSetupTool} from './setup-flow.mjs';
 import {paintSetup,focusTarget} from './setup-view.mjs';
+import {initSetupOptions,paintSetupOptions} from './setup-options.mjs';
 import {initOpenCodeProviders,refreshOpenCodeProviders,cancelOpenCodeProviderLogin} from '../opencode-providers-loader.mjs';
 
 /* Primeira abertura (tickets #21, #24 e #64).
@@ -66,7 +67,7 @@ const actions={
 
 function paint(){
  if(!active)return;
- paintSetup(state,facts,actions,install);
+ paintSetup(state,facts,actions,install);paintSetupOptions();
  if(stepId(state)==='tutor'&&!state.online&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
 }
 
@@ -310,7 +311,7 @@ function wire(){
  $('#first-run-pick').addEventListener('click',pickFolder);
  $('#setup-folder-remove').addEventListener('click',removeFolder);
  /* O acento vale na hora no setup (#70), como nas Configurações. */
- wireAccentPicker($('#setup-accent'),{current:()=>S.currentAccent,choose:id=>{applyAccent(id);save(true);}});
+ wireAccentPicker($('#setup-accent'),{current:()=>S.currentAccent,choose:id=>{applyAccent(id);save(true);}});initSetupOptions();
  $('#first-run-pick').addEventListener('mouseenter',()=>{if(!state.folder){state={...state,alert:true};paint();}});
  $('#first-run-pick').addEventListener('mouseleave',()=>{if(state.alert){state={...state,alert:false};paint();}});
  $('#setup-next').addEventListener('click',advance);

@@ -261,3 +261,37 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-tool-check .icon{width:14px;height:14px}
 .setup-tools button[aria-checked="true"]{border-color:var(--accent-paper);background:var(--tint,var(--hover))}
 .setup-tools button[aria-checked="true"] .setup-tool-check{opacity:1}
+
+/* Tema em Boas-vindas e, no Pronto, o Conferir e o "Mais opções" recolhido
+   (setup-options.mjs). Mesmo desenho dos Ajustes, sem trazer o formulário. */
+.setup-theme{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.setup-segmented{display:inline-flex;align-self:flex-start;padding:2px;gap:2px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--stage)}
+.setup-segmented button{height:30px;padding:0 14px;border:0;border-radius:calc(var(--r-sm) - 2px);background:transparent;box-shadow:none;font-size:var(--fs-sm);color:var(--muted)}
+.setup-segmented button:hover{color:var(--fg)}
+.setup-segmented button[aria-checked="true"]{background:var(--surface);color:var(--fg-strong);font-weight:600;box-shadow:0 0 0 1px var(--border)}
+.setup-conferir{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;margin-top:8px;padding-right:6px;border:1px solid var(--border);border-radius:var(--r-sm)}
+.setup-conferir>.setup-label,.setup-conferir>.setup-note{padding:10px 12px}
+.setup-conferir[hidden]{display:none}
+.setup-conferir .setup-label{font-weight:400;color:var(--muted)}
+.setup-conferir .setup-note{color:var(--fg-strong);font-size:var(--fs-md);overflow-wrap:anywhere}
+.setup-conferir .setup-quiet{white-space:nowrap}
+.setup-conferir-list{grid-column:1/-1;margin:0 0 6px 6px;padding:8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface)}
+.setup-conferir-list[hidden]{display:none}
+.setup-conferir-list .cfg-conferir-list-body{display:flex;flex-direction:column;gap:6px}
+.setup-conferir-list .cfg-conferir-lead,.setup-conferir-list .check-empty{margin:0;font-size:var(--fs-xs);line-height:1.5;color:var(--muted)}
+.setup-conferir-list .check-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px;max-height:180px;overflow:auto}
+.setup-conferir-list .check-row{display:flex;flex-direction:column;align-items:flex-start;width:100%;height:auto;min-height:var(--ctl);padding:4px 8px;border-color:transparent;background:transparent;box-shadow:none;text-align:left}
+.setup-conferir-list .check-row:hover{background:var(--hover)}
+.setup-conferir-list .check-row-app{font-size:var(--fs-sm);color:var(--fg)}
+.setup-conferir-list .check-row-title{font-size:var(--fs-xs);color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setup-conferir-list .cfg-conferir-foot button{height:var(--ctl);padding:0 8px;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-xs);color:var(--muted)}
+.setup-more{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}
+.setup-more>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:var(--fs-sm);font-weight:600;color:var(--muted);border-radius:var(--r-xs,4px);list-style:none}
+.setup-more>summary::-webkit-details-marker{display:none}
+.setup-more>summary::before{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--t-fast) var(--ease-out)}
+.setup-more[open]>summary::before{transform:rotate(45deg)}
+.setup-more>summary:hover{color:var(--fg)}
+.setup-more-body{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.setup-more .set-check{display:flex;align-items:center;gap:8px;font-size:var(--fs-md);color:var(--fg)}
+.setup-select{display:flex;align-items:center;gap:10px;font-size:var(--fs-md);color:var(--fg)}
+.setup-select select{height:var(--ctl);min-width:140px}
