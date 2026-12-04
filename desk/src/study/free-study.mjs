@@ -8,6 +8,7 @@ import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeSta
 import {addMaterial,ensureMaterialStyles,fitPreviewZoom,invalidatePreview,onModelChange,openAddMaterial,openPdfDialog,paintPageIndicator,savePdf,showMaterialDiagnostics,updatePdfPreview,verifyPdf} from './free-study-pdf.mjs';
 import {applyData,connectPdfDialog,flushState,notice,paint,receive,schedulePaint,setBarBusy,setDialogBusy} from './free-study-chrome.mjs';
 import {connectQuadroPieces} from './quadro/quadro-pieces.mjs';
+import {mountTutorPdfRefs,paintTutorPdfRefs,resetTutorPdfRefs,tutorPdfRefs} from './tutor-pdf-refs.mjs';
 
 /* Aba Livre — a sessão avulsa (workspace `mesa-free`). Este módulo é a UI do
    contrato congelado em /tmp/mesa-free-20261006/contract.md: monta o cabeçalho
@@ -30,6 +31,7 @@ export function openTutorPdfDialog(seed=''){
  /* `seed` é o pedido que a folha "Lista 0" já deixa escrito; o clique de
     menu/botão chega aqui sem argumento (ou com o evento) e abre vazio. */
  $('#tutor-pdf-request').value=typeof seed==='string'?seed:'';notice('#tutor-pdf-error','');
+ mountTutorPdfRefs();resetTutorPdfRefs();
  $('#tutor-pdf-dialog').showModal();$('#tutor-pdf-request').focus();
 }
 async function requestTutorPdf(){
@@ -38,7 +40,10 @@ async function requestTutorPdf(){
  if(S.busy||freeState.inflight){notice('#tutor-pdf-error',t('free.pdf.waitTutor'));return;}
  const gen=freeState.generation;
  $('#tutor-pdf-dialog').close('ok');
- const sent=await send(await tutorText('free.pdf.prompt',{request}),[]);
+ /* Referências (imagens e PDFs) vão como anexos da própria mensagem. */
+ const {images,pdfs}=tutorPdfRefs();
+ const body=await tutorText('free.pdf.prompt',{request});
+ const sent=await send(images.length||pdfs.length?`${body}\n\n${await tutorText('free.pdf.refsNote')}`:body,images,{pdfs});
  if(!sent&&gen===freeState.generation){notice('#tutor-pdf-error',t('free.pdf.notSent'));$('#tutor-pdf-dialog').showModal();}
 }
 async function receiveTutorMaterial(data){
@@ -317,7 +322,7 @@ export function initFreeStudy(){
  setupPreviewControls();
  labelBtn($('#free-more'),'more');
  paintBarLabels();
- window.addEventListener(LANGUAGE_EVENT,()=>{paintBarLabels();if(freeState.lastData)paint(freeState.lastData);const verify=$('#free-pdf-verify');if(verify){verify.textContent=t('free.pdf.verify');verify.title=t('free.pdf.verify.title');}});
+ window.addEventListener(LANGUAGE_EVENT,()=>{paintBarLabels();paintTutorPdfRefs();if(freeState.lastData)paint(freeState.lastData);const verify=$('#free-pdf-verify');if(verify){verify.textContent=t('free.pdf.verify');verify.title=t('free.pdf.verify.title');}});
  initMoreMenu();
  $('#free-open-pdf').onclick=openPdf;
  $('#free-empty-open').onclick=openPdf;
