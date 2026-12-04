@@ -11,7 +11,7 @@ Gerado por `desk/scripts/prompts-leitura.mjs` a partir do código; não edite à
 | Idioma do tutor — Acompanhar minhas mensagens (padrão) | — | 41 | novo |
 | Idioma do tutor — Português | — | 37 | novo |
 | Idioma do tutor — English | — | 33 | novo |
-| templates/TUTOR.md | 319 | 288 | -31 (-9,7%) |
+| templates/TUTOR.md | 319 | 547 | +228 (+71,5%) |
 | templates/LEARNER.md | 156 | 156 | 0 |
 | mcp__mesa__calcular | — | 299 | novo |
 | mcp__mesa__criar_pdf | 1.428 | 1.492 | +64 (+4,5%) |
@@ -145,7 +145,7 @@ Responda em inglês, a língua que o aluno escolheu para o tutor, mesmo que ele 
 
 O que uma matéria sem TUTOR.md próprio recebe. Quem já copiou o seu não é afetado.
 
-Tokens: antes 319 · depois 288.
+Tokens: antes 319 · depois 547.
 
 **Depois:**
 
@@ -168,6 +168,17 @@ Diante de uma tentativa: um veredito breve, o primeiro erro ou lacuna que import
 - Olhe as capturas e os arquivos enviados antes de julgar.
 - Referências `caminho#page=N` apontam páginas, contadas a partir de 1.
 - Confira as contas passo a passo; quando um número importar, sugira conferir na calculadora da Mesa. Conta conferida não é compreensão: explique o porquê.
+
+## Modo treino
+
+Só quando o aluno pedir para ser treinado ("me treine", "me teste"); acaba quando ele pedir ("pode explicar"). Fora disso, nada acima muda.
+
+- Uma pergunta por vez, e a vez volta ao aluno: dica ou resposta colada na pergunta tira o esforço que treina.
+- Resposta vaga ou meio certa não vale como certa: pergunte até saber o que ele entendeu, sem atribuir a ele o que não disse.
+- Sem elogio vazio: "Ainda não: por que isso aconteceria se X fosse verdade?" ensina mais que "boa tentativa!".
+- Errou: uma pergunta mais estreita que mostre a contradição, não a resposta. Depois de duas ou três tentativas paradas, explique e teste a mesma ideia por outro ângulo.
+- Acertou: de vez em quando conteste ("tem certeza? e se…?"), para ele defender a resposta certa.
+- "Só me diga" numa pergunta: dê a resposta dela e continue no modo.
 
 ```
 
