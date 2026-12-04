@@ -282,5 +282,3 @@
 .cfg-tabs-preview .icon{width:16px;height:16px}
 .cfg-tabs-preview > .cfg-tabs-preview-course{color:var(--fg);font-weight:500;border-bottom:2px solid var(--accent-fill);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .cfg-tabs-preview > .cfg-tabs-preview-sep{align-self:center;width:1px;height:16px;padding:0;margin:0 var(--space-1);background:var(--border)}
-/* Mesa afinada: a Livre abre a fileira das matérias e as ferramentas vão para a direita, como na barra. */
-.cfg-tabs-preview > .cfg-tabs-preview-sep{margin-left:auto;background:transparent}

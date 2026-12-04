@@ -201,11 +201,11 @@ body.custom-titlebar #mini-head :is(button,input,select,a){-webkit-app-region:no
 body.custom-titlebar #app-menu-button{display:inline-flex}
 #app-menu-button .icon{width:16px;height:16px}
 /* ---------- Barra do topo da Mesa afinada (carbon-r3, escolhida pelo Lucas em 2026-12-04) ----------
-   Lugares de estudo à esquerda (a Livre e as matérias, com o "+"), ferramentas
-   da mesa à direita (Caderno, GeoGebra, Livros e o Plano logo depois), antes
-   de Estudar, da busca e dos Ajustes. As abas ocupam o que sobra e o
-   separador vira o vão que empurra as ferramentas; a ordem do DOM é a mesma
-   da tela, então as setas do tablist andam na ordem em que se lê.
-   Protótipo: docs/design/carbon-r3/a-mesa.html. */
-#course-tabs{flex:1 1 auto}
-#course-tabs .tab-sep{margin-left:auto;background:transparent}
+   A Livre abre a fileira, depois as matérias com o "+", um separador e as
+   ferramentas da mesa (Caderno, GeoGebra, Livros e o Plano logo depois).
+   Revisão de 2026-12-04: as ferramentas eram empurradas para a direita, junto
+   de Estudar, da busca e dos Ajustes; como são abas do mesmo tablist, ficam
+   coladas às matérias e a direita guarda só os comandos (e, no Windows e no
+   Linux, os botões da janela). A ordem do DOM é a da tela, então as setas do
+   tablist andam na ordem em que se lê. */
+#course-tabs .tab-sep{align-self:center;margin:0 var(--space-2)}
