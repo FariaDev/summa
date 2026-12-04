@@ -45,8 +45,8 @@ O baseline `/tmp/mesa-mod-baseline-20261005.json` cobre 423 arquivos de código 
 
 ## Referências
 
-- [Pesquisa inicial](reviews/mesa-mod-api-20261005.md)
-- [Pesquisa complementar](reviews/mesa-mod-api-followup-20261005.md)
-- [Revisão independente do helper](reviews/mesa-mod-host-review-20261005-r3.md)
-- [Revisão independente do painel](reviews/mesa-mod-ui-review-20261005-r3.md)
-- [README do protótipo](../claude-mod/mesa-study/README.md)
+- [Pesquisa inicial](../reviews/mesa-mod-api-20261005.md)
+- [Pesquisa complementar](../reviews/mesa-mod-api-followup-20261005.md)
+- [Revisão independente do helper](../reviews/mesa-mod-host-review-20261005-r3.md)
+- [Revisão independente do painel](../reviews/mesa-mod-ui-review-20261005-r3.md)
+- [README do protótipo](../../claude-mod/mesa-study/README.md)

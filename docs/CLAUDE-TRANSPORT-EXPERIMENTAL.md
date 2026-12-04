@@ -88,7 +88,7 @@ npm run verify:bend
 node tests/ui-smoke.mjs
 ```
 
-`test:claude-ui` roda em sequência os harnesses de integração geral, controles, ciclo de vida, recuperação, fila offline, erro recuperável lateral, atividade, retomada após troca do executável e faixa de versões (`claude-version-range-ui.mjs`, #51: na faixa, mais nova que a testada, abaixo do mínimo e série nova). Todos usam runtime temporário e SDK artificial, sem login/inferência. Resultados e contagens atuais ficam no [registro da segunda rodada](STATUS-MESA-T3-CLAUDE-2026-10-05.md).
+`test:claude-ui` roda em sequência os harnesses de integração geral, controles, ciclo de vida, recuperação, fila offline, erro recuperável lateral, atividade, retomada após troca do executável e faixa de versões (`claude-version-range-ui.mjs`, #51: na faixa, mais nova que a testada, abaixo do mínimo e série nova). Todos usam runtime temporário e SDK artificial, sem login/inferência. Resultados e contagens atuais ficam no [registro da segunda rodada](arquivo/STATUS-MESA-T3-CLAUDE-2026-10-05.md).
 
 Na primeira rodada foi registrado um probe estrutural com SDK/binário do Claude Code, endpoint local indisponível e custo zero: spawn/init/replay e erro de API. Isso não comprova inferência autenticada.
 

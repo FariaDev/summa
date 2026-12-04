@@ -31,7 +31,7 @@ O workspace andou durante a revisão (adapter/serviço/main mudaram às 01:16–
 ## 3. Achados novos
 
 ### N1. [Baixo — evidência/doc] A paginação do export não é "por linhas brutas" como dizem o módulo e o STATUS
-- **Linhas:** `desk/agents/native-history.cjs:1-3,12`; `desk/tests/native-history.test.mjs:6-11`; `docs/STATUS-MESA-CLAUDE-EXPERIMENTAL-2026-10-05.md:45`.
+- **Linhas:** `desk/agents/native-history.cjs:1-3,12`; `desk/tests/native-history.test.mjs:6-11`; `docs/arquivo/STATUS-MESA-CLAUDE-EXPERIMENTAL-2026-10-05.md:45`.
 - **Fato:** no SDK pinado, `getSessionMessages` acumula as linhas cruas, **filtra** (`gje`: só `user`/`assistant`, fora `isMeta`/`isSidechain`/`system` por padrão) e **só então** aplica `offset/limit` (`ek`: `slice(offset, offset+limit)`). O comentário ("offsets count native rows, including non-display tool rows") e o teste ("counts raw tool rows") descrevem uma semântica que o SDK real não tem.
 - **Impacto funcional:** nenhum — o laço avança `offset += page.length` sobre a mesma lista filtrada, então pagina certo de qualquer forma. O risco é de **prova**: o fake prova o laço do chamador, não a semântica do SDK; o texto do STATUS induz a uma conclusão errada.
 - **Correção:** ajustar comentário/teste para "linhas de exibição" (ou declarar explicitamente que o fake modela o contrato do chamador, não o corte interno do SDK) e corrigir a frase do STATUS. Vale citar o `sdk.d.ts` (`GetSessionMessagesOptions`) como fonte.

@@ -19,7 +19,7 @@ Pi permanece padrão e usa seu transporte próprio. Mesa e Xournal++ continuam j
 
 Referência: `pingdotgg/t3code`, commit `1604ccc9d79f5270fb8e14d60664184bf142c4cb`, checkout temporário `/tmp/mesa-t3code-research-20261005`. Adaptação conceitual, sem cópia literal/substancial de código nas entregas desta rodada; referência MIT © 2026 T3 Tools Inc.
 
-A Mesa mantém SDK `0.3.246` e Claude Code pareado `2.1.246`. APIs conferidas nos tipos locais pinados; fixtures do T3 representam comportamento, não paridade de versões. Contrato em [CLAUDE-TRANSPORT-EXPERIMENTAL.md](CLAUDE-TRANSPORT-EXPERIMENTAL.md).
+A Mesa mantém SDK `0.3.246` e Claude Code pareado `2.1.246`. APIs conferidas nos tipos locais pinados; fixtures do T3 representam comportamento, não paridade de versões. Contrato em [CLAUDE-TRANSPORT-EXPERIMENTAL.md](../CLAUDE-TRANSPORT-EXPERIMENTAL.md).
 
 ## Validação executada pelo principal
 
@@ -69,6 +69,6 @@ Ainda não se comprovou o funcionamento com a assinatura do usuário: resposta e
 Compactação manual, steer, forks/agentes em segundo plano e diálogo `resume_return` continuam fora deste experimento. Fallback mostra aviso e metadados; a remoção do texto parcial retratado está adiada, então ele pode permanecer visível junto ao aviso. Não houve teste ou alteração do confinamento adicional do CLI.
 
 
-A revisão final está em [mesa-t3-final-review-20261005.md](reviews/mesa-t3-final-review-20261005.md). Hashes do código rechecados pelo principal: todos correspondem ao snapshot auditado. Os portões completos do principal já passaram; o parecer do agente não os reivindica como executados por ele.
+A revisão final está em [mesa-t3-final-review-20261005.md](../reviews/mesa-t3-final-review-20261005.md). Hashes do código rechecados pelo principal: todos correspondem ao snapshot auditado. Os portões completos do principal já passaram; o parecer do agente não os reivindica como executados por ele.
 
 Observações não bloqueantes registradas para próximas rodadas: controle nativo que estoura prazo pode continuar em voo (rollback depende da ordenação do canal do SDK, sem leitura de volta); reconectar a mesma instância de adaptador durante uma inicialização antiga não é suportado pelo host; mapas auxiliares têm tetos, mas nem todos são zerados no close; faixa de limite pode levar cerca de um segundo para atualizar após liberação; mensagem única acima de 12 MiB pode ficar sem cache local, com sessão nativa preservada. Esses limites não foram apresentados como validação em conta real.

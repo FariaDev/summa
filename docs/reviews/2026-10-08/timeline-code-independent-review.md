@@ -12,7 +12,7 @@ atividades NÃO foram revisados.
 
 ## Método (tudo executado nesta rodada)
 
-- Leitura de `AGENTS.md`, `docs/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md`,
+- Leitura de `AGENTS.md`, `docs/arquivo/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md`,
   `docs/reviews/2026-10-08/timeline-implementation.md` e do diff dos arquivos do escopo.
 - `node --test tests/timeline.test.mjs tests/timeline-adapter.test.mjs tests/worklog.test.mjs tests/worklog-view.test.mjs tests/claude-adapter.test.mjs` → 102 pass / 0 fail.
 - `node --test tests/agent-history.test.mjs tests/agent-service.test.mjs` → 22 pass / 0 fail.

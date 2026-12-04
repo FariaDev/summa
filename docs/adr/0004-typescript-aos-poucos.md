@@ -160,6 +160,6 @@ revisão do dia a dia é na fonte.
 - ADRs 0001 e 0003 (Bend).
 - [`docs/agents/release.md`](../agents/release.md) (updater e snapshot) e
   [`docs/agents/stack.md`](../agents/stack.md) (mapa de stack).
-- Medições: [`docs/OTIMIZACOES-ELECTRON-2026-10-07.md`](../OTIMIZACOES-ELECTRON-2026-10-07.md),
+- Medições: [`docs/arquivo/OTIMIZACOES-ELECTRON-2026-10-07.md`](../arquivo/OTIMIZACOES-ELECTRON-2026-10-07.md),
   [`docs/reviews/issue-67-resultado.md`](../reviews/issue-67-resultado.md) e
   `desk/scripts/measure-boot.mjs` (execução de 2026-11-04).
