@@ -100,6 +100,8 @@ function sanitizeState(value){
   layoutPresets:layoutPolicy.normalizeStore(source.layoutPresets),
   free:sanitizeFreeState(source.free),
   conferirApp:normalizeConferirChoice(source.conferirApp),
+  /* Atalho global do Conferir (conferir-global-shortcut.cjs): só `true` liga; o padrão é desligado. */
+  conferirGlobal:source.conferirGlobal===true,
   /* Idioma (#41): interface "" = nunca escolhido, acompanha o sistema; tutor "follow" = acompanhar as mensagens. */
   uiLanguage:normalizeUiLanguage(source.uiLanguage),
   tutorLanguage:normalizeTutorLanguage(source.tutorLanguage),

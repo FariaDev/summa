@@ -13,6 +13,7 @@ export type DeskState = {
  pdfs?: PdfSlot[],
  study?: StudyRef,
  conferirApp?: ConferirChoice | null,
+ conferirGlobal?: boolean,
  uiLanguage?: string,
  tutorLanguage?: string,
  opencodeModel?: string,
