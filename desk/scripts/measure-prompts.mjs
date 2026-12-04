@@ -62,7 +62,7 @@ export async function claudeTools(deskDir = desk) {
   const server = await createStudyToolsServer({
     createMaterial: noop, createActivity: noop, previewActivity: noop, viewPiece: noop, viewFigure: noop,
     geogebra: {run: noop, state: noop, screenshot: noop}, readPdf: noop, readNotebook: noop, searchMaterial: noop, proposeReview: noop,
-    listMaterials: noop, suggestNote: noop, showCard: noop,
+    listMaterials: noop, viewProgress: noop, suggestNote: noop, showCard: noop,
   });
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({name: 'mesa-measure', version: '1.0.0'});

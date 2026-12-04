@@ -1025,6 +1025,8 @@
   "err.pkg.writeFailed": "não foi possível gravar o pacote: {detail}",
   "err.preview.cancelled": "Prévia cancelada; gere novamente.",
   "err.preview.invalid": "Prévia inválida: {field} recebeu {received}; esperado {expected}.",
+  "err.progress.failed": "Não foi possível ver o progresso.",
+  "err.progress.sessionChanged": "A sessão mudou; veja o progresso da sessão atual.",
   "err.ref.reselect": "Referência inválida: selecione as páginas de novo.",
   "err.restore.interrupted": "Não foi possível recuperar a restauração interrompida. Os dados de recuperação foram preservados.",
   "err.resume.empty": "Preencha onde parei e o próximo passo.",
