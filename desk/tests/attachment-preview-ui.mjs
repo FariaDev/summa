@@ -35,6 +35,20 @@ async function checkTray(page,{trayId,inputId,promptId},shots,{label=trayId,veri
 
  await thumbnail.click();
  await dialog.waitFor({state:'visible',timeout:5000});
+ /* Girar (pedido de 2026-12-04): um quarto de volta troca largura e altura,
+    a prévia e a miniatura da bandeja ficam com a mesma imagem, e o foco fica
+    no botão. */
+ const size=()=>dialog.locator('#image-preview').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];});
+ const [w,h]=await size();
+ const right=dialog.getByRole('button',{name:'Girar para a direita'});
+ await right.click();
+ await dialog.getByRole('status').filter({hasText:'Imagem girada'}).waitFor({timeout:5000});
+ assert.deepEqual(await size(),[h,w],label+': girada, a imagem troca largura e altura');
+ assert.equal(await thumbnail.getAttribute('src'),await dialog.locator('#image-preview').getAttribute('src'),label+': a bandeja leva a imagem girada');
+ assert.equal(await right.evaluate(el=>el===el.ownerDocument.activeElement),true,label+': o foco fica no botão');
+ await reviewShot(page,shots,label+'-girada.png');
+ await dialog.getByRole('button',{name:'Girar para a esquerda'}).click();
+ await page.waitForFunction(([selector,width])=>{const img=document.querySelector(selector);return img?.naturalWidth===width;},['#image-dialog #image-preview',w]);
  if(verifyCopy){
   await dialog.getByRole('button',{name:'Copiar'}).click();
   await dialog.getByRole('status').filter({hasText:'Imagem copiada.'}).waitFor({timeout:5000});
