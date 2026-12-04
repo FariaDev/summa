@@ -30,7 +30,11 @@
 .chat-library-favorite-filter{grid-column:1/-1;margin:0!important;display:flex!important;flex-direction:row;justify-content:flex-start;gap:7px;align-items:center}
 #chat-library-status{margin:var(--space-4) 0 var(--space-3)}
 .chat-library-list{display:flex;flex-direction:column;gap:10px;max-height:48vh;overflow:auto}
-.chat-library-row{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface)}
+.chat-library-row{border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);overflow:hidden}
+/* O cartão inteiro acende no hover de "retomar": antes só a parte de cima
+   ficava cinza e os botões de baixo pareciam de outro cartão. */
+.chat-library-row:has(.chat-library-resume:hover){background:var(--hover)}
+.chat-library-row .chat-library-resume:hover{background:transparent}
 .chat-library-resume{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;border:0;width:100%;padding:14px;box-shadow:none;white-space:normal}
 .chat-library-resume strong{font-weight:600;font-size:var(--fs-lg)}
 .chat-library-preview{color:var(--muted);font-size:var(--fs-sm);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
