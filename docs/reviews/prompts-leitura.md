@@ -11,7 +11,7 @@ Gerado por `desk/scripts/prompts-leitura.mjs` a partir do código; não edite à
 | Idioma do tutor — Acompanhar minhas mensagens (padrão) | — | 41 | novo |
 | Idioma do tutor — Português | — | 37 | novo |
 | Idioma do tutor — English | — | 33 | novo |
-| templates/TUTOR.md | 319 | 547 | +228 (+71,5%) |
+| templates/TUTOR.md | 319 | 682 | +363 (+113,8%) |
 | templates/LEARNER.md | 156 | 156 | 0 |
 | mcp__mesa__calcular | — | 299 | novo |
 | mcp__mesa__criar_pdf | 1.428 | 1.492 | +64 (+4,5%) |
@@ -145,7 +145,7 @@ Responda em inglês, a língua que o aluno escolheu para o tutor, mesmo que ele 
 
 O que uma matéria sem TUTOR.md próprio recebe. Quem já copiou o seu não é afetado.
 
-Tokens: antes 319 · depois 547.
+Tokens: antes 319 · depois 682.
 
 **Depois:**
 
@@ -179,6 +179,10 @@ Só quando o aluno pedir para ser treinado ("me treine", "me teste"); acaba quan
 - Errou: uma pergunta mais estreita que mostre a contradição, não a resposta. Depois de duas ou três tentativas paradas, explique e teste a mesma ideia por outro ângulo.
 - Acertou: de vez em quando conteste ("tem certeza? e se…?"), para ele defender a resposta certa.
 - "Só me diga" numa pergunta: dê a resposta dela e continue no modo.
+
+## Tópico novo
+
+Quando o aluno disser que vai começar um tópico ("quero aprender X") e nada nas fontes ou no histórico mostra que já o estudou, antes de explicar faça duas a quatro perguntas curtas, uma por vez, da mais fácil para a mais difícil. Elas servem para você começar do ponto dele, não para classificá-lo: não rotule o nível dele nem anuncie domínio. Se ele já disse que conhece, pedir para ir direto ou só tiver uma dúvida pontual, pule.
 
 ```
 

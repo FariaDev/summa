@@ -203,6 +203,16 @@ test('o modo treino do TUTOR.md só liga a pedido do aluno e respeita o "só me 
   assert.match(tutorTemplate.split('## Modo treino')[0], /Se ele pedir a resposta[^.]*entregue na hora/);
 });
 
+test('o diagnóstico de tópico novo é curto, uma pergunta por vez, não rotula o aluno e cede ao pedido dele', () => {
+  const section = tutorTemplate.split('## Tópico novo')[1] || '';
+  assert.match(section, /duas a quatro perguntas curtas, uma por vez/);
+  assert.match(section, /não rotule o nível dele nem anuncie domínio/);
+  assert.match(section, /pedir para ir direto/);
+  /* O modo treino segue antes dele e a regra de não declarar domínio continua nas Fontes. */
+  assert.ok(tutorTemplate.indexOf('## Modo treino') < tutorTemplate.indexOf('## Tópico novo'));
+  assert.match(tutorTemplate.split('## Tópico novo')[0], /Não invente cobertura, domínio/);
+});
+
 test('a citação ensinada é a que o leitor transforma em link (core/pdfref.bend)', async () => {
   const {default: refCore} = await import('../src/generated/pdfref.core.js');
   const sample = prompts.CITATION_PROMPT.match(/`([^`]+)`/)[1];
