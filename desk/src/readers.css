@@ -387,8 +387,30 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 #divider{cursor:col-resize;background:var(--border);width:1px;position:relative;z-index:5}
 #divider:after{content:"";position:absolute;left:-3px;top:0;bottom:0;width:7px}
 #divider:hover,#divider:focus-visible{background:var(--muted)}
-body.chat-collapsed main{grid-template-columns:minmax(0,1fr) 1px 260px}
-body.chat-collapsed #chat{display:none}
+/* Tutor recolhido (pedido do Lucas, 2026-12-04): a coluna inteira sai e os
+   leitores ficam com a largura. A calculadora vira o botão do canto
+   (calc-float.mjs) e, aberta, um painel acima dele, com a mesma árvore. */
+body.chat-collapsed main{grid-template-columns:minmax(0,1fr) 0 0}
+body.chat-collapsed #divider{visibility:hidden;width:0;overflow:hidden}
+body.chat-collapsed #chat,body.chat-collapsed #calc-divider{display:none}
+/* O #calculator é fixo: o recorte da coluna vazia não o atinge. */
+body.chat-collapsed #sidebar{overflow:hidden;min-width:0;width:0;padding:0;border:0}
+body.chat-collapsed:not(.calc-float) #calculator{display:none}
+body.chat-collapsed #calculator{
+ position:fixed;z-index:9;right:var(--pad);bottom:calc(var(--pad) + 34px);width:min(340px,calc(100vw - 2 * var(--pad)));
+ height:auto;max-height:min(70vh,520px);overflow:hidden;
+ background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-md);box-shadow:var(--shadow-pop);
+}
+body.chat-collapsed #calculator.collapsed #calc-bar{border-top:0}
+body.chat-collapsed #calculator:not(.collapsed){height:min(70vh,420px)}
+#calc-float{display:none}
+body.chat-collapsed #calc-float{
+ position:fixed;z-index:9;bottom:var(--pad);right:calc(var(--pad) + 72px);display:inline-flex;align-items:center;justify-content:center;
+ width:28px;height:28px;padding:0;border-radius:var(--r-sm);
+ background:var(--surface);color:var(--muted);border:1px solid var(--border-strong);
+}
+body.chat-collapsed #calc-float:hover,body.calc-float #calc-float{background:var(--hover);color:var(--fg)}
+body.chat-collapsed #calc-float .icon{width:15px;height:15px}
 /* Chat na tela inteira (#98, #192): a área de referências sai de vista
    (display:none, sem recriar painéis) e a coluna do tutor fica sozinha. A
    coluna ocupa a janela e o scroller `#messages` vai até a borda direita, como

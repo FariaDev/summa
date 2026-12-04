@@ -60,7 +60,9 @@
 #settings-dialog .settings-notices{margin-top:0}
 .settings-empty{max-width:720px;margin:0 auto;padding:var(--space-7) 0;font-size:var(--fs-lg);color:var(--muted)}
 .settings-content{max-width:720px;margin:0 auto}
-#settings-dialog .settings-notices{max-width:720px;margin:0 auto}
+/* O aviso fica acima do título da seção, com o mesmo respiro que separa o
+   título do conteúdo (antes encostava em "Matérias"). */
+#settings-dialog .settings-notices{max-width:720px;margin:0 auto var(--space-6)}
 #settings-form .set-sec{display:flex;flex-direction:column;width:100%;max-width:720px;margin:0 auto;padding:0;border:0}
 .set-head{margin:0 0 var(--space-6)}
 .set-head .set-link{margin-top:var(--space-2)}
@@ -259,7 +261,15 @@
 .settings-hint{margin-right:auto;font-size:var(--fs-sm);color:var(--faint)}
 .settings-hint.waiting{color:var(--muted)}
 .settings-hint[hidden]{display:none}
-.settings-error{margin-right:auto;min-width:0;font-size:var(--fs-sm);line-height:1.4;color:var(--danger-text)}
+/* O erro de salvar era uma linha miúda no canto (pedido do Lucas, 2026-12-04):
+   agora é uma faixa com o ponto de alerta, na altura dos botões, em tamanho
+   de texto normal. */
+.settings-error{
+ display:flex;align-items:center;gap:var(--space-3);margin-right:auto;min-width:0;min-height:var(--ctl);padding:6px 12px;
+ border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);border-radius:var(--r-sm);
+ background:color-mix(in srgb,var(--danger) 9%,var(--bg));font-size:var(--fs-md);line-height:1.4;color:var(--danger-text);font-weight:500;
+}
+.settings-error::before{content:"";flex:none;width:8px;height:8px;border-radius:var(--r-round);background:var(--danger)}
 .settings-error[hidden]{display:none}
 
 /* ---------- busca ---------- */

@@ -158,7 +158,12 @@ await withArtifacts('layout-dois-leitores',async ctx=>{
     botão de reabrir fica à vista, sem cobrir controle nenhum. */
  await tutorMore(page,'#chat-collapse').click();
  await page.waitForFunction(()=>document.body.classList.contains('chat-collapsed'));
- assertLayout(await layoutNow(page),'tutor recolhido',{readers:2});
+ {
+  const m=await layoutNow(page);
+  assertLayout(m,'tutor recolhido',{readers:2});
+  assert.equal(m.sidebar,null,'tutor recolhido: a coluna sai inteira, sem sobrar a da calculadora');
+  assert.ok(m.references.right>=m.vw-1,'tutor recolhido: os leitores vão até a borda direita');
+ }
  const restore=await page.locator('#chat-restore').evaluate(el=>{
   const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
   const covers=[...document.querySelectorAll('header button,main button,main select,main input,main textarea')].filter(other=>{
