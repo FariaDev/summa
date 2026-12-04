@@ -569,8 +569,7 @@ async function saveSettings(){
   if(!settingsDirty()){$('#settings-dialog').close('ok');return;}
   syncSettingsFooter();
   if(settings.saveBlockedNow())return;
-  const data=await saveSettingsFields(readSettingsForm(),settingsBaseline);
-  await saveWebSearchSetting(data);
+  const data=await saveSettingsFields(readSettingsForm(),settingsBaseline);await saveWebSearchSetting(data);
   $('#settings-dialog').close('ok');
   if(data&&await adoptSavedConfig(data)&&!data.needsSetup&&!isFirstRun())connect().catch(()=>{});
  }catch(err){
