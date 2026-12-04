@@ -24,6 +24,11 @@ dialog select:not([multiple],[size]){
 }
 dialog select:not([multiple],[size]):hover{border-color:var(--muted)}
 dialog input[type=checkbox],dialog input[type=radio]{accent-color:var(--accent-fill)}
+/* No escuro o diálogo é --raised (#393939) e o botão comum herdava --surface
+   (#161616): virava um buraco escuro, com cara de balão (Sobre, Relatar um
+   problema). Ali o botão comum fica transparente, com a borda forte. No claro
+   nada muda. Botões com classe própria (.primary etc.) vencem por especificidade. */
+dialog button{background:light-dark(var(--surface),transparent);border-color:light-dark(var(--border),var(--border-strong))}
 dialog menu{display:flex;justify-content:flex-end;gap:var(--space-3);margin:18px 0 0;padding:0}
 .dialog-actions{display:flex;gap:var(--space-3);justify-content:flex-end;margin-top:var(--space-6)}
 /* Layouts pessoais: o cabeçalho não soma recuo ao do diálogo; o rótulo cola no
