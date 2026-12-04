@@ -3,31 +3,50 @@
    (style.css primeiro, com os tokens), então a cascata não mudou. */
 /* ---------- Conversas da matéria (main.mjs) ---------- */
 #chat{position:relative}
-/* A lista rola; o título, a explicação e o link do pé ficam sempre à vista (#23). */
+/* Lista de sessões como a busca de comandos (pedido do Lucas, 2026-12-04):
+   painel no meio da janela, campo de busca em cima, lista que rola e o pé com
+   "Organizar sessões…" sempre à vista. A sombra larga escurece a Mesa atrás
+   sem um elemento a mais; clique fora fecha (tutor-header.mjs). */
 #conversations-pop{
- position:absolute;z-index:20;top:calc(var(--bar) - var(--space-1));right:var(--space-2);
+ position:fixed;z-index:80;top:12vh;left:50%;transform:translateX(-50%);
  display:flex;flex-direction:column;
- width:min(380px,94%);max-height:min(64vh,440px);overflow:hidden;
- background:var(--raised);border:1px solid var(--border-strong);border-radius:var(--r-md);
- box-shadow:var(--shadow-pop);padding:var(--space-3);
+ width:min(560px,calc(100vw - 32px));max-height:min(560px,76vh);overflow:hidden;
+ background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-md);
+ box-shadow:var(--shadow-pop),0 0 0 100vmax var(--scrim);padding:0;
 }
+#conversations-pop[hidden]{display:none}
 .conv-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-1)}
 .conv-head strong{font-size:var(--fs-sm)}
-#conv-list{display:flex;flex-direction:column;gap:var(--space-1);flex:1 1 auto;min-height:0;overflow:auto}
-.conv-head,#conversations-pop>.fine,.conv-library{flex:none}
-.conv-row{
- display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;
- background:transparent;border:1px solid transparent;box-shadow:none;padding:var(--space-2);border-radius:var(--r-sm);
+#conversations-pop>.conv-head{margin:0;padding:var(--space-3) var(--space-3) 0 var(--space-5)}
+#conversations-pop>.conv-head strong{font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+.conv-search{
+ flex:none;margin:var(--space-2) var(--space-3) var(--space-3);padding:9px 11px;
+ border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);font-size:var(--fs-lg);
 }
-.conv-row:hover{background:var(--hover)}
-.conv-row.current{background:var(--selected);border-color:var(--border-strong)}
-.conv-title{font-size:var(--fs-sm);font-weight:600;color:var(--fg);overflow-wrap:anywhere}
-.conv-meta{font-size:var(--fs-2xs);color:var(--faint)}
+.conv-search::placeholder{color:var(--faint)}
+.conv-search:focus-visible{outline:none;box-shadow:var(--ring-shadow);border-color:var(--ring)}
+.conv-search::-webkit-search-cancel-button{display:none}
+#conv-list{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;min-height:0;overflow:auto;padding:0 var(--space-2) var(--space-2);scrollbar-width:thin}
+.conv-head,.conv-foot{flex:none}
+.conv-row{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--space-4);row-gap:2px;align-items:baseline;
+ width:100%;height:auto;text-align:left;
+ background:transparent;border:0;box-shadow:none;padding:var(--space-3) var(--space-3);border-radius:var(--r-sm);
+}
+.conv-row[hidden]{display:none}
+.conv-row:hover,.conv-row.active{background:var(--hover)}
+.conv-row.active{box-shadow:inset 2px 0 0 var(--accent-paper)}
+.conv-line{display:flex;align-items:baseline;gap:var(--space-2);min-width:0}
+.conv-title{font-size:var(--fs-md);font-weight:600;color:var(--fg-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-tag{flex:none;padding:0 6px;border-radius:var(--r-sm);background:var(--selected);font-size:var(--fs-2xs);font-weight:600;line-height:16px;color:var(--muted)}
+.conv-meta{grid-column:2;grid-row:1;font-size:var(--fs-xs);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .conv-meta[hidden]{display:none}
-.conv-row.current .conv-meta{color:var(--muted)}
-.conv-preview{font-size:var(--fs-xs);color:var(--muted);overflow-wrap:anywhere}
-.conv-empty{margin:var(--space-2);font-size:var(--fs-sm);color:var(--faint)}
-.conv-library{display:flex;justify-content:flex-start;width:100%;margin-top:var(--space-2);height:var(--ctl);padding:0 var(--space-2);border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none;color:var(--accent-text);font-size:var(--fs-sm)}
+.conv-preview{grid-column:1 / -1;font-size:var(--fs-sm);color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.conv-row mark{background:transparent;color:var(--fg-strong);font-weight:700;text-decoration:underline;text-decoration-color:var(--accent-paper);text-underline-offset:2px}
+.conv-empty{margin:var(--space-3);font-size:var(--fs-sm);color:var(--faint)}
+.conv-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:0 var(--space-3) 0 var(--space-2);border-top:1px solid var(--border)}
+.conv-foot .fine{margin:0;font-size:var(--fs-xs);color:var(--faint);text-align:right}
+.conv-library{display:flex;justify-content:flex-start;flex:none;width:auto;margin:var(--space-1) 0;height:var(--ctl);padding:0 var(--space-2);border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--accent-text);font-size:var(--fs-sm)}
 .conv-library:hover{background:var(--hover)}
 
 .dock-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex:none;height:var(--bar);padding:0 var(--space-3) 0 var(--space-5)}
@@ -55,7 +74,6 @@
 /* 900x650 e telas apertadas: a área de apoio quebra e os textos longos encolhem. */
 @media(max-width:1000px){
  #sidechat-context-pop{max-height:50%}
- #conversations-pop{width:min(340px,96%)}
  /* Cabeçalho: a lista de matérias cede espaço para as ações (nenhuma ação some). */
  header{gap:var(--space-3)}
  /* A busca vira só o ícone (#27 B10); o nome acessível e o ⌘K seguem. */

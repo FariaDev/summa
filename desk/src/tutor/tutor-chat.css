@@ -77,7 +77,9 @@
 .chat-pop button[role="menuitemcheckbox"][aria-checked="true"]::after{color:var(--accent-text)}
 /* Menu plano (r2): Contexto e Cadernos abrem painel; o fio separa as ações da
    sessão. A dica do atalho de Cadernos fica à direita do rótulo. */
-.chat-pop .menu-sep{height:var(--space-hairline);margin:var(--space-1) var(--space-2);background:var(--border)}
+/* No escuro o --border some no fundo do menu e o fio virava um buraco; o
+   --border-strong dá a mesma presença do claro. */
+.chat-pop .menu-sep{height:var(--space-hairline);margin:var(--space-1) var(--space-2);background:light-dark(var(--border),var(--border-strong))}
 .chat-pop button .menu-kbd{margin-left:auto;padding-left:var(--space-5);font-size:var(--fs-xs);color:var(--faint);white-space:nowrap}
 .chat-pop button .menu-kbd[hidden]{display:none}
 h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}

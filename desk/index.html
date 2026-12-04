@@ -133,9 +133,9 @@
         <div id="chat-more-pop" class="chat-pop" role="menu" aria-label="Mais opções do tutor" data-i18n-attr="aria-label=header.moreAria" hidden></div>
         <div id="conversations-pop" role="dialog" aria-label="Sessões da matéria" data-i18n-attr="aria-label=header.sessionsAria" hidden>
           <div class="conv-head"><strong data-i18n="header.sessionsTitle">Sessões da matéria</strong><button type="button" id="conv-close" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button></div>
-          <p class="fine" data-i18n="header.sessionsHint">Trocar mantém rascunho, fila e anexos.</p>
-          <div id="conv-list"></div>
-          <button type="button" id="conv-library" class="conv-library" data-i18n="header.sessionsLibrary">Buscar e organizar sessões…</button>
+          <input id="conv-search" class="conv-search" type="search" role="combobox" aria-expanded="true" aria-controls="conv-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Buscar sessões" aria-label="Buscar sessões" data-i18n-attr="placeholder=header.sessionsSearch;aria-label=header.sessionsSearch">
+          <div id="conv-list" role="listbox" aria-label="Sessões da matéria" data-i18n-attr="aria-label=header.sessionsAria"></div>
+          <div class="conv-foot"><button type="button" id="conv-library" class="conv-library" data-i18n="header.sessionsLibrary">Organizar sessões…</button><p class="fine" data-i18n="header.sessionsHint">Trocar mantém rascunho, fila e anexos.</p></div>
         </div>
       </div>
       <span id="ctx-meter" hidden data-no-tip title=""><span class="bar"><i></i></span><em></em></span><span id="ctx-tip" hidden></span>
