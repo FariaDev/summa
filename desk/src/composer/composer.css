@@ -441,3 +441,14 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .queue-actions button:hover{background:var(--hover);color:var(--fg)}
 .queue-actions button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .queue-actions .queue-clear{color:var(--muted)}
+/* Mesa afinada (carbon-r3, composer Campo). O Conferir fixo ganha nome: é a
+   ação que liga os dois apps (os outros fixos seguem só no ícone). E o "Vai
+   junto" desce para logo abaixo da caixa, perto do Enviar: rótulo, o resumo
+   do que segue com a mensagem e "Editar", que abre o painel Contexto. */
+.composer-actions #check[data-pinned="true"]{width:auto;padding:0 var(--space-2);gap:var(--space-1)}
+.composer-actions #check[data-pinned="true"]>.label-short{display:inline}
+#composer>#context-line{width:100%;max-width:100%;margin:var(--space-1) 0 0;padding:0 var(--space-1);gap:var(--space-2);font-size:var(--fs-sm)}
+#context-line .goes-line-lead{flex:none;color:var(--muted)}
+#context-line #context-summary{flex:0 1 auto;color:var(--fg)}
+#context-line .goes-line-edit{flex:none;color:var(--accent-text)}
+#context-line:hover .goes-line-edit{text-decoration:underline}

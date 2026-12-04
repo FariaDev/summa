@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createRequire} from 'node:module';
-import {PIN_LIMIT, PIN_IDS, normalizeComposerPins, toggleComposerPin, savedComposerPins} from '../src/composer/composer-pins.mjs';
+import {PIN_LIMIT, PIN_IDS, DEFAULT_PINS, loadedComposerPins, normalizeComposerPins, toggleComposerPin, savedComposerPins} from '../src/composer/composer-pins.mjs';
 
 /* Fixos do menu Anexar (#99): a regra dos dois vive fora do DOM, e a carga do
    `desk.json` precisa guardar exatamente os mesmos nomes. A preferência é
@@ -9,7 +9,7 @@ import {PIN_LIMIT, PIN_IDS, normalizeComposerPins, toggleComposerPin, savedCompo
 const require = createRequire(import.meta.url);
 const {sanitizeState} = require('../desk-state-sanitize.cjs');
 
-test('o padrão é nenhum fixo: o composer fica como hoje', () => {
+test('lista sem nada válido normaliza para nenhum fixo', () => {
   assert.equal(PIN_LIMIT, 2);
   assert.deepEqual([...PIN_IDS], ['attach-file', 'phone-photo', 'check']);
   assert.deepEqual(normalizeComposerPins(), []);
@@ -42,8 +42,17 @@ test('salvar mantém a corrente quando o campo falta e sanea o que veio', () => 
 });
 
 test('a carga do desk.json guarda os fixos no estado de interface', () => {
-  assert.deepEqual(sanitizeState({}).composerPins, []);
+  assert.deepEqual(sanitizeState({}).composerPins, ['check'], 'sem escolha gravada, o Conferir vem fixo (Mesa afinada)');
+  assert.deepEqual(sanitizeState({composerPins: []}).composerPins, [], 'quem desafixou continua sem fixo');
   assert.deepEqual(sanitizeState({composerPins: ['check', 'bogus', 'attach-file', 'phone-photo']}).composerPins, ['check', 'attach-file']);
   assert.deepEqual(sanitizeState({composerPins: ['phone-photo', 'phone-photo']}).composerPins, ['phone-photo']);
   assert.deepEqual(sanitizeState({composerPins: 7}).composerPins, []);
+});
+
+test('Mesa afinada: sem escolha gravada, o Conferir vem fixo; a lista vazia gravada vale', () => {
+  assert.deepEqual(DEFAULT_PINS, ['check']);
+  assert.deepEqual(loadedComposerPins(undefined), ['check']);
+  assert.deepEqual(loadedComposerPins([]), []);
+  assert.deepEqual(loadedComposerPins(['attach-file']), ['attach-file']);
+  assert.deepEqual(loadedComposerPins(null), []);
 });

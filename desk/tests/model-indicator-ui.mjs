@@ -49,14 +49,15 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(await indicator.count(),1);
  assert.equal(await indicator.evaluate(el=>!!el.closest('.chat-head')),false,'o indicador saiu do cabeçalho do tutor');
  assert.equal(await indicator.evaluate(el=>el.parentElement?.matches('#composer-box .composer-actions')),true,'o indicador mora na fileira da caixa de mensagem');
- const row=await page.locator('#composer-box .composer-actions > *').evaluateAll(list=>list.map(el=>({id:el.id,follows:el.dataset.follows||''})));
- assert.deepEqual(row.filter(el=>!el.follows).map(el=>el.id),listOf(boxCore.actionIds()),'a fileira segue a ordem do núcleo: o indicador logo antes de Parar/Enviar');
+ const row=await page.locator('#composer-box .composer-actions > *').evaluateAll(list=>list.map(el=>({id:el.id,follows:el.dataset.follows||'',pinned:el.dataset.pinned==='true'})));
+ assert.deepEqual(row.filter(el=>!el.follows&&!el.pinned).map(el=>el.id),listOf(boxCore.actionIds()),'a fileira segue a ordem do núcleo (fora os fixos do Anexar): o indicador logo antes de Parar/Enviar');
+ assert.deepEqual(row.filter(el=>el.pinned).map(el=>el.id),['check'],'o Conferir vem fixo (Mesa afinada)');
  /* Botão fora do núcleo (`data-follows`) fica logo depois do que segue: Foto do celular depois do Anexar (#36). */
  for(const [i,el] of row.entries())if(el.follows)assert.equal(row[i-1]?.id,el.follows,`#${el.id} logo depois de #${el.follows}`);
- /* A linha de contexto fica logo abaixo da barra, no `.chat-top`; o resto, na ordem do núcleo, dentro dela. */
+ /* O cabeçalho segue a ordem do núcleo; a linha de contexto (o Vai junto) desceu para baixo da caixa. */
  const headOrder=listOf(headCore.headIds());
  assert.deepEqual(await page.locator('.chat-head > *, .chat-head-actions > *').evaluateAll(list=>list.filter(el=>el.id).map(el=>el.id)),headOrder.filter(id=>id!=='context-line'),'o cabeçalho fica com título, chat lateral, sessão nova e Mais opções');
- assert.equal(await page.locator('.chat-top > .chat-head + #context-line').count(),1,'a linha de contexto vem logo depois da barra');
+ assert.equal(await page.locator('#composer > #composer-box + #context-line').count(),1,'o Vai junto vem logo abaixo da caixa (Mesa afinada)');
  assert.equal(await indicatorText(page),'DeepSeek V4.1 Flash Free · padrão','mostra o modelo e o esforço em uso (esforço em palavra curta)');
  assert.equal(await indicator.getAttribute('data-state'),'on','o estado de conexão está no indicador');
  assert.equal(await page.locator('#status-dot').count(),1,'um só ponto de estado');
@@ -77,7 +78,7 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.notEqual(padrao.textDisplay,'none','em 1440×900 o nome do modelo (.mi-text) aparece');
  assert.match(padrao.text,/^DeepSeek V4.1 Flash Free/,'em 1440×900 o .mi-text diz o modelo');
  assert.match(padrao.checkAria,/Conferir/,'o Conferir mantém o nome acessível completo');
- assert.equal(padrao.inMenu,'attach-pop','o Conferir mora no menu Anexar, fora da fileira');
+ assert.equal(padrao.inMenu,'','o Conferir vem fixo na fileira, com nome (Mesa afinada)');
 
  /* ---- a faixa fixa e o rodapé não existem mais ---- */
  for(const gone of ['#pi-settings-panel','#pi-settings-body','#settings-toggle','.side-foot','#foot-status','#compact-tools','#compact-now']){

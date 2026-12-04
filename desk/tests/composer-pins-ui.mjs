@@ -21,14 +21,16 @@ await withArtifacts('composer-pins',async ctx=>{
  const runtime=ctx.runtime=newRuntime('composer-pins');
  const course=seedCourse(runtime,'calc');
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:course}]});
- writeDeskJson(runtime,{courseId:'calc',courseStates:{calc:{pdfs:[],study:{title:'',xopp:''}}}});
+ /* Lista vazia gravada: quem desafixou tudo. Sem o campo, o Conferir vem fixo
+    (Mesa afinada; composer-box-ui cobre o padrão). */
+ writeDeskJson(runtime,{courseId:'calc',composerPins:[],courseStates:{calc:{pdfs:[],study:{title:'',xopp:''}}}});
  ctx.app=await launchDesk({runtime,env:captureFixtureEnv(runtime)});
  const page=await ctx.app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await resizeWindow(ctx.app,page,1440,900,{content:true});
  await page.waitForSelector('#attach');
 
- /* ---------- 1. o padrão continua como hoje: tudo no menu do clipe ---------- */
+ /* ---------- 1. sem fixos gravados: tudo no menu do clipe ---------- */
  assert.deepEqual(await rowIds(page),[],'nenhuma ação fixa no composer');
  assert.deepEqual(await menuIds(page),['attach-file','phone-photo','check'],'as três ações ficam no menu Anexar');
 

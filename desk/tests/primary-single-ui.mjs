@@ -111,6 +111,9 @@ await withArtifacts('primary-single', async (ctx) => {
         await page.evaluate(() => import('./src/state.mjs').then((state) => state.connectionState('error', '', 'Invalid API key')));
         await page.waitForSelector('#tutor-state[data-state="error"]:not([hidden])', {timeout: 10000});
         const state = await page.evaluate(() => document.querySelector('#tutor-state')?.dataset.state);
+        /* O cursor do clique anterior pode ter ficado sobre o Chamar de novo e
+           o hover troca o preenchimento: tira o mouse antes de medir. */
+        await page.mouse.move(1, 1);
         if (state === 'error') tutor = await countPrimaries(page, '#tutor-state');
       }
       assert.ok(tutor, `${tag} ${theme} tutor-state: o bloco de erro não ficou à vista`);

@@ -12,7 +12,7 @@ const {toNat}=require('./src/bend-nat.mjs');
 const {normalizeRecents,normalizeFavorites}=require('./src/model-picker.mjs');
 const {normalizeModelDefault}=require('./src/model-default.mjs');
 const {sanitizeStudyPlan}=require('./src/study/study-plan.mjs');
-const {normalizeComposerPins,savedComposerPins}=require('./src/composer/composer-pins.mjs');
+const {normalizeComposerPins,loadedComposerPins,savedComposerPins}=require('./src/composer/composer-pins.mjs');
 const {normalizeMaterialFolders}=require('./src/material-picker.mjs');
 const {sanitizeQuadro}=require('./src/study/quadro/quadro-state.mjs');
 const {cleanDismissals}=require('./src/passivity-calibration.mjs');
@@ -126,8 +126,8 @@ function sanitizeState(value){
   /* Leitura da tinta para o Ambitus por opt-in (#158): estado de interface, nunca no config.json. */
   inkReading:source.inkReading===true,
   passivityNotice:source.passivityNotice!==false,
-  /* Ações do menu Anexar fixadas no composer (#99): estado de interface, até duas. */
-  composerPins:normalizeComposerPins(source.composerPins),
+  /* Ações do menu Anexar fixadas no composer (#99): estado de interface, até duas; sem escolha, o Conferir. */
+  composerPins:loadedComposerPins(source.composerPins),
   /* Novidades: a última versão cuja janela já abriu (`src/release-notes.mjs`). */
   releaseNotesSeen:asString(source.releaseNotesSeen).slice(0,24),
   courseStates:{}});

@@ -124,22 +124,22 @@ await withArtifacts('composer-box',async ctx=>{
   const kids=[...box.children].map(el=>el.id||el.className);
   return {
    kids,
-   inBox:['#attachments','#prompt','.composer-actions','#attach','#include-refs','#send','#stop'].filter(sel=>!box.querySelector(sel)),
+   inBox:['#attachments','#prompt','.composer-actions','#attach','#include-refs','#send','#stop','#check'].filter(sel=>!box.querySelector(sel)),
    hint:!!document.querySelector('#composer-hint'),
    refsState:!!document.querySelector('#refs-state'),
    refsPop:!!document.querySelector('#refs-pop'),
    studyVisibleAtRest:(()=>{const el=document.querySelector('#study-context');const b=el.getBoundingClientRect();return b.width>0&&b.height>0;})(),
    summaryInBox:box.contains(document.querySelector('#context-summary')),
-   summaryInHeader:!!document.querySelector('.chat-top')?.contains(document.querySelector('#context-summary')),
+   summaryBelowBox:document.querySelector('#composer-box')?.nextElementSibling?.id==='context-line',
   };
  });
  assert.deepEqual(parts.kids,['mention-chips','piece-ask','attachments','composer-field','composer-actions'],'a caixa tem chips das ferramentas (#53), o chip da peça (#227), anexos, campo e fileira, nessa ordem; o contexto saiu para Mais opções (#123)');
- assert.deepEqual(parts.inBox,[],'anexar, Referências e Enviar/Parar moram dentro da caixa; o Conferir fica no menu Anexar');
+ assert.deepEqual(parts.inBox,[],'anexar, Referências e Enviar/Parar moram dentro da caixa; o Conferir vem fixo na fileira, com nome (Mesa afinada)');
  assert.equal(parts.hint,false,'a dica de atalhos saiu da tela principal');
  assert.equal(parts.refsState,false,'a etiqueta de estado das referências saiu (a linha Vai junto a substitui)');
  assert.equal(parts.refsPop,false,'o popover antigo das referências saiu');
  assert.equal(parts.summaryInBox,false,'o resumo do contexto não ocupa mais a caixa (#123)');
- assert.equal(parts.summaryInHeader,true,'a linha do contexto mora no cabeçalho');
+ assert.equal(parts.summaryBelowBox,true,'o Vai junto mora logo abaixo da caixa (Mesa afinada)');
  assert.equal(parts.studyVisibleAtRest,false,'lista/questão e rascunho não ficam soltos: só aparecem pela linha');
  // a fileira: ordem e alinhamento
  const order=await page.evaluate(()=>['#attach','#include-refs','#send'].map(sel=>document.querySelector(sel).getBoundingClientRect().left));
@@ -167,7 +167,7 @@ await withArtifacts('composer-box',async ctx=>{
  const attachPop=page.locator('#attach-pop');
  assert.equal(await attachPop.isVisible(),true,'Anexar abre o menu');
  assert.equal(await page.locator('#attach').getAttribute('aria-expanded'),'true');
- assert.deepEqual(await attachPop.locator('button[role="menuitem"]:visible').evaluateAll(els=>els.map(el=>el.id)),['attach-file','phone-photo','check'],'o menu mostra arquivo, Foto do celular e a captura');
+ assert.deepEqual(await attachPop.locator('button[role="menuitem"]:visible').evaluateAll(els=>els.map(el=>el.id)),['attach-file','phone-photo'],'o menu mostra arquivo e Foto do celular; a captura do Conferir vem fixa na fileira (Mesa afinada)');
  assert.equal(await page.locator('#attach-file').textContent().then(t=>t.trim()),'Imagem ou PDF');
  await reviewShot(page,out,'menu-anexar-claro-1440.png');
  await page.keyboard.press('Escape');
@@ -568,7 +568,7 @@ await withArtifacts('composer-box',async ctx=>{
     const fieldStart=field.getBoundingClientRect().left+parseFloat(getComputedStyle(field).paddingLeft);
     const summary=document.querySelector('#context-summary');
     const summaryBox=summary?.getBoundingClientRect();
-    return {activity:start,activityText:text,firstLetter,field:fieldStart,goes:left('#context-summary > :first-child')??left('#context-summary'),box:left('#composer-box'),column:left('#sidebar'),summaryHidden:!summaryBox||summaryBox.width===0,summaryInHeader:!!document.querySelector('.chat-top')?.contains(summary),summaryInBox:!!document.querySelector('#composer-box')?.contains(summary)};
+    return {activity:start,activityText:text,firstLetter,field:fieldStart,goes:left('#context-summary > :first-child')??left('#context-summary'),box:left('#composer-box'),column:left('#sidebar'),summaryHidden:!summaryBox||summaryBox.width===0,summaryBelowBox:document.querySelector('#composer-box')?.nextElementSibling?.contains(summary)??false,summaryInBox:!!document.querySelector('#composer-box')?.contains(summary)};
    });
   if(edges.activityText!==null)assert.ok(Math.abs(edges.activityText-edges.activity)<=0.6,`${tag}: "Pensando…" começa no recuo da linha`);
   if(edges.firstLetter!==null)assert.ok(edges.firstLetter>=edges.column+11.5,`${tag}: a primeira letra de "Pensando…" não é cortada pela borda (${edges.firstLetter} × ${edges.column})`);
@@ -576,9 +576,9 @@ await withArtifacts('composer-box',async ctx=>{
      coluna do texto. Medir o texto do campo — e não a borda do composer — é o
      que mantém "Pensando…" alinhado a ele. */
   assert.ok(Math.abs(edges.activity-edges.field)<=0.6,`${tag}: atividade e texto do campo na mesma margem (${JSON.stringify(edges)})`);
-  assert.notEqual(edges.goes,null,`${tag}: a linha do contexto existe no cabeçalho (${JSON.stringify(edges)})`);
+  assert.notEqual(edges.goes,null,`${tag}: o Vai junto existe (${JSON.stringify(edges)})`);
   assert.equal(edges.summaryInBox,false,`${tag}: a linha não mora na caixa`);
-  assert.equal(edges.summaryInHeader,true,`${tag}: a linha mora no cabeçalho`);
+  assert.equal(edges.summaryBelowBox,true,`${tag}: o Vai junto mora logo abaixo da caixa`);
   assert.equal(edges.summaryHidden,false,`${tag}: com o painel fechado, a linha continua à vista`);
   const boxRect=await rect(page,'#composer-box');
   inside(boxRect,{left:0,top:0,right:width,bottom:height},`${tag} caixa com fila`);
