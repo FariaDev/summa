@@ -87,7 +87,8 @@ async function assertSameBox(page,label){
   assert.equal(await style(page,lateral,prop),await style(page,tutor,prop),`${label}: ${lateral} ${prop} igual a ${tutor}`);
  }
  assert.equal(await style(page,'#composer-box','borderTopWidth'),'1px',`${label}: a caixa do tutor tem a moldura Campo`);
- assert.equal(await style(page,'#sidechat-box','borderTopWidth'),'0px',`${label}: a caixa do lateral ainda não tem moldura (fatia própria)`);
+ assert.equal(await style(page,'#sidechat-box','borderTopWidth'),'1px',`${label}: a caixa do lateral também tem a moldura Campo`);
+ assert.equal(await style(page,'#sidechat-box','borderTopLeftRadius'),await style(page,'#composer-box','borderTopLeftRadius'),`${label}: mesmo raio da caixa do tutor`);
  await page.locator('#prompt').fill('');
  await page.locator('#sidechat-prompt').fill('');
 }
@@ -102,14 +103,16 @@ async function assertComposersAligned(page,label){
   const rect=selector=>document.querySelector(selector).getBoundingClientRect();
   const scope=rect('#sidechat-scope');
   return {tutor:[rect('#composer').top,rect('#prompt').top],lateral:[rect('#sidechat-composer').top,rect('#sidechat-prompt').top],
-   gap:rect('#sidechat').bottom-rect('#sidechat-send').bottom,scopeHeight:scope.height,
+   gap:rect('#sidechat').bottom-rect('#sidechat-scope').bottom,scopeHeight:scope.height,
    line:Number.parseFloat(getComputedStyle(document.querySelector('#sidechat-scope-text')).lineHeight)||15.4};
  });
  assert.ok(near(facts.lateral[0],facts.tutor[0],1),`${label}: fio dos composers desalinhado (${facts.lateral[0]} × ${facts.tutor[0]})`);
+ /* Composer Campo: o escopo do lateral desce para baixo da caixa. A linha de
+    contexto do tutor só desce junto com o Vai junto (#362); até lá os campos
+    se afastam no máximo uma linha. */
  const extra=facts.lateral[1]-facts.tutor[1];
- if(facts.scopeHeight>30)assert.ok(Math.abs(extra)<=facts.line+1,`${label}: campo do lateral ${extra.toFixed(1)}px fora do tutor; a linha própria do escopo vale até ${facts.line.toFixed(1)}px`);
- else assert.ok(near(facts.lateral[1],facts.tutor[1],1),`${label}: campo dos composers desalinhado (${facts.lateral[1]} × ${facts.tutor[1]})`);
- assert.ok(facts.gap<=16,`${label}: Enviar no pé do lateral (${facts.gap}px)`);
+ assert.ok(Math.abs(extra)<=facts.line+1,`${label}: campo do lateral ${extra.toFixed(1)}px fora do tutor; vale até uma linha (${facts.line.toFixed(1)}px)`);
+ assert.ok(facts.gap<=16,`${label}: o composer do lateral fecha no pé, com o escopo embaixo da caixa (${facts.gap}px)`);
 }
 
 /* Enviar leva a mesma seta do tutor e a linha de escopo cabe em até duas linhas,

@@ -224,7 +224,8 @@ export function assertLayout(m,label,{readers}={}){
  if(m.sidechatBox){
   assertPad(label,'caixa de mensagem do chat lateral (esquerda)',m.sidechatBox.left-m.sidechat.left);
   assertPad(label,'caixa de mensagem do chat lateral (direita)',m.sidechat.right-m.sidechatBox.right);
-  assert.ok(m.sidechatScope&&m.sidechatScope.bottom<=m.sidechatBox.top+.6,`${label}: a linha de escopo fica acima da caixa de mensagem`);
+  /* Composer Campo: o escopo desce para logo abaixo da caixa, como o Vai junto. */
+  assert.ok(m.sidechatScope&&m.sidechatScope.top>=m.sidechatBox.bottom-.6,`${label}: a linha de escopo fica abaixo da caixa de mensagem`);
   assert.ok(m.sidechatScope.left>=m.sidechat.left-.5&&m.sidechatScope.right<=m.sidechat.right+.5,`${label}: a linha de escopo cabe no chat lateral`);
  }
  for(const r of m.readers){
