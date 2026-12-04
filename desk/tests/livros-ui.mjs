@@ -127,7 +127,7 @@ await withArtifacts('livros',async ctx=>{
  assert.equal(await cartao.count(),2,'estante recarrega os livros do runtime');
 
  const segundo=cartao.filter({has:page.getByRole('heading',{name:'Sem marcadores'})});
- const continuar=segundo.getByRole('button',{name:'Continuar'});
+ const continuar=segundo.getByRole('button',{name:/^(Continuar|Começar)$/});
  const botaoAnterior=await continuar.elementHandle();
  await continuar.press('Enter');
  await page.locator('.livros-folha canvas').waitFor();

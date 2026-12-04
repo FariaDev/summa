@@ -332,7 +332,10 @@ try {
   await page.evaluate(() => window.__historyRendered());
   await waitFor(async () => (await page.evaluate(() => window.__cardInfo('call-live-1'))).found === true, 5000);
   await page.locator('.activity-slot[data-activity-call="call-live-1"] .activity-card').scrollIntoViewIfNeeded();
-  await page.locator('.activity-slot[data-activity-call="call-live-1"] [data-act="open"]').click();
+  /* Desde a #344 o card que estava aberto volta aberto depois do histórico e o
+     Abrir fica escondido: só clica se o card voltou fechado. */
+  const openButton = page.locator('.activity-slot[data-activity-call="call-live-1"] [data-act="open"]');
+  if (await openButton.isVisible()) await openButton.click();
   await page.waitForSelector('.activity-slot[data-activity-call="call-live-1"] .activity-card[data-state="ready"]', {timeout: 10000});
   const restoredFrame = await waitFor(async () => page.frames().find((frame) => frame.url().includes(historyItem.id)) || null, 10000);
   const restoredValue = await waitFor(async () => {

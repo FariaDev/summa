@@ -22,7 +22,7 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  await escolherLivros(app,[arquivo]);
  await page.locator('#livros-tab').click();
  await page.getByRole('button',{name:'Adicionar livro'}).click();
- await page.getByRole('button',{name:'Continuar'}).click();
+ await page.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
  const marker=page.locator('.livros-leitor-cab .livros-numero');
  await expect(marker).toHaveText('p. 1 / 4');
  const reveal=page.getByRole('button',{name:'Revelar'});

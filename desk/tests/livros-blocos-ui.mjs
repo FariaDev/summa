@@ -23,7 +23,7 @@ await withArtifacts('livros-blocos',async ctx=>{
  await escolherLivros(app,[arquivo]);
  await page.locator('#livros-tab').click();
  await botao('Adicionar livro').click();
- await botao('Continuar').click();
+ await botao(/^(Continuar|Começar)$/).click();
  await page.locator('.livros-folha canvas').waitFor();
  await botao('Próxima página').click();
  await expect(page.locator('.livros-leitor-cab .livros-numero')).toHaveText('p. 2 / 4');
@@ -83,6 +83,6 @@ await withArtifacts('livros-blocos',async ctx=>{
  assert.equal(JSON.parse(fs.readFileSync(path.join(pasta,'indice.json'),'utf8')).operacoes.length,1);
  assert.deepEqual(fs.readFileSync(path.join(pasta,'livro.pdf')),pdf);
  await botao('Voltar à estante').click();
- await botao('Continuar').click();
+ await botao(/^(Continuar|Começar)$/).click();
  await expect(page.locator('.livros-velo.is-revealed[data-passo="2"]')).toHaveCount(3);
 });

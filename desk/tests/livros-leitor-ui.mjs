@@ -93,7 +93,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  await escolherLivros(app,[arquivo]);
  await page.locator('#livros-tab').click();
  await page.getByRole('button',{name:'Adicionar livro'}).click();
- const continuar=page.getByRole('button',{name:'Continuar'});
+ const continuar=page.getByRole('button',{name:/^(Continuar|Começar)$/});
  await continuar.click();
  await page.locator('.livros-folha canvas').waitFor();
  assert.equal(await page.locator('.livros-velo:not(.is-revealed)').count(),0,'a capa nasce revelada: não se pede Revelar para ver o título');

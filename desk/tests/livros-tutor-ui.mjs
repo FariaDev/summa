@@ -23,7 +23,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  await escolherLivros(app,[arquivo]);
  await page.locator('#livros-tab').click();
  await page.getByRole('button',{name:'Adicionar livro'}).click();
- const continuar=page.getByRole('button',{name:'Continuar'});
+ const continuar=page.getByRole('button',{name:/^(Continuar|Começar)$/});
  await continuar.click();
  await expect(page.locator('.livros-numero').first()).toHaveText('p. 1 / 9');
  for(let n=2;n<=6;n++){
@@ -132,7 +132,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  const reaberto=ctx.app=await launch(),novaPagina=await reaberto.firstWindow();
  await statusOnline(novaPagina);
  await novaPagina.locator('#livros-tab').click();
- await novaPagina.getByRole('button',{name:'Continuar'}).click();
+ await novaPagina.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
  const novoTutor=novaPagina.getByRole('complementary',{name:'Tutor do livro'}),novoCampo=novoTutor.getByRole('textbox');
  const novaSessao=novoTutor.getByRole('button',{name:'Nova sessão'});
  await expect(novoTutor.getByRole('log')).toContainText('O que acontece na página 6?');

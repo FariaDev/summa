@@ -156,7 +156,7 @@ body:not(.chat-full) #composer-box{padding-top:24px}
 .piece-ask-chip[aria-expanded="true"]{background:var(--active)}
 .piece-ask-remove{flex:none;width:24px;height:24px;min-width:0;padding:0;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font-size:var(--fs-md);line-height:1;cursor:pointer}
 .piece-ask-remove:hover{background:var(--active);color:var(--fg)}
-.piece-ask-payload{margin-top:var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-sm)}
+.piece-ask-payload{margin:var(--space-2) 0;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--r-sm);font-size:var(--fs-sm)}
 .piece-ask-payload[hidden]{display:none}
 .piece-ask-title{margin:0 0 var(--space-1);color:var(--muted)}
 .piece-ask-payload dl{display:grid;grid-template-columns:max-content 1fr;gap:2px var(--space-3);margin:0}
