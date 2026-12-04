@@ -438,3 +438,9 @@ body.chat-full.sidechat-panel.sidechat-docked #sidebar{padding-right:17.5rem;box
  white-space:nowrap;
 }
 #chat-restore:hover{background:var(--hover)}
+/* Mesa afinada (carbon-r3, A): o cabeçalho do leitor lê como "rótulo e
+   arquivo" num bloco só. O arquivo pesa mais que o rótulo, e o número da página
+   fica numa pastilha, para se ler como o campo que ele vira no clique. */
+.pdf-panel>.pdf-title .pdf-select{font-weight:500}
+.pdf-title .pager-current{min-width:2ch;padding:2px var(--space-1);border-radius:var(--r-sm);background:var(--stage);text-align:right}
+.pdf-title .pager:hover .pager-current{background:transparent}
