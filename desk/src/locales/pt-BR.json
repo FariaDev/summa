@@ -2840,6 +2840,8 @@
   "livros.perguntar": "Perguntar aqui",
   "livros.fracao": "{n} / {total}",
   "livros.paginaTotal": "p. {n} / {total}",
+  "livros.paginaTitulo": "Página {n} de {total}",
+  "livros.passoTitulo": "Passo {n} de {total} nesta seção",
   "livros.leuAte": "Leu até a página {n}, passo {passo}",
   "livros.erroLeitor": "Não foi possível abrir ou salvar a leitura do livro.",
   "livros.caderno": "{count} no Caderno",

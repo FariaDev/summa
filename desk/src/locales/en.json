@@ -2840,6 +2840,8 @@
   "livros.perguntar": "Ask here",
   "livros.fracao": "{n} / {total}",
   "livros.paginaTotal": "p. {n} / {total}",
+  "livros.paginaTitulo": "Page {n} of {total}",
+  "livros.passoTitulo": "Step {n} of {total} in this section",
   "livros.leuAte": "Read through page {n}, step {passo}",
   "livros.erroLeitor": "Could not open the book or save reading progress.",
   "livros.caderno": "{count} in Notebook",
