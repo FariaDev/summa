@@ -77,5 +77,13 @@ await withArtifacts('study-plan-trigger',async ctx=>{
  await page.mouse.move(1,100);
  await trigger.hover();
  await page.locator('.tip:not([hidden])',{hasText:longTask}).waitFor({state:'visible',timeout:5000});
+ /* Com o Plano aberto, o balão não cobre o cabeçalho do próprio popover. */
+ await trigger.click();
+ await page.waitForFunction(()=>document.querySelector('.study-plan-trigger')?.getAttribute('aria-expanded')==='true');
+ await page.mouse.move(1,300);
+ await trigger.hover();
+ await page.waitForTimeout(900); // espera fixa: o balão nasce 150ms depois (DELAY do tooltip.mjs); aqui o certo é ele não nascer, e não há evento de "não apareceu"
+ await page.waitForFunction(()=>![...document.querySelectorAll('.tip')].some(tip=>!tip.hidden&&tip.getClientRects().length&&getComputedStyle(tip).visibility!=='hidden'&&getComputedStyle(tip).opacity!=='0'),undefined,{timeout:5000});
+ await trigger.click();
 });
 console.log('study-plan-trigger-ui: PASS — Plano com texto, altura e ícone iguais aos da aba GeoGebra; abas clicáveis com tarefa longa');

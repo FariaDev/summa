@@ -13,6 +13,22 @@ dialog::backdrop{background:var(--scrim)}
 dialog h2{margin:0 0 14px;font-size:var(--fs-xl);font-weight:600;color:var(--fg-strong)}
 dialog label{display:flex;flex-direction:column;gap:var(--space-2);font-size:var(--fs-sm);color:var(--muted);margin-bottom:var(--space-6)}
 dialog input,dialog textarea,dialog select{border:1px solid var(--border-strong);border-radius:var(--r-sm);padding:7px 9px;background:var(--surface);font-size:var(--fs-md);color:var(--fg)}
+/* Seletor dos diálogos (Sessões, Estatísticas…): a seta nativa do sistema dava
+   cara de formulário de outro app. A seta fina é um SVG em #8d8d8d (o
+   --border-strong do claro), legível nos dois temas. As Configurações têm
+   seletor próprio (`.set-select`) e não passam por aqui. */
+dialog select:not([multiple],[size]){
+ appearance:none;-webkit-appearance:none;min-height:var(--ctl);padding-right:30px;cursor:pointer;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%238d8d8d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-position:right 10px center;background-size:12px 12px;background-repeat:no-repeat;
+}
+dialog select:not([multiple],[size]):hover{border-color:var(--muted)}
+dialog input[type=checkbox],dialog input[type=radio]{accent-color:var(--accent-fill)}
+/* No escuro o diálogo é --raised (#393939) e o botão comum herdava --surface
+   (#161616): virava um buraco escuro, com cara de balão (Sobre, Relatar um
+   problema). Ali o botão comum fica transparente, com a borda forte. No claro
+   nada muda. Botões com classe própria (.primary etc.) vencem por especificidade. */
+dialog button{background:light-dark(var(--surface),transparent);border-color:light-dark(var(--border),var(--border-strong))}
 dialog menu{display:flex;justify-content:flex-end;gap:var(--space-3);margin:18px 0 0;padding:0}
 .dialog-actions{display:flex;gap:var(--space-3);justify-content:flex-end;margin-top:var(--space-6)}
 /* Layouts pessoais: o cabeçalho não soma recuo ao do diálogo; o rótulo cola no

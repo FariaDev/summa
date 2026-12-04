@@ -61,6 +61,8 @@ await withArtifacts('offline-state',async ctx=>{
  await page.waitForSelector('#model-indicator[data-offline]',{timeout:5000});
  await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text')?.textContent.trim()==='Sem internet',undefined,{timeout:5000});
  assert.equal(await indicatorText(page),'Sem internet','o indicador mostra "Sem internet"');
+ const dot=await page.evaluate(()=>{const probe=document.createElement('i');probe.style.color='var(--warn)';document.body.append(probe);const warn=getComputedStyle(probe).color;probe.remove();return {dot:getComputedStyle(document.querySelector('#model-indicator #status-dot')).backgroundColor,warn};});
+ assert.equal(dot.dot,dot.warn,'sem rede, o ponto do indicador fica na cor de aviso (não verde)');
  assert.match(await page.locator('#model-indicator').getAttribute('aria-label'),/^Sem internet\./,'o nome acessível diz o estado');
  const live=page.locator('#offline-live');
  assert.equal(await live.getAttribute('role'),'status');

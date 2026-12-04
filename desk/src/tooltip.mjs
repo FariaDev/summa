@@ -73,7 +73,11 @@ function place(){
  if(!target||!target.isConnected){reset();return;}
  const rect=target.getBoundingClientRect();
  const off=rect.bottom<=0||rect.top>=window.innerHeight||rect.right<=0||rect.left>=window.innerWidth;
- if(off||(!rect.width&&!rect.height)){
+ /* Com o próprio menu ou popover aberto, o balão repetiria o título do que
+    acabou de abrir por cima dele (o Plano mostrava "Plano de estudo" sobre o
+    cabeçalho "Plano de estudo"). */
+ const expanded=/** @type {Element|null} */ (target)?.getAttribute('aria-expanded')==='true';
+ if(off||expanded||(!rect.width&&!rect.height)){
   if(box)paint(false,target?.dataset.tip||'',rect.top<FLIP);
   return;
  }
