@@ -65,9 +65,18 @@ async function fixtures(page){
  await page.keyboard.press('ControlOrMeta+k');
  const input=page.locator('#command-palette .palette-input');
  await input.waitFor({timeout:5000});
- await input.fill('Estatísticas');
- await page.waitForFunction(()=>[...document.querySelectorAll('#command-palette .palette-item .label')].some(el=>el.textContent.includes('Estatísticas')));
- await nextFrames(page);
+ /* A lista só é montada ao digitar: se as Estatísticas ainda estavam
+    desligadas (boot lento no Windows), o Enter ia para outro item. Digita de
+    novo até a ativa ser a delas. */
+ for(let tries=0;;tries++){
+  await input.fill('');
+  await input.fill('Estatísticas');
+  await nextFrames(page);
+  const ready=await page.evaluate(()=>document.querySelector('#command-palette .palette-item.active .label')?.textContent.includes('Estatísticas'));
+  if(ready)break;
+  if(tries>=40)throw new Error('as Estatísticas não ficaram ativas na busca de comandos');
+  await page.waitForTimeout(250);
+ }
  await page.keyboard.press('Enter');
  await page.waitForSelector('.study-stats-dialog[open]',{timeout:5000});
  await page.keyboard.press('Escape');
