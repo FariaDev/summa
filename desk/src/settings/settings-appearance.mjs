@@ -2,6 +2,7 @@
 import {$, S, save, applyTheme, applyAccent} from '../state.mjs';
 import {wireAccentPicker} from '../accent-picker.mjs';
 import {applyDisplayState} from './display-preferences.mjs';
+import {initAccessibilitySettings} from './accessibility-settings.mjs';
 
 /* Aparência das Configurações (#9): cor de acento e tema. As escolhas valem
    na hora e ficam no `desk.json`, sem esperar o Salvar; Cancelar/Esc não as
@@ -31,4 +32,5 @@ export function initAppearanceSettings() {
       save(true);
     });
   }
+  initAccessibilitySettings();
 }

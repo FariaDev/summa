@@ -62,3 +62,4 @@
 @media (prefers-reduced-motion:reduce){
  .op-provider,.op-login{transition:none}
 }
+:root[data-motion=reduce] :is(.op-provider,.op-login){transition:none}

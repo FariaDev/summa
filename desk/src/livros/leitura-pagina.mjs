@@ -2,6 +2,7 @@
 import {ateFimDaTela} from './leitura-dados.mjs';
 import {recorteDoPasso} from './tutor-recorte.mjs';
 import {t} from '../ui-text.mjs';
+import {reducedMotion} from '../settings/accessibility-preferences.mjs';
 
 /** @typedef {import('./leitura-dados.mjs').Bloco} Bloco */
 /** @typedef {import('pdfjs-dist').PDFPageProxy} PDFPage */
@@ -77,7 +78,7 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver){
   acento.style.top=atual.style.top;
   acento.style.height=atual.style.height;
   acento.style.left=atual.style.left;
-  if(rolar)atual.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  if(rolar)atual.scrollIntoView({block:'nearest',behavior:reducedMotion()?'instant':'smooth'});
  }
  pintar(passo,false);
  const render=pdf.render({canvas,viewport,background:'#ffffff'});

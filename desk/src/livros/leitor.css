@@ -59,6 +59,7 @@
 @media(prefers-reduced-motion:reduce){
  .livros-velo.is-revealed{transition:none}
 }
+:root[data-motion=reduce] .livros-velo.is-revealed{transition:none}
 .livros-leitura-layout{display:flex;flex:1;min-width:0;min-height:0}
 .livros-tutor{display:flex;flex-direction:column;flex:0 0 clamp(275px,32%,400px);min-width:0;background:var(--surface);border-inline-start:1px solid var(--border)}
 .livros-tutor-head{padding:8px 14px;min-height:44px;border-bottom:1px solid var(--border)}

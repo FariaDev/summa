@@ -1,6 +1,7 @@
 // @ts-check
 import {mascoteHumor,mascoteLook,mascoteTilt,lookAtPointer,poke} from './mascote-humor.mjs';
 import {trioSvg} from './trio-art.mjs';
+import {reducedMotion as reducedMotionPreference} from '../settings/accessibility-preferences.mjs';
 
 /* As mascotes da Mesa (#64): o trio ∫ Integral, Σ Sigma e ∇ Nabla, no estilo
    da rodada 6 da identidade. Este é o único lugar que os põe na tela: setup,
@@ -74,7 +75,7 @@ export function mascoteView(state) {
   };
 }
 
-const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () => (globalThis.document ? reducedMotionPreference() : !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 /* Animação de uma vez: tira a classe, força o recálculo e põe de novo, para
    recomeçar mesmo no meio da anterior. */
