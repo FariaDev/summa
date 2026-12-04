@@ -442,11 +442,12 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .queue-actions button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .queue-actions .queue-clear{color:var(--muted)}
 /* ---------- Composer "Campo" (carbon-r3, escolhido pelo Lucas em 2026-12-04) ----------
-   A caixa ganha moldura própria: borda de --border-strong, raio de 4px e o
-   fundo da página, com o campo e a fileira por dentro. O foco acende a
-   moldura (anel de 2px por dentro, sem mudar o layout); o fio de cima do
-   composer some da vista, mas continua sendo a alça da altura. Só a caixa do
-   tutor: o chat lateral fica como está até a fatia dele.
+   A caixa do tutor ganha moldura própria: borda de --border-strong, raio de
+   4px e o fundo da página, com o campo e a fileira por dentro. O foco acende
+   a moldura (anel de 2px por dentro, sem mudar o layout); o fio de cima do
+   composer some da vista, mas continua sendo a alça da altura. O chat lateral
+   recebe a mesma moldura numa fatia própria: as alturas medidas dele
+   (rodadas 3 a 5 do #157) precisam ser refeitas junto.
    Protótipo: docs/design/carbon-r3/composer.html (coluna "Campo"). */
 #composer,#composer:focus-within{border-top-color:transparent}
 /* A reserva de 24px do escopo lateral (#123) vira margem fora da moldura,
