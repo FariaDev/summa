@@ -76,7 +76,7 @@ function place(){
  /* Com o próprio menu ou popover aberto, o balão repetiria o título do que
     acabou de abrir por cima dele (o Plano mostrava "Plano de estudo" sobre o
     cabeçalho "Plano de estudo"). */
- const expanded=target.getAttribute('aria-expanded')==='true';
+ const expanded=/** @type {Element|null} */ (target)?.getAttribute('aria-expanded')==='true';
  if(off||expanded||(!rect.width&&!rect.height)){
   if(box)paint(false,target?.dataset.tip||'',rect.top<FLIP);
   return;
