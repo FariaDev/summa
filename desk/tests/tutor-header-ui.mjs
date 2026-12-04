@@ -75,20 +75,19 @@ await withArtifacts('tutor-header',async ctx=>{
  assert.ok(parts['#session-title'].left<parts['#sidechat-toggle'].left&&parts['#sidechat-toggle'].left<parts['#new-session'].left&&parts['#new-session'].left<parts['#chat-more'].left,'título, chat lateral, sessão nova e mais opções, da esquerda para a direita');
  const contextBox=await rect(page,'#context-line');
  for(const [id,box] of Object.entries(parts))assert.ok(box.top>=head.top-0.5&&box.bottom<=head.bottom+0.5,`${id} fica dentro do cabeçalho`);
- assert.ok(parts['#session-title'].bottom<=contextBox.top+0.5,'a linha de contexto fica embaixo do título');
- inside(contextBox,1440,900,'a linha de contexto cabe na janela');
- const top=await rect(page,'#chat .chat-top');
- assert.ok(contextBox.top>=head.bottom-0.5&&contextBox.bottom<=top.bottom+0.5,`a linha de contexto fica logo abaixo da barra, no topo do tutor (${contextBox.top}–${contextBox.bottom}; barra até ${head.bottom})`);
- /* r2: título e linha na mesma borda esquerda, com os botões centrados no
-    título; a linha usa o degrau pequeno e o tom --muted. */
+ inside(contextBox,1440,900,'o Vai junto cabe na janela');
  const actionsBox=await rect(page,'.chat-head-actions');
- const titleTextBox=await rect(page,'#session-title .session-title-text');
- const summaryBox=await rect(page,'#context-summary');
  const titleCenter=(parts['#session-title'].top+parts['#session-title'].bottom)/2;
  const actionsCenter=(actionsBox.top+actionsBox.bottom)/2;
  assert.ok(Math.abs(titleCenter-actionsCenter)<=2,`os botões centram no título (${actionsCenter} × ${titleCenter})`);
- assert.ok(Math.abs(contextBox.left-parts['#session-title'].left)<=1,`a linha começa na borda do título (${contextBox.left} × ${parts['#session-title'].left})`);
- assert.ok(Math.abs(summaryBox.left-titleTextBox.left)<=1,`o texto da linha começa no texto do título (${summaryBox.left} × ${titleTextBox.left})`);
+ /* Mesa afinada: o Vai junto mora logo abaixo da caixa de mensagem, na borda
+    dela, com o rótulo, o resumo e "Editar". */
+ const boxBox=await rect(page,'#composer-box');
+ assert.ok(contextBox.top>=boxBox.bottom-0.5&&contextBox.top-boxBox.bottom<=8,`o Vai junto fica logo abaixo da caixa (${contextBox.top} × ${boxBox.bottom})`);
+ assert.ok(Math.abs(contextBox.left-boxBox.left)<=1,`o Vai junto começa na borda da caixa (${contextBox.left} × ${boxBox.left})`);
+ assert.deepEqual(await page.locator('#context-line > span').evaluateAll(list=>list.map(el=>el.className||el.id)),['goes-line-lead','context-summary','goes-line-edit'],'rótulo, resumo e Editar, nessa ordem');
+ assert.equal((await page.locator('#context-line .goes-line-lead').textContent()).trim(),'Vai junto');
+ assert.equal((await page.locator('#context-line .goes-line-edit').textContent()).trim(),'Editar');
  const lineLook=await page.locator('#context-line').evaluate(el=>{const cs=getComputedStyle(el);const probe=document.createElement('span');probe.style.color='var(--muted)';el.parentElement.append(probe);const muted=getComputedStyle(probe).color;probe.remove();return {size:cs.fontSize,color:cs.color,muted,decoration:cs.textDecorationLine};});
  assert.equal(lineLook.size,'12px','a linha usa o degrau pequeno (--fs-sm)');
  assert.equal(lineLook.color,lineLook.muted,'a linha usa --muted');
@@ -112,7 +111,7 @@ await withArtifacts('tutor-header',async ctx=>{
  assert.doesNotMatch(contextText,/Cálculo|referência/,'a matéria e a contagem de referências saíram da linha');
  assert.equal(await contextLine.getAttribute('aria-controls'),'context-dock','a linha aponta para o painel Contexto');
  assert.equal(await contextLine.getAttribute('aria-expanded'),'false','a linha nasce fechada');
- /* Clicar na linha abre o painel no fluxo, sob o cabeçalho, sem sombra nem cantos. */
+ /* Clicar no Vai junto abre o painel no fluxo, sob o cabeçalho, sem sombra nem cantos. */
  await contextLine.click();
  await page.waitForSelector('#context-dock:not([hidden])');
  assert.equal(await contextLine.getAttribute('aria-expanded'),'true','a linha marca o painel aberto');
