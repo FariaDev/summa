@@ -5,6 +5,7 @@ const path=require('node:path');
 const {lerLeitura,pisoLido,passosPorPagina}=require('./leitura-host.cjs');
 const core=require('../generated/livros.core.js').default;
 const {indiceCorrigido}=require('./blocos-ajustes.mjs');
+const {temSinaisDeFormula}=require('./sinais-formula.cjs');
 
 const livroId=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
 
@@ -45,10 +46,10 @@ function criarLeituraTutor({runtime,tentativas=()=>0}){
   if(indice.paginasRespostas.includes(pagina)){
    const texto=lidos.filter(b=>b.respostaPara&&core.podeLerResposta(pagina,ponto,tentativas(id,b.respostaPara)))
     .map(b=>b.texto).filter(Boolean).join('\n\n');
-   return texto?{...base,texto}:{...base,motivo:'resposta'};
+   return texto?{...base,texto,...(temSinaisDeFormula(texto)?{formulas:true}:{})}:{...base,motivo:'resposta'};
   }
   const texto=lidos.map(b=>b.texto).filter(Boolean).join('\n\n');
-  return {...base,texto};
+  return temSinaisDeFormula(texto)?{...base,texto,formulas:true}:{...base,texto};
  };
 }
 

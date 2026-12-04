@@ -2791,6 +2791,7 @@
   "livros.mcp.resposta": "Página {pagina} recusada: as respostas só abrem depois da primeira tentativa.",
   "livros.mcp.pagina": "Página recusada: indique uma página do livro.",
   "livros.mcp.semTexto": "Não há texto disponível no trecho lido desta página.",
+  "livros.mcp.formulas": "Esta página tem fórmulas e o texto acima pode estar distorcido. Não confie nelas: peça ao aluno para selecionar o trecho e usar “Perguntar aqui”, que envia a imagem recortada.",
   "livros.mcp.sumario": "Sumário:",
   "livros.tutor.nome": "Tutor do livro",
   "livros.tutor.pergunta": "Pergunte ao tutor…",
