@@ -103,9 +103,13 @@ function assertBar(bar,label,{narrow}){
   assert.equal(bar.selector,null,`${label}: sem seletor com a janela larga`);
  }
  assertInOrder([
+  ...(narrow?[]:[['Livre',bar.livre]]),
   narrow?['seletor de matéria',bar.selector]:['abas de matéria',bar.tabs.at(-1)],
-  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Livre',bar.livre],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
+  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
  ],label);
+ /* Mesa afinada: a Livre abre a fileira das matérias e fica à vista também na
+    janela estreita, antes das ferramentas. */
+ assert.ok(bar.livre&&bar.livre.right<=bar.review.left,`${label}: a Livre vem antes do Caderno`);
  if(!narrow){
   const first=bar.tabs[0];
   assert.ok(first.right<=bar.review.left,`${label}: as abas vêm antes do Caderno`);
@@ -334,7 +338,7 @@ await withArtifacts('barra-superior',async ctx=>{
  await setSize(ctx.app,page,MINIMUM);
  await page.locator('#course-menu .nav-trigger').click();
  await page.waitForSelector('#course-menu.open .nav-pop');
- assert.deepEqual(await itemTexts(page,'#course-menu'),['Cálculo I','Física I'],'o seletor lista as matérias na ordem das abas (a Livre fica na barra, como ferramenta)');
+ assert.deepEqual(await itemTexts(page,'#course-menu'),['Cálculo I','Física I'],'o seletor lista as matérias na ordem das abas (a Livre fica na barra, à parte)');
  await shot(page,'seletor-claro-900x650.png');
  await page.locator('#course-menu .nav-pop button',{hasText:/^\s*Física I\s*$/}).click();
  await page.waitForFunction(()=>/Física I/.test(document.querySelector('#course-menu .nav-trigger')?.textContent||''),undefined,{timeout:15000});

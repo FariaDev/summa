@@ -28,12 +28,12 @@ const TABS_SECTION_MARKUP = `
   </div>
 `;
 
-/** Interruptor, rótulo e ícone de cada aba da prévia, na ordem da barra. */
+/** Interruptor, rótulo e ícone de cada ferramenta da prévia, na ordem da barra.
+ * A Livre não entra aqui: ela abre a fileira das matérias, sem ícone. */
 const PREVIEW_TABS = [
   {input: 'cfg-desk-notebookTab', label: () => t('tabs.review'), icon: ''},
   {input: 'cfg-desk-geogebraTab', label: () => 'GeoGebra', icon: 'graph'},
   {input: 'cfg-desk-booksTab', label: () => t('tabs.livros'), icon: 'bookshelf'},
-  {input: 'cfg-desk-freeTab', label: () => t('free.tab'), icon: 'messageSquare'},
 ];
 
 /**
@@ -72,7 +72,8 @@ export function paintTabsPreview() {
   const box = document.getElementById('cfg-tabs-preview');
   if (!box) return;
   const tabs = PREVIEW_TABS.filter((item) => switchOn(item.input)).map((item) => previewPiece('cfg-tabs-preview-tab', item.label(), item.icon));
-  const pieces = [previewPiece('cfg-tabs-preview-course', previewCourseName()), previewPiece('cfg-tabs-preview-sep', ''), ...tabs];
+  const free = switchOn('cfg-desk-freeTab') ? [previewPiece('cfg-tabs-preview-free', t('free.tab'))] : [];
+  const pieces = [...free, previewPiece('cfg-tabs-preview-course', previewCourseName()), previewPiece('cfg-tabs-preview-sep', ''), ...tabs];
   if (switchOn('cfg-desk-planTab')) pieces.push(previewPiece('cfg-tabs-preview-plan', t('plan.trigger')));
   box.replaceChildren(...pieces);
 }
