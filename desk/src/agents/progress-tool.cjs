@@ -2,7 +2,7 @@
 'use strict';
 
 /* `ver_progresso` no Claude: o MESMO guia da extensão do OpenCode
-   (`mesa-progresso/guide.mjs`), no servidor MCP `mesa`. O host chama o serviço
+   (`summa-progresso/guide.mjs`), no servidor MCP `mesa`. O host chama o serviço
    da sessão atual e devolve só o que o app conta; o modelo não declara nada. */
 const PROGRESS_TOOL_NAME = 'mcp__mesa__ver_progresso';
 const {toolErrorText} = require('./tool-error-text.cjs');
@@ -15,7 +15,7 @@ async function createProgressTool(viewProgress, {language} = {}) {
   const [{tool}, {z}, guide, fields] = await Promise.all([
     import('@anthropic-ai/claude-agent-sdk'),
     import('zod'),
-    import('../extensions/mesa-progresso/guide.mjs'),
+    import('../extensions/summa-progresso/guide.mjs'),
     import('../extensions/tool-fields.mjs'),
   ]);
   return tool('ver_progresso', guide.PROGRESS_DESCRIPTION, fields.zodShape(z, guide.PROGRESS_FIELDS), async (args) => {

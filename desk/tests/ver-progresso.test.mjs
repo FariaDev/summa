@@ -9,8 +9,8 @@ import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
-import {progressText} from '../src/extensions/mesa-progresso/guide.mjs';
-import {viewProgress} from '../src/extensions/mesa-progresso/client.mjs';
+import {progressText} from '../src/extensions/summa-progresso/guide.mjs';
+import {viewProgress} from '../src/extensions/summa-progresso/client.mjs';
 import {progressTool, mesaTools} from '../src/extensions/summa-mcp/tools.mjs';
 import {message} from '../src/i18n.mjs';
 import {createActivityBridge} from '../activity-bridge.cjs';
@@ -27,7 +27,7 @@ test('o texto do progresso traz contagens e fontes, e nunca um nível de domíni
 });
 
 test('o serviço conta o Caderno da sessão, limita a cinco perguntas e recusa sessão trocada', () => {
-  const runtime = mkdtempSync(join(tmpdir(), 'mesa-progresso-'));
+  const runtime = mkdtempSync(join(tmpdir(), 'summa-progresso-'));
   const course = join(runtime, 'curso');
   mkdirSync(course);
   const pdf = join(course, 'A.pdf');

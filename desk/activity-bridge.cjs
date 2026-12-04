@@ -189,10 +189,8 @@ function pickPayload(raw) {
  *   figure?: ((raw: unknown) => Promise<any>) | null, pdfPage?: ((raw: {path?: unknown, first?: unknown, last?: unknown, imagem?: unknown, girar?: unknown, recorte?: unknown, ampliar?: unknown, marcas?: unknown}) => Promise<object>) | null,
  *   notebookPage?: ((raw: {caminho?: unknown, pagina?: unknown}) => Promise<object>) | null, bookPage?: ((id: string, raw: {pagina?: unknown}) => Promise<object>) | null,
  *   searchMaterial?: ((scope: object, raw: {consulta?: unknown, limite?: unknown}) => Promise<object>) | null,
- *   materialList?: ((scope: object) => Promise<object>) | null,
- *   progressSummary?: ((scope: object) => Promise<object>|object) | null,
- *   reviewProposal?: ((scope: object, raw: object, options: {signal?: AbortSignal}) => Promise<object>) | null,
- *   card?: ((scope: object, raw: object, caller: {engine?: string}) => Promise<object>|object) | null, engine?: string, maxBodyBytes?: number,
+ *   materialList?: ((scope: object) => Promise<object>) | null, progressSummary?: ((scope: object) => Promise<object>|object) | null,
+ *   reviewProposal?: ((scope: object, raw: object, options: {signal?: AbortSignal}) => Promise<object>) | null, card?: ((scope: object, raw: object, caller: {engine?: string}) => Promise<object>|object) | null, engine?: string, maxBodyBytes?: number,
  *   tutorText?: (raw: string) => string}} [options]
  *   `tutorText` põe a mensagem marcada no idioma do tutor: a resposta vai ao
  *   modelo, que não lê a marca U+E000 (#43 fase 3).
@@ -226,8 +224,7 @@ function createActivityBridge({publish, preview = null, publishPreview = null, v
             : req.url === '/search' && typeof searchMaterial === 'function' ? 'search'
               /* `/materials`: os PDFs da matéria/Livre, com o caminho canônico. */
               : req.url === '/materials' && typeof materialList === 'function' ? 'materials'
-                /* `/progress`: contagens do Caderno que o app calcula; só leitura. */
-                : req.url === '/progress' && typeof progressSummary === 'function' ? 'progress'
+                : req.url === '/progress' && typeof progressSummary === 'function' ? 'progress' /* contagens do Caderno, só leitura */
                 /* `/review-proposal`: o tutor propõe um card; quem grava é o aluno. */
                 : req.url === '/review-proposal' && typeof reviewProposal === 'function' ? 'review-proposal'
                   : req.url === '/card' && typeof card === 'function' ? 'card' : req.url === '/book-page' && bookPage ? 'book-page' : '';
