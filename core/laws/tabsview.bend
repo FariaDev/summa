@@ -49,16 +49,16 @@ def nenhuma() -> T.ToolTabs:
 
 # ---------- abas: forma e ordem ----------
 
-# Uma aba por matéria, mais o "+", o separador, o Caderno, o GeoGebra, Livros e a Livre.
+# Uma aba por matéria, mais o "+", o separador, o Caderno, o GeoGebra e Livros.
+# A Livre vem antes das matérias (`freeLead`), fora desta conta.
 law tabs_comprimento:
   for +cs: List<&2, T.Tab>
   for activeId: String
   for ggb: Bool
   for dis: Bool
   for rc: String
-  for hasCourses: Bool
-  {List.length(&2, V.ViewNode, T.courseTabs.go(cs, activeId, ggb, dis, rc, hasCourses, todas()))
-    == Nat.add(List.length(&2, T.Tab, cs), 6n) : Nat}
+  {List.length(&2, V.ViewNode, T.courseTabs.go(cs, activeId, ggb, dis, rc, todas()))
+    == Nat.add(List.length(&2, T.Tab, cs), 5n) : Nat}
 
 # Ordem: matérias na ordem da lista, "+", separador, Caderno e GeoGebra no fim;
 # a ativa é a primeira (o cenário do smoke com duas matérias).
@@ -73,12 +73,12 @@ law tabs_duas_materias_ordem:
        , T.livrosTab(False{})
        ] : List<&2, V.ViewNode>}
 
-# Sem matérias sobram o "+", o separador e as ferramentas; a Livre fica mesmo
-# desligada, porque é a única área de estudo (#326).
+# Sem matérias sobram a Livre (mesmo desligada, porque é a única área de
+# estudo, #326), o "+", o separador e as ferramentas.
 law tabs_sem_materias:
   {T.courseTabs(Nil{}, "A", False{}, False{}, "0", semLivre())
-    == [ T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(False{}, False{}), T.livrosTab(False{})
-       , T.freeTab("Livre", "A", "", False{}, False{})
+    == [ T.freeTab("Livre", "A", "", False{}, False{})
+       , T.newTab(), T.tabSep(), T.reviewTab("0", False{}), T.ggbTab(False{}, False{}), T.livrosTab(False{})
        ] : List<&2, V.ViewNode>}
 
 # Com o Caderno aberto (`review` ativo) ele é a aba ativa e nenhuma matéria é.
@@ -101,14 +101,20 @@ law tabs_ggb_desativa_caderno:
 
 # ---------- abas: o que a pessoa escolhe ver (#326) ----------
 
-# A Livre vem depois de Livros, como ferramenta; ativa quando é a área atual.
-law tabs_livre_depois_de_livros:
+# A Livre abre a fila, antes das matérias (Mesa afinada, carbon-r3): é um
+# lugar de estudo, não uma ferramenta; ativa quando é a área atual.
+law tabs_livre_primeiro:
   {T.courseTabsAt([T.Tab{"A", "Matéria A"}], "mesa-free", "mesa-free", False{}, False{}, "0", todas())
-    == [ T.tabNode("A", "Matéria A", False{}, False{})
+    == [ T.freeTab("Livre", "mesa-free", "mesa-free", False{}, False{})
+       , T.tabNode("A", "Matéria A", False{}, False{})
        , T.newTab(), T.tabSep(), T.reviewTab("0", False{})
        , T.ggbTab(False{}, False{}), T.livrosTab(False{})
-       , T.freeTab("Livre", "mesa-free", "mesa-free", False{}, False{})
        ] : List<&2, V.ViewNode>}
+
+# A Livre tem o desenho das matérias: só o nome, sem o ícone das ferramentas.
+law tabs_livre_sem_icone:
+  {V.attrGet(V.attrsOf(T.freeTab("Livre", "A", "", False{}, False{})), "data-icon")
+    == None{} : Maybe<&2, String>}
 
 law tabs_livre_ativa:
   {V.attrGet(V.attrsOf(T.freeTab("Livre", "mesa-free", "mesa-free", False{}, False{})), "aria-selected")

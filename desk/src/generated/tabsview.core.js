@@ -392,44 +392,47 @@ function $toolWhen(_shown_0, _node_0) {
   }
 }
 function $freeTab(_name_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0) {
-  return $view_viewEl("button", $$view_attrConcat($$tabAttrs("mesa-free", $$tabActive("mesa-free", _activeId_0, _ggbActive_0), $$tabLocked("mesa-free", _currentId_0, _locked_0)), { $: "Con", head: $$view_attrData("icon", "messageSquare"), tail: { $: "Con", head: $$view_attrData("icon-tight", ""), tail: { $: "Nil" } } }), { $: "Con", head: $$view_viewText(_name_0), tail: { $: "Nil" } });
+  return $view_viewEl("button", $$tabAttrs("mesa-free", $$tabActive("mesa-free", _activeId_0, _ggbActive_0), $$tabLocked("mesa-free", _currentId_0, _locked_0)), { $: "Con", head: $$view_viewText(_name_0), tail: { $: "Nil" } });
 }
-function $courseTabs_tools(_reviewCount_0, _activeId_0, _currentId_0, _ggbActive_0, _disabled_0, _hasCourses_0, _tools_0) {
+function $freeLead(_activeId_0, _currentId_0, _ggbActive_0, _locked_0, _hasCourses_0, _tools_0) {
+  const _free_0 = _tools_0["free"];
+  const _freeName_0 = _tools_0["freeName"];
+  return $toolWhen($$freeTabShown(_free_0, _hasCourses_0), $$freeTab(_freeName_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0));
+}
+function $courseTabs_tools(_reviewCount_0, _activeId_0, _ggbActive_0, _disabled_0, _tools_0) {
   const _notebook_0 = _tools_0["notebook"];
   const _geogebra_0 = _tools_0["geogebra"];
   const _books_0 = _tools_0["books"];
-  const _free_0 = _tools_0["free"];
-  const _freeName_0 = _tools_0["freeName"];
-  return $List_concat({ $: "Con", head: { $: "Con", head: $$newTab(), tail: { $: "Con", head: $$tabSep(), tail: { $: "Nil" } } }, tail: { $: "Con", head: $$toolWhen(_notebook_0, $$reviewTab(_reviewCount_0, $$tabActive("review", _activeId_0, _ggbActive_0))), tail: { $: "Con", head: $$toolWhen(_geogebra_0, $$ggbTab(_ggbActive_0, _disabled_0)), tail: { $: "Con", head: $$toolWhen(_books_0, $$livrosTab($$tabActive("/livros", _activeId_0, _ggbActive_0))), tail: { $: "Con", head: $$toolWhen($$freeTabShown(_free_0, _hasCourses_0), $$freeTab(_freeName_0, _activeId_0, _currentId_0, _ggbActive_0, _disabled_0)), tail: { $: "Nil" } } } } } });
+  return $List_concat({ $: "Con", head: { $: "Con", head: $$newTab(), tail: { $: "Con", head: $$tabSep(), tail: { $: "Nil" } } }, tail: { $: "Con", head: $$toolWhen(_notebook_0, $$reviewTab(_reviewCount_0, $$tabActive("review", _activeId_0, _ggbActive_0))), tail: { $: "Con", head: $$toolWhen(_geogebra_0, $$ggbTab(_ggbActive_0, _disabled_0)), tail: { $: "Con", head: $$toolWhen(_books_0, $$livrosTab($$tabActive("/livros", _activeId_0, _ggbActive_0))), tail: { $: "Nil" } } } } });
 }
-function $courseTabs_go(_cs_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0, _hasCourses_0, _tools_0) {
+function $courseTabs_go(_cs_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0, _tools_0) {
   if (_cs_0.$ === "Nil") {
-    return $courseTabs_tools(_reviewCount_0, _activeId_0, "", _ggbActive_0, _disabled_0, _hasCourses_0, _tools_0);
+    return $courseTabs_tools(_reviewCount_0, _activeId_0, _ggbActive_0, _disabled_0, _tools_0);
   } else {
     const _h_0 = _cs_0["head"];
     const _t_0 = _cs_0["tail"];
-    return { $: "Con", head: $$tabNodeOf(_h_0, _activeId_0, _ggbActive_0, _disabled_0), tail: $$courseTabs_go(_t_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0, _hasCourses_0, _tools_0) };
+    return { $: "Con", head: $$tabNodeOf(_h_0, _activeId_0, _ggbActive_0, _disabled_0), tail: $$courseTabs_go(_t_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0, _tools_0) };
   }
 }
 function $courseTabs(_cs_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0, _tools_0) {
-  return $courseTabs_go(_cs_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0, $$hasTabs(_cs_0), _tools_0);
+  return $List_concat({ $: "Con", head: $$freeLead(_activeId_0, "", _ggbActive_0, _disabled_0, $$hasTabs(_cs_0), _tools_0), tail: { $: "Con", head: $$courseTabs_go(_cs_0, _activeId_0, _ggbActive_0, _disabled_0, _reviewCount_0, _tools_0), tail: { $: "Nil" } } });
 }
 function $tabNodeAt(_h_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0) {
   const _id_0 = _h_0["id"];
   const _name_0 = _h_0["name"];
   return $tabNode(_id_0, _name_0, $$tabActive(_id_0, _activeId_0, _ggbActive_0), $$tabLocked(_id_0, _currentId_0, _locked_0));
 }
-function $courseTabsAt_go(_cs_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _reviewCount_0, _hasCourses_0, _tools_0) {
+function $courseTabsAt_go(_cs_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _reviewCount_0, _tools_0) {
   if (_cs_0.$ === "Nil") {
-    return $courseTabs_tools(_reviewCount_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _hasCourses_0, _tools_0);
+    return $courseTabs_tools(_reviewCount_0, _activeId_0, _ggbActive_0, _locked_0, _tools_0);
   } else {
     const _h_0 = _cs_0["head"];
     const _t_0 = _cs_0["tail"];
-    return { $: "Con", head: $$tabNodeAt(_h_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0), tail: $$courseTabsAt_go(_t_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _reviewCount_0, _hasCourses_0, _tools_0) };
+    return { $: "Con", head: $$tabNodeAt(_h_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0), tail: $$courseTabsAt_go(_t_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _reviewCount_0, _tools_0) };
   }
 }
 function $courseTabsAt(_cs_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _reviewCount_0, _tools_0) {
-  return $courseTabsAt_go(_cs_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _reviewCount_0, $$hasTabs(_cs_0), _tools_0);
+  return $List_concat({ $: "Con", head: $$freeLead(_activeId_0, _currentId_0, _ggbActive_0, _locked_0, $$hasTabs(_cs_0), _tools_0), tail: { $: "Con", head: $$courseTabsAt_go(_cs_0, _activeId_0, _currentId_0, _ggbActive_0, _locked_0, _reviewCount_0, _tools_0), tail: { $: "Nil" } } });
 }
 function $itemIcon_if(_empty_0, _icon_0) {
   if (_empty_0) {
@@ -739,18 +742,18 @@ var $$reviewHasItems = $reviewHasItems;
 var $$reviewTitle = $reviewTitle;
 var $$reviewAttrs = $reviewAttrs;
 var $$tabLocked = $tabLocked;
-var $$view_attrConcat = $view_attrConcat;
+var $$freeTabShown = $freeTabShown;
+var $$freeTab = $freeTab;
 var $$newTab = $newTab;
 var $$tabSep = $tabSep;
 var $$reviewTab = $reviewTab;
 var $$toolWhen = $toolWhen;
 var $$ggbTab = $ggbTab;
 var $$livrosTab = $livrosTab;
-var $$freeTabShown = $freeTabShown;
-var $$freeTab = $freeTab;
 var $$tabNodeOf = $tabNodeOf;
 var $$courseTabs_go = $courseTabs_go;
 var $$hasTabs = $hasTabs;
+var $$freeLead = $freeLead;
 var $$tabNodeAt = $tabNodeAt;
 var $$courseTabsAt_go = $courseTabsAt_go;
 var $$itemIcon = $itemIcon;
@@ -861,11 +864,12 @@ var tabsview_default = {
   hasTabs: run_lib((a0) => run_loop($hasTabs(a0)), 1),
   toolWhen: run_lib((a0, a1) => run_loop($toolWhen(a0, a1)), 2),
   freeTab: run_lib((a0, a1, a2, a3, a4) => run_loop($freeTab(str_in(a0), str_in(a1), str_in(a2), a3, a4)), 5),
-  "courseTabs.tools": run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($courseTabs_tools(str_in(a0), str_in(a1), str_in(a2), a3, a4, a5, a6)), 7),
-  "courseTabs.go": run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($courseTabs_go(a0, str_in(a1), a2, a3, str_in(a4), a5, a6)), 7),
+  freeLead: run_lib((a0, a1, a2, a3, a4, a5) => run_loop($freeLead(str_in(a0), str_in(a1), a2, a3, a4, a5)), 6),
+  "courseTabs.tools": run_lib((a0, a1, a2, a3, a4) => run_loop($courseTabs_tools(str_in(a0), str_in(a1), a2, a3, a4)), 5),
+  "courseTabs.go": run_lib((a0, a1, a2, a3, a4, a5) => run_loop($courseTabs_go(a0, str_in(a1), a2, a3, str_in(a4), a5)), 6),
   courseTabs: run_lib((a0, a1, a2, a3, a4, a5) => run_loop($courseTabs(a0, str_in(a1), a2, a3, str_in(a4), a5)), 6),
   tabNodeAt: run_lib((a0, a1, a2, a3, a4) => run_loop($tabNodeAt(a0, str_in(a1), str_in(a2), a3, a4)), 5),
-  "courseTabsAt.go": run_lib((a0, a1, a2, a3, a4, a5, a6, a7) => run_loop($courseTabsAt_go(a0, str_in(a1), str_in(a2), a3, a4, str_in(a5), a6, a7)), 8),
+  "courseTabsAt.go": run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($courseTabsAt_go(a0, str_in(a1), str_in(a2), a3, a4, str_in(a5), a6)), 7),
   courseTabsAt: run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($courseTabsAt(a0, str_in(a1), str_in(a2), a3, a4, str_in(a5), a6)), 7),
   "itemIcon.if": run_lib((a0, a1) => run_loop($itemIcon_if(a0, str_in(a1))), 2),
   itemIcon: run_lib((a0) => run_loop($itemIcon(str_in(a0))), 1),
