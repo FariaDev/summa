@@ -49,11 +49,30 @@ The name is the same in both languages: **Summa**.
 - Your course PDFs in any folder.
 - macOS or Windows. Check works on both; with Ambitus connected, also on Linux. Day-to-day use has been tested by hand on macOS. On Windows, Electron needs the Microsoft Visual C++ Redistributable x64, and `npm run setup` shows the link if it is missing.
 
+## First launch
+
+Summa is free and open source, but the installer is not yet signed (Windows) or notarized (macOS). The warning is only the system's default for unsigned apps, not a defect, and it shows up once, on the first launch.
+
+**macOS** (“Summa Not Opened” or “cannot verify the developer”):
+
+1. Open Summa from Launchpad or Applications. When the warning appears, click **Done**.
+2. Go to **System Settings → Privacy & Security**, scroll to **Security** and click **Open Anyway**.
+3. Confirm and, if asked, enter your Mac password.
+
+Up to macOS 14, right-clicking **Summa** and choosing **Open** also works. From macOS 15 on, use System Settings as above.
+
+**Windows** (blue “Windows protected your PC” screen, from SmartScreen):
+
+1. Click **More info**.
+2. Click **Run anyway**.
+
+After the first time, Summa opens normally.
+
 ## Getting started
 
 **On Windows**, download `Summa-Setup-X.Y.Z.exe` from the [releases page](https://github.com/FariaDev/summa/releases/latest) and open it. No administrator, Node or terminal needed.
 
-**On macOS, or from source:**
+**On macOS, or from source:** (on macOS, see [First launch](#first-launch) if the system warns on the first open)
 
 ```sh
 cd desk

@@ -70,13 +70,32 @@ Se FUSE não estiver disponível, abra com
 - Os PDFs da matéria numa pasta qualquer.
 - macOS ou Windows. O Conferir funciona nos dois; com o Ambitus conectado, também no Linux. O resto do dia a dia foi testado à mão no macOS. No Windows, o Electron precisa do Microsoft Visual C++ Redistributable x64, e o `npm run setup` avisa com o link se ele faltar.
 
+## Primeira abertura
+
+A Summa é gratuita e o código é aberto, mas o instalador ainda não é assinado (Windows) nem notarizado (macOS). Isso é só um aviso do sistema, não um defeito: ele aparece uma vez, na primeira abertura.
+
+**macOS** (aviso “Summa Not Opened” ou “não é possível verificar o desenvolvedor”):
+
+1. Abra a Summa pelo Launchpad ou por Aplicativos. Quando o aviso aparecer, clique em **Concluído**.
+2. Vá a **Ajustes do Sistema → Privacidade e Segurança**, role até a seção **Segurança** e clique em **Abrir Mesmo Assim**.
+3. Confirme e, se pedido, digite a senha do Mac.
+
+Até o macOS 14, também funciona clicar com o botão direito em **Summa** e escolher **Abrir**. No macOS 15 em diante o caminho é o dos Ajustes do Sistema, acima.
+
+**Windows** (tela azul “O Windows protegeu seu computador”, do SmartScreen):
+
+1. Clique em **Mais informações**.
+2. Clique em **Executar assim mesmo**.
+
+Depois da primeira vez, a Summa abre normalmente.
+
 ## Começar
 
 **No Windows**, baixe `Summa-Setup-X.Y.Z.exe` na [página de versões](https://github.com/FariaDev/summa/releases/latest) e abra o arquivo. Não precisa de administrador, Node nem terminal.
 
 **No macOS**, baixe `Summa-X.Y.Z.dmg` na [página de versões](https://github.com/FariaDev/summa/releases/latest), abra a imagem e arraste **Summa** para **Aplicativos**. Não precisa de Node, npm nem clone.
 
-O app ainda não é notarizado pela Apple. Se a primeira abertura mostrar **“Summa Not Opened”**, clique em **Concluído** e vá a **Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim** (Open Anyway), na seção Segurança; confirme a abertura e autentique-se como administrador se solicitado. Depois, atualize por **Sobre → Atualizar e reiniciar**. Em uma instalação nova pelo DMG, os dados do app ficam em `~/Library/Application Support/Mesa de Estudos`; os PDFs ficam na pasta escolhida para a matéria. Quem migra do clone pode continuar usando o runtime antigo — não apague o clone sem fazer backup.
+O app ainda não é assinado nem notarizado, então o sistema avisa na primeira abertura. Veja o passo a passo em [Primeira abertura](#primeira-abertura). Depois, atualize por **Sobre → Atualizar e reiniciar**. Em uma instalação nova pelo DMG, os dados do app ficam em `~/Library/Application Support/Mesa de Estudos`; os PDFs ficam na pasta escolhida para a matéria. Quem migra do clone pode continuar usando o runtime antigo — não apague o clone sem fazer backup.
 
 **A partir do código:**
 

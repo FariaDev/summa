@@ -123,7 +123,9 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   const fracao=(n,total)=>t('livros.fracao',{n:formatNumber(n),total:formatNumber(total)});
   function barra(){
    const i=atual(),secao=secoes[i],vistos=cumulativo[pagina-1]+passo;
-   c.contagem.textContent=fracao(Math.min(secao.total,vistos-secao.inicio),secao.total);
+   const visto=Math.min(secao.total,vistos-secao.inicio);
+   c.contagem.textContent=fracao(visto,secao.total);
+   c.contagem.title=t('livros.passoTitulo',{n:formatNumber(visto),total:formatNumber(secao.total)});
    c.faixa.replaceChildren(...secoes.filter(s=>s.capitulo===secao.capitulo&&s.total>0).map(s=>{
     const segmento=no('span',s===secao?'is-current':''),preenchimento=no('i');
     segmento.title=nome(s);segmento.style.flexGrow=String(s.total);
@@ -138,6 +140,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    c.titulo.textContent=capitulo?.titulo?capitulo.capitulo+' · '+capitulo.titulo:indice.titulo;
    c.titulo.title=c.titulo.textContent;
    c.numero.textContent=t('livros.paginaTotal',{n:formatNumber(pagina),total:formatNumber(indice.paginas)});
+   c.numero.title=t('livros.paginaTitulo',{n:formatNumber(pagina),total:formatNumber(indice.paginas)});
    c.anterior.disabled=pagina<=1;c.seguinte.disabled=pagina>=indice.paginas;
    c.ativa.checked=ativa;c.barra.hidden=!ativa;
    c.leitor.classList.toggle('leitura-livre',!ativa);

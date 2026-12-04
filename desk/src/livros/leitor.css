@@ -107,8 +107,8 @@
 .livros-exercicio-form input{min-width:0;flex:1;padding:6px 8px;border:1px solid var(--border);
  border-radius:var(--r-sm);background:var(--bg);color:var(--fg);font-family:monospace}
 .livros-exercicio-acoes{flex-wrap:wrap;gap:4px;margin-inline-start:-5px}
-.livros-exercicio-acoes button{padding:4px 5px;border-color:transparent;background:transparent;font-size:var(--fs-sm)}
-.livros-exercicio-acoes button:disabled{color:var(--muted)}
+.livros-exercicio-acoes button{padding:4px 5px;border-color:transparent;background:transparent;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:2px}
+.livros-exercicio-acoes button:disabled{color:var(--muted);text-decoration:none}
 .livros-exercicio-status{margin:8px 0 0;color:var(--muted);font-size:var(--fs-sm)}
 .livros-quiz{position:absolute;z-index:2;inset:auto 32px 68px;width:min(calc(100% - 64px),556px);max-height:calc(100% - 128px);margin-inline:auto;overflow:auto;padding:16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg);box-shadow:var(--shadow-pop);font-size:var(--fs-lg)}
 .livros-quiz[hidden]{display:none}
