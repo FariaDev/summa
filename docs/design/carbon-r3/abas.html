@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR" data-accents="graphite:Grafite,violet:Violeta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summa · carbon-r3 · Abas</title>
+<script src="proto.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="mesa.css">
+<link rel="stylesheet" href="a.css">
+<link rel="stylesheet" href="telas.css">
+<link rel="stylesheet" href="abas.css">
+<script src="icons.js"></script>
+<script src="texto.js"></script>
+<script src="pdfs.js"></script>
+<script src="composers.js"></script>
+<script src="tutor.js"></script>
+<script src="abas.js"></script>
+</head>
+<body>
+<div class="app" data-composer="campo">
+  <div class="os-frame">Summa<span class="x"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div>
+  <header class="topbar">
+    <span class="os-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <nav class="materias" aria-label="Matérias">
+      <button type="button" class="tab" data-ir="livre" aria-selected="false">Livre</button>
+      <button type="button" class="tab" data-ir="mesa" aria-selected="true">Cálculo I</button>
+      <button type="button" class="tab" aria-selected="false">Física I</button>
+      <button type="button" class="icon-btn" aria-label="Nova matéria" title="Nova matéria"><svg class="icon"><use href="#i-plus"/></svg></button>
+    </nav>
+    <nav class="abas" aria-label="Abas da mesa">
+      <button type="button" class="aba" data-ir="caderno"><svg class="icon"><use href="#i-caderno"/></svg><span class="aba-nome">Caderno</span><span class="badge">3</span></button>
+      <button type="button" class="aba" data-ir="geogebra"><svg class="icon"><use href="#i-geogebra"/></svg><span class="aba-nome">GeoGebra</span></button>
+      <button type="button" class="aba" data-ir="livros"><svg class="icon"><use href="#i-livros"/></svg><span class="aba-nome">Livros</span></button>
+      <button type="button" class="aba" data-ir="plano" aria-haspopup="dialog"><svg class="icon"><use href="#i-plano"/></svg><span class="aba-nome">Plano</span></button>
+    </nav>
+    <button type="button" class="busca"><svg class="icon"><use href="#i-search"/></svg><span>Buscar</span><kbd data-kbd="K"></kbd></button>
+    <button type="button" class="icon-btn" aria-label="Ajustes" title="Ajustes"><svg class="icon"><use href="#i-settings"/></svg></button>
+    <span class="os-caption" aria-hidden="true"><span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span><span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></span></span>
+  </header>
+  <main class="mesa">
+    <div class="area" id="area"></div>
+    <div class="sep" role="separator" aria-orientation="vertical" aria-label="Largura do tutor" tabindex="0"></div>
+    <aside class="tutor" aria-label="Tutor" data-tutor data-calc data-composer="campo"></aside>
+  </main>
+</div>
+</body>
+</html>

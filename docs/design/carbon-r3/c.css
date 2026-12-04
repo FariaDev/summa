@@ -1,0 +1,103 @@
+/* Direção C · Foco.
+   Desenhada a partir da meia tela ao lado do Xournal++. Fonte do sistema
+   (SF no macOS, Segoe no Windows, Cantarell/Noto no Linux), uma barra de
+   40px, a matéria num seletor e as abas da mesa num grupo só. Os leitores
+   dividem um painel: abas quando falta largura, lado a lado quando sobra.
+   Os controles da página flutuam no pé do leitor; a calculadora entra no
+   composer. */
+
+:root{
+  --font-ui:var(--font-native);
+  --font-chat:var(--font-native);
+  --chat-size:15px;--chat-lh:23px;
+  --radius:6px;--radius-float:12px;
+  --head-h:40px;--bar-h:40px;
+  --tutor-w:clamp(340px,32vw,460px);
+  --page-gap:8px;--stage-pad:0;
+
+  --bg:#f5f6f8;--surface:#ffffff;--side:#ffffff;--stage:#e8eaee;
+  --field:#f1f3f6;--field-line:#dde1e7;--chip-bg:#e7eaef;--user-bg:#eceefe;--hover:#e1e5eb;
+  --line:#dde1e7;--line-strong:#868d99;
+  --text:#14171c;--text-2:#474e5a;--text-3:#5e6572;
+  --danger-text:#b4235a;--danger-bg:#fdecf2;--success:#1f9d55;
+  --page-skeleton:#ffffff;--shimmer:rgba(20,30,60,.06);
+  --pill-bg:rgba(255,255,255,.92);
+  --accent:#4740c8;--accent-text:#4740c8;--on-accent:#ffffff;
+  --accent-hover:color-mix(in oklab,var(--accent) 84%,#000);
+}
+:root[data-accent="graphite"]{--accent:#2a2e35;--accent-text:#2a2e35;--user-bg:#eceef1}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1114;--surface:#16181c;--side:#16181c;--stage:#0b0c0e;
+  --field:#1f2227;--field-line:#2b2f36;--chip-bg:#262a30;--user-bg:#25264a;--hover:#2b2f36;
+  --line:#2a2e35;--line-strong:#6e7581;
+  --text:#eceef2;--text-2:#bcc2cc;--text-3:#9aa1ad;
+  --danger-text:#f08fb0;--danger-bg:#3a1a26;--success:#43c07a;
+  --page-skeleton:#1f2227;--shimmer:rgba(255,255,255,.05);
+  --pill-bg:rgba(31,34,39,.92);
+  --accent:#5a55d8;--accent-text:#aeaaf7;--on-accent:#ffffff;
+  --accent-hover:color-mix(in oklab,var(--accent) 86%,#fff);
+}
+:root[data-theme="dark"][data-accent="graphite"]{--accent:#e4e7ec;--accent-text:#e4e7ec;--on-accent:#14171c;--user-bg:#262a30}
+
+/* ---------- Barra ---------- */
+.barra{height:var(--bar-h);flex:none;display:flex;align-items:center;gap:var(--s-8);padding:0 var(--s-8);background:var(--bg);border-bottom:var(--stroke) solid var(--line);-webkit-app-region:drag}
+.barra > *{-webkit-app-region:no-drag}
+:root[data-os="win"] .barra{padding-right:0}
+.materia{display:inline-flex;align-items:center;gap:var(--s-6);min-height:var(--target);padding:0 var(--s-8) 0 var(--s-12);border-radius:var(--radius);font-weight:var(--w-semibold);max-width:220px}
+.materia:hover{background:var(--hover)}
+.materia-nome{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.materia .icon{color:var(--text-3)}
+.abas{display:flex;gap:var(--s-2);padding:var(--s-2);background:var(--chip-bg);border-radius:calc(var(--radius) + 2px);min-width:0;overflow:hidden}
+.aba{display:inline-flex;align-items:center;gap:var(--s-6);min-height:28px;padding:0 var(--s-12);border-radius:var(--radius);color:var(--text-2);white-space:nowrap;font-size:var(--t-13)}
+.aba:hover{color:var(--text)}
+.aba[aria-selected="true"]{background:var(--surface);color:var(--text);font-weight:var(--w-semibold);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.badge{font:var(--w-medium) var(--t-11)/16px var(--font-mono);padding:0 var(--s-4);border-radius:var(--radius);background:var(--hover);color:var(--text-2)}
+.busca{margin-left:auto;display:inline-flex;align-items:center;gap:var(--s-6);min-height:var(--target);padding:0 var(--s-8);border-radius:var(--radius);color:var(--text-2)}
+.busca:hover{background:var(--hover)}
+
+/* ---------- Leitores ---------- */
+.mesa{flex:1;display:flex;min-height:0}
+.leitores{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.mesa .tutor{flex:0 0 var(--tutor-w)}
+.leitores-head{height:var(--head-h);flex:none;display:flex;align-items:stretch;border-bottom:var(--stroke) solid var(--line);padding-right:var(--s-4)}
+.leitor-tabs{display:flex;flex:1;min-width:0}
+.leitor-tab{display:flex;align-items:center;gap:var(--s-6);padding:0 var(--s-12);min-width:0;position:relative;color:var(--text-2)}
+.leitor-tab:hover{background:var(--hover)}
+.leitor-tab[aria-selected="true"]{color:var(--text)}
+.leitor-tab[aria-selected="true"]::after{content:"";position:absolute;left:var(--s-12);right:var(--s-12);bottom:-1px;height:2px;background:var(--accent-text)}
+.layout{display:flex;align-items:center;gap:var(--s-2)}
+.leitores-corpo{flex:1;display:flex;min-height:0}
+.leitores-corpo .leitor{flex:1 1 0;position:relative}
+.pilula{position:absolute;left:50%;bottom:var(--s-12);transform:translateX(-50%);display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2) var(--s-4);background:var(--pill-bg);border:var(--stroke) solid var(--line);border-radius:var(--radius-float);box-shadow:0 4px 12px rgba(0,0,0,.12);backdrop-filter:blur(8px)}
+.pilula .pagina{margin:0 var(--s-4)}
+
+/* Um leitor: as abas trocam o material. Lado a lado: cada aba fica sobre o seu leitor. */
+:root[data-layout="um"] .leitores-corpo .leitor:not([data-ativo]),:root[data-layout="um"] .leitores-corpo .sep{display:none}
+:root[data-layout="duplo"] .leitor-tab{flex:1 1 0}
+:root[data-layout="duplo"] .leitor-tab + .leitor-tab{border-left:var(--stroke) solid var(--line)}
+:root[data-layout="duplo"] .leitor-tab[aria-selected]::after{display:none}
+:root[data-layout="duplo"] .leitor-tab{color:var(--text)}
+
+/* ---------- Tutor ---------- */
+.tutor{border-left:0}
+.msg-user .msg-body{border-radius:var(--radius-float) var(--radius-float) var(--s-4) var(--radius-float)}
+.composer{margin:0 var(--s-8) var(--s-8)}
+.composer .calc{height:auto;border-top:0;padding:var(--s-4) var(--s-8) 0 var(--s-12);font-size:var(--t-12)}
+.composer .calc-input{background:var(--surface);padding:var(--s-4) var(--s-8)}
+.btn-conferir{background:var(--accent);color:var(--on-accent)}
+.btn-conferir:hover{background:var(--accent-hover)}
+.btn-enviar{background:var(--chip-bg);color:var(--text)}
+.btn-enviar:hover{background:var(--hover)}
+
+/* ---------- Larguras ---------- */
+@media (max-width:1100px){
+  :root{--tutor-w:340px}
+  .doc-rotulo{display:none}
+  .busca kbd{display:none}
+}
+@media (max-width:980px){
+  .aba{padding:0 var(--s-8)}
+  .materia{max-width:140px}
+  .doc-rotulo{display:inline}
+}

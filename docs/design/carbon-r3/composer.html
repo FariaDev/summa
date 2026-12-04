@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR" data-accents="graphite:Grafite,violet:Violeta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summa · carbon-r3 · Composer da A</title>
+<script src="proto.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="mesa.css">
+<link rel="stylesheet" href="a.css">
+<script src="icons.js"></script>
+<script src="texto.js"></script>
+<script src="pdfs.js"></script>
+<script src="composers.js"></script>
+<script src="tutor.js"></script>
+<style>
+  body{background:var(--stage)}
+  .pranchas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:16px;min-height:100vh}
+  .prancha{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .prancha h2{font:600 14px/20px var(--font-ui);color:var(--text)}
+  .prancha p{font-size:13px;color:var(--text-2);min-height:40px}
+  .prancha .tutor{height:640px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  @media (max-width:1300px){.pranchas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="pranchas">
+  <section class="prancha"><h2>Antes (A da rodada)</h2><p>Caixa cinza, etiquetas cortadas no "Vai junto" e seis controles numa linha.</p><aside class="tutor" aria-label="Tutor, composer antes" data-tutor></aside></section>
+  <section class="prancha"><h2>1. Linha</h2><p>Sem caixa, como o app de hoje. Um fio separa da conversa; "Vai junto" vira uma linha de texto.</p><aside class="tutor" aria-label="Tutor, composer linha" data-tutor data-composer="linha"></aside></section>
+  <section class="prancha"><h2>2. Campo</h2><p>Um campo branco com borda. O que vai junto e o modelo ficam embaixo, fora do campo.</p><aside class="tutor" aria-label="Tutor, composer campo" data-tutor data-composer="campo"></aside></section>
+  <section class="prancha"><h2>3. Conferir em cima</h2><p>Conferir vira uma barra larga; o campo tem uma linha e cresce ao escrever.</p><aside class="tutor" aria-label="Tutor, composer conferir" data-tutor data-composer="conferir"></aside></section>
+</div>
+</body>
+</html>
