@@ -317,6 +317,8 @@
   "context.usage": "Contexto em uso: {n}%",
   "err.calc.failed": "Não foi possível calcular a expressão.",
   "calc.expand": "Expandir calculadora",
+  "calc.floatHide": "Esconder a calculadora",
+  "calc.floatShow": "Mostrar a calculadora",
   "calc.expressionAria": "Expressão matemática",
   "calc.group.consts": "Constantes",
   "calc.group.fns": "Funções",

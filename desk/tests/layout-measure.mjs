@@ -89,7 +89,7 @@ export function measure(page){
   });
   const sidechat=q('#sidechat');
   return {
-   vw:innerWidth,vh:innerHeight,docScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,
+   vw:innerWidth,vh:innerHeight,collapsed:document.body.classList.contains('chat-collapsed'),docScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,
    /* Barra de rolagem clássica da coluna do tutor (Windows com mouse): ocupa
       espaço dentro de `#sidebar` e afasta os controles da borda direita. */
    chatScrollbar:q('#chat')?q('#chat').offsetWidth-q('#chat').clientWidth:0,
@@ -104,6 +104,7 @@ export function measure(page){
  });
 }
 
+const collapsedLayout=m=>m.collapsed===true;
 export const near=(a,b,tol=.6)=>Math.abs(a-b)<=tol;
 /* Vizinhos numa direção: o primeiro encosta no início, cada um começa onde o
    anterior termina e o último encosta no fim. */
@@ -136,14 +137,16 @@ export function assertLayout(m,label,{readers}={}){
  const rows=[m.header,m.main].filter(Boolean);
  assertChain(`${label} linhas`,rows,'y',0,m.vh);
  assertSpan(`${label} linhas`,rows,'x',0,m.vw);
- const cols=[m.references,m.divider,m.sidebar];
+ /* Com o tutor recolhido a coluna sai inteira (calc-float.mjs): os leitores
+    vão de ponta a ponta e o divisor e a coluna não entram na conta. */
+ const cols=collapsedLayout(m)?[m.references]:[m.references,m.divider,m.sidebar];
  assertChain(`${label} colunas`,cols,'x',0,m.vw);
  assertSpan(`${label} colunas`,cols,'y',m.main.top,m.vh);
  assertChain(`${label} coluna dos leitores`,m.column,'y',m.main.top,m.vh);
  assertSpan(`${label} coluna dos leitores`,m.column,'x',0,m.references.right);
  assertChain(`${label} leitores lado a lado`,m.row,'x',m.grid.left,m.grid.right);
  assertSpan(`${label} leitores lado a lado`,m.row,'y',m.grid.top,m.grid.bottom);
- for(const line of [m.divider,...m.row.filter(item=>item.separator)])assert.ok(line.width<=1,`${label}: ${line.name} é uma linha de 1px (${line.width})`);
+ for(const line of [m.divider,...m.row.filter(item=>item.separator)].filter(Boolean))assert.ok(line.width<=1,`${label}: ${line.name} é uma linha de 1px (${line.width})`);
  if(m.slot.length){
   const slot=m.row.at(-1);
   /* A área de apoio pode trazer a sua linha de 1px à esquerda. */
@@ -191,9 +194,9 @@ export function assertLayout(m,label,{readers}={}){
  /* Recuo interno de 12px (o último ícone de uma barra compensa a própria folga).
     O conteúdo de `#chat` termina antes da barra de rolagem clássica, quando ela
     ocupa espaço (Windows com mouse, #165). */
- const chatRight=m.sidebar.right-(m.chatScrollbar||0);
+ const chatRight=(m.sidebar?.right??m.vw)-(m.chatScrollbar||0);
  assertPad(label,'começo das matérias',m.navStart.left);
- if(m.tutorLabel)assertPad(label,'primeiro item do cabeçalho do tutor',m.tutorLabel.left-m.sidebar.left);
+ if(m.tutorLabel&&m.sidebar)assertPad(label,'primeiro item do cabeçalho do tutor',m.tutorLabel.left-m.sidebar.left);
  if(m.tutorLastIcon)assertPad(label,'último ícone da barra do tutor',chatRight-m.tutorLastIcon.right);
  /* Indicador de modelo e esforço (#42): na fileira da caixa de mensagem, entre
     o Conferir e o Enviar/Parar, sem vazar da fileira; o título da sessão

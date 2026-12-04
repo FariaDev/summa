@@ -194,6 +194,12 @@ body[data-first-run] #setup{
 :root[data-accent=graphite]{--accent-fill:var(--acc-graphite);--accent-text:var(--acc-graphite-text);--accent-fg:light-dark(#ffffff,#161616);--accent-paper:#303030;--trio-corpo:var(--trio-graphite-corpo);--trio-claro:var(--trio-graphite-claro);--trio-membro:var(--trio-graphite-membro);--trio-sinal:var(--trio-graphite-sinal);--trio-tinta:var(--trio-graphite-tinta)}
 
 *{box-sizing:border-box;corner-shape:squircle}
+/* Barras de rolagem finas e neutras em toda a Summa (pedido do Lucas,
+   2026-12-04): a clássica do Chromium, com setas e trilho, destoava no campo
+   do tutor e nos painéis. `:where` deixa as regras próprias (ex.: listas que
+   escondem a barra) valerem por cima; a cor herda da raiz. */
+:root{scrollbar-color:light-dark(#c4c4c4,#4a4a4a) transparent}
+:where(*){scrollbar-width:thin}
 /* Círculos e pílulas continuam redondos: o squircle é para os cantos comuns.
    Pílula nova (raio 999px ou 50%) entra nesta lista, mesmo morando noutra folha. */
 #status-dot,.step-spin,.pulse,.attachment .attachment-remove,#chat-restore,#quote-btn,
