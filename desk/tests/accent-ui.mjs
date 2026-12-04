@@ -75,7 +75,7 @@ async function fixtures(page){
   const ready=await page.evaluate(()=>document.querySelector('#command-palette .palette-item.active .label')?.textContent.includes('Estatísticas'));
   if(ready)break;
   if(tries>=40)throw new Error('as Estatísticas não ficaram ativas na busca de comandos');
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(250); // espera fixa: dá tempo de as Estatísticas ligarem antes de digitar de novo
  }
  await page.keyboard.press('Enter');
  await page.waitForSelector('.study-stats-dialog[open]',{timeout:5000});
