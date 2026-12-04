@@ -104,6 +104,7 @@ async function assertComposersAligned(page,label){
   const scope=rect('#sidechat-scope');
   return {tutor:[rect('#composer').top,rect('#prompt').top],lateral:[rect('#sidechat-composer').top,rect('#sidechat-prompt').top],
    gap:rect('#sidechat').bottom-rect('#sidechat-scope').bottom,scopeHeight:scope.height,
+   boxes:[rect('#composer-box').height,rect('#sidechat-box').height],
    line:Number.parseFloat(getComputedStyle(document.querySelector('#sidechat-scope-text')).lineHeight)||15.4};
  });
  assert.ok(near(facts.lateral[0],facts.tutor[0],1),`${label}: fio dos composers desalinhado (${facts.lateral[0]} × ${facts.tutor[0]})`);
@@ -112,7 +113,11 @@ async function assertComposersAligned(page,label){
     se afastam no máximo uma linha. */
  const extra=facts.lateral[1]-facts.tutor[1];
  assert.ok(Math.abs(extra)<=facts.line+1,`${label}: campo do lateral ${extra.toFixed(1)}px fora do tutor; vale até uma linha (${facts.line.toFixed(1)}px)`);
- assert.ok(facts.gap<=16,`${label}: o composer do lateral fecha no pé, com o escopo embaixo da caixa (${facts.gap}px)`);
+ /* Revisão de 2026-12-04: a caixa do lateral tem a altura da do tutor (ela
+    não cresce até o pé da coluna, onde o tutor tem a calculadora); a sobra
+    fica abaixo do escopo, nunca mais que a faixa da calculadora. */
+ assert.ok(facts.boxes[1]>=facts.boxes[0]-1&&facts.boxes[1]<=facts.boxes[0]+facts.line+1,`${label}: caixa do lateral com ${facts.boxes[1].toFixed(1)}px; a do tutor tem ${facts.boxes[0].toFixed(1)}px`);
+ assert.ok(facts.gap<=64,`${label}: a sobra abaixo do escopo cabe na faixa da calculadora (${facts.gap}px)`);
 }
 
 /* Enviar leva a mesma seta do tutor e a linha de escopo cabe em até duas linhas,

@@ -156,7 +156,15 @@ body.dense #sidechat-composer{--composer-end:var(--space-3);padding-top:var(--sp
 }
 #sidechat-box:focus-within{outline-color:var(--ring)}
 #sidechat-box>#sidechat-prompt{padding-right:var(--space-2)}
+/* A caixa não cresce até o pé da coluna do tutor (lá embaixo fica a
+   calculadora): com o tutor ao lado, `composer-align.mjs` dá a altura da
+   caixa dele, e as duas caixas ficam do mesmo tamanho. O fio de cima continua
+   alinhado; a sobra fica abaixo do escopo. */
+#sidechat-box{flex:none;min-height:var(--tutor-box-h,auto)}
 #sidechat-composer>#sidechat-scope{order:2;margin-top:var(--space-1);padding:0}
 #sidechat-composer>:not(#sidechat-box,#sidechat-scope){order:3}
 #sidechat-box #sidechat-send{width:32px;padding:0;justify-content:center}
 #sidechat-box #sidechat-send>span{display:none}
+/* Vazio, o Enviar fica só a seta, como o do tutor (que só se pinta com
+   rascunho, `paintComposerSend`); o fundo cinza parecia um botão apertado. */
+#sidechat #sidechat-box #sidechat-send:disabled{background:transparent;border-color:transparent;color:var(--faint)}
