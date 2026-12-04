@@ -320,14 +320,16 @@ if(only('tooltip')){
 
   await s.step('alvo removido no meio do hover não vaza balão nem erro',async()=>{
    await page.locator('#study-menu .nav-trigger').click();
-   await page.evaluate(()=>{document.querySelector('#xournal').title='Abrir o Xournal++';});
-   await page.locator('#xournal').hover();
+   /* O #xournal fica `hidden` quando a flag do Xournal++ está desligada (o
+      padrão do harness); o alvo é o primeiro item visível do menu Estudar. */
+   const alvo='#'+await page.evaluate(()=>{const item=[...document.querySelectorAll('#study-pop [role="menuitem"]')].find(el=>el.id&&!el.hidden);item.title='Item de teste';return item.id;});
+   await page.locator(alvo).hover();
    await page.waitForSelector('.tip:not([hidden])',{timeout:5000});
-   // re-render dos menus no meio do hover, sem mexer o ponteiro: o item #xournal é recriado
+   // re-render dos menus no meio do hover, sem mexer o ponteiro: o item do menu é recriado
    await page.evaluate(()=>window.dispatchEvent(new Event('desk-chrome')));
    await page.mouse.move(5,400);
    await page.waitForTimeout(300);// espera fixa: "nada acontece em 0,3 s" — o balão não pode ficar visível com o alvo recriado
-   const st=await page.evaluate(()=>({hidden:document.querySelector('.tip')?.hidden,text:document.querySelector('.tip')?.textContent,stale:document.querySelector('#xournal')?.dataset.tip}));
+   const st=await page.evaluate((sel)=>({hidden:document.querySelector('.tip')?.hidden,text:document.querySelector('.tip')?.textContent,stale:document.querySelector(sel)?.dataset.tip}),alvo);
    if(st.hidden===false)s.note(`balão ficou visível com alvo removido (texto ${JSON.stringify(st.text)})`);
    assert.notEqual(st.hidden,false,'balão precisa sumir quando o alvo sai do DOM');
    assert.equal(st.stale,undefined,'nó novo não herda data-tip do antigo');
