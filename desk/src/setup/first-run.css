@@ -269,6 +269,10 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 @media (min-width:1101px){
  .setup-stage{gap:48px}
  .setup-scene-column{order:2;--scene-w:clamp(200px,calc(100vw - 1040px),420px)}
+ /* A cena alinha pelo topo com o título do passo (pedido do Lucas,
+    2026-12-04): centrada na altura do palco, ela descia para o meio da tela
+    e parecia solta do texto, sobretudo no "Como funciona". */
+ .setup-scene-column{height:600px;max-height:100%;justify-content:flex-start;padding-top:8px;box-sizing:border-box}
  .setup-card{
   width:880px;flex:0 1 880px;min-width:0;display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:40px;
   padding:8px 0 0;border-color:transparent;background:transparent;
