@@ -111,4 +111,4 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
  return {close(){controller.abort();}};
 }
 
-module.exports={registrarQuizSecao};
+module.exports={registrarQuizSecao,trechoSecao,parseQuiz};
