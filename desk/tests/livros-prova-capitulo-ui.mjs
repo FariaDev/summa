@@ -35,7 +35,7 @@ await withArtifacts('livros-prova-capitulo',async ctx=>{
   for(let volta=0;volta<600;volta++){
    if((await marker.textContent()).startsWith(ate)&&!(completo&&await covered.count()))return;
    if(await quiz.isVisible()){await quiz.getByRole('button',{name:'Pular'}).click();continue;}
-   if(await reveal.isEnabled())await reveal.click();else await page.waitForTimeout(50);
+   if(await reveal.isEnabled())await reveal.click();else await Promise.race([expect(reveal).toBeEnabled(),expect(quiz).toBeVisible()]).catch(()=>{});
   }
  };
  await maisOpcoes.click();
