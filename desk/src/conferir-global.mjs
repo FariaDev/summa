@@ -1,7 +1,6 @@
 // @ts-check
 import {$,toast} from './state.mjs';
-import {LANGUAGE_EVENT} from './ui-text.mjs';
-import {message as uiMessage} from './i18n.mjs';
+import {LANGUAGE_EVENT,t} from './ui-text.mjs';
 import {platformKeyText} from './platform-key-text.mjs';
 
 /* A chave do atalho global do Conferir (conferir-global-shortcut.cjs), em
@@ -35,9 +34,9 @@ function paint(status){
  if(!input||!label||!note)return;
  const shortcut=platformKeyText(SHORTCUT);
  input.checked=status.enabled;
- label.textContent=uiMessage('conferir.global.label',{shortcut});
+ label.textContent=t('conferir.global.label',{shortcut});
  const taken=status.enabled&&!status.registered;
- note.textContent=uiMessage(taken?'conferir.global.taken':'conferir.global.note',{shortcut});
+ note.textContent=t(taken?'conferir.global.taken':'conferir.global.note',{shortcut});
  note.setAttribute('role',taken?'alert':'note');
 }
 
