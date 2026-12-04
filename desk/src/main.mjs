@@ -19,7 +19,7 @@ import {mountConversationLibraryBoot} from './conversation-library-loader.mjs';
 import {setResumeRecord} from './resume.mjs';
 import {confirmOpenLink} from './link-confirm.mjs';
 import {initTutorState,showTutorState} from './tutor/tutor-state.mjs';import {engineReady} from './engine-facts.mjs';
-import {initConferir,closeConferirNote,paintConferirField,openConferirSettings} from './conferir.mjs';
+import {initConferir,closeConferirNote,paintConferirField,openConferirSettings} from './conferir.mjs';import {initConferirGlobal} from './conferir-global.mjs';
 import {initFreeLimitNote} from './study/free-limit-notice.mjs';
 import {mountFreeModelsBoot,paintFreeSettings,confirmPaidModel} from './study/free-models-loader.mjs';import {initOpenCodeProviders} from './opencode-providers-loader.mjs';import {mountReviewBoot} from './review-loader.mjs';
 import {mountTriageBoot,openTriage} from './triage-loader.mjs';
@@ -344,7 +344,7 @@ Object.assign(menuHandlers,studyToolHandlers({search:()=>openStudySearch(),revie
    estreita (container query de `#composer-box`) troca uma pela outra; a oculta
    sai do nome acessível, então o leitor de tela ouve só a que está à vista. */
 updateCheckButton();
-initConferir();
+initConferir();initConferirGlobal();
 initFreeLimitNote({currentModel:()=>S.choice.model});
 /* Modelos grátis e propostas de revisão (#desempenho): os módulos só importam no uso; os eventos anteriores disparam a carga (ver os *-loader). */
 mountFreeModelsBoot({window, toast});mountReviewBoot({desk:window.desk, toast});
