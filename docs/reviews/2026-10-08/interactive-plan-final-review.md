@@ -1,7 +1,7 @@
 # Revisão independente do plano — UI interativa, PDF e timeline
 
 Data: 2026-10-08
-Escopo: revisão apenas do plano consolidado `docs/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md` e das seções
+Escopo: revisão apenas do plano consolidado `docs/arquivo/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md` e das seções
 relevantes de `docs/reviews/2026-10-08/{interactive-ui-plan,timeline-plan,pdf-template-plan}.md`.
 Método: inspeção de código (grep/sed) e das tipagens instaladas do Electron 44, Pi e Claude Agent SDK. Nenhum teste foi
 executado, nenhum app/PDF/sessão/config pessoal foi aberto, nenhuma outra doc ou código foi alterado. `git status`

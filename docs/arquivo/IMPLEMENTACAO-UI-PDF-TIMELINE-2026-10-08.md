@@ -28,7 +28,7 @@ Código executável vai no campo `js`; scripts inseridos no campo `html` são
 removidos. Uma regeneração com `activityId` cria uma versão imutável e conserva
 a anterior, incluindo seu estado.
 A documentação da API e exemplos está em
-[exemplos de atividade](../desk/src/activities/exemplos.md).
+[exemplos de atividade](../../desk/src/activities/exemplos.md).
 
 ## Material em PDF
 
@@ -62,9 +62,9 @@ as respostas Pi/Claude são simuladas. Nenhum modelo real foi chamado, e o app
 instalado do usuário não foi atualizado ou aberto por esta implementação.
 
 Registro de integração e resultados:
-[progresso](reviews/2026-10-08/root-integration-progress.md).
+[progresso](../reviews/2026-10-08/root-integration-progress.md).
 Referências OpenUI e T3 nightly:
-[consulta](reviews/2026-10-08/interactive-ui-reference-openui-t3.md).
+[consulta](../reviews/2026-10-08/interactive-ui-reference-openui-t3.md).
 
 | Verificação | Resultado |
 | --- | --- |
@@ -77,9 +77,9 @@ Referências OpenUI e T3 nightly:
 | PDF v3 | Prévia de bytes reais, cancelamento/edição durante desenho e inspeção visual de seis páginas longas mais uma fórmula larga |
 
 As revisões independentes fecharam os achados concretos:
-[UI interativa](reviews/2026-10-08/activity-code-closing-review.md),
-[PDF](reviews/2026-10-08/pdf-code-residual-review.md) e
-[timeline](reviews/2026-10-08/timeline-code-closing-review.md).
+[UI interativa](../reviews/2026-10-08/activity-code-closing-review.md),
+[PDF](../reviews/2026-10-08/pdf-code-residual-review.md) e
+[timeline](../reviews/2026-10-08/timeline-code-closing-review.md).
 
 O isolamento inline foi medido no Electron 44.2/Chromium 152/macOS atual; precisa
 ser revalidado ao atualizar o Chromium. Windows/Linux e inferência de modelos
@@ -90,7 +90,7 @@ conservadora. A timeline aceita o contrato do Pi atual, com o limite de deltas
 anônimos fora de ordem descrito acima.
 
 A implementação foi consolidada em commit local na
-[revisão de 2026-10-09](reviews/2026-10-09/REVIEW-E-COMMITS.md), que também
+[revisão de 2026-10-09](../reviews/2026-10-09/REVIEW-E-COMMITS.md), que também
 corrigiu a concorrência entre gravação de atividades e outras mutações.
 Não houve push, instalação ou publicação. Materiais pessoais, sessões do
 usuário, defaults do autor e o app instalado foram preservados.

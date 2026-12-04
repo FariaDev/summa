@@ -323,7 +323,7 @@ Todos os três domínios aceitos:activityr8,PDFresidualr8,timelineclosingr10.
 Runtime30ed3661 foi aprovado pela suitegeralroot1201/0 ePiClaudeintegrados,
 syntax333 e gitdiffcheck. Bendbuild/proof/parity executados na rodada anterior,
 conteúdo297cache naúltima. Não há produtoeditado depoisdesses testes; só docs.
-Relatório docs/IMPLEMENTACAO-UI-PDF-TIMELINE-2026-10-08.md atualizado para
+Relatório docs/arquivo/IMPLEMENTACAO-UI-PDF-TIMELINE-2026-10-08.md atualizado para
 CONCLUÍDOlocal. LimitesmacOSsyntético/noactualprovider/noinstalledapp/semrelease
 expressos. Nada commitado/push/install/update/publish; dadospessoais/defaults
 e trabalhoalheio mantidos. Não há trabalho obrigatório restante autorizado.

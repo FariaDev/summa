@@ -7,7 +7,7 @@
 - **Estado**: nenhuma linha de código foi alterada nesta rodada. O documento é a
   única entrega. Não houve commit, instalação, abertura do app do usuário,
   chamada a modelo, leitura de dados pessoais ou release.
-- **Insumo**: `docs/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md` (item 4 do
+- **Insumo**: `docs/arquivo/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md` (item 4 do
   plano e critério "PDF de resolução e PDF de resumo seguem o mesmo template").
 
 ## TL;DR (recomendação)
@@ -765,7 +765,7 @@ F6 fecha por último.
 `desk/preload.cjs`, `desk/index.html`, `desk/style.css`,
 `desk/tests/{free-material-pdf.test.mjs,free-pdf-runner.cjs,tutor-pdf-ui.mjs,course-pdf-ui.mjs,free-study-ui.mjs,free-study-integration-ui.mjs}`,
 `core/freeworkspaces.bend` (`maxTitle=120`), `AGENTS.md`,
-`docs/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md`,
+`docs/arquivo/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md`,
 `docs/reviews/2026-10-07/PDF-PELO-TUTOR.md`.
 
 **Executado (somente sondas isoladas, sem abrir o app):**

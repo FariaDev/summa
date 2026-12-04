@@ -5,7 +5,7 @@ com dados sintéticos e runtime temporário. Nenhuma credencial, sessão pessoal
 material de curso foi lido; não houve login, inferência autenticada, atualização
 de CLI/SDK, mudança de dependência, install-app, commit, push ou release.
 `chat/` não foi tocado. Nenhum código do T3 foi copiado (só comparação de
-comportamento já registrada em `COMPARACAO-T3-CLAUDE-2026-10-05.md`); as APIs
+comportamento já registrada em `docs/arquivo/COMPARACAO-T3-CLAUDE-2026-10-05.md`); as APIs
 usadas são apenas as do SDK pinado `0.3.246`/CLI `2.1.246`.
 
 Arquivos sob posse desta rodada (snapshot):

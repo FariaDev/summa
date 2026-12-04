@@ -1,6 +1,6 @@
 # Mesa: atividades interativas, template PDF e sequência do chat
 
-Status: planejamento concluído, com três análises delegadas e uma revisão independente incorporada. Implementação local autorizada pelo usuário e em andamento; a integração, os testes finais e a revisão do código ainda precisam ser concluídos. Evidência atual em [root-integration-progress.md](reviews/2026-10-08/root-integration-progress.md).
+Status: planejamento concluído, com três análises delegadas e uma revisão independente incorporada. Implementação local autorizada pelo usuário e em andamento; a integração, os testes finais e a revisão do código ainda precisam ser concluídos. Evidência atual em [root-integration-progress.md](../reviews/2026-10-08/root-integration-progress.md).
 
 Este documento é a decisão consolidada. Os relatórios de domínio registram alternativas e recomendações anteriores; quando houver divergência, valem as decisões abaixo e as respostas à revisão final.
 
@@ -62,7 +62,7 @@ Configuração live confirmada: provider `pi-mesa-dev`; modelo `commandcode/deep
 
 ## Resultado de cronologia e revisão do pai
 
-Análise concluída em [timeline-plan.md](reviews/2026-10-08/timeline-plan.md). Foram localizadas a agregação do histórico da Mesa e a view única no início do turno; ambas descartam a intercalação. O pipeline Claude também perde a identidade de blocos em `service.cjs` e resultados de ferramentas no cache/transcrição nativa. Referências conferidas diretamente no código pelo pai.
+Análise concluída em [timeline-plan.md](../reviews/2026-10-08/timeline-plan.md). Foram localizadas a agregação do histórico da Mesa e a view única no início do turno; ambas descartam a intercalação. O pipeline Claude também perde a identidade de blocos em `service.cjs` e resultados de ferramentas no cache/transcrição nativa. Referências conferidas diretamente no código pelo pai.
 
 Uma sonda Node com mensagens sintéticas `pensamento → fala → ferramenta → fala` confirmou: a Mesa retorna `parts=null` e texto agregado; a Conversa retorna `work,text,work,text`. Esta sonda verifica a projeção do histórico, não o streaming nem o Electron.
 
@@ -80,7 +80,7 @@ A recomendação dos agentes de adiar HTML livre não foi adotada: geração liv
 
 ## Resultado de UI interativa e decisão consolidada do pai
 
-Análise concluída em [interactive-ui-plan.md](reviews/2026-10-08/interactive-ui-plan.md). As alternativas e riscos da seção 8 são úteis; a recomendação de componentes declarativos como entrega principal não foi adotada. O protótipo MRUV foi criado pelo pai como exemplo de fluxo, não fornecido pelo usuário nem tratado como limite de expressividade. O objetivo original inclui UI gerada livremente pelo tutor.
+Análise concluída em [interactive-ui-plan.md](../reviews/2026-10-08/interactive-ui-plan.md). As alternativas e riscos da seção 8 são úteis; a recomendação de componentes declarativos como entrega principal não foi adotada. O protótipo MRUV foi criado pelo pai como exemplo de fluxo, não fornecido pelo usuário nem tratado como limite de expressividade. O objetivo original inclui UI gerada livremente pelo tutor.
 
 ### Primeira entrega pretendida
 
@@ -108,7 +108,7 @@ Referências de runtime: [WebFrameMain](https://www.electronjs.org/docs/latest/a
 
 ## Resultado de PDF e decisão consolidada do pai
 
-Análise concluída em [pdf-template-plan.md](reviews/2026-10-08/pdf-template-plan.md). O agente fez sondas isoladas de KaTeX e inspecionou um PDF sintético já existente; não gerou novo PDF nem testou o aplicativo. O pai conferiu diretamente a prévia e as opções atuais do renderer, e repetiu sondas de equação alinhada, erro de sintaxe e extração de cifrões.
+Análise concluída em [pdf-template-plan.md](../reviews/2026-10-08/pdf-template-plan.md). O agente fez sondas isoladas de KaTeX e inspecionou um PDF sintético já existente; não gerou novo PDF nem testou o aplicativo. O pai conferiu diretamente a prévia e as opções atuais do renderer, e repetiu sondas de equação alinhada, erro de sintaxe e extração de cifrões.
 
 ### Template e fluxo recomendados
 
@@ -149,7 +149,7 @@ Quatro rodadas delegadas concluídas no provider/modelo/esforço solicitados: UI
 
 ## Revisão final: objeções e resolução
 
-Relatório: [interactive-plan-final-review.md](reviews/2026-10-08/interactive-plan-final-review.md). Task ID: `node:delegated-task:command%3Amcp%3A<task-id>%3Adelegate-task%3Amesa08-plan-final-review-pi-commandcode-r2`. Todas as recomendações abaixo são decisões de implementação a validar, não resultados de testes executados.
+Relatório: [interactive-plan-final-review.md](../reviews/2026-10-08/interactive-plan-final-review.md). Task ID: `node:delegated-task:command%3Amcp%3A<task-id>%3Adelegate-task%3Amesa08-plan-final-review-pi-commandcode-r2`. Todas as recomendações abaixo são decisões de implementação a validar, não resultados de testes executados.
 
 1. **O1 — Transcript/contexto:** a ferramenta que recebe HTML/CSS/JS inline registra esse conteúdo nos argumentos da chamada, mesmo que o resultado devolva apenas referência. Aceitar explicitamente essa duplicação na primeira versão, com teto inicial de 64 KiB UTF-8; store guarda cópia canônica por hash. Não redigir sessões nativas nem mutar retroativamente argumentos. Medir tamanho de transcript, contexto reportado, retomada e compactação com os exemplos sintéticos antes de aumentar limite. Rejeitar tamanho excedido com instrução para simplificar, sem truncar silenciosamente. Se os exemplos úteis não couberem ou o custo for inadequado, implementar publicação por arquivo gerenciado em etapa própria; não afirmar que o transcript já é só referência.
 2. **O2 — Identidade Claude:** o handler MCP não expõe `toolCallId` nas tipagens. Usar o hook `PreToolUse`, já instalado no adaptador: seu input tipado tem `tool_use_id` e sua saída suporta `updatedInput` (`sdk.d.ts:2380-2392`). O host registra identidade por geração/conversa/chamada e injeta `callRef` opaco em campo reservado opcional aceito pelo schema; valor fornecido pelo modelo é ignorado/substituído. Handler resolve apenas referência registrada, confere escopo/hash/geração e publica idempotentemente. O `callRef` é correlação, não concede permissões de arquivos/tools. Pi recebe `toolCallId` diretamente de `execute` e repassa à ponte. Teste fake SDK obrigatório com duas chamadas de payload idêntico, IDs distintos, autoaprovação, cancelamento/troca e retry; se o hook não chegar ao handler como previsto, a etapa 3 permanece bloqueada até corrigir a amarração. Não fazer casamento ambíguo apenas por ordem/digest.

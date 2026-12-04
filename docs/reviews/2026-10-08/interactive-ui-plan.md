@@ -2,7 +2,7 @@
 
 Data: 2026-10-08 · Repo: `learning-canvas` · App: Mesa de Estudos (`desk/`)
 Escopo: **investigação e planejamento** (nenhuma linha de produto alterada nesta rodada)
-Documento irmão do plano geral: `docs/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md`
+Documento irmão do plano geral: `docs/arquivo/PLANO-UI-INTERATIVA-PDF-TIMELINE-2026-10-08.md`
 Amostra de UX já existente no repo (do usuário): `docs/reviews/2026-10-08/mesa-interactive-proposal.html`
 
 ---
