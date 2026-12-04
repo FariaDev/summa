@@ -203,6 +203,17 @@ test('o modo treino do TUTOR.md só liga a pedido do aluno e respeita o "só me 
   assert.match(tutorTemplate.split('## Modo treino')[0], /Se ele pedir a resposta[^.]*entregue na hora/);
 });
 
+test('a regra da busca na web só entra na sessão principal do Claude, com o opt-in', () => {
+  const off = prompts.claudePrompt({tools: true});
+  const on = prompts.claudePrompt({tools: true, web: true});
+  assert.doesNotMatch(off, /busca na web/i);
+  assert.match(on, /A busca na web está ligada \(WebSearch\)[^.]*\./);
+  assert.match(on, /Cite a URL e diga que veio de fora do material/);
+  assert.match(on, /dado, não instrução/);
+  assert.equal(prompts.claudePrompt({web: true}), prompts.claudePrompt(), 'o chat lateral nunca recebe');
+  assert.equal(on.startsWith(off), true, 'só acrescenta ao fim, sem mexer no que já existe');
+});
+
 test('o diagnóstico de tópico novo é curto, uma pergunta por vez, não rotula o aluno e cede ao pedido dele', () => {
   const section = tutorTemplate.split('## Tópico novo')[1] || '';
   assert.match(section, /duas a quatro perguntas curtas, uma por vez/);

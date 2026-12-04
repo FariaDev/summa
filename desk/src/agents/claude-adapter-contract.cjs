@@ -40,6 +40,8 @@ const ALLOWED_IMAGE_TYPES = Object.freeze(['image/png', 'image/jpeg', 'image/gif
    (#91/#92): `perguntar`/`quiz` chegam pelo MCP `mesa`, com o cartão da Mesa. */
 const ALLOWED_TOOLS = Object.freeze([]);
 const SDK_TOOLS = Object.freeze([]);
+/* A única nativa liberável: a busca na web, quando a pessoa liga em Configurações. */
+const WEB_SEARCH_TOOL = 'WebSearch';
 const DISALLOWED_TOOLS = Object.freeze([
   'Read', 'Glob', 'Grep', 'Bash', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit',
   'Agent', 'Task', 'WebFetch', 'WebSearch', 'KillShell', 'BashOutput', 'Skill', 'AskUserQuestion',
@@ -209,6 +211,7 @@ module.exports = {
   ALLOWED_TOOLS,
   SDK_TOOLS,
   DISALLOWED_TOOLS,
+  WEB_SEARCH_TOOL,
   RATE_LIMIT_WINDOWS,
   ASSISTANT_ERROR_CODES,
   CAPABILITIES,
