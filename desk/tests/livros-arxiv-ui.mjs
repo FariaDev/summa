@@ -42,7 +42,7 @@ try{
   await campo.press('Enter');
   const alerta=page.getByRole('alert');
   await alerta.waitFor();
-  assert.match(await alerta.textContent(),/não é um link do arXiv/);
+  assert.match(await alerta.textContent(),/Não é um link do arXiv/);
   assert.equal(await campo.evaluate(el=>el===document.activeElement),true,'o foco volta ao campo para corrigir');
   assert.equal(pedidos.length,0,'link de outro site não sai do computador');
 
