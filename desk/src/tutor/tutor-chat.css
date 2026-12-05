@@ -164,8 +164,8 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
  display:flex;align-items:center;justify-content:flex-end;gap:var(--space-1);margin-top:var(--space-1);
  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted);
 }
-/* Afinação: fora da última resposta, as ações saem do fluxo (sem linha vazia entre mensagens); a hora com o modelo só aparece no hover ou com foco. */
-#messages .message{position:relative}#messages .message:not([data-latest-answer]) .message-actions{position:absolute;inset-inline:0;margin-top:0;z-index:1;pointer-events:none}
+/* Afinação: fora da última resposta, a fileira de ações (24px, no hover) é o vão entre as mensagens, sem margem somada. Fica dentro da mensagem: o `content-visibility` corta o que vaza. */
+#messages>.message:not([data-latest-answer]):has(.message-actions){margin-bottom:0}#messages .message:not([data-latest-answer]) .message-actions{margin-top:0}
 /* A hora fica à esquerda e as ações à direita, todas no hover (afinação). Sem
    separador: um "·" ficava pendurado diante do vão. */
 .message-time{margin-right:auto;font-variant-numeric:tabular-nums;opacity:0;transition:opacity var(--t-fast) var(--ease-out)}.message:hover .message-time,.message:focus-within .message-time{opacity:1}
