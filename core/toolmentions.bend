@@ -34,7 +34,7 @@ def maxChips() -> Nat:
 def catalog() -> List<&2, MentionTool>:
   [ MentionTool{"geogebra", "graph"}
   , MentionTool{"visualizar", "board"}
-  , MentionTool{"atividade", "sparkles"}
+  , MentionTool{"atividade", "pencil"}
   , MentionTool{"pdf", "book"}
   ]
 

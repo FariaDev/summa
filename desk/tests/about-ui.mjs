@@ -28,7 +28,7 @@ const measure=page=>page.evaluate(()=>{
  return {
   dialog:box('#about-dialog'),mark:box('.about-mark'),markSrc:document.querySelector('.about-mark')?.getAttribute('src')||'',name:box('#about-name,.about-name'),lead:box('#about-lead'),
   close:box('.about-head .dialog-close'),strip:box('#about-update'),icon:box('.update-icon'),check:box('#update-check'),
-  refresh:box('#components-refresh'),foot:box('.about-foot'),body:box('.about-body'),
+  refresh:box('#components-refresh'),checks:document.querySelectorAll('#about-dialog .icon-btn:not(.dialog-close)').length,foot:box('.about-foot'),body:box('.about-body'),
   dots:all('.component-dot'),rows,actions:[...document.querySelectorAll('.component-actions button,.about-update button:not(.icon-btn),.about-links button')].map(b=>Math.round(b.getBoundingClientRect().height)),
   heading:document.querySelector('#about-uses').textContent.trim(),vh:innerHeight,vw:innerWidth,
   overflow:dialog.scrollWidth-dialog.clientWidth,bodyScroll:document.querySelector('.about-body').scrollHeight-document.querySelector('.about-body').clientHeight
@@ -77,7 +77,8 @@ await withArtifacts('about',async ctx=>{
   assert.ok(near(m.strip.height,44,1),`${tag}: faixa de atualização de 44px (${m.strip.height})`);
   assert.ok(near(m.icon.width,20,0.6),`${tag}: ícone de estado`);
   assert.ok(near(m.check.width,30,0.6)&&near(m.check.height,30,0.6),`${tag}: verificar é ícone de 30px`);
-  assert.ok(near(m.refresh.width,30,0.6)&&near(m.refresh.height,30,0.6),`${tag}: conferir de novo é ícone de 30px`);
+  assert.equal(m.refresh,null,`${tag}: um ↻ só (rodada 3): o da faixa confere a Summa e o que ela usa`);
+  assert.equal(m.checks,1,`${tag}: um botão de ícone além do ×`);
   assert.equal(m.heading,'O que a Summa usa');
   assert.deepEqual(m.rows.map(r=>r.id),['claude','node','xournal'],`${tag}: Claude Code, Node, Xournal++`);
   assert.ok(m.dots.length===3&&m.dots.every(d=>near(d.w,7,0.6)&&near(d.h,7,0.6)),`${tag}: bolinha de 7px`);
@@ -132,7 +133,7 @@ await withArtifacts('about',async ctx=>{
   ipcMain.removeHandler('update-check');
   ipcMain.handle('update-check',async()=>({status:'update',version:'0.6.0',notes:'Corpo curto da Release.',url:'https://example.com/notas',current:'0.5.0',checkedAt:Date.now()}));
  });
- await page.locator('#components-refresh').click();
+ await page.locator('#update-check').click();
  await page.waitForSelector('#update-apply',{timeout:10000});
  for(const theme of ['light','dark']){
   await setTheme(page,theme);

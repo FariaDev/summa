@@ -22,7 +22,7 @@ import {VIEW_KIND_CORE,VIEW_STATUS_CORE} from './worklog-tags.mjs';
 import {thinkingMarkMarkup} from '../thinking-mark.mjs';
 
 const STEP_ICON={
- [STEP.THINKING]:'sparkles',[STEP.SEARCH]:'search',[STEP.MATERIAL]:'book',[STEP.REFERENCE]:'book',
+ [STEP.THINKING]:'thinking-integral',[STEP.SEARCH]:'search',[STEP.MATERIAL]:'book',[STEP.REFERENCE]:'book',
  [STEP.FETCH]:'globe',[STEP.TOOL]:'wrench',[STEP.ERROR]:'alert',
 };
 
@@ -322,7 +322,7 @@ function fillIcons(root,log,live){
       ferramenta seguem com o ícone do passo. */
    const thinking=!current||current.kind===STEP.THINKING;
    mark.dataset.lamp=thinking?'thinking':'';
-   const name=thinking?'thinking-integral':stepIcon(current)||'sparkles';
+   const name=thinking?'thinking-integral':stepIcon(current)||'wrench';
    fillSlot(mark,name,thinking?thinkingMarkMarkup():icon(name));
    if(thinking)groupThinkingMark(mark);
   }else{
@@ -348,7 +348,8 @@ function fillIcons(root,log,live){
   /* Na linha de ferramenta o ✓ (ou o alerta) fica à esquerda, como no
      protótipo; correndo, o ícone é o do tipo e o spinner fica à direita. */
   const rowIcon=row&&(node.dataset.status==='error'||warned)?statusIcon:kindIcon;
-  if(iconEl)fillSlot(iconEl,rowIcon,icon(rowIcon));
+  /* O passo de pensar usa a mesma integral do "pensando" (rodada 3: sem faísca). */
+  if(iconEl)fillSlot(iconEl,rowIcon,rowIcon==='thinking-integral'?thinkingMarkMarkup():icon(rowIcon));
   if(node.dataset.status==='running')continue;
   if(row)continue;
   const status=node.querySelector('.step-status');

@@ -196,10 +196,12 @@ if(want('worklog-history'))await withArtifacts('hunt-worklog-history',async ctx=
  assert.ok(snap.steps.every(s=>s.statusIcon),'todo passo fechado tem ícone de status');
  assert.ok(snap.steps.every(s=>s.time===null),'o passo não mostra horário próprio (#90)');
  // ícones coerentes com data-kind/data-status (assets do host)
- const KIND_ICON={thinking:'sparkles',search:'search',reference:'book',fetch:'globe',tool:'wrench',error:'alert'};
+ const KIND_ICON={thinking:'thinking-integral',search:'search',reference:'book',fetch:'globe',tool:'wrench',error:'alert'};
  const STATUS_ICON={done:'check',error:'alert',stopped:'stop'};
  snap.steps.forEach((s,i)=>{
-  assert.equal(s.iconName,iconBody(KIND_ICON[s.kind]),`ícone do kind ${s.kind} (passo ${i})`);
+  /* Pensar usa a integral do "pensando" (rodada 3: sem faísca), não um ícone do conjunto. */
+  if(s.kind==='thinking')assert.match(s.iconName,/thinking-mark-base/,`a integral no passo de pensar (passo ${i})`);
+  else assert.equal(s.iconName,iconBody(KIND_ICON[s.kind]),`ícone do kind ${s.kind} (passo ${i})`);
   assert.equal(s.statusIcon,iconBody(STATUS_ICON[s.status]),`ícone do status ${s.status} (passo ${i})`);
  });
  assert.deepEqual(w.errors,[]);
