@@ -33,13 +33,17 @@
 .notebook-note-markdown code{background:var(--stage);border-radius:var(--r-sm);padding:1px 4px}
 .notebook-note-markdown :is(pre,.katex-display){max-width:100%;overflow:auto}
 .notebook-note-editor{
- /* Editar no Caderno: o campo ocupa a largura da leitura (68ch) e cresce com a coluna. */
- width:100%;max-width:68ch;flex:1 1 auto;min-height:320px;padding:var(--space-4);resize:vertical;
- border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);
- font-size:var(--fs-md);line-height:1.6;
+ /* Editar no lugar (rodada 4): sem borda nem fundo, a mesma coluna e a mesma
+    letra da leitura; só um fio à esquerda diz que é edição. */
+ display:block;width:100%;min-height:8em;max-height:none;margin:0;padding:0 0 0 var(--space-4);resize:none;overflow:hidden;
+ border:0;border-left:2px solid var(--border-strong);border-radius:0;background:transparent;color:var(--fg);
+ font:inherit;line-height:1.6;
 }
-.notebook-note-editor:focus-visible{outline:none;border-color:var(--ring);box-shadow:var(--ring-shadow)}
-.notebook-note-edit-hint{margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.notebook-note-editor:focus-visible{outline:none;border-left-color:var(--accent-text,var(--fg-strong));box-shadow:none}
+.notebook-note-markdown{cursor:text}
+.notebook-note-markdown a{cursor:pointer}
+.notebook-note-edit-hint{font-size:var(--fs-sm);color:var(--muted)}
+.notebook-note-actions:has(.notebook-note-done){align-items:center}
 .notebook-notes-empty{display:none;grid-column:1/-1;align-self:center;justify-self:center;margin:var(--pad);color:var(--muted)}
 #notebook-notes.is-empty :is(.notebook-notes-list,.notebook-notes-reader){display:none}
 #notebook-notes.is-empty .notebook-notes-empty{display:block}
