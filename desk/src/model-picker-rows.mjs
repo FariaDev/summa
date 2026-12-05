@@ -107,7 +107,7 @@ function sectionTitle(section, id) {
   return title;
 }
 
-/** A linha "Padrão do OpenCode": o que vale sem escolha; não é escolhível (#57). @param {boolean} selected */
+/** A linha "Automático (o OpenCode escolhe)": o que vale sem escolha; "Padrão" fica só para o modelo das sessões novas; não é escolhível (#57). @param {boolean} selected */
 export function defaultRow(selected) {
   const row = baseRow('model-opt-default', t('opencode.model.default'));
   row.setAttribute('aria-disabled', 'true');

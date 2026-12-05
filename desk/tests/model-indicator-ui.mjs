@@ -61,7 +61,7 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(await indicator.getAttribute('data-state'),'on','o estado de conexão está no indicador');
  assert.equal(await page.locator('#status-dot').count(),1,'um só ponto de estado');
  assert.equal(await page.locator('#model-indicator #status-dot.online').count(),1,'o ponto mora dentro do indicador e diz ligado');
- assert.match(await indicator.getAttribute('aria-label'),/^Tutor ligado: DeepSeek V4.1 Flash Free · padrão\./,'o nome acessível diz o estado e a escolha');
+ assert.match(await indicator.getAttribute('aria-label'),/^Tutor ligado: DeepSeek V4.1 Flash Free · automático\./,'o nome acessível diz o estado e a escolha');
  /* Ligado, o logo do modelo fica no lugar do ponto, e o botão não tem borda
     (2026-10-21: a pílula com borda destoava dos outros botões da fileira). O
     provedor `opencode` mostra o monograma do Zen. */
@@ -117,7 +117,7 @@ await withArtifacts('model-indicator',async ctx=>{
  /* ---- trocar modelo reflete no indicador (no OpenCode o esforço reinicia) ---- */
  await pickModel(page,'opencode','big-pickle-vision');
  await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text').textContent.trim()==='Big Pickle com visão',undefined,{timeout:15000});
- assert.match(await indicator.getAttribute('aria-label'),/Big Pickle com visão · padrão/);
+ assert.match(await indicator.getAttribute('aria-label'),/Big Pickle com visão · automático/);
  /* ---- o modelo das sessões novas mora no rodapé, não na linha (rodada 3) ---- */
  assert.equal(await page.locator('#model-list .model-row-default-action').count(),0,'a linha tem só a estrela');
  const useDefault=page.locator('#model-default-use');
