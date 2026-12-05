@@ -11,6 +11,9 @@ import {montarQuizSecao} from './secao-quiz-view.mjs';
 import {montarProvaCapitulo} from './prova-capitulo-view.mjs';
 import {montarInspetor} from './blocos-view.mjs';
 
+/* Zoom do leitor (rodada 4, à la ChapterPal): 100% é a página ajustada; os passos vão até 300%. */
+const ZOOMS=[1,1.25,1.5,2,2.5,3],ZOOM_MIN=1,ZOOM_MAX=3;
+
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);
  el.className=classe;
@@ -47,7 +50,13 @@ function controles(){
  ativa.type='checkbox';ativa.setAttribute('role','switch');
  rotulo.append(ativa,texto('span','','livros.ativa'));
  const mais=botao('icon-btn livros-mais','livros.opcoes','menu');
- cab.append(voltar,titulo,anterior,numero,seguinte,rotulo,mais);
+ /* Zoom da página: − e + em passos, o número volta a 100%. Também por + − 0 e pela pinça. */
+ const zoom=no('div','livros-zoom');
+ zoom.setAttribute('role','group');rotular(zoom,'livros.zoom.grupo');
+ const menos=botao('icon-btn','livros.zoom.menos','minus'),mais_=botao('icon-btn','livros.zoom.mais','plus');
+ const zoomValor=no('button','livros-zoom-valor');zoomValor.type='button';
+ zoom.append(menos,zoomValor,mais_);
+ cab.append(voltar,titulo,anterior,numero,seguinte,zoom,rotulo,mais);
  const sumario=no('div','livros-pop livros-sumario'),menu=no('div','livros-pop livros-menu');
  const inverter=texto('button','','livros.inverter');inverter.type='button';
  const largura=texto('button','livros-largura','livros.largura');largura.type='button';
@@ -67,7 +76,7 @@ function controles(){
  const perguntar=texto('button','livros-perguntar','livros.perguntar');perguntar.disabled=true;
  barra.append(revelar,faixa,contagem,perguntar);
  leitor.append(cab,vista,barra,sumario,menu);
- return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,prova,blocos,largura,inverter,vista,barra,revelar,faixa,contagem,perguntar};
+ return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,menos,zoomMais:mais_,zoomValor,sumario,menu,prova,blocos,largura,inverter,vista,barra,revelar,faixa,contagem,perguntar};
 }
 
 /**
@@ -112,16 +121,49 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   }
   contar();
   const tutor=montarTutorLivro(layout,id,indice.titulo,signal);
-  let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter,larga=leitura.largura;
+  let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter,larga=leitura.largura,zoom=leitura.zoom||1;
   const quiz=montarQuizSecao({id,leitor:c.leitor,signal,atualizar:barra,
    avancar:()=>{quiz.fechar();c.vista.focus();revelar();},
    review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
   const prova=montarProvaCapitulo({id,leitor:c.leitor,signal,atualizar:barra,
    review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
+  const escala=()=>(larga?1.75:1)*zoom;
+  function pintarZoom(){
+   const n=Math.round(zoom*100);
+   c.leitor.style.setProperty('--livros-zoom',String(zoom));
+   c.zoomValor.textContent=t('livros.zoom.valor',{n:formatNumber(n)});
+   c.zoomValor.setAttribute('aria-label',t('livros.zoom.voltar',{n:formatNumber(n)}));
+   c.zoomValor.disabled=zoom===1;
+   c.menos.disabled=zoom<=ZOOM_MIN;c.zoomMais.disabled=zoom>=ZOOM_MAX;
+  }
+  /** @type {ReturnType<typeof setTimeout>|undefined} */
+  let nitidez;
+  /**
+   * Muda o zoom pelo CSS na hora, mantendo o ponto `ancora` (da tela) no lugar,
+   * e redesenha a página nítida quando o gesto para.
+   * @param {number} novo @param {{x:number,y:number}} [ancora]
+   */
+  function ampliar(novo,ancora){
+   novo=Math.round(Math.min(ZOOM_MAX,Math.max(ZOOM_MIN,novo))*100)/100;
+   if(novo===zoom||!folha)return;
+   const v=c.vista,r=v.getBoundingClientRect(),f=folha.folha.getBoundingClientRect();
+   const x=ancora?.x??r.left+r.width/2,y=ancora?.y??r.top+r.height/2;
+   const fx=(x-f.left)/f.width,fy=(y-f.top)/f.height;
+   zoom=novo;pintarZoom();
+   const g=folha.folha.getBoundingClientRect();
+   v.scrollLeft+=g.left+fx*g.width-x;v.scrollTop+=g.top+fy*g.height-y;
+   folha.alinharResolvedores();
+   clearTimeout(nitidez);
+   const atual=folha;
+   nitidez=setTimeout(()=>{if(folha===atual)void atual.nitidez(escala());},180);
+   salvar();
+  }
+  /** O passo seguinte (dir 1) ou anterior (dir −1) a partir de um zoom qualquer da pinça. */
+  const passoDe=(/** @type {number} */ dir)=>dir>0?ZOOMS.find(n=>n>zoom+0.001)??ZOOM_MAX:[...ZOOMS].reverse().find(n=>n<zoom-0.001)??ZOOM_MIN;
   function salvar(){
    const ponto=pontoExibido(pagina,passo);
    if(passo>0)leuAte=core.avancar({$:'Ponto',...leuAte},{$:'Ponto',...ponto});
-   void window.desk.livrosSalvarLeitura(id,{...ponto,ativa,inverter:invertida,largura:larga}).catch(()=>{if(!signal.aborted)erro();});
+   void window.desk.livrosSalvarLeitura(id,{...ponto,ativa,inverter:invertida,largura:larga,zoom}).catch(()=>{if(!signal.aborted)erro();});
   }
   const atual=()=>secoes.findLastIndex(secao=>secao.pagina<=pagina);
   const nome=secao=>secao.titulo||t('livros.inicio');
@@ -154,6 +196,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    c.leitor.classList.toggle('pagina-invertida',invertida);
    c.inverter.setAttribute('aria-pressed',String(invertida));
    c.leitor.classList.toggle('pagina-larga',larga);
+   pintarZoom();
    c.largura.setAttribute('aria-pressed',String(larga));
    barra();
    tutor.local(localDoLivro(indice.secoes,pagina),pagina);
@@ -169,7 +212,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     const page=await doc.getPage(destino);
     if(signal.aborted||vez!==geracao)return;
     const inicial=destino<leuAte.pagina?totais[destino]:destino===leuAte.pagina?leuAte.passo:0;
-    const nova=carregando=montarPagina(page,paginas.get(destino)||[],inicial,revelar,tutor.exercicio,larga?1.75:1);
+    const nova=carregando=montarPagina(page,paginas.get(destino)||[],inicial,revelar,tutor.exercicio,escala());
     await nova.render.promise;
     if(signal.aborted||vez!==geracao)return;
     pagina=destino;passo=inicial;folha=nova;
@@ -280,6 +323,14 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
   // A página é redesenhada na nova escala: o texto miúdo de um artigo em duas colunas fica nítido.
   c.largura.onclick=()=>{larga=!larga;salvar();void navegar(pagina,false);};
+  c.menos.onclick=()=>ampliar(passoDe(-1));c.zoomMais.onclick=()=>ampliar(passoDe(1));
+  c.zoomValor.onclick=()=>ampliar(1);
+  /* Pinça no trackpad (o Chromium manda como roda com Ctrl) e Ctrl+roda: zoom contínuo no ponteiro. */
+  c.vista.addEventListener('wheel',e=>{
+   if(!e.ctrlKey)return;
+   e.preventDefault();
+   ampliar(zoom*Math.exp(-e.deltaY*0.01),{x:e.clientX,y:e.clientY});
+  },{passive:false,signal});
   c.revelar.onclick=()=>revelar();
   c.perguntar.onclick=()=>{
    if(c.perguntar.disabled||!folha||c.vista.getAttribute('aria-busy')==='true')return;
@@ -304,6 +355,16 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]'))return;
   const gatilho=!c.sumario.hidden?c.titulo:!c.menu.hidden?c.mais:null;
   if(gatilho){pop(null);gatilho.focus();}
+ },{signal});
+ /* + − 0 sem modificador: ⌘+ e ⌘− continuam sendo o zoom da Summa inteira. */
+ window.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||inspetor)return;
+  if(!(e.target instanceof Element)||(e.target!==document.body&&!c.leitor.contains(e.target)))return;
+  if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+  const dir=e.key==='+'||e.key==='='?1:e.key==='-'?-1:e.key==='0'?0:null;
+  if(dir===null)return;
+  e.preventDefault();
+  ampliar(dir?passoDe(dir):1);
  },{signal});
  window.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;

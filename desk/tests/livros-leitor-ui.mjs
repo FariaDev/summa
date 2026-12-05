@@ -222,6 +222,34 @@ await withArtifacts('livros-leitor',async ctx=>{
  await expect.poll(()=>lido().largura).toBe(true);
  await shot(page,'07-ajustar-largura');
  await fecharSemCancelar(page,'.livros-menu');
+ /* Zoom (rodada 4): + amplia em passo, a página é redesenhada nítida, a pinça
+    (Ctrl+roda) amplia contínuo, − e 0 pelo teclado, e o zoom fica salvo. */
+ const zoomValor=page.locator('.livros-zoom-valor');
+ assert.equal(await zoomValor.textContent(),'100%');
+ assert.equal(await page.getByRole('button',{name:'Diminuir o zoom'}).isDisabled(),true,'100% é o mínimo');
+ const antesZoom=await larguraFolha(),canvasAntes=await page.locator('.livros-folha canvas').evaluate(el=>el.width);
+ await page.getByRole('button',{name:'Aumentar o zoom'}).click();
+ assert.equal(await zoomValor.textContent(),'125%');
+ assert.ok(Math.abs(await larguraFolha()-antesZoom*1.25)<2,'a página cresce 25%');
+ await expect.poll(()=>page.locator('.livros-folha canvas').evaluate(el=>el.width)).toBeGreaterThan(canvasAntes);
+ assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo),'redesenhar no zoom não esconde o que já foi lido');
+ await expect.poll(()=>lido().zoom).toBe(1.25);
+ await shot(page,'08-zoom-125');
+ await page.locator('.livros-vista').focus();
+ await page.keyboard.press('-');
+ assert.equal(await zoomValor.textContent(),'100%','− volta um passo');
+ const caixaVista=await page.locator('.livros-vista').boundingBox();
+ await page.mouse.move(caixaVista.x+caixaVista.width/2,caixaVista.y+caixaVista.height/3);
+ await page.keyboard.down('Control');
+ await page.mouse.wheel(0,-40);
+ await page.keyboard.up('Control');
+ await expect.poll(async()=>parseInt(await zoomValor.textContent(),10)).toBeGreaterThan(100);
+ await page.keyboard.press('0');
+ assert.equal(await zoomValor.textContent(),'100%','0 volta a 100%');
+ await page.keyboard.press('+');await page.keyboard.press('+');
+ assert.equal(await zoomValor.textContent(),'150%');
+ await expect.poll(()=>lido().zoom).toBe(1.5);
+ console.log('livros-leitor: zoom por botão, teclado e pinça, nítido e salvo');
  console.log('livros-leitor: Ajustar à largura alarga a página, redesenha nítido e persiste');
  await page.getByRole('button',{name:'Voltar à estante'}).click();
  const progresso=page.getByRole('progressbar',{name:'Progresso de leitura'});
@@ -236,6 +264,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo));
  assert.equal(await page.locator('.livros-folha canvas').evaluate(el=>getComputedStyle(el).filter),'invert(1) hue-rotate(180deg)');
  assert.equal(await page.locator('.livros-leitor').evaluate(el=>el.classList.contains('pagina-larga')),true,'Ajustar à largura volta ao reabrir');
+ assert.equal(await page.locator('.livros-zoom-valor').textContent(),'150%','o zoom volta ao reabrir');
  await shot(page,'06-retomada');
  await page.getByRole('switch',{name:'Leitura ativa'}).uncheck();
  assert.ok(await page.locator('.livros-velo').first().isHidden());
