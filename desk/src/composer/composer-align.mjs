@@ -35,7 +35,10 @@ export function installComposerAlign({root,composer,calculator,column}){
   const inner=frame&&height?frame.getBoundingClientRect():null;
   if(inner&&inner.height){
    root.style.setProperty('--tutor-box-h',`${inner.height}px`);
-  }else root.style.removeProperty('--tutor-box-h');
+   /* Rodada 4: a caixa do lateral também começa na mesma altura (as duas
+      colunas têm a mesma largura, então as caixas ficam iguais). */
+   root.style.setProperty('--tutor-box-top',`${Math.max(0,inner.top-box.top)}px`);
+  }else{root.style.removeProperty('--tutor-box-h');root.style.removeProperty('--tutor-box-top');}
  };
  const observer=new ResizeObserver(applyAlign);
  for(const element of [composer,calculator,column,frame])if(element)observer.observe(element);

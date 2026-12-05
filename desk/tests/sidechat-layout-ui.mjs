@@ -105,6 +105,7 @@ async function assertComposersAligned(page,label){
   return {tutor:[rect('#composer').top,rect('#prompt').top],lateral:[rect('#sidechat-composer').top,rect('#sidechat-prompt').top],
    gap:rect('#sidechat').bottom-rect('#sidechat-scope').bottom,scopeHeight:scope.height,
    boxes:[rect('#composer-box').height,rect('#sidechat-box').height],
+   boxTops:[rect('#composer-box').top,rect('#sidechat-box').top],
    line:Number.parseFloat(getComputedStyle(document.querySelector('#sidechat-scope-text')).lineHeight)||15.4};
  });
  assert.ok(near(facts.lateral[0],facts.tutor[0],1),`${label}: fio dos composers desalinhado (${facts.lateral[0]} × ${facts.tutor[0]})`);
@@ -116,7 +117,12 @@ async function assertComposersAligned(page,label){
  /* Revisão de 2026-12-04: a caixa do lateral tem a altura da do tutor (ela
     não cresce até o pé da coluna, onde o tutor tem a calculadora); a sobra
     fica abaixo do escopo, nunca mais que a faixa da calculadora. */
- assert.ok(facts.boxes[1]>=facts.boxes[0]-1&&facts.boxes[1]<=facts.boxes[0]+facts.line+1,`${label}: caixa do lateral com ${facts.boxes[1].toFixed(1)}px; a do tutor tem ${facts.boxes[0].toFixed(1)}px`);
+ /* Rodada 4: as duas colunas têm a mesma largura, então as caixas são iguais: mesma altura e mesmo topo.
+    Em janela baixa (até 700px) ou densa o lateral guarda o campo de três linhas. */
+ const roomy=await page.evaluate(()=>innerHeight>700&&!document.body.classList.contains('dense'));
+ if(!roomy)assert.ok(facts.boxes[1]>=facts.boxes[0]-1&&facts.boxes[1]<=facts.boxes[0]+facts.line+1,`${label}: caixa do lateral com ${facts.boxes[1].toFixed(1)}px; a do tutor tem ${facts.boxes[0].toFixed(1)}px`);
+ else assert.ok(Math.abs(facts.boxes[1]-facts.boxes[0])<=1,`${label}: caixa do lateral com ${facts.boxes[1].toFixed(1)}px; a do tutor tem ${facts.boxes[0].toFixed(1)}px`);
+ if(roomy)assert.ok(Math.abs(facts.boxTops[1]-facts.boxTops[0])<=1,`${label}: topo da caixa do lateral em ${facts.boxTops[1].toFixed(1)}px; o do tutor em ${facts.boxTops[0].toFixed(1)}px`);
  assert.ok(facts.gap<=64,`${label}: a sobra abaixo do escopo cabe na faixa da calculadora (${facts.gap}px)`);
 }
 
