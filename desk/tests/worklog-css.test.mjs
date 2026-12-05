@@ -106,10 +106,13 @@ test('N7: "Detalhes técnicos" usa --muted e passa AA no hover do passo', () => 
   }
 });
 
-test('afinação: a hora e o modelo da resposta só aparecem no hover, e as ações antigas não ocupam linha', () => {
+test('afinação: a hora e o modelo da resposta só aparecem no hover, e as ações antigas são o vão entre mensagens', () => {
   const time = css.match(/\.message-time\{([^}]*)\}/);
   assert.ok(time, 'tutor-chat.css: esperado .message-time{…}');
   assert.match(time[1], /opacity:0/);
   assert.match(css, /\.message:hover \.message-time,\.message:focus-within \.message-time\{opacity:1\}/);
-  assert.match(css, /#messages \.message:not\(\[data-latest-answer\]\) \.message-actions\{[^}]*position:absolute/);
+  /* A fileira fica no fluxo, dentro da mensagem: fora dele, o `content-visibility`
+     das mensagens antigas cortava o hover (copiar, salvar). */
+  assert.match(css, /#messages>\.message:not\(\[data-latest-answer\]\):has\(\.message-actions\)\{margin-bottom:0\}/);
+  assert.doesNotMatch(css, /\.message-actions\{[^}]*position:absolute/);
 });
