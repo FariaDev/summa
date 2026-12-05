@@ -50,9 +50,10 @@ function controles(){
  cab.append(voltar,titulo,anterior,numero,seguinte,rotulo,mais);
  const sumario=no('div','livros-pop livros-sumario'),menu=no('div','livros-pop livros-menu');
  const inverter=texto('button','','livros.inverter');inverter.type='button';
+ const largura=texto('button','livros-largura','livros.largura');largura.type='button';
  const blocos=texto('button','livros-ver-blocos','livros.blocos.abrir');
  const prova=texto('button','livros-prova-abrir','livros.prova.menu');prova.type='button';
- menu.append(prova,blocos,inverter);
+ menu.append(prova,blocos,largura,inverter);
  for(const [gatilho,pop,nome] of [[titulo,sumario,'livros.sumario'],[mais,menu,'livros.opcoes']]){
   pop.hidden=true;pop.setAttribute('role','region');rotular(pop,nome);
   gatilho.setAttribute('aria-expanded','false');
@@ -66,7 +67,7 @@ function controles(){
  const perguntar=texto('button','livros-perguntar','livros.perguntar');perguntar.disabled=true;
  barra.append(revelar,faixa,contagem,perguntar);
  leitor.append(cab,vista,barra,sumario,menu);
- return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,prova,blocos,inverter,vista,barra,revelar,faixa,contagem,perguntar};
+ return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,sumario,menu,prova,blocos,largura,inverter,vista,barra,revelar,faixa,contagem,perguntar};
 }
 
 /**
@@ -111,7 +112,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   }
   contar();
   const tutor=montarTutorLivro(layout,id,indice.titulo,signal);
-  let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter;
+  let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter,larga=leitura.largura;
   const quiz=montarQuizSecao({id,leitor:c.leitor,signal,atualizar:barra,
    avancar:()=>{quiz.fechar();c.vista.focus();revelar();},
    review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
@@ -120,10 +121,12 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   function salvar(){
    const ponto=pontoExibido(pagina,passo);
    if(passo>0)leuAte=core.avancar({$:'Ponto',...leuAte},{$:'Ponto',...ponto});
-   void window.desk.livrosSalvarLeitura(id,{...ponto,ativa,inverter:invertida}).catch(()=>{if(!signal.aborted)erro();});
+   void window.desk.livrosSalvarLeitura(id,{...ponto,ativa,inverter:invertida,largura:larga}).catch(()=>{if(!signal.aborted)erro();});
   }
   const atual=()=>secoes.findLastIndex(secao=>secao.pagina<=pagina);
   const nome=secao=>secao.titulo||t('livros.inicio');
+  /* Seção que já traz o número ("2. Overview", paper) não ganha outro na frente. */
+  const numerada=titulo=>/^(?:\d{1,2}(?:\.\d{1,2})*\.?|[IVX]{1,5}\.)\s/.test(titulo);
   const fracao=(n,total)=>t('livros.fracao',{n:formatNumber(n),total:formatNumber(total)});
   function barra(){
    const i=atual(),secao=secoes[i],vistos=cumulativo[pagina-1]+passo;
@@ -141,7 +144,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   }
   function pintar(){
    const capitulo=secoes.find(s=>s.capitulo===secoes[atual()]?.capitulo);
-   c.titulo.textContent=capitulo?.titulo?capitulo.capitulo+' · '+capitulo.titulo:indice.titulo;
+   c.titulo.textContent=capitulo?.titulo?(numerada(capitulo.titulo)?capitulo.titulo:capitulo.capitulo+' · '+capitulo.titulo):indice.titulo;
    c.titulo.title=c.titulo.textContent;
    c.numero.textContent=t('livros.paginaTotal',{n:formatNumber(pagina),total:formatNumber(indice.paginas)});
    c.numero.title=t('livros.paginaTitulo',{n:formatNumber(pagina),total:formatNumber(indice.paginas)});
@@ -150,6 +153,8 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    c.leitor.classList.toggle('leitura-livre',!ativa);
    c.leitor.classList.toggle('pagina-invertida',invertida);
    c.inverter.setAttribute('aria-pressed',String(invertida));
+   c.leitor.classList.toggle('pagina-larga',larga);
+   c.largura.setAttribute('aria-pressed',String(larga));
    barra();
    tutor.local(localDoLivro(indice.secoes,pagina),pagina);
   }
@@ -164,7 +169,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     const page=await doc.getPage(destino);
     if(signal.aborted||vez!==geracao)return;
     const inicial=destino<leuAte.pagina?totais[destino]:destino===leuAte.pagina?leuAte.passo:0;
-    const nova=carregando=montarPagina(page,paginas.get(destino)||[],inicial,revelar,tutor.exercicio);
+    const nova=carregando=montarPagina(page,paginas.get(destino)||[],inicial,revelar,tutor.exercicio,larga?1.75:1);
     await nova.render.promise;
     if(signal.aborted||vez!==geracao)return;
     pagina=destino;passo=inicial;folha=nova;
@@ -226,7 +231,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
      linha.setAttribute('aria-current','location');
      linha.title=t('livros.leuAte',{n:leuAte.pagina,passo:leuAte.passo});
     }
-    const marcador=no('span','livros-toc-marca',i===idxLido?'●':s.nivel===1&&s.capitulo?String(s.capitulo):'');
+    const marcador=no('span','livros-toc-marca',i===idxLido?'●':s.nivel===1&&s.capitulo&&!numerada(s.titulo)?String(s.capitulo):'');
     linha.append(marcador,no('span','',nome(s)),no('span','livros-numero',formatNumber(s.pagina)));
     linha.onclick=()=>{pop(null);c.titulo.focus();void navegar(s.pagina);};
     return linha;
@@ -273,6 +278,8 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    ativa=c.ativa.checked;pintar();marcarVisivel();salvar();
   };
   c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
+  // A página é redesenhada na nova escala: o texto miúdo de um artigo em duas colunas fica nítido.
+  c.largura.onclick=()=>{larga=!larga;salvar();void navegar(pagina,false);};
   c.revelar.onclick=()=>revelar();
   c.perguntar.onclick=()=>{
    if(c.perguntar.disabled||!folha||c.vista.getAttribute('aria-busy')==='true')return;

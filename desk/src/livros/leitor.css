@@ -14,6 +14,8 @@
    escala de render da #252: só o CSS estica, a memória não muda. */
 .livros-folha{position:relative;width:min(100%,max(620px,(100cqh - 48px) * var(--livros-razao,0.77)));margin:0 auto;outline:1px solid var(--border)}
 .livros-folha canvas{display:block;width:100%;height:auto}
+/* Ajustar à largura: para artigos em duas colunas, cujo corpo de 9–10 pt some na altura da tela. */
+.pagina-larga .livros-folha{width:min(100%,1400px)}
 .livros-velo{position:absolute;backdrop-filter:blur(5px);background:var(--livros-velo);cursor:pointer}
 .livros-velo.is-revealed{opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
 .livros-passo-atual{position:absolute;z-index:1;width:3px;margin-left:-9px;border-radius:var(--r-round);background:var(--accent-paper);pointer-events:none}

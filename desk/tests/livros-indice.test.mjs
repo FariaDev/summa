@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 import {tipoLinha} from '../src/livros/indice-tipos.mjs';
+import {ordemDeLeitura} from '../src/livros/indice-colunas.mjs';
 import {detectarFiguras} from '../src/livros/indice-figuras.mjs';
 import {atribuirPassos} from '../src/livros/indice-passos.mjs';
 import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../src/livros/indice-sumario.mjs';
@@ -152,4 +153,29 @@ test('marcadores de apêndice e de capítulo valem na mesma página',()=>{
   assert.deepEqual([...identificarExercicios([[primeira],[segunda],[resposta]],marcadas)],[[segunda,resposta]]);
   assert.deepEqual([...identificarExercicios([[primeira],[segunda],[cabecalho,resposta]],marcadas)],[[segunda,resposta]]);
  }
+});
+
+test('paper: duas colunas leem a esquerda inteira e depois a direita, com o título largo cortando as faixas',()=>{
+ const b=(id,x,y,w=240)=>({id,caixa:[x,y,w,40]});
+ const blocos=[b('titulo',40,40,520),b('e1',40,120),b('d1',320,120),b('e2',40,200),b('d2',320,200),
+  b('figura',40,300,520),b('e3',40,400),b('d3',320,400)];
+ assert.deepEqual(ordemDeLeitura(blocos).map(x=>x.id),['titulo','e1','e2','d1','d2','figura','e3','d3']);
+ const umaColuna=[b('a',40,40,520),b('b',40,100,520),b('c',40,160,520),b('d',40,220,520)];
+ assert.deepEqual(ordemDeLeitura(umaColuna).map(x=>x.id),['a','b','c','d']);
+});
+
+test('paper: seção numerada no corpo do texto é título; a última linha curta não vira nota',()=>{
+ const caixa=[0,0,90,9];
+ assert.equal(tipoLinha({mono:false,corpo:9.6,caixa,texto:'4.2 Overview'},9.5),'titulo');
+ assert.equal(tipoLinha({mono:false,corpo:9.6,caixa,texto:'Abstract'},9.5),'titulo');
+ assert.equal(tipoLinha({mono:false,corpo:9.5,caixa,texto:'the end of a paragraph.'},9.5),'texto');
+ assert.equal(tipoLinha({mono:false,corpo:7,caixa,texto:'1 footnote'},9.5),'nota');
+});
+
+test('paper: as seções seguem a numeração e ignoram número fora de ordem',()=>{
+ const t=(titulo,pagina,corpo=10)=>({titulo,pagina,corpo});
+ const secoes=proporSecoes([t('Attention Is All You Need',1,17),t('Abstract',1),t('1 Introduction',1),
+  t('2 Background',2),t('7 Dogs',2),t('2.1 Encoder',3),t('3 Model',3),t('II. Wrong',4),t('References',9)]);
+ assert.deepEqual(secoes.map(s=>[s.titulo,s.nivel]),[['Attention Is All You Need',1],['Abstract',1],
+  ['1 Introduction',1],['2 Background',1],['2.1 Encoder',2],['3 Model',1],['References',1]]);
 });

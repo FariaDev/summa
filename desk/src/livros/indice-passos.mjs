@@ -1,4 +1,5 @@
 // @ts-check
+import {ordemDeLeitura} from './indice-colunas.mjs';
 function toca(a,b) {
  return a[0]<=b[0]+b[2]&&b[0]<=a[0]+a[2]&&a[1]<=b[1]+b[3]&&b[1]<=a[1]+a[3];
 }
@@ -11,7 +12,7 @@ function toca(a,b) {
  * @example const passos=atribuirPassos(blocos,1);
  */
 export function atribuirPassos(blocos,pagina) {
- const ordenados=[...blocos].sort((a,b)=>a.caixa[1]-b.caixa[1]||a.caixa[0]-b.caixa[0]);
+ const ordenados=ordemDeLeitura(blocos);
  const donos=ordenados.map((bloco,i)=>{
   if(bloco.tipo==='nota'){
    const figura=ordenados.findIndex(b=>b.tipo==='figura'&&toca(bloco.caixa,b.caixa));
