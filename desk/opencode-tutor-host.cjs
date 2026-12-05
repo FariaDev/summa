@@ -67,24 +67,28 @@ function mesaMcpConfig({execPath, ggbBridge, activityGrant, materialGrant = null
  * `OPENCODE_CONFIG_CONTENT`; o ambiente herdado nunca entra.
  * @param {{runtime: string, log: (area: string, line: string) => void,
  *   write?: typeof writeServeConfig, env?: Record<string, string|undefined>,
- *   readPersonal?: typeof readPersonalConfig}} options
+ *   readPersonal?: typeof readPersonalConfig, webSearch?: () => boolean}} options
  * @returns {() => Record<string, string|undefined>}
  * @example const env = serveBaseEnv({runtime, log});
  */
-function serveBaseEnv({runtime, log, write = writeServeConfig, env = process.env, readPersonal = readPersonalConfig}) {
+function serveBaseEnv({runtime, log, write = writeServeConfig, env = process.env, readPersonal = readPersonalConfig, webSearch = () => false}) {
   const personal = () => {
     try { return readPersonal({env, log}); } catch (error) {
       log('opencode', `config da pessoa não lido; a Mesa segue sem ele: ${error?.message || error}`);
       return {};
     }
   };
-  try {
-    const directory = write({runtime});
-    return () => serveEnv(env, directory, personal());
-  } catch (error) {
-    log('opencode', `config de ferramentas não gravado; servidor sobe com o JSON inline: ${error?.message || error}`);
-    return () => serveEnv(env, null, personal());
-  }
+  /* O config é regravado a cada subida do servidor: a busca na web liga e
+     desliga em Configurações, e o dono do servidor sobe outro quando ela muda. */
+  return () => {
+    const search = webSearch() === true;
+    try {
+      return serveEnv(env, write({runtime, webSearch: search}), personal(), {webSearch: search});
+    } catch (error) {
+      log('opencode', `config de ferramentas não gravado; servidor sobe com o JSON inline: ${error?.message || error}`);
+      return serveEnv(env, null, personal(), {webSearch: search});
+    }
+  };
 }
 
 /**
@@ -103,10 +107,11 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
   const log = (area, line) => { try { appendLog(area, line); } catch { /* o log não pode derrubar o tutor */ } };
   /* Config do servidor da Mesa (#91): ferramentas nativas desligadas e
      permissões em deny. O config é do app, não da sessão. */
-  const baseEnv = serveBaseEnv({runtime, log, readPersonal});
+  const webSearch = () => live.state?.webSearch === true;
+  const baseEnv = serveBaseEnv({runtime, log, readPersonal, webSearch});
   /** O título da sessão é frase da interface, não o marcador cru do catálogo. */
   const sessionTitle = () => typeof live.languageHost?.t === 'function' ? live.languageHost.t('opencode.session.title') : message('opencode.session.title');
-  const owner = createOwner({findBinary: openCodeBinary, keyEnv: () => live.opencodeHost.keyEnv(), cwd: path.join(runtime, 'opencode-workspaces'), ledgerDir: runtime, log, baseEnv});
+  const owner = createOwner({findBinary: openCodeBinary, keyEnv: () => live.opencodeHost.keyEnv(), cwd: path.join(runtime, 'opencode-workspaces'), ledgerDir: runtime, log, baseEnv, settingsPrint: () => webSearch() ? 'web' : ''});
   /** Cada adaptador espera a subida em nome próprio: cancelar não derruba a espera da outra conversa (#57). */
   const ownerSeat = () => { const seat = {}; return {acquire: () => owner.acquire(seat), cancelAcquire: () => owner.cancelStarting(seat)}; };
   /** @type {ReturnType<typeof createOpenCodeActivityCalls>|null} */

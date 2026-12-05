@@ -50,6 +50,7 @@ function createOwnerHarness({key = 'chave-falsa-1', binary = '/fake/opencode', c
   const state = {
     key,
     binary,
+    web: false,
     startCalls: [],
     keyEnvCalls: 0,
     servers: [],
@@ -86,7 +87,8 @@ function createOwnerHarness({key = 'chave-falsa-1', binary = '/fake/opencode', c
   const owner = createServeOwner({
     findBinary: () => state.binary,
     keyEnv: () => { state.keyEnvCalls += 1; return {OPENCODE_API_KEY: state.key}; },
-    baseEnv: () => ({MESA_TESTE: 'sim'}),
+    baseEnv: () => ({MESA_TESTE: 'sim', WEB: state.web ? '1' : ''}),
+    settingsPrint: () => state.web ? 'web' : '',
     cwd,
     ledgerDir: LEDGER,
     log: (area, line) => state.logs.push(`${area}: ${line}`),
@@ -134,6 +136,22 @@ test('trocar a chave encerra o antigo e sobe outro', async () => {
   assert.equal(state.servers[0].stops, 1);
   assert.notEqual(second.baseUrl, first.baseUrl);
   assert.equal(state.startCalls[1].env.OPENCODE_API_KEY, 'chave-falsa-2');
+});
+
+test('ligar ou desligar a busca na web encerra o servidor e sobe outro com o config novo', async () => {
+  const {owner, state} = createOwnerHarness();
+  const first = await owner.acquire();
+  assert.deepEqual(await owner.acquire(), first, 'sem mudança, reaproveita');
+  state.web = true;
+  const second = await owner.acquire();
+  assert.equal(state.startCalls.length, 2);
+  assert.equal(state.servers[0].stops, 1);
+  assert.equal(state.startCalls[1].env.WEB, '1');
+  assert.deepEqual(await owner.acquire(), second, 'ligada de novo, reaproveita');
+  state.web = false;
+  await owner.acquire();
+  assert.equal(state.startCalls.length, 3);
+  assert.equal(state.servers[1].stops, 1);
 });
 
 test('trocar a chave espera o servidor antigo terminar antes de subir outro (#105)', async () => {

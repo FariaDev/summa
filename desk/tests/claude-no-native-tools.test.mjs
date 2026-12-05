@@ -71,34 +71,3 @@ test('o rascunho sem ferramentas não monta MCP nem oferece a pergunta', async (
     adapter.close();
   }
 });
-
-test('busca na web ligada: só WebSearch entra, nas três listas, e nada mais nativo', async () => {
-  const {adapter, sdk} = adapterWith({webSearch: true, readPdf: async () => ({})});
-  try {
-    await adapter._ensureQuery();
-    const options = sdk.state.queries[0].options;
-    assert.deepEqual(options.tools, ['WebSearch']);
-    assert.deepEqual(options.allowedTools, ['mcp__mesa__*', 'WebSearch']);
-    assert.equal(options.disallowedTools.includes('WebSearch'), false);
-    for (const name of NATIVE_FILES.filter((entry) => entry !== 'WebSearch')) assert.ok(options.disallowedTools.includes(name), `${name} continua negada`);
-    assert.equal((await options.canUseTool('WebSearch', {query: 'x'}, {})).behavior, 'allow');
-    for (const name of ['WebFetch', 'Bash', 'Read']) assert.equal((await options.canUseTool(name, {}, {})).behavior, 'deny', `${name} negada`);
-  } finally {
-    adapter.close();
-  }
-});
-
-test('busca na web desligada (padrão), no rascunho e em valor que não é true: nada muda', async () => {
-  for (const options of [{}, {webSearch: false}, {webSearch: 'sim'}, {webSearch: true, noTools: true}]) {
-    const {adapter, sdk} = adapterWith({readPdf: async () => ({}), ...options});
-    try {
-      await adapter._ensureQuery();
-      const sent = sdk.state.queries[0].options;
-      assert.deepEqual(sent.tools, []);
-      assert.ok(sent.disallowedTools.includes('WebSearch'));
-      assert.equal((await sent.canUseTool('WebSearch', {query: 'x'}, {})).behavior, 'deny');
-    } finally {
-      adapter.close();
-    }
-  }
-});
