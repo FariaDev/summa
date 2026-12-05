@@ -106,7 +106,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    /* Manchete e linha de apoio. */
    assert.match(m.headline.family,/Newsreader|Iowan|Charter|Georgia|serif/i,`${tag}: manchete serifada`);
    assert.equal(m.headline.font,'22px');
-   assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 sessões$/);
+   assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 blocos$/);
    assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^1 pergunta ao tutor · melhor dia: /);
    /* Cronômetro: uma linha sem caixa (rodada 3), uma ação, sem sessão = Retomar e nada para encerrar. */
    assert.ok(m.timer.height<=34,`${tag}: o cronômetro é uma linha (${m.timer.height})`);
@@ -125,7 +125,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    assert.match(await page.locator('.study-stats-value').first().evaluate(el=>getComputedStyle(el).fontFamily),/STIX/,`${tag}: números das barras em STIX`);
    assert.equal((await page.locator('.study-stats-day').count()),7,`${tag}: dia da semana embaixo de cada barra`);
    /* Tabela por matéria. */
-   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Sessões','Perguntas']);
+   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Blocos','Perguntas']);
    assert.equal((await page.locator('#study-stats-courses tbody td').first().textContent()).trim(),'Cálculo I');
    /* O Caderno no período: total, régua pelas quatro respostas e legenda com números. */
    assert.equal((await page.locator('#study-stats-review-count').textContent()).trim(),'5 revisões no Caderno');

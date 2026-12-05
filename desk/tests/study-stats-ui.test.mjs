@@ -187,7 +187,7 @@ test('abrir o painel pede o resumo e escreve a manchete em linguagem de gente', 
   assert.equal(panel.dialog.open, true);
   assert.equal(panel.toggle.getAttribute('aria-expanded'), 'true');
   assert.deepEqual(host.calls[0], ['summary', {period: '7', courseId: ''}]);
-  assert.equal(panel.headline.textContent, '1 h 30 min de estudo em 2 sessões');
+  assert.equal(panel.headline.textContent, '1 h 30 min de estudo em 2 blocos');
   assert.equal(panel.support.textContent, '3 perguntas ao tutor · melhor dia: sexta, 60 min');
   assert.match(panel.usageText.textContent, /^120 tokens lidos · 30 escritos$/, 'cache indisponível some do texto');
   assert.match(panel.dialog.textContent, /Só neste computador/);
@@ -318,7 +318,7 @@ test('a tabela por matéria traz nome, tempo, sessões e perguntas', async () =>
   });
   await panel.reload();
   const text = panel.coursesTable.textContent;
-  assert.match(text, /MatériaTempoSessõesPerguntas/);
+  assert.match(text, /MatériaTempoBlocosPerguntas/);
   assert.match(text, /Cálculo1 h 30 min23/);
 });
 
@@ -385,7 +385,7 @@ test('uma ação só no cronômetro: começa, pausa, retoma e encerra pela açã
   await panel.timerAction.dispatch('click');
   await settle(host);
   assert.deepEqual(host.calls.find(([kind]) => kind === 'control')[1], {action: 'start', courseId: 'A'}, 'sem sessão, Retomar começa uma');
-  assert.match(panel.sessionText.textContent, /Contando agora · 30 min nesta sessão/);
+  assert.match(panel.sessionText.textContent, /Contando agora · 30 min neste bloco/);
   assert.equal(panel.timerAction.textContent, 'Pausar');
   assert.equal(panel.sessionStop.hidden, false);
   await panel.timerAction.dispatch('click');
@@ -397,11 +397,11 @@ test('uma ação só no cronômetro: começa, pausa, retoma e encerra pela açã
   assert.equal(host.calls.filter(([kind]) => kind === 'control').at(-1)[1].action, 'resume', 'com sessão, Retomar continua a mesma');
 });
 
-test('sem o host o painel explica o contrato em vez de quebrar', async () => {
+test('sem o host o painel avisa em vez de quebrar', async () => {
   const panel = await loadPanel({state: {}, host: {}});
   await panel.open();
   await panel.reload();
-  assert.match(panel.warning.textContent, /study-stats-summary/);
+  assert.match(panel.warning.textContent, /não carregaram/);
 });
 
 test('o reset exige confirmação e só então chama o host', async () => {

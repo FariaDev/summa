@@ -75,7 +75,7 @@ await withArtifacts('study-stats-range', async (ctx) => {
   await page.waitForFunction(() => document.querySelectorAll('.study-stats-chart .study-stats-bar').length === 7);
   await layoutStable(page, '#study-stats-dialog');
   const weekly = (await page.locator('#study-stats-headline').textContent()).trim();
-  assert.match(weekly, /3 min de estudo em 3 sessões/, `manchete de 7 dias: ${weekly}`);
+  assert.match(weekly, /3 min de estudo em 3 blocos/, `manchete de 7 dias: ${weekly}`);
 
   /* Teclado: do período 7 dias, End leva ao Personalizado e as datas aparecem. */
   await page.locator('#study-stats-period [data-period="7"]').focus();
@@ -97,7 +97,7 @@ await withArtifacts('study-stats-range', async (ctx) => {
   await page.waitForFunction(() => document.querySelectorAll('.study-stats-chart .study-stats-bar').length === 1);
   await waitHeadline(page, weekly);
   const oneDay = (await page.locator('#study-stats-headline').textContent()).trim();
-  assert.match(oneDay, /2 min de estudo em 1 sessão/, `um dia tem o total do dia: ${oneDay}`);
+  assert.match(oneDay, /2 min de estudo em 1 bloco/, `um dia tem o total do dia: ${oneDay}`);
   assert.equal((await page.locator('.study-stats-day').first().textContent()).trim().length > 0, true, 'o dia único tem rótulo');
   assert.match(await page.locator('#study-stats-chart').getAttribute('aria-label'), /total de 2 minutos/);
   assert.equal(await page.locator('#study-stats-warning, .study-stats-warn').textContent(), '', 'intervalo com estudo não mostra recado');
@@ -113,7 +113,7 @@ await withArtifacts('study-stats-range', async (ctx) => {
   await typeDate(page, '#study-stats-end', isoLocal(now + 5 * DAY));
   await page.waitForFunction(() => document.querySelector('.study-stats-warn')?.textContent.includes('passa de hoje'));
   await page.waitForFunction(() => document.querySelectorAll('.study-stats-chart .study-stats-bar').length === 11);
-  assert.match((await page.locator('#study-stats-headline').textContent()).trim(), /5 min de estudo em 4 sessões/);
+  assert.match((await page.locator('#study-stats-headline').textContent()).trim(), /5 min de estudo em 4 blocos/);
 
   /* Intervalo longo (201 dias) agrupa sem cortar: barras de mês. */
   await typeDate(page, '#study-stats-start', isoLocal(now - 200 * DAY));

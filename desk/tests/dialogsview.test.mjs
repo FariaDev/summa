@@ -380,7 +380,7 @@ test('about: "O que a Mesa usa" — ordem do núcleo, bolinha, nota e Atualizar'
   assert.equal(head(claudeRow).children[2].attrs.get('data-state'), 'new', 'bolinha de versão nova');
   assert.equal(head(claudeRow).children[3].textContent, '→ v2.1.302 disponível');
   assert.equal(claudeRow.children[0].children[1].attrs.get('class'), 'component-hint');
-  assert.equal(claudeRow.children[0].children[1].textContent, 'O outro motor do tutor (opcional). Instalado pelo npm.');
+  assert.equal(claudeRow.children[0].children[1].textContent, 'O outro programa do tutor (opcional). Instalado pelo npm.');
   const atualizar = claudeRow.children[1].children[0];
   assert.equal(atualizar.attrs.get('class'), 'component-update tool-ask');
   assert.equal(atualizar.textContent, 'Atualizar');
