@@ -107,12 +107,21 @@ await withArtifacts('notebook-notes',async ctx=>{
     mostra o texto novo; uma mudança feita fora depois da leitura é recusada. */
  const countingFile=path.join(dir,'Counting - common mistakes.md');
  const original=fs.readFileSync(countingFile,'utf8');
- await page.getByRole('button',{name:'Edit',exact:true}).click();
+ /* Rodada 4: clicar no texto edita ali mesmo, sem caixa, com o cursor no trecho clicado. */
+ await page.locator('.notebook-note-markdown').getByText('Ask whether to add or multiply').click();
  const editor=page.locator('.notebook-note-editor');
  await editor.waitFor();
- assert.equal(await editor.evaluate(el=>el===document.activeElement),true,'Edit puts the focus in the text');
+ assert.equal(await editor.evaluate(el=>el===document.activeElement),true,'clicking the text puts the focus in the editor');
  assert.equal(await editor.inputValue(),original);
+ assert.equal(await editor.evaluate(el=>el.value.slice(el.selectionStart,el.selectionStart+12)),'Ask whether ','the caret lands on the clicked passage');
+ const look=await editor.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,bg:s.backgroundColor,overflow:el.scrollHeight<=el.clientHeight+2};});
+ assert.deepEqual(look,{border:'0px',bg:'rgba(0, 0, 0, 0)',overflow:true},'no box around the text, and it grows instead of scrolling');
  await reviewShot(page,out,'note-edit-1440x900.png');
+ await editor.press('Escape');
+ await page.locator('.notebook-note-markdown').waitFor();
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original,'Esc without changes keeps the file');
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await editor.waitFor();
  await editor.fill(original+'\n\nEdited inside Summa.');
  await editor.press('ControlOrMeta+s');
  await page.locator('.notebook-note-markdown').getByText('Edited inside Summa.').waitFor();
@@ -123,7 +132,7 @@ await withArtifacts('notebook-notes',async ctx=>{
  fs.writeFileSync(countingFile,original);
  fs.utimesSync(countingFile,later,later);
  await editor.fill('This must not overwrite the outside change.');
- await page.getByRole('button',{name:'Save note',exact:true}).click();
+ await page.getByRole('button',{name:'Done',exact:true}).click();
  await page.locator('#toast').getByText(/changed outside Summa/).waitFor({timeout:5000});
  assert.equal(fs.readFileSync(countingFile,'utf8'),original,'the outside change is kept');
  page.once('dialog',dialog=>dialog.accept());
