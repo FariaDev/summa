@@ -43,8 +43,8 @@ main{height:calc(100vh - var(--header));display:grid;grid-template-columns:minma
 }
 .nav-section{display:flex;flex-direction:column;gap:var(--space-hairline)}
 .nav-section h4{
- margin:0 0 var(--space-1);padding:0 var(--space-2);font-size:var(--fs-2xs);
- text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;
+ margin:0 0 var(--space-1);padding:0 var(--space-2);font-size:var(--fs-xs);
+ color:var(--muted);font-weight:600;
 }
 .nav-save{justify-content:flex-start;text-align:left}
 .nav-empty{margin:0;padding:0 var(--space-2);color:var(--muted);font-size:var(--fs-sm)}

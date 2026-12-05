@@ -28,7 +28,7 @@
 #review-view[hidden]{display:none}
 .review-main{container-type:inline-size;container-name:review-main;min-width:0;min-height:0;overflow:auto;padding:var(--space-7) 32px;display:flex;flex-direction:column;gap:var(--space-6)}
 .review-progress{display:flex;align-items:baseline;gap:var(--space-5)}
-.review-kicker{font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.review-kicker{font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .review-position{font-size:var(--fs-md);color:var(--faint)}
 .review-bar-track{flex:1;align-self:center;height:4px;appearance:none;border:0;border-radius:var(--r-sm);background:var(--border);overflow:hidden}
 .review-bar-track::-webkit-progress-bar{background:var(--border)}

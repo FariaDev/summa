@@ -119,7 +119,7 @@ kbd{
 #keys-dialog .keys-sub{margin:0 0 14px;font-size:var(--fs-sm);color:var(--faint)}
 #keys-dialog .keys-groups{max-height:min(56vh,440px);overflow:auto;padding:var(--space-0) var(--space-5);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface)}
 #keys-dialog .keys-group{margin:var(--space-5) 0 var(--space-1)}
-#keys-dialog .keys-group h3{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+#keys-dialog .keys-group h3{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 #keys-dialog .keys-row{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content max-content;align-items:center;gap:var(--space-1) var(--space-3);padding:5px var(--space-2);border-radius:var(--r-sm)}
 #keys-dialog .keys-row+.keys-row{border-top:1px solid var(--border)}
 #keys-dialog .keys-row.recording{background:var(--hover);box-shadow:inset 0 0 0 1px var(--ring)}
