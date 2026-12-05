@@ -35,7 +35,7 @@ export function renderChart(bars, series) {
     const height = max > 0 && minutes > 0 ? Math.max(4, Math.round((minutes / max) * 100)) : 0;
     const duration = text(statsCore.durationLabel(wholeNat(bucket.seconds)));
     const bar = element('div', {
-      class: `study-stats-bar${minutes > 0 ? '' : ' empty'}`,
+      class: `study-stats-bar${minutes > 0 ? '' : ' empty'}${peak ? ' peak' : ''}`,
       style: minutes > 0 ? `height:${height}%` : null,
       title: chartTitle(mode, bucket, duration),
     });
