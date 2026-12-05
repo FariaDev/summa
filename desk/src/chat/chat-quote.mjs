@@ -170,14 +170,18 @@ function insertQuote(){
 }
 /* Chat lateral → principal: insere o texto no rascunho SEM enviar e SEM tocar no
    que já estava digitado (append previsível — separador só quando já há texto).
-   O envio continua sendo decisão do usuário; nenhum prompt sai daqui. */
-export function insertMainDraft(text){
+   O envio continua sendo decisão do usuário; nenhum prompt sai daqui. Com
+   `source`, a resposta entra como citação com a origem numa linha acima
+   (pedido do Lucas, 2026-12-04): o tutor lê que aquilo veio do chat lateral,
+   não que é o aluno quem afirma. */
+export function insertMainDraft(text,source=''){
  const prompt=composerField();
  const body=String(text||'').trim();
  if(!prompt||!body)return false;
  const base=prompt.value;
  const sep=!base?'':(base.endsWith('\n\n')?'':(base.endsWith('\n')?'\n':'\n\n'));
- prompt.value=`${base}${sep}${body}\n\n`;
+ const quoted=source?`${source}\n${body.split('\n').map(line=>line?`> ${line}`:'>').join('\n')}`:body;
+ prompt.value=`${base}${sep}${quoted}\n\n`;
  prompt.focus();
  prompt.setSelectionRange(prompt.value.length,prompt.value.length);
  save();

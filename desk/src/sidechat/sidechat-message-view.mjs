@@ -82,6 +82,10 @@ export function sidechatMessageCard(message,engineLabel){
   /* O rótulo curto entra por `::after` com o `data-short` (CSS), para o texto
      do botão seguir completo no DOM e no nome acessível (rodada 3, achado 5). */
   const toMain=h('button',{type:'button',class:'sidechat-to-main',title:uiT('sidechat.toMainTitle'),'aria-label':uiT('sidechat.toMain'),'data-short':uiT('sidechat.toMainShort')});
+  /* Ícone de citação (rodada 3 de revisão): a ação ficava escondida como texto
+     cinza solto ao lado do Copiar; com o ícone ela vira par do Copiar e diz
+     o que faz: a resposta entra citada no rascunho do tutor. */
+  toMain.innerHTML=icon('textQuote');
   toMain.append(h('span',{class:'label-full',text:uiT('sidechat.toMain')}));
   actions.append(toMain);
  }
@@ -152,5 +156,5 @@ export function sendSidechatMessageToMain(button){
  const card=button.closest('.sidechat-msg');
  const text=card?._text||'';
  if(!String(text).trim())return;
- if(insertMainDraft(text))toast(uiMessage('sidechat.toMainDone'));
+ if(insertMainDraft(text,uiT('sidechat.toMainSource')))toast(uiMessage('sidechat.toMainDone'));
 }

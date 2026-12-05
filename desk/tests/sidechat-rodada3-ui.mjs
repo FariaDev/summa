@@ -7,7 +7,7 @@
      900×650 a prioridade é o rótulo do "Atualizar contexto";
    - 4: o campo do chat preso mede as mesmas 3 linhas da janela solta;
    - 5: as ações de mensagem ficam numa linha (≤28px) em 900×650, com o
-     rótulo curto "Levar à sessão" / "To main session";
+     rótulo curto "Ao tutor" / "To tutor";
    - 6: a falha do motor veste a voz "Aviso" e "Tentar de novo" devolve a
      última pergunta ao campo, com o Enviar ligado e sem reenviar sozinho;
    - 7: o vazio serve às duas formas ("Pergunte sem mexer…").
@@ -206,7 +206,7 @@ const actionFacts=(page)=>page.evaluate(()=>{
  const wide=await actionFacts(page);
  assert.notEqual(wide.full.display,'none',`1280: o rótulo completo fica visível (${wide.full.display})`);
  assert.equal(wide.after,'none',`1280: o rótulo curto fica fora da vista (${wide.after})`);
- assert.ok(wide.buttons.some(button=>button.text==='Levar à sessão principal'),`1280: rótulo completo na ação (tem: ${wide.buttons.map(button=>button.text).join(' | ')})`);
+ assert.ok(wide.buttons.some(button=>button.text==='Levar ao tutor'),`1280: rótulo completo na ação (tem: ${wide.buttons.map(button=>button.text).join(' | ')})`);
 
  await fitWindow(app,page,900,650);
  await layoutStable(page,'#sidechat');
@@ -217,15 +217,15 @@ const actionFacts=(page)=>page.evaluate(()=>{
   assert.equal(button.whiteSpace,'nowrap',`900×650 pt: botão "${button.text}" não quebra em duas linhas`);
  }
  assert.equal(pt.full.display,'none','900×650 pt: o rótulo completo sai da vista');
- assert.ok(pt.after.includes('Levar à sessão'),`900×650 pt: o rótulo curto entra (veio ${pt.after})`);
- assert.equal(pt.title,'Insere esta resposta no rascunho da sessão principal, sem enviar','900×650 pt: o title guarda a dica completa');
- assert.equal(pt.name,'Levar à sessão principal','900×650 pt: o nome acessível segue completo');
+ assert.ok(pt.after.includes('Ao tutor'),`900×650 pt: o rótulo curto entra (veio ${pt.after})`);
+ assert.equal(pt.title,'Põe esta resposta no rascunho do tutor, como citação, sem enviar','900×650 pt: o title guarda a dica completa');
+ assert.equal(pt.name,'Levar ao tutor','900×650 pt: o nome acessível segue completo');
 
  await setLanguage(page,'en');
  const en=await actionFacts(page);
  assert.ok(en.rowHeight<=28,`900×650 en: linha de ações com ${en.rowHeight.toFixed(1)}px; esperado ≤28px`);
  for(const button of en.buttons)assert.ok(button.height<=28,`900×650 en: botão "${button.text}" com ${button.height.toFixed(1)}px; esperado ≤28px`);
- assert.ok(en.after.includes('To main session'),`900×650 en: rótulo curto na ação (veio ${en.after})`);
+ assert.ok(en.after.includes('To tutor'),`900×650 en: rótulo curto na ação (veio ${en.after})`);
 });
 
 /* ---------- 6. voz de aviso e "Tentar de novo" no erro ---------- */
