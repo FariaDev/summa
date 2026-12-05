@@ -119,7 +119,8 @@ await withArtifacts('study-stats-screen',async ctx=>{
    assert.equal(m.bars.length,7);
    const empties=m.bars.filter(b=>near(b.height,2,0.6));
    assert.equal(empties.length,3,`${tag}: três dias vazios viram fio de 2px`);
-   assert.ok(m.bars.every(b=>b.width<=12.6),`${tag}: barras de até 12px`);
+   assert.ok(m.bars.every(b=>b.width<=48.6),`${tag}: barras de até 48px`);
+   if(m.bars.length<=7)assert.ok(m.bars.filter(b=>b.height>4).every(b=>b.width>=24),`${tag}: na semana a barra tem corpo (${m.bars.map(b=>Math.round(b.width)).join(',')})`);
    assert.equal(await page.locator('.study-stats-bar.peak').count(),1,`${tag}: só o dia que se destaca vai em tinta forte (empate fica no cinza)`);
    assert.match(await page.locator('.study-stats-value').first().evaluate(el=>getComputedStyle(el).fontFamily),/STIX/,`${tag}: números das barras em STIX`);
    assert.equal((await page.locator('.study-stats-day').count()),7,`${tag}: dia da semana embaixo de cada barra`);

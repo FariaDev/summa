@@ -110,7 +110,7 @@ function ensureStyles() {
 .study-stats-chart[data-empty="true"]{display:block; height:auto; min-height:0}
 .study-stats-empty{margin:0; font-size:var(--fs-sm); color:var(--muted)}
 .study-stats-col{flex:1 1 0; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px}
-.study-stats-col .study-stats-bar{width:100%; max-width:12px; min-height:2px; border-radius:var(--r-sm) var(--r-sm) 0 0; background:var(--muted)}
+.study-stats-col .study-stats-bar{width:62%; max-width:48px; min-width:3px; min-height:2px; border-radius:var(--r-sm) var(--r-sm) 0 0; background:var(--muted)}
 .study-stats-col .study-stats-bar.peak{background:var(--fg-strong)}
 .study-stats-col .study-stats-bar.empty{background:transparent; height:2px}
 .study-stats-value,.study-stats-day{font-size:var(--fs-xs); color:var(--muted); line-height:1.2; min-height:1.2em; white-space:nowrap}
