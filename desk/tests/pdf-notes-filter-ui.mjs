@@ -28,13 +28,19 @@ await withArtifacts('pdf-notes-filter',async ctx=>{
  await page.locator('#study-menu #study-notes-open').click();
  await page.waitForFunction(()=>document.querySelector('#study-notes-dialog')?.open);
  const cards=()=>page.locator('.study-note-card').allTextContents();
+ /* Lista vazia: o formulário já vem aberto. Depois de salvar ele fecha e a
+    próxima nota começa em Nova anotação (lista primeiro, 2026-12-04). */
  const addNote=async(text,at)=>{
+  if(await page.locator('#study-note-new').isVisible())await page.locator('#study-note-new').click();
   await page.locator('#study-note-page').fill(String(at));
   await page.locator('#study-note-note').fill(text);
   await page.locator('#study-note-save').click();
   await page.waitForFunction(note=>!document.querySelector('#study-note-note').value&&window.desk.studyNotesRead({}).then(result=>result.items.some(item=>item.note===note)),text);
  };
+ assert.equal(await page.locator('#study-note-note').isVisible(),true,'sem notas, o formulário vem aberto');
  await addNote('Note on page one.',1);
+ assert.equal(await page.locator('#study-note-note').isVisible(),false,'salva, o formulário fecha');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'study-note-new','o foco vai para Nova anotação');
  await addNote('Note on page two.',2);
  await page.locator('#study-notes-page-filter').selectOption('1');
  assert.deepEqual((await cards()).map(card=>card.includes('page one')),[true]);
@@ -52,5 +58,11 @@ await withArtifacts('pdf-notes-filter',async ctx=>{
  await page.waitForFunction(()=>document.querySelectorAll('.study-note-card').length===2);
  await reviewShot(page,out,'after-remove.png');
  assert.equal(await page.locator('#study-notes-page-filter').inputValue(),'');
+ await page.locator('#study-note-new').click();
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'study-note-note','Nova anotação abre o formulário com o foco na nota');
+ assert.equal(await page.locator('#study-note-new').isVisible(),false);
+ await reviewShot(page,out,'new-note.png');
+ await page.locator('#study-note-cancel-edit').click();
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'study-note-new','Cancelar devolve o foco a Nova anotação');
 });
 console.log('pdf-notes-filter-ui: PASS — a nota salva aparece mesmo com filtro de outra página, e filtro de página sem notas volta a Todas');

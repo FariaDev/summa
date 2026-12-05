@@ -111,6 +111,8 @@
   "annot.kind.doubt": "Question",
   "annot.kind.note": "Note",
   "annot.lead": "Keep an excerpt, a note or a question about the page. The PDF isn't changed.",
+  "annot.new": "New note",
+  "annot.material": "Material",
   "annot.note": "Note or question",
   "annot.page": "Page",
   "annot.portable": "The reference keeps the relative path for the backup package.",

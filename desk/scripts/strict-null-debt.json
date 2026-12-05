@@ -143,7 +143,7 @@
  "src/note-card-view.mjs": 2,
  "src/notify.mjs": 6,
  "src/offline-state.mjs": 8,
- "src/pdf/pdf-notes.mjs": 56,
+ "src/pdf/pdf-notes.mjs": 55,
  "src/pdf/pdf-zoom.mjs": 3,
  "src/pdf/pdf.mjs": 54,
  "src/phone/phone-photo.mjs": 8,
