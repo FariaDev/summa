@@ -53,7 +53,7 @@ await withArtifacts('tabs-choice-ui', async (ctx) => {
 
   await openTabsSettings(page);
   assert.equal(await page.locator('#cfg-desk-geogebraTab').isChecked(), false);
-  assert.match(await page.locator('#settings-sec-abas').innerText(), /gráficos continuam saindo no Quadro ou em SVG no chat/);
+  assert.match(await page.locator('#settings-sec-abas').innerText(), /gráficos continuam saindo no Quadro ou em SVG na resposta/);
   assert.equal(await page.locator('#settings-sec-mesa .set-group-label').count(), 0, 'Recursos da mesa continua sem rótulo de grupo');
   const preview = () => page.locator('#cfg-tabs-preview > span').allTextContents();
   assert.deepEqual(await preview(), ['Cálculo', '', 'Caderno', 'Livros', 'Livre'], 'a miniatura mostra a barra salva');
