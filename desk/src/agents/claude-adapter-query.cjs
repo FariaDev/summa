@@ -68,6 +68,7 @@ class ClaudeAdapterQuery extends AdapterBase {
         searchMaterial:this._searchMaterial?guard(args=>this._searchMaterial(args)):null,
         proposeReview:this._proposeReview?guard((args,options)=>this._proposeReview(args,options)):null,
         listMaterials:this._listMaterials?guard(args=>this._listMaterials(args)):null,
+        viewProgress:this._viewProgress?guard(args=>this._viewProgress(args)):null,
         suggestNote:this._suggestNote?guard(args=>this._suggestNote(args)):null,
         showCard:this._showCard?guard((kind,args)=>this._showCard(kind,args)):null,
         tutorLanguage:this._tutorLanguage(),

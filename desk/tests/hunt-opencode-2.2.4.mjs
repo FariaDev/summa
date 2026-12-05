@@ -438,7 +438,7 @@ try {
      destravamento do Zen) e `skill`, que o servidor injeta e a permissão
      `*: deny` recusa (2c). Não há como retirá-los pelo config sem devolver
      o 429. */
-  const mesaTools = ['mesa_buscar_material', 'mesa_calcular', 'mesa_criar_atividade', 'mesa_criar_pdf', 'mesa_criar_peca', 'mesa_ler_caderno', 'mesa_ler_pdf', 'mesa_listar_materiais', 'mesa_perguntar', 'mesa_previsualizar_atividade', 'mesa_propor_revisao', 'mesa_quiz', 'mesa_salvar_nota', 'mesa_ver_figura'];
+  const mesaTools = ['mesa_buscar_material', 'mesa_calcular', 'mesa_criar_atividade', 'mesa_criar_pdf', 'mesa_criar_peca', 'mesa_ler_caderno', 'mesa_ler_pdf', 'mesa_listar_materiais', 'mesa_perguntar', 'mesa_previsualizar_atividade', 'mesa_propor_revisao', 'mesa_quiz', 'mesa_salvar_nota', 'mesa_ver_figura', 'mesa_ver_progresso'];
   assert.deepEqual([...provider.state.lastTools].sort(), [...mesaTools, 'read', 'skill'].sort(), `a lista é a Mesa + read + skill negada: ${provider.state.lastTools.join(', ')}`);
   assert.ok(provider.state.lastTools.every((name) => name.startsWith('mesa_') || name === 'read' || name === 'skill'), `só Mesa, read e skill negada: ${provider.state.lastTools.join(', ')}`);
 
