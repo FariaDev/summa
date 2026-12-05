@@ -91,10 +91,10 @@ await withArtifacts('model-picker',async ctx=>{
  assert.deepEqual(await page.locator(`#model-list [data-key='${JSON.stringify(['anthropic','sonnet-5'])}']`).evaluate(row=>[
   row.querySelector('.model-row-top .model-row-name')?.textContent,row.querySelector('.model-row-meta .model-row-provider')?.textContent??null,
   row.querySelector('.model-row-meta .model-row-note')?.textContent,!!row.querySelector('.model-row-star svg'),row.querySelector('.model-row-badge')]),
-  ['Sonnet 5',null,'200 mil · visão · raciocínio · US$\u00a01,00/US$\u00a02,00 por mi',true,null],'linha em duas camadas: no grupo do provedor, os fatos no lugar do nome dele; a estrela; sem selo (não é grátis)');
+  ['Sonnet 5',null,'200 mil · visão · raciocínio · US$\u00a01/2 por mi',true,null],'linha em duas camadas: no grupo do provedor, os fatos no lugar do nome dele; a estrela; sem selo (não é grátis)');
  /* A nota corta no meio da palavra em coluna estreita: o texto cheio fica no title (B1). */
  assert.equal(await page.locator(`#model-list [data-key='${JSON.stringify(['anthropic','sonnet-5'])}'] .model-row-note`).evaluate(el=>el.title||null),
-  '200 mil · visão · raciocínio · US$\u00a01,00/US$\u00a02,00 por mi','a nota cortada mostra o texto cheio no title');
+  '200 mil · visão · raciocínio · US$\u00a01/2 por mi','a nota cortada mostra o texto cheio no title');
  const focusBefore=await page.evaluate(()=>document.activeElement?.id);
  await page.locator('#model-rail .model-rail-item[data-tip="xAI"]').click();
  assert.equal(await activeName(page),'Grok 4','clicar no provedor leva a linha ativa ao primeiro modelo dele');

@@ -249,9 +249,13 @@ def indicatorLevelPart.pick(none: Bool, level: String) -> List<&2, V.ViewNode>:
     case False{}:
       [V.viewText(" · "), V.viewText(levelWord(level))]
 
+# O esforço "default" não aparece no botão (rodada 3 de revisão, 2026-12-04):
+# "Grok 4 Fast · padrão" fazia o "padrão" parecer do modelo. Só um nível
+# escolhido de verdade entra ("· alto"); o rótulo acessível e a dica seguem com
+# o par completo.
 def indicatorLevelPart(+model: String, +level: String) -> List<&2, V.ViewNode>:
   indicatorLevelPart.pick(
-    Bool.or(String.is_empty(modelWord(model)), String.is_empty(level)),
+    Bool.or(String.is_empty(modelWord(model)), Bool.or(String.is_empty(level), String.eq(level, "default"))),
     level
   )
 

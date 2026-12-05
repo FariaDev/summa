@@ -478,17 +478,17 @@ function updateSettings(result){
  const level=result?.state?.thinkingLevel||defaultEffort(S.engine);
  S.effortLevels=levels.length||!isNativeEngine(S.engine)?levels:['default'];
  S.effortLevel=level;
- paintEffortStrip();
  const picked=current?S.modelCatalog.find(m=>m.provider===current.provider&&m.id===current.id):null;
  /* O indicador mostra o nome curto: "DeepSeek: DeepSeek V4.1 Flash" vira "DeepSeek V4.1 Flash" (ajustes do indicador). */
  const source=S.engine==='claude'?{provider:'anthropic',id:''}:(picked||{provider:'',id:''});
  setTutorChoice(picked?shortModelName(translate(picked.name||picked.id)):'',level,source.provider,source.id);
+ paintEffortStrip();/* depois da escolha: a frase de um nível só depende de haver modelo */
  setModelPickerDisabled(S.busy||S.uncertain||capabilities().modelSelection!==true);
  setEffortStripDisabled(S.busy||S.uncertain||capabilities().effort!==true);
 }
 const effortLabel=level=>effortLevelText(level,S.engine,t);
 /* A faixa de esforço (acabamento da #59) com os níveis do motor; travada no Claude sem modelo, ela diz como ajustar. */
-function paintEffortStrip(){renderEffortStrip({levels:S.effortLevels||[],value:S.effortLevel||'',label:effortLabel,title:isNativeEngine(S.engine)&&capabilities().effort!==true?t('effort.pickModel'):''});}
+function paintEffortStrip(){renderEffortStrip({levels:S.effortLevels||[],value:S.effortLevel||'',label:effortLabel,title:isNativeEngine(S.engine)&&capabilities().effort!==true?t('effort.pickModel'):'',lone:t(S.choice?.model?'effort.fixed':'effort.pickModel')});}
 /* A troca de idioma (#41) refaz o que a coluna do tutor escreveu por JS: os
    rótulos de esforço, o medidor, a compactação automática e a linha "Vai junto".
    O que a coluna pinta sozinha (estado, cabeçalho) escuta o evento por conta. */
@@ -753,7 +753,7 @@ export async function switchCourse(id,{connect:autoConnect=true,load}={}){
      o `loadCourse` abaixo refaz os mesmos fatos com a biblioteca pronta. */
   updateCourseFacts(data);
   markCourseTab(id);
-  renderModelPicker({catalog:[],selected:null});S.effortLevels=[];S.effortLevel='';paintEffortStrip();setTutorChoice('','');
+  renderModelPicker({catalog:[],selected:null});S.effortLevels=[];S.effortLevel='';setTutorChoice('','');paintEffortStrip();
   setBusy(false);await loadCourse(data);if(autoConnect)connect().catch(()=>{});
  }catch(e){toast(e.message);}finally{S.switching=false;setTabsDisabled(S.busy||!!S.connecting);}
 }
