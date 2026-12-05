@@ -7,7 +7,7 @@ import {renderImageChrome} from '../dialogs.mjs';
 import {message} from '../i18n.mjs';
 import {applyStaticText,t} from '../ui-text.mjs';
 import {copiedMark,flashMark} from '../icon-motion.mjs';
-import {mountRotateButtons} from './image-rotate.mjs';
+import {mountImageTools,unmountImageTools} from './image-tools.mjs';
 
 /* Imagens geradas, cópia e pré-visualização (extraído de chat.mjs, #29). */
 function assetFallback(source){return build(talkCore.assetFallback(source));}
@@ -99,10 +99,10 @@ function imageDialogFor(doc){
  * @param {string} source URL da imagem
  * @param {string} alt descrição da imagem
  * @param {Document} [doc] documento da janela de origem
- * @param {{rotate?: (turns: number) => Promise<string|null>}} [options] `rotate`: o anexo ainda na bandeja pode girar
+ * @param {{tools?: import('./image-tools.mjs').ImageTools}} [options] `tools`: o anexo ainda na bandeja pode ser ajustado
  * @example openImageDialog('', thumbnail.src, thumbnail.alt, thumbnail.ownerDocument)
  */
-export function openImageDialog(file,source,alt,doc=document,{rotate}={}){
+export function openImageDialog(file,source,alt,doc=document,{tools}={}){
  if(!source)return;
  const dialog=imageDialogFor(doc);
  if(dialog.open)return;
@@ -115,18 +115,18 @@ export function openImageDialog(file,source,alt,doc=document,{rotate}={}){
   ImageCopy:()=>copyImagePreview(dialog,preview),
   ImageOpen:()=>{if(file)window.desk.openImage(file).catch(e=>toast(e.message));}
  },dialog);
- dialog.querySelector('.image-rotate')?.remove();
- if(rotate)mountRotateButtons(dialog,preview,rotate);
+ unmountImageTools(dialog);
+ if(tools)mountImageTools(dialog,preview,tools);
  dialog.showModal();
 }
 
 /**
  * Faz da miniatura (inclusive de caderno) um botão separado de Remover.
  * @param {HTMLElement} tray bandeja recém-renderizada
- * @param {{rotate?: (key: string, turns: number) => Promise<string|null>}} [options] gira a imagem da bandeja pela chave (`img-N`)
+ * @param {{edit?: (key: string, op: import('./image-edit.mjs').EditOp) => Promise<import('./image-edit.mjs').EditResult|null>, facts?: (key: string) => {edited: boolean, enhance: boolean}}} [options] ajusta a imagem da bandeja pela chave (`img-N`)
  * @example addAttachmentPreviews(document.querySelector('#attachments'))
  */
-export function addAttachmentPreviews(tray,{rotate}={}){
+export function addAttachmentPreviews(tray,{edit,facts}={}){
  for(const img of tray.querySelectorAll(':scope > .attachment > img')){
   const image=/** @type {HTMLImageElement} */ (img);
   const button=image.ownerDocument.createElement('button');
@@ -135,12 +135,13 @@ export function addAttachmentPreviews(tray,{rotate}={}){
   button.setAttribute('aria-label',t('attach.preview',{image:image.alt||t('attach.altImage')}));
   button.setAttribute('aria-haspopup','dialog');
   const key=/** @type {HTMLElement|null} */ (image.closest('.attachment'))?.dataset.key||'';
-  const turn=rotate&&key.startsWith('img-')?{rotate:(/** @type {number} */ turns)=>rotate(key,turns)}:{};
+  const editable=!!edit&&key.startsWith('img-');
   button.addEventListener('click',()=>{
-   openImageDialog('',image.src,image.alt,image.ownerDocument,turn);
-   /* Girar redesenha a bandeja e este botão sai do DOM: ao fechar, o foco
+   const tools=editable?{tools:{edit:(/** @type {import('./image-edit.mjs').EditOp} */ op)=>edit(key,op),facts:facts?.(key)||{edited:false,enhance:false}}}:{};
+   openImageDialog('',image.src,image.alt,image.ownerDocument,tools);
+   /* Ajustar redesenha a bandeja e este botão sai do DOM: ao fechar, o foco
       volta à miniatura nova do mesmo anexo. */
-   if(rotate)image.ownerDocument.getElementById('image-dialog')?.addEventListener('close',()=>{
+   if(editable)image.ownerDocument.getElementById('image-dialog')?.addEventListener('close',()=>{
     if(!button.isConnected)/** @type {HTMLElement|null} */ (tray.querySelector(`.attachment[data-key="${key}"] .attachment-preview`))?.focus();
    },{once:true});
   });
