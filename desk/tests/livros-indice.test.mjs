@@ -30,6 +30,24 @@ test('parágrafo quebra acima de 1,4 corpos e conserva quebras de código',()=>{
  assert.deepEqual(agruparParagrafos(linhas).map(b=>b.texto),['one two','three','a()\n  b()']);
 });
 
+test('paper: índice e expoente ficam na linha deles, e a linha seguinte continua o parágrafo',()=>{
+ /* x_t e λ_max em letra 7 sob a linha de corpo 10; x² com o 2 acima. Antes
+    cada índice virava uma linha e o parágrafo se partia em passos. */
+ const items=[item('the error',30,400,40,10),item('t',71,397,3,7),item('shrinks while',76,400,60,10),
+  item('λ',30,386,5,10),item('max',35,383,12,7),item('grows as x',50,386,43,10),item('2',93,390,4,7),
+  item('and the next line follows.',30,371,110,10)];
+ const {linhas}=extrairLinhas({items,styles:{}},{height:500,scale:1,convertToViewportPoint:(x,y)=>[x,500-y]});
+ assert.deepEqual(linhas.map(l=>l.texto),['the error t shrinks while','λmax grows as x2','and the next line follows.']);
+ assert.deepEqual(linhas.map(l=>l.corpo),[10,10,10],'a linha leva o corpo do texto, não o do índice');
+ assert.equal(agruparParagrafos(linhas).length,1,'um parágrafo só, um passo só');
+});
+
+test('paper: em duas colunas as linhas intercaladas voltam ao parágrafo da sua coluna',()=>{
+ const em=(texto,x,base)=>({...linha(texto,base),caixa:[x,base-10,140,10]});
+ const linhas=[em('left one',0,100),em('right one',200,101),em('left two',0,112),em('right two',200,113),em('left three',0,124)];
+ assert.deepEqual(agruparParagrafos(linhas).map(b=>b.texto),['left one left two left three','right one right two']);
+});
+
 test('tipo é classificado pela fonte, corpo e largura',()=>{
  const tipo=(corpo,largura,mono=false)=>tipoLinha({mono,corpo,caixa:[0,0,largura,10]});
  assert.deepEqual([tipo(14,120,true),tipo(13,120),tipo(9,129),tipo(9,130),tipo(10,50)],['codigo','titulo','nota','texto','texto']);
