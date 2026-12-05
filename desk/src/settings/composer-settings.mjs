@@ -4,7 +4,7 @@ import {t,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {PIN_IDS,PIN_LIMIT,normalizeComposerPins} from '../composer/composer-pins.mjs';
 import {composerPinLabel} from '../chat/chat-attachments.mjs';
 
-/* "Caixa de mensagem" em Recursos da mesa (pedido do Lucas, 2026-12-04): a
+/* A caixa de mensagem em Recursos da mesa (pedido do Lucas, 2026-12-04): a
    pessoa escolhe se a linha "Vai junto" aparece embaixo da caixa e quais ações
    do clipe ficam à vista na fileira (as mesmas do clique direito no clipe, até
    duas). As duas escolhas são estado de interface (`desk.json`), fora do
@@ -28,8 +28,9 @@ function paintTexts(){
  for(const node of document.querySelectorAll(`#${GROUP_ID} [data-text-key], #cfg-composer-pins [data-text-key]`))node.textContent=t(/** @type {HTMLElement} */ (node).dataset.textKey||'',{max:PIN_LIMIT});
  for(const box of pinBoxes()){
   const name=box.parentElement?.querySelector('span');
-  if(name)name.textContent=composerPinLabel(box.dataset.pin||'');
+  if(name)name.textContent=t('settings.composer.pinRow',{name:composerPinLabel(box.dataset.pin||'')});
  }
+ document.getElementById('cfg-composer-pins')?.setAttribute('aria-label',t('settings.composer.pins'));
 }
 
 /* Chegou ao teto: as que não estão marcadas ficam desabilitadas, e a nota diz
@@ -48,13 +49,13 @@ function paintLimit(){
 export function mountComposerSettings(){
  const section=document.getElementById('settings-sec-mesa');
  if(!section||document.getElementById(GROUP_ID))return;
- const pins=el('div',{id:'cfg-composer-pins',class:'set-group',role:'group','aria-labelledby':'cfg-composer-pins-label','aria-describedby':'cfg-composer-pins-note'},[
-  el('span',{id:'cfg-composer-pins-label',class:'set-group-label','data-text-key':'settings.composer.pins'}),
+ /* Sem rótulo de grupo visível: Recursos da mesa não tem nenhum (o
+    settings-fullscreen cobra). Cada linha diz o que faz sozinha. */
+ const pins=el('div',{id:'cfg-composer-pins',class:'set-group',role:'group','aria-describedby':'cfg-composer-pins-note'},[
   ...PIN_IDS.map((id)=>el('label',{class:'set-check'},[el('input',{type:'checkbox',id:`cfg-composer-pin-${id}`,'data-pin':id}),el('span',{})])),
   el('p',{id:'cfg-composer-pins-note',class:'fine','data-text-key':'settings.composer.pinsNote'}),
  ]);
  const group=el('div',{id:GROUP_ID,class:'set-group'},[
-  el('div',{class:'set-group-label','data-text-key':'settings.composer.group'}),
   el('label',{class:'set-check'},[el('input',{type:'checkbox',id:'cfg-composer-along','aria-describedby':'cfg-composer-along-note'}),el('span',{'data-text-key':'settings.composer.along'})]),
   el('p',{id:'cfg-composer-along-note',class:'fine','data-text-key':'settings.composer.alongNote'}),
  ]);

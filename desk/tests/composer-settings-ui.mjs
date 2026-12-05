@@ -40,8 +40,10 @@ await withArtifacts('composer-settings',async ctx=>{
  assert.equal(await along.isChecked(),true,'o Vai junto vem ligado');
  assert.equal(await page.locator('#cfg-composer-pin-check').isChecked(),true);
  assert.equal(await page.locator('#cfg-composer-pin-attach-file').isChecked(),false);
- assert.match(await page.locator('#composer-group').textContent(),/Caixa de mensagem/);
- assert.match(await page.locator('#cfg-composer-pins').textContent(),/Ações à vista na fileira.*Até 2/s);
+ assert.match(await page.locator('#composer-group').textContent(),/“Vai junto” embaixo da caixa de mensagem/);
+ assert.match(await page.locator('#cfg-composer-pins').textContent(),/Conferir .* à vista na caixa de mensagem.*Até 2 à vista/s);
+ assert.equal(await page.locator('#cfg-composer-pins').getAttribute('aria-label'),'Ações à vista na fileira');
+ assert.equal(await page.locator('#settings-sec-mesa .set-group-label').count(),0,'Recursos da mesa segue sem rótulo de grupo');
  await page.locator('#composer-group').scrollIntoViewIfNeeded();
  await page.screenshot({path:path.join(shots,'caixa-de-mensagem.png')});
 
