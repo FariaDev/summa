@@ -178,6 +178,7 @@ class ClaudeAdapter extends AdapterEmitter {
       geogebra = null,
       readPdf = null, readBook = null, readNotebook = null, searchMaterial = null, listMaterials = null, viewProgress = null, suggestNote = null, proposeReview = null, showCard = null,
       tutorLanguage = null,
+      webSearch = false,
       priorMessages = null,
       importedPrefixLength = 0,
     } = options;
@@ -209,6 +210,8 @@ class ClaudeAdapter extends AdapterEmitter {
     this._geogebra = geogebra && typeof geogebra.run === 'function' ? geogebra : null;
     /* Acessor do idioma do tutor: o texto da ferramenta é montado a cada consulta (#41). */
     this._tutorLanguage = typeof tutorLanguage === 'function' ? tutorLanguage : () => 'pt-BR';
+    /* Busca na web (opt-in): só a sessão principal liga; o rascunho e o lateral não. */
+    this._webSearch = webSearch === true && !noTools;
     /* Prévia do quadro (#42): só existe junto da ferramenta de mostrar. */
     this._previewActivity = this._createActivity && typeof previewActivity === 'function' ? previewActivity : null;
     this._viewPiece = this._createActivity && typeof viewPiece === 'function' ? viewPiece : null;

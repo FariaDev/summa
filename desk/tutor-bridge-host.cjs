@@ -73,6 +73,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
     showCard:live.cardHost?(kind,args)=>live.cardHost.show({conversationId:descriptor},{kind,args}):null,
     proposeReview:(payload,options)=>live.reviewProposalHost.propose(activityScope,payload,options),
     tutorLanguage:()=>live.languageHost.tutorLanguage(),
+    webSearch:live.state?.webSearch===true,
     persistDelivery:persistence.persistDelivery
    });
    live.bridge=new ClaudeService({adapter,uncertain:record.delivery?.status==='uncertain',messages:record.messages||[],importedPrefixLength:record.importedPrefixLength||0,

@@ -2434,6 +2434,8 @@
   "settings.features.refsToggle": "Botão para incluir referências no tutor",
   "settings.features.studyContext": "Lista/questão ativa e rascunho .xopp",
   "settings.features.studyContextNote": "Desligado, a matéria, a lista/questão e o rascunho .xopp não vão.",
+  "settings.features.webSearch": "Busca na web do tutor (Claude)",
+  "settings.features.webSearchNote": "Só no Claude. Vale na próxima vez que o tutor for ligado.",
   "settings.features.xournal": "Botão para abrir o {app}",
   "settings.features.xournalGeneric": "Botão para abrir o programa de escrita",
   "settings.tabs.geogebraNote": "Desligado, os gráficos continuam saindo no Quadro ou em SVG no chat.",
