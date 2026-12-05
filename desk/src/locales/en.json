@@ -2470,7 +2470,7 @@
   "settings.composer.pins": "Actions shown in the row",
   "settings.composer.pinsNote": "Up to {max} shown. The other actions stay under the paperclip.",
   "settings.composer.pinRow": "{name} shown in the message box",
-  "settings.features.calculator": "Calculator",
+  "settings.features.calculator": "Calculator under the tutor",
   "settings.features.conferir": "Check {app}",
   "settings.features.conferirGeneric": "Check the writing program",
   "settings.features.deskName": "Summa name",
@@ -3339,5 +3339,12 @@
   "plan.title": "Study plan",
   "plan.trigger": "Plan",
   "plan.unlink": "unlink from PDF",
-  "plan.up": "Move task up"
+  "plan.up": "Move task up",
+  "palette.calc.collapse": "Collapse the calculator",
+  "palette.calc.expand": "Expand the calculator",
+  "palette.calc.hide": "Hide the calculator",
+  "palette.calc.show": "Show the calculator",
+  "palette.calc.search": "calculator math",
+  "calc.hidden": "Calculator hidden. Bring it back with ⌘K or in Settings.",
+  "calc.shown": "Calculator back under the tutor."
 }

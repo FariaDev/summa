@@ -587,6 +587,8 @@ function updateCourseFacts(data){
  S.currentCourseId=data.courseId||'';
  setTabsDisabled(S.busy||!!S.connecting||S.switching);
 }
+/** A flag `desk` mudou sem reler a matéria (calculadora pelo ⌘K): reaplica as visibilidades. @returns {void} @example reapplyDeskFlags() */
+export function reapplyDeskFlags(){applyDesk(S.appConfig.desk);}
 function applyDesk(desk){
  const title=desk?.title||'Summa';
  /* Os padrões do núcleo vêm em português; o leitor e os menus os traduzem

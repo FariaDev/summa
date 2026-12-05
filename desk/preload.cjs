@@ -546,7 +546,7 @@ const deskApi={
  sidechatAlwaysOnTop:on=>invoke('sidechat-always-on-top',{on:on===true}),
  /* Modo mini (mini-mode-host.cjs): `{on?, alwaysOnTop?}` → `{on, alwaysOnTop}`. */
  miniMode:p=>invoke('mini-mode',asPlain(p,'Pedido inválido.')),
- getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),passivityPreference:enabled=>invoke('passivity-preference',enabled),passivityDismiss:details=>invoke('passivity-dismiss',details),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
+ getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),setCalculatorVisible:visible=>invoke('desk-calculator',visible===true),passivityPreference:enabled=>invoke('passivity-preference',enabled),passivityDismiss:details=>invoke('passivity-dismiss',details),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
  /* Contrato do tutor (#180): nome, origem e texto; o main não devolve caminho. */
  tutorContract:()=>invoke('tutor-contract'),
  openCodeInstall:()=>invoke('opencode-install'),openCodeInstallSupported:()=>invoke('opencode-install-supported'),

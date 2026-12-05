@@ -569,6 +569,10 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  persist();buildMenu();
  return initialData();
 }));
+/* ⌘K mostra ou esconde a calculadora (rodada 4): grava só `desk.calculator`, sem parar o tutor. */
+ipcMain.handle('desk-calculator',(_e,visible)=>{
+ const next={...config,desk:{...config.desk,calculator:visible!==false}};if(persistConfig)writeConfigPreservingExtras(configFile,next);
+ config=next;return {calculator:next.desk.calculator};});
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
 const rounds=require('./no-hints-host.cjs').createNoHintsHost({ipcMain,runtime,
