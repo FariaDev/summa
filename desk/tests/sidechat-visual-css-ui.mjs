@@ -42,20 +42,20 @@ const contrast=(a,b)=>{const [hi,lo]=[luminance(a),luminance(b)].sort((x,y)=>y-x
 const shown=({r,g,b})=>`rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
 
 /* Foco do campo da janela solta = o do preso: sem anel de 2px em volta do campo;
-   o foco pinta só a linha de cima do compositor, em --ring, com 3:1. */
+   o foco acende a moldura da caixa (composer Campo), em --ring, com 3:1. */
 function focusFacts(page){
  return page.evaluate(()=>{
-  const el=document.querySelector('#sidechat-prompt'),composer=document.querySelector('#sidechat-composer');
-  const style=getComputedStyle(el),box=getComputedStyle(composer);
+  const el=document.querySelector('#sidechat-prompt'),frame=document.querySelector('#sidechat-box');
+  const style=getComputedStyle(el),box=getComputedStyle(frame),under=getComputedStyle(document.querySelector('#sidechat-composer'));
   const probe=document.createElement('i');probe.style.color='var(--ring)';document.body.append(probe);
   const ring=getComputedStyle(probe).color;probe.remove();
-  return {focusVisible:el.matches(':focus-visible'),outlineStyle:style.outlineStyle,outlineWidth:Number.parseFloat(style.outlineWidth)||0,top:box.borderTopColor,topWidth:Number.parseFloat(box.borderTopWidth)||0,background:box.backgroundColor,ring};
+  return {focusVisible:el.matches(':focus-visible'),outlineStyle:style.outlineStyle,outlineWidth:Number.parseFloat(style.outlineWidth)||0,top:box.outlineColor,topWidth:Number.parseFloat(box.outlineWidth)||0,background:under.backgroundColor,ring};
  });
 }
 function assertFocusLikeDocked(focus){
  assert.ok(focus.outlineStyle==='none'||focus.outlineWidth===0,`sem anel de 2px na janela solta (outline ${focus.outlineStyle} ${focus.outlineWidth}px)`);
- assert.ok(focus.topWidth>0,'o compositor tem a linha de cima');
- assert.equal(focus.top,focus.ring,`o foco pinta a linha de cima do compositor em --ring (veio ${focus.top}, esperado ${focus.ring})`);
+ assert.ok(focus.topWidth>0,'a caixa tem o contorno de foco');
+ assert.equal(focus.top,focus.ring,`o foco acende a moldura da caixa em --ring (veio ${focus.top}, esperado ${focus.ring})`);
  const ratio=contrast(parseColor(focus.top),parseColor(focus.background));
  assert.ok(ratio>=3,`linha ${focus.top} sobre ${focus.background} dá ${ratio.toFixed(2)}:1, esperado ≥ 3:1`);
 }
@@ -103,13 +103,16 @@ async function composerFacts(page){
   const composer=document.querySelector('#sidechat-composer');
   const scope=document.querySelector('#sidechat-scope');
   const actions=document.querySelector('#sidechat-composer .composer-actions');
+  const frame=document.querySelector('#sidechat-box'),fstyle=getComputedStyle(frame),sstyle=getComputedStyle(scope);
+  const px=v=>Number.parseFloat(v)||0;
   const style=getComputedStyle(el),cstyle=getComputedStyle(composer);
   const rectOf=(node)=>{const box=node.getBoundingClientRect();return {top:box.top,bottom:box.bottom,height:box.height};};
   return {
    lineHeight:Number.parseFloat(style.lineHeight),
    paddingTop:Number.parseFloat(style.paddingTop),
    paddingBottom:Number.parseFloat(style.paddingBottom),
-   field:rectOf(el),scope:rectOf(scope),actions:rectOf(actions),
+   field:rectOf(el),scope:{...rectOf(scope),marginTop:px(sstyle.marginTop)},actions:rectOf(actions),
+   box:{...rectOf(frame),frame:px(fstyle.borderTopWidth)+px(fstyle.borderBottomWidth)+px(fstyle.paddingTop)+px(fstyle.paddingBottom)},
    composer:{...rectOf(composer),minHeight:cstyle.minHeight,paddingTop:Number.parseFloat(cstyle.paddingTop),paddingBottom:Number.parseFloat(cstyle.paddingBottom),borderTop:Number.parseFloat(cstyle.borderTopWidth)},
   };
  });
@@ -120,9 +123,13 @@ async function assertComposerThreeLines(page,label){
  const lines=3*facts.lineHeight;
  const expectedField=lines+facts.paddingTop+facts.paddingBottom;
  assert.ok(near(facts.field.height,expectedField,1.5),`${label}: campo com ${facts.field.height.toFixed(1)}px; 3 linhas de ${facts.lineHeight}px + ${facts.paddingTop + facts.paddingBottom}px de respiro = ${expectedField.toFixed(1)}px`);
- const expectedComposer=facts.composer.borderTop+facts.composer.paddingTop+facts.scope.height+facts.field.height+facts.actions.height+facts.composer.paddingBottom;
+ /* Campo: a caixa (moldura + campo + ações) e o escopo logo abaixo dela. */
+ const expectedBox=facts.box.frame+facts.field.height+facts.actions.height;
+ assert.ok(near(facts.box.height,expectedBox,1.5),`${label}: caixa com ${facts.box.height.toFixed(1)}px; moldura + campo + ações = ${expectedBox.toFixed(1)}px`);
+ const expectedComposer=facts.composer.borderTop+facts.composer.paddingTop+facts.box.height+facts.scope.marginTop+facts.scope.height+facts.composer.paddingBottom;
  assert.ok(near(facts.composer.height,expectedComposer,1.5),`${label}: composer com ${facts.composer.height.toFixed(1)}px; as partes somam ${expectedComposer.toFixed(1)}px (sem sobra)`);
- assert.ok(facts.composer.height<185,`${label}: composer com ${facts.composer.height.toFixed(1)}px; esperado menos de 185px (o vão vazio saiu)`);
+ /* 185px antes do composer Campo; a moldura da caixa soma 18px. */
+ assert.ok(facts.composer.height<203,`${label}: composer com ${facts.composer.height.toFixed(1)}px; esperado menos de 203px (o vão vazio saiu)`);
  assert.ok(facts.field.top-facts.scope.bottom<=1,`${label}: campo ${ (facts.field.top-facts.scope.bottom).toFixed(1)}px abaixo do escopo (sem vazio no topo da caixa)`);
  return facts;
 }

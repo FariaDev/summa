@@ -53,6 +53,7 @@ const factsOf=page=>page.evaluate(()=>{
   refresh:{...box(refresh),label:refresh.getAttribute('aria-label')||'',title:refresh.title,spanVisible:getComputedStyle(refresh.querySelector('span')).display!=='none'},
   field:{...box(prompt),lineHeight:Number.parseFloat(pstyle.lineHeight),paddingTop:Number.parseFloat(pstyle.paddingTop),paddingBottom:Number.parseFloat(pstyle.paddingBottom)},
   send:box(send),
+  frame:(()=>{const el=document.querySelector('#sidechat-box'),s=getComputedStyle(el);return {...box(el),inset:Number.parseFloat(s.paddingBottom)+Number.parseFloat(s.borderBottomWidth)};})(),
  };
 });
 
@@ -113,7 +114,9 @@ await withArtifacts('rodada4-escopo',async ctx=>{
   }
   assert.equal(facts.note.visible,true,`${label}: a legenda "Só aqui" segue visível (veio "${facts.note.text}")`);
   assert.ok(near(facts.field.height,86,1),`${label}: campo com ${facts.field.height.toFixed(1)}px (esperado 86px ±1 = 3 linhas de ${facts.field.lineHeight}px + respiro)`);
-  assert.ok(near(facts.composer.bottom-facts.composer.paddingBottom,facts.send.bottom,1),`${label}: o Enviar fecha o composer no pé (${facts.send.bottom.toFixed(1)}px; pé em ${(facts.composer.bottom-facts.composer.paddingBottom).toFixed(1)}px)`);
+  /* Composer Campo: o Enviar fecha a caixa no pé; o escopo vem logo abaixo dela. */
+  assert.ok(near(facts.frame.bottom-facts.frame.inset,facts.send.bottom,1),`${label}: o Enviar fecha a caixa no pé (${facts.send.bottom.toFixed(1)}px; pé em ${(facts.frame.bottom-facts.frame.inset).toFixed(1)}px)`);
+  assert.ok(facts.scope.top>=facts.frame.bottom-0.5,`${label}: o escopo fica abaixo da caixa (${facts.scope.top.toFixed(1)} < ${facts.frame.bottom.toFixed(1)})`);
   assert.ok(facts.lock.width>=24&&facts.lock.height>=24,`${label}: o cadeado mede ${facts.lock.width.toFixed(1)}×${facts.lock.height.toFixed(1)}px (esperado ≥24×24)`);
   assert.equal(facts.lock.label,'Fora da sessão principal',`${label}: o nome acessível do cadeado (veio "${facts.lock.label}")`);
   assert.equal(facts.lock.title,'Fora da sessão principal',`${label}: o title do cadeado (veio "${facts.lock.title}")`);
