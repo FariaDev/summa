@@ -6,7 +6,7 @@ import attachview from '../generated/attachview.core.js';
 import conferirCore from '../generated/conferir.core.js';
 import {renderChildren} from '../view-host.mjs';
 import {addAttachmentPreviews,bendList} from '../chat/chat-assets.mjs';
-import {rotateDataUrl} from '../chat/image-rotate.mjs';
+import {editAttachment, editFacts} from '../chat/image-edit.mjs';
 import {imageFacts} from '../attach-image-facts.mjs';
 import {h} from './sidechat-message-view.mjs';
 import {notebookCardOf, notebookSendFacts} from '../ambitus-page.mjs';
@@ -90,22 +90,22 @@ export function bindSidechatAttach(parts, {prompt, root, onChange = () => {}}) {
     });
   }
 
-  /* Girar na prévia troca a imagem da bandeja, como no tutor. */
-  async function rotateImage(/** @type {string} */ key, /** @type {number} */ turns) {
+  /* Ajustar na prévia troca a imagem da bandeja, como no tutor. */
+  async function editImage(/** @type {string} */ key, /** @type {import('../chat/image-edit.mjs').EditOp} */ op) {
     const at = Number(key.slice(4)), item = images[at];
     if (!item) return null;
-    const next = await rotateDataUrl(item.dataUrl, turns, doc());
+    const next = await editAttachment(item, op, doc());
     if (images[at] !== item) return null;
-    images = images.map((other, index) => index === at ? {...item, ...next} : other);
+    images = images.map((other, index) => index === at ? next.item : other);
     render();
-    return next.dataUrl;
+    return next.result;
   }
 
   function render() {
     const views = images.length ? attachview.attachmentViews(imageFacts(images), bendList([])) : [];
     renderChildren(tray, views, handlers);
     tray.append(...notebooks.map(notebookCard));
-    addAttachmentPreviews(tray, {rotate: rotateImage});
+    addAttachmentPreviews(tray, {edit: editImage, facts: (key) => editFacts(images[Number(key.slice(4))] || {})});
     tray.hidden = !images.length && !notebooks.length;
     /* Só imagem envia (#109): o Enviar do lateral precisa saber da bandeja. */
     onChange();

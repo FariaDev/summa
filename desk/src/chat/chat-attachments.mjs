@@ -11,7 +11,7 @@ import {renderChildren,patchTree} from '../view-host.mjs';
 import {addAttachmentPreviews,bendList} from './chat-assets.mjs';
 import {PIN_IDS,PIN_LIMIT,normalizeComposerPins,toggleComposerPin} from '../composer/composer-pins.mjs';
 import {imageFacts} from '../attach-image-facts.mjs';
-import {rotateDataUrl} from './image-rotate.mjs';
+import {editAttachment,editFacts} from './image-edit.mjs';
 import {appendTutorNotebookCards,tutorNotebookCount,onTutorNotebooksChange,onTutorNotebooksPersist,clearTutorNotebooks,restoreTutorNotebooks,tutorNotebooksForSave} from '../tutor/tutor-notebooks.mjs';
 
 /* Bandeja de anexos de imagem do composer (extraído de chat.mjs, #29): estado
@@ -70,19 +70,20 @@ function renderAttachmentItems(box){
   renderChildren(box,attachview.attachmentViews(attachmentFacts(),pdfFacts()),attachmentHandlers);
   /* Cartões de caderno (a página do Ambitus no modo mini): estado e nó em tutor-notebooks.mjs, no fim da bandeja. */
   appendTutorNotebookCards(box);
-  addAttachmentPreviews(box,{rotate:rotateTrayImage});
+  addAttachmentPreviews(box,{edit:editTrayImage,facts:key=>editFacts(S.attachments[Number(key.slice(4))]||{})});
 }
-/* Girar na prévia troca a imagem da bandeja: é ela que segue com a mensagem.
-   O anexo que saiu no meio (enviado, removido) não volta. */
-async function rotateTrayImage(key,turns){
+/* Ajustar na prévia (girar, recortar, realçar) troca a imagem da bandeja:
+   é ela que segue com a mensagem. O anexo que saiu no meio (enviado,
+   removido) não volta. */
+async function editTrayImage(key,op){
  const at=Number(key.slice(4)),item=S.attachments[at];
  if(!item)return null;
- const next=await rotateDataUrl(item.dataUrl,turns);
+ const next=await editAttachment(item,op);
  if(S.attachments[at]!==item)return null;
- S.attachments[at]={...item,...next};
+ S.attachments[at]=next.item;
  renderAttachments();
  persistTray();
- return next.dataUrl;
+ return next.result;
 }
 function renderAttachments(){
   const box=$('#attachments');
