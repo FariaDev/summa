@@ -121,11 +121,12 @@ function conversationEngineLabel(engine){return Object.hasOwn(ENGINE_LABEL_KEYS,
 function conversationModel(model){
  const raw=String(model||'');if(!raw||raw==='default')return '';
  const cut=raw.indexOf('/'),provider=cut>0?raw.slice(0,cut):'',id=cut>0?raw.slice(cut+1):raw;
- const hit=(S.modelCatalog||[]).find(m=>m.id===id&&(!provider||m.provider===provider));
+ const catalog=/** @type {Array<{id:string,provider:string,name?:string}>} */ (S.modelCatalog||[]);
+ const hit=catalog.find(m=>m.id===id&&(!provider||m.provider===provider));
  return hit?shortModelName(translate(String(hit.name||hit.id))):id;
 }
 function fallbackConversations(){
- return S.sessions.map(session=>({id:session.path,title:session.label,preview:session.preview,at:session.started,engine:session.engine,origin:session.origin,model:session.model}));
+ return S.sessions.map((/** @type {any} */ session)=>({id:session.path,title:session.label,preview:session.preview,at:session.started,engine:session.engine,origin:session.origin,model:session.model}));
 }
 async function renderConversations(){
  const list=$('#conv-list');if(!list)return;
