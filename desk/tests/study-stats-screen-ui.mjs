@@ -109,7 +109,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    assert.match(m.headline.family,/Newsreader|Iowan|Charter|Georgia|serif/i,`${tag}: manchete serifada`);
    assert.equal(m.headline.font,'22px');
    assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 blocos$/);
-   assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^1 pergunta ao tutor · melhor dia: /);
+   assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^4 perguntas ao tutor · melhor dia: /);
    /* Cronômetro: uma linha sem caixa (rodada 3), uma ação, sem sessão = Retomar e nada para encerrar. */
    assert.ok(m.timer.height<=34,`${tag}: o cronômetro é uma linha (${m.timer.height})`);
    assert.equal(await page.locator('.study-stats-timer').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','sem moldura no cronômetro');
@@ -127,7 +127,8 @@ await withArtifacts('study-stats-screen',async ctx=>{
    assert.match(await page.locator('.study-stats-value').first().evaluate(el=>getComputedStyle(el).fontFamily),/STIX/,`${tag}: números das barras em STIX`);
    assert.equal((await page.locator('.study-stats-day').count()),7,`${tag}: dia da semana embaixo de cada barra`);
    /* Tabela por matéria. */
-   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Blocos','Perguntas']);
+   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Blocos','Perguntas','Tentativas']);
+   assert.match(await page.locator('#study-stats-attempts').innerText(),/Lista 3 · Questão 5\s+3 tentativas/,'a questão com mais tentativas aparece abaixo da tabela');
    assert.equal((await page.locator('#study-stats-courses tbody td').first().textContent()).trim(),'Cálculo I');
    /* O Caderno no período: total, régua pelas quatro respostas e legenda com números. */
    assert.equal((await page.locator('#study-stats-review-count').textContent()).trim(),'5 revisões no Caderno');
