@@ -455,6 +455,6 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 #composer-foot>.model-indicator:hover{background:var(--hover)}
 #composer-foot[data-fit="icon"]>.model-indicator{flex:none}
 #context-line .goes-line-lead{flex:none;color:var(--muted)}
-#context-line #context-summary{flex:0 1 auto;color:var(--fg)}
+#context-line #context-summary{display:block;flex:0 1 auto;color:var(--fg);white-space:nowrap;text-overflow:ellipsis}
 #context-line .goes-line-edit{flex:none;color:var(--accent-text)}
 #context-line:hover .goes-line-edit{text-decoration:underline}
