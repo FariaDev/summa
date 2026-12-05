@@ -29,7 +29,7 @@ test('mais opções: menu plano com Contexto, fio e as ações da sessão',()=>{
  assert.equal(attrs(full).role,'menuitemcheckbox');
  assert.equal(attrs(full)['aria-checked'],'false');
  assert.equal(attrs(full)['on:click'],'ToggleChatFull');
- assert.equal(ptText(nodes(full.kids)[0].text),'Chat na tela inteira');
+ assert.equal(ptText(nodes(full.kids)[0].text),'Tutor na tela inteira');
 });
 
 test('mais opções: a flag endDay é o único motivo para o Encerrar por hoje sumir',()=>{
