@@ -32,8 +32,8 @@ export default {
         {title: 'Speed of the car after 5 s', sub: 'kinematics-problems.pdf, p. 1 +1', user: 'How about now?', reads: 'Reading page 1', blocks: [
           `<p><b>That’s it.</b> ${m('v')} = 10 m/s: m/s² times s gives m/s.</p>`,
           `<p>In 2, the ball rises until its speed reaches zero. Start there.</p>`]}]},
-    livre: {docs: ['none', 'none'], xopp: 'scratch.xopp', sub: 'Free', first: null,
-      empty: 'Free study, no course. Ask, or check a page.', replies: [
+    livre: {docs: ['none', 'none'], xopp: 'scratch.xopp', sub: 'Explore', first: null,
+      empty: 'Explore without a course. Ask, or check a page.', replies: [
         {title: 'Check scratch page', sub: 'scratch.xopp', user: 'Is this right?', reads: 'Reading page 1', repeat: true, blocks: [
           '<p>The page is blank. Write your attempt in Xournal++ and check again.</p>']}]},
   },
@@ -45,17 +45,17 @@ export default {
   },
   cards: {
     'calc1:0': ['Power rule on the middle term', 'Calculus I'], 'calc1:1': ['Derivative of x³ − 3x² + 4', 'Calculus I'],
-    'fis1:0': ['Unit of speed under constant acceleration', 'Physics I'], 'fis1:1': ['Speed after 5 s', 'Physics I'], 'livre:0': ['Scratch page', 'Free'],
+    'fis1:0': ['Unit of speed under constant acceleration', 'Physics I'], 'fis1:1': ['Speed after 5 s', 'Physics I'], 'livre:0': ['Scratch page', 'Explore'],
   },
   commands: {
     check: 'Check the Xournal++ page', caderno: 'Open Notebook', ggb: 'Open GeoGebra',
     calc1: 'Go to Calculus I', fis1: 'Go to Physics I', mini: 'Mini mode',
-    theme: 'Toggle light and dark theme', violet: 'Violet accent', graphite: 'Graphite accent', reset: 'New conversation',
+    theme: 'Toggle light and dark theme', violet: 'Violet accent', graphite: 'Graphite accent', reset: 'New session',
   },
   text: {
-    newChat: 'New conversation',
-    demoEnd: 'The demo ends here. In Summa, the conversation goes on.',
-    worked: 'Worked for 1s · 1 read',
+    newChat: 'New session',
+    demoEnd: 'The demo ends here. In Summa, the session goes on.',
+    worked: 'Worked for 1s · 1 reading',
     page: 'p. 1',
     freeAsk: '<p>In the demo I only check the page. Write in Xournal++ beside this and press <b>Check</b>; in Summa, ask anything.</p>',
     save: 'Save to Notebook', retry: 'Try again',
@@ -69,7 +69,7 @@ export default {
   },
   picker: {
     policy: {zero: 'Does not store or train', improve: 'May be used for training', trial: 'Trial only: do not send personal data'},
-    effort: {default: 'OpenCode default', low: 'Low', medium: 'Medium', high: 'High'},
+    effort: {default: 'Auto', low: 'Low', medium: 'Medium', high: 'High'},
     recent: 'Recent', favorites: 'Favorites', defaultBadge: 'Default',
     favorite: 'Favorite', unfavorite: 'Remove from favorites', setDefault: 'Use as default', unsetDefault: 'Clear default',
     none: (q) => `No model matches “${q}”.`,
