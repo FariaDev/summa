@@ -53,7 +53,7 @@ import * as queue from './queue/queue.mjs';
 import {toggleDensity} from './settings/density.mjs';import {mountTabsSettings,paintTabsPreview} from './settings/tabs-settings.mjs';
 import {openEditor as openShortcuts} from './keys.mjs';
 import {closeMenus,initNavMenus} from './nav-menus.mjs';
-import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
+import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
 import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,refreshAbout,syncUpdateNotice} from './about-update.mjs';
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
@@ -241,7 +241,7 @@ window.addEventListener('keydown',e=>{
   if(e.shiftKey&&e.key.toLowerCase()==='d'){e.preventDefault();toggleDensityMode();return;}
   if(e.key.toLowerCase()==='f'){e.preventDefault();if(document.activeElement?.closest?.('#chat'))openChatSearch();else focusPdfFind();return;}
   if(e.key==='\\'){e.preventDefault();toggleChat();return;}
-  if(/^[1-9]$/.test(e.key)){e.preventDefault();const tab=numberedTabs()[Number(e.key)-1];if(tab)selectTab(tab.dataset.id);return;}
+  if(/^[1-9]$/.test(e.key)){e.preventDefault();const tab=digitTab(Number(e.key));if(tab)selectTab(tab.dataset.id);return;}
  }
  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&/** @type {HTMLElement|null} */ (e.target)?.closest?.('#course-tabs')){e.preventDefault();moveTabFocus(e.key==='ArrowRight'?1:-1);return;}
  if(typingTarget(e.target)||e.target===document.getElementById('divider')||e.target===document.getElementById('calc-divider')||/** @type {HTMLElement|null} */ (e.target)?.classList?.contains('pdf-divider'))return;

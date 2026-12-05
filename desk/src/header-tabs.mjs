@@ -225,9 +225,15 @@ function moveTabFocus(dir){
  selectTab(id);
 }
 /* Abas que valem para ⌘⌥←/→ e ⌘1–9: as matérias e o GeoGebra, as que estão à
-   vista (o Caderno tem o próprio atalho; o "+" e o seletor não são abas). */
+   vista (o Caderno tem o próprio atalho; o "+" e o seletor não são abas). A
+   Livre abre a fileira (Mesa afinada), mas os números contam só a partir das
+   matérias: ⌘1 continua sendo a primeira matéria. */
 function numberedTabs(){
  return [...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].filter(t=>t.getClientRects().length);
+}
+/** @param {number} n 1–9 @returns {HTMLElement|undefined} */
+function digitTab(n){
+ return numberedTabs().filter(t=>t.dataset.id!=='mesa-free')[n-1];
 }
 function cycleToTab(dir){
  const tabs=numberedTabs();
@@ -283,4 +289,4 @@ function initHeaderTabs({openSettings,syncPaletteField,menu}){
  initTitleBar({doc:document,desk:/** @type {any} */ (window).desk,label:()=>t('chrome.appMenu'),languageEvent:LANGUAGE_EVENT});
 }
 
-export {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};
+export {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};
