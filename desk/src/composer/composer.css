@@ -434,6 +434,18 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .queue-edit{flex:1;min-width:0;height:20px;margin:0;padding:0 var(--space-2);border:1px solid var(--ring);border-radius:var(--r-sm);background:var(--surface);font:inherit;font-size:var(--fs-sm);color:var(--fg)}
 .queue-edit:focus{outline:none}
 .queue-item button:disabled{opacity:.35;pointer-events:none}
+/* Revisão do Lucas (2026-12-04: "a fila tá meio feia"): dentro da caixa as
+   mensagens guardadas pareciam texto digitado, separadas do campo por um fio.
+   Agora cada uma é uma linha com fundo próprio e um relógio, o "Enviar agora"
+   é um botão de verdade e o fio some; o rótulo fica pequeno, em cima. */
+#composer-box>.queue-strip{gap:var(--space-1);margin:0 0 var(--space-2);padding:0;border-bottom:0}
+#composer-box>.queue-strip .queue-item{min-height:30px;padding:3px 3px 3px var(--space-2);background:var(--hover);color:var(--fg)}
+#composer-box>.queue-strip .queue-item>span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:var(--space-2);vertical-align:-2px;background:var(--muted);-webkit-mask:var(--queue-clock) center/contain no-repeat;mask:var(--queue-clock) center/contain no-repeat}
+#composer-box>.queue-strip{--queue-clock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")}
+#composer-box>.queue-strip .queue-item button.queue-steer-now{height:24px;padding:0 var(--space-2);border:1px solid var(--border);background:var(--surface);color:var(--fg);font-weight:500}
+#composer-box>.queue-strip .queue-item button.queue-steer-now:hover{background:var(--surface);border-color:var(--border-strong)}
+#composer-box>.queue-strip .queue-item button.queue-remove:hover{background:var(--active)}
+#composer-box>.queue-strip .queue-edit{height:24px}
 /* Ações da faixa no cabeçalho, à direita do rótulo. A visibilidade é decisão do
    núcleo (`hidden`); aqui só o desenho. */
 .queue-actions{display:flex;align-items:center;gap:var(--space-1);justify-content:flex-end;padding:0}
