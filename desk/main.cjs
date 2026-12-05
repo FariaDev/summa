@@ -720,7 +720,6 @@ const conferirHost=createConferirHost({
  },
 });
 conferirHost.register();
-// Atalho global do Conferir (conferir-global-shortcut.cjs): desligado por padrão, ligado em Ajustes; em teste o registro é de mentira (o CI não toma atalhos da máquina).
 const conferirGlobalShortcut=createConferirGlobalShortcut({globalShortcut:TEST_MODE?{register:()=>true,unregister:()=>{}}:globalShortcut,onTrigger:()=>{if(!win||win.isDestroyed())return;win.webContents.send('menu-check');if(win.isMinimized())win.restore();win.show();win.focus();}});
 const conferirGlobalHost=registerConferirGlobalHost({ipcMain,shortcut:conferirGlobalShortcut,saved:()=>state.conferirGlobal===true,save:value=>{state.conferirGlobal=value;persist();}});
 app.whenReady().then(()=>conferirGlobalHost.start());app.on('will-quit',()=>conferirGlobalShortcut.dispose());

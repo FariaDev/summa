@@ -8,6 +8,8 @@
    terminal do Linux e do Windows, inspetor do Chrome), então só vale quando a
    pessoa liga nos Ajustes. A escolha fica no estado de interface
    (`desk.json`, `conferirGlobal`), como o programa do Conferir, e vale na hora.
+   Em teste, main.cjs passa um registro de mentira: o CI não toma atalhos
+   da máquina.
 
    Canais:
    - `conferir-global-get` → {enabled, registered, accelerator}
