@@ -350,7 +350,7 @@ test('a tabela mostra a aba Livre pelo nome do idioma, não pelo id interno (#12
     assert.doesNotMatch(panel.coursesTable.textContent, new RegExp(FREE_COURSE_ID));
     setUiLanguage('en');
     await panel.reload();
-    assert.match(panel.coursesTable.textContent, /Free/);
+    assert.match(panel.coursesTable.textContent, /Explore/);
     assert.doesNotMatch(panel.coursesTable.textContent, new RegExp(FREE_COURSE_ID));
   } finally {
     setUiLanguage('pt-BR');
@@ -369,7 +369,7 @@ test('o seletor de matérias chama a aba Livre pelo nome do idioma (#125)', asyn
     assert.equal(freeOption()?.textContent, 'Livre');
     setUiLanguage('en');
     await panel.reload();
-    assert.equal(freeOption()?.textContent, 'Free');
+    assert.equal(freeOption()?.textContent, 'Explore');
   } finally {
     setUiLanguage('pt-BR');
   }

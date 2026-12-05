@@ -386,10 +386,10 @@ class NativeService extends EventEmitter{
    if(this._busy()){const error=this._refuse(this._t('busy'));error.code='RETRY_BUSY';throw error;}
    if(this.uncertain){const error=this._refuse(this._t('uncertain'));error.code='RETRY_UNCERTAIN';throw error;}
    const turn=this._lastTurnInfo();
-   if(!turn){const error=this._refuse('Não há pergunta recente para refazer nesta conversa.');error.code='RETRY_NO_TURN';throw error;}
+   if(!turn){const error=this._refuse('Não há pergunta recente para refazer nesta sessão.');error.code='RETRY_NO_TURN';throw error;}
    if(!turn.messageId){const error=this._refuse('A última pergunta não tem o id do motor; refazer duplicaria a pergunta, então nada foi enviado.');error.code='RETRY_NO_ENGINE_ID';throw error;}
    const index=this._lastUserIndex();
-   if(index<0){const error=this._refuse('Não há pergunta recente para refazer nesta conversa.');error.code='RETRY_NO_TURN';throw error;}
+   if(index<0){const error=this._refuse('Não há pergunta recente para refazer nesta sessão.');error.code='RETRY_NO_TURN';throw error;}
    const pkg=this._retryPackage(index);
    if(!pkg.text.trim()){const error=this._refuse('A última pergunta está vazia; nada foi reenviado.');error.code='RETRY_EMPTY';throw error;}
    const previous=this.messages.slice();

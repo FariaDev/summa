@@ -328,7 +328,7 @@ await withArtifacts('composer-box',async ctx=>{
     não haveria o que segurar — era a corrida do aviso no Windows (#1). As
     medidas da faixa abaixo rodam com a fila segurada, sem depender do relógio. */
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  await idle();
  /* A linha é re-renderizada quando a fila confirma o item; medir por locator
     pode pegar o span já desanexado (getComputedStyle vazio). Espera o item
@@ -561,7 +561,7 @@ await withArtifacts('composer-box',async ctx=>{
     const act=document.querySelector('#activity');
     const start=act.getBoundingClientRect().left+parseFloat(getComputedStyle(act).paddingLeft);
     const text=left('#activity .pulse')??left('#activity .activity-label');
-    /* Primeira letra do "Tutor está pensando…": tem de começar dentro da coluna,
+    /* Primeira letra do "O tutor está pensando…": tem de começar dentro da coluna,
        não colada/cortada pela borda esquerda. */
     const firstText=act.firstChild;
     let firstLetter=null;
@@ -633,12 +633,12 @@ await withArtifacts('composer-box-parar-no-envio',async ctx=>{
  await page.locator('#prompt').press('Enter');
  await page.waitForSelector('.queue-item');
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  /* O envio cancelado só rejeita depois da leitura atrasada da versão: esperar
     o Enviar voltar deixa os avisos assentados para ler o histórico. */
  await sendEnabled(page);
  const toasts=await page.evaluate(()=>window.__toasts);
- assert.ok(toasts.some(text=>text.includes('a fila ficou segurada')),`o aviso da fila aparece (${JSON.stringify(toasts)})`);
+ assert.ok(toasts.some(text=>text.includes('a fila ficou guardada')),`o aviso da fila aparece (${JSON.stringify(toasts)})`);
  assert.deepEqual(toasts.filter(text=>text.includes('Chamada ao tutor cancelada')),[],`o Parar não troca o aviso da fila por um erro de cancelamento (${JSON.stringify(toasts)})`);
 });
 

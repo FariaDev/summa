@@ -180,7 +180,7 @@ if(only('caderno')){
    await page.waitForSelector('#references.review');
    assert.equal(await page.locator('#review-view').isVisible(),true);
    assert.equal(await page.locator('.review-item').count(),1);
-   await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='1 para hoje · 1 no caderno');
+   await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='1 para hoje · 1 no Caderno');
    assert.equal((await page.locator('.review-question').textContent()).trim(),'Lista 3 — Limites');
    assert.equal((await page.locator('.review-position').textContent()).trim(),'1 de 1');
    assert.equal((await page.locator('.review-trouble').textContent()).trim(),'pela direita');

@@ -10,7 +10,7 @@ import {mountAccessibilitySettings} from './accessibility-settings.mjs';
 const READING_CONTROLS = `
 <div class="set-group" id="reading-group">
 <div class="set-group-label" data-i18n="settings.group.reading">Leitura</div>
-<label><span data-i18n="settings.readingSize">Tamanho do texto do chat</span>
+<label><span data-i18n="settings.readingSize">Tamanho do texto do tutor</span>
  <select id="reading-size">
   <option value="small" data-i18n="settings.readingSize.small">Pequeno</option>
   <option value="normal" data-i18n="settings.readingSize.normal">Normal</option>

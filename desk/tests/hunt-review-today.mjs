@@ -114,7 +114,7 @@ if(only('revisar hoje completa')){
    await page.waitForSelector('#references.review');
    await page.waitForSelector('#review-today');
    await page.waitForFunction(()=>document.querySelectorAll('.review-row').length===3);
-   assert.equal((await page.locator('.review-count').textContent()).trim(),'3 para hoje · 3 no caderno');
+   assert.equal((await page.locator('.review-count').textContent()).trim(),'3 para hoje · 3 no Caderno');
    assert.equal((await page.locator('.review-position').textContent()).trim(),'1 de 3');
    assert.equal(await page.locator('#review-today .review-grade').count(),4,'quatro resultados, um cartão por vez');
    assert.equal(await page.locator('.review-group-title').first().textContent(),'Vence hoje');
@@ -134,7 +134,7 @@ if(only('revisar hoje completa')){
    await rowOf('Limite pela direita').click();
    assert.equal((await page.locator('.review-question').textContent()).trim(),'Limite pela direita');
    await page.locator('#review-today button[data-result="bom"]').click();
-   await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='2 para hoje · 3 no caderno');
+   await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='2 para hoje · 3 no Caderno');
    const scheduledEntry=()=>(scheduleOf().courses?.A?.items||[]).find(one=>one.question==='Limite pela direita');
    await pollUntil(scheduledEntry,found=>found?.history?.length===1&&found.interval===1,{timeout:3000,interval:150,what:'a revisão agendada em disco',onTimeout:'return'});
    const entry=(scheduleOf().courses?.A?.items||[]).find(one=>one.question==='Limite pela direita');

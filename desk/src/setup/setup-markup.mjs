@@ -93,9 +93,9 @@ const SETUP_MARKUP = `
         <h1 id="setup-tools-title" data-i18n="setup.tools.title">O que você vai usar?</h1>
         <div id="setup-tools" class="setup-tools" role="group" aria-labelledby="setup-tools-title">
           <button type="button" role="checkbox" aria-checked="true" data-tool="notebookTab"><span class="setup-tool-check" data-icon="check" aria-hidden="true"></span><strong data-i18n="tabs.review">Caderno</strong><span data-i18n="setup.tools.notebook">Notas e revisão de cada matéria</span></button>
-          <button type="button" role="checkbox" aria-checked="true" data-tool="geogebraTab"><span class="setup-tool-check" data-icon="check" aria-hidden="true"></span><strong>GeoGebra</strong><span data-i18n="setup.tools.geogebra">Sem ele, os gráficos saem no Quadro ou em SVG no chat</span></button>
+          <button type="button" role="checkbox" aria-checked="true" data-tool="geogebraTab"><span class="setup-tool-check" data-icon="check" aria-hidden="true"></span><strong>GeoGebra</strong><span data-i18n="setup.tools.geogebra">Sem ele, os gráficos saem no Quadro ou em SVG nas respostas do tutor</span></button>
           <button type="button" role="checkbox" aria-checked="true" data-tool="booksTab"><span class="setup-tool-check" data-icon="check" aria-hidden="true"></span><strong data-i18n="tabs.livros">Livros</strong><span data-i18n="setup.tools.books">Ler livros com o tutor</span></button>
-          <button type="button" role="checkbox" aria-checked="true" data-tool="freeTab"><span class="setup-tool-check" data-icon="check" aria-hidden="true"></span><strong data-i18n="free.tab">Livre</strong><span data-i18n="setup.tools.free">Chat fora das matérias</span></button>
+          <button type="button" role="checkbox" aria-checked="true" data-tool="freeTab"><span class="setup-tool-check" data-icon="check" aria-hidden="true"></span><strong data-i18n="free.tab">Livre</strong><span data-i18n="setup.tools.free">Estudar com o tutor fora das matérias</span></button>
         </div>
         <p class="setup-note" data-i18n="setup.tools.later">Dá para mudar depois em Configurações.</p>
       </div>

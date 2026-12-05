@@ -79,7 +79,7 @@ await withArtifacts('retry-last-turn', async ctx => {
 
   /* ---------- 2. recusa sem turno no motor vira toast traduzido, sem mexer na conversa ---------- */
   await page.locator('#messages .msg-retry').click();
-  await toastWait(page, 'Não há pergunta recente para refazer nesta conversa.');
+  await toastWait(page, 'Não há pergunta recente para refazer nesta sessão.');
   assert.deepEqual(await counts(page), {users: 2, answers: 2, works: 0}, 'a recusa não apaga nada');
 
   /* ---------- 3. durante a resposta o botão continua no lugar, desabilitado ---------- */

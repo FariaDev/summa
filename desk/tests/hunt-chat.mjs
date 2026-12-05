@@ -313,7 +313,7 @@ if(want('worklog-live-text'))await withArtifacts('hunt-worklog-text',async ctx=>
  }));
  log('[worklog-live-text] snapshot:',JSON.stringify(live,null,1));
  assert.equal(live.work,0,'turno só de texto não abre diário');
- assert.match(live.activity,/^Tutor está pensando… · \d+s$/,'faixa mostra o relógio do stream');
+ assert.match(live.activity,/^O tutor está pensando… · \d+s$/,'faixa mostra o relógio do stream');
  assert.equal(live.activityTitle,live.activity);
  assert.equal(live.activityRole,'status');
  assert.equal(live.stopHidden,false,'Parar visível durante o stream');

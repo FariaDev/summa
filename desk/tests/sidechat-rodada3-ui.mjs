@@ -1,6 +1,6 @@
 /* Chat lateral / chat solto (#157), rodada 3 de UI/UX: cada achado vira
    medida no Electron real, nos dois temas quando a cor importa.
-   - 1: o foco da faixa "Chat em outra janela" pinta 2px por dentro do alvo
+   - 1: o foco da faixa "Chat lateral em outra janela" pinta 2px por dentro do alvo
      (o anel global caía atrás dos vizinhos posicionados);
    - 2: o círculo de escolha do quiz em repouso chega a ≥3:1 nos dois temas;
    - 3: a legenda "Só aqui" só some abaixo de ~200px; em 380, 420 e
@@ -36,7 +36,7 @@ async function setLanguage(page,language){
  await nextFrames(page,2);
 }
 
-/* ---------- 1. foco da faixa "Chat em outra janela" ---------- */
+/* ---------- 1. foco da faixa "Chat lateral em outra janela" ---------- */
 
 await block('rodada3-faixa',async ctx=>{
  const {runtime,app,page}=await bootCourse('rodada3-faixa');

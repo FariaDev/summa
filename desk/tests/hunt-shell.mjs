@@ -210,7 +210,7 @@ if(only('menus')){
    await page.waitForSelector('#settings-dialog[open]');
    await page.locator('#settings-save').click();
    await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open,undefined,{timeout:15000});
-   await page.waitForFunction(()=>document.querySelector('#settings-trigger')?.getAttribute('aria-label')==='Ajustes');
+   await page.waitForFunction(()=>document.querySelector('#settings-trigger')?.getAttribute('aria-label')==='Configurações');
    const before=await page.evaluate(()=>document.documentElement.dataset.theme||'auto');
    const next={auto:'light',light:'dark',dark:'auto'}[before];
    await pickTheme(page,next);

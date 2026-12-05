@@ -85,10 +85,10 @@ function assertBar(bar,label,{narrow}){
  assert.ok(near(bar.header.height,HEADER,.6),`${label}: barra superior de ${HEADER}px (${bar.header.height})`);
  assert.deepEqual(bar.legacy,{mesaMenu:false,themeCycle:false,toolsBar:false,pdfBar:false},`${label}: sem menu Mesa, sem botão de tema, sem faixa de ferramentas nem faixa "PDF pelo tutor"`);
  assert.ok(!bar.triggers.some(t=>/^Mesa$/i.test(t)),`${label}: nenhum menu chamado Mesa (${bar.triggers})`);
- assert.deepEqual(bar.triggers.slice(-2),['Estudar','Ajustes'],`${label}: os menus da barra são Estudar e Ajustes (${bar.triggers})`);
+ assert.deepEqual(bar.triggers.slice(-2),['Estudar','Configurações'],`${label}: os menus da barra são Estudar e Configurações (${bar.triggers})`);
  assert.equal(bar.triggers.length,narrow?3:2,`${label}: ${narrow?'seletor, Estudar e Ajustes':'Estudar e Ajustes'}`);
  assert.ok(bar.study&&/Estudar/.test(bar.study.text),`${label}: menu Estudar à vista`);
- assert.ok(bar.ajustes&&bar.ajustes.label==='Ajustes',`${label}: botão Ajustes com nome acessível (${bar.ajustes?.label})`);
+ assert.ok(bar.ajustes&&bar.ajustes.label==='Configurações',`${label}: botão Configurações com nome acessível (${bar.ajustes?.label})`);
  assert.ok(bar.palette,`${label}: campo da busca de comandos à vista`);
  assert.equal(bar.brand,null,`${label}: sem marca no cabeçalho; o nome fica no título da janela (v1.0.2)`);
  assert.ok(bar.review&&/^Caderno/.test(bar.review.text),`${label}: Caderno à vista`);
@@ -105,7 +105,7 @@ function assertBar(bar,label,{narrow}){
  assertInOrder([
   ...(narrow?[]:[['Livre',bar.livre]]),
   narrow?['seletor de matéria',bar.selector]:['abas de matéria',bar.tabs.at(-1)],
-  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
+  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Estudar',bar.study],['busca de comandos',bar.palette],['Configurações',bar.ajustes]
  ],label);
  /* Mesa afinada: a Livre abre a fileira das matérias e fica à vista também na
     janela estreita, antes das ferramentas. */

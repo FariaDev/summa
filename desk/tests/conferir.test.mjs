@@ -90,7 +90,7 @@ test('o campo das Configurações: programa de agora, Escolher… e "Voltar ao X
 
 test('app ausente: a frase e a ação "Escolher outro programa…" (#38)', () => {
   const text = tree => { const out = []; walk(tree, n => { if (n.$ === 'ViewText') out.push(ptText(n.text)); }); return out.join(' | '); };
-  assert.equal(text(core.absentView('OneNote', true)), 'OneNote não está aberto (ou está minimizado) neste desktop. | Escolher outro programa…');
+  assert.equal(text(core.absentView('OneNote', true)), 'OneNote não está aberto (ou está minimizado) nesta área de trabalho. | Escolher outro programa…');
   assert.match(text(core.absentView('Xournal++', false)), /^Abra a resolução no Xournal\+\+/);
-  assert.equal(ptText(core.absentLead('OneNote', true)), 'OneNote não está aberto (ou está minimizado) neste desktop.');
+  assert.equal(ptText(core.absentLead('OneNote', true)), 'OneNote não está aberto (ou está minimizado) nesta área de trabalho.');
 });

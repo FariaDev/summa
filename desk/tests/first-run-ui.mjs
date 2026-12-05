@@ -422,7 +422,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.sceneTone,'connecting','com motor, o contorno pulsa enquanto liga');
  assert.equal(f.pi,'found');
  assert.equal(f.connect,'Chamar o tutor');
- assert.equal(f.piSettings,'Ajustes do tutor','os Ajustes do tutor continuam à mão');
+ assert.equal(f.piSettings,'Configurações do tutor','os Ajustes do tutor continuam à mão');
  assert.equal(f.next.text,'Pular por agora','o tutor é opcional');
  /* #90: os cartões só com título saíram; a promessa de privacidade vira uma frase. */
  assert.equal(await page.locator('#setup .setup-cards').count(),0,'passo do tutor sem cartões vazios');
@@ -470,10 +470,10 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  await page.waitForSelector('#setup-pi[data-pi="missing"]');
  f=await setupFacts(page);
  assert.equal(f.sceneTone,'no-engine','sem motor, contorno fraco e estável');
- assert.equal(f.tutorStatus,'Nenhum tutor instalado. Instale o OpenCode para conversar.');
+ assert.equal(f.tutorStatus,'Nenhum tutor instalado. Instale o OpenCode para começar.');
  assert.equal(f.codexGrok,null,'sem Pi, nem o aviso de Codex e Grok aparece');
  assert.equal(f.install,'Instalar o OpenCode');
- assert.equal(f.piSettings,'Ajustes do tutor');
+ assert.equal(f.piSettings,'Configurações do tutor');
  assert.equal(f.connect,null,'sem motor, nada de botão que só falharia');
  assert.equal(await page.locator('#setup-tutor-actions #pick-opencode').textContent(),'Escolher manualmente…','sem motor, dá para apontar o OpenCode instalado fora dos caminhos fixos (#102)');
  await shot(page,'sem-motor-claro-1440x900.png');
@@ -540,7 +540,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.codexGrok,null,'sem Pi no DOM, o aviso de Codex e Grok não aparece');
  assert.match(f.login,/\/fake\/opencode auth login/,'a entrada no provedor mostra o caminho completo do binário');
  assert.equal(await page.locator('#setup-tutor-actions #free-models').count(),0,'sem botão de modelos grátis (#93)');
- assert.equal(f.piSettings,'Ajustes do tutor','com motor achado, os Ajustes ficam ao lado de Chamar o tutor');
+ assert.equal(f.piSettings,'Configurações do tutor','com motor achado, os Ajustes ficam ao lado de Chamar o tutor');
  await shot(page,'open-code-claro-1440x900.png');
 
  /* Motor achado e "Chamar o tutor": o passo diz que está ligado e o botão vira Continuar. */

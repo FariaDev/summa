@@ -183,7 +183,7 @@ test('run: sem o instalador no computador a frase é de falha, com o nome do que
   fs.rmSync(h.tools.claudeLauncher);
   const r = await h.host.run('claude');
   assert.equal(r.ok, false);
-  assert.match(ptText(r.output), /não foi possível iniciar o comando|Não achei "claude"/);
+  assert.match(ptText(r.output), /não foi possível iniciar o comando|"claude" não foi encontrado/);
 });
 
 /* Sem reserva do SDK (#51): os avisos só perguntam a versão ao Claude Code do usuário. */

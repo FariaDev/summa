@@ -119,7 +119,7 @@ await withArtifacts('modelos-gratis',async ctx=>{
  await toTutorStep(ctx,page,runtime);
  assert.equal(await page.locator('#setup-tutor-actions #free-models').count(),0,'sem convite aos modelos grátis na primeira abertura');
  assert.equal(await page.locator('#setup-tutor-actions #connect').getAttribute('class'),'primary','"Chamar o tutor" continua lá, como principal');
- assert.equal((await page.locator('#setup-tutor-actions #setup-settings').textContent()).trim(),'Ajustes do tutor','os Ajustes ficam ao lado');
+ assert.equal((await page.locator('#setup-tutor-actions #setup-settings').textContent()).trim(),'Configurações do tutor','os Ajustes ficam ao lado');
  await page.evaluate(async()=>{const mod=await import('./src/study/free-models.mjs');await mod.openFreeModelsFlow();});
  await page.waitForSelector('#free-models-dialog[open]');
 
