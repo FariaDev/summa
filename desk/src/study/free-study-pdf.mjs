@@ -390,6 +390,7 @@ function openPdfDialog(draft=null){
  dialog.querySelector('.help-lead').textContent=draft?t('free.pdf.draftLead'):t('free.pdf.lead');
  const select=$('#free-pdf-source');
  select.replaceChildren();
+ const sourceField=select.closest('label');if(sourceField)sourceField.hidden=!!draft;/* PDF do tutor: origem única, o título fica com a linha */
  if(freeState.sources.length){
   freeState.sources.forEach((source,index)=>select.append(new Option(draft?t('free.pdf.draftSource'):t('free.pdf.answerOption',{number:index+1,preview:source.preview||t('free.pdf.noText')}),String(index))));
   select.disabled=false;

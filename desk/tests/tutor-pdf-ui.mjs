@@ -56,6 +56,9 @@ await withArtifacts('tutor-pdf-ui',async ctx=>{
  assert.match(asked.message,/imagens e os PDFs anexados como base/,'o pedido diz ao tutor para usar as referências');
  assert.equal(await page.locator('#free-pdf-content').inputValue(),markdown);
  assert.equal(await page.evaluate(()=>window.__mesaState.workspace.materials.length),0,'nenhum PDF é salvo antes da revisão');
+ assert.equal(await page.locator('#free-pdf-source').isHidden(),true,'PDF do tutor: origem única, o seletor não aparece');
+ const titleBox=await page.locator('#free-pdf-title').boundingBox(),textBox=await page.locator('#free-pdf-content').boundingBox();
+ assert.ok(titleBox&&textBox&&titleBox.width>=textBox.width-2,'o título fica com a linha inteira');
  await shot('03-previa-tutor');
  await page.keyboard.press('Escape');
  await page.reload();await enterFree(page);
