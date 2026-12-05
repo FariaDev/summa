@@ -8,6 +8,7 @@ import {message} from '../i18n.mjs';
 import {applyStaticText,t} from '../ui-text.mjs';
 import {copiedMark,flashMark} from '../icon-motion.mjs';
 import {mountImageTools,unmountImageTools} from './image-tools.mjs';
+import {mountImageZoom} from './image-zoom.mjs';
 
 /* Imagens geradas, cópia e pré-visualização (extraído de chat.mjs, #29). */
 function assetFallback(source){return build(talkCore.assetFallback(source));}
@@ -115,6 +116,7 @@ export function openImageDialog(file,source,alt,doc=document,{tools}={}){
   ImageCopy:()=>copyImagePreview(dialog,preview),
   ImageOpen:()=>{if(file)window.desk.openImage(file).catch(e=>toast(e.message));}
  },dialog);
+ mountImageZoom(dialog,preview);
  unmountImageTools(dialog);
  if(tools)mountImageTools(dialog,preview,tools);
  dialog.showModal();
