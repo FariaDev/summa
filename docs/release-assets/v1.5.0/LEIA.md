@@ -1,8 +1,11 @@
 # Assets da 1.5.0
 
 Banner e capturas dos dois READMEs, com a Mesa redesenhada (topo com Livros e
-Plano, caixa de mensagem com borda, Conferir com nome e "Vai junto"). Nasceram
-da pasta `v1.3.0/` (#21), que fica como estava para as releases antigas.
+Plano, caixa de mensagem com borda, Conferir com nome e, embaixo dela, o "Vai
+junto" com o modelo ao lado). Nasceram da pasta `v1.3.0/` (#21), que fica como
+estava para as releases antigas. As capturas mostram a tela com as PRs do
+redesenho (#354 a #399) já juntas: refaça-as se alguma delas mudar antes da
+release.
 
 ## Capturas do app
 
