@@ -63,17 +63,37 @@ const CONFIG = Object.freeze({
   permission: PERMISSION,
 });
 
+/* Busca na web do tutor (opt-in em Configurações): a ferramenta `websearch` do
+   2.2.7 só entra na lista do modelo com um provedor escolhido no config (sem
+   ele o servidor pergunta ao aluno, e a Mesa recusa pergunta) e com a ação
+   liberada. Medido com o binário real: sem as duas chaves `websearch` não está
+   na lista; com elas está, e continua depois do `*: deny`. O provedor é o Exa,
+   que o 2.2.7 chama sem chave de API. O `webfetch` segue negado: o tutor não
+   abre página por URL, só lê o resultado da busca. */
+const WEB_SEARCH_PROVIDER = 'exa';
+
+/**
+ * O config do servidor, com ou sem a busca na web.
+ * @param {boolean} [webSearch]
+ * @returns {typeof CONFIG}
+ * @example serveConfig(true).permission.websearch // 'allow'
+ */
+function serveConfig(webSearch = false) {
+  if (webSearch !== true) return CONFIG;
+  return Object.freeze({...CONFIG, websearch: Object.freeze({provider: WEB_SEARCH_PROVIDER}), permission: Object.freeze({...PERMISSION, websearch: 'allow'})});
+}
+
 /**
  * Escreve (ou regrava) o config do servidor e devolve o diretório dele.
- * @param {{runtime: string}} options
+ * @param {{runtime: string, webSearch?: boolean}} options
  * @returns {string} caminho do diretório que vai em `OPENCODE_CONFIG_DIR`
  * @example const dir = writeServeConfig({runtime: '/r'});
  */
-function writeServeConfig({runtime}) {
+function writeServeConfig({runtime, webSearch = false}) {
   if (typeof runtime !== 'string' || !runtime) throw new TypeError(`writeServeConfig: runtime inválido (${JSON.stringify(runtime)}); esperado caminho do runtime da Mesa`);
   const directory = path.join(runtime, 'opencode-config');
   fs.mkdirSync(directory, {recursive: true});
-  fs.writeFileSync(path.join(directory, 'opencode.json'), `${JSON.stringify(CONFIG, null, 2)}\n`);
+  fs.writeFileSync(path.join(directory, 'opencode.json'), `${JSON.stringify(serveConfig(webSearch), null, 2)}\n`);
   return directory;
 }
 
@@ -85,11 +105,12 @@ function writeServeConfig({runtime}) {
  * @param {Record<string, string|undefined>} env
  * @param {string|null} configDir
  * @param {{provider?: Record<string, unknown>, model?: string, small_model?: string}} [personal]
+ * @param {{webSearch?: boolean}} [options]
  * @returns {Record<string, string|undefined>}
  * @example serveEnv({OPENCODE_CONFIG_CONTENT: '{}'}, '/r/opencode-config').OPENCODE_CONFIG_DIR // '/r/opencode-config'
  * @example serveEnv({}, null).OPENCODE_CONFIG_CONTENT // '{"permission":…}'
  */
-function serveEnv(env, configDir, personal = {}) {
+function serveEnv(env, configDir, personal = {}, {webSearch = false} = {}) {
   /** @type {Record<string, string|undefined>} */
   const out = {...env};
   /* O app aberto pelo Finder nasce com PATH mínimo; o provedor claude-agent
@@ -119,7 +140,8 @@ function serveEnv(env, configDir, personal = {}) {
   /* CONFIG por último: `permission` e a ausência de `tools` vencem qualquer
      coisa que a pessoa tenha no config dela (a lista permitida já descarta
      `permission`/`tools`, mas a precedência fica explícita). */
-  const merged = hasPersonal ? {...allowed, ...CONFIG} : CONFIG;
+  const config = serveConfig(webSearch);
+  const merged = hasPersonal ? {...allowed, ...config} : config;
   if (configDir) {
     out.OPENCODE_CONFIG_DIR = configDir;
     /* O conteúdo inline só carrega a pessoa; as travas continuam no arquivo
@@ -130,4 +152,4 @@ function serveEnv(env, configDir, personal = {}) {
   return out;
 }
 
-module.exports = {READ_SENTINEL, PERMISSION, CONFIG, readPersonalConfig, serveEnv, writeServeConfig};
+module.exports = {READ_SENTINEL, PERMISSION, CONFIG, WEB_SEARCH_PROVIDER, readPersonalConfig, serveConfig, serveEnv, writeServeConfig};

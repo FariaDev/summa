@@ -10,7 +10,7 @@ const {createStudyToolsServer}=require('./study-tools.cjs');
 /* Política pura de liquidação do turno (correlação, fim de consulta, falhas
    nativas, retry e recusa): o adaptador mede os fatos e aplica o veredito. */
 const turnPolicy = require('./claude-turn-policy.cjs');
-const {CLAUDE_CLIENT_APP, DISALLOWED_TOOLS, WEB_SEARCH_TOOL, ClaudeAdapterError, MessageQueue} = require('./claude-adapter-contract.cjs');
+const {CLAUDE_CLIENT_APP, DISALLOWED_TOOLS, ClaudeAdapterError, MessageQueue} = require('./claude-adapter-contract.cjs');
 const {errorText} = require('./claude-adapter-input.cjs');
 
 /* Base só de tipo: em tempo de execução é `Object`; os métodos vão para o
@@ -122,13 +122,6 @@ class ClaudeAdapterQuery extends AdapterBase {
        processo pré-aprova as ferramentas da Mesa; o rascunho de revisão não
        recebe nada. */
     if (!this._noTools) options.allowedTools = ['mcp__mesa__*'];
-    /* Única ferramenta nativa que a pessoa pode liberar: a busca na web. Fica
-       fora de `disallowedTools` e entra em `tools` e `allowedTools` só com o opt-in. */
-    if (this._webSearch) {
-      options.tools = [WEB_SEARCH_TOOL];
-      options.allowedTools = [...options.allowedTools, WEB_SEARCH_TOOL];
-      options.disallowedTools = DISALLOWED_TOOLS.filter(name => name !== WEB_SEARCH_TOOL);
-    }
     if (this._noTools) {
       options.tools = [];
       options.disallowedTools = [...DISALLOWED_TOOLS];

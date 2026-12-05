@@ -11,7 +11,7 @@ import {createRequire} from 'node:module';
 import {trackTempDir} from './temp-dir.mjs';
 
 const require = createRequire(import.meta.url);
-const {CONFIG, PERMISSION, READ_SENTINEL, serveEnv, writeServeConfig} = require('../src/agents/opencode-serve-config.cjs');
+const {CONFIG, PERMISSION, READ_SENTINEL, WEB_SEARCH_PROVIDER, serveConfig, serveEnv, writeServeConfig} = require('../src/agents/opencode-serve-config.cjs');
 
 test('o config não tem tools, nega as nativas e libera só o MCP mesa', () => {
   /* A chave `tools` não pode voltar: com ela o Zen devolve 429 mesmo com
@@ -120,4 +120,66 @@ test('config da pessoa e OPENCODE_CONFIG_CONTENT não reabrem permission nem too
   assert.equal(inline.model, 'acme/m1');
   assert.equal(inline.tools, undefined);
   assert.deepEqual(inline.permission, PERMISSION);
+});
+
+test('a busca na web liga só o websearch, depois do `*: deny`, e o resto do config não muda', () => {
+  assert.equal(serveConfig(false), CONFIG);
+  assert.equal(serveConfig(), CONFIG);
+  assert.equal(Object.hasOwn(CONFIG, 'websearch'), false);
+  const on = serveConfig(true);
+  assert.deepEqual(on.websearch, {provider: WEB_SEARCH_PROVIDER});
+  assert.equal(on.permission.websearch, 'allow');
+  /* A ordem é a regra: a última que casa decide, então o allow vem depois do `*: deny`. */
+  const keys = Object.keys(on.permission);
+  assert.ok(keys.indexOf('websearch') > keys.indexOf('*'));
+  for (const name of ['webfetch', 'bash', 'shell', 'edit', 'write']) assert.notEqual(on.permission[name], 'allow');
+  assert.deepEqual(on.permission.read, PERMISSION.read);
+  assert.equal(Object.hasOwn(on, 'tools'), false);
+  assert.equal(Object.hasOwn(PERMISSION, 'websearch'), false, 'o PERMISSION padrão não é alterado');
+});
+
+test('writeServeConfig e o JSON inline levam a busca na web só quando pedida, com e sem config da pessoa', () => {
+  const runtime = trackTempDir(mkdtempSync(join(tmpdir(), 'mesa-ws-')));
+  try {
+    const off = JSON.parse(readFileSync(join(writeServeConfig({runtime}), 'opencode.json'), 'utf8'));
+    assert.equal(off.websearch, undefined);
+    assert.equal(off.permission.websearch, undefined);
+    const on = JSON.parse(readFileSync(join(writeServeConfig({runtime, webSearch: true}), 'opencode.json'), 'utf8'));
+    assert.deepEqual(on.websearch, {provider: WEB_SEARCH_PROVIDER});
+    assert.equal(on.permission.websearch, 'allow');
+    /* A cópia inline da pessoa carrega a mesma trava; sem ela o `*: deny` dela vence o allow. */
+    const personal = serveEnv({}, null, {model: 'acme/m1'}, {webSearch: true});
+    const inline = JSON.parse(personal.OPENCODE_CONFIG_CONTENT);
+    assert.equal(inline.permission.websearch, 'allow');
+    assert.deepEqual(inline.websearch, {provider: WEB_SEARCH_PROVIDER});
+    const withDir = serveEnv({}, '/dir', {model: 'acme/m1'}, {webSearch: true});
+    assert.equal(JSON.parse(withDir.OPENCODE_CONFIG_CONTENT).permission.websearch, 'allow');
+    assert.equal(JSON.parse(serveEnv({}, '/dir', {model: 'acme/m1'}).OPENCODE_CONFIG_CONTENT).permission.websearch, undefined);
+  } finally {
+    rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('serveBaseEnv regrava o config a cada subida conforme a busca na web de agora', () => {
+  const {serveBaseEnv} = require('../opencode-tutor-host.cjs');
+  const runtime = trackTempDir(mkdtempSync(join(tmpdir(), 'mesa-base-')));
+  try {
+    let web = false;
+    const logs = [];
+    const next = serveBaseEnv({runtime, log: (area, line) => logs.push(line), env: {}, readPersonal: () => ({}), webSearch: () => web});
+    const read = (env) => JSON.parse(readFileSync(join(env.OPENCODE_CONFIG_DIR, 'opencode.json'), 'utf8'));
+    assert.equal(read(next()).permission.websearch, undefined);
+    web = true;
+    assert.equal(read(next()).permission.websearch, 'allow');
+    web = false;
+    assert.equal(read(next()).permission.websearch, undefined);
+    /* Gravação que falha: o MESMO JSON vai inline, com a busca se ela estiver ligada. */
+    web = true;
+    const failing = serveBaseEnv({runtime, log: (area, line) => logs.push(line), env: {}, readPersonal: () => ({}), webSearch: () => web, write: () => { throw new Error('disco cheio'); }});
+    const inline = JSON.parse(failing().OPENCODE_CONFIG_CONTENT);
+    assert.equal(inline.permission.websearch, 'allow');
+    assert.ok(logs.some((line) => /JSON inline/.test(line)));
+  } finally {
+    rmSync(runtime, {recursive: true, force: true});
+  }
 });

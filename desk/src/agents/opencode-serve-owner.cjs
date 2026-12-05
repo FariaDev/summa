@@ -31,12 +31,12 @@ function fingerprint(env) {
 
 /**
  * Cria o dono do servidor.
- * @param {{findBinary: () => string, keyEnv: () => Record<string, string> | Promise<Record<string, string>>, baseEnv?: () => Record<string, string|undefined>,
+ * @param {{findBinary: () => string, keyEnv: () => Record<string, string> | Promise<Record<string, string>>, baseEnv?: () => Record<string, string|undefined>, settingsPrint?: () => string,
  *   cwd: string, ledgerDir: string, log?: (area: string, line: string) => void,
  *   start?: typeof startOpenCodeServer, sweep?: typeof sweepOrphans}} deps
  * @example const owner = createServeOwner({findBinary, keyEnv: () => opencodeHost.keyEnv(), cwd, ledgerDir: runtime});
  */
-function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, cwd, ledgerDir, log = () => {}, start = startOpenCodeServer, sweep = sweepOrphans}) {
+function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, settingsPrint = () => '', cwd, ledgerDir, log = () => {}, start = startOpenCodeServer, sweep = sweepOrphans}) {
   /** @type {OpenCodeServer|null} */
   let server = null;
   let serverPrint = '';
@@ -153,7 +153,8 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, cwd,
     startController = controller;
     try {
       const keys = await keyEnv();
-      const print = fingerprint(keys);
+      /* Ligar ou desligar a busca na web também troca o servidor: o config dela é do servidor. */
+      const print = fingerprint(keys) + settingsPrint();
       if (server && serverPrint === print) return {baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid};
       const binary = findBinary();
       if (!binary) {
