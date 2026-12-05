@@ -48,16 +48,16 @@ await withArtifacts('model-indicator',async ctx=>{
  const indicator=page.locator('#model-indicator');
  assert.equal(await indicator.count(),1);
  assert.equal(await indicator.evaluate(el=>!!el.closest('.chat-head')),false,'o indicador saiu do cabeçalho do tutor');
- assert.equal(await indicator.evaluate(el=>el.parentElement?.matches('#composer-box .composer-actions')),true,'o indicador mora na fileira da caixa de mensagem');
+ assert.equal(await indicator.evaluate(el=>el.parentElement?.matches('#composer-foot')),true,'o indicador mora embaixo da caixa, na linha do Vai junto (Campo)');
  const row=await page.locator('#composer-box .composer-actions > *').evaluateAll(list=>list.map(el=>({id:el.id,follows:el.dataset.follows||'',pinned:el.dataset.pinned==='true'})));
- assert.deepEqual(row.filter(el=>!el.follows&&!el.pinned).map(el=>el.id),listOf(boxCore.actionIds()),'a fileira segue a ordem do núcleo (fora os fixos do Anexar): o indicador logo antes de Parar/Enviar');
+ assert.deepEqual(row.filter(el=>!el.follows&&!el.pinned).map(el=>el.id),listOf(boxCore.actionIds()).filter(id=>id!=='model-indicator'),'a fileira segue a ordem do núcleo (fora os fixos do Anexar); o indicador saiu da caixa (Campo)');
  assert.deepEqual(row.filter(el=>el.pinned).map(el=>el.id),['check'],'o Conferir vem fixo (Mesa afinada)');
  /* Botão fora do núcleo (`data-follows`) fica logo depois do que segue: Foto do celular depois do Anexar (#36). */
  for(const [i,el] of row.entries())if(el.follows)assert.equal(row[i-1]?.id,el.follows,`#${el.id} logo depois de #${el.follows}`);
  /* O cabeçalho segue a ordem do núcleo; a linha de contexto (o Vai junto) desceu para baixo da caixa. */
  const headOrder=listOf(headCore.headIds());
  assert.deepEqual(await page.locator('.chat-head > *, .chat-head-actions > *').evaluateAll(list=>list.filter(el=>el.id).map(el=>el.id)),headOrder.filter(id=>id!=='context-line'),'o cabeçalho fica com título, chat lateral, sessão nova e Mais opções');
- assert.equal(await page.locator('#composer > #composer-box + #context-line').count(),1,'o Vai junto vem logo abaixo da caixa (Mesa afinada)');
+ assert.equal(await page.locator('#composer > #composer-box + #composer-foot > #context-line + #model-indicator').count(),1,'o Vai junto e o indicador vêm logo abaixo da caixa (Campo)');
  assert.equal(await indicatorText(page),'DeepSeek V4.1 Flash Free · padrão','mostra o modelo e o esforço em uso (esforço em palavra curta)');
  assert.equal(await indicator.getAttribute('data-state'),'on','o estado de conexão está no indicador');
  assert.equal(await page.locator('#status-dot').count(),1,'um só ponto de estado');
@@ -74,7 +74,7 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.ok(look.logoRight<=look.textLeft+0.5,'o logo vem antes do texto');
  /* Regressão (ajustes pós-41): com Foto do celular na fileira, 1440×900 na coluna padrão
     ainda mostra o nome do modelo; o Conferir cede antes, virando só ícone. */
- const padrao=await page.evaluate(()=>{const r=document.querySelector('#composer-box .composer-actions'),t=document.querySelector('#model-indicator .mi-text'),c=document.querySelector('#check');return {fit:r.dataset.fit||'',textDisplay:getComputedStyle(t).display,text:t.textContent.trim(),checkAria:c.getAttribute('aria-label'),inMenu:c.closest('#attach-pop')?.id||''};});
+ const padrao=await page.evaluate(()=>{const r=document.querySelector('#composer-foot'),t=document.querySelector('#model-indicator .mi-text'),c=document.querySelector('#check');return {fit:r.dataset.fit||'',textDisplay:getComputedStyle(t).display,text:t.textContent.trim(),checkAria:c.getAttribute('aria-label'),inMenu:c.closest('#attach-pop')?.id||''};});
  assert.notEqual(padrao.textDisplay,'none','em 1440×900 o nome do modelo (.mi-text) aparece');
  assert.match(padrao.text,/^DeepSeek V4.1 Flash Free/,'em 1440×900 o .mi-text diz o modelo');
  assert.match(padrao.checkAria,/Conferir/,'o Conferir mantém o nome acessível completo');
@@ -184,17 +184,18 @@ await withArtifacts('model-indicator',async ctx=>{
   assert.equal(await page.evaluate(()=>{const el=document.querySelector('.chat-head');return el.scrollWidth-el.clientWidth<=1;}),true,`${tag}: nada vaza do cabeçalho`);
   const titleBox=await rect(page,'#session-title');
   assert.ok(titleBox.width>=96,`${tag}: sem o indicador, o título ganha a linha (${titleBox.width}px)`);
-  /* #42: o indicador na fileira — antes do Enviar, na mesma linha, nada vaza,
-     o ponto à vista e o nome do modelo inteiro (ou só o ícone, no último degrau). */
+  /* Campo: o indicador mora embaixo da caixa, à direita do Vai junto e na
+     mesma linha; nada vaza, o ponto à vista e o nome do modelo inteiro (ou só
+     o ícone, no último degrau). */
   const row=await page.evaluate(()=>{
-   const r=document.querySelector('#composer-box .composer-actions'),b=document.querySelector('#model-indicator'),send=document.querySelector('#send');
-   const model=b.querySelector('.mi-model'),dot=b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect(),ib=b.getBoundingClientRect(),sb=send.getBoundingClientRect();
-   return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,cut:model.offsetWidth>0&&model.scrollWidth>model.clientWidth+0.5,shown:getComputedStyle(b.querySelector('.mi-text')).display==='none'?'':model.textContent.trim(),dot:dot.width>0&&dot.height>0,before:ib.right<=sb.left+0.5,sameLine:Math.abs((ib.top+ib.bottom)/2-(sb.top+sb.bottom)/2)<=1,height:ib.height,label:b.getAttribute('aria-label')};
+   const r=document.querySelector('#composer-foot'),b=document.querySelector('#model-indicator'),line=document.querySelector('#context-line'),box=document.querySelector('#composer-box').getBoundingClientRect();
+   const model=b.querySelector('.mi-model'),dot=b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect(),ib=b.getBoundingClientRect(),lb=line.getBoundingClientRect();
+   return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,cut:model.offsetWidth>0&&model.scrollWidth>model.clientWidth+0.5,shown:getComputedStyle(b.querySelector('.mi-text')).display==='none'?'':model.textContent.trim(),dot:dot.width>0&&dot.height>0,before:ib.top>=box.bottom-0.5&&ib.left>=lb.right-0.5&&ib.right<=box.right+0.5,sameLine:Math.abs((ib.top+ib.bottom)/2-(lb.top+lb.bottom)/2)<=1,height:ib.height,label:b.getAttribute('aria-label')};
   });
   assert.ok(LADDER.includes(row.fit),`${tag}: degrau conhecido (${row.fit})`);
   assert.ok(row.overflow<=1,`${tag}: nada vaza da fileira (${row.overflow}px, degrau "${row.fit}")`);
-  assert.equal(row.before,true,`${tag}: o indicador fica à esquerda do Enviar`);
-  assert.equal(row.sameLine,true,`${tag}: indicador e Enviar na mesma linha`);
+  assert.equal(row.before,true,`${tag}: o indicador fica embaixo da caixa, à direita do Vai junto`);
+  assert.equal(row.sameLine,true,`${tag}: indicador e Vai junto na mesma linha`);
   assert.equal(row.dot,true,`${tag}: o logo (ou o ponto) continua à vista`);
   /* Contrato do `fitIndicator`: nos degraus "" e "compact" o nome cabe
      inteiro; em "model" ele pode ganhar reticências, mas nunca abaixo do piso
@@ -237,9 +238,9 @@ await withArtifacts('model-indicator',async ctx=>{
  await layoutStable(page,'#messages');
  const seen=[];
  for(const w of [720,560,420,360,320,280,240,210]){
-  await page.evaluate(px=>{const box=document.querySelector('#composer-box');box.style.width=`${px}px`;box.style.maxWidth='none';},w);
+  await page.evaluate(px=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')]){el.style.width=`${px}px`;el.style.maxWidth='none';}},w);
   await layoutStable(page,'#model-indicator');
-  const step=await page.evaluate(()=>{const r=document.querySelector('#composer-box .composer-actions'),b=document.querySelector('#model-indicator'),m=b.querySelector('.mi-model');return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,dot:b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect().width>0,cut:m.offsetWidth>0&&m.scrollWidth>m.clientWidth+0.5,room:m.clientWidth,floor:Number.parseFloat(getComputedStyle(b).getPropertyValue('--mi-model-floor'))||0,refsLabel:getComputedStyle(document.querySelector('#include-refs span')||document.body).display!=='none'};});
+  const step=await page.evaluate(()=>{const r=document.querySelector('#composer-foot'),b=document.querySelector('#model-indicator'),m=b.querySelector('.mi-model');return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,dot:b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect().width>0,cut:m.offsetWidth>0&&m.scrollWidth>m.clientWidth+0.5,room:m.clientWidth,floor:Number.parseFloat(getComputedStyle(b).getPropertyValue('--mi-model-floor'))||0,refsLabel:getComputedStyle(document.querySelector('#include-refs span')||document.body).display!=='none'};});
   seen.push({w,...step});
   assert.equal(step.dot,true,`caixa ${w}px: o logo (ou o ponto) continua à vista`);
   /* Reticências só no degrau "model" e acima do piso (`modelRoom`): sem a
@@ -253,10 +254,10 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(seen.at(-1).fit,'icon','caixa mínima: o modelo vira só o ícone');
  assert.ok(seen.some(x=>x.fit==='model'),'há um degrau só com o nome do modelo (o esforço cede antes)');
  for(const x of seen.filter(x=>x.fit!==''))assert.equal(x.refsLabel,false,`caixa ${x.w}px: Referências cedeu o rótulo antes do indicador`);
- await page.evaluate(()=>{const box=document.querySelector('#composer-box');box.style.width='240px';});
+ await page.evaluate(()=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')])el.style.width='240px';});
  await layoutStable(page,'#model-indicator');
  await reviewShot(page,out,'caixa-240-estreita.png');
- await page.evaluate(()=>{const box=document.querySelector('#composer-box');box.style.width='';box.style.maxWidth='';});
+ await page.evaluate(()=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')]){el.style.width='';el.style.maxWidth='';}});
  await layoutStable(page,'#model-indicator');
 
  /* ---- 900×650 com a calculadora expandida ---- */

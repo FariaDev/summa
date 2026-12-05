@@ -345,7 +345,8 @@ export function toggleContextDock(options={}){
 
 /* "Vai junto" (Mesa afinada, carbon-r3): a linha mora logo abaixo da caixa de
    mensagem, perto do Enviar, como o CONTEXT.md define. "Editar" abre o mesmo
-   painel Contexto, no alto da coluna. */
+   painel Contexto, no alto da coluna. No composer Campo o modelo fica na mesma
+   linha, à direita e fora da caixa (`#composer-foot`). */
 function buildLine(){
  const box=$('#composer-box');
  if(!box)return null;
@@ -356,7 +357,12 @@ function buildLine(){
  const summary=document.createElement('span');summary.id='context-summary';
  const edit=document.createElement('span');edit.className='goes-line-edit';
  line.append(lead,summary,edit);
- box.after(line);
+ const foot=document.createElement('div');
+ foot.id='composer-foot';foot.className='composer-foot';
+ foot.append(line);
+ const model=$('#model-indicator');
+ if(model)foot.append(model);
+ box.after(foot);
  return {line,summary,lead,edit};
 }
 

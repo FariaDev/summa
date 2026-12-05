@@ -98,7 +98,7 @@ export function measure(page){
    column:children(q('#references')),grid:box(q('#pdf-grid')),row:children(q('#pdf-grid')),slot:children(q('#support-body')),
    readers,sidechat:box(sidechat),sidechatHead:box(q('.sidechat-head')),sidechatTitle:rect(q('.sidechat-head-title')),
    sidechatLastIcon:rect(q('#sidechat-close svg')),sidechatScope:rect(q('#sidechat-scope')),sidechatBox:rect(q('#sidechat-box')),
-   chatHead:box(q('.chat-head')),chatScroll:q('#chat').scrollTop,tutorLabel:rect(q('.chat-head .session-title')),indicator:rect(q('#model-indicator')),indicatorRow:rect(q('#composer-box .composer-actions')),checkBtn:rect(q('#check')),sendBtn:rect(q('#send:not([hidden]),#stop:not([hidden])')),chatActions:rect(q('.chat-head-actions')),tutorLastIcon:rect(q('#chat-more svg')),
+   chatHead:box(q('.chat-head')),chatScroll:q('#chat').scrollTop,tutorLabel:rect(q('.chat-head .session-title')),indicator:rect(q('#model-indicator')),indicatorRow:rect(q('#composer-foot')),checkBtn:rect(q('#check')),sendBtn:rect(q('#send:not([hidden]),#stop:not([hidden])')),chatActions:rect(q('.chat-head-actions')),tutorLastIcon:rect(q('#chat-more svg')),
    prompt:rect(q('#prompt')),composer:box(q('#composer')),composerBox:rect(q('#composer-box')),navStart:rect(q('header .header-nav')),offscreen
   };
  });
@@ -195,14 +195,14 @@ export function assertLayout(m,label,{readers}={}){
  assertPad(label,'começo das matérias',m.navStart.left);
  if(m.tutorLabel)assertPad(label,'primeiro item do cabeçalho do tutor',m.tutorLabel.left-m.sidebar.left);
  if(m.tutorLastIcon)assertPad(label,'último ícone da barra do tutor',chatRight-m.tutorLastIcon.right);
- /* Indicador de modelo e esforço (#42): na fileira da caixa de mensagem, entre
-    o Conferir e o Enviar/Parar, sem vazar da fileira; o título da sessão
+ /* Indicador de modelo e esforço (composer Campo): embaixo da caixa, na linha
+    do Vai junto, sem passar da borda direita da caixa; o título da sessão
     continua com um pedaço clicável. */
  if(m.tutorLabel)assert.ok(m.tutorLabel.width>=40,`${label}: o título da sessão segue clicável (${m.tutorLabel.width}px)`);
- if(m.indicator&&m.indicatorRow&&m.sendBtn&&m.indicator.width>0){
-  if(m.checkBtn&&m.checkBtn.width>0)assert.ok(m.indicator.left>=m.checkBtn.right-.5,`${label}: o indicador começa depois do Conferir`);
-  assert.ok(m.indicator.right<=m.sendBtn.left+.5,`${label}: o indicador termina antes do Enviar (${m.indicator.right} > ${m.sendBtn.left})`);
-  assert.ok(m.indicator.top>=m.indicatorRow.top-.5&&m.indicator.bottom<=m.indicatorRow.bottom+.5,`${label}: o indicador fica na fileira da caixa`);
+ if(m.indicator&&m.indicatorRow&&m.composerBox&&m.indicator.width>0){
+  assert.ok(m.indicator.top>=m.composerBox.bottom-.5,`${label}: o indicador fica embaixo da caixa (${m.indicator.top} < ${m.composerBox.bottom})`);
+  assert.ok(m.indicator.right<=m.composerBox.right+.5,`${label}: o indicador não passa da borda da caixa (${m.indicator.right} > ${m.composerBox.right})`);
+  assert.ok(m.indicator.top>=m.indicatorRow.top-.5&&m.indicator.bottom<=m.indicatorRow.bottom+.5,`${label}: o indicador fica na linha do Vai junto`);
  }
  if(m.composer){
   /* O composer encosta na coluna de ponta a ponta: sem margem externa. */

@@ -444,10 +444,16 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 /* Mesa afinada (carbon-r3, composer Campo). O Conferir fixo ganha nome: é a
    ação que liga os dois apps (os outros fixos seguem só no ícone). E o "Vai
    junto" desce para logo abaixo da caixa, perto do Enviar: rótulo, o resumo
-   do que segue com a mensagem e "Editar", que abre o painel Contexto. */
+   do que segue com a mensagem e "Editar", que abre o painel Contexto. O
+   indicador de modelo mora na mesma linha (`#composer-foot`), fora da caixa;
+   o Vai junto guarda uns 15rem e, sem espaço, quem cede é o indicador. */
 .composer-actions #check[data-pinned="true"]{width:auto;padding:0 var(--space-2);gap:var(--space-1)}
 .composer-actions #check[data-pinned="true"]>.label-short{display:inline}
-#composer>#context-line{width:100%;max-width:100%;margin:var(--space-1) 0 0;padding:0 var(--space-1);gap:var(--space-2);font-size:var(--fs-sm)}
+#composer-foot{display:flex;align-items:center;gap:var(--space-2);min-width:0;margin:var(--space-1) 0 0}
+#composer-foot>#context-line{flex:1 1 auto;width:auto;min-width:min(calc(100% - 4rem),15rem);max-width:100%;margin:0;padding:0 var(--space-1);gap:var(--space-2);font-size:var(--fs-sm)}
+#composer-foot>.model-indicator{flex:0 1 auto;min-width:0;height:24px;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-sm);white-space:nowrap}
+#composer-foot>.model-indicator:hover{background:var(--hover)}
+#composer-foot[data-fit="icon"]>.model-indicator{flex:none}
 #context-line .goes-line-lead{flex:none;color:var(--muted)}
 #context-line #context-summary{flex:0 1 auto;color:var(--fg)}
 #context-line .goes-line-edit{flex:none;color:var(--accent-text)}
