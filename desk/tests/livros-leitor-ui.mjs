@@ -205,6 +205,24 @@ await withArtifacts('livros-leitor',async ctx=>{
  assert.deepEqual(lido().leuAte,{pagina:2,passo});
  await page.getByRole('button',{name:'Próxima página'}).click();
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
+ const larguraFolha=()=>page.locator('.livros-folha').evaluate(el=>el.getBoundingClientRect().width);
+ const estreita=await larguraFolha(),nitidez=await page.locator('.livros-folha canvas').evaluate(el=>el.width);
+ await page.getByRole('button',{name:'Mais opções do livro'}).click();
+ const ajustar=page.getByRole('button',{name:'Ajustar à largura'});
+ await expect(ajustar).toHaveAttribute('aria-pressed','false');
+ await ajustar.click();
+ // Larga = a largura toda da vista (até 1400px). Numa janela estreita a página
+ // já ocupava tudo (o Windows do CI tem 595px úteis), então não precisa crescer.
+ const util=await page.locator('.livros-vista').evaluate(el=>{const cs=getComputedStyle(el);return el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);});
+ await expect.poll(async()=>Math.abs(await larguraFolha()-Math.min(util,1400))).toBeLessThan(2);
+ assert.ok(await larguraFolha()>=estreita);
+ await expect(ajustar).toHaveAttribute('aria-pressed','true');
+ assert.ok(await page.locator('.livros-folha canvas').evaluate(el=>el.width)>nitidez,'a página larga é redesenhada em escala maior, sem borrar');
+ assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo),'redesenhar não esconde o que já foi lido');
+ await expect.poll(()=>lido().largura).toBe(true);
+ await shot(page,'07-ajustar-largura');
+ await fecharSemCancelar(page,'.livros-menu');
+ console.log('livros-leitor: Ajustar à largura alarga a página, redesenha nítido e persiste');
  await page.getByRole('button',{name:'Voltar à estante'}).click();
  const progresso=page.getByRole('progressbar',{name:'Progresso de leitura'});
  await expect.poll(()=>progresso.evaluate(el=>el.position)).toBeGreaterThan(0);
@@ -217,6 +235,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('.livros-leitor-cab .livros-numero')?.textContent==='p. 2 / 4');
  assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo));
  assert.equal(await page.locator('.livros-folha canvas').evaluate(el=>getComputedStyle(el).filter),'invert(1) hue-rotate(180deg)');
+ assert.equal(await page.locator('.livros-leitor').evaluate(el=>el.classList.contains('pagina-larga')),true,'Ajustar à largura volta ao reabrir');
  await shot(page,'06-retomada');
  await page.getByRole('switch',{name:'Leitura ativa'}).uncheck();
  assert.ok(await page.locator('.livros-velo').first().isHidden());
