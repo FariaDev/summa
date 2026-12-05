@@ -9,21 +9,19 @@
    vêm do núcleo (`core/studystats.bend`); aqui só se desenha.
 
    O host registra a evidência (`desk/src/study-data/statistics.cjs`) e expõe o
-   resumo por IPC; aqui só se desenha e se pede. Este módulo NÃO altera o
-   `index.html`/`style.css` globais e NÃO importa o estado global: o integrador
-   passa `initStudyStats({state: S, host: window.desk})` no `main.mjs`, e o
-   módulo cria o próprio botão e o próprio `<dialog>` acessível, com estilo
-   injetado no prefixo `.study-stats-*`.
+   resumo por IPC. Este módulo NÃO altera o `index.html`/`style.css` globais e
+   NÃO importa o estado global: o `main.mjs` passa `initStudyStats({state: S,
+   host: window.desk})`, e o módulo cria o próprio botão e o `<dialog>`
+   acessível, com estilo no prefixo `.study-stats-*`.
 
-   Contrato proposto para o `preload.cjs`/`main.cjs`:
+   Contrato com o `preload.cjs`/`main.cjs`:
      studyStatsSummary({period, start, end, courseId}) -> resumo de `statistics.summary`
      studyStatsControl({action, courseId}) -> estado do timer da sessão
      studyStatsEvent({kind})               -> ciclo de vida (freeze/suspend/show/hide)
      studyStatsReset({confirm: true})      -> reset consciente
 
-   Sem o IPC, o painel existe e explica o contrato em vez de quebrar — a
-   descoberta é o botão "Estatísticas" no canto, rotulado e acessível. Nenhuma
-   telemetria sai daqui; o resumo já é local por construção. */
+   Sem o IPC, o painel explica o contrato em vez de quebrar. Nenhuma telemetria
+   sai daqui; o resumo já é local por construção. */
 
 import statsCore from '../generated/studystats.core.js';
 import {t, text, formatNumber, LANGUAGE_EVENT} from '../ui-text.mjs';
@@ -44,10 +42,8 @@ const PERIODS = [
 
 /* As frases de `study-stats-text.mjs` leem o idioma atual a cada chamada. */
 const deps = {t, text, formatNumber};
-
 const STYLE_ID = 'study-stats-style';
 let panel = null;
-
 const host = () => panel?.host || window.desk || {};
 const missing = () => typeof host().studyStatsSummary !== 'function';
 

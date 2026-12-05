@@ -299,17 +299,13 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .message .plot-figure{margin:var(--space-3) 0;color:var(--fg)}
 .message .plot-figure svg{display:block;max-width:min(100%,720px);height:auto}
 .message :is(p,div,li,td,th,blockquote)>svg[viewBox]:not([class]){display:block;width:100%;max-width:min(100%,480px);height:auto;max-height:min(78vh,600px)}
-/* Teto de todo SVG do modelo (quarta contraprova, #seg-markup): o limite NÃO
-   depende de `viewBox` — `<svg width="20000">` sem ele (ou com dimensão
-   inválida, que não deriva `viewBox`) estourava a coluna em 20 mil px porque
-   nenhuma regra casava. Vale para o aninhado também (descendente, não só
-   filho direto); sem `display`/`width` forçados, para não esticar o honesto
-   pequeno nem o KaTeX. Ícone da interface tem `class` e fica de fora. */
+/* Teto de todo SVG do modelo (#seg-markup), com ou sem `viewBox`: `<svg
+   width="20000">` estourava a coluna. Vale para o aninhado; sem `display`/
+   `width` forçados, para não esticar o pequeno nem o KaTeX. Ícone tem `class`. */
 .message :is(p,div,li,td,th,blockquote) svg:not([class]){max-width:100%;max-height:min(78vh,600px)}
 .message .plot-warning{margin:var(--space-3) 0;padding:var(--space-2) var(--space-3);border-left:3px solid var(--warn);background:var(--code);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--muted)}
 .message .plot-warning>span{display:block}
 .message .plot-warning-got,.message .plot-warning-want{font-family:var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
-
 .message.quiz .quiz-card{border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--space-4) var(--space-5);background:var(--code)}
 .quiz-question{font-weight:600;margin-bottom:var(--space-1);color:var(--fg-strong)}
 .quiz-details{font-size:var(--fs-xs);color:var(--muted);margin-bottom:var(--space-3)}
@@ -477,7 +473,6 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 #activity{display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-sm);color:var(--muted);padding:0 var(--pad);min-height:18px;white-space:nowrap;overflow:hidden}
 #activity .activity-label{overflow:hidden;text-overflow:ellipsis}
 @keyframes pulse{50%{opacity:.35}}
-
 /* Busca da conversa (#122): barra logo abaixo do cabeçalho, com a medida do
    leitor. O destaque usa a CSS Custom Highlight API: nenhum nó de texto é
    trocado, então seleção, citação e leitor de tela seguem lendo a conversa. */
