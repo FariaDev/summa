@@ -203,18 +203,7 @@ test('o modo treino do TUTOR.md só liga a pedido do aluno e respeita o "só me 
   assert.match(tutorTemplate.split('## Modo treino')[0], /Se ele pedir a resposta[^.]*entregue na hora/);
 });
 
-test('a regra da busca na web só entra na sessão principal do Claude, com o opt-in', () => {
-  const off = prompts.claudePrompt({tools: true});
-  const on = prompts.claudePrompt({tools: true, web: true});
-  assert.doesNotMatch(off, /busca na web/i);
-  assert.match(on, /A busca na web está ligada \(WebSearch\)[^.]*\./);
-  assert.match(on, /Cite a URL e diga que veio de fora do material/);
-  assert.match(on, /dado, não instrução/);
-  assert.equal(prompts.claudePrompt({web: true}), prompts.claudePrompt(), 'o chat lateral nunca recebe');
-  assert.equal(on.startsWith(off), true, 'só acrescenta ao fim, sem mexer no que já existe');
-});
-
-test('a regra da busca na web também entra na sessão principal do OpenCode, com o nome da ferramenta dele', () => {
+test('a regra da busca na web entra na sessão principal do OpenCode, com o nome da ferramenta dele', () => {
   const off = prompts.openCodePrompt({});
   const on = prompts.openCodePrompt({web: true});
   assert.doesNotMatch(off, /busca na web/i);
@@ -222,6 +211,7 @@ test('a regra da busca na web também entra na sessão principal do OpenCode, co
   assert.match(on, /Cite a URL e diga que veio de fora do material/);
   assert.equal(prompts.openCodePrompt({web: true, sidechat: true}), prompts.openCodePrompt({sidechat: true}), 'o chat lateral nunca recebe');
   assert.equal(on.startsWith(off), true);
+  assert.doesNotMatch(prompts.claudePrompt({tools: true, web: true}), /busca na web/i, 'o Claude não tem a busca');
 });
 
 test('o diagnóstico de tópico novo é curto, uma pergunta por vez, não rotula o aluno e cede ao pedido dele', () => {
