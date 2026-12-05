@@ -54,11 +54,11 @@ export default {
   commands: {
     check: 'Conferir a página do Xournal++', caderno: 'Abrir o Caderno', ggb: 'Abrir o GeoGebra',
     calc1: 'Ir para Cálculo I', fis1: 'Ir para Física I', mini: 'Modo mini',
-    theme: 'Alternar tema claro e escuro', violet: 'Acento violeta', graphite: 'Acento grafite', reset: 'Nova conversa',
+    theme: 'Alternar tema claro e escuro', violet: 'Acento violeta', graphite: 'Acento grafite', reset: 'Nova sessão',
   },
   text: {
-    newChat: 'Nova conversa',
-    demoEnd: 'A demo acaba aqui. Na Summa, a conversa continua.',
+    newChat: 'Nova sessão',
+    demoEnd: 'A demo acaba aqui. Na Summa, a sessão continua.',
     worked: 'Trabalhou por 1s · 1 leitura',
     page: 'p. 1',
     freeAsk: '<p>Na demo eu só confiro a folha. Escreva no Xournal++ ao lado e aperte <b>Conferir</b>; na Summa, pergunte o que quiser.</p>',
@@ -73,7 +73,7 @@ export default {
   },
   picker: {
     policy: {zero: 'Não guarda nem treina', improve: 'Pode usar para treinar', trial: 'Só teste: não mande dados pessoais'},
-    effort: {default: 'Padrão do OpenCode', low: 'Baixo', medium: 'Médio', high: 'Alto'},
+    effort: {default: 'Automático', low: 'Baixo', medium: 'Médio', high: 'Alto'},
     recent: 'Recentes', favorites: 'Favoritos', defaultBadge: 'Padrão',
     favorite: 'Favoritar', unfavorite: 'Tirar dos favoritos', setDefault: 'Usar como padrão', unsetDefault: 'Desfazer padrão',
     none: (q) => `Nenhum modelo com “${q}”.`,

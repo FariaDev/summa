@@ -70,6 +70,8 @@
  <symbol id="i-star" viewBox="0 0 24 24"><path d="M11.53 2.3a.53.53 0 0 1 .95 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/></symbol>
  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+ <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+ <symbol id="i-plan" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
 </svg>
 
@@ -213,8 +215,10 @@
   <div class="feats">
    <button class="feat" data-go="ref"><svg class="icon"><use href="#i-book"/></svg><h3>{{features.readers}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.readersText}}</p></button>
    <button class="feat" data-go="check"><svg class="icon"><use href="#i-camera"/></svg><h3>{{features.check}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.checkText}}</p></button>
+   <div class="feat"><svg class="icon"><use href="#i-library"/></svg><h3>{{features.books}}</h3><p>{{features.booksText}}</p></div>
    <div class="feat"><svg class="icon"><use href="#i-file"/></svg><h3>{{features.pdfs}}</h3><p>{{features.pdfsText}}</p></div>
    <button class="feat" data-go="caderno"><svg class="icon"><use href="#i-notebook"/></svg><h3>{{features.notebook}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.notebookText}}</p></button>
+   <div class="feat"><svg class="icon"><use href="#i-plan"/></svg><h3>{{features.plan}}</h3><p>{{features.planText}}</p></div>
    <button class="feat" data-go="ggb"><svg class="icon"><use href="#i-chart"/></svg><h3>{{features.figures}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.figuresText}}</p></button>
    <button class="feat" data-go="mini"><svg class="icon"><use href="#i-pip"/></svg><h3>{{features.mini}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.miniText}}</p></button>
   </div>
