@@ -32,6 +32,7 @@ import * as statsText from './study-stats-text.mjs';
 import {ensureRangeValues, rangeMissing, rangeNotice} from './study-stats-range.mjs';
 import {renderChart} from './study-stats-chart.mjs';
 import {mountReview, paintReview} from './study-stats-review.mjs';
+import {attemptsSection, renderAttempts, relabelAttempts} from './study-stats-attempts.mjs';
 import {icon} from '../../icons.mjs';
 
 const PERIODS = [
@@ -201,6 +202,7 @@ function buildPanel() {
   const bars = el('div', {class: 'study-stats-chart', id: 'study-stats-chart', role: 'img'});
 
   const coursesTable = el('table', {class: 'study-stats-courses', id: 'study-stats-courses', 'aria-label': t('stats.coursesTable.aria')});
+  const attempts = attemptsSection();
 
   const review = mountReview();
   const usageText = el('p', {id: 'study-stats-usage-text'});
@@ -232,6 +234,7 @@ function buildPanel() {
       bars,
       coursesTable,
       review,
+      attempts,
       usage,
     ]),
     el('div', {class: 'study-stats-foot'}, [
@@ -250,7 +253,7 @@ function buildPanel() {
     text: t('study.stats'),
   });
 
-  return {review, toggle, dialog, closeButton, segment, title, privacy, usageTitle, usageLabel, period, course, range, rangeStart, rangeEnd, rangeStartText, rangeEndText, warning, headline, support, timer, sessionText, timerAction, sessionStop, bars, coursesTable, usageText, usage, reset};
+  return {review, toggle, dialog, closeButton, segment, title, privacy, usageTitle, usageLabel, period, course, range, rangeStart, rangeEnd, rangeStartText, rangeEndText, warning, headline, support, timer, sessionText, timerAction, sessionStop, bars, coursesTable, attempts, usageText, usage, reset};
 }
 
 export function initStudyStats(options = {}) {
@@ -410,6 +413,7 @@ function render(summary) {
   renderChart(panel.bars, series);
   renderCourses(summary.courses || []);
   paintReview(/** @type {any} */ (panel).review, summary.review);
+  renderAttempts(summary.attempts || []);
   renderUsage(usage);
   renderTimer(summary.timer || {});
   if (panel.period.value === 'custom') panel.warning.textContent = rangeNotice(summary, t);
@@ -430,6 +434,7 @@ function relabel() {
   panel.rangeEndText.textContent = t('stats.range.end');
   panel.course.setAttribute('aria-label', t('stats.course.aria'));
   panel.coursesTable.setAttribute('aria-label', t('stats.coursesTable.aria'));
+  relabelAttempts();
   panel.usageLabel.textContent = t('stats.usage.title');
   panel.sessionStop.textContent = t('stats.endSession');
   panel.reset.textContent = t('stats.erase');
@@ -448,20 +453,19 @@ function courseName(id) {
 }
 
 function renderCourses(courses) {
-  const head = el('thead', {}, [el('tr', {}, [
-    el('th', {scope: 'col', text: t('stats.table.course')}),
-    el('th', {scope: 'col', text: t('stats.table.time')}),
-    el('th', {scope: 'col', text: t('stats.table.sessions')}),
-    el('th', {scope: 'col', text: t('stats.table.prompts')}),
-  ])]);
+  const columns = ['course', 'time', 'sessions', 'prompts', 'attempts'];
+  const head = el('thead', {}, [el('tr', {}, columns.map((key) => el('th', {
+    scope: 'col', text: t(`stats.table.${key}`), ...(key === 'attempts' ? {title: t('stats.table.attemptsTitle')} : {}),
+  })))]);
   const rows = courses.length
     ? courses.map((course) => el('tr', {}, [
       el('td', {text: courseName(course.courseId)}),
       el('td', {text: text(String(course.secondsLabel || ''))}),
       el('td', {text: String(course.sessions || 0)}),
       el('td', {text: String(course.prompts || 0)}),
+      el('td', {text: String(course.attempts || 0)}),
     ]))
-    : [el('tr', {class: 'empty'}, [el('td', {colspan: '4', text: t('stats.table.empty')})])];
+    : [el('tr', {class: 'empty'}, [el('td', {colspan: '5', text: t('stats.table.empty')})])];
   panel.coursesTable.replaceChildren(head, el('tbody', {}, rows));
 }
 

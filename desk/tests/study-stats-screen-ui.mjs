@@ -56,6 +56,8 @@ await withArtifacts('study-stats-screen',async ctx=>{
   statistics.control(runtime,{action:'stop',at,courseId:'calc'});
  }
  statistics.recordPrompt(runtime,{id:'p1',at:now,accepted:true,courseId:'calc'});
+ /* Três tentativas do Conferir na mesma questão: a lista de exercícios aparece. */
+ for(const n of [1,2,3])statistics.recordPrompt(runtime,{id:`c${n}`,at:now,accepted:true,courseId:'calc',attempt:1,exercise:'Lista 3 · Questão 5'});
  statistics.recordUsage(runtime,{id:'u1',at:now,courseId:'calc',engine:'pi',input:{available:true,count:139400},output:{available:true,count:17000}});
  /* O Caderno no período (rodada 3 de revisão): cinco respostas nesta semana e uma antiga, fora dela. */
  const today=statistics.summary(runtime,{period:'7'}).today;

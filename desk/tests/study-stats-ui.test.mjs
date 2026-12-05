@@ -146,16 +146,17 @@ const summary = {
     {day: 20741, weekday: 'qui', minutes: 30, secondsLabel: '30 min'},
     {day: 20742, weekday: 'sex', minutes: 60, secondsLabel: '1 h'},
   ],
-  courses: [{courseId: 'A', seconds: 5400, sessions: 2, prompts: 3, secondsLabel: '1 h 30 min'}],
+  courses: [{courseId: 'A', seconds: 5400, sessions: 2, prompts: 3, attempts: 4, secondsLabel: '1 h 30 min'}],
+  attempts: [{courseId: 'A', exercise: 'Lista 3 · Q5', attempts: 3}],
   timer: {running: false, idle: false, startedAt: 0, seconds: 0, label: '0 min'},
 };
 
-function fakeHost() {
+function fakeHost(base = summary) {
   const calls = [];
   const host = {
     calls,
     timer: {running: false, idle: false, startedAt: 0, seconds: 0, label: '0 min'},
-    studyStatsSummary: async (payload) => { calls.push(['summary', payload]); return {...summary, timer: {...host.timer}}; },
+    studyStatsSummary: async (payload) => { calls.push(['summary', payload]); return {...base, timer: {...host.timer}}; },
     studyStatsControl: async (payload) => {
       calls.push(['control', payload]);
       if (payload.action === 'start' || payload.action === 'resume') host.timer = {running: true, idle: false, startedAt: 1000, seconds: 1800, label: '30 min'};
@@ -311,7 +312,7 @@ test('o gráfico tem uma barra por dia, valor acima e dia da semana abaixo', asy
   assert.ok(bars[2].getAttribute('style')?.includes('height:100%'), 'a barra do pico usa 100% da altura');
 });
 
-test('a tabela por matéria traz nome, tempo, sessões e perguntas', async () => {
+test('a tabela por matéria traz nome, tempo, blocos, perguntas e tentativas', async () => {
   const panel = await loadPanel({
     state: {appConfig: {courses: [{id: 'A', name: 'Cálculo'}]}},
     host: fakeHost(),

@@ -146,8 +146,8 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   statsReset:payload=>stats.reset(runtime(),{confirm:payload?.confirm===true}),
   beat:visible=>safe(()=>{const timer=followCourse(visible);if(!timer?.running)return;return stats.recordActivity(runtime(),{id:require('node:crypto').randomUUID(),courseId:timer.courseId,running:true,visible});}),
   lifecycle:kind=>safe(()=>stats.recordLifecycle(runtime(),{id:require('node:crypto').randomUUID(),kind})),
-  /** @param {{id: string, engine: string, model?: string}} prompt */
-  accepted:({id,engine,model})=>safe(()=>stats.recordPrompt(runtime(),{id,engine,model,courseId:scope().courseId,accepted:true})),
+  /** @param {{id: string, engine: string, model?: string, attempt?: number, exercise?: string}} prompt */
+  accepted:({id,engine,model,attempt,exercise})=>safe(()=>stats.recordPrompt(runtime(),{id,engine,model,attempt,exercise,courseId:scope().courseId,accepted:true})),
   usage:payload=>safe(()=>stats.recordUsage(runtime(),{...payload,courseId:scope().courseId})),
  };
 }
