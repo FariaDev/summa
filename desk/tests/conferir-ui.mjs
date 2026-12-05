@@ -52,8 +52,9 @@ await withArtifacts('conferir',async ctx=>{
  await statusOnline(page);
  await freezeMotion(page);
  const label=()=>page.locator('#check').evaluate(el=>el.querySelector('.label-full')?.textContent.trim()||el.innerText.trim());
- /* #90: o Conferir mora no menu Anexar; abrir antes de clicar. */
- const clickCheck=async()=>{await page.locator('#attach').click();await page.locator('#check').click();};
+ /* Mesa afinada: o Conferir vem fixo na fileira, com nome; se a pessoa o
+    desafixar, volta ao menu Anexar (#90) e abre-se o menu antes de clicar. */
+ const clickCheck=async()=>{if(await page.locator('#check').evaluate(el=>!el.closest('#attach-pop')))await page.locator('#check').click();else{await page.locator('#attach').click();await page.locator('#check').click();}};
  const attachments=()=>page.locator('#attachments .attachment').evaluateAll(els=>els.map(el=>el.querySelector('img')?.alt||el.textContent.trim()));
  const clearAttachments=async()=>{
   while(await page.locator('#attachments .attachment').count()){
@@ -243,7 +244,8 @@ await withArtifacts('conferir',async ctx=>{
   });
   assert.ok(row.over<=1,`${tag}: a fileira de ações não estoura (${row.over}px)`);
   assert.equal(row.overlap,false,`${tag}: os botões da fileira não se sobrepõem`);
-  assert.equal(await page.locator('#check').evaluate(el=>el.closest('#attach-pop')?.id),'attach-pop',`${tag}: #check mora no menu Anexar`);
+  assert.equal(await page.locator('#check').evaluate(el=>el.closest('.composer-actions')?.tagName),'DIV',`${tag}: #check vem fixo na fileira`);
+  assert.equal(await page.locator('#check .label-short').evaluate(el=>getComputedStyle(el).display!=='none'&&el.textContent.trim()),'Conferir',`${tag}: o Conferir fixo mostra o nome`);
   assert.match(await page.locator('#check').evaluate(el=>(el.getAttribute('aria-label')||el.innerText).trim()),/Conferir/,`${tag}: segue nomeado`);
   await reviewShot(page,out,`caixa-safari-${tag}.png`);
 

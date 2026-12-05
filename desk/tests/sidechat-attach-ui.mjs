@@ -71,11 +71,10 @@ await withArtifacts('sidechat-anexos',async ctx=>{
  assert.deepEqual(await popLook('#sidechat-attach-pop'),await popLook('#attach-pop'),'o menu do lateral tem o visual do menu do tutor');
  await page.keyboard.press('Escape');
  /* Sem captura possível (este ambiente) o Conferir fica desligado nos dois menus, com a mesma frase. */
- await page.locator('#attach').click();
- const mainCheck=await page.locator('#check').evaluate(el=>({disabled:el.disabled,text:el.innerText.trim().replace(/\s+/g,' ')}));
- await page.keyboard.press('Escape');
+ /* O Conferir do tutor vem fixo na fileira (Mesa afinada): compara o nome completo, não o curto. */
+ const mainCheck=await page.locator('#check').evaluate(el=>({disabled:el.disabled,text:(el.querySelector('.label-full')?.textContent||el.innerText).trim().replace(/\s+/g,' ')}));
  await page.locator('#sidechat-attach').click();
- const sideCheck=await page.locator('#sidechat-check').evaluate(el=>({disabled:el.disabled,text:el.innerText.trim().replace(/\s+/g,' ')}));
+ const sideCheck=await page.locator('#sidechat-check').evaluate(el=>({disabled:el.disabled,text:(el.querySelector('.label-full')?.textContent||el.innerText).trim().replace(/\s+/g,' ')}));
  assert.deepEqual(sideCheck,mainCheck,'o Conferir do lateral tem o rótulo e o estado do Conferir do tutor');
  await page.keyboard.press('ArrowDown');
  assert.equal(await page.evaluate(()=>document.activeElement?.id),mainCheck.disabled?'sidechat-attach-file':'sidechat-check','a seta percorre só o que está ligado, como no menu do tutor');
