@@ -1257,12 +1257,16 @@ await withArtifacts('atualizacao',async ctx=>{
  assert.equal(await page.locator('#component-rows [data-id="node"] .component-state').textContent(),'abaixo de 22.19 — o motor exige Node 22.19+','aviso de Node antigo vem do núcleo');
  assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-link').textContent(),'Abrir o site');
  assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-update').count(),0,'Xournal++ é só informativo (nunca ganha botão)');
- // o mesmo botão manual cobre o painel todo (Claude + Xournal sob demanda)
- await page.locator('#components-refresh').click();
- await page.waitForFunction(()=>document.querySelector('#about-update .update-text')?.textContent.includes('v9.9.9'),undefined,{timeout:8000});
+ // um ↻ só (rodada 3): o painel de componentes não tem botão próprio
+ assert.equal(await page.locator('#components-refresh').count(),0,'sem o segundo ↻ no painel de componentes');
  // sem versão nova a faixa diz "Atualizada." com a hora conferida e o ícone de verificar continua lá
  await app.evaluate(({ipcMain})=>{ipcMain.removeHandler('update-check');ipcMain.handle('update-check',async()=>({status:'current',version:'9.9.9',notes:'',url:'',current:'0.4.0',checkedAt:Date.now()}));});
- await page.locator('#components-refresh').click();
+ // com versão nova não há o que verificar na faixa: reabrir o Sobre confere de novo
+ await page.locator('#about-dialog .dialog-close').click();
+ await page.waitForFunction(()=>!document.querySelector('#about-dialog').open);
+ await page.locator('#settings-menu .nav-trigger').click();
+ await page.locator('#about').click();
+ await page.waitForSelector('#about-dialog[open]');
  await page.waitForFunction(()=>/^Atualizada\. Conferido hoje às \d{1,2}:\d{2}\.$/.test(document.querySelector('#about-update .update-text')?.textContent||''),undefined,{timeout:8000});
  assert.equal(await page.locator('#update-check').isVisible(),true,'mesmo na última o verificar atualizações fica');
  await page.locator('#about-dialog .dialog-close').click();

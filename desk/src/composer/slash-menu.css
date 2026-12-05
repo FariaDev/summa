@@ -1,4 +1,4 @@
-/* Menu de comandos slash; carrega também o ajuste de movimento reduzido e o #components-refresh, que vinham logo depois no style.css.
+/* Menu de comandos slash; carrega também o ajuste de movimento reduzido, que vinha logo depois no style.css.
    Saiu do style.css na #43 fase 2; o index.html liga os CSS na ordem original
    (style.css primeiro, com os tokens), então a cascata não mudou. */
 /* ---------- Menu de comandos slash (composer) ----------
@@ -21,4 +21,3 @@
 
 /* Sobre: linha do updater e painel "Componentes" (a árvore vem do Bend,
    core/dialogsview.bend; aqui só o arranjo visual). */
-#components-refresh{margin:0 0 var(--space-4)}
