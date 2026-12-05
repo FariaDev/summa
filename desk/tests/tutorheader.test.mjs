@@ -41,7 +41,7 @@ test('indicador: ligado mostra o modelo e o esforço em palavras curtas',()=>{
  assert.equal(label(true,'Tutor ligado','Claude Sonnet 4.5','medium'),'Sonnet 4.5 · médio');
  assert.equal(label(true,'Tutor ligado','Pi de teste','off'),'Pi de teste · desligado');
  assert.equal(label(true,'Tutor ligado','Opus','xhigh'),'Opus · muito alto');
- assert.equal(label(true,'Tutor ligado','Sonnet','default'),'Sonnet · padrão');
+ assert.equal(label(true,'Tutor ligado','Sonnet','default'),'Sonnet · automático');
 });
 
 test('indicador: só o modelo ou só o esforço aparece sem separador sobrando',()=>{
