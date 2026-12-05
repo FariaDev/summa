@@ -64,6 +64,12 @@ function onNotify(event){
  syncControls();
 }
 
+/** Lê e grava os avisos de fora das Configurações (a primeira abertura).
+ *  @returns {{sound: boolean, notify: boolean, focused: boolean}} */
+export function notifyPrefs(){return readSettings();}
+/** @param {{sound?: boolean, notify?: boolean}} next */
+export function setNotifyPrefs(next){writeSettings({...readSettings(),...next});syncControls();}
+
 function syncControls(){
  const group=$('#notify-mode');
  if(!group)return;
