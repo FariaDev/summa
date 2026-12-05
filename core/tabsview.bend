@@ -385,7 +385,7 @@ def settingsItem() -> V.ViewNode:
   menuItem("settings", M.msg("menu.settings"), "settings", "OpenSettings", Nil{})
 
 def releaseNotesItem() -> V.ViewNode:
-  menuItem("release-notes", M.msg("menu.releaseNotes"), "sparkles", "OpenReleaseNotes", Nil{})
+  menuItem("release-notes", M.msg("menu.releaseNotes"), "history", "OpenReleaseNotes", Nil{})
 
 def aboutItem() -> V.ViewNode:
   menuItem("about", M.msg("menu.about"), "help", "OpenAbout", Nil{})

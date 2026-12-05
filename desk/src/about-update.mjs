@@ -115,7 +115,9 @@ const aboutHandlers={
  OpenLink:e=>{const url=e.currentTarget?.dataset?.url;if(url)window.desk.openExternal(url).catch(err=>toast(err.message));},
  /* C1: abre o desk.log do runtime (o motivo de um rollback fica lá). */
  OpenLog:async()=>{try{await window.desk.openLog();}catch(err){toast(err.message);}},
- CheckUpdate:async()=>{if(isOffline()){paintOfflineUpdate();return;}renderAboutUpdate({$:'UpdateChecking'},aboutHandlers);await refreshMesaUpdate(true);},
+ /* Um ↻ só no Sobre (rodada 3 de revisão, 2026-12-04): havia dois iguais, um
+    na faixa e outro em "O que a Summa usa". O da faixa confere as duas coisas. */
+ CheckUpdate:async()=>{if(isOffline()){paintOfflineUpdate();return;}renderAboutUpdate({$:'UpdateChecking'},aboutHandlers);refreshInstallerSwitch();refreshComponents(true);await refreshMesaUpdate(true);},
  RefreshComponents:()=>refreshAbout(true),
  /* C1: aplicar desliga a ação; na falha o Sobre volta ao resultado real. */
  ApplyUpdate:async()=>{

@@ -281,7 +281,7 @@ function $maxChips() {
   return 3;
 }
 function $catalog() {
-  return { $: "Con", head: { $: "MentionTool", id: "geogebra", icon: "graph" }, tail: { $: "Con", head: { $: "MentionTool", id: "visualizar", icon: "board" }, tail: { $: "Con", head: { $: "MentionTool", id: "atividade", icon: "sparkles" }, tail: { $: "Con", head: { $: "MentionTool", id: "pdf", icon: "book" }, tail: { $: "Nil" } } } } };
+  return { $: "Con", head: { $: "MentionTool", id: "geogebra", icon: "graph" }, tail: { $: "Con", head: { $: "MentionTool", id: "visualizar", icon: "board" }, tail: { $: "Con", head: { $: "MentionTool", id: "atividade", icon: "pencil" }, tail: { $: "Con", head: { $: "MentionTool", id: "pdf", icon: "book" }, tail: { $: "Nil" } } } } };
 }
 function $toolAllowed(_tool_0, _geogebra_0) {
   const _id_0 = _tool_0["id"];

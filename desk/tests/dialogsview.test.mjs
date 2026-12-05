@@ -309,7 +309,7 @@ test('about: a linha de atualização vem do núcleo e liga os handlers', () => 
   assert.match(box.children[1].textContent, /uma vez por dia/);
   const verificar = box.children[2];
   assert.equal(verificar.attrs.get('id'), 'update-check');
-  assert.equal(verificar.attrs.get('aria-label'), 'Verificar atualizações agora', 'verificar é ícone com nome acessível');
+  assert.equal(verificar.attrs.get('aria-label'), 'Verificar de novo a Summa e o que ela usa', 'verificar é ícone com nome acessível');
   verificar.listeners.get('click')({});
   assert.deepEqual(cliques, ['check']);
 

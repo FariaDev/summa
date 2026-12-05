@@ -440,6 +440,8 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .work-step[data-detail=true] .step-toggle:hover{background:var(--hover)}
 .step-icon{display:inline-flex;color:var(--faint);padding-top:1px}
 .step-icon .icon{width:13px;height:13px}
+.step-icon .thinking-mark,.step-icon .thinking-mark svg{display:block;width:13px;height:13px}
+.step-icon .thinking-mark-base{fill:currentColor}
 .work-step[data-kind=error] .step-icon{color:var(--danger-text)}
 .step-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1)}
 .step-line{display:flex;align-items:baseline;gap:var(--space-3);min-width:0}

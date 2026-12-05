@@ -278,7 +278,7 @@ function $studytoolsview_actionKbd(_id_0, _label_0, _icon_0, _handler_0, _shortc
   return $view_viewEl("button", { $: "Con", head: $$view_attrType("button"), tail: { $: "Con", head: $$view_attrId(_id_0), tail: { $: "Con", head: $$view_attr("role", "menuitem"), tail: { $: "Con", head: $$view_attrData("icon", _icon_0), tail: { $: "Con", head: $$view_attr("aria-haspopup", "dialog"), tail: { $: "Con", head: $$view_attrOn("click", _handler_0), tail: { $: "Nil" } } } } } } }, { $: "Con", head: $$view_viewText(_label_0), tail: { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("menu-kbd"), tail: { $: "Con", head: $$view_attrData("shortcut", _shortcut_0), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } }, { $: "Nil" }), tail: { $: "Nil" } } });
 }
 function $studytoolsview_tools() {
-  return { $: "Con", head: $$studytoolsview_actionKbd("study-search-open", $$msg_msg("study.search"), "search", "OpenStudySearch", "study-search"), tail: { $: "Con", head: $$studytoolsview_action("study-review-today", $$msg_msg("study.reviewToday"), "rotateCw", "OpenReviewToday"), tail: { $: "Con", head: $$studytoolsview_action("study-notes-open", $$msg_msg("study.notes"), "textQuote", "OpenPdfNotes"), tail: { $: "Con", head: $$studytoolsview_action("study-stats-open", $$msg_msg("study.stats"), "graph", "OpenStudyStats"), tail: { $: "Con", head: $$studytoolsview_action("study-backup-open", $$msg_msg("study.backup"), "download", "OpenStudyBackup"), tail: { $: "Con", head: $$studytoolsview_action("study-share-open", $$msg_msg("study.share"), "upload", "OpenStudyShare"), tail: { $: "Con", head: $$studytoolsview_action("study-tutor-pdf", $$msg_msg("study.tutorPdf"), "sparkles", "OpenTutorPdf"), tail: { $: "Nil" } } } } } } } };
+  return { $: "Con", head: $$studytoolsview_actionKbd("study-search-open", $$msg_msg("study.search"), "search", "OpenStudySearch", "study-search"), tail: { $: "Con", head: $$studytoolsview_action("study-review-today", $$msg_msg("study.reviewToday"), "rotateCw", "OpenReviewToday"), tail: { $: "Con", head: $$studytoolsview_action("study-notes-open", $$msg_msg("study.notes"), "textQuote", "OpenPdfNotes"), tail: { $: "Con", head: $$studytoolsview_action("study-stats-open", $$msg_msg("study.stats"), "graph", "OpenStudyStats"), tail: { $: "Con", head: $$studytoolsview_action("study-backup-open", $$msg_msg("study.backup"), "download", "OpenStudyBackup"), tail: { $: "Con", head: $$studytoolsview_action("study-share-open", $$msg_msg("study.share"), "upload", "OpenStudyShare"), tail: { $: "Con", head: $$studytoolsview_action("study-tutor-pdf", $$msg_msg("study.tutorPdf"), "filePen", "OpenTutorPdf"), tail: { $: "Nil" } } } } } } } };
 }
 function $labelOr_if(_s_0, _fallback_0, _empty_0) {
   if (_empty_0) {
@@ -463,7 +463,7 @@ function $settingsItem() {
   return $menuItem("settings", $$msg_msg("menu.settings"), "settings", "OpenSettings", { $: "Nil" });
 }
 function $releaseNotesItem() {
-  return $menuItem("release-notes", $$msg_msg("menu.releaseNotes"), "sparkles", "OpenReleaseNotes", { $: "Nil" });
+  return $menuItem("release-notes", $$msg_msg("menu.releaseNotes"), "history", "OpenReleaseNotes", { $: "Nil" });
 }
 function $aboutItem() {
   return $menuItem("about", $$msg_msg("menu.about"), "help", "OpenAbout", { $: "Nil" });
