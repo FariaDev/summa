@@ -26,3 +26,4 @@ body.mini-mode #mini-head{
 @keyframes mini-in{from{opacity:0;transform:var(--from-zoom)}}
 body.mini-mode #sidebar{animation:mini-in var(--t-base) var(--ease-move)}
 @media (prefers-reduced-motion:reduce){body.mini-mode #sidebar{animation:none}}
+:root[data-motion=reduce] body.mini-mode #sidebar{animation:none}

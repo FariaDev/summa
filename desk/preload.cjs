@@ -1,5 +1,5 @@
 // @ts-check
-const {contextBridge,ipcRenderer,webUtils}=require('electron');
+const {contextBridge,ipcRenderer,webUtils,webFrame}=require('electron');
 const MAX_NOTIFY=200,MAX_KEYMAP=40,MAX_KEY=40,MAX_ACCEL=40;
 /* Mídia do histórico (#121): o renderer manda só o id opaco do marcador. */
 const HISTORY_MEDIA_ID=/^hm-[0-9a-f]{32}$/;
@@ -320,6 +320,8 @@ ipcRenderer.on('mesa-key',(_e,raw)=>{const init=normalizeInit(raw);if(init)dispa
 
 /* A API do renderer (`window.desk`). O tipo dela sai daqui para `types/desk-window.d.ts` (#43 fase 3). */
 const deskApi={
+ /* Tamanho da interface (Acessibilidade): zoom desta janela, só de 0,9 a 1,5. */
+ setUiScale:f=>{const n=Number(f);if(n>=0.9&&n<=1.5&&webFrame.getZoomFactor()!==n)webFrame.setZoomFactor(n);},
  backupStatus:()=>invoke('backup-status'),backupList:()=>invoke('backup-list'),backupPickFolder:()=>invoke('backup-pick-folder'),
  backupConfig:p=>invoke('backup-config',asPlain(p,'Configuração inválida.')),
  backupRun:p=>invoke('backup-run',p),backupVerify:id=>invoke('backup-verify',{snapshotId:id}),

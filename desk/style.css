@@ -190,6 +190,13 @@ body[data-first-run] #setup{
 :root[data-pdf-dark=soft]{--pdf-dark-filter:invert(.85) hue-rotate(180deg) brightness(.92);--pdf-dark-paper:#232323}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+/* Acessibilidade (src/settings/accessibility-preferences.mjs). Mais contraste:
+   o texto secundário e as bordas sobem um degrau na escala de cinzas (texto
+   secundário ≥ 7:1, borda ≥ 3:1 sobre a superfície). Sublinhar links: tudo o
+   que é link ou botão com cara de link fica sublinhado o tempo todo, não só no
+   hover. A redução de movimento escolhida fica em motion.css. */
+:root[data-contrast=more]{--muted:light-dark(#393939,#e0e0e0);--faint:light-dark(#474747,#d0d0d0);--border:light-dark(#8d8d8d,#7a7a7a);--border-strong:light-dark(#525252,#a8a8a8)}
+:root[data-underline-links] :is(a[href],.set-link,.guide-link,.component-link,.step-link,.setup-link,.cfg-conferir-back,.layout-presets-open){text-decoration:underline;text-underline-offset:.18em}
 :root[data-accent=violet]{--accent-fill:var(--acc-violet);--accent-text:var(--acc-violet-text);--accent-fg:#ffffff;--accent-paper:#8044ca;--trio-corpo:var(--trio-violet-corpo);--trio-claro:var(--trio-violet-claro);--trio-membro:var(--trio-violet-membro);--trio-sinal:var(--trio-violet-sinal);--trio-tinta:var(--trio-violet-tinta)}
 :root[data-accent=graphite]{--accent-fill:var(--acc-graphite);--accent-text:var(--acc-graphite-text);--accent-fg:light-dark(#ffffff,#161616);--accent-paper:#303030;--trio-corpo:var(--trio-graphite-corpo);--trio-claro:var(--trio-graphite-claro);--trio-membro:var(--trio-graphite-membro);--trio-sinal:var(--trio-graphite-sinal);--trio-tinta:var(--trio-graphite-tinta)}
 
