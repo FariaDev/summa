@@ -159,6 +159,8 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
 /* Sem internet (#142): o aviso é estado, não erro do tutor; fica legível mesmo
    no degrau "só ícone", porque é a única pista na caixa. */
 .model-indicator[data-offline] .mi-model{color:var(--warn-text)}
+/* O ponto acompanha o aviso: verde ao lado de "Sem internet" dizia o contrário. */
+.model-indicator[data-offline] #status-dot{background:var(--warn);animation:none}
 .composer-actions[data-fit="icon"] .model-indicator[data-offline] .mi-text{display:flex}
 .composer-actions[data-fit="icon"] .model-indicator[data-offline] :is(.mi-icon,.mi-caret){display:none}
 .composer-actions:is([data-fit="model"],[data-fit="icon"]) .model-indicator .mi-level{display:none}
