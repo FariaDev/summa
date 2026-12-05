@@ -47,7 +47,7 @@ await withArtifacts('opencode-motor',async ctx=>{
  await statusOnline(page,{timeout:60000});
  assert.equal(await currentEngine(page),'opencode');
  /* #58: o nível padrão da faixa diz o OpenCode, não o Claude. */
- await page.waitForFunction(()=>document.querySelector('#effort-strip [data-level="default"]')?.textContent==='Padrão do OpenCode',undefined,{timeout:15000});
+ await page.waitForFunction(()=>document.querySelector('#effort-strip [data-level="default"]')?.textContent==='Automático',undefined,{timeout:15000});
  const ledger=JSON.parse(fs.readFileSync(path.join(runtime,LEDGER_FILE),'utf8'));
  assert.ok(Number.isInteger(ledger.pid)&&processExists(ledger.pid),'o servidor vivo está no ledger');
  assert.ok(!JSON.stringify(ledger).toLowerCase().includes('password'),'o ledger não guarda senha');

@@ -107,7 +107,7 @@ function sectionTitle(section, id) {
   return title;
 }
 
-/** A linha "Padrão do OpenCode": o que vale sem escolha; não é escolhível (#57). @param {boolean} selected */
+/** A linha "Automático (o OpenCode escolhe)": o que vale sem escolha; "Padrão" fica só para o modelo das sessões novas; não é escolhível (#57). @param {boolean} selected */
 export function defaultRow(selected) {
   const row = baseRow('model-opt-default', t('opencode.model.default'));
   row.setAttribute('aria-disabled', 'true');
@@ -152,28 +152,14 @@ export function itemRow(item, context, at) {
     badge.textContent = t('modelPicker.default.badge');
     row.querySelector('.model-row-top')?.append(badge);
   }
+  /* Uma ação só na linha, a estrela (rodada 3 de revisão, 2026-12-04): o
+     marcador de "padrão" ao lado dela parecia um segundo favorito. Escolher o
+     modelo das sessões novas mora no rodapé (`model-picker-ui`), para o
+     modelo em uso, e o selo "Padrão" continua no nome. */
   const star = starOf(item.favorite, row.id);
   row.setAttribute('aria-describedby', star.id);
   row.append(star);
-  if (context.engine === 'opencode') row.append(defaultAction(isDefault, row.id));
   return row;
-}
-
-/* A ação discreta ao lado da estrela: liga/desliga o modelo padrão da sessão
-   nova. O id interno do modelo não muda; o esforço atual vai junto no estado. */
-/** @param {boolean} on @param {string} rowId */
-function defaultAction(on, rowId) {
-  const action = document.createElement('span');
-  action.className = 'model-row-default-action';
-  action.id = `${rowId}-default`;
-  action.setAttribute('role', 'button');
-  action.setAttribute('aria-pressed', String(on));
-  const label = t(on ? 'modelPicker.default.remove' : 'modelPicker.default.add', {shortcut: formatCombo('Mod+Shift+D')});
-  action.setAttribute('aria-label', label);
-  action.title = label;
-  action.dataset.default = on ? '1' : '';
-  action.innerHTML = icon('bookmark');
-  return action;
 }
 
 /** @param {string[]} parts */
@@ -209,13 +195,16 @@ function factsLine(item, notes) {
   return metaOf([...factTexts(item.facts), ...notes]);
 }
 
-/* O preço do catálogo é em dólar por milhão de tokens (entrada / saída). */
+/* O preço do catálogo é em dólar por milhão de tokens (entrada / saída). O
+   símbolo vai só na entrada e o ",00" cai (rodada 3 de revisão): "US$ 1,00/
+   US$ 5,00 por mi" era cortado no meio; "US$ 1/5 por mi" cabe. */
 const MONEY = new Map();
-/** @param {number} value */
-function money(value) {
+/** @param {number} value @param {boolean} symbol */
+function money(value, symbol) {
   const language = currentLanguage();
-  if (!MONEY.has(language)) MONEY.set(language, new Intl.NumberFormat(language, {style: 'currency', currency: 'USD', maximumFractionDigits: 2}));
-  return MONEY.get(language).format(value);
+  const key = `${language}:${symbol}`;
+  if (!MONEY.has(key)) MONEY.set(key, new Intl.NumberFormat(language, symbol ? {style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2} : {minimumFractionDigits: 0, maximumFractionDigits: 2}));
+  return MONEY.get(key).format(value);
 }
 
 /** @param {import('./model-picker.mjs').ModelFacts} facts @returns {string[]} */
@@ -227,7 +216,7 @@ function factTexts(facts) {
   }
   if (facts.vision) parts.push(t('modelPicker.meta.vision'));
   if (facts.reasoning) parts.push(t('modelPicker.meta.reasoning'));
-  if (facts.price) parts.push(t('modelPicker.meta.price', {input: money(facts.price.input), output: money(facts.price.output)}));
+  if (facts.price) parts.push(t('modelPicker.meta.price', {input: money(facts.price.input, true), output: money(facts.price.output, false)}));
   return parts;
 }
 

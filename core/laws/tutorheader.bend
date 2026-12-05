@@ -275,6 +275,15 @@ law tutor_indicador_texto_so_modelo:
          V.viewEl("span", [V.attrClass("mi-level")], Nil{})
        ])] : List<&2, V.ViewNode>}
 
+# O esforço "default" não aparece ao lado do modelo (rodada 3 de revisão): o
+# "· padrão" parecia falar do modelo. O rótulo acessível segue com o par.
+law tutor_indicador_texto_esforco_padrao:
+  {V.kidsOf(H.indicator(True{}, "Tutor ligado", "Grok 4 Fast", "default"))
+    == [V.viewEl("span", [V.attrClass("mi-text")], [
+         V.viewEl("span", [V.attrClass("mi-model")], [V.viewText("Grok 4 Fast")]),
+         V.viewEl("span", [V.attrClass("mi-level")], Nil{})
+       ])] : List<&2, V.ViewNode>}
+
 # Sem modelo o esforço ocupa a parte do modelo (nunca fica só o separador).
 law tutor_indicador_texto_so_esforco:
   {V.kidsOf(H.indicator(True{}, "Tutor ligado", "", "high"))

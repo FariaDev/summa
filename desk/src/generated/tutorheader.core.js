@@ -427,9 +427,11 @@ function $indicatorLevelPart_pick(_none_0, _level_0) {
   }
 }
 function $indicatorLevelPart(_model_0, _level_0) {
-  const _x_0 = $$String_is_empty($$modelWord(_model_0));
-  const _x_1 = $$String_is_empty(_level_0);
-  return $indicatorLevelPart_pick(_x_0 || _x_1, _level_0);
+  const _x_0 = $$String_is_empty(_level_0);
+  const _x_1 = $$String_eq(_level_0, "default");
+  const _x_2 = $$String_is_empty($$modelWord(_model_0));
+  const _x_3 = _x_0 || _x_1;
+  return $indicatorLevelPart_pick(_x_2 || _x_3, _level_0);
 }
 function $indicatorKids_pick(_live_0, _model_0, _levelKids_0, _status_0) {
   if (_live_0) {
