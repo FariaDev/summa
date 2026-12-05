@@ -89,13 +89,15 @@ export function renderEffortStrip({levels, value, label, title = '', lone = ''})
    frase diz por quê: falta escolher um modelo, ou o modelo não tem níveis. */
 /** @param {HTMLElement} box @param {string} text */
 function paintLone(box, text) {
-  let note = /** @type {HTMLElement | null} */ (box.parentElement?.querySelector('.effort-lone') || null);
+  box.hidden = !!text;
+  /* Os testes de unidade usam um DOM de mentira, sem `after`: lá só a faixa conta. */
+  if (typeof box.after !== 'function') return;
+  let note = /** @type {HTMLElement | null} */ (box.parentElement?.querySelector?.('.effort-lone') || null);
   if (!note && text) {
     note = document.createElement('span');
     note.className = 'effort-lone';
     box.after(note);
   }
-  box.hidden = !!text;
   if (note) { note.hidden = !text; note.textContent = text; }
 }
 
