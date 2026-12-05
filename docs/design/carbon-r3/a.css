@@ -1,0 +1,116 @@
+/* Direção A · Mesa afinada.
+   A identidade aprovada (Plex, STIX, cinzas neutros do Carbon, grafite e
+   violeta) fica. O que muda é a ordem da tela: matérias de um lado e abas da
+   mesa do outro, "Vai junto" colado no composer, Conferir com nome, leitor e
+   tutor com o mesmo cabeçalho de 44px. */
+
+:root{
+  --font-ui:"IBM Plex Sans",system-ui,sans-serif;
+  --font-chat:var(--font-ui);
+  --chat-size:15px;--chat-lh:24px;
+  --radius:4px;--radius-float:8px;
+  --head-h:44px;--bar-h:44px;
+  --tutor-w:clamp(340px,30vw,440px);
+  --page-gap:8px;
+
+  --bg:#ffffff;--surface:#ffffff;--side:#ffffff;--stage:#f4f4f4;
+  --field:#f4f4f4;--field-line:transparent;--chip-bg:#ebebeb;--user-bg:#f4f4f4;--hover:#e0e0e0;
+  --line:#e0e0e0;--line-strong:#8d8d8d;
+  --text:#161616;--text-2:#525252;--text-3:#6f6f6f;
+  --danger-text:#bd1c67;--danger-bg:#fff0f6;--success:#24a148;
+  --page-skeleton:#ffffff;--shimmer:rgba(0,0,0,.05);
+  --accent:#303030;--accent-text:#303030;--on-accent:#ffffff;
+  --accent-hover:color-mix(in oklab,var(--accent) 80%,#000);
+}
+:root[data-accent="violet"]{--accent:#8044ca;--accent-text:#8044ca}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#161616;--surface:#161616;--side:#161616;--stage:#262626;
+  --field:#262626;--chip-bg:#333333;--user-bg:#262626;--hover:#393939;
+  --line:#393939;--line-strong:#6f6f6f;
+  --text:#f4f4f4;--text-2:#c6c6c6;--text-3:#a8a8a8;
+  --danger-text:#e78eaa;--danger-bg:#3a1d2a;--success:#42be65;
+  --page-skeleton:#393939;--shimmer:rgba(255,255,255,.06);
+  --accent:#e6e6e6;--accent-text:#e6e6e6;--on-accent:#161616;
+  --accent-hover:color-mix(in oklab,var(--accent) 82%,#fff);
+}
+:root[data-theme="dark"][data-accent="violet"]{--accent:#8352c9;--accent-text:#b89cea;--on-accent:#ffffff}
+
+/* ---------- Barra do topo ---------- */
+.topbar{height:var(--bar-h);flex:none;display:flex;align-items:stretch;gap:var(--s-4);padding:0 var(--s-8);border-bottom:var(--stroke) solid var(--line);background:var(--bg);-webkit-app-region:drag}
+.topbar > *{-webkit-app-region:no-drag}
+:root[data-os="win"] .topbar{padding-right:0}
+.materias{display:flex;align-items:stretch;min-width:0;overflow:hidden;flex:0 1 auto}
+.tab{position:relative;padding:0 var(--s-12);white-space:nowrap;color:var(--text-2);font-weight:var(--w-medium)}
+.tab:hover{color:var(--text);background:var(--hover)}
+.tab[aria-selected="true"]{color:var(--text);font-weight:var(--w-semibold)}
+.tab[aria-selected="true"]::after{content:"";position:absolute;left:var(--s-12);right:var(--s-12);bottom:0;height:2px;background:var(--accent-text)}
+.materias .icon-btn{align-self:center}
+.abas{display:flex;align-items:center;gap:var(--s-2);margin-left:auto;padding-left:var(--s-16)}
+.aba{display:inline-flex;align-items:center;gap:var(--s-6);min-height:var(--target);padding:0 var(--s-8);border-radius:var(--radius);color:var(--text-2);white-space:nowrap}
+.aba:hover{background:var(--hover);color:var(--text)}
+.badge{font:var(--w-medium) var(--t-11)/16px var(--font-mono);padding:0 var(--s-4);border-radius:var(--radius);background:var(--chip-bg);color:var(--text-2)}
+.busca{align-self:center;display:inline-flex;align-items:center;gap:var(--s-8);min-height:var(--target);padding:0 var(--s-6) 0 var(--s-8);margin-left:var(--s-8);border-radius:var(--radius);background:var(--field);color:var(--text-3);width:200px}
+.busca kbd{margin-left:auto}
+.busca:hover{background:var(--hover)}
+.topbar > .icon-btn{align-self:center}
+
+/* ---------- Mesa ---------- */
+.mesa{flex:1;display:flex;min-height:0}
+.mesa .leitor{flex:1 1 0}
+.mesa .tutor{flex:0 0 var(--tutor-w)}
+
+/* ---------- Larguras ---------- */
+@media (max-width:1279px){
+  .aba-nome{display:none}
+  .aba{padding:0 var(--s-6)}
+  .busca{width:auto}
+  .busca span{display:none}
+}
+@media (max-width:1100px){
+  :root{--tutor-w:340px}
+  .busca kbd{display:none}
+  .doc-rotulo{display:none}
+}
+/* Meia tela (ao lado do Xournal++): o segundo leitor vira aba do primeiro. */
+@media (max-width:980px){
+  .mesa > .leitor + .sep + .leitor{display:none}
+  .mesa > .sep:first-of-type{display:none}
+  .doc-rotulo{display:inline}
+  .materias .tab:not([aria-selected="true"]):nth-child(n+3){display:none}
+}
+
+/* ---------- Composers novos (2026-12-04) ----------
+   O primeiro composer da A foi recusado ("meio paia"): caixa cinza, peças
+   cortadas no "Vai junto" e controles demais numa linha. As três opções
+   abaixo têm menos peças e texto em vez de etiquetas. */
+.cv{background:transparent;border:0;border-radius:0;margin:0}
+.cv .vj-label{color:var(--text-3)}
+.cv-junto{display:flex;align-items:center;gap:var(--s-8);font-size:var(--t-12);line-height:16px;color:var(--text-2);min-width:0}
+.cv-junto-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-junto .vj-edit{margin-left:0}
+.cv-conferir{display:inline-flex;align-items:center;gap:var(--s-6);min-height:var(--target);padding:0 var(--s-8);border-radius:var(--radius);color:var(--text);font-weight:var(--w-medium)}
+.cv-conferir:hover{background:var(--hover)}
+.cv textarea{padding:var(--s-8) var(--s-4);min-height:0}
+
+/* Linha */
+.cv-linha{border-top:var(--stroke) solid var(--line);padding:var(--s-8) var(--s-12) var(--s-8)}
+.cv-linha .composer-row{padding:0;margin:0 calc(var(--s-6) * -1)}
+.cv-linha textarea{min-height:calc(var(--chat-lh) * 3 + 16px)}
+
+/* Campo */
+.cv-campo{padding:var(--s-8) var(--s-12) var(--s-12);display:flex;flex-direction:column;gap:var(--s-6)}
+.cv-caixa{background:var(--surface);border:var(--stroke) solid var(--line-strong);border-radius:var(--radius)}
+.cv-caixa:focus-within{outline:var(--focus-w) solid var(--accent-text);outline-offset:-1px}
+.cv-campo textarea{padding:var(--s-8) var(--s-12);min-height:calc(var(--chat-lh) * 2 + 16px)}
+.cv-campo .composer-row{padding:0 var(--s-4) var(--s-4)}
+.cv-pe{display:flex;align-items:center;gap:var(--s-8);min-width:0}
+.cv-pe .cv-junto{flex:1}
+.cv-pe .modelo{margin-right:calc(var(--s-8) * -1)}
+
+/* Conferir em cima */
+.cv-topo{padding:var(--s-8) var(--s-12) var(--s-12);display:flex;flex-direction:column;gap:var(--s-8);border-top:var(--stroke) solid var(--line)}
+.cv-conferir-largo{justify-content:center;width:100%;min-height:40px;border:var(--stroke) solid var(--line-strong)}
+.cv-topo .cv-caixa{display:flex;align-items:flex-end;gap:var(--s-2);padding:var(--s-4)}
+.cv-topo textarea{flex:1;padding:var(--s-6) var(--s-8);min-height:var(--target);max-height:calc(var(--chat-lh) * 8)}
+.cv-topo .btn-enviar{margin-left:var(--s-2)}

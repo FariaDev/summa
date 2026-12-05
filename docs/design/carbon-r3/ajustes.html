@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR" data-accents="graphite:Grafite,violet:Violeta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summa · carbon-r3 · Ajustes</title>
+<script src="proto.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="mesa.css">
+<link rel="stylesheet" href="a.css">
+<link rel="stylesheet" href="telas.css">
+<script src="icons.js"></script>
+<script src="texto.js"></script>
+<script src="ajustes.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="os-frame">Summa<span class="x"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div>
+  <header class="topbar aj-top">
+    <span class="os-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <button type="button" class="voltar"><svg class="icon"><use href="#i-left"/></svg>Mesa</button>
+    <span class="titulo">Ajustes</span>
+    <span style="flex:1"></span>
+    <span class="os-caption" aria-hidden="true"><span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span><span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></span></span>
+  </header>
+  <div class="ajustes">
+    <nav class="aj-nav" aria-label="Seções dos Ajustes">
+      <label class="campo"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Buscar nos Ajustes</span><input type="search" placeholder="Buscar" style="all:unset;flex:1"></label>
+      <button type="button" class="sec" data-sec="materias">Matérias</button>
+      <button type="button" class="sec" data-sec="leitores">Leitores</button>
+      <button type="button" class="sec" data-sec="abas">Abas</button>
+      <button type="button" class="sec" data-sec="mesa">Recursos da mesa</button>
+      <button type="button" class="sec" data-sec="aparencia">Aparência e avisos</button>
+      <button type="button" class="sec" data-sec="pastas">Pastas e programas</button>
+    </nav>
+    <div class="aj-col">
+      <main class="aj-main"><div class="aj-sec" id="aj-sec"></div></main>
+      <footer class="aj-pe"><span class="nota" id="aj-nota"></span><button type="button" class="btn btn-secondary">Cancelar</button><button type="button" class="btn btn-primary">Salvar</button></footer>
+    </div>
+  </div>
+</div>
+</body>
+</html>
