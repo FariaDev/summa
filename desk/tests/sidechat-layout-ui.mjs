@@ -76,13 +76,18 @@ async function assertSameBox(page,label){
  await page.locator('#sidechat-prompt').fill('texto da casa');
  const pairs=[
   ['#composer','#sidechat-composer',['borderTopWidth','borderLeftWidth','borderTopLeftRadius','boxShadow','backgroundColor','paddingLeft']],
-  ['#composer-box','#sidechat-box',['borderTopWidth','borderTopLeftRadius','boxShadow','backgroundColor','paddingLeft']],
+  /* Composer Campo (#354): só a caixa do tutor tem moldura por enquanto; a do
+     lateral vem na fatia dele. Até lá a comparação da caixa fica na sombra, e
+     a diferença de moldura é conferida abaixo, explícita. */
+  ['#composer-box','#sidechat-box',['boxShadow']],
   ['#prompt','#sidechat-prompt',['borderTopWidth','fontSize','lineHeight','paddingLeft','backgroundColor']],
   ['#send','#sidechat-send',['height','backgroundColor','borderTopLeftRadius','fontSize','color']]
  ];
  for(const [tutor,lateral,props] of pairs)for(const prop of props){
   assert.equal(await style(page,lateral,prop),await style(page,tutor,prop),`${label}: ${lateral} ${prop} igual a ${tutor}`);
  }
+ assert.equal(await style(page,'#composer-box','borderTopWidth'),'1px',`${label}: a caixa do tutor tem a moldura Campo`);
+ assert.equal(await style(page,'#sidechat-box','borderTopWidth'),'0px',`${label}: a caixa do lateral ainda não tem moldura (fatia própria)`);
  await page.locator('#prompt').fill('');
  await page.locator('#sidechat-prompt').fill('');
 }
