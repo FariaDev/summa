@@ -20,6 +20,7 @@
  * @param {{cancelled: () => Error}} options `cancelled` cunha o erro do desfecho invalidado
  * @returns {{generation: number, interruptEchoes: number, capture: () => number, invalidate: () => void,
  *   throwIfStale: (generation: number) => void, noteInterrupt: () => void, forgetEchoes: () => void, consumeInterruptEcho: (status: unknown) => boolean,
+ *   resumeEchoes: number, onResume: (() => void)|null, noteResume: () => void, dropResume: () => void,
  *   settleExecution: (settle: (end: {isError?: boolean, cancelled?: boolean}) => void, status: unknown) => void}}
  * @example const guard = createTurnGuard({cancelled: () => failure('tutor.error.cancelled', {}, {notSent: true})});
  */
@@ -31,8 +32,15 @@ function createTurnGuard({cancelled}) {
     invalidate() { this.generation += 1; },
     throwIfStale(generation) { if (generation !== this.generation) throw cancelled(); },
     noteInterrupt() { this.interruptEchoes += 1; },
+    /* Interrupt com retomada (o "Enviar agora", `opencode-steer-now.cjs`): o
+       eco não fecha o turno, que segue com a resposta à mensagem nova. */
+    resumeEchoes: 0,
+    /* Quem pede a retomada diz o que fazer com o eco (ligar o vigia). */
+    onResume: null,
+    noteResume() { this.resumeEchoes += 1; },
+    dropResume() { if (this.resumeEchoes > 0) this.resumeEchoes -= 1; },
     /* Sem SSE o eco nunca chega: a dívida não pode engolir um `interrupted` futuro. */
-    forgetEchoes() { this.interruptEchoes = 0; },
+    forgetEchoes() { this.interruptEchoes = 0; this.resumeEchoes = 0; },
     consumeInterruptEcho(status) {
       if (status !== 'interrupted' || this.interruptEchoes <= 0) return false;
       /* Eco do interrupt que o `cancel()` já liquidou: o turno em voo (se há)
@@ -42,6 +50,11 @@ function createTurnGuard({cancelled}) {
     },
     /* O `execution` do SSE fecha o turno, menos o eco do interrupt já pago. */
     settleExecution(settle, status) {
+      if (status === 'interrupted' && this.resumeEchoes > 0) {
+        this.resumeEchoes -= 1;
+        this.onResume?.();
+        return;
+      }
       if (this.consumeInterruptEcho(status)) return;
       settle({isError: status === 'failed', cancelled: status === 'interrupted'});
     },
