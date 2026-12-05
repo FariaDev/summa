@@ -132,7 +132,7 @@ await withArtifacts('composer-box',async ctx=>{
    refsPop:!!document.querySelector('#refs-pop'),
    studyVisibleAtRest:(()=>{const el=document.querySelector('#study-context');const b=el.getBoundingClientRect();return b.width>0&&b.height>0;})(),
    summaryInBox:box.contains(document.querySelector('#context-summary')),
-   summaryBelowBox:document.querySelector('#composer-box')?.nextElementSibling?.id==='context-line',
+   summaryBelowBox:box.nextElementSibling?.id==='composer-foot'&&box.nextElementSibling.firstElementChild?.id==='context-line',
   };
  });
  assert.deepEqual(parts.kids,['mention-chips','piece-ask','attachments','composer-field','composer-actions'],'a caixa tem chips das ferramentas (#53), o chip da peça (#227), anexos, campo e fileira, nessa ordem; o contexto saiu para Mais opções (#123)');

@@ -1303,7 +1303,7 @@ await withArtifacts('fila-guardada',async ctx=>{
   const name=el=>el.id?`#${el.id}`:`.${el.className.split(' ')[0]}`;
   return {chat:[...document.querySelector('#composer').parentElement.children].filter(el=>['messages','tutor-state','activity','composer'].includes(el.id)).map(el=>`#${el.id}`),column:[...document.querySelector('#composer').children].filter(el=>!el.hidden&&el.tagName!=='INPUT'&&el.id!=='offline-live').map(name),box:[...document.querySelector('#composer-box').children].filter(el=>!el.hidden).map(name)};
  });
- assert.deepEqual(order.column.filter(id=>id!=='#context-line'),['#composer-grip','#composer-box'],'a alça e a caixa são as filhas visíveis da coluna');
+ assert.deepEqual(order.column.filter(id=>id!=='#context-line'),['#composer-grip','#composer-box','#composer-foot'],'a alça, a caixa e a linha de baixo (Vai junto e modelo) são as filhas visíveis da coluna');
  assert.ok(!order.column.includes('#context-line')||order.column.at(-1)==='#context-line','o Vai junto, quando aparece, vem logo depois da caixa (Mesa afinada)');
  assert.deepEqual(order.chat,['#messages','#tutor-state','#activity','#composer'],'o "onde parei" mora na coluna, entre as mensagens e a caixa');
  assert.deepEqual(order.box.slice(0,3),['.queue-strip','#attachments','#composer-field'],'fila, bandeja e campo moram dentro da caixa; o contexto saiu para Mais opções (#123)');

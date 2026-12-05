@@ -71,7 +71,7 @@ await withArtifacts('tutor-header',async ctx=>{
  for(const id of ['#session-title','#sidechat-toggle','#new-session','#chat-more'])parts[id]=await rect(page,id);
  /* #42: o indicador de modelo saiu do cabeçalho (mora na fileira da caixa de mensagem). */
  assert.equal(await page.locator('.chat-head #model-indicator').count(),0,'o indicador de modelo não está no cabeçalho');
- assert.equal(await page.locator('#composer-box .composer-actions #model-indicator').count(),1,'o indicador mora na fileira da caixa de mensagem');
+ assert.equal(await page.locator('#composer-foot > #model-indicator').count(),1,'o indicador mora embaixo da caixa, na linha do Vai junto (Campo)');
  assert.ok(parts['#session-title'].left<parts['#sidechat-toggle'].left&&parts['#sidechat-toggle'].left<parts['#new-session'].left&&parts['#new-session'].left<parts['#chat-more'].left,'título, chat lateral, sessão nova e mais opções, da esquerda para a direita');
  const contextBox=await rect(page,'#context-line');
  for(const [id,box] of Object.entries(parts))assert.ok(box.top>=head.top-0.5&&box.bottom<=head.bottom+0.5,`${id} fica dentro do cabeçalho`);

@@ -22,7 +22,7 @@ const LONG={provider:'openrouter',id:'deepseek/deepseek-v4.1-flash',full:'DeepSe
 /* Na página: o degrau atual e, para cada degrau mais folgado, se ele vazaria
    a fileira. O degrau certo é o primeiro que não vaza. */
 const ladderProbe=page=>page.evaluate(ladder=>{
- const row=document.querySelector('#composer-box .composer-actions'),button=document.querySelector('#model-indicator');
+ const row=document.querySelector('#composer-foot'),button=document.querySelector('#model-indicator');
  const model=button.querySelector('.mi-model'),text=button.querySelector('.mi-text');
  /* No degrau "" o nome vai inteiro (até o teto); no "model", até o piso. */
  const floor=Number.parseFloat(getComputedStyle(button).getPropertyValue('--mi-model-floor'))||0;
@@ -33,12 +33,12 @@ const ladderProbe=page=>page.evaluate(ladder=>{
  const overflows={};
  for(const step of ladder.slice(0,ladder.indexOf(fit))){row.dataset.fit=step;overflows[step]=row.scrollWidth>row.clientWidth+1||cramped(step);}
  row.dataset.fit=fit;
- const stop=document.querySelector('#stop:not([hidden])')||document.querySelector('#send');
+ const box=document.querySelector('#composer-box');
  return {
   fit,overflows,overflow:row.scrollWidth-row.clientWidth,
   shown:getComputedStyle(text).display==='none'?'':model.textContent.trim(),
   squeezed:cramped(fit),
-  gapToAction:stop.getBoundingClientRect().left-button.getBoundingClientRect().right,
+  gapToEdge:box.getBoundingClientRect().right-button.getBoundingClientRect().right,
   label:button.getAttribute('aria-label')||''
  };
 },LADDER);
@@ -63,7 +63,7 @@ const assertLadder=(step,tag)=>{
  assert.ok(step.overflow<=1,`${tag}: nada vaza da fileira (${step.overflow}px, degrau "${step.fit}")`);
  for(const [looser,spills] of Object.entries(step.overflows))assert.equal(spills,true,`${tag}: o degrau "${looser}" caberia, mas a fileira ficou em "${step.fit}"`);
  assert.equal(step.squeezed,false,`${tag}: o nome do modelo não é espremido além do que o degrau "${step.fit}" deixa (${step.shown})`);
- assert.ok(step.gapToAction>=0&&step.gapToAction<=8,`${tag}: o indicador fica colado no Enviar/Parar (${step.gapToAction}px)`);
+ assert.ok(step.gapToEdge>=-0.5&&step.gapToEdge<=8,`${tag}: o indicador fica na borda direita da caixa, embaixo do Enviar (${step.gapToEdge}px)`);
 };
 
 await withArtifacts('model-indicator-fit',async ctx=>{

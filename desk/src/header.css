@@ -117,13 +117,15 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
  display:flex;flex-direction:column;gap:var(--space-2);min-height:0;overflow:auto;
  padding:var(--space-2) var(--space-3) var(--space-3);border-top:1px solid var(--border);
 }
-/* Indicador de modelo e esforço (tickets #14 e #42): um botão na fileira da
-   caixa de mensagem, à esquerda do Enviar, com o ponto de conexão e o texto
+/* Indicador de modelo e esforço (tickets #14 e #42): um botão embaixo da
+   caixa de mensagem, à direita do Vai junto, com o ponto de conexão e o texto
    "modelo · esforço" (ou o estado do tutor). É fantasma como os vizinhos da
    fileira. Em caixa estreita a fileira cede em degraus (`data-fit` da
    fileira, decidido pelo `core/composerbox.bend#rowFit` sobre o que o host
    mediu): "model" tira também o esforço; "icon" deixa só o ícone e o ponto (o
-   nome acessível segue completo). O popover (`#model-pop`) abre para cima,
+   nome acessível segue completo). No composer Campo (carbon-r3) o indicador
+   mora embaixo da caixa, na linha do "Vai junto" (`.composer-foot`); a
+   fileira da caixa fica com anexar, cadernos, Conferir e Enviar. O popover (`#model-pop`) abre para cima,
    ancorado nele, e guarda o seletor de modelo e a faixa de esforço
    (`model-picker.css`). */
 /* Ajustes do indicador: ele encolhe (o nome do modelo ganha reticências) até
@@ -133,13 +135,13 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
    Enviar/Parar porque a margem automática do Parar no `composer.css` (mesma
    especificidade, vem depois) ganhava e soltava o indicador no meio da fileira
    durante a resposta. */
-.composer-actions .model-indicator{
+:is(.composer-actions,.composer-foot) .model-indicator{
  --mi-model-floor:72px;
  display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;margin-left:auto;
  padding:0 var(--space-2);text-align:left;color:var(--muted);
 }
-.composer-actions .model-indicator:hover{color:var(--fg)}
-#composer-box .composer-actions .model-indicator~:is(#send,#stop){margin-left:0}
+:is(.composer-actions,.composer-foot) .model-indicator:hover{color:var(--fg)}
+#composer-box :is(.composer-actions,.composer-foot) .model-indicator~:is(#send,#stop){margin-left:0}
 .model-indicator .icon{flex:none;color:var(--faint)}
 .model-indicator .mi-icon{display:none}
 .model-indicator .mi-icon .icon{color:inherit}
@@ -150,7 +152,7 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
 .model-indicator .mi-logo .icon{width:14px;height:14px}
 .model-indicator .mi-logo .provider-mono{width:16px;height:16px;border-radius:var(--r-sm);font-size:8px}
 .model-indicator .mi-caret .icon{width:12px;height:12px;color:var(--faint)}
-.composer-actions .model-indicator[aria-expanded="true"]{background:var(--selected);color:var(--fg-strong)}
+:is(.composer-actions,.composer-foot) .model-indicator[aria-expanded="true"]{background:var(--selected);color:var(--fg-strong)}
 /* O texto é uma linha de duas partes (#27): o nome do modelo e o "· esforço". */
 .model-indicator .mi-text{display:flex;min-width:0;height:18px;line-height:18px;overflow:hidden;white-space:nowrap}
 .model-indicator .mi-model{flex:0 1 auto;min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
@@ -161,13 +163,13 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
 .model-indicator[data-offline] .mi-model{color:var(--warn-text)}
 /* O ponto acompanha o aviso: verde ao lado de "Sem internet" dizia o contrário. */
 .model-indicator[data-offline] #status-dot{background:var(--warn);animation:none}
-.composer-actions[data-fit="icon"] .model-indicator[data-offline] .mi-text{display:flex}
-.composer-actions[data-fit="icon"] .model-indicator[data-offline] :is(.mi-icon,.mi-caret){display:none}
-.composer-actions:is([data-fit="model"],[data-fit="icon"]) .model-indicator .mi-level{display:none}
-.composer-actions[data-fit="icon"] .model-indicator :is(.mi-text,.mi-caret){display:none}
-.composer-actions[data-fit="icon"] .model-indicator .mi-icon{display:inline-flex}
-.composer-actions[data-fit="icon"] .model-indicator[data-logo] :is(.mi-icon,#status-dot){display:none}
-.composer-actions[data-fit="icon"] .model-indicator{flex:none;padding:0 var(--space-2)}
+.composer-foot[data-fit="icon"] .model-indicator[data-offline] .mi-text{display:flex}
+.composer-foot[data-fit="icon"] .model-indicator[data-offline] :is(.mi-icon,.mi-caret){display:none}
+.composer-foot:is([data-fit="model"],[data-fit="icon"]) .model-indicator .mi-level{display:none}
+.composer-foot[data-fit="icon"] .model-indicator .mi-text{display:none}
+.composer-foot[data-fit="icon"] .model-indicator .mi-icon{display:inline-flex}
+.composer-foot[data-fit="icon"] .model-indicator[data-logo] :is(.mi-icon,#status-dot){display:none}
+.composer-foot[data-fit="icon"] .model-indicator{flex:none;padding:0 var(--space-2)}
 /* O seletor de modelo e a faixa de esforço moram em `model-picker.css`. */
 .model-pop-note{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2)}
 .model-pop-note[hidden]{display:none}
