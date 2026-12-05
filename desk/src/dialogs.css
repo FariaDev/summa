@@ -147,6 +147,14 @@ kbd{
    Recortar, e a moldura escurece o que fica de fora. */
 #image-dialog .dialog-actions>.image-tools{display:flex;gap:var(--space-1);margin-right:auto}
 #image-dialog .image-tools .icon-btn[aria-pressed="true"]{background:var(--selected);color:var(--fg-strong)}
+/* Zoom (image-zoom.mjs): cabendo, a imagem convida ao clique; com zoom, a caixa rola e arrastar anda. */
+#image-dialog .image-frame img{cursor:zoom-in}
+#image-dialog[data-cropping] .image-frame img{cursor:auto}
+#image-dialog[data-zoom] .image-frame{width:100%;height:calc(92vh - 180px);aspect-ratio:auto;overflow:auto;cursor:grab;overscroll-behavior:contain}
+#image-dialog[data-zoom] .image-frame img{width:auto;height:auto;max-width:none;object-fit:initial;margin:0 auto;cursor:zoom-out;user-select:none;-webkit-user-drag:none}
+#image-dialog[data-zoom][data-panning] .image-frame,#image-dialog[data-zoom][data-panning] .image-frame img{cursor:grabbing}
+#image-dialog .dialog-actions>.image-zoom{min-width:64px;font-variant-numeric:tabular-nums}
+#image-dialog .dialog-actions>.image-zoom:first-child{margin-right:auto}
 #image-dialog[data-cropping] .dialog-actions>:not(.image-crop-bar){display:none}
 #image-dialog .image-crop-bar{display:flex;align-items:center;gap:var(--space-2);width:100%}
 #image-dialog .image-crop-hint{margin-right:auto;color:var(--muted);font-size:var(--fs-sm)}

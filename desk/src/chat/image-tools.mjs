@@ -1,6 +1,7 @@
 // @ts-check
 import {icon} from '../../icons.mjs';
 import {t} from '../ui-text.mjs';
+import {fitImage} from './image-zoom.mjs';
 
 /* Fileira de ajustes da prévia do anexo (image-edit.mjs faz a imagem):
    girar para cada lado, recortar, realçar a escrita e, depois de qualquer
@@ -98,6 +99,7 @@ export function mountImageTools(dialog,preview,{edit,facts}){
 
  function startCrop(){
   if(dialog.dataset.cropping!==undefined)return;
+  fitImage(dialog);
   dialog.dataset.cropping='';
   say('');
   /** @type {Rect} */
