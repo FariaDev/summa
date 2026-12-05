@@ -48,8 +48,16 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  let active = false, notes = false, opening = 0, reading = 0, selected = '', due = 0, openedCourse = '';
  /** @type {{rel:string,title:string,mtime:number}[]} */
  let entries = [];
- /** @type {{title:string,rel:string,content:string,displayPath:string}|null} */
+ /** @type {{title:string,rel:string,content:string,displayPath:string,mtime?:number}|null} */
  let documentNote = null;
+ /* Editar no Caderno (pedido do Lucas, 2026-12-04): o texto da nota vira um
+    campo de Markdown; Salvar regrava o arquivo (o host confere que ele não
+    mudou fora desde a leitura). O Obsidian continua a um clique. */
+ let editing = false, saving = false;
+ /** @type {HTMLTextAreaElement|null} */
+ let editor = null;
+ const dirty = () => editing && !!editor && editor.value !== documentNote?.content;
+ const leaveEdit = () => !dirty() || window.confirm(t('notebook.discardEdit'));
  search.type = 'search';
  reviewButton.append(labels[0], reviewCount);
  notesButton.append(labels[1], notesCount);
@@ -105,9 +113,11 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   const inScope = action => () => {
    if (active && notes && request.courseId === course() && note === documentNote) action();
   };
+  if (editing) { paintEditor(note, request); return; }
   const actions = node('div', 'notebook-note-actions');
   actions.append(
-   button('primary', t('notebook.obsidian'), () => api.openExternal({kind:'course-note', ...request}).catch(report)),
+   button('notebook-note-edit', t('notebook.edit'), inScope(() => { editing = true; paintReader(); })),
+   button('', t('notebook.obsidian'), () => api.openExternal({kind:'course-note', ...request}).catch(report)),
    button('', t('notebook.ask'), inScope(() => ask(t('notebook.askPrompt', {title:note.title, content:note.content})
     .slice(0, stateCore.maxDraftChars())))),
    button('', t('notebook.makeReview'), inScope(() => review(note))));
@@ -123,9 +133,60 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   void ensureMath().then(() => hydrateMathIn(body));
  }
 
+ /** @param {{title:string,rel:string,content:string,displayPath:string,mtime?:number}} note @param {{courseId:string,rel:string}} request */
+ function paintEditor(note, request) {
+  const field = /** @type {HTMLTextAreaElement} */ (node('textarea', 'notebook-note-editor'));
+  field.value = editor && editor.dataset.rel === note.rel ? editor.value : note.content;
+  field.dataset.rel = note.rel;
+  field.spellcheck = true;
+  field.setAttribute('aria-label', t('notebook.editLabel', {title:note.title}));
+  field.setAttribute('aria-describedby', 'notebook-note-edit-hint');
+  editor = field;
+  const hint = node('p', 'notebook-note-edit-hint', t('notebook.editHint'));
+  hint.id = 'notebook-note-edit-hint';
+  const save = button('primary', t('notebook.save'), () => void saveEdit(request));
+  const cancel = button('', t('common.cancel'), () => { if (leaveEdit()) stopEdit(); });
+  field.addEventListener('keydown', event => {
+   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void saveEdit(request); }
+   else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (leaveEdit()) stopEdit(); }
+  });
+  const actions = node('div', 'notebook-note-actions');
+  actions.append(save, cancel);
+  reader.append(actions, node('h3', 'notebook-note-title', note.title), field, hint);
+  field.focus();
+ }
+
+ function stopEdit() {
+  editing = false;
+  editor = null;
+  paintReader();
+  /** @type {HTMLElement|null} */ (reader.querySelector('.notebook-note-edit'))?.focus();
+ }
+
+ /** @param {{courseId:string,rel:string}} request */
+ async function saveEdit(request) {
+  const note = documentNote, content = editor?.value ?? '';
+  if (saving || !note || request.courseId !== course() || note !== documentNote) return;
+  if (content === note.content) { stopEdit(); return; }
+  saving = true;
+  try {
+   const saved = await api.courseNotesWrite({...request, content, mtime:note.mtime});
+   if (note !== documentNote) return;
+   documentNote = {...note, content, mtime:saved.mtime};
+   const row = entries.find(entry => entry.rel === note.rel);
+   if (row) row.mtime = saved.mtime;
+   entries.sort((a, b) => b.mtime - a.mtime || a.title.localeCompare(b.title));
+   paintRows();
+   stopEdit();
+  } catch (reason) { report(reason); }
+  finally { saving = false; }
+ }
+
  function report(reason) { error(String(reason?.message || reason)); }
 
  async function select(rel, focus = false) {
+  if (rel !== selected && !leaveEdit()) return;
+  if (rel !== selected) { editing = false; editor = null; }
   const id = ++reading, courseId = course();
   selected = rel;
   documentNote = null;

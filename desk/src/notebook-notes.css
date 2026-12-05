@@ -20,7 +20,8 @@
 .notebook-note-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .notebook-note-actions button{height:30px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;font-size:var(--fs-md)}
 .notebook-note-actions button:hover{background:var(--hover)}
-.notebook-note-actions .primary{background:var(--accent-fill);color:var(--accent-fg);font-weight:600}
+.notebook-note-actions .primary{background:var(--primary);color:var(--primary-fg);font-weight:600}
+.notebook-note-actions .primary:hover{background:var(--primary-hover)}
 .notebook-note-path,.note-status .note-open-notebook{height:auto;min-height:0;border:0;background:none;box-shadow:none;padding:0;text-align:left;text-decoration:underline;color:var(--accent-text)}
 .notebook-note-path{font-family:var(--mono);font-size:var(--fs-sm);color:var(--faint);text-decoration-style:dotted;overflow-wrap:anywhere}
 .note-status .note-open-notebook{margin-inline-start:6px;font-size:inherit}
@@ -31,6 +32,14 @@
 .notebook-note-markdown hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .notebook-note-markdown code{background:var(--stage);border-radius:var(--r-sm);padding:1px 4px}
 .notebook-note-markdown :is(pre,.katex-display){max-width:100%;overflow:auto}
+.notebook-note-editor{
+ /* Editar no Caderno: o campo ocupa a largura da leitura (68ch) e cresce com a coluna. */
+ width:100%;max-width:68ch;flex:1 1 auto;min-height:320px;padding:var(--space-4);resize:vertical;
+ border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);
+ font-size:var(--fs-md);line-height:1.6;
+}
+.notebook-note-editor:focus-visible{outline:none;border-color:var(--ring);box-shadow:var(--ring-shadow)}
+.notebook-note-edit-hint{margin:0;font-size:var(--fs-sm);color:var(--muted)}
 .notebook-notes-empty{display:none;grid-column:1/-1;align-self:center;justify-self:center;margin:var(--pad);color:var(--muted)}
 #notebook-notes.is-empty :is(.notebook-notes-list,.notebook-notes-reader){display:none}
 #notebook-notes.is-empty .notebook-notes-empty{display:block}

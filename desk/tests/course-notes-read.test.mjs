@@ -98,3 +98,36 @@ test('só expõe notas da matéria atual e usa o app padrão se Obsidian não ex
     ]);
   }
 });
+
+/* Editar no Caderno (2026-12-04): regrava só uma nota que já existe, com as
+   guardas da leitura, e recusa quando o arquivo mudou depois da leitura. */
+test('editar regrava a nota lida e recusa arquivo mudado, travessia e texto vazio', () => {
+  const {vault, root, dir} = noteFixture();
+  const read = notes.readCourseNote(root, 'Notas/Indução.md', vault);
+  assert.equal(typeof read.mtime, 'number');
+  const saved = notes.updateCourseNote(root, 'Notas/Indução.md', '# Indução\n\nBase e passo.', read.mtime);
+  assert.equal(fs.readFileSync(path.join(dir, 'Indução.md'), 'utf8'), '# Indução\n\nBase e passo.');
+  assert.equal(saved.rel, 'Notas/Indução.md');
+  assert.throws(() => notes.updateCourseNote(root, 'Notas/Indução.md', 'de novo', read.mtime), /err\.note\.changed|mudou/, 'a leitura antiga não sobrescreve');
+  const fresh = notes.readCourseNote(root, 'Notas/Indução.md', vault);
+  assert.equal(fresh.mtime, saved.mtime);
+  for (const rel of ['Notas/../externa.md', 'externa.md', 'Notas/nova.md']) {
+    assert.throws(() => notes.updateCourseNote(root, rel, 'x', fresh.mtime));
+  }
+  assert.throws(() => notes.updateCourseNote(root, 'Notas/Indução.md', '   ', fresh.mtime));
+  assert.equal(fs.existsSync(path.join(dir, 'nova.md')), false, 'editar não cria nota nova');
+  assert.deepEqual(fs.readdirSync(dir).filter(name => name.endsWith('.tmp')), [], 'sem temporário largado');
+});
+
+test('o host grava só na matéria atual e pelo caminho relativo', () => {
+  const {root, vault, dir} = noteFixture();
+  const fake = fakeDesktopForNotes('');
+  const trusted = {};
+  host.registerCourseNotesHost({...fake, current:() => ({courseId:'logica', root, vault}), allowSender:event => event === trusted, t:key => key});
+  const write = fake.routes.get('course-notes-write');
+  const {mtime} = fake.routes.get('course-notes-read')(trusted, {courseId:'logica', rel:'Notas/Indução.md'});
+  assert.throws(() => write({}, {courseId:'logica', rel:'Notas/Indução.md', content:'x', mtime}));
+  assert.throws(() => write(trusted, {courseId:'outra', rel:'Notas/Indução.md', content:'x', mtime}));
+  write(trusted, {courseId:'logica', rel:'Notas/Indução.md', content:'editada', mtime});
+  assert.equal(fs.readFileSync(path.join(dir, 'Indução.md'), 'utf8'), 'editada');
+});
