@@ -164,10 +164,11 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
  display:flex;align-items:center;justify-content:flex-end;gap:var(--space-1);margin-top:var(--space-1);
  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted);
 }
-/* A hora da resposta fica sempre à vista, à esquerda; as ações seguem à
-   direita, com o mesmo hover. Sem separador: copiar e citar somem fora do
-   hover mas guardam o lugar, e um "·" ficava pendurado diante do vão. */
-.message-time{margin-right:auto;font-variant-numeric:tabular-nums}
+/* Afinação: fora da última resposta, as ações saem do fluxo (sem linha vazia entre mensagens); a hora com o modelo só aparece no hover ou com foco. */
+#messages .message{position:relative}#messages .message:not([data-latest-answer]) .message-actions{position:absolute;inset-inline:0;margin-top:0;z-index:1;pointer-events:none}
+/* A hora fica à esquerda e as ações à direita, todas no hover (afinação). Sem
+   separador: um "·" ficava pendurado diante do vão. */
+.message-time{margin-right:auto;font-variant-numeric:tabular-nums;opacity:0;transition:opacity var(--t-fast) var(--ease-out)}.message:hover .message-time,.message:focus-within .message-time{opacity:1}
 .message-actions button{
  display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;
  border:0;background:transparent;box-shadow:none;color:var(--muted);
@@ -377,9 +378,9 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
    sem mudar texto, ícones nem comportamento. */
 /* O diário não é cartão (etapa 4): fio em cima e embaixo, sem fundo nem raio;
    aberto, cada leitura/ferramenta vira uma linha com nome, alvo e duração. */
-.work{margin:0 0 var(--space-4);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.work{margin:0 0 var(--space-4)}
 .work-head{display:flex;align-items:center;gap:var(--space-2);width:100%;padding:var(--space-1) var(--space-2);font-size:var(--fs-sm);color:var(--muted);text-align:left}
-.work .work-head{background:transparent}
+.work .work-head{background:transparent;border:0;padding-inline:0}
 .work-head:hover{background:var(--hover);color:var(--fg)}
 /* A4 (#133): no hover da cabeça de falha o --selected deixava o --danger-text
    a 4,60:1 no claro e 4,57:1 no escuro. A superfície mantém a margem de AA sem

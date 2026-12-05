@@ -107,8 +107,8 @@ await withArtifacts('tutor-chat-etapa4',async ctx=>{
  assert.match(head.work.title,/2 leituras/,'o cabeçalho conta as leituras de PDF');
  assert.equal(head.work.background,'rgba(0, 0, 0, 0)','o bloco não é cartão (sem fundo)');
  assert.equal(head.work.radius,'0px','o bloco não é cartão (sem raio)');
- assert.deepEqual(head.work.borderTop,['1px',head.palette.border],'fio de 1px em cima');
- assert.deepEqual(head.work.borderBottom,['1px',head.palette.border],'fio de 1px embaixo');
+ assert.equal(head.work.borderTop[0],'0px','sem fio em cima (afinação)');
+ assert.equal(head.work.borderBottom[0],'0px','sem fio embaixo (afinação)');
 
  await page.locator('article.work .work-head').click();
  await page.waitForFunction(()=>document.querySelector('article.work')?.dataset.expanded==='true');

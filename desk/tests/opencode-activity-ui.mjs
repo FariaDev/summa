@@ -41,8 +41,8 @@ await withArtifacts('opencode-activity',async ctx=>{
  assert.equal(listed[0].title,'Reta secante');
  assert.equal(await page.locator('.work-step[data-kind="tool"] .step-label').filter({hasText:/execute/}).count(),0,'a chamada não passa pela execute do Code Mode');
  await reviewShot(page,out,'opencode-quadro.png');
- /* Etapa 4: o diário deixou de ser cartão — fio em cima e embaixo, sem fundo
-    nem raio; o cabeçalho também é transparente (o hover é o único realce). */
+ /* Etapa 4: o diário deixou de ser cartão; na afinação perdeu também os fios:
+    sem fundo, raio nem borda; o cabeçalho também é transparente (o hover é o único realce). */
  const work=page.locator('#messages .work').last();
  await work.waitFor({timeout:30000});
  if(await work.getAttribute('data-expanded')!=='true') await work.locator('.work-head').click();
@@ -61,8 +61,8 @@ await withArtifacts('opencode-activity',async ctx=>{
   });
   assert.equal(look.work,'rgba(0, 0, 0, 0)',`${theme}: o diário não tem fundo de cartão`);
   assert.equal(look.radius,'0px',`${theme}: o diário não tem raio de cartão`);
-  assert.deepEqual(look.top,['1px','solid'],`${theme}: fio em cima`);
-  assert.deepEqual(look.bottom,['1px','solid'],`${theme}: fio embaixo`);
+  assert.deepEqual(look.top,['0px','none'],`${theme}: sem fio em cima (afinação)`);
+  assert.deepEqual(look.bottom,['0px','none'],`${theme}: sem fio embaixo (afinação)`);
   assert.equal(look.head,'rgba(0, 0, 0, 0)',`${theme}: o cabeçalho fica transparente fora do hover`);
   await page.screenshot({path:path.join('/tmp/mesa-so-opencode',`work-surface-${theme}.png`)});
  }
