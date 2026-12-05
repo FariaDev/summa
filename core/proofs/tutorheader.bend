@@ -22,6 +22,12 @@ def Laws.tutor_mais_ordem(endDay):
     case False{}:
       {==}
 
+def Laws.tutor_tela_inteira_id():
+  {==}
+
+def Laws.tutor_tela_inteira_marcavel():
+  {==}
+
 def Laws.tutor_contexto_gatilho_id():
   {==}
 
@@ -245,7 +251,7 @@ def Laws.tutor_indicador_desligado_texto():
 def Laws.tutor_cabecalho_controles():
   {==}
 
-def Laws.tutor_cabecalho_sete_controles():
+def Laws.tutor_cabecalho_cinco_controles():
   {==}
 
 def Laws.tutor_indicador_rotulo_desligado_sem_rotulo():

@@ -59,7 +59,7 @@ await withArtifacts('chat-full-scroll',async ctx=>{
  assert.ok(base.messages.width<base.innerWidth-300,'fora da tela inteira o scroller fica só na coluna do tutor');
 
  /* Tela inteira: o scroller vai até a borda da janela e o texto fica na coluna. */
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await waitFull(page,true);
  const full=await metrics(page);
  assert.ok(Math.abs(full.messages.right-full.innerWidth)<=2,`o scroller encosta na borda da janela (${full.messages.right} de ${full.innerWidth})`);
@@ -83,7 +83,7 @@ await withArtifacts('chat-full-scroll',async ctx=>{
  await pollUntil(()=>page.evaluate(()=>document.querySelector('#messages').scrollTop),top=>top<start-1,{what:'a roda sobre a margem rolar #messages'});
 
  /* De volta ao lado a lado: mesmos retângulos de antes, sem sobra do modo. */
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await waitFull(page,false);
  const back=await metrics(page);
  assert.equal(back.full,false);

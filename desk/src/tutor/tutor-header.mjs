@@ -193,6 +193,7 @@ function renderMenus(){
   ExportSession:()=>{closeTutorPops({restoreFocus:true});host.exportSession();},
   OpenEndDay:()=>{closeTutorPops({restoreFocus:true});host.openEndDay();},
   OpenContext:()=>{closeTutorPops();openContextDock({focusReturn:$('#chat-more'),focus:true});},
+  ToggleChatFull:()=>{closeTutorPops({restoreFocus:true});toggleChatFull();},
   ToggleTutor:()=>{closeTutorPops();host.toggleTutor();}
  };
  const morePop=$('#chat-more-pop');
@@ -200,10 +201,14 @@ function renderMenus(){
  if(morePop){
   renderChildren(morePop,core.moreItems(host.endDayEnabled()),handlers);
   iconize(morePop);
-  /* Modo mini (mini-mode.mjs): o item é da Mesa, fora do núcleo do menu; o clique fecha o menu e liga o modo. */
-  const mini=miniMenuItem();mini.addEventListener('click',()=>{closeTutorPops();toggleMiniMode();});morePop.append(mini);
+  /* Modo mini (mini-mode.mjs): o item é da Mesa, fora do núcleo do menu; o
+     clique fecha o menu e liga o modo. Fica logo depois da tela inteira. */
+  const mini=miniMenuItem();mini.addEventListener('click',()=>{closeTutorPops();toggleMiniMode();});
+  const full=morePop.querySelector('#chat-full');
+  if(full)full.after(mini);else morePop.append(mini);
  }
  syncMore();
+ syncChatFullButton();
 }
 
 /* O rótulo do recolher é fato vivo: espelha-se no menu a cada render, a cada
@@ -271,13 +276,16 @@ function syncIndicator(){
 }
 
 /* ---------- chat na tela inteira (#98) ---------- */
-/* O botão é a ação, não o estado: ao lado ele oferece a tela inteira, e na tela
-   inteira ele oferece o lado; o glifo acompanha. */
+/* Desde a rodada 4 é um item marcável do ⋯ (o topo ficou com três ícones):
+   marcado quando ligado, com o atalho no título. */
 function syncChatFullButton(){
- const button=$('#chat-full');if(!button)return;
- const full=isChatFull(),label=t(full?'header.chatSide':'header.chatFull');
- button.setAttribute('aria-pressed',String(full));button.title=label;button.setAttribute('aria-label',label);
- button.innerHTML=icon(full?'minimize':'maximize');
+ const item=$('#chat-full');if(!item)return;
+ const full=isChatFull();
+ item.setAttribute('aria-checked',String(full));
+ /* O atalho à direita do rótulo (o `::after` dos itens marcáveis lê o `data-state`). */
+ item.dataset.state=platformKeyText('⌘⇧E');
+ const glyph=item.querySelector('.icon');
+ if(glyph)glyph.outerHTML=icon(full?'minimize':'maximize');
 }
 
 /* ---------- chat lateral ---------- */
@@ -346,8 +354,6 @@ function wire(){
    event.preventDefault();if(!isOpen(pop))openPop(pop);focusFirst(pop);
   });
  }
- $('#chat-full').addEventListener('click',()=>toggleChatFull());
- $('#chat-mini').addEventListener('click',()=>toggleMiniMode());
  /* O lateral abre e fecha nos dois modos (#193): na tela inteira ele é o painel
     da borda direita; ao lado, a área de apoio. */
  $('#sidechat-toggle').addEventListener('click',()=>toggleSidechat());
@@ -388,7 +394,7 @@ function wire(){
 
 export function initTutorHeader(hostApi){
  host=hostApi;
- labelBtn($('#sidechat-toggle'),'messageSquare');labelBtn($('#chat-full'),'maximize');labelBtn($('#chat-mini'),'pictureInPicture2');
+ labelBtn($('#sidechat-toggle'),'messageSquare');
  labelBtn($('#new-session'),'plus');
  labelBtn($('#chat-more'),'more');
  /* A seta do título é do host (asset do ícone), fora do texto. */

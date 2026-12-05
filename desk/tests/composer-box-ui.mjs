@@ -495,12 +495,12 @@ await withArtifacts('composer-box',async ctx=>{
   await page.evaluate(()=>document.documentElement.style.removeProperty('--chat'));
 
   /* ---------- 9b. tela cheia: sem a reserva de 24px do escopo lateral ---------- */
-  await page.locator('#chat-full').click();
+  await page.locator('#chat-more').click();await page.locator('#chat-full').click();
   await page.waitForFunction(()=>document.body.classList.contains('chat-full'),undefined,{timeout:5000});
   await layoutStable(page,'#composer-box');
   const fullPad=await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#composer-box')).paddingTop));
   assert.equal(fullPad,0,`em tela cheia a caixa não reserva o escopo (${fullPad}px)`);
-  await page.locator('#chat-full').click();
+  await page.locator('#chat-more').click();await page.locator('#chat-full').click();
   await page.waitForFunction(()=>!document.body.classList.contains('chat-full'),undefined,{timeout:5000});
   await layoutStable(page,'#composer-box');
   const backPad=await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#composer-box')).paddingTop));
