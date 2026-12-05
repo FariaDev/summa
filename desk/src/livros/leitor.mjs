@@ -5,6 +5,7 @@ import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from '../pdf/pdfjs-loader.mjs';
 import {blocosPorPagina,pontoExibido,trilha} from './leitura-dados.mjs';
 import {montarPagina} from './leitura-pagina.mjs';
+import {montarTexto} from './leitura-texto.mjs';
 import {montarTutorLivro} from './tutor-view.mjs';
 import {localDoLivro} from './tutor-contexto.mjs';
 import {montarQuizSecao} from './secao-quiz-view.mjs';
@@ -60,9 +61,10 @@ function controles(){
  const sumario=no('div','livros-pop livros-sumario'),menu=no('div','livros-pop livros-menu');
  const inverter=texto('button','','livros.inverter');inverter.type='button';
  const largura=texto('button','livros-largura','livros.largura');largura.type='button';
+ const comoTexto=texto('button','livros-como-texto','livros.texto.modo');comoTexto.type='button';
  const blocos=texto('button','livros-ver-blocos','livros.blocos.abrir');
  const prova=texto('button','livros-prova-abrir','livros.prova.menu');prova.type='button';
- menu.append(prova,blocos,largura,inverter);
+ menu.append(prova,blocos,comoTexto,largura,inverter);
  for(const [gatilho,pop,nome] of [[titulo,sumario,'livros.sumario'],[mais,menu,'livros.opcoes']]){
   pop.hidden=true;pop.setAttribute('role','region');rotular(pop,nome);
   gatilho.setAttribute('aria-expanded','false');
@@ -76,7 +78,7 @@ function controles(){
  const perguntar=texto('button','livros-perguntar','livros.perguntar');perguntar.disabled=true;
  barra.append(revelar,faixa,contagem,perguntar);
  leitor.append(cab,vista,barra,sumario,menu);
- return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,menos,zoomMais:mais_,zoomValor,sumario,menu,prova,blocos,largura,inverter,vista,barra,revelar,faixa,contagem,perguntar};
+ return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,mais,menos,zoomMais:mais_,zoomValor,sumario,menu,prova,blocos,comoTexto,largura,inverter,vista,barra,revelar,faixa,contagem,perguntar};
 }
 
 /**
@@ -93,9 +95,10 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
  c.vista.focus();
  /** @type {import('pdfjs-dist').PDFDocumentLoadingTask|undefined} */
  let pdf;
- /** @type {ReturnType<typeof montarPagina>|undefined} */
+ /** @typedef {ReturnType<typeof montarPagina>|ReturnType<typeof montarTexto>} Folha */
+ /** @type {Folha|undefined} */
  let folha;
- /** @type {ReturnType<typeof montarPagina>|undefined} */
+ /** @type {Folha|undefined} */
  let carregando;
  let geracao=0;
  const fechar=()=>{
@@ -121,7 +124,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   }
   contar();
   const tutor=montarTutorLivro(layout,id,indice.titulo,signal);
-  let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter,larga=leitura.largura,zoom=leitura.zoom||1;
+  let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter,larga=leitura.largura,zoom=leitura.zoom||1,emTexto=leitura.texto===true;
   const quiz=montarQuizSecao({id,leitor:c.leitor,signal,atualizar:barra,
    avancar:()=>{quiz.fechar();c.vista.focus();revelar();},
    review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
@@ -163,7 +166,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   function salvar(){
    const ponto=pontoExibido(pagina,passo);
    if(passo>0)leuAte=core.avancar({$:'Ponto',...leuAte},{$:'Ponto',...ponto});
-   void window.desk.livrosSalvarLeitura(id,{...ponto,ativa,inverter:invertida,largura:larga,zoom}).catch(()=>{if(!signal.aborted)erro();});
+   void window.desk.livrosSalvarLeitura(id,{...ponto,ativa,inverter:invertida,largura:larga,zoom,texto:emTexto}).catch(()=>{if(!signal.aborted)erro();});
   }
   const atual=()=>secoes.findLastIndex(secao=>secao.pagina<=pagina);
   const nome=secao=>secao.titulo||t('livros.inicio');
@@ -195,7 +198,11 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    c.leitor.classList.toggle('leitura-livre',!ativa);
    c.leitor.classList.toggle('pagina-invertida',invertida);
    c.inverter.setAttribute('aria-pressed',String(invertida));
-   c.leitor.classList.toggle('pagina-larga',larga);
+   c.leitor.classList.toggle('pagina-larga',larga&&!emTexto);
+   c.leitor.classList.toggle('modo-texto',emTexto);
+   c.comoTexto.setAttribute('aria-pressed',String(emTexto));
+   c.largura.hidden=c.blocos.hidden=emTexto;
+   pintarTema();
    pintarZoom();
    c.largura.setAttribute('aria-pressed',String(larga));
    barra();
@@ -212,7 +219,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     const page=await doc.getPage(destino);
     if(signal.aborted||vez!==geracao)return;
     const inicial=destino<leuAte.pagina?totais[destino]:destino===leuAte.pagina?leuAte.passo:0;
-    const nova=carregando=montarPagina(page,paginas.get(destino)||[],inicial,revelar,tutor.exercicio,escala());
+    const nova=carregando=(emTexto?montarTexto:montarPagina)(page,paginas.get(destino)||[],inicial,revelar,tutor.exercicio,escala());
     await nova.render.promise;
     if(signal.aborted||vez!==geracao)return;
     pagina=destino;passo=inicial;folha=nova;
@@ -289,7 +296,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    void prova.abrir(secoes[atual()].capitulo,secao?.titulo||nome(secoes[atual()]));
   };
   c.blocos.onclick=()=>{
-   if(!folha||inspetor||c.vista.getAttribute('aria-busy')==='true')return;
+   if(!folha||!('posicionar' in folha)||inspetor||c.vista.getAttribute('aria-busy')==='true')return;
    pop(null);quiz.fechar();
    inspetor=montarInspetor({pagina,base:paginas.get(pagina)||[],folha,salvar:async ops=>{
     if(ops.length){
@@ -307,7 +314,8 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   };
   const tema=matchMedia('(prefers-color-scheme: dark)');
   function pintarTema(){
-   c.inverter.hidden=(document.documentElement.dataset.theme|| (tema.matches?'dark':'light'))!=='dark';
+   // No modo texto o tema já é o da Summa; Inverter só vale para a página.
+   c.inverter.hidden=emTexto||(document.documentElement.dataset.theme|| (tema.matches?'dark':'light'))!=='dark';
   }
   const observador=new MutationObserver(pintarTema);
   observador.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -323,6 +331,8 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
   // A página é redesenhada na nova escala: o texto miúdo de um artigo em duas colunas fica nítido.
   c.largura.onclick=()=>{larga=!larga;salvar();void navegar(pagina,false);};
+  /* Texto e página são vistas do mesmo índice: trocar mantém página, passo e zoom (no texto, o zoom é o tamanho da letra). */
+  c.comoTexto.onclick=()=>{emTexto=!emTexto;pintar();salvar();void navegar(pagina,false);};
   c.menos.onclick=()=>ampliar(passoDe(-1));c.zoomMais.onclick=()=>ampliar(passoDe(1));
   c.zoomValor.onclick=()=>ampliar(1);
   /* Pinça no trackpad (o Chromium manda como roda com Ctrl) e Ctrl+roda: zoom contínuo no ponteiro. */

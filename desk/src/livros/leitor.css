@@ -62,8 +62,38 @@
  :root:not([data-theme]) .pagina-invertida .livros-velo{background:var(--livros-velo-invertido)}
  :root:not([data-theme]) .pagina-invertida .livros-passo-atual{background:var(--accent-text)}
 }
+/* Modo texto (rodada 4, protótipo): a página vira texto corrido em STIX, na
+   largura de leitura e no tema da Summa; o zoom é o tamanho da letra. Figura e
+   fórmula são recortes da página (fórmula escura inverte, como a página). */
+.modo-texto .livros-vista{background:var(--surface)}
+.livros-texto{max-width:68ch;margin:0 auto;padding:8px 0 48px;font-family:var(--serif);font-size:calc(var(--fs-2xl) * var(--livros-zoom,1));line-height:1.6;color:var(--fg)}
+.livros-texto>*{position:relative;margin:0 0 0.9em;transition:opacity 160ms ease-out,filter 160ms ease-out}
+.livros-texto h2{margin:1.4em 0 0.6em;font-size:1.35em;font-weight:600;line-height:1.25}
+.livros-texto h2:first-child{margin-top:0}
+.livros-texto pre{padding:12px 14px;font-family:var(--font-mono);overflow-x:auto;border-radius:var(--r-md);background:var(--code);font-size:0.8em;line-height:1.5}
+.livros-texto-nota{padding-inline-start:14px;border-inline-start:2px solid var(--border);color:var(--muted);font-size:0.92em}
+.livros-texto-exercicio{padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-md)}
+.livros-texto figure{display:flex;justify-content:center}
+.livros-texto figure img{max-width:100%;height:auto}
+.livros-texto-formula img{width:auto;max-height:calc(5em * var(--livros-zoom,1))}
+.livros-texto-figura img{border-radius:var(--r-sm);outline:1px solid var(--border)}
+.livros-texto .livros-oculto{opacity:0.35;filter:blur(5px);cursor:pointer;user-select:none}
+/* Blocos seguidos do mesmo passo formam uma barra só. */
+.livros-texto-atual::before{content:"";position:absolute;inset:0 auto 0 -14px;width:3px;border-radius:var(--r-round);background:var(--accent-text)}
+.livros-texto-atual:has(+ .livros-texto-atual)::before{bottom:-0.9em}
+.leitura-livre .livros-texto .livros-oculto{opacity:1;filter:none;cursor:auto;user-select:auto}
+.leitura-livre .livros-texto-atual::before{display:none}
+.livros-texto-resolver{display:block;margin-top:8px;font-family:var(--font-sans);font-size:var(--fs-sm)}
+.livros-texto-vazio{color:var(--muted);font-style:italic}
+/* O branco do recorte some no fundo: escurecer no claro, clarear no escuro (invertido). */
+.livros-texto-formula img{mix-blend-mode:darken}
+:root[data-theme="dark"] .livros-texto-formula img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:lighten}
+@media(prefers-color-scheme:dark){
+ :root:not([data-theme]) .livros-texto-formula img{filter:invert(1) hue-rotate(180deg);mix-blend-mode:lighten}
+}
 @media(prefers-reduced-motion:reduce){
  .livros-velo.is-revealed{transition:none}
+ .livros-texto>*{transition:none}
 }
 .livros-leitura-layout{display:flex;flex:1;min-width:0;min-height:0}
 .livros-tutor{display:flex;flex-direction:column;flex:0 0 clamp(275px,32%,400px);min-width:0;background:var(--surface);border-inline-start:1px solid var(--border)}
