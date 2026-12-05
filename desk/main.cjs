@@ -1,5 +1,5 @@
 // @ts-check
-const {app,BrowserWindow,ipcMain,dialog,shell,Menu,screen,systemPreferences,nativeImage,nativeTheme,WebContentsView,Notification,powerMonitor,protocol,safeStorage,clipboard}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,shell,Menu,screen,systemPreferences,nativeImage,nativeTheme,WebContentsView,Notification,powerMonitor,protocol,safeStorage,clipboard,globalShortcut}=require('electron');const {createConferirGlobalShortcut,registerConferirGlobalHost}=require('./conferir-global-shortcut.cjs');
 const crypto=require('node:crypto');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
 const {rendererEntry,loadRenderer}=require('./renderer-entry.cjs');
@@ -719,6 +719,10 @@ const conferirHost=createConferirHost({
  },
 });
 conferirHost.register();
+// Atalho global do Conferir (conferir-global-shortcut.cjs): desligado por padrão, ligado em Ajustes; em teste o registro é de mentira (o CI não toma atalhos da máquina).
+const conferirGlobalShortcut=createConferirGlobalShortcut({globalShortcut:TEST_MODE?{register:()=>true,unregister:()=>{}}:globalShortcut,onTrigger:()=>{if(!win||win.isDestroyed())return;win.webContents.send('menu-check');if(win.isMinimized())win.restore();win.show();win.focus();}});
+const conferirGlobalHost=registerConferirGlobalHost({ipcMain,shortcut:conferirGlobalShortcut,saved:()=>state.conferirGlobal===true,save:value=>{state.conferirGlobal=value;persist();}});
+app.whenReady().then(()=>conferirGlobalHost.start());app.on('will-quit',()=>conferirGlobalShortcut.dispose());
 rounds.register();
 /* Foto do celular (#36): o servidor da rede local só sobe pelo popover (`phone-start`) e desliga ao fechá-lo, com 10 min sem uso ou ao fechar a Mesa.
    Em teste, LEARNING_DESK_PHONE_HOST força o endereço (127.0.0.1): o cliente HTTP do teste faz o papel do celular. */
