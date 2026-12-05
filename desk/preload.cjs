@@ -446,6 +446,7 @@ const deskApi={
  freeOpenPdf:()=>invoke('free-open-pdf'),
  livrosListar:()=>invoke('livros-listar'),
  livrosImportar:()=>invoke('livros-importar'),
+ livrosImportarArxiv:link=>invoke('livros-importar-arxiv',String(link??'').slice(0,500)),
  livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
  livrosAbrir:id=>invoke('livros-abrir',id),
  livrosSalvarLeitura:(id,leitura)=>invoke('livros-salvar-leitura',id,leitura),
