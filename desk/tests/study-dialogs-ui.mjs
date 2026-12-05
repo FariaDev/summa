@@ -319,10 +319,8 @@ test('anotações: filtro de página, editar mantém id e remover pede confirma�
     await page.click('#study-notes-open');
     await page.waitForSelector('#study-notes-dialog[open]');
     await page.waitForFunction(() => document.querySelectorAll('.study-note-card').length === 1);
-    /* Filtro pela página 2 (do item existente) e pela página 7 (vazia). */
-    await page.selectOption('#study-notes-page-filter', '2');
-    assert.equal(await page.evaluate(() => document.querySelectorAll('.study-note-card').length), 1);
-    await page.selectOption('#study-notes-page-filter', '');
+    /* Uma página só: o filtro não teria o que filtrar e sai da vista (rodada 4). */
+    assert.equal(await page.isVisible('#study-notes-page-filter'), false, 'filtro de uma opção fica escondido');
     await page.click('.study-note-edit');
     assert.equal(await page.inputValue('#study-note-note'), '<img src=x onerror="window.__xss=2">');
     assert.equal(await page.isVisible('#study-note-cancel-edit'), true, 'editar mostra o cancelar');
