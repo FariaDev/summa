@@ -141,6 +141,8 @@ main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54v
 .pdf-builder-edit .help-lead{margin:0 0 var(--space-5)}
 .pdf-builder-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--space-5)}
 .pdf-builder-pair label{margin-bottom:var(--space-5)}
+.pdf-builder-pair label[hidden]{display:none}
+.pdf-builder-pair:has(> label[hidden]){grid-template-columns:minmax(0,1fr)}
 .pdf-builder-pair :is(input,select){width:100%;min-width:0}
 .pdf-builder-text{flex:1 1 auto;min-height:130px;margin-bottom:var(--space-5)}
 .pdf-builder-text-head{display:flex;justify-content:space-between;gap:var(--space-3)}
