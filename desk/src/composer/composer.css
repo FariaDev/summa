@@ -486,3 +486,6 @@ body:not(.chat-full) #composer-box{margin-top:calc(var(--space-7) - var(--space-
 #context-line #context-summary{flex:0 1 auto;color:var(--fg)}
 #context-line .goes-line-edit{flex:none;color:var(--accent-text)}
 #context-line:hover .goes-line-edit{text-decoration:underline}
+/* "Vai junto" desligado em Recursos da mesa: a linha some;
+   o painel Contexto continua em Mais opções. */
+body.no-goes-line #composer>#context-line{display:none}

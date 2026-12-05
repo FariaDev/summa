@@ -133,6 +133,8 @@ function sanitizeState(value){
   composerPins:loadedComposerPins(source.composerPins),
   /* Acessibilidade: estado de interface; padrões = como a Summa já era. */
   a11y:normalizeAccessibility(source.a11y),
+  /* Linha "Vai junto" embaixo da caixa: ligada por padrão; desligar a esconde, o painel Contexto continua. */
+  composerAlong:source.composerAlong!==false,
   /* Novidades: a última versão cuja janela já abriu (`src/release-notes.mjs`). */
   releaseNotesSeen:asString(source.releaseNotesSeen).slice(0,24),
   courseStates:{}});

@@ -56,3 +56,9 @@ test('Mesa afinada: sem escolha gravada, o Conferir vem fixo; a lista vazia grav
   assert.deepEqual(loadedComposerPins(['attach-file']), ['attach-file']);
   assert.deepEqual(loadedComposerPins(null), []);
 });
+
+test('a linha "Vai junto" embaixo da caixa: ligada por padrão, desligada só quando gravada', () => {
+  assert.equal(sanitizeState({}).composerAlong, true);
+  assert.equal(sanitizeState({composerAlong: false}).composerAlong, false);
+  assert.equal(sanitizeState({composerAlong: 'no'}).composerAlong, true);
+});
