@@ -129,7 +129,8 @@ await block('rodada5-escopo-um',async ctx=>{
  for(const [width,height] of [[380,800],[420,1000],[420,650]]){
   await fitWindow(app,child,width,height,{content:true});
   await layoutStable(child,'#sidechat');
-  await assertOneLine(child,`${width}×${height} com um material`,{composerHeight:width===420&&height===650?161:null});
+  /* 161px até o composer Campo; a moldura da caixa soma 18px (borda e respiro). */
+  await assertOneLine(child,`${width}×${height} com um material`,{composerHeight:width===420&&height===650?179:null});
  }
 });
 

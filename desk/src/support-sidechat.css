@@ -144,3 +144,27 @@ body.dense #sidechat-composer{--composer-end:var(--space-3);padding-top:var(--sp
  .chat-pop{max-width:calc(100% - var(--space-5))}
  #sidechat-context-pop{max-width:100%;overflow-wrap:anywhere}
 }
+/* Mesa afinada: o chat lateral no composer Campo, como o do tutor. A caixa
+   ganha a moldura (borda, raio e fundo de --surface; o foco acende a moldura,
+   não o fio de cima), o escopo desce para logo abaixo dela, como o Vai junto,
+   e o Enviar vira a seta, com o nome no aria-label. */
+#sidechat-composer,#sidechat-composer:focus-within{border-top-color:transparent}
+#sidechat-box{
+ order:1;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);
+ padding:var(--space-3) var(--space-1) var(--space-1) var(--space-3);
+ outline:2px solid transparent;outline-offset:-1px;transition:outline-color var(--t-fast) var(--ease-out);
+}
+#sidechat-box:focus-within{outline-color:var(--ring)}
+#sidechat-box>#sidechat-prompt{padding-right:var(--space-2)}
+/* A caixa não cresce até o pé da coluna do tutor (lá embaixo fica a
+   calculadora): com o tutor ao lado, `composer-align.mjs` dá a altura da
+   caixa dele, e as duas caixas ficam do mesmo tamanho. O fio de cima continua
+   alinhado; a sobra fica abaixo do escopo. */
+#sidechat-box{flex:none;min-height:var(--tutor-box-h,auto)}
+#sidechat-composer>#sidechat-scope{order:2;margin-top:var(--space-1);padding:0}
+#sidechat-composer>:not(#sidechat-box,#sidechat-scope){order:3}
+#sidechat-box #sidechat-send{width:32px;padding:0;justify-content:center}
+#sidechat-box #sidechat-send>span{display:none}
+/* Vazio, o Enviar fica só a seta, como o do tutor (que só se pinta com
+   rascunho, `paintComposerSend`); o fundo cinza parecia um botão apertado. */
+#sidechat #sidechat-box #sidechat-send:disabled{background:transparent;border-color:transparent;color:var(--faint)}
