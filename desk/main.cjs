@@ -569,6 +569,7 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  persist();buildMenu();
  return initialData();
 }));
+require('./calculator-host.cjs').registerCalculatorHost({ipcMain,current:()=>config,save:next=>{if(persistConfig)writeConfigPreservingExtras(configFile,next);config=next;}});
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
 const rounds=require('./no-hints-host.cjs').createNoHintsHost({ipcMain,runtime,

@@ -2422,7 +2422,7 @@
   "settings.detectAuto": "detectar automaticamente",
   "settings.error.duplicate": "Já existe outra matéria com este nome.",
   "settings.error.folder": "Escolha a pasta dos PDFs desta matéria para salvar.",
-  "settings.features.calculator": "Calculadora",
+  "settings.features.calculator": "Calculadora no pé do tutor",
   "settings.features.conferir": "Conferir {app}",
   "settings.features.conferirGeneric": "Conferir o programa de escrita",
   "settings.features.deskName": "Nome da mesa",
@@ -3276,5 +3276,12 @@
   "plan.title": "Plano de estudo",
   "plan.trigger": "Plano",
   "plan.unlink": "desligar do PDF",
-  "plan.up": "Subir tarefa"
+  "plan.up": "Subir tarefa",
+  "palette.calc.collapse": "Recolher a calculadora",
+  "palette.calc.expand": "Expandir a calculadora",
+  "palette.calc.hide": "Esconder a calculadora",
+  "palette.calc.show": "Mostrar a calculadora",
+  "palette.calc.search": "calculadora conta",
+  "calc.hidden": "Calculadora escondida. Ela volta pelo ⌘K ou pelas Configurações.",
+  "calc.shown": "Calculadora de volta no pé do tutor."
 }
