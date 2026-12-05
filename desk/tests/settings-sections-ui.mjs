@@ -337,7 +337,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
     const hint=(await page.locator('#settings-hint').textContent()).trim();
     if(id==='avisos'){
      assert.doesNotMatch(hint,/depois de salvar/,`${label}: tema e acento valem na hora, o rodapé não contradiz (${hint})`);
-     assert.match(hint,/tudo nesta seção vale na hora/i,`${label}: o rodapé diz que a seção inteira vale na hora (${hint})`);
+     assert.match(hint,/mudanças desta seção valem na hora, sem Salvar/i,`${label}: o rodapé diz que a seção inteira vale na hora (${hint})`);
     }else if(id==='pastas'){
      assert.match(hint,/Os caminhos só valem depois de salvar/,`${label}: os caminhos seguem com o aviso de salvar (${hint})`);
      assert.match(hint,/O programa de escrita vale na hora/,`${label}: o programa de escrita vale na hora e o rodapé diz (${hint})`);
