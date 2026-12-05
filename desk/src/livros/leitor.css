@@ -4,6 +4,9 @@
 .livros-titulo-livro::after{content:"⌄";margin-inline-start:6px;color:var(--muted)}
 /* O interruptor redondo do design (DECISOES.md) vem do `.set-check`; aqui só o lugar no cabeçalho. */
 .livros-interruptor{margin-inline:8px;white-space:nowrap}
+.livros-zoom{display:flex;align-items:center;gap:2px;margin-inline-start:8px}
+.livros-zoom-valor{min-width:52px;padding-inline:4px;border:0;background:transparent;font-variant-numeric:tabular-nums;font-size:var(--fs-sm);color:var(--muted)}
+.livros-zoom-valor:disabled{opacity:1;cursor:default}
 .livros-numero,.livros-contagem{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--fs-sm)}
 .livros-vista{flex:1;min-height:0;overflow:auto;padding:24px 32px;background:var(--stage);scrollbar-width:thin;container-type:size}
 .livros-vista:focus{outline:0}
@@ -12,10 +15,11 @@
    altura da vista (100cqh menos os 48px de padding), sem passar a pedir rolagem.
    A razão largura/altura vem da página (leitura-pagina.mjs). O canvas continua na
    escala de render da #252: só o CSS estica, a memória não muda. */
-.livros-folha{position:relative;width:min(100%,max(620px,(100cqh - 48px) * var(--livros-razao,0.77)));margin:0 auto;outline:1px solid var(--border)}
+/* Zoom (rodada 4): a largura ajustada vezes --livros-zoom; acima de 100% a vista rola para os lados. */
+.livros-folha{position:relative;width:calc(min(100%,max(620px,(100cqh - 48px) * var(--livros-razao,0.77))) * var(--livros-zoom,1));margin:0 auto;outline:1px solid var(--border)}
 .livros-folha canvas{display:block;width:100%;height:auto}
 /* Ajustar à largura: para artigos em duas colunas, cujo corpo de 9–10 pt some na altura da tela. */
-.pagina-larga .livros-folha{width:min(100%,1400px)}
+.pagina-larga .livros-folha{width:calc(min(100%,1400px) * var(--livros-zoom,1))}
 .livros-velo{position:absolute;backdrop-filter:blur(5px);background:var(--livros-velo);cursor:pointer}
 .livros-velo.is-revealed{opacity:0;pointer-events:none;transition:opacity 160ms ease-out}
 .livros-passo-atual{position:absolute;z-index:1;width:3px;margin-left:-9px;border-radius:var(--r-round);background:var(--accent-paper);pointer-events:none}
