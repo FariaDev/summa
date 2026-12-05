@@ -28,18 +28,22 @@ export function renderChart(bars, series) {
   }
   const labelStep = buckets.length > 14 ? Math.ceil(buckets.length / 8) : 1;
   const showAllValues = buckets.length <= 14;
+  /* Tinta forte só quando um dia se destaca: empate no máximo deixa todas no
+     cinza (com sete barras iguais em preto, nada era pico). */
+  const lonePeak = buckets.filter((bucket) => (Number(bucket.minutes) || 0) === max).length === 1;
   for (let index = 0; index < buckets.length && total > 0; index += 1) {
     const bucket = buckets[index];
     const minutes = Number(bucket.minutes) || 0;
-    const peak = max > 0 && minutes === max;
+    const top = max > 0 && minutes === max;
+    const peak = top && lonePeak;
     const height = max > 0 && minutes > 0 ? Math.max(4, Math.round((minutes / max) * 100)) : 0;
     const duration = text(statsCore.durationLabel(wholeNat(bucket.seconds)));
     const bar = element('div', {
-      class: `study-stats-bar${minutes > 0 ? '' : ' empty'}`,
+      class: `study-stats-bar${minutes > 0 ? '' : ' empty'}${peak ? ' peak' : ''}`,
       style: minutes > 0 ? `height:${height}%` : null,
       title: chartTitle(mode, bucket, duration),
     });
-    const value = element('span', {class: 'study-stats-value', text: minutes > 0 && (showAllValues || peak) ? `${minutes}` : ''});
+    const value = element('span', {class: 'study-stats-value', text: minutes > 0 && (showAllValues || top) ? `${minutes}` : ''});
     const label = element('span', {class: 'study-stats-day', text: index % labelStep === 0 ? chartLabel(mode, bucket) : ''});
     bars.append(element('div', {class: 'study-stats-col'}, [value, bar, label]));
   }
