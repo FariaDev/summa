@@ -12,7 +12,9 @@
  display:flex;flex-direction:column;
  width:min(560px,calc(100vw - 32px));max-height:min(560px,76vh);overflow:hidden;
  background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-md);
- box-shadow:var(--shadow-pop),0 0 0 100vmax var(--scrim);padding:0;
+ box-shadow:var(--shadow-pop);padding:0;
+ /* O véu atrás do painel, como na busca de comandos: o contorno largo cobre a janela. */
+ outline:100vmax solid var(--scrim);
 }
 #conversations-pop[hidden]{display:none}
 .conv-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-bottom:var(--space-1)}
@@ -35,7 +37,7 @@
 }
 .conv-row[hidden]{display:none}
 .conv-row:hover,.conv-row.active{background:var(--hover)}
-.conv-row.active{box-shadow:inset 2px 0 0 var(--accent-paper)}
+.conv-row.active{border-left:2px solid var(--accent-paper);padding-left:calc(var(--space-3) - 2px)}
 .conv-line{display:flex;align-items:baseline;gap:var(--space-2);min-width:0}
 .conv-title{font-size:var(--fs-md);font-weight:600;color:var(--fg-strong);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .conv-tag{flex:none;padding:0 6px;border-radius:var(--r-sm);background:var(--selected);font-size:var(--fs-2xs);font-weight:600;line-height:16px;color:var(--muted)}
