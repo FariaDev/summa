@@ -319,8 +319,20 @@ test('a tabela por matéria traz nome, tempo, blocos, perguntas e tentativas', a
   });
   await panel.reload();
   const text = panel.coursesTable.textContent;
-  assert.match(text, /MatériaTempoBlocosPerguntas/);
-  assert.match(text, /Cálculo1 h 30 min23/);
+  assert.match(text, /MatériaTempoBlocosPerguntasTentativas/);
+  assert.match(text, /Cálculo1 h 30 min234/);
+});
+
+test('os exercícios com mais tentativas aparecem só quando há algum', async () => {
+  const panel = await loadPanel({state: {}, host: fakeHost()});
+  await panel.reload();
+  const section = panel.dialog.querySelector('#study-stats-attempts');
+  assert.equal(section.hidden, false);
+  assert.match(section.textContent, /Exercícios com mais tentativas/);
+  assert.match(section.textContent, /Lista 3 · Q53 tentativas/);
+  const empty = await loadPanel({state: {}, host: fakeHost({...summary, attempts: []})});
+  await empty.reload();
+  assert.equal(empty.dialog.querySelector('#study-stats-attempts').hidden, true);
 });
 
 test('a matéria filtrada aparece no seletor e no pedido', async () => {
