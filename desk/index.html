@@ -112,7 +112,8 @@
     <section id="chat">
       <!-- Cabeçalho do tutor (tickets #13, #14 e #42): uma linha de --bar. O
            título da sessão abre a lista da matéria; os três botões à direita
-           abrem o chat lateral, o menu de sessão nova e o de mais opções. O
+           abrem o chat lateral, o menu de sessão nova e o de mais opções (com
+           a tela inteira e o modo mini). O
            indicador de modelo e esforço mora na fileira da caixa de mensagem,
            à esquerda do Enviar. Menus e texto do indicador são do Bend
            (core/tutorheader.bend → src/tutor/tutor-header.mjs); #ctx-meter é nó vivo
@@ -123,8 +124,6 @@
           <button id="session-title" type="button" class="session-title" aria-haspopup="dialog" aria-expanded="false" aria-controls="conversations-pop" aria-label="Sessão: abrir a lista de sessões da matéria" title="Sessões da matéria" data-i18n-attr="aria-label=header.sessionOpenAria;title=header.sessionsTitle" data-session="" data-engine="opencode"><span class="session-title-text">Sessão</span></button>
           <div class="chat-head-actions">
             <button id="sidechat-toggle" type="button" class="icon-btn" aria-pressed="false" title="Abrir o chat lateral" aria-label="Chat lateral" data-i18n-attr="title=sidechat.toggle.open;aria-label=sidechat.toggle.aria"></button>
-            <button id="chat-full" type="button" class="icon-btn" aria-pressed="false" title="Chat na tela inteira" aria-label="Chat na tela inteira" data-i18n-attr="title=header.chatFull;aria-label=header.chatFull"></button>
-            <button id="chat-mini" type="button" class="icon-btn" title="Modo mini · sempre por cima" aria-label="Modo mini · sempre por cima" data-i18n-attr="title=header.chatMini;aria-label=header.chatMini"></button>
             <button id="new-session" type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="new-session-pop" title="Sessão nova" aria-label="Sessão nova" data-i18n-attr="title=header.newSession;aria-label=header.newSessionAria"></button>
             <button id="chat-more" type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-more-pop" title="Mais opções" aria-label="Mais opções do tutor" data-i18n-attr="title=header.moreTitle;aria-label=header.moreAria"></button>
           </div>

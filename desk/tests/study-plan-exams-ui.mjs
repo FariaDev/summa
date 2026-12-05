@@ -95,7 +95,7 @@ await withArtifacts('provas-plano', async ctx => {
  await notice().waitFor({state: 'hidden'});
  await page.clock.setFixedTime(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12));
  await page.locator('#context-dock-close').click();
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  assert.equal(await page.locator('body.chat-full').count(), 1);
  await openContext();
  await seen('P1 de Cálculo em 8 dias · 5 revisões vencidas');

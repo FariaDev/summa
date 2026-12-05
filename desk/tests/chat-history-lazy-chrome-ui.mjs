@@ -67,11 +67,11 @@ await withArtifacts('chat-history-lazy-chrome', async (ctx) => {
   });
 
   /* Tela cheia com cascas pendentes, e de volta. */
-  await page.locator('#chat-full').click();
+  await page.locator('#chat-more').click();await page.locator('#chat-full').click();
   await page.waitForFunction(() => document.body.classList.contains('chat-full'), undefined, {timeout: 5000});
   await layoutStable(page, '#chat');
   assert.ok((await shells()) > 100, 'a tela cheia não formata tudo');
-  await page.locator('#chat-full').click();
+  await page.locator('#chat-more').click();await page.locator('#chat-full').click();
   await page.waitForFunction(() => !document.body.classList.contains('chat-full'), undefined, {timeout: 5000});
 
   /* Atividade e figuras: o slot nasce na hora; a figura pinta ao chegar perto. */

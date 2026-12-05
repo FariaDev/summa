@@ -54,14 +54,14 @@ await withArtifacts('ggb-chat-fullscreen',async ctx=>{
  /* Tela inteira: a view nativa não pode continuar por cima do tutor, e o
     retângulo guardado não pode virar 1×1 (isso redimensionaria e recarregaria
     o applet). */
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await page.waitForFunction(()=>document.body.classList.contains('chat-full'));
  const covered=await pollUntil(()=>viewState(app,page),view=>!!view&&!view.visible,{timeout:5000,onTimeout:'return',what:'a view do GeoGebra sair de cima do tutor em tela inteira'});
  assert.equal(covered.visible,false,'a view nativa sai de cima do tutor em tela inteira');
  assert.ok(near(covered.bounds,before.bounds),`a view escondida guarda o retângulo de antes (${JSON.stringify(covered.bounds)} × ${JSON.stringify(before.bounds)})`);
 
  /* Volta: a view reaparece no lugar certo, com a mesma construção. */
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await page.waitForFunction(()=>!document.body.classList.contains('chat-full'));
  await viewSettles(app,page,'a view volta ao retângulo das referências');
  assert.deepEqual(await inApplet('window.ggbApplet.getAllObjectNames()'),'A','a construção continua no applet');

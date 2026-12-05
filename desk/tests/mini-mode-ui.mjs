@@ -55,15 +55,14 @@ await withArtifacts('mini-mode',async ctx=>{
  const inMini=()=>page.evaluate(()=>document.body.classList.contains('mini-mode'));
  const waitMini=value=>page.waitForFunction(want=>document.body.classList.contains('mini-mode')===want,value,{timeout:10000});
 
- /* ---- 1. Onde liga: o botão ao lado de "tela cheia", com a dica; o ⋯; a paleta ---- */
- const button=page.locator('#chat-mini');
- assert.equal(await button.isVisible(),true,'o botão mora no cabeçalho do tutor');
- assert.equal(await button.getAttribute('title'),'Modo mini · sempre por cima');
- assert.equal(await button.locator('svg.icon').count(),1,'ícone do conjunto (Lucide picture-in-picture-2)');
- assert.equal(await page.locator('#chat-full + #chat-mini').count(),1,'ao lado de "tela cheia"');
+ /* ---- 1. Onde liga: o ⋯ do tutor (logo depois de "tela inteira"; desde a
+    rodada 4 o topo não tem mais o botão) e a paleta ---- */
+ assert.equal(await page.locator('#chat-mini').count(),0,'o topo do tutor não tem mais o botão do mini');
  assert.equal(await page.locator('#mini-head').isVisible(),false,'o cabeçalho mini não aparece fora do modo');
  await page.locator('#chat-more').click();
  assert.equal(await page.locator('#chat-more-pop #chat-mini-menu').isVisible(),true,'o ⋯ do tutor tem o item');
+ assert.equal(await page.locator('#chat-full + #chat-mini-menu').count(),1,'logo depois de "tela inteira"');
+ assert.equal(await page.locator('#chat-mini-menu svg.icon').count(),1,'ícone do conjunto (Lucide picture-in-picture-2)');
  assert.match(await page.locator('#chat-mini-menu').innerText(),/Modo mini/);
  await page.keyboard.press('Escape');
  await page.keyboard.press('ControlOrMeta+k');

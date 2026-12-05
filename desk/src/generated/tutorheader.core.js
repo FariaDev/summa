@@ -272,7 +272,7 @@ function $view_viewMapTextI(_xs_0) {
   return $view_viewMapTextI_go(_xs_0, 0);
 }
 function $headIds() {
-  return { $: "Con", head: "session-title", tail: { $: "Con", head: "context-line", tail: { $: "Con", head: "sidechat-toggle", tail: { $: "Con", head: "chat-full", tail: { $: "Con", head: "chat-mini", tail: { $: "Con", head: "new-session", tail: { $: "Con", head: "chat-more", tail: { $: "Nil" } } } } } } } };
+  return { $: "Con", head: "session-title", tail: { $: "Con", head: "context-line", tail: { $: "Con", head: "sidechat-toggle", tail: { $: "Con", head: "new-session", tail: { $: "Con", head: "chat-more", tail: { $: "Nil" } } } } } };
 }
 function $menuNode(_id_0, _role_0, _text_0, _icon_0, _handler_0, _extra_0) {
   return $view_viewEl("button", $$view_attrJoin({ $: "Con", head: { $: "Con", head: $$view_attrType("button"), tail: { $: "Con", head: $$view_attrId(_id_0), tail: { $: "Con", head: $$view_attr("role", _role_0), tail: { $: "Nil" } } } }, tail: { $: "Con", head: _extra_0, tail: { $: "Con", head: { $: "Con", head: $$view_attrData("icon", _icon_0), tail: { $: "Con", head: $$view_attrOn("click", _handler_0), tail: { $: "Nil" } } }, tail: { $: "Nil" } } } }), { $: "Con", head: $$view_viewText(_text_0), tail: { $: "Nil" } });
@@ -292,11 +292,14 @@ function $contextItem() {
 function $menuSeparator() {
   return $view_viewEl("div", { $: "Con", head: $$view_attrClass("menu-sep"), tail: { $: "Con", head: $$view_attr("role", "separator"), tail: { $: "Nil" } } }, { $: "Nil" });
 }
+function $fullItem() {
+  return $menuNode("chat-full", "menuitemcheckbox", $$msg_msg("header.chatFull"), "maximize", "ToggleChatFull", { $: "Con", head: $$view_attr("aria-checked", "false"), tail: { $: "Nil" } });
+}
 function $collapseItem() {
   return $item("chat-collapse", $$msg_msg("header.collapse"), "chevronRight", "ToggleTutor", { $: "Nil" });
 }
 function $moreItems(_endDay_0) {
-  return { $: "Con", head: $$contextItem(), tail: { $: "Con", head: $$menuSeparator(), tail: { $: "Con", head: $$endDayItem(_endDay_0), tail: { $: "Con", head: $$exportItem(), tail: { $: "Con", head: $$collapseItem(), tail: { $: "Nil" } } } } } };
+  return { $: "Con", head: $$contextItem(), tail: { $: "Con", head: $$menuSeparator(), tail: { $: "Con", head: $$fullItem(), tail: { $: "Con", head: $$endDayItem(_endDay_0), tail: { $: "Con", head: $$exportItem(), tail: { $: "Con", head: $$collapseItem(), tail: { $: "Nil" } } } } } } };
 }
 function $levelKey_if(_hit_0, _key_0, _rest_0) {
   if (_hit_0) {
@@ -771,6 +774,7 @@ var $$view_attrWhen = $view_attrWhen;
 var $$view_attrClass = $view_attrClass;
 var $$contextItem = $contextItem;
 var $$menuSeparator = $menuSeparator;
+var $$fullItem = $fullItem;
 var $$endDayItem = $endDayItem;
 var $$exportItem = $exportItem;
 var $$collapseItem = $collapseItem;
@@ -863,6 +867,7 @@ var tutorheader_default = {
   endDayItem: run_lib((a0) => run_loop($endDayItem(a0)), 1),
   contextItem: run_lib(() => run_loop($contextItem()), 0),
   menuSeparator: run_lib(() => run_loop($menuSeparator()), 0),
+  fullItem: run_lib(() => run_loop($fullItem()), 0),
   collapseItem: run_lib(() => run_loop($collapseItem()), 0),
   moreItems: run_lib((a0) => run_loop($moreItems(a0)), 1),
   "levelKey.if": run_lib((a0, a1, a2) => str_out(run_loop($levelKey_if(a0, str_in(a1), str_in(a2)))), 3),
