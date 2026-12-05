@@ -62,7 +62,7 @@ function barra(page){
   return {
    header:rect(header),headerScroll:header.scrollWidth-header.clientWidth,docScroll:document.documentElement.scrollWidth-innerWidth,
    brand:q('.brand'),tabs,selector:q('#course-menu .nav-trigger'),
-   review:q('#review-tab'),reviewCount:q('#review-count'),ggb:q('#course-tabs [data-id=geogebra]'),livros:q('#livros-tab'),livre:q('#course-tabs [data-id="mesa-free"]'),
+   review:q('#review-tab'),reviewCount:q('#review-count'),reviewLabel:header.querySelector('#review-tab')?.getAttribute('aria-label')||'',reviewItems:!!header.querySelector('#review-tab.has-items'),ggb:q('#course-tabs [data-id=geogebra]'),livros:q('#livros-tab'),livre:q('#course-tabs [data-id="mesa-free"]'),
    study:q('#study-menu .nav-trigger'),palette:q('#palette-field'),ajustes:q('#settings-menu .nav-trigger'),
    notice:q('#update-notice'),controls,
    legacy:{mesaMenu:!!document.querySelector('#mesa-menu'),themeCycle:!!document.querySelector('#theme-cycle'),toolsBar:!!document.querySelector('#study-tools-bar'),pdfBar:!!document.querySelector('#course-pdf-bar')},
@@ -92,7 +92,10 @@ function assertBar(bar,label,{narrow}){
  assert.ok(bar.palette,`${label}: campo da busca de comandos à vista`);
  assert.equal(bar.brand,null,`${label}: sem marca no cabeçalho; o nome fica no título da janela (v1.0.2)`);
  assert.ok(bar.review&&/^Caderno/.test(bar.review.text),`${label}: Caderno à vista`);
- assert.ok(bar.reviewCount&&/^\d+$/.test(bar.reviewCount.text),`${label}: a contagem de revisar hoje continua no Caderno (${bar.reviewCount?.text})`);
+ /* Afinação: o número só aparece com algo para revisar; o nome acessível sempre leva a contagem. */
+ if(bar.reviewItems)assert.ok(bar.reviewCount&&/^\d+$/.test(bar.reviewCount.text),`${label}: a contagem de revisar hoje continua no Caderno (${bar.reviewCount?.text})`);
+ else assert.equal(bar.reviewCount,null,`${label}: sem nada para revisar, o "0" some`);
+ assert.ok(bar.reviewLabel.length>0,`${label}: o Caderno tem nome acessível`);
  assert.ok(bar.ggb&&/GeoGebra/.test(bar.ggb.text),`${label}: GeoGebra à vista`);
  assert.ok(bar.livros&&bar.livros.text==='Livros',`${label}: Livros à vista`);
  if(narrow){

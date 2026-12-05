@@ -61,6 +61,8 @@
 }
 #review-tab.has-items{color:var(--fg-strong)}
 #review-tab.has-items #review-count{background:var(--selected);color:var(--fg-strong);font-weight:600}
+/* Afinação: sem nada para revisar, o "0" some; o nome acessível do botão continua dizendo a contagem. */
+#review-tab:not(.has-items) #review-count{display:none}
 
 /* ---------- Divisórias: a linha de 1px basta; a pegada só aparece no hover e no foco ---------- */
 #divider::before,.pdf-divider::before,#calc-divider::before{

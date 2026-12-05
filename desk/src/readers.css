@@ -142,7 +142,8 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 /* r1: o nome do leitor é um rótulo pequeno em texto 2; o documento é texto
    normal com um chevron, não a caixa nativa do select. O select continua sendo
    o controle (nome acessível e opções); só a aparência mudou. */
-.pdf-panel>.pdf-title strong{font-size:var(--fs-sm);font-weight:400;flex:0 1 auto;min-width:0;max-width:34%;line-height:var(--ctl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);margin-right:var(--space-1)}
+/* Afinação (2026-12-05): com PDF aberto, o nome do arquivo já diz o que é; o rótulo do papel só aparece sem material. */
+.pdf-panel>.pdf-title strong{display:none;font-size:var(--fs-sm);font-weight:400;flex:0 1 auto;min-width:0;max-width:34%;line-height:var(--ctl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);margin-right:var(--space-1)}
 .pdf-panel>.pdf-title .pdf-select{flex:0 1 auto;min-width:44px;margin-right:0}
 /* O chevron do documento fica na borda direita do select, dentro do recuo que
    o próprio select reserva; ancorado nele, acompanha o nome que encolhe. */
@@ -171,6 +172,8 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 @container reader-bar (max-width:330px){
  .pdf-panel>.pdf-title :is(strong,.pdf-select,.page-number){font-size:var(--fs-sm)}
  .pdf-panel>.pdf-title>*+*{margin-left:calc(var(--space-0) - var(--space-1))}
+ /* com PDF aberto o rótulo some (afinação), e o material abre a barra */
+ .pdf-panel:not([data-no-material])>.pdf-title strong+.pdf-select{margin-left:0}
  .pdf-panel>.pdf-title>.pager{margin-left:auto}
  .pdf-panel>.pdf-title .page-total{display:none}
  .pdf-panel>.pdf-title strong{margin-right:var(--space-0);max-width:28%}
