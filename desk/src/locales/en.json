@@ -2793,6 +2793,7 @@
   "livros.mcp.resposta": "Page {pagina} refused: answers unlock after the first attempt.",
   "livros.mcp.pagina": "Page refused: choose a page from this book.",
   "livros.mcp.semTexto": "No text is available in the part you have read on this page.",
+  "livros.mcp.formulas": "This page has formulas and the text above may be distorted. Do not rely on them: ask the student to select the passage and use “Ask here”, which sends the cropped image.",
   "livros.mcp.sumario": "Contents:",
   "livros.tutor.nome": "Book tutor",
   "livros.tutor.pergunta": "Ask the tutor…",
