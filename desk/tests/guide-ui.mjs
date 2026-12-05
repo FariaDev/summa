@@ -101,7 +101,7 @@ await withArtifacts('guide',async ctx=>{
    assert.ok(m.scroll.w<=m.scroll.c+1,`${tag}: sem rolagem lateral`);
    /* Rodada 3: o que mora num clique direito, num menu ou num atalho, num tópico só, logo depois de "Onde está o quê". */
    assert.deepEqual((await page.locator('section[data-section="comecar"] .guide-topic h4').allTextContents()).slice(0,2),['Onde está o quê','Fácil de passar batido'],`${tag}: o tópico do que fica escondido`);
-   assert.match(await page.locator('#guide-hidden-topic p').textContent(),/Buscar e organizar sessões….*Citar.*clique direito no clipe.*chat lateral/s);
+   assert.match(await page.locator('#guide-hidden-topic p').textContent(),/título da sessão.*busca.*Citar.*clique direito no clipe.*chat lateral/s);
    await reviewShot(page,out,`guia-comecar-${theme}-${width}.png`);
   }
  }

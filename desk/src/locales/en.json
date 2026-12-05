@@ -1526,7 +1526,7 @@
   "guide.comecar.s3.title": "Ask or check",
   "guide.comecar.t1.body": "Courses are tabs at the top. The <strong>Study</strong> menu opens the Review notebook, Statistics, Notes and Search; each course's sessions open from the session title in the tutor header.",
   "guide.comecar.t1.title": "What is where",
-  "guide.comecar.hidden.body": "<kbd>⌘</kbd><kbd>K</kbd> finds any action by name. On the session title, <strong>Search and organize sessions…</strong> looks through every session of the course. Select a passage of the session or the PDF to <strong>Quote</strong> it in the message. Right-clicking the paperclip picks what stays in view in the message box. Every side chat answer has a button that takes it to the tutor's draft. <kbd>⌘</kbd><kbd>/</kbd> opens this guide.",
+  "guide.comecar.hidden.body": "<kbd>⌘</kbd><kbd>K</kbd> finds any action by name. The session title opens the list, with a search across every session of the course. Select a passage of the session or the PDF to <strong>Quote</strong> it in the message. Right-clicking the paperclip picks what stays in view in the message box. Every side chat answer has a button that takes it to the tutor's draft. <kbd>⌘</kbd><kbd>/</kbd> opens this guide.",
   "guide.comecar.hidden.title": "Easy to miss",
   "guide.comecar.t2.body": "Summa connects the tutor when it opens and when you switch courses. If it does not answer, the column says why and offers <strong>Call again</strong> and the way to the tutor program settings.",
   "guide.comecar.t2.title": "The tutor connects on its own",
