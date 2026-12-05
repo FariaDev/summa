@@ -139,7 +139,36 @@ function readCourseNote(root, rel, vault) {
       displayPath = relative.split(path.sep).join('/');
     }
   }
-  return {title, rel, path:file, displayPath, content};
+  return {title, rel, path:file, displayPath, content, mtime:stat.mtimeMs};
+}
+
+/**
+ * Regrava o texto de uma nota que já existe na pasta Notas (editar no Caderno,
+ * pedido de 2026-12-04). Mesmas guardas da leitura (caminho relativo validado
+ * pelo núcleo, sem link, dentro do teto); a troca é atômica (temporário na
+ * mesma pasta + rename). `mtime` é o da leitura: se o arquivo mudou depois
+ * (Obsidian, outro editor), recusa em vez de apagar a mudança alheia.
+ * @param {string} root @param {string} rel @param {unknown} content @param {unknown} mtime
+ * @param {{writeTemporary?: typeof writeTemporary}} [options]
+ * @returns {{rel: string, title: string, mtime: number}}
+ * @example updateCourseNote('/vault/Courses/Álgebra', 'Notas/Polinômios.md', '# Polinômios', 1733350000000);
+ */
+function updateCourseNote(root, rel, content, mtime, {writeTemporary: write = writeTemporary} = {}) {
+  const text = typeof content === 'string' ? content : '';
+  if (!text.trim() || text.length > MAX_CONTENT) throw Error(message('err.note.badContent', {max: MAX_CONTENT}));
+  const dir = notesDirectory(assertRoot(root, {realpathSync:fs.realpathSync, rejectLink:true}), false);
+  const {file, stat, title} = noteFile(dir, rel);
+  if (typeof mtime !== 'number' || stat.mtimeMs !== mtime) throw Error(message('err.note.changed'));
+  const temporary = write(dir, text);
+  try {
+    fs.renameSync(temporary, file);
+  } catch (error) {
+    try { fs.rmSync(temporary, {force: true}); } catch { /* já foi */ }
+    throw error;
+  }
+  const saved = fs.lstatSync(file);
+  if (!saved.isFile() || saved.isSymbolicLink()) throw Error(message('err.note.badPath'));
+  return {rel, title, mtime: saved.mtimeMs};
 }
 
 /** Verifica a referência `note:` de um cartão na pasta da própria matéria.
@@ -234,4 +263,4 @@ function saveNote({root, title, content, writeTemporary: write = writeTemporary,
   throw Error(message('err.note.noName'));
 }
 
-module.exports = {MAX_ATTEMPTS, noteStem, saveNote, listCourseNotes, readCourseNote, noteReferenceExists};
+module.exports = {MAX_ATTEMPTS, noteStem, saveNote, listCourseNotes, readCourseNote, updateCourseNote, noteReferenceExists};
