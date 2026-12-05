@@ -4,7 +4,8 @@ import {$,S,toast,toastFailure,connectionState,layoutSnapshot,fillSessions,sessi
 import {setLegacySession,visibleEngines} from './visible-engines-ui.mjs';
 import {resetAttachments,restoreAttachments,showHistory} from './chat/chat.mjs';
 import {setResumeRecord} from './resume.mjs';
-import {t,formatDate} from './ui-text.mjs';
+import {t,text as translate,formatDate} from './ui-text.mjs';
+import {shortModelName} from './model-picker.mjs';
 import {closeTutorPops} from './tutor/tutor-header.mjs';
 import {sessionEngine} from './engine-facts.mjs';
 import {createSessionSwitch,leftBehind} from './session-switch.mjs';
@@ -115,8 +116,16 @@ function conversationWhen(value){
    linhagem ("continua de Pi"). O título da sessão fica limpo. */
 const ENGINE_LABEL_KEYS={claude:'engine.claudeExperimental',opencode:'engine.opencode',pi:'engine.legacyPi'};
 function conversationEngineLabel(engine){return Object.hasOwn(ENGINE_LABEL_KEYS,engine)?t(ENGINE_LABEL_KEYS[engine]):'';}
+/* O modelo da sessão pelo nome curto do catálogo ("GPT-5 mini"); fora do
+   catálogo, o id depois do provedor. "default" e vazio não dizem nada. */
+function conversationModel(model){
+ const raw=String(model||'');if(!raw||raw==='default')return '';
+ const cut=raw.indexOf('/'),provider=cut>0?raw.slice(0,cut):'',id=cut>0?raw.slice(cut+1):raw;
+ const hit=(S.modelCatalog||[]).find(m=>m.id===id&&(!provider||m.provider===provider));
+ return hit?shortModelName(translate(String(hit.name||hit.id))):id;
+}
 function fallbackConversations(){
- return S.sessions.map(session=>({id:session.path,title:session.label,preview:session.preview,at:session.started,engine:session.engine,origin:session.origin}));
+ return S.sessions.map(session=>({id:session.path,title:session.label,preview:session.preview,at:session.started,engine:session.engine,origin:session.origin,model:session.model}));
 }
 async function renderConversations(){
  const list=$('#conv-list');if(!list)return;
@@ -148,7 +157,7 @@ async function renderConversations(){
   /* O motor só aparece quando não é o OpenCode, o de hoje (sessão de outro
      motor): "OpenCode" em toda linha era ruído. */
   const engine=entry.engine==='opencode'?'':conversationEngineLabel(entry.engine);
-  const meta=document.createElement('span');meta.className='conv-meta';meta.textContent=[entry.named?conversationWhen(entry.at):'',engine,lineage].filter(Boolean).join(' · ');meta.hidden=!meta.textContent;
+  const meta=document.createElement('span');meta.className='conv-meta';meta.textContent=[entry.named?conversationWhen(entry.at):'',conversationModel(item.model),engine,lineage].filter(Boolean).join(' · ');meta.hidden=!meta.textContent;
   button.append(line,meta);
   let previewText='';
   /* A prévia só entra quando acrescenta algo: o título que o host monta já é o

@@ -2385,7 +2385,7 @@
   "session.dated": "Sessão de {when}",
   "session.empty": "Nenhuma sessão nesta matéria ainda.",
   "session.exported": "Sessão exportada: {file}",
-  "session.noPreview": "Sem prévia",
+  "session.noPreview": "Nenhuma mensagem ainda",
   "session.legacy.body": "Sessão antiga, só para leitura.",
   "session.legacy.action": "Nova sessão",
   "session.started": "Nova sessão iniciada.",

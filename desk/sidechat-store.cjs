@@ -235,6 +235,8 @@ function conversationList(sessions, {max = 100} = {}) {
          retomável. O renderer não mostra rótulo para motor sem nome. */
       engine: session?.engine === 'claude' || session?.engine === 'pi' ? session.engine : 'opencode',
       ...(session?.origin ? {origin: session.origin} : {}),
+      /* O modelo escolhido na sessão ("provedor/id"); sem escolha, nada. */
+      ...(typeof session?.model === 'string' && session.model ? {model: session.model.slice(0, 120)} : {}),
     }))
     .filter((entry) => entry.id);
 }
