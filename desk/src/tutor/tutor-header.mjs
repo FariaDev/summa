@@ -14,6 +14,7 @@ import {t,text as translate,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {engineReady} from '../engine-facts.mjs';
 import {initContextDock,openContextDock,closeContextDock,updateContextDock,syncContextDock} from '../context-dock.mjs';
 import {createNewSessionMenu} from '../new-session-menu.mjs';
+import {initSessionSwitcher,resetSessionSearch} from './session-switcher.mjs';
 import {initOfflineState,onOfflineChange,syncOfflineLive,paintOfflineIndicator} from '../offline-state.mjs';
 import {platformKeyText} from '../platform-key-text.mjs';
 
@@ -38,7 +39,7 @@ import {platformKeyText} from '../platform-key-text.mjs';
    --------------------------------------------------------------------------- */
 
 const POPS=[
- {pop:'#conversations-pop',trigger:'#session-title'},
+ {pop:'#conversations-pop',trigger:'#session-title',center:true},
  {pop:'#model-pop',trigger:'#model-indicator',anchor:true},
  {pop:'#new-session-pop',trigger:'#new-session'},
  {pop:'#chat-more-pop',trigger:'#chat-more'},
@@ -90,6 +91,9 @@ function openPop(selector){
  syncMore();
  el.hidden=false;
  $(entry.trigger)?.setAttribute('aria-expanded','true');
+ /* A lista de sessões abre no meio da janela, como a busca de comandos: o
+    tamanho e o lugar são do CSS. */
+ if(entry.center){if(selector==='#conversations-pop')resetSessionSearch();return;}
  if(entry.anchor)anchorPop(el,$(entry.trigger));
  else dropBelowHead(el);
  fitPop(el);
@@ -352,6 +356,7 @@ function wire(){
     da borda direita; ao lado, a área de apoio. */
  $('#sidechat-toggle').addEventListener('click',()=>toggleSidechat());
  $('#conv-close').addEventListener('click',()=>closeTutorPops({restoreFocus:true}));
+ initSessionSwitcher();
  $('#conv-library').addEventListener('click',()=>{closeTutorPops();host.openLibrary();});
  for(const selector of MENUS){
   const pop=$(selector);

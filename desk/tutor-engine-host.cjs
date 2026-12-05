@@ -221,7 +221,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
  function sessionInfo(file){
   const kind=engine(file);
   const record=isNative(kind)?descriptorCache.get(file):null;
-  return record?{engine:kind,started:record.started,preview:record.preview,...(record.origin?{origin:record.origin}:{}),...(record.handoff?{handoff:record.handoff}:{})}:{engine:kind,...(isNative(kind)?{preview:'Sessão indisponível — arquivo preservado'}:{})};
+  return record?{engine:kind,started:record.started,preview:record.preview,...(typeof record.model==='string'&&record.model?{model:record.model}:{}),...(record.origin?{origin:record.origin}:{}),...(record.handoff?{handoff:record.handoff}:{})}:{engine:kind,...(isNative(kind)?{preview:'Sessão indisponível — arquivo preservado'}:{})};
  }
  /* Perfil de estudo do Claude selecionado explicitamente (TUTOR/LEARNER da
     matéria, do vault ou dos templates): principal e chat lateral usam o MESMO
