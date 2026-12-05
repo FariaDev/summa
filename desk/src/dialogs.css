@@ -46,7 +46,7 @@ dialog select,dialog input:is([type=text],[type=search],[type=number],[type=url]
    branca toma a razão `--ar` (largura/altura, posta pelo `openImageDialog` ao
    carregar) e a imagem a preenche inteira, sem cortar. */
 #image-dialog .image-body{overflow:auto;padding:0 18px 6px;min-height:0}
-#image-dialog .image-frame{width:min(100%,calc(78vh * var(--ar,1.5)));aspect-ratio:var(--ar,1.5);margin:0 auto;background:var(--mix-white);border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
+#image-dialog .image-frame{width:min(100%,calc((92vh - 180px) * var(--ar,1.5)));aspect-ratio:var(--ar,1.5);margin:0 auto;background:var(--mix-white);border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
 #image-dialog .image-frame img{display:block;width:100%;height:100%;object-fit:contain}
 #image-dialog .image-copy-status:not(:empty){padding:0 18px var(--space-3);color:var(--fg);font-size:var(--fs-sm);overflow-wrap:anywhere}
 #image-dialog .dialog-actions{align-items:center;min-height:52px;margin:0;padding:0 18px;border-top:1px solid var(--border);flex-shrink:0}
@@ -141,3 +141,22 @@ kbd{
 #keys-dialog .keys-status{min-height:17px;margin:var(--space-3) 0 0;font-size:var(--fs-sm);color:var(--muted)}
 #keys-dialog .keys-status[data-kind=ok]{color:var(--success-text)}
 #keys-dialog .keys-status[data-kind=error]{color:var(--danger-text)}
+/* Ajustar o anexo (pedidos do Lucas, 2026-12-04/05): girar, recortar,
+   realçar e voltar à original, em ícones à esquerda da fileira; Copiar e
+   Abrir seguem à direita. No recorte a fileira vira dica + Cancelar +
+   Recortar, e a moldura escurece o que fica de fora. */
+#image-dialog .dialog-actions>.image-tools{display:flex;gap:var(--space-1);margin-right:auto}
+#image-dialog .image-tools .icon-btn[aria-pressed="true"]{background:var(--selected);color:var(--fg-strong)}
+#image-dialog[data-cropping] .dialog-actions>:not(.image-crop-bar){display:none}
+#image-dialog .image-crop-bar{display:flex;align-items:center;gap:var(--space-2);width:100%}
+#image-dialog .image-crop-hint{margin-right:auto;color:var(--muted);font-size:var(--fs-sm)}
+#image-dialog .image-crop-bar .primary{background:var(--accent-fill);color:var(--accent-fg);font-weight:600}
+#image-dialog .image-frame{position:relative}
+#image-dialog .image-crop{position:absolute;inset:0;cursor:crosshair;touch-action:none;user-select:none}
+#image-dialog .image-crop-box{position:absolute;box-sizing:border-box;border:1px solid var(--bg);outline:1px solid var(--fg-strong);box-shadow:0 0 0 9999px var(--scrim);cursor:move}
+#image-dialog .image-crop-box:focus-visible{outline:2px solid var(--ring);outline-offset:0}
+#image-dialog .image-crop-handle{position:absolute;width:12px;height:12px;box-sizing:border-box;background:var(--bg);border:1px solid var(--fg-strong)}
+#image-dialog .image-crop-handle[data-corner="nw"]{left:-6px;top:-6px;cursor:nwse-resize}
+#image-dialog .image-crop-handle[data-corner="ne"]{right:-6px;top:-6px;cursor:nesw-resize}
+#image-dialog .image-crop-handle[data-corner="sw"]{left:-6px;bottom:-6px;cursor:nesw-resize}
+#image-dialog .image-crop-handle[data-corner="se"]{right:-6px;bottom:-6px;cursor:nwse-resize}

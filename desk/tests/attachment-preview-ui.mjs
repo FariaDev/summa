@@ -35,6 +35,50 @@ async function checkTray(page,{trayId,inputId,promptId},shots,{label=trayId,veri
 
  await thumbnail.click();
  await dialog.waitFor({state:'visible',timeout:5000});
+ /* Girar (pedido de 2026-12-04): um quarto de volta troca largura e altura,
+    a prévia e a miniatura da bandeja ficam com a mesma imagem, e o foco fica
+    no botão. */
+ const size=()=>dialog.locator('#image-preview').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight];});
+ const [w,h]=await size();
+ const right=dialog.getByRole('button',{name:'Girar para a direita'});
+ await right.click();
+ await dialog.getByRole('status').filter({hasText:'Imagem girada'}).waitFor({timeout:5000});
+ assert.deepEqual(await size(),[h,w],label+': girada, a imagem troca largura e altura');
+ assert.equal(await thumbnail.getAttribute('src'),await dialog.locator('#image-preview').getAttribute('src'),label+': a bandeja leva a imagem girada');
+ assert.equal(await right.evaluate(el=>el===el.ownerDocument.activeElement),true,label+': o foco fica no botão');
+ await reviewShot(page,shots,label+'-girada.png');
+ await dialog.getByRole('button',{name:'Girar para a esquerda'}).click();
+ await page.waitForFunction(([selector,width])=>{const img=document.querySelector(selector);return img?.naturalWidth===width;},['#image-dialog #image-preview',w]);
+ /* Recortar (2026-12-05): a moldura entra pelo teclado, Esc desiste sem
+    fechar a prévia, Shift+setas encolhem e Enter recorta. */
+ const crop=dialog.getByRole('button',{name:'Recortar a imagem'});
+ await crop.click();
+ const area=dialog.getByRole('group',{name:'Área do recorte'});
+ assert.equal(await area.evaluate(el=>el===el.ownerDocument.activeElement),true,label+': a moldura recebe o foco');
+ assert.equal(await dialog.getByRole('button',{name:'Copiar'}).count(),0,label+': no recorte a fileira só tem Cancelar e Recortar');
+ await reviewShot(page,shots,label+'-recorte.png');
+ await page.keyboard.press('Escape');
+ assert.equal(await dialog.isVisible(),true,label+': Esc no recorte não fecha a prévia');
+ assert.equal(await area.count(),0,label+': Esc desiste do recorte');
+ assert.equal(await crop.evaluate(el=>el===el.ownerDocument.activeElement),true,label+': o foco volta a Recortar');
+ await crop.click();
+ for(let i=0;i<19;i++)await page.keyboard.press('Shift+ArrowLeft');
+ await page.keyboard.press('Enter');
+ await dialog.getByRole('status').filter({hasText:'Imagem recortada'}).waitFor({timeout:5000});
+ const [cw,ch]=await size();
+ assert.ok(Math.abs(cw-w*0.5)<=2&&Math.abs(ch-h*0.88)<=2,label+`: recorte de metade da largura (${cw}×${ch} de ${w}×${h})`);
+ assert.equal(await thumbnail.getAttribute('src'),await dialog.locator('#image-preview').getAttribute('src'),label+': a bandeja leva a imagem recortada');
+ /* Realçar liga e desliga; Voltar à original desfaz tudo. */
+ const enhance=dialog.getByRole('button',{name:'Realçar a escrita'});
+ await enhance.click();
+ await dialog.getByRole('status').filter({hasText:'Escrita realçada'}).waitFor({timeout:5000});
+ assert.equal(await enhance.getAttribute('aria-pressed'),'true',label+': realce ligado');
+ await reviewShot(page,shots,label+'-realcada.png');
+ await dialog.getByRole('button',{name:'Voltar à original'}).click();
+ await dialog.getByRole('status').filter({hasText:'De volta à imagem original'}).waitFor({timeout:5000});
+ assert.deepEqual(await size(),[w,h],label+': a original volta inteira');
+ assert.equal(await enhance.getAttribute('aria-pressed'),'false',label+': realce desligado com a original');
+ assert.equal(await dialog.getByRole('button',{name:'Voltar à original'}).count(),0,label+': sem ajuste, nada a desfazer');
  if(verifyCopy){
   await dialog.getByRole('button',{name:'Copiar'}).click();
   await dialog.getByRole('status').filter({hasText:'Imagem copiada.'}).waitFor({timeout:5000});

@@ -84,7 +84,7 @@
  "src/backup-panel-loader.mjs": 6,
  "src/calc.mjs": 15,
  "src/chat/chat-assets.mjs": 1,
- "src/chat/chat-attachments.mjs": 10,
+ "src/chat/chat-attachments.mjs": 4,
  "src/chat/chat-dialogs.mjs": 6,
  "src/chat/chat-full.mjs": 2,
  "src/chat/chat-notices.mjs": 6,
