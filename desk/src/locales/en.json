@@ -2785,7 +2785,7 @@
   "livros.arxiv.rotulo": "arXiv paper",
   "livros.arxiv.exemplo": "Link or number, like 1706.03762",
   "livros.arxiv.baixar": "Download",
-  "livros.arxiv.invalido": "That is not an arXiv link. Paste the paper's address (arxiv.org/abs/…) or its number.",
+  "livros.arxiv.invalido": "Not an arXiv link. Paste its address (arxiv.org/abs/…) or its number.",
   "livros.arxiv.erro": "Could not download the arXiv paper. Check the connection and try again.",
   "livros.paginas": "Pages",
   "livros.capitulos": "Chapters",

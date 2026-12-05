@@ -2785,7 +2785,7 @@
   "livros.arxiv.rotulo": "Paper do arXiv",
   "livros.arxiv.exemplo": "Link ou número, como 1706.03762",
   "livros.arxiv.baixar": "Baixar",
-  "livros.arxiv.invalido": "Isso não é um link do arXiv. Cole o endereço do paper (arxiv.org/abs/…) ou o número dele.",
+  "livros.arxiv.invalido": "Não é um link do arXiv. Cole o endereço (arxiv.org/abs/…) ou o número.",
   "livros.arxiv.erro": "Não deu para baixar o paper do arXiv. Confira a conexão e tente de novo.",
   "livros.paginas": "Páginas",
   "livros.capitulos": "Capítulos",
