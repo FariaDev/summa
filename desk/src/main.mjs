@@ -54,7 +54,7 @@ import {toggleDensity} from './settings/density.mjs';import {mountTabsSettings,p
 import {openEditor as openShortcuts} from './keys.mjs';
 import {closeMenus,initNavMenus} from './nav-menus.mjs';
 import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
-import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,refreshAbout,syncUpdateNotice} from './about-update.mjs';
+import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,syncUpdateNotice} from './about-update.mjs';
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
 import {newSession,continueSession,openConversation,renderConversations} from './course-conversations.mjs';
@@ -502,7 +502,6 @@ window.addEventListener(LANGUAGE_EVENT,()=>{
   relabelTutorColumn();relabelCalculator(); relabelGuide(); renderHelpVersion(S.deskVersion); renderAboutLead(S.deskVersion);relabelLegacySession();
   for(const panel of S.panels)relabelPdfReader(panel);
 });
-$('#components-refresh').onclick=()=>refreshAbout(true);
 $('#about-credits-toggle').onclick=()=>{
  const box=$('#about-credits'),open=box.hidden;
  box.hidden=!open;
@@ -713,7 +712,7 @@ function paletteAvailableActions(){
  command('study-stats',t('study.stats'),'graph',{run:()=>openStudyStatsPanel()});
  command('study-backup',t('study.backup'),'download',{run:()=>studyBackup.abrirBackup()});
  command('study-share',t('study.share'),'upload',{run:()=>studyBackup.abrirCompartilhar()});
- command('tutor-pdf',t('study.tutorPdf'),'sparkles',{run:()=>openTutorPdf()});
+ command('tutor-pdf',t('study.tutorPdf'),'filePen',{run:()=>openTutorPdf()});
  if(xournalMenuAvailable(S.appConfig))command('xournal',t('palette.openXournal'),'external',{run:()=>openXournal()});
  if(desk.endDay!==false)command('end-day',t('palette.endDay'),'moon',{disabled:!!S.busy,reason:t('palette.reason.stopFirst'),run:()=>openEndDay()});
  const panelsCfg=Array.isArray(desk.panels)?desk.panels:[];
@@ -726,7 +725,7 @@ function paletteAvailableActions(){
  if(desk.geogebraTab!==false)command('geogebra-open','GeoGebra','graph',{disabled:busy,reason:waitReply,run:()=>selectTab('geogebra')});
  command('help',t('menu.help'),'help',{run:()=>openHelp()});
  command('shortcuts',t('menu.shortcuts'),'keyboard',{run:()=>openShortcuts().catch(err=>toast(err.message))});
- command('about',t('menu.about'),'help',{run:()=>openAbout()});command('release-notes',t('menu.releaseNotes'),'sparkles',{run:()=>openReleaseNotes()});command('report-problem',t('triage.menu'),'alert',{run:()=>openTriage().catch(error=>toast(error.message))});
+ command('about',t('menu.about'),'help',{run:()=>openAbout()});command('release-notes',t('menu.releaseNotes'),'history',{run:()=>openReleaseNotes()});command('report-problem',t('triage.menu'),'alert',{run:()=>openTriage().catch(error=>toast(error.message))});
  for(const theme of ['light','dark','auto']){
   const label=t(`palette.theme.${theme}`);
   command(`theme-${theme}`,label,theme==='light'?'sun':theme==='dark'?'moon':'contrast',{search:t('palette.theme.search',{label}),check:S.currentTheme===theme,run:()=>{applyTheme(theme);save(true);toast(`${label}.`);}});

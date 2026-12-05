@@ -305,9 +305,9 @@ function initMoreMenu(){
 /* Rótulos com ícone que o JS escreve (não passam pelo `data-i18n`): refeitos na troca de idioma. */
 function paintBarLabels(){
  labelBtn($('#free-open-pdf'),'plus',t('free.openPdf'));
- labelBtn($('#free-tutor-pdf'),'sparkles',t('free.bar.tutorPdf'));
+ labelBtn($('#free-tutor-pdf'),'filePen',t('free.bar.tutorPdf'));
  labelBtn($('#free-add-material'),'upload',t('free.addMaterial'));
- labelBtn($('#free-empty-tutor'),'sparkles',t('free.bar.tutorPdf'));
+ labelBtn($('#free-empty-tutor'),'filePen',t('free.bar.tutorPdf'));
  labelBtn($('#free-empty-promote'),'book',t('free.promote'));
  labelBtn($('#free-generate-pdf'),'textQuote',t('free.generatePdf'));
  labelBtn($('#free-promote'),'book',t('free.promote'));

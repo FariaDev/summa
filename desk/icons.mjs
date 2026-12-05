@@ -65,6 +65,10 @@ const icons={
  book:svg('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>'),
  bookshelf:svg('<path d="M3 21h18M4 4h4v17H4zm4 2h4v15H8zm5 0 4-1 4 15-4 1z"/>'),
  file:svg('<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>'),
+ /* Sem faísca (rodada 3 de revisão, 2026-12-04): a ✨ é a marca genérica de "IA".
+    O PDF pelo tutor é um documento sendo escrito; as Novidades, o que mudou. */
+ filePen:svg('<path d="M12.5 21H6V3h8l4 4v6.5"/><path d="M14 3v4h4"/><path d="M19.4 15.6a1.4 1.4 0 0 0-2-2L12 19v2h2z"/>'),
+ history:svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'),
  image:svg('<rect x="3" y="4" width="18" height="16"/><path d="m3 16 5-5 5 5 3-3 5 5"/>'),
  layers:svg('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
  wrench:svg('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'),

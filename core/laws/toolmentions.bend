@@ -187,7 +187,7 @@ def toolIcons(xs: List<&2, T.MentionTool>) -> List<&2, String>:
       Con{toolIcon(h), toolIcons(t)}
 
 law tmen_icones_do_catalogo:
-  {toolIcons(T.catalog()) == ["graph", "board", "sparkles", "book"] : List<&2, String>}
+  {toolIcons(T.catalog()) == ["graph", "board", "pencil", "book"] : List<&2, String>}
 
 # ---------- chip ----------
 

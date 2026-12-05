@@ -204,7 +204,8 @@ body>header:is([data-update-phase="downloading"],[data-update-phase="verifying"]
 #settings-menu:has(#settings-trigger[data-dot="true"]) #settings-pop #settings::after{content:"";width:7px;height:7px;margin-left:auto;border-radius:var(--r-round);background:var(--accent-text);flex:none}
 .about-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 12px}
 .about-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
-.about-section-head h3{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+/* Sem caixa alta espaçada (rodada 3): o título da lista é uma frase, como no guia. */
+.about-section-head h3{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--fg)}
 .about-section-head .icon-btn{width:30px;height:30px;color:var(--muted)}
 .component-rows{display:flex;flex-direction:column}
 .component-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-top:1px solid var(--border)}

@@ -401,7 +401,7 @@ export function initTutorHeader(hostApi){
  if(title&&!title.querySelector('.icon'))title.insertAdjacentHTML('beforeend',icon('chevronDown'));
  const indicator=$('#model-indicator');
  /* O ícone do degrau "só ícone" e a seta são do host (assets do ícone). */
- if(indicator&&!indicator.querySelector('.mi-icon'))indicator.querySelector('#status-dot')?.insertAdjacentHTML('afterend',`<span class="mi-icon" aria-hidden="true">${icon('sparkles')}</span>`);
+ if(indicator&&!indicator.querySelector('.mi-icon'))indicator.querySelector('#status-dot')?.insertAdjacentHTML('afterend',`<span class="mi-icon" aria-hidden="true">${icon('cpu')}</span>`);
  if(indicator&&!indicator.querySelector('.mi-caret'))indicator.insertAdjacentHTML('beforeend',`<span class="mi-caret" aria-hidden="true">${icon('chevronDown')}</span>`);
  initContextDock({compactNow:()=>host.compactNow()});
  orderActions();

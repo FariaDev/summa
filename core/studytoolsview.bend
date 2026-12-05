@@ -36,5 +36,5 @@ def tools() -> List<&2, V.ViewNode>:
     action("study-stats-open", M.msg("study.stats"), "graph", "OpenStudyStats"),
     action("study-backup-open", M.msg("study.backup"), "download", "OpenStudyBackup"),
     action("study-share-open", M.msg("study.share"), "upload", "OpenStudyShare"),
-    action("study-tutor-pdf", M.msg("study.tutorPdf"), "sparkles", "OpenTutorPdf")
+    action("study-tutor-pdf", M.msg("study.tutorPdf"), "filePen", "OpenTutorPdf")
   ]
