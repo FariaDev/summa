@@ -1,2 +1,2 @@
 // @ts-check
-export const VERSAO_INDICE=3;
+export const VERSAO_INDICE=4;

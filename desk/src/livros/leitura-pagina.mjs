@@ -21,10 +21,11 @@ function retangulo(el,caixa,largura,altura){
  * Desenha a página fora do DOM; as caixas já nascem no seu estado final.
  * @param {PDFPage} pdf @param {Bloco[]} blocos @param {number} passo @param {(p:number)=>void} revelar
  * @param {(exercicioId:string)=>void} [resolver]
+ * @param {number} [escala] ampliação extra quando a página ocupa a largura toda
  * @example const folha=montarPagina(pdf,blocos,0,revelar); await folha.render.promise;
  */
-export function montarPagina(pdf,blocos,passo,revelar,resolver){
- const base=pdf.getViewport({scale:1}),viewport=pdf.getViewport({scale:Math.max(1.5,devicePixelRatio)});
+export function montarPagina(pdf,blocos,passo,revelar,resolver,escala=1){
+ const base=pdf.getViewport({scale:1}),viewport=pdf.getViewport({scale:Math.max(1.5,devicePixelRatio)*escala});
  const folha=document.createElement('div'),canvas=document.createElement('canvas');
  folha.className='livros-folha';
  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);

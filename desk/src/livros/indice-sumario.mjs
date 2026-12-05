@@ -1,4 +1,5 @@
 // @ts-check
+import {eSecaoDeArtigo} from './indice-tipos.mjs';
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
 export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
 
@@ -45,12 +46,44 @@ export async function lerMarcadores(doc) {
  return percorrer(doc,await doc.getOutline());
 }
 
+const NUMERO_SECAO=/^(\d{1,2}(?:\.\d{1,2}){0,2}|[IVX]{1,5})\.?\s/;
+const ROMANOS={I:1,V:5,X:10};
+function inteiro(parte) {
+ if(/^\d+$/.test(parte))return Number(parte);
+ let total=0;
+ for(let i=0;i<parte.length;i++){const v=ROMANOS[parte[i]],prox=ROMANOS[parte[i+1]]||0;total+=v<prox?-v:v;}
+ return total;
+}
+
+/* Paper sem marcadores (rodada 4): as seções são as numeradas, na ordem (1,
+   2, 3… com 2.1, 2.2 dentro de 2), mais as de nome fixo (Abstract,
+   References…) e o título do artigo, se ele abre a primeira página. Número
+   fora de ordem (uma lista "3 Dogs" no meio do texto) não entra. */
+function secoesDeArtigo(titulos) {
+ const atual=[0,0,0],saida=[];
+ titulos.forEach((t,i)=>{
+  const texto=t.titulo.trim(),numero=NUMERO_SECAO.exec(texto)?.[1];
+  if(numero){
+   const partes=numero.split('.').map(inteiro),nivel=partes.length,ultimo=partes[nivel-1];
+   const pai=partes.slice(0,-1).every((n,j)=>n===atual[j]);
+   if(!pai||ultimo!==atual[nivel-1]+1)return;
+   atual[nivel-1]=ultimo;atual.fill(0,nivel);
+   saida.push({titulo:texto,pagina:t.pagina,nivel});
+  }else if(eSecaoDeArtigo(texto)||(i===0&&t.pagina===1))saida.push({titulo:texto,pagina:t.pagina,nivel:1});
+ });
+ return saida;
+}
+
 /**
- * Propõe seções pelo corpo dos títulos, do maior para o menor.
+ * Propõe seções pelos títulos achados no texto. Com duas ou mais seções
+ * numeradas em ordem (paper), vale a numeração; senão, o corpo, do maior para
+ * o menor (livro).
  * @param {Array<{titulo:string,pagina:number,corpo:number}>} titulos
  * @example const secoes=proporSecoes([{titulo:'Introduction',pagina:1,corpo:16}]);
  */
 export function proporSecoes(titulos) {
+ const artigo=secoesDeArtigo(titulos);
+ if(artigo.filter(s=>NUMERO_SECAO.test(s.titulo)&&s.nivel===1).length>=2)return artigo;
  const corpos=[...new Set(titulos.map(t=>Math.round(t.corpo)))].sort((a,b)=>b-a);
  return titulos.map(({titulo,pagina,corpo})=>({titulo,pagina,nivel:corpos.indexOf(Math.round(corpo))+1}));
 }

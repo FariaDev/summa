@@ -41,13 +41,14 @@ test('salva cursor, preferências e máximo sem recuar na mesma página nem ao v
  leitor.salvar(id,{pagina:2,passo:2});
  leitor.salvar(id,{pagina:2,passo:1});
  leitor.salvar(id,{pagina:3,passo:0});
- const salvo=leitor.salvar(id,{pagina:1,passo:100,inverter:true,ativa:false});
- assert.deepEqual(salvo,{pagina:1,leuAte:{pagina:2,passo:2},inverter:true,ativa:false});
+ const salvo=leitor.salvar(id,{pagina:1,passo:100,inverter:true,largura:true,ativa:false});
+ assert.deepEqual(salvo,{pagina:1,leuAte:{pagina:2,passo:2},inverter:true,largura:true,ativa:false});
  assert.deepEqual(leituraHost.resumoLeitura(dir,indice),{progresso:1,capitulo:1,secao:'Um'});
  const reiniciado=await leituraHost.criarLeituraHost(pasta).abrir(id);
  assert.equal(reiniciado.leitura.pagina,1);
  assert.equal(reiniciado.leitura.leuAte.passo,2);
  assert.equal(reiniciado.leitura.inverter,true);
+ assert.equal(reiniciado.leitura.largura,true);
 });
 
 test('a capa começa lida para o leitor e o tutor; outra página salva e um PDF de uma página não mudam',async t=>{
