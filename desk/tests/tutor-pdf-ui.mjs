@@ -13,7 +13,8 @@ await withArtifacts('tutor-pdf-ui',async ctx=>{
  const runtime=ctx.runtime=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-tutor-pdf-ui-')));
  fs.writeFileSync(path.join(runtime,'config.json'),JSON.stringify({runtimePath:runtime,vaultPath:runtime,courses:[],desk:{title:'Mesa de Estudos',panels:[{label:'Material',prefer:[],toggle:''},{label:'Formulário',prefer:[],toggle:'Formulário'}]}}));
  const createPdf={name:'criar_pdf',input:{title:'Teorema de Pitágoras',markdown}};
- ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_MCP_CALL:JSON.stringify(createPdf)}});
+ const queueLog=path.join(runtime,'queue.jsonl');
+ ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_MCP_CALL:JSON.stringify(createPdf),FAKE_OPENCODE_QUEUE_LOG:queueLog}});
  const page=await ctx.app.firstWindow(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  await enterFree(page);
  await resizeWindow(ctx.app,page,1500,960);
@@ -26,6 +27,17 @@ await withArtifacts('tutor-pdf-ui',async ctx=>{
  assert.ok(await page.locator('#sidechat').isVisible());await page.locator('#sidechat-close').click();
  await page.locator('#prompt').fill('Rascunho preservado');
  await page.locator('#free-empty-tutor').click();await page.locator('#tutor-pdf-request').fill('Um resumo de Pitágoras com exemplo resolvido e exercícios.');
+ /* Referências (revisão de 2026-12-04): uma imagem entra na lista do diálogo,
+    sai com ×, volta, e vai como anexo do próprio pedido. */
+ const png=path.join(runtime,'lista.png');
+ fs.writeFileSync(png,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==','base64'));
+ await page.locator('#tutor-pdf-ref-input').setInputFiles(png);
+ await page.locator('.tutor-pdf-ref').filter({hasText:'lista.png'}).waitFor();
+ await page.getByRole('button',{name:'Tirar lista.png'}).click();
+ assert.equal(await page.locator('.tutor-pdf-ref').count(),0,'o × tira a referência');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'tutor-pdf-attach','o foco volta ao Anexar');
+ await page.locator('#tutor-pdf-ref-input').setInputFiles(png);
+ await page.locator('.tutor-pdf-ref').filter({hasText:'lista.png'}).waitFor();
  await shot('02-pedido');
  const margins=async selector=>page.locator(selector).evaluate(async dialog=>{
   await Promise.all(dialog.getAnimations().map(animation=>animation.finished.catch(()=>{})));
@@ -39,8 +51,14 @@ await withArtifacts('tutor-pdf-ui',async ctx=>{
  await page.locator('#tutor-pdf-send').click();
  await page.waitForFunction(()=>document.querySelector('#free-pdf-dialog').open&&!window.__mesaState.busy,undefined,{timeout:30000});
  assert.equal(await page.locator('#free-pdf-title').inputValue(),'Teorema de Pitágoras');
+ const asked=fs.readFileSync(queueLog,'utf8').trim().split('\n').map(line=>JSON.parse(line)).find(entry=>/Pitágoras/.test(entry.message));
+ assert.ok(asked&&asked.images===1,`a imagem de referência vai com o pedido (${JSON.stringify(asked)})`);
+ assert.match(asked.message,/imagens e os PDFs anexados como base/,'o pedido diz ao tutor para usar as referências');
  assert.equal(await page.locator('#free-pdf-content').inputValue(),markdown);
  assert.equal(await page.evaluate(()=>window.__mesaState.workspace.materials.length),0,'nenhum PDF é salvo antes da revisão');
+ assert.equal(await page.locator('#free-pdf-source').isHidden(),true,'PDF do tutor: origem única, o seletor não aparece');
+ const titleBox=await page.locator('#free-pdf-title').boundingBox(),textBox=await page.locator('#free-pdf-content').boundingBox();
+ assert.ok(titleBox&&textBox&&titleBox.width>=textBox.width-2,'o título fica com a linha inteira');
  await shot('03-previa-tutor');
  await page.keyboard.press('Escape');
  await page.reload();await enterFree(page);
