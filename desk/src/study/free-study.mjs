@@ -43,7 +43,7 @@ async function requestTutorPdf(){
  /* Referências (imagens e PDFs) vão como anexos da própria mensagem. */
  const {images,pdfs}=tutorPdfRefs();
  const body=await tutorText('free.pdf.prompt',{request});
- const sent=await send(images.length||pdfs.length?`${body}\n\n${await tutorText('free.pdf.refsNote')}`:body,images,{pdfs});
+ const sent=await send(images.length||pdfs.length?`${body}\n\n${await tutorText('free.pdf.promptRefs')}`:body,images,{pdfs});
  if(!sent&&gen===freeState.generation){notice('#tutor-pdf-error',t('free.pdf.notSent'));$('#tutor-pdf-dialog').showModal();}
 }
 async function receiveTutorMaterial(data){

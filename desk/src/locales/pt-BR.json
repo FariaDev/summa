@@ -1339,7 +1339,7 @@
   "free.pdf.options": "Opções do modelo",
   "free.pdf.preview": "Prévia",
   "free.pdf.previewAria": "Prévia do PDF",
-  "free.pdf.refsNote": "Use as imagens e os PDFs anexados como base do material: siga o conteúdo e o nível deles.",
+  "free.pdf.promptRefs": "Use as imagens e os PDFs anexados como base do material: siga o conteúdo e o nível deles.",
   "free.pdf.prompt": "Prepare um PDF na Summa com o seguinte conteúdo: {request}\n\nEscreva você mesmo o material e use a ferramenta de PDF da Summa para preencher a prévia. Eu revisarei antes de salvar o arquivo.",
   "free.pdf.reviewSave": "Revisar e salvar PDF",
   "free.pdf.save": "Salvar PDF e abrir",

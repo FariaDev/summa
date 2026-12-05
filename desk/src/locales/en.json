@@ -1339,7 +1339,7 @@
   "free.pdf.options": "Template options",
   "free.pdf.preview": "Preview",
   "free.pdf.previewAria": "PDF preview",
-  "free.pdf.refsNote": "Use the attached images and PDFs as the basis for the material: follow their content and level.",
+  "free.pdf.promptRefs": "Use the attached images and PDFs as the basis for the material: follow their content and level.",
   "free.pdf.prompt": "Prepare a PDF in Summa with the following content: {request}\n\nWrite the material yourself and use Summa’s PDF tool to fill in the preview. I will review it before saving the file.",
   "free.pdf.reviewSave": "Review and save PDF",
   "free.pdf.save": "Save PDF and open",
