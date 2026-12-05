@@ -27,7 +27,7 @@ const INVENTORY={
  materias:['#cfg-courses','#cfg-add-course'],
  leitores:['#cfg-layout','#layout-presets-open'],
  abas:TAB_FLAGS.map(key=>'#cfg-desk-'+key),
- mesa:['#cfg-title',...FLAGS.map(key=>'#cfg-desk-'+key),'#cfg-passivity-notice','#cfg-ambitus-ink'],
+ mesa:['#cfg-title',...FLAGS.map(key=>'#cfg-desk-'+key),'#cfg-passivity-notice','#cfg-ambitus-ink','#cfg-composer-along','#cfg-composer-pin-attach-file','#cfg-composer-pin-phone-photo','#cfg-composer-pin-check'],
  avisos:['#ui-language','#tutor-language','#theme-mode','#accent-mode','#density-mode','#reading-size','#reading-width','#code-size','#pdf-dark','#notify-sound','#notify-desktop','#notify-focused'],
  pastas:['#cfg-vault','#cfg-vault-browse','#cfg-claude','#cfg-claude-browse','#cfg-claude-clear','#cfg-xournal','#cfg-xournal-browse','#cfg-xournal-clear','#cfg-opencode-key','#cfg-opencode-save','#cfg-opencode-create','#cfg-opencode-provider-select']
 };

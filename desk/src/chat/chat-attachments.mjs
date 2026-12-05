@@ -225,6 +225,8 @@ const attachPinPop=()=>$('#attach-pin-pop');
 function attachPinOpen(){const pop=attachPinPop();return !!pop&&!pop.hidden;}
 function attachPinItems(){return [...(attachPinPop()?.querySelectorAll('button[data-pin-action]')||[])].filter(el=>!el.hidden);}
 function pinActionFor(id){return document.getElementById(id);}
+/** Nome da ação fixável, o mesmo do menu Anexar (também nas Configurações). @param {string} id @returns {string} @example composerPinLabel('check') */
+export function composerPinLabel(id){return pinLabel(id);}
 function pinLabel(id){
  if(id==='attach-file')return t('composer.attachFile');
  if(id==='phone-photo')return t('phone.button');
@@ -318,7 +320,7 @@ function openAttachPinMenu(){
 function paintAttachLabels(){
  const file=$('#attach-file');
  if(file){
-  file.innerHTML=`${icon('paperclip')} <span>${t('composer.attachFile')}</span>`;
+  file.innerHTML=`${icon('image')} <span>${t('composer.attachFile')}</span>`;
   file.setAttribute('aria-label',t('composer.attachFile'));
   file.title=t('composer.attachFile');
  }

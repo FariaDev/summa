@@ -128,6 +128,8 @@ function sanitizeState(value){
   passivityNotice:source.passivityNotice!==false,
   /* Ações do menu Anexar fixadas no composer (#99): estado de interface, até duas; sem escolha, o Conferir. */
   composerPins:loadedComposerPins(source.composerPins),
+  /* Linha "Vai junto" embaixo da caixa: ligada por padrão; desligar a esconde, o painel Contexto continua. */
+  composerAlong:source.composerAlong!==false,
   /* Novidades: a última versão cuja janela já abriu (`src/release-notes.mjs`). */
   releaseNotesSeen:asString(source.releaseNotesSeen).slice(0,24),
   courseStates:{}});
