@@ -40,7 +40,7 @@ import {tutorNotebookCount} from './tutor/tutor-notebooks.mjs';
 /* Quem chama sabe o tipo do elemento (input, select, dialog...), por isso `any`. */
 /** @param {string} s @returns {any} */
 export function $(s){return document.querySelector(s);}
-export const S={supportsImages:true,switching:false,modelCatalog:[],library:[],panels:[],pdfDivider:null,connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:[],captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',a11y:{...DEFAULT_ACCESSIBILITY},composerPins:/** @type {string[]} */ ([]),composerAlong:true,ggbActive:false,currentCourseId:'',workspace:null,autoCompact:false,sendAttemptId:'',bookmarks:[],reviewItems:[],reviewActive:false,attachments:/** @type {any[]} */ ([]),pdfAttachments:/** @type {any[]} */ ([]),attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
+export const S={supportsImages:true,switching:false,modelCatalog:[],library:[],panels:[],pdfDivider:null,connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:[],captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',a11y:{...DEFAULT_ACCESSIBILITY},composerPins:/** @type {string[]} */ ([]),composerAlong:true,webSearch:false,ggbActive:false,currentCourseId:'',workspace:null,autoCompact:false,sendAttemptId:'',bookmarks:[],reviewItems:[],reviewActive:false,attachments:/** @type {any[]} */ ([]),pdfAttachments:/** @type {any[]} */ ([]),attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
 /* Fatos do indicador de modelo e esforço (ticket #14): o estado de conexão
    (`state` + rótulo que o host já usa no ponto) e a escolha em uso. Quem mostra
    é o `tutor-header.mjs`; o evento `desk-tutor-link` evita o ciclo de imports.
@@ -641,6 +641,7 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
  if(previousCourseId!==S.currentCourseId&&previousSession===S.currentSession)window.dispatchEvent(new Event('desk-conversation-changed'));
  settlePassivity(false);
  setPassivityEnabled(data.state.passivityNotice!==false);
+ S.webSearch=data.state.webSearch===true;
  setComposerText(data.state.draft||'');
  paintComposerSend();
  applyTheme(data.state.theme);

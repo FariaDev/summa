@@ -55,6 +55,9 @@ function createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates={},f
   ipcMain.handle('passivity-preference',(_e,enabled)=>{
    live.state={...live.state,passivityNotice:enabled!==false};persist();
   });
+  ipcMain.handle('web-search-preference',(_e,enabled)=>{
+   live.state={...live.state,webSearch:enabled===true};persist();
+  });
   ipcMain.handle('passivity-dismiss',(_e,payload)=>dismissPassivity({live,courseStates,freeId,persist},payload));
   ipcMain.handle('layout-presets-get',()=>layoutPolicy.read(live.state));
   ipcMain.handle('layout-presets-save',(_e,payload)=>{

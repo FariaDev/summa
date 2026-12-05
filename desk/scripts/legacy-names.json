@@ -127,7 +127,8 @@
     "mesa_propor_revisao",
     "mesa_quiz",
     "mesa_salvar_nota",
-    "mesa_ver_figura"
+    "mesa_ver_figura",
+    "mesa_ver_progresso"
   ],
   "paths": [
     "assets/mesa-1024.png",

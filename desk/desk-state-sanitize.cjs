@@ -129,6 +129,8 @@ function sanitizeState(value){
   /* Leitura da tinta para o Ambitus por opt-in (#158): estado de interface, nunca no config.json. */
   inkReading:source.inkReading===true,
   passivityNotice:source.passivityNotice!==false,
+  /* Busca na web do tutor (Claude): opt-in, só `true` liga; estado de interface, fora do `config.json`. */
+  webSearch:source.webSearch===true,
   /* Ações do menu Anexar fixadas no composer (#99): estado de interface, até duas; sem escolha, o Conferir. */
   composerPins:loadedComposerPins(source.composerPins),
   /* Acessibilidade: estado de interface; padrões = como a Summa já era. */

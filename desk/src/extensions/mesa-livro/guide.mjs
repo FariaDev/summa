@@ -7,7 +7,7 @@ export const LIVRO_FIELDS={pagina:{type:'integer',description:'Número da págin
 
 /**
  * Formata a leitura e o sumário igualmente nos dois motores.
- * @param {{pagina:number,leuAte:{pagina:number,passo:number},sumario:{titulo:string,pagina:number}[],motivo?:string,texto?:string}} dados
+ * @param {{pagina:number,leuAte:{pagina:number,passo:number},sumario:{titulo:string,pagina:number}[],motivo?:string,texto?:string,formulas?:boolean}} dados
  * @param {string} [language]
  * @example livroText(dados,'en');
  */
@@ -16,5 +16,6 @@ export function livroText(dados,language){
  const motivo=dados.motivo==='adiantada'?t('livros.mcp.adiantada',{pagina:dados.pagina,limite:dados.leuAte.pagina}):
   dados.motivo==='resposta'?t('livros.mcp.resposta',{pagina:dados.pagina}):
   dados.motivo?t('livros.mcp.pagina'):dados.texto||t('livros.mcp.semTexto');
- return [motivo,t('livros.mcp.sumario'),...dados.sumario.map(s=>s.pagina+' · '+s.titulo)].join('\n');
+ const aviso=dados.formulas&&dados.texto&&!dados.motivo?t('livros.mcp.formulas',{pagina:dados.pagina}):'';
+ return [motivo,aviso,t('livros.mcp.sumario'),...dados.sumario.map(s=>s.pagina+' · '+s.titulo)].filter(Boolean).join('\n');
 }

@@ -252,7 +252,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
  function prepareClaude(){
   const {cwd,record}=prepareNative('claude');
   /* B2: a aba Livre não tem caderno de revisão, então não oferece propor_revisao. */
-  return {cwd,systemPrompt:claudePrompt({profile:claudeProfile(),transcript:record.importedTranscript||'',tools:true,review:live.courseId!==FREE_ID,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app}),record};
+  return {cwd,systemPrompt:claudePrompt({profile:claudeProfile(),transcript:record.importedTranscript||'',tools:true,review:live.courseId!==FREE_ID,web:live.state?.webSearch===true,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app}),record};
  }
  /* OpenCode (#57): mesma pasta por conversa (`opencode-workspaces/<id>`), que
     vira o `location.directory` da sessão; o prompt vai no canal de instruções. */

@@ -23,6 +23,7 @@ Gerado por `desk/scripts/prompts-leitura.mjs` a partir do código; não edite à
 | mcp__mesa__buscar_material | — | 253 | novo |
 | mcp__mesa__propor_revisao | — | 314 | novo |
 | mcp__mesa__listar_materiais | — | 145 | novo |
+| mcp__mesa__ver_progresso | — | 164 | novo |
 | mcp__mesa__salvar_nota | — | 329 | novo |
 | mcp__mesa__quiz | — | 779 | novo |
 | mcp__mesa__perguntar | — | 561 | novo |
@@ -1110,6 +1111,27 @@ Tokens: antes — · depois 145.
 
 ```text
 Lists the PDFs of the current course (or free session) with their canonical absolute paths, ready to open with ler_pdf. Use it when the student mentions a file you do not know or asks what material is available. Only PDFs, up to 200; nothing outside this session's library.
+
+Esquema:
+{
+  "type": "object",
+  "properties": {},
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}
+```
+
+**Antes:**
+
+(não existia)
+
+### mcp__mesa__ver_progresso
+
+Tokens: antes — · depois 164.
+
+**Depois:**
+
+```text
+Shows the student's review Notebook as the app counts it: items due now, active and inactive, and the oldest due questions with their source. Use it to decide what to review or to answer "what should I study today". Read-only. The numbers come from the app; never turn them into a mastery level or declare what the student knows.
 
 Esquema:
 {

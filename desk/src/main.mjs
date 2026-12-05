@@ -7,6 +7,7 @@ import {$,S,toast,toastFailure,conferirAppName,updateCheckButton,applyCaptureAva
 import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySession} from './visible-engines-ui.mjs';
 import {conferir,conferirGeogebra,send,hideQuoteButton,doCompact,openChatSearch,closeChatSearch} from './chat/chat.mjs';
 import {fillPassivitySetting,passivitySettingDirty,saveSettingsFields} from './settings/passivity-settings.mjs';
+import {fillWebSearchSetting,webSearchSettingDirty,saveWebSearchSetting} from './settings/web-search-settings.mjs';
 import {toggleReferencePanel,selectTab as selectSupportTab,supportState,setOpen as setSupportOpen} from './support.mjs';
 import {openStudyDestination} from './study/study-result-destination.mjs';
 import {studyToolHandlers} from './study/study-tools.mjs';
@@ -392,7 +393,7 @@ const layoutSettingsReady=(async()=>{
  }
 })();
 async function fillSettingsForm(cfg){
- $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();
+ $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();fillWebSearchSetting();
  for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;paintTabsPreview();
  $('#cfg-vault').value=cfg.vaultPath||'';
  $('#cfg-claude').value=cfg.claudePath||'';
@@ -549,7 +550,7 @@ let settingsSaving=false;
 let settingsBaseline='';
 function settingsDirty(){
  if(!$('#settings-dialog')?.open||!settingsBaseline)return false;
- try{return JSON.stringify(readSettingsForm())!==settingsBaseline||passivitySettingDirty();}catch{return true;}
+ try{return JSON.stringify(readSettingsForm())!==settingsBaseline||passivitySettingDirty()||webSearchSettingDirty();}catch{return true;}
 }
 function syncSettingsFooter(){
  if(!$('#settings-dialog')?.open)return;
@@ -567,7 +568,7 @@ async function saveSettings(){
   if(!settingsDirty()){$('#settings-dialog').close('ok');return;}
   syncSettingsFooter();
   if(settings.saveBlockedNow())return;
-  const data=await saveSettingsFields(readSettingsForm(),settingsBaseline);
+  const data=await saveSettingsFields(readSettingsForm(),settingsBaseline);await saveWebSearchSetting(data);
   $('#settings-dialog').close('ok');
   if(data&&await adoptSavedConfig(data)&&!data.needsSetup&&!isFirstRun())connect().catch(()=>{});
  }catch(err){

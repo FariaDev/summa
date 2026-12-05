@@ -2,6 +2,8 @@
 
 **Nota (2026-11-04):** a regra continua valendo, mas o texto é da época dos três motores. O Pi foi aposentado, só o OpenCode é visível e vários arquivos citados aqui (`tool-jail`, `opencode-jail`, `rpc.cjs` e outros) saíram do código; o estado atual está em [`docs/agents/mapa.md`](../agents/mapa.md).
 
+**Nota (2026-12-04):** a rede saiu junto com as ferramentas nativas por causa da jaula de shell, não por uma decisão contra a busca na web. Agora a pessoa pode ligar a **busca na web do tutor** em Configurações → Recursos da mesa (desligada por padrão, só no Claude, vale na próxima vez que o tutor for ligado). Só `WebSearch` sai de `disallowedTools`; `WebFetch`, shell e arquivos seguem fora, e o prompt manda citar a URL e marcar o que veio de fora do material. O OpenCode continua sem rede até alguém medir o `websearch` no binário aprovado.
+
 **Status:** aceita e implementada em 2026-11-01. As decisões do Lucas sobre
 as perguntas da seção 9 estão registradas abaixo. A medição da #91 foi
 dispensada por ele.

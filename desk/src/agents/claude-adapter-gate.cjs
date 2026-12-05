@@ -16,6 +16,7 @@
 const {ACTIVITY_TOOL_NAME, PIECE_TOOL_NAME} = require('./activity-tools.cjs');
 
 const MESA_TOOL_PREFIX = 'mcp__mesa__';
+const {WEB_SEARCH_TOOL} = require('./claude-adapter-contract.cjs');
 
 function isMesaTool(toolName) {
   return typeof toolName === 'string' && toolName.startsWith(MESA_TOOL_PREFIX);
@@ -31,6 +32,7 @@ class ClaudeAdapterGate extends AdapterBase {
   _canUseTool(generation, toolName, input) {
     if (generation !== this._generation) return Promise.resolve({behavior: 'deny', message: 'conexão antiga'});
     if (isMesaTool(toolName) && !this._closed) return Promise.resolve({behavior: 'allow', updatedInput: input});
+    if (toolName === WEB_SEARCH_TOOL && this._webSearch && !this._closed) return Promise.resolve({behavior: 'allow', updatedInput: input});
     return Promise.resolve({behavior: 'deny', message: `ferramenta não permitida nesta versão: ${toolName}`});
   }
 

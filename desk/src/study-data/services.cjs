@@ -17,6 +17,7 @@ const reviewScheduleCore=require('../generated/reviewschedule.core.js').default;
 const {wholeNat}=require('../bend-nat.mjs');
 
 const MAX_LISTED_MATERIALS=200;
+const MAX_PROGRESS_ITEMS=5;
 const sameFree=entry=>entry?.courseId===search.FREE_COURSE_ID?String(entry.freeSessionId||''):'';
 /* A concessão capturada no grant só vale enquanto a sessão for a mesma: um
    token antigo não lista nem grava na matéria que o aluno abriu depois. */
@@ -64,7 +65,7 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   const course=syncReview();
   return syncBookReviews().find(opts=>schedule.listItems(runtime(),opts).some(item=>item.active&&item.id===id))||course;
  }
- return {
+ const services={
    /* Turno novo do aluno: libera o teto de SUGESTÕES de `salvar_nota` para a
       próxima rodada. O host chama a cada mensagem aceita do aluno; resultado
       de cartão não é turno e não chama. */
@@ -132,6 +133,15 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
    return {items,all,summary:{...summary,dueLabel:reviewScheduleCore.dueCount(wholeNat(summary.due))},
     errorPattern:schedule.errorPattern(runtime(),{...opts,courseName})};
   },
+  /* `ver_progresso`: só o que o app conta do Caderno (matéria e livros); o
+     modelo recebe números e as perguntas vencidas mais antigas, nunca um nível. */
+  progressSummary:provided=>{
+   const current=scope();
+   if(provided&&!sameScope(provided,current))throw Error(message('err.progress.sessionChanged'));
+   const board=services.reviewToday();
+   return {due:board.summary.due,active:board.summary.active,inactive:board.summary.inactive,
+    items:board.items.slice(0,MAX_PROGRESS_ITEMS).map(item=>({question:String(item.question).slice(0,160),name:item.ref?.name||'',page:item.ref?.page||0}))};
+  },
   reviewGrade:payload=>schedule.grade(runtime(),{id:payload?.id,result:payload?.result,...reviewScopeFor(payload?.id)}),
   reviewKind:payload=>schedule.amendKind(runtime(),{id:payload?.id,at:payload?.at,kind:payload?.kind,courseId:reviewScopeFor(payload?.id).courseId}),
   statsSummary:payload=>{
@@ -150,5 +160,6 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   accepted:({id,engine,model,attempt,exercise})=>safe(()=>stats.recordPrompt(runtime(),{id,engine,model,attempt,exercise,courseId:scope().courseId,accepted:true})),
   usage:payload=>safe(()=>stats.recordUsage(runtime(),{...payload,courseId:scope().courseId})),
  };
+ return services;
 }
 module.exports={createStudyServices};

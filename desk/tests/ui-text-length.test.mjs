@@ -45,6 +45,7 @@ export const EXCEPTIONS = new Map([
   ['about.credit.t3', 'crédito legal (licença do T3 Code)'],
   ['about.licenseT3', 'texto de licença, copiado na íntegra'],
   ['backup.restore.lead', 'aviso de destruição: restaurar preserva uma cópia do estado anterior'],
+  ['livros.mcp.formulas', 'resposta da ferramenta ler_livro: vai ao modelo, não à tela'],
   ['firstrun.tutor.opencodeOldConfirm', 'confirmação de atualização: a Mesa instala a própria cópia e não mexe na do aluno'],
 ]);
 

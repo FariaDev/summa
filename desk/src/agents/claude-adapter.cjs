@@ -176,8 +176,9 @@ class ClaudeAdapter extends AdapterEmitter {
       viewPiece = null,
       viewFigure = null,
       geogebra = null,
-      readPdf = null, readBook = null, readNotebook = null, searchMaterial = null, listMaterials = null, suggestNote = null, proposeReview = null, showCard = null,
+      readPdf = null, readBook = null, readNotebook = null, searchMaterial = null, listMaterials = null, viewProgress = null, suggestNote = null, proposeReview = null, showCard = null,
       tutorLanguage = null,
+      webSearch = false,
       priorMessages = null,
       importedPrefixLength = 0,
     } = options;
@@ -209,6 +210,8 @@ class ClaudeAdapter extends AdapterEmitter {
     this._geogebra = geogebra && typeof geogebra.run === 'function' ? geogebra : null;
     /* Acessor do idioma do tutor: o texto da ferramenta é montado a cada consulta (#41). */
     this._tutorLanguage = typeof tutorLanguage === 'function' ? tutorLanguage : () => 'pt-BR';
+    /* Busca na web (opt-in): só a sessão principal liga; o rascunho e o lateral não. */
+    this._webSearch = webSearch === true && !noTools;
     /* Prévia do quadro (#42): só existe junto da ferramenta de mostrar. */
     this._previewActivity = this._createActivity && typeof previewActivity === 'function' ? previewActivity : null;
     this._viewPiece = this._createActivity && typeof viewPiece === 'function' ? viewPiece : null;
@@ -219,7 +222,7 @@ class ClaudeAdapter extends AdapterEmitter {
     this._readBook = typeof readBook === 'function' ? readBook : null;
     this._readNotebook = typeof readNotebook === 'function' ? readNotebook : null;
     this._searchMaterial = typeof searchMaterial === 'function' ? searchMaterial : null;
-    this._listMaterials = typeof listMaterials === 'function' ? listMaterials : null; this._suggestNote = typeof suggestNote === 'function' ? suggestNote : null;
+    this._listMaterials = typeof listMaterials === 'function' ? listMaterials : null; this._viewProgress = typeof viewProgress === 'function' ? viewProgress : null; this._suggestNote = typeof suggestNote === 'function' ? suggestNote : null;
     /* Cartões `quiz`/`perguntar` (#92): o host registra e a ferramenta volta. */
     this._showCard = typeof showCard === 'function' ? showCard : null;
     /* Card de revisão: abre o diálogo; o núcleo só grava com o aluno. */
