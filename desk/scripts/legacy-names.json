@@ -128,6 +128,7 @@
     "mesa_quiz",
     "mesa_salvar_nota",
     "mesa_ver_figura",
+    "mesa_ver_peca",
     "mesa_ver_progresso"
   ],
   "paths": [

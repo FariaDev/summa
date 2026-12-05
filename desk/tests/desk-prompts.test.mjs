@@ -214,6 +214,16 @@ test('a regra da busca na web só entra na sessão principal do Claude, com o op
   assert.equal(on.startsWith(off), true, 'só acrescenta ao fim, sem mexer no que já existe');
 });
 
+test('a regra da busca na web também entra na sessão principal do OpenCode, com o nome da ferramenta dele', () => {
+  const off = prompts.openCodePrompt({});
+  const on = prompts.openCodePrompt({web: true});
+  assert.doesNotMatch(off, /busca na web/i);
+  assert.match(on, /A busca na web está ligada \(websearch\)[^.]*\./);
+  assert.match(on, /Cite a URL e diga que veio de fora do material/);
+  assert.equal(prompts.openCodePrompt({web: true, sidechat: true}), prompts.openCodePrompt({sidechat: true}), 'o chat lateral nunca recebe');
+  assert.equal(on.startsWith(off), true);
+});
+
 test('o diagnóstico de tópico novo é curto, uma pergunta por vez, não rotula o aluno e cede ao pedido dele', () => {
   const section = tutorTemplate.split('## Tópico novo')[1] || '';
   assert.match(section, /duas a quatro perguntas curtas, uma por vez/);
