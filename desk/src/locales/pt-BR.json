@@ -117,6 +117,8 @@
   "annot.kind.doubt": "Dúvida",
   "annot.kind.note": "Observação",
   "annot.lead": "Guarde um trecho, uma observação ou uma dúvida da página. O PDF não é alterado.",
+  "annot.new": "Nova anotação",
+  "annot.material": "Material",
   "annot.note": "Observação ou dúvida",
   "annot.page": "Página",
   "annot.portable": "A referência guarda o caminho relativo para o pacote de backup.",

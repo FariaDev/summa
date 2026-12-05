@@ -42,6 +42,10 @@ const state = {
   materialFilter: '',
   selection: null,
   editing: '',
+  /* O formulário só aparece para anotar (Nova anotação, Editar, trecho
+     selecionado ou lista vazia): aberto, o painel mostra primeiro o que já
+     foi guardado (pedido do Lucas, 2026-12-04). */
+  composing: false,
   error: '',
 };
 
@@ -49,7 +53,8 @@ let deps = {};
 /** @type {{dialog: HTMLDialogElement, form: HTMLFormElement, quote: HTMLTextAreaElement,
  * note: HTMLTextAreaElement, kind: HTMLSelectElement, page: HTMLInputElement,
  * status: HTMLParagraphElement, list: HTMLOListElement, target: HTMLSpanElement,
- * cancelEdit: HTMLButtonElement, pageFilter: HTMLSelectElement, materialFilter: HTMLSelectElement} | null} */
+ * cancelEdit: HTMLButtonElement, pageFilter: HTMLSelectElement, materialFilter: HTMLSelectElement,
+ * compose: HTMLDivElement, composeTitle: HTMLHeadingElement, newNote: HTMLButtonElement} | null} */
 let refs = null;
 
 const element = (tag, props = {}, children = []) => {
@@ -72,11 +77,16 @@ const element = (tag, props = {}, children = []) => {
 const CSS = `
 .study-notes-dialog .study-notes-field{width:100%}
 .study-notes-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:38vh;overflow:auto}
-.study-note-card{border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--surface)}
-.study-note-card .study-note-meta{color:var(--muted);font-size:var(--fs-sm);display:flex;flex-wrap:wrap;gap:6px}
-.study-note-card .study-note-quote{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.study-notes-list{gap:0}
+.study-note-card{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--space-3);align-items:center;padding:var(--space-3) 2px;border-bottom:1px solid var(--border)}
+.study-note-card:first-child{border-top:1px solid var(--border)}
+.study-note-card .study-note-meta{grid-column:1;grid-row:1;color:var(--muted);font-size:var(--fs-sm);display:flex;flex-wrap:wrap;gap:6px}
+.study-note-card>p{grid-column:1/-1}
+.study-note-card .study-note-quote{margin:6px 0 0;padding-left:var(--space-3);border-left:2px solid var(--border-strong);font-family:var(--serif);color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere}
 .study-note-card .study-note-body{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.study-note-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.study-note-actions{grid-column:2;grid-row:1;display:flex;gap:2px}
+.study-note-actions button{height:24px;padding:0 var(--space-2);border-color:transparent;background:transparent;font-size:var(--fs-sm);color:var(--muted)}
+.study-note-actions button:hover{background:var(--hover);color:var(--fg)}
 .study-notes-form .study-row label{display:flex;flex-direction:column;gap:var(--space-2)}
 .study-notes-form #study-note-page{width:88px}
 .study-notes-filters{display:flex;flex-wrap:wrap;gap:var(--space-5);align-items:flex-end;margin-top:var(--space-6);padding-top:var(--space-5);border-top:1px solid var(--border)}
@@ -85,6 +95,11 @@ const CSS = `
 .study-notes-status+.study-notes-list:has(>.study-notes-empty:only-child){display:none}
 .study-notes-status.error{color:var(--danger-text)}
 .study-notes-empty{color:var(--muted);padding:12px 2px}
+.study-notes-dialog .study-notes-filters{margin-top:var(--space-5);padding-top:0;border-top:0}
+.study-notes-filters #study-note-new{margin-left:auto}
+.study-notes-compose{margin-top:var(--space-5);padding-top:var(--space-5);border-top:1px solid var(--border)}
+.study-notes-compose[hidden]{display:none}
+.study-notes-compose>h3{margin:0 0 var(--space-3);font-size:var(--fs-md);font-weight:600}
 .study-notes-target{color:var(--muted);font-size:var(--fs-sm)}
 `;
 
@@ -181,7 +196,28 @@ function render() {
   renderFilters();
   renderList();
   renderStatus();
-  if (refs.cancelEdit) refs.cancelEdit.hidden = !state.editing;
+  const composing = state.composing || !!state.editing;
+  refs.compose.hidden = !composing;
+  refs.newNote.hidden = composing;
+  refs.composeTitle.textContent = t(state.editing ? 'annot.edit' : 'annot.new');
+}
+
+/* Abre o formulário e leva o foco para ele. */
+function startNote() {
+  state.composing = true;
+  render();
+  refs?.note.focus();
+}
+
+/* Cancelar (nova ou edição) fecha o formulário e devolve o foco a Nova anotação. */
+function stopNote() {
+  if (!refs) return;
+  state.editing = '';
+  state.composing = false;
+  refs.quote.value = '';
+  refs.note.value = '';
+  render();
+  refs.newNote.focus();
 }
 
 /* ---------- leitura/gravação ---------- */
@@ -270,10 +306,7 @@ async function submit() {
   const payload = mode === 'edit' ? {mode, id: state.editing, item} : {mode: 'add', item};
   if (await save(payload)) {
     revealSaved(item.ref);
-    state.editing = '';
-    refs.quote.value = '';
-    refs.note.value = '';
-    render();
+    stopNote();
   }
 }
 
@@ -336,15 +369,12 @@ function ensureDialog() {
   const status = element('p', {id: 'study-notes-status', class: 'study-notes-status', role: 'status', 'aria-live': 'polite'});
   const list = element('ol', {id: 'study-notes-list', class: 'study-notes-list'});
   const target = element('span', {class: 'study-notes-target'});
-  const form = element('form', {class: 'study-notes-form', novalidate: true, onsubmit: (event) => {
-    event.preventDefault();
-    submit();
-  }}, [
-    element('div', {class: 'study-head'}, [
-      element('h2', {id: 'study-notes-title', text: text(notesCore.panelTitle())}),
-      element('button', {type: 'button', id: 'study-notes-close', class: 'icon-btn dialog-close', title: text(notesCore.closeLabel()), 'aria-label': text(notesCore.closeLabel()), text: '×', onclick: () => closePdfNotes()}),
-    ]),
-    element('p', {class: 'study-muted', text: text(notesCore.panelLead())}),
+  const newNote = element('button', {type: 'button', id: 'study-note-new', text: t('annot.new'), onclick: startNote});
+  const composeTitle = element('h3', {id: 'study-note-compose-title'});
+  /* Formulário embaixo da lista, só ao anotar: a Página dele é a da nota; a
+     do filtro, acima, só escolhe o que a lista mostra. */
+  const compose = element('div', {class: 'study-notes-compose', role: 'group', 'aria-labelledby': 'study-note-compose-title', hidden: true}, [
+    composeTitle,
     element('div', {class: 'study-row'}, [
       element('button', {type: 'button', id: 'study-note-use-selection', text: text(notesCore.useQuoteLabel()), title: text(notesCore.useQuoteTitle()), onclick: useSelection}),
       target,
@@ -357,27 +387,34 @@ function ensureDialog() {
       element('label', {for: 'study-note-kind', text: text(notesCore.kindLabelText())}, [kind]),
       element('label', {for: 'study-note-page', text: text(notesCore.pageFieldLabel())}, [page]),
     ]),
+    element('div', {class: 'study-footer'}, [
+      element('button', {type: 'button', id: 'study-note-cancel-edit', text: text(notesCore.cancelLabel()), onclick: stopNote}),
+      element('button', {type: 'submit', id: 'study-note-save', class: 'primary', text: text(notesCore.saveLabel())}),
+    ]),
+  ]);
+  const form = element('form', {class: 'study-notes-form', novalidate: true, onsubmit: (event) => {
+    event.preventDefault();
+    submit();
+  }}, [
+    element('div', {class: 'study-head'}, [
+      element('h2', {id: 'study-notes-title', text: text(notesCore.panelTitle())}),
+      element('button', {type: 'button', id: 'study-notes-close', class: 'icon-btn dialog-close', title: text(notesCore.closeLabel()), 'aria-label': text(notesCore.closeLabel()), text: '×', onclick: () => closePdfNotes()}),
+    ]),
+    element('p', {class: 'study-muted', text: text(notesCore.panelLead())}),
     element('div', {class: 'study-notes-filters'}, [
       element('label', {for: 'study-notes-page-filter'}, [element('span', {text: text(notesCore.filterPageLabel())}), element('select', {id: 'study-notes-page-filter', onchange: () => {
         state.pageFilter = Number(refs.pageFilter.value) || 0;
         renderList();
       }})]),
-      element('label', {for: 'study-notes-material-filter'}, [element('span', {text: 'Material'}), element('select', {id: 'study-notes-material-filter', onchange: () => {
+      element('label', {for: 'study-notes-material-filter'}, [element('span', {text: t('annot.material')}), element('select', {id: 'study-notes-material-filter', onchange: () => {
         state.materialFilter = refs.materialFilter.value || '';
         renderList();
       }})]),
+      newNote,
     ]),
     status,
     list,
-    element('div', {class: 'study-footer'}, [
-      element('button', {type: 'button', id: 'study-note-cancel-edit', text: text(notesCore.cancelLabel()), hidden: true, onclick: () => {
-        state.editing = '';
-        refs.quote.value = '';
-        refs.note.value = '';
-        render();
-      }}),
-      element('button', {type: 'submit', id: 'study-note-save', class: 'primary', text: text(notesCore.saveLabel())}),
-    ]),
+    compose,
   ]);
   const dialog = element('dialog', {class: 'study-dialog study-notes-dialog', id: 'study-notes-dialog', 'aria-labelledby': 'study-notes-title', 'aria-modal': 'true'}, [form]);
   dialog.addEventListener('close', () => {
@@ -396,6 +433,9 @@ function ensureDialog() {
     list,
     target,
     cancelEdit: form.querySelector('#study-note-cancel-edit'),
+    compose,
+    composeTitle,
+    newNote,
     pageFilter: form.querySelector('#study-notes-page-filter'),
     materialFilter: form.querySelector('#study-notes-material-filter'),
   };
@@ -413,6 +453,8 @@ export function openPdfNotes(preset = {}) {
   const selection = selectionInfo();
   if (!state.editing && typeof preset.quote === 'string') refs.quote.value = preset.quote;
   else if (!state.editing && selection) refs.quote.value = selection.quote;
+  /* Abrir com um trecho (seleção no leitor ou resultado da busca) é para anotar. */
+  if (refs.quote.value.trim() || refs.note.value.trim() || preset.page) state.composing = true;
   const targetPath = preset.path || selection?.path || reader?.path || '';
   const targetName = preset.name || selection?.name || reader?.name || '';
   const page = Number(preset.page) || selection?.page || reader?.page || 1;
@@ -430,7 +472,11 @@ export function openPdfNotes(preset = {}) {
   if (!ui.dialog.open) ui.dialog.showModal();
   render();
   readNotes().then(() => {
-    if (state.open) refs.note.focus();
+    if (!state.open) return;
+    /* Sem nenhuma anotação, a lista vazia não ajuda: o formulário já vem aberto. */
+    if (!state.items.length && !state.error) state.composing = true;
+    render();
+    (state.composing || state.editing ? refs.note : refs.newNote).focus();
   });
   return true;
 }

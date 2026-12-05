@@ -131,6 +131,8 @@ async function launch({hash = ''} = {}) {
 }
 
 const openSearch = (page) => page.waitForSelector('#study-search-dialog[open]');
+/* O formulário das anotações só aparece ao anotar (2026-12-04): com notas na lista, abre por Nova anotação. */
+const compose = async (page) => {if (await page.isVisible('#study-note-new')) await page.click('#study-note-new');};
 
 test('anotações: reabrir edição preserva referência, rascunho e falha de gravação', async () => {
   const {app, page} = await launch();
@@ -165,6 +167,8 @@ test('anotações: reabrir edição preserva referência, rascunho e falha de gr
     assert.deepEqual(edit.item.ref, {name: 'Limites.pdf', rel: 'Limites.pdf', path: '/tmp/limites.pdf', page: 7});
     await page.click('#study-notes-close');
     await page.click('#study-notes-open');
+    assert.equal(await page.isVisible('#study-note-note'), false, 'salva a edição, o painel reabre na lista');
+    await compose(page);
     assert.equal(await page.inputValue('#study-note-note'), '');
     assert.match(await page.textContent('.study-notes-target'), /beta\.pdf/i);
     await page.click('#study-note-save');
@@ -274,6 +278,7 @@ test('anotações: barra abre, lista escapa HTML, seleção preenche e salvar ma
       selection.addRange(range);
       document.dispatchEvent(new Event('selectionchange'));
     });
+    await compose(page);
     await page.click('#study-note-use-selection');
     assert.equal(await page.inputValue('#study-note-quote'), 'trecho selecionado do pdf');
     assert.equal(await page.inputValue('#study-note-page'), '3');
@@ -299,6 +304,7 @@ test('anotações: a seleção feita antes do primeiro uso não se perde (#desem
     await page.evaluate(() => window.getSelection()?.removeAllRanges());
     await page.click('#study-notes-open');
     await page.waitForSelector('#study-notes-dialog[open]');
+    await compose(page);
     await page.click('#study-note-use-selection');
     assert.equal(await page.inputValue('#study-note-quote'), 'trecho selecionado do pdf');
     assert.equal(await page.inputValue('#study-note-page'), '3');
