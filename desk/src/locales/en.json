@@ -2913,7 +2913,7 @@
   "livros.largura": "Fit to width",
   "livros.texto.modo": "Read as text",
   "livros.texto.figura": "Figure from the page",
-  "livros.texto.vazio": "This page has no text in the index. Switch back to the page to see it as in the PDF.",
+  "livros.texto.vazio": "No text in the index for this page. Switch back to the page view.",
   "livros.revelar": "Reveal",
   "livros.trilha": "Chapter sections",
   "livros.perguntar": "Ask here",

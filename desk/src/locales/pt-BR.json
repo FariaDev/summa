@@ -2914,7 +2914,7 @@
   "livros.largura": "Ajustar à largura",
   "livros.texto.modo": "Ler como texto",
   "livros.texto.figura": "Figura da página",
-  "livros.texto.vazio": "Esta página não tem texto no índice. Volte à página para vê-la como no PDF.",
+  "livros.texto.vazio": "Sem texto no índice nesta página. Volte à página para vê-la como no PDF.",
   "livros.revelar": "Revelar",
   "livros.trilha": "Seções do capítulo",
   "livros.perguntar": "Perguntar aqui",
