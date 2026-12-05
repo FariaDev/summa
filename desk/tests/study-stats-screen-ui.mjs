@@ -52,6 +52,8 @@ await withArtifacts('study-stats-screen',async ctx=>{
   statistics.control(runtime,{action:'stop',at,courseId:'calc'});
  }
  statistics.recordPrompt(runtime,{id:'p1',at:now,accepted:true,courseId:'calc'});
+ /* Três tentativas do Conferir na mesma questão: a lista de exercícios aparece. */
+ for(const n of [1,2,3])statistics.recordPrompt(runtime,{id:`c${n}`,at:now,accepted:true,courseId:'calc',attempt:1,exercise:'Lista 3 · Questão 5'});
  statistics.recordUsage(runtime,{id:'u1',at:now,courseId:'calc',engine:'pi',input:{available:true,count:139400},output:{available:true,count:17000}});
 
  ctx.app=await launchDesk({runtime});
@@ -94,7 +96,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    assert.match(m.headline.family,/Newsreader|Iowan|Charter|Georgia|serif/i,`${tag}: manchete serifada`);
    assert.equal(m.headline.font,'22px');
    assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 sessões$/);
-   assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^1 pergunta ao tutor · melhor dia: /);
+   assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^4 perguntas ao tutor · melhor dia: /);
    /* Cronômetro: faixa de 44px, uma ação, sem sessão = Retomar e nada para encerrar. */
    assert.ok(near(m.timer.height,44,1),`${tag}: faixa do cronômetro de 44px (${m.timer.height})`);
    assert.equal((await page.locator('#study-stats-session-text').textContent()).trim(),'Pausado · nada está sendo contado');
@@ -108,7 +110,8 @@ await withArtifacts('study-stats-screen',async ctx=>{
    assert.ok(m.bars.every(b=>b.width<=44.6),`${tag}: barras de até 44px`);
    assert.equal((await page.locator('.study-stats-day').count()),7,`${tag}: dia da semana embaixo de cada barra`);
    /* Tabela por matéria. */
-   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Sessões','Perguntas']);
+   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Sessões','Perguntas','Tentativas']);
+   assert.match(await page.locator('#study-stats-attempts').innerText(),/Lista 3 · Questão 5\s+3 tentativas/,'a questão com mais tentativas aparece abaixo da tabela');
    assert.equal((await page.locator('#study-stats-courses tbody td').first().textContent()).trim(),'Cálculo I');
    /* Uso do tutor: recolhido, em palavras. */
    assert.equal(await page.locator('#study-stats-usage').evaluate(el=>el.open),false,`${tag}: uso do tutor recolhido`);

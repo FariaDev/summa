@@ -177,6 +177,27 @@ withToolchain('pergunta: aceita conta; recusada e duplicada ficam fora', () => {
   });
 });
 
+withToolchain('tentativas do Conferir: por matéria e os exercícios mais tentados, gravadas e relidas', () => {
+  withRuntime((runtime) => {
+    const {attemptOf} = require('../src/study-data/stats-attempts.cjs');
+    const captura = (exercise) => attemptOf([{dataUrl: 'data:image/png;base64,AA', capturedAt: AT, exercise}]);
+    assert.deepEqual(attemptOf([{dataUrl: 'data:image/png;base64,AA'}, 'data:image/png;base64,BB']), {}, 'imagem sem captura do Conferir não é tentativa');
+    stats.recordPrompt(runtime, event({id: 'a1', accepted: true, courseId: 'calc', ...captura('Lista 3 · Q5')}));
+    stats.recordPrompt(runtime, event({id: 'a2', accepted: true, courseId: 'calc', ...captura('Lista 3 · Q5')}));
+    stats.recordPrompt(runtime, event({id: 'a3', accepted: true, courseId: 'calc', ...captura('Lista 3 · Q6')}));
+    stats.recordPrompt(runtime, event({id: 'a4', accepted: false, courseId: 'calc', ...captura('Lista 3 · Q6')}));
+    stats.recordPrompt(runtime, event({id: 'p1', accepted: true, courseId: 'fis'}));
+    const summary = stats.summary(runtime, {now: AT, tzOffset: 0});
+    assert.equal(summary.totals.prompts, 4);
+    assert.equal(summary.totals.attempts, 3, 'recusada não conta; pergunta sem captura não é tentativa');
+    assert.deepEqual(summary.courses.map((c) => [c.courseId, c.attempts]).sort(), [['calc', 3], ['fis', 0]]);
+    assert.deepEqual(summary.attempts, [{courseId: 'calc', exercise: 'Lista 3 · Q5', attempts: 2}], 'só exercício com duas ou mais');
+    const gravado = JSON.parse(readFileSync(fileOf(runtime), 'utf8')).prompts.find((p) => p.id && p.attempt);
+    assert.equal(gravado.exercise, 'Lista 3 · Q5');
+    assert.deepEqual(stats.summary(runtime, {now: AT, tzOffset: 0, courseId: 'fis'}).attempts, [], 'o filtro de matéria vale para a lista');
+  });
+});
+
 withToolchain('tokens: entrada/saída/cache separados e a falta fica indisponível', () => {
   withRuntime((runtime) => {
     assert.equal(stats.recordUsage(runtime, event({
