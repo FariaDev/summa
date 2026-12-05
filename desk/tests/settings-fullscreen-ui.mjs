@@ -101,13 +101,13 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-tab-materias').click();
 
   /* ---- 2. A busca filtra as linhas e a lateral ---- */
-  await page.locator('#settings-search').fill('Nome da mesa');
+  await page.locator('#settings-search').fill('Título da janela');
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'mesa');
   assert.equal(await page.locator('#settings-tab-materias').isHidden(), true, 'a busca esconde a seção sem resultado (Matérias)');
   assert.equal(await page.locator('#settings-tab-mesa').isVisible(), true, 'a seção com resultado fica na lateral');
-  assert.equal(await page.locator('#cfg-title').isVisible(), true, 'a linha "Nome da mesa" fica à vista');
+  assert.equal(await page.locator('#cfg-title').isVisible(), true, 'a linha "Título da janela" fica à vista');
   assert.equal(await page.locator('#cfg-desk-calculator').isHidden(), true, 'as outras linhas da seção somem');
-  await page.locator('#settings-search').fill('Nome da mesax');
+  await page.locator('#settings-search').fill('Título da janelax');
   assert.equal(await page.locator('#settings-search-empty').isVisible(), true, 'a busca sem resultado mostra o aviso');
   assert.equal(await page.locator('#settings-body > [data-sec]:visible').count(), 0, 'nenhuma seção aparece sem resultado');
   await page.locator('#settings-search').press('Backspace');
@@ -123,10 +123,10 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'materias');
   assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um botão à vista ("Adicionar matéria") é resultado da busca');
   assert.equal(await page.locator('#cfg-add-course').isVisible(), true, 'o botão "Adicionar matéria" fica à vista');
-  await page.locator('#settings-search').fill('Motores do tutor');
+  await page.locator('#settings-search').fill('Programas do tutor');
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'pastas');
-  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um título de grupo ("Motores do tutor") é resultado da busca');
-  assert.equal(await page.locator('#cfg-free-models').isVisible(), true, 'o grupo "Motores do tutor" fica à vista');
+  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um título de grupo ("Programas do tutor") é resultado da busca');
+  assert.equal(await page.locator('#cfg-free-models').isVisible(), true, 'o grupo "Programas do tutor" fica à vista');
   assert.equal(await page.locator('#cfg-vault').isHidden(), true, 'os outros grupos da seção somem');
   await page.locator('#settings-search').fill('');
   await page.locator('#settings-tab-mesa').click();

@@ -28,18 +28,18 @@ test('o uso do tutor: tudo, sem cache e nada informado', () => {
   assert.equal(usageLine({input: token(139400), output: token(17000), cache: token(573200)}, pt),
     '139 mil tokens lidos · 17 mil escritos · 573 mil reaproveitados do cache');
   assert.equal(usageLine({input: token(120), output: token(30), cache: missing}, pt), '120 tokens lidos · 30 escritos');
-  assert.equal(usageLine({input: missing, output: missing, cache: missing}, pt), 'O motor do tutor não informou o uso de tokens neste período.');
+  assert.equal(usageLine({input: missing, output: missing, cache: missing}, pt), 'O programa do tutor não informou o uso de tokens neste período.');
   assert.equal(usageLine({input: token(120), output: token(30), cache: missing}, english), '120 tokens read · 30 written');
 });
 
 test('a frase do período: com sessões, uma sessão, sem sessão fechada e nada', () => {
-  assert.equal(headline(12000, 6, pt), '3 h 20 min de estudo em 6 sessões');
-  assert.equal(headline(3900, 1, pt), '1 h 05 min de estudo em 1 sessão');
+  assert.equal(headline(12000, 6, pt), '3 h 20 min de estudo em 6 blocos');
+  assert.equal(headline(3900, 1, pt), '1 h 05 min de estudo em 1 bloco');
   assert.equal(headline(1500, 0, pt), '25 min de estudo');
   assert.equal(headline(0, 0, pt), 'Nada estudado neste período');
   assert.equal(headline(0, 0, pt, true), 'Nada contado: o cronômetro está pausado', '#70: a pausa do aluno explica o vazio');
   assert.equal(headline(1500, 0, pt, true), '25 min de estudo', 'com tempo, a pausa não esconde o número');
-  assert.equal(headline(12000, 6, english), '3 h 20 min of study in 6 sessions');
+  assert.equal(headline(12000, 6, english), '3 h 20 min of study in 6 blocks');
   assert.equal(headline(0, 0, english), 'Nothing studied in this period');
 });
 
@@ -51,9 +51,9 @@ test('a linha de apoio: perguntas ao tutor e o melhor dia', () => {
 });
 
 test('o cronômetro: contando traz a duração da sessão, pausado não', () => {
-  assert.equal(timerLine(true, '12 min', pt), 'Contando agora · 12 min nesta sessão');
+  assert.equal(timerLine(true, '12 min', pt), 'Contando agora · 12 min neste bloco');
   assert.equal(timerLine(false, '12 min', pt), 'Pausado · nada está sendo contado');
-  assert.equal(timerLine(true, statsCore.durationLabel(720), english), 'Counting now · 12 min in this session');
+  assert.equal(timerLine(true, statsCore.durationLabel(720), english), 'Counting now · 12 min in this block');
 });
 
 test('o dia da semana por extenso segue o idioma e recusa índice fora de 0–6', () => {

@@ -116,7 +116,7 @@ if(only('estatisticas locais')){
    assert.equal((await page.locator('#study-menu #study-stats-open').textContent()).trim(),'Estatísticas');
    assert.match(await page.locator('.study-stats-dialog').getAttribute('aria-labelledby'),/study-stats-title/);
    const headline=(await page.locator('#study-stats-headline').textContent()).trim();
-   assert.match(headline,/^(1 min|menos de 1 min|1 min 30 s|2 min).* de estudo em 1 sessão$|^.* de estudo em 1 sessão$/,'a manchete soma os batimentos semeados e conta a sessão encerrada');
+   assert.match(headline,/^(1 min|menos de 1 min|1 min 30 s|2 min).* de estudo em 1 bloco$|^.* de estudo em 1 bloco$/,'a manchete soma os batimentos semeados e conta a sessão encerrada');
    assert.match(await page.locator('#study-stats-support').textContent(),/^1 pergunta ao tutor · melhor dia: .+, \d+ min$/);
    await page.locator('#study-stats-usage summary').click();
    assert.equal((await page.locator('#study-stats-usage-text').textContent()).trim(),'12 tokens lidos · 3 escritos','cache não informado some do texto, não vira zero');

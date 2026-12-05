@@ -93,7 +93,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    /* Manchete e linha de apoio. */
    assert.match(m.headline.family,/Newsreader|Iowan|Charter|Georgia|serif/i,`${tag}: manchete serifada`);
    assert.equal(m.headline.font,'22px');
-   assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 sessões$/);
+   assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 blocos$/);
    assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^1 pergunta ao tutor · melhor dia: /);
    /* Cronômetro: faixa de 44px, uma ação, sem sessão = Retomar e nada para encerrar. */
    assert.ok(near(m.timer.height,44,1),`${tag}: faixa do cronômetro de 44px (${m.timer.height})`);
@@ -108,7 +108,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    assert.ok(m.bars.every(b=>b.width<=44.6),`${tag}: barras de até 44px`);
    assert.equal((await page.locator('.study-stats-day').count()),7,`${tag}: dia da semana embaixo de cada barra`);
    /* Tabela por matéria. */
-   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Sessões','Perguntas']);
+   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Blocos','Perguntas']);
    assert.equal((await page.locator('#study-stats-courses tbody td').first().textContent()).trim(),'Cálculo I');
    /* Uso do tutor: recolhido, em palavras. */
    assert.equal(await page.locator('#study-stats-usage').evaluate(el=>el.open),false,`${tag}: uso do tutor recolhido`);
