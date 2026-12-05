@@ -263,7 +263,7 @@ await withArtifacts('claude-ui',async ctx=>{
  assert.equal(await page.locator('.queue-item').count(),1,'o aceite não libera a fila com o turno aberto');
  assert.equal(logHas(claudeLog,'fila no cancelamento'),false,'entrega aceita e turno aberto não bastam para enviar o próximo item');
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada',{timeout:15000});
+ await toastWait(page,'a fila ficou guardada',{timeout:15000});
  await page.waitForFunction(()=>document.querySelector('#stop').hidden&&document.querySelector('.queue-send-now'),undefined,{timeout:30000});
  assert.equal(await page.locator('.queue-item').count(),1,'cancelamento segura a fila (sem auto-envio)');
  /* 5c. "Enviar agora" tenta UMA vez; envio incerto não repete sozinho. */

@@ -6,7 +6,7 @@
    `settings-appearance.mjs`. */
 
 const READING_CONTROLS = `
-<label><span data-i18n="settings.readingSize">Tamanho do texto do chat</span>
+<label><span data-i18n="settings.readingSize">Tamanho do texto do tutor</span>
  <select id="reading-size">
   <option value="small" data-i18n="settings.readingSize.small">Pequeno</option>
   <option value="normal" data-i18n="settings.readingSize.normal">Normal</option>

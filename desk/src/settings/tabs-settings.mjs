@@ -21,9 +21,9 @@ const TABS_SECTION_MARKUP = `
   <div id="cfg-tabs-preview" class="cfg-tabs-preview" aria-hidden="true"></div>
   <div class="set-group">
     <label class="set-check" title="Notas e revisão de cada matéria" data-i18n-attr="title=setup.tools.notebook"><input type="checkbox" id="cfg-desk-notebookTab"><span data-i18n="tabs.review">Caderno</span></label>
-    <label class="set-check" title="Desligado, os gráficos continuam saindo no Quadro ou em SVG no chat." data-i18n-attr="title=settings.tabs.geogebraNote"><input type="checkbox" id="cfg-desk-geogebraTab"><span>GeoGebra</span></label>
+    <label class="set-check" title="Desligado, os gráficos continuam saindo no Quadro ou em SVG na resposta." data-i18n-attr="title=settings.tabs.geogebraNote"><input type="checkbox" id="cfg-desk-geogebraTab"><span>GeoGebra</span></label>
     <label class="set-check" title="Ler livros com o tutor" data-i18n-attr="title=setup.tools.books"><input type="checkbox" id="cfg-desk-booksTab"><span data-i18n="tabs.livros">Livros</span></label>
-    <label class="set-check" title="Chat fora das matérias" data-i18n-attr="title=setup.tools.free"><input type="checkbox" id="cfg-desk-freeTab"><span data-i18n="free.tab">Livre</span></label>
+    <label class="set-check" title="Estudar com o tutor fora das matérias" data-i18n-attr="title=setup.tools.free"><input type="checkbox" id="cfg-desk-freeTab"><span data-i18n="free.tab">Livre</span></label>
     <label class="set-check" title="Plano de estudo da matéria, logo depois das abas" data-i18n-attr="title=settings.tabs.planNote"><input type="checkbox" id="cfg-desk-planTab"><span data-i18n="plan.trigger">Plano</span></label>
   </div>
 `;

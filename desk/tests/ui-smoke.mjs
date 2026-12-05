@@ -128,7 +128,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  // o título/ações do diálogo de imagem vêm da view do Bend (dialogsview)
  assert.equal(await page.locator('#image-title').textContent(),'plot.png','título pelo nome do arquivo');
  assert.match(await page.locator('#image-dialog').getAttribute('data-path'),/plot\.png$/,'o caminho do arquivo fica no dataset');
- assert.equal(await page.locator('#image-open').isVisible(),true,'com arquivo o Abrir no Preview aparece');
+ assert.equal(await page.locator('#image-open').isVisible(),true,'com arquivo o Abrir no Pré-Visualização aparece');
  await page.locator('#image-copy').click();
  await page.waitForFunction(()=>document.querySelector('#toast')&&!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('Imagem copiada'));
  await page.locator('#image-dialog .dialog-close').click();
@@ -194,7 +194,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('#prompt').fill('explique o teorema de Pitágoras');
  // a faixa de atividade avisa no mesmo tick do envio: clica e lê sem corrida
  const thinking=await page.evaluate(()=>{document.querySelector('#send').click();const box=document.querySelector('#activity');return {role:box.getAttribute('role'),text:box.textContent,title:box.getAttribute('title')};});
- assert.deepEqual(thinking,{role:'status',text:'Tutor está pensando…',title:'Tutor está pensando…'},'a faixa de atividade avisa enquanto o tutor pensa (title acompanha o rótulo)');
+ assert.deepEqual(thinking,{role:'status',text:'O tutor está pensando…',title:'O tutor está pensando…'},'a faixa de atividade avisa enquanto o tutor pensa (title acompanha o rótulo)');
  await page.waitForSelector('#messages .message.assistant:not(.quiz) .katex');
  await page.waitForFunction(()=>!document.querySelector('#send').disabled);
  // medidor de contexto + /compact
@@ -277,7 +277,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
   /* Relatar um problema (#62) nomeia o programa `pi` do terminal, não o tutor. */
   /* A primeira abertura (#93) diz que Codex e Grok exigem o Pi; é escolha de motor, como Configurações. */
   const skip=['#setup','#settings-dialog','#about-dialog','#triage-dialog','#new-session-claude','#model-list','#model-indicator','#model-pop'];
-   const allowed=[/Chat lateral/gi,/chat lateral/gi,/Chat na tela inteira/gi,/Pi \/ Claude Code/g];
+   const allowed=[/Chat lateral/gi,/chat lateral/gi,/Pi \/ Claude Code/g];
   const found=[];
   const scrub=text=>allowed.reduce((out,re)=>out.replace(re,' '),text);
   const inSkipped=el=>skip.some(sel=>el.closest(sel));
@@ -298,7 +298,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  const paletteVocab=await page.evaluate(()=>{
   const root=document.querySelector('#command-palette');
   const bad=v=>/\bPi\b/.test(v)||/\b(conversas?|chats?|threads?)\b/i.test(v);
-   const scrub=t=>t.replace(/Chat lateral|Chat na tela inteira/gi,' ');
+   const scrub=t=>t.replace(/Chat lateral/gi,' ');
   const found=[];
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   while(walker.nextNode())found.push(walker.currentNode.nodeValue);
@@ -887,7 +887,7 @@ await withArtifacts('tabs',async ctx=>{
   const shotAttachment=page.locator('#attachments .attachment:has(img[alt*="geogebra" i])');
   await shotAttachment.waitFor();
   // o handler não pode cair no CSP (fetch de data: é bloqueado por connect-src)
-  assert.match(await shotAttachment.locator('img').getAttribute('alt'),/geogebra/i,'o Print para o tutor anexa o File do print');
+  assert.match(await shotAttachment.locator('img').getAttribute('alt'),/geogebra/i,'a Captura para o tutor anexa o File do print');
   assert.doesNotMatch(await page.locator('#toast').textContent(),/Failed to fetch/,'o print não pode morrer no fetch(data:) do CSP');
   await shotAttachment.locator('.attachment-remove').click();
   await page.waitForFunction(()=>!document.querySelector('#attachments img[alt*="geogebra" i]'));

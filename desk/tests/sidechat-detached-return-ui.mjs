@@ -4,7 +4,7 @@ import {bootCourse,openSidechat,detachSidechat} from './capture-ciclo2-chat-solt
 import {pollUntil} from './waits.mjs';
 
 /* Chat solto igual ao preso (sem anel só da filha), com um botão a mais
-   "Trazer de volta à Mesa" ao lado do ×, e a faixa "Chat em outra janela" que
+   "Trazer de volta à Mesa" ao lado do ×, e a faixa "Chat lateral em outra janela" que
    traz o chat de volta ao clique. Electron real, dados sintéticos. */
 
 const deskHasChat=page=>page.evaluate(()=>{const el=document.querySelector('#sidechat');return !!el&&!el.hidden&&el.getBoundingClientRect().width>0;});
@@ -55,9 +55,9 @@ await withArtifacts('lateral-solto-volta',async ctx=>{
  await detachSidechat(page,app);
  assert.equal(await page.locator('#support-restore').isVisible(),true,'faixa visível com o chat solto');
  const strip=await page.locator('#support-restore').evaluate(el=>({title:el.title,aria:el.getAttribute('aria-label'),label:el.querySelector('.pdf-restore-label').textContent}));
- assert.equal(strip.label,'Chat em outra janela');
- assert.equal(strip.title,'Trazer o chat de volta à Mesa','a dica da faixa diz que traz de volta');
- assert.match(strip.aria,/Chat em outra janela.*Trazer o chat de volta à Mesa/,'nome acessível da faixa inclui a ação');
+ assert.equal(strip.label,'Chat lateral em outra janela');
+ assert.equal(strip.title,'Trazer o chat lateral de volta à Mesa','a dica da faixa diz que traz de volta');
+ assert.match(strip.aria,/Chat lateral em outra janela.*Trazer o chat lateral de volta à Mesa/,'nome acessível da faixa inclui a ação');
  await page.locator('#support-restore').click();
  await waitBackOnDesk(page);
  await pollUntil(()=>otherWindows(app,page).length,n=>n===0,{timeout:10000,interval:100,what:'a filha fechar ao clicar na faixa'});

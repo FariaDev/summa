@@ -327,7 +327,7 @@ test('Claude: a ferramenta devolve a versão final e o erro marcado vira frase',
   const failing = await createReviewTool(async () => { throw new Error(message('review.error.free')); }, {language: 'en'});
   const failed = await failing.handler({question: 'Limite'}, {});
   assert.equal(failed.isError, true);
-  assert.match(failed.content[0].text, /Free tab/);
+  assert.match(failed.content[0].text, /Explore tab/);
   assert.equal(failed.content[0].text.includes('\uE000'), false);
   const {createStudyToolsServer} = require('../src/agents/study-tools.cjs');
   assert.deepEqual(await toolNames(await createStudyToolsServer({readPdf: async () => ({})})), ['calcular', 'ler_pdf']);

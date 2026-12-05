@@ -10,7 +10,7 @@ globalThis.window = Object.assign(new EventTarget(), {desk: undefined});
 test('o título padrão gravado em português se mostra no idioma da interface', () => {
   try {
     setUiLanguage('en');
-    assert.equal(displayFreeTitle(STORED_DEFAULT_FREE_TITLE), 'Free session');
+    assert.equal(displayFreeTitle(STORED_DEFAULT_FREE_TITLE), 'Explore session');
     assert.equal(displayFreeTitle('Minha dúvida de limites'), 'Minha dúvida de limites', 'título do usuário fica como veio');
     setUiLanguage('pt-BR');
     assert.equal(displayFreeTitle(STORED_DEFAULT_FREE_TITLE), 'Sessão livre');
@@ -22,11 +22,11 @@ test('o título padrão gravado em português se mostra no idioma da interface',
 test('a aba Livre ganha o nome do idioma; as matérias do usuário não mudam', () => {
   try {
     setUiLanguage('en');
-    assert.equal(displayCourseName({id: FREE_COURSE_ID, name: 'Livre'}), 'Free');
+    assert.equal(displayCourseName({id: FREE_COURSE_ID, name: 'Livre'}), 'Explore');
     assert.equal(displayCourseName({id: 'calc', name: 'Cálculo I'}), 'Cálculo I');
     assert.equal(displayCourseName(null), '');
     const courses = localizeFreeCourse([{id: FREE_COURSE_ID, kind: 'free', name: 'Livre'}, {id: 'calc', name: 'Calc'}]);
-    assert.deepEqual(courses.map((course) => course.name), ['Free', 'Calc']);
+    assert.deepEqual(courses.map((course) => course.name), ['Explore', 'Calc']);
   } finally {
     setUiLanguage('pt-BR');
   }

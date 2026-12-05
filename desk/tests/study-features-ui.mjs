@@ -53,7 +53,7 @@ await withArtifacts('study-features-ui',async ctx=>{
  await page.locator('#study-menu .nav-trigger').click();await page.locator('#study-menu #study-review-today').click();await page.waitForFunction(()=>document.querySelector('#review-today')?.textContent.includes('Calcular um limite lateral'));
  await reviewShot(page,out,'04-revisar-hoje.png');
  await page.locator('#review-today button[data-result="bom"]').click();
- await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='Nada para hoje · 1 no caderno');
+ await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='Nada para hoje · 1 no Caderno');
  const schedule=JSON.parse(fs.readFileSync(path.join(runtime,'review-schedule.json'),'utf8'));assert.ok(schedule.courses.calc.items.some(item=>item.lastResult==='bom'));
  await page.locator('#study-menu .nav-trigger').click();await page.locator('#study-menu #study-stats-open').click();await page.waitForSelector('#study-stats-dialog[open]');
  await page.waitForFunction(()=>/não informou/.test(document.querySelector('#study-stats-usage-text')?.textContent||''));

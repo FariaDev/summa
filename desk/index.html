@@ -55,7 +55,7 @@
     </div>
     <button type="button" id="palette-field" aria-haspopup="dialog" title="Buscar uma ação pelo nome" aria-label="Buscar ações" data-i18n-attr="title=chrome.palette.title;aria-label=chrome.palette.aria"><span class="palette-field-text" data-i18n="chrome.palette.text">Buscar…</span><kbd id="palette-field-kbd">⌘K</kbd></button>
     <div class="nav-menu" id="settings-menu">
-      <button type="button" class="nav-trigger" id="settings-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="settings-pop" aria-label="Ajustes" title="Ajustes" data-i18n-attr="aria-label=chrome.settings;title=chrome.settings"></button>
+      <button type="button" class="nav-trigger" id="settings-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="settings-pop" aria-label="Configurações" title="Configurações" data-i18n-attr="aria-label=chrome.settings;title=chrome.settings"></button>
       <div class="nav-pop" id="settings-pop" role="menu"></div>
     </div>
   </div>
@@ -65,7 +65,7 @@
   <section id="references" aria-label="Referências de estudo" data-i18n-attr="aria-label=layout.referencesAria">
     <div id="ggb-bar" hidden>
       <strong>GeoGebra</strong>
-      <button type="button" id="ggb-shot" title="Mandar um print do applet para o tutor" data-i18n="ggb.shot.label" data-i18n-attr="title=ggb.shot.title">Print para o tutor</button>
+      <button type="button" id="ggb-shot" title="Mandar uma captura do applet para o tutor" data-i18n="ggb.shot.label" data-i18n-attr="title=ggb.shot.title">Captura para o tutor</button>
       <button type="button" id="ggb-back" class="ggb-back" hidden></button>
       <small id="ggb-board-note" class="ggb-board-note" role="status" aria-live="polite" hidden></small>
       <small data-i18n="ggb.bar.note">O tutor pode ler e comandar o applet pela ferramenta geogebra.</small>
@@ -123,7 +123,7 @@
           <button id="session-title" type="button" class="session-title" aria-haspopup="dialog" aria-expanded="false" aria-controls="conversations-pop" aria-label="Sessão: abrir a lista de sessões da matéria" title="Sessões da matéria" data-i18n-attr="aria-label=header.sessionOpenAria;title=header.sessionsTitle" data-session="" data-engine="opencode"><span class="session-title-text">Sessão</span></button>
           <div class="chat-head-actions">
             <button id="sidechat-toggle" type="button" class="icon-btn" aria-pressed="false" title="Abrir o chat lateral" aria-label="Chat lateral" data-i18n-attr="title=sidechat.toggle.open;aria-label=sidechat.toggle.aria"></button>
-            <button id="chat-full" type="button" class="icon-btn" aria-pressed="false" title="Chat na tela inteira" aria-label="Chat na tela inteira" data-i18n-attr="title=header.chatFull;aria-label=header.chatFull"></button>
+            <button id="chat-full" type="button" class="icon-btn" aria-pressed="false" title="Tutor na tela inteira" aria-label="Tutor na tela inteira" data-i18n-attr="title=header.chatFull;aria-label=header.chatFull"></button>
             <button id="chat-mini" type="button" class="icon-btn" title="Modo mini · sempre por cima" aria-label="Modo mini · sempre por cima" data-i18n-attr="title=header.chatMini;aria-label=header.chatMini"></button>
             <button id="new-session" type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="new-session-pop" title="Sessão nova" aria-label="Sessão nova" data-i18n-attr="title=header.newSession;aria-label=header.newSessionAria"></button>
             <button id="chat-more" type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-more-pop" title="Mais opções" aria-label="Mais opções do tutor" data-i18n-attr="title=header.moreTitle;aria-label=header.moreAria"></button>
@@ -188,7 +188,7 @@
           <button id="check" type="button" role="menuitem" title="Anexar a captura do Xournal++ à mensagem">Conferir Xournal++</button>
         </div>
         <!-- Escolha de fixos (#99): clique direito no Anexar (ou Shift+F10/tecla Menu); até duas ações saem do menu. -->
-        <div id="attach-pin-pop" class="attach-pop attach-pin-pop" role="menu" aria-label="Fixar no composer" data-i18n-attr="aria-label=composer.pins.menu" hidden><button id="pin-attach-file" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="attach-file">Imagem ou PDF</button><button id="pin-phone-photo" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="phone-photo">Foto do celular</button><button id="pin-check" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="check">Conferir Xournal++</button></div>
+        <div id="attach-pin-pop" class="attach-pop attach-pin-pop" role="menu" aria-label="Fixar na caixa de mensagem" data-i18n-attr="aria-label=composer.pins.menu" hidden><button id="pin-attach-file" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="attach-file">Imagem ou PDF</button><button id="pin-phone-photo" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="phone-photo">Foto do celular</button><button id="pin-check" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="check">Conferir Xournal++</button></div>
         <!-- Popover do indicador (abre para cima, ancorado nele): o aviso
              (tutor desligado / motor fixo) é do núcleo; o seletor de modelo e a
              faixa de esforço (`effort-strip.mjs`) são vivos. -->
@@ -293,7 +293,7 @@
     <div class="image-copy-status" role="status"></div>
     <div class="dialog-actions">
       <button type="button" id="image-copy" data-i18n="common.copy">Copiar</button>
-      <button type="button" id="image-open" data-i18n="dialogs.image.openPreview">Abrir no Preview</button>
+      <button type="button" id="image-open" data-i18n="dialogs.image.openPreview">Abrir no Pré-Visualização</button>
     </div>
   </form>
 </dialog>
@@ -364,7 +364,7 @@
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.comecar.t4.title">GeoGebra</h4>
-                <p data-i18n-html="guide.comecar.t4.body">A aba <strong>GeoGebra</strong> traz o applet embutido. Com ela aberta, o tutor pode comandar o applet e ler a construção, e <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd> manda um print para ele conferir (o modelo precisa aceitar imagens). A construção é lembrada por matéria.</p>
+                <p data-i18n-html="guide.comecar.t4.body">A aba <strong>GeoGebra</strong> traz o applet embutido. Com ela aberta, o tutor pode comandar o applet e ler a construção, e <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd> manda uma captura para ele conferir (o modelo precisa aceitar imagens). A construção é lembrada por matéria.</p>
               </section>
             </div>
           </section>
@@ -416,7 +416,7 @@
             <div class="guide-topics">
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t1.title">Citação clicável</h4>
-                <p data-i18n-html="guide.leitores.t1.body"><code>Limites.pdf, p. 3</code> numa resposta abre o PDF naquela página (ou carrega o arquivo no leitor). Depois de um pulo, <strong>Voltar</strong> aparece na barra do leitor; <strong>Marcadores</strong>, nos três pontos, guarda favoritos nomeados e mostra o sumário do documento.</p>
+                <p data-i18n-html="guide.leitores.t1.body"><code>Limites.pdf, p. 3</code> numa resposta abre o PDF naquela página (ou carrega o arquivo no leitor). Depois de um pulo, <strong>Voltar</strong> aparece na barra do leitor; <strong>Sumário e favoritos</strong>, nos três pontos, guarda favoritos nomeados e mostra o sumário do documento.</p>
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t2.title">Buscar</h4>
@@ -424,7 +424,7 @@
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t3.title">Mais opções do leitor</h4>
-                <p data-i18n-html="guide.leitores.t3.body">Os três pontos na barra de cada leitor reúnem <strong>Capturar página</strong>, zoom, <strong>Largura</strong>, <strong>Página escura</strong> (a escolha fica por arquivo), <strong>Girar</strong>, <strong>Marcadores</strong> e <strong>Minimizar este leitor</strong>, que vira uma faixa e libera o espaço para o outro; clique na faixa para restaurar.</p>
+                <p data-i18n-html="guide.leitores.t3.body">Os três pontos na barra de cada leitor reúnem <strong>Capturar página</strong>, zoom, <strong>Largura</strong>, <strong>Página escura</strong> (a escolha fica por arquivo), <strong>Girar</strong>, <strong>Sumário e favoritos</strong> e <strong>Minimizar este leitor</strong>, que vira uma faixa e libera o espaço para o outro; clique na faixa para restaurar.</p>
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t4.title">Mover-se no documento</h4>
@@ -509,9 +509,9 @@
               </section>
               <section class="guide-keygroup">
                 <h4 data-i18n="guide.atalhos.g3">Mesa</h4>
-                <div class="guide-key" data-key="command-palette" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>K</kbd></span><span data-i18n="guide.atalhos.row.command-palette">Busca de comandos</span></div>
+                <div class="guide-key" data-key="command-palette" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>K</kbd></span><span data-i18n="guide.atalhos.row.command-palette">Buscar ações</span></div>
                 <div class="guide-key" data-key="chat-toggle" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>\</kbd></span><span data-i18n="guide.atalhos.row.chat-toggle">Recolher ou mostrar o tutor</span></div>
-                <div class="guide-key" data-key="chat-full" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>E</kbd></span><span data-i18n="guide.atalhos.row.chat-full">Chat na tela inteira ou ao lado</span></div>
+                <div class="guide-key" data-key="chat-full" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>E</kbd></span><span data-i18n="guide.atalhos.row.chat-full">Tutor na tela inteira ou ao lado</span></div>
                 <div class="guide-key" data-key="mini-mode" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>M</kbd></span><span data-i18n="guide.atalhos.row.mini-mode">Modo mini do tutor (janela pequena, sempre por cima)</span></div>
                 <div class="guide-key" data-key="tab-number" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd></span><span data-i18n="guide.atalhos.row.tab-number">Ir para a matéria</span></div>
                 <div class="guide-key" data-key="tab-cycle" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>Tab</kbd></span><span data-i18n="guide.atalhos.row.tab-cycle">Próxima ou anterior matéria</span></div>

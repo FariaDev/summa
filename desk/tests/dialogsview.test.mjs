@@ -539,10 +539,10 @@ test('image-dialog: título pelo arquivo, ações e o caminho no dataset', () =>
   assert.deepEqual(actions.children.map((button) => button.attrs.get('id') ?? button.attrs.get('value')), ['image-copy', 'image-open']);
   assert.equal(actions.children[0].listeners.get('click'), handlers.ImageCopy, 'copiar vem da tabela de handlers');
   assert.equal(actions.children[1].listeners.get('click'), handlers.ImageOpen, 'abrir vem da tabela de handlers');
-  assert.equal(actions.children[1].attrs.has('hidden'), false, 'com arquivo o Abrir no Preview aparece');
+  assert.equal(actions.children[1].attrs.has('hidden'), false, 'com arquivo o Abrir no Pré-Visualização aparece');
   renderImageChrome({file: '', hasFile: false});
   assert.equal(document.querySelector('#image-title').textContent, 'Imagem');
   actions = imageActions;
-  assert.equal(actions.children[1].attrs.get('hidden'), '', 'sem arquivo o Abrir no Preview some');
+  assert.equal(actions.children[1].attrs.get('hidden'), '', 'sem arquivo o Abrir no Pré-Visualização some');
   assert.equal(actions.children.length, 2, 'só Copiar e Abrir: o fechar é o × do cabeçalho');
 });

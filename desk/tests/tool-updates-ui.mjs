@@ -106,8 +106,8 @@ await withArtifacts('tool-updates-avisos',async ctx=>{
  /* O ponto no ⚙ aparece sem toast nem modal; o título diz que há atualização. */
  await page.waitForFunction(()=>document.querySelector('#settings-trigger').dataset.dot==='true',undefined,{timeout:15000});
  let m=await measureAbout(page);
- assert.equal(m.trigger.title,'Ajustes · há uma atualização');
- assert.equal(m.trigger.label,'Ajustes · há uma atualização');
+ assert.equal(m.trigger.title,'Configurações · há uma atualização');
+ assert.equal(m.trigger.label,'Configurações · há uma atualização');
  assert.ok(near(m.trigger.dotWidth,7,0.6),`ponto de 7px (${m.trigger.dotWidth})`);
  assert.equal(await page.locator('#toast:visible,.toast:visible').count(),0,'nenhum toast anuncia a atualização');
  assert.equal(await page.locator('dialog[open]').count(),0,'nenhum modal abre sozinho');
@@ -129,7 +129,7 @@ await withArtifacts('tool-updates-avisos',async ctx=>{
  assert.equal(m.notices[0].text,`Claude Code ${TESTED_CLAUDE} disponível`);
  assert.deepEqual(m.notices[0].buttons.map(b=>b.text),['Lembrar depois','Ignorar esta versão']);
  assert.equal(m.trigger.dot,'false','abrir o Sobre apaga o ponto');
- assert.equal(m.trigger.title,'Ajustes');
+ assert.equal(m.trigger.title,'Configurações');
  assert.deepEqual(m.rows.find(r=>r.id==='claude').actions,['Atualizar']);
  assert.ok(m.rows.find(r=>r.id==='claude').state.length>0,'o Claude Code tem estado');
 

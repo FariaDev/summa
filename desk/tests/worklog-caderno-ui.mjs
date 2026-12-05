@@ -1,6 +1,6 @@
 /* #135 no diário real: o passo do `ler_caderno` mostra o resumo humano, o
    nome acessível é curto, o bloco técnico fica separado e a cabeça de um turno
-   só com a ferramenta falha vira "Não consegui ler o caderno". Histórico
+   só com a ferramenta falha vira "Não conseguiu ler o Ambitus". Histórico
    sintético (sem motor real), como nas capturas do ciclo 2. */
 import assert from 'node:assert/strict';
 import {withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,resizeWindow} from './helpers.mjs';
@@ -80,7 +80,7 @@ await withArtifacts('worklog-caderno', async (ctx) => {
  assert.equal(calc.label, 'Calcular', 'a ferramenta fora da leitura mantém o nome do catálogo');
 
  /* F8/F10/F11: resumo humano, alvo no passo e nome acessível curto. */
- assert.equal(ok.label, 'Ler o caderno: aula-nova.xopp, página 1');
+ assert.equal(ok.label, 'Leu o Ambitus: aula-nova.xopp, página 1');
  assert.equal(ok.aria, ok.label, 'o nome acessível é o rótulo curto');
  assert.ok(!ok.aria.includes('caminho') && !ok.aria.includes('/tmp'), `sem JSON/caminho no nome acessível: ${ok.aria}`);
  /* N9 (rodada 2): o corpo repetia o rótulo inteiro; o detalhe fica só com o
@@ -97,10 +97,10 @@ await withArtifacts('worklog-caderno', async (ctx) => {
  assert.equal(calc.icon, 'wrench', 'as outras ferramentas mantêm a chave');
 
  /* F12: a cabeça do turno que só falhou muda e a marca fica vermelha. */
- assert.equal(failed.title, 'Não consegui ler o caderno');
+ assert.equal(failed.title, 'Não conseguiu ler o Ambitus');
  assert.equal(failed.failed, 'true', 'a cabeça carrega a marca de falha');
  assert.equal(failed.markColor, 'rgb(189, 28, 103)', 'a marca de falha usa --danger-text no claro (rosa aprovado do r2)');
- assert.equal(failed.aria, 'Ler o caderno: aula-nova.xopp, página 2');
+ assert.equal(failed.aria, 'Leu o Ambitus: aula-nova.xopp, página 2');
  assert.equal(failed.text, 'Página 2 não existe (o caderno tem 1).', 'o motivo do erro continua no corpo');
 
  /* N9 (rodada 2): ao vivo a cabeça leva o verbo e o passo mostra só o alvo. */
@@ -113,7 +113,7 @@ await withArtifacts('worklog-caderno', async (ctx) => {
   return {title: row.title, label: row.steps.head.label};
  });
  const livePt = await live();
- assert.equal(livePt.title, 'Lendo o caderno', 'a cabeça leva o verbo');
+ assert.equal(livePt.title, 'Lendo o Ambitus', 'a cabeça leva o verbo');
  assert.equal(livePt.label, 'aula-nova.xopp, página 1', 'o passo ao vivo mostra só o alvo');
  assert.ok(!livePt.label.includes('Lendo'), `sem repetir o verbo no passo: ${livePt.label}`);
 
@@ -129,18 +129,18 @@ await withArtifacts('worklog-caderno', async (ctx) => {
   await head.click();
  }
  const english = (await facts(page)).works;
- assert.equal(english[0].label, 'Read the notebook: aula-nova.xopp, page 1');
+ assert.equal(english[0].label, 'Read Ambitus: aula-nova.xopp, page 1');
  assert.equal(english[0].text, '', 'o corpo não repete o rótulo em inglês');
  assert.equal(english[0].techLabel, 'Technical details');
  assert.match(english[0].tech, /^Input: /);
  assert.equal(english[0].icon, 'book');
- assert.equal(english[1].title, "Couldn't read the notebook");
+ assert.equal(english[1].title, "Couldn't read Ambitus");
  assert.equal(english[2].label, 'Read the PDF');
  assert.equal(english[2].icon, 'book');
  assert.equal(english[3].label, 'Calculate');
  assert.equal(english[3].icon, 'wrench');
  const liveEn = await live();
- assert.equal(liveEn.title, 'Reading the notebook');
+ assert.equal(liveEn.title, 'Reading Ambitus');
  assert.equal(liveEn.label, 'aula-nova.xopp, page 1');
  assert.deepEqual(errors, []);
 });

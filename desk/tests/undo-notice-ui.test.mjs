@@ -158,7 +158,7 @@ test('falha transitória permite repetir Desfazer com o mesmo token', async () =
   assert.deepEqual(calls, [{token: 'u-tok'}, {token: 'u-tok'}]);
   assert.equal(root.querySelector('.undo-notice-error').hidden, true);
   assert.equal(button.disabled, true);
-  assert.equal(root.querySelector('.undo-notice-text').textContent, 'Item devolvido ao caderno.');
+  assert.equal(root.querySelector('.undo-notice-text').textContent, 'Item devolvido ao Caderno.');
 });
 
 function fakeHost() {
@@ -200,7 +200,7 @@ test('o aviso aparece com rótulos do núcleo, sem depender do toast', async () 
   assert.equal(root.hidden, false);
   assert.equal(root.getAttribute('role'), 'status');
   assert.equal(root.getAttribute('aria-live'), 'polite');
-  assert.equal(root.querySelector('.undo-notice-text').textContent, 'Item removido do caderno.');
+  assert.equal(root.querySelector('.undo-notice-text').textContent, 'Item removido do Caderno.');
   const button = root.querySelector('.undo-notice-undo');
   assert.equal(button.textContent, 'Desfazer');
   assert.equal(button.getAttribute('aria-label'), 'Desfazer a remoção');
@@ -227,7 +227,7 @@ test('clicar Desfazer chama o host do Caderno e a lista volta pelo onUndone', as
   await tick();
   assert.deepEqual(host.calls, [['review', {token: 'u-tok'}]]);
   assert.deepEqual(restored, {ok: true, items: [{id: 'n-1'}]});
-  assert.equal(root.querySelector('.undo-notice-text').textContent, 'Item devolvido ao caderno.');
+  assert.equal(root.querySelector('.undo-notice-text').textContent, 'Item devolvido ao Caderno.');
   assert.equal(root.querySelector('.undo-notice-undo').disabled, true, 'não desfaz duas vezes');
 });
 

@@ -1,6 +1,6 @@
 /* E4 (auditoria rodada 3): a aba Compartilhar do Backup só tem ações
    (Exportar/Importar + "Incluir sessões", que vale por exportação) e nenhum
-   campo salvo pelo "Salvar ajustes" — o botão não aparece nela, e segue
+   campo salvo pelo "Salvar configurações" — o botão não aparece nela, e segue
    aparecendo em Backup e Restaurar. Captura em
    /tmp/opencode/ui-auditoria/e3-e4 (antes da asserção, para a rodada do
    "antes" também deixar PNG). */
@@ -32,12 +32,12 @@ await withArtifacts('backup-share', async (ctx) => {
   await page.waitForSelector('#mesa-backup-panel[open]', {timeout: 15000});
   const save = page.locator('#mesa-backup-panel [data-bkp-save]');
   await page.screenshot({path: path.join(OUT, 'e4-compartilhar-depois-1440x900.png')});
-  assert.ok(!(await save.isVisible()), 'Compartilhar não mostra "Salvar ajustes"');
+  assert.ok(!(await save.isVisible()), 'Compartilhar não mostra "Salvar configurações"');
 
   await page.locator('#mesa-backup-panel [data-bkp-nav="backup"]').click();
-  assert.ok(await save.isVisible(), 'Backup mantém "Salvar ajustes"');
+  assert.ok(await save.isVisible(), 'Backup mantém "Salvar configurações"');
   await page.locator('#mesa-backup-panel [data-bkp-nav="restaurar"]').click();
-  assert.ok(await save.isVisible(), 'Restaurar mantém "Salvar ajustes"');
+  assert.ok(await save.isVisible(), 'Restaurar mantém "Salvar configurações"');
   await page.keyboard.press('Escape');
   assert.deepEqual(errors, [], 'sem erro de página');
 });

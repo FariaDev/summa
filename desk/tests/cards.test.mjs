@@ -208,7 +208,7 @@ test('sendText que lança não deixa o cartão preso em Enviando: volta a não e
 test('registro nativo ausente e troca de conversa são recusa comprovada (pode reenviar)', async () => {
   const dir = runtime();
   const ipcMain = {handle: () => {}};
-  const live = {session: path.join(dir, 'conversations', 'claude-11111111-1111-4111-8111-111111111111.json'), bridge: null, languageHost: {t: (key) => key === 'quiz.wrongConversation' ? 'A conversa mudou; o resultado do cartão não foi enviado.' : key}};
+  const live = {session: path.join(dir, 'conversations', 'claude-11111111-1111-4111-8111-111111111111.json'), bridge: null, languageHost: {t: (key) => key === 'quiz.wrongConversation' ? 'A sessão mudou; o resultado do cartão não foi enviado.' : key}};
   const host = registerTutorPromptHost({
     ipcMain, live, runtime: dir, FREE_ID: 'mesa-free', allowedXopp: new Set(),
     ggb: {newRequest() {}}, appendLog: () => {}, engine: () => 'claude',
@@ -223,7 +223,7 @@ test('registro nativo ausente e troca de conversa são recusa comprovada (pode r
   const other = await host.sendText('[Resultado do cartão: card-x]', {conversationId: '/outra/conversa.jsonl'});
   assert.equal(other.sent, false);
   assert.equal(other.retryable, true);
-  assert.match(other.error, /conversa mudou/i);
+  assert.match(other.error, /sessão mudou/i);
 });
 
 test('troca de sessão em voo segura o resultado do cartão para reenviar', async () => {
