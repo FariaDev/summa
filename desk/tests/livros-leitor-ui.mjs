@@ -216,6 +216,7 @@ await withArtifacts('livros-leitor',async ctx=>{
  assert.ok(await page.locator('.livros-folha canvas').evaluate(el=>el.width)>nitidez,'a página larga é redesenhada em escala maior, sem borrar');
  assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo),'redesenhar não esconde o que já foi lido');
  await expect.poll(()=>lido().largura).toBe(true);
+ await shot(page,'07-ajustar-largura');
  await fecharSemCancelar(page,'.livros-menu');
  console.log('livros-leitor: Ajustar à largura alarga a página, redesenha nítido e persiste');
  await page.getByRole('button',{name:'Voltar à estante'}).click();
