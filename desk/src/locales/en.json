@@ -1025,6 +1025,8 @@
   "err.pkg.writeFailed": "could not write the package: {detail}",
   "err.preview.cancelled": "Preview cancelled; generate it again.",
   "err.preview.invalid": "Invalid preview: {field} received {received}; expected {expected}.",
+  "err.progress.failed": "Could not read the progress.",
+  "err.progress.sessionChanged": "The session changed; check the progress of the current session.",
   "err.ref.reselect": "Invalid reference: select the pages again.",
   "err.restore.interrupted": "Could not recover the interrupted restore. The recovery data was kept.",
   "err.resume.empty": "Fill in where you stopped and the next step.",

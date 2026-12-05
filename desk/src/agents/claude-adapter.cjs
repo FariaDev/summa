@@ -176,7 +176,7 @@ class ClaudeAdapter extends AdapterEmitter {
       viewPiece = null,
       viewFigure = null,
       geogebra = null,
-      readPdf = null, readBook = null, readNotebook = null, searchMaterial = null, listMaterials = null, suggestNote = null, proposeReview = null, showCard = null,
+      readPdf = null, readBook = null, readNotebook = null, searchMaterial = null, listMaterials = null, viewProgress = null, suggestNote = null, proposeReview = null, showCard = null,
       tutorLanguage = null,
       webSearch = false,
       priorMessages = null,
@@ -222,7 +222,7 @@ class ClaudeAdapter extends AdapterEmitter {
     this._readBook = typeof readBook === 'function' ? readBook : null;
     this._readNotebook = typeof readNotebook === 'function' ? readNotebook : null;
     this._searchMaterial = typeof searchMaterial === 'function' ? searchMaterial : null;
-    this._listMaterials = typeof listMaterials === 'function' ? listMaterials : null; this._suggestNote = typeof suggestNote === 'function' ? suggestNote : null;
+    this._listMaterials = typeof listMaterials === 'function' ? listMaterials : null; this._viewProgress = typeof viewProgress === 'function' ? viewProgress : null; this._suggestNote = typeof suggestNote === 'function' ? suggestNote : null;
     /* Cartões `quiz`/`perguntar` (#92): o host registra e a ferramenta volta. */
     this._showCard = typeof showCard === 'function' ? showCard : null;
     /* Card de revisão: abre o diálogo; o núcleo só grava com o aluno. */

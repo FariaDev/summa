@@ -68,6 +68,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
     geogebra:ggb.service,readPdf:typeof live.readTutorPdf==='function'?raw=>live.readTutorPdf(raw):null,readNotebook:typeof live.readTutorNotebook==='function'?raw=>live.readTutorNotebook(raw):null,
     searchMaterial:typeof live.studyServices?.materialSearch==='function'?raw=>live.studyServices.materialSearch(null,raw):null,
     listMaterials:typeof live.studyServices?.materialList==='function'?()=>live.studyServices.materialList(null):null,
+    viewProgress:typeof live.studyServices?.progressSummary==='function'?()=>live.studyServices.progressSummary(null):null,
     suggestNote:typeof live.cardHost?.suggestNote==='function'?raw=>live.cardHost.suggestNote({conversationId:descriptor},raw):null,
     showCard:live.cardHost?(kind,args)=>live.cardHost.show({conversationId:descriptor},{kind,args}):null,
     proposeReview:(payload,options)=>live.reviewProposalHost.propose(activityScope,payload,options),
