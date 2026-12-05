@@ -222,6 +222,9 @@ await withArtifacts('model-indicator',async ctx=>{
   const popBox=await rect(page,'#model-pop'),indBox=await rect(page,'#model-indicator');
   inside(popBox,viewport.w,viewport.h,`${tag} popover`);
   assert.ok(popBox.bottom<=indBox.top+0.5,`${tag}: o popover abre para cima do indicador`);
+  const typeBox=await rect(page,'#composer-box');
+  /* Em janela baixa (900×650) ele não cabe acima da caixa e volta a nascer do indicador. */
+  if(viewport.h>=900)assert.ok(popBox.bottom<=typeBox.top+0.5,`${tag}: o popover nasce acima da caixa, sem cobrir o campo nem o Enviar (${popBox.bottom} > ${typeBox.top})`);
   assert.ok(popBox.top>=headBox.bottom-0.5,`${tag}: o popover não sobe por cima do cabeçalho`);
   await reviewShot(page,out,`${tag}-popover.png`);
   await closeModelPop(page);
