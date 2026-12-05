@@ -569,6 +569,15 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  persist();buildMenu();
  return initialData();
 }));
+/* Mostrar ou esconder a calculadora pelo ⌘K (rodada 4): grava só a flag
+   `desk.calculator`, a mesma do "Recursos da mesa", sem parar o tutor nem
+   reler a matéria (a calculadora não toca no tutor). */
+ipcMain.handle('desk-calculator',(_e,visible)=>{
+ const next={...config,desk:{...config.desk,calculator:visible!==false}};
+ if(persistConfig)writeConfigPreservingExtras(configFile,next);
+ config=next;
+ return {calculator:visible!==false};
+});
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
 const rounds=require('./no-hints-host.cjs').createNoHintsHost({ipcMain,runtime,
