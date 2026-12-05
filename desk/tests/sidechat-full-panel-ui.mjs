@@ -98,7 +98,7 @@ await withArtifacts('lateral-tela-inteira',async ctx=>{
  assert.equal(beside.panelParent,'support-body','ao lado o lateral mora na área de apoio');
 
  /* Tela inteira com o lateral aberto: painel fixo de 17.5rem na borda direita. */
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await waitFull(page,true);
  const full=await metrics(page);
  assert.equal(full.panelClass,true,'a tela inteira põe o lateral no painel');
@@ -142,7 +142,7 @@ await withArtifacts('lateral-tela-inteira',async ctx=>{
  assert.ok(Math.abs(reopened.panel.width-panelWidth)<=2,'a largura do painel volta igual');
 
  /* Sair da tela inteira: o lateral continua aberto na área de apoio. */
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await waitFull(page,false);
  await page.waitForFunction(()=>{const el=document.querySelector('#sidechat');return el&&!el.hidden&&el.getBoundingClientRect().width>0;},undefined,{timeout:10000});
  const back=await metrics(page);
@@ -156,7 +156,7 @@ await withArtifacts('lateral-tela-inteira',async ctx=>{
  /* Janela estreita: o painel cobre a coluna, sem espremê-la. */
  await resizeWindow(ctx.app,page,...NARROW);
  await layoutStable(page,'#chat');
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await waitFull(page,true);
  const narrow=await metrics(page);
  assert.equal(narrow.panelClass,true,'na janela estreita o painel continua');

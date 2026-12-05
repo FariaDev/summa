@@ -40,7 +40,7 @@
 .session-title-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .session-title .icon{flex:none;color:var(--faint)}
 .chat-head-actions,.sidechat-head-actions{display:flex;align-items:center;gap:var(--space-1);flex:none;margin-right:calc(var(--bar-end) - var(--pad))}
-#sidechat-toggle[aria-pressed="true"],#chat-full[aria-pressed="true"]{background:var(--selected);color:var(--fg-strong)}
+#sidechat-toggle[aria-pressed="true"]{background:var(--selected);color:var(--fg-strong)}
 #chat>#ctx-meter,#chat>#auto-compact{display:none}
 /* Menus do cabeçalho (sessão nova e mais opções): mesma forma do `.pdf-more-pop`. */
 .chat-pop{
@@ -75,6 +75,8 @@
  content:attr(data-state);margin-left:auto;padding-left:var(--space-3);font-size:var(--fs-xs);color:var(--faint);
 }
 .chat-pop button[role="menuitemcheckbox"][aria-checked="true"]::after{color:var(--accent-text)}
+/* Tela inteira no ⋯ (rodada 4): ligada, o item fica marcado como o botão era. */
+.chat-pop #chat-full[aria-checked="true"]{background:var(--selected);color:var(--fg-strong)}
 /* Menu plano (r2): Contexto e Cadernos abrem painel; o fio separa as ações da
    sessão. A dica do atalho de Cadernos fica à direita do rótulo. */
 /* No escuro o --border some no fundo do menu e o fio virava um buraco; o

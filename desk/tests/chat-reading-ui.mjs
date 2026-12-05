@@ -185,7 +185,7 @@ await withArtifacts('chat-reading-ui',async ctx=>{
     1100px porque os leitores saíram de vista (#206). */
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await page.waitForFunction(()=>document.body.classList.contains('chat-full'));
  await layoutStable(page,'#chat');
  const full=await page.evaluate(()=>{
@@ -199,7 +199,7 @@ await withArtifacts('chat-reading-ui',async ctx=>{
  assert.ok(Math.abs(full.messagesWidth-full.innerWidth)<=1,`o scroller ocupa a janela (${full.messagesWidth})`);
  assert.ok(Math.abs(full.messageWidth-1100)<=1,`o texto ocupa a coluna larga da tela inteira (${full.messageWidth})`);
  await page.screenshot({path:SHOT('larga-tela-inteira')});
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  await page.waitForFunction(()=>!document.body.classList.contains('chat-full'));
 
  /* ---------- 4. Vale no chat lateral ---------- */
