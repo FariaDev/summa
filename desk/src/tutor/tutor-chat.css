@@ -341,7 +341,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .quiz-question-block{margin-top:var(--space-4)}
 .quiz-question-block:first-child{margin-top:0}
 .quiz-question-block .quiz-question{font-weight:600;margin-bottom:var(--space-2);color:var(--fg-strong)}
-.quiz-question-block .cq-header{margin:0 0 var(--space-2);font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.quiz-question-block .cq-header{margin:0 0 var(--space-2);font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .quiz-option .cq-option-label{display:block}
 .quiz-option .cq-option-desc{display:block;color:var(--muted);font-size:var(--fs-sm);line-height:1.4}
 .quiz-free{
@@ -366,7 +366,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .quiz-question p:last-child,.quiz-details p:last-child,.quiz-note p:last-child,.quiz-explain p:last-child{margin-bottom:0}
 /* Nota sugerida (#139): o texto do modelo é mostrado como texto — nada de
    Markdown nem HTML — e o conteúdo longo rola por dentro do cartão. */
-.note-heading{margin-bottom:var(--space-1);font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.note-heading{margin-bottom:var(--space-1);font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .note-title{margin:0 0 var(--space-2);font-size:var(--fs-md);font-weight:600;color:var(--fg-strong);overflow-wrap:anywhere}
 .note-content{
  margin:0 0 var(--space-3);max-height:40vh;overflow:auto;

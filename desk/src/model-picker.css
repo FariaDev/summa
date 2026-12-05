@@ -116,7 +116,7 @@
 .model-row-name{min-width:0;font-size:var(--fs-lg);line-height:18px;font-weight:500;color:var(--fg-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .model-row-badge{
  flex:none;padding:0 var(--space-1);border-radius:var(--r-sm);background:var(--tint);color:var(--accent-text);
- font-size:var(--fs-2xs);font-weight:600;line-height:16px;letter-spacing:.02em;text-transform:uppercase;
+ font-size:var(--fs-2xs);font-weight:600;line-height:16px;
 }
 .model-row-meta{display:flex;align-items:center;gap:5px;min-width:0;font-size:var(--fs-sm);line-height:16px;color:var(--muted)}
 .model-row-logo,.model-section-logo{display:inline-flex;flex:none;color:var(--faint)}
