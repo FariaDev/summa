@@ -182,13 +182,13 @@ export function renderBackupPanelView(view) {
         <button type="button" data-bkp-act="pasta">${t('backup.pickFolder')}</button>
       </div>
     </div>
-    <label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-auto" ${v.settings.auto ? 'checked' : ''}> ${t('backup.auto')}</label>
+    <label class="set-check mesa-bkp-toggle"><input type="checkbox" id="mesa-bkp-auto" ${v.settings.auto ? 'checked' : ''}> ${t('backup.auto')}</label>
     <div class="mesa-bkp-row mesa-bkp-auto">
-      <label class="mesa-bkp-check">${t('backup.every', {input: `<input type="number" id="mesa-bkp-intervalo" min="1" max="720" value="${v.settings.intervalHours}" aria-label="${t('backup.everyAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
-      <label class="mesa-bkp-check">${t('backup.idle', {input: `<input type="number" id="mesa-bkp-parado" min="5" max="1440" value="${v.settings.idleMinutes}" aria-label="${t('backup.idleAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
-      <label class="mesa-bkp-check">${t('backup.keep', {input: `<input type="number" id="mesa-bkp-guardar" min="1" max="200" value="${v.settings.keep}" aria-label="${t('backup.keepAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
+      <label class="mesa-bkp-num">${t('backup.every', {input: `<input type="number" id="mesa-bkp-intervalo" min="1" max="720" value="${v.settings.intervalHours}" aria-label="${t('backup.everyAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
+      <label class="mesa-bkp-num">${t('backup.idle', {input: `<input type="number" id="mesa-bkp-parado" min="5" max="1440" value="${v.settings.idleMinutes}" aria-label="${t('backup.idleAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
+      <label class="mesa-bkp-num">${t('backup.keep', {input: `<input type="number" id="mesa-bkp-guardar" min="1" max="200" value="${v.settings.keep}" aria-label="${t('backup.keepAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
     </div>
-    <label class="mesa-bkp-check" title="${t('backup.git.title')}"><input type="checkbox" id="mesa-bkp-git" ${v.settings.git ? 'checked' : ''}> ${t('backup.git')}</label>
+    <label class="set-check mesa-bkp-toggle" title="${t('backup.git.title')}"><input type="checkbox" id="mesa-bkp-git" ${v.settings.git ? 'checked' : ''}> ${t('backup.git')}</label>
     <div class="mesa-bkp-field" data-bkp-git-fields style="${v.settings.git ? '' : 'display:none'}"><span>${t('backup.gitFolder')}</span>
       <div class="mesa-bkp-row">
         <input id="mesa-bkp-gitroot" type="text" readonly value="${escapeHtml(v.settings.gitRoot)}" placeholder="${t('backup.noFolder')}" aria-label="${t('backup.gitFolder')}">
@@ -476,24 +476,34 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
       state.planId = plan.planId || '';
       const materials = Array.isArray(plan.materials) ? plan.materials : [];
       const remapDefault = materials.some((item) => item.stale || item.currentExists === false);
-      const materialBlock = materials.length
-        ? `<span>${t('backup.preview.materials')}</span>`
-          + materials.map((item) => `<code>${escapeHtml(item.name || item.courseId || item.archiveBase || t('backup.preview.courseFallback'))}: ${escapeHtml(item.from || t('backup.preview.unknownOrigin'))} → ${escapeHtml(item.to || '')}${item.files ? t('backup.preview.files', {count: item.files}) : ''}${item.stale ? t('backup.preview.stale') : item.currentExists === false ? t('backup.preview.currentMissing') : ''}</code>`).join('')
-          + `<label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-remap" ${remapDefault ? 'checked' : ''}> ${t('backup.preview.remap')}</label>`
-          + (Array.isArray(plan.materialsChanges) && plan.materialsChanges.length ? `<span class="mesa-bkp-warn">${t('backup.preview.remapChanges', {files: escapeHtml(plan.materialsChanges.join(', '))})}</span>` : '')
+      /* Prévia enxuta (pedido do Lucas, 2026-12-04): data em vez do id, um
+         resumo numa linha, os materiais pelo nome e os caminhos, o que o
+         remapeamento mexe e a lista de arquivos dentro de "Detalhes". */
+      const fileCount = (count) => t('backup.preview.files', {count}).replace(/^\s*\((.*)\)\s*$/, '$1');
+      const materialList = materials.length
+        ? `<span>${t('backup.preview.materials')}</span><ul class="mesa-bkp-mats">`
+          + materials.map((item) => `<li><b>${escapeHtml(item.name || item.courseId || item.archiveBase || t('backup.preview.courseFallback'))}</b>${item.files ? ` · ${escapeHtml(fileCount(item.files))}` : ''}${item.stale ? t('backup.preview.stale') : item.currentExists === false ? t('backup.preview.currentMissing') : ''}</li>`).join('')
+          + `</ul><label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-remap" ${remapDefault ? 'checked' : ''}> ${t('backup.preview.remap')}</label>`
         : '';
+      const paths = materials.map((item) => `${item.name || item.courseId || item.archiveBase || t('backup.preview.courseFallback')}: ${item.from || t('backup.preview.unknownOrigin')} → ${item.to || ''}`);
+      const replaced = (plan.replaced || []).slice(0, 12).concat((plan.replaced || []).length > 12 ? ['…'] : []);
+      const details = [
+        paths.length ? `<code>${escapeHtml(paths.join('\n'))}</code>` : '',
+        Array.isArray(plan.materialsChanges) && plan.materialsChanges.length ? `<span>${t('backup.preview.remapChanges', {files: escapeHtml(plan.materialsChanges.join(', '))})}</span>` : '',
+        replaced.length ? `<code>${escapeHtml(replaced.join('\n'))}</code>` : '',
+      ].filter(Boolean).join('');
       const box = find('[data-bkp-preview]');
       if (box) {
         box.classList.remove('mesa-bkp-hidden');
+        const size = t('backup.preview.size', {count: plan.entries, size: formatBytes(plan.bytes), created: ''}).replace(/\s*·\s*$/, '');
         box.innerHTML = `
-          <strong>${t('backup.preview.heading', {id: escapeHtml(snapshotId)})}</strong>
-          <span>${t('backup.preview.size', {count: plan.entries, size: formatBytes(plan.bytes), created: plan.snapshotCreated ? formatWhen(plan.snapshotCreated) : ''})}</span>
-          <span>${t('backup.preview.changes', {replaced: plan.replaced?.length || 0, created: plan.created?.length || 0})}${plan.external?.length ? t('backup.preview.external', {count: plan.external.length}) : ''}</span>
+          <strong>${t('backup.preview.heading', {id: escapeHtml(plan.snapshotCreated ? formatWhen(plan.snapshotCreated) : snapshotId)})}</strong>
+          <span>${size} · ${t('backup.preview.changes', {replaced: plan.replaced?.length || 0, created: plan.created?.length || 0})}${plan.external?.length ? t('backup.preview.external', {count: plan.external.length}) : ''}</span>
           ${plan.binariesIncluded === false ? `<span class="mesa-bkp-warn">${t('backup.preview.noBinaries')}</span>` : ''}
           ${Array.isArray(plan.excluded) && plan.excluded.length ? `<span class="mesa-bkp-warn">${t('backup.preview.excluded', {count: plan.excluded.length})}</span>` : ''}
-          ${materialBlock}
+          ${materialList}
           ${plan.configAvailable ? `<label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-restore-config"> ${t('backup.preview.restoreConfig')}</label>` : ''}
-          <code>${escapeHtml([...(plan.replaced || []).slice(0, 12)].join('\\n'))}${(plan.replaced || []).length > 12 ? '\\n…' : ''}</code>
+          ${details ? `<details class="mesa-bkp-more"><summary>${t('backup.preview.details')}</summary>${details}</details>` : ''}
           <div class="mesa-bkp-row"><button type="button" data-bkp-act="aplicar" class="mesa-bkp-danger">${t('backup.preview.restoreNow')}</button></div>`;
       }
       live(t('backup.msg.previewReady'), 'ok');

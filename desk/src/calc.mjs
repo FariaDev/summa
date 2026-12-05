@@ -6,6 +6,7 @@ import {$,S,toast,save,calcHeightPx} from './state.mjs';
 import {preserveFocus,renderChildren} from './view-host.mjs';
 import {text,currentLanguage} from './ui-text.mjs';
 import {localizeDecimal} from './i18n.mjs';
+import {initCalcFloat} from './calc-float.mjs';
 
 /* Calculadora da Mesa (ticket #16): recolhida é UMA linha de `--bar` no pé da
    coluna do tutor (campo, resultado e unidade) e calcula ali mesmo; o controle
@@ -159,6 +160,7 @@ function guideToggled(open){
 export function initCalculator(){
  section=$('#calculator');
  if(!section)return false;
+ initCalcFloat();
  render();
  /* `toggle` do <details> não borbulha: escuta na captura. */
  section.addEventListener('toggle',event=>{

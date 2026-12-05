@@ -125,9 +125,10 @@ main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54v
 }
 .pdf-model-card:hover{background:var(--hover)}
 .pdf-model-card[aria-checked="true"]{background:var(--selected);border-color:var(--border-strong);color:var(--fg-strong)}
-.pdf-model-thumb{flex:none;width:24px;height:34px;color:var(--muted)}
+.pdf-model-thumb{flex:none;width:22px;height:31px;color:var(--faint)}
+.pdf-model-card[aria-checked="true"] .pdf-model-thumb{color:var(--muted)}
 .pdf-model-thumb svg{display:block;width:100%;height:100%}
-.pdf-model-sheet{fill:var(--surface);stroke:var(--border-strong);stroke-width:1}
+.pdf-model-sheet{fill:var(--surface);stroke:var(--border);stroke-width:1}
 .pdf-model-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pdf-model-name{font-size:var(--fs-md);font-weight:600;color:var(--fg-strong)}
 .pdf-model-blurb{font-size:var(--fs-xs);line-height:1.3;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
