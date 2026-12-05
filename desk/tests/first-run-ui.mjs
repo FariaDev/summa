@@ -55,6 +55,9 @@ async function boot(ctx,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.waitForSelector('body[data-first-run="true"]',{timeout:30000});
  await freezeMotion(page);
+ /* Toda captura "1440x900" sai mesmo nesse tamanho: a janela padrão do
+    Electron (1240×984) dava a impressão de a cena mudar de lugar. */
+ await setSize(ctx.app,page,WIDE);
  return {page,errors};
 }
 
@@ -174,6 +177,9 @@ const setupFacts=page=>page.evaluate(()=>{
   scenePdfs:[...document.querySelectorAll('#setup-scene [data-pdf]')].map(el=>el.textContent).filter(Boolean),
   sceneBrand:document.querySelector('#setup-scene .layer.brand')?getComputedStyle(document.querySelector('#setup-scene .layer.brand')).opacity:null,
   sceneApp:document.querySelector('#setup-scene .layer.app')?getComputedStyle(document.querySelector('#setup-scene .layer.app')).opacity:null,
+  /* Onde a cena, a fala e o título ficam: iguais em todo passo. */
+  place:(()=>{const top=sel=>{const el=document.querySelector(sel);return el&&shown(el)?Math.round(el.getBoundingClientRect().top):null;};
+   return {scene:top('#setup-scene'),speech:top('#setup-speech'),title:top(`#setup-card [data-step="${card.dataset.step}"] h1`),sceneH:Math.round(document.querySelector('#setup-scene')?.getBoundingClientRect().height||0)};})(),
   cardInside:cardBox.left>=0&&cardBox.right<=innerWidth+1&&cardBox.bottom<=innerHeight+1,
   hScroll:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
   deskInert:!!document.querySelector('body > main')?.inert||!!document.querySelector('body > header')?.inert,
@@ -289,6 +295,12 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.hScroll,false,'900×650: sem rolagem horizontal');
  await shot(page,'cena-boas-vindas-900x650.png');
  await setSize(ctx.app,page,WIDE);
+ const welcomePlace=(await setupFacts(page)).place;
+ const samePlace=(place,step)=>{
+  assert.equal(place.scene,welcomePlace.scene,`${step}: a cena começa na mesma altura das Boas-vindas`);
+  assert.equal(place.sceneH,welcomePlace.sceneH,`${step}: a cena tem o mesmo tamanho`);
+  assert.ok(Math.abs(place.title-welcomePlace.title)<=2,`${step}: o título fica na mesma altura (${place.title} × ${welcomePlace.title})`);
+ };
  assert.equal(fs.existsSync(s.dataDefault),false,'sugerir a pasta de dados não a cria');
 
  /* O passeio: quatro quadros, cada um acende uma região do desenho; ele
@@ -297,6 +309,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  await clickNext(page);
  f=await setupFacts(page);
  assert.equal(f.step,'tour');
+ samePlace(f.place,'passeio');
  /* Regressão (#64): o cartão sumia a cada troca de passo (o `#setup-card` também tem `data-step`). */
  assert.equal(f.cardShown,true,'quadro 1: o cartão aparece');
  assert.equal(f.backShown,true,'Voltar em todo passo depois do primeiro');
@@ -404,6 +417,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  await clickNext(page);
  f=await setupFacts(page);
  assert.equal(f.step,'tutor');
+ samePlace(f.place,'tutor');
  assert.equal(f.sceneRegion,'tutor','a cena destaca o tutor');
  assert.equal(f.sceneTone,'connecting','com motor, o contorno pulsa enquanto liga');
  assert.equal(f.pi,'found');
@@ -561,6 +575,9 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  },undefined,{timeout:10000});
  f=await setupFacts(page);
  assert.equal(f.step,'ready');
+ samePlace(f.place,'pronto');
+ assert.ok(f.place.speech>f.place.scene+f.place.sceneH-1,'Pronto: a fala fica abaixo da cena, como nas Boas-vindas');
+ assert.equal(f.place.speech-f.place.scene,welcomePlace.speech-welcomePlace.scene,'a fala fica à mesma distância da cena');
  const readyGutter=await page.evaluate(()=>{
   const link=document.querySelector('.setup-step[data-step="ready"] .setup-link').getBoundingClientRect();
   const title=document.querySelector('#setup-ready-title').getBoundingClientRect();
