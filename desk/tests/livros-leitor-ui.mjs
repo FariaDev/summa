@@ -211,7 +211,11 @@ await withArtifacts('livros-leitor',async ctx=>{
  const ajustar=page.getByRole('button',{name:'Ajustar à largura'});
  await expect(ajustar).toHaveAttribute('aria-pressed','false');
  await ajustar.click();
- await expect.poll(larguraFolha).toBeGreaterThan(estreita);
+ // Larga = a largura toda da vista (até 1400px). Numa janela estreita a página
+ // já ocupava tudo (o Windows do CI tem 595px úteis), então não precisa crescer.
+ const util=await page.locator('.livros-vista').evaluate(el=>{const cs=getComputedStyle(el);return el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);});
+ await expect.poll(async()=>Math.abs(await larguraFolha()-Math.min(util,1400))).toBeLessThan(2);
+ assert.ok(await larguraFolha()>=estreita);
  await expect(ajustar).toHaveAttribute('aria-pressed','true');
  assert.ok(await page.locator('.livros-folha canvas').evaluate(el=>el.width)>nitidez,'a página larga é redesenhada em escala maior, sem borrar');
  assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo),'redesenhar não esconde o que já foi lido');
