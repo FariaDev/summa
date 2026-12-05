@@ -2415,7 +2415,7 @@
   "session.dated": "Session from {when}",
   "session.empty": "No sessions in this course yet.",
   "session.exported": "Session exported: {file}",
-  "session.noPreview": "No preview",
+  "session.noPreview": "No messages yet",
   "session.legacy.body": "Old session, read-only.",
   "session.legacy.action": "New session",
   "session.started": "New session started.",

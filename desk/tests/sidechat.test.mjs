@@ -829,12 +829,12 @@ test('conversationList não apresenta conversa antiga do Pi como OpenCode', () =
 
 test('conversationList mapeia as conversas da matéria sem iniciar agente', () => {
   const sessions = [
-    {path: '/s/opencode-1.json', label: '01/10, 10:00 · Limites', preview: 'uma prévia', started: 5, engine: 'opencode'},
+    {path: '/s/opencode-1.json', label: '01/10, 10:00 · Limites', preview: 'uma prévia', started: 5, engine: 'opencode', model: 'openai/gpt-5-mini'},
     {path: '/s/claude-x.json', label: 'Claude Code · 02/10', preview: 'outra', started: 6, engine: 'claude'},
     {path: '', label: 'vazia'},
   ];
   assert.deepEqual(conversationList(sessions), [
-    {id: '/s/opencode-1.json', title: '01/10, 10:00 · Limites', preview: 'uma prévia', at: 5, engine: 'opencode'},
+    {id: '/s/opencode-1.json', title: '01/10, 10:00 · Limites', preview: 'uma prévia', at: 5, engine: 'opencode', model: 'openai/gpt-5-mini'},
     {id: '/s/claude-x.json', title: 'Claude Code · 02/10', preview: 'outra', at: 6, engine: 'claude'},
   ]);
   const long = conversationList([{path: '/s/p.jsonl', label: 'x', preview: 'y'.repeat(500), started: 1}])[0];

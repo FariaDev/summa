@@ -42,7 +42,7 @@ await withArtifacts('tutor-header',async ctx=>{
  const pdf=path.join(course,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites e derivadas'));
  const older=Date.now()-3*86400000,recent=Date.now()-86400000;
  const sessionA=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'Quero estudar limites fundamentais e as suas propriedades algébricas com calma'}]}],{courseId:'calc',started:older,preview:'Quero estudar limites fundamentais e as suas propriedades algébricas com calma'});
- const sessionB=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'Uma dúvida sobre derivadas'}]}],{courseId:'calc',started:recent,preview:'Uma dúvida sobre derivadas'});
+ const sessionB=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'Uma dúvida sobre derivadas'}]}],{courseId:'calc',started:recent,preview:'Uma dúvida sobre derivadas',model:'opencode/gpt-5.5'});
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
  writeDeskJson(runtime,{courseId:'calc',session:sessionA,courseStates:{calc:{session:sessionA,sessions:[{path:sessionA,started:older},{path:sessionB,started:recent}],pdfs:[{path:pdf,page:1}],study:{title:'Limites',xopp:''}}}});
  // O fake do OpenCode segura o turno por pouco tempo no modo fila.
@@ -171,6 +171,10 @@ await withArtifacts('tutor-header',async ctx=>{
   }
   assert.ok(!row.preview||!row.preview.startsWith(row.title.replace(/…$/,'')),`a prévia não repete o título (${row.title} × ${row.preview})`);
  }
+ /* Rodada 4: a linha diz o modelo escolhido naquela sessão, pelo nome do
+    catálogo; sem escolha (automático), nada. */
+ assert.match(rows.find(row=>row.id===sessionB).meta,/ · GPT 5\.5$/,'a sessão com modelo escolhido mostra o nome dele');
+ assert.doesNotMatch(rows.find(row=>row.id===sessionA).meta,/GPT|Pickle|DeepSeek/,'sem escolha, nenhum modelo');
  await reviewShot(page,out,'lista-aberta-1440.png');
  await openSessionById(page,sessionB);
  await page.waitForFunction(id=>document.querySelector('#session-title').dataset.session===id,sessionB,{timeout:30000});
