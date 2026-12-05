@@ -236,6 +236,9 @@ def Laws.sessao_nome_sem_nada():
 def Laws.tutor_indicador_texto_so_modelo():
   {==}
 
+def Laws.tutor_indicador_texto_esforco_padrao():
+  {==}
+
 def Laws.tutor_indicador_texto_so_esforco():
   {==}
 

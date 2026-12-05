@@ -13,14 +13,14 @@
 const STRIP = '#effort-strip';
 
 const EFFORT_LEVELS = ['default', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-/* O nível `default` deixa o MOTOR escolher; o texto diz qual (#58: no
+/* O nível `default` deixa o MOTOR escolher; no OpenCode ele é "Automático" (#58: no
    OpenCode a faixa dizia "Padrão do Claude"). Motor sem nome próprio fica com
    o "Padrão" neutro. */
 const DEFAULT_EFFORT_KEYS = {claude: 'effort.defaultClaude', opencode: 'effort.defaultOpenCode'};
 
 /**
  * Texto de um nível de esforço no idioma da tela; nível desconhecido volta cru.
- * `effortLevelText('default', 'opencode', t)` → "Padrão do OpenCode"
+ * `effortLevelText('default', 'opencode', t)` → "Automático"
  * @param {string} level @param {string} engine @param {(key: string) => string} t
  * @returns {string}
  */
@@ -29,7 +29,7 @@ export function effortLevelText(level, engine, t) {
   return EFFORT_LEVELS.includes(level) ? t(`effort.${level}`) : level;
 }
 
-/** @typedef {{levels: string[], value: string, label: (level: string) => string, title?: string}} EffortStripView */
+/** @typedef {{levels: string[], value: string, label: (level: string) => string, title?: string, lone?: string}} EffortStripView */
 
 const strip = {
   /** @type {string[]} */
@@ -65,12 +65,13 @@ export function initEffortStrip({pick}) {
  * `renderEffortStrip({levels: ['off', 'low', 'high'], value: 'low', label: (l) => l})`
  * @param {EffortStripView} view
  */
-export function renderEffortStrip({levels, value, label, title = ''}) {
+export function renderEffortStrip({levels, value, label, title = '', lone = ''}) {
   strip.levels = [...levels];
   strip.value = value;
   const box = root();
   if (!box) return;
   box.title = title;
+  paintLone(box, levels.length <= 1 ? lone : '');
   const fresh = strip.levels.map((level) => radioOf(level, label(level)));
   /* Repintar a cada confirmação do host tirava o foco de quem anda com ←→:
      com os mesmos botões, só as marcas mudam; reconstruída, o foco volta. */
@@ -81,6 +82,21 @@ export function renderEffortStrip({levels, value, label, title = ''}) {
     if (hadFocus) /** @type {HTMLElement | null} */ (box.querySelector('[tabindex="0"]'))?.focus();
   } else paintChecked();
   setEffortStripDisabled(strip.disabled);
+}
+
+/* Um nível só não é escolha (rodada 3 de revisão, 2026-12-04): o
+   "Automático" sozinho parecia um botão sem função. A faixa sai da vista e uma
+   frase diz por quê: falta escolher um modelo, ou o modelo não tem níveis. */
+/** @param {HTMLElement} box @param {string} text */
+function paintLone(box, text) {
+  let note = /** @type {HTMLElement | null} */ (box.parentElement?.querySelector('.effort-lone') || null);
+  if (!note && text) {
+    note = document.createElement('span');
+    note.className = 'effort-lone';
+    box.after(note);
+  }
+  box.hidden = !!text;
+  if (note) { note.hidden = !text; note.textContent = text; }
 }
 
 /** Os botões já na faixa são os mesmos (nível e texto) que os novos? @param {HTMLElement} box @param {HTMLElement[]} fresh */

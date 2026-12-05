@@ -14,7 +14,7 @@ import {
  reviewShot,screenshotDirectory,setTheme,freezeMotion,toastWait,sendEnabled,openTutorMore,openModelPop,closeModelPop,pickModel,pickEffort,modelRows,modelPickerLocked,indicatorText,
  openSessionList,closeSessionList,resizeWindow
 } from './helpers.mjs';
-import {layoutStable} from './waits.mjs';
+import {layoutStable,pollUntil} from './waits.mjs';
 
 const out=screenshotDirectory('model-indicator');
 /* Tamanho de CONTEÚDO: no Windows a moldura come ~16px de largura e ~39px
@@ -57,7 +57,7 @@ await withArtifacts('model-indicator',async ctx=>{
  const headOrder=listOf(headCore.headIds());
  assert.deepEqual(await page.locator('.chat-head > *, .chat-head-actions > *').evaluateAll(list=>list.filter(el=>el.id).map(el=>el.id)),headOrder.filter(id=>id!=='context-line'),'o cabeçalho fica com título, chat lateral, sessão nova e Mais opções');
  assert.equal(await page.locator('.chat-top > .chat-head + #context-line').count(),1,'a linha de contexto vem logo depois da barra');
- assert.equal(await indicatorText(page),'DeepSeek V4.1 Flash Free · padrão','mostra o modelo e o esforço em uso (esforço em palavra curta)');
+ assert.equal(await indicatorText(page),'DeepSeek V4.1 Flash Free','mostra o modelo; o esforço automático não ocupa o botão');
  assert.equal(await indicator.getAttribute('data-state'),'on','o estado de conexão está no indicador');
  assert.equal(await page.locator('#status-dot').count(),1,'um só ponto de estado');
  assert.equal(await page.locator('#model-indicator #status-dot.online').count(),1,'o ponto mora dentro do indicador e diz ligado');
@@ -116,8 +116,21 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(await page.locator('#model-pop').isVisible(),true,'trocar o esforço não fecha o popover');
  /* ---- trocar modelo reflete no indicador (no OpenCode o esforço reinicia) ---- */
  await pickModel(page,'opencode','big-pickle-vision');
- await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text').textContent.trim()==='Big Pickle com visão · padrão',undefined,{timeout:15000});
+ await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text').textContent.trim()==='Big Pickle com visão',undefined,{timeout:15000});
  assert.match(await indicator.getAttribute('aria-label'),/Big Pickle com visão · padrão/);
+ /* ---- o modelo das sessões novas mora no rodapé, não na linha (rodada 3) ---- */
+ assert.equal(await page.locator('#model-list .model-row-default-action').count(),0,'a linha tem só a estrela');
+ const useDefault=page.locator('#model-default-use');
+ assert.equal(await page.locator('#model-default-field').isVisible(),true,'a caixa aparece com um modelo em uso');
+ assert.match(await page.locator('#model-default-field').textContent(),/Começar as sessões novas com este modelo/);
+ assert.equal(await useDefault.isChecked(),false);
+ await useDefault.check();
+ await page.waitForFunction(()=>document.querySelector('#model-list .model-row[aria-selected="true"] .model-row-default-badge')?.textContent==='Padrão');
+ const deskFile=path.join(runtime,'desk.json');
+ await pollUntil(()=>{try{return JSON.parse(fs.readFileSync(deskFile,'utf8')).modelDefault?.id;}catch{return null;}},id=>id==='big-pickle-vision',{what:'o padrão chegar ao desk.json'});
+ await reviewShot(page,out,'claro-1440x900-padrao-sessoes-novas.png');
+ await useDefault.uncheck();
+ await page.waitForFunction(()=>!document.querySelector('#model-list .model-row-default-badge'));
 
  /* ---- Esc fecha só o popover e devolve o foco ao indicador ---- */
  await page.keyboard.press('Escape');
