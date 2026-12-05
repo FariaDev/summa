@@ -45,12 +45,14 @@ await withArtifacts('study-stats-screen',async ctx=>{
  const pdf=path.join(course,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:course}]});
  writeDeskJson(runtime,{courseId:'calc',courseStates:{calc:{pdfs:[{path:pdf,page:1}],study:{title:'',xopp:''}}}});
- /* Quatro dias com tempo, três sem; uma pergunta e tokens sem cache. */
+ /* Quatro dias com tempo, três sem (um deles mais longo); uma pergunta e tokens sem cache. */
  const now=Date.now();
  for(const back of [0,1,2,4]){
   const at=now-back*86400000;
-  statistics.control(runtime,{action:'start',at:at-90000,courseId:'calc'});
-  for(const beat of [at-60000,at-30000,at])statistics.recordActivity(runtime,{id:`seed-${back}-${beat}`,at:beat,now:beat,running:true,visible:true,courseId:'calc'});
+  /* Anteontem rende mais: um dia só se destaca e leva a tinta forte. */
+  const beats=back===2?[at-150000,at-120000,at-90000,at-60000,at-30000,at]:[at-60000,at-30000,at];
+  statistics.control(runtime,{action:'start',at:beats[0]-30000,courseId:'calc'});
+  for(const beat of beats)statistics.recordActivity(runtime,{id:`seed-${back}-${beat}`,at:beat,now:beat,running:true,visible:true,courseId:'calc'});
   statistics.control(runtime,{action:'stop',at,courseId:'calc'});
  }
  statistics.recordPrompt(runtime,{id:'p1',at:now,accepted:true,courseId:'calc'});
@@ -118,7 +120,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    const empties=m.bars.filter(b=>near(b.height,2,0.6));
    assert.equal(empties.length,3,`${tag}: três dias vazios viram fio de 2px`);
    assert.ok(m.bars.every(b=>b.width<=12.6),`${tag}: barras de até 12px`);
-   assert.equal(await page.locator('.study-stats-bar.peak').count()>=1,true,`${tag}: o dia mais cheio em tinta forte`);
+   assert.equal(await page.locator('.study-stats-bar.peak').count(),1,`${tag}: só o dia que se destaca vai em tinta forte (empate fica no cinza)`);
    assert.match(await page.locator('.study-stats-value').first().evaluate(el=>getComputedStyle(el).fontFamily),/STIX/,`${tag}: números das barras em STIX`);
    assert.equal((await page.locator('.study-stats-day').count()),7,`${tag}: dia da semana embaixo de cada barra`);
    /* Tabela por matéria. */
