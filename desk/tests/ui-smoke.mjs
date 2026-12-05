@@ -629,7 +629,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('#settings-menu .nav-trigger').click();
  await page.locator('#about').click();
  await page.waitForSelector('#about-dialog[open]');
- assert.match(await page.locator('#about-lead').textContent(),/^Versão \d.*licença MIT$/,'o lead do Sobre carrega a versão');
+ assert.match(await page.locator('#about-lead').textContent(),/^Versão \d.*licença GPL-3\.0$/,'o lead do Sobre carrega a versão');
  await page.locator('#about-dialog .dialog-close').click();
  await page.waitForFunction(()=>!document.querySelector('#about-dialog').open);
  // Conferir Xournal++ virou anexo: captura → bandeja → envio com UMA imagem na sessão

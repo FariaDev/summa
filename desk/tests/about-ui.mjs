@@ -96,7 +96,7 @@ await withArtifacts('about',async ctx=>{
    await setTheme(page,theme);
    const tag=`${theme} ${width}×${height}`;
    check(await measure(page),tag,theme);
-   assert.match((await page.locator('#about-lead').textContent()).trim(),/^Versão \d.*licença MIT$/,`${tag}: linha de versão`);
+   assert.match((await page.locator('#about-lead').textContent()).trim(),/^Versão \d.*licença GPL-3\.0$/,`${tag}: linha de versão`);
    assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-state').textContent(),'não dá para conferir daqui');
    assert.equal((await page.locator('#component-rows [data-id="xournal"] .component-hint').textContent()).trim(),'Atualiza pelo site oficial.');
    await reviewShot(page,out,`sobre-atualizada-${theme}-${width}.png`);
