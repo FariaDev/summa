@@ -342,7 +342,7 @@ await withArtifacts('tutor-header',async ctx=>{
    const pop=await rect(page,'#conversations-pop'),link=await rect(page,'#conv-library');
    assert.ok(link.top>=pop.top-0.5&&link.bottom<=pop.bottom+0.5,`${tag}: o link do pé da lista fica dentro da lista, sem rolar para achar`);
    const cut=await page.evaluate(()=>{const el=document.querySelector('#conv-library');return el.scrollWidth-el.clientWidth;});
-   assert.ok(cut<=0,`${tag}: o link "Buscar e organizar sessões…" aparece inteiro`);
+   assert.ok(cut<=0,`${tag}: o link "Organizar sessões…" aparece inteiro`);
   }
   await reviewShot(page,out,`${tag}-lista.png`);
   await closeSessionList(page);
