@@ -51,3 +51,10 @@ test('PDF Find inclui o hífen no destaque quando o PDF.js o separa em outro ite
  assert.equal(count(textContent,'robust-ness'),1);
  assert.equal(count({items:[{str:'be robust '},...textContent.items.slice(1)]},'robustness'),0);
 });
+
+test('PDF Find aceita o hífen repetido no início da próxima linha de um composto',()=>{
+ const textContent={items:[{str:'um guarda-',hasEOL:true},{str:'-chuva azul'}]};
+ assert.equal(count(textContent,'guarda-chuva'),1);
+ assert.deepEqual(marksFor(textContent,'guarda-chuva'),[['guarda-','0'],['-chuva','0']]);
+ assert.equal(count(textContent,'guardachuva'),0);
+});

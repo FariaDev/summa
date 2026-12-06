@@ -13,6 +13,7 @@ const graphemes=new Intl.Segmenter();
 const lineHyphen='[-\u2010\u00ad]';
 const hyphenAtEnd=new RegExp('\\p{L}\\p{M}*'+lineHyphen+'$','u');
 const hyphenOnly=new RegExp('^'+lineHyphen+'$','u');
+const lineContinuation=new RegExp('^'+lineHyphen+'?\\p{L}','u');
 const queryBoundary=new RegExp('(?:\\p{L}\\p{M}*|'+lineHyphen+')(?=\\p{L})','gu');
 function pageSearchIndex(content){
  const items=content.items.filter(item=>typeof item.str==='string');
@@ -26,7 +27,7 @@ function pageSearchIndex(content){
    breaks+=Number(!!items[next].hasEOL);
    next++;
   }
-  if(breaks!==1||!/^\p{L}/u.test(folded[next]??''))continue;
+  if(breaks!==1||!lineContinuation.test(folded[next]??''))continue;
   // Cada separador mantém o mesmo comprimento para os offsets do destaque.
   separators.fill('\n',separate?i-1:i,next);
  }
@@ -38,7 +39,7 @@ export const findTermFor=query=>foldPdfText(query).trim().replace(/\s+/g,' ');
 export function findPattern(term){
  const wrapped='\\n?'+lineHyphen+'\\n+';
  const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')
-  .replace(queryBoundary,part=>/^\p{L}/u.test(part)?part+'(?:'+wrapped+')?':'(?:'+wrapped+'|'+part+')');
+  .replace(queryBoundary,part=>/^\p{L}/u.test(part)?part+'(?:'+wrapped+')?':'(?:'+wrapped+lineHyphen+'?|'+part+')');
  return new RegExp(pattern,'g');
 }
 function originalOffset(text,index,end){
