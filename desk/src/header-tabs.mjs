@@ -123,12 +123,12 @@ function renderCourseMenu(){
 }
 /* Nome longo de matéria corta com reticências dentro do seletor (só um
    <span> encolhe no flex do botão; a opção sem o check vinha como texto solto)
-   e aparece inteiro na dica. */
+   e aparece inteiro na dica; a dica do núcleo (opção travada, #42) prevalece. */
 function labelCourseOptions(pop){
  for(const item of pop.querySelectorAll('button[data-id]')){
   const name=item.textContent.trim();
   if(!item.querySelector('span')){const text=document.createElement('span');text.textContent=name;item.replaceChildren(text);}
-  item.title=name;
+  if(!item.title)item.title=name;
  }
 }
 const TABS_COMPACT_MAX=1100;
