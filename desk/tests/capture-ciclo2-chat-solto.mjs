@@ -2,7 +2,7 @@
 // solto" (#157): janela própria em 380×800 e 420×1000, faixa "Chat em outra
 // janela", soltar/trazer de volta, "sempre por cima" (desligado por padrão e
 // ligado) e o chat preso na Mesa com resposta, cartões, envio incerto e janela
-// pequena. Saída padrão em docs/design-loop/rodada-2/antes/chat-solto/, aceita
+// pequena. Saída padrão em desk/.runtime/capturas-ciclo2/chat-solto/, aceita
 // `--out <dir>` ou `CICLO2_OUT`; a pasta é limpa de PNG/JSON antes da rodada.
 // Cada PNG leva um JSON de medidas ao lado (contraste, fonte, alvos, foco,
 // rótulos). Dados sintéticos e `fake-opencode`: nenhum material de curso.
