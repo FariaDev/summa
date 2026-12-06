@@ -5,7 +5,7 @@
    só o DOM e os eventos. O gatilho e a lista são o `#study-plan-menu` do
    index.html: o clique fora e o fechamento com os outros menus são do
    `nav-menus.mjs`. */
-import {$, S, save, pageRefs, toast} from '../state.mjs';
+import {$, S, save, visiblePageRef, toast} from '../state.mjs';
 import {setMenuOpen} from '../nav-menus.mjs';
 import {openRef} from '../nav-loader.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
@@ -110,9 +110,10 @@ function toolButton(action, key, iconName, id, disabled = false) {
  * @param {string} nowId
  * @param {number} index
  * @param {number} total
+ * @param {boolean} canLink
  * @returns {HTMLElement}
  */
-function taskRow(task, nowId, index, total) {
+function taskRow(task, nowId, index, total, canLink) {
   const classes = ['study-plan-row', task.done ? 'done' : '', task.id === nowId ? 'now' : ''].filter(Boolean).join(' ');
   const meta = [];
   const actions = [];
@@ -120,7 +121,7 @@ function taskRow(task, nowId, index, total) {
     const reference = t('plan.linked', {name: baseName(task.pdf), page: task.page});
     meta.push(make('button', {type: 'button', class: 'study-plan-ref', 'data-action': 'open', 'data-id': task.id, title: reference, 'aria-label': `${t('plan.open')}: ${reference}`}, [iconNode('file'), make('span', {}, [reference]), iconNode('external')]));
   }
-  if (pageRefs().length) actions.push(make('button', {type: 'button', 'data-action': 'link', 'data-id': task.id}, [iconNode('paperclip'), t(task.pdf ? 'plan.relink' : 'plan.link')]));
+  if (canLink) actions.push(make('button', {type: 'button', 'data-action': 'link', 'data-id': task.id}, [iconNode('paperclip'), t(task.pdf ? 'plan.relink' : 'plan.link')]));
   if (task.pdf) actions.push(make('button', {type: 'button', 'data-action': 'unlink', 'data-id': task.id}, [t('plan.unlink')]));
   return make('div', {class: classes}, [
     make('input', {type: 'checkbox', checked: task.done, 'data-action': 'done', 'data-id': task.id, 'aria-label': t('plan.done')}),
@@ -149,6 +150,7 @@ function renderPop() {
   const cur = plan.studyPlanSnapshot();
   const done = cur.tasks.filter((task) => task.done).length;
   const nowId = plan.currentTaskId(cur);
+  const canLink = !!visiblePageRef();
   const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes')});
   /** @type {HTMLTextAreaElement} */ (notes).value = cur.notes;
   pop.replaceChildren(
@@ -156,7 +158,7 @@ function renderPop() {
       make('span', {}, [t('plan.title')]),
       cur.tasks.length ? make('span', {class: 'study-plan-count'}, [t('plan.count', {done, total: cur.tasks.length})]) : null,
     ]),
-    make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length))),
+    make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length, canLink))),
     make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'add'}, [iconNode('plus'), t('plan.add')]),
     make('div', {class: 'study-plan-notes'}, [make('label', {class: 'study-plan-label', for: 'study-plan-notes'}, [t('plan.notes')]), notes]),
     examSection(cur.exams ?? []),
@@ -318,20 +320,20 @@ function taskOf(id) {
  * @example linkToOpenPdf('a')
  */
 function linkToOpenPdf(id) {
-  const ref = pageRefs()[0];
+  const ref = visiblePageRef();
   if (!ref) return;
   commitPlan(plan.linkTask(plan.studyPlanSnapshot(), id, {pdf: ref.path, page: ref.page}), {id, action: 'link'});
 }
 
 /**
  * Desliga a tarefa do PDF. O foco vai para "ligar ao PDF aberto" se há PDF
- * aberto (o "desligar" some); senão, para o texto da tarefa.
+ * visível (o "desligar" some); senão, para o texto da tarefa.
  * @param {string} id
  * @returns {void}
  * @example unlinkFromPdf('a')
  */
 function unlinkFromPdf(id) {
-  const focus = pageRefs().length ? {id, action: 'link'} : {id, action: 'text'};
+  const focus = visiblePageRef() ? {id, action: 'link'} : {id, action: 'text'};
   commitPlan(plan.unlinkTask(plan.studyPlanSnapshot(), id), focus);
 }
 

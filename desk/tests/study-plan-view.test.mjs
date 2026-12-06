@@ -35,7 +35,7 @@ function harness(count) {
   let readerRefs = [];
   const context = vm.createContext({document: {createElement: tag => new PlanNode(tag)},
     plan: {...plan, studyPlanSnapshot: () => current, setStudyPlan: next => { current = next; }},
-    pageRefs: () => readerRefs, icon: () => '', t: key => key, save() {}, CSS: {escape: id => id},
+    visiblePageRef: () => readerRefs[0] ?? null, icon: () => '', t: key => key, save() {}, CSS: {escape: id => id},
     $: selector => selector === '#study-plan-menu' ? menu : root,
     S: {currentCourseId: 'course'}, planShown: () => true, FREE_COURSE_ID: 'free', window: new EventTarget(),
     isoOfDay: () => '2027-05-01', localDayOf: () => 0});
