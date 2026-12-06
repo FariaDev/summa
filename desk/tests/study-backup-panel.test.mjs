@@ -485,6 +485,53 @@ test('painel: abre por conta própria, mostra o status e navega entre as seçõe
   assert.equal(dialog.open, false);
 });
 
+test('painel: trocar de aba e atualizar mantém os ajustes ainda não salvos', async () => {
+  const document = makeDocument();
+  const {calls, ipc} = fakeModel();
+  const panel = initBackupPanel(document, ipc, {alvo: document.body});
+  await panel.abrir();
+  const dialog = panel.element;
+  const input = (name) => dialog.querySelector(`#mesa-bkp-${name}`);
+  const tab = (name) => click(dialog, `[data-bkp-nav="${name}"]`);
+  const toggle = (name) => {
+    input(name).checked = true;
+    dialog.dispatch('change', {target: input(name)});
+  };
+
+  toggle('auto');
+  input('intervalo').value = '49';
+  tab('restaurar');
+  tab('backup');
+  assert.equal(input('intervalo').value, '49', 'o intervalo editado não volta ao valor salvo');
+
+  input('parado').value = '';
+  input('guardar').value = '12';
+  toggle('git');
+  input('gitremote').value = 'git@example.test:summa/backup.git';
+  click(dialog, '[data-bkp-act="pasta"]');
+  click(dialog, '[data-bkp-act="pasta-git"]');
+  await flush();
+  tab('compartilhar');
+  await panel.atualizar();
+  tab('backup');
+  assert.equal(input('auto').checked, true);
+  assert.equal(input('intervalo').hasAttribute('disabled'), false);
+  assert.equal(input('intervalo').value, '49');
+  assert.equal(input('parado').value, '');
+  assert.equal(input('guardar').value, '12');
+  assert.equal(input('git').checked, true);
+  assert.equal(input('gitremote').value, 'git@example.test:summa/backup.git');
+  assert.equal(input('dest').value, '/tmp/backups-novo');
+  assert.equal(input('gitroot').value, '/tmp/backups-novo');
+  assert.ok(!calls.some((call) => call.fn === 'definirConfig'));
+
+  panel.fechar();
+  await panel.abrir();
+  assert.equal(input('auto').checked, false);
+  assert.equal(input('intervalo').value, '24');
+  assert.equal(input('dest').value, '/tmp/backups');
+});
+
 test('painel: backup, escolher pasta, salvar e exportar batem nos IPCs', async () => {
   const document = makeDocument();
   const {calls, ipc} = fakeModel();
