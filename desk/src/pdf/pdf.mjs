@@ -24,6 +24,7 @@ import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
 import {centerFindMark,findAnchorPage,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
 import {pageCanvas,exportPageCanvas} from './page-canvas.mjs';
+import {normalizeRotation,pdfRotationFor,rememberPdfRotation} from './pdf-rotations.mjs';
 // A árvore do leitor vem do `core/pdfpageview.bend` (moldura, páginas e
 // destaques) e do `core/pdfview.bend` (rótulos/classes do chrome). Este arquivo
 // só aplica no DOM (`view-host.mjs`), injeta os SVGs e fica com o mundo:
@@ -58,33 +59,6 @@ async function cachedPdf(file){
 }
 // Lista do artefato Bend (`Con`/`Nil`) a partir de um array JS.
 function bendList(items){let out={$:'Nil'};for(let i=items.length-1;i>=0;i--)out={$:'Con',head:items[i],tail:out};return out;}
-// Orientação por documento (voltas do USUÁRIO, 90° cada): o mapa fica no
-// runtime/per-curso e sobrevive à troca de leitor e de matéria; o `docMemo`
-// cobre o retorno ao mesmo PDF na mesma sessão. A normalização/validação mora
-// no núcleo (`core/pdfpageview.bend`): aqui só entra o que o ciclo aceita.
-const pdfRotations=new Map();
-// Mesmo contrato estrito do main (`sanitizeRotation`): só número inteiro do
-// ciclo entra; string ("90"), fração (90.5) ou qualquer lixo vira 0, sem
-// exceção — o snapshot legado de `pdfs[]` chega cru aqui (o main não o sanea).
-function normalizeRotation(value){
- if(typeof value!=='number'||!Number.isInteger(value)||value<0||value>270)return 0;
- try{return Number(pdfPage.rotationNormalize(toNat(value)));}catch{return 0;}
-}
-export function pdfRotationsSnapshot(){const out={};for(const [path,rotation] of pdfRotations)out[path]=rotation;return out;}
-export function restorePdfRotations(value){
- pdfRotations.clear();
- if(!value||typeof value!=='object'||Array.isArray(value))return;
- for(const [path,rotation] of Object.entries(value)){
-  if(!path||path==='__proto__')continue;
-  const r=normalizeRotation(rotation);
-  if(r)pdfRotations.set(path,r);
- }
-}
-function rememberPdfRotation(path,rotation){
- if(!path)return;
- const r=normalizeRotation(rotation);
- if(r)pdfRotations.set(path,r);else pdfRotations.delete(path);
-}
 // Andaime `data-icon` do núcleo vira SVG do host (o aplicador compartilhado
 // com o popover de navegação: `view-host.mjs`).
 const iconize=root=>applyIcons(root,icon);
@@ -620,7 +594,7 @@ export class PdfPanel {
    orientação. O mapa só decide quando o snapshot é legado (sem o campo). */
 const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation');this.loading=true;this.failReason='';this.path=path;
   if(this.index===0&&inFreeSpace())window.dispatchEvent(new Event('desk-free-reader'));
-  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:(pdfRotations.get(path)??0));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();this.loading=false;updateWindowTitle();save();return true;}catch(e){
+  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:pdfRotationFor(path));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();this.loading=false;updateWindowTitle();save();return true;}catch(e){
    /* Falha ao ler/abrir: o leitor sai do estado de carregamento e mostra o
       motivo no próprio painel (#90). A base só trocava o rodapé; sem ele, o
       toast sozinho deixava o miolo em "carregando" para sempre. */
