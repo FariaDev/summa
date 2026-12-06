@@ -13,6 +13,12 @@ function mergeHistory(current, legacy, cap, replayGrade) {
   const history = [...new Map(logs.map((log) => [JSON.stringify(log), log])).values()];
   history.sort((a, b) => b.at - a.at);
   for (const log of history.filter((entry) => entry.at > latestAt).reverse()) replayGrade(current, log);
+  if (legacy.history.length === cap && legacy.history.at(-1).at > latestAt) {
+    current.interval = Math.max(current.interval, legacy.interval);
+    current.due = Math.max(current.due, legacy.due);
+    current.reps = Math.max(current.reps, legacy.reps);
+  }
+  current.lapses = Math.max(current.lapses, legacy.lapses);
   current.history = history.slice(0, cap);
   current.updatedAt = Math.max(current.updatedAt, legacy.updatedAt);
 }

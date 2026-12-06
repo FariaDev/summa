@@ -277,6 +277,41 @@ withToolchain('uma avaliação feita na versão antiga continua o intervalo da a
   });
 });
 
+withToolchain('voltar da versão antiga preserva o estado além do limite do histórico', () => {
+  withRuntime((runtime) => {
+    const first = item('A|B', {ref: {name: 'Ficha.pdf', page: 3, path: '/p/Ficha.pdf'}});
+    const options = {courseId: 'A', today: TODAY, at: AT, items: [first]};
+    const {items: [current]} = schedule.sync(runtime, options);
+    schedule.grade(runtime, {...options, id: current.id, result: 'bom'});
+
+    const oldOptions = {...options, courseId: 'Legado', items: [item('Outra chave')]};
+    const {items: [old]} = schedule.sync(runtime, oldOptions);
+    const ratings = ['errei', 'facil', 'facil', ...Array(52).fill('dificil')];
+    for (const [i, result] of ratings.entries()) {
+      const days = i + 1;
+      schedule.grade(runtime, {courseId: 'Legado', id: old.id, result, today: TODAY + days, at: AT + days * DAY});
+    }
+    const store = stored(runtime);
+    const [legacy] = store.courses.Legado.items;
+    assert.equal(legacy.history.length, 50);
+    assert.equal(legacy.interval, 365);
+    assert.equal(legacy.reps, 54);
+    assert.equal(legacy.lapses, 1);
+    const legacyId = createHash('sha1').update('A|B|Ficha.pdf|3|/p/Ficha.pdf').digest('hex').slice(0, 16);
+    store.courses.A.items.push({...legacy, id: legacyId, question: first.question, ref: first.ref});
+    writeFileSync(fileOf(runtime), JSON.stringify(store));
+
+    schedule.sync(runtime, {...options, items: [first, item('Outro')]});
+    const persisted = stored(runtime).courses.A.items.find((entry) => entry.id === current.id);
+    const {interval, due, reps, lapses, lastResult, history} = legacy;
+    assert.deepEqual(
+      {interval: persisted.interval, due: persisted.due, reps: persisted.reps, lapses: persisted.lapses,
+        lastResult: persisted.lastResult, history: persisted.history},
+      {interval, due, reps, lapses, lastResult, history},
+    );
+  });
+});
+
 withToolchain('ler chaves sem separador não chama o núcleo de identidade', () => {
   withRuntime((runtime) => {
     const options = {courseId: 'A', today: TODAY, at: AT, items: [item('Limites')]};
