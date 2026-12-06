@@ -42,7 +42,7 @@ const MAX_MODEL_KEY = 400;
  * @typedef {{ok: boolean, reason: string|null, model: string|null, effort: string|null, ref: ModelRef|null, levels: string[]}} Compiled
  */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 /* O catálogo chega como `{location, data}` (ou lista crua). */
 /** @param {unknown} payload @returns {unknown[]} */

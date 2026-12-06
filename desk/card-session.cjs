@@ -13,7 +13,7 @@ const cardStore = require('./card-store.cjs');
 const {noteRequestProblem} = require('./tutor-materials.cjs');
 const {MAX_NOTES_PER_TURN, createNoteTurnCap, turnCapError} = require('./src/study-data/note-turn-cap.cjs');
 const {invalidValue} = require('./src/error-detail.mjs');
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 const {message} = require('./src/i18n.mjs');
 
 /**

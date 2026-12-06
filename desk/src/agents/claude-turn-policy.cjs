@@ -217,7 +217,7 @@ const RESULT_SUBTYPE_CODES = Object.freeze({
 const REFUSAL_DIRECTIONS = Object.freeze(['retry', 'revert', 'sticky']);
 const REFUSAL_SCOPES = Object.freeze(['session', 'local']);
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 function sanitizeText(value, max) {
   if (typeof value !== 'string') return null;

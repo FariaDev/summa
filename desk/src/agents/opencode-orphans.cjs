@@ -56,7 +56,7 @@ const TASKKILL_TIMEOUT_MS = 1000;
  *   entry: LedgerEntry|null, done?: Promise<void>}} SweepResult
  */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {startTimesMatch} = require('./opencode-owner-time.cjs');
 const positive = (value) => Number.isInteger(value) && value > 0;
 /* PID/grupo 1 é o init, e `kill(-1)` atinge TODOS os processos do usuário:

@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const {isPlainObject} = require('../plain-object.cjs');
+const {isPlainObject} = require('../src/plain-object.mts');
 const DESK = path.join(import.meta.dirname, '..');
 
 test('isPlainObject aceita objeto e recusa array, null e primitivos', () => {
@@ -15,14 +15,14 @@ test('isPlainObject aceita objeto e recusa array, null e primitivos', () => {
   for (const value of [[], null, undefined, 0, '', 'x', true]) assert.equal(isPlainObject(value), false, String(value));
 });
 
-test('os módulos do main usam plain-object.cjs em vez de copiar a linha', () => {
+test('os módulos do main usam plain-object.mts em vez de copiar a linha', () => {
   const copies = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
       if (entry.name.startsWith('.') || ['node_modules', 'tests', 'generated', 'out'].includes(entry.name)) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith('.cjs') && entry.name !== 'plain-object.cjs' && /(?:const|function)\s+isPlainObject\b/.test(fs.readFileSync(full, 'utf8'))) copies.push(path.relative(DESK, full));
+      else if (/\.(?:cjs|mts)$/.test(entry.name) && full !== path.join(DESK, 'src', 'plain-object.mts') && /(?:const|function)\s+isPlainObject\b/.test(fs.readFileSync(full, 'utf8'))) copies.push(path.relative(DESK, full));
     }
   };
   walk(DESK);

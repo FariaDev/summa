@@ -49,7 +49,7 @@ const DOUBT_TAG = {$: 'NoteDoubt'};
  * caminho. Fora disso o escopo cai no id da matéria. */
 const FREE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {wholeNat} = require('../bend-nat.mjs');
 const coreList = (items) => items.reduceRight((tail, head) => ({$: 'Con', head, tail}), NIL);
 const coreArray = (node) => {

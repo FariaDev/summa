@@ -24,7 +24,7 @@ const {cleanDismissals}=require('./src/passivity-calibration.mjs');
    `initialData()`/`applyCourse()`: `init` não pode rejeitar por estado
    corrompido, e o próximo save regrava o estado sanado. Campos desconhecidos
    seguem intactos — só os que o host itera/consome viram o tipo esperado. */
-const {isPlainObject}=require('./plain-object.cjs');
+const {isPlainObject}=require('./src/plain-object.mts');
 function asString(value){return typeof value==='string'?value:'';}
 function asArray(value){return Array.isArray(value)?value:[];}
 /* Altura do campo do tutor: número finito e positivo; a faixa de duas linhas a

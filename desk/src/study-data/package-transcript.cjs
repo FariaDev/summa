@@ -5,7 +5,7 @@
    descritores Claude/OpenCode são lidos só para a prévia — o mesmo texto que
    o import grava como transcrição e o tutor passa a ler. Nada aqui escreve. */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {transcriptSummary, transcriptFromRecord} = require('../agents/conversation-transcript.cjs');
 
 /** `content` do Pi é texto ou uma lista de partes; só as partes `text` contam. */

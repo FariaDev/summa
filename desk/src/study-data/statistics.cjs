@@ -71,7 +71,7 @@ function core() {
   return coreCache;
 }
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {toNat, wholeNat} = require('../bend-nat.mjs');
 const whole = (value) => {
   const number = Number(value);

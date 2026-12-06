@@ -23,7 +23,7 @@ class PackageError extends Error {
     this.code = code;
   }
 }
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const sha256 = (buffer) => crypto.createHash('sha256').update(buffer).digest('hex');
 const posix = (value) => String(value).split(path.sep).join('/');
 const {readJson} = require('../../json-file.cjs');

@@ -64,7 +64,7 @@ class GitBackupError extends Error {
   }
 }
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 const {readJson, atomicWrite} = require('../../json-file.cjs');
 

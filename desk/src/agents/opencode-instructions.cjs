@@ -6,7 +6,7 @@
  * A rota nasceu depois do `serve` 2.0.32: 404 cai no prefixo marcado do adaptador.
  * A chave só aceita minúsculas, dígitos e `.` `_` `-`. */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 const DEFAULT_MAX_BYTES = 7000;
 const MESA_KEY = /^mesa(?:\.\d+)?$/;

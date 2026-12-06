@@ -63,7 +63,7 @@ const ROLES = {
   tool: 'toolResult'
 };
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {markOf} = require('../pdf/marked-pages.mjs');
 const {isImageOnlyPrompt} = require('../image-only-send.mjs');
 const str = (value) => typeof value === 'string' ? value : (typeof value === 'number' && Number.isFinite(value) ? String(value) : '');

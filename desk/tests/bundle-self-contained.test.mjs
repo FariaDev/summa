@@ -105,3 +105,12 @@ test('o payload carrega a config de boot a partir do TypeScript sem compilador',
   assert.equal(load('./config.cjs').readConfig(configFile).vaultPath,savedVault);
  });
 });
+
+test('o saneamento de estado do payload usa o predicado TypeScript sem compilador',()=>{
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {sanitizeState}=load('./desk-state-sanitize.cjs');
+  assert.deepEqual(sanitizeState({study:[]}).study,{});
+  assert.deepEqual(sanitizeState({study:{title:'Cálculo'}}).study,{title:'Cálculo'});
+ });
+});

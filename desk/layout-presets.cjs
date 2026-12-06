@@ -55,7 +55,7 @@ const ID_RE = /^[a-z][a-z0-9-]{2,39}$/;
 const BUILTIN_IDS = [core.leituraId(), core.exerciciosId(), core.compararId()];
 
 const NIL = {$: 'Nil'};
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 const numberOrNull = (value) => {
   if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) return null;
   const n = Number(value);
