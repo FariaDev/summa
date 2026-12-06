@@ -29,7 +29,7 @@ test('1.5.0 tem novidades para quem atualiza, mas não para quem acaba de instal
   assert.deepEqual(pending.notes.map((item) => item.version), ['1.5.0']);
   assert.equal(pending.notes[0].groups[0].cards.length, 4);
   assert.equal(pending.seen, current);
-  assert.deepEqual(pendingReleaseNotes({seen: '1.3.3', current}).notes.map((item) => item.version), ['1.4.0', '1.5.0']);
+  assert.deepEqual(pendingReleaseNotes({seen: '1.3.3', current}).notes.map((item) => item.version), ['1.5.0', '1.4.0']);
   assert.deepEqual(pendingReleaseNotes({seen: pending.seen, current}), {notes: [], seen: null});
   assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});
 });
