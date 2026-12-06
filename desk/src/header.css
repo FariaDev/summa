@@ -51,7 +51,8 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
 #course-menu .nav-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #course-menu .nav-trigger .icon{flex:none;width:14px;height:14px;color:var(--muted)}
 #course-menu .nav-pop{left:0;right:auto;max-width:min(320px,calc(100vw - 2 * var(--pad)))}
-#course-menu .nav-pop button{white-space:nowrap}
+#course-menu .nav-pop button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#course-menu .nav-pop button .icon{flex:none}
 /* Sem o check, o texto alinha com o da opção ativa. */
 #course-pop button:not(:has(.icon)){padding-inline-start:calc(10px + 16px + var(--space-2))}
 /* Busca de comandos: campo à vista; abre a paleta (⌘K). */
