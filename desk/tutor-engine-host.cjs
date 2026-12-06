@@ -258,7 +258,8 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
     vira o `location.directory` da sessão; o prompt vai no canal de instruções. */
  function prepareOpenCode(){
   const {cwd,record}=prepareNative('opencode');
-  return {cwd,systemPrompt:openCodePrompt({profile:claudeProfile(),transcript:record.importedTranscript||'',review:live.courseId!==FREE_ID,web:live.state?.webSearch===true,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app}),record};
+  const promptOptions={profile:claudeProfile(),transcript:record.importedTranscript||'',review:live.courseId!==FREE_ID,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app};
+  return {cwd,systemPrompt:()=>openCodePrompt({...promptOptions,web:live.state?.webSearch===true}),record};
  }
  /* Preparação do chat lateral Claude: workspace PRÓPRIO (record.id do descritor
     lateral), mesmo perfil de estudo e mesma recusa de matéria — nunca inicia

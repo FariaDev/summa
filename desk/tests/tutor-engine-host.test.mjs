@@ -6,9 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fakeEngineLauncher} from './fake-executable.mjs';
+import {createFakeOpencodeServe} from './fake-opencode.mjs';
 
 const require = createRequire(import.meta.url);
 const {createTutorEngineHost} = require('../tutor-engine-host.cjs');
+const {createOpenCodeTutorHost} = require('../opencode-tutor-host.cjs');
 const prompts = require('../src/agents/desk-prompts.cjs');
 
 const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-engine-'));
@@ -89,7 +91,7 @@ test('OpenCode (#57): o nome gerenciado diz o motor e o preparo usa a pasta e o 
   assert.equal(prepared.cwd, path.join(runtime, 'opencode-workspaces', prepared.record.id));
   assert.equal(prepared.workspaceRoots, undefined, 'sem W/jaula no Claude (#91)');
   assert.ok(fs.statSync(prepared.cwd).isDirectory());
-  assert.match(prepared.systemPrompt, /ferramenta geogebra/);
+  assert.match(prepared.systemPrompt(), /ferramenta geogebra/);
   assert.equal(host.conversationData({messages: false}).engine, 'opencode');
   live.courseId = 'outra';
   assert.throws(() => host.prepareOpenCode(), (error) => parseMessage(error.message)?.key === 'err.opencode.wrongCourse');
@@ -108,20 +110,57 @@ test('nos testes de janela o OpenCode só vem do LEARNING_DESK_OPENCODE (nunca o
   }
 });
 
+test('a próxima mensagem do mesmo OpenCode recebe a regra atual da busca na web', async (t) => {
+  const conversations = require('../src/agents/conversations.cjs');
+  const servers = [];
+  const live = fakeLive({courseId: 'mesa-free',
+    session: conversations.createClaudeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'}),
+    languageHost: {tutor: () => 'pt-BR', tutorLanguage: () => 'pt-BR'}, activityBridge: {grant: () => null}});
+  const {prepareOpenCode} = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
+  const host = createOpenCodeTutorHost({live, runtime, prepareOpenCode, ggbBridge: () => '', appendLog: () => {},
+    captureActivityScope: () => ({}), openCodeBinary: () => '/fake/opencode', readVersion: async () => '2.3.2',
+    createOwner: ({settingsPrint}) => ({acquire: async () => {
+      const print = settingsPrint();
+      if (servers.at(-1)?.print !== print) servers.push({print, serve: await createFakeOpencodeServe({password: 'test'})});
+      return {baseUrl: servers.at(-1).serve.url, password: 'test', binary: '/fake/opencode'};
+    }})});
+  const {adapter} = host.connect();
+  t.after(async () => {
+    await adapter.stop();
+    await Promise.all(servers.map(({serve}) => serve.close()));
+  });
+  await adapter.connect();
+  const sessionId = adapter.sessionId;
+  const rule = /A busca na web está ligada \(websearch\)/;
+  const instructions = () => [...servers.at(-1).serve.sessions.get(sessionId).instructions.values()].join('');
+  assert.doesNotMatch(instructions(), rule);
+
+  for (const enabled of [true, false]) {
+    live.state = {webSearch: enabled};
+    await adapter.send({id: `web-${enabled}`, text: 'Qual é a derivada de x²?'});
+    const {requests} = servers.at(-1).serve;
+    const publish = requests.findIndex(({method, url}) => method === 'PUT' && url.includes(`/${sessionId}/instructions/entries/`));
+    const send = requests.findIndex(({method, url}) => method === 'POST' && url === `/api/session/${sessionId}/prompt`);
+    assert.ok(publish >= 0 && send > publish, 'publica as instruções antes do envio no mesmo ses_');
+    assert.equal(rule.test(instructions()), enabled, `regra websearch na próxima mensagem (webSearch=${enabled})`);
+  }
+  assert.equal(servers.length, 3);
+});
+
 test('A4/B2: o lateral OpenCode não leva ofertas; a Livre não oferece propor_revisao nos dois motores nativos', () => {
   const conversations = require('../src/agents/conversations.cjs');
   const live = fakeLive({courseId: 'mesa-free'});
   const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
   live.session = conversations.createClaudeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'});
   const free = host.prepareOpenCode();
-  assert.doesNotMatch(free.systemPrompt, /propor_revisao/, 'Livre: sem caderno, sem oferta de revisão');
+  assert.doesNotMatch(free.systemPrompt(), /propor_revisao/, 'Livre: sem caderno, sem oferta de revisão');
   const side = host.prepareOpenCodeSide({id: 'lado-oc', courseId: 'mesa-free'});
   assert.equal(side.systemPrompt.includes(prompts.mainSessionPrompt({pdf: false})), false, 'lateral: sem as ofertas da principal');
   assert.doesNotMatch(side.systemPrompt, /ferramenta geogebra|ver_figura|um quadro/, 'lateral: só ler_pdf existe');
   assert.match(side.systemPrompt, /Este chat lateral só lê e busca nos PDFs/);
   live.courseId = 'calc';
   live.session = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
-  assert.match(host.prepareOpenCode().systemPrompt, /propor_revisao/, 'matéria: revisão continua oferecida');
+  assert.match(host.prepareOpenCode().systemPrompt(), /propor_revisao/, 'matéria: revisão continua oferecida');
   live.courseId = 'mesa-free';
   live.session = conversations.createClaudeConversation({runtime, courseId: 'mesa-free', engine: 'claude'});
   assert.doesNotMatch(host.prepareClaude().systemPrompt, /propor_revisao/);
