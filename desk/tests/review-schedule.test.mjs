@@ -252,6 +252,31 @@ withToolchain('voltar de uma versão antiga reúne o histórico das duas chaves'
   });
 });
 
+withToolchain('uma avaliação feita na versão antiga continua o intervalo da agenda atual', () => {
+  withRuntime((runtime) => {
+    const first = item('A|B', {ref: {name: 'Ficha.pdf', page: 3, path: '/p/Ficha.pdf'}});
+    const options = {courseId: 'A', today: TODAY, at: AT, items: [first]};
+    const {items: [current]} = schedule.sync(runtime, options);
+    const original = schedule.grade(runtime, {...options, id: current.id, result: 'facil'}).item;
+    assert.equal(original.interval, 3);
+    const legacyId = createHash('sha1').update('A|B|Ficha.pdf|3|/p/Ficha.pdf').digest('hex').slice(0, 16);
+    const legacyAt = AT + DAY;
+    const legacyLog = {day: TODAY + 1, result: 'bom', kind: 'none', at: legacyAt};
+    const store = stored(runtime);
+    store.courses.A.items.push({
+      ...store.courses.A.items[0], id: legacyId, createdAt: legacyAt, updatedAt: legacyAt,
+      interval: 1, due: TODAY + 2, reps: 1, lapses: 0, lastResult: 'bom', history: [legacyLog],
+    });
+    writeFileSync(fileOf(runtime), JSON.stringify(store));
+
+    const {items: [synced]} = schedule.sync(runtime, {...options, items: [first, item('Outro')]});
+    assert.deepEqual(synced.history, [legacyLog, ...original.history]);
+    assert.equal(synced.interval, 7);
+    assert.equal(synced.due, TODAY + 8);
+    assert.equal(synced.reps, 2);
+  });
+});
+
 withToolchain('ler chaves sem separador não chama o núcleo de identidade', () => {
   withRuntime((runtime) => {
     const options = {courseId: 'A', today: TODAY, at: AT, items: [item('Limites')]};

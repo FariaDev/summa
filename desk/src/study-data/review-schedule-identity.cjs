@@ -7,14 +7,14 @@ const {wholeNat} = require('../bend-nat.mjs');
 
 const ID_LENGTH = 16;
 
-function mergeHistory(current, legacy, cap) {
-  const latest = (legacy.history[0]?.at ?? 0) > (current.history[0]?.at ?? 0) ? legacy : current;
-  const {interval, reps, lapses, due, lastResult} = latest;
+function mergeHistory(current, legacy, cap, replayGrade) {
+  const latestAt = current.history[0]?.at ?? 0;
   const logs = [...current.history, ...legacy.history];
   const history = [...new Map(logs.map((log) => [JSON.stringify(log), log])).values()];
   history.sort((a, b) => b.at - a.at);
-  Object.assign(current, {interval, reps, lapses, due, lastResult, history: history.slice(0, cap),
-    updatedAt: Math.max(current.updatedAt, legacy.updatedAt)});
+  for (const log of history.filter((entry) => entry.at > latestAt).reverse()) replayGrade(current, log);
+  current.history = history.slice(0, cap);
+  current.updatedAt = Math.max(current.updatedAt, legacy.updatedAt);
 }
 
 /**
@@ -48,14 +48,14 @@ function createScheduleIdentity(core, textOf, caps) {
     return item.id !== id && item.id === idFromKey(item, core().legacyKeySource) ? id : item.id;
   }
 
-  function migrateItems(items, historyCap) {
+  function migrateItems(items, historyCap, replayGrade) {
     const byId = new Map(items.map((item) => [item.id, item]));
     return items.filter((item) => {
       const id = migrateId(item);
       if (id === item.id) return true;
       const current = byId.get(id);
       if (current) {
-        mergeHistory(current, item, historyCap);
+        mergeHistory(current, item, historyCap, replayGrade);
         return false;
       }
       item.id = id;

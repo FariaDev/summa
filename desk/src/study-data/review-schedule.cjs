@@ -177,7 +177,7 @@ function readStore(runtime) {
     for (const [course, bucket] of Object.entries(parsed.courses)) {
       if (!isPlainObject(bucket)) continue;
       store.courses[courseKey(course)] = {
-        items: migrateItems((Array.isArray(bucket.items) ? bucket.items : []).map(normalizeItem), MAX_HISTORY),
+        items: migrateItems((Array.isArray(bucket.items) ? bucket.items : []).map(normalizeItem), MAX_HISTORY, replayGrade),
       };
     }
   }
@@ -384,11 +384,28 @@ function errorPattern(runtime, {courseId, today, courseName = courseId}) {
 
 /* ---------- marcar o resultado ---------- */
 
+function resultOf(tag) {
+  return coreArray(core().resultsOrder()).find((one) => core().tagMatches(one, tag));
+}
+
+function applyGrade(item, day, result) {
+  const next = core().stateAfter(wholeNat(day), toCoreState(item), result);
+  item.interval = Number(next.interval);
+  item.reps = Number(next.reps);
+  item.lapses = Number(next.lapses);
+  item.due = Number(next.due);
+  item.lastResult = core().resultTag(result);
+}
+
+function replayGrade(item, log) {
+  applyGrade(item, log.day, resultOf(log.result));
+}
+
 function grade(runtime, options = {}) {
   const store = readStore(runtime);
   const courseId = courseKey(options.courseId);
   const tag = textOf(options.result, MAX_TAG);
-  const result = coreArray(core().resultsOrder()).find((one) => core().tagMatches(one, tag));
+  const result = resultOf(tag);
   if (!result) throw new Error(message('review.error.unknownResult', {tag: tag || '(vazio)'}));
   const bucket = store.courses[courseId];
   const id = textOf(options.id, MAX_ID);
@@ -397,7 +414,6 @@ function grade(runtime, options = {}) {
   const at = Math.max(timeOf(options.at, Date.now()), (item.history[0]?.at || 0) + 1);
   const today = whole(options.today);
   const previous = toCoreState(item);
-  const next = core().stateAfter(wholeNat(today), previous, result);
   const pushed = fromCoreHistory(core().pushHistory(
     toCoreHistory(item.history),
     wholeNat(today), result, kindOf(item.errorKind),
@@ -406,11 +422,7 @@ function grade(runtime, options = {}) {
      log é o primeiro e a cauda acompanha o histórico antigo. */
   const tail = item.history.slice(0, MAX_HISTORY - 1);
   item.history = pushed.map((log, index) => ({...log, at: index === 0 ? at : (tail[index - 1]?.at || at)}));
-  item.interval = Number(next.interval);
-  item.reps = Number(next.reps);
-  item.lapses = Number(next.lapses);
-  item.due = Number(next.due);
-  item.lastResult = core().resultTag(result);
+  applyGrade(item, today, result);
   item.updatedAt = at;
   writeStore(runtime, store);
   return {
