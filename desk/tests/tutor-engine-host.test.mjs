@@ -21,6 +21,30 @@ function fakeLive(overrides = {}) {
 }
 const deskDir = path.resolve(import.meta.dirname, '..');
 
+test('o motor padrão do release é OpenCode sem consultar a configuração dos binários', () => {
+  const live = fakeLive();
+  Object.defineProperty(live.config, 'claudePath', {get: () => assert.fail('a escolha não descobre binários')});
+  const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
+  assert.equal(host.defaultEngine(), 'opencode');
+  assert.match(path.basename(host.resumeSession('', 'calc')), /^opencode-/);
+});
+
+test('o motor padrão em teste respeita o Claude visível e detectado', () => {
+  const env = {LEARNING_DESK_VISIBLE_ENGINES: 'claude,opencode', LEARNING_DESK_CLAUDE: path.join(deskDir, 'tests', 'fixtures', 'claude-sdk-fake.mjs')};
+  const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  try {
+    const host = createTutorEngineHost({live: fakeLive(), runtime, deskDir, TEST_MODE: true, FREE_ID: 'mesa-free'});
+    assert.equal(host.defaultEngine(), 'claude');
+    process.env.LEARNING_DESK_VISIBLE_ENGINES = 'opencode';
+    assert.equal(host.defaultEngine(), 'opencode');
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
 test('engine trata descritor Claude gerenciado como Claude mesmo sem o arquivo', () => {
   const host = createTutorEngineHost({live: fakeLive(), runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
   assert.equal(host.engine(path.join(runtime, 'claude-12345678-1234-1234-1234-123456789abc.json')), 'claude');
