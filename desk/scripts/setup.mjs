@@ -6,7 +6,7 @@ import {offerGeogebraOffline} from './geogebra-offline.mjs';
 import {enableRepoHooks,hooksMessage} from './git-hooks.mjs';
 import {ensureElectronBinary} from './electron-binary.mjs';
 import {ensureVisualHelper} from './visual-helper.mjs';
-import {setupTutorEngines} from './setup-engines.mjs';
+import {minimumNode,nodeMeetsMinimum} from '../node-runtime.mjs';
 import os from 'node:os';
 
 const desk=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -16,12 +16,7 @@ const starter=path.join(desk,'.runtime','starter');
 function log(msg){console.log(msg);}
 function fail(msg){console.error(msg);process.exitCode=1;}
 
-/* #84: a versão mínima mora só no `engines.node` do desk; o setup repete o
-   valor para o texto não envelhecer. O piso é o major (22): o 22.23.5 da #10
-   só alinhava com a CI, e a instalação limpa no Windows rodou inteira no 22.19. */
-const minimumNode=JSON.parse(fs.readFileSync(path.join(desk,'package.json'),'utf8')).engines.node.replace(/[^0-9.]/g,'');
-const major=Number(process.versions.node.split('.')[0]);
-if(major<Number(minimumNode.split('.')[0])){
+if(!nodeMeetsMinimum()){
  fail('Node '+minimumNode+' ou mais novo é necessário. Versão atual: '+process.version);
  process.exit(1);
 }
@@ -41,6 +36,7 @@ if(ensureVisualHelper({root:path.resolve(desk,'..')})==='failed')fail('Não foi 
    Mesa o instala. */
 /* Mesma vista e mesma config do app (#137): o `opencodePath` escolhido nas
    Configurações conta aqui como conta nele. */
+const {setupTutorEngines}=await import('./setup-engines.mjs');
 const {engineLabels,preferredLabel}=setupTutorEngines({deskDir:desk,env:process.env});
 if(!engineLabels.length)log('Nenhum tutor encontrado. A Mesa abre e instala o OpenCode na primeira abertura.');
 

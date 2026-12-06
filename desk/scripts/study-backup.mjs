@@ -20,6 +20,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {minimumNode, nodeMeetsMinimum} from '../node-runtime.mjs';
+
+if (!nodeMeetsMinimum()) {
+  console.error(`Node ${minimumNode} ou mais novo é necessário. Versão atual: ${process.version}`);
+  process.exit(1);
+}
 
 const require = createRequire(import.meta.url);
 const backup = require('../src/study-data/backup.cjs');
