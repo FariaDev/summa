@@ -10,11 +10,36 @@ const FOLD_MAP={á:'a',à:'a',â:'a',ã:'a',ä:'a',å:'a',é:'e',è:'e',ê:'e',�
 export function foldSearch(text){return String(text??'').toLowerCase().replace(/[áàâãäåéèêëíìîïóòôõöúùûüçñýÿ]/g,ch=>FOLD_MAP[ch]||ch);}
 const foldPdfText=text=>foldSearch(String(text??'').normalize('NFC'));
 const graphemes=new Intl.Segmenter();
-const textItems=content=>content.items.filter(item=>typeof item.str==='string').map(item=>item.str);
-export const indexedPageText=content=>textItems(content).map(foldPdfText).join(' ');
+const lineHyphen='[-\u2010\u00ad]';
+const hyphenAtEnd=new RegExp('\\p{L}\\p{M}*'+lineHyphen+'$','u');
+const hyphenOnly=new RegExp('^'+lineHyphen+'$','u');
+const lineContinuation=new RegExp('^'+lineHyphen+'?\\p{L}','u');
+const queryBoundary=new RegExp('(?:\\p{L}\\p{M}*|'+lineHyphen+')(?=\\p{L})','gu');
+function pageSearchIndex(content){
+ const items=content.items.filter(item=>typeof item.str==='string');
+ const folded=items.map(item=>foldPdfText(item.str)),separators=items.slice(1).map(()=>' ');
+ for(let i=0;i<items.length-1;i++){
+  const atEnd=hyphenAtEnd.test(folded[i]);
+  const separate=i>0&&hyphenOnly.test(folded[i])&&!items[i-1].hasEOL&&/\p{L}\p{M}*$/u.test(folded[i-1]);
+  if(!atEnd&&!separate)continue;
+  let next=i+1,breaks=Number(!!items[i].hasEOL);
+  while(items[next]?.str===''){
+   breaks+=Number(!!items[next].hasEOL);
+   next++;
+  }
+  if(breaks!==1||!lineContinuation.test(folded[next]??''))continue;
+  // Cada separador mantém o mesmo comprimento para os offsets do destaque.
+  separators.fill('\n',separate?i-1:i,next);
+ }
+ const text=folded.map((part,i)=>part+(separators[i]??'')).join('');
+ return{items,folded,text};
+}
+export const indexedPageText=content=>pageSearchIndex(content).text;
 export const findTermFor=query=>foldPdfText(query).trim().replace(/\s+/g,' ');
 export function findPattern(term){
- const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+');
+ const wrapped='\\n?'+lineHyphen+'\\n+';
+ const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')
+  .replace(queryBoundary,part=>/^\p{L}/u.test(part)?part+'(?:'+wrapped+')?':'(?:'+wrapped+lineHyphen+'?|'+part+')');
  return new RegExp(pattern,'g');
 }
 function originalOffset(text,index,end){
@@ -57,8 +82,8 @@ export async function makeTextLayer(page,viewport){
  }catch{return null;}
 }
 export function highlightLayer({textLayer,textContent},term){
- const spans=textLayer.textDivs,items=textItems(textContent),folded=items.map(foldPdfText);
- const matches=folded.join(' ').matchAll(findPattern(term));
+ const spans=textLayer.textDivs,{items,folded,text}=pageSearchIndex(textContent);
+ const matches=text.matchAll(findPattern(term));
  let match=matches.next().value,offset=0,nth=0;
  // O PDF.js mantém um span por item, inclusive os vazios fora do DOM.
  for(let i=0;match&&i<spans.length;i++){
@@ -69,7 +94,7 @@ export function highlightLayer({textLayer,textContent},term){
    if(matchEnd>end)break;
    match=matches.next().value;nth++;
   }
-  if(ranges.length)paintFindSpan(spans[i],items[i],length,ranges);
+  if(ranges.length)paintFindSpan(spans[i],items[i].str,length,ranges);
   offset=end+1;
  }
 }
