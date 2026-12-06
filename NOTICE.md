@@ -21,7 +21,10 @@ Este arquivo lista o que vem junto do código ou do pacote do app e a licença d
 | pdfjs-dist | Apache-2.0 |
 | dompurify | MPL-2.0 ou Apache-2.0 |
 | marked, katex, chart.js, @codemirror/* | MIT |
-| @anthropic-ai/claude-agent-sdk | **Proprietária** ("All rights reserved", termos legais da Anthropic) |
+
+## Só no desenvolvimento, fora do app instalado
+
+- `@anthropic-ai/claude-agent-sdk` (proprietário, "All rights reserved") fica em `devDependencies`, só para os testes do motor Claude dormente. Não entra no pacote instalado nem no código distribuído.
 
 ## Baixado na máquina de quem usa, não distribuído
 
