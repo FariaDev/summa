@@ -71,9 +71,6 @@ o tutor fica só com as ferramentas da Mesa nos três motores; nada de `bash`,
    `desk/src/agents/desk-prompts.cjs`. O tutor passa a dizer que só usa as
    ferramentas da Mesa.
 
-O desenho completo, com inventário por arquivo, evidência dos binários e
-fatias, está em [`docs/design/tutor-so-mcp.md`](../design/tutor-so-mcp.md).
-
 ## Consequências
 
 - **Ganha-se** previsibilidade: o tutor não depende de `bwrap`, `sandbox-exec`,

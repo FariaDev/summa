@@ -92,7 +92,7 @@ jobs:
 
   # Testes de janela no Windows (#108): os motores falsos sobem por um `.cmd`
   # (`fakeEngineLauncher`). Job separado do `unit` para uma falha de janela não
-  # esconder a suíte de unidade. Proposta em docs/design/108-windows-ui.md §4.
+  # esconder a suíte de unidade.
   # Roda em todo PR desde que o repositório ficou público (#130 do antigo).
   ui-windows:
     # Quatro fatias em paralelo: a rodada inteira levava 25-30 min (run
