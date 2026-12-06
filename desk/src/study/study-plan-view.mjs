@@ -143,15 +143,18 @@ function taskRow(task, nowId, index, total, canLink) {
   ]);
 }
 
+/**
+ * Repinta a lista suspensa inteira (tarefas, contagem, Anotações).
+ * @returns {void}
+ * @example renderPop()
+ */
 function renderPop() {
   if (!pop) return;
-  const cur = plan.studyPlanSnapshot();
-  const atTaskLimit = cur.tasks.length >= plan.PLAN_LIMITS.tasks;
+  const cur = plan.studyPlanSnapshot(), atTaskLimit = cur.tasks.length >= plan.PLAN_LIMITS.tasks;
   const done = cur.tasks.filter((task) => task.done).length;
   const nowId = plan.currentTaskId(cur);
   const canLink = !!visiblePageRef();
-  const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes')});
-  /** @type {HTMLTextAreaElement} */ (notes).value = cur.notes;
+  const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes'), value: cur.notes});
   pop.replaceChildren(
     make('div', {class: 'study-plan-head'}, [
       make('span', {}, [t('plan.title')]),
@@ -159,10 +162,7 @@ function renderPop() {
       atTaskLimit ? make('p', {id: 'study-plan-task-limit'}, [t('plan.taskLimit', {max: plan.PLAN_LIMITS.tasks})]) : null,
     ]),
     make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length, canLink))),
-    make('button', {
-      type: 'button', class: 'study-plan-add', 'data-action': 'add',
-      ...(atTaskLimit ? {disabled: '', 'aria-describedby': 'study-plan-task-limit'} : {}),
-    }, [iconNode('plus'), t('plan.add')]),
+    make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'add', ...(atTaskLimit ? {disabled: '', 'aria-describedby': 'study-plan-task-limit'} : {})}, [iconNode('plus'), t('plan.add')]),
     make('div', {class: 'study-plan-notes'}, [make('label', {class: 'study-plan-label', for: 'study-plan-notes'}, [t('plan.notes')]), notes]),
     examSection(cur.exams ?? []),
   );
@@ -314,13 +314,16 @@ function commitPlan(next, focus = null) {
   focusControl(focus);
 }
 
-/** @param {string} afterId */
+/**
+ * Cria uma tarefa vazia depois de `afterId` (ou no fim) e leva o foco a ela.
+ * @param {string} afterId
+ * @returns {void}
+ * @example addTaskAt('')
+ */
 function addTaskAt(afterId) {
   const id = plan.newTaskId();
-  const cur = plan.studyPlanSnapshot();
-  const next = plan.addTask(cur, {afterId, id});
-  if (next === cur) return;
-  commitPlan(next, {id, action: 'text'});
+  const cur = plan.studyPlanSnapshot(), next = plan.addTask(cur, {afterId, id});
+  if (next !== cur) commitPlan(next, {id, action: 'text'});
 }
 
 /** @param {string} id @returns {plan.PlanTask | undefined} */
