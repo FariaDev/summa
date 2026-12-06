@@ -541,11 +541,18 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   }
 
   async function applyRestore() {
-    if (!state.planId) return;
+    const planId = state.planId;
+    if (!planId) return;
     const remap = !!find('#mesa-bkp-remap')?.checked;
     const ok = confirmar ? await confirmar(t('backup.msg.confirmRestore')) : true;
     if (!ok) {
-      await api.cancelarRestauracao(state.planId).catch(() => {});
+      state.planId = '';
+      const box = find('[data-bkp-preview]');
+      if (box) {
+        box.textContent = '';
+        box.classList.add('mesa-bkp-hidden');
+      }
+      await api.cancelarRestauracao(planId).catch(() => {});
       live(t('backup.msg.restoreCancelled'), '');
       return;
     }
@@ -553,7 +560,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     try {
       const options={materials: remap ? 'remap' : 'auto'};
       if(find('#mesa-bkp-restore-config'))options.restoreConfig=!!find('#mesa-bkp-restore-config').checked;
-      const result = await api.aplicarRestauracao(state.planId, options);
+      const result = await api.aplicarRestauracao(planId, options);
       state.planId = '';
       const remapped = Array.isArray(result.materialsRemapped) && result.materialsRemapped.length ? t('backup.msg.remapped', {count: result.materialsRemapped.length}) : '';
       const warnings=Array.isArray(result.restoreWarnings)?result.restoreWarnings.join(' · '):'';

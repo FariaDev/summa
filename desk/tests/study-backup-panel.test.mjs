@@ -623,6 +623,10 @@ test('painel: listar versões, conferir e prévia de restauração antes de apli
   assert.equal(confirmed, 1);
   assert.ok(calls.some((call) => call.fn === 'cancelarRestauracao' && call.planId === 'plan-123-abcdef'));
   assert.ok(!calls.some((call) => call.fn === 'aplicarRestauracao'));
+  assert.equal(dialog.querySelector('[data-bkp-act="aplicar"]'), null, 'um plano descartado não oferece Restaurar agora');
+  assert.ok(box.classList.contains('mesa-bkp-hidden'));
+  assert.equal(panel.estado.planId, '');
+  assert.match(liveText(dialog), /Restauração cancelada/);
 
   /* Confirmar aplica e anuncia o resultado. */
   confirmAnswer = true;
