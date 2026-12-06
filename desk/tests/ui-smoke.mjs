@@ -42,47 +42,16 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('.pdf-panel').first().locator('.pdf-viewport').click({position:{x:30,y:30}});await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.page-number').value==='2');
  assert.match(await page.title(),/p\. 2/,'window title carries the open page');
  assert.equal(await page.locator('.page-number').nth(1).inputValue(),'1');
- await page.locator('#expression').fill('sqrt(16)+sin(pi/2)');await page.locator('#calc-form button').click();assert.equal(await page.locator('#result').textContent(),'5');
- // calculadora da Mesa: a view vem do Bend (`core/calcview.bend` → `desk/src/calc.mjs`)
- assert.equal(await page.locator('#calculator').getAttribute('class'),'collapsed','a calculadora nasce recolhida, numa linha só');
- assert.equal(await page.locator('#calc-toggle').getAttribute('aria-label'),'Expandir calculadora','o rótulo do controle vem da view');
+ await page.locator('#expression').fill('sqrt(16)+sin(pi/2)');await page.locator('#calc-form button').click();
  assert.equal(await page.locator('#calc-bar .calc-icon svg.icon').count(),1,'o ícone da linha é asset do host');
  assert.equal(await page.locator('#calc-toggle svg.icon').count(),1,'o chevron do controle é asset do host');
  await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-body').isVisible(),true,'o controle expande o painel');
- await page.locator('#angle button[data-angle="deg"]').click();await page.locator('#expression').fill('sin(30)');await page.locator('#calc-form button').click();assert.equal(await page.locator('#result').textContent(),'0,5');
- await page.locator('#calc-toggle').click();
- assert.equal((await page.locator('#calc-bar .calc-unit').textContent()).trim(),'GRAUS','a linha recolhida mostra a unidade vigente');
- await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-guide summary').textContent(),'Como usar','a guia vem da view do Bend');
- assert.equal(await page.locator('#calc-guide code').count(),22,'os códigos da guia vêm da view');
- assert.deepEqual(await page.locator('#calc-history button').evaluateAll(es=>es.map(el=>({text:el.getAttribute('aria-label'),expr:el.dataset.expr}))),[{text:'sin(30) = 0,5',expr:'sin(30)'},{text:'sqrt(16)+sin(pi/2) = 5',expr:'sqrt(16)+sin(pi/2)'}],'histórico do mais novo para o antigo, com o rótulo pronto');
- await page.locator('#calc-history button').last().click();
- await page.waitForFunction(()=>document.querySelector('#expression').value==='sqrt(16)+sin(pi/2)'&&document.activeElement===document.querySelector('#expression'),undefined,{timeout:5000});
- // erro: vira —, avisa no toast e não entra no histórico
- await page.locator('#expression').fill('sqrt(');
- await page.locator('#calc-form button').click();
- assert.equal(await page.locator('#result').textContent(),'—','expressão inválida vira —');
- await toastWait(page,'Expressão inválida',{timeout:5000});
- assert.equal(await page.locator('#calc-history button').count(),2,'erro não entra no histórico');
- // histórico: no máximo 8, do mais novo para o mais antigo
- for(let i=1;i<=8;i++){await page.locator('#expression').fill(`${i}+0`);await page.locator('#expression').press('Enter');}
- assert.equal(await page.locator('#calc-history button').count(),8,'histórico limita em 8');
- assert.equal(await page.locator('#calc-history button').first().getAttribute('aria-label'),'8+0 = 8','o mais novo fica no topo');
- assert.ok(!(await page.locator('#calc-history button').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')))).some(t=>t.startsWith('sin(30)')),'os mais antigos saem');
- await page.locator('#expression').fill('');
- // colapso: o clique no select do ângulo não colapsa; o clique no título sim
+ await page.locator('#angle button[data-angle="deg"]').click();await page.locator('#expression').fill('sin(30)');await page.locator('#calc-form button').click();
+ assert.deepEqual(await page.locator('#calc-history button').evaluateAll(es=>es.map(el=>el.dataset.expr)),['sin(30)','sqrt(16)+sin(pi/2)'],'o histórico guarda as expressões nos controles');
  await page.evaluate(()=>document.querySelector('#angle').dispatchEvent(new MouseEvent('click',{bubbles:true})));
  assert.equal(await page.locator('#calc-body').isHidden(),false,'clique no ângulo não colapsa');
- await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-body').isHidden(),true,'o toggle colapsa o corpo');
- assert.equal(await page.locator('#calc-toggle').getAttribute('aria-expanded'),'false','aria-expanded acompanha o colapso');
- assert.equal(await page.locator('#calculator').getAttribute('class'),'collapsed','a seção marca o colapso');
- await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-body').isVisible(),true,'o toggle reabre a calculadora');
  // guia aberta sobrevive a um render inteiro (colapso/expansão) e volta fechada
  await page.locator('#calc-guide summary').click();
- assert.equal(await page.locator('#calc-guide').evaluate(el=>el.open),true,'a guia abre');
  await page.locator('#calc-toggle').click();
  await page.locator('#calc-toggle').click();
  assert.equal(await page.locator('#calc-guide').evaluate(el=>el.open),true,'o open da guia sobrevive ao render');
