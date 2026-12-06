@@ -183,3 +183,14 @@ test('o descritor no payload mantém as mensagens recentes e remove só a imagem
   assert.deepEqual(boundMessages([withImage,recent]),[old,recent]);
   assert.equal(withImage.content.at(-1),image);
  }));
+
+test('o payload carrega os IDs de sessão e mensagem do OpenCode sem compilador',()=>
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {validNativeId}=load('./src/agents/native-identity.cjs');
+  const {wireMessageId}=load('./src/agents/opencode-ids.mts');
+  assert.equal(validNativeId('opencode','ses_servidor'),true);
+  assert.equal(validNativeId('opencode','msg_ja_enviada'),false);
+  assert.equal(wireMessageId('msg_ja_enviada'),'msg_ja_enviada');
+  assert.match(wireMessageId('00000000-0000-4000-8000-000000000001'),/^msg_[0-9a-f]{12}[0-9A-Za-z]{14}$/);
+ }));

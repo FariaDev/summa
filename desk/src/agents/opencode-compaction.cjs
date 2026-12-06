@@ -13,7 +13,7 @@
    `session.compaction.failed`. A rota não tem campo de instruções: o texto de
    `/compact …` não atravessa nesta versão. Compactar não abre turno. */
 
-const {wireMessageId} = require('./opencode-ids.cjs');
+const {wireMessageId} = require('./opencode-ids.mts');
 const {isRefusal, wireItem} = require('./opencode-http.cjs');
 const {message} = require('../i18n.mjs');
 
