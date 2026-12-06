@@ -585,9 +585,9 @@ window.addEventListener('desk-busy',syncSettingsFooter);
 /* Enter num campo salva: o `<form method="dialog">` herdado ativava o "×"
    (primeiro submit do form, `value=cancel`) e a edição era descartada. O submit
    é sempre interceptado e só o botão Salvar salva; os botões de cancelar
-   fecham explicitamente. Esc segue cancelando pelo comportamento nativo. */
+   fecham explicitamente. Esc cancela pelo nativo, menos com o IME compondo. */
 $('#settings-form').addEventListener('keydown',e=>{
- if(e.key!=='Enter')return;
+ if(e.key!=='Enter'){if(e.key==='Escape'&&e.isComposing)e.preventDefault();return;}
  const field=e.target;
  if(!field?.matches?.('input,select'))return;
  e.preventDefault();
