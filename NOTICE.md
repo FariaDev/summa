@@ -1,6 +1,6 @@
 # Avisos e licenças de terceiros
 
-O código do Summa é de Lucas Faria, licenciado sob a **GPL-3.0** ([LICENSE](LICENSE)) a partir da próxima versão. As versões publicadas antes disso seguem sob a licença MIT com que foram lançadas.
+O código do Summa é de Lucas Faria, licenciado sob a **GPL-3.0-only** ([LICENSE](LICENSE)) a partir da versão 1.5.0. As versões anteriores seguem sob a licença MIT com que foram lançadas.
 
 Este arquivo lista o que vem junto do código ou do pacote do app e a licença de cada parte. Os textos completos ficam em `desk/assets/licenses/`, `desk/src/fonts/` e em Sobre, Créditos, dentro do app.
 

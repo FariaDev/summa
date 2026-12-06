@@ -1,5 +1,60 @@
 # Novidades da Summa
 
+## 1.5.0
+
+A Mesa ganhou um novo visual, uma estante para estudar livros por trechos e um Quadro interativo na aba **Livre**. O tutor também ajuda a se preparar para provas e a retomar o que ficou difícil no **Caderno**.
+
+### Novidades
+
+- **Aba Livros:** importe um PDF para a estante, confira e ajuste o índice de blocos e leia por trechos, com o restante da página encoberto quando necessário. Com **Perguntar aqui**, o tutor responde sobre o trecho atual sem antecipar o próximo. Em **Antes de seguir**, verifique o que entendeu e leve itens para o Caderno. Nos exercícios, peça dicas, tente resolver antes de consultar a resposta do apêndice e, se quiser, faça uma prova ao fim do capítulo (#261, #265, #271, #274, #275, #280, #357).
+- **Quadro na aba Livre:** abra peças interativas lado a lado com os PDFs da sessão ou leve uma peça da matéria ao Livre sem perder o vínculo. Siga um roteiro por etapas, pergunte sobre um passo e experimente alternativas em **E se…**. O tutor pode criar e revisar a peça sem apagar o estado, inspecionar quadros-chave e propor exemplos como vetores, árvores e pilhas (#260, #264, #272, #276, #278, #281).
+- **Semana de prova:** o **Contexto** avisa sobre provas próximas e oferece atalhos para pedir um plano de estudo ou um simulado. Na rodada sem dicas, tente resolver antes de entregar para só então receber ajuda (#273, #277, #282).
+- **Caderno e tutor:** filtre a revisão por tipo de erro, veja quais padrões mais se repetem e consulte as anotações da matéria ao lado da revisão. O tutor pode começar um assunto com um diagnóstico curto, consultar o progresso registrado pela Mesa e seguir um modo de treino opcional (#258, #263, #285, #356, #360, #363).
+- **Matemática no campo de mensagem:** as fórmulas em LaTeX aparecem formatadas enquanto você escreve (#286).
+- **Escolha de abas:** em **Configurações → Abas**, decida quais ferramentas ficam visíveis na Mesa (#329).
+- **Busca na web do tutor:** há uma opção para permitir pesquisas na web, desligada por padrão e disponível no OpenCode (#364, #401).
+
+### Melhorias
+
+- **Novo visual da Mesa:** a interface ganhou um redesenho, com ajustes no roteiro do Quadro, na estante de Livros e nos contadores e ações do leitor. A estante, o leitor e o Quadro se ajustam a janelas estreitas e largas. As telas vazias e a primeira abertura têm menos texto repetido, e **Leitura ativa** segue o mesmo padrão dos demais controles (#301, #330, #345, #349, #351, #400).
+- **Atualização sem surpresa:** veja o progresso do download no aviso e no **Sobre**; a Mesa só reinicia quando você pede. **Cancelar** aparece como ação secundária (#259, #269).
+- **Mais fácil de acompanhar:** o filtro selecionado do Caderno tem mais contraste e permanece à vista depois de **Errei**. As abas do Quadro seguem o estilo das outras abas, e ao voltar do Caderno ou do leitor de Livros o foco retorna à aba da matéria ou ao livro aberto (#266, #267, #268, #309, #310).
+- **Plano e estudo:** a data da prova segue o formato do seu idioma. O **Contexto** chama a atenção para o estudo passivo (#270, #297).
+- **Fórmulas nas leituras do tutor:** ao encontrar fórmulas, o leitor de livros avisa e a leitura de PDFs da Mesa envia também a imagem da página para ajudar na interpretação (#257, #369).
+- **Abertura e PDFs mais leves:** a primeira janela não espera a descoberta dos motores, e os leitores de PDF compartilham um processo de trabalho e ajustam o tamanho de renderização à tela para usar menos memória (#323, #407).
+- **Anotações do Caderno:** a busca encontra palavras mesmo quando você não digita os acentos (#436).
+- **Compartilhar:** escolha a pasta de destino da exportação. O menu compacto mostra nomes longos de matérias sem estourar a largura (#454, #455).
+- **OpenCode:** versão testada atualizada para 2.3.2 (#417).
+
+### Correções
+
+- **Busca no PDF:** encontra frases divididas em linhas, palavras hifenizadas entre linhas e acentos representados de outra forma no arquivo. Também percorre todas as ocorrências, inclusive várias na mesma página, e avisa sobre o limite de busca em vez de dizer que não encontrou texto em páginas que não pesquisou (#314, #318, #320, #430, #453).
+- **Controles da busca no PDF:** Ctrl+F abre a busca no leitor visível; Esc fecha a busca mesmo depois que o campo perde o foco; editar a busca ou fechá-la pelo botão limpa os destaques antigos. Confirmar caracteres em um teclado de composição não dispara a busca (#302, #307, #319, #439, #440).
+- **Mudança de idioma:** os leitores de PDF, o leitor de Livros e os itens da bandeja da mensagem se atualizam sem precisar fechar e reabrir. Também dá para acessar a prévia de imagens da bandeja pelo teclado (#303, #305, #306, #312).
+- **Campo de mensagem:** valores em dinheiro com cifrão escapado não viram fórmulas, e contas alinhadas curtas não exibem uma barra de rolagem desnecessária. Uma referência de **Perguntar aqui** preparada enquanto outra mensagem está sendo enviada não desaparece (#298, #300, #321).
+- **Plano:** uma tarefa longa não bloqueia as abas do cabeçalho; vincular uma tarefa usa o leitor visível, não um recolhido. As setas do plano não viram páginas do PDF, a data de prova em edição não se perde ao fechar o plano e o botão de nova tarefa informa quando o limite de 200 foi atingido (#304, #447, #457, #461, #464).
+- **Configurações e primeira abertura:** Enter de um teclado de composição não salva o formulário nem avança antes da hora no passo **Nome**; Esc em composição não fecha as Configurações. Depois de filtrar as opções, as setas mantêm o foco em abas visíveis (#308, #311, #313, #442).
+- **Busca nas Configurações:** encontra os controles de **Abas** e o campo da pasta de PDFs, não exibe opções desativadas por política e mostra e foca a linha da nova matéria ao adicioná-la pelos resultados (#432, #433, #441, #458).
+- **Livre e Quadro:** importar um PDF não duplica a extensão. O aviso de aba vazia não aparece por baixo do Caderno e do GeoGebra. Abrir uma peça preserva o passo que acabou de ser editado, mesmo se a gravação ainda estiver pendente, e recarregar o histórico não fecha quadros abertos (#284, #299, #335, #342, #344).
+- **Livros e figuras:** a capa já começa marcada como lida. A abertura de uma página com figura tem mais tempo e informa em que etapa parou se não terminar (#331, #341).
+- **Histórico e chat lateral:** o histórico continua no topo ao formatar a primeira mensagem. A busca da conversa não reage a teclas de composição, e o chat lateral encaixado restaura o foco do teclado (#333, #423, #456).
+- **Caderno e anotações:** campos que contêm `|` não misturam itens da agenda de revisão. Cancelar o descarte recupera o rascunho de anotação, Esc em composição não fecha o editor e uma alteração de conteúdo é detectada antes que uma nota da matéria seja sobrescrita (#421, #424, #438, #444).
+- **Busca na web:** o OpenCode aplica a preferência também à sessão já aberta; links malformados do arXiv são tratados como inválidos (#425, #427).
+- **Conferir e recortes:** o atalho não rouba o foco quando a captura está indisponível; um clique perto da borda não cria um recorte de 1 × 1 pixel (#426, #429).
+- **Calculadora e diálogos:** a calculadora recusa resultados intermediários não finitos, e os diálogos de **Explorar** têm nomes para leitores de tela (#437, #463).
+- **Estatísticas:** o gráfico conta blocos de estudo menores que um minuto e não mostra resultados antigos se faltar uma data do intervalo personalizado (#448, #450).
+- **Backup:** ajustes não salvos sobrevivem à troca de abas, e cancelar a confirmação de restauração limpa a prévia descartada (#449, #462).
+
+### Desenvolvimento
+
+- **Licença e distribuição:** a versão 1.5.0 passa a ser licenciada sob **GPL-3.0-only**; as anteriores continuam sob MIT. O SDK proprietário do Claude não é mais distribuído no app instalado (#402, #403).
+- **Projetos e documentação:** estudos, protótipos e decisões para Quadro e Livros; roteiro para testar a rodada sem dicas; documentação datada arquivada e instruções para agentes reduzidas, com referências verificadas por testes (#222, #242, #279, #352, #404).
+- **Testes do Quadro, Livros e OpenCode:** banco de seis pedidos para comparar peças entre modelos, correção dos portões no Debian e no macOS e do teste de recusa da série OpenCode 1.19.x. A suíte fecha o leitor de notas sem deixar processos, espera o modo de tela cheia do Quadro encerrar e aguarda o seletor de provedores carregar (#262, #283, #325, #332, #339, #340).
+- **Portões e CI:** limite de memória para a Mesa com PDFs, calibrado no Mac; hunts no Linux e testes de janela de Livros, Quadro e atividades no macOS. A auditoria manual de capturas saiu da suíte de janelas, o teste de provas passou a lidar com JSON ainda incompleto e as janelas do Windows passaram a seis fatias balanceadas. Sintaxe, tipos e lint rodam uma vez no Ubuntu, sem repetição nos demais sistemas (#322, #324, #350, #406, #408, #410, #413).
+- **Cobertura e manutenção:** testes de propriedades para regressões já corrigidas, regras verificadas para avanço e reenvio da fila do tutor, varredura única de traduções órfãs e menos checagens duplicadas da calculadora. A rotação do leitor ganhou um módulo próprio e o portão do main voltou a passar (#405, #409, #411, #412, #414, #420, #446).
+- **Dependências:** atualização do Electron, de dependências de compilação, desenvolvimento e execução, das Actions para Node 24 e de seis limites do verificador de tipos (#343, #415, #416, #418, #419).
+- **TypeScript:** migração incremental da versão da Mesa, fundo da janela, configuração de inicialização, detecção de objetos simples, intervalo das estatísticas, sinais de fórmula, cronômetro de estudo, caminhos de origem do backup, limites da conversa, detecção do Xournal++ e IDs e anexos de imagem do OpenCode (#422, #428, #431, #434, #435, #443, #445, #451, #452, #459, #460, #465).
+
 ## 1.4.3
 
 Primeira tela do setup mais limpa e a troca para o instalador terminada também em quem usa uma pasta de runtime própria. Quem tem a 1.4.x recebe pelo **Atualizar**.
