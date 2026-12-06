@@ -14,7 +14,7 @@
 
 const deliveryCore = require('../generated/agentdelivery.core.js').default;
 const {describeReceived, invalidValue} = require('../error-detail.mjs');
-const {WIRE_SESSION_RE} = require('./opencode-ids.cjs');
+const {WIRE_SESSION_RE} = require('./opencode-ids.mts');
 
 const ENGINE_OPENCODE = 'opencode';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
