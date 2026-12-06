@@ -2,6 +2,7 @@
 import {markup, ensureMath, hydrateMathIn} from './markdown.mjs';
 import {installMessageLinks} from './chat/message-links.mjs';
 import {composerField} from './composer/composer-field.mjs';
+import {foldSearch} from './model-picker.mjs';
 import {formatDate, t, LANGUAGE_EVENT} from './ui-text.mjs';
 import stateCore from './generated/state.core.js';
 
@@ -23,6 +24,15 @@ const button = (cls, text, action) => {
  el.addEventListener('click', action);
  return el;
 };
+
+/** Filtra as notas pelo título. @template {{title:string}} Note
+ * @param {Note[]} entries @param {string} search
+ * @example filterNotebookNotes([{title:'Funções'}], 'funções')
+ */
+export function filterNotebookNotes(entries, search) {
+ const query = foldSearch(search);
+ return entries.filter(row => foldSearch(row.title).includes(query));
+}
 
 /** Cria a vista de notas e mantém as leituras ligadas à abertura e à matéria correntes.
  * @param {{course:()=>string, api:any, ask:(text:string)=>void, review:(note:any)=>void, error:(text:string)=>void}} deps
@@ -101,8 +111,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  }
 
  function paintRows() {
-  const query = search.value.trim().toLocaleLowerCase();
-  const result = entries.filter(row => row.title.toLocaleLowerCase().includes(query));
+  const result = filterNotebookNotes(entries, search.value);
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - (start.getDay() + 6) % 7);
