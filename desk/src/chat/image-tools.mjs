@@ -143,7 +143,7 @@ export function mountImageTools(dialog,preview,{edit,facts}){
    const corner=target.dataset.corner;
    if(corner)drag={mode:'span',anchor:{x:corner.includes('w')?r.x+r.w:r.x,y:corner.includes('n')?r.y+r.h:r.y}};
    else if(target===box)drag={mode:'move',dx:p.x-r.x,dy:p.y-r.y};
-   else{drag={mode:'span',anchor:p};r={x:p.x,y:p.y,w:MIN,h:MIN};}
+   else{drag={mode:'span',anchor:p};r=span(p,p);}
    layer.setPointerCapture(e.pointerId);
    box.focus({preventScroll:true});
    paint();
