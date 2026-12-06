@@ -50,11 +50,11 @@
     "@codemirror/commands": "^6.11.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "chart.js": "4.6.1",
-    "dompurify": "^3.5.0",
+    "chart.js": "4.6.2",
+    "dompurify": "^3.5.1",
     "electron": "^45.4.1",
     "katex": "^0.19.1",
-    "marked": "^18.2.1",
+    "marked": "^18.4.0",
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
