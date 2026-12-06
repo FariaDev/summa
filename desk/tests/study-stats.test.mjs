@@ -27,7 +27,7 @@ if (built) process.env.MESA_STUDYSTATS_CORE = built.corePath('studystats');
 const withToolchain = skip ? (name, fn) => test(name, {skip}, fn) : test;
 const require = createRequire(import.meta.url);
 const stats = require('../src/study-data/statistics.cjs');
-const rangeDays = require('../src/study-data/study-range.cjs');
+const rangeDays = require('../src/study-data/study-range.mts');
 
 /* 2026-01-10T12:00:00Z; dia civil 20463 em UTC. */
 const AT = Date.UTC(2026, 0, 10, 12, 0, 0);

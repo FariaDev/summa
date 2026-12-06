@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseShard,shardFiles,uiFiles} from './suite-files.mjs';
+import {windowsSerialUiFiles,windowsUiShard} from './windows-ui-shards.mjs';
 
 const files=Array.from({length:19},(_,i)=>`teste-${String(i).padStart(2,'0')}-ui.mjs`);
 
@@ -16,6 +17,27 @@ test('as fatias juntas cobrem a lista exatamente uma vez',()=>{
  const fatias=[1,2,3,4].map(index=>shardFiles(files,{index,count:4}));
  assert.deepEqual(fatias.flat().sort(),files);
  assert.equal(new Set(fatias.flat()).size,files.length);
+});
+
+test('as seis fatias do Windows cobrem a descoberta uma vez, com os motores pesados na primeira',()=>{
+ const picked=uiFiles();
+ const shards=Array.from({length:6},(_,i)=>windowsUiShard(picked,{index:i+1,count:6}));
+ assert.ok(shards.every(shard=>shard.length>0));
+ assert.deepEqual(shards.flat().sort(),picked);
+ const engines=['i18n-en-leaks-ui.mjs','pi-opcional-ui.mjs','stream-motion-ui.mjs','switch-engine-ui.mjs'];
+ assert.ok(engines.every(file=>shards[0].includes(file)&&windowsSerialUiFiles.has(file)));
+ assert.ok(windowsSerialUiFiles.has('model-picker-catalog-ui.mjs'));
+});
+
+test('o rateio ponderado reserva a fatia serial e ordena os maiores antes dos menores',()=>{
+ const engine='switch-engine-ui.mjs';
+ const picked=['a','b','c','d',engine];
+ const weights={a:1,b:2,c:3,d:10,[engine]:4};
+ assert.deepEqual(windowsUiShard(picked,{index:1,count:2},weights),[engine,'c','b','a']);
+ assert.deepEqual(windowsUiShard(picked,{index:2,count:2},weights),['d']);
+ const unmapped=[...picked,'new-a','new-b','new-c'];
+ const shards=[1,2].flatMap(index=>windowsUiShard(unmapped,{index,count:2},weights));
+ assert.deepEqual(shards.sort(),unmapped.sort());
 });
 
 test('--shard 1/1 é a lista inteira, como sem shard',()=>{
