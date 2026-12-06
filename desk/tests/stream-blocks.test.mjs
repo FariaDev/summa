@@ -106,6 +106,18 @@ test('cifrão de fechamento escapado não fecha fórmula', () => {
   assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), [String.raw`$x\$y$`, '$z$']);
 });
 
+test('propriedade: só uma quantidade ímpar de barras escapa um delimitador de cifrão (#298)', () => {
+  for (let opening = 0; opening <= 8; opening++) {
+    for (let closing = 0; closing <= 8; closing++) {
+      for (const delimiter of ['$', '$$']) {
+        const text = '\\'.repeat(opening) + delimiter + 'x' + '\\'.repeat(closing) + delimiter;
+        const expected = opening % 2 === 0 && closing % 2 === 0 ? [{start: opening, end: text.length}] : [];
+        assert.deepEqual(mathSpans(text), expected, JSON.stringify(text));
+      }
+    }
+  }
+});
+
 test('cifrões em código inline não ocultam a fórmula adjacente', () => {
   const text = '`a$b\\$`-$c$';
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$c$'), end: text.length}]);

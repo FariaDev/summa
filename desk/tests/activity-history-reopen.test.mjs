@@ -45,6 +45,26 @@ test('createCardReopen: lembra antes da recarga e monta na hora só sem observad
   assert.equal(comObservador.opened, true, 'com observador só marca; ele monta quando o card aparece');
 });
 
+test('propriedade: só cards antes abertos ou pausados voltam e só uma vez por identidade (#344)', () => {
+  for (const opened of [true, false]) {
+    for (const auto of [false, true]) {
+      for (const stopped of [false, true]) {
+        const original = card({opened, auto, stopped});
+        const {toolCallId, id, version} = original.item;
+        const reopen = createCardReopen();
+        reopen.remember([original]);
+        const variations = [{toolCallId: 'call_2'}, {id: 'act-2b3c'}, {version: version + 1}, {}, {}];
+        const rebuilt = variations.map(fields => card({opened: false}, {toolCallId, id, version, ...fields}));
+        const mounted = [];
+        for (const ctl of rebuilt) reopen.apply(ctl, current => mounted.push(current));
+        const shouldOpen = (opened || auto) && !stopped;
+        assert.deepEqual(mounted, shouldOpen ? [rebuilt[3]] : [], JSON.stringify({opened, auto, stopped}));
+        assert.deepEqual(rebuilt.map(ctl => ctl.opened), [false, false, false, shouldOpen, false]);
+      }
+    }
+  }
+});
+
 test('filledScopeFields deixa de fora vazio, null e undefined', () => {
   assert.deepEqual(filledScopeFields({conversationId: 'c1', scopeRef: '', generation: 0, courseId: null, x: undefined}), {conversationId: 'c1', generation: 0});
   assert.deepEqual(filledScopeFields(null), {});

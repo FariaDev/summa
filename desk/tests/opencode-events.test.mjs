@@ -46,6 +46,24 @@ test('session.text.ended manda só o sufixo que falta', () => {
   assert.deepEqual(deltas, ['oi', ', tudo bem']);
 });
 
+test('propriedade: a fala final tem a mesma chave que os deltas, com ou sem raciocínio (#104)', () => {
+  for (let reasoning = 0; reasoning <= 4; reasoning++) {
+    for (let chunks = 1; chunks <= 6; chunks++) {
+      const {reader, events} = createReader();
+      const wire = {sessionID: SESSION, assistantMessageID: 'msg_a'};
+      for (let i = 0; i < reasoning; i++) reader.handle('session.reasoning.delta', {...wire, delta: `r${i}`});
+      for (let i = 0; i < chunks; i++) reader.handle('session.text.delta', {...wire, delta: `x${i}`});
+      reader.handle('session.step.ended', wire);
+      const {message} = events.find(([type]) => type === 'message_end')[1];
+      const index = message.content.findIndex(part => part.type === 'text');
+      const deltas = events.filter(([type, payload]) => type === 'message_delta' && payload.kind === 'text').map(([, payload]) => payload);
+      const key = `${message.id}:${message.contentIndexes?.[index] ?? index}`;
+      assert.deepEqual(new Set(deltas.map(delta => `${delta.messageId}:${delta.contentIndex}`)), new Set([key]), `raciocínio=${reasoning}, blocos=${chunks}`);
+      assert.equal(message.content[index].text, deltas.map(delta => delta.delta).join(''));
+    }
+  }
+});
+
 test('execution.succeeded fecha a mensagem e depois emite execution', () => {
   const {reader, events} = createReader();
   reader.handle('session.text.delta', {sessionID: SESSION, assistantMessageID: 'msg_a', delta: 'resposta'});

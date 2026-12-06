@@ -135,6 +135,26 @@ test('pendingStateOf só aceita objeto simples', () => {
   for (const payload of [{id: 'act-1a2b'}, {state: null}, {state: [1]}, {state: 'x'}, null]) assert.equal(pendingStateOf(payload), null, JSON.stringify(payload));
 });
 
+test('propriedade: o passo pendente, inclusive ao voltar, abre só na cópia (#342)', async () => {
+  const spec = specRoteiro(roteiros[0]);
+  for (const saved of [1, 8, 29]) {
+    for (const pending of [1, 2, 14, 29]) {
+      if (saved === pending) continue;
+      const {live, store, host, courseSession, backToCourse} = setup();
+      const piece = await publishCoursePiece(store, courseSession, spec, saved, 1000);
+      await host.openFromCourse({id: piece.id, state: {values: {passo: pending, entradas: {}}, attempt: null}});
+      const conversation = live.session;
+      const [copy] = store.list({conversationId: conversation});
+      const example = `salvo=${saved}, pendente=${pending}`;
+      assert.equal(stepOf(store, conversation, copy), pending, example);
+      assert.equal(stepOf(store, courseSession, piece), saved, example);
+      backToCourse();
+      await host.openFromCourse({id: piece.id});
+      assert.equal(stepOf(store, conversation, copy), pending, example);
+    }
+  }
+});
+
 test('peça revisada na matéria revisa a mesma cópia na Livre', async () => {
   const {live, store, host, courseSession, backToCourse} = setup();
   const spec = specRoteiro(roteiros[0]);

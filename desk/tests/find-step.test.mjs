@@ -7,6 +7,27 @@ import findCore from '../src/generated/find.core.js';
 const hitsList=hits=>hits.reduceRight((tail,{page,count})=>({$:'Con',head:{page,count},tail}),{$:'Nil'});
 const walk=(pages,current,active,forward)=>findCore.findTarget(true,forward,hitsList(pages),current,active);
 
+test('propriedade: avançar ou recuar percorre todas as ocorrências exatamente uma vez (#320)', () => {
+  for (let first = 1; first <= 6; first++) {
+    for (let second = 0; second <= 6; second++) {
+      const pages = [{page:2,count:first}];
+      if (second) pages.push({page:5,count:second});
+      const locations = pages.flatMap(({page,count}) => Array.from({length:count}, () => page));
+      for (const forward of [true,false]) {
+        let offset = 0;
+        const seen = [];
+        for (let i = 0; i < locations.length; i++) {
+          seen.push(offset + 1);
+          offset = walk(pages,locations[offset],offset + 1,forward) - 1;
+        }
+        const order = locations.map((_,i) => (forward ? i : (locations.length - i) % locations.length) + 1);
+        assert.deepEqual(seen,order,`contagens=${first},${second}, avançar=${forward}`);
+        assert.equal(offset,0);
+      }
+    }
+  }
+});
+
 test('três ocorrências numa página: Enter anda 1→2→3→1, Shift+Enter 1→3', () => {
   const pages=[{page:1,count:3}];
   assert.deepEqual([1,2,3].map(active=>walk(pages,1,active,true)),[2,3,1]);

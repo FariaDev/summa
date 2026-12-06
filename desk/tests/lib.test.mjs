@@ -119,6 +119,20 @@ test('imageCandidates preserves filesystem punctuation and decodes only file URL
  if(process.platform!=='win32')assert.deepEqual(imageCandidates('file:///vault/learning/bad%ZZ.png',options),[path.join(root,'bad%ZZ.png')]);
 });
 
+test('propriedade: path e URL de imagem preservam o mesmo nome literal (#128)',()=>{
+ const root=path.resolve('/vault/learning'),options={learningRoot:root,roots:[root]};
+ for(const first of ['#','%23','%25','?',' ','á']){
+  for(const second of ['','#','%20','?']){
+   for(const ext of ['.png','.svg','.JPEG']){
+    const name=`a${first}${second}b${ext}`,asset=path.join(root,name);
+    for(const input of [asset,`./${name}`,`${pathToFileURL(asset)}?q=x#preview`]){
+     assert.deepEqual(imageCandidates(input,options),[asset],JSON.stringify(input));
+    }
+   }
+  }
+ }
+});
+
 test('session labels use the jsonl timestamp and first user line',()=>{
  const path='/tmp/pi-1700000000000.jsonl';
  assert.equal(sessionStartedFromPath(path),1700000000000);

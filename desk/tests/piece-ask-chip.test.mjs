@@ -29,3 +29,19 @@ test('o × e a fila tiram o chip que estiver lá', () => {
   clearPieceAsk();
   assert.equal(pieceAskPayload(), null);
 });
+
+test('propriedade: concluir um envio só consome o mesmo chip (#317)', t => {
+  t.after(() => clearPieceAsk());
+  for (let sentStep = 1; sentStep <= 9; sentStep++) {
+    for (let nextStep = 1; nextStep <= 9; nextStep++) {
+      const sent = ask(sentStep);
+      const next = ask(nextStep);
+      for (const current of [sent, next]) {
+        setPieceAsk(sent);
+        setPieceAsk(current);
+        clearPieceAsk(sent);
+        assert.equal(pieceAskPayload(), current === sent ? null : next, `enviado=${sentStep}, atual=${nextStep}, substituído=${current !== sent}`);
+      }
+    }
+  }
+});
