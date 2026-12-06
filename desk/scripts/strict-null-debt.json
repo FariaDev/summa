@@ -75,7 +75,6 @@
  "src/agents/descriptor-cache.cjs": 2,
  "src/agents/history.cjs": 6,
  "src/agents/notebook-ink-bridge.cjs": 2,
- "src/agents/opencode-install.cjs": 9,
  "src/agents/opencode-process.cjs": 1,
  "src/agents/opencode-review-draft.cjs": 1,
  "src/agents/opencode-serve-owner.cjs": 2,
