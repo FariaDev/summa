@@ -85,3 +85,12 @@ test('o payload carrega a versão a partir do TypeScript sem compilador',()=>{
   assert.equal(label(),load('./package.json').version);
  });
 });
+
+test('o chat lateral do payload resolve o fundo da janela solta sem compilador',()=>{
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {sidechatChildWindowOptions}=load('./sidechat-window-host.cjs');
+  assert.equal(sidechatChildWindowOptions('dark').backgroundColor,'#191919');
+  assert.equal(sidechatChildWindowOptions('light').backgroundColor,'#f7f7f7');
+ });
+});

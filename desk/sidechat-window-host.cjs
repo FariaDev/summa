@@ -5,7 +5,7 @@
    Mesa. A filha fica trancada: sem navegação e sem abrir outra janela. Na
    fatia 2 ela lembra posição/tamanho e "sempre por cima" no desk.json. */
 const SIDECHAT_WINDOW_NAME='mesa-sidechat';
-const {backgroundColorForTheme,themeForBackgroundColor}=require('./window-background.cjs');
+const {backgroundColorForTheme,themeForBackgroundColor}=require('./src/window-background.mts');
 const {asBounds}=require('./desk-state-sanitize.cjs');
 
 /** Tema atual pelo fundo da principal (o caminho da principal: ela define o
