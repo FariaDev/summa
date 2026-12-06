@@ -151,6 +151,7 @@ function taskRow(task, nowId, index, total, canLink) {
 function renderPop() {
   if (!pop) return;
   const cur = plan.studyPlanSnapshot();
+  const atTaskLimit = cur.tasks.length >= plan.PLAN_LIMITS.tasks;
   const done = cur.tasks.filter((task) => task.done).length;
   const nowId = plan.currentTaskId(cur);
   const canLink = !!visiblePageRef();
@@ -160,9 +161,13 @@ function renderPop() {
     make('div', {class: 'study-plan-head'}, [
       make('span', {}, [t('plan.title')]),
       cur.tasks.length ? make('span', {class: 'study-plan-count'}, [t('plan.count', {done, total: cur.tasks.length})]) : null,
+      atTaskLimit ? make('p', {id: 'study-plan-task-limit'}, [t('plan.taskLimit', {max: plan.PLAN_LIMITS.tasks})]) : null,
     ]),
     make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length, canLink))),
-    make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'add'}, [iconNode('plus'), t('plan.add')]),
+    make('button', {
+      type: 'button', class: 'study-plan-add', 'data-action': 'add',
+      ...(atTaskLimit ? {disabled: '', 'aria-describedby': 'study-plan-task-limit'} : {}),
+    }, [iconNode('plus'), t('plan.add')]),
     make('div', {class: 'study-plan-notes'}, [make('label', {class: 'study-plan-label', for: 'study-plan-notes'}, [t('plan.notes')]), notes]),
     examSection(cur.exams ?? []),
   );
@@ -323,7 +328,9 @@ function commitPlan(next, focus = null) {
 function addTaskAt(afterId) {
   const id = plan.newTaskId();
   const cur = plan.studyPlanSnapshot();
-  commitPlan(plan.addTask(cur, {afterId, id}), {id, action: 'text'});
+  const next = plan.addTask(cur, {afterId, id});
+  if (next === cur) return;
+  commitPlan(next, {id, action: 'text'});
 }
 
 /** @param {string} id @returns {plan.PlanTask | undefined} */
