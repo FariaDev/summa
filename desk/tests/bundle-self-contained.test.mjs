@@ -206,3 +206,17 @@ test('o payload detecta o Xournal++ no boot do Linux sem compilador',{skip:proce
   assert.equal(applyEnvOverrides({xournalPath:''},{PATH:bin}).xournalPath,xournal);
   assert.equal(applyEnvOverrides({xournalPath:'/custom/xournalpp'},{PATH:bin}).xournalPath,'/custom/xournalpp');
  }));
+
+test('o adaptador OpenCode no payload prepara o anexo sem compilador',()=>
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {OpenCodeAdapter}=load('./src/agents/opencode-adapter.cjs');
+  const adapter=new OpenCodeAdapter({sessionId:'',directory:payload});
+  adapter.tempDir=path.join(payload,'attachments');
+  fs.mkdirSync(adapter.tempDir);
+  const png=fs.readFileSync(path.join(payload,'assets','mesa-1024.png'));
+  const files=adapter.files([{type:'image',mimeType:'image/png',data:png.toString('base64')}]);
+  assert.equal(files.length,1);
+  assert.match(files[0].uri,/^file:.*\.png$/);
+  assert.deepEqual(fs.readFileSync(fileURLToPath(files[0].uri)),png);
+ }));

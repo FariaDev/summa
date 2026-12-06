@@ -1,14 +1,13 @@
-// @ts-check
-'use strict';
-
 /* Imagem da Mesa → arquivo temporário → `files:[{uri:'file://…'}]`.
  * Sem arquivo não há anexo: o aviso é explícito, o modelo não vê o anexo. */
 
-const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
-const {pathToFileURL} = require('node:url');
-const {message} = require('../i18n.mjs');
+import {randomUUID} from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {message} from '../i18n.mjs';
+
+type ImageDeps = {tempDir: () => string; warn: (code: string, text: string) => void};
 
 const MAX_IMAGE_BYTES = 16 * 1024 * 1024;
 const MIME_EXTENSIONS = Object.freeze({
@@ -19,11 +18,11 @@ const MIME_EXTENSIONS = Object.freeze({
   'image/gif': 'gif',
 });
 
-function writeTempImage(base64, extension, tempDir) {
+function writeTempImage(base64: string, extension: string, tempDir: string): string {
   try {
     const buffer = Buffer.from(base64, 'base64');
     if (!buffer.length || buffer.length > MAX_IMAGE_BYTES) return '';
-    const file = path.join(tempDir, `${crypto.randomUUID()}.${extension}`);
+    const file = path.join(tempDir, `${randomUUID()}.${extension}`);
     fs.writeFileSync(file, buffer);
     return file;
   } catch {
@@ -33,17 +32,17 @@ function writeTempImage(base64, extension, tempDir) {
 
 /**
  * Grava cada imagem num temporário e devolve os anexos `file://` do prompt.
- * @param {unknown} images lista `{type:'image', mimeType, data: base64}` da Mesa
- * @param {{tempDir: () => string, warn: (code: string, text: string) => void}} deps
- * @returns {Array<{uri: string}>}
+ * @param images lista `{type:'image', mimeType, data: base64}` da Mesa
  * @example materializeImages([{mimeType: 'image/png', data}], {tempDir, warn}) // [{uri: 'file:///…png'}]
  */
-function materializeImages(images, {tempDir, warn}) {
-  const files = [];
-  for (const image of Array.isArray(images) ? images : []) {
-    if (!image || typeof image !== 'object' || Array.isArray(image)) continue;
+export function materializeImages(images: unknown, {tempDir, warn}: ImageDeps): {uri: string}[] {
+  const files: {uri: string}[] = [];
+  const list: unknown[] = Array.isArray(images) ? images : [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const image = item as {data?: unknown; mimeType?: unknown};
     const data = typeof image.data === 'string' ? image.data : '';
-    const extension = MIME_EXTENSIONS[image.mimeType];
+    const extension = MIME_EXTENSIONS[image.mimeType as keyof typeof MIME_EXTENSIONS];
     if (!data || !extension) {
       warn('OPENCODE_IMAGE_UNSUPPORTED', message('opencode.image.unsupported', {mime: String(image.mimeType || '')}));
       continue;
@@ -57,5 +56,3 @@ function materializeImages(images, {tempDir, warn}) {
   }
   return files;
 }
-
-module.exports = {materializeImages};
