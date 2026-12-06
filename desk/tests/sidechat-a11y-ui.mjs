@@ -22,6 +22,35 @@ async function openSidechat(page){
 
 const activeId=page=>page.evaluate(()=>document.activeElement?.id||'');
 
+async function checkDockedKeyboardFocus(page){
+ const toggle=page.locator('#sidechat-toggle');
+ const panel=page.locator('#sidechat');
+ const close=page.locator('#sidechat-close');
+ assert.equal(await panel.count(),0,'o chat lateral ainda não foi montado');
+ await toggle.focus();
+ await page.keyboard.press('Enter');
+ await panel.waitFor({state:'visible'});
+ const firstOpen=await activeId(page);
+ await page.keyboard.press('Tab');
+ const afterTab=await page.evaluate(()=>document.activeElement?.closest('#sidechat')?.id||'');
+ await close.focus();
+ await page.keyboard.press('Enter');
+ await panel.waitFor({state:'hidden'});
+ const firstClose=await activeId(page);
+ await toggle.focus();
+ await page.keyboard.press('Enter');
+ await panel.waitFor({state:'visible'});
+ const secondOpen=await activeId(page);
+ await close.focus();
+ await page.keyboard.press('Enter');
+ await panel.waitFor({state:'hidden'});
+ const secondClose=await activeId(page);
+ assert.deepEqual({firstOpen,afterTab,firstClose,secondOpen,secondClose},{
+  firstOpen:'sidechat-new',afterTab:'sidechat',firstClose:'sidechat-toggle',
+  secondOpen:'sidechat-new',secondClose:'sidechat-toggle',
+ },'abrir o chat lateral foca o painel e fechar devolve o foco ao gatilho');
+}
+
 await withArtifacts('lateral-acessibilidade',async ctx=>{
  const runtime=ctx.runtime=newRuntime('lateral-acessibilidade'),course=seedCourse(runtime,'Test');
  fs.writeFileSync(path.join(course,'Limites.pdf'),tinyPdf(['Lista 2 - Limites','5. lim x->2 (x^2 - 4)/(x - 2)'],4));
@@ -32,6 +61,7 @@ await withArtifacts('lateral-acessibilidade',async ctx=>{
  await statusOnline(page);
  await page.waitForSelector('.pdf-panel canvas',{timeout:25000});
  await freezeMotion(page);
+ await checkDockedKeyboardFocus(page);
  await openSidechat(page);
  await page.locator('#sidechat-prompt').fill('teorema do chat lateral');
  await page.locator('#sidechat-prompt').press('Enter');
