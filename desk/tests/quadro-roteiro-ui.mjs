@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {launchDesk, withArtifacts, enterFree, resizeWindow, screenshotDirectory, reviewShot} from './helpers.mjs';
+import {launchDesk, withArtifacts, enterFree, resizeWindow, screenshotDirectory, reviewShot, settleActivityFrame} from './helpers.mjs';
 import {tempDir} from './temp-dir.mjs';
 import {roteiros, specRoteiro} from './fixtures/quadro-roteiros.mjs';
 import {jsonSize, MAX_STATE_BYTES} from '../src/activity-messages.mjs';
@@ -60,6 +60,7 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
     await card.locator('[data-act="expand"]').click();
     const frame = await (await card.locator('.activity-iframe').elementHandle()).contentFrame();
     await frame.locator('.qr-head h1').filter({hasText: spec.title}).waitFor();
+    await settleActivityFrame(page, frame);
     return frame;
   }
 

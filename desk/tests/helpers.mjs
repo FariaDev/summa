@@ -117,6 +117,23 @@ export function artifactDir(name){
  return dir;
 }
 
+/**
+ * Espera o iframe de uma atividade e a página pintarem o layout atual (dois
+ * quadros de animação em cada um), antes de clicar dentro do iframe.
+ * #295: no macOS sob carga, logo depois de abrir em tela cheia o compositor
+ * ainda testava o clique contra o iframe de antes; o clique em Rodar caía no
+ * <iframe> da página e o quadro não andava.
+ * @param {import('@playwright/test').Page} page
+ * @param {import('@playwright/test').Frame} frame
+ * @returns {Promise<void>}
+ * @example await settleActivityFrame(page, frame);
+ */
+export async function settleActivityFrame(page,frame){
+ const twoFrames=()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())));
+ await frame.evaluate(twoFrames);
+ await page.evaluate(twoFrames);
+}
+
 /* Captura só quando alguém pediu (MESA_REVIEW_SHOTS): é material de revisão
    visual, nunca asserção, e custa tempo em cada tela. */
 export async function reviewShot(target,dir,name){
@@ -323,8 +340,8 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
 export const pageWindow=(app,page)=>app.browserWindow(page);
 
 /** Área útil (sem barra do sistema/Dock) da tela que contém a janela testada.
- * @param {import('playwright').ElectronApplication} app
- * @param {import('playwright').Page} page
+ * @param {import('@playwright/test').ElectronApplication} app
+ * @param {import('@playwright/test').Page} page
  * @example const work=await windowWorkArea(app,page);
  */
 export async function windowWorkArea(app,page){
