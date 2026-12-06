@@ -200,7 +200,10 @@ export class PdfPanel {
   $('#pdf-grid').append(this.el);this.q=s=>this.el.querySelector(s);
   this.q('.pdf-find input').addEventListener('input',()=>this.clearFind());
   // Shift+Enter recua uma ocorrência; o submit não diz a tecla (TASK-179).
-  this.q('.pdf-find input').addEventListener('keydown',e=>{this._findBackward=e.key==='Enter'&&e.shiftKey;});
+  this.q('.pdf-find input').addEventListener('keydown',e=>{
+   if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)){e.preventDefault();return;}
+   this._findBackward=e.key==='Enter'&&e.shiftKey;
+  });
   /* Seletor de material (#74): o `<select>` continua sendo o valor e o nome
      acessível; clique/teclado nele abrem a busca e os grupos por subpasta. */
   this.materialPicker=createMaterialPicker({
