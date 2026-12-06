@@ -166,7 +166,7 @@ export function buildBackupPanelView({status = {}, versions = [], course = {}, c
 
 /* HTML do miolo (só o que o `initBackupPanel` injeta; nada de `<dialog>`
    aqui — o teste confere o markup e o host decide onde ele vive). */
-export function renderBackupPanelView(view) {
+export function renderBackupPanelView(view, defaultExportDestination = view?.destination || '') {
   const v = view || buildBackupPanelView({});
   const git = v.git || {root: '', remote: '', error: '', at: '', ready: false};
   const nav = [
@@ -240,6 +240,12 @@ export function renderBackupPanelView(view) {
       <strong>${t('backup.share.activeCourse', {name: escapeHtml(v.course.name || t('backup.share.noCourse'))})}</strong>
       ${v.course.hasCourse ? '' : `<span>${t('backup.share.openCourse')}</span>`}
     </div>
+    ${v.course.hasCourse ? `<div class="mesa-bkp-field"><span>${t('backup.share.folder')}</span>
+      <div class="mesa-bkp-row">
+        <input id="mesa-bkp-share-dest" type="text" readonly value="${escapeHtml(defaultExportDestination)}" placeholder="${t('backup.noFolder')}" aria-label="${t('backup.share.folder')}">
+        <button type="button" data-bkp-act="pasta-exportar">${t('backup.pickFolder')}</button>
+      </div>
+    </div>` : ''}
     <label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-conv" ${''}> ${t('backup.share.includeSessions')}</label>
     <div class="mesa-bkp-row">
       <button type="button" data-bkp-act="exportar" ${v.course.hasCourse ? '' : 'disabled'}>${t('backup.share.export')}</button>
@@ -350,8 +356,11 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   };
   const paint = (keepDraft = dialog.open) => {
     const draft = keepDraft ? captureDraft() : [];
+    const shareInput = findInput('share-dest');
+    const shareChoice = dialog.open && shareInput?.hasAttribute('data-bkp-picked') ? shareInput.value : '';
     paintChrome();
-    const rendered = renderBackupPanelView(state.view);
+    const backupDestinationDraft = draft.find(({field}) => field === 'dest');
+    const rendered = renderBackupPanelView(state.view, backupDestinationDraft?.value ?? state.view.destination);
     const nav = find('.mesa-bkp-nav');
     const content = find('[data-bkp-content]');
     if (nav) nav.innerHTML = rendered.nav;
@@ -362,12 +371,11 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
       if (typeof value === 'boolean') input.checked = value;
       else input.value = value;
     }
+    setExportDestination(shareChoice);
     paintImportPreview();
     syncSettingsControls();
-    /* E4 (auditoria rodada 3): a aba Compartilhar só tem ações (Exportar e
-       Importar; o "Incluir sessões" vale por exportação e o `backup-config`
-       do main só aceita chaves da aba Backup) — nenhum campo dela passa pelo
-       Salvar, então o botão some nessa aba. Nas outras segue como está. */
+    /* E4 (auditoria rodada 3): a pasta de exportação e "Incluir sessões"
+       valem para a exportação, não para o `backup-config` do main. */
     const save = find('[data-bkp-save]');
     if (save) save.hidden = state.section === 'compartilhar';
   };
@@ -581,15 +589,25 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     }
   }
 
+  function setExportDestination(folder) {
+    const input = findInput('share-dest');
+    if (!folder || !input) return;
+    input.value = folder;
+    input.setAttribute('data-bkp-picked', '');
+  }
+
+  async function pickExportDestination() {
+    const folder = await api.escolherPasta();
+    setExportDestination(folder);
+    return folder;
+  }
+
   async function exportCourse() {
-    const destination = findInput('dest')?.value;
-    if (!destination) {
-      live(t('backup.msg.pickBeforeExport'), 'error');
-      return;
-    }
-    live(t('backup.msg.exporting'));
+    const includeConversations = !!findInput('conv')?.checked;
     try {
-      const includeConversations = !!find('#mesa-bkp-conv')?.checked;
+      const destination = findInput('share-dest')?.value || await pickExportDestination();
+      if (!destination) return;
+      live(t('backup.msg.exporting'));
       const result = await api.exportar(destination, {conversations: includeConversations});
       live(t('backup.msg.exported', {file: result.file, size: formatBytes(result.bytes)}), 'ok');
     } catch (error) {
@@ -666,6 +684,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
       case 'fechar': fechar(); break;
       case 'salvar': await saveSettings(); break;
       case 'pasta': await pickDestination(); break;
+      case 'pasta-exportar': await pickExportDestination(); break;
       case 'pasta-git': await pickGitRoot(); break;
       case 'rodar': await runBackup(); break;
       case 'git-push': await pushGit(); break;
