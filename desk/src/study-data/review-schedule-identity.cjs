@@ -42,6 +42,8 @@ function createScheduleIdentity(core, textOf, caps) {
   }
 
   function migrateId(item) {
+    const {name, path, exercise} = item.ref;
+    if (![item.question, name, path, exercise].some((value) => value?.includes('|'))) return item.id;
     const id = stableId(item);
     return item.id !== id && item.id === idFromKey(item, core().legacyKeySource) ? id : item.id;
   }

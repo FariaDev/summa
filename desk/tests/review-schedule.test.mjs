@@ -252,6 +252,21 @@ withToolchain('voltar de uma versão antiga reúne o histórico das duas chaves'
   });
 });
 
+withToolchain('ler chaves sem separador não chama o núcleo de identidade', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', today: TODAY, at: AT, items: [item('Limites')]};
+    const {items: [entry]} = schedule.sync(runtime, options);
+    const core = require(built.corePath('reviewschedule')).default;
+    const original = core.keySource;
+    core.keySource = () => assert.fail('uma chave sem separador não precisa ser recalculada');
+    try {
+      assert.equal(schedule.readStore(runtime).courses.A.items[0].id, entry.id);
+    } finally {
+      core.keySource = original;
+    }
+  });
+});
+
 withToolchain('migração: cria vencendo hoje, idempotente e preservando o texto do caderno', () => {
   withRuntime((runtime) => {
     const items = [item('Limites no infinito', {attempt: 'dividi por x²', difficulty: 'não vi a fatoração'}), item('Derivadas')];
