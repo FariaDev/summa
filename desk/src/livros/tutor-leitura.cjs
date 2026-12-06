@@ -5,7 +5,7 @@ const path=require('node:path');
 const {lerLeitura,pisoLido,passosPorPagina}=require('./leitura-host.cjs');
 const core=require('../generated/livros.core.js').default;
 const {indiceCorrigido}=require('./blocos-ajustes.mjs');
-const {temSinaisDeFormula}=require('./sinais-formula.cjs');
+const {temSinaisDeFormula}=require('./sinais-formula.mts');
 
 const livroId=id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id);
 

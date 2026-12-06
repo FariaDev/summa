@@ -4,11 +4,10 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import leitura from '../src/livros/tutor-leitura.cjs';
-import sinais from '../src/livros/sinais-formula.cjs';
+import {temSinaisDeFormula} from '../src/livros/sinais-formula.mts';
 import {livroText} from '../src/extensions/mesa-livro/guide.mjs';
 
 test('sinais de fórmula: símbolos, caracteres privados e igualdades; prosa comum fica de fora', () => {
-  const {temSinaisDeFormula} = sinais;
   assert.equal(temSinaisDeFormula('A função cresce devagar e o aluno vê o gráfico.'), false);
   assert.equal(temSinaisDeFormula('Se x = 2, então a soma é 4.'), false);
   assert.equal(temSinaisDeFormula('lim ∑ a_n ≤ ∞'), true);

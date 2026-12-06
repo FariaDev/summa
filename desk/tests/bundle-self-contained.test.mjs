@@ -45,25 +45,24 @@ function escapes(file,payload,absoluteRoots){
  return found;
 }
 
-/** Monta o payload de `desk/` numa pasta temporária e roda `check(payload)`. @param {(payload:string)=>void} check */
-function withStagedPayload(check){
+/** Monta o payload de `desk/` numa pasta temporária e roda `check(payload)`. @param {(payload:string)=>void|Promise<void>} check */
+async function withStagedPayload(check){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-bundle-self-'));
  try{
   const payload=path.join(root,'payload');
   stageBundlePayload(DESK,payload);
-  check(payload);
+  await check(payload);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 }
 
-test('o payload do bundle não referencia caminho fora dele nem o repositório',()=>{
+test('o payload do bundle não referencia caminho fora dele nem o repositório',()=>
  withStagedPayload(payload=>{
   const files=payloadCodeFiles(payload);
   assert.ok(files.length>20,`payload com código (achou ${files.length} arquivos)`);
   const roots=[...new Set([REPO_ROOT,fs.realpathSync(REPO_ROOT)])];
   const bad=files.flatMap(file=>escapes(file,payload,roots));
   assert.deepEqual(bad,[],`o app instalado não acharia estes caminhos (esperava só caminhos dentro do payload):\n${bad.join('\n')}`);
- });
-});
+ }));
 
 test('o detector pega o caso real: shim que importa o repositório fora do payload',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-bundle-detect-'));
@@ -77,25 +76,23 @@ test('o detector pega o caso real: shim que importa o repositório fora do paylo
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
-test('o payload carrega a versão a partir do TypeScript sem compilador',()=>{
+test('o payload carrega a versão a partir do TypeScript sem compilador',()=>
  withStagedPayload(payload=>{
   const load=createRequire(path.join(payload,'main.cjs'));
   const {createDeskVersionLabel}=load('./src/desk-version.mts');
   const {label}=createDeskVersionLabel({app:{getVersion:()=>''},deskDir:payload});
   assert.equal(label(),load('./package.json').version);
- });
-});
+ }));
 
-test('o chat lateral do payload resolve o fundo da janela solta sem compilador',()=>{
+test('o chat lateral do payload resolve o fundo da janela solta sem compilador',()=>
  withStagedPayload(payload=>{
   const load=createRequire(path.join(payload,'main.cjs'));
   const {sidechatChildWindowOptions}=load('./sidechat-window-host.cjs');
   assert.equal(sidechatChildWindowOptions('dark').backgroundColor,'#191919');
   assert.equal(sidechatChildWindowOptions('light').backgroundColor,'#f7f7f7');
- });
-});
+ }));
 
-test('o payload carrega a config de boot a partir do TypeScript sem compilador',()=>{
+test('o payload carrega a config de boot a partir do TypeScript sem compilador',()=>
  withStagedPayload(payload=>{
   const load=createRequire(path.join(payload,'main.cjs'));
   const {loadBootConfig}=load('./src/desk-boot-config.mts');
@@ -103,19 +100,17 @@ test('o payload carrega a config de boot a partir do TypeScript sem compilador',
   load('./config.cjs').writeConfig(configFile,{vaultPath:savedVault});
   assert.equal(loadBootConfig({configFile,env:{LEARNING_VAULT:vault},persist:false}).vaultPath,vault);
   assert.equal(load('./config.cjs').readConfig(configFile).vaultPath,savedVault);
- });
-});
+ }));
 
-test('o saneamento de estado do payload usa o predicado TypeScript sem compilador',()=>{
+test('o saneamento de estado do payload usa o predicado TypeScript sem compilador',()=>
  withStagedPayload(payload=>{
   const load=createRequire(path.join(payload,'main.cjs'));
   const {sanitizeState}=load('./desk-state-sanitize.cjs');
   assert.deepEqual(sanitizeState({study:[]}).study,{});
   assert.deepEqual(sanitizeState({study:{title:'Cálculo'}}).study,{title:'Cálculo'});
- });
-});
+ }));
 
-test('as estatísticas do payload calculam o intervalo TypeScript sem compilador',()=>{
+test('as estatísticas do payload calculam o intervalo TypeScript sem compilador',()=>
  withStagedPayload(payload=>{
   const load=createRequire(path.join(payload,'main.cjs'));
   const {summary}=load('./src/study-data/statistics.cjs');
@@ -124,5 +119,20 @@ test('as estatísticas do payload calculam o intervalo TypeScript sem compilador
   });
   assert.equal(range.range.error,'');
   assert.deepEqual(range.series.map(day=>day.day),[20484,20485]);
- });
-});
+ }));
+
+test('a leitura do tutor no payload detecta fórmulas sem compilador',()=>
+ withStagedPayload(async payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {criarLeituraTutor}=load('./src/livros/tutor-leitura.cjs');
+  const runtime=path.join(payload,'runtime'),id='c'.repeat(64),dir=path.join(runtime,'livros',id);
+  fs.mkdirSync(dir,{recursive:true});
+  const indice={paginas:2,secoes:[],paginasRespostas:[],blocos:[
+   {pagina:1,passo:1,texto:'Introdução em prosa.'},{pagina:2,passo:1,texto:'lim ∑ a_n ≤ ∞'},
+  ]};
+  fs.writeFileSync(path.join(dir,'indice.json'),JSON.stringify(indice));
+  fs.writeFileSync(path.join(dir,'leitura.json'),JSON.stringify({leuAte:{pagina:2,passo:1}}));
+  const ler=criarLeituraTutor({runtime});
+  assert.equal((await ler(id,{pagina:1})).formulas,undefined);
+  assert.equal((await ler(id,{pagina:2})).formulas,true);
+ }));
