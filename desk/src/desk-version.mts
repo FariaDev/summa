@@ -1,11 +1,10 @@
-// @ts-check
-'use strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {execFile,execFileSync} from 'node:child_process';
+import {createRequire} from 'node:module';
+import {promisify} from 'node:util';
 
-const fs=require('node:fs');
-const path=require('node:path');
-const {execFile,execFileSync}=require('node:child_process');
-const {promisify}=require('node:util');
-
+const require=createRequire(import.meta.url);
 const execFileAsync=promisify(execFile);
 
 /* Rótulo de versão do Sobre: versão do app (ou do package.json) e, num clone,
@@ -18,15 +17,15 @@ const execFileAsync=promisify(execFile);
  * @returns {{label:()=>string, prime:()=>Promise<string>}} rótulo memorizado, como "0.5.0 ca681f7-dirty"
  * @example const {label,prime}=createDeskVersionLabel({app,deskDir}); await prime(); label();
  */
-function createDeskVersionLabel({app,deskDir}){
- let deskVersionMemo=null,priming=null;
+export function createDeskVersionLabel({app,deskDir}:{app:{getVersion:()=>string},deskDir:string}){
+ let deskVersionMemo:string|null=null,priming:Promise<string>|null=null;
  function baseVersion(){
   let version='';
   try{version=app.getVersion()||'';}catch{/* sem versão do app: cai no package.json */}
-  if(!version){try{version=require('./package.json').version||'';}catch{/* sem versão: o rótulo fica vazio */}}
+  if(!version){try{version=(require('../package.json') as typeof import('../package.json')).version||'';}catch{/* sem versão: o rótulo fica vazio */}}
   return version;
  }
- function repoHasGit(version){try{return !!version&&fs.existsSync(path.join(deskDir,'..','.git'));}catch{return false;}}
+ function repoHasGit(version:string){try{return !!version&&fs.existsSync(path.join(deskDir,'..','.git'));}catch{return false;}}
  function label(){
   if(deskVersionMemo!=null)return deskVersionMemo;
   const version=baseVersion();
@@ -66,9 +65,7 @@ function createDeskVersionLabel({app,deskDir}){
  * @returns {string}
  * @example releaseNotesVersion('1.1.0 ca681f7-dirty', {}) // '1.1.0'
  */
-function releaseNotesVersion(label,env=process.env){
+export function releaseNotesVersion(label:string,env:NodeJS.ProcessEnv=process.env){
  if(env.DESK_TEST==='1')return String(env.LEARNING_DESK_RELEASE_VERSION||'');
  return String(label||'').split(' ')[0];
 }
-
-module.exports={createDeskVersionLabel,releaseNotesVersion};

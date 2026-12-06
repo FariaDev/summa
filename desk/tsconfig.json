@@ -1,9 +1,10 @@
 {
- "//": "#43 fase 3: tipos sem migrar para TypeScript (JSDoc + allowJs). O checkJs cobre todo o JS de `desk/` e `desk/src/` (fora `src/generated/`), e cada arquivo começa com `// @ts-check` (`tests/typecheck-list.test.mjs` trava o piso e a marca). `strictNullChecks` entra por catraca: `npm run typecheck` (`scripts/typecheck-ratchet.mjs`) tolera só os erros antigos dos arquivos em `scripts/strict-null-debt.json`, que só encolhe. Próximo degrau: `strict`.",
+ "//": "O checkJs mantém a cobertura de JS (#43) e os .mts do processo principal em src/ usam só tipos apagáveis pelo Node embutido do Electron. A catraca de strictNullChecks (scripts/typecheck-ratchet.mjs) tolera só a dívida antiga listada em scripts/strict-null-debt.json.",
  "compilerOptions": {
   "allowJs": true,
   "checkJs": true,
   "noEmit": true,
+  "erasableSyntaxOnly": true,
   "module": "nodenext",
   "moduleResolution": "nodenext",
   "target": "es2024",
@@ -25,6 +26,7 @@
   "*.mjs",
   "src/**/*.cjs",
   "src/**/*.mjs",
+  "src/**/*.mts",
   "scripts/measure-boot.mjs",
   "scripts/build-windows-installer.mjs",
   "scripts/build-linux-appimage.mjs",
