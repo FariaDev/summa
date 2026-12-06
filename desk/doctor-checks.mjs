@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {minimumNode,nodeMeetsMinimum} from './node-runtime.mjs';
 
 /* Checagens do `npm run doctor`, numa fonte só para o próprio doctor
    (`scripts/doctor.mjs`, que só imprime) e para o "Relatar um problema" (#62),
@@ -15,12 +16,8 @@ const require=createRequire(import.meta.url);
 const {readConfig,seedConfig}=require('./config.cjs');
 const {userDataDirectory}=require('./user-data.cjs');
 const {mergeCourses,courseLibrary}=require('./courses.cjs');
-const {detectTutorEngines,engineNames,defaultEngineFrom,ENGINE_NAMES}=require('./tutor-default-engine.cjs');
 const {visibleEngines}=require('./visible-engines.cjs');
 const desk=path.dirname(fileURLToPath(import.meta.url));
-/* #84: o doctor dizia "Node 20+" depois que o engines subiu; o major vem do
-   mesmo `engines.node` que o setup e o README citam. */
-const nodeFloor=Number(JSON.parse(fs.readFileSync(path.join(desk,'package.json'),'utf8')).engines.node.replace(/[^0-9.]/g,'').split('.')[0]);
 const repo=path.dirname(desk);
 
 /** @typedef {{name: string, ok: boolean, pending?: boolean, detail: string}} DoctorRow */
@@ -44,12 +41,14 @@ export function doctorContext({env=process.env,home=os.homedir(),platform=proces
 /** @param {DoctorRow[]} rows @param {NodeJS.ProcessEnv} env @param {any} config @param {string} home @param {string} runtime */
 function checkSetup(rows,env,config,home,runtime){
  const check=(name,ok,detail)=>rows.push({name,ok:!!ok,detail:String(detail??'')});
- const [nodeMajor]=process.versions.node.split('.').map(Number);
  /* Node só é exigência do setup a partir do código; o app e o MCP rodam no
     Node do Electron (#93). */
- check(`Node ${nodeFloor}+ (setup a partir do código)`,nodeMajor>=nodeFloor,process.version);
+ const supported=nodeMeetsMinimum();
+ check(`Node ${minimumNode}+ (setup a partir do código)`,supported,process.version);
  const dependenciesReady=fs.existsSync(path.join(desk,'node_modules','electron'));
  check('Dependências da Mesa',dependenciesReady,dependenciesReady?'instaladas':'rode npm ci');
+ if(!supported)return;
+ const {detectTutorEngines,engineNames,defaultEngineFrom,ENGINE_NAMES}=require('./tutor-default-engine.cjs');
  const all=detectTutorEngines({config,deskDir:desk,runtime,env,home,testMode:false});
  const shown=visibleEngines({testMode:false,env});
  const engines=Object.fromEntries(Object.entries(all).filter(([id])=>shown.includes(id)));
@@ -113,7 +112,7 @@ export function doctorChecks({env=process.env,home=os.homedir()}={}){
  * primeira abertura sai com `…` e não entra na conta (#89).
  * @param {DoctorRow[]} rows
  * @returns {string}
- * @example doctorText([{name:'Node 22+ (setup a partir do código)',ok:true,detail:'v22.19.0'}]) // '✓ Node 22+ (setup a partir do código): v22.19.0\n\nSetup learning pronto.'
+ * @example doctorText([{name:`Node ${minimumNode}+ (setup a partir do código)`,ok:true,detail:process.version}])
  */
 export function doctorText(rows){
  const lines=rows.map(row=>`${row.ok?'✓':row.pending?'…':'✗'} ${row.name}: ${row.detail}`);

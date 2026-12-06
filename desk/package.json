@@ -44,7 +44,7 @@
   "keywords": [],
   "type": "commonjs",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

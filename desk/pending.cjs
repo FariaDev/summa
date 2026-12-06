@@ -50,7 +50,7 @@ const NOTEBOOK_PNG = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
 const NIL = {$: 'Nil'};
 
 const fileOf = (runtime) => path.join(runtime, FILENAME);
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 const coreList = (items) => items.reduceRight((tail, head) => ({$: 'Con', head, tail}), NIL);
 const coreArray = (node) => {
   const out = [];

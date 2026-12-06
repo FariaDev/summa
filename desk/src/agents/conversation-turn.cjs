@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {invalidValue} = require('../error-detail.mjs');
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {validateNativeTurns, patchNativeTurns} = require('./native-turns.cjs');
 const history = require('./history.cjs');
 

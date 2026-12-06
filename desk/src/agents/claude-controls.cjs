@@ -68,7 +68,7 @@ const SWITCH_REASONS = Object.freeze({
   PERMISSION: 'permission_pending',
 });
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 function safeText(value, max) {
   return typeof value === 'string' && value.length > 0 && value.length <= max ? value : null;

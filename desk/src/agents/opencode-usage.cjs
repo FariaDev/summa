@@ -20,7 +20,7 @@
  * elegíveis; uma `compaction`/`completed` antes dela desqualifica tudo o que
  * é mais velho (o trecho pós-compactação ainda não tem medição). */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 /* `tokens` do fio: {input, output, reasoning, cache:{read, write}}. Só vale com
  * os cinco números; campo ausente ou torto = sem medição (nunca NaN). */

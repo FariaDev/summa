@@ -68,7 +68,7 @@ const {
   validateDelivery, writeJsonAtomic: writeDescriptorAtomic, writeTurnMetadata,
   turnMetadataPatch, turnMetadataExists, clearTurnMetadata, pendingMessagesForRecovery, pendingMessagesOf,
 } = require('./conversation-turn.cjs');
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {MAX_PATH, MAX_HANDOFF_BYTES, HANDOFF_KINDS, ORIGIN_ENGINES, validateOrigin, validateHandoff, validateHandoffOptions, sameValue} = require('./conversation-handoff.cjs');
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value));
 const isUuid = (value) => typeof value === 'string' && UUID_RE.test(value);

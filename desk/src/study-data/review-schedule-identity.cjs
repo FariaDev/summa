@@ -2,7 +2,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {wholeNat} = require('../bend-nat.mjs');
 
 const ID_LENGTH = 16;

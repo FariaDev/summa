@@ -39,7 +39,7 @@ class RestoreError extends Error {
     this.code = code;
   }
 }
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const posix = (rel) => String(rel).split(path.sep).join('/');
 /* Hash e tamanho de um arquivo em streaming: PDF de 200 MB não vira Buffer. */
 function hashFile(abs) {

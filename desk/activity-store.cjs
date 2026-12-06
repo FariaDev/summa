@@ -67,7 +67,7 @@ class ActivityStoreError extends Error {
 
 const utf8 = (value) => Buffer.byteLength(String(value), 'utf8');
 
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 
 /* O campo vai com o nome do contrato da ferramenta (`title`, `html`): o tutor
    corrige o pedido pelo nome que mandou (#43 fase 3). */

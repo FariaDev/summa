@@ -13,7 +13,7 @@ const reviewCore = require('./src/generated/review.core.js').default;
 const {normalizeOne} = require('./review.cjs');
 const {message} = require('./src/i18n.mjs');
 const {describeReceived} = require('./src/error-detail.mjs');
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 
 const DEFAULT_TIMEOUT_MS = 120000;
 const RENDERER_STATUSES = new Set(['approved', 'edited', 'discarded', 'busy']);

@@ -71,7 +71,7 @@ function core() {
   return coreCache;
 }
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {toNat, wholeNat} = require('../bend-nat.mjs');
 const kindCore = require('../generated/errorkind.core.js').default;
 const kindOf = (tag) => kindCore.kindFromTag(typeof tag === 'string' ? tag : '');

@@ -47,7 +47,7 @@ class ReviewStoreFullError extends Error {
 }
 
 const fileOf = (runtime) => path.join(runtime, FILENAME);
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 const coreList = (items) => items.reduceRight((tail, head) => ({$: 'Con', head, tail}), NIL);
 const coreArray = (node) => {
   const out = [];

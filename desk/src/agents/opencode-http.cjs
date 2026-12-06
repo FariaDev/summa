@@ -29,7 +29,7 @@ const REFUSAL_STATUSES = new Set([400, 401, 404, 409]);
  * @typedef {{abort: () => void, closed: Promise<void>}} EventStream
  */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 /**
  * Lê um bloco SSE do servidor. Devolve null para heartbeat, lixo ou bloco sem tipo.

@@ -19,7 +19,7 @@ const {imageBlocksOf} = require('../pdf/marked-pages.mjs');
    mostra no máximo 6000 caracteres e o descritor já é limitado por mensagem. */
 const MAX_LOCAL_TOOL_RESULT_CHARS = 6000;
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {modelFields} = require('./history.cjs');
 
 /**

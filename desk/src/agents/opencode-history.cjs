@@ -5,7 +5,7 @@
  * A rota real devolve `{data, cursor}`. O assistente traz `content`,
  * o usuário traz `text`. `parts` fica como fallback do contrato antigo. */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {modelFields} = require('./history.cjs');
 
 /**

@@ -65,7 +65,7 @@ Se FUSE não estiver disponível, abra com
 
 ## Requisitos
 
-- Node **22+** só para instalar a partir do código (`npm ci`, `npm run setup`, `npm start`). O app e o servidor MCP do tutor rodam no Node embutido do Electron, então estudar não depende do Node do sistema.
+- Node **22.18.0+** para instalar a partir do código (`npm ci`, `npm run setup`, `npm start`) ou rodar scripts como o CLI de backup. O app e o servidor MCP do tutor rodam no Node embutido do Electron, então estudar não depende do Node do sistema.
 - **OpenCode 2.3.2** — a Summa usa a cópia que já estiver instalada ou baixa a própria na primeira abertura, com o pacote fixado. O código do Claude Code ainda aceita a faixa 2.1.296 até a série 2.1, mas ele não aparece nesta versão; sessões Pi antigas abrem só para leitura.
 - Os PDFs da matéria numa pasta qualquer.
 - macOS ou Windows. O Conferir funciona nos dois; com o Ambitus conectado, também no Linux. O resto do dia a dia foi testado à mão no macOS. No Windows, o Electron precisa do Microsoft Visual C++ Redistributable x64, e o `npm run setup` avisa com o link se ele faltar.
