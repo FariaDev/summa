@@ -254,6 +254,27 @@ test('o renderer põe a página na bandeja do tutor, sem abrir o chat lateral', 
   assert.deepEqual(toasts, []);
 });
 
+function fakeAmbitusDestinations(miniMode) {
+  const main = [], side = [];
+  const receive = createAmbitusPage({
+    ready: () => true, mini: () => miniMode, open: () => {},
+    attach: card => { side.push(card); return true; },
+    attachTutor: card => { main.push(card); return true; },
+    toast: () => assert.fail('não deveria avisar'),
+  });
+  return {receive, main, side};
+}
+
+test('propriedade: modo mini não muda a bandeja que recebe a página (#102)', async () => {
+  for (const mini of [false, true]) {
+    const {receive, main, side} = fakeAmbitusDestinations(mini);
+    const pages = [1, 2, 99].map(pagina => ({caminho: '/c/Aula.xopp', pagina, nome: 'Aula'}));
+    for (const page of pages) assert.equal(await receive(page), true);
+    assert.deepEqual(main, pages, `mini=${mini}`);
+    assert.deepEqual(side, [], `mini=${mini}`);
+  }
+});
+
 test('pedido que não é uma página não abre nada nem avisa', async () => {
   const receive = createAmbitusPage({ready: () => assert.fail('não consulta'), attachTutor: () => assert.fail('não anexa'), toast: () => assert.fail('não avisa')});
   assert.equal(await receive({caminho: '/c/a.xopp', pagina: 0}), false);

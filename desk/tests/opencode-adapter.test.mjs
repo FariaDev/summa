@@ -227,6 +227,33 @@ test('MCP que cai entre dois turnos é religado antes do próximo envio (#63)', 
   assert.ok(logs.filter((item) => /^MCP mesa conectado em \d+ ms$/.test(item.line)).length >= 2, 'o registro novo aparece no log');
 });
 
+test('propriedade: apenas estados indisponíveis do MCP exigem religar antes do envio (#63)', async t => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, mcpReplaceRecovers: true});
+  t.after(() => serve.close());
+  const {adapter, events} = createHarness(serve, {
+    mcpConfig: () => ({type: 'local', command: [process.execPath, FAKE_MCP], environment: {}, enabled: true, codemode: false}),
+  });
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  for (const [i, [status, reconnect]] of [['failed', true], ['ready', false], ['error', true], ['connected', false]].entries()) {
+    serve.state.mcpStatus = status;
+    events.length = 0;
+    const start = serve.requests.length;
+    await adapter.send({id: `u${i}`, text: `Turno ${i}`});
+    await waitFor(events, item => item.type === 'turn_end', status);
+    const requests = serve.requests.slice(start);
+    const prompt = requests.findIndex(item => item.method === 'POST' && item.url.endsWith('/prompt'));
+    const remove = requests.findIndex(item => item.method === 'DELETE' && item.url.startsWith('/api/experimental/mcp/mesa'));
+    assert.ok(prompt >= 0, status);
+    assert.equal(remove >= 0, reconnect, status);
+    if (reconnect) {
+      const register = requests.findIndex(item => item.method === 'PUT' && item.url.startsWith('/api/experimental/mcp/mesa'));
+      assert.ok(remove < register && register < prompt, status);
+      assert.equal(serve.state.mcpStatus, 'connected', status);
+    }
+  }
+});
+
 test('o título da sessão vem da interface, não do marcador cru (#93)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   t.after(() => serve.close());

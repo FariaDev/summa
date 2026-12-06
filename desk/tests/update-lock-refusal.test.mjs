@@ -45,6 +45,23 @@ test('lockedUpdateError: loga caminho e idade em segundos; o erro não leva o ca
  assert.match(logs[1][1], /sumiu\.lock com \? s$/, 'lock ilegível não derruba a recusa');
 });
 
+test('propriedade: idade e caminho do lock mudam só o diagnóstico interno (#213)', () => {
+ const runtime = tempDir('mesa-lock-ages');
+ const now = 2_000_000;
+ const logs = [];
+ const appendLog = (source, line) => logs.push([source, line]);
+ const messages = [];
+ for (const [index, [age, seconds]] of [[0, 0], [499, 0], [500, 1], [90001, 90], [1799499, 1799]].entries()) {
+  const file = path.join(runtime, `state ${index}.lock`);
+  fs.writeFileSync(file, JSON.stringify({at: now - age}));
+  const error = lockedUpdateError({lock: {file}, appendLog, now});
+  assert.deepEqual(logs.at(-1), ['update', `atualização recusada: lock ${file} com ${seconds} s`], `idade=${age} ms`);
+  assert.ok(!error.message.includes(file));
+  messages.push(error.message);
+ }
+ assert.equal(new Set(messages).size, 1);
+});
+
 test('update-apply recusado pelo lock escreve a linha no log e não cita o caminho', async () => {
  const runtime = tempDir('mesa-lock-apply');
  updater.writeCache(path.join(runtime, 'update.json'), {release: {at: Date.now(), version: '9.0.0', notes: '', url: ''}});
