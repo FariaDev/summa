@@ -46,8 +46,8 @@ async function checkDockedKeyboardFocus(page){
  await panel.waitFor({state:'hidden'});
  const secondClose=await activeId(page);
  assert.deepEqual({firstOpen,afterTab,firstClose,secondOpen,secondClose},{
-  firstOpen:'sidechat-new',afterTab:'sidechat',firstClose:'sidechat-toggle',
-  secondOpen:'sidechat-new',secondClose:'sidechat-toggle',
+  firstOpen:'sidechat-prompt',afterTab:'sidechat',firstClose:'sidechat-toggle',
+  secondOpen:'sidechat-prompt',secondClose:'sidechat-toggle',
  },'abrir o chat lateral foca o painel e fechar devolve o foco ao gatilho');
 }
 

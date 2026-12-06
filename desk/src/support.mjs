@@ -196,11 +196,13 @@ function syncSidechat(show){
 function focusOpenedSidechat(show){
  if(!show||isDetachedSidechat()){sidechatFocusFrom=null;return;}
  if(!sidechatFocusFrom)return;
- const firstAction=sidechatElement()?.querySelector('#sidechat-new:not([hidden]), #sidechat-more');
- if(!(firstAction instanceof HTMLElement))return;
+ const panel=sidechatElement();
+ const entry=panel?.querySelector('#sidechat-composer:not([hidden]) #sidechat-prompt:not(:disabled)')
+  ??panel?.querySelector('#sidechat-new:not([hidden]), #sidechat-more');
+ if(!(entry instanceof HTMLElement))return;
  const focusFrom=sidechatFocusFrom;
  sidechatFocusFrom=null;
- if(document.activeElement===focusFrom)firstAction.focus({preventScroll:true});
+ if(document.activeElement===focusFrom)entry.focus({preventScroll:true});
 }
 
 /* O chat lateral na tela inteira (#193) é o MESMO nó, não um segundo chat: com

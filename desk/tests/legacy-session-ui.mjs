@@ -67,6 +67,7 @@ await withArtifacts('legacy-session',async ctx=>{
  await page.waitForSelector('#sidechat',{state:'visible',timeout:15000});
  assert.equal(await page.locator('#sidechat-composer').isHidden(),true,'o lateral da conversa antiga não escreve');
  assert.equal(await page.locator('#sidechat-new').isHidden(),true,'o lateral da conversa antiga não cria chat novo');
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'sidechat-more','sem compositor, o lateral foca a primeira ação visível');
  await page.locator('#sidechat-toggle').click();
  await page.waitForSelector('#sidechat',{state:'hidden',timeout:15000});
 
