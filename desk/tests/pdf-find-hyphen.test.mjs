@@ -43,3 +43,11 @@ test('PDF Find reconhece hífens Unicode no fim da linha e preserva o caractere 
   }
  }
 });
+
+test('PDF Find inclui o hífen no destaque quando o PDF.js o separa em outro item',()=>{
+ const textContent={items:[{str:'be robust'},{str:'-',hasEOL:true},{str:'ness here'}]};
+ assert.equal(count(textContent,'robustness'),1);
+ assert.deepEqual(marksFor(textContent,'robustness'),[['robust','0'],['-','0'],['ness','0']]);
+ assert.equal(count(textContent,'robust-ness'),1);
+ assert.equal(count({items:[{str:'be robust '},...textContent.items.slice(1)]},'robustness'),0);
+});

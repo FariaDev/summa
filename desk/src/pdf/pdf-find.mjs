@@ -12,19 +12,23 @@ const foldPdfText=text=>foldSearch(String(text??'').normalize('NFC'));
 const graphemes=new Intl.Segmenter();
 const lineHyphen='[-\u2010\u00ad]';
 const hyphenAtEnd=new RegExp('\\p{L}\\p{M}*'+lineHyphen+'$','u');
+const hyphenOnly=new RegExp('^'+lineHyphen+'$','u');
 const queryBoundary=new RegExp('(?:\\p{L}\\p{M}*|'+lineHyphen+')(?=\\p{L})','gu');
 function pageSearchIndex(content){
  const items=content.items.filter(item=>typeof item.str==='string');
  const folded=items.map(item=>foldPdfText(item.str)),separators=items.slice(1).map(()=>' ');
  for(let i=0;i<items.length-1;i++){
-  if(!hyphenAtEnd.test(folded[i]))continue;
+  const atEnd=hyphenAtEnd.test(folded[i]);
+  const separate=i>0&&hyphenOnly.test(folded[i])&&!items[i-1].hasEOL&&/\p{L}\p{M}*$/u.test(folded[i-1]);
+  if(!atEnd&&!separate)continue;
   let next=i+1,breaks=Number(!!items[i].hasEOL);
   while(items[next]?.str===''){
    breaks+=Number(!!items[next].hasEOL);
    next++;
   }
+  if(breaks!==1||!/^\p{L}/u.test(folded[next]??''))continue;
   // Cada separador mantém o mesmo comprimento para os offsets do destaque.
-  if(breaks===1&&/^\p{L}/u.test(folded[next]??''))separators.fill('\n',i,next);
+  separators.fill('\n',separate?i-1:i,next);
  }
  const text=folded.map((part,i)=>part+(separators[i]??'')).join('');
  return{items,folded,text};
@@ -32,7 +36,7 @@ function pageSearchIndex(content){
 export const indexedPageText=content=>pageSearchIndex(content).text;
 export const findTermFor=query=>foldPdfText(query).trim().replace(/\s+/g,' ');
 export function findPattern(term){
- const wrapped=lineHyphen+'\\n+';
+ const wrapped='\\n?'+lineHyphen+'\\n+';
  const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')
   .replace(queryBoundary,part=>/^\p{L}/u.test(part)?part+'(?:'+wrapped+')?':'(?:'+wrapped+'|'+part+')');
  return new RegExp(pattern,'g');
