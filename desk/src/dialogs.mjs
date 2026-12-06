@@ -93,7 +93,9 @@ export function relabelCourseRows() {
 export function appendCourseRow() {
   const box = $('#cfg-courses');
   if (!box) return;
-  box.append(build(dialogsCore.courseRow(dialogsCore.emptyCourse()), dialogsHandlers));
+  const row = build(dialogsCore.courseRow(dialogsCore.emptyCourse()), dialogsHandlers);
+  box.append(row);
+  return row;
 }
 
 /* ---------- help-dialog / about-dialog (main.mjs) ---------- */

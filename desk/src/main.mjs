@@ -46,7 +46,7 @@ import {localizeFreeCourse} from './study/free-names.mjs';
 import {initTutorHeader,closeTutorPops,syncTutorMenus} from './tutor/tutor-header.mjs';
 import {initPhonePhoto,closePhonePop} from './phone/phone-photo.mjs';
 import {initChatFull,setChatFull} from './chat/chat-full.mjs';import {initMiniMode,isMiniMode,toggleMiniMode} from './mini-mode.mjs';import {attachTutorNotebook,setTutorNotebookThumb} from './tutor/tutor-notebooks.mjs';
-import {appendCourseRow,relabelCourseRows,clearEndDay,renderAboutLead,renderCourseRows,renderEndDay,renderHelpVersion} from './dialogs.mjs';
+import {relabelCourseRows,clearEndDay,renderAboutLead,renderCourseRows,renderEndDay,renderHelpVersion} from './dialogs.mjs';
 import {initToolNotices,noticesOpened} from './tool-notices.mjs';
 import * as slash from './composer/slash.mjs';
 import * as mentions from './composer/mentions.mjs';
@@ -456,7 +456,6 @@ const pickExecutableInto=(kind,id)=>async()=>{const file=await window.desk.pickE
 $('#cfg-xournal-browse').onclick=pickExecutableInto('xournal','#cfg-xournal');
 $('#cfg-claude-browse').onclick=pickExecutableInto('claude','#cfg-claude');
 for(const id of ['#cfg-claude','#cfg-xournal'])$(`${id}-clear`).onclick=()=>{$(id).value='';syncSettingsFooter();};
-$('#cfg-add-course').onclick=()=>appendCourseRow();
 /* Cor de acento e tema (#9): valem na hora e ficam lembrados,
    sem esperar o Salvar (nem somem ao cancelar) — estado de interface. */
 initAppearanceSettings();
