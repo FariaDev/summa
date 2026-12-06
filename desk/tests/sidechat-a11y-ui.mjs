@@ -26,6 +26,7 @@ async function checkDockedKeyboardFocus(page){
  const toggle=page.locator('#sidechat-toggle');
  const panel=page.locator('#sidechat');
  const close=page.locator('#sidechat-close');
+ const prompt=page.locator('#sidechat-prompt');
  assert.equal(await panel.count(),0,'o chat lateral ainda não foi montado');
  await toggle.focus();
  await page.keyboard.press('Enter');
@@ -33,21 +34,29 @@ async function checkDockedKeyboardFocus(page){
  const firstOpen=await activeId(page);
  await page.keyboard.press('Tab');
  const afterTab=await page.evaluate(()=>document.activeElement?.closest('#sidechat')?.id||'');
+ const draft='rascunho para não enviar ao abrir';
+ await prompt.fill(draft);
+ await page.waitForFunction(()=>!document.querySelector('#sidechat-send').disabled);
  await close.focus();
  await page.keyboard.press('Enter');
  await panel.waitFor({state:'hidden'});
  const firstClose=await activeId(page);
  await toggle.focus();
- await page.keyboard.press('Enter');
- await panel.waitFor({state:'visible'});
- const secondOpen=await activeId(page);
+ await page.keyboard.down('Enter');
+ try{
+  await panel.waitFor({state:'visible'});
+  assert.equal(await activeId(page),'sidechat-prompt','reabrir o painel montado foca o compositor');
+  await page.keyboard.down('Enter');
+ }finally{await page.keyboard.up('Enter');}
+ const afterRepeat=await prompt.inputValue();
+ const sent=await page.locator('#sidechat-messages .sidechat-msg.user').count();
  await close.focus();
  await page.keyboard.press('Enter');
  await panel.waitFor({state:'hidden'});
  const secondClose=await activeId(page);
- assert.deepEqual({firstOpen,afterTab,firstClose,secondOpen,secondClose},{
+ assert.deepEqual({firstOpen,afterTab,firstClose,afterRepeat,sent,secondClose},{
   firstOpen:'sidechat-prompt',afterTab:'sidechat',firstClose:'sidechat-toggle',
-  secondOpen:'sidechat-prompt',secondClose:'sidechat-toggle',
+  afterRepeat:draft,sent:0,secondClose:'sidechat-toggle',
  },'abrir o chat lateral foca o painel e fechar devolve o foco ao gatilho');
 }
 
