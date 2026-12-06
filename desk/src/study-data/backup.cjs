@@ -48,7 +48,7 @@ const {assertRuntimeAtRest, backupNow, latestActivity, list, prune, readStatus, 
 const {buildSources} = require('./backup-capture.cjs');
 const {readAutoState, runAutoBackup, shouldAutoBackup, writeAutoState} = require('./backup-schedule.cjs');
 const {readConfig, readConfigFile, resolveSettings, writeConfig, writeConfigFile} = require('./backup-config.cjs');
-const {sourcePathFlavor} = require('./source-path.cjs');
+const {sourcePathFlavor} = require('./source-path.mts');
 
 /* ---------- restauração (prévia → staging → aplicar/rollback) ---------- */
 
