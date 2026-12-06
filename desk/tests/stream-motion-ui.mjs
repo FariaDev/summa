@@ -9,6 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,resizeWindow,setTheme,tinyPdf,FAKE_OPENCODE,fakeEngineLauncher} from './helpers.mjs';
 import {nextFrames} from './waits.mjs';
+import {traceTestEnd,traceTestTeardown} from './teardown-trace.mjs';
+
+traceTestTeardown();
 
 const SHORT_ENOUGH = 2.5;
 
@@ -95,3 +98,4 @@ await withArtifacts('motion-dots', async (ctx) => {
   await setTheme(page, 'light');
   console.log('MOTION DOTS UI PASSED: pontos curtos no laço do token, zero no reduce.');
 });
+traceTestEnd();

@@ -17,6 +17,7 @@ import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import {traceAppExit} from './teardown-trace.mjs';
 
 const require=createRequire(import.meta.url);
 const {readEntry,readProcessInfo,isAnnotatedServe,killGroup}=require('../src/agents/opencode-orphans.cjs');
@@ -183,6 +184,7 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
     sobrevive ao main segura a ponta de escrita: soltar só 0–2 deixava o
     processo de teste vivo para sempre (#165, rodada 43364514387). */
  if(ok)for(const stream of proc?.stdio||[])try{stream?.destroy?.();}catch{/* já fechado */}
+ if(ok)traceAppExit(proc);
  await killLedgerServer(runtime);
  if(ok||!pid){if(trace)try{fs.rmSync(trace,{force:true});}catch{}return;}
  killTree(pid);

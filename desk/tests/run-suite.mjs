@@ -11,13 +11,30 @@
    dele, `proc-tree.mjs`, mata o que ele subiu e sai) e, 5 s depois, SIGKILL nele
    e em toda a árvore vista. Ao sair, o que o teste deixou vivo morre com
    SIGKILL e o resumo diz quem foi. */
-import {spawn} from 'node:child_process';
+import {execFileSync,spawn} from 'node:child_process';
 import path from 'node:path';
 import {descendants,killRows,killTree} from './proc-tree.mjs';
 import {appendTimingRow,slowest,SUITE_TIMES_FILE,LAUNCH_TIMES_FILE} from './suite-tempos.mjs';
 import {ensureElectronBinary} from '../scripts/electron-binary.mjs';
 
 export const SKIPPED=77;
+
+function traceWindowsTree(file,pid,output){
+ if(process.platform!=='win32'||!['livros-texto-ui.mjs','stream-motion-ui.mjs'].includes(file))return '';
+ const known=[pid,...Array.from(output.matchAll(/\[teardown\] app exit and pipe cleanup \{"pid":(\d+)/g),m=>Number(m[1]))];
+ try{
+  const tree=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',`
+   $seen = @(${known.join(',')})
+   $rows = Get-CimInstance Win32_Process
+   do {
+    $next = @($rows | Where-Object { $_.ParentProcessId -in $seen -and $_.ProcessId -notin $seen })
+    $seen += @($next | ForEach-Object ProcessId)
+   } while ($next.Count)
+   $rows | Where-Object { $_.ProcessId -in $seen } | Select-Object Name,ProcessId,ParentProcessId | ConvertTo-Json -Compress
+  `],{encoding:'utf8',timeout:10000,killSignal:'SIGKILL'});
+  return `\n[teardown] process tree before watchdog: ${tree.trim()}\n`;
+ }catch(error){return `\n[teardown] could not read process tree: ${error.code}\n`;}
+}
 
 export function parseArgs(argv,{jobs=2}={}){
  const args=[...argv];
@@ -52,6 +69,7 @@ export function runFile(dir,file,{block='',timeout=600000,grace=5000,env={}}={})
   let force=null;
   const timer=setTimeout(()=>{
    timedOut=true;look();
+   text+=traceWindowsTree(file,child.pid,text);
    child.kill('SIGTERM');
    force=setTimeout(()=>{look();killTree(child.pid);child.kill('SIGKILL');},grace);
   },timeout);

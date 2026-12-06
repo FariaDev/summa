@@ -6,6 +6,9 @@ import {expect} from '@playwright/test';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,setTheme} from './helpers.mjs';
+import {traceTestEnd,traceTestTeardown} from './teardown-trace.mjs';
+
+traceTestTeardown();
 
 /* Modo texto do leitor (protótipo da rodada 4): a mesma página vira texto em
    STIX, com a cortina por passo, o zoom como tamanho da letra, figura como
@@ -94,3 +97,4 @@ await withArtifacts('livros-texto',async ctx=>{
  await expect.poll(()=>lido().texto).toBe(false);
 });
 console.log('livros-texto: PASS — texto em STIX, cortina, zoom como letra, tema e retomada');
+traceTestEnd();
