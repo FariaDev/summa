@@ -193,7 +193,7 @@ test('lista explícita do modo zip: o código entra (tests incluído), o resto f
     'desk/tests/updateflow.test.mjs', 'desk/tests/zipkit.mjs',
     'core/dialogsview.bend', 'core/laws/dialogsview.bend', 'geogebra/x.html',
     'visual-check/windows.swift', '.githooks/pre-push', 'README.md', 'AGENTS.md', 'LICENSE', '.gitignore',
-    'docs/agents/mapa.md', 'docs/agents/customizar.md',
+    'docs/agents/release.md', 'docs/agents/customizar.md',
   ];
   const nao = [
     'desk/design-desktop.png', 'desk/debug2-layout.png', 'desk/atual.log',

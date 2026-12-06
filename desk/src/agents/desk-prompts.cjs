@@ -4,8 +4,7 @@
 /* Instruções de sistema que a Mesa manda aos motores — UM lugar só.
    O texto de cada ferramenta mora no guia dela (`guide.mjs` da extensão);
    aqui fica o que vai no prompt de sistema e a ordem em que as partes entram.
-   `scripts/measure-prompts.mjs` monta o pedido com estas funções e mede, e
-   `scripts/prompts-leitura.mjs` gera o texto final para leitura.
+   `scripts/measure-prompts.mjs` monta o pedido com estas funções e mede.
 
    Forma (R1–R3 da auditoria do #40): o resultado esperado primeiro e o como
    com o modelo; fixo só o que não pode variar, cada regra uma vez e com o

@@ -32,11 +32,11 @@ npm run ui                             # testes de janela; `npm run ui -- compos
 4. IPC: `desk/preload.cjs` e os handlers `ipcMain`.
 5. Testes: `desk/tests/`, cobrindo o núcleo e o aplicador.
 
-Antes de mexer numa feature, procure a linha dela com `rg -n "termo" docs/agents/mapa.md`.
+Antes de mexer numa feature, ache os arquivos dela com `rg -l "termo" core desk` (o nome do núcleo repete no artefato, no aplicador e nos testes).
 
 ## Código
 
-- Arquivo novo abaixo de 500 linhas. Função de 4 a 20 linhas, com early return e no máximo 2 níveis de indentação, como **meta** para código novo e reescrito, não como lei: não quebre função coesa só para bater o número.
+- Função de 4 a 20 linhas, com early return e no máximo 2 níveis de indentação, como **meta** para código novo e reescrito, não como lei: não quebre função coesa só para bater o número. O teto de linhas por arquivo é do `desk/tests/file-size.test.mjs`.
 - Uma responsabilidade por módulo.
 - Nomes específicos, fáceis de achar com `rg`: nada de `data`, `handler`, `manager`, `utils`.
 - Sem duplicação: o que os dois motores dividem sai de uma fonte só (como os `guide.mjs`).
@@ -45,7 +45,7 @@ Antes de mexer numa feature, procure a linha dela com `rg -n "termo" docs/agents
 - Função pública ganha JSDoc com tipos, intenção e um exemplo.
 - Função nova ganha teste; toda correção ganha teste de regressão.
 - I/O externo nos testes entra por fakes com nome (como `fake-opencode.mjs`), não por stubs inline.
-- Dependência entra por parâmetro ou acessor (o padrão dos `*-host.cjs`); biblioteca de terceiros fica atrás de uma casca da Mesa.
+- Dependência entra por parâmetro ou acessor (o padrão dos `*-host.cjs`); biblioteca de terceiros fica atrás de uma casca da Mesa. Host criado antes de outro recebe a função dele por wrapper, nunca por valor (TDZ); o main entrega o estado vivo aos hosts pelo objeto `live`.
 - Não rode formatador no repositório inteiro: apagaria o `git blame` e colidiria com os tickets abertos. Mantenha o estilo do arquivo.
 
 ## Interface
@@ -54,13 +54,11 @@ Antes de mexer numa feature, procure a linha dela com `rg -n "termo" docs/agents
 
 ## Mais detalhe (leia só quando o trabalho pedir)
 
-- [`docs/agents/mapa.md`](docs/agents/mapa.md): mapa de features (núcleo → artefato → aplicador → IPC → testes) e a nota sobre o bilhete Conversa → Mesa aposentado.
 - [`docs/agents/release.md`](docs/agents/release.md): publicar versão e comportamento do updater.
 - [`docs/agents/customizar.md`](docs/agents/customizar.md): `config.json`, schema `desk` e exemplos de pedido.
 - [`docs/agents/portoes.md`](docs/agents/portoes.md): cache do portão, hunts, ui e capturas.
 - Fluxo de estudo: [`desk/README.md`](desk/README.md). Conferir Xournal++: [`visual-check/README.md`](visual-check/README.md).
 - Contexto de usuário novo: [`README.md`](README.md), [`desk/SETUP.md`](desk/SETUP.md) e [`desk/config.example.json`](desk/config.example.json).
-- Arquivos datados em `docs/` (`STATUS-*`, `PLANO-*`, `REVIEW-*`, `RESILIENCE-*`, `RELEASE-0.5.0.md`, `PI-*`, `RESEARCH.md`, `DECISIONS.md`) e tudo em `docs/reviews/` são histórico: não descrevem o estado atual. A porta de entrada é [`docs/START-HERE.md`](docs/START-HERE.md).
 
 ## Agent skills
 

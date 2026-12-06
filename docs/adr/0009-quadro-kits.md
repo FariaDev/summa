@@ -5,8 +5,7 @@ Status: proposta.
 ## Contexto
 
 A aba Livre vai ganhar o Quadro: peças interativas (roteiro de código, desenho
-narrado, cena) que o aluno pausa em qualquer ponto para perguntar ao tutor
-([estudo](../design/221-quadro.md)). Quem escreve as peças são modelos diferentes,
+narrado, cena) que o aluno pausa em qualquer ponto para perguntar ao tutor. Quem escreve as peças são modelos diferentes,
 nos dois motores. Com HTML livre (`criar_atividade`, #42), cada modelo inventa
 o próprio layout, ritmo, cor e transporte; a peça muda de cara conforme o
 modelo e o "Perguntar aqui" não tem um ponto exato para mandar.
