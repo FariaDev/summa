@@ -36,6 +36,7 @@ Antes de mexer numa feature, ache os arquivos dela com `rg -l "termo" core desk`
 
 ## Código
 
+- **TypeScript em `desk/`:** módulo novo de Node/script nasce em `.mts` em `desk/src/` ou `desk/scripts/` (`js-ratchet.test.mjs`); converta legado só ao reescrever por outro motivo. Renderer (`desk/src/**/*.mjs`) segue `.mjs` com `// @ts-check` e zero `strictNullChecks` novos.
 - Função de 4 a 20 linhas, com early return e no máximo 2 níveis de indentação, como **meta** para código novo e reescrito, não como lei: não quebre função coesa só para bater o número. O teto de linhas por arquivo é do `desk/tests/file-size.test.mjs`.
 - Uma responsabilidade por módulo.
 - Nomes específicos, fáceis de achar com `rg`: nada de `data`, `handler`, `manager`, `utils`.
