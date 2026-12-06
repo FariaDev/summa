@@ -289,6 +289,15 @@ export function studySnapshot(){return {title:$('#exercise-title').value.trim(),
 /* Páginas abertas (caminho + página) para o registro do Encerrar: os PDFs da
    mesa na ordem dos painéis — a forma e o teto saem do núcleo (`core/resume.bend`). */
 export function pageRefs(){return S.panels.filter(p=>p.path).map(p=>({path:p.path,page:p.page}));}
+/** Primeira página visível na ordem dos leitores.
+ * @returns {{path: string, page: number} | null}
+ * @example const ref = visiblePageRef();
+ */
+export function visiblePageRef(){
+ const panels=/** @type {{path: string | null, page: number, minimized: boolean, el: HTMLElement}[]} */ (S.panels);
+ const panel=panels.find(p=>p.path&&!p.minimized&&p.el.checkVisibility({visibilityProperty:true}));
+ return panel?.path?{path:panel.path,page:panel.page}:null;
+}
 export function layoutSnapshot(){return {draft:composerText(),study:studySnapshot(),pdfs:pdfSnapshot(),pdfRotations:pdfRotationsSnapshot(),materialFolders:materialFoldersSnapshot(),pdfSplit:pdfSplitValue(),referenceVisible:S.refVisible,chatWidth:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat')),calcHeight:calcHeightPx(),theme:S.currentTheme,accent:S.currentAccent,readingSize:S.readingSize,readingWidth:S.readingWidth,codeSize:S.codeSize,pdfDark:S.pdfDark,a11y:S.a11y,composerPins:S.composerPins,composerAlong:S.composerAlong,composerHeight:Math.round(composerField()?.getBoundingClientRect().height??0),viewLayout:captureViewLayout(),modelRecents:modelRecentsSnapshot(),modelFavorites:modelFavoritesSnapshot(),modelDefault:modelDefaultSnapshot(),modelLast:modelLastSnapshot(),releaseNotesSeen:releaseNotesSeen(),studyPlan:studyPlanSnapshot()};}
 /* A seta de Enviar só acende quando há o que enviar: texto (sem só espaços),
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
