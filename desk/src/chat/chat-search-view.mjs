@@ -108,6 +108,7 @@ function ensureBar(){
   bar=root;
   input.addEventListener('input',()=>{current=-1;result=null;countEl.hidden=true;clearHighlight();schedulePreview();});
   input.addEventListener('keydown',event=>{
+    if(event.isComposing)return;
     if(event.key==='Enter'){event.preventDefault();navigate(event.shiftKey?-1:1);return;}
     if(event.key==='ArrowDown'){event.preventDefault();navigate(1);return;}
     if(event.key==='ArrowUp'){event.preventDefault();navigate(-1);return;}

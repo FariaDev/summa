@@ -79,6 +79,31 @@ await withArtifacts('chat-search', async (ctx) => {
   await page.keyboard.press('Enter');
   await pollUntil(() => page.locator('#chat-find .chat-find-count').textContent(), (text) => text === `1 de ${total}`, {what: 'a primeira ocorrência (volta circular)'});
 
+  const input = page.locator('#chat-find-input');
+  const count = page.locator('#chat-find .chat-find-count');
+  const hasHighlight = () => page.evaluate(() => CSS.highlights.has('mesa-chat-find'));
+  const composition = 'definição';
+  await input.fill('');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', {text: composition, selectionStart: composition.length, selectionEnd: composition.length});
+  await pollUntil(() => count.textContent(), (text) => text === '0 de 150', {what: 'a prévia sem ocorrência selecionada'});
+  for (const key of ['Enter', 'ArrowDown', 'ArrowUp']) {
+    await input.evaluate((el) => el.addEventListener('keydown', (event) => {
+      el.dataset.lastKeydown = JSON.stringify([event.key, event.isTrusted, event.isComposing, event.defaultPrevented]);
+    }, {once: true}));
+    await page.keyboard.press(key);
+    assert.equal(await input.getAttribute('data-last-keydown'), JSON.stringify([key, true, true, false]), `${key} em composição não é cancelado`);
+    assert.equal(await count.textContent(), '0 de 150', `${key} em composição não navega`);
+    assert.equal(await hasHighlight(), false, `${key} em composição não destaca`);
+  }
+  await cdp.send('Input.insertText', {text: composition});
+  assert.equal(await input.inputValue(), composition);
+  for (const [key, position] of [['Enter', 1], ['ArrowDown', 2], ['ArrowUp', 1]]) {
+    await page.keyboard.press(key);
+    assert.equal(await count.textContent(), `${position} de 150`, `${key} fora da composição navega`);
+    assert.equal(await hasHighlight(), true, `${key} fora da composição destaca`);
+  }
+
   /* Esc fecha e devolve o foco ao composer. */
   await page.keyboard.press('Escape');
   await page.locator('#chat-find').waitFor({state: 'hidden', timeout: 5000});
