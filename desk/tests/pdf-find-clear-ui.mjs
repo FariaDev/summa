@@ -53,6 +53,21 @@ await withArtifacts('pdf-find-clear',async ctx=>{
 
  await input.fill('');
  await expectCleared('emptying Find removes the old results without submitting');
+
+ const form=panel.locator('.pdf-find');
+ const toggle=panel.locator('.find-toggle');
+ const closeWithEscape=()=>input.press('Escape');
+ const closeWithToggle=()=>toggle.click();
+ for(const close of [closeWithEscape,closeWithToggle]){
+  await input.fill('integr');
+  await input.press('Enter');
+  await panel.locator('.pdf-hl.current').waitFor();
+  await close();
+  await form.waitFor({state:'hidden'});
+  assert.equal(await highlights.count(),0,`${close.name} removes the Find highlights`);
+  assert.equal(await count.isHidden(),true);
+  if(close===closeWithEscape)await toggle.click();
+ }
 });
 console.log('pdf-find-clear-ui: PASS — nonempty edit, empty field and repeat-submit cycling');
 
