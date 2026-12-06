@@ -24,6 +24,18 @@ const button = (cls, text, action) => {
  return el;
 };
 
+/** @param {string} text */
+const foldNoteSearch = text => text.normalize('NFD').toLocaleLowerCase().replace(/[\u0300-\u036f]/g, '');
+
+/** Filtra as notas pelo título. @template {{title:string}} Note
+ * @param {Note[]} entries @param {string} search
+ * @example filterNotebookNotes([{title:'Funções'}], 'funções')
+ */
+export function filterNotebookNotes(entries, search) {
+ const query = foldNoteSearch(search).trim();
+ return entries.filter(row => foldNoteSearch(row.title).includes(query));
+}
+
 /** Cria a vista de notas e mantém as leituras ligadas à abertura e à matéria correntes.
  * @param {{course:()=>string, api:any, ask:(text:string)=>void, review:(note:any)=>void, error:(text:string)=>void}} deps
  * @example const notebook = createNotebookNotes(deps); notebook.open();
@@ -101,8 +113,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  }
 
  function paintRows() {
-  const query = search.value.trim().toLocaleLowerCase();
-  const result = entries.filter(row => row.title.toLocaleLowerCase().includes(query));
+  const result = filterNotebookNotes(entries, search.value);
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - (start.getDay() + 6) % 7);

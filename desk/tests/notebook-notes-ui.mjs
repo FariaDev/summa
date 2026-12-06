@@ -70,8 +70,14 @@ await withArtifacts('notebook-notes',async ctx=>{
  await review.click();
  await page.locator('#review-view').waitFor();
  fs.writeFileSync(path.join(dir,'Manual.md'),`Added without restarting the Mesa. [Guide](${noteLink}).`);
+ fs.writeFileSync(path.join(dir,'Funções.md'),'A function assigns each input exactly one output.');
  await notes.click();
  await noteRows.filter({hasText:'Manual'}).waitFor();
+ for(const query of ['funcoes','funções','funções'.normalize('NFD')]){
+  await search.fill(query);
+  assert.deepEqual(await noteRows.locator('.notebook-note-label').allTextContents(),['Funções'],JSON.stringify(query));
+ }
+ await search.fill('');
  await noteRows.filter({hasText:'Manual'}).click();
  const guide=page.locator(`.notebook-note-markdown a[href="${noteLink}"]`);
  await guide.waitFor();
