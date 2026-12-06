@@ -277,6 +277,8 @@ try {
     await page.locator('.palette-input').fill('anotacoes');
     await page.waitForFunction(() => [...document.querySelectorAll('#command-palette .palette-item .label')].some((el) => el.textContent.includes('Anotações')));
     assert.ok(await page.locator('#command-palette .palette-item mark').count() > 0, 'o trecho casado fica marcado');
+    const notesLabel = page.locator('#command-palette .palette-item .label').filter({hasText: /^Anotações$/});
+    assert.deepEqual(await notesLabel.locator('mark').allTextContents(), ['Anotações']);
     await page.locator('.palette-input').evaluate(input=>input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,isComposing:true})));
     assert.equal(await page.locator('#command-palette').isVisible(),true,'Enter de composição não executa a ação');
     assert.equal(await page.locator('#study-notes-dialog[open]').count(),0,'nenhum diálogo da ação abre durante composição');
