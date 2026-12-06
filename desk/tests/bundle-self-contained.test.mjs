@@ -94,3 +94,14 @@ test('o chat lateral do payload resolve o fundo da janela solta sem compilador',
   assert.equal(sidechatChildWindowOptions('light').backgroundColor,'#f7f7f7');
  });
 });
+
+test('o payload carrega a config de boot a partir do TypeScript sem compilador',()=>{
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {loadBootConfig}=load('./src/desk-boot-config.mts');
+  const configFile=path.join(payload,'config.json'),savedVault=path.join(payload,'cofre-salvo'),vault=path.join(payload,'cofre-do-ambiente');
+  load('./config.cjs').writeConfig(configFile,{vaultPath:savedVault});
+  assert.equal(loadBootConfig({configFile,env:{LEARNING_VAULT:vault},persist:false}).vaultPath,vault);
+  assert.equal(load('./config.cjs').readConfig(configFile).vaultPath,savedVault);
+ });
+});

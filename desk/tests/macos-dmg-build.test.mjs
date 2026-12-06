@@ -53,7 +53,7 @@ test('DMG leva app independente, identidade, auxiliares e manifesto', {skip:proc
  const manifest=JSON.parse(fs.readFileSync(path.join(payload,'.update-manifest.json'),'utf8'));
  assert.equal(manifest.version,'9.9.9');
  assert.ok(manifest.files.includes('release-install.json'));
- const {loadBootConfig}=require(path.join(payload,'desk-boot-config.cjs'));
+ const {loadBootConfig}=require(path.join(payload,'src','desk-boot-config.mts'));
  const configDir=tempDir('summa-dmg-config-'),clone=tempDir('summa-dmg-clone-');
  const runtime=path.join(clone,'desk/.runtime');
  fs.mkdirSync(runtime,{recursive:true});
@@ -71,7 +71,7 @@ test('DMG leva app independente, identidade, auxiliares e manifesto', {skip:proc
 test('migração DMG preserva extras da config existente ao gravar runtime do clone',{skip:process.platform!=='darwin'},()=>{
  const stage=tempDir('summa-dmg-extras-stage-');
  const {payload}=stageMacosRelease({desk:DESK,electronApp:fakeElectronApp(),stage,version:'9.9.9'});
- const {loadBootConfig}=require(path.join(payload,'desk-boot-config.cjs'));
+ const {loadBootConfig}=require(path.join(payload,'src','desk-boot-config.mts'));
  const configDir=tempDir('summa-dmg-extras-config-'),clone=tempDir('summa-dmg-extras-clone-');
  const runtime=path.join(clone,'desk/.runtime'),configFile=path.join(configDir,'config.json');
  fs.mkdirSync(runtime,{recursive:true});
