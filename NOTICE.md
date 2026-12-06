@@ -17,7 +17,7 @@ Este arquivo lista o que vem junto do código ou do pacote do app e a licença d
 
 | Pacote | Licença |
 | --- | --- |
-| electron | MIT |
+| electron 45.6.1 | MIT |
 | pdfjs-dist | Apache-2.0 |
 | dompurify | MPL-2.0 ou Apache-2.0 |
 | marked, katex, chart.js, @codemirror/* | MIT |
