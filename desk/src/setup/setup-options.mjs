@@ -83,7 +83,8 @@ function mountReady(){
  const more=el('details',{class:'setup-more',id:'setup-more'},
   el('summary',{id:'setup-more-summary'}),
   el('div',{class:'setup-more-body'},
-   el('label',{class:'set-check'},el('input',{type:'checkbox',id:'setup-conferir-global'}),el('span',{id:'setup-conferir-global-label'})),
+   el('label',{class:'set-check'},el('input',{type:'checkbox',id:'setup-conferir-global','aria-describedby':'setup-conferir-global-note'}),el('span',{id:'setup-conferir-global-label'})),
+   el('p',{class:'setup-note',id:'setup-conferir-global-note',hidden:''}),
    el('label',{class:'set-check'},el('input',{type:'checkbox',id:'setup-notify-sound'}),el('span',{id:'setup-notify-sound-label'})),
    el('label',{class:'set-check'},el('input',{type:'checkbox',id:'setup-notify-desktop'}),el('span',{id:'setup-notify-desktop-label'})),
    el('label',{class:'setup-select'},el('span',{id:'setup-reading-size-label'}),el('select',{id:'setup-reading-size'})),
@@ -122,7 +123,7 @@ async function openList(){
  finally{listing=false;}
 }
 
-let globalStatus={enabled:false,registered:false};
+let globalStatus={enabled:false,registered:false,captureAvailable:false};
 function wireReady(){
  $('#setup-conferir-choose')?.addEventListener('click',()=>{openList().catch(error=>toast(error.message));});
  const global=/** @type {HTMLInputElement|null} */ ($('#setup-conferir-global'));
@@ -139,7 +140,9 @@ function wireReady(){
   applyDisplayState(S,{readingSize:/** @type {HTMLSelectElement} */ (event.currentTarget).value});
   save(true);
  });
- window.desk?.conferirGlobalGet?.().then(status=>{globalStatus=status;paintReady();}).catch(()=>{});
+ const refresh=()=>{window.desk?.conferirGlobalGet?.().then(status=>{globalStatus=status;paintReady();}).catch(()=>{});};
+ refresh();
+ window.addEventListener('desk-capture-availability',refresh);
 }
 
 function paintReady(){
@@ -155,7 +158,9 @@ function paintReady(){
  const shortcut=platformKeyText('⌘⇧C');
  set('#setup-conferir-global-label',t('conferir.global.label',{shortcut}));
  const global=/** @type {HTMLInputElement|null} */ ($('#setup-conferir-global'));
- if(global)global.checked=globalStatus.enabled;
+ if(global){global.checked=globalStatus.enabled;global.disabled=!globalStatus.captureAvailable;}
+ const globalNote=$('#setup-conferir-global-note');
+ if(globalNote){globalNote.hidden=globalStatus.captureAvailable;globalNote.textContent=t('conferir.global.unavailable');}
  const prefs=notifyPrefs();
  set('#setup-notify-sound-label',t('settings.notify.sound'));
  set('#setup-notify-desktop-label',t('settings.notify.desktop'));

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
-import {DESK,deskEnv,newRuntime,tinyPdf,withArtifacts,screenshotDirectory,setTheme,freezeMotion,resizeWindow,writeUserDataEntry} from './helpers.mjs';
+import {DESK,deskEnv,newRuntime,tinyPdf,withArtifacts,screenshotDirectory,setTheme,freezeMotion,resizeWindow,writeUserDataEntry,captureFixtureEnv} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
 
 /* Escolhas das Configurações na primeira abertura (setup-options.mjs): o tema
@@ -25,7 +25,7 @@ function scenario(tag){
  fs.mkdirSync(pdfs,{recursive:true});
  fs.writeFileSync(path.join(pdfs,'Limites.pdf'),tinyPdf('Limites',1));
  const launch=()=>{
-  const env=deskEnv(runtime,{HOME:home,USERPROFILE:home});delete env.LEARNING_DESK_RUNTIME;
+  const env=deskEnv(runtime,captureFixtureEnv(runtime,{HOME:home,USERPROFILE:home}));delete env.LEARNING_DESK_RUNTIME;
   return electron.launch({args:[entry],cwd:DESK,env});
  };
  return {runtime,launch,configFile,pdfs};

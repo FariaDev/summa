@@ -144,6 +144,8 @@
 .set-check input[type=checkbox]:checked::before{transform:translateX(var(--toggle-shift));background:var(--accent-fg)}
 .set-check input[type=checkbox]:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .set-check:hover{color:var(--fg)}
+.set-check:has(:is(#cfg-conferir-global,#setup-conferir-global):disabled){cursor:not-allowed}
+:is(#cfg-conferir-global,#setup-conferir-global):disabled{cursor:not-allowed;opacity:.5}
 /* Alto contraste pinta trilho e botão com Canvas: o botão some. Cores de sistema mantêm o estado à vista. */
 @media (forced-colors:active){
  .set-check input[type=checkbox]{forced-color-adjust:none;background:Canvas;border-color:CanvasText}

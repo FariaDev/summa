@@ -25,7 +25,7 @@ await withArtifacts('ambitus-conferir',async ctx=>{
  const notebook=path.join(course,'Limites — aula 3.xopp');
  fs.writeFileSync(notebook,gzipSync(XML));
  const current=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'conversa atual'}]}],{courseId:'Test',preview:'conversa atual'});
- writeDeskJson(runtime,{session:current,courseId:'Test',courseStates:{Test:{session:current,pdfs:[{path:pdf,page:1,zoom:1,scrollX:0,scrollY:0}],sessions:[{path:current,started:Date.now(),preview:'conversa atual'}]}}});
+ writeDeskJson(runtime,{conferirGlobal:true,session:current,courseId:'Test',courseStates:{Test:{session:current,pdfs:[{path:pdf,page:1,zoom:1,scrollX:0,scrollY:0}],sessions:[{path:current,started:Date.now(),preview:'conversa atual'}]}}});
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,courses:[{id:'Test',name:'Teste',path:course}],desk:{pinnedExtensions:false}});
  ctx.app=await launchDesk({runtime});
  const page=await ctx.app.firstWindow();
@@ -37,12 +37,23 @@ await withArtifacts('ambitus-conferir',async ctx=>{
  const checkState=()=>page.evaluate(()=>{const el=document.querySelector('#check');return {disabled:el.disabled,label:el.querySelector('.label-full')?.textContent.trim()};});
  const before=await checkState();
  assert.match(before.label,/Xournal\+\+/,'sem Ambitus o botão diz Xournal++');
- if(!NATIVE_CAPTURE)assert.equal(before.disabled,true,'no Linux, sem Ambitus, o Conferir fica indisponível como hoje');
+ if(!NATIVE_CAPTURE){
+  assert.equal(before.disabled,true,'no Linux, sem Ambitus, o Conferir fica indisponível como hoje');
+  await page.keyboard.press('ControlOrMeta+,');
+  await page.locator('#settings-tab-pastas').click();
+  const shortcut=page.locator('#cfg-conferir-global');
+  assert.equal(await shortcut.isChecked(),true,'a preferência salva continua ligada');
+  assert.equal(await shortcut.isDisabled(),true,'sem captura, a chave fica indisponível');
+  assert.match(await page.locator('#cfg-conferir-global-note').textContent(),/conexão com o Ambitus/);
+  assert.equal((await page.evaluate(()=>window.desk.conferirGlobalGet())).registered,false);
+  await page.locator('#settings-dialog button[value="cancel"]').last().click();
+ }
 
  /* ---- 2. O Ambitus se pendura: liga o Conferir e o nome muda ---- */
  let answer={caminho:notebook,pagina:2,nome:'Limites — aula 3',png:PAGE_PNG};
  const ambitus=startFakeAmbitus({runtime,page:()=>answer});
  await page.waitForFunction(()=>{const el=document.querySelector('#check');return el&&!el.disabled&&/Ambitus/.test(el.textContent);},undefined,{timeout:15000});
+ assert.equal((await page.evaluate(()=>window.desk.conferirGlobalGet())).registered,true,'o Ambitus habilita o atalho global');
  assert.match((await checkState()).label,/^Conferir Ambitus$/);
  assert.match(await page.locator('#check').getAttribute('title'),/página aberta no Ambitus/,'a dica fala da página, não da janela');
 
@@ -95,6 +106,9 @@ await withArtifacts('ambitus-conferir',async ctx=>{
  await page.waitForFunction(()=>!/Ambitus/.test(document.querySelector('#check').textContent),undefined,{timeout:15000});
  const after=await checkState();
  assert.match(after.label,/Xournal\+\+/);
- if(!NATIVE_CAPTURE)assert.equal(after.disabled,true);
+ if(!NATIVE_CAPTURE){
+  assert.equal(after.disabled,true);
+  assert.equal((await page.evaluate(()=>window.desk.conferirGlobalGet())).registered,false,'desconectar solta o atalho global');
+ }
  assert.deepEqual(errors,[]);
 });
