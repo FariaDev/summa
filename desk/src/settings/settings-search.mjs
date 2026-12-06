@@ -45,8 +45,9 @@ function hiddenInSection(element, section) {
 
 const sectionsOf = (body) => [...body.querySelectorAll(':scope > [data-sec]')];
 const rowsOf = (container, section = container) => [...container.querySelectorAll(SETTINGS_ROW_SELECTOR)].filter((row) => !hiddenInSection(row, section));
-const labelsOf = (section) => [...section.querySelectorAll(SETTINGS_LABEL_SELECTOR)].filter((label) => !hiddenInSection(label, section));
-const labelMatches = (section, folded) => labelsOf(section).some((label) => fold(label.textContent).includes(folded));
+const labelMatches = (section, folded, selector = SETTINGS_LABEL_SELECTOR) => [...section.querySelectorAll(selector)]
+  .some((label) => !hiddenInSection(label, section) && fold(label.textContent).includes(folded));
+const courseHeadMatches = (section, folded) => labelMatches(section, folded, '#cfg-courses > .cfg-course-head > span');
 
 /**
  * O texto que identifica uma seção: o rótulo da lateral, o título e a descrição.
@@ -62,8 +63,8 @@ function sectionOwnText(section) {
 }
 
 /**
- * A seção casa pelo próprio texto, por alguma linha ou por um título de grupo
- * ou botão-link à vista.
+ * A seção casa pelo próprio texto, por alguma linha, por um título de grupo
+ * ou coluna ou por um botão-link à vista.
  * @param {HTMLElement} section
  * @param {string} query
  * @returns {boolean}
@@ -74,7 +75,7 @@ export function settingsSectionMatches(section, query) {
   if (!folded) return true;
   if (fold(sectionOwnText(section)).includes(folded)) return true;
   if (rowsOf(section).some((row) => fold(row.textContent).includes(folded))) return true;
-  return labelMatches(section, folded);
+  return labelMatches(section, folded) || courseHeadMatches(section, folded);
 }
 
 /**
@@ -87,6 +88,7 @@ export function settingsSectionMatches(section, query) {
 export function filterSettingsSection(section, query) {
   const folded = fold(query);
   const own = !folded || fold(sectionOwnText(section)).includes(folded);
+  const courseHead = courseHeadMatches(section, folded);
   const rows = rowsOf(section);
   for (const row of rows) {
     row.classList.toggle('settings-filtered', !own && !fold(row.textContent).includes(folded));
@@ -108,13 +110,18 @@ export function filterSettingsSection(section, query) {
     note.classList.toggle('settings-filtered', !own && !!hiddenPrevious && !fold(note.textContent).includes(folded));
   }
   for (const box of section.querySelectorAll('#cfg-courses, #cfg-layout')) {
-    const visible = rowsOf(box, section).some((row) => !row.classList.contains('settings-filtered'));
+    const boxRows = rowsOf(box, section);
+    const boxOwn = box.id === 'cfg-courses' && courseHead;
+    if (boxOwn) {
+      for (const row of boxRows) row.classList.remove('settings-filtered');
+    }
+    const visible = boxOwn || boxRows.some((row) => !row.classList.contains('settings-filtered'));
     box.classList.toggle('settings-filtered', !visible);
   }
   for (const link of section.querySelectorAll('.set-link')) {
     link.classList.toggle('settings-filtered', !own && !fold(link.textContent).includes(folded));
   }
-  return own || rows.some((row) => !row.classList.contains('settings-filtered')) || labelMatches(section, folded);
+  return own || courseHead || rows.some((row) => !row.classList.contains('settings-filtered')) || labelMatches(section, folded);
 }
 
 /**
