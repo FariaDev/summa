@@ -11,7 +11,7 @@ import {parseMessage} from '../src/i18n.mjs';
 import {trackTempDir} from './temp-dir.mjs';
 
 const require = createRequire(import.meta.url);
-const {materializeImages} = require('../src/agents/opencode-images.cjs');
+const {materializeImages} = require('../src/agents/opencode-images.mts');
 const {messageList, normalizeHistory, nextCursor} = require('../src/agents/opencode-history.cjs');
 const {mintWireMessageId} = require('../src/agents/opencode-ids.mts');
 

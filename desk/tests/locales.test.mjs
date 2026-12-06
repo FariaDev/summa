@@ -18,7 +18,7 @@ const filesIn = (dir, extension) => fs.readdirSync(dir).filter((name) => name.en
 const sourceScripts = (dir) => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
   const full = path.join(dir, entry.name);
   if (entry.isDirectory()) return entry.name === 'generated' ? [] : sourceScripts(full);
-  return /\.(mjs|cjs)$/.test(entry.name) ? [full] : [];
+  return /\.(mjs|cjs|mts)$/.test(entry.name) ? [full] : [];
 });
 
 /** `a.b.one` e `a.b.other` são as formas de plural de `a.b`. */
