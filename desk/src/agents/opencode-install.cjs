@@ -153,6 +153,7 @@ async function downloadVerified({url, integrity, file, fetchImpl, onProgress, ti
   const [algorithm, expected] = integrity.split('-', 2);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  /** @type {fs.WriteStream|null} */
   let stream = null;
   try {
     let response;
@@ -161,26 +162,27 @@ async function downloadVerified({url, integrity, file, fetchImpl, onProgress, ti
     } catch (error) {
       throw new OpenCodeInstallError('network', 'err.opencode.install.download', {cause: String(error?.message || error)}, error);
     }
-    if (!response.ok) throw new OpenCodeInstallError('network', 'err.opencode.install.download', {cause: `HTTP ${response.status}`});
+    if (!response.ok || !response.body) throw new OpenCodeInstallError('network', 'err.opencode.install.download', {cause: `HTTP ${response.status}`});
     const total = Number(response.headers?.get?.('content-length')) || 0;
     const hash = crypto.createHash(algorithm);
-    stream = fs.createWriteStream(file);
+    const output = fs.createWriteStream(file);
+    stream = output;
     let received = 0;
     let lastPercent = -1;
     for await (const chunk of response.body) {
       const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
       hash.update(buffer);
       received += buffer.length;
-      if (!stream.write(buffer)) await new Promise((resolve, reject) => {
-        const cleanup = () => { stream.off('drain', onDrain); stream.off('error', onError); };
+      if (!output.write(buffer)) await new Promise((resolve, reject) => {
+        const cleanup = () => { output.off('drain', onDrain); output.off('error', onError); };
         const onDrain = () => { cleanup(); resolve(undefined); };
         const onError = (error) => { cleanup(); reject(error); };
-        stream.once('drain', onDrain); stream.once('error', onError);
+        output.once('drain', onDrain); output.once('error', onError);
       });
       const percent = total ? Math.min(99, Math.floor((received * 100) / total)) : -1;
       if (percent !== lastPercent) { lastPercent = percent; onProgress({phase: 'download', percent}); }
     }
-    await new Promise((resolve, reject) => { stream.end(resolve); stream.once('error', reject); });
+    await new Promise((resolve, reject) => { output.end(resolve); output.once('error', reject); });
     stream = null;
     const actual = `${algorithm}-${hash.digest('base64')}`;
     if (actual !== integrity) throw new OpenCodeInstallError('integrity', 'err.opencode.install.integrity', {expected, received: actual});

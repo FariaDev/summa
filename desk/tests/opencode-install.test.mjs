@@ -55,6 +55,27 @@ test('Setup extract detail is decoded; empty and unrelated errors stay human',as
  assert.doesNotMatch(installErrorText('network',detail).body,/broken archive/);
 });
 
+test('um download HTTP 204 sem corpo mostra o erro de rede no Setup',async()=>{
+ const {createOpenCodeInstallHost}=require('../opencode-install-host.cjs');
+ const {installErrorText}=await import('../src/setup/setup-view.mjs');
+ const runtime=trackTempDir(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-opencode-empty-')));
+ const url='https://example.test/opencode.tgz';
+ const phases=[];
+ const fetchWithoutArchive=async requested=>requested===url
+  ? new Response(null,{status:204})
+  : Response.json({dist:{integrity:'sha512-AAAA',tarball:url}});
+ const host=createOpenCodeInstallHost({ipcMain:{handle(){}},win:()=>null,runtime,
+  install:options=>installOpenCode({...options,platform:'linux',arch:'x64',...cpu(),fetchImpl:fetchWithoutArchive,
+   onProgress:progress=>phases.push(progress.phase)})});
+ const result=await host.install();
+ assert.equal(result.code,'network',result.message);
+ assert.match(ptText(result.message),/HTTP 204/);
+ assert.deepEqual(installErrorText(result.code,result.message),{
+  title:ptBR['firstrun.install.error.network.title'],body:ptBR['firstrun.install.error.network.body'],
+ });
+ assert.deepEqual(phases,['prepare','download'],'não extrai nem instala o arquivo ausente');
+});
+
 test('command error detail hides home, archive, temporary directory and secrets',async()=>{
  const home=os.homedir();
  const directory=path.join(os.tmpdir(),'mesa-opencode-private');
