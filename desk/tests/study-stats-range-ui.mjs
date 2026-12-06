@@ -102,6 +102,14 @@ await withArtifacts('study-stats-range', async (ctx) => {
   assert.match(await page.locator('#study-stats-chart').getAttribute('aria-label'), /total de 2 minutos/);
   assert.equal(await page.locator('#study-stats-warning, .study-stats-warn').textContent(), '', 'intervalo com estudo não mostra recado');
 
+  /* Fim apagado: só o recado fica; o resumo do intervalo anterior some. */
+  await page.locator('#study-stats-end').fill('');
+  await page.waitForFunction(() => document.querySelector('.study-stats-warn')?.textContent.includes('Informe as duas datas'));
+  for (const selector of ['#study-stats-headline', '#study-stats-chart', '#study-stats-courses', '#study-stats-usage']) {
+    assert.equal(await page.locator(selector).isVisible(), false, `${selector} some com o fim apagado`);
+  }
+  assert.equal(await page.locator('.study-stats-timer').isVisible(), true, 'o cronômetro continua à vista');
+
   /* Início depois do fim: recado claro e nenhum dado inventado. */
   await typeDate(page, '#study-stats-start', isoLocal(now));
   await typeDate(page, '#study-stats-end', isoLocal(earliest));
@@ -143,5 +151,5 @@ await withArtifacts('study-stats-range', async (ctx) => {
     }
   }
   assert.deepEqual(errors, []);
-  console.log(`study-stats-range-ui: PASS — personalizado por teclado, 1 dia, início > fim, futuro, mês longo e capturas em ${out}.`);
+  console.log(`study-stats-range-ui: PASS — personalizado por teclado, 1 dia, fim apagado, início > fim, futuro, mês longo e capturas em ${out}.`);
 });

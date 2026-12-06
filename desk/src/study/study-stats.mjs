@@ -27,7 +27,8 @@ import statsCore from '../generated/studystats.core.js';
 import {t, text, formatNumber, LANGUAGE_EVENT} from '../ui-text.mjs';
 import {displayCourseName} from './free-names.mjs';
 import * as statsText from './study-stats-text.mjs';
-import {ensureRangeValues, rangeMissing, rangeNotice} from './study-stats-range.mjs';
+import {ensureRangeValues, rangeNotice} from './study-stats-range.mjs';
+import {showIncompleteRange} from './study-stats-incomplete.mjs';
 import {renderChart} from './study-stats-chart.mjs';
 import {mountReview, paintReview} from './study-stats-review.mjs';
 import {attemptsSection, renderAttempts, relabelAttempts} from './study-stats-attempts.mjs';
@@ -138,7 +139,7 @@ function ensureStyles() {
 .study-stats-foot button{flex:none; height:30px}
 .study-stats-reset{border-color:transparent; background:transparent; box-shadow:none; color:var(--danger-text,var(--muted))}
 .study-stats-warn{margin:0; font-size:var(--fs-sm); color:var(--muted)}
-.study-stats-warn:empty{display:none}
+.study-stats-warn:empty,.study-stats-scroll > [hidden]{display:none}
 .study-stats-dialog button:focus-visible,.study-stats-toggle:focus-visible,.study-stats-usage summary:focus-visible{outline:2px solid var(--accent-text); outline-offset:2px}
 `;
   document.head.append(style);
@@ -249,7 +250,8 @@ function buildPanel() {
     text: t('study.stats'),
   });
 
-  return {review, toggle, dialog, closeButton, segment, title, privacy, usageTitle, usageLabel, period, course, range, rangeStart, rangeEnd, rangeStartText, rangeEndText, warning, headline, support, timer, sessionText, timerAction, sessionStop, bars, coursesTable, attempts, usageText, usage, reset};
+  const periodViews = [headline.parentNode, bars, coursesTable, review, attempts, usage];
+  return {periodViews, review, toggle, dialog, closeButton, segment, title, privacy, usageTitle, usageLabel, period, course, range, rangeStart, rangeEnd, rangeStartText, rangeEndText, warning, headline, support, timer, sessionText, timerAction, sessionStop, bars, coursesTable, attempts, usageText, usage, reset};
 }
 
 export function initStudyStats(options = {}) {
@@ -365,10 +367,7 @@ async function refresh() {
     panel.warning.textContent = t('stats.warn.notConnected');
     return;
   }
-  if (rangeMissing(panel.period.value, panel.rangeStart.value, panel.rangeEnd.value)) {
-    panel.warning.textContent = t('stats.range.error.missing');
-    return;
-  }
+  if (showIncompleteRange(panel, t('stats.range.error.missing'))) return;
   panel.warning.textContent = '';
   fillCourses(panel.course, courseOptions(), panel.course.value || '');
   try {
@@ -400,6 +399,7 @@ function bestDay(series) {
 }
 
 function render(summary) {
+  if (showIncompleteRange(panel, t('stats.range.error.missing'))) return;
   const totals = summary.totals || {};
   const usage = summary.usage || {};
   const series = summary.series || [];

@@ -249,6 +249,32 @@ test('data vazia não pede resumo e explica o que falta', async () => {
   assert.equal(host.calls.length, calls, 'sem as duas datas não há pedido ao host');
 });
 
+test('intervalo pela metade esconde o resumo do intervalo anterior até as duas datas voltarem', async () => {
+  const host = fakeHost();
+  const panel = await loadPanel({state: {}, host});
+  await panel.reload();
+  panel.period.buttons.find((one) => one.dataset.period === 'custom').dispatch('click');
+  await tick();
+  await tick();
+  const periodViews = () => [panel.headline.parentNode, panel.bars, panel.coursesTable, panel.review, panel.usage, panel.attempts];
+  assert.deepEqual(periodViews().map((node) => node.hidden), [false, false, false, false, false, false]);
+  const end = panel.rangeEnd.value;
+  panel.rangeEnd.value = '';
+  panel.rangeEnd.dispatch('change');
+  await tick();
+  assert.deepEqual(periodViews().map((node) => node.hidden), [true, true, true, true, true, true], 'nada do intervalo anterior fica à vista');
+  assert.match(panel.warning.textContent, /Informe as duas datas/);
+  assert.equal(panel.timer.hidden, false, 'o cronômetro não depende do período');
+  window.dispatchEvent(new Event('desk-language'));
+  assert.equal(panel.headline.parentNode.hidden, true, 'trocar o idioma não traz o resumo velho de volta');
+  panel.rangeEnd.value = end;
+  panel.rangeEnd.dispatch('change');
+  await tick();
+  await tick();
+  assert.deepEqual(periodViews().map((node) => node.hidden), [false, false, false, false, false, false]);
+  assert.equal(panel.warning.textContent, '');
+});
+
 test('o teclado anda no grupo de períodos e escolhe com as setas', async () => {
   const host = fakeHost();
   const panel = await loadPanel({state: {}, host});
