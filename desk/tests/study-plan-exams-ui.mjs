@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {freezeMotion,launchDesk,newRuntime,reviewShot,screenshotDirectory,seedCourse,statusOnline,tinyPdf,tutorMore,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
-import {pollUntil} from './waits.mjs';
+import {pollUntil,readJsonSnapshot} from './waits.mjs';
 import {isoOfDay,localDayOf} from '../src/study/study-stats-range.mjs';
 
 const today = new Date();
@@ -24,7 +24,11 @@ await withArtifacts('provas-plano', async ctx => {
   question: `Revisão de exemplo ${i + 1}`, ref: {name: 'Exemplo.pdf', path: pdf, page: 1},
  }))}));
  const shots = process.env.MESA_REVIEW_SHOTS ? screenshotDirectory('provas-plano') : '';
- const disk = () => JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8'));
+ const stateFile = path.join(runtime, 'desk.json');
+ const waitForPlan = (accept, what) => pollUntil(() => readJsonSnapshot(stateFile), state => {
+  const plan = state?.courseStates?.calc?.studyPlan;
+  return plan && accept(plan);
+ }, {what});
  const errors = [];
  async function boot() {
   ctx.app = await launchDesk({runtime});
@@ -87,7 +91,7 @@ await withArtifacts('provas-plano', async ctx => {
  await notice().getByRole('button', {name: 'Dispensar'}).click();
  await seen('As 4 últimas respostas vieram sem tentativa sua.');
  await reviewShot(page.locator('#context-dock'), shots, 'contexto-dispensado.png');
- await pollUntil(disk, data => data.courseStates.calc.studyPlan.examDismissedOn === date(0), {what: 'a dispensa de hoje em desk.json'});
+ await waitForPlan(plan => plan.examDismissedOn === date(0), 'a dispensa de hoje em desk.json');
  await ctx.app.close();
 
  page = await boot();
@@ -133,9 +137,9 @@ await withArtifacts('provas-plano', async ctx => {
  await name.fill('Recuperação');
  await reviewShot(pop(), shots, 'plano-editar.png');
  await pop().getByRole('button', {name: 'Salvar prova'}).click();
- await pollUntil(disk, data => data.courseStates.calc.studyPlan.exams.some(row => row.name === 'Recuperação' && row.date === date(2)), {what: 'a prova editada em desk.json'});
+ await waitForPlan(plan => plan.exams.some(row => row.name === 'Recuperação' && row.date === date(2)), 'a prova editada em desk.json');
  await pop().locator('.study-plan-exam').filter({hasText: 'Recuperação'}).getByRole('button', {name: 'Apagar prova'}).click();
- await pollUntil(disk, data => !data.courseStates.calc.studyPlan.exams.some(row => row.name === 'Recuperação'), {what: 'a remoção da prova em desk.json'});
+ await waitForPlan(plan => !plan.exams.some(row => row.name === 'Recuperação'), 'a remoção da prova em desk.json');
  await reviewShot(pop(), shots, 'plano-apos-apagar.png');
  await page.keyboard.press('Escape');
 

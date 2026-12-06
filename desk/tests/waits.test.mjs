@@ -2,7 +2,10 @@
    contra uma página falsa que só guarda o que recebeu (#48). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pollUntil,layoutStable,nextFrames,pdfRenderIdle} from './waits.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {pollUntil,readJsonSnapshot,layoutStable,nextFrames,pdfRenderIdle} from './waits.mjs';
 
 /** Página falsa: registra `evaluate`/`waitForFunction` e devolve o que foi pedido. */
 class RecordingPage{
@@ -28,6 +31,21 @@ test('pollUntil estoura dizendo o que esperava e o último valor visto',async()=
 test('pollUntil com onTimeout return devolve o último valor em vez de lançar',async()=>{
  const value=await pollUntil(()=>7,count=>count>100,{timeout:15,interval:5,onTimeout:'return'});
  assert.equal(value,7);
+});
+
+test('readJsonSnapshot permite esperar a regravação sem esconder erros de leitura',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-json-snapshot-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const file=path.join(dir,'desk.json');
+ assert.throws(()=>readJsonSnapshot(file),{code:'ENOENT'});
+ const snapshots=['','{"ready":','{"ready":true}'];
+ let reads=0;
+ const state=await pollUntil(()=>{
+  fs.writeFileSync(file,snapshots[reads++]);
+  return readJsonSnapshot(file);
+ },value=>value?.ready,{interval:1});
+ assert.deepEqual(state,{ready:true});
+ assert.equal(reads,3);
 });
 
 test('layoutStable zera a memória do seletor e espera por quadros',async()=>{
