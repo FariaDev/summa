@@ -154,6 +154,39 @@ async function checkZoom(page,shots){
  console.log('attachment-preview: zoom a 100% e 200%, arraste, + − 0 e recorte com a imagem inteira');
 }
 
+async function checkCropCorners(page){
+ const dialog=page.locator('#image-dialog'),img=dialog.locator('#image-preview');
+ const tray=page.locator('#attachments');
+ const size=()=>img.evaluate(async el=>{await el.decode();return [el.naturalWidth,el.naturalHeight];});
+ await page.locator('#attach-input').setInputFiles(image);
+ await tray.locator('img').click();
+ assert.deepEqual(await size(),[640,360]);
+ const results={};
+ for(const [corner,right,bottom] of [['se',true,true],['ne',true,false],['sw',false,true],['nw',false,false],['arraste',false,false]]){
+  await dialog.getByRole('button',{name:'Recortar a imagem'}).click();
+  const {x,y,width,height}=await dialog.locator('.image-crop').boundingBox();
+  const startX=right?Math.floor(x+width-1):Math.ceil(x+1);
+  const startY=bottom?Math.floor(y+height-1):Math.ceil(y+1);
+  if(corner==='arraste'){
+   await page.mouse.move(startX,startY);
+   await page.mouse.down();
+   await page.mouse.move(startX+width/2,startY+height/2,{steps:4});
+   await page.mouse.up();
+  }else await page.mouse.click(startX,startY);
+  await dialog.getByRole('button',{name:'Recortar',exact:true}).click();
+  await dialog.getByRole('status').filter({hasText:'Imagem recortada'}).waitFor({timeout:5000});
+  results[corner]=await size();
+  await dialog.getByRole('button',{name:'Voltar à original'}).click();
+  await dialog.getByRole('status').filter({hasText:'De volta à imagem original'}).waitFor({timeout:5000});
+  assert.deepEqual(await size(),[640,360]);
+ }
+ const {arraste:[w,h],...clicks}=results;
+ assert.ok(Math.abs(w-320)<=2&&Math.abs(h-180)<=2,`arrastar recorta metade de cada dimensão (${w}×${h})`);
+ assert.deepEqual(clicks,{se:[32,18],ne:[32,18],sw:[32,18],nw:[32,18]},'clique sem arrastar em cada canto preserva o recorte mínimo de 5%');
+ await dialog.getByRole('button',{name:'Fechar a imagem'}).click();
+ await tray.locator('.attachment-remove').click();
+}
+
 await withArtifacts('attachment-preview',async ctx=>{
  const runtime=ctx.runtime=newRuntime('attachment-preview');
  const course=seedCourse(runtime,'Test');
@@ -169,6 +202,7 @@ await withArtifacts('attachment-preview',async ctx=>{
  const shots=screenshotDirectory('attachment-preview');
 
  await checkTray(page,{trayId:'attachments',inputId:'attach-input',promptId:'prompt'},shots);
+ await checkCropCorners(page);
  await checkZoom(page,shots);
  await page.locator('#sidechat-toggle').click();
  await page.waitForSelector('#sidechat-prompt:enabled');
