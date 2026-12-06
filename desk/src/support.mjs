@@ -27,6 +27,8 @@ import {isDetachedSidechat,focusDetachedSidechat,attachSidechat,paintDetachButto
 const KEY='mesa.support';
 export const supportState={courseId:'',two:false,formLabel:'Formulário',tab:'form',open:true,ready:false,detachedPref:false};
 let slot=null,body=null,restore=null,sidechatRequested=false;
+/** @type {Element|null} */
+let sidechatFocusFrom=null;
 /* Onde a área de apoio estava antes de o chat abrir (para fechar devolver). */
 let chatBefore=null;
 
@@ -49,6 +51,7 @@ function defaults(){
    layout de sempre (2 leitores com o Formulário aberto; 1 leitor recolhido). */
 /** @param {{courseId?: any, two?: any, formLabel?: any, referenceVisible?: any, sidechatDetached?: any, sidechatAlwaysOnTop?: any}} [options] */
 export function beginCourse({courseId,two,formLabel,referenceVisible,sidechatDetached,sidechatAlwaysOnTop}={}){
+ sidechatFocusFrom=null;
  supportState.courseId=courseId||'';
  supportState.two=!!two;
  supportState.formLabel=String(formLabel||'Formulário');
@@ -187,7 +190,19 @@ function syncSidechat(show){
  sidechatRequested=true;
  mountSidechatWhenLoaded({load:loadSidechat,mount:mountSidechat,body:()=>body,isChatOpen:sidechatOpen})
   .then(()=>{sidechatRequested=false;apply();if(supportState.detachedPref)reopenDetachedSidechat();})
-  .catch(error=>{sidechatRequested=false;toast(error?.message||String(error));});
+  .catch(error=>{sidechatRequested=false;sidechatFocusFrom=null;toast(error?.message||String(error));});
+}
+
+function focusOpenedSidechat(show){
+ if(!show||isDetachedSidechat()){sidechatFocusFrom=null;return;}
+ if(!sidechatFocusFrom)return;
+ const panel=sidechatElement();
+ const entry=panel?.querySelector('#sidechat-composer:not([hidden]) #sidechat-prompt:not(:disabled)')
+  ??panel?.querySelector('#sidechat-new:not([hidden]), #sidechat-more');
+ if(!(entry instanceof HTMLElement))return;
+ const focusFrom=sidechatFocusFrom;
+ sidechatFocusFrom=null;
+ if(document.activeElement===focusFrom)entry.focus({preventScroll:true});
 }
 
 /* O chat lateral na tela inteira (#193) é o MESMO nó, não um segundo chat: com
@@ -255,6 +270,7 @@ export function apply(){
  if(toggle)toggle.setAttribute('aria-pressed',String(showForm));
  syncSidechat(showChat);
  placeFullSidechat(showChat);
+ focusOpenedSidechat(showChat);
  paintDetachButton();
  updateContextSummary();
  /* O botão do chat lateral do cabeçalho do tutor reflete o mesmo estado. */
@@ -302,9 +318,16 @@ export function toggleSidechat(){
  if(isDetachedSidechat()){focusDetachedSidechat();return;}
  if(!sidechatOpen()){
   chatBefore={tab:supportState.tab,open:supportState.open};
+  sidechatFocusFrom=document.activeElement;
   selectTab('chat');
   return;
  }
+ const restoreFocus=sidechatElement()?.contains(document.activeElement);
+ closeSidechatPanel();
+ if(restoreFocus)$('#sidechat-toggle')?.focus({preventScroll:true});
+}
+
+function closeSidechatPanel(){
  const before=chatBefore;chatBefore=null;
  if(supportState.two){
   selectTab('form');
@@ -317,7 +340,7 @@ export function toggleSidechat(){
 /* O botão Fechar do cabeçalho do chat lateral avisa por evento (o módulo do
    chat não importa este). Só fecha se ele estiver aberto. */
 window.addEventListener('desk-sidechat-close',()=>{
- if(isDetachedSidechat()){attachSidechat();if(sidechatOpen())toggleSidechat();return;}
+ if(isDetachedSidechat()){attachSidechat();if(sidechatOpen())closeSidechatPanel();return;}
  if(sidechatOpen())toggleSidechat();
 });
 window.addEventListener('desk-sidechat-detached',()=>{if(supportState.ready)apply();});
