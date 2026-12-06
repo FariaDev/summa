@@ -7,7 +7,7 @@ const hook=createHook({
  },
  destroy(id){timers.delete(id);},
 });
-const enabled=process.platform==='win32'||process.env.MESA_TRACE_TEARDOWN==='1';
+const enabled=process.platform==='win32'||process.env.SUMMA_TRACE_TEARDOWN==='1';
 const log=(event,details)=>console.error('[teardown]',event,JSON.stringify(details));
 let tracing=false;
 
