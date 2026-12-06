@@ -49,7 +49,9 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   /* userData temporário: a persistência normal (o override de runtime dos
      smokes comuns deliberadamente não grava configurações). */
   const entry = writeUserDataEntry(runtime);
-  const env = deskEnv(runtime);
+  /* Produção esconde o Claude Code (#release OpenCode): a busca das
+     Configurações precisa ser exercitada com esse controle oculto. */
+  const env = deskEnv(runtime, {LEARNING_DESK_VISIBLE_ENGINES: 'opencode'});
   delete env.LEARNING_DESK_RUNTIME;
   ctx.app = await electron.launch({args: [entry], cwd: DESK, env});
   const page = await ctx.app.firstWindow();
@@ -128,6 +130,18 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um título de grupo ("Programas do tutor") é resultado da busca');
   assert.equal(await page.locator('#cfg-free-models').isVisible(), true, 'o grupo "Programas do tutor" fica à vista');
   assert.equal(await page.locator('#cfg-vault').isHidden(), true, 'os outros grupos da seção somem');
+  assert.equal(await page.locator('#settings-sec-pastas .set-group').first().isHidden(), true, 'o grupo Caminhos inteiro some mesmo contendo o controle oculto do Claude Code');
+  await page.locator('#settings-search').fill('');
+  await page.locator('#settings-tab-materias').click();
+  await page.locator('#settings-search').fill('Claude Code');
+  assert.equal(await page.locator('#settings-search-empty').isVisible(), true, 'controle oculto por política (Claude Code) não gera resultado na busca');
+  assert.equal(await page.locator('#settings-tab-pastas').isHidden(), true, 'controle oculto não mantém Pastas e programas na lateral');
+  assert.equal(await page.locator('#settings-body > [data-sec]:visible').count(), 0, 'controle oculto não abre seção vazia');
+  await page.locator('#settings-search').fill('Pasta do vault');
+  await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'pastas');
+  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'seção inativa continua casando pelos controles visíveis');
+  assert.equal(await page.locator('#cfg-vault').isVisible(), true, 'a linha visível (Pasta do vault) aparece ao buscar de outra seção');
+  assert.equal(await page.locator('#cfg-claude').isHidden(), true, 'a linha do Claude Code segue oculta');
   await page.locator('#settings-search').fill('');
   await page.locator('#settings-tab-mesa').click();
 
