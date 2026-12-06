@@ -20,3 +20,15 @@ test('sem fila segurada não há ação para bloquear', () => {
   assert.deepEqual(sendNowState({held: false, count: 2, uncertain: true}), {visible: false, blocked: false});
   assert.deepEqual(sendNowState({held: true, count: 0, uncertain: true}), {visible: false, blocked: false});
 });
+
+test('propriedade: incerteza não esconde a fila nem permite reenviar (#36)', () => {
+  for (const held of [true, false]) {
+    for (let count = 0; count <= 12; count++) {
+      const settled = sendNowState({held, count, uncertain: false});
+      const uncertain = sendNowState({held, count, uncertain: true});
+      assert.equal(settled.visible, held && count > 0);
+      assert.deepEqual(uncertain, {visible: settled.visible, blocked: settled.visible}, `segurada=${held}, itens=${count}`);
+      assert.equal(settled.blocked, false);
+    }
+  }
+});

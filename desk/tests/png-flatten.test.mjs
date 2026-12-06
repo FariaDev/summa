@@ -4,12 +4,14 @@
    `node:zlib`; nenhum binário novo entra no repositório. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import zlib from 'node:zlib';
 import {createRequire} from 'node:module';
 import {decodePng, pixelAt} from './png-pixels.mjs';
 
 const require = createRequire(import.meta.url);
 const {flattenPng} = require('../png-flatten.cjs');
+const {parsePageRequest} = require('../ambitus-bridge-host.cjs');
 
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -94,6 +96,25 @@ test('alpha parcial compõe com branco na proporção do alpha (#105)', () => {
   const flat = flattenPng(testPng(2, 1, pixels));
   assert.deepEqual(pixel(flat, 0, 0), {r: 255, g: 127, b: 127, a: 255}, 'vermelho a 50% sobre branco');
   assert.deepEqual(pixel(flat, 1, 0), {r: 191, g: 191, b: 255, a: 255}, 'azul a 25% sobre branco');
+});
+
+test('propriedade: o PNG vindo do Ambitus compõe cada canal sobre branco (#105)', () => {
+  for (const width of [1, 4, 9]) {
+    for (let filter = 0; filter <= 4; filter++) {
+      const pixels = Buffer.from(Array.from({length: width * 2}, (_, i) => [
+        (i * 23) % 256, (i * 97) % 256, (i * 53) % 256, [0, 1, 64, 127, 128, 254, 255][i % 7],
+      ]).flat());
+      const png = testPng(width, 2, pixels, {filters: [filter, (filter + 1) % 5]});
+      const body = Buffer.from(JSON.stringify({caminho: path.resolve('a.xopp'), pagina: 1, png: png.toString('base64')}));
+      const sent = decodePng(parsePageRequest(body).png);
+      for (let i = 0; i < width * 2; i++) {
+        const [r, g, b, alpha] = pixels.subarray(i * 4, i * 4 + 4);
+        const overWhite = channel => Math.round((channel * alpha + 255 * (255 - alpha)) / 255);
+        assert.deepEqual(pixelAt(sent, i % width, Math.floor(i / width)),
+          {r: overWhite(r), g: overWhite(g), b: overWhite(b), a: 255}, `largura=${width}, filtro=${filter}, pixel=${i}, alfa=${alpha}`);
+      }
+    }
+  }
 });
 
 test('PNG RGB já opaco não muda de pixels e volta o mesmo arquivo (#105)', () => {

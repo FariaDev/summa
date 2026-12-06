@@ -12,6 +12,19 @@ import {doctorChecks,doctorText,doctorExitCode} from '../doctor-checks.mjs';
 const FIRST_RUN_NAMES=['Vault / pasta de dados','Política TUTOR.md','Política LEARNER.md','Matérias configuradas'];
 const PENDING_DETAIL='abra o app e crie a matéria';
 
+test('propriedade: só sem vault e sem matéria os diagnósticos ficam pendentes (#89)', t=>{
+ const {root,firstRunRows}=scenario(t);
+ for(const vaultPath of ['',path.join(root,'vault-ausente')]){
+  for(const count of [0,1,2]){
+   const courses=Array.from({length:count},(_,index)=>({id:`c-${index}`,name:`Matéria ${index}`,path:path.join(root,`curso-${index}`)}));
+   const rows=firstRunRows({vaultPath,courses});
+   const pending=!vaultPath&&count===0;
+   assert.deepEqual(rows.map(row=>!!row.pending),FIRST_RUN_NAMES.map(()=>pending),`vault=${!!vaultPath}, matérias=${count}`);
+   assert.equal(doctorExitCode(rows),pending?0:1);
+  }
+ }
+});
+
 /* Um data dir temporário por teste: o config.json e o runtime ficam nele. */
 function scenario(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-doctor-89-'));
