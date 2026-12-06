@@ -28,5 +28,5 @@ Este arquivo lista o que vem junto do código ou do pacote do app e a licença d
 
 ## Baixado na máquina de quem usa, não distribuído
 
-- **OpenCode** (MIT): o app baixa o pacote fixado em `desk/src/tested-versions.json` e confere a integridade.
+- **OpenCode 2.3.2** (MIT): o app baixa o pacote fixado em `desk/src/tested-versions.json` e confere a integridade.
 - **GeoGebra**: o pacote offline é baixado no setup, sob a licença não comercial do GeoGebra (geogebra.org/license). O app não o redistribui.

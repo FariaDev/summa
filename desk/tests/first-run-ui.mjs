@@ -5,6 +5,7 @@ import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
 import {DESK,deskEnv,newRuntime,seedCourse,tinyPdf,writeConfigJson,withArtifacts,screenshotDirectory,setTheme,freezeMotion,toastWait,launchDesk,statusOnline,resizeWindow,writeUserDataEntry} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
+import testedVersions from '../src/tested-versions.json' with {type: 'json'};
 
 /* Primeira abertura em tela cheia (#64; antes #21 e #24). Sem configuração a
    pessoa cai numa tela de seis passos por cima da Mesa (que fica `inert`):
@@ -501,7 +502,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal((await setupFacts(page)).firstRun,'true','cancelar não cria matéria nem sai da primeira abertura');
 
  /* OpenCode 1.x: a tela mostra a versão incompatível, manda atualizar para a
-    2.2.7 e não conta o motor como pronto. */
+    versão fixada e não conta o motor como pronto. */
  await page.evaluate(async()=>{
   const mod=await import('./src/setup/first-run.mjs');
   await mod.enterFirstRun({needsSetup:true,detectedOpenCode:'',detectedOpenCodeOldVersion:'1.19.5',config:{}},{});
@@ -517,7 +518,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.sceneTone,'no-engine','OpenCode 1.x não conta como motor');
  assert.match(f.tutorStatus,/Sua versão do OpenCode \(1\.19\.5\) é antiga para a Summa/);
  assert.equal(f.connect,null,'1.x não ganha botão de conectar');
- assert.equal(f.install,'Atualizar para a 2.2.7');
+ assert.equal(f.install,`Atualizar para a ${testedVersions.opencode}`);
  assert.equal(await page.locator('#setup-tutor-actions #free-models').count(),0);
 
  /* Com OpenCode: "Chamar o tutor" e os Ajustes; nada de convite aos

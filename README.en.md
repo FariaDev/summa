@@ -45,7 +45,7 @@ The name is the same in both languages: **Summa**.
 ## Requirements
 
 - Node **22+**, only to install from source (`npm ci`, `npm run setup`, `npm start`). The app and the tutor MCP server run on Electron's embedded Node, so studying does not depend on the system Node.
-- **OpenCode 2.2.7** — Summa uses the copy already installed or downloads its own on first launch, with the package pinned. The Claude Code code still accepts the 2.1.296 through 2.1 series, but it is not shown in this release; old Pi sessions open read-only.
+- **OpenCode 2.3.2** — Summa uses the copy already installed or downloads its own on first launch, with the package pinned. The Claude Code code still accepts the 2.1.296 through 2.1 series, but it is not shown in this release; old Pi sessions open read-only.
 - Your course PDFs in any folder.
 - macOS or Windows. Check works on both; with Ambitus connected, also on Linux. Day-to-day use has been tested by hand on macOS. On Windows, Electron needs the Microsoft Visual C++ Redistributable x64, and `npm run setup` shows the link if it is missing.
 
