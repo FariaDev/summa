@@ -18,11 +18,14 @@ import {isoOfDay, localDayOf} from './study-stats-range.mjs';
 import * as plan from './study-plan.mjs';
 
 /** @typedef {{id: string, action: string}} FocusTarget controle a focar depois de repintar (`data-id` + `data-action`) */
+/** @typedef {{courseId: string, id: string, name: string, date: string}} ExamDraft prova aberta no formulário, ainda não salva */
 
 /** @type {HTMLElement | null} */
 let menu = null;
 /** @type {HTMLElement | null} */
 let pop = null;
+/** @type {ExamDraft | null} o formulário de prova sai daqui, não do plano salvo: fechar o Plano (Tab depois de Cancelar, clique fora) e reabrir não apaga o digitado (como o Backup na #449) */
+let examDraft = null;
 
 /**
  * O Plano vale só numa matéria: no Livre e sem matéria o gatilho some.
@@ -175,7 +178,15 @@ function examSection(exams) {
     make('h3', {id: 'study-plan-exams-title', class: 'study-plan-label'}, [t('plan.exam.title')]),
     rows.length ? make('ul', {class: 'study-plan-exam-list'}, rows) : null,
     add,
+    examDraftForm(exams),
   ]);
+}
+
+/** @param {plan.PlanExam[]} exams @returns {HTMLElement | null} o formulário do rascunho, se ainda é desta matéria e da prova que existe */
+function examDraftForm(exams) {
+  const draft = examDraft;
+  if (draft && (draft.courseId !== S.currentCourseId || (draft.id && !exams.some(exam => exam.id === draft.id)))) examDraft = null;
+  return examDraft && examForm(examDraft);
 }
 
 /** @param {plan.PlanExam} exam @param {string} today */
@@ -205,18 +216,25 @@ function useExamOffer(id, kind) {
   void draftExamPrompt(exam, days, kind);
 }
 
-/** @param {string} id */
+/** @param {string} id prova a editar; vazio cria uma nova */
 function editExam(id) {
-  renderPop();
-  const section = pop?.querySelector('.study-plan-exams');
-  if (!section) return;
   const exam = plan.studyPlanSnapshot().exams.find(entry => entry.id === id);
-  const name = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-name', type: 'text', value: exam?.name ?? '', maxlength: plan.PLAN_LIMITS.examName}));
-  const date = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-date', type: 'text', value: exam?.date ?? '', placeholder: 'YYYY-MM-DD', 'aria-describedby': 'plan-exam-error'}));
+  const draftId = exam?.id ?? '';
+  if (examDraft?.id !== draftId || examDraft.courseId !== S.currentCourseId) examDraft = {courseId: S.currentCourseId, id: draftId, name: exam?.name ?? '', date: exam?.date ?? ''};
+  renderPop();
+  focusControl({id: '', action: 'exam-name'});
+}
+
+/** @param {ExamDraft} draft @returns {HTMLElement} */
+function examForm(draft) {
+  const name = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-name', type: 'text', value: draft.name, maxlength: plan.PLAN_LIMITS.examName, 'data-action': 'exam-name'}));
+  const date = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-date', type: 'text', value: draft.date, placeholder: 'YYYY-MM-DD', 'aria-describedby': 'plan-exam-error'}));
+  name.addEventListener('input', () => { draft.name = name.value; });
+  date.addEventListener('input', () => { draft.date = date.value; });
   const error = make('p', {id: 'plan-exam-error', role: 'alert', hidden: ''});
   const actions = make('div', {class: 'study-plan-exam-buttons'}, [
     make('button', {type: 'submit', class: 'btn-layer'}, [t('plan.exam.save')]),
-    make('button', {type: 'button', class: 'btn-layer', 'data-action': 'exam-cancel', 'data-id': id}, [t('plan.exam.cancel')]),
+    make('button', {type: 'button', class: 'btn-layer', 'data-action': 'exam-cancel', 'data-id': draft.id}, [t('plan.exam.cancel')]),
   ]);
   const form = make('form', {class: 'study-plan-exam-form'}, [
     make('label', {for: name.id}, [t('plan.exam.name'), name]),
@@ -225,10 +243,9 @@ function editExam(id) {
   ]);
   form.addEventListener('submit', event => {
     event.preventDefault();
-    saveExam(exam?.id ?? plan.newTaskId(), name, date, error);
+    saveExam(draft.id || plan.newTaskId(), name, date, error);
   });
-  section.append(form);
-  name.focus();
+  return form;
 }
 
 /** @param {string} id @param {HTMLInputElement} name @param {HTMLInputElement} date @param {HTMLElement} error */
@@ -239,9 +256,10 @@ function saveExam(id, name, date, error) {
     name.focus();
     return;
   }
-  const cur = plan.studyPlanSnapshot();
   try {
-    commitExam(plan.putExam(cur, {id, name: name.value, date: date.value}), {id, action: 'exam-edit'});
+    const next = plan.putExam(plan.studyPlanSnapshot(), {id, name: name.value, date: date.value});
+    examDraft = null;
+    commitExam(next, {id, action: 'exam-edit'});
   } catch (cause) {
     if (!(cause instanceof RangeError)) throw cause;
     error.textContent = t('plan.exam.invalidDate', {date: JSON.stringify(date.value)});
@@ -380,6 +398,7 @@ function onPopClick(event) {
   if (action === 'add') addTaskAt('');
   else if (action === 'exam-add' || action === 'exam-edit') editExam(id);
   else if (action === 'exam-cancel') {
+    examDraft = null;
     renderPop();
     focusControl({id, action: id ? 'exam-edit' : 'exam-add'});
   }
