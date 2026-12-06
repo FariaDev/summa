@@ -194,3 +194,15 @@ test('o payload carrega os IDs de sessão e mensagem do OpenCode sem compilador'
   assert.equal(wireMessageId('msg_ja_enviada'),'msg_ja_enviada');
   assert.match(wireMessageId('00000000-0000-4000-8000-000000000001'),/^msg_[0-9a-f]{12}[0-9A-Za-z]{14}$/);
  }));
+
+test('o payload detecta o Xournal++ no boot do Linux sem compilador',{skip:process.platform!=='linux'},()=>
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {applyEnvOverrides}=load('./src/desk-boot-config.mts');
+  const bin=path.join(payload,'bin'),xournal=path.join(bin,'xournalpp');
+  fs.mkdirSync(bin);
+  fs.copyFileSync(new URL('./fake-xournalpp.mjs',import.meta.url),xournal);
+  fs.chmodSync(xournal,0o755);
+  assert.equal(applyEnvOverrides({xournalPath:''},{PATH:bin}).xournalPath,xournal);
+  assert.equal(applyEnvOverrides({xournalPath:'/custom/xournalpp'},{PATH:bin}).xournalPath,'/custom/xournalpp');
+ }));

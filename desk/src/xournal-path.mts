@@ -1,15 +1,15 @@
-// @ts-check
-const fs=require('node:fs');
-const os=require('node:os');
-const path=require('node:path');
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+type XournalPathOptions={env?:NodeJS.ProcessEnv;home?:string;candidates?:string[]};
 
 /**
  * Resolve an installed Linux Xournal++ executable without running a shell.
- * @param {{env?: NodeJS.ProcessEnv, home?: string, candidates?: string[]}} options
- * @returns {string} Absolute executable path, or empty when unavailable.
+ * @returns Absolute executable path, or empty when unavailable.
  * @example linuxXournalPath({env:{PATH:'/usr/bin'}}) // '/usr/bin/xournalpp' when installed
  */
-function linuxXournalPath({env=process.env,home=os.homedir(),candidates}={}){
+export function linuxXournalPath({env=process.env,home=os.homedir(),candidates}:XournalPathOptions={}):string{
  const common=candidates??[
   '/usr/local/bin/xournalpp','/usr/bin/xournalpp','/snap/bin/xournalpp',
   path.join(home,'.local/share/flatpak/exports/bin/com.github.xournalpp.xournalpp'),
@@ -20,5 +20,3 @@ function linuxXournalPath({env=process.env,home=os.homedir(),candidates}={}){
   try{fs.accessSync(file,fs.constants.X_OK);return fs.statSync(file).isFile();}catch{return false;}
  })||'';
 }
-
-module.exports={linuxXournalPath};

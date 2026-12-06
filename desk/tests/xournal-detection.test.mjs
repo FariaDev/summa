@@ -9,7 +9,7 @@ import tabsCore from '../src/generated/tabsview.core.js';
 
 const require=createRequire(import.meta.url);
 const {loadBootConfig}=require('../src/desk-boot-config.mts');
-const {linuxXournalPath}=require('../xournal-path.cjs');
+const {linuxXournalPath}=require('../src/xournal-path.mts');
 const {seedConfig}=require('../config.cjs');
 
 function fakeExecutable(root,name='xournalpp'){
