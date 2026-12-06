@@ -239,7 +239,7 @@ def endDayActions() -> V.ViewNode:
 
 # Filhos do `#end-day-form` (h2, lead, os dois campos e as ações).
 def endDayChildren(whereText: String, nextText: String) -> List<&2, V.ViewNode>:
-  [ V.viewEl("h2", Nil{}, [V.viewText(endDayTitle())])
+  [ V.viewEl("h2", [V.attrId("end-day-title")], [V.viewText(endDayTitle())])
   , V.viewEl("p", [V.attrClass("help-lead")], [V.viewText(endDayLead())])
   , endDayField("end-where", endDayWhereLabel(), whereText)
   , endDayField("end-next", endDayNextLabel(), nextText)
@@ -273,7 +273,7 @@ def bookmarkActions() -> V.ViewNode:
 
 # Filhos do `#bookmark-form` (h2, dica, campo do nome e ações).
 def bookmarkChildren(name: String, hint: String) -> List<&2, V.ViewNode>:
-  [ V.viewEl("h2", Nil{}, [V.viewText(N.bookmarkDialogTitle())])
+  [ V.viewEl("h2", [V.attrId("bookmark-title")], [V.viewText(N.bookmarkDialogTitle())])
   , V.viewEl("p", [V.attrClass("help-lead")], [V.viewText(hint)])
   , V.viewEl("label", Nil{}, [V.viewText(N.bookmarkNameLabel()), bookmarkNameInput(name)])
   , bookmarkActions()

@@ -206,7 +206,7 @@ law dlg_endday_acoes:
 
 law dlg_endday_ordem:
   {D.endDayChildren("a", "b") == Con{
-    V.viewEl("h2", Nil{}, Con{V.viewText(M.msg("dialogs.endDay.title")), Nil{}}),
+    V.viewEl("h2", [V.attrId("end-day-title")], Con{V.viewText(M.msg("dialogs.endDay.title")), Nil{}}),
     Con{
       V.viewEl("p", [V.attrClass("help-lead")], Con{
         V.viewText(M.msg("dialogs.endDay.lead")),
