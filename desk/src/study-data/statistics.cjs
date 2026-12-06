@@ -40,7 +40,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {describeReceived} = require('../error-detail.mjs');
-const {dayOfDate: dateOfDay, isCustomPeriod} = require('./study-range.cjs');
+const {dayOfDate: dateOfDay, isCustomPeriod} = require('./study-range.mts');
 const {cleanAttempt, summarizeAttempts} = require('./stats-attempts.cjs');
 
 const FILENAME = 'study-stats.json';
