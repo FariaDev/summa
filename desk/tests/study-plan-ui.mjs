@@ -79,8 +79,18 @@ await withArtifacts('plano-estudo',async ctx=>{
  await multiline.fill('Q1 derivadas');
 
  /* ---------- 3. ligar ao PDF aberto e abrir ---------- */
+ await page.locator('.study-plan-trigger').click();
+ await openPlan(page);
  const firstRow=page.locator('#study-plan-pop .study-plan-row').nth(0);
- await firstRow.locator('[data-action="link"]').click();
+ const link=firstRow.locator('[data-action="link"]');
+ const currentPage=page.locator('.pdf-panel .pager-current').first();
+ await firstRow.locator('.study-plan-text').focus();
+ await page.keyboard.press('Tab');
+ assert.equal(await link.evaluate(button=>button===document.activeElement),true,'Tab leva do texto ao botão de ligar');
+ assert.equal(await currentPage.textContent(),'1','o PDF começa na página 1');
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await currentPage.textContent(),'1','seta direita no botão do Plano não vira a página do PDF');
+ await page.keyboard.press('Enter');
  await page.waitForFunction(()=>/Lista\.pdf · p\. 1/.test(document.querySelector('#study-plan-pop .study-plan-row')?.textContent||''),undefined,{timeout:5000});
  assert.equal(await firstRow.locator('[data-action="open"]').count(),1,'tarefa com PDF mostra abrir');
  assert.equal(await firstRow.locator('.study-plan-ref').evaluate(reference=>reference.tagName==='BUTTON'&&reference.dataset.action==='open'),true,'o nome do PDF é um botão de abrir');
@@ -127,6 +137,11 @@ await withArtifacts('plano-estudo',async ctx=>{
  await pop.waitFor({state:'hidden',timeout:5000});
  assert.equal(await trigger.evaluate(button=>button===document.activeElement),true,'Esc nas Anotações devolve o foco ao gatilho');
  const reader=page.locator('.pdf-panel').first();
+ const readerPage=reader.locator('.pager-current');
+ await reader.press('ArrowRight');
+ assert.equal(await readerPage.textContent(),'2','seta direita com foco no leitor ainda avança a página do PDF');
+ await reader.press('ArrowLeft');
+ assert.equal(await readerPage.textContent(),'1','seta esquerda com foco no leitor ainda volta a página do PDF');
  const pageNumber=reader.locator('.page-number');
  await reader.locator('.pager').click();
  await pageNumber.fill('3');
