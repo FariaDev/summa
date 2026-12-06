@@ -92,7 +92,7 @@ const timeOf = (value, fallback = 0) => {
 };
 const textOf = (value, cap) => (typeof value === 'string' ? value.slice(0, cap) : '');
 const courseKey = (value) => textOf(value, MAX_COURSE);
-const {stableId, migrateId} = createScheduleIdentity(core, textOf, {question: MAX_QUESTION, name: MAX_NAME, path: MAX_PATH, exercise: MAX_ID});
+const {stableId, migrateItems} = createScheduleIdentity(core, textOf, {question: MAX_QUESTION, name: MAX_NAME, path: MAX_PATH, exercise: MAX_ID});
 
 function freshStore() {
   return {version: VERSION, courses: {}, meta: {createdAt: 0, lastSync: 0}};
@@ -177,7 +177,7 @@ function readStore(runtime) {
     for (const [course, bucket] of Object.entries(parsed.courses)) {
       if (!isPlainObject(bucket)) continue;
       store.courses[courseKey(course)] = {
-        items: (Array.isArray(bucket.items) ? bucket.items : []).map((raw) => migrateId(normalizeItem(raw))),
+        items: migrateItems((Array.isArray(bucket.items) ? bucket.items : []).map(normalizeItem), MAX_HISTORY),
       };
     }
   }

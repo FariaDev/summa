@@ -226,6 +226,32 @@ withToolchain('sincronizar uma chave ambígua antiga mantém o histórico com a 
   });
 });
 
+withToolchain('voltar de uma versão antiga reúne o histórico das duas chaves', () => {
+  withRuntime((runtime) => {
+    const first = item('A|B', {ref: {name: 'Ficha.pdf', page: 3, path: '/p/Ficha.pdf'}});
+    const options = {courseId: 'A', today: TODAY, at: AT, items: [first]};
+    const {items: [current]} = schedule.sync(runtime, options);
+    const original = schedule.grade(runtime, {...options, id: current.id, result: 'facil'}).item;
+    const legacyId = createHash('sha1').update('A|B|Ficha.pdf|3|/p/Ficha.pdf').digest('hex').slice(0, 16);
+    const legacyAt = AT + DAY;
+    const legacyLog = {day: TODAY + 1, result: 'errei', kind: 'none', at: legacyAt};
+    const store = stored(runtime);
+    store.courses.A.items.push({
+      ...store.courses.A.items[0], id: legacyId, createdAt: legacyAt, updatedAt: legacyAt,
+      interval: 1, due: TODAY + 2, reps: 0, lapses: 1, lastResult: 'errei', history: [legacyLog],
+    });
+    writeFileSync(fileOf(runtime), JSON.stringify(store));
+
+    const {items: [synced]} = schedule.sync(runtime, {...options, items: [first, item('Outro')]});
+    assert.equal(synced.id, current.id);
+    assert.deepEqual(synced.history, [legacyLog, ...original.history]);
+    assert.equal(synced.due, TODAY + 2);
+    const persisted = stored(runtime).courses.A.items;
+    assert.equal(persisted.filter((entry) => entry.question === first.question).length, 1);
+    assert.deepEqual(persisted.find((entry) => entry.id === current.id).history, synced.history);
+  });
+});
+
 withToolchain('migração: cria vencendo hoje, idempotente e preservando o texto do caderno', () => {
   withRuntime((runtime) => {
     const items = [item('Limites no infinito', {attempt: 'dividi por x²', difficulty: 'não vi a fatoração'}), item('Derivadas')];
