@@ -10,11 +10,14 @@ const FOLD_MAP={á:'a',à:'a',â:'a',ã:'a',ä:'a',å:'a',é:'e',è:'e',ê:'e',�
 export function foldSearch(text){return String(text??'').toLowerCase().replace(/[áàâãäåéèêëíìîïóòôõöúùûüçñýÿ]/g,ch=>FOLD_MAP[ch]||ch);}
 const foldPdfText=text=>foldSearch(String(text??'').normalize('NFC'));
 const graphemes=new Intl.Segmenter();
+const lineHyphen='[-\u2010\u00ad]';
+const hyphenAtEnd=new RegExp('\\p{L}\\p{M}*'+lineHyphen+'$','u');
+const queryBoundary=new RegExp('(?:\\p{L}\\p{M}*|'+lineHyphen+')(?=\\p{L})','gu');
 function pageSearchIndex(content){
  const items=content.items.filter(item=>typeof item.str==='string');
  const folded=items.map(item=>foldPdfText(item.str)),separators=items.slice(1).map(()=>' ');
  for(let i=0;i<items.length-1;i++){
-  if(!/\p{L}\p{M}*-$/u.test(folded[i]))continue;
+  if(!hyphenAtEnd.test(folded[i]))continue;
   let next=i+1,breaks=Number(!!items[i].hasEOL);
   while(items[next]?.str===''){
    breaks+=Number(!!items[next].hasEOL);
@@ -29,8 +32,9 @@ function pageSearchIndex(content){
 export const indexedPageText=content=>pageSearchIndex(content).text;
 export const findTermFor=query=>foldPdfText(query).trim().replace(/\s+/g,' ');
 export function findPattern(term){
+ const wrapped=lineHyphen+'\\n+';
  const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')
-  .replace(/(?:\p{L}\p{M}*|-)(?=\p{L})/gu,part=>part+(part==='-'?'(?:\\n+)?':'(?:-\\n+)?'));
+  .replace(queryBoundary,part=>/^\p{L}/u.test(part)?part+'(?:'+wrapped+')?':'(?:'+wrapped+'|'+part+')');
  return new RegExp(pattern,'g');
 }
 function originalOffset(text,index,end){
