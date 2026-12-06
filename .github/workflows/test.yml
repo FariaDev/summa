@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   unit:
+    if: github.event_name != 'workflow_dispatch'
     name: unit (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -82,6 +83,7 @@ jobs:
   # esconder a suíte de unidade.
   # Roda em todo PR desde que o repositório ficou público (#130 do antigo).
   ui-windows:
+    if: github.event_name != 'workflow_dispatch'
     # Quatro fatias em paralelo: a rodada inteira levava 25-30 min (run
     # 43463828136, 30m46s só no passo do resto) enquanto os outros jobs fechavam
     # em 4 min. O corredor divide a lista filtrada com `--shard I/4` (#165).
@@ -145,7 +147,81 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  teardown-stress:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/devin/1796572353-windows-ui-teardown'
+    name: teardown stress (runner ${{ matrix.runner }})
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: 1
+            iterations: 4
+          - runner: 2
+            iterations: 3
+          - runner: 3
+            iterations: 3
+    defaults:
+      run:
+        working-directory: desk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@mesa.local"
+      - name: Repeat the original heavy group and the neighbors of livros-texto
+        timeout-minutes: 17
+        shell: pwsh
+        env:
+          ITERATIONS: ${{ matrix.iterations }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $started = [DateTime]::UtcNow
+          $logs = Join-Path $env:RUNNER_TEMP 'teardown-stress'
+          New-Item -ItemType Directory -Force $logs | Out-Null
+          $heavy = 'i18n-en-leaks,pi-opcional,stream-motion,switch-engine'
+          $books = 'installed-app-redirect-ui,layout-rules-ui,livros-exercicio-ui,livros-texto-ui,material-picker-ui,menu-conferir-ipc-smoke,mini-mode-ui'
+          $failed = $false
+          function Invoke-UiRun($label, $cliArgs) {
+            $file = Join-Path $logs "$label.log"
+            "BEGIN $label" | Tee-Object -FilePath $file
+            & node tests/run-ui.mjs @cliArgs --verbose 2>&1 | Tee-Object -FilePath $file -Append
+            $script:runExit = $LASTEXITCODE
+            "END $label exit=$script:runExit" | Tee-Object -FilePath $file -Append
+            $script:watchdog = [bool](Select-String -SimpleMatch 'estourou o prazo de 600s' -Path $file)
+          }
+          for ($i = 1; $i -le [int]$env:ITERATIONS; $i++) {
+            Invoke-UiRun "iteration-$i-heavy" @($heavy, '--jobs', '1')
+            $failed = $failed -or ($runExit -ne 0)
+            if ($watchdog) { exit 1 }
+            Invoke-UiRun "iteration-$i-books" @($books, '--jobs', '2')
+            $failed = $failed -or ($runExit -ne 0)
+            if ($watchdog) { exit 1 }
+          }
+          if (([DateTime]::UtcNow - $started).TotalMinutes -lt 6) {
+            Invoke-UiRun 'full-shard-2' @('--jobs', '2', '--exclude', $heavy, '--shard', '2/4')
+            $failed = $failed -or ($runExit -ne 0)
+          }
+          if ($failed) { exit 1 }
+      - name: Preserve teardown and watchdog logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: teardown-stress-${{ matrix.runner }}
+          path: ${{ runner.temp }}/teardown-stress/
+          if-no-files-found: warn
+          retention-days: 7
+
   bend:
+    if: github.event_name != 'workflow_dispatch'
     name: bend (toolchain fixada)
     runs-on: ubuntu-latest
     timeout-minutes: 40
