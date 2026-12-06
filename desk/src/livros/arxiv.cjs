@@ -25,7 +25,7 @@ function idDoArxiv(texto) {
   try{url=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);}catch{return null;}
   const m=/^\/(?:abs|pdf|html)\/(.+?)(?:\.pdf)?\/?$/.exec(url.pathname);
   if(!m)return null;
-  s=decodeURIComponent(m[1]);
+  try{s=decodeURIComponent(m[1]);}catch{return null;}
  }
  return NOVO.test(s)||VELHO.test(s)?s:null;
 }
