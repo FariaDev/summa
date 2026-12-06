@@ -186,7 +186,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   const done = button('notebook-note-done', t('notebook.save'), () => void saveEdit(request));
   field.addEventListener('keydown', event => {
    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void saveEdit(request); }
-   else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); void saveEdit(request, true); }
+   else if (event.key === 'Escape' && !event.isComposing) { event.preventDefault(); event.stopPropagation(); void saveEdit(request, true); }
   });
   const actions = node('div', 'notebook-note-actions');
   actions.append(done, hint);
