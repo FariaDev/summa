@@ -24,6 +24,7 @@ import {ptMatches} from './pt-text.mjs';
 
 const require = createRequire(import.meta.url);
 const bookmarks = require('../bookmarks.cjs');
+const resume = require('../resume.cjs');
 
 function withRuntime(fn) {
   const runtime = mkdtempSync(join(tmpdir(), 'mesa-bookmarks-'));
@@ -55,6 +56,25 @@ test('constructor é uma matéria normal, mesmo sem favorito salvo', () => {
     assert.deepEqual(bookmarks.removeBookmark(runtime, 'constructor', item), []);
     assert.deepEqual(bookmarks.readBookmarks(runtime, 'constructor'), []);
     assert.deepEqual(bookmarks.readBookmarks(runtime, 'A'), [item]);
+  });
+});
+
+test('propriedade: nomes herdados não contam como estado gravado de matérias (#176)', () => {
+  withRuntime(runtime => {
+    const keys = Object.getOwnPropertyNames(Object.prototype).filter(key => key !== '__proto__');
+    const item = {name: 'Aula', path: '/p/Aula.pdf', page: 2};
+    for (const key of keys) {
+      assert.deepEqual(bookmarks.readBookmarks(runtime, key), [], key);
+      assert.equal(resume.readResume(runtime, key), null, key);
+      bookmarks.addBookmark(runtime, key, item);
+      const saved = resume.saveResume(runtime, key, {stopped: key, next: 'continuar'});
+      assert.deepEqual(bookmarks.readBookmarks(runtime, key), [item], key);
+      assert.deepEqual(resume.readResume(runtime, key), saved, key);
+      bookmarks.removeBookmark(runtime, key, item);
+      resume.clearResume(runtime, key);
+      assert.deepEqual(bookmarks.readBookmarks(runtime, key), [], key);
+      assert.equal(resume.readResume(runtime, key), null, key);
+    }
   });
 });
 

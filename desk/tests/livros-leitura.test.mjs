@@ -89,3 +89,25 @@ test('modo texto: fórmula e texto picado vão como recorte; prosa vai como text
  assert.equal(corrido('the across- valley parts'),'the across-valley parts','a palavra partida no fim da linha volta inteira');
  assert.equal(corrido('A - B'),'A - B');
 });
+
+test('propriedade: a capa de um livro novo começa lida sem revelar conteúdo (#331)',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-capa-prop-'));
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ const pasta=path.join(runtime,'livros'),leitor=leituraHost.criarLeituraHost(pasta);
+ const pdf=gerarLivroPdf();
+ for(const paginas of [1,2,5]){
+  for(let capa=1;capa<=6;capa++){
+   const id=(paginas*10+capa).toString(16).padStart(64,'0'),dir=path.join(pasta,id);
+   const blocosDoLivro=Array.from({length:capa},(_,i)=>({pagina:1,passo:i+1}));
+   if(paginas>1)blocosDoLivro.push({pagina:2,passo:capa+1});
+   await fs.mkdir(dir,{recursive:true});
+   await fs.writeFile(path.join(dir,'livro.pdf'),pdf);
+   await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas,blocos:blocosDoLivro}));
+   const {leitura}=await leitor.abrir(id);
+   const tutor=await tutorLeitura.abrirIndiceTutor(runtime,id);
+   const passo=paginas===1?0:capa;
+   assert.deepEqual(leitura.leuAte,{$:'Ponto',pagina:1,passo},`páginas=${paginas}, passos da capa=${capa}`);
+   assert.deepEqual(tutor.leuAte,{pagina:1,passo});
+  }
+ }
+});
