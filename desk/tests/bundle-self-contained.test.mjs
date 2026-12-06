@@ -114,3 +114,15 @@ test('o saneamento de estado do payload usa o predicado TypeScript sem compilado
   assert.deepEqual(sanitizeState({study:{title:'Cálculo'}}).study,{title:'Cálculo'});
  });
 });
+
+test('as estatísticas do payload calculam o intervalo TypeScript sem compilador',()=>{
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {summary}=load('./src/study-data/statistics.cjs');
+  const range=summary(path.join(payload,'runtime'),{
+   now:Date.UTC(2026,1,3,12),tzOffset:0,period:'custom',start:'2026-01-31',end:'2026-02-01',
+  });
+  assert.equal(range.range.error,'');
+  assert.deepEqual(range.series.map(day=>day.day),[20484,20485]);
+ });
+});
