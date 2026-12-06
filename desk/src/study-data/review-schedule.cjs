@@ -42,9 +42,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
 const stats = require('./statistics.cjs');
 const {message} = require('../i18n.mjs');
+const {createScheduleIdentity} = require('./review-schedule-identity.cjs');
 
 const FILENAME = 'review-schedule.json';
 const VERSION = 1;
@@ -58,7 +58,6 @@ const MAX_NAME = 60;
 const MAX_PATH = 1024;
 const MAX_TAG = 20;
 const MAX_HISTORY = 50;
-const ID_LENGTH = 16;
 
 /** @typedef {Record<string, (...args: any[]) => any>} ScheduleCore */
 /** @type {ScheduleCore | null} */
@@ -93,6 +92,7 @@ const timeOf = (value, fallback = 0) => {
 };
 const textOf = (value, cap) => (typeof value === 'string' ? value.slice(0, cap) : '');
 const courseKey = (value) => textOf(value, MAX_COURSE);
+const {stableId, migrateItems} = createScheduleIdentity(core, textOf, {question: MAX_QUESTION, name: MAX_NAME, path: MAX_PATH, exercise: MAX_ID});
 
 function freshStore() {
   return {version: VERSION, courses: {}, meta: {createdAt: 0, lastSync: 0}};
@@ -177,7 +177,7 @@ function readStore(runtime) {
     for (const [course, bucket] of Object.entries(parsed.courses)) {
       if (!isPlainObject(bucket)) continue;
       store.courses[courseKey(course)] = {
-        items: (Array.isArray(bucket.items) ? bucket.items : []).map(normalizeItem),
+        items: migrateItems((Array.isArray(bucket.items) ? bucket.items : []).map(normalizeItem), MAX_HISTORY, replayGrade),
       };
     }
   }
@@ -200,19 +200,6 @@ function writeStore(runtime, store) {
   fs.writeFileSync(temporary, text, 'utf8');
   fs.renameSync(temporary, file);
   return store;
-}
-
-/* ---------- identidade estável ---------- */
-
-function stableId(item = {}) {
-  const ref = isPlainObject(item.ref) ? item.ref : {};
-  const source = core().keySource(
-    textOf(item.question, MAX_QUESTION),
-    textOf(ref.name, MAX_NAME),
-    wholeNat(ref.page),
-    textOf(ref.path, MAX_PATH),
-  );
-  return crypto.createHash('sha1').update(source + (ref.exercise ? '|'+textOf(ref.exercise, MAX_ID) : '')).digest('hex').slice(0, ID_LENGTH);
 }
 
 /* ---------- referência visível ---------- */
@@ -397,11 +384,28 @@ function errorPattern(runtime, {courseId, today, courseName = courseId}) {
 
 /* ---------- marcar o resultado ---------- */
 
+function resultOf(tag) {
+  return coreArray(core().resultsOrder()).find((one) => core().tagMatches(one, tag));
+}
+
+function applyGrade(item, day, result) {
+  const next = core().stateAfter(wholeNat(day), toCoreState(item), result);
+  item.interval = Number(next.interval);
+  item.reps = Number(next.reps);
+  item.lapses = Number(next.lapses);
+  item.due = Number(next.due);
+  item.lastResult = core().resultTag(result);
+}
+
+function replayGrade(item, log) {
+  applyGrade(item, log.day, resultOf(log.result));
+}
+
 function grade(runtime, options = {}) {
   const store = readStore(runtime);
   const courseId = courseKey(options.courseId);
   const tag = textOf(options.result, MAX_TAG);
-  const result = coreArray(core().resultsOrder()).find((one) => core().tagMatches(one, tag));
+  const result = resultOf(tag);
   if (!result) throw new Error(message('review.error.unknownResult', {tag: tag || '(vazio)'}));
   const bucket = store.courses[courseId];
   const id = textOf(options.id, MAX_ID);
@@ -410,7 +414,6 @@ function grade(runtime, options = {}) {
   const at = Math.max(timeOf(options.at, Date.now()), (item.history[0]?.at || 0) + 1);
   const today = whole(options.today);
   const previous = toCoreState(item);
-  const next = core().stateAfter(wholeNat(today), previous, result);
   const pushed = fromCoreHistory(core().pushHistory(
     toCoreHistory(item.history),
     wholeNat(today), result, kindOf(item.errorKind),
@@ -419,11 +422,7 @@ function grade(runtime, options = {}) {
      log é o primeiro e a cauda acompanha o histórico antigo. */
   const tail = item.history.slice(0, MAX_HISTORY - 1);
   item.history = pushed.map((log, index) => ({...log, at: index === 0 ? at : (tail[index - 1]?.at || at)}));
-  item.interval = Number(next.interval);
-  item.reps = Number(next.reps);
-  item.lapses = Number(next.lapses);
-  item.due = Number(next.due);
-  item.lastResult = core().resultTag(result);
+  applyGrade(item, today, result);
   item.updatedAt = at;
   writeStore(runtime, store);
   return {

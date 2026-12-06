@@ -236,20 +236,54 @@ def amendKind(history: List<&2, ReviewLog>, kind: K.ErrorKind) -> List<&2, Revie
 
 # ---------- identidade estável ----------
 
+def keyExercise(exercise: String, empty: Bool) -> List<&2, String>:
+  match empty:
+    case True{}:
+      []
+    case False{}:
+      [exercise]
+
+def keyParts(question: String, name: String, page: Nat, path: String, +exercise: String) -> List<&2, String>:
+  Con{String.trim(question), Con{String.trim(name), Con{Nat.show(page), Con{String.trim(path),
+    keyExercise(exercise, String.is_empty(exercise))}}}}
+
+def legacyKeySource(question: String, name: String, page: Nat, path: String, exercise: String) -> String:
+  String.join(keyParts(question, name, page, path, exercise), "|")
+
+def keyHasPipe(parts: List<&2, String>) -> Bool:
+  match parts:
+    case Nil{}:
+      False{}
+    case Con{head, tail}:
+      Bool.or(String.contains(head, "|"), keyHasPipe(tail))
+
+def escapeKeyChar(part: String, char: Char, replacement: String) -> String:
+  String.join(String.split(part, char), replacement)
+
+def escapeKeyPart(part: String) -> String:
+  escapeKeyChar(escapeKeyChar(escapeKeyChar(part, '%', "%25"), ':', "%3A"), '|', "%7C")
+
+def escapeKeyParts(parts: List<&2, String>) -> List<&2, String>:
+  match parts:
+    case Nil{}:
+      []
+    case Con{head, tail}:
+      Con{escapeKeyPart(head), escapeKeyParts(tail)}
+
+# A chave nova não tem "|": nunca coincide com uma chave antiga.
+def keySource.join(parts: List<&2, String>, hasPipe: Bool) -> String:
+  match hasPipe:
+    case True{}:
+      String.join(escapeKeyParts(parts), ":")
+    case False{}:
+      String.join(parts, "|")
+
 # A chave nasce de questão + nome + página + caminho, aparados; o host faz o
 # resumo (hash) e guarda só ele. Reabrir o caderno com o mesmo item dá a mesma
 # chave; editar a questão dá uma chave nova (e o histórico do antigo fica).
-def keySource(question: String, name: String, page: Nat, path: String) -> String:
-  String.append(
-    String.trim(question),
-    String.append(
-      "|",
-      String.append(
-        String.trim(name),
-        String.append("|", String.append(Nat.show(page), String.append("|", String.trim(path))))
-      )
-    )
-  )
+def keySource(question: String, name: String, page: Nat, path: String, exercise: String) -> String:
+  +parts = keyParts(question, name, page, path, exercise)
+  keySource.join(parts, keyHasPipe(parts))
 
 def sameId(a: String, b: String) -> Bool:
   String.eq(a, b)
