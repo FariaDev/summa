@@ -141,6 +141,31 @@ await withArtifacts('notebook-notes',async ctx=>{
  await noteRows.filter({hasText:'Strong vs. weak induction'}).click();
  await noteRows.filter({hasText:'Counting - common mistakes',hasNotText:'-2'}).click();
  await page.locator('.notebook-note-markdown').getByText('Three shirts').waitFor();
+ const reopenDraft=async discard=>{
+  await page.locator('.review-close').click();
+  await page.locator('#notebook-notes').waitFor({state:'hidden'});
+  const answer=page.waitForEvent('dialog',{timeout:5000}).then(async dialog=>{
+   const message=dialog.message();
+   await (discard ? dialog.accept() : dialog.dismiss());
+   assert.equal(message,'Discard the changes to this note?');
+  });
+  await Promise.all([reviewTab.click(),answer]);
+ };
+ const recovered=original+'\n\nKeep this draft after reopening the Notebook.';
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await editor.fill(recovered);
+ await reopenDraft(false);
+ await editor.waitFor({timeout:5000});
+ assert.equal(await editor.inputValue(),recovered,'Cancel restores the draft to the editor');
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original,'reopening does not save the draft');
+ await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('.notebook-note-markdown').getByText('Keep this draft after reopening the Notebook.').waitFor();
+ assert.equal(fs.readFileSync(countingFile,'utf8'),recovered);
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await editor.fill('Discard this draft.');
+ await reopenDraft(true);
+ await page.locator('.notebook-note-markdown').getByText('Keep this draft after reopening the Notebook.').waitFor();
+ assert.equal(fs.readFileSync(countingFile,'utf8'),recovered,'confirming discard keeps the saved file');
  const actions=page.locator('.notebook-note-actions button');
  const messages=await page.locator('#messages .message').count();
  await page.getByRole('button',{name:'Ask tutor',exact:true}).click();

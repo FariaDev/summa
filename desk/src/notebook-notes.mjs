@@ -221,9 +221,19 @@ export function createNotebookNotes({course, api, ask, review, error}) {
 
  function report(reason) { error(String(reason?.message || reason)); }
 
- async function select(rel, focus = false) {
-  if (rel !== selected && !leaveEdit()) return;
-  if (rel !== selected) { editing = false; editor = null; }
+ async function select(rel, focus = false, reopening = false) {
+  if (reopening || rel !== selected) {
+   if (!leaveEdit()) {
+    paintRows();
+    if (reopening) editor?.focus();
+    return;
+   }
+   editing = false;
+   editor = null;
+  } else if (editing) {
+   paintRows();
+   return;
+  }
   const id = ++reading, courseId = course();
   selected = rel;
   documentNote = null;
@@ -246,15 +256,17 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   paintTabs();
  }
 
- async function reload(preferred = '') {
+ async function reload(preferred = '', reopening = false) {
   const id = ++opening, courseId = course();
+  const draftNote = reopening ? documentNote : null;
   if (!courseId) return;
   try {
    const result = await api.courseNotesList(courseId);
    if (id !== opening || courseId !== course() || !active) return;
    entries = result.sort((a, b) => b.mtime - a.mtime || a.title.localeCompare(b.title));
    sync();
-   if (notes) await select(entries.find(row => row.rel === (preferred || selected))?.rel || entries[0]?.rel || '');
+   if (notes) await select(entries.find(row => row.rel === (preferred || selected))?.rel || entries[0]?.rel || '', false,
+    draftNote !== null && draftNote === documentNote);
   } catch (reason) { if (id === opening && active && notes) report(reason); }
  }
 
@@ -269,19 +281,23 @@ export function createNotebookNotes({course, api, ask, review, error}) {
 
  function open(preferred = '') {
   active = true;
-  openedCourse = course();
+  const courseId = course();
+  const reopening = openedCourse === courseId && documentNote !== null && dirty();
+  openedCourse = courseId;
   opening++;
   reading++;
   entries = [];
-  selected = '';
-  documentNote = null;
+  if (!reopening) {
+   selected = '';
+   documentNote = null;
+   paintReader();
+  }
   search.value = '';
   paintRows();
-  paintReader();
   notes = Boolean(openedCourse) && Boolean(preferred || localStorage.getItem(STORE) === 'notes');
   if (preferred && notes) localStorage.setItem(STORE, 'notes');
   sync();
-  void reload(preferred);
+  void reload(preferred, reopening);
  }
 
  return {
