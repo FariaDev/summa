@@ -7,7 +7,8 @@ import {showHistory,historyIdentityShown,resetAttachments,restoreAttachments} fr
 import {setPassivityEnabled,settlePassivity} from './chat/passivity-notice.mjs';
 import {adopt as adoptQueue} from './queue/queue.mjs';
 import {setResumeRecord} from './resume.mjs';
-import {PdfPanel,makePdfDivider,setPdfSplitPct,pdfSplitValue,pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf.mjs';
+import {PdfPanel,makePdfDivider,setPdfSplitPct,pdfSplitValue} from './pdf/pdf.mjs';
+import {pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf-rotations.mjs';
 import {deactivateGeogebra} from './ggb.mjs';
 import {initCalculator} from './calc.mjs';
 import {beginCourse as beginSupport,attachPanels as attachSupport} from './support.mjs';
