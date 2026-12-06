@@ -105,18 +105,39 @@ test('editar regrava a nota lida e recusa arquivo mudado, travessia e texto vazi
   const {vault, root, dir} = noteFixture();
   const read = notes.readCourseNote(root, 'Notas/Indução.md', vault);
   assert.equal(typeof read.mtime, 'number');
-  const saved = notes.updateCourseNote(root, 'Notas/Indução.md', '# Indução\n\nBase e passo.', read.mtime);
+  const saved = notes.updateCourseNote(root, 'Notas/Indução.md', '# Indução\n\nBase e passo.', read.mtime, {revision:read.revision});
   assert.equal(fs.readFileSync(path.join(dir, 'Indução.md'), 'utf8'), '# Indução\n\nBase e passo.');
   assert.equal(saved.rel, 'Notas/Indução.md');
-  assert.throws(() => notes.updateCourseNote(root, 'Notas/Indução.md', 'de novo', read.mtime), /err\.note\.changed|mudou/, 'a leitura antiga não sobrescreve');
+  assert.throws(() => notes.updateCourseNote(root, 'Notas/Indução.md', 'de novo', read.mtime, {revision:read.revision}), /err\.note\.changed|mudou/, 'a leitura antiga não sobrescreve');
   const fresh = notes.readCourseNote(root, 'Notas/Indução.md', vault);
   assert.equal(fresh.mtime, saved.mtime);
+  assert.equal(fresh.revision, saved.revision);
   for (const rel of ['Notas/../externa.md', 'externa.md', 'Notas/nova.md']) {
-    assert.throws(() => notes.updateCourseNote(root, rel, 'x', fresh.mtime));
+    assert.throws(() => notes.updateCourseNote(root, rel, 'x', fresh.mtime, {revision:fresh.revision}));
   }
-  assert.throws(() => notes.updateCourseNote(root, 'Notas/Indução.md', '   ', fresh.mtime));
+  assert.throws(() => notes.updateCourseNote(root, 'Notas/Indução.md', '   ', fresh.mtime, {revision:fresh.revision}));
   assert.equal(fs.existsSync(path.join(dir, 'nova.md')), false, 'editar não cria nota nova');
   assert.deepEqual(fs.readdirSync(dir).filter(name => name.endsWith('.tmp')), [], 'sem temporário largado');
+});
+
+test('recusa nota substituída com o mesmo tamanho e mtime', () => {
+  const {root, dir} = noteFixture();
+  const rel = 'Notas/Indução.md';
+  const file = path.join(dir, 'Indução.md');
+  const replacement = path.join(dir, 'replacement.tmp');
+  const stamp = 1700000000;
+  fs.writeFileSync(file, 'original');
+  fs.utimesSync(file, stamp, stamp);
+  const read = notes.readCourseNote(root, rel);
+
+  fs.writeFileSync(replacement, 'externa!');
+  fs.utimesSync(replacement, stamp, stamp);
+  fs.renameSync(replacement, file);
+  const stat = fs.statSync(file);
+  assert.equal(stat.mtimeMs, read.mtime);
+  assert.equal(stat.size, Buffer.byteLength(read.content));
+  assert.throws(() => notes.updateCourseNote(root, rel, 'edição antiga', read.mtime, {revision:read.revision}), /err\.note\.changed|mudou/);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'externa!');
 });
 
 test('o host grava só na matéria atual e pelo caminho relativo', () => {
@@ -125,9 +146,15 @@ test('o host grava só na matéria atual e pelo caminho relativo', () => {
   const trusted = {};
   host.registerCourseNotesHost({...fake, current:() => ({courseId:'logica', root, vault}), allowSender:event => event === trusted, t:key => key});
   const write = fake.routes.get('course-notes-write');
-  const {mtime} = fake.routes.get('course-notes-read')(trusted, {courseId:'logica', rel:'Notas/Indução.md'});
+  const request = {courseId:'logica', rel:'Notas/Indução.md'};
+  const read = fake.routes.get('course-notes-read');
+  const {mtime, revision} = read(trusted, request);
+  assert.match(revision, /^[a-f0-9]{64}$/);
   assert.throws(() => write({}, {courseId:'logica', rel:'Notas/Indução.md', content:'x', mtime}));
   assert.throws(() => write(trusted, {courseId:'outra', rel:'Notas/Indução.md', content:'x', mtime}));
-  write(trusted, {courseId:'logica', rel:'Notas/Indução.md', content:'editada', mtime});
+  assert.throws(() => write(trusted, {...request, content:'x', mtime, revision:'antiga'}), /err\.note\.changed|mudou/);
+  assert.throws(() => write(trusted, {...request, content:'x', mtime:0}), /err\.note\.changed|mudou/);
+  const saved = write(trusted, {...request, content:'editada', mtime});
+  assert.equal(saved.revision, read(trusted, request).revision);
   assert.equal(fs.readFileSync(path.join(dir, 'Indução.md'), 'utf8'), 'editada');
 });

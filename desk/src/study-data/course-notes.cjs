@@ -108,6 +108,11 @@ function listCourseNotes(root) {
   });
 }
 
+/** @param {Buffer|string} bytes */
+function contentRevision(bytes) {
+  return crypto.createHash('sha256').update(bytes).digest('hex');
+}
+
 function readContent(file, stat) {
   const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
@@ -120,7 +125,7 @@ function readContent(file, stat) {
     if (count > MAX_READ_BYTES) throw Error(message('err.note.badPath'));
     const content = bytes.toString('utf8', 0, count);
     if (content.length > MAX_CONTENT) throw Error(message('err.note.badPath'));
-    return content;
+    return {content, revision:contentRevision(bytes.subarray(0, count))};
   } finally { fs.closeSync(fd); }
 }
 
@@ -131,7 +136,7 @@ function readContent(file, stat) {
 function readCourseNote(root, rel, vault) {
   const dir = notesDirectory(assertRoot(root, {realpathSync:fs.realpathSync, rejectLink:true}), false);
   const {file, stat, title} = noteFile(dir, rel);
-  const content = readContent(file, stat);
+  const {content, revision} = readContent(file, stat);
   let displayPath = rel;
   if (vault && fs.existsSync(vault)) {
     const relative = path.relative(fs.realpathSync(vault), file);
@@ -139,26 +144,29 @@ function readCourseNote(root, rel, vault) {
       displayPath = relative.split(path.sep).join('/');
     }
   }
-  return {title, rel, path:file, displayPath, content, mtime:stat.mtimeMs};
+  return {title, rel, path:file, displayPath, content, mtime:stat.mtimeMs, revision};
 }
 
 /**
  * Regrava o texto de uma nota que já existe na pasta Notas (editar no Caderno,
  * pedido de 2026-12-04). Mesmas guardas da leitura (caminho relativo validado
  * pelo núcleo, sem link, dentro do teto); a troca é atômica (temporário na
- * mesma pasta + rename). `mtime` é o da leitura: se o arquivo mudou depois
- * (Obsidian, outro editor), recusa em vez de apagar a mudança alheia.
- * @param {string} root @param {string} rel @param {unknown} content @param {unknown} mtime
- * @param {{writeTemporary?: typeof writeTemporary}} [options]
- * @returns {{rel: string, title: string, mtime: number}}
+ * mesma pasta + rename). A revisão da leitura detecta alterações mesmo
+ * quando o mtime não muda; sem revisão, confere o mtime da leitura.
+ * @param {string} root @param {string} rel @param {unknown} content @param {unknown} expectedMtime
+ * @param {{revision?: unknown, writeTemporary?: typeof writeTemporary}} [options]
+ * @returns {{rel: string, title: string, mtime: number, revision: string}}
  * @example updateCourseNote('/vault/Courses/Álgebra', 'Notas/Polinômios.md', '# Polinômios', 1733350000000);
  */
-function updateCourseNote(root, rel, content, mtime, {writeTemporary: write = writeTemporary} = {}) {
+function updateCourseNote(root, rel, content, expectedMtime, {revision, writeTemporary: write = writeTemporary} = {}) {
   const text = typeof content === 'string' ? content : '';
   if (!text.trim() || text.length > MAX_CONTENT) throw Error(message('err.note.badContent', {max: MAX_CONTENT}));
   const dir = notesDirectory(assertRoot(root, {realpathSync:fs.realpathSync, rejectLink:true}), false);
   const {file, stat, title} = noteFile(dir, rel);
-  if (typeof mtime !== 'number' || stat.mtimeMs !== mtime) throw Error(message('err.note.changed'));
+  const unchanged = revision === undefined
+    ? typeof expectedMtime === 'number' && stat.mtimeMs === expectedMtime
+    : readContent(file, stat).revision === revision;
+  if (!unchanged) throw Error(message('err.note.changed'));
   const temporary = write(dir, text);
   try {
     fs.renameSync(temporary, file);
@@ -168,7 +176,7 @@ function updateCourseNote(root, rel, content, mtime, {writeTemporary: write = wr
   }
   const saved = fs.lstatSync(file);
   if (!saved.isFile() || saved.isSymbolicLink()) throw Error(message('err.note.badPath'));
-  return {rel, title, mtime: saved.mtimeMs};
+  return {rel, title, mtime: saved.mtimeMs, revision:contentRevision(text)};
 }
 
 /** Verifica a referência `note:` de um cartão na pasta da própria matéria.
