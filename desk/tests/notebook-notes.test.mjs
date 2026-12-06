@@ -10,3 +10,19 @@ test('Notebook Notes search ignores accents and Unicode normalization form', () 
   assert.deepEqual(filterNotebookNotes(entries, search), entries.slice(0, 2), JSON.stringify(search));
  }
 });
+
+test('Notebook Notes search preserves Turkish dotted and dotless I', (t) => {
+ const lower = String.prototype.toLocaleLowerCase;
+ t.mock.method(String.prototype, 'toLocaleLowerCase', function (locale = 'tr') {
+  return lower.call(this, locale);
+ });
+ const entries = [{title:'Işık'}, {title:'İşık'}, {title:'İşık'.normalize('NFD')}];
+ assert.deepEqual(filterNotebookNotes(entries, 'ışık'), entries.slice(0, 1));
+ assert.deepEqual(filterNotebookNotes(entries, 'işık'), entries.slice(1));
+});
+
+test('Notebook Notes search preserves Devanagari vowel signs', () => {
+ const entries = [{title:'दिन'}, {title:'दीन'}];
+ assert.deepEqual(filterNotebookNotes(entries, 'दिन'), entries.slice(0, 1));
+ assert.deepEqual(filterNotebookNotes(entries, 'दीन'), entries.slice(1));
+});

@@ -2,7 +2,6 @@
 import {markup, ensureMath, hydrateMathIn} from './markdown.mjs';
 import {installMessageLinks} from './chat/message-links.mjs';
 import {composerField} from './composer/composer-field.mjs';
-import {foldSearch} from './model-picker.mjs';
 import {formatDate, t, LANGUAGE_EVENT} from './ui-text.mjs';
 import stateCore from './generated/state.core.js';
 
@@ -25,13 +24,16 @@ const button = (cls, text, action) => {
  return el;
 };
 
+/** @param {string} text */
+const foldNoteSearch = text => text.normalize('NFD').toLocaleLowerCase().replace(/[\u0300-\u036f]/g, '');
+
 /** Filtra as notas pelo título. @template {{title:string}} Note
  * @param {Note[]} entries @param {string} search
  * @example filterNotebookNotes([{title:'Funções'}], 'funções')
  */
 export function filterNotebookNotes(entries, search) {
- const query = foldSearch(search);
- return entries.filter(row => foldSearch(row.title).includes(query));
+ const query = foldNoteSearch(search).trim();
+ return entries.filter(row => foldNoteSearch(row.title).includes(query));
 }
 
 /** Cria a vista de notas e mantém as leituras ligadas à abertura e à matéria correntes.
