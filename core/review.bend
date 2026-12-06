@@ -847,7 +847,7 @@ def reviewDialogActions() -> V.ViewNode:
 def reviewDialogChildren(
   question: String, attempt: String, difficulty: String, hint: String
 ) -> List<&2, V.ViewNode>:
-  [ V.viewEl("h2", Nil{}, [V.viewText(dialogTitle())])
+  [ V.viewEl("h2", [V.attrId("review-dialog-title")], [V.viewText(dialogTitle())])
   , V.viewEl("p", V.attrJoin([[V.attrId("review-ref")], [V.attrClass("help-lead")]]), [V.viewText(hint)])
   , reviewQuestionField(question)
   , reviewAttemptField(attempt)

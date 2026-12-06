@@ -243,7 +243,7 @@
 <div id="toast" role="status" popover="manual"></div>
 <button id="chat-restore" type="button" hidden title="Mostrar o tutor (⌘\)" data-i18n="layout.tutorRestore" data-i18n-attr="title=layout.tutorRestoreTitle">‹ tutor</button>
 <button id="quote-btn" type="button" hidden title="Citar a seleção na mensagem" aria-label="Citar a seleção na mensagem" data-i18n="quote.button" data-i18n-attr="title=quote.title;aria-label=quote.title">Citar</button>
-<dialog id="pi-dialog">
+<dialog id="pi-dialog" aria-labelledby="dialog-title">
   <form method="dialog">
     <h2 id="dialog-title"></h2>
     <p id="dialog-message"></p>
@@ -254,21 +254,21 @@
     </div>
   </form>
 </dialog>
-<dialog id="end-day-dialog">
+<dialog id="end-day-dialog" aria-labelledby="end-day-title">
   <form method="dialog" id="end-day-form">
-    <h2 data-i18n="dialogs.endDay.title">Encerrar por hoje</h2>
+    <h2 id="end-day-title" data-i18n="dialogs.endDay.title">Encerrar por hoje</h2>
     <p class="help-lead" data-i18n="dialogs.endDay.lead">Salve na sessão um ponto curto para retomar depois.</p>
     <label><span data-i18n="dialogs.endDay.where">Onde parei</span><textarea id="end-where" rows="2" required></textarea></label>
     <label><span data-i18n="dialogs.endDay.next">Próximo passo</span><textarea id="end-next" rows="2" required></textarea></label>
     <div class="dialog-actions"><button value="cancel" formnovalidate data-i18n="common.cancel">Cancelar</button><button id="end-day-save" value="ok" class="primary" data-i18n="dialogs.endDay.save">Salvar na sessão</button></div>
   </form>
 </dialog>
-<dialog id="review-dialog">
+<dialog id="review-dialog" aria-labelledby="review-dialog-title">
   <form method="dialog" id="review-form"></form>
 </dialog>
-<dialog id="bookmark-dialog">
+<dialog id="bookmark-dialog" aria-labelledby="bookmark-title">
   <form method="dialog" id="bookmark-form">
-    <h2 data-i18n="pdf.nav.dialogTitle">Guardar esta página</h2>
+    <h2 id="bookmark-title" data-i18n="pdf.nav.dialogTitle">Guardar esta página</h2>
     <p class="help-lead" data-i18n="pdf.nav.hintStatic">Favorito do leitor.</p>
     <label><span data-i18n="pdf.nav.nameLabel">Nome do favorito</span><input id="bookmark-name" type="text" value="" required></label>
     <div class="dialog-actions"><button value="cancel" formnovalidate data-i18n="common.cancel">Cancelar</button><button id="bookmark-save" value="ok" class="primary" data-i18n="common.save">Salvar</button></div>
@@ -711,10 +711,10 @@
     </div>
   </form>
 </dialog>
-<dialog id="free-pdf-dialog">
+<dialog id="free-pdf-dialog" aria-labelledby="free-pdf-heading">
   <form method="dialog" id="free-pdf-form">
     <div class="help-head">
-      <h2 data-i18n="free.generatePdf">Montar PDF</h2>
+      <h2 id="free-pdf-heading" data-i18n="free.generatePdf">Montar PDF</h2>
       <button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button>
     </div>
     <div class="pdf-model-wrap">
@@ -808,9 +808,9 @@
     </div>
   </form>
 </dialog>
-<dialog id="free-add-dialog" class="study-dialog">
+<dialog id="free-add-dialog" class="study-dialog" aria-labelledby="free-add-title">
  <form method="dialog" id="free-add-form">
-  <h2 data-i18n="free.add.title">Adicionar PDF a uma matéria</h2>
+  <h2 id="free-add-title" data-i18n="free.add.title">Adicionar PDF a uma matéria</h2>
   <p data-i18n="free.add.lead">Escolha um PDF desta sessão. A Mesa guarda uma cópia na matéria escolhida; o estudo Livre continua disponível.</p>
   <label for="free-add-pdf" data-i18n="free.add.pdf">PDF</label><select id="free-add-pdf" required></select>
   <label for="free-add-course" data-i18n="free.add.course">Matéria de destino</label><select id="free-add-course" required></select>
@@ -818,9 +818,9 @@
   <div class="study-footer"><button value="cancel" data-i18n="common.cancel">Cancelar</button><button type="submit" id="free-add-save" class="primary" data-i18n="free.add.save">Adicionar PDF</button></div>
  </form>
 </dialog>
-<dialog id="tutor-pdf-dialog">
+<dialog id="tutor-pdf-dialog" aria-labelledby="tutor-pdf-title">
   <form method="dialog" id="tutor-pdf-form">
-    <div class="help-head"><h2 data-i18n="study.tutorPdf">PDF pelo tutor</h2><button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button></div>
+    <div class="help-head"><h2 id="tutor-pdf-title" data-i18n="study.tutorPdf">PDF pelo tutor</h2><button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button></div>
     <div class="free-dialog-body">
       <label><span data-i18n="free.tutorPdf.request">O que estudar?</span><textarea id="tutor-pdf-request" rows="4" maxlength="4000" placeholder="Ex.: resumo, 2 exemplos e 5 exercícios" data-i18n-attr="placeholder=free.tutorPdf.placeholder"></textarea></label>
       <p id="tutor-pdf-error" class="free-error" role="alert" hidden></p>
@@ -828,10 +828,10 @@
     <div class="dialog-actions"><button value="cancel" data-i18n="common.cancel">Cancelar</button><button type="submit" id="tutor-pdf-send" class="primary" data-i18n="free.tutorPdf.send">Pedir PDF</button></div>
   </form>
 </dialog>
-<dialog id="free-promote-dialog">
+<dialog id="free-promote-dialog" aria-labelledby="free-promote-title">
   <form method="dialog" id="free-promote-form">
     <div class="help-head">
-      <h2 data-i18n="free.promote">Criar matéria</h2>
+      <h2 id="free-promote-title" data-i18n="free.promote">Criar matéria</h2>
       <button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button>
     </div>
     <div class="free-dialog-body">
