@@ -8,10 +8,7 @@
    - a regra de 7 dias que EXISTE é outra: `.pi/lib/learning-artifacts.ts`
      (`RENDER_CACHE_DAYS = 7`) apaga a NOTA-espelho de estudo
      (`type: learning-render-cache`, "Temporary Math Mirror") e os assets dela
-     em `Courses/<matéria>/Sessions/` — cache de render, não histórico de conversa.
-
-   O relatório com as linhas exatas do overlay está em
-   `docs/reviews/mesa-t3-historico-7-dias-auditoria-20261007.md`. */
+     em `Courses/<matéria>/Sessions/` — cache de render, não histórico de conversa. */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -28,8 +28,7 @@ const {buildStudyContext} = require('./studycontext.cjs');
 const FAKE_GRANT = {url: 'http://127.0.0.1:9/activity', token: 'medicao'};
 const FAKE_CARD_GRANT = {url: 'http://127.0.0.1:9/activity', token: 'medicao'};
 
-/* `deskDir` aponta para outra cópia do desk (o "antes" que
-   `prompts-leitura.mjs` extrai do git); as dependências vêm sempre deste. */
+/* `deskDir` aponta para outra cópia do desk; as dependências vêm sempre deste. */
 const fromDesk = (deskDir, rel) => require(path.join(deskDir, rel));
 
 export function estimateTokens(text) {

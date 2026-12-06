@@ -83,7 +83,7 @@ Por que commitada:
   `package.json` do HEAD é 1.1.0 e usa o mesmo updater.
 - O updater viaja como cópia para o tmpdir e só usa builtins do Node; ele não
   tem como compilar TypeScript.
-- O snapshot público leva `desk/` inteiro (`snapshot-fora.txt` não exclui
+- O snapshot público leva `desk/` inteiro (a lista de exclusões não inclui
   `desk/`), então fonte e gerado entram no repositório público e no zip da
   Release. `verify:bend` não cobre a saída do `tsc`; o release precisa rodar
   também o portão novo.
@@ -160,6 +160,4 @@ revisão do dia a dia é na fonte.
 - ADRs 0001 e 0003 (Bend).
 - [`docs/agents/release.md`](../agents/release.md) (updater e snapshot) e
   [`docs/agents/stack.md`](../agents/stack.md) (mapa de stack).
-- Medições: [`docs/arquivo/OTIMIZACOES-ELECTRON-2026-10-07.md`](../arquivo/OTIMIZACOES-ELECTRON-2026-10-07.md),
-  [`docs/reviews/issue-67-resultado.md`](../reviews/issue-67-resultado.md) e
-  `desk/scripts/measure-boot.mjs` (execução de 2026-11-04).
+- Medições: #67 e `desk/scripts/measure-boot.mjs` (execução de 2026-11-04).

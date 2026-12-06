@@ -3,7 +3,7 @@
    Configurações filtra as linhas e a lateral; o interruptor liga/desliga o
    mesmo checkbox de antes e o Salvar grava o mesmo `desk.calculator`; Escape
    fecha as duas. As capturas claro/escuro em 1440×900 saem em
-   `MESA_REVIEW_SHOTS` (a pasta docs/reviews/r2-config-guia no pedido do r2). */
+   `MESA_REVIEW_SHOTS` . */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

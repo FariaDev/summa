@@ -130,8 +130,7 @@ Os testes que ficam e precisam de ajuste: `claude-adapter.test.mjs` (1.894),
 `sidechat-claude.test.mjs` (183), `sidechat.test.mjs` (831),
 `agent-service.test.mjs` (150), `pdf-tutor-claude.test.mjs` (70),
 `claude-parity.test.mjs` (351), `desk-prompts.test.mjs` (334),
-`native-tool-parity.mjs` (87), `mesa-mcp.test.mjs` (140) e
-`prompts-leitura.test.mjs` (96).
+`native-tool-parity.mjs` (87), `mesa-mcp.test.mjs` (140).
 
 ### 3.4 Locales, UI e documentação
 
@@ -146,7 +145,6 @@ Os testes que ficam e precisam de ajuste: `claude-adapter.test.mjs` (1.894),
 | `docs/manual/opencode-motor.md` | 69 | passo 9: não há ferramenta de arquivo para apagar |
 | `docs/CLAUDE-TRANSPORT-EXPERIMENTAL.md` | 95 | seção de permissões: o Claude não pede permissão de ferramenta |
 | `desk/README.md` | 124 | linha 38: o tutor não “consulta os arquivos”; usa as ferramentas da Mesa |
-| `docs/reviews/prompts-leitura.md` | 1.947 | regenerar com `node scripts/prompts-leitura.mjs` |
 | `desk/templates/TUTOR.md` | 18 | sem mudança obrigatória; “capturas e arquivos enviados” continua verdadeiro |
 
 ## 4. Como desligar as nativas em cada motor
@@ -307,7 +305,7 @@ Cada fatia é um commit e fecha com `MESA_GATE_CACHE=0 npm test`,
 | 3 | OpenCode MCP-only: `tools`/`permission` no config, fallback inline, sem plugin/guard/sandbox; recusa pedido inesperado; testes + hunt 2.2.4 | −900, ~180 alteradas | alto: turno exige 2.x e falha fechada |
 | 4 | Pi allowlist: `--no-builtin-tools` + `--tools`, sem `tool-approval`/workspace; perfil e testes | −450, ~100 alteradas | alto: extensões do curso e `pinnedExtensions` |
 | 5 | Remover o resto da jaula: `tool-jail`, `tool-sandbox`, núcleo `toolsandbox`, testes, fakes, locales, docs | −2.500 | baixo, depois de 2–4 |
-| 6 | Limpeza final de prompts, mapa, manuais, `prompts-leitura.md`; paridade dos três motores | ~200 alteradas | baixo |
+| 6 | Limpeza final de prompts, mapa, manuais; paridade dos três motores | ~200 alteradas | baixo |
 
 A fatia 1 não muda comportamento: as nativas continuam ligadas, mas as
 ferramentas novas já provam o caminho. A fatia 2 pode entrar sozinha; a 3 e a 4

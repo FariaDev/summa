@@ -60,7 +60,6 @@ Antes de mexer numa feature, procure a linha dela com `rg -n "termo" docs/agents
 - [`docs/agents/portoes.md`](docs/agents/portoes.md): cache do portão, hunts, ui e capturas.
 - Fluxo de estudo: [`desk/README.md`](desk/README.md). Conferir Xournal++: [`visual-check/README.md`](visual-check/README.md).
 - Contexto de usuário novo: [`README.md`](README.md), [`desk/SETUP.md`](desk/SETUP.md) e [`desk/config.example.json`](desk/config.example.json).
-- Arquivos datados em `docs/` (`STATUS-*`, `PLANO-*`, `REVIEW-*`, `RESILIENCE-*`, `RELEASE-0.5.0.md`, `PI-*`, `RESEARCH.md`, `DECISIONS.md`) e tudo em `docs/reviews/` são histórico: não descrevem o estado atual. A porta de entrada é [`docs/START-HERE.md`](docs/START-HERE.md).
 
 ## Agent skills
 

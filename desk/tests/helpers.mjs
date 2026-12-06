@@ -126,7 +126,7 @@ export async function reviewShot(target,dir,name){
 
 export function screenshotDirectory(tag){
  const requested=process.env.MESA_REVIEW_SHOTS;
- const root=requested&&requested!=='1'?path.resolve(requested):requested?path.join(DESK,'../docs/reviews',new Date().toISOString().slice(0,10)):ARTIFACTS;
+ const root=requested&&requested!=='1'?path.resolve(requested):requested?path.join(DESK,'.runtime','review-shots',new Date().toISOString().slice(0,10)):ARTIFACTS;
  fs.mkdirSync(root,{recursive:true});
  const dir=fs.mkdtempSync(path.join(root,tag+'-'));
  if(root===ARTIFACTS)createdRuntimes.add(dir);

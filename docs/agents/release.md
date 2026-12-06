@@ -71,8 +71,7 @@ npm run update:keygen -- --private-key ~/mesa-update-signing.pem
 
 1. tag `vX.Y.Z` no próprio `FariaDev/summa` (a chave pública já tem de estar
    commitada nela). Até a #130 as versões saíam como snapshot no repositório
-   público `FariaDev/mesa-de-estudos`; esse fluxo saiu de uso, e
-   [`snapshot-fora.txt`](snapshot-fora.txt) fica só como referência histórica;
+   público `FariaDev/mesa-de-estudos`; esse fluxo saiu de uso;
 2. monte e assine os assets, numa cópia **completa** do repositório (clone raso não
    enxerga a versão anterior e o `sign` recusa). O `sign` roda antes o ensaio
    `npm run update:rehearsal`: o updater da versão publicada anterior aplica o zip

@@ -30,6 +30,5 @@ curso alheio, e não anexe nada pessoal.
 
 ## Depois
 
-Copie a tabela para `docs/reviews/issue-58-resultado.md`, na seção "Prova com
-modelo real", com o resultado de cada passo. Um passo reprovado vira issue com
+Registre o resultado de cada passo na issue da #58. Um passo reprovado vira issue com
 o trecho do `desk.log` (sem chave, sem conteúdo de curso).

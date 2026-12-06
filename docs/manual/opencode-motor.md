@@ -44,8 +44,7 @@ próprio OpenCode (`ses_` com prefixo de tempo em hex). A Mesa cunhava o seu
 (`ses_` + base64url) e o mandava no `POST /api/session`. Prova, no mesmo
 `opencode serve`, com os mesmos cabeçalhos e o mesmo corpo: sem `id` (o
 servidor cunha) responde; com o id da Mesa, 403; e o próprio
-`opencode run --session <id da Mesa>` também leva 403. Detalhe em
-`docs/reviews/opencode-free-tier-resultado.md`.
+`opencode run --session <id da Mesa>` também leva 403.
 
 **O que mudou.**
 
@@ -64,6 +63,5 @@ servidor cunha) responde; com o id da Mesa, 403; e o próprio
 
 ## Depois
 
-Copie a tabela para `docs/reviews/issue-57-resultado.md`, na seção "Prova com
-modelo real", com o resultado de cada passo. Um passo reprovado vira issue com
+Registre o resultado de cada passo na issue da #57. Um passo reprovado vira issue com
 o trecho do `desk.log` (sem chave, sem conteúdo de curso).

@@ -175,4 +175,4 @@ protótipos da #61 ([animados-r2.html](identidade/animados-r2.html),
   `ease` padrão), fora dos itens `allow-discrete`.
 
 Conferido que morde: acusa 26 pontos no CSS de antes da #63 e pega mutação
-nova (ver `docs/reviews/issue-63-resultado.md`).
+nova (#63).

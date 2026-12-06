@@ -178,7 +178,7 @@ declarações `law`) e o build gera 68 saídas, todas em `desk/src/generated` (a
   `firstrun`/`tutorstate` nesses fluxos.
   Também saíram as projeções sem consumidor `sentReason`, `stoppedOf`,
   `actOf` e o predicado `view.isEl`. O registro da busca e das decisões está em
-  [`../docs/reviews/issue-31-shared-core-cleanup.md`](../docs/reviews/issue-31-shared-core-cleanup.md).
+  #31.
 - **`msg.bend`** — mensagem traduzível (#41): no lugar da frase pronta, o
   núcleo devolve a chave do catálogo (`desk/src/locales/*.json`) e os argumentos
   num `String` (`msg`, `msg1`…`msg4`, `isMsg`); quem traduz é o host, no idioma
