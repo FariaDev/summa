@@ -1,9 +1,12 @@
 import path from 'node:path';
+import {createRequire} from 'node:module';
 import {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime} from '../config.cjs';
 import {writeConfigPreservingExtras} from '../config-write.cjs';
-import {linuxXournalPath} from '../xournal-path.cjs';
 import {isMacosRelease,previousMacosRuntime} from '../macos-release.cjs';
 import type {DeskConfig} from '../types/desk-config.d.ts';
+
+const require=createRequire(import.meta.url);
+const {linuxXournalPath}:typeof import('./xournal-path.mts')=require('./xournal-path.mts');
 
 type BootConfigOptions={configFile:string,env:NodeJS.ProcessEnv,persist:boolean};
 
