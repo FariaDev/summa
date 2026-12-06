@@ -37,6 +37,19 @@ async function saveAndClose(page) {
   await page.waitForSelector('.pdf-panel', {timeout: 15000});
 }
 
+async function assertCourseFolderSearch(page, label) {
+  const search = page.locator('#settings-search');
+  const section = page.locator('#settings-sec-materias');
+  await search.fill(label);
+  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, `a busca acha a coluna "${label}"`);
+  assert.equal(await page.locator('#settings-tab-materias').isVisible(), true);
+  assert.equal(await section.isVisible(), true);
+  assert.equal(await section.locator('.cfg-course-head').getByText(label, {exact: true}).isVisible(), true);
+  assert.equal(await section.locator('.cfg-course:visible').count(), await section.locator('.cfg-course').count());
+  assert.equal(await section.locator('#cfg-add-course').isHidden(), true, 'o botão não casa com o rótulo da coluna');
+  await search.fill('');
+}
+
 await withArtifacts('settings-fullscreen', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('settings-fullscreen');
   const course = seedCourse(runtime, 'A');
@@ -103,6 +116,7 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-tab-materias').click();
 
   /* ---- 2. A busca filtra as linhas e a lateral ---- */
+  await assertCourseFolderSearch(page, 'Pasta dos PDFs');
   await page.locator('#settings-search').fill('Título da janela');
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'mesa');
   assert.equal(await page.locator('#settings-tab-materias').isHidden(), true, 'a busca esconde a seção sem resultado (Matérias)');
@@ -167,6 +181,7 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-tab-avisos').click();
   await page.selectOption('#ui-language', 'en');
   await page.waitForFunction(() => document.documentElement.lang === 'en');
+  await assertCourseFolderSearch(page, 'PDF folder');
   const search = page.locator('#settings-search');
   const visibleTabs = page.locator('#settings-tabs button:visible');
   const focusedTab = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
@@ -228,6 +243,8 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   /* ---- 4. Escape fecha as Configurações ---- */
   await page.keyboard.press('ControlOrMeta+,');
   await page.waitForSelector('#settings-dialog[open]');
+  await page.locator('#cfg-courses .cfg-remove').click();
+  await assertCourseFolderSearch(page, 'Pasta dos PDFs');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
 
