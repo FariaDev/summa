@@ -153,3 +153,19 @@ test('o payload carrega o batimento de estudo TypeScript sem compilador',()=>
    assert.equal(beats,1);
   }finally{heartbeat.stop();}
  }));
+
+test('a restauração no payload remapeia caminhos POSIX, Windows e UNC sem compilador',()=>
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {remapRuntimePaths}=load('./src/study-data/backup.cjs');
+  const target=path.join(payload,'restaurado');
+  for(const [source,file,outside] of [
+   ['/old/Study','/old/Study/docs/A.pdf','/old/Study2/A.pdf'],
+   ['C:\\old\\Study','c:\\OLD\\Study\\docs\\A.pdf','D:\\old\\Study\\A.pdf'],
+   ['\\\\server\\share\\Study','\\\\server\\share\\Study\\docs\\A.pdf','\\\\server\\other\\Study\\A.pdf'],
+  ]){
+   assert.deepEqual(remapRuntimePaths({[file]:[source,file,outside]},source,target),{
+    [path.join(target,'docs','A.pdf')]:[target,path.join(target,'docs','A.pdf'),outside],
+   });
+  }
+ }));
