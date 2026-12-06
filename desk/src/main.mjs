@@ -20,7 +20,7 @@ import {mountConversationLibraryBoot} from './conversation-library-loader.mjs';
 import {setResumeRecord} from './resume.mjs';
 import {confirmOpenLink} from './link-confirm.mjs';
 import {initTutorState,showTutorState} from './tutor/tutor-state.mjs';import {engineReady} from './engine-facts.mjs';
-import {initConferir,closeConferirNote,paintConferirField,openConferirSettings} from './conferir.mjs';
+import {initConferir,closeConferirNote,paintConferirField,openConferirSettings} from './conferir.mjs';import {initConferirGlobal} from './conferir-global.mjs';
 import {initFreeLimitNote} from './study/free-limit-notice.mjs';
 import {mountFreeModelsBoot,paintFreeSettings,confirmPaidModel} from './study/free-models-loader.mjs';import {initOpenCodeProviders} from './opencode-providers-loader.mjs';import {mountReviewBoot} from './review-loader.mjs';
 import {mountTriageBoot,openTriage} from './triage-loader.mjs';
@@ -30,7 +30,7 @@ import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleas
 import resumeCore from './generated/resume.core.js';
 
 import {sendGgbRect,freezeGgbView,thawGgbView} from './ggb.mjs';
-import {initCalculator,getCalculatorCollapsed,setCalculatorCollapsed,fitCalculator,relabelCalculator} from './calc.mjs';
+import {initCalculator,getCalculatorCollapsed,setCalculatorCollapsed,fitCalculator,relabelCalculator} from './calc.mjs';import {calculatorCommands} from './calc-commands.mjs';
 import {pdfSplitValue,setPdfSplitPct} from './pdf/pdf.mjs';
 import {handlePdfZoomKey} from './pdf/pdf-zoom.mjs';
 import {decideEscape,collectEscapeFacts} from './escape-policy.mjs';
@@ -54,8 +54,8 @@ import * as queue from './queue/queue.mjs';
 import {toggleDensity} from './settings/density.mjs';import {mountTabsSettings,paintTabsPreview} from './settings/tabs-settings.mjs';
 import {openEditor as openShortcuts} from './keys.mjs';
 import {closeMenus,initNavMenus} from './nav-menus.mjs';
-import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
-import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,refreshAbout,syncUpdateNotice} from './about-update.mjs';
+import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
+import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,syncUpdateNotice} from './about-update.mjs';
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
 import {newSession,continueSession,openConversation,renderConversations} from './course-conversations.mjs';
@@ -242,7 +242,7 @@ window.addEventListener('keydown',e=>{
   if(e.shiftKey&&e.key.toLowerCase()==='d'){e.preventDefault();toggleDensityMode();return;}
   if(e.key.toLowerCase()==='f'){e.preventDefault();if(document.activeElement?.closest?.('#chat'))openChatSearch();else focusPdfFind();return;}
   if(e.key==='\\'){e.preventDefault();toggleChat();return;}
-  if(/^[1-9]$/.test(e.key)){e.preventDefault();const tab=numberedTabs()[Number(e.key)-1];if(tab)selectTab(tab.dataset.id);return;}
+  if(/^[1-9]$/.test(e.key)){e.preventDefault();const tab=digitTab(Number(e.key));if(tab)selectTab(tab.dataset.id);return;}
  }
  if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&/** @type {HTMLElement|null} */ (e.target)?.closest?.('#course-tabs')){e.preventDefault();moveTabFocus(e.key==='ArrowRight'?1:-1);return;}
  if(typingTarget(e.target)||e.target===document.getElementById('divider')||e.target===document.getElementById('calc-divider')||/** @type {HTMLElement|null} */ (e.target)?.classList?.contains('pdf-divider'))return;
@@ -345,7 +345,7 @@ Object.assign(menuHandlers,studyToolHandlers({search:()=>openStudySearch(),revie
    estreita (container query de `#composer-box`) troca uma pela outra; a oculta
    sai do nome acessível, então o leitor de tela ouve só a que está à vista. */
 updateCheckButton();
-initConferir();
+initConferir();initConferirGlobal();
 initFreeLimitNote({currentModel:()=>S.choice.model});
 /* Modelos grátis e propostas de revisão (#desempenho): os módulos só importam no uso; os eventos anteriores disparam a carga (ver os *-loader). */
 mountFreeModelsBoot({window, toast});mountReviewBoot({desk:window.desk, toast});
@@ -503,7 +503,6 @@ window.addEventListener(LANGUAGE_EVENT,()=>{
   relabelTutorColumn();relabelCalculator(); relabelGuide(); renderHelpVersion(S.deskVersion); renderAboutLead(S.deskVersion);relabelLegacySession();
   for(const panel of S.panels)relabelPdfReader(panel);
 });
-$('#components-refresh').onclick=()=>refreshAbout(true);
 $('#about-credits-toggle').onclick=()=>{
  const box=$('#about-credits'),open=box.hidden;
  box.hidden=!open;
@@ -714,7 +713,7 @@ function paletteAvailableActions(){
  command('study-stats',t('study.stats'),'graph',{run:()=>openStudyStatsPanel()});
  command('study-backup',t('study.backup'),'download',{run:()=>studyBackup.abrirBackup()});
  command('study-share',t('study.share'),'upload',{run:()=>studyBackup.abrirCompartilhar()});
- command('tutor-pdf',t('study.tutorPdf'),'sparkles',{run:()=>openTutorPdf()});
+ command('tutor-pdf',t('study.tutorPdf'),'filePen',{run:()=>openTutorPdf()});
  if(xournalMenuAvailable(S.appConfig))command('xournal',t('palette.openXournal'),'external',{run:()=>openXournal()});
  if(desk.endDay!==false)command('end-day',t('palette.endDay'),'moon',{disabled:!!S.busy,reason:t('palette.reason.stopFirst'),run:()=>openEndDay()});
  const panelsCfg=Array.isArray(desk.panels)?desk.panels:[];
@@ -727,7 +726,7 @@ function paletteAvailableActions(){
  if(desk.geogebraTab!==false)command('geogebra-open','GeoGebra','graph',{disabled:busy,reason:waitReply,run:()=>selectTab('geogebra')});
  command('help',t('menu.help'),'help',{run:()=>openHelp()});
  command('shortcuts',t('menu.shortcuts'),'keyboard',{run:()=>openShortcuts().catch(err=>toast(err.message))});
- command('about',t('menu.about'),'help',{run:()=>openAbout()});command('release-notes',t('menu.releaseNotes'),'sparkles',{run:()=>openReleaseNotes()});command('report-problem',t('triage.menu'),'alert',{run:()=>openTriage().catch(error=>toast(error.message))});
+ command('about',t('menu.about'),'help',{run:()=>openAbout()});command('release-notes',t('menu.releaseNotes'),'history',{run:()=>openReleaseNotes()});command('report-problem',t('triage.menu'),'alert',{run:()=>openTriage().catch(error=>toast(error.message))});
  for(const theme of ['light','dark','auto']){
   const label=t(`palette.theme.${theme}`);
   command(`theme-${theme}`,label,theme==='light'?'sun':theme==='dark'?'moon':'contrast',{search:t('palette.theme.search',{label}),check:S.currentTheme===theme,run:()=>{applyTheme(theme);save(true);toast(`${label}.`);}});
@@ -743,6 +742,7 @@ function paletteAvailableActions(){
  command('export-chat',t('palette.exportSession'),'download',{search:t('palette.exportSession.search'),run:()=>exportSession()});
  command('session-library',t('palette.sessionLibrary'),'search',{search:t('palette.sessionLibrary.search'),run:()=>conversationLibrary.open().catch(error=>toast(error.message))});
  command('chat-toggle',t(chatCollapsed?'palette.tutor.show':'palette.tutor.hide'),'columns',{kbd:paletteKey('chat-toggle','⌘\\'),run:()=>toggleChat()});
+ calculatorCommands(command);
  command('mini-mode',t(isMiniMode()?'palette.miniMode.leave':'palette.miniMode'),isMiniMode()?'maximize2':'pictureInPicture2',{kbd:paletteKey('mini-mode','⌘⇧M'),search:t('palette.miniMode.search'),run:()=>toggleMiniMode()});
  actions.push({id:'layout-save',label:t('palette.layoutSave'),icon:'download',section:'layouts',disabled:!layoutPresetsUi,reason:t('palette.reason.noLayout'),run:()=>layoutPresetsUi?.open()});
  const presets=[...builtinPresets(),...(layoutPresetsUi?.list().presets||[])];

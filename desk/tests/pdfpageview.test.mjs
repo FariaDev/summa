@@ -117,7 +117,7 @@ test('moreMenu: seis itens, com zoom e marcadores; nasce fechado', () => {
   assert.equal(text(built.children[2]), 'Página escura');
   assert.equal(attr(built.children[2], 'aria-label'), 'Página escura');
   assert.equal(text(built.children[3]), 'Girar');
-  assert.equal(text(built.children[4]), 'Marcadores');
+  assert.equal(text(built.children[4]), 'Sumário e favoritos');
   assert.equal(attr(built.children[4], 'data-icon'), 'bookmark');
   assert.equal(text(built.children[5]), 'Minimizar este leitor');
   const zoom = built.children[1].children[1];

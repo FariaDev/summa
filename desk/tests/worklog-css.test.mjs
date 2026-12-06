@@ -7,16 +7,16 @@ import path from 'node:path';
    um bloco com fio em cima e embaixo e, aberto, uma linha por leitura. */
 const css = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'src', 'tutor', 'tutor-chat.css'), 'utf8');
 
-test('o diário não é cartão: fio de 1px em cima e embaixo, sem fundo nem raio', () => {
+test('o diário não é cartão: uma linha sem fio, fundo nem raio (afinação)', () => {
   const work = css.match(/\.work\{([^}]*)\}/);
   assert.ok(work, 'tutor-chat.css: esperado .work{…}');
-  assert.match(work[1], /border-top:1px solid var\(--border\)/);
-  assert.match(work[1], /border-bottom:1px solid var\(--border\)/);
+  assert.doesNotMatch(work[1], /border/);
   assert.doesNotMatch(work[1], /background/);
   assert.doesNotMatch(work[1], /border-radius/);
   const head = css.match(/\.work \.work-head\{([^}]*)\}/);
   assert.ok(head, 'tutor-chat.css: esperado .work .work-head{…}');
   assert.match(head[1], /background:transparent/);
+  assert.match(head[1], /border:0/);
 });
 
 test('a linha de ferramenta alinha nome, alvo e duração sem cartão', () => {
@@ -104,4 +104,15 @@ test('N7: "Detalhes técnicos" usa --muted e passa AA no hover do passo', () => 
     const ratio = contrast(colorOf(muted[theme]), hover);
     assert.ok(ratio >= 4.5, `${theme}: "Detalhes técnicos" sobre o hover dá ${ratio.toFixed(2)}:1, esperado ≥ 4,5:1`);
   }
+});
+
+test('afinação: a hora e o modelo da resposta só aparecem no hover, e as ações antigas são o vão entre mensagens', () => {
+  const time = css.match(/\.message-time\{([^}]*)\}/);
+  assert.ok(time, 'tutor-chat.css: esperado .message-time{…}');
+  assert.match(time[1], /opacity:0/);
+  assert.match(css, /\.message:hover \.message-time,\.message:focus-within \.message-time\{opacity:1\}/);
+  /* A fileira fica no fluxo, dentro da mensagem: fora dele, o `content-visibility`
+     das mensagens antigas cortava o hover (copiar, salvar). */
+  assert.match(css, /#messages>\.message:not\(\[data-latest-answer\]\):has\(\.message-actions\)\{margin-bottom:0\}/);
+  assert.doesNotMatch(css, /\.message-actions\{[^}]*position:absolute/);
 });

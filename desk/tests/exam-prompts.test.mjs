@@ -32,7 +32,7 @@ test('sem padrão ou revisões vencidas, omite cada linha correspondente', () =>
 test('o simulado usa o modelo de PDF e só inclui o padrão quando existe', () => {
   const english = translate('en');
   const plain = examPrompt(exam, {...facts, errorPattern: null}, 'mock', english);
-  assert.equal(plain, 'Create a mock exam for this exam using the Mock exam PDF template.\nExam: P1 · 2027-05-15 · Days until the exam: 14');
+  assert.equal(plain, 'Create a practice exam for this exam using the Practice exam PDF template.\nExam: P1 · 2027-05-15 · Days until the exam: 14');
   assert.equal(examPrompt(exam, facts, 'mock', english), plain + '\nFocus on my error pattern in the Notebook: Execution.');
 });
 

@@ -1,0 +1,116 @@
+/* Summa · carbon-r3 · base comum às três direções.
+   Aqui ficam as escalas (espaço, tipo, raio, movimento), o foco, o movimento
+   reduzido, o cromo de cada sistema e a barra do protótipo. Cor e fonte de
+   cada direção saem do CSS dela (a.css, b.css, c.css). */
+
+@font-face{font-family:"IBM Plex Sans";src:url("../carbon-r2/fonts/IBMPlexSans-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url("../carbon-r2/fonts/IBMPlexSans-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"IBM Plex Sans";src:url("../carbon-r2/fonts/IBMPlexSans-SemiBold.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("../carbon-r2/fonts/IBMPlexMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("../carbon-r2/fonts/IBMPlexMono-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"STIX Two Text";src:url("../carbon-r2/fonts/STIXTwoText.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"STIX Two Text";src:url("../carbon-r2/fonts/STIXTwoText-Italic.woff2") format("woff2");font-weight:400 700;font-style:italic;font-display:swap}
+
+:root{
+  --font-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-serif:"STIX Two Text",Georgia,serif;
+  --font-native:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Cantarell,"Noto Sans",system-ui,sans-serif;
+
+  --s-2:2px;--s-4:4px;--s-6:6px;--s-8:8px;--s-12:12px;--s-16:16px;--s-20:20px;--s-24:24px;--s-32:32px;--s-48:48px;
+  --t-11:11px;--t-12:12px;--t-13:13px;--t-14:14px;--t-15:15px;--t-16:16px;--t-17:17px;--t-20:20px;--t-24:24px;--t-32:32px;
+  --w-regular:400;--w-medium:500;--w-semibold:600;
+
+  --stroke:1px;--focus-w:2px;--focus-gap:2px;
+  --icon:16px;--icon-stroke:1.5;
+  --target:32px;            /* alvo mínimo de clique (WCAG 2.5.8 pede 24px; usamos 32) */
+  --page-max:860px;         /* largura máxima da página do PDF no palco */
+  --measure:66ch;
+
+  --motion-fast:120ms;--motion-mid:200ms;--motion-slow:1400ms;
+  --ease:cubic-bezier(.2,0,.38,.9);
+
+  /* Cromo de cada sistema (só no protótipo; no app vem do Electron). */
+  --mac-lights:76px;--win-caption:138px;--linux-frame:36px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font-ui);font-size:var(--t-14);line-height:20px;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+button:disabled{cursor:default}
+img,svg{display:block}
+h1,h2,h3,p,ol,ul{margin:0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Foco: anel de 2px no tom de texto do acento, sempre visível no teclado. */
+:focus{outline:none}
+:focus-visible{outline:var(--focus-w) solid var(--accent-text);outline-offset:var(--focus-gap)}
+
+/* Movimento reduzido: tudo para; os indicadores só respiram (ver .pensando). */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}
+}
+:root[data-motion="reduce"] *,:root[data-motion="reduce"] *::before,:root[data-motion="reduce"] *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+
+.icon{width:var(--icon);height:var(--icon);flex:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+kbd{font-family:var(--font-mono);font-size:var(--t-11);line-height:16px;padding:0 var(--s-4);border:var(--stroke) solid var(--line);border-radius:3px;color:var(--text-3);background:transparent}
+
+/* ---------- Matemática (MathML no protótipo; no app é o KaTeX) ---------- */
+math{font-family:"STIX Two Math","STIX Two Text","Cambria Math",math;font-size:1.06em}
+math[display="block"]{margin:var(--s-12) 0;overflow-x:auto;overflow-y:hidden;padding:var(--s-2) 0}
+
+/* ---------- Página de PDF falsa (o pdf.js desenha em canvas; aqui é HTML) ---------- */
+.pdf-page{background:#ffffff;color:#161616;font-family:"Times New Roman",var(--font-serif);font-size:15px;line-height:1.5;padding:7% 9% 11%;aspect-ratio:210/297;width:100%;max-width:var(--page-max);margin:0 auto;position:relative;box-shadow:var(--page-shadow,none)}
+.pdf-page h2{font-size:21px;font-weight:700;margin:0 0 14px}
+.pdf-page h3{font-size:16px;font-weight:700;margin:18px 0 6px}
+.pdf-page p{margin:0 0 8px}
+.pdf-page ol{margin:6px 0 0;padding-left:22px}
+.pdf-page li{margin:0 0 10px}
+.pdf-page .folio{position:absolute;bottom:4%;left:0;right:0;text-align:center;font-size:12px;color:#525252}
+.pdf-page math{color:#161616}
+:root[data-pagina="escura"] .pdf-page{filter:invert(.9) hue-rotate(180deg)}
+
+/* Esqueleto da página enquanto o pdf.js carrega. */
+.pdf-skeleton{background:repeating-linear-gradient(180deg,transparent 0 22px,var(--shimmer) 22px 32px) 9% 9%/70% 60% no-repeat,var(--page-skeleton);aspect-ratio:210/297;width:100%;max-width:var(--page-max);margin:0 auto;position:relative;overflow:hidden}
+.pdf-skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--shimmer),transparent);transform:translateX(-100%);animation:shimmer var(--motion-slow) var(--ease) infinite}
+@keyframes shimmer{to{transform:translateX(100%)}}
+
+/* ---------- Marca: a integral a pincel ---------- */
+.integral{fill:currentColor;width:auto}
+
+/* "Pensando…": a integral parada e um brilho só que atravessa as duas (DECISOES, K). */
+.pensando{display:inline-flex;align-items:center;gap:var(--s-8);color:var(--text-2);position:relative;overflow:hidden;padding-right:var(--s-4)}
+.pensando .integral{height:18px;color:var(--accent-text)}
+.pensando::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,var(--side) 50%,transparent 70%);background-size:250% 100%;animation:brilho 1.6s linear infinite;mix-blend-mode:normal;opacity:.75;pointer-events:none}
+@keyframes brilho{from{background-position:130% 0}to{background-position:-30% 0}}
+@media (prefers-reduced-motion:reduce){.pensando::after{display:none}.pensando{animation:respira 2.4s ease-in-out infinite!important;animation-iteration-count:infinite!important;animation-duration:2.4s!important}}
+@keyframes respira{50%{opacity:.55}}
+
+/* ---------- Cromo de cada sistema ---------- */
+.os-lights{display:none;gap:8px;align-items:center;padding:0 0 0 14px;flex:none;width:var(--mac-lights)}
+.os-lights i{width:12px;height:12px;border-radius:50%;display:block}
+.os-lights i:nth-child(1){background:#ff5f57}.os-lights i:nth-child(2){background:#febc2e}.os-lights i:nth-child(3){background:#28c840}
+:root[data-os="mac"] .os-lights{display:flex}
+.os-caption{display:none;flex:none;width:var(--win-caption);align-self:stretch;margin-left:var(--s-8)}
+.os-caption span{flex:1;display:grid;place-items:center;color:var(--text-2)}
+.os-caption svg{width:10px;height:10px;stroke:currentColor;stroke-width:1;fill:none}
+:root[data-os="win"] .os-caption{display:flex}
+.os-frame{display:none;height:var(--linux-frame);align-items:center;justify-content:center;position:relative;background:var(--frame-bg,#2b2b2b);color:#e8e8e8;font:600 13px/1 Cantarell,"Noto Sans",sans-serif;flex:none}
+.os-frame .x{position:absolute;right:8px;top:6px;width:24px;height:24px;border-radius:50%;background:#444;display:grid;place-items:center}
+.os-frame .x svg{width:10px;height:10px;stroke:#eee;stroke-width:1.5;fill:none}
+:root[data-os="linux"] .os-frame{display:flex}
+:root[data-theme="light"] .os-frame{--frame-bg:#ebebeb;color:#2e2e2e}
+:root[data-theme="light"] .os-frame .x{background:#d6d6d6}
+:root[data-theme="light"] .os-frame .x svg{stroke:#2e2e2e}
+
+/* ---------- Barra do protótipo (não é parte do app) ---------- */
+.proto{position:fixed;left:12px;bottom:12px;z-index:100;font:12px/16px var(--font-native);color:#f4f4f4}
+.proto summary{list-style:none;cursor:pointer;background:#161616;color:#f4f4f4;border:1px solid #525252;border-radius:6px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.proto summary::-webkit-details-marker{display:none}
+.proto[open] summary{border-radius:6px 6px 0 0}
+.proto-body{background:#161616;border:1px solid #525252;border-top:0;border-radius:0 0 6px 6px;padding:10px;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;min-width:260px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.proto-body label{color:#c6c6c6}
+.proto-body select{background:#262626;color:#f4f4f4;border:1px solid #525252;border-radius:4px;padding:3px 6px}
+.proto-body a{color:#a6c8ff;grid-column:1/-1}
+:root[data-bare] .proto{display:none}

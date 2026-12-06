@@ -26,7 +26,7 @@ test('Windows capture renders the selected HWND and never reads desktop pixels',
 
 test('Windows capture reports failed HWND rendering and cleans up instead of attaching screen pixels',async()=>{
  const dir=tempDir('capture-render-failure-');
- await assert.rejects(captureWindow({exec:captureExitExec(6),tmp:()=>dir}),ptMatches(/PrintWindow.*false.*true/));
+ await assert.rejects(captureWindow({exec:captureExitExec(6),tmp:()=>dir}),ptMatches(/não desenhou o próprio conteúdo/));
  assert.equal(fs.existsSync(dir),false);
 });
 

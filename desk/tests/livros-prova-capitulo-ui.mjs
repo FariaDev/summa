@@ -34,7 +34,15 @@ await withArtifacts('livros-prova-capitulo',async ctx=>{
  const ler=async(ate,completo=true)=>{
   for(let volta=0;volta<600;volta++){
    if((await marker.textContent()).startsWith(ate)&&!(completo&&await covered.count()))return;
-   if(await quiz.isVisible()){await quiz.getByRole('button',{name:'Pular'}).click();continue;}
+   /* Pular grava a resposta antes de seguir: até o quiz sair, o botão fica
+      desabilitado e é repintado. Um segundo clique no meio disso esperava
+      30s por um botão que não volta (CI do Windows, mais lento). */
+   if(await quiz.isVisible()){
+    const pular=quiz.getByRole('button',{name:'Pular'});
+    if(await pular.isEnabled())await pular.click();
+    await expect(quiz).toBeHidden().catch(()=>{});
+    continue;
+   }
    if(await reveal.isEnabled())await reveal.click();else await Promise.race([expect(reveal).toBeEnabled(),expect(quiz).toBeVisible()]).catch(()=>{});
   }
  };

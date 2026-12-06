@@ -119,7 +119,7 @@ await withArtifacts('modelos-gratis',async ctx=>{
  await toTutorStep(ctx,page,runtime);
  assert.equal(await page.locator('#setup-tutor-actions #free-models').count(),0,'sem convite aos modelos grátis na primeira abertura');
  assert.equal(await page.locator('#setup-tutor-actions #connect').getAttribute('class'),'primary','"Chamar o tutor" continua lá, como principal');
- assert.equal((await page.locator('#setup-tutor-actions #setup-settings').textContent()).trim(),'Ajustes do tutor','os Ajustes ficam ao lado');
+ assert.equal((await page.locator('#setup-tutor-actions #setup-settings').textContent()).trim(),'Configurações do tutor','os Ajustes ficam ao lado');
  await page.evaluate(async()=>{const mod=await import('./src/study/free-models.mjs');await mod.openFreeModelsFlow();});
  await page.waitForSelector('#free-models-dialog[open]');
 
@@ -197,7 +197,7 @@ await withArtifacts('modelos-gratis',async ctx=>{
  await openModelPop(page);
  const rows=await modelRows(page);
  const fallback=page.locator('#model-list .model-row-default');
- assert.deepEqual([await fallback.getAttribute('aria-disabled'),await fallback.getAttribute('aria-selected'),(await fallback.innerText()).trim()],['true','true','Padrão do OpenCode'],'sem escolha, a linha do padrão do servidor (não escolhível)');
+ assert.deepEqual([await fallback.getAttribute('aria-disabled'),await fallback.getAttribute('aria-selected'),(await fallback.innerText()).trim()],['true','true','Automático (o OpenCode escolhe)'],'sem escolha, a linha do padrão do servidor (não escolhível)');
  assert.deepEqual(rows.map(row=>JSON.parse(row.key)[1]),['big-pickle',FREE_MODEL,'gpt-5.5'],'os grátis primeiro, por nome');
  assert.deepEqual(await page.locator('#model-list .model-group-title').allTextContents(),['OpenCode Zen'],'sem grupo nem destaque para os grátis (#93)');
  const by=id=>rows.find(row=>JSON.parse(row.key)[1]===id);
@@ -303,7 +303,7 @@ await withArtifacts('modelos-gratis',async ctx=>{
  assert.equal(await page.locator('#cfg-free-models [data-open-guide="tutor"]').textContent(),'How it works','o link curto também troca de idioma');
  assert.equal(await page.locator('#cfg-avoid-charges').count(),0,'as regras saíram da tela');
  const english=await page.locator('#model-list').evaluate(list=>[...list.querySelectorAll('.model-group-title,.model-row-default .model-row-name,.model-row-note')].map(node=>node.textContent));
- assert.ok(english.includes('OpenCode default'),`linha do padrão em inglês: ${english.join(' | ')}`);
+ assert.ok(english.includes('Auto (OpenCode picks)'),`linha do padrão em inglês: ${english.join(' | ')}`);
  assert.ok(english.includes('OpenCode Zen')&&english.some(text=>text.includes('Does not store or train')),`seletor em inglês: ${english.join(' | ')}`);
  await pickLanguage(page,'pt-BR');
  await page.waitForSelector('#cfg-free-models .set-group-label:has-text("Modelos gratuitos")');

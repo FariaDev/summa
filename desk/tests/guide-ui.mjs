@@ -20,7 +20,7 @@ const resize=async(ctx,page,width,height)=>{
  await layoutStable(page,'main');
 };
 const ORDER=['Começar','O tutor','Leitores de PDF','Chat lateral','Revisão','Calculadora','Atalhos'];
-const TITLES=['Summa ao lado, caderno do outro','Conversar com o tutor','Ler e citar o material','Uma pergunta à parte','Voltar no que errou','Conta rápida, sem gastar tokens','Atalhos'];
+const TITLES=['Summa ao lado, caderno do outro','Falar com o tutor','Ler e citar o material','Uma pergunta à parte','Voltar no que errou','Conta rápida, sem gastar tokens','Atalhos'];
 const current=page=>page.locator('.guide-nav-item[aria-current="page"]').textContent().then(t=>t.trim());
 const nav=page=>page.locator('.guide-nav-item').allTextContents().then(xs=>xs.map(x=>x.trim()));
 const measure=page=>page.evaluate(()=>{
@@ -99,6 +99,9 @@ await withArtifacts('guide',async ctx=>{
    assert.equal(m.lead.font,'15px',`${tag}: abertura de 15px (protótipo da #64)`);
    assert.ok(m.page.width<=760.5,`${tag}: miolo de até 760px (${m.page.width})`);
    assert.ok(m.scroll.w<=m.scroll.c+1,`${tag}: sem rolagem lateral`);
+   /* Rodada 3: o que mora num clique direito, num menu ou num atalho, num tópico só, logo depois de "Onde está o quê". */
+   assert.deepEqual((await page.locator('section[data-section="comecar"] .guide-topic h4').allTextContents()).slice(0,2),['Onde está o quê','Fácil de passar batido'],`${tag}: o tópico do que fica escondido`);
+   assert.match(await page.locator('#guide-hidden-topic p').textContent(),/título da sessão.*busca.*Citar.*clique direito no clipe.*chat lateral/s);
    await reviewShot(page,out,`guia-comecar-${theme}-${width}.png`);
   }
  }

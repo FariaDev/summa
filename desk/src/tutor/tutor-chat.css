@@ -40,7 +40,7 @@
 .session-title-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .session-title .icon{flex:none;color:var(--faint)}
 .chat-head-actions,.sidechat-head-actions{display:flex;align-items:center;gap:var(--space-1);flex:none;margin-right:calc(var(--bar-end) - var(--pad))}
-#sidechat-toggle[aria-pressed="true"],#chat-full[aria-pressed="true"]{background:var(--selected);color:var(--fg-strong)}
+#sidechat-toggle[aria-pressed="true"]{background:var(--selected);color:var(--fg-strong)}
 #chat>#ctx-meter,#chat>#auto-compact{display:none}
 /* Menus do cabeçalho (sessão nova e mais opções): mesma forma do `.pdf-more-pop`. */
 .chat-pop{
@@ -75,9 +75,13 @@
  content:attr(data-state);margin-left:auto;padding-left:var(--space-3);font-size:var(--fs-xs);color:var(--faint);
 }
 .chat-pop button[role="menuitemcheckbox"][aria-checked="true"]::after{color:var(--accent-text)}
+/* Tela inteira no ⋯ (rodada 4): ligada, o item fica marcado como o botão era. */
+.chat-pop #chat-full[aria-checked="true"]{background:var(--selected);color:var(--fg-strong)}
 /* Menu plano (r2): Contexto e Cadernos abrem painel; o fio separa as ações da
    sessão. A dica do atalho de Cadernos fica à direita do rótulo. */
-.chat-pop .menu-sep{height:var(--space-hairline);margin:var(--space-1) var(--space-2);background:var(--border)}
+/* No escuro o --border some no fundo do menu e o fio virava um buraco; o
+   --border-strong dá a mesma presença do claro. */
+.chat-pop .menu-sep{height:var(--space-hairline);margin:var(--space-1) var(--space-2);background:light-dark(var(--border),var(--border-strong))}
 .chat-pop button .menu-kbd{margin-left:auto;padding-left:var(--space-5);font-size:var(--fs-xs);color:var(--faint);white-space:nowrap}
 .chat-pop button .menu-kbd[hidden]{display:none}
 h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
@@ -164,10 +168,11 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
  display:flex;align-items:center;justify-content:flex-end;gap:var(--space-1);margin-top:var(--space-1);
  font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--muted);
 }
-/* A hora da resposta fica sempre à vista, à esquerda; as ações seguem à
-   direita, com o mesmo hover. Sem separador: copiar e citar somem fora do
-   hover mas guardam o lugar, e um "·" ficava pendurado diante do vão. */
-.message-time{margin-right:auto;font-variant-numeric:tabular-nums}
+/* Afinação: fora da última resposta, a fileira de ações (24px, no hover) é o vão entre as mensagens, sem margem somada. Fica dentro da mensagem: o `content-visibility` corta o que vaza. */
+#messages>.message:not([data-latest-answer]):has(.message-actions){margin-bottom:0}#messages .message:not([data-latest-answer]) .message-actions{margin-top:0}
+/* A hora fica à esquerda e as ações à direita, todas no hover (afinação). Sem
+   separador: um "·" ficava pendurado diante do vão. */
+.message-time{margin-right:auto;font-variant-numeric:tabular-nums;opacity:0;transition:opacity var(--t-fast) var(--ease-out)}.message:hover .message-time,.message:focus-within .message-time{opacity:1}
 .message-actions button{
  display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;
  border:0;background:transparent;box-shadow:none;color:var(--muted);
@@ -294,17 +299,13 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .message .plot-figure{margin:var(--space-3) 0;color:var(--fg)}
 .message .plot-figure svg{display:block;max-width:min(100%,720px);height:auto}
 .message :is(p,div,li,td,th,blockquote)>svg[viewBox]:not([class]){display:block;width:100%;max-width:min(100%,480px);height:auto;max-height:min(78vh,600px)}
-/* Teto de todo SVG do modelo (quarta contraprova, #seg-markup): o limite NÃO
-   depende de `viewBox` — `<svg width="20000">` sem ele (ou com dimensão
-   inválida, que não deriva `viewBox`) estourava a coluna em 20 mil px porque
-   nenhuma regra casava. Vale para o aninhado também (descendente, não só
-   filho direto); sem `display`/`width` forçados, para não esticar o honesto
-   pequeno nem o KaTeX. Ícone da interface tem `class` e fica de fora. */
+/* Teto de todo SVG do modelo (#seg-markup), com ou sem `viewBox`: `<svg
+   width="20000">` estourava a coluna. Vale para o aninhado; sem `display`/
+   `width` forçados, para não esticar o pequeno nem o KaTeX. Ícone tem `class`. */
 .message :is(p,div,li,td,th,blockquote) svg:not([class]){max-width:100%;max-height:min(78vh,600px)}
 .message .plot-warning{margin:var(--space-3) 0;padding:var(--space-2) var(--space-3);border-left:3px solid var(--warn);background:var(--code);border-radius:var(--r-sm);font-size:var(--fs-xs);color:var(--muted)}
 .message .plot-warning>span{display:block}
 .message .plot-warning-got,.message .plot-warning-want{font-family:var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
-
 .message.quiz .quiz-card{border:1px solid var(--border);border-radius:var(--r-sm);padding:var(--space-4) var(--space-5);background:var(--code)}
 .quiz-question{font-weight:600;margin-bottom:var(--space-1);color:var(--fg-strong)}
 .quiz-details{font-size:var(--fs-xs);color:var(--muted);margin-bottom:var(--space-3)}
@@ -337,7 +338,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .quiz-question-block{margin-top:var(--space-4)}
 .quiz-question-block:first-child{margin-top:0}
 .quiz-question-block .quiz-question{font-weight:600;margin-bottom:var(--space-2);color:var(--fg-strong)}
-.quiz-question-block .cq-header{margin:0 0 var(--space-2);font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.quiz-question-block .cq-header{margin:0 0 var(--space-2);font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .quiz-option .cq-option-label{display:block}
 .quiz-option .cq-option-desc{display:block;color:var(--muted);font-size:var(--fs-sm);line-height:1.4}
 .quiz-free{
@@ -362,7 +363,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .quiz-question p:last-child,.quiz-details p:last-child,.quiz-note p:last-child,.quiz-explain p:last-child{margin-bottom:0}
 /* Nota sugerida (#139): o texto do modelo é mostrado como texto — nada de
    Markdown nem HTML — e o conteúdo longo rola por dentro do cartão. */
-.note-heading{margin-bottom:var(--space-1);font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.note-heading{margin-bottom:var(--space-1);font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .note-title{margin:0 0 var(--space-2);font-size:var(--fs-md);font-weight:600;color:var(--fg-strong);overflow-wrap:anywhere}
 .note-content{
  margin:0 0 var(--space-3);max-height:40vh;overflow:auto;
@@ -377,9 +378,9 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
    sem mudar texto, ícones nem comportamento. */
 /* O diário não é cartão (etapa 4): fio em cima e embaixo, sem fundo nem raio;
    aberto, cada leitura/ferramenta vira uma linha com nome, alvo e duração. */
-.work{margin:0 0 var(--space-4);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.work{margin:0 0 var(--space-4)}
 .work-head{display:flex;align-items:center;gap:var(--space-2);width:100%;padding:var(--space-1) var(--space-2);font-size:var(--fs-sm);color:var(--muted);text-align:left}
-.work .work-head{background:transparent}
+.work .work-head{background:transparent;border:0;padding-inline:0}
 .work-head:hover{background:var(--hover);color:var(--fg)}
 /* A4 (#133): no hover da cabeça de falha o --selected deixava o --danger-text
    a 4,60:1 no claro e 4,57:1 no escuro. A superfície mantém a margem de AA sem
@@ -401,6 +402,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .work-shine{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;-webkit-mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:work-shine calc(var(--t-loop) * 1.5) linear infinite}
 @keyframes work-shine{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
 @media (prefers-reduced-motion:reduce){.work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}}
+:root[data-motion=reduce] .work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}
 @keyframes work-breathe{50%{opacity:.4}}
 .work-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .work[data-live=true] .work-title{color:var(--fg)}
@@ -440,6 +442,8 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .work-step[data-detail=true] .step-toggle:hover{background:var(--hover)}
 .step-icon{display:inline-flex;color:var(--faint);padding-top:1px}
 .step-icon .icon{width:13px;height:13px}
+.step-icon .thinking-mark,.step-icon .thinking-mark svg{display:block;width:13px;height:13px}
+.step-icon .thinking-mark-base{fill:currentColor}
 .work-step[data-kind=error] .step-icon{color:var(--danger-text)}
 .step-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-1)}
 .step-line{display:flex;align-items:baseline;gap:var(--space-3);min-width:0}
@@ -469,7 +473,6 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 #activity{display:flex;align-items:center;gap:var(--space-2);font-size:var(--fs-sm);color:var(--muted);padding:0 var(--pad);min-height:18px;white-space:nowrap;overflow:hidden}
 #activity .activity-label{overflow:hidden;text-overflow:ellipsis}
 @keyframes pulse{50%{opacity:.35}}
-
 /* Busca da conversa (#122): barra logo abaixo do cabeçalho, com a medida do
    leitor. O destaque usa a CSS Custom Highlight API: nenhum nó de texto é
    trocado, então seleção, citação e leitor de tela seguem lendo a conversa. */

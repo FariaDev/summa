@@ -189,8 +189,8 @@ test('installOpenCode recusa SRI que não confere e plataforma desconhecida',asy
 });
 
 test('a confirmação da atualização avisa que a Mesa instala a própria cópia e não mexe na do aluno',()=>{
- assert.equal(ptBR['firstrun.tutor.opencodeOldConfirm'],'Atualizar o OpenCode {version}? A Summa instala a própria cópia da versão 2.2.7 e não altera o OpenCode que você já tem. Suas conversas e preferências continuam.');
- assert.equal(en['firstrun.tutor.opencodeOldConfirm'],'Update OpenCode {version}? Summa installs its own copy of version 2.2.7 and does not change the OpenCode you already have. Your conversations and preferences stay.');
+ assert.equal(ptBR['firstrun.tutor.opencodeOldConfirm'],'Atualizar o OpenCode {version}? A Summa instala a própria cópia da versão 2.2.7 e não altera o OpenCode que você já tem. Suas sessões e preferências do OpenCode continuam.');
+ assert.equal(en['firstrun.tutor.opencodeOldConfirm'],'Update OpenCode {version}? Summa installs its own copy of version 2.2.7 and does not change the OpenCode you already have. Your OpenCode sessions and preferences stay.');
  assert.doesNotMatch(ptBR['firstrun.tutor.opencodeOldConfirm'],/T3 Code|~\/\.opencode/);
  assert.doesNotMatch(en['firstrun.tutor.opencodeOldConfirm'],/T3 Code|~\/\.opencode/);
 });

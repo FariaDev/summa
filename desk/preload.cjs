@@ -1,5 +1,5 @@
 // @ts-check
-const {contextBridge,ipcRenderer,webUtils}=require('electron');
+const {contextBridge,ipcRenderer,webUtils,webFrame}=require('electron');
 const MAX_NOTIFY=200,MAX_KEYMAP=40,MAX_KEY=40,MAX_ACCEL=40;
 /* Mídia do histórico (#121): o renderer manda só o id opaco do marcador. */
 const HISTORY_MEDIA_ID=/^hm-[0-9a-f]{32}$/;
@@ -320,6 +320,8 @@ ipcRenderer.on('mesa-key',(_e,raw)=>{const init=normalizeInit(raw);if(init)dispa
 
 /* A API do renderer (`window.desk`). O tipo dela sai daqui para `types/desk-window.d.ts` (#43 fase 3). */
 const deskApi={
+ /* Tamanho da interface (Acessibilidade): zoom desta janela, só de 0,9 a 1,5. */
+ setUiScale:f=>{const n=Number(f);if(n>=0.9&&n<=1.5&&webFrame.getZoomFactor()!==n)webFrame.setZoomFactor(n);},
  backupStatus:()=>invoke('backup-status'),backupList:()=>invoke('backup-list'),backupPickFolder:()=>invoke('backup-pick-folder'),
  backupConfig:p=>invoke('backup-config',asPlain(p,'Configuração inválida.')),
  backupRun:p=>invoke('backup-run',p),backupVerify:id=>invoke('backup-verify',{snapshotId:id}),
@@ -333,6 +335,7 @@ const deskApi={
  studyNotesRead:()=>invoke('study-notes-read'),
  courseNotesList:courseId=>invoke('course-notes-list',{courseId}),
  courseNotesRead:request=>invoke('course-notes-read',request),
+ courseNotesWrite:request=>invoke('course-notes-write',request),
  courseNotesReveal:request=>invoke('course-notes-reveal',request),
  studyNotesSave:p=>invoke('study-notes-save',asPlain(p,'Anotação inválida.')),
  studyReviewToday:()=>invoke('study-review-today'),
@@ -439,13 +442,14 @@ const deskApi={
   return invoke('new-session',request);
  },
  examRound:action=>invoke('exam-round',action),
- openSession:p=>invoke('open-session',p),captureReady:()=>invoke('capture-ready'),captureWindows:()=>invoke('capture-windows'),captureChoose:p=>invoke('capture-choose',p),captureDefault:()=>invoke('capture-default'),openXournal:()=>invoke('open-xournal'),exportChat:()=>invoke('export-chat'),
+ openSession:p=>invoke('open-session',p),captureReady:()=>invoke('capture-ready'),captureWindows:()=>invoke('capture-windows'),captureChoose:p=>invoke('capture-choose',p),captureDefault:()=>invoke('capture-default'),conferirGlobalGet:()=>invoke('conferir-global-get'),conferirGlobalSet:value=>invoke('conferir-global-set',value),openXournal:()=>invoke('open-xournal'),exportChat:()=>invoke('export-chat'),
  /* Aba Livre: sessões avulsas do workspace virtual `mesa-free`. O renderer não
     passa escopo nem caminho — o main captura o workspace ativo, guarda o
     escopo antes/depois dos awaits nativos e revalida antes de gravar. */
  freeOpenPdf:()=>invoke('free-open-pdf'),
  livrosListar:()=>invoke('livros-listar'),
  livrosImportar:()=>invoke('livros-importar'),
+ livrosImportarArxiv:link=>invoke('livros-importar-arxiv',String(link??'').slice(0,500)),
  livrosConfirmar:(id,aceito)=>invoke('livros-confirmar',id,aceito),
  livrosAbrir:id=>invoke('livros-abrir',id),
  livrosSalvarLeitura:(id,leitura)=>invoke('livros-salvar-leitura',id,leitura),
@@ -543,7 +547,7 @@ const deskApi={
  sidechatAlwaysOnTop:on=>invoke('sidechat-always-on-top',{on:on===true}),
  /* Modo mini (mini-mode-host.cjs): `{on?, alwaysOnTop?}` → `{on, alwaysOnTop}`. */
  miniMode:p=>invoke('mini-mode',asPlain(p,'Pedido inválido.')),
- getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),passivityPreference:enabled=>invoke('passivity-preference',enabled),webSearchPreference:enabled=>invoke('web-search-preference',enabled),passivityDismiss:details=>invoke('passivity-dismiss',details),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
+ getConfig:()=>invoke('get-config'),saveConfig:c=>invoke('save-config',c),setCalculatorVisible:visible=>invoke('desk-calculator',visible===true),passivityPreference:enabled=>invoke('passivity-preference',enabled),webSearchPreference:enabled=>invoke('web-search-preference',enabled),passivityDismiss:details=>invoke('passivity-dismiss',details),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
  /* Contrato do tutor (#180): nome, origem e texto; o main não devolve caminho. */
  tutorContract:()=>invoke('tutor-contract'),
  openCodeInstall:()=>invoke('opencode-install'),openCodeInstallSupported:()=>invoke('opencode-install-supported'),

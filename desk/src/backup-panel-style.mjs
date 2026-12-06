@@ -25,7 +25,14 @@ export const BACKUP_PANEL_CSS = `
 .mesa-bkp .mesa-bkp-row{display:flex;gap:var(--space-3,8px);align-items:center;flex-wrap:wrap}
 /* Automático em três linhas (auditoria rodada 4, F4): "a cada … horas",
    "parada há … min" e "guardar … versões" se liam como um bloco só. */
-.mesa-bkp .mesa-bkp-auto{flex-direction:column;align-items:flex-start;gap:var(--space-2,6px)}
+.mesa-bkp .mesa-bkp-auto{flex-direction:column;align-items:stretch;gap:var(--space-2,6px);margin-left:calc(var(--toggle-w,30px) + var(--space-3,8px))}
+/* Pedido do Lucas (2026-12-04): "a cada", "depois de" e "guardar" desalinhados.
+   Cada frase vira uma grade de três colunas fixas (texto, campo, unidade):
+   os trechos de texto viram células anônimas, e os campos ficam numa coluna. */
+.mesa-bkp .mesa-bkp-num{display:grid;grid-template-columns:minmax(5.5em,max-content) 72px auto;align-items:center;column-gap:var(--space-3,8px);min-height:30px;font-size:var(--fs-sm,12px);color:var(--fg,#272727)}
+.mesa-bkp .mesa-bkp-num:has(input:disabled){color:var(--muted,#525252)}
+.mesa-bkp .mesa-bkp-num input[type="number"]{width:72px}
+.mesa-bkp .mesa-bkp-toggle{color:var(--fg,#272727)}
 .mesa-bkp .mesa-bkp-row input[type="text"],.mesa-bkp .mesa-bkp-row input[type="url"]{flex:1;min-width:180px;height:30px;padding:0 9px;border:1px solid var(--border-strong,#c7c7c7);border-radius:var(--r-sm,7px);background:var(--surface,#ffffff);color:var(--fg,#272727)}
 .mesa-bkp input[type="number"]{width:88px;height:30px;padding:0 8px;border:1px solid var(--border-strong,#c7c7c7);border-radius:var(--r-sm,7px);background:var(--surface,#ffffff);color:var(--fg,#272727)}
 /* B1 (auditoria rodada 8): o desabilitado dos ajustes do automático usa a
@@ -45,7 +52,13 @@ export const BACKUP_PANEL_CSS = `
 .mesa-bkp ul.mesa-bkp-list li .mesa-bkp-meta b{font-size:var(--fs-sm,12px);color:var(--fg-strong,#181818)}
 .mesa-bkp ul.mesa-bkp-list li .mesa-bkp-meta span{font-size:var(--fs-2xs,10px);color:var(--faint,#6b6b6b)}
 .mesa-bkp .mesa-bkp-preview{display:flex;flex-direction:column;gap:var(--space-2,6px);border:1px solid var(--border,#dadada);border-radius:var(--r-md,8px);padding:var(--space-5,12px);background:var(--side,#f4f4f4);max-height:280px;overflow:auto}
-.mesa-bkp .mesa-bkp-preview code{font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--fs-2xs,10px);color:var(--muted,#525252)}
+.mesa-bkp .mesa-bkp-preview code{font-family:var(--font-mono,ui-monospace,monospace);font-size:var(--fs-2xs,10px);color:var(--muted,#525252);white-space:pre-wrap;overflow-wrap:anywhere}
+.mesa-bkp .mesa-bkp-mats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-sm,12px);color:var(--muted,#525252)}
+.mesa-bkp .mesa-bkp-mats b{font-weight:600;color:var(--fg-strong,#181818)}
+.mesa-bkp .mesa-bkp-more{display:flex;flex-direction:column;gap:var(--space-2,6px);font-size:var(--fs-sm,12px);color:var(--muted,#525252)}
+.mesa-bkp .mesa-bkp-more>summary{cursor:pointer;width:max-content;color:var(--muted,#525252)}
+.mesa-bkp .mesa-bkp-more[open]>summary{margin-bottom:var(--space-2,6px)}
+.mesa-bkp .mesa-bkp-more>:not(summary){display:block;margin-top:var(--space-2,6px)}
 /* #140: a transcrição do pacote é texto de terceiro; a prévia mostra o começo
    e o texto inteiro veio por textContent, então esta caixa é só texto. */
 .mesa-bkp .mesa-bkp-import{display:flex;flex-direction:column;gap:var(--space-3,8px);border:1px solid var(--border,#dadada);border-radius:var(--r-md,8px);padding:var(--space-5,12px);background:var(--side,#f4f4f4)}

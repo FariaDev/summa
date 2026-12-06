@@ -13,6 +13,22 @@ dialog::backdrop{background:var(--scrim)}
 dialog h2{margin:0 0 14px;font-size:var(--fs-xl);font-weight:600;color:var(--fg-strong)}
 dialog label{display:flex;flex-direction:column;gap:var(--space-2);font-size:var(--fs-sm);color:var(--muted);margin-bottom:var(--space-6)}
 dialog input,dialog textarea,dialog select{border:1px solid var(--border-strong);border-radius:var(--r-sm);padding:7px 9px;background:var(--surface);font-size:var(--fs-md);color:var(--fg)}
+/* Seletor dos diálogos (Sessões, Estatísticas…): a seta nativa do sistema dava
+   cara de formulário de outro app. A seta fina é um SVG em #8d8d8d (o
+   --border-strong do claro), legível nos dois temas. As Configurações têm
+   seletor próprio (`.set-select`) e não passam por aqui. */
+dialog select:not([multiple],[size]){
+ appearance:none;-webkit-appearance:none;min-height:var(--ctl);padding-right:30px;cursor:pointer;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%238d8d8d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-position:right 10px center;background-size:12px 12px;background-repeat:no-repeat;
+}
+dialog select:not([multiple],[size]):hover{border-color:var(--muted)}
+dialog input[type=checkbox],dialog input[type=radio]{accent-color:var(--accent-fill)}
+/* No escuro o diálogo é --raised (#393939) e o botão comum herdava --surface
+   (#161616): virava um buraco escuro, com cara de balão (Sobre, Relatar um
+   problema). Ali o botão comum fica transparente, com a borda forte. No claro
+   nada muda. Botões com classe própria (.primary etc.) vencem por especificidade. */
+dialog button{background:light-dark(var(--surface),transparent);border-color:light-dark(var(--border),var(--border-strong))}
 dialog menu{display:flex;justify-content:flex-end;gap:var(--space-3);margin:18px 0 0;padding:0}
 .dialog-actions{display:flex;gap:var(--space-3);justify-content:flex-end;margin-top:var(--space-6)}
 /* Layouts pessoais: o cabeçalho não soma recuo ao do diálogo; o rótulo cola no
@@ -46,7 +62,7 @@ dialog select,dialog input:is([type=text],[type=search],[type=number],[type=url]
    branca toma a razão `--ar` (largura/altura, posta pelo `openImageDialog` ao
    carregar) e a imagem a preenche inteira, sem cortar. */
 #image-dialog .image-body{overflow:auto;padding:0 18px 6px;min-height:0}
-#image-dialog .image-frame{width:min(100%,calc(78vh * var(--ar,1.5)));aspect-ratio:var(--ar,1.5);margin:0 auto;background:var(--mix-white);border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
+#image-dialog .image-frame{width:min(100%,calc((92vh - 180px) * var(--ar,1.5)));aspect-ratio:var(--ar,1.5);margin:0 auto;background:var(--mix-white);border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden}
 #image-dialog .image-frame img{display:block;width:100%;height:100%;object-fit:contain}
 #image-dialog .image-copy-status:not(:empty){padding:0 18px var(--space-3);color:var(--fg);font-size:var(--fs-sm);overflow-wrap:anywhere}
 #image-dialog .dialog-actions{align-items:center;min-height:52px;margin:0;padding:0 18px;border-top:1px solid var(--border);flex-shrink:0}
@@ -119,7 +135,7 @@ kbd{
 #keys-dialog .keys-sub{margin:0 0 14px;font-size:var(--fs-sm);color:var(--faint)}
 #keys-dialog .keys-groups{max-height:min(56vh,440px);overflow:auto;padding:var(--space-0) var(--space-5);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface)}
 #keys-dialog .keys-group{margin:var(--space-5) 0 var(--space-1)}
-#keys-dialog .keys-group h3{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+#keys-dialog .keys-group h3{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 #keys-dialog .keys-row{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content max-content;align-items:center;gap:var(--space-1) var(--space-3);padding:5px var(--space-2);border-radius:var(--r-sm)}
 #keys-dialog .keys-row+.keys-row{border-top:1px solid var(--border)}
 #keys-dialog .keys-row.recording{background:var(--hover);box-shadow:inset 0 0 0 1px var(--ring)}
@@ -141,3 +157,30 @@ kbd{
 #keys-dialog .keys-status{min-height:17px;margin:var(--space-3) 0 0;font-size:var(--fs-sm);color:var(--muted)}
 #keys-dialog .keys-status[data-kind=ok]{color:var(--success-text)}
 #keys-dialog .keys-status[data-kind=error]{color:var(--danger-text)}
+/* Ajustar o anexo (pedidos do Lucas, 2026-12-04/05): girar, recortar,
+   realçar e voltar à original, em ícones à esquerda da fileira; Copiar e
+   Abrir seguem à direita. No recorte a fileira vira dica + Cancelar +
+   Recortar, e a moldura escurece o que fica de fora. */
+#image-dialog .dialog-actions>.image-tools{display:flex;gap:var(--space-1);margin-right:auto}
+#image-dialog .image-tools .icon-btn[aria-pressed="true"]{background:var(--selected);color:var(--fg-strong)}
+/* Zoom (image-zoom.mjs): cabendo, a imagem convida ao clique; com zoom, a caixa rola e arrastar anda. */
+#image-dialog .image-frame img{cursor:zoom-in}
+#image-dialog[data-cropping] .image-frame img{cursor:auto}
+#image-dialog[data-zoom] .image-frame{width:100%;height:calc(92vh - 180px);aspect-ratio:auto;overflow:auto;cursor:grab;overscroll-behavior:contain}
+#image-dialog[data-zoom] .image-frame img{width:auto;height:auto;max-width:none;object-fit:initial;margin:0 auto;cursor:zoom-out;user-select:none;-webkit-user-drag:none}
+#image-dialog[data-zoom][data-panning] .image-frame,#image-dialog[data-zoom][data-panning] .image-frame img{cursor:grabbing}
+#image-dialog .dialog-actions>.image-zoom{min-width:64px;font-variant-numeric:tabular-nums}
+#image-dialog .dialog-actions>.image-zoom:first-child{margin-right:auto}
+#image-dialog[data-cropping] .dialog-actions>:not(.image-crop-bar){display:none}
+#image-dialog .image-crop-bar{display:flex;align-items:center;gap:var(--space-2);width:100%}
+#image-dialog .image-crop-hint{margin-right:auto;color:var(--muted);font-size:var(--fs-sm)}
+#image-dialog .image-crop-bar .primary{background:var(--accent-fill);color:var(--accent-fg);font-weight:600}
+#image-dialog .image-frame{position:relative}
+#image-dialog .image-crop{position:absolute;inset:0;cursor:crosshair;touch-action:none;user-select:none}
+#image-dialog .image-crop-box{position:absolute;box-sizing:border-box;border:1px solid var(--bg);outline:1px solid var(--fg-strong);box-shadow:0 0 0 9999px var(--scrim);cursor:move}
+#image-dialog .image-crop-box:focus-visible{outline:2px solid var(--ring);outline-offset:0}
+#image-dialog .image-crop-handle{position:absolute;width:12px;height:12px;box-sizing:border-box;background:var(--bg);border:1px solid var(--fg-strong)}
+#image-dialog .image-crop-handle[data-corner="nw"]{left:-6px;top:-6px;cursor:nwse-resize}
+#image-dialog .image-crop-handle[data-corner="ne"]{right:-6px;top:-6px;cursor:nesw-resize}
+#image-dialog .image-crop-handle[data-corner="sw"]{left:-6px;bottom:-6px;cursor:nesw-resize}
+#image-dialog .image-crop-handle[data-corner="se"]{right:-6px;bottom:-6px;cursor:nwse-resize}

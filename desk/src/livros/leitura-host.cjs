@@ -24,11 +24,16 @@ function pisoLido(pagina,total,passos) {
  return pagina===1&&total>1?passos.get(1)||0:0;
 }
 
+/** Zoom do leitor: de 1 a 3, em centésimos; o resto volta a 1. @param {unknown} z */
+function zoomValido(z) {
+ return typeof z==='number'&&Number.isFinite(z)&&z>=1&&z<=3?Math.round(z*100)/100:1;
+}
+
 function normalizar(dados,total,passos) {
  const pagina=numero(dados?.pagina,1,total);
  const pgLida=numero(dados?.leuAte?.pagina,1,total),maximo=passos.get(pgLida)||0;
  return {pagina,leuAte:ponto(pgLida,numero(dados?.leuAte?.passo,pisoLido(pgLida,total,passos),maximo)),
-  inverter:dados?.inverter===true,ativa:dados?.ativa!==false};
+  inverter:dados?.inverter===true,largura:dados?.largura===true,zoom:zoomValido(dados?.zoom),texto:dados?.texto===true,ativa:dados?.ativa!==false};
 }
 
 function passosPorPagina(indice) {
@@ -125,7 +130,7 @@ function criarLeituraHost(pasta,indexar) {
   const novo=normalizar(dados,total,passos);
   const exibido=core.pontoDoChip(ponto(novo.pagina,numero(dados?.passo,0,passos.get(novo.pagina)||0)));
   const leuAte=exibido.passo?core.avancar(anterior.leuAte,exibido):anterior.leuAte;
-  const leitura={pagina:novo.pagina,leuAte:{pagina:leuAte.pagina,passo:leuAte.passo},inverter:novo.inverter,ativa:novo.ativa};
+  const leitura={pagina:novo.pagina,leuAte:{pagina:leuAte.pagina,passo:leuAte.passo},inverter:novo.inverter,largura:novo.largura,zoom:novo.zoom,texto:novo.texto,ativa:novo.ativa};
   atomicWrite(file,JSON.stringify({...leitura,revisao:base.leituraBase?.revisao})+'\n');
   return leitura;
  }

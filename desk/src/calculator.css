@@ -23,7 +23,7 @@
 #calc-bar{
  display:flex;align-items:center;gap:var(--space-3);flex:none;height:var(--bar);min-width:0;
  padding:calc(var(--bar-y) - 1px) var(--bar-end) var(--bar-y) var(--pad);border-top:1px solid var(--border);
- background:var(--stage);
+ background:transparent;
 }
 #calculator:not(.collapsed) #calc-bar{
  padding:var(--bar-y) var(--bar-end) calc(var(--bar-y) - 1px) var(--pad);border-top:0;border-bottom:1px solid var(--border);

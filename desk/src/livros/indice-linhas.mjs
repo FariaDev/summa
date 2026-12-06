@@ -16,9 +16,20 @@ function trecho(item, styles, viewport) {
  return {texto:item.str,caixa,corpo,base:oy,mono:/monospace|courier/i.test(fonte.fontFamily||'')};
 }
 
+/* Índice e expoente (x_t, λ_max, x²) vêm em letra menor, com a base um pouco
+   abaixo ou acima da linha. Sem esta folga cada um virava uma linha própria e
+   partia o parágrafo em pedaços (um passo do Revelar por linha). */
+function mesmaLinha(a, b) {
+ const [maior,menor]=a.corpo>=b.corpo?[a,b]:[b,a];
+ const desce=menor.base-maior.base;
+ if(Math.abs(desce)<=Math.max(1,menor.corpo*.18))return true;
+ return menor.corpo<=maior.corpo*.85&&desce>=-maior.corpo*.55&&desce<=maior.corpo*.4;
+}
+
 function novoGrupo(grupos, item) {
  const grupo=grupos.at(-1);
- if(grupo&&Math.abs(grupo[0].base-item.base)<=Math.max(1,item.corpo*.18)) grupo.push(item);
+ const referencia=grupo?.reduce((a,b)=>b.corpo>a.corpo?b:a);
+ if(referencia&&mesmaLinha(referencia,item)) grupo.push(item);
  else grupos.push([item]);
 }
 
@@ -28,8 +39,10 @@ function unirLinha(linha) {
   const espaco=ant&&item.caixa[0]-ant.caixa[0]-ant.caixa[2]>item.corpo*.14&&!/\s$/.test(ant.texto)&&!/^\s/.test(item.texto);
   return texto+(espaco?' ':'')+item.texto;
  },'').trimEnd();
- const maior=linha.reduce((a,b)=>a.texto.length>=b.texto.length?a:b);
- return {...maior,texto,caixa:envolver(linha.map(t=>t.caixa))};
+ const maior=linha.reduce((a,b)=>b.corpo>a.corpo||b.corpo===a.corpo&&b.texto.length>a.texto.length?b:a);
+ /* Quanto o índice desce e o expoente sobe: a linha seguinte vem mais longe. */
+ const desce=Math.max(0,...linha.map(t=>t.base-maior.base)),sobe=Math.max(0,...linha.map(t=>maior.base-t.base));
+ return {...maior,texto,caixa:envolver(linha.map(t=>t.caixa)),desce,sobe};
 }
 
 function colunas(grupo) {

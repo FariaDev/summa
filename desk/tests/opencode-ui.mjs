@@ -47,7 +47,7 @@ await withArtifacts('opencode-motor',async ctx=>{
  await statusOnline(page,{timeout:60000});
  assert.equal(await currentEngine(page),'opencode');
  /* #58: o nível padrão da faixa diz o OpenCode, não o Claude. */
- await page.waitForFunction(()=>document.querySelector('#effort-strip [data-level="default"]')?.textContent==='Padrão do OpenCode',undefined,{timeout:15000});
+ await page.waitForFunction(()=>document.querySelector('#effort-strip [data-level="default"]')?.textContent==='Automático',undefined,{timeout:15000});
  const ledger=JSON.parse(fs.readFileSync(path.join(runtime,LEDGER_FILE),'utf8'));
  assert.ok(Number.isInteger(ledger.pid)&&processExists(ledger.pid),'o servidor vivo está no ledger');
  assert.ok(!JSON.stringify(ledger).toLowerCase().includes('password'),'o ledger não guarda senha');
@@ -153,11 +153,11 @@ await withArtifacts('opencode-mcp-aviso',async ctx=>{
  });
  await newSession(page,{opencode:true});
  await pollUntil(()=>page.locator('#session-title').getAttribute('data-session'),value=>value&&value!==first,{what:'a sessão nova',timeout:30000});
- await pollUntil(()=>page.evaluate(()=>window.__toastItems.some(text=>text.includes('As ferramentas da Summa não entraram nesta conversa'))),ok=>ok,{what:'o aviso das ferramentas na tela',timeout:30000});
- const shown=await page.evaluate(()=>window.__toastItems.filter(text=>text.includes('As ferramentas da Summa não entraram nesta conversa')));
+ await pollUntil(()=>page.evaluate(()=>window.__toastItems.some(text=>text.includes('As ferramentas da Summa não entraram nesta sessão'))),ok=>ok,{what:'o aviso das ferramentas na tela',timeout:30000});
+ const shown=await page.evaluate(()=>window.__toastItems.filter(text=>text.includes('As ferramentas da Summa não entraram nesta sessão')));
  assert.equal(shown.length,1,`o aviso aparece uma vez por conexão: ${JSON.stringify(shown)}`);
  assert.match(shown[0],/o servidor recusou/,'o motivo sai legível, sem "HTTP status failed"');
- assert.match(shown[0],/Abra a conversa de novo para tentar/,'o aviso diz como tentar de novo');
+ assert.match(shown[0],/Abra a sessão de novo para tentar/,'o aviso diz como tentar de novo');
  /* Dois turnos na mesma conexão: nenhum toast novo do MCP. */
  await sendEnabled(page,{timeout:30000});
  const turn=async text=>{
@@ -169,7 +169,7 @@ await withArtifacts('opencode-mcp-aviso',async ctx=>{
  };
  await turn('primeira');
  await turn('segunda');
- const after=await page.evaluate(()=>window.__toastItems.filter(text=>text.includes('As ferramentas da Summa não entraram nesta conversa')));
+ const after=await page.evaluate(()=>window.__toastItems.filter(text=>text.includes('As ferramentas da Summa não entraram nesta sessão')));
  assert.equal(after.length,1,`sem aviso repetido por turno: ${JSON.stringify(after)}`);
  assert.deepEqual(errors,[],'sem erro de página');
 });

@@ -14,6 +14,7 @@ const {validPieceAsk,pieceAskBlock}=require('./piece-ask-host.cjs');
 const {linkedConversationBlock}=require('./quadro-open-host.cjs');
 const {notebookNote}=require('./notebook-note.cjs');
 const {imageOnlyPrompt}=require('./src/image-only-send.mjs');
+const {attemptOf}=require('./src/study-data/stats-attempts.cjs');
 
 /* Envio de mensagem ao tutor (`pi-prompt`; #43 fase 2: saiu do main.cjs).
    Monta o texto (refs de PDF, menções `@`, bloco de estudo) e entrega pelo
@@ -116,7 +117,7 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
   const notebookBlock=notebookNote(payload.notebooks,{allowedXopp,tutorT:(key,args)=>live.languageHost.tutorT(key,args)});
   if(notebookBlock)promptText+='\n\n'+notebookBlock;
   const passivity=passivityFacts(payload.passivityRedo===true);
-  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;if(linkedKey)sentLinked=linkedKey;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model});
+  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;if(linkedKey)sentLinked=linkedKey;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model,...attemptOf(payload.images)});
     /* Turno novo do aluno: libera o teto de `salvar_nota` para esta rodada.
        Resultado de cartão (`sendText`) não é turno e não libera. */
     live.studyServices.newStudentTurn?.();}});

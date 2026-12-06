@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR" data-accents="graphite:Grafite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summa · carbon-r3 · Meia tela</title>
+<script src="proto.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="vitrine.css">
+<style>
+  .monitor{margin:var(--s-16);aspect-ratio:var(--ratio);background:#3a3a3a}
+  .monitor > .xournal{position:absolute;top:0;border:0;transform-origin:0 0;background:#e9e9e9;display:flex;flex-direction:column}
+  .xo-bar{height:72px;background:#f6f5f4;border-bottom:1px solid #cfcfcf;display:flex;align-items:center;gap:10px;padding:0 16px;color:#333;font:600 14px/1 Cantarell,"Noto Sans",sans-serif}
+  .xo-bar i{width:28px;height:28px;border-radius:4px;background:#ddd;display:block}
+  .xo-page{flex:1;margin:24px auto;width:78%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  .xo-page svg{width:100%;height:auto;fill:none;stroke:#1f3a93;stroke-width:2.2;stroke-linecap:round}
+</style>
+</head>
+<body data-pagina="lado">
+<div class="moldura-barra">
+  <label>Direção <select id="dir"></select></label>
+  <label>Tela <select id="w"><option value="1920">1920 × 1080</option><option value="1440">1440 × 900</option></select></label>
+  <a href="index.html">Índice</a>
+</div>
+<div class="monitor tela" id="monitor">
+  <iframe id="summa" title="Summa em meia tela"></iframe>
+  <div class="xournal" id="xournal" aria-label="Xournal++ (ilustração)">
+    <div class="xo-bar"><i></i><i></i><i></i><i></i><span>Xournal++ · rascunho-lista-3.xopp</span></div>
+    <div class="xo-page"><svg viewBox="0 0 400 300" aria-hidden="true">
+      <path d="M30 40c6-10 12 0 18-6M56 40h10M74 30c4 10 8 12 14 0M96 34c10-2 14 6 22 0"/>
+      <path d="M30 80c10-6 14 4 22-2s12 2 20 0M84 80h12M104 72c6 10 12 10 18 0s10-4 16 2"/>
+      <path d="M30 120c8-4 16 6 24 0M64 120h10M82 116c10 0 12 8 24 2M116 120c8-6 14 2 22-2"/>
+      <path d="M30 160c6-6 12 4 18-2M54 160h10M70 156c6 8 14 6 20-2s10 0 16 4"/>
+    </svg></div>
+  </div>
+</div>
+<script src="vitrine.js"></script>
+</body>
+</html>

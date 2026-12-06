@@ -17,7 +17,7 @@ import {nextFrames} from './waits.mjs';
 import {captureWindow,pixelsAt,rgbDistance} from './window-pixels.mjs';
 
 const out=screenshotDirectory('toast-position');
-const MESSAGE='Print do GeoGebra anexado à mensagem.';
+const MESSAGE='Captura do GeoGebra anexada à mensagem.';
 
 const showToast=async page=>{
  await page.evaluate(async text=>{(await import('./src/state.mjs')).toast(text);},MESSAGE);

@@ -31,7 +31,7 @@ export {refreshMeter};
 import {applyEngineVisibility,setLegacySession} from './visible-engines-ui.mjs';
 import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,sessionEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
 import {detachConnectFlight,createConnectRunner} from './connect-flight.mjs';
-import {applyDisplayState} from './settings/display-preferences.mjs';
+import {applyDisplayState} from './settings/display-preferences.mjs';import {applyAccessibility,DEFAULT_ACCESSIBILITY} from './settings/accessibility-preferences.mjs';
 import {normalizeComposerPins} from './composer/composer-pins.mjs';
 import {loadStudyPlan,studyPlanSnapshot} from './study/study-plan.mjs';
 import {applyComposerHeight} from './composer/composer-resize.mjs';import {composerField,composerText,setComposerText} from './composer/composer-field.mjs';
@@ -40,7 +40,7 @@ import {tutorNotebookCount} from './tutor/tutor-notebooks.mjs';
 /* Quem chama sabe o tipo do elemento (input, select, dialog...), por isso `any`. */
 /** @param {string} s @returns {any} */
 export function $(s){return document.querySelector(s);}
-export const S={supportsImages:true,switching:false,modelCatalog:[],library:[],panels:[],pdfDivider:null,connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:[],captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',composerPins:[],webSearch:false,ggbActive:false,currentCourseId:'',workspace:null,autoCompact:false,sendAttemptId:'',bookmarks:[],reviewItems:[],reviewActive:false,attachments:[],pdfAttachments:[],attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
+export const S={supportsImages:true,switching:false,modelCatalog:[],library:[],panels:[],pdfDivider:null,connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:[],captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',a11y:{...DEFAULT_ACCESSIBILITY},composerPins:/** @type {string[]} */ ([]),composerAlong:true,webSearch:false,ggbActive:false,currentCourseId:'',workspace:null,autoCompact:false,sendAttemptId:'',bookmarks:[],reviewItems:[],reviewActive:false,attachments:/** @type {any[]} */ ([]),pdfAttachments:/** @type {any[]} */ ([]),attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
 /* Fatos do indicador de modelo e esforço (ticket #14): o estado de conexão
    (`state` + rótulo que o host já usa no ponto) e a escolha em uso. Quem mostra
    é o `tutor-header.mjs`; o evento `desk-tutor-link` evita o ciclo de imports.
@@ -288,7 +288,7 @@ export function studySnapshot(){return {title:$('#exercise-title').value.trim(),
 /* Páginas abertas (caminho + página) para o registro do Encerrar: os PDFs da
    mesa na ordem dos painéis — a forma e o teto saem do núcleo (`core/resume.bend`). */
 export function pageRefs(){return S.panels.filter(p=>p.path).map(p=>({path:p.path,page:p.page}));}
-export function layoutSnapshot(){return {draft:composerText(),study:studySnapshot(),pdfs:pdfSnapshot(),pdfRotations:pdfRotationsSnapshot(),materialFolders:materialFoldersSnapshot(),pdfSplit:pdfSplitValue(),referenceVisible:S.refVisible,chatWidth:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat')),calcHeight:calcHeightPx(),theme:S.currentTheme,accent:S.currentAccent,readingSize:S.readingSize,readingWidth:S.readingWidth,codeSize:S.codeSize,pdfDark:S.pdfDark,composerPins:S.composerPins,composerHeight:Math.round(composerField()?.getBoundingClientRect().height??0),viewLayout:captureViewLayout(),modelRecents:modelRecentsSnapshot(),modelFavorites:modelFavoritesSnapshot(),modelDefault:modelDefaultSnapshot(),modelLast:modelLastSnapshot(),releaseNotesSeen:releaseNotesSeen(),studyPlan:studyPlanSnapshot()};}
+export function layoutSnapshot(){return {draft:composerText(),study:studySnapshot(),pdfs:pdfSnapshot(),pdfRotations:pdfRotationsSnapshot(),materialFolders:materialFoldersSnapshot(),pdfSplit:pdfSplitValue(),referenceVisible:S.refVisible,chatWidth:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat')),calcHeight:calcHeightPx(),theme:S.currentTheme,accent:S.currentAccent,readingSize:S.readingSize,readingWidth:S.readingWidth,codeSize:S.codeSize,pdfDark:S.pdfDark,a11y:S.a11y,composerPins:S.composerPins,composerAlong:S.composerAlong,composerHeight:Math.round(composerField()?.getBoundingClientRect().height??0),viewLayout:captureViewLayout(),modelRecents:modelRecentsSnapshot(),modelFavorites:modelFavoritesSnapshot(),modelDefault:modelDefaultSnapshot(),modelLast:modelLastSnapshot(),releaseNotesSeen:releaseNotesSeen(),studyPlan:studyPlanSnapshot()};}
 /* A seta de Enviar só acende quando há o que enviar: texto (sem só espaços),
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
    fila tem o "Enviar agora" da própria faixa. O estado de Parar não muda. */
@@ -478,17 +478,17 @@ function updateSettings(result){
  const level=result?.state?.thinkingLevel||defaultEffort(S.engine);
  S.effortLevels=levels.length||!isNativeEngine(S.engine)?levels:['default'];
  S.effortLevel=level;
- paintEffortStrip();
  const picked=current?S.modelCatalog.find(m=>m.provider===current.provider&&m.id===current.id):null;
  /* O indicador mostra o nome curto: "DeepSeek: DeepSeek V4.1 Flash" vira "DeepSeek V4.1 Flash" (ajustes do indicador). */
  const source=S.engine==='claude'?{provider:'anthropic',id:''}:(picked||{provider:'',id:''});
  setTutorChoice(picked?shortModelName(translate(picked.name||picked.id)):'',level,source.provider,source.id);
+ paintEffortStrip();/* depois da escolha: a frase de um nível só depende de haver modelo */
  setModelPickerDisabled(S.busy||S.uncertain||capabilities().modelSelection!==true);
  setEffortStripDisabled(S.busy||S.uncertain||capabilities().effort!==true);
 }
 const effortLabel=level=>effortLevelText(level,S.engine,t);
 /* A faixa de esforço (acabamento da #59) com os níveis do motor; travada no Claude sem modelo, ela diz como ajustar. */
-function paintEffortStrip(){renderEffortStrip({levels:S.effortLevels||[],value:S.effortLevel||'',label:effortLabel,title:isNativeEngine(S.engine)&&capabilities().effort!==true?t('effort.pickModel'):''});}
+function paintEffortStrip(){renderEffortStrip({levels:S.effortLevels||[],value:S.effortLevel||'',label:effortLabel,title:isNativeEngine(S.engine)&&capabilities().effort!==true?t('effort.pickModel'):'',lone:t(S.choice?.model?'effort.fixed':'effort.pickModel')});}
 /* A troca de idioma (#41) refaz o que a coluna do tutor escreveu por JS: os
    rótulos de esforço, o medidor, a compactação automática e a linha "Vai junto".
    O que a coluna pinta sozinha (estado, cabeçalho) escuta o evento por conta. */
@@ -587,6 +587,8 @@ function updateCourseFacts(data){
  S.currentCourseId=data.courseId||'';
  setTabsDisabled(S.busy||!!S.connecting||S.switching);
 }
+/** A flag `desk` mudou sem reler a matéria (calculadora pelo ⌘K): reaplica as visibilidades. @returns {void} @example reapplyDeskFlags() */
+export function reapplyDeskFlags(){applyDesk(S.appConfig.desk);}
 function applyDesk(desk){
  const title=desk?.title||'Summa';
  /* Os padrões do núcleo vêm em português; o leitor e os menus os traduzem
@@ -643,8 +645,8 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
  setComposerText(data.state.draft||'');
  paintComposerSend();
  applyTheme(data.state.theme);
- applyAccent(data.state.accent);applyDisplayState(S,data.state);
- S.composerPins=normalizeComposerPins(data.state.composerPins);
+ applyAccent(data.state.accent);applyDisplayState(S,data.state);S.a11y=applyAccessibility(data.state.a11y);
+ S.composerPins=normalizeComposerPins(data.state.composerPins);S.composerAlong=data.state.composerAlong!==false;
  window.dispatchEvent(new Event('desk-composer-pins'));
  loadModelRecents(data.state.modelRecents);loadModelFavorites(data.state.modelFavorites);loadModelDefault(data.state.modelDefault);loadModelLast(data.state.modelLast);loadReleaseNotesSeen(data.state.releaseNotesSeen);
  // Esconder o recurso não apaga a questão nem o arquivo associado.
@@ -754,7 +756,7 @@ export async function switchCourse(id,{connect:autoConnect=true,load}={}){
      o `loadCourse` abaixo refaz os mesmos fatos com a biblioteca pronta. */
   updateCourseFacts(data);
   markCourseTab(id);
-  renderModelPicker({catalog:[],selected:null});S.effortLevels=[];S.effortLevel='';paintEffortStrip();setTutorChoice('','');
+  renderModelPicker({catalog:[],selected:null});S.effortLevels=[];S.effortLevel='';setTutorChoice('','');paintEffortStrip();
   setBusy(false);await loadCourse(data);if(autoConnect)connect().catch(()=>{});
  }catch(e){toast(e.message);}finally{S.switching=false;setTabsDisabled(S.busy||!!S.connecting);}
 }

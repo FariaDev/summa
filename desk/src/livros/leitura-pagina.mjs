@@ -2,6 +2,7 @@
 import {ateFimDaTela} from './leitura-dados.mjs';
 import {recorteDoPasso} from './tutor-recorte.mjs';
 import {t} from '../ui-text.mjs';
+import {reducedMotion} from '../settings/accessibility-preferences.mjs';
 
 /** @typedef {import('./leitura-dados.mjs').Bloco} Bloco */
 /** @typedef {import('pdfjs-dist').PDFPageProxy} PDFPage */
@@ -20,11 +21,16 @@ function retangulo(el,caixa,largura,altura){
  * Desenha a página fora do DOM; as caixas já nascem no seu estado final.
  * @param {PDFPage} pdf @param {Bloco[]} blocos @param {number} passo @param {(p:number)=>void} revelar
  * @param {(exercicioId:string)=>void} [resolver]
+ * @param {number} [escala] ampliação extra (largura toda, zoom)
  * @example const folha=montarPagina(pdf,blocos,0,revelar); await folha.render.promise;
  */
-export function montarPagina(pdf,blocos,passo,revelar,resolver){
- const base=pdf.getViewport({scale:1}),viewport=pdf.getViewport({scale:Math.max(1.5,devicePixelRatio)});
- const folha=document.createElement('div'),canvas=document.createElement('canvas');
+export function montarPagina(pdf,blocos,passo,revelar,resolver,escala=1){
+ const base=pdf.getViewport({scale:1});
+ /* Escala do desenho: nítida na tela e no zoom, com teto de 8192px de largura (memória do canvas). */
+ const escalaDe=(/** @type {number} */ n)=>Math.min(Math.max(1.5,devicePixelRatio)*n,8192/base.width);
+ let viewport=pdf.getViewport({scale:escalaDe(escala)});
+ const folha=document.createElement('div');
+ let canvas=document.createElement('canvas');
  folha.className='livros-folha';
  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
  canvas.style.aspectRatio=base.width+' / '+base.height;
@@ -77,7 +83,7 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver){
   acento.style.top=atual.style.top;
   acento.style.height=atual.style.height;
   acento.style.left=atual.style.left;
-  if(rolar)atual.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  if(rolar)atual.scrollIntoView({block:'nearest',behavior:reducedMotion()?'instant':'smooth'});
  }
  pintar(passo,false);
  const render=pdf.render({canvas,viewport,background:'#ffffff'});
@@ -86,7 +92,26 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver){
   for(const {caixa,passo} of caixas)pos[passo-1]=Math.min(pos[passo-1]??Infinity,caixa.getBoundingClientRect().top);
   return pos;
  }
- return {folha,render,pintar,alinharResolvedores,
+ /** @type {{cancel:()=>void}|null} */
+ let redesenho=null;
+ /**
+  * Redesenha a página noutra escala sem tirá-la da tela: o canvas novo troca
+  * o antigo quando fica pronto, e um pedido novo cancela o anterior.
+  * @param {number} n
+  */
+ function nitidez(n){
+  const vp=pdf.getViewport({scale:escalaDe(n)});
+  redesenho?.cancel();redesenho=null;
+  if(Math.abs(vp.scale-viewport.scale)<0.01)return Promise.resolve();
+  const novo=document.createElement('canvas');
+  novo.width=Math.ceil(vp.width);novo.height=Math.ceil(vp.height);
+  novo.style.aspectRatio=canvas.style.aspectRatio;
+  novo.className=canvas.className;
+  const tarefa=pdf.render({canvas:novo,viewport:vp,background:'#ffffff'});
+  redesenho=tarefa;
+  return tarefa.promise.then(()=>{canvas.replaceWith(novo);canvas=novo;viewport=vp;redesenho=null;},()=>{});
+ }
+ return {folha,render,pintar,alinharResolvedores,nitidez,
   posicionar:(el,caixa)=>retangulo(el,caixa,base.width,base.height),
   alturaPdf:y=>{const r=canvas.getBoundingClientRect();return (y-r.top)*base.height/r.height;},
   recorte:passo=>recorteDoPasso(canvas,blocos.filter(b=>b.passo===passo).map(b=>b.caixa),viewport.scale),

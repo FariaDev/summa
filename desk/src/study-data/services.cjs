@@ -5,6 +5,7 @@ const materialSearch=require('./material-search.cjs');
 const notes=require('./annotations.cjs');
 const stats=require('./statistics.cjs');
 const schedule=require('./review-schedule.cjs');
+const {gradeCounts}=require('./review-grades.cjs');
 const review=require('../../review.cjs');
 const courseNotes=require('./course-notes.cjs');
 const {createNoteTurnCap}=require('./note-turn-cap.cjs');
@@ -143,13 +144,20 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   },
   reviewGrade:payload=>schedule.grade(runtime(),{id:payload?.id,result:payload?.result,...reviewScopeFor(payload?.id)}),
   reviewKind:payload=>schedule.amendKind(runtime(),{id:payload?.id,at:payload?.at,kind:payload?.kind,courseId:reviewScopeFor(payload?.id).courseId}),
-  statsSummary:payload=>stats.summary(runtime(),{period:payload?.period,start:payload?.start,end:payload?.end,courseId:payload?.courseId&&courses().some(c=>c.id===payload.courseId)?payload.courseId:''}),
+  statsSummary:payload=>{
+   const courseId=payload?.courseId&&courses().some(c=>c.id===payload.courseId)?payload.courseId:'';
+   const summary=stats.summary(runtime(),{period:payload?.period,start:payload?.start,end:payload?.end,courseId});
+   /* As respostas do Caderno no mesmo período (rodada 3 de revisão): a tela
+      deixa de contar só tempo. Falha de leitura do caderno não derruba o resumo. */
+   const review=safe(()=>gradeCounts(runtime(),{courseId,from:summary.windowStart,to:summary.windowEnd,all:summary.period==='all'}));
+   return {...summary,review:review||null};
+  },
   statsControl:payload=>stats.control(runtime(),{action:payload?.action,courseId:scope().courseId,by:'user'}),
   statsReset:payload=>stats.reset(runtime(),{confirm:payload?.confirm===true}),
   beat:visible=>safe(()=>{const timer=followCourse(visible);if(!timer?.running)return;return stats.recordActivity(runtime(),{id:require('node:crypto').randomUUID(),courseId:timer.courseId,running:true,visible});}),
   lifecycle:kind=>safe(()=>stats.recordLifecycle(runtime(),{id:require('node:crypto').randomUUID(),kind})),
-  /** @param {{id: string, engine: string, model?: string}} prompt */
-  accepted:({id,engine,model})=>safe(()=>stats.recordPrompt(runtime(),{id,engine,model,courseId:scope().courseId,accepted:true})),
+  /** @param {{id: string, engine: string, model?: string, attempt?: number, exercise?: string}} prompt */
+  accepted:({id,engine,model,attempt,exercise})=>safe(()=>stats.recordPrompt(runtime(),{id,engine,model,attempt,exercise,courseId:scope().courseId,accepted:true})),
   usage:payload=>safe(()=>stats.recordUsage(runtime(),{...payload,courseId:scope().courseId})),
  };
  return services;

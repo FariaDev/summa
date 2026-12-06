@@ -65,9 +65,18 @@ async function fixtures(page){
  await page.keyboard.press('ControlOrMeta+k');
  const input=page.locator('#command-palette .palette-input');
  await input.waitFor({timeout:5000});
- await input.fill('Estatísticas');
- await page.waitForFunction(()=>[...document.querySelectorAll('#command-palette .palette-item .label')].some(el=>el.textContent.includes('Estatísticas')));
- await nextFrames(page);
+ /* A lista só é montada ao digitar: se as Estatísticas ainda estavam
+    desligadas (boot lento no Windows), o Enter ia para outro item. Digita de
+    novo até a ativa ser a delas. */
+ for(let tries=0;;tries++){
+  await input.fill('');
+  await input.fill('Estatísticas');
+  await nextFrames(page);
+  const ready=await page.evaluate(()=>document.querySelector('#command-palette .palette-item.active .label')?.textContent.includes('Estatísticas'));
+  if(ready)break;
+  if(tries>=40)throw new Error('as Estatísticas não ficaram ativas na busca de comandos');
+  await page.waitForTimeout(250); // espera fixa: dá tempo de as Estatísticas ligarem antes de digitar de novo
+ }
  await page.keyboard.press('Enter');
  await page.waitForSelector('.study-stats-dialog[open]',{timeout:5000});
  await page.keyboard.press('Escape');
@@ -202,8 +211,7 @@ await withArtifacts('cor-de-acento',async ctx=>{
       superfície com o tom de texto do acento; a tecla pressionada é preenchimento. */
    const surface=rgb(await style(page,'#settings-dialog','backgroundColor'));
    const lines=[['#update-notice','borderTopColor','borda do aviso de atualização'],
-    ['#accent-fixture-drop','borderTopColor','dica de soltar PDF no leitor'],
-    ['#accent-fixture-bar','backgroundColor','barra das Estatísticas']];
+    ['#accent-fixture-drop','borderTopColor','dica de soltar PDF no leitor']];
    for(const [selector,prop,what] of lines){
     const value=await style(page,selector,prop);
     /* A sobreposição do arraste segue o tema desde a #100: texto e borda no
@@ -211,6 +219,12 @@ await withArtifacts('cor-de-acento',async ctx=>{
        contraste real sobre esse fundo é medido em reader-empty-ui.mjs. */
     sameColor(value,TEXT[theme][accent],`${label}: ${what}`);
     assert.ok(contrast(rgb(value),surface)>=3,`${label}: ${what} legível sobre a superfície (${contrast(rgb(value),surface).toFixed(2)})`);
+   }
+   /* As barras das Estatísticas saíram do acento (rodada 3): cinza discreto,
+      com o pico no tom forte do texto. Não seguem a cor escolhida. */
+   {
+    const muted=await page.evaluate(()=>{const probe=document.createElement('i');probe.style.color='var(--muted)';document.body.append(probe);const value=getComputedStyle(probe).color;probe.remove();return value;});
+    assert.equal(await style(page,'#accent-fixture-bar','backgroundColor'),muted,`${label}: barra das Estatísticas fica no cinza, fora do acento`);
    }
    sameColor(await style(page,'#accent-fixture-key','backgroundColor'),FILL[theme][accent],`${label}: tecla pressionada no editor de atalhos`);
    {

@@ -88,7 +88,8 @@ function medirEstante(page) {
     const el = document.getElementById('livros-shelf'), shelf = rect(el);
     const card = rect(document.querySelector('.livros-card'));
     const capa = rect(document.querySelector('.livros-capa'));
-    const add = rect(document.querySelector('.livros-adicionar'));
+    /* O tile de novo livro (PDF do computador + paper do arXiv) é que tem a altura de uma capa (#390). */
+    const add = rect(document.querySelector('.livros-novo') || document.querySelector('.livros-adicionar'));
     /* clientWidth tira a barra de rolagem; a capa fica 2px menor pela borda do card. */
     return {left: card.left - shelf.left, right: shelf.left + el.clientWidth - add.right, card: card.height, capa: capa.height, add: add.height};
   });

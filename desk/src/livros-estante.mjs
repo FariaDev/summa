@@ -3,7 +3,7 @@ import {icon} from '../icons.mjs';
 import {t,formatNumber,LANGUAGE_EVENT} from './ui-text.mjs';
 import {abrirLeitor} from './livros/leitor.mjs';
 
-let livros=[],ocupado=false,falha='';
+let livros=[],ocupado=false,falha='',link='';
 /** @type {{titulo:string,pagina:number,total:number}|null} */
 let montagem=null;
 /** @type {{id:string,titulo:string,secoes:Array<{titulo:string,pagina:number,nivel:number}>}|null} */
@@ -117,10 +117,31 @@ function pintar() {
   alerta.setAttribute('role','alert');
   box.append(alerta);
  }
+ const novo=elemento('div','livros-novo');
  const add=botao(t('livros.adicionar'),importar,'livros-adicionar');
  add.insertAdjacentHTML('afterbegin',icon('plus'));
  add.disabled=ocupado||!!confirmacao;
- box.append(add);
+ novo.append(add,formularioArxiv());
+ box.append(novo);
+}
+
+/* Paper do arXiv: colar o link (ou o número) e baixar. O texto fica guardado
+   entre repinturas para a importação não apagar o que se colou. */
+function formularioArxiv() {
+ const form=elemento('form','livros-arxiv'),rotulo=elemento('label','','');
+ const campo=/** @type {HTMLInputElement} */ (elemento('input'));
+ campo.type='text';campo.id='livros-arxiv-link';campo.value=link;campo.spellcheck=false;campo.autocomplete='off';
+ campo.placeholder=t('livros.arxiv.exemplo');
+ campo.addEventListener('input',()=>{link=campo.value;});
+ rotulo.htmlFor=campo.id;rotulo.textContent=t('livros.arxiv.rotulo');
+ const baixar=elemento('button','',t('livros.arxiv.baixar'));
+ baixar.type='submit';
+ campo.disabled=baixar.disabled=ocupado||!!confirmacao;
+ form.addEventListener('submit',e=>{e.preventDefault();if(link.trim())void importarArxiv(link);});
+ const linha=elemento('div','livros-arxiv-linha');
+ linha.append(campo,baixar);
+ form.append(rotulo,linha);
+ return form;
 }
 
 function progresso(novo) {
@@ -164,17 +185,27 @@ function atualizarEstante(){
  return window.desk.livrosListar().then(restaurarEstante).catch(()=>{falha='livros.erroEstante';repintarEstante();});
 }
 
-async function comImportacao(acao) {
+async function comImportacao(acao,erro='livros.erroImportacao') {
  if(ocupado)return;
  ocupado=true;
  falha='';
  pintar();
  try{aplicarResultado(await acao());}
- catch{montagem=null;confirmacao=null;falha='livros.erroImportacao';}
+ catch{montagem=null;confirmacao=null;falha=erro;}
  finally{ocupado=false;pintar();}
 }
 
 function importar(){return comImportacao(()=>window.desk.livrosImportar());}
+async function importarArxiv(texto){
+ let invalido=false;
+ await comImportacao(async()=>{
+  const resultado=await window.desk.livrosImportarArxiv(texto);
+  invalido=resultado.estado==='invalido';
+  return resultado;
+ },'livros.arxiv.erro');
+ if(invalido){falha='livros.arxiv.invalido';pintar();document.getElementById('livros-arxiv-link')?.focus();}
+ else if(!falha){link='';pintar();}
+}
 function confirmar(aceito){
  const id=confirmacao?.id;
  if(id)return comImportacao(()=>window.desk.livrosConfirmar(id,aceito));

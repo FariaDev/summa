@@ -49,8 +49,8 @@ const fullState=page=>page.evaluate(()=>{
   leftGap:chat.left,
   rightGap:innerWidth-chat.right,
   reading:Number.parseFloat(getComputedStyle(document.body).getPropertyValue('--reading-column')),
-  pressed:document.querySelector('#chat-full').getAttribute('aria-pressed'),
-  title:document.querySelector('#chat-full').getAttribute('title')
+  pressed:document.querySelector('#chat-full').getAttribute('aria-checked'),
+  title:document.querySelector('#chat-full').textContent.trim()
  };
 });
 
@@ -66,7 +66,7 @@ async function waitFull(page,value){
 }
 
 async function toggleByButton(page){
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
 }
 
 await withArtifacts('chat-fullscreen-ui',async ctx=>{
@@ -74,9 +74,17 @@ await withArtifacts('chat-fullscreen-ui',async ctx=>{
 
  /* Ponto de partida: o modo não existe e o botão oferece a tela inteira. */
  assert.equal((await fullState(page)).full,false,'a Mesa abre com o chat ao lado');
- assert.equal(await page.locator('#chat-full').isVisible(),true,'o botão mora no cabeçalho do tutor');
+ /* Rodada 4: o topo do tutor ficou com três ícones; a tela inteira é um
+    item marcável do ⋯, com o atalho à direita. */
+ assert.equal(await page.locator('.chat-head-actions #chat-full').count(),0,'a tela inteira saiu do topo');
+ assert.deepEqual(await page.locator('.chat-head-actions > button').evaluateAll(list=>list.map(el=>el.id)),['sidechat-toggle','new-session','chat-more'],'três ícones no topo');
+ await page.locator('#chat-more').click();
+ assert.equal(await page.locator('#chat-more-pop #chat-full').isVisible(),true,'o item mora no ⋯ do tutor');
+ assert.equal(await page.locator('#chat-full + #chat-mini-menu').count(),1,'o Modo mini vem logo depois');
+ assert.match(await page.locator('#chat-full').getAttribute('data-state'),/Ctrl\+Shift\+E|⌘⇧E/,'o atalho aparece no item');
+ await page.keyboard.press('Escape');
  assert.equal((await fullState(page)).pressed,'false');
- assert.equal((await fullState(page)).title,'Chat na tela inteira');
+ assert.equal((await fullState(page)).title,'Tutor na tela inteira');
  assert.equal(await page.locator('#references').isVisible(),true,'os leitores começam à vista');
 
  /* Deixa o leitor num documento, numa página e num zoom reconhecíveis. */
@@ -101,8 +109,7 @@ await withArtifacts('chat-fullscreen-ui',async ctx=>{
  const full=await fullState(page);
  assert.equal(full.refsDisplay,'none','a área de referências sai de vista');
  assert.equal(full.dividerDisplay,'none','a divisória do tutor sai de vista');
- assert.equal(full.pressed,'true','o botão mostra o modo ligado');
- assert.equal(full.title,'Chat ao lado','o botão passa a oferecer a volta');
+ assert.equal(full.pressed,'true','o item fica marcado com o modo ligado');
  assert.equal(full.reading,720,'a coluna de leitura é de 720px');
  assert.ok(Math.abs(full.chat.width-full.innerWidth)<=1,`a coluna do tutor ocupa a janela (${full.chat.width})`);
  assert.ok(Math.abs(full.message.width-full.reading)<=1,`o texto ocupa a coluna de leitura (${full.message.width}px)`);
@@ -119,7 +126,7 @@ await withArtifacts('chat-fullscreen-ui',async ctx=>{
  await pdfRenderIdle(page);
  assert.deepEqual(await readerState(page),before,'PDF, página e zoom voltam iguais');
  assert.equal((await fullState(page)).refsDisplay,'flex','os leitores voltam à vista');
- assert.equal((await fullState(page)).title,'Chat na tela inteira');
+ assert.equal((await fullState(page)).title,'Tutor na tela inteira');
 
  /* Atalho: ida e volta sem colidir com os reservados (⌘⇧E / Ctrl+Shift+E). */
  await page.keyboard.press('ControlOrMeta+Shift+E');
@@ -137,7 +144,7 @@ await withArtifacts('chat-fullscreen-ui',async ctx=>{
  await page.waitForSelector('#keys-dialog[open]',{timeout:5000});
  const row=page.locator('#keys-dialog [data-action="chat-full"]');
  assert.equal(await row.count(),1,'a ação nova aparece no editor');
- assert.match(await row.textContent(),/Chat na tela inteira ou ao lado/);
+ assert.match(await row.textContent(),/Tutor na tela inteira ou ao lado/);
  assert.match(await row.locator('.keys-kbd').textContent(),/E/,'o editor mostra o E do combo');
  await page.locator('#keys-dialog #keys-done').click();
  await page.waitForFunction(()=>!document.querySelector('#keys-dialog')?.open);
@@ -146,9 +153,9 @@ await withArtifacts('chat-fullscreen-ui',async ctx=>{
 
  /* Os textos acompanham o idioma da interface. */
  await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('en');});
- await page.waitForFunction(()=>document.querySelector('#chat-full')?.title==='Full-screen tutor');
+ await page.waitForFunction(()=>document.querySelector('#chat-full')?.textContent.trim()==='Full-screen tutor');
  await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('pt-BR');});
- await page.waitForFunction(()=>document.querySelector('#chat-full')?.title==='Chat na tela inteira');
+ await page.waitForFunction(()=>document.querySelector('#chat-full')?.textContent.trim()==='Tutor na tela inteira');
 
  /* Coexistência com o chat lateral (#193): entrar não fecha o lateral; ele
     vira o painel da borda direita. Sair devolve o mesmo lateral aberto na área

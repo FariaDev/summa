@@ -42,7 +42,7 @@ await withArtifacts('tutor-header',async ctx=>{
  const pdf=path.join(course,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites e derivadas'));
  const older=Date.now()-3*86400000,recent=Date.now()-86400000;
  const sessionA=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'Quero estudar limites fundamentais e as suas propriedades algébricas com calma'}]}],{courseId:'calc',started:older,preview:'Quero estudar limites fundamentais e as suas propriedades algébricas com calma'});
- const sessionB=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'Uma dúvida sobre derivadas'}]}],{courseId:'calc',started:recent,preview:'Uma dúvida sobre derivadas'});
+ const sessionB=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'Uma dúvida sobre derivadas'}]}],{courseId:'calc',started:recent,preview:'Uma dúvida sobre derivadas',model:'opencode/gpt-5.5'});
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
  writeDeskJson(runtime,{courseId:'calc',session:sessionA,courseStates:{calc:{session:sessionA,sessions:[{path:sessionA,started:older},{path:sessionB,started:recent}],pdfs:[{path:pdf,page:1}],study:{title:'Limites',xopp:''}}}});
  // O fake do OpenCode segura o turno por pouco tempo no modo fila.
@@ -71,24 +71,23 @@ await withArtifacts('tutor-header',async ctx=>{
  for(const id of ['#session-title','#sidechat-toggle','#new-session','#chat-more'])parts[id]=await rect(page,id);
  /* #42: o indicador de modelo saiu do cabeçalho (mora na fileira da caixa de mensagem). */
  assert.equal(await page.locator('.chat-head #model-indicator').count(),0,'o indicador de modelo não está no cabeçalho');
- assert.equal(await page.locator('#composer-box .composer-actions #model-indicator').count(),1,'o indicador mora na fileira da caixa de mensagem');
+ assert.equal(await page.locator('#composer-foot > #model-indicator').count(),1,'o indicador mora embaixo da caixa, na linha do Vai junto (Campo)');
  assert.ok(parts['#session-title'].left<parts['#sidechat-toggle'].left&&parts['#sidechat-toggle'].left<parts['#new-session'].left&&parts['#new-session'].left<parts['#chat-more'].left,'título, chat lateral, sessão nova e mais opções, da esquerda para a direita');
  const contextBox=await rect(page,'#context-line');
  for(const [id,box] of Object.entries(parts))assert.ok(box.top>=head.top-0.5&&box.bottom<=head.bottom+0.5,`${id} fica dentro do cabeçalho`);
- assert.ok(parts['#session-title'].bottom<=contextBox.top+0.5,'a linha de contexto fica embaixo do título');
- inside(contextBox,1440,900,'a linha de contexto cabe na janela');
- const top=await rect(page,'#chat .chat-top');
- assert.ok(contextBox.top>=head.bottom-0.5&&contextBox.bottom<=top.bottom+0.5,`a linha de contexto fica logo abaixo da barra, no topo do tutor (${contextBox.top}–${contextBox.bottom}; barra até ${head.bottom})`);
- /* r2: título e linha na mesma borda esquerda, com os botões centrados no
-    título; a linha usa o degrau pequeno e o tom --muted. */
+ inside(contextBox,1440,900,'o Vai junto cabe na janela');
  const actionsBox=await rect(page,'.chat-head-actions');
- const titleTextBox=await rect(page,'#session-title .session-title-text');
- const summaryBox=await rect(page,'#context-summary');
  const titleCenter=(parts['#session-title'].top+parts['#session-title'].bottom)/2;
  const actionsCenter=(actionsBox.top+actionsBox.bottom)/2;
  assert.ok(Math.abs(titleCenter-actionsCenter)<=2,`os botões centram no título (${actionsCenter} × ${titleCenter})`);
- assert.ok(Math.abs(contextBox.left-parts['#session-title'].left)<=1,`a linha começa na borda do título (${contextBox.left} × ${parts['#session-title'].left})`);
- assert.ok(Math.abs(summaryBox.left-titleTextBox.left)<=1,`o texto da linha começa no texto do título (${summaryBox.left} × ${titleTextBox.left})`);
+ /* Mesa afinada: o Vai junto mora logo abaixo da caixa de mensagem, na borda
+    dela, com o rótulo, o resumo e "Editar". */
+ const boxBox=await rect(page,'#composer-box');
+ assert.ok(contextBox.top>=boxBox.bottom-0.5&&contextBox.top-boxBox.bottom<=8,`o Vai junto fica logo abaixo da caixa (${contextBox.top} × ${boxBox.bottom})`);
+ assert.ok(Math.abs(contextBox.left-boxBox.left)<=1,`o Vai junto começa na borda da caixa (${contextBox.left} × ${boxBox.left})`);
+ assert.deepEqual(await page.locator('#context-line > span').evaluateAll(list=>list.map(el=>el.className||el.id)),['goes-line-lead','context-summary','goes-line-edit'],'rótulo, resumo e Editar, nessa ordem');
+ assert.equal((await page.locator('#context-line .goes-line-lead').textContent()).trim(),'Vai junto');
+ assert.equal((await page.locator('#context-line .goes-line-edit').textContent()).trim(),'Editar');
  const lineLook=await page.locator('#context-line').evaluate(el=>{const cs=getComputedStyle(el);const probe=document.createElement('span');probe.style.color='var(--muted)';el.parentElement.append(probe);const muted=getComputedStyle(probe).color;probe.remove();return {size:cs.fontSize,color:cs.color,muted,decoration:cs.textDecorationLine};});
  assert.equal(lineLook.size,'12px','a linha usa o degrau pequeno (--fs-sm)');
  assert.equal(lineLook.color,lineLook.muted,'a linha usa --muted');
@@ -112,7 +111,7 @@ await withArtifacts('tutor-header',async ctx=>{
  assert.doesNotMatch(contextText,/Cálculo|referência/,'a matéria e a contagem de referências saíram da linha');
  assert.equal(await contextLine.getAttribute('aria-controls'),'context-dock','a linha aponta para o painel Contexto');
  assert.equal(await contextLine.getAttribute('aria-expanded'),'false','a linha nasce fechada');
- /* Clicar na linha abre o painel no fluxo, sob o cabeçalho, sem sombra nem cantos. */
+ /* Clicar no Vai junto abre o painel no fluxo, sob o cabeçalho, sem sombra nem cantos. */
  await contextLine.click();
  await page.waitForSelector('#context-dock:not([hidden])');
  assert.equal(await contextLine.getAttribute('aria-expanded'),'true','a linha marca o painel aberto');
@@ -172,6 +171,10 @@ await withArtifacts('tutor-header',async ctx=>{
   }
   assert.ok(!row.preview||!row.preview.startsWith(row.title.replace(/…$/,'')),`a prévia não repete o título (${row.title} × ${row.preview})`);
  }
+ /* Rodada 4: a linha diz o modelo escolhido naquela sessão, pelo nome do
+    catálogo; sem escolha (automático), nada. */
+ assert.match(rows.find(row=>row.id===sessionB).meta,/ · GPT 5\.5$/,'a sessão com modelo escolhido mostra o nome dele');
+ assert.doesNotMatch(rows.find(row=>row.id===sessionA).meta,/GPT|Pickle|DeepSeek/,'sem escolha, nenhum modelo');
  await reviewShot(page,out,'lista-aberta-1440.png');
  await openSessionById(page,sessionB);
  await page.waitForFunction(id=>document.querySelector('#session-title').dataset.session===id,sessionB,{timeout:30000});
@@ -216,7 +219,7 @@ await withArtifacts('tutor-header',async ctx=>{
  /* ---------- Mais opções ---------- */
  await openTutorMore(page);
  const labels=await page.locator('#chat-more-pop > *').evaluateAll(list=>list.map(el=>el.id||el.className));
- assert.deepEqual(labels,['more-context','menu-sep','end-day','export-chat','chat-collapse','chat-mini-menu'],'itens de Mais opções, na ordem, com o fio (o Modo mini é o último, da Mesa e fora do núcleo)');
+ assert.deepEqual(labels,['more-context','menu-sep','chat-full','chat-mini-menu','end-day','export-chat','chat-collapse'],'itens de Mais opções, na ordem, com o fio (tela inteira e Modo mini logo depois do fio desde a rodada 4)');
  assert.equal(await page.locator('#more-context').getAttribute('aria-haspopup'),null,'a sanfona de Contexto saiu');
  const moreItemLook=await page.locator('#more-context').evaluate(el=>({size:getComputedStyle(el).fontSize,icon:el.querySelector('svg')?.innerHTML||''}));
  assert.equal(moreItemLook.size,newSessionItemSize,'Mais opções usa o mesmo corpo do menu de sessão nova');
@@ -343,7 +346,7 @@ await withArtifacts('tutor-header',async ctx=>{
    const pop=await rect(page,'#conversations-pop'),link=await rect(page,'#conv-library');
    assert.ok(link.top>=pop.top-0.5&&link.bottom<=pop.bottom+0.5,`${tag}: o link do pé da lista fica dentro da lista, sem rolar para achar`);
    const cut=await page.evaluate(()=>{const el=document.querySelector('#conv-library');return el.scrollWidth-el.clientWidth;});
-   assert.ok(cut<=0,`${tag}: o link "Buscar e organizar sessões…" aparece inteiro`);
+   assert.ok(cut<=0,`${tag}: o link "Organizar sessões…" aparece inteiro`);
   }
   await reviewShot(page,out,`${tag}-lista.png`);
   await closeSessionList(page);

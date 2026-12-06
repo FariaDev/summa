@@ -146,16 +146,17 @@ const summary = {
     {day: 20741, weekday: 'qui', minutes: 30, secondsLabel: '30 min'},
     {day: 20742, weekday: 'sex', minutes: 60, secondsLabel: '1 h'},
   ],
-  courses: [{courseId: 'A', seconds: 5400, sessions: 2, prompts: 3, secondsLabel: '1 h 30 min'}],
+  courses: [{courseId: 'A', seconds: 5400, sessions: 2, prompts: 3, attempts: 4, secondsLabel: '1 h 30 min'}],
+  attempts: [{courseId: 'A', exercise: 'Lista 3 · Q5', attempts: 3}],
   timer: {running: false, idle: false, startedAt: 0, seconds: 0, label: '0 min'},
 };
 
-function fakeHost() {
+function fakeHost(base = summary) {
   const calls = [];
   const host = {
     calls,
     timer: {running: false, idle: false, startedAt: 0, seconds: 0, label: '0 min'},
-    studyStatsSummary: async (payload) => { calls.push(['summary', payload]); return {...summary, timer: {...host.timer}}; },
+    studyStatsSummary: async (payload) => { calls.push(['summary', payload]); return {...base, timer: {...host.timer}}; },
     studyStatsControl: async (payload) => {
       calls.push(['control', payload]);
       if (payload.action === 'start' || payload.action === 'resume') host.timer = {running: true, idle: false, startedAt: 1000, seconds: 1800, label: '30 min'};
@@ -187,7 +188,7 @@ test('abrir o painel pede o resumo e escreve a manchete em linguagem de gente', 
   assert.equal(panel.dialog.open, true);
   assert.equal(panel.toggle.getAttribute('aria-expanded'), 'true');
   assert.deepEqual(host.calls[0], ['summary', {period: '7', courseId: ''}]);
-  assert.equal(panel.headline.textContent, '1 h 30 min de estudo em 2 sessões');
+  assert.equal(panel.headline.textContent, '1 h 30 min de estudo em 2 blocos');
   assert.equal(panel.support.textContent, '3 perguntas ao tutor · melhor dia: sexta, 60 min');
   assert.match(panel.usageText.textContent, /^120 tokens lidos · 30 escritos$/, 'cache indisponível some do texto');
   assert.match(panel.dialog.textContent, /Só neste computador/);
@@ -311,15 +312,27 @@ test('o gráfico tem uma barra por dia, valor acima e dia da semana abaixo', asy
   assert.ok(bars[2].getAttribute('style')?.includes('height:100%'), 'a barra do pico usa 100% da altura');
 });
 
-test('a tabela por matéria traz nome, tempo, sessões e perguntas', async () => {
+test('a tabela por matéria traz nome, tempo, blocos, perguntas e tentativas', async () => {
   const panel = await loadPanel({
     state: {appConfig: {courses: [{id: 'A', name: 'Cálculo'}]}},
     host: fakeHost(),
   });
   await panel.reload();
   const text = panel.coursesTable.textContent;
-  assert.match(text, /MatériaTempoSessõesPerguntas/);
-  assert.match(text, /Cálculo1 h 30 min23/);
+  assert.match(text, /MatériaTempoBlocosPerguntasTentativas/);
+  assert.match(text, /Cálculo1 h 30 min234/);
+});
+
+test('os exercícios com mais tentativas aparecem só quando há algum', async () => {
+  const panel = await loadPanel({state: {}, host: fakeHost()});
+  await panel.reload();
+  const section = panel.dialog.querySelector('#study-stats-attempts');
+  assert.equal(section.hidden, false);
+  assert.match(section.textContent, /Exercícios com mais tentativas/);
+  assert.match(section.textContent, /Lista 3 · Q53 tentativas/);
+  const empty = await loadPanel({state: {}, host: fakeHost({...summary, attempts: []})});
+  await empty.reload();
+  assert.equal(empty.dialog.querySelector('#study-stats-attempts').hidden, true);
 });
 
 test('a matéria filtrada aparece no seletor e no pedido', async () => {
@@ -350,7 +363,7 @@ test('a tabela mostra a aba Livre pelo nome do idioma, não pelo id interno (#12
     assert.doesNotMatch(panel.coursesTable.textContent, new RegExp(FREE_COURSE_ID));
     setUiLanguage('en');
     await panel.reload();
-    assert.match(panel.coursesTable.textContent, /Free/);
+    assert.match(panel.coursesTable.textContent, /Explore/);
     assert.doesNotMatch(panel.coursesTable.textContent, new RegExp(FREE_COURSE_ID));
   } finally {
     setUiLanguage('pt-BR');
@@ -369,7 +382,7 @@ test('o seletor de matérias chama a aba Livre pelo nome do idioma (#125)', asyn
     assert.equal(freeOption()?.textContent, 'Livre');
     setUiLanguage('en');
     await panel.reload();
-    assert.equal(freeOption()?.textContent, 'Free');
+    assert.equal(freeOption()?.textContent, 'Explore');
   } finally {
     setUiLanguage('pt-BR');
   }
@@ -385,7 +398,7 @@ test('uma ação só no cronômetro: começa, pausa, retoma e encerra pela açã
   await panel.timerAction.dispatch('click');
   await settle(host);
   assert.deepEqual(host.calls.find(([kind]) => kind === 'control')[1], {action: 'start', courseId: 'A'}, 'sem sessão, Retomar começa uma');
-  assert.match(panel.sessionText.textContent, /Contando agora · 30 min nesta sessão/);
+  assert.match(panel.sessionText.textContent, /Contando agora · 30 min neste bloco/);
   assert.equal(panel.timerAction.textContent, 'Pausar');
   assert.equal(panel.sessionStop.hidden, false);
   await panel.timerAction.dispatch('click');
@@ -397,11 +410,11 @@ test('uma ação só no cronômetro: começa, pausa, retoma e encerra pela açã
   assert.equal(host.calls.filter(([kind]) => kind === 'control').at(-1)[1].action, 'resume', 'com sessão, Retomar continua a mesma');
 });
 
-test('sem o host o painel explica o contrato em vez de quebrar', async () => {
+test('sem o host o painel avisa em vez de quebrar', async () => {
   const panel = await loadPanel({state: {}, host: {}});
   await panel.open();
   await panel.reload();
-  assert.match(panel.warning.textContent, /study-stats-summary/);
+  assert.match(panel.warning.textContent, /não carregaram/);
 });
 
 test('o reset exige confirmação e só então chama o host', async () => {

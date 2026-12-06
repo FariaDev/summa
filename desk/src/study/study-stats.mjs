@@ -9,21 +9,19 @@
    vêm do núcleo (`core/studystats.bend`); aqui só se desenha.
 
    O host registra a evidência (`desk/src/study-data/statistics.cjs`) e expõe o
-   resumo por IPC; aqui só se desenha e se pede. Este módulo NÃO altera o
-   `index.html`/`style.css` globais e NÃO importa o estado global: o integrador
-   passa `initStudyStats({state: S, host: window.desk})` no `main.mjs`, e o
-   módulo cria o próprio botão e o próprio `<dialog>` acessível, com estilo
-   injetado no prefixo `.study-stats-*`.
+   resumo por IPC. Este módulo NÃO altera o `index.html`/`style.css` globais e
+   NÃO importa o estado global: o `main.mjs` passa `initStudyStats({state: S,
+   host: window.desk})`, e o módulo cria o próprio botão e o `<dialog>`
+   acessível, com estilo no prefixo `.study-stats-*`.
 
-   Contrato proposto para o `preload.cjs`/`main.cjs`:
+   Contrato com o `preload.cjs`/`main.cjs`:
      studyStatsSummary({period, start, end, courseId}) -> resumo de `statistics.summary`
      studyStatsControl({action, courseId}) -> estado do timer da sessão
      studyStatsEvent({kind})               -> ciclo de vida (freeze/suspend/show/hide)
      studyStatsReset({confirm: true})      -> reset consciente
 
-   Sem o IPC, o painel existe e explica o contrato em vez de quebrar — a
-   descoberta é o botão "Estatísticas" no canto, rotulado e acessível. Nenhuma
-   telemetria sai daqui; o resumo já é local por construção. */
+   Sem o IPC, o painel explica o contrato em vez de quebrar. Nenhuma telemetria
+   sai daqui; o resumo já é local por construção. */
 
 import statsCore from '../generated/studystats.core.js';
 import {t, text, formatNumber, LANGUAGE_EVENT} from '../ui-text.mjs';
@@ -31,6 +29,8 @@ import {displayCourseName} from './free-names.mjs';
 import * as statsText from './study-stats-text.mjs';
 import {ensureRangeValues, rangeMissing, rangeNotice} from './study-stats-range.mjs';
 import {renderChart} from './study-stats-chart.mjs';
+import {mountReview, paintReview} from './study-stats-review.mjs';
+import {attemptsSection, renderAttempts, relabelAttempts} from './study-stats-attempts.mjs';
 import {icon} from '../../icons.mjs';
 
 const PERIODS = [
@@ -42,10 +42,8 @@ const PERIODS = [
 
 /* As frases de `study-stats-text.mjs` leem o idioma atual a cada chamada. */
 const deps = {t, text, formatNumber};
-
 const STYLE_ID = 'study-stats-style';
 let panel = null;
-
 const host = () => panel?.host || window.desk || {};
 const missing = () => typeof host().studyStatsSummary !== 'function';
 
@@ -94,29 +92,30 @@ function ensureStyles() {
 .study-stats-segment button{height:26px; padding:0 12px; border:0; border-radius:var(--r-sm); background:transparent; box-shadow:none; color:var(--muted); font-size:var(--fs-sm)}
 .study-stats-segment button[aria-checked="true"]{background:var(--surface); color:var(--fg); font-weight:600; box-shadow:0 0 0 1px var(--border)}
 .study-stats-hero{display:flex; flex-direction:column; gap:4px}
-.study-stats-headline{margin:0; font:500 var(--fs-3xl)/1.2 var(--serif,Georgia,serif); letter-spacing:-.01em}
+.study-stats-headline{margin:0; font:500 var(--fs-3xl)/1.2 var(--serif,Georgia,serif); letter-spacing:-.01em; font-variant-numeric:lining-nums tabular-nums}
 .study-stats-support{margin:0; font-size:var(--fs-sm); color:var(--muted)}
-.study-stats-timer{display:flex; align-items:center; gap:10px; min-height:44px; padding:0 8px 0 14px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--code)}
+.study-stats-timer{display:flex; align-items:center; gap:10px; min-height:32px}
 .study-stats-dot{flex:none; width:8px; height:8px; border-radius:var(--r-round); background:var(--muted)}
 .study-stats-timer[data-running="true"] .study-stats-dot{background:var(--accent-text)}
 .study-stats-timer p{margin:0; flex:1 1 auto; font-size:var(--fs-sm)}
 .study-stats-timer button{flex:none; height:30px}
 .study-stats-end{border-color:transparent; background:transparent; box-shadow:none; color:var(--muted)}
 .study-stats-end[hidden]{display:none}
-.study-stats-chart{display:flex; align-items:stretch; gap:6px; height:150px}
+.study-stats-chart{display:flex; flex:none; align-items:stretch; gap:6px; height:150px; padding-bottom:2px; background:linear-gradient(var(--border),var(--border)) left calc(100% - 1.2em - 6px)/100% 1px no-repeat}
 /* Sem registro no período (auditoria rodada 6, G1): o vão de 150 px parecia
    área não carregada; vira uma linha quieta. */
 .study-stats-chart[data-empty="true"]{display:block; height:auto; min-height:0}
 .study-stats-empty{margin:0; font-size:var(--fs-sm); color:var(--muted)}
 .study-stats-col{flex:1 1 0; min-width:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px}
-.study-stats-col .study-stats-bar{width:100%; max-width:44px; min-height:2px; border-radius:var(--r-sm) var(--r-sm) 0 0; background:var(--accent-text)}
-.study-stats-col .study-stats-bar.empty{background:var(--border); height:2px}
+.study-stats-col .study-stats-bar{width:62%; max-width:48px; min-width:3px; min-height:2px; border-radius:var(--r-sm) var(--r-sm) 0 0; background:var(--muted)}
+.study-stats-col .study-stats-bar.peak{background:var(--fg-strong)}
+.study-stats-col .study-stats-bar.empty{background:transparent; height:2px}
 .study-stats-value,.study-stats-day{font-size:var(--fs-xs); color:var(--muted); line-height:1.2; min-height:1.2em; white-space:nowrap}
-.study-stats-value{font-variant-numeric:tabular-nums}
+.study-stats-value{font-family:var(--serif); font-size:var(--fs-sm); font-variant-numeric:lining-nums tabular-nums; color:var(--fg)}
 .study-stats-courses{width:100%; border-collapse:collapse; font-size:var(--fs-sm)}
 .study-stats-courses th{font-size:var(--fs-xs); font-weight:600; color:var(--muted); text-align:right; padding:0 0 6px}
-.study-stats-courses td{text-align:right; padding:8px 0; border-top:1px solid var(--border); font-variant-numeric:tabular-nums}
-.study-stats-courses th:first-child,.study-stats-courses td:first-child{text-align:left}
+.study-stats-courses td{text-align:right; padding:8px 0; border-top:1px solid var(--border); font-family:var(--serif); font-size:var(--fs-md); font-variant-numeric:lining-nums tabular-nums}
+.study-stats-courses th:first-child,.study-stats-courses td:first-child{text-align:left; font-family:var(--font-sans); font-size:var(--fs-sm)}
 .study-stats-courses .empty td{text-align:left; color:var(--muted)}
 /* Alvo de 24px com altura real (auditoria rodada 5, D2): a área invisível
    podia invadir o vizinho, como a do setup-link invadiu Criar matéria. */
@@ -127,6 +126,7 @@ function ensureStyles() {
 .study-stats-usage summary{cursor:pointer; font-size:var(--fs-sm); font-weight:600; display:flex; align-items:center; gap:8px; min-height:24px; list-style:none; border-radius:var(--r-sm)}
 .study-stats-usage summary::-webkit-details-marker{display:none}
 .study-stats-usage summary::marker{content:''}
+.study-stats-usage summary::before{content:none}
 .study-stats-usage-label{flex:1 1 auto}
 .study-stats-usage-chevron{flex:none; display:inline-flex; color:var(--muted)}
 .study-stats-usage-chevron .icon{width:14px; height:14px; transition:transform var(--t-base) var(--ease-move)}
@@ -198,7 +198,9 @@ function buildPanel() {
   const bars = el('div', {class: 'study-stats-chart', id: 'study-stats-chart', role: 'img'});
 
   const coursesTable = el('table', {class: 'study-stats-courses', id: 'study-stats-courses', 'aria-label': t('stats.coursesTable.aria')});
+  const attempts = attemptsSection();
 
+  const review = mountReview();
   const usageText = el('p', {id: 'study-stats-usage-text'});
   const usageLabel = el('span', {class: 'study-stats-usage-label', text: t('stats.usage.title')});
   const usageChevron = el('span', {class: 'study-stats-usage-chevron', 'aria-hidden': 'true'});
@@ -227,6 +229,8 @@ function buildPanel() {
       timer,
       bars,
       coursesTable,
+      review,
+      attempts,
       usage,
     ]),
     el('div', {class: 'study-stats-foot'}, [
@@ -245,7 +249,7 @@ function buildPanel() {
     text: t('study.stats'),
   });
 
-  return {toggle, dialog, closeButton, segment, title, privacy, usageTitle, usageLabel, period, course, range, rangeStart, rangeEnd, rangeStartText, rangeEndText, warning, headline, support, timer, sessionText, timerAction, sessionStop, bars, coursesTable, usageText, usage, reset};
+  return {review, toggle, dialog, closeButton, segment, title, privacy, usageTitle, usageLabel, period, course, range, rangeStart, rangeEnd, rangeStartText, rangeEndText, warning, headline, support, timer, sessionText, timerAction, sessionStop, bars, coursesTable, attempts, usageText, usage, reset};
 }
 
 export function initStudyStats(options = {}) {
@@ -404,6 +408,8 @@ function render(summary) {
   panel.support.textContent = statsText.supportLine(Number(totals.prompts) || 0, best.label, best.minutes, deps);
   renderChart(panel.bars, series);
   renderCourses(summary.courses || []);
+  paintReview(/** @type {any} */ (panel).review, summary.review);
+  renderAttempts(summary.attempts || []);
   renderUsage(usage);
   renderTimer(summary.timer || {});
   if (panel.period.value === 'custom') panel.warning.textContent = rangeNotice(summary, t);
@@ -424,6 +430,7 @@ function relabel() {
   panel.rangeEndText.textContent = t('stats.range.end');
   panel.course.setAttribute('aria-label', t('stats.course.aria'));
   panel.coursesTable.setAttribute('aria-label', t('stats.coursesTable.aria'));
+  relabelAttempts();
   panel.usageLabel.textContent = t('stats.usage.title');
   panel.sessionStop.textContent = t('stats.endSession');
   panel.reset.textContent = t('stats.erase');
@@ -442,20 +449,19 @@ function courseName(id) {
 }
 
 function renderCourses(courses) {
-  const head = el('thead', {}, [el('tr', {}, [
-    el('th', {scope: 'col', text: t('stats.table.course')}),
-    el('th', {scope: 'col', text: t('stats.table.time')}),
-    el('th', {scope: 'col', text: t('stats.table.sessions')}),
-    el('th', {scope: 'col', text: t('stats.table.prompts')}),
-  ])]);
+  const columns = ['course', 'time', 'sessions', 'prompts', 'attempts'];
+  const head = el('thead', {}, [el('tr', {}, columns.map((key) => el('th', {
+    scope: 'col', text: t(`stats.table.${key}`), ...(key === 'attempts' ? {title: t('stats.table.attemptsTitle')} : {}),
+  })))]);
   const rows = courses.length
     ? courses.map((course) => el('tr', {}, [
       el('td', {text: courseName(course.courseId)}),
       el('td', {text: text(String(course.secondsLabel || ''))}),
       el('td', {text: String(course.sessions || 0)}),
       el('td', {text: String(course.prompts || 0)}),
+      el('td', {text: String(course.attempts || 0)}),
     ]))
-    : [el('tr', {class: 'empty'}, [el('td', {colspan: '4', text: t('stats.table.empty')})])];
+    : [el('tr', {class: 'empty'}, [el('td', {colspan: '5', text: t('stats.table.empty')})])];
   panel.coursesTable.replaceChildren(head, el('tbody', {}, rows));
 }
 

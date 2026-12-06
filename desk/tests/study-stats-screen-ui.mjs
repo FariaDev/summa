@@ -2,6 +2,7 @@
 // Cobre os critérios da tela: casco do diálogo (raio 12px, título de 15px, × de
 // 28px, rodapé de 52px rente ao fundo), manchete em serifa, UMA ação no
 // cronômetro, barras de 150px com dia vazio em fio de 2px, tabela por matéria,
+// as respostas do Caderno no período,
 // uso do tutor em texto corrido dentro de uma seção recolhida e nada que estoure.
 // Nos dois temas, em 1440×900 e 900×650. Capturas só com MESA_REVIEW_SHOTS.
 import assert from 'node:assert/strict';
@@ -16,6 +17,7 @@ import {layoutStable} from './waits.mjs';
 
 const require=createRequire(import.meta.url);
 const statistics=require('../src/study-data/statistics.cjs');
+const schedule=require('../src/study-data/review-schedule.cjs');
 const out=screenshotDirectory('study-stats-screen');
 const near=(a,b,tol=1)=>Math.abs(a-b)<=tol;
 const resize=async(ctx,page,width,height)=>{
@@ -43,16 +45,29 @@ await withArtifacts('study-stats-screen',async ctx=>{
  const pdf=path.join(course,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:course}]});
  writeDeskJson(runtime,{courseId:'calc',courseStates:{calc:{pdfs:[{path:pdf,page:1}],study:{title:'',xopp:''}}}});
- /* Quatro dias com tempo, três sem; uma pergunta e tokens sem cache. */
+ /* Quatro dias com tempo, três sem (um deles mais longo); uma pergunta e tokens sem cache. */
  const now=Date.now();
  for(const back of [0,1,2,4]){
   const at=now-back*86400000;
-  statistics.control(runtime,{action:'start',at:at-90000,courseId:'calc'});
-  for(const beat of [at-60000,at-30000,at])statistics.recordActivity(runtime,{id:`seed-${back}-${beat}`,at:beat,now:beat,running:true,visible:true,courseId:'calc'});
+  /* Anteontem rende mais: um dia só se destaca e leva a tinta forte. */
+  const beats=back===2?[at-150000,at-120000,at-90000,at-60000,at-30000,at]:[at-60000,at-30000,at];
+  statistics.control(runtime,{action:'start',at:beats[0]-30000,courseId:'calc'});
+  for(const beat of beats)statistics.recordActivity(runtime,{id:`seed-${back}-${beat}`,at:beat,now:beat,running:true,visible:true,courseId:'calc'});
   statistics.control(runtime,{action:'stop',at,courseId:'calc'});
  }
  statistics.recordPrompt(runtime,{id:'p1',at:now,accepted:true,courseId:'calc'});
+ /* Três tentativas do Conferir na mesma questão: a lista de exercícios aparece. */
+ for(const n of [1,2,3])statistics.recordPrompt(runtime,{id:`c${n}`,at:now,accepted:true,courseId:'calc',attempt:1,exercise:'Lista 3 · Questão 5'});
  statistics.recordUsage(runtime,{id:'u1',at:now,courseId:'calc',engine:'pi',input:{available:true,count:139400},output:{available:true,count:17000}});
+ /* O Caderno no período (rodada 3 de revisão): cinco respostas nesta semana e uma antiga, fora dela. */
+ const today=statistics.summary(runtime,{period:'7'}).today;
+ const mark=(back,result)=>({day:today-back,result,kind:'none',at:now-back*86400000});
+ const reviewItem=(id,history)=>({id,question:`Questão sintética ${id}`,attempt:'',solution:'',difficulty:'',errorKind:'',ref:{name:'',page:0,path:''},interval:1,reps:history.length,lapses:0,due:today+1,lastResult:history[0].result,history,createdAt:now,updatedAt:now,active:true});
+ schedule.writeStore(runtime,{version:1,courses:{calc:{items:[
+  reviewItem('q1',[mark(0,'bom'),mark(2,'errei'),mark(40,'errei')]),
+  reviewItem('q2',[mark(1,'facil'),mark(3,'dificil')]),
+  reviewItem('q3',[mark(0,'bom')]),
+ ]}}});
 
  ctx.app=await launchDesk({runtime});
  const page=await ctx.app.firstWindow();
@@ -93,23 +108,32 @@ await withArtifacts('study-stats-screen',async ctx=>{
    /* Manchete e linha de apoio. */
    assert.match(m.headline.family,/Newsreader|Iowan|Charter|Georgia|serif/i,`${tag}: manchete serifada`);
    assert.equal(m.headline.font,'22px');
-   assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 sessões$/);
-   assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^1 pergunta ao tutor · melhor dia: /);
-   /* Cronômetro: faixa de 44px, uma ação, sem sessão = Retomar e nada para encerrar. */
-   assert.ok(near(m.timer.height,44,1),`${tag}: faixa do cronômetro de 44px (${m.timer.height})`);
+   assert.match((await page.locator('#study-stats-headline').textContent()).trim(),/ de estudo em 4 blocos$/);
+   assert.match((await page.locator('#study-stats-support').textContent()).trim(),/^4 perguntas ao tutor · melhor dia: /);
+   /* Cronômetro: uma linha sem caixa (rodada 3), uma ação, sem sessão = Retomar e nada para encerrar. */
+   assert.ok(m.timer.height<=34,`${tag}: o cronômetro é uma linha (${m.timer.height})`);
+   assert.equal(await page.locator('.study-stats-timer').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','sem moldura no cronômetro');
    assert.equal((await page.locator('#study-stats-session-text').textContent()).trim(),'Pausado · nada está sendo contado');
    assert.equal((await page.locator('#study-stats-timer-action').textContent()).trim(),'Retomar');
    assert.equal(await page.locator('.study-stats-end').isHidden(),true);
-   /* Barras: gráfico de 150px, dia vazio em fio de 2px, nenhuma passa de 44px de largura. */
+   /* Barras: gráfico de 150px, dia vazio em fio de 2px, barras finas de até 12px (rodada 3). */
    assert.ok(near(m.chart.height,150,1),`${tag}: gráfico de 150px (${m.chart.height})`);
    assert.equal(m.bars.length,7);
    const empties=m.bars.filter(b=>near(b.height,2,0.6));
    assert.equal(empties.length,3,`${tag}: três dias vazios viram fio de 2px`);
-   assert.ok(m.bars.every(b=>b.width<=44.6),`${tag}: barras de até 44px`);
+   assert.ok(m.bars.every(b=>b.width<=48.6),`${tag}: barras de até 48px`);
+   if(m.bars.length<=7)assert.ok(m.bars.filter(b=>b.height>4).every(b=>b.width>=24),`${tag}: na semana a barra tem corpo (${m.bars.map(b=>Math.round(b.width)).join(',')})`);
+   assert.equal(await page.locator('.study-stats-bar.peak').count(),1,`${tag}: só o dia que se destaca vai em tinta forte (empate fica no cinza)`);
+   assert.match(await page.locator('.study-stats-value').first().evaluate(el=>getComputedStyle(el).fontFamily),/STIX/,`${tag}: números das barras em STIX`);
    assert.equal((await page.locator('.study-stats-day').count()),7,`${tag}: dia da semana embaixo de cada barra`);
    /* Tabela por matéria. */
-   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Sessões','Perguntas']);
+   assert.deepEqual(await page.locator('#study-stats-courses th').allTextContents(),['Matéria','Tempo','Blocos','Perguntas','Tentativas']);
+   assert.match(await page.locator('#study-stats-attempts').innerText(),/Lista 3 · Questão 5\s+3 tentativas/,'a questão com mais tentativas aparece abaixo da tabela');
    assert.equal((await page.locator('#study-stats-courses tbody td').first().textContent()).trim(),'Cálculo I');
+   /* O Caderno no período: total, régua pelas quatro respostas e legenda com números. */
+   assert.equal((await page.locator('#study-stats-review-count').textContent()).trim(),'5 revisões no Caderno');
+   assert.deepEqual(await page.locator('.study-stats-review-legend li').allTextContents(),['1Errei','1Difícil','2Bom','1Fácil']);
+   assert.equal(await page.locator('.study-stats-review-bar span').count(),4);
    /* Uso do tutor: recolhido, em palavras. */
    assert.equal(await page.locator('#study-stats-usage').evaluate(el=>el.open),false,`${tag}: uso do tutor recolhido`);
    assert.equal((await page.locator('#study-stats-usage summary').textContent()).trim(),'Uso do tutor no período');

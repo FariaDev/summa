@@ -49,7 +49,7 @@ await withArtifacts('composer-refs', async (ctx) => {
     assert.equal(refs.aria, 'Referências', `${tag}: rótulo acessível (veio "${refs.aria}")`);
     assert.equal(refs.title, 'Incluir PDFs na mensagem', `${tag}: dica (veio "${refs.title}")`);
     assert.ok(Math.abs(refs.w - 32) <= 1 && Math.abs(refs.h - 32) <= 1, `${tag}: 32×32 (veio ${refs.w.toFixed(1)}×${refs.h.toFixed(1)})`);
-    assert.deepEqual(refs.orderIds.slice(0, 2), ['attach', 'include-refs'], `${tag}: ordem da fileira (${refs.orderIds.join(', ')})`);
+    assert.deepEqual(refs.orderIds.slice(0, 3), ['attach', 'check', 'include-refs'], `${tag}: ordem da fileira, com o Conferir fixo logo depois do Anexar (${refs.orderIds.join(', ')})`);
   }
   await setTheme(page, 'light');
   console.log('COMPOSER REFS UI PASSED: livro reconhecível, rótulo, dica, ordem e 32×32.');

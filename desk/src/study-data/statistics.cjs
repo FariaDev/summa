@@ -24,7 +24,7 @@
 
    A API para o `main.cjs` é a mesma dos testes:
      recordActivity(runtime, {id, at, now, courseId, running, frozen, visible, evidence})
-     recordPrompt(runtime, {id, at, now, courseId, accepted, duplicate, engine, model})
+     recordPrompt(runtime, {id, at, now, courseId, accepted, duplicate, engine, model, attempt, exercise})
      recordUsage(runtime, {id, at, now, courseId, engine, model, input, output, cache})
      recordLifecycle(runtime, {id, at, now, kind})   // freeze|suspend|resume|hide|show
      control(runtime, {action, at, courseId})        // start|pause|resume|stop|idle
@@ -41,6 +41,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {describeReceived} = require('../error-detail.mjs');
 const {dayOfDate: dateOfDay, isCustomPeriod} = require('./study-range.cjs');
+const {cleanAttempt, summarizeAttempts} = require('./stats-attempts.cjs');
 
 const FILENAME = 'study-stats.json';
 const VERSION = 1;
@@ -188,6 +189,7 @@ function readStore(runtime) {
         courseId: courseKey(raw.courseId),
         engine: textOf(raw.engine),
         model: textOf(raw.model),
+        ...cleanAttempt(raw),
       });
       if (store.prompts.length >= MAX_PROMPTS) break;
     }
@@ -412,6 +414,7 @@ function recordPrompt(runtime, event = {}) {
       courseId,
       engine: textOf(event.engine),
       model: textOf(event.model),
+      ...cleanAttempt(event),
     });
     if (store.prompts.length > MAX_PROMPTS) {
       store.prompts = store.prompts.slice(-MAX_PROMPTS);
@@ -690,6 +693,8 @@ function summary(runtime, options = {}) {
     prompts: acc.prompts + day.prompts,
   }), {seconds: 0, sessions: 0, prompts: 0});
   totals.prompts = promptTotal;
+  const attempts = summarizeAttempts(store.prompts, (prompt) => inWindow(prompt.day) && (!filter || prompt.courseId === filter));
+  totals.attempts = attempts.total;
 
   const courses = [];
   const courseSeconds = new Map();
@@ -710,10 +715,11 @@ function summary(runtime, options = {}) {
       secondsLabel: core().durationLabel(wholeNat(entry.seconds)),
       sessions: entry.sessions,
       prompts: promptsByCourse.get(course) || 0,
+      attempts: attempts.byCourse.get(course) || 0,
     });
   }
   for (const [course, prompts] of promptsByCourse) {
-    if (!courseSeconds.has(course)) courses.push({courseId: course, seconds: 0, secondsLabel: core().durationLabel(0), sessions: 0, prompts});
+    if (!courseSeconds.has(course)) courses.push({courseId: course, seconds: 0, secondsLabel: core().durationLabel(0), sessions: 0, prompts, attempts: attempts.byCourse.get(course) || 0});
   }
   courses.sort((a, b) => (b.seconds - a.seconds) || a.courseId.localeCompare(b.courseId));
 
@@ -741,6 +747,7 @@ function summary(runtime, options = {}) {
       cache: core().tokenLabel(usage.cache),
     },
     courses,
+    attempts: attempts.exercises,
     usage: fromCoreUsage(usage),
     engines: [...engines].sort(),
     models: [...models].sort(),

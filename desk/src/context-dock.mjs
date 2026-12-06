@@ -25,7 +25,7 @@ const NOTE_CAPTURE='context.captureNote';
 /** @typedef {{icon: string, name: string, note: string}} GoesItem */
 /** @typedef {{name: string, origin: 'course'|'vault'|'default', text: string}} TutorContractFile */
 
-/** @type {null | {line: HTMLButtonElement, summary: HTMLElement, dock: HTMLElement, title: HTMLElement, close: HTMLButtonElement, group: HTMLElement, items: HTMLElement, contractGroup: HTMLElement, contractItems: HTMLElement, contractList: HTMLElement, contractRead: HTMLElement, contractOrigin: HTMLElement, contractText: HTMLElement, contractBack: HTMLButtonElement, contractBackLabel: HTMLElement, contractReading: boolean, contractFile: TutorContractFile | null, contractReturn: HTMLElement | null, questionLabel: HTMLLabelElement, draftLabel: HTMLLabelElement, usageText: HTMLElement, summarize: HTMLButtonElement, returnFocus: HTMLElement | null}} */
+/** @type {null | {line: HTMLButtonElement, summary: HTMLElement, lead: HTMLElement, edit: HTMLElement, dock: HTMLElement, title: HTMLElement, close: HTMLButtonElement, group: HTMLElement, items: HTMLElement, contractGroup: HTMLElement, contractItems: HTMLElement, contractList: HTMLElement, contractRead: HTMLElement, contractOrigin: HTMLElement, contractText: HTMLElement, contractBack: HTMLButtonElement, contractBackLabel: HTMLElement, contractReading: boolean, contractFile: TutorContractFile | null, contractReturn: HTMLElement | null, questionLabel: HTMLLabelElement, draftLabel: HTMLLabelElement, usageText: HTMLElement, summarize: HTMLButtonElement, returnFocus: HTMLElement | null}} */
 let ui=null;
 /** @type {ReturnType<typeof createContextNotice> | undefined} */
 let notice;
@@ -76,6 +76,8 @@ function paintLine(){
  if(!ui)return;
  const text=roundLocked()?t('exam.round.noHints'):sessionContextLine({pdfs:goesPdfs(),exercise:goesExercise()});
  ui.summary.textContent=text;
+ ui.lead.textContent=t('context.along');
+ ui.edit.textContent=t('context.edit');
  ui.line.hidden=!text;
  ui.line.title=text;
 }
@@ -341,17 +343,27 @@ export function toggleContextDock(options={}){
  else openContextDock(options);
 }
 
+/* "Vai junto" (Mesa afinada, carbon-r3): a linha mora logo abaixo da caixa de
+   mensagem, perto do Enviar, como o CONTEXT.md define. "Editar" abre o mesmo
+   painel Contexto, no alto da coluna. No composer Campo o modelo fica na mesma
+   linha, à direita e fora da caixa (`#composer-foot`). */
 function buildLine(){
- const title=$('#session-title');
- if(!title)return null;
+ const box=$('#composer-box');
+ if(!box)return null;
  const line=document.createElement('button');
- line.type='button';line.id='context-line';line.className='head-context';
+ line.type='button';line.id='context-line';line.className='goes-line';
  line.setAttribute('aria-controls','context-dock');line.setAttribute('aria-expanded','false');line.hidden=true;
+ const lead=document.createElement('span');lead.className='goes-line-lead';
  const summary=document.createElement('span');summary.id='context-summary';
- line.append(summary);
- /* Fora da barra do cabeçalho, para ela ter a altura das barras dos leitores. */
- (title.closest('.chat-head')||title).after(line);
- return {line,summary};
+ const edit=document.createElement('span');edit.className='goes-line-edit';
+ line.append(lead,summary,edit);
+ const foot=document.createElement('div');
+ foot.id='composer-foot';foot.className='composer-foot';
+ foot.append(line);
+ const model=$('#model-indicator');
+ if(model)foot.append(model);
+ box.after(foot);
+ return {line,summary,lead,edit};
 }
 
 function buildDock(){

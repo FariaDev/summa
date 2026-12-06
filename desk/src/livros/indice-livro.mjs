@@ -3,6 +3,7 @@ import {extrairLinhas} from './indice-linhas.mjs';
 import {agruparParagrafos} from './indice-paragrafos.mjs';
 import {detectarFiguras,ESCALA_TINTA} from './indice-figuras.mjs';
 import {atribuirPassos} from './indice-passos.mjs';
+import {ordemDeLeitura} from './indice-colunas.mjs';
 import {eExercicios,eRespostas,lerMarcadores,paginasMarcadas,proporSecoes} from './indice-sumario.mjs';
 import {identificarExercicios} from './indice-exercicios.mjs';
 import {VERSAO_INDICE} from './indice-versao.mjs';
@@ -14,9 +15,8 @@ async function lerPagina(doc,pagina,rasterizar) {
   const camada=await page.getTextContent(),{linhas,mascaras}=extrairLinhas(camada,viewport);
   const semTexto=mascaras.length===0;
   const raster=await rasterizar(page,ESCALA_TINTA,pagina===1);
-  const blocos=semTexto?[{tipo:'figura',caixa:[0,0,viewport.width,viewport.height],texto:'',exercicio:null}]
-   :[...agruparParagrafos(linhas),...detectarFiguras(raster.imagem,mascaras)];
-  blocos.sort((a,b)=>a.caixa[1]-b.caixa[1]||a.caixa[0]-b.caixa[0]);
+  const blocos=ordemDeLeitura(semTexto?[{tipo:'figura',caixa:[0,0,viewport.width,viewport.height],texto:'',exercicio:null}]
+   :[...agruparParagrafos(linhas),...detectarFiguras(raster.imagem,mascaras)]);
   const titulos=blocos.filter(b=>b.tipo==='titulo').map(b=>({titulo:b.texto,pagina,corpo:linhas.find(l=>l.caixa[1]===b.caixa[1])?.corpo||13}));
   return {blocos,titulos,semTexto,capa:raster.capa};
  }finally{page.cleanup();}

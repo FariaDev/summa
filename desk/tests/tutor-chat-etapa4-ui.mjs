@@ -15,7 +15,7 @@ const measure=page=>page.evaluate(()=>{
  probe.style.cssText='position:absolute;visibility:hidden';
  document.body.append(probe);
  const colorOf=token=>{probe.style.color=token;return getComputedStyle(probe).color;};
- const palette={muted:colorOf('var(--muted)'),faint:colorOf('var(--faint)'),success:colorOf('var(--success-text)'),border:colorOf('var(--border)')};
+ const palette={fg:colorOf('var(--fg)'),muted:colorOf('var(--muted)'),faint:colorOf('var(--faint)'),success:colorOf('var(--success-text)'),border:colorOf('var(--border)')};
  probe.remove();
  const work=document.querySelector('article.work');
  const row=document.querySelector('.work-step[data-row=tool]');
@@ -96,10 +96,10 @@ await withArtifacts('tutor-chat-etapa4',async ctx=>{
  const head=await measure(page);
  assert.equal(head.title,'teste','o título mostra a fala, não o bloco `[Desk context]`');
  assert.doesNotMatch(head.title,/Desk context|references open/,'nenhum marcador interno no título');
- assert.equal(head.context.hidden,false,'a segunda linha do cabeçalho aparece com os fatos');
+ assert.equal(head.context.hidden,false,'o Vai junto aparece com os fatos');
  assert.equal(head.context.text,'apostila.pdf, p. 58 +1','o primeiro PDF e "+1"; matéria e contagem de referências saíram (r2)');
  assert.equal(head.context.size,'12px','o contexto usa --fs-sm (r1)');
- assert.equal(head.context.color,head.palette.muted,'o contexto usa --muted (texto 2 do r1)');
+ assert.equal(head.context.color,head.palette.fg,'o que vai junto usa --fg; o rótulo "Vai junto" fica em --muted (Mesa afinada)');
  await reviewShot(page,OUT,'depois-light-fechado.png');
 
  /* ---------- 2. leituras: fechado por padrão, linha por ferramenta aberta ---------- */
@@ -107,8 +107,8 @@ await withArtifacts('tutor-chat-etapa4',async ctx=>{
  assert.match(head.work.title,/2 leituras/,'o cabeçalho conta as leituras de PDF');
  assert.equal(head.work.background,'rgba(0, 0, 0, 0)','o bloco não é cartão (sem fundo)');
  assert.equal(head.work.radius,'0px','o bloco não é cartão (sem raio)');
- assert.deepEqual(head.work.borderTop,['1px',head.palette.border],'fio de 1px em cima');
- assert.deepEqual(head.work.borderBottom,['1px',head.palette.border],'fio de 1px embaixo');
+ assert.equal(head.work.borderTop[0],'0px','sem fio em cima (afinação)');
+ assert.equal(head.work.borderBottom[0],'0px','sem fio embaixo (afinação)');
 
  await page.locator('article.work .work-head').click();
  await page.waitForFunction(()=>document.querySelector('article.work')?.dataset.expanded==='true');

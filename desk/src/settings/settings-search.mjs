@@ -24,7 +24,7 @@ export const SETTINGS_ROW_SELECTOR = [
   '#settings-sec-pastas #cfg-free-models',
 ].join(',');
 
-/* Títulos de grupo e botões-link ("Motores do tutor", "Adicionar matéria"):
+/* Títulos de grupo e botões-link ("Programas do tutor", "Adicionar matéria"):
    a pintura já os mostrava, mas a escolha da seção não os lia, e a busca por
    eles dava "Nenhum resultado". */
 const SETTINGS_LABEL_SELECTOR = '.set-group-label, .set-link';

@@ -116,7 +116,7 @@
 .model-row-name{min-width:0;font-size:var(--fs-lg);line-height:18px;font-weight:500;color:var(--fg-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .model-row-badge{
  flex:none;padding:0 var(--space-1);border-radius:var(--r-sm);background:var(--tint);color:var(--accent-text);
- font-size:var(--fs-2xs);font-weight:600;line-height:16px;letter-spacing:.02em;text-transform:uppercase;
+ font-size:var(--fs-2xs);font-weight:600;line-height:16px;
 }
 .model-row-meta{display:flex;align-items:center;gap:5px;min-width:0;font-size:var(--fs-sm);line-height:16px;color:var(--muted)}
 .model-row-logo,.model-section-logo{display:inline-flex;flex:none;color:var(--faint)}
@@ -141,22 +141,13 @@
 .model-row-star:hover{color:var(--fg-strong);background:var(--active)}
 .model-row-star[data-favorite="1"]{opacity:1;color:var(--warn-text)}
 .model-row-star[data-favorite="1"] .icon{fill:currentColor}
-/* O selo "Padrão" fica no nome; a ação discreta (bookmark) aparece ao lado da
-   estrela, no ponteiro ou na linha ativa, e fica acesa quando é o padrão. */
+/* O selo "Padrão" fica no nome do modelo das sessões novas; quem marca é a
+   caixa do rodapé (rodada 3 de revisão: o marcador na linha parecia um
+   segundo favorito). */
 .model-row-default-badge{
  flex:none;padding:0 var(--space-1);border-radius:var(--r-sm);background:var(--tint);color:var(--accent-text);
  font-size:var(--fs-2xs);font-weight:600;line-height:16px;letter-spacing:.02em;
 }
-.model-row-default-action{
- display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;
- border-radius:var(--r-sm);color:var(--faint);opacity:0;cursor:pointer;
- transition:opacity var(--t-fast) var(--ease-out),color var(--t-fast) var(--ease-out);
-}
-.model-row-default-action .icon{width:14px;height:14px}
-.model-row:is(:hover,.active) .model-row-default-action{opacity:1}
-.model-row-default-action:hover{color:var(--fg-strong);background:var(--active)}
-.model-row-default-action[data-default="1"]{opacity:1;color:var(--accent-text)}
-.model-row-default-action[data-default="1"] .icon{fill:currentColor}
 /* Anúncio da estrela pelo teclado (#58): só para o leitor de tela. */
 .model-picker-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .model-row[aria-disabled="true"]{cursor:default;color:var(--muted)}
@@ -171,6 +162,18 @@
 }
 .effort-field[hidden]{display:none}
 #effort-label{flex:none}
+/* Um nível só: a faixa sai e a frase diz por quê, alinhada à direita como ela. */
+.effort-lone{flex:1;min-width:0;text-align:right;color:var(--muted)}
+.effort-lone[hidden],.effort-strip[hidden]{display:none}
+/* O modelo das sessões novas, embaixo do esforço, no mesmo fundo do rodapé. */
+.model-default-field{
+ display:flex;align-items:center;gap:var(--space-2);padding:0 var(--space-3) var(--space-3) var(--space-5);
+ background:var(--side);font-size:var(--fs-xs);color:var(--muted);cursor:pointer;
+}
+.model-default-field[hidden]{display:none}
+.model-default-field input{margin:0;flex:none}
+.model-default-field:has(input:checked){color:var(--fg)}
+.model-default-field:has(input:disabled){cursor:default;color:var(--faint)}
 .effort-strip{display:flex;flex:1;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-0);min-width:0}
 .chat-pop .effort-strip .effort-option{
  width:auto;height:24px;padding:0 var(--space-3);justify-content:center;border:0;border-radius:var(--r-sm);

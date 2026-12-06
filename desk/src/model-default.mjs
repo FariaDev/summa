@@ -23,7 +23,7 @@ export function normalizeModelDefault(raw) {
 
 /**
  * Liga ou desliga o modelo padrão de sessão nova. A mesma ação desfaz: a linha
- * que já é padrão volta a "OpenCode default".
+ * que já é padrão volta ao "Automático (o OpenCode escolhe)".
  * `toggleModelDefault(null, 'opencode', 'big-pickle', 'high')`
  * → `{provider: 'opencode', id: 'big-pickle', effort: 'high'}`
  * @param {{provider: string, id: string, effort: string}|null} current

@@ -1,5 +1,5 @@
 /* #326: a pessoa escolhe que abas aparecem. Na janela real: o config.json
-   esconde GeoGebra e Plano no boot; a Livre é ferramenta ao lado de Livros e
+   esconde GeoGebra e Plano no boot; a Livre abre a fileira das matérias (Mesa afinada) e
    fica à vista na barra compacta; na seção Abas das Configurações a prévia
    acompanha os interruptores; esconder a Livre aberta leva à matéria e esconder o Caderno
    aberto o fecha, sem apagar nada. Persistência em userData temporário, como o
@@ -42,27 +42,27 @@ await withArtifacts('tabs-choice-ui', async (ctx) => {
   await page.waitForSelector('.pdf-panel');
   await page.waitForSelector('#course-tabs button[data-id="Calc"]');
 
-  assert.deepEqual(await barIds(page), ['Calc', 'review', '/livros', 'mesa-free'], 'GeoGebra escondido; a Livre vem depois de Livros');
+  assert.deepEqual(await barIds(page), ['mesa-free', 'Calc', 'review', '/livros'], 'GeoGebra escondido; a Livre abre a fileira das matérias');
   assert.equal(await page.locator('#study-plan-menu').isHidden(), true, 'planTab:false esconde o Plano');
   await reviewShot(page, shots, 'barra-1440x900.png');
   await resizeWindow(ctx.app, page, 900, 650, {content: true});
   await page.waitForFunction(() => document.querySelector('header').classList.contains('tabs-compact'));
-  assert.deepEqual(await barIds(page), ['review', '/livros', 'mesa-free'], 'na barra compacta a Livre continua à vista, como as outras ferramentas');
+  assert.deepEqual(await barIds(page), ['mesa-free', 'review', '/livros'], 'na barra compacta a Livre continua à vista, como as outras ferramentas');
   await reviewShot(page, shots, 'barra-compacta-900x650.png');
   await resizeWindow(ctx.app, page, 1440, 900, {content: true});
 
   await openTabsSettings(page);
   assert.equal(await page.locator('#cfg-desk-geogebraTab').isChecked(), false);
-  assert.match(await page.locator('#settings-sec-abas').innerText(), /gráficos continuam saindo no Quadro ou em SVG no chat/);
+  assert.match(await page.locator('#settings-sec-abas').innerText(), /gráficos continuam saindo no Quadro ou em SVG na resposta/);
   assert.equal(await page.locator('#settings-sec-mesa .set-group-label').count(), 0, 'Recursos da mesa continua sem rótulo de grupo');
   const preview = () => page.locator('#cfg-tabs-preview > span').allTextContents();
-  assert.deepEqual(await preview(), ['Cálculo', '', 'Caderno', 'Livros', 'Livre'], 'a miniatura mostra a barra salva');
+  assert.deepEqual(await preview(), ['Livre', 'Cálculo', '', 'Caderno', 'Livros'], 'a miniatura mostra a barra salva');
   await reviewShot(page, shots, 'configuracoes-abas-1440x900.png');
   await page.locator('label:has(#cfg-desk-geogebraTab)').click();
   await page.locator('label:has(#cfg-desk-planTab)').click();
-  assert.deepEqual(await preview(), ['Cálculo', '', 'Caderno', 'GeoGebra', 'Livros', 'Livre', 'Plano'], 'a miniatura acompanha os interruptores antes do Salvar');
+  assert.deepEqual(await preview(), ['Livre', 'Cálculo', '', 'Caderno', 'GeoGebra', 'Livros', 'Plano'], 'a miniatura acompanha os interruptores antes do Salvar');
   await page.locator('#settings-dialog button[value="cancel"]').last().click();
-  assert.deepEqual(await barIds(page), ['Calc', 'review', '/livros', 'mesa-free'], 'Cancelar não muda a barra');
+  assert.deepEqual(await barIds(page), ['mesa-free', 'Calc', 'review', '/livros'], 'Cancelar não muda a barra');
 
   /* Livre aberta e escondida: a Mesa vai à matéria; a sessão livre fica no disco. */
   await page.locator('#course-tabs [data-id="mesa-free"]').click();
@@ -89,8 +89,8 @@ await withArtifacts('tabs-choice-ui', async (ctx) => {
   for (const key of ['notebookTab', 'geogebraTab', 'freeTab', 'planTab']) await page.locator(`label:has(#cfg-desk-${key})`).click();
   await saveSettings(page);
   await page.waitForFunction(() => document.querySelectorAll('#course-tabs button[role="tab"]').length === 5);
-  assert.deepEqual(await barIds(page), ['Calc', 'review', 'geogebra', '/livros', 'mesa-free']);
+  assert.deepEqual(await barIds(page), ['mesa-free', 'Calc', 'review', 'geogebra', '/livros']);
   assert.equal(await page.locator('#study-plan-menu').isHidden(), false, 'o Plano volta');
   assert.deepEqual(errors, []);
 });
-console.log('tabs-choice-ui: PASS — abas escolhidas no config, Livre como ferramenta, prévia na seção Abas, esconder a aba aberta e religar.');
+console.log('tabs-choice-ui: PASS — abas escolhidas no config, Livre primeiro, prévia na seção Abas, esconder a aba aberta e religar.');

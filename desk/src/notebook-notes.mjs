@@ -28,6 +28,21 @@ const button = (cls, text, action) => {
  * @param {{course:()=>string, api:any, ask:(text:string)=>void, review:(note:any)=>void, error:(text:string)=>void}} deps
  * @example const notebook = createNotebookNotes(deps); notebook.open();
  */
+/** Onde pôr o cursor: o começo do trecho clicado no Markdown, ou o fim.
+ * @param {string} source @param {string} clicked @returns {number}
+ * @example caretFor('# T\n\nAbc def', 'Abc def') // → 5
+ */
+export function caretFor(source, clicked) {
+ /* O texto lido perde a marcação (*itálico*, $x$): tenta um pedaço cada vez menor. */
+ const text = clicked.trim();
+ for (const size of [24, 12, 6]) {
+  const probe = text.slice(0, size);
+  const at = probe.length >= Math.min(size, 3) ? source.indexOf(probe) : -1;
+  if (at >= 0) return at;
+ }
+ return source.length;
+}
+
 export function createNotebookNotes({course, api, ask, review, error}) {
  const view = document.createElement('div');
  const reviewView = /** @type {HTMLElement} */ (document.querySelector('#review-view'));
@@ -48,8 +63,16 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  let active = false, notes = false, opening = 0, reading = 0, selected = '', due = 0, openedCourse = '';
  /** @type {{rel:string,title:string,mtime:number}[]} */
  let entries = [];
- /** @type {{title:string,rel:string,content:string,displayPath:string}|null} */
+ /** @type {{title:string,rel:string,content:string,displayPath:string,mtime?:number}|null} */
  let documentNote = null;
+ /* Editar no Caderno (pedido do Lucas, 2026-12-04): o texto da nota vira um
+    campo de Markdown; Salvar regrava o arquivo (o host confere que ele não
+    mudou fora desde a leitura). O Obsidian continua a um clique. */
+ let editing = false, saving = false, caret = 0;
+ /** @type {HTMLTextAreaElement|null} */
+ let editor = null;
+ const dirty = () => editing && !!editor && editor.value !== documentNote?.content;
+ const leaveEdit = () => !dirty() || window.confirm(t('notebook.discardEdit'));
  search.type = 'search';
  reviewButton.append(labels[0], reviewCount);
  notesButton.append(labels[1], notesCount);
@@ -105,9 +128,11 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   const inScope = action => () => {
    if (active && notes && request.courseId === course() && note === documentNote) action();
   };
+  if (editing) { paintEditor(note, request); return; }
   const actions = node('div', 'notebook-note-actions');
   actions.append(
-   button('primary', t('notebook.obsidian'), () => api.openExternal({kind:'course-note', ...request}).catch(report)),
+   button('notebook-note-edit', t('notebook.edit'), inScope(() => { caret = note.content.length; editing = true; paintReader(); })),
+   button('', t('notebook.obsidian'), () => api.openExternal({kind:'course-note', ...request}).catch(report)),
    button('', t('notebook.ask'), inScope(() => ask(t('notebook.askPrompt', {title:note.title, content:note.content})
     .slice(0, stateCore.maxDraftChars())))),
    button('', t('notebook.makeReview'), inScope(() => review(note))));
@@ -117,15 +142,88 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   const body = node('div', 'notebook-note-markdown');
   body.innerHTML = markup(note.content, false);
   installMessageLinks(body);
+  /* Como no Obsidian (rodada 4): clicar no texto abre a edição ali mesmo,
+     com o cursor perto do trecho clicado. Link e seleção de texto não contam. */
+  body.title = t('notebook.clickToEdit');
+  body.addEventListener('click', event => {
+   const target = /** @type {HTMLElement} */ (event.target);
+   if (target.closest('a,button') || String(window.getSelection() || '')) return;
+   inScope(() => { caret = caretFor(note.content, target.closest('p,li,h1,h2,h3,h4,blockquote,td')?.textContent || ''); editing = true; paintReader(); })();
+  });
   article.append(node('h3', 'notebook-note-title', note.title), body);
   reader.append(actions, source, article);
   reader.scrollTop = 0;
   void ensureMath().then(() => hydrateMathIn(body));
  }
 
+ /** @param {{title:string,rel:string,content:string,displayPath:string,mtime?:number}} note @param {{courseId:string,rel:string}} request */
+ function paintEditor(note, request) {
+  /* Sem caixa (rodada 4): o Markdown fica onde estava o texto, na mesma
+     coluna e na mesma letra, e o campo cresce com a nota em vez de rolar. */
+  const field = /** @type {HTMLTextAreaElement} */ (node('textarea', 'notebook-note-editor'));
+  field.value = editor && editor.dataset.rel === note.rel ? editor.value : note.content;
+  field.dataset.rel = note.rel;
+  field.spellcheck = true;
+  field.rows = 1;
+  field.setAttribute('aria-label', t('notebook.editLabel', {title:note.title}));
+  field.setAttribute('aria-describedby', 'notebook-note-edit-hint');
+  editor = field;
+  const grow = () => { field.style.height = 'auto'; field.style.height = `${field.scrollHeight + 2}px`; };
+  field.addEventListener('input', grow);
+  const hint = node('span', 'notebook-note-edit-hint', t('notebook.editHint'));
+  hint.id = 'notebook-note-edit-hint';
+  const done = button('notebook-note-done', t('notebook.save'), () => void saveEdit(request));
+  field.addEventListener('keydown', event => {
+   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void saveEdit(request); }
+   else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); void saveEdit(request, true); }
+  });
+  const actions = node('div', 'notebook-note-actions');
+  actions.append(done, hint);
+  const article = node('article', 'notebook-note-document is-editing');
+  article.append(node('h3', 'notebook-note-title', note.title), field);
+  reader.append(actions, article);
+  grow();
+  field.focus();
+  const at = Math.min(caret, field.value.length);
+  field.setSelectionRange(at, at);
+  caret = field.value.length;
+ }
+
+ function stopEdit() {
+  editing = false;
+  editor = null;
+  paintReader();
+  /** @type {HTMLElement|null} */ (reader.querySelector('.notebook-note-edit'))?.focus();
+ }
+
+ /** Esc e Pronto salvam e voltam à leitura, como no Obsidian; se gravar
+     falhar (a nota mudou fora), o Esc pergunta se descarta. @param {{courseId:string,rel:string}} request @param {boolean} [leaving] */
+ async function saveEdit(request, leaving = false) {
+  const note = documentNote, content = editor?.value ?? '';
+  if (saving || !note || request.courseId !== course() || note !== documentNote) return;
+  if (content === note.content) { stopEdit(); return; }
+  saving = true;
+  try {
+   const saved = await api.courseNotesWrite({...request, content, mtime:note.mtime});
+   if (note !== documentNote) return;
+   documentNote = {...note, content, mtime:saved.mtime};
+   const row = entries.find(entry => entry.rel === note.rel);
+   if (row) row.mtime = saved.mtime;
+   entries.sort((a, b) => b.mtime - a.mtime || a.title.localeCompare(b.title));
+   paintRows();
+   stopEdit();
+  } catch (reason) {
+   report(reason);
+   if (leaving && window.confirm(t('notebook.discardEdit'))) stopEdit();
+  }
+  finally { saving = false; }
+ }
+
  function report(reason) { error(String(reason?.message || reason)); }
 
  async function select(rel, focus = false) {
+  if (rel !== selected && !leaveEdit()) return;
+  if (rel !== selected) { editing = false; editor = null; }
   const id = ++reading, courseId = course();
   selected = rel;
   documentNote = null;

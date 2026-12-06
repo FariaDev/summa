@@ -1,0 +1,71 @@
+/* Summa · carbon-r3 · abas da mesa na direção A. A área da esquerda troca;
+   a coluna do tutor fica. */
+.mesa .area{flex:1 1 0;display:flex;flex-direction:column;min-width:0;position:relative;background:var(--surface)}
+.aba[aria-pressed="true"]{background:var(--field);color:var(--text);font-weight:var(--w-medium)}
+.area-head{gap:var(--s-12);padding:0 var(--s-12)}
+.area-titulo{font-weight:var(--w-semibold)}
+.area-sub{color:var(--text-3);font-size:var(--t-12)}
+.area-palco{background:var(--stage)}
+.reader-notice .sub{font-size:var(--t-13);display:inline-flex;align-items:center;gap:var(--s-4)}
+.barra{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.barra i{display:block;height:100%;background:var(--accent-text)}
+
+/* Caderno: um cartão por vez, no centro. */
+.caderno-corpo{max-width:640px;width:100%;margin:0 auto;padding:var(--s-32) var(--s-24);display:flex;flex-direction:column;gap:var(--s-16)}
+.revisao-fila{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s-12);align-items:center;color:var(--text-2);font-size:var(--t-13)}
+.revisao-cartao{background:var(--surface);border:var(--stroke) solid var(--line);border-radius:var(--radius-float);padding:var(--s-32);display:flex;flex-direction:column;gap:var(--s-16)}
+.revisao-fonte{color:var(--text-3);font-size:var(--t-12)}
+.revisao-cartao h2{font:400 var(--t-24)/32px var(--font-serif)}
+.revisao-dica{color:var(--text-2)}
+.revisao-virar{align-self:flex-start}
+.revisao-virar kbd{margin-left:var(--s-4)}
+.revisao-notas{display:flex;gap:var(--s-8);padding-top:var(--s-16);border-top:var(--stroke) solid var(--line);opacity:.45}
+.revisao-notas .btn{flex:1}
+
+/* GeoGebra: a ilustração ocupa o lugar do applet. */
+.ggb{position:relative;overflow:hidden;background:#ffffff}
+.ggb svg{position:absolute;inset:0;width:100%;height:100%}
+.ggb-grade path{stroke:#e6e6e6;stroke-width:1}
+.ggb-eixo{stroke:#525252;stroke-width:1.5}
+.ggb-f{fill:none;stroke:#1565c0;stroke-width:2.5}
+.ggb-t{stroke:#c62828;stroke-width:2}
+.ggb-p{fill:#2e7d32}
+.ggb text{font:13px var(--font-ui);fill:#161616}
+.ggb-algebra{position:absolute;top:12px;left:12px;width:200px;background:#ffffff;border:1px solid #d0d0d0;border-radius:4px;padding:10px 12px;font:13px/20px var(--font-ui);color:#161616}
+
+/* Livros: a capa é a primeira página do arquivo, não uma ilustração. */
+.estante{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s-24) var(--s-20);padding:var(--s-32);max-width:1000px}
+.livro{display:flex;flex-direction:column;gap:var(--s-8);text-align:left;border-radius:var(--radius);padding:var(--s-4)}
+.livro:hover{background:var(--hover)}
+.capa{aspect-ratio:3/4;background:#ffffff;color:#161616;border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:var(--s-4);padding:var(--s-16);font-family:var(--font-serif);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.capa b{font-size:var(--t-17);font-weight:600;line-height:1.2}
+.capa i{font-size:var(--t-14);color:#525252}
+.capa small{margin-top:auto;font-family:var(--font-ui);font-size:var(--t-12);color:#525252}
+.livro-txt{display:flex;flex-direction:column}
+.livro-txt b{font-weight:var(--w-medium);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.livro-txt small{color:var(--text-2);font-size:var(--t-12)}
+.livro-add .capa{background:transparent;border:1px dashed var(--line-strong);color:var(--text-2);align-items:center;text-align:center;box-shadow:none;font-family:var(--font-ui)}
+.livro-add .capa b{font-size:var(--t-14);font-weight:var(--w-medium);color:var(--text)}
+.livro-add .capa small{margin-top:0;color:var(--text-3)}
+
+/* Livre */
+.livre-palco{display:grid;place-items:center}
+.soltar{display:flex;flex-direction:column;align-items:center;gap:var(--s-12);padding:var(--s-48);border:1px dashed var(--line-strong);border-radius:var(--radius-float);color:var(--text-2)}
+.soltar .icon{width:24px;height:24px}
+
+/* Plano: painel que abre sob o botão, por cima da mesa. */
+.plano{position:absolute;top:8px;right:8px;width:360px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-float);box-shadow:0 8px 24px rgba(0,0,0,.16);padding:var(--s-12) var(--s-16) var(--s-16);display:flex;flex-direction:column;gap:var(--s-12);z-index:5}
+.plano header{display:flex;align-items:center;gap:var(--s-8)}
+.plano header .icon-btn{margin-left:auto}
+.plano-agora{display:flex;flex-direction:column;gap:2px;padding:var(--s-12);background:var(--field);border-radius:var(--radius)}
+.plano-agora small,.plano-notas small{color:var(--text-3);font-size:var(--t-12)}
+.plano-agora .link{align-self:flex-start;font-size:var(--t-13)}
+.plano-lista{list-style:none;padding:0;margin:0}
+.plano-lista li{display:grid;grid-template-columns:20px 1fr auto;gap:var(--s-8);align-items:center;min-height:40px;border-bottom:1px solid var(--line)}
+.check{width:18px;height:18px;border:1.5px solid var(--line-strong);border-radius:3px;display:grid;place-items:center}
+.check[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.check .icon{width:12px;height:12px;stroke-width:2.5}
+.feita{color:var(--text-3);text-decoration:line-through}
+.onde{font-size:var(--t-12);color:var(--accent-text);white-space:nowrap}
+.plano-notas{display:flex;flex-direction:column;gap:var(--s-4)}
+.plano-notas textarea{background:var(--field);border:0;border-radius:var(--radius);padding:var(--s-8) var(--s-12);resize:vertical;font:var(--t-14)/20px var(--font-ui)}

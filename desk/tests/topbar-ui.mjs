@@ -62,7 +62,7 @@ function barra(page){
   return {
    header:rect(header),headerScroll:header.scrollWidth-header.clientWidth,docScroll:document.documentElement.scrollWidth-innerWidth,
    brand:q('.brand'),tabs,selector:q('#course-menu .nav-trigger'),
-   review:q('#review-tab'),reviewCount:q('#review-count'),ggb:q('#course-tabs [data-id=geogebra]'),livros:q('#livros-tab'),livre:q('#course-tabs [data-id="mesa-free"]'),
+   review:q('#review-tab'),reviewCount:q('#review-count'),reviewLabel:header.querySelector('#review-tab')?.getAttribute('aria-label')||'',reviewItems:!!header.querySelector('#review-tab.has-items'),ggb:q('#course-tabs [data-id=geogebra]'),livros:q('#livros-tab'),livre:q('#course-tabs [data-id="mesa-free"]'),
    study:q('#study-menu .nav-trigger'),palette:q('#palette-field'),ajustes:q('#settings-menu .nav-trigger'),
    notice:q('#update-notice'),controls,
    legacy:{mesaMenu:!!document.querySelector('#mesa-menu'),themeCycle:!!document.querySelector('#theme-cycle'),toolsBar:!!document.querySelector('#study-tools-bar'),pdfBar:!!document.querySelector('#course-pdf-bar')},
@@ -85,14 +85,17 @@ function assertBar(bar,label,{narrow}){
  assert.ok(near(bar.header.height,HEADER,.6),`${label}: barra superior de ${HEADER}px (${bar.header.height})`);
  assert.deepEqual(bar.legacy,{mesaMenu:false,themeCycle:false,toolsBar:false,pdfBar:false},`${label}: sem menu Mesa, sem botão de tema, sem faixa de ferramentas nem faixa "PDF pelo tutor"`);
  assert.ok(!bar.triggers.some(t=>/^Mesa$/i.test(t)),`${label}: nenhum menu chamado Mesa (${bar.triggers})`);
- assert.deepEqual(bar.triggers.slice(-2),['Estudar','Ajustes'],`${label}: os menus da barra são Estudar e Ajustes (${bar.triggers})`);
+ assert.deepEqual(bar.triggers.slice(-2),['Estudar','Configurações'],`${label}: os menus da barra são Estudar e Configurações (${bar.triggers})`);
  assert.equal(bar.triggers.length,narrow?3:2,`${label}: ${narrow?'seletor, Estudar e Ajustes':'Estudar e Ajustes'}`);
  assert.ok(bar.study&&/Estudar/.test(bar.study.text),`${label}: menu Estudar à vista`);
- assert.ok(bar.ajustes&&bar.ajustes.label==='Ajustes',`${label}: botão Ajustes com nome acessível (${bar.ajustes?.label})`);
+ assert.ok(bar.ajustes&&bar.ajustes.label==='Configurações',`${label}: botão Configurações com nome acessível (${bar.ajustes?.label})`);
  assert.ok(bar.palette,`${label}: campo da busca de comandos à vista`);
  assert.equal(bar.brand,null,`${label}: sem marca no cabeçalho; o nome fica no título da janela (v1.0.2)`);
  assert.ok(bar.review&&/^Caderno/.test(bar.review.text),`${label}: Caderno à vista`);
- assert.ok(bar.reviewCount&&/^\d+$/.test(bar.reviewCount.text),`${label}: a contagem de revisar hoje continua no Caderno (${bar.reviewCount?.text})`);
+ /* Afinação: o número só aparece com algo para revisar; o nome acessível sempre leva a contagem. */
+ if(bar.reviewItems)assert.ok(bar.reviewCount&&/^\d+$/.test(bar.reviewCount.text),`${label}: a contagem de revisar hoje continua no Caderno (${bar.reviewCount?.text})`);
+ else assert.equal(bar.reviewCount,null,`${label}: sem nada para revisar, o "0" some`);
+ assert.ok(bar.reviewLabel.length>0,`${label}: o Caderno tem nome acessível`);
  assert.ok(bar.ggb&&/GeoGebra/.test(bar.ggb.text),`${label}: GeoGebra à vista`);
  assert.ok(bar.livros&&bar.livros.text==='Livros',`${label}: Livros à vista`);
  if(narrow){
@@ -103,9 +106,13 @@ function assertBar(bar,label,{narrow}){
   assert.equal(bar.selector,null,`${label}: sem seletor com a janela larga`);
  }
  assertInOrder([
+  ...(narrow?[]:[['Livre',bar.livre]]),
   narrow?['seletor de matéria',bar.selector]:['abas de matéria',bar.tabs.at(-1)],
-  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Livre',bar.livre],['Estudar',bar.study],['busca de comandos',bar.palette],['Ajustes',bar.ajustes]
+  ['Caderno',bar.review],['GeoGebra',bar.ggb],['Livros',bar.livros],['Estudar',bar.study],['busca de comandos',bar.palette],['Configurações',bar.ajustes]
  ],label);
+ /* Mesa afinada: a Livre abre a fileira das matérias e fica à vista também na
+    janela estreita, antes das ferramentas. */
+ assert.ok(bar.livre&&bar.livre.right<=bar.review.left,`${label}: a Livre vem antes do Caderno`);
  if(!narrow){
   const first=bar.tabs[0];
   assert.ok(first.right<=bar.review.left,`${label}: as abas vêm antes do Caderno`);
@@ -334,7 +341,7 @@ await withArtifacts('barra-superior',async ctx=>{
  await setSize(ctx.app,page,MINIMUM);
  await page.locator('#course-menu .nav-trigger').click();
  await page.waitForSelector('#course-menu.open .nav-pop');
- assert.deepEqual(await itemTexts(page,'#course-menu'),['Cálculo I','Física I'],'o seletor lista as matérias na ordem das abas (a Livre fica na barra, como ferramenta)');
+ assert.deepEqual(await itemTexts(page,'#course-menu'),['Cálculo I','Física I'],'o seletor lista as matérias na ordem das abas (a Livre fica na barra, à parte)');
  await shot(page,'seletor-claro-900x650.png');
  await page.locator('#course-menu .nav-pop button',{hasText:/^\s*Física I\s*$/}).click();
  await page.waitForFunction(()=>/Física I/.test(document.querySelector('#course-menu .nav-trigger')?.textContent||''),undefined,{timeout:15000});

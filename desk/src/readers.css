@@ -43,8 +43,8 @@ main{height:calc(100vh - var(--header));display:grid;grid-template-columns:minma
 }
 .nav-section{display:flex;flex-direction:column;gap:var(--space-hairline)}
 .nav-section h4{
- margin:0 0 var(--space-1);padding:0 var(--space-2);font-size:var(--fs-2xs);
- text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;
+ margin:0 0 var(--space-1);padding:0 var(--space-2);font-size:var(--fs-xs);
+ color:var(--muted);font-weight:600;
 }
 .nav-save{justify-content:flex-start;text-align:left}
 .nav-empty{margin:0;padding:0 var(--space-2);color:var(--muted);font-size:var(--fs-sm)}
@@ -142,7 +142,8 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 /* r1: o nome do leitor é um rótulo pequeno em texto 2; o documento é texto
    normal com um chevron, não a caixa nativa do select. O select continua sendo
    o controle (nome acessível e opções); só a aparência mudou. */
-.pdf-panel>.pdf-title strong{font-size:var(--fs-sm);font-weight:400;flex:0 1 auto;min-width:0;max-width:34%;line-height:var(--ctl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);margin-right:var(--space-1)}
+/* Afinação (2026-12-05): com PDF aberto, o nome do arquivo já diz o que é; o rótulo do papel só aparece sem material. */
+.pdf-panel>.pdf-title strong{display:none;font-size:var(--fs-sm);font-weight:400;flex:0 1 auto;min-width:0;max-width:34%;line-height:var(--ctl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);margin-right:var(--space-1)}
 .pdf-panel>.pdf-title .pdf-select{flex:0 1 auto;min-width:44px;margin-right:0}
 /* O chevron do documento fica na borda direita do select, dentro do recuo que
    o próprio select reserva; ancorado nele, acompanha o nome que encolhe. */
@@ -171,6 +172,8 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 @container reader-bar (max-width:330px){
  .pdf-panel>.pdf-title :is(strong,.pdf-select,.page-number){font-size:var(--fs-sm)}
  .pdf-panel>.pdf-title>*+*{margin-left:calc(var(--space-0) - var(--space-1))}
+ /* com PDF aberto o rótulo some (afinação), e o material abre a barra */
+ .pdf-panel:not([data-no-material])>.pdf-title strong+.pdf-select{margin-left:0}
  .pdf-panel>.pdf-title>.pager{margin-left:auto}
  .pdf-panel>.pdf-title .page-total{display:none}
  .pdf-panel>.pdf-title strong{margin-right:var(--space-0);max-width:28%}
@@ -387,8 +390,30 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 #divider{cursor:col-resize;background:var(--border);width:1px;position:relative;z-index:5}
 #divider:after{content:"";position:absolute;left:-3px;top:0;bottom:0;width:7px}
 #divider:hover,#divider:focus-visible{background:var(--muted)}
-body.chat-collapsed main{grid-template-columns:minmax(0,1fr) 1px 260px}
-body.chat-collapsed #chat{display:none}
+/* Tutor recolhido (pedido do Lucas, 2026-12-04): a coluna inteira sai e os
+   leitores ficam com a largura. A calculadora vira o botão do canto
+   (calc-float.mjs) e, aberta, um painel acima dele, com a mesma árvore. */
+body.chat-collapsed main{grid-template-columns:minmax(0,1fr) 0 0}
+body.chat-collapsed #divider{visibility:hidden;width:0;overflow:hidden}
+body.chat-collapsed #chat,body.chat-collapsed #calc-divider{display:none}
+/* O #calculator é fixo: o recorte da coluna vazia não o atinge. */
+body.chat-collapsed #sidebar{overflow:hidden;min-width:0;width:0;padding:0;border:0}
+body.chat-collapsed:not(.calc-float) #calculator{display:none}
+body.chat-collapsed #calculator{
+ position:fixed;z-index:9;right:var(--pad);bottom:calc(var(--pad) + 34px);width:min(340px,calc(100vw - 2 * var(--pad)));
+ height:auto;max-height:min(70vh,520px);overflow:hidden;
+ background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r-md);box-shadow:var(--shadow-pop);
+}
+body.chat-collapsed #calculator.collapsed #calc-bar{border-top:0}
+body.chat-collapsed #calculator:not(.collapsed){height:min(70vh,420px)}
+#calc-float{display:none}
+body.chat-collapsed #calc-float{
+ position:fixed;z-index:9;bottom:var(--pad);right:calc(var(--pad) + 72px);display:inline-flex;align-items:center;justify-content:center;
+ width:28px;height:28px;padding:0;border-radius:var(--r-sm);
+ background:var(--surface);color:var(--muted);border:1px solid var(--border-strong);
+}
+body.chat-collapsed #calc-float:hover,body.calc-float #calc-float{background:var(--hover);color:var(--fg)}
+body.chat-collapsed #calc-float .icon{width:15px;height:15px}
 /* Chat na tela inteira (#98, #192): a área de referências sai de vista
    (display:none, sem recriar painéis) e a coluna do tutor fica sozinha. A
    coluna ocupa a janela e o scroller `#messages` vai até a borda direita, como
@@ -438,3 +463,9 @@ body.chat-full.sidechat-panel.sidechat-docked #sidebar{padding-right:17.5rem;box
  white-space:nowrap;
 }
 #chat-restore:hover{background:var(--hover)}
+/* Mesa afinada (carbon-r3, A): o cabeçalho do leitor lê como "rótulo e
+   arquivo" num bloco só. O arquivo pesa mais que o rótulo, e o número da página
+   fica numa pastilha, para se ler como o campo que ele vira no clique. */
+.pdf-panel>.pdf-title .pdf-select{font-weight:500}
+.pdf-title .pager-current{min-width:2ch;padding:2px var(--space-1);border-radius:var(--r-sm);background:var(--stage);text-align:right}
+.pdf-title .pager:hover .pager-current{background:transparent}

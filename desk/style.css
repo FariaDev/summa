@@ -58,6 +58,7 @@
  --ring:var(--accent-text);
  --danger:light-dark(#dc2626,#e2483d);
  --success:light-dark(#24a148,#42be65);
+ --info:light-dark(#2f6fd6,#6ea1f0);
  --warn:light-dark(#d97706,#fbbf24);
  /* #67: as três acima pintam ícone, borda e fundo; como cor de texto elas
     ficavam abaixo de 4,5:1 (o verde e o âmbar no claro, o vermelho nos dois).
@@ -190,10 +191,31 @@ body[data-first-run] #setup{
 :root[data-pdf-dark=soft]{--pdf-dark-filter:invert(.85) hue-rotate(180deg) brightness(.92);--pdf-dark-paper:#232323}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+/* Acessibilidade (src/settings/accessibility-preferences.mjs). Mais contraste:
+   o texto secundário e as bordas sobem um degrau na escala de cinzas (texto
+   secundário ≥ 7:1, borda ≥ 3:1 sobre a superfície). Sublinhar links: tudo o
+   que é link ou botão com cara de link fica sublinhado o tempo todo, não só no
+   hover. A redução de movimento escolhida fica em motion.css. */
+:root[data-contrast=more]{--muted:light-dark(#393939,#e0e0e0);--faint:light-dark(#474747,#d0d0d0);--border:light-dark(#8d8d8d,#7a7a7a);--border-strong:light-dark(#525252,#a8a8a8)}
+:root[data-underline-links] :is(a[href],.set-link,.guide-link,.component-link,.step-link,.setup-link,.cfg-conferir-back,.layout-presets-open){text-decoration:underline;text-underline-offset:.18em}
 :root[data-accent=violet]{--accent-fill:var(--acc-violet);--accent-text:var(--acc-violet-text);--accent-fg:#ffffff;--accent-paper:#8044ca;--trio-corpo:var(--trio-violet-corpo);--trio-claro:var(--trio-violet-claro);--trio-membro:var(--trio-violet-membro);--trio-sinal:var(--trio-violet-sinal);--trio-tinta:var(--trio-violet-tinta)}
 :root[data-accent=graphite]{--accent-fill:var(--acc-graphite);--accent-text:var(--acc-graphite-text);--accent-fg:light-dark(#ffffff,#161616);--accent-paper:#303030;--trio-corpo:var(--trio-graphite-corpo);--trio-claro:var(--trio-graphite-claro);--trio-membro:var(--trio-graphite-membro);--trio-sinal:var(--trio-graphite-sinal);--trio-tinta:var(--trio-graphite-tinta)}
 
 *{box-sizing:border-box;corner-shape:squircle}
+/* Barras de rolagem finas e neutras em toda a Summa (pedido do Lucas,
+   2026-12-04): a clássica do Chromium, com setas e trilho, destoava no campo
+   do tutor e nos painéis. `:where` deixa as regras próprias (ex.: listas que
+   escondem a barra) valerem por cima; a cor herda da raiz. */
+:root{scrollbar-color:light-dark(#c4c4c4,#4a4a4a) transparent}
+:where(*){scrollbar-width:thin}
+/* Seção que abre e fecha (<details>): o triângulo cheio do sistema dava cara
+   de página antiga (pedido do Lucas, 2026-12-04). No lugar, o mesmo chevron
+   fino que gira ao abrir, como no "Mais opções" da primeira abertura. Quem
+   desenha o próprio marcador tem especificidade maior e ganha. */
+:where(details)>:where(summary){list-style:none;cursor:pointer}
+:where(details)>:where(summary)::-webkit-details-marker{display:none}
+:where(details)>:where(summary)::before{content:"";display:inline-block;flex:none;width:6px;height:6px;margin:0 8px 2px 2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--t-fast) var(--ease-out);vertical-align:middle}
+:where(details[open])>:where(summary)::before{transform:rotate(45deg) translate(-2px,-1px)}
 /* Círculos e pílulas continuam redondos: o squircle é para os cantos comuns.
    Pílula nova (raio 999px ou 50%) entra nesta lista, mesmo morando noutra folha. */
 #status-dot,.step-spin,.pulse,.attachment .attachment-remove,#chat-restore,#quote-btn,

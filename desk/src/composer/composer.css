@@ -434,6 +434,18 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .queue-edit{flex:1;min-width:0;height:20px;margin:0;padding:0 var(--space-2);border:1px solid var(--ring);border-radius:var(--r-sm);background:var(--surface);font:inherit;font-size:var(--fs-sm);color:var(--fg)}
 .queue-edit:focus{outline:none}
 .queue-item button:disabled{opacity:.35;pointer-events:none}
+/* Revisão do Lucas (2026-12-04: "a fila tá meio feia"): dentro da caixa as
+   mensagens guardadas pareciam texto digitado, separadas do campo por um fio.
+   Agora cada uma é uma linha com fundo próprio e um relógio, o "Enviar agora"
+   é um botão de verdade e o fio some; o rótulo fica pequeno, em cima. */
+#composer-box>.queue-strip{gap:var(--space-1);margin:0 0 var(--space-2);padding:0;border-bottom:0}
+#composer-box>.queue-strip .queue-item{min-height:30px;padding:3px 3px 3px var(--space-2);background:var(--hover);color:var(--fg)}
+#composer-box>.queue-strip .queue-item>span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:var(--space-2);vertical-align:-2px;background:var(--muted);-webkit-mask:var(--queue-clock) center/contain no-repeat;mask:var(--queue-clock) center/contain no-repeat}
+#composer-box>.queue-strip{--queue-clock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")}
+#composer-box>.queue-strip .queue-item button.queue-steer-now{height:24px;padding:0 var(--space-2);border:1px solid var(--border);background:var(--surface);color:var(--fg);font-weight:500}
+#composer-box>.queue-strip .queue-item button.queue-steer-now:hover{background:var(--surface);border-color:var(--border-strong)}
+#composer-box>.queue-strip .queue-item button.queue-remove:hover{background:var(--active)}
+#composer-box>.queue-strip .queue-edit{height:24px}
 /* Ações da faixa no cabeçalho, à direita do rótulo. A visibilidade é decisão do
    núcleo (`hidden`); aqui só o desenho. */
 .queue-actions{display:flex;align-items:center;gap:var(--space-1);justify-content:flex-end;padding:0}
@@ -441,3 +453,45 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .queue-actions button:hover{background:var(--hover);color:var(--fg)}
 .queue-actions button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .queue-actions .queue-clear{color:var(--muted)}
+/* ---------- Composer "Campo" (carbon-r3, escolhido pelo Lucas em 2026-12-04) ----------
+   A caixa do tutor ganha moldura própria: borda de --border-strong, raio de
+   4px e o fundo da página, com o campo e a fileira por dentro. O foco acende
+   a moldura (anel de 2px por dentro, sem mudar o layout); o fio de cima do
+   composer some da vista, mas continua sendo a alça da altura. O chat lateral
+   recebe a mesma moldura numa fatia própria: as alturas medidas dele
+   (rodadas 3 a 5 do #157) precisam ser refeitas junto.
+   Protótipo: docs/design/carbon-r3/composer.html (coluna "Campo"). */
+#composer,#composer:focus-within{border-top-color:transparent}
+/* A reserva de 24px do escopo lateral (#123) vira margem fora da moldura,
+   descontada a borda e o respiro de dentro: o texto do campo continua 24px
+   abaixo do topo, alinhado com o do chat lateral. */
+body:not(.chat-full) #composer-box{margin-top:calc(var(--space-7) - var(--space-3) - 1px)}
+/* O par de seletores vence a regra antiga da reserva (`body:not(.chat-full)`)
+   com ou sem tela cheia. */
+#composer-box,body:not(.chat-full) #composer-box{
+ border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);
+ padding:var(--space-3) var(--space-1) var(--space-1) var(--space-3);
+ transition:outline-color var(--t-fast) var(--ease-out);outline:2px solid transparent;outline-offset:-1px;
+}
+#composer-box:focus-within,body:not(.chat-full) #composer-box:focus-within{outline-color:var(--ring)}
+#composer-box .composer-field{padding-right:var(--space-2)}
+/* Mesa afinada (carbon-r3, composer Campo). O Conferir fixo ganha nome: é a
+   ação que liga os dois apps (os outros fixos seguem só no ícone). E o "Vai
+   junto" desce para logo abaixo da caixa, perto do Enviar: rótulo, o resumo
+   do que segue com a mensagem e "Editar", que abre o painel Contexto. O
+   indicador de modelo mora na mesma linha (`#composer-foot`), fora da caixa;
+   o Vai junto guarda uns 15rem e, sem espaço, quem cede é o indicador. */
+.composer-actions #check[data-pinned="true"]{width:auto;padding:0 var(--space-2);gap:var(--space-1)}
+.composer-actions #check[data-pinned="true"]>.label-short{display:inline}
+#composer-foot{display:flex;align-items:center;gap:var(--space-2);min-width:0;margin:var(--space-1) 0 0}
+#composer-foot>#context-line{flex:1 1 auto;width:auto;min-width:min(calc(100% - 4rem),15rem);max-width:100%;margin:0;padding:0 var(--space-1);gap:var(--space-2);font-size:var(--fs-sm)}
+#composer-foot>.model-indicator{flex:0 1 auto;min-width:0;height:24px;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-sm);white-space:nowrap}
+#composer-foot>.model-indicator:hover{background:var(--hover)}
+#composer-foot[data-fit="icon"]>.model-indicator{flex:none}
+#context-line .goes-line-lead{flex:none;color:var(--muted)}
+#context-line #context-summary{display:block;flex:0 1 auto;color:var(--fg);white-space:nowrap;text-overflow:ellipsis}
+#context-line .goes-line-edit{flex:none;color:var(--accent-text)}
+#context-line:hover .goes-line-edit{text-decoration:underline}
+/* "Vai junto" desligado em Recursos da mesa: a linha some;
+   o painel Contexto continua em Mais opções. */
+body.no-goes-line #composer-foot>#context-line{display:none}

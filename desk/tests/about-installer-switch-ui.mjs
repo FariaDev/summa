@@ -24,7 +24,7 @@ await withArtifacts('about-installer-switch',async ctx=>{
   await page.evaluate(installFakeSwitchConfirm,true);await button.click();
   await page.waitForFunction(()=>document.querySelector('#installer-switch')?.disabled===false);
   assert.equal(await ctx.app.evaluate(({ipcMain})=>ipcMain._invokeHandlers.get('test-switch-count')()),1);
-  assert.match(await page.locator('body').getAttribute('data-switch-confirm'),/estudos.*pasta antiga.*runtime/s);
+  assert.match(await page.locator('body').getAttribute('data-switch-confirm'),/estudos.*pasta antiga.*dados continuam/s);
   assert.equal(await page.locator('#about-dialog').isVisible(),true);
   const fit=await button.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().right<=innerWidth);
   assert.equal(fit,true);
@@ -36,7 +36,7 @@ await withArtifacts('about-installer-switch',async ctx=>{
  await page.locator('#settings-menu .nav-trigger').click();await page.locator('#about').click();
  await page.waitForFunction(()=>document.querySelector('#installer-switch')?.textContent==='Install the Linux version (AppImage)');
  await page.evaluate(installFakeSwitchConfirm,true);await page.locator('#installer-switch').click();
- assert.match(await page.locator('body').getAttribute('data-switch-confirm'),/studies.*old folder.*runtime/s);
+ assert.match(await page.locator('body').getAttribute('data-switch-confirm'),/studies.*old folder.*data still lives/s);
  await reviewShot(page,out,'appimage-en.png');
  await page.locator('#about-dialog .dialog-close').click();
  await ctx.app.evaluate(installFakeSwitchIpc,{target:null});

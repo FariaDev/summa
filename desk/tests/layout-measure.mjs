@@ -89,7 +89,7 @@ export function measure(page){
   });
   const sidechat=q('#sidechat');
   return {
-   vw:innerWidth,vh:innerHeight,docScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,
+   vw:innerWidth,vh:innerHeight,collapsed:document.body.classList.contains('chat-collapsed'),docScroll:document.documentElement.scrollWidth,bodyScroll:document.body.scrollWidth,
    /* Barra de rolagem clássica da coluna do tutor (Windows com mouse): ocupa
       espaço dentro de `#sidebar` e afasta os controles da borda direita. */
    chatScrollbar:q('#chat')?q('#chat').offsetWidth-q('#chat').clientWidth:0,
@@ -98,12 +98,13 @@ export function measure(page){
    column:children(q('#references')),grid:box(q('#pdf-grid')),row:children(q('#pdf-grid')),slot:children(q('#support-body')),
    readers,sidechat:box(sidechat),sidechatHead:box(q('.sidechat-head')),sidechatTitle:rect(q('.sidechat-head-title')),
    sidechatLastIcon:rect(q('#sidechat-close svg')),sidechatScope:rect(q('#sidechat-scope')),sidechatBox:rect(q('#sidechat-box')),
-   chatHead:box(q('.chat-head')),chatScroll:q('#chat').scrollTop,tutorLabel:rect(q('.chat-head .session-title')),indicator:rect(q('#model-indicator')),indicatorRow:rect(q('#composer-box .composer-actions')),checkBtn:rect(q('#check')),sendBtn:rect(q('#send:not([hidden]),#stop:not([hidden])')),chatActions:rect(q('.chat-head-actions')),tutorLastIcon:rect(q('#chat-more svg')),
+   chatHead:box(q('.chat-head')),chatScroll:q('#chat').scrollTop,tutorLabel:rect(q('.chat-head .session-title')),indicator:rect(q('#model-indicator')),indicatorRow:rect(q('#composer-foot')),checkBtn:rect(q('#check')),sendBtn:rect(q('#send:not([hidden]),#stop:not([hidden])')),chatActions:rect(q('.chat-head-actions')),tutorLastIcon:rect(q('#chat-more svg')),
    prompt:rect(q('#prompt')),composer:box(q('#composer')),composerBox:rect(q('#composer-box')),navStart:rect(q('header .header-nav')),offscreen
   };
  });
 }
 
+const collapsedLayout=m=>m.collapsed===true;
 export const near=(a,b,tol=.6)=>Math.abs(a-b)<=tol;
 /* Vizinhos numa direção: o primeiro encosta no início, cada um começa onde o
    anterior termina e o último encosta no fim. */
@@ -136,14 +137,16 @@ export function assertLayout(m,label,{readers}={}){
  const rows=[m.header,m.main].filter(Boolean);
  assertChain(`${label} linhas`,rows,'y',0,m.vh);
  assertSpan(`${label} linhas`,rows,'x',0,m.vw);
- const cols=[m.references,m.divider,m.sidebar];
+ /* Com o tutor recolhido a coluna sai inteira (calc-float.mjs): os leitores
+    vão de ponta a ponta e o divisor e a coluna não entram na conta. */
+ const cols=collapsedLayout(m)?[m.references]:[m.references,m.divider,m.sidebar];
  assertChain(`${label} colunas`,cols,'x',0,m.vw);
  assertSpan(`${label} colunas`,cols,'y',m.main.top,m.vh);
  assertChain(`${label} coluna dos leitores`,m.column,'y',m.main.top,m.vh);
  assertSpan(`${label} coluna dos leitores`,m.column,'x',0,m.references.right);
  assertChain(`${label} leitores lado a lado`,m.row,'x',m.grid.left,m.grid.right);
  assertSpan(`${label} leitores lado a lado`,m.row,'y',m.grid.top,m.grid.bottom);
- for(const line of [m.divider,...m.row.filter(item=>item.separator)])assert.ok(line.width<=1,`${label}: ${line.name} é uma linha de 1px (${line.width})`);
+ for(const line of [m.divider,...m.row.filter(item=>item.separator)].filter(Boolean))assert.ok(line.width<=1,`${label}: ${line.name} é uma linha de 1px (${line.width})`);
  if(m.slot.length){
   const slot=m.row.at(-1);
   /* A área de apoio pode trazer a sua linha de 1px à esquerda. */
@@ -191,18 +194,18 @@ export function assertLayout(m,label,{readers}={}){
  /* Recuo interno de 12px (o último ícone de uma barra compensa a própria folga).
     O conteúdo de `#chat` termina antes da barra de rolagem clássica, quando ela
     ocupa espaço (Windows com mouse, #165). */
- const chatRight=m.sidebar.right-(m.chatScrollbar||0);
+ const chatRight=(m.sidebar?.right??m.vw)-(m.chatScrollbar||0);
  assertPad(label,'começo das matérias',m.navStart.left);
- if(m.tutorLabel)assertPad(label,'primeiro item do cabeçalho do tutor',m.tutorLabel.left-m.sidebar.left);
+ if(m.tutorLabel&&m.sidebar)assertPad(label,'primeiro item do cabeçalho do tutor',m.tutorLabel.left-m.sidebar.left);
  if(m.tutorLastIcon)assertPad(label,'último ícone da barra do tutor',chatRight-m.tutorLastIcon.right);
- /* Indicador de modelo e esforço (#42): na fileira da caixa de mensagem, entre
-    o Conferir e o Enviar/Parar, sem vazar da fileira; o título da sessão
+ /* Indicador de modelo e esforço (composer Campo): embaixo da caixa, na linha
+    do Vai junto, sem passar da borda direita da caixa; o título da sessão
     continua com um pedaço clicável. */
  if(m.tutorLabel)assert.ok(m.tutorLabel.width>=40,`${label}: o título da sessão segue clicável (${m.tutorLabel.width}px)`);
- if(m.indicator&&m.indicatorRow&&m.sendBtn&&m.indicator.width>0){
-  if(m.checkBtn&&m.checkBtn.width>0)assert.ok(m.indicator.left>=m.checkBtn.right-.5,`${label}: o indicador começa depois do Conferir`);
-  assert.ok(m.indicator.right<=m.sendBtn.left+.5,`${label}: o indicador termina antes do Enviar (${m.indicator.right} > ${m.sendBtn.left})`);
-  assert.ok(m.indicator.top>=m.indicatorRow.top-.5&&m.indicator.bottom<=m.indicatorRow.bottom+.5,`${label}: o indicador fica na fileira da caixa`);
+ if(m.indicator&&m.indicatorRow&&m.composerBox&&m.indicator.width>0){
+  assert.ok(m.indicator.top>=m.composerBox.bottom-.5,`${label}: o indicador fica embaixo da caixa (${m.indicator.top} < ${m.composerBox.bottom})`);
+  assert.ok(m.indicator.right<=m.composerBox.right+.5,`${label}: o indicador não passa da borda da caixa (${m.indicator.right} > ${m.composerBox.right})`);
+  assert.ok(m.indicator.top>=m.indicatorRow.top-.5&&m.indicator.bottom<=m.indicatorRow.bottom+.5,`${label}: o indicador fica na linha do Vai junto`);
  }
  if(m.composer){
   /* O composer encosta na coluna de ponta a ponta: sem margem externa. */
@@ -224,7 +227,8 @@ export function assertLayout(m,label,{readers}={}){
  if(m.sidechatBox){
   assertPad(label,'caixa de mensagem do chat lateral (esquerda)',m.sidechatBox.left-m.sidechat.left);
   assertPad(label,'caixa de mensagem do chat lateral (direita)',m.sidechat.right-m.sidechatBox.right);
-  assert.ok(m.sidechatScope&&m.sidechatScope.bottom<=m.sidechatBox.top+.6,`${label}: a linha de escopo fica acima da caixa de mensagem`);
+  /* Composer Campo: o escopo desce para logo abaixo da caixa, como o Vai junto. */
+  assert.ok(m.sidechatScope&&m.sidechatScope.top>=m.sidechatBox.bottom-.6,`${label}: a linha de escopo fica abaixo da caixa de mensagem`);
   assert.ok(m.sidechatScope.left>=m.sidechat.left-.5&&m.sidechatScope.right<=m.sidechat.right+.5,`${label}: a linha de escopo cabe no chat lateral`);
  }
  for(const r of m.readers){

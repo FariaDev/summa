@@ -309,7 +309,7 @@ test('about: a linha de atualização vem do núcleo e liga os handlers', () => 
   assert.match(box.children[1].textContent, /uma vez por dia/);
   const verificar = box.children[2];
   assert.equal(verificar.attrs.get('id'), 'update-check');
-  assert.equal(verificar.attrs.get('aria-label'), 'Verificar atualizações agora', 'verificar é ícone com nome acessível');
+  assert.equal(verificar.attrs.get('aria-label'), 'Verificar de novo a Summa e o que ela usa', 'verificar é ícone com nome acessível');
   verificar.listeners.get('click')({});
   assert.deepEqual(cliques, ['check']);
 
@@ -380,7 +380,7 @@ test('about: "O que a Mesa usa" — ordem do núcleo, bolinha, nota e Atualizar'
   assert.equal(head(claudeRow).children[2].attrs.get('data-state'), 'new', 'bolinha de versão nova');
   assert.equal(head(claudeRow).children[3].textContent, '→ v2.1.302 disponível');
   assert.equal(claudeRow.children[0].children[1].attrs.get('class'), 'component-hint');
-  assert.equal(claudeRow.children[0].children[1].textContent, 'O outro motor do tutor (opcional). Instalado pelo npm.');
+  assert.equal(claudeRow.children[0].children[1].textContent, 'O outro programa do tutor (opcional). Instalado pelo npm.');
   const atualizar = claudeRow.children[1].children[0];
   assert.equal(atualizar.attrs.get('class'), 'component-update tool-ask');
   assert.equal(atualizar.textContent, 'Atualizar');
@@ -539,10 +539,10 @@ test('image-dialog: título pelo arquivo, ações e o caminho no dataset', () =>
   assert.deepEqual(actions.children.map((button) => button.attrs.get('id') ?? button.attrs.get('value')), ['image-copy', 'image-open']);
   assert.equal(actions.children[0].listeners.get('click'), handlers.ImageCopy, 'copiar vem da tabela de handlers');
   assert.equal(actions.children[1].listeners.get('click'), handlers.ImageOpen, 'abrir vem da tabela de handlers');
-  assert.equal(actions.children[1].attrs.has('hidden'), false, 'com arquivo o Abrir no Preview aparece');
+  assert.equal(actions.children[1].attrs.has('hidden'), false, 'com arquivo o Abrir no Pré-Visualização aparece');
   renderImageChrome({file: '', hasFile: false});
   assert.equal(document.querySelector('#image-title').textContent, 'Imagem');
   actions = imageActions;
-  assert.equal(actions.children[1].attrs.get('hidden'), '', 'sem arquivo o Abrir no Preview some');
+  assert.equal(actions.children[1].attrs.get('hidden'), '', 'sem arquivo o Abrir no Pré-Visualização some');
   assert.equal(actions.children.length, 2, 'só Copiar e Abrir: o fechar é o × do cabeçalho');
 });

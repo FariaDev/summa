@@ -110,14 +110,15 @@ function assertOneLine(list,label,{readers}){
    assert.ok(kid.top>=bar.title.top-.5&&kid.bottom<=bar.title.bottom+.5&&Math.abs((kid.top+kid.bottom)/2-mid)<=1.5,`${tag}: ${kid.cls} na linha única`);
   }
   /* Leitor estreito (contêiner ≤330px de conteúdo + 18px de recuo): o total de
-     páginas cede, e ≤290px o rótulo também — o painel guarda o nome acessível. */
-  const tight=bar.title.width<=308;
+     páginas cede. O rótulo do papel não fica na barra com PDF aberto; o painel
+     guarda o nome acessível. */
   const needed=['pdf-select','pager','find-toggle','more'];
   assert.ok(bar.hasPageInput,`${tag}: o campo de página existe (escondido até o clique no pager)`);
   for(const cls of needed){
    assert.ok(bar.kids.some(k=>k.cls.split(/\s+/).includes(cls)),`${tag}: ${cls} está na barra`);
   }
-  if(!tight)assert.ok(bar.kids.some(k=>k.tag==='strong'),`${tag}: o rótulo está na barra`);
+  /* Afinação: com PDF aberto, o nome do arquivo basta; o rótulo do papel só aparece sem material. */
+  assert.ok(!bar.kids.some(k=>k.tag==='strong'),`${tag}: o rótulo sai da barra com PDF aberto`);
   assert.ok(bar.label,`${tag}: o leitor guarda o nome acessível`);
   for(const cls of ['in','out','fit','invert','rotate','page-shot','open','collapse','nav']){
    assert.ok(!bar.kids.some(k=>k.cls.split(/\s+/).includes(cls)),`${tag}: ${cls} saiu da barra (vai para Mais opções)`);

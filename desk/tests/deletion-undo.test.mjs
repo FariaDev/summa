@@ -103,6 +103,6 @@ test('mergeRemoved reinsere na posição original, clampa o fim e não duplica i
 test('motivos de recusa têm texto em português', () => {
   assert.equal(ptText(deletionUndo.reasonText('expired')), 'O prazo para desfazer terminou.');
   assert.equal(ptText(deletionUndo.reasonText('scope')), 'Este Desfazer pertence a outra matéria ou sessão.');
-  assert.equal(ptText(deletionUndo.reasonText('unauthorized')), 'Não desfiz: o material desta anotação saiu da biblioteca autorizada.');
+  assert.equal(ptText(deletionUndo.reasonText('unauthorized')), 'Não foi desfeito: o material desta anotação saiu da biblioteca autorizada.');
   assert.equal(ptText(deletionUndo.reasonText('unknown')), 'Este Desfazer já foi usado ou não existe mais.');
 });

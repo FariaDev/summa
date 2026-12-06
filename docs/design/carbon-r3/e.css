@@ -1,0 +1,53 @@
+/* Versão E · A Summa ao lado.
+   Mesma pele da A. Muda a premissa de tela: hoje a Mesa é desenhada para a
+   tela inteira (dois leitores + tutor) e encolhe quando divide a tela com o
+   Xournal++. Aqui ela nasce estreita: uma coluna de ~40% da tela, com um PDF
+   por vez em cima e o tutor embaixo, e o Xournal++ fica com o resto. É o
+   jeito que o método pede (resolver à mão o tempo todo), não um modo extra. */
+body{background:#1e1e1e}
+.tela{display:flex;height:100vh;gap:0}
+.tela > .app{flex:0 0 clamp(480px,42vw,640px);height:100vh;border-left:1px solid #000}
+
+/* ---------- Xournal++ (ilustração) ---------- */
+.xo-full{flex:1;min-width:0;display:flex;flex-direction:column;background:#e9e9e9;color:#161616;font:13px/1 var(--font-ui)}
+.xo-titulo{height:36px;display:flex;align-items:center;gap:10px;padding:0 12px;background:#f6f6f6;border-bottom:1px solid #d4d4d4;color:#525252}
+.xo-titulo .os-lights{padding:0;width:auto}
+.xo-barra{height:40px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#f6f6f6;border-bottom:1px solid #d4d4d4}
+.xo-barra i{width:24px;height:24px;border-radius:4px;background:#e0e0e0;display:block}
+.xo-barra i.on{background:#c6c6c6}
+.xo-barra b{width:16px;height:16px;border-radius:50%;display:block;margin-left:4px}
+.xo-folha{flex:1;overflow:hidden;padding:28px}
+.xo-pagina{background:#fff;max-width:640px;margin:0 auto;aspect-ratio:210/297;box-shadow:0 1px 4px rgba(0,0,0,.2);background-image:repeating-linear-gradient(180deg,transparent 0 31px,#dce6f5 31px 32px);background-position:0 60px}
+.xo-pagina svg{width:100%;height:auto;fill:none;stroke:#1f3a93;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.xo-pagina .vermelho{stroke:#c0392b}
+
+/* ---------- A coluna da Summa ---------- */
+.estreita .topbar{gap:var(--s-4)}
+.materia-btn{display:inline-flex;align-items:center;gap:var(--s-6);padding:0 var(--s-8);font-weight:var(--w-semibold);border-radius:var(--radius);align-self:center;min-height:var(--target)}
+.materia-btn:hover{background:var(--hover)}
+.materia-btn .icon{color:var(--text-3)}
+.estreita .topbar .btn{align-self:center}
+.mesa-e{flex:1;display:flex;flex-direction:column;min-height:0}
+.mesa-e .leitor{flex:1 1 52%;min-height:120px}
+.docs{display:flex;align-items:stretch;min-width:0;overflow:hidden;height:100%}
+.docs .tab{font-size:var(--t-13);display:inline-flex;align-items:center}
+.docs .tab[aria-selected="true"]::after{left:var(--s-8);right:var(--s-8)}
+.docs .tab small{color:var(--text-3);margin-left:var(--s-4);font:var(--t-12)/16px var(--font-mono)}
+.mesa-e .leitor-head{padding-left:0}
+.puxador{flex:none;height:8px;cursor:row-resize;border-top:var(--stroke) solid var(--line);background:var(--bg);display:grid;place-items:center}
+.puxador::before{content:"";width:32px;height:3px;border-radius:2px;background:var(--line-strong)}
+.mesa-e .tutor{flex:1 1 48%;min-height:0}
+.mesa-e .tutor-head{border-bottom:0}
+.mesa-e .conversa-inner{padding-top:var(--s-4)}
+/* Tutor recolhido: fica a última fala e o campo; o PDF ganha a altura. */
+:root[data-painel="fechado"] .mesa-e .tutor{flex:0 0 auto}
+:root[data-painel="fechado"] .mesa-e .conversa{flex:none;max-height:calc(var(--chat-lh) * 2 + 24px);overflow:hidden}
+:root[data-painel="fechado"] .mesa-e .conversa .msg:not(:last-child),:root[data-painel="fechado"] .mesa-e .conversa .dia,:root[data-painel="fechado"] .mesa-e .msg-meta{display:none}
+:root[data-painel="fechado"] .mesa-e .cv-campo textarea{min-height:var(--chat-lh)}
+:root[data-painel="fechado"] .mesa-e .leitor{flex-basis:80%}
+/* Conferir sobe para a barra do topo, sempre à vista; sai do composer. */
+.mesa-e .cv-conferir{display:none}
+:root[data-painel="fechado"] .mesa-e .cv-campo textarea{height:calc(var(--chat-lh) + 16px)}
+:root[data-painel="fechado"] .mesa-e .conversa{-webkit-mask:linear-gradient(0deg,#000 70%,transparent);mask:linear-gradient(0deg,#000 70%,transparent)}
+:root[data-painel="fechado"] .mesa-e .conversa-inner{justify-content:flex-end}
+@media (max-width:1100px){.tela > .app{flex-basis:50vw;min-width:460px}}

@@ -17,21 +17,24 @@ const el = (tag, className, text) => {
   return node;
 };
 
-/* Miniaturas da folha de cada modelo: traços, não texto — a mesma família
-   visual (cabeçalho com filete, rodapé com filete). */
+/* Miniaturas da folha de cada modelo (pedido do Lucas, 2026-12-04: as antigas,
+   de retângulos cheios, poluíam a faixa). Agora são poucos traços finos e
+   arredondados numa folha clara, só o bastante para diferenciar a estrutura:
+   numeração, parágrafo, quadro, cabeçalho de prova, duas colunas, texto livre. */
+const LINE = (x1, y, x2) => `<path d="M${x1} ${y}H${x2}"/>`;
 const THUMBS = {
-  lista: '<rect x="4" y="5" width="22" height="1" /><rect x="14" y="8" width="12" height="2" /><rect x="4" y="13" width="3" height="1.4" /><rect x="9" y="13" width="17" height="1" /><rect x="9" y="17" width="7" height="1" /><rect x="18" y="17" width="7" height="1" /><rect x="9" y="20" width="7" height="1" /><rect x="18" y="20" width="7" height="1" /><rect x="4" y="25" width="3" height="1.4" /><rect x="9" y="25" width="17" height="1" /><rect x="9" y="29" width="7" height="1" /><rect x="18" y="29" width="7" height="1" /><rect x="4" y="38" width="22" height="1" />',
-  apostila: '<rect x="4" y="5" width="22" height="1" /><rect x="8" y="9" width="14" height="2" /><rect x="6" y="14" width="20" height="1" /><rect x="4" y="17" width="22" height="1" /><rect x="4" y="20" width="22" height="1" /><rect x="10" y="24" width="10" height="1.4" /><rect x="22" y="24" width="4" height="1" /><rect x="6" y="28" width="20" height="1" /><rect x="4" y="31" width="22" height="1" /><rect x="4" y="38" width="22" height="1" />',
-  resumo: '<rect x="4" y="5" width="22" height="1" /><rect x="6" y="9" width="18" height="2" /><rect x="4" y="14" width="22" height="1" /><rect x="4" y="19" width="22" height="8" fill="none" stroke="currentColor" stroke-width=".8" /><rect x="7" y="22" width="14" height="1" /><rect x="4" y="30" width="10" height="1" /><rect x="16" y="30" width="10" height="1" /><rect x="4" y="33" width="10" height="1" /><rect x="16" y="33" width="10" height="1" />',
-  simulado: '<rect x="4" y="5" width="22" height="7" fill="none" stroke="currentColor" stroke-width=".8" /><rect x="6" y="8" width="8" height="1" /><rect x="4" y="16" width="14" height="1.4" /><rect x="22" y="16" width="4" height="1" /><rect x="4" y="20" width="22" height="9" fill="none" stroke="currentColor" stroke-width=".8" /><rect x="4" y="33" width="14" height="1.4" /><rect x="4" y="37" width="22" height="1" />',
-  formulario: '<rect x="8" y="5" width="14" height="2" /><rect x="4" y="11" width="22" height="1" /><rect x="4" y="15" width="10" height="1" /><rect x="16" y="15" width="10" height="1" /><rect x="4" y="19" width="10" height="1" /><rect x="16" y="19" width="10" height="1" /><rect x="4" y="25" width="22" height="1" /><rect x="4" y="29" width="10" height="1" /><rect x="16" y="29" width="10" height="1" /><rect x="4" y="33" width="10" height="1" /><rect x="16" y="33" width="10" height="1" />',
-  livre: '<rect x="8" y="7" width="14" height="2" /><rect x="4" y="13" width="22" height="1" /><rect x="4" y="17" width="22" height="1" /><rect x="4" y="21" width="22" height="1" /><rect x="4" y="25" width="16" height="1" /><rect x="4" y="31" width="22" height="1" />',
+  lista: [LINE(7, 10, 8), LINE(11, 10, 23), LINE(7, 17, 8), LINE(11, 17, 21), LINE(7, 24, 8), LINE(11, 24, 22), LINE(7, 31, 8), LINE(11, 31, 19)].join(''),
+  apostila: [LINE(7, 10, 17), LINE(7, 16, 23), LINE(7, 20, 23), LINE(7, 24, 19), LINE(11, 29, 19), LINE(7, 34, 23)].join(''),
+  resumo: `${LINE(7, 10, 18)}<rect x="7" y="15" width="16" height="9" rx="1.5"/>${LINE(7, 29, 23)}${LINE(7, 33, 17)}`,
+  simulado: `<rect x="7" y="7" width="16" height="6" rx="1.5"/>${LINE(7, 18, 18)}${LINE(7, 25, 14)}${LINE(7, 32, 16)}`,
+  formulario: [LINE(7, 10, 23), LINE(7, 16, 13), LINE(17, 16, 23), LINE(7, 21, 13), LINE(17, 21, 23), LINE(7, 26, 13), LINE(17, 26, 23), LINE(7, 31, 13), LINE(17, 31, 23)].join(''),
+  livre: [LINE(7, 10, 23), LINE(7, 15, 23), LINE(7, 20, 21), LINE(7, 25, 23), LINE(7, 30, 16)].join(''),
 };
 
 function thumbnail(id) {
   const holder = el('span', 'pdf-model-thumb');
   holder.setAttribute('aria-hidden', 'true');
-  holder.innerHTML = `<svg viewBox="0 0 30 42" focusable="false"><rect class="pdf-model-sheet" x=".5" y=".5" width="29" height="41" rx="2" fill="none" /><g fill="currentColor">${THUMBS[id] || THUMBS.livre}</g></svg>`;
+  holder.innerHTML = `<svg viewBox="0 0 30 42" focusable="false"><rect class="pdf-model-sheet" x="1" y="1" width="28" height="40" rx="3" /><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${THUMBS[id] || THUMBS.livre}</g></svg>`;
   return holder;
 }
 

@@ -5,8 +5,12 @@
    entra antes do primeiro `setUiLanguage` para nascer traduzido. Quem aplica é
    `settings-appearance.mjs`. */
 
+import {mountAccessibilitySettings} from './accessibility-settings.mjs';
+
 const READING_CONTROLS = `
-<label><span data-i18n="settings.readingSize">Tamanho do texto do chat</span>
+<div class="set-group" id="reading-group">
+<div class="set-group-label" data-i18n="settings.group.reading">Leitura</div>
+<label><span data-i18n="settings.readingSize">Tamanho do texto do tutor</span>
  <select id="reading-size">
   <option value="small" data-i18n="settings.readingSize.small">Pequeno</option>
   <option value="normal" data-i18n="settings.readingSize.normal">Normal</option>
@@ -34,18 +38,23 @@ const READING_CONTROLS = `
   <option value="soft" data-i18n="settings.pdfDark.soft">Suave</option>
  </select>
 </label>
-<p class="fine" id="pdf-dark-note" data-i18n="settings.pdfDark.note">Só a exibição muda; o PDF nunca é alterado.</p>`;
+<p class="fine" id="pdf-dark-note" data-i18n="settings.pdfDark.note">Só a exibição muda; o PDF nunca é alterado.</p>
+</div>`;
 
 /**
- * Insere os quatro controles de leitura logo depois da Densidade, uma vez só.
+ * Insere os quatro controles de leitura num grupo "Leitura" logo depois do
+ * grupo Interface, uma vez só. Eles moravam dentro da Interface, e a seção
+ * Aparência e avisos virava uma lista longa sem divisão (revisão do Lucas,
+ * 2026-12-04: "muita coisa no mesmo lugar").
  * @param {Document} [doc]
  * @returns {boolean} true quando o markup entrou agora
  * @example mountReadingSettings()
  */
 export function mountReadingSettings(doc = document) {
   const section = doc.querySelector('#settings-sec-avisos');
-  const density = section?.querySelector('#density-mode')?.closest('label');
-  if (!section || !density || section.querySelector('#reading-size')) return false;
-  density.insertAdjacentHTML('afterend', READING_CONTROLS);
+  const group = section?.querySelector('#density-mode')?.closest('.set-group');
+  if (!section || !group || section.querySelector('#reading-size')) return false;
+  group.insertAdjacentHTML('afterend', READING_CONTROLS);
+  mountAccessibilitySettings(doc);
   return true;
 }

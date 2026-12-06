@@ -7,6 +7,7 @@ const path=require('node:path');
 const {criarLeituraHost,resumoLeitura}=require('./src/livros/leitura-host.cjs');
 const {indiceCorrigido}=require('./src/livros/blocos-ajustes.mjs');
 const {readItems}=require('./review.cjs');
+const {idDoArxiv,baixarArxiv,tituloArxiv}=require('./src/livros/arxiv.cjs');
 
 async function sha256(arquivo) {
  const hash=createHash('sha256');
@@ -49,7 +50,8 @@ async function publicar(pasta,{temporaria,id,indice,capa}) {
 }
 
 /**
- * Registra estante e importação local. Só o seletor nativo pode fornecer um PDF.
+ * Registra estante e importação. Só o seletor nativo fornece um arquivo local; da
+ * janela vem no máximo um texto, que só vira download se for um paper do arXiv.
  * @param {{ipcMain:import('electron').IpcMain,dialog:import('electron').Dialog,win:()=>import('electron').BrowserWindow,runtime:string,allowSender:Function,indexar:Function}} deps
  * @example registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar});
  */
@@ -66,20 +68,22 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
   return {id,titulo:indice.titulo,secoes:indice.secoes};
  }
 
- async function importar(sender) {
+ /**
+  * Importa um PDF que `obter` põe em `arquivo` (devolve o título, ou null se a pessoa desistiu).
+  * @param {import('electron').WebContents} sender
+  * @param {(arquivo:string,avisa:(p:{titulo:string,pagina:number,total:number})=>void)=>Promise<string|null>} obter
+  */
+ async function importarDe(sender,obter) {
   if(ocupado||pendente)return {estado:'ocupado'};
   ocupado=true;
   let temporaria;
   const avisa=progresso=>{if(!sender.isDestroyed())sender.send('livros-progresso',progresso);};
   try{
-   const escolhido=await dialog.showOpenDialog(win(),{properties:['openFile'],filters:[{name:'PDF',extensions:['pdf']}]});
-   if(escolhido.canceled||!escolhido.filePaths[0])return {estado:'cancelado'};
-   const original=escolhido.filePaths[0],titulo=path.basename(original,path.extname(original));
-   avisa({titulo,pagina:0,total:0});
    await fs.mkdir(pasta,{recursive:true});
    temporaria=await fs.mkdtemp(path.join(pasta,'.importando-'));
    const arquivo=path.join(temporaria,'livro.pdf');
-   await fs.copyFile(original,arquivo);
+   const titulo=await obter(arquivo,avisa);
+   if(!titulo)return {estado:'cancelado'};
    const id=await sha256(arquivo),existente=await lerLivro(pasta,id).catch(()=>null);
    if(existente)return {estado:'concluido',livro:existente};
    const dir=path.join(pasta,id),restaurado=await lerIndice(dir).catch(()=>null);
@@ -99,6 +103,34 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
    ocupado=false;
    if(temporaria&&temporaria!==pendente?.temporaria)await fs.rm(temporaria,{force:true,recursive:true});
   }
+ }
+
+ /** @param {import('electron').WebContents} sender */
+ function importar(sender) {
+  return importarDe(sender,async(arquivo,avisa)=>{
+   const escolhido=await dialog.showOpenDialog(win(),{properties:['openFile'],filters:[{name:'PDF',extensions:['pdf']}]});
+   if(escolhido.canceled||!escolhido.filePaths[0])return null;
+   const original=escolhido.filePaths[0],titulo=path.basename(original,path.extname(original));
+   avisa({titulo,pagina:0,total:0});
+   await fs.copyFile(original,arquivo);
+   return titulo;
+  });
+ }
+
+ /* Nos testes o arXiv é um servidor local (DESK_ARXIV_BASE); fora deles, sempre arxiv.org. */
+ const arxivBase=process.env.DESK_TEST==='1'&&process.env.DESK_ARXIV_BASE?{base:process.env.DESK_ARXIV_BASE}:{};
+ /**
+  * Baixa um paper do arXiv pelo link, "arXiv:…" ou número, e importa como um PDF escolhido.
+  * @param {import('electron').WebContents} sender @param {unknown} texto
+  */
+ function importarArxiv(sender,texto) {
+  const id=idDoArxiv(texto);
+  if(!id)return {estado:'invalido'};
+  return importarDe(sender,async(arquivo,avisa)=>{
+   avisa({titulo:'arXiv:'+id,pagina:0,total:0});
+   const [titulo]=await Promise.all([tituloArxiv(id,arxivBase),baixarArxiv(id,arquivo,arxivBase)]);
+   return titulo||'arXiv:'+id;
+  });
  }
 
  async function confirmar(id,aceito) {
@@ -122,6 +154,7 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  }
  handle('livros-listar',async()=>({livros:await listarLivros(pasta),pendente:confirmacaoPendente()}));
  handle('livros-importar',importar);
+ handle('livros-importar-arxiv',importarArxiv);
  handle('livros-confirmar',(_sender,id,aceito)=>confirmar(id,aceito));
  handle('livros-abrir',(_sender,id)=>leitor.abrir(id));
  handle('livros-salvar-leitura',(_sender,id,leitura)=>leitor.salvar(id,leitura));

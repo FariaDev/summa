@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR" data-accents="indigo:Índigo,graphite:Grafite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summa · carbon-r3 · C. Foco</title>
+<script src="proto.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="mesa.css">
+<link rel="stylesheet" href="c.css">
+<script src="icons.js"></script>
+<script src="texto.js"></script>
+<script src="pdfs.js"></script>
+<script src="tutor.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="os-frame">Summa<span class="x"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div>
+  <header class="barra">
+    <span class="os-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <button type="button" class="materia" aria-haspopup="menu" title="Trocar de matéria"><span class="materia-nome">Cálculo I</span><svg class="icon"><use href="#i-down"/></svg></button>
+    <nav class="abas" role="tablist" aria-label="Abas da mesa">
+      <button type="button" role="tab" aria-selected="true" class="aba"><span data-i18n="mesa">Mesa</span></button>
+      <button type="button" role="tab" aria-selected="false" class="aba"><span data-i18n="caderno">Caderno</span><span class="badge">3</span></button>
+      <button type="button" role="tab" aria-selected="false" class="aba">GeoGebra</button>
+      <button type="button" role="tab" aria-selected="false" class="aba"><span data-i18n="livros">Livros</span></button>
+      <button type="button" role="tab" aria-selected="false" class="aba"><span data-i18n="plano">Plano</span></button>
+    </nav>
+    <button type="button" class="busca" title="Buscar"><svg class="icon"><use href="#i-search"/></svg><kbd data-kbd="K"></kbd></button>
+    <button type="button" class="icon-btn" aria-label="Ajustes" title="Ajustes" data-i18n-attr="aria-label:ajustes,title:ajustes"><svg class="icon"><use href="#i-settings"/></svg></button>
+    <span class="os-caption" aria-hidden="true"><span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span><span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></span></span>
+  </header>
+  <main class="mesa">
+    <section class="leitores" aria-label="Leitores">
+      <header class="leitores-head">
+        <div class="leitor-tabs" role="tablist" aria-label="Materiais abertos">
+          <button type="button" role="tab" aria-selected="true" class="leitor-tab" aria-controls="l1"><span class="doc-rotulo" data-i18n="enunciado">Enunciado</span><span class="doc-nome">Apostila.pdf</span></button>
+          <button type="button" role="tab" aria-selected="false" class="leitor-tab" aria-controls="l2"><span class="doc-rotulo" data-i18n="formulario">Formulário &amp; apoio</span><span class="doc-nome">Lista-3.pdf</span></button>
+        </div>
+        <div class="layout" role="group" aria-label="Disposição dos leitores">
+          <button type="button" class="icon-btn" data-layout-set="um" aria-pressed="false" aria-label="Um leitor" title="Um leitor"><svg class="icon"><use href="#i-single"/></svg></button>
+          <button type="button" class="icon-btn" data-layout-set="duplo" aria-pressed="false" aria-label="Lado a lado" title="Lado a lado"><svg class="icon"><use href="#i-split"/></svg></button>
+        </div>
+      </header>
+      <div class="leitores-corpo">
+        <section class="leitor" id="l1" aria-label="Apostila.pdf">
+          <div class="stage" data-pdf="apostila" data-index="0"></div>
+          <div class="pilula" role="toolbar" aria-label="Controles do leitor">
+            <button type="button" class="icon-btn sm" aria-label="Diminuir"><svg class="icon"><use href="#i-zoomout"/></svg></button>
+            <span class="pagina"><label class="sr-only" for="p1">Página</label><input id="p1" value="12" inputmode="numeric"><span>/ 64</span></span>
+            <button type="button" class="icon-btn sm" aria-label="Aumentar"><svg class="icon"><use href="#i-zoomin"/></svg></button>
+            <button type="button" class="icon-btn sm" aria-label="Buscar no PDF" data-i18n-attr="aria-label:buscarPdf"><svg class="icon"><use href="#i-search"/></svg></button>
+            <button type="button" class="icon-btn sm" aria-label="Opções do leitor" data-i18n-attr="aria-label:maisLeitor"><svg class="icon"><use href="#i-more"/></svg></button>
+          </div>
+        </section>
+        <div class="sep" role="separator" aria-orientation="vertical" aria-label="Largura dos leitores" tabindex="0"></div>
+        <section class="leitor" id="l2" aria-label="Lista-3.pdf">
+          <div class="stage" data-pdf="lista" data-index="1"></div>
+          <div class="pilula" role="toolbar" aria-label="Controles do leitor">
+            <button type="button" class="icon-btn sm" aria-label="Diminuir"><svg class="icon"><use href="#i-zoomout"/></svg></button>
+            <span class="pagina"><label class="sr-only" for="p2">Página</label><input id="p2" value="1" inputmode="numeric"><span>/ 2</span></span>
+            <button type="button" class="icon-btn sm" aria-label="Aumentar"><svg class="icon"><use href="#i-zoomin"/></svg></button>
+            <button type="button" class="icon-btn sm" aria-label="Buscar no PDF" data-i18n-attr="aria-label:buscarPdf"><svg class="icon"><use href="#i-search"/></svg></button>
+            <button type="button" class="icon-btn sm" aria-label="Opções do leitor" data-i18n-attr="aria-label:maisLeitor"><svg class="icon"><use href="#i-more"/></svg></button>
+          </div>
+        </section>
+      </div>
+    </section>
+    <div class="sep" role="separator" aria-orientation="vertical" aria-label="Largura do tutor" tabindex="0"></div>
+    <aside class="tutor" aria-label="Tutor" data-tutor data-calc="dentro"></aside>
+  </main>
+</div>
+<script>
+// Disposição dos leitores: "um" (abas) ou "duplo" (lado a lado). Sem escolha,
+// segue a largura: lado a lado a partir de 1280px. A escolha vale por matéria no app.
+(() => {
+  const root = document.documentElement;
+  const auto = () => (innerWidth >= 1280 ? 'duplo' : 'um');
+  let chosen = new URLSearchParams(location.search).get('leitores');
+  const apply = () => {
+    const layout = chosen || auto();
+    root.dataset.layout = layout;
+    document.querySelectorAll('[data-layout-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layoutSet === layout)));
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-layout-set]');
+    if (b) { chosen = b.dataset.layoutSet; apply(); }
+    const tab = e.target.closest('.leitor-tab');
+    if (tab) document.querySelectorAll('.leitores-corpo .leitor').forEach((l) => l.toggleAttribute('data-ativo', l.id === tab.getAttribute('aria-controls')));
+  });
+  addEventListener('resize', apply);
+  document.addEventListener('DOMContentLoaded', () => { document.getElementById('l1').setAttribute('data-ativo', ''); apply(); });
+})();
+</script>
+</body>
+</html>
