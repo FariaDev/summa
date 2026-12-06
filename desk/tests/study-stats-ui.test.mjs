@@ -286,6 +286,8 @@ test('intervalo longo agrupa as barras por semana sem perder o total', async () 
     seconds: 60,
     minutes: 1,
   }));
+  days[0].seconds = 30;
+  days[7].seconds = 90;
   const long = {
     ...summary,
     period: 'custom',
@@ -310,6 +312,42 @@ test('o gráfico tem uma barra por dia, valor acima e dia da semana abaixo', asy
   assert.deepEqual(panel.bars.querySelectorAll('.study-stats-day').map((one) => one.textContent), ['qua', 'qui', 'sex']);
   assert.equal(bars[0].className.includes('empty'), true, 'dia vazio é um fio de 2px');
   assert.ok(bars[2].getAttribute('style')?.includes('height:100%'), 'a barra do pico usa 100% da altura');
+});
+
+test('um único bloco de 15 segundos aparece no gráfico', async () => {
+  const short = {
+    ...summary,
+    totals: {seconds: 15, sessions: 1, prompts: 0},
+    series: [{day: 20740, weekday: 'qua', seconds: 0}, {day: 20741, weekday: 'qui', seconds: 15, minutes: 0}],
+  };
+  const panel = await loadPanel({state: {}, host: fakeHost(short)});
+  await panel.reload();
+
+  assert.equal(panel.headline.textContent, 'menos de 1 min de estudo em 1 bloco');
+  assert.notEqual(panel.bars.getAttribute('data-empty'), 'true');
+  assert.equal(panel.bars.querySelector('.study-stats-empty'), null);
+  const [empty, active] = panel.bars.querySelectorAll('.study-stats-bar');
+  assert.match(empty.className, /\bempty\b/);
+  assert.doesNotMatch(active.className, /\bempty\b/);
+  assert.match(active.getAttribute('style'), /height:100%/);
+  assert.match(active.getAttribute('title'), /menos de 1 min/);
+  assert.equal(panel.bars.querySelectorAll('.study-stats-value')[1].textContent, '<1');
+  assert.match(panel.bars.getAttribute('aria-label'), /total de menos de 1 min, pico de menos de 1 min/);
+});
+
+test('barras usam segundos mesmo quando os valores em minutos empatam', async () => {
+  const mixed = {
+    ...summary,
+    totals: {seconds: 120, sessions: 3, prompts: 0},
+    series: [15, 45, 60].map((seconds, index) => ({day: 20740 + index, weekday: 'qua', seconds})),
+  };
+  const panel = await loadPanel({state: {}, host: fakeHost(mixed)});
+  await panel.reload();
+
+  const bars = panel.bars.querySelectorAll('.study-stats-bar');
+  assert.deepEqual(bars.map((bar) => bar.getAttribute('style')), ['height:25%', 'height:75%', 'height:100%']);
+  assert.deepEqual(bars.filter((bar) => /\bpeak\b/.test(bar.className)), [bars[2]]);
+  assert.deepEqual(panel.bars.querySelectorAll('.study-stats-value').map((one) => one.textContent), ['<1', '<1', '1']);
 });
 
 test('a tabela por matéria traz nome, tempo, blocos, perguntas e tentativas', async () => {
