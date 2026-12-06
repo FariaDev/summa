@@ -42,6 +42,11 @@ law agentdelivery_retry_incerto:
 law agentdelivery_retry_aceito:
   {D.mayRetry(D.DeliveryOutcome.Accepted{}) == False{} : Bool}
 
+law agentdelivery_retry_so_sem_aceite_nem_envio:
+  for accepted: Bool
+  for mayHaveSent: Bool
+  {D.mayRetry(D.outcome(accepted, mayHaveSent)) == Bool.not(Bool.or(accepted, mayHaveSent)) : Bool}
+
 # ---------- fila ----------
 
 law agentdelivery_fila_livre:

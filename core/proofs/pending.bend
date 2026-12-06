@@ -142,6 +142,23 @@ def Laws.pending_hold_after_answer_busy():
 def Laws.pending_hold_after_answer_permission():
   {==}
 
+def Laws.pending_hold_or_advance_after_answer(uncertain, cancelled):
+  match uncertain:
+    case True{}:
+      {==}
+    case False{}:
+      match cancelled:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
+
+def Laws.pending_wait_after_answer_busy(permission, uncertain, cancelled):
+  {==}
+
+def Laws.pending_wait_after_answer_permission(uncertain, cancelled):
+  {==}
+
 def Laws.pending_rehold_after_send_refused():
   {==}
 

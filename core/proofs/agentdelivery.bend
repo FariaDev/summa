@@ -3,8 +3,6 @@ import ../laws/agentdelivery.bend as Laws
 import ../agentdelivery.bend as D
 
 # Provas das leis da entrega do motor. Aceitador: `bend proofs/agentdelivery.bend`.
-# Todas as leis são cenários concretos (Bools e construtores literais; a
-# igualdade e o Bool.and fecham por computação), cada uma com `{==}`.
 
 # ---------- veredito ----------
 
@@ -30,6 +28,17 @@ def Laws.agentdelivery_retry_incerto():
 
 def Laws.agentdelivery_retry_aceito():
   {==}
+
+def Laws.agentdelivery_retry_so_sem_aceite_nem_envio(accepted, mayHaveSent):
+  match accepted:
+    case True{}:
+      {==}
+    case False{}:
+      match mayHaveSent:
+        case True{}:
+          {==}
+        case False{}:
+          {==}
 
 # ---------- fila ----------
 
