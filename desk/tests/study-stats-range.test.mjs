@@ -121,3 +121,13 @@ test('o total do gráfico arredonda uma vez, não grupo a grupo (#335)', () => {
   assert.equal(chartTotalMinutes(buckets), 5);
   assert.equal(chartTotalMinutes([]), 0);
 });
+
+test('propriedade: total do gráfico não muda ao repartir o tempo em grupos (#335, arredondamento)', () => {
+  const bucket = seconds => ({seconds, minutes: Math.round(seconds / 60)});
+  for (const total of [30, 60, 90, 240, 300, 600]) {
+    for (let first = 0; first <= total; first++) {
+      assert.equal(chartTotalMinutes([bucket(first), bucket(total - first)]),
+        chartTotalMinutes([bucket(total)]), `total=${total}, divisão=${first}`);
+    }
+  }
+});

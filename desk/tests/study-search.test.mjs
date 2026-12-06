@@ -251,6 +251,22 @@ test('propriedade: nomes iguais na busca preservam um rótulo por matéria (#175
   }
 });
 
+test('propriedade: renomear matéria invalida o rótulo em cache sem trocar a pasta (#173)', async () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-search-rename-property-'));
+  runtimes.push(runtime);
+  const course = {id: 'math', name: 'Álgebra', path: path.join(runtime, 'course')};
+  fs.mkdirSync(course.path);
+  const options = {courses: [course], scope: {sources: ['materia']}};
+  for (const next of ['Geometria', 'Estatística', 'Álgebra']) {
+    const previous = course.name;
+    assert.equal((await search.search(runtime, {query: previous, ...options})).hits.length, 1);
+    course.name = next;
+    const renamed = await search.search(runtime, {query: next, ...options});
+    assert.deepEqual(renamed.hits.map(hit => hit.courseName), [next], `${previous} → ${next}`);
+    assert.deepEqual((await search.search(runtime, {query: previous, ...options})).hits, []);
+  }
+});
+
 test('propriedade: caminhos diferentes com o mesmo nome sempre resolvem seus próprios PDFs (#172)', async () => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-search-paths-'));
   runtimes.push(runtime);

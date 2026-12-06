@@ -4,10 +4,11 @@ import {installDom} from './dom-shim.mjs';
 
 const {document} = installDom();
 const {PdfPanel} = await import('../src/pdf/pdf.mjs');
+const {t: translate} = await import('../src/ui-text.mjs');
 
-function panelForFind(query, items) {
+function panelForFind(query, items, numPages = 1) {
   const button = document.createElement('button');
-  const doc = {numPages: 1, getPage: async () => ({getTextContent: async () => ({items})})};
+  const doc = {numPages, getPage: async () => ({getTextContent: async () => ({items})})};
   return Object.assign(Object.create(PdfPanel.prototype), {
     doc, version: 1, _findRevision: 1, page: 1, findTerm: '', findPages: [],
     q: selector => selector.endsWith('input') ? {value: query} : button,
@@ -35,5 +36,28 @@ test('propriedade: a mesma frase é achada independentemente das quebras do PDF 
     }
   } finally {
     document.querySelector = querySelector;
+  }
+});
+
+test('propriedade: ausência de resultados só vale para as páginas que Find leu (#318)', async () => {
+  const box = document.querySelector('#toast');
+  const texts = node => node.textContent + node.children.map(texts).join('');
+  try {
+    for (const total of [1, 399, 400, 401, 402, 1000]) {
+      const read = [];
+      const panel = panelForFind('ausente', [{str: 'outro texto'}], total);
+      const page = panel.doc.getPage;
+      panel.doc.getPage = n => { read.push(n); return page(n); };
+      await panel.find({preventDefault() {}});
+      const limit = Math.min(total, 400);
+      assert.deepEqual(read, Array.from({length: limit}, (_, i) => i + 1), `páginas=${total}`);
+      const toast = box.lastElementChild;
+      assert.ok(toast, `páginas=${total}: aviso ausente`);
+      const expected = total > limit ? translate('pdf.find.noneLimited', {max: limit}) : translate('pdf.find.none');
+      assert.ok(texts(toast).includes(expected), `páginas=${total}: ${texts(toast)}`);
+    }
+  } finally {
+    box.lastElementChild?.dispatchEvent(new Event('transitionend'));
+    box.replaceChildren();
   }
 });

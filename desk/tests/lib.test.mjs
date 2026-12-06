@@ -60,6 +60,20 @@ test('placeWindow recusa a janela com a barra de título acima da área útil',(
  assert.deepEqual(placeWindow([INTERNA],1,saved),{x:20,y:20,width:1600,height:1020},'sem barra de título não há como agarrar a janela');
 });
 
+test('propriedade: depois de desconectar um monitor, encostar não basta para restaurar a janela (#40)',()=>{
+ for(const x of [-1400,0,800]){
+  const display={id:1,internal:true,workArea:{x,y:-300,width:1440,height:900}};
+  for(const width of [200,600,1000]){
+   for(const visible of [1,Math.floor(width/2)-1,Math.floor(width/2),width]){
+    const saved={x:x-width+visible,y:-200,width,height:500};
+    const shown=placeWindow([display],1,saved);
+    if(visible*2>=width)assert.deepEqual(shown,saved);
+    else assert.equal(shown.x,x+20,`x=${x}, largura=${width}, visível=${visible}`);
+   }
+  }
+ }
+});
+
 test('placeWindow mantém a janela inteira dentro da tela alvo',()=>{
  const saved={x:120,y:0,width:1600,height:1020};
  assert.deepEqual(placeWindow([INTERNA],1,saved),saved);

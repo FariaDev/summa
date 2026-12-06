@@ -361,6 +361,18 @@ function packageWithMaterials(paths) {
   return zipkit.writeZip([...files, {name: packages.MANIFEST_NAME, data: Buffer.from(JSON.stringify(manifest))}]);
 }
 
+test('propriedade: aliases de maiúsculas ou Unicode são recusados em qualquer ordem (#126)', () => {
+  for (const folder of ['', 'Aula/', 'Álgebra/Semana 1/']) {
+    const first = `${folder}Café.pdf`;
+    assert.doesNotThrow(() => packages.openPackage(packageWithMaterials([first, `${folder}Cafés.pdf`])));
+    for (const alias of [first.toUpperCase(), first.normalize('NFD'), first.toUpperCase().normalize('NFD')]) {
+      for (const paths of [[first, alias], [alias, first]]) {
+        assert.throws(() => packages.openPackage(packageWithMaterials(paths)), ptMatches(/colidem sem diferenciar maiúsculas/), paths.join(', '));
+      }
+    }
+  }
+});
+
 for (const paths of [['A.pdf', 'a.pdf'], ['Café.pdf', 'Cafe\u0301.pdf'], ['Aula/X.pdf', 'aula/x.pdf']]) {
   test(`pacote: destinos que colidem são recusados: ${paths.join(', ')}`, () => {
     const root = tempDir('mesa-collision');

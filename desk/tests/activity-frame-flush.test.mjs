@@ -40,3 +40,38 @@ test('flushState sem estado novo não grava de novo', async () => {
   await Promise.resolve();
   assert.deepEqual(salvos, []);
 });
+
+test('propriedade: flush persiste o último passo coalescido, sem gravar em paralelo (#335)', async () => {
+  for (const [first, middle, last] of [[1, 2, 3], [29, 28, 1], [1, 15, 1], [7, 2, 24]]) {
+    const saved = [];
+    const write = Promise.withResolvers();
+    const frame = createActivityFrame({
+      now: () => 1000, setError: () => {}, host: {mounted: new Set()},
+      desk: {activityStateSave: request => {
+        saved.push(request.state.values.passo);
+        return saved.length === 1 ? write.promise : Promise.resolve();
+      }},
+    });
+    const ctl = {item: {id: 'peca', version: 1, hash: 'h'}, lastAttempt: null, pendingState: {passo: first}};
+    const example = JSON.stringify({first, middle, last});
+    try {
+      frame.flushState(ctl);
+      assert.deepEqual(saved, [first], example);
+      for (const passo of [middle, last]) {
+        ctl.pendingState = {passo};
+        frame.flushState(ctl);
+        assert.deepEqual(saved, [first], example);
+      }
+      write.resolve();
+      await write.promise;
+      frame.flushState(ctl);
+      await Promise.resolve();
+      assert.deepEqual(saved, [first, last], example);
+      frame.flushState(ctl);
+      assert.deepEqual(saved, [first, last], example);
+    } finally {
+      write.resolve();
+      clearTimeout(ctl.saveTimer);
+    }
+  }
+});

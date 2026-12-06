@@ -162,6 +162,21 @@ test('nomes Type 1 do Latin Modern contam fontes de extensão como CMEX (#243)',
   assert.equal(kindFromCounts('texto '.repeat(100), 0, 0, extension), 'formula');
 });
 
+test('propriedade: dividir os glifos do LaTeX em trechos não muda a classificação da página (#243)', () => {
+  const body = 'texto '.repeat(100);
+  for (const [name, minimum] of [['CMEX10', 1], ['CMMI10', FORMULA_MATH_GLYPHS]]) {
+    const fonts = new Map([['math', {name}]]);
+    for (let count = minimum - 1; count <= minimum + 2; count++) {
+      for (let split = 0; split <= count; split++) {
+        const items = ['X'.repeat(split), 'X'.repeat(count - split)].map(str => ({fontName: 'math', str}));
+        const math = mathGlyphCounts(items, fonts);
+        assert.equal(kindFromCounts(body, 0, 0, math), count >= minimum ? 'formula' : 'text',
+          `fonte=${name}, glifos=${count}, divisão=${split}`);
+      }
+    }
+  }
+});
+
 test('página fora do PDF é erro com o valor e o intervalo; o teto é de 10 páginas', () => {
   assert.throws(() => pageRange(53, undefined, 9), /Página 53 fora do PDF; esperado de 1 a 9/);
   assert.throws(() => pageRange('x', undefined, 9), /Página "x" fora do PDF/);
