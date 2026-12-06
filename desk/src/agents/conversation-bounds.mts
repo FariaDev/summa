@@ -1,14 +1,15 @@
-// @ts-check
-'use strict';
-
 /* Tetos do `messages` do descritor; o serviço usa os mesmos para manter a fronteira importado/nativo. */
-const MAX_MESSAGES_BYTES = 12 * 1024 * 1024;
-const MAX_MESSAGE_COUNT = 5000;
+export const MAX_MESSAGES_BYTES = 12 * 1024 * 1024;
+export const MAX_MESSAGE_COUNT = 5000;
 
-/* Teto de `messages`: mantém as mais novas; corta do começo. Metadados de
-   entrega/incerteza ficam fora dessa conta e nunca são cortados. */
-function boundMessages(messages) {
-  const list = (Array.isArray(messages) ? messages : []).slice(-MAX_MESSAGE_COUNT);
+/** Teto de `messages`: mantém as mais novas; corta do começo. Metadados de
+ * entrega/incerteza ficam fora dessa conta e nunca são cortados.
+ * @example boundMessages([{role: 'user', content: [{type: 'text', text: 'Olá'}]}])
+ */
+export function boundMessages<T>(messages: readonly T[]): T[];
+export function boundMessages(messages: unknown): unknown[];
+export function boundMessages(messages: unknown): unknown[] {
+  const list: unknown[] = (Array.isArray(messages) ? messages : []).slice(-MAX_MESSAGE_COUNT);
   // Array framing is two brackets plus one comma between each row. Count
   // UTF-8 bytes from newest to oldest without reserializing large images for
   // every discarded prefix row. The retained suffix has the same byte cap.
@@ -30,13 +31,12 @@ function boundMessages(messages) {
   return list.slice(start);
 }
 
-function rowBytes(row) {
+function rowBytes(row: unknown): number {
   return Buffer.byteLength(JSON.stringify(row) ?? 'null', 'utf8');
 }
 
-function withoutImages(row) {
-  if (!Array.isArray(row?.content) || !row.content.some((part) => part?.type === 'image')) return row;
-  return {...row, content: row.content.filter((part) => part?.type !== 'image')};
+function withoutImages(row: unknown): unknown {
+  const message = row as {content?: unknown} | null | undefined;
+  if (!Array.isArray(message?.content) || !message.content.some((part) => part?.type === 'image')) return row;
+  return {...message, content: message.content.filter((part) => part?.type !== 'image')};
 }
-
-module.exports = {MAX_MESSAGES_BYTES, MAX_MESSAGE_COUNT, boundMessages};

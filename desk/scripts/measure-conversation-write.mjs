@@ -24,7 +24,7 @@
  *   node scripts/measure-conversation-write.mjs
  *
  * Mediana e máximo de 7 execuções após 1 aquecimento, para N = 100, 1.000 e
- * 5.000. O teto de `conversation-bounds.cjs` pode cortar a entrada; a coluna
+ * 5.000. O teto de `conversation-bounds.mts` pode cortar a entrada; a coluna
  * "gravadas" mostra quantas mensagens sobraram no descritor.
  */
 
