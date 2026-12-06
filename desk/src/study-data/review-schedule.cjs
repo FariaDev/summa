@@ -42,9 +42,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
 const stats = require('./statistics.cjs');
 const {message} = require('../i18n.mjs');
+const {createScheduleIdentity} = require('./review-schedule-identity.cjs');
 
 const FILENAME = 'review-schedule.json';
 const VERSION = 1;
@@ -58,7 +58,6 @@ const MAX_NAME = 60;
 const MAX_PATH = 1024;
 const MAX_TAG = 20;
 const MAX_HISTORY = 50;
-const ID_LENGTH = 16;
 
 /** @typedef {Record<string, (...args: any[]) => any>} ScheduleCore */
 /** @type {ScheduleCore | null} */
@@ -93,6 +92,7 @@ const timeOf = (value, fallback = 0) => {
 };
 const textOf = (value, cap) => (typeof value === 'string' ? value.slice(0, cap) : '');
 const courseKey = (value) => textOf(value, MAX_COURSE);
+const {stableId, migrateId} = createScheduleIdentity(core, textOf, {question: MAX_QUESTION, name: MAX_NAME, path: MAX_PATH, exercise: MAX_ID});
 
 function freshStore() {
   return {version: VERSION, courses: {}, meta: {createdAt: 0, lastSync: 0}};
@@ -161,14 +161,6 @@ function normalizeItem(raw) {
   };
 }
 
-function readItem(raw) {
-  const item = normalizeItem(raw);
-  const id = stableId(item);
-  // O registro antigo só pode ceder o histórico à identidade que ele guarda.
-  if (item.id !== id && item.id === idFromKey(item, core().legacyKeySource)) item.id = id;
-  return item;
-}
-
 function readStore(runtime) {
   const store = freshStore();
   let parsed;
@@ -185,7 +177,7 @@ function readStore(runtime) {
     for (const [course, bucket] of Object.entries(parsed.courses)) {
       if (!isPlainObject(bucket)) continue;
       store.courses[courseKey(course)] = {
-        items: (Array.isArray(bucket.items) ? bucket.items : []).map(readItem),
+        items: (Array.isArray(bucket.items) ? bucket.items : []).map((raw) => migrateId(normalizeItem(raw))),
       };
     }
   }
@@ -208,24 +200,6 @@ function writeStore(runtime, store) {
   fs.writeFileSync(temporary, text, 'utf8');
   fs.renameSync(temporary, file);
   return store;
-}
-
-/* ---------- identidade estável ---------- */
-
-function idFromKey(item, keySource) {
-  const ref = isPlainObject(item.ref) ? item.ref : {};
-  const source = keySource(
-    textOf(item.question, MAX_QUESTION),
-    textOf(ref.name, MAX_NAME),
-    wholeNat(ref.page),
-    textOf(ref.path, MAX_PATH),
-    textOf(ref.exercise, MAX_ID),
-  );
-  return crypto.createHash('sha1').update(source).digest('hex').slice(0, ID_LENGTH);
-}
-
-function stableId(item = {}) {
-  return idFromKey(item, core().keySource);
 }
 
 /* ---------- referência visível ---------- */
