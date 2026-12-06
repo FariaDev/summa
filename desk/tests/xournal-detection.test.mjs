@@ -8,7 +8,7 @@ import {xournalMenuAvailable} from '../src/study/xournal-menu.mjs';
 import tabsCore from '../src/generated/tabsview.core.js';
 
 const require=createRequire(import.meta.url);
-const {loadBootConfig}=require('../desk-boot-config.cjs');
+const {loadBootConfig}=require('../src/desk-boot-config.mts');
 const {linuxXournalPath}=require('../xournal-path.cjs');
 const {seedConfig}=require('../config.cjs');
 

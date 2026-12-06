@@ -1,11 +1,11 @@
-// @ts-check
-'use strict';
+import path from 'node:path';
+import {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime} from '../config.cjs';
+import {writeConfigPreservingExtras} from '../config-write.cjs';
+import {linuxXournalPath} from '../xournal-path.cjs';
+import {isMacosRelease,previousMacosRuntime} from '../macos-release.cjs';
+import type {DeskConfig} from '../types/desk-config.d.ts';
 
-const {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime}=require('./config.cjs');
-const {writeConfigPreservingExtras}=require('./config-write.cjs');
-const {linuxXournalPath}=require('./xournal-path.cjs');
-const {isMacosRelease,previousMacosRuntime}=require('./macos-release.cjs');
-const path=require('node:path');
+type BootConfigOptions={configFile:string,env:NodeJS.ProcessEnv,persist:boolean};
 
 /* Config da partida (#43 fase 2: saiu do main.cjs). Os overrides de ambiente
    valem só para esta execução e eram repetidos duas vezes no main: na leitura
@@ -13,12 +13,12 @@ const path=require('node:path');
 
 /**
  * Aplica os caminhos que o ambiente fixa (testes e instalação portátil) sobre a config lida.
- * @param {import('./types/desk-config').DeskConfig} config config normalizada (é alterada e devolvida)
- * @param {Record<string,string|undefined>} env normalmente `process.env`
- * @returns {import('./types/desk-config').DeskConfig} a mesma config
+ * @param config config normalizada (é alterada e devolvida)
+ * @param env normalmente `process.env`
+ * @returns a mesma config
  * @example applyEnvOverrides(readConfig(file),process.env)
  */
-function applyEnvOverrides(config,env){
+export function applyEnvOverrides(config:DeskConfig,env:NodeJS.ProcessEnv):DeskConfig{
  if(process.platform==='linux'&&!config.xournalPath)config.xournalPath=linuxXournalPath({env});
  if(env.LEARNING_VAULT)config.vaultPath=env.LEARNING_VAULT;
  if(env.LEARNING_DESK_CLAUDE)config.claudePath=env.LEARNING_DESK_CLAUDE;
@@ -28,11 +28,10 @@ function applyEnvOverrides(config,env){
 /**
  * Lê a config do disco; sem ela, monta a do cofre do ambiente ou semeia os padrões
  * (e grava a semeada quando `persist` e há algo para guardar).
- * @param {{configFile:string, env:Record<string,string|undefined>, persist:boolean}} options
- * @returns {import('./types/desk-config').DeskConfig} config com os overrides de ambiente
+ * @returns config com os overrides de ambiente
  * @example let config=loadBootConfig({configFile,env:process.env,persist:!process.env.LEARNING_DESK_RUNTIME});
  */
-function loadBootConfig({configFile,env,persist}){
+export function loadBootConfig({configFile,env,persist}:BootConfigOptions):DeskConfig{
  const envRuntime=env.LEARNING_DESK_RUNTIME;
  let config=readConfig(configFile);
  if(!config){
@@ -50,5 +49,3 @@ function loadBootConfig({configFile,env,persist}){
  }
  return applyEnvOverrides(config,env);
 }
-
-module.exports={applyEnvOverrides,loadBootConfig};
