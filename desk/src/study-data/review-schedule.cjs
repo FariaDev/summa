@@ -161,6 +161,14 @@ function normalizeItem(raw) {
   };
 }
 
+function readItem(raw) {
+  const item = normalizeItem(raw);
+  const id = stableId(item);
+  // O registro antigo só pode ceder o histórico à identidade que ele guarda.
+  if (item.id !== id && item.id === idFromKey(item, core().legacyKeySource)) item.id = id;
+  return item;
+}
+
 function readStore(runtime) {
   const store = freshStore();
   let parsed;
@@ -177,7 +185,7 @@ function readStore(runtime) {
     for (const [course, bucket] of Object.entries(parsed.courses)) {
       if (!isPlainObject(bucket)) continue;
       store.courses[courseKey(course)] = {
-        items: (Array.isArray(bucket.items) ? bucket.items : []).map(normalizeItem),
+        items: (Array.isArray(bucket.items) ? bucket.items : []).map(readItem),
       };
     }
   }
@@ -204,15 +212,20 @@ function writeStore(runtime, store) {
 
 /* ---------- identidade estável ---------- */
 
-function stableId(item = {}) {
+function idFromKey(item, keySource) {
   const ref = isPlainObject(item.ref) ? item.ref : {};
-  const source = core().keySource(
+  const source = keySource(
     textOf(item.question, MAX_QUESTION),
     textOf(ref.name, MAX_NAME),
     wholeNat(ref.page),
     textOf(ref.path, MAX_PATH),
+    textOf(ref.exercise, MAX_ID),
   );
-  return crypto.createHash('sha1').update(source + (ref.exercise ? '|'+textOf(ref.exercise, MAX_ID) : '')).digest('hex').slice(0, ID_LENGTH);
+  return crypto.createHash('sha1').update(source).digest('hex').slice(0, ID_LENGTH);
+}
+
+function stableId(item = {}) {
+  return idFromKey(item, core().keySource);
 }
 
 /* ---------- referência visível ---------- */

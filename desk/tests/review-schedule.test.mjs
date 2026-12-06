@@ -16,6 +16,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
 import {buildStudyCores, studyCoreSkipReason} from './study-core-build.mjs';
 import {enText, ptText} from './pt-text.mjs';
 
@@ -27,6 +28,7 @@ if (built) {
 }
 const require = createRequire(import.meta.url);
 const schedule = require('../src/study-data/review-schedule.cjs');
+const review = require('../review.cjs');
 
 const AT = Date.UTC(2026, 0, 10, 12, 0, 0);
 const DAY = 86400000;
@@ -181,6 +183,47 @@ withToolchain('id estável: o mesmo item dá o mesmo id; questão ou referência
   assert.notEqual(schedule.stableId(item('Outra questão')), base);
   assert.notEqual(schedule.stableId(item('Limites no infinito', {ref: {name: 'Outro.pdf', page: 3, path: '/p/Outro.pdf'}})), base);
   assert.match(base, /^[0-9a-f]{16}$/);
+});
+
+withToolchain('a agenda não mistura questões e referências separadas por barras verticais', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', today: TODAY, at: AT};
+    const ref = {name: 'Ficha.pdf', page: 3, path: '/p/Ficha.pdf'};
+    const first = item('A|B', {ref});
+    const second = item('A', {ref: {...ref, name: 'B|Ficha.pdf'}});
+    review.reviewSave(runtime, {...options, item: first});
+    review.reviewSave(runtime, {...options, item: second});
+    const items = review.readItems(runtime, options.courseId);
+    assert.equal(items.length, 2, 'o caderno guarda as duas identidades');
+    const synced = schedule.sync(runtime, {...options, items});
+    assert.equal(synced.items.length, 2, 'a agenda deve guardar as duas também');
+    const one = synced.items.find((entry) => entry.question === first.question);
+    const other = synced.items.find((entry) => entry.question === second.question);
+    schedule.grade(runtime, {...options, id: one.id, result: 'bom'});
+    const grades = schedule.readStore(runtime).courses.A.items;
+    assert.equal(grades.find((entry) => entry.id === one.id).history.length, 1);
+    assert.equal(grades.find((entry) => entry.id === other.id).history.length, 0);
+  });
+});
+
+withToolchain('sincronizar uma chave ambígua antiga mantém o histórico com a identidade gravada', () => {
+  withRuntime((runtime) => {
+    const options = {courseId: 'A', today: TODAY, at: AT};
+    const ref = {name: 'Ficha.pdf', page: 3, path: '/p/Ficha.pdf'};
+    const first = item('A|B', {ref});
+    const second = item('A', {ref: {...ref, name: 'B|Ficha.pdf'}});
+    const {items: [entry]} = schedule.sync(runtime, {...options, items: [first]});
+    const graded = schedule.grade(runtime, {...options, id: entry.id, result: 'facil'}).item;
+    const legacy = stored(runtime);
+    legacy.courses.A.items[0].id = createHash('sha1').update('A|B|Ficha.pdf|3|/p/Ficha.pdf').digest('hex').slice(0, 16);
+    writeFileSync(fileOf(runtime), JSON.stringify(legacy));
+
+    const synced = schedule.sync(runtime, {...options, items: [second, first]});
+    assert.equal(synced.added, 1);
+    assert.equal(synced.kept, 1);
+    assert.deepEqual(synced.items.find((one) => one.id === entry.id).history, graded.history);
+    assert.deepEqual(synced.items.find((one) => one.question === second.question).history, []);
+  });
 });
 
 withToolchain('migração: cria vencendo hoje, idempotente e preservando o texto do caderno', () => {

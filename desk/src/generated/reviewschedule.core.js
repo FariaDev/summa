@@ -27,6 +27,14 @@ function char_len(s, at = 0) {
 function char_code(s) {
   return s.length < 4 ? s.codePointAt(0) : (s.charCodeAt(1) << 22 | s.charCodeAt(2) << 11 | s.charCodeAt(3)) >>> 0;
 }
+function string_contains(s, p) {
+  for (let at = 0;at <= s.length; at += char_len(s, at)) {
+    if (s.startsWith(p, at)) {
+      return true;
+    }
+  }
+  return false;
+}
 function str_out(s) {
   return s.replace(/\uDC00[^]{3}/gu, "�");
 }
@@ -394,17 +402,55 @@ function $amendKind(_history_0, _kind_0) {
     return { $: "Con", head: $$amendKind_head(_log_0, _kind_0), tail: _rest_0 };
   }
 }
-function $keySource(_question_0, _name_0, _page_0, _path_0) {
-  const _x_0 = $$String_trim(_path_0);
-  const _x_1 = $$Nat_show(_page_0);
-  const _x_2 = "|" + _x_0;
-  const _x_3 = _x_1 + _x_2;
-  const _x_4 = $$String_trim(_name_0);
-  const _x_5 = "|" + _x_3;
-  const _x_6 = _x_4 + _x_5;
-  const _x_7 = $$String_trim(_question_0);
-  const _x_8 = "|" + _x_6;
-  return _x_7 + _x_8;
+function $keyExercise(_exercise_0, _empty_0) {
+  if (_empty_0) {
+    return { $: "Nil" };
+  } else {
+    return { $: "Con", head: _exercise_0, tail: { $: "Nil" } };
+  }
+}
+function $keyParts(_question_0, _name_0, _page_0, _path_0, _exercise_0) {
+  return { $: "Con", head: $$String_trim(_question_0), tail: { $: "Con", head: $$String_trim(_name_0), tail: { $: "Con", head: $$Nat_show(_page_0), tail: { $: "Con", head: $$String_trim(_path_0), tail: $$keyExercise(_exercise_0, $$String_is_empty(_exercise_0)) } } } };
+}
+function $legacyKeySource(_question_0, _name_0, _page_0, _path_0, _exercise_0) {
+  return $String_join($$keyParts(_question_0, _name_0, _page_0, _path_0, _exercise_0), "|");
+}
+function $keyHasPipe(_parts_0) {
+  if (_parts_0.$ === "Nil") {
+    return false;
+  } else {
+    const _head_0 = _parts_0["head"];
+    const _tail_0 = _parts_0["tail"];
+    const _x_0 = string_contains(_head_0, "|");
+    const _x_1 = $$keyHasPipe(_tail_0);
+    return _x_0 || _x_1;
+  }
+}
+function $escapeKeyChar(_part_0, _char_0, _replacement_0) {
+  return $String_join($$String_split(_part_0, _char_0), _replacement_0);
+}
+function $escapeKeyPart(_part_0) {
+  return $escapeKeyChar($$escapeKeyChar($$escapeKeyChar(_part_0, "%", "%25"), ":", "%3A"), "|", "%7C");
+}
+function $escapeKeyParts(_parts_0) {
+  if (_parts_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _head_0 = _parts_0["head"];
+    const _tail_0 = _parts_0["tail"];
+    return { $: "Con", head: $$escapeKeyPart(_head_0), tail: $$escapeKeyParts(_tail_0) };
+  }
+}
+function $keySource_join(_parts_0, _hasPipe_0) {
+  if (_hasPipe_0) {
+    return $String_join($$escapeKeyParts(_parts_0), ":");
+  } else {
+    return $String_join(_parts_0, "|");
+  }
+}
+function $keySource(_question_0, _name_0, _page_0, _path_0, _exercise_0) {
+  const _parts_0 = $$keyParts(_question_0, _name_0, _page_0, _path_0, _exercise_0);
+  return $keySource_join(_parts_0, $$keyHasPipe(_parts_0));
 }
 function $sameId(_a_0, _b_0) {
   return $String_eq(_a_0, _b_0);
@@ -601,6 +647,22 @@ function $List_take(_xs_0, _n_0) {
 function $String_trim(_s_0) {
   return $String_trim_end($$String_trim_start(_s_0));
 }
+function $String_is_empty(_s_0) {
+  if (_s_0 === "") {
+    return true;
+  } else {
+    return false;
+  }
+}
+function $String_split(_s_0, _sep_0) {
+  if (_s_0 === "") {
+    return { $: "Con", head: "", tail: { $: "Nil" } };
+  } else {
+    const _h_0 = _s_0.slice(0, char_len(_s_0));
+    const _t_0 = _s_0.slice(char_len(_s_0));
+    return $String_split_fin(_h_0, $$String_split(_t_0, _sep_0), $$Char_is_eq(_h_0, _sep_0));
+  }
+}
 function $String_join_go(_xs_0, _h_0, _sep_0) {
   if (_xs_0.$ === "Nil") {
     return _h_0;
@@ -758,6 +820,13 @@ function $String_trim_start($0, $1, $2) {
       }
     }
 }
+function $String_split_fin(_c_0, _r_0, _cut_0) {
+  if (!_cut_0) {
+    return $String_split_push(_c_0, _r_0);
+  } else {
+    return { $: "Con", head: "", tail: _r_0 };
+  }
+}
 function $Char_is_eq(_a_0, _b_0) {
   const _x_0 = char_code(_a_0);
   const _y_0 = char_code(_b_0);
@@ -815,6 +884,15 @@ function $Char_is_space(_c_0) {
   const _x_2 = $$Bool_and(_x_0 >= 9, _x_0 <= 13);
   return _x_1 || _x_2;
 }
+function $String_split_push(_c_0, _ps_0) {
+  if (_ps_0.$ === "Nil") {
+    return { $: "Con", head: _c_0 + "", tail: { $: "Nil" } };
+  } else {
+    const _h_0 = _ps_0["head"];
+    const _t_0 = _ps_0["tail"];
+    return { $: "Con", head: _c_0 + _h_0, tail: _t_0 };
+  }
+}
 function $String_reverse_go($0, $1) {
   for (;; ) {
     {
@@ -860,13 +938,21 @@ var $$resultKind = $resultKind;
 var $$historyCap = $historyCap;
 var $$amendKind_head = $amendKind_head;
 var $$String_trim = $String_trim;
+var $$String_is_empty = $String_is_empty;
+var $$keyExercise = $keyExercise;
+var $$keyParts = $keyParts;
+var $$keyHasPipe = $keyHasPipe;
+var $$String_split = $String_split;
+var $$escapeKeyChar = $escapeKeyChar;
+var $$escapeKeyPart = $escapeKeyPart;
+var $$escapeKeyParts = $escapeKeyParts;
 var $$dayDiff = $dayDiff;
 var $$String_order = $String_order;
 var $$Nat_show_put = $Nat_show_put;
 var $$List_take = $List_take;
 var $$String_trim_start = $String_trim_start;
-var $$String_join_go = $String_join_go;
 var $$Char_is_eq = $Char_is_eq;
+var $$String_join_go = $String_join_go;
 var $$String_reverse = $String_reverse;
 var $$Char_is_space = $Char_is_space;
 var reviewschedule_default = {
@@ -925,7 +1011,15 @@ var reviewschedule_default = {
   pushHistory: run_lib((a0, a1, a2, a3) => run_loop($pushHistory(a0, nat_in(a1), a2, a3)), 4),
   "amendKind.head": run_lib((a0, a1) => run_loop($amendKind_head(a0, a1)), 2),
   amendKind: run_lib((a0, a1) => run_loop($amendKind(a0, a1)), 2),
-  keySource: run_lib((a0, a1, a2, a3) => str_out(run_loop($keySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3)))), 4),
+  keyExercise: run_lib((a0, a1) => run_loop($keyExercise(str_in(a0), a1)), 2),
+  keyParts: run_lib((a0, a1, a2, a3, a4) => run_loop($keyParts(str_in(a0), str_in(a1), nat_in(a2), str_in(a3), str_in(a4))), 5),
+  legacyKeySource: run_lib((a0, a1, a2, a3, a4) => str_out(run_loop($legacyKeySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3), str_in(a4)))), 5),
+  keyHasPipe: run_lib((a0) => run_loop($keyHasPipe(a0)), 1),
+  escapeKeyChar: run_lib((a0, a1, a2) => str_out(run_loop($escapeKeyChar(str_in(a0), str_in(a1), str_in(a2)))), 3),
+  escapeKeyPart: run_lib((a0) => str_out(run_loop($escapeKeyPart(str_in(a0)))), 1),
+  escapeKeyParts: run_lib((a0) => run_loop($escapeKeyParts(a0)), 1),
+  "keySource.join": run_lib((a0, a1) => str_out(run_loop($keySource_join(a0, a1))), 2),
+  keySource: run_lib((a0, a1, a2, a3, a4) => str_out(run_loop($keySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3), str_in(a4)))), 5),
   sameId: run_lib((a0, a1) => run_loop($sameId(str_in(a0), str_in(a1))), 2),
   "refState.lib": run_lib((a0) => run_loop($refState_lib(a0)), 1),
   "refState.missing": run_lib((a0, a1) => run_loop($refState_missing(a0, a1)), 2),
