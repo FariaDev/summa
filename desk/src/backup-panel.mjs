@@ -42,7 +42,7 @@ import {displayCourseName} from './study/free-names.mjs';
 
 const DIALOG_ID = 'mesa-backup-panel';
 const AUTO_FIELDS = ['intervalo', 'parado', 'guardar'];
-const DRAFT_FIELDS = ['auto', ...AUTO_FIELDS, 'dest', 'git', 'gitroot', 'gitremote', 'share-dest'];
+const BACKUP_FIELDS = ['auto', ...AUTO_FIELDS, 'dest', 'git', 'gitroot', 'gitremote'];
 
 
 /* ---------- helpers puros (testáveis sem navegador) ---------- */
@@ -315,7 +315,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
 
   const find = (selector) => dialog.querySelector(selector);
   const findInput = (field) => /** @type {HTMLInputElement | null} */ (find(`#mesa-bkp-${field}`));
-  const captureDraft = () => DRAFT_FIELDS.flatMap((field) => {
+  const captureDraft = () => BACKUP_FIELDS.flatMap((field) => {
     const input = findInput(field);
     if (!input) return [];
     const checkbox = input.getAttribute('type') === 'checkbox';
@@ -356,6 +356,8 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   };
   const paint = (keepDraft = dialog.open) => {
     const draft = keepDraft ? captureDraft() : [];
+    const shareInput = findInput('share-dest');
+    const shareChoice = dialog.open && shareInput?.hasAttribute('data-bkp-picked') ? shareInput.value : '';
     paintChrome();
     const backupDestinationDraft = draft.find(({field}) => field === 'dest');
     const rendered = renderBackupPanelView(state.view, backupDestinationDraft?.value ?? state.view.destination);
@@ -369,6 +371,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
       if (typeof value === 'boolean') input.checked = value;
       else input.value = value;
     }
+    setExportDestination(shareChoice);
     paintImportPreview();
     syncSettingsControls();
     /* E4 (auditoria rodada 3): a pasta de exportação e "Incluir sessões"
@@ -586,10 +589,16 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     }
   }
 
+  function setExportDestination(folder) {
+    const input = findInput('share-dest');
+    if (!folder || !input) return;
+    input.value = folder;
+    input.setAttribute('data-bkp-picked', '');
+  }
+
   async function pickExportDestination() {
     const folder = await api.escolherPasta();
-    const input = findInput('share-dest');
-    if (folder && input) input.value = folder;
+    setExportDestination(folder);
     return folder;
   }
 

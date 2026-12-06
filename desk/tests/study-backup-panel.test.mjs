@@ -808,6 +808,33 @@ test('painel: pasta escolhida em Compartilhar é independente do backup e dura a
   assert.equal(dialog.querySelector('#mesa-bkp-share-dest').value, '/tmp/backups');
 });
 
+for (const pickedFolder of ['/tmp/export', '/tmp/backups']) {
+  test(`painel: editar e salvar Backup não troca a escolha de exportação (${pickedFolder})`, async () => {
+    const document = makeDocument();
+    const {calls, ipc} = fakeModel({pickedFolder});
+    const panel = initBackupPanel(document, ipc, {alvo: document.body});
+    await panel.abrirCompartilhar();
+    const dialog = panel.element;
+    click(dialog, '[data-bkp-act="pasta-exportar"]');
+    await flush();
+
+    click(dialog, '[data-bkp-nav="backup"]');
+    dialog.querySelector('#mesa-bkp-dest').value = '/tmp/backup-editado';
+    click(dialog, '[data-bkp-nav="compartilhar"]');
+    const destinationBeforeSave = dialog.querySelector('#mesa-bkp-share-dest').value;
+    click(dialog, '[data-bkp-nav="backup"]');
+    click(dialog, '[data-bkp-act="salvar"]');
+    await flush();
+    click(dialog, '[data-bkp-nav="compartilhar"]');
+    click(dialog, '[data-bkp-act="exportar"]');
+    await flush();
+
+    assert.equal(calls.find((call) => call.fn === 'definirConfig').patch.destination, '/tmp/backup-editado');
+    assert.equal(calls.find((call) => call.fn === 'exportar').dir, pickedFolder);
+    assert.equal(destinationBeforeSave, pickedFolder);
+  });
+}
+
 function findAction(dialog, act) {
   const found = dialog.querySelector(`[data-bkp-act="${act}"]`);
   assert.ok(found, `ação ${act} presente`);
