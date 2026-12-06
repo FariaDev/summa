@@ -42,3 +42,23 @@ test('ler_livro marca só a página lida que tem fórmulas e pede o recorte do "
   assert.match(livroText(formula, 'en'), /Ask here/);
   assert.doesNotMatch(livroText(adiantada, 'pt-BR'), /Perguntar aqui/);
 });
+
+test('propriedade: sinais de fórmula só contam depois de ler o bloco (#369)', async t => {
+  const runtime = await fs.mkdtemp(path.join(os.tmpdir(), 'livros-formula-passos-'));
+  t.after(() => fs.rm(runtime, {recursive: true, force: true}));
+  const id = 'a'.repeat(64), dir = path.join(runtime, 'livros', id);
+  await fs.mkdir(dir, {recursive: true});
+  const ler = leitura.criarLeituraTutor({runtime});
+  for (const texto of ['∑ √ ∞', 'x = y = a = b = c', 'π = 2 e r = 1']) {
+    for (const passo of [2, 3, 5]) {
+      const indice = {paginas: 2, secoes: [{titulo: 'Cap', pagina: 1, nivel: 1}], paginasRespostas: [], respostas: {},
+        blocos: [{pagina: 1, passo: 1, texto: 'Prosa.'}, {pagina: 2, passo: 1, texto: 'Introdução.'}, {pagina: 2, passo, texto}]};
+      await fs.writeFile(path.join(dir, 'indice.json'), JSON.stringify(indice));
+      for (const lido of [1, passo]) {
+        await fs.writeFile(path.join(dir, 'leitura.json'), JSON.stringify({leuAte: {pagina: 2, passo: lido}}));
+        const result = await ler(id, {pagina: 2});
+        assert.equal(result.formulas, lido === passo ? true : undefined, JSON.stringify({texto, passo, lido}));
+      }
+    }
+  }
+});

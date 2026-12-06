@@ -57,3 +57,20 @@ test('#88: nome único fica sem subpasta e o singular acompanha o total', () => 
   assert.equal(say(['Ementa.pdf'], 1), '1 PDF encontrado · Ementa.pdf');
   assert.equal(say([], 0), 'Nenhum PDF nesta pasta ainda.');
 });
+
+test('propriedade: o resumo distingue os homônimos antes de limitar a lista (#88)', () => {
+  for (const count of [2, 4, 5, 7]) {
+    for (const depth of [1, 2]) {
+      const course = `summary-${count}-${depth}`;
+      const labels = Array.from({length: count}, (_, i) => {
+        const folders = depth === 1 ? [`Cap ${i + 1}`] : ['Parte', `Cap ${i + 1}`];
+        make(course, ...folders, 'Aula.pdf');
+        return [...folders, 'Aula.pdf'].join('/');
+      });
+      const {pdfCount, pdfNames} = resolveDrop([path.join(root, course)]);
+      assert.equal(pdfCount, count);
+      assert.deepEqual(pdfNames, labels.slice(0, 4), `arquivos=${count}, níveis=${depth}`);
+      if (count > 4) assert.ok(say(pdfNames, pdfCount).endsWith(`e mais ${count - 4}`));
+    }
+  }
+});

@@ -1,10 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import vm from 'node:vm';
 import {displayUserText,contentParts} from '../text.mjs';
 const {placeWindow,sessionStartedFromPath,formatSessionLabel,sessionPreviewFromJsonl,imageCandidates}=createRequire(import.meta.url)('../lib.cjs');
+
+function loadLibOnWindows(){
+ const url=new URL('../lib.cjs',import.meta.url);
+ const load=createRequire(url);
+ const module={exports:{}};
+ const require=id=>id==='node:path'?path.win32:load(id);
+ vm.runInNewContext(fs.readFileSync(url,'utf8'),{require,module,process:{platform:'win32'}});
+ return module.exports;
+}
+
+test('propriedade: uma imagem em URL do Windows equivale ao caminho com drive (#130)',()=>{
+ const {imageCandidates:windowsCandidates}=loadLibOnWindows();
+ for(const drive of ['C','D','z']){
+  const learningRoot=`${drive}:/Study notes`;
+  for(const name of ['a.png','a # b.png','100%.jpg']){
+   const absolute=path.win32.join(learningRoot,'figuras',name);
+   const url=`file:///${drive}:/Study%20notes/figuras/${encodeURIComponent(name)}`;
+   assert.equal(Array.from(windowsCandidates(url,{learningRoot})).join(),absolute,url);
+   assert.deepEqual(Array.from(windowsCandidates(absolute,{learningRoot})),[absolute]);
+  }
+ }
+});
 
 /* Geometria real do autor: interna 2560x1664 à direita (x=0), LG 1920x1080 à
    esquerda (x negativo). O interno é o primário. */

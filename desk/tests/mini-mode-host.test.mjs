@@ -233,6 +233,20 @@ test('o resgate da Mesa (900×650 no mínimo) pula a janela enquanto o mini est�
   assert.ok(guard.reconcile(), 'sem o mini, o resgate de sempre');
 });
 
+test('propriedade: sair do mini só restaura coordenadas de uma tela que ainda existe (#174)', async () => {
+  for (const [x, y] of [[2200, 150], [2450, 200], [2350, 300]]) {
+    for (const unplugged of [true, false]) {
+      const original = {x, y, width: 1000, height: 700};
+      const {win, screen, call} = setup({displays: [PRIMARY, EXTERNAL], win: new FakeMainWindow({bounds: original})});
+      await call({on: true});
+      if (unplugged) screen.replaceDisplays([PRIMARY]);
+      await call({on: false});
+      const expected = unplugged ? {...original, x: 20, y: 20} : original;
+      assert.deepEqual(win.getBounds(), expected, JSON.stringify({original, unplugged}));
+    }
+  }
+});
+
 test('o canal recusa remetente de fora e pedido malformado, com o valor recebido na mensagem', async () => {
   const {call} = setup({trusted: (event) => event.sender === 'confiavel'});
   await assert.rejects(() => call({on: true}, {sender: 'outro'}), /remetente não confiável/);
