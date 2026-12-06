@@ -32,9 +32,20 @@ const SETTINGS_LABEL_SELECTOR = '.set-group-label, .set-link';
 
 const fold = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+/* Um controle escondido dentro da seção (ex.: Claude Code fora dos motores
+   visíveis) não entra na busca. Parar na própria seção preserva as seções
+   inativas, que ficam `hidden` enquanto outra está aberta. */
+/** @param {Element} element @param {Element} section */
+function hiddenInSection(element, section) {
+  for (let current = /** @type {Element | null} */ (element); current && current !== section; current = current.parentElement) {
+    if (/** @type {HTMLElement} */ (current).hidden) return true;
+  }
+  return false;
+}
+
 const sectionsOf = (body) => [...body.querySelectorAll(':scope > [data-sec]')];
-const rowsOf = (section) => [...section.querySelectorAll(SETTINGS_ROW_SELECTOR)];
-const labelsOf = (section) => [...section.querySelectorAll(SETTINGS_LABEL_SELECTOR)].filter((label) => !label.hidden);
+const rowsOf = (container, section = container) => [...container.querySelectorAll(SETTINGS_ROW_SELECTOR)].filter((row) => !hiddenInSection(row, section));
+const labelsOf = (section) => [...section.querySelectorAll(SETTINGS_LABEL_SELECTOR)].filter((label) => !hiddenInSection(label, section));
 const labelMatches = (section, folded) => labelsOf(section).some((label) => fold(label.textContent).includes(folded));
 
 /**
@@ -83,10 +94,12 @@ export function filterSettingsSection(section, query) {
   for (const group of [...section.querySelectorAll('.set-group')].reverse()) {
     /* O grupo de acento é ele próprio uma linha; quem o esconde é o laço de
        linhas acima, não a conta de descendentes. */
-    if (group.id === 'accent-mode') continue;
-    const groupOwn = own || fold(group.querySelector(':scope > .set-group-label')?.textContent).includes(folded);
-    if (groupOwn) for (const row of group.querySelectorAll(SETTINGS_ROW_SELECTOR)) row.classList.remove('settings-filtered');
-    const visible = groupOwn || [...group.querySelectorAll(SETTINGS_ROW_SELECTOR)].some((row) => !row.classList.contains('settings-filtered'));
+    if (group.id === 'accent-mode' || hiddenInSection(group, section)) continue;
+    const groupLabel = group.querySelector(':scope > .set-group-label');
+    const groupOwn = own || (!!groupLabel && !hiddenInSection(groupLabel, section) && fold(groupLabel.textContent).includes(folded));
+    const groupRows = rowsOf(group, section);
+    if (groupOwn) for (const row of groupRows) row.classList.remove('settings-filtered');
+    const visible = groupOwn || groupRows.some((row) => !row.classList.contains('settings-filtered'));
     group.classList.toggle('settings-filtered', !visible);
   }
   for (const note of section.querySelectorAll('.fine')) {
@@ -95,7 +108,7 @@ export function filterSettingsSection(section, query) {
     note.classList.toggle('settings-filtered', !own && !!hiddenPrevious && !fold(note.textContent).includes(folded));
   }
   for (const box of section.querySelectorAll('#cfg-courses, #cfg-layout')) {
-    const visible = [...box.querySelectorAll(SETTINGS_ROW_SELECTOR)].some((row) => !row.classList.contains('settings-filtered'));
+    const visible = rowsOf(box, section).some((row) => !row.classList.contains('settings-filtered'));
     box.classList.toggle('settings-filtered', !visible);
   }
   for (const link of section.querySelectorAll('.set-link')) {
