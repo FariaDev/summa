@@ -136,3 +136,20 @@ test('a leitura do tutor no payload detecta fórmulas sem compilador',()=>
   assert.equal((await ler(id,{pagina:1})).formulas,undefined);
   assert.equal((await ler(id,{pagina:2})).formulas,true);
  }));
+
+test('o payload carrega o batimento de estudo TypeScript sem compilador',()=>
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {heartbeatActive,createStudyHeartbeat}=load('./src/study-heartbeat.mts');
+  let minimized=false,beats=0;
+  const heartbeat=createStudyHeartbeat({
+   active:()=>heartbeatActive({visible:true,minimized}),
+   beat:()=>{beats++;},
+  });
+  try{
+   heartbeat.tick();
+   minimized=true;
+   heartbeat.tick();
+   assert.equal(beats,1);
+  }finally{heartbeat.stop();}
+ }));
