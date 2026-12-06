@@ -1,6 +1,3 @@
-// @ts-check
-'use strict';
-
 /* Data civil do `<input type=date>` → dia desde a época, o mesmo domínio que
    `statistics.cjs` grava (dia civil local). A data não tem fuso: `Date.UTC`
    faz só a conta do calendário. Data inexistente (31/02) ou fora da época é
@@ -9,11 +6,10 @@
 const DAY_MS = 86400000;
 
 /**
- * @param {unknown} value texto `YYYY-MM-DD`
- * @returns {number | null} dia desde 1970-01-01, ou `null`
+ * Converte texto `YYYY-MM-DD` em dia desde 1970-01-01, ou `null`.
  * @example dayOfDate('1970-01-02') // 1
  */
-function dayOfDate(value) {
+export function dayOfDate(value: unknown): number | null {
   const text = typeof value === 'string' ? value.trim() : '';
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!match) return null;
@@ -27,9 +23,10 @@ function dayOfDate(value) {
   return number >= 0 ? number : null;
 }
 
-/** @param {unknown} value */
-function isCustomPeriod(value) {
+/**
+ * Reconhece os nomes aceitos para o intervalo personalizado.
+ * @example isCustomPeriod('personalizado') // true
+ */
+export function isCustomPeriod(value: unknown): boolean {
   return value === 'custom' || value === 'personalizado';
 }
-
-module.exports = {dayOfDate, isCustomPeriod};
