@@ -143,11 +143,6 @@ function taskRow(task, nowId, index, total, canLink) {
   ]);
 }
 
-/**
- * Repinta a lista suspensa inteira (tarefas, contagem, Anotações).
- * @returns {void}
- * @example renderPop()
- */
 function renderPop() {
   if (!pop) return;
   const cur = plan.studyPlanSnapshot();
@@ -319,12 +314,7 @@ function commitPlan(next, focus = null) {
   focusControl(focus);
 }
 
-/**
- * Cria uma tarefa vazia depois de `afterId` (ou no fim) e leva o foco a ela.
- * @param {string} afterId
- * @returns {void}
- * @example addTaskAt('')
- */
+/** @param {string} afterId */
 function addTaskAt(afterId) {
   const id = plan.newTaskId();
   const cur = plan.studyPlanSnapshot();
