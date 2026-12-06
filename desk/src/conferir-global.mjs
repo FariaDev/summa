@@ -18,7 +18,7 @@ function mount(){
  const label=document.createElement('label');
  label.className='set-check cfg-conferir-global';
  const input=document.createElement('input');
- input.type='checkbox';input.id='cfg-conferir-global';
+ input.type='checkbox';input.id='cfg-conferir-global';input.setAttribute('aria-describedby','cfg-conferir-global-note');
  const text=document.createElement('span');
  text.id='cfg-conferir-global-label';
  label.append(input,text);
@@ -28,15 +28,16 @@ function mount(){
 }
 const box=()=>/** @type {HTMLInputElement|null} */ ($('#cfg-conferir-global'));
 
-/** @param {{enabled:boolean, registered:boolean}} status */
+/** @param {{enabled:boolean, registered:boolean, captureAvailable:boolean}} status */
 function paint(status){
  const input=box(),label=$('#cfg-conferir-global-label'),note=$('#cfg-conferir-global-note');
  if(!input||!label||!note)return;
  const shortcut=platformKeyText(SHORTCUT);
  input.checked=status.enabled;
+ input.disabled=!status.captureAvailable;
  label.textContent=t('conferir.global.label',{shortcut});
- const taken=status.enabled&&!status.registered;
- note.textContent=t(taken?'conferir.global.taken':'conferir.global.note',{shortcut});
+ const taken=status.captureAvailable&&status.enabled&&!status.registered;
+ note.textContent=t(!status.captureAvailable?'conferir.global.unavailable':taken?'conferir.global.taken':'conferir.global.note',{shortcut});
  note.setAttribute('role',taken?'alert':'note');
 }
 
@@ -46,9 +47,12 @@ export function initConferirGlobal(){
  mount();
  const input=box();
  if(!input)return;
- let status={enabled:false,registered:false};
+ let status={enabled:false,registered:false,captureAvailable:false};
  const refresh=async()=>{status=await window.desk.conferirGlobalGet();paint(status);};
- refresh().catch(()=>{});
+ paint(status);
+ const reload=()=>{refresh().catch(()=>{});};
+ reload();
+ window.addEventListener('desk-capture-availability',reload);
  window.addEventListener(LANGUAGE_EVENT,()=>paint(status));
  input.addEventListener('change',async()=>{
   try{status=await window.desk.conferirGlobalSet(input.checked);paint(status);}

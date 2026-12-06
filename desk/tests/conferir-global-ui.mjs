@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow,captureFixtureEnv} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
 await withArtifacts('conferir-global',async ctx=>{
@@ -17,7 +17,7 @@ await withArtifacts('conferir-global',async ctx=>{
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:course}]});
  writeDeskJson(runtime,{courseId:'calc'});
  const desk=()=>{try{return JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8'));}catch{return {};}};
- const app=ctx.app=await launchDesk({runtime});
+ const app=ctx.app=await launchDesk({runtime,env:captureFixtureEnv(runtime)});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await resizeWindow(app,page,1440,900);
@@ -43,7 +43,7 @@ await withArtifacts('conferir-global',async ctx=>{
 
  await page.locator('#cfg-conferir-global').check();
  await pollUntil(()=>desk().conferirGlobal,value=>value===true,{timeout:5000,what:'conferirGlobal ligado no desk.json'});
- assert.deepEqual(await page.evaluate(()=>window.desk.conferirGlobalGet()),{enabled:true,registered:true,accelerator:'CommandOrControl+Shift+C'},'o host registra o atalho');
+ assert.deepEqual(await page.evaluate(()=>window.desk.conferirGlobalGet()),{enabled:true,registered:true,captureAvailable:true,accelerator:'CommandOrControl+Shift+C'},'o host registra o atalho');
  await cancel();
  assert.equal(desk().conferirGlobal,true,'Cancelar não desfaz: a chave vale na hora');
 

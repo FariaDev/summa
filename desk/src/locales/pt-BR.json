@@ -574,6 +574,7 @@
   "conferir.global.label": "Conferir com {shortcut} de qualquer programa",
   "conferir.global.note": "Funciona com o Xournal++ em foco. Ligado, o atalho deixa de funcionar nos outros programas, como copiar no terminal.",
   "conferir.global.taken": "Outro programa já usa {shortcut}. Feche-o ou desligue o atalho dele e ligue de novo.",
+  "conferir.global.unavailable": "Este atalho precisa de captura de janela ou de uma conexão com o Ambitus.",
   "conferir.listAria": "Janelas abertas",
   "conferir.pick": "Escolher outra janela…",
   "conferir.pickHint": "Escolha a janela que o Conferir vai capturar. A Summa guarda o programa, não a janela.",
