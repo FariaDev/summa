@@ -169,3 +169,17 @@ test('a restauração no payload remapeia caminhos POSIX, Windows e UNC sem comp
    });
   }
  }));
+
+test('o descritor no payload mantém as mensagens recentes e remove só a imagem que excede o teto',()=>
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {MAX_MESSAGES_BYTES,boundMessages}=load('./src/agents/conversations.cjs');
+  const recent={role:'assistant',content:[{type:'text',text:'Resposta recente'}]};
+  const messages=Array.from({length:5000},()=>recent);
+  const old={role:'user',content:[{type:'text',text:'Pergunta antiga'}]};
+  assert.deepEqual(boundMessages([old,...messages]),messages);
+  const image={type:'image',data:'x'.repeat(MAX_MESSAGES_BYTES)};
+  const withImage={...old,content:[...old.content,image]};
+  assert.deepEqual(boundMessages([withImage,recent]),[old,recent]);
+  assert.equal(withImage.content.at(-1),image);
+ }));

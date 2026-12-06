@@ -53,7 +53,7 @@ const NATIVE_ENGINES = Object.freeze([ENGINE_CLAUDE, ENGINE_OPENCODE]);
 const CONVERSATIONS_DIR = 'conversations';
 const CORRUPT_DESCRIPTOR_CODE = 'CLAUDE_DESCRIPTOR_INVALID';
 
-const {MAX_MESSAGES_BYTES, MAX_MESSAGE_COUNT, boundMessages} = require('./conversation-bounds.cjs');
+const {MAX_MESSAGES_BYTES, MAX_MESSAGE_COUNT, boundMessages} = require('./conversation-bounds.mts');
 /* Folga para o metadado que nunca é cortado pelo teto de `messages`. */
 const MAX_DESCRIPTOR_BYTES = 13 * 1024 * 1024;
 const MAX_COURSE_ID = 400;
