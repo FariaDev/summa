@@ -1,6 +1,6 @@
 # 2. Tutor só com ferramentas da Mesa por MCP
 
-**Nota (2026-11-04):** a regra continua valendo, mas o texto é da época dos três motores. O Pi foi aposentado, só o OpenCode é visível e vários arquivos citados aqui (`tool-jail`, `opencode-jail`, `rpc.cjs` e outros) saíram do código; o estado atual está em [`docs/agents/mapa.md`](../agents/mapa.md).
+**Nota (2026-11-04):** a regra continua valendo, mas o texto é da época dos três motores. O Pi foi aposentado, só o OpenCode é visível e vários arquivos citados aqui (`tool-jail`, `opencode-jail`, `rpc.cjs` e outros) saíram do código; o estado atual está no código.
 
 **Nota (2026-12-04):** a rede saiu junto com as ferramentas nativas por causa da jaula de shell, não por uma decisão contra a busca na web. Agora a pessoa pode ligar a **busca na web do tutor** em Configurações → Recursos da mesa (desligada por padrão, vale na próxima mensagem). Só no OpenCode (o Claude não tem a busca; o Lucas só usa o OpenCode): no 2.2.7 o config do servidor ganha `websearch: {provider: 'exa'}` e `permission.websearch: 'allow'` (medido com o binário real: sem as duas a ferramenta não aparece, com elas aparece e o shell segue negado). `WebFetch`, shell e arquivos seguem fora, e o prompt manda citar a URL e marcar o que veio de fora do material. Ligar ou desligar troca o servidor do OpenCode no envio seguinte.
 

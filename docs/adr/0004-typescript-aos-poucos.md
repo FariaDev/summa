@@ -150,14 +150,30 @@ revisão do dia a dia é na fonte.
 - **esbuild para emitir:** mais rápido, mas não typecheck; precisaria do `tsc`
   de qualquer jeito e mudaria caminhos/imports. Sem ganho de abertura medido.
   Rejeitada por enquanto.
-- **Tauri ou Bun:** acima. O critério para reabrir Electron está em
-  [`docs/agents/stack.md`](../agents/stack.md).
+- **Tauri ou Bun:** acima. O critério para reabrir Electron está
+  em "Gatilhos para rever o Electron", abaixo.
 - **`strict` agora:** transformaria a migração em reescrita. Rejeitada.
 
 ## Referências
 
 - Issues #96 (decisão e fatias), #87 (próximo release) e #108 (Windows/Linux).
 - ADRs 0001 e 0003 (Bend).
-- [`docs/agents/release.md`](../agents/release.md) (updater e snapshot) e
-  [`docs/agents/stack.md`](../agents/stack.md) (mapa de stack).
+- [`docs/agents/release.md`](../agents/release.md) (updater e snapshot).
 - Medições: #67 e `desk/scripts/measure-boot.mjs` (execução de 2026-11-04).
+
+## Gatilhos para rever o Electron
+
+Electron fica. Reabre-se a discussão só se, medido depois do próximo release,
+um destes acontecer:
+
+- a janela utilizável passar de ~2 s, ou o working set com dois PDFs e o tutor
+  passar de ~700 MiB, e a causa não for corrigível na Mesa;
+- uma integração necessária (captura de janela, `WebContentsView` do GeoGebra,
+  MCP e processos) ficar impossível no Electron;
+- o Tauri dispensar o Node e manter essas integrações sem sidecar.
+
+Medir com `node tests/perf-probe.mjs --runs 3` e
+`node scripts/measure-boot.mjs --json`, não por impressão. Bun serviria só como
+ferramenta de desenvolvimento (o Electron já traz Node); React, Vue ou Svelte
+somariam runtime e reescrita sem tirar CPU, porque o `view-host.mjs` já aplica
+as árvores do Bend.

@@ -1,9 +1,7 @@
 # Customizar a Mesa para um usuário
 
-Contrato de personalização: onde mora o `config.json` local, o schema do bloco
-`desk`, exemplos de pedido e o que não cabe no JSON. Vem do `AGENTS.md`, onde
-ficava inteiro (#43). Consulte quando o pedido for ajustar a mesa de outra
-pessoa.
+Onde mora o `config.json` local, o schema do bloco `desk` e o que não cabe no
+JSON. Consulte quando o pedido for ajustar a mesa de outra pessoa.
 
 Regra de partida: preferir `config.json` a editar `renderer.mjs` /
 `index.html`. Só mexa no código se o pedido não couber no schema abaixo.
@@ -72,37 +70,11 @@ Tutor: copie e edite `desk/templates/TUTOR.md` e `LEARNER.md` para a pasta de da
 - “Não uso Xournal++” → `"xournal": false, "conferir": false`
 - “Renomeia para Mesa da Ana” → `"title": "Mesa da Ana"`
 
-### Idioma da interface e do tutor (#41)
+### Fora do `config.json`
 
-O idioma **não é campo do `config.json`**: mora no estado de interface (`desk.json`, em `uiLanguage` e `tutorLanguage`), como o tema. Peça a troca em **Configurações → Aparência e avisos** (ou no seletor "Português · English" da primeira abertura); vale na hora e o Cancelar das Configurações não a desfaz.
-
-- **Interface:** `pt-BR` ou `en`. Enquanto ninguém escolhe, segue o idioma do sistema (`pt*` → Português; qualquer outro → English) e nada é gravado.
-- **Tutor:** *Acompanhar minhas mensagens* (padrão), *Português* ou *English*. A instrução entra pela base comum de `desk/src/agents/desk-prompts.cjs`, igual para OpenCode e Claude, e vale assim que o tutor for ligado: com o tutor ocioso a Mesa o religa na hora; durante uma resposta a nota "vale na próxima vez" continua e a Mesa religa quando a resposta acabar.
-- **Frases:** `desk/src/locales/pt-BR.json` e `en.json`. Para outra língua ou outro texto, edite o catálogo — não o HTML nem o renderer. Os rótulos de leitor do `config.json` (`desk.panels`) são dado da pessoa e não passam pelo catálogo.
-- Fases 1 e 2 da #41: a casca (barra superior, menus nativos, Configurações, primeira abertura), a coluna do tutor (caixa de mensagem e "Vai junto", estados, cabeçalho da sessão, chat lateral) e os leitores (barra, numeração, folha sem material) já trocam; Caderno, Estatísticas, Calculadora, Guia, Sobre, aba Livre e diálogo de material seguem em português até a fase 3 (#41).
-- Nas Configurações, os botões "abrir" e "Conferir" levam o nome do programa escolhido no Conferir; sem escolha dizem "programa de escrita".
-
-### Modelos grátis, sem plano pago (#44)
-
-Quem não paga plano de IA estuda com os modelos gratuitos do OpenCode Zen pelo motor OpenCode. **Não é campo do `config.json`**: a chave do Zen mora no cofre do sistema (Keychain, Credential Manager ou chaveiro do Linux, via `safeStorage` do Electron), em `opencode-key.bin` dentro da pasta de dados, **cifrada**, e vai ao OpenCode como `OPENCODE_API_KEY` no ambiente dele (nunca em `config.json`, `desk.json`, log ou linha de comando). O modelo escolhido fica em `desk.json` (`opencodeModel`) e o aviso de modelo pago aceito em `opencodePaidOk`.
-
-- **Onde pedir:** **Configurações → Pastas e programas → Modelos gratuitos (OpenCode Zen)** (campo com a chave mascarada, Testar, Criar uma chave, Remover e "Como funciona"). A partir da #93 a primeira abertura não convida aos grátis: quem tem OpenCode vê **Chamar o tutor** e **Ajustes do tutor**, e o seletor não destaca esses modelos.
-- **Política de dados por modelo** é dado da Mesa, em `desk/free-models.json` (com data de conferência e fonte); a ordem de `recommended` define o padrão e só vale para retenção zero. Para outra pessoa, o que muda é a chave dela, não esse arquivo.
-- **O tutor e os grátis:** o config do `opencode serve` não tem `tools` (com a chave o Zen devolve 429 mesmo com `read` ligado) e nega `read` em todo caminho real; a ferramenta só é oferecida para destravar o servidor, e o único caminho em `allow` é um sentinela que não existe. A pessoa não muda isso pelo `config.json`: `provider`, `model` e `small_model` do OpenCode continuam aceitos, mas `permission` e `tools` não entram.
-- **Sem cofre** (Linux sem chaveiro) a Mesa diz isso e não guarda a chave em texto: sem plano pago nesse computador, use o login do motor.
-- As frases são do catálogo (`freeModels.*` em `desk/src/locales/*.json`), nos dois idiomas.
+- Idioma da interface e do tutor: estado de interface (`desk.json`, `uiLanguage` e `tutorLanguage`), mudado em Configurações → Aparência e avisos. As frases vivem em `desk/src/locales/pt-BR.json` e `en.json`; para outro texto edite o catálogo, não o HTML.
+- Chave dos modelos grátis do OpenCode Zen: cofre do sistema, não o JSON (política de dados por modelo em `desk/free-models.json`; veja `docs/manual/modelos-gratuitos.md`).
 
 ### O que não cabe no JSON
 
 Traduzir a UI para uma terceira língua (a Mesa fala português e inglês; veja acima), mudar o número de painéis para 3+, ou colocar tinta dentro da mesa. Explique o limite e, se o usuário insistir, altere o mínimo em `desk/index.html` / `desk/style.css` / `desk/renderer.mjs` numa cópia local — não force isso no default do autor.
-
-## Setup num computador novo
-
-```sh
-cd desk
-npm ci
-npm run setup
-npm start
-```
-
-Sem configuração a Mesa abre uma tela cheia de passos (sem diálogo): boas-vindas, como a Mesa funciona, nome da matéria, pasta de PDFs (escolhida ou solta na tela), tutor opcional e pronto. A primeira matéria nasce em **Criar a matéria**, no último passo; a pasta de dados confirmada vai para o `config.json` local. O motor autentica o provedor na primeira conexão.

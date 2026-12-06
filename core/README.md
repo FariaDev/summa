@@ -76,8 +76,7 @@ rollback: `ln -sfn ~/.bend/versions/d2aeefc1 ~/.bend/current` e
 2. `npm test` no app (ou `npm run build:bend` + `npm run test:proof`) —
    regenera os artefatos, roda `bend PROOF.bend` e os testes do app.
 3. O artefato (`desk/src/generated/*.core.js`) é
-   importado pelo adaptador do app (`desk/src/worklog.mjs`,
-   `desk/courses.cjs`, `desk/src/pdf.mjs`, `desk/rpc.cjs`,
+   importado pelo adaptador do app (`desk/courses.cjs`,
    `desk/src/study-data/search.cjs`, …). Sem bun/bend na máquina, o passo 2 avisa e segue usando o artefato que já
    está no repositório.
 
@@ -142,19 +141,19 @@ declarações `law`) e o build gera 68 saídas, todas em `desk/src/generated` (a
   janela) e a árvore do seletor de janela. O host só lista e captura.
 - **`wheel.bend`** — decisão da roda do trackpad (vira página ou acumula).
 - **`worklog.bend`** — máquina de estados do diário do turno: rajadas de
-  pensamento, status dos passos, fechos. O adaptador `desk/src/worklog.mjs`
+  pensamento, status dos passos, fechos. O adaptador do app
   mantém a API mutável antiga.
 - **`library.bend`** — escolha dos PDFs de cada painel (preferido, sobra,
   nunca repetido). O adaptador `desk/config.cjs` calcula os fatos no JS e
   deixa a escolha para o núcleo.
 - **`find.bend`** — contador e ciclo da busca do PDF. O adaptador vive no
-  renderer (`desk/src/pdf.mjs`): o host monta as páginas com ocorrências e o
+  renderer (`desk/src/pdf/pdf-find.mjs`): o host monta as páginas com ocorrências e o
   núcleo decide o alvo do ciclo e o que o contador mostra.
 - **`search.bend`** — busca de texto: dobra Latin-1 sem marcas, casamento,
   trecho com `…`, limite, papel da linha, decisão por arquivo (tetos/timeout) e
   agrupamento. Nasceu para o app Conversa (aposentado na #50); ficou porque
-  `pdfref.bend` e `studysearch.bend` o importam, e os adaptadores da Mesa são
-  `desk/src/study-data/search.cjs` e `desk/src/study-search.mjs`.
+  `pdfref.bend` e `studysearch.bend` o importam, e o adaptador da Mesa é
+  `desk/src/study-data/search.cjs`.
 - **`courses.bend`** — matérias da Mesa: merge entre pastas descobertas e o
   config (rótulo/path do config vencem, ordem preservada) e biblioteca
   (dedupe por caminho canônico; a ordem final fica com o `localeCompare` do

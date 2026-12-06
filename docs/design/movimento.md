@@ -64,8 +64,8 @@ mesa-qol, icon-motion, activity) saem. A janela de atividade
 
 ## Mecânica (um módulo só)
 
-`desk/src/motion-density.css` virou `desk/src/motion.css` (só movimento) e
-`desk/src/density.css` (só densidade). Em `motion.css`:
+`motion-density.css` virou `motion.css` (só movimento) e
+`density.css` (só densidade). Em `motion.css`:
 
 - **Keyframes únicos**: `mesa-in` (de `var(--motion-from)` e opacidade 0) e
   `mesa-fade` (só opacidade). `mesa-in-up` some: vira `mesa-in` com

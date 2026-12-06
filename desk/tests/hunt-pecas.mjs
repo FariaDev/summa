@@ -113,7 +113,7 @@ function guardar(pasta, nome, {spec, review, veredito}) {
   fs.writeFileSync(path.join(pasta, `${nome}.json`), JSON.stringify({peca: spec?.peca || null, review: review ? semImagem : null, veredito}, null, 2));
 }
 
-if (process.env.SUMMA_HUNT_PECAS !== '1') skip('banco de peças gasta tokens; rode com SUMMA_HUNT_PECAS=1 (docs/agents/portoes.md)');
+if (process.env.SUMMA_HUNT_PECAS !== '1') skip('banco de peças gasta tokens; rode com SUMMA_HUNT_PECAS=1');
 const motores = motoresDoAmbiente();
 if (!motores.length) skip('nenhum motor: aponte LEARNING_DESK_CLAUDE e/ou LEARNING_DESK_OPENCODE (2.x)');
 
