@@ -3,9 +3,14 @@
    senão dois jobs da matriz rodariam o mesmo arquivo e outro ficaria de fora. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseShard,shardFiles} from './suite-files.mjs';
+import {parseShard,shardFiles,uiFiles} from './suite-files.mjs';
 
 const files=Array.from({length:19},(_,i)=>`teste-${String(i).padStart(2,'0')}-ui.mjs`);
+
+test('o corredor não descobre a auditoria manual de capturas',()=>{
+ assert.ok(!uiFiles().includes('capture-auditoria-ui.mjs'));
+ assert.deepEqual(uiFiles('capture-auditoria'),[]);
+});
 
 test('as fatias juntas cobrem a lista exatamente uma vez',()=>{
  const fatias=[1,2,3,4].map(index=>shardFiles(files,{index,count:4}));
