@@ -94,7 +94,7 @@
 
   "faq.title": "Perguntas",
   "faq.cost": "Quanto custa?",
-  "faq.costText": "Nada. A Summa é código aberto, sob a licença MIT. Os modelos grátis do OpenCode funcionam sem cartão; se você já paga um provedor, a conta dele entra no app.",
+  "faq.costText": "Nada. A Summa é código aberto, sob a licença GPL-3.0. Os modelos grátis do OpenCode funcionam sem cartão; se você já paga um provedor, a conta dele entra no app.",
   "faq.answer": "O tutor me dá a resposta?",
   "faq.answerText": "Não antes de você tentar. Ele aponta onde está o erro, cita a página do seu material e devolve a pergunta. A resposta certa só aparece depois da sua.",
   "faq.xournal": "Preciso do Xournal++?",
@@ -165,5 +165,5 @@
   "connect.createKey": "Criar uma chave",
 
   "footer.label": "Links",
-  "footer.license": "Licença MIT"
+  "footer.license": "Licença GPL-3.0"
 }

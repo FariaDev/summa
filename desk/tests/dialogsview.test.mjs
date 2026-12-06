@@ -257,9 +257,9 @@ test('about: lead com a versão (sem versão mantém o texto estático)', () => 
   renderAboutLead('');
   assert.equal(aboutLead.textContent, before, 'sem versão o HTML estático fica');
   renderAboutLead('0.4.0');
-  assert.equal(aboutLead.textContent, 'Versão 0.4.0 · licença MIT');
+  assert.equal(aboutLead.textContent, 'Versão 0.4.0 · licença GPL-3.0');
   renderAboutLead('0.4.0 9dca5d3');
-  assert.equal(aboutLead.textContent, 'Versão 0.4.0 · 9dca5d3 · licença MIT', 'número e commit se separam pelo ponto médio');
+  assert.equal(aboutLead.textContent, 'Versão 0.4.0 · 9dca5d3 · licença GPL-3.0', 'número e commit se separam pelo ponto médio');
 });
 
 test('about: origem normal, desenvolvimento, worktree e indisponível (#109)', () => {
