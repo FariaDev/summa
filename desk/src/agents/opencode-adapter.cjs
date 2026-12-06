@@ -53,7 +53,7 @@ const {message} = require('../i18n.mjs');
  * @typedef {import('./opencode-serve-owner.cjs').ServeLease} ServeLease
  * @typedef {import('./opencode-http.cjs').OpenCodeClient} OpenCodeClient
  * @typedef {{conversationId?: string, sessionId: string, acquire: () => Promise<ServeLease>, directory: string,
- *   resume?: boolean, systemPrompt?: string, onSessionId?: (id: string) => unknown, sessionTitle?: string, selection?: unknown, fetch?: typeof globalThis.fetch,
+ *   resume?: boolean, systemPrompt?: string | (() => string), onSessionId?: (id: string) => unknown, sessionTitle?: string, selection?: unknown, fetch?: typeof globalThis.fetch,
  *   persistDelivery?: (patch: {id: string, status: string}) => unknown, log?: (area: string, line: string) => void,
  *   mcpConfig?: () => Record<string, unknown>|null, mcpTimeoutMs?: number, mcpPollMs?: number,
  *   mcpUnavailableNote?: () => string, compactTimeoutMs?: number,
@@ -218,7 +218,8 @@ class OpenCodeAdapter extends EventEmitter {
      nesta sessão, a linha curta de indisponibilidade (#55). A frase vem do
      idioma do tutor no host; sem ela, o prompt segue como sempre. */
   tutorPrompt() {
-    const prompt = String(this.options.systemPrompt || '').trim();
+    const {systemPrompt} = this.options;
+    const prompt = (typeof systemPrompt === 'function' ? systemPrompt() : systemPrompt || '').trim();
     if (!this.mcpUnavailable) return prompt;
     let note = '';
     try { note = String(this.options.mcpUnavailableNote?.() || '').trim(); } catch { /* sem nota: o prompt segue como sempre */ }
@@ -374,14 +375,14 @@ class OpenCodeAdapter extends EventEmitter {
     const steer = input.delivery === 'steer' && this.busy && Boolean(this.turn);
     await ensureMesaMcp(this);
     let text = String(input.text || '');
-    const marked = this.instructionMode === 'prefix' && !this.prefixArmed && Boolean(this.options.systemPrompt);
-    if (marked) { this.prefixArmed = true; text = markTutorPrompt(this.tutorPrompt(), text); }
+    const prefix = this.instructionMode === 'prefix' && !this.prefixArmed ? this.tutorPrompt() : '';
+    if (prefix) { this.prefixArmed = true; text = markTutorPrompt(prefix, text); }
     const files = this.files(input.images);
     const body = {id: wireMessageId(id), text, resume: true, ...(input.delivery === 'steer' ? {delivery: 'steer'} : {}), ...(files.length ? {files} : {})};
     /* Recusa comprovada desfaz a marca: a retentativa ainda leva as instruções. */
     return admitTurn(this, {id, route: this.route('/prompt'), body, action: 'opencode.action.prompt', steer, token,
       accepts: (response) => response.status === 200 && inboxUser(response.payload),
-      onRefused: () => { if (marked) this.prefixArmed = false; }});
+      onRefused: () => { if (prefix) this.prefixArmed = false; }});
   }
   /** @param {{id?: string, name: string, text?: string, images?: unknown[]}} input */
   async command(input) {
