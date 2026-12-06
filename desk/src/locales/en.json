@@ -574,6 +574,7 @@
   "conferir.global.label": "Check with {shortcut} from any app",
   "conferir.global.note": "Works with Xournal++ in focus. When on, the shortcut stops working in other apps, such as copy in the terminal.",
   "conferir.global.taken": "Another app already uses {shortcut}. Close it or turn its shortcut off, then turn this on again.",
+  "conferir.global.unavailable": "This shortcut needs window capture or a connection to Ambitus.",
   "conferir.listAria": "Open windows",
   "conferir.pick": "Choose another window…",
   "conferir.pickHint": "Choose the window Check will capture. Summa remembers the program, not the window.",

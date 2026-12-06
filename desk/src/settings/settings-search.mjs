@@ -13,6 +13,7 @@ export const SETTINGS_ROW_SELECTOR = [
   '#settings-sec-leitores #cfg-layout .cfg-layout-panel',
   '#settings-sec-leitores #cfg-layout > .cfg-layout-preview',
   '#settings-sec-leitores #layout-presets-open',
+  '#settings-sec-abas > .set-group > label',
   '#settings-sec-mesa > .set-group > label',
   '#settings-sec-avisos > .set-group > label',
   '#settings-sec-avisos > label',

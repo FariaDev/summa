@@ -131,6 +131,17 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   assert.equal(await page.locator('#cfg-free-models').isVisible(), true, 'o grupo "Programas do tutor" fica à vista');
   assert.equal(await page.locator('#cfg-vault').isHidden(), true, 'os outros grupos da seção somem');
   assert.equal(await page.locator('#settings-sec-pastas .set-group').first().isHidden(), true, 'o grupo Caminhos inteiro some mesmo contendo o controle oculto do Claude Code');
+  for (const [term, id, other] of [
+    ['GeoGebra', '#cfg-desk-geogebraTab', '#cfg-desk-booksTab'],
+    ['Livros', '#cfg-desk-booksTab', '#cfg-desk-geogebraTab'],
+    ['Plano', '#cfg-desk-planTab', '#cfg-desk-geogebraTab'],
+  ]) {
+    await page.locator('#settings-search').fill(term);
+    assert.equal(await page.locator('#settings-search-empty').isHidden(), true, `a busca acha o interruptor "${term}" em Abas`);
+    await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'abas');
+    assert.equal(await page.locator(id).isVisible(), true, `o interruptor "${term}" fica à vista`);
+    assert.equal(await page.locator(other).isHidden(), true, `os outros interruptores de Abas somem ao buscar "${term}"`);
+  }
   await page.locator('#settings-search').fill('');
   await page.locator('#settings-tab-materias').click();
   await page.locator('#settings-search').fill('Claude Code');
@@ -173,6 +184,16 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowDown');
   assert.equal(await focusedTab(), 'settings-tab-mesa', 'a seta mantém o foco no único resultado');
+  for (const [term, id, other] of [
+    ['Books', '#cfg-desk-booksTab', '#cfg-desk-planTab'],
+    ['Plan', '#cfg-desk-planTab', '#cfg-desk-booksTab'],
+  ]) {
+    await search.fill(term);
+    assert.equal(await page.locator('#settings-search-empty').isHidden(), true, `em inglês, a busca acha "${term}" em Tabs`);
+    await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'abas');
+    assert.equal(await page.locator(id).isVisible(), true, `em inglês, "${term}" fica à vista`);
+    assert.equal(await page.locator(other).isHidden(), true, `em inglês, os outros interruptores somem ao buscar "${term}"`);
+  }
   await search.fill('');
   await page.locator('#settings-tab-avisos').click();
   await page.selectOption('#ui-language', 'pt-BR');
