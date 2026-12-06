@@ -6,7 +6,7 @@ import en from '../src/locales/en.json' with {type: 'json'};
 import {RELEASE_NOTES, parseReleaseVersion, compareReleaseVersions, pendingReleaseNotes} from '../src/release-notes.mjs';
 
 const require = createRequire(import.meta.url);
-const {releaseNotesVersion} = require('../desk-version.cjs');
+const {releaseNotesVersion} = require('../src/desk-version.mts');
 const note = (version) => ({version, title: 't', lead: 'l', groups: []});
 const notes = [note('1.3.0'), note('1.1.0')];
 

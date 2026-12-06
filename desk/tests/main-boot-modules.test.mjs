@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const {applyEnvOverrides, loadBootConfig} = require('../desk-boot-config.cjs');
 const {createDeskLog} = require('../desk-log.cjs');
 const {createGgbCache} = require('../ggb-cache.cjs');
-const {createDeskVersionLabel} = require('../desk-version.cjs');
+const {createDeskVersionLabel} = require('../src/desk-version.mts');
 const sanitize = require('../desk-state-sanitize.cjs');
 const {recoverFreePromotions} = require('../free-boot-recovery.cjs');
 

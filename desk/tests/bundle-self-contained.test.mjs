@@ -14,7 +14,7 @@ const {stageBundlePayload}=require('../bundle-runtime.cjs');
 
 const DESK=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const REPO_ROOT=path.dirname(DESK);
-const CODE_EXTENSIONS=/\.(?:cjs|mjs|js|ts|json)$/;
+const CODE_EXTENSIONS=/\.(?:cjs|mjs|js|mts|ts|json)$/;
 const BLOCK_COMMENT=/\/\*[\s\S]*?\*\//g;
 const LINE_COMMENT=/(^|[^:'"`\\])\/\/.*$/gm;
 const RELATIVE_SPECIFIER=/(['"`])(\.{1,2}\/[^'"`\s]*)\1/g;
@@ -75,4 +75,13 @@ test('o detector pega o caso real: shim que importa o repositório fora do paylo
   const absolute=path.join(payload,'a.cjs');fs.writeFileSync(absolute,`require('${REPO_ROOT}/geogebra/index.ts')`);
   assert.equal(escapes(absolute,payload,[REPO_ROOT]).length,1);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('o payload carrega a versão a partir do TypeScript sem compilador',()=>{
+ withStagedPayload(payload=>{
+  const load=createRequire(path.join(payload,'main.cjs'));
+  const {createDeskVersionLabel}=load('./src/desk-version.mts');
+  const {label}=createDeskVersionLabel({app:{getVersion:()=>''},deskDir:payload});
+  assert.equal(label(),load('./package.json').version);
+ });
 });

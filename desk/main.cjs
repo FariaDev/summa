@@ -29,7 +29,7 @@ const {isPlainObject,asString,sanitizeCourseState,sanitizeState,sanitizePdfPageO
 const {createDeskLog,processGoneEntry}=require('./desk-log.cjs');
 const {createGgbCache}=require('./ggb-cache.cjs');
 const {loadBootConfig,applyEnvOverrides}=require('./desk-boot-config.cjs');
-const {createDeskVersionLabel}=require('./desk-version.cjs');
+const {createDeskVersionLabel}=require('./src/desk-version.mts');
 const {createStudyHeartbeat,heartbeatActive}=require('./study-heartbeat.cjs');
 const {recoverFreePromotions}=require('./free-boot-recovery.cjs');
 const {createTutorEngineHost}=require('./tutor-engine-host.cjs');
