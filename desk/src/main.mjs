@@ -185,7 +185,7 @@ function closePdfSearchLayer(){
   ||visible.find(p=>p.findOpen)||visible.find(p=>p.findTerm)
   ||S.panels.find(p=>p.findOpen)||S.panels.find(p=>p.findTerm);
  if(!panel)return false;
- panel.clearFind();panel.setFind(false);
+ panel.setFind(false);
  if(active?.closest?.('.pdf-find')&&panel.el.contains(active))panel.el.focus();
  return true;
 }

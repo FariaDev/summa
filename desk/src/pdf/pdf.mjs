@@ -329,6 +329,7 @@ export class PdfPanel {
    const input=this.q('.pdf-find input');input.focus();input.select();
    return;
   }
+  this.clearFind();
   if(form.hidden)return;
   form.classList.add('closing');
   const end=event=>{
