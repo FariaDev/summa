@@ -75,7 +75,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  let active = false, notes = false, opening = 0, reading = 0, selected = '', due = 0, openedCourse = '';
  /** @type {{rel:string,title:string,mtime:number}[]} */
  let entries = [];
- /** @type {{title:string,rel:string,content:string,displayPath:string,mtime?:number}|null} */
+ /** @type {{title:string,rel:string,content:string,displayPath:string,mtime?:number,revision:string}|null} */
  let documentNote = null;
  /* Editar no Caderno (pedido do Lucas, 2026-12-04): o texto da nota vira um
     campo de Markdown; Salvar regrava o arquivo (o host confere que ele não
@@ -186,7 +186,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   const done = button('notebook-note-done', t('notebook.save'), () => void saveEdit(request));
   field.addEventListener('keydown', event => {
    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void saveEdit(request); }
-   else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); void saveEdit(request, true); }
+   else if (event.key === 'Escape' && !event.isComposing) { event.preventDefault(); event.stopPropagation(); void saveEdit(request, true); }
   });
   const actions = node('div', 'notebook-note-actions');
   actions.append(done, hint);
@@ -215,9 +215,9 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   if (content === note.content) { stopEdit(); return; }
   saving = true;
   try {
-   const saved = await api.courseNotesWrite({...request, content, mtime:note.mtime});
+   const saved = await api.courseNotesWrite({...request, content, mtime:note.mtime, revision:note.revision});
    if (note !== documentNote) return;
-   documentNote = {...note, content, mtime:saved.mtime};
+   documentNote = {...note, content, mtime:saved.mtime, revision:saved.revision};
    const row = entries.find(entry => entry.rel === note.rel);
    if (row) row.mtime = saved.mtime;
    entries.sort((a, b) => b.mtime - a.mtime || a.title.localeCompare(b.title));

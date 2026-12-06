@@ -4,7 +4,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {
  withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,
- reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
+ reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow,openStudyContext
 } from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -123,6 +123,27 @@ await withArtifacts('notebook-notes',async ctx=>{
  const look=await editor.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,bg:s.backgroundColor,overflow:el.scrollHeight<=el.clientHeight+2};});
  assert.deepEqual(look,{border:'0px',bg:'rgba(0, 0, 0, 0)',overflow:true},'no box around the text, and it grows instead of scrolling');
  await reviewShot(page,out,'note-edit-1440x900.png');
+ const dock=await openStudyContext(page);
+ await editor.focus();
+ const cdp=await page.context().newCDPSession(page);
+ const composing='unfinished IME text';
+ await cdp.send('Input.imeSetComposition',{text:composing,selectionStart:composing.length,selectionEnd:composing.length});
+ assert.ok((await editor.inputValue()).includes(composing),'the unfinished text is in the editor');
+ const field=await editor.evaluateHandle(el=>{
+  el.addEventListener('keydown',event=>{
+   el.dataset.lastKeydown=JSON.stringify([event.key,event.isTrusted,event.isComposing]);
+  },{once:true});
+  return el;
+ });
+ await page.keyboard.press('Escape');
+ assert.equal(await field.evaluate(el=>el.dataset.lastKeydown),JSON.stringify(['Escape',true,true]));
+ await page.evaluate(rel=>window.desk.courseNotesRead({courseId:'math',rel}),await field.evaluate(el=>el.dataset.rel));
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original,'composing Escape does not save the note');
+ assert.equal(await editor.isVisible(),true,'composing Escape keeps the note in edit mode');
+ assert.equal(await dock.isVisible(),true,'composing Escape keeps the Context panel open');
+ assert.equal(await editor.evaluate(el=>el===document.activeElement),true,'composing Escape keeps focus in the note editor');
+ await cdp.send('Input.imeSetComposition',{text:'',selectionStart:0,selectionEnd:0});
+ await dock.locator('#context-dock-close').click();
  await editor.press('Escape');
  await page.locator('.notebook-note-markdown').waitFor();
  assert.equal(fs.readFileSync(countingFile,'utf8'),original,'Esc without changes keeps the file');

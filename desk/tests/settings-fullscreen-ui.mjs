@@ -125,6 +125,14 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'materias');
   assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um botão à vista ("Adicionar matéria") é resultado da busca');
   assert.equal(await page.locator('#cfg-add-course').isVisible(), true, 'o botão "Adicionar matéria" fica à vista');
+  const courseRows = page.locator('#cfg-courses .cfg-course');
+  const courseCount = await courseRows.count();
+  await page.locator('#cfg-add-course').click();
+  assert.equal(await courseRows.count(), courseCount + 1, 'o botão acrescenta uma linha');
+  const addedCourse = courseRows.last();
+  assert.equal(await addedCourse.isVisible(), true, 'a linha nova fica à vista após adicionar pela busca');
+  assert.equal(await addedCourse.locator('.cfg-name').evaluate((field) => field === document.activeElement), true, 'o foco vai para o nome da matéria nova');
+  await addedCourse.locator('.cfg-remove').click();
   await page.locator('#settings-search').fill('Programas do tutor');
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'pastas');
   assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um título de grupo ("Programas do tutor") é resultado da busca');

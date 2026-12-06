@@ -427,7 +427,7 @@ function wire(){
   window.addEventListener(event,()=>{if(contextDockOpen())exams.refresh();});
  }
  document.addEventListener('keydown',event=>{
-  if(event.defaultPrevented||event.key!=='Escape'||!contextDockOpen())return;
+  if(event.defaultPrevented||event.isComposing||event.key!=='Escape'||!contextDockOpen())return;
   event.preventDefault();event.stopPropagation();closeContextDock({restoreFocus:true});
  });
  const meter=$('#ctx-meter');

@@ -1,5 +1,6 @@
 // @ts-check
 import settingsCore from '../generated/settingsview.core.js';
+import {appendCourseRow} from '../dialogs.mjs';
 import {build, childrenOf, preserveFocus, renderChildren, renderInto} from '../view-host.mjs';
 import {LANGUAGE_EVENT} from '../ui-text.mjs';
 import {mountSettingsChrome} from './settings-chrome.mjs';
@@ -202,6 +203,10 @@ export function validateSettings() {
 export function initSettings() {
   mountSettingsChrome(document);
   $('#settings-search')?.addEventListener('input', paintSearch);
+  $('#cfg-add-course')?.addEventListener('click', () => {
+    resetSearch();
+    appendCourseRow()?.querySelector('.cfg-name')?.focus();
+  });
   /* Enter na busca não é Salvar: o form fecharia como cancelar (ou o main
      salvaria o campo), então a tecla para aqui. */
   $('#settings-search')?.addEventListener('keydown', (event) => {
