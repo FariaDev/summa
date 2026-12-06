@@ -3335,6 +3335,7 @@
   "pdf.material.search": "Search materials…",
   "pdf.material.searchAria": "Search material",
   "plan.add": "New task",
+  "plan.taskLimit": "Limit of {max} tasks reached. Delete a task to add another.",
   "plan.count": "{done} of {total}",
   "plan.done": "Done",
   "plan.down": "Move task down",
