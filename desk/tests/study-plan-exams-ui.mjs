@@ -127,6 +127,14 @@ await withArtifacts('provas-plano', async ctx => {
  await name.press('Tab');
  assert.equal(await day.evaluate(el => el === document.activeElement), true);
  await day.fill('2026-02-30');
+ await day.press('Tab');
+ await page.keyboard.press('Tab');
+ assert.equal(await page.locator(':focus').getAttribute('data-action'), 'exam-cancel');
+ await page.keyboard.press('Tab');
+ await pop().waitFor({state: 'hidden'});
+ await openPlan();
+ assert.equal(await name.count(), 1, 'Reopening the Plan after Tab past Cancel brings back the unsaved exam form');
+ assert.deepEqual([await name.inputValue(), await day.inputValue()], ['Substitutiva', '2026-02-30']);
  await pop().getByRole('button', {name: 'Salvar prova'}).click();
  await pop().getByRole('alert').filter({hasText: 'Data recebida: "2026-02-30". Use YYYY-MM-DD.'}).waitFor();
  await reviewShot(pop(), shots, 'plano-data-invalida.png');
