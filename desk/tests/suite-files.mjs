@@ -8,6 +8,7 @@
    - os que usam o Pi REAL ou o app instalado (`subjects-ui`, `session-switch`,
      `app-smoke`, `performance-smoke`, `smoke-x3`): são opt-in,
      cada um com o seu `npm run test:*`;
+   - `capture-auditoria-ui`: capturas manuais da auditoria de UI/UX;
    - `packaged-app-ui` (#51): monta o bundle .app numa pasta temporária (só
      macOS, ~300 MB clonados); roda com `npm run test:packaged`.
    `npm run hunts`: `hunt-*.mjs` (os fakes de motor moram fora desse prefixo). */
@@ -18,7 +19,7 @@ import {fileURLToPath} from 'node:url';
 const here=path.dirname(fileURLToPath(import.meta.url));
 
 const OWN_RUNNER=new Set(['claude-ui-smoke.mjs','claude-controls-ui.mjs','claude-lifecycle-ui.mjs','claude-host-recovery.mjs','claude-offline-queue-ui.mjs','sidechat-claude-recoverable-ui.mjs','mesa-claude-activity-ui.mjs','claude-executable-upgrade-ui.mjs','claude-version-range-ui.mjs']);
-const OPT_IN=new Set(['packaged-app-ui.mjs','subjects-ui.mjs','app-smoke.mjs','performance-smoke.mjs','smoke-x3.mjs','session-switch.mjs','run-ui.mjs','run-claude-ui.mjs']);
+const OPT_IN=new Set(['packaged-app-ui.mjs','subjects-ui.mjs','app-smoke.mjs','performance-smoke.mjs','smoke-x3.mjs','session-switch.mjs','run-ui.mjs','run-claude-ui.mjs','capture-auditoria-ui.mjs']);
 const NAMED=new Set(['study-backup-e2e.mjs','sidechat-draft-reload.mjs','sidechat-ui-races.mjs','pdf-rotation.mjs']);
 
 const uiPicks=f=>!f.startsWith('hunt-')&&(/(-ui|-ipc-smoke)\.mjs$/.test(f)||f==='ui-smoke.mjs'||NAMED.has(f));
