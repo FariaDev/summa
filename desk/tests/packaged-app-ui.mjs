@@ -43,9 +43,7 @@ function buildBundle(root){
  cloneApp(path.join(DESK,'node_modules','electron','dist','Electron.app'),app);
  const version=JSON.parse(fs.readFileSync(path.join(DESK,'package.json'),'utf8')).version||'';
  const {dest}=bundle.installBundle({desk:DESK,root:path.resolve(DESK,'..'),app,version});
- const scope=path.join(dest,'node_modules','@anthropic-ai');
- assert.ok(fs.existsSync(path.join(scope,'claude-agent-sdk','sdk.mjs')),'o SDK vai no bundle');
- assert.deepEqual(fs.readdirSync(scope).filter(name=>name.startsWith('claude-agent-sdk-')),[],'o binário do SDK fica fora do bundle: não há reserva');
+ assert.equal(fs.existsSync(path.join(dest,'node_modules','@anthropic-ai')),false,'o SDK do Claude (proprietário) não vai no bundle');
  const fixtures=path.join(dest,'tests','fixtures');
  fs.mkdirSync(fixtures,{recursive:true});
  for(const name of SDK_FIXTURES)fs.copyFileSync(path.join(DESK,'tests','fixtures',name),path.join(fixtures,name));

@@ -31,7 +31,7 @@ test('payload recusa dependência obrigatória ausente e nomes que escapam',()=>
  finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
-test('bundle usa Claude externo sem perder peers, codecs ou versões aninhadas',()=>{
+test('o bundle não leva o SDK do Claude (licença) e não perde codecs nem versões aninhadas',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-bundle-external-'));
  try{
   const source=path.join(root,'source'),nm=path.join(source,'node_modules'),dest=path.join(root,'payload');
@@ -53,16 +53,16 @@ test('bundle usa Claude externo sem perder peers, codecs ou versões aninhadas',
   const relativeOf=p=>p.relative.split(path.sep).join('/');
   assert.ok(runtimePackages(nm,['@anthropic-ai/claude-agent-sdk']).some(p=>relativeOf(p).endsWith(cli)),'a API geral mantém o CLI por padrão');
   const managed=stageBundlePayload(source,dest).map(p=>p.split(path.sep).join('/'));
-  assert.ok(!managed.some(p=>p.endsWith(cli)),'o manifesto do app omite o CLI');
+  assert.ok(!managed.some(p=>p.includes('claude-agent-sdk')),'o manifesto do app não leva o SDK do Claude nem o CLI dele: o pacote é proprietário');
   assert.ok(managed.includes('update-signing-key.pub')&&fs.existsSync(path.join(dest,'update-signing-key.pub')),'a chave pública do update assinado (#80) entra no payload: sem ela o app instalado recusa toda atualização');
   /* `pdf-render.html` faltava no pacote da candidata 1.1.0: o `ler_pdf` em imagem falhava só no app instalado. */
   assert.ok(managed.includes('pdf-render.html')&&fs.existsSync(path.join(dest,'pdf-render.html')),'a página do render de PDF entra no payload');
    assert.ok(managed.includes('src')&&fs.existsSync(path.join(dest,'src','locales','en.json')),'os catálogos de idioma (#41, #72) entram no payload dentro de src/: sem eles o app instalado não abre');
-  assert.equal(fs.existsSync(path.join(dest,'node_modules','@anthropic-ai/claude-agent-sdk/node_modules',cli)),false,'a cópia do pai não reintroduz o CLI aninhado');
+  assert.equal(fs.existsSync(path.join(dest,'node_modules','@anthropic-ai')),false,'nenhum pacote da Anthropic entra no payload');
   assert.equal(fs.existsSync(path.join(dest,'node_modules','@napi-rs','canvas')),false,'o canvas nativo do pdf.js não entra no payload');
   fs.rmSync(source,{recursive:true});
   const load=createRequire(path.join(dest,'entry.cjs'));
-  assert.deepEqual(load('@anthropic-ai/claude-agent-sdk'),['peer','optional']);
+  assert.throws(()=>load('@anthropic-ai/claude-agent-sdk'),/Cannot find module/,'o payload não resolve o SDK do Claude');
   assert.deepEqual(load('pdfjs-dist'),['codec','nested-v2']);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

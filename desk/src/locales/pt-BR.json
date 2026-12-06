@@ -36,7 +36,6 @@
   "about.by": "Feita por Lucas Faria",
   "about.close": "Fechar o Sobre",
   "about.copyright": "© 2026 Lucas Faria. Licença MIT.",
-  "about.credit.agentSdk": "ponte com o Claude Code (© Anthropic PBC, sob os termos legais da Anthropic)",
   "about.credit.chartjs": "gráficos das visualizações do tutor, embutido e offline (MIT, © 2014-2024 Chart.js Contributors)",
   "about.credit.dompurify": "limpeza do HTML das visualizações (Apache-2.0 ou MPL-2.0, © Cure53 e colaboradores)",
   "about.credit.electron": "janela do aplicativo (MIT, © Electron contributors, © 2013-2020 GitHub Inc.)",

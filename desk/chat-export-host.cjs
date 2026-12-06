@@ -67,7 +67,8 @@ function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,ap
    /* OpenCode (#57): o descritor já guarda as mensagens que o serviço viu. */
    if(kind==='claude'&&record.nativeEstablished){
     const dir=path.join(runtime,'claude-workspaces',record.id);
-    const native=await readNativeHistory({sessionId:record.nativeSessionId,dir,sdkLoader:testClaudeSdkLoader()||(()=>import('@anthropic-ai/claude-agent-sdk'))});
+    /* O SDK do Claude não vai mais no app instalado (licença): sem ele o histórico nativo não abre e a exportação leva só o que o descritor guardou. */
+    const native=await readNativeHistory({sessionId:record.nativeSessionId,dir,sdkLoader:testClaudeSdkLoader()||(()=>import('@anthropic-ai/claude-agent-sdk'))}).catch(()=>[]);
     /* O histórico nativo não tem a página marcada (#113): o descritor é o
        prefixo que sobrevive, e o merge não repete o que os dois já têm. */
     if(native.length)messages=mergePriorHistory(stored,history.normalizeClaudeMessages(native));

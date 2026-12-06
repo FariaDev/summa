@@ -15,12 +15,11 @@ export function visibleEngines() {
   return Array.isArray(S.visibleEngines) && S.visibleEngines.length ? S.visibleEngines : ['claude', 'opencode'];
 }
 
-/* Claude fora da vista: a linha some de Configurações e dos créditos. */
+/* Claude fora da vista: a linha some de Configurações. */
 export function applyEngineVisibility() {
   const showClaude = visibleEngines().includes('claude');
   const claudeSetting = document.querySelector('#cfg-claude')?.closest('label');
   if (claudeSetting) claudeSetting.hidden = !showClaude;
-  document.querySelector('[data-package="@anthropic-ai/claude-agent-sdk"]')?.toggleAttribute('hidden', !showClaude);
 }
 
 /* O motor visível que recebe a continuidade de uma sessão antiga (#87). */
