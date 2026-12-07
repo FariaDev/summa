@@ -248,6 +248,18 @@ await withArtifacts('tutor-states',async ctx=>{
  fs.writeFileSync(path.join(runtime,'resume.json'),JSON.stringify({calc:RECORD}));
  await page.evaluate(async data=>{const {setResumeRecord}=await import('./src/resume.mjs');setResumeRecord(data);},RECORD);
  await page.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='resume');
+ const blockedWrite=path.join(runtime,'resume.json.tmp');
+ fs.mkdirSync(blockedWrite);
+ await page.locator('#resume-forget').click();
+ const writeError=page.locator('#toast').filter({hasText:'resume.json.tmp'});
+ await writeError.waitFor({state:'visible'});
+ assert.deepEqual(JSON.parse(fs.readFileSync(path.join(runtime,'resume.json'),'utf8')).calc,RECORD,'a falha não apagou o registro no disco');
+ if(process.env.MESA_REVIEW_SHOTS){
+  await writeError.waitFor({state:'hidden'});
+  await shot(page.locator('#chat'),'esquecer-apos-erro.png');
+ }
+ assert.equal((await read(page)).state,'resume','se não gravou, Esquecer mantém o registro visível para tentar de novo');
+ fs.rmdirSync(blockedWrite);
  await page.locator('#resume-forget').click();
  await page.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='off',undefined,{timeout:10000});
  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(runtime,'resume.json'),'utf8'))),[],'Esquecer apaga o registro');
