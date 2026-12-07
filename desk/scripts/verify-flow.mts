@@ -236,6 +236,20 @@ function printReport(flow: VerifyFlow, base: string, shots: string[], logTail: s
   console.log(`desk.log (últimas ${LOG_LINES} linhas):\n${logTail || '(desk.log ausente)'}`);
 }
 
+/**
+ * Decisão final do fluxo, separada do Electron para o teste quebrar se o
+ * `if (errors.length)` desaparecer.
+ * @param {{failure?: unknown, closeFailure?: unknown, errors: string[]}} input
+ * @returns {{ok: boolean, message: string}}
+ * @example flowOutcome({errors: []}).ok // true
+ */
+export function flowOutcome({failure, closeFailure, errors}: {failure?: unknown; closeFailure?: unknown; errors: string[]}): {ok: boolean; message: string} {
+  if (failure) return {ok: false, message: `fluxo falhou: ${failure instanceof Error ? failure.message : String(failure)}`};
+  if (closeFailure) return {ok: false, message: `o app não fechou: ${closeFailure instanceof Error ? closeFailure.message : String(closeFailure)}`};
+  if (errors.length) return {ok: false, message: `log com erro (${errors.length} linha(s) em desk.log)`};
+  return {ok: true, message: ''};
+}
+
 async function execute(flow: VerifyFlow, base: string, harness: VerifyHarness): Promise<boolean> {
   const runtime = path.join(base, 'runtime');
   fs.mkdirSync(path.join(runtime, 'learning', 'Courses'), {recursive: true});
@@ -266,19 +280,13 @@ async function execute(flow: VerifyFlow, base: string, harness: VerifyHarness): 
   const log = readDeskLog(runtime);
   const logTail = tailLines(log, LOG_LINES);
   const errors = logErrors(log);
+  const outcome = flowOutcome({failure, closeFailure, errors});
   fs.writeFileSync(path.join(base, 'desk.log.txt'), log || logTail);
   if (shots.length) printReport(flow, base, shots, logTail, errors);
   else console.error(`fluxo: ${flow.name} — falhou; runtime: ${runtime}\ndesk.log (últimas ${LOG_LINES} linhas):\n${logTail || '(desk.log ausente)'}${errors.length ? `\nlog com erro (${errors.length} linha(s) em desk.log)` : ''}`);
-  if (failure) {
-    console.error(failure instanceof Error ? failure.stack || failure.message : String(failure));
-    return false;
-  }
-  if (closeFailure) {
-    console.error(`o app não fechou: ${closeFailure instanceof Error ? closeFailure.message : String(closeFailure)}`);
-    return false;
-  }
-  if (errors.length) {
-    console.error(`fluxo: ${flow.name} — log com erro (${errors.length} linha(s) em desk.log); veja ${path.join(base, 'desk.log.txt')}`);
+  if (!outcome.ok) {
+    console.error(`fluxo: ${flow.name} — ${outcome.message}; runtime: ${runtime}`);
+    if (failure instanceof Error && failure.stack) console.error(failure.stack);
     return false;
   }
   return true;

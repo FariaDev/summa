@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fakeReply} from './fake-opencode.mjs';
-import {FLOWS, flowNames, logErrors, parseVerifyArgs, resolveFlow, tailLines} from '../scripts/verify-flow.mts';
+import {FLOWS, flowNames, flowOutcome, logErrors, parseVerifyArgs, resolveFlow, tailLines} from '../scripts/verify-flow.mts';
 
 test('parse: fluxo, --list, --help e o -- do npm', () => {
   assert.deepEqual(parseVerifyArgs([]), {flow: '', list: false, help: false});
@@ -60,4 +60,13 @@ test('logErrors só reprova level error/fatal', () => {
   ].join('\n');
   assert.equal(logErrors(log).length, 2);
   assert.equal(logErrors('{"level":"info","msg":"erro no texto"}').length, 0);
+});
+
+test('flowOutcome: log limpo é sucesso; {"level":"error"} é falha', () => {
+  assert.deepEqual(flowOutcome({errors: []}), {ok: true, message: ''});
+  const failed = flowOutcome({errors: ['{"level":"error","msg":"quebrou"}']});
+  assert.equal(failed.ok, false);
+  assert.match(failed.message, /log com erro/);
+  assert.equal(flowOutcome({errors: [], failure: new Error('fluxo')}).ok, false);
+  assert.equal(flowOutcome({errors: [], closeFailure: new Error('fechou')}).ok, false);
 });

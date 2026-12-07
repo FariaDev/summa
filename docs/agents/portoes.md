@@ -40,10 +40,11 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   | Revisão, caderno e estatísticas | `npm run ui -- review,study-,improvements,dialog-standard` e `npm run hunts -- review,study` |
   | Layout, janela e primeira execução | `npm run ui -- layout,responsive,splitter,topbar,first-run,qol,ui-smoke` e `npm run hunts -- shell,nav` |
 
-- **Evidência visual:** PR que mexe em `desk/src/**/*.mjs`, `desk/**/*.css` ou
-  `desk/index.html` precisa da seção `## Evidência` no corpo, com pelo menos duas
-  imagens marcadas antes/depois. O job `Evidência visual` roda em `pull_request`
-  (e de novo quando o corpo é editado); sem a seção, a PR falha com o formato.
+- **Evidência visual:** conta como tela todo arquivo alcançado pelo grafo de
+  `desk/renderer.mjs` e dos HTML do app (mais CSS, locales e
+  `generated/*.core.js` alcançados), menos `study-data/**`,
+  `extensions/summa-mcp/**` e a allowlist explícita de lógica pura; critério e
+  testes em [`desk/scripts/visual-evidence.mts`](../../desk/scripts/visual-evidence.mts).
 - **Evidência de fluxo:** `npm run verify:flow -- <fluxo>` (em `desk/`) abre o
   app real com `LEARNING_DESK_RUNTIME` temporário e o OpenCode falso, roda o
   fluxo nomeado, tira capturas no claro e no escuro em 900×650 e imprime os
