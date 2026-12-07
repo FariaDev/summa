@@ -99,19 +99,20 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect(chipEnviado).toHaveText('p. 6 · passo 1');
  await expect.poll(()=>chipEnviado.locator('img:first-child').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
  await shot(page,'05-resposta');
- /* Troca de modelo e esforço pela própria conversa (#521). */
- await modelo.selectOption({label:'GPT 5.5'});
- await expect.poll(()=>modelo.inputValue()).toBe('["opencode","gpt-5.5"]');
- await expect(esforco).toHaveValue('default','trocar o modelo zera o esforço');
- await esforco.selectOption({label:'Alto'});
- await expect.poll(()=>esforco.inputValue()).toBe('high');
+ /* Troca de modelo e esforço pela própria conversa (#521). O descritor é a
+    fonte da confirmação: o select mantém a escolha na tela enquanto o host
+    responde. */
  const id=createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex');
  const vinculoFile=path.join(runtime,'livros',id,'tutor.json');
  const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
  const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
  const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
+ await modelo.selectOption({label:'GPT 5.5'});
+ await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
+ await expect(esforco).toHaveValue('default','trocar o modelo zera o esforço');
+ await esforco.selectOption({label:'Alto'});
+ await expect.poll(()=>record().effort).toBe('high');
  assert.equal(record().model,'opencode/gpt-5.5');
- assert.equal(record().effort,'high');
  await shot(page,'06-modelo-trocado');
  /* Sem o recorte, o prompt não leva trecho. */
  await perguntar.click();

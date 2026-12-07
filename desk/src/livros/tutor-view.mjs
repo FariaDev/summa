@@ -170,7 +170,10 @@ export function montarTutorLivro(layout,id,titulo,signal){
     seletor e a frase fica no aviso discreto do painel. */
  async function aplicarSelecao(troca){
   if(escolhendo||ocupado||enviando||incerto||renovando)return;
-  escolhendo=true;mostrarErro('');atualizar();
+  escolhendo=true;mostrarErro('');
+  /* A escolha fica no seletor enquanto o host confirma; repintar aqui a
+     devolveria ao modelo antigo no meio da troca. */
+  seletorModelo.disabled=true;seletorEsforco.disabled=true;
   try{
    const estado=await window.desk.livrosTutorSelecao(id,troca);
    if(estado&&!signal.aborted)mostrar(estado);

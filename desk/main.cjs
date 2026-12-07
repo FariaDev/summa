@@ -364,8 +364,7 @@ const quizSecaoLivro=require('./src/livros/secao-quiz.cjs').registrarQuizSecao(d
 const provaCapituloLivro=require('./src/livros/prova-capitulo.cjs').registrarProvaCapitulo(depsAtividadeLivro);
 const exerciciosLivro=registrarExercicios(depsAtividadeLivro);
 const tutorLivro=require('./src/livros/tutor-host.cjs').registrarTutorLivro({
- runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),
- openCodeDefault,
+ runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),openCodeDefault,
  emit:(id,state)=>{if(win&&!win.isDestroyed())win.webContents.send('livros-tutor-evento',{id,state});},
  connect:({id,descriptor,engine,onEvent})=>{
   const {createClaudeSideEngine,createOpenCodeSideEngine}=require('./sidechat-engine.cjs');
