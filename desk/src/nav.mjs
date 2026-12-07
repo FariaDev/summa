@@ -28,6 +28,9 @@ import {wholeNat} from './bend-nat.mjs';
 const MAX_BACK=20;
 const stacks=new Map();
 
+/** @type {{library: {path: string, name: string}[], panels: import('./pdf/pdf.mjs').PdfPanel[], bookmarks: {name: string, path: string, page: number}[]}} */
+const navigationState=S;
+
 function stackOf(panel){
  let stack=stacks.get(panel);
  if(!stack){stack=[];stacks.set(panel,stack);}
@@ -46,7 +49,7 @@ function updateBack(panel){
 }
 
 function entryFor(name,path){
- const library=S.library||[];
+ const library=navigationState.library||[];
  if(path){const byPath=library.find(p=>String(p.path||'')===String(path));if(byPath)return byPath;}
  return library.find(p=>String(p.name||'')===String(name||''))||null;
 }
@@ -55,7 +58,7 @@ function entryFor(name,path){
 export function openRef(name,page,path){
  const hit=entryFor(name,path);
  if(!hit){toast(message('pdf.nav.missing',{name:name||path}));return false;}
- const panels=/** @type {import('./pdf/pdf.mjs').PdfPanel[]} */ (S.panels);
+ const panels=navigationState.panels;
  const panel=panels.find(p=>p.path===hit.path)||panels[0];
  if(!panel){toast(message('pdf.nav.noReader'));return false;}
  if(panel.minimized)panel.toggleMinimized(false);
@@ -101,7 +104,7 @@ export function clearNavStacks(){
    seu). */
 function panelOfNode(node){
  const el=node?.closest?.('.pdf-panel');
- return (S.panels||[]).find(p=>p.el===el)||null;
+ return (navigationState.panels||[]).find(p=>p.el===el)||null;
 }
 
 function navButtonOf(panel){return panel?.el?.querySelector?.('.pdf-more-pop button.nav')||null;}
@@ -144,9 +147,11 @@ async function outlineOf(panel){
 async function refreshPopover(panel){
  const pop=popoverOf(panel);
  if(!pop)return;
- const open=!pop.hidden;
+ const path=panel.path;
  const entries=await outlineOf(panel);
- const node=build(pdfnavCore.navPopover(open,bendBooks(S.bookmarks),bendOutline(entries),String(panel.path||'')),navHandlers);
+ if(!pop.isConnected||panel.path!==path)return;
+ const open=!pop.hidden;
+ const node=build(pdfnavCore.navPopover(open,bendBooks(navigationState.bookmarks),bendOutline(entries),String(path||'')),navHandlers);
  applyIcons(node,icon);
  pop.replaceWith(node);
  navButtonOf(panel)?.setAttribute('aria-expanded',String(open));
@@ -168,11 +173,8 @@ export async function toggleNav(panel){
  const pop=popoverOf(panel);
  if(!pop)return;
  pop.hidden=!pop.hidden;
- if(pop.hidden){
-  navButtonOf(panel)?.setAttribute('aria-expanded','false');
-  return;
- }
- await refreshPopover(panel);
+ navButtonOf(panel)?.setAttribute('aria-expanded',String(!pop.hidden));
+ if(!pop.hidden)await refreshPopover(panel);
 }
 
 function closePopovers(){
@@ -188,7 +190,7 @@ function closePopovers(){
 
 function baseName(path){return String(path||'').split(/[/\\]/).pop()||'';}
 function suggestedName(panel){
- const entry=(S.library||[]).find(p=>String(p.path||'')===String(panel?.path||''));
+ const entry=(navigationState.library||[]).find(p=>String(p.path||'')===String(panel?.path||''));
  const label=String(entry?.name||baseName(panel?.path)||'').replace(/\.pdf$/i,'').trim();
  return label||'Favorito';
 }
@@ -208,7 +210,7 @@ function openBookmarkDialog(panel){
 async function saveBookmark(payload){
  try{
   const saved=await window.desk.bookmarksSave({...payload,courseId:S.currentCourseId});
-  S.bookmarks=Array.isArray(saved)?saved:[];
+  navigationState.bookmarks=Array.isArray(saved)?saved:[];
   for(const panel of S.panels||[])await refreshPopover(panel);
   if(payload.mode==='add')toast(message('toast.favoriteSaved'));
  }catch(err){toast(err.message);}
@@ -232,7 +234,7 @@ const navHandlers={
     arquivo). */
  RemoveBookmark:event=>{
   const button=event.currentTarget;
-  const item=(S.bookmarks||[])[Number(button.dataset.id)];
+  const item=(navigationState.bookmarks||[])[Number(button.dataset.id)];
   if(item)saveBookmark({mode:'remove',item});
  },
  OpenOutline:event=>{const button=event.currentTarget;const panel=panelOfNode(button);closePopovers();if(panel)openRef('',Number(button.dataset.page)||1,panel.path||'');}
