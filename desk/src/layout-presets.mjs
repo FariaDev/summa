@@ -65,7 +65,23 @@ const clampNat = (value, lo, hi) => Number(layoutCore.clamp(roundNat(value), rou
 const splitNat = (value) => roundNat(Math.max(Number(layoutCore.minSplit()) / 1000, Math.min(Number(layoutCore.maxSplit()) / 1000, Number(value))) * 1000);
 const clampSplit = (value) => Number(layoutCore.clamp(splitNat(value), 200, 800)) / 1000;
 
+/** @typedef {{
+ * save?: () => void,
+ * panelCount?: () => number,
+ * calculatorEnabled?: () => boolean,
+ * referenceFacts?: () => {two: boolean, tabIsForm: boolean, open: boolean},
+ * readChatWidth: () => number, readCalcHeight: () => number, readPdfSplit: () => number,
+ * readChatCollapsed: () => boolean, readCalculatorCollapsed: () => boolean,
+ * readReferenceVisible: () => boolean, readMinimized?: () => boolean[],
+ * setChatWidth: (px: number) => void, setCalcHeight: (px: number) => void,
+ * setPdfSplit: (fraction: number) => void, setChatCollapsed: (on: boolean) => void,
+ * setCalculatorCollapsed: (on: boolean) => void,
+ * showReference?: () => void, hideReference?: () => void,
+ * setMinimized?: (index: number, on: boolean) => void
+ * }} LayoutSurface */
+/** @type {LayoutSurface | null} */
 let surface = null;
+/** @type {ReturnType<typeof buildLayoutPresetsUI> | null} */
 let ui = null;
 
 /* ---------- política (mesma forma do `desk/layout-presets.cjs`) ---------- */
@@ -173,6 +189,10 @@ export function summaryOf(layout) {
 
 /* ---------- superfície ---------- */
 
+/** Guarda os acessores de layout instalados pelo renderer.
+ * @param {LayoutSurface | null} next
+ * @example registerLayoutSurface(null)
+ */
 export function registerLayoutSurface(next) {
   surface = next && typeof next === 'object' ? next : null;
   return surface;
@@ -186,6 +206,7 @@ export function hasLayoutSurface() {
 
 export function captureLayout() {
   if (!surface) return null;
+  const minimized = surface.readMinimized?.();
   return normalizeLayout({
     chatWidth: surface.readChatWidth(),
     calcHeight: surface.readCalcHeight(),
@@ -193,7 +214,7 @@ export function captureLayout() {
     chatCollapsed: surface.readChatCollapsed(),
     calculatorCollapsed: surface.readCalculatorCollapsed(),
     referenceVisible: surface.readReferenceVisible(),
-    minimized: Array.isArray(surface.readMinimized?.()) ? surface.readMinimized() : [],
+    minimized: Array.isArray(minimized) ? minimized : [],
   });
 }
 
@@ -201,27 +222,30 @@ export function captureLayout() {
    por matéria, persistida pelo apoio em `mesa.support`). */
 export function captureViewLayout() {
   if (!surface) return null;
+  const minimized = surface.readMinimized?.();
   return {
     chatWidth: clampNat(finite(surface.readChatWidth()) ?? 390, 300, 700),
     calcHeight: clampNat(finite(surface.readCalcHeight()) ?? 220, 72, 900),
     pdfSplit: clampSplit(finite(surface.readPdfSplit()) ?? 0.5),
     chatCollapsed: surface.readChatCollapsed() === true,
     calculatorCollapsed: surface.readCalculatorCollapsed() === true,
-    minimized: (Array.isArray(surface.readMinimized?.()) ? surface.readMinimized() : []).slice(0, MAX_MINIMIZED).map((flag) => flag === true),
+    minimized: (Array.isArray(minimized) ? minimized : []).slice(0, MAX_MINIMIZED).map((flag) => flag === true),
   };
 }
 
 /* ---------- aplicação ---------- */
 
-function applyReference(visible) {
-  const facts = surface.referenceFacts?.() || {};
-  const action = String(layoutCore.referenceAction(facts.two === true, facts.tabIsForm === true, facts.open === true, !!visible));
+/** @param {LayoutSurface} surface @param {boolean} visible */
+function applyReference(surface, visible) {
+  const facts = surface.referenceFacts?.();
+  const action = String(layoutCore.referenceAction(facts?.two === true, facts?.tabIsForm === true, facts?.open === true, visible));
   if (action === 'show') surface.showReference?.();
   else if (action === 'hide') surface.hideReference?.();
   return action;
 }
 
-function applyMinimized(flags) {
+/** @param {LayoutSurface} surface @param {boolean[]} flags */
+function applyMinimized(surface, flags) {
   const count = Math.max(0, Number(surface.panelCount?.()) || 0);
   for (let i = 0; i < Math.min(flags.length, count, MAX_MINIMIZED); i++) surface.setMinimized?.(i, flags[i] === true);
 }
@@ -237,8 +261,8 @@ export function applyLayout(raw) {
   }
   surface.setPdfSplit(layout.pdfSplit);
   surface.setChatCollapsed(layout.chatCollapsed);
-  applyReference(layout.referenceVisible);
-  applyMinimized(layout.minimized);
+  applyReference(surface, layout.referenceVisible);
+  applyMinimized(surface, layout.minimized);
   surface.save?.();
   return layout;
 }
@@ -272,11 +296,11 @@ export function applyViewLayout(raw) {
     touched = true;
   }
   if (typeof raw.referenceVisible === 'boolean') {
-    applyReference(raw.referenceVisible);
+    applyReference(surface, raw.referenceVisible);
     touched = true;
   }
   if (Array.isArray(raw.minimized) && raw.minimized.every((flag) => typeof flag === 'boolean')) {
-    applyMinimized(raw.minimized);
+    applyMinimized(surface, raw.minimized);
     touched = true;
   }
   if (touched) surface.save?.();
@@ -334,14 +358,21 @@ function buildDialog(doc) {
   return {dialog, select, summary, name, status, apply, save, rename, remove, close, title, selectLabel, nameLabel};
 }
 
+/** Monta o diálogo de layouts pessoais uma vez.
+ * @param {Parameters<typeof buildLayoutPresetsUI>[0]} [options]
+ * @example initLayoutPresetsUI()
+ */
+export function initLayoutPresetsUI(options) {
+  return ui ??= buildLayoutPresetsUI(options);
+}
+
 /** @param {{api?: any, onApplied?: any, document?: any}} [options] */
-export function initLayoutPresetsUI({api, onApplied, document: docArg} = {}) {
-  if (ui) return ui;
+function buildLayoutPresetsUI({api, onApplied, document: docArg} = {}) {
   const deps = {...defaultApi(), ...(api || {})};
   const doc = docArg || deps.document || globalThis.document;
   if (!doc) throw Error('layout-presets: documento indisponível');
   const refs = buildDialog(doc);
-  let store = {version: 1, presets: []};
+  let store = normalizeStore(null);
   let ready = false;
 
   /* Entrada nas Configurações: o módulo cria o botão se o host não tiver
@@ -370,7 +401,7 @@ export function initLayoutPresetsUI({api, onApplied, document: docArg} = {}) {
     refs.status.textContent = String(text || '');
   }
 
-  function render() {
+  function render(syncName = false) {
     const current = refs.select.value;
     refs.select.replaceChildren();
     const built = builtinPresets();
@@ -395,7 +426,7 @@ export function initLayoutPresetsUI({api, onApplied, document: docArg} = {}) {
     refs.save.disabled = !hasLayoutSurface();
     refs.rename.disabled = !personal;
     refs.remove.disabled = !personal;
-    if (preset && !personal) refs.name.value = preset.name;
+    if (preset && (syncName || !personal)) refs.name.value = preset.name;
   }
 
   async function reload() {
@@ -433,7 +464,7 @@ export function initLayoutPresetsUI({api, onApplied, document: docArg} = {}) {
     if (refs.dialog.open) refs.dialog.close();
   }
 
-  refs.select.addEventListener('change', render);
+  refs.select.addEventListener('change', () => render(true));
   refs.close.addEventListener('click', close);
   refs.dialog.addEventListener('click', (event) => {
     if (event.target === refs.dialog) close();
@@ -534,7 +565,6 @@ export function initLayoutPresetsUI({api, onApplied, document: docArg} = {}) {
     },
     dialog: refs.dialog,
   };
-  ui = api_refs;
   if (globalThis.window) globalThis.window.mesaLayoutPresets = {...api_refs, surface: () => surface, summaryOf, normalizeLayout, normalizeStore, builtinPresets};
   return api_refs;
 }

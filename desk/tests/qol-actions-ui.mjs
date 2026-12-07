@@ -380,11 +380,16 @@ try {
     await page.locator('#layout-preset-name').fill('Revisão QoL');
     await page.locator('#layout-preset-save').click();
     await page.waitForFunction(() => [...document.querySelectorAll('#layout-preset-select option')].some((option) => option.textContent.includes('Revisão QoL')));
+    await page.selectOption('#layout-preset-select', 'mesa-leitura');
     await page.evaluate(() => {
       const select = document.querySelector('#layout-preset-select');
       select.value = [...select.options].find((option) => option.textContent.includes('Revisão QoL')).value;
       select.dispatchEvent(new Event('change'));
     });
+    const presetShots = screenshotDirectory('layout-preset-nome');
+    await reviewShot(page.locator('#layout-presets-dialog'), presetShots, 'layout-pessoal-selecionado.png');
+    assert.equal(await page.locator('#layout-preset-name').inputValue(), 'Revisão QoL',
+      'ao selecionar um layout pessoal, o nome não fica no layout anterior');
     await page.locator('#layout-preset-name').fill('Revisão 2');
     await page.locator('#layout-preset-rename').click();
     await page.waitForFunction(() => [...document.querySelectorAll('#layout-preset-select option')].some((option) => option.textContent.includes('Revisão 2')));
