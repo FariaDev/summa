@@ -5,6 +5,7 @@ const {createReadStream}=require('node:fs');
 const {createHash}=require('node:crypto');
 const path=require('node:path');
 const {criarLeituraHost,resumoLeitura}=require('./src/livros/leitura-host.cjs');
+const {criarMarcasHost}=require('./src/livros/marcas-host.mts');
 const {indiceCorrigido}=require('./src/livros/blocos-ajustes.mjs');
 const {readItems}=require('./review.cjs');
 const {idDoArxiv,baixarArxiv,tituloArxiv}=require('./src/livros/arxiv.cjs');
@@ -57,7 +58,7 @@ async function publicar(pasta,{temporaria,id,indice,capa}) {
  */
 function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  const pasta=path.join(runtime,'livros');
- const leitor=criarLeituraHost(pasta,indexar);
+ const leitor=criarLeituraHost(pasta,indexar),marcas=criarMarcasHost(leitor);
  let ocupado=false;
  /** @type {{temporaria:string,id:string,indice:any,capa:Buffer}|null} */
  let pendente=null;
@@ -159,5 +160,7 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  handle('livros-abrir',(_sender,id)=>leitor.abrir(id));
  handle('livros-salvar-leitura',(_sender,id,leitura)=>leitor.salvar(id,leitura));
  handle('livros-corrigir-blocos',(_sender,id,operacoes)=>leitor.corrigir(id,operacoes));
+ handle('livros-marcas',(_sender,id)=>marcas.listar(id));
+ handle('livros-marcar',(_sender,id,op)=>marcas.marcar(id,op));
 }
 module.exports={registerLivrosHost};
