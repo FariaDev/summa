@@ -188,7 +188,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     preenchimento.style.width=100*Math.max(0,Math.min(1,(vistos-s.inicio)/s.total))+'%';
     segmento.append(preenchimento);return segmento;
    }));
-   c.revelar.disabled=quiz.aberto()||prova.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pronto());
+   c.revelar.disabled=quiz.aberto()||prova.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pendente());
    c.perguntar.disabled=!passo||indice.paginasRespostas.includes(pagina);
    c.guardar.disabled=!passo||!textoDoPasso(pagina,passo);
   }
@@ -231,7 +231,8 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     c.vista.replaceChildren(nova.folha);c.vista.scrollTop=0;
     nova.alinharResolvedores();
     const secao=secoes[atual()];
-    quiz.entrar(secao.total?secao.pagina:0,nome(secao));
+    /* A seção sintética de abertura (sem título) é capa: não gera quiz. */
+    quiz.entrar(secao.total&&secao.titulo?secao.pagina:0,nome(secao));
     pintar();nova.pintar(passo,passo>0&&ativa);
     if(guardar)salvar();
    }catch{if(!signal.aborted&&vez===geracao)erro();}
@@ -247,7 +248,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    const proxima=passo===totais[pagina],fim=(secoes[atual()+1]?.pagina??indice.paginas+1)-1;
    const limite={$:'Ponto',pagina:fim,passo:totais[fim]};
    const destino={$:'Ponto',pagina:proxima?pagina+1:pagina,passo:proxima?1:Math.min(alvo,totais[pagina])};
-   const permitido=core.revelarNaSecao(quiz.pronto(),limite,destino);
+   const permitido=core.revelarNaSecao(quiz.pendente(),limite,destino);
    if(permitido.pagina!==destino.pagina){quiz.abrir();return;}
    if(proxima){
     if(pagina===fim)quiz.dispensar();

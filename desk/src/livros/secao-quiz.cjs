@@ -2,7 +2,8 @@
 'use strict';
 const fs=require('node:fs');
 const path=require('node:path');
-const {atomicWrite,readJson}=require('../../json-file.cjs');
+const {atomicWrite}=require('../../json-file.cjs');
+const {redactErrorDetail}=require('../agents/opencode-delivery.cjs');
 const {collectDraftResponse}=require('../../review-draft.cjs');
 const review=require('../../review.cjs');
 const {normalizeQuiz,normalizeQuizAnswer}=require('../cards/input.mjs');
@@ -32,9 +33,20 @@ function trechoSecao(indice,inicio){
  return textos.length?{titulo:secoes.at(-1)?.titulo||indice.titulo,texto:textos.join('\n'),fim}:null;
 }
 
-/** Primeira linha do erro do motor, sem quebra nem tamanho de log. @param {unknown} mensagem */
+/**
+ * Primeira linha do erro do motor, sem caminho pessoal, segredo nem tamanho de
+ * log. O `redactErrorDetail` já cobre chave/credencial; os caminhos absolutos
+ * saem antes de a frase chegar à tela (#519).
+ * @param {unknown} mensagem
+ * @returns {string}
+ * @example motivoCurto("EACCES: mkdtemp '/Users/x/q'") // "EACCES: mkdtemp [caminho]"
+ */
 function motivoCurto(mensagem){
- return String(mensagem||'').split('\n')[0].trim().slice(0,160);
+ const texto=redactErrorDetail(mensagem)
+  .replace(/(['"])(?:[A-Za-z]:[\\/]|\/)[^'"]*\1/g,'[caminho]')
+  .replace(/(?:[A-Za-z]:[\\/]|\/)[^\s'",;:]+(?:[\\/][^\s'",;:]*)*/g,'[caminho]')
+  .replace(/\bsk-[A-Za-z0-9_-]{6,}\b/g,'[segredo]');
+ return texto.split('\n')[0].trim().slice(0,160);
 }
 
 function parseQuiz(text){
@@ -59,14 +71,26 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
  const arquivo=id=>path.join(runtime,'livros',id,'quiz-secoes.json');
  const chave=(id,pagina,idioma)=>[id,pagina,idioma].join(':');
  async function gerar(contexto,idioma){
-  const cwd=fs.mkdtempSync(path.join(runtime,'.livros-quiz-'));
+  let cwd='';
   try{
+   cwd=fs.mkdtempSync(path.join(runtime,'.livros-quiz-'));
    const bridge=worker({cwd,systemPrompt:prompt[idioma]||prompt.en});
    const card=await collectDraftResponse({bridge,context:{section:contexto.titulo,text:contexto.texto},
     signal:controller.signal,parse:parseQuiz});
    return {card};
-  }catch(error){log('livros-quiz',error.message);return {erro:error.message};}
-  finally{fs.rmSync(cwd,{recursive:true,force:true});}
+  }catch(error){
+   const motivo=motivoCurto(error?.message||error);
+   log('livros-quiz',motivo);
+   return {erro:motivo};
+  }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
+ }
+ /* O estado de quizzes concluídos é lido estrito: arquivo corrompido vira uma
+    falha visível, não um quiz refeito por cima do estado perdido (#519). */
+ function concluidas(id){
+  const file=arquivo(id);
+  if(!fs.existsSync(file))return {};
+  try{return JSON.parse(fs.readFileSync(file,'utf8'))||{};}
+  catch{throw Error('livros: quiz-secoes.json inválido');}
  }
  function handle(canal,operacao){
   ipcMain.handle(canal,async(e,id,pagina,opcao)=>{
@@ -77,12 +101,13 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   });
  }
  handle('livros-quiz-abrir',async(id,pagina,indice)=>{
-  if(readJson(arquivo(id))?.[pagina])return null;
+  if(concluidas(id)[pagina])return null;
   const contexto=trechoSecao(indice,pagina);
   /* Sem trecho numa seção, a tela diz por quê (#519): seção curta ou o motor
      sem resposta, no mesmo formato `{falha:{tipo,detalhe}}` da prova do
      capítulo. Página que não abre seção continua sem quiz (`null`). */
-  if(!contexto)return indice.secoes.some(secao=>secao.pagina===pagina)?{falha:{tipo:'curto'}}:null;
+  if(!contexto)return indice.secoes.some(secao=>secao.pagina===pagina)&&!indice.paginasRespostas.includes(pagina)?
+   {falha:{tipo:'curto'}}:null;
   const idioma=language(),key=chave(id,pagina,idioma);
   if(!perguntas.has(key))perguntas.set(key,gerar(contexto,idioma));
   const pedido=perguntas.get(key);
@@ -94,9 +119,9 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
  });
  handle('livros-quiz-concluir',async(id,pagina,indice,opcao)=>{
   const key=chave(id,pagina,language()),resultado=await perguntas.get(key),card=resultado?.card;
-  const concluidas=readJson(arquivo(id))||{};
+  const feitas=concluidas(id);
   const contexto=trechoSecao(indice,pagina);
-  if(!card||!contexto||concluidas[pagina])return null;
+  if(!card||!contexto||feitas[pagina])return null;
   const pula=opcao===null;
   const selected=normalizeQuizAnswer(card,{selected:[opcao],dontKnow:pula}).selected;
   const escolha=card.options[selected[0]-1],certa=card.options.find(op=>op.value===card.correctValues[0]);
@@ -114,7 +139,7 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
     notebookFull=true;
    }
   }
-  atomicWrite(arquivo(id),JSON.stringify({...concluidas,[pagina]:true})+'\n');
+  atomicWrite(arquivo(id),JSON.stringify({...feitas,[pagina]:true})+'\n');
   perguntas.delete(key);
   return {correct:correta,answer:quizCore.revealAllowed(respondido)?certa.label:'',review:reviewPayload(),notebookFull};
  });

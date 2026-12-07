@@ -77,15 +77,19 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
  const arquivo=id=>path.join(runtime,'livros',id,'provas-capitulos.json');
  const chave=(id,capitulo,idioma)=>[id,capitulo,idioma].join(':');
  async function gerar(pedido,idioma){
-  const cwd=fs.mkdtempSync(path.join(runtime,'.livros-prova-'));
+  let cwd='';
   try{
+   cwd=fs.mkdtempSync(path.join(runtime,'.livros-prova-'));
    const sistema=(pedido.kind==='capitulo'?prompt:secaoPrompt)[idioma]||(pedido.kind==='capitulo'?prompt:secaoPrompt).en;
    const bridge=worker({cwd,systemPrompt:sistema});
    const card=await collectDraftResponse({bridge,context:{section:pedido.titulo,text:pedido.texto},
     signal:controller.signal,parse:parseQuiz});
    return {card};
-  }catch(error){log('livros-prova',error.message);return {erro:error.message};}
-  finally{fs.rmSync(cwd,{recursive:true,force:true});}
+  }catch(error){
+   const motivo=motivoCurto(error?.message||error);
+   log('livros-prova',motivo);
+   return {erro:motivo};
+  }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
  /* Sem pergunta nenhuma, a tela diz por quê (#519): capítulo sem texto, ou o
     motor que não respondeu (a primeira mensagem de erro, sem caminho). */

@@ -32,6 +32,13 @@ test('portão limita a revelação ao último passo somente enquanto a pergunta 
  assert.deepEqual(core.revelarNaSecao(false,fim,alvo),alvo);
 });
 
+test('a pergunta pendente cobre gerando, pronta e falha',()=>{
+ assert.equal(core.quizPendente(true,false,false),true,'gerando segura a fronteira');
+ assert.equal(core.quizPendente(false,true,false),true,'pergunta pronta segura a fronteira');
+ assert.equal(core.quizPendente(false,false,true),true,'falha segura a fronteira');
+ assert.equal(core.quizPendente(false,false,false),false,'sem quiz, o leitor segue');
+});
+
 test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do livro',async t=>{
  const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-quiz-')),id='b'.repeat(64),dir=path.join(runtime,'livros',id);
  t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
@@ -174,4 +181,24 @@ test('quiz rejeita questão ou opção que não caberia no Caderno e tenta de no
  }
  assert.deepEqual(await open(),{question,options:[label,quiz.options[1].label]});
  assert.deepEqual(read(),[]);
+});
+
+test('o motivo do motor não leva caminho pessoal nem segredo para a tela',async t=>{
+ class Leak extends FakeQuizWorker{
+  async request(){throw Error("EACCES: permission denied, mkdtemp '/Users/x/.livros-quiz-abc' api_key=abc123");}
+ }
+ const {open}=await singleSection(t,()=>new Leak());
+ const {falha}=await open();
+ assert.equal(falha.tipo,'motor');
+ assert.match(falha.detalhe,/EACCES/);
+ assert.doesNotMatch(falha.detalhe,/\/Users|abc123/);
+ assert.match(falha.detalhe,/\[caminho\]/);
+ assert.match(falha.detalhe,/api_key=\*\*\*/);
+ assert.equal(quizHost.motivoCurto("EACCES: mkdtemp '/Users/x/q'"),'EACCES: mkdtemp [caminho]');
+});
+
+test('arquivo de quizzes corrompido vira falha, não um quiz novo',async t=>{
+ const {open,runtime}=await singleSection(t,()=>new FakeQuizWorker());
+ await fs.writeFile(path.join(runtime,'livros','a'.repeat(64),'quiz-secoes.json'),'{');
+ await assert.rejects(()=>open(),/quiz-secoes\.json inválido/);
 });

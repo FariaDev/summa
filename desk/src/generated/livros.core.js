@@ -100,6 +100,10 @@ function $revelarNaSecao(_pendente_0, _fim_0, _alvo_0) {
     return _alvo_0;
   }
 }
+function $quizPendente(_gerando_0, _pronta_0, _falhou_0) {
+  const _x_0 = _pronta_0 || _falhou_0;
+  return _gerando_0 || _x_0;
+}
 function $revisaSecao(_resultado_0) {
   if (_resultado_0.$ === "Secao.Acerto") {
     return false;
@@ -141,6 +145,7 @@ var livros_default = {
   pontoDoChip: run_lib((a0) => run_loop($pontoDoChip(a0)), 1),
   portaoDaSecao: run_lib((a0, a1, a2) => run_loop($portaoDaSecao(a0, a1, a2)), 3),
   revelarNaSecao: run_lib((a0, a1, a2) => run_loop($revelarNaSecao(a0, a1, a2)), 3),
+  quizPendente: run_lib((a0, a1, a2) => run_loop($quizPendente(a0, a1, a2)), 3),
   revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1)
 };
 export {

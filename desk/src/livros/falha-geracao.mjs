@@ -15,8 +15,15 @@ import {t,text} from '../ui-text.mjs';
  */
 export function textoDaFalha(falha,chaves){
  if(falha?.tipo==='curto')return t(chaves.curto);
+ if(falha?.tipo==='arquivo')return t('livros.geracao.arquivo');
  /* O erro pode vir marcado do catálogo (`message(...)`): `text` traduz sem
     trocar a frase do motor; texto simples (ex.: "fetch failed") passa igual. */
- if(falha?.detalhe)return t('livros.geracao.motor',{motivo:text(falha.detalhe)});
+ if(falha?.detalhe){
+  const motivo=text(falha.detalhe);
+  /* A frase de rede do chat fala em "sua mensagem", que não existe numa
+     geração de pergunta; o livro tem a sua própria (#519). */
+  if(motivo===t('opencode.event.network'))return t('livros.geracao.semConexao');
+  return t('livros.geracao.motor',{motivo});
+ }
  return t(chaves.falhou);
 }
