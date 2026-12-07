@@ -216,6 +216,16 @@ await withArtifacts('guide',async ctx=>{
  await page.waitForSelector('#help-dialog[open]');
  assert.equal(await page.locator('#guide-search').inputValue(),'');
  assert.deepEqual(await nav(page),ORDER);
+
+ await resize(ctx,page,900,650);
+ const scroll=page.locator('#guide-scroll');
+ await scroll.hover();
+ await page.mouse.wheel(0,1200);
+ await page.waitForFunction(()=>document.querySelector('#guide-scroll').scrollTop>0);
+ await page.locator('#guide-search').fill('tutor');
+ await reviewShot(page,out,'guia-busca-depois-de-rolar.png');
+ assert.equal(await scroll.evaluate(el=>el.scrollTop),0,'uma nova busca começa no topo, mesmo após rolar a seção');
+
  await page.keyboard.press('Escape');
  assert.deepEqual(errors,[]);
 });
