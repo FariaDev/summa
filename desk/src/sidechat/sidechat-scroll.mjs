@@ -18,9 +18,8 @@ const SCROLL_KEYS = new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Pag
  */
 export function createSidechatScroll(element) {
   let following = true;
+  /** @type {number|null} */
   let ownTop = null;
-  let resize = null;
-  let mutations = null;
   let frame = 0;
   let pointerHeld = false;
   const gesture = createGestureWindow();
@@ -53,7 +52,8 @@ export function createSidechatScroll(element) {
     });
   };
   const watch = () => {
-    if (resize) return;
+    const resize = new ResizeObserver(followFrame);
+    resize.observe(element);
     const observed = new WeakSet();
     const observeChildren = () => {
       for (const child of element.children) {
@@ -62,8 +62,7 @@ export function createSidechatScroll(element) {
         resize.observe(child);
       }
     };
-    resize = new ResizeObserver(followFrame);
-    mutations = new MutationObserver(observeChildren);
+    const mutations = new MutationObserver(observeChildren);
     mutations.observe(element, { childList: true });
     observeChildren();
   };
