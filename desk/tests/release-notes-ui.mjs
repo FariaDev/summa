@@ -4,11 +4,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,freezeMotion,resizeWindow,setTheme} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,freezeMotion,resizeWindow,setTheme,reviewShot,screenshotDirectory} from './helpers.mjs';
 
 const shots='/tmp/mesa-capturas-perto';
 fs.mkdirSync(shots,{recursive:true});
 const DIALOG='#release-notes-dialog';
+const REVIEW_SHOTS=screenshotDirectory('novidades-instalar');
 const FIXTURE=path.resolve(import.meta.dirname,'fake-opencode-install.cjs');
 const NO_PI_PATH=[path.dirname(process.execPath),'/usr/bin','/bin'].join(path.delimiter);
 
@@ -97,11 +98,19 @@ await withArtifacts('release-notes',async ctx=>{
   page.on('pageerror',error=>errors.push(error.message));
   await page.waitForSelector(`${DIALOG}[open]`,{timeout:30000});
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'release-install','o foco começa em instalar');
-  await page.locator('#release-install').click();
   if(mode==='error'){
+   await page.keyboard.press('Enter');
    await page.waitForSelector('.release-install-error',{timeout:30000});
    assert.equal(await page.locator('#release-install').textContent(),'Tentar de novo');
+   await reviewShot(page.locator(DIALOG),REVIEW_SHOTS,'tentar-de-novo.png');
+   assert.equal(await page.evaluate(()=>document.activeElement?.id),'release-install','após a falha, Tentar de novo fica no foco');
+   await page.keyboard.press('Enter');
+   await page.waitForSelector('.release-install-bar');
+   await page.locator('#release-close').focus();
+   await page.waitForSelector('.release-install-error',{timeout:30000});
+   assert.equal(await page.evaluate(()=>document.activeElement?.id),'release-close','uma falha não tira o foco de outro controle');
   }else{
+   await page.locator('#release-install').click();
    await page.waitForSelector('.release-install-ok',{timeout:30000});
    assert.equal(await page.locator('#release-install').count(),0,'instalado, o botão sai');
    await page.locator('#release-close').click();
