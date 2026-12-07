@@ -86,7 +86,6 @@
  "src/chat/chat-notices.mjs": 6,
  "src/chat/chat-preview-fallback.mjs": 4,
  "src/chat/chat-preview-publish.mjs": 1,
- "src/chat/chat-quote.mjs": 8,
  "src/chat/chat-refs.mjs": 3,
  "src/chat/chat-scroll-view.mjs": 4,
  "src/chat/chat-search-view.mjs": 48,
