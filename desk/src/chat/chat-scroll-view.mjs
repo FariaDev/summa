@@ -3,6 +3,7 @@
    de `chat-scroll.mjs`. Saiu de `state.mjs`, que passava do teto de linhas;
    `state.mjs` reexporta o que os outros módulos já importavam de lá. */
 import {CHAT_SCROLL_THRESHOLD,chatFollowDecision,createGestureWindow} from './chat-scroll.mjs';
+import {contextDockOpen} from '../context-dock.mjs';
 import {formatLazyShell} from '../history/history-format-lazy.mjs';
 import {isHistoryOwnScroll,noteHistoryOwnScroll} from '../history/history-scroll-anchor.mjs';
 import {messageScroller,syncChatScrollMode,followBottom} from '../state.mjs';
@@ -106,9 +107,10 @@ if(typeof document!=='undefined'&&document.addEventListener){
 /* Seguir o fim não pode depender só do próximo token: o texto final, o diário
    recolhendo, o KaTeX e uma figura/imagem que termina de carregar mudam a
    altura DEPOIS da última correção. Observar os filhos de `#messages` cobre
-   todas essas mudanças; se o aluno subiu, `chatFollow` já está falso e nada é
+   essas mudanças; observar as caixas de rolagem cobre o tamanho da vista.
+   Se o aluno subiu, `chatFollow` já está falso e nada é
    puxado. O quadro coalesce rajadas e não anima (respeita reduced-motion). */
-let followResize=null,followMutations=null,followFrame=0;
+let watchingFollow=false,followFrame=0;
 function followContentFrame(){
  if(!chatFollow||followFrame)return;
  followFrame=requestAnimationFrame(()=>{
@@ -118,17 +120,22 @@ function followContentFrame(){
 }
 function watchFollowContent(){
  const messages=document.querySelector('#messages');
- if(!messages||followResize)return;
+ if(!messages||watchingFollow)return;
+ const chat=document.querySelector('#chat');
+ const resize=new ResizeObserver(entries=>{
+  if(!contextDockOpen()||entries.some(({target})=>target!==messages&&target!==chat))followContentFrame();
+ });
+ resize.observe(messages);
+ if(chat)resize.observe(chat);
  const observed=new WeakSet();
  const observeChildren=()=>{
   for(const el of messages.children){
    if(observed.has(el))continue;
-   observed.add(el);followResize.observe(el);
+   observed.add(el);resize.observe(el);
   }
  };
- followResize=new ResizeObserver(followContentFrame);
- followMutations=new MutationObserver(observeChildren);
- followMutations.observe(messages,{childList:true});
+ new MutationObserver(observeChildren).observe(messages,{childList:true});
+ watchingFollow=true;
  observeChildren();
 }
 if(typeof document!=='undefined'){
