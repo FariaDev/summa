@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdfPages,statusOnline,freezeMotion,resizeWindow,tutorMore} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdfPages,statusOnline,freezeMotion,resizeWindow,tutorMore,reviewShot,screenshotDirectory} from './helpers.mjs';
 import {layoutStable,nextFrames,pdfRenderIdle} from './waits.mjs';
 
 /* Chat na tela inteira (#98): o botão do cabeçalho e o atalho alternam o modo
@@ -136,6 +136,21 @@ await withArtifacts('chat-fullscreen-ui',async ctx=>{
  await waitFull(page,false);
  await page.locator('#references').waitFor({state:'visible'});
  assert.deepEqual(await readerState(page),before,'o atalho também devolve o leitor igual');
+
+ const mod=process.platform==='darwin'?'Meta':'Control';
+ await page.keyboard.down(mod);
+ await page.keyboard.down('Shift');
+ await page.keyboard.down('KeyE');
+ await waitFull(page,true);
+ await page.keyboard.down('KeyE');
+ await page.keyboard.up('KeyE');
+ await page.keyboard.up('Shift');
+ await page.keyboard.up(mod);
+ await layoutStable(page,'#chat');
+ await reviewShot(page,screenshotDirectory('tutor-atalho-segurado'),'atalho-segurado.png');
+ assert.equal((await fullState(page)).full,true,'manter o atalho pressionado não desfaz a tela inteira');
+ await page.keyboard.press('ControlOrMeta+Shift+E');
+ await waitFull(page,false);
 
  /* O atalho aparece no editor de atalhos, com o combo atual. */
  await page.keyboard.press('ControlOrMeta+/');
