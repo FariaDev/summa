@@ -37,9 +37,16 @@ const Nil={$:'Nil'};
 
 /** @type {import('./composer-field.mjs').ComposerField|null} */
 let field=null;
-let menu=null,list=null;
+/** @type {HTMLElement|null} */
+let menu=null;
+/** @type {Element|null} */
+let list=null;
 let built=false,open=false,armed=false;
-let commands=null,fetchedAt=0,inflight=null;
+/** @type {typeof LOCAL|null} */
+let commands=null;
+let fetchedAt=0;
+/** @type {Promise<void>|null} */
+let inflight=null;
 let hits=[],active=-1,query='',lastQuery='',frame=0;
 /* Valor recém-inserido: enquanto o campo continuar igual a ele, o menu não reabre
    (senão "/compact" ficaria casando o gatilho e o popover nunca sairia da tela). */
@@ -153,6 +160,7 @@ function sync(revalidate=true){
 
 /* Mantém o item ativo quando a mesma busca é repintada (revalidação em segundo plano). */
 function render(){
+ if(!commands||!list)return;
  const keep=query===lastQuery&&hits[active]?hits[active].name:'';
  lastQuery=query;
  const needle=fold(query);
@@ -167,6 +175,7 @@ function render(){
 /* Realce do teclado/hover: alterna classe/ARIA nas linhas vivas, sem recriar o
    nó sob o cursor (a árvore do núcleo já nasce com o realce a cada filtro). */
 function paint(){
+ if(!list||!field)return;
  const items=list.children;
  for(let i=0;i<items.length;i++){
   const on=i===active;
@@ -201,6 +210,7 @@ function place(){
 }
 
 function show(){
+ if(!menu||!field)return;
  open=true;
  menu.hidden=false;
  field.setAttribute('aria-expanded','true');
@@ -209,7 +219,7 @@ function show(){
 }
 
 function hide(){
- if(!open)return;
+ if(!open||!menu||!field)return;
  open=false;
  menu.hidden=true;
  field.setAttribute('aria-expanded','false');
@@ -244,8 +254,14 @@ function consume(event){
 /* Captura na janela: com o menu aberto o ⏎ não pode chegar ao envio (chat.mjs)
    e ↑↓ são do menu. */
 function onKeyDown(event){
- if(!open||!field||!(event.target instanceof Node)||!field.contains(event.target)||event.isComposing)return;
- if(event.key==='Escape'){armed=false;consume(event);hide();return;}
+ if((!open&&!armed)||!field||!(event.target instanceof Node)||!field.contains(event.target)||event.isComposing)return;
+ if(event.key==='Escape'){
+  armed=false;
+  if(open)consume(event);
+  hide();
+  return;
+ }
+ if(!open)return;
  if(event.key==='ArrowDown'||event.key==='ArrowUp'){
   consume(event);
   move(event.key==='ArrowDown'?1:-1);
@@ -290,18 +306,25 @@ const ITEM_HANDLERS={
 /* A casca vem do Bend e é montada uma vez; só os filhos do `#slash-list`
    trocam a cada busca/realce (o campo e a posição nunca são recriados). */
 function buildMenu(){
- menu=build(core.slashMenuView(false,Nil,''));
- list=menu.querySelector('#slash-list');
+ const popup=build(core.slashMenuView(false,Nil,''));
+ if(!(popup instanceof HTMLElement))return null;
+ const items=popup.querySelector('#slash-list');
+ if(!items)return null;
  /* O núcleo `slashview` é compartilhado com a Conversa ("Comandos do Pi"); na Mesa a palavra é Tutor. */
- list?.setAttribute('aria-label',t('slash.tutorList'));list?.setAttribute('data-i18n-attr','aria-label=slash.tutorList');
- document.body.append(menu);
+ items.setAttribute('aria-label',t('slash.tutorList'));items.setAttribute('data-i18n-attr','aria-label=slash.tutorList');
+ document.body.append(popup);
+ return {popup,items};
 }
 
 export function init(){
  const el=composerField();
  if(!el||built||document.querySelector('#slash-menu'))return;
+ const shell=buildMenu();
+ if(!shell)return;
+ const {popup,items}=shell;
  field=el;
- buildMenu();
+ menu=popup;
+ list=items;
  built=true;
  /* Rótulo do campo: atributos no próprio #prompt (sem wrapper, que mexeria no DOM
     do composer) — aria-haspopup/aria-controls apontam para o listbox e aria-expanded
@@ -313,7 +336,7 @@ export function init(){
  field.addEventListener('input',()=>sync());
  field.addEventListener('focusout',event=>{
   const to=event.relatedTarget;
-  if(!open||!to||to===field||menu.contains(to))return;
+  if(!open||!(to instanceof Node)||to===el||popup.contains(to))return;
   armed=false;
   hide();
  });
@@ -321,7 +344,7 @@ export function init(){
  document.addEventListener('pointerdown',event=>{
   if(!open)return;
   const target=event.target instanceof Node?event.target:null;
-  if(target&&(menu.contains(target)||field.contains(target)))return;
+  if(target&&(popup.contains(target)||el.contains(target)))return;
   armed=false;
   hide();
  },true);
