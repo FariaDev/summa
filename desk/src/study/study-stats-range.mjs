@@ -65,14 +65,14 @@ export function defaultRange(todayDay = localDayOf()) {
 }
 
 /**
- * Preenche o intervalo inicial do seletor só quando ainda está vazio.
+ * Preenche o intervalo inicial só quando as duas datas estão vazias.
  * @param {{value: string}} startInput
  * @param {{value: string}} endInput
  * @param {number | undefined} todayDay
  * @example ensureRangeValues(startInput, endInput, summary.today)
  */
 export function ensureRangeValues(startInput, endInput, todayDay) {
-  if (startInput.value && endInput.value) return;
+  if (startInput.value || endInput.value) return;
   const range = defaultRange(todayDay);
   startInput.value = range.start;
   endInput.value = range.end;
@@ -157,7 +157,9 @@ export function bucketSeries(series) {
   const mode = list.length > MONTHLY_BARS ? 'month' : 'week';
   /** @type {ChartBucket[]} */
   const buckets = [];
+  /** @type {ChartBucket | null} */
   let current = null;
+  /** @type {number | null} */
   let currentKey = null;
   for (let index = 0; index < list.length; index += 1) {
     const day = list[index];

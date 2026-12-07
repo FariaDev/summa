@@ -106,6 +106,13 @@ test('o seletor só preenche as datas quando elas estão vazias', () => {
   end.value = '2026-01-02';
   ensureRangeValues(start, end, 100);
   assert.equal(start.value, '2026-01-01', 'a escolha da pessoa não é sobrescrita');
+  end.value = '';
+  ensureRangeValues(start, end, 100);
+  assert.deepEqual([start.value, end.value], ['2026-01-01', '']);
+  start.value = '';
+  end.value = '2026-01-02';
+  ensureRangeValues(start, end, 100);
+  assert.deepEqual([start.value, end.value], ['', '2026-01-02']);
 });
 
 test('o total do gráfico conserva os segundos antes de arredondar (#335)', () => {
