@@ -18,7 +18,7 @@ import {fileURLToPath} from 'node:url';
 import {_electron as electron} from '@playwright/test';
 import {createRequire} from 'node:module';
 import {testEnv} from './electron-env.mjs';
-import {fakeEngineLauncher, screenshotDirectory} from './helpers.mjs';
+import {fakeEngineLauncher, screenshotDirectory, statusOnline} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
 
 const DESK = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -109,21 +109,27 @@ function makeRuntime() {
 }
 
 async function replaceDescriptorAfterResolve(app, descriptor) {
-  await app.evaluate((_electron, file) => {
+  await app.evaluate((_electron, {desk, file}) => {
     const {createRequire} = process.getBuiltinModule('node:module');
-    const mainFs = createRequire(file)('node:fs');
-    const read = mainFs.readFileSync;
-    // O clique resolve uma vez no renderer e outra no host antes de reler o descritor.
-    let remaining = 2;
-    mainFs.readFileSync = function readThenReplace(...args) {
-      const contents = read.apply(this, args);
-      if (args[0] === file && --remaining === 0) {
-        mainFs.readFileSync = read;
-        mainFs.writeFileSync(file, 'null');
+    const path = process.getBuiltinModule('node:path');
+    const mainFs = process.getBuiltinModule('node:fs');
+    const search = createRequire(path.join(desk, 'main.cjs'))('./src/study-data/search.cjs');
+    const resolve = search.resolve;
+    // A segunda resolução do resultado é a do host; a releitura vem depois dela.
+    let resolvedId;
+    search.resolve = function resolveThenReplace(runtime, id, options) {
+      const destination = resolve(runtime, id, options);
+      if (destination.ok && destination.kind === 'sidechat' && destination.sessionPath === file) {
+        if (id === resolvedId) {
+          search.resolve = resolve;
+          mainFs.writeFileSync(file, 'null');
+        } else {
+          resolvedId = id;
+        }
       }
-      return contents;
+      return destination;
     };
-  }, descriptor);
+  }, {desk: DESK, file: descriptor});
 }
 
 test('IPC: busca preserva o chat lateral que fica ilegível durante a abertura', async () => {
@@ -141,6 +147,8 @@ test('IPC: busca preserva o chat lateral que fica ilegível durante a abertura',
   try {
     const page = await app.firstWindow();
     await waitBoot(page);
+    await statusOnline(page);
+    await page.waitForFunction(async () => !(await import('./src/state.mjs')).S.connecting);
     const before = await page.evaluate(async () => {
       const {courseId, session} = await window.desk.init();
       return {courseId, session};
@@ -155,6 +163,7 @@ test('IPC: busca preserva o chat lateral que fica ilegível durante a abertura',
     await open.click();
     const status = page.locator('#study-search-status.error');
     await status.waitFor();
+    assert.match(ptText(await status.textContent()), /Este chat lateral está ilegível; o arquivo foi preservado\./);
     assert.equal(fs.readFileSync(descriptor, 'utf8'), 'null');
     assert.equal(await page.locator('#study-search-dialog').isVisible(), true);
     const after = await page.evaluate(async () => {
@@ -165,7 +174,6 @@ test('IPC: busca preserva o chat lateral que fica ilegível durante a abertura',
     if (process.env.MESA_REVIEW_SHOTS) {
       await page.screenshot({path: path.join(screenshotDirectory('busca-lateral-ilegivel'), 'estado.png')});
     }
-    assert.match(ptText(await status.textContent()), /Este chat lateral está ilegível; o arquivo foi preservado\./);
   } finally {
     await closeApp(app);
   }
