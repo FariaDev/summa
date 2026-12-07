@@ -113,6 +113,14 @@ await withArtifacts('composer-mentions',async ctx=>{
 
  /* Enviada: a instrução vai ao tutor (idioma da tela), o balão do aluno só mostra o texto e os chips saem. */
  await resizeWindow(ctx.app,page,1440,900);
+ await field.fill('Mostre isso @ge');
+ await waitMenu(page,false);
+ for(let i=0;i<3;i++)await field.press('ArrowLeft');
+ await nextFrames(page,2);
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.selectionStart),'Mostre isso '.length,'o cursor voltou para antes da menção');
+ await reviewShot(page,out,'cursor-fora-da-mencao.png');
+ assert.equal((await menuState(page)).hidden,true,'sair da menção com as setas fecha a lista sem apagar o texto');
+ assert.equal(await page.locator('#composer-field').evaluate(el=>el.value),'Mostre isso @ge');
  await field.fill('@geogebra');
  await waitMenu(page,false);
  await page.keyboard.press('Enter');
