@@ -61,6 +61,7 @@ await withArtifacts('quadro-perguntar-ui', async ctx => {
   const valores = piece.getByRole('textbox', {name: 'valores'}), original = await valores.inputValue();
   await valores.fill('50 30 70 25');
   await piece.getByRole('button', {name: 'E se…'}).press('Enter');
+  await page.waitForFunction(()=>/^Ramo · linha 2 · passo 10 de 29$/.test(document.querySelector('#piece-ask .piece-ask-chip')?.innerText||''),undefined,{timeout:10000});
   assert.match(await chip.innerText(), /^Ramo · linha 2 · passo 10 de 29$/);
   assert.equal(await page.locator('#composer-field').evaluate(el=>el.value), 'E se ', 'E se… começa a mensagem');
   await chip.click();

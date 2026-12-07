@@ -67,6 +67,7 @@ await withArtifacts('livros-exercicio',async ctx=>{
  await expect(card).not.toContainText('Use a table.');
  await shot(page,'01-claro');
  await setTheme(page,'dark');
+ await expect.poll(()=>resolver.first().evaluate(b=>getComputedStyle(b).backgroundColor),{message:'o tema escuro chega aos resolvedores'}).not.toBe(claro.background);
  const escuro=await verificarResolvedores();
  expect(escuro.color).not.toBe(claro.color);
  expect(escuro.background).not.toBe(claro.background);
