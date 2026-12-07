@@ -136,7 +136,6 @@
  "src/settings/settings.mjs": 3,
  "src/setup/setup-view.mjs": 1,
  "src/sidechat/sidechat-detach.mjs": 19,
- "src/sidechat/sidechat-scroll.mjs": 7,
  "src/sidechat/sidechat.mjs": 135,
  "src/composer/slash.mjs": 28,
  "src/state.mjs": 48,

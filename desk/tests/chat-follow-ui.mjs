@@ -119,6 +119,12 @@ await withArtifacts('chat-follow',async ctx=>{
  await page.screenshot({path:path.join('/tmp/mesa-so-opencode','chat-follow-lateral.png')});
  await reviewShot(page,out,'chat-follow-lateral.png');
 
+ await resizeWindow(app,page,1440,650);
+ await nextFrames(page,3);
+ await reviewShot(page,out,'chat-follow-lateral-janela-menor.png');
+ const afterResize=await sideDistance();
+ assert.ok(afterResize<=2,`o fim do lateral continua visível ao baixar a altura da janela (faltam ${afterResize}px)`);
+
  await page.locator('#sidechat-prompt').fill('resposta longa');
  await page.locator('#sidechat-prompt').press('Enter');
  await page.waitForFunction(()=>!document.querySelector('#sidechat-stop')?.hidden,undefined,{timeout:20000});
