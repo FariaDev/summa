@@ -60,6 +60,10 @@ function foldSearch(value) {
 const roleLabel = (role) => (role === 'user' || role === 'assistant' ? t(`search.role.${role}`) : '');
 const filterLabel = (key) => (key === 'materia' || key === 'pdf' ? t(`search.filter.${key}`) : '');
 
+/** @typedef {{sources: Array<{key: string, label: string}>, courses: Array<{id: string, name: string}>}} SearchCatalog */
+/** @typedef {{dialog: HTMLDialogElement, input: HTMLInputElement, sources: HTMLSelectElement,
+ * courses: HTMLSelectElement, reset: HTMLButtonElement, pdfHint: HTMLElement,
+ * status: HTMLElement, results: HTMLOListElement}} SearchRefs */
 const state = {
   open: false,
   busy: false,
@@ -69,14 +73,17 @@ const state = {
   short: false,
   error: '',
   message: '',
+  /** @type {SearchCatalog} */
   catalog: {sources: [], courses: []},
   selectedSources: new Set(SOURCE_KEYS),
+  /** @type {Set<string>|null} */
   selectedCourses: null, // null = todas; Set = seleção explícita
   seq: 0,
   initialized: false,
 };
 
 let deps = {};
+/** @type {SearchRefs|null} */
 let refs = null;
 
 const element = (tag, props = {}, children = []) => {
@@ -200,6 +207,7 @@ function appendHighlighted(parent, text, query) {
 /* ---------- desenho ---------- */
 
 function renderSources() {
+  if (!refs) return;
   const select = refs.sources;
   select.replaceChildren(element('option', {value: '*', text: text(searchCore.allSourcesLabel())}));
   const known = knownSources();
@@ -215,15 +223,17 @@ function renderSources() {
 }
 
 function renderCourses() {
+  if (!refs) return;
   const select = refs.courses;
   select.replaceChildren(element('option', {value: '*', text: text(searchCore.allCoursesLabel())}));
-  const courses = state.catalog.courses || [];
+  const courses = state.catalog.courses;
+  const selected = state.selectedCourses;
   for (const course of courses) {
     select.append(element('option', {value: course.id, text: displayCourseName(course) || course.id}));
   }
-  const single = state.selectedCourses?.size === 1 && courses.some(course => state.selectedCourses.has(course.id));
-  const value = state.selectedCourses === null ? '*' : single ? [...state.selectedCourses][0] : 'custom';
-  if (value === 'custom') select.append(element('option', {value, disabled: true, text: state.selectedCourses.size ? t('search.custom', {count: state.selectedCourses.size}) : t('search.pickCourse')}));
+  const single = selected?.size === 1 && courses.some(course => selected.has(course.id));
+  const value = selected === null ? '*' : single ? [...selected][0] : 'custom';
+  if (selected && value === 'custom') select.append(element('option', {value, disabled: true, text: selected.size ? t('search.custom', {count: selected.size}) : t('search.pickCourse')}));
   select.value = value;
   renderFilterSummary();
 }
@@ -276,6 +286,7 @@ function renderResult(hit) {
 }
 
 function renderResults() {
+  if (!refs) return;
   const list = refs.results;
   list.replaceChildren();
   if (!state.hits.length) {
@@ -286,6 +297,7 @@ function renderResults() {
 }
 
 function renderStatus() {
+  if (!refs) return;
   const status = refs.status;
   status.classList.toggle('error', !!state.error);
   if (state.busy) status.textContent = label.searching();
@@ -307,7 +319,8 @@ function render() {
 
 /* ---------- busca ---------- */
 
-let debounceTimer = 0;
+/** @type {ReturnType<typeof setTimeout>|undefined} */
+let debounceTimer;
 
 function selectionPayload() {
   const sources = state.selectedSources.size ? [...state.selectedSources] : [];
@@ -317,6 +330,7 @@ function selectionPayload() {
 }
 
 async function refresh() {
+  clearTimeout(debounceTimer);
   if (!state.open) return;
   const seq = ++state.seq;
   const query = String(state.query || '').trim();
@@ -370,7 +384,18 @@ async function refresh() {
 
 function scheduleRefresh() {
   clearTimeout(debounceTimer);
-  debounceTimer = /** @type {any} */ (setTimeout(() => refresh(), Number.isFinite(deps.debounceMs) ? deps.debounceMs : 180));
+  if (state.query.trim().length < Number(searchCore.minQueryChars()) || !state.selectedSources.size) {
+    void refresh();
+    return;
+  }
+  state.seq++;
+  state.hits = [];
+  state.error = '';
+  state.message = '';
+  state.busy = true;
+  renderResults();
+  renderStatus();
+  debounceTimer = setTimeout(refresh, Number.isFinite(deps.debounceMs) ? deps.debounceMs : 180);
 }
 
 /* ---------- destino ---------- */
@@ -455,6 +480,8 @@ function ensureDialog() {
     renderCourses();
     refresh();
   }});
+  const status = element('p', {id: 'study-search-status', class: 'study-search-status', role: 'status', 'aria-live': 'polite'});
+  const results = element('ol', {id: 'study-search-results', class: 'study-search-results'});
   const form = element('form', {class: 'study-search-form', novalidate: true, onsubmit: (event) => {
     event.preventDefault();
     refresh();
@@ -470,8 +497,8 @@ function ensureDialog() {
       element('label', {class: 'study-search-filter-label', for: 'study-search-sources'}, [label.sources(), sources]),
     ]),
     element('div', {class: 'study-search-filter-summary'}, [pdfHint, reset]),
-    element('p', {id: 'study-search-status', class: 'study-search-status', role: 'status', 'aria-live': 'polite'}),
-    element('div', {class: 'study-search-scroll'}, [element('ol', {id: 'study-search-results', class: 'study-search-results'})]),
+    status,
+    element('div', {class: 'study-search-scroll'}, [results]),
     element('div', {class: 'study-footer'}, [
       element('button', {type: 'submit', id: 'study-search-submit', class: 'primary', text: label.button()}),
     ]),
@@ -484,7 +511,7 @@ function ensureDialog() {
     state.open = false;
   });
   deps.document.body.append(dialog);
-  refs = {dialog, form, input, sources, courses, reset, pdfHint, status: form.querySelector('#study-search-status'), results: form.querySelector('#study-search-results')};
+  refs = {dialog, input, sources, courses, reset, pdfHint, status, results};
   return refs;
 }
 
@@ -566,6 +593,7 @@ function onDocumentClick(event) {
 /* Se a barra de ferramentas existir mas ainda não tiver nenhum botão (o shell
  * pode não ter montado o núcleo `studytoolsview`), entra um botão próprio —
  * que sai quando a barra de verdade aparecer. */
+/** @type {HTMLButtonElement|null} */
 let fallbackButton = null;
 function ensureTrigger() {
   const bar = deps.document.getElementById('study-tools-bar');
