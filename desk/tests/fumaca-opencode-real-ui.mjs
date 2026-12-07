@@ -30,6 +30,9 @@ import {ensureFumacaBinario} from '../scripts/opencode-fumaca-binario.mts';
 const SHOTS = process.env.SUMMA_FUMACA_SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const shot = async (page, nome) => { if (SHOTS) await page.screenshot({path: path.join(SHOTS, `${nome}.png`), animations: 'disabled'}); };
+/* Linhas `level: "error"` que o fluxo pode deixar no desk.log; vazio = nenhuma.
+   Cada entrada diz o motivo e a issue; não esconda erro novo com regex larga. */
+const ERROS_ESPERADOS_NO_LOG = [];
 
 /** O `opencode.json` da pessoa, na pasta isolada: o app o lê como config pessoal. */
 function escreverProvedorPessoal(runtime, provider) {
@@ -91,24 +94,12 @@ try {
     const body = (text) => page.waitForFunction((value) => [...document.querySelectorAll('.message.assistant .body')].some((el) => el.textContent.includes(value)), text, {timeout: 60000});
     const contaLog = (area, regex) => lerLog(logFile).filter((entry) => entry.area === area && regex.test(String(entry.msg || ''))).length;
     const esperaLog = (area, regex, oQue, minimo = 1) => pollUntil(() => contaLog(area, regex) >= minimo, Boolean, {what: `a linha do desk.log (${oQue})`, timeout: 60000});
-    /* Com o `serve` REAL, a troca de matéria no boot pode parar a primeira
-       subida: o fake nasce instantâneo e nunca expõe essa corrida. A coluna
-       oferece "Chamar de novo", que é o caminho da pessoa; o teste o usa em
-       vez de esperar um estado que não vem. */
-    const conectar = async () => {
-      for (let tentativa = 0; tentativa < 3; tentativa += 1) {
-        await page.waitForFunction(() => !!document.querySelector('#status-dot.online') || !document.querySelector('#tutor-state')?.hidden, undefined, {timeout: 90000});
-        if (await page.locator('#status-dot.online').count()) return;
-        const retry = page.locator('#tutor-state #connect');
-        if (!(await retry.isVisible().catch(() => false))) continue;
-        await retry.click();
-        await retry.waitFor({state: 'hidden', timeout: 30000}).catch(() => null);
-      }
-      await statusOnline(page, {timeout: 60000});
-    };
+    /* A primeira subida do `serve` real liga sozinha; o teste não clica em
+       "Chamar de novo". A corrida que aborta essa subida é a #538: se ela
+       aparecer, este `statusOnline` reprova (não contorne). */
 
     /* ---- 1. chat principal: manda e recebe com o modelo do provedor falso ---- */
-    await conectar();
+    await statusOnline(page, {timeout: 120000});
     await page.waitForFunction(() => document.querySelector('#session-title')?.dataset.engine === 'opencode', undefined, {timeout: 30000});
     assert.equal(await currentEngine(page), 'opencode', 'a conversa salva abre no OpenCode');
     await page.waitForFunction(async () => {
@@ -139,20 +130,22 @@ try {
     const salvo = JSON.parse(fs.readFileSync(path.join(runtime, 'config.json'), 'utf8'));
     assert.equal(salvo.desk?.title, 'Mesa da fumaça', 'o Salvar gravou o config.json da pasta isolada');
     await esperaLog('config', /^configurações salvas$/, 'configurações');
+    /* O Salvar passa por `stopBridge`; a segunda pergunta só funciona se o
+       chat religou de verdade. O catálogo velho de `S.modelCatalog` não serve
+       como prova. */
+    await statusOnline(page, {timeout: 60000});
+    await submit('Segunda pergunta do chat de fumaça');
+    await body('Resposta de fumaça: Segunda pergunta do chat de fumaça');
+    await sendEnabled(page);
+    assert.ok(provider.pedidos.some((pedido) => pedido.fala.includes('Segunda pergunta do chat de fumaça')), 'o chat religou depois do Salvar');
+    const mcpDoChat = contaLog('opencode', /^MCP mesa conectado em \d+ ms$/);
 
     /* ---- 3. Livros: acervo, tutor com modelo, quiz da seção e prova do capítulo ---- */
-    const mcpDoChat = contaLog('opencode', /^MCP mesa conectado em \d+ ms$/);
     await escolherLivros(app, [arquivoLivro]);
     await page.locator('#livros-tab').click();
     await page.getByRole('button', {name: 'Adicionar livro'}).click();
     await page.getByRole('button', {name: /^(Continuar|Começar)$/}).click();
     await expect(page.locator('.livros-numero').first()).toHaveText('p. 1 / 4');
-    /* O Salvar das configurações para a ponte do tutor; o catálogo do OpenCode
-       volta quando o app reconnects ou já está no estado do renderer. */
-    await page.waitForFunction(async () => {
-      const {S} = await import('./src/state.mjs');
-      return Array.isArray(S.modelCatalog) && S.modelCatalog.some((model) => model.provider === 'fumaca' && model.id === 'fumaca-2');
-    }, undefined, {timeout: 60000});
     const tutor = page.getByRole('complementary', {name: 'Tutor do livro'});
     const modelo = tutor.getByLabel('Modelo');
     await expect(modelo).toHaveValue('["fumaca","fumaca-1"]');
@@ -202,6 +195,10 @@ try {
     if (!(await quiz.isVisible())) await revelar.click();
     await expect(quiz).toBeVisible({timeout: 60000});
     await expect(quiz).toContainText('Pergunta de fumaça', {timeout: 60000});
+    const pedidoDoQuiz = provider.pedidos.filter((pedido) => /"section"\s*:/.test(pedido.fala)).at(-1);
+    assert.ok(pedidoDoQuiz, 'o quiz da seção chamou o provedor');
+    assert.match(pedidoDoQuiz.fala, /"section":"Arrays"/, 'o quiz leva a seção da p. 2');
+    assert.match(pedidoDoQuiz.fala, /This paragraph describes an algorithm\./, 'o quiz leva o texto da p. 2');
     await shot(page, '04-quiz-secao');
     await quiz.getByRole('button', {name: 'Pular'}).click();
     await expect(quiz).toBeHidden({timeout: 30000});
@@ -214,10 +211,16 @@ try {
     await page.getByRole('button', {name: 'Mais opções do livro'}).click();
     const itemProva = page.getByRole('button', {name: 'Prova do capítulo'});
     await expect(itemProva).toBeEnabled({timeout: 30000});
+    const pedidosAntesDaProva = provider.pedidos.length;
     await itemProva.click();
     const prova = page.getByRole('region', {name: 'Prova do capítulo'});
     await expect(prova).toBeVisible({timeout: 60000});
     await expect(prova).toContainText('Pergunta de fumaça', {timeout: 60000});
+    const pedidosDaProva = provider.pedidos.slice(pedidosAntesDaProva).filter((pedido) => /"section"\s*:/.test(pedido.fala));
+    assert.ok(pedidosDaProva.length >= 2, `a prova pediu as seções e a integradora (${pedidosDaProva.length} pedidos)`);
+    const pedidoDaSecaoDaProva = pedidosDaProva.find((pedido) => /"section":"Arrays"/.test(pedido.fala));
+    assert.ok(pedidoDaSecaoDaProva, 'a prova leva a seção "Arrays" da p. 2');
+    assert.match(pedidoDaSecaoDaProva.fala, /This paragraph describes an algorithm\./, 'a prova leva o texto da p. 2');
     await shot(page, '05-prova-capitulo');
     const total = Number((await prova.locator('.livros-quiz-fracao').textContent()).split('/')[1]);
     assert.ok(total >= 2, `a prova do capítulo tem as seções e a integradora (total ${total})`);
@@ -228,6 +231,9 @@ try {
     }
     await expect(prova.getByRole('status')).toContainText(`Você acertou 0 de ${total}.`);
     assert.deepEqual(errors, [], 'nenhum erro de página no renderer');
+    const inesperados = lerLog(logFile).filter((entry) => entry.level === 'error'
+      && !ERROS_ESPERADOS_NO_LOG.some((motivo) => motivo.re.test(String(entry.msg || ''))));
+    assert.deepEqual(inesperados, [], `linhas level:error não esperadas no desk.log: ${JSON.stringify(inesperados)}`);
     if (SHOTS) fs.copyFileSync(logFile, path.join(SHOTS, 'desk.log'));
   });
 } finally {
