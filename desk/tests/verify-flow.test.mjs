@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FLOWS, flowNames, parseVerifyArgs, resolveFlow, tailLines} from '../scripts/verify-flow.mts';
+import {fakeReply} from './fake-opencode.mjs';
+import {FLOWS, flowNames, logErrors, parseVerifyArgs, resolveFlow, tailLines} from '../scripts/verify-flow.mts';
 
 test('parse: fluxo, --list, --help e o -- do npm', () => {
   assert.deepEqual(parseVerifyArgs([]), {flow: '', list: false, help: false});
@@ -39,4 +40,24 @@ test('tailLines devolve só o fim do log, inclusive sem quebra final', () => {
   assert.equal(tailLines('a\nb\nc\n', 2), 'b\nc');
   assert.equal(tailLines('a\nb', 1), 'b');
   assert.equal(tailLines('', 5), '');
+});
+
+test('fake do quiz responde JSON válido e não quebra o log', () => {
+  const reply = fakeReply(JSON.stringify({section: 'Capítulo 1', text: 'trecho da seção'}));
+  const card = JSON.parse(reply);
+  assert.equal(card.question, 'Pergunta sintética sobre Capítulo 1');
+  assert.equal(card.correctAnswer, 'Resposta certa');
+  assert.equal(card.options.length, 2);
+  assert.match(fakeReply('mensagem comum'), /Resposta do OpenCode falso/);
+});
+
+test('logErrors só reprova level error/fatal', () => {
+  const log = [
+    JSON.stringify({level: 'info', area: 'livros-quiz', msg: 'Unexpected token' }),
+    JSON.stringify({level: 'error', area: 'renderer', msg: 'quebrou'}),
+    'linha solta',
+    JSON.stringify({level: 'fatal', msg: 'pior'}),
+  ].join('\n');
+  assert.equal(logErrors(log).length, 2);
+  assert.equal(logErrors('{"level":"info","msg":"erro no texto"}').length, 0);
 });

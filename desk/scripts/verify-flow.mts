@@ -104,6 +104,27 @@ export function tailLines(text: string, count = LOG_LINES): string {
   return lines.slice(-Math.max(0, count)).join('\n');
 }
 
+/**
+ * Linhas de erro do `desk.log` (JSON por linha). O fluxo não pode dizer
+ * "pronto" com erro registrado, mesmo que a janela tenha aberto.
+ * @param {string} text conteúdo do desk.log
+ * @returns {string[]} linhas com level error/fatal
+ * @example logErrors('{"level":"error","msg":"x"}\n') // ['{"level":"error","msg":"x"}']
+ */
+export function logErrors(text: string): string[] {
+  const errors: string[] = [];
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const entry = JSON.parse(line);
+      if (entry?.level === 'error' || entry?.level === 'fatal') errors.push(line);
+    } catch {
+      /* linha que não é JSON não é erro estruturado do desk.log */
+    }
+  }
+  return errors;
+}
+
 function prepararCursoBasico(runtime: string, harness: VerifyHarness): void {
   const curso = harness.seedCourse(runtime, 'calc');
   fs.writeFileSync(path.join(curso, '_state.md'), '# Cálculo I\n');
@@ -207,10 +228,11 @@ function printFlowList(): void {
   for (const flow of FLOWS) console.log(`  ${flow.name}\t${flow.description}`);
 }
 
-function printReport(flow: VerifyFlow, base: string, shots: string[], logTail: string): void {
+function printReport(flow: VerifyFlow, base: string, shots: string[], logTail: string, errors: string[]): void {
   console.log(`fluxo: ${flow.name} — ${flow.description}`);
   console.log(`capturas:\n  claro: ${shots[0]}\n  escuro: ${shots[1]}`);
   console.log(`runtime: ${path.join(base, 'runtime')}`);
+  if (errors.length) console.error(`log com erro (${errors.length} linha(s) em desk.log)`);
   console.log(`desk.log (últimas ${LOG_LINES} linhas):\n${logTail || '(desk.log ausente)'}`);
 }
 
@@ -241,16 +263,22 @@ async function execute(flow: VerifyFlow, base: string, harness: VerifyHarness): 
       });
     }
   }
-  const logTail = tailLines(readDeskLog(runtime), LOG_LINES);
-  fs.writeFileSync(path.join(base, 'desk.log.txt'), `${logTail}\n`);
-  if (shots.length) printReport(flow, base, shots, logTail);
-  else console.error(`fluxo: ${flow.name} — falhou; runtime: ${runtime}\ndesk.log (últimas ${LOG_LINES} linhas):\n${logTail || '(desk.log ausente)'}`);
+  const log = readDeskLog(runtime);
+  const logTail = tailLines(log, LOG_LINES);
+  const errors = logErrors(log);
+  fs.writeFileSync(path.join(base, 'desk.log.txt'), log || logTail);
+  if (shots.length) printReport(flow, base, shots, logTail, errors);
+  else console.error(`fluxo: ${flow.name} — falhou; runtime: ${runtime}\ndesk.log (últimas ${LOG_LINES} linhas):\n${logTail || '(desk.log ausente)'}${errors.length ? `\nlog com erro (${errors.length} linha(s) em desk.log)` : ''}`);
   if (failure) {
     console.error(failure instanceof Error ? failure.stack || failure.message : String(failure));
     return false;
   }
   if (closeFailure) {
     console.error(`o app não fechou: ${closeFailure instanceof Error ? closeFailure.message : String(closeFailure)}`);
+    return false;
+  }
+  if (errors.length) {
+    console.error(`fluxo: ${flow.name} — log com erro (${errors.length} linha(s) em desk.log); veja ${path.join(base, 'desk.log.txt')}`);
     return false;
   }
   return true;
