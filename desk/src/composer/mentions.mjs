@@ -23,7 +23,12 @@ const Nil={$:'Nil'};
 
 /** @type {import('./composer-field.mjs').ComposerField|null} */
 let field=null;
-let menu=null,list=null,chipBox=null;
+/** @type {HTMLElement|null} */
+let menu=null;
+/** @type {Element|null} */
+let list=null;
+/** @type {HTMLElement|null} */
+let chipBox=null;
 let built=false,open=false;
 let hits=[],active=-1,frame=0;
 let chips=[];
@@ -87,6 +92,7 @@ function filterTools(query){
 function activeKey(){return hits[active]?.id||'';}
 
 function paint(){
+ if(!list||!field)return;
  const items=list.children;
  for(let i=0;i<items.length;i++){
   const on=i===active;
@@ -99,6 +105,7 @@ function paint(){
 }
 
 function renderList(){
+ if(!list)return;
  renderChildren(list,fromList(core.itemViews(toList(hits),activeKey())),ITEM_HANDLERS);
  applyIcons(list,icon);
 }
@@ -124,6 +131,7 @@ function place(){
 }
 
 function show(){
+ if(!menu||!field)return;
  open=true;
  menu.hidden=false;
  field.setAttribute('aria-expanded','true');
@@ -132,7 +140,7 @@ function show(){
 }
 
 function hide(){
- if(!open)return;
+ if(!open||!menu||!field)return;
  open=false;
  menu.hidden=true;
  field.setAttribute('aria-expanded','false');
@@ -164,7 +172,7 @@ function move(delta){
    sobrava junto dele também. */
 function pick(tool){
  const match=triggerMatch();
- if(!tool||!match)return;
+ if(!tool||!match||!field)return;
  const before=field.value.slice(0,match.from);
  const rest=field.value.slice(match.to);
  const after=/[ \n]$/.test(before)&&rest.startsWith(' ')?rest.slice(1):rest;
@@ -181,6 +189,7 @@ const consume=(event)=>{event.preventDefault();event.stopPropagation();};
 /* Captura na janela: com o menu aberto o ⏎ não pode chegar ao envio e ↑↓ são do menu. */
 function onKeyDown(event){
  if(!open||!field||!(event.target instanceof Node)||!field.contains(event.target)||event.isComposing)return;
+ if(!triggerMatch()){hide();return;}
  if(event.key==='Escape'){consume(event);hide();return;}
  if(event.key==='ArrowDown'||event.key==='ArrowUp'){consume(event);move(event.key==='ArrowDown'?1:-1);return;}
  if(event.key==='Tab'||event.key==='Enter'){
@@ -210,24 +219,32 @@ function reposition(){
 export function init(){
  const el=composerField();
  if(!el||built||document.querySelector('#mention-menu'))return;
+ const popup=build(core.menuView(false,Nil,''));
+ if(!(popup instanceof HTMLElement))return;
+ const items=popup.querySelector('#mention-list');
+ if(!items)return;
+ const chipsEl=document.querySelector('#mention-chips');
  field=el;
- menu=build(core.menuView(false,Nil,''));
- list=menu.querySelector('#mention-list');
- document.body.append(menu);
- chipBox=document.querySelector('#mention-chips');
+ menu=popup;
+ list=items;
+ document.body.append(popup);
+ chipBox=chipsEl instanceof HTMLElement?chipsEl:null;
  built=true;
  field.addEventListener('input',sync);
  field.addEventListener('click',sync);
+ document.addEventListener('selectionchange',()=>{
+  if(open&&el.contains(document.activeElement))sync();
+ });
  field.addEventListener('focusout',event=>{
   const to=event.relatedTarget;
-  if(!open||!to||to===field||menu.contains(to))return;
+  if(!open||!(to instanceof Node)||to===el||popup.contains(to))return;
   hide();
  });
  window.addEventListener('keydown',onKeyDown,true);
  document.addEventListener('pointerdown',event=>{
   if(!open)return;
   const target=event.target instanceof Node?event.target:null;
-  if(target&&(menu.contains(target)||field.contains(target)))return;
+  if(target&&(popup.contains(target)||el.contains(target)))return;
   hide();
  },true);
  window.addEventListener('resize',reposition);
