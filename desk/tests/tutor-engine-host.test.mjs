@@ -269,6 +269,7 @@ test('sessão nova OpenCode usa o último modelo e esforço quando não há padr
   const conversations = require('../src/agents/conversations.cjs');
   const live = fakeLive({state: {modelLast: {provider: 'opencode', id: 'deepseek-v4.1-flash-free', effort: 'high'}}});
   const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: true, FREE_ID: 'mesa-free'});
+  assert.deepEqual(host.openCodeDefault(), {model: 'opencode/deepseek-v4.1-flash-free', effort: 'high'}, 'o livro usa o mesmo padrão do tutor');
   const last = conversations.readClaudeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
   assert.equal(last.engine, 'opencode');
   assert.equal(last.model, 'opencode/deepseek-v4.1-flash-free');

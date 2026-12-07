@@ -1,7 +1,7 @@
 // @ts-check
 import {S,toast} from '../state.mjs';
 import {createFreeLimitNote} from '../study/free-limit-notice.mjs';
-import {groupModels,modelKey} from '../model-picker.mjs';
+import {modelOptionGroups,chosenModelKey} from '../model-select.mjs';
 import {t as uiT,text as uiText} from '../ui-text.mjs';
 import {message as uiMessage} from '../i18n.mjs';
 
@@ -51,29 +51,10 @@ export function createSidechatFreeLimit({state,api,root}){
   note.show({saved});
  }
 
- /* `provider/id` do descritor → a chave `["provider","id"]` do seletor. */
- function chosenModelKey(){
-  const model=String(state.model||''),at=model.indexOf('/');
-  return at>0?modelKey(model.slice(0,at),model.slice(at+1)):'';
- }
-
+ /* `provider/id` do descritor → a chave `["provider","id"]` do seletor, do
+    mesmo jeito que o tutor do livro (#521). */
  function modelOptions(doc){
-  const catalog=Array.isArray(S.modelCatalog)?S.modelCatalog:[];
-  const groups=groupModels(catalog,{engine:state.engine||S.engine,label:uiText});
-  const boxes=[];
-  for(const group of groups){
-   if(group.kind!=='provider'||!group.items.length)continue;
-   const box=doc.createElement('optgroup');
-   box.label=group.title;
-   for(const item of group.items){
-    const option=doc.createElement('option');
-    option.value=item.key;
-    option.textContent=item.name;
-    box.append(option);
-   }
-   boxes.push(box);
-  }
-  return boxes;
+  return modelOptionGroups(doc,Array.isArray(S.modelCatalog)?S.modelCatalog:[],{engine:state.engine||S.engine,label:uiText});
  }
 
  function openModelPicker(el){
@@ -89,7 +70,7 @@ export function createSidechatFreeLimit({state,api,root}){
   const boxes=modelOptions(doc);
   if(!boxes.length){toast(uiT('sidechat.err.unknown'));return;}
   select.replaceChildren(...boxes);
-  select.value=chosenModelKey();
+  select.value=chosenModelKey(state.model);
   select.hidden=false;
   select.focus();
  }
@@ -107,7 +88,7 @@ export function createSidechatFreeLimit({state,api,root}){
    hide();
   }catch(error){
    toast(error.message);
-   select.value=chosenModelKey();
+   select.value=chosenModelKey(state.model);
   }finally{
    select.disabled=false;
   }

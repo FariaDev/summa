@@ -202,14 +202,17 @@ function createOpenCodeSideEngine({id, descriptor, runtime, connect, onEvent, lo
   if (!record) throw Error(message('err.sidechat.recordMissing'));
   const service = connect({descriptor, record, id});
   const channel = nativeSideChannel({engine: 'opencode', id, service, onEvent, log});
-  /* A troca de modelo do LATERAL (#144): a mesma seleção `provider/id` do
-     tutor (`selectionFromChange`), aplicada ao serviço deste chat. */
-  channel.setModel = async (model) => {
+  /* A troca de modelo do LATERAL (#144) e do tutor do livro (#521): a mesma
+     seleção `provider/id` do tutor (`selectionFromChange`), aplicada ao
+     serviço deste chat. O patch pode trazer só o modelo, só o esforço, ou os
+     dois; o descritor grava o que o motor confirmou pelo `onSelection`. */
+  channel.setSelection = async (change) => {
     const controls = await service.request('get_controls');
-    const selection = selectionFromChange(controls.selection || {model: null, effort: null}, {model});
+    const selection = selectionFromChange(controls.selection || {model: null, effort: null}, change);
     await service.request('set_controls', {selection});
     return selection;
   };
+  channel.setModel = async (model) => channel.setSelection({model});
   return channel;
 }
 

@@ -463,6 +463,7 @@ const deskApi={
  livrosExercicio:(id,exercicioId,acao,tentativa)=>invoke('livros-exercicio',id,exercicioId,acao,tentativa),
  livrosTutorAbrir:(id,options)=>invoke('livros-tutor-abrir',id,options),
  livrosTutorEnviar:(id,payload)=>invoke('livros-tutor-enviar',id,payload),
+ livrosTutorSelecao:(id,selecao)=>invoke('livros-tutor-selecao',id,selecao),
  livrosTutorParar:id=>invoke('livros-tutor-parar',id),
  onLivrosTutor:fn=>{
   const listener=(_e,dados)=>fn(dados);

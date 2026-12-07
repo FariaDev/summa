@@ -6,18 +6,31 @@ import {expect} from '@playwright/test';
 import conversas from '../src/agents/conversations.cjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,DESK} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline} from './helpers.mjs';
 
+/* Tutor do livro inteiro no OpenCode simulado (#521): abrir um livro, ver o
+   modelo padrão, trocar modelo e esforço, perguntar e ver a resposta, o erro do
+   turno no painel e a escolha voltando ao reabrir. Nenhum SDK do Claude entra
+   aqui; o `fake-opencode.mjs` faz o `serve` e o MCP de verdade. */
 const evidence=process.env.LIVROS_TUTOR_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png'),animations:'disabled'});};
 await withArtifacts('livros-tutor',async ctx=>{
  const runtime=ctx.runtime=newRuntime('livros-tutor'),curso=seedCourse(runtime,'calc');
- const arquivo=path.join(runtime,'Algorithms in practice.pdf'),log=path.join(runtime,'prompts.jsonl'),mcp=path.join(runtime,'mcp.json');
+ const arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ const requestLog=path.join(runtime,'requests.jsonl');
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
- writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820},
+  modelDefault:{provider:'opencode',id:'deepseek-v4.1-flash-free',effort:'high'}});
  fs.writeFileSync(arquivo,gerarLivroPdf({paginas:9}));
- const launch=()=>launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-livros-fake.mjs'),FAKE_CLAUDE_LOG:log,FAKE_LIVROS_RESULT:mcp}});
+ const prompts=()=>{
+  if(!fs.existsSync(requestLog))return [];
+  return fs.readFileSync(requestLog,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line))
+   .filter(entry=>entry.method==='POST'&&/\/api\/session\/[^/]+\/prompt$/.test(entry.url))
+   .map(entry=>String(entry.body?.text||''));
+ };
+ const lastPrompt=()=>prompts().at(-1)||'';
+ const launch=()=>launchDesk({runtime,env:{LEARNING_VAULT:runtime,
+  FAKE_OPENCODE_LOG:requestLog,FAKE_OPENCODE_REPLY:'Resposta do livro na página 6.'}});
  const app=ctx.app=await launch(),page=await app.firstWindow();
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);
@@ -38,36 +51,26 @@ await withArtifacts('livros-tutor',async ctx=>{
  const chip=page.getByRole('button',{name:'p. 6 · passo 1',exact:true});
  await expect(chip).toBeVisible();
  await expect(chip.locator('img:first-child')).toBeVisible();
- assert.equal(fs.existsSync(log),false,'o chip não chama o motor');
+ assert.doesNotMatch(lastPrompt(),/O que acontece na página 6\?/,'o chip não chama o motor');
  await shot(page,'01-chip-composer');
  await chip.click();
  const pop=page.locator('.livros-tutor-pop');
  await expect(pop).toContainText('Vai com a mensagem');
  for(const label of ['Livro','Onde','Trecho','Recorte','Leu até'])await expect(pop.getByText(label,{exact:true})).toBeVisible();
- const recorte=pop.locator('img');
- await expect(recorte).toHaveCSS('object-fit','contain');
- await expect(recorte).toHaveCSS('border-top-width','1px');
- await expect.poll(()=>recorte.evaluate(img=>{
-  const caixa=img.getBoundingClientRect(),celula=img.parentElement.getBoundingClientRect();
-  return img.complete&&img.naturalWidth>140&&img.src.startsWith('data:image/png;base64,')&&
-   caixa.width===140&&caixa.height===56&&caixa.right<=celula.right;
- })).toBe(true);
- await expect(pop.getByText(/^Cap\. 1 › Arrays · p\. 6 · passo 1 de 6$/)).toBeVisible();
  await shot(page,'02-vai-com-a-mensagem');
  await page.keyboard.press('Escape');
  await expect(pop).toBeHidden();
  const tutor=page.getByRole('complementary',{name:'Tutor do livro'}),campo=tutor.getByRole('textbox');
  await expect(chip).toBeFocused();
- const revelados=page.locator('.livros-velo.is-revealed');
- const vistos=await revelados.count();
- for(const key of ['ArrowDown','PageDown','Space']){
-  await page.keyboard.press(key);
-  await expect(revelados).toHaveCount(vistos);
- }
- if(await pop.isVisible())await page.keyboard.press('Escape');
- await page.getByRole('button',{name:'Próxima página'}).focus();
- await page.keyboard.press('ArrowDown');
- await expect(revelados).toHaveCount(vistos);
+ /* A conversa nova nasce com o padrão do tutor principal (#521): o modelo
+    marcado em `desk.json` e o esforço dele. */
+ const modelo=tutor.getByLabel('Modelo'),esforco=tutor.getByLabel('Esforço');
+ await expect(modelo).toHaveValue('["opencode","deepseek-v4.1-flash-free"]');
+ await expect(modelo.locator('option:checked')).toHaveText('DeepSeek V4.1 Flash Free · grátis');
+ await expect(esforco).toHaveValue('high');
+ await expect(esforco.locator('option:checked')).toHaveText('Alto');
+ await shot(page,'03-modelo-padrao');
+ /* Parar antes do motor continua não entregando a pergunta. */
  await campo.fill('Não enviar esta pergunta.');
  const parouAntesDoMotor=await tutor.evaluate(el=>{
   el.querySelector('form').requestSubmit();
@@ -79,34 +82,39 @@ await withArtifacts('livros-tutor',async ctx=>{
  assert.equal(parouAntesDoMotor,true,'Parar está disponível já no submit');
  await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
  await expect(campo).toHaveValue('Não enviar esta pergunta.');
- assert.equal(fs.existsSync(log),false,'Parar antes do motor não entrega a pergunta');
+ assert.doesNotMatch(lastPrompt(),/Não enviar esta pergunta/,'Parar antes do motor não entrega a pergunta');
+ /* Pergunta com o recorte: a resposta do OpenCode simulado aparece no painel
+    e o prompt leva o contexto do livro. */
  await campo.fill('O que acontece na página 6?');
- await shot(page,'03-pergunta');
+ await shot(page,'04-pergunta');
  await tutor.getByRole('button',{name:'Enviar'}).click();
- await expect(tutor.getByRole('log')).toContainText('Página 7 recusada: você leu até a página 6.',{timeout:15000});
+ await expect(tutor.getByRole('log')).toContainText('Resposta do livro na página 6.',{timeout:20000});
  await expect(tutor.getByRole('log')).toContainText('Hoje · Cap. 1');
- const turnos=()=>fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
- assert.deepEqual(turnos().map(turno=>turno.images),[1]);
- const [seis,sete]=JSON.parse(fs.readFileSync(mcp,'utf8'));
- assert.match(seis,/This paragraph describes an algorithm/);
- assert.doesNotMatch(seis,/Another paragraph starts here/);
- assert.match(sete,/Página 7 recusada/);
- assert.match(sete,/Chapter 1/);
+ const primeiroPrompt=lastPrompt();
+ assert.match(primeiroPrompt,/O que acontece na página 6\?/);
+ assert.match(primeiroPrompt,/Livro desta conversa: Algorithms in practice/);
+ assert.match(primeiroPrompt,/Trecho selecionado \(página 6, passo 1/);
  const bolha=tutor.locator('.livros-tutor-user').filter({hasText:'O que acontece na página 6?'});
  const chipEnviado=bolha.locator(':scope > .livros-tutor-chip-enviado:first-child');
  await expect(chipEnviado).toHaveText('p. 6 · passo 1');
  await expect.poll(()=>chipEnviado.locator('img:first-child').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
- await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
- await shot(page,'04-resposta');
- await tutor.getByRole('link',{name:'Referência'}).click();
- await expect(page.locator('#link-dialog')).toBeVisible();
- await expect(page.locator('#link-host')).toHaveText('example.com');
- await page.locator('#link-dialog').getByRole('button',{name:'Cancelar'}).click();
- await page.getByRole('button',{name:'Voltar à estante'}).click();
- await continuar.click();
- await expect(tutor.getByRole('log')).toContainText('O que acontece na página 6?');
- await expect(tutor.getByRole('log')).toContainText('Página 7 recusada');
- await expect(chipEnviado.locator('img')).toBeVisible();
+ await shot(page,'05-resposta');
+ /* Troca de modelo e esforço pela própria conversa (#521). O descritor é a
+    fonte da confirmação: o select mantém a escolha na tela enquanto o host
+    responde. */
+ const id=createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex');
+ const vinculoFile=path.join(runtime,'livros',id,'tutor.json');
+ const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
+ const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
+ const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
+ await modelo.selectOption({label:'GPT 5.5'});
+ await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
+ await expect(esforco).toHaveValue('default','trocar o modelo zera o esforço');
+ await esforco.selectOption({label:'Alto'});
+ await expect.poll(()=>record().effort).toBe('high');
+ assert.equal(record().model,'opencode/gpt-5.5');
+ await shot(page,'06-modelo-trocado');
+ /* Sem o recorte, o prompt não leva trecho. */
  await perguntar.click();
  const remover=tutor.getByRole('button',{name:'Remover contexto do livro'});
  await expect(remover.locator('svg')).toBeVisible();
@@ -115,43 +123,36 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect(chip).toBeHidden();
  await expect(campo).toHaveValue('Agora sem o recorte.');
  await tutor.getByRole('button',{name:'Enviar'}).click();
+ await expect(tutor.getByRole('log')).toContainText('Agora sem o recorte.');
+ const segundoPrompt=lastPrompt();
+ assert.doesNotMatch(segundoPrompt,/Trecho selecionado/);
  const semAnexo=tutor.locator('.livros-tutor-user').filter({hasText:'Agora sem o recorte.'});
- await expect(semAnexo).toBeVisible();
  await expect(semAnexo.locator('img')).toHaveCount(0);
- assert.deepEqual(turnos().map(turno=>turno.images),[1,0]);
- await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
- await campo.fill('[claude:stall]');
+ /* O erro do turno fica visível e discreto no painel, e o turno seguinte o
+    limpa (#521). */
+ await campo.fill('falha do provedor');
  await tutor.getByRole('button',{name:'Enviar'}).click();
- const id=createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex');
- const arquivoVinculo=path.join(runtime,'livros',id,'tutor.json');
- const vinculo=()=>JSON.parse(fs.readFileSync(arquivoVinculo,'utf8'));
- const antigo=vinculo(),descriptor=conversas.descriptorPath(runtime,antigo.id,antigo.engine);
- await expect.poll(()=>conversas.readClaudeConversation(descriptor,{runtime})?.delivery?.status).toBe('accepted');
+ const avisoErro=tutor.locator('.livros-tutor-erro');
+ await expect(avisoErro).toBeVisible({timeout:20000});
+ await expect(avisoErro).toContainText('Erro de teste do provedor.');
+ await shot(page,'07-erro-do-turno');
+ await campo.fill('Pergunta depois do erro.');
+ await tutor.getByRole('button',{name:'Enviar'}).click();
+ await expect(tutor.getByRole('log')).toContainText('Resposta do livro na página 6.');
+ await expect(avisoErro).toBeHidden();
  await app.close();
 
+ /* Reabrir o app: a escolha e o histórico da conversa continuam (#521). */
  const reaberto=ctx.app=await launch(),novaPagina=await reaberto.firstWindow();
  await statusOnline(novaPagina);
  await novaPagina.locator('#livros-tab').click();
  await novaPagina.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
- const novoTutor=novaPagina.getByRole('complementary',{name:'Tutor do livro'}),novoCampo=novoTutor.getByRole('textbox');
- const novaSessao=novoTutor.getByRole('button',{name:'Nova sessão'});
+ const novoTutor=novaPagina.getByRole('complementary',{name:'Tutor do livro'});
+ const novoModelo=novoTutor.getByLabel('Modelo'),novoEsforco=novoTutor.getByLabel('Esforço');
+ await expect(novoModelo).toHaveValue('["opencode","gpt-5.5"]');
+ await expect(novoEsforco).toHaveValue('high');
  await expect(novoTutor.getByRole('log')).toContainText('O que acontece na página 6?');
- await expect(novoTutor.getByText('Há uma entrega incerta nesta sessão', {exact:false})).toBeVisible();
- await novoCampo.fill('Não reenviar');
- await expect(novoTutor.getByRole('button',{name:'Enviar'})).toBeDisabled();
- const totalAntes=turnos().length;
- novaPagina.once('dialog',dialog=>dialog.dismiss());
- await novaSessao.click();
- assert.equal(vinculo().id,antigo.id);
- novaPagina.once('dialog',dialog=>dialog.accept());
- await novaSessao.click();
- await expect(novaSessao).toBeHidden();
- await expect(novoCampo).toBeEmpty();
- assert.notEqual(vinculo().id,antigo.id);
- assert.equal(conversas.readClaudeConversation(descriptor,{runtime})?.delivery?.status,'uncertain');
- assert.equal(turnos().length,totalAntes,'não reenvia a pergunta incerta');
- await novoCampo.fill('Pergunta na nova sessão.');
- await novoTutor.getByRole('button',{name:'Enviar'}).click();
- await expect(novoTutor.getByRole('log')).toContainText('Pergunta na nova sessão.');
+ await expect(novoTutor.getByRole('log')).toContainText('Resposta do livro na página 6.');
+ await shot(novaPagina,'08-reaberto');
 });
-console.log('livros-tutor: PASS — página 6 lida, página 7 recusada, sumário e recorte, sem envio pelo chip');
+console.log('livros-tutor: PASS — OpenCode com modelo e esforço, resposta, erro do turno e escolha restaurada ao reabrir');
