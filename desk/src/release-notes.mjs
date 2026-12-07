@@ -21,6 +21,8 @@ export const RELEASE_NOTES = Object.freeze([
         {icon: 'board', title: 'releaseNotes.study.board', body: 'releaseNotes.study.boardBody'},
         {icon: 'check', title: 'releaseNotes.study.exams', body: 'releaseNotes.study.examsBody'},
         {icon: 'settings', title: 'releaseNotes.study.tabs', body: 'releaseNotes.study.tabsBody'},
+        {icon: 'search', title: 'releaseNotes.study.search', body: 'releaseNotes.study.searchBody'},
+        {icon: 'graph', title: 'releaseNotes.study.progress', body: 'releaseNotes.study.progressBody'},
       ]},
     ],
   },
