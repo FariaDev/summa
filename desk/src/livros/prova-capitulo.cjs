@@ -67,6 +67,11 @@ function pedidos(secoes){
  return lista;
 }
 
+/** Primeira linha do erro do motor, sem quebra nem tamanho de log. @param {unknown} mensagem */
+function motivoCurto(mensagem){
+ return String(mensagem||'').split('\n')[0].trim().slice(0,160);
+}
+
 /**
  * @param {{ipcMain:import('electron').IpcMain,runtime:string,allowSender:Function,language:()=>string,
  * worker:Function,reviewPayload:Function,log:Function}} deps
@@ -81,25 +86,30 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   try{
    const sistema=(pedido.kind==='capitulo'?prompt:secaoPrompt)[idioma]||(pedido.kind==='capitulo'?prompt:secaoPrompt).en;
    const bridge=worker({cwd,systemPrompt:sistema});
-   return await collectDraftResponse({bridge,context:{section:pedido.titulo,text:pedido.texto},
+   const card=await collectDraftResponse({bridge,context:{section:pedido.titulo,text:pedido.texto},
     signal:controller.signal,parse:parseQuiz});
-  }catch(error){log('livros-prova',error.message);return null;}
+   return {card};
+  }catch(error){log('livros-prova',error.message);return {erro:error.message};}
   finally{fs.rmSync(cwd,{recursive:true,force:true});}
  }
+ /* Sem pergunta nenhuma, a tela diz por quê (#519): capítulo sem texto, ou o
+    motor que não respondeu (a primeira mensagem de erro, sem caminho). */
  async function montar(id,capitulo,idioma){
   const {indice}=await abrirIndiceTutor(runtime,id);
   const lista=pedidos(secoesDoCapitulo(indice,capitulo));
-  const cartas=(await Promise.all(lista.map(p=>gerar(p,idioma).then(card=>card&&{card,pedido:p})))).filter(Boolean);
-  return cartas.length?{indice,cartas,respondidas:new Set(),certas:0}:null;
+  if(!lista.length)return {falha:{tipo:'curto'}};
+  const geradas=await Promise.all(lista.map(p=>gerar(p,idioma).then(resultado=>({...resultado,pedido:p}))));
+  const cartas=geradas.filter(g=>g.card);
+  if(!cartas.length)return {falha:{tipo:'motor',detalhe:motivoCurto(geradas[0].erro)}};
+  return {indice,cartas,respondidas:new Set(),certas:0};
  }
  const valido=(id,capitulo)=>typeof id==='string'&&Number.isSafeInteger(capitulo)&&capitulo>=1;
  ipcMain.handle('livros-prova-abrir',async(e,id,capitulo)=>{
   if(!allowSender(e)||!valido(id,capitulo))throw Error('livros: capítulo inválido');
   const key=chave(id,capitulo,language());
   if(!provas.has(key))provas.set(key,montar(id,capitulo,language()));
-  const prova=await provas.get(key).catch(()=>null);
-  if(!prova&&provas.has(key))provas.delete(key);
-  if(!prova)return null;
+  const prova=await provas.get(key).catch(error=>({falha:{tipo:'motor',detalhe:motivoCurto(error?.message)}}));
+  if(prova.falha){provas.delete(key);return {falha:prova.falha};}
   return {perguntas:prova.cartas.map(({card})=>({question:card.question,options:card.options.map(o=>o.label)})),
    respondidas:[...prova.respondidas],certas:prova.certas};
  });

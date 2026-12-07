@@ -2969,6 +2969,8 @@
   "livros.quiz.cadernoCheio": "The Notebook is full. The question was not saved.",
   "livros.prova.titulo": "Chapter test",
   "livros.prova.gerando": "Preparing the chapter questions…",
+  "livros.prova.curto": "This chapter has too little text for a test.",
+  "livros.prova.motor": "The engine didn't answer: {motivo}",
   "livros.prova.falhou": "Couldn't prepare the test right now. Try again later.",
   "livros.prova.fim": "You got {certas} of {total}.",
   "livros.prova.fechar": "Close",

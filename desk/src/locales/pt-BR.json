@@ -2969,6 +2969,8 @@
   "livros.quiz.cadernoCheio": "O Caderno está cheio. A questão não foi guardada.",
   "livros.prova.titulo": "Prova do capítulo",
   "livros.prova.gerando": "Preparando as perguntas do capítulo…",
+  "livros.prova.curto": "Este capítulo tem pouco texto para uma prova.",
+  "livros.prova.motor": "O motor não respondeu: {motivo}",
   "livros.prova.falhou": "Não deu para preparar a prova agora. Tente de novo mais tarde.",
   "livros.prova.fim": "Você acertou {certas} de {total}.",
   "livros.prova.fechar": "Fechar",

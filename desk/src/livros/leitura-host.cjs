@@ -14,14 +14,16 @@ const numero=(n,min,max)=>Number.isSafeInteger(n)?Math.max(min,Math.min(max,n)):
 /**
  * Menor passo lido numa página: a capa (página 1, a que a estante mostra) começa
  * lida, porque velar a capa e pedir Revelar para ver o título não ensina nada.
- * Num PDF de uma página só, essa página é o conteúdo e continua velada.
+ * Num PDF de uma página só, essa página é o conteúdo e continua velada; num
+ * artigo, a página 1 já traz o resumo e a introdução, então também continua
+ * velada: sem isso a barra abria em 15/15 antes de o aluno ler (#520).
  * O leitor e o tutor partem daqui, para concordarem sobre o que já foi lido.
- * @param {number} pagina @param {number} total páginas do livro @param {Map<number,number>} passos passos por página
+ * @param {number} pagina @param {number} total páginas do livro @param {Map<number,number>&{capa?:boolean}} passos passos por página
  * @returns {number}
  * @example pisoLido(1,300,new Map([[1,3]])); // 3
  */
 function pisoLido(pagina,total,passos) {
- return pagina===1&&total>1?passos.get(1)||0:0;
+ return pagina===1&&total>1&&passos.capa!==false?passos.get(1)||0:0;
 }
 
 /** Zoom do leitor: de 1 a 3, em centésimos; o resto volta a 1. @param {unknown} z */
@@ -36,8 +38,14 @@ function normalizar(dados,total,passos) {
   inverter:dados?.inverter===true,largura:dados?.largura===true,zoom:zoomValido(dados?.zoom),texto:dados?.texto===true,ativa:dados?.ativa!==false};
 }
 
+/* Capa: a página 1 sem parágrafo de texto corrido. Título, autor e edição são
+   linhas curtas; um artigo abre com o resumo, de centenas de caracteres. */
+const PARAGRAFO_DE_CORPO=160;
+const temCorpo=b=>b.pagina===1&&b.tipo==='texto'&&(b.texto||'').length>=PARAGRAFO_DE_CORPO;
+
+/** @param {{blocos:Array<{pagina:number,passo:number,tipo?:string,texto?:string}>}} indice */
 function passosPorPagina(indice) {
- const passos=new Map();
+ const passos=Object.assign(new Map(),{capa:!indice.blocos.some(temCorpo)});
  for(const b of indice.blocos)passos.set(b.pagina,Math.max(passos.get(b.pagina)||0,b.passo));
  return passos;
 }
