@@ -49,7 +49,11 @@ function colunas(grupo) {
  const segmentos=[];
  for(const item of grupo.sort((a,b)=>a.caixa[0]-b.caixa[0])){
   const segmento=segmentos.at(-1),ant=segmento?.at(-1);
-  if(ant&&item.caixa[0]-ant.caixa[0]-ant.caixa[2]<=Math.max(20,item.corpo*2)) segmento.push(item);
+  /* A folga sai do corpo menor: no artigo do Keshav a linha de corpo 9 e o
+     título de coluna 12 caem na mesma base, e a medida do título (24) juntava
+     as duas colunas num título só (#517). */
+  const folga=ant?Math.max(20,Math.min(item.corpo,ant.corpo)*2):0;
+  if(ant&&item.caixa[0]-ant.caixa[0]-ant.caixa[2]<=folga) segmento.push(item);
   else segmentos.push([item]);
  }
  return segmentos.map(unirLinha);

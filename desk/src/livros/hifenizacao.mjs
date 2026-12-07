@@ -3,7 +3,7 @@
    "illustrations", não "illus-trations". Só se junta quando o pedaço de trás
    começa em minúscula; um prefixo que o idioma escreve sempre com hífen
    ("well-known", "non-linear") mantém o hífen. */
-const COM_HIFEN=new Set(['non','self','well','cross','multi','semi','anti','state','real','long','short','high','low','least','large','small','ex','quasi','pseudo']);
+const COM_HIFEN=new Set(['non','self','well','cross','multi','semi','anti','state','real','long','short','low','least','large','small','ex','quasi','pseudo']);
 
 /**
  * Une o fim de uma linha ao começo da seguinte.

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {ACERVO,gerarArtigoDuasColunas,gerarLivroEscaneado} from './fixtures/acervo-pdf.mjs';
+import {ACERVO,gerarArtigoComListaCurta,gerarArtigoDuasColunas,gerarLivroEscaneado} from './fixtures/acervo-pdf.mjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {indexarNoNode} from './fixtures/indice-node.mjs';
+import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {eSecaoDeArtigo,tipoLinha} from '../src/livros/indice-tipos.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 
@@ -14,7 +15,7 @@ const {passosPorPagina,pisoLido}=require('../src/livros/leitura-host.cjs');
    passa pelo indexador de verdade (pdf.js), sem texto de linha inventado. */
 
 test('o acervo declara o que cada arquivo prova e gera bytes de PDF',()=>{
- assert.deepEqual(ACERVO.map(a=>a.id),['artigo-duas-colunas','livro-escaneado']);
+ assert.deepEqual(ACERVO.map(a=>a.id),['artigo-duas-colunas','artigo-lista-curta','livro-escaneado']);
  for(const caso of ACERVO){
   assert.ok(caso.prova.length>10,caso.id+': diz o que prova');
   assert.equal(caso.gerar().subarray(0,5).toString(),'%PDF-',caso.id);
@@ -64,6 +65,26 @@ test('livro escaneado: sem texto não há capítulo inventado',async()=>{
  assert.deepEqual(indice.semTexto,[1,2,3,4]);
 });
 
+test('artigo com lista curta: item não vira capítulo nem desalinha as seções (#517)',async()=>{
+ const {indice}=await indexarNoNode(gerarArtigoComListaCurta());
+ assert.deepEqual(indice.secoes.map(s=>s.titulo),['1. Introduction','2. Method','2.1 A subsection','References']);
+ const titulos=indice.blocos.filter(b=>b.tipo==='titulo').map(b=>b.texto);
+ assert.ok(!titulos.some(t=>/^3\. Read the conclusions$/.test(t)),'item curto não é título: '+titulos.join(' | '));
+ assert.ok(indice.blocos.some(b=>b.tipo==='texto'&&/^3\. Read the conclusions$/.test(b.texto)),'item curto é texto');
+});
+
+test('corpo e título de outra coluna na mesma base não viram um título só (#517)',()=>{
+ const viewport={height:792,scale:1,convertToViewportPoint:(x,y)=>[x,792-y]};
+ const styles={f:{fontFamily:'serif',ascent:.7}};
+ const item=(str,x,corpo,width)=>({str,width,fontName:'f',transform:[corpo,0,0,corpo,x,700]});
+ const {linhas}=extrairLinhas({items:[
+  item('of this pass, you should be able to reconstruct the entire',54,9,239),
+  item('7. ACKNOWLEDGMENTS',317,12,140)
+ ],styles},viewport);
+ assert.equal(linhas.length,2,'duas colunas, duas linhas: '+linhas.map(l=>l.texto).join(' | '));
+ assert.equal(linhas[1].texto,'7. ACKNOWLEDGMENTS');
+});
+
 test('linha numerada que a frase continua embaixo não é seção; seção de verdade continua sendo',()=>{
  const caixa=[0,0,200,9.5];
  const linha=texto=>({mono:false,corpo:9.5,caixa,texto});
@@ -79,4 +100,10 @@ test('item de lista abre parágrafo quando a frase de cima fechou; número no me
  assert.deepEqual(lista.map(b=>b.texto),['1. First item ends here.','2. Second item starts. it wraps.']);
  const meio=agruparParagrafos([em('as shown in Section',100),em('3. The result follows',112),em('from the proof.',124)]);
  assert.equal(meio.length,1,'a linha de cima não fechou a frase');
+});
+
+test('item curto depois de linha aberta é texto, não título (#517)',()=>{
+ const em=(texto,base)=>({texto,base,corpo:10,mono:false,caixa:[0,base-10,200,10]});
+ const blocos=agruparParagrafos([em('The reader follows these steps:',100),em('1. Read the conclusions',114),em('Then stop.',132)]);
+ assert.equal(blocos[1].tipo,'texto');
 });

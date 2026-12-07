@@ -141,6 +141,30 @@ export function gerarArtigoDuasColunas() {
 }
 
 /**
+ * Artigo de uma coluna com lista curta: o item "3. Read the conclusions" não
+ * tem linha partida nem hífen, e o de baixo começa em maiúscula. É a lista do
+ * Keshav, que virava capítulo e desalinhava a numeração das seções (#517).
+ * @example fs.writeFileSync(arquivo, gerarArtigoComListaCurta());
+ */
+export function gerarArtigoComListaCurta() {
+ const blocos=[
+  ['titulo','1. Introduction'],
+  ['texto','The first pass ends with the following steps:'],
+  ['item','1. Read the title.'],
+  ['item','2. Read the section headings.'],
+  ['item','3. Read the conclusions'],
+  ['item','4. Glance over the references, mentally ticking off the ones you have already read.'],
+  ['titulo','2. Method'],
+  ['texto','A section between lists stays a section, even at the body size.'],
+  ['titulo','2.1 A subsection'],
+  ['texto','The subsection keeps its number in the summary.'],
+  ['titulo','References'],
+  ['texto','[1] A. Author. How lists are read. Journal of Synthetic Examples, 1(1):1-2, 2026.']
+ ];
+ return montar([colunaDe(blocos,COLUNAS[0].x,700).join('\n')]);
+}
+
+/**
  * Livro escaneado: páginas só com imagem (um retângulo cheio no lugar do
  * texto), nenhum marcador. O índice tem de dizer que não há texto, em vez de
  * inventar capítulos.
@@ -157,5 +181,6 @@ export function gerarLivroEscaneado(paginas=4) {
  */
 export const ACERVO=[
  {id:'artigo-duas-colunas',gerar:gerarArtigoDuasColunas,prova:'seções reais, lista numerada como texto, hífen unido, progresso 0 na página 1'},
+ {id:'artigo-lista-curta',gerar:gerarArtigoComListaCurta,prova:'item curto de lista não vira capítulo nem desalinha as seções'},
  {id:'livro-escaneado',gerar:gerarLivroEscaneado,prova:'sem texto: nenhum capítulo inventado'},
 ];

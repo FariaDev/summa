@@ -95,6 +95,7 @@ test('modo texto: fórmula e texto picado vão como recorte; prosa vai como text
 test('parágrafo une a palavra partida no fim da linha e só ela (#518)',()=>{
  assert.equal(juntarLinhas(['other illus-','trations in the paper']),'other illustrations in the paper');
  assert.equal(juntarLinhas(['for fur-','ther reading; non-','linear terms']),'for further reading; non-linear terms');
+ assert.equal(juntarLinhas(['the high-','lights of the paper']),'the highlights of the paper','"high" também abre palavra comum (highlights), não só composto');
  assert.equal(juntarLinhas(['see Fig.','3 and the end-','To-end result']),'see Fig. 3 and the end- To-end result','próxima linha em maiúscula não é continuação');
 });
 
