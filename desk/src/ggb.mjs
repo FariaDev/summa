@@ -36,7 +36,8 @@ const openOverlays=()=>document.querySelectorAll(OVERLAY_SELECTOR).length;
 /* Arrasto do divisor do chat (ajustes do GeoGebra): a view nativa não segue o
    DOM e recarrega o applet a cada tamanho, então durante o arrasto ela vira uma
    captura parada (`ggbFreeze` no host) e o retângulo só vai uma vez, no fim. */
-const ggbDrag={frozen:false,shot:null,freezing:/** @type {Promise<any>} */ (Promise.resolve())};
+/** @type {{frozen: boolean, shot: HTMLImageElement | null, freezing: Promise<any>}} */
+const ggbDrag={frozen:false,shot:null,freezing:Promise.resolve()};
 function ggbArea(){
  const ref=$('#references').getBoundingClientRect(),bar=$('#ggb-bar');
  return {x:Math.round(ref.left),y:Math.round(ref.top+bar.offsetHeight),width:Math.round(ref.width),height:Math.round(Math.max(0,ref.height-bar.offsetHeight)),top:bar.offsetHeight};
@@ -121,6 +122,7 @@ let noteTimer=0;
 function showBoardNote(note){
  const el=$('#ggb-board-note');
  clearTimeout(noteTimer);
+ delete el.dataset.i18n;
  el.textContent=note?text(note):'';
  el.hidden=!note;
  if(note)noteTimer=/** @type {any} */ (setTimeout(()=>{el.hidden=true;el.textContent='';},12000));
@@ -135,7 +137,8 @@ function showBoardLoading(){
  boardFailed=false;
  const el=$('#ggb-board-note');
  clearTimeout(noteTimer);
- el.textContent=t('ggb.bar.loading');
+ el.dataset.i18n='ggb.bar.loading';
+ el.textContent=t(el.dataset.i18n);
  el.hidden=false;
 }
 function hideBoardLoading(){
@@ -144,6 +147,7 @@ function hideBoardLoading(){
  boardFailed=false;
  const el=$('#ggb-board-note');
  clearTimeout(noteTimer);
+ delete el.dataset.i18n;
  el.textContent='';
  el.hidden=true;
 }
@@ -154,7 +158,8 @@ window.desk.onGgbReady?.((status)=>{
  boardFailed=true;
  clearTimeout(noteTimer);
  const el=$('#ggb-board-note');
- el.textContent=t('ggb.bar.failed');
+ el.dataset.i18n='ggb.bar.failed';
+ el.textContent=t(el.dataset.i18n);
  el.hidden=false;
 });
 export function showBoardStatus(status){
