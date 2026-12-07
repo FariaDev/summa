@@ -86,9 +86,18 @@ await withArtifacts('leitor-zoom',async ctx=>{
  assert.equal(await windowZoom(),1,'com o leitor selecionado escondido, a janela não muda');
  assert.deepEqual((await seenKeys(page)).map(key=>key.prevented),[false],'leitor escondido: o atalho volta ao comportamento de antes');
 
- await page.locator('#course-tabs button[data-id="Vazia"]').click();
+ const courseMenu=page.locator('#course-menu .nav-trigger');
+ if(await courseMenu.isVisible()){
+  await courseMenu.click();
+  await page.locator('#course-pop button[data-id="Vazia"]').click();
+ }else{
+  await page.locator('#course-tabs button[data-id="Vazia"]').click();
+ }
  const empty=page.locator('.pdf-panel').first();
- await page.waitForFunction(()=>!document.querySelector('.pdf-panel .pdf-select')?.value);
+ await page.waitForFunction(()=>{
+  const select=document.querySelector('.pdf-panel .pdf-select');
+  return select&&select.value==='';
+ });
  await empty.locator('.more').click();
  await empty.locator('.pdf-more-pop').waitFor({state:'visible'});
  await clearKeys(page);
