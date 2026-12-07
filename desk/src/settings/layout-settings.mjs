@@ -117,6 +117,15 @@ const MAX_PANELS = DEFAULTS.length;
 const RADIO_NAME = 'cfg-layout-count';
 
 /* Estado do mount: um editor por vez (o host monta uma vez). */
+/** @typedef {{onPrinted?: (index: number) => void}} LayoutHooks */
+/**
+ * @typedef {{container: Element, doc: Document, hooks: LayoutHooks, root: HTMLDivElement|null,
+ * count: HTMLInputElement[], panel: HTMLFieldSetElement[], label: HTMLInputElement[],
+ * preferList: HTMLDivElement[], rows: HTMLInputElement[][], toggle: HTMLInputElement|null,
+ * previewPane: HTMLDivElement[], previewLabel: HTMLElement[], previewPrefer: HTMLElement[],
+ * previewToggle: HTMLSpanElement|null, serial: number[]}} LayoutMount
+ */
+/** @type {LayoutMount|null} */
 let mounted = null;
 
 const isObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -151,20 +160,22 @@ function legend(doc, label){
  return el;
 }
 
-function emptyState(container, doc){
+/** @param {Element} container @param {Document} doc @param {LayoutHooks} hooks @returns {LayoutMount} */
+function emptyState(container, doc, hooks){
  return {
   container,
   doc,
+  hooks,
   root:null,
-  count:[null, null],
-  panel:[null, null],
-  label:[null, null],
-  preferList:[null, null],
+  count:[],
+  panel:[],
+  label:[],
+  preferList:[],
   rows:[[], []],
   toggle:null,
-  previewPane:[null, null],
-  previewLabel:[null, null],
-  previewPrefer:[null, null],
+  previewPane:[],
+  previewLabel:[],
+  previewPrefer:[],
   previewToggle:null,
   serial:[0, 0],
  };
@@ -363,22 +374,30 @@ function updatePreview(){
 
 /* ---------- contrato do host ---------- */
 
+/**
+ * Monta o editor de leitores e liga as ações que pertencem ao host.
+ * @param {Element|null} container
+ * @param {LayoutHooks} [hooks]
+ * @example mountLayoutSettings(document.querySelector('#cfg-layout'), {onPrinted});
+ */
 export function mountLayoutSettings(container, hooks = {}){
  if(!container || typeof container.appendChild !== 'function')throw new TypeError(invalidValue('mountLayoutSettings(container)', container, 'elemento com appendChild'));
  if(mounted && mounted.container === container){mounted.hooks = hooks;return container;}
  const doc = container.ownerDocument || globalThis.document;
  if(!doc || typeof doc.createElement !== 'function')throw new Error('mountLayoutSettings: documento indisponível');
  mounted?.root?.remove?.();
- const m = emptyState(container, doc);
- m.hooks = hooks;
+ const m = emptyState(container, doc, hooks);
  mounted = m;
- m.root = make(doc, 'div', {class:'cfg-layout'}, [
+ const root = doc.createElement('div');
+ root.setAttribute('class', 'cfg-layout');
+ root.append(
   countFieldset(m),
   panelFieldset(m, 0),
   panelFieldset(m, 1),
   previewBox(m),
- ]);
- container.appendChild(m.root);
+ );
+ m.root = root;
+ container.appendChild(root);
  setPrefer(m, 0, []);
  setPrefer(m, 1, []);
  container.addEventListener('input', updatePreview);
@@ -397,12 +416,12 @@ function relabelLayoutSettings(){
   two:!!m.count[1]?.checked,
   labels:m.label.map((input) => input.value),
   prefer:m.rows.map((inputs) => inputs.map((input) => input.value)),
-  toggle:m.toggle.value,
+  toggle:m.toggle?.value ?? '',
  };
  mounted = null;
- m.root.remove?.();
- mountLayoutSettings(m.container);
- const next = mounted;
+ m.root?.remove?.();
+ mountLayoutSettings(m.container, m.hooks);
+ const next = requireMount();
  next.count[0].checked = !typed.two;
  next.count[1].checked = typed.two;
  for(let i = 0;i < MAX_PANELS;i++){
@@ -411,7 +430,7 @@ function relabelLayoutSettings(){
   next.label[i].value = isKnownLabel(typed.labels[i], i) ? defaultPanelLabel(i) : typed.labels[i];
   setPrefer(next, i, typed.prefer[i]);
  }
- next.toggle.value = isKnownToggle(typed.toggle) ? defaultPanelToggle() : typed.toggle;
+ if(next.toggle)next.toggle.value = isKnownToggle(typed.toggle) ? defaultPanelToggle() : typed.toggle;
  applyCount();
  updatePreview();
 }
@@ -434,7 +453,7 @@ export function fillLayoutSettings(desk){
    m.label[i].value = displayPanelLabel(saved.label);
    setPrefer(m, i, Array.isArray(saved.prefer) ? saved.prefer : []);
   }
-  m.toggle.value = displayPanelToggle((isObject(panels[1]) ? panels[1] : {}).toggle);
+  if(m.toggle)m.toggle.value = displayPanelToggle((isObject(panels[1]) ? panels[1] : {}).toggle);
  applyCount();
  updatePreview();
 }
@@ -459,7 +478,7 @@ function readPanel(m, i, basePanel){
  panel.prefer = m.rows[i].map((input) => text(input.value).trim()).filter(Boolean);
  if(i === 1){
   const baseToggle = text(panel.toggle ?? '');
-  const typedToggle = text(m.toggle.value).trim();
+  const typedToggle = text(m.toggle?.value).trim();
   panel.toggle = typedToggle === displayPanelToggle(baseToggle) ? baseToggle : typedToggle;
  }
  else if(panel.toggle === undefined)panel.toggle = '';
