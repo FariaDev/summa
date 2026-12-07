@@ -9,6 +9,7 @@
 
 const COMBO_KEY = 'e';
 let full = false;
+/** @type {{expandTutor?: () => void} | null} */
 let surface = null;
 
 /** O main entrega como reabrir a coluna do tutor (o modo não existe recolhido).
@@ -61,7 +62,7 @@ function onKey(event) {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || !event.shiftKey) return;
   if (String(event.key || '').toLowerCase() !== COMBO_KEY) return;
   event.preventDefault();
-  toggleChatFull();
+  if (!event.repeat) toggleChatFull();
 }
 
 /** Liga o atalho e guarda a superfície que reabre a coluna.
