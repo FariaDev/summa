@@ -10,6 +10,7 @@ function panel({visible=true,connected=true}={}){
  const calls=[];
  return {
   calls,
+  doc:{},
   el:{isConnected:connected,hidden:!visible,getBoundingClientRect:()=>({width:visible?100:0,height:visible?100:0})},
   nudgeZoom:delta=>calls.push(delta)
  };
@@ -48,6 +49,16 @@ test('leitor selecionado é o último usado, e só enquanto visível', () => {
  assert.equal(selectedPdfReader(),null,'recolhido não recebe zoom que a pessoa não veria');
  first.minimized=false;
  assert.equal(selectedPdfReader(),first);
+});
+
+test('leitor vazio não recebe zoom nem consome o atalho', () => {
+ const empty=panel();
+ empty.doc=null;
+ rememberPdfReader(empty);
+ const event={key:'=',ctrlKey:true,prevented:false,preventDefault(){this.prevented=true;}};
+ assert.equal(handlePdfZoomKey(event,[empty]),false);
+ assert.equal(event.prevented,false);
+ assert.deepEqual(empty.calls,[]);
 });
 
 test('atalho consome só com leitor selecionado visível e mexe só no zoom dele', () => {
