@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,sendEnabled,statusOnline,currentEngine,pickModel,selectedModelKey,modelRows,fakeEngineLauncher} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,sendEnabled,statusOnline,currentEngine,pickModel,selectedModelKey,modelRows,fakeEngineLauncher,reviewShot,screenshotDirectory} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 import {createFakeOpencode} from './fake-opencode.mjs';
 import {trackTempDir} from './temp-dir.mjs';
@@ -98,6 +98,22 @@ await withArtifacts('opencode-free-limit', async (ctx) => {
   /* 3. Entrar com a chave (console falso): testa só a lista, guarda e religa. */
   await page.locator('#free-models-open-site').click();
   await page.locator('#free-models-key').waitFor({state: 'visible', timeout: 15000});
+  fs.writeFileSync(clipboardFile, `${KEY}\n`);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.locator('#free-models-clip').waitFor({state: 'visible', timeout: 15000});
+  const keyDialog = page.locator('#free-models-dialog');
+  await keyDialog.locator('button[value="cancel"]:visible').click();
+  await keyDialog.waitFor({state: 'hidden'});
+  fs.writeFileSync(clipboardFile, 'texto qualquer que não é chave');
+
+  await page.locator('#prompt').fill('Pode tentar de novo?');
+  await page.locator('#send').click();
+  await page.locator('#free-limit-note:not([hidden]) .free-limit-action').click();
+  await page.locator('#free-models-have-key').click();
+  await page.locator('#free-models-key').waitFor({state: 'visible'});
+  await reviewShot(keyDialog, screenshotDirectory('open-code-chave-reaberta'), 'chave-reaberta.png');
+  assert.equal(await page.locator('#free-models-clip').isVisible(), false, 'reabrir não oferece a chave do fluxo cancelado');
+
   fs.writeFileSync(clipboardFile, `${KEY}\n`);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.locator('#free-models-clip').waitFor({state: 'visible', timeout: 15000});
