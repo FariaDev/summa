@@ -5,6 +5,11 @@ import {isEscaped,normalizeLineEndings,protectedScan} from './template-protect.m
    faixas de código protegidas.
    Saiu de template.mjs na #43 fase 2. */
 
+function isCurrencyDollar(text, at) {
+  const prefix = text[at - 1] === 'R' || (text[at - 2] === 'U' && text[at - 1] === 'S');
+  return prefix && /[0-9]/.test(text[at + 1] ?? '');
+}
+
 /* Separa uma fonte já normalizada em segmentos de texto e matemática, dadas
    as faixas de código protegidas. Compartilhado por `tokenizeMaterial` e
    `checkMaterialMath` (que também observa se a proteção caiu no fallback). */
@@ -63,7 +68,7 @@ function segmentMaterial(text, ranges) {
       index += 2;
       continue;
     }
-    if (char === '$' && !isEscaped(text, index)) {
+    if (char === '$' && !isEscaped(text, index) && !isCurrencyDollar(text, index)) {
       if (text[index + 1] === '$') {
         const limit = nextRangeStart(index);
         const end = findCloser('$$', index + 2, limit);
@@ -93,10 +98,9 @@ function segmentMaterial(text, ranges) {
           continue;
         }
         if (text[at] === '$') {
-          const startsPrice = /[0-9]/.test(text[at + 1] ?? '');
-          if (!isEscaped(text, at) && at > index + 1 && !/\s/.test(text[at - 1]) && !startsPrice) end = at;
-          /* Espaço antes ou dígito depois não fecham a fórmula: em `R$5 e
-             R$10`, não pula o segundo cifrão para procurar outro mais adiante. */
+          if (!isEscaped(text, at) && at > index + 1 && !/\s/.test(text[at - 1]) && !isCurrencyDollar(text, at)) end = at;
+          /* Um cifrão de moeda ou precedido de espaço interrompe a busca sem
+             fechar a fórmula: não captura o preço até um cifrão mais adiante. */
           break;
         }
       }
