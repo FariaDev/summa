@@ -17,7 +17,7 @@ import en from '../src/locales/en.json' with {type: 'json'};
 const require = createRequire(import.meta.url);
 const {createGeogebraHost} = require('../geogebra-host.cjs');
 const {FakeGgbApplet} = require('./fixtures/fake-ggb-applet.cjs');
-const {createFakeViewClass, createFakeWindow, createFakeIpcMain} = require('./fixtures/fake-ggb-electron.cjs');
+const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget} = require('./fixtures/fake-ggb-electron.cjs');
 
 const ptTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).t(key, args);
 const RECT = {x: 10, y: 40, width: 600, height: 400};
@@ -33,7 +33,7 @@ function setup({ready = false, deadline = 120} = {}) {
   const ViewClass = createFakeViewClass(applet, readyFlag);
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
-    persist() {}, runtime, deskDir: runtime, appendLog() {}, tutorT: ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: deadline,
+    snapshotTarget: fakeSnapshotTarget(state), runtime, deskDir: runtime, appendLog() {}, tutorT: ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: deadline,
     openExternal: () => {}, confirmExternal: () => false,
   });
   host.register(ipcMain);
