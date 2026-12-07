@@ -560,7 +560,7 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  if(saved.runtimePath&&path.resolve(saved.runtimePath)!==path.resolve(runtime)){
   throw Error(message('err.runtime.cannotChange'));
  }
- if(persistConfig)writeConfigPreservingExtras(configFile,saved);
+ if(persistConfig){writeConfigPreservingExtras(configFile,saved);appendLog('config','configurações salvas');}
  config=saved;
  courses=mergeCourses(config);
  persist();stopBridge();
