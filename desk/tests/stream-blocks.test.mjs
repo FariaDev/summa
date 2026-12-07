@@ -150,6 +150,11 @@ test('crase sem par não fecha código inline no parágrafo seguinte', () => {
   assert.deepEqual(mathSpans('Exemplo: `print(\n$y$)`'), [], 'código inline ainda atravessa uma quebra de linha');
 });
 
+test('uma cerca dentro de uma lista protege fórmulas mesmo com linha em branco', () => {
+  const text = '1. Exemplo:\n\n    ```text\n    $x$\n\n    $y$\n    ```\n\nCalcule $z$.';
+  assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), ['$z$']);
+});
+
 test('uma fórmula rejeitada por cruzar código não rouba o próximo delimitador', () => {
   const text = '$$a `literal` b$$ then $$c$$';
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$$c$$'), end: text.length}]);
