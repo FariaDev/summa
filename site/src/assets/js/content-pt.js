@@ -13,6 +13,7 @@ export default {
   <h5>Regras de combinação</h5><p>(f + g)′ = f′ + g′</p><p>(fg)′ = f′g + fg′</p><p>(f/g)′ = (f′g − fg′)/g²</p>`},
     cine: {name: 'lista-cinematica.pdf', n: '1 / 1', html: `<h4>Lista 1</h4><p class="sub">Física I · Cinemática</p><ol><li><mark id="c1">Um carro parte do repouso com a = 2 m/s². Qual a velocidade após 5 s?</mark></li><li>Uma bola é lançada para cima a 20 m/s. Qual a altura máxima?</li><li>Esboce v(t) para s(t) = t³ − 6t² + 9t.</li></ol>`},
     form2: {name: 'formulario-cinematica.pdf', n: '1 / 1', html: `<h4>Formulário</h4><p class="sub">Cinemática</p><h5>MRUV</h5><p><mark id="mruv">v = v₀ + a t</mark></p><p>s = s₀ + v₀t + at²/2</p><p>v² = v₀² + 2aΔs</p><h5>Unidades (SI)</h5><p>a: m/s² · t: s · v: m/s</p>`},
+    quadro: {name: 'pilha.quadro', n: '', piece: true, html: ''},
     none: {name: 'Sem PDF', n: '', html: '', blank: 'Arraste um PDF para cá.'},
   },
   // Cada matéria tem a própria conversa e a própria folha; `first` é a tentativa
@@ -35,7 +36,7 @@ export default {
         {title: 'Velocidade do carro após 5 s', sub: 'lista-cinematica.pdf, p. 1 +1', user: 'E agora?', reads: 'Lendo a página 1', blocks: [
           `<p><b>Isso.</b> ${m('v')} = 10 m/s: m/s² vezes s dá m/s.</p>`,
           `<p>Na 2, a bola sobe até a velocidade chegar a zero. Comece por aí.</p>`]}]},
-    livre: {docs: ['none', 'none'], xopp: 'rascunho.xopp', sub: 'Livre', first: null,
+    livre: {docs: ['none', 'quadro'], xopp: 'rascunho.xopp', sub: 'Livre', first: null,
       empty: 'Estudo avulso, sem matéria. Pergunte ou confira uma página.', replies: [
         {title: 'Conferir rascunho', sub: 'rascunho.xopp', user: 'Confere?', reads: 'Lendo a página 1', repeat: true, blocks: [
           '<p>A página está em branco. Escreva a sua tentativa no Xournal++ e confira de novo.</p>']}]},
@@ -51,9 +52,56 @@ export default {
     'calc1:0': ['Regra do tombo no termo do meio', 'Cálculo I'], 'calc1:1': ['Derivada de x³ − 3x² + 4', 'Cálculo I'],
     'fis1:0': ['Unidade da velocidade no MRUV', 'Física I'], 'fis1:1': ['Velocidade após 5 s', 'Física I'], 'livre:0': ['Rascunho', 'Livre'],
   },
+  // Livros, Plano e Quadro (1.5.0): o livro de exemplo é inventado, sem material de curso.
+  book: {
+    chapter: '1 · Pilhas e filas', page: 'p. 2 / 4', where: 'Cap. 1 · Pilha',
+    askText: 'Explica este trecho de outro jeito?',
+    labels: {active: 'Leitura ativa', keep: 'Guardar trecho', reveal: 'Revelar', ask: 'Perguntar aqui', tutor: 'Tutor do livro',
+      empty: 'Pergunte sobre o trecho. O tutor só lê até onde você leu.', field: 'Pergunte ao tutor…',
+      chip: (n) => `p. 2 · passo ${n}`},
+    blocks: [
+      {h: '1.2 A pilha'},
+      {p: 'Uma pilha guarda itens em ordem de chegada, mas só deixa mexer no último: o que entrou por último sai primeiro.'},
+      {p: 'Duas operações bastam: <b>empilhar</b> põe um item no topo e <b>desempilhar</b> tira o do topo.'},
+      {p: 'Se a pilha está vazia, desempilhar é um erro: não há topo para tirar.'},
+      {p: 'As duas operações custam o mesmo, não importa quantos itens a pilha tenha.'},
+      {p: 'Exemplo: o botão desfazer de um editor guarda cada ação numa pilha.'},
+    ],
+    replies: [
+      'Até aqui, a pilha é uma fila ao contrário: só o último item que entrou fica à mão. Pense numa pilha de pratos.',
+      'Empilhar e desempilhar mexem só no topo. Por isso a ordem de saída é a inversa da de entrada.',
+      'Com tudo lido: as duas operações são rápidas porque só tocam o topo, e uma pilha vazia não tem topo para tirar.',
+    ],
+  },
+  plan: {
+    title: 'Plano de estudos',
+    context: 'Prova de Cálculo I em 12 dias · derivadas e aplicações',
+    labels: {progress: 'Tarefas feitas', count: (done, total) => `${done} de ${total} tarefas feitas`},
+    tasks: [
+      {t: 'Lista de exercícios, questões 1 a 3', ref: 'lista-derivadas.pdf, p. 1', done: true},
+      {t: 'Regra da cadeia: refazer a questão 4', ref: 'lista-derivadas.pdf, p. 1', done: true},
+      {t: 'Ler Aplicações da derivada', ref: 'livro, cap. 3', done: false},
+      {t: 'Simulado de 10 questões', ref: 'sexta-feira', done: false},
+      {t: 'Revisar o Caderno', ref: 'cartões de hoje', done: false},
+    ],
+  },
+  quadro: {
+    title: 'Pilha', kind: 'Quadro',
+    labels: {step: 'Passo', ask: 'Perguntar aqui', whatIf: 'E se…', empty: 'pilha vazia', of: (n, total) => `${n} de ${total}`,
+      askText: (n, note) => `No passo ${n} (${note}), por que o topo mudou? `,
+      whatIfText: (n) => `E se no passo ${n} eu desempilhasse em vez de empilhar? `},
+    steps: [
+      {stack: [4], note: 'empilhar 4'},
+      {stack: [4, 7], note: 'empilhar 7'},
+      {stack: [4, 7, 2], note: 'empilhar 2'},
+      {stack: [4, 7], note: 'desempilhar: sai o 2'},
+      {stack: [4, 7, 9], note: 'empilhar 9'},
+      {stack: [4, 7], note: 'desempilhar: sai o 9'},
+    ],
+  },
   commands: {
     check: 'Conferir a página do Xournal++', caderno: 'Abrir o Caderno', ggb: 'Abrir o GeoGebra',
-    calc1: 'Ir para Cálculo I', fis1: 'Ir para Física I', mini: 'Modo mini',
+    books: 'Abrir Livros', plan: 'Abrir o Plano', calc1: 'Ir para Cálculo I', fis1: 'Ir para Física I', mini: 'Modo mini',
     theme: 'Alternar tema claro e escuro', violet: 'Acento violeta', graphite: 'Acento grafite', reset: 'Nova sessão',
   },
   text: {

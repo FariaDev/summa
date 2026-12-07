@@ -85,6 +85,8 @@ function initPalette(L, demo) {
     [L.check, 'i-tablet', () => demo.conferir()],
     [L.caderno, 'i-notebook', () => demo.setTab('caderno')],
     [L.ggb, 'i-chart', () => demo.setTab('ggb')],
+    [L.books, 'i-library', () => demo.setTab('livros')],
+    [L.plan, 'i-plan', () => demo.setTab('plano')],
     [L.calc1, 'i-book', () => demo.setTab('calc1')],
     [L.fis1, 'i-book', () => demo.setTab('fis1')],
     [L.mini, 'i-pip', () => demo.setMini($('#stage').dataset.mini !== 'true')],
