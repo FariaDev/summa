@@ -123,6 +123,15 @@ test('cifrões em código inline não ocultam a fórmula adjacente', () => {
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$c$'), end: text.length}]);
 });
 
+test('crase escapada não abre código inline', () => {
+  for (let count = 0; count <= 4; count++) {
+    const text = '\\'.repeat(count) + '` $x^2$ e `echo $HOME` no terminal.';
+    const spans = mathSpans(text).map(({start, end}) => text.slice(start, end));
+    assert.deepEqual(spans, count % 2 ? ['$x^2$'] : [], JSON.stringify(text));
+  }
+  assert.deepEqual(mathSpans('`echo $x$\\`'), [], 'dentro do código, a barra não escapa a crase de fechamento');
+});
+
 test('uma fórmula rejeitada por cruzar código não rouba o próximo delimitador', () => {
   const text = '$$a `literal` b$$ then $$c$$';
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$$c$$'), end: text.length}]);

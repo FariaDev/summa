@@ -29,11 +29,13 @@ const BLOCK_MATH_OPENER=String.raw`${DISPLAY_DOLLAR}|\\\[|\\\(`;
  * 5, D3): cerca (fechada ou ainda aberta no stream) e crase inline fechada.
  * Uma única noção de "fora de código" compartilhada por `mathSpans`,
  * `openMathRange` e o que mais detectar matemática. */
-const INLINE_CODE=/(`+)(.+?)\1(?!`)/gs;
+const INLINE_CODE=/(?<!(?<!\\)\\(?:\\\\)*)(`+)(.+?)\1(?!`)/gs;
 
 function fenceRangesOf(value){
   const ranges=[];
-  let fence=null,openStart=0;
+  /** @type {ReturnType<typeof opensFence>} */
+  let fence=null;
+  let openStart=0;
   for(const line of linesOf(value)){
     const body=bodyOf(line.text);
     if(fence){
@@ -263,7 +265,9 @@ export function splitStreamBlocks(text){
  const spans=mathSpans(value);
  if(blockOpenStart(value,spans,codeRanges(value))>=0)return no('open-math');
  const safeEnds=[];
- let fence=null,suspicious=false,blankRun=false,previousWasList=false;
+ /** @type {ReturnType<typeof opensFence>} */
+ let fence=null;
+ let suspicious=false,blankRun=false,previousWasList=false;
  for(const line of linesOf(value)){
   const body=bodyOf(line.text);
   const start=line.start;

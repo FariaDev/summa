@@ -11,7 +11,7 @@ import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
 } from './helpers.mjs';
-import {pollUntil} from './waits.mjs';
+import {nextFrames,pollUntil} from './waits.mjs';
 
 const out=screenshotDirectory('composer-latex');
 const escapedDollar=String.raw`Literal dollar in Markdown: \$x$ next.`;
@@ -75,6 +75,13 @@ await withArtifacts('composer-latex',async ctx=>{
  await field.fill(`${escapedDollar}\nReal math: $y$ next.`);
  await waitLabels(page,['$y$'],'só o cifrão sem escape desenha a fórmula');
  assert.ok((await value(page)).startsWith(escapedDollar),'o Composer preserva a barra de escape');
+
+ const escapedBacktick='O símbolo \\` é uma crase. Escreva $x^2$ e use `echo $HOME` no terminal.';
+ await field.fill(escapedBacktick);
+ await nextFrames(page);
+ await shot(page,'formula-depois-de-crase-escapada.png');
+ assert.deepEqual(await labels(page),['$x^2$'],'crase escapada não transforma a fórmula seguinte em código');
+ assert.equal((await value(page)).trimEnd(),escapedBacktick,'o Composer preserva a crase escapada e o código');
 
  const aligned='$$\\begin{aligned}\na&=b+c\\\\\nd&=e+f\n\\end{aligned}$$';
  const wide=`$$${'x+y+'.repeat(80)}z$$`;

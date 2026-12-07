@@ -130,7 +130,6 @@
  "src/sidechat/sidechat-detach.mjs": 19,
  "src/sidechat/sidechat.mjs": 135,
  "src/state.mjs": 48,
- "src/chat/stream-blocks.mjs": 2,
  "src/study-data/adopt-package.cjs": 1,
  "src/study-data/backup-services.cjs": 4,
  "src/study-data/backup.cjs": 6,
