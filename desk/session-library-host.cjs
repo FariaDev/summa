@@ -35,7 +35,7 @@ const {invalidRequest}=require('./src/error-detail.mjs');
  *   sessionHandoff: {carryFor: (from: unknown, target: unknown, mode?: unknown) => object},
  *   withHostNav: (fn: () => Promise<any>) => Promise<any>,
  *   assertIdle: (reason: string) => Promise<void>,
- *   persist: (force?: boolean) => void, stopBridge: () => void,
+ *   persist: (force?: boolean) => void, stopBridge: (reason?: string, options?: {keepStarting?: boolean}) => void,
  *   applyCourse: (id: string) => void, initialData: () => any,
  *   rememberSession: () => void, allowedXopp: Set<string>,
  *   t: (key: string, args?: Record<string, string | number>) => string}} deps
@@ -70,13 +70,13 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
     const promoted=live.courses.find(c=>c.id===record.promotion.courseId);
     if(!promoted)throw Error(message('err.session.promotedMissing'));
     await assertIdle(message('err.idle.switchSession'));
-    persist();stopBridge();applyCourse(promoted.id);persist();
+    persist();stopBridge('abrir conversa promovida');applyCourse(promoted.id);persist();
     return initialData();
    }
    if(record.nativePath&&record.nativePath===live.session)return initialData();
    await assertIdle(message('err.idle.switchSession'));
    const target=record.nativePath?record:ensureFreeNativePath(record);
-   persist();stopBridge();hydrateFreeRecord(target);live.lastContextKey='';allowedXopp.clear();persist();
+   persist();stopBridge('abrir conversa da aba Livre');hydrateFreeRecord(target);live.lastContextKey='';allowedXopp.clear();persist();
    return initialData();
   }
   if(file===live.session)return initialData();
@@ -84,7 +84,7 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
   if(!allowedSessions.some(s=>s.path===file))throw Error(message('err.session.notFound'));
   if(!fs.existsSync(file))throw Error(message('err.session.fileGone'));
   await assertIdle(message('err.idle.switchSession'));
-  persist();rememberSession();stopBridge();live.session=file;live.lastContextKey='';allowedXopp.clear();
+  persist();rememberSession();stopBridge('abrir conversa da matéria');live.session=file;live.lastContextKey='';allowedXopp.clear();
   live.state=chatState.restore(live.state,courseStates[live.courseId],file);
   live.state.study=authorizeRestoredStudy(live.state.study,allowedXopp);persist();
   return initialData();
@@ -96,7 +96,7 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
   ipcMain.handle('library-chat-open',async(_e,id)=>withHostNav(async()=>{
    const target=chatLibrary.resolve(runtime,id,libraryAuthorizedChats());
    await assertIdle(message('err.idle.switchSession'));
-   if(target.courseId!==live.courseId){persist();stopBridge();applyCourse(target.courseId);}
+   if(target.courseId!==live.courseId){persist();stopBridge('abrir conversa de outra matéria');applyCourse(target.courseId);}
    return openSessionWithinNav(target.session);
   }));
   ipcMain.handle('new-session',async(_e,options={})=>withHostNav(async()=>{
@@ -109,11 +109,11 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
    const carry=sessionHandoff.carryFor(round?null:options.carryFrom,requested,options.mode||'digest');
    if(live.courseId===FREE_ID){
     /* Conversa Livre nova: workspace/vazio próprio, caminho nativo único e caminho pelo seletor. */
-    persist();stopBridge();createFreeSession(chosen,carry);
+    persist();stopBridge('nova conversa Livre');createFreeSession(chosen,carry);
     live.lastContextKey='';allowedXopp.clear();live.state={...live.state,draft:'',study:{title:'',xopp:''}};persist();
     return initialData();
    }
-   persist();rememberSession();stopBridge();
+   persist();rememberSession();stopBridge('nova conversa');
    live.session=newSessionPath(live.courseId,chosen,carry);live.lastContextKey='';live.state={...live.state,draft:'',study:{title:'',xopp:''}};
    if(round)rounds?.start(round);
    persist();return initialData();

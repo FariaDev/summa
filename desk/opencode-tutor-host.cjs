@@ -113,7 +113,7 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
   const sessionTitle = () => typeof live.languageHost?.t === 'function' ? live.languageHost.t('opencode.session.title') : message('opencode.session.title');
   const owner = createOwner({findBinary: openCodeBinary, keyEnv: () => live.opencodeHost.keyEnv(), cwd: path.join(runtime, 'opencode-workspaces'), ledgerDir: runtime, log, baseEnv, settingsPrint: () => webSearch() ? 'web' : ''});
   /** Cada adaptador espera a subida em nome próprio: cancelar não derruba a espera da outra conversa (#57). */
-  const ownerSeat = () => { const seat = {}; return {acquire: () => owner.acquire(seat), cancelAcquire: () => owner.cancelStarting(seat)}; };
+  const ownerSeat = () => { const seat = {}; return {acquire: () => owner.acquire(seat), cancelAcquire: (options) => owner.cancelStarting(seat, options)}; };
   /** @type {ReturnType<typeof createOpenCodeActivityCalls>|null} */
   let activityCalls = null;
   /** Tokens do chat lateral (`ler_pdf` só). A troca de sessão os revoga. */

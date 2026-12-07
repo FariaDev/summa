@@ -57,7 +57,7 @@ const {message} = require('../i18n.mjs');
  *   persistDelivery?: (patch: {id: string, status: string}) => unknown, log?: (area: string, line: string) => void,
  *   mcpConfig?: () => Record<string, unknown>|null, mcpTimeoutMs?: number, mcpPollMs?: number,
  *   mcpUnavailableNote?: () => string, compactTimeoutMs?: number,
- *   cancelAcquire?: () => void, readVersion?: (binary: string) => Promise<string>, deleteSessionOnStop?: boolean}} OpenCodeAdapterOptions
+ *   cancelAcquire?: (options?: {reason?: string, keepStarting?: boolean}) => void, readVersion?: (binary: string) => Promise<string>, deleteSessionOnStop?: boolean}} OpenCodeAdapterOptions
  */
 
 class OpenCodeAdapter extends EventEmitter {
@@ -467,12 +467,12 @@ class OpenCodeAdapter extends EventEmitter {
   }
   cacheHistory(messages) { this._priorMessages = Array.isArray(messages) ? messages.slice() : []; }
 
-  stop() {
+  stop(reason) {
     /* A subida em voo não pode ficar pendurada: sem isto, cancelar a chamada
        deixava a coluna em "Chamando…" até o servidor responder. */
     this.turnGuard.invalidate();
     for (const token of this.pendingDeliveries) { token.cancelled = true; token.closed = true; }
-    try { this.options.cancelAcquire?.(); } catch { /* já cancelado */ }
+    try { this.options.cancelAcquire?.(reason); } catch { /* já cancelado */ }
     const deletion = this.deleteTemporarySession();
     this.closeStream();
     this.compactions.abandon(this.compactions.current);

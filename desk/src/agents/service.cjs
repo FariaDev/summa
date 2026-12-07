@@ -488,7 +488,7 @@ class NativeService extends EventEmitter{
   return parseSlashCommand(text,await this._commands());
  }
  respond(data){return this.adapter.respond(data);}
-  stop(){this._stopped=true;try{return this.adapter.stop();}finally{try{this.flush();}finally{clearTimeout(this._flushTimer);this._flushTimer=null;}}}
+  stop(reason){this._stopped=true;try{return this.adapter.stop(reason);}finally{try{this.flush();}finally{clearTimeout(this._flushTimer);this._flushTimer=null;}}}
 }
 /* Nome antigo do serviço do Claude: o sidechat e os testes ainda o usam. */
 class ClaudeService extends NativeService{

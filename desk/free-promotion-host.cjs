@@ -162,7 +162,7 @@ function createFreePromotionHost({live,runtime,configFile,stateFile,persistConfi
    /* A ponte da sessão Livre não pode sobreviver à promoção: reutilizá-la
       manteria cwd/prompt/descritor do Livre no motor da matéria nova. Para e
       deixa o renderer reconectar com o contexto da matéria (mesma sessão). */
-   stopBridge();live.lastContextKey='';allowedXopp.clear();applyCourse(courseId);
+   stopBridge('promoção da aba Livre para matéria');live.lastContextKey='';allowedXopp.clear();applyCourse(courseId);
    try{ggbCache.persist(courseId,typeof courseState.ggbBase64==='string'?courseState.ggbBase64:'');}catch{/* best-effort: o erro aqui não pode virar rollback (o diário já foi consumido) */}
    persist();
   }catch(error){

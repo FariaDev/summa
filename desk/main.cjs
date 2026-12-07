@@ -523,7 +523,7 @@ ipcMain.handle('desk-log',(_e,line)=>{appendLog('renderer',typeof line==='string
 ipcMain.handle('switch-course',async(_e,id)=>withHostNav(async()=>{
  if(typeof id!=='string'||(id!==FREE_ID&&!courses.some(c=>c.id===id)))throw Error(message('err.course.notFound'));
  await assertIdle(message('err.idle.switchCourse'));
- persist();stopBridge();applyCourse(id);persist();return initialData();
+ persist();stopBridge(`troca de matéria para ${id}`);applyCourse(id);persist();return initialData();
 }));
 /* PDFs e imagens da mesa (open-pdf … open-image): pdf-host.cjs, mesma posição de registro. */
 registerPdfHost({ipcMain,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({ipcMain,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>live.readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(app.isReady())conferirGlobalHost.start();if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});ambitusLinked=ambitusBridge.linked;
@@ -563,7 +563,7 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  if(persistConfig){writeConfigPreservingExtras(configFile,saved);appendLog('config','configurações salvas');}
  config=saved;
  courses=mergeCourses(config);
- persist();stopBridge();
+ persist();stopBridge('configuração salva',{keepStarting:false});
  if(courseId===FREE_ID)applyFreeCourse();
  else if(!courses.some(c=>c.id===courseId))applyCourse(courses[0]?.id||FREE_ID);
  persist();buildMenu();
@@ -588,7 +588,7 @@ cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({co
 registerSidechatIpc({ipcMain,sidechatManager,courseSessions});
 const studyServices=createStudyServices({runtime:()=>runtime,courses:()=>[{id:FREE_ID,name:'Livre'},...courses],scope:()=>({courseId,conversation:session,freeSessionId:courseId===FREE_ID?freeSessionId:''}),allowed:()=>allowed,persist,log:appendLog,noteTurns});
 const backupHost=registerBackupHost({ipcMain,dialog,shell,t:(key,args)=>languageHost.t(key,args),win:()=>win,runtime:()=>runtime,deskDir,courses:()=>courses,courseId:()=>courseId,persist:()=>persist(true),idle:async reason=>{if(sidechatManager.isBusy())throw Error(message('err.sidechat.busy'));
-  await assertIdle(reason);},mutate:freeMutate,stop:stopBridge,withRestore:ggb.withoutSnapshots,log:appendLog,
+  await assertIdle(reason);},mutate:freeMutate,stop:()=>stopBridge('restauração de backup',{keepStarting:false}),withRestore:ggb.withoutSnapshots,log:appendLog,
  external:()=>[...(!path.resolve(configFile).startsWith(path.resolve(runtime)+path.sep)?[{path:configFile,ref:'mesa-config.json',resume:'preferences'}]:[]),...libraryAuthorizedChats().filter(row=>!path.resolve(row.session).startsWith(path.resolve(runtime)+path.sep)).map(row=>({path:row.session,ref:'session-'+crypto.createHash('sha256').update(row.session).digest('hex').slice(0,24)+path.extname(row.session),resume:'transcript-only'}))],
  afterRestore(result){
   state=sanitizeState(JSON.parse(fs.readFileSync(stateFile,'utf8')));
@@ -652,7 +652,7 @@ const languageHost=createLanguageHost({
  relinkTutor:async()=>{
   if(!bridge)return {relinked:false};
   if(await toolHost.isBusy())return {relinked:false,busy:true};
-  persist();stopBridge();
+  persist();stopBridge('idioma do tutor trocado');
   return {relinked:true};
  }
 });
@@ -764,7 +764,7 @@ const toolHost={
  state:()=>state,persist:()=>persist(),
  isBusy:async()=>{try{await assertIdle('ocupado');return false;}catch{return true;}},
  hasBridge:()=>!!bridge,
- relink:()=>{persist();stopBridge();},
+ relink:()=>{persist();stopBridge('relink das ferramentas do tutor');},
  fixtures:toolTestFixtures(TEST_MODE),
 };
 const courseNotes=require('./course-notes-host.cjs').registerCourseNotesHost({ipcMain,shell,app,allowSender:trustedMainSender,t:key=>languageHost.t(key),current:()=>({courseId,root:courseId===FREE_ID?'':courses.find(entry=>entry.id===courseId)?.path||'',vault:config.vaultPath})});
