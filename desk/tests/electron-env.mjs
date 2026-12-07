@@ -36,6 +36,10 @@ export function testEnv(extra={}){
  /* A suíte usa os fakes de OpenCode/Claude como motores visíveis (chave só de
     teste). O Pi saiu com o motor; o nome dele não reabre nada. */
  if(!Object.hasOwn(extra,'LEARNING_DESK_VISIBLE_ENGINES'))env.LEARNING_DESK_VISIBLE_ENGINES='claude,opencode';
+ /* A sessão que roda o agente pode exportar a config do OpenCode dela; o
+    `serve` real leria essa config (e o auth.json) da máquina. A fumaça (#531)
+    usa a config pessoal da pasta isolada. */
+ for(const name of ['OPENCODE_CONFIG','OPENCODE_CONFIG_CONTENT','OPENCODE_CONFIG_DIR','OPENCODE_PERMISSION','OPENCODE_CLI_CONFIG_CONTENT'])delete env[name];
  delete env.LEARNING_DESK_CLAUDE_SDK_BINARY;
  delete env.ELECTRON_RUN_AS_NODE;
  return env;

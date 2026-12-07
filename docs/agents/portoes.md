@@ -14,6 +14,14 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   `build:bend` e `test:proof` com aviso, e `MESA_REQUIRE_BEND=1` troca o pulo
   por falha. Teste que sai com 77 e `PULADO: motivo` na primeira linha aparece
   como pulado no resumo: pular nunca reprova a rodada, mas nunca some calado.
+- **Fumaça do OpenCode real (#529):** `cd desk && SUMMA_FUMACA_SHOTS=<pasta> npm run ui --
+  fumaca --jobs 1` sobe o app com o `@opencode/cli` da versão fixada
+  (`src/tested-versions.json`) e um provedor de modelo falso local
+  (`tests/fumaca-provider.mts`). O binário fica em
+  `desk/.runtime/opencode-fumaca`; `node scripts/opencode-fumaca-binario.mts`
+  baixa e confere a versão, e falha alto quando não consegue. O job
+  `fumaca-opencode` do CI Linux roda o mesmo filtro; a suíte cheia não o inclui
+  (100 MB de download não podem pesar nas fatias do Windows).
 - **Hunts e janelas:** `npm run hunts` e `npm run ui` aceitam filtro por nome
   (`npm run ui -- composer,calc`), `--jobs N`, `--verbose` e `--shard I/N`.
   Rode só a suíte da área que você mexeu; a rodada cheia fica para o fim,

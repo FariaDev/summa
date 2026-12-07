@@ -269,14 +269,24 @@ export function writeUserDataEntry(runtime){
    teste). O `main.cjs` já põe o `userData` em `<runtime>/electron`.
    `opencode` é o motor padrão dos testes: o fake entra por
    `LEARNING_DESK_OPENCODE`; um teste que precisa de outro motor passa o
-   próprio `LEARNING_DESK_OPENCODE` (ou `opencode:false`). */
+   próprio `LEARNING_DESK_OPENCODE` (ou `opencode:false`).
+   Os XDG (config, dados, estado e cache) e os AppData do Windows também ficam
+   no runtime: o `opencode serve` real leria `auth.json`, sessões e cache da
+   máquina (issue #538 da fumaça, #531). As variáveis de config do OpenCode são
+   apagadas depois do `extra`: um teste que precise delas as passa depois do
+   `testEnv`, não pelo ambiente compartilhado. */
+const ISOLATED_OPENCODE_ENV=Object.freeze(['OPENCODE_CONFIG','OPENCODE_CONFIG_CONTENT','OPENCODE_CONFIG_DIR','OPENCODE_PERMISSION','OPENCODE_CLI_CONFIG_CONTENT']);
 export function deskEnv(runtime,extra={},opencode=true){
  /* `XDG_CONFIG_HOME` absoluto vale nos três sistemas e mantém o que o app
     grava em ~/.config dentro do runtime do teste. No Windows, sem ele, a pasta
     do plugin do Xournal++ cai no LOCALAPPDATA real (fora do temporário) e a
     asserção do caminho não fecha (#165). */
- const base={LEARNING_DESK_RUNTIME:runtime,HOME:runtime,USERPROFILE:runtime,XDG_CONFIG_HOME:path.join(runtime,'.config')};
+ const base={LEARNING_DESK_RUNTIME:runtime,HOME:runtime,USERPROFILE:runtime,
+  XDG_CONFIG_HOME:path.join(runtime,'.config'),XDG_DATA_HOME:path.join(runtime,'.local','share'),
+  XDG_STATE_HOME:path.join(runtime,'.local','state'),XDG_CACHE_HOME:path.join(runtime,'.cache'),
+  APPDATA:path.join(runtime,'AppData','Roaming'),LOCALAPPDATA:path.join(runtime,'AppData','Local')};
  const env={...base,...extra};
+ for(const name of ISOLATED_OPENCODE_ENV)delete env[name];
  if(Object.hasOwn(extra,'PATH'))env.PATH=withWindowsTools(extra.PATH);
  if(opencode&&!Object.hasOwn(extra,'LEARNING_DESK_OPENCODE'))env.LEARNING_DESK_OPENCODE=fakeEngineLauncher(FAKE_OPENCODE);
  return testEnv(env);

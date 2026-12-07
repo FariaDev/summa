@@ -13,6 +13,12 @@ test('o corredor não descobre a auditoria manual de capturas',()=>{
  assert.deepEqual(uiFiles('capture-auditoria'),[]);
 });
 
+test('a fumaça do OpenCode real só entra quando pedida pelo nome',()=>{
+ const fumaça='fumaca-opencode-real-ui.mjs';
+ assert.ok(!uiFiles().includes(fumaça),'a suíte cheia não baixa o binário de ~100 MB');
+ assert.deepEqual(uiFiles('fumaca'),[fumaça]);
+});
+
 test('as fatias juntas cobrem a lista exatamente uma vez',()=>{
  const fatias=[1,2,3,4].map(index=>shardFiles(files,{index,count:4}));
  assert.deepEqual(fatias.flat().sort(),files);
