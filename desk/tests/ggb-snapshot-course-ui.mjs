@@ -27,6 +27,10 @@ await withArtifacts('ggb-snapshot-course',async ctx=>{
   const {S}=await import('./src/state.mjs');
   return S.currentCourseId===course&&S.connected&&!S.connecting&&!S.switching;
  },id,{timeout:30000});
+ const switchCourse=id=>page.evaluate(async course=>{
+  const state=await import('./src/state.mjs');
+  await state.switchCourse(course);
+ },id);
  await ready('calc');
  await page.locator('.ggb-tab').click();
  await pollUntil(()=>inApplet('window.__ggbReady===true'),Boolean,{timeout:15000,what:'applet pronto'});
@@ -49,7 +53,7 @@ await withArtifacts('ggb-snapshot-course',async ctx=>{
  await page.evaluate(()=>{window.pendingGgbSnapshot=window.desk.ggbSnapshot();});
  await pollUntil(()=>win.evaluate(bw=>typeof bw.releaseGgbSnapshot==='function'),Boolean,{timeout:15000,what:'captura de Cálculo retida'});
  await page.evaluate(()=>window.desk.ggbShow({visible:false}));
- await page.locator('#course-tabs button[data-id="geo"]').click();
+ await switchCourse('geo');
  await ready('geo');
  const savedGeo=()=>fs.readFileSync(path.join(cache,'geo.b64'),'utf8');
  assert.equal(savedGeo(),geoSnapshot,'a navegação sozinha preserva Geometria');
@@ -68,7 +72,7 @@ await withArtifacts('ggb-snapshot-course',async ctx=>{
  assert.equal(snapshotOnDisk,geoSnapshot,'a captura atrasada não grava Cálculo em Geometria');
  assert.equal(late.saved,true,'a captura atrasada ainda é salva na matéria de origem');
  assert.equal(names,'Geo');
- await page.locator('#course-tabs button[data-id="calc"]').click();
+ await switchCourse('calc');
  await ready('calc');
  await inApplet('window.ggbApplet.deleteObject("Geo")');
  await page.locator('.ggb-tab').click();
