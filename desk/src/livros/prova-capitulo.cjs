@@ -9,7 +9,7 @@ const {normalizeQuizAnswer}=require('../cards/input.mjs');
 const quizCore=require('../generated/quizcard.core.js').default;
 const livrosCore=require('../generated/livros.core.js').default;
 const {abrirIndiceTutor}=require('./tutor-leitura.cjs');
-const {trechoSecao,parseQuiz}=require('./secao-quiz.cjs');
+const {trechoSecao,parseQuiz,motivoCurto}=require('./secao-quiz.cjs');
 
 /* Prova opcional do fim do capítulo: uma pergunta por seção (até MAX_SECOES) e
    uma que liga as ideias do capítulo. O aluno escolhe fazê-la; nada trava a
@@ -65,11 +65,6 @@ function pedidos(secoes){
   lista.push({kind:'capitulo',titulo:secoes[0].titulo,texto,fim:ultima.fim});
  }
  return lista;
-}
-
-/** Primeira linha do erro do motor, sem quebra nem tamanho de log. @param {unknown} mensagem */
-function motivoCurto(mensagem){
- return String(mensagem||'').split('\n')[0].trim().slice(0,160);
 }
 
 /**

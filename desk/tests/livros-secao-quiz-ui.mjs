@@ -3,8 +3,11 @@ import path from 'node:path';
 import {expect} from '@playwright/test';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
-import {DESK,launchDesk,newRuntime,seedCourse,setTheme,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
+import {launchDesk,newRuntime,seedCourse,setTheme,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
+/* O cartão que o OpenCode simulado devolve no rascunho do quiz (#519). */
+const quizCard={question:'O que os parágrafos desta seção descrevem?',
+ options:[{label:'Um algoritmo'},{label:'Uma equação'},{label:'Uma função trigonométrica'}],correctAnswer:'Um algoritmo'};
 const evidence=process.env.LIVROS_QUIZ_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png'),animations:'disabled'});};
 
@@ -14,9 +17,8 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarLivroPdf());
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
-  FAKE_BOOK_QUIZ_COVER_DELAY_MS:'6000',
-  LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-fake.mjs')}});
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,
+  FAKE_OPENCODE_REPLY:JSON.stringify(quizCard)}});
  const page=await app.firstWindow();
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);
@@ -32,6 +34,10 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  await expect(marker).toHaveText('p. 2 / 4');
  const card=page.getByRole('region',{name:'Antes de seguir'});
  await expect(card).toBeHidden();
+ /* A pergunta é pré-carregada ao entrar na seção; espera o cartão ficar pronto
+    (escondido) para o portão abrir em vez de a leitura passar sem quiz. */
+ await expect(page.locator('.livros-quiz:not(.livros-prova) .livros-quiz-pergunta'))
+  .toHaveText('O que os parágrafos desta seção descrevem?',{timeout:20000});
  while(await covered.count())await reveal.click();
  await shot(page,'00-ultimo-passo');
  await reveal.click();
@@ -86,4 +92,46 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  await expect(page.locator('.review-row')).toContainText('O que a seção descreve?');
  await expect(page.locator('.review-note').filter({hasText:'Resposta certa'})).toContainText('Um procedimento');
  console.log('livros-secao-quiz: portão, resposta errada, referência e contagens de livro no Electron');
+});
+
+/* #519: quando o motor não responde, o quiz diz o motivo em vez de abrir um
+   painel vazio que prende o leitor. A falha de rede é do OpenCode simulado. */
+await withArtifacts('livros-secao-quiz-erro',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('livros-secao-quiz-erro'),curso=seedCourse(runtime,'calc');
+ const arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
+ fs.writeFileSync(arquivo,gerarLivroPdf());
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,FAKE_OPENCODE_FAIL:'network'}});
+ const page=await app.firstWindow();
+ await statusOnline(page);
+ await escolherLivros(app,[arquivo]);
+ await page.locator('#livros-tab').click();
+ await page.getByRole('button',{name:'Adicionar livro'}).click();
+ await page.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
+ const marker=page.locator('.livros-leitor-cab .livros-numero');
+ await expect(marker).toHaveText('p. 1 / 4');
+ const reveal=page.getByRole('button',{name:'Revelar'}),covered=page.locator('.livros-velo:not(.is-revealed)');
+ while(await covered.count())await reveal.click();
+ await reveal.click();
+ await expect(marker).toHaveText('p. 2 / 4');
+ /* O rascunho falha em segundo plano ao entrar na seção; o texto fica pronto
+    no painel escondido, então espera a causa chegar antes de fechar a seção. */
+ const quiz=page.locator('.livros-quiz:not(.livros-prova)');
+ await expect(quiz.locator('.livros-quiz-feedback')).toContainText('O motor não respondeu:');
+ await expect(quiz.locator('.livros-quiz-feedback')).toContainText('Sem conexão para alcançar o modelo.');
+ while(await covered.count())await reveal.click();
+ await reveal.click();
+ /* No antes, o clique só avançava e a causa ficava invisível (#519). */
+ await shot(page,'10-falha-motor-claro');
+ const card=page.getByRole('region',{name:'Antes de seguir'});
+ await expect(card).toBeVisible();
+ await expect(card.getByRole('status')).toContainText('O motor não respondeu:');
+ await setTheme(page,'dark');
+ await shot(page,'11-falha-motor-escuro');
+ await setTheme(page,'light');
+ await card.getByRole('button',{name:'Próxima'}).click();
+ await expect(card).toBeHidden();
+ await expect(marker).toHaveText('p. 2 / 4');
+ console.log('livros-secao-quiz: falha do motor mostra o motivo e libera a leitura');
 });

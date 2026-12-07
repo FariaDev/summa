@@ -32,6 +32,11 @@ function trechoSecao(indice,inicio){
  return textos.length?{titulo:secoes.at(-1)?.titulo||indice.titulo,texto:textos.join('\n'),fim}:null;
 }
 
+/** Primeira linha do erro do motor, sem quebra nem tamanho de log. @param {unknown} mensagem */
+function motivoCurto(mensagem){
+ return String(mensagem||'').split('\n')[0].trim().slice(0,160);
+}
+
 function parseQuiz(text){
  const card=normalizeQuiz(JSON.parse(text.trim().replace(/^```(?:json)?\s*\n?/i,'').replace(/\n?```$/,'')));
  if(card.multiSelect)throw Error('quiz: single answer required');
@@ -57,9 +62,10 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   const cwd=fs.mkdtempSync(path.join(runtime,'.livros-quiz-'));
   try{
    const bridge=worker({cwd,systemPrompt:prompt[idioma]||prompt.en});
-   return await collectDraftResponse({bridge,context:{section:contexto.titulo,text:contexto.texto},
+   const card=await collectDraftResponse({bridge,context:{section:contexto.titulo,text:contexto.texto},
     signal:controller.signal,parse:parseQuiz});
-  }catch(error){log('livros-quiz',error.message);return null;}
+   return {card};
+  }catch(error){log('livros-quiz',error.message);return {erro:error.message};}
   finally{fs.rmSync(cwd,{recursive:true,force:true});}
  }
  function handle(canal,operacao){
@@ -73,17 +79,21 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
  handle('livros-quiz-abrir',async(id,pagina,indice)=>{
   if(readJson(arquivo(id))?.[pagina])return null;
   const contexto=trechoSecao(indice,pagina);
-  if(!contexto)return null;
+  /* Sem trecho numa seção, a tela diz por quê (#519): seção curta ou o motor
+     sem resposta, no mesmo formato `{falha:{tipo,detalhe}}` da prova do
+     capítulo. Página que não abre seção continua sem quiz (`null`). */
+  if(!contexto)return indice.secoes.some(secao=>secao.pagina===pagina)?{falha:{tipo:'curto'}}:null;
   const idioma=language(),key=chave(id,pagina,idioma);
   if(!perguntas.has(key))perguntas.set(key,gerar(contexto,idioma));
   const pedido=perguntas.get(key);
-  const card=await pedido.catch(()=>null);
-  if(!card&&perguntas.get(key)===pedido)perguntas.delete(key);
-  if(!card)return null;
+  const resultado=await pedido.catch(error=>({erro:error?.message}));
+  if(!resultado.card&&perguntas.get(key)===pedido)perguntas.delete(key);
+  if(!resultado.card)return {falha:{tipo:'motor',detalhe:motivoCurto(resultado.erro)}};
+  const {card}=resultado;
   return {question:card.question,options:card.options.map(option=>option.label)};
  });
  handle('livros-quiz-concluir',async(id,pagina,indice,opcao)=>{
-  const key=chave(id,pagina,language()),card=await perguntas.get(key);
+  const key=chave(id,pagina,language()),resultado=await perguntas.get(key),card=resultado?.card;
   const concluidas=readJson(arquivo(id))||{};
   const contexto=trechoSecao(indice,pagina);
   if(!card||!contexto||concluidas[pagina])return null;
@@ -111,4 +121,4 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
  return {close(){controller.abort();}};
 }
 
-module.exports={registrarQuizSecao,trechoSecao,parseQuiz};
+module.exports={registrarQuizSecao,trechoSecao,parseQuiz,motivoCurto};

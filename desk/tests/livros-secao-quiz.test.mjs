@@ -84,11 +84,11 @@ test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do li
  assert.equal(services.reviewToday().summary.due,1);
 });
 
-async function singleSection(t,worker){
+async function singleSection(t,worker,indiceFixo){
  const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-quiz-')),id='a'.repeat(64),dir=path.join(runtime,'livros',id);
  t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
  await fs.mkdir(dir,{recursive:true});
- await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:1,titulo:'Livro',secoes:[],
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indiceFixo||{paginas:1,titulo:'Livro',secoes:[],
   paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
  const handlers=new Map(),log=[];
  const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
@@ -140,14 +140,24 @@ test('Caderno cheio não bloqueia a saída após pular ou errar',async t=>{
  }
 });
 
-test('erro de geração não entrega pergunta nem grava no Caderno',async t=>{
+test('erro de geração entrega o motivo do motor, sem pergunta nem Caderno',async t=>{
  let attempts=0;
  const {open,read,log}=await singleSection(t,()=>++attempts===1?new FakeFailedQuizWorker():new FakeQuizWorker());
- assert.equal(await open(),null);
+ assert.deepEqual(await open(),{falha:{tipo:'motor',detalhe:'fixture: engine offline'}});
  assert.deepEqual(log,['fixture: engine offline']);
  assert.deepEqual(read(),[]);
  assert.equal((await open())?.question,quiz.question);
  assert.equal(attempts,2);
+});
+
+test('seção sem texto diz que é curta, sem chamar o motor',async t=>{
+ let attempts=0;
+ const {open,read,log}=await singleSection(t,()=>{attempts++;return new FakeQuizWorker();},
+  {paginas:1,titulo:'Livro',secoes:[{pagina:1,titulo:'Vazia'}],paginasRespostas:[],blocos:[]});
+ assert.deepEqual(await open(),{falha:{tipo:'curto'}});
+ assert.equal(attempts,0,'seção curta não chega ao motor');
+ assert.deepEqual(log,[]);
+ assert.deepEqual(read(),[]);
 });
 
 test('quiz rejeita questão ou opção que não caberia no Caderno e tenta de novo',async t=>{
@@ -158,8 +168,10 @@ test('quiz rejeita questão ou opção que não caberia no Caderno e tenta de no
   {...quiz,question,options:[{label,value:'a'},quiz.options[1]],correctAnswer:'a'},
  ];
  const {open,read}=await singleSection(t,()=>new FakeQuizWorker(cards.shift()));
- assert.equal(await open(),null);
- assert.equal(await open(),null);
+ for(const detalhe of ['quiz: question has 401 characters; expected at most 400',
+  'quiz: option has 401 characters; expected at most 400']){
+  assert.deepEqual(await open(),{falha:{tipo:'motor',detalhe}});
+ }
  assert.deepEqual(await open(),{question,options:[label,quiz.options[1].label]});
  assert.deepEqual(read(),[]);
 });
