@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {DESK,launchDesk,newRuntime,pageWindow,screenshotDirectory,seedCourse,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
+import {trackTempDir} from './temp-dir.mjs';
 
 await withArtifacts('ggb-snapshot-course',async ctx=>{
  const runtime=ctx.runtime=newRuntime('ggb-snapshot-course');
@@ -29,16 +31,21 @@ await withArtifacts('ggb-snapshot-course',async ctx=>{
  await page.locator('.ggb-tab').click();
  await pollUntil(()=>inApplet('window.__ggbReady===true'),Boolean,{timeout:15000,what:'applet pronto'});
  assert.equal(await inApplet('window.ggbApplet.evalCommand("Calc=1")'),true);
- await win.evaluate(bw=>{
+ const pauseNextSnapshot=()=>win.evaluate(bw=>{
+  delete bw.releaseGgbSnapshot;
   const {webContents}=bw.contentView.children.find(child=>child.webContents&&child.webContents!==bw.webContents);
   const execute=webContents.executeJavaScript;
   webContents.executeJavaScript=async function pauseNextSnapshot(code,...args){
    if(!code.includes('typeof window.ggbApplet.getBase64'))return execute.call(this,code,...args);
    webContents.executeJavaScript=execute;
    const snapshot=await execute.call(this,code,...args);
-   return new Promise(resolve=>{bw.releaseGgbSnapshot=()=>resolve(snapshot);});
+   return new Promise(resolve=>{bw.releaseGgbSnapshot=async()=>{
+    resolve(snapshot);
+    await new Promise(done=>setImmediate(done));
+   };});
   };
  });
+ await pauseNextSnapshot();
  await page.evaluate(()=>{window.pendingGgbSnapshot=window.desk.ggbSnapshot();});
  await pollUntil(()=>win.evaluate(bw=>typeof bw.releaseGgbSnapshot==='function'),Boolean,{timeout:15000,what:'captura de Cálculo retida'});
  await page.evaluate(()=>window.desk.ggbShow({visible:false}));
@@ -74,4 +81,38 @@ await withArtifacts('ggb-snapshot-course',async ctx=>{
   fs.writeFileSync(file,Buffer.from(dataUrl.split(',')[1],'base64'));
   console.log('captura:',file);
  }
+
+ const originalCalc=fs.readFileSync(path.join(cache,'calc.b64'),'utf8');
+ const destination=trackTempDir(fs.mkdtempSync(path.join(os.tmpdir(),'ggb-snapshot-backup-')));
+ await app.evaluate(({dialog},folder)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[folder]});},destination);
+ await page.evaluate(async()=>{
+  const folder=await window.desk.backupPickFolder();
+  await window.desk.backupConfig({destination:folder,auto:false});
+  await window.desk.backupRun({label:'Quadro original'});
+ });
+ assert.equal(await inApplet('window.ggbApplet.evalCommand("Novo=3")'),true);
+ assert.equal((await page.evaluate(()=>window.desk.ggbSnapshot())).saved,true);
+ assert.notEqual(fs.readFileSync(path.join(cache,'calc.b64'),'utf8'),originalCalc);
+ const plan=await page.evaluate(async()=>{
+  const [version]=await window.desk.backupList();
+  return window.desk.backupRestorePreview(version.snapshotId);
+ });
+ await pauseNextSnapshot();
+ await win.evaluate(bw=>{bw.emit('resize');});
+ await pollUntil(()=>win.evaluate(bw=>typeof bw.releaseGgbSnapshot==='function'),Boolean,{timeout:15000,what:'captura do resize retida'});
+ await page.evaluate(id=>window.desk.backupRestoreApply(id),plan.planId);
+ assert.equal(fs.readFileSync(path.join(cache,'calc.b64'),'utf8'),originalCalc,'a restauração recoloca o quadro correto antes de liberar a captura');
+ await win.evaluate(bw=>bw.releaseGgbSnapshot());
+ const afterResize=fs.readFileSync(path.join(cache,'calc.b64'),'utf8');
+ await inApplet('for (const name of window.ggbApplet.getAllObjectNames().split("\\n")) window.ggbApplet.deleteObject(name)');
+ await page.evaluate(async()=>{await (await import('./src/ggb.mjs')).sendGgbRect();});
+ const restored=await pollUntil(()=>inApplet('window.ggbApplet.getAllObjectNames()'),Boolean,{timeout:15000,what:'quadro do backup restaurado'});
+ if(process.env.MESA_REVIEW_SHOTS){
+  const dataUrl=await page.evaluate(async()=>(await window.desk.ggbShot()).dataUrl);
+  const file=path.join(screenshotDirectory('ggb-snapshot-course'),'backup.png');
+  fs.writeFileSync(file,Buffer.from(dataUrl.split(',')[1],'base64'));
+  console.log('captura:',file);
+ }
+ assert.equal(afterResize,originalCalc,'a captura atrasada do resize não sobrescreve o quadro do backup');
+ assert.equal(restored,'Calc');
 });

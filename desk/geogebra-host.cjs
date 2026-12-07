@@ -50,7 +50,7 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  let ggbVisible=false,ggbToken='';
  /* `ggbRestored` vale por documento do applet: o ggb.html recarrega no resize e
     cada `did-finish-load` reabre a janela para reaplicar o snapshot da matéria. */
- let ggbDocumentLoaded=false,ggbCaptureBusy=false;
+ let ggbDocumentLoaded=false,ggbCaptureBusy=false,snapshotsSuspended=false;
  /** @type {Map<string,{started:number,saved:number,pending:number}>} */
  const captures=new Map();
  /* Época da restauração: sobe a cada documento novo do applet (`did-finish-load`)
@@ -153,7 +153,7 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  }
  async function captureGgbSnapshot(){
   const contents=liveContents();
-  if(!contents||!ggbVisible)return {saved:false};
+  if(snapshotsSuspended||!contents||!ggbVisible)return {saved:false};
   const target=snapshotTarget();
   const capture=captures.get(target.key)||{started:0,saved:0,pending:0};
   captures.set(target.key,capture);
@@ -161,13 +161,26 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
   capture.pending+=1;
   try{
    const data=await contents.executeJavaScript('(function(){if(!window.__ggbReady)return null;try{return window.ggbApplet&&typeof window.ggbApplet.getBase64==="function"?window.ggbApplet.getBase64():null}catch(e){return null}})()',true);
-   if(seq>capture.saved&&typeof data==='string'&&data&&data.length<=400000&&target.save(data)){
+   if(captures.get(target.key)===capture&&seq>capture.saved&&typeof data==='string'&&data&&data.length<=400000&&target.save(data)){
     capture.saved=seq;
     return {saved:true,size:data.length};
    }
   }catch{/* applet indisponível: devolve saved:false */}
-  finally{if(--capture.pending===0)captures.delete(target.key);}
+  finally{if(--capture.pending===0&&captures.get(target.key)===capture)captures.delete(target.key);}
   return {saved:false};
+ }
+ /**
+  * O backup substitui os quadros no disco; capturas anteriores não podem gravar depois.
+  * @template T
+  * @param {() => Promise<T>} restore
+  * @returns {Promise<T>}
+  * @example await withoutSnapshots(() => restoreBackup());
+  */
+ async function withoutSnapshots(restore){
+  snapshotsSuspended=true;
+  captures.clear();
+  try{return await restore();}
+  finally{snapshotsSuspended=false;}
  }
  /* O resize da janela recarrega o applet (o ggb.html só mede o layout no load):
     guarda a construção viva ANTES do documento novo, para o restore não voltar
@@ -382,7 +395,7 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
    try{if(ggbServer){ggbServer.close();ggbServer=null;}}catch{/* encerrando: o servidor já parou */}
   try{fs.rmSync(ggbBridgeFile,{force:true});}catch{/* encerrando: o arquivo já não existe */}
  }
-  return {bridgeFile:ggbBridgeFile,register,start:startGgbBridge,close,placeView:placeGgbView,hideView:hideGgbView,captureConstruction:captureGgbConstruction,service,boardStatus:()=>board.status(),isOffline:()=>offline,newRequest:()=>board.newRequest(),watchAlive:()=>ggbWatchTimer!==null,
+  return {bridgeFile:ggbBridgeFile,register,start:startGgbBridge,close,placeView:placeGgbView,hideView:hideGgbView,captureConstruction:captureGgbConstruction,withoutSnapshots,service,boardStatus:()=>board.status(),isOffline:()=>offline,newRequest:()=>board.newRequest(),watchAlive:()=>ggbWatchTimer!==null,
   /* O documento do applet mudou (matéria ou sessão livre): o quadro de uso começa de novo. */
   resetRestored(){ggbRestored=false;restoreEpoch+=1;board.reset();}};
 }

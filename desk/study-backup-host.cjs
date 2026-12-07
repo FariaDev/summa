@@ -5,7 +5,7 @@ const backup=require('./src/study-data/backup.cjs');
 const {createBackupServices}=require('./src/study-data/backup-services.cjs');
 const {message: uiMsg}=require('./src/i18n.mjs');
 
-function registerBackupHost({ipcMain,dialog,shell,t,win,runtime,deskDir,courses,courseId,persist,idle,mutate,stop,afterRestore,adopt,external=()=>[],log}){
+function registerBackupHost({ipcMain,dialog,shell,t,win,runtime,deskDir,courses,courseId,persist,idle,mutate,stop,afterRestore,adopt,withRestore=run=>run(),external=()=>[],log}){
  const picked=new Set(),packages=new Set();
  const settings=()=>backup.readConfig(runtime());
  const services=createBackupServices({runtime,deskDir,repoRoot:path.dirname(deskDir),settingsFile:path.join(runtime(),'mesa-backup.json'),backupRoot:()=>settings().destination||'',gitRoot:()=>settings().gitRoot||'',courses,external,log});
@@ -26,7 +26,13 @@ function registerBackupHost({ipcMain,dialog,shell,t,win,runtime,deskDir,courses,
  ipcMain.handle('backup-verify',(_e,payload)=>services.verify(payload?.snapshotId));
  ipcMain.handle('backup-restore-preview',(_e,payload)=>guarded(async()=>{const plan=await services.previewRestore(payload?.snapshotId);return {...plan,configAvailable:services.externalPlan(plan).some(item=>item.ref==='mesa-config.json'&&item.authorized)};}));
  ipcMain.handle('backup-restore-cancel',(_e,payload)=>services.cancelRestore(payload?.planId));
- ipcMain.handle('backup-restore-apply',(_e,payload)=>guarded(async()=>{stop();const materials=['keep','remap','auto'].includes(payload?.materials)?payload.materials:(payload?.remapMaterials===true?'remap':'auto');const result={...await services.applyRestore(payload?.planId,{materials}),restoreConfig:payload?.restoreConfig===true};const data=await afterRestore(result);return {...result,data};}));
+ ipcMain.handle('backup-restore-apply',(_e,payload)=>guarded(()=>withRestore(async()=>{
+  stop();
+  const materials=['keep','remap','auto'].includes(payload?.materials)?payload.materials:(payload?.remapMaterials===true?'remap':'auto');
+  const result={...await services.applyRestore(payload?.planId,{materials}),restoreConfig:payload?.restoreConfig===true};
+  const data=await afterRestore(result);
+  return {...result,data};
+ })));
  ipcMain.handle('backup-active-course',()=>services.courseFor(courseId())||{id:courseId(),name:t('free.tab'),path:''});
  ipcMain.handle('backup-git-push',()=>guarded(()=>services.gitPush()));
  ipcMain.handle('share-pick-file',async()=>{const result=await dialog.showOpenDialog(win(),{filters:[{name:t('backup.fileFilter'),extensions:['mesa-materia']}],properties:['openFile']});if(result.canceled)return null;packages.add(result.filePaths[0]);return result.filePaths[0];});
