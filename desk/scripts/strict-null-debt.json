@@ -125,7 +125,6 @@
  "src/release-notes-ui.mjs": 1,
  "src/resume.mjs": 7,
  "src/review.mjs": 15,
- "src/settings/settings.mjs": 3,
  "src/setup/setup-view.mjs": 1,
  "src/sidechat/sidechat-detach.mjs": 19,
  "src/sidechat/sidechat.mjs": 135,
