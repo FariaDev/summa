@@ -18,6 +18,7 @@ import {
   reviewShot,
   PLOT_PNG,
 } from './helpers.mjs';
+import {pollUntil} from './waits.mjs';
 
 const out = screenshotDirectory('composer-tray-language');
 
@@ -154,6 +155,48 @@ await withArtifacts('composer-tray-language', async (ctx) => {
     {timeout: 5000},
   );
   assert.equal(await page.locator('#attachments .attachment .file').count(), 0, 'PDF removido pelo × após troca');
+
+  await page.waitForFunction(async () => {
+    const {S} = await import('./src/state.mjs');
+    return S.currentCourseId === 'calc' && S.connected && !S.connecting && !S.switching;
+  }, undefined, {timeout: 30000});
+  const pdfs = ['Lista 1.pdf', 'Lista 2.pdf', 'Lista 3.pdf', 'Revisão.pdf', 'Exercícios.pdf'].map(name => {
+    const file = path.join(runtime, name);
+    fs.writeFileSync(file, tinyPdf(name));
+    return file;
+  });
+  const attachmentInput = page.locator('#attach-input');
+  const savedPdfs = () => ctx.app.evaluate(() => globalThis.pdfRaceTrayWrites);
+  await ctx.app.evaluate(({ipcMain}, delayedName) => {
+    const attach = ipcMain._invokeHandlers.get('chat-attach-pdf');
+    const save = ipcMain._invokeHandlers.get('tray-save');
+    globalThis.pdfRaceTrayWrites = [];
+    ipcMain.removeHandler('chat-attach-pdf');
+    ipcMain.handle('chat-attach-pdf', async function holdPdfRead(event, file) {
+      if (file.split(/[\\/]/).at(-1)?.normalize() === delayedName) {
+        await new Promise(resolve => {globalThis.releasePdfRead = resolve;});
+      }
+      return attach(event, file);
+    });
+    ipcMain.removeHandler('tray-save');
+    ipcMain.handle('tray-save', function observePdfTraySave(event, payload) {
+      const result = save(event, payload);
+      globalThis.pdfRaceTrayWrites.push(payload.pdfs.length);
+      return result;
+    });
+  }, path.basename(pdfs[3]));
+  await attachmentInput.setInputFiles(pdfs.slice(0, 3));
+  await pollUntil(savedPdfs, writes => writes.includes(3), {what: 'três PDFs persistidos'});
+  await attachmentInput.setInputFiles(pdfs[3]);
+  await pollUntil(() => ctx.app.evaluate(() => typeof globalThis.releasePdfRead === 'function'), Boolean, {what: 'a leitura do quarto PDF foi retida'});
+  await attachmentInput.setInputFiles(pdfs[4]);
+  await pollUntil(savedPdfs, writes => writes.includes(4), {what: 'outro PDF ocupou a quarta vaga'});
+  await ctx.app.evaluate(() => globalThis.releasePdfRead());
+  await pollUntil(savedPdfs, writes => writes.filter(count => count >= 4).length === 2, {what: 'a bandeja foi persistida após a leitura atrasada'});
+  const pdfChips = (await page.locator('#attachments .attachment .file').allTextContents()).map(chip => chip.normalize());
+  await reviewShot(page, out, 'pdfs-concorrentes.png');
+  assert.deepEqual(pdfChips, ['Lista 1.pdf', 'Lista 2.pdf', 'Lista 3.pdf', 'Exercícios.pdf'].map(name => `${name} · 1 página`), 'a leitura tardia não cria um quinto chip');
+  assert.match(await page.locator('#toast').textContent(), /No máximo 4 PDFs por mensagem/);
 
   assert.deepEqual(errors, [], `erros de página: ${JSON.stringify(errors)}`);
   console.log('COMPOSER TRAY LANGUAGE UI PASSED: chips e botões remover atualizam no lugar com anexos, rascunho e foco preservados.');

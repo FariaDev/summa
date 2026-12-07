@@ -36,6 +36,7 @@ async function prepareAttachment(file){
    canvas.width=Math.max(1,Math.round(bmp.width*scale));
    canvas.height=Math.max(1,Math.round(bmp.height*scale));
    const ctx=canvas.getContext('2d');
+   if(!ctx)return null;
    if(type==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);}
    ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
    const mime=type==='image/jpeg'?'image/jpeg':(type==='image/webp'?'image/webp':'image/png');
@@ -149,6 +150,7 @@ export async function addAttachments(list,provenance){
    if(gen!==S.attachGen)return 0;
    if(!info?.path){toast(t('chatpdf.unreadable',{name:file.name||'PDF'}));continue;}
    if(S.pdfAttachments.some(item=>item.path===info.path))continue;
+   if(S.pdfAttachments.length>=MAX_CHAT_PDFS){toast(t('chatpdf.max',{max:MAX_CHAT_PDFS}));break;}
    S.pdfAttachments.push({name:info.name||file.name||'PDF',path:info.path,pages:Math.max(1,Math.trunc(Number(info.pages))||1)});added++;
   }catch(e){if(gen!==S.attachGen)return 0;toast(e.message||t('chatpdf.unreadable',{name:file.name||'PDF'}));}
  }
