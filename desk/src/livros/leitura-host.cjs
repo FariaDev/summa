@@ -154,6 +154,13 @@ function criarLeituraHost(pasta,indexar) {
   abertos.set(id,novo);
   return {indice:novo.indice,leitura:normalizar(novo.base.leituraBase,novo.total,novo.passos)};
  }
- return {abrir,salvar,corrigir};
+ /* As marcas (#346) leem o índice corrigido e o ponto lido do livro aberto. */
+ function estado(id){
+  const livro=abertos.get(id);
+  if(!livro)throw Error('livros: livro não aberto');
+  const {leuAte}=normalizar(lerLeitura(livro.dir,livro.base),livro.total,livro.passos);
+  return {dir:livro.dir,indice:livro.indice,leuAte};
+ }
+ return {abrir,salvar,corrigir,estado};
 }
 module.exports={criarLeituraHost,lerLeitura,resumoLeitura,pisoLido,passosPorPagina};

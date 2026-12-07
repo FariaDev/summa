@@ -27,7 +27,7 @@
 .leitura-livre .livros-passo-atual{display:none}
 .livros-leitor-barra{display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 12px;padding:4px;border:1px solid var(--border);border-radius:var(--r-round);background:var(--bg)}
 .livros-leitor-barra[hidden]{display:none}
-.livros-revelar,.livros-perguntar{display:flex;align-items:center;gap:4px;border-radius:var(--r-round)}
+.livros-revelar,.livros-guardar,.livros-perguntar{display:flex;align-items:center;gap:4px;border-radius:var(--r-round)}
 .livros-trilha{display:flex;align-items:center;flex:1;gap:4px;padding-inline:6px}
 .livros-trilha span{position:relative;flex-basis:0;height:4px;border-radius:var(--r-round);overflow:hidden;background:var(--border)}
 .livros-trilha span.is-current{height:6px}
@@ -37,6 +37,29 @@
 .livros-menu{right:8px}
 .livros-menu button{display:block;width:100%;text-align:start}
 .livros-menu button[hidden],.livros-blocos-faixa [hidden]{display:none}
+/* Marcas (#346): a página marcada preenche o ícone; a lista segue o sumário. */
+.livros-marcas{right:44px;width:min(360px,calc(100% - 52px))}
+.livros-marcas-btn.is-marked svg{fill:currentColor}
+.livros-marcas-alternar{display:flex;justify-content:flex-start;width:100%;text-align:start}
+/* Linhas da lista sem borda, como o sumário pede numa lista longa; o hover marca a linha. */
+.livros-marcas-alternar,.livros-marcas-ir{border-color:transparent;background:transparent}
+.livros-marcas-alternar:hover,.livros-marcas-ir:hover{background:var(--stage)}
+.livros-marcas-grupo{margin:12px 8px 4px;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
+.livros-marcas-linha{display:flex;align-items:flex-start;gap:2px}
+.livros-marcas-ir{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 8px;flex:1;min-width:0;min-height:32px;text-align:start}
+.livros-marcas-ir>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.livros-marcas-ir q,.livros-marcas-form q{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;font-family:var(--serif);overflow-wrap:anywhere}
+.livros-marcas-ir q::before,.livros-marcas-ir q::after,.livros-marcas-form q::before,.livros-marcas-form q::after{content:none}
+.livros-marcas-trecho .livros-marcas-ir>.livros-numero{grid-column:2;grid-row:1}
+.livros-marcas-nota{grid-column:1;color:var(--muted);font-size:var(--fs-sm);overflow-wrap:anywhere}
+.livros-marcas-form{display:flex;flex-direction:column;gap:8px}
+.livros-marcas-form q{padding-inline-start:8px;border-inline-start:2px solid var(--border)}
+.livros-marcas-form textarea{width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--fg);resize:vertical}
+.livros-marcas-acoes{display:flex;justify-content:flex-end;gap:8px}
+.livros-marcas-acoes .primary{background:var(--accent-fill);color:var(--accent-fg)}
+.livros-marcas-acoes .primary:hover{background:var(--primary-hover)}
+.livros-marcas-erro{margin:4px 8px;font-size:var(--fs-sm);color:var(--danger-text)}
+.livros-marcas-erro:empty{display:none}
 .inspecionando-blocos .livros-leitor-barra,
 .inspecionando-blocos .livros-velo,.inspecionando-blocos .livros-passo-atual{display:none}
 .livros-blocos-faixa,.livros-blocos-acoes{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
