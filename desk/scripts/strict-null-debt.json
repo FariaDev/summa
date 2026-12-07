@@ -121,7 +121,6 @@
  "src/materials/print.mjs": 10,
  "src/materials/template-page.mjs": 1,
  "src/materials/template-protect.mjs": 3,
- "src/materials/template-tokens.mjs": 1,
  "src/materials/template.mjs": 1,
  "src/composer/mentions.mjs": 28,
  "src/chat/message-links.mjs": 1,

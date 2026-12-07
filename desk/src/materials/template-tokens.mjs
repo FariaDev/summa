@@ -36,12 +36,13 @@ function segmentMaterial(text, ranges) {
     }
     const char = text[index];
     if (char === '`') {
-      const run = /^`+/.exec(text.slice(index))[0];
+      let runLength = 1;
+      while (text[index + runLength] === '`') runLength += 1;
       const limit = nextRangeStart(index);
-      const search = new RegExp('(?<!`)`{' + run.length + '}(?!`)', 'g');
-      search.lastIndex = index + run.length;
+      const search = new RegExp('(?<!`)`{' + runLength + '}(?!`)', 'g');
+      search.lastIndex = index + runLength;
       const found = search.exec(text.slice(0, limit));
-      index = found ? found.index + run.length : Math.min(index + run.length, limit);
+      index = found ? found.index + runLength : Math.min(index + runLength, limit);
       continue;
     }
     if (char === '\\') {
@@ -92,9 +93,10 @@ function segmentMaterial(text, ranges) {
           continue;
         }
         if (text[at] === '$') {
-          if (!isEscaped(text, at) && at > index + 1 && !/\s/.test(text[at - 1])) end = at;
-          /* Um `$` fechado por espaço não fecha a fórmula (é o caso do dinheiro
-             `$5 ... $10`): encerra a busca em vez de capturar até outro `$`. */
+          const startsPrice = /[0-9]/.test(text[at + 1] ?? '');
+          if (!isEscaped(text, at) && at > index + 1 && !/\s/.test(text[at - 1]) && !startsPrice) end = at;
+          /* Espaço antes ou dígito depois não fecham a fórmula: em `R$5 e
+             R$10`, não pula o segundo cifrão para procurar outro mais adiante. */
           break;
         }
       }
@@ -117,8 +119,7 @@ function segmentMaterial(text, ranges) {
    segmentos é enviado intacto ao marked; cada segmento de matemática carrega
    `tex`, `display`, `start`/`end` (offsets no markdown) para diagnóstico.
    Nunca extrai matemática de código (cercado, indentado ou inline), de `\$`
-   escapado ou de delimitador incompleto. `$5 ... $10` fica texto porque o `$`
-   de fechamento precedido de espaço não fecha. */
+   escapado ou de delimitador incompleto. */
 function tokenizeMaterial(markdown) {
   const text = normalizeLineEndings(markdown);
   return segmentMaterial(text, protectedScan(text).ranges);

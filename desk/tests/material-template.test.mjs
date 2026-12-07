@@ -48,6 +48,12 @@ test('tokenizador não trata dinheiro como matemática', () => {
   assert.deepEqual(mathSegments('$5 + 3 = 8$').map((segment) => segment.tex), ['5 + 3 = 8'], 'expressão inteira continua matemática');
 });
 
+test('tokenizador mantém preços em reais como texto ao lado de uma fórmula', () => {
+  const prices = 'O ingresso custa R$5 no lote promocional e R$10 na bilheteria.';
+  assert.deepEqual(tokenizeMaterial(prices), [{type: 'text', value: prices, start: 0}]);
+  assert.deepEqual(mathSegments(prices + ' O desconto é $2x$%.').map((segment) => segment.tex), ['2x']);
+});
+
 test('tokenizador respeita escape e delimitador incompleto', () => {
   assert.equal(mathSegments('preço \\$5 e \\$10').length, 0);
   assert.equal(mathSegments('fórmula $x+1').length, 0, 'delimitador incompleto fica texto');
