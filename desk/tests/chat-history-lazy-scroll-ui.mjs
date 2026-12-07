@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {withArtifacts} from './helpers.mjs';
+import {reviewShot, screenshotDirectory, withArtifacts} from './helpers.mjs';
 import {buildLazyMessages, openLazyDesk} from './chat-history-lazy-seed.mjs';
 import {closeApp} from './proc-tree.mjs';
 import {pollUntil} from './waits.mjs';
@@ -18,6 +18,36 @@ async function settleFormats(page) {
   const after = await page.evaluate(async () => (await import('./src/history/history-format-lazy.mjs')).lazyStats().pending);
   assert.ok(after <= before, 'a pendência assenta');
 }
+
+await withArtifacts('chat-pdf-ref-uppercase', async (ctx) => {
+  const name = 'Limites.PDF';
+  const {app, page, errors, runtime, pdfPath} = await openLazyDesk(1, {
+    options: {quoteRef: {name, page: 7}}, tag: 'pdf-ref-uppercase', pdfSeed: name,
+  });
+  ctx.app = app;
+  ctx.runtime = runtime;
+  await page.waitForFunction(async (path) => {
+    const {S} = await import('./src/state.mjs');
+    return S.connected && !S.connecting && S.library.some(item => item.path === path) &&
+      S.panels.some(panel => panel.path === path && panel.doc && !panel.loading && panel.page === 1);
+  }, pdfPath, {timeout: 30000});
+  const citation = page.locator('#messages p').filter({hasText: 'para a definição.'});
+  assert.match(await citation.textContent(), /Limites\.PDF, p\. 7/);
+  if (process.env.MESA_REVIEW_SHOTS) {
+    const shots = screenshotDirectory('chat-pdf-ref-uppercase');
+    await reviewShot(page, shots, 'citacao.png');
+    console.log('captura:', shots);
+  }
+  const ref = citation.getByRole('button');
+  assert.equal(await ref.count(), 1, 'a citação de um PDF da biblioteca com extensão maiúscula é clicável');
+  assert.equal(await ref.getAttribute('data-path'), pdfPath);
+  await ref.click();
+  await page.waitForFunction(async (path) => {
+    const {S} = await import('./src/state.mjs');
+    return S.panels.some(panel => panel.path === path && panel.doc && !panel.loading && panel.page === 7);
+  }, pdfPath, {timeout: 15000});
+  assert.deepEqual(errors, []);
+});
 
 await withArtifacts('chat-history-lazy-scroll', async (ctx) => {
   const {app, page, errors, runtime, pdfPath} = await openLazyDesk(300, {options: {quoteRef: {name: 'Limites.pdf', page: 7}}, tag: 'rolagem', pdfSeed: 'Limites.pdf'});
