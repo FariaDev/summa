@@ -14,7 +14,7 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   `build:bend` e `test:proof` com aviso, e `MESA_REQUIRE_BEND=1` troca o pulo
   por falha. Teste que sai com 77 e `PULADO: motivo` na primeira linha aparece
   como pulado no resumo: pular nunca reprova a rodada, mas nunca some calado.
-- **Fumaça do OpenCode real (#529):** `cd desk && MESA_FUMACA_SHOTS=<pasta> npm run ui --
+- **Fumaça do OpenCode real (#529):** `cd desk && SUMMA_FUMACA_SHOTS=<pasta> npm run ui --
   fumaca --jobs 1` sobe o app com o `@opencode/cli` da versão fixada
   (`src/tested-versions.json`) e um provedor de modelo falso local
   (`tests/fumaca-provider.mts`). O binário fica em

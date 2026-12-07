@@ -27,7 +27,7 @@ import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {createProvedorDeFumaca} from './fumaca-provider.mts';
 import {ensureFumacaBinario} from '../scripts/opencode-fumaca-binario.mts';
 
-const SHOTS = process.env.MESA_FUMACA_SHOTS || '';
+const SHOTS = process.env.SUMMA_FUMACA_SHOTS || '';
 if (SHOTS) fs.mkdirSync(SHOTS, {recursive: true});
 const shot = async (page, nome) => { if (SHOTS) await page.screenshot({path: path.join(SHOTS, `${nome}.png`), animations: 'disabled'}); };
 
