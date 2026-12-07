@@ -132,19 +132,19 @@
 .livros-tutor-assistant{line-height:1.5}
 .livros-tutor-form{position:relative;margin:10px;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}
 .livros-tutor-form textarea{width:100%;border:0;resize:none;background:transparent;padding:8px}
-/* Modelo e esforço (#521): dois campos rotulados acima do texto, como
-   instrumentos; o `<select>` nativo fica discreto e o grátis leva a marca no
-   nome da opção. */
-.livros-tutor-escolha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0 0 4px}
-.livros-tutor-campo{display:flex;flex-direction:column;gap:2px;min-width:0}
-.livros-tutor-rotulo{color:var(--muted);font-size:var(--fs-xs)}
-.livros-tutor-seletor{min-width:0;width:100%;height:26px;padding:0 4px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);font:inherit;font-size:var(--fs-sm)}
+/* Modelo e esforço (#521): uma linha compacta no rodapé do campo, sem rótulo
+   visível; o nome do modelo e o nível já dizem o que são. O desenho do
+   `<select>` segue o do chat lateral (`free-limit-models`). */
+.livros-tutor-escolha{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto;margin-inline-end:auto}
+.livros-tutor-seletor{min-width:0;height:24px;padding:0 2px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);font:inherit;font-size:var(--fs-xs)}
+.livros-tutor-seletor-modelo{flex:1 1 auto}
+.livros-tutor-seletor-esforco{flex:none;max-width:96px}
 .livros-tutor-seletor:disabled{color:var(--muted)}
 .livros-tutor-rodape,.livros-tutor-chips{display:flex;align-items:center;gap:4px}
 .livros-tutor-motor{margin-inline-end:auto}
 .livros-tutor-motor:not(:empty)::before{content:"●";margin-inline-end:6px;color:var(--accent-text)}
 .livros-tutor-enviar{padding:5px;border-radius:var(--r-md)}
-.livros-tutor-chips[hidden],.livros-tutor-erro[hidden],.livros-tutor-aviso[hidden],.livros-tutor-escolha[hidden]{display:none}
+.livros-tutor-chips[hidden],.livros-tutor-erro[hidden],.livros-tutor-aviso[hidden],.livros-tutor-escolha[hidden],.livros-tutor-seletor[hidden],.livros-tutor-motor[hidden]{display:none}
 .livros-tutor-chips{width:fit-content;gap:0;border:1px solid var(--border);border-radius:var(--r-md);background:var(--stage)}
 .livros-tutor-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 5px;border:0;background:transparent;font-size:var(--fs-sm)}
 .livros-tutor-chip-enviado{margin-bottom:4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}

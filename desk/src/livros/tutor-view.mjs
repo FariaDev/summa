@@ -83,9 +83,9 @@ export function montarTutorLivro(layout,id,titulo,signal){
  const campo=no('textarea'),rodape=no('div','livros-tutor-rodape'),motor=no('span','livros-tutor-motor');
  const erro=no('p','livros-tutor-erro'),enviar=botao(t('livros.tutor.enviar'),'arrowUp','livros-tutor-enviar primary');
  const aviso=no('p','livros-tutor-aviso'),novo=no('button');
- const escolha=no('div','livros-tutor-escolha'),campoModelo=no('label','livros-tutor-campo');
- const rotuloModelo=no('span','livros-tutor-rotulo'),seletorModelo=no('select','livros-tutor-seletor');
- const campoEsforco=no('label','livros-tutor-campo'),rotuloEsforco=no('span','livros-tutor-rotulo'),seletorEsforco=no('select','livros-tutor-seletor');
+ const escolha=no('div','livros-tutor-escolha');
+ const seletorModelo=no('select','livros-tutor-seletor livros-tutor-seletor-modelo');
+ const seletorEsforco=no('select','livros-tutor-seletor livros-tutor-seletor-esforco');
  const parar=botao(t('livros.tutor.parar'),'square'),mensagemErro=()=>mostrarErro(t('livros.tutor.erro'));
  /** @type {Contexto|null} */
  let ponto=null;
@@ -97,10 +97,11 @@ export function montarTutorLivro(layout,id,titulo,signal){
  erro.setAttribute('role','status');campo.rows=2;campo.maxLength=16000;chip.type='button';enviar.type='submit';
  aviso.setAttribute('role','status');novo.type='button';
  pop.hidden=true;linha.hidden=true;parar.hidden=true;chip.setAttribute('aria-expanded','false');
- campoModelo.append(rotuloModelo,seletorModelo);campoEsforco.append(rotuloEsforco,seletorEsforco);
- escolha.append(campoModelo,campoEsforco);escolha.hidden=true;
- head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(motor,parar,enviar);
- form.append(pop,linha,escolha,campo,aviso,novo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
+ /* A escolha mora no rodapé do campo, na linha do antigo selo do motor: sem
+    rótulo visível, o nome do modelo e o nível já dizem o que são (#521). */
+ escolha.append(seletorModelo,seletorEsforco);escolha.hidden=true;
+ head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(escolha,motor,parar,enviar);
+ form.append(pop,linha,campo,aviso,novo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
  chat.append(mensagens);
  const exercicio=montarExercicio({id,painel:chat,signal,review:items=>{
   void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));
@@ -119,6 +120,9 @@ export function montarTutorLivro(layout,id,titulo,signal){
  function pintarEscolha(){
   const aberto=dados?.engine==='opencode';
   escolha.hidden=!aberto;
+  /* O motor é sempre o OpenCode; quando o seletor está na tela, o selo do
+     motor não repete a informação (#521). */
+  motor.hidden=aberto;
   if(!aberto)return;
   const lista=Array.isArray(S.modelCatalog)?S.modelCatalog:[];
   const chave=dados?.modelo?chosenModelKey(dados.modelo):'';
@@ -140,7 +144,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
    seletorEsforco.replaceChildren(...(niveis.length?[opcao('default',effortLevelText('default','opencode',t)),
     ...niveis.map(nivel=>opcao(nivel,effortLevelText(nivel,'opencode',t)))]:[]));
   }
-  campoEsforco.hidden=!niveis.length;
+  seletorEsforco.hidden=!niveis.length;
   seletorEsforco.value=String(dados?.esforco||'default');
   const travado=!!(ocupado||enviando||incerto||renovando||escolhendo);
   seletorModelo.disabled=travado;seletorEsforco.disabled=travado;
@@ -156,8 +160,10 @@ export function montarTutorLivro(layout,id,titulo,signal){
   novo.disabled=ocupado||enviando||renovando;
   const {capitulo,secao}=localAtual,pg='p. '+formatNumber(paginaAtual);
   subtitulo.textContent=capitulo?t('livros.tutor.local',{capitulo:formatNumber(capitulo),pagina:[secao,pg].filter(Boolean).join(' · ')}):pg;
-  rotuloModelo.textContent=t('livros.tutor.modelo');rotuloEsforco.textContent=t('livros.tutor.esforco');
-  seletorModelo.setAttribute('aria-label',rotuloModelo.textContent);seletorEsforco.setAttribute('aria-label',rotuloEsforco.textContent);
+  /* O rótulo visível saiu; o nome acessível e o title continuam traduzidos. */
+  for(const [seletor,chave] of [[seletorModelo,'livros.tutor.modelo'],[seletorEsforco,'livros.tutor.esforco']]){
+   const rotulo=t(chave);seletor.setAttribute('aria-label',rotulo);seletor.title=rotulo;
+  }
   pintarEscolha();
  }
  function mostrar(state){

@@ -6,7 +6,7 @@ import {expect} from '@playwright/test';
 import conversas from '../src/agents/conversations.cjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,resizeWindow,setTheme} from './helpers.mjs';
 
 /* Tutor do livro inteiro no OpenCode simulado (#521): abrir um livro, ver o
    modelo padrão, trocar modelo e esforço, perguntar e ver a resposta, o erro do
@@ -70,6 +70,19 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect(esforco).toHaveValue('high');
  await expect(esforco.locator('option:checked')).toHaveText('Alto');
  await shot(page,'03-modelo-padrao');
+ /* #521: os rótulos visíveis saíram; o seletor mora no rodapé do campo e os
+    dois selects cabem na janela de 900 px, em claro e escuro. */
+ await resizeWindow(ctx.app,page,900,820,{content:true});
+ await shot(page,'03b-seletor-900-claro');
+ await setTheme(page,'dark');
+ await shot(page,'03c-seletor-900-escuro');
+ await setTheme(page,'light');
+ await resizeWindow(ctx.app,page,1120,820,{content:true});
+ await expect(tutor.locator('.livros-tutor-rodape .livros-tutor-escolha')).toBeVisible();
+ for(const rotulo of ['Modelo','Esforço'])await expect(tutor.getByText(rotulo,{exact:true})).toHaveCount(0);
+ await expect(tutor.locator('.livros-tutor-motor')).toBeHidden();
+ await expect(modelo).toHaveAttribute('title','Modelo');
+ await expect(esforco).toHaveAttribute('title','Esforço');
  /* Parar antes do motor continua não entregando a pergunta. */
  await campo.fill('Não enviar esta pergunta.');
  const parouAntesDoMotor=await tutor.evaluate(el=>{
