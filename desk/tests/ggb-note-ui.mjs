@@ -7,7 +7,7 @@
    sem regex de folha. */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme,tinyPdf,reviewShot,screenshotDirectory} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme,tinyPdf,reviewShot,screenshotDirectory,pageWindow} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
 
 /* Nomes (podem cortar com reticências); o resto é frase e mostra inteiro. */
@@ -95,8 +95,9 @@ await withArtifacts('ggb-note-language', async (ctx) => {
   await page.locator('#course-tabs [data-id="geogebra"]').click();
   const note = page.locator('#ggb-board-note');
   await note.waitFor();
-  await app.evaluate(function failGeoGebraView({BrowserWindow}) {
-    BrowserWindow.getAllWindows()[0].webContents.send('ggb-ready', {ok: false});
+  const win = await pageWindow(app, page);
+  await win.evaluate(function failGeoGebraView(window) {
+    window.webContents.send('ggb-ready', {ok: false});
   });
   await page.waitForFunction(() => document.querySelector('#ggb-board-note').textContent.startsWith('O GeoGebra não carregou.'));
   await page.keyboard.press('ControlOrMeta+,');
