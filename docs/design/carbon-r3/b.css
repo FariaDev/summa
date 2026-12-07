@@ -1,0 +1,110 @@
+/* Direção B · Margem.
+   A Summa como uma mesa de papel: cromo em tons quentes de papel, o tutor
+   escrito em STIX como nota de margem, e matérias e abas numa lateral que
+   recolhe para um trilho. O topo some: cada coluna tem só o próprio
+   cabeçalho, e a altura toda fica para a página. */
+
+:root{
+  --font-ui:"IBM Plex Sans",system-ui,sans-serif;
+  --font-chat:var(--font-serif);
+  --chat-size:17px;--chat-lh:27px;
+  --radius:6px;--radius-float:10px;
+  --head-h:48px;
+  --side-w:224px;--rail-w:60px;
+  --tutor-w:clamp(360px,31vw,460px);
+  --page-gap:12px;--stage-pad:12px;
+
+  --bg:#f6f3ec;--surface:#fbf9f5;--side:#fbf9f5;--stage:#e9e4d9;
+  --field:#ffffff;--field-line:#ddd6c8;--chip-bg:#efebe2;--user-bg:transparent;--hover:#e8e2d5;
+  --line:#e2dccf;--line-strong:#8a8173;
+  --text:#1f1c17;--text-2:#524b40;--text-3:#6b6356;
+  --danger-text:#b0244f;--danger-bg:#fbeaed;--success:#2f8a4c;
+  --page-shadow:0 1px 2px rgba(60,45,20,.12),0 0 0 1px rgba(60,45,20,.06);
+  --page-skeleton:#fbf9f5;--shimmer:rgba(90,70,30,.06);
+  --accent:#2d4a8a;--accent-text:#2d4a8a;--on-accent:#ffffff;
+  --accent-hover:color-mix(in oklab,var(--accent) 82%,#000);
+}
+:root[data-accent="graphite"]{--accent:#2e2b26;--accent-text:#2e2b26}
+:root[data-accent="terracota"]{--accent:#a2401f;--accent-text:#a2401f}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#1a1815;--surface:#211f1b;--side:#211f1b;--stage:#121110;
+  --field:#2a2823;--field-line:#3a372f;--chip-bg:#2f2c26;--hover:#36322b;
+  --line:#35312a;--line-strong:#7c7466;
+  --text:#efebe3;--text-2:#c9c2b5;--text-3:#a9a194;
+  --danger-text:#ec93ac;--danger-bg:#3b2026;--success:#58b878;
+  --page-shadow:none;--page-skeleton:#2a2823;--shimmer:rgba(255,240,210,.05);
+  --accent:#4b6bb6;--accent-text:#a9bdf0;--on-accent:#ffffff;
+  --accent-hover:color-mix(in oklab,var(--accent) 84%,#fff);
+}
+:root[data-theme="dark"][data-accent="graphite"]{--accent:#e8e3d8;--accent-text:#e8e3d8;--on-accent:#1a1815}
+:root[data-theme="dark"][data-accent="terracota"]{--accent:#b04a27;--accent-text:#eba58a;--on-accent:#ffffff}
+
+.corpo{flex:1;display:flex;min-height:0;position:relative}
+.corpo > .os-caption{position:absolute;top:0;right:0;height:var(--head-h);margin:0}
+:root[data-os="win"] .tutor-head{padding-right:calc(var(--win-caption) + var(--s-4))}
+
+/* ---------- Lateral ---------- */
+.lateral{flex:0 0 var(--side-w);display:flex;flex-direction:column;gap:var(--s-16);background:var(--bg);border-right:var(--stroke) solid var(--line);padding:0 var(--s-8) var(--s-8);min-height:0;overflow-y:auto}
+.lateral-topo{height:var(--head-h);display:flex;align-items:center;gap:var(--s-4);margin:0 calc(var(--s-8) * -1);padding:0 var(--s-8);-webkit-app-region:drag}
+.lateral-topo > *{-webkit-app-region:no-drag}
+:root[data-os="mac"] .lateral-topo .marca-nome{display:none}
+.marca{display:inline-flex;align-items:center;gap:var(--s-6);color:var(--text);text-decoration:none;padding:0 var(--s-8);min-height:var(--target);border-radius:var(--radius)}
+.marca .integral{height:26px;color:var(--accent-text)}
+.marca-nome{font:var(--t-20)/1 var(--font-serif);letter-spacing:.01em}
+.recolher{margin-left:auto}
+.lateral-grupo{display:flex;flex-direction:column;gap:var(--s-2)}
+.lateral-grupo + .lateral-grupo{padding-top:var(--s-12);border-top:var(--stroke) solid var(--line)}
+.lateral-pe{margin-top:auto;display:flex;flex-direction:column;gap:var(--s-2)}
+.item{display:flex;align-items:center;gap:var(--s-8);min-height:36px;padding:0 var(--s-8) 0 var(--s-4);border-radius:var(--radius);color:var(--text-2);text-align:left;width:100%}
+.item:hover{background:var(--hover);color:var(--text)}
+.item[aria-selected="true"]{background:var(--surface);color:var(--text);font-weight:var(--w-semibold);box-shadow:0 0 0 1px var(--line)}
+.item[aria-selected="true"] .mono{color:var(--accent-text)}
+.mono{flex:none;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font:var(--t-15)/1 var(--font-serif);color:var(--text-3)}
+.mono sub{font-size:.65em;vertical-align:-.15em}
+.item-nome{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item kbd{flex:none}
+.badge{font:var(--w-medium) var(--t-11)/16px var(--font-mono);padding:0 var(--s-6);border-radius:var(--radius);background:var(--chip-bg);color:var(--text-2)}
+
+/* ---------- Mesa ---------- */
+.mesa{flex:1;display:flex;min-width:0;min-height:0}
+.mesa .leitor{flex:1 1 0}
+.mesa .tutor{flex:0 0 var(--tutor-w)}
+.leitor-head,.tutor-head{background:var(--surface)}
+.doc-nome{font-family:var(--font-serif);font-size:var(--t-16);font-weight:400}
+.sessao{font-family:var(--font-serif);font-size:var(--t-17);font-weight:400}
+
+/* ---------- O tutor como nota de margem ---------- */
+.conversa-inner{gap:var(--s-20);padding:var(--s-20) var(--s-20) var(--s-24)}
+.msg-user{align-self:stretch;max-width:none}
+.msg-user .msg-body{font-family:var(--font-ui);font-size:var(--t-15);line-height:24px;padding:var(--s-2) 0 var(--s-2) var(--s-12);border-left:2px solid var(--accent-text);border-radius:0;color:var(--text-2)}
+.msg-conferir{align-items:stretch}
+.msg-meta{font-family:var(--font-ui)}
+.dia{font-family:var(--font-serif);font-style:italic;font-size:var(--t-14)}
+.composer{margin:0 var(--s-16) var(--s-16);box-shadow:0 1px 2px rgba(60,45,20,.06)}
+.btn-conferir{background:transparent;box-shadow:inset 0 0 0 1px var(--line-strong)}
+.calc{background:var(--surface)}
+
+/* ---------- Larguras ---------- */
+@media (max-width:1279px){
+  :root{--side-w:var(--rail-w);--tutor-w:360px}
+  .lateral{padding:0 var(--s-8) var(--s-8);align-items:center}
+  .lateral-topo{justify-content:center}
+  .marca-nome,.item-nome,.item kbd,.recolher,.item .badge{display:none}
+  .marca{padding:0}
+  .item{justify-content:center;padding:0;width:var(--s-48);height:var(--s-48)}
+  .lateral-grupo + .lateral-grupo{padding-top:var(--s-8)}
+  :root[data-os="mac"] .lateral-topo{height:auto;flex-direction:column;padding-top:var(--s-16);gap:var(--s-12)}
+  :root[data-os="mac"] .os-lights{flex-direction:column;width:auto;padding:0;gap:6px}
+  :root[data-os="mac"] .lateral-topo .marca{display:none}
+  .doc-rotulo{display:none}
+}
+@media (max-width:1100px){
+  :root{--tutor-w:330px;--stage-pad:8px;--page-gap:8px}
+  .conversa-inner{padding:var(--s-16)}
+  .composer{margin:0 var(--s-12) var(--s-12)}
+}
+@media (max-width:980px){
+  .mesa > .leitor + .sep + .leitor,.mesa > .sep:first-of-type{display:none}
+  .doc-rotulo{display:inline}
+}

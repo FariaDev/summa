@@ -21,9 +21,11 @@ const inside=(box,outer,note)=>{
  assert.ok(box,`${note}: medido`);
  assert.ok(box.left>=outer.left-0.5&&box.top>=outer.top-0.5&&box.right<=outer.right+0.5&&box.bottom<=outer.bottom+0.5,`${note}: dentro de ${JSON.stringify(outer)} (${JSON.stringify(box)})`);
 };
-/* Composer colado na coluna (#tema): mede a pele nos dois temas e as distâncias
-   que o Lucas pediu — sem cartão, um fio só no topo, fundo da coluna e o texto
-   a 12px da lateral, com fila, anexos, pílulas e botões na mesma coluna. */
+/* Composer colado na coluna, com a caixa "Campo" (carbon-r3, escolhida pelo
+   Lucas em 2026-12-04): o composer vai de ponta a ponta com o fundo da
+   coluna e sem fio visível; a caixa tem moldura própria (borda, raio de 4px,
+   fundo --surface) a 12px da lateral, com fila, anexos, pílulas e botões
+   dentro. Antes (#tema) era sem cartão e com um fio só no topo. */
 const boxFacts=page=>page.evaluate(()=>{
  const composer=document.querySelector('#composer'),c=composer.getBoundingClientRect(),cs=getComputedStyle(composer);
  const box=document.querySelector('#composer-box'),b=box.getBoundingClientRect(),bs=getComputedStyle(box);
@@ -50,24 +52,24 @@ const boxFacts=page=>page.evaluate(()=>{
   column,
   prompt:{left:fr.left+parseFloat(fs.paddingLeft)-c.left,top:fr.top+parseFloat(fs.paddingTop)-c.top,right:c.right-(fr.right-parseFloat(fs.paddingRight))},
   queue:lr&&ir?{labelTop:lr.top-c.top,labelLeft:lr.left-c.left,itemLeft:ir.left-c.left,itemRight:c.right-ir.right}:null,
-  send,side:resolved('var(--side)'),raised:resolved('var(--raised)'),ring:resolved('var(--ring)'),outside
+  send,boxOutline:bs.outlineColor,side:resolved('var(--side)'),surface:resolved('var(--surface)'),raised:resolved('var(--raised)'),ring:resolved('var(--ring)'),outside
  };
 });
 async function assertBoxSkin(page,tag,{queue=false}={}){
  const facts=await boxFacts(page);
  assert.ok(Math.abs(facts.composer.width-facts.column.width)<=0.5,`${tag}: o composer tem a largura da coluna (${facts.composer.width} × ${facts.column.width})`);
  assert.ok(Math.abs(facts.composer.left-facts.column.left)<=0.5&&Math.abs(facts.composer.right-facts.column.right)<=0.5,`${tag}: o composer vai de ponta a ponta da coluna (${JSON.stringify(facts.composer)} × ${JSON.stringify(facts.column)})`);
- assert.ok(facts.composer.borderTop.width>=1&&facts.composer.borderTop.style==='solid'&&facts.composer.borderTop.color!=='rgba(0, 0, 0, 0)',`${tag}: fio de --border no topo (${JSON.stringify(facts.composer.borderTop)})`);
+ assert.equal(facts.composer.borderTop.color,'rgba(0, 0, 0, 0)',`${tag}: o fio do topo não aparece; a moldura é da caixa (${JSON.stringify(facts.composer.borderTop)})`);
  assert.equal(facts.composer.borderLeft,0,`${tag}: sem borda lateral esquerda (${facts.composer.borderLeft}px)`);
  assert.equal(facts.composer.borderRight,0,`${tag}: sem borda lateral direita (${facts.composer.borderRight}px)`);
  assert.equal(facts.composer.borderBottom,0,`${tag}: sem borda inferior (${facts.composer.borderBottom}px)`);
  assert.equal(facts.composer.radius,0,`${tag}: composer sem raio (${facts.composer.radius}px)`);
  assert.equal(facts.composer.shadow,'none',`${tag}: composer sem sombra (${facts.composer.shadow})`);
  assert.equal(facts.composer.bg,facts.side.bg,`${tag}: fundo do composer é o da coluna (${facts.composer.bg} × ${facts.side.bg})`);
- assert.equal(facts.box.radius,0,`${tag}: caixa sem raio (${facts.box.radius}px)`);
- assert.equal(facts.box.bg,'rgba(0, 0, 0, 0)',`${tag}: caixa sem fundo próprio (${facts.box.bg})`);
+ assert.equal(facts.box.radius,4,`${tag}: caixa com raio de 4px (${facts.box.radius}px)`);
+ assert.equal(facts.box.bg,facts.surface.bg,`${tag}: fundo da caixa é --surface (${facts.box.bg} × ${facts.surface.bg})`);
  assert.equal(facts.box.shadow,'none',`${tag}: caixa sem sombra (${facts.box.shadow})`);
- for(const side of ['Top','Left','Right','Bottom'])assert.equal(facts.box[`border${side}`],0,`${tag}: caixa sem borda ${side.toLowerCase()} (${facts.box[`border${side}`]}px)`);
+ for(const side of ['Top','Left','Right','Bottom'])assert.equal(facts.box[`border${side}`],1,`${tag}: caixa com borda ${side.toLowerCase()} de 1px (${facts.box[`border${side}`]}px)`);
  assert.ok(Math.abs(facts.box.left-(facts.composer.left+12))<=0.5&&Math.abs(facts.box.right-(facts.composer.right-12))<=0.5,`${tag}: a coluna de texto fica 12px dentro do composer (${facts.box.left}..${facts.box.right} de ${facts.composer.left}..${facts.composer.right})`);
  for(const [part,min] of [['left',12],['top',8],['right',12]])assert.ok(facts.prompt[part]>=min-0.5,`${tag}: texto do campo a ≥${min}px da lateral (${part} ${facts.prompt[part].toFixed(1)}px)`);
  for(const [i,gap] of facts.send.entries()){
@@ -124,22 +126,22 @@ await withArtifacts('composer-box',async ctx=>{
   const kids=[...box.children].map(el=>el.id||el.className);
   return {
    kids,
-   inBox:['#attachments','#prompt','.composer-actions','#attach','#include-refs','#send','#stop'].filter(sel=>!box.querySelector(sel)),
+   inBox:['#attachments','#prompt','.composer-actions','#attach','#include-refs','#send','#stop','#check'].filter(sel=>!box.querySelector(sel)),
    hint:!!document.querySelector('#composer-hint'),
    refsState:!!document.querySelector('#refs-state'),
    refsPop:!!document.querySelector('#refs-pop'),
    studyVisibleAtRest:(()=>{const el=document.querySelector('#study-context');const b=el.getBoundingClientRect();return b.width>0&&b.height>0;})(),
    summaryInBox:box.contains(document.querySelector('#context-summary')),
-   summaryInHeader:!!document.querySelector('.chat-top')?.contains(document.querySelector('#context-summary')),
+   summaryBelowBox:box.nextElementSibling?.id==='composer-foot'&&box.nextElementSibling.firstElementChild?.id==='context-line',
   };
  });
  assert.deepEqual(parts.kids,['mention-chips','piece-ask','attachments','composer-field','composer-actions'],'a caixa tem chips das ferramentas (#53), o chip da peça (#227), anexos, campo e fileira, nessa ordem; o contexto saiu para Mais opções (#123)');
- assert.deepEqual(parts.inBox,[],'anexar, Referências e Enviar/Parar moram dentro da caixa; o Conferir fica no menu Anexar');
+ assert.deepEqual(parts.inBox,[],'anexar, Referências e Enviar/Parar moram dentro da caixa; o Conferir vem fixo na fileira, com nome (Mesa afinada)');
  assert.equal(parts.hint,false,'a dica de atalhos saiu da tela principal');
  assert.equal(parts.refsState,false,'a etiqueta de estado das referências saiu (a linha Vai junto a substitui)');
  assert.equal(parts.refsPop,false,'o popover antigo das referências saiu');
  assert.equal(parts.summaryInBox,false,'o resumo do contexto não ocupa mais a caixa (#123)');
- assert.equal(parts.summaryInHeader,true,'a linha do contexto mora no cabeçalho');
+ assert.equal(parts.summaryBelowBox,true,'o Vai junto mora logo abaixo da caixa (Mesa afinada)');
  assert.equal(parts.studyVisibleAtRest,false,'lista/questão e rascunho não ficam soltos: só aparecem pela linha');
  // a fileira: ordem e alinhamento
  const order=await page.evaluate(()=>['#attach','#include-refs','#send'].map(sel=>document.querySelector(sel).getBoundingClientRect().left));
@@ -167,7 +169,7 @@ await withArtifacts('composer-box',async ctx=>{
  const attachPop=page.locator('#attach-pop');
  assert.equal(await attachPop.isVisible(),true,'Anexar abre o menu');
  assert.equal(await page.locator('#attach').getAttribute('aria-expanded'),'true');
- assert.deepEqual(await attachPop.locator('button[role="menuitem"]:visible').evaluateAll(els=>els.map(el=>el.id)),['attach-file','phone-photo','check'],'o menu mostra arquivo, Foto do celular e a captura');
+ assert.deepEqual(await attachPop.locator('button[role="menuitem"]:visible').evaluateAll(els=>els.map(el=>el.id)),['attach-file','phone-photo'],'o menu mostra arquivo e Foto do celular; a captura do Conferir vem fixa na fileira (Mesa afinada)');
  assert.equal(await page.locator('#attach-file').textContent().then(t=>t.trim()),'Imagem ou PDF');
  await reviewShot(page,out,'menu-anexar-claro-1440.png');
  await page.keyboard.press('Escape');
@@ -326,7 +328,7 @@ await withArtifacts('composer-box',async ctx=>{
     não haveria o que segurar — era a corrida do aviso no Windows (#1). As
     medidas da faixa abaixo rodam com a fila segurada, sem depender do relógio. */
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  await idle();
  /* A linha é re-renderizada quando a fila confirma o item; medir por locator
     pode pegar o span já desanexado (getComputedStyle vazio). Espera o item
@@ -430,20 +432,21 @@ await withArtifacts('composer-box',async ctx=>{
    });
    return {textLeft:textLeft-composer.left,rows};
   });
-  assert.ok(Math.abs(aligned.textLeft-12)<=0.6,`${tag}: a primeira letra fica a 12px da lateral (${aligned.textLeft}px)`);
+  /* Campo: 12px de recuo do composer + 1px da moldura + 8px dentro da caixa. */
+  assert.ok(Math.abs(aligned.textLeft-21)<=0.6,`${tag}: a primeira letra fica a 21px da lateral, dentro da moldura (${aligned.textLeft}px)`);
   for(const row of aligned.rows)assert.ok(Math.abs(row.left)<=0.6,`${tag}: ${row.selector} alinha com o texto do campo (${row.left}px)`);
-  /* Foco: o fio do topo acende em --ring e nada muda de lugar. */
+  /* Foco: a moldura da caixa acende em --ring (anel por dentro) e nada muda de lugar. */
   await page.locator('#prompt').focus();
   await nextFrames(page);
   const focused=await boxFacts(page);
-  assert.equal(focused.composer.borderTop.color,focused.ring.color,`${tag}: com foco, o fio do topo acende em --ring (${focused.composer.borderTop.color} × ${focused.ring.color})`);
-  assert.equal(focused.composer.borderTop.width,facts.composer.borderTop.width,`${tag}: o foco não engorda o fio (${focused.composer.borderTop.width} × ${facts.composer.borderTop.width})`);
+  assert.equal(focused.boxOutline,focused.ring.color,`${tag}: com foco, a moldura acende em --ring (${focused.boxOutline} × ${focused.ring.color})`);
+  assert.equal(focused.box.borderTop,facts.box.borderTop,`${tag}: o foco não engorda a borda (${focused.box.borderTop} × ${facts.box.borderTop})`);
   for(const side of ['top','bottom','left','right'])assert.ok(Math.abs(focused.composer[side]-facts.composer[side])<=0.6,`${tag}: o foco não muda o layout (${side} ${focused.composer[side]} × ${facts.composer[side]})`);
   assert.ok(Math.abs(focused.prompt.left-facts.prompt.left)<=0.6&&Math.abs(focused.prompt.top-facts.prompt.top)<=0.6,`${tag}: o texto não pula com o foco`);
   await page.evaluate(()=>document.activeElement?.blur());
   await nextFrames(page);
   const blurred=await boxFacts(page);
-  assert.notEqual(blurred.composer.borderTop.color,blurred.ring.color,`${tag}: sem foco, o fio volta para --border (${blurred.composer.borderTop.color})`);
+  assert.notEqual(blurred.boxOutline,blurred.ring.color,`${tag}: sem foco, a moldura apaga (${blurred.boxOutline})`);
   const row=await page.evaluate(()=>{
    const el=document.querySelector('.composer-actions');
    const kids=[...el.children].filter(k=>!k.hidden&&k.getBoundingClientRect().width>0);
@@ -495,15 +498,17 @@ await withArtifacts('composer-box',async ctx=>{
   await page.evaluate(()=>document.documentElement.style.removeProperty('--chat'));
 
   /* ---------- 9b. tela cheia: sem a reserva de 24px do escopo lateral ---------- */
-  await page.locator('#chat-full').click();
+  await page.locator('#chat-more').click();await page.locator('#chat-full').click();
   await page.waitForFunction(()=>document.body.classList.contains('chat-full'),undefined,{timeout:5000});
   await layoutStable(page,'#composer-box');
-  const fullPad=await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#composer-box')).paddingTop));
+  /* Campo: a reserva é margem fora da moldura; em tela cheia ela some. */
+  const fullPad=await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#composer-box')).marginTop));
   assert.equal(fullPad,0,`em tela cheia a caixa não reserva o escopo (${fullPad}px)`);
-  await page.locator('#chat-full').click();
+  await page.locator('#chat-more').click();await page.locator('#chat-full').click();
   await page.waitForFunction(()=>!document.body.classList.contains('chat-full'),undefined,{timeout:5000});
   await layoutStable(page,'#composer-box');
-  const backPad=await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#composer-box')).paddingTop));
+  /* Margem + borda + respiro de dentro somam os 24px da reserva. */
+  const backPad=await page.evaluate(()=>{const cs=getComputedStyle(document.querySelector('#composer-box'));return parseFloat(cs.marginTop)+parseFloat(cs.borderTopWidth)+parseFloat(cs.paddingTop);});
   assert.equal(backPad,24,`fora dela a reserva volta (${backPad}px)`);
 
   /* ---------- 10. resposta em andamento e fila, nos dois temas em 900×650 ---------- */
@@ -556,7 +561,7 @@ await withArtifacts('composer-box',async ctx=>{
     const act=document.querySelector('#activity');
     const start=act.getBoundingClientRect().left+parseFloat(getComputedStyle(act).paddingLeft);
     const text=left('#activity .pulse')??left('#activity .activity-label');
-    /* Primeira letra do "Tutor está pensando…": tem de começar dentro da coluna,
+    /* Primeira letra do "O tutor está pensando…": tem de começar dentro da coluna,
        não colada/cortada pela borda esquerda. */
     const firstText=act.firstChild;
     let firstLetter=null;
@@ -568,17 +573,16 @@ await withArtifacts('composer-box',async ctx=>{
     const fieldStart=field.getBoundingClientRect().left+parseFloat(getComputedStyle(field).paddingLeft);
     const summary=document.querySelector('#context-summary');
     const summaryBox=summary?.getBoundingClientRect();
-    return {activity:start,activityText:text,firstLetter,field:fieldStart,goes:left('#context-summary > :first-child')??left('#context-summary'),box:left('#composer-box'),column:left('#sidebar'),summaryHidden:!summaryBox||summaryBox.width===0,summaryInHeader:!!document.querySelector('.chat-top')?.contains(summary),summaryInBox:!!document.querySelector('#composer-box')?.contains(summary)};
+    return {activity:start,activityText:text,firstLetter,field:fieldStart,goes:left('#context-summary > :first-child')??left('#context-summary'),box:left('#composer-box'),column:left('#sidebar'),summaryHidden:!summaryBox||summaryBox.width===0,summaryBelowBox:document.querySelector('#composer-box')?.nextElementSibling?.contains(summary)??false,summaryInBox:!!document.querySelector('#composer-box')?.contains(summary)};
    });
   if(edges.activityText!==null)assert.ok(Math.abs(edges.activityText-edges.activity)<=0.6,`${tag}: "Pensando…" começa no recuo da linha`);
   if(edges.firstLetter!==null)assert.ok(edges.firstLetter>=edges.column+11.5,`${tag}: a primeira letra de "Pensando…" não é cortada pela borda (${edges.firstLetter} × ${edges.column})`);
-  /* O composer recolhe o texto do campo em 12px; a atividade acompanha a
-     coluna do texto. Medir o texto do campo — e não a borda do composer — é o
-     que mantém "Pensando…" alinhado a ele. */
-  assert.ok(Math.abs(edges.activity-edges.field)<=0.6,`${tag}: atividade e texto do campo na mesma margem (${JSON.stringify(edges)})`);
-  assert.notEqual(edges.goes,null,`${tag}: a linha do contexto existe no cabeçalho (${JSON.stringify(edges)})`);
+  /* Campo: o texto do campo fica dentro da moldura; a atividade alinha com a
+     borda da caixa, que é a margem da conversa. */
+  assert.ok(Math.abs(edges.activity-edges.box)<=0.6,`${tag}: atividade e borda da caixa na mesma margem (${JSON.stringify(edges)})`);
+  assert.notEqual(edges.goes,null,`${tag}: o Vai junto existe (${JSON.stringify(edges)})`);
   assert.equal(edges.summaryInBox,false,`${tag}: a linha não mora na caixa`);
-  assert.equal(edges.summaryInHeader,true,`${tag}: a linha mora no cabeçalho`);
+  assert.equal(edges.summaryBelowBox,true,`${tag}: o Vai junto mora logo abaixo da caixa`);
   assert.equal(edges.summaryHidden,false,`${tag}: com o painel fechado, a linha continua à vista`);
   const boxRect=await rect(page,'#composer-box');
   inside(boxRect,{left:0,top:0,right:width,bottom:height},`${tag} caixa com fila`);
@@ -629,12 +633,12 @@ await withArtifacts('composer-box-parar-no-envio',async ctx=>{
  await page.locator('#prompt').press('Enter');
  await page.waitForSelector('.queue-item');
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  /* O envio cancelado só rejeita depois da leitura atrasada da versão: esperar
     o Enviar voltar deixa os avisos assentados para ler o histórico. */
  await sendEnabled(page);
  const toasts=await page.evaluate(()=>window.__toasts);
- assert.ok(toasts.some(text=>text.includes('a fila ficou segurada')),`o aviso da fila aparece (${JSON.stringify(toasts)})`);
+ assert.ok(toasts.some(text=>text.includes('a fila ficou guardada')),`o aviso da fila aparece (${JSON.stringify(toasts)})`);
  assert.deepEqual(toasts.filter(text=>text.includes('Chamada ao tutor cancelada')),[],`o Parar não troca o aviso da fila por um erro de cancelamento (${JSON.stringify(toasts)})`);
 });
 

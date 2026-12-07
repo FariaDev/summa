@@ -137,7 +137,7 @@ export function mountSidechat(container){
   if(event.key!=='Enter'||event.isComposing)return;
   if(event.shiftKey)return;
   event.preventDefault();
-  sendMessage();
+  if(!event.repeat)sendMessage();
  });
  sendEl.addEventListener('click',()=>sendMessage());
  stopEl.addEventListener('click',()=>stopMessage());

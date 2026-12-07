@@ -6,13 +6,12 @@ import en from '../src/locales/en.json' with {type: 'json'};
 import {RELEASE_NOTES, parseReleaseVersion, compareReleaseVersions, pendingReleaseNotes} from '../src/release-notes.mjs';
 
 const require = createRequire(import.meta.url);
-const {releaseNotesVersion} = require('../desk-version.cjs');
+const {releaseNotesVersion} = require('../src/desk-version.mts');
 const note = (version) => ({version, title: 't', lead: 'l', groups: []});
 const notes = [note('1.3.0'), note('1.1.0')];
 
 test('1.4.3 não tem novidades próprias: quem vem da 1.3.3 vê as da 1.4.0, e quem vem da 1.4.x não vê nada', () => {
-  const current = require('../package.json').version;
-  assert.equal(current, '1.4.3');
+  const current = '1.4.3';
   const fromOld = pendingReleaseNotes({seen: '1.3.3', current});
   assert.deepEqual(fromOld.notes.map((item) => item.version), ['1.4.0']);
   assert.equal(fromOld.notes[0].groups[0].cards.length, 3);
@@ -20,6 +19,21 @@ test('1.4.3 não tem novidades próprias: quem vem da 1.3.3 vê as da 1.4.0, e q
   assert.deepEqual(pendingReleaseNotes({seen: '1.4.1', current}), {notes: [], seen: current});
   assert.deepEqual(pendingReleaseNotes({seen: '1.4.2', current}), {notes: [], seen: current});
   assert.deepEqual(pendingReleaseNotes({seen: current, current}), {notes: [], seen: null});
+  assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});
+});
+
+test('1.5.0 tem novidades para quem atualiza, mas não para quem acaba de instalar', () => {
+  const current = require('../package.json').version;
+  assert.equal(current, '1.5.0');
+  const pending = pendingReleaseNotes({seen: '1.4.3', current});
+  assert.deepEqual(pending.notes.map((item) => item.version), ['1.5.0']);
+  assert.equal(pending.notes[0].groups[0].cards.length, 6);
+  const titles = pending.notes[0].groups[0].cards.map(({title}) => title);
+  assert.ok(titles.includes('releaseNotes.study.search'));
+  assert.ok(titles.includes('releaseNotes.study.progress'));
+  assert.equal(pending.seen, current);
+  assert.deepEqual(pendingReleaseNotes({seen: '1.3.3', current}).notes.map((item) => item.version), ['1.5.0', '1.4.0']);
+  assert.deepEqual(pendingReleaseNotes({seen: pending.seen, current}), {notes: [], seen: null});
   assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});
 });
 

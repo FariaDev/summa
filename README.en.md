@@ -18,7 +18,7 @@ Summa                                   Xournal++, Ambitus or paper
   Books, Notebook, Plan, calculator       → Check sends the page to the tutor
 ```
 
-Free, open source (MIT), with no cloud account and no telemetry. The name is the same in both languages: **Summa**.
+Free, open source (GPL-3.0), with no cloud account and no telemetry. The name is the same in both languages: **Summa**.
 
 <p align="center">
   <picture>
@@ -100,8 +100,8 @@ To answer, the tutor reads the pages it needs and sends that excerpt to the mode
 
 Requirements:
 
-- Node **22+**, only to install from source. The app and the tutor MCP server run on Electron’s embedded Node, so studying does not depend on the system Node.
-- **OpenCode 2.2.7**: Summa uses the installed copy or downloads its own, with the package pinned.
+- Node **22.18.0+**, only to install from source. The app and the tutor MCP server run on Electron’s embedded Node, so studying does not depend on the system Node.
+- **OpenCode 2.3.2**: Summa uses the installed copy or downloads its own, with the package pinned.
 - macOS, Windows or Linux. Day-to-day use has been tested by hand on macOS.
 
 ```sh
@@ -149,4 +149,4 @@ The captures and banner in this README come from scripts, with made-up material:
 
 - **Lucas Faria**, author
 
-[MIT](LICENSE) license.
+[GPL-3.0-only](LICENSE) as of version 1.5.0; earlier releases stay under MIT. Third-party components and their licenses: [NOTICE.md](NOTICE.md).

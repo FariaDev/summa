@@ -32,13 +32,22 @@ test('o OpenCode citado no README é o pino de tested-versions.json', () => {
 
 test('o doctor e o desk/README.md pedem o mesmo Node que engines.node', async () => {
   const engines = JSON.parse(fs.readFileSync(path.join(DESK, 'package.json'), 'utf8')).engines.node;
-  const major = engines.replace(/[^0-9.]/g, '').split('.')[0];
+  const minimum = engines.replace(/[^0-9.]/g, '');
   const deskReadme = fs.readFileSync(path.join(DESK, 'README.md'), 'utf8');
-  assert.match(deskReadme, new RegExp(`Requer Node ${major}\\+`), `desk/README.md deve pedir Node ${major}+`);
+  assert.ok(deskReadme.includes(`Requer Node ${minimum}+`), `desk/README.md deve pedir Node ${minimum}+`);
   const {doctorChecks} = await import('../doctor-checks.mjs');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'install-texts-'));
   const {rows} = doctorChecks({env: {LEARNING_DESK_RUNTIME: path.join(home, 'runtime')}, home});
   fs.rmSync(home, {recursive: true, force: true});
   const row = rows.find(item => item.name.startsWith('Node '));
-  assert.equal(row?.name, `Node ${major}+ (setup a partir do código)`, `o doctor diz ${row?.name}`);
+  assert.equal(row?.name, `Node ${minimum}+ (setup a partir do código)`, `o doctor diz ${row?.name}`);
+});
+
+test('o piso do Node exclui versões sem type stripping por padrão', async () => {
+  const {minimumNode, nodeMeetsMinimum} = await import('../node-runtime.mjs');
+  const lock = JSON.parse(fs.readFileSync(path.join(DESK, 'package-lock.json'), 'utf8'));
+  assert.equal(lock.packages[''].engines.node, `>=${minimumNode}`);
+  assert.equal(nodeMeetsMinimum('22.17.9'), false);
+  assert.equal(nodeMeetsMinimum(minimumNode), true);
+  assert.equal(nodeMeetsMinimum('24.0.0'), true);
 });

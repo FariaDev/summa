@@ -13,6 +13,7 @@ export const SETTINGS_ROW_SELECTOR = [
   '#settings-sec-leitores #cfg-layout .cfg-layout-panel',
   '#settings-sec-leitores #cfg-layout > .cfg-layout-preview',
   '#settings-sec-leitores #layout-presets-open',
+  '#settings-sec-abas > .set-group > label',
   '#settings-sec-mesa > .set-group > label',
   '#settings-sec-avisos > .set-group > label',
   '#settings-sec-avisos > label',
@@ -24,17 +25,29 @@ export const SETTINGS_ROW_SELECTOR = [
   '#settings-sec-pastas #cfg-free-models',
 ].join(',');
 
-/* Títulos de grupo e botões-link ("Motores do tutor", "Adicionar matéria"):
+/* Títulos de grupo e botões-link ("Programas do tutor", "Adicionar matéria"):
    a pintura já os mostrava, mas a escolha da seção não os lia, e a busca por
    eles dava "Nenhum resultado". */
 const SETTINGS_LABEL_SELECTOR = '.set-group-label, .set-link';
 
 const fold = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+/* Um controle escondido dentro da seção (ex.: Claude Code fora dos motores
+   visíveis) não entra na busca. Parar na própria seção preserva as seções
+   inativas, que ficam `hidden` enquanto outra está aberta. */
+/** @param {Element} element @param {Element} section */
+function hiddenInSection(element, section) {
+  for (let current = /** @type {Element | null} */ (element); current && current !== section; current = current.parentElement) {
+    if (/** @type {HTMLElement} */ (current).hidden) return true;
+  }
+  return false;
+}
+
 const sectionsOf = (body) => [...body.querySelectorAll(':scope > [data-sec]')];
-const rowsOf = (section) => [...section.querySelectorAll(SETTINGS_ROW_SELECTOR)];
-const labelsOf = (section) => [...section.querySelectorAll(SETTINGS_LABEL_SELECTOR)].filter((label) => !label.hidden);
-const labelMatches = (section, folded) => labelsOf(section).some((label) => fold(label.textContent).includes(folded));
+const rowsOf = (container, section = container) => [...container.querySelectorAll(SETTINGS_ROW_SELECTOR)].filter((row) => !hiddenInSection(row, section));
+const labelMatches = (section, folded, selector = SETTINGS_LABEL_SELECTOR) => [...section.querySelectorAll(selector)]
+  .some((label) => !hiddenInSection(label, section) && fold(label.textContent).includes(folded));
+const courseHeadMatches = (section, folded) => labelMatches(section, folded, '#cfg-courses > .cfg-course-head > span');
 
 /**
  * O texto que identifica uma seção: o rótulo da lateral, o título e a descrição.
@@ -50,8 +63,8 @@ function sectionOwnText(section) {
 }
 
 /**
- * A seção casa pelo próprio texto, por alguma linha ou por um título de grupo
- * ou botão-link à vista.
+ * A seção casa pelo próprio texto, por alguma linha, por um título de grupo
+ * ou coluna ou por um botão-link à vista.
  * @param {HTMLElement} section
  * @param {string} query
  * @returns {boolean}
@@ -62,7 +75,7 @@ export function settingsSectionMatches(section, query) {
   if (!folded) return true;
   if (fold(sectionOwnText(section)).includes(folded)) return true;
   if (rowsOf(section).some((row) => fold(row.textContent).includes(folded))) return true;
-  return labelMatches(section, folded);
+  return labelMatches(section, folded) || courseHeadMatches(section, folded);
 }
 
 /**
@@ -75,6 +88,7 @@ export function settingsSectionMatches(section, query) {
 export function filterSettingsSection(section, query) {
   const folded = fold(query);
   const own = !folded || fold(sectionOwnText(section)).includes(folded);
+  const courseHead = courseHeadMatches(section, folded);
   const rows = rowsOf(section);
   for (const row of rows) {
     row.classList.toggle('settings-filtered', !own && !fold(row.textContent).includes(folded));
@@ -82,10 +96,12 @@ export function filterSettingsSection(section, query) {
   for (const group of [...section.querySelectorAll('.set-group')].reverse()) {
     /* O grupo de acento é ele próprio uma linha; quem o esconde é o laço de
        linhas acima, não a conta de descendentes. */
-    if (group.id === 'accent-mode') continue;
-    const groupOwn = own || fold(group.querySelector(':scope > .set-group-label')?.textContent).includes(folded);
-    if (groupOwn) for (const row of group.querySelectorAll(SETTINGS_ROW_SELECTOR)) row.classList.remove('settings-filtered');
-    const visible = groupOwn || [...group.querySelectorAll(SETTINGS_ROW_SELECTOR)].some((row) => !row.classList.contains('settings-filtered'));
+    if (group.id === 'accent-mode' || hiddenInSection(group, section)) continue;
+    const groupLabel = group.querySelector(':scope > .set-group-label');
+    const groupOwn = own || (!!groupLabel && !hiddenInSection(groupLabel, section) && fold(groupLabel.textContent).includes(folded));
+    const groupRows = rowsOf(group, section);
+    if (groupOwn) for (const row of groupRows) row.classList.remove('settings-filtered');
+    const visible = groupOwn || groupRows.some((row) => !row.classList.contains('settings-filtered'));
     group.classList.toggle('settings-filtered', !visible);
   }
   for (const note of section.querySelectorAll('.fine')) {
@@ -94,13 +110,18 @@ export function filterSettingsSection(section, query) {
     note.classList.toggle('settings-filtered', !own && !!hiddenPrevious && !fold(note.textContent).includes(folded));
   }
   for (const box of section.querySelectorAll('#cfg-courses, #cfg-layout')) {
-    const visible = [...box.querySelectorAll(SETTINGS_ROW_SELECTOR)].some((row) => !row.classList.contains('settings-filtered'));
+    const boxRows = rowsOf(box, section);
+    const boxOwn = box.id === 'cfg-courses' && courseHead;
+    if (boxOwn) {
+      for (const row of boxRows) row.classList.remove('settings-filtered');
+    }
+    const visible = boxOwn || boxRows.some((row) => !row.classList.contains('settings-filtered'));
     box.classList.toggle('settings-filtered', !visible);
   }
   for (const link of section.querySelectorAll('.set-link')) {
     link.classList.toggle('settings-filtered', !own && !fold(link.textContent).includes(folded));
   }
-  return own || rows.some((row) => !row.classList.contains('settings-filtered')) || labelMatches(section, folded);
+  return own || courseHead || rows.some((row) => !row.classList.contains('settings-filtered')) || labelMatches(section, folded);
 }
 
 /**

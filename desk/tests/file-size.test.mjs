@@ -15,9 +15,9 @@ import path from 'node:path';
 const DESK = path.resolve(import.meta.dirname, '..');
 const HARD_CAP = 800;
 const NEW_FILE_CAP = 500;
-const CODE_EXTENSIONS = new Set(['.cjs', '.mjs', '.js', '.css', '.html']);
+const CODE_EXTENSIONS = new Set(['.cjs', '.mjs', '.mts', '.js', '.css', '.html']);
 const SKIPPED_DIRS = new Set(['node_modules', 'tests', 'assets', 'out']);
-const SPLIT_HINT = 'Divida por responsabilidade (veja docs/agents/mapa.md e o padrão dos *-host.cjs).';
+const SPLIT_HINT = 'Divida por responsabilidade (o padrão dos *-host.cjs, e `desk/src/prototype-mixins.cjs` para classe grande).';
 
 /** Arquivos que ainda passam de 800 linhas, com o teto de cada um. Só cai. */
 const LEGACY_CAPS = {
@@ -70,7 +70,7 @@ function listCodeFiles(dir) {
   return found;
 }
 
-/* A primeira linha `// @ts-check` é pragma exigido em todo arquivo pelo
+/* A primeira linha `// @ts-check` é pragma exigido nos arquivos JS cobertos pelo
    `tests/typecheck-list.test.mjs` (#43 fase 3), não código: fica fora da conta. */
 /** @param {string} text @returns {number} linhas, sem contar a quebra final nem o pragma */
 function countLines(text) {

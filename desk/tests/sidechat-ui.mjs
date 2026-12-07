@@ -108,8 +108,10 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  const draft=await page.locator('#composer-field').evaluate(el=>el.value);
  assert.match(draft,/^rascunho principal existente\n\n/,'o rascunho principal é preservado e a resposta é anexada');
  assert.match(draft,/Pitágoras/,'a resposta lateral entrou no rascunho');
+ assert.match(draft,/\n\nDo chat lateral:\n> /,'entra como citação, com a origem numa linha acima');
+ assert.ok(draft.split('Do chat lateral:\n')[1].trim().split('\n').every(line=>line.startsWith('>')),'cada linha da resposta vai citada');
  assert.equal(await page.locator('#messages .message.user').count(),beforeMessages,'nada foi enviado ao principal');
- await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('rascunho da sessão principal'));
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('rascunho do tutor'));
 
  /* ---- 3b. Turno recusado pelo provedor aparece no lateral (v1.0.2) ---- */
  await page.locator('#sidechat-prompt').fill('falha do provedor');

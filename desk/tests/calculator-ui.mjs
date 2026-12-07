@@ -395,4 +395,63 @@ await withArtifacts('calculator-off',async ctx=>{
  await reviewShot(page,out,'desligada-claro-900x650.png');
  assert.deepEqual(errors,[],`erros de página: ${JSON.stringify(errors)}`);
 });
+
+/* ---------- 8. pela paleta (rodada 4): recolher, expandir, esconder de vez e trazer de volta ---------- */
+await withArtifacts('calculator-palette',async ctx=>{
+ const runtime=ctx.runtime=seed('calc-palette');
+ ctx.app=await launchDesk({runtime});
+ const page=await ctx.app.firstWindow();
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await size(ctx.app,page,1440,900);
+ await statusOnline(page);
+ await freezeMotion(page);
+ await page.waitForSelector('#expression');
+ const run=async(query,label)=>{
+  await page.keyboard.press('ControlOrMeta+k');
+  const input=page.locator('#command-palette .palette-input');
+  await input.waitFor({timeout:5000});
+  await input.fill(query);
+  const item=page.locator('.palette-item',{hasText:label});
+  await item.first().waitFor({timeout:5000});
+  assert.equal(await item.count(),1,`a paleta tem "${label}"`);
+  await item.click();
+  await page.locator('#command-palette').waitFor({state:'hidden',timeout:5000});
+ };
+ const collapsed=()=>page.evaluate(()=>document.querySelector('#calc-body')===null||document.querySelector('#calc-body').closest('[hidden]')!==null||getComputedStyle(document.querySelector('#calc-body')).display==='none');
+ assert.equal(await collapsed(),true,'nasce recolhida');
+ await run('calculadora','Expandir a calculadora');
+ await page.waitForFunction(()=>document.activeElement?.id==='expression',undefined,{timeout:5000});
+ assert.equal(await collapsed(),false,'a paleta expande e o foco vai para a conta');
+ await waitSaved(runtime,false);
+ await run('calculadora','Recolher a calculadora');
+ assert.equal(await collapsed(),true,'e recolhe');
+ await waitSaved(runtime,true);
+
+ /* Esconder grava a flag do "Recursos da mesa" e não derruba o tutor. */
+ await run('calculadora','Esconder a calculadora');
+ await page.locator('#calculator').waitFor({state:'hidden',timeout:5000});
+ assert.equal(await page.locator('#calc-divider').isHidden(),true,'a alça some junto');
+ await page.locator('#toast',{hasText:'Calculadora escondida'}).waitFor({timeout:5000});
+ const savedFlag=()=>page.evaluate(async()=>(await window.desk.getConfig()).config?.desk?.calculator);
+ assert.equal(await savedFlag(),false,'a escolha fica na configuração');
+ assert.equal(await page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return S.connected;}),true,'o tutor segue ligado');
+ await reviewShot(page,out,'paleta-escondida-1440.png');
+ await page.keyboard.press('ControlOrMeta+k');
+ await page.locator('#command-palette .palette-input').fill('calculadora');
+ assert.equal(await page.locator('.palette-item',{hasText:'Recolher a calculadora'}).count(),0,'escondida, nada de recolher');
+ await page.keyboard.press('Escape');
+ await page.locator('#command-palette').waitFor({state:'hidden',timeout:5000});
+
+ /* As Configurações mostram a mesma escolha. */
+ await page.keyboard.press('ControlOrMeta+,');
+ await page.waitForSelector('#settings-dialog[open]',{timeout:5000});
+ assert.equal(await page.locator('#cfg-desk-calculator').isChecked(),false,'o "Recursos da mesa" mostra a calculadora desligada');
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('#settings-dialog')?.open);
+
+ await run('calculadora','Mostrar a calculadora');
+ await page.locator('#calculator').waitFor({state:'visible',timeout:5000});
+ assert.equal(await savedFlag(),true,'mostrar grava de volta');
+ assert.deepEqual(errors,[],`erros de página: ${JSON.stringify(errors)}`);
+});
 console.log('calculator-ui: ok');

@@ -252,6 +252,13 @@ export async function createFakeOpencodeServe(options = {}) {
     emit('session.text.ended', {sessionID: session.id, assistantMessageID: assistantID, text: answer});
     const content = [...(toolPart ? [toolPart] : []), {type: 'text', text: answer}];
     session.messages.push({id: assistantID, type: 'assistant', content, time: {created: Date.now()}, tokens: state.tokens, model: session.model || {id: models[0]?.id, providerID: 'opencode'}});
+    /* Steer que chegou durante a resposta: entra agora, na mesma execução. */
+    const pending = session.pendingSteer;
+    if (pending) {
+      session.pendingSteer = null;
+      later(session, 80, () => finishTurn(session, pending, `msg_a${Math.random().toString(36).slice(2, 10)}`));
+      return;
+    }
     endTurn(session);
     emit('session.execution.succeeded', {sessionID: session.id});
   }
@@ -460,6 +467,13 @@ export async function createFakeOpencodeServe(options = {}) {
     emit('session.step.ended', {sessionID: session.id, assistantMessageID: afterID});
     const content = [...(state.mcpBefore ? [{type: 'text', text: state.mcpBefore}] : []), toolPart, {type: 'text', text: answerText}];
     session.messages.push({id: assistantID, type: 'assistant', content, time: {created: Date.now()}, tokens: state.tokens, model: session.model || {id: models[0]?.id, providerID: 'opencode'}});
+    /* Steer que chegou durante a resposta: entra agora, na mesma execução. */
+    const pending = session.pendingSteer;
+    if (pending) {
+      session.pendingSteer = null;
+      later(session, 80, () => finishTurn(session, pending, `msg_a${Math.random().toString(36).slice(2, 10)}`));
+      return;
+    }
     endTurn(session);
     emit('session.execution.succeeded', {sessionID: session.id});
   }
@@ -607,12 +621,30 @@ export async function createFakeOpencodeServe(options = {}) {
       timer.unref?.();
       return;
     }
+    if (req.method === 'POST' && tail.startsWith('/interrupt?') && new URLSearchParams(tail.split('?')[1]).get('resume') === 'true') {
+      /* Interrupt com retomada (2.2.7): para a execução em voo e segue com o
+         steer pendente; sem steer pendente, só para. */
+      const wasBusy = !!session.busy;
+      clearTurn(session);
+      if (wasBusy) emit('session.execution.interrupted', {sessionID: session.id, reason: 'user'});
+      const pending = session.pendingSteer;
+      session.pendingSteer = null;
+      if (wasBusy && pending) {
+        emit('session.execution.started', {sessionID: session.id});
+        later(session, 80, () => finishTurn(session, pending, `msg_a${Math.random().toString(36).slice(2, 10)}`));
+      } else {
+        session.busy = false;
+        session.turn = '';
+      }
+      return json(res, 200, {data: {interrupted: wasBusy}});
+    }
     if (req.method === 'POST' && tail === '/interrupt') {
       /* Interromper cancela o turno em voo de verdade: sem isso o timer longo
          do fake (fila) respondia depois do Parar e sujava a janela. */
       clearTurn(session);
       session.busy = false;
       session.turn = '';
+      session.pendingSteer = null;
       emit('session.execution.interrupted', {sessionID: session.id});
       return json(res, 204);
     }
@@ -645,15 +677,16 @@ export async function createFakeOpencodeServe(options = {}) {
       const id = String(body?.id || `msg_${Date.now()}`);
       queueLog({message: text, streamingBehavior: body?.delivery === 'steer' ? 'steer' : 'followUp', inFlight: !!session.busy, images: Array.isArray(body?.files) ? body.files.length : 0});
       const steer = body?.delivery === 'steer' && session.busy;
-      if (steer) clearTurn(session);
       session.messages.push({id, type: 'user', text, time: {created: Date.now()}});
       json(res, 200, {data: {type: 'user', id, sessionID: session.id, delivery: body?.delivery || 'queue'}});
-      beginTurn(session);
       if (steer) {
-        /* O steer interrompe o turno em voo: o mesmo turno segue e responde. */
-        later(session, 80, () => finishTurn(session, text, `msg_a${Math.random().toString(36).slice(2, 10)}`));
+        /* Como o 2.2.7: o steer NÃO corta a resposta; entra "antes da próxima
+           chamada do modelo" (fim da resposta em voo) ou num
+           `interrupt?resume=true`, que é o que o "Enviar agora" da Mesa pede. */
+        session.pendingSteer = text;
         return;
       }
+      beginTurn(session);
       runTurn(session, text);
       return;
     }

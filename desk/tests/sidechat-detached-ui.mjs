@@ -69,8 +69,8 @@ await withArtifacts('lateral-solto',async ctx=>{
 
  /* O botão do tutor foca a filha, sem abrir outra. (A faixa traz o chat de
     volta; isso é testado em `sidechat-detached-return-ui.mjs`.) */
- assert.equal(await page.locator('#support-restore').isVisible(),true,'faixa "Chat em outra janela" aparece');
- assert.match((await page.locator('#support-restore .pdf-restore-label').textContent())||'',/Chat em outra janela/);
+ assert.equal(await page.locator('#support-restore').isVisible(),true,'faixa "Chat lateral em outra janela" aparece');
+ assert.match((await page.locator('#support-restore .pdf-restore-label').textContent())||'',/Chat lateral em outra janela/);
  await page.locator('#sidechat-toggle').click();
  await page.waitForTimeout(300);// espera fixa: o botão do tutor não pode abrir segunda janela — prova de ausência em 300 ms
  assert.equal(ctx.app.windows().filter(p=>p!==page).length,1,'o botão do tutor não abre segunda janela');

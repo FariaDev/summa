@@ -15,6 +15,7 @@ import {composerField} from './composer/composer-field.mjs';
    Retomar é o único caminho que mexe no contexto: questão, `.xopp` e as páginas
    dos PDFs voltam ao estado do dia e a mensagem é escrita no composer (nada é
    enviado sozinho). Esquecer só apaga o registro. */
+/** @type {{exercise: string, xopp: string, stopped: string, next: string, pages: {path: string, page: number}[]} | null} */
 let record=null;
 /* Sessão nova a partir do bloco "onde parei" deixa o registro no disco (a
    pessoa pode abrir a sessão antiga), mas não o devolve à coluna enquanto for o
@@ -36,9 +37,11 @@ export async function resumeStudy(){
  /* As páginas voltam painel a painel, na ordem em que foram registradas; o
     `load` resolve o caminho (biblioteca) e corta a página no total do PDF. */
  const pages=Array.isArray(saved.pages)?saved.pages:[];
- for(let i=0;i<pages.length&&i<S.panels.length;i++){
+ /** @type {import('./pdf/pdf.mjs').PdfPanel[]} */
+ const panels=S.panels;
+ for(let i=0;i<pages.length&&i<panels.length;i++){
   const ref=pages[i];
-  if(ref?.path)S.panels[i].load(ref.path,{page:ref.page});
+  if(ref?.path)panels[i].load(ref.path,{page:ref.page});
  }
  const prompt=composerField();
  if(prompt){
@@ -52,9 +55,18 @@ export async function resumeStudy(){
  toast(message('resume.restored'));
 }
 
+/** Apaga o registro do disco antes de tirá-lo da coluna.
+ * @returns {Promise<void>}
+ * @example await forgetResume()
+ */
 export async function forgetResume(){
- setResumeRecord(null);
- try{await window.desk.resumeClear();toast(message('resume.forgotten'));}catch(e){toast(e.message);}
+ const saved=record;
+ if(!saved)return;
+ try{
+  await window.desk.resumeClear();
+  if(record===saved)setResumeRecord(null);
+  toast(message('resume.forgotten'));
+ }catch(e){toast(e.message);}
 }
 
 /* Sessão nova a partir do bloco: o registro deixa a coluna (ver `declined`). */

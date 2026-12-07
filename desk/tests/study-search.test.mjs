@@ -237,6 +237,53 @@ test('nome da matéria tem um único rótulo e todos os resultados têm id defin
   }
 });
 
+test('propriedade: nomes iguais na busca preservam um rótulo por matéria (#175)', async () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-search-labels-'));
+  runtimes.push(runtime);
+  for (const [query, names] of [['algebra', ['Álgebra I']], ['ciencias', ['Ciências I', 'CIÊNCIAS I', 'Ciências II']]]) {
+    const courses = names.map((name, i) => ({id: `${query}-${i}`, name}));
+    for (const fresh of [true, false]) {
+      const {hits} = await search.search(runtime, {query, courses, scope: {sources: ['materia']}, fresh});
+      assert.deepEqual(hits.map(hit => hit.courseId).sort(), courses.map(course => course.id), `consulta=${query}, novo=${fresh}`);
+      assert.equal(new Set(hits.map(hit => hit.id)).size, names.length);
+      assert.ok(hits.every(hit => !hit.openable && !hit.id.endsWith('undefined')));
+    }
+  }
+});
+
+test('propriedade: renomear matéria invalida o rótulo em cache sem trocar a pasta (#173)', async () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-search-rename-property-'));
+  runtimes.push(runtime);
+  const course = {id: 'math', name: 'Álgebra', path: path.join(runtime, 'course')};
+  fs.mkdirSync(course.path);
+  const options = {courses: [course], scope: {sources: ['materia']}};
+  for (const next of ['Geometria', 'Estatística', 'Álgebra']) {
+    const previous = course.name;
+    assert.equal((await search.search(runtime, {query: previous, ...options})).hits.length, 1);
+    course.name = next;
+    const renamed = await search.search(runtime, {query: next, ...options});
+    assert.deepEqual(renamed.hits.map(hit => hit.courseName), [next], `${previous} → ${next}`);
+    assert.deepEqual((await search.search(runtime, {query: previous, ...options})).hits, []);
+  }
+});
+
+test('propriedade: caminhos diferentes com o mesmo nome sempre resolvem seus próprios PDFs (#172)', async () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-search-paths-'));
+  runtimes.push(runtime);
+  const course = {id: 'math', name: 'Math', path: path.join(runtime, 'course')};
+  for (const [name, directories] of [['Aula', ['a', 'b']], ['Revisão', ['a/b', 'ab', 'capítulo 1']]]) {
+    const files = directories.map(dir => path.join(course.path, dir, `${name}.pdf`));
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(file), {recursive: true});
+      fs.writeFileSync(file, tinyPdf([['Texto']]));
+    }
+    const options = {courses: [course], query: name, scope: {sources: ['materia']}};
+    const {hits} = await search.search(runtime, options);
+    assert.deepEqual(hits.map(hit => search.resolve(runtime, hit.id, options).path).sort(), files.sort(), name);
+    assert.equal(new Set(hits.map(hit => hit.id)).size, files.length);
+  }
+});
+
 test('resultado cobre conversa, lateral, caderno, anotação, livre, matéria e PDF com página', async () => {
   const fx = fixture();
   const limites = await find(fx, 'limite');

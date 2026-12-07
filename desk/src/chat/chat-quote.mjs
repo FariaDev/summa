@@ -1,5 +1,5 @@
 // @ts-check
-import {$,S,save} from '../state.mjs';
+import {$,S,save,toast} from '../state.mjs';
 import {t} from '../ui-text.mjs';
 import {addAttachments} from './chat-attachments.mjs';
 import {cropRect,formulaLike} from '../pdf/pdf-quote.mjs';
@@ -34,7 +34,10 @@ function selectionInPdf(selection){
  const node=selection.getRangeAt(0).commonAncestorContainer;
  const el=node?.nodeType===1?node:node?.parentElement;
  const layer=el?.closest?.('.textLayer');
- const panel=S.panels.find(p=>p.el===layer?.closest('.pdf-panel'));
+ if(!layer)return null;
+ /** @type {import('../pdf/pdf.mjs').PdfPanel[]} */
+ const panels=S.panels;
+ const panel=panels.find(p=>p.el===layer.closest('.pdf-panel'));
  if(!panel||!panel.path)return null;
  const pageEl=layer.closest('.pdf-page');
  const page=Number(pageEl?.dataset.page)||panel.page;
@@ -70,18 +73,25 @@ function pdfQuote(selection,pdf){
 /* O recorte sai de um render da página em 2× (#252): a tela desenha na escala
    da tela e, em DPR 1, a fórmula chegaria borrada ao tutor. O retângulo vem em
    pixels da tela e cresce na escala do render. */
-/** @param {{panel: any, page: number, rect: {x: number, y: number, width: number, height: number}, name: string}} options */
-async function attachCrop({panel,page,rect,name}){
+/** @param {{panel: import('../pdf/pdf.mjs').PdfPanel, page: number, rect: {x: number, y: number, width: number, height: number}, name: string}} options @param {number} gen */
+async function attachCrop({panel,page,rect,name},gen){
  const source=await panel.exportCanvas(page);
- if(!source)return;
- const scale=source.width/parseFloat(source.style.width);
+ if(!source)throw Error(t('image.convertFailed'));
  const out=document.createElement('canvas');
- out.width=Math.round(rect.width*scale);out.height=Math.round(rect.height*scale);
- out.getContext('2d').drawImage(source,rect.x*scale,rect.y*scale,out.width,out.height,0,0,out.width,out.height);
- source.width=0;source.height=0;
- const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
- out.width=0;out.height=0;
- if(blob)await addAttachments([new File([blob],name,{type:'image/png'})]);
+ let blob;
+ try{
+  const scale=source.width/parseFloat(source.style.width);
+  out.width=Math.round(rect.width*scale);out.height=Math.round(rect.height*scale);
+  const ctx=out.getContext('2d');
+  if(!ctx)throw Error(t('image.convertFailed'));
+  ctx.drawImage(source,rect.x*scale,rect.y*scale,out.width,out.height,0,0,out.width,out.height);
+  blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));
+ }finally{
+  source.width=0;source.height=0;
+  out.width=0;out.height=0;
+ }
+ if(!blob)throw Error(t('image.convertFailed'));
+ return gen===S.attachGen&&await addAttachments([new File([blob],name,{type:'image/png'})])>0;
 }
 /** A citação da seleção: `{text}` no chat; no PDF, `crop` quando é fórmula. */
 function selectionQuoteOf(selection){
@@ -91,7 +101,6 @@ function selectionQuoteOf(selection){
  const text=messageQuote(selection);
  return text?{text}:null;
 }
-function selectionQuote(){return selectionQuoteOf(window.getSelection())?.text||'';}
 /**
  * O texto de uma seleção dentro de `#messages`, com fórmula pendente citada
  * pela fonte `$…$` (o marcador do KaTeX já traz o `data-tex`) (#desempenho).
@@ -119,7 +128,9 @@ export function hideQuoteButton(){$('#quote-btn').hidden=true;}
 /* Rect zerado com a seleção intacta: o conteúdo com `content-visibility`
    ainda não materializou (Mac rodada 4b). */
 const QUOTE_RETRIES=4,QUOTE_RETRY_MS=80;
-let quotePending=null,quoteTimer,quoteTries=0;
+/** @type {ReturnType<typeof selectionQuoteOf>} */
+let quotePending=null;
+let quoteTimer,quoteTries=0;
 /**
  * Decide o botão de citar a partir da medida: com texto mas rect zerado tenta
  * de novo (até `QUOTE_RETRIES`); sem texto, fora da vista ou com as tentativas
@@ -138,46 +149,56 @@ export function quoteButtonDecision({hasText,rect,tries,viewportHeight}){
 function updateQuoteButton(){
  clearTimeout(quoteTimer);
  quoteTimer=setTimeout(()=>{
-  const text=selectionQuote();
-  const rect=text?window.getSelection().getRangeAt(0).getBoundingClientRect():null;
+  const selection=window.getSelection();
+  const text=selectionQuoteOf(selection)?.text;
+  const rect=text&&selection?.rangeCount?selection.getRangeAt(0).getBoundingClientRect():null;
   const decision=quoteButtonDecision({hasText:!!text,rect,tries:quoteTries,viewportHeight:innerHeight});
   if(decision.action==='retry'){quoteTries+=1;quoteTimer=setTimeout(updateQuoteButton,QUOTE_RETRY_MS);return;}
   quoteTries=0;
-  if(decision.action!=='show'){hideQuoteButton();return;}
+  if(decision.action!=='show'||!rect){hideQuoteButton();return;}
   const button=$('#quote-btn');
   button.hidden=false;
   button.style.left=Math.round(Math.max(8,Math.min(rect.right-24,innerWidth-70)))+'px';
   button.style.top=Math.round(Math.min(rect.bottom+8,innerHeight-40))+'px';
  },120);
 }
-function insertQuote(){
+async function insertQuote(){
  const quote=quotePending||selectionQuoteOf(window.getSelection());
  quotePending=null;
  if(!quote)return;
  const {text,crop}=quote;
- if(crop)attachCrop(crop);
  const prompt=composerField();
  if(!prompt)return;
  /* A seleção da conversa/PDF sai ANTES de focar o campo (#110): com o composer
     focado, o `window.getSelection()` do Chromium é a seleção interna do
     textarea, e `removeAllRanges()` zerava o cursor recém-postado no fim. */
  window.getSelection()?.removeAllRanges();
+ hideQuoteButton();
+ if(crop){
+  const gen=S.attachGen;
+  try{if(!await attachCrop(crop,gen)||gen!==S.attachGen)return;}
+  catch{if(gen===S.attachGen)toast(t('image.convertFailed'));return;}
+ }
  const sep=!prompt.value?'':(prompt.value.endsWith('\n\n')?'':(prompt.value.endsWith('\n')?'\n':'\n\n'));
  prompt.value=prompt.value+sep+text.split('\n').map(line=>line?`> ${line}`:'>').join('\n')+'\n\n';
  prompt.focus();
  prompt.setSelectionRange(prompt.value.length,prompt.value.length);
- save();hideQuoteButton();
+ save();
 }
 /* Chat lateral → principal: insere o texto no rascunho SEM enviar e SEM tocar no
    que já estava digitado (append previsível — separador só quando já há texto).
-   O envio continua sendo decisão do usuário; nenhum prompt sai daqui. */
-export function insertMainDraft(text){
+   O envio continua sendo decisão do usuário; nenhum prompt sai daqui. Com
+   `source`, a resposta entra como citação com a origem numa linha acima
+   (pedido do Lucas, 2026-12-04): o tutor lê que aquilo veio do chat lateral,
+   não que é o aluno quem afirma. */
+export function insertMainDraft(text,source=''){
  const prompt=composerField();
  const body=String(text||'').trim();
  if(!prompt||!body)return false;
  const base=prompt.value;
  const sep=!base?'':(base.endsWith('\n\n')?'':(base.endsWith('\n')?'\n':'\n\n'));
- prompt.value=`${base}${sep}${body}\n\n`;
+ const quoted=source?`${source}\n${body.split('\n').map(line=>line?`> ${line}`:'>').join('\n')}`:body;
+ prompt.value=`${base}${sep}${quoted}\n\n`;
  prompt.focus();
  prompt.setSelectionRange(prompt.value.length,prompt.value.length);
  save();

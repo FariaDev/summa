@@ -1,5 +1,5 @@
 // @ts-check
-const {app,BrowserWindow,ipcMain,dialog,shell,Menu,screen,systemPreferences,nativeImage,nativeTheme,WebContentsView,Notification,powerMonitor,protocol,safeStorage,clipboard}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,shell,Menu,screen,systemPreferences,nativeImage,nativeTheme,WebContentsView,Notification,powerMonitor,protocol,safeStorage,clipboard,globalShortcut}=require('electron');const {createConferirGlobalShortcut,registerConferirGlobalHost}=require('./conferir-global-shortcut.cjs');
 const crypto=require('node:crypto');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
 const {rendererEntry,loadRenderer}=require('./renderer-entry.cjs');
@@ -28,9 +28,9 @@ const {createPassivityFacts}=require('./passivity-host.cjs');
 const {isPlainObject,asString,sanitizeCourseState,sanitizeState,sanitizePdfPageOffsets}=require('./desk-state-sanitize.cjs');
 const {createDeskLog,processGoneEntry}=require('./desk-log.cjs');
 const {createGgbCache}=require('./ggb-cache.cjs');
-const {loadBootConfig,applyEnvOverrides}=require('./desk-boot-config.cjs');
-const {createDeskVersionLabel}=require('./desk-version.cjs');
-const {createStudyHeartbeat,heartbeatActive}=require('./study-heartbeat.cjs');
+const {loadBootConfig,applyEnvOverrides}=require('./src/desk-boot-config.mts');
+const {createDeskVersionLabel}=require('./src/desk-version.mts');
+const {createStudyHeartbeat,heartbeatActive}=require('./src/study-heartbeat.mts');
 const {recoverFreePromotions}=require('./free-boot-recovery.cjs');
 const {createTutorEngineHost}=require('./tutor-engine-host.cjs');
 const {resolveTutorContract}=require('./tutor-contract.cjs');
@@ -186,7 +186,7 @@ const pdfGrants=createPdfGrants({allowed});
 const TEST_MODE=process.env.DESK_TEST==='1';
 if(!TEST_MODE){if(!app.requestSingleInstanceLock())app.quit();app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.show();win.focus();}});}
 let session=state.session||'';
-const ggb=createGeogebraHost({WebContentsView,openExternal:openExternalLink,confirmExternal:confirmExternalLink,win:()=>win,deskState:()=>state,courseKey:()=>courseId===FREE_ID?`free-${freeSessionId}`:courseId,persist:(...args)=>persist(...args)/* persist vem do host de estado, criado depois */,runtime,appendLog,tutorT:(key,args)=>languageHost.tutorT(key,args),ggbPage:TEST_MODE&&process.env.LEARNING_DESK_GGB_PAGE||undefined,
+const ggb=createGeogebraHost({WebContentsView,openExternal:openExternalLink,confirmExternal:confirmExternalLink,win:()=>win,deskState:()=>state,courseKey:()=>courseId===FREE_ID?`free-${freeSessionId}`:courseId,snapshotTarget:()=>captureGgbSnapshotTarget(),runtime,appendLog,tutorT:(key,args)=>languageHost.tutorT(key,args),ggbPage:TEST_MODE&&process.env.LEARNING_DESK_GGB_PAGE||undefined,
  /* Teste: só o pacote que o teste aponta (um `setup` de verdade na máquina de quem testa não pode mudar o resultado). */
  ggbPackDir:TEST_MODE?process.env.LEARNING_DESK_GGB_PACK||'':hasSourceTree()?packDirFor(installRoot()):path.join(runtime,'geogebra')});
 let freeSessionId='';
@@ -249,7 +249,7 @@ const openCodeTutor=createOpenCodeTutorHost({live,runtime,ggbBridge:()=>ggb.brid
 const {connect,assertIdle,stopBridge}=createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captureActivityScope,prepareTutorMaterial,engine,prepareClaude,testClaudeSdkLoader,claudeBinary,claudeDetector,isNative,openCodeTutor});
 const activityStore=createActivityStore({runtime});
 const {isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse}=createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,visibleEngines,previewFile,listActivities:conversationId=>activityStore.list({conversationId})});
-const {courseSessions,rememberSession,persist,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData}=createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allowed,pdfGrants,allowedXopp,ggb,ggbCache,appendLog,previewFile,sessionInfo,conversationData,historyIdentity,trimMessageImages,resumeSession,freeSessionList,persistFreeSession,applyFreeCourse,freeWorkspacePayload,captureAvailable,deskVersionLabel});
+const {courseSessions,rememberSession,persist,captureGgbSnapshotTarget,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData}=createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allowed,pdfGrants,allowedXopp,ggb,ggbCache,appendLog,previewFile,sessionInfo,conversationData,historyIdentity,trimMessageImages,resumeSession,freeSessionList,persistFreeSession,applyFreeCourse,freeWorkspacePayload,captureAvailable,deskVersionLabel});
 const {isFree,assertNoFreeMutation,assertNoNav,freeMutate,activityMutate,withHostNav}=createDeskGuards({live,FREE_ID,persist,appendLog});
 const {runFreePromotion}=createFreePromotionHost({live,runtime,configFile,stateFile,persistConfig,courseStates,allowedXopp,ggbCache,appendLog,freeEntryOf,previewFile,engine,stopBridge,applyCourse,persist});
 const bootFree=courseId===FREE_ID?ensureFreeRecord():null;
@@ -396,7 +396,7 @@ activityHost.register(ipcMain);
 const activityBridge=createActivityBridge({publish:async(scope,spec,caller)=>activityHost.publish(scope,spec,await openCodeTutor.identifyCaller(caller)),preview:(raw,options)=>activityPreview.preview(raw,options),publishPreview:(scope,result)=>activityHost.publishPreviewResult(scope,result),viewPiece:(scope,raw)=>activityHost.viewPiece(scope,raw),figure:raw=>figurePreview.preview(raw),
  /* `ler_pdf`: biblioteca (NFC/NFD) ou PDF na mesma pasta. `validPdf` segue para o IPC da janela. */
  pdfPage:raw=>readTutorPdf(raw),notebookPage:raw=>live.readTutorNotebook(raw),bookPage:lerLivroTutor,
- searchMaterial:(scope,raw)=>live.studyServices.materialSearch(scope,raw),materialList:async scope=>live.studyServices.materialList(scope),
+ searchMaterial:(scope,raw)=>live.studyServices.materialSearch(scope,raw),materialList:async scope=>live.studyServices.materialList(scope),progressSummary:async scope=>live.studyServices.progressSummary(scope),
  reviewProposal:(scope,raw,options)=>reviewProposalHost.propose(scope,raw,options),
  card:(scope,raw)=>{const id=String(/** @type {{conversationId?: string}} */ (scope)?.conversationId||'');if(id.startsWith('sc-'))return sidechatManager.showCard(id,raw);if(!cardHost)throw Error('Os cartões ainda não estão prontos nesta janela.');return cardHost.show(scope,raw);},
  tutorText:raw=>languageHost.tutorText(raw)});
@@ -526,7 +526,7 @@ ipcMain.handle('switch-course',async(_e,id)=>withHostNav(async()=>{
  persist();stopBridge();applyCourse(id);persist();return initialData();
 }));
 /* PDFs e imagens da mesa (open-pdf … open-image): pdf-host.cjs, mesma posição de registro. */
-registerPdfHost({ipcMain,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({ipcMain,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>live.readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});ambitusLinked=ambitusBridge.linked;
+registerPdfHost({ipcMain,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({ipcMain,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>live.readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(app.isReady())conferirGlobalHost.start();if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});ambitusLinked=ambitusBridge.linked;
 ipcMain.handle('chat-attach-pdf',async(_e,rawPath)=>{
  assertNoNav();
  return chatPdfHost.attach(rawPath);
@@ -569,6 +569,7 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  persist();buildMenu();
  return initialData();
 }));
+require('./calculator-host.cjs').registerCalculatorHost({ipcMain,current:()=>config,save:next=>{if(persistConfig)writeConfigPreservingExtras(configFile,next);config=next;}});
 registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
 const rounds=require('./no-hints-host.cjs').createNoHintsHost({ipcMain,runtime,
@@ -587,7 +588,7 @@ cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({co
 registerSidechatIpc({ipcMain,sidechatManager,courseSessions});
 const studyServices=createStudyServices({runtime:()=>runtime,courses:()=>[{id:FREE_ID,name:'Livre'},...courses],scope:()=>({courseId,conversation:session,freeSessionId:courseId===FREE_ID?freeSessionId:''}),allowed:()=>allowed,persist,log:appendLog,noteTurns});
 const backupHost=registerBackupHost({ipcMain,dialog,shell,t:(key,args)=>languageHost.t(key,args),win:()=>win,runtime:()=>runtime,deskDir,courses:()=>courses,courseId:()=>courseId,persist:()=>persist(true),idle:async reason=>{if(sidechatManager.isBusy())throw Error(message('err.sidechat.busy'));
-  await assertIdle(reason);},mutate:freeMutate,stop:stopBridge,log:appendLog,
+  await assertIdle(reason);},mutate:freeMutate,stop:stopBridge,withRestore:ggb.withoutSnapshots,log:appendLog,
  external:()=>[...(!path.resolve(configFile).startsWith(path.resolve(runtime)+path.sep)?[{path:configFile,ref:'mesa-config.json',resume:'preferences'}]:[]),...libraryAuthorizedChats().filter(row=>!path.resolve(row.session).startsWith(path.resolve(runtime)+path.sep)).map(row=>({path:row.session,ref:'session-'+crypto.createHash('sha256').update(row.session).digest('hex').slice(0,24)+path.extname(row.session),resume:'transcript-only'}))],
  afterRestore(result){
   state=sanitizeState(JSON.parse(fs.readFileSync(stateFile,'utf8')));
@@ -719,6 +720,9 @@ const conferirHost=createConferirHost({
  },
 });
 conferirHost.register();
+const conferirGlobalShortcut=createConferirGlobalShortcut({globalShortcut:TEST_MODE?{register:()=>true,unregister:()=>{}}:globalShortcut,captureAvailable,onTrigger:()=>{if(!win||win.isDestroyed())return;win.webContents.send('menu-check');if(win.isMinimized())win.restore();win.show();win.focus();}});
+const conferirGlobalHost=registerConferirGlobalHost({ipcMain,shortcut:conferirGlobalShortcut,saved:()=>state.conferirGlobal===true,save:value=>{state.conferirGlobal=value;persist();}});
+app.whenReady().then(()=>conferirGlobalHost.start());app.on('will-quit',()=>conferirGlobalShortcut.dispose());
 rounds.register();
 /* Foto do celular (#36): o servidor da rede local só sobe pelo popover (`phone-start`) e desliga ao fechá-lo, com 10 min sem uso ou ao fechar a Mesa.
    Em teste, LEARNING_DESK_PHONE_HOST força o endereço (127.0.0.1): o cliente HTTP do teste faz o papel do celular. */

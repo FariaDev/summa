@@ -17,6 +17,8 @@ const STEP_TITLE = {card: 'freeModels.card.title', key: 'freeModels.key.title', 
 let step = 'card';
 let working = false;
 let declinedMask = '';
+let clipboardFlow = 0;
+/** @type {((confirmed: boolean) => void) | null} */
 let resolvePaid = null;
 
 const dialog = () => $(DIALOG);
@@ -55,7 +57,7 @@ function setWorking(on) {
  * @param {{relink?: {relinked?: boolean, busy?: boolean}}} result resposta do host a uma chave aprovada
  */
 export async function startWithKey(result) {
- if (result.relink?.relinked) reconnectAfterBridgeStop().catch(() => {});
+ if (result.relink?.relinked) reconnectAfterBridgeStop()?.catch(() => {});
  return t('freeModels.done.openCode');
 }
 
@@ -135,7 +137,9 @@ async function openSite() {
 /* O Mesa recebeu o foco de volta: é aqui, e só aqui, que a área de transferência é lida. */
 async function peekClipboard() {
   if (!dialog()?.open || step !== 'key' || working) return;
+  const flow = clipboardFlow;
   const found = await window.desk.opencodeClipboardPeek();
+  if (flow !== clipboardFlow || !dialog()?.open || step !== 'key' || working) return;
   const panel = $('#free-models-clip');
   const offer = found.found && found.masked !== declinedMask;
   panel.hidden = !offer;
@@ -166,6 +170,9 @@ function wireFlow() {
 }
 
 function onDialogClose() {
+  clipboardFlow++;
+  $('#free-models-clip').hidden = true;
+  $('#free-models-masked').textContent = '';
   $('#free-models-key').value = '';
   window.desk.opencodeClipboardForget().catch(() => {});
   if (resolvePaid) { resolvePaid(false); resolvePaid = null; }
@@ -239,7 +246,7 @@ function wireSettings() {
   $('#cfg-opencode-remove').onclick = async () => {
     try {
       const result = await window.desk.opencodeKeyRemove();
-      if (result.relink?.relinked) reconnectAfterBridgeStop().catch(() => {});
+      if (result.relink?.relinked) reconnectAfterBridgeStop()?.catch(() => {});
       status(t('freeModels.settings.removed'));
       await paintFreeSettings();
     } catch (error) { fail(error); }

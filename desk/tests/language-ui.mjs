@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {launchDesk,newRuntime,seedCourse,tinyPdf,writeConfigJson,withArtifacts,screenshotDirectory,setTheme,freezeMotion,resizeWindow,openNewSessionMenu} from './helpers.mjs';
+import {launchDesk,newRuntime,seedCourse,tinyPdf,writeConfigJson,withArtifacts,screenshotDirectory,setTheme,freezeMotion,resizeWindow,openNewSessionMenu,reviewShot} from './helpers.mjs';
 import {layoutStable,pollUntil} from './waits.mjs';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
@@ -100,6 +100,16 @@ await withArtifacts('idioma-troca',async ctx=>{
   const topEn=await menuLabels(ctx.app);
   assert.ok(topEn.some(m=>m.label===en['menu.edit']),`menu nativo em inglês: ${JSON.stringify(topEn.map(m=>m.label))}`);
   assertNoOtherLanguage('en',topEn.flatMap(m=>[m.label,...m.items]),'menus nativos');
+
+  await page.locator('#study-menu .nav-trigger').click();
+  await page.locator('#study-tutor-pdf').click();
+  const tutorPdf=page.locator('#tutor-pdf-dialog[open]');
+  await tutorPdf.waitFor();
+  await reviewShot(tutorPdf,SHOT_DIR,'pdf-tutor-referencias-en.png');
+  assert.equal(await tutorPdf.locator('#tutor-pdf-refs-label').textContent(),en['free.tutorPdf.refs'],'as referências já aparecem em inglês na primeira abertura');
+  assert.equal(await tutorPdf.locator('#tutor-pdf-refs-hint').textContent(),en['free.tutorPdf.refsHint']);
+  await page.keyboard.press('Escape');
+  await tutorPdf.waitFor({state:'hidden'});
 
   await openSettings(page);
   assert.equal(await page.locator('#settings-title').textContent(),en['settings.title']);

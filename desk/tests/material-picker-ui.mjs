@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,
- freezeMotion,tinyPdf
+ freezeMotion,tinyPdf,screenshotDirectory,reviewShot
 } from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -95,6 +95,13 @@ await withArtifacts('seletor-material',async ctx=>{
  await cap3.click();
  assert.equal(await cap3.getAttribute('aria-expanded'),'false','fecha de novo para a busca e a memória');
 
+ await page.keyboard.press('Enter');
+ if(process.env.MESA_REVIEW_SHOTS)await reviewShot(page,screenshotDirectory('material-picker-keyboard'),'apos-enter.png');
+ assert.equal(await pop.isVisible(),true,'Enter depois do clique atua no grupo, sem escolher outro PDF');
+ assert.equal(await cap3.getAttribute('aria-expanded'),'true','Enter reabre o mesmo grupo fechado pelo clique');
+ assert.equal(await search.getAttribute('aria-activedescendant'),await cap3.getAttribute('id'),'o grupo clicado permanece a opção ativa do teclado');
+ await page.keyboard.press('Enter');
+
  /* ---- busca: filtra pelo nome e mostra o grupo de cada achado ---- */
  await search.fill('lista');
  await pollUntil(()=>pop.locator('.material-group-title').allTextContents(),titles=>titles.join()==='Listas,2024',{what:'só os grupos com achado, com o 2024 dentro de Listas'});
@@ -145,6 +152,9 @@ await withArtifacts('seletor-material',async ctx=>{
  /* ---- reabrir a Mesa: o grupo fechado continua fechado ---- */
  await pollUntil(()=>readDesk(runtime).courseStates?.calc?.pdfs?.[0]?.path,value=>value===integrais,{what:'o PDF escolhido no desk.json'});
  await app.close();ctx.app=null;
+ const spacedFolder=process.platform==='win32'?'\u00a0Listas':' Listas';
+ const spacedPdf=path.join(course,spacedFolder,'Outra lista.pdf');
+ writePdf(spacedPdf,'Lista de outra pasta');
  app=ctx.app=await launchDesk({runtime});
  page=await app.firstWindow();
  page.on('pageerror',error=>errors.push(error.message));
@@ -154,6 +164,21 @@ await withArtifacts('seletor-material',async ctx=>{
  await pollUntil(()=>page.evaluate(()=>document.querySelector('.pdf-select')?.value||''),value=>value===integrais,{what:'o PDF escolhido de volta ao reabrir'});
  ({select,pop}=await openPicker(page));
  assert.equal(await closedCap3(page).getAttribute('aria-expanded'),'false','o grupo fechado antes de reabrir a Mesa continua fechado');
+
+ const spacedGroup=pop.locator(`.material-group-head[data-folder=${JSON.stringify(spacedFolder)}]`);
+ const plainGroup=pop.locator('.material-group-head[data-folder="Listas"]');
+ const spacedCount=await spacedGroup.count();
+ if(spacedCount)await spacedGroup.click();
+ if(process.env.MESA_REVIEW_SHOTS){
+  const shot=path.join(screenshotDirectory('material-picker-space'),'pastas.png');
+  await pop.screenshot({path:shot});
+  console.log('captura:',shot);
+ }
+ assert.equal(spacedCount,1,'a pasta com espaço inicial não é misturada com Listas');
+ assert.equal(await spacedGroup.getAttribute('aria-expanded'),'false');
+ assert.equal(await plainGroup.getAttribute('aria-expanded'),'true');
+ assert.equal(await pop.locator(rowAt(spacedPdf)).count(),0);
+ assert.equal(await pop.locator(rowAt(path.join(course,'Listas','Lista 1.pdf'))).count(),1);
 
  assert.deepEqual(errors,[]);
  console.log('material-picker-ui: PASS — raiz no topo, subpastas aninhadas em ordem natural com recuo por nível, abre/fecha, busca com o caminho de cada achado, escolha de PDF de subpasta abre o leitor e o grupo fechado sobrevive ao reabrir (desk.json, fora do config.json).');

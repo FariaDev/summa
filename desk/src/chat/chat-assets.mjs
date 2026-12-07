@@ -7,6 +7,8 @@ import {renderImageChrome} from '../dialogs.mjs';
 import {message} from '../i18n.mjs';
 import {applyStaticText,t} from '../ui-text.mjs';
 import {copiedMark,flashMark} from '../icon-motion.mjs';
+import {mountImageTools,unmountImageTools} from './image-tools.mjs';
+import {mountImageZoom} from './image-zoom.mjs';
 
 /* Imagens geradas, cópia e pré-visualização (extraído de chat.mjs, #29). */
 function assetFallback(source){return build(talkCore.assetFallback(source));}
@@ -56,7 +58,9 @@ function toPngBlob(src){
    try{
     const canvas=document.createElement('canvas');
     canvas.width=image.naturalWidth||image.width;canvas.height=image.naturalHeight||image.height;
-    canvas.getContext('2d').drawImage(image,0,0);
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw Error(message('image.convertFailed'));
+    ctx.drawImage(image,0,0);
     canvas.toBlob(blob=>blob?resolve(blob):reject(Error(message('image.convertFailed'))),'image/png');
    }catch(err){reject(err);}
   };
@@ -98,9 +102,10 @@ function imageDialogFor(doc){
  * @param {string} source URL da imagem
  * @param {string} alt descrição da imagem
  * @param {Document} [doc] documento da janela de origem
+ * @param {{tools?: import('./image-tools.mjs').ImageTools}} [options] `tools`: o anexo ainda na bandeja pode ser ajustado
  * @example openImageDialog('', thumbnail.src, thumbnail.alt, thumbnail.ownerDocument)
  */
-export function openImageDialog(file,source,alt,doc=document){
+export function openImageDialog(file,source,alt,doc=document,{tools}={}){
  if(!source)return;
  const dialog=imageDialogFor(doc);
  if(dialog.open)return;
@@ -113,15 +118,19 @@ export function openImageDialog(file,source,alt,doc=document){
   ImageCopy:()=>copyImagePreview(dialog,preview),
   ImageOpen:()=>{if(file)window.desk.openImage(file).catch(e=>toast(e.message));}
  },dialog);
+ mountImageZoom(dialog,preview);
+ unmountImageTools(dialog);
+ if(tools)mountImageTools(dialog,preview,tools);
  dialog.showModal();
 }
 
 /**
  * Faz da miniatura (inclusive de caderno) um botão separado de Remover.
  * @param {HTMLElement} tray bandeja recém-renderizada
+ * @param {{edit?: (key: string, op: import('./image-edit.mjs').EditOp) => Promise<import('./image-edit.mjs').EditResult|null>, facts?: (key: string) => {edited: boolean, enhance: boolean}}} [options] ajusta a imagem da bandeja pela chave (`img-N`)
  * @example addAttachmentPreviews(document.querySelector('#attachments'))
  */
-export function addAttachmentPreviews(tray){
+export function addAttachmentPreviews(tray,{edit,facts}={}){
  for(const img of tray.querySelectorAll(':scope > .attachment > img')){
   const image=/** @type {HTMLImageElement} */ (img);
   const button=image.ownerDocument.createElement('button');
@@ -129,7 +138,17 @@ export function addAttachmentPreviews(tray){
   button.className='attachment-preview';
   button.setAttribute('aria-label',t('attach.preview',{image:image.alt||t('attach.altImage')}));
   button.setAttribute('aria-haspopup','dialog');
-  button.addEventListener('click',()=>openImageDialog('',image.src,image.alt,image.ownerDocument));
+  const key=/** @type {HTMLElement|null} */ (image.closest('.attachment'))?.dataset.key||'';
+  const editable=!!edit&&key.startsWith('img-');
+  button.addEventListener('click',()=>{
+   const tools=editable?{tools:{edit:(/** @type {import('./image-edit.mjs').EditOp} */ op)=>edit(key,op),facts:facts?.(key)||{edited:false,enhance:false}}}:{};
+   openImageDialog('',image.src,image.alt,image.ownerDocument,tools);
+   /* Ajustar redesenha a bandeja e este botão sai do DOM: ao fechar, o foco
+      volta à miniatura nova do mesmo anexo. */
+   if(editable)image.ownerDocument.getElementById('image-dialog')?.addEventListener('close',()=>{
+    if(!button.isConnected)/** @type {HTMLElement|null} */ (tray.querySelector(`.attachment[data-key="${key}"] .attachment-preview`))?.focus();
+   },{once:true});
+  });
   image.replaceWith(button);
   button.append(image);
  }

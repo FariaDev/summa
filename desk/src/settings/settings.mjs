@@ -1,5 +1,6 @@
 // @ts-check
 import settingsCore from '../generated/settingsview.core.js';
+import {appendCourseRow} from '../dialogs.mjs';
 import {build, childrenOf, preserveFocus, renderChildren, renderInto} from '../view-host.mjs';
 import {LANGUAGE_EVENT} from '../ui-text.mjs';
 import {mountSettingsChrome} from './settings-chrome.mjs';
@@ -72,7 +73,7 @@ function paintSearch() {
     return;
   }
   const matches = new Set(matchingSettingsSections(body, query));
-  for (const button of buttons) button.hidden = !matches.has(button.dataset.sec);
+  for (const button of buttons) button.hidden = !matches.has(button.dataset.sec ?? '');
   if (empty) empty.hidden = matches.size > 0;
   if (!matches.size) {
     for (const section of body.querySelectorAll(':scope > [data-sec]')) section.hidden = true;
@@ -178,6 +179,7 @@ export function validateSettings() {
   const list = settingsCore.settingsIssues(facts);
   const issues = childrenOf(list);
   if (!issues.length) return true;
+  /** @type {HTMLElement | null} */
   let first = null;
   for (const issue of issues) {
     const row = rows[Number(issue.row)];
@@ -185,7 +187,7 @@ export function validateSettings() {
     const field = row.querySelector(issue.field === 'name' ? '.cfg-name' : '.cfg-path');
     const id = `course-${Number(issue.row)}`;
     row.classList.add('has-error');
-    if (field) {
+    if (field instanceof HTMLElement) {
       field.setAttribute('aria-invalid', 'true');
       field.setAttribute('aria-describedby', settingsCore.errorId(id));
       first ||= field;
@@ -202,6 +204,10 @@ export function validateSettings() {
 export function initSettings() {
   mountSettingsChrome(document);
   $('#settings-search')?.addEventListener('input', paintSearch);
+  $('#cfg-add-course')?.addEventListener('click', () => {
+    resetSearch();
+    appendCourseRow()?.querySelector('.cfg-name')?.focus();
+  });
   /* Enter na busca não é Salvar: o form fecharia como cancelar (ou o main
      salvaria o campo), então a tecla para aqui. */
   $('#settings-search')?.addEventListener('keydown', (event) => {
@@ -213,8 +219,12 @@ export function initSettings() {
      mantém o interruptor e a descrição no formato do r2 depois do render.
      O `wrapSelects` do re-vestir move o select focado para dentro da casca e
      o blur perdia o foco (hunt-shell); o `preserveFocus` devolve pelo id. */
-  $('#settings-form')?.addEventListener('change', () => {
-    preserveFocus($('#settings-form'), () => mountSettingsChrome(document));
+  const form = $('#settings-form');
+  const refreshChrome = () => {
+    if (form) preserveFocus(form, () => mountSettingsChrome(document));
+  };
+  form?.addEventListener('change', () => {
+    refreshChrome();
     paintSearch();
   });
   /* A Densidade redesenha o próprio `label` quando o diálogo abre; vestir de
@@ -253,5 +263,10 @@ export function initSettings() {
   });
   $('#settings-dialog')?.addEventListener('close', clearErrors);
   // A navegação e o rodapé são árvores do núcleo: trocar o idioma as refaz na hora (#41).
-  window.addEventListener(LANGUAGE_EVENT, () => { renderNav(false); paintFooter(); paintSearch(); });
+  window.addEventListener(LANGUAGE_EVENT, () => {
+    refreshChrome();
+    renderNav(false);
+    paintFooter();
+    paintSearch();
+  });
 }

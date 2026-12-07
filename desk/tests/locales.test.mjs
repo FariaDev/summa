@@ -18,7 +18,7 @@ const filesIn = (dir, extension) => fs.readdirSync(dir).filter((name) => name.en
 const sourceScripts = (dir) => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) => {
   const full = path.join(dir, entry.name);
   if (entry.isDirectory()) return entry.name === 'generated' ? [] : sourceScripts(full);
-  return /\.(mjs|cjs)$/.test(entry.name) ? [full] : [];
+  return /\.(mjs|cjs|mts)$/.test(entry.name) ? [full] : [];
 });
 
 /** `a.b.one` e `a.b.other` são as formas de plural de `a.b`. */
@@ -116,6 +116,36 @@ test('toda chave do index.html e dos scripts existe no catálogo', () => {
   for (const key of keys) assert.ok(exists(key), `scripts: chave "${key}" não está em pt-BR.json`);
 });
 
+function localeUses(sources) {
+  const literals = new Set();
+  const families = new Set();
+  for (const [, quote, quoted, attr] of sources.matchAll(/(["'])([\w.-]+)\1|=([\w.-]+)(?=[";])/g)) literals.add(quote ? quoted : attr);
+  for (const [, prefix] of sources.matchAll(/["'`]([\w.-]+\.)(?=\$\{|["'`]\s*[+,)])/g)) families.add(prefix);
+  return (key) => {
+    if (literals.has(key)) return true;
+    for (let end = key.lastIndexOf('.'); end > 0; end = key.lastIndexOf('.', end - 1)) {
+      if (families.has(key.slice(0, end + 1))) return true;
+    }
+    return false;
+  };
+}
+
+test('a busca de usos aceita template, prefixo concatenado e chave de atributo', () => {
+  const used = localeUses([
+    't(`review.explain.${score}`)',
+    "uiT('stats.weekday.' + day)",
+    "t('stats.month.', month)",
+    'data-i18n-attr="title=setup.aria;aria-label=setup.short"',
+    "t('keys.action.new-course')",
+  ].join('\n'));
+  for (const key of ['review.explain.growth', 'stats.weekday.short.sun', 'stats.month.jan', 'setup.aria', 'setup.short', 'keys.action.new-course']) {
+    assert.ok(used(key), key);
+  }
+  for (const key of ['review.explanations.growth', 'stats.weekday', 'stats.year.old', 'setup.missing']) {
+    assert.ok(!used(key), key);
+  }
+});
+
 test('toda chave do catálogo é usada em algum lugar', () => {
   const sources = [
     ...filesIn(coreDir, '.bend'),
@@ -124,11 +154,8 @@ test('toda chave do catálogo é usada em algum lugar', () => {
     ...filesIn(deskDir, '.cjs'),
     ...filesIn(deskDir, '.mjs'),
   ].map(read).join('\n');
-  /* Famílias montadas em tempo de execução: t(`effort.${nivel}`) usa effort.low, effort.high… */
-  const families = [...sources.matchAll(/`([a-zA-Z0-9_.]+\.)\$\{/g)].map((m) => m[1]);
-  const quoted = (key) => [`"${key}"`, `'${key}'`, `=${key}"`, `=${key};`].some((form) => sources.includes(form))
-    || families.some((family) => key.startsWith(family));
-  const unused = [...new Set(Object.keys(ptBR).map(baseKey))].filter((key) => !quoted(key));
+  const used = localeUses(sources);
+  const unused = Object.keys(ptBR).filter((key) => !used(key) && !used(baseKey(key)));
   assert.deepEqual(unused, [], 'chaves do catálogo sem uso: apague-as ou ligue-as a uma tela');
 });
 

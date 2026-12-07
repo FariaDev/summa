@@ -173,6 +173,30 @@ test('recoverActivitySlots: prévia publicada no fim do turno volta no ponto da 
   assert.deepEqual(order, ['fala-1', 'previa:prv-1', 'fala-2'], 'o quadro entra no ponto da prévia e a marca sai do DOM');
 });
 
+function fakePublishedActivities(items) {
+  return async () => ({items});
+}
+
+test('propriedade: a ordem das publicações não move os quadros de suas chamadas (#61)', async () => {
+  for (const publications of [[1, 0], [1, 2, 0], [2, 1, 0], [0, 1, 2]]) {
+    const doc = newDoc(), root = fakeRoot();
+    const expected = [];
+    for (let i = 0; i < publications.length; i++) {
+      expected.push(`fala-${i}`, `previa:prv-${i}`);
+      root.append(fakeNode()).dataset.speech = `fala-${i}`;
+      root.append(previewAnchorElement(doc, `prv-${i}`));
+    }
+    const tail = root.append(fakeNode());
+    tail.dataset.speech = 'fim';
+    expected.push('fim');
+    const list = fakePublishedActivities(publications.map((index, time) => slot(`previa:prv-${index}`, 1, 200 + time)));
+    const recover = () => recoverActivitySlots({root, ranges: [{start: 100, tail}], doc, list});
+    assert.equal((await recover()).length, publications.length);
+    assert.deepEqual(root.children.map(node => node.dataset.activityCall || node.dataset.speech), expected, String(publications));
+    assert.deepEqual(await recover(), []);
+  }
+});
+
 test('recoverActivitySlots: o id de fallback do OpenCode usa a mesma recuperação', async () => {
   const doc = newDoc();
   const root = fakeRoot();

@@ -42,7 +42,7 @@ await withArtifacts('tutor-state-opencode',async ctx=>{
  let view=await read(page);
  assert.equal(view.lead,'O tutor não atendeu.');
  assert.equal(view.fine,'O OpenCode não está instalado.','sem caminho nem variável na tela; o detalhe fica no log');
- assert.deepEqual(view.buttons,['Instalar o OpenCode','Ver o log','Ajustes do tutor']);
+ assert.deepEqual(view.buttons,['Instalar o OpenCode','Ver o log','Configurações do tutor']);
  assert.equal(view.connect,false,'sem "Chamar de novo": a falha é a instalação ausente');
  assert.equal(view.clamp,'none','sem clamp de reticências');
  assert.ok(view.scrollHeight<=view.clientHeight,`o motivo cabe inteiro (${view.scrollHeight} × ${view.clientHeight})`);
@@ -56,7 +56,7 @@ await withArtifacts('tutor-state-opencode',async ctx=>{
  await resizeWindow(app,page,900,650);
  await layoutStable(page,'#messages');
  view=await read(page);
- assert.deepEqual(view.buttons,['Instalar o OpenCode','Ver o log','Ajustes do tutor']);
+ assert.deepEqual(view.buttons,['Instalar o OpenCode','Ver o log','Configurações do tutor']);
  assert.ok(view.scrollHeight<=view.clientHeight,`900×650: o motivo cabe inteiro (${view.scrollHeight} × ${view.clientHeight})`);
  const width=await page.evaluate(()=>{
   const column=document.querySelector('#sidebar').getBoundingClientRect();

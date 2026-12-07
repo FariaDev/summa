@@ -14,7 +14,7 @@ const chatState=require('./src/study-data/chat-state.cjs');
 const {sessionStartedFromPath,formatSessionLabel}=require('./lib.cjs');
 const {courseLibrary,withPdfFolders}=require('./courses.cjs');
 const {needsSetup,normalize,pickPdfs}=require('./config.cjs');
-const {releaseNotesVersion}=require('./desk-version.cjs');
+const {releaseNotesVersion}=require('./src/desk-version.mts');
 const {cleanStudy,authorizeRestoredStudy}=require('./study.cjs');
 const {authorizeXopp}=require('./xopp-authorization.cjs');
 const {deskLayout}=require('./state-adapter.cjs');
@@ -83,10 +83,34 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
    courseStates[live.courseId]={pdfs:live.state.pdfs,materialFolders:live.state.materialFolders||{},referenceVisible:live.state.referenceVisible,chatWidth:live.state.chatWidth,calcHeight:live.state.calcHeight,pdfSplit:live.state.pdfSplit,draft:live.state.draft,study:cleanStudy(live.state.study),pdfRotations:live.state.pdfRotations||{},studyPlan:live.state.studyPlan,passivityDismissals:previous.passivityDismissals,sessionStudies,sessionLayouts,session:live.session,sessions:courseSessions()};
    ggbCache.persist(live.courseId,typeof live.state.ggbBase64==='string'?live.state.ggbBase64:'');
   }
+  persistDeskPayload();
+ }
+ function persistDeskPayload(){
   const payload=deskPayload();
   if(payload===live.lastPersist)return;
   live.lastPersist=payload;
   try{fs.writeFileSync(stateFile,payload);}catch(e){console.error(e);}
+ }
+ /**
+  * Fixa o destino da captura antes de consultar o applet.
+  * @example const target=captureGgbSnapshotTarget(); target.save(snapshot);
+  */
+ function captureGgbSnapshotTarget(){
+  const {courseId,freeSessionId}=live;
+  const inFree=courseId===FREE_ID;
+  return {key:JSON.stringify([courseId,inFree?freeSessionId:'']),save(/** @type {string} */ data){
+   if(!courseId||(inFree&&!freeSessionId))return false;
+   if(live.courseId===courseId&&(!inFree||live.freeSessionId===freeSessionId)){
+    live.state.ggbBase64=data;persist();return true;
+   }
+   if(!inFree){ggbCache.persist(courseId,data);return true;}
+   const entry=live.state.free?.sessions[freeSessionId];
+   if(!entry)return false;
+   entry.ggbBase64=data;
+   if(live.freeMutation)live.deferredPersist=true;
+   else persistDeskPayload();
+   return true;
+  }};
  }
  function allCourses(){
   return [{id:FREE_ID,name:free.freeCourseName(),kind:'free'},...live.courses.map(course=>({id:course.id,name:course.name,kind:'course'}))];
@@ -222,7 +246,7 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
    releaseVersion:releaseNotesVersion(deskVersionLabel())
   };
  }
- return {sessionStudy,courseSessions,rememberSession,persist,allCourses,deskPayload,applyCourse,resumePayload,reviewPayload,bookmarksPayload,pdfModelKey,lastPdfModel,rememberPdfModel,materialContext,coursePdfDraft,initialData};
+ return {sessionStudy,courseSessions,rememberSession,persist,captureGgbSnapshotTarget,allCourses,deskPayload,applyCourse,resumePayload,reviewPayload,bookmarksPayload,pdfModelKey,lastPdfModel,rememberPdfModel,materialContext,coursePdfDraft,initialData};
 }
 
 module.exports={createCourseStateHost};

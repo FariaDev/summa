@@ -42,10 +42,12 @@ const ITEM_HANDLERS = {
   pick: (event) => execute(entries.find((item) => item.id === event.currentTarget?.id)),
 };
 
-let backdrop = null;
-let input = null;
-let list = null;
+/** @typedef {{backdrop: HTMLElement, input: HTMLInputElement, list: HTMLElement}} PaletteView */
+/** @typedef {{actions?: () => unknown, canOpen?: () => boolean, onOpen?: () => void, onError?: (error: any) => void, fallbackFocus?: string}} PaletteOptions */
+/** @type {PaletteView|null} */
+let view = null;
 let open = false;
+/** @type {HTMLElement|null} */
 let prevFocus = null;
 /* `catalog` guarda todas as ações da abertura; `entries` é o recorte visível
    (filtrado e ordenado) — refiltrar parte sempre do catálogo, senão apagar ou
@@ -54,6 +56,7 @@ let catalog = [];
 let entries = [];
 let sections = [];
 let active = -1;
+/** @type {PaletteOptions|null} */
 let deps = null;
 
 const listToCore = (items, convert = (value) => value) => {
@@ -161,7 +164,8 @@ function sectionFacts(tokens) {
   }));
 }
 
-function paint(tokens) {
+/** @param {PaletteView} palette */
+function paint({input, list}, tokens) {
   const activeId = entries[active]?.id || '';
   preserveScroll(list, () => renderChildren(list, materializeSections(paletteCore.listKids(sectionFacts(tokens), activeId)), ITEM_HANDLERS));
   if (activeId) input.setAttribute('aria-activedescendant', activeId);
@@ -175,6 +179,8 @@ function materializeSections(nodes) {
 }
 
 function render() {
+  if (!view) return;
+  const {input, list} = view;
   const tokens = tokensOf(input.value);
   const rank = (source) => source
     .map((entry) => ({entry, score: Number(paletteCore.score(foldSearch(entry.search), listToCore(tokens)))}))
@@ -200,13 +206,16 @@ function render() {
     }
   }
   active = entries.findIndex((entry) => !entry.disabled);
-  paint(tokens);
+  paint(view, tokens);
+  list.scrollTop = 0;
 }
 
 function setActive(index) {
+  if (!view) return;
+  const {input, list} = view;
   if (!entries.length) {
     active = -1;
-    paint(tokensOf(input.value));
+    paint(view, tokensOf(input.value));
     return;
   }
   const count = entries.length;
@@ -217,7 +226,7 @@ function setActive(index) {
     if (!entries[next].disabled) {active = next; break;}
     next = (next + (forward ? 1 : -1) + count) % count;
   }
-  paint(tokensOf(input.value));
+  paint(view, tokensOf(input.value));
   list.querySelector('.palette-item.active')?.scrollIntoView({block: 'nearest'});
 }
 
@@ -233,16 +242,20 @@ function execute(item) {
 }
 
 function buildPalette() {
-  if (backdrop) return;
+  if (view) return view;
   const shell = paletteCore.paletteView(NIL, '', '');
-  backdrop = build(materializeIcons(shell), {
+  const backdrop = build(materializeIcons(shell), {
     filter: () => render(),
     key: (event) => onInputKey(event),
     dim: (event) => {if (event.target === backdrop) closeCommandPalette();},
   });
-  input = backdrop.querySelector('.palette-input');
-  list = backdrop.querySelector('#command-palette-list');
+  if (!(backdrop instanceof HTMLElement)) return null;
+  const input = backdrop.querySelector('.palette-input');
+  const list = backdrop.querySelector('#command-palette-list');
+  if (!(input instanceof HTMLInputElement) || !(list instanceof HTMLElement)) return null;
   document.body.append(backdrop);
+  view = {backdrop, input, list};
+  return view;
 }
 
 function onInputKey(event) {
@@ -260,7 +273,8 @@ function restoreFocus() {
     back.focus();
     return;
   }
-  document.querySelector(String(deps?.fallbackFocus || '#prompt'))?.focus();
+  const fallback = document.querySelector(String(deps?.fallbackFocus || '#prompt'));
+  if (fallback instanceof HTMLElement) fallback.focus();
 }
 
 export function isCommandPaletteOpen() {
@@ -271,7 +285,9 @@ export function openCommandPalette() {
   if (open) return true;
   if (!deps) return false;
   if (deps.canOpen && !deps.canOpen()) return false;
-  buildPalette();
+  const palette = buildPalette();
+  if (!palette) return false;
+  const {backdrop, input} = palette;
   const current = document.activeElement;
   prevFocus = current instanceof HTMLElement && current !== input && !backdrop.contains(current) ? current : null;
   catalog = normalizeActions(deps.actions?.());
@@ -286,7 +302,8 @@ export function openCommandPalette() {
 }
 
 export function closeCommandPalette() {
-  if (!open) return;
+  if (!open || !view) return;
+  const {backdrop, input, list} = view;
   open = false;
   backdrop.hidden = true;
   input.value = '';
@@ -323,6 +340,10 @@ function onWindowKey(event) {
   toggleCommandPalette();
 }
 
+/** Configura a paleta e registra seu atalho.
+ * @param {PaletteOptions} [options]
+ * @example initCommandPalette({actions: () => []});
+ */
 export function initCommandPalette(options = {}) {
   deps = {
     actions: options.actions || (() => []),

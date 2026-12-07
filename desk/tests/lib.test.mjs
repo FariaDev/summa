@@ -1,10 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import vm from 'node:vm';
 import {displayUserText,contentParts} from '../text.mjs';
 const {placeWindow,sessionStartedFromPath,formatSessionLabel,sessionPreviewFromJsonl,imageCandidates}=createRequire(import.meta.url)('../lib.cjs');
+
+function loadLibOnWindows(){
+ const url=new URL('../lib.cjs',import.meta.url);
+ const load=createRequire(url);
+ const module={exports:{}};
+ const require=id=>id==='node:path'?path.win32:load(id);
+ vm.runInNewContext(fs.readFileSync(url,'utf8'),{require,module,process:{platform:'win32'}});
+ return module.exports;
+}
+
+test('propriedade: uma imagem em URL do Windows equivale ao caminho com drive (#130)',()=>{
+ const {imageCandidates:windowsCandidates}=loadLibOnWindows();
+ for(const drive of ['C','D','z']){
+  const learningRoot=`${drive}:/Study notes`;
+  for(const name of ['a.png','a # b.png','100%.jpg']){
+   const absolute=path.win32.join(learningRoot,'figuras',name);
+   const url=`file:///${drive}:/Study%20notes/figuras/${encodeURIComponent(name)}`;
+   assert.equal(Array.from(windowsCandidates(url,{learningRoot})).join(),absolute,url);
+   assert.deepEqual(Array.from(windowsCandidates(absolute,{learningRoot})),[absolute]);
+  }
+ }
+});
 
 /* Geometria real do autor: interna 2560x1664 à direita (x=0), LG 1920x1080 à
    esquerda (x negativo). O interno é o primário. */
@@ -58,6 +82,20 @@ test('placeWindow recusa a janela que só encosta 20 px no notebook (monitor rem
 test('placeWindow recusa a janela com a barra de título acima da área útil',()=>{
  const saved={x:120,y:-40,width:1600,height:1020};
  assert.deepEqual(placeWindow([INTERNA],1,saved),{x:20,y:20,width:1600,height:1020},'sem barra de título não há como agarrar a janela');
+});
+
+test('propriedade: depois de desconectar um monitor, encostar não basta para restaurar a janela (#40)',()=>{
+ for(const x of [-1400,0,800]){
+  const display={id:1,internal:true,workArea:{x,y:-300,width:1440,height:900}};
+  for(const width of [200,600,1000]){
+   for(const visible of [1,Math.floor(width/2)-1,Math.floor(width/2),width]){
+    const saved={x:x-width+visible,y:-200,width,height:500};
+    const shown=placeWindow([display],1,saved);
+    if(visible*2>=width)assert.deepEqual(shown,saved);
+    else assert.equal(shown.x,x+20,`x=${x}, largura=${width}, visível=${visible}`);
+   }
+  }
+ }
 });
 
 test('placeWindow mantém a janela inteira dentro da tela alvo',()=>{
@@ -117,6 +155,20 @@ test('imageCandidates preserves filesystem punctuation and decodes only file URL
  assert.deepEqual(imageCandidates('',options),[]);
  assert.deepEqual(imageCandidates(null,options),[]);
  if(process.platform!=='win32')assert.deepEqual(imageCandidates('file:///vault/learning/bad%ZZ.png',options),[path.join(root,'bad%ZZ.png')]);
+});
+
+test('propriedade: path e URL de imagem preservam o mesmo nome literal (#128)',()=>{
+ const root=path.resolve('/vault/learning'),options={learningRoot:root,roots:[root]};
+ for(const first of ['#','%23','%25','?',' ','á']){
+  for(const second of ['','#','%20','?']){
+   for(const ext of ['.png','.svg','.JPEG']){
+    const name=`a${first}${second}b${ext}`,asset=path.join(root,name);
+    for(const input of [asset,`./${name}`,`${pathToFileURL(asset)}?q=x#preview`]){
+     assert.deepEqual(imageCandidates(input,options),[asset],JSON.stringify(input));
+    }
+   }
+  }
+ }
 });
 
 test('session labels use the jsonl timestamp and first user line',()=>{

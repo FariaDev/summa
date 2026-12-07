@@ -1,7 +1,7 @@
 // @ts-check
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
 const {discoverCourses}=require('./courses.cjs');
-const {linuxXournalPath}=require('./xournal-path.cjs');
+const {linuxXournalPath}=require('./src/xournal-path.mts');
 
 // Núcleos provados: core/library.bend (escolha dos PDFs) e core/config.bend
 // (normalização da configuração). A ponte manda fatos (Maybe/Bool) e o núcleo

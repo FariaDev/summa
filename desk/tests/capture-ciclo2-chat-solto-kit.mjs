@@ -16,11 +16,11 @@ export const REPO_ROOT=path.resolve(HERE,'..','..');
 /** Pasta das capturas: `--out <dir>`, `CICLO2_OUT` ou o destino versionado.
  * @param {string[]} [argv] @param {NodeJS.ProcessEnv} [env]
  * @returns {string} caminho absoluto criado
- * @example captureOutDir(); // <repo>/docs/design-loop/rodada-2/antes/chat-solto */
+ * @example captureOutDir(); // <repo>/desk/.runtime/capturas-ciclo2/chat-solto */
 export function captureOutDir(argv=process.argv.slice(2),env=process.env){
  const flag=argv.indexOf('--out');
  const raw=flag>=0?argv[flag+1]:env.CICLO2_OUT;
- const dir=raw?path.resolve(raw):path.join(REPO_ROOT,'docs','design-loop','rodada-2','antes','chat-solto');
+ const dir=raw?path.resolve(raw):path.join(REPO_ROOT,'desk','.runtime','capturas-ciclo2','chat-solto');
  fs.mkdirSync(dir,{recursive:true});
  return dir;
 }

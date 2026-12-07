@@ -57,7 +57,7 @@ await withArtifacts('dialog-standard-ui',async ctx=>{
   await dismiss();
  }
  await page.locator('#session-title').click();
- await page.locator('#conversations-pop').getByText('Buscar e organizar',{exact:false}).click();
+ await page.locator('#conversations-pop').getByText('Organizar sessões',{exact:false}).click();
  await page.waitForSelector('#chat-library-dialog[open]');
  await dismiss();
  await page.keyboard.press('ControlOrMeta+/');

@@ -1,6 +1,7 @@
 import Base
 import ../msg.bend as M
 import ../pending.bend as P
+import ../agentdelivery.bend as D
 
 # ---------------------------------------------------------------------------
 # Contrato da fila guardada no disco (Mesa). Prefixo `pending_`.
@@ -140,6 +141,27 @@ law pending_hold_after_answer_busy:
   {P.holdAfterAnswer(True{}, False{}, True{}, True{}) == False{} : Bool}
 law pending_hold_after_answer_permission:
   {P.holdAfterAnswer(False{}, True{}, True{}, False{}) == False{} : Bool}
+
+# Sem uma espera que termina sozinha, o retorno do tutor segura a fila ou
+# permite avançar, nunca os dois.
+law pending_hold_or_advance_after_answer:
+  for uncertain: Bool
+  for cancelled: Bool
+  {P.holdAfterAnswer(False{}, False{}, uncertain, cancelled) ==
+    Bool.not(D.mayAdvanceQueue(False{}, False{}, uncertain, cancelled)) : Bool}
+
+law pending_wait_after_answer_busy:
+  for permission: Bool
+  for uncertain: Bool
+  for cancelled: Bool
+  {Bool.or(P.holdAfterAnswer(True{}, permission, uncertain, cancelled),
+    D.mayAdvanceQueue(True{}, permission, uncertain, cancelled)) == False{} : Bool}
+
+law pending_wait_after_answer_permission:
+  for uncertain: Bool
+  for cancelled: Bool
+  {Bool.or(P.holdAfterAnswer(False{}, True{}, uncertain, cancelled),
+    D.mayAdvanceQueue(False{}, True{}, uncertain, cancelled)) == False{} : Bool}
 
 law pending_rehold_after_send_refused:
   {P.reholdAfterSend(True{}, False{}) == True{} : Bool}

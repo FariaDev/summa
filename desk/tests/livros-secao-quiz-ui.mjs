@@ -58,7 +58,7 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  const row=page.locator('.review-row').filter({hasText:'O que os parágrafos desta seção descrevem?'});
  await expect(row).toContainText('Algorithms in practice');
  await expect(row).toContainText('p. 2');
- await expect(page.locator('.review-count')).toHaveText('1 para hoje · 1 no caderno');
+ await expect(page.locator('.review-count')).toHaveText('1 para hoje · 1 no Caderno');
  await expect(page.locator('.review-note').filter({hasText:'Resposta certa'})).toContainText('Um algoritmo');
  await shot(page,'06-caderno');
  await page.locator('.review-redo').click();

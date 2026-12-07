@@ -4,10 +4,10 @@ Fase A, exploração. Cada peça passa por rodadas curtas de 2 a 4 variantes; o 
 
 | # | Peça | Protótipo | Opções | Recomendo | Escolha |
 |---|---|---|---|---|---|
-| 1 | Mascote (entra ou não, e qual) | [mascote-r1.html](mascote-r1.html) §1 | A Mesinha · B Folhinha · C Caderninho · nenhum | **A Mesinha** | **Trio ∫ Integral, Σ Sigma e ∇ Nabla**, aprovado em 2026-10-22 na #64 ([../../reviews/issue-64-mascotes.html](../../reviews/issue-64-mascotes.html)), no estilo da [mascote-r6.html](mascote-r6.html). Substitui a Folhinha (aprovada em 2026-10-21 em [folhinha-r7.html](folhinha-r7.html), hoje só histórico). Na #100 o **principal** passou a ser escolhido entre os três (∫ é o padrão), e onde só um aparece vale o escolhido; a #101 tirou a escolha e deixou o trio só no Guia e na página do celular |
+| 1 | Mascote (entra ou não, e qual) | [mascote-r1.html](mascote-r1.html) §1 | A Mesinha · B Folhinha · C Caderninho · nenhum | **A Mesinha** | **Trio ∫ Integral, Σ Sigma e ∇ Nabla**, aprovado em 2026-10-22 na #64, no estilo da [mascote-r6.html](mascote-r6.html). Substitui a Folhinha (aprovada em 2026-10-21 em [folhinha-r7.html](folhinha-r7.html), hoje só histórico). Na #100 o **principal** passou a ser escolhido entre os três (∫ é o padrão), e onde só um aparece vale o escolhido; a #101 tirou a escolha e deixou o trio só no Guia e na página do celular |
 | 2 | Ícone do app | [logo-r1.html](logo-r1.html), [mascote-r1.html](mascote-r1.html) §2 | A Duas folhas · B M serifado · C Lista 0 · D Tampo · D' M-mesa · E M-lápis · F Folha que sorri | **D' M-mesa** (sem mascote: **B M serifado**) | **Luminária** (#101, 2026-11-03): a arte final do Lucas, em seis cores de acento; o pacote fica no **azul** e o Dock/janela/cabeçalho seguem o acento. Antes: oito ícones (#100, 2026-11-03), G1 com a ∫ ([logo-folha-r5.html](logo-folha-r5.html), 2026-10-22), G2 com o visto (#65), F1 com a lista (2026-10-21) e D' M-mesa |
 | 3 | Estilo dos ícones da interface | [icones-r1.html](icones-r1.html) | A Fino · B Duotom · C Acento | **B Duotom** | **Hoje (Lucide)**, com a faísca do Fino no **traço 2** ([icones-r2.html](icones-r2.html), variante A); 2026-10-21 |
-| 4 | "Pensando" animado | [animados-r1.html](animados-r1.html) §1 | A1 Faísca · A2 Lápis · A3 Mesinha · A4 Pontos | **A3 Mesinha** (sem mascote: **A2 Lápis**) | **Cúpula da luminária** com a luz pulsando (#101, 2026-11-03), sem braço nem personagem. Antes: ∫ pequena, pose "pensando" (mão no queixo, "?" e piscada), pelo componente `desk/src/mascote.mjs`; 2026-10-22 na #64, e Folhinha pequena de [folhinha-r7.html](folhinha-r7.html), 2026-10-21 |
+| 4 | "Pensando" animado | [animados-r1.html](animados-r1.html) §1 | A1 Faísca · A2 Lápis · A3 Mesinha · A4 Pontos | **A3 Mesinha** (sem mascote: **A2 Lápis**) | **Cúpula da luminária** com a luz pulsando (#101, 2026-11-03), sem braço nem personagem. Antes: ∫ pequena, pose "pensando" (mão no queixo, "?" e piscada), pelo componente `mascote.mjs`; 2026-10-22 na #64, e Folhinha pequena de [folhinha-r7.html](folhinha-r7.html), 2026-10-21 |
 | 5 | Microinterações animadas | [animados-r1.html](animados-r1.html) §2 | copiar · enviar · guardar · conferir | **copiar, guardar e conferir**; enviar fica parado | **copiar, guardar e conferir** (2026-10-21); copiar, guardar e conferir corrigidos em [animados-r2.html](animados-r2.html) |
 | 6 | STIX na Lista 0 | [tipografia-r1.html](tipografia-r1.html) §1 | A só cabeçalho · B folha inteira | **B folha inteira** | **B folha inteira** (2026-10-21) |
 | 7 | STIX no Caderno | [tipografia-r1.html](tipografia-r1.html) §2 | A 26px regular · B 24px médio | **B 24px médio** | **B 24px médio** (2026-10-21) |
@@ -41,7 +41,7 @@ Fase A, exploração. Cada peça passa por rodadas curtas de 2 a 4 variantes; o 
 
 ## Trio ∫ Σ ∇ no lugar da Folhinha (#64, 2026-10-22)
 
-- O autor trocou a Folhinha pelo **trio ∫ Integral, Σ Sigma e ∇ Nabla**, revisado na página estática [issue-64-mascotes.html](../../reviews/issue-64-mascotes.html), feita com o mesmo código do app. A Folhinha saiu do código e dos testes; [folhinha-r7.html](folhinha-r7.html) fica só como histórico.
+- O autor trocou a Folhinha pelo **trio ∫ Integral, Σ Sigma e ∇ Nabla**. A Folhinha saiu do código e dos testes; [folhinha-r7.html](folhinha-r7.html) fica só como histórico.
 - Papéis: a **∫** é calma e lê junto; o **Σ** é organizado e soma o progresso (o ✓ do passo vencido e o Pronto); o **∇** é curioso e dá a dica (braço levantado com "!").
 - Onde aparecem: os três juntos nas Boas-vindas e no Pronto do setup e no topo do Guia; um só, grande, nos outros passos do setup e no vazio da busca do Guia (∇ pensando); um só, pequeno, no "pensando" do chat (∫).
 - Tom: os textos ao redor dizem o que aconteceu ou o que fazer, sem fala de personagem. O nome de cada um aparece só no aria-label (`mascote.<id>.nome`).
@@ -49,7 +49,7 @@ Fase A, exploração. Cada peça passa por rodadas curtas de 2 a 4 variantes; o 
 
 ## Folhinha sem a lista no corpo (#64, 2026-10-21; histórico)
 
-- A Folhinha sai **sem os itens "1) 2) 3)" e o visto** no corpo, em todo lugar: na grande da primeira abertura e do Guia (o antigo `desk/src/folhinha-big.mjs`, que saiu com o trio), na pequena do "pensando" (que já não tinha) e no protótipo [folhinha-r7.html](folhinha-r7.html). Decisão do autor na revisão do redesenho da primeira abertura (#64).
+- A Folhinha sai **sem os itens "1) 2) 3)" e o visto** no corpo, em todo lugar: na grande da primeira abertura e do Guia (o antigo `folhinha-big.mjs`, que saiu com o trio), na pequena do "pensando" (que já não tinha) e no protótipo [folhinha-r7.html](folhinha-r7.html). Decisão do autor na revisão do redesenho da primeira abertura (#64).
 - O **logo F1 com a lista** (item 2 acima) não muda: a lista é do ícone do app, não da personagem.
 - A grande ganhou olhos com recorte (a pupila não sai do olho), pálpebra de verdade, olhar que segue o mouse e os humores da #64; tudo para com movimento reduzido, pelos tokens de [movimento.md](../movimento.md).
 

@@ -163,6 +163,10 @@ body>header:is([data-update-phase="downloading"],[data-update-phase="verifying"]
  .update-icon[data-state="download"]{animation:none}
  :is(body>header,#update-notice,#update-panel-bar,#about-update)::after{animation:none!important;transition:none!important}
 }
+:root[data-motion=reduce]{
+ .update-icon[data-state="download"]{animation:none}
+ :is(body>header,#update-notice,#update-panel-bar,#about-update)::after{animation:none!important;transition:none!important}
+}
 
 #update-panel{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:14px;
  border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--fg);box-shadow:var(--shadow-pop);font-size:var(--fs-sm)}
@@ -200,7 +204,7 @@ body>header:is([data-update-phase="downloading"],[data-update-phase="verifying"]
 #settings-menu:has(#settings-trigger[data-dot="true"]) #settings-pop #settings::after{content:"";width:7px;height:7px;margin-left:auto;border-radius:var(--r-round);background:var(--accent-text);flex:none}
 .about-body{flex:1;min-height:0;overflow:auto;padding:16px 20px 12px}
 .about-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
-.about-section-head h3{margin:0;font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.about-section-head h3{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .about-section-head .icon-btn{width:30px;height:30px;color:var(--muted)}
 .component-rows{display:flex;flex-direction:column}
 .component-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 0;border-top:1px solid var(--border)}
@@ -236,7 +240,7 @@ body>header:is([data-update-phase="downloading"],[data-update-phase="verifying"]
 .run-cancel,.run-close{border:0;background:transparent;box-shadow:none;color:var(--accent-text)}
 .run-confirm{border-radius:var(--r-sm)}
 .about-credits{margin-top:8px;padding-top:4px;border-top:1px solid var(--border)}
-.about-credits h3{margin:12px 0 8px;font-size:var(--fs-xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.about-credits h3{margin:12px 0 8px;font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .about-credits ul{margin:0;padding-left:18px;font-size:var(--fs-sm);line-height:1.6;color:var(--muted)}
 .about-repo{margin:8px 0 0;font-size:var(--fs-xs);color:var(--faint)}
 /* Aviso da licença MIT do que foi adaptado de perto (#42): texto pequeno, rola se precisar. */

@@ -64,8 +64,8 @@ mesa-qol, icon-motion, activity) saem. A janela de atividade
 
 ## Mecânica (um módulo só)
 
-`desk/src/motion-density.css` virou `desk/src/motion.css` (só movimento) e
-`desk/src/density.css` (só densidade). Em `motion.css`:
+`motion-density.css` virou `motion.css` (só movimento) e
+`density.css` (só densidade). Em `motion.css`:
 
 - **Keyframes únicos**: `mesa-in` (de `var(--motion-from)` e opacidade 0) e
   `mesa-fade` (só opacidade). `mesa-in-up` some: vira `mesa-in` com
@@ -175,4 +175,4 @@ protótipos da #61 ([animados-r2.html](identidade/animados-r2.html),
   `ease` padrão), fora dos itens `allow-discrete`.
 
 Conferido que morde: acusa 26 pontos no CSS de antes da #63 e pega mutação
-nova (ver `docs/reviews/issue-63-resultado.md`).
+nova (#63).

@@ -7,15 +7,19 @@ import view.bend as V
 # Mesa: a Conversa tem outro cabeçalho e não importa daqui.
 #
 # O cabeçalho tem duas linhas: título da sessão (abre a lista de sessões da
-# matéria), botão do chat lateral, sessão nova e mais opções; embaixo, a linha
+# matéria), botão do chat lateral, sessão nova e mais opções (rodada 4 do
+# redesenho: a tela inteira e o modo mini saíram do topo para o ⋯, com os
+# atalhos de sempre; cinco ícones no topo era ícone demais); embaixo, a linha
 # de contexto que abre o painel (`headIds`). O título e os botões são nós
 # vivos do `index.html`; a linha é montada pelo `context-dock.mjs`. Este núcleo devolve os
 # itens dos dois menus que abrem dali, e o aplicador (`desk/src/view-host.mjs`)
 # monta no DOM:
 #   - o menu de sessão nova é interface pura (rótulo, ordem, "(atual)") e mora
 #     em JS desde a #87; com um motor só o "+" cria direto, sem menu;
-#   - `moreItems`: Contexto (abre o painel encaixado), Encerrar por hoje (some
-#     só pela flag `desk.endDay`), Exportar sessão e recolher o tutor;
+#   - `moreItems`: Contexto (abre o painel encaixado), Chat na tela inteira
+#     (marcado quando ligado; o host põe o Modo mini logo depois), Encerrar por
+#     hoje (some só pela flag `desk.endDay`), Exportar sessão e recolher o
+#     tutor;
 #   - `indicator` e `popNote` (ticket #14): o indicador de modelo e esforço e
 #     o aviso do popover que ele abre. Desde o #42 o indicador mora na fileira
 #     da caixa de mensagem, à esquerda do Enviar (a ordem e o degrau em coluna
@@ -32,12 +36,12 @@ import view.bend as V
 # ---------------------------------------------------------------------------
 
 # Os controles do cabeçalho, da esquerda para a direita (#42: o indicador de
-# modelo saiu daqui para a caixa de mensagem; o modo mini, passo 9, entra ao
-# lado da tela inteira). A linha de contexto é o segundo
+# modelo saiu daqui para a caixa de mensagem; rodada 4: tela inteira e modo
+# mini moram no ⋯). A linha de contexto é o segundo
 # controle e mora na segunda linha do cabeçalho. O teste de janela confere que
 # o cabeçalho é exatamente esta ordem.
 def headIds() -> List<&2, String>:
-  ["session-title", "context-line", "sidechat-toggle", "chat-full", "chat-mini", "new-session", "chat-more"]
+  ["session-title", "context-line", "sidechat-toggle", "new-session", "chat-more"]
 
 # Item de menu: papel, id, rótulo, glifo e handler. `extra` entra antes do
 # ícone e do clique, na ordem dada.
@@ -76,12 +80,17 @@ def contextItem() -> V.ViewNode:
 def menuSeparator() -> V.ViewNode:
   V.viewEl("div", [V.attrClass("menu-sep"), V.attr("role", "separator")], Nil{})
 
+# Tela inteira: item marcável (o host espelha `aria-checked` com o estado vivo).
+# O id é o do antigo botão do topo, para o atalho e o CSS seguirem valendo.
+def fullItem() -> V.ViewNode:
+  menuNode("chat-full", "menuitemcheckbox", M.msg("header.chatFull"), "maximize", "ToggleChatFull", [V.attr("aria-checked", "false")])
+
 def collapseItem() -> V.ViewNode:
   item("chat-collapse", M.msg("header.collapse"), "chevronRight", "ToggleTutor", Nil{})
 
 def moreItems(endDay: Bool) -> List<&2, V.ViewNode>:
   [
-    contextItem(), menuSeparator(), endDayItem(endDay),
+    contextItem(), menuSeparator(), fullItem(), endDayItem(endDay),
     exportItem(), collapseItem()
   ]
 
@@ -249,9 +258,13 @@ def indicatorLevelPart.pick(none: Bool, level: String) -> List<&2, V.ViewNode>:
     case False{}:
       [V.viewText(" · "), V.viewText(levelWord(level))]
 
+# O esforço "default" não aparece no botão (rodada 3 de revisão, 2026-12-04):
+# "Grok 4 Fast · padrão" fazia o "padrão" parecer do modelo. Só um nível
+# escolhido de verdade entra ("· alto"); o rótulo acessível e a dica seguem com
+# o par completo.
 def indicatorLevelPart(+model: String, +level: String) -> List<&2, V.ViewNode>:
   indicatorLevelPart.pick(
-    Bool.or(String.is_empty(modelWord(model)), String.is_empty(level)),
+    Bool.or(String.is_empty(modelWord(model)), Bool.or(String.is_empty(level), String.eq(level, "default"))),
     level
   )
 

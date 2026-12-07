@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {createRequire} from 'node:module';
 import {estimateTokens} from '../scripts/measure-prompts.mjs';
 
 /* Trava o tamanho do AGENTS.md (#43): ele é lido em toda sessão, então o
@@ -11,9 +12,9 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const AGENTS = path.join(ROOT, 'AGENTS.md');
 const MAX_LINES = 150;
 const MAX_TOKENS = 2000;
-const MOVE_HINT = 'Mova o detalhe para docs/agents/ (mapa de features e bilhete em mapa.md, '
-  + 'release/updater em release.md, schema e exemplos em customizar.md, portões em portoes.md) '
-  + 'e deixe no AGENTS.md só uma linha com o ponteiro.';
+const MOVE_HINT = 'Mova o detalhe para docs/agents/ (release/updater em release.md, schema e '
+  + 'exemplos em customizar.md, portões em portoes.md) e deixe no AGENTS.md só uma linha com o '
+  + 'ponteiro. Se uma checagem automática dá conta da regra, apague a prosa.';
 
 const text = fs.readFileSync(AGENTS, 'utf8');
 
@@ -52,8 +53,17 @@ test('os ponteiros de docs/agents/ do AGENTS.md existem', (t) => {
   // Instalação por zip não carrega docs/: só confere num clone.
   if (!fs.existsSync(path.join(ROOT, 'docs'))) return t.skip('sem docs/ nesta instalação');
   const refs = [...text.matchAll(/docs\/agents\/[\w.-]+\.md/g)].map((m) => m[0]);
-  assert.ok(refs.length >= 4, `AGENTS.md aponta ${refs.length} arquivos de docs/agents/; esperava ao menos mapa, release, customizar e portoes.`);
+  assert.ok(refs.length >= 3, `AGENTS.md aponta ${refs.length} arquivos de docs/agents/; esperava ao menos release, customizar e portoes.`);
   for (const ref of new Set(refs)) {
     assert.ok(fs.existsSync(path.join(ROOT, ref)), `AGENTS.md aponta ${ref}, que não existe.`);
+  }
+});
+
+test('customizar.md documenta todo campo do bloco `desk` que a config padrão define', (t) => {
+  if (!fs.existsSync(path.join(ROOT, 'docs'))) return t.skip('sem docs/ nesta instalação');
+  const doc = fs.readFileSync(path.join(ROOT, 'docs', 'agents', 'customizar.md'), 'utf8');
+  const {defaultDesk} = createRequire(import.meta.url)('../config.cjs');
+  for (const field of Object.keys(defaultDesk())) {
+    assert.ok(doc.includes('`' + field + '`'), `docs/agents/customizar.md não cita o campo \`${field}\` de desk (config.cjs).`);
   }
 });

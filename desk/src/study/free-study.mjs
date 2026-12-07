@@ -2,12 +2,13 @@
 import {$,S,toast,reconnectAfterBridgeStop,labelBtn} from '../state.mjs';
 import {send} from '../chat/chat.mjs';
 import {createModelPanel} from '../material-models-ui.mjs';
-import {t,text as translated,tutorText,LANGUAGE_EVENT} from '../ui-text.mjs';
+import {t,text as translated,tutorText,LANGUAGE_EVENT,applyStaticText} from '../ui-text.mjs';
 import {displayFreeTitle} from './free-names.mjs';
-import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeState,isFree,isFreeData,workspaceOf} from './free-study-base.mjs';
+import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeState as sharedFreeState,isFree,isFreeData,workspaceOf} from './free-study-base.mjs';
 import {addMaterial,ensureMaterialStyles,fitPreviewZoom,invalidatePreview,onModelChange,openAddMaterial,openPdfDialog,paintPageIndicator,savePdf,showMaterialDiagnostics,updatePdfPreview,verifyPdf} from './free-study-pdf.mjs';
 import {applyData,connectPdfDialog,flushState,notice,paint,receive,schedulePaint,setBarBusy,setDialogBusy} from './free-study-chrome.mjs';
 import {connectQuadroPieces} from './quadro/quadro-pieces.mjs';
+import {mountTutorPdfRefs,paintTutorPdfRefs,resetTutorPdfRefs,tutorPdfRefs} from './tutor-pdf-refs.mjs';
 
 /* Aba Livre — a sessão avulsa (workspace `mesa-free`). Este módulo é a UI do
    contrato congelado em /tmp/mesa-free-20261006/contract.md: monta o cabeçalho
@@ -21,6 +22,12 @@ import {connectQuadroPieces} from './quadro/quadro-pieces.mjs';
    de geração: um resultado que chega depois da troca de escopo é descartado —
    o host revalida de novo do lado dele. */
 
+/** @type {Omit<typeof sharedFreeState,'lastData'|'modelPanel'> & {
+ *  lastData: Record<string, any>|null,
+ *  modelPanel: ReturnType<typeof createModelPanel>|null,
+ * }} */
+const freeState=sharedFreeState;
+
 /* ---------- diálogos ---------- */
 
 /* O botão envia um pedido ao tutor; é a ferramenta dele que cria o arquivo.
@@ -30,6 +37,11 @@ export function openTutorPdfDialog(seed=''){
  /* `seed` é o pedido que a folha "Lista 0" já deixa escrito; o clique de
     menu/botão chega aqui sem argumento (ou com o evento) e abre vazio. */
  $('#tutor-pdf-request').value=typeof seed==='string'?seed:'';notice('#tutor-pdf-error','');
+ if(mountTutorPdfRefs()){
+  const refs=$('#tutor-pdf-refs');
+  if(refs)applyStaticText(refs);
+ }
+ resetTutorPdfRefs();
  $('#tutor-pdf-dialog').showModal();$('#tutor-pdf-request').focus();
 }
 async function requestTutorPdf(){
@@ -38,7 +50,10 @@ async function requestTutorPdf(){
  if(S.busy||freeState.inflight){notice('#tutor-pdf-error',t('free.pdf.waitTutor'));return;}
  const gen=freeState.generation;
  $('#tutor-pdf-dialog').close('ok');
- const sent=await send(await tutorText('free.pdf.prompt',{request}),[]);
+ /* Referências (imagens e PDFs) vão como anexos da própria mensagem. */
+ const {images,pdfs}=tutorPdfRefs();
+ const body=await tutorText('free.pdf.prompt',{request});
+ const sent=await send(images.length||pdfs.length?`${body}\n\n${await tutorText('free.pdf.promptRefs')}`:body,images,{pdfs});
  if(!sent&&gen===freeState.generation){notice('#tutor-pdf-error',t('free.pdf.notSent'));$('#tutor-pdf-dialog').showModal();}
 }
 async function receiveTutorMaterial(data){
@@ -128,7 +143,7 @@ async function promote(){
      dizendo "conectado" para ele nem deixar o voo velho escrever depois —
      mesmo tratamento do `switchCourse`, sem tocar no histórico transferido. */
   const leftFree=!!data&&(!isFreeData(data)||(S.currentCourseId&&S.currentCourseId!==FREE_COURSE_ID));
-  if(leftFree)reconnectAfterBridgeStop().catch(()=>{});
+  if(leftFree)reconnectAfterBridgeStop()?.catch(()=>{});
   toast(t('free.promote.done',{name:(result.course&&result.course.name)||name}));
  }catch(error){
   if(gen===freeState.generation)notice('#free-promote-error',error&&error.message?translated(error.message):t('free.promote.fail'));
@@ -300,9 +315,9 @@ function initMoreMenu(){
 /* Rótulos com ícone que o JS escreve (não passam pelo `data-i18n`): refeitos na troca de idioma. */
 function paintBarLabels(){
  labelBtn($('#free-open-pdf'),'plus',t('free.openPdf'));
- labelBtn($('#free-tutor-pdf'),'sparkles',t('free.bar.tutorPdf'));
+ labelBtn($('#free-tutor-pdf'),'filePen',t('free.bar.tutorPdf'));
  labelBtn($('#free-add-material'),'upload',t('free.addMaterial'));
- labelBtn($('#free-empty-tutor'),'sparkles',t('free.bar.tutorPdf'));
+ labelBtn($('#free-empty-tutor'),'filePen',t('free.bar.tutorPdf'));
  labelBtn($('#free-empty-promote'),'book',t('free.promote'));
  labelBtn($('#free-generate-pdf'),'textQuote',t('free.generatePdf'));
  labelBtn($('#free-promote'),'book',t('free.promote'));
@@ -317,7 +332,7 @@ export function initFreeStudy(){
  setupPreviewControls();
  labelBtn($('#free-more'),'more');
  paintBarLabels();
- window.addEventListener(LANGUAGE_EVENT,()=>{paintBarLabels();if(freeState.lastData)paint(freeState.lastData);const verify=$('#free-pdf-verify');if(verify){verify.textContent=t('free.pdf.verify');verify.title=t('free.pdf.verify.title');}});
+ window.addEventListener(LANGUAGE_EVENT,()=>{paintBarLabels();paintTutorPdfRefs();if(freeState.lastData)paint(freeState.lastData);const verify=$('#free-pdf-verify');if(verify){verify.textContent=t('free.pdf.verify');verify.title=t('free.pdf.verify.title');}});
  initMoreMenu();
  $('#free-open-pdf').onclick=openPdf;
  $('#free-empty-open').onclick=openPdf;

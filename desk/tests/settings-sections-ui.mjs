@@ -27,9 +27,9 @@ const INVENTORY={
  materias:['#cfg-courses','#cfg-add-course'],
  leitores:['#cfg-layout','#layout-presets-open'],
  abas:TAB_FLAGS.map(key=>'#cfg-desk-'+key),
- mesa:['#cfg-title',...FLAGS.map(key=>'#cfg-desk-'+key),'#cfg-passivity-notice','#cfg-ambitus-ink'],
- avisos:['#ui-language','#tutor-language','#theme-mode','#accent-mode','#density-mode','#reading-size','#reading-width','#code-size','#pdf-dark','#notify-sound','#notify-desktop','#notify-focused'],
- pastas:['#cfg-vault','#cfg-vault-browse','#cfg-claude','#cfg-claude-browse','#cfg-claude-clear','#cfg-xournal','#cfg-xournal-browse','#cfg-xournal-clear','#cfg-opencode-key','#cfg-opencode-save','#cfg-opencode-create','#cfg-opencode-provider-select']
+ mesa:['#cfg-title',...FLAGS.map(key=>'#cfg-desk-'+key),'#cfg-passivity-notice','#cfg-web-search','#cfg-ambitus-ink','#cfg-composer-along','#cfg-composer-pin-attach-file','#cfg-composer-pin-phone-photo','#cfg-composer-pin-check'],
+ avisos:['#ui-language','#tutor-language','#theme-mode','#accent-mode','#density-mode','#reading-size','#reading-width','#code-size','#pdf-dark','#a11y-motion','#a11y-scale','#a11y-contrast','#a11y-underline','#notify-sound','#notify-desktop','#notify-focused'],
+ pastas:['#cfg-vault','#cfg-vault-browse','#cfg-claude','#cfg-claude-browse','#cfg-claude-clear','#cfg-xournal','#cfg-xournal-browse','#cfg-xournal-clear','#cfg-opencode-key','#cfg-opencode-save','#cfg-opencode-create','#cfg-opencode-provider-select','#cfg-conferir-global']
 };
 
 const rgb=text=>{
@@ -337,7 +337,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
     const hint=(await page.locator('#settings-hint').textContent()).trim();
     if(id==='avisos'){
      assert.doesNotMatch(hint,/depois de salvar/,`${label}: tema e acento valem na hora, o rodapé não contradiz (${hint})`);
-     assert.match(hint,/tudo nesta seção vale na hora/i,`${label}: o rodapé diz que a seção inteira vale na hora (${hint})`);
+     assert.match(hint,/mudanças desta seção valem na hora, sem Salvar/i,`${label}: o rodapé diz que a seção inteira vale na hora (${hint})`);
     }else if(id==='pastas'){
      assert.match(hint,/Os caminhos só valem depois de salvar/,`${label}: os caminhos seguem com o aviso de salvar (${hint})`);
      assert.match(hint,/O programa de escrita vale na hora/,`${label}: o programa de escrita vale na hora e o rodapé diz (${hint})`);

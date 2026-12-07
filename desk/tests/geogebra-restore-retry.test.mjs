@@ -20,7 +20,7 @@ import en from '../src/locales/en.json' with {type: 'json'};
 const require = createRequire(import.meta.url);
 const {createGeogebraHost} = require('../geogebra-host.cjs');
 const {FakeGgbApplet} = require('./fixtures/fake-ggb-applet.cjs');
-const {createFakeViewClass, createFakeWindow, createFakeIpcMain} = require('./fixtures/fake-ggb-electron.cjs');
+const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget} = require('./fixtures/fake-ggb-electron.cjs');
 
 const ptTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).t(key, args);
 const RECT = {x: 10, y: 40, width: 600, height: 400};
@@ -54,7 +54,7 @@ test('restauração que falha na 1ª vez é tentada de novo e vale na 2ª, sem r
   const logged = [];
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
-    persist() {}, runtime, appendLog: (scope, line) => logged.push([scope, line]), tutorT: ptTutor,
+    snapshotTarget: fakeSnapshotTarget(state), runtime, appendLog: (scope, line) => logged.push([scope, line]), tutorT: ptTutor,
     ggbPage: '/ggb-falso.html', openDeadlineMs: 400,
     openExternal: () => {}, confirmExternal: () => false,
   });
@@ -109,7 +109,7 @@ test('reabrir enquanto a restauração espera o applet não dispara uma segunda'
   const ViewClass = createFakeViewClass(applet, readyFlag);
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
-    persist() {}, runtime, appendLog: () => {}, tutorT: ptTutor,
+    snapshotTarget: fakeSnapshotTarget(state), runtime, appendLog: () => {}, tutorT: ptTutor,
     ggbPage: '/ggb-falso.html', openDeadlineMs: 50,
     openExternal: () => {}, confirmExternal: () => false,
   });
@@ -143,7 +143,7 @@ test('trocar de matéria com a restauração em voo: vale a construção da mat�
   const window = createFakeWindow(() => {});
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
-    persist() {}, runtime, appendLog: () => {}, tutorT: ptTutor,
+    snapshotTarget: fakeSnapshotTarget(state), runtime, appendLog: () => {}, tutorT: ptTutor,
     ggbPage: '/ggb-falso.html', openDeadlineMs: 50,
     openExternal: () => {}, confirmExternal: () => false,
   });

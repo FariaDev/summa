@@ -23,7 +23,7 @@ const noteCore = require('./src/generated/notesuggestion.core.js').default;
 const noteLimits = require('./src/generated/tutornotes.core.js').default;
 const {normalizeQuizAnswer, normalizeAskAnswer} = require('./src/cards/input.mjs');
 const {publicCard, resultText} = require('./src/cards/result.mjs');
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 
 const SCHEMA_VERSION = 1;
 const DIR = 'cards';

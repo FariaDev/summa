@@ -146,6 +146,7 @@ test('estado aberto/fechado: aberto por padrão, só booleano por pasta entra', 
   assert.equal(Object.keys(normalizeMaterialFolders(many)).length, FOLDER_LIMIT, 'o teto só defende contra arquivo editado à mão');
   assert.equal(normalizeFolder('\\Listas\\2024\\'), 'Listas/2024', 'a barra do Windows vira a mesma do título');
   assert.equal(normalizeFolder('../fuga'), 'fuga', 'segmento de subida não entra no título');
+  assert.deepEqual(normalizeMaterialFolders({'Listas': true, ' Listas': false}), {'Listas': true, ' Listas': false}, 'o estado guarda os dois nomes de pasta sem mesclá-los');
 });
 
 test('materialActive: o material em uso quando está à vista; senão a primeira linha', () => {

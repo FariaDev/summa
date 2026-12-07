@@ -5,8 +5,7 @@ Status: proposta.
 ## Contexto
 
 A aba Livros vai ler um livro técnico com revelação progressiva: a página se
-descobre um parágrafo por vez e o aluno pergunta sobre o trecho exato
-([estudo](../design/234-livros.md)). Para isso a Mesa precisa saber onde começa e
+descobre um parágrafo por vez e o aluno pergunta sobre o trecho exato. Para isso a Mesa precisa saber onde começa e
 termina cada parágrafo, figura e trecho de código.
 
 O caminho óbvio seria converter o PDF (para HTML, EPUB ou Markdown) e mostrar

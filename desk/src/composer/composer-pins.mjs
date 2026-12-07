@@ -10,6 +10,22 @@ export const PIN_LIMIT = 2;
 /** As ações que podem ser fixadas, na ordem canônica do menu Anexar. */
 export const PIN_IDS = /** @type {const} */ (['attach-file', 'phone-photo', 'check']);
 
+/** Fixos de quem nunca escolheu (Mesa afinada, carbon-r3): o Conferir fica à
+ *  vista, com nome, porque é a ação que liga os dois apps. Quem desafixa grava
+ *  a lista vazia e ela vale dali em diante. */
+export const DEFAULT_PINS = /** @type {const} */ (['check']);
+
+/**
+ * Lê os fixos gravados no `desk.json`: campo ausente vira o padrão.
+ * @param {unknown} value
+ * @returns {Array<'attach-file' | 'phone-photo' | 'check'>}
+ * @example loadedComposerPins(undefined) // ['check']
+ * @example loadedComposerPins([]) // []
+ */
+export function loadedComposerPins(value) {
+  return value === undefined ? [...DEFAULT_PINS] : normalizeComposerPins(value);
+}
+
 /**
  * O valor é o id de uma ação fixável?
  * @param {unknown} value

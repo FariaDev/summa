@@ -65,14 +65,14 @@ export function defaultRange(todayDay = localDayOf()) {
 }
 
 /**
- * Preenche o intervalo inicial do seletor só quando ainda está vazio.
+ * Preenche o intervalo inicial só quando as duas datas estão vazias.
  * @param {{value: string}} startInput
  * @param {{value: string}} endInput
  * @param {number | undefined} todayDay
  * @example ensureRangeValues(startInput, endInput, summary.today)
  */
 export function ensureRangeValues(startInput, endInput, todayDay) {
-  if (startInput.value && endInput.value) return;
+  if (startInput.value || endInput.value) return;
   const range = defaultRange(todayDay);
   startInput.value = range.start;
   endInput.value = range.end;
@@ -157,7 +157,9 @@ export function bucketSeries(series) {
   const mode = list.length > MONTHLY_BARS ? 'month' : 'week';
   /** @type {ChartBucket[]} */
   const buckets = [];
+  /** @type {ChartBucket | null} */
   let current = null;
+  /** @type {number | null} */
   let currentKey = null;
   for (let index = 0; index < list.length; index += 1) {
     const day = list[index];
@@ -175,14 +177,11 @@ export function bucketSeries(series) {
 }
 
 /**
- * Total do gráfico em minutos, arredondado uma vez sobre os segundos de todos
- * os grupos. Somar os minutos já arredondados de cada grupo dava 6 min para
- * 30 s num mês e 270 s no outro, e o leitor de tela desmentia a manchete (#335).
+ * Total do gráfico em segundos, sem somar minutos arredondados por grupo (#335).
  * @param {ChartBucket[]} buckets
  * @returns {number}
- * @example chartTotalMinutes(bucketSeries(series).buckets) // 5
+ * @example chartTotalSeconds(bucketSeries(series).buckets) // 300
  */
-export function chartTotalMinutes(buckets) {
-  const seconds = (Array.isArray(buckets) ? buckets : []).reduce((sum, bucket) => sum + numberOrZero(bucket.seconds), 0);
-  return Math.round(seconds / 60);
+export function chartTotalSeconds(buckets) {
+  return (Array.isArray(buckets) ? buckets : []).reduce((sum, bucket) => sum + numberOrZero(bucket.seconds), 0);
 }

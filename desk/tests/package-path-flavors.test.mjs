@@ -37,3 +37,17 @@ test('source path flavors remap nested paths without matching sibling roots', ()
   assert.deepEqual(packages.remapValue([], {oldBase: '', newBase}), []);
   assert.equal(packages.remapValue('unchanged', {mappings: [null, {}]}), 'unchanged');
 });
+
+test('propriedade: remapear preserva a hierarquia do caminho de origem (#124)', () => {
+  const newBase = path.resolve('destination');
+  for (const oldBase of ['C:\\Aula', 'D:/Aula', '\\\\lab\\share\\Aula', '/vault/Aula']) {
+    const source = oldBase.startsWith('/') ? path.posix : path.win32;
+    for (const parts of [['A.pdf'], ['Capítulo 2', 'A.pdf'], ['parte', 'seção', 'a.b.pdf']]) {
+      const inside = source.join(oldBase, ...parts);
+      const sibling = source.join(`${oldBase}-backup`, ...parts);
+      const alternate = source === path.win32 ? inside.replaceAll('\\', '/') : inside;
+      assert.deepEqual(packages.remapValue([inside, alternate, sibling], {oldBase, newBase}),
+        [path.join(newBase, ...parts), path.join(newBase, ...parts), sibling], inside);
+    }
+  }
+});

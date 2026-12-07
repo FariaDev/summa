@@ -9,6 +9,7 @@ export function calculate(source, degrees = false) {
  const tokens=source.replace(/,/g,'.').match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[A-Za-z]+|[+\-*/^()%]|\S/g)||[];
  let i=0; const peek=()=>tokens[i]; const take=()=>tokens[i++];
  const undef=()=>fail(message('calc.err.undefined'));
+ const finite=v=>Number.isFinite(v)?v:undef();
  const rad=x=>degrees?x*Math.PI/180:x;
  /* Ângulos exatos: em GRAUS o teste é exato no valor digitado (90, 450, -90);
     em RAD é a igualdade exata com k·pi/2 (`pi/2`, `pi` e companhia chegam lá,
@@ -36,14 +37,14 @@ export function calculate(source, degrees = false) {
  };
  function atom(){const t=take(); if(t==='('){const v=sum();if(take()!==')')fail(message('calc.err.closeParens'));return v;}
  if(t==='pi')return Math.PI;if(t==='e')return Math.E;
- if(Object.hasOwn(functions,t)){if(take()!=='(')fail(message('calc.err.functionParens'));const v=sum();if(take()!==')')fail(message('calc.err.closeParens'));return functions[t](v);}
- if(t && /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(t))return Number(t);
+ if(Object.hasOwn(functions,t)){if(take()!=='(')fail(message('calc.err.functionParens'));const v=sum();if(take()!==')')fail(message('calc.err.closeParens'));return finite(functions[t](v));}
+ if(t && /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(t))return finite(Number(t));
  fail(message('calc.err.invalid'));}
- function power(){let v=atom();if(peek()==='^'){take();v=v**unary();}return v;}
+ function power(){let v=atom();if(peek()==='^'){take();v=finite(v**unary());}return v;}
  function unary(){if(peek()==='+'){take();return unary();}if(peek()==='-'){take();return -unary();}return power();}
- function product(){let v=unary();while(['*','/','%'].includes(peek())){const op=take(),r=unary();v=op==='*'?v*r:op==='/'?v/r:v%r;}return v;}
- function sum(){let v=product();while(['+','-'].includes(peek())){const op=take(),r=product();v=op==='+'?v+r:v-r;}return v;}
+ function product(){let v=unary();while(['*','/','%'].includes(peek())){const op=take(),r=unary();v=finite(op==='*'?v*r:op==='/'?v/r:v%r);}return v;}
+ function sum(){let v=product();while(['+','-'].includes(peek())){const op=take(),r=product();v=finite(op==='+'?v+r:v-r);}return v;}
  if(source.length>500)fail(message('calc.err.tooLong'));
- const result=sum();if(i!==tokens.length || !Number.isFinite(result))fail(message('calc.err.undefined'));
+ const result=sum();if(i!==tokens.length)undef();
  return Number(result.toPrecision(12)).toString();
 }

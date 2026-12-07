@@ -20,7 +20,12 @@ const signature = require('../updater-signature.cjs');
 
 /* Fora do que o app carrega. A chave tem conferência própria: o arquivo pode
    faltar quando o código traz a cópia embutida. */
-const NOT_LOADED_BY_APP = [/^desk\/\.gitignore$/, /^desk\/types\/.*\.d\.ts$/, /^desk\/update-signing-key\.pub$/];
+const NOT_LOADED_BY_APP = [
+  /^desk\/\.gitignore$/,
+  /^desk\/types\/.*\.d\.ts$/,
+  /^desk\/update-signing-key\.pub$/,
+  /^desk\/tests\/fixtures\/ler-pdf-latex\.pdf$/,
+];
 const USER_FILES = {'desk/config.json': '{"ensaio":true}\n', 'desk/.runtime/ensaio.json': '{"ensaio":true}\n'};
 const BOOT_WAIT_MS = 20000;
 

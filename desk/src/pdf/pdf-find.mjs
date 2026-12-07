@@ -8,30 +8,60 @@ import {renderChildren} from '../view-host.mjs';
 // Minúsculas + acentos pt-BR → letra base.
 const FOLD_MAP={á:'a',à:'a',â:'a',ã:'a',ä:'a',å:'a',é:'e',è:'e',ê:'e',ë:'e',í:'i',ì:'i',î:'i',ï:'i',ó:'o',ò:'o',ô:'o',õ:'o',ö:'o',ú:'u',ù:'u',û:'u',ü:'u',ç:'c',ñ:'n',ý:'y',ÿ:'y'};
 export function foldSearch(text){return String(text??'').toLowerCase().replace(/[áàâãäåéèêëíìîïóòôõöúùûüçñýÿ]/g,ch=>FOLD_MAP[ch]||ch);}
-const textItems=content=>content.items.filter(item=>typeof item.str==='string').map(item=>item.str);
-export const indexedPageText=content=>textItems(content).map(foldSearch).join(' ');
-export const findTermFor=query=>foldSearch(query).trim().replace(/\s+/g,' ');
+const foldPdfText=text=>foldSearch(String(text??'').normalize('NFC'));
+const graphemes=new Intl.Segmenter();
+const lineHyphen='[-\u2010\u00ad]';
+const hyphenAtEnd=new RegExp('\\p{L}\\p{M}*'+lineHyphen+'$','u');
+const hyphenOnly=new RegExp('^'+lineHyphen+'$','u');
+const lineContinuation=new RegExp('^'+lineHyphen+'?\\p{L}','u');
+const queryBoundary=new RegExp('(?:\\p{L}\\p{M}*|'+lineHyphen+')(?=\\p{L})','gu');
+function pageSearchIndex(content){
+ const items=content.items.filter(item=>typeof item.str==='string');
+ const folded=items.map(item=>foldPdfText(item.str)),separators=items.slice(1).map(()=>' ');
+ for(let i=0;i<items.length-1;i++){
+  const atEnd=hyphenAtEnd.test(folded[i]);
+  const separate=i>0&&hyphenOnly.test(folded[i])&&!items[i-1].hasEOL&&/\p{L}\p{M}*$/u.test(folded[i-1]);
+  if(!atEnd&&!separate)continue;
+  let next=i+1,breaks=Number(!!items[i].hasEOL);
+  while(items[next]?.str===''){
+   breaks+=Number(!!items[next].hasEOL);
+   next++;
+  }
+  if(breaks!==1||!lineContinuation.test(folded[next]??''))continue;
+  // Cada separador mantém o mesmo comprimento para os offsets do destaque.
+  separators.fill('\n',separate?i-1:i,next);
+ }
+ const text=folded.map((part,i)=>part+(separators[i]??'')).join('');
+ return{items,folded,text};
+}
+export const indexedPageText=content=>pageSearchIndex(content).text;
+export const findTermFor=query=>foldPdfText(query).trim().replace(/\s+/g,' ');
 export function findPattern(term){
- const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+');
+ const wrapped='\\n?'+lineHyphen+'\\n+';
+ const pattern=term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')
+  .replace(queryBoundary,part=>/^\p{L}/u.test(part)?part+'(?:'+wrapped+')?':'(?:'+wrapped+lineHyphen+'?|'+part+')');
  return new RegExp(pattern,'g');
 }
 function originalOffset(text,index,end){
- let original=0,folded=0;
- for(const char of text){
-  const next=folded+foldSearch(char).length;
-  if(index===folded||(!end&&index<next))return original;
-  original+=char.length;
-  if(index<=next)return original;
+ let folded=0;
+ for(const {segment,index:original} of graphemes.segment(text)){
+  const length=foldPdfText(segment).length,next=folded+length;
+  if(index<=next){
+   if(length===segment.length)return original+index-folded;
+   if(index===folded||(!end&&index<next))return original;
+   return original+segment.length;
+  }
   folded=next;
  }
- return original;
+ return text.length;
 }
 function paintFindSpan(span,text,foldedLength,ranges){
  const nodes=[],nths=[],node=pdfPage['hlNode.go'];
+ const aligned=foldedLength===text.length&&text===text.normalize('NFC');
  let cursor=0;
  for(const [from,to,nth] of ranges){
-  const start=Math.max(cursor,foldedLength===text.length?from:originalOffset(text,from,false));
-  const end=foldedLength===text.length?to:originalOffset(text,to,true);
+  const start=Math.max(cursor,aligned?from:originalOffset(text,from,false));
+  const end=aligned?to:originalOffset(text,to,true);
   if(end<=start)continue;
   if(start>cursor)nodes.push(node(text.slice(cursor,start),false));
   nodes.push(node(text.slice(start,end),true));nths.push(nth);
@@ -52,8 +82,8 @@ export async function makeTextLayer(page,viewport){
  }catch{return null;}
 }
 export function highlightLayer({textLayer,textContent},term){
- const spans=textLayer.textDivs,items=textItems(textContent),folded=items.map(foldSearch);
- const matches=folded.join(' ').matchAll(findPattern(term));
+ const spans=textLayer.textDivs,{items,folded,text}=pageSearchIndex(textContent);
+ const matches=text.matchAll(findPattern(term));
  let match=matches.next().value,offset=0,nth=0;
  // O PDF.js mantém um span por item, inclusive os vazios fora do DOM.
  for(let i=0;match&&i<spans.length;i++){
@@ -64,7 +94,7 @@ export function highlightLayer({textLayer,textContent},term){
    if(matchEnd>end)break;
    match=matches.next().value;nth++;
   }
-  if(ranges.length)paintFindSpan(spans[i],items[i],length,ranges);
+  if(ranges.length)paintFindSpan(spans[i],items[i].str,length,ranges);
   offset=end+1;
  }
 }

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import {primeHiddenFrames} from './frame-prime.mjs';
 
 /* Esperas por condição dos testes de janela e hunts (#48).
@@ -31,6 +32,19 @@ export async function pollUntil(read,accept,{timeout=10000,interval=50,what='a c
    throw Error(`esperava ${what} em ${timeout} ms; último valor visto: ${JSON.stringify(last)}`);
   }
   await new Promise(done=>setTimeout(done,interval));// espera fixa: intervalo do próprio polling
+ }
+}
+
+/** Lê um retrato JSON; uma escrita em andamento pode truncar o conteúdo.
+ * @param {string} file Arquivo existente
+ * @example await pollUntil(() => readJsonSnapshot(stateFile), state => state?.ready)
+ */
+export function readJsonSnapshot(file){
+ const raw=fs.readFileSync(file,'utf8');
+ try{return JSON.parse(raw);}
+ catch(error){
+  if(error instanceof SyntaxError)return undefined;
+  throw error;
  }
 }
 

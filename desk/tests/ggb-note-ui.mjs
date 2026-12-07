@@ -7,7 +7,7 @@
    sem regex de folha. */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme,tinyPdf} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme,tinyPdf,reviewShot,screenshotDirectory,pageWindow} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
 
 /* Nomes (podem cortar com reticências); o resto é frase e mostra inteiro. */
@@ -76,4 +76,37 @@ await withArtifacts('ggb-note', async (ctx) => {
   }
   await setTheme(page, 'light');
   console.log('GGB NOTE UI PASSED: aviso inteiro em 900, botões intactos, sem frase cortada.');
+});
+
+await withArtifacts('ggb-note-language', async (ctx) => {
+  const runtime = ctx.runtime = newRuntime('ggb-note-language');
+  const course = seedCourse(runtime, 'calc');
+  writeConfigJson(runtime, {vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo I', path: course}]});
+  writeDeskJson(runtime, {courseId: 'calc'});
+  const app = ctx.app = await launchDesk({runtime});
+  const page = await app.firstWindow();
+  await statusOnline(page);
+  await resizeWindow(app, page, 1440, 900);
+  await freezeMotion(page);
+  await app.evaluate(function holdGeoGebraView({ipcMain}) {
+    ipcMain.removeHandler('ggb-view');
+    ipcMain.handle('ggb-view', () => {});
+  });
+  await page.locator('#course-tabs [data-id="geogebra"]').click();
+  const note = page.locator('#ggb-board-note');
+  await note.waitFor();
+  const win = await pageWindow(app, page);
+  await win.evaluate(function failGeoGebraView(window) {
+    window.webContents.send('ggb-ready', {ok: false});
+  });
+  await page.waitForFunction(() => document.querySelector('#ggb-board-note').textContent.startsWith('O GeoGebra não carregou.'));
+  await page.keyboard.press('ControlOrMeta+,');
+  await page.locator('#settings-tab-avisos').click();
+  await page.locator('#ui-language').selectOption('en');
+  await page.waitForFunction(() => document.documentElement.lang === 'en');
+  await page.keyboard.press('Escape');
+  await page.locator('#settings-dialog').waitFor({state: 'hidden'});
+  assert.equal(await page.locator('#ggb-shot').textContent(), 'Screenshot for the tutor', 'o idioma novo já chegou à barra');
+  await reviewShot(page.locator('#ggb-bar'), screenshotDirectory('ggb-aviso'), 'aviso-depois-da-troca.png');
+  assert.equal(await note.textContent(), 'GeoGebra did not load. Reload the tab.', 'a falha que já estava na barra muda de idioma');
 });

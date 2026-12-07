@@ -9,10 +9,10 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const {applyEnvOverrides, loadBootConfig} = require('../desk-boot-config.cjs');
+const {applyEnvOverrides, loadBootConfig} = require('../src/desk-boot-config.mts');
 const {createDeskLog} = require('../desk-log.cjs');
 const {createGgbCache} = require('../ggb-cache.cjs');
-const {createDeskVersionLabel} = require('../desk-version.cjs');
+const {createDeskVersionLabel} = require('../src/desk-version.mts');
 const sanitize = require('../desk-state-sanitize.cjs');
 const {recoverFreePromotions} = require('../free-boot-recovery.cjs');
 

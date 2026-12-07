@@ -10,9 +10,10 @@ const {sanitizeNotices}=require('./tool-updates.cjs');
 const pdfPageCore=require('./src/generated/pdfpageview.core.js').default;
 const {toNat}=require('./src/bend-nat.mjs');
 const {normalizeRecents,normalizeFavorites}=require('./src/model-picker.mjs');
+const {normalizeAccessibility}=require('./src/settings/accessibility-preferences.mjs');
 const {normalizeModelDefault}=require('./src/model-default.mjs');
 const {sanitizeStudyPlan}=require('./src/study/study-plan.mjs');
-const {normalizeComposerPins,savedComposerPins}=require('./src/composer/composer-pins.mjs');
+const {normalizeComposerPins,loadedComposerPins,savedComposerPins}=require('./src/composer/composer-pins.mjs');
 const {normalizeMaterialFolders}=require('./src/material-picker.mjs');
 const {sanitizeQuadro}=require('./src/study/quadro/quadro-state.mjs');
 const {cleanDismissals}=require('./src/passivity-calibration.mjs');
@@ -23,7 +24,7 @@ const {cleanDismissals}=require('./src/passivity-calibration.mjs');
    `initialData()`/`applyCourse()`: `init` não pode rejeitar por estado
    corrompido, e o próximo save regrava o estado sanado. Campos desconhecidos
    seguem intactos — só os que o host itera/consome viram o tipo esperado. */
-const {isPlainObject}=require('./plain-object.cjs');
+const {isPlainObject}=require('./src/plain-object.mts');
 function asString(value){return typeof value==='string'?value:'';}
 function asArray(value){return Array.isArray(value)?value:[];}
 /* Altura do campo do tutor: número finito e positivo; a faixa de duas linhas a
@@ -100,6 +101,8 @@ function sanitizeState(value){
   layoutPresets:layoutPolicy.normalizeStore(source.layoutPresets),
   free:sanitizeFreeState(source.free),
   conferirApp:normalizeConferirChoice(source.conferirApp),
+  /* Atalho global do Conferir (conferir-global-shortcut.cjs): só `true` liga; o padrão é desligado. */
+  conferirGlobal:source.conferirGlobal===true,
   /* Idioma (#41): interface "" = nunca escolhido, acompanha o sistema; tutor "follow" = acompanhar as mensagens. */
   uiLanguage:normalizeUiLanguage(source.uiLanguage),
   tutorLanguage:normalizeTutorLanguage(source.tutorLanguage),
@@ -126,8 +129,14 @@ function sanitizeState(value){
   /* Leitura da tinta para o Ambitus por opt-in (#158): estado de interface, nunca no config.json. */
   inkReading:source.inkReading===true,
   passivityNotice:source.passivityNotice!==false,
-  /* Ações do menu Anexar fixadas no composer (#99): estado de interface, até duas. */
-  composerPins:normalizeComposerPins(source.composerPins),
+  /* Busca na web do tutor (Claude): opt-in, só `true` liga; estado de interface, fora do `config.json`. */
+  webSearch:source.webSearch===true,
+  /* Ações do menu Anexar fixadas no composer (#99): estado de interface, até duas; sem escolha, o Conferir. */
+  composerPins:loadedComposerPins(source.composerPins),
+  /* Acessibilidade: estado de interface; padrões = como a Summa já era. */
+  a11y:normalizeAccessibility(source.a11y),
+  /* Linha "Vai junto" embaixo da caixa: ligada por padrão; desligar a esconde, o painel Contexto continua. */
+  composerAlong:source.composerAlong!==false,
   /* Novidades: a última versão cuja janela já abriu (`src/release-notes.mjs`). */
   releaseNotesSeen:asString(source.releaseNotesSeen).slice(0,24),
   courseStates:{}});

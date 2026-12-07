@@ -14,7 +14,7 @@ import {
  reviewShot,screenshotDirectory,setTheme,freezeMotion,toastWait,sendEnabled,openTutorMore,openModelPop,closeModelPop,pickModel,pickEffort,modelRows,modelPickerLocked,indicatorText,
  openSessionList,closeSessionList,resizeWindow
 } from './helpers.mjs';
-import {layoutStable} from './waits.mjs';
+import {layoutStable,pollUntil} from './waits.mjs';
 
 const out=screenshotDirectory('model-indicator');
 /* Tamanho de CONTEÚDO: no Windows a moldura come ~16px de largura e ~39px
@@ -48,20 +48,21 @@ await withArtifacts('model-indicator',async ctx=>{
  const indicator=page.locator('#model-indicator');
  assert.equal(await indicator.count(),1);
  assert.equal(await indicator.evaluate(el=>!!el.closest('.chat-head')),false,'o indicador saiu do cabeçalho do tutor');
- assert.equal(await indicator.evaluate(el=>el.parentElement?.matches('#composer-box .composer-actions')),true,'o indicador mora na fileira da caixa de mensagem');
- const row=await page.locator('#composer-box .composer-actions > *').evaluateAll(list=>list.map(el=>({id:el.id,follows:el.dataset.follows||''})));
- assert.deepEqual(row.filter(el=>!el.follows).map(el=>el.id),listOf(boxCore.actionIds()),'a fileira segue a ordem do núcleo: o indicador logo antes de Parar/Enviar');
+ assert.equal(await indicator.evaluate(el=>el.parentElement?.matches('#composer-foot')),true,'o indicador mora embaixo da caixa, na linha do Vai junto (Campo)');
+ const row=await page.locator('#composer-box .composer-actions > *').evaluateAll(list=>list.map(el=>({id:el.id,follows:el.dataset.follows||'',pinned:el.dataset.pinned==='true'})));
+ assert.deepEqual(row.filter(el=>!el.follows&&!el.pinned).map(el=>el.id),listOf(boxCore.actionIds()).filter(id=>id!=='model-indicator'),'a fileira segue a ordem do núcleo (fora os fixos do Anexar); o indicador saiu da caixa (Campo)');
+ assert.deepEqual(row.filter(el=>el.pinned).map(el=>el.id),['check'],'o Conferir vem fixo (Mesa afinada)');
  /* Botão fora do núcleo (`data-follows`) fica logo depois do que segue: Foto do celular depois do Anexar (#36). */
  for(const [i,el] of row.entries())if(el.follows)assert.equal(row[i-1]?.id,el.follows,`#${el.id} logo depois de #${el.follows}`);
- /* A linha de contexto fica logo abaixo da barra, no `.chat-top`; o resto, na ordem do núcleo, dentro dela. */
+ /* O cabeçalho segue a ordem do núcleo; a linha de contexto (o Vai junto) desceu para baixo da caixa. */
  const headOrder=listOf(headCore.headIds());
  assert.deepEqual(await page.locator('.chat-head > *, .chat-head-actions > *').evaluateAll(list=>list.filter(el=>el.id).map(el=>el.id)),headOrder.filter(id=>id!=='context-line'),'o cabeçalho fica com título, chat lateral, sessão nova e Mais opções');
- assert.equal(await page.locator('.chat-top > .chat-head + #context-line').count(),1,'a linha de contexto vem logo depois da barra');
- assert.equal(await indicatorText(page),'DeepSeek V4.1 Flash Free · padrão','mostra o modelo e o esforço em uso (esforço em palavra curta)');
+ assert.equal(await page.locator('#composer > #composer-box + #composer-foot > #context-line + #model-indicator').count(),1,'o Vai junto e o indicador vêm logo abaixo da caixa (Campo)');
+ assert.equal(await indicatorText(page),'DeepSeek V4.1 Flash Free','mostra o modelo; o esforço automático não ocupa o botão');
  assert.equal(await indicator.getAttribute('data-state'),'on','o estado de conexão está no indicador');
  assert.equal(await page.locator('#status-dot').count(),1,'um só ponto de estado');
  assert.equal(await page.locator('#model-indicator #status-dot.online').count(),1,'o ponto mora dentro do indicador e diz ligado');
- assert.match(await indicator.getAttribute('aria-label'),/^Tutor ligado: DeepSeek V4.1 Flash Free · padrão\./,'o nome acessível diz o estado e a escolha');
+ assert.match(await indicator.getAttribute('aria-label'),/^Tutor ligado: DeepSeek V4.1 Flash Free · automático\./,'o nome acessível diz o estado e a escolha');
  /* Ligado, o logo do modelo fica no lugar do ponto, e o botão não tem borda
     (2026-10-21: a pílula com borda destoava dos outros botões da fileira). O
     provedor `opencode` mostra o monograma do Zen. */
@@ -73,11 +74,11 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.ok(look.logoRight<=look.textLeft+0.5,'o logo vem antes do texto');
  /* Regressão (ajustes pós-41): com Foto do celular na fileira, 1440×900 na coluna padrão
     ainda mostra o nome do modelo; o Conferir cede antes, virando só ícone. */
- const padrao=await page.evaluate(()=>{const r=document.querySelector('#composer-box .composer-actions'),t=document.querySelector('#model-indicator .mi-text'),c=document.querySelector('#check');return {fit:r.dataset.fit||'',textDisplay:getComputedStyle(t).display,text:t.textContent.trim(),checkAria:c.getAttribute('aria-label'),inMenu:c.closest('#attach-pop')?.id||''};});
+ const padrao=await page.evaluate(()=>{const r=document.querySelector('#composer-foot'),t=document.querySelector('#model-indicator .mi-text'),c=document.querySelector('#check');return {fit:r.dataset.fit||'',textDisplay:getComputedStyle(t).display,text:t.textContent.trim(),checkAria:c.getAttribute('aria-label'),inMenu:c.closest('#attach-pop')?.id||''};});
  assert.notEqual(padrao.textDisplay,'none','em 1440×900 o nome do modelo (.mi-text) aparece');
  assert.match(padrao.text,/^DeepSeek V4.1 Flash Free/,'em 1440×900 o .mi-text diz o modelo');
  assert.match(padrao.checkAria,/Conferir/,'o Conferir mantém o nome acessível completo');
- assert.equal(padrao.inMenu,'attach-pop','o Conferir mora no menu Anexar, fora da fileira');
+ assert.equal(padrao.inMenu,'','o Conferir vem fixo na fileira, com nome (Mesa afinada)');
 
  /* ---- a faixa fixa e o rodapé não existem mais ---- */
  for(const gone of ['#pi-settings-panel','#pi-settings-body','#settings-toggle','.side-foot','#foot-status','#compact-tools','#compact-now']){
@@ -116,8 +117,21 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(await page.locator('#model-pop').isVisible(),true,'trocar o esforço não fecha o popover');
  /* ---- trocar modelo reflete no indicador (no OpenCode o esforço reinicia) ---- */
  await pickModel(page,'opencode','big-pickle-vision');
- await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text').textContent.trim()==='Big Pickle com visão · padrão',undefined,{timeout:15000});
- assert.match(await indicator.getAttribute('aria-label'),/Big Pickle com visão · padrão/);
+ await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text').textContent.trim()==='Big Pickle com visão',undefined,{timeout:15000});
+ assert.match(await indicator.getAttribute('aria-label'),/Big Pickle com visão · automático/);
+ /* ---- o modelo das sessões novas mora no rodapé, não na linha (rodada 3) ---- */
+ assert.equal(await page.locator('#model-list .model-row-default-action').count(),0,'a linha tem só a estrela');
+ const useDefault=page.locator('#model-default-use');
+ assert.equal(await page.locator('#model-default-field').isVisible(),true,'a caixa aparece com um modelo em uso');
+ assert.match(await page.locator('#model-default-field').textContent(),/Começar as sessões novas com este modelo/);
+ assert.equal(await useDefault.isChecked(),false);
+ await useDefault.check();
+ await page.waitForFunction(()=>document.querySelector('#model-list .model-row[aria-selected="true"] .model-row-default-badge')?.textContent==='Padrão');
+ const deskFile=path.join(runtime,'desk.json');
+ await pollUntil(()=>{try{return JSON.parse(fs.readFileSync(deskFile,'utf8')).modelDefault?.id;}catch{return null;}},id=>id==='big-pickle-vision',{what:'o padrão chegar ao desk.json'});
+ await reviewShot(page,out,'claro-1440x900-padrao-sessoes-novas.png');
+ await useDefault.uncheck();
+ await page.waitForFunction(()=>!document.querySelector('#model-list .model-row-default-badge'));
 
  /* ---- Esc fecha só o popover e devolve o foco ao indicador ---- */
  await page.keyboard.press('Escape');
@@ -142,7 +156,7 @@ await withArtifacts('model-indicator',async ctx=>{
  /* ---- "Contexto da sessão" mora em Mais opções (sem espaço fixo) ---- */
  await openTutorMore(page);
  const ids=await page.locator('#chat-more-pop > *').evaluateAll(list=>list.map(el=>el.id||el.className));
- assert.deepEqual(ids,['more-context','menu-sep','end-day','export-chat','chat-collapse','chat-mini-menu']);
+ assert.deepEqual(ids,['more-context','menu-sep','chat-full','chat-mini-menu','end-day','export-chat','chat-collapse']);
  await page.locator('#more-context').click();
  await page.waitForSelector('#context-dock:not([hidden])');
  assert.equal(await page.locator('#chat-more-pop').isHidden(),true,'escolher Contexto fecha o menu');
@@ -183,17 +197,18 @@ await withArtifacts('model-indicator',async ctx=>{
   assert.equal(await page.evaluate(()=>{const el=document.querySelector('.chat-head');return el.scrollWidth-el.clientWidth<=1;}),true,`${tag}: nada vaza do cabeçalho`);
   const titleBox=await rect(page,'#session-title');
   assert.ok(titleBox.width>=96,`${tag}: sem o indicador, o título ganha a linha (${titleBox.width}px)`);
-  /* #42: o indicador na fileira — antes do Enviar, na mesma linha, nada vaza,
-     o ponto à vista e o nome do modelo inteiro (ou só o ícone, no último degrau). */
+  /* Campo: o indicador mora embaixo da caixa, à direita do Vai junto e na
+     mesma linha; nada vaza, o ponto à vista e o nome do modelo inteiro (ou só
+     o ícone, no último degrau). */
   const row=await page.evaluate(()=>{
-   const r=document.querySelector('#composer-box .composer-actions'),b=document.querySelector('#model-indicator'),send=document.querySelector('#send');
-   const model=b.querySelector('.mi-model'),dot=b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect(),ib=b.getBoundingClientRect(),sb=send.getBoundingClientRect();
-   return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,cut:model.offsetWidth>0&&model.scrollWidth>model.clientWidth+0.5,shown:getComputedStyle(b.querySelector('.mi-text')).display==='none'?'':model.textContent.trim(),dot:dot.width>0&&dot.height>0,before:ib.right<=sb.left+0.5,sameLine:Math.abs((ib.top+ib.bottom)/2-(sb.top+sb.bottom)/2)<=1,height:ib.height,label:b.getAttribute('aria-label')};
+   const r=document.querySelector('#composer-foot'),b=document.querySelector('#model-indicator'),line=document.querySelector('#context-line'),box=document.querySelector('#composer-box').getBoundingClientRect();
+   const model=b.querySelector('.mi-model'),dot=b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect(),ib=b.getBoundingClientRect(),lb=line.getBoundingClientRect();
+   return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,cut:model.offsetWidth>0&&model.scrollWidth>model.clientWidth+0.5,shown:getComputedStyle(b.querySelector('.mi-text')).display==='none'?'':model.textContent.trim(),dot:dot.width>0&&dot.height>0,before:ib.top>=box.bottom-0.5&&ib.left>=lb.right-0.5&&ib.right<=box.right+0.5,sameLine:Math.abs((ib.top+ib.bottom)/2-(lb.top+lb.bottom)/2)<=1,height:ib.height,label:b.getAttribute('aria-label')};
   });
   assert.ok(LADDER.includes(row.fit),`${tag}: degrau conhecido (${row.fit})`);
   assert.ok(row.overflow<=1,`${tag}: nada vaza da fileira (${row.overflow}px, degrau "${row.fit}")`);
-  assert.equal(row.before,true,`${tag}: o indicador fica à esquerda do Enviar`);
-  assert.equal(row.sameLine,true,`${tag}: indicador e Enviar na mesma linha`);
+  assert.equal(row.before,true,`${tag}: o indicador fica embaixo da caixa, à direita do Vai junto`);
+  assert.equal(row.sameLine,true,`${tag}: indicador e Vai junto na mesma linha`);
   assert.equal(row.dot,true,`${tag}: o logo (ou o ponto) continua à vista`);
   /* Contrato do `fitIndicator`: nos degraus "" e "compact" o nome cabe
      inteiro; em "model" ele pode ganhar reticências, mas nunca abaixo do piso
@@ -220,6 +235,10 @@ await withArtifacts('model-indicator',async ctx=>{
   const popBox=await rect(page,'#model-pop'),indBox=await rect(page,'#model-indicator');
   inside(popBox,viewport.w,viewport.h,`${tag} popover`);
   assert.ok(popBox.bottom<=indBox.top+0.5,`${tag}: o popover abre para cima do indicador`);
+  const typeBox=await rect(page,'#composer-box');
+  /* Em janela baixa (900×650) ele não cabe acima da caixa e nasce acima da fileira dela: cobre o campo, nunca o Enviar. */
+  assert.ok(popBox.bottom<=(await rect(page,'#send')).top+0.5,`${tag}: o popover não cobre o Enviar`);
+  if(viewport.h>=900)assert.ok(popBox.bottom<=typeBox.top+0.5,`${tag}: o popover nasce acima da caixa, sem cobrir o campo nem o Enviar (${popBox.bottom} > ${typeBox.top})`);
   assert.ok(popBox.top>=headBox.bottom-0.5,`${tag}: o popover não sobe por cima do cabeçalho`);
   await reviewShot(page,out,`${tag}-popover.png`);
   await closeModelPop(page);
@@ -236,9 +255,9 @@ await withArtifacts('model-indicator',async ctx=>{
  await layoutStable(page,'#messages');
  const seen=[];
  for(const w of [720,560,420,360,320,280,240,210]){
-  await page.evaluate(px=>{const box=document.querySelector('#composer-box');box.style.width=`${px}px`;box.style.maxWidth='none';},w);
+  await page.evaluate(px=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')]){el.style.width=`${px}px`;el.style.maxWidth='none';}},w);
   await layoutStable(page,'#model-indicator');
-  const step=await page.evaluate(()=>{const r=document.querySelector('#composer-box .composer-actions'),b=document.querySelector('#model-indicator'),m=b.querySelector('.mi-model');return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,dot:b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect().width>0,cut:m.offsetWidth>0&&m.scrollWidth>m.clientWidth+0.5,room:m.clientWidth,floor:Number.parseFloat(getComputedStyle(b).getPropertyValue('--mi-model-floor'))||0,refsLabel:getComputedStyle(document.querySelector('#include-refs span')||document.body).display!=='none'};});
+  const step=await page.evaluate(()=>{const r=document.querySelector('#composer-foot'),b=document.querySelector('#model-indicator'),m=b.querySelector('.mi-model');return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,dot:b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect().width>0,cut:m.offsetWidth>0&&m.scrollWidth>m.clientWidth+0.5,room:m.clientWidth,floor:Number.parseFloat(getComputedStyle(b).getPropertyValue('--mi-model-floor'))||0,refsLabel:getComputedStyle(document.querySelector('#include-refs span')||document.body).display!=='none'};});
   seen.push({w,...step});
   assert.equal(step.dot,true,`caixa ${w}px: o logo (ou o ponto) continua à vista`);
   /* Reticências só no degrau "model" e acima do piso (`modelRoom`): sem a
@@ -252,10 +271,10 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(seen.at(-1).fit,'icon','caixa mínima: o modelo vira só o ícone');
  assert.ok(seen.some(x=>x.fit==='model'),'há um degrau só com o nome do modelo (o esforço cede antes)');
  for(const x of seen.filter(x=>x.fit!==''))assert.equal(x.refsLabel,false,`caixa ${x.w}px: Referências cedeu o rótulo antes do indicador`);
- await page.evaluate(()=>{const box=document.querySelector('#composer-box');box.style.width='240px';});
+ await page.evaluate(()=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')])el.style.width='240px';});
  await layoutStable(page,'#model-indicator');
  await reviewShot(page,out,'caixa-240-estreita.png');
- await page.evaluate(()=>{const box=document.querySelector('#composer-box');box.style.width='';box.style.maxWidth='';});
+ await page.evaluate(()=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')]){el.style.width='';el.style.maxWidth='';}});
  await layoutStable(page,'#model-indicator');
 
  /* ---- 900×650 com a calculadora expandida ---- */
@@ -264,7 +283,12 @@ await withArtifacts('model-indicator',async ctx=>{
  await page.locator('#calc-toggle').click();
  await page.waitForFunction(()=>document.querySelector('#calc-toggle').getAttribute('aria-expanded')==='true');
  await layoutStable(page,'#messages');
- const head2=await rect(page,'.chat-head'),messages2=await rect(page,'#messages'),composer2=await rect(page,'#composer');
+ const [head2,messages2,composer2]=await page.evaluate(()=>{
+  const chat=document.querySelector('#chat'),messages=document.querySelector('#messages');
+  chat.scrollTop=0;messages.scrollTop=0;
+  return [document.querySelector('.chat-head'),messages,document.querySelector('#composer')]
+   .map(el=>el.getBoundingClientRect().toJSON());
+ });
  assert.ok(head2.bottom<=messages2.top+1.5,'com a calculadora aberta, as mensagens seguem sob o cabeçalho');
  inside(composer2,900,650,'composer com a calculadora aberta');
  assert.ok(messages2.height>=60,`as mensagens ainda têm altura com a calculadora aberta (${messages2.height}px)`);
@@ -323,5 +347,4 @@ await withArtifacts('model-indicator-off',async ctx=>{
  await page.keyboard.press('Escape');
  console.log('PASS model-indicator-ui (desligado) — capturas em',out);
 });
-
 

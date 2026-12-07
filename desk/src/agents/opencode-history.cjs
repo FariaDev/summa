@@ -5,7 +5,7 @@
  * A rota real devolve `{data, cursor}`. O assistente traz `content`,
  * o usuário traz `text`. `parts` fica como fallback do contrato antigo. */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {modelFields} = require('./history.cjs');
 
 /**
@@ -90,7 +90,7 @@ function displayPartOf(part) {
 
 /**
  * A sessão na ordem em que as falas nasceram. O servidor devolve pela ordem do
- * id, e as conversas gravadas antes do id crescente (`opencode-ids.cjs`) têm a
+ * id, e as conversas gravadas antes do id crescente (`opencode-ids.mts`) têm a
  * fala do aluno com id aleatório: ela aparecia depois da resposta ao reabrir.
  * Item sem carimbo fica colado no anterior; empate mantém a ordem do servidor.
  * @param {unknown[]} list

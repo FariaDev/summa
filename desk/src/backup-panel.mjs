@@ -41,6 +41,8 @@ export {ensureStyles};
 import {displayCourseName} from './study/free-names.mjs';
 
 const DIALOG_ID = 'mesa-backup-panel';
+const AUTO_FIELDS = ['intervalo', 'parado', 'guardar'];
+const BACKUP_FIELDS = ['auto', ...AUTO_FIELDS, 'dest', 'git', 'gitroot', 'gitremote'];
 
 
 /* ---------- helpers puros (testáveis sem navegador) ---------- */
@@ -164,7 +166,7 @@ export function buildBackupPanelView({status = {}, versions = [], course = {}, c
 
 /* HTML do miolo (só o que o `initBackupPanel` injeta; nada de `<dialog>`
    aqui — o teste confere o markup e o host decide onde ele vive). */
-export function renderBackupPanelView(view) {
+export function renderBackupPanelView(view, defaultExportDestination = view?.destination || '') {
   const v = view || buildBackupPanelView({});
   const git = v.git || {root: '', remote: '', error: '', at: '', ready: false};
   const nav = [
@@ -182,13 +184,13 @@ export function renderBackupPanelView(view) {
         <button type="button" data-bkp-act="pasta">${t('backup.pickFolder')}</button>
       </div>
     </div>
-    <label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-auto" ${v.settings.auto ? 'checked' : ''}> ${t('backup.auto')}</label>
+    <label class="set-check mesa-bkp-toggle"><input type="checkbox" id="mesa-bkp-auto" ${v.settings.auto ? 'checked' : ''}> ${t('backup.auto')}</label>
     <div class="mesa-bkp-row mesa-bkp-auto">
-      <label class="mesa-bkp-check">${t('backup.every', {input: `<input type="number" id="mesa-bkp-intervalo" min="1" max="720" value="${v.settings.intervalHours}" aria-label="${t('backup.everyAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
-      <label class="mesa-bkp-check">${t('backup.idle', {input: `<input type="number" id="mesa-bkp-parado" min="5" max="1440" value="${v.settings.idleMinutes}" aria-label="${t('backup.idleAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
-      <label class="mesa-bkp-check">${t('backup.keep', {input: `<input type="number" id="mesa-bkp-guardar" min="1" max="200" value="${v.settings.keep}" aria-label="${t('backup.keepAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
+      <label class="mesa-bkp-num">${t('backup.every', {input: `<input type="number" id="mesa-bkp-intervalo" min="1" max="720" value="${v.settings.intervalHours}" aria-label="${t('backup.everyAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
+      <label class="mesa-bkp-num">${t('backup.idle', {input: `<input type="number" id="mesa-bkp-parado" min="5" max="1440" value="${v.settings.idleMinutes}" aria-label="${t('backup.idleAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
+      <label class="mesa-bkp-num">${t('backup.keep', {input: `<input type="number" id="mesa-bkp-guardar" min="1" max="200" value="${v.settings.keep}" aria-label="${t('backup.keepAria')}" ${v.settings.auto ? '' : 'disabled'}>`})}</label>
     </div>
-    <label class="mesa-bkp-check" title="${t('backup.git.title')}"><input type="checkbox" id="mesa-bkp-git" ${v.settings.git ? 'checked' : ''}> ${t('backup.git')}</label>
+    <label class="set-check mesa-bkp-toggle" title="${t('backup.git.title')}"><input type="checkbox" id="mesa-bkp-git" ${v.settings.git ? 'checked' : ''}> ${t('backup.git')}</label>
     <div class="mesa-bkp-field" data-bkp-git-fields style="${v.settings.git ? '' : 'display:none'}"><span>${t('backup.gitFolder')}</span>
       <div class="mesa-bkp-row">
         <input id="mesa-bkp-gitroot" type="text" readonly value="${escapeHtml(v.settings.gitRoot)}" placeholder="${t('backup.noFolder')}" aria-label="${t('backup.gitFolder')}">
@@ -238,6 +240,12 @@ export function renderBackupPanelView(view) {
       <strong>${t('backup.share.activeCourse', {name: escapeHtml(v.course.name || t('backup.share.noCourse'))})}</strong>
       ${v.course.hasCourse ? '' : `<span>${t('backup.share.openCourse')}</span>`}
     </div>
+    ${v.course.hasCourse ? `<div class="mesa-bkp-field"><span>${t('backup.share.folder')}</span>
+      <div class="mesa-bkp-row">
+        <input id="mesa-bkp-share-dest" type="text" readonly value="${escapeHtml(defaultExportDestination)}" placeholder="${t('backup.noFolder')}" aria-label="${t('backup.share.folder')}">
+        <button type="button" data-bkp-act="pasta-exportar">${t('backup.pickFolder')}</button>
+      </div>
+    </div>` : ''}
     <label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-conv" ${''}> ${t('backup.share.includeSessions')}</label>
     <div class="mesa-bkp-row">
       <button type="button" data-bkp-act="exportar" ${v.course.hasCourse ? '' : 'disabled'}>${t('backup.share.export')}</button>
@@ -303,9 +311,31 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     </form>`;
   target.appendChild(dialog);
 
-  let state = {section: 'backup', view: buildBackupPanelView({}), planId: '', busy: false, destination: '', gitRoot: '', importPreview: null, importExpanded: false};
+  let state = {section: 'backup', view: buildBackupPanelView({}), planId: '', busy: false, destination: '', importPreview: null, importExpanded: false};
 
   const find = (selector) => dialog.querySelector(selector);
+  const findInput = (field) => /** @type {HTMLInputElement | null} */ (find(`#mesa-bkp-${field}`));
+  const captureDraft = () => BACKUP_FIELDS.flatMap((field) => {
+    const input = findInput(field);
+    if (!input) return [];
+    const checkbox = input.getAttribute('type') === 'checkbox';
+    const saved = checkbox ? input.hasAttribute('checked') : input.getAttribute('value');
+    const value = checkbox ? input.checked : input.value;
+    return value === saved ? [] : [{field, value}];
+  });
+  const syncSettingsControls = () => {
+    const gitFields = find('[data-bkp-git-fields]');
+    if (gitFields) gitFields.style.display = findInput('git')?.checked ? '' : 'none';
+    /* B1 (auditoria rodada 8): desligar o automático desabilita na hora os
+       três ajustes que dependem dele ("a cada", "parada há", "guardar"); o
+       valor salvo não muda, só a edição. */
+    const auto = findInput('auto')?.checked;
+    for (const field of AUTO_FIELDS) {
+      const input = findInput(field);
+      if (auto) input?.removeAttribute('disabled');
+      else input?.setAttribute('disabled', '');
+    }
+  };
   const live = (message, kind = '') => {
     const el = find('[data-bkp-live]');
     if (el) {
@@ -324,20 +354,28 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     if (close) { close.setAttribute('aria-label', t('backup.close')); close.setAttribute('title', t('backup.close')); }
     find('.mesa-bkp-nav')?.setAttribute('aria-label', t('backup.sections'));
   };
-  const paint = () => {
+  const paint = (keepDraft = dialog.open) => {
+    const draft = keepDraft ? captureDraft() : [];
+    const shareInput = findInput('share-dest');
+    const shareChoice = dialog.open && shareInput?.hasAttribute('data-bkp-picked') ? shareInput.value : '';
     paintChrome();
-    const rendered = renderBackupPanelView(state.view);
+    const backupDestinationDraft = draft.find(({field}) => field === 'dest');
+    const rendered = renderBackupPanelView(state.view, backupDestinationDraft?.value ?? state.view.destination);
     const nav = find('.mesa-bkp-nav');
     const content = find('[data-bkp-content]');
     if (nav) nav.innerHTML = rendered.nav;
     if (content) content.innerHTML = rendered.sections;
+    for (const {field, value} of draft) {
+      const input = findInput(field);
+      if (!input) continue;
+      if (typeof value === 'boolean') input.checked = value;
+      else input.value = value;
+    }
+    setExportDestination(shareChoice);
     paintImportPreview();
-    const gitFields = find('[data-bkp-git-fields]');
-    if (gitFields) gitFields.style.display = state.view.settings.git ? '' : 'none';
-    /* E4 (auditoria rodada 3): a aba Compartilhar só tem ações (Exportar e
-       Importar; o "Incluir sessões" vale por exportação e o `backup-config`
-       do main só aceita chaves da aba Backup) — nenhum campo dela passa pelo
-       Salvar, então o botão some nessa aba. Nas outras segue como está. */
+    syncSettingsControls();
+    /* E4 (auditoria rodada 3): a pasta de exportação e "Incluir sessões"
+       valem para a exportação, não para o `backup-config` do main. */
     const save = find('[data-bkp-save]');
     if (save) save.hidden = state.section === 'compartilhar';
   };
@@ -382,16 +420,17 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     confirm.setAttribute('data-bkp-act', 'importar-confirmar');
   }
   const readSettings = () => ({
-    auto: !!find('#mesa-bkp-auto')?.checked,
-    intervalHours: Number(find('#mesa-bkp-intervalo')?.value) || 24,
-    idleMinutes: Number(find('#mesa-bkp-parado')?.value) || 30,
-    keep: Number(find('#mesa-bkp-guardar')?.value) || 10,
-    git: !!find('#mesa-bkp-git')?.checked,
-    gitRoot: state.gitRoot || find('#mesa-bkp-gitroot')?.value || '',
-    gitRemote: find('#mesa-bkp-gitremote')?.value || '',
+    auto: !!findInput('auto')?.checked,
+    intervalHours: Number(findInput('intervalo')?.value) || 24,
+    idleMinutes: Number(findInput('parado')?.value) || 30,
+    keep: Number(findInput('guardar')?.value) || 10,
+    git: !!findInput('git')?.checked,
+    gitRoot: findInput('gitroot')?.value || '',
+    gitRemote: findInput('gitremote')?.value || '',
+    destination: findInput('dest')?.value || '',
   });
 
-  async function refresh() {
+  async function refresh(keepDraft = true) {
     try {
       const [status, versions, course, config] = await Promise.all([
         api.status(),
@@ -407,8 +446,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
         section: state.section,
       });
       state.destination = state.view.destination;
-      state.gitRoot = state.view.settings.gitRoot;
-      paint();
+      paint(keepDraft && dialog.open);
     } catch (error) {
       live(t('backup.msg.readFail', {error: text(error.message)}), 'error');
     }
@@ -429,8 +467,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   async function pickDestination() {
     const folder = await api.escolherPasta();
     if (!folder) return;
-    state.destination = folder;
-    const input = find('#mesa-bkp-dest');
+    const input = findInput('dest');
     if (input) input.value = folder;
     live(t('backup.msg.folderPicked'), 'ok');
   }
@@ -438,8 +475,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   async function pickGitRoot() {
     const folder = await api.escolherPasta();
     if (!folder) return;
-    state.gitRoot = folder;
-    const input = find('#mesa-bkp-gitroot');
+    const input = findInput('gitroot');
     if (input) input.value = folder;
     live(t('backup.msg.gitFolderPicked'), 'ok');
   }
@@ -447,11 +483,11 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   async function saveSettings() {
     live(t('backup.msg.saving'));
     try {
-      const patch = {...readSettings(), destination: state.destination};
+      const patch = readSettings();
       const saved = await api.definirConfig(patch);
-      state.destination = saved.destination || state.destination;
+      state.destination = saved.destination || patch.destination;
       live(t('backup.msg.saved'), 'ok');
-      await refresh();
+      await refresh(false);
     } catch (error) {
       live(t('backup.msg.saveFail', {error: text(error.message)}), 'error');
     }
@@ -476,24 +512,34 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
       state.planId = plan.planId || '';
       const materials = Array.isArray(plan.materials) ? plan.materials : [];
       const remapDefault = materials.some((item) => item.stale || item.currentExists === false);
-      const materialBlock = materials.length
-        ? `<span>${t('backup.preview.materials')}</span>`
-          + materials.map((item) => `<code>${escapeHtml(item.name || item.courseId || item.archiveBase || t('backup.preview.courseFallback'))}: ${escapeHtml(item.from || t('backup.preview.unknownOrigin'))} → ${escapeHtml(item.to || '')}${item.files ? t('backup.preview.files', {count: item.files}) : ''}${item.stale ? t('backup.preview.stale') : item.currentExists === false ? t('backup.preview.currentMissing') : ''}</code>`).join('')
-          + `<label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-remap" ${remapDefault ? 'checked' : ''}> ${t('backup.preview.remap')}</label>`
-          + (Array.isArray(plan.materialsChanges) && plan.materialsChanges.length ? `<span class="mesa-bkp-warn">${t('backup.preview.remapChanges', {files: escapeHtml(plan.materialsChanges.join(', '))})}</span>` : '')
+      /* Prévia enxuta (pedido do Lucas, 2026-12-04): data em vez do id, um
+         resumo numa linha, os materiais pelo nome e os caminhos, o que o
+         remapeamento mexe e a lista de arquivos dentro de "Detalhes". */
+      const fileCount = (count) => t('backup.preview.files', {count}).replace(/^\s*\((.*)\)\s*$/, '$1');
+      const materialList = materials.length
+        ? `<span>${t('backup.preview.materials')}</span><ul class="mesa-bkp-mats">`
+          + materials.map((item) => `<li><b>${escapeHtml(item.name || item.courseId || item.archiveBase || t('backup.preview.courseFallback'))}</b>${item.files ? ` · ${escapeHtml(fileCount(item.files))}` : ''}${item.stale ? t('backup.preview.stale') : item.currentExists === false ? t('backup.preview.currentMissing') : ''}</li>`).join('')
+          + `</ul><label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-remap" ${remapDefault ? 'checked' : ''}> ${t('backup.preview.remap')}</label>`
         : '';
+      const paths = materials.map((item) => `${item.name || item.courseId || item.archiveBase || t('backup.preview.courseFallback')}: ${item.from || t('backup.preview.unknownOrigin')} → ${item.to || ''}`);
+      const replaced = (plan.replaced || []).slice(0, 12).concat((plan.replaced || []).length > 12 ? ['…'] : []);
+      const details = [
+        paths.length ? `<code>${escapeHtml(paths.join('\n'))}</code>` : '',
+        Array.isArray(plan.materialsChanges) && plan.materialsChanges.length ? `<span>${t('backup.preview.remapChanges', {files: escapeHtml(plan.materialsChanges.join(', '))})}</span>` : '',
+        replaced.length ? `<code>${escapeHtml(replaced.join('\n'))}</code>` : '',
+      ].filter(Boolean).join('');
       const box = find('[data-bkp-preview]');
       if (box) {
         box.classList.remove('mesa-bkp-hidden');
+        const size = t('backup.preview.size', {count: plan.entries, size: formatBytes(plan.bytes), created: ''}).replace(/\s*·\s*$/, '');
         box.innerHTML = `
-          <strong>${t('backup.preview.heading', {id: escapeHtml(snapshotId)})}</strong>
-          <span>${t('backup.preview.size', {count: plan.entries, size: formatBytes(plan.bytes), created: plan.snapshotCreated ? formatWhen(plan.snapshotCreated) : ''})}</span>
-          <span>${t('backup.preview.changes', {replaced: plan.replaced?.length || 0, created: plan.created?.length || 0})}${plan.external?.length ? t('backup.preview.external', {count: plan.external.length}) : ''}</span>
+          <strong>${t('backup.preview.heading', {id: escapeHtml(plan.snapshotCreated ? formatWhen(plan.snapshotCreated) : snapshotId)})}</strong>
+          <span>${size} · ${t('backup.preview.changes', {replaced: plan.replaced?.length || 0, created: plan.created?.length || 0})}${plan.external?.length ? t('backup.preview.external', {count: plan.external.length}) : ''}</span>
           ${plan.binariesIncluded === false ? `<span class="mesa-bkp-warn">${t('backup.preview.noBinaries')}</span>` : ''}
           ${Array.isArray(plan.excluded) && plan.excluded.length ? `<span class="mesa-bkp-warn">${t('backup.preview.excluded', {count: plan.excluded.length})}</span>` : ''}
-          ${materialBlock}
+          ${materialList}
           ${plan.configAvailable ? `<label class="mesa-bkp-check"><input type="checkbox" id="mesa-bkp-restore-config"> ${t('backup.preview.restoreConfig')}</label>` : ''}
-          <code>${escapeHtml([...(plan.replaced || []).slice(0, 12)].join('\\n'))}${(plan.replaced || []).length > 12 ? '\\n…' : ''}</code>
+          ${details ? `<details class="mesa-bkp-more"><summary>${t('backup.preview.details')}</summary>${details}</details>` : ''}
           <div class="mesa-bkp-row"><button type="button" data-bkp-act="aplicar" class="mesa-bkp-danger">${t('backup.preview.restoreNow')}</button></div>`;
       }
       live(t('backup.msg.previewReady'), 'ok');
@@ -503,11 +549,18 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   }
 
   async function applyRestore() {
-    if (!state.planId) return;
+    const planId = state.planId;
+    if (!planId) return;
     const remap = !!find('#mesa-bkp-remap')?.checked;
     const ok = confirmar ? await confirmar(t('backup.msg.confirmRestore')) : true;
     if (!ok) {
-      await api.cancelarRestauracao(state.planId).catch(() => {});
+      state.planId = '';
+      const box = find('[data-bkp-preview]');
+      if (box) {
+        box.textContent = '';
+        box.classList.add('mesa-bkp-hidden');
+      }
+      await api.cancelarRestauracao(planId).catch(() => {});
       live(t('backup.msg.restoreCancelled'), '');
       return;
     }
@@ -515,7 +568,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     try {
       const options={materials: remap ? 'remap' : 'auto'};
       if(find('#mesa-bkp-restore-config'))options.restoreConfig=!!find('#mesa-bkp-restore-config').checked;
-      const result = await api.aplicarRestauracao(state.planId, options);
+      const result = await api.aplicarRestauracao(planId, options);
       state.planId = '';
       const remapped = Array.isArray(result.materialsRemapped) && result.materialsRemapped.length ? t('backup.msg.remapped', {count: result.materialsRemapped.length}) : '';
       const warnings=Array.isArray(result.restoreWarnings)?result.restoreWarnings.join(' · '):'';
@@ -543,15 +596,26 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     }
   }
 
+  function setExportDestination(folder) {
+    const input = findInput('share-dest');
+    if (!folder || !input) return;
+    input.value = folder;
+    input.setAttribute('data-bkp-picked', '');
+  }
+
+  async function pickExportDestination() {
+    const folder = await api.escolherPasta();
+    setExportDestination(folder);
+    return folder;
+  }
+
   async function exportCourse() {
-    if (!state.destination) {
-      live(t('backup.msg.pickBeforeExport'), 'error');
-      return;
-    }
-    live(t('backup.msg.exporting'));
+    const includeConversations = !!findInput('conv')?.checked;
     try {
-      const includeConversations = !!find('#mesa-bkp-conv')?.checked;
-      const result = await api.exportar(state.destination, {conversations: includeConversations});
+      const destination = findInput('share-dest')?.value || await pickExportDestination();
+      if (!destination) return;
+      live(t('backup.msg.exporting'));
+      const result = await api.exportar(destination, {conversations: includeConversations});
       live(t('backup.msg.exported', {file: result.file, size: formatBytes(result.bytes)}), 'ok');
     } catch (error) {
       live(t('backup.msg.exportFail', {error: text(error.message)}), 'error');
@@ -627,6 +691,7 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
       case 'fechar': fechar(); break;
       case 'salvar': await saveSettings(); break;
       case 'pasta': await pickDestination(); break;
+      case 'pasta-exportar': await pickExportDestination(); break;
       case 'pasta-git': await pickGitRoot(); break;
       case 'rodar': await runBackup(); break;
       case 'git-push': await pushGit(); break;
@@ -644,22 +709,8 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
   }
 
   const onChange = (event) => {
-    if (event.target?.id === 'mesa-bkp-git') {
-      state.view = {...state.view, settings: {...state.view.settings, git: !!event.target.checked}};
-      paint();
-    }
-    /* B1 (auditoria rodada 8): desligar o automático desabilita na hora os
-       três ajustes que dependem dele ("a cada", "parada há", "guardar"); o
-       valor salvo não muda, só a edição. */
-    if (event.target?.id === 'mesa-bkp-auto') {
-      const on = !!event.target.checked;
-      state.view = {...state.view, settings: {...state.view.settings, auto: on}};
-      for (const id of ['#mesa-bkp-intervalo', '#mesa-bkp-parado', '#mesa-bkp-guardar']) {
-        const input = find(id);
-        if (!input) continue;
-        if (on) input.removeAttribute('disabled');
-        else input.setAttribute('disabled', '');
-      }
+    if (event.target?.id === 'mesa-bkp-auto' || event.target?.id === 'mesa-bkp-git') {
+      syncSettingsControls();
     }
   };
 

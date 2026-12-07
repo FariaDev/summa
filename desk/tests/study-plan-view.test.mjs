@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as plan from '../src/study/study-plan.mjs';
 
-class PlanNode {
-  constructor(tag) { this.tag = tag; this.children = []; this.attrs = {}; }
+class PlanNode extends EventTarget {
+  constructor(tag) { super(); this.tag = tag; this.children = []; this.attrs = {}; }
   setAttribute(key, value) { this.attrs[key] = value; }
   hasAttribute(key) { return Object.hasOwn(this.attrs, key); }
   append(...nodes) { this.children.push(...nodes); }
@@ -29,14 +29,20 @@ let focused;
 const source = fs.readFileSync(new URL('../src/study/study-plan-view.mjs', import.meta.url), 'utf8')
   .replace(/^import .*;\n/gm, '').replace('export function initStudyPlanView', 'function initStudyPlanView');
 function harness(count) {
-  let current = {tasks: Array.from({length: count}, (_, i) => ({id: String(i), text: `Task ${i}`, done: false, pdf: '', page: 0})), notes: ''};
+  let current = {tasks: Array.from({length: count}, (_, i) => ({id: String(i), text: `Task ${i}`, done: false, pdf: '', page: 0})), notes: '', exams: []};
   const root = new PlanNode('div');
+  const menu = new PlanNode('div');
+  let readerRefs = [];
   const context = vm.createContext({document: {createElement: tag => new PlanNode(tag)},
     plan: {...plan, studyPlanSnapshot: () => current, setStudyPlan: next => { current = next; }},
-    pageRefs: () => [], icon: () => '', t: key => key, save() {}, CSS: {escape: id => id},
+    visiblePageRef: () => readerRefs[0] ?? null, icon: () => '', t: key => key, save() {}, CSS: {escape: id => id},
+    $: selector => selector === '#study-plan-menu' ? menu : root,
+    S: {currentCourseId: 'course'}, planShown: () => true, FREE_COURSE_ID: 'free', window: new EventTarget(),
     isoOfDay: () => '2027-05-01', localDayOf: () => 0});
-  vm.runInContext(`${source}\npop = root; renderPop();`, Object.assign(context, {root}));
-  return {root, move: (action, id) => vm.runInContext(`moveOrRemove('${action}', '${id}')`, context)};
+  vm.runInContext(`${source}\ninitStudyPlanView();`, context);
+  return {root, move: (action, id) => vm.runInContext(`moveOrRemove('${action}', '${id}')`, context),
+    setReaderRefs: refs => { readerRefs = refs; }, open: () => menu.dispatchEvent(new Event('desk-menu-open')),
+    editExam: id => context.editExam(id), setCourse: id => { context.S.currentCourseId = id; }};
 }
 const button = (root, id, action) => root.querySelector(`[data-id="${id}"][data-action="${action}"]`);
 for (const [name, count, id, up, down] of [
@@ -50,6 +56,19 @@ for (const [name, count, id, up, down] of [
 test('empty plan has no move controls', () => {
   assert.equal(harness(0).root.querySelector('[data-action="up"]'), null);
 });
+
+test('propriedade: abrir o Plano atualiza a ação de link para o leitor atual (#168)', () => {
+  for (const count of [1, 4]) {
+    const {root, open, setReaderRefs} = harness(count);
+    for (const refs of [[{path: 'A.pdf', page: 1}], [], [{path: 'B.pdf', page: 3}, {path: 'C.pdf', page: 2}], []]) {
+      setReaderRefs(refs);
+      open();
+      for (let i = 0; i < count; i++) {
+        assert.equal(!!button(root, String(i), 'link'), refs.length > 0, `tarefas=${count}, leitores=${refs.length}`);
+      }
+    }
+  }
+});
 for (const [action, opposite] of [['up', 'down'], ['down', 'up']]) {
   test(`moving ${action} to a boundary focuses the enabled opposite control`, () => {
     const {root, move} = harness(3);
@@ -57,3 +76,28 @@ for (const [action, opposite] of [['up', 'down'], ['down', 'up']]) {
     assert.equal(focused, button(root, '1', opposite));
   });
 }
+
+const examField = (root, id) => root.querySelector(`[id="plan-exam-${id}"]`);
+function typeExamDraft(root) {
+  for (const [id, value] of [['name', 'Midterm'], ['date', '2027-01-14']]) {
+    examField(root, id).value = value;
+    examField(root, id).dispatchEvent(new Event('input'));
+  }
+}
+test('reabrir o Plano devolve a prova digitada e não salva', () => {
+  const {root, open, editExam} = harness(0);
+  editExam('');
+  typeExamDraft(root);
+  open();
+  assert.deepEqual([examField(root, 'name')?.value, examField(root, 'date')?.value], ['Midterm', '2027-01-14']);
+  editExam('');
+  assert.equal(examField(root, 'name').value, 'Midterm', 'Add exam again keeps the draft');
+});
+test('o rascunho da prova não passa para outra matéria', () => {
+  const {root, open, editExam, setCourse} = harness(0);
+  editExam('');
+  typeExamDraft(root);
+  setCourse('other');
+  open();
+  assert.equal(examField(root, 'name'), null);
+});

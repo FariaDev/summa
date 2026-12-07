@@ -34,18 +34,19 @@ def kidAt(n: V.ViewNode, i: Nat) -> V.ViewNode:
 
 # ---------- o cabeçalho (#42) ----------
 
-# Título, linha de contexto, chat lateral, chat na tela inteira, modo mini,
-# sessão nova e Mais opções — o indicador de modelo e esforço não mora mais aqui (foi para a
+# Título, linha de contexto, chat lateral, sessão nova e Mais opções (a tela
+# inteira e o modo mini moram no ⋯ desde a rodada 4) — o indicador de modelo e esforço não mora mais aqui (foi para a
 # caixa de mensagem).
 law tutor_cabecalho_controles:
-  {H.headIds() == ["session-title", "context-line", "sidechat-toggle", "chat-full", "chat-mini", "new-session", "chat-more"] : List<&2, String>}
+  {H.headIds() == ["session-title", "context-line", "sidechat-toggle", "new-session", "chat-more"] : List<&2, String>}
 
-law tutor_cabecalho_sete_controles:
-  {List.length(&2, String, H.headIds()) == 7n : Nat}
+law tutor_cabecalho_cinco_controles:
+  {List.length(&2, String, H.headIds()) == 5n : Nat}
 
 # ---------- mais opções ----------
 
-# O menu plano tem quatro botões e um fio: o que abre painel, o separador e
+# O menu plano tem quatro botões de ação e um fio (mais a tela inteira, com
+# lei própria): o que abre painel, o separador e
 # as três ações da sessão.
 law tutor_mais_quatro_acoes:
   for endDay: Bool
@@ -56,10 +57,18 @@ law tutor_mais_ordem:
   {H.moreItems(endDay)
     == [ H.contextItem()
        , H.menuSeparator()
+       , H.fullItem()
        , H.endDayItem(endDay)
        , H.exportItem()
        , H.collapseItem()
        ] : List<&2, V.ViewNode>}
+
+# A tela inteira saiu do topo para o ⋯ (rodada 4) com o mesmo id e marcável.
+law tutor_tela_inteira_id:
+  {V.attrGet(V.attrsOf(H.fullItem()), "id") == Some{"chat-full"} : Maybe<&2, String>}
+
+law tutor_tela_inteira_marcavel:
+  {V.attrGet(V.attrsOf(H.fullItem()), "role") == Some{"menuitemcheckbox"} : Maybe<&2, String>}
 
 law tutor_contexto_gatilho_id:
   {V.attrGet(V.attrsOf(H.contextItem()), "id") == Some{"more-context"} : Maybe<&2, String>}
@@ -272,6 +281,15 @@ law tutor_indicador_texto_so_modelo:
   {V.kidsOf(H.indicator(True{}, "Tutor ligado", "Claude Sonnet 4.5", ""))
     == [V.viewEl("span", [V.attrClass("mi-text")], [
          V.viewEl("span", [V.attrClass("mi-model")], [V.viewText("Sonnet 4.5")]),
+         V.viewEl("span", [V.attrClass("mi-level")], Nil{})
+       ])] : List<&2, V.ViewNode>}
+
+# O esforço "default" não aparece ao lado do modelo (rodada 3 de revisão): o
+# "· padrão" parecia falar do modelo. O rótulo acessível segue com o par.
+law tutor_indicador_texto_esforco_padrao:
+  {V.kidsOf(H.indicator(True{}, "Tutor ligado", "Grok 4 Fast", "default"))
+    == [V.viewEl("span", [V.attrClass("mi-text")], [
+         V.viewEl("span", [V.attrClass("mi-model")], [V.viewText("Grok 4 Fast")]),
          V.viewEl("span", [V.attrClass("mi-level")], Nil{})
        ])] : List<&2, V.ViewNode>}
 

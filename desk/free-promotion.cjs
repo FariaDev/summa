@@ -47,7 +47,7 @@ class FreePromotionError extends Error {
   }
 }
 
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 const nowIso = () => new Date().toISOString();
 
 function journalRoot(runtime) {

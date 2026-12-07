@@ -239,7 +239,7 @@ El.prototype.closest = function closest(selector) {
 
 /* ---------- dados de exemplo (mesma forma dos IPCs) ---------- */
 
-function fakeModel() {
+function fakeModel({destination = '/tmp/backups', pickedFolder = '/tmp/backups-novo'} = {}) {
   const calls = [];
   let saved = null;
   const versions = [
@@ -247,14 +247,14 @@ function fakeModel() {
     {snapshotId: 'snap-20261006T120000000Z-bbbbbb', created: '2026-10-06T15:00:00.000Z', reason: 'auto', bytes: 4096, entries: 13, valid: true, label: ''},
   ];
   const ipc = {
-    status: async () => ({available: true, destination: (saved && saved.destination) || '/tmp/backups', auto: {snapshotId: 'snap-20261006T120000000Z-bbbbbb', attemptedAt: '2026-10-06T15:00:00.000Z', error: ''}, lastError: '', last: {id: 'snap-20261007T120000000Z-aaaaaa', created: '2026-10-07T15:00:00.000Z', bytes: 2048, reason: 'manual'}}),
+    status: async () => ({available: true, destination: saved?.destination || destination, auto: {snapshotId: 'snap-20261006T120000000Z-bbbbbb', attemptedAt: '2026-10-06T15:00:00.000Z', error: ''}, lastError: '', last: {id: 'snap-20261007T120000000Z-aaaaaa', created: '2026-10-07T15:00:00.000Z', bytes: 2048, reason: 'manual'}}),
     listar: async () => {
       calls.push({fn: 'listar'});
       return versions;
     },
     escolherPasta: async () => {
       calls.push({fn: 'escolherPasta'});
-      return '/tmp/backups-novo';
+      return pickedFolder;
     },
     curso: async () => {
       calls.push({fn: 'curso'});
@@ -485,6 +485,54 @@ test('painel: abre por conta própria, mostra o status e navega entre as seçõe
   assert.equal(dialog.open, false);
 });
 
+test('painel: trocar de aba e atualizar mantém os ajustes ainda não salvos', async () => {
+  const document = makeDocument();
+  const {calls, ipc} = fakeModel();
+  const panel = initBackupPanel(document, ipc, {alvo: document.body});
+  await panel.abrir();
+  const dialog = panel.element;
+  const input = (name) => dialog.querySelector(`#mesa-bkp-${name}`);
+  const tab = (name) => click(dialog, `[data-bkp-nav="${name}"]`);
+  const toggle = (name) => {
+    input(name).checked = true;
+    dialog.dispatch('change', {target: input(name)});
+  };
+
+  toggle('auto');
+  input('intervalo').value = '49';
+  tab('restaurar');
+  tab('backup');
+  assert.equal(input('intervalo').value, '49', 'o intervalo editado não volta ao valor salvo');
+
+  input('parado').value = '';
+  input('guardar').value = '12';
+  toggle('git');
+  input('gitremote').value = 'git@example.test:summa/backup.git';
+  click(dialog, '[data-bkp-act="pasta"]');
+  click(dialog, '[data-bkp-act="pasta-git"]');
+  await flush();
+  tab('compartilhar');
+  await panel.atualizar();
+  assert.equal(dialog.querySelector('#mesa-bkp-share-dest')?.value, '/tmp/backups-novo');
+  tab('backup');
+  assert.equal(input('auto').checked, true);
+  assert.equal(input('intervalo').hasAttribute('disabled'), false);
+  assert.equal(input('intervalo').value, '49');
+  assert.equal(input('parado').value, '');
+  assert.equal(input('guardar').value, '12');
+  assert.equal(input('git').checked, true);
+  assert.equal(input('gitremote').value, 'git@example.test:summa/backup.git');
+  assert.equal(input('dest').value, '/tmp/backups-novo');
+  assert.equal(input('gitroot').value, '/tmp/backups-novo');
+  assert.ok(!calls.some((call) => call.fn === 'definirConfig'));
+
+  panel.fechar();
+  await panel.abrir();
+  assert.equal(input('auto').checked, false);
+  assert.equal(input('intervalo').value, '24');
+  assert.equal(input('dest').value, '/tmp/backups');
+});
+
 test('painel: backup, escolher pasta, salvar e exportar batem nos IPCs', async () => {
   const document = makeDocument();
   const {calls, ipc} = fakeModel();
@@ -564,7 +612,8 @@ test('painel: listar versões, conferir e prévia de restauração antes de apli
   assert.match(box.textContent, /1 novo\(s\)/);
   /* Regressão (#43 fase 3): a data da versão saía como "—" porque a lista de
      arquivos novos tinha a mesma chave `created`. */
-  assert.match(box.textContent, /12 arquivos · [^·]+ · 07\/10\/2026/);
+  assert.match(box.textContent, /Prévia de 07\/10\/2026/);
+  assert.match(box.textContent, /12 arquivos · [^·]+ · 2 substituído/);
   assert.match(box.textContent, /PDFs/);
   assert.match(box.textContent, /ficou fora da versão/);
   assert.equal(dialog.querySelector('[data-bkp-act="aplicar"]').textContent, 'Restaurar agora');
@@ -575,6 +624,10 @@ test('painel: listar versões, conferir e prévia de restauração antes de apli
   assert.equal(confirmed, 1);
   assert.ok(calls.some((call) => call.fn === 'cancelarRestauracao' && call.planId === 'plan-123-abcdef'));
   assert.ok(!calls.some((call) => call.fn === 'aplicarRestauracao'));
+  assert.equal(dialog.querySelector('[data-bkp-act="aplicar"]'), null, 'um plano descartado não oferece Restaurar agora');
+  assert.ok(box.classList.contains('mesa-bkp-hidden'));
+  assert.equal(panel.estado.planId, '');
+  assert.match(liveText(dialog), /Restauração cancelada/);
 
   /* Confirmar aplica e anuncia o resultado. */
   confirmAnswer = true;
@@ -705,18 +758,86 @@ test('painel: erro de IPC vira aviso na barra, sem quebrar o diálogo', async ()
   assert.equal(dialog.parentNode, null);
 });
 
-test('painel: exportar sem destino avisa em vez de escrever no lugar errado', async () => {
+test('painel: exportar sem destino escolhe a pasta e exporta sem configurar backup', async () => {
   const document = makeDocument();
-  const {calls, ipc} = fakeModel();
-  ipc.status = async () => ({destination: '', last: null});
+  const {calls, ipc} = fakeModel({destination: '', pickedFolder: '/tmp/export'});
   const panel = initBackupPanel(document, ipc, {alvo: document.body});
-  await panel.abrir('compartilhar');
+  await panel.abrirCompartilhar();
+  const dialog = panel.element;
+  dialog.querySelector('#mesa-bkp-conv').checked = true;
+  dialog.dispatch('click', {target: findAction(dialog, 'exportar')});
+  await flush();
+  assert.deepEqual(calls.slice(-2), [
+    {fn: 'escolherPasta'},
+    {fn: 'exportar', dir: '/tmp/export', opts: {conversations: true}},
+  ]);
+  assert.equal(dialog.querySelector('#mesa-bkp-share-dest').value, '/tmp/export');
+  assert.equal(dialog.querySelector('#mesa-bkp-dest').value, '');
+  assert.ok(!calls.some((call) => call.fn === 'definirConfig'));
+  assert.match(liveText(dialog), /Arquivo pronto/);
+});
+
+test('painel: cancelar a escolha de pasta não exporta nem muda o destino', async () => {
+  const document = makeDocument();
+  const {calls, ipc} = fakeModel({destination: '', pickedFolder: ''});
+  const panel = initBackupPanel(document, ipc, {alvo: document.body});
+  await panel.abrirCompartilhar();
   const dialog = panel.element;
   dialog.dispatch('click', {target: findAction(dialog, 'exportar')});
   await flush();
-  assert.match(liveText(dialog), /Escolha a pasta de backup/);
+  assert.ok(calls.some((call) => call.fn === 'escolherPasta'));
   assert.ok(!calls.some((call) => call.fn === 'exportar'));
+  assert.equal(dialog.querySelector('#mesa-bkp-share-dest').value, '');
+  assert.equal(liveText(dialog), '');
 });
+
+test('painel: pasta escolhida em Compartilhar é independente do backup e dura até fechar', async () => {
+  const document = makeDocument();
+  const {calls, ipc} = fakeModel({pickedFolder: '/tmp/export'});
+  const panel = initBackupPanel(document, ipc, {alvo: document.body});
+  await panel.abrirCompartilhar();
+  const dialog = panel.element;
+  assert.equal(dialog.querySelector('#mesa-bkp-share-dest')?.value, '/tmp/backups');
+  click(dialog, '[data-bkp-act="pasta-exportar"]');
+  await flush();
+  click(dialog, '[data-bkp-nav="backup"]');
+  assert.equal(dialog.querySelector('#mesa-bkp-dest').value, '/tmp/backups');
+  click(dialog, '[data-bkp-nav="compartilhar"]');
+  click(dialog, '[data-bkp-act="exportar"]');
+  await flush();
+  assert.equal(calls.filter((call) => call.fn === 'escolherPasta').length, 1);
+  assert.equal(calls.find((call) => call.fn === 'exportar').dir, '/tmp/export');
+  panel.fechar();
+  await panel.abrirCompartilhar();
+  assert.equal(dialog.querySelector('#mesa-bkp-share-dest').value, '/tmp/backups');
+});
+
+for (const pickedFolder of ['/tmp/export', '/tmp/backups']) {
+  test(`painel: editar e salvar Backup não troca a escolha de exportação (${pickedFolder})`, async () => {
+    const document = makeDocument();
+    const {calls, ipc} = fakeModel({pickedFolder});
+    const panel = initBackupPanel(document, ipc, {alvo: document.body});
+    await panel.abrirCompartilhar();
+    const dialog = panel.element;
+    click(dialog, '[data-bkp-act="pasta-exportar"]');
+    await flush();
+
+    click(dialog, '[data-bkp-nav="backup"]');
+    dialog.querySelector('#mesa-bkp-dest').value = '/tmp/backup-editado';
+    click(dialog, '[data-bkp-nav="compartilhar"]');
+    const destinationBeforeSave = dialog.querySelector('#mesa-bkp-share-dest').value;
+    click(dialog, '[data-bkp-nav="backup"]');
+    click(dialog, '[data-bkp-act="salvar"]');
+    await flush();
+    click(dialog, '[data-bkp-nav="compartilhar"]');
+    click(dialog, '[data-bkp-act="exportar"]');
+    await flush();
+
+    assert.equal(calls.find((call) => call.fn === 'definirConfig').patch.destination, '/tmp/backup-editado');
+    assert.equal(calls.find((call) => call.fn === 'exportar').dir, pickedFolder);
+    assert.equal(destinationBeforeSave, pickedFolder);
+  });
+}
 
 function findAction(dialog, act) {
   const found = dialog.querySelector(`[data-bkp-act="${act}"]`);

@@ -142,6 +142,18 @@ test('parseQuestionHeading lê número, valor e a marca {longa}', () => {
   assert.equal(parseQuestionHeading('Gabarito'), null);
 });
 
+test('simulado: títulos das soluções não abrem caixas de resposta no gabarito', () => {
+  const md = '## Questão 1 (2 pontos)\n\nEnunciado.\n\n## Gabarito\n\n### Questão 1\n\nSolução comentada.';
+  for (const gabarito of [true, false]) {
+    const out = html(md, 'simulado', {gabarito});
+    const [exam, answers] = out.split('<section class="pdf-gabarito"');
+    assert.match(exam, /class="pdf-resposta"/);
+    assert.match(answers, /<h3>Questão 1<\/h3>/);
+    assert.match(answers, /Solução comentada/);
+    assert.doesNotMatch(answers, /class="pdf-(?:q|resposta)"/);
+  }
+});
+
 test('formulário: numeração contínua entre seções e primeira linha fora das colunas', () => {
   const out = html('Em toda a folha, u=1.\n\n## A\n\n1. x\n2. y\n\n## B\n\n1. z\n', 'formulario');
   assert.ok(out.indexOf('<div class="pdf-cols">') > out.indexOf('Em toda a folha'));

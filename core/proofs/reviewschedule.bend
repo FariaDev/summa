@@ -166,6 +166,15 @@ def Laws.sched_history_cap_drops_oldest():
 def Laws.sched_key_source():
   {==}
 
+def Laws.sched_key_preserves_existing_book_exercise():
+  {==}
+
+def Laws.sched_key_does_not_move_separator_between_fields():
+  {==}
+
+def Laws.sched_key_does_not_confuse_escape_with_literal_text():
+  {==}
+
 def Laws.sched_same_id():
   {==}
 

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR" data-accents="tinta:Tinta,graphite:Grafite,terracota:Terracota">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summa · carbon-r3 · B. Margem</title>
+<script src="proto.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="mesa.css">
+<link rel="stylesheet" href="b.css">
+<script src="icons.js"></script>
+<script src="texto.js"></script>
+<script src="pdfs.js"></script>
+<script src="tutor.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="os-frame">Summa<span class="x"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div>
+  <div class="corpo">
+    <nav class="lateral" aria-label="Matérias e abas">
+      <div class="lateral-topo">
+        <span class="os-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <a class="marca" href="index.html" aria-label="Summa"><svg class="integral" viewBox="0 0 610 940" aria-hidden="true"><use href="#i-integral"/></svg><span class="marca-nome">Summa</span></a>
+        <button type="button" class="icon-btn recolher" aria-label="Recolher a lateral" title="Recolher a lateral" data-i18n-attr="aria-label:recolher,title:recolher"><svg class="icon"><use href="#i-sidebar"/></svg></button>
+      </div>
+      <div class="lateral-grupo" role="tablist" aria-label="Matérias" aria-orientation="vertical" data-i18n-attr="aria-label:materias">
+        <button type="button" role="tab" aria-selected="false" class="item" title="Livre"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-livre"/></svg></span><span class="item-nome" data-i18n="livre">Livre</span></button>
+        <button type="button" role="tab" aria-selected="true" class="item" title="Cálculo I"><span class="mono" aria-hidden="true">C<sub>1</sub></span><span class="item-nome">Cálculo I</span></button>
+        <button type="button" role="tab" aria-selected="false" class="item" title="Física I"><span class="mono" aria-hidden="true">F<sub>1</sub></span><span class="item-nome">Física I</span></button>
+        <button type="button" role="tab" aria-selected="false" class="item" title="Álgebra Linear"><span class="mono" aria-hidden="true">ÁL</span><span class="item-nome">Álgebra Linear</span></button>
+        <button type="button" class="item item-add" title="Nova matéria"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span><span class="item-nome" data-i18n="novaMateria">Nova matéria</span></button>
+      </div>
+      <div class="lateral-grupo" aria-label="Abas da mesa">
+        <button type="button" class="item" title="Caderno"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-caderno"/></svg></span><span class="item-nome" data-i18n="caderno">Caderno</span><span class="badge">3</span></button>
+        <button type="button" class="item" title="GeoGebra"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-geogebra"/></svg></span><span class="item-nome">GeoGebra</span></button>
+        <button type="button" class="item" title="Livros"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-livros"/></svg></span><span class="item-nome" data-i18n="livros">Livros</span></button>
+        <button type="button" class="item" title="Plano"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-plano"/></svg></span><span class="item-nome" data-i18n="plano">Plano</span></button>
+      </div>
+      <div class="lateral-pe">
+        <button type="button" class="item" title="Buscar"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-search"/></svg></span><span class="item-nome" data-i18n="buscar">Buscar</span><kbd data-kbd="K"></kbd></button>
+        <button type="button" class="item" title="Ajustes"><span class="mono" aria-hidden="true"><svg class="icon"><use href="#i-settings"/></svg></span><span class="item-nome" data-i18n="ajustes">Ajustes</span></button>
+      </div>
+    </nav>
+    <main class="mesa">
+      <section class="leitor" aria-label="Leitor Enunciado">
+        <header class="leitor-head">
+          <button type="button" class="doc" aria-haspopup="menu"><span class="doc-rotulo" data-i18n="enunciado">Enunciado</span><span class="doc-nome">Apostila.pdf</span><svg class="icon"><use href="#i-down"/></svg></button>
+          <span class="pagina"><label class="sr-only" for="p1">Página</label><input id="p1" value="12" inputmode="numeric"><span>/ 64</span></span>
+          <button type="button" class="icon-btn" aria-label="Buscar no PDF" title="Buscar no PDF" data-i18n-attr="aria-label:buscarPdf,title:buscarPdf"><svg class="icon"><use href="#i-search"/></svg></button>
+          <button type="button" class="icon-btn" aria-label="Opções do leitor" title="Opções do leitor" data-i18n-attr="aria-label:maisLeitor,title:maisLeitor"><svg class="icon"><use href="#i-more"/></svg></button>
+        </header>
+        <div class="stage" data-pdf="apostila" data-index="0"></div>
+      </section>
+      <div class="sep" role="separator" aria-orientation="vertical" aria-label="Largura dos leitores" tabindex="0"></div>
+      <section class="leitor" aria-label="Leitor Formulário e apoio">
+        <header class="leitor-head">
+          <button type="button" class="doc" aria-haspopup="menu"><span class="doc-rotulo" data-i18n="formulario">Formulário &amp; apoio</span><span class="doc-nome">Lista-3.pdf</span><svg class="icon"><use href="#i-down"/></svg></button>
+          <span class="pagina"><label class="sr-only" for="p2">Página</label><input id="p2" value="1" inputmode="numeric"><span>/ 2</span></span>
+          <button type="button" class="icon-btn" aria-label="Buscar no PDF" title="Buscar no PDF" data-i18n-attr="aria-label:buscarPdf,title:buscarPdf"><svg class="icon"><use href="#i-search"/></svg></button>
+          <button type="button" class="icon-btn" aria-label="Opções do leitor" title="Opções do leitor" data-i18n-attr="aria-label:maisLeitor,title:maisLeitor"><svg class="icon"><use href="#i-more"/></svg></button>
+        </header>
+        <div class="stage" data-pdf="lista" data-index="1"></div>
+      </section>
+      <div class="sep" role="separator" aria-orientation="vertical" aria-label="Largura do tutor" tabindex="0"></div>
+      <aside class="tutor" aria-label="Tutor" data-tutor data-calc></aside>
+    </main>
+    <span class="os-caption" aria-hidden="true"><span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span><span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></span></span>
+  </div>
+</div>
+</body>
+</html>

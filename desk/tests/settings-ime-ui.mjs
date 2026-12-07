@@ -30,10 +30,29 @@ try{
  assert.equal(await savedName(),original,'composing Enter does not save the rename');
  assert.equal(await name.inputValue(),`${original} ${composition}`,'the confirmed text remains in the field');
 
+ await name.evaluate(input=>{
+  input.addEventListener('keydown',event=>{
+   if(event.key==='Escape')input.dataset.escapeComposing=String(event.isTrusted&&event.isComposing);
+  },{once:true});
+ });
+ await cdp.send('Input.imeSetComposition',{text:composition,selectionStart:composition.length,selectionEnd:composition.length});
+ await page.keyboard.press('Escape');
+ assert.equal(await name.getAttribute('data-escape-composing'),'true','Chromium delivered a composing Escape');
+ assert.equal(await settings.evaluate(dialog=>dialog.open),true,'composing Escape keeps Settings open');
+ await cdp.send('Input.insertText',{text:composition});
+ const renamed=`${original} ${composition}${composition}`;
+ assert.equal(await name.inputValue(),renamed,'the unsaved rename survives the composing Escape');
+
  await name.press('Enter');
  await settings.waitFor({state:'hidden'});
- assert.equal(await savedName(),`${original} ${composition}`,'ordinary Enter saves the rename');
- console.log('settings-ime-ui: PASS — composing Enter only confirms text; ordinary Enter saves and closes Settings.');
+ assert.equal(await savedName(),renamed,'ordinary Enter saves the rename');
+
+ await page.keyboard.press('ControlOrMeta+,');
+ await name.fill('Discarded');
+ await page.keyboard.press('Escape');
+ await settings.waitFor({state:'hidden'});
+ assert.equal(await savedName(),renamed,'ordinary Escape still cancels Settings');
+ console.log('settings-ime-ui: PASS — composing Enter and Escape only touch the composition; ordinary Enter saves and ordinary Escape cancels Settings.');
 }finally{
  await app.close();
 }

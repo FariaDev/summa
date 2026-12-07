@@ -3,7 +3,7 @@
    Configurações filtra as linhas e a lateral; o interruptor liga/desliga o
    mesmo checkbox de antes e o Salvar grava o mesmo `desk.calculator`; Escape
    fecha as duas. As capturas claro/escuro em 1440×900 saem em
-   `MESA_REVIEW_SHOTS` (a pasta docs/reviews/r2-config-guia no pedido do r2). */
+   `MESA_REVIEW_SHOTS` . */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,6 +37,19 @@ async function saveAndClose(page) {
   await page.waitForSelector('.pdf-panel', {timeout: 15000});
 }
 
+async function assertCourseFolderSearch(page, label) {
+  const search = page.locator('#settings-search');
+  const section = page.locator('#settings-sec-materias');
+  await search.fill(label);
+  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, `a busca acha a coluna "${label}"`);
+  assert.equal(await page.locator('#settings-tab-materias').isVisible(), true);
+  assert.equal(await section.isVisible(), true);
+  assert.equal(await section.locator('.cfg-course-head').getByText(label, {exact: true}).isVisible(), true);
+  assert.equal(await section.locator('.cfg-course:visible').count(), await section.locator('.cfg-course').count());
+  assert.equal(await section.locator('#cfg-add-course').isHidden(), true, 'o botão não casa com o rótulo da coluna');
+  await search.fill('');
+}
+
 await withArtifacts('settings-fullscreen', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('settings-fullscreen');
   const course = seedCourse(runtime, 'A');
@@ -49,7 +62,9 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   /* userData temporário: a persistência normal (o override de runtime dos
      smokes comuns deliberadamente não grava configurações). */
   const entry = writeUserDataEntry(runtime);
-  const env = deskEnv(runtime);
+  /* Produção esconde o Claude Code (#release OpenCode): a busca das
+     Configurações precisa ser exercitada com esse controle oculto. */
+  const env = deskEnv(runtime, {LEARNING_DESK_VISIBLE_ENGINES: 'opencode'});
   delete env.LEARNING_DESK_RUNTIME;
   ctx.app = await electron.launch({args: [entry], cwd: DESK, env});
   const page = await ctx.app.firstWindow();
@@ -101,13 +116,14 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-tab-materias').click();
 
   /* ---- 2. A busca filtra as linhas e a lateral ---- */
-  await page.locator('#settings-search').fill('Nome da mesa');
+  await assertCourseFolderSearch(page, 'Pasta dos PDFs');
+  await page.locator('#settings-search').fill('Título da janela');
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'mesa');
   assert.equal(await page.locator('#settings-tab-materias').isHidden(), true, 'a busca esconde a seção sem resultado (Matérias)');
   assert.equal(await page.locator('#settings-tab-mesa').isVisible(), true, 'a seção com resultado fica na lateral');
-  assert.equal(await page.locator('#cfg-title').isVisible(), true, 'a linha "Nome da mesa" fica à vista');
+  assert.equal(await page.locator('#cfg-title').isVisible(), true, 'a linha "Título da janela" fica à vista');
   assert.equal(await page.locator('#cfg-desk-calculator').isHidden(), true, 'as outras linhas da seção somem');
-  await page.locator('#settings-search').fill('Nome da mesax');
+  await page.locator('#settings-search').fill('Título da janelax');
   assert.equal(await page.locator('#settings-search-empty').isVisible(), true, 'a busca sem resultado mostra o aviso');
   assert.equal(await page.locator('#settings-body > [data-sec]:visible').count(), 0, 'nenhuma seção aparece sem resultado');
   await page.locator('#settings-search').press('Backspace');
@@ -123,17 +139,55 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'materias');
   assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um botão à vista ("Adicionar matéria") é resultado da busca');
   assert.equal(await page.locator('#cfg-add-course').isVisible(), true, 'o botão "Adicionar matéria" fica à vista');
-  await page.locator('#settings-search').fill('Motores do tutor');
+  const courseRows = page.locator('#cfg-courses .cfg-course');
+  const courseCount = await courseRows.count();
+  await page.locator('#cfg-add-course').click();
+  assert.equal(await courseRows.count(), courseCount + 1, 'o botão acrescenta uma linha');
+  const addedCourse = courseRows.last();
+  assert.equal(await addedCourse.isVisible(), true, 'a linha nova fica à vista após adicionar pela busca');
+  assert.equal(await addedCourse.locator('.cfg-name').evaluate((field) => field === document.activeElement), true, 'o foco vai para o nome da matéria nova');
+  await addedCourse.locator('.cfg-remove').click();
+  await page.locator('#settings-search').fill('Programas do tutor');
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'pastas');
-  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um título de grupo ("Motores do tutor") é resultado da busca');
-  assert.equal(await page.locator('#cfg-free-models').isVisible(), true, 'o grupo "Motores do tutor" fica à vista');
+  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um título de grupo ("Programas do tutor") é resultado da busca');
+  assert.equal(await page.locator('#cfg-free-models').isVisible(), true, 'o grupo "Programas do tutor" fica à vista');
   assert.equal(await page.locator('#cfg-vault').isHidden(), true, 'os outros grupos da seção somem');
+  assert.equal(await page.locator('#settings-sec-pastas .set-group').first().isHidden(), true, 'o grupo Caminhos inteiro some mesmo contendo o controle oculto do Claude Code');
+  for (const [term, id, other] of [
+    ['GeoGebra', '#cfg-desk-geogebraTab', '#cfg-desk-booksTab'],
+    ['Livros', '#cfg-desk-booksTab', '#cfg-desk-geogebraTab'],
+    ['Plano', '#cfg-desk-planTab', '#cfg-desk-geogebraTab'],
+  ]) {
+    await page.locator('#settings-search').fill(term);
+    assert.equal(await page.locator('#settings-search-empty').isHidden(), true, `a busca acha o interruptor "${term}" em Abas`);
+    await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'abas');
+    assert.equal(await page.locator(id).isVisible(), true, `o interruptor "${term}" fica à vista`);
+    assert.equal(await page.locator(other).isHidden(), true, `os outros interruptores de Abas somem ao buscar "${term}"`);
+  }
+  await page.locator('#settings-search').fill('');
+  await page.locator('#settings-tab-materias').click();
+  await page.locator('#settings-search').fill('Claude Code');
+  assert.equal(await page.locator('#settings-search-empty').isVisible(), true, 'controle oculto por política (Claude Code) não gera resultado na busca');
+  assert.equal(await page.locator('#settings-tab-pastas').isHidden(), true, 'controle oculto não mantém Pastas e programas na lateral');
+  assert.equal(await page.locator('#settings-body > [data-sec]:visible').count(), 0, 'controle oculto não abre seção vazia');
+  await page.locator('#settings-search').fill('Pasta do vault');
+  await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'pastas');
+  assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'seção inativa continua casando pelos controles visíveis');
+  assert.equal(await page.locator('#cfg-vault').isVisible(), true, 'a linha visível (Pasta do vault) aparece ao buscar de outra seção');
+  assert.equal(await page.locator('#cfg-claude').isHidden(), true, 'a linha do Claude Code segue oculta');
   await page.locator('#settings-search').fill('');
   await page.locator('#settings-tab-mesa').click();
 
   await page.locator('#settings-tab-avisos').click();
+  const density = page.locator('label:has(#density-mode)');
+  const densityChrome = density.locator('.set-select > #density-mode');
+  assert.equal(await densityChrome.count(), 1, 'o seletor começa com a decoração das Configurações');
   await page.selectOption('#ui-language', 'en');
   await page.waitForFunction(() => document.documentElement.lang === 'en');
+  assert.match(await density.textContent(), /Density/, 'o rótulo já foi traduzido');
+  await reviewShot(density, SHOT_DIR, 'densidade-depois-de-trocar-idioma.png');
+  assert.equal(await densityChrome.count(), 1, 'a tradução preserva a decoração do seletor Densidade');
+  await assertCourseFolderSearch(page, 'PDF folder');
   const search = page.locator('#settings-search');
   const visibleTabs = page.locator('#settings-tabs button:visible');
   const focusedTab = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
@@ -159,6 +213,16 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowDown');
   assert.equal(await focusedTab(), 'settings-tab-mesa', 'a seta mantém o foco no único resultado');
+  for (const [term, id, other] of [
+    ['Books', '#cfg-desk-booksTab', '#cfg-desk-planTab'],
+    ['Plan', '#cfg-desk-planTab', '#cfg-desk-booksTab'],
+  ]) {
+    await search.fill(term);
+    assert.equal(await page.locator('#settings-search-empty').isHidden(), true, `em inglês, a busca acha "${term}" em Tabs`);
+    await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'abas');
+    assert.equal(await page.locator(id).isVisible(), true, `em inglês, "${term}" fica à vista`);
+    assert.equal(await page.locator(other).isHidden(), true, `em inglês, os outros interruptores somem ao buscar "${term}"`);
+  }
   await search.fill('');
   await page.locator('#settings-tab-avisos').click();
   await page.selectOption('#ui-language', 'pt-BR');
@@ -185,6 +249,8 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   /* ---- 4. Escape fecha as Configurações ---- */
   await page.keyboard.press('ControlOrMeta+,');
   await page.waitForSelector('#settings-dialog[open]');
+  await page.locator('#cfg-courses .cfg-remove').click();
+  await assertCourseFolderSearch(page, 'Pasta dos PDFs');
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
 

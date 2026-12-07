@@ -18,7 +18,7 @@ import {fileURLToPath} from 'node:url';
 import {_electron as electron} from '@playwright/test';
 import {createRequire} from 'node:module';
 import {testEnv} from './electron-env.mjs';
-import {fakeEngineLauncher} from './helpers.mjs';
+import {fakeEngineLauncher, screenshotDirectory, statusOnline} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
 
 const DESK = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -107,6 +107,77 @@ function makeRuntime() {
   fs.writeFileSync(path.join(runtime, 'desk.json'), JSON.stringify({courseId: 'Synthetic', courseStates: {}, pdfs: [{path: pdf, page: 1}]}));
   return {runtime, pdf};
 }
+
+async function replaceDescriptorAfterResolve(app, descriptor) {
+  await app.evaluate((_electron, {desk, file}) => {
+    const {createRequire} = process.getBuiltinModule('node:module');
+    const path = process.getBuiltinModule('node:path');
+    const mainFs = process.getBuiltinModule('node:fs');
+    const search = createRequire(path.join(desk, 'main.cjs'))('./src/study-data/search.cjs');
+    const resolve = search.resolve;
+    // A segunda resolução do resultado é a do host; a releitura vem depois dela.
+    let resolvedId;
+    search.resolve = function resolveThenReplace(runtime, id, options) {
+      const destination = resolve(runtime, id, options);
+      if (destination.ok && destination.kind === 'sidechat' && destination.sessionPath === file) {
+        if (id === resolvedId) {
+          search.resolve = resolve;
+          mainFs.writeFileSync(file, 'null');
+        } else {
+          resolvedId = id;
+        }
+      }
+      return destination;
+    };
+  }, {desk: DESK, file: descriptor});
+}
+
+test('IPC: busca preserva o chat lateral que fica ilegível durante a abertura', async () => {
+  const {runtime} = makeRuntime();
+  const id = 'sc-123e4567-e89b-42d3-a456-426614174000';
+  const descriptor = path.join(runtime, 'sidechats', id + '.json');
+  const query = 'Equinodermos sintéticos';
+  fs.mkdirSync(path.dirname(descriptor));
+  fs.writeFileSync(descriptor, JSON.stringify({
+    schemaVersion: 1, id, engine: 'pi', courseId: 'Synthetic',
+    mainSession: path.join(runtime, 'synthetic.jsonl'),
+    messages: [{role: 'user', content: [{type: 'text', text: query}]}],
+  }));
+  const app = await electron.launch({args: [path.join(DESK, 'main.cjs')], cwd: DESK, env: testEnv({LEARNING_DESK_RUNTIME: runtime, LEARNING_DESK_OPENCODE: FAKE_OPENCODE})});
+  try {
+    const page = await app.firstWindow();
+    await waitBoot(page);
+    await statusOnline(page);
+    await page.waitForFunction(async () => !(await import('./src/state.mjs')).S.connecting);
+    const before = await page.evaluate(async () => {
+      const {courseId, session} = await window.desk.init();
+      return {courseId, session};
+    });
+    await page.locator('#study-menu .nav-trigger').click();
+    await page.locator('#study-menu #study-search-open').click();
+    await page.locator('#study-search-input').fill(query);
+    await page.locator('#study-search-submit').click();
+    const open = page.locator('.study-search-result[data-hit^="sc:"] .study-search-open-result').first();
+    await open.waitFor();
+    await replaceDescriptorAfterResolve(app, descriptor);
+    await open.click();
+    const status = page.locator('#study-search-status.error');
+    await status.waitFor();
+    assert.match(ptText(await status.textContent()), /Este chat lateral está ilegível; o arquivo foi preservado\./);
+    assert.equal(fs.readFileSync(descriptor, 'utf8'), 'null');
+    assert.equal(await page.locator('#study-search-dialog').isVisible(), true);
+    const after = await page.evaluate(async () => {
+      const {courseId, session} = await window.desk.init();
+      return {courseId, session};
+    });
+    assert.deepEqual(after, before);
+    if (process.env.MESA_REVIEW_SHOTS) {
+      await page.screenshot({path: path.join(screenshotDirectory('busca-lateral-ilegivel'), 'estado.png')});
+    }
+  } finally {
+    await closeApp(app);
+  }
+});
 
 test('IPC: busca acha o PDF autorizado, resolve a página e as notas persistem', async () => {
   const {runtime, pdf} = makeRuntime();

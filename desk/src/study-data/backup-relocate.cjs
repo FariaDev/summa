@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {RestoreError, atomicWrite, isPlainObject, readJson} = require('./backup-files.cjs');
-const {remapSourcePath, sourcePathFlavor} = require('./source-path.cjs');
+const {remapSourcePath, sourcePathFlavor} = require('./source-path.mts');
 
 /* Restauração — plano e realocação: caminhos absolutos do runtime e das
    matérias reescritos para o destino novo, e os que ficaram velhos.

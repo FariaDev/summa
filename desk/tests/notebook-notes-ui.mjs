@@ -4,7 +4,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {
  withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,
- reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
+ reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow,openStudyContext
 } from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -70,8 +70,14 @@ await withArtifacts('notebook-notes',async ctx=>{
  await review.click();
  await page.locator('#review-view').waitFor();
  fs.writeFileSync(path.join(dir,'Manual.md'),`Added without restarting the Mesa. [Guide](${noteLink}).`);
+ fs.writeFileSync(path.join(dir,'Funções.md'),'A function assigns each input exactly one output.');
  await notes.click();
  await noteRows.filter({hasText:'Manual'}).waitFor();
+ for(const query of ['funcoes','funções','funções'.normalize('NFD')]){
+  await search.fill(query);
+  assert.deepEqual(await noteRows.locator('.notebook-note-label').allTextContents(),['Funções'],JSON.stringify(query));
+ }
+ await search.fill('');
  await noteRows.filter({hasText:'Manual'}).click();
  const guide=page.locator(`.notebook-note-markdown a[href="${noteLink}"]`);
  await guide.waitFor();
@@ -103,14 +109,98 @@ await withArtifacts('notebook-notes',async ctx=>{
   }
  }
  await resizeWindow(app,page,1440,900,{content:true});
+ /* Editar no Caderno (2026-12-04): Ctrl+S regrava o arquivo e a leitura
+    mostra o texto novo; uma mudança feita fora depois da leitura é recusada. */
+ const countingFile=path.join(dir,'Counting - common mistakes.md');
+ const original=fs.readFileSync(countingFile,'utf8');
+ /* Rodada 4: clicar no texto edita ali mesmo, sem caixa, com o cursor no trecho clicado. */
+ await page.locator('.notebook-note-markdown').getByText('Ask whether to add or multiply').click();
+ const editor=page.locator('.notebook-note-editor');
+ await editor.waitFor();
+ assert.equal(await editor.evaluate(el=>el===document.activeElement),true,'clicking the text puts the focus in the editor');
+ assert.equal(await editor.inputValue(),original);
+ assert.equal(await editor.evaluate(el=>el.value.slice(el.selectionStart,el.selectionStart+12)),'Ask whether ','the caret lands on the clicked passage');
+ const look=await editor.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,bg:s.backgroundColor,overflow:el.scrollHeight<=el.clientHeight+2};});
+ assert.deepEqual(look,{border:'0px',bg:'rgba(0, 0, 0, 0)',overflow:true},'no box around the text, and it grows instead of scrolling');
+ await reviewShot(page,out,'note-edit-1440x900.png');
+ const dock=await openStudyContext(page);
+ await editor.focus();
+ const cdp=await page.context().newCDPSession(page);
+ const composing='unfinished IME text';
+ await cdp.send('Input.imeSetComposition',{text:composing,selectionStart:composing.length,selectionEnd:composing.length});
+ assert.ok((await editor.inputValue()).includes(composing),'the unfinished text is in the editor');
+ const field=await editor.evaluateHandle(el=>{
+  el.addEventListener('keydown',event=>{
+   el.dataset.lastKeydown=JSON.stringify([event.key,event.isTrusted,event.isComposing]);
+  },{once:true});
+  return el;
+ });
+ await page.keyboard.press('Escape');
+ assert.equal(await field.evaluate(el=>el.dataset.lastKeydown),JSON.stringify(['Escape',true,true]));
+ await page.evaluate(rel=>window.desk.courseNotesRead({courseId:'math',rel}),await field.evaluate(el=>el.dataset.rel));
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original,'composing Escape does not save the note');
+ assert.equal(await editor.isVisible(),true,'composing Escape keeps the note in edit mode');
+ assert.equal(await dock.isVisible(),true,'composing Escape keeps the Context panel open');
+ assert.equal(await editor.evaluate(el=>el===document.activeElement),true,'composing Escape keeps focus in the note editor');
+ await cdp.send('Input.imeSetComposition',{text:'',selectionStart:0,selectionEnd:0});
+ await dock.locator('#context-dock-close').click();
+ await editor.press('Escape');
+ await page.locator('.notebook-note-markdown').waitFor();
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original,'Esc without changes keeps the file');
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await editor.waitFor();
+ await editor.fill(original+'\n\nEdited inside Summa.');
+ await editor.press('ControlOrMeta+s');
+ await page.locator('.notebook-note-markdown').getByText('Edited inside Summa.').waitFor();
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original+'\n\nEdited inside Summa.');
+ assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('notebook-note-edit')),true,'saving returns focus to Edit');
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ const later=new Date(Date.now()+60000);
+ fs.writeFileSync(countingFile,original);
+ fs.utimesSync(countingFile,later,later);
+ await editor.fill('This must not overwrite the outside change.');
+ await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('#toast').getByText(/changed outside Summa/).waitFor({timeout:5000});
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original,'the outside change is kept');
+ page.once('dialog',dialog=>dialog.accept());
+ await editor.press('Escape');
+ await page.locator('.notebook-note-edit').waitFor();
+ await noteRows.filter({hasText:'Strong vs. weak induction'}).click();
+ await noteRows.filter({hasText:'Counting - common mistakes',hasNotText:'-2'}).click();
+ await page.locator('.notebook-note-markdown').getByText('Three shirts').waitFor();
+ const reopenDraft=async discard=>{
+  await page.locator('.review-close').click();
+  await page.locator('#notebook-notes').waitFor({state:'hidden'});
+  const answer=page.waitForEvent('dialog',{timeout:5000}).then(async dialog=>{
+   const message=dialog.message();
+   await (discard ? dialog.accept() : dialog.dismiss());
+   assert.equal(message,'Discard the changes to this note?');
+  });
+  await Promise.all([reviewTab.click(),answer]);
+ };
+ const recovered=original+'\n\nKeep this draft after reopening the Notebook.';
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await editor.fill(recovered);
+ await reopenDraft(false);
+ await editor.waitFor({timeout:5000});
+ assert.equal(await editor.inputValue(),recovered,'Cancel restores the draft to the editor');
+ assert.equal(fs.readFileSync(countingFile,'utf8'),original,'reopening does not save the draft');
+ await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('.notebook-note-markdown').getByText('Keep this draft after reopening the Notebook.').waitFor();
+ assert.equal(fs.readFileSync(countingFile,'utf8'),recovered);
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await editor.fill('Discard this draft.');
+ await reopenDraft(true);
+ await page.locator('.notebook-note-markdown').getByText('Keep this draft after reopening the Notebook.').waitFor();
+ assert.equal(fs.readFileSync(countingFile,'utf8'),recovered,'confirming discard keeps the saved file');
  const actions=page.locator('.notebook-note-actions button');
  const messages=await page.locator('#messages .message').count();
- await actions.nth(1).click();
+ await page.getByRole('button',{name:'Ask tutor',exact:true}).click();
  const draft=await page.locator('#composer-field').evaluate(field=>field.value);
  assert.match(draft,/Counting - common mistakes/);
  assert.match(draft,/Three shirts/);
  assert.equal(await page.locator('#messages .message').count(),messages);
- await actions.nth(2).click();
+ await actions.nth(3).click();
  assert.equal(await page.locator('#review-question').inputValue(),'Counting - common mistakes');
  assert.match(await page.locator('#review-ref').textContent(),/Notas\/Counting - common mistakes.md/);
  await page.locator('#review-save').click();

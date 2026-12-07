@@ -5,7 +5,7 @@
 // depende da toolchain, então ainda pega o escape numa máquina com o `~/.bend`
 // antigo, antes de o `verify` reclamar da versão. Recusa no texto `@unsafe`,
 // def estrangeira (`def nome?(`) e import por string (`import "…"`). Hoje o
-// core/ não tem nenhum dos três (docs/reviews/issue-49-resultado.md).
+// core/ não tem nenhum dos três (#49).
 import {readdirSync, readFileSync} from "node:fs";
 import {join, relative} from "node:path";
 

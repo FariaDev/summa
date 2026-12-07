@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 import {tipoLinha} from '../src/livros/indice-tipos.mjs';
+import {ordemDeLeitura} from '../src/livros/indice-colunas.mjs';
 import {detectarFiguras} from '../src/livros/indice-figuras.mjs';
 import {atribuirPassos} from '../src/livros/indice-passos.mjs';
 import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../src/livros/indice-sumario.mjs';
@@ -27,6 +28,24 @@ test('linhas juntam itens na mesma base, sem cabeçalho, fólio ou nota distante
 test('parágrafo quebra acima de 1,4 corpos e conserva quebras de código',()=>{
  const linhas=[linha('one',100),linha('two',114),linha('three',129),{...linha('a()',160),mono:true},{...linha('  b()',172),mono:true}];
  assert.deepEqual(agruparParagrafos(linhas).map(b=>b.texto),['one two','three','a()\n  b()']);
+});
+
+test('paper: índice e expoente ficam na linha deles, e a linha seguinte continua o parágrafo',()=>{
+ /* x_t e λ_max em letra 7 sob a linha de corpo 10; x² com o 2 acima. Antes
+    cada índice virava uma linha e o parágrafo se partia em passos. */
+ const items=[item('the error',30,400,40,10),item('t',71,397,3,7),item('shrinks while',76,400,60,10),
+  item('λ',30,386,5,10),item('max',35,383,12,7),item('grows as x',50,386,43,10),item('2',93,390,4,7),
+  item('and the next line follows.',30,371,110,10)];
+ const {linhas}=extrairLinhas({items,styles:{}},{height:500,scale:1,convertToViewportPoint:(x,y)=>[x,500-y]});
+ assert.deepEqual(linhas.map(l=>l.texto),['the error t shrinks while','λmax grows as x2','and the next line follows.']);
+ assert.deepEqual(linhas.map(l=>l.corpo),[10,10,10],'a linha leva o corpo do texto, não o do índice');
+ assert.equal(agruparParagrafos(linhas).length,1,'um parágrafo só, um passo só');
+});
+
+test('paper: em duas colunas as linhas intercaladas voltam ao parágrafo da sua coluna',()=>{
+ const em=(texto,x,base)=>({...linha(texto,base),caixa:[x,base-10,140,10]});
+ const linhas=[em('left one',0,100),em('right one',200,101),em('left two',0,112),em('right two',200,113),em('left three',0,124)];
+ assert.deepEqual(agruparParagrafos(linhas).map(b=>b.texto),['left one left two left three','right one right two']);
 });
 
 test('tipo é classificado pela fonte, corpo e largura',()=>{
@@ -152,4 +171,29 @@ test('marcadores de apêndice e de capítulo valem na mesma página',()=>{
   assert.deepEqual([...identificarExercicios([[primeira],[segunda],[resposta]],marcadas)],[[segunda,resposta]]);
   assert.deepEqual([...identificarExercicios([[primeira],[segunda],[cabecalho,resposta]],marcadas)],[[segunda,resposta]]);
  }
+});
+
+test('paper: duas colunas leem a esquerda inteira e depois a direita, com o título largo cortando as faixas',()=>{
+ const b=(id,x,y,w=240)=>({id,caixa:[x,y,w,40]});
+ const blocos=[b('titulo',40,40,520),b('e1',40,120),b('d1',320,120),b('e2',40,200),b('d2',320,200),
+  b('figura',40,300,520),b('e3',40,400),b('d3',320,400)];
+ assert.deepEqual(ordemDeLeitura(blocos).map(x=>x.id),['titulo','e1','e2','d1','d2','figura','e3','d3']);
+ const umaColuna=[b('a',40,40,520),b('b',40,100,520),b('c',40,160,520),b('d',40,220,520)];
+ assert.deepEqual(ordemDeLeitura(umaColuna).map(x=>x.id),['a','b','c','d']);
+});
+
+test('paper: seção numerada no corpo do texto é título; a última linha curta não vira nota',()=>{
+ const caixa=[0,0,90,9];
+ assert.equal(tipoLinha({mono:false,corpo:9.6,caixa,texto:'4.2 Overview'},9.5),'titulo');
+ assert.equal(tipoLinha({mono:false,corpo:9.6,caixa,texto:'Abstract'},9.5),'titulo');
+ assert.equal(tipoLinha({mono:false,corpo:9.5,caixa,texto:'the end of a paragraph.'},9.5),'texto');
+ assert.equal(tipoLinha({mono:false,corpo:7,caixa,texto:'1 footnote'},9.5),'nota');
+});
+
+test('paper: as seções seguem a numeração e ignoram número fora de ordem',()=>{
+ const t=(titulo,pagina,corpo=10)=>({titulo,pagina,corpo});
+ const secoes=proporSecoes([t('Attention Is All You Need',1,17),t('Abstract',1),t('1 Introduction',1),
+  t('2 Background',2),t('7 Dogs',2),t('2.1 Encoder',3),t('3 Model',3),t('II. Wrong',4),t('References',9)]);
+ assert.deepEqual(secoes.map(s=>[s.titulo,s.nivel]),[['Attention Is All You Need',1],['Abstract',1],
+  ['1 Introduction',1],['2 Background',1],['2.1 Encoder',2],['3 Model',1],['References',1]]);
 });

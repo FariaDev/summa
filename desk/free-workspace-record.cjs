@@ -36,7 +36,7 @@ class FreeWorkspaceError extends Error {
 const fail = (code, message, details) => {
   throw new FreeWorkspaceError(code, message, details);
 };
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 const isText = (value, max = MAX_PATH) => typeof value === 'string' && value.length > 0 && value.length <= max;
 const isAbsolute = (value) => isText(value) && path.isAbsolute(value);
 // eslint-disable-next-line no-control-regex -- tirar caracteres de controle é o propósito

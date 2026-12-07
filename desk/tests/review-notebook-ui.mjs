@@ -74,11 +74,11 @@ await withArtifacts('review-notebook',async ctx=>{
    assert.equal((await page.locator('.review-course').textContent()).trim(),'Cálculo I');
    assert.equal((await page.locator('.review-count').textContent()).trim(),'',`${tag}: caderno vazio não repete a contagem da aba`);
    assert.ok(near(m.close.width,28,0.6)&&near(m.close.height,28,0.6),`${tag}: × de 28px (${m.close.width}×${m.close.height})`);
-   assert.equal(await page.locator('.review-close').getAttribute('aria-label'),'Fechar o caderno');
+   assert.equal(await page.locator('.review-close').getAttribute('aria-label'),'Fechar o Caderno');
    assert.equal(m.emptyTitle.font,'22px',`${tag}: título do vazio em 22px`);
    assert.match(m.emptyTitle.family,/^"?STIX Two Text/,`${tag}: título na STIX`);
    assert.equal((await page.locator('.review-empty-title').textContent()).trim(),'Nada guardado ainda');
-    assert.equal((await page.locator('.review-empty').textContent()).trim(),'Quando o tutor der uma boa resposta, toque em Guardar.');
+    assert.equal((await page.locator('.review-empty').textContent()).trim(),'Quando o tutor der uma boa resposta, clique em Guardar para revisar.');
     assert.equal(await page.locator('.review-empty-sample,.review-empty-save').count(),0,`${tag}: sem amostra de botão no vazio (A5)`);
    /* Centrado, sem vão: o bloco ocupa o meio da área, não o topo. */
    const centerX=(m.empty.left+m.empty.right)/2,viewX=(m.view.left+m.view.right)/2;
@@ -102,7 +102,7 @@ await withArtifacts('review-notebook',async ctx=>{
  await page.locator('.review-close').click();
  await openCaderno(page);
  await page.waitForFunction(()=>document.querySelectorAll('.review-row').length===3,{timeout:15000});
- await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='3 para hoje · 3 no caderno');
+ await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='3 para hoje · 3 no Caderno');
 
  for(const [width,height] of [[1440,900],[900,650]]){
   await resize(ctx,page,width,height);
@@ -159,7 +159,7 @@ await withArtifacts('review-notebook',async ctx=>{
  assert.equal(await page.locator('.review-row[aria-current=true]').count(),1,'um item marcado na lista');
  assert.equal(await page.locator('.review-notes').count(),0,'sem tentativa nem dificuldade, as notas somem');
  await page.locator('#review-today .review-grade',{hasText:'Bom'}).click();
- await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='2 para hoje · 3 no caderno');
+ await page.waitForFunction(()=>document.querySelector('.review-count')?.textContent.trim()==='2 para hoje · 3 no Caderno');
  assert.deepEqual(await page.locator('.review-group-title').allTextContents(),['Vence hoje','Próximos']);
  assert.equal((await page.locator('.review-position').textContent()).trim(),'2 de 3');
  assert.equal(await page.locator('.review-kind-chips').count(),0,'Bom não oferece correção do tipo');

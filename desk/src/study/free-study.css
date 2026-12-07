@@ -125,9 +125,10 @@ main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54v
 }
 .pdf-model-card:hover{background:var(--hover)}
 .pdf-model-card[aria-checked="true"]{background:var(--selected);border-color:var(--border-strong);color:var(--fg-strong)}
-.pdf-model-thumb{flex:none;width:24px;height:34px;color:var(--muted)}
+.pdf-model-thumb{flex:none;width:22px;height:31px;color:var(--faint)}
+.pdf-model-card[aria-checked="true"] .pdf-model-thumb{color:var(--muted)}
 .pdf-model-thumb svg{display:block;width:100%;height:100%}
-.pdf-model-sheet{fill:var(--surface);stroke:var(--border-strong);stroke-width:1}
+.pdf-model-sheet{fill:var(--surface);stroke:var(--border);stroke-width:1}
 .pdf-model-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pdf-model-name{font-size:var(--fs-md);font-weight:600;color:var(--fg-strong)}
 .pdf-model-blurb{font-size:var(--fs-xs);line-height:1.3;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
@@ -140,6 +141,8 @@ main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54v
 .pdf-builder-edit .help-lead{margin:0 0 var(--space-5)}
 .pdf-builder-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--space-5)}
 .pdf-builder-pair label{margin-bottom:var(--space-5)}
+.pdf-builder-pair label[hidden]{display:none}
+.pdf-builder-pair:has(> label[hidden]){grid-template-columns:minmax(0,1fr)}
 .pdf-builder-pair :is(input,select){width:100%;min-width:0}
 .pdf-builder-text{flex:1 1 auto;min-height:130px;margin-bottom:var(--space-5)}
 .pdf-builder-text-head{display:flex;justify-content:space-between;gap:var(--space-3)}
@@ -167,3 +170,18 @@ main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54v
 .free-promote-preview p:last-child{margin-bottom:0}
 .free-error{margin:var(--space-2) 0 0;color:var(--danger-text);font-size:var(--fs-sm);line-height:1.4}
 .free-error.free-note{color:var(--muted)}
+
+/* Referências do PDF pelo tutor (tutor-pdf-refs.mjs). */
+.tutor-pdf-refs{display:flex;flex-direction:column;gap:var(--space-2);margin-bottom:var(--space-4)}
+.tutor-pdf-refs-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
+.tutor-pdf-refs-head>span{font-weight:500}
+#tutor-pdf-attach{display:inline-flex;align-items:center;gap:6px}
+#tutor-pdf-attach .icon{width:14px;height:14px}
+.tutor-pdf-refs>.fine{margin:0}
+.tutor-pdf-ref-list{display:flex;flex-direction:column;gap:var(--space-1);margin:0;padding:0;list-style:none}
+.tutor-pdf-ref{display:flex;align-items:center;gap:var(--space-2);min-height:36px;padding:2px 4px 2px 2px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface)}
+.tutor-pdf-ref-thumb{display:grid;place-items:center;flex:none;width:30px;height:30px;overflow:hidden;border-radius:var(--r-sm);background:var(--hover);color:var(--muted)}
+.tutor-pdf-ref-thumb img{width:100%;height:100%;object-fit:cover}
+.tutor-pdf-ref-thumb .icon{width:16px;height:16px}
+.tutor-pdf-ref-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tutor-pdf-ref-remove{flex:none;width:28px;height:28px}

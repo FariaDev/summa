@@ -5,6 +5,7 @@ import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
 import {DESK,deskEnv,newRuntime,seedCourse,tinyPdf,writeConfigJson,withArtifacts,screenshotDirectory,setTheme,freezeMotion,toastWait,launchDesk,statusOnline,resizeWindow,writeUserDataEntry} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
+import testedVersions from '../src/tested-versions.json' with {type: 'json'};
 
 /* Primeira abertura em tela cheia (#64; antes #21 e #24). Sem configuração a
    pessoa cai numa tela de seis passos por cima da Mesa (que fica `inert`):
@@ -55,6 +56,9 @@ async function boot(ctx,s){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.waitForSelector('body[data-first-run="true"]',{timeout:30000});
  await freezeMotion(page);
+ /* Toda captura "1440x900" sai mesmo nesse tamanho: a janela padrão do
+    Electron (1240×984) dava a impressão de a cena mudar de lugar. */
+ await setSize(ctx.app,page,WIDE);
  return {page,errors};
 }
 
@@ -174,6 +178,9 @@ const setupFacts=page=>page.evaluate(()=>{
   scenePdfs:[...document.querySelectorAll('#setup-scene [data-pdf]')].map(el=>el.textContent).filter(Boolean),
   sceneBrand:document.querySelector('#setup-scene .layer.brand')?getComputedStyle(document.querySelector('#setup-scene .layer.brand')).opacity:null,
   sceneApp:document.querySelector('#setup-scene .layer.app')?getComputedStyle(document.querySelector('#setup-scene .layer.app')).opacity:null,
+  /* Onde a cena, a fala e o título ficam: iguais em todo passo. */
+  place:(()=>{const top=sel=>{const el=document.querySelector(sel);return el&&shown(el)?Math.round(el.getBoundingClientRect().top):null;};
+   return {scene:top('#setup-scene'),speech:top('#setup-speech'),title:top(`#setup-card [data-step="${card.dataset.step}"] h1`),sceneH:Math.round(document.querySelector('#setup-scene')?.getBoundingClientRect().height||0)};})(),
   cardInside:cardBox.left>=0&&cardBox.right<=innerWidth+1&&cardBox.bottom<=innerHeight+1,
   hScroll:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
   deskInert:!!document.querySelector('body > main')?.inert||!!document.querySelector('body > header')?.inert,
@@ -289,6 +296,12 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.hScroll,false,'900×650: sem rolagem horizontal');
  await shot(page,'cena-boas-vindas-900x650.png');
  await setSize(ctx.app,page,WIDE);
+ const welcomePlace=(await setupFacts(page)).place;
+ const samePlace=(place,step)=>{
+  assert.equal(place.scene,welcomePlace.scene,`${step}: a cena começa na mesma altura das Boas-vindas`);
+  assert.equal(place.sceneH,welcomePlace.sceneH,`${step}: a cena tem o mesmo tamanho`);
+  assert.ok(Math.abs(place.title-welcomePlace.title)<=2,`${step}: o título fica na mesma altura (${place.title} × ${welcomePlace.title})`);
+ };
  assert.equal(fs.existsSync(s.dataDefault),false,'sugerir a pasta de dados não a cria');
 
  /* O passeio: quatro quadros, cada um acende uma região do desenho; ele
@@ -297,6 +310,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  await clickNext(page);
  f=await setupFacts(page);
  assert.equal(f.step,'tour');
+ samePlace(f.place,'passeio');
  /* Regressão (#64): o cartão sumia a cada troca de passo (o `#setup-card` também tem `data-step`). */
  assert.equal(f.cardShown,true,'quadro 1: o cartão aparece');
  assert.equal(f.backShown,true,'Voltar em todo passo depois do primeiro');
@@ -404,11 +418,12 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  await clickNext(page);
  f=await setupFacts(page);
  assert.equal(f.step,'tutor');
+ samePlace(f.place,'tutor');
  assert.equal(f.sceneRegion,'tutor','a cena destaca o tutor');
  assert.equal(f.sceneTone,'connecting','com motor, o contorno pulsa enquanto liga');
  assert.equal(f.pi,'found');
  assert.equal(f.connect,'Chamar o tutor');
- assert.equal(f.piSettings,'Ajustes do tutor','os Ajustes do tutor continuam à mão');
+ assert.equal(f.piSettings,'Configurações do tutor','os Ajustes do tutor continuam à mão');
  assert.equal(f.next.text,'Pular por agora','o tutor é opcional');
  /* #90: os cartões só com título saíram; a promessa de privacidade vira uma frase. */
  assert.equal(await page.locator('#setup .setup-cards').count(),0,'passo do tutor sem cartões vazios');
@@ -456,10 +471,10 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  await page.waitForSelector('#setup-pi[data-pi="missing"]');
  f=await setupFacts(page);
  assert.equal(f.sceneTone,'no-engine','sem motor, contorno fraco e estável');
- assert.equal(f.tutorStatus,'Nenhum tutor instalado. Instale o OpenCode para conversar.');
+ assert.equal(f.tutorStatus,'Nenhum tutor instalado. Instale o OpenCode para começar.');
  assert.equal(f.codexGrok,null,'sem Pi, nem o aviso de Codex e Grok aparece');
  assert.equal(f.install,'Instalar o OpenCode');
- assert.equal(f.piSettings,'Ajustes do tutor');
+ assert.equal(f.piSettings,'Configurações do tutor');
  assert.equal(f.connect,null,'sem motor, nada de botão que só falharia');
  assert.equal(await page.locator('#setup-tutor-actions #pick-opencode').textContent(),'Escolher manualmente…','sem motor, dá para apontar o OpenCode instalado fora dos caminhos fixos (#102)');
  await shot(page,'sem-motor-claro-1440x900.png');
@@ -487,7 +502,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal((await setupFacts(page)).firstRun,'true','cancelar não cria matéria nem sai da primeira abertura');
 
  /* OpenCode 1.x: a tela mostra a versão incompatível, manda atualizar para a
-    2.2.7 e não conta o motor como pronto. */
+    versão fixada e não conta o motor como pronto. */
  await page.evaluate(async()=>{
   const mod=await import('./src/setup/first-run.mjs');
   await mod.enterFirstRun({needsSetup:true,detectedOpenCode:'',detectedOpenCodeOldVersion:'1.19.5',config:{}},{});
@@ -503,7 +518,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.sceneTone,'no-engine','OpenCode 1.x não conta como motor');
  assert.match(f.tutorStatus,/Sua versão do OpenCode \(1\.19\.5\) é antiga para a Summa/);
  assert.equal(f.connect,null,'1.x não ganha botão de conectar');
- assert.equal(f.install,'Atualizar para a 2.2.7');
+ assert.equal(f.install,`Atualizar para a ${testedVersions.opencode}`);
  assert.equal(await page.locator('#setup-tutor-actions #free-models').count(),0);
 
  /* Com OpenCode: "Chamar o tutor" e os Ajustes; nada de convite aos
@@ -526,7 +541,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.codexGrok,null,'sem Pi no DOM, o aviso de Codex e Grok não aparece');
  assert.match(f.login,/\/fake\/opencode auth login/,'a entrada no provedor mostra o caminho completo do binário');
  assert.equal(await page.locator('#setup-tutor-actions #free-models').count(),0,'sem botão de modelos grátis (#93)');
- assert.equal(f.piSettings,'Ajustes do tutor','com motor achado, os Ajustes ficam ao lado de Chamar o tutor');
+ assert.equal(f.piSettings,'Configurações do tutor','com motor achado, os Ajustes ficam ao lado de Chamar o tutor');
  await shot(page,'open-code-claro-1440x900.png');
 
  /* Motor achado e "Chamar o tutor": o passo diz que está ligado e o botão vira Continuar. */
@@ -561,6 +576,9 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  },undefined,{timeout:10000});
  f=await setupFacts(page);
  assert.equal(f.step,'ready');
+ samePlace(f.place,'pronto');
+ assert.ok(f.place.speech>f.place.scene+f.place.sceneH-1,'Pronto: a fala fica abaixo da cena, como nas Boas-vindas');
+ assert.equal(f.place.speech-f.place.scene,welcomePlace.speech-welcomePlace.scene,'a fala fica à mesma distância da cena');
  const readyGutter=await page.evaluate(()=>{
   const link=document.querySelector('.setup-step[data-step="ready"] .setup-link').getBoundingClientRect();
   const title=document.querySelector('#setup-ready-title').getBoundingClientRect();

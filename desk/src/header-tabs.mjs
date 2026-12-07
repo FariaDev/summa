@@ -112,12 +112,23 @@ function renderCourseMenu(){
  if(!pop)return;
  renderChildren(pop,tabsCore.courseMenuItemsAt(toCoreCourses(courseTabsOnly(tabsCourses)),activeTabId(),String(S.currentCourseId||''),!!S.ggbActive,tabsLocked()),tabsHandlers);
  iconize(pop);
+ labelCourseOptions(pop);
  const current=tabsCourses.find(c=>c?.id===S.currentCourseId);
  const courseName=String(current?.name||current?.id||t('tabs.course'));
  if(label&&label.textContent!==courseName){
   label.textContent=courseName;
   const trigger=label.parentElement;
   if(trigger&&!trigger.querySelector('.icon'))trigger.insertAdjacentHTML('beforeend',icon('chevronDown'));
+ }
+}
+/* Nome longo de matéria corta com reticências dentro do seletor (só um
+   <span> encolhe no flex do botão; a opção sem o check vinha como texto solto)
+   e aparece inteiro na dica; a dica do núcleo (opção travada, #42) prevalece. */
+function labelCourseOptions(pop){
+ for(const item of pop.querySelectorAll('button[data-id]')){
+  const name=item.textContent.trim();
+  if(!item.querySelector('span')){const text=document.createElement('span');text.textContent=name;item.replaceChildren(text);}
+  if(!item.title)item.title=name;
  }
 }
 const TABS_COMPACT_MAX=1100;
@@ -225,9 +236,15 @@ function moveTabFocus(dir){
  selectTab(id);
 }
 /* Abas que valem para ⌘⌥←/→ e ⌘1–9: as matérias e o GeoGebra, as que estão à
-   vista (o Caderno tem o próprio atalho; o "+" e o seletor não são abas). */
+   vista (o Caderno tem o próprio atalho; o "+" e o seletor não são abas). A
+   Livre abre a fileira (Mesa afinada), mas os números contam só a partir das
+   matérias: ⌘1 continua sendo a primeira matéria. */
 function numberedTabs(){
  return [...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].filter(t=>t.getClientRects().length);
+}
+/** @param {number} n 1–9 @returns {HTMLElement|undefined} */
+function digitTab(n){
+ return numberedTabs().filter(t=>t.dataset.id!=='mesa-free')[n-1];
 }
 function cycleToTab(dir){
  const tabs=numberedTabs();
@@ -283,4 +300,4 @@ function initHeaderTabs({openSettings,syncPaletteField,menu}){
  initTitleBar({doc:document,desk:/** @type {any} */ (window).desk,label:()=>t('chrome.appMenu'),languageEvent:LANGUAGE_EVENT});
 }
 
-export {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};
+export {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};

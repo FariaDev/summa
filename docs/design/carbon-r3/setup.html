@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR" data-accents="graphite:Grafite,violet:Violeta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summa · carbon-r3 · Primeira abertura</title>
+<script src="proto.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="mesa.css">
+<link rel="stylesheet" href="a.css">
+<link rel="stylesheet" href="telas.css">
+<script src="icons.js"></script>
+<script src="texto.js"></script>
+<script src="setup.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="os-frame">Summa<span class="x"><svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1 1 9"/></svg></span></div>
+  <header class="topbar">
+    <span class="os-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="su-marca"><svg class="integral" viewBox="0 0 610 940" aria-hidden="true"><use href="#i-integral"/></svg>Summa</span>
+    <span style="flex:1"></span>
+    <button type="button" class="aba" style="align-self:center">Estudar sem matéria</button>
+    <span class="os-caption" aria-hidden="true"><span><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></span><span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10"/></svg></span></span>
+  </header>
+  <div class="setup">
+    <ol class="su-passos" aria-label="Passos"></ol>
+    <section class="su-painel" aria-live="polite">
+      <div id="su-corpo" class="su-corpo"></div>
+      <footer class="su-pe">
+        <button type="button" class="btn btn-secondary" id="su-voltar">Voltar</button>
+        <span style="flex:1"></span>
+        <button type="button" class="link" id="su-pular">Pular a explicação</button>
+        <button type="button" class="btn btn-primary" id="su-proximo">Próximo</button>
+      </footer>
+    </section>
+    <figure class="su-previa" aria-label="A Summa ao lado do Xournal++">
+      <div class="su-tela"><iframe title="A Mesa em miniatura" tabindex="-1"></iframe><div class="su-destaque" id="su-destaque" hidden></div></div>
+      <div class="su-xournal" aria-hidden="true"><b>Xournal++</b><svg viewBox="0 0 120 60"><path d="M8 14c6-5 10 3 16-1s8 2 14 0M8 28c8-4 14 3 22-1M36 28h8M8 42c6-3 12 2 18 0s8 2 14-1"/></svg></div>
+    </figure>
+  </div>
+</div>
+</body>
+</html>

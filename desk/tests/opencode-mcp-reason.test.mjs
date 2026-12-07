@@ -43,6 +43,6 @@ test('sem resposta do servidor também sai legível, e o aviso diz como tentar d
   assert.deepEqual(parseMessage(mcpFailureMessage('sem resposta')), {key: 'opencode.mcp.failed', args: {reason: 'opencode.mcp.reason.noAnswer'}});
   const text = pt.text(mcpFailureMessage('sem resposta'));
   assert.match(text, /não respondeu/);
-  assert.match(text, /Abra a conversa de novo para tentar/);
-  assert.match(english.text(mcpFailureMessage('sem resposta')), /Open the conversation again to retry/);
+  assert.match(text, /Abra a sessão de novo para tentar/);
+  assert.match(english.text(mcpFailureMessage('sem resposta')), /Open the session again to retry/);
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {freezeMotion,launchDesk,newRuntime,reviewShot,screenshotDirectory,seedCourse,statusOnline,tinyPdf,tutorMore,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
-import {pollUntil} from './waits.mjs';
+import {pollUntil,readJsonSnapshot} from './waits.mjs';
 import {isoOfDay,localDayOf} from '../src/study/study-stats-range.mjs';
 
 const today = new Date();
@@ -24,7 +24,11 @@ await withArtifacts('provas-plano', async ctx => {
   question: `Revisão de exemplo ${i + 1}`, ref: {name: 'Exemplo.pdf', path: pdf, page: 1},
  }))}));
  const shots = process.env.MESA_REVIEW_SHOTS ? screenshotDirectory('provas-plano') : '';
- const disk = () => JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8'));
+ const stateFile = path.join(runtime, 'desk.json');
+ const waitForPlan = (accept, what) => pollUntil(() => readJsonSnapshot(stateFile), state => {
+  const plan = state?.courseStates?.calc?.studyPlan;
+  return plan && accept(plan);
+ }, {what});
  const errors = [];
  async function boot() {
   ctx.app = await launchDesk({runtime});
@@ -87,7 +91,7 @@ await withArtifacts('provas-plano', async ctx => {
  await notice().getByRole('button', {name: 'Dispensar'}).click();
  await seen('As 4 últimas respostas vieram sem tentativa sua.');
  await reviewShot(page.locator('#context-dock'), shots, 'contexto-dispensado.png');
- await pollUntil(disk, data => data.courseStates.calc.studyPlan.examDismissedOn === date(0), {what: 'a dispensa de hoje em desk.json'});
+ await waitForPlan(plan => plan.examDismissedOn === date(0), 'a dispensa de hoje em desk.json');
  await ctx.app.close();
 
  page = await boot();
@@ -95,7 +99,7 @@ await withArtifacts('provas-plano', async ctx => {
  await notice().waitFor({state: 'hidden'});
  await page.clock.setFixedTime(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12));
  await page.locator('#context-dock-close').click();
- await page.locator('#chat-full').click();
+ await page.locator('#chat-more').click();await page.locator('#chat-full').click();
  assert.equal(await page.locator('body.chat-full').count(), 1);
  await openContext();
  await seen('P1 de Cálculo em 8 dias · 5 revisões vencidas');
@@ -123,6 +127,14 @@ await withArtifacts('provas-plano', async ctx => {
  await name.press('Tab');
  assert.equal(await day.evaluate(el => el === document.activeElement), true);
  await day.fill('2026-02-30');
+ await day.press('Tab');
+ await page.keyboard.press('Tab');
+ assert.equal(await page.locator(':focus').getAttribute('data-action'), 'exam-cancel');
+ await page.keyboard.press('Tab');
+ await pop().waitFor({state: 'hidden'});
+ await openPlan();
+ assert.equal(await name.count(), 1, 'Reopening the Plan after Tab past Cancel brings back the unsaved exam form');
+ assert.deepEqual([await name.inputValue(), await day.inputValue()], ['Substitutiva', '2026-02-30']);
  await pop().getByRole('button', {name: 'Salvar prova'}).click();
  await pop().getByRole('alert').filter({hasText: 'Data recebida: "2026-02-30". Use YYYY-MM-DD.'}).waitFor();
  await reviewShot(pop(), shots, 'plano-data-invalida.png');
@@ -133,9 +145,9 @@ await withArtifacts('provas-plano', async ctx => {
  await name.fill('Recuperação');
  await reviewShot(pop(), shots, 'plano-editar.png');
  await pop().getByRole('button', {name: 'Salvar prova'}).click();
- await pollUntil(disk, data => data.courseStates.calc.studyPlan.exams.some(row => row.name === 'Recuperação' && row.date === date(2)), {what: 'a prova editada em desk.json'});
+ await waitForPlan(plan => plan.exams.some(row => row.name === 'Recuperação' && row.date === date(2)), 'a prova editada em desk.json');
  await pop().locator('.study-plan-exam').filter({hasText: 'Recuperação'}).getByRole('button', {name: 'Apagar prova'}).click();
- await pollUntil(disk, data => !data.courseStates.calc.studyPlan.exams.some(row => row.name === 'Recuperação'), {what: 'a remoção da prova em desk.json'});
+ await waitForPlan(plan => !plan.exams.some(row => row.name === 'Recuperação'), 'a remoção da prova em desk.json');
  await reviewShot(pop(), shots, 'plano-apos-apagar.png');
  await page.keyboard.press('Escape');
 

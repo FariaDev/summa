@@ -17,14 +17,14 @@
  *
  * Conversas sintéticas no schema do descritor (`conversations.cjs`), 4 mensagens
  * por turno, com matemática, imagem base64 de 24 KiB a cada 25 e `toolResult`
- * de ~18 KiB a cada 50, como no Apêndice A de `docs/design/threads-longas.md`.
+ * de ~18 KiB a cada 50.
  * Nada de sessão real, `desk/.runtime` ou dado do usuário: o descritor é criado
  * num diretório temporário debaixo de `desk/` (ext4, não tmpfs) e apagado.
  *
  *   node scripts/measure-conversation-write.mjs
  *
  * Mediana e máximo de 7 execuções após 1 aquecimento, para N = 100, 1.000 e
- * 5.000. O teto de `conversation-bounds.cjs` pode cortar a entrada; a coluna
+ * 5.000. O teto de `conversation-bounds.mts` pode cortar a entrada; a coluna
  * "gravadas" mostra quantas mensagens sobraram no descritor.
  */
 

@@ -98,7 +98,7 @@
 
   "faq.title": "Questions",
   "faq.cost": "How much does it cost?",
-  "faq.costText": "Nothing. Summa is open source, under the MIT license. OpenCode’s free models work without a card; if you already pay a provider, its account signs in inside the app.",
+  "faq.costText": "Nothing. Summa is open source, under the GPL-3.0 license. OpenCode’s free models work without a card; if you already pay a provider, its account signs in inside the app.",
   "faq.answer": "Does the tutor give me the answer?",
   "faq.answerText": "Not before you try. It points to where the mistake is, cites the page of your material and hands the question back. The right answer only shows up after yours.",
   "faq.xournal": "Do I need Xournal++?",
@@ -169,5 +169,5 @@
   "connect.createKey": "Create a key",
 
   "footer.label": "Links",
-  "footer.license": "MIT license"
+  "footer.license": "GPL-3.0 license"
 }

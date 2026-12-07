@@ -5,6 +5,7 @@ const materialSearch=require('./material-search.cjs');
 const notes=require('./annotations.cjs');
 const stats=require('./statistics.cjs');
 const schedule=require('./review-schedule.cjs');
+const {gradeCounts}=require('./review-grades.cjs');
 const review=require('../../review.cjs');
 const courseNotes=require('./course-notes.cjs');
 const {createNoteTurnCap}=require('./note-turn-cap.cjs');
@@ -16,6 +17,7 @@ const reviewScheduleCore=require('../generated/reviewschedule.core.js').default;
 const {wholeNat}=require('../bend-nat.mjs');
 
 const MAX_LISTED_MATERIALS=200;
+const MAX_PROGRESS_ITEMS=5;
 const sameFree=entry=>entry?.courseId===search.FREE_COURSE_ID?String(entry.freeSessionId||''):'';
 /* A concessão capturada no grant só vale enquanto a sessão for a mesma: um
    token antigo não lista nem grava na matéria que o aluno abriu depois. */
@@ -63,7 +65,7 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
   const course=syncReview();
   return syncBookReviews().find(opts=>schedule.listItems(runtime(),opts).some(item=>item.active&&item.id===id))||course;
  }
- return {
+ const services={
    /* Turno novo do aluno: libera o teto de SUGESTÕES de `salvar_nota` para a
       próxima rodada. O host chama a cada mensagem aceita do aluno; resultado
       de cartão não é turno e não chama. */
@@ -131,16 +133,33 @@ function createStudyServices({runtime,courses,scope,allowed,persist,log=()=>{},n
    return {items,all,summary:{...summary,dueLabel:reviewScheduleCore.dueCount(wholeNat(summary.due))},
     errorPattern:schedule.errorPattern(runtime(),{...opts,courseName})};
   },
+  /* `ver_progresso`: só o que o app conta do Caderno (matéria e livros); o
+     modelo recebe números e as perguntas vencidas mais antigas, nunca um nível. */
+  progressSummary:provided=>{
+   const current=scope();
+   if(provided&&!sameScope(provided,current))throw Error(message('err.progress.sessionChanged'));
+   const board=services.reviewToday();
+   return {due:board.summary.due,active:board.summary.active,inactive:board.summary.inactive,
+    items:board.items.slice(0,MAX_PROGRESS_ITEMS).map(item=>({question:String(item.question).slice(0,160),name:item.ref?.name||'',page:item.ref?.page||0}))};
+  },
   reviewGrade:payload=>schedule.grade(runtime(),{id:payload?.id,result:payload?.result,...reviewScopeFor(payload?.id)}),
   reviewKind:payload=>schedule.amendKind(runtime(),{id:payload?.id,at:payload?.at,kind:payload?.kind,courseId:reviewScopeFor(payload?.id).courseId}),
-  statsSummary:payload=>stats.summary(runtime(),{period:payload?.period,start:payload?.start,end:payload?.end,courseId:payload?.courseId&&courses().some(c=>c.id===payload.courseId)?payload.courseId:''}),
+  statsSummary:payload=>{
+   const courseId=payload?.courseId&&courses().some(c=>c.id===payload.courseId)?payload.courseId:'';
+   const summary=stats.summary(runtime(),{period:payload?.period,start:payload?.start,end:payload?.end,courseId});
+   /* As respostas do Caderno no mesmo período (rodada 3 de revisão): a tela
+      deixa de contar só tempo. Falha de leitura do caderno não derruba o resumo. */
+   const review=safe(()=>gradeCounts(runtime(),{courseId,from:summary.windowStart,to:summary.windowEnd,all:summary.period==='all'}));
+   return {...summary,review:review||null};
+  },
   statsControl:payload=>stats.control(runtime(),{action:payload?.action,courseId:scope().courseId,by:'user'}),
   statsReset:payload=>stats.reset(runtime(),{confirm:payload?.confirm===true}),
   beat:visible=>safe(()=>{const timer=followCourse(visible);if(!timer?.running)return;return stats.recordActivity(runtime(),{id:require('node:crypto').randomUUID(),courseId:timer.courseId,running:true,visible});}),
   lifecycle:kind=>safe(()=>stats.recordLifecycle(runtime(),{id:require('node:crypto').randomUUID(),kind})),
-  /** @param {{id: string, engine: string, model?: string}} prompt */
-  accepted:({id,engine,model})=>safe(()=>stats.recordPrompt(runtime(),{id,engine,model,courseId:scope().courseId,accepted:true})),
+  /** @param {{id: string, engine: string, model?: string, attempt?: number, exercise?: string}} prompt */
+  accepted:({id,engine,model,attempt,exercise})=>safe(()=>stats.recordPrompt(runtime(),{id,engine,model,attempt,exercise,courseId:scope().courseId,accepted:true})),
   usage:payload=>safe(()=>stats.recordUsage(runtime(),{...payload,courseId:scope().courseId})),
  };
+ return services;
 }
 module.exports={createStudyServices};

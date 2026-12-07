@@ -24,7 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {invalidValue} = require('../error-detail.mjs');
 const {TURN_METADATA_SUFFIX} = require('./conversation-turn.cjs');
-const {boundMessages} = require('./conversation-bounds.cjs');
+const {boundMessages} = require('./conversation-bounds.mts');
 const history = require('./history.cjs');
 
 const ATTACHMENTS_DIR = 'attachments';

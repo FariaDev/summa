@@ -71,3 +71,14 @@ html[data-display="fullscreen"]:has(.qr){align-content:start}
 .qr-quadro-legenda{font:var(--qr-text-small)/1.4 var(--mesa-font-mono);color:var(--mesa-muted);overflow-wrap:anywhere}
 .qr-quadro-texto{padding:6px 8px;border-radius:var(--r-md);background:var(--mesa-code-bg);color:var(--mesa-code-fg);font:var(--qr-text-small)/1.5 var(--mesa-font-mono);overflow-wrap:anywhere}
 .qr-quadro-texto p{margin:4px 0 0;color:var(--mesa-fg);font-family:inherit}
+/* Revisão do Lucas (2026-12-04): na aba larga da Livre o roteiro ficava
+   "largado", o código num canto e o desenho solto no meio de uma área grande.
+   Com espaço (o iframe passa de 760px), o roteiro tem largura máxima e fica
+   centrado, e o palco com as chamadas, as variáveis e a nota vira um painel ao
+   lado do código. No chat (estreito) nada muda. */
+@media (min-width:760px){
+ .qr{box-sizing:border-box;max-width:1120px;margin-inline:auto}
+ .qr-grid{flex-wrap:nowrap}
+ .qr-code{flex:0 1 auto}
+ .qr-col{padding:12px 16px;border:1px solid var(--mesa-border);border-radius:var(--r-md);background:var(--mesa-card)}
+}

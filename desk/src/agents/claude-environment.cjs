@@ -49,7 +49,7 @@ const ptCatalog = require('../locales/pt-BR.json');
 
 /* A faixa aceita (#51): uma fonte só, a tabela "testada com esta Mesa" (#45).
    A testada é a referência da série; o mínimo é a mais antiga que os testes
-   de contrato cobrem (docs/reviews/issue-51-resultado.md). */
+   de contrato cobrem (#51). */
 const CLAUDE_RANGE = Object.freeze({minimum: String(TESTED_VERSIONS.claudeMinimum || ''), tested: String(TESTED_VERSIONS.claude || '')});
 
 /* O log, o doctor e os testes leem a recusa em português; a coluna do tutor

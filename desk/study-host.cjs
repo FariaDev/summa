@@ -4,6 +4,20 @@ const free=require('./free-workspaces.cjs');
 const {courseLibrary}=require('./courses.cjs');
 const {message: uiMsg}=require('./src/i18n.mjs');
 
+/** @param {string} file */
+function readSidechatTarget(file){
+ try{
+  /** @type {unknown} */
+  const record=JSON.parse(fs.readFileSync(file,'utf8'));
+  if(record&&typeof record==='object'&&'id' in record&&typeof record.id==='string'&&record.id
+   &&'courseId' in record&&typeof record.courseId==='string'
+   &&'mainSession' in record&&typeof record.mainSession==='string'&&record.mainSession){
+   return {id:record.id,courseId:record.courseId,mainSession:record.mainSession};
+  }
+ }catch{/* o descritor pode ter mudado desde a busca */}
+ throw Error(uiMsg('err.studyhost.sideUnreadable'));
+}
+
 /* ---------- estudo: busca, anotações, revisão e estatísticas (IPC) ----------
    `studyServices` continua sendo criado e ciclado pelo main (fecha/dorme/bate o
    relógio); aqui só o registro dos handlers. O que o main reatribui (`courseId`,
@@ -16,7 +30,11 @@ function registerStudyHost({ipcMain,studyServices,sidechatManager,runtime,freeId
  ipcMain.handle('study-search-open',(_e,payload)=>withHostNav(async()=>{
   const destination=studyServices.resolve(payload?.id);if(!destination.ok)throw Error(destination.error);
   await assertIdle(uiMsg('err.idle.openStudy'));
-  let targetId=destination.courseId||'',freeRecord=null,sideRecord=null;
+  let targetId=destination.courseId||'';
+  /** @type {ReturnType<typeof free.findWorkspace>} */
+  let freeRecord=null;
+  /** @type {ReturnType<typeof readSidechatTarget>|null} */
+  let sideRecord=null;
   if(destination.kind==='free'){
    freeRecord=free.findWorkspace(runtime,destination.sessionId);
    if(!freeRecord)throw Error(uiMsg('err.studyhost.freeGone'));
@@ -26,7 +44,7 @@ function registerStudyHost({ipcMain,studyServices,sidechatManager,runtime,freeId
    if(!freeRecord)throw Error(uiMsg('err.studyhost.freeGone'));
   }
   if(destination.scope==='free'&&destination.path){
-   freeRecord=free.listWorkspaces(runtime).find(record=>record.materials?.some(material=>material.path===destination.path));
+   freeRecord=free.listWorkspaces(runtime).find(record=>record.materials?.some(material=>material.path===destination.path))||null;
    if(!freeRecord)throw Error(uiMsg('err.studyhost.freePdfGone'));
   }
   if(destination.kind==='conversation'){
@@ -36,7 +54,7 @@ function registerStudyHost({ipcMain,studyServices,sidechatManager,runtime,freeId
   }
   if(destination.kind==='note'&&!targetId&&!freeRecord)targetId=destination.scope;
   if(destination.kind==='sidechat'){
-   try{sideRecord=JSON.parse(fs.readFileSync(destination.sessionPath,'utf8'));}catch{throw Error(uiMsg('err.studyhost.sideUnreadable'));}
+   sideRecord=readSidechatTarget(destination.sessionPath);
    targetId=sideRecord.courseId;freeRecord=freeRecordForToken(sideRecord.mainSession);
   }
   if(freeRecord)targetId=freeId;

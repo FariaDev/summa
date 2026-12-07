@@ -12,7 +12,7 @@
    aceita qualquer caminho não vazio dentro do teto — o que importa é o motor
    ser conhecido e o campo existir para a linhagem. */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 const MAX_PATH = 4096;
 const MAX_HANDOFF_BYTES = 10 * 1024 * 1024;

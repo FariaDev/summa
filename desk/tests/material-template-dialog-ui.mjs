@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {launchDesk, enterFree,freeMenuClick} from './helpers.mjs';
+import {launchDesk, enterFree,freeMenuClick,screenshotDirectory} from './helpers.mjs';
 
 const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-mat-diag-ui-'));
 fs.writeFileSync(path.join(runtime, 'config.json'), JSON.stringify({runtimePath: runtime, vaultPath: runtime, courses: []}));
@@ -44,6 +44,23 @@ try {
   });
   assert.equal(await page.evaluate(() => { const pages = document.querySelector('#free-pdf-pages'); return !pages || pages.hidden; }), true, 'erro não desenha páginas');
   assert.equal(await page.locator('#free-pdf-save').isEnabled(), true, 'salvar continua habilitado; o host é o portão final');
+
+  const prices = 'O ingresso custa R$5 no lote promocional e R$10 na bilheteria.';
+  await page.locator('#free-pdf-content').fill(prices + '\n\nAlternativa: R$5 e R$10 ($x$).\n\nO desconto é $2x$%.');
+  const priceLine = page.locator('#free-pdf-preview .pdf-doc p').filter({hasText: 'na bilheteria.'});
+  await priceLine.waitFor({state: 'visible'});
+  const discount = page.locator('#free-pdf-preview .pdf-doc p').filter({hasText: 'O desconto é'});
+  assert.equal(await discount.locator('.katex').count(), 1, 'a fórmula ainda aparece na prévia');
+  if (process.env.MESA_REVIEW_SHOTS) {
+    const shot = path.join(screenshotDirectory('material-precos'), 'precos.png');
+    await page.locator('#free-pdf-preview').screenshot({path: shot});
+    console.log('captura:', shot);
+  }
+  assert.equal(await priceLine.locator('.katex').count(), 0, 'os preços em reais não viram uma fórmula');
+  assert.equal(await priceLine.textContent(), prices);
+  const alternative = page.locator('#free-pdf-preview .pdf-doc p').filter({hasText: 'Alternativa:'});
+  assert.match(await alternative.textContent(), /R\$5 e R\$10/);
+  assert.equal(await alternative.locator('.katex annotation').textContent(), 'x');
 
   /* P1-1/P2-1/P2-3/residual r6 na prévia real: fórmulas em continuação de
      lista (espaço e tab), H1 cru rebaixado com título único e matemática em
@@ -157,6 +174,19 @@ try {
   }
   assert.match(fixedForge.whole, /for="send"/, 'a marca fixa pouparia até o `for` forjado');
   assert.match(fixedForge.whole, /style="position:fixed"/, 'a marca fixa pouparia o `style` forjado');
+
+  await page.locator('#pdf-model-strip [data-model="simulado"]').click();
+  await page.locator('#free-pdf-content').fill('## Questão 1 (2 pontos)\n\nCalcule 2 + 2.\n\n## Gabarito\n\n### Questão 1\n\nSolução comentada: o resultado é 4.');
+  const gabarito = page.locator('#free-pdf-preview .pdf-model[data-model="simulado"] .pdf-gabarito')
+    .filter({hasText: 'Solução comentada: o resultado é 4.'});
+  await gabarito.waitFor({state: 'visible'});
+  if (process.env.MESA_REVIEW_SHOTS) {
+    const shot = path.join(screenshotDirectory('simulado-gabarito'), 'gabarito.png');
+    await gabarito.screenshot({path: shot});
+    console.log('captura:', shot);
+  }
+  assert.equal(await gabarito.locator('.pdf-resposta').count(), 0, 'o gabarito não desenha uma caixa de resposta para o título da solução');
+  assert.equal(await gabarito.getByRole('heading', {name: 'Questão 1'}).count(), 1);
 
   /* Volta ao modelo Livre para a prova de fórmula larga (o modelo anterior não
      muda o diagnóstico, mas o PDF real do formulário mede colunas). */

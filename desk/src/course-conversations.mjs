@@ -4,7 +4,8 @@ import {$,S,toast,toastFailure,connectionState,layoutSnapshot,fillSessions,sessi
 import {setLegacySession,visibleEngines} from './visible-engines-ui.mjs';
 import {resetAttachments,restoreAttachments,showHistory} from './chat/chat.mjs';
 import {setResumeRecord} from './resume.mjs';
-import {t,formatDate} from './ui-text.mjs';
+import {t,text as translate,formatDate} from './ui-text.mjs';
+import {shortModelName} from './model-picker.mjs';
 import {closeTutorPops} from './tutor/tutor-header.mjs';
 import {sessionEngine} from './engine-facts.mjs';
 import {createSessionSwitch,leftBehind} from './session-switch.mjs';
@@ -115,14 +116,29 @@ function conversationWhen(value){
    linhagem ("continua de Pi"). O título da sessão fica limpo. */
 const ENGINE_LABEL_KEYS={claude:'engine.claudeExperimental',opencode:'engine.opencode',pi:'engine.legacyPi'};
 function conversationEngineLabel(engine){return Object.hasOwn(ENGINE_LABEL_KEYS,engine)?t(ENGINE_LABEL_KEYS[engine]):'';}
+/* O modelo da sessão pelo nome curto do catálogo ("GPT-5 mini"); fora do
+   catálogo, o id depois do provedor. "default" e vazio não dizem nada. */
+function conversationModel(model){
+ const raw=String(model||'');if(!raw||raw==='default')return '';
+ const cut=raw.indexOf('/'),provider=cut>0?raw.slice(0,cut):'',id=cut>0?raw.slice(cut+1):raw;
+ const catalog=/** @type {Array<{id:string,provider:string,name?:string}>} */ (S.modelCatalog||[]);
+ const hit=catalog.find(m=>m.id===id&&(!provider||m.provider===provider));
+ return hit?shortModelName(translate(String(hit.name||hit.id))):id;
+}
 function fallbackConversations(){
- return S.sessions.map(session=>({id:session.path,title:session.label,preview:session.preview,at:session.started,engine:session.engine,origin:session.origin}));
+ return S.sessions.map((/** @type {any} */ session)=>({id:session.path,title:session.label,preview:session.preview,at:session.started,engine:session.engine,origin:session.origin,model:session.model}));
 }
 async function renderConversations(){
  const list=$('#conv-list');if(!list)return;
- let items=null;
- try{if(typeof window.desk.conversations==='function')items=await window.desk.conversations();}catch{}
- if(!Array.isArray(items)||!items.length)items=fallbackConversations();
+ /** @type {unknown} */
+ let response;
+ for(;;){
+  const courseId=S.currentCourseId,sessions=S.sessions;
+  response=null;
+  try{if(typeof window.desk.conversations==='function')response=await window.desk.conversations();}catch{}
+  if(courseId===S.currentCourseId&&sessions===S.sessions)break;
+ }
+ const items=Array.isArray(response)&&response.length?response:fallbackConversations();
  list.replaceChildren();
  if(!items.length){const empty=document.createElement('p');empty.className='conv-empty';empty.textContent=t('session.empty');list.append(empty);return;}
  for(const item of items){
@@ -133,22 +149,34 @@ async function renderConversations(){
   const button=document.createElement('button');
   button.type='button';button.className='conv-row'+(entry.id===S.currentSession?' current':'');
   button.dataset.id=entry.id;
-  const head=document.createElement('span');head.className='conv-title';head.textContent=entry.title;
+  /* Título e "atual" na primeira linha, data à direita, prévia embaixo
+     (painel de busca, session-switcher.mjs). `data-text` guarda o texto para o
+     destaque da busca. */
+  const line=document.createElement('span');line.className='conv-line';
+  const head=document.createElement('span');head.className='conv-title';head.textContent=entry.title;head.dataset.text=entry.title;
+  line.append(head);
+  if(entry.id===S.currentSession){const tag=document.createElement('span');tag.className='conv-tag';tag.textContent=t('header.sessionsCurrent');line.append(tag);}
   /* Data e motor (o motor só quando não é o padrão): título renomeado na
      biblioteca não leva mais a data no rótulo. Sem assunto o nome já traz a
      data e a hora ("Sessão de 10/10, 13:27"): a meta não a repete. */
   const from=entry.origin?conversationEngineLabel(entry.origin.engine):'';
   const lineage=from?t('session.continuesFrom',{engine:from}):'';
-  const meta=document.createElement('span');meta.className='conv-meta';meta.textContent=[entry.named?conversationWhen(entry.at):'',conversationEngineLabel(entry.engine),lineage].filter(Boolean).join(' · ');meta.hidden=!meta.textContent;
-  button.append(head,meta);
+  /* O motor só aparece quando não é o OpenCode, o de hoje (sessão de outro
+     motor): "OpenCode" em toda linha era ruído. */
+  const engine=entry.engine==='opencode'?'':conversationEngineLabel(entry.engine);
+  const meta=document.createElement('span');meta.className='conv-meta';meta.textContent=[entry.named?conversationWhen(entry.at):'',conversationModel(item.model),engine,lineage].filter(Boolean).join(' · ');meta.hidden=!meta.textContent;
+  button.append(line,meta);
+  let previewText='';
   /* A prévia só entra quando acrescenta algo: o título que o host monta já é o
      começo dela (a mesma frase cortada em 40 e em 48 caracteres), e repeti-lo
      em outra linha é ruído (#23). */
   const lead=entry.title.replace(/…$/,'').trim();
   if(!entry.preview||!lead||!entry.preview.startsWith(lead)){
-   const preview=document.createElement('span');preview.className='conv-preview';preview.textContent=entry.preview||t('session.noPreview');
+   previewText=entry.preview||t('session.noPreview');
+   const preview=document.createElement('span');preview.className='conv-preview';preview.textContent=previewText;preview.dataset.text=previewText;
    button.append(preview);
   }
+  button.dataset.search=[entry.title,previewText,meta.textContent].join(' ');
   button.addEventListener('click',async()=>{closeTutorPops({restoreFocus:true});await openConversation(entry.id);});
   list.append(button);
  }

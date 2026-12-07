@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {withArtifacts,newSession,statusOnline,sendEnabled} from './helpers.mjs';
+import path from 'node:path';
+import {withArtifacts,newSession,statusOnline,sendEnabled,screenshotDirectory} from './helpers.mjs';
 import {openLazyDesk} from './chat-history-lazy-seed.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -20,7 +21,11 @@ const findState = (page) => page.evaluate(() => ({
 }));
 
 await withArtifacts('chat-search', async (ctx) => {
-  const {app, page, errors, runtime} = await openLazyDesk(150, {tag: 'busca', pdfSeed: 'Limites.pdf', env: {FAKE_OPENCODE_REPLY: 'A resposta ao vivo cita ornitorrinco.'}});
+  const {app, page, errors, runtime} = await openLazyDesk(150, {tag: 'busca', pdfSeed: 'Limites.pdf', env: {FAKE_OPENCODE_REPLY: [
+    'A resposta ao vivo cita ornitorrinco.\nO próximo passo é comparar os resultados.',
+    'Primeiro integral.\\\nO próximo, depois integral. O próximo.',
+    'Outro trecho: peixe<br>do lago, depois peixe do lago.',
+  ].join('\n\n')}});
   ctx.app = app;
   ctx.runtime = runtime;
   assert.deepEqual(errors, []);
@@ -79,6 +84,31 @@ await withArtifacts('chat-search', async (ctx) => {
   await page.keyboard.press('Enter');
   await pollUntil(() => page.locator('#chat-find .chat-find-count').textContent(), (text) => text === `1 de ${total}`, {what: 'a primeira ocorrência (volta circular)'});
 
+  const input = page.locator('#chat-find-input');
+  const count = page.locator('#chat-find .chat-find-count');
+  const hasHighlight = () => page.evaluate(() => CSS.highlights.has('mesa-chat-find'));
+  const composition = 'definição';
+  await input.fill('');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', {text: composition, selectionStart: composition.length, selectionEnd: composition.length});
+  await pollUntil(() => count.textContent(), (text) => text === '0 de 150', {what: 'a prévia sem ocorrência selecionada'});
+  for (const key of ['Enter', 'ArrowDown', 'ArrowUp']) {
+    await input.evaluate((el) => el.addEventListener('keydown', (event) => {
+      el.dataset.lastKeydown = JSON.stringify([event.key, event.isTrusted, event.isComposing, event.defaultPrevented]);
+    }, {once: true}));
+    await page.keyboard.press(key);
+    assert.equal(await input.getAttribute('data-last-keydown'), JSON.stringify([key, true, true, false]), `${key} em composição não é cancelado`);
+    assert.equal(await count.textContent(), '0 de 150', `${key} em composição não navega`);
+    assert.equal(await hasHighlight(), false, `${key} em composição não destaca`);
+  }
+  await cdp.send('Input.insertText', {text: composition});
+  assert.equal(await input.inputValue(), composition);
+  for (const [key, position] of [['Enter', 1], ['ArrowDown', 2], ['ArrowUp', 1]]) {
+    await page.keyboard.press(key);
+    assert.equal(await count.textContent(), `${position} de 150`, `${key} fora da composição navega`);
+    assert.equal(await hasHighlight(), true, `${key} fora da composição destaca`);
+  }
+
   /* Esc fecha e devolve o foco ao composer. */
   await page.keyboard.press('Escape');
   await page.locator('#chat-find').waitFor({state: 'hidden', timeout: 5000});
@@ -95,6 +125,34 @@ await withArtifacts('chat-search', async (ctx) => {
   await page.locator('#prompt').focus();
   await page.keyboard.press('ControlOrMeta+f');
   await page.locator('#chat-find').waitFor({state: 'visible', timeout: 5000});
+  await input.fill('ornitorrinco. O próximo');
+  await input.press('Enter');
+  assert.equal(await count.textContent(), '1 de 1', 'a busca encontra a frase que cruza a quebra de linha');
+  const acrossBreak = await page.evaluate(() => {
+    const [range] = CSS.highlights.get('mesa-chat-find') || [];
+    return range?.toString() || '';
+  });
+  if (process.env.MESA_REVIEW_SHOTS) {
+    const shot = path.join(screenshotDirectory('chat-search-line-break'), 'busca.png');
+    await page.locator('#chat').screenshot({path: shot});
+    console.log('captura:', shot);
+  }
+  assert.match(acrossBreak, /^ornitorrinco\.\s*O próximo$/, 'o destaque mostra a frase em ambas as linhas');
+  for (const phrase of ['integral. O próximo', 'peixe do lago']) {
+    await input.fill(phrase);
+    await input.press('Enter');
+    assert.equal(await count.textContent(), '1 de 1', phrase);
+    const highlight = await page.evaluate(() => {
+      const [range] = CSS.highlights.get('mesa-chat-find') || [];
+      return range ? {text: range.toString(), inline: range.startContainer === range.endContainer} : null;
+    });
+    if (process.env.MESA_REVIEW_SHOTS && phrase.startsWith('integral')) {
+      const shot = path.join(screenshotDirectory('chat-search-hard-break'), 'busca.png');
+      await page.locator('#chat').screenshot({path: shot});
+      console.log('captura:', shot);
+    }
+    assert.deepEqual(highlight, {text: phrase, inline: true}, 'só a ocorrência em linha é destacada');
+  }
   await page.locator('#chat-find-input').fill('mariposa');
   await page.keyboard.press('Enter');
   await pollUntil(() => page.locator('#chat-find .chat-find-count').textContent(), (text) => text === '1 de 1', {what: 'a fala ao vivo do aluno'});

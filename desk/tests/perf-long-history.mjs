@@ -1,6 +1,5 @@
 // Sonda da #118 (só mede, não implementa nada): 5.000 mensagens sintéticas
-// (texto, Markdown e KaTeX, como `docs/design/threads-longas.md`) abertas na
-// janela real com o fake OpenCode. Mede, por repetição: abertura boot→conversa
+// (texto, Markdown e KaTeX) abertas na janela real com o fake OpenCode. Mede, por repetição: abertura boot→conversa
 // estável, `historyTurns`, `showHistory` (parede), `markup` (marked+KaTeX+
 // highlight+sanitize), DOMPurify sozinho no HTML final, DOM+aplicação
 // (parede − markup) e rolagem até o topo. Roda direto:

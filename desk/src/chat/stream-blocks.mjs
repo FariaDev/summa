@@ -29,12 +29,16 @@ const BLOCK_MATH_OPENER=String.raw`${DISPLAY_DOLLAR}|\\\[|\\\(`;
  * 5, D3): cerca (fechada ou ainda aberta no stream) e crase inline fechada.
  * Uma única noção de "fora de código" compartilhada por `mathSpans`,
  * `openMathRange` e o que mais detectar matemática. */
-const INLINE_CODE=/(`+)(.+?)\1(?!`)/gs;
+const INLINE_CODE=/(?:(?<!`)(?<!(?<!\\)\\(?:\\\\)*)|(?<=(?<!\\)\\(?:\\\\)*`))(`+)(?!`)(?:(?!\r?\n[ \t]*\r?\n).)+?(?<!`)\1(?!`)/gs;
 
 function fenceRangesOf(value){
   const ranges=[];
-  let fence=null,openStart=0;
+  /** @type {ReturnType<typeof opensFence>} */
+  let fence=null;
+  let openStart=0;
+  let indentedEnd=0;
   for(const line of linesOf(value)){
+    if(line.start<indentedEnd)continue;
     const body=bodyOf(line.text);
     if(fence){
       if(closesFence(body,fence)){ranges.push({start:openStart,end:line.start+line.text.length});fence=null;}
@@ -44,6 +48,12 @@ function fenceRangesOf(value){
       if(opened){
         fence=opened;openStart=line.start;
         if(line.start+line.text.length>=value.length){ranges.push({start:openStart,end:value.length});}
+      }else if(body.startsWith('    ')){
+        INDENTED_BACKTICK_FENCE.lastIndex=line.start;
+        if(INDENTED_BACKTICK_FENCE.test(value)){
+          indentedEnd=INDENTED_BACKTICK_FENCE.lastIndex;
+          ranges.push({start:line.start,end:indentedEnd});
+        }
       }
     }
   }
@@ -135,6 +145,7 @@ const RAW_HTML_LINE=/^[ \t]*<[A-Za-z!/?]/m;
 const REFERENCE_DEFINITION=/^ {0,3}\[[^\]\n]+\]:[ \t]?/m;
 const LIST_MARKER=/^ {0,3}(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)/;
 const FENCE_OPEN=/^ {0,3}(`{3,}|~{3,})(.*)$/;
+const INDENTED_BACKTICK_FENCE=/( {4,})(`{3,})[^`\r\n]*\r?\n(?:(?:\1[^\r\n]*|(?!\1)[ \t]*)\r?\n)*?\1\2`*[ \t]*(?:\r?\n|$)/y;
 const FENCE_ANY=/^(?:[ \t]*>[ \t]*)*[ \t]*(?:`{3,}|~{3,})/;
 
 function no(reason){return {reusable:false,stableEnd:0,safeEnds:[],reason};}
@@ -263,7 +274,9 @@ export function splitStreamBlocks(text){
  const spans=mathSpans(value);
  if(blockOpenStart(value,spans,codeRanges(value))>=0)return no('open-math');
  const safeEnds=[];
- let fence=null,suspicious=false,blankRun=false,previousWasList=false;
+ /** @type {ReturnType<typeof opensFence>} */
+ let fence=null;
+ let suspicious=false,blankRun=false,previousWasList=false;
  for(const line of linesOf(value)){
   const body=bodyOf(line.text);
   const start=line.start;

@@ -14,6 +14,7 @@ import {t,text as translate,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {engineReady} from '../engine-facts.mjs';
 import {initContextDock,openContextDock,closeContextDock,updateContextDock,syncContextDock} from '../context-dock.mjs';
 import {createNewSessionMenu} from '../new-session-menu.mjs';
+import {initSessionSwitcher,resetSessionSearch} from './session-switcher.mjs';
 import {initOfflineState,onOfflineChange,syncOfflineLive,paintOfflineIndicator} from '../offline-state.mjs';
 import {platformKeyText} from '../platform-key-text.mjs';
 
@@ -38,7 +39,7 @@ import {platformKeyText} from '../platform-key-text.mjs';
    --------------------------------------------------------------------------- */
 
 const POPS=[
- {pop:'#conversations-pop',trigger:'#session-title'},
+ {pop:'#conversations-pop',trigger:'#session-title',center:true},
  {pop:'#model-pop',trigger:'#model-indicator',anchor:true},
  {pop:'#new-session-pop',trigger:'#new-session'},
  {pop:'#chat-more-pop',trigger:'#chat-more'},
@@ -90,6 +91,9 @@ function openPop(selector){
  syncMore();
  el.hidden=false;
  $(entry.trigger)?.setAttribute('aria-expanded','true');
+ /* A lista de sessões abre no meio da janela, como a busca de comandos: o
+    tamanho e o lugar são do CSS. */
+ if(entry.center){if(selector==='#conversations-pop')resetSessionSearch();return;}
  if(entry.anchor)anchorPop(el,$(entry.trigger));
  else dropBelowHead(el);
  fitPop(el);
@@ -97,12 +101,20 @@ function openPop(selector){
 }
 /* O popover de modelo mora no `#composer` e abre PARA CIMA do indicador (#42),
    com a borda direita alinhada à dele, sem sair da caixa; os menus do
-   cabeçalho seguem presos à borda de cima. */
+   cabeçalho seguem presos à borda de cima. No Campo o indicador fica embaixo
+   da caixa: o popover nasce acima da caixa, para não cobrir o campo nem o
+   Enviar; em janela baixa, onde ele não cabe ali, nasce acima da fileira da
+   caixa (cobre o campo, como antes do Campo, mas nunca o Enviar). */
 function anchorPop(el,trigger){
  const host=el.offsetParent||el.parentElement;if(!host||!trigger)return;
+ const field=trigger.closest('#composer-foot')?$('#composer-box'):null;
+ const ceiling=$('#chat .chat-head')?.getBoundingClientRect().bottom??0;
+ el.style.maxHeight='';
+ const row=field?.querySelector('.composer-actions');
+ const base=field?(field.getBoundingClientRect().top-ceiling-12>=el.offsetHeight?field:row||trigger):trigger;
  const box=host.getBoundingClientRect(),at=trigger.getBoundingClientRect(),gutter=8;
  el.style.top='auto';el.style.right='auto';
- el.style.bottom=`${Math.round(box.bottom-at.top+4)}px`;
+ el.style.bottom=`${Math.round(box.bottom-base.getBoundingClientRect().top+4)}px`;
  const left=Math.min(at.right-box.left-el.offsetWidth,box.width-el.offsetWidth-gutter);
  el.style.left=`${Math.max(gutter,Math.round(left))}px`;
 }
@@ -193,6 +205,7 @@ function renderMenus(){
   ExportSession:()=>{closeTutorPops({restoreFocus:true});host.exportSession();},
   OpenEndDay:()=>{closeTutorPops({restoreFocus:true});host.openEndDay();},
   OpenContext:()=>{closeTutorPops();openContextDock({focusReturn:$('#chat-more'),focus:true});},
+  ToggleChatFull:()=>{closeTutorPops({restoreFocus:true});toggleChatFull();},
   ToggleTutor:()=>{closeTutorPops();host.toggleTutor();}
  };
  const morePop=$('#chat-more-pop');
@@ -200,10 +213,14 @@ function renderMenus(){
  if(morePop){
   renderChildren(morePop,core.moreItems(host.endDayEnabled()),handlers);
   iconize(morePop);
-  /* Modo mini (mini-mode.mjs): o item é da Mesa, fora do núcleo do menu; o clique fecha o menu e liga o modo. */
-  const mini=miniMenuItem();mini.addEventListener('click',()=>{closeTutorPops();toggleMiniMode();});morePop.append(mini);
+  /* Modo mini (mini-mode.mjs): o item é da Mesa, fora do núcleo do menu; o
+     clique fecha o menu e liga o modo. Fica logo depois da tela inteira. */
+  const mini=miniMenuItem();mini.addEventListener('click',()=>{closeTutorPops();toggleMiniMode();});
+  const full=morePop.querySelector('#chat-full');
+  if(full)full.after(mini);else morePop.append(mini);
  }
  syncMore();
+ syncChatFullButton();
 }
 
 /* O rótulo do recolher é fato vivo: espelha-se no menu a cada render, a cada
@@ -271,13 +288,16 @@ function syncIndicator(){
 }
 
 /* ---------- chat na tela inteira (#98) ---------- */
-/* O botão é a ação, não o estado: ao lado ele oferece a tela inteira, e na tela
-   inteira ele oferece o lado; o glifo acompanha. */
+/* Desde a rodada 4 é um item marcável do ⋯ (o topo ficou com três ícones):
+   marcado quando ligado, com o atalho no título. */
 function syncChatFullButton(){
- const button=$('#chat-full');if(!button)return;
- const full=isChatFull(),label=t(full?'header.chatSide':'header.chatFull');
- button.setAttribute('aria-pressed',String(full));button.title=label;button.setAttribute('aria-label',label);
- button.innerHTML=icon(full?'minimize':'maximize');
+ const item=$('#chat-full');if(!item)return;
+ const full=isChatFull();
+ item.setAttribute('aria-checked',String(full));
+ /* O atalho à direita do rótulo (o `::after` dos itens marcáveis lê o `data-state`). */
+ item.dataset.state=platformKeyText('⌘⇧E');
+ const glyph=item.querySelector('.icon');
+ if(glyph)glyph.outerHTML=icon(full?'minimize':'maximize');
 }
 
 /* ---------- chat lateral ---------- */
@@ -346,12 +366,11 @@ function wire(){
    event.preventDefault();if(!isOpen(pop))openPop(pop);focusFirst(pop);
   });
  }
- $('#chat-full').addEventListener('click',()=>toggleChatFull());
- $('#chat-mini').addEventListener('click',()=>toggleMiniMode());
  /* O lateral abre e fecha nos dois modos (#193): na tela inteira ele é o painel
     da borda direita; ao lado, a área de apoio. */
  $('#sidechat-toggle').addEventListener('click',()=>toggleSidechat());
  $('#conv-close').addEventListener('click',()=>closeTutorPops({restoreFocus:true}));
+ initSessionSwitcher();
  $('#conv-library').addEventListener('click',()=>{closeTutorPops();host.openLibrary();});
  for(const selector of MENUS){
   const pop=$(selector);
@@ -388,7 +407,7 @@ function wire(){
 
 export function initTutorHeader(hostApi){
  host=hostApi;
- labelBtn($('#sidechat-toggle'),'messageSquare');labelBtn($('#chat-full'),'maximize');labelBtn($('#chat-mini'),'pictureInPicture2');
+ labelBtn($('#sidechat-toggle'),'messageSquare');
  labelBtn($('#new-session'),'plus');
  labelBtn($('#chat-more'),'more');
  /* A seta do título é do host (asset do ícone), fora do texto. */
@@ -396,7 +415,7 @@ export function initTutorHeader(hostApi){
  if(title&&!title.querySelector('.icon'))title.insertAdjacentHTML('beforeend',icon('chevronDown'));
  const indicator=$('#model-indicator');
  /* O ícone do degrau "só ícone" e a seta são do host (assets do ícone). */
- if(indicator&&!indicator.querySelector('.mi-icon'))indicator.querySelector('#status-dot')?.insertAdjacentHTML('afterend',`<span class="mi-icon" aria-hidden="true">${icon('sparkles')}</span>`);
+ if(indicator&&!indicator.querySelector('.mi-icon'))indicator.querySelector('#status-dot')?.insertAdjacentHTML('afterend',`<span class="mi-icon" aria-hidden="true">${icon('cpu')}</span>`);
  if(indicator&&!indicator.querySelector('.mi-caret'))indicator.insertAdjacentHTML('beforeend',`<span class="mi-caret" aria-hidden="true">${icon('chevronDown')}</span>`);
  initContextDock({compactNow:()=>host.compactNow()});
  orderActions();

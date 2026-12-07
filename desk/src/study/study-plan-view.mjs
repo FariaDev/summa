@@ -5,7 +5,7 @@
    só o DOM e os eventos. O gatilho e a lista são o `#study-plan-menu` do
    index.html: o clique fora e o fechamento com os outros menus são do
    `nav-menus.mjs`. */
-import {$, S, save, pageRefs, toast} from '../state.mjs';
+import {$, S, save, visiblePageRef, toast} from '../state.mjs';
 import {setMenuOpen} from '../nav-menus.mjs';
 import {openRef} from '../nav-loader.mjs';
 import {FREE_COURSE_ID} from './free-study-base.mjs';
@@ -18,20 +18,23 @@ import {isoOfDay, localDayOf} from './study-stats-range.mjs';
 import * as plan from './study-plan.mjs';
 
 /** @typedef {{id: string, action: string}} FocusTarget controle a focar depois de repintar (`data-id` + `data-action`) */
+/** @typedef {{courseId: string, id: string, name: string, date: string}} ExamDraft prova aberta no formulário, ainda não salva */
 
 /** @type {HTMLElement | null} */
 let menu = null;
 /** @type {HTMLElement | null} */
 let pop = null;
+/** @type {ExamDraft | null} o formulário de prova sai daqui, não do plano salvo: fechar o Plano (Tab depois de Cancelar, clique fora) e reabrir não apaga o digitado (como o Backup na #449) */
+let examDraft = null;
 
 /**
  * O Plano vale só numa matéria: no Livre e sem matéria o gatilho some.
- * @returns {boolean}
- * @example planAvailable() // false no Livre
+ * @param {{kind: string} | null} workspace
+ * @example planAvailable({kind: 'free'}) // false no Livre
  */
-function planAvailable() {
+function planAvailable(workspace) {
   if (!planShown(S.appConfig?.desk)) return false;
-  return Boolean(S.currentCourseId) && S.currentCourseId !== FREE_COURSE_ID && S.workspace?.kind !== 'free';
+  return Boolean(S.currentCourseId) && S.currentCourseId !== FREE_COURSE_ID && workspace?.kind !== 'free';
 }
 
 /**
@@ -77,7 +80,7 @@ function baseName(path) {
  */
 function paintTrigger() {
   if (!menu) return;
-  menu.hidden = !planAvailable();
+  menu.hidden = !planAvailable(S.workspace);
   const cur = plan.studyPlanSnapshot();
   const now = cur.tasks.find((task) => task.id === plan.currentTaskId(cur));
   const trigger = menu.querySelector('.study-plan-trigger');
@@ -110,9 +113,10 @@ function toolButton(action, key, iconName, id, disabled = false) {
  * @param {string} nowId
  * @param {number} index
  * @param {number} total
+ * @param {boolean} canLink
  * @returns {HTMLElement}
  */
-function taskRow(task, nowId, index, total) {
+function taskRow(task, nowId, index, total, canLink) {
   const classes = ['study-plan-row', task.done ? 'done' : '', task.id === nowId ? 'now' : ''].filter(Boolean).join(' ');
   const meta = [];
   const actions = [];
@@ -120,7 +124,7 @@ function taskRow(task, nowId, index, total) {
     const reference = t('plan.linked', {name: baseName(task.pdf), page: task.page});
     meta.push(make('button', {type: 'button', class: 'study-plan-ref', 'data-action': 'open', 'data-id': task.id, title: reference, 'aria-label': `${t('plan.open')}: ${reference}`}, [iconNode('file'), make('span', {}, [reference]), iconNode('external')]));
   }
-  if (pageRefs().length) actions.push(make('button', {type: 'button', 'data-action': 'link', 'data-id': task.id}, [iconNode('paperclip'), t(task.pdf ? 'plan.relink' : 'plan.link')]));
+  if (canLink) actions.push(make('button', {type: 'button', 'data-action': 'link', 'data-id': task.id}, [iconNode('paperclip'), t(task.pdf ? 'plan.relink' : 'plan.link')]));
   if (task.pdf) actions.push(make('button', {type: 'button', 'data-action': 'unlink', 'data-id': task.id}, [t('plan.unlink')]));
   return make('div', {class: classes}, [
     make('input', {type: 'checkbox', checked: task.done, 'data-action': 'done', 'data-id': task.id, 'aria-label': t('plan.done')}),
@@ -146,18 +150,19 @@ function taskRow(task, nowId, index, total) {
  */
 function renderPop() {
   if (!pop) return;
-  const cur = plan.studyPlanSnapshot();
+  const cur = plan.studyPlanSnapshot(), atTaskLimit = cur.tasks.length >= plan.PLAN_LIMITS.tasks;
   const done = cur.tasks.filter((task) => task.done).length;
   const nowId = plan.currentTaskId(cur);
-  const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes')});
-  /** @type {HTMLTextAreaElement} */ (notes).value = cur.notes;
+  const canLink = !!visiblePageRef();
+  const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes'), value: cur.notes});
   pop.replaceChildren(
     make('div', {class: 'study-plan-head'}, [
       make('span', {}, [t('plan.title')]),
       cur.tasks.length ? make('span', {class: 'study-plan-count'}, [t('plan.count', {done, total: cur.tasks.length})]) : null,
+      atTaskLimit ? make('p', {id: 'study-plan-task-limit'}, [t('plan.taskLimit', {max: plan.PLAN_LIMITS.tasks})]) : null,
     ]),
-    make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length))),
-    make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'add'}, [iconNode('plus'), t('plan.add')]),
+    make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length, canLink))),
+    make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'add', ...(atTaskLimit ? {disabled: '', 'aria-describedby': 'study-plan-task-limit'} : {})}, [iconNode('plus'), t('plan.add')]),
     make('div', {class: 'study-plan-notes'}, [make('label', {class: 'study-plan-label', for: 'study-plan-notes'}, [t('plan.notes')]), notes]),
     examSection(cur.exams ?? []),
   );
@@ -173,7 +178,15 @@ function examSection(exams) {
     make('h3', {id: 'study-plan-exams-title', class: 'study-plan-label'}, [t('plan.exam.title')]),
     rows.length ? make('ul', {class: 'study-plan-exam-list'}, rows) : null,
     add,
+    examDraftForm(exams),
   ]);
+}
+
+/** @param {plan.PlanExam[]} exams @returns {HTMLElement | null} o formulário do rascunho, se ainda é desta matéria e da prova que existe */
+function examDraftForm(exams) {
+  const draft = examDraft;
+  if (draft && (draft.courseId !== S.currentCourseId || (draft.id && !exams.some(exam => exam.id === draft.id)))) examDraft = null;
+  return examDraft && examForm(examDraft);
 }
 
 /** @param {plan.PlanExam} exam @param {string} today */
@@ -203,18 +216,25 @@ function useExamOffer(id, kind) {
   void draftExamPrompt(exam, days, kind);
 }
 
-/** @param {string} id */
+/** @param {string} id prova a editar; vazio cria uma nova */
 function editExam(id) {
-  renderPop();
-  const section = pop?.querySelector('.study-plan-exams');
-  if (!section) return;
   const exam = plan.studyPlanSnapshot().exams.find(entry => entry.id === id);
-  const name = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-name', type: 'text', value: exam?.name ?? '', maxlength: plan.PLAN_LIMITS.examName}));
-  const date = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-date', type: 'text', value: exam?.date ?? '', placeholder: 'YYYY-MM-DD', 'aria-describedby': 'plan-exam-error'}));
+  const draftId = exam?.id ?? '';
+  if (examDraft?.id !== draftId || examDraft.courseId !== S.currentCourseId) examDraft = {courseId: S.currentCourseId, id: draftId, name: exam?.name ?? '', date: exam?.date ?? ''};
+  renderPop();
+  focusControl({id: '', action: 'exam-name'});
+}
+
+/** @param {ExamDraft} draft @returns {HTMLElement} */
+function examForm(draft) {
+  const name = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-name', type: 'text', value: draft.name, maxlength: plan.PLAN_LIMITS.examName, 'data-action': 'exam-name'}));
+  const date = /** @type {HTMLInputElement} */ (make('input', {id: 'plan-exam-date', type: 'text', value: draft.date, placeholder: 'YYYY-MM-DD', 'aria-describedby': 'plan-exam-error'}));
+  name.addEventListener('input', () => { draft.name = name.value; });
+  date.addEventListener('input', () => { draft.date = date.value; });
   const error = make('p', {id: 'plan-exam-error', role: 'alert', hidden: ''});
   const actions = make('div', {class: 'study-plan-exam-buttons'}, [
     make('button', {type: 'submit', class: 'btn-layer'}, [t('plan.exam.save')]),
-    make('button', {type: 'button', class: 'btn-layer', 'data-action': 'exam-cancel', 'data-id': id}, [t('plan.exam.cancel')]),
+    make('button', {type: 'button', class: 'btn-layer', 'data-action': 'exam-cancel', 'data-id': draft.id}, [t('plan.exam.cancel')]),
   ]);
   const form = make('form', {class: 'study-plan-exam-form'}, [
     make('label', {for: name.id}, [t('plan.exam.name'), name]),
@@ -223,10 +243,9 @@ function editExam(id) {
   ]);
   form.addEventListener('submit', event => {
     event.preventDefault();
-    saveExam(exam?.id ?? plan.newTaskId(), name, date, error);
+    saveExam(draft.id || plan.newTaskId(), name, date, error);
   });
-  section.append(form);
-  name.focus();
+  return form;
 }
 
 /** @param {string} id @param {HTMLInputElement} name @param {HTMLInputElement} date @param {HTMLElement} error */
@@ -237,9 +256,10 @@ function saveExam(id, name, date, error) {
     name.focus();
     return;
   }
-  const cur = plan.studyPlanSnapshot();
   try {
-    commitExam(plan.putExam(cur, {id, name: name.value, date: date.value}), {id, action: 'exam-edit'});
+    const next = plan.putExam(plan.studyPlanSnapshot(), {id, name: name.value, date: date.value});
+    examDraft = null;
+    commitExam(next, {id, action: 'exam-edit'});
   } catch (cause) {
     if (!(cause instanceof RangeError)) throw cause;
     error.textContent = t('plan.exam.invalidDate', {date: JSON.stringify(date.value)});
@@ -302,8 +322,8 @@ function commitPlan(next, focus = null) {
  */
 function addTaskAt(afterId) {
   const id = plan.newTaskId();
-  const cur = plan.studyPlanSnapshot();
-  commitPlan(plan.addTask(cur, {afterId, id}), {id, action: 'text'});
+  const cur = plan.studyPlanSnapshot(), next = plan.addTask(cur, {afterId, id});
+  if (next !== cur) commitPlan(next, {id, action: 'text'});
 }
 
 /** @param {string} id @returns {plan.PlanTask | undefined} */
@@ -318,20 +338,20 @@ function taskOf(id) {
  * @example linkToOpenPdf('a')
  */
 function linkToOpenPdf(id) {
-  const ref = pageRefs()[0];
+  const ref = visiblePageRef();
   if (!ref) return;
   commitPlan(plan.linkTask(plan.studyPlanSnapshot(), id, {pdf: ref.path, page: ref.page}), {id, action: 'link'});
 }
 
 /**
  * Desliga a tarefa do PDF. O foco vai para "ligar ao PDF aberto" se há PDF
- * aberto (o "desligar" some); senão, para o texto da tarefa.
+ * visível (o "desligar" some); senão, para o texto da tarefa.
  * @param {string} id
  * @returns {void}
  * @example unlinkFromPdf('a')
  */
 function unlinkFromPdf(id) {
-  const focus = pageRefs().length ? {id, action: 'link'} : {id, action: 'text'};
+  const focus = visiblePageRef() ? {id, action: 'link'} : {id, action: 'text'};
   commitPlan(plan.unlinkTask(plan.studyPlanSnapshot(), id), focus);
 }
 
@@ -378,6 +398,7 @@ function onPopClick(event) {
   if (action === 'add') addTaskAt('');
   else if (action === 'exam-add' || action === 'exam-edit') editExam(id);
   else if (action === 'exam-cancel') {
+    examDraft = null;
     renderPop();
     focusControl({id, action: id ? 'exam-edit' : 'exam-add'});
   }
@@ -437,7 +458,7 @@ function onPopKey(event) {
   const id = field.dataset.id || '';
   if (event.key === 'Enter') {
     event.preventDefault();
-    addTaskAt(id);
+    if (!event.repeat) addTaskAt(id);
   } else if (event.key === 'Backspace') {
     const result = plan.removeEmptyTask(plan.studyPlanSnapshot(), id);
     if (!result.removed) return;

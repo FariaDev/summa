@@ -18,7 +18,7 @@ Summa                                   Xournal++, Ambitus ou papel
   Livros, Caderno, Plano, calculadora     → Conferir manda a página ao tutor
 ```
 
-Grátis, código aberto (MIT), sem conta na nuvem e sem telemetria. O nome é o mesmo nas duas línguas: **Summa**.
+Grátis, código aberto (GPL-3.0), sem conta na nuvem e sem telemetria. O nome é o mesmo nas duas línguas: **Summa**.
 
 <p align="center">
   <picture>
@@ -100,8 +100,8 @@ Para responder, o tutor lê as páginas de que precisa e manda esse trecho ao mo
 
 Requisitos:
 
-- Node **22+**, só para instalar a partir do código. O app e o servidor MCP do tutor rodam no Node embutido do Electron, então estudar não depende do Node do sistema.
-- **OpenCode 2.2.7**: a Summa usa a cópia instalada ou baixa a própria, com o pacote fixado.
+- Node **22.18.0+**, só para instalar a partir do código. O app e o servidor MCP do tutor rodam no Node embutido do Electron, então estudar não depende do Node do sistema.
+- **OpenCode 2.3.2**: a Summa usa a cópia instalada ou baixa a própria, com o pacote fixado.
 - macOS, Windows ou Linux. O dia a dia foi testado à mão no macOS.
 
 ```sh
@@ -149,4 +149,4 @@ As capturas e o banner deste README saem de scripts, com material inventado: [`d
 
 - **Lucas Faria**, autor
 
-Licença [MIT](LICENSE).
+Licença [GPL-3.0-only](LICENSE) a partir da versão 1.5.0; as anteriores seguem sob a MIT. Componentes de terceiros e suas licenças: [NOTICE.md](NOTICE.md).

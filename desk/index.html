@@ -55,7 +55,7 @@
     </div>
     <button type="button" id="palette-field" aria-haspopup="dialog" title="Buscar uma ação pelo nome" aria-label="Buscar ações" data-i18n-attr="title=chrome.palette.title;aria-label=chrome.palette.aria"><span class="palette-field-text" data-i18n="chrome.palette.text">Buscar…</span><kbd id="palette-field-kbd">⌘K</kbd></button>
     <div class="nav-menu" id="settings-menu">
-      <button type="button" class="nav-trigger" id="settings-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="settings-pop" aria-label="Ajustes" title="Ajustes" data-i18n-attr="aria-label=chrome.settings;title=chrome.settings"></button>
+      <button type="button" class="nav-trigger" id="settings-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="settings-pop" aria-label="Configurações" title="Configurações" data-i18n-attr="aria-label=chrome.settings;title=chrome.settings"></button>
       <div class="nav-pop" id="settings-pop" role="menu"></div>
     </div>
   </div>
@@ -65,7 +65,7 @@
   <section id="references" aria-label="Referências de estudo" data-i18n-attr="aria-label=layout.referencesAria">
     <div id="ggb-bar" hidden>
       <strong>GeoGebra</strong>
-      <button type="button" id="ggb-shot" title="Mandar um print do applet para o tutor" data-i18n="ggb.shot.label" data-i18n-attr="title=ggb.shot.title">Print para o tutor</button>
+      <button type="button" id="ggb-shot" title="Mandar uma captura do applet para o tutor" data-i18n="ggb.shot.label" data-i18n-attr="title=ggb.shot.title">Captura para o tutor</button>
       <button type="button" id="ggb-back" class="ggb-back" hidden></button>
       <small id="ggb-board-note" class="ggb-board-note" role="status" aria-live="polite" hidden></small>
       <small data-i18n="ggb.bar.note">O tutor pode ler e comandar o applet pela ferramenta geogebra.</small>
@@ -112,7 +112,8 @@
     <section id="chat">
       <!-- Cabeçalho do tutor (tickets #13, #14 e #42): uma linha de --bar. O
            título da sessão abre a lista da matéria; os três botões à direita
-           abrem o chat lateral, o menu de sessão nova e o de mais opções. O
+           abrem o chat lateral, o menu de sessão nova e o de mais opções (com
+           a tela inteira e o modo mini). O
            indicador de modelo e esforço mora na fileira da caixa de mensagem,
            à esquerda do Enviar. Menus e texto do indicador são do Bend
            (core/tutorheader.bend → src/tutor/tutor-header.mjs); #ctx-meter é nó vivo
@@ -123,8 +124,6 @@
           <button id="session-title" type="button" class="session-title" aria-haspopup="dialog" aria-expanded="false" aria-controls="conversations-pop" aria-label="Sessão: abrir a lista de sessões da matéria" title="Sessões da matéria" data-i18n-attr="aria-label=header.sessionOpenAria;title=header.sessionsTitle" data-session="" data-engine="opencode"><span class="session-title-text">Sessão</span></button>
           <div class="chat-head-actions">
             <button id="sidechat-toggle" type="button" class="icon-btn" aria-pressed="false" title="Abrir o chat lateral" aria-label="Chat lateral" data-i18n-attr="title=sidechat.toggle.open;aria-label=sidechat.toggle.aria"></button>
-            <button id="chat-full" type="button" class="icon-btn" aria-pressed="false" title="Chat na tela inteira" aria-label="Chat na tela inteira" data-i18n-attr="title=header.chatFull;aria-label=header.chatFull"></button>
-            <button id="chat-mini" type="button" class="icon-btn" title="Modo mini · sempre por cima" aria-label="Modo mini · sempre por cima" data-i18n-attr="title=header.chatMini;aria-label=header.chatMini"></button>
             <button id="new-session" type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="new-session-pop" title="Sessão nova" aria-label="Sessão nova" data-i18n-attr="title=header.newSession;aria-label=header.newSessionAria"></button>
             <button id="chat-more" type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-more-pop" title="Mais opções" aria-label="Mais opções do tutor" data-i18n-attr="title=header.moreTitle;aria-label=header.moreAria"></button>
           </div>
@@ -133,9 +132,9 @@
         <div id="chat-more-pop" class="chat-pop" role="menu" aria-label="Mais opções do tutor" data-i18n-attr="aria-label=header.moreAria" hidden></div>
         <div id="conversations-pop" role="dialog" aria-label="Sessões da matéria" data-i18n-attr="aria-label=header.sessionsAria" hidden>
           <div class="conv-head"><strong data-i18n="header.sessionsTitle">Sessões da matéria</strong><button type="button" id="conv-close" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button></div>
-          <p class="fine" data-i18n="header.sessionsHint">Trocar mantém rascunho, fila e anexos.</p>
-          <div id="conv-list"></div>
-          <button type="button" id="conv-library" class="conv-library" data-i18n="header.sessionsLibrary">Buscar e organizar sessões…</button>
+          <input id="conv-search" class="conv-search" type="search" role="combobox" aria-expanded="true" aria-controls="conv-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Buscar sessões" aria-label="Buscar sessões" data-i18n-attr="placeholder=header.sessionsSearch;aria-label=header.sessionsSearch">
+          <div id="conv-list" role="listbox" aria-label="Sessões da matéria" data-i18n-attr="aria-label=header.sessionsAria"></div>
+          <div class="conv-foot"><button type="button" id="conv-library" class="conv-library" data-i18n="header.sessionsLibrary">Organizar sessões…</button><p class="fine" data-i18n="header.sessionsHint">Trocar mantém rascunho, fila e anexos.</p></div>
         </div>
       </div>
       <span id="ctx-meter" hidden data-no-tip title=""><span class="bar"><i></i></span><em></em></span><span id="ctx-tip" hidden></span>
@@ -188,7 +187,7 @@
           <button id="check" type="button" role="menuitem" title="Anexar a captura do Xournal++ à mensagem">Conferir Xournal++</button>
         </div>
         <!-- Escolha de fixos (#99): clique direito no Anexar (ou Shift+F10/tecla Menu); até duas ações saem do menu. -->
-        <div id="attach-pin-pop" class="attach-pop attach-pin-pop" role="menu" aria-label="Fixar no composer" data-i18n-attr="aria-label=composer.pins.menu" hidden><button id="pin-attach-file" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="attach-file">Imagem ou PDF</button><button id="pin-phone-photo" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="phone-photo">Foto do celular</button><button id="pin-check" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="check">Conferir Xournal++</button></div>
+        <div id="attach-pin-pop" class="attach-pop attach-pin-pop" role="menu" aria-label="Fixar na caixa de mensagem" data-i18n-attr="aria-label=composer.pins.menu" hidden><button id="pin-attach-file" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="attach-file">Imagem ou PDF</button><button id="pin-phone-photo" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="phone-photo">Foto do celular</button><button id="pin-check" type="button" role="menuitemcheckbox" aria-checked="false" data-pin-action="check">Conferir Xournal++</button></div>
         <!-- Popover do indicador (abre para cima, ancorado nele): o aviso
              (tutor desligado / motor fixo) é do núcleo; o seletor de modelo e a
              faixa de esforço (`effort-strip.mjs`) são vivos. -->
@@ -244,7 +243,7 @@
 <div id="toast" role="status" popover="manual"></div>
 <button id="chat-restore" type="button" hidden title="Mostrar o tutor (⌘\)" data-i18n="layout.tutorRestore" data-i18n-attr="title=layout.tutorRestoreTitle">‹ tutor</button>
 <button id="quote-btn" type="button" hidden title="Citar a seleção na mensagem" aria-label="Citar a seleção na mensagem" data-i18n="quote.button" data-i18n-attr="title=quote.title;aria-label=quote.title">Citar</button>
-<dialog id="pi-dialog">
+<dialog id="pi-dialog" aria-labelledby="dialog-title">
   <form method="dialog">
     <h2 id="dialog-title"></h2>
     <p id="dialog-message"></p>
@@ -255,21 +254,21 @@
     </div>
   </form>
 </dialog>
-<dialog id="end-day-dialog">
+<dialog id="end-day-dialog" aria-labelledby="end-day-title">
   <form method="dialog" id="end-day-form">
-    <h2 data-i18n="dialogs.endDay.title">Encerrar por hoje</h2>
+    <h2 id="end-day-title" data-i18n="dialogs.endDay.title">Encerrar por hoje</h2>
     <p class="help-lead" data-i18n="dialogs.endDay.lead">Salve na sessão um ponto curto para retomar depois.</p>
     <label><span data-i18n="dialogs.endDay.where">Onde parei</span><textarea id="end-where" rows="2" required></textarea></label>
     <label><span data-i18n="dialogs.endDay.next">Próximo passo</span><textarea id="end-next" rows="2" required></textarea></label>
     <div class="dialog-actions"><button value="cancel" formnovalidate data-i18n="common.cancel">Cancelar</button><button id="end-day-save" value="ok" class="primary" data-i18n="dialogs.endDay.save">Salvar na sessão</button></div>
   </form>
 </dialog>
-<dialog id="review-dialog">
+<dialog id="review-dialog" aria-labelledby="review-dialog-title">
   <form method="dialog" id="review-form"></form>
 </dialog>
-<dialog id="bookmark-dialog">
+<dialog id="bookmark-dialog" aria-labelledby="bookmark-title">
   <form method="dialog" id="bookmark-form">
-    <h2 data-i18n="pdf.nav.dialogTitle">Guardar esta página</h2>
+    <h2 id="bookmark-title" data-i18n="pdf.nav.dialogTitle">Guardar esta página</h2>
     <p class="help-lead" data-i18n="pdf.nav.hintStatic">Favorito do leitor.</p>
     <label><span data-i18n="pdf.nav.nameLabel">Nome do favorito</span><input id="bookmark-name" type="text" value="" required></label>
     <div class="dialog-actions"><button value="cancel" formnovalidate data-i18n="common.cancel">Cancelar</button><button id="bookmark-save" value="ok" class="primary" data-i18n="common.save">Salvar</button></div>
@@ -293,7 +292,7 @@
     <div class="image-copy-status" role="status"></div>
     <div class="dialog-actions">
       <button type="button" id="image-copy" data-i18n="common.copy">Copiar</button>
-      <button type="button" id="image-open" data-i18n="dialogs.image.openPreview">Abrir no Preview</button>
+      <button type="button" id="image-open" data-i18n="dialogs.image.openPreview">Abrir no Pré-Visualização</button>
     </div>
   </form>
 </dialog>
@@ -364,7 +363,7 @@
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.comecar.t4.title">GeoGebra</h4>
-                <p data-i18n-html="guide.comecar.t4.body">A aba <strong>GeoGebra</strong> traz o applet embutido. Com ela aberta, o tutor pode comandar o applet e ler a construção, e <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd> manda um print para ele conferir (o modelo precisa aceitar imagens). A construção é lembrada por matéria.</p>
+                <p data-i18n-html="guide.comecar.t4.body">A aba <strong>GeoGebra</strong> traz o applet embutido. Com ela aberta, o tutor pode comandar o applet e ler a construção, e <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd> manda uma captura para ele conferir (o modelo precisa aceitar imagens). A construção é lembrada por matéria.</p>
               </section>
             </div>
           </section>
@@ -396,7 +395,7 @@
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.tutor.t6.title">Modelo e esforço</h4>
-                <p data-i18n-html="guide.tutor.t6.body">Ficam no indicador na fileira da caixa de mensagem, por exemplo <strong>Sonnet · médio</strong>. Clique nele para trocar. Cada sessão conserva o motor que a criou; para abrir uma no <strong>Claude</strong> (experimental, usa o login feito no próprio Claude Code), use a busca de comandos (<kbd>⌘</kbd><kbd>K</kbd>) → <strong>Sessão nova com Claude (experimental)</strong>.</p>
+                <p data-i18n-html="guide.tutor.t6.body">Ficam no indicador na fileira da caixa de mensagem, por exemplo <strong>Sonnet · médio</strong>. Clique nele para trocar. Cada sessão conserva o programa do tutor que a criou; para abrir uma no <strong>Claude</strong> (experimental, usa o login feito no próprio Claude Code), use <strong>Buscar ações</strong> (<kbd>⌘</kbd><kbd>K</kbd>) → <strong>Sessão nova com Claude (experimental)</strong>.</p>
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.tutor.t7.title">Sessões e contexto</h4>
@@ -416,7 +415,7 @@
             <div class="guide-topics">
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t1.title">Citação clicável</h4>
-                <p data-i18n-html="guide.leitores.t1.body"><code>Limites.pdf, p. 3</code> numa resposta abre o PDF naquela página (ou carrega o arquivo no leitor). Depois de um pulo, <strong>Voltar</strong> aparece na barra do leitor; <strong>Marcadores</strong>, nos três pontos, guarda favoritos nomeados e mostra o sumário do documento.</p>
+                <p data-i18n-html="guide.leitores.t1.body"><code>Limites.pdf, p. 3</code> numa resposta abre o PDF naquela página (ou carrega o arquivo no leitor). Depois de um pulo, <strong>Voltar</strong> aparece na barra do leitor; <strong>Sumário e favoritos</strong>, nos três pontos, guarda favoritos nomeados e mostra o sumário do documento.</p>
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t2.title">Buscar</h4>
@@ -424,7 +423,7 @@
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t3.title">Mais opções do leitor</h4>
-                <p data-i18n-html="guide.leitores.t3.body">Os três pontos na barra de cada leitor reúnem <strong>Capturar página</strong>, zoom, <strong>Largura</strong>, <strong>Página escura</strong> (a escolha fica por arquivo), <strong>Girar</strong>, <strong>Marcadores</strong> e <strong>Minimizar este leitor</strong>, que vira uma faixa e libera o espaço para o outro; clique na faixa para restaurar.</p>
+                <p data-i18n-html="guide.leitores.t3.body">Os três pontos na barra de cada leitor reúnem <strong>Capturar página</strong>, zoom, <strong>Largura</strong>, <strong>Página escura</strong> (a escolha fica por arquivo), <strong>Girar</strong>, <strong>Sumário e favoritos</strong> e <strong>Minimizar este leitor</strong>, que vira uma faixa e libera o espaço para o outro; clique na faixa para restaurar.</p>
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.leitores.t4.title">Mover-se no documento</h4>
@@ -509,9 +508,9 @@
               </section>
               <section class="guide-keygroup">
                 <h4 data-i18n="guide.atalhos.g3">Mesa</h4>
-                <div class="guide-key" data-key="command-palette" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>K</kbd></span><span data-i18n="guide.atalhos.row.command-palette">Busca de comandos</span></div>
+                <div class="guide-key" data-key="command-palette" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>K</kbd></span><span data-i18n="guide.atalhos.row.command-palette">Buscar ações</span></div>
                 <div class="guide-key" data-key="chat-toggle" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>\</kbd></span><span data-i18n="guide.atalhos.row.chat-toggle">Recolher ou mostrar o tutor</span></div>
-                <div class="guide-key" data-key="chat-full" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>E</kbd></span><span data-i18n="guide.atalhos.row.chat-full">Chat na tela inteira ou ao lado</span></div>
+                <div class="guide-key" data-key="chat-full" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>E</kbd></span><span data-i18n="guide.atalhos.row.chat-full">Tutor na tela inteira ou ao lado</span></div>
                 <div class="guide-key" data-key="mini-mode" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>M</kbd></span><span data-i18n="guide.atalhos.row.mini-mode">Modo mini do tutor (janela pequena, sempre por cima)</span></div>
                 <div class="guide-key" data-key="tab-number" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>1</kbd>…<kbd>9</kbd></span><span data-i18n="guide.atalhos.row.tab-number">Ir para a matéria</span></div>
                 <div class="guide-key" data-key="tab-cycle" data-search><span class="guide-combo"><kbd>⌘</kbd><kbd>Tab</kbd></span><span data-i18n="guide.atalhos.row.tab-cycle">Próxima ou anterior matéria</span></div>
@@ -558,16 +557,16 @@
           <h3 id="set-mesa" data-i18n="settings.sec.features">Recursos da mesa</h3>
         </div>
         <div class="set-group">
-          <label><span data-i18n="settings.features.deskName">Nome da mesa</span><input id="cfg-title" type="text" placeholder="Summa"></label>
+          <label><span data-i18n="settings.features.deskName">Título da janela</span><input id="cfg-title" type="text" placeholder="Summa"></label>
         </div>
         <div class="set-group">
           <label class="set-check"><input type="checkbox" id="cfg-desk-endDay"><span data-i18n="settings.features.endDay">Encerrar por hoje e retomada</span></label>
           <label class="set-check" title="Desligado, a matéria, a lista/questão e o rascunho .xopp não vão." data-i18n-attr="title=settings.features.studyContextNote"><input type="checkbox" id="cfg-desk-studyContext"><span data-i18n="settings.features.studyContext">Lista/questão ativa e rascunho .xopp</span></label>
-          <label class="set-check"><input type="checkbox" id="cfg-desk-calculator"><span data-i18n="settings.features.calculator">Calculadora</span></label>
+          <label class="set-check"><input type="checkbox" id="cfg-desk-calculator"><span data-i18n="settings.features.calculator">Calculadora no pé do tutor</span></label>
           <label class="set-check"><input type="checkbox" id="cfg-desk-xournal"><span id="cfg-desk-xournal-label">Botão para abrir o Xournal++</span></label>
           <label class="set-check"><input type="checkbox" id="cfg-desk-conferir"><span id="cfg-desk-conferir-label">Conferir Xournal++</span></label>
           <label class="set-check" title="Esconder o botão não tira os PDFs das mensagens." data-i18n-attr="title=settings.features.refsNote"><input type="checkbox" id="cfg-desk-refsToggle"><span data-i18n="settings.features.refsToggle">Botão para incluir referências no tutor</span></label>
-          <label class="set-check"><input type="checkbox" id="cfg-passivity-notice"><span data-i18n="settings.features.passivity">Aviso de respostas sem tentativa</span></label>
+          <label class="set-check"><input type="checkbox" id="cfg-passivity-notice"><span data-i18n="settings.features.passivity">Aviso de respostas sem tentativa</span></label> <label class="set-check" title="Vale na próxima mensagem. O tutor cita a URL de onde tirou a informação." data-i18n-attr="title=settings.features.webSearchNote"><input type="checkbox" id="cfg-web-search"><span data-i18n="settings.features.webSearch">Busca na web do tutor</span></label>
         </div>
       </section>
       <section class="set-sec" id="settings-sec-avisos" data-sec="avisos" aria-labelledby="set-avisos" hidden>
@@ -627,7 +626,7 @@
           </div>
         </div>
         <div class="set-group">
-          <div class="set-group-label" data-i18n="settings.group.engines">Motores do tutor</div>
+          <div class="set-group-label" data-i18n="settings.group.engines">Programas do tutor</div>
           <!-- Entrada por provedor do OpenCode (#login no app): a lista vem da
                API v2 do `serve`; nenhuma credencial passa pela janela. -->
           <div id="cfg-opencode-providers" class="cfg-opencode-providers"></div>
@@ -679,22 +678,20 @@
     <div class="about-body">
       <div class="about-section-head">
         <h3 id="about-uses" data-i18n="about.uses">O que a Mesa usa</h3>
-        <button type="button" id="components-refresh" class="icon-btn" aria-label="Conferir os componentes de novo" title="Conferir os componentes de novo" data-i18n-attr="aria-label=about.componentsRefresh;title=about.componentsRefresh">↻</button>
       </div>
       <div id="component-rows" class="component-rows" aria-labelledby="about-uses"></div>
       <div id="about-credits" class="about-credits" hidden>
         <h3 data-i18n="about.credits">Créditos e licenças</h3>
         <ul>
-          <li data-package="electron"><strong>Electron</strong> 45.4.1 — <span data-i18n="about.credit.electron">janela do aplicativo (MIT, © Electron contributors, © 2013-2020 GitHub Inc.)</span></li>
+          <li data-package="electron"><strong>Electron</strong> 45.6.1 — <span data-i18n="about.credit.electron">janela do aplicativo (MIT, © Electron contributors, © 2013-2020 GitHub Inc.)</span></li>
           <li data-package="pdfjs-dist"><strong>PDF.js</strong> 6.5.438 — <span data-i18n="about.credit.pdfjs">leitores de PDF (Apache-2.0, © Mozilla Foundation)</span></li>
           <li data-package="katex"><strong>KaTeX</strong> 0.19.1 — <span data-i18n="about.credit.katex">fórmulas na sessão (MIT, © 2013-2020 Khan Academy and other contributors)</span></li>
           <li data-package="@codemirror/view"><strong>CodeMirror</strong> 6.44.2 — <span data-i18n="about.credit.codemirror">campo de mensagem do tutor, com as fórmulas desenhadas enquanto você digita (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
           <li data-package="@codemirror/state"><strong>CodeMirror state</strong> 6.7.6 — <span data-i18n="about.credit.codemirrorState">estado do campo de mensagem (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
           <li data-package="@codemirror/commands"><strong>CodeMirror commands</strong> 6.11.2 — <span data-i18n="about.credit.codemirrorCommands">atalhos e desfazer do campo de mensagem (MIT, © 2018-2021 Marijn Haverbeke and others)</span></li>
-          <li data-package="marked"><strong>marked</strong> 18.2.1 — <span data-i18n="about.credit.marked">texto em Markdown do chat e dos modelos de PDF (MIT, © 2018+ MarkedJS, © 2011-2018 Christopher Jeffrey; trecho do Markdown, © 2004 John Gruber)</span></li>
-          <li data-package="dompurify"><strong>DOMPurify</strong> 3.5.0 — <span data-i18n="about.credit.dompurify">limpeza do HTML das visualizações (Apache-2.0 ou MPL-2.0, © Cure53 e colaboradores)</span></li>
-          <li data-package="chart.js"><strong>Chart.js</strong> 4.6.1 — <span data-i18n="about.credit.chartjs">gráficos das visualizações do tutor, embutido e offline (MIT, © 2014-2024 Chart.js Contributors)</span></li>
-          <li data-package="@anthropic-ai/claude-agent-sdk"><strong>Claude Agent SDK</strong> 0.3.330 — <span data-i18n="about.credit.agentSdk">ponte com o Claude Code (© Anthropic PBC, sob os termos legais da Anthropic)</span></li>
+          <li data-package="marked"><strong>marked</strong> 18.4.0 — <span data-i18n="about.credit.marked">texto em Markdown do chat e dos modelos de PDF (MIT, © 2018+ MarkedJS, © 2011-2018 Christopher Jeffrey; trecho do Markdown, © 2004 John Gruber)</span></li>
+          <li data-package="dompurify"><strong>DOMPurify</strong> 3.5.1 — <span data-i18n="about.credit.dompurify">limpeza do HTML das visualizações (Apache-2.0 ou MPL-2.0, © Cure53 e colaboradores)</span></li>
+          <li data-package="chart.js"><strong>Chart.js</strong> 4.6.2 — <span data-i18n="about.credit.chartjs">gráficos das visualizações do tutor, embutido e offline (MIT, © 2014-2024 Chart.js Contributors)</span></li>
           <li><strong>GeoGebra</strong> — <span data-i18n="about.credit.geogebra">applet da aba GeoGebra, da web ou do pacote offline que você baixa no setup (licença não comercial, geogebra.org/license)</span>. Made with GeoGebra®, geogebra.org</li>
           <li><strong>Lobe Icons</strong> 1.95.1 — <span data-i18n="about.credit.lobeIcons">logos dos provedores e dos fabricantes no seletor de modelo, embutidos e offline (MIT, © 2023 LobeHub, github.com/lobehub/lobe-icons; as marcas são dos donos)</span></li>
           <li><strong>Lucide</strong> — <span data-i18n="about.credit.lucide">ícones da interface, menos a faísca (ISC, © Lucide Contributors; partes do Feather, MIT, © Cole Bemis)</span></li> <li><strong>STIX Two Text/Math</strong> 2.13 — <span data-i18n="about.credit.stix">serifa da Lista 0, do Caderno e dos modelos de PDF, embutida (SIL OFL 1.1, © The STIX Fonts Project Authors)</span></li>
@@ -714,10 +711,10 @@
     </div>
   </form>
 </dialog>
-<dialog id="free-pdf-dialog">
+<dialog id="free-pdf-dialog" aria-labelledby="free-pdf-heading">
   <form method="dialog" id="free-pdf-form">
     <div class="help-head">
-      <h2 data-i18n="free.generatePdf">Montar PDF</h2>
+      <h2 id="free-pdf-heading" data-i18n="free.generatePdf">Montar PDF</h2>
       <button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button>
     </div>
     <div class="pdf-model-wrap">
@@ -811,9 +808,9 @@
     </div>
   </form>
 </dialog>
-<dialog id="free-add-dialog" class="study-dialog">
+<dialog id="free-add-dialog" class="study-dialog" aria-labelledby="free-add-title">
  <form method="dialog" id="free-add-form">
-  <h2 data-i18n="free.add.title">Adicionar PDF a uma matéria</h2>
+  <h2 id="free-add-title" data-i18n="free.add.title">Adicionar PDF a uma matéria</h2>
   <p data-i18n="free.add.lead">Escolha um PDF desta sessão. A Mesa guarda uma cópia na matéria escolhida; o estudo Livre continua disponível.</p>
   <label for="free-add-pdf" data-i18n="free.add.pdf">PDF</label><select id="free-add-pdf" required></select>
   <label for="free-add-course" data-i18n="free.add.course">Matéria de destino</label><select id="free-add-course" required></select>
@@ -821,9 +818,9 @@
   <div class="study-footer"><button value="cancel" data-i18n="common.cancel">Cancelar</button><button type="submit" id="free-add-save" class="primary" data-i18n="free.add.save">Adicionar PDF</button></div>
  </form>
 </dialog>
-<dialog id="tutor-pdf-dialog">
+<dialog id="tutor-pdf-dialog" aria-labelledby="tutor-pdf-title">
   <form method="dialog" id="tutor-pdf-form">
-    <div class="help-head"><h2 data-i18n="study.tutorPdf">PDF pelo tutor</h2><button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button></div>
+    <div class="help-head"><h2 id="tutor-pdf-title" data-i18n="study.tutorPdf">PDF pelo tutor</h2><button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button></div>
     <div class="free-dialog-body">
       <label><span data-i18n="free.tutorPdf.request">O que estudar?</span><textarea id="tutor-pdf-request" rows="4" maxlength="4000" placeholder="Ex.: resumo, 2 exemplos e 5 exercícios" data-i18n-attr="placeholder=free.tutorPdf.placeholder"></textarea></label>
       <p id="tutor-pdf-error" class="free-error" role="alert" hidden></p>
@@ -831,21 +828,21 @@
     <div class="dialog-actions"><button value="cancel" data-i18n="common.cancel">Cancelar</button><button type="submit" id="tutor-pdf-send" class="primary" data-i18n="free.tutorPdf.send">Pedir PDF</button></div>
   </form>
 </dialog>
-<dialog id="free-promote-dialog">
+<dialog id="free-promote-dialog" aria-labelledby="free-promote-title">
   <form method="dialog" id="free-promote-form">
     <div class="help-head">
-      <h2 data-i18n="free.promote">Criar matéria</h2>
+      <h2 id="free-promote-title" data-i18n="free.promote">Criar matéria</h2>
       <button value="cancel" class="icon-btn" aria-label="Fechar" data-i18n-attr="aria-label=common.close">×</button>
     </div>
     <div class="free-dialog-body">
-      <p class="help-lead" data-i18n="free.promoteDialog.lead">A sessão passa a ser a da nova matéria, com o histórico, o rascunho e os materiais. Nada é copiado para outra sessão.</p>
+      <p class="help-lead" data-i18n="free.promoteDialog.lead">A sessão da Livre vira a primeira da matéria, com histórico, rascunho e PDFs.</p>
       <label><span data-i18n="free.promoteDialog.name">Nome da matéria</span>
         <input id="free-promote-name" type="text" maxlength="160" placeholder="Nome da nova matéria" data-i18n-attr="placeholder=free.promoteDialog.placeholder">
       </label>
       <div class="free-promote-preview">
         <p><strong data-i18n="free.promoteDialog.session">Sessão</strong> — <span id="free-promote-session"></span></p>
-        <p><strong data-i18n="free.promoteDialog.materials">Materiais</strong> — <span id="free-promote-materials"></span></p>
-        <p><strong data-i18n="free.promoteDialog.folder">Pasta</strong> — <span data-i18n="free.promoteDialog.folderNote">na confirmação, a Mesa pergunta a pasta onde criar a nova matéria.</span></p>
+        <p><strong data-i18n="free.promoteDialog.materials">PDFs</strong> — <span id="free-promote-materials"></span></p>
+        <p><strong data-i18n="free.promoteDialog.folder">Pasta</strong> — <span data-i18n="free.promoteDialog.folderNote">você escolhe ao clicar em Criar matéria.</span></p>
       </div>
       <p id="free-promote-error" class="free-error" role="alert" hidden></p>
     </div>

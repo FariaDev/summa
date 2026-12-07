@@ -2,7 +2,7 @@
 // solto" (#157): janela própria em 380×800 e 420×1000, faixa "Chat em outra
 // janela", soltar/trazer de volta, "sempre por cima" (desligado por padrão e
 // ligado) e o chat preso na Mesa com resposta, cartões, envio incerto e janela
-// pequena. Saída padrão em docs/design-loop/rodada-2/antes/chat-solto/, aceita
+// pequena. Saída padrão em desk/.runtime/capturas-ciclo2/chat-solto/, aceita
 // `--out <dir>` ou `CICLO2_OUT`; a pasta é limpa de PNG/JSON antes da rodada.
 // Cada PNG leva um JSON de medidas ao lado (contraste, fonte, alvos, foco,
 // rótulos). Dados sintéticos e `fake-opencode`: nenhum material de curso.
@@ -111,7 +111,7 @@ const stripFacts=page=>page.evaluate(()=>{
  return {missing:false,hidden:el.hidden,width:+box.width.toFixed(1),height:+box.height.toFixed(1),
   label:el.getAttribute('aria-label')||'',text:(el.querySelector('.pdf-restore-label')?.textContent||'').trim()};
 });
-async function expectStrip(page,{label='Chat em outra janela'}={}){
+async function expectStrip(page,{label='Chat lateral em outra janela'}={}){
  const facts=await stripFacts(page);
  if(facts.missing||facts.hidden||facts.width<=0)throw Error(`a faixa não está visível (${JSON.stringify(facts)})`);
  if(!facts.label.includes(label))throw Error(`faixa com rótulo acessível "${facts.label}", esperado "${label}"`);
@@ -287,7 +287,7 @@ await block('solto',async ctx=>{
    await page.keyboard.press('Shift+Tab');
    await page.keyboard.press('Tab');
    const focus=await focusNow(page);
-   if(focus?.id!=='support-restore')throw Error(`o Tab não chegou à faixa "Chat em outra janela" (${theme}); rota: ${route.map(item=>item.id||item.key).join(' → ')}`);
+   if(focus?.id!=='support-restore')throw Error(`o Tab não chegou à faixa "Chat lateral em outra janela" (${theme}); rota: ${route.map(item=>item.id||item.key).join(' → ')}`);
    await snap(page,`teclado-faixa-${PT[theme]}-1440x900`,{scope:'#support-slot',
     expect:()=>expectStrip(page),
     extra:{theme,locale:'pt-BR',state:'teclado-faixa',fallback:true,focusRoute:route.map(item=>item.id||item.key)}});
@@ -414,7 +414,7 @@ await block('en',async ctx=>{
 
  size=await fitWindow(app,page,900,650);
  await snap(page,'en-faixa-light-900x650',{scope:'#support-slot',
-  expect:()=>expectStrip(page,{label:'Chat in another window'}),
+  expect:()=>expectStrip(page,{label:'Side chat in another window'}),
   extra:{theme:'light',locale:'en',state:'faixa-chat-em-outra-janela',window:size}});
 
  size=await fitWindow(app,child,380,800);

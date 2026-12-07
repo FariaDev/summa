@@ -28,7 +28,7 @@
 #review-view[hidden]{display:none}
 .review-main{container-type:inline-size;container-name:review-main;min-width:0;min-height:0;overflow:auto;padding:var(--space-7) 32px;display:flex;flex-direction:column;gap:var(--space-6)}
 .review-progress{display:flex;align-items:baseline;gap:var(--space-5)}
-.review-kicker{font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+.review-kicker{font-size:var(--fs-sm);font-weight:600;color:var(--muted)}
 .review-position{font-size:var(--fs-md);color:var(--faint)}
 .review-bar-track{flex:1;align-self:center;height:4px;appearance:none;border:0;border-radius:var(--r-sm);background:var(--border);overflow:hidden}
 .review-bar-track::-webkit-progress-bar{background:var(--border)}
@@ -58,6 +58,17 @@
 .review-grade:hover{background:var(--hover)}
 .review-grade-name{font-weight:600}
 .review-grade-when{font-size:var(--fs-sm);color:var(--faint)}
+/* Cor por resposta (pedido do Lucas, 2026-12-04), discreta: um filete à
+   esquerda e o fundo tingido no hover. Errei em vermelho, Difícil em âmbar,
+   Bom em verde e Fácil em azul, a convenção dos cartões de revisão. O nome
+   segue na cor do texto: a cor é reforço, não a única pista. */
+.review-grade{--grade:var(--border-strong);border-left:3px solid var(--grade)}
+.review-grade[data-result="errei"]{--grade:var(--danger)}
+.review-grade[data-result="dificil"]{--grade:var(--warn)}
+.review-grade[data-result="bom"]{--grade:var(--success)}
+.review-grade[data-result="facil"]{--grade:var(--info)}
+.review-grade:hover{background:color-mix(in srgb,var(--grade) 10%,var(--surface))}
+.review-grade:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .review-kind-chips{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
 .review-kind-chip{height:30px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-round);background:var(--surface);box-shadow:none;color:var(--muted);white-space:nowrap}
 .review-kind-chip:hover{background:var(--hover);color:var(--fg)}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const {heartbeatActive, createStudyHeartbeat} = require('../study-heartbeat.cjs');
+const {heartbeatActive, createStudyHeartbeat} = require('../src/study-heartbeat.mts');
 
 test('só conta com a janela visível e não minimizada', () => {
   assert.equal(heartbeatActive({visible: true, minimized: false}), true);

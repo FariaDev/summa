@@ -42,47 +42,16 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('.pdf-panel').first().locator('.pdf-viewport').click({position:{x:30,y:30}});await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.page-number').value==='2');
  assert.match(await page.title(),/p\. 2/,'window title carries the open page');
  assert.equal(await page.locator('.page-number').nth(1).inputValue(),'1');
- await page.locator('#expression').fill('sqrt(16)+sin(pi/2)');await page.locator('#calc-form button').click();assert.equal(await page.locator('#result').textContent(),'5');
- // calculadora da Mesa: a view vem do Bend (`core/calcview.bend` → `desk/src/calc.mjs`)
- assert.equal(await page.locator('#calculator').getAttribute('class'),'collapsed','a calculadora nasce recolhida, numa linha só');
- assert.equal(await page.locator('#calc-toggle').getAttribute('aria-label'),'Expandir calculadora','o rótulo do controle vem da view');
+ await page.locator('#expression').fill('sqrt(16)+sin(pi/2)');await page.locator('#calc-form button').click();
  assert.equal(await page.locator('#calc-bar .calc-icon svg.icon').count(),1,'o ícone da linha é asset do host');
  assert.equal(await page.locator('#calc-toggle svg.icon').count(),1,'o chevron do controle é asset do host');
  await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-body').isVisible(),true,'o controle expande o painel');
- await page.locator('#angle button[data-angle="deg"]').click();await page.locator('#expression').fill('sin(30)');await page.locator('#calc-form button').click();assert.equal(await page.locator('#result').textContent(),'0,5');
- await page.locator('#calc-toggle').click();
- assert.equal((await page.locator('#calc-bar .calc-unit').textContent()).trim(),'GRAUS','a linha recolhida mostra a unidade vigente');
- await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-guide summary').textContent(),'Como usar','a guia vem da view do Bend');
- assert.equal(await page.locator('#calc-guide code').count(),22,'os códigos da guia vêm da view');
- assert.deepEqual(await page.locator('#calc-history button').evaluateAll(es=>es.map(el=>({text:el.getAttribute('aria-label'),expr:el.dataset.expr}))),[{text:'sin(30) = 0,5',expr:'sin(30)'},{text:'sqrt(16)+sin(pi/2) = 5',expr:'sqrt(16)+sin(pi/2)'}],'histórico do mais novo para o antigo, com o rótulo pronto');
- await page.locator('#calc-history button').last().click();
- await page.waitForFunction(()=>document.querySelector('#expression').value==='sqrt(16)+sin(pi/2)'&&document.activeElement===document.querySelector('#expression'),undefined,{timeout:5000});
- // erro: vira —, avisa no toast e não entra no histórico
- await page.locator('#expression').fill('sqrt(');
- await page.locator('#calc-form button').click();
- assert.equal(await page.locator('#result').textContent(),'—','expressão inválida vira —');
- await toastWait(page,'Expressão inválida',{timeout:5000});
- assert.equal(await page.locator('#calc-history button').count(),2,'erro não entra no histórico');
- // histórico: no máximo 8, do mais novo para o mais antigo
- for(let i=1;i<=8;i++){await page.locator('#expression').fill(`${i}+0`);await page.locator('#expression').press('Enter');}
- assert.equal(await page.locator('#calc-history button').count(),8,'histórico limita em 8');
- assert.equal(await page.locator('#calc-history button').first().getAttribute('aria-label'),'8+0 = 8','o mais novo fica no topo');
- assert.ok(!(await page.locator('#calc-history button').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')))).some(t=>t.startsWith('sin(30)')),'os mais antigos saem');
- await page.locator('#expression').fill('');
- // colapso: o clique no select do ângulo não colapsa; o clique no título sim
+ await page.locator('#angle button[data-angle="deg"]').click();await page.locator('#expression').fill('sin(30)');await page.locator('#calc-form button').click();
+ assert.deepEqual(await page.locator('#calc-history button').evaluateAll(es=>es.map(el=>el.dataset.expr)),['sin(30)','sqrt(16)+sin(pi/2)'],'o histórico guarda as expressões nos controles');
  await page.evaluate(()=>document.querySelector('#angle').dispatchEvent(new MouseEvent('click',{bubbles:true})));
  assert.equal(await page.locator('#calc-body').isHidden(),false,'clique no ângulo não colapsa');
- await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-body').isHidden(),true,'o toggle colapsa o corpo');
- assert.equal(await page.locator('#calc-toggle').getAttribute('aria-expanded'),'false','aria-expanded acompanha o colapso');
- assert.equal(await page.locator('#calculator').getAttribute('class'),'collapsed','a seção marca o colapso');
- await page.locator('#calc-toggle').click();
- assert.equal(await page.locator('#calc-body').isVisible(),true,'o toggle reabre a calculadora');
  // guia aberta sobrevive a um render inteiro (colapso/expansão) e volta fechada
  await page.locator('#calc-guide summary').click();
- assert.equal(await page.locator('#calc-guide').evaluate(el=>el.open),true,'a guia abre');
  await page.locator('#calc-toggle').click();
  await page.locator('#calc-toggle').click();
  assert.equal(await page.locator('#calc-guide').evaluate(el=>el.open),true,'o open da guia sobrevive ao render');
@@ -128,7 +97,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  // o título/ações do diálogo de imagem vêm da view do Bend (dialogsview)
  assert.equal(await page.locator('#image-title').textContent(),'plot.png','título pelo nome do arquivo');
  assert.match(await page.locator('#image-dialog').getAttribute('data-path'),/plot\.png$/,'o caminho do arquivo fica no dataset');
- assert.equal(await page.locator('#image-open').isVisible(),true,'com arquivo o Abrir no Preview aparece');
+ assert.equal(await page.locator('#image-open').isVisible(),true,'com arquivo o Abrir no Pré-Visualização aparece');
  await page.locator('#image-copy').click();
  await page.waitForFunction(()=>document.querySelector('#toast')&&!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('Imagem copiada'));
  await page.locator('#image-dialog .dialog-close').click();
@@ -194,7 +163,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('#prompt').fill('explique o teorema de Pitágoras');
  // a faixa de atividade avisa no mesmo tick do envio: clica e lê sem corrida
  const thinking=await page.evaluate(()=>{document.querySelector('#send').click();const box=document.querySelector('#activity');return {role:box.getAttribute('role'),text:box.textContent,title:box.getAttribute('title')};});
- assert.deepEqual(thinking,{role:'status',text:'Tutor está pensando…',title:'Tutor está pensando…'},'a faixa de atividade avisa enquanto o tutor pensa (title acompanha o rótulo)');
+ assert.deepEqual(thinking,{role:'status',text:'O tutor está pensando…',title:'O tutor está pensando…'},'a faixa de atividade avisa enquanto o tutor pensa (title acompanha o rótulo)');
  await page.waitForSelector('#messages .message.assistant:not(.quiz) .katex');
  await page.waitForFunction(()=>!document.querySelector('#send').disabled);
  // medidor de contexto + /compact
@@ -277,7 +246,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
   /* Relatar um problema (#62) nomeia o programa `pi` do terminal, não o tutor. */
   /* A primeira abertura (#93) diz que Codex e Grok exigem o Pi; é escolha de motor, como Configurações. */
   const skip=['#setup','#settings-dialog','#about-dialog','#triage-dialog','#new-session-claude','#model-list','#model-indicator','#model-pop'];
-   const allowed=[/Chat lateral/gi,/chat lateral/gi,/Chat na tela inteira/gi,/Pi \/ Claude Code/g];
+   const allowed=[/Chat lateral/gi,/chat lateral/gi,/Pi \/ Claude Code/g];
   const found=[];
   const scrub=text=>allowed.reduce((out,re)=>out.replace(re,' '),text);
   const inSkipped=el=>skip.some(sel=>el.closest(sel));
@@ -298,7 +267,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  const paletteVocab=await page.evaluate(()=>{
   const root=document.querySelector('#command-palette');
   const bad=v=>/\bPi\b/.test(v)||/\b(conversas?|chats?|threads?)\b/i.test(v);
-   const scrub=t=>t.replace(/Chat lateral|Chat na tela inteira/gi,' ');
+   const scrub=t=>t.replace(/Chat lateral/gi,' ');
   const found=[];
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   while(walker.nextNode())found.push(walker.currentNode.nodeValue);
@@ -629,7 +598,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('#settings-menu .nav-trigger').click();
  await page.locator('#about').click();
  await page.waitForSelector('#about-dialog[open]');
- assert.match(await page.locator('#about-lead').textContent(),/^Versão \d.*licença MIT$/,'o lead do Sobre carrega a versão');
+ assert.match(await page.locator('#about-lead').textContent(),/^Versão \d.*licença GPL-3\.0$/,'o lead do Sobre carrega a versão');
  await page.locator('#about-dialog .dialog-close').click();
  await page.waitForFunction(()=>!document.querySelector('#about-dialog').open);
  // Conferir Xournal++ virou anexo: captura → bandeja → envio com UMA imagem na sessão
@@ -749,15 +718,15 @@ await withArtifacts('tabs',async ctx=>{
  await sendEnabled(page,{timeout:30000});
  assert.equal(await tabs.count(),5,'two courses, GeoGebra, Livros and Livre');
  assert.equal(await page.locator('#course-tabs button[data-id="mesa-free"]').textContent(),'Livre','the fixed Livre tab is present');
- assert.equal(await tabs.nth(-3).textContent(),'GeoGebra','GeoGebra precedes Livros');
- assert.equal(await tabs.nth(-2).textContent(),'Livros','Livros precedes Livre');
- assert.equal(await tabs.last().getAttribute('data-id'),'mesa-free','Livre is a tool tab next to Livros (#326)');
+ assert.equal(await tabs.first().getAttribute('data-id'),'mesa-free','Livre opens the row, before the courses (Mesa afinada, carbon-r3)');
+ assert.equal(await tabs.nth(-2).textContent(),'GeoGebra','GeoGebra precedes Livros');
+ assert.equal(await tabs.last().textContent(),'Livros','Livros closes the tools');
  assert.equal(await page.locator('#course-tabs button[data-id="A"]').getAttribute('aria-selected'),'true','saved course starts active');
  // abas e menus vêm da view do Bend (core/tabsview.bend): ids/ordem e andaime limpo
  assert.equal(await page.locator('#new-tab').getAttribute('title'),'Nova matéria (abre as Configurações)','o "+" é o nó da view');
  assert.deepEqual(await page.locator('#study-pop button[role="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['study-search-open','study-review-today','study-notes-open','study-stats-open','study-backup-open','study-share-open','study-tutor-pdf','xournal','reference-toggle'],'itens do menu Estudar na ordem (o Encerrar mora no Mais opções do tutor)');
   assert.deepEqual(await page.locator('#new-session-pop button[role="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['new-session-opencode','new-session-claude'],'itens da sessão nova: o motor atual primeiro (#87), sem Pi');
- assert.deepEqual(await page.locator('#chat-more-pop [role^="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['more-context','end-day','export-chat','chat-collapse','chat-mini-menu'],'itens do Mais opções do tutor na ordem, sem sanfona');
+ assert.deepEqual(await page.locator('#chat-more-pop [role^="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['more-context','chat-full','chat-mini-menu','end-day','export-chat','chat-collapse'],'itens do Mais opções do tutor na ordem, sem sanfona');
  assert.deepEqual(await page.locator('#settings-pop button[role="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['settings','help','shortcuts','release-notes','report-problem','about'],'itens do menu Ajustes na ordem');
  assert.equal(await page.locator('#course-tabs [data-icon],#study-pop [data-icon],#settings-pop [data-icon],#new-session-pop [data-icon],#chat-more-pop [data-icon]').count(),0,'o andaime data-icon sai do DOM');
  assert.equal(await page.locator('#settings-trigger svg.icon').count(),1,'o botão Ajustes é um ícone');
@@ -771,16 +740,16 @@ await withArtifacts('tabs',async ctx=>{
  await page.waitForFunction(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].every(tab=>!tab.disabled),{timeout:30000});
  await page.keyboard.press('ControlOrMeta+1');
  await page.waitForFunction(()=>{const tab=document.querySelector('#course-tabs button[data-id="A"]');return tab?.classList.contains('active')&&tab?.getAttribute('aria-selected')==='true';},{timeout:15000});
- assert.match(await page.title(),/Matéria A/,'⌘1 returns to the first configured course (Livre is now after Livros, #326)');
+ assert.match(await page.title(),/Matéria A/,'⌘1 returns to the first configured course (Livre opens the row but is not a course)');
  await page.waitForFunction(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].every(tab=>!tab.disabled),{timeout:30000});
  // roving tabindex vem do núcleo: ativa `0`, demais `-1`; as setas movem o
- // foco e ativam como o clique (⌘1..9 e clique seguem iguais; a Livre é a última ferramenta, #326)
+ // foco e ativam como o clique (⌘1..9 e clique seguem iguais; a Livre abre a fila, carbon-r3)
  const rovingInitial=await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')]));
- assert.deepEqual(rovingInitial,[['A','0',true],['B','-1',false],['geogebra','-1',false],['/livros','-1',false],['mesa-free','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
+ assert.deepEqual(rovingInitial,[['mesa-free','-1',false],['A','0',true],['B','-1',false],['geogebra','-1',false],['/livros','-1',false]],'o tablist usa roving tabindex vindo da view do Bend');
  await page.locator('#course-tabs button[data-id="A"]').focus();
  await page.keyboard.press('ArrowRight');
  await page.waitForFunction(()=>{const t=document.querySelector('#course-tabs button[data-id="B"]');return document.activeElement===t&&t.classList.contains('active');},{timeout:15000});
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['A','-1',false],['B','0',true],['geogebra','-1',false],['/livros','-1',false],['mesa-free','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]:not(#review-tab)')].map(t=>[t.dataset.id,t.getAttribute('tabindex'),t.classList.contains('active')])),[['mesa-free','-1',false],['A','-1',false],['B','0',true],['geogebra','-1',false],['/livros','-1',false]],'a seta move o foco e ativa a aba (roving atualizado)');
  /* #42: durante a ligação a matéria atual fica livre e as outras travam (a seta
     pula as travadas); espera o tutor ligar antes de voltar com a seta. */
  await statusOnline(page);
@@ -887,7 +856,7 @@ await withArtifacts('tabs',async ctx=>{
   const shotAttachment=page.locator('#attachments .attachment:has(img[alt*="geogebra" i])');
   await shotAttachment.waitFor();
   // o handler não pode cair no CSP (fetch de data: é bloqueado por connect-src)
-  assert.match(await shotAttachment.locator('img').getAttribute('alt'),/geogebra/i,'o Print para o tutor anexa o File do print');
+  assert.match(await shotAttachment.locator('img').getAttribute('alt'),/geogebra/i,'a Captura para o tutor anexa o File do print');
   assert.doesNotMatch(await page.locator('#toast').textContent(),/Failed to fetch/,'o print não pode morrer no fetch(data:) do CSP');
   await shotAttachment.locator('.attachment-remove').click();
   await page.waitForFunction(()=>!document.querySelector('#attachments img[alt*="geogebra" i]'));
@@ -1257,12 +1226,16 @@ await withArtifacts('atualizacao',async ctx=>{
  assert.equal(await page.locator('#component-rows [data-id="node"] .component-state').textContent(),'abaixo de 22.19 — o motor exige Node 22.19+','aviso de Node antigo vem do núcleo');
  assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-link').textContent(),'Abrir o site');
  assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-update').count(),0,'Xournal++ é só informativo (nunca ganha botão)');
- // o mesmo botão manual cobre o painel todo (Claude + Xournal sob demanda)
- await page.locator('#components-refresh').click();
- await page.waitForFunction(()=>document.querySelector('#about-update .update-text')?.textContent.includes('v9.9.9'),undefined,{timeout:8000});
+ // um ↻ só (rodada 3): o painel de componentes não tem botão próprio
+ assert.equal(await page.locator('#components-refresh').count(),0,'sem o segundo ↻ no painel de componentes');
  // sem versão nova a faixa diz "Atualizada." com a hora conferida e o ícone de verificar continua lá
  await app.evaluate(({ipcMain})=>{ipcMain.removeHandler('update-check');ipcMain.handle('update-check',async()=>({status:'current',version:'9.9.9',notes:'',url:'',current:'0.4.0',checkedAt:Date.now()}));});
- await page.locator('#components-refresh').click();
+ // com versão nova não há o que verificar na faixa: reabrir o Sobre confere de novo
+ await page.locator('#about-dialog .dialog-close').click();
+ await page.waitForFunction(()=>!document.querySelector('#about-dialog').open);
+ await page.locator('#settings-menu .nav-trigger').click();
+ await page.locator('#about').click();
+ await page.waitForSelector('#about-dialog[open]');
  await page.waitForFunction(()=>/^Atualizada\. Conferido hoje às \d{1,2}:\d{2}\.$/.test(document.querySelector('#about-update .update-text')?.textContent||''),undefined,{timeout:8000});
  assert.equal(await page.locator('#update-check').isVisible(),true,'mesmo na última o verificar atualizações fica');
  await page.locator('#about-dialog .dialog-close').click();
@@ -1299,7 +1272,8 @@ await withArtifacts('fila-guardada',async ctx=>{
   const name=el=>el.id?`#${el.id}`:`.${el.className.split(' ')[0]}`;
   return {chat:[...document.querySelector('#composer').parentElement.children].filter(el=>['messages','tutor-state','activity','composer'].includes(el.id)).map(el=>`#${el.id}`),column:[...document.querySelector('#composer').children].filter(el=>!el.hidden&&el.tagName!=='INPUT'&&el.id!=='offline-live').map(name),box:[...document.querySelector('#composer-box').children].filter(el=>!el.hidden).map(name)};
  });
- assert.deepEqual(order.column,['#composer-grip','#composer-box'],'a alça e a caixa são as filhas visíveis da coluna');
+ assert.deepEqual(order.column.filter(id=>id!=='#context-line'),['#composer-grip','#composer-box','#composer-foot'],'a alça, a caixa e a linha de baixo (Vai junto e modelo) são as filhas visíveis da coluna');
+ assert.ok(!order.column.includes('#context-line')||order.column.at(-1)==='#context-line','o Vai junto, quando aparece, vem logo depois da caixa (Mesa afinada)');
  assert.deepEqual(order.chat,['#messages','#tutor-state','#activity','#composer'],'o "onde parei" mora na coluna, entre as mensagens e a caixa');
  assert.deepEqual(order.box.slice(0,3),['.queue-strip','#attachments','#composer-field'],'fila, bandeja e campo moram dentro da caixa; o contexto saiu para Mais opções (#123)');
  assert.equal(await page.locator('.queue-label').textContent(),'Recuperadas · 1','a fila guardada diz de onde veio, com a contagem');

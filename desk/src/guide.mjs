@@ -2,7 +2,7 @@
 import guideCore from './generated/guideview.core.js';
 import {renderChildren,applyIcons} from './view-host.mjs';
 import {icon} from '../icons.mjs';
-import {t,text} from './ui-text.mjs';
+import {t,text,applyStaticText} from './ui-text.mjs';
 import {createMascote} from './mascote/mascote.mjs';
 
 /* Guia da Mesa (`#help-dialog`): o aplicador do núcleo `core/guideview.bend`.
@@ -24,6 +24,7 @@ const bendList = (xs) => xs.reduceRight((tail, head) => ({$: 'Con', head, tail})
 /* Sem acento e sem caixa: "calculo" acha "Cálculo". */
 const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+/** @type {{section: string, query: string, bound: boolean, emptyMascote: ReturnType<typeof createMascote>|null}} */
 const state = {section: 'comecar', query: '', bound: false, emptyMascote: null};
 
 const root = () => $('#help-dialog');
@@ -180,14 +181,37 @@ function mountEmptyMascote() {
   $('#guide-empty-mascote').replaceChildren(state.emptyMascote.el);
 }
 
+/* "Fácil de passar batido" (rodada 3 de revisão, 2026-12-04: "tem muita
+   feature nesse app e algumas estão escondidas"). Em vez de mais botão na tela,
+   um tópico no Começar junta o que mora num clique direito, num menu ou num
+   atalho. O `index.html` está no teto de linhas: o tópico nasce daqui, com as
+   mesmas chaves `data-i18n` que a troca de idioma reescreve. */
+function mountHiddenTopic() {
+  const first = root().querySelector('section[data-section="comecar"] .guide-topics > .guide-topic');
+  if (!first || root().querySelector('#guide-hidden-topic')) return;
+  const topic = document.createElement('section');
+  topic.className = 'guide-topic';
+  topic.id = 'guide-hidden-topic';
+  topic.setAttribute('data-search', '');
+  const title = document.createElement('h4');
+  title.dataset.i18n = 'guide.comecar.hidden.title';
+  const body = document.createElement('p');
+  body.dataset.i18nHtml = 'guide.comecar.hidden.body';
+  topic.append(title, body);
+  first.after(topic);
+  applyStaticText(topic);
+}
+
 function bind() {
   if (state.bound) return;
   state.bound = true;
+  mountHiddenTopic();
   if ($('#guide-empty-mascote')) mountEmptyMascote();
   applyIcons(root().querySelector('.guide-search'), icon);
   $('#guide-search').addEventListener('input', (event) => {
     state.query = event.target.value;
     paintGuide();
+    $('#guide-scroll').scrollTop = 0;
   });
   /* Enter na busca não envia o formulário do diálogo. */
   $('#guide-search').addEventListener('keydown', (event) => {

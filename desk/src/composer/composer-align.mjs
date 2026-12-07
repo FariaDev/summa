@@ -24,13 +24,23 @@ export function tutorComposerFootprint({composerTop,composerBottom,columnBottom,
  */
 export function installComposerAlign({root,composer,calculator,column}){
  if(!composer||!calculator||!column||typeof ResizeObserver!=='function')return;
+ /* Composer Campo (revisão de 2026-12-04): a caixa do lateral tem a altura e
+    a altura da caixa do tutor, não a coluna inteira até o pé. */
+ const frame=/** @type {HTMLElement|null} */ (composer.querySelector('#composer-box'));
  const applyAlign=()=>{
   const box=composer.getBoundingClientRect();
   const {height,foot}=tutorComposerFootprint({composerTop:box.top,composerBottom:box.bottom,columnBottom:column.getBoundingClientRect().bottom,calculatorCollapsed:calculator.classList.contains('collapsed')});
   root.style.setProperty('--tutor-composer-h',`${height}px`);
   root.style.setProperty('--tutor-foot-h',`${foot}px`);
+  const inner=frame&&height?frame.getBoundingClientRect():null;
+  if(inner&&inner.height){
+   root.style.setProperty('--tutor-box-h',`${inner.height}px`);
+   /* Rodada 4: a caixa do lateral também começa na mesma altura (as duas
+      colunas têm a mesma largura, então as caixas ficam iguais). */
+   root.style.setProperty('--tutor-box-top',`${Math.max(0,inner.top-box.top)}px`);
+  }else{root.style.removeProperty('--tutor-box-h');root.style.removeProperty('--tutor-box-top');}
  };
  const observer=new ResizeObserver(applyAlign);
- for(const element of [composer,calculator,column])observer.observe(element);
+ for(const element of [composer,calculator,column,frame])if(element)observer.observe(element);
  applyAlign();
 }

@@ -16,7 +16,7 @@ import en from '../src/locales/en.json' with {type: 'json'};
 const require = createRequire(import.meta.url);
 const {createGeogebraHost} = require('../geogebra-host.cjs');
 const {FakeGgbApplet} = require('./fixtures/fake-ggb-applet.cjs');
-const {createFakeViewClass, createFakeWindow, createFakeIpcMain} = require('./fixtures/fake-ggb-electron.cjs');
+const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget} = require('./fixtures/fake-ggb-electron.cjs');
 
 const ptTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).t(key, args);
 const enTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'en'}).t(key, args);
@@ -38,7 +38,7 @@ function setup({answerOpen = true, ready = true, saved = '', ggbPackDir = '', tu
   const ViewClass = createFakeViewClass(applet, readyFlag);
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
-    persist() {}, runtime, deskDir: runtime, appendLog() {}, tutorT: tutorLanguage === 'en' ? enTutor : ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: 400, ggbPackDir,
+    snapshotTarget: fakeSnapshotTarget(state), runtime, deskDir: runtime, appendLog() {}, tutorT: tutorLanguage === 'en' ? enTutor : ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: 400, ggbPackDir,
     openExternal: (url) => opened.push(url),
     confirmExternal: (url) => { confirmed.push(url); return confirmExternal(url); },
   });
@@ -96,6 +96,32 @@ test('com a aba já aberta não pede para abrir de novo', async (t) => {
   await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
   await host.service.run({command: 'a=1'});
   assert.equal(window.sent.filter((item) => item.channel === 'ggb-open').length, 0);
+});
+
+test('captura antiga não sobrescreve uma captura mais nova da mesma matéria', async (t) => {
+  const {applet, ipcMain, state, ViewClass, cleanup} = setup();
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  const contents = ViewClass.instances[0].webContents;
+  const execute = contents.executeJavaScript.bind(contents);
+  const old = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  contents.executeJavaScript = async (code) => {
+    if (!code.includes('typeof window.ggbApplet.getBase64')) return execute(code);
+    contents.executeJavaScript = execute;
+    const data = await execute(code);
+    started.resolve();
+    await old.promise;
+    return data;
+  };
+  applet.evalCommand('a=1');
+  const first = ipcMain.invoke('ggb-snapshot');
+  await started.promise;
+  applet.evalCommand('b=2');
+  assert.equal((await ipcMain.invoke('ggb-snapshot')).saved, true);
+  old.resolve();
+  assert.deepEqual(await first, {saved: false});
+  assert.equal(state.ggbBase64, applet.getBase64());
 });
 
 test('aba que não abre no prazo: erro em uma frase, sem pendurar', async (t) => {

@@ -13,6 +13,7 @@ export type DeskState = {
  pdfs?: PdfSlot[],
  study?: StudyRef,
  conferirApp?: ConferirChoice | null,
+ conferirGlobal?: boolean,
  uiLanguage?: string,
  tutorLanguage?: string,
  opencodeModel?: string,
@@ -29,6 +30,8 @@ export type DeskState = {
  readingSize?: string,
  readingWidth?: string,
  pdfDark?: string,
+ /** Acessibilidade (src/settings/accessibility-preferences.mjs). */
+ a11y?: {reduceMotion: boolean, uiScale: number, moreContrast: boolean, underlineLinks: boolean},
  mascot?: string,
  appIcon?: string | null,
  draft?: string,

@@ -22,8 +22,9 @@ import studytoolsview.bend as ST
 #     fica ativa com o GeoGebra ligado ou com o Caderno aberto); depois o "+"
 #     de nova matéria, `span.tab-sep`, o `button#review-tab[data-id=review]`
 #     (Caderno, com a contagem de revisar hoje), o
-#     `button[data-id=geogebra]` (`.ggb-tab`), Livros e a Livre
-#     (`data-id=mesa-free`), cada ferramenta só se a pessoa a quer à vista
+#     `button[data-id=geogebra]` (`.ggb-tab`) e Livros, cada ferramenta só se
+#     a pessoa a quer à vista; a Livre (`data-id=mesa-free`) abre a fila,
+#     antes das matérias
 #     (`ToolTabs`, #326); o tablist usa roving
 #     tabindex (aba ativa `0`, demais `-1`; as setas são do host);
 #   - o seletor único da janela estreita (`#course-pop`) lista as mesmas
@@ -234,8 +235,9 @@ def livrosTab(+active: Bool) -> V.ViewNode:
     [V.viewText(M.msg("tabs.livros"))])
 
 # Abas de ferramenta que a pessoa escolheu ver (#326, `desk.*Tab`) e o rótulo
-# da Livre no idioma da interface. O host tira a Livre da lista de matérias:
-# ela vira ferramenta, ao lado de Livros.
+# da Livre no idioma da interface. O host tira a Livre da lista de matérias e
+# este núcleo a põe à frente delas (Mesa afinada, carbon-r3): é um lugar de
+# estudo, não uma ferramenta.
 type ToolTabs is Data:
   ToolTabs{notebook: Bool, geogebra: Bool, books: Bool, free: Bool, freeName: String}
 
@@ -258,48 +260,53 @@ def toolWhen(shown: Bool, +node: V.ViewNode) -> List<&2, V.ViewNode>:
     case False{}:
       Nil{}
 
-# Como ferramenta, a Livre ganha ícone, igual a GeoGebra e Livros; o clique é o
-# de matéria (`SelectCourse`), porque ela é uma área de estudo.
+# A Livre abre a fila das matérias, com o mesmo desenho delas (só o nome, sem
+# ícone); o clique é o de matéria (`SelectCourse`).
 def freeTab(+name: String, +activeId: String, +currentId: String, +ggbActive: Bool, locked: Bool) -> V.ViewNode:
   V.viewEl("button",
-    V.attrConcat(
-      tabAttrs("mesa-free", tabActive("mesa-free", activeId, ggbActive), tabLocked("mesa-free", currentId, locked)),
-      [V.attrData("icon", "messageSquare"), V.attrData("icon-tight", "")]
-    ),
+    tabAttrs("mesa-free", tabActive("mesa-free", activeId, ggbActive), tabLocked("mesa-free", currentId, locked)),
     [V.viewText(name)])
 
-# Filhos do `#course-tabs`: matérias, "+", separador e as ferramentas à vista
-# (Caderno, GeoGebra, Livros, Livre). O `activeId` "review" marca o Caderno
-# aberto (nenhuma matéria fica ativa).
+# A Livre, quando está à vista, antes da primeira matéria.
+def freeLead(+activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +hasCourses: Bool, tools: ToolTabs) -> List<&2, V.ViewNode>:
+  match tools:
+    case ToolTabs{_, _, _, free, freeName}:
+      toolWhen(freeTabShown(free, hasCourses), freeTab(freeName, activeId, currentId, ggbActive, locked))
+
+# Filhos do `#course-tabs` depois das matérias: "+", separador e as
+# ferramentas à vista (Caderno, GeoGebra, Livros). O `activeId` "review" marca
+# o Caderno aberto (nenhuma matéria fica ativa).
 def courseTabs.tools(
-  +reviewCount: String, +activeId: String, +currentId: String, +ggbActive: Bool, +disabled: Bool, +hasCourses: Bool, tools: ToolTabs
+  +reviewCount: String, +activeId: String, +ggbActive: Bool, +disabled: Bool, tools: ToolTabs
 ) -> List<&2, V.ViewNode>:
   match tools:
-    case ToolTabs{notebook, geogebra, books, free, freeName}:
+    case ToolTabs{notebook, geogebra, books, _, _}:
       List.concat(&2, V.ViewNode, [
         [newTab(), tabSep()],
         toolWhen(notebook, reviewTab(reviewCount, tabActive("review", activeId, ggbActive))),
         toolWhen(geogebra, ggbTab(ggbActive, disabled)),
-        toolWhen(books, livrosTab(tabActive("/livros", activeId, ggbActive))),
-        toolWhen(freeTabShown(free, hasCourses), freeTab(freeName, activeId, currentId, ggbActive, disabled))
+        toolWhen(books, livrosTab(tabActive("/livros", activeId, ggbActive)))
       ])
 
 def courseTabs.go(
-  cs: List<&2, Tab>, +activeId: String, +ggbActive: Bool, +disabled: Bool, +reviewCount: String, +hasCourses: Bool, tools: ToolTabs
+  cs: List<&2, Tab>, +activeId: String, +ggbActive: Bool, +disabled: Bool, +reviewCount: String, tools: ToolTabs
 ) -> List<&2, V.ViewNode>:
   match cs:
     case Nil{}:
-      courseTabs.tools(reviewCount, activeId, "", ggbActive, disabled, hasCourses, tools)
+      courseTabs.tools(reviewCount, activeId, ggbActive, disabled, tools)
     case Con{h, t}:
       Con{
         tabNodeOf(h, activeId, ggbActive, disabled),
-        courseTabs.go(t, activeId, ggbActive, disabled, reviewCount, hasCourses, tools)
+        courseTabs.go(t, activeId, ggbActive, disabled, reviewCount, tools)
       }
 
 def courseTabs(
-  +cs: List<&2, Tab>, +activeId: String, +ggbActive: Bool, +disabled: Bool, +reviewCount: String, tools: ToolTabs
+  +cs: List<&2, Tab>, +activeId: String, +ggbActive: Bool, +disabled: Bool, +reviewCount: String, +tools: ToolTabs
 ) -> List<&2, V.ViewNode>:
-  courseTabs.go(cs, activeId, ggbActive, disabled, reviewCount, hasTabs(cs), tools)
+  List.concat(&2, V.ViewNode, [
+    freeLead(activeId, "", ggbActive, disabled, hasTabs(cs), tools),
+    courseTabs.go(cs, activeId, ggbActive, disabled, reviewCount, tools)
+  ])
 
 # As abas com a matéria atual conhecida (#42): ela fica livre durante a
 # resposta, as outras travam com a dica. `courseTabs` é o caso sem matéria
@@ -310,21 +317,24 @@ def tabNodeAt(+h: Tab, +activeId: String, +currentId: String, +ggbActive: Bool, 
       tabNode(id, name, tabActive(id, activeId, ggbActive), tabLocked(id, currentId, locked))
 
 def courseTabsAt.go(
-  cs: List<&2, Tab>, +activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +reviewCount: String, +hasCourses: Bool, tools: ToolTabs
+  cs: List<&2, Tab>, +activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +reviewCount: String, tools: ToolTabs
 ) -> List<&2, V.ViewNode>:
   match cs:
     case Nil{}:
-      courseTabs.tools(reviewCount, activeId, currentId, ggbActive, locked, hasCourses, tools)
+      courseTabs.tools(reviewCount, activeId, ggbActive, locked, tools)
     case Con{h, t}:
       Con{
         tabNodeAt(h, activeId, currentId, ggbActive, locked),
-        courseTabsAt.go(t, activeId, currentId, ggbActive, locked, reviewCount, hasCourses, tools)
+        courseTabsAt.go(t, activeId, currentId, ggbActive, locked, reviewCount, tools)
       }
 
 def courseTabsAt(
-  +cs: List<&2, Tab>, +activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +reviewCount: String, tools: ToolTabs
+  +cs: List<&2, Tab>, +activeId: String, +currentId: String, +ggbActive: Bool, +locked: Bool, +reviewCount: String, +tools: ToolTabs
 ) -> List<&2, V.ViewNode>:
-  courseTabsAt.go(cs, activeId, currentId, ggbActive, locked, reviewCount, hasTabs(cs), tools)
+  List.concat(&2, V.ViewNode, [
+    freeLead(activeId, currentId, ggbActive, locked, hasTabs(cs), tools),
+    courseTabsAt.go(cs, activeId, currentId, ggbActive, locked, reviewCount, tools)
+  ])
 
 # ---------- itens de menu ----------
 
@@ -385,7 +395,7 @@ def settingsItem() -> V.ViewNode:
   menuItem("settings", M.msg("menu.settings"), "settings", "OpenSettings", Nil{})
 
 def releaseNotesItem() -> V.ViewNode:
-  menuItem("release-notes", M.msg("menu.releaseNotes"), "sparkles", "OpenReleaseNotes", Nil{})
+  menuItem("release-notes", M.msg("menu.releaseNotes"), "history", "OpenReleaseNotes", Nil{})
 
 def aboutItem() -> V.ViewNode:
   menuItem("about", M.msg("menu.about"), "help", "OpenAbout", Nil{})

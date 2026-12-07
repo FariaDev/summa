@@ -120,7 +120,7 @@ await withArtifacts('hunt-queue',async ctx=>{
  /* Para o turno e segura a fila: editar/remover não corre contra o fim do
     turno do fake (o auto-flush só volta depois, no "Enviar agora"). */
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  await idle();
 
  /* ---------- 2. editar (⏎ salva / Esc cancela) e remover (×) ---------- */
@@ -257,7 +257,7 @@ await withArtifacts('hunt-queue',async ctx=>{
   await queueIn(['segurada um','segurada dois']);
  assert.equal(await page.locator('.queue-item').count(),2);
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  await idle();
  const stopped=await strip();
  log('[fila] depois de Parar:',JSON.stringify(stopped));
@@ -285,7 +285,7 @@ await withArtifacts('hunt-queue',async ctx=>{
  await waitLog('base de novo');
  await queueIn(['descartavel um','descartavel dois']);
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  await idle();
  assert.equal((await strip()).clear,true,'Limpar aparece na faixa segurada');
  page.once('dialog',dialog=>dialog.dismiss());
@@ -325,7 +325,7 @@ await withArtifacts('hunt-queue',async ctx=>{
     é recusado — a corrida que a rodada cheia pegava (#12). Parar deixa a
     entrega terminal e a fila continua segurada, que é o que este bloco testa. */
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  await idle();
 
  await app.close();
@@ -362,7 +362,7 @@ await withArtifacts('hunt-queue',async ctx=>{
  await busy();
  await queueIn(['fica na A']);
  await page.locator('#stop').click();
- await toastWait(page,'a fila ficou segurada');
+ await toastWait(page,'a fila ficou guardada');
  await idle();
  assert.deepEqual((await strip()).rows,['fica na A']);
  const otherValue=(await sessionIds(page)).find(v=>v===other);

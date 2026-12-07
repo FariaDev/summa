@@ -32,7 +32,7 @@ const STATUS_BY_CORE = Object.freeze({
 });
 const CORE_BY_STATUS = Object.freeze(Object.fromEntries(Object.entries(STATUS_BY_CORE).map(([coreName, name]) => [name, coreName])));
 const STATUSES = new Set(Object.values(STATUS_BY_CORE));
-const {isPlainObject} = require('./plain-object.cjs');
+const {isPlainObject} = require('./src/plain-object.mts');
 const nowMs = (value) => (Number.isFinite(value) ? Math.trunc(value) : 0);
 /* Envelope do bloco de contexto enviado ao motor: o digest começa por
    CONTEXT_START e o host fecha com CONTEXT_END antes da fala original. É o que
@@ -235,6 +235,8 @@ function conversationList(sessions, {max = 100} = {}) {
          retomável. O renderer não mostra rótulo para motor sem nome. */
       engine: session?.engine === 'claude' || session?.engine === 'pi' ? session.engine : 'opencode',
       ...(session?.origin ? {origin: session.origin} : {}),
+      /* O modelo escolhido na sessão ("provedor/id"); sem escolha, nada. */
+      ...(typeof session?.model === 'string' && session.model ? {model: session.model.slice(0, 120)} : {}),
     }))
     .filter((entry) => entry.id);
 }

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
-import {DESK, deskEnv, newRuntime, seedCourse, tinyPdfPages, writeConfigJson, withArtifacts, freezeMotion, resizeWindow, setTheme, writeUserDataEntry} from './helpers.mjs';
+import {DESK, deskEnv, newRuntime, seedCourse, tinyPdfPages, writeConfigJson, withArtifacts, freezeMotion, resizeWindow, setTheme, writeUserDataEntry, screenshotDirectory} from './helpers.mjs';
 import {layoutStable, pollUntil} from './waits.mjs';
 
 const OUT = '/tmp/opencode/ui-rodada7-consertos';
@@ -124,6 +124,17 @@ await withArtifacts('readers-language', async (ctx) => {
   assert.deepEqual(await labelChrome(), ['Material de Enunciado', 'Ir para página impressa em Enunciado', 'Solte para abrir em Enunciado', 'Formulário & apoio', 'Formulário'], 'EN → PT: demais rótulos do leitor e do apoio');
   await page.locator('#settings-tab-leitores').click();
   assert.deepEqual(await readerFields(), {label1: 'Enunciado', label2: 'Formulário & apoio', toggle2: 'Formulário'}, 'em PT, os nomes originais aparecem');
+  const printedOpen = () => page.evaluate(async () => (await import('./src/state.mjs')).S.panels[0].printedOpen);
+  const beforePrinted = await printedOpen();
+  await page.locator('#cfg-layout-printed-1').click();
+  const afterPrinted = await printedOpen();
+  if(process.env.MESA_REVIEW_SHOTS){
+    const shot = path.join(screenshotDirectory('readers-language-printed'), 'leitores.png');
+    await page.screenshot({path: shot});
+    console.log('captura:', shot);
+  }
+  assert.equal(afterPrinted, !beforePrinted, 'a ação Página impressa continua funcionando após trocar o idioma');
+  await page.locator('#cfg-layout-printed-1').click();
   await page.screenshot({path: path.join(OUT, 'd1-ajustes-leitores-pt-light-1440x900.png')});
   await switchLanguage('en');
   assert.deepEqual(await barLabels(), ['Problems', 'Formula sheet & support'], 'PT → EN: leitores já montados mudam de rótulo');

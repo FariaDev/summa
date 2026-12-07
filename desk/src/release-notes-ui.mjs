@@ -87,7 +87,7 @@ function loginRow(plan) {
   const row = make('div', 'release-login');
   row.dataset.login = plan.id;
   const mark = make('span', 'release-login-mark');
-  mark.innerHTML = plan.icon ? icon(plan.icon) : providerIcon(plan.provider, t(plan.name));
+  mark.innerHTML = plan.icon ? icon(plan.icon) : providerIcon(plan.provider ?? '', t(plan.name));
   const body = make('div', 'release-login-body');
   body.append(loginHead(plan), make('p', '', t(plan.hint)));
   for (const command of plan.commands) body.append(commandRow(command.replace('{binary}', commandBinary())));
@@ -136,6 +136,7 @@ async function runInstall(box) {
   if (install.state === 'installing') return;
   install = {state: 'installing', phase: 'prepare', percent: -1, errorCode: '', version: ''};
   wireProgress(box);
+  if (box.contains(document.activeElement)) box.focus({preventScroll: true});
   paintInstall(box);
   try {
     const result = await window.desk.openCodeInstall();
@@ -152,6 +153,10 @@ async function runInstall(box) {
     install = {state: 'error', phase: '', percent: -1, errorCode: String(/** @type {{code?: string}} */ (error)?.code || 'failed'), version: ''};
   }
   paintInstall(box);
+  if (document.activeElement === box) {
+    const next = box.querySelector('#release-install') || box.closest('dialog')?.querySelector('#release-close');
+    if (next instanceof HTMLElement) next.focus({preventScroll: true});
+  }
 }
 
 /** @param {HTMLElement} box @returns {void} */
@@ -182,6 +187,7 @@ function setupBlock() {
   const installStep = make('li', '');
   const box = make('div', 'release-install');
   box.id = 'release-install-box';
+  box.tabIndex = -1;
   installStep.append(make('strong', '', t('releaseNotes.todo.install')), make('p', '', t('releaseNotes.todo.installHint')), box);
   const loginStep = make('li', '');
   const logins = make('div', 'release-logins');

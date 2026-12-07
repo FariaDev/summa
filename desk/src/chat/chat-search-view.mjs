@@ -19,7 +19,10 @@ const HIGHLIGHT='mesa-chat-find';
 const SEARCH_DELAY=80;
 const VIEW_MARGIN=12;
 
-let bar=null,input=null,countEl=null;
+/** @typedef {{root: HTMLDivElement, input: HTMLInputElement, countEl: HTMLSpanElement,
+ *   label: HTMLLabelElement, prev: HTMLButtonElement, next: HTMLButtonElement, close: HTMLButtonElement}} SearchBar */
+/** @type {SearchBar|null} */
+let bar=null;
 /** @type {ReturnType<typeof setTimeout>|0} */
 let previewTimer=0;
 /* Histórico pelo `setChatSearchSource`; fala viva pelo `addChatSearchEntry`. */
@@ -42,7 +45,7 @@ export function resetChatSearch(){
   result=null;
   current=-1;
   searchedQuery='';
-  if(bar){input.value='';paintCount();}
+  if(bar){bar.input.value='';paintCount();}
 }
 
 /**
@@ -71,7 +74,7 @@ export function setChatSearchSource(entries){
  */
 export function addChatSearchEntry(entry){
   if(!chatSearchSource.add(entry))return false;
-  if(bar&&!bar.hidden&&foldQuery())runSearch();
+  if(bar&&!bar.root.hidden&&foldQuery())runSearch();
   return true;
 }
 
@@ -88,14 +91,14 @@ function ensureBar(){
   label.className='visually-hidden';
   label.htmlFor='chat-find-input';
   label.textContent=t('chat.search.aria');
-  input=document.createElement('input');
+  const input=document.createElement('input');
   input.id='chat-find-input';
   input.type='search';
   input.autocomplete='off';
   input.spellcheck=false;
   input.maxLength=200;
   input.setAttribute('aria-label',t('chat.search.aria'));
-  countEl=document.createElement('span');
+  const countEl=document.createElement('span');
   countEl.className='chat-find-count';
   countEl.setAttribute('role','status');
   countEl.setAttribute('aria-live','polite');
@@ -105,9 +108,10 @@ function ensureBar(){
   const close=button('close',t('chat.search.close'),'×');
   root.append(label,input,countEl,prev,next,close);
   top.after(root);
-  bar=root;
+  bar={root,input,countEl,label,prev,next,close};
   input.addEventListener('input',()=>{current=-1;result=null;countEl.hidden=true;clearHighlight();schedulePreview();});
   input.addEventListener('keydown',event=>{
+    if(event.isComposing)return;
     if(event.key==='Enter'){event.preventDefault();navigate(event.shiftKey?-1:1);return;}
     if(event.key==='ArrowDown'){event.preventDefault();navigate(1);return;}
     if(event.key==='ArrowUp'){event.preventDefault();navigate(-1);return;}
@@ -137,15 +141,16 @@ function button(kind,label,glyph){
 
 function paintText(){
   if(!bar)return;
+  const {input,label,prev,next,close}=bar;
   input.placeholder=t('chat.search.placeholder');
   input.setAttribute('aria-label',t('chat.search.aria'));
-  bar.querySelector('.chat-find-previous').title=t('chat.search.prev');
-  bar.querySelector('.chat-find-previous').setAttribute('aria-label',t('chat.search.prev'));
-  bar.querySelector('.chat-find-next').title=t('chat.search.next');
-  bar.querySelector('.chat-find-next').setAttribute('aria-label',t('chat.search.next'));
-  bar.querySelector('.chat-find-close').title=t('chat.search.close');
-  bar.querySelector('.chat-find-close').setAttribute('aria-label',t('chat.search.close'));
-  bar.querySelector('label').textContent=t('chat.search.aria');
+  prev.title=t('chat.search.prev');
+  prev.setAttribute('aria-label',prev.title);
+  next.title=t('chat.search.next');
+  next.setAttribute('aria-label',next.title);
+  close.title=t('chat.search.close');
+  close.setAttribute('aria-label',close.title);
+  label.textContent=t('chat.search.aria');
   paintCount();
 }
 
@@ -188,11 +193,12 @@ function runSearch(){
 }
 
 function foldQuery(){
-  return fold(input?.value??'').trim();
+  return fold(bar?.input.value??'').trim();
 }
 
 function paintCount(){
-  if(!countEl)return;
+  if(!bar)return;
+  const {countEl}=bar;
   const needle=foldQuery();
   if(!needle||!result){
     countEl.hidden=true;
@@ -212,7 +218,7 @@ function paintCount(){
 }
 
 function navigate(delta){
-  if(!bar||bar.hidden)return -1;
+  if(!bar||bar.root.hidden)return -1;
   clearTimeout(previewTimer);
   previewTimer=0;
   const needle=foldQuery();
@@ -221,12 +227,12 @@ function navigate(delta){
     current=-1;
     clearHighlight();
   }
-  if(!result||result.needle!==needle)runSearch();
-  const target=stepHit(current,result?.total||0,delta);
+  const lookup=result?.needle===needle?result:runSearch();
+  const target=stepHit(current,lookup.total,delta);
   if(target<0){current=-1;paintCount();return -1;}
   current=target;
   paintCount();
-  const hit=result.hits[current];
+  const hit=lookup.hits[current];
   const entry=lastEntries[hit.entryIndex];
   if(entry)revealOccurrence(entry,hit.occurrence);
   return current;
@@ -250,15 +256,24 @@ function revealOccurrence(entry,occurrence){
 
 function domRanges(root,needle){
   if(!needle || typeof document==='undefined')return [];
-  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
   let folded='';
-  /** @type {Array<{node: Node, start: number, end: number}>} */
+  /** @type {Array<{node: Node, start: number, end: number}|null>} */
   const map=[];
   while(walker.nextNode()){
     const node=walker.currentNode;
     const value=node.nodeValue;
-    if(!value)continue;
+    const lineBreak=node instanceof HTMLBRElement;
+    if(!value&&!lineBreak)continue;
     if(node.parentElement?.closest?.('.katex, .katex-display, .katex-mathml'))continue;
+    if(lineBreak){
+      const separator=node.hasAttribute('data-mesa-search-space')?' ':'\n';
+      if(separator==='\n'||(folded&&!folded.endsWith(' '))){
+        folded+=separator;
+        map.push(null);
+      }
+      continue;
+    }
     let piece=foldText(value);
     if(!piece.folded)continue;
     if(folded.endsWith(' ')&&piece.folded.startsWith(' ')){
@@ -333,8 +348,9 @@ function centerOn(target){
  * @returns {boolean} ex.: openChatSearch() // true
  */
 export function openChatSearch(){
-  const root=ensureBar();
-  if(!root)return false;
+  const mounted=ensureBar();
+  if(!mounted)return false;
+  const {root,input}=mounted;
   root.hidden=false;
   input.focus();
   input.select();
@@ -347,13 +363,15 @@ export function openChatSearch(){
  * @returns {boolean} ex.: closeChatSearch() // true quando estava aberta
  */
 export function closeChatSearch(){
-  if(!bar||bar.hidden)return false;
+  if(!bar||bar.root.hidden)return false;
+  const {root,countEl}=bar;
   clearTimeout(previewTimer);
   previewTimer=0;
-  bar.hidden=true;
+  root.hidden=true;
   clearHighlight();
   current=-1;
-  if(countEl){countEl.textContent='';countEl.hidden=true;}
+  countEl.textContent='';
+  countEl.hidden=true;
   const prompt=composerField();
   prompt?.focus();
   return true;

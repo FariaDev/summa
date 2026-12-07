@@ -101,13 +101,14 @@ await block('lateral-rodada2b-enviar',async ctx=>{
   const probe=(name)=>{const el=document.createElement('span');el.style.color=`var(${name})`;document.body.append(el);const color=getComputedStyle(el).color;el.remove();return color;};
   const style=getComputedStyle(button);
   return {disabled:button.disabled,classes:button.className,opacity:style.opacity,background:style.backgroundColor,color:style.color,
-   selected:probe('--selected'),muted:probe('--muted'),primary:probe('--primary')};
+   selected:probe('--selected'),muted:probe('--muted'),faint:probe('--faint'),primary:probe('--primary')};
  });
  let now=await facts();
  assert.equal(now.disabled,true,'com o rascunho vazio o Enviar fica desligado');
  assert.equal(now.opacity,'1',`o Enviar desligado mantém opacidade cheia (${now.opacity})`);
- assert.equal(now.background,now.selected,`o Enviar desligado usa --selected (${now.background} × ${now.selected})`);
- assert.equal(now.color,now.muted,`o Enviar desligado usa --muted (${now.color} × ${now.muted})`);
+ /* Campo (carbon-r3): desligado, o Enviar do lateral é só a seta, como o do tutor. */
+ assert.equal(now.background,'rgba(0, 0, 0, 0)',`o Enviar desligado fica sem fundo, como no tutor (${now.background})`);
+ assert.equal(now.color,now.faint,`o Enviar desligado usa --faint (${now.color} × ${now.faint})`);
 
  await page.locator('#sidechat-prompt').fill('   ');
  now=await facts();

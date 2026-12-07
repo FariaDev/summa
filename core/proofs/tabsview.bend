@@ -8,17 +8,17 @@ import ../view.bend as V
 # (`{==}`); o comprimento das abas é a única indução na lista (mesmo padrão de
 # `proofs/view.bend`: a hipótese entra pelo buraco do `%Equal.sym`).
 
-def Laws.tabs_comprimento(cs, activeId, ggb, dis, rc, hasCourses):
+def Laws.tabs_comprimento(cs, activeId, ggb, dis, rc):
   match cs:
     case Nil{}:
       {==}
     case Con{h, t}:
       %Equal.sym(
         Nat,
-        List.length(&2, V.ViewNode, T.courseTabs.go(t, activeId, ggb, dis, rc, hasCourses, Laws.todas())),
-        Nat.add(List.length(&2, T.Tab, t), 6n),
-        Laws.tabs_comprimento(t, activeId, ggb, dis, rc, hasCourses)
-      ) : {1n+_ == 1n+Nat.add(List.length(&2, T.Tab, t), 6n) : Nat}
+        List.length(&2, V.ViewNode, T.courseTabs.go(t, activeId, ggb, dis, rc, Laws.todas())),
+        Nat.add(List.length(&2, T.Tab, t), 5n),
+        Laws.tabs_comprimento(t, activeId, ggb, dis, rc)
+      ) : {1n+_ == 1n+Nat.add(List.length(&2, T.Tab, t), 5n) : Nat}
       {==}
 
 # ---------- abas: forma e ordem ----------
@@ -40,7 +40,10 @@ def Laws.tabs_livros_ativo_depois_do_ggb():
 
 # ---------- abas: o que a pessoa escolhe ver (#326) ----------
 
-def Laws.tabs_livre_depois_de_livros():
+def Laws.tabs_livre_primeiro():
+  {==}
+
+def Laws.tabs_livre_sem_icone():
   {==}
 
 def Laws.tabs_livre_ativa():

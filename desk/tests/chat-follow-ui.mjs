@@ -54,6 +54,14 @@ await withArtifacts('chat-follow',async ctx=>{
  await page.screenshot({path:path.join('/tmp/mesa-so-opencode','chat-follow-fim.png')});
  await reviewShot(page,out,'chat-follow-fim.png');
 
+ await page.waitForFunction(()=>document.querySelector('#stop')?.hidden,undefined,{timeout:60000});
+ await resizeWindow(app,page,1440,760);
+ await nextFrames(page,3);
+ const resized=await scroller(page);
+ await reviewShot(page,out,'chat-follow-tutor-janela-menor.png');
+ assert.ok(resized?.distance<=2,`o fim do tutor continua visível ao baixar a altura da janela (${JSON.stringify(resized)})`);
+ await resizeWindow(app,page,1440,900);
+
   /* 2. Pessoa rola para cima durante o turno: não é puxada de volta. */
   /* O turno anterior pode ainda estar destravando a coluna (o `execution.succeeded`
      chega depois do diário recolhido): sem esperar o Parar sumir, o segundo envio
@@ -91,6 +99,11 @@ await withArtifacts('chat-follow',async ctx=>{
  await page.screenshot({path:path.join('/tmp/mesa-so-opencode','chat-follow-subiu.png')});
  await reviewShot(page,out,'chat-follow-subiu.png');
 
+ await resizeWindow(app,page,1440,760);
+ await nextFrames(page,3);
+ assert.ok((await scroller(page))?.distance>200,'encolher a janela não volta ao fim quando a pessoa subiu');
+ await resizeWindow(app,page,1440,900);
+
  /* 3. A mesma coluna na aba Livre. */
  await page.locator('#course-tabs button[data-id="mesa-free"]').click();
  await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="mesa-free"]')?.classList.contains('active'),undefined,{timeout:15000});
@@ -118,6 +131,12 @@ await withArtifacts('chat-follow',async ctx=>{
  assert.ok(await sideDistance()<=2,`o lateral chegou ao fim (${await sideDistance()})`);
  await page.screenshot({path:path.join('/tmp/mesa-so-opencode','chat-follow-lateral.png')});
  await reviewShot(page,out,'chat-follow-lateral.png');
+
+ await resizeWindow(app,page,1440,650);
+ await nextFrames(page,3);
+ await reviewShot(page,out,'chat-follow-lateral-janela-menor.png');
+ const afterResize=await sideDistance();
+ assert.ok(afterResize<=2,`o fim do lateral continua visível ao baixar a altura da janela (faltam ${afterResize}px)`);
 
  await page.locator('#sidechat-prompt').fill('resposta longa');
  await page.locator('#sidechat-prompt').press('Enter');

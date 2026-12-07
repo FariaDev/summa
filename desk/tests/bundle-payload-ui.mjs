@@ -1,10 +1,10 @@
 /* Payload real do instalador em diretório isolado; nenhuma instalação local,
-   credencial ou inferência. Verifica boot, import do SDK e impressão real. */
+   credencial ou inferência. Verifica boot, que o SDK do Claude (proprietário) não vai no payload e impressão real. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {_electron as electron} from '@playwright/test';
 import bundle from '../bundle-runtime.cjs';
 import {DESK,deskEnv,withArtifacts,enterFree,freeMenuClick} from './helpers.mjs';
@@ -18,19 +18,12 @@ await withArtifacts('bundle-payload-ui',async ctx=>{
  fs.writeFileSync(path.join(runtime,'config.json'),JSON.stringify({runtimePath:runtime,vaultPath:runtime,courses:[]}));
  const managed=bundle.stageBundlePayload(DESK,payload);
  /* `path.join` devolve `\` no Windows; o manifesto é o mesmo caminho relativo. */
- assert.ok(managed.map(item=>item.split(path.sep).join('/')).includes('node_modules/@anthropic-ai/claude-agent-sdk'));
+ assert.ok(!managed.map(item=>item.split(path.sep).join('/')).some(item=>item.includes('claude-agent-sdk')),'o SDK do Claude (proprietário) não entra no payload');
  for(const file of ['indice-render.html','indice-render.mjs','indice-preload.cjs','indice-janela.cjs']){
   assert.ok(fs.existsSync(path.join(payload,'src','livros',file)),file+' entra no payload de Livros');
  }
  const require=createRequire(path.join(payload,'package.json'));
- const sdkPath=require.resolve('@anthropic-ai/claude-agent-sdk');
- assert.ok(sdkPath.startsWith(payload+path.sep),'SDK resolvido dentro do payload');
- const sdk=await import(pathToFileURL(sdkPath).href);
- assert.equal(typeof sdk.query,'function');assert.equal(typeof sdk.getSessionMessages,'function');
- const {createTutorPdfServer}=require('./src/agents/tutor-pdf.cjs');
- const nativePdf=await createTutorPdfServer(async()=>({prepared:true}));
- assert.ok(nativePdf.instance,'servidor oficial de PDF resolve SDK e zod dentro do payload');
- await nativePdf.instance.close();
+ assert.throws(()=>require.resolve('@anthropic-ai/claude-agent-sdk'),/Cannot find module/,'o payload não resolve o SDK do Claude');
  ctx.app=await electron.launch({args:[payload],cwd:tmp,env:deskEnv(runtime)});
  const page=await ctx.app.firstWindow(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await enterFree(page);
@@ -47,5 +40,5 @@ await withArtifacts('bundle-payload-ui',async ctx=>{
  const pdf=await page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return {path:S.panels[0].path,text:(await (await S.panels[0].doc.getPage(1)).getTextContent()).items.map(x=>x.str).join(' ')};});
  assert.equal(fs.readFileSync(pdf.path).subarray(0,5).toString(),'%PDF-');
  assert.match(pdf.text,/Payload isolado/);assert.deepEqual(errors,[]);
- console.log('PASS: payload real isolado inicia, resolve/importa SDK completo e imprime PDF com matemática; sem inferência.');
+ console.log('PASS: payload real isolado inicia, não leva o SDK do Claude e imprime PDF com matemática; sem inferência.');
 });

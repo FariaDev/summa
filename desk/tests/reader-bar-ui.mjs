@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,showSidechat,closeSidechat,resizeWindow} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,showSidechat,closeSidechat,resizeWindow,reviewShot} from './helpers.mjs';
 import {BAR,near,settle} from './layout-measure.mjs';
 
 /* Barra única do leitor (ticket #11 da spec de redesenho): cada leitor tem UMA
@@ -110,14 +110,15 @@ function assertOneLine(list,label,{readers}){
    assert.ok(kid.top>=bar.title.top-.5&&kid.bottom<=bar.title.bottom+.5&&Math.abs((kid.top+kid.bottom)/2-mid)<=1.5,`${tag}: ${kid.cls} na linha única`);
   }
   /* Leitor estreito (contêiner ≤330px de conteúdo + 18px de recuo): o total de
-     páginas cede, e ≤290px o rótulo também — o painel guarda o nome acessível. */
-  const tight=bar.title.width<=308;
+     páginas cede. O rótulo do papel não fica na barra com PDF aberto; o painel
+     guarda o nome acessível. */
   const needed=['pdf-select','pager','find-toggle','more'];
   assert.ok(bar.hasPageInput,`${tag}: o campo de página existe (escondido até o clique no pager)`);
   for(const cls of needed){
    assert.ok(bar.kids.some(k=>k.cls.split(/\s+/).includes(cls)),`${tag}: ${cls} está na barra`);
   }
-  if(!tight)assert.ok(bar.kids.some(k=>k.tag==='strong'),`${tag}: o rótulo está na barra`);
+  /* Afinação: com PDF aberto, o nome do arquivo basta; o rótulo do papel só aparece sem material. */
+  assert.ok(!bar.kids.some(k=>k.tag==='strong'),`${tag}: o rótulo sai da barra com PDF aberto`);
   assert.ok(bar.label,`${tag}: o leitor guarda o nome acessível`);
   for(const cls of ['in','out','fit','invert','rotate','page-shot','open','collapse','nav']){
    assert.ok(!bar.kids.some(k=>k.cls.split(/\s+/).includes(cls)),`${tag}: ${cls} saiu da barra (vai para Mais opções)`);
@@ -190,6 +191,37 @@ await withArtifacts('leitor-dois',async ctx=>{
  await first.locator('.more').click();
  await page.locator('#prompt').click();
  assert.ok(await menu.isHidden(),'clicar fora fecha o menu');
+
+ await page.evaluate(async()=>{
+  const {S}=await import('./src/state.mjs');
+  const doc=S.panels[0].doc;
+  const getOutline=doc.getOutline.bind(doc);
+  doc.getOutline=async function delayedOutline(){
+   const entries=await getOutline();
+   return new Promise(resolve=>{window.finishReaderOutline=()=>resolve(entries);});
+  };
+ });
+ await first.locator('.more').click();
+ await menu.locator('button.nav').click();
+ const nav=first.locator('.pdf-nav-pop');
+ await nav.waitFor({state:'visible'});
+ await page.waitForFunction(()=>typeof window.finishReaderOutline==='function');
+ await page.keyboard.press('Escape');
+ assert.equal(await nav.isHidden(),true,'Escape fecha enquanto o PDF busca o sumário');
+ await page.evaluate(async()=>{
+  const old=document.querySelector('#pdf-grid .pdf-panel .pdf-nav-pop');
+  const refreshed=new Promise(resolve=>{
+   const observer=new MutationObserver(()=>{
+    if(!old.isConnected){observer.disconnect();resolve();}
+   });
+   observer.observe(old.parentElement,{childList:true});
+  });
+  window.finishReaderOutline();
+  await refreshed;
+ });
+ await reviewShot(page,SHOT_DIR,'sumario-apos-escape.png');
+ assert.equal(await nav.isHidden(),true,'a resposta atrasada do sumário não reabre o popover');
+ assert.equal(await menu.locator('button.nav').getAttribute('aria-expanded'),'false');
 
  /* O atalho ⌘⇧I continua valendo com o menu fechado (o botão vive dentro dele). */
  await first.locator('.pdf-viewport').click({position:{x:40,y:40}});

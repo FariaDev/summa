@@ -53,7 +53,7 @@ const NATIVE_ENGINES = Object.freeze([ENGINE_CLAUDE, ENGINE_OPENCODE]);
 const CONVERSATIONS_DIR = 'conversations';
 const CORRUPT_DESCRIPTOR_CODE = 'CLAUDE_DESCRIPTOR_INVALID';
 
-const {MAX_MESSAGES_BYTES, MAX_MESSAGE_COUNT, boundMessages} = require('./conversation-bounds.cjs');
+const {MAX_MESSAGES_BYTES, MAX_MESSAGE_COUNT, boundMessages} = require('./conversation-bounds.mts');
 /* Folga para o metadado que nunca é cortado pelo teto de `messages`. */
 const MAX_DESCRIPTOR_BYTES = 13 * 1024 * 1024;
 const MAX_COURSE_ID = 400;
@@ -68,7 +68,7 @@ const {
   validateDelivery, writeJsonAtomic: writeDescriptorAtomic, writeTurnMetadata,
   turnMetadataPatch, turnMetadataExists, clearTurnMetadata, pendingMessagesForRecovery, pendingMessagesOf,
 } = require('./conversation-turn.cjs');
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 const {MAX_PATH, MAX_HANDOFF_BYTES, HANDOFF_KINDS, ORIGIN_ENGINES, validateOrigin, validateHandoff, validateHandoffOptions, sameValue} = require('./conversation-handoff.cjs');
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value));
 const isUuid = (value) => typeof value === 'string' && UUID_RE.test(value);

@@ -288,6 +288,7 @@ const provider = await createShellProvider('ls');
 const refusing = await createShellProvider('ls', {failAuth: true});
 let live = null;
 let pdfServer = null;
+let webServer = null;
 let authServer = null;
 let personalServer = null;
 let personalProvider = null;
@@ -438,7 +439,7 @@ try {
      destravamento do Zen) e `skill`, que o servidor injeta e a permissão
      `*: deny` recusa (2c). Não há como retirá-los pelo config sem devolver
      o 429. */
-  const mesaTools = ['mesa_buscar_material', 'mesa_calcular', 'mesa_criar_atividade', 'mesa_criar_pdf', 'mesa_criar_peca', 'mesa_ler_caderno', 'mesa_ler_pdf', 'mesa_listar_materiais', 'mesa_perguntar', 'mesa_previsualizar_atividade', 'mesa_propor_revisao', 'mesa_quiz', 'mesa_salvar_nota', 'mesa_ver_figura'];
+  const mesaTools = ['mesa_buscar_material', 'mesa_calcular', 'mesa_criar_atividade', 'mesa_criar_pdf', 'mesa_criar_peca', 'mesa_ler_caderno', 'mesa_ler_pdf', 'mesa_listar_materiais', 'mesa_perguntar', 'mesa_previsualizar_atividade', 'mesa_propor_revisao', 'mesa_quiz', 'mesa_salvar_nota', 'mesa_ver_figura', 'mesa_ver_peca', 'mesa_ver_progresso'];
   assert.deepEqual([...provider.state.lastTools].sort(), [...mesaTools, 'read', 'skill'].sort(), `a lista é a Mesa + read + skill negada: ${provider.state.lastTools.join(', ')}`);
   assert.ok(provider.state.lastTools.every((name) => name.startsWith('mesa_') || name === 'read' || name === 'skill'), `só Mesa, read e skill negada: ${provider.state.lastTools.join(', ')}`);
 
@@ -550,6 +551,38 @@ try {
   assert.equal(fs.existsSync(path.join(pdfWorkspace, 'Lista de derivadas.pdf')), false, 'nenhum PDF foi salvo sem revisão');
   provider.state.call = null;
 
+  /* ---------- 2e. busca na web (opt-in): só o `websearch` abre ---------- */
+  assert.equal(provider.state.lastTools.includes('websearch'), false, 'sem o opt-in, a busca na web não está na lista do modelo');
+  const webRuntime = path.join(runtime, 'web');
+  const webWorkspace = path.join(webRuntime, 'ws');
+  fs.mkdirSync(webWorkspace, {recursive: true});
+  const webConfigDir = writeServeConfig({runtime: webRuntime, webSearch: true});
+  writeProviderConfig(webConfigDir, provider.url);
+  const webPermissions = resolvedPermissions(binary, {...baseEnv, OPENCODE_CONFIG_DIR: webConfigDir});
+  assert.ok(webPermissions.some((rule) => rule.action === 'websearch' && rule.effect === 'allow'), 'websearch liberada no config resolvido');
+  assert.ok(webPermissions.filter((rule) => rule.action === 'webfetch').every((rule) => rule.effect === 'deny'), 'webfetch continua negada');
+  webServer = await startOpenCodeServer({binary, cwd: webRuntime, env: {...baseEnv, OPENCODE_CONFIG_DIR: webConfigDir}, timeoutMs: 30000});
+  provider.state.call = {name: 'websearch', args: {query: 'derivada de x ao quadrado'}};
+  const webEvents = [];
+  const webAdapter = adapterFor(webServer, webWorkspace, mesa);
+  adapters.push(webAdapter);
+  webAdapter.on('event', (event) => webEvents.push(event));
+  await runTurn(webAdapter, webEvents, 'u-web', 'pesquise');
+  assert.ok(provider.state.lastTools.includes('websearch'), `com o opt-in o modelo vê websearch: ${provider.state.lastTools.join(', ')}`);
+  assert.equal(provider.state.lastTools.includes('webfetch'), false, 'webfetch não entra na lista');
+  const webEnd = webEvents.find((event) => event.type === 'tool_end' && event.name === 'websearch');
+  assert.ok(webEnd, 'a chamada de websearch chegou ao servidor');
+  /* Sem rede o servidor devolve "Unable to search the web"; com rede, os resultados. Nunca recusa por permissão. */
+  assert.doesNotMatch(String(webEnd.result), /Permission denied|No tool named/);
+  provider.state.call = {name: 'shell', args: {command: 'ls'}};
+  const webShell = [];
+  const webShellAdapter = adapterFor(webServer, webWorkspace, mesa);
+  adapters.push(webShellAdapter);
+  webShellAdapter.on('event', (event) => webShell.push(event));
+  await runTurn(webShellAdapter, webShell, 'u-web-shell', 'liste a pasta');
+  assert.equal(webShell.find((event) => event.type === 'tool_end')?.isError, true, 'com a busca ligada o shell continua negado');
+  provider.state.call = null;
+
   const outside = path.join(os.tmpdir(), `mesa-hunt-fora-${process.pid}.txt`);
   fs.rmSync(outside, {force: true});
   provider.state.command = `echo FORA > ${outside}`;
@@ -590,6 +623,7 @@ try {
   for (const adapter of adapters) { try { adapter.stop(); } catch { /* já parado */ } }
   try { live?.stop(); } catch { /* já parado */ }
   try { pdfServer?.stop(); } catch { /* já parado */ }
+  try { webServer?.stop(); } catch { /* já parado */ }
   try { authServer?.stop(); } catch { /* já parado */ }
   await materialBridge?.close();
   await cardBridge?.close();

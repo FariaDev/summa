@@ -11,6 +11,7 @@ import {renderChildren,patchTree} from '../view-host.mjs';
 import {addAttachmentPreviews,bendList} from './chat-assets.mjs';
 import {PIN_IDS,PIN_LIMIT,normalizeComposerPins,toggleComposerPin} from '../composer/composer-pins.mjs';
 import {imageFacts} from '../attach-image-facts.mjs';
+import {editAttachment,editFacts} from './image-edit.mjs';
 import {appendTutorNotebookCards,tutorNotebookCount,onTutorNotebooksChange,onTutorNotebooksPersist,clearTutorNotebooks,restoreTutorNotebooks,tutorNotebooksForSave} from '../tutor/tutor-notebooks.mjs';
 
 /* Bandeja de anexos de imagem do composer (extraído de chat.mjs, #29): estado
@@ -35,6 +36,7 @@ async function prepareAttachment(file){
    canvas.width=Math.max(1,Math.round(bmp.width*scale));
    canvas.height=Math.max(1,Math.round(bmp.height*scale));
    const ctx=canvas.getContext('2d');
+   if(!ctx)return null;
    if(type==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);}
    ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
    const mime=type==='image/jpeg'?'image/jpeg':(type==='image/webp'?'image/webp':'image/png');
@@ -69,7 +71,20 @@ function renderAttachmentItems(box){
   renderChildren(box,attachview.attachmentViews(attachmentFacts(),pdfFacts()),attachmentHandlers);
   /* Cartões de caderno (a página do Ambitus no modo mini): estado e nó em tutor-notebooks.mjs, no fim da bandeja. */
   appendTutorNotebookCards(box);
-  addAttachmentPreviews(box);
+  addAttachmentPreviews(box,{edit:editTrayImage,facts:key=>editFacts(S.attachments[Number(key.slice(4))]||{})});
+}
+/* Ajustar na prévia (girar, recortar, realçar) troca a imagem da bandeja:
+   é ela que segue com a mensagem. O anexo que saiu no meio (enviado,
+   removido) não volta. */
+async function editTrayImage(key,op){
+ const at=Number(key.slice(4)),item=S.attachments[at];
+ if(!item)return null;
+ const next=await editAttachment(item,op);
+ if(S.attachments[at]!==item)return null;
+ S.attachments[at]=next.item;
+ renderAttachments();
+ persistTray();
+ return next.result;
 }
 function renderAttachments(){
   const box=$('#attachments');
@@ -135,6 +150,7 @@ export async function addAttachments(list,provenance){
    if(gen!==S.attachGen)return 0;
    if(!info?.path){toast(t('chatpdf.unreadable',{name:file.name||'PDF'}));continue;}
    if(S.pdfAttachments.some(item=>item.path===info.path))continue;
+   if(S.pdfAttachments.length>=MAX_CHAT_PDFS){toast(t('chatpdf.max',{max:MAX_CHAT_PDFS}));break;}
    S.pdfAttachments.push({name:info.name||file.name||'PDF',path:info.path,pages:Math.max(1,Math.trunc(Number(info.pages))||1)});added++;
   }catch(e){if(gen!==S.attachGen)return 0;toast(e.message||t('chatpdf.unreadable',{name:file.name||'PDF'}));}
  }
@@ -225,6 +241,8 @@ const attachPinPop=()=>$('#attach-pin-pop');
 function attachPinOpen(){const pop=attachPinPop();return !!pop&&!pop.hidden;}
 function attachPinItems(){return [...(attachPinPop()?.querySelectorAll('button[data-pin-action]')||[])].filter(el=>!el.hidden);}
 function pinActionFor(id){return document.getElementById(id);}
+/** Nome da ação fixável, o mesmo do menu Anexar (também nas Configurações). @param {string} id @returns {string} @example composerPinLabel('check') */
+export function composerPinLabel(id){return pinLabel(id);}
 function pinLabel(id){
  if(id==='attach-file')return t('composer.attachFile');
  if(id==='phone-photo')return t('phone.button');
@@ -318,7 +336,7 @@ function openAttachPinMenu(){
 function paintAttachLabels(){
  const file=$('#attach-file');
  if(file){
-  file.innerHTML=`${icon('paperclip')} <span>${t('composer.attachFile')}</span>`;
+  file.innerHTML=`${icon('image')} <span>${t('composer.attachFile')}</span>`;
   file.setAttribute('aria-label',t('composer.attachFile'));
   file.title=t('composer.attachFile');
  }

@@ -59,6 +59,24 @@ test('persist durante mutação Livre só adia; com force grava', () => {
   assert.ok(fs.existsSync(path.join(runtime, 'desk.json')));
 });
 
+test('uma captura atrasada do GeoGebra atualiza só a sessão Livre de origem no desk.json', () => {
+  const {host, live, runtime, calls} = courseStateHost({live: {
+    courseId: '__free__', freeSessionId: 'a',
+    state: {ggbBase64: 'old-A', free: {activeId: 'a', sessions: {a: {draft: 'A'}, b: {draft: 'B', ggbBase64: 'board-B'}}}},
+  }});
+  const target = host.captureGgbSnapshotTarget();
+  live.freeSessionId = 'b';
+  live.state.free.activeId = 'b';
+  live.state.ggbBase64 = 'board-B';
+  assert.equal(target.save('board-A'), true);
+  const {free} = JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8'));
+  assert.deepEqual(free, {activeId: 'b', sessions: {
+    a: {draft: 'A', ggbBase64: 'board-A'}, b: {draft: 'B', ggbBase64: 'board-B'},
+  }});
+  assert.equal(live.state.ggbBase64, 'board-B');
+  assert.deepEqual(calls, []);
+});
+
 test('applyCourse troca para a matéria salva e Livre vai para o host da aba Livre', () => {
   const {host, live, calls} = courseStateHost({courseStates: {fis: {session: '/x/fis.jsonl', draft: 'equação', pdfs: []}}});
   host.applyCourse('fis');

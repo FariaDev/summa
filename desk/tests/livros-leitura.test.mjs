@@ -6,6 +6,7 @@ import path from 'node:path';
 import {blocosPorPagina,trilha,pontoExibido,ateFimDaTela} from '../src/livros/leitura-dados.mjs';
 import leituraHost from '../src/livros/leitura-host.cjs';
 import tutorLeitura from '../src/livros/tutor-leitura.cjs';
+import {pareceFormula,corrido} from '../src/livros/leitura-texto.mjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 
 const blocos=[{pagina:1,passo:1},{pagina:1,passo:1},{pagina:2,passo:1},{pagina:2,passo:2}];
@@ -41,13 +42,18 @@ test('salva cursor, preferências e máximo sem recuar na mesma página nem ao v
  leitor.salvar(id,{pagina:2,passo:2});
  leitor.salvar(id,{pagina:2,passo:1});
  leitor.salvar(id,{pagina:3,passo:0});
- const salvo=leitor.salvar(id,{pagina:1,passo:100,inverter:true,ativa:false});
- assert.deepEqual(salvo,{pagina:1,leuAte:{pagina:2,passo:2},inverter:true,ativa:false});
+ const salvo=leitor.salvar(id,{pagina:1,passo:100,inverter:true,largura:true,zoom:1.5,texto:true,ativa:false});
+ assert.deepEqual(salvo,{pagina:1,leuAte:{pagina:2,passo:2},inverter:true,largura:true,zoom:1.5,texto:true,ativa:false});
  assert.deepEqual(leituraHost.resumoLeitura(dir,indice),{progresso:1,capitulo:1,secao:'Um'});
  const reiniciado=await leituraHost.criarLeituraHost(pasta).abrir(id);
  assert.equal(reiniciado.leitura.pagina,1);
  assert.equal(reiniciado.leitura.leuAte.passo,2);
  assert.equal(reiniciado.leitura.inverter,true);
+ assert.equal(reiniciado.leitura.largura,true);
+ assert.equal(reiniciado.leitura.zoom,1.5);
+ assert.equal(reiniciado.leitura.texto,true,'o modo texto volta como ficou');
+ assert.equal(leitor.salvar(id,{pagina:1,zoom:99}).zoom,1,'zoom fora de 1–3 volta a 100%');
+ assert.equal(leitor.salvar(id,{pagina:1,zoom:1.5}).zoom,1.5);
 });
 
 test('a capa começa lida para o leitor e o tutor; outra página salva e um PDF de uma página não mudam',async t=>{
@@ -70,4 +76,38 @@ test('a capa começa lida para o leitor e o tutor; outra página salva e um PDF 
  assert.deepEqual(adiante,{$:'Ponto',pagina:2,passo:0});
  const [folhaUnica,tutorFolha]=await livro('d'.repeat(64),1,[{pagina:1,passo:1}],{pagina:1,leuAte:{pagina:1,passo:0}});
  assert.deepEqual([folhaUnica.passo,tutorFolha.passo],[0,0],'num PDF de uma página, a página é conteúdo e continua velada');
+});
+
+test('modo texto: fórmula e texto picado vão como recorte; prosa vai como texto',()=>{
+ assert.equal(pareceFormula('f ( x ) = ∑ n i =1 x 2'),true);
+ assert.equal(pareceFormula('( 3.1 ) 2 + 4 = 6'),true,'poucas letras');
+ assert.equal(pareceFormula('A atenção pondera cada posição pela similaridade entre consulta e chave.'),false);
+ assert.equal(pareceFormula('Seja x ∈ A um ponto qualquer do conjunto, então vale a propriedade descrita no teorema anterior, para todo elemento do domínio considerado aqui.'),false,'prosa longa com um símbolo é texto');
+ assert.equal(pareceFormula('   '),false);
+ assert.equal(pareceFormula('with β ∈ [0, 1). When β = 0 this is plain gradient'),false,'símbolo no meio da prosa');
+ assert.equal(pareceFormula('β* = ( (√κ − 1) / (√κ + 1) )²'),true);
+ assert.equal(corrido('the across- valley parts'),'the across-valley parts','a palavra partida no fim da linha volta inteira');
+ assert.equal(corrido('A - B'),'A - B');
+});
+
+test('propriedade: a capa de um livro novo começa lida sem revelar conteúdo (#331)',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-capa-prop-'));
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ const pasta=path.join(runtime,'livros'),leitor=leituraHost.criarLeituraHost(pasta);
+ const pdf=gerarLivroPdf();
+ for(const paginas of [1,2,5]){
+  for(let capa=1;capa<=6;capa++){
+   const id=(paginas*10+capa).toString(16).padStart(64,'0'),dir=path.join(pasta,id);
+   const blocosDoLivro=Array.from({length:capa},(_,i)=>({pagina:1,passo:i+1}));
+   if(paginas>1)blocosDoLivro.push({pagina:2,passo:capa+1});
+   await fs.mkdir(dir,{recursive:true});
+   await fs.writeFile(path.join(dir,'livro.pdf'),pdf);
+   await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas,blocos:blocosDoLivro}));
+   const {leitura}=await leitor.abrir(id);
+   const tutor=await tutorLeitura.abrirIndiceTutor(runtime,id);
+   const passo=paginas===1?0:capa;
+   assert.deepEqual(leitura.leuAte,{$:'Ponto',pagina:1,passo},`páginas=${paginas}, passos da capa=${capa}`);
+   assert.deepEqual(tutor.leuAte,{pagina:1,passo});
+  }
+ }
 });

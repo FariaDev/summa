@@ -111,13 +111,13 @@ test('uma matéria chamada livros não ativa a estante',()=>{
  assert.equal(abas.find(a=>a.id==='livros-tab')['aria-selected'],'false');
 });
 
-test('#326: a Livre vira ferramenta depois de Livros e cada ferramenta some pela sua flag',()=>{
+test('#326, Mesa afinada: a Livre abre a fileira, sem ícone, e cada ferramenta some pela sua flag',()=>{
  const todas={...TOOLS,free:true};
  const abas=nodes(core.courseTabsAt(list(tab('mat','Matéria')),'mesa-free','mesa-free',false,true,'0',todas)).map(attrs);
- assert.deepEqual(abas.map(a=>a['data-id']||a.id||''),['mat','new-tab','','review','geogebra','/livros','mesa-free']);
- const livre=abas.at(-1);
+ assert.deepEqual(abas.map(a=>a['data-id']||a.id||''),['mesa-free','mat','new-tab','','review','geogebra','/livros']);
+ const livre=abas[0];
  assert.equal(livre['aria-selected'],'true');
- assert.equal(livre['data-icon'],'messageSquare');
+ assert.equal(livre['data-icon'],undefined,'a Livre é lugar de estudo, não ferramenta: sem ícone');
  assert.equal(livre.disabled,undefined,'a área atual não trava durante a resposta');
  const nenhuma={...TOOLS,notebook:false,geogebra:false,books:false};
  const so=nodes(core.courseTabs(list(tab('mat','Matéria')),'mat',false,false,'0',nenhuma)).map(attrs);
@@ -126,7 +126,7 @@ test('#326: a Livre vira ferramenta depois de Livros e cada ferramenta some pela
 
 test('#326: sem matéria a Livre fica na barra mesmo desligada',()=>{
  const abas=nodes(core.courseTabs(Nil,'mesa-free',false,false,'0',TOOLS)).map(attrs);
- assert.equal(abas.at(-1)['data-id'],'mesa-free');
+ assert.equal(abas[0]['data-id'],'mesa-free');
  assert.equal(core.freeTabShown(false,false),true);
  assert.equal(core.freeTabShown(false,true),false);
 });

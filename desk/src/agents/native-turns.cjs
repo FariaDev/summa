@@ -6,7 +6,7 @@
    sem duplicar a pergunta. Fica fora de `conversations.cjs` para o arquivo
    continuar abaixo do teto de 500 linhas. */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 const MAX_NATIVE_TURNS = 200;
 const MAX_NATIVE_TURN_ID = 200;

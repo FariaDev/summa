@@ -57,7 +57,7 @@ function stageBundlePayload(desk,dest){
  const dirs=['src','assets','templates'];
  /* `chart.js` é servido às atividades pelo `mesa-activity://lib` (#42); fora
     daqui, atividade com gráfico abria sem a biblioteca no `.app` (#132). */
- const packages=runtimePackages(path.join(desk,'node_modules'),['marked','katex','dompurify','pdfjs-dist','chart.js','@codemirror/view','@codemirror/state','@codemirror/commands','@anthropic-ai/claude-agent-sdk'],{externalClaude:true,omitOptional:['@napi-rs/canvas']});
+ const packages=runtimePackages(path.join(desk,'node_modules'),['marked','katex','dompurify','pdfjs-dist','chart.js','@codemirror/view','@codemirror/state','@codemirror/commands'],{omitOptional:['@napi-rs/canvas']});
  for(const file of files)if(!fs.existsSync(path.join(desk,file)))throw Error('Arquivo ausente: '+file);
  fs.mkdirSync(dest,{recursive:true});
  for(const file of files)fs.copyFileSync(path.join(desk,file),path.join(dest,file));

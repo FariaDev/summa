@@ -11,7 +11,7 @@ const {PackageError, isPlainObject, newId, writeInside} = require('./package-com
 const {importNoteStore} = require('./package-source.cjs');
 const {openPackage} = require('./package-read.cjs');
 const {piSessionMessages} = require('./package-transcript.cjs');
-const {remapSourcePath} = require('./source-path.cjs');
+const {remapSourcePath} = require('./source-path.mts');
 
 /* Pacote de matéria — importação: caminhos e ids remapeados para a matéria
    nova, anotações mescladas e conversas gravadas.

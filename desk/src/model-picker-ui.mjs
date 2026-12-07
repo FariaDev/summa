@@ -5,6 +5,7 @@ import {toggleModelDefault, normalizeModelDefault} from './model-default.mjs';
 import {normalizeModelLast} from './model-last.mjs';
 import {groupModels, flattenGroups, railEntries, stepActive, initialActive, modelKey, pushRecent, normalizeRecents, normalizeFavorites, toggleFavorite, alignedScrollTop, isFavoriteShortcut, activeAfterFlip} from './model-picker.mjs';
 import {railButton, groupNode, itemRow, defaultRow, waitingRow, chartTokens} from './model-picker-rows.mjs';
+import {format as formatCombo} from './keys.mjs';
 
 /* O seletor de modelo do `#model-pop` (#59), a parte que toca o DOM. Substitui o
    `<select>` por uma caixa de busca (`role=combobox`, o foco fica nela) e uma
@@ -33,6 +34,7 @@ const LIST = '#model-list';
 const EMPTY = '#model-empty';
 const RAIL = '#model-rail';
 const STATUS = '#model-picker-status';
+const USE_DEFAULT = '#model-default-use';
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac');
 
 const picker = {
@@ -120,6 +122,7 @@ export function setModelPickerDisabled(disabled) {
   if (search) { search.readOnly = picker.disabled; search.setAttribute('aria-disabled', String(picker.disabled)); }
   if (box) box.dataset.disabled = picker.disabled ? '1' : '';
   el(LIST)?.setAttribute('aria-disabled', String(picker.disabled));
+  paintDefaultField();
 }
 
 /** Recentes lidos do estado de interface (`initialData`). @param {unknown} raw */
@@ -232,6 +235,53 @@ function mountChrome(search) {
   box.prepend(rail);
   search.after(lens);
   box.append(status);
+  mountDefaultField();
+}
+
+/* "Começar as sessões novas com este modelo" (rodada 3 de revisão,
+   2026-12-04): antes era um marcador em cada linha, ao lado da estrela, e as
+   duas ações pareciam a mesma. Agora é uma caixa só, no rodapé, embaixo do
+   esforço, e vale para o modelo em uso. O esforço em uso vai junto, como antes.
+   Só existe no OpenCode. */
+function mountDefaultField() {
+  const effort = el('#effort-field');
+  if (!effort || el(USE_DEFAULT)) return;
+  const field = document.createElement('label');
+  field.className = 'model-default-field';
+  field.id = 'model-default-field';
+  field.hidden = true;
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.id = USE_DEFAULT.slice(1);
+  const words = document.createElement('span');
+  field.append(box, words);
+  effort.after(field);
+  box.addEventListener('change', () => {
+    const [provider, id] = picker.selectedKey ? JSON.parse(picker.selectedKey) : ['', ''];
+    if (!provider || !id) return;
+    const on = picker.default?.provider === provider && picker.default?.id === id;
+    if (box.checked === on) return;
+    picker.default = toggleModelDefault(picker.default, provider, id, picker.effort);
+    paint({resetActive: false});
+    const status = el(STATUS);
+    const name = picker.rows.find((row) => row.key === picker.selectedKey)?.name || id;
+    if (status) status.textContent = t(box.checked ? 'modelPicker.default.added' : 'modelPicker.default.removed', {model: name});
+    picker.onDefault?.();
+  });
+}
+
+/* A caixa do rodapé segue o modelo em uso e o padrão gravado. */
+function paintDefaultField() {
+  const box = /** @type {HTMLInputElement | null} */ (el(USE_DEFAULT));
+  const field = el('#model-default-field');
+  if (!box || !field) return;
+  field.hidden = picker.engine !== 'opencode' || !picker.selectedKey;
+  const [provider, id] = picker.selectedKey ? JSON.parse(picker.selectedKey) : ['', ''];
+  box.checked = !!picker.default && picker.default.provider === provider && picker.default.id === id;
+  box.disabled = picker.disabled;
+  const words = field.querySelector('span');
+  if (words) words.textContent = t('modelPicker.default.use');
+  field.title = t(box.checked ? 'modelPicker.default.remove' : 'modelPicker.default.add', {shortcut: formatCombo('Mod+Shift+D')});
 }
 
 /** @param {MouseEvent} event */
@@ -250,8 +300,6 @@ function onRailClick(event) {
 function onListClick(event) {
   const at = rowIndexOf(event.target);
   if (at < 0) return;
-  const action = event.target instanceof Element && event.target.closest('.model-row-default-action');
-  if (action) { flipDefault(at); return; }
   const star = event.target instanceof Element && event.target.closest('.model-row-star');
   if (star) { flipFavorite(at); return; }
   choose(at);
@@ -281,7 +329,7 @@ function flipFavorite(at) {
 function flipDefault(at) {
   const item = picker.rows[at];
   if (!item || picker.engine !== 'opencode' || picker.disabled) return;
-  if (!el(LIST)?.querySelector(`[data-row="${at}"] .model-row-default-action`)) return;
+  if (!el(LIST)?.querySelector(`[data-row="${at}"] .model-row-star`)) return;
   picker.default = toggleModelDefault(picker.default, item.provider, item.id, picker.effort);
   const list = el(LIST);
   const keep = list ? list.scrollTop : 0;
@@ -398,6 +446,7 @@ function paint({resetActive}) {
   paintPalette();
   paintChrome(groups.length === 0 && !waiting);
   paintRail(groups);
+  paintDefaultField();
   const keep = resetActive ? (picker.query.trim() ? 0 : initialActive(picker.rows, picker.selectedKey)) : Math.min(picker.active, picker.rows.length - 1);
   setActive(keep, {scroll: resetActive && !picker.query.trim(), center: true});
 }

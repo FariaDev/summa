@@ -27,7 +27,7 @@ if (built) process.env.MESA_STUDYSTATS_CORE = built.corePath('studystats');
 const withToolchain = skip ? (name, fn) => test(name, {skip}, fn) : test;
 const require = createRequire(import.meta.url);
 const stats = require('../src/study-data/statistics.cjs');
-const rangeDays = require('../src/study-data/study-range.cjs');
+const rangeDays = require('../src/study-data/study-range.mts');
 
 /* 2026-01-10T12:00:00Z; dia civil 20463 em UTC. */
 const AT = Date.UTC(2026, 0, 10, 12, 0, 0);
@@ -174,6 +174,27 @@ withToolchain('pergunta: aceita conta; recusada e duplicada ficam fora', () => {
     const summary = stats.summary(runtime, {now: AT, tzOffset: 0});
     assert.equal(summary.totals.prompts, 1);
     assert.equal(summary.series.at(-1).prompts, 1);
+  });
+});
+
+withToolchain('tentativas do Conferir: por matéria e os exercícios mais tentados, gravadas e relidas', () => {
+  withRuntime((runtime) => {
+    const {attemptOf} = require('../src/study-data/stats-attempts.cjs');
+    const captura = (exercise) => attemptOf([{dataUrl: 'data:image/png;base64,AA', capturedAt: AT, exercise}]);
+    assert.deepEqual(attemptOf([{dataUrl: 'data:image/png;base64,AA'}, 'data:image/png;base64,BB']), {}, 'imagem sem captura do Conferir não é tentativa');
+    stats.recordPrompt(runtime, event({id: 'a1', accepted: true, courseId: 'calc', ...captura('Lista 3 · Q5')}));
+    stats.recordPrompt(runtime, event({id: 'a2', accepted: true, courseId: 'calc', ...captura('Lista 3 · Q5')}));
+    stats.recordPrompt(runtime, event({id: 'a3', accepted: true, courseId: 'calc', ...captura('Lista 3 · Q6')}));
+    stats.recordPrompt(runtime, event({id: 'a4', accepted: false, courseId: 'calc', ...captura('Lista 3 · Q6')}));
+    stats.recordPrompt(runtime, event({id: 'p1', accepted: true, courseId: 'fis'}));
+    const summary = stats.summary(runtime, {now: AT, tzOffset: 0});
+    assert.equal(summary.totals.prompts, 4);
+    assert.equal(summary.totals.attempts, 3, 'recusada não conta; pergunta sem captura não é tentativa');
+    assert.deepEqual(summary.courses.map((c) => [c.courseId, c.attempts]).sort(), [['calc', 3], ['fis', 0]]);
+    assert.deepEqual(summary.attempts, [{courseId: 'calc', exercise: 'Lista 3 · Q5', attempts: 2}], 'só exercício com duas ou mais');
+    const gravado = JSON.parse(readFileSync(fileOf(runtime), 'utf8')).prompts.find((p) => p.id && p.attempt);
+    assert.equal(gravado.exercise, 'Lista 3 · Q5');
+    assert.deepEqual(stats.summary(runtime, {now: AT, tzOffset: 0, courseId: 'fis'}).attempts, [], 'o filtro de matéria vale para a lista');
   });
 });
 

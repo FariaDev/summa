@@ -15,7 +15,7 @@ const attrs=(node)=>{const out={};for(let a=node.attrs;a&&a.$==='Con';a=a.tail)i
 test('mais opções: menu plano com Contexto, fio e as ações da sessão',()=>{
  const items=nodes(core.moreItems(true));
  assert.deepEqual(items.map(node=>attrs(node).id??attrs(node).class),[
-  'more-context','menu-sep','end-day','export-chat','chat-collapse'
+  'more-context','menu-sep','chat-full','end-day','export-chat','chat-collapse'
  ],'itens de Mais opções, na ordem');
  const [context,separator]=items;
  assert.equal(attrs(context).role,'menuitem','o gatilho é um item de menu, não um menu aninhado');
@@ -24,13 +24,19 @@ test('mais opções: menu plano com Contexto, fio e as ações da sessão',()=>{
  assert.equal(ptText(nodes(context.kids)[0].text),'Contexto');
  assert.equal(attrs(separator).role,'separator','o fio separa o que abre painel das ações');
  assert.equal(attrs(separator).class,'menu-sep');
+ /* Rodada 4: a tela inteira saiu do topo para cá, marcável e com o mesmo id. */
+ const full=items[2];
+ assert.equal(attrs(full).role,'menuitemcheckbox');
+ assert.equal(attrs(full)['aria-checked'],'false');
+ assert.equal(attrs(full)['on:click'],'ToggleChatFull');
+ assert.equal(ptText(nodes(full.kids)[0].text),'Tutor na tela inteira');
 });
 
 test('mais opções: a flag endDay é o único motivo para o Encerrar por hoje sumir',()=>{
  const on=nodes(core.moreItems(true)),off=nodes(core.moreItems(false));
- assert.equal(attrs(on[2]).hidden,undefined,'Encerrar visível com a flag ligada');
- assert.equal(attrs(off[2]).hidden,'');
- for(const index of [0,1,3,4])assert.equal('hidden' in attrs(off[index]),false,`item ${index} não some por flag`);
+ assert.equal(attrs(on[3]).hidden,undefined,'Encerrar visível com a flag ligada');
+ assert.equal(attrs(off[3]).hidden,'');
+ for(const index of [0,1,2,4,5])assert.equal('hidden' in attrs(off[index]),false,`item ${index} não some por flag`);
 });
 
 /* ---------- indicador de modelo e esforço (ticket #14) ---------- */
@@ -41,7 +47,7 @@ test('indicador: ligado mostra o modelo e o esforço em palavras curtas',()=>{
  assert.equal(label(true,'Tutor ligado','Claude Sonnet 4.5','medium'),'Sonnet 4.5 · médio');
  assert.equal(label(true,'Tutor ligado','Pi de teste','off'),'Pi de teste · desligado');
  assert.equal(label(true,'Tutor ligado','Opus','xhigh'),'Opus · muito alto');
- assert.equal(label(true,'Tutor ligado','Sonnet','default'),'Sonnet · padrão');
+ assert.equal(label(true,'Tutor ligado','Sonnet','default'),'Sonnet · automático');
 });
 
 test('indicador: só o modelo ou só o esforço aparece sem separador sobrando',()=>{

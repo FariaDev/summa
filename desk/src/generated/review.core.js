@@ -27,6 +27,14 @@ function char_len(s, at = 0) {
 function char_code(s) {
   return s.length < 4 ? s.codePointAt(0) : (s.charCodeAt(1) << 22 | s.charCodeAt(2) << 11 | s.charCodeAt(3)) >>> 0;
 }
+function string_contains(s, p) {
+  for (let at = 0;at <= s.length; at += char_len(s, at)) {
+    if (s.startsWith(p, at)) {
+      return true;
+    }
+  }
+  return false;
+}
 function str_out(s) {
   return s.replace(/\uDC00[^]{3}/gu, "�");
 }
@@ -598,17 +606,55 @@ function $reviewschedule_amendKind(_history_0, _kind_0) {
     return { $: "Con", head: $$reviewschedule_amendKind_head(_log_0, _kind_0), tail: _rest_0 };
   }
 }
-function $reviewschedule_keySource(_question_0, _name_0, _page_0, _path_0) {
-  const _x_0 = $$String_trim(_path_0);
-  const _x_1 = $$Nat_show(_page_0);
-  const _x_2 = "|" + _x_0;
-  const _x_3 = _x_1 + _x_2;
-  const _x_4 = $$String_trim(_name_0);
-  const _x_5 = "|" + _x_3;
-  const _x_6 = _x_4 + _x_5;
-  const _x_7 = $$String_trim(_question_0);
-  const _x_8 = "|" + _x_6;
-  return _x_7 + _x_8;
+function $reviewschedule_keyExercise(_exercise_0, _empty_0) {
+  if (_empty_0) {
+    return { $: "Nil" };
+  } else {
+    return { $: "Con", head: _exercise_0, tail: { $: "Nil" } };
+  }
+}
+function $reviewschedule_keyParts(_question_0, _name_0, _page_0, _path_0, _exercise_0) {
+  return { $: "Con", head: $$String_trim(_question_0), tail: { $: "Con", head: $$String_trim(_name_0), tail: { $: "Con", head: $$Nat_show(_page_0), tail: { $: "Con", head: $$String_trim(_path_0), tail: $$reviewschedule_keyExercise(_exercise_0, $$String_is_empty(_exercise_0)) } } } };
+}
+function $reviewschedule_legacyKeySource(_question_0, _name_0, _page_0, _path_0, _exercise_0) {
+  return $String_join($$reviewschedule_keyParts(_question_0, _name_0, _page_0, _path_0, _exercise_0), "|");
+}
+function $reviewschedule_keyHasPipe(_parts_0) {
+  if (_parts_0.$ === "Nil") {
+    return false;
+  } else {
+    const _head_0 = _parts_0["head"];
+    const _tail_0 = _parts_0["tail"];
+    const _x_0 = string_contains(_head_0, "|");
+    const _x_1 = $$reviewschedule_keyHasPipe(_tail_0);
+    return _x_0 || _x_1;
+  }
+}
+function $reviewschedule_escapeKeyChar(_part_0, _char_0, _replacement_0) {
+  return $String_join($$String_split(_part_0, _char_0), _replacement_0);
+}
+function $reviewschedule_escapeKeyPart(_part_0) {
+  return $reviewschedule_escapeKeyChar($$reviewschedule_escapeKeyChar($$reviewschedule_escapeKeyChar(_part_0, "%", "%25"), ":", "%3A"), "|", "%7C");
+}
+function $reviewschedule_escapeKeyParts(_parts_0) {
+  if (_parts_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _head_0 = _parts_0["head"];
+    const _tail_0 = _parts_0["tail"];
+    return { $: "Con", head: $$reviewschedule_escapeKeyPart(_head_0), tail: $$reviewschedule_escapeKeyParts(_tail_0) };
+  }
+}
+function $reviewschedule_keySource_join(_parts_0, _hasPipe_0) {
+  if (_hasPipe_0) {
+    return $String_join($$reviewschedule_escapeKeyParts(_parts_0), ":");
+  } else {
+    return $String_join(_parts_0, "|");
+  }
+}
+function $reviewschedule_keySource(_question_0, _name_0, _page_0, _path_0, _exercise_0) {
+  const _parts_0 = $$reviewschedule_keyParts(_question_0, _name_0, _page_0, _path_0, _exercise_0);
+  return $reviewschedule_keySource_join(_parts_0, $$reviewschedule_keyHasPipe(_parts_0));
 }
 function $reviewschedule_sameId(_a_0, _b_0) {
   return $String_eq(_a_0, _b_0);
@@ -1345,7 +1391,7 @@ function $reviewDialogActions() {
   return $view_viewEl("div", { $: "Con", head: $$view_attrClass("dialog-actions"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewEl("button", { $: "Con", head: $$view_attr("value", "cancel"), tail: { $: "Con", head: $$view_attr("formnovalidate", ""), tail: { $: "Nil" } } }, { $: "Con", head: $$view_viewText($$cancelLabel()), tail: { $: "Nil" } }), tail: { $: "Con", head: $$view_viewEl("button", { $: "Con", head: $$view_attrId("review-save"), tail: { $: "Con", head: $$view_attr("value", "ok"), tail: { $: "Con", head: $$view_attrClass("primary"), tail: { $: "Nil" } } } }, { $: "Con", head: $$view_viewText($$saveLabel()), tail: { $: "Nil" } }), tail: { $: "Nil" } } });
 }
 function $reviewDialogChildren(_question_0, _attempt_0, _difficulty_0, _hint_0) {
-  return { $: "Con", head: $$view_viewEl("h2", { $: "Nil" }, { $: "Con", head: $$view_viewText($$dialogTitle()), tail: { $: "Nil" } }), tail: { $: "Con", head: $$view_viewEl("p", $$view_attrJoin({ $: "Con", head: { $: "Con", head: $$view_attrId("review-ref"), tail: { $: "Nil" } }, tail: { $: "Con", head: { $: "Con", head: $$view_attrClass("help-lead"), tail: { $: "Nil" } }, tail: { $: "Nil" } } }), { $: "Con", head: $$view_viewText(_hint_0), tail: { $: "Nil" } }), tail: { $: "Con", head: $$reviewQuestionField(_question_0), tail: { $: "Con", head: $$reviewAttemptField(_attempt_0), tail: { $: "Con", head: $$reviewDifficultyField(_difficulty_0), tail: { $: "Con", head: $$reviewDialogActions(), tail: { $: "Nil" } } } } } } };
+  return { $: "Con", head: $$view_viewEl("h2", { $: "Con", head: $$view_attrId("review-dialog-title"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText($$dialogTitle()), tail: { $: "Nil" } }), tail: { $: "Con", head: $$view_viewEl("p", $$view_attrJoin({ $: "Con", head: { $: "Con", head: $$view_attrId("review-ref"), tail: { $: "Nil" } }, tail: { $: "Con", head: { $: "Con", head: $$view_attrClass("help-lead"), tail: { $: "Nil" } }, tail: { $: "Nil" } } }), { $: "Con", head: $$view_viewText(_hint_0), tail: { $: "Nil" } }), tail: { $: "Con", head: $$reviewQuestionField(_question_0), tail: { $: "Con", head: $$reviewAttemptField(_attempt_0), tail: { $: "Con", head: $$reviewDifficultyField(_difficulty_0), tail: { $: "Con", head: $$reviewDialogActions(), tail: { $: "Nil" } } } } } } };
 }
 function $canFillDraft(_open_0, _current_0, _untouched_0) {
   if (!_open_0) {
@@ -1470,6 +1516,15 @@ function $List_take(_xs_0, _n_0) {
 }
 function $String_trim(_s_0) {
   return $String_trim_end($$String_trim_start(_s_0));
+}
+function $String_split(_s_0, _sep_0) {
+  if (_s_0 === "") {
+    return { $: "Con", head: "", tail: { $: "Nil" } };
+  } else {
+    const _h_0 = _s_0.slice(0, char_len(_s_0));
+    const _t_0 = _s_0.slice(char_len(_s_0));
+    return $String_split_fin(_h_0, $$String_split(_t_0, _sep_0), $$Char_is_eq(_h_0, _sep_0));
+  }
 }
 function $String_take(_s_0, _n_0) {
   if (_s_0 === "") {
@@ -1642,6 +1697,13 @@ function $String_trim_start($0, $1, $2) {
       }
     }
 }
+function $String_split_fin(_c_0, _r_0, _cut_0) {
+  if (!_cut_0) {
+    return $String_split_push(_c_0, _r_0);
+  } else {
+    return { $: "Con", head: "", tail: _r_0 };
+  }
+}
 function $Char_is_eq(_a_0, _b_0) {
   const _x_0 = char_code(_a_0);
   const _y_0 = char_code(_b_0);
@@ -1699,6 +1761,15 @@ function $Char_is_space(_c_0) {
   const _x_2 = $$Bool_and(_x_0 >= 9, _x_0 <= 13);
   return _x_1 || _x_2;
 }
+function $String_split_push(_c_0, _ps_0) {
+  if (_ps_0.$ === "Nil") {
+    return { $: "Con", head: _c_0 + "", tail: { $: "Nil" } };
+  } else {
+    const _h_0 = _ps_0["head"];
+    const _t_0 = _ps_0["tail"];
+    return { $: "Con", head: _c_0 + _h_0, tail: _t_0 };
+  }
+}
 function $String_reverse_go($0, $1) {
   for (;; ) {
     {
@@ -1749,6 +1820,13 @@ var $$reviewschedule_resultKind = $reviewschedule_resultKind;
 var $$reviewschedule_historyCap = $reviewschedule_historyCap;
 var $$reviewschedule_amendKind_head = $reviewschedule_amendKind_head;
 var $$String_trim = $String_trim;
+var $$reviewschedule_keyExercise = $reviewschedule_keyExercise;
+var $$reviewschedule_keyParts = $reviewschedule_keyParts;
+var $$reviewschedule_keyHasPipe = $reviewschedule_keyHasPipe;
+var $$String_split = $String_split;
+var $$reviewschedule_escapeKeyChar = $reviewschedule_escapeKeyChar;
+var $$reviewschedule_escapeKeyPart = $reviewschedule_escapeKeyPart;
+var $$reviewschedule_escapeKeyParts = $reviewschedule_escapeKeyParts;
 var $$reviewschedule_dayDiff = $reviewschedule_dayDiff;
 var $$maxQuestion = $maxQuestion;
 var $$maxAttempt = $maxAttempt;
@@ -1868,9 +1946,9 @@ var $$view_viewMapI_go_0 = $view_viewMapI_go_0;
 var $$Nat_show_put = $Nat_show_put;
 var $$List_take = $List_take;
 var $$String_trim_start = $String_trim_start;
+var $$Char_is_eq = $Char_is_eq;
 var $$String_take = $String_take;
 var $$String_join_go = $String_join_go;
-var $$Char_is_eq = $Char_is_eq;
 var $$String_reverse = $String_reverse;
 var $$Char_is_space = $Char_is_space;
 var review_default = {
@@ -1970,7 +2048,15 @@ var review_default = {
   "reviewschedule:pushHistory": run_lib((a0, a1, a2, a3) => run_loop($reviewschedule_pushHistory(a0, nat_in(a1), a2, a3)), 4),
   "reviewschedule:amendKind.head": run_lib((a0, a1) => run_loop($reviewschedule_amendKind_head(a0, a1)), 2),
   "reviewschedule:amendKind": run_lib((a0, a1) => run_loop($reviewschedule_amendKind(a0, a1)), 2),
-  "reviewschedule:keySource": run_lib((a0, a1, a2, a3) => str_out(run_loop($reviewschedule_keySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3)))), 4),
+  "reviewschedule:keyExercise": run_lib((a0, a1) => run_loop($reviewschedule_keyExercise(str_in(a0), a1)), 2),
+  "reviewschedule:keyParts": run_lib((a0, a1, a2, a3, a4) => run_loop($reviewschedule_keyParts(str_in(a0), str_in(a1), nat_in(a2), str_in(a3), str_in(a4))), 5),
+  "reviewschedule:legacyKeySource": run_lib((a0, a1, a2, a3, a4) => str_out(run_loop($reviewschedule_legacyKeySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3), str_in(a4)))), 5),
+  "reviewschedule:keyHasPipe": run_lib((a0) => run_loop($reviewschedule_keyHasPipe(a0)), 1),
+  "reviewschedule:escapeKeyChar": run_lib((a0, a1, a2) => str_out(run_loop($reviewschedule_escapeKeyChar(str_in(a0), str_in(a1), str_in(a2)))), 3),
+  "reviewschedule:escapeKeyPart": run_lib((a0) => str_out(run_loop($reviewschedule_escapeKeyPart(str_in(a0)))), 1),
+  "reviewschedule:escapeKeyParts": run_lib((a0) => run_loop($reviewschedule_escapeKeyParts(a0)), 1),
+  "reviewschedule:keySource.join": run_lib((a0, a1) => str_out(run_loop($reviewschedule_keySource_join(a0, a1))), 2),
+  "reviewschedule:keySource": run_lib((a0, a1, a2, a3, a4) => str_out(run_loop($reviewschedule_keySource(str_in(a0), str_in(a1), nat_in(a2), str_in(a3), str_in(a4)))), 5),
   "reviewschedule:sameId": run_lib((a0, a1) => run_loop($reviewschedule_sameId(str_in(a0), str_in(a1))), 2),
   "reviewschedule:refState.lib": run_lib((a0) => run_loop($reviewschedule_refState_lib(a0)), 1),
   "reviewschedule:refState.missing": run_lib((a0, a1) => run_loop($reviewschedule_refState_missing(a0, a1)), 2),

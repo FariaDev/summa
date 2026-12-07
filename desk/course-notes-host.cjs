@@ -1,5 +1,5 @@
 // @ts-check
-const {listCourseNotes, readCourseNote} = require('./src/study-data/course-notes.cjs');
+const {listCourseNotes, readCourseNote, updateCourseNote} = require('./src/study-data/course-notes.cjs');
 
 /** Serve somente notas da matéria ativa; nenhum caminho absoluto vem do renderer.
  * @param {{ipcMain:import('electron').IpcMain, shell:typeof import('electron').shell,
@@ -23,8 +23,14 @@ function registerCourseNotesHost({ipcMain, shell, app, current, allowSender, t})
 
   ipcMain.handle('course-notes-list', (event, request) => listCourseNotes(scope(event, request).root));
   ipcMain.handle('course-notes-read', (event, request) => {
-    const {title, rel, displayPath, content} = resolve(event, request);
-    return {title, rel, displayPath, content};
+    const {title, rel, displayPath, content, mtime, revision} = resolve(event, request);
+    return {title, rel, displayPath, content, mtime, revision};
+  });
+  /* Editar no Caderno: só o texto de uma nota que já existe na matéria ativa;
+     o caminho continua relativo e validado como na leitura. */
+  ipcMain.handle('course-notes-write', (event, request) => {
+    const {root} = scope(event, request);
+    return updateCourseNote(root, request?.rel, request?.content, request?.mtime, {revision:request?.revision});
   });
   ipcMain.handle('course-notes-reveal', (event, request) => {
     shell.showItemInFolder(resolve(event, request).path);

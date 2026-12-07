@@ -37,6 +37,18 @@ test('pi-prompt manda texto com ref e contexto e marca o contexto no aceite', as
   assert.deepEqual(accepted, ['pi']);
 });
 
+/* Tentativas do Conferir (rodada 4): a captura (imagem com `capturedAt`) vira
+   tentativa do exercício nas Estatísticas; imagem colada não. */
+test('pi-prompt com captura do Conferir registra a tentativa e o exercício no aceite', async () => {
+  const {ipcMain, bridge, live} = tutorPromptHost();
+  const entries = [];
+  live.studyServices.accepted = entry => entries.push(entry);
+  bridge.request = async (method) => method === 'get_state' ? {isStreaming: true} : {};
+  await ipcMain.invoke('pi-prompt', {text: 'confere?', images: [{dataUrl: 'data:image/png;base64,AAAA', capturedAt: 1700000000000, exercise: 'Lista 2 · Q3', app: 'Xournal++'}]});
+  await ipcMain.invoke('pi-prompt', {text: 'e esta?', images: [{dataUrl: 'data:image/png;base64,AAAA'}]});
+  assert.deepEqual(entries.map(({attempt, exercise}) => ({attempt, exercise})), [{attempt: 1, exercise: 'Lista 2 · Q3'}, {attempt: undefined, exercise: undefined}]);
+});
+
 /* #109: só imagem, sem texto. O motor recebe a frase padrão; o que o aluno digitou (nada) não entra. */
 test('pi-prompt só com imagem manda a frase padrão ao motor (#109)', async () => {
   const {ipcMain, bridge} = tutorPromptHost();

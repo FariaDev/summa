@@ -141,4 +141,8 @@ function createFakeIpcMain() {
   return {handlers, handle: (channel, fn) => handlers.set(channel, fn), invoke: (channel, payload) => handlers.get(channel)({}, payload)};
 }
 
-module.exports = {createFakeViewClass, createFakeWindow, createFakeIpcMain};
+function fakeSnapshotTarget(state) {
+  return () => ({key: 'Calc', save(data) { state.ggbBase64 = data; return true; }});
+}
+
+module.exports = {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget};

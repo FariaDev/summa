@@ -16,7 +16,7 @@
    (`compact_boundary`, corte que a amostra não vê) dão `null` e o medidor
    some. Módulo puro: sem I/O. */
 
-const {isPlainObject} = require('../../plain-object.cjs');
+const {isPlainObject} = require('../plain-object.mts');
 
 /** @typedef {{tokens: number, contextWindow: number, percent: number}} ContextUsage */
 

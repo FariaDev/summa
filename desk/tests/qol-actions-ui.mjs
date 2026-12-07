@@ -13,9 +13,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {launchDesk, newRuntime, seedCourse, writeDeskJson, writeConfigJson, tinyPdf, statusOnline, currentSession, openStudyContext,pageWindow} from './helpers.mjs';
+import {launchDesk, newRuntime, seedCourse, writeDeskJson, writeConfigJson, tinyPdf, statusOnline, currentSession, openStudyContext,pageWindow, reviewShot, screenshotDirectory} from './helpers.mjs';
 
 const failOnPageErrors = [];
+const shots = screenshotDirectory('paleta-rolagem');
 let app = null;
 let page = null;
 
@@ -274,9 +275,18 @@ try {
       return palette && !palette.hidden;
     });
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('palette-input')), true, 'o campo recebe o foco');
+    const paletteList = page.locator('#command-palette-list');
+    await paletteList.hover();
+    await page.mouse.wheel(0, 700);
+    await page.waitForFunction(() => document.querySelector('#command-palette-list').scrollTop > 0);
+    await page.locator('.palette-input').fill('a');
+    await reviewShot(page.locator('#command-palette .palette'), shots, 'paleta-nova-busca.png');
+    assert.equal(await paletteList.evaluate(list => list.scrollTop), 0, 'a nova busca começa no topo da paleta');
     await page.locator('.palette-input').fill('anotacoes');
     await page.waitForFunction(() => [...document.querySelectorAll('#command-palette .palette-item .label')].some((el) => el.textContent.includes('Anotações')));
     assert.ok(await page.locator('#command-palette .palette-item mark').count() > 0, 'o trecho casado fica marcado');
+    const notesLabel = page.locator('#command-palette .palette-item .label').filter({hasText: /^Anotações$/});
+    assert.deepEqual(await notesLabel.locator('mark').allTextContents(), ['Anotações']);
     await page.locator('.palette-input').evaluate(input=>input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,isComposing:true})));
     assert.equal(await page.locator('#command-palette').isVisible(),true,'Enter de composição não executa a ação');
     assert.equal(await page.locator('#study-notes-dialog[open]').count(),0,'nenhum diálogo da ação abre durante composição');
@@ -370,11 +380,16 @@ try {
     await page.locator('#layout-preset-name').fill('Revisão QoL');
     await page.locator('#layout-preset-save').click();
     await page.waitForFunction(() => [...document.querySelectorAll('#layout-preset-select option')].some((option) => option.textContent.includes('Revisão QoL')));
+    await page.selectOption('#layout-preset-select', 'mesa-leitura');
     await page.evaluate(() => {
       const select = document.querySelector('#layout-preset-select');
       select.value = [...select.options].find((option) => option.textContent.includes('Revisão QoL')).value;
       select.dispatchEvent(new Event('change'));
     });
+    const presetShots = screenshotDirectory('layout-preset-nome');
+    await reviewShot(page.locator('#layout-presets-dialog'), presetShots, 'layout-pessoal-selecionado.png');
+    assert.equal(await page.locator('#layout-preset-name').inputValue(), 'Revisão QoL',
+      'ao selecionar um layout pessoal, o nome não fica no layout anterior');
     await page.locator('#layout-preset-name').fill('Revisão 2');
     await page.locator('#layout-preset-rename').click();
     await page.waitForFunction(() => [...document.querySelectorAll('#layout-preset-select option')].some((option) => option.textContent.includes('Revisão 2')));

@@ -52,6 +52,14 @@ test('auditoria aceita instalação certa, sem exigir o que o app não carrega',
   assert.deepEqual(auditUpdatedInstall(auditFixture(t)), []);
 });
 
+test('auditoria não exige que o updater copie o PDF sintético dos testes', (t) => {
+  const input = auditFixture(t);
+  const fixture = 'desk/tests/fixtures/ler-pdf-latex.pdf';
+  writeTree(input.candidateDir, {[fixture]: '%PDF'});
+  input.candidateFiles.push(fixture);
+  assert.deepEqual(auditUpdatedInstall(input), []);
+});
+
 test('auditoria acusa instalação sem chave, porque a atualização seguinte seria recusada', (t) => {
   const problems = auditUpdatedInstall(auditFixture(t, {installedKey: ''}));
   assert.equal(problems.length, 1);

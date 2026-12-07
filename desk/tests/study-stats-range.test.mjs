@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bucketSeries, chartTotalMinutes, DAILY_BARS, dayOfIso, defaultRange, ensureRangeValues, isoOfDay, localDayOf, MONTHLY_BARS, rangeMissing, rangeNotice} from '../src/study/study-stats-range.mjs';
+import {bucketSeries, chartTotalSeconds, DAILY_BARS, dayOfIso, defaultRange, ensureRangeValues, isoOfDay, localDayOf, MONTHLY_BARS, rangeMissing, rangeNotice} from '../src/study/study-stats-range.mjs';
 
 test('data civil vira o dia do store; data inexistente é recusada', () => {
   assert.equal(dayOfIso('1970-01-01'), 0);
@@ -106,9 +106,16 @@ test('o seletor só preenche as datas quando elas estão vazias', () => {
   end.value = '2026-01-02';
   ensureRangeValues(start, end, 100);
   assert.equal(start.value, '2026-01-01', 'a escolha da pessoa não é sobrescrita');
+  end.value = '';
+  ensureRangeValues(start, end, 100);
+  assert.deepEqual([start.value, end.value], ['2026-01-01', '']);
+  start.value = '';
+  end.value = '2026-01-02';
+  ensureRangeValues(start, end, 100);
+  assert.deepEqual([start.value, end.value], ['', '2026-01-02']);
 });
 
-test('o total do gráfico arredonda uma vez, não grupo a grupo (#335)', () => {
+test('o total do gráfico conserva os segundos antes de arredondar (#335)', () => {
   /* 30 s no último dia de novembro e 270 s no dia 1º de dezembro: 0,5 + 4,5 min.
      Grupo a grupo dava 1 + 5 = 6; o total certo é 5, como na manchete. */
   const nov30 = dayOfIso('2026-11-30');
@@ -118,6 +125,16 @@ test('o total do gráfico arredonda uma vez, não grupo a grupo (#335)', () => {
   const {mode, buckets} = bucketSeries(series);
   assert.equal(mode, 'month');
   assert.equal(buckets.reduce((sum, bucket) => sum + bucket.minutes, 0), 6, 'os grupos arredondados somam 6');
-  assert.equal(chartTotalMinutes(buckets), 5);
-  assert.equal(chartTotalMinutes([]), 0);
+  assert.equal(chartTotalSeconds(buckets), 300);
+  assert.equal(chartTotalSeconds([]), 0);
+});
+
+test('propriedade: total do gráfico não muda ao repartir o tempo em grupos (#335)', () => {
+  const bucket = seconds => ({seconds, minutes: Math.round(seconds / 60)});
+  for (const total of [30, 60, 90, 240, 300, 600]) {
+    for (let first = 0; first <= total; first++) {
+      assert.equal(chartTotalSeconds([bucket(first), bucket(total - first)]),
+        chartTotalSeconds([bucket(total)]), `total=${total}, divisão=${first}`);
+    }
+  }
 });

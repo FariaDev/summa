@@ -214,7 +214,18 @@ law sched_kind_push_easy:
 # ---------- identidade ----------
 
 law sched_key_source:
-  {N.keySource("  Limites  ", " Limites.pdf ", 3n, " /p/L.pdf ") == "Limites|Limites.pdf|3|/p/L.pdf" : String}
+  {N.keySource("  Limites  ", " Limites.pdf ", 3n, " /p/L.pdf ", "") == "Limites|Limites.pdf|3|/p/L.pdf" : String}
+
+law sched_key_preserves_existing_book_exercise:
+  {N.keySource("Limites", "Livro", 3n, "livro:calc", "1:2") == "Limites|Livro|3|livro:calc|1:2" : String}
+
+law sched_key_does_not_move_separator_between_fields:
+  {String.eq(N.keySource("A|B", "Ficha.pdf", 3n, "/p/Ficha.pdf", ""),
+    N.keySource("A", "B|Ficha.pdf", 3n, "/p/Ficha.pdf", "")) == False{} : Bool}
+
+law sched_key_does_not_confuse_escape_with_literal_text:
+  {String.eq(N.keySource("A%7C|B", "Ficha.pdf", 3n, "/p/Ficha.pdf", ""),
+    N.keySource("A|%7CB", "Ficha.pdf", 3n, "/p/Ficha.pdf", "")) == False{} : Bool}
 
 law sched_same_id:
   {V.boolStr(N.sameId("ab", "ab")) == "true" : String}
