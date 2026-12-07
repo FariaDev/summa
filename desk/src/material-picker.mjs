@@ -28,7 +28,7 @@ export const FOLDER_LIMIT = 500;
 
 /**
  * O caminho relativo de uma subpasta, com `/` nos dois sistemas e sem barras
- * sobrando. Vazio é a raiz da pasta da matéria.
+ * sobrando, mantendo os espaços dos nomes no disco. Vazio é a raiz da pasta da matéria.
  * `normalizeFolder('\\Listas\\2024\\')` → `'Listas/2024'`
  * @param {unknown} value
  * @returns {string}
@@ -37,7 +37,6 @@ export function normalizeFolder(value) {
   return String(value ?? '')
     .replace(/\\/g, '/')
     .split('/')
-    .map((part) => part.trim())
     .filter((part) => part && part !== '.' && part !== '..')
     .join('/');
 }
@@ -93,7 +92,7 @@ const parentFolder = (folder) => folder.split('/').slice(0, -1).join('/');
  * subpastas. Pasta intermediária que só tem descendentes também nasce (senão
  * `Semestre 1/Cap 3/x.pdf` perderia o nó "Semestre 1"); a busca já filtrou os
  * arquivos, então pasta sem achado em descendente nem aparece (#74).
- * @param {MaterialEntry[]} entries
+ * @param {Array<MaterialEntry & {folder: string}>} entries
  * @returns {FolderNode[]} as pastas de nível 0, já ordenadas
  */
 function folderTree(entries) {
@@ -103,10 +102,13 @@ function folderTree(entries) {
     const parts = entry.folder.split('/');
     for (let end = 1; end <= parts.length; end += 1) {
       const folder = parts.slice(0, end).join('/');
-      if (!nodes.has(folder)) nodes.set(folder, {folder, label: parts[end - 1], files: [], children: [], count: 0});
+      let node = nodes.get(folder);
+      if (!node) {
+        node = {folder, label: parts[end - 1], files: [], children: [], count: 0};
+        nodes.set(folder, node);
+      }
+      if (end === parts.length) node.files.push(entry);
     }
-    const node = /** @type {FolderNode} */ (nodes.get(entry.folder));
-    node.files.push(entry);
   }
   /** @type {FolderNode[]} */
   const roots = [];
@@ -163,7 +165,7 @@ export function materialRows(library, {folders = {}, query = ''} = {}) {
   const searching = String(query ?? '').trim().length > 0;
   /** @type {MaterialEntry[]} */
   const root = [];
-  /** @type {MaterialEntry[]} */
+  /** @type {Array<MaterialEntry & {folder: string}>} */
   const nested = [];
   for (const raw of Array.isArray(library) ? library : []) {
     if (!raw || typeof raw.path !== 'string' || !raw.path) continue;
