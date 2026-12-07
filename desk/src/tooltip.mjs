@@ -18,8 +18,10 @@ const EDGE=8;    // respiro mínimo das bordas da janela
 const FLIP=64;   // alvo colado no topo: o balão abre para baixo
 const ARROW=10;  // recuo mínimo da setinha
 
+/** @type {HTMLElement|null} */
 let box=null;     // .tip criado sob demanda
-let target=null;  // alvo atual (title guardado em dataset.tip)
+/** @type {Element|null} */
+let target=null;  // alvo atual (title guardado em data-tip)
 let timer=0;      // agendamento da exibição
 let visible=false;
 let frame=0;
@@ -29,6 +31,7 @@ let pressed=false;
    nasce com `data-tip` (o indicador do tutor, do núcleo) não ganha `title` na volta:
    ele ficaria parado no idioma de antes da troca (#41 fase 3). */
 const tipFromTitle=new WeakSet();
+const tipChanges=new MutationObserver(reposition);
 
 /* Aplica a árvore do Bend no balão vivo sem trocar a identidade: os estilos
    inline de posição (left/top/bottom/--tip-arrow) são do host e sobrevivem. */
@@ -39,13 +42,13 @@ function applyAttrs(el,view){
  for(const [name,value] of wanted)if(el.getAttribute(name)!==value)el.setAttribute(name,value);
 }
 
-function paint(open,text,below){
+/** @param {HTMLElement} el */
+function paint(el,open,text,below){
  const view=aux.tooltipView(!!open,String(text||''),!!below);
- if(!box)box=build(view);
- applyAttrs(box,view);
+ applyAttrs(el,view);
  const kid=view.kids&&view.kids.$==='Con'?view.kids.head:null;
  const shown=kid&&kid.$==='ViewText'?String(kid.text??''):'';
- if(box.textContent!==shown)box.textContent=shown;
+ if(el.textContent!==shown)el.textContent=shown;
 }
 
 /* Innermost com title/data-tip de verdade. Title vazio no filho não “engole” o pai;
@@ -53,10 +56,11 @@ function paint(open,text,below){
 function targetOf(node){
  if(!(node instanceof Element))return null;
  if(node.closest(SKIP))return null;
+ /** @type {Element|null} */
  let el=node;
  while(el){
   if(el.matches(SKIP))return null;
-  const text=(el.getAttribute?.('title')||/** @type {HTMLElement} */ (el).dataset?.tip||'').trim();
+  const text=(el.getAttribute('title')||el.getAttribute('data-tip')||'').trim();
   if(text)return el;
   el=el.parentElement;
  }
@@ -71,18 +75,20 @@ function host(){
 
 function place(){
  if(!target||!target.isConnected){reset();return;}
+ if(!box)return;
  const rect=target.getBoundingClientRect();
  const off=rect.bottom<=0||rect.top>=window.innerHeight||rect.right<=0||rect.left>=window.innerWidth;
  /* Com o próprio menu ou popover aberto, o balão repetiria o título do que
     acabou de abrir por cima dele (o Plano mostrava "Plano de estudo" sobre o
     cabeçalho "Plano de estudo"). */
- const expanded=/** @type {Element|null} */ (target)?.getAttribute('aria-expanded')==='true';
- if(off||expanded||(!rect.width&&!rect.height)){
-  if(box)paint(false,target?.dataset.tip||'',rect.top<FLIP);
+ const expanded=target.getAttribute('aria-expanded')==='true';
+ const text=target.getAttribute('data-tip')||'';
+ if(!text||off||expanded||(!rect.width&&!rect.height)){
+  paint(box,false,text,rect.top<FLIP);
   return;
  }
  const below=rect.top<FLIP;
- paint(true,target.dataset.tip||'',below);
+ paint(box,true,text,below);
  const width=box.offsetWidth;
  const center=rect.left+rect.width/2;
  const left=Math.max(EDGE,Math.min(Math.round(center-width/2),window.innerWidth-width-EDGE));
@@ -98,7 +104,9 @@ function show(){
  if(pressed)return;
  if(!target||!target.isConnected){reset();return;}
  if(!box){
-  box=build(aux.tooltipView(false,'',false));
+  const tip=build(aux.tooltipView(false,'',false));
+  if(!(tip instanceof HTMLElement))return;
+  box=tip;
   box.style.position='fixed';
   box.style.zIndex='200';
   box.style.pointerEvents='none';
@@ -107,6 +115,8 @@ function show(){
  const parent=host();
  if(box.parentElement!==parent)parent.append(box);
  visible=true;
+ tipChanges.disconnect();
+ tipChanges.observe(target,{attributes:true,attributeFilter:['data-tip']});
  place();
 }
 
@@ -114,14 +124,16 @@ function show(){
 function hide(){
  clearTimeout(timer);timer=0;
  visible=false;
- if(box)paint(false,target?.dataset.tip||'',box.classList.contains('below'));
+ tipChanges.disconnect();
+ if(box)paint(box,false,target?.getAttribute('data-tip')||'',box.classList.contains('below'));
 }
 
+/** @param {Element|null} el */
 function restoreTitle(el){
  if(!el||!tipFromTitle.has(el))return;
  tipFromTitle.delete(el);
- if(el.isConnected&&!el.hasAttribute('title'))el.setAttribute('title',el.dataset.tip||'');
- delete el.dataset.tip;
+ if(el.isConnected&&!el.hasAttribute('title'))el.setAttribute('title',el.getAttribute('data-tip')||'');
+ el.removeAttribute('data-tip');
 }
 
 /* Sai do alvo de vez: esconde e devolve o title (sem sobrescrever um title novo de outro módulo). */
@@ -132,18 +144,20 @@ function reset(){
  restoreTitle(el);
 }
 
+/** @param {Element} el */
 function arm(el,instant){
  clearTimeout(timer);
  target=el;
  if(el.hasAttribute('title')){
   tipFromTitle.add(el);
-  el.dataset.tip=el.getAttribute('title')||el.dataset.tip||'';
+  el.setAttribute('data-tip',el.getAttribute('title')||el.getAttribute('data-tip')||'');
   el.removeAttribute('title');
  }
  if(instant)show();
- else timer=/** @type {any} */ (setTimeout(show,DELAY));
+ else timer=window.setTimeout(show,DELAY);
 }
 
+/** @param {Element|null} el */
 function switchTo(el){
  if(el===target)return;
  const keep=visible;
