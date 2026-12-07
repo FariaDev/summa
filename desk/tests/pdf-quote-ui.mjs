@@ -33,6 +33,10 @@ await withArtifacts('pdf-quote',async ctx=>{
  const page=await ctx.app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await statusOnline(page);
+ await page.waitForFunction(async file=>{
+  const {S}=await import('./src/state.mjs');
+  return S.connected&&!S.connecting&&S.panels.some(panel=>panel.path===file&&panel.doc&&!panel.loading);
+ },pdf,{timeout:30000});
  await page.waitForSelector('.pdf-panel canvas',{timeout:30000});
  await selectLayer(page);
  const selectedWidth=await page.evaluate(()=>getSelection().getRangeAt(0).getBoundingClientRect().width);
@@ -47,6 +51,44 @@ await withArtifacts('pdf-quote',async ctx=>{
  /* #252: a tela desenha em 1× nos testes; o recorte sai de um render em 2×. */
  assert.ok(crop.w>=2*selectedWidth,`o recorte sai em 2× (${crop.w} px para ${selectedWidth} px selecionados)`);
  await reviewShot(page,out,'formula-citada.png');
+ assert.deepEqual(errors,[]);
+
+ const draft=await page.locator('#composer-field').evaluate(el=>{
+  el.value='Meu rascunho';
+  return el.value;
+ });
+ await selectLayer(page);
+ const failedCrop=page.waitForEvent('pageerror',{timeout:15000});
+ const notice=page.locator('#toast .toast-item').filter({hasText:'Não foi possível converter a imagem.'});
+ const outcome=Promise.race([failedCrop.then(error=>error.message),notice.waitFor({timeout:15000}).then(()=>notice.textContent())]);
+ await page.evaluate(async file=>{
+  const {S}=await import('./src/state.mjs');
+  const panel=S.panels.find(panel=>panel.path===file&&panel.doc);
+  if(!panel)throw Error('PDF ainda não carregado');
+  const exportCanvas=panel.exportCanvas;
+  panel.exportCanvas=async function withoutCropContext(n){
+   panel.exportCanvas=exportCanvas;
+   const source=await exportCanvas.call(this,n);
+   const getContext=HTMLCanvasElement.prototype.getContext;
+   HTMLCanvasElement.prototype.getContext=function unavailableCropContext(kind,...args){
+    if(kind==='2d'){
+     HTMLCanvasElement.prototype.getContext=getContext;
+     return null;
+    }
+    return getContext.call(this,kind,...args);
+   };
+   return source;
+  };
+ },pdf);
+ await page.locator('#quote-btn').click();
+ const feedback=await outcome;
+ await reviewShot(page,out,'formula-sem-canvas.png');
+ console.log('captura: '+path.join(out,'formula-sem-canvas.png'));
+ assert.equal(feedback,'Não foi possível converter a imagem.');
+ assert.deepEqual(await page.evaluate(async ()=>{
+  const {S}=await import('./src/state.mjs');
+  return {draft:document.querySelector('#composer-field').value,count:S.attachments.length};
+ }),{draft,count:1});
  assert.deepEqual(errors,[]);
 });
 console.log('pdf-quote-ui: PASS — fórmula do PDF citada como recorte com arquivo e página.');
