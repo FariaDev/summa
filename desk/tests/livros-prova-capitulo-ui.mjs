@@ -3,7 +3,7 @@ import path from 'node:path';
 import {expect} from '@playwright/test';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
-import {DESK,launchDesk,newRuntime,seedCourse,setTheme,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
+import {launchDesk,newRuntime,seedCourse,setTheme,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
 const evidence=process.env.LIVROS_PROVA_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png'),animations:'disabled'});};
@@ -14,8 +14,13 @@ await withArtifacts('livros-prova-capitulo',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarLivroPdf());
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-fake.mjs')}});
+ /* Mesmo formato real do #534: a letra em label e o texto em text. A prova
+    precisa mostrar o texto nos botões e na resposta certa. */
+ const resposta={question:'O que os parágrafos desta seção descrevem?',
+  options:[{label:'A',text:'Um algoritmo'},{label:'B',text:'Uma equação'},
+   {label:'C',text:'Uma função trigonométrica'},{label:'D',text:'Uma matriz'}],correctAnswer:'A'};
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,
+  LEARNING_DESK_VISIBLE_ENGINES:'opencode',FAKE_OPENCODE_REPLY:JSON.stringify(resposta)}});
  const page=await app.firstWindow();
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);
