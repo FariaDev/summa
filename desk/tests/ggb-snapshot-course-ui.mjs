@@ -41,6 +41,7 @@ await withArtifacts('ggb-snapshot-course',async ctx=>{
  });
  await page.evaluate(()=>{window.pendingGgbSnapshot=window.desk.ggbSnapshot();});
  await pollUntil(()=>win.evaluate(bw=>typeof bw.releaseGgbSnapshot==='function'),Boolean,{timeout:15000,what:'captura de Cálculo retida'});
+ await page.evaluate(()=>window.desk.ggbShow({visible:false}));
  await page.locator('#course-tabs button[data-id="geo"]').click();
  await ready('geo');
  const savedGeo=()=>fs.readFileSync(path.join(cache,'geo.b64'),'utf8');
@@ -58,6 +59,19 @@ await withArtifacts('ggb-snapshot-course',async ctx=>{
   console.log('captura:',file);
  }
  assert.equal(snapshotOnDisk,geoSnapshot,'a captura atrasada não grava Cálculo em Geometria');
- assert.deepEqual(late,{saved:false});
+ assert.equal(late.saved,true,'a captura atrasada ainda é salva na matéria de origem');
  assert.equal(names,'Geo');
+ await page.locator('#course-tabs button[data-id="calc"]').click();
+ await ready('calc');
+ await inApplet('window.ggbApplet.deleteObject("Geo")');
+ await page.locator('.ggb-tab').click();
+ const calcNames=await pollUntil(()=>inApplet('window.ggbApplet.getAllObjectNames()'),Boolean,{timeout:15000,what:'quadro de Cálculo restaurado'});
+ assert.equal(calcNames,'Calc');
+ assert.equal(fs.readFileSync(path.join(cache,'calc.b64'),'utf8'),Buffer.from(JSON.stringify([['Calc','1']])).toString('base64'));
+ if(process.env.MESA_REVIEW_SHOTS){
+  const dataUrl=await page.evaluate(async()=>(await window.desk.ggbShot()).dataUrl);
+  const file=path.join(screenshotDirectory('ggb-snapshot-course'),'calculo.png');
+  fs.writeFileSync(file,Buffer.from(dataUrl.split(',')[1],'base64'));
+  console.log('captura:',file);
+ }
 });
