@@ -58,7 +58,9 @@ function toPngBlob(src){
    try{
     const canvas=document.createElement('canvas');
     canvas.width=image.naturalWidth||image.width;canvas.height=image.naturalHeight||image.height;
-    canvas.getContext('2d').drawImage(image,0,0);
+    const ctx=canvas.getContext('2d');
+    if(!ctx)throw Error(message('image.convertFailed'));
+    ctx.drawImage(image,0,0);
     canvas.toBlob(blob=>blob?resolve(blob):reject(Error(message('image.convertFailed'))),'image/png');
    }catch(err){reject(err);}
   };
