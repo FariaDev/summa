@@ -32,14 +32,16 @@ function matchName(candidate,names){
  }
 }
 export function linkifyRefs(root){
- const names=(S.library||[]).map(p=>String(p.name||'')).filter(Boolean);
+ /** @type {ReadonlyArray<{name: string, path: string}>} */
+ const library=S.library||[];
+ const names=library.map(p=>String(p.name||'')).filter(Boolean);
  if(!names.length)return;
  const list=bendNameList(names);
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  const nodes=[];
  while(walker.nextNode()){
   const node=walker.currentNode;
-  if(!node.nodeValue||!node.nodeValue.includes('.pdf'))continue;
+  if(!node.nodeValue||!/\.pdf/i.test(node.nodeValue))continue;
   if(node.parentElement?.closest?.(NO_REFS))continue;
   nodes.push(node);
  }
@@ -74,7 +76,7 @@ export function linkifyRefs(root){
    button.className='pdf-ref';
    button.dataset.name=item.name;
    button.dataset.page=String(item.page);
-   const entry=(S.library||[]).find(p=>String(p.name||'')===item.name);
+   const entry=library.find(p=>String(p.name||'')===item.name);
    if(entry)button.dataset.path=entry.path;
    button.textContent=refCore.refLabel(item.name,page);
    button.title=uiText(refCore.refTitle(item.name,page));
