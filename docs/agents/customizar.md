@@ -59,6 +59,8 @@ Defaults (o jeito do autor — deixe assim se o usuário não pediu o contrário
 
 `courses` (já na Configurações): `id`, `name` (rótulo), `path` (pasta de PDFs, com ou sem `_state.md`) e o opcional `color`, em hex `#rrggbb`. Valor inválido é ignorado com aviso no log, e a matéria continua sem cor (#166).
 
+`hiddenCourses` é gerido pelas Configurações (#516): lista `{id, path}` das matérias removidas que continuam no cofre, para a descoberta de `<vault>/Courses` não trazê-las de volta. Re-adicionar a mesma pasta na interface tira a entrada; a pasta nunca é apagada pelo app.
+
 O editor de leitores preserva campos extras ao salvar. Campos vazios de nome, preferência e botão herdam os defaults normalizados; não representam preferência vazia. O chat lateral abre pelo cabeçalho do tutor e pode abrir também com um leitor; o segundo leitor se recolhe pelo menu Estudar e reabre pela faixa que fica no lugar dele. Seu histórico/rascunho ficam em `runtime/sidechats/`, escopados à conversa principal e matéria. Retomar não deve renovar o contexto herdado: use a ação explícita de atualização. Não reutilize a ponte, fila, permissões ou estado de envio do principal.
 
 Tutor: copie e edite `desk/templates/TUTOR.md` e `LEARNER.md` para a pasta de dados do usuário (ou a matéria). Não edite os templates do repo salvo pedido explícito.

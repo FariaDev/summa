@@ -30,26 +30,26 @@ def emptyDeskFacts() -> C.DeskFacts:
   C.DeskFacts{None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, None{}, Nil{}}
 
 def emptyFacts() -> C.ConfigFacts:
-  C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, None{}, Nil{}, None{}}
+  C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, None{}, Nil{}, Nil{}, None{}}
 
 def deskOf(c: C.Config) -> C.Desk:
   match c:
-    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, desk}:
+    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, hiddenCourses, desk}:
       desk
 
 def coursesOf(c: C.Config) -> List<&2, C.Course>:
   match c:
-    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, desk}:
+    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, hiddenCourses, desk}:
       courses
 
 def claudeOf(c: C.Config) -> String:
   match c:
-    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, desk}:
+    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, hiddenCourses, desk}:
       claudePath
 
 def opencodeOf(c: C.Config) -> String:
   match c:
-    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, desk}:
+    case C.Config{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, hiddenCourses, desk}:
       opencodePath
 
 def panelToggle(p: C.Panel) -> String:
@@ -64,6 +64,7 @@ law config_vazio:
   {C.normalize(emptyFacts()) == C.Config{
     "", "", "", "", "", "",
     Nil{},
+    Nil{},
     C.defaultDesk()
   } : C.Config}
 
@@ -77,7 +78,7 @@ law config_desk_vazio:
 
 # normalize delega o bloco desk inteiro: mesmos fatos, mesmo desk.
 law config_desk_delegado:
-  {deskOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, None{}, Nil{}, Some{emptyDeskFacts()}}))
+  {deskOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, None{}, Nil{}, Nil{}, Some{emptyDeskFacts()}}))
     == C.normalizeDesk(Some{emptyDeskFacts()}) : C.Desk}
 
 # ---------- flags ----------
@@ -253,8 +254,19 @@ law config_cursos_preserva_ordem_e_filtra:
 # Curso dentro do normalize completo.
 law config_normalize_cursos:
   {coursesOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, None{},
-    [C.CourseFacts{None{}, None{}, Some{"/p/Álgebra"}, Some{"Álgebra"}}], None{}}))
+    [C.CourseFacts{None{}, None{}, Some{"/p/Álgebra"}, Some{"Álgebra"}}], Nil{}, None{}}))
     == [C.Course{"Álgebra", "", "/p/Álgebra"}] : List<&2, C.Course>}
+
+# Oculta (#516): trim nos dois campos; registro sem id nem path cai.
+law config_normalize_ocultas:
+  {C.normalizeHidden([
+    C.HiddenCourseFacts{Some{" A "}, Some{" /v/A "}},
+    C.HiddenCourseFacts{None{}, Some{"  "}}
+  ]) == [C.HiddenCourse{"A", "/v/A"}] : List<&2, C.HiddenCourse>}
+
+# Config sem a lista (quem nunca removeu) nasce com zero ocultas.
+law config_ocultas_ausentes:
+  {C.normalizeHidden(Nil{}) == Nil{} : List<&2, C.HiddenCourse>}
 
 # ---------- needsSetup ----------
 
@@ -281,12 +293,12 @@ law config_needsSetup_curso_generico:
 
 # O app sempre fez String(raw.vaultPath||'') sem trim; espaço nas pontas fica.
 law config_vault_sem_trim:
-  {C.normalize(C.ConfigFacts{Some{" /vault "}, None{}, None{}, None{}, None{}, None{}, Nil{}, None{}})
-    == C.Config{" /vault ", "", "", "", "", "", Nil{}, C.defaultDesk()} : C.Config}
+  {C.normalize(C.ConfigFacts{Some{" /vault "}, None{}, None{}, None{}, None{}, None{}, Nil{}, Nil{}, None{}})
+    == C.Config{" /vault ", "", "", "", "", "", Nil{}, Nil{}, C.defaultDesk()} : C.Config}
 
 law config_paths_presentes:
-  {C.normalize(C.ConfigFacts{Some{"/v"}, Some{"/r"}, Some{"/pi"}, Some{"/c"}, Some{"/x"}, Some{"/oc"}, Nil{}, None{}})
-    == C.Config{"/v", "/r", "/pi", "/c", "/x", "/oc", Nil{}, C.defaultDesk()} : C.Config}
+  {C.normalize(C.ConfigFacts{Some{"/v"}, Some{"/r"}, Some{"/pi"}, Some{"/c"}, Some{"/x"}, Some{"/oc"}, Nil{}, Nil{}, None{}})
+    == C.Config{"/v", "/r", "/pi", "/c", "/x", "/oc", Nil{}, Nil{}, C.defaultDesk()} : C.Config}
 
 # ---------- claudePath (novo, mesmo contrato dos outros paths do topo) ----------
 
@@ -295,15 +307,15 @@ law config_claude_ausente:
   {claudeOf(C.normalize(emptyFacts())) == "" : String}
 
 law config_claude_ausente_com_paths:
-  {claudeOf(C.normalize(C.ConfigFacts{Some{"/v"}, Some{"/r"}, Some{"/pi"}, None{}, Some{"/x"}, None{}, Nil{}, None{}})) == "" : String}
+  {claudeOf(C.normalize(C.ConfigFacts{Some{"/v"}, Some{"/r"}, Some{"/pi"}, None{}, Some{"/x"}, None{}, Nil{}, Nil{}, None{}})) == "" : String}
 
 law config_claude_path_presente:
-  {claudeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, Some{"/opt/claude"}, None{}, None{}, Nil{}, None{}}))
+  {claudeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, Some{"/opt/claude"}, None{}, None{}, Nil{}, Nil{}, None{}}))
     == "/opt/claude" : String}
 
 # Quirk preservado: como os outros cinco, o path não apara.
 law config_claude_sem_trim:
-  {claudeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, Some{" /claude "}, None{}, None{}, Nil{}, None{}}))
+  {claudeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, Some{" /claude "}, None{}, None{}, Nil{}, Nil{}, None{}}))
     == " /claude " : String}
 
 # ---------- opencodePath (#102, mesmo contrato dos outros paths do topo) ----------
@@ -313,13 +325,13 @@ law config_opencode_ausente:
   {opencodeOf(C.normalize(emptyFacts())) == "" : String}
 
 law config_opencode_ausente_com_paths:
-  {opencodeOf(C.normalize(C.ConfigFacts{Some{"/v"}, Some{"/r"}, Some{"/pi"}, None{}, Some{"/x"}, None{}, Nil{}, None{}})) == "" : String}
+  {opencodeOf(C.normalize(C.ConfigFacts{Some{"/v"}, Some{"/r"}, Some{"/pi"}, None{}, Some{"/x"}, None{}, Nil{}, Nil{}, None{}})) == "" : String}
 
 law config_opencode_path_presente:
-  {opencodeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, Some{"/home/ana/.bun/bin/opencode"}, Nil{}, None{}}))
+  {opencodeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, Some{"/home/ana/.bun/bin/opencode"}, Nil{}, Nil{}, None{}}))
     == "/home/ana/.bun/bin/opencode" : String}
 
 # Quirk preservado: como os outros cinco, o path não apara.
 law config_opencode_sem_trim:
-  {opencodeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, Some{" /opencode "}, Nil{}, None{}}))
+  {opencodeOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, Some{" /opencode "}, Nil{}, Nil{}, None{}}))
     == " /opencode " : String}
