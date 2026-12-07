@@ -39,8 +39,10 @@ export function noteCardElement(card, api) {
   article.dataset.tool = card.id;
   article.setAttribute('aria-label', t('note.aria'));
   const box = node('div', 'quiz-card note-card');
+  box.tabIndex = -1;
   article.append(box);
   const state = {card, busy: false, error: typeof card.saveError === 'string' ? card.saveError : ''};
+  let actionFocus = '';
 
   function apply(next) {
     if (!next || typeof next !== 'object') return;
@@ -70,13 +72,15 @@ export function noteCardElement(card, api) {
       row.append(node('span', 'quiz-pending', t('note.saving')));
       return row;
     }
-    row.append(button(t('note.save'), 'quiz-conclude note-save primary', () => run(() => api.noteSave(state.card.id)), {key: 'save'}));
-    row.append(button(t('note.dismiss'), 'quiz-skip note-dismiss', () => run(() => api.dismiss(state.card.id)), {key: 'dismiss'}));
+    const {noteSave, dismiss} = api;
+    if (noteSave) row.append(button(t('note.save'), 'quiz-conclude note-save primary', () => run(() => noteSave(state.card.id)), {key: 'save'}));
+    if (dismiss) row.append(button(t('note.dismiss'), 'quiz-skip note-dismiss', () => run(() => dismiss(state.card.id)), {key: 'dismiss'}));
     return row;
   }
 
   function paint() {
-    const active = /** @type {HTMLElement} */ (document.activeElement)?.dataset?.cardKey || '';
+    const active = document.activeElement;
+    if (active !== box) actionFocus = active instanceof HTMLElement && box.contains(active) ? active.dataset.cardKey || '' : '';
     const parts = [node('div', 'note-heading', t('note.heading'))];
     parts.push(node('h3', 'note-title', String(state.card.title || '')));
     /* Conteúdo não confiável: `textContent` é o caminho, mesmo com Markdown. */
@@ -97,9 +101,10 @@ export function noteCardElement(card, api) {
     }
     if (state.error) parts.push(node('p', 'quiz-error note-error', state.error));
     box.replaceChildren(...parts);
-    if (active) {
-      const next = box.querySelector('[data-card-key="' + CSS.escape(active) + '"]');
-      if (next && typeof next.focus === 'function') next.focus();
+    if (actionFocus) {
+      const next = box.querySelector('[data-card-key="' + CSS.escape(actionFocus) + '"]');
+      if (next instanceof HTMLElement) next.focus({preventScroll: true});
+      else if (active !== box) box.focus({preventScroll: true});
     }
   }
 
