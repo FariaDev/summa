@@ -83,6 +83,38 @@ async function scenario(browser, base, lang) {
   ok((await txt('#r1-paper')) === c.docs.none.blank, 'livre: leitor vazio');
   await page.click('#d-check'); await settle();
   ok((await lastReply()).includes(c.courses.livre.replies[0].blocks[0].replace(/<[^>]+>/g, '').slice(0, 20)), 'livre: folha em branco');
+  ok((await txt('#r2-doc')) === c.docs.quadro.name, 'livre: o Quadro ocupa o segundo leitor');
+  ok((await count('#q-stack .q-cell')) === c.quadro.steps[2].stack.length, 'quadro: abre no passo 3 com a pilha dele');
+  await page.fill('#q-range', '3');
+  ok((await count('#q-stack .q-cell')) === c.quadro.steps[3].stack.length, 'quadro: o passo muda a pilha');
+  ok((await txt('#q-note')) === c.quadro.steps[3].note, 'quadro: a nota acompanha o passo');
+  await page.click('[data-q=whatif]');
+  ok((await page.$eval('#ask', (e) => e.value)) === c.quadro.labels.whatIfText(4), 'quadro: E se… começa a mensagem do tutor');
+  await page.fill('#ask', '');
+
+  // Livros: a cortina cobre o que falta, Revelar descobre um bloco e a pergunta leva só o lido
+  await page.click('.course-tabs [data-tab=livros]');
+  ok((await page.$eval('#app', (e) => e.dataset.view)) === 'livros', 'livros: a aba abre a tela');
+  const covered = () => count('#livros .bk.covered');
+  const total = c.book.blocks.length;
+  ok((await covered()) === total - 2, 'livros: o que falta fica sob a cortina');
+  await page.click('#bk-reveal');
+  ok((await covered()) === total - 3, 'livros: Revelar descobre um bloco');
+  ok((await page.$eval('#livros .bk.covered', (e) => e.getAttribute('aria-hidden'))) === 'true', 'livros: o bloco coberto sai da leitura assistida');
+  await page.click('#bk-ask'); await page.waitForTimeout(700);
+  ok((await count('#bk-thread .msg-user')) === 1 && (await count('#bk-thread .reply')) === 1, 'livros: Perguntar aqui põe a pergunta e a resposta');
+  ok((await txt('#bk-thread .bk-chip')) === c.book.labels.chip(3), 'livros: o chip diz até onde foi lido');
+  await page.click('.bk-switch');
+  ok((await covered()) === 0, 'livros: sem leitura ativa, não há cortina');
+  await page.click('.bk-switch');
+
+  // Plano: marcar atualiza a contagem
+  await page.click('.course-tabs [data-tab=plano]');
+  const done0 = c.plan.tasks.filter((t) => t.done).length;
+  ok((await txt('.pl-count')) === c.plan.labels.count(done0, c.plan.tasks.length), 'plano: a contagem parte das tarefas feitas');
+  await page.check('#plano input[data-i="2"]');
+  ok((await txt('.pl-count')) === c.plan.labels.count(done0 + 1, c.plan.tasks.length), 'plano: marcar uma tarefa atualiza a contagem');
+  ok((await page.$eval('#plano input[data-i="2"]', (e) => e === document.activeElement)), 'plano: o foco fica na tarefa marcada');
   await page.click('.course-tabs [data-tab=calc1]');
 
   // Mini a partir do GeoGebra volta para a matéria

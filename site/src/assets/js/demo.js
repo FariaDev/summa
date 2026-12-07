@@ -3,6 +3,7 @@
 // respostas vêm de content-*.js, e a folha muda qual delas aparece.
 import {$, $$, reduced, wait, escapeHtml, isMac} from './dom.js';
 import {drawGgb} from './tools.js';
+import {createBooks} from './books.js';
 
 /**
  * Liga a demo. Devolve as ações que a paleta e os recursos da página disparam.
@@ -18,13 +19,18 @@ export function createDemo(content, ink, picker) {
   const state = {};
   let course = 'calc1', busy = false;
   const saved = [];
+  // Telas que ocupam o lugar dos leitores e do tutor.
+  const OWN_VIEWS = ['caderno', 'ggb', 'livros', 'plano'];
+  const books = createBooks(content, {ask: (text) => { const field = $('#ask'); field.value = text; field.focus({preventScroll: true}); }});
 
   function openDoc(slot, key) {
     const d = DOCS[key], paper = $(`#r${slot}-paper`);
     $(`#r${slot}-doc`).textContent = d.name;
     paper.closest('.reader').querySelector('.n').textContent = d.n;
     paper.classList.toggle('blank', !!d.blank);
-    paper.innerHTML = d.blank || d.html;
+    paper.classList.toggle('piece', !!d.piece);
+    paper.innerHTML = d.piece ? books.quadroHtml() : d.blank || d.html;
+    if (d.piece) books.paintQuadro();
   }
   function add(html, cls = '') {
     const el = document.createElement('div');
@@ -60,6 +66,7 @@ export function createDemo(content, ink, picker) {
     const st = state[c], C = COURSES[c];
     openDoc(1, C.docs[0]);
     openDoc(2, C.docs[1]);
+    $('#vj-file').textContent = DOCS[C.docs[0] === 'none' ? C.docs[1] : C.docs[0]].name;
     $('#xpp-title').textContent = C.xopp;
     thread.innerHTML = st.thread;
     $('#ink').innerHTML = st.ink;
@@ -91,7 +98,7 @@ export function createDemo(content, ink, picker) {
 
   async function conferir() {
     if (busy) return;
-    if (app.dataset.view === 'caderno' || app.dataset.view === 'ggb') setTab(course);
+    if (OWN_VIEWS.includes(app.dataset.view)) setTab(course);
     const c = course, C = COURSES[c], st = state[c];
     if (st.step >= C.replies.length) {
       if (!st.ended) { st.ended = true; add(`<p class="msg-foot">${T.demoEnd}</p>`); }
@@ -175,17 +182,19 @@ export function createDemo(content, ink, picker) {
     if (busy) return;
     for (const b of $$('.course-tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
     app.dataset.view = tab;
-    if (tab === 'caderno' || tab === 'ggb') {
+    if (OWN_VIEWS.includes(tab)) {
       if (stage.dataset.mini === 'true') setMini(false);
       if (tab === 'caderno') renderCaderno();
       if (tab === 'ggb') drawGgb(content.decimal);
+      if (tab === 'livros') books.renderBooks();
+      if (tab === 'plano') books.renderPlan();
       return;
     }
     if (tab !== course) { saveCourse(); loadCourse(tab); }
   }
   // O modo mini é do tutor: a partir do Caderno ou do GeoGebra, volta para a conversa da matéria.
   function setMini(on) {
-    if (on && (app.dataset.view === 'caderno' || app.dataset.view === 'ggb')) {
+    if (on && OWN_VIEWS.includes(app.dataset.view)) {
       for (const b of $$('.course-tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === course));
       app.dataset.view = course;
     }

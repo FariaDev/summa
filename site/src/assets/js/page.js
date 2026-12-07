@@ -103,7 +103,7 @@ function initFeatures(demo) {
       if (demo.busy()) return;
       if (go === 'check') { demo.setMini(false); if (demo.view() !== demo.course()) demo.setTab(demo.course()); demo.conferir(); }
       if (go === 'ref') { demo.setMini(false); demo.setTab(demo.course() === 'livre' ? 'calc1' : demo.course()); demo.highlight(demo.firstMark()); }
-      if (go === 'caderno' || go === 'ggb') demo.setTab(go);
+      if (['caderno', 'ggb', 'livros', 'plano'].includes(go)) demo.setTab(go);
       if (go === 'mini') demo.setMini(true);
     }, reduced ? 0 : 450);
   });
