@@ -1,0 +1,15 @@
+{
+  "reason": "Módulos de lógica pura: mudança neles não altera pixel. A lista é explícita e revisada; tests/visual-evidence.test.mjs falha se um item tocar DOM de forma óbvia.",
+  "files": [
+    "desk/src/livros/hifenizacao.mjs",
+    "desk/src/livros/indice-caixas.mjs",
+    "desk/src/livros/indice-colunas.mjs",
+    "desk/src/livros/indice-exercicios.mjs",
+    "desk/src/livros/indice-figuras.mjs",
+    "desk/src/livros/indice-linhas.mjs",
+    "desk/src/livros/indice-paragrafos.mjs",
+    "desk/src/livros/indice-passos.mjs",
+    "desk/src/livros/indice-sumario.mjs",
+    "desk/src/livros/indice-tipos.mjs"
+  ]
+}

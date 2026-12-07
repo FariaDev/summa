@@ -146,6 +146,32 @@ export function longStreamText() {
 }
 
 /**
+ * Resposta padrão do fake. Contexto de quiz (JSON com `section` e `text`) vira
+ * um cartão válido; o resto continua a resposta de texto de sempre. Sem isso o
+ * `livros-quiz` registrava `Unexpected token 'R'` no desk.log ao abrir um livro.
+ * @param {string} text mensagem recebida
+ * @returns {string}
+ * @example fakeReply(JSON.stringify({section:'Capítulo 1',text:'trecho'}))
+ */
+export function fakeReply(text) {
+  const raw = String(text || '');
+  try {
+    const context = JSON.parse(raw);
+    if (context && typeof context.section === 'string' && typeof context.text === 'string') {
+      return JSON.stringify({
+        question: `Pergunta sintética sobre ${context.section}`,
+        options: [{label: 'Resposta certa'}, {label: 'Resposta errada'}],
+        correctAnswer: 'Resposta certa',
+        explanation: 'Explicação sintética do quiz falso.',
+      });
+    }
+  } catch {
+    /* não é contexto de quiz: segue como texto */
+  }
+  return `Resposta do OpenCode falso: ${raw.slice(-40)}`;
+}
+
+/**
  * Sobe o servidor falso numa porta efêmera.
  * @param {{password?: string, models?: object[], integrations?: object[], connections?: Record<string, object[]>, oauthOutcome?: 'complete'|'pending'|'failed'|'expired'|'short', oauthPolls?: number, oauthMode?: 'auto'|'code', keyOutcome?: 'accept'|'reject', loginModels?: object[], commands?: object[], reply?: (text: string) => string,
  *   promptStatus?: number, revertStatus?: number, dropAfterAccept?: boolean, ask?: boolean, permission?: {action: string, resources?: string[], metadata?: object},
@@ -160,7 +186,7 @@ export function longStreamText() {
  * @example const serve = await createFakeOpencodeServe({password: 'p'}); // serve.url, serve.requests, serve.close()
  */
 export async function createFakeOpencodeServe(options = {}) {
-  const {password = '', models = DEFAULT_MODELS, commands = DEFAULT_COMMANDS, reply = (text) => `Resposta do OpenCode falso: ${text.slice(-40)}`,
+  const {password = '', models = DEFAULT_MODELS, commands = DEFAULT_COMMANDS, reply = fakeReply,
     log = () => {}, queueLog = () => {}, refusalLog = () => {}, promptLog = () => {}, reviewDraft = '', reviewDelayMs = 0, mcpBefore = '', mcpAfter = ''} = options;
   const autoCompact = options.autoCompact === 'failed' ? 'failed' : options.autoCompact === 'ended' ? 'ended' : '';
   const autoCompactAfter = Math.max(1, Number(options.autoCompactAfter) || 1);
