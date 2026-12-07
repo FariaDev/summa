@@ -121,7 +121,7 @@ if(only('estatisticas locais')){
    await page.locator('#study-stats-usage summary').click();
    assert.equal((await page.locator('#study-stats-usage-text').textContent()).trim(),'12 tokens lidos · 3 escritos','cache não informado some do texto, não vira zero');
    assert.equal(await page.locator('.study-stats-chart .study-stats-bar').count(),7,'a janela de 7 dias tem sete barras');
-   assert.match(await page.locator('.study-stats-courses').textContent(),/Matéria[\s\S]*Tempo[\s\S]*Sessões[\s\S]*Perguntas[\s\S]*A/,'a matéria aparece na tabela');
+   assert.match(await page.locator('.study-stats-courses').textContent(),/Matéria[\s\S]*Tempo[\s\S]*Blocos[\s\S]*Perguntas[\s\S]*A/,'a matéria aparece na tabela');
   });
 
   await s.step('iniciar a sessão liga o batimento do main (régua do host anda)',async()=>{
