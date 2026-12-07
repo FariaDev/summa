@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {launchDesk, enterFree,freeMenuClick} from './helpers.mjs';
+import {launchDesk, enterFree,freeMenuClick,screenshotDirectory} from './helpers.mjs';
 
 const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-mat-diag-ui-'));
 fs.writeFileSync(path.join(runtime, 'config.json'), JSON.stringify({runtimePath: runtime, vaultPath: runtime, courses: []}));
@@ -157,6 +157,19 @@ try {
   }
   assert.match(fixedForge.whole, /for="send"/, 'a marca fixa pouparia até o `for` forjado');
   assert.match(fixedForge.whole, /style="position:fixed"/, 'a marca fixa pouparia o `style` forjado');
+
+  await page.locator('#pdf-model-strip [data-model="simulado"]').click();
+  await page.locator('#free-pdf-content').fill('## Questão 1 (2 pontos)\n\nCalcule 2 + 2.\n\n## Gabarito\n\n### Questão 1\n\nSolução comentada: o resultado é 4.');
+  const gabarito = page.locator('#free-pdf-preview .pdf-model[data-model="simulado"] .pdf-gabarito')
+    .filter({hasText: 'Solução comentada: o resultado é 4.'});
+  await gabarito.waitFor({state: 'visible'});
+  if (process.env.MESA_REVIEW_SHOTS) {
+    const shot = path.join(screenshotDirectory('simulado-gabarito'), 'gabarito.png');
+    await gabarito.screenshot({path: shot});
+    console.log('captura:', shot);
+  }
+  assert.equal(await gabarito.locator('.pdf-resposta').count(), 0, 'o gabarito não desenha uma caixa de resposta para o título da solução');
+  assert.equal(await gabarito.getByRole('heading', {name: 'Questão 1'}).count(), 1);
 
   /* Volta ao modelo Livre para a prova de fórmula larga (o modelo anterior não
      muda o diagnóstico, mas o PDF real do formulário mede colunas). */

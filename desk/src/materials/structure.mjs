@@ -201,20 +201,24 @@ function widenChoiceMarks(list) {
 
 function structureSimulado(tokens, options) {
   const sheet = [htmlToken('<div class="pdf-ficha"><span>Nome</span><span>Data</span><span>Nota</span></div>')];
-  const isQuestion = (token) => isHeading(token) && QUESTION_HEADING.test(String(token.text).trim());
+  const readQuestion = (token) => isHeading(token) ? parseQuestionHeading(token.text) : null;
   const out = [...sheet];
   const showValue = options.valor !== false;
   const size = options.espaco || 'medio';
   let index = 0;
   while (index < tokens.length) {
     const token = tokens[index];
-    if (!isQuestion(token)) {
+    if (isGabarito(token)) {
+      out.push(...tokens.slice(index));
+      break;
+    }
+    const info = readQuestion(token);
+    if (!info) {
       out.push(token);
       index += 1;
       continue;
     }
-    const info = parseQuestionHeading(token.text);
-    const end = sectionEnd(tokens, index, token.depth, (next) => isQuestion(next) || isGabarito(next));
+    const end = sectionEnd(tokens, index, token.depth, (next) => isGabarito(next) || readQuestion(next));
     const body = tokens.slice(index + 1, end);
     const choices = body.some(isChoiceList);
     const heightMm = answerHeightMm(size, info.long);

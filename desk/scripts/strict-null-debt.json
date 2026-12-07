@@ -123,7 +123,6 @@
  "src/material-picker-ui.mjs": 4,
  "src/materials/print-preload.cjs": 2,
  "src/materials/print.mjs": 10,
- "src/materials/structure.mjs": 5,
  "src/materials/template-page.mjs": 1,
  "src/materials/template-protect.mjs": 3,
  "src/materials/template-tokens.mjs": 1,
