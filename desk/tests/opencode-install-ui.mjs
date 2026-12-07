@@ -177,7 +177,9 @@ await withArtifacts('opencode-install-ui',async ctx=>{
  const bad=await scenario('erro','error');
  ctx.app=bad.app;ctx.runtime=bad.runtime;
  page=bad.page;
- await page.locator('#setup-tutor-actions #install-opencode').click();
+ const retry=page.locator('#setup-tutor-actions #install-opencode');
+ await retry.focus();
+ await page.keyboard.press('Enter');
  await page.waitForSelector('#setup-install-error',{timeout:10000});
  const error=await page.locator('#setup-install-error').innerText();
  assert.match(error,/Sem conexão/,'o erro tem título curto');
@@ -185,8 +187,14 @@ await withArtifacts('opencode-install-ui',async ctx=>{
  assert.doesNotMatch(error,/fixture|sem rede para baixar/,'nenhum texto cru da causa aparece na tela');
  assert.equal(await page.locator('#setup-tutor-actions #install-opencode').textContent(),'Tentar de novo','o erro devolve um botão de tentar de novo');
  await shot(page,'erro-claro-1440x900.png');
+ assert.equal(await retry.evaluate(el=>el===document.activeElement),true,'a falha devolve o foco a Tentar de novo');
  await setTheme(page,'dark');
  await shot(page,'erro-escuro-1440x900.png');
+ await page.keyboard.press('Enter');
+ await page.waitForSelector('#setup-install');
+ await page.locator('#setup-next').focus();
+ await page.waitForSelector('#setup-install-error');
+ assert.equal(await page.locator('#setup-next').evaluate(el=>el===document.activeElement),true,'uma segunda falha não rouba o foco de outro controle');
  assert.deepEqual(bad.errors,[],'sem erro de página no caminho de erro');
  await bad.app.close();ctx.app=null;
 

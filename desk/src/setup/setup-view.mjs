@@ -155,7 +155,7 @@ function installProgress(install){
  else progress.removeAttribute('value');
  const pct=make('span',{class:'setup-install-percent'},known?`${Math.round(percent)}%`:'');
  pct.setAttribute('aria-hidden','true');
- wrap.append(progress,pct,make('span',{class:'setup-install-text'},installPhaseText(install.phase)));
+ wrap.append(progress,pct,make('span',{class:'setup-install-text'},installPhaseText(install.phase??'prepare')));
  return wrap;
 }
 
@@ -192,6 +192,10 @@ function paintTutor(state,facts,actions,install){
   const busy=installButton();
   busy.setAttribute('disabled','');
   busy.setAttribute('aria-busy','true');
+  if(document.activeElement===box.querySelector('#install-opencode')){
+   box.tabIndex=-1;
+   box.focus({preventScroll:true});
+  }
   box.replaceChildren(busy,installProgress(install),settings);
   return;
  }
@@ -221,6 +225,7 @@ function paintTutor(state,facts,actions,install){
  }
  parts.push(settings);
  box.replaceChildren(...parts);
+ if(document.activeElement===box)box.querySelector('button')?.focus({preventScroll:true});
 }
 
 /** @param {import('./setup-flow.mjs').SetupState} state @param {SetupFacts} facts */
