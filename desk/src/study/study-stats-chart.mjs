@@ -45,7 +45,7 @@ export function renderChart(bars, series) {
     });
     const valueText = seconds > 0 && (showAllValues || top) ? (isSubMinute(seconds) ? '<1' : String(minutes)) : '';
     const value = element('span', {class: 'study-stats-value', text: valueText});
-    const label = element('span', {class: 'study-stats-day', text: index % labelStep === 0 ? chartLabel(mode, bucket) : ''});
+    const label = element('span', {class: 'study-stats-day', text: index % labelStep === 0 ? chartLabel(mode, bucket, labelStep > 1) : ''});
     bars.append(element('div', {class: 'study-stats-col'}, [value, bar, label]));
   }
   const chartArgs = {days: series.length, weeks: buckets.length, months: buckets.length, total: spokenMinutes(total), peak: spokenMinutes(max)};
@@ -61,6 +61,7 @@ function spokenMinutes(seconds) {
   return isSubMinute(seconds) ? t('stats.duration.under') : t('stats.chart.minutes', {minutes: Math.round(seconds / 60)});
 }
 
+/** @param {Node[]} [kids] */
 function element(tag, attrs = {}, kids = []) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -69,7 +70,7 @@ function element(tag, attrs = {}, kids = []) {
     else if (key === 'text') node.textContent = value;
     else node.setAttribute(key, String(value));
   }
-  for (const kid of [].concat(kids)) node.append(kid);
+  node.append(...kids);
   return node;
 }
 
@@ -80,12 +81,12 @@ function chartTitle(mode, bucket, duration) {
     return t('stats.chart.weekTitle', {start: shortDate(bucket.first), end: shortDate(bucket.last), duration});
   }
   if (mode === 'month') return t('stats.chart.monthTitle', {month: longMonth(bucket.first), duration});
-  return t('stats.chart.title', {weekday: text(String(bucket.weekday || '')), duration});
+  return t('stats.chart.title', {weekday: `${text(String(bucket.weekday || ''))} (${shortDate(bucket.first)})`, duration});
 }
 
-function chartLabel(mode, bucket) {
-  if (mode === 'week') return shortDate(bucket.first);
+function chartLabel(mode, bucket, showDate) {
   if (mode === 'month') return longMonth(bucket.first);
+  if (mode === 'week' || showDate) return shortDate(bucket.first);
   return text(String(bucket.weekday || ''));
 }
 

@@ -155,6 +155,13 @@ await withArtifacts('study-stats-screen',async ctx=>{
  await page.locator('#study-stats-period [data-period="30"]').click();
  await page.waitForFunction(()=>document.querySelectorAll('.study-stats-chart .study-stats-bar').length===30);
  assert.equal(await page.locator('#study-stats-period [aria-checked="true"]').textContent(),'30 dias');
+ const chart=page.locator('#study-stats-chart');
+ await layoutStable(page,'#study-stats-chart');
+ await reviewShot(chart,out,'estatisticas-datas-30-dias.png');
+ const dates=statistics.summary(runtime,{period:'30'}).series.map(({day})=>
+  new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(day*86400000)));
+ assert.equal(await chart.locator('.study-stats-day').first().textContent(),dates[0],'no gráfico de 30 dias o eixo identifica a data, não só o dia da semana');
+ assert.ok((await chart.locator('.study-stats-bar').last().getAttribute('title')).includes(dates.at(-1)),'a última barra também identifica a data no tooltip');
  await page.locator('.study-stats-close').click();
  assert.equal(await page.locator('#study-stats-dialog').evaluate(el=>el.open),false,'o × fecha');
  assert.deepEqual(errors,[]);
