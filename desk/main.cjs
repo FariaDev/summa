@@ -10,7 +10,7 @@ const {electronUserData}=require('./user-data.cjs');
 enableDeskCompileCache({dir:path.join(process.env.LEARNING_DESK_RUNTIME||defaultUserData(),'compile-cache')});
 const {placeWindow}=require('./lib.cjs');
 const {keepWindowOnDisplays}=require('./window-display-host.cjs');
-const {mergeCourses}=require('./courses.cjs');
+const {mergeCourses,withHiddenCourses}=require('./courses.cjs');
 const {readConfig,needsSetup,normalize,installRoot,hasSourceTree}=require('./config.cjs');
 const firstRun=require('./first-run.cjs');
 const {createStudyServices}=require('./src/study-data/services.cjs');
@@ -534,7 +534,7 @@ ipcMain.handle('chat-attach-pdf',async(_e,rawPath)=>{
 createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates,freeId:FREE_ID,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
 const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,claudeBinary,claudeDetector,testClaudeSdkLoader,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
 registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine,testClaudeSdkLoader});
-ipcMain.handle('get-config',async()=>{await startBootReady();return {config:normalize(config),...conversationData({messages:false}),captureAvailable:captureAvailable(),windowCaptureAvailable:windowCaptureAvailable(),ambitusLinked:ambitusLinked(),platform:process.platform,needsSetup:needsSetup(config,courses),deskVersion:deskVersionLabel(),usesSystemNode};});
+ipcMain.handle('get-config',async()=>{await startBootReady();return {config:normalize(config),visibleCourses:courses,...conversationData({messages:false}),captureAvailable:captureAvailable(),windowCaptureAvailable:windowCaptureAvailable(),ambitusLinked:ambitusLinked(),platform:process.platform,needsSetup:needsSetup(config,courses),deskVersion:deskVersionLabel(),usesSystemNode};});
 ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory']});return r.canceled?null:r.filePaths[0];});
 /* Primeira abertura dentro do app (ticket #21). O que a pessoa soltou na folha
    vira a pasta da matéria (`first-run.cjs`); a pasta de dados sugerida só é
@@ -556,12 +556,12 @@ ipcMain.handle('pick-xopp',async()=>{const r=await dialog.showOpenDialog(win,{fi
 const executables=registerExecutableHost({ipcMain,dialog,win:()=>win,message,t:key=>languageHost.t(key),log:(area,line)=>appendLog(area,line)});
 ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  await assertIdle(message('err.idle.settings'));
- const incoming=executables.keepSaved(normalize(next||{}),config);
- if(incoming.runtimePath&&path.resolve(incoming.runtimePath)!==path.resolve(runtime)){
+ const saved=normalize(withHiddenCourses(courses,config.hiddenCourses,executables.keepSaved(normalize(next||{}),config),appendLog));
+ if(saved.runtimePath&&path.resolve(saved.runtimePath)!==path.resolve(runtime)){
   throw Error(message('err.runtime.cannotChange'));
  }
- if(persistConfig)writeConfigPreservingExtras(configFile,incoming);
- config=incoming;
+ if(persistConfig)writeConfigPreservingExtras(configFile,saved);
+ config=saved;
  courses=mergeCourses(config);
  persist();stopBridge();
  if(courseId===FREE_ID)applyFreeCourse();

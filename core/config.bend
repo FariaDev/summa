@@ -15,6 +15,8 @@ import Base
 #   - cursos: um fato por item; `base` é o basename do path cru (I/O do host).
 #     Vale o filtro de hoje: id (ou basename) e path precisam sobrar não vazios
 #     depois do trim; o nome pode ficar vazio.
+#   - ocultas (#516): id/path aparados; o registro cai se os dois ficarem
+#     vazios, e a lista ausente nasce vazia.
 #   - `desk`: `None{}` quando raw.desk não é objeto.
 #
 # Defaults do autor preservados (AGENTS.md: não mexer sem pedido): título
@@ -40,6 +42,12 @@ type CourseFacts is Data:
     path: Maybe<&2, String>,
     base: Maybe<&2, String>
   }
+
+# Fatos de uma matéria oculta (#516): o host manda o id e o path do item que
+# saiu do config; os dois passam por trim e o registro cai se ambos ficarem
+# vazios (a lista nasce ausente/vazia em quem nunca removeu nada).
+type HiddenCourseFacts is Data:
+  HiddenCourseFacts{id: Maybe<&2, String>, path: Maybe<&2, String>}
 
 # Fatos de um painel cru (um item do array `desk.panels`).
 type PanelFacts is Data:
@@ -79,6 +87,7 @@ type ConfigFacts is Data:
     xournalPath: Maybe<&2, String>,
     opencodePath: Maybe<&2, String>,
     courses: +List<CourseFacts>,
+    hiddenCourses: +List<HiddenCourseFacts>,
     desk: Maybe<&2, DeskFacts>
   }
 
@@ -107,6 +116,11 @@ type Desk is Data:
 type Course is Data:
   Course{id: String, name: String, path: String}
 
+# A matéria removida (#516). Sem nome: o id e o path são a identidade que o
+# merge consulta.
+type HiddenCourse is Data:
+  HiddenCourse{id: String, path: String}
+
 type Config is Data:
   Config{
     vaultPath: String,
@@ -116,6 +130,7 @@ type Config is Data:
     xournalPath: String,
     opencodePath: String,
     courses: +List<Course>,
+    hiddenCourses: +List<HiddenCourse>,
     desk: Desk
   }
 
@@ -305,6 +320,32 @@ def normalizeCourses(xs: List<&2, CourseFacts>) -> List<&2, Course>:
       +c = courseOf(h)
       keepCourse(c, normalizeCourses(t), courseOk(c))
 
+# Ocultas (#516): id e path passam por trim; cai o registro com os dois vazios.
+def hiddenOf(+f: HiddenCourseFacts) -> HiddenCourse:
+  match f:
+    case HiddenCourseFacts{id, path}:
+      HiddenCourse{String.trim(orElse(id, "")), String.trim(orElse(path, ""))}
+
+def hiddenOk(h: HiddenCourse) -> Bool:
+  match h:
+    case HiddenCourse{id, path}:
+      Bool.or(Bool.not(String.is_empty(id)), Bool.not(String.is_empty(path)))
+
+def keepHidden(c: HiddenCourse, rest: List<&2, HiddenCourse>, ok: Bool) -> List<&2, HiddenCourse>:
+  match ok:
+    case True{}:
+      Con{c, rest}
+    case False{}:
+      rest
+
+def normalizeHidden(xs: List<&2, HiddenCourseFacts>) -> List<&2, HiddenCourse>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      +c = hiddenOf(h)
+      keepHidden(c, normalizeHidden(t), hiddenOk(c))
+
 # ---------- setup ----------
 
 # needsSetup do host: sem vault utilizável e sem nenhum curso, precisa configurar.
@@ -315,7 +356,7 @@ def needsSetup(vaultUsable: Bool, courses: List<&2, Course>) -> Bool:
 
 def normalize(facts: ConfigFacts) -> Config:
   match facts:
-    case ConfigFacts{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, desk}:
+    case ConfigFacts{vaultPath, runtimePath, piPath, claudePath, xournalPath, opencodePath, courses, hiddenCourses, desk}:
       Config{
         orElse(vaultPath, ""),
         orElse(runtimePath, ""),
@@ -324,5 +365,6 @@ def normalize(facts: ConfigFacts) -> Config:
         orElse(xournalPath, ""),
         orElse(opencodePath, ""),
         normalizeCourses(courses),
+        normalizeHidden(hiddenCourses),
         normalizeDesk(desk)
       }

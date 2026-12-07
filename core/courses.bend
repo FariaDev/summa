@@ -8,6 +8,8 @@ import Base
 # canônico (realpath). O núcleo:
 #   - junta descobertos + config, sem repetir id; rótulo e path do config
 #     vencem; a ordem é a dos descobertos e, no fim, os ids novos do config;
+#   - ocultas (#516): a removida nas Configurações não é redescoberta; o
+#     config explícito vence, e re-adicionar a pasta limpa a oculta;
 #   - na biblioteca, a primeira ocorrência de cada canônico vence e o
 #     resultado sai ordenado pelo nome (ordem de codepoint; o localeCompare
 #     do host fica no adaptador se precisar).
@@ -61,6 +63,131 @@ def names(xs: List<&2, Pdf>) -> List<&2, String>:
       Nil{}
     case Con{h, t}:
       Con{pdfName(h), names(t)}
+
+# ---------- ocultas (#516) ----------
+
+# Matéria que o usuário removeu nas Configurações. Casa por id OU path, porque
+# o id do config pode ter sido digitado (nome) e o descoberto é o nome da
+# pasta; o path cobre o resto. Campo vazio nunca casa.
+type HiddenCourse is Data:
+  HiddenCourse{id: String, path: String}
+
+def hiddenMatch(h: HiddenCourse, c: Course) -> Bool:
+  match h c:
+    case HiddenCourse{+hid, +hpath} Course{cid, cname, cpath}:
+      Bool.or(
+        Bool.and(Bool.not(String.is_empty(hid)), String.eq(hid, cid)),
+        Bool.and(Bool.not(String.is_empty(hpath)), String.eq(hpath, cpath))
+      )
+
+def hasCourseHidden(xs: List<&2, HiddenCourse>, +c: Course) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      Bool.or(hiddenMatch(h, c), hasCourseHidden(t, c))
+
+def hasHidden(+h: HiddenCourse, xs: List<&2, Course>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{c, t}:
+      Bool.or(hiddenMatch(h, c), hasHidden(h, t))
+
+def sameCourse(a: Course, b: Course) -> Bool:
+  match a b:
+    case Course{+aid, aname, +apath} Course{bid, bname, bpath}:
+      Bool.or(
+        Bool.and(Bool.not(String.is_empty(aid)), String.eq(aid, bid)),
+        Bool.and(Bool.not(String.is_empty(apath)), String.eq(apath, bpath))
+      )
+
+def hasCourse(xs: List<&2, Course>, +c: Course) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      Bool.or(sameCourse(h, c), hasCourse(t, c))
+
+# Descobertos sem as ocultas, na ordem original.
+def keepDiscovered(acc: List<&2, Course>, c: Course, visible: Bool) -> List<&2, Course>:
+  match visible:
+    case True{}:
+      List.append(&2, Course, acc, [c])
+    case False{}:
+      acc
+
+def withoutHidden.go(
+  xs: List<&2, Course>, +hidden: List<&2, HiddenCourse>, +acc: List<&2, Course>
+) -> List<&2, Course>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{+h, t}:
+      withoutHidden.go(t, hidden, keepDiscovered(acc, h, Bool.not(hasCourseHidden(hidden, h))))
+
+def withoutHidden(+xs: List<&2, Course>, +hidden: List<&2, HiddenCourse>) -> List<&2, Course>:
+  withoutHidden.go(xs, hidden, Nil{})
+
+# Entra na lista só a matéria que saiu do config e ainda não estava oculta.
+def hideCourse(
+  hidden: List<&2, HiddenCourse>, +c: Course, removed: Bool, already: Bool
+) -> List<&2, HiddenCourse>:
+  match removed:
+    case False{}:
+      hidden
+    case True{}:
+      match already:
+        case True{}:
+          hidden
+        case False{}:
+          List.append(&2, HiddenCourse, hidden, [HiddenCourse{idOf(c), pathOf(c)}])
+
+def hideRemoved.go(
+  previous: List<&2, Course>, +next: List<&2, Course>, +hidden: List<&2, HiddenCourse>
+) -> List<&2, HiddenCourse>:
+  match previous:
+    case Nil{}:
+      hidden
+    case Con{+h, t}:
+      hideRemoved.go(
+        t,
+        next,
+        hideCourse(hidden, h, Bool.not(hasCourse(next, h)), hasCourseHidden(hidden, h))
+      )
+
+def keepHidden(
+  acc: List<&2, HiddenCourse>, h: HiddenCourse, readded: Bool
+) -> List<&2, HiddenCourse>:
+  match readded:
+    case True{}:
+      acc
+    case False{}:
+      List.append(&2, HiddenCourse, acc, [h])
+
+def dropReAdded.go(
+  xs: List<&2, HiddenCourse>, +next: List<&2, Course>, +acc: List<&2, HiddenCourse>
+) -> List<&2, HiddenCourse>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{+h, t}:
+      dropReAdded.go(t, next, keepHidden(acc, h, hasHidden(h, next)))
+
+def dropReAdded(
+  +hidden: List<&2, HiddenCourse>, +next: List<&2, Course>
+) -> List<&2, HiddenCourse>:
+  dropReAdded.go(hidden, next, Nil{})
+
+# Lista de ocultas depois do Salvar das Configurações: quem saiu de `previous`
+# e não está em `next` entra; quem voltou para `next` sai. O host chama com o
+# config anterior e as linhas do formulário; `mergeCourses` aplica a lista.
+def hiddenAfterSave(
+  +previous: List<&2, Course>,
+  +next: List<&2, Course>,
+  +hidden: List<&2, HiddenCourse>
+) -> List<&2, HiddenCourse>:
+  dropReAdded(hideRemoved.go(previous, next, hidden), next)
 
 # ---------- merge: procura e rótulo ----------
 
@@ -156,11 +283,14 @@ def merge.go(cfg: List<&2, Course>, acc: List<&2, Course>) -> List<&2, Course>:
     case Con{h, t}:
       merge.go(t, mergeOne(acc, h))
 
-# Descobertos primeiro; cada item do config atualiza o id ou entra no fim.
+# Descobertos sem as ocultas; cada item do config atualiza o id ou entra no
+# fim. O config explícito vence a oculta: re-adicionar a mesma pasta mostra.
 def mergeCourses(
-  discovered: List<&2, Course>, config: List<&2, Course>
+  discovered: List<&2, Course>,
+  config: List<&2, Course>,
+  hidden: List<&2, HiddenCourse>
 ) -> List<&2, Course>:
-  merge.go(config, discovered)
+  merge.go(config, withoutHidden(discovered, hidden))
 
 # ---------- predicados (para as leis) ----------
 

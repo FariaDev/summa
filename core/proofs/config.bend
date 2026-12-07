@@ -125,6 +125,13 @@ def Laws.config_cursos_preserva_ordem_e_filtra():
 def Laws.config_normalize_cursos():
   {==}
 
+# Ocultas (#516): trim e registro vazio; lista ausente nasce vazia.
+def Laws.config_normalize_ocultas():
+  {==}
+
+def Laws.config_ocultas_ausentes():
+  {==}
+
 # ---------- needsSetup ----------
 
 def Laws.config_needsSetup_vazio():

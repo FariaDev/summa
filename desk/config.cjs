@@ -115,6 +115,7 @@ const fromDesk=desk=>({
 const fromConfig=(config,colors=new Map())=>({
  vaultPath:config.vaultPath,runtimePath:config.runtimePath,piPath:config.piPath,claudePath:config.claudePath,xournalPath:config.xournalPath,opencodePath:config.opencodePath,
  courses:coreListToArray(config.courses).map(c=>({id:c.id,name:c.name,path:c.path,...(colors.get(c.id)?{color:colors.get(c.id)}:{})})),
+ hiddenCourses:coreListToArray(config.hiddenCourses).map(h=>({id:h.id,path:h.path})),
  desk:fromDesk(config.desk)
 });
 
@@ -176,6 +177,10 @@ function normalize(raw={}){
    const c=entry&&typeof entry==='object'?entry:{};
    const p=typeof c.path==='string'?c.path:'';
    return {$:'CourseFacts',id:stringFact(c.id),name:stringFact(c.name),path:stringFact(c.path),base:p?some(path.basename(p)):none};
+  }),
+  hiddenCourses:toCoreList(Array.isArray(raw.hiddenCourses)?raw.hiddenCourses:[],entry=>{
+   const h=entry&&typeof entry==='object'?entry:{};
+   return {$:'HiddenCourseFacts',id:stringFact(h.id),path:stringFact(h.path)};
   }),
   desk:deskFacts(raw.desk)
  }),courseColors(rawCourses));
