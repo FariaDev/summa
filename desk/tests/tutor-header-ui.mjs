@@ -11,7 +11,7 @@ import {
  sessionTitle,currentSession,currentEngine,openSessionList,closeSessionList,sessionRows,openSessionById,
  openSessionLibrary,openNewSessionMenu,newSession,openTutorMore,tutorMore,visibleChars,resizeWindow,DESK
 } from './helpers.mjs';
-import {layoutStable,nextFrames} from './waits.mjs';
+import {layoutStable,nextFrames,pollUntil} from './waits.mjs';
 
 const out=screenshotDirectory('tutor-header');
 const CLAUDE_FIXTURE=path.join(DESK,'tests','fixtures','claude-sdk-fake.mjs');
@@ -35,6 +35,56 @@ const inside=(box,width,height,note)=>{
  assert.ok(box,`${note}: medido`);
  assert.ok(box.left>=-0.5&&box.top>=-0.5&&box.right<=width+0.5&&box.bottom<=height+0.5,`${note}: dentro da janela ${width}×${height} (${JSON.stringify(box)})`);
 };
+
+await withArtifacts('conversas-troca-materia',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('conversas-troca-materia');
+ const courses=[['calc','Cálculo','Limites fundamentais'],['geo','Geometria','Ângulos de um triângulo']].map(([id,name,preview])=>{
+  const coursePath=seedCourse(runtime,id);
+  const started=Date.now()-86400000;
+  const session=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:preview}]}],{courseId:id,started,preview});
+  return {id,name,path:coursePath,session,started};
+ });
+ const [calc,geo]=courses;
+ writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:courses.map(({id,name,path})=>({id,name,path}))});
+ writeDeskJson(runtime,{courseId:calc.id,session:calc.session,courseStates:Object.fromEntries(courses.map(({id,session,started})=>[id,{session,sessions:[{path:session,started}]}]))});
+ const app=ctx.app=await launchDesk({runtime});
+ const page=await app.firstWindow();
+ await size(app,page,1440,900);
+ await statusOnline(page);
+ await freezeMotion(page);
+ await app.evaluate(({ipcMain})=>{
+  const channel='conversation-list';
+  const read=ipcMain._invokeHandlers.get(channel);
+  ipcMain.removeHandler(channel);
+  ipcMain.handle(channel,async (...args)=>{
+   const rows=await read(...args);
+   if(!globalThis.releaseConversationList&&!globalThis.conversationListReleased){
+    await new Promise(resolve=>{globalThis.releaseConversationList=resolve;});
+   }
+   return rows;
+  });
+ });
+ await page.locator('#session-title').click();
+ await pollUntil(()=>app.evaluate(()=>typeof globalThis.releaseConversationList==='function'),Boolean,
+  {timeout:15000,what:'a resposta da lista de Cálculo ficar retida'});
+ await page.locator('#course-tabs button[data-id="geo"]').click();
+ await page.waitForFunction(async session=>{
+  const {S}=await import('./src/state.mjs');
+  return S.currentCourseId==='geo'&&S.currentSession===session&&S.connected&&!S.switching&&!S.connecting;
+ },geo.session,{timeout:30000});
+ await app.evaluate(()=>{
+  globalThis.conversationListReleased=true;
+  globalThis.releaseConversationList();
+ });
+ await page.locator('#conversations-pop').waitFor({state:'visible'});
+ const shots=screenshotDirectory('conversas-troca-materia');
+ await reviewShot(page,shots,'conversas.png');
+ if(process.env.MESA_REVIEW_SHOTS)console.log('captura:',shots);
+ const rows=page.locator('#conv-list .conv-row');
+ assert.deepEqual(await rows.evaluateAll(items=>items.map(item=>item.dataset.id)),[geo.session],
+  'a lista aberta após a troca só oferece conversas da matéria atual');
+ assert.equal(await rows.first().evaluate(item=>item.classList.contains('current')),true);
+});
 
 await withArtifacts('tutor-header',async ctx=>{
  const runtime=ctx.runtime=newRuntime('tutorhead');

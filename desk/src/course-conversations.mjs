@@ -130,9 +130,15 @@ function fallbackConversations(){
 }
 async function renderConversations(){
  const list=$('#conv-list');if(!list)return;
- let items=null;
- try{if(typeof window.desk.conversations==='function')items=await window.desk.conversations();}catch{}
- if(!Array.isArray(items)||!items.length)items=fallbackConversations();
+ /** @type {unknown} */
+ let response;
+ for(;;){
+  const courseId=S.currentCourseId,sessions=S.sessions;
+  response=null;
+  try{if(typeof window.desk.conversations==='function')response=await window.desk.conversations();}catch{}
+  if(courseId===S.currentCourseId&&sessions===S.sessions)break;
+ }
+ const items=Array.isArray(response)&&response.length?response:fallbackConversations();
  list.replaceChildren();
  if(!items.length){const empty=document.createElement('p');empty.className='conv-empty';empty.textContent=t('session.empty');list.append(empty);return;}
  for(const item of items){
