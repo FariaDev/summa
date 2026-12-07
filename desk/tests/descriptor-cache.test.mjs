@@ -13,3 +13,18 @@ test('typing/health metadata omits images and does not reparse unchanged convers
  version++;cache.get('a');assert.equal(reads,4);
  cache.get('a',{messages:true});assert.equal(reads,5);
 });
+
+test('retries an unavailable descriptor without waiting for its stamp to change', () => {
+ const record = {preview: 'hello', messages: [{role: 'assistant'}]};
+ for (const messages of [false, true]) {
+  let reads = 0;
+  const cache = new DescriptorCache({
+   read: () => ++reads === 1 ? null : record,
+   stat: () => ({dev: 1, ino: 1, size: 100, mtimeMs: 1, ctimeMs: 1}),
+  });
+  assert.equal(cache.get('session', {messages}), null);
+  assert.deepEqual(cache.get('session', {messages}), messages ? record : {preview: 'hello'});
+  assert.deepEqual(cache.get('session'), {preview: 'hello'});
+  assert.equal(reads, 2);
+ }
+});

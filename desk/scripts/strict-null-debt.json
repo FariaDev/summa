@@ -72,7 +72,6 @@
  "src/agents/conversation-attachments.cjs": 3,
  "src/agents/conversation-turn.cjs": 2,
  "src/agents/conversations.cjs": 1,
- "src/agents/descriptor-cache.cjs": 2,
  "src/agents/history.cjs": 6,
  "src/agents/notebook-ink-bridge.cjs": 2,
  "src/agents/opencode-process.cjs": 1,
