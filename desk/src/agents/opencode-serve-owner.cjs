@@ -40,7 +40,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
   /** @type {OpenCodeServer|null} */
   let server = null;
   let serverPrint = '';
-  /** @type {Promise<ServeLease>|null} */
+  /** @type {{generation: number, promise: Promise<ServeLease>, settings?: string, binary?: string}|null} */
   let starting = null;
   /** @type {Promise<ServeLease>|null} */
   let authStarting = null;
@@ -60,20 +60,40 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
 
   /* Cancelar desiste da subida em nome de quem pediu (`seat`, um por adaptador):
      uma conversa já ligada ou a que chegou primeiro não pode derrubar a espera
-     da outra. O servidor já pronto continua para todas. */
-  function cancelStarting(seat) {
+     da outra. O servidor já pronto continua para todas.
+
+     `keepStarting` separa a navegação da desistência da pessoa (#538): trocar
+     de matéria/sessão com a primeira subida em voo não pode jogar fora o
+     `opencode serve` que já estava nascendo (o servidor é um só; a conversa é
+     que muda). A subida segue e publica o servidor para o próximo `acquire`,
+     que chega logo depois. Cancelar a chamada ou sair do app aborta de
+     verdade. */
+  function cancelStarting(seat, {keepStarting = false, reason = ''} = {}) {
     const mine = waiters.filter((entry) => entry.seat === seat);
+    if (!mine.length) return;
     waiters = waiters.filter((entry) => entry.seat !== seat);
     for (const entry of mine) {
       entry.settled = true;
       entry.reject(notSent(Error(message('tutor.error.cancelled'))));
     }
-    if (waiters.length === 0) { try { startController?.abort(); } catch { /* já cancelado */ } }
+    log('opencode', `espera da subida cancelada${reason ? ` (${reason})` : ''}; segue(m) ${waiters.length}`);
+    if (waiters.length > 0) return;
+    if (keepStarting && starting && starting.generation === launchGeneration) {
+      /* A navegação só troca a conversa: o servidor que está subindo continua e
+         o próximo `acquire` o recebe pronto, sem uma segunda subida (#538). */
+      log('opencode', 'subida em voo mantida para a próxima conversa');
+      return;
+    }
+    if (starting && starting.generation === launchGeneration) log('opencode', 'subida do servidor abortada; nenhuma conversa espera');
+    try { startController?.abort(); } catch { /* já cancelado */ }
     /* Cancelamento total invalida a época: o `launch` em voo (só o da chave —
        a entrada por provedor tem dono próprio no `acquireAuth`) não publica o
-       servidor tardio. Sem ninguém esperando, `ensureStarting` também recusa
-       subir de novo (#57). */
-    if (waiters.length === 0 && !authStarting) launchGeneration += 1;
+       servidor tardio. `starting` sai na hora para um `acquire` logo depois
+       não herdar a promessa que já vai rejeitar (#538). */
+    if (!authStarting) {
+      launchGeneration += 1;
+      starting = null;
+    }
   }
 
   async function closeServer() {
@@ -88,6 +108,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
        aborta, em vez de desistir de um lugar só. A época muda para o `launch`
        em voo não publicar o servidor tardio. */
     launchGeneration += 1;
+    starting = null;
     const pending = waiters;
     waiters = [];
     for (const entry of pending) {
@@ -101,12 +122,15 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     await closeServer();
   }
 
-  async function launch(binary, keys, print, signal = null, generation = launchGeneration) {
+  /** @param {string} binary @param {Record<string, string>} keys @param {string} print
+   *  @param {AbortSignal} [signal] @param {number} [generation] */
+  async function launch(binary, keys, print, signal = undefined, generation = launchGeneration) {
     /* Só a subida corrente publica: `stop()` ou o cancelamento total avançam a
        época no meio do caminho, e o `start` tardio (sinal chegou depois do
        spawn ou o `start` não honra o abort) é parado na hora em vez de ficar
        vivo sem dono. A troca de chave passa pela mesma conferência: o
        `closeServer` acima para o antigo, e só esta subida publica o novo. */
+    if (generation !== launchGeneration) throw notSent(Error(message('tutor.error.cancelled')));
     await closeServer();
     try { fs.mkdirSync(cwd, {recursive: true}); } catch (error) { log('opencode', `pasta de trabalho não criada: ${error.message}`); }
     const next = await start({binary, cwd, ledgerDir, log, env: {...baseEnv(), ...keys}, signal});
@@ -142,7 +166,8 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     return error;
   }
 
-  async function acquireReady() {
+  /** @param {{settings?: string, binary?: string}} attempt */
+  async function acquireReady(attempt) {
     /* Época capturada no ponto de decisão (antes de qualquer `await`): só esta
        subida pode publicar o servidor; `stop()` ou cancelamento total no meio
        do caminho avançam a época e invalidam o tardio. A subida dividida usa a
@@ -154,14 +179,21 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     try {
       const keys = await keyEnv();
       /* Ligar ou desligar a busca na web também troca o servidor: o config dela é do servidor. */
-      const print = fingerprint(keys) + settingsPrint();
-      if (server && serverPrint === print) return {baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid};
+      const settings = settingsPrint();
+      const print = fingerprint(keys) + settings;
+      if (server && serverPrint === print) {
+        attempt.settings = settings;
+        attempt.binary = server.binary;
+        return {baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid};
+      }
       const binary = findBinary();
       if (!binary) {
         /* A tela não mostra caminho nem variável; o log guarda o que foi procurado. */
         log('opencode', 'binário não encontrado; procurei LEARNING_DESK_OPENCODE, a cópia da Mesa no runtime, ~/.opencode/bin/opencode e o PATH');
         throw notSent(Error(message('err.opencode.notFound')));
       }
+      attempt.settings = settings;
+      attempt.binary = binary;
       return await launch(binary, keys, print, controller.signal, generation);
     } catch (error) {
       throw notSent(error);
@@ -185,27 +217,64 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     return waiting;
   }
 
+  /* A subida guardada pela navegação leu a config do servidor no instante em
+     que a chave saiu do cofre. Se Salvar/restaurar mudou a busca na web ou o
+     binário antes de a conversa nova chegar, o servidor nasceria com a config
+     velha. Revalida no `acquire` que se junta e recomeça com a nova (as
+     esperas existentes passam para a subida nova) (#538). */
+  function settingsChanged(attempt) {
+    if (attempt.settings === undefined) return false;
+    let changed;
+    try { changed = attempt.settings !== settingsPrint() || attempt.binary !== findBinary(); }
+    catch { return false; }
+    if (!changed) return false;
+    log('opencode', 'configuração do servidor mudou durante a subida; recomeçando com a nova');
+    try { startController?.abort(); } catch { /* já cancelado */ }
+    launchGeneration += 1;
+    starting = null;
+    return true;
+  }
+
   function ensureStarting() {
-    if (starting) return starting;
+    /* Subida de uma época já invalidada (cancelamento ou saída) não é
+       herdada: o `acquire` novo abre a dele. Antes, ele entrava na promessa
+       que estava para rejeitar e a conversa nova caía em "Chamar de novo"
+       mesmo com o servidor subindo (#538). */
+    if (starting && starting.generation === launchGeneration) {
+      if (!settingsChanged(starting)) return starting.promise;
+    }
     /* `starting` é marcado antes do primeiro await: duas chamadas juntas
        dividem a mesma subida mesmo com a chave vindo do cofre assíncrono. */
     /* Espera a subida da entrada por provedor: duas subidas em paralelo deixariam
        a primeira sem dono, porque `launch` só para o servidor já registrado. */
     /* Quem desistiu enquanto a entrada subia não dispara subida nova: sem
        ninguém esperando, o encadeamento rejeita como cancelado (#57). */
+    const generation = launchGeneration;
+    /** @type {{generation: number, promise: Promise<ServeLease>, settings?: string, binary?: string}} */
+    let attempt;
     const afterAuth = authStarting ? authStarting.catch(() => {}) : Promise.resolve();
-    starting = afterAuth.then(() => {
+    const promise = afterAuth.then(() => {
+      /* A época pode ter mudado na espera da entrada: esta subida não é mais
+         a dona do servidor e não pode fechar o de uma conversa nova. */
+      if (generation !== launchGeneration) throw notSent(Error(message('tutor.error.cancelled')));
       if (waiters.length === 0) throw notSent(Error(message('tutor.error.cancelled')));
-      return acquireReady();
+      return acquireReady(attempt);
     }).then(
-      (lease) => { settleWaiters(null, lease); return lease; },
-      (error) => { settleWaiters(error, null); throw error; },
+      (lease) => { settleWaiters(generation, null, lease); return lease; },
+      (error) => { settleWaiters(generation, error, null); throw error; },
     );
-    return starting;
+    attempt = {generation, promise};
+    starting = attempt;
+    return promise;
   }
 
-  /** Entrega o desfecho da subida a cada lugar ainda esperando. @param {unknown} error @param {ServeLease|null} lease */
-  function settleWaiters(error, lease) {
+  /** Entrega o desfecho da subida a cada lugar ainda esperando. Só a subida
+   *  ainda corrente mexe na lista: a que foi substituída não pode apagar a
+   *  espera da conversa nova (#538).
+   *  @param {number} generation época da subida que está assentando
+   *  @param {unknown} error @param {ServeLease|null} lease */
+  function settleWaiters(generation, error, lease) {
+    if (!starting || starting.generation !== generation) return;
     const pending = waiters;
     waiters = [];
     starting = null;
@@ -226,7 +295,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
    * @returns {Promise<ServeLease>}
    */
   function acquireAuth() {
-    if (starting) return starting;
+    if (starting && starting.generation === launchGeneration) return starting.promise;
     if (server) return Promise.resolve({baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid});
     if (authStarting) return authStarting;
     authStarting = (async () => {

@@ -982,6 +982,9 @@ async function runAsBinary(argv) {
     return;
   }
   if (argv[0] !== 'serve') { process.stderr.write(`fake-opencode: subcomando ${JSON.stringify(argv[0])} não existe; esperado "serve"\n`); process.exit(2); }
+  /* Uma linha por processo `serve` iniciado: o teste da #538 prova que a troca
+     de matéria reaproveita a subida (um só), em vez de abrir outra. */
+  if (process.env.FAKE_OPENCODE_STARTS) fs.appendFileSync(process.env.FAKE_OPENCODE_STARTS, `${process.pid}\n`);
   /* Defesa do harness (#105): servo órfão depois que o app/teste morre não
      pode ficar vivo. O `opencode serve` real não faz isto; o fake faz para o
      teste não depender da guarda de quem o subiu. `FAKE_OPENCODE_IGNORE_PARENT_DEATH`
@@ -1038,6 +1041,10 @@ async function runAsBinary(argv) {
     autoCompactText: process.env.FAKE_OPENCODE_AUTO_COMPACT_TEXT || undefined,
     autoCompactMessage: process.env.FAKE_OPENCODE_AUTO_COMPACT_MESSAGE || ''});
   seedSessions(serve, process.env.FAKE_OPENCODE_SEED || '');
+  /* Subida lenta de propósito (#538): a janela fica em "Chamando…" enquanto o
+     teste troca de matéria, como na primeira subida do OpenCode real. */
+  const startDelay = Number(process.env.FAKE_OPENCODE_START_DELAY_MS || 0);
+  if (startDelay > 0) await new Promise((resolve) => setTimeout(resolve, startDelay));
   process.stdout.write(`server listening on ${serve.url}\n`);
   setInterval(() => {}, 1 << 30);
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));

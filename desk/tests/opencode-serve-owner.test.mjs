@@ -21,13 +21,15 @@ const CANCELLED_TEXT = message('tutor.error.cancelled');
 /* Dono com a subida segurada por uma comporta: o teste decide quando o
    `start` resolve, para encenar o cancelar no meio da subida. */
 function createGatedOwner() {
-  const state = {startCalls: [], releases: [], servers: []};
+  const state = {web: false, startCalls: [], releases: [], servers: [], logs: []};
   const owner = createServeOwner({
     findBinary: () => '/fake/opencode',
     keyEnv: () => ({OPENCODE_API_KEY: 'chave-falsa'}),
-    baseEnv: () => ({}),
+    baseEnv: () => ({WEB: state.web ? '1' : ''}),
+    settingsPrint: () => state.web ? 'web' : '',
     cwd: CWD,
     ledgerDir: LEDGER,
+    log: (area, line) => state.logs.push(`${area}: ${line}`),
     start: async (options) => {
       state.startCalls.push(options);
       /* Como o `start` real: abortar a subida rejeita, em vez de pendurar. */
@@ -444,6 +446,120 @@ test('start que resolve depois do cancelamento total não deixa servidor órfão
   assert.equal(state.servers.length, 1, 'o start tardio resolveu');
   assert.equal(state.servers[0].stops, 1, 'o recém-nascido é parado na hora, em vez de ficar vivo sem dono');
   assert.equal(owner.running(), false);
+  await owner.stop();
+});
+
+test('troca de matéria mantém a subida em voo e a conversa nova a reaproveita (#538)', async () => {
+  const {owner, state} = createGatedOwner();
+  const troca = {};
+  const first = owner.acquire(troca);
+  const firstOutcome = first.then((lease) => ({lease}), (error) => ({error}));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 1, 'a primeira subida partiu');
+  owner.cancelStarting(troca, {keepStarting: true, reason: 'troca de matéria'});
+  const novaConversa = {};
+  const second = owner.acquire(novaConversa);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 1, 'a conversa nova não sobe um segundo serve');
+  state.releases.shift()?.();
+  const [cancelled, lease] = await Promise.all([firstOutcome, second]);
+  assert.equal(cancelled.error?.message, CANCELLED_TEXT);
+  assert.match(lease.baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  assert.ok(state.logs.some((line) => line.includes('subida em voo mantida')), 'o motivo fica no log');
+  assert.ok(state.logs.some((line) => line.includes('troca de matéria')), 'quem cancelou fica no log');
+  assert.equal(owner.running(), true);
+  await owner.stop();
+});
+
+test('cancelar a chamada e ligar de novo antes do abort assentar sobe outra subida (#538)', async () => {
+  const {owner, state} = createGatedOwner();
+  const primeira = {};
+  const firstOutcome = owner.acquire(primeira).then((lease) => ({lease}), (error) => ({error}));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 1);
+  /* A pessoa cancelou e já clicou em Chamar: a subida nova não pode herdar a
+     promessa que o abort está derrubando. */
+  owner.cancelStarting(primeira, {keepStarting: false, reason: 'pessoa cancelou'});
+  const segunda = {};
+  const second = owner.acquire(segunda);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 2, 'a segunda chamada abriu a própria subida');
+  state.releases.shift()?.();
+  state.releases.shift()?.();
+  const cancelled = await firstOutcome;
+  assert.equal(cancelled.error?.message, CANCELLED_TEXT);
+  assert.match((await second).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  assert.equal(owner.running(), true);
+  await owner.stop();
+});
+
+test('config do servidor mudou durante a subida guardada: recomeça com a nova (#538)', async () => {
+  const {owner, state} = createGatedOwner();
+  const primeira = {};
+  const firstOutcome = owner.acquire(primeira).then((lease) => ({lease}), (error) => ({error}));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 1);
+  assert.equal(state.startCalls[0].env.WEB, '');
+  /* A pessoa ligou a busca na web e salvou enquanto o serve subia; a navegação
+     guardou a subida, mas a config dela é a antiga. */
+  state.web = true;
+  owner.cancelStarting(primeira, {keepStarting: true, reason: 'configuração salva'});
+  const segunda = {};
+  const second = owner.acquire(segunda);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 2, 'a subida guardada foi recomeçada');
+  assert.equal(state.startCalls[1].env.WEB, '1', 'o servidor novo lê a config nova');
+  state.releases.shift()?.();
+  state.releases.shift()?.();
+  const cancelled = await firstOutcome;
+  assert.equal(cancelled.error?.message, CANCELLED_TEXT);
+  assert.match((await second).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  assert.ok(state.logs.some((line) => line.includes('configuração do servidor mudou durante a subida')), 'o motivo fica no log');
+  await owner.stop();
+});
+
+/* A chave do cofre é lida ANTES do `start` (no macOS pode abrir o Keychain e
+   demorar). Cancelar nessa janela não pode deixar a conversa nova presa na
+   subida antiga: o `start` só recebe o sinal depois, e o `acquire` novo tem de
+   abrir a própria subida (#538). */
+function createKeyGatedOwner() {
+  const state = {keyReleases: [], startCalls: [], servers: [], logs: []};
+  const owner = createServeOwner({
+    findBinary: () => '/fake/opencode',
+    keyEnv: () => new Promise((resolve) => { state.keyReleases.push(() => resolve({OPENCODE_API_KEY: 'chave-falsa'})); }),
+    baseEnv: () => ({}),
+    cwd: CWD,
+    ledgerDir: LEDGER,
+    log: (area, line) => state.logs.push(`${area}: ${line}`),
+    start: async (options) => {
+      if (options.signal?.aborted) throw Error('subida abortada');
+      state.startCalls.push(options);
+      const server = {baseUrl: 'http://127.0.0.1:4600', password: 'senha', binary: options.binary, pid: 9600,
+        stop() {}, onExit() {}};
+      state.servers.push(server);
+      return server;
+    },
+    sweep: () => EMPTY_SWEEP,
+  });
+  return {owner, state};
+}
+
+test('cancelar durante a leitura da chave e ligar de novo sobe a conversa nova (#538)', async () => {
+  const {owner, state} = createKeyGatedOwner();
+  const primeira = {};
+  const firstOutcome = owner.acquire(primeira).then((lease) => ({lease}), (error) => ({error}));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(state.keyReleases.length, 1, 'a primeira subida está lendo a chave');
+  owner.cancelStarting(primeira, {keepStarting: false, reason: 'pessoa cancelou'});
+  const segunda = {};
+  const second = owner.acquire(segunda);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(state.keyReleases.length, 2, 'a conversa nova abriu a própria leitura de chave');
+  for (const release of state.keyReleases) release();
+  const cancelled = await firstOutcome;
+  assert.equal(cancelled.error?.message, CANCELLED_TEXT);
+  assert.match((await second).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  assert.equal(state.startCalls.length, 1, 'só a subida da conversa nova chegou ao start');
   await owner.stop();
 });
 

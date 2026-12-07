@@ -67,12 +67,17 @@ try {
   await withArtifacts('fumaca-opencode-real', async (ctx) => {
     const runtime = ctx.runtime = newRuntime('fumaca-opencode-real');
     const curso = seedCourse(runtime, 'calc');
+    const algebra = seedCourse(runtime, 'algebra');
     const arquivoLivro = path.join(runtime, 'Algorithms in practice.pdf');
     const logFile = path.join(runtime, 'desk.log');
     const binario = await ensureFumacaBinario();
     const sessao = seedNativeSession(runtime, [], {engine: 'opencode', courseId: 'calc', model: 'fumaca/fumaca-1'});
-    writeConfigJson(runtime, {vaultPath: runtime, runtimePath: runtime, language: {ui: 'pt-BR', tutor: 'pt-BR'}, courses: [{id: 'calc', name: 'Cálculo', path: curso}]});
-    writeDeskJson(runtime, {courseId: 'calc', theme: 'light', accent: 'violet', bounds: {width: 1280, height: 860},
+    /* A abertura é no estado da #538: a aba Livre lembrada, escondida e com
+       duas matérias. O `applyTabChoice` do boot troca para a primeira matéria
+       (Cálculo) e a primeira subida do OpenCode real tem de ligar sozinha,
+       sem "Chamar de novo". */
+    writeConfigJson(runtime, {vaultPath: runtime, runtimePath: runtime, language: {ui: 'pt-BR', tutor: 'pt-BR'}, desk: {freeTab: false}, courses: [{id: 'calc', name: 'Cálculo', path: curso}, {id: 'algebra', name: 'Álgebra', path: algebra}]});
+    writeDeskJson(runtime, {courseId: 'mesa-free', theme: 'light', accent: 'violet', bounds: {width: 1280, height: 860},
       modelDefault: {provider: 'fumaca', id: 'fumaca-1'},
       courseStates: {calc: {session: sessao, sessions: [{path: sessao}]}}});
     fs.writeFileSync(arquivoLivro, gerarLivroPdf({paginas: 4}));
@@ -95,11 +100,10 @@ try {
     const contaLog = (area, regex) => lerLog(logFile).filter((entry) => entry.area === area && regex.test(String(entry.msg || ''))).length;
     const esperaLog = (area, regex, oQue, minimo = 1) => pollUntil(() => contaLog(area, regex) >= minimo, Boolean, {what: `a linha do desk.log (${oQue})`, timeout: 60000});
     /* A primeira subida do `serve` real liga sozinha; o teste não clica em
-       "Chamar de novo". A corrida que aborta essa subida é a #538: se ela
-       aparecer, este `statusOnline` reprova (não contorne). */
-
-    /* ---- 1. chat principal: manda e recebe com o modelo do provedor falso ---- */
+       "Chamar de novo". A abertura trocou da aba Livre para Cálculo no boot
+       (#538): se a troca derrubar a subida, este `statusOnline` reprova. */
     await statusOnline(page, {timeout: 120000});
+    await esperaLog('tutor', /^Ponte do tutor parada: troca de matéria para calc$/, 'troca de matéria no boot');
     await page.waitForFunction(() => document.querySelector('#session-title')?.dataset.engine === 'opencode', undefined, {timeout: 30000});
     assert.equal(await currentEngine(page), 'opencode', 'a conversa salva abre no OpenCode');
     await page.waitForFunction(async () => {
