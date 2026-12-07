@@ -179,8 +179,14 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-tab-mesa').click();
 
   await page.locator('#settings-tab-avisos').click();
+  const density = page.locator('label:has(#density-mode)');
+  const densityChrome = density.locator('.set-select > #density-mode');
+  assert.equal(await densityChrome.count(), 1, 'o seletor começa com a decoração das Configurações');
   await page.selectOption('#ui-language', 'en');
   await page.waitForFunction(() => document.documentElement.lang === 'en');
+  assert.match(await density.textContent(), /Density/, 'o rótulo já foi traduzido');
+  await reviewShot(density, SHOT_DIR, 'densidade-depois-de-trocar-idioma.png');
+  assert.equal(await densityChrome.count(), 1, 'a tradução preserva a decoração do seletor Densidade');
   await assertCourseFolderSearch(page, 'PDF folder');
   const search = page.locator('#settings-search');
   const visibleTabs = page.locator('#settings-tabs button:visible');
