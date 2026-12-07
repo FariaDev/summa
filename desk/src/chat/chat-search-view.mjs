@@ -267,7 +267,11 @@ function domRanges(root,needle){
     if(!value&&!lineBreak)continue;
     if(node.parentElement?.closest?.('.katex, .katex-display, .katex-mathml'))continue;
     if(lineBreak){
-      if(folded&&!folded.endsWith(' ')){folded+=' ';map.push(null);}
+      const separator=node.hasAttribute('data-mesa-search-space')?' ':'\n';
+      if(separator==='\n'||(folded&&!folded.endsWith(' '))){
+        folded+=separator;
+        map.push(null);
+      }
       continue;
     }
     let piece=foldText(value);

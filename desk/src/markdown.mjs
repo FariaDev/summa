@@ -32,7 +32,7 @@ export {modelAttrsPresent,stripModelAttrs} from './model-attrs.mjs';
    módulo carrega, e ler `katex.version` aqui quebrava o arquivo inteiro. */
 const MARKED_VERSION='18.4.0';
 const KATEX_VERSION='0.19.1';
-const MARKUP_PIPELINE=`marked=${MARKED_VERSION};katex=${KATEX_VERSION};dompurify=${DOMPurify.version};sanitize=2;figures=2;highlight=1;model-attrs=1;piece-links=1`;
+const MARKUP_PIPELINE=`marked=${MARKED_VERSION};katex=${KATEX_VERSION};dompurify=${DOMPurify.version};sanitize=2;figures=2;highlight=1;model-attrs=1;piece-links=1;search-breaks=1`;
 setMarkupPipeline(MARKUP_PIPELINE);
 
 const ASSET_EXT=/\.(?:png|jpe?g|gif|webp|svg)$/i;
@@ -196,7 +196,13 @@ export function markup(text,allowAssets=true){
  }
  withMath+=value.slice(end);
  const protectedText=withMath.replace(ASSET_MARKDOWN,(match,alt,bracketed,plain)=>{const source=(bracketed??plain??'').trim();if(!assetSource(source))return match;if(!allowAssets)return `\`${source}\``;assets.push({source,alt:(alt||'').trim()});return `ASSETPLACEHOLDER${assets.length-1}END`;});
- let html=marked.parse(pieceLinksAsAnchors(protectedText),{breaks:true});
+ // A marca da busca só entra depois da allowlist: um <br> do modelo não é espaço na fonte.
+ let searchBreak='MESASEARCHBREAKEND';
+ while(value.includes(searchBreak))searchBreak+='X';
+ const markedBreak=`<br><!--${searchBreak}-->`;
+ const renderer=new marked.Renderer();
+ renderer.br=({raw})=>raw.startsWith('\\')?'<br>':markedBreak;
+ let html=marked.parse(pieceLinksAsAnchors(protectedText),{breaks:true,renderer});
  /* SVG solto que a guarda esvaziaria (#150): a cerca já virava código, mas o
     inline sumia calado e deixava um quadro em branco. O original é guardado
     antes da faixa e o token vira aviso + código depois do DOMPurify, como o
@@ -204,6 +210,7 @@ export function markup(text,allowAssets=true){
  const blankSvgs=dropBlankSvg(html,DOMPurify,MARKUP_SANITIZE);
  html=blankSvgs.html;
  if(modelAttrsPresent(html)){html=stripModelAttrs(html);markupStrips++;}
+ html=html.replaceAll(markedBreak,'<br data-mesa-search-space>');
  // realce dos blocos de código: fora do DOMPurify via placeholder (os spans não são tags seguras lá)
  const codes=[];
  html=html.replace(/<pre><code(?: class="language-([\w-]+)")?>([\s\S]*?)<\/code><\/pre>/g,(all,lang,code)=>{
