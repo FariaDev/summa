@@ -6,7 +6,7 @@
    desenho da lista é de `model-picker-ui.mjs`, e o texto das linhas chega por
    `label`. É interface, então fica em JS com teste, não em Bend (ADR 0001). */
 
-/** @typedef {{name?: string, id: string, provider: string, free?: {is?: boolean, tail?: string[]}, contextWindow?: number, input?: string[], reasoning?: boolean, cost?: {input?: number, output?: number}}} CatalogModel */
+/** @typedef {{name?: string, id: string, provider: string, free?: {is?: boolean, tail?: string[]}, contextWindow?: number, input?: string[], reasoning?: boolean, cost?: {input?: number, output?: number}, variants?: string[]}} CatalogModel */
 /** @typedef {{context: number, vision: boolean, reasoning: boolean, price: null | {input: number, output: number}}} ModelFacts o que o catálogo diz do modelo, para a segunda linha */
 /** @typedef {{key: string, provider: string, id: string, name: string, vendor: string, short: string, providerName: string, free: boolean, zenPaid: boolean, favorite: boolean, notes: string[], facts: ModelFacts}} PickerItem */
 /** @typedef {{vendor: string, items: PickerItem[]}} PickerSection subgrupo por fabricante de um provedor grande */

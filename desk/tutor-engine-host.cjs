@@ -68,7 +68,7 @@ const {message}=require('./src/i18n.mjs');
 
 /**
  * Cria o motor do tutor sobre o estado vivo do main.
- * Devolve engine, isNative, openCodeBinary, claudeBinary, claudeDetector, defaultEngine,
+ * Devolve engine, isNative, openCodeBinary, claudeBinary, claudeDetector, openCodeDefault, defaultEngine,
  * newSessionPath, resumeSession, engineFacts, engineFactsPrime, descriptorCache, conversationData, sessionInfo, claudeProfile,
  * prepareClaude, prepareOpenCode, prepareClaudeSide, prepareOpenCodeSide, testClaudeSdkLoader e previewFile.
  * @param {{live: import('./main.cjs').DeskLive, runtime: string, deskDir: string, TEST_MODE: boolean, FREE_ID: string}} options
@@ -290,7 +290,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   if(isNative(engine(file)))return descriptorCache.get(file)?.preview||'';
   try{return sessionPreviewFromJsonl(fs.readFileSync(file,'utf8').slice(0,200000));}catch{return '';}
  }
- return {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,defaultEngine,newSessionPath,resumeSession,engineFacts,engineFactsPrime,visibleEngines:visible,descriptorCache,conversationData,legacyHistory,sessionInfo,claudeProfile,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile};
+ return {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,openCodeDefault,defaultEngine,newSessionPath,resumeSession,engineFacts,engineFactsPrime,visibleEngines:visible,descriptorCache,conversationData,legacyHistory,sessionInfo,claudeProfile,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile};
 }
 
 module.exports={createTutorEngineHost};

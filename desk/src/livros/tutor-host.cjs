@@ -22,21 +22,40 @@ function falas(list,options){
 
 /**
  * Registra sessões nativas contínuas, separadas das conversas das matérias.
+ *
+ * Modelo e esforço (#521): a conversa nova nasce com `openCodeDefault()`
+ * (o mesmo do tutor principal); a troca chega
+ * por `livros-tutor-selecao` e fica no descritor da conversa, como no chat
+ * lateral. Reabrir o livro relê o descritor, então a escolha volta.
  * @param {{runtime:string,ipcMain:import('electron').IpcMain,allowSender:(e:any)=>boolean,engine:()=>string,
  * connect:(options:any)=>any,emit:(id:string,state:any)=>void,promptImages:(images:any)=>any,
- * ler:(id:string,args:{pagina?:number})=>Promise<any>,t:(key:string,args?:any)=>string}} deps
+ * ler:(id:string,args:{pagina?:number})=>Promise<any>,t:(key:string,args?:any)=>string,
+ * openCodeDefault?:()=>{model?:string,effort?:string}}} deps
  * @example const tutor=registrarTutorLivro(deps);
  */
-function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,promptImages,ler,t}){
+function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,promptImages,ler,t,openCodeDefault=()=>({})}){
  const canais=new Map();
  const enviando=new Map();
+ /** Erro do último turno por descritor: o painel mostra a causa, não só o
+  * `desk_error` que passou (#521). Some no turno seguinte e na sessão nova. */
+ const erros=new Map();
  const nome=id=>'livro:'+id;
  const registro=file=>conversas.readClaudeConversation(file,{runtime});
  const estado=(file,canal)=>{
   const record=registro(file);
   return {engine:record?.engine,mensagens:falas(canal?.messages()??record?.messages??[],{runtime,descriptor:file}),
-   ocupado:!!canal?.isBusy(),incerto:canal?.isUncertain()??record?.delivery?.status==='uncertain'};
+   ocupado:!!canal?.isBusy(),incerto:canal?.isUncertain()??record?.delivery?.status==='uncertain',
+   modelo:typeof record?.model==='string'?record.model:'',
+   esforco:typeof record?.effort==='string'?record.effort:'',
+   erro:erros.get(file)||''};
  };
+ /* Só modelo e esforço entram na conversa nova: o retorno do `openCodeDefault`
+    é de confiança, mas o descritor não ganha campo que não conhece. */
+ function padraoDoMotor(){
+  const escolha=openCodeDefault()||{};
+  return {model:typeof escolha.model==='string'&&escolha.model?escolha.model:undefined,
+   effort:typeof escolha.effort==='string'&&escolha.effort?escolha.effort:undefined};
+ }
  function vinculo(id,criar,fresh=false){
   const file=path.join(runtime,'livros',id,'tutor.json');
   const salvo=readJson(file);
@@ -46,22 +65,34 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   }
   if(!criar)return '';
   const motor=engine()==='claude'?'claude':'opencode';
-  const descriptor=conversas.createClaudeConversation({runtime,courseId:nome(id),engine:motor});
+  const descriptor=conversas.createClaudeConversation({runtime,courseId:nome(id),engine:motor,
+   ...(motor==='opencode'?padraoDoMotor():{})});
   const criado=registro(descriptor);
   atomicWrite(file,JSON.stringify({id:criado?.id,engine:motor})+'\n');
   return descriptor;
+ }
+ /* A falha do turno chega por `desk_error` (com a frase do provedor) ou por
+    `message_end` do assistente (`errorMessage`); o `agent_settled` sem frase
+    fecha o turno com o aviso genérico. Acumular num mapa, em vez de espremer
+    no estado de cada evento, mantém a frase até o próximo turno. */
+ function anotarErro(file,evento){
+  const mensagem=evento.type==='desk_error'?evento.message:
+   evento.type==='message_end'&&evento.message?.role==='assistant'?evento.message.errorMessage:
+   evento.type==='agent_settled'&&evento.isError===true?evento.message:'';
+  if(mensagem)erros.set(file,String(mensagem));
+  if(evento.type==='agent_start'||evento.type==='turn_start')erros.delete(file);
  }
  function canalDoLivro(id,descriptor){
   if(canais.has(id))return canais.get(id);
   let canal;
   const notificar=e=>{
    if(!canal||canais.get(id)!==canal)return;
-   emit(id,{...estado(descriptor,canal),
-    ...(e.type==='desk_error'?{erro:e.message}:{})});
+   anotarErro(descriptor,e);
+   emit(id,estado(descriptor,canal));
   };
   const onEvent=e=>{
    if(e.type==='agent_settled')queueMicrotask(()=>notificar(e));
-   else if(['message_end','agent_start','desk_error'].includes(e.type))notificar(e);
+   else if(['message_end','agent_start','turn_start','desk_error'].includes(e.type))notificar(e);
   };
   canal=connect({id,descriptor,engine:registro(descriptor)?.engine,onEvent});
   canais.set(id,canal);
@@ -77,7 +108,9 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   const canal=canais.get(id);
   if(options?.fresh===true){
    if(enviando.has(id)||canal?.isBusy())throw Error(message('livros.tutor.ocupado'));
+   const anterior=vinculo(id,false);
    const file=vinculo(id,true,true);
+   if(anterior)erros.delete(anterior);
    canais.delete(id);
    canal?.close();
    return estado(file,null);
@@ -106,8 +139,10 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   const file=vinculo(id,true),canal=canalDoLivro(id,file);
   if(canal.isBusy())throw Error(message('livros.tutor.ocupado'));
   envio.canal=canal;
+  erros.delete(file);
   try{await canal.prompt({text:turnoDoLivro(pergunta,local.capitulo,contexto,ponto),images});}
   catch(error){
+   erros.set(file,String(error?.message||error));
    if(canal.isUncertain())emit(id,estado(file,canal));
    throw error;
   }
@@ -120,6 +155,36 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   enviando.set(id,envio);
   try{return await enviar(id,await abrirIndiceTutor(runtime,id),payload,envio);}
   finally{enviando.delete(id);}
+ });
+ /* Modelo e esforço da conversa do livro (#521): mesmo formato da troca do
+    tutor (`{model:{provider,id}}` e `{level}`), aplicado SÓ ao descritor deste
+    livro. Devolve o estado inteiro para o painel repintar a escolha e a
+    mensagem do turno sem uma segunda chamada. */
+ async function selecionar(id,payload){
+  if(enviando.has(id))throw Error(message('livros.tutor.ocupado'));
+  const pedido=payload&&typeof payload==='object'&&!Array.isArray(payload)?payload:{};
+  const file=vinculo(id,true),canal=canalDoLivro(id,file);
+  if(canal.isBusy())throw Error(message('livros.tutor.ocupado'));
+  if(typeof canal.setSelection!=='function')throw Error(message('err.model.notInTutor'));
+  const troca={};
+  if(Object.hasOwn(pedido,'model'))troca.model=pedido.model;
+  if(Object.hasOwn(pedido,'level'))troca.level=pedido.level;
+  if(!Object.keys(troca).length)return estado(file,canal);
+  try{await canal.setSelection(troca);}
+  catch(error){
+   erros.set(file,String(error?.message||error));
+   emit(id,estado(file,canal));
+   throw error;
+  }
+  erros.delete(file);
+  const novo=estado(file,canal);
+  emit(id,novo);
+  return novo;
+ }
+ ipcMain.handle('livros-tutor-selecao',async(e,id,payload)=>{
+  if(!allowSender(e))throw Error(message('livros.tutor.erro'));
+  await abrirIndiceTutor(runtime,id);
+  return selecionar(id,payload);
  });
  ipcMain.handle('livros-tutor-parar',(e,id)=>{
   if(!allowSender(e))throw Error(message('livros.tutor.erro'));

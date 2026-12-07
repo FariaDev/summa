@@ -132,11 +132,19 @@
 .livros-tutor-assistant{line-height:1.5}
 .livros-tutor-form{position:relative;margin:10px;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}
 .livros-tutor-form textarea{width:100%;border:0;resize:none;background:transparent;padding:8px}
+/* Modelo e esforço (#521): dois campos rotulados acima do texto, como
+   instrumentos; o `<select>` nativo fica discreto e o grátis leva a marca no
+   nome da opção. */
+.livros-tutor-escolha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0 0 4px}
+.livros-tutor-campo{display:flex;flex-direction:column;gap:2px;min-width:0}
+.livros-tutor-rotulo{color:var(--muted);font-size:var(--fs-xs)}
+.livros-tutor-seletor{min-width:0;width:100%;height:26px;padding:0 4px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);font:inherit;font-size:var(--fs-sm)}
+.livros-tutor-seletor:disabled{color:var(--muted)}
 .livros-tutor-rodape,.livros-tutor-chips{display:flex;align-items:center;gap:4px}
 .livros-tutor-motor{margin-inline-end:auto}
 .livros-tutor-motor:not(:empty)::before{content:"●";margin-inline-end:6px;color:var(--accent-text)}
 .livros-tutor-enviar{padding:5px;border-radius:var(--r-md)}
-.livros-tutor-chips[hidden],.livros-tutor-erro[hidden]{display:none}
+.livros-tutor-chips[hidden],.livros-tutor-erro[hidden],.livros-tutor-aviso[hidden],.livros-tutor-escolha[hidden]{display:none}
 .livros-tutor-chips{width:fit-content;gap:0;border:1px solid var(--border);border-radius:var(--r-md);background:var(--stage)}
 .livros-tutor-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 5px;border:0;background:transparent;font-size:var(--fs-sm)}
 .livros-tutor-chip-enviado{margin-bottom:4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}
@@ -148,7 +156,8 @@
 .livros-tutor-pop dt{color:var(--muted)}
 .livros-tutor-pop dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .livros-tutor-pop img{display:block;width:140px;max-width:100%;height:56px;object-fit:contain;border:1px solid var(--border)}
-.livros-tutor-erro{font-size:var(--fs-sm)}
+.livros-tutor-erro{font-size:var(--fs-sm);color:var(--danger-text)}
+.livros-tutor-aviso{font-size:var(--fs-sm);color:var(--muted)}
 .livros-resolver{position:absolute;z-index:1;right:calc(24px + 80px * var(--livros-resolver-coluna,0));translate:0 -50%;
  width:72px;height:28px;padding:0;border:1px solid var(--border);border-radius:var(--r-round);corner-shape:round;
  background:var(--surface);color:var(--fg);font-size:var(--fs-sm)}
