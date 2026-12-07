@@ -13,9 +13,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {launchDesk, newRuntime, seedCourse, writeDeskJson, writeConfigJson, tinyPdf, statusOnline, currentSession, openStudyContext,pageWindow} from './helpers.mjs';
+import {launchDesk, newRuntime, seedCourse, writeDeskJson, writeConfigJson, tinyPdf, statusOnline, currentSession, openStudyContext,pageWindow, reviewShot, screenshotDirectory} from './helpers.mjs';
 
 const failOnPageErrors = [];
+const shots = screenshotDirectory('paleta-rolagem');
 let app = null;
 let page = null;
 
@@ -274,6 +275,13 @@ try {
       return palette && !palette.hidden;
     });
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('palette-input')), true, 'o campo recebe o foco');
+    const paletteList = page.locator('#command-palette-list');
+    await paletteList.hover();
+    await page.mouse.wheel(0, 700);
+    await page.waitForFunction(() => document.querySelector('#command-palette-list').scrollTop > 0);
+    await page.locator('.palette-input').fill('a');
+    await reviewShot(page.locator('#command-palette .palette'), shots, 'paleta-nova-busca.png');
+    assert.equal(await paletteList.evaluate(list => list.scrollTop), 0, 'a nova busca começa no topo da paleta');
     await page.locator('.palette-input').fill('anotacoes');
     await page.waitForFunction(() => [...document.querySelectorAll('#command-palette .palette-item .label')].some((el) => el.textContent.includes('Anotações')));
     assert.ok(await page.locator('#command-palette .palette-item mark').count() > 0, 'o trecho casado fica marcado');

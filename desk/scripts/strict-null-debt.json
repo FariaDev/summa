@@ -88,7 +88,6 @@
  "src/chat/chat-turn.mjs": 18,
  "src/chat/chat.mjs": 27,
  "src/claude-questions.mjs": 6,
- "src/command-palette.mjs": 31,
  "src/connect-flight.mjs": 2,
  "src/context-dock.mjs": 16,
  "src/conversation-library-loader.mjs": 4,
