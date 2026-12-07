@@ -54,8 +54,12 @@ await withArtifacts('plano-estudo',async ctx=>{
  await page.locator('#study-plan-pop .study-plan-text').nth(0).press('Enter');
  await page.waitForFunction(()=>document.activeElement?.classList.contains('study-plan-text')&&document.querySelectorAll('.study-plan-text').length===2,undefined,{timeout:5000});
  await page.keyboard.type('Q2 limites');
- await page.locator('#study-plan-pop .study-plan-text').nth(1).press('Enter');
+ await page.keyboard.down('Enter');
  await page.waitForFunction(()=>document.querySelectorAll('.study-plan-text').length===3,undefined,{timeout:5000});
+ await page.keyboard.down('Enter');
+ await page.keyboard.up('Enter');
+ if(process.env.MESA_REVIEW_SHOTS)await reviewShot(page.locator('#study-plan-pop'),screenshotDirectory('plano-enter-segurado'),'enter-segurado.png');
+ assert.deepEqual(await taskTexts(page),['Q1 derivadas','Q2 limites',''],'manter Enter pressionado não cria uma segunda tarefa');
  await page.locator('#study-plan-pop .study-plan-text').nth(2).dispatchEvent('keydown',{key:'Backspace',isComposing:true});
  assert.equal(await page.locator('#study-plan-pop .study-plan-text').count(),3,'Backspace durante composição não remove tarefa vazia');
  await page.locator('#study-plan-pop .study-plan-text').nth(2).dispatchEvent('keydown',{key:'Escape',isComposing:true});

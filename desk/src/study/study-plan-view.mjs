@@ -29,12 +29,12 @@ let examDraft = null;
 
 /**
  * O Plano vale só numa matéria: no Livre e sem matéria o gatilho some.
- * @returns {boolean}
- * @example planAvailable() // false no Livre
+ * @param {{kind: string} | null} workspace
+ * @example planAvailable({kind: 'free'}) // false no Livre
  */
-function planAvailable() {
+function planAvailable(workspace) {
   if (!planShown(S.appConfig?.desk)) return false;
-  return Boolean(S.currentCourseId) && S.currentCourseId !== FREE_COURSE_ID && S.workspace?.kind !== 'free';
+  return Boolean(S.currentCourseId) && S.currentCourseId !== FREE_COURSE_ID && workspace?.kind !== 'free';
 }
 
 /**
@@ -80,7 +80,7 @@ function baseName(path) {
  */
 function paintTrigger() {
   if (!menu) return;
-  menu.hidden = !planAvailable();
+  menu.hidden = !planAvailable(S.workspace);
   const cur = plan.studyPlanSnapshot();
   const now = cur.tasks.find((task) => task.id === plan.currentTaskId(cur));
   const trigger = menu.querySelector('.study-plan-trigger');
@@ -458,7 +458,7 @@ function onPopKey(event) {
   const id = field.dataset.id || '';
   if (event.key === 'Enter') {
     event.preventDefault();
-    addTaskAt(id);
+    if (!event.repeat) addTaskAt(id);
   } else if (event.key === 'Backspace') {
     const result = plan.removeEmptyTask(plan.studyPlanSnapshot(), id);
     if (!result.removed) return;
