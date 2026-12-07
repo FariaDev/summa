@@ -140,6 +140,13 @@
 .livros-tutor-seletor-modelo{flex:1 1 auto}
 .livros-tutor-seletor-esforco{flex:none;max-width:96px}
 .livros-tutor-seletor:disabled{color:var(--muted)}
+/* No estreito o modelo ganha a linha inteira; o esforço desce para a linha de
+   baixo e o nome completo continua no title (#521). */
+@media(max-width:1000px){
+ .livros-tutor-escolha{flex-wrap:wrap}
+ .livros-tutor-seletor-modelo{flex:1 0 100%}
+ .livros-tutor-seletor-esforco{max-width:none}
+}
 .livros-tutor-rodape,.livros-tutor-chips{display:flex;align-items:center;gap:4px}
 .livros-tutor-motor{margin-inline-end:auto}
 .livros-tutor-motor:not(:empty)::before{content:"●";margin-inline-end:6px;color:var(--accent-text)}

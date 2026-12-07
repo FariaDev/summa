@@ -74,15 +74,19 @@ await withArtifacts('livros-tutor',async ctx=>{
     dois selects cabem na janela de 900 px, em claro e escuro. */
  await resizeWindow(ctx.app,page,900,820,{content:true});
  await shot(page,'03b-seletor-900-claro');
+ await expect(tutor.locator('.livros-tutor-rodape .livros-tutor-escolha')).toBeVisible();
+ await expect(modelo).toBeVisible();
+ await expect(esforco).toBeVisible();
+ for(const rotulo of ['Modelo','Esforço'])await expect(tutor.getByText(rotulo,{exact:true})).toHaveCount(0);
+ await expect(tutor.locator('.livros-tutor-motor')).toBeHidden();
+ await expect(modelo).toHaveAttribute('title','DeepSeek V4.1 Flash Free · grátis');
+ const largura=await modelo.evaluate(el=>({scroll:el.scrollWidth,client:el.clientWidth,title:el.title}));
+ assert.ok(largura.scroll<=largura.client,`modelo cortado em 900 px: scrollWidth ${largura.scroll} > clientWidth ${largura.client}`);
+ assert.match(largura.title,/Free · grátis/,'o title guarda o nome completo do modelo');
  await setTheme(page,'dark');
  await shot(page,'03c-seletor-900-escuro');
  await setTheme(page,'light');
  await resizeWindow(ctx.app,page,1120,820,{content:true});
- await expect(tutor.locator('.livros-tutor-rodape .livros-tutor-escolha')).toBeVisible();
- for(const rotulo of ['Modelo','Esforço'])await expect(tutor.getByText(rotulo,{exact:true})).toHaveCount(0);
- await expect(tutor.locator('.livros-tutor-motor')).toBeHidden();
- await expect(modelo).toHaveAttribute('title','Modelo');
- await expect(esforco).toHaveAttribute('title','Esforço');
  /* Parar antes do motor continua não entregando a pergunta. */
  await campo.fill('Não enviar esta pergunta.');
  const parouAntesDoMotor=await tutor.evaluate(el=>{
@@ -169,3 +173,28 @@ await withArtifacts('livros-tutor',async ctx=>{
  await shot(novaPagina,'08-reaberto');
 });
 console.log('livros-tutor: PASS — OpenCode com modelo e esforço, resposta, erro do turno e escolha restaurada ao reabrir');
+
+/* Sem catálogo não há modelo escolhível: o selo do motor continua visível e
+   o seletor não aparece vazio (#521). */
+await withArtifacts('livros-tutor-sem-modelos',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('livros-tutor-sem-modelos'),curso=seedCourse(runtime,'calc');
+ const arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820},
+  modelDefault:{provider:'opencode',id:'deepseek-v4.1-flash-free',effort:'high'}});
+ fs.writeFileSync(arquivo,gerarLivroPdf());
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,FAKE_OPENCODE_EMPTY_MODELS:'1',
+  FAKE_OPENCODE_REPLY:'Resposta do livro.'}});
+ const page=await app.firstWindow();
+ await statusOnline(page);
+ await escolherLivros(app,[arquivo]);
+ await page.locator('#livros-tab').click();
+ await page.getByRole('button',{name:'Adicionar livro'}).click();
+ await page.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
+ const tutor=page.getByRole('complementary',{name:'Tutor do livro'});
+ await expect(tutor.locator('.livros-tutor-motor')).toContainText('OpenCode');
+ await expect(tutor.locator('.livros-tutor-escolha')).toBeHidden();
+ await expect(tutor.getByLabel('Modelo')).toBeHidden();
+ await shot(page,'20-sem-modelos');
+ console.log('livros-tutor-sem-modelos: catálogo vazio mantém o selo do motor');
+});

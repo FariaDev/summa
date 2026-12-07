@@ -118,17 +118,18 @@ export function montarTutorLivro(layout,id,titulo,signal){
     grátis leva a marca no próprio nome; sem modelo, "Automático" é o que
     vale. A faixa de esforço só existe para modelo com variantes. */
  function pintarEscolha(){
-  const aberto=dados?.engine==='opencode';
+  const lista=Array.isArray(S.modelCatalog)?S.modelCatalog:[];
+  const grupos=modelOptionGroups(document,lista,{engine:'opencode',label:text,freeLabel:t('livros.tutor.gratis')});
+  /* Sem catálogo não há o que escolher: o selo do motor continua na tela em
+     vez de esconder o OpenCode atrás de um seletor vazio (#521). */
+  const temModelos=grupos.some(grupo=>grupo.children.length>0);
+  const aberto=dados?.engine==='opencode'&&temModelos;
   escolha.hidden=!aberto;
-  /* O motor é sempre o OpenCode; quando o seletor está na tela, o selo do
-     motor não repete a informação (#521). */
   motor.hidden=aberto;
   if(!aberto)return;
-  const lista=Array.isArray(S.modelCatalog)?S.modelCatalog:[];
   const chave=dados?.modelo?chosenModelKey(dados.modelo):'';
   if(lista!==catalogo||chave!==modeloVisto){
    catalogo=lista;modeloVisto=chave;
-   const grupos=modelOptionGroups(document,lista,{engine:'opencode',label:text,freeLabel:t('livros.tutor.gratis')});
    const conhecido=grupos.some(grupo=>[...grupo.children].some(item=>/** @type {HTMLOptionElement} */ (item).value===chave));
    const partes=[];
    if(!chave)partes.push(opcao('',t('opencode.model.default'),{disabled:true}));
@@ -137,6 +138,8 @@ export function montarTutorLivro(layout,id,titulo,signal){
    seletorModelo.replaceChildren(...partes);
   }
   seletorModelo.value=chave;
+  /* O nome completo fica no title: no estreito o select mostra o começo. */
+  seletorModelo.title=seletorModelo.selectedOptions?.[0]?.textContent||t('livros.tutor.modelo');
   const niveis=dados?.modelo?effortLevelsFor(lista,dados.modelo):[];
   const marca=chave+'\u0000'+niveis.join(',');
   if(marca!==niveisVisto){
@@ -146,6 +149,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
   }
   seletorEsforco.hidden=!niveis.length;
   seletorEsforco.value=String(dados?.esforco||'default');
+  seletorEsforco.title=seletorEsforco.selectedOptions?.[0]?.textContent||t('livros.tutor.esforco');
   const travado=!!(ocupado||enviando||incerto||renovando||escolhendo);
   seletorModelo.disabled=travado;seletorEsforco.disabled=travado;
  }
