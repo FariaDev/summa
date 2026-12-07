@@ -1,6 +1,6 @@
-{"ts":"2026-12-07T22:48:48.981Z","level":"info","area":"ambitus","msg":"ambitus: ponte no ar na porta 51303"}
-{"ts":"2026-12-07T22:48:49.697Z","level":"info","area":"opencode","msg":"servidor da Mesa em http://127.0.0.1:51310 (pid 56347)"}
-{"ts":"2026-12-07T22:48:50.456Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 707 ms"}
-{"ts":"2026-12-07T22:48:52.261Z","level":"info","area":"config","msg":"configurações salvas"}
-{"ts":"2026-12-07T22:48:52.705Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 347 ms"}
-{"ts":"2026-12-07T22:48:53.429Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 493 ms"}
+{"ts":"2026-12-07T22:57:21.285Z","level":"info","area":"ambitus","msg":"ambitus: ponte no ar na porta 53374"}
+{"ts":"2026-12-07T22:57:22.002Z","level":"info","area":"opencode","msg":"servidor da Mesa em http://127.0.0.1:53381 (pid 89013)"}
+{"ts":"2026-12-07T22:57:22.792Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 738 ms"}
+{"ts":"2026-12-07T22:57:24.595Z","level":"info","area":"config","msg":"configurações salvas"}
+{"ts":"2026-12-07T22:57:25.047Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 350 ms"}
+{"ts":"2026-12-07T22:57:25.680Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 399 ms"}
