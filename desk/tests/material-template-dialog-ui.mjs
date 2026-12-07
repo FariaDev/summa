@@ -45,6 +45,23 @@ try {
   assert.equal(await page.evaluate(() => { const pages = document.querySelector('#free-pdf-pages'); return !pages || pages.hidden; }), true, 'erro não desenha páginas');
   assert.equal(await page.locator('#free-pdf-save').isEnabled(), true, 'salvar continua habilitado; o host é o portão final');
 
+  const prices = 'O ingresso custa R$5 no lote promocional e R$10 na bilheteria.';
+  await page.locator('#free-pdf-content').fill(prices + '\n\nAlternativa: R$5 e R$10 ($x$).\n\nO desconto é $2x$%.');
+  const priceLine = page.locator('#free-pdf-preview .pdf-doc p').filter({hasText: 'na bilheteria.'});
+  await priceLine.waitFor({state: 'visible'});
+  const discount = page.locator('#free-pdf-preview .pdf-doc p').filter({hasText: 'O desconto é'});
+  assert.equal(await discount.locator('.katex').count(), 1, 'a fórmula ainda aparece na prévia');
+  if (process.env.MESA_REVIEW_SHOTS) {
+    const shot = path.join(screenshotDirectory('material-precos'), 'precos.png');
+    await page.locator('#free-pdf-preview').screenshot({path: shot});
+    console.log('captura:', shot);
+  }
+  assert.equal(await priceLine.locator('.katex').count(), 0, 'os preços em reais não viram uma fórmula');
+  assert.equal(await priceLine.textContent(), prices);
+  const alternative = page.locator('#free-pdf-preview .pdf-doc p').filter({hasText: 'Alternativa:'});
+  assert.match(await alternative.textContent(), /R\$5 e R\$10/);
+  assert.equal(await alternative.locator('.katex annotation').textContent(), 'x');
+
   /* P1-1/P2-1/P2-3/residual r6 na prévia real: fórmulas em continuação de
      lista (espaço e tab), H1 cru rebaixado com título único e matemática em
      atributo sem corromper a estrutura. */
