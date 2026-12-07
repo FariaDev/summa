@@ -98,6 +98,7 @@ test('permission revocation and errors translate without losing request identity
  assert.equal(rendererEvent({type:'delivery',id:'d'}),null);
  const limit={status:'rejected',blocked:true,resetAt:'2026-10-05T12:00:00Z'};
  assert.deepEqual(rendererEvent({type:'warning',conversationId:'own',runId:'r',code:'CLAUDE_RATE_LIMITED',message:'waiting',rateLimit:limit}),{conversationId:'own',runId:'r',type:'desk_warn',message:'waiting',code:'CLAUDE_RATE_LIMITED',rateLimit:limit});
+ assert.deepEqual(rendererEvent({type:'warning',conversationId:'own',runId:'r',code:'OPENCODE_MODEL_UNAVAILABLE',message:'trocou',model:{provider:'opencode',id:'deepseek'},thinkingLevel:null}),{conversationId:'own',runId:'r',type:'desk_warn',message:'trocou',code:'OPENCODE_MODEL_UNAVAILABLE',model:{provider:'opencode',id:'deepseek'},thinkingLevel:null});
  const question={id:'q',method:'question',questions:[{question:'Choose',multiSelect:false,options:[]}]};
  const event=rendererEvent({type:'permission_request',...question});
  assert.equal(event.method,'question');assert.deepEqual(event.questions,question.questions);

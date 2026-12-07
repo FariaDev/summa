@@ -97,7 +97,11 @@ async function switchModel(adapter, ref) {
  */
 async function initializeControls(adapter) {
   await adapter.connect();
-  await adapter.controls.load();
+  const deadline = Date.now() + adapter.controls.catalogTimeoutMs;
+  await adapter.controls.load({deadline});
+  /* Vazio não é lista definitiva: uma segunda leitura imediata pega o catálogo
+     que acabou de assentar, sem espera e sem servir para decidir o modelo. */
+  if (!adapter.controls.catalog.length) await adapter.controls.load({deadline});
   if (!adapter.modelApplied) await applyModel(adapter);
   return adapter.controls.snapshot();
 }

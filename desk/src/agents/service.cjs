@@ -55,7 +55,7 @@ function rendererEvent(e){
   case 'permission_request':return {...e,...shared,type:'extension_ui_request',permission:true};
   case 'permission_cancelled':return {...shared,type:'agent_request_cancelled',id:e.id};
   case 'turn_end':return {...shared,type:'agent_settled',cancelled:!!e.cancelled,isError:!!e.isError,uncertain:!!e.uncertain};
-  case 'warning':return {...shared,type:'desk_warn',message:e.message,code:e.code,...(e.rateLimit?{rateLimit:e.rateLimit}:{}),...(e.detail?{detail:e.detail}:{})};
+  case 'warning':return {...shared,type:'desk_warn',message:e.message,code:e.code,...(e.rateLimit?{rateLimit:e.rateLimit}:{}),...(e.detail?{detail:e.detail}:{}),...(e.model?{model:e.model}:{}),...(e.thinkingLevel!==undefined?{thinkingLevel:e.thinkingLevel}:{})};
   case 'error':return {...shared,type:'desk_error',message:e.message,code:e.code,...(typeof e.fatal==='boolean'?{fatal:e.fatal}:{}),...(e.detail?{detail:e.detail}:{})};
   default:return null;
  }
