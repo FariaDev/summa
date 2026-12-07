@@ -14,7 +14,7 @@ import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,resizeWindow
 } from './helpers.mjs';
-import {layoutStable} from './waits.mjs';
+import {layoutStable, nextFrames} from './waits.mjs';
 
 const out=screenshotDirectory('offline-state');
 const shot=(page,name)=>reviewShot(page,out,name);
@@ -57,6 +57,12 @@ await withArtifacts('offline-state',async ctx=>{
  assert.equal((await page.locator('#offline-live').textContent()).trim(),'','a região ao vivo nasce vazia');
 
  /* ---- sem rede: o indicador diz o estado e o rascunho continua vivo ---- */
+ const indicator=page.locator('#model-indicator');
+ const bounds=await indicator.boundingBox();
+ await page.mouse.move(bounds.x+bounds.width-4,bounds.y+bounds.height/2);
+ const tip=page.locator('.tip:not([hidden])');
+ await tip.waitFor({state:'visible'});
+ assert.match(await tip.textContent(),/^Tutor ligado:/,'o balão começa com o tutor ligado');
  await network(app,page,true);
  await page.waitForSelector('#model-indicator[data-offline]',{timeout:5000});
  await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text')?.textContent.trim()==='Sem internet',undefined,{timeout:5000});
@@ -64,6 +70,10 @@ await withArtifacts('offline-state',async ctx=>{
  const dot=await page.evaluate(()=>{const probe=document.createElement('i');probe.style.color='var(--warn)';document.body.append(probe);const warn=getComputedStyle(probe).color;probe.remove();return {dot:getComputedStyle(document.querySelector('#model-indicator #status-dot')).backgroundColor,warn};});
  assert.equal(dot.dot,dot.warn,'sem rede, o ponto do indicador fica na cor de aviso (não verde)');
  assert.match(await page.locator('#model-indicator').getAttribute('aria-label'),/^Sem internet\./,'o nome acessível diz o estado');
+ await nextFrames(page,2);
+ assert.equal(await indicator.evaluate(el=>el.matches(':hover')),true,'o ponteiro continua sobre o indicador');
+ await shot(page,'tooltip-indicador-sem-internet.png');
+ assert.equal(await tip.textContent(),'Sem internet. Modelo e esforço.','o balão aberto acompanha a perda de rede');
  const live=page.locator('#offline-live');
  assert.equal(await live.getAttribute('role'),'status');
  assert.equal(await live.getAttribute('aria-live'),'polite','o anúncio é educado');
