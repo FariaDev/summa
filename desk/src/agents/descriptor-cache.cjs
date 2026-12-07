@@ -11,8 +11,10 @@ class DescriptorCache{
    if(this.fullFile===file&&this.fullStamp===stamp)return this.fullRecord;
   }
   const record=this.read(file);
-  let value=null;
-  if(record){value={};for(const key of ['schemaVersion','engine','id','nativeSessionId','nativeEstablished','courseId','started','preview','model','effort','pinnedExecutable','delivery','origin','handoff'])if(record[key]!==undefined)value[key]=record[key];}
+  // Uma falha de leitura pode passar sem que o arquivo mude.
+  if(!record)return null;
+  const value={};
+  for(const key of ['schemaVersion','engine','id','nativeSessionId','nativeEstablished','courseId','started','preview','model','effort','pinnedExecutable','delivery','origin','handoff'])if(record[key]!==undefined)value[key]=record[key];
   this.meta.set(file,{stamp,value});
   if(this.meta.size>1000)this.meta.delete(this.meta.keys().next().value);
   if(messages){this.fullFile=file;this.fullStamp=stamp;this.fullRecord=record;}
