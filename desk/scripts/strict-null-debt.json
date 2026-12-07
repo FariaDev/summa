@@ -84,7 +84,6 @@
  "src/chat/chat-notices.mjs": 6,
  "src/chat/chat-preview-fallback.mjs": 4,
  "src/chat/chat-preview-publish.mjs": 1,
- "src/chat/chat-scroll-view.mjs": 4,
  "src/chat/chat-turn.mjs": 18,
  "src/chat/chat.mjs": 27,
  "src/claude-questions.mjs": 6,
