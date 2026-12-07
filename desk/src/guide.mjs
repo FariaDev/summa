@@ -24,6 +24,7 @@ const bendList = (xs) => xs.reduceRight((tail, head) => ({$: 'Con', head, tail})
 /* Sem acento e sem caixa: "calculo" acha "Cálculo". */
 const fold = (value) => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+/** @type {{section: string, query: string, bound: boolean, emptyMascote: ReturnType<typeof createMascote>|null}} */
 const state = {section: 'comecar', query: '', bound: false, emptyMascote: null};
 
 const root = () => $('#help-dialog');
@@ -210,6 +211,7 @@ function bind() {
   $('#guide-search').addEventListener('input', (event) => {
     state.query = event.target.value;
     paintGuide();
+    $('#guide-scroll').scrollTop = 0;
   });
   /* Enter na busca não envia o formulário do diálogo. */
   $('#guide-search').addEventListener('keydown', (event) => {
