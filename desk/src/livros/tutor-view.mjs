@@ -133,7 +133,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
    seletorModelo.replaceChildren(...partes);
   }
   seletorModelo.value=chave;
-  const niveis=chave?effortLevelsFor(lista,chave):[];
+  const niveis=dados?.modelo?effortLevelsFor(lista,dados.modelo):[];
   const marca=chave+'\u0000'+niveis.join(',');
   if(marca!==niveisVisto){
    niveisVisto=marca;

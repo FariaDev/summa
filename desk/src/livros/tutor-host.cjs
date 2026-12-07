@@ -23,10 +23,10 @@ function falas(list,options){
 /**
  * Registra sessões nativas contínuas, separadas das conversas das matérias.
  *
- * Modelo e esforço (#521): a conversa nova nasce com `openCodeDefault()`
- * (o mesmo do tutor principal); a troca chega
- * por `livros-tutor-selecao` e fica no descritor da conversa, como no chat
- * lateral. Reabrir o livro relê o descritor, então a escolha volta.
+ * Modelo e esforço (#521): a conversa nova nasce com `openCodeDefault()` (o
+ * mesmo do tutor principal); a troca chega por `livros-tutor-selecao` e fica
+ * no descritor da conversa, como no chat lateral. Reabrir o livro relê o
+ * descritor, então a escolha volta.
  * @param {{runtime:string,ipcMain:import('electron').IpcMain,allowSender:(e:any)=>boolean,engine:()=>string,
  * connect:(options:any)=>any,emit:(id:string,state:any)=>void,promptImages:(images:any)=>any,
  * ler:(id:string,args:{pagina?:number})=>Promise<any>,t:(key:string,args?:any)=>string,
@@ -80,6 +80,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
    evento.type==='message_end'&&evento.message?.role==='assistant'?evento.message.errorMessage:
    evento.type==='agent_settled'&&evento.isError===true?evento.message:'';
   if(mensagem)erros.set(file,String(mensagem));
+  else if(evento.type==='agent_settled'&&evento.isError===true&&!erros.get(file))erros.set(file,message('opencode.event.turnFailed'));
   if(evento.type==='agent_start'||evento.type==='turn_start')erros.delete(file);
  }
  function canalDoLivro(id,descriptor){
@@ -117,7 +118,11 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   }
   const file=vinculo(id,false);
   if(file&&!canal)conversas.recoverClaudeConversation(file,{runtime});
-  return file?estado(file,canal):{engine:engine(),mensagens:[],ocupado:false,incerto:false};
+  if(file)return estado(file,canal);
+  /* Sem conversa ainda, o painel mostra o padrão que a próxima vai receber;
+     a conversa nasce no primeiro envio (ou na primeira troca de modelo). */
+  const inicial=padraoDoMotor();
+  return {engine:engine(),mensagens:[],ocupado:false,incerto:false,modelo:inicial.model||'',esforco:inicial.effort||'',erro:''};
  });
  async function enviar(id,{indice,leuAte},payload,envio){
   const pergunta=typeof payload?.text==='string'?payload.text.trim():'';

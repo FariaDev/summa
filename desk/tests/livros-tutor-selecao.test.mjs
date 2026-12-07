@@ -97,7 +97,10 @@ const descritor = (runtime, alvo) => conversas.readClaudeConversation(conversas.
 test('conversa nova do livro nasce com o modelo e o esforço padrão do tutor (#521)', async (t) => {
   const {runtime, invocar, limpar} = await montar();
   t.after(limpar);
-  await invocar('livros-tutor-abrir');
+  const inicial = await invocar('livros-tutor-abrir');
+  assert.equal(inicial.modelo, DEFAULT_SELECTION.model, 'o painel mostra o padrão que a conversa nova vai receber');
+  assert.equal(inicial.esforco, DEFAULT_SELECTION.effort);
+  assert.equal(await fs.readFile(path.join(runtime, 'livros', ID, 'tutor.json'), 'utf8').then(() => true, () => false), false, 'abrir não cria a conversa');
   const estado = await invocar('livros-tutor-enviar', {text: 'O que é isto?'});
   const alvo = await vinculo(runtime);
   const record = descritor(runtime, alvo);
