@@ -27,10 +27,10 @@ const PDF = '/c/Aula.pdf';
 const MARKS = [{forma: 'destaque', x: 0.1, y: 0.1, largura: 0.4, altura: 0.2}];
 const IMAGE = {type: 'image', data: 'QUJD', mimeType: 'image/png'};
 
-function readerTurn({marcas = MARKS} = {}) {
+function readerTurn({marcas = MARKS, pdf = PDF} = {}) {
   const events = [];
   const reader = new OpenCodeEventReader({sessionId: SESSION, now: () => 1_000, emit: (type, payload) => events.push({type, payload})});
-  const input = {caminho: PDF, pagina: 2, ...(marcas ? {marcas} : {})};
+  const input = {caminho: pdf, pagina: 2, ...(marcas ? {marcas} : {})};
   reader.handle('session.step.started', {sessionID: SESSION, assistantMessageID: 'msg_a'});
   reader.handle('session.text.delta', {sessionID: SESSION, assistantMessageID: 'msg_a', delta: 'Vou apontar.'});
   reader.handle('session.tool.input.started', {sessionID: SESSION, assistantMessageID: 'msg_a', id: 'call_1', name: 'mesa_ler_pdf'});
@@ -45,13 +45,13 @@ function readerTurn({marcas = MARKS} = {}) {
   return events;
 }
 
-function serviceTurn({marcas = MARKS} = {}) {
+function serviceTurn({marcas = MARKS, pdf = PDF} = {}) {
   const adapter = fakeAgentAdapter();
   const saved = [];
   const service = new NativeService({adapter, engine: 'opencode', onMessages: (messages) => saved.push(messages)});
   const live = [];
   service.on('event', (event) => live.push(event));
-  const toolEnd = readerTurn({marcas}).find((event) => event.type === 'tool_end').payload;
+  const toolEnd = readerTurn({marcas, pdf}).find((event) => event.type === 'tool_end').payload;
   adapter.emit('event', {type: 'turn_start'});
   adapter.emit('event', {type: 'message_end', message: {role: 'assistant', uuid: 'msg_a', content: [{type: 'text', text: 'Vou apontar.'}, {type: 'toolCall', id: 'call_1', name: 'mesa_ler_pdf', arguments: toolEnd.args}]}});
   adapter.emit('event', {type: 'tool_end', ...toolEnd});
@@ -281,4 +281,19 @@ test('#113: o marcador da imagem é o mesmo nos dois lados', () => {
   assert.equal(markOf('captura.png'), null);
   assert.equal(markedImagesOf({name: 'mcp__mesa__ler_pdf', args: {marcas: MARKS, pagina: 2, caminho: PDF}, images: [IMAGE]})[0].source, 'mesa-pdf-mark:2:Aula.pdf');
   assert.deepEqual(markedImagesOf({name: 'mcp__mesa__ler_pdf', args: {}, images: [IMAGE]}), []);
+});
+
+test('#113: nome do PDF com #call= sobrevive à marca viva, ao histórico e à exportação', () => {
+  const file = 'Aula #call=revisão.pdf';
+  const {live, saved} = serviceTurn({pdf: `/c/${file}`});
+  const {images} = live.find((event) => event.type === 'tool_execution_end');
+  assert.deepEqual(markOf(images[0].source), {page: 2, file}, 'o nome da imagem viva não perde o sufixo');
+  assert.deepEqual(markOf(markedImageMessage(images).content[0].source), {page: 2, file}, 'o nome permanece mesmo sem id de chamada');
+
+  const messages = saved.at(-1);
+  const marked = messages.find((message) => message.content.some((part) => part.type === 'image'));
+  assert.deepEqual(markOf(marked.content[0].source), {page: 2, file});
+  assert.ok(marked.content[0].source.endsWith('#call=call_1'));
+  const body = exportConversationMarkdown({courseName: 'Cálculo', engine: 'opencode', messages, now: 0});
+  assert.ok(body.includes(`Página 2 de ${file} com marcas do tutor`));
 });

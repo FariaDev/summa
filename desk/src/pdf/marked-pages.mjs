@@ -16,6 +16,11 @@ function baseName(file) {
   return String(file || '').split(/[\\/]/).pop() || '';
 }
 
+/* Se o nome contém o separador, o último sufixo precisa existir mesmo sem id. */
+function appendMarkCall(base, toolCallId) {
+  return toolCallId || base.includes(CALL_SUFFIX) ? `${base}${CALL_SUFFIX}${encodeURIComponent(toolCallId)}` : base;
+}
+
 /**
  * O marcador guardado em `source` da parte de imagem. O descritor só aceita
  * string em `source`; o renderer e a exportação o traduzem no idioma da tela.
@@ -25,7 +30,7 @@ function baseName(file) {
  */
 export function markSource(page, file, toolCallId = '') {
   const base = `${MARK_PREFIX}:${Number(page) || 1}:${baseName(file)}`;
-  return toolCallId ? `${base}${CALL_SUFFIX}${encodeURIComponent(toolCallId)}` : base;
+  return appendMarkCall(base, toolCallId);
 }
 
 /**
@@ -56,7 +61,7 @@ function markCallOf(source) {
 /* O mesmo `source` com a chamada anexada (sem repetir se já veio). */
 function withMarkCall(source, toolCallId) {
   const base = String(source || '').replace(/#call=[^#]*$/, '');
-  return toolCallId ? `${base}${CALL_SUFFIX}${encodeURIComponent(toolCallId)}` : base;
+  return appendMarkCall(base, toolCallId);
 }
 
 /**
@@ -139,7 +144,7 @@ export function markedImageMessage(images, at, toolCallId = '') {
   return {
     role: 'assistant',
     content: images.map((image) => ({type: 'image', data: image.data, mimeType: image.mimeType, source: withMarkCall(image.source, call)})),
-    ...(Number.isFinite(at) && at > 0 ? {timestamp: at} : {}),
+    ...(typeof at === 'number' && Number.isFinite(at) && at > 0 ? {timestamp: at} : {}),
     ...(call ? {toolCallId: call} : {}),
   };
 }
