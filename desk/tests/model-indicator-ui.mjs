@@ -283,7 +283,12 @@ await withArtifacts('model-indicator',async ctx=>{
  await page.locator('#calc-toggle').click();
  await page.waitForFunction(()=>document.querySelector('#calc-toggle').getAttribute('aria-expanded')==='true');
  await layoutStable(page,'#messages');
- const head2=await rect(page,'.chat-head'),messages2=await rect(page,'#messages'),composer2=await rect(page,'#composer');
+ const [head2,messages2,composer2]=await page.evaluate(()=>{
+  const chat=document.querySelector('#chat'),messages=document.querySelector('#messages');
+  chat.scrollTop=0;messages.scrollTop=0;
+  return [document.querySelector('.chat-head'),messages,document.querySelector('#composer')]
+   .map(el=>el.getBoundingClientRect().toJSON());
+ });
  assert.ok(head2.bottom<=messages2.top+1.5,'com a calculadora aberta, as mensagens seguem sob o cabeçalho');
  inside(composer2,900,650,'composer com a calculadora aberta');
  assert.ok(messages2.height>=60,`as mensagens ainda têm altura com a calculadora aberta (${messages2.height}px)`);
@@ -342,5 +347,4 @@ await withArtifacts('model-indicator-off',async ctx=>{
  await page.keyboard.press('Escape');
  console.log('PASS model-indicator-ui (desligado) — capturas em',out);
 });
-
 

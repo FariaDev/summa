@@ -107,7 +107,8 @@ if(typeof document!=='undefined'&&document.addEventListener){
 /* Seguir o fim não pode depender só do próximo token: o texto final, o diário
    recolhendo, o KaTeX e uma figura/imagem que termina de carregar mudam a
    altura DEPOIS da última correção. Observar os filhos de `#messages` cobre
-   essas mudanças; observar as caixas de rolagem cobre o tamanho da vista.
+   essas mudanças. Redimensionar a janela também muda o tamanho da vista;
+   abrir a calculadora ou o painel Contexto não deve puxar a coluna ao fim.
    Se o aluno subiu, `chatFollow` já está falso e nada é
    puxado. O quadro coalesce rajadas e não anima (respeita reduced-motion). */
 let watchingFollow=false,followFrame=0;
@@ -121,12 +122,8 @@ function followContentFrame(){
 function watchFollowContent(){
  const messages=document.querySelector('#messages');
  if(!messages||watchingFollow)return;
- const chat=document.querySelector('#chat');
- const resize=new ResizeObserver(entries=>{
-  if(!contextDockOpen()||entries.some(({target})=>target!==messages&&target!==chat))followContentFrame();
- });
- resize.observe(messages);
- if(chat)resize.observe(chat);
+ const resize=new ResizeObserver(followContentFrame);
+ window.addEventListener('resize',()=>{if(!contextDockOpen())followContentFrame();});
  const observed=new WeakSet();
  const observeChildren=()=>{
   for(const el of messages.children){
