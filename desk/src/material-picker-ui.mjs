@@ -47,9 +47,10 @@ export function materialFoldersSnapshot() {
  *   closeOutside: (target: EventTarget | null) => void, isOpen: () => boolean} | null}
  * @example const picker = createMaterialPicker({select: panel.querySelector('.pdf-select'), panelLabel: () => panel.label, library: () => S.library, onPick, onOpenFile, onFoldersChanged: save});
  */
-export function createMaterialPicker({select, panelLabel, library, onPick, onOpenFile, onFoldersChanged}) {
-  const panel = select?.closest('.pdf-panel');
-  if (!select || !panel) return null;
+export function createMaterialPicker({select: control, panelLabel, library, onPick, onOpenFile, onFoldersChanged}) {
+  const panel = control?.closest('.pdf-panel');
+  if (!control || !panel) return null;
+  const select = control;
   const id = ++seq;
   const listId = `material-list-${id}`;
 
@@ -246,6 +247,7 @@ export function createMaterialPicker({select, panelLabel, library, onPick, onOpe
     const row = state.rows[at];
     if (!row) return;
     if (row.kind === 'group') {
+      state.active = at;
       toggle(row.folder);
       return;
     }

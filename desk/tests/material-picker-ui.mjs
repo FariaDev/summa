@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,
- freezeMotion,tinyPdf,screenshotDirectory
+ freezeMotion,tinyPdf,screenshotDirectory,reviewShot
 } from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -94,6 +94,13 @@ await withArtifacts('seletor-material',async ctx=>{
  assert.equal(await cap3.getAttribute('aria-expanded'),'true','o mesmo título reabre o grupo');
  await cap3.click();
  assert.equal(await cap3.getAttribute('aria-expanded'),'false','fecha de novo para a busca e a memória');
+
+ await page.keyboard.press('Enter');
+ if(process.env.MESA_REVIEW_SHOTS)await reviewShot(page,screenshotDirectory('material-picker-keyboard'),'apos-enter.png');
+ assert.equal(await pop.isVisible(),true,'Enter depois do clique atua no grupo, sem escolher outro PDF');
+ assert.equal(await cap3.getAttribute('aria-expanded'),'true','Enter reabre o mesmo grupo fechado pelo clique');
+ assert.equal(await search.getAttribute('aria-activedescendant'),await cap3.getAttribute('id'),'o grupo clicado permanece a opção ativa do teclado');
+ await page.keyboard.press('Enter');
 
  /* ---- busca: filtra pelo nome e mostra o grupo de cada achado ---- */
  await search.fill('lista');
