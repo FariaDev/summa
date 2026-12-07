@@ -1,7 +1,7 @@
-/* Catálogo e escolha de modelo do OpenCode na abertura da sessão (#528): o
-   `/api/model` pode vir vazio ou parcial antes de os plugins de provedor
-   assentarem; vazio não prova que o modelo salvo sumiu. Sem rede e sem
-   binário: o pedido é um fake nomeado com a sequência de snapshots. */
+/* Catálogo e escolha de modelo do OpenCode (#528): o catálogo só preenche o
+   seletor; uma lista vazia/parcial não decide que o modelo salvo sumiu. A
+   escolha é aplicada como está e só cai no padrão quando o motor a recusa.
+   Sem rede e sem binário: o pedido é um fake nomeado com snapshots. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -29,54 +29,59 @@ function fakeCatalogRequest({snapshots = [], defaultModel = MODELS[0]} = {}) {
   return {request, calls: () => index};
 }
 
-/** Controles rápidos para o teste não esperar os 2 s de produção. */
+/** Controles rápidos para o teste não esperar o prazo de produção. */
 function controlsWith(fake, selection) {
-  return new OpenCodeControls({request: () => fake.request, selection, catalogWaitMs: 100, catalogPollMs: 1, catalogStableMs: 5});
+  return new OpenCodeControls({request: () => fake.request, selection, catalogTimeoutMs: 50});
 }
 
-test('loadSettled atravessa vazio e parcial até o modelo salvo aparecer (#528)', async () => {
+test('load relê a cada chamada: uma lista parcial não fica presa no cache (#528)', async () => {
   const partial = MODELS.filter((model) => model.id !== 'haiku');
-  const fake = fakeCatalogRequest({snapshots: [[], partial, MODELS]});
+  const fake = fakeCatalogRequest({snapshots: [partial, MODELS]});
   const controls = controlsWith(fake, {model: 'claude-agent/haiku', effort: null});
-  const models = await controls.loadSettled({model: 'claude-agent/haiku'});
-  assert.ok(models.some((model) => model.provider === 'claude-agent' && model.id === 'haiku'));
-  assert.equal(controls.notice(), false, 'o modelo apareceu: não há aviso');
-  assert.deepEqual(controls.resolve(), {model: 'claude-agent/haiku', effort: null});
+  assert.equal((await controls.load()).length, partial.length);
+  assert.equal((await controls.load()).length, MODELS.length);
+  assert.ok(controls.catalog.some((model) => model.id === 'haiku'));
 });
 
-test('catálogo vazio é "ainda não sei": mantém a escolha salva e não avisa (#528)', async () => {
+test('a escolha salva é aplicada como está mesmo sem catálogo (#528)', async () => {
   const fake = fakeCatalogRequest({snapshots: [[]]});
   const controls = controlsWith(fake, {model: 'claude-agent/haiku', effort: 'high'});
-  await controls.loadSettled({model: 'claude-agent/haiku'});
+  await controls.load();
   assert.equal(controls.catalog.length, 0);
-  assert.equal(controls.selectionAvailable(), true, 'sem catálogo, ausência não é provada');
-  assert.equal(controls.notice(), false);
-  assert.deepEqual(controls.resolve(), {model: 'claude-agent/haiku', effort: 'high'});
+  assert.deepEqual(controls.ref(), {id: 'haiku', providerID: 'claude-agent', variant: 'high'});
+  assert.deepEqual(controls.view().model, {provider: 'claude-agent', id: 'haiku', name: 'haiku'});
 });
 
-test('catálogo assentado sem o modelo salvo casa com o padrão do servidor (#528)', async () => {
+test('sem recusa do motor a escolha salva continua; a recusa cai no padrão (#528)', async () => {
   const fake = fakeCatalogRequest({snapshots: [MODELS]});
   const controls = controlsWith(fake, {model: 'opencode/sumiu', effort: 'max'});
-  await controls.loadSettled({model: 'opencode/sumiu'});
-  assert.equal(controls.notice(), true);
-  assert.deepEqual(await controls.defaultSelection(), {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
-  controls.selection = controls.resolve(await controls.defaultSelection());
-  assert.deepEqual(controls.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
-  assert.deepEqual(controls.view().model, {provider: 'opencode', id: 'deepseek-v4.1-flash-free', name: 'DeepSeek V4.1 Flash Free'});
-});
-
-test('padrão fora do catálogo não é inventado; a escolha some em vez de mostrar outro modelo (#528)', async () => {
-  const fake = fakeCatalogRequest({snapshots: [MODELS], defaultModel: {id: 'fora', providerID: 'opencode'}});
-  const controls = controlsWith(fake, {model: 'opencode/sumiu', effort: null});
-  await controls.loadSettled({model: 'opencode/sumiu'});
-  assert.equal(await controls.defaultSelection(), null);
-  assert.deepEqual(controls.resolve(null), {model: null, effort: null});
-  assert.equal(controls.view().model, null);
-});
-
-test('modelo encontrado com esforço que ele não tem reinicia o esforço (#528)', async () => {
-  const fake = fakeCatalogRequest({snapshots: [MODELS]});
-  const controls = controlsWith(fake, {model: 'opencode/big-pickle', effort: 'max'});
   await controls.load();
-  assert.deepEqual(controls.resolve(), {model: 'opencode/big-pickle', effort: null});
+  assert.deepEqual(controls.resolve(), {model: 'opencode/sumiu', effort: 'max'});
+  const fallback = await controls.defaultSelection();
+  assert.deepEqual(fallback, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
+  assert.equal(controls.notice(true), true);
+  assert.deepEqual(controls.resolve({refused: true, fallback}), {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
+  assert.deepEqual(controls.resolve({refused: true, fallback: null}), {model: null, effort: null});
+});
+
+test('o padrão do servidor aparece mesmo fora de um catálogo vazio/parcial (#528)', async () => {
+  const fake = fakeCatalogRequest({snapshots: [[]], defaultModel: {id: 'fora', providerID: 'opencode'}});
+  const controls = controlsWith(fake, {model: 'opencode/sumiu', effort: null});
+  await controls.load();
+  assert.deepEqual(await controls.defaultSelection(), {model: 'opencode/fora', effort: null});
+  assert.deepEqual(controls.resolve({refused: true, fallback: await controls.defaultSelection()}), {model: 'opencode/fora', effort: null});
+});
+
+test('leitura de catálogo respeita o prazo que o chamador passou (#528)', async () => {
+  let seenTimeout = 0;
+  const controls = new OpenCodeControls({
+    request: () => async (_method, _route, options) => {
+      seenTimeout = options.timeoutMs;
+      return {ok: true, status: 200, payload: {data: []}, text: ''};
+    },
+    selection: {model: 'opencode/big-pickle', effort: null},
+    catalogTimeoutMs: 15000,
+  });
+  await controls.load({deadline: Date.now() + 40});
+  assert.ok(seenTimeout > 0 && seenTimeout <= 40, `timeout recebido: ${seenTimeout}`);
 });

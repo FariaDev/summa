@@ -17,54 +17,23 @@ function run_lib(f, n) {
 }
 var $0eff = Object.create(null);
 var io_file_append = new Set;
-function $activeWhenSaved(_savedFound_0, _saved_0, _fallback_0) {
-  if (_savedFound_0) {
-    return _saved_0;
-  } else {
+function $activeModel(_refused_0, _saved_0, _fallback_0) {
+  if (_refused_0) {
     return _fallback_0;
-  }
-}
-function $activeWhenReady(_hasSaved_0, _savedFound_0, _saved_0, _fallback_0) {
-  if (!_hasSaved_0) {
+  } else {
     return _saved_0;
-  } else {
-    return $activeWhenSaved(_savedFound_0, _saved_0, _fallback_0);
   }
 }
-function $activeModel(_catalogReady_0, _hasSaved_0, _savedFound_0, _saved_0, _fallback_0) {
-  if (!_catalogReady_0) {
-    return _saved_0;
-  } else {
-    return $activeWhenReady(_hasSaved_0, _savedFound_0, _saved_0, _fallback_0);
-  }
-}
-function $shouldNoticeReady(_hasSaved_0, _savedFound_0) {
-  if (!_hasSaved_0) {
-    return false;
-  } else {
-    return $Bool_not(_savedFound_0);
-  }
-}
-function $shouldNotice(_catalogReady_0, _hasSaved_0, _savedFound_0) {
-  if (!_catalogReady_0) {
-    return false;
-  } else {
-    return $shouldNoticeReady(_hasSaved_0, _savedFound_0);
-  }
-}
-function $Bool_not(_b_0) {
-  if (!_b_0) {
-    return true;
+function $shouldNotice(_refused_0, _hasSaved_0) {
+  if (_refused_0) {
+    return _hasSaved_0;
   } else {
     return false;
   }
 }
 var modelchoice_default = {
-  activeWhenSaved: run_lib((a0, a1, a2) => str_out(run_loop($activeWhenSaved(a0, str_in(a1), str_in(a2)))), 3),
-  activeWhenReady: run_lib((a0, a1, a2, a3) => str_out(run_loop($activeWhenReady(a0, a1, str_in(a2), str_in(a3)))), 4),
-  activeModel: run_lib((a0, a1, a2, a3, a4) => str_out(run_loop($activeModel(a0, a1, a2, str_in(a3), str_in(a4)))), 5),
-  shouldNoticeReady: run_lib((a0, a1) => run_loop($shouldNoticeReady(a0, a1)), 2),
-  shouldNotice: run_lib((a0, a1, a2) => run_loop($shouldNotice(a0, a1, a2)), 3)
+  activeModel: run_lib((a0, a1, a2) => str_out(run_loop($activeModel(a0, str_in(a1), str_in(a2)))), 3),
+  shouldNotice: run_lib((a0, a1) => run_loop($shouldNotice(a0, a1)), 2)
 };
 export {
   modelchoice_default as default

@@ -47,7 +47,7 @@ const {trackDelivery, cancel: cancelAdapter, cancelledAcceptance: settleCancelle
 const {createTurnGuard} = require('./opencode-turn-guard.cjs');
 const {readOpenCodeVersion, oldOpenCode} = require('./opencode-version.cjs');
 const {installPrototypeMethods} = require('../prototype-mixins.cjs'); const {OpenCodeRevert} = require('./opencode-revert.cjs');
-const {initializeControls, setControls, settleModelChoice, applyModel} = require('./opencode-adapter-controls.mts');
+const {initializeControls, setControls, applyModel, recoverModelChoice, isModelRefusal} = require('./opencode-adapter-controls.mts');
 const {ensureMesaMcp} = require('./opencode-mcp-recovery.cjs');
 const {message} = require('../i18n.mjs');
 /**
@@ -59,7 +59,7 @@ const {message} = require('../i18n.mjs');
  *   mcpConfig?: () => Record<string, unknown>|null, mcpTimeoutMs?: number, mcpPollMs?: number,
  *   mcpUnavailableNote?: () => string, compactTimeoutMs?: number,
  *   cancelAcquire?: (options?: {reason?: string, keepStarting?: boolean}) => void, readVersion?: (binary: string) => Promise<string>, deleteSessionOnStop?: boolean,
- *   catalogWaitMs?: number, catalogPollMs?: number, catalogStableMs?: number}} OpenCodeAdapterOptions
+ *   catalogTimeoutMs?: number}} OpenCodeAdapterOptions
  */
 
 class OpenCodeAdapter extends EventEmitter {
@@ -97,11 +97,11 @@ class OpenCodeAdapter extends EventEmitter {
     /** @type {import('./opencode-commands.cjs').SlashCommand[]|null} */
     this.commandCache = null;
     this.compactions = new CompactionTracker({timeoutMs: options.compactTimeoutMs, onAuto: (signal, payload) => { const notice = autoCompactionNotice(signal, payload); if (notice) this.emitEvent(notice.type, notice.payload); }});
-    this.controls = new OpenCodeControls({request: () => this.http().request, selection: options.selection,
-      catalogWaitMs: options.catalogWaitMs, catalogPollMs: options.catalogPollMs, catalogStableMs: options.catalogStableMs});
-    /* A escolha já foi aplicada ao servidor? Catálogo que chega depois do
-       bind deixa a sessão sem modelo até o próximo `initializeControls` (#528). */
+    this.controls = new OpenCodeControls({request: () => this.http().request, selection: options.selection, catalogTimeoutMs: options.catalogTimeoutMs});
+    /* A escolha já foi aplicada ao servidor? A recusa do motor muda a escolha
+       ativa para o padrão e nunca deve ser repetida em laço (#528). */
     this.modelApplied = false;
+    this.modelRecovered = false;
     this.reader = new OpenCodeEventReader({emit: (type, payload) => this.fromReader(type, /** @type {Record<string, unknown>} */ (payload || {})), sessionId: this.sessionId});
   }
 
@@ -147,6 +147,7 @@ class OpenCodeAdapter extends EventEmitter {
     this.client = createOpenCodeClient({baseUrl: lease.baseUrl, password: lease.password, fetch: this.options.fetch, log: this.log});
     this.commandCache = null;
     this.modelApplied = false;
+    this.modelRecovered = false;
     try {
       await this.openSession(lease, generation);
     } catch (error) {
@@ -165,12 +166,10 @@ class OpenCodeAdapter extends EventEmitter {
        servidor entraria neste leitor. As instruções precisam do ses_. */
     const mcp = this.registerMcp();
     try {
-      await this.controls.loadSettled({model: this.controls.selection.model});
       /* O MCP é da pasta e a sessão nasce com as ferramentas que ele já
          registrou: esperar aqui, ANTES do admit, evita o primeiro turno sem
          `mesa_*` quando o handshake passa do retorno do PUT. */
       await mcp;
-      await settleModelChoice(this);
       await this.admitSession(generation);
     } finally {
       await mcp;
@@ -188,8 +187,8 @@ class OpenCodeAdapter extends EventEmitter {
       /* Sessão já no servidor: a escolha é reaplicada (o catálogo pode ter
          assentado depois do primeiro bind) e o resultado diz se o modelo
          ficou de fato na sessão (#528). */
-      const applied = await applyModel(this);
-      this.modelApplied = applied || !this.controls.selection.model;
+      await applyModel(this);
+      if (!this.controls.selection.model) this.modelApplied = true;
       return;
     }
     if (found) this.emitEvent('warning', {code: 'OPENCODE_SESSION_MISSING', message: message('opencode.session.missing')});
@@ -273,7 +272,10 @@ class OpenCodeAdapter extends EventEmitter {
       if (type !== 'compaction_delta') this.emitEvent(type, payload);
       return;
     }
-    if (type === 'execution') return this.turnGuard.settleExecution((end) => this.settleTurn(end), payload.status);
+    if (type === 'execution') {
+      if (payload.status === 'failed' && isModelRefusal(payload.error)) void recoverModelChoice(this);
+      return this.turnGuard.settleExecution((end) => this.settleTurn(end), payload.status);
+    }
     if (type === 'idle') return this.settleTurn({});
     if (type === 'permission_request') return void this.refusePermission(payload);
     if (type === 'error' && payload.detail) this.log('opencode', `erro do provedor: ${redactErrorDetail(payload.detail)}`);

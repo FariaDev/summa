@@ -1,6 +1,6 @@
 // @ts-check
 import {contentParts} from '../../text.mjs';
-import {$,S,toast,toastFailure,activity,activityLive,applyChatScroll,revealInChat,connectionState,distanceFromEnd,messageScroller,refs,save,layoutSnapshot,setBusy,refreshMeter,connect,cancelConnect,supportsCapability,syncChatScrollMode,paintComposerSend} from '../state.mjs';
+import {$,S,toast,toastFailure,activity,activityLive,applyChatScroll,revealInChat,connectionState,distanceFromEnd,messageScroller,refs,save,layoutSnapshot,setBusy,refreshMeter,connect,cancelConnect,supportsCapability,syncChatScrollMode,paintComposerSend,applyModelFallback} from '../state.mjs';
 import tutorStateCore from '../generated/tutorstate.core.js';
 import {t as uiT,text as uiText,tutorText} from '../ui-text.mjs';
 import {message as uiMessage} from '../i18n.mjs';
@@ -713,7 +713,8 @@ window.desk.onEvent(e=>{
     próprio evento, uma vez por conexão — o adaptador só os emite no bind. */
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
-  if(e.code==='OPENCODE_MCP_FAILED'||e.code==='OPENCODE_MODEL_UNAVAILABLE')toast(e.message);
+  if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
+  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){toast(e.message);applyModelFallback(e.model,e.thinkingLevel||'');}
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{
    const limit=claudeLimitNotice(e);

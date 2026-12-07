@@ -180,6 +180,7 @@ export function fakeReply(text) {
   *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
  *   queueLog?: (entry: object) => void, refusalLog?: (entry: object) => void,
  *   emptyCatalogReads?: number, partialCatalogReads?: number, catalogHiddenModels?: string[], announceModel?: boolean,
+ *   catalogDelayMs?: number, refuseModel?: string, refuseModelTurn?: string,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
  *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string}} [options]
@@ -194,7 +195,7 @@ export async function createFakeOpencodeServe(options = {}) {
   const autoCompactDelayMs = Math.max(0, Number(options.autoCompactDelayMs ?? 50));
   const autoCompactText = String(options.autoCompactText || 'Resumo automático da conversa.');
   const autoCompactMessage = String(options.autoCompactMessage || '');
-  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel};
+  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModel: String(options.refuseModel || ''), refuseModelTurn: String(options.refuseModelTurn || '')};
   const requests = [];
   const sessions = new Map();
   const mcp = new Map();
@@ -285,12 +286,26 @@ export async function createFakeOpencodeServe(options = {}) {
      a grava (`SessionMessageAssistantTool` do SDK oficial): `{type:'tool', id,
      name, state:{status, input, content}}`. Sem isso o histórico do fake não
      teria o que o histórico real tem. */
+  function modelKeyOf(session) {
+    const ref = session.model;
+    return ref && typeof ref === 'object' ? `${ref.providerID}/${ref.id}` : '';
+  }
+
+  function failModelTurn(session, assistantID) {
+    const error = {type: 'provider.no-route', message: `Model unavailable: ${modelKeyOf(session)}`};
+    emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
+    emit('session.step.failed', {sessionID: session.id, assistantMessageID: assistantID, error});
+    emit('session.execution.failed', {sessionID: session.id, error});
+    endTurn(session);
+  }
+
   function announceModel(session, assistantID) {
     if (!state.announceModel) return;
     emit('message.updated', {sessionID: session.id, info: {id: assistantID, role: 'assistant', model: session.model || null}});
   }
 
   function finishTurn(session, text, assistantID, toolPart = null) {
+    if (state.refuseModelTurn && modelKeyOf(session) === state.refuseModelTurn) { failModelTurn(session, assistantID); return; }
     const answer = reply(text);
     announceModel(session, assistantID);
     emit('session.text.delta', {sessionID: session.id, assistantMessageID: assistantID, delta: answer.slice(0, 8)});
@@ -310,6 +325,7 @@ export async function createFakeOpencodeServe(options = {}) {
 
   /** Fala simples do assistente: um passo com texto e o fim do turno. */
   function answer(session, text, assistantID) {
+    if (state.refuseModelTurn && modelKeyOf(session) === state.refuseModelTurn) { failModelTurn(session, assistantID); return; }
     emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
     announceModel(session, assistantID);
     emit('session.text.started', {sessionID: session.id, assistantMessageID: assistantID});
@@ -644,7 +660,11 @@ export async function createFakeOpencodeServe(options = {}) {
       return json(res, 204);
     }
     if (req.method === 'PATCH' && tail === '') return json(res, 204);
-    if (req.method === 'POST' && tail === '/model') { session.model = body?.model; return json(res, 204); }
+    if (req.method === 'POST' && tail === '/model') {
+      if (state.refuseModel && `${body?.model?.providerID}/${body?.model?.id}` === state.refuseModel) return json(res, 400, {_tag: 'InvalidRequestError', message: `Model not found: ${state.refuseModel}`});
+      session.model = body?.model;
+      return json(res, 204);
+    }
     if (req.method === 'GET' && tail.startsWith('/message')) {
       const reply = () => {
         /* O 2.2.4 não esconde o histórico no GET durante o revert pendente. */
@@ -899,7 +919,11 @@ export async function createFakeOpencodeServe(options = {}) {
     /* As rotas por pasta aceitam `?location[directory]=…` (deepObject). */
     const bare = url.split('?')[0];
     if (integrationRoute(req, res, body, bare) !== false) return;
-    if (req.method === 'GET' && bare === '/api/model') return json(res, 200, {location: {directory: process.cwd()}, data: catalogForRead()});
+    if (req.method === 'GET' && bare === '/api/model') {
+      const send = () => json(res, 200, {location: {directory: process.cwd()}, data: catalogForRead()});
+      if (state.catalogDelay) setTimeout(send, state.catalogDelay).unref?.(); else send();
+      return;
+    }
     if (req.method === 'GET' && bare === '/api/model/default') return json(res, 200, {location: {directory: process.cwd()}, data: defaultModelFor()});
     if (req.method === 'GET' && bare === '/api/command') return json(res, 200, {location: {directory: process.cwd()}, data: commands});
     if (req.method === 'GET' && url.startsWith('/api/mcp')) { const pending = state.mcpPendingFile && fs.existsSync(state.mcpPendingFile); return json(res, 200, {data: [...new Set([...mcp.keys()].map((key) => key.split('\0')[1]))].map((name) => ({name, status: {status: pending ? 'pending' : state.mcpStatus}}))}); }
@@ -1059,6 +1083,9 @@ async function runAsBinary(argv) {
     partialCatalogReads: Number(process.env.FAKE_OPENCODE_PARTIAL_CATALOG_READS || 0),
     catalogHiddenModels: String(process.env.FAKE_OPENCODE_CATALOG_HIDE || '').split(',').map((item) => item.trim()).filter(Boolean),
     announceModel: process.env.FAKE_OPENCODE_ANNOUNCE_MODEL === '1',
+    catalogDelayMs: Number(process.env.FAKE_OPENCODE_CATALOG_DELAY_MS || 0),
+    refuseModel: process.env.FAKE_OPENCODE_REFUSE_MODEL || '',
+    refuseModelTurn: process.env.FAKE_OPENCODE_REFUSE_MODEL_TURN || '',
     ...(roundReplies ? {reply: (text) => {
       const request = JSON.parse(text);
       return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);
