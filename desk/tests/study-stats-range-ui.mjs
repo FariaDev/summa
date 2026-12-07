@@ -110,6 +110,14 @@ await withArtifacts('study-stats-range', async (ctx) => {
   }
   assert.equal(await page.locator('.study-stats-timer').isVisible(), true, 'o cronômetro continua à vista');
 
+  await page.locator('#study-stats-period [data-period="7"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.study-stats-chart .study-stats-bar').length === 7);
+  await page.locator('#study-stats-period [data-period="custom"]').click();
+  await layoutStable(page, '#study-stats-dialog');
+  await reviewShot(page, out, 'intervalo-ao-voltar.png');
+  assert.equal(await page.locator('#study-stats-start').inputValue(), oldest, 'voltar ao Personalizado preserva o início escolhido');
+  assert.equal(await page.locator('#study-stats-end').inputValue(), '', 'voltar ao Personalizado mantém o fim apagado');
+
   /* Início depois do fim: recado claro e nenhum dado inventado. */
   await typeDate(page, '#study-stats-start', isoLocal(now));
   await typeDate(page, '#study-stats-end', isoLocal(earliest));
