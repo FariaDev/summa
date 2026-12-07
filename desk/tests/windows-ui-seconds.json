@@ -92,6 +92,7 @@
  "layout-rules-ui.mjs": 41,
  "legacy-session-ui.mjs": 13,
  "livros-arxiv-ui.mjs": 10.0,
+ "livros-artigo-ui.mjs": 8,
  "livros-blocos-ui.mjs": 12,
  "livros-exercicio-ui.mjs": 8,
  "livros-leitor-ui.mjs": 16,

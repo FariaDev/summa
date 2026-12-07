@@ -2,6 +2,7 @@
 import {ateFimDaTela} from './leitura-dados.mjs';
 import {recorteDoPasso} from './tutor-recorte.mjs';
 import {t} from '../ui-text.mjs';
+import {corrido} from './hifenizacao.mjs';
 
 /* Modo texto do leitor (rodada 4, à la ChapterPal): a página vira texto
    corrido em STIX, na largura de leitura, com o tamanho de letra do zoom e o
@@ -30,13 +31,6 @@ export function pareceFormula(texto) {
  const letras=(s.match(/\p{L}/gu)||[]).length;
  return SIMBOLOS.test(s)||(s.length<120&&letras/s.length<0.5);
 }
-
-/**
- * Junta a palavra que o PDF partiu no fim da linha ("across- valley" → "across-valley").
- * @param {string} texto
- * @example corrido('across- valley'); // 'across-valley'
- */
-export function corrido(texto){return texto.replace(/(\p{L})- (\p{Ll})/gu,'$1-$2');}
 
 /** @param {string} tag @param {string} [classe] @param {string} [texto] */
 function no(tag,classe='',texto='') {

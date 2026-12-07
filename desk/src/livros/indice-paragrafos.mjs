@@ -1,11 +1,17 @@
 // @ts-check
 import {envolver} from './indice-caixas.mjs';
 import {tipoLinha} from './indice-tipos.mjs';
+import {juntarLinhas} from './hifenizacao.mjs';
 
 const novoItem=/^\s*\d+\.\d+(?=\s|[.):]|$)/;
+/* Item de lista numerada ("1. Look carefully…") abre parágrafo quando a linha
+   de cima fechou a frase; senão é número no meio do texto ("in Fig.\n3. …"). */
+const itemDeLista=/^\s*\d{1,2}[.)]\s+\p{Lu}/u;
+const FRASE_FECHADA=/[.!?:;]["”’)\]]?$/u;
 
 function podeJuntar(ant, linha) {
  if(!ant||linha.base<=ant.base||novoItem.test(linha.texto))return false;
+ if(itemDeLista.test(linha.texto)&&FRASE_FECHADA.test(ant.texto))return false;
  // Linha com índice embaixo ou expoente em cima afasta a vizinha nesse tanto.
  if(linha.base-ant.base>1.4*ant.corpo+(ant.desce||0)+(linha.sobe||0))return false;
  const folga=Math.max(24,ant.corpo*2);
@@ -30,6 +36,14 @@ function textoCodigo(linhas) {
  }).join('\n');
 }
 
+/* A linha de baixo na mesma coluna começa em minúscula? (frase que continua) */
+function continuaEmMinuscula(linhas,i) {
+ const linha=linhas[i];
+ const proxima=linhas.slice(i+1).find(l=>!l.mono&&l.base>linha.base&&l.base-linha.base<=linha.corpo*2.2
+  &&Math.abs(l.caixa[0]-linha.caixa[0])<=Math.max(24,linha.corpo*2));
+ return Boolean(proxima&&/^\p{Ll}/u.test(proxima.texto));
+}
+
 /**
  * Quebra parágrafos acima de 1,4 corpos e conserva as quebras do código.
  * @param {Array<{base:number,corpo:number,mono:boolean,caixa:number[],texto:string,desce?:number,sobe?:number}>} linhas
@@ -37,8 +51,8 @@ function textoCodigo(linhas) {
  */
 export function agruparParagrafos(linhas) {
  const grupos=[],corpoTexto=corpoDoTexto(linhas);
- for(const linha of linhas){
-  const tipo=tipoLinha(linha,corpoTexto);
+ for(const [i,linha] of linhas.entries()){
+  const tipo=tipoLinha(linha,corpoTexto,continuaEmMinuscula(linhas,i));
   /* Em duas colunas as linhas chegam intercaladas pela altura (esquerda,
      direita, esquerda…): cada uma procura o parágrafo aberto da sua coluna,
      não só o último do mesmo tipo. */
@@ -49,7 +63,7 @@ export function agruparParagrafos(linhas) {
  return grupos.map(({tipo,linhas})=>{
   const textos=tipo==='codigo'?textoCodigo(linhas).split('\n'):linhas.map(l=>l.texto);
   return {tipo,caixa:envolver(linhas.map(l=>l.caixa)),
-   texto:textos.join(tipo==='codigo'?'\n':' '),exercicio:null,
+   texto:tipo==='codigo'?textos.join('\n'):juntarLinhas(textos),exercicio:null,
    ...(linhas.length>1?{linhas:linhas.map((l,i)=>({caixa:l.caixa,texto:textos[i]}))}:{})};
  });
 }

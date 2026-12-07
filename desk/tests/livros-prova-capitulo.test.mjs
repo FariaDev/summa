@@ -80,8 +80,9 @@ test('a prova pergunta por seção e uma do capítulo, e só erro e pulo vão ao
 test('capítulo sem texto ou geração que falha não entrega prova',async t=>{
  class Falha extends FakeWorker{async request(){this.emit('event',{type:'desk_error',message:'fixture: engine offline'});}}
  const {abrir,log}=await preparar(t,()=>new Falha([]));
- assert.equal(await abrir(1),null);
- assert.equal(await abrir(3),null);
+ /* #519: a tela diz por quê, em vez de um "tente de novo" sem causa. */
+ assert.deepEqual(await abrir(1),{falha:{tipo:'motor',detalhe:'fixture: engine offline'}});
+ assert.deepEqual(await abrir(3),{falha:{tipo:'curto'}});
  assert.ok(log.includes('fixture: engine offline'));
  await assert.rejects(()=>abrir(0),/capítulo inválido/);
 });

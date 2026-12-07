@@ -20,6 +20,10 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
  const painel=no('section','livros-quiz livros-prova');
  painel.hidden=true;leitor.append(painel);
  let sequencia=0,titulo='',capitulo=0,prova,indice=0,certas=0,resultado,selecionada=null,gravando=false,erro=false,estado='fechada';
+ /** @type {{tipo:string,detalhe?:string}|null} */
+ let falha=null;
+ /* Diz por que a prova não saiu (#519): capítulo curto, ou o motor sem resposta. */
+ const textoDaFalha=()=>falha?.tipo==='curto'?t('livros.prova.curto'):falha?.detalhe?t('livros.prova.motor',{motivo:falha.detalhe}):t('livros.prova.falhou');
  function cabecalho(){
   const head=no('div','livros-quiz-head');
   head.append(no('strong','',t('livros.prova.titulo')),no('span','',titulo));
@@ -31,7 +35,7 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
   if(painel.hidden)return;
   painel.setAttribute('aria-label',t('livros.prova.titulo'));
   if(estado==='gerando'||estado==='falhou'||estado==='fim'){
-   const texto=estado==='gerando'?t('livros.prova.gerando'):estado==='falhou'?t('livros.prova.falhou'):
+   const texto=estado==='gerando'?t('livros.prova.gerando'):estado==='falhou'?textoDaFalha():
     t('livros.prova.fim',{certas:formatNumber(certas),total:formatNumber(prova.perguntas.length)});
    const status=no('p','livros-quiz-feedback',texto);status.setAttribute('role','status');
    const rodape=no('div','livros-quiz-foot');
@@ -98,11 +102,11 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
   /** @param {number} numero @param {string} nome */
   async abrir(numero,nome){
    const vez=++sequencia;
-   capitulo=numero;titulo=nome;prova=undefined;indice=0;certas=0;resultado=null;selecionada=null;erro=false;gravando=false;
+   capitulo=numero;titulo=nome;falha=null;prova=undefined;indice=0;certas=0;resultado=null;selecionada=null;erro=false;gravando=false;
    estado='gerando';painel.hidden=false;pintar();atualizar();painel.querySelector('button')?.focus();
    const valor=await window.desk.livrosProvaAbrir(id,numero).catch(()=>null);
    if(vez!==sequencia||signal.aborted)return;
-   if(!valor?.perguntas?.length){estado='falhou';pintar();return;}
+   if(!valor?.perguntas?.length){falha=valor?.falha||null;estado='falhou';pintar();return;}
    prova=valor;certas=valor.certas||0;
    const feitas=new Set(valor.respondidas||[]);
    indice=valor.perguntas.findIndex((_,i)=>!feitas.has(i));

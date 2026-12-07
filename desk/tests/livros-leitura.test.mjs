@@ -6,7 +6,8 @@ import path from 'node:path';
 import {blocosPorPagina,trilha,pontoExibido,ateFimDaTela} from '../src/livros/leitura-dados.mjs';
 import leituraHost from '../src/livros/leitura-host.cjs';
 import tutorLeitura from '../src/livros/tutor-leitura.cjs';
-import {pareceFormula,corrido} from '../src/livros/leitura-texto.mjs';
+import {pareceFormula} from '../src/livros/leitura-texto.mjs';
+import {corrido,juntarLinhas} from '../src/livros/hifenizacao.mjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 
 const blocos=[{pagina:1,passo:1},{pagina:1,passo:1},{pagina:2,passo:1},{pagina:2,passo:2}];
@@ -86,8 +87,15 @@ test('modo texto: fórmula e texto picado vão como recorte; prosa vai como text
  assert.equal(pareceFormula('   '),false);
  assert.equal(pareceFormula('with β ∈ [0, 1). When β = 0 this is plain gradient'),false,'símbolo no meio da prosa');
  assert.equal(pareceFormula('β* = ( (√κ − 1) / (√κ + 1) )²'),true);
- assert.equal(corrido('the across- valley parts'),'the across-valley parts','a palavra partida no fim da linha volta inteira');
+ assert.equal(corrido('statistically sig- nificant'),'statistically significant','a palavra partida no fim da linha volta inteira, sem o hífen de quebra (#518)');
+ assert.equal(corrido('a well- known result'),'a well-known result','prefixo que o idioma escreve com hífen mantém o hífen');
  assert.equal(corrido('A - B'),'A - B');
+});
+
+test('parágrafo une a palavra partida no fim da linha e só ela (#518)',()=>{
+ assert.equal(juntarLinhas(['other illus-','trations in the paper']),'other illustrations in the paper');
+ assert.equal(juntarLinhas(['for fur-','ther reading; non-','linear terms']),'for further reading; non-linear terms');
+ assert.equal(juntarLinhas(['see Fig.','3 and the end-','To-end result']),'see Fig. 3 and the end- To-end result','próxima linha em maiúscula não é continuação');
 });
 
 test('propriedade: a capa de um livro novo começa lida sem revelar conteúdo (#331)',async t=>{
