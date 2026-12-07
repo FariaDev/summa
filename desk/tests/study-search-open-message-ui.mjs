@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {withArtifacts} from './helpers.mjs';
+import {reviewShot, screenshotDirectory, withArtifacts} from './helpers.mjs';
 import {openLazyDesk} from './chat-history-lazy-seed.mjs';
 import {nextFrames, pollUntil} from './waits.mjs';
 
@@ -16,6 +16,35 @@ const conversations = require('../src/agents/conversations.cjs');
    meio nasce em casca e precisa ser formatada antes de rolar. */
 
 const FOUND = 'Fechando a resposta 80';
+const NEXT = 'Fechando a resposta 81';
+
+async function checkPendingSearch(app, page) {
+  await app.evaluate(({ipcMain}, query) => {
+    const channel = 'study-search';
+    const search = ipcMain._invokeHandlers.get(channel);
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, async (event, payload) => {
+      const result = await search(event, payload);
+      if (payload.query === query) await new Promise(resolve => { globalThis.releaseStudySearch = resolve; });
+      return result;
+    });
+  }, NEXT);
+  const input = page.locator('#study-search-input');
+  await input.fill(NEXT);
+  await pollUntil(() => app.evaluate(() => typeof globalThis.releaseStudySearch === 'function'), Boolean,
+    {timeout: 15000, what: 'a resposta da nova busca ficar retida'});
+  try {
+    const dialog = page.locator('#study-search-dialog');
+    const shots = screenshotDirectory('busca-estudo-pendente');
+    await reviewShot(dialog, shots, 'nova-busca.png');
+    assert.equal(await dialog.locator('.study-search-open-result').count(), 0,
+      'durante a nova busca não dá para abrir resultados da anterior');
+  } finally {
+    await app.evaluate(() => globalThis.releaseStudySearch());
+  }
+  await page.locator('.study-search-result').filter({hasText: NEXT}).first().waitFor();
+  await input.fill(FOUND);
+}
 
 const foundState = (page) => page.evaluate(async (needle) => {
   const {messageScroller, distanceFromEnd} = await import('./src/state.mjs');
@@ -53,6 +82,7 @@ await withArtifacts('study-search-open-message', async (ctx) => {
   await page.locator('#study-search-input').fill(FOUND);
   await page.locator('#study-search-submit').click();
   await page.waitForSelector('.study-search-result', {timeout: 30000});
+  await checkPendingSearch(app, page);
   await page.locator('.study-search-result').filter({hasText: FOUND}).locator('.study-search-open-result').first().click();
   await page.waitForFunction(() => !document.querySelector('#study-search-dialog')?.open, undefined, {timeout: 30000});
   await page.locator('#livros-shelf').waitFor({state:'hidden'});
