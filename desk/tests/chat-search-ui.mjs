@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {withArtifacts,newSession,statusOnline,sendEnabled} from './helpers.mjs';
+import path from 'node:path';
+import {withArtifacts,newSession,statusOnline,sendEnabled,screenshotDirectory} from './helpers.mjs';
 import {openLazyDesk} from './chat-history-lazy-seed.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -20,7 +21,7 @@ const findState = (page) => page.evaluate(() => ({
 }));
 
 await withArtifacts('chat-search', async (ctx) => {
-  const {app, page, errors, runtime} = await openLazyDesk(150, {tag: 'busca', pdfSeed: 'Limites.pdf', env: {FAKE_OPENCODE_REPLY: 'A resposta ao vivo cita ornitorrinco.'}});
+  const {app, page, errors, runtime} = await openLazyDesk(150, {tag: 'busca', pdfSeed: 'Limites.pdf', env: {FAKE_OPENCODE_REPLY: 'A resposta ao vivo cita ornitorrinco.\nO próximo passo é comparar os resultados.'}});
   ctx.app = app;
   ctx.runtime = runtime;
   assert.deepEqual(errors, []);
@@ -120,6 +121,19 @@ await withArtifacts('chat-search', async (ctx) => {
   await page.locator('#prompt').focus();
   await page.keyboard.press('ControlOrMeta+f');
   await page.locator('#chat-find').waitFor({state: 'visible', timeout: 5000});
+  await input.fill('ornitorrinco. O próximo');
+  await input.press('Enter');
+  assert.equal(await count.textContent(), '1 de 1', 'a busca encontra a frase que cruza a quebra de linha');
+  const acrossBreak = await page.evaluate(() => {
+    const [range] = CSS.highlights.get('mesa-chat-find') || [];
+    return range?.toString() || '';
+  });
+  if (process.env.MESA_REVIEW_SHOTS) {
+    const shot = path.join(screenshotDirectory('chat-search-line-break'), 'busca.png');
+    await page.locator('#chat').screenshot({path: shot});
+    console.log('captura:', shot);
+  }
+  assert.match(acrossBreak, /^ornitorrinco\.\s*O próximo$/, 'o destaque mostra a frase em ambas as linhas');
   await page.locator('#chat-find-input').fill('mariposa');
   await page.keyboard.press('Enter');
   await pollUntil(() => page.locator('#chat-find .chat-find-count').textContent(), (text) => text === '1 de 1', {what: 'a fala ao vivo do aluno'});
