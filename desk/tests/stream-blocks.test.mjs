@@ -142,6 +142,14 @@ test('código inline exige sequências completas de crases do mesmo tamanho', ()
   }
 });
 
+test('crase sem par não fecha código inline no parágrafo seguinte', () => {
+  for (const gap of ['\n\n', '\r\n \t\r\n']) {
+    const text = 'Compare as crases \\` e ` antes de calcular $x$.' + gap + 'Exemplo: `print($y$)`; depois calcule $z$.';
+    assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), ['$x$', '$z$']);
+  }
+  assert.deepEqual(mathSpans('Exemplo: `print(\n$y$)`'), [], 'código inline ainda atravessa uma quebra de linha');
+});
+
 test('uma fórmula rejeitada por cruzar código não rouba o próximo delimitador', () => {
   const text = '$$a `literal` b$$ then $$c$$';
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$$c$$'), end: text.length}]);
