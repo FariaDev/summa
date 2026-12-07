@@ -47,6 +47,7 @@ const {trackDelivery, cancel: cancelAdapter, cancelledAcceptance: settleCancelle
 const {createTurnGuard} = require('./opencode-turn-guard.cjs');
 const {readOpenCodeVersion, oldOpenCode} = require('./opencode-version.cjs');
 const {installPrototypeMethods} = require('../prototype-mixins.cjs'); const {OpenCodeRevert} = require('./opencode-revert.cjs');
+const {initializeControls, setControls, settleModelChoice, applyModel} = require('./opencode-adapter-controls.mts');
 const {ensureMesaMcp} = require('./opencode-mcp-recovery.cjs');
 const {message} = require('../i18n.mjs');
 /**
@@ -57,7 +58,8 @@ const {message} = require('../i18n.mjs');
  *   persistDelivery?: (patch: {id: string, status: string}) => unknown, log?: (area: string, line: string) => void,
  *   mcpConfig?: () => Record<string, unknown>|null, mcpTimeoutMs?: number, mcpPollMs?: number,
  *   mcpUnavailableNote?: () => string, compactTimeoutMs?: number,
- *   cancelAcquire?: (options?: {reason?: string, keepStarting?: boolean}) => void, readVersion?: (binary: string) => Promise<string>, deleteSessionOnStop?: boolean}} OpenCodeAdapterOptions
+ *   cancelAcquire?: (options?: {reason?: string, keepStarting?: boolean}) => void, readVersion?: (binary: string) => Promise<string>, deleteSessionOnStop?: boolean,
+ *   catalogWaitMs?: number, catalogPollMs?: number, catalogStableMs?: number}} OpenCodeAdapterOptions
  */
 
 class OpenCodeAdapter extends EventEmitter {
@@ -95,7 +97,11 @@ class OpenCodeAdapter extends EventEmitter {
     /** @type {import('./opencode-commands.cjs').SlashCommand[]|null} */
     this.commandCache = null;
     this.compactions = new CompactionTracker({timeoutMs: options.compactTimeoutMs, onAuto: (signal, payload) => { const notice = autoCompactionNotice(signal, payload); if (notice) this.emitEvent(notice.type, notice.payload); }});
-    this.controls = new OpenCodeControls({request: () => this.http().request, selection: options.selection});
+    this.controls = new OpenCodeControls({request: () => this.http().request, selection: options.selection,
+      catalogWaitMs: options.catalogWaitMs, catalogPollMs: options.catalogPollMs, catalogStableMs: options.catalogStableMs});
+    /* A escolha já foi aplicada ao servidor? Catálogo que chega depois do
+       bind deixa a sessão sem modelo até o próximo `initializeControls` (#528). */
+    this.modelApplied = false;
     this.reader = new OpenCodeEventReader({emit: (type, payload) => this.fromReader(type, /** @type {Record<string, unknown>} */ (payload || {})), sessionId: this.sessionId});
   }
 
@@ -140,6 +146,7 @@ class OpenCodeAdapter extends EventEmitter {
     this.lease = lease;
     this.client = createOpenCodeClient({baseUrl: lease.baseUrl, password: lease.password, fetch: this.options.fetch, log: this.log});
     this.commandCache = null;
+    this.modelApplied = false;
     try {
       await this.openSession(lease, generation);
     } catch (error) {
@@ -158,18 +165,12 @@ class OpenCodeAdapter extends EventEmitter {
        servidor entraria neste leitor. As instruções precisam do ses_. */
     const mcp = this.registerMcp();
     try {
-      await this.controls.load();
+      await this.controls.loadSettled({model: this.controls.selection.model});
       /* O MCP é da pasta e a sessão nasce com as ferramentas que ele já
          registrou: esperar aqui, ANTES do admit, evita o primeiro turno sem
          `mesa_*` quando o handshake passa do retorno do PUT. */
       await mcp;
-      if (!this.controls.selectionAvailable()) {
-        /* Sessão nova com padrão que sumiu do catálogo cai no "OpenCode
-           default" sem erro; conversa aberta avisa que a escolha salva não
-           existe mais. */
-        if (!this.options.resume) this.controls.selection = {model: null, effort: null};
-        else this.emitEvent('warning', {code: 'OPENCODE_MODEL_UNAVAILABLE', message: message('opencode.controls.savedUnavailable')});
-      }
+      await settleModelChoice(this);
       await this.admitSession(generation);
     } finally {
       await mcp;
@@ -183,7 +184,14 @@ class OpenCodeAdapter extends EventEmitter {
   async admitSession(generation) {
     this.turnGuard.throwIfStale(generation);
     const found = this.options.resume ? await this.http().request('GET', this.route('')) : null;
-    if (found?.ok) return this.applyModel();
+    if (found?.ok) {
+      /* Sessão já no servidor: a escolha é reaplicada (o catálogo pode ter
+         assentado depois do primeiro bind) e o resultado diz se o modelo
+         ficou de fato na sessão (#528). */
+      const applied = await applyModel(this);
+      this.modelApplied = applied || !this.controls.selection.model;
+      return;
+    }
     if (found) this.emitEvent('warning', {code: 'OPENCODE_SESSION_MISSING', message: message('opencode.session.missing')});
     const ref = this.controls.ref();
     const body = {...(this.sessionId ? {id: this.sessionId} : {}), title: this.options.sessionTitle || message('opencode.session.title'), location: {directory: this.options.directory},
@@ -191,8 +199,8 @@ class OpenCodeAdapter extends EventEmitter {
     const created = await this.http().request('POST', '/api/session', {body});
     this.turnGuard.throwIfStale(generation); // POST tardio não adota após stop/troca (#r5-C)
     const id = String(wireItem(created.payload).id || '');
-    if (created.ok && id && id === this.sessionId) return;
-    if (created.ok && !this.sessionId && WIRE_SESSION_RE.test(id)) return this.adoptSession(id);
+    if (created.ok && id && id === this.sessionId) { this.modelApplied = Boolean(ref) || !this.controls.selection.model; return; }
+    if (created.ok && !this.sessionId && WIRE_SESSION_RE.test(id)) { this.modelApplied = Boolean(ref) || !this.controls.selection.model; return this.adoptSession(id); }
     throw failure(created.ok ? 'err.opencode.otherSession' : 'err.opencode.sessionRefused', {status: created.status, received: JSON.stringify(id)}, {notSent: true});
   }
 
@@ -201,17 +209,6 @@ class OpenCodeAdapter extends EventEmitter {
     this.sessionId = id;
     this.reader.sessionId = id;
     try { await this.options.onSessionId?.(id); } catch (error) { this.log('opencode', `id da sessão não gravado no descritor: ${error?.message || error}`); }
-  }
-
-  async applyModel() {
-    const ref = this.controls.ref();
-    if (ref) await this.switchModel(ref);
-  }
-
-  /** @param {import('./opencode-catalog.cjs').ModelRef} ref */
-  async switchModel(ref) {
-    const response = await this.http().request('POST', this.route('/model'), {body: {model: ref}});
-    if (!response.ok) throw failure('err.opencode.modelRefused', {status: response.status, model: `${ref.providerID}/${ref.id}`}, {notSent: true, status: response.status});
   }
 
   /* Prompt do tutor: as instruções da Mesa e, quando o MCP `mesa` não entrou
@@ -445,26 +442,13 @@ class OpenCodeAdapter extends EventEmitter {
     return this.controls.snapshot();
   }
 
-  async initializeControls() {
-    /* Já ligado, com catálogo: não passa de novo pelo acquire (que relê a chave).
-       No meio do bind o catálogo pode existir antes do ses_: aí espera o bind. */
-    if (this.client && this.lease && !this.binding && this.controls.catalog.length) return this.controls.snapshot();
-    await this.connect();
-    await this.controls.load();
-    return this.controls.snapshot();
-  }
+  /** @returns {Promise<Record<string, any>>} */
+  async initializeControls() { return initializeControls(this); }
 
-  /** @param {unknown} selection @param {{persistSelection?: (patch: {model: string|null, effort: string|null}) => void}} [options] */
-  async setControls(selection, {persistSelection} = {}) {
-    if (this.busy) throw failure('opencode.svc.waitTurn', {}, {notSent: true});
-    await this.connect();
-    await this.controls.load();
-    const compiled = this.controls.compile(selection);
-    if (compiled.ref) await this.switchModel(compiled.ref);
-    this.controls.selection = {model: compiled.model, effort: compiled.effort};
-    persistSelection?.({model: compiled.model, effort: compiled.effort});
-    return this.controls.snapshot();
-  }
+  /** @param {unknown} selection @param {Record<string, any>} [options] @returns {Promise<Record<string, any>>} */
+  async setControls(selection, options) { return setControls(this, selection, options); }
+
+
   cacheHistory(messages) { this._priorMessages = Array.isArray(messages) ? messages.slice() : []; }
 
   stop(reason) {

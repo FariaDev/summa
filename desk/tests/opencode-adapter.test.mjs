@@ -532,6 +532,34 @@ test('sessão nova com modelo lembrado fora do catálogo cai no padrão do OpenC
   assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'sessão nova não avisa: só cai no padrão');
 });
 
+/* #528: o servidor recém-subido responde `/api/model` vazio e depois parcial;
+   uma leitura cedo demais descartava o modelo salvo que estava no catálogo. */
+test('reabrir com catálogo vazio/parcial mantém o modelo salvo e o turno o usa (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, emptyCatalogReads: 1, partialCatalogReads: 1, catalogHiddenModels: ['opencode/big-pickle']});
+  t.after(() => serve.close());
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/big-pickle', effort: null}, catalogWaitMs: 1000, catalogPollMs: 1, catalogStableMs: 5});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'o modelo existia no catálogo final: sem aviso');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null});
+  const created = serve.requests.find((item) => item.method === 'POST' && item.url === '/api/session');
+  assert.deepEqual(created.body.model, {id: 'big-pickle', providerID: 'opencode'}, 'a sessão recriada nasce com o modelo salvo');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'}, 'o turno seguinte usa o mesmo modelo');
+});
+
+test('modelo salvo que sumiu de um catálogo assentado avisa e a sessão usa o padrão (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  t.after(() => serve.close());
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: 'max'}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  const warning = events.find((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE');
+  assert.ok(warning, 'a conversa aberta avisa que a escolha sumiu');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'a tela mostra o padrão que a sessão usa');
+  assert.deepEqual(adapter.snapshot().model, {provider: 'opencode', id: 'deepseek-v4.1-flash-free', name: 'DeepSeek V4.1 Flash Free'});
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}, 'o turno seguinte usa o padrão mostrado');
+});
+
 test('reabrir conversa cuja sessão sumiu avisa e recria com o mesmo id', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   t.after(() => serve.close());

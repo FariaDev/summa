@@ -708,12 +708,12 @@ window.desk.onEvent(e=>{
     concisos, deduplicados por aviso. É só visibilidade — nada aqui mexe em
     busy, conexão, fila nem reenvia; o console genérico (inclusive Pi) continua
     igual para o que não for reconhecido.
-    As ferramentas da Summa fora da conversa (#55) são a exceção visível: o
-    `OPENCODE_MCP_FAILED` vira toast com o texto do próprio evento (o mesmo do
-    aviso ao tutor), uma vez por conexão — o adaptador só o emite no bind. */
+    As ferramentas da Summa fora da conversa (#55) e a escolha salva que saiu
+    do catálogo (#528) são as exceções visíveis: viram toast com o texto do
+    próprio evento, uma vez por conexão — o adaptador só os emite no bind. */
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
-  if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
+  if(e.code==='OPENCODE_MCP_FAILED'||e.code==='OPENCODE_MODEL_UNAVAILABLE')toast(e.message);
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{
    const limit=claudeLimitNotice(e);

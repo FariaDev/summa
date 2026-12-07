@@ -59,7 +59,15 @@ class OpenCodeEventReader {
     const session = isPlainObject(data.session) ? data.session : {};
     const sessionID = data.sessionID || data.sessionId || session.id || '';
     if (sessionID && this.sessionId && sessionID !== this.sessionId) return;
-    if (type === 'session.step.started') { this.currentMessageID = String(data.assistantMessageID || this.currentMessageID || ''); return; }
+    /* O 2.4.5 manda o modelo em `session.step.started`; usar daqui garante o
+       rodapé mesmo quando o `message.updated` não chega antes do fim do passo
+       (#528). O `message.updated` continua valendo como fonte quando existe. */
+    if (type === 'session.step.started') {
+      const messageID = String(data.assistantMessageID || this.currentMessageID || '');
+      this.currentMessageID = messageID;
+      this.rememberModel(messageID, data.model);
+      return;
+    }
     if (type === 'session.text.delta') return this.textDelta(data, 'text');
     if (type === 'session.reasoning.delta') return this.textDelta(data, 'thinking');
     if (type === 'session.text.ended') return this.textEnded(data, 'text');
@@ -257,16 +265,19 @@ class OpenCodeEventReader {
     if (status === 'completed' || status === 'error') return this.toolFinished({id, content: state.output ?? part.output ?? '', assistantMessageID: messageID}, status === 'error');
   }
 
+  rememberModel(messageID, raw) {
+    const model = modelFields(raw);
+    if (!messageID || !model) return;
+    if (this.models.size >= 64) this.models.delete(this.models.keys().next().value);
+    this.models.set(messageID, model);
+  }
+
   message(info) {
     if (!isPlainObject(info)) return;
     const messageID = String(info.id || '');
     const role = info.role || (info.type === 'assistant' ? 'assistant' : info.type === 'user' ? 'user' : '');
     if (!messageID || (role !== 'user' && role !== 'assistant')) return;
-    const model = role === 'assistant' ? modelFields(info.model) : null;
-    if (model) {
-      if (this.models.size >= 64) this.models.delete(this.models.keys().next().value);
-      this.models.set(messageID, model);
-    }
+    if (role === 'assistant') this.rememberModel(messageID, info.model);
     const entry = this.parts.get(messageID);
     if (entry) entry.role = role;
   }

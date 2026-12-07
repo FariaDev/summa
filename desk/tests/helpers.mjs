@@ -214,17 +214,17 @@ export function seedSession(runtime,records){
  * @param {string} runtime pasta de dados do teste
  * @param {Array<{role: string, content: Array<object>, timestamp?: number}>} [messages]
  * @param {{engine?: 'opencode'|'claude', courseId?: string, model?: string, effort?: string,
- *   started?: number, preview?: string}} [options]
+ *   started?: number, preview?: string, nativeEstablished?: boolean}} [options]
  * @returns {string} ex.: `/r/conversations/opencode-….json`
  * @example const session=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'oi'}]}],{courseId:'Calc'});
  */
-export function seedNativeSession(runtime,messages=[],{engine='opencode',courseId='',model,effort,started,preview}={}){
+export function seedNativeSession(runtime,messages=[],{engine='opencode',courseId='',model,effort,started,preview,nativeEstablished=false}={}){
  const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
  const file=conversations.createClaudeConversation({runtime,courseId,engine,...(model?{model}:{}),...(effort?{effort}:{})});
  /* Aceita também o formato do JSONL Pi (`{type:'message',message}`), para a
     migração de um teste trocar só o nome do helper. */
  const list=messages.map(item=>item&&item.message?item.message:item).filter(Boolean);
- const patch={...(list.length?{messages:list}:{}),...(Number.isFinite(started)?{started}:{}),...(typeof preview==='string'?{preview}:{})};
+ const patch={...(list.length?{messages:list}:{}),...(Number.isFinite(started)?{started}:{}),...(typeof preview==='string'?{preview}:{}),...(nativeEstablished?{nativeEstablished:true}:{})};
  if(Object.keys(patch).length)conversations.updateClaudeConversation(file,patch,{runtime});
  return file;
 }

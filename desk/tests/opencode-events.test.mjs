@@ -94,6 +94,26 @@ test('message.updated com modelo chega no message_end; sem o dado, nada é inven
   assert.equal('model' in without, false);
 });
 
+test('session.step.started com modelo garante o rodapé mesmo sem message.updated (#528)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.step.started', {sessionID: SESSION, assistantMessageID: 'msg_a', model: {id: 'deepseek-v4.1-flash-free', providerID: 'opencode', variant: 'default'}});
+  reader.handle('session.text.delta', {sessionID: SESSION, assistantMessageID: 'msg_a', delta: 'resposta'});
+  reader.handle('session.step.ended', {sessionID: SESSION, assistantMessageID: 'msg_a'});
+  const ended = events.find(([type]) => type === 'message_end')[1].message;
+  assert.equal(ended.model, 'opencode/deepseek-v4.1-flash-free');
+  assert.equal(ended.modelName, 'deepseek-v4.1-flash-free');
+});
+
+test('session.step.started leva o modelo para o message_end quando o message.updated não chega (#528)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.step.started', {sessionID: SESSION, assistantMessageID: 'msg_a', model: {providerID: 'opencode', id: 'deepseek-v4.1-flash-free', variant: 'default'}});
+  reader.handle('session.text.delta', {sessionID: SESSION, assistantMessageID: 'msg_a', delta: 'resposta'});
+  reader.handle('session.step.ended', {sessionID: SESSION, assistantMessageID: 'msg_a'});
+  const ended = events.find(([type]) => type === 'message_end')[1].message;
+  assert.equal(ended.model, 'opencode/deepseek-v4.1-flash-free');
+  assert.equal(ended.modelName, 'deepseek-v4.1-flash-free');
+});
+
 test('texto → ferramenta → texto fecha cada passo antes do próximo (a primeira frase não volta, #112)', () => {
   const {reader, events} = createReader();
   /* Sequência do 2.2.4 real (sonda sintética): cada passo do modelo tem o seu
