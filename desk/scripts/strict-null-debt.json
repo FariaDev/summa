@@ -121,7 +121,6 @@
  "src/markdown.mjs": 6,
  "src/pdf/marked-pages.mjs": 1,
  "src/material-picker-ui.mjs": 4,
- "src/material-picker.mjs": 2,
  "src/materials/print-preload.cjs": 2,
  "src/materials/print.mjs": 10,
  "src/materials/structure.mjs": 5,
