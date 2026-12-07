@@ -29,7 +29,7 @@ const BLOCK_MATH_OPENER=String.raw`${DISPLAY_DOLLAR}|\\\[|\\\(`;
  * 5, D3): cerca (fechada ou ainda aberta no stream) e crase inline fechada.
  * Uma única noção de "fora de código" compartilhada por `mathSpans`,
  * `openMathRange` e o que mais detectar matemática. */
-const INLINE_CODE=/(?<!(?<!\\)\\(?:\\\\)*)(`+)(.+?)\1(?!`)/gs;
+const INLINE_CODE=/(?:(?<!`)(?<!(?<!\\)\\(?:\\\\)*)|(?<=(?<!\\)\\(?:\\\\)*`))(`+)(?!`)(.+?)(?<!`)\1(?!`)/gs;
 
 function fenceRangesOf(value){
   const ranges=[];

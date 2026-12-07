@@ -132,6 +132,16 @@ test('crase escapada não abre código inline', () => {
   assert.deepEqual(mathSpans('`echo $x$\\`'), [], 'dentro do código, a barra não escapa a crase de fechamento');
 });
 
+test('código inline exige sequências completas de crases do mesmo tamanho', () => {
+  for (const [text, expected] of [
+    ['Use \\``` como delimitador e calcule $x$ com `Python`.', ['$x$']],
+    ['Use \\`` $x$ `` e calcule $y$.', ['$x$', '$y$']],
+    ['Use \\``` $x$ `` e calcule $y$.', ['$y$']],
+  ]) {
+    assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), expected, text);
+  }
+});
+
 test('uma fórmula rejeitada por cruzar código não rouba o próximo delimitador', () => {
   const text = '$$a `literal` b$$ then $$c$$';
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$$c$$'), end: text.length}]);
