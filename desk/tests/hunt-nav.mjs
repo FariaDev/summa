@@ -336,6 +336,10 @@ if(only('dois leitores')){
   await s.step('o favorito oculto fica fora da tela',async()=>{
    await openNav(1);
    await popOpen(1);
+   // O popover abre antes de o conteúdo chegar (aria-expanded vira true antes do
+   // `await` do sumário em `toggleNav`, desde o #485): espera a lista pintar
+   // antes de contar, senão o runner lento da CI lê 0 linhas.
+   await page.waitForFunction(()=>(document.querySelectorAll('.pdf-panel')[1]?.querySelectorAll('.nav-row').length||0)>=1,undefined,{timeout:10000});
    assert.equal(await rows(1).count(),1,'favorito de PDF fora da biblioteca não entra na lista da tela');
    assert.deepEqual((await names(1)).map(s=>s.trim()),['Limites']);
   });
