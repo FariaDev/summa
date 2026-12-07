@@ -123,6 +123,38 @@ test('cifrões em código inline não ocultam a fórmula adjacente', () => {
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$c$'), end: text.length}]);
 });
 
+test('crase escapada não abre código inline', () => {
+  for (let count = 0; count <= 4; count++) {
+    const text = '\\'.repeat(count) + '` $x^2$ e `echo $HOME` no terminal.';
+    const spans = mathSpans(text).map(({start, end}) => text.slice(start, end));
+    assert.deepEqual(spans, count % 2 ? ['$x^2$'] : [], JSON.stringify(text));
+  }
+  assert.deepEqual(mathSpans('`echo $x$\\`'), [], 'dentro do código, a barra não escapa a crase de fechamento');
+});
+
+test('código inline exige sequências completas de crases do mesmo tamanho', () => {
+  for (const [text, expected] of [
+    ['Use \\``` como delimitador e calcule $x$ com `Python`.', ['$x$']],
+    ['Use \\`` $x$ `` e calcule $y$.', ['$x$', '$y$']],
+    ['Use \\``` $x$ `` e calcule $y$.', ['$y$']],
+  ]) {
+    assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), expected, text);
+  }
+});
+
+test('crase sem par não fecha código inline no parágrafo seguinte', () => {
+  for (const gap of ['\n\n', '\r\n \t\r\n']) {
+    const text = 'Compare as crases \\` e ` antes de calcular $x$.' + gap + 'Exemplo: `print($y$)`; depois calcule $z$.';
+    assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), ['$x$', '$z$']);
+  }
+  assert.deepEqual(mathSpans('Exemplo: `print(\n$y$)`'), [], 'código inline ainda atravessa uma quebra de linha');
+});
+
+test('uma cerca dentro de uma lista protege fórmulas mesmo com linha em branco', () => {
+  const text = '1. Exemplo:\n\n    ```text\n    $x$\n\n    $y$\n    ```\n\nCalcule $z$.';
+  assert.deepEqual(mathSpans(text).map(({start, end}) => text.slice(start, end)), ['$z$']);
+});
+
 test('uma fórmula rejeitada por cruzar código não rouba o próximo delimitador', () => {
   const text = '$$a `literal` b$$ then $$c$$';
   assert.deepEqual(mathSpans(text), [{start: text.indexOf('$$c$$'), end: text.length}]);
