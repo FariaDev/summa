@@ -1,6 +1,6 @@
 {
   "name": "summa",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "license": "GPL-3.0-only",
   "description": "Summa: dois PDFs, calculadora e tutor numa janela, ao lado do Xournal++",
   "main": "main.cjs",

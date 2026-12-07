@@ -119,4 +119,4 @@ npm run ui
 
 - **Lucas Faria** — author
 
-[GPL-3.0](LICENSE) license from the next release on; earlier releases stay under MIT. Third-party components and their licenses: [NOTICE.md](NOTICE.md).
+[GPL-3.0-only](LICENSE) as of version 1.5.0; earlier releases stay under MIT. Third-party components and their licenses: [NOTICE.md](NOTICE.md).
