@@ -116,7 +116,6 @@
  "src/guide.mjs": 2,
  "src/history/history-format-lazy.mjs": 14,
  "src/history/history-media.mjs": 1,
- "src/history/history-scroll-anchor.mjs": 17,
  "src/history/history-shown.mjs": 1,
  "src/icon-motion.mjs": 1,
  "src/keys.mjs": 32,

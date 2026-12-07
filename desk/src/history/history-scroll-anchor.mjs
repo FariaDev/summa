@@ -23,15 +23,21 @@ const SETTLE_FRAMES = 4;
 const EPSILON = 0.5;
 const OWN_SCROLL_MS = 500;
 
+/** @typedef {{scrollTop: number, scrollHeight: number, clientHeight: number, style: Record<string, any>, getBoundingClientRect: () => DOMRect}} HistoryScroller */
+
+/** @type {(() => HistoryScroller|null)|null} */
 let getScroller = null;
 let wanted = false;
 let active = false;
 let frame = 0;
+/** @type {HistoryScroller|null} */
 let trackedScroller = null;
+/** @type {Element|null} */
 let anchor = null;
 let lastTop = 0;
 let lastScroll = 0;
 let quietFrames = 0;
+/** @type {HistoryScroller|null} */
 let nativeAnchorOwner = null;
 let savedOverflowAnchor = '';
 const ownScrolls = [];
@@ -64,7 +70,7 @@ export function pinnedAtTop(scrollTop, previousScroll) {
 
 /**
  * Liga a âncora ao rolador da conversa (o `showHistory` chama no lote).
- * @param {(() => {scrollTop: number, scrollHeight: number, clientHeight: number, style: Record<string, any>, getBoundingClientRect: () => DOMRect})|null} getter
+ * @param {(() => HistoryScroller|null)|null} getter
  * @returns {void}
  * @example setHistoryAnchorScroller(messageScroller)
  */
@@ -103,12 +109,14 @@ function scrollerNow() {
   return el && typeof el.getBoundingClientRect === 'function' ? el : null;
 }
 
+/** @param {HistoryScroller} scroller @param {Element|null} [skip] */
 function pickAnchor(scroller, skip = null) {
   const root = typeof document !== 'undefined' ? document.querySelector('#messages') : null;
   if (!root || !root.children.length) return null;
   const viewTop = scroller.getBoundingClientRect().top;
   let low = 0;
   let high = root.children.length - 1;
+  /** @type {Element|null} */
   let found = null;
   let foundIndex = -1;
   /* A âncora é o primeiro filho que começa dentro da vista (o "sentinel" da
@@ -131,7 +139,7 @@ function pickAnchor(scroller, skip = null) {
   /* Formatar a própria âncora não move o topo dela: o crescimento acontece
      dentro e o que está abaixo anda sem a medida ver (#149). Nesse caso a
      referência é o irmão seguinte. */
-  if (found === skip && foundIndex + 1 < root.children.length) {
+  if (found && found === skip && foundIndex + 1 < root.children.length) {
     found = root.children[foundIndex + 1];
     foundTop = found.getBoundingClientRect().top;
   }
@@ -335,7 +343,7 @@ export function stopHistoryAnchor() {
  * antes e depois; o que a mudança moveu acima da vista volta ao `scrollTop`.
  * A âncora escolhida continua valendo nos quadros seguintes, quando o
  * `content-visibility` aplica a altura real.
- * @param {Record<string, any>} scroller o rolador da conversa
+ * @param {HistoryScroller} scroller o rolador da conversa
  * @param {() => void} run a pintura que muda a altura
  * @param {Element|null} [skip] o filho que está sendo formatado; se ele for a âncora, usa o irmão seguinte (#149)
  * @returns {void}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {aroundHistoryLayout, pinnedAtTop, setHistoryAnchorWanted, stopHistoryAnchor} from '../src/history/history-scroll-anchor.mjs';
+import {aroundHistoryLayout, isHistoryAnchorActive, noteHistoryOwnScroll, pinnedAtTop, setHistoryAnchorScroller, setHistoryAnchorWanted, stopHistoryAnchor} from '../src/history/history-scroll-anchor.mjs';
 
 /* #293: no topo do histórico, formatar a primeira bolha fazia a âncora ser a
    bolha seguinte (#149) e o crescimento da primeira virava rolagem: quem subia
@@ -47,6 +47,28 @@ test('no meio do histórico, a âncora continua segurando o que o aluno lê (#14
   const {scroller, bolhas, raiz} = historicoFalso([120, 452, 84, 300, 300], 200);
   comDocumento(raiz, () => aroundHistoryLayout(scroller, () => { bolhas[0].altura = 128; }, bolhas[0]));
   assert.equal(scroller.scrollTop, 208, 'a bolha acima cresceu 8px e a vista desce junto');
+});
+
+test('retarget mantém a leitura dentro da última bolha quando todas começam acima da vista', () => {
+  const {scroller, bolhas, raiz} = historicoFalso([120, 300, 1200], 40);
+  comDocumento(raiz, () => {
+    let nextFrame;
+    globalThis.requestAnimationFrame = callback => { nextFrame = callback; return 1; };
+    setHistoryAnchorScroller(() => scroller);
+    try {
+      aroundHistoryLayout(scroller, () => {}, bolhas[0]);
+      scroller.scrollTop = 500;
+      noteHistoryOwnScroll(scroller.scrollTop);
+      nextFrame();
+      bolhas[1].altura += 40;
+      nextFrame();
+      assert.equal(scroller.scrollTop, 540, 'o crescimento adiado acima da última bolha não desloca o texto');
+      for (let i = 0; i < 5 && isHistoryAnchorActive(); i++) nextFrame();
+      assert.equal(isHistoryAnchorActive(), false, 'o acompanhamento para quando o layout assenta');
+    } finally {
+      setHistoryAnchorScroller(null);
+    }
+  });
 });
 
 test('pinnedAtTop só vale com a rolagem parada no topo', () => {
