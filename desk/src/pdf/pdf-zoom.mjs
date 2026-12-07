@@ -7,6 +7,8 @@
 
 export const ZOOM_STEP=.2;
 
+/** @typedef {{el?: HTMLElement, doc: unknown, minimized?: boolean, nudgeZoom: (delta: number) => void}} ZoomReader */
+/** @type {ZoomReader|null} */
 let selected=null;
 
 /**
@@ -26,7 +28,7 @@ export function zoomIntent(event){
 
 /**
  * Guarda o leitor usado por último (clique ou rolagem). `null` limpa.
- * @param {{el?: Element}|null} panel leitor a lembrar
+ * @param {ZoomReader|null} panel leitor a lembrar
  * @returns {void}
  * @example rememberPdfReader(panel)
  */
@@ -35,13 +37,13 @@ export function rememberPdfReader(panel){
 }
 
 /**
- * O último leitor usado, se ele ainda estiver visível.
- * @returns {{el?: Element, nudgeZoom: Function}|null} leitor alvo ou null
+ * O último leitor usado, se ainda estiver visível e com um PDF aberto.
+ * @returns {ZoomReader|null} leitor alvo ou null
  * @example selectedPdfReader() // panel | null
  */
 export function selectedPdfReader(){
  const panel=selected;
- if(!panel||panel.minimized)return null; /* Recolhido: o zoom mudaria sem a pessoa ver. */
+ if(!panel?.doc||panel.minimized)return null; /* Recolhido: o zoom mudaria sem a pessoa ver. */
  const el=panel.el;
  if(!el||el.isConnected===false||el.hidden)return null;
  const rect=el.getBoundingClientRect?.();
@@ -53,7 +55,7 @@ export function selectedPdfReader(){
  * Aplica o passo de zoom no leitor selecionado. Consome o evento (preventDefault)
  * apenas quando há alvo; sem alvo devolve false para o caminho de antes seguir.
  * @param {{key?: string, metaKey?: boolean, ctrlKey?: boolean, altKey?: boolean, preventDefault?: Function}} event keydown
- * @param {Array<{el?: Element, nudgeZoom: Function}>} panels leitores vivos
+ * @param {ZoomReader[]} panels leitores vivos
  * @returns {boolean} true quando o atalho foi consumido pelo leitor
  * @example handlePdfZoomKey(event,S.panels) // true
  */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,tinyPdfPages,writeDeskJson,writeConfigJson,statusOnline,toggleForm,pageWindow} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,tinyPdfPages,writeDeskJson,writeConfigJson,statusOnline,toggleForm,pageWindow,reviewShot,screenshotDirectory} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
 /* Zoom por atalho no leitor selecionado (#111): ⌘/Ctrl + (=/+) e ⌘/Ctrl -
@@ -17,10 +17,11 @@ const seenKeys=page=>page.evaluate(()=>window.__zoomKeys||[]);
 await withArtifacts('leitor-zoom',async ctx=>{
  const runtime=ctx.runtime=newRuntime('leitor-zoom');
  const course=seedCourse(runtime,'Zoom');
+ const emptyCourse=seedCourse(runtime,'Vazia');
  const firstPdf=path.join(course,'Primeiro.pdf'),secondPdf=path.join(course,'Segundo.pdf');
  fs.writeFileSync(firstPdf,tinyPdfPages(3,'Primeiro'));
  fs.writeFileSync(secondPdf,tinyPdfPages(3,'Segundo'));
- writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Zoom',name:'Zoom',path:course}],desk:{panels:[{label:'Primeiro',prefer:['Primeiro']},{label:'Segundo',prefer:['Segundo']}],pinnedExtensions:false}});
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Zoom',name:'Zoom',path:course},{id:'Vazia',name:'Vazia',path:emptyCourse}],desk:{panels:[{label:'Primeiro',prefer:['Primeiro']},{label:'Segundo',prefer:['Segundo']}],pinnedExtensions:false}});
  writeDeskJson(runtime,{courseId:'Zoom',pdfs:[{path:firstPdf,page:1,zoom:1},{path:secondPdf,page:1,zoom:1}],layoutVersion:1});
 
  const app=ctx.app=await launchDesk({runtime});
@@ -84,5 +85,26 @@ await withArtifacts('leitor-zoom',async ctx=>{
  assert.deepEqual(await labels(page),before,'com o leitor selecionado escondido, nenhum PDF muda');
  assert.equal(await windowZoom(),1,'com o leitor selecionado escondido, a janela não muda');
  assert.deepEqual((await seenKeys(page)).map(key=>key.prevented),[false],'leitor escondido: o atalho volta ao comportamento de antes');
+
+ const courseMenu=page.locator('#course-menu .nav-trigger');
+ if(await courseMenu.isVisible()){
+  await courseMenu.click();
+  await page.locator('#course-pop button[data-id="Vazia"]').click();
+ }else{
+  await page.locator('#course-tabs button[data-id="Vazia"]').click();
+ }
+ const empty=page.locator('.pdf-panel').first();
+ await page.waitForFunction(()=>{
+  const select=document.querySelector('.pdf-panel .pdf-select');
+  return select&&select.value==='';
+ });
+ await empty.locator('.more').click();
+ await empty.locator('.pdf-more-pop').waitFor({state:'visible'});
+ await clearKeys(page);
+ await page.keyboard.press('ControlOrMeta+Equal');
+ await page.waitForFunction(()=>window.__zoomKeys.length===1);
+ await reviewShot(page,screenshotDirectory('leitor-zoom-vazio'),'atalho-sem-pdf.png');
+ assert.equal(await empty.locator('.zoom-label').textContent(),'100%','o atalho não altera o zoom de um leitor sem PDF');
+ assert.deepEqual((await seenKeys(page)).map(key=>key.prevented),[false],'sem PDF, o leitor não consome o atalho');
 });
 console.log('PASS: ⌘/Ctrl + e − mudam só o zoom do leitor selecionado; a janela e o outro leitor ficam');
