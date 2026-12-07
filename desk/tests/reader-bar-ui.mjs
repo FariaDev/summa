@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,showSidechat,closeSidechat,resizeWindow} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,showSidechat,closeSidechat,resizeWindow,reviewShot} from './helpers.mjs';
 import {BAR,near,settle} from './layout-measure.mjs';
 
 /* Barra única do leitor (ticket #11 da spec de redesenho): cada leitor tem UMA
@@ -191,6 +191,37 @@ await withArtifacts('leitor-dois',async ctx=>{
  await first.locator('.more').click();
  await page.locator('#prompt').click();
  assert.ok(await menu.isHidden(),'clicar fora fecha o menu');
+
+ await page.evaluate(async()=>{
+  const {S}=await import('./src/state.mjs');
+  const doc=S.panels[0].doc;
+  const getOutline=doc.getOutline.bind(doc);
+  doc.getOutline=async function delayedOutline(){
+   const entries=await getOutline();
+   return new Promise(resolve=>{window.finishReaderOutline=()=>resolve(entries);});
+  };
+ });
+ await first.locator('.more').click();
+ await menu.locator('button.nav').click();
+ const nav=first.locator('.pdf-nav-pop');
+ await nav.waitFor({state:'visible'});
+ await page.waitForFunction(()=>typeof window.finishReaderOutline==='function');
+ await page.keyboard.press('Escape');
+ assert.equal(await nav.isHidden(),true,'Escape fecha enquanto o PDF busca o sumário');
+ await page.evaluate(async()=>{
+  const old=document.querySelector('#pdf-grid .pdf-panel .pdf-nav-pop');
+  const refreshed=new Promise(resolve=>{
+   const observer=new MutationObserver(()=>{
+    if(!old.isConnected){observer.disconnect();resolve();}
+   });
+   observer.observe(old.parentElement,{childList:true});
+  });
+  window.finishReaderOutline();
+  await refreshed;
+ });
+ await reviewShot(page,SHOT_DIR,'sumario-apos-escape.png');
+ assert.equal(await nav.isHidden(),true,'a resposta atrasada do sumário não reabre o popover');
+ assert.equal(await menu.locator('button.nav').getAttribute('aria-expanded'),'false');
 
  /* O atalho ⌘⇧I continua valendo com o menu fechado (o botão vive dentro dele). */
  await first.locator('.pdf-viewport').click({position:{x:40,y:40}});
