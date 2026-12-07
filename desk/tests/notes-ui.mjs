@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {launchDesk,newRuntime,seedCourse,seedNativeSession,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
+import {launchDesk,newRuntime,reviewShot,screenshotDirectory,seedCourse,seedNativeSession,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
 const require=createRequire(import.meta.url);
 const cardStore=require('../card-store.cjs');
@@ -43,6 +43,13 @@ await withArtifacts('nota-sugerida',async ctx=>{
  assert.ok(await saveButton.evaluate(el=>el.tabIndex>=0),'Guardar entra na ordem do Tab');
  await saveButton.focus();
  assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('note-save')),true);
+ const notesPath=path.join(course,'Notas');
+ fs.writeFileSync(notesPath,'Arquivo no lugar da pasta de notas');
+ await page.keyboard.press('Enter');
+ await savedCard.locator('.note-error').waitFor({timeout:10000});
+ await reviewShot(savedCard,screenshotDirectory('nota-sugerida-tentar-de-novo'),'foco-depois-do-erro.png');
+ assert.equal(await saveButton.evaluate(el=>el===document.activeElement),true,'depois de falhar, Guardar continua focado para tentar de novo');
+ fs.unlinkSync(notesPath);
  await page.keyboard.press('Enter');
  await savedCard.locator('.note-status').waitFor({timeout:10000});
  const savedText=await savedCard.locator('.note-status').textContent();
