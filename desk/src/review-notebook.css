@@ -44,6 +44,32 @@
 .review-reference-warning{margin:0;font-size:var(--fs-sm);color:var(--warn-text)}
 .review-ref{background:none;border:0;padding:0;height:auto;font:inherit;font-size:var(--fs-sm);color:var(--accent-text);text-decoration:underline;cursor:pointer;box-shadow:none}
 .review-ref:disabled{color:var(--faint);text-decoration:none;cursor:default}
+
+/* Referência editável do diálogo (#582): uma linha só — rótulo, gatilho do
+   popover de material (o mesmo visual do seletor da Origem do Montar PDF,
+   #565), página e ×. Sem a frase "Referência: ..." repetida; o `#review-ref`
+   do núcleo fica escondido e serve de texto/asserção. Editar cartão de livro
+   não monta esta linha: a referência do exercício é fixa. */
+#review-form #review-ref{display:none}
+#review-form #review-ref.is-fixed{display:block;margin:0 0 var(--space-6)}
+.review-ref-line{position:relative;display:flex;align-items:center;gap:var(--space-3);margin:0 0 var(--space-6)}
+.review-ref-label{flex:none;font-size:var(--fs-sm);color:var(--muted)}
+.review-ref-trigger{
+ display:block;flex:1;min-width:0;max-width:320px;height:30px;line-height:28px;padding:0 30px 0 9px;
+ border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);
+ color:var(--fg);font:inherit;font-size:var(--fs-md);text-align:left;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;box-shadow:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%238d8d8d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-position:right 10px center;background-size:12px 12px;background-repeat:no-repeat;
+}
+.review-ref-trigger:hover{border-color:var(--muted)}
+.review-ref-trigger:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.review-ref-page{display:flex;flex-direction:row;align-items:center;gap:var(--space-1);flex:none;margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.review-ref-page[hidden]{display:none}
+.review-ref-page input{width:56px;height:30px;padding:0 var(--space-2);font-size:var(--fs-sm)}
+.review-ref-clear{flex:none;width:30px;height:30px;color:var(--faint)}
+.review-ref-clear[hidden]{display:none}
+#review-form .material-pop{position:absolute;top:calc(100% + var(--space-1));left:0;width:min(360px,calc(100vw - 80px));max-height:min(50vh,320px);z-index:20}
 .review-actions{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
 .review-actions button{height:30px;padding:0 12px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--fg)}
 .review-actions button:hover{background:var(--hover)}

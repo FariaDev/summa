@@ -119,13 +119,13 @@ await withArtifacts('chat-history-lazy-chrome', async (ctx) => {
     assistant.querySelector('.msg-review').click();
     return {outOfView, shell: user.hasAttribute('data-lazy-shell')};
   });
-  /* A revisão carrega sob demanda (#desempenho): espera o diálogo abrir e o
-     rascunho encher antes de ler o campo. */
-  await page.waitForFunction(() => document.querySelector('#review-dialog')?.open && !!document.querySelector('#review-attempt')?.value, undefined, {timeout: 15000});
-  const reviewAttempt = await page.evaluate(() => document.querySelector('#review-attempt')?.value.slice(0, 120) || '');
+  /* A revisão carrega sob demanda (#desempenho). A tentativa começa vazia
+     (#543): a pergunta do aluno não é tentativa. */
+  await page.waitForFunction(() => document.querySelector('#review-dialog')?.open, undefined, {timeout: 15000});
+  const reviewAttempt = await page.locator('#review-attempt').inputValue();
   /* A casca é achada pelo texto cru (`_raw`); formatar não desmonta nada. */
   assert.equal(reviewCheck.outOfView, true, 'a bolha do usuário está fora da vista no clique');
-  assert.match(reviewAttempt, /Pergunta 30/, 'a revisão parte do texto da mensagem mesmo fora da vista');
+  assert.equal(reviewAttempt, '', 'a pergunta do aluno não vira tentativa');
   await page.keyboard.press('Escape');
 
   /* Exportação traz tudo, formatado ou não. */

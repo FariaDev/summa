@@ -12,6 +12,7 @@ import {montarQuizSecao} from './secao-quiz-view.mjs';
 import {montarProvaCapitulo} from './prova-capitulo-view.mjs';
 import {montarInspetor} from './blocos-view.mjs';
 import {montarMarcas} from './marcas-view.mjs';
+import {registrarLivroAberto} from './aberto.mjs';
 
 /* Zoom do leitor (rodada 4, à la ChapterPal): 100% é a página ajustada; os passos vão até 300%. */
 const ZOOMS=[1,1.25,1.5,2,2.5,3],ZOOM_MIN=1,ZOOM_MAX=3;
@@ -133,6 +134,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   const textoDoPasso=(n,p)=>paginas.get(n)?.filter(b=>b.passo===p).map(b=>b.texto).filter(Boolean).join('\n')||'';
   const tutor=montarTutorLivro(layout,id,indice.titulo,signal);
   let pagina=leitura.pagina,passo=0,leuAte=leitura.leuAte,ativa=leitura.ativa,invertida=leitura.inverter,larga=leitura.largura,zoom=leitura.zoom||1,emTexto=leitura.texto===true;
+  registrarLivroAberto({id,titulo:indice.titulo,pagina});
   const quiz=montarQuizSecao({id,leitor:c.leitor,signal,atualizar:barra,
    avancar:()=>{quiz.fechar();c.vista.focus();revelar();},
    review:items=>{void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));}});
@@ -220,6 +222,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    c.largura.setAttribute('aria-pressed',String(larga));
    barra();marcas.sinalizar();
    tutor.local(localDoLivro(indice.secoes,pagina),pagina);
+   registrarLivroAberto({id,titulo:indice.titulo,pagina});
   }
   async function navegar(destino,guardar=true){
    if(inspetor||destino<1||destino>indice.paginas)return;

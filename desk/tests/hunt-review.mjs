@@ -152,11 +152,14 @@ if(only('caderno')){
    await page.locator('.message.assistant').first().hover();
    await page.locator('.message.assistant button.msg-review').first().click();
    await page.waitForSelector('#review-dialog[open]');
+   /* A tentativa começa vazia (#543) e o rascunho do tutor extrai a fala do
+      aluno que era uma tentativa de verdade. */
+   await page.waitForFunction(()=>document.querySelector('#review-attempt')?.value==='tentei dividir por x²',undefined,{timeout:15000});
    assert.equal((await page.locator('#review-dialog h2').textContent()).trim(),'Guardar para revisar');
    assert.equal(await page.locator('#review-question').inputValue(),'Lista 3 — Limites');
    assert.equal(await page.locator('#review-attempt').inputValue(),'tentei dividir por x²','a tentativa é a fala que o tutor estava respondendo, não a primeira do histórico');
    assert.equal(await page.locator('#review-difficulty').inputValue(),'pela direita');
-   assert.equal((await page.locator('#review-ref').textContent()).trim(),'Referência: Limites, p. 1');
+   assert.equal((await page.locator('#review-ref').textContent()).trim(),'Referência: sem referência','histórico sem _refs fica vazio, nunca o leitor de agora');
   });
 
   await s.step('salvar guarda no arquivo por matéria',async()=>{
@@ -171,11 +174,11 @@ if(only('caderno')){
     attempt:'tentei dividir por x²',
     difficulty:'pela direita',
     errorKind:'none',
-    ref:{name:'Limites',page:1,path:pdf}
+    ref:{name:'',page:1,path:''}
    });
   });
 
-  await s.step('a aba Caderno mostra o item, a contagem e a referência',async()=>{
+  await s.step('a aba Caderno mostra o item e a contagem; a referência fica vazia',async()=>{
    await openCaderno();
    await page.waitForSelector('#references.review');
    assert.equal(await page.locator('#review-view').isVisible(),true);
@@ -185,7 +188,7 @@ if(only('caderno')){
    assert.equal((await page.locator('.review-position').textContent()).trim(),'1 de 1');
    assert.equal((await page.locator('.review-trouble').textContent()).trim(),'pela direita');
    assert.equal((await page.locator('.review-attempt').textContent()).trim(),'tentei dividir por x²');
-   assert.equal((await page.locator('.review-ref').textContent()).trim(),'Limites, p. 1');
+   assert.equal(await page.locator('.review-ref').count(),0,'sem caminho não há citação para abrir');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#pdf-grid')).visibility),'hidden');
   });
 
@@ -195,7 +198,7 @@ if(only('caderno')){
    assert.match(text,/^Quero um exercício semelhante a este, com outros números:/);
    assert.match(text,/Lista 3 — Limites/);
    assert.match(text,/Onde eu travei: pela direita/);
-   assert.match(text,/Referência: Limites, p\. 1/);
+   assert.doesNotMatch(text,/Referência:/,'sem referência no histórico, o prompt não inventa uma');
    assert.equal(await page.evaluate(()=>document.activeElement?.id),'prompt');
   });
 

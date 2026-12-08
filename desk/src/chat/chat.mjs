@@ -349,11 +349,16 @@ export async function send(text,images,options={}){
   const pageImages=await notebookPageImages(notebooks,{find:tutorNotebookFind});
   const attachedImages=[...pageImages.map(item=>({dataUrl:item.dataUrl})),...pending.map(item=>typeof item==='string'?item:{dataUrl:item.dataUrl,capturedAt:item.capturedAt,exercise:item.exercise,app:item.app})];
   if((pending.length||pageImages.length)&&!S.supportsImages){turnState.promptArmed=false;setBusy(false);toast(uiMessage('send.needsImages'));return false;}
+  /* A referência do turno é a que vai junto, congelada agora: o "Guardar para
+     revisar" de uma resposta sobre um exercício do Livros não pode pegar o PDF
+     que estiver aberto quando o aluno clicar (#582). */
+  const turnRefs=options.refs||refs();
   userMessage=message('user',text,attachedImages.map(item=>typeof item==='string'?item:item.dataUrl),null,pdfs,[],0,'','',notebooks);
+  if(userMessage)/** @type {any} */ (userMessage)._refs=turnRefs.map(ref=>({path:ref.path,page:ref.page}));
   /* A fala do aluno termina aqui: entra na fonte da busca (#122). */
   addChatSearchEntry({text,el:userMessage});
   if(fromComposer&&composerText()===text)setComposerText('');
-  const result=await promptWithPassivity({text,refs:options.refs||refs(),images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,...(pieceAsk?{pieceAsk}:{}),attemptId},{text,image:attachedImages.length>0});
+  const result=await promptWithPassivity({text,refs:turnRefs,images:attachedImages,pdfs:pdfs.map(item=>({name:item.name,path:item.path,pages:item.pages})),notebooks,steer,mentions:mentionList,...(pieceAsk?{pieceAsk}:{}),attemptId},{text,image:attachedImages.length>0});
   if(result?.sent===false){knownNotSent=result.retryable===true;throw Error(result.error||uiMessage('send.refused'));}
   if(fromComposer){clearAttachments(pending,pdfs);releaseTutorNotebooks(notebooks);clearMentions(mentionList);if(pieceAsk)clearPieceAsk(pieceAsk);}
   /* `streaming` só libera o composer quando o Pi DISSE que não está no turno.

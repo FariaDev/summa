@@ -49,17 +49,21 @@ export function materialFoldersSnapshot() {
  * `onFoldersChanged` avisa que o estado aberto/fechado mudou (o `save()` do
  * renderer). No "Montar PDF" (#559), `container` ancora o popover no campo e
  * `texts` troca as frases do material pelas da Origem.
- * @param {{select: HTMLSelectElement | null, container?: Element | null, panelLabel?: () => string,
+ * @param {{select: HTMLSelectElement | null, trigger?: HTMLElement | null, container?: Element | null, panelLabel?: () => string,
  *   library: () => MaterialEntry[], onPick: (path: string) => void, onOpenFile?: () => void,
  *   onFoldersChanged?: () => void, texts?: () => Partial<PickerTexts>}} wiring
  * @returns {{refresh: () => void, open: () => void, close: (restoreFocus?: boolean) => void,
  *   closeOutside: (target: EventTarget | null) => void, isOpen: () => boolean} | null}
  * @example const picker = createMaterialPicker({select: panel.querySelector('.pdf-select'), panelLabel: () => panel.label, library: () => S.library, onPick, onOpenFile, onFoldersChanged: save});
  */
-export function createMaterialPicker({select: control, container, panelLabel, library, onPick, onOpenFile, onFoldersChanged, texts}) {
+export function createMaterialPicker({select: control, trigger, container, panelLabel, library, onPick, onOpenFile, onFoldersChanged, texts}) {
   const host = container || control?.closest('.pdf-panel');
   if (!control || !host) return null;
   const select = control;
+  /* O leitor abre o popover pelo próprio `<select>`; o Caderno abre por um
+     botão ("Trocar"/"Escolher") e deixa o select só como valor e nome
+     acessível (#582). */
+  const opener = trigger instanceof HTMLElement ? trigger : select;
   const id = ++seq;
   const listId = `material-list-${id}`;
 
@@ -160,7 +164,10 @@ export function createMaterialPicker({select: control, container, panelLabel, li
     const noMatch = query.length > 0 && !rows.some((row) => row.kind === 'file');
     empty.hidden = !noMatch;
     empty.textContent = noMatch ? phrases.noMatch(query) : '';
-    const keep = resetActive ? materialActive(rows, currentPath()) : Math.min(state.active, state.rows.length - 1);
+    const current = currentPath();
+    /* Sem valor escolhido, nenhuma linha nasce ativa/marcada: o aluno abre a
+       lista sem seleção fantasma (#582). Com valor, a linha dele é a ativa. */
+    const keep = resetActive ? (current ? materialActive(rows, current) : -1) : Math.min(state.active, state.rows.length - 1);
     setActive(keep, {scroll: false});
   }
 
@@ -299,13 +306,13 @@ export function createMaterialPicker({select: control, container, panelLabel, li
     if (box.hidden) return;
     box.hidden = true;
     openPickers.delete(picker);
-    if (restoreFocus && document.activeElement && box.contains(document.activeElement)) select.focus();
+    if (restoreFocus && document.activeElement && box.contains(document.activeElement)) opener.focus();
   }
 
   /** @param {EventTarget | null} target */
   function closeOutside(target) {
     if (box.hidden) return;
-    if (target === select || (target instanceof Node && box.contains(target))) return;
+    if (target === opener || target === select || (target instanceof Node && box.contains(target))) return;
     close(false);
   }
 
@@ -392,9 +399,9 @@ export function createMaterialPicker({select: control, container, panelLabel, li
     event.preventDefault();
   });
   list.addEventListener('click', onListClick);
-  select.addEventListener('pointerdown', onSelectActivate);
-  select.addEventListener('mousedown', (event) => event.preventDefault());
-  select.addEventListener('keydown', onSelectActivate);
+  opener.addEventListener('pointerdown', onSelectActivate);
+  if (opener === select) select.addEventListener('mousedown', (event) => event.preventDefault());
+  opener.addEventListener('keydown', onSelectActivate);
 
   paint({resetActive: true});
   return picker;

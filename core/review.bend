@@ -106,6 +106,33 @@ def pageFloor(+page: Nat) -> Nat:
 def newRef(name: String, page: Nat, path: String) -> ReviewRef:
   ReviewRef{fitName(name), pageFloor(page), fitPath(path), ""}
 
+# ---------- qual referência vale para o cartão (#582) ----------
+
+# A ordem da referência do cartão (#582): o livro que a fala do aluno nomeia
+# vence a citação da resposta, que vence o que foi junto no turno. Sem nada, a
+# referência fica vazia e o aluno escolhe. O casamento de texto (o título
+# inteiro, com fronteira de palavra) fica no host; aqui a ordem é lei.
+def emptyRef() -> ReviewRef:
+  ReviewRef{"", 1n, "", ""}
+
+def firstRef(+refs: List<&2, ReviewRef>) -> ReviewRef:
+  match refs:
+    case Nil{}:
+      emptyRef()
+    case Con{h, t}:
+      h
+
+def cardRef(+book: Maybe<&2, ReviewRef>, +cited: Maybe<&2, ReviewRef>, +turn: List<&2, ReviewRef>) -> ReviewRef:
+  match book:
+    case Some{ref}:
+      ref
+    case None{}:
+      match cited:
+        case Some{ref}:
+          ref
+        case None{}:
+          firstRef(turn)
+
 def newItem(
   question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String, errorKind: K.ErrorKind
 ) -> ReviewItem:

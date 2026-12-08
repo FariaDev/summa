@@ -21,10 +21,11 @@ export function proposalDecision({returnValue, dirty} = {}) {
 /**
  * Abre o diálogo de revisão com o card do tutor. Com o diálogo já aberto (o
  * aluno no meio de outro card), responde `busy` e não troca nada. A referência
- * é a página aberta, nunca um caminho que o modelo tenha mandado.
+ * é a resolvida pela conversa (#582), nunca um caminho que o modelo tenha
+ * mandado.
  * @param {ProposalDialog|null} dialog
- * @param {{id?: string, question?: string, attempt?: string, difficulty?: string, errorKind?: string}} payload
- * @param {{fill: (options: Record<string, any>) => unknown, openRef: () => object, respond?: (answer: Record<string, any>) => Promise<unknown>, t: (key: string) => string}} deps
+ * @param {{id?: string, question?: string, attempt?: string, difficulty?: string, errorKind?: string, ref?: object}} payload
+ * @param {{fill: (options: Record<string, any>) => unknown, openRef?: () => object, respond?: (answer: Record<string, any>) => Promise<unknown>, t: (key: string) => string}} deps
  * @example showProposal(dialogOf(), {id: 'p1', question: 'Por que N = P cos θ?'}, {fill, openRef, respond, t})
  */
 export function showProposal(dialog, payload, {fill, openRef, respond, t}) {
@@ -37,7 +38,7 @@ export function showProposal(dialog, payload, {fill, openRef, respond, t}) {
      resposta ele espera o prazo e recusa as propostas seguintes como `busy`.
      O erro é relançado para não sumir. */
   try {
-    const ref = openRef()
+    const ref = payload?.ref || openRef?.() || {name: '', page: 1, path: ''}
     const item = {question: String(payload?.question || ''), attempt: String(payload?.attempt || ''), difficulty: String(payload?.difficulty || ''), errorKind: payload?.errorKind, ref}
     fill({mode: 'add', item, ref})
     Object.assign(dialog, {_mode: 'proposal', _proposalId: id, _proposalSilent: false, returnValue: ''})
