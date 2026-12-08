@@ -16,6 +16,7 @@ import {conferir} from './chat-conferir.mjs';
 import {roundLocked} from '../study/no-hints-round.mjs';
 import {markPassivityRedo,promptWithPassivity,startPassivity,settlePassivity} from './passivity-notice.mjs';
 export {conferir,roundLocked};
+export {doCompact};
 import {showDialog,cancelDialogRequest,installDialogListeners} from './chat-dialogs.mjs';
 import {createCardBoard} from './chat-cards.mjs';
 import {revealMessageBubble} from './reveal-message.mjs';
@@ -26,6 +27,7 @@ import * as timeline from '../timeline.mjs';
 import {markup,markupInline} from '../markdown.mjs';
 import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,toolResultFor} from './chat-turn.mjs';
 import {activitySlots,assistantAnchors,resetRetiredLedgers,turnState} from './chat-turn-state.mjs';
+import {doCompact,showCompactionFailure} from './chat-compact.mjs';
 import {applyActivityNotice,applyLimitNotice,clearNotices} from './chat-notices.mjs';
 import {clearLatestAnswer,markLatestAnswer,message,setMessageModel,setMessageTime,updateMessage} from './chat-message-view.mjs';
 import {freeLimitKey,freeLimitMessageKey,showFreeLimitNote} from '../study/free-limit-notice.mjs';
@@ -265,50 +267,6 @@ function trimHistoryImages(turns){
   if(parts.length)turns[i].assistantImages=assistantImages;
  }
  return turns;
-}
-/* #599: a compactação que falha deixa uma linha só, no histórico. O toast
-   cobria a linha e repetia a mesma frase; a linha da faixa não cabe inteira
-   (a saída ficava cortada), então o aviso vira o mesmo cartão de erro do
-   diário, que quebra o texto e fica. Vale para o automático e o `/compact`. */
-function showCompactionFailure(){
- activity('');
- const line=uiT('tutor.error.diary',{reason:uiMessage('opencode.compact.failed')});
- if(turnState.turnLog){
-  const error=worklog.addError(turnState.turnLog,line);
-  if(error){
-   const seg=openSegment();
-   timeline.addStep(seg,error.id);
-   renderSegment(seg,{live:!seg.closed});
-  }
-  return;
- }
- const log=worklog.createLog(0);
- const step=worklog.addError(log,line,Date.now());
- worklog.finishLog(log,{now:0,reason:'compaction'});
- const view=createWorkLogView();
- view.render({steps:[step],startedAt:log.startedAt,endedAt:log.endedAt,reason:'compaction',text:''},{live:false,hasAnswer:false});
- $('#messages').append(view.el);
- revealInChat(view.el);
-}
-export async function doCompact(text){
- if(!supportsCapability('compact')){toast(uiMessage('compact.notAvailable'));return;}
- if(S.busy){toast(uiMessage('compact.stopFirst'));return;}
- const instructions=text.replace(/^\/compact\b/i,'').trim();
- /* Tutor desligado: chama pelo mesmo caminho do envio, para a coluna escrever
-    o estado — o `/compact` não repete a falha num aviso (#27). */
- if(!S.connected){try{await connect();}catch(e){toastFailure(e);return;}}
- try{activity(uiMessage('compact.working'));const result=await window.desk.compact(instructions);
-  const before=Number(result?.tokensBefore)||0;
-  toast(before?uiMessage('compact.doneTokens',{tokens:before}):uiMessage('compact.done'));
-  activity('');refreshMeter();
- }catch(e){
-  activity('');
-  /* O IPC devolve o `Error` sem as propriedades; a frase do catálogo é a
-     identidade estável da falha de compactação do OpenCode (#599). */
-  const compactFailed=S.engine==='opencode'&&String(e?.message||'')===uiMessage('opencode.compact.failed');
-  if(e?.code==='OPENCODE_COMPACT_FAILED'||compactFailed){showCompactionFailure();return;}
-  toast(e.message);
- }
 }
 /* Comandos digitados no composer: não são mensagem — o envio os trata à parte
    (e a fila de "tutor desligado" nunca os guarda como fala). */
