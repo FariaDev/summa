@@ -18,7 +18,7 @@ async function lerPagina(doc,pagina,rasterizar) {
   const blocos=ordemDeLeitura(semTexto?[{tipo:'figura',caixa:[0,0,viewport.width,viewport.height],texto:'',exercicio:null}]
    :[...agruparParagrafos(linhas),...detectarFiguras(raster.imagem,mascaras)]);
   const titulos=blocos.filter(b=>b.tipo==='titulo').map(b=>({titulo:b.texto,pagina,corpo:linhas.find(l=>l.caixa[1]===b.caixa[1])?.corpo||13}));
-  return {blocos,titulos,semTexto,capa:raster.capa};
+  return {blocos,titulos,semTexto,capa:raster.capa,linhas:linhas.map(l=>l.texto)};
  }finally{page.cleanup();}
 }
 
@@ -47,8 +47,7 @@ function finalizar({paginas,marcadores,marcadoresRecusados,titulos,semTexto,tota
  * @example const {indice,capa}=await montarIndice(doc,{rasterizar,progresso});
  */
 export async function montarIndice(doc,{rasterizar,progresso=()=>{}}) {
- const total=doc.numPages,{marcadores,marcadoresRecusados}=await lerSumario(doc);
- const paginas=[],titulos=[],semTexto=[];
+ const total=doc.numPages,paginas=[],titulos=[],semTexto=[],linhasPorPagina=[];
  let capa;
  progresso(0,total);
  for(let pagina=1;pagina<=total;pagina++){
@@ -57,7 +56,9 @@ export async function montarIndice(doc,{rasterizar,progresso=()=>{}}) {
   if(lida.semTexto)semTexto.push(pagina);
   paginas.push(lida.blocos);
   titulos.push(...lida.titulos);
+  linhasPorPagina.push(lida.linhas);
   progresso(pagina,total);
  }
+ const {marcadores,marcadoresRecusados}=await lerSumario(doc,linhasPorPagina);
  return {indice:finalizar({paginas,marcadores,marcadoresRecusados,titulos,semTexto,total}),capa};
 }

@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroCabecalhoRepetido,
+import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroApostrofoTipografico,
+  gerarLivroCabecalhoRepetido, gerarLivroDeltaW, gerarLivroExercisesRepetido, gerarLivroFolioIgualCapitulo,
   gerarLivroMarcadoresCertos, gerarLivroMarcadoresDeslocados, gerarLivroMarcadoresEscaneado,
-  gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
+  gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarLivroSmallCapsEspacado, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 import {tipoLinha} from '../src/livros/indice-tipos.mjs';
@@ -163,6 +164,24 @@ test('outline correto continua aceito, mesmo com acento, caixa e espaços difere
       indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
       [['Capitulo 1', 1], ['Chapter 2', 2], ['Chapter   3', 3], ['chapter 4', 4]],
     );
+  } finally {
+    await destroy();
+  }
+});
+
+for (const [nome, gerar] of [
+  ['fólio igual ao número do capítulo não come o título no corpo', gerarLivroFolioIgualCapitulo],
+  ['Exercises repetido no corpo e no cabeçalho não some do corpo', gerarLivroExercisesRepetido],
+  ['small caps com espaço entre as letras casa com o título', gerarLivroSmallCapsEspacado],
+  ['apóstrofo tipográfico casa com o apóstrofo do outline', gerarLivroApostrofoTipografico],
+  ['símbolo matemático só na página não impede o título', gerarLivroDeltaW],
+]) test(nome, async () => {
+  const {doc, destroy} = await abrirPdf(gerar());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'marcadores');
+    assert.equal(indice.marcadoresRecusados, false);
+    assert.ok(indice.secoes.length > 0);
   } finally {
     await destroy();
   }

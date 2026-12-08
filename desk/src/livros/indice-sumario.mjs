@@ -1,5 +1,6 @@
 // @ts-check
 import core from '../generated/livros.core.js';
+import {extrairLinhas} from './indice-linhas.mjs';
 import {eSecaoDeArtigo} from './indice-tipos.mjs';
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
 export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
@@ -28,59 +29,57 @@ async function destino(doc,dest) {
  }catch{return null;}
 }
 
-/* A comparação do título com o texto da página é tolerante a acento, caixa e
-   espaços: o mesmo capítulo aparece como "Capítulo 1", "CAPITULO 1" ou com
-   espaços duplicados conforme o gerador do PDF. */
+/* A comparação é tolerante a acento, caixa, espaços, aspas tipográficas e ao
+   espaço que o pdf.js insere entre letras do small caps. Símbolos gregos e
+   matemáticos só saem do texto da página (o título do outline fica como veio). */
+const SIMBOLOS_PAGINA=/[\u0370-\u03FF\u2200-\u22FF\u27C0-\u27EF\u2980-\u29FF]/g;
 function normalizar(texto) {
- return String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+ return String(texto)
+  .replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+}
+
+function normalizarPagina(texto) {
+ return normalizar(String(texto).replace(SIMBOLOS_PAGINA,' '));
 }
 
 const escaparRegex=texto=>texto.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
 /* Limite de palavra letra/número/hífen: "Chapter 1" não casa dentro de
-   "Chapter 10" nem em "Chapter 1-A", mas casa em "Chapter 1." e "(Chapter 1)". */
+   "Chapter 10" nem em "Chapter 1-A", mas casa em "Chapter 1." e "(Chapter 1)".
+   O segundo teste tolera espaço entre caracteres do título (small caps). */
 function contemTitulo(texto,titulo) {
- return new RegExp('(?<![\\p{L}\\p{N}\\-])'+escaparRegex(titulo)+'(?![\\p{L}\\p{N}\\-])','u').test(texto);
+ const borda='(?<![\\p{L}\\p{N}\\-])',fim='(?![\\p{L}\\p{N}\\-])';
+ if(new RegExp(borda+escaparRegex(titulo)+fim,'u').test(texto))return true;
+ const frouxo=[...titulo].map(caractere=>escaparRegex(caractere)).join('\\s*');
+ return new RegExp(borda+frouxo+fim,'u').test(texto);
 }
 
-/* Linhas cruas da página: agrupa por altura para que cabeçalho, rodapé e fólio
-   entrem na contagem de linhas repetidas. */
-function linhasDaCamada(camada) {
- const grupos=[];
- for(const item of camada.items||[]){
-  const texto=String(item.str||'').trim();
-  if(!texto)continue;
-  const y=item.transform?.[5]??0;
-  const grupo=grupos.find(g=>Math.abs(g.y-y)<=1.5);
-  if(grupo)grupo.itens.push(item);
-  else grupos.push({y,itens:[item]});
- }
- return grupos.sort((a,b)=>b.y-a.y).map(({itens})=>normalizar(itens
-  .sort((a,b)=>(a.transform?.[4]??0)-(b.transform?.[4]??0))
-  .map(item=>item.str).join(' '))).filter(Boolean);
-}
-
-async function linhasDaPagina(doc,pagina) {
- try{
-  const page=await doc.getPage(pagina);
-  try{
-   if(typeof page.getTextContent!=='function')return [];
-   return linhasDaCamada(await page.getTextContent());
-  }finally{
-   if(typeof page.cleanup==='function')page.cleanup();
-  }
- }catch{return [];}
-}
-
-/* Texto de cada página sem as linhas que se repetem iguais em 3+ páginas
-   (cabeçalho e rodapé correntes). A leitura é única e serve à comparação. */
-async function leitorDeTexto(doc) {
+/* Fallback de `lerMarcadores`: usa as mesmas linhas do indexador, já sem a
+   margem (7%/94%) de `extrairLinhas`. O app passa as linhas de `lerPagina`. */
+async function lerLinhasDoLivro(doc) {
  const porPagina=[];
- for(let pagina=1;pagina<=doc.numPages;pagina++)porPagina.push(await linhasDaPagina(doc,pagina));
- const ocorrencias=new Map();
- for(const linhas of porPagina)for(const linha of new Set(linhas))ocorrencias.set(linha,(ocorrencias.get(linha)||0)+1);
- const repetidas=new Set([...ocorrencias].filter(([,n])=>n>=3).map(([linha])=>linha));
- return pagina=>(porPagina[pagina-1]||[]).filter(linha=>!repetidas.has(linha)).join(' ');
+ for(let pagina=1;pagina<=doc.numPages;pagina++){
+  try{
+   const page=await doc.getPage(pagina);
+   try{
+    const camada=await page.getTextContent();
+    try{
+     const {linhas}=extrairLinhas(camada,page.getViewport({scale:1}));
+     porPagina.push(linhas.map(linha=>linha.texto));
+    }catch{
+     porPagina.push((camada.items||[]).map(item=>String(item.str||'')).filter(Boolean));
+    }
+   }finally{
+    if(typeof page.cleanup==='function')page.cleanup();
+   }
+  }catch{porPagina.push([]);}
+ }
+ return porPagina;
+}
+
+function leitorDeTexto(linhasPorPagina) {
+ return pagina=>normalizarPagina((linhasPorPagina[pagina-1]||[]).join(' '));
 }
 
 async function percorrer(doc,itens,nivel) {
@@ -112,15 +111,16 @@ function deslocamentoDe(textoDe,titulo,pagina,total) {
  * deslocamento (-1, 0 ou +1). Página sem texto não conta; um marcador sem
  * casamento ou deslocamentos diferentes recusam o outline inteiro.
  * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
+ * @param {string[][]} [linhasPorPagina] linhas de `lerPagina` (o app já as tem)
  * @returns {Promise<{marcadores:Array<{titulo:string,pagina:number,nivel:number,y?:number}>,marcadoresRecusados:boolean}>}
  * @example const {marcadores,marcadoresRecusados}=await lerSumario(doc);
  */
-export async function lerSumario(doc) {
+export async function lerSumario(doc,linhasPorPagina) {
  const outline=await doc.getOutline();
  if(!(outline||[]).length)return {marcadores:[],marcadoresRecusados:false};
  const secoes=await percorrer(doc,outline,1);
  if(!secoes.length)return {marcadores:[],marcadoresRecusados:true};
- const textoDe=await leitorDeTexto(doc),grupos=[0,0,0];
+ const textoDe=leitorDeTexto(linhasPorPagina||await lerLinhasDoLivro(doc)),grupos=[0,0,0];
  let semCasamento=0;
  for(const secao of secoes){
   if(!textoDe(secao.pagina))continue;

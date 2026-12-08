@@ -19,7 +19,14 @@ import path from 'node:path';
 import {gerarLivroEscaneado} from './acervo-pdf.mjs';
 
 const escapar = (text) => String(text).replace(/[()\\]/g, '\\$&');
-const texto = (value, x, y, size = 10, font = 'F1') => `BT /${font} ${size} Tf ${x} ${y} Td (${escapar(value)}) Tj ET`;
+const WINANSI = {'\u2018': '\x91', '\u2019': '\x92', '\u201C': '\x93', '\u201D': '\x94'};
+const texto = (value, x, y, size = 10, font = 'F1') => {
+  const string = String(value).replace(/[\u2018\u2019\u201C\u201D]/g, (char) => WINANSI[char]);
+  const literal = [...string].some((char) => char.codePointAt(0) > 0xFF)
+    ? `<FEFF${string.split('').map((char) => char.charCodeAt(0).toString(16).padStart(4, '0')).join('')}>`
+    : `(${escapar(string)})`;
+  return `BT /${font} ${size} Tf ${x} ${y} Td ${literal} Tj ET`;
+};
 
 function paginasDoPdf({paginas, marcadores = []}) {
   const objetos = [];
@@ -29,8 +36,9 @@ function paginasDoPdf({paginas, marcadores = []}) {
   };
   const catalogo = add('');
   const pages = add('');
-  const regular = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  const bold = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  const regular = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const bold = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const symbol = add('<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>');
   const pageRefs = [];
   const contentRefs = [];
   for (const fluxo of paginas) {
@@ -40,7 +48,7 @@ function paginasDoPdf({paginas, marcadores = []}) {
     contentRefs.push(contentRef);
   }
   pageRefs.forEach((ref, index) => {
-    objetos[ref - 1] = `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${regular} 0 R /F2 ${bold} 0 R >> >> /Contents ${contentRefs[index]} 0 R >>`;
+    objetos[ref - 1] = `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${regular} 0 R /F2 ${bold} 0 R /F3 ${symbol} 0 R >> >> /Contents ${contentRefs[index]} 0 R >>`;
   });
   objetos[pages - 1] = `<< /Type /Pages /Count ${paginas.length} /Kids [${pageRefs.map((ref) => `${ref} 0 R`).join(' ')}] >>`;
   let outline = 0;
@@ -205,6 +213,86 @@ export function gerarLivroMarcadoresCertos() {
 }
 
 /**
+ * Fólio "1" repetido no rodapé de todas as páginas e o capítulo "1
+ * Introduction" no corpo da primeira. O filtro de margem não pode comer o "1"
+ * do título.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('folio.pdf', gerarLivroFolioIgualCapitulo());
+ */
+export function gerarLivroFolioIgualCapitulo() {
+  const pagina = (numero) => [
+    texto('1', 300, 30, 8),
+    texto('1', 54, 700, 22, 'F2'),
+    texto('Introduction', 80, 700, 22, 'F2'),
+    texto(`Conteudo do capitulo ${numero}.`, 54, 670, 11),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [pagina(1), pagina(2), pagina(3)],
+    marcadores: [{titulo: '1 Introduction', pagina: 1}],
+  });
+}
+
+/**
+ * "Exercises" no cabeçalho (margem) e no corpo de três páginas. O corpo não
+ * pode ser descartado por repetir a mesma linha do cabeçalho.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('exercises.pdf', gerarLivroExercisesRepetido());
+ */
+export function gerarLivroExercisesRepetido() {
+  const pagina = (numero) => [
+    texto('Exercises', 300, 775, 8),
+    texto('Exercises', 54, 700, 15),
+    texto(`Conteudo ${numero}.`, 54, 670, 11),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [pagina(1), pagina(2), pagina(3)],
+    marcadores: [{titulo: 'Exercises', pagina: 2}],
+  });
+}
+
+/**
+ * Small caps do pdf.js com espaço entre as letras: "1 i ntroduction".
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('small-caps.pdf', gerarLivroSmallCapsEspacado());
+ */
+export function gerarLivroSmallCapsEspacado() {
+  return paginasDoPdf({
+    paginas: [texto('1 i ntroduction', 54, 700, 22, 'F2')],
+    marcadores: [{titulo: '1 Introduction', pagina: 1}],
+  });
+}
+
+/**
+ * Apóstrofo tipográfico no texto da página: "aren ’ t".
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('apostrofo.pdf', gerarLivroApostrofoTipografico());
+ */
+export function gerarLivroApostrofoTipografico() {
+  return paginasDoPdf({
+    paginas: [texto("3 a ren \u2019 t e xisting s olutions g ood e nough ?", 54, 700, 22, 'F2')],
+    marcadores: [{titulo: "3 Aren't Existing Solutions Good Enough?", pagina: 1}],
+  });
+}
+
+/**
+ * Símbolo matemático entre as palavras do texto da página: "Matrix ∆ w
+ * Compare to w". O título não tem o delta.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('delta.pdf', gerarLivroDeltaW());
+ */
+export function gerarLivroDeltaW() {
+  const pagina = [
+    texto('7.3 How Does the Adaptation Matrix ', 54, 700, 14, 'F2'),
+    texto('D', 306, 700, 14, 'F3'),
+    texto(' w Compare to w?', 314, 700, 14, 'F2'),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [pagina],
+    marcadores: [{titulo: '7.3 How Does the Adaptation Matrix W Compare to W?', pagina: 1}],
+  });
+}
+
+/**
  * Livro escaneado (páginas só de imagem) com outline nos títulos. Sem texto
  * extraível não há como conferir o destino; o marcador não pode ser descartado
  * só por isso.
@@ -289,6 +377,31 @@ export const ACERVO_DIFICIL = [
     id: 'marcadores-certos',
     prova: 'outline correto é aceito, mesmo com acento, caixa e espaços diferentes',
     gerar: gerarLivroMarcadoresCertos,
+  },
+  {
+    id: 'folio-igual-capitulo',
+    prova: 'fólio repetido na margem não come o número do título no corpo',
+    gerar: gerarLivroFolioIgualCapitulo,
+  },
+  {
+    id: 'exercises-repetido',
+    prova: 'Exercises no corpo não some por repetir o mesmo texto no cabeçalho',
+    gerar: gerarLivroExercisesRepetido,
+  },
+  {
+    id: 'small-caps-espacado',
+    prova: 'small caps com espaço entre as letras casa com o título do outline',
+    gerar: gerarLivroSmallCapsEspacado,
+  },
+  {
+    id: 'apostrofo-tipografico',
+    prova: 'apóstrofo tipográfico da página casa com o apóstrofo reto do outline',
+    gerar: gerarLivroApostrofoTipografico,
+  },
+  {
+    id: 'delta-w',
+    prova: 'símbolo matemático só no texto da página não impede o título do outline',
+    gerar: gerarLivroDeltaW,
   },
   {
     id: 'marcadores-escaneado',
