@@ -318,6 +318,13 @@ function wire(){
   if($('#model-pop').contains(next)||next===$('#model-indicator'))return;
   closeTutorPops();
  });
+ /* A janela mudou de tamanho com o seletor aberto: o lugar (ancorado no
+    indicador) e a altura útil mudam junto; sem isto o popover ficava com a
+    altura do tamanho antigo e podia subir por cima do cabeçalho (#567). */
+ window.addEventListener('resize',()=>{
+  const pop=$('#model-pop');
+  if(pop&&!pop.hidden){anchorPop(pop,$('#model-indicator'));fitPop(pop);}
+ });
  /* O clique no "+" cria na hora, com o motor da sessão que está aberta; o
     menu "Nova sessão com…" fica no clique direito e na seta para baixo. */
  $('#new-session').addEventListener('click',()=>{

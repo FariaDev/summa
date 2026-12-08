@@ -14,11 +14,15 @@
 }
 .pi-settings{display:flex;flex-direction:column;min-height:0}
 .pi-settings[hidden]{display:none}
-.model-field{display:block;min-height:0}
+/* O campo da lista também encolhe quando o popover é limitado pela janela
+   (`fitPop` do `tutor-header.mjs`): em coluna, o seletor recebe a altura que
+   sobra e o grid deixa a lista rolar, em vez de transbordar por cima do
+   esforço e da caixa do padrão (#567). */
+.model-field{display:flex;flex-direction:column;min-height:0}
 .model-field[hidden]{display:none}
 .model-picker{
  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);
- background:transparent;
+ flex:1 1 auto;min-height:0;background:transparent;
 }
 
 /* ---------- trilho ---------- */
