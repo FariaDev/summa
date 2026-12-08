@@ -109,7 +109,7 @@ await withArtifacts('chat-model-persist', async (ctx) => {
     await app.close(); ctx.app = null;
   }
 
-  /* ---- o motor recusa no turno: padrão, aviso honesto e a pergunta de volta ao composer ---- */
+  /* ---- o motor recusa no turno: padrão e aviso honesto, sem reenvio automático ---- */
   const removed = newRuntime('model-removed');
   seedConversation(removed, REMOVED_SESSION, 'opencode/modelo-que-sumiu');
   const removedLog = path.join(removed, 'fake-opencode.jsonl');
@@ -127,13 +127,15 @@ await withArtifacts('chat-model-persist', async (ctx) => {
   await removedPage.waitForFunction(() => document.querySelector('#model-indicator .mi-text')?.textContent.trim() === 'DeepSeek V4.1 Flash Free', undefined, {timeout: 30000});
   assert.equal(await removedPage.locator('#messages .message.assistant').count(), removedBefore, 'nada é reenviado sozinho: sem resposta automática');
   assert.equal(await removedPage.locator('#messages .message.user').count(), 1, 'a pergunta aparece uma vez no histórico da tela');
-  assert.equal(await removedPage.evaluate(() => document.getElementById('composer-field').value), 'Explique o limite.', 'a pergunta volta ao composer para o aluno mandar de novo');
+  assert.doesNotMatch(await removedPage.locator('#messages').innerText(), /Model unavailable/, 'o diário não repete o erro técnico em inglês');
   const sent = prompts(removedLog);
   assert.equal(sent.length, 1, 'o serviço não refaz a pergunta sozinho');
   assert.match(sent[0], /^Explique o limite\./, 'a pergunta original foi preservada');
   assert.deepEqual(modelPosts(removedLog).at(-1), {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}, 'a sessão existente recebeu o padrão');
   assert.equal(fakeRequests(removedLog).some((entry) => entry.method === 'POST' && entry.url === '/api/session'), false, 'a recusa não recria a sessão');
-  assert.match(fs.readFileSync(path.join(removed, 'desk.log'), 'utf8'), SAVE_WARNING, 'o desk.log registra a troca com a frase do catálogo');
+  const removedDeskLog = fs.readFileSync(path.join(removed, 'desk.log'), 'utf8');
+  assert.match(removedDeskLog, SAVE_WARNING, 'o desk.log registra a troca com a frase do catálogo');
+  assert.match(removedDeskLog, /Model unavailable/, 'o detalhe técnico fica só no desk.log');
   assert.equal(await selectedAfterRefresh(removedPage, 'opencode', 'deepseek-v4.1-flash-free'), JSON.stringify(['opencode', 'deepseek-v4.1-flash-free']), 'o seletor marca o padrão em uso');
   await removedApp.close(); ctx.app = null;
 
@@ -152,7 +154,6 @@ await withArtifacts('chat-model-persist', async (ctx) => {
   await pollUntil(() => noDefaultPage.evaluate(async () => (await import('./src/state.mjs')).S.choice.model), (model) => model === '', {what: 'a escolha limpa', timeout: 10000});
   assert.doesNotMatch(await noDefaultPage.locator('#toast').textContent(), /usa o padrão do servidor/, 'sem padrão o aviso não promete o padrão');
   assert.doesNotMatch(await indicatorText(noDefaultPage), /modelo-que-sumiu|DeepSeek/, 'o indicador não mente sobre um modelo que não existe');
-  assert.equal(await noDefaultPage.evaluate(() => document.getElementById('composer-field').value), 'Pergunta sem padrão.', 'a pergunta volta ao composer mesmo sem padrão');
   const noDefaultSent = prompts(noDefaultLog);
   assert.equal(noDefaultSent.length, 1, 'sem padrão, nenhuma segunda tentativa');
   assert.match(noDefaultSent[0], /^Pergunta sem padrão\./, 'a pergunta original foi enviada');

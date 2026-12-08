@@ -6,25 +6,11 @@
    teto de 500 linhas. */
 
 import delivery from './opencode-delivery.cjs';
+import events from './opencode-events.cjs';
 import {message} from '../i18n.mjs';
 
 const {failure} = delivery;
-
-/**
- * O motor recusou o modelo no turno? O 2.4.5 aceita qualquer ref em
- * `POST /api/session/:id/model` e falha no turno com `provider.no-route`
- * (`Model unavailable: …`). A escrita não valida o modelo (#528).
- * @param {unknown} value
- * @returns {boolean}
- */
-function isModelRefusal(value) {
-  if (typeof value === 'string') return /provider[._ -]?no-route|model[._ -]?unavailable/i.test(value);
-  if (!value || typeof value !== 'object') return false;
-  const source = /** @type {Record<string, any>} */ (value);
-  if (source.modelRefusal === true) return true;
-  const body = source.response && typeof source.response === 'object' ? String(source.response.body || '') : '';
-  return isModelRefusal(`${source.type || source.code || ''} ${source.message || ''} ${body}`);
-}
+const {isModelRefusal} = events;
 
 /**
  * Aplica a escolha atual à sessão como está. O motor só recusa no turno; a
@@ -94,7 +80,8 @@ async function recoverSelection(adapter, saved, refusedTurn, epoch, deliveryEpoc
   const fallback = await adapter.controls.defaultSelection();
   if (!sameRefusal(adapter, saved, refusedTurn, epoch, deliveryEpoch)) return;
   let applied = false;
-  if (fallback?.model) {
+  /* O padrão igual ao recusado não é saída: o servidor já o negou (#528). */
+  if (fallback?.model && fallback.model !== saved) {
     adapter.controls.selection = adapter.controls.resolve({refused: true, fallback});
     applied = await applyFallback(adapter);
     if (!sameRefusal(adapter, fallback.model, refusedTurn, epoch, deliveryEpoch)) return;
@@ -109,7 +96,6 @@ async function recoverSelection(adapter, saved, refusedTurn, epoch, deliveryEpoc
     code: 'OPENCODE_MODEL_UNAVAILABLE',
     message: message(applied ? 'opencode.controls.savedUnavailableRetry' : 'opencode.controls.savedUnavailablePick', applied ? {model: saved} : {}),
     ...(applied ? {model: view.model, thinkingLevel: view.thinkingLevel} : {}),
-    turn: refusedTurn,
   });
 }
 

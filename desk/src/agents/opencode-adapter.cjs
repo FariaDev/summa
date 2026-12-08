@@ -279,7 +279,10 @@ class OpenCodeAdapter extends EventEmitter {
       return;
     }
     if (type === 'execution') {
-      if (payload.status === 'failed' && isModelRefusal(payload.error)) void recoverModelChoice(this);
+      if (payload.status === 'failed' && isModelRefusal(payload.error)) {
+        this.log('opencode', `erro do provedor: ${redactErrorDetail(JSON.stringify(payload.error))}`);
+        void recoverModelChoice(this);
+      }
       return this.turnGuard.settleExecution((end) => this.settleTurn(end), payload.status);
     }
     if (type === 'idle') return this.settleTurn({});

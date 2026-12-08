@@ -104,16 +104,6 @@ test('session.step.started com modelo garante o rodapé mesmo sem message.update
   assert.equal(ended.modelName, 'deepseek-v4.1-flash-free');
 });
 
-test('session.step.started leva o modelo para o message_end quando o message.updated não chega (#528)', () => {
-  const {reader, events} = createReader();
-  reader.handle('session.step.started', {sessionID: SESSION, assistantMessageID: 'msg_a', model: {providerID: 'opencode', id: 'deepseek-v4.1-flash-free', variant: 'default'}});
-  reader.handle('session.text.delta', {sessionID: SESSION, assistantMessageID: 'msg_a', delta: 'resposta'});
-  reader.handle('session.step.ended', {sessionID: SESSION, assistantMessageID: 'msg_a'});
-  const ended = events.find(([type]) => type === 'message_end')[1].message;
-  assert.equal(ended.model, 'opencode/deepseek-v4.1-flash-free');
-  assert.equal(ended.modelName, 'deepseek-v4.1-flash-free');
-});
-
 test('texto → ferramenta → texto fecha cada passo antes do próximo (a primeira frase não volta, #112)', () => {
   const {reader, events} = createReader();
   /* Sequência do 2.2.4 real (sonda sintética): cada passo do modelo tem o seu
@@ -312,17 +302,14 @@ test('permission.asked do 2.2.4 de edit mantém o recurso para o adaptador recus
   assert.deepEqual(ask.resources, ['/w/nota.md']);
 });
 
-test('execution.failed do 2.2.4 (modelo padrão sem rota) vira erro visível com a frase', () => {
+test('execution.failed de modelo indisponível não vira erro no diário; só a execução (#528)', () => {
   const {reader, events} = createReader();
   reader.handle('session.execution.failed', {
     sessionID: SESSION,
     error: {type: 'provider.no-route', message: 'Model unavailable: opencode/gpt-6.1-terra'},
   });
-  const error = events.find(([type]) => type === 'error')[1];
-  assert.equal(error.code, 'OPENCODE_TURN_FAILED');
-  assert.equal(parseMessage(error.message)?.key, 'opencode.event.providerFailed');
-  assert.equal(parseMessage(error.message)?.args.reason, 'Model unavailable: opencode/gpt-6.1-terra');
-  assert.deepEqual(types(events), ['error', 'execution']);
+  assert.deepEqual(types(events), ['execution']);
+  assert.equal(events[0][1].status, 'failed');
 });
 
 /* Formato real medido no 2.2.4 (2026-11-05, grátis sem credencial e travas da

@@ -216,7 +216,7 @@ class OpenCodeEventReader {
     this.flush();
     const failure = data.error ?? this.stepFailure;
     this.stepFailure = null;
-    if (status === 'failed') this.emit('error', {code: 'OPENCODE_TURN_FAILED', message: providerFailureMessage(failure), fatal: false, ...(isProviderAuthError(failure) ? {detail: errorText(failure).slice(0, 400)} : {})});
+    if (status === 'failed' && !isModelRefusal(failure)) this.emit('error', {code: 'OPENCODE_TURN_FAILED', message: providerFailureMessage(failure), fatal: false, ...(isProviderAuthError(failure) ? {detail: errorText(failure).slice(0, 400)} : {})});
     this.emit('execution', {status, error: failure, reason: data.reason});
   }
 
@@ -356,6 +356,18 @@ function providerFailureMessage(raw) {
   return reason ? message('opencode.event.providerFailed', {reason}) : message('opencode.event.turnFailed');
 }
 
+/* Recusa de modelo no turno (`provider.no-route`/`Model unavailable`): o
+   adaptador troca a escolha e avisa; o erro genérico não entra no diário como
+   segunda mensagem (#528). O detalhe técnico fica no desk.log do adaptador. */
+const MODEL_REFUSAL_RE = /provider[._ -]?no-route|model[._ -]?unavailable/i;
+function isModelRefusal(raw) {
+  if (typeof raw === 'string') return MODEL_REFUSAL_RE.test(raw);
+  if (!isPlainObject(raw)) return false;
+  const type = typeof raw.type === 'string' ? raw.type : typeof raw.code === 'string' ? raw.code : '';
+  const body = isPlainObject(raw.response) ? String(raw.response.body || '') : '';
+  return raw.modelRefusal === true || MODEL_REFUSAL_RE.test(`${type} ${errorMessageChain(raw)} ${body}`);
+}
+
 /* Recusa de credencial do provedor (401/Invalid credential) não é texto para
    a tela: a pessoa precisa da frase curta e do conserto, e o JSON fica no log. */
 function isProviderAuthError(raw) {
@@ -469,4 +481,4 @@ function toolResult(data) {
   return contentText(data.content) || contentText(data.output) || errorText(data.error) || errorText(data);
 }
 
-module.exports = {OpenCodeEventReader, providerFailureMessage};
+module.exports = {OpenCodeEventReader, providerFailureMessage, isModelRefusal};

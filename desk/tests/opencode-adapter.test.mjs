@@ -595,17 +595,17 @@ test('recusa no turno cai no padrão e avisa sem prometer resposta (#528)', asyn
   const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu'});
   t.after(() => serve.close());
   seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
-  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  const {adapter, events, logs} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
   t.after(() => adapter.stop());
   await adapter.connect();
   await adapter.send({id: 'u1', text: 'oi'});
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de recusa no turno');
-  assert.equal(warning.turn, 'u1', 'o aviso aponta para o turno recusado');
   assert.equal(warning.retry, undefined, 'não existe reenvio automático');
   assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'o aviso leva o padrão em uso');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
   assert.equal(adapter.modelApplied, true);
+  assert.ok(logs.some(({line}) => line.includes('Model unavailable')), 'o detalhe técnico fica no desk.log');
 });
 
 test('sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528)', async (t) => {
@@ -617,11 +617,27 @@ test('sem padrão a escolha some, o aviso continua e nada é marcado como aplica
   await adapter.connect();
   await adapter.send({id: 'u1', text: 'oi'});
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso sem padrão');
-  assert.equal(warning.turn, 'u1');
   assert.equal(warning.model, undefined, 'o aviso não inventa modelo');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha fica vazia');
   assert.equal(adapter.modelApplied, false, 'nada foi marcado como aplicado');
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'a sessão não recebeu um padrão inexistente');
+});
+
+test('padrão igual ao modelo recusado cai no aviso de escolher outro (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/deepseek-v4.1-flash-free'});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/deepseek-v4.1-flash-free', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'oi'});
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de escolher outro');
+  assert.equal(warning.model, undefined, 'o padrão igual ao recusado não é oferecido como saída');
+  assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailablePick');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha fica vazia');
+  assert.equal(adapter.modelApplied, false);
+  const posts = serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).map((item) => item.body.model);
+  assert.deepEqual(posts, [{id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}], 'não reescreve o mesmo modelo como se fosse padrão');
 });
 
 test('envio reusa o catálogo carregado e não espera /api/model lento (#528)', async (t) => {
@@ -720,6 +736,8 @@ test('aviso atrasado depois da escolha do aluno mantém a escolha dele (#528)', 
   await waitFor(serve.requests, (item) => item.method === 'GET' && item.url === '/api/model/default', 'pedido do padrão atrasado');
   let saved = null;
   await adapter.setControls({model: 'opencode/big-pickle', effort: null}, {persistSelection: (patch) => { saved = patch; }});
+  if (adapter.modelRecovery) await adapter.modelRecovery.catch(() => {});
+  await new Promise((resolve) => setTimeout(resolve, 350)); // espera fixa: deixa o /default de 300 ms terminar
   assert.deepEqual(saved, {model: 'opencode/big-pickle', effort: null}, 'a escolha do aluno foi persistida');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null}, 'o aviso atrasado não pisa na escolha do aluno');
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'}, 'a sessão recebeu a escolha do aluno');

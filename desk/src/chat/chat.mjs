@@ -278,15 +278,6 @@ export async function doCompact(text){
   activity('');refreshMeter();
  }catch(e){activity('');toast(e.message);}
 }
-/* O turno recusado não é reenviado sozinho (#528): se o composer esvaziou,
-   devolve a última pergunta para o aluno mandar de novo sem redigitar. */
-function restoreRefusedPrompt(){
- if(composerText())return;
- const last=[...document.querySelectorAll('#messages .message.user .body')].at(-1);
- const text=last?.textContent?.trim()||'';
- if(!text)return;
- setComposerText(text);save();
-}
 /* Comandos digitados no composer: não são mensagem — o envio os trata à parte
    (e a fila de "tutor desligado" nunca os guarda como fala). */
 const COMPACT_CMD=/^\/compact\b/i,CONFERIR_CMD=/^\/conferir\b/i;
@@ -725,7 +716,7 @@ window.desk.onEvent(e=>{
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
-  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){toast(e.message);applyModelFallback(e.model,e.thinkingLevel||'');restoreRefusedPrompt();}
+  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){toast(e.message);applyModelFallback(e.model,e.thinkingLevel||'');}
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{
    const limit=claudeLimitNotice(e);
