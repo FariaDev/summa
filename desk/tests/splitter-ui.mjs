@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,resizeWindow} from './helpers.mjs';
 await withArtifacts('splitter',async ctx=>{
  const runtime=ctx.runtime=newRuntime('splitter'),course=seedCourse(runtime,'Test');
  fs.writeFileSync(path.join(course,'Limites.pdf'),tinyPdf('Exercise'));
  fs.writeFileSync(path.join(course,'Formulario.pdf'),tinyPdf('Support'));
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Teste',path:course}],desk:{pinnedExtensions:false}});
  ctx.app=await launchDesk({runtime});const page=await ctx.app.firstWindow();await statusOnline(page);
+ /* #578: na janela padrão o segundo leitor recolhe e a divisória nem existe. */
+ await resizeWindow(ctx.app,page,1440,900,{content:true});
  await page.locator('#calc-toggle').click(); // a alça do divisor só existe com a calculadora aberta
  for(const [selector,prop] of [['#divider','--chat'],['.pdf-divider','--pdf-left'],['#calc-divider','--calc']]){
   const div=page.locator(selector);await div.waitFor();const box=await div.boundingBox();

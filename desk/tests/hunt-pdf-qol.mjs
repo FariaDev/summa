@@ -207,6 +207,9 @@ await withArtifacts('pdf-qol', async (ctx) => {
   const settle = () => pdfRenderIdle(page);
   const size = (value) => resizeWindow(app, page, value.width, value.height);
 
+  /* #578: na janela padrão o segundo leitor recolhe e não renderiza. */
+  await resizeWindow(app, page, 1440, 900);
+
   try {
     await waitPanels(page, 2, 8);
     await page.waitForFunction(() => document.querySelectorAll('.pdf-panel')[1]?.querySelectorAll('.pdf-document > .pdf-page').length === 4, undefined, {timeout: 30000});
@@ -292,6 +295,9 @@ await withArtifacts('pdf-qol', async (ctx) => {
     await waitPage(page, 0, 1);
 
     // ---------- ajuste pessoal por documento (PDF sem rótulos) ----------
+    /* #578: a 900px o leitor 1 está recolhido na faixa; o ajuste roda largo. */
+    await size(SIZE_LARGE);
+    await settle();
     await togglePrinted(page, 1);
     await page.waitForFunction(() => !document.querySelectorAll('.pdf-panel')[1].querySelector('.pdf-printed').hidden);
     check('offset: PDF sem rótulos começa no automático', (await field(page, 1, '.printed-status').textContent()).includes('Sem ajuste (impressa = física)'), await field(page, 1, '.printed-status').textContent());
@@ -402,6 +408,8 @@ await withArtifacts('pdf-qol-livre', async (ctx) => {
   const pageErrors = [], consoleErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  /* #578: na janela padrão o segundo leitor recolhe e não renderiza. */
+  await resizeWindow(app, page, 1440, 900);
 
   try {
     await page.waitForFunction(() => document.querySelectorAll('.pdf-panel').length === 2, undefined, {timeout: 30000});

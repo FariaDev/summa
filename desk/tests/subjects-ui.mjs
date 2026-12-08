@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {withArtifacts,launchDesk,newRuntime,closeModelPop,pickModel,modelRows,selectedModelKey,pickEffort,effortState} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,closeModelPop,pickModel,modelRows,selectedModelKey,pickEffort,effortState,resizeWindow} from './helpers.mjs';
 
 /* O #connect é recriado pelo estado do tutor (ligando → ligado): contar e só
    então clicar deixa o clique esperando um elemento que já sumiu. Espera o
@@ -21,6 +21,8 @@ await withArtifacts('subjects',async ctx=>{
  const runtime=ctx.runtime=newRuntime('subjects');
  const app=ctx.app=await launchDesk({runtime,opencode:false});
  const p=await app.firstWindow();const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ /* #578: na janela padrão o segundo leitor recolhe e não carrega. */
+ await resizeWindow(app,p,1440,900,{content:true});
  try{
  await p.waitForFunction(()=>document.querySelectorAll('.page-total').length===2&&[...document.querySelectorAll('.page-total')].every(e=>!e.textContent.includes('—')));assert.ok(await p.locator('#course-tabs button[role="tab"]:not(#review-tab)').count()>=4);
  let page3=false;

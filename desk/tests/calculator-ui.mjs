@@ -257,13 +257,14 @@ await withArtifacts('calculator',async ctx=>{
  assert.doesNotMatch(config,/collapsed|expandid|recolhid/i,'o estado da calculadora não vai para o config.json');
  assert.equal(JSON.parse(config).desk?.calculator,undefined,'o config.json não ganhou campo da calculadora');
 
- /* ---------- 5. 900×650: nada estoura; mensagens se comportam ---------- */
+ /* ---------- 5. 900×650: nada estoura; mensagens se comportam ----------
+    (#578: na mínima há um leitor à vista e a faixa do segundo.) ---------- */
  await size(ctx.app,page,900,650);
  await layoutStable(page,'#calculator');
  await settle(page);
  await evalIn(page,'sqrt(16)+sin(pi/2)');
  let m=await measure(page);
- assertLayout(m,'900×650 recolhida',{readers:2});
+ assertLayout(m,'900×650 recolhida',{readers:1});
  const over=await page.evaluate(()=>{const c=document.querySelector('#calculator');const f=document.querySelector('#calc-form');return {bar:c.scrollWidth-c.clientWidth,form:f.scrollWidth-f.clientWidth,doc:document.documentElement.scrollWidth-innerWidth};});
  assert.ok(over.bar<=1&&over.form<=1&&over.doc<=1,`a linha não estoura em 900×650 (${JSON.stringify(over)})`);
  assert.ok(near((await rect(page,'#calculator')).height,BAR,0.5),'a linha segue com 40px em 900×650');
@@ -280,14 +281,14 @@ await withArtifacts('calculator',async ctx=>{
  assert.ok(stack.composer.bottom<=stack.calc.top+0.5,`o composer não cobre a linha (${stack.composer.bottom} × ${stack.calc.top})`);
  assert.ok(stack.calc.bottom<=stack.vh+0.5,'a linha segue inteira na janela');
  m=await measure(page);
- assertLayout(m,'900×650 recolhida',{readers:2});
+ assertLayout(m,'900×650 recolhida',{readers:1});
  // expandida em 900×650
  await page.locator('#calc-toggle').click();
  await evalIn(page,'2+3');
  await evalIn(page,'10/4');
  await layoutStable(page,'#calculator');
  m=await measure(page);
- assertLayout(m,'900×650 expandida',{readers:2});
+ assertLayout(m,'900×650 expandida',{readers:1});
  const tall=await page.evaluate(()=>{
   const r=sel=>{const el=document.querySelector(sel);const b=el.getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height};};
   return {composer:r('#composer'),calc:r('#calculator'),vh:innerHeight};
@@ -391,7 +392,7 @@ await withArtifacts('calculator-off',async ctx=>{
  await layoutStable(page,'#prompt');
  await settle(page);
  const m=await measure(page);
- assertLayout(m,'900×650 sem calculadora',{readers:2});
+ assertLayout(m,'900×650 sem calculadora',{readers:1});
  await reviewShot(page,out,'desligada-claro-900x650.png');
  assert.deepEqual(errors,[],`erros de página: ${JSON.stringify(errors)}`);
 });
