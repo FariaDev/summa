@@ -6,10 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {parseMessage} from '../src/i18n.mjs';
-import {FREE_LIMIT_429, FREE_TIER_403, PROVIDER_TRANSPORT_ECONNREFUSED, PROVIDER_TRANSPORT_SELF_SIGNED} from './fake-opencode.mjs';
+import {FREE_LIMIT_429, FREE_TIER_403, INVALID_GRANT_400, MODEL_NOT_FOUND_400, PROVIDER_TRANSPORT_ECONNREFUSED, PROVIDER_TRANSPORT_SELF_SIGNED} from './fake-opencode.mjs';
 
 const require = createRequire(import.meta.url);
 const {OpenCodeEventReader} = require('../src/agents/opencode-events.cjs');
+const {providerAuthMessage} = require('../src/agents/opencode-provider-auth.mts');
 
 const SESSION = 'ses_1';
 
@@ -216,6 +217,19 @@ test('tool.failed leva a frase recebida ao tool_end, em string, output ou error.
   }
 });
 
+/* Re-revisão da #577: a frase do provedor na falha de compactação não vira a
+   mensagem do aviso (ela ia ao diário/toast); o cru segue só no `error`
+   interno, que o adaptador grava no desk.log. */
+test('compaction.failed com frase do provedor emite a frase fixa do catálogo (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.compaction.failed', {sessionID: SESSION, reason: 'threshold', error: {message: 'insufficient credits zzz'}});
+  assert.deepEqual(types(events), ['compaction_failed']);
+  const payload = events[0][1];
+  assert.equal(parseMessage(payload.message)?.key, 'opencode.compact.failed');
+  assert.equal(String(payload.message).includes('insufficient credits'), false, 'a frase crua não está na mensagem do aviso');
+  assert.equal(payload.error.message, 'insufficient credits zzz', 'o erro cru segue interno para o log do adaptador');
+});
+
 test('compaction.failed sem mensagem usa a mensagem marcada do catálogo', () => {
   const {reader, events} = createReader();
   reader.handle('session.compaction.failed', {sessionID: SESSION, reason: 'deu ruim'});
@@ -242,7 +256,7 @@ test('execution.failed sem erro próprio usa o erro do passo que falhou, com a f
   reader.handle('session.execution.failed', {sessionID: SESSION});
 
   const parsed = parseMessage(events[0][1].message);
-  assert.equal(parsed?.key, 'opencode.event.providerAuth', '401 vira aviso de credencial, não JSON cru');
+  assert.equal(parsed?.key, 'opencode.event.providerAuthNoProvider', '401 vira aviso de credencial, não JSON cru');
   assert.equal(parsed?.args.reason, undefined);
 });
 
@@ -265,7 +279,7 @@ test('session.error terminal vira aviso de credencial e fecha o turno', () => {
   const {reader, events} = createReader();
   reader.handle('session.error', {sessionID: SESSION, error: {status: 401, message: 'Invalid credential'}});
   assert.deepEqual(types(events), ['error', 'turn_end']);
-  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuth');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
   assert.equal(events[1][1].isError, true, 'a tela não fica em pensando depois da recusa');
 });
 
@@ -312,6 +326,166 @@ test('execution.failed de modelo indisponível não vira erro no diário; só a 
   assert.equal(events[0][1].status, 'failed');
 });
 
+/* Texto real da conta ChatGPT/Codex (#577). O modelo está no catálogo, mas a
+   conta não o usa; é a MESMA recusa de modelo da #528, não erro genérico. */
+test('model_not_found do Codex é recusa de modelo e não vira erro cru no diário (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.step.failed', {sessionID: SESSION, assistantMessageID: 'msg_a', error: MODEL_NOT_FOUND_400});
+  reader.handle('session.execution.failed', {sessionID: SESSION, error: MODEL_NOT_FOUND_400});
+  assert.deepEqual(types(events), ['execution'], 'a recusa fica só na execução: o adaptador troca o modelo');
+  assert.equal(events[0][1].status, 'failed');
+});
+
+/* Revisão da #577: o `session.error` ignorava a recusa de modelo e o texto
+   cru ia para o chat. O mesmo tratamento do `execution.failed`: sem `error`,
+   só a execução para o adaptador trocar o modelo. */
+test('session.error de recusa de modelo não vira erro cru; só a execução (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.error', {sessionID: SESSION, error: MODEL_NOT_FOUND_400});
+  assert.deepEqual(types(events), ['execution']);
+  assert.equal(events[0][1].status, 'failed');
+  assert.equal(String(events[0][1].message || '').includes('gpt-6.2-astra'), false, 'o texto cru não está na mensagem');
+});
+
+/* Conta (#577, revisão): `invalid_api_key`/`invalid_credential` em qualquer
+   separador são credencial recusada, não falha genérica com o JSON cru. */
+test('invalid_api_key em JSON na mensagem é falha de conta (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.execution.failed', {sessionID: SESSION, error: {status: 400, message: '{"error":{"code":"invalid_api_key","message":"Incorrect API key provided"}}'}});
+  assert.equal(events[0][1].auth, true, 'o adaptador sabe que é reconexão de conta');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
+  assert.match(String(events[0][1].detail || ''), /invalid_api_key/, 'o JSON cru fica no detalhe que vai ao desk.log');
+});
+
+test('invalid_credential e invalid-api-key também são falha de conta (#577)', () => {
+  for (const error of [{message: '{"error":{"code":"invalid_credential"}}'}, {message: 'invalid-api-key provided'}]) {
+    const {reader, events} = createReader();
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.equal(events[0][1].auth, true, JSON.stringify(error));
+    assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider', JSON.stringify(error));
+  }
+});
+
+/* Modelo (#577, revisão): redações novas da recusa entram na mesma classe. */
+test('"does not exist" e "is not found" são recusa de modelo (#577)', () => {
+  for (const error of [
+    {message: "The model 'gpt-6.2-astra' does not exist"},
+    {message: 'models/gemini-x is not found for API version v1beta'},
+    "The model 'gpt-6.2-astra' does not exist",
+  ]) {
+    const {reader, events} = createReader();
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.deepEqual(types(events), ['execution'], JSON.stringify(error));
+    assert.equal(events[0][1].status, 'failed', JSON.stringify(error));
+  }
+});
+
+/* Conta sem `message` (#577, revisão): o corpo da resposta decide, como na
+   recusa de modelo — sem isso o `invalid_grant` do corpo caía no genérico. */
+test('conta recusada só com response.body é falha de conta (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.execution.failed', {sessionID: SESSION, error: {type: 'provider.auth', status: 400, response: {body: '{"error":"invalid_grant"}'}}});
+  assert.equal(events[0][0], 'error');
+  assert.equal(events[0][1].auth, true, 'o adaptador sabe que é reconexão de conta');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
+  assert.match(String(events[0][1].detail || ''), /invalid_grant/, 'o corpo cru fica no detalhe que vai ao desk.log');
+});
+
+/* Fallback (#577, revisão): classe que a lista não conhece nunca interpola o
+   texto cru na frase; o cru fica no detalhe para o adaptador gravar no log. */
+test('falha sem classe conhecida mostra a frase curta sem o texto cru (#577)', () => {
+  for (const via of ['execution', 'session.error']) {
+    const {reader, events} = createReader();
+    const error = {status: 429, message: 'quota exceeded for quota metric zzz'};
+    if (via === 'execution') reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    else reader.handle('session.error', {sessionID: SESSION, error});
+    const erro = events.find(([type]) => type === 'error');
+    assert.ok(erro, via);
+    const parsed = parseMessage(erro[1].message);
+    assert.equal(parsed?.key, 'opencode.event.providerFailed', via);
+    assert.equal(parsed?.args?.reason, undefined, `${via}: a frase não interpola o texto do provedor`);
+    assert.equal(String(erro[1].message).includes('quota exceeded'), false, `${via}: o texto cru não está na mensagem`);
+    assert.match(String(erro[1].detail || ''), /quota exceeded/, `${via}: o texto cru fica no detalhe do log`);
+  }
+});
+
+/* Re-revisão da #577: `does not exist`/`is not found` sem "model(s)" perto
+   não é recusa de modelo (arquivo, conversa ou workspace que sumiram não
+   trocam o modelo do aluno). */
+test('"does not exist"/"is not found" sem modelo perto não são recusa de modelo (#577)', () => {
+  for (const error of [
+    {message: "read_file: 'apostila.pdf' does not exist"},
+    {message: 'conversation does not exist'},
+    {message: 'workspace is not found'},
+  ]) {
+    const {reader, events} = createReader();
+    reader.handle('session.step.failed', {sessionID: SESSION, error});
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.deepEqual(types(events), ['error', 'execution'], JSON.stringify(error));
+    assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerFailed', JSON.stringify(error));
+  }
+});
+
+/* Re-revisão da #577: `authentication`/`unauthorized` em texto livre não
+   provam conta do provedor (ferramenta/MCP local que falha a própria
+   autenticação não manda reconectar o provedor). Nas palavras só contam
+   `type`/`code` ou o status 401/403. */
+test('"authentication failed" de ferramenta local não é falha de conta (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.execution.failed', {sessionID: SESSION, error: {message: 'MCP notebook tool: authentication failed for the local tool server'}});
+  assert.equal(events[0][1].auth, undefined, 'ferramenta local não vira reconexão de provedor');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerFailed');
+  assert.match(String(events[0][1].detail || ''), /authentication failed/, 'o detalhe cru fica para o log');
+});
+
+test('unauthorized/authentication em type/code ou com status 401/403 continua conta (#577)', () => {
+  for (const error of [
+    {type: 'provider.unauthorized', message: 'nope'},
+    {code: 'authentication_error', message: 'nope'},
+    {status: 403, message: 'unauthorized'},
+  ]) {
+    const {reader, events} = createReader();
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.equal(events[0][1].auth, true, JSON.stringify(error));
+    assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider', JSON.stringify(error));
+  }
+});
+
+/* Re-revisão da #577: erro em string no `session.error` não pode virar `{}` —
+   a chave recusada embutida na frase continua sendo falha de conta. */
+test('session.error com erro em string de chave recusada vira aviso de conta (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.error', {sessionID: SESSION, error: 'Invalid API key zzz'});
+  assert.deepEqual(types(events), ['error', 'turn_end']);
+  assert.equal(events[0][1].auth, true, 'o adaptador sabe que é reconexão de conta');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
+  assert.match(String(events[0][1].detail || ''), /Invalid API key zzz/, 'o detalhe cru fica para o log');
+});
+
+/* Texto real da conta xAI expirada/desconectada (#577): 400 com
+   `invalid_grant`, que não é 401 nem recusa de modelo. */
+test('invalid_grant do xAI é falha de credencial, com detalhe só para o log (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.step.failed', {sessionID: SESSION, assistantMessageID: 'msg_a', error: INVALID_GRANT_400});
+  reader.handle('session.execution.failed', {sessionID: SESSION, error: INVALID_GRANT_400});
+  assert.deepEqual(types(events), ['error', 'execution']);
+  assert.equal(events[0][1].fatal, false);
+  assert.equal(events[0][1].auth, true, 'o adaptador sabe que é reconexão de conta');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
+  assert.match(String(events[0][1].detail || ''), /invalid_grant/, 'o texto cru fica no detalhe que vai ao desk.log');
+});
+
+test('a frase de reconexão nomeia o provedor do turno (#577)', () => {
+  const grok = parseMessage(providerAuthMessage('xai'));
+  assert.equal(grok?.key, 'opencode.event.providerAuth');
+  assert.equal(parseMessage(grok?.args.provider)?.key, 'opencodeProviders.grok', 'xai vira Grok, o nome da entrada no app');
+  const chatgpt = parseMessage(providerAuthMessage('openai'));
+  assert.equal(parseMessage(chatgpt?.args.provider)?.key, 'opencodeProviders.chatgpt', 'openai vira ChatGPT');
+  const other = parseMessage(providerAuthMessage('acme'));
+  assert.equal(other?.args.provider, 'acme', 'provedor fora dos dois nomes aparece cru');
+  assert.equal(parseMessage(providerAuthMessage(''))?.key, 'opencode.event.providerAuthNoProvider', 'sem provedor, a frase não inventa um');
+});
+
 /* Formato real medido no 2.2.4 (2026-11-05, grátis sem credencial e travas da
    Mesa): `provider.free-limit`, 429, `FreeUsageLimitError`. Vira a frase
    própria, não o `providerFailed` genérico nem papo de cota. */
@@ -342,7 +516,7 @@ test('o limite do grátis não vira aviso de credencial: 429 fica no freeLimit, 
   reader.handle('session.execution.failed', {sessionID: SESSION, error: {type: 'provider.free-limit', status: 429, message: 'Free usage limit reached.'}});
   reader.handle('session.execution.failed', {sessionID: SESSION, error: {type: 'provider.auth', status: 401, message: 'Invalid API key'}});
   const keys = events.filter(([type]) => type === 'error').map(([, payload]) => parseMessage(payload.message)?.key);
-  assert.deepEqual(keys, ['opencode.event.freeLimit', 'opencode.event.providerAuth']);
+  assert.deepEqual(keys, ['opencode.event.freeLimit', 'opencode.event.providerAuthNoProvider']);
 });
 
 /* Enviar sem rede (auditoria rodada 4, sem-conexão): o fetch do provedor morre
@@ -427,7 +601,7 @@ test('modelo parado ("model is offline") não é falta de internet', () => {
    inalcançável — cada um segue para o seu diagnóstico. */
 test('401, cota e cancelamento não viram rede nem provedor inalcançável', () => {
   const cases = [
-    [{status: 401, message: 'Invalid API key'}, 'opencode.event.providerAuth'],
+    [{status: 401, message: 'Invalid API key'}, 'opencode.event.providerAuthNoProvider'],
     [{status: 429, message: 'quota exceeded for quota metric'}, 'opencode.event.providerFailed'],
     [{message: 'Usage quota exceeded, try again later'}, 'opencode.event.providerFailed'],
     [{name: 'AbortError', message: 'This operation was aborted'}, 'opencode.event.providerFailed'],

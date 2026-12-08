@@ -1,6 +1,7 @@
 /* Leitores puros do OpenCode v2.0.32: blocos SSE, query, comandos slash e o
  * rastreador de compactação. Sem rede: o SSE é texto e os eventos entram à mão. */
 import test from 'node:test';
+import {parseMessage} from '../src/i18n.mjs';
 import './keep-loop-alive.mjs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -97,14 +98,15 @@ test('compaction_end resolve com ended e o texto do evento', async () => {
   assert.equal(settled.summary, 'resumo inteiro');
 });
 
-test('compaction_failed resolve failed com o erro marcado como notSent false', async () => {
+test('compaction_failed resolve failed com a frase fixa do catálogo e notSent false (#577)', async () => {
   const tracker = new CompactionTracker();
   const waiter = tracker.begin();
-  tracker.receive('compaction_failed', {message: 'falhou'});
+  tracker.receive('compaction_failed', {message: 'falhou zzz'});
 
   const settled = await waiter.promise;
   assert.equal(settled.status, 'failed');
-  assert.equal(settled.error.message, 'falhou');
+  assert.equal(parseMessage(settled.error.message)?.key, 'opencode.compact.failed');
+  assert.equal(String(settled.error.message).includes('falhou zzz'), false, 'a frase crua do provedor não vira o erro do pedido manual');
   assert.equal(settled.error.notSent, false);
 });
 

@@ -172,3 +172,14 @@ test('data-i18n-html só leva marcação inline conhecida, igual nos dois idioma
     assert.deepEqual(tags(en[key]).sort(), tags(ptBR[key]).sort(), `"${key}" tem marcação diferente em inglês e português`);
   }
 });
+
+/* #577 (revisão): a marca de modelo trocado manda enviar de novo, e a falha
+   genérica do provedor não interpola o texto cru do provedor na frase. */
+test('modelo trocado manda enviar de novo e a falha genérica não leva texto cru (#577)', () => {
+  assert.match(ptBR['opencode.controls.savedUnavailableRetry'], /Envie de novo/, 'pt-BR manda enviar de novo');
+  assert.match(en['opencode.controls.savedUnavailableRetry'], /Send again/, 'en manda enviar de novo');
+  assert.equal(ptBR['opencode.event.providerFailed'].includes('{reason}'), false, 'pt-BR: providerFailed sem interpolação de texto cru');
+  assert.equal(en['opencode.event.providerFailed'].includes('{reason}'), false, 'en: providerFailed sem interpolação de texto cru');
+  assert.match(ptBR['opencode.event.providerFailed'], /Envie de novo/, 'pt-BR: o fallback diz o que fazer');
+  assert.match(en['opencode.event.providerFailed'], /Send again/, 'en: o fallback diz o que fazer');
+});

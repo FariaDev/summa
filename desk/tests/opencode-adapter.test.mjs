@@ -7,7 +7,7 @@ import {performance} from 'node:perf_hooks';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {createFakeOpencodeServe} from './fake-opencode.mjs';
+import {createFakeOpencodeServe, INVALID_GRANT_400, MODEL_NOT_FOUND_400} from './fake-opencode.mjs';
 import {parseMessage} from '../src/i18n.mjs';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
@@ -452,10 +452,10 @@ test('compactação manual espera o fim pelo SSE e devolve o resumo', async (t) 
   assert.equal(adapter.snapshot().compacting, false);
 });
 
-test('compactação automática vira aviso não fatal com a frase do provedor (#77)', async (t) => {
+test('compactação automática vira aviso não fatal com a frase fixa; o cru só vai ao log (#77, #577)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   t.after(() => serve.close());
-  const {adapter, events} = createHarness(serve);
+  const {adapter, events, logs} = createHarness(serve);
   t.after(() => adapter.stop());
   await adapter.connect();
 
@@ -467,7 +467,9 @@ test('compactação automática vira aviso não fatal com a frase do provedor (#
   serve.emit('session.compaction.failed', {sessionID: adapter.sessionId, reason: 'threshold', error: {message: 'insufficient credits'}});
   const failed = await waitFor(events, (item) => item.type === 'error' && item.code === 'OPENCODE_COMPACT_FAILED', 'aviso da falha automática');
   assert.equal(failed.fatal, false);
-  assert.equal(failed.message, 'insufficient credits');
+  assert.equal(parseMessage(failed.message)?.key, 'opencode.compact.failed', 'a frase do aviso é a fixa do catálogo, não a do provedor');
+  assert.equal(String(failed.message).includes('insufficient credits'), false, 'o texto cru não está no aviso');
+  assert.ok(logs.some(({line}) => line.includes('insufficient credits')), 'o texto cru fica no desk.log');
 
   serve.emit('session.compaction.failed', {sessionID: adapter.sessionId, reason: 'threshold'});
   await waitFor(events, (item) => item.type === 'error' && item.code === 'OPENCODE_COMPACT_FAILED' && item !== failed, 'aviso da falha automática sem frase');
@@ -612,6 +614,79 @@ test('recusa no turno cai no padrão e avisa sem prometer resposta (#528)', asyn
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
   assert.equal(adapter.modelApplied, true);
   assert.ok(logs.some(({line}) => line.includes('Model unavailable')), 'o detalhe técnico fica no desk.log');
+});
+
+test('model_not_found do Codex cai no mesmo fluxo de recusa da #528 (#577)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, failTurn: 'model-not-found'});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'gpt-6.2-astra', providerID: 'openai'});
+  const {adapter, events, logs} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'openai/gpt-6.2-astra', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'Responda apenas ok.'});
+  const refusal = await waitFor(events, (item) => item.type === 'model_refusal', 'marca da recusa do Codex');
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso da recusa do Codex');
+  assert.equal(warning.turnKey, refusal.turnKey, 'a recusa mantém a chave do turno');
+  assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailableRetry', 'a frase é a mesma da #539');
+  assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'a escolha ativa vira o padrão do servidor');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
+  assert.equal(events.some((item) => item.type === 'error'), false, 'o texto cru do provedor não vira erro na conversa');
+  assert.ok(logs.some(({line}) => line.includes(String(MODEL_NOT_FOUND_400.message))), 'o texto real fica no desk.log');
+});
+
+test('invalid_grant marca o turno com o provedor a reconectar e não troca de modelo (#577)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, failTurn: 'auth-invalid-grant'});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'grok-4.7', providerID: 'xai'});
+  const {adapter, events, logs} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'xai/grok-4.7', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'Responda apenas ok.'});
+  const mark = await waitFor(events, (item) => item.type === 'provider_auth', 'marca da conta expirada');
+  assert.match(mark.turnKey, /^msg/, 'a marca usa o id da pergunta no servidor');
+  assert.equal(parseMessage(mark.message)?.key, 'opencode.event.providerAuth');
+  assert.equal(parseMessage(parseMessage(mark.message)?.args.provider)?.key, 'opencodeProviders.grok', 'a frase diz Grok, não xAI');
+  assert.equal(events.some((item) => item.type === 'error'), false, 'o erro cru do provedor não entra na conversa');
+  assert.equal(events.some((item) => item.type === 'model_refusal'), false, 'conta expirada não é recusa de modelo');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'xai/grok-4.7', effort: null}, 'a escolha do aluno continua');
+  const end = await waitFor(events, (item) => item.type === 'turn_end', 'fim do turno sem conta');
+  assert.equal(end.isError, true);
+  assert.ok(logs.some(({line}) => line.includes(String(INVALID_GRANT_400.message))), 'o JSON do xAI fica no desk.log');
+});
+
+/* Revisão da #577: a recusa de MODELO que chega por `session.error` (sem
+   `execution.failed`) cai no mesmo fluxo da recusa: marca, troca para o
+   padrão e nenhum texto cru de provedor na conversa. */
+test('session.error de recusa de modelo troca o modelo como o execution.failed (#577)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, failTurn: 'model-not-found-session-error'});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'gpt-6.2-astra', providerID: 'openai'});
+  const {adapter, events, logs} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'openai/gpt-6.2-astra', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'Responda apenas ok.'});
+  const refusal = await waitFor(events, (item) => item.type === 'model_refusal', 'marca da recusa via session.error');
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso da recusa via session.error');
+  assert.equal(warning.turnKey, refusal.turnKey, 'a recusa mantém a chave do turno');
+  assert.equal(events.some((item) => item.type === 'error'), false, 'o session.error de recusa não vira erro cru na conversa');
+  assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'a escolha ativa vira o padrão do servidor');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
+  assert.ok(logs.some(({line}) => line.includes(String(MODEL_NOT_FOUND_400.message))), 'o texto real fica no desk.log');
+});
+
+/* Revisão da #577: o detalhe cru do erro genérico é só para o desk.log; o
+   evento que segue para a conversa/service não o carrega. */
+test('detalhe cru do erro genérico fica no log e não chega ao evento (#577)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  t.after(() => serve.close());
+  const {adapter, events, logs} = createHarness(serve);
+  t.after(() => adapter.stop());
+  adapter.receive('error', {code: 'OPENCODE_TURN_FAILED', message: '\uE000opencode.event.providerFailed', fatal: false, detail: 'texto cru do provedor zzz'});
+  const erro = events.find((item) => item.type === 'error');
+  assert.ok(erro, 'o erro curto chega à conversa');
+  assert.equal(erro.detail, undefined, 'o detalhe cru não viaja no evento');
+  assert.equal(JSON.stringify(erro).includes('texto cru do provedor zzz'), false, 'o texto cru não está no evento');
+  assert.ok(logs.some(({line}) => line.includes('texto cru do provedor zzz')), 'o detalhe fica no desk.log');
 });
 
 test('sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528)', async (t) => {
