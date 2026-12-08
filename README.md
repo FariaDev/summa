@@ -51,7 +51,7 @@ Até o macOS 14, também funciona clicar com o botão direito em **Summa** e esc
 
 **Windows** (tela azul “O Windows protegeu o computador”, do SmartScreen): clique em **Mais informações** e em **Executar assim mesmo**.
 
-Na primeira abertura, a Summa mostra um passo por vez: idioma e cor, como ela funciona, nome da matéria, pasta de PDFs (subpastas contam), tutor e pronto. A matéria só é criada no último passo. O login do provedor acontece no próprio app e a conta fica no OpenCode, não na Summa.
+Na primeira abertura, a Summa abre em tela cheia, um passo por vez: **Boas-vindas** (idioma, tema Sistema/Claro/Escuro e cor de acento), **Como funciona**, **Nome**, **PDFs** (a pasta ou PDFs arrastados para a tela; subpastas contam), **Tutor** (opcional), **Abas** (quais recursos aparecem) e **Pronto**. A matéria só é criada em **Criar a matéria**, no último passo — ou toque em **Estudar sem matéria** no topo para abrir a aba Livre sem criá-la. A conta do provedor (ChatGPT, Grok ou outro) fica no OpenCode, não na Summa.
 
 ### Linux (AppImage)
 
@@ -92,7 +92,7 @@ No Ubuntu 22.04+, instale `libfuse2` (ou `libfuse2t64` nas versões recentes). S
 
 ## Tutor e modelos
 
-A Summa usa o **OpenCode** como programa do tutor e baixa a própria cópia na primeira abertura, se não houver uma instalada. Os modelos grátis do OpenCode Zen funcionam sem cartão. ChatGPT, Claude, Grok, OpenCode Go e outros provedores entram com a conta que você já tem, em **Configurações → Pastas e programas**. O passo a passo de cada um está no [site](https://fariadev.github.io/summa/#conectar).
+A Summa usa o **OpenCode** como programa do tutor e baixa a própria cópia na primeira abertura, se não houver uma instalada. Os modelos grátis do OpenCode Zen funcionam sem cartão. ChatGPT, Grok, OpenCode Go e outros provedores entram com a conta que você já tem, em **Configurações → Pastas e programas**. O passo a passo de cada um está no [site](https://fariadev.github.io/summa/#conectar).
 
 Para responder, o tutor lê as páginas de que precisa e manda esse trecho ao modelo escolhido, como em qualquer chat de IA. Os PDFs, as sessões e o Caderno ficam numa pasta sua.
 

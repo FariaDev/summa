@@ -8,7 +8,7 @@ A Mesa é um app Electron local: dois leitores de PDF, calculadora e tutor na me
 
 1. Node **22.18.0 ou mais novo** para instalar a partir do código (`npm ci`, `npm run setup`, `npm start`). O app em si e o servidor MCP do tutor rodam no Node embutido do Electron (`ELECTRON_RUN_AS_NODE`); a versão instalada no sistema não é usada em tempo de estudo.
 2. Uma pasta com os PDFs da matéria (enunciados, formulário, o que for).
-3. **OpenCode 2.3.2** (a Mesa baixa e instala na primeira abertura, com integridade conferida). O código do [Claude Code](https://code.claude.com/) continua no repositório (faixa aceita em `src/tested-versions.json`), mas não aparece nesta versão. Sem o OpenCode, a primeira abertura oferece instalá-lo.
+3. **OpenCode 2.3.2** (a Mesa baixa e instala na primeira abertura, com integridade conferida). Sem o OpenCode, a primeira abertura oferece instalá-lo.
 Não peça Homebrew nem o vault Obsidian de outra pessoa.
 
 ## Passos
@@ -22,7 +22,7 @@ npm run doctor
 npm start
 ```
 
-`npm run setup` instala as dependências se faltarem, **detecta** o motor visível (OpenCode) sem instalá-lo nem executá-lo (o Claude Code fica no código, oculto), compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. No fim ele diz qual motor será o padrão. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.3.2 do npm, confere a integridade SRI e copia o binário verificado para `~/.opencode/bin` (no Windows, `%USERPROFILE%\.opencode\bin\opencode.exe`), com troca atômica e sem mexer no PATH. Um `opencode` que já esteja rodando continua no arquivo antigo; se o destino for um link simbólico, a Mesa só substitui o alvo dentro da própria pasta. A tela mostra o comando de login com o caminho completo do binário. Conversas Pi antigas continuam abrindo, só para leitura.
+`npm run setup` instala as dependências se faltarem, **detecta** o OpenCode sem instalá-lo nem executá-lo, compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.3.2 do npm, confere a integridade SRI e guarda a cópia verificada em `<runtime>/opencode/2.3.2/bin` (no clone, `desk/.runtime/opencode/2.3.2/bin`), sem mexer no OpenCode que você já tem nem no PATH. A tela mostra o comando de login com o caminho desse binário. Conversas Pi antigas continuam abrindo, só para leitura.
 
 ### GeoGebra offline (opcional)
 
@@ -39,14 +39,17 @@ Reabra a Mesa depois de baixar. Com o pacote, a sessão do applet não faz nenhu
 
 `npm run doctor` fornece uma verificação reproduzível do motor do tutor, políticas `TUTOR.md`/`LEARNER.md`, fontes das matérias, extensão visual (quando aplicável) e escrita do runtime. Corrija qualquer linha marcada com `✗` antes de estudar; antes da primeira abertura, as linhas marcadas com `…` são esperadas e somem depois de abrir o app e criar a matéria.
 
-Na primeira abertura (sem configuração) a Mesa não mostra diálogo: ela já abre no app.
+Na primeira abertura (sem configuração) a Mesa abre um assistente em tela cheia, um passo por vez — não há diálogo:
 
-1. Dê um nome à matéria no campo **Nome da matéria**, na barra de cima.
-2. Diga onde estão os PDFs: **Escolher a pasta…** na folha "Lista 0", ou solte PDFs (ou a pasta) em qualquer ponto do leitor. A Mesa só aponta para a pasta; não copia nem altera os arquivos.
-3. A pasta de dados é criada quando você clica em **Criar a matéria** e fica gravada como `vaultPath` no `config.json` deste computador. Sem um `vaultPath` configurado, usa a subpasta `Summa` da pasta Documentos do sistema (inclusive quando redirecionada pelo OneDrive no Windows ou localizada como `Documentos` no Linux); não há uma linha para escolher essa pasta no assistente.
-4. Na coluna do tutor, a Mesa mostra o motor visível (OpenCode). **Chamar o tutor** liga o motor da conversa; o login do provedor acontece no app e a conta fica no motor, não na Mesa.
+1. **Boas-vindas**: idioma da Summa (Português/English), tema (Sistema, Claro ou Escuro) e cor de acento (Grafite ou Violeta). O botão é **Começar**.
+2. **Como funciona**: passeio em quatro quadros; **Pular a explicação** vai direto ao nome.
+3. **Nome**: campo **Nome da matéria** (com exemplos como Cálculo I). O botão só libera com nome digitado.
+4. **PDFs**: **Solte PDFs ou uma pasta aqui**, ou clique para escolher a pasta; o título é "Onde estão os PDFs de …?" e subpastas contam. A Mesa só aponta para a pasta; não copia nem altera os arquivos.
+5. **Tutor** (opcional): **Chamar o tutor** liga o OpenCode; sem tutor, **Pular por agora** segue. Para entrar com ChatGPT, Grok ou outro provedor, o passo mostra o comando de login com o caminho do binário (`<binário> auth login`) e a conta fica no OpenCode, não na Mesa. Sem o OpenCode, o passo oferece instalá-lo.
+6. **Abas**: "O que você vai usar?" — Caderno, GeoGebra, Livros e Livre marcados por padrão; dá para mudar depois em Configurações.
+7. **Pronto**: resumo de nome, PDFs, tutor e idioma, o programa do **Conferir** e **Mais opções** recolhido. **Criar a matéria** cria a matéria e a Mesa vai para ela, já com a caixa de mensagem liberada.
 
-Com nome e pasta a matéria é criada e a Mesa vai para ela, já com a caixa de mensagem liberada. Quem preferir só estudar um assunto avulso pode abrir a aba **Livre**.
+A pasta de dados sugerida (a subpasta `Summa` de Documentos do sistema, inclusive quando redirecionada pelo OneDrive no Windows ou localizada como `Documentos` no Linux) só é criada e gravada como `vaultPath` no `config.json` deste computador quando você clica em **Criar a matéria**; o assistente não pede essa pasta. No topo, **Estudar sem matéria** abre a aba Livre sem criar matéria.
 
 Depois disso, **Ajustes → Configurações** (⌘ ,) altera pastas, nomes das matérias e o caminho do motor.
 
@@ -76,7 +79,7 @@ Quem já instalou pelo clone pode abrir o `.exe` por cima. As sessões continuam
 
 ### Checklist de teste manual (máquina Windows real)
 
-- [ ] Abrir com `npm start` sem configuração: ver a folha "Lista 0" e o campo **Nome da matéria**, criar a primeira matéria com nome + pasta (ou soltando PDFs) e conferir que a Mesa vai para ela.
+- [ ] Abrir com `npm start` sem configuração: ver o assistente em tela cheia (Boas-vindas → Como funciona → Nome → PDFs → Tutor → Abas → Pronto), criar a primeira matéria com nome + pasta (ou soltando PDFs) e conferir que a Mesa vai para ela.
 - [ ] Ícone da Mesa na janela e na barra de tarefas; fixar na barra, fechar e reabrir pelo botão fixado (inclusive em uma pasta com espaços no caminho).
 - [ ] Matérias/PDFs: abrir, busca com contagem, zoom/scroll, minimizar o leitor, girar 90° (a orientação volta ao reabrir).
 - [ ] Calculadora (expressões e histórico).
@@ -92,7 +95,7 @@ Quem já instalou pelo clone pode abrir o `.exe` por cima. As sessões continuam
 
 ### Instalador DMG
 
-Baixe `Summa-X.Y.Z.dmg` na [página de versões](https://github.com/FariaDev/summa/releases/latest), abra a imagem e arraste **Summa** para **Aplicativos**. Não precisa de Node, npm nem clone.
+Baixe `Summa-X.Y.Z.dmg` (Apple Silicon) na [página de versões](https://github.com/FariaDev/summa/releases/latest), abra a imagem e arraste **Summa** para **Aplicativos**. Não precisa de Node, npm nem clone.
 
 O app ainda não é notarizado pela Apple: a primeira abertura pode mostrar **“Summa Not Opened”**. Clique em **Concluído**, abra **Ajustes do Sistema → Privacidade e Segurança** e, na seção **Segurança**, clique em **Abrir Mesmo Assim** (Open Anyway). Confirme a abertura no aviso seguinte e autentique-se como administrador se solicitado.
 
@@ -128,9 +131,9 @@ Sem certificado a Mesa funciona igual — basta reconceder a permissão em Ajust
 ## Se o tutor não conectar
 
 - Rode `npm run doctor` e `npm run setup` de novo; os dois dizem qual motor foi achado.
-- O OpenCode usa o executável já instalado; o código do Claude Code também (o campo do caminho em Configurações → Pastas e programas só aparece com o motor visível, fora de produção).
+- O OpenCode usa o executável já instalado ou a cópia da Mesa (em `<runtime>/opencode/<versão>/bin`).
 - A primeira conexão e **Configurações → Pastas e programas** permitem entrar no provedor (ChatGPT, Grok ou outro por OAuth/chave de API); a conta fica no motor, não no `config.json`.
-- Sem nenhum motor, a primeira abertura oferece a instalação do OpenCode e a coluna do tutor diz o que fazer.
+- Sem o OpenCode, o passo Tutor da primeira abertura oferece instalá-lo.
 
 ## Atualizar a Mesa (por clique ou terminal)
 

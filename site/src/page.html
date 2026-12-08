@@ -108,7 +108,7 @@
  </div>
  <p class="pitch">{{hero.pitch}}</p>
  <div class="get">
-  <a class="btn primary big" id="get-btn" href="{{dl.mac.href}}"><svg class="icon"><use href="#i-download"/></svg><span class="os-label">{{hero.download}} macOS</span></a>
+  <a class="btn primary big" id="get-btn" href="{{dl.mac.href}}"><svg class="icon"><use href="#i-download"/></svg><span class="os-label">{{hero.download}} macOS (Apple Silicon)</span></a>
   <span class="get-meta"></span>
  </div>
  <script type="application/json" id="downloads">{{dl.json}}</script>
@@ -268,13 +268,13 @@
  <div class="wrap">
   <h2>{{install.title}}</h2>
   <div class="os-tabs" role="tablist">
-   <button role="tab" data-tab="mac" aria-selected="true">macOS</button>
+   <button role="tab" data-tab="mac" aria-selected="true">macOS (Apple Silicon)</button>
    <button role="tab" data-tab="win" aria-selected="false">Windows</button>
    <button role="tab" data-tab="linux" aria-selected="false">Linux</button>
   </div>
   <div class="os-panel" data-tab="mac" role="tabpanel">
    <ol class="steps">
-    <li><span>{{install.get}} <a href="{{dl.mac.href}}">{{dl.mac.file}}</a>.</span></li>
+    <li><span>{{install.get}} <a href="{{dl.mac.href}}">{{dl.mac.file}}</a> {{install.macArch}}.</span></li>
     <li><span>{{install.mac2}}</span></li>
     <li><span>{{install.mac3}}</span></li>
    </ol>
@@ -305,7 +305,6 @@
   <div class="os-tabs" role="tablist">
    <button role="tab" data-tab="go" aria-selected="true">OpenCode Go <span class="tab-badge">{{connect.recommended}}</span></button>
    <button role="tab" data-tab="chatgpt" aria-selected="false">ChatGPT</button>
-   <button role="tab" data-tab="claude" aria-selected="false">Claude</button>
    <button role="tab" data-tab="grok" aria-selected="false">Grok</button>
    <button role="tab" data-tab="free" aria-selected="false">{{connect.free}}</button>
    <button role="tab" data-tab="other" aria-selected="false">{{connect.other}}</button>
@@ -329,11 +328,6 @@
     <div class="acct-row"><i>X</i><span>Grok<small>xAI</small></span><u>{{connect.signIn}}</u></div>
     <div class="acct-row"><i>⋯</i><span>{{connect.otherLong}}</span></div>
    </div>
-  </div>
-  <div class="os-panel" data-tab="claude" role="tabpanel" hidden>
-   <ol class="steps"><li><span>{{connect.claude1}}</span></li><li><span>{{connect.claude2}}</span></li><li><span>{{connect.claude3}}</span></li></ol>
-   <div class="code"><button class="btn icon-btn" aria-label="{{install.copy}}" data-copied="{{install.copied}}"><svg class="icon"><use href="#i-copy"/></svg></button>claude auth login
-opencode auth login claude-agent</div>
   </div>
   <div class="os-panel" data-tab="grok" role="tabpanel" hidden>
    <ol class="steps"><li><span>{{connect.openSettings}}</span></li><li><span>{{connect.grok2}}</span></li><li><span>{{connect.grok3}}</span></li></ol>

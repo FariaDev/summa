@@ -1,6 +1,6 @@
 // O sistema de quem visita, separado da página para o teste rodar no Node.
 
-export const OS_NAMES = {mac: 'macOS', win: 'Windows', linux: 'Linux'};
+export const OS_NAMES = {mac: 'macOS (Apple Silicon)', win: 'Windows', linux: 'Linux'};
 
 /**
  * O sistema de quem visita, pelo user agent; sem pista, macOS. Celular e tablet
