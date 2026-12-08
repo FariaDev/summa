@@ -36,6 +36,15 @@ export function filterNotebookNotes(entries, search) {
  return entries.filter(row => foldNoteSearch(row.title).includes(query));
 }
 
+/** O rótulo de abrir a nota segue o app que a abre (#584).
+ * @param {boolean} obsidianInstalled
+ * @returns {string}
+ * @example noteOpenLabelKey(false) // 'notebook.open'
+ */
+export function noteOpenLabelKey(obsidianInstalled) {
+ return obsidianInstalled ? 'notebook.obsidian' : 'notebook.open';
+}
+
 /** Cria a vista de notas e mantém as leituras ligadas à abertura e à matéria correntes.
  * @param {{course:()=>string, api:any, ask:(text:string)=>void, review:(note:any)=>void, error:(text:string)=>void}} deps
  * @example const notebook = createNotebookNotes(deps); notebook.open();
@@ -73,6 +82,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
  const empty = node('p', 'notebook-notes-empty');
  const labels = [document.createTextNode(''), document.createTextNode('')];
  let active = false, notes = false, opening = 0, reading = 0, selected = '', due = 0, openedCourse = '';
+ let obsidianInstalled = false;
  /** @type {{rel:string,title:string,mtime:number}[]} */
  let entries = [];
  /** @type {{title:string,rel:string,content:string,displayPath:string,mtime?:number,revision:string}|null} */
@@ -131,6 +141,18 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   if (!result.length && entries.length) rows.append(node('p', 'notebook-notes-group', t('notebook.noMatch')));
  }
 
+ /* #584: a presença do Obsidian vem do host a cada abertura/seleção; sem ele o
+    botão diz "Abrir" e o host usa o app padrão. */
+ function refreshObsidian() {
+  const check = api.courseNotesObsidian;
+  if (typeof check !== 'function') return;
+  Promise.resolve(check()).then((installed) => {
+   if (Boolean(installed) === obsidianInstalled) return;
+   obsidianInstalled = Boolean(installed);
+   paintReader();
+  }).catch(() => {});
+ }
+
  function paintReader() {
   reader.replaceChildren();
   const note = documentNote;
@@ -143,7 +165,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   const actions = node('div', 'notebook-note-actions');
   actions.append(
    button('notebook-note-edit', t('notebook.edit'), inScope(() => { caret = note.content.length; editing = true; paintReader(); })),
-   button('', t('notebook.obsidian'), () => api.openExternal({kind:'course-note', ...request}).catch(report)),
+   button('', t(noteOpenLabelKey(obsidianInstalled)), () => api.openExternal({kind:'course-note', ...request}).catch(report)),
    button('', t('notebook.ask'), inScope(() => ask(t('notebook.askPrompt', {title:note.title, content:note.content})
     .slice(0, stateCore.maxDraftChars())))),
    button('', t('notebook.makeReview'), inScope(() => review(note))));
@@ -245,6 +267,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
    paintRows();
    return;
   }
+  refreshObsidian();
   const id = ++reading, courseId = course();
   selected = rel;
   documentNote = null;
@@ -292,6 +315,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
 
  function open(preferred = '') {
   active = true;
+  refreshObsidian();
   const courseId = course();
   const reopening = openedCourse === courseId && documentNote !== null && dirty();
   openedCourse = courseId;

@@ -17,7 +17,7 @@ const WIDE=[1440,900],MIN=[900,650];
 async function shot(page,{name,theme,selector='#setup',scale=2}){
  await page.mouse.move(1,1);
  await nextFrames(page);
- const masked=await page.evaluate(()=>[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].map(el=>{const real=el.textContent;el.textContent=real.replace(/\/[^ ·]*\/([^/ ·]+)/g,'…/$1');return real;}));
+ const masked=await page.evaluate(()=>[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)')].map(el=>{const real=el.textContent;el.textContent=real.replace(/\/[^ ·]*\/([^/ ·]+)/g,'…/$1');return real;}));
  const viewport=await page.evaluate(()=>[innerWidth,innerHeight]);
  const box=selector?await page.locator(selector).first().boundingBox():{x:0,y:0,width:viewport[0],height:viewport[1]};
  if(!box)throw new Error(`sem caixa para capturar ${selector||'janela'}`);
@@ -27,7 +27,7 @@ async function shot(page,{name,theme,selector='#setup',scale=2}){
  const image=await cdp.send('Page.captureScreenshot',{format:'png',clip:{...clip,scale:1}});
  fs.writeFileSync(path.join(OUT,`${name}-${theme}.png`),Buffer.from(image.data,'base64'));
  await cdp.send('Emulation.clearDeviceMetricsOverride');
- await page.evaluate(real=>{[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].forEach((el,i)=>{el.textContent=real[i];});},masked);
+ await page.evaluate(real=>{[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)')].forEach((el,i)=>{el.textContent=real[i];});},masked);
 }
 
 async function shotThemes(page,name,selector='#setup'){

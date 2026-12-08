@@ -211,6 +211,9 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-summary dt{font-size:var(--fs-sm);color:var(--muted)}
 .setup-summary dd{color:var(--fg-strong);overflow-wrap:anywhere}
 .setup-data{margin:0;color:var(--muted)}
+.setup-summary dd.setup-data{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.setup-data-actions{display:flex;flex-wrap:wrap;gap:12px}
+.setup-data-actions .setup-link{font-size:var(--fs-sm)}
 .setup-path{font:600 var(--fs-sm) var(--font-mono,monospace);color:var(--fg-strong);overflow-wrap:anywhere}
 /* Alvo de 24px com altura real (auditoria rodada 5, D2): a área invisível
    (::after) invadia "Criar matéria" com a pasta escolhida em 1440x900. */

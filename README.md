@@ -51,7 +51,7 @@ Até o macOS 14, também funciona clicar com o botão direito em **Summa** e esc
 
 **Windows** (tela azul “O Windows protegeu o computador”, do SmartScreen): clique em **Mais informações** e em **Executar assim mesmo**.
 
-Na primeira abertura, a Summa abre em tela cheia, um passo por vez: **Boas-vindas** (idioma, tema Sistema/Claro/Escuro e cor de acento), **Como funciona**, **Nome**, **PDFs** (a pasta ou PDFs arrastados para a tela; subpastas contam), **Tutor** (opcional), **Abas** (quais recursos aparecem) e **Pronto**. A matéria só é criada em **Criar a matéria**, no último passo — ou toque em **Estudar sem matéria** no topo para abrir a aba Livre sem criá-la. A conta do provedor (ChatGPT, Grok ou outro) fica no OpenCode, não na Summa.
+Na primeira abertura, a Summa abre em tela cheia, um passo por vez: **Boas-vindas** (idioma, tema Sistema/Claro/Escuro e cor de acento), **Como funciona**, **Nome**, **PDFs** (a pasta ou PDFs arrastados para a tela; subpastas contam), **Tutor** (opcional), **Abas** (quais recursos aparecem) e **Pronto**, que mostra a pasta das notas sugerida e deixa trocá-la; um cofre do Obsidian com `Courses/` aparece como opção, nunca como padrão. A matéria só é criada em **Criar a matéria**, no último passo — ou toque em **Estudar sem matéria** no topo para abrir a aba Livre sem criá-la. A conta do provedor (ChatGPT, Grok ou outro) fica no OpenCode, não na Summa.
 
 ### Linux (AppImage)
 

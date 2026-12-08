@@ -8,11 +8,12 @@ import {settle} from './layout-measure.mjs';
 import testedVersions from '../src/tested-versions.json' with {type: 'json'};
 
 /* Primeira abertura em tela cheia (#64; antes #21 e #24). Sem configuração a
-   pessoa cai numa tela de seis passos por cima da Mesa (que fica `inert`):
+   pessoa cai numa tela de sete passos por cima da Mesa (que fica `inert`):
    boas-vindas, como a Mesa funciona (quatro quadros), nome, PDFs, tutor
-   (opcional) e pronto. A matéria só nasce no botão "Criar a matéria" (ou Enter)
-   do último passo; a pasta de dados confirmada é gravada no `config.json`
-   LOCAL. Quem já tem configuração nunca vê esta tela.
+   (opcional), abas e pronto. A matéria só nasce no botão "Criar a matéria" (ou
+   Enter) do último passo; a pasta das notas aparece no Pronto e a confirmada é
+   gravada no `config.json` LOCAL (#584). Quem já tem configuração nunca vê esta
+   tela.
 
    Roda com userData e HOME isolados (o `config.json` do usuário nunca é lido
    nem escrito). Os PDFs usados são sintéticos e o teste confere que nenhum
@@ -46,7 +47,14 @@ function scenario(tag){
     Mesa usaria o `desk/.runtime` do clone). */
  fs.writeFileSync(configFile,JSON.stringify({runtimePath:runtime,courses:[]}));
  const readConfig=()=>JSON.parse(fs.readFileSync(configFile,'utf8'));
- return {runtime,home,launch,configFile,readConfig,dataDefault:path.join(home,'Documents','Summa')};
+ const obsidianVault=path.join(home,'Documents','Obsidian Vault');
+ /* #584: cofre do Obsidian falso no HOME do teste; criado só pelo cenário que
+    prova que ele vira opção, nunca default. */
+ const fakeObsidian=()=>{
+  fs.mkdirSync(path.join(obsidianVault,'Courses','Cálculo'),{recursive:true});
+  return obsidianVault;
+ };
+ return {runtime,home,launch,configFile,readConfig,obsidianVault,fakeObsidian,dataDefault:path.join(home,'Documents','Summa')};
 }
 
 async function boot(ctx,s){
@@ -71,9 +79,12 @@ async function shot(page,name){
  await page.mouse.move(2,2);
  /* A captura não leva caminho real: pasta de dados e pasta escolhida mostram
     só o nome da última pasta durante o clique da foto. */
- const masked=await page.evaluate(()=>[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].map(el=>{const real=el.textContent;el.textContent=real.replace(/\/[^ ·]*\/([^/ ·]+)/g,'…/$1');return real;}));
+ /* O dd das notas tem botões; o caminho dele é mascarado por `.setup-path`,
+    sem trocar o conteúdo do dd (senão os botões sumiam da tela). */
+ const selector='.setup-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)';
+ const masked=await page.evaluate(selector=>[...document.querySelectorAll(selector)].map(el=>{const real=el.textContent;el.textContent=real.replace(/\/[^ ·]*\/([^/ ·]+)/g,'…/$1');return real;}),selector);
  await page.screenshot({path:path.join(SHOT_DIR,name)});
- await page.evaluate(real=>{[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].forEach((el,i)=>{el.textContent=real[i];});},masked);
+ await page.evaluate(({selector,real})=>{[...document.querySelectorAll(selector)].forEach((el,i)=>{el.textContent=real[i];});},{selector,real:masked});
 }
 
 /* DataTransfer com arquivos reais do disco (o `File` nativo carrega o caminho
@@ -165,9 +176,10 @@ const setupFacts=page=>page.evaluate(()=>{
   pi:document.querySelector('#setup-pi')?.dataset.pi??null,
   tutorStatus:text('#setup-pi'),codexGrok:text('#setup-codex-grok'),
   connect:text('#setup-tutor-actions #connect'),install:text('#setup-tutor-actions #install-opencode'),piSettings:text('#setup-tutor-actions #setup-settings'),
-  summary:[...document.querySelectorAll('#setup-summary dd')].map(dd=>dd.textContent.trim()),
+  summary:[...document.querySelectorAll('#setup-summary dd')].map(dd=>(dd.querySelector('.setup-path')?.textContent||dd.textContent).trim()),
   path:text('#setup-data .setup-path'),dataLine:text('#setup-data'),
   changeShown:shown(document.querySelector('#first-run-data-change')),
+  obsidianShown:shown(document.querySelector('#first-run-data-obsidian')),obsidianText:text('#first-run-data-obsidian'),
   helpShown:shown(document.querySelector('#first-run-help')),helpText:text('#first-run-help'),
   freeShown:shown(document.querySelector('#setup-free')),
   scene:document.querySelector('#setup-scene')?.dataset.scene??null,
@@ -573,14 +585,17 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  samePlace(f.place,'pronto');
  assert.ok(f.place.speech>f.place.scene+f.place.sceneH-1,'Pronto: a fala fica abaixo da cena, como nas Boas-vindas');
  assert.equal(f.place.speech-f.place.scene,welcomePlace.speech-welcomePlace.scene,'a fala fica à mesma distância da cena');
- const readyLinks=await page.evaluate(()=>document.querySelectorAll('.setup-step[data-step="ready"] .setup-link').length);
- assert.equal(readyLinks,0,'o "Como a Summa funciona" do topo é o único do Pronto (#583)');
+ const readyLinks=await page.evaluate(()=>[...document.querySelectorAll('.setup-step[data-step="ready"] .setup-link')].filter(el=>!el.closest('#setup-data')).length);
+ assert.equal(readyLinks,0,'fora a pasta das notas, o Pronto não repete links (#583)');
  assert.equal(f.next.text,'Criar a matéria');
  assert.equal(f.summary[0],'Cálculo I');
- assert.equal(f.summary[2],'Ligado');
- assert.equal(f.path,null,'o caminho de dados saiu do Pronto (#90)');
- assert.equal(f.dataLine,null);
- assert.equal(f.changeShown,false);
+ /* #584: a pasta das notas aparece entre os PDFs e o tutor, com a sugestão. */
+ assert.equal(f.summary[2],s.dataDefault);
+ assert.equal(f.summary[3],'Ligado');
+ assert.equal(f.path,s.dataDefault,'o Pronto mostra onde as notas vão ficar');
+ assert.notEqual(f.dataLine,null);
+ assert.equal(f.changeShown,true,'dá para trocar a pasta antes de criar');
+ assert.equal(f.obsidianShown,false,'sem cofre no HOME, nenhuma opção do Obsidian');
  assert.equal(f.scene,'ready','no Pronto a integral volta por cima');
  assert.equal(f.sceneRegion,null);
  assert.equal(f.sceneBrand,'1','a integral está desenhada');
@@ -604,11 +619,13 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
 /* ------------------------------------------------------------------ */
 await withArtifacts('primeira-abertura-criar',async ctx=>{
  const s=scenario('first-run-create');
+ s.fakeObsidian();
  const pdfs=path.join(s.runtime,'pdfs','Calculo');
  fs.mkdirSync(pdfs,{recursive:true});
  fs.writeFileSync(path.join(pdfs,'Limites.pdf'),tinyPdf('Limites',3));
  fs.writeFileSync(path.join(pdfs,'Formulario.pdf'),tinyPdf('Formulas',2));
  const before=fs.readdirSync(pdfs).sort().map(n=>[n,sha(path.join(pdfs,n))]);
+ const dataFolder=path.join(s.runtime,'minhas-notas');
 
  let {page,errors}=await boot(ctx,s);
  await walkTo(page,'name');
@@ -632,6 +649,22 @@ await withArtifacts('primeira-abertura-criar',async ctx=>{
  await walkTo(page,'ready');
  f=await setupFacts(page);
  assert.equal(f.summary[1],`${pdfs} · 2 PDFs`);
+ /* #584: a sugestão é ~/Documents/Summa; o cofre do Obsidian é uma opção
+    clicável, nunca o default, e "Trocar a pasta" vale antes de criar. */
+ assert.equal(f.path,s.dataDefault,'a sugestão das notas é ~/Documents/Summa');
+ assert.equal(f.obsidianShown,true);
+ assert.equal(f.obsidianText,'Usar o cofre do Obsidian');
+ await page.locator('#first-run-data-obsidian').click();
+ await page.waitForFunction(vault=>document.querySelector('#setup-data .setup-path')?.textContent===vault,s.obsidianVault);
+ f=await setupFacts(page);
+ assert.equal(f.path,s.obsidianVault,'o cofre do Obsidian entra só no clique');
+ await stubPicker(ctx.app,[dataFolder]);
+ await page.locator('#first-run-data-change').click();
+ await page.waitForFunction(folder=>document.querySelector('#setup-data .setup-path')?.textContent===folder,dataFolder);
+ f=await setupFacts(page);
+ assert.equal(f.path,dataFolder,'"Trocar a pasta" troca a pasta das notas no Pronto');
+ assert.equal(fs.existsSync(s.dataDefault),false,'a sugestão não é criada sem ser confirmada');
+ await shot(page,'pronto-pasta-das-notas-1440x900.png');
  await page.locator('#setup-card').focus();
  await page.keyboard.press('Enter');
  await page.waitForFunction(()=>!document.body.dataset.firstRun,undefined,{timeout:30000});
@@ -640,10 +673,11 @@ await withArtifacts('primeira-abertura-criar',async ctx=>{
 
  const cfg=s.readConfig();
  assert.deepEqual(cfg.courses.map(c=>({id:c.id,name:c.name,path:c.path})),[{id:'Cálculo I',name:'Cálculo I',path:pdfs}]);
- assert.equal(cfg.vaultPath,s.dataDefault,'a pasta de dados confirmada vai para o config.json local');
+ assert.equal(cfg.vaultPath,dataFolder,'a pasta de notas escolhida vai para o config.json local');
  assert.equal(cfg.desk?.geogebraTab,false,'a aba desmarcada no passo Abas fica escondida');
  assert.equal(cfg.desk?.booksTab,true);
- assert.equal(fs.statSync(s.dataDefault).isDirectory(),true,'a pasta de dados foi criada ao confirmar');
+ assert.equal(fs.statSync(dataFolder).isDirectory(),true,'a pasta de notas foi criada ao confirmar');
+ assert.equal(fs.existsSync(s.dataDefault),false,'a pasta sugerida que não foi escolhida não nasce');
  assert.deepEqual(fs.readdirSync(pdfs).sort().map(n=>[n,sha(path.join(pdfs,n))]),before,'os PDFs não foram tocados nem ganharam companhia');
 
  f=await setupFacts(page);
@@ -705,10 +739,10 @@ await withArtifacts('primeira-abertura-soltar',async ctx=>{
  assert.equal(f.next.disabled,false);
  await shot(page,'soltou-pdfs-claro-1440x900.png');
 
- /* O caminho de dados mora em Configurações (#90): o Pronto não pede de novo. */
+ /* #584: o Pronto mostra a pasta das notas com a sugestão e deixa trocar. */
  await walkTo(page,'ready');
- assert.equal(await page.locator('#setup-data').count(),0,'a linha de dados saiu do Pronto');
- assert.equal(await page.locator('#first-run-data-change').count(),0,'sem "Mudar" no Pronto');
+ assert.equal(await page.locator('#setup-data .setup-path').textContent(),s.dataDefault);
+ assert.equal(await page.locator('#first-run-data-change').count(),1,'"Trocar a pasta" no Pronto');
  await clickNext(page);
  await page.waitForFunction(()=>!document.body.dataset.firstRun,undefined,{timeout:30000});
  await page.waitForSelector('.pdf-panel canvas',{timeout:30000});
@@ -791,7 +825,7 @@ await withArtifacts('primeira-abertura-sem-materia',async ctx=>{
  await page.waitForFunction(()=>!document.querySelector('#setup-next').disabled);
  await walkTo(page,'ready');
  f=await setupFacts(page);
- assert.equal(f.path,null,'o Pronto não repete o caminho de dados (#90)');
+ assert.equal(f.path,null,'em "empty" a pasta de dados já vale e não é pedida de novo (#584)');
  assert.equal(f.changeShown,false);
  await clickNext(page);
  await page.waitForFunction(()=>!document.body.dataset.firstRun,undefined,{timeout:30000});
