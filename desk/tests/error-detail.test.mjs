@@ -45,3 +45,11 @@ test('causeText mantém mensagem marcada; causeArg a achata para entrar como arg
   assert.equal(nested, 'err.claude.controlsTimeout ms 50');
   assert.doesNotThrow(() => message('err.claude.controlsApplyFailed', {cause: nested}));
 });
+
+/* #563: o achatamento não pode deixar o escape U+E002 de uma mensagem aninhada
+   no texto que entra como argumento. */
+test('causeArg remove o escape de mensagem aninhada', () => {
+  const nested = causeArg(new Error(message('a.b', {reason: message('c.d', {tag: 'x'})})));
+  assert.equal(nested, 'a.b reason c.d tag x');
+  assert.doesNotMatch(nested, /[\uE000\uE001\uE002]/);
+});

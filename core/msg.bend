@@ -24,6 +24,11 @@ import Base
 # veio. Os argumentos são pares nome/valor em ordem; o catálogo usa `{nome}`.
 # Um núcleo não faz conta com a mensagem (tamanho, corte, junção): ela é
 # entregue inteira ao host.
+#
+# Aninhamento (#563): um valor pode ser outra mensagem. Para as marcas de
+# dentro não virarem estrutura de fora, U+E002 escapa U+E000, U+E001 e ele
+# mesmo em cada parte; o host desfaz o escape ao ler o argumento. Mensagem
+# sem argumentos (a maioria) continua idêntica byte a byte.
 # ---------------------------------------------------------------------------
 
 def mark() -> String:
@@ -32,8 +37,48 @@ def mark() -> String:
 def sep() -> String:
   "\u{E001}"
 
+def esc() -> String:
+  "\u{E002}"
+
+def charStr(c: Char) -> String:
+  SCon{c, SNil{}}
+
+# U+E000, U+E001 e U+E002 ganham o prefixo ESC; o resto passa igual.
+def escapeChar.go(+c: Char, code: U32) -> String:
+  match code:
+    case 57344:
+      String.append(esc(), mark())
+    case 57345:
+      String.append(esc(), sep())
+    case 57346:
+      String.append(esc(), esc())
+    case _:
+      charStr(c)
+
+def escapeChar(+c: Char) -> String:
+  escapeChar.go(c, Char.to_u32(c))
+
+# Acumulador invertido (tail-safe): argumento grande não estoura a pilha. O
+# pedaço entra invertido porque dois caracteres de escape também invertem.
+def escapeGo(s: String, acc: String) -> String:
+  match s:
+    case SNil{}:
+      String.reverse(acc)
+    case SCon{h, t}:
+      escapeGo(t, String.append(String.reverse(escapeChar(h)), acc))
+
+def escape(s: String) -> String:
+  escapeGo(s, SNil{})
+
+def escapeParts(parts: List<&2, String>) -> List<&2, String>:
+  match parts:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      Con{escape(h), escapeParts(t)}
+
 def pack(parts: List<&2, String>) -> String:
-  String.append(mark(), String.join(parts, sep()))
+  String.append(mark(), String.join(escapeParts(parts), sep()))
 
 # Frase sem argumentos.
 def msg(key: String) -> String:

@@ -73,7 +73,7 @@ function formatTime(capturedAt, language) {
    "\n": um valor livre com quebra de linha ou com os caracteres de controle da
    mensagem quebraria a divisão. */
 function oneLine(value) {
-  return typeof value === 'string' ? value.replace(/[\r\n\u2028\u2029\uE000\uE001]+/g, ' ') : '';
+  return typeof value === 'string' ? value.replace(/[\r\n\u2028\u2029\uE000\uE001\uE002]+/g, ' ') : '';
 }
 
 const translators = new Map();

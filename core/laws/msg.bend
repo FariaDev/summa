@@ -5,8 +5,9 @@ import ../msg.bend as M
 # Contrato da mensagem traduzível (#41). Prefixo `msg_`.
 #
 # Uma mensagem é a chave do catálogo e os argumentos, num `String`: o marcador
-# U+E000 no começo, a chave, e pares nome/valor separados por U+E001. As leis
-# fecham a forma no fio, que é o que o host (`desk/src/i18n.mjs`) decodifica;
+# U+E000 no começo, a chave, e pares nome/valor separados por U+E001; U+E002
+# escapa as marcas dentro de uma parte (#563). As leis fecham a forma no fio,
+# que é o que o host (`desk/src/i18n.mjs`) decodifica;
 # a tradução em si (catálogo, plural, `Intl`) é do host e tem teste próprio
 # (`desk/tests/i18n.test.mjs`).
 # ---------------------------------------------------------------------------
@@ -43,3 +44,18 @@ law msg_vazio_nao_e_mensagem:
 # O marcador só vale no começo: uma chave citada no meio do texto não conta.
 law msg_marcador_no_meio_nao_vale:
   {M.isMsg(String.append("texto ", M.msg("a.b"))) == False{} : Bool}
+
+# #563: um argumento com marca não vira estrutura da mensagem de fora.
+law msg_argumento_com_separador:
+  {M.msg1("a.b", "x", "a\u{E001}b") == "\u{E000}a.b\u{E001}x\u{E001}a\u{E002}\u{E001}b" : String}
+
+law msg_argumento_com_marcador:
+  {M.msg1("a.b", "x", "a\u{E000}b") == "\u{E000}a.b\u{E001}x\u{E001}a\u{E002}\u{E000}b" : String}
+
+law msg_argumento_com_escape:
+  {M.msg1("a.b", "x", "a\u{E002}b") == "\u{E000}a.b\u{E001}x\u{E001}a\u{E002}\u{E002}b" : String}
+
+# Mensagem com argumentos como argumento de outra: as marcas de dentro ganham
+# ESC e o host reconhece a mensagem interna depois de desfazer o escape.
+law msg_argumento_que_e_mensagem:
+  {M.msg1("a.b", "reason", M.msg1("c.d", "tag", "x")) == "\u{E000}a.b\u{E001}reason\u{E001}\u{E002}\u{E000}c.d\u{E002}\u{E001}tag\u{E002}\u{E001}x" : String}

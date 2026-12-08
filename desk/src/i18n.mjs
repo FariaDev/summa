@@ -1,12 +1,14 @@
 // @ts-check
 /* Tradução da interface (#41). Um catálogo por idioma (`desk/src/locales/*.json`),
    uma função `t(chave, args)` e um `text(s)` que traduz as mensagens que os
-   núcleos Bend devolvem (`core/msg.bend`: MARK chave SEP nome SEP valor …).
-   Sem DOM e sem Electron: o renderer e o main injetam os catálogos, e o teste
-   usa o mesmo código. */
+   núcleos Bend devolvem (`core/msg.bend`: MARK chave SEP nome SEP valor …;
+   U+E002 escapa as marcas dentro de um argumento, #563). Sem DOM e sem
+   Electron: o renderer e o main injetam os catálogos, e o teste usa o mesmo
+   código. */
 
 export const MESSAGE_MARK = '';
 export const MESSAGE_SEP = '';
+export const MESSAGE_ESC = '';
 export const FALLBACK_LANGUAGE = 'pt-BR';
 export const LANGUAGES = /** @type {const} */ (['pt-BR', 'en']);
 
@@ -32,34 +34,86 @@ export function localizeDecimal(raw, language) {
 }
 
 /**
+ * Divide o corpo de uma mensagem desfazendo o escape do `core/msg.bend` (#563):
+ * U+E002 antes de U+E000, U+E001 ou U+E002 devolve o caractere literal; U+E001
+ * sozinho separa as partes. Escape solto fica literal para não perder mensagem
+ * antiga.
+ * @param {string} body
+ * @returns {string[]} partes na ordem do fio (chave, nome, valor, …).
+ */
+function splitEscaped(body) {
+  /** @type {string[]} */
+  const parts = [];
+  let part = '';
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+    if (char === MESSAGE_ESC) {
+      const next = body[i + 1];
+      if (next === MESSAGE_MARK || next === MESSAGE_SEP || next === MESSAGE_ESC) {
+        part += next;
+        i++;
+      } else part += char;
+      continue;
+    }
+    if (char === MESSAGE_SEP) {
+      parts.push(part);
+      part = '';
+      continue;
+    }
+    part += char;
+  }
+  parts.push(part);
+  return parts;
+}
+
+/**
  * Divide uma mensagem dos núcleos em chave e argumentos.
  * `parseMessage('a.bn3')` → `{key: 'a.b', args: {n: '3'}}`
+ * Limite (#563): mensagem antiga com `U+E002 U+E002` ou `U+E002 U+E000` num
+ * argumento é lida com o escape aplicado (vira U+E002 ou U+E000); não há
+ * produtor real dessas sequências antes do escape.
  * @param {string} encoded
  * @returns {{key: string, args: Record<string, string>} | null} `null` se não for mensagem.
  */
 export function parseMessage(encoded) {
   if (typeof encoded !== 'string' || !encoded.startsWith(MESSAGE_MARK)) return null;
-  const [key, ...pairs] = encoded.slice(MESSAGE_MARK.length).split(MESSAGE_SEP);
+  const [key, ...pairs] = splitEscaped(encoded.slice(MESSAGE_MARK.length));
   /** @type {Record<string, string>} */
   const args = {};
   for (let i = 0; i + 1 < pairs.length; i += 2) args[pairs[i]] = pairs[i + 1];
   return {key, args};
 }
 
+/** Põe U+E002 antes de U+E000, U+E001 e U+E002 para a parte não virar estrutura.
+ * @param {string} text @returns {string} */
+function escapePart(text) {
+  return text
+    .replaceAll(MESSAGE_ESC, MESSAGE_ESC + MESSAGE_ESC)
+    .replaceAll(MESSAGE_MARK, MESSAGE_ESC + MESSAGE_MARK)
+    .replaceAll(MESSAGE_SEP, MESSAGE_ESC + MESSAGE_SEP);
+}
+
 /**
  * Monta uma mensagem que atravessa IPC ou estado como texto e só vira frase em `text()`,
  * no idioma que a interface tiver na hora de pintar (mesmo formato do `core/msg.bend`).
+ * Um argumento que é outra mensagem entra escapado: `text()` a traduz depois (#563).
  * `message('tutor.error.stopped', {code: 1})` → `'tutor.error.stoppedcode1'`
  * @param {string} key @param {MessageArgs} [args]
  */
 export function message(key, args = {}) {
-  if (typeof key !== 'string' || key === '' || key.includes(MESSAGE_SEP) || key.startsWith(MESSAGE_MARK)) {
+  if (typeof key !== 'string' || key === '' || [MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC].some((mark) => key.includes(mark))) {
     throw new Error(`i18n: chave de mensagem deveria ser texto não vazio sem marcas, veio ${JSON.stringify(key)}`);
   }
-  const pairs = Object.entries(args).flatMap(([name, value]) => [name, String(value)]);
-  if (pairs.some((part) => part.includes(MESSAGE_SEP))) {
-    throw new Error(`i18n: argumento de "${key}" não pode conter o separador U+E001, veio ${JSON.stringify(args)}`);
-  }
+  const pairs = Object.entries(args).flatMap(([name, value]) => {
+    if ([MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC].some((mark) => name.includes(mark))) {
+      throw new Error(`i18n: nome de argumento de "${key}" deveria ser texto sem marcas, veio ${JSON.stringify(name)}`);
+    }
+    const text = String(value);
+    if (text.includes(MESSAGE_SEP) && parseMessage(text) === null) {
+      throw new Error(`i18n: argumento de "${key}" é texto comum e não pode conter o separador U+E001, veio ${JSON.stringify(args)}`);
+    }
+    return [name, escapePart(text)];
+  });
   return [MESSAGE_MARK + key, ...pairs].join(MESSAGE_SEP);
 }
 

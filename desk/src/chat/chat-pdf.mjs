@@ -27,7 +27,7 @@ function baseName(file) {
 }
 
 function oneLine(value) {
-  return String(value ?? '').replace(/[\r\n\u2028\u2029\uE000\uE001]+/g, ' ').trim();
+  return String(value ?? '').replace(/[\r\n\u2028\u2029\uE000\uE001\uE002]+/g, ' ').trim();
 }
 
 function wholePage(value) {
