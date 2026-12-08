@@ -1,6 +1,7 @@
 // @ts-check
 import {build} from './view-host.mjs';
 import aux from './generated/auxview.core.js';
+import {targetGone} from './tooltip-target.mjs';
 
 /* Tooltips instantâneos: no hover/foco, o title nativo (lento e sem estilo) vira um balão do app.
    Delegação global — nenhum markup muda; o title vai para dataset.tip enquanto o alvo está em uso
@@ -31,6 +32,11 @@ let pressed=false;
    nasce com `data-tip` (o indicador do tutor, do núcleo) não ganha `title` na volta:
    ele ficaria parado no idioma de antes da troca (#41 fase 3). */
 const tipFromTitle=new WeakSet();
+/* Observa o alvo só enquanto o balão está aberto (#550): os estados que tiram
+   o alvo da tela (`hidden`, `disabled`, `inert`, `display:none`) e a remoção
+   dele do DOM precisam fechar o balão mesmo sem um `pointerout`/`focusout`.
+   Os ancestrais entram porque esconder a caixa também esconde o alvo. */
+const WATCHED=['data-tip','hidden','disabled','inert','style','class','open'];
 const tipChanges=new MutationObserver(reposition);
 
 /* Aplica a árvore do Bend no balão vivo sem trocar a identidade: os estilos
@@ -74,7 +80,7 @@ function host(){
 }
 
 function place(){
- if(!target||!target.isConnected){reset();return;}
+ if(!target||targetGone(target)){reset();return;}
  if(!box)return;
  const rect=target.getBoundingClientRect();
  const off=rect.bottom<=0||rect.top>=window.innerHeight||rect.right<=0||rect.left>=window.innerWidth;
@@ -99,10 +105,19 @@ function place(){
  box.style.setProperty('--tip-arrow',`${Math.max(ARROW,Math.min(arrow,width-ARROW))}px`);
 }
 
+/* O alvo e seus ancestrais, enquanto o balão está aberto: atributo que esconde
+   ou desabilita o alvo, filho removido (alvo ou caixa) e troca de texto. Sem
+   observer global permanente. */
+function watchTarget(){
+ tipChanges.disconnect();
+ for(let node=target;node;node=node.parentElement)
+  tipChanges.observe(node,{attributes:true,attributeFilter:WATCHED,childList:true});
+}
+
 function show(){
  timer=0;
  if(pressed)return;
- if(!target||!target.isConnected){reset();return;}
+ if(!target||targetGone(target)){reset();return;}
  if(!box){
   const tip=build(aux.tooltipView(false,'',false));
   if(!(tip instanceof HTMLElement))return;
@@ -115,8 +130,7 @@ function show(){
  const parent=host();
  if(box.parentElement!==parent)parent.append(box);
  visible=true;
- tipChanges.disconnect();
- tipChanges.observe(target,{attributes:true,attributeFilter:['data-tip']});
+ watchTarget();
  place();
 }
 
