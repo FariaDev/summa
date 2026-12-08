@@ -104,3 +104,15 @@ def Laws.deslocamento_evidencia_insuficiente_recusa():
 
 def Laws.deslocamento_nenhum_verificavel():
   {==}
+
+def Laws.paginas_ordenadas():
+  {==}
+
+def Laws.paginas_com_troca_recusa():
+  {==}
+
+def Laws.paginas_com_rotacao_recusa():
+  {==}
+
+def Laws.tres_casamentos_e_um_desconhecido():
+  {==}

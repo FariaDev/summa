@@ -185,6 +185,97 @@ export function gerarLivroMarcadoresDeslocados() {
 }
 
 /**
+ * Sumário na p.1 lista os seis títulos com o número da página. No corpo, os
+ * títulos ficam nas páginas 2 a 7. O outline troca 2.2 (p.3) com 3.2 (p.6):
+ * a ordem das páginas cai e o sumário não pode esconder a troca.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('sumario-troca.pdf', gerarLivroComSumarioETroca());
+ */
+export function gerarLivroComSumarioETroca() {
+  const titulos = ['2.1 Alpha', '2.2 Beta', '2.3 Gamma', '3.1 Delta', '3.2 Epsilon', '3.3 Zeta'];
+  return paginasDoPdf({
+    paginas: [paginaDeSumario([2, 3, 4, 5, 6, 7], titulos), ...titulos.map((titulo) => paginaComTitulo(titulo))],
+    marcadores: [
+      {titulo: '2.1 Alpha', pagina: 2},
+      {titulo: '2.2 Beta', pagina: 6},
+      {titulo: '2.3 Gamma', pagina: 4},
+      {titulo: '3.1 Delta', pagina: 5},
+      {titulo: '3.2 Epsilon', pagina: 3},
+      {titulo: '3.3 Zeta', pagina: 7},
+    ],
+  });
+}
+
+/**
+ * Sumário na p.1, títulos 2.1 a 2.3 nas páginas 2 a 4 e 3.1 a 3.3 nas páginas
+ * 9 a 11. Os marcadores 2.1 a 2.3 apontam para 6 a 8 (páginas sem título). A
+ * ordem cresce; a recusa depende de o sumário não contar como segunda
+ * ocorrência do título.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('sumario-deslocado.pdf', gerarLivroComSumarioEDeslocamento());
+ */
+export function gerarLivroComSumarioEDeslocamento() {
+  const titulos = ['2.1 Alpha', '2.2 Beta', '2.3 Gamma', '3.1 Delta', '3.2 Epsilon', '3.3 Zeta'];
+  const vazia = (n) => texto(`Pagina sem titulo ${n}.`, 54, 700, 11);
+  return paginasDoPdf({
+    paginas: [
+      paginaDeSumario([2, 3, 4, 9, 10, 11], titulos),
+      paginaComTitulo('2.1 Alpha'), paginaComTitulo('2.2 Beta'), paginaComTitulo('2.3 Gamma'),
+      vazia('2.1'), vazia('2.2'), vazia('2.3'), vazia('3.0'),
+      paginaComTitulo('3.1 Delta'), paginaComTitulo('3.2 Epsilon'), paginaComTitulo('3.3 Zeta'),
+    ],
+    marcadores: titulos.map((titulo, i) => ({titulo, pagina: i + 6})),
+  });
+}
+
+function paginaDeSumario(paginas, titulos) {
+  return titulos.flatMap((titulo, i) => [
+    texto(titulo, 54, 730 - i * 30, 12),
+    texto(String(paginas[i]), 54, 718 - i * 30, 12),
+  ]).join('\n');
+}
+
+function paginaComTitulo(titulo) {
+  return [texto(titulo, 54, 700, 18, 'F2'), texto('Conteudo.', 54, 670, 11)].join('\n');
+}
+
+/**
+ * Cinco "Exercises", um por capítulo, com o outline rodado: 1→2, 2→3, 3→4,
+ * 4→5, 5→1. Cada título casa no destino, mas a ordem das páginas decresce.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('exercises-rotacao.pdf', gerarLivroExercisesRotacao());
+ */
+export function gerarLivroExercisesRotacao() {
+  return paginasDoPdf({
+    paginas: [1, 2, 3, 4, 5].map((numero) => [
+      texto('Exercises', 54, 700, 15),
+      texto(`Conteudo ${numero}.`, 54, 670, 11),
+    ].join('\n')),
+    marcadores: [
+      {titulo: 'Exercises', pagina: 2},
+      {titulo: 'Exercises', pagina: 3},
+      {titulo: 'Exercises', pagina: 4},
+      {titulo: 'Exercises', pagina: 5},
+      {titulo: 'Exercises', pagina: 1},
+    ],
+  });
+}
+
+/**
+ * Página 1 sem texto (escaneada) e o título "D" só na p.6. O marcador D
+ * aponta para a p.1; a busca no livro ainda acha a p.6 e contradiz.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('pagina-em-branco.pdf', gerarLivroPaginaEmBrancoComTitulo());
+ */
+export function gerarLivroPaginaEmBrancoComTitulo() {
+  return paginasDoPdf({
+    paginas: ['', texto('Conteudo 2.', 54, 700, 11), texto('Conteudo 3.', 54, 700, 11),
+      texto('Conteudo 4.', 54, 700, 11), texto('Conteudo 5.', 54, 700, 11), texto('D', 54, 700, 18, 'F2')],
+    marcadores: [{titulo: 'D', pagina: 1}],
+  });
+}
+
+/**
  * O capítulo continua por quatro páginas; o título só está no corpo da
  * primeira. O cabeçalho corrente repete o título nas quatro, e o outline aponta
  * o capítulo para a terceira. Sem ignorar o cabeçalho repetido, o marcador
@@ -495,6 +586,26 @@ export const ACERVO_DIFICIL = [
     id: 'titulo-no-corpo',
     prova: 'D. 1 no meio de uma frase não confirma o marcador D.1',
     gerar: gerarLivroTituloNoCorpo,
+  },
+  {
+    id: 'sumario-esconde-troca',
+    prova: 'sumário não pode transformar uma troca de páginas em título desconhecido',
+    gerar: gerarLivroComSumarioETroca,
+  },
+  {
+    id: 'sumario-esconde-deslocamento',
+    prova: 'sumário não pode esconder um deslocamento uniforme do outline',
+    gerar: gerarLivroComSumarioEDeslocamento,
+  },
+  {
+    id: 'exercises-rotacao',
+    prova: 'rotação de Exercises casa nos destinos mas viola a ordem das páginas',
+    gerar: gerarLivroExercisesRotacao,
+  },
+  {
+    id: 'pagina-em-branco-com-titulo',
+    prova: 'página sem texto ainda procura o título no livro e contradiz',
+    gerar: gerarLivroPaginaEmBrancoComTitulo,
   },
   {
     id: 'marcadores-escaneado',

@@ -133,6 +133,24 @@ function $deslocamentoUnico(_menos_0, _zero_0, _mais_0, _contradicoes_0, _verifi
   const _x_8 = _verificaveis_0 === 0;
   return $Bool_and(_contradicoes_0 === 0, $$Bool_and(_x_4 <= 1, _x_7 || _x_8));
 }
+function $paginasOrdenadas_depois(_paginas_0, _h_0) {
+  if (_paginas_0.$ === "Nil") {
+    return true;
+  } else {
+    const _n_0 = _paginas_0["head"];
+    const _resto_0 = _paginas_0["tail"];
+    return $Bool_and(_h_0 <= _n_0, $$paginasOrdenadas_depois(_resto_0, _n_0));
+  }
+}
+function $paginasOrdenadas(_paginas_0) {
+  if (_paginas_0.$ === "Nil") {
+    return true;
+  } else {
+    const _h_0 = _paginas_0["head"];
+    const _t_0 = _paginas_0["tail"];
+    return $paginasOrdenadas_depois(_t_0, _h_0);
+  }
+}
 function $Bool_and(_a_0, _b_0) {
   if (!_a_0) {
     return false;
@@ -153,6 +171,7 @@ var $$Bool_not = $Bool_not;
 var $$Bool_and = $Bool_and;
 var $$depois = $depois;
 var $$grupoAtivo = $grupoAtivo;
+var $$paginasOrdenadas_depois = $paginasOrdenadas_depois;
 var livros_default = {
   podeLerAntesDoLimite: run_lib((a0, a1, a2) => run_loop($podeLerAntesDoLimite(a0, a1, a2)), 3),
   podeLer: run_lib((a0, a1, a2, a3) => run_loop($podeLer(a0, a1, a2, a3)), 4),
@@ -172,7 +191,9 @@ var livros_default = {
   revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1),
   "grupoAtivo.quando": run_lib((a0) => run_loop($grupoAtivo_quando(a0)), 1),
   grupoAtivo: run_lib((a0) => run_loop($grupoAtivo(a0)), 1),
-  deslocamentoUnico: run_lib((a0, a1, a2, a3, a4) => run_loop($deslocamentoUnico(a0, a1, a2, a3, a4)), 5)
+  deslocamentoUnico: run_lib((a0, a1, a2, a3, a4) => run_loop($deslocamentoUnico(a0, a1, a2, a3, a4)), 5),
+  "paginasOrdenadas.depois": run_lib((a0, a1) => run_loop($paginasOrdenadas_depois(a0, a1)), 2),
+  paginasOrdenadas: run_lib((a0) => run_loop($paginasOrdenadas(a0)), 1)
 };
 export {
   livros_default as default

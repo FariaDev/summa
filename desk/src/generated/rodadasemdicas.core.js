@@ -133,6 +133,24 @@ function $livros_deslocamentoUnico(_menos_0, _zero_0, _mais_0, _contradicoes_0, 
   const _x_8 = _verificaveis_0 === 0;
   return $Bool_and(_contradicoes_0 === 0, $$Bool_and(_x_4 <= 1, _x_7 || _x_8));
 }
+function $livros_paginasOrdenadas_depois(_paginas_0, _h_0) {
+  if (_paginas_0.$ === "Nil") {
+    return true;
+  } else {
+    const _n_0 = _paginas_0["head"];
+    const _resto_0 = _paginas_0["tail"];
+    return $Bool_and(_h_0 <= _n_0, $$livros_paginasOrdenadas_depois(_resto_0, _n_0));
+  }
+}
+function $livros_paginasOrdenadas(_paginas_0) {
+  if (_paginas_0.$ === "Nil") {
+    return true;
+  } else {
+    const _h_0 = _paginas_0["head"];
+    const _t_0 = _paginas_0["tail"];
+    return $livros_paginasOrdenadas_depois(_t_0, _h_0);
+  }
+}
 function $tentativas(_rodada_0) {
   if (_rodada_0.$ === "Rodada.Entregue") {
     return 1;
@@ -185,6 +203,7 @@ var $$Bool_not = $Bool_not;
 var $$Bool_and = $Bool_and;
 var $$livros_depois = $livros_depois;
 var $$livros_grupoAtivo = $livros_grupoAtivo;
+var $$livros_paginasOrdenadas_depois = $livros_paginasOrdenadas_depois;
 var $$tentativas = $tentativas;
 var rodadasemdicas_default = {
   "livros:podeLerAntesDoLimite": run_lib((a0, a1, a2) => run_loop($livros_podeLerAntesDoLimite(a0, a1, a2)), 3),
@@ -206,6 +225,8 @@ var rodadasemdicas_default = {
   "livros:grupoAtivo.quando": run_lib((a0) => run_loop($livros_grupoAtivo_quando(a0)), 1),
   "livros:grupoAtivo": run_lib((a0) => run_loop($livros_grupoAtivo(a0)), 1),
   "livros:deslocamentoUnico": run_lib((a0, a1, a2, a3, a4) => run_loop($livros_deslocamentoUnico(a0, a1, a2, a3, a4)), 5),
+  "livros:paginasOrdenadas.depois": run_lib((a0, a1) => run_loop($livros_paginasOrdenadas_depois(a0, a1)), 2),
+  "livros:paginasOrdenadas": run_lib((a0) => run_loop($livros_paginasOrdenadas(a0)), 1),
   tentativas: run_lib((a0) => run_loop($tentativas(a0)), 1),
   gabaritoPermitido: run_lib((a0) => run_loop($gabaritoPermitido(a0)), 1),
   entregar: run_lib((a0, a1) => run_loop($entregar(a0, a1)), 2),

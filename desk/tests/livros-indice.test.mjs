@@ -96,6 +96,12 @@ test('marcador confere com o título na página de destino, com acento, caixa e 
   .map(s=>[s.titulo,s.pagina]),[['Capitulo  1',1],['Chapter 2',2],['Chapter 3',3]]);
 });
 
+test('3 casamentos e 1 desconhecido ainda aceita',async()=>{
+ const doc={numPages:4,getOutline:async()=>[1,2,3,4].map((n)=>({title:`Chapter ${n}`,dest:[n-1],items:[]}))};
+ assert.deepEqual((await lerMarcadores(doc,[['Chapter 1'],['Chapter 2'],['Chapter 3'],['nada']]))
+  .map(s=>s.pagina),[1,2,3,4]);
+});
+
 test('marcador confere quando o título está na página vizinha',async()=>{
  const doc={numPages:4,getOutline:async()=>[
   {title:'Chapter 2',dest:[0],items:[]},

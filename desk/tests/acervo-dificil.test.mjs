@@ -5,10 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroApostrofoTipografico,
-  gerarLivroCabecalhoRepetido, gerarLivroDeltaNoTitulo, gerarLivroDeltaW, gerarLivroExercisesRepetido, gerarLivroFolioIgualCapitulo,
+  gerarLivroCabecalhoRepetido, gerarLivroComSumarioEDeslocamento, gerarLivroComSumarioETroca,
+  gerarLivroDeltaNoTitulo, gerarLivroDeltaW,
+  gerarLivroExercisesRepetido, gerarLivroExercisesRotacao, gerarLivroFolioIgualCapitulo,
   gerarLivroMarcadoresCertos, gerarLivroMarcadoresDeslocados, gerarLivroMarcadoresEscaneado,
-  gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarLivroSmallCapsEspacado, gerarLivroTituloNoCorpo,
-  gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
+  gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarLivroPaginaEmBrancoComTitulo,
+  gerarLivroSmallCapsEspacado, gerarLivroTituloNoCorpo, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 import {tipoLinha} from '../src/livros/indice-tipos.mjs';
@@ -180,6 +182,44 @@ test('outline correto continua aceito, mesmo com acento, caixa e espaços difere
       indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
       [['Capitulo 1', 1], ['Chapter 2', 2], ['Chapter   3', 3], ['chapter 4', 4]],
     );
+  } finally {
+    await destroy();
+  }
+});
+
+test('sumário com títulos não esconde uma troca de páginas', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroComSumarioETroca());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.marcadoresRecusados, true);
+  } finally {
+    await destroy();
+  }
+});
+
+test('sumário com títulos não esconde um deslocamento uniforme', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroComSumarioEDeslocamento());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+  } finally {
+    await destroy();
+  }
+});
+
+test('rotação de Exercises casa nos destinos mas não passa da ordem das páginas', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroExercisesRotacao());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+  } finally {
+    await destroy();
+  }
+});
+
+test('marcador em página sem texto ainda procura o título no livro', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroPaginaEmBrancoComTitulo());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
   } finally {
     await destroy();
   }

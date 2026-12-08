@@ -84,10 +84,11 @@ def revisaSecao(resultado: ResultadoSecao) -> Bool:
     case _:
       True{}
 
-# A regra do outline é conservadora: o índice só confia quando todos os
-# marcadores verificáveis casam no MESMO deslocamento entre -1, 0 e +1. Um
-# marcador sem casamento, ou grupos com deslocamentos diferentes, recusa o
-# outline inteiro e o aluno confirma as seções inferidas (#541).
+# A regra do outline é conservadora: sem contradição, um grupo só de
+# deslocamento (-1, 0 ou +1), pelo menos 3 evidências positivas e as páginas
+# resolvidas em ordem não decrescente. Marcador sem casamento é desconhecido;
+# só a ocorrência do título numa única página fora da janela (fora do sumário)
+# contradiz. Sem verificável (escaneado), o outline fica (#541).
 def grupoAtivo.quando(ativo: Bool) -> U32:
   match ativo:
     case True{}:
@@ -111,3 +112,19 @@ def deslocamentoUnico(+menos: U32, +zero: U32, +mais: U32, contradicoes: U32, ve
       Bool.or(U32.is_ge(U32.add(menos, U32.add(zero, mais)), 3), U32.is_eq(verificaveis, 0))
     )
   )
+
+# As páginas resolvidas do outline, na ordem do outline (pai antes do filho),
+# nunca podem decrescer. É o invariante que pega troca e rotação de páginas.
+def paginasOrdenadas.depois(paginas: List<&2, U32>, h: U32) -> Bool:
+  match paginas:
+    case Nil{}:
+      True{}
+    case Con{+n, resto}:
+      Bool.and(U32.is_le(h, n), paginasOrdenadas.depois(resto, n))
+
+def paginasOrdenadas(paginas: List<&2, U32>) -> Bool:
+  match paginas:
+    case Nil{}:
+      True{}
+    case Con{h, t}:
+      paginasOrdenadas.depois(t, h)
