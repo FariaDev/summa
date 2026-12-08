@@ -126,7 +126,13 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
   const busy=typeof live.bridge.isTurnActive==='function'?live.bridge.isTurnActive():live.bridge.isRunning();
   if(busy)throw Error(message);
  }
-  function stopBridge(){bridgeSeq+=1;connecting=null;live.reviewProposalHost?.cancelAll('session');
+  /* `reason` e `keepStarting` ficam no desk.log e no dono do serve (#538): a
+     troca de matéria/sessão mantém a subida em voo (o servidor é um só), e a
+     desistência da pessoa aborta. Sem a linha, o motivo do cancelamento sumia
+     junto com a conversa trocada. */
+  function stopBridge(reason='motivo não informado',{keepStarting=true}={}){
+  try{appendLog('tutor',`Ponte do tutor parada: ${reason}`);}catch{/* o log não pode impedir a parada */}
+  bridgeSeq+=1;connecting=null;live.reviewProposalHost?.cancelAll('session');
   live.materialPreviewHost.cancel();
   live.activityPreview?.clearDrafts?.();
   live.activityHost.invalidate();
@@ -136,7 +142,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
    live.tutorMaterialGrant=null;}live.sidechatManager?.suspend('troca de sessão ou matéria');
   openCodeTutor.release();
   live.bridge?.removeAllListeners();
-  live.bridge?.stop();
+  live.bridge?.stop({reason,keepStarting});
   live.bridge=null;
   pendingDialogs.clear();}
  return {connect,assertIdle,stopBridge};

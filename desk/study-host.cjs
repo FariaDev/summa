@@ -76,7 +76,7 @@ function registerStudyHost({ipcMain,studyServices,sidechatManager,runtime,freeId
    const file=sideRecord?.mainSession||destination.sessionPath;
    if(!libraryAuthorizedChats().some(row=>row.courseId===targetId&&row.session===file))throw Error(uiMsg('err.studyhost.sessionGone'));
   }
-  if(targetId&&targetId!==courseId()){persist();stopBridge();applyCourse(targetId);}
+  if(targetId&&targetId!==courseId()){persist();stopBridge('abrir resultado de estudo');applyCourse(targetId);}
   if(freeRecord){const token=freeRecord.nativePath||`free-session:${freeRecord.id}`;await openSessionWithinNav(token);}
   else if(destination.kind==='conversation'||sideRecord){
    const file=sideRecord?.mainSession||destination.sessionPath;

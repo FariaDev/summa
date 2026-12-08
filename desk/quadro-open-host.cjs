@@ -96,7 +96,7 @@ function linkedConversationBlock(linked,courseName){
  * @param {{ipcMain: any, live: any, runtime: string, FREE_ID: string, store: any,
  *   checkPiece: (spec: any, entradas: Record<string, string>) => Promise<number>,
  *   withHostNav: <T>(fn: () => Promise<T>) => Promise<T>, assertIdle: (text: string) => Promise<void>,
- *   persist: () => void, stopBridge: () => void, createFreeSession: (engine?: string) => any,
+ *   persist: () => void, stopBridge: (reason?: string, options?: {keepStarting?: boolean}) => void, createFreeSession: (engine?: string) => any,
  *   hydrateFreeRecord: (record: any) => void, initialData: () => any}} deps
  * @example createQuadroOpenHost(deps).register()
  */
@@ -166,7 +166,7 @@ function createQuadroOpenHost(deps){
    const source=pending?{...read,state:pending,updatedAt:Date.now()}:read;
    await assertIdle(message('err.idle.switchSession'));
    const found=findCopySession(source);
-   persist();stopBridge();
+   persist();stopBridge('abrir quadro da matéria na aba Livre');
    live.courseId=FREE_ID;live.course='';live.lastContextKey='';
    if(found)hydrateFreeRecord(found.record);else createFreeSession();
    const copy=await publishCopy(source,found);

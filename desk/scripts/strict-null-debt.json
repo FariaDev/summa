@@ -75,7 +75,6 @@
  "src/agents/notebook-ink-bridge.cjs": 2,
  "src/agents/opencode-process.cjs": 1,
  "src/agents/opencode-review-draft.cjs": 1,
- "src/agents/opencode-serve-owner.cjs": 2,
  "src/agents/service.cjs": 11,
  "src/backup-panel-loader.mjs": 6,
  "src/calc.mjs": 15,

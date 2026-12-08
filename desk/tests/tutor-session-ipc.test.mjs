@@ -28,7 +28,7 @@ function tutorSessionIpc(script = {}, engine = 'claude') {
     engine: () => engine, connect: () => bridge, stopBridge: () => calls.push('stop'), assertIdle: async () => {}, persist: () => calls.push('persist'),
     courseSessions: () => [], conversationData: () => ({engine: 'claude'}), captureAvailable: () => false, trimMessageImages: messages => messages,
     isNative: kind => kind === 'claude' || kind === 'opencode'});
-  return {ipcMain, bridge, calls, pendingDialogs};
+  return {ipcMain, bridge, calls, pendingDialogs, live};
 }
 
 test('pi-connect persiste e devolve estado, modelos, níveis e sessão', async () => {
@@ -45,6 +45,16 @@ test('pi-connect falho vai para o log e o erro sobe', async () => {
   const {ipcMain, calls} = tutorSessionIpc({get_state: Error('motor caiu')});
   await assert.rejects(async () => ipcMain.invoke('pi-connect'), /motor caiu/);
   assert.ok(calls.includes('log:Chamada ao tutor falhou: motor caiu'));
+});
+
+test('a sessão trocada durante a chamada deixa o motivo no log (#538)', async () => {
+  const {ipcMain, calls, live} = tutorSessionIpc();
+  const pending = ipcMain.invoke('pi-connect');
+  /* A troca chega entre o `connect` e a leitura do estado: antes a linha era
+     engolida e o motivo da subida abortada sumia do desk.log. */
+  live.session = '/outra.jsonl';
+  await assert.rejects(pending, ptMatches(/Chamada ao tutor cancelada/));
+  assert.ok(calls.some((line) => line.startsWith('log:Chamada ao tutor descartada: sessão mudou durante a subida')), calls.join('\n'));
 });
 
 test('pi-commands corta e filtra a lista; erro vira lista vazia', async () => {
