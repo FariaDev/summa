@@ -2903,7 +2903,7 @@
   "livros.tutor.recorte": "Image crop",
   "livros.tutor.limite": "Read through",
   "livros.tutor.remover": "Remove book context",
-        "livros.tutor.promptContexto": "Book for this conversation: {livro}. The student has read through page {limite}, step {passo}. Use ler_livro to consult the allowed passage; do not reveal later material or answers.",
+  "livros.tutor.promptContexto": "Book for this conversation: {livro}. The student has read through page {limite}, step {passo}. Use ler_livro to consult the allowed passage; do not reveal later material or answers.",
   "livros.tutor.promptTrecho": "Selected passage (page {pagina}, step {passo}; image crop attached):\n{trecho}",
   "livros.leitura": "Reading progress",
   "livros.continuar": "Continue",
