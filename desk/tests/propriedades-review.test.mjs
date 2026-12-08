@@ -1,7 +1,9 @@
 /* Propriedades do cartão de revisão proposto (#536/#543). Os exemplos vivem em
    `review-proposal.test.mjs`; aqui a pergunta é "isso vale para QUALQUER
    entrada?", com seed fixa. O host é o mesmo do app: janela falsa, memória de
-   turnos falsa e nada de disco. */
+   turnos falsa e nada de disco. Os geradores de teto usam `minLength` acima do
+   limite: com o `size` pequeno do fast-check, um `maxLength` alto sozinho nunca
+   chega lá. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -22,8 +24,14 @@ const PATH_MAX = 1024;
 const TURN_MAX = 4000;
 const UNION_MAX = 12000;
 
-const texto = fc.string({unit: 'grapheme', maxLength: 80});
-const textoLongo = fc.string({unit: 'grapheme', maxLength: 600});
+/* Alfabeto só com caracteres BMP (sem par substituto): os tetos comparam code
+   points, e o caso do par partido tem TODO próprio (#574). */
+const ALFABETO = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ 0123456789.,!?-';
+const texto = (minLength, maxLength) => fc.string({
+  unit: fc.constantFrom(...ALFABETO.split('')),
+  minLength,
+  maxLength,
+});
 
 /* A janela só precisa receber a proposta e deixar o host assentar. */
 function fakeWindow() {
@@ -58,11 +66,16 @@ async function propor(question, {attempt = '', difficulty = '', turns = []} = {}
   return payload;
 }
 
-test('pergunta: chega como o modelo mandou, só aparada e cortada no teto', async () => {
-  await propriedadeAsync('pergunta intacta', textoLongo, async (question) => {
+function corta(value, limit) {
+  return [...value.trim()].slice(0, limit).join('');
+}
+
+test('pergunta: chega como o modelo mandou, só aparada e cortada no teto (code points)', async () => {
+  const caso = fc.oneof(texto(0, 600), texto(QUESTION_MAX + 1, 600));
+  await propriedadeAsync('pergunta intacta', caso, async (question) => {
     fc.pre(question.trim() !== '');
     const payload = await propor(question);
-    return payload.question === question.trim().slice(0, QUESTION_MAX);
+    return payload.question === corta(question, QUESTION_MAX);
   }, {numRuns: 80});
 });
 
@@ -80,9 +93,28 @@ test('pergunta: o teto conta caracteres, não unidades UTF-16', {todo: 'Falha co
   }, {numRuns: 30});
 });
 
+test('tentativa/dificuldade: o teto também conta caracteres, não unidades UTF-16', {todo: 'Falha conhecida #574: noteFromTurns parte par substituto'}, async () => {
+  /* #574 vale para os três campos: a nota é cortada em `noteFromTurns` antes de
+     chegar ao diálogo, e um par substituto no limite vira metade. A fala é a
+     própria nota capada, então a nota é mantida (não é o caminho "na dúvida"). */
+  const caso = fc.tuple(
+    fc.constant(`primeira ${'a'.repeat(390)}😀`),
+    fc.constant(`primeira ${'a'.repeat(230)}😀`),
+  );
+  await propriedadeAsync('corte não parte caractere na nota', caso, async ([attempt, difficulty]) => {
+    const cappedAttempt = attempt.slice(0, ATTEMPT_MAX);
+    const cappedDifficulty = difficulty.slice(0, DIFFICULTY_MAX);
+    const payload = await propor('Pergunta?', {attempt, difficulty, turns: [cappedAttempt, cappedDifficulty]});
+    return payload.attempt === cappedAttempt && payload.attempt.isWellFormed()
+      && [...payload.attempt].length <= ATTEMPT_MAX
+      && payload.difficulty === cappedDifficulty && payload.difficulty.isWellFormed()
+      && [...payload.difficulty].length <= DIFFICULTY_MAX;
+  }, {numRuns: 5});
+});
+
 test('pergunta: pedido do aluno colado na frente não é subtraído (NFC ou NFD)', async () => {
-  const pedaco = texto.filter((value) => value.trim() !== '');
-  const sufixo = texto.filter((value) => value.trim() !== '');
+  const pedaco = texto(1, 30).filter((value) => value.trim() !== '');
+  const sufixo = texto(1, 30);
   const caso = fc.tuple(pedaco, fc.constantFrom('.', '?', '!', ':', ';', '—'), sufixo, fc.constantFrom('NFC', 'NFD'))
     .map(([inicio, separador, fim, forma]) => ({
       question: `${inicio}${separador} ${fim}`.normalize(forma),
@@ -91,26 +123,75 @@ test('pergunta: pedido do aluno colado na frente não é subtraído (NFC ou NFD)
   await propriedadeAsync('pedido não sai da pergunta', caso, async ({question, turn}) => {
     fc.pre(question.trim() !== '');
     const payload = await propor(question, {turns: [turn]});
-    return payload.question === question.trim().slice(0, QUESTION_MAX);
+    return payload.question === corta(question, QUESTION_MAX);
   }, {numRuns: 60});
 });
 
-test('tentativa e dificuldade: vazias na dúvida, senão a nota original capada', async () => {
-  const palavras = fc.tuple(fc.stringMatching(/^[a-z]{1,6}$/), fc.stringMatching(/^[a-z]{1,6}$/));
-  const citacao = palavras.map(([primeira, segunda]) => {
-    const note = `${primeira} ${segunda}`;
-    return {attempt: note, difficulty: note, turn: `ontem ${note} e ${note}`};
+const PALAVRAS_DA_FALA = [
+  'Fórmula', 'fórmula', 'FORMULA', 'Atenção', 'atenção', 'ATENÇÃO',
+  'coração', 'Coração', 'função', 'FUNÇÃO', 'derivada', 'Derivada',
+];
+const palavraDaFala = fc.tuple(fc.constantFrom(...PALAVRAS_DA_FALA), fc.constantFrom('NFC', 'NFD'))
+  .map(([palavra, forma]) => palavra.normalize(forma));
+
+test('nota citada: volta inteira, com acento em NFC/NFD e caixa mista', async () => {
+  const caso = fc.tuple(
+    fc.array(palavraDaFala, {minLength: 2, maxLength: 4}),
+    fc.constantFrom('NFC', 'NFD'),
+  ).map(([palavras, forma]) => {
+    const note = palavras.join(' ').normalize(forma);
+    return {note, turn: `ontem ${note.normalize(forma === 'NFC' ? 'NFD' : 'NFC')} e parei`};
   });
-  const caso = fc.oneof(
-    fc.tuple(textoLongo, textoLongo, texto).map(([attempt, difficulty, turn]) => ({attempt, difficulty, turn})),
-    fc.tuple(textoLongo, textoLongo).map(([attempt, difficulty]) => ({attempt, difficulty, turn: `ontem ${attempt} e ${difficulty}`})),
-    citacao,
-  );
-  await propriedadeAsync('nota original ou vazia', caso, async ({attempt, difficulty, turn}) => {
-    const payload = await propor('Pergunta?', {attempt, difficulty, turns: turn.trim() ? [turn] : []});
-    const attemptOk = payload.attempt === '' || payload.attempt === attempt.slice(0, ATTEMPT_MAX);
-    const difficultyOk = payload.difficulty === '' || payload.difficulty === difficulty.slice(0, DIFFICULTY_MAX);
-    return attemptOk && difficultyOk;
+  await propriedadeAsync('nota citada volta inteira', caso, async ({note, turn}) => {
+    const payload = await propor('Pergunta?', {attempt: note, difficulty: note, turns: [turn]});
+    return payload.attempt === note && payload.difficulty === note;
+  }, {numRuns: 60});
+});
+
+test('nota na dúvida: termo quase casado (formula/formulacao) fica vazio', async () => {
+  const caso = fc.tuple(
+    fc.constantFrom('formula', 'Formula', 'FORMULA', 'fórmula', 'Fórmula'),
+    fc.constantFrom('cao', 'ção', 'CÃO', 'cão'),
+  ).map(([base, sufixo]) => {
+    const note = `a ${base}`;
+    return {note, turn: `ontem a ${base}${sufixo} apareceu`};
+  });
+  await propriedadeAsync('quase casado fica vazio', caso, async ({note, turn}) => {
+    const payload = await propor('Pergunta?', {attempt: note, difficulty: note, turns: [turn]});
+    return payload.attempt === '' && payload.difficulty === '';
+  });
+});
+
+test('nota fora da fala: palavras disjuntas ficam vazias', async () => {
+  /* A comparação da produção dobra caixa e NFC/NFD: o filtro também precisa
+     dobrar, senão "Fórmula" (NFC) e "Fórmula" (NFD) passariam como disjuntas
+     e a propriedade acusaria um falso positivo. */
+  const dobra = (value) => value.normalize('NFD').toLocaleLowerCase();
+  const caso = fc.tuple(
+    fc.array(palavraDaFala, {minLength: 2, maxLength: 4}),
+    fc.array(palavraDaFala, {minLength: 2, maxLength: 4}),
+  ).filter(([nota, fala]) => {
+    const textoDaFala = dobra(fala.join(' '));
+    return nota.every((termo) => !textoDaFala.includes(dobra(termo)));
+  });
+  await propriedadeAsync('nota fora da fala fica vazia', caso, async ([nota, fala]) => {
+    const note = nota.join(' ');
+    const turn = `ontem eu ${fala.join(' ')} e parei`;
+    const payload = await propor('Pergunta?', {attempt: note, difficulty: note, turns: [turn]});
+    return payload.attempt === '' && payload.difficulty === '';
+  }, {numRuns: 60});
+});
+
+test('nota citada: o núcleo devolve a original, não a forma normalizada', async () => {
+  const caso = fc.tuple(
+    fc.array(palavraDaFala, {minLength: 2, maxLength: 4}),
+    fc.constantFrom('NFC', 'NFD'),
+  ).map(([palavras, forma]) => {
+    const note = palavras.join(' ').normalize(forma);
+    return {note, turn: `ontem ${note.normalize(forma === 'NFC' ? 'NFD' : 'NFC')} e parei`};
+  });
+  await propriedade('nota citada volta inteira no núcleo', caso, ({note, turn}) => {
+    return reviewCore.proposalNote(note, turn) === note && reviewCore.proposalNote(note, turn) !== '';
   }, {numRuns: 60});
 });
 
@@ -119,67 +200,50 @@ test('tentativa e dificuldade: o teto do schema vale mesmo quando a nota aparece
   const caso = fc.tuple(palavras(220, 260), palavras(130, 160));
   await propriedadeAsync('teto da tentativa e da dificuldade', caso, async ([attempt, difficulty]) => {
     const payload = await propor('Pergunta?', {attempt, difficulty, turns: [attempt, difficulty]});
-    return payload.attempt === attempt.slice(0, ATTEMPT_MAX) && payload.difficulty === difficulty.slice(0, DIFFICULTY_MAX);
+    return payload.attempt === corta(attempt, ATTEMPT_MAX) && payload.difficulty === corta(difficulty, DIFFICULTY_MAX);
   }, {numRuns: 30});
 });
 
-test('nota que é fala do aluno volta inteira, sem aparo nem troca de caixa', async () => {
-  const palavra = fc.stringMatching(/^[a-z]{1,6}$/);
-  const palavras = fc.array(palavra, {minLength: 2, maxLength: 5});
-  await propriedade('nota citada volta inteira', palavras, (lista) => {
-    const note = lista.join(' ');
-    const turn = `ontem eu ${note} e parei`;
-    return reviewCore.proposalNote(note, turn) === note;
-  });
-});
-
-test('nota que não é fala do aluno fica vazia (na dúvida, o campo não entra)', async () => {
-  const palavra = fc.stringMatching(/^[a-z]{1,6}$/);
-  const lista = fc.array(palavra, {minLength: 2, maxLength: 4}).filter((xs) => new Set(xs).size === xs.length);
-  const caso = fc.tuple(lista, lista).filter(([nota, fala]) => {
-    const texto = fala.join(' ');
-    return nota.every((termo) => !texto.includes(termo));
-  });
-  await propriedade('nota fora da fala fica vazia', caso, ([nota, fala]) => {
-    const note = nota.join(' ');
-    const turn = `ontem eu ${fala.join(' ')} e parei`;
-    return reviewCore.proposalNote(note, turn) === '';
-  });
-});
-
 test('reviewTurns: no máximo cinco turnos, 4.000 por turno e 12.000 na união', async () => {
-  const longoTurno = fc.string({unit: 'grapheme', minLength: TURN_MAX + 1, maxLength: TURN_MAX + 2000});
-  const turnos = fc.array(fc.oneof(texto, longoTurno), {maxLength: 8});
+  const longo = texto(TURN_MAX + 1, TURN_MAX + 1000);
+  const turnos = fc.array(fc.oneof(texto(0, 100), longo), {maxLength: 8});
   await propriedade('tetos dos turnos', turnos, (lista) => {
     const out = reviewTurns(lista);
     const total = out.reduce((soma, turn) => soma + turn.length, 0);
     return out.length <= 5 && out.every((turn) => turn.length <= TURN_MAX) && total <= UNION_MAX;
-  });
+  }, {numRuns: 40});
 });
 
-test('normalizeOne: os tetos do schema valem para qualquer string', async () => {
-  const longo = (minimo, maximo) => fc.oneof(
-    fc.string({unit: 'grapheme', maxLength: maximo}),
-    fc.string({unit: 'grapheme', minLength: minimo, maxLength: maximo}),
-  );
+test('reviewTurns: com mais de cinco turnos, mantém os cinco últimos, em ordem', async () => {
+  const turno = texto(1, 2000).filter((value) => value.trim() !== '');
+  const turnos = fc.array(turno, {minLength: 6, maxLength: 8});
+  await propriedade('últimos cinco turnos', turnos, (lista) => {
+    const out = reviewTurns(lista);
+    const esperado = lista.slice(-5);
+    return out.length === 5 && out.every((turn, index) => turn === esperado[index]);
+  }, {numRuns: 60});
+});
+
+test('normalizeOne: os tetos do schema valem e a página > 1 é preservada', async () => {
   const caso = fc.record({
-    question: longo(401, 700),
-    attempt: longo(401, 700),
-    difficulty: longo(241, 500),
-    name: longo(61, 120),
-    path: longo(1025, 1500),
-    page: fc.nat({max: 10}),
+    question: texto(QUESTION_MAX + 1, 700),
+    attempt: texto(ATTEMPT_MAX + 1, 700),
+    difficulty: texto(DIFFICULTY_MAX + 1, 500),
+    ref: fc.record({
+      name: texto(NAME_MAX + 1, 200),
+      path: texto(PATH_MAX + 1, 1400),
+      page: fc.integer({min: 2, max: 1000}),
+    }),
   });
   await propriedade('tetos do cartão guardado', caso, (raw) => {
     fc.pre(raw.question.trim() !== '');
     const one = review.normalizeOne(raw);
     if (!one) return false;
-    const tamanho = (value) => [...value].length;
-    return tamanho(one.question) <= QUESTION_MAX
-      && tamanho(one.attempt) <= ATTEMPT_MAX
-      && tamanho(one.difficulty) <= DIFFICULTY_MAX
-      && tamanho(one.ref.name) <= NAME_MAX
-      && tamanho(one.ref.path) <= PATH_MAX
-      && one.ref.page >= 1;
+    return one.question === corta(raw.question, QUESTION_MAX)
+      && one.attempt === corta(raw.attempt, ATTEMPT_MAX)
+      && one.difficulty === corta(raw.difficulty, DIFFICULTY_MAX)
+      && one.ref.name === corta(raw.ref.name, NAME_MAX)
+      && one.ref.path === corta(raw.ref.path, PATH_MAX)
+      && one.ref.page === raw.ref.page;
   }, {numRuns: 50});
 });

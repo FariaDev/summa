@@ -26,9 +26,13 @@ function inteiroDoAmbiente(name, fallback) {
 
 /** @param {{seed?: number, numRuns?: number}} [options] */
 function opcoes(options = {}) {
+  const explicito = options.numRuns ?? EXECUCOES_PADRAO;
+  const doAmbiente = inteiroDoAmbiente('FC_RUNS', explicito);
   return {
     seed: options.seed ?? inteiroDoAmbiente('FC_SEED', SEED_PADRAO),
-    numRuns: options.numRuns ?? inteiroDoAmbiente('FC_RUNS', EXECUCOES_PADRAO),
+    /* FC_RUNS eleva também o numRuns explícito: a rodada local de exploração
+       não pode pular as propriedades que já pedem mais execuções. */
+    numRuns: Math.max(explicito, doAmbiente),
   };
 }
 

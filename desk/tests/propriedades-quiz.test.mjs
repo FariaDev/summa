@@ -4,6 +4,7 @@
    válido ou um `QuizDoModeloError`, nunca um cartão pela metade. Os exemplos
    reais vivem em `livros-quiz-resposta.test.mjs`. */
 import test from 'node:test';
+import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {propriedade, fc} from './support/propriedade.mjs';
 
@@ -14,6 +15,9 @@ const {QuizDoModeloError} = await import('../src/livros/quiz-resposta.mts');
 const MAX_QUESTION = 400;
 const MAX_OPTION = 400;
 const LETRAS = 'ABCDEFGHIJ'.split('');
+/* Mesmo formato de `marcadorDeRotulo` (#540): é o que pode esconder a chave do
+   mapa e disparar a #572. */
+const MARCADOR = /^(?:option|opção|opcao|alternativa)?\s*([A-Za-z]|\d{1,2}[).])\s*[).:\-–—]?$/i;
 
 const visivel = fc.string({unit: 'grapheme', minLength: 1, maxLength: 25})
   .filter((value) => value.trim() === value);
@@ -51,21 +55,26 @@ test('label marcador não esconde o texto que o aluno lê (#540)', async () => {
   }, {numRuns: 80});
 });
 
-test('a mesma regra vale para choices e alternatives em mapa', {todo: 'Falha conhecida #572: alternativa em mapa cujo texto é outra letra'}, async () => {
-  /* #572: `{A: '!', B: 'A'}` com `correct: 'B'` é recusado porque o texto "A"
-     esconde o marcador B. Fica como TODO até a issue fechar; o caso conhecido
-     entra sempre para o CI mostrar o contraexemplo. */
-  const conhecido = {question: 'Pergunta?', alternatives: {A: '!', B: 'A'}, correct: 'B'};
-  const caso = fc.oneof(fc.constant(conhecido), fc.tuple(visiveis, fc.nat({max: 4})).map(([textos, index]) => {
+test('a mesma regra vale para choices e alternatives em mapa', async () => {
+  const caso = fc.tuple(visiveis, fc.nat({max: 4})).map(([textos, index]) => {
     if (index % 2 === 0) return {question: 'Pergunta?', choices: textos.map((texto, i) => ({label: LETRAS[i], text: texto})), correctAnswer: LETRAS[index % textos.length]};
     return {question: 'Pergunta?', alternatives: Object.fromEntries(textos.map((texto, i) => [LETRAS[i], texto])), correct: LETRAS[index % textos.length]};
-  }));
+  });
   await propriedade('choices e alternatives mostram o texto', caso, (raw) => {
+    /* A colisão do #572 (texto de alternativa que é um marcador) tem teste
+       próprio em TODO; aqui a propriedade ampla roda sem ela. */
+    fc.pre(!raw.alternatives || !Object.values(raw.alternatives).some((texto) => MARCADOR.test(texto)));
     const card = parseQuiz(raw);
     const textos = raw.choices ? raw.choices.map((option) => option.text) : Object.values(raw.alternatives);
     return card.options.every((option, index) => option.label === textos[index])
       && card.correctValues[0] === textos[LETRAS.indexOf(raw.correctAnswer ?? raw.correct)];
   }, {numRuns: 60});
+});
+
+test('#572: alternativa em mapa cujo texto é outra letra', {todo: 'Falha conhecida #572: o texto "A" esconde o marcador B'}, () => {
+  const card = parseQuiz({question: 'Pergunta?', alternatives: {A: '!', B: 'A'}, correct: 'B'});
+  assert.equal(card.options[1].label, 'A');
+  assert.equal(card.correctValues[0], 'A');
 });
 
 test('bloco JSON idêntico repetido é o mesmo quiz, não dois', async () => {
@@ -118,4 +127,13 @@ test('qualquer valor do modelo vira cartão válido ou falha do quiz, nunca outr
       return error instanceof QuizDoModeloError && ['formato', 'grande', 'multiSelect'].includes(error.code);
     }
   }, {numRuns: 80});
+});
+
+test('parseQuiz embala erro inesperado (que não é QuizDoModeloError) como formato', () => {
+  const raw = {};
+  Object.defineProperty(raw, 'question', {get() { throw new TypeError('boom de propósito'); }});
+  assert.throws(
+    () => parseQuiz(raw),
+    (error) => error instanceof QuizDoModeloError && error.code === 'formato' && /boom de propósito/.test(error.message),
+  );
 });

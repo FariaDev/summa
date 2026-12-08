@@ -68,6 +68,10 @@ test('host: chave e argumentos voltam iguais para todo valor que message() aceit
   }, {numRuns: 100});
 });
 
+test('host: texto comum com U+E001 lança o erro do separador', () => {
+  assert.throws(() => message('k', {value: `a${S}b`}), /não pode conter o separador U\+E001/);
+});
+
 test('host: qualquer string ou volta inteira ou é recusada pelo separador', async () => {
   await propriedade('host total para qualquer string', fc.tuple(chaveHost, texto), ([key, value]) => {
     let encoded;
