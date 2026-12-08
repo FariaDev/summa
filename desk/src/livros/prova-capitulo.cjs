@@ -11,6 +11,7 @@ const livrosCore=require('../generated/livros.core.js').default;
 const {abrirIndiceTutor}=require('./tutor-leitura.cjs');
 const {trechoSecao,parseQuiz,motivoCurto}=require('./secao-quiz.cjs');
 const {QuizDoModeloError}=require('./quiz-resposta.mts');
+const {abreCapitulo}=require('./secao-capitulo.mjs');
 
 /* Prova opcional do fim do capítulo: uma pergunta por seção (até MAX_SECOES) e
    uma que liga as ideias do capítulo. O aluno escolhe fazê-la; nada trava a
@@ -39,11 +40,14 @@ const secaoPrompt={
 function secoesDoCapitulo(indice,capitulo){
  const secoes=[...indice.secoes].sort((a,b)=>a.pagina-b.pagina);
  if(secoes[0]?.pagina!==1)secoes.unshift({titulo:'',pagina:1,nivel:1});
- let atual=0;
+ let atual=0,aberto=false;
  const out=[];
  for(const secao of secoes){
-  if(secao.nivel===1&&secao.titulo)atual++;
-  if(atual!==capitulo||out.some(o=>o.pagina===secao.pagina))continue;
+  if(secao.nivel===1&&secao.titulo){
+   aberto=abreCapitulo(secao);
+   if(aberto)atual++;
+  }
+  if(!aberto||atual!==capitulo||out.some(o=>o.pagina===secao.pagina))continue;
   const trecho=trechoSecao(indice,secao.pagina);
   if(trecho)out.push({titulo:trecho.titulo,pagina:secao.pagina,texto:trecho.texto,fim:trecho.fim});
  }

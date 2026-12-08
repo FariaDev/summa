@@ -6,6 +6,7 @@ import {atribuirPassos} from './indice-passos.mjs';
 import {ordemDeLeitura} from './indice-colunas.mjs';
 import {eExercicios,eRespostas,lerSumario,paginasMarcadas,proporSecoes} from './indice-sumario.mjs';
 import {identificarExercicios} from './indice-exercicios.mjs';
+import {abreCapitulo} from './secao-capitulo.mjs';
 import {VERSAO_INDICE} from './indice-versao.mjs';
 
 async function lerPagina(doc,pagina,rasterizar) {
@@ -37,7 +38,7 @@ function finalizar({paginas,marcadores,marcadoresRecusados,titulos,semTexto,tota
  return {versao:VERSAO_INDICE,paginas:total,secoes,origemSumario:marcadores.length?'marcadores':secoes.length?'titulos':null,
   marcadoresRecusados:!!marcadoresRecusados,
   semTexto,blocos,paginasRespostas:[...paginasRespostas].sort((a,b)=>a-b),respostas:ligacoes,
-  capitulos:secoes.filter(s=>s.nivel===1).length,figuras:blocos.filter(b=>b.tipo==='figura').length};
+  capitulos:secoes.filter(abreCapitulo).length,figuras:blocos.filter(b=>b.tipo==='figura').length};
 }
 
 /**

@@ -8,6 +8,7 @@ import {detectarFiguras} from '../src/livros/indice-figuras.mjs';
 import {atribuirPassos} from '../src/livros/indice-passos.mjs';
 import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../src/livros/indice-sumario.mjs';
 import {identificarExercicios} from '../src/livros/indice-exercicios.mjs';
+import {eSecaoSemProva} from '../src/livros/secao-capitulo.mjs';
 
 const bloco=(tipo,caixa,texto='')=>({tipo,caixa,texto,exercicio:null});
 const item=(str,x,y,width=80,h=11,fontName='normal')=>({str,transform:[h,0,0,h,x,y],width,fontName});
@@ -286,4 +287,12 @@ test('paper: as seções seguem a numeração e ignoram número fora de ordem',(
   t('2 Background',2),t('7 Dogs',2),t('2.1 Encoder',3),t('3 Model',3),t('II. Wrong',4),t('References',9)]);
  assert.deepEqual(secoes.map(s=>[s.titulo,s.nivel]),[['Attention Is All You Need',1],['Abstract',1],
   ['1 Introduction',1],['2 Background',1],['2.1 Encoder',2],['3 Model',1],['References',1]]);
+});
+
+test('só gabarito e fim de livro ficam sem prova; capítulos comuns continuam (#581)',()=>{
+ for(const titulo of ['Answers to exercises','Solutions to exercises','Answer key','Gabarito',
+  'Solucionário','Respostas aos exercícios','Credits','Índice remissivo','References'])
+  assert.equal(eSecaoSemProva(titulo),true,titulo);
+ for(const titulo of ['Respostas a perguntas frequentes','Answer sets','Chapter 1','Appendix A','Exercises','Credit'])
+  assert.equal(eSecaoSemProva(titulo),false,titulo);
 });

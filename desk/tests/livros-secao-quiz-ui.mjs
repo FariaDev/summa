@@ -130,6 +130,7 @@ await withArtifacts('livros-secao-quiz-erro',async ctx=>{
  await expect(card).toBeVisible();
  await expect(card.getByRole('status')).toContainText('Sem conexão para alcançar o modelo.');
  await expect(card.getByRole('status')).not.toContainText('sua mensagem continua');
+ await expect(card.getByRole('button',{name:'Tentar de novo'})).toHaveClass(/primary/);
  await setTheme(page,'dark');
  await shot(page,'11-falha-motor-escuro');
  await setTheme(page,'light');

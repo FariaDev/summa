@@ -1,4 +1,5 @@
 // @ts-check
+import {abreCapitulo} from './secao-capitulo.mjs';
 
 /**
  * Localiza o capítulo e a seção da página do leitor, na ordem do sumário.
@@ -9,7 +10,7 @@ export function localDoLivro(secoes,pagina){
  let capitulo=0,secao='';
  for(const s of [...secoes].sort((a,b)=>a.pagina-b.pagina)){
   if(s.pagina>pagina)break;
-  if(s.nivel===1){capitulo++;secao='';}
+  if(abreCapitulo(s)){capitulo++;secao='';}
   else secao=s.titulo;
  }
  return {capitulo,secao};

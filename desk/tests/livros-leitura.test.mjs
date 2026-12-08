@@ -21,6 +21,27 @@ test('seções pesam passos distintos e enchem a tela sem ultrapassar o próximo
  assert.deepEqual(pontoExibido(1,2),{pagina:1,passo:2});
 });
 
+test('gabarito e fim de livro não abrem capítulo nem quiz (#581)',()=>{
+ const secoes=trilha({paginas:7,secoes:[
+  {titulo:'Chapter 1',pagina:1,nivel:1},
+  {titulo:'Arrays',pagina:2,nivel:2},
+  {titulo:'Respostas a perguntas frequentes',pagina:3,nivel:1},
+  {titulo:'Answer sets',pagina:4,nivel:1},
+  {titulo:'Answers to exercises',pagina:5,nivel:1},
+  {titulo:'Credits',pagina:7,nivel:1},
+ ]},[0,1,2,3,4,6,7,8]);
+ assert.deepEqual(secoes.map(({titulo,capitulo,eCapitulo})=>[titulo,capitulo,eCapitulo]),[
+  ['Chapter 1',1,true],
+  ['Arrays',1,false],
+  ['Respostas a perguntas frequentes',2,true],
+  ['Answer sets',3,true],
+  ['Answers to exercises',0,false],
+  ['Credits',0,false],
+ ]);
+ assert.equal(paginaDoQuiz(secoes[4],secoes),0,'gabarito não tem quiz');
+ assert.equal(paginaDoQuiz(secoes[2],secoes),3,'capítulo comum de FAQ continua com quiz');
+});
+
 test('o quiz só pula a capa sintética quando há uma seção real depois (#519)',()=>{
  const semSecoes=trilha({secoes:[],paginas:1},[0,1]);
  assert.equal(semSecoes.length,1);

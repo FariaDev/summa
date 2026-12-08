@@ -50,6 +50,15 @@ test('as seções do capítulo seguem a trilha do leitor e deixam de fora as pá
  assert.match(lista[2].texto,/Texto 1[\s\S]*Texto 2/);
 });
 
+test('o gabarito no sumário não renumera os capítulos seguintes (#581)',()=>{
+ const comGabarito={paginas:6,paginasRespostas:[3],titulo:'Algoritmos',
+  secoes:[{pagina:1,titulo:'Busca',nivel:1},{pagina:3,titulo:'Answers to exercises',nivel:1},
+   {pagina:5,titulo:'Ordenação',nivel:1}],
+  blocos:[1,2,3,4,5,6].map(pagina=>({pagina,texto:pagina===3?'Gabarito':'Texto '+pagina}))};
+ assert.deepEqual(provaHost.secoesDoCapitulo(comGabarito,2).map(s=>s.titulo),['Ordenação']);
+ assert.deepEqual(provaHost.secoesDoCapitulo(comGabarito,3),[]);
+});
+
 test('a prova pergunta por seção e uma do capítulo, e só erro e pulo vão ao Caderno',async t=>{
  const textos=[];
  const {abrir,concluir,read,resultado,log}=await preparar(t,()=>new FakeWorker(textos));

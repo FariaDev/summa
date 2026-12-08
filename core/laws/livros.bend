@@ -161,3 +161,13 @@ law paginas_com_rotacao_recusa:
 # Lei 9: 3 casamentos + 1 desconhecido ainda tem evidência suficiente.
 law tres_casamentos_e_um_desconhecido:
   {L.deslocamentoUnico(0, 3, 0, 4) == True{} : Bool}
+
+# Lei 10: a seção de respostas não abre capítulo (#581); o capítulo comum abre.
+# A lei é o que impede a prova de usar o gabarito como matéria.
+law secao_de_respostas_nao_abre_capitulo:
+  for nivel1: Bool
+  for temTitulo: Bool
+  {L.abreCapitulo(nivel1, temTitulo, True{}) == False{} : Bool}
+
+law capitulo_comum_abre:
+  {L.abreCapitulo(True{}, True{}, False{}) == True{} : Bool}

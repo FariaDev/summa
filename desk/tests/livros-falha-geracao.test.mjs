@@ -2,7 +2,7 @@
 // o texto do motor não se duplica e cada tela mantém a sua frase curta.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {textoDaFalha} from '../src/livros/falha-geracao.mjs';
+import {textoDaFalha,podeTentarDeNovo} from '../src/livros/falha-geracao.mjs';
 import {createI18n,message} from '../src/i18n.mjs';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
@@ -33,6 +33,13 @@ test('a falha de geração vira o mesmo texto nas duas telas',()=>{
   'Não foi possível ler o estado do quiz deste livro. Reabra o livro.');
  assert.equal(textoDaFalha(null,quiz),'Não deu para preparar a pergunta agora.');
  assert.equal(textoDaFalha({tipo:'motor'},prova),'Não deu para preparar a prova agora.');
+});
+
+test('só a falha transitória oferece "Tentar de novo" (#581)',()=>{
+ for(const tipo of ['curto','formato','grande','multiSelect','arquivo'])
+  assert.equal(podeTentarDeNovo({tipo}),false,tipo+' não muda ao repetir');
+ for(const tipo of ['motor',undefined])
+  assert.equal(podeTentarDeNovo(tipo?{tipo}:null),true,String(tipo)+' pode mudar ao repetir');
 });
 
 test('o aviso da prova concorda com uma pergunta faltando',()=>{

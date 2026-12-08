@@ -2,7 +2,7 @@
 import core from '../generated/livros.core.js';
 import {eSecaoDeArtigo} from './indice-tipos.mjs';
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
-export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
+export const eRespostas=titulo=>/\b(?:(?:answers?|solutions?) (?:to|for) (?:the )?exercises|answer key|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito|solucion[aá]rio)\b/i.test(titulo);
 
 async function alturaDestino(doc,pagina,posicao){
  const [,modo,...args]=posicao,{name}=modo||{};

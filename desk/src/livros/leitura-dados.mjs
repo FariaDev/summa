@@ -1,5 +1,6 @@
 // @ts-check
 import core from '../generated/livros.core.js';
+import {abreCapitulo} from './secao-capitulo.mjs';
 
 /** @typedef {{pagina:number,passo:number}} Ponto */
 /** @typedef {{pagina:number,passo:number,caixa:number[],linhas?:{caixa:number[]}[],texto?:string,tipo?:string,exercicio?:string|null,exercicioId?:string}} Bloco */
@@ -33,33 +34,38 @@ export function blocosPorPagina(blocos){
 }
 
 /**
- * Conta a trilha por passos (não caixas nem páginas).
+ * Conta a trilha por passos (não caixas nem páginas). O gabarito e o fim de
+ * livro não abrem capítulo (#581): ficam com `capitulo: 0` e `eCapitulo: false`.
  * @param {Indice} indice @param {number[]} cumulativo
  * @example const secoes=trilha(indice,[0,3,7]);
  */
 export function trilha(indice,cumulativo){
  const secoes=[...indice.secoes].sort((a,b)=>a.pagina-b.pagina);
  if(secoes[0]?.pagina!==1)secoes.unshift({titulo:'',pagina:1,nivel:1});
- let capitulo=0;
+ let contador=0,capitulo=0;
  return secoes.map((secao,i)=>{
-  if(secao.nivel===1&&secao.titulo)capitulo++;
+  const eCapitulo=abreCapitulo(secao);
+  if(eCapitulo)capitulo=++contador;
+  else if(secao.nivel===1&&secao.titulo)capitulo=0;
   const inicio=cumulativo[secao.pagina-1],fim=cumulativo[(secoes[i+1]?.pagina??indice.paginas+1)-1];
-  return {...secao,capitulo,inicio,total:fim-inicio};
+  return {...secao,capitulo,eCapitulo,inicio,total:fim-inicio};
  });
 }
 
 /**
  * Página que abre o quiz da seção. A seção sintética sem título é a capa e só
  * é pulada quando existe uma seção real depois; num livro sem seções ela cobre
- * o livro inteiro e continua valendo (#519).
- * @param {{titulo?: string, pagina: number, total: number}} secao
+ * o livro inteiro e continua valendo (#519). Gabarito e fim de livro não têm
+ * quiz (#581): a página do gabarito já é a resposta.
+ * @param {{titulo?: string, pagina: number, total: number, capitulo?: number}} secao
  * @param {{titulo?: string}[]} secoes
  * @returns {number}
  * @example paginaDoQuiz({titulo: '', pagina: 1, total: 3}, [{titulo: ''}]) // 1
  */
 export function paginaDoQuiz(secao, secoes) {
   const capa = secao.titulo === '' && secoes.length > 1;
-  return !capa && secao.total ? secao.pagina : 0;
+  const semProva = !!secao.titulo && !secao.capitulo;
+  return !capa && !semProva && secao.total ? secao.pagina : 0;
 }
 
 /**

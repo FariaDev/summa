@@ -7,6 +7,7 @@ const {readJson,atomicWrite}=require('../../json-file.cjs');
 const core=require('../generated/livros.core.js').default;
 const {ajustarBlocos,indiceCorrigido,remapearPonto}=require('./blocos-ajustes.mjs');
 const {VERSAO_INDICE}=require('./indice-versao.mjs');
+const {abreCapitulo}=require('./secao-capitulo.mjs');
 
 const ponto=(pagina,passo)=>({$:'Ponto',pagina,passo});
 const numero=(n,min,max)=>Number.isSafeInteger(n)?Math.max(min,Math.min(max,n)):min;
@@ -104,7 +105,7 @@ function resumoLeitura(dir,indice) {
  }
  for(const s of [...indice.secoes].sort((a,b)=>a.pagina-b.pagina)){
   if(s.pagina>pagina)break;
-  if(s.nivel===1)capitulo++;
+  if(abreCapitulo(s))capitulo++;
   if(capitulo)secao=s.titulo;
  }
  return {progresso:total?lidos/total:0,capitulo,secao};
