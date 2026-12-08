@@ -4,7 +4,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroMarcadoresTrocados, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
+import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroApostrofoTipografico,
+  gerarLivroCabecalhoRepetido, gerarLivroComMetadeDeslocada, gerarLivroComTrocaNaoAdjacente,
+  gerarLivroDeltaNoTitulo, gerarLivroDeltaW,
+  gerarLivroExercisesRepetido, gerarLivroExercisesRotacao, gerarLivroFolioIgualCapitulo,
+  gerarLivroMarcadoresCertos, gerarLivroMarcadoresDeslocados, gerarLivroMarcadoresEscaneado,
+  gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarLivroPaginaEmBrancoComTitulo,
+  gerarLivroSmallCapsEspacado, gerarLivroTituloNoCorpo, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 import {tipoLinha} from '../src/livros/indice-tipos.mjs';
@@ -22,6 +28,20 @@ async function abrirPdf(bytes) {
   return {doc: await task.promise, destroy: () => task.destroy()};
 }
 
+async function linhasDoDoc(doc) {
+  const porPagina = [];
+  for (let pagina = 1; pagina <= doc.numPages; pagina += 1) {
+    const page = await doc.getPage(pagina);
+    try {
+      const {linhas} = extrairLinhas(await page.getTextContent(), page.getViewport({scale: 1}));
+      porPagina.push(linhas.map((linha) => linha.texto));
+    } finally {
+      page.cleanup();
+    }
+  }
+  return porPagina;
+}
+
 /* O indexador real rasteriza a página num BrowserWindow; no teste de Node o
    índice não depende da tinta, então a imagem entra em branco por um fake com
    nome (as figuras do texto já vêm das máscaras). */
@@ -30,17 +50,6 @@ function rasterEmBranco(page, escala) {
   const width = Math.ceil(viewport.width);
   const height = Math.ceil(viewport.height);
   return {imagem: {width, height, data: new Uint8ClampedArray(width * height * 4).fill(255)}, capa: Buffer.from('capa')};
-}
-
-async function textoDasPaginas(doc) {
-  const textos = [];
-  for (let numero = 1; numero <= doc.numPages; numero += 1) {
-    const pagina = await doc.getPage(numero);
-    const camada = await pagina.getTextContent();
-    textos.push(camada.items.map((item) => item.str).join(' '));
-    pagina.cleanup();
-  }
-  return textos;
 }
 
 test('o acervo difícil documenta cada caso e todo gerador devolve PDF', () => {
@@ -113,18 +122,167 @@ test('PDF escaneado fica em semTexto e o índice não inventa capítulos', async
   }
 });
 
-test('marcadores trocados não podem apontar capítulo para a página de outro', {todo: 'hoje o índice aceita o outline trocado sem conferir o texto da página; o esperado é cair nas seções inferidas ou avisar'}, async () => {
+test('marcadores trocados: troca adjacente recusa o outline inteiro', async () => {
   const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresTrocados());
   try {
-    const paginas = await textoDasPaginas(doc);
-    const marcadores = await lerMarcadores(doc);
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), [], 'os dois marcadores têm k diferentes');
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'titulos');
+    assert.equal(indice.marcadoresRecusados, true);
     assert.deepEqual(
-      marcadores.filter((secao) => !paginas[secao.pagina - 1].includes(secao.titulo)),
-      [],
-      'cada marcador precisa cair na página que contém o próprio título',
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]],
+      'as seções inferidas levam cada capítulo à própria página',
+    );
+  } finally {
+    await destroy();
+  }
+});
+
+test('rotação de três: um marcador sem casamento recusa o outline inteiro', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresRotacao());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'titulos');
+    assert.equal(indice.marcadoresRecusados, true);
+    assert.deepEqual(
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]],
+    );
+  } finally {
+    await destroy();
+  }
+});
+
+test('deslocamento uniforme +1 é aceito porque todos os marcadores casam no mesmo k', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresDeslocados());
+  try {
+    assert.deepEqual(
+      (await lerMarcadores(doc, await linhasDoDoc(doc))).map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]],
     );
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
-    assert.notEqual(indice.origemSumario, 'marcadores', 'outline inconsistente não pode ser a fonte do sumário');
+    assert.equal(indice.origemSumario, 'marcadores');
+    assert.equal(indice.marcadoresRecusados, false);
+    assert.deepEqual(indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]]);
+  } finally {
+    await destroy();
+  }
+});
+
+test('outline correto continua aceito, mesmo com acento, caixa e espaços diferentes', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresCertos());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'marcadores');
+    assert.equal(indice.marcadoresRecusados, false);
+    assert.deepEqual(
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Capitulo 1', 1], ['Chapter 2', 2], ['Chapter   3', 3], ['chapter 4', 4]],
+    );
+  } finally {
+    await destroy();
+  }
+});
+
+test('troca não adjacente recusa pela ordem das páginas', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroComTrocaNaoAdjacente());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.marcadoresRecusados, true);
+  } finally {
+    await destroy();
+  }
+});
+
+test('metade do outline deslocada recusa por falta de casamentos', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroComMetadeDeslocada());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+  } finally {
+    await destroy();
+  }
+});
+
+test('rotação de Exercises casa nos destinos mas não passa da ordem das páginas', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroExercisesRotacao());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+  } finally {
+    await destroy();
+  }
+});
+
+test('marcador em página sem texto fica desconhecido e o outline fica', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroPaginaEmBrancoComTitulo());
+  try {
+    assert.deepEqual((await lerMarcadores(doc, await linhasDoDoc(doc))).map((secao) => [secao.titulo, secao.pagina]),
+      [['D', 1]]);
+  } finally {
+    await destroy();
+  }
+});
+
+test('D. 1 no meio do corpo não confirma o marcador D.1', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroTituloNoCorpo());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'titulos');
+    assert.equal(indice.marcadoresRecusados, true);
+  } finally {
+    await destroy();
+  }
+});
+
+for (const [nome, gerar] of [
+  ['fólio igual ao número do capítulo não come o título no corpo', gerarLivroFolioIgualCapitulo],
+  ['Exercises repetido no corpo e no cabeçalho não some do corpo', gerarLivroExercisesRepetido],
+  ['small caps com espaço entre as letras casa com o título', gerarLivroSmallCapsEspacado],
+  ['apóstrofo tipográfico casa com o apóstrofo do outline', gerarLivroApostrofoTipografico],
+  ['símbolo matemático só na página não impede o título', gerarLivroDeltaW],
+  ['delta no título do outline normaliza igual ao delta da página', gerarLivroDeltaNoTitulo],
+]) test(nome, async () => {
+  const {doc, destroy} = await abrirPdf(gerar());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'marcadores');
+    assert.equal(indice.marcadoresRecusados, false);
+    assert.ok(indice.secoes.length > 0);
+  } finally {
+    await destroy();
+  }
+});
+
+test('marcador em página sem texto extraível não é descartado só por falta de conferência', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresEscaneado());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.deepEqual(indice.semTexto, [1, 2, 3]);
+    assert.equal(indice.origemSumario, 'marcadores', 'sem texto, o outline é a única navegação e não pode cair');
+    assert.equal(indice.marcadoresRecusados, false);
+    assert.deepEqual(
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]],
+    );
+  } finally {
+    await destroy();
+  }
+});
+
+test('cabeçalho corrente repetido não confirma um destino no meio do capítulo', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroCabecalhoRepetido());
+  try {
+    const linhas = await linhasDoDoc(doc);
+    assert.ok(linhas[2].some((linha) => /^Chapter 1$/i.test(linha)), 'o cabeçalho está dentro da faixa e é lido');
+    assert.deepEqual(await lerMarcadores(doc, linhas), [], 'o título repetido no cabeçalho das quatro páginas não vale');
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'titulos');
+    assert.equal(indice.marcadoresRecusados, true);
+    assert.deepEqual(indice.secoes.map((secao) => [secao.titulo, secao.pagina]), [['Chapter 1', 1]]);
   } finally {
     await destroy();
   }

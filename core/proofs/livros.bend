@@ -83,3 +83,42 @@ def Laws.pulo_vai_ao_caderno():
 
 def Laws.acerto_nao_vai_ao_caderno():
   {==}
+
+def Laws.deslocamento_unico_zero():
+  {==}
+
+def Laws.deslocamento_unico_mais_um():
+  {==}
+
+def Laws.deslocamento_unico_menos_um():
+  {==}
+
+def Laws.deslocamento_minoria_nao_derruba():
+  {==}
+
+def Laws.deslocamento_dois_grupos_recusa():
+  {==}
+
+def Laws.deslocamento_fraqueza_recusa():
+  {==}
+
+def Laws.deslocamento_dois_tercos_aceita():
+  {==}
+
+def Laws.deslocamento_evidencia_insuficiente_recusa():
+  {==}
+
+def Laws.deslocamento_nenhum_verificavel():
+  {==}
+
+def Laws.paginas_ordenadas():
+  {==}
+
+def Laws.paginas_com_troca_recusa():
+  {==}
+
+def Laws.paginas_com_rotacao_recusa():
+  {==}
+
+def Laws.tres_casamentos_e_um_desconhecido():
+  {==}

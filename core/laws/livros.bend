@@ -115,3 +115,49 @@ law acerto_nao_vai_ao_caderno:
 law chip_leva_ponto_exibido:
   for exibido: L.Ponto
   {L.pontoDoChip(exibido) == exibido : L.Ponto}
+
+# Lei 7: o maior grupo de deslocamento precisa de 3 casamentos e de 2/3 dos
+# verificáveis. Um deslocamento minoritário não derruba o outline; sem
+# verificável (escaneado), o outline fica.
+law deslocamento_unico_zero:
+  {L.deslocamentoUnico(0, 3, 0, 3) == True{} : Bool}
+
+law deslocamento_unico_mais_um:
+  {L.deslocamentoUnico(0, 0, 3, 3) == True{} : Bool}
+
+law deslocamento_unico_menos_um:
+  {L.deslocamentoUnico(3, 0, 0, 3) == True{} : Bool}
+
+law deslocamento_minoria_nao_derruba:
+  {L.deslocamentoUnico(1, 166, 0, 191) == True{} : Bool}
+
+law deslocamento_dois_grupos_recusa:
+  {L.deslocamentoUnico(1, 2, 0, 3) == False{} : Bool}
+
+law deslocamento_fraqueza_recusa:
+  {L.deslocamentoUnico(0, 6, 0, 10) == False{} : Bool}
+
+law deslocamento_dois_tercos_aceita:
+  {L.deslocamentoUnico(0, 6, 0, 9) == True{} : Bool}
+
+law deslocamento_evidencia_insuficiente_recusa:
+  {L.deslocamentoUnico(0, 2, 0, 2) == False{} : Bool}
+
+law deslocamento_nenhum_verificavel:
+  {L.deslocamentoUnico(0, 0, 0, 0) == True{} : Bool}
+
+# Lei 8: as páginas resolvidas do outline, na ordem (pai antes do filho), não
+# decrescem. Troca ou rotação de páginas viola a ordem mesmo quando o título
+# aparece em outra página.
+law paginas_ordenadas:
+  {L.paginasOrdenadas([(1 : U32), (2 : U32), (3 : U32)]) == True{} : Bool}
+
+law paginas_com_troca_recusa:
+  {L.paginasOrdenadas([(7 : U32), (14 : U32), (3 : U32)]) == False{} : Bool}
+
+law paginas_com_rotacao_recusa:
+  {L.paginasOrdenadas([(2 : U32), (3 : U32), (1 : U32)]) == False{} : Bool}
+
+# Lei 9: 3 casamentos + 1 desconhecido ainda tem evidência suficiente.
+law tres_casamentos_e_um_desconhecido:
+  {L.deslocamentoUnico(0, 3, 0, 4) == True{} : Bool}

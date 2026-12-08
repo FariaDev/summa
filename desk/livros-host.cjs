@@ -66,7 +66,7 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  function confirmacaoPendente(){
   if(!pendente)return null;
   const {id,indice}=pendente;
-  return {id,titulo:indice.titulo,secoes:indice.secoes};
+  return {id,titulo:indice.titulo,secoes:indice.secoes,marcadoresRecusados:indice.marcadoresRecusados===true};
  }
 
  /**
