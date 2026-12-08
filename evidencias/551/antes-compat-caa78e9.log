@@ -1,0 +1,108 @@
+✔ normalize desembrulha o SDK e separa texto de toolCall (1.425667ms)
+✔ toolCall do descritor local preserva o resultado inline (#146/#66) (0.108917ms)
+✖ exporta a marca de turno recusado como linha curta traduzida (#551) (1.150417ms)
+✖ uuid da pergunta é preservado para prender a marca de turno (#551) (0.477083ms)
+✔ imagem: source do SDK vira data/mimeType strings; data URL é desmembrado (0.233917ms)
+✔ tool_result dentro de mensagem user vira mensagem toolResult pareada (0.125417ms)
+✔ mensagem toolResult direta aceita content string e lista de blocos (0.103458ms)
+✔ rolo de entradas: array, objeto único, descritor {messages} e JSONL em string (0.124083ms)
+✔ lixo não entra e conteúdo sem parte não vira mensagem (0.087791ms)
+✔ normalizar é idempotente (o descritor guarda a forma canônica) (0.73675ms)
+✔ tetos: texto corta, argumento grande vira {}, imagem fora do teto do envio some (1.836958ms)
+✔ timestamp: positivo entra; zero e inválido ficam fora (0.079459ms)
+✔ modelo da resposta: nome completo e curto, só do que veio na mensagem (0.082167ms)
+✔ normalize leva o modelo da mensagem assistant ao descritor; user não ganha modelo (0.073417ms)
+✔ exportação preserva cabeçalho e títulos exatos por motor (0.172708ms)
+✔ exportação aceita registros crus do Pi e ignora ferramenta/resultado (0.082584ms)
+✔ exportação sem conteúdo termina no cabeçalho (mesma forma do export antigo) (0.030125ms)
+✔ exportação usa os rótulos recebidos (idioma da interface, #41) (0.064209ms)
+✔ exportação não mostra a marca nem a frase do envio só com imagem (#109) (0.047334ms)
+node:internal/modules/cjs/loader:1603
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module '../src/agents/turn-marks.mts'
+Require stack:
+- /private/tmp/summa-551-antes/desk/tests/turn-marks-compat.test.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)
+    at Module._load (node:internal/modules/cjs/loader:1370:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1713:12)
+    at require (node:internal/modules/helpers:318:16)
+    at file:///private/tmp/summa-551-antes/desk/tests/turn-marks-compat.test.mjs:16:62
+    at ModuleJob.run (node:internal/modules/esm/module_job:569:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    '/private/tmp/summa-551-antes/desk/tests/turn-marks-compat.test.mjs'
+  ]
+}
+
+Node.js v26.13.1
+✖ tests/turn-marks-compat.test.mjs (141.607708ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 17
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.458666
+
+✖ failing tests:
+
+test at tests/agent-history.test.mjs:50:1
+✖ exporta a marca de turno recusado como linha curta traduzida (#551) (1.150417ms)
+  AssertionError [ERR_ASSERTION]: a marca sai depois da pergunta dona
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/agent-history.test.mjs:62:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '# Summa — Cálculo\n\nExportado em 2026-12-08T05:54:46.454Z\n\n## Você\n\nExplique o limite.\n\n## Você\n\nOutra pergunta.\n',
+    expected: /## Você\n\nExplique o limite\.\n\n## OpenCode\n\n> Modelo indisponível; troquei para o padrão\./,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/agent-history.test.mjs:66:1
+✖ uuid da pergunta é preservado para prender a marca de turno (#551) (0.477083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      {
+        content: [
+          {
+            text: 'oi',
+  ...
+        role: 'user',
+  -     uuid: 'u1'
+      }
+    ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/agent-history.test.mjs:67:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ { role: 'user', content: [Array] } ],
+    expected: [ { role: 'user', content: [Array], uuid: 'u1' } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/turn-marks-compat.test.mjs:1:1
+✖ tests/turn-marks-compat.test.mjs (141.607708ms)
+  'test failed'

@@ -1,0 +1,105 @@
+✔ cache trimming keeps the newest complete UTF-8/image suffix within the byte cap, older images dropped first (#117) (41.240792ms)
+✔ descriptor byte shortcut preserves message validation and canonical byte limits (92.996166ms)
+✔ model/effort selection survives reopen without changing the native session or delivery (4.514542ms)
+✔ create grava descritor exclusivo com id/nativeSessionId separados e nativeEstablished=false (1.833291ms)
+✔ read recusa ausente, nome não gerenciado, engine/versão/id/tipo inválidos e JSON torto (3.221709ms)
+✔ runtime resolve realpath e recusa symlink/arquivo fora de conversations (1.974542ms)
+✔ update mescla só campos permitidos, ignora path/id/engine e preserva o anterior em falha (2.687333ms)
+✔ messages normaliza, externaliza as imagens (#4) e nunca corta a entrega (19.462042ms)
+✖ marca de turno recusado mora no topo e a malformada não derruba o descritor (#551) (2.021416ms)
+✔ conversationEngine: claude só para descritor válido; corrompido lança, ausente cai em pi (1.66275ms)
+✔ conversationMetadata: campos Claude e fallback Pi sem ler o JSONL nativo (1.441042ms)
+✔ recover: transmitting/accepted viram uncertain sem reenvio; terminais ficam (4.000667ms)
+✔ recover não apaga descritor corrompido: lança e preserva os bytes (1.175708ms)
+✔ identidade por caminho: JSONL de Pi intocado e a fila (pending) sobrevive à poda (2.9125ms)
+✔ nativeEstablished é o portão de retomada: precriado fica false e só o adaptador promove (2.210709ms)
+✔ origin/handoff/importedTranscript entram na criação e são imutáveis depois (2.6805ms)
+✔ reescrever origin/handoff iguais em outra ordem de chaves não é mudança (2.203042ms)
+✔ toolKind separa busca, material, referência e leitura (1.131667ms)
+✔ buscar_material tem rótulo próprio e lê o termo de `consulta` (1.26325ms)
+✔ formatDuration em segundos, minutos e arredondamento (0.073666ms)
+✔ turno com pensamento, busca e resposta (1.032833ms)
+✔ leitura de página ganha domínio e link; falha ganha o erro (0.276375ms)
+✔ parada marca o turno e fecha ferramenta pendente (0.161334ms)
+✔ erro avulso entra como passo e o turno interrompido avisa (0.115167ms)
+✖ marca de turno recusado reconstrói o diário "Turno interrompido" (#551) (1.298959ms)
+✔ countsLabel pluraliza e ignora o que não é ferramenta (0.267208ms)
+✔ historyTurns reconstrói turnos do JSONL pareando toolResult (0.487291ms)
+✔ historyTurns leva o modelo da resposta às falas (e só quando veio) (0.196625ms)
+✔ historyTurns nunca expõe ferramenta de cartão como passo (três motores e nomes antigos) (0.395625ms)
+✔ historyTurns sem resultado marca a ferramenta como parada (0.165208ms)
+✔ historyTurns separa turnos e ignora mensagem vazia (0.100625ms)
+✔ startTool é idempotente por id: declaração reserva e execução atualiza o mesmo passo (0.1175ms)
+✔ replaceThinking grava o conteúdo autoritativo do thinking_end sem duplicar (0.113708ms)
+✔ historyTurns expõe parts: a fala fecha a rodada e o trabalho seguinte vem depois (0.242083ms)
+✔ historyTurns: artefato entra no ponto da ferramenta, antes da próxima fala (0.152917ms)
+✔ historyTurns: text-tool-text na mesma mensagem preserva a ordem e o slot (0.134833ms)
+✔ historyTurns: duas atividades na mesma rodada mantêm ordem de declaração e step do jeito (0.641ms)
+✔ historyTurns junta falas consecutivas da mesma mensagem (só trabalho separa) (0.084ms)
+✔ historyTurns guarda imagens do assistente em parts (fala vazia vira parte visual) (0.10875ms)
+✔ leitura de PDF: nome limpo, alvo arquivo · página e duração (0.14175ms)
+✔ countsLabel conta leituras de PDF em vez de "ferramenta" (0.258292ms)
+✔ alvo das outras ferramentas: termo, domínio ou URL (0.037958ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 40
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 347.397875
+
+✖ failing tests:
+
+test at tests/conversations.test.mjs:275:1
+✖ marca de turno recusado mora no topo e a malformada não derruba o descritor (#551) (2.021416ms)
+  AssertionError [ERR_ASSERTION]: só a marca completa entra
+  + actual - expected
+  
+  + undefined
+  - [
+  -   {
+  -     at: 10,
+  -     state: 'pending',
+  -     text: 'Modelo indisponível.',
+  -     turnKey: 'u1'
+  -   }
+  - ]
+  
+      at file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:283:12
+      at withRuntime (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:39:12)
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:276:3)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: [ { turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 10 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/worklog.test.mjs:97:1
+✖ marca de turno recusado reconstrói o diário "Turno interrompido" (#551) (1.298959ms)
+  AssertionError [ERR_ASSERTION]: o cabeçalho do turno é o interrompido
+  
+  '' !== 'error'
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/worklog.test.mjs:106:9)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: 'error',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
