@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {launchDesk, newRuntime, seedCourse, writeDeskJson, writeConfigJson, tinyPdf, statusOnline, currentSession, openStudyContext,pageWindow, reviewShot, screenshotDirectory} from './helpers.mjs';
+import {launchDesk, newRuntime, seedCourse, writeDeskJson, writeConfigJson, tinyPdf, statusOnline, currentSession, openStudyContext,pageWindow, reviewShot, screenshotDirectory, resizeWindow} from './helpers.mjs';
 
 const failOnPageErrors = [];
 const shots = screenshotDirectory('paleta-rolagem');
@@ -71,6 +71,9 @@ try {
   page.on('pageerror', (error) => failOnPageErrors.push(String(error?.message || error)));
   await page.waitForSelector('.pdf-panel', {timeout: 30000});
   await statusOnline(page);
+  /* #578: na janela padrão o segundo leitor recolhe sozinho; os passos
+     seguintes pressupõem os dois leitores à vista. */
+  await resizeWindow(app, page, 1440, 900, {content: true});
 
   await step('layout pessoal aparece na paleta após boot sem abrir Configurações', async()=>{
     await page.keyboard.press('ControlOrMeta+k');

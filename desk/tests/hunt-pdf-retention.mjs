@@ -76,6 +76,8 @@ await withArtifacts('pdf-retention',async ctx=>{
  const report=(tag,stats)=>console.log(`RETENTION ${tag} ${JSON.stringify(stats)}`);
 
  try{
+  /* #578: na janela padrão o segundo leitor recolhe e não monta as páginas. */
+  await resizeWindow(app,page,1400,900);
   await page.waitForFunction(()=>document.querySelectorAll('.pdf-panel').length===2,undefined,{timeout:30000});
   await page.waitForFunction(total=>document.querySelectorAll('.pdf-panel')[0]?.querySelectorAll('.pdf-document > .pdf-page').length===total,PAGES,{timeout:30000});
   await page.waitForFunction(()=>document.querySelectorAll('.pdf-panel')[1]?.querySelectorAll('.pdf-document > .pdf-page').length===4,undefined,{timeout:30000});
