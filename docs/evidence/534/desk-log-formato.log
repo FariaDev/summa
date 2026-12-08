@@ -1,5 +1,5 @@
-{"ts":"2026-12-08T01:53:51.512Z","level":"info","area":"ambitus","msg":"ambitus: ponte no ar na porta 56537"}
-{"ts":"2026-12-08T01:53:52.089Z","level":"info","area":"opencode","msg":"servidor da Mesa em http://127.0.0.1:56543 (pid 79641)"}
-{"ts":"2026-12-08T01:53:52.473Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 263 ms"}
-{"ts":"2026-12-08T01:53:53.630Z","level":"info","area":"livros-quiz","msg":"options[0] inválido: recebido {label, value}; esperado texto da alternativa em label, text, title ou content (letra, description metadados e value não bastam)"}
-{"ts":"2026-12-08T01:53:53.953Z","level":"info","area":"livros-quiz","msg":"options[0] inválido: recebido {label, value}; esperado texto da alternativa em label, text, title ou content (letra, description metadados e value não bastam)"}
+{"ts":"2026-12-08T03:04:47.588Z","level":"info","area":"ambitus","msg":"ambitus: ponte no ar na porta 65062"}
+{"ts":"2026-12-08T03:04:48.437Z","level":"info","area":"opencode","msg":"servidor da Mesa em http://127.0.0.1:65068 (pid 93651)"}
+{"ts":"2026-12-08T03:04:49.029Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 268 ms"}
+{"ts":"2026-12-08T03:04:51.085Z","level":"info","area":"livros-quiz","msg":"options[0].text inválido: recebido \"\"; esperado texto da alternativa não vazio"}
+{"ts":"2026-12-08T03:04:53.392Z","level":"info","area":"livros-quiz","msg":"options[0].text inválido: recebido \"\"; esperado texto da alternativa não vazio"}
