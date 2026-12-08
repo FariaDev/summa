@@ -24,8 +24,15 @@ function scenario(tag){
  const pdfs=path.join(runtime,'pdfs');
  fs.mkdirSync(pdfs,{recursive:true});
  fs.writeFileSync(path.join(pdfs,'Limites.pdf'),tinyPdf('Limites',1));
+ /* #590: o binário fica no caminho que a produção usa (`~/.opencode/bin`),
+    então a frase do login mostra a forma curta e colável, sem reticências. */
+ const fakeOpencode=path.join(home,'.opencode','bin','opencode');
+ if(process.platform!=='win32'){
+  fs.mkdirSync(path.dirname(fakeOpencode),{recursive:true});
+  fs.symlinkSync(path.resolve(import.meta.dirname,'fake-opencode.mjs'),fakeOpencode);
+ }
  const launch=()=>{
-  const env=deskEnv(runtime,captureFixtureEnv(runtime,{HOME:home,USERPROFILE:home}));delete env.LEARNING_DESK_RUNTIME;
+  const env=deskEnv(runtime,captureFixtureEnv(runtime,{HOME:home,USERPROFILE:home,...(process.platform==='win32'?{}:{LEARNING_DESK_OPENCODE:fakeOpencode})}));delete env.LEARNING_DESK_RUNTIME;
   return electron.launch({args:[entry],cwd:DESK,env});
  };
  return {runtime,launch,configFile,pdfs};
@@ -133,6 +140,8 @@ await withArtifacts('setup-opcoes',async ctx=>{
  assert.equal(more.size,'normal');
  assert.equal(more.global,false,'o atalho global segue desligado por padrão');
 
+ /* A captura e a queixa da #590 são do estado de chegada: recolhido. */
+ await page.locator('#setup-more-summary').click();
  for(const [label,[width,height]] of [['1440x900',[1440,900]],['900x650',[900,650]]]){
   await resizeWindow(ctx.app,page,width,height);await settle(page);
   const fit=await readyFit(page);
@@ -145,6 +154,30 @@ await withArtifacts('setup-opcoes',async ctx=>{
  }
  await setTheme(page,'light');
  await resizeWindow(ctx.app,page,1440,900);await settle(page);
+
+ /* #590: a frase do login é do tutor, não uma opção recolhida. Fica acima do
+    "Mais opções" e fora dele, para quem pulou o Tutor ainda a ver. O comando
+    é o texto copiável: nada de reticências no meio do caminho. */
+ const login=await page.evaluate(()=>{
+  const note=document.querySelector('#setup-ready-login');
+  const more=document.querySelector('#setup-more');
+  return {
+   hidden:note.hidden,
+   insideMore:!!note.closest('#setup-more'),
+   beforeMore:!!(note.compareDocumentPosition(more)&Node.DOCUMENT_POSITION_FOLLOWING),
+   command:note.querySelector('code')?.textContent||'',
+  };
+ });
+ assert.equal(login.hidden,false,'o tutor está desligado: a frase do login aparece');
+ assert.equal(login.insideMore,false,'a frase do login não é conteúdo de "Mais opções"');
+ assert.equal(login.beforeMore,true,'a frase do login fica acima de "Mais opções"');
+ assert.doesNotMatch(login.command,/…/,'o comando copiável não sai abreviado');
+ assert.match(login.command,/\S+ auth login$/,'o comando termina em "auth login" e começa no binário');
+ if(process.platform!=='win32')assert.equal(login.command,'~/.opencode/bin/opencode auth login','o caminho curto é o do shell, não uma reticência');
+
+ /* Reabre para as escolhas que vivem dentro do "Mais opções". */
+ await page.locator('#setup-more-summary').click();
+ await page.waitForFunction(()=>document.querySelector('#setup-more')?.open===true);
 
  /* Cada escolha vale na hora. */
  await page.locator('#setup-conferir-global').check();

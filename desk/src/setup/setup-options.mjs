@@ -89,7 +89,11 @@ function mountReady(){
    el('label',{class:'set-check'},el('input',{type:'checkbox',id:'setup-notify-desktop'}),el('span',{id:'setup-notify-desktop-label'})),
    el('label',{class:'setup-select'},el('span',{id:'setup-reading-size-label'}),el('select',{id:'setup-reading-size'})),
    el('p',{class:'setup-note',id:'setup-more-later'})));
- summary.after(conferir,more);
+ /* #590: a frase do login do tutor fica acima do "Mais opções", e não depois
+    dele. Ela é o único aviso de login de quem pulou o Tutor (#589), então não
+    pode parecer conteúdo do bloco recolhido nem sumir com ele fechado. */
+ const login=$('#setup-ready-login');
+ (login||summary).after(conferir,more);
  wireReady();
 }
 
