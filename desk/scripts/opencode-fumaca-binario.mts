@@ -54,7 +54,7 @@ function versaoDoBinario(file: string): string {
   }
 }
 
-/** A versão de `--version` (`opencode v2.3.2` → `2.3.2`), sem depender de regex frouxa. */
+/** A versão de `--version` (`opencode v2.4.6` → `2.4.6`), sem depender de regex frouxa. */
 export function versaoDoOpenCode(texto: string): string {
   const match = /^opencode v?(\d+\.\d+\.\d+)/.exec(texto.trim());
   return match ? match[1] : '';
@@ -65,7 +65,7 @@ export function versaoDoOpenCode(texto: string): string {
  * versão em cache não for a testada.
  * @param {OpcoesDaFumaca} [options]
  * @returns {Promise<string>} caminho absoluto do `opencode`
- * @example const bin = await ensureFumacaBinario(); // '/…/desk/.runtime/opencode-fumaca/opencode/2.3.2/bin/opencode'
+ * @example const bin = await ensureFumacaBinario(); // '/…/desk/.runtime/opencode-fumaca/opencode/2.4.6/bin/opencode'
  */
 export async function ensureFumacaBinario(options: OpcoesDaFumaca = {}): Promise<string> {
   const cacheRoot = options.cacheRoot || FUMACA_CACHE;
