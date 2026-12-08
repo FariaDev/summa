@@ -2,6 +2,7 @@
  "//": "O checkJs mantém a cobertura de JS (#43) e os .mts do processo principal em src/ usam só tipos apagáveis pelo Node embutido do Electron. A catraca de strictNullChecks (scripts/typecheck-ratchet.mjs) tolera só a dívida antiga listada em scripts/strict-null-debt.json.",
  "compilerOptions": {
   "allowJs": true,
+  "allowImportingTsExtensions": true,
   "checkJs": true,
   "noEmit": true,
   "erasableSyntaxOnly": true,
