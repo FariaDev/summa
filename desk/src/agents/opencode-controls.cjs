@@ -13,7 +13,7 @@
    O catálogo só preenche o seletor: ele pode chegar vazio ou parcial enquanto
    os plugins de provedor assentam, então NÃO decide se a escolha salva
    existe. A escolha é aplicada como está e só cai no padrão quando o motor a
-   recusa de fato (#528). */
+   recusa de fato no turno (#528). */
 
 const {catalogModels, compileSelection, findModel, levelsFor, modelKey, modelRef, modelView, normalizeSelection, parseModelKey} = require('./opencode-catalog.cjs');
 const modelchoice = require('../generated/modelchoice.core.js').default;
@@ -126,9 +126,16 @@ class OpenCodeControls {
     return {model: active, effort: active === saved.model ? saved.effort : null};
   }
 
-  /** A escolha salva precisa de aviso? Só com recusa comprovada do motor. @param {boolean} refused @returns {boolean} */
-  notice(refused) {
-    return modelchoice.shouldNotice(refused, Boolean(this.selection.model));
+  /**
+   * A escolha salva precisa de aviso? Só com recusa comprovada do motor. O
+   * `hasSaved` vem de ANTES da troca para o padrão: sem padrão, a seleção já
+   * está vazia quando o aviso é decidido (#528).
+   * @param {boolean} refused
+   * @param {boolean} [hasSaved]
+   * @returns {boolean}
+   */
+  notice(refused, hasSaved = Boolean(this.selection.model)) {
+    return modelchoice.shouldNotice(refused, hasSaved);
   }
 
   /** O modelo para o seletor; se o catálogo ainda não chegou, a chave salva é o que a sessão usa. */
@@ -150,17 +157,19 @@ class OpenCodeControls {
   }
 
   /**
-   * Confere a escolha nova contra o catálogo. Variante do modelo antigo que o
-   * novo não tem é reinício, não erro; modelo fora do catálogo é recusa antes
-   * de qualquer escrita.
+   * Confere a escolha nova contra o catálogo que o aluno viu. Variante do
+   * modelo antigo que o novo não tem é reinício, não erro; modelo fora do
+   * catálogo é recusa antes de qualquer escrita. O catálogo pode ser o da
+   * última leitura mesmo que uma releitura parcial o tenha escondido (#528).
    * @param {unknown} wanted
+   * @param {CatalogModel[]} [catalog]
    * @returns {import('./opencode-catalog.cjs').Compiled}
    */
-  compile(wanted) {
+  compile(wanted, catalog = this.catalog) {
     const selection = normalizeSelection(wanted);
     const changing = Boolean(selection.model) && selection.model !== this.selection.model;
-    const compiled = compileSelection(selection, this.catalog);
-    if (!compiled.ok && compiled.reason === 'effort_unknown' && changing) return compileSelection({model: selection.model, effort: null}, this.catalog);
+    const compiled = compileSelection(selection, catalog);
+    if (!compiled.ok && compiled.reason === 'effort_unknown' && changing) return compileSelection({model: selection.model, effort: null}, catalog);
     if (compiled.ok) return compiled;
     const key = compiled.reason === 'model_unknown' || compiled.reason === 'model_invalid' ? 'opencode.controls.modelUnavailable' : 'opencode.controls.effortUnsupported';
     throw Object.assign(Error(message(key, {model: String(selection.model || ''), effort: String(selection.effort || '')})), {notSent: true, reason: compiled.reason});

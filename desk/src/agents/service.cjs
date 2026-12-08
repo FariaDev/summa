@@ -6,6 +6,7 @@ const crypto=require('node:crypto');
 const {boundMessages}=require('./conversations.cjs');
 const {appendPendingMessage}=require('./conversation-turn.cjs');
 const {parseSlashCommand}=require('./opencode-commands.cjs');
+const {armModelRetry,mayRetryModelTurn}=require('./service-model-retry.mts');
 const {message: uiMsg}=require('../i18n.mjs');
 const {markedImagesOf, markedImageMessage, markOf}=require('../pdf/marked-pages.mjs');
 const capsCore=require('../generated/agentcaps.core.js').default;
@@ -101,6 +102,7 @@ class NativeService extends EventEmitter{
   this._pendingUsers=new Map();
   adapter.on('event',e=>{
    if((e.type==='delivery'&&e.status==='uncertain')||(e.type==='turn_end'&&e.uncertain===true))this.uncertain=true;
+   if(e.type==='warning'&&e.code==='OPENCODE_MODEL_UNAVAILABLE'&&e.retry===true&&this._lastTurnInfo()?.user===e.turn)armModelRetry(this);
    if(e.type==='delivery'&&e.status==='accepted')this._acceptUser(e.id);
    if(e.type==='init'){try{onInit?.(e);}catch{this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('metaFail')});}}
    if(e.type==='message_delta')this._notePartial(e);
@@ -119,7 +121,7 @@ class NativeService extends EventEmitter{
    /* O fim do turno (inclusive erro/incerteza) é o ponto único dos
       `message_end` adiados (#116). `stop()` e `abort()` também descarregam,
       porque o motor pode morrer sem emitir `turn_end`. */
-   if(e.type==='turn_end'){this._partials.clear();if(this._markedPages)this._flushPendingMarkedImages();this.flush();}
+   if(e.type==='turn_end'){this._partials.clear();if(this._markedPages)this._flushPendingMarkedImages();this.flush();if(e.isError)mayRetryModelTurn(this);}
    onEvent?.(e);const event=rendererEvent(e);if(event)this.emit('event',event);
   });
  }
@@ -333,7 +335,7 @@ class NativeService extends EventEmitter{
      macOS e não pode fechar o steer nem a navegação. */
   if(type==='initialize_controls'){
    await this.adapter.connect();
-   return this.adapter.initializeControls?await this.adapter.initializeControls():{};
+   return this.adapter.initializeControls?await this.adapter.initializeControls(args):{};
   }
   this._configuring=true;
   try{
@@ -425,6 +427,7 @@ class NativeService extends EventEmitter{
     vira comando nativo, com as MESMAS regras de entrega. */
   /** @param {any} args @param {{retry?: boolean}} [options] */
   async _deliverPrompt(args,{retry=false}={}){
+   if(!retry)this._modelRetryArmed=false;
    const attemptId=typeof args.attemptId==='string'?args.attemptId:'';
    /* Parar chegou antes deste prompt (o botão nasce no connect do renderer):
       desiste sem enviar e consome SÓ a marca deste envio (#r5-A). */

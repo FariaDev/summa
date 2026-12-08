@@ -4,7 +4,8 @@ import ../modelchoice.bend as M
 # ---------------------------------------------------------------------------
 # Contrato da escolha de modelo do tutor (#528). Cenários concretos: o
 # adaptador aplica a escolha salva como está; só a recusa comprovada do motor
-# a troca pelo padrão do servidor e gera o aviso.
+# no turno a troca pelo padrão do servidor e gera o aviso. Sem padrão, a
+# escolha fica vazia e o aviso continua.
 #
 # O que se garante:
 #   1. sem recusa, a escolha salva continua;

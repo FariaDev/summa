@@ -90,6 +90,10 @@ class OpenCodeAdapter extends EventEmitter {
     this.busy = false;
     /** @type {{id: string, token?: import('./opencode-delivery.cjs').DeliveryToken}|null} */
     this.turn = null;
+    /* O `turn` some no `endTurn`, que o erro do provedor pode chamar ANTES do
+       `execution.failed` que traz a recusa de modelo (#528). Guardar o último
+       id deixa o aviso apontar para o turno certo sem reabrir o turno. */
+    this.lastTurnId = '';
     /** @type {Set<import('./opencode-delivery.cjs').DeliveryToken>} */
     this.pendingDeliveries = new Set();
     this.runId = '';
@@ -308,6 +312,7 @@ class OpenCodeAdapter extends EventEmitter {
   /** @param {{isError?: boolean, cancelled?: boolean, uncertain?: boolean}} end @param {{force?: boolean}} [options] */
   endTurn({isError = false, cancelled = false, uncertain = false}, {force = false} = {}) {
     if (!this.turn && !force) return;
+    if (this.turn?.id) this.lastTurnId = this.turn.id;
     this.turn = null;
     this.busy = false;
     this.emitEvent('turn_end', {isError, cancelled, uncertain});
@@ -445,7 +450,7 @@ class OpenCodeAdapter extends EventEmitter {
   }
 
   /** @returns {Promise<Record<string, any>>} */
-  async initializeControls() { return initializeControls(this); }
+  async initializeControls(options) { return initializeControls(this, options); }
 
   /** @param {unknown} selection @param {Record<string, any>} [options] @returns {Promise<Record<string, any>>} */
   async setControls(selection, options) { return setControls(this, selection, options); }

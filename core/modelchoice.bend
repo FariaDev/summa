@@ -6,13 +6,14 @@ import Base
 # O catálogo do OpenCode pode chegar vazio ou parcial enquanto os plugins de
 # provedor assentam, então ele NÃO decide se o modelo salvo existe. A escolha
 # é aplicada como está; só é trocada pelo padrão quando o motor RECUSA o
-# modelo de fato (ao aplicar ou no turno). O aviso acompanha essa recusa.
+# modelo de fato NO TURNO (`provider.no-route` / `Model unavailable`). A
+# escrita do modelo não valida a escolha. O aviso acompanha essa recusa.
 #
 # O valor devolvido é a escolha ATIVA — a mesma que o adaptador aplica à
 # sessão e que o seletor mostra.
 # ---------------------------------------------------------------------------
 
-# `refused`: o motor recusou o modelo salvo (model_not_found / equivalent).
+# `refused`: o motor recusou o modelo salvo no turno (provider.no-route).
 # `saved`: a escolha salva; `fallback`: o padrão do servidor (vazio se
 # desconhecido).
 def activeModel(refused: Bool, saved: String, fallback: String) -> String:

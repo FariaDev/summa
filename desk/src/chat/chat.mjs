@@ -708,9 +708,11 @@ window.desk.onEvent(e=>{
     concisos, deduplicados por aviso. É só visibilidade — nada aqui mexe em
     busy, conexão, fila nem reenvia; o console genérico (inclusive Pi) continua
     igual para o que não for reconhecido.
-    As ferramentas da Summa fora da conversa (#55) e a escolha salva que saiu
-    do catálogo (#528) são as exceções visíveis: viram toast com o texto do
-    próprio evento, uma vez por conexão — o adaptador só os emite no bind. */
+    As ferramentas da Summa fora da conversa (#55) e a recusa do modelo no
+    turno (#528) são as exceções visíveis: viram toast com o texto do próprio
+    evento, uma vez por recusa. O adaptador já trocou para o padrão e o serviço
+    refaz a pergunta uma vez; aqui é só visibilidade — nada de busy, fila ou
+    reenvio. */
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);

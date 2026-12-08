@@ -64,12 +64,37 @@ test('sem recusa do motor a escolha salva continua; a recusa cai no padrão (#52
   assert.deepEqual(controls.resolve({refused: true, fallback: null}), {model: null, effort: null});
 });
 
+test('a recusa avisa mesmo depois de a escolha ficar vazia, e sem escolha não avisa (#528)', () => {
+  const controls = new OpenCodeControls({request: () => async () => ({ok: true, status: 200, payload: {data: []}, text: ''}), selection: {model: 'opencode/sumiu', effort: null}});
+  assert.equal(controls.notice(true, true), true, 'shouldNotice(True, True) vale no adaptador');
+  controls.selection = {model: null, effort: null};
+  assert.equal(controls.notice(true, true), true, 'o hasSaved vem de antes da troca');
+  assert.equal(controls.notice(true), false, 'a seleção vazia sozinha não inventa aviso');
+});
+
+test('compile usa o catálogo que o aluno viu, não a releitura parcial (#528)', () => {
+  const controls = new OpenCodeControls({request: () => async () => ({ok: true, status: 200, payload: {data: []}, text: ''}), selection: {model: null, effort: null}});
+  const seen = MODELS.map(({providerID, ...model}) => ({...model, provider: providerID}));
+  controls.catalog = seen.filter((model) => model.id !== 'big-pickle');
+  const compiled = controls.compile({model: 'opencode/big-pickle', effort: null}, seen);
+  assert.equal(compiled.ok, true);
+  assert.equal(compiled.ref?.id, 'big-pickle');
+});
+
 test('o padrão do servidor aparece mesmo fora de um catálogo vazio/parcial (#528)', async () => {
   const fake = fakeCatalogRequest({snapshots: [[]], defaultModel: {id: 'fora', providerID: 'opencode'}});
   const controls = controlsWith(fake, {model: 'opencode/sumiu', effort: null});
   await controls.load();
   assert.deepEqual(await controls.defaultSelection(), {model: 'opencode/fora', effort: null});
   assert.deepEqual(controls.resolve({refused: true, fallback: await controls.defaultSelection()}), {model: 'opencode/fora', effort: null});
+});
+
+test('padrão ausente ou nulo não vira modelo inventado (#528)', async () => {
+  const fake = fakeCatalogRequest({snapshots: [[]], defaultModel: null});
+  const controls = controlsWith(fake, {model: 'opencode/sumiu', effort: null});
+  await controls.load();
+  assert.equal(await controls.defaultSelection(), null);
+  assert.deepEqual(controls.resolve({refused: true, fallback: null}), {model: null, effort: null});
 });
 
 test('leitura de catálogo respeita o prazo que o chamador passou (#528)', async () => {

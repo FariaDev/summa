@@ -2,8 +2,10 @@
 // reabertura (#528). O `/api/model` de um servidor recém-subido pode vir vazio
 // e depois parcial; o catálogo não é prova de que o modelo sumiu. A sessão já
 // existe no servidor: reabrir reaplica a escolha salva com POST /model, sem
-// recriar a sessão. O segundo cenário prova a recusa real do motor: o seletor
-// passa ao padrão do servidor e um aviso discreto aparece.
+// recriar a sessão. O seletor relê o catálogo ao abrir e continua marcando a
+// escolha salva. O segundo cenário prova a recusa real do motor no turno: o
+// serviço troca para o padrão, refaz a mesma pergunta uma vez e o aluno vê a
+// resposta com um aviso, sem reenviar. O terceiro cobre o servidor sem padrão.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,13 +13,16 @@ import {createRequire} from 'node:module';
 import {
   withArtifacts, newRuntime, seedCourse, seedNativeSession, writeConfigJson, writeDeskJson,
   launchDesk, statusOnline, indicatorText, openModelPop, closeModelPop, selectedModelKey,
+  modelRowSelector,
 } from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
 const conversations = createRequire(import.meta.url)('../src/agents/conversations.cjs');
 const SAVE_WARNING = /não está mais disponível/;
+const PICK_WARNING = /escolha outro modelo/;
 const VALID_SESSION = 'ses_528ValidModel000000000000000000';
 const REMOVED_SESSION = 'ses_528RemovedModel0000000000000000';
+const NO_DEFAULT_SESSION = 'ses_528NoDefaultModel000000000000000';
 
 /** Marca a conversa como já estabelecida e com a sessão nativa salva. */
 function reopenable(runtime, file, nativeSessionId) {
@@ -43,6 +48,11 @@ function modelPosts(file) {
   return fakeRequests(file).filter((entry) => entry.method === 'POST' && entry.url.endsWith('/model')).map((entry) => entry.body?.model || null);
 }
 
+/** Os prompts aceitos, na ordem; o refazer reenvia o mesmo texto. */
+function prompts(file) {
+  return fakeRequests(file).filter((entry) => entry.method === 'POST' && entry.url.endsWith('/prompt')).map((entry) => String(entry.body?.text || ''));
+}
+
 /** Envia uma mensagem e espera a resposta nova com o modelo no rodapé. */
 async function sendAndReadModel(page, text, model) {
   const before = await page.locator('#messages .message.assistant').count();
@@ -55,17 +65,30 @@ async function sendAndReadModel(page, text, model) {
   return page.locator('#messages .message.assistant .message-time').last().textContent();
 }
 
-await withArtifacts('chat-model-persist', async (ctx) => {
-  const runtime = ctx.runtime = newRuntime('model-persist');
+/** Abre o seletor, espera a releitura assentar e devolve a chave marcada. */
+async function selectedAfterRefresh(page, provider, id) {
+  await openModelPop(page);
+  await page.waitForSelector(modelRowSelector(provider, id), {timeout: 30000});
+  const key = await selectedModelKey(page);
+  await closeModelPop(page);
+  return key;
+}
+
+/** A escolha salva, a sessão nativa e a mesa da conversa. */
+function seedConversation(runtime, sessionId, model) {
   const course = seedCourse(runtime, 'calc');
-  const session = reopenable(runtime, seedNativeSession(runtime, [], {courseId: 'calc', model: 'opencode/gpt-5.5'}), VALID_SESSION);
+  const session = reopenable(runtime, seedNativeSession(runtime, [], {courseId: 'calc', model}), sessionId);
   writeConfigJson(runtime, {runtimePath: runtime, vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo', path: course}]});
-  const desk = {courseId: 'calc', session, courseStates: {calc: {session, sessions: [{path: session, started: Date.now()}], pdfs: [], study: {title: '', xopp: ''}}}};
-  writeDeskJson(runtime, desk);
+  writeDeskJson(runtime, {courseId: 'calc', session, courseStates: {calc: {session, sessions: [{path: session, started: Date.now()}], pdfs: [], study: {title: '', xopp: ''}}}});
+  return {course, session};
+}
+
+await withArtifacts('chat-model-persist', async (ctx) => {
+  /* ---- catálogo vazio/parcial: reabrir reaplica a escolha e o seletor a mantém ---- */
+  const runtime = ctx.runtime = newRuntime('model-persist');
+  seedConversation(runtime, VALID_SESSION, 'opencode/gpt-5.5');
   const log = path.join(runtime, 'fake-opencode.jsonl');
   const seed = seedSession(runtime, VALID_SESSION, {id: 'gpt-5.5', providerID: 'opencode'});
-  /* Vazio na primeira leitura, parcial (sem o GPT 5.5) na segunda; a sessão
-     já existe no servidor e a escolha é reaplicada sem esperar o catálogo. */
   const env = {FAKE_OPENCODE_SEED: seed, FAKE_OPENCODE_EMPTY_CATALOG_READS: '1', FAKE_OPENCODE_PARTIAL_CATALOG_READS: '1', FAKE_OPENCODE_CATALOG_HIDE: 'opencode/gpt-5.5', FAKE_OPENCODE_REPLY: 'ok', FAKE_OPENCODE_LOG: log, FAKE_OPENCODE_ANNOUNCE_MODEL: '1'};
 
   for (const pass of ['primeira abertura', 'depois de reabrir']) {
@@ -73,41 +96,72 @@ await withArtifacts('chat-model-persist', async (ctx) => {
     const page = await app.firstWindow();
     await statusOnline(page);
     await page.waitForFunction(() => /gpt-5\.5/i.test(document.querySelector('#model-indicator .mi-text')?.textContent || ''), undefined, {timeout: 30000});
-    const indicator = await indicatorText(page);
-    assert.match(indicator, /gpt-5\.5/i, `${pass}: o indicador mostra o modelo salvo mesmo sem catálogo completo`);
+    assert.match(await indicatorText(page), /gpt-5\.5/i, `${pass}: o indicador mostra o modelo salvo mesmo sem catálogo completo`);
     assert.equal(await page.locator('#toast').textContent().then((text) => SAVE_WARNING.test(text)), false, `${pass}: catálogo atrasado não vira aviso de modelo sumido`);
+    assert.equal(await selectedAfterRefresh(page, 'opencode', 'gpt-5.5'), JSON.stringify(['opencode', 'gpt-5.5']), `${pass}: depois da releitura, a linha marcada continua a escolha salva`);
     const footer = await sendAndReadModel(page, `Responda apenas: ok (${pass}).`, 'opencode/gpt-5.5');
     assert.match(footer, /gpt-5\.5/, `${pass}: o rodapé da resposta mostra o modelo`);
-    const posts = modelPosts(log);
-    assert.deepEqual(posts.at(-1), {id: 'gpt-5.5', providerID: 'opencode'}, `${pass}: a sessão existente recebeu o modelo salvo`);
+    assert.deepEqual(modelPosts(log).at(-1), {id: 'gpt-5.5', providerID: 'opencode'}, `${pass}: a sessão existente recebeu o modelo salvo`);
     assert.equal(fakeRequests(log).some((entry) => entry.method === 'POST' && entry.url === '/api/session'), false, `${pass}: a sessão existente não foi recriada`);
     const deskLog = fs.readFileSync(path.join(runtime, 'desk.log'), 'utf8');
     assert.equal(SAVE_WARNING.test(deskLog), false, `${pass}: o desk.log não registra o modelo como fora do catálogo`);
     await app.close(); ctx.app = null;
   }
 
-  /* ---- o motor recusa o modelo salvo: padrão + aviso ---- */
+  /* ---- o motor recusa no turno: padrão, aviso e a MESMA pergunta refeita ---- */
   const removed = newRuntime('model-removed');
-  const removedCourse = seedCourse(removed, 'calc');
-  const removedSession = reopenable(removed, seedNativeSession(removed, [], {courseId: 'calc', model: 'opencode/modelo-que-sumiu'}), REMOVED_SESSION);
-  writeConfigJson(removed, {runtimePath: removed, vaultPath: removed, courses: [{id: 'calc', name: 'Cálculo', path: removedCourse}]});
-  writeDeskJson(removed, {courseId: 'calc', session: removedSession, courseStates: {calc: {session: removedSession, sessions: [{path: removedSession, started: Date.now()}], pdfs: [], study: {title: '', xopp: ''}}}});
+  seedConversation(removed, REMOVED_SESSION, 'opencode/modelo-que-sumiu');
   const removedLog = path.join(removed, 'fake-opencode.jsonl');
   const removedSeed = seedSession(removed, REMOVED_SESSION, {id: 'modelo-que-sumiu', providerID: 'opencode'});
-  const removedApp = ctx.app = await launchDesk({runtime: removed, env: {FAKE_OPENCODE_SEED: removedSeed, FAKE_OPENCODE_REFUSE_MODEL: 'opencode/modelo-que-sumiu', FAKE_OPENCODE_REPLY: 'ok', FAKE_OPENCODE_LOG: removedLog, FAKE_OPENCODE_ANNOUNCE_MODEL: '1'}});
+  const removedApp = ctx.app = await launchDesk({runtime: removed, env: {FAKE_OPENCODE_SEED: removedSeed, FAKE_OPENCODE_REFUSE_MODEL_TURN: 'opencode/modelo-que-sumiu', FAKE_OPENCODE_REPLY: 'Resposta do modelo padrão.', FAKE_OPENCODE_LOG: removedLog, FAKE_OPENCODE_ANNOUNCE_MODEL: '1'}});
   const removedPage = await removedApp.firstWindow();
-  await pollUntil(() => removedPage.locator('#toast').textContent(), (text) => SAVE_WARNING.test(text), {what: 'o aviso de modelo indisponível', timeout: 30000});
   await statusOnline(removedPage);
-  assert.equal(await indicatorText(removedPage), 'DeepSeek V4.1 Flash Free', 'o seletor mostra o padrão que a sessão usa, não o modelo que sumiu');
-  assert.equal((await indicatorText(removedPage)).includes('modelo-que-sumiu'), false, 'o seletor não mente sobre a escolha antiga');
-  await openModelPop(removedPage);
-  assert.equal(await selectedModelKey(removedPage), JSON.stringify(['opencode', 'deepseek-v4.1-flash-free']), 'a linha marcada é o padrão que o turno vai usar');
-  await closeModelPop(removedPage);
-  const footer = await sendAndReadModel(removedPage, 'Responda apenas: modelo ok.', 'opencode/deepseek-v4.1-flash-free');
-  assert.match(footer, /deepseek-v4\.1-flash-free/, 'o rodapé mostra o padrão usado');
+  await removedPage.waitForFunction(() => /modelo-que-sumiu/i.test(document.querySelector('#model-indicator .mi-text')?.textContent || ''), undefined, {timeout: 30000});
+  assert.equal(SAVE_WARNING.test(await removedPage.locator('#toast').textContent()), false, 'a escrita do modelo não avisa: a recusa só vem no turno');
+  const removedBefore = await removedPage.locator('#messages .message.assistant').count();
+  await removedPage.locator('#prompt').fill('Explique o limite.');
+  await removedPage.locator('#send').click();
+  await pollUntil(() => removedPage.locator('#toast').textContent(), (text) => SAVE_WARNING.test(text) && /padrão/.test(text), {what: 'o aviso de modelo indisponível com o padrão', timeout: 30000});
+  await removedPage.waitForFunction(({before}) => {
+    const items = [...document.querySelectorAll('#messages .message.assistant')];
+    return items.length > before && items.at(-1).querySelector('.message-time')?.title === 'opencode/deepseek-v4.1-flash-free';
+  }, {before: removedBefore}, {timeout: 30000});
+  assert.match(await removedPage.locator('#messages .message.assistant .body').last().textContent(), /Resposta do modelo padrão/, 'o aluno vê a resposta do padrão sem reenviar');
+  assert.equal(await indicatorText(removedPage), 'DeepSeek V4.1 Flash Free', 'o indicador mostra o padrão que a sessão usa');
+  assert.equal(await removedPage.locator('#messages .message.user').count(), 1, 'a pergunta aparece uma vez só no histórico da tela');
+  const sent = prompts(removedLog);
+  assert.equal(sent.length, 2, 'o serviço refez a pergunta uma vez');
+  assert.equal(sent[0], sent[1], 'o serviço refez a MESMA pergunta');
+  assert.match(sent[0], /^Explique o limite\./, 'a pergunta original foi preservada');
   assert.deepEqual(modelPosts(removedLog).at(-1), {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}, 'a sessão existente recebeu o padrão');
   assert.equal(fakeRequests(removedLog).some((entry) => entry.method === 'POST' && entry.url === '/api/session'), false, 'a recusa não recria a sessão');
   assert.match(fs.readFileSync(path.join(removed, 'desk.log'), 'utf8'), SAVE_WARNING, 'o desk.log registra a troca com a frase do catálogo');
+  assert.equal(await selectedAfterRefresh(removedPage, 'opencode', 'deepseek-v4.1-flash-free'), JSON.stringify(['opencode', 'deepseek-v4.1-flash-free']), 'o seletor marca o padrão em uso');
+  await removedApp.close(); ctx.app = null;
+
+  /* ---- servidor sem padrão: a escolha some, o aviso não promete modelo e nada é reenviado ---- */
+  const noDefault = newRuntime('model-no-default');
+  seedConversation(noDefault, NO_DEFAULT_SESSION, 'opencode/modelo-que-sumiu');
+  const noDefaultLog = path.join(noDefault, 'fake-opencode.jsonl');
+  const noDefaultSeed = seedSession(noDefault, NO_DEFAULT_SESSION, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const noDefaultApp = ctx.app = await launchDesk({runtime: noDefault, env: {FAKE_OPENCODE_SEED: noDefaultSeed, FAKE_OPENCODE_REFUSE_MODEL_TURN: 'opencode/modelo-que-sumiu', FAKE_OPENCODE_DEFAULT_MODEL_STATUS: '503', FAKE_OPENCODE_REPLY: 'não devia responder', FAKE_OPENCODE_LOG: noDefaultLog}});
+  const noDefaultPage = await noDefaultApp.firstWindow();
+  await statusOnline(noDefaultPage);
+  await noDefaultPage.waitForFunction(() => /modelo-que-sumiu/i.test(document.querySelector('#model-indicator .mi-text')?.textContent || ''), undefined, {timeout: 30000});
+  await noDefaultPage.locator('#prompt').fill('Pergunta sem padrão.');
+  await noDefaultPage.locator('#send').click();
+  await pollUntil(() => noDefaultPage.locator('#toast').textContent(), (text) => PICK_WARNING.test(text), {what: 'o aviso para escolher outro modelo', timeout: 30000});
+  await pollUntil(() => noDefaultPage.evaluate(async () => (await import('./src/state.mjs')).S.choice.model), (model) => model === '', {what: 'a escolha limpa', timeout: 10000});
+  assert.doesNotMatch(await noDefaultPage.locator('#toast').textContent(), /usa o padrão do servidor/, 'sem padrão o aviso não promete o padrão');
+  assert.doesNotMatch(await indicatorText(noDefaultPage), /modelo-que-sumiu|DeepSeek/, 'o indicador não mente sobre um modelo que não existe');
+  // espera fixa: garante que o serviço não reenvia quando não há padrão.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const noDefaultSent = prompts(noDefaultLog);
+  assert.equal(noDefaultSent.length, 1, 'sem padrão, nenhuma segunda tentativa');
+  assert.match(noDefaultSent[0], /^Pergunta sem padrão\./, 'a pergunta original foi enviada');
+  assert.deepEqual(modelPosts(noDefaultLog).at(-1), {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'nenhum padrão inventado foi escrito');
+  assert.equal(await selectedAfterRefresh(noDefaultPage, 'opencode', 'deepseek-v4.1-flash-free').catch(() => ''), '', 'o seletor não marca um modelo que não foi aplicado');
+  await noDefaultApp.close(); ctx.app = null;
 });
 
 console.log('chat-model-persist-ui: ok');
