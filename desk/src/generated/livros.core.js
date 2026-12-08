@@ -118,6 +118,9 @@ function $maioriaFalhou(_falhas_0, _total_0) {
   const _x_0 = _falhas_0 + _falhas_0 >>> 0;
   return _x_0 > _total_0;
 }
+function $parCruzado(_destinoA_0, _casadaA_0, _destinoB_0, _casadaB_0) {
+  return $Bool_and($$Bool_not(_destinoA_0 === _destinoB_0), $$Bool_and(_casadaA_0 === _destinoB_0, _casadaB_0 === _destinoA_0));
+}
 function $Bool_and(_a_0, _b_0) {
   if (!_a_0) {
     return false;
@@ -155,7 +158,8 @@ var livros_default = {
   quizPendente: run_lib((a0, a1, a2) => run_loop($quizPendente(a0, a1, a2)), 3),
   revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1),
   manterMarcador: run_lib((a0, a1) => run_loop($manterMarcador(a0, a1)), 2),
-  maioriaFalhou: run_lib((a0, a1) => run_loop($maioriaFalhou(a0, a1)), 2)
+  maioriaFalhou: run_lib((a0, a1) => run_loop($maioriaFalhou(a0, a1)), 2),
+  parCruzado: run_lib((a0, a1, a2, a3) => run_loop($parCruzado(a0, a1, a2, a3)), 4)
 };
 export {
   livros_default as default

@@ -94,3 +94,12 @@ def manterMarcador(confere: Bool, semTexto: Bool) -> Bool:
 # Maioria ESTRITA: metade errada ainda mantém os certos e descarta só os errados.
 def maioriaFalhou(+falhas: U32, total: U32) -> Bool:
   U32.is_gt(U32.add(falhas, falhas), total)
+
+# Par CRUZADO: o título de cada marcador casou na página de destino do outro.
+# É a troca de páginas do outline; a página em branco antes do capítulo não
+# forma par, porque só um lado casa no destino do outro.
+def parCruzado(+destinoA: U32, +casadaA: U32, +destinoB: U32, +casadaB: U32) -> Bool:
+  Bool.and(
+    Bool.not(U32.is_eq(destinoA, destinoB)),
+    Bool.and(U32.is_eq(casadaA, destinoB), U32.is_eq(casadaB, destinoA))
+  )

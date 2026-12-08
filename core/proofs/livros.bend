@@ -98,3 +98,18 @@ def Laws.maioria_errada_derruba_outline(falhas, total, h):
 
 def Laws.metade_errada_nao_derruba(falhas, total, h):
   h
+
+def Laws.par_cruzado_recusa():
+  {==}
+
+def Laws.par_cruzado_pagina_em_branco_nao_recusa():
+  {==}
+
+def Laws.par_cruzado_destinos_certos_nao_recusa():
+  {==}
+
+def Laws.par_cruzado_um_lado_nao_recusa():
+  {==}
+
+def Laws.par_cruzado_mesmo_destino_nao_recusa():
+  {==}

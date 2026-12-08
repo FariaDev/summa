@@ -35,6 +35,14 @@ function normalizar(texto) {
  return String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 }
 
+const escaparRegex=texto=>texto.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+
+/* Limite de palavra letra/número: "Chapter 1" não casa dentro de "Chapter 10",
+   mas casa em "Chapter 1." e "(Chapter 1)". */
+function contemTitulo(texto,titulo) {
+ return new RegExp('(?<![\\p{L}\\p{N}])'+escaparRegex(titulo)+'(?![\\p{L}\\p{N}])','u').test(texto);
+}
+
 /* Texto extraível da página: undefined quando o documento não oferece a API ou
    a leitura falha, '' quando a página não tem texto (escaneada). */
 async function textoDaPagina(doc,pagina) {
@@ -58,17 +66,31 @@ function leitorDeTexto(doc) {
  };
 }
 
+/* Onde o título casou: a própria página de destino ou uma vizinha. `0` quando
+   não casou em lugar nenhum (página sem texto ou título ausente). */
 async function conferirMarcador(textoDe,titulo,pagina) {
  const alvo=await textoDe(pagina);
- if(alvo===undefined)return {confere:false,semTexto:false};
- if(alvo==='')return {confere:false,semTexto:true};
- const alvoNormalizado=normalizar(titulo);
- if(alvo.includes(alvoNormalizado))return {confere:true,semTexto:false};
+ if(alvo===undefined)return {confere:false,semTexto:false,casada:0};
+ const semTexto=alvo==='',alvoNormalizado=normalizar(titulo);
+ if(!semTexto&&contemTitulo(alvo,alvoNormalizado))return {confere:true,semTexto:false,casada:pagina};
  for(const vizinha of [pagina-1,pagina+1]){
-  const texto=vizinha<1?undefined:await textoDe(vizinha);
-  if(typeof texto==='string'&&texto.includes(alvoNormalizado))return {confere:true,semTexto:false};
+  if(vizinha<1)continue;
+  const texto=await textoDe(vizinha);
+  if(typeof texto==='string'&&texto!==''&&contemTitulo(texto,alvoNormalizado))return {confere:true,semTexto,casada:vizinha};
  }
- return {confere:false,semTexto:false};
+ return {confere:false,semTexto,casada:0};
+}
+
+/* Troca de páginas: o título de um casou no destino do outro. A página em
+   branco antes do capítulo não forma par — só um lado casa no destino do outro. */
+function semParesCruzados(secoes) {
+ const descartar=new Set();
+ for(let i=0;i<secoes.length;i++)for(let j=i+1;j<secoes.length;j++){
+  if(core.parCruzado(secoes[i].pagina,secoes[i].casada,secoes[j].pagina,secoes[j].casada)){
+   descartar.add(i);descartar.add(j);
+  }
+ }
+ return secoes.filter((_,i)=>!descartar.has(i));
 }
 
 async function percorrer(doc,itens,nivel,textoDe) {
@@ -85,19 +107,32 @@ async function percorrer(doc,itens,nivel,textoDe) {
 }
 
 /**
- * Resolve destinos diretos e nomeados dos marcadores, preservando a hierarquia.
- * Um marcador só entra quando o título aparece na página de destino ou numa
- * vizinha; página sem texto não descarta o marcador. Se a maioria dos
- * marcadores não confere, devolve [] para o índice cair nas seções inferidas.
+ * Resolve os marcadores e diz se o outline foi recusado. Um marcador só entra
+ * quando o título aparece na página de destino ou numa vizinha; página sem
+ * texto não descarta o marcador. O par cruzado (cada título no destino do
+ * outro) sai inteiro; a maioria errada derruba o outline e o índice cai nas
+ * seções inferidas pelos títulos.
+ * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
+ * @returns {Promise<{marcadores:Array<{titulo:string,pagina:number,nivel:number,y?:number}>,marcadoresRecusados:boolean}>}
+ * @example const {marcadores,marcadoresRecusados}=await lerSumario(doc);
+ */
+export async function lerSumario(doc) {
+ const outline=await doc.getOutline(),secoes=await percorrer(doc,outline,1,leitorDeTexto(doc));
+ const confiaveis=semParesCruzados(secoes);
+ const falhas=confiaveis.filter(secao=>!secao.confere&&!secao.semTexto).length;
+ const derrubar=core.maioriaFalhou(falhas,confiaveis.length);
+ const marcadores=(derrubar?[]:confiaveis.filter(secao=>core.manterMarcador(secao.confere,secao.semTexto)))
+  .map(({confere,semTexto,casada,...secao})=>secao);
+ return {marcadores,marcadoresRecusados:(outline||[]).length>0&&marcadores.length===0};
+}
+
+/**
+ * Atalho de `lerSumario` para quem só quer as seções confiáveis.
  * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
  * @example const secoes=await lerMarcadores(doc);
  */
 export async function lerMarcadores(doc) {
- const secoes=await percorrer(doc,await doc.getOutline(),1,leitorDeTexto(doc));
- const falhas=secoes.filter(secao=>!secao.confere&&!secao.semTexto).length;
- if(core.maioriaFalhou(falhas,secoes.length))return [];
- return secoes.filter(secao=>core.manterMarcador(secao.confere,secao.semTexto))
-  .map(({confere,semTexto,...secao})=>secao);
+ return (await lerSumario(doc)).marcadores;
 }
 
 const NUMERO_SECAO=/^(\d{1,2}(?:\.\d{1,2}){0,2}|[IVX]{1,5})\.?\s/;

@@ -140,3 +140,23 @@ law metade_errada_nao_derruba:
   for total: U32
   for h: {U32.is_gt(U32.add(falhas, falhas), total) == False{} : Bool}
   {L.maioriaFalhou(falhas, total) == False{} : Bool}
+
+# Lei 9: o par cruzado é a troca de páginas do outline. A página em branco
+# antes do capítulo não forma par: só o primeiro título casa no destino do
+# segundo, e o segundo casa no próprio destino.
+law par_cruzado_recusa:
+  {L.parCruzado(2, 1, 1, 2) == True{} : Bool}
+
+law par_cruzado_pagina_em_branco_nao_recusa:
+  {L.parCruzado(2, 3, 3, 3) == False{} : Bool}
+
+law par_cruzado_destinos_certos_nao_recusa:
+  {L.parCruzado(2, 2, 3, 3) == False{} : Bool}
+
+law par_cruzado_um_lado_nao_recusa:
+  {L.parCruzado(2, 1, 3, 3) == False{} : Bool}
+
+# Dois marcadores na MESMA página (capítulo e subseção, por exemplo) não são
+# troca: o destino é o mesmo dos dois lados.
+law par_cruzado_mesmo_destino_nao_recusa:
+  {L.parCruzado(5, 5, 5, 5) == False{} : Bool}

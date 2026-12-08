@@ -6,8 +6,9 @@
    - matéria no config cuja pasta foi apagada;
    - lista numerada longa (o item não é capítulo e o hífen de fim de linha une);
    - PDF escaneado, só imagem, que precisa de OCR;
-   - outline que aponta para as páginas trocadas (a maioria errada, poucos
-     errados e um escaneado sem texto para conferir).
+   - outline que aponta para as páginas trocadas (par cruzado, maioria longe,
+     poucos errados, título fora do capítulo e um escaneado sem texto para
+     conferir).
 
    O teste de Node (`tests/acervo-dificil.test.mjs`) carrega cada um e diz o
    comportamento esperado. Se o app falhar num caso, o teste fica `todo` com o
@@ -119,14 +120,32 @@ function paginaDeCapitulo(numero, titulo) {
 }
 
 /**
- * Livro com quatro capítulos no texto e um outline que aponta cada um para uma
- * página a duas ou mais de distância (o destino pode ser vizinho de outro
- * capítulo, nunca do título do próprio marcador). O app deve desconfiar do
- * outline inteiro quando a maioria dos marcadores não confere.
+ * Livro com três capítulos e o outline trocando as duas primeiras páginas: o
+ * título de cada um casa no destino do outro (par cruzado). O índice não pode
+ * aceitar os dois marcadores.
  * @returns {Buffer} PDF sintético
  * @example fs.writeFileSync('trocado.pdf', gerarLivroMarcadoresTrocados());
  */
 export function gerarLivroMarcadoresTrocados() {
+  return paginasDoPdf({
+    paginas: [1, 2, 3].map((numero) => paginaDeCapitulo(numero, `Chapter ${numero}`)),
+    marcadores: [
+      {titulo: 'Chapter 1', pagina: 2},
+      {titulo: 'Chapter 2', pagina: 1},
+      {titulo: 'Chapter 3', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * Livro com quatro capítulos e um outline que aponta cada um para uma página a
+ * duas ou mais de distância (o destino pode ser vizinho de outro capítulo,
+ * nunca do título do próprio marcador). O app deve desconfiar do outline
+ * inteiro quando a maioria dos marcadores não confere.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('longe.pdf', gerarLivroMarcadoresLonge());
+ */
+export function gerarLivroMarcadoresLonge() {
   return paginasDoPdf({
     paginas: [1, 2, 3, 4].map((numero) => paginaDeCapitulo(numero, `Chapter ${numero}`)),
     marcadores: [
@@ -135,6 +154,24 @@ export function gerarLivroMarcadoresTrocados() {
       {titulo: 'Chapter 3', pagina: 1},
       {titulo: 'Chapter 4', pagina: 2},
     ],
+  });
+}
+
+/**
+ * Livro cujo capítulo continua por três páginas, com o título só na primeira;
+ * o outline aponta o capítulo para a terceira página. O marcador não pode ser
+ * aceito por causa de um cabeçalho corrente repetido.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('fora-do-capitulo.pdf', gerarLivroMarcadorForaDoCapitulo());
+ */
+export function gerarLivroMarcadorForaDoCapitulo() {
+  return paginasDoPdf({
+    paginas: [
+      paginaDeCapitulo(1, 'Chapter 1'),
+      texto('Continuacao do capitulo 1.', 54, 720, 11),
+      texto('Mais conteudo do capitulo 1.', 54, 720, 11),
+    ],
+    marcadores: [{titulo: 'Chapter 1', pagina: 3}],
   });
 }
 
@@ -240,8 +277,18 @@ export const ACERVO_DIFICIL = [
   },
   {
     id: 'marcadores-trocados',
-    prova: 'outline com a maioria dos destinos errada cai nas seções inferidas',
+    prova: 'par cruzado não pode aceitar os dois capítulos trocados',
     gerar: gerarLivroMarcadoresTrocados,
+  },
+  {
+    id: 'marcadores-longe',
+    prova: 'outline com a maioria dos destinos longe cai nas seções inferidas',
+    gerar: gerarLivroMarcadoresLonge,
+  },
+  {
+    id: 'marcador-fora-do-capitulo',
+    prova: 'marcador que aponta para outra página do capítulo é recusado',
+    gerar: gerarLivroMarcadorForaDoCapitulo,
   },
   {
     id: 'marcadores-certos',

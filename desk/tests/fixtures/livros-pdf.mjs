@@ -24,9 +24,9 @@ function conteudo(pagina,total,anotado) {
  ].join('\n');
  const numero=pagina-(total>=4?1:0);
  return [
-  texto('SYNTHETIC RUNNING HEAD',60,775,8),texto('Chapter 1 · Arrays',300,775,8),texto('Algorithms in practice',60,700,22),
+  texto('SYNTHETIC RUNNING HEAD',60,775,8),texto('Algorithms in practice',60,700,22),
   texto('This paragraph describes an algorithm.',60,670),texto('Its second line stays together.',60,656),
-  texto('Another paragraph starts here.',60,631),texto('for i in range(4):',60,605,11,'F2'),texto('  print(i)',60,593,11,'F2'),
+  texto('Another paragraph starts here.'+(pagina===2?' Chapter 1 · Arrays':''),60,631),texto('for i in range(4):',60,605,11,'F2'),texto('  print(i)',60,593,11,'F2'),
   '0.2 g 60 455 200 100 re f 0 g',texto('Margin note',263,521,8),texto('Exercises',60,420,15),
   texto(numero+'.1 Find the next element.',60,393),texto(numero+'.2 Count the entries.',60,379),texto(String(pagina),260,30,8),
  ].join('\n');

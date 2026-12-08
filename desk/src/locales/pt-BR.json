@@ -3015,6 +3015,7 @@
   "livros.exercicio.cadernoCheio": "O Caderno está cheio. O exercício não foi guardado nele.",
   "livros.exercicio.cadernoErro": "Não foi possível guardar o exercício no Caderno.",
   "livros.confirmarTexto": "Sem marcadores no PDF. Usar estas seções sugeridas pelos títulos?",
+  "livros.confirmarTextoMarcadores": "Os marcadores do PDF não batem com as páginas. Usar estas seções sugeridas pelos títulos?",
   "livros.secaoPagina": "{titulo} · p. {pagina}",
   "livros.confirmar": "Confirmar seções",
   "livros.cancelar": "Cancelar",

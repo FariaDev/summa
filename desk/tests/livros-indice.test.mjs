@@ -93,9 +93,24 @@ test('marcador confere com o título na página de destino, com acento, caixa e 
 
 test('marcador confere quando o título está na página vizinha',async()=>{
  const textos={1:'abertura do capitulo',2:'Chapter 2'};
- const doc={numPages:3,getOutline:async()=>[{title:'Chapter 2',dest:[1],items:[]}],
+ const doc={numPages:3,getOutline:async()=>[{title:'Chapter 2',dest:[0],items:[]}],
   getPage:async pagina=>({getTextContent:async()=>({items:[{str:textos[pagina]||''}]}),cleanup(){}})};
- assert.deepEqual((await lerMarcadores(doc)).map(s=>[s.titulo,s.pagina]),[['Chapter 2',2]]);
+ assert.deepEqual((await lerMarcadores(doc)).map(s=>[s.titulo,s.pagina]),[['Chapter 2',1]]);
+});
+
+test('marcador não casa por prefixo de número: Chapter 1 não é Chapter 10',async()=>{
+ const doc=(texto,titulo='Chapter 1')=>({numPages:1,getOutline:async()=>[{title:titulo,dest:[0],items:[]}],
+  getPage:async()=>({getTextContent:async()=>({items:[{str:texto}]}),cleanup(){}})});
+ assert.deepEqual(await lerMarcadores(doc('Chapter 10')),[]);
+ assert.deepEqual(await lerMarcadores(doc('Chapter 1','Chapter 10')),[]);
+ assert.deepEqual((await lerMarcadores(doc('Chapter 1.'))).map(s=>s.pagina),[1]);
+});
+
+test('página em branco antes do capítulo não vira par cruzado com o destino seguinte',async()=>{
+ const textos={1:'',2:'Chapter 1 Chapter 2'};
+ const doc={numPages:2,getOutline:async()=>[{title:'Chapter 1',dest:[0],items:[]},{title:'Chapter 2',dest:[1],items:[]}],
+  getPage:async pagina=>({getTextContent:async()=>({items:[{str:textos[pagina]||''}]}),cleanup(){}})};
+ assert.deepEqual((await lerMarcadores(doc)).map(s=>[s.titulo,s.pagina]),[['Chapter 1',1],['Chapter 2',2]]);
 });
 
 test('marcador cujo título não aparece no destino nem nas vizinhas sai',async()=>{

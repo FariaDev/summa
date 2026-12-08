@@ -4,7 +4,7 @@ import {agruparParagrafos} from './indice-paragrafos.mjs';
 import {detectarFiguras,ESCALA_TINTA} from './indice-figuras.mjs';
 import {atribuirPassos} from './indice-passos.mjs';
 import {ordemDeLeitura} from './indice-colunas.mjs';
-import {eExercicios,eRespostas,lerMarcadores,paginasMarcadas,proporSecoes} from './indice-sumario.mjs';
+import {eExercicios,eRespostas,lerSumario,paginasMarcadas,proporSecoes} from './indice-sumario.mjs';
 import {identificarExercicios} from './indice-exercicios.mjs';
 import {VERSAO_INDICE} from './indice-versao.mjs';
 
@@ -22,7 +22,7 @@ async function lerPagina(doc,pagina,rasterizar) {
  }finally{page.cleanup();}
 }
 
-function finalizar({paginas,marcadores,titulos,semTexto,total}) {
+function finalizar({paginas,marcadores,marcadoresRecusados,titulos,semTexto,total}) {
  const secoes=marcadores.length?marcadores:proporSecoes(titulos);
  const paginasRespostas=paginasMarcadas(secoes,total,eRespostas);
  const exercicios=paginasMarcadas(marcadores,total,eExercicios);
@@ -35,6 +35,7 @@ function finalizar({paginas,marcadores,titulos,semTexto,total}) {
   return [exercicioId,Object.assign(porCaixa.get(resposta.caixa),{respostaPara:exercicioId})];
  }));
  return {versao:VERSAO_INDICE,paginas:total,secoes,origemSumario:marcadores.length?'marcadores':secoes.length?'titulos':null,
+  marcadoresRecusados:!!marcadoresRecusados,
   semTexto,blocos,paginasRespostas:[...paginasRespostas].sort((a,b)=>a-b),respostas:ligacoes,
   capitulos:secoes.filter(s=>s.nivel===1).length,figuras:blocos.filter(b=>b.tipo==='figura').length};
 }
@@ -46,7 +47,7 @@ function finalizar({paginas,marcadores,titulos,semTexto,total}) {
  * @example const {indice,capa}=await montarIndice(doc,{rasterizar,progresso});
  */
 export async function montarIndice(doc,{rasterizar,progresso=()=>{}}) {
- const total=doc.numPages,marcadores=await lerMarcadores(doc);
+ const total=doc.numPages,{marcadores,marcadoresRecusados}=await lerSumario(doc);
  const paginas=[],titulos=[],semTexto=[];
  let capa;
  progresso(0,total);
@@ -58,5 +59,5 @@ export async function montarIndice(doc,{rasterizar,progresso=()=>{}}) {
   titulos.push(...lida.titulos);
   progresso(pagina,total);
  }
- return {indice:finalizar({paginas,marcadores,titulos,semTexto,total}),capa};
+ return {indice:finalizar({paginas,marcadores,marcadoresRecusados,titulos,semTexto,total}),capa};
 }
