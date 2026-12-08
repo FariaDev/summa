@@ -7,7 +7,7 @@ const {redactErrorDetail}=require('../agents/opencode-delivery.cjs');
 const {collectDraftResponse}=require('../../review-draft.cjs');
 const review=require('../../review.cjs');
 const {normalizeQuiz,normalizeQuizAnswer}=require('../cards/input.mjs');
-const {normalizarRespostaDoQuiz}=require('./quiz-resposta.mts');
+const {normalizarRespostaDoQuiz,QuizDoModeloError}=require('./quiz-resposta.mts');
 const quizCore=require('../generated/quizcard.core.js').default;
 const reviewCore=require('../generated/review.core.js').default;
 const livrosCore=require('../generated/livros.core.js').default;
@@ -52,14 +52,19 @@ function motivoCurto(mensagem){
 }
 
 function parseQuiz(text){
- const card=normalizeQuiz(normalizarRespostaDoQuiz(text));
- if(card.multiSelect)throw Error('quiz: single answer required');
- const maxQuestion=Number(reviewCore.maxQuestion()),maxOption=Number(reviewCore.maxAttempt());
- if(card.question.length>maxQuestion)throw Error(`quiz: question has ${card.question.length} characters; expected at most ${maxQuestion}`);
- for(const {label} of card.options){
-  if(label.length>maxOption)throw Error(`quiz: option has ${label.length} characters; expected at most ${maxOption}`);
+ try{
+  const card=normalizeQuiz(normalizarRespostaDoQuiz(text));
+  if(card.multiSelect)throw Error('quiz: single answer required');
+  const maxQuestion=Number(reviewCore.maxQuestion()),maxOption=Number(reviewCore.maxAttempt());
+  if(card.question.length>maxQuestion)throw Error(`quiz: question has ${card.question.length} characters; expected at most ${maxQuestion}`);
+  for(const {label} of card.options){
+   if(label.length>maxOption)throw Error(`quiz: option has ${label.length} characters; expected at most ${maxOption}`);
+  }
+  return card;
+ }catch(error){
+  if(error instanceof QuizDoModeloError)throw error;
+  throw new QuizDoModeloError(error?.message||String(error));
  }
- return card;
 }
 
 /**
@@ -83,7 +88,7 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   }catch(error){
    const motivo=motivoCurto(error?.message||error);
    log('livros-quiz',motivo);
-   return {erro:motivo};
+   return error instanceof QuizDoModeloError?{erro:motivo,formato:true}:{erro:motivo};
   }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
  /* O estado de quizzes concluídos é lido estrito. Arquivo corrompido é
@@ -123,7 +128,7 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   const pedido=perguntas.get(key);
   const resultado=await pedido.catch(error=>({erro:error?.message}));
   if(!resultado.card&&perguntas.get(key)===pedido)perguntas.delete(key);
-  if(!resultado.card)return {falha:{tipo:'motor',detalhe:motivoCurto(resultado.erro)},...recuperado};
+  if(!resultado.card)return {falha:resultado.formato?{tipo:'formato'}:{tipo:'motor',detalhe:motivoCurto(resultado.erro)},...recuperado};
   const {card}=resultado;
   return {question:card.question,options:card.options.map(option=>option.label),...recuperado};
  });

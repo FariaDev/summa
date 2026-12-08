@@ -2,8 +2,10 @@
 import {t,text} from '../ui-text.mjs';
 
 /* A falha de geração da pergunta (#519) tem o mesmo formato no quiz da seção
-   e na prova do capítulo: `{tipo:'curto'|'motor',detalhe}`. O texto do motor é
-   um só; cada tela decide a frase de seção/capítulo e a de "tente de novo". */
+   e na prova do capítulo: `{tipo:'curto'|'formato'|'motor'|'arquivo',detalhe}`.
+   O texto do motor é um só; cada tela decide a frase de seção/capítulo e a de
+   "tente de novo". O formato inválido do modelo (#534) tem frase curta própria
+   e o detalhe técnico fica só no desk.log. */
 
 /**
  * Traduz a falha devolvida pelo host para o texto que aparece no painel.
@@ -14,6 +16,7 @@ import {t,text} from '../ui-text.mjs';
  * // 'O motor não respondeu: fetch failed'
  */
 export function textoDaFalha(falha,chaves){
+ if(falha?.tipo==='formato')return t('livros.geracao.formato');
  if(falha?.tipo==='curto')return t(chaves.curto);
  if(falha?.tipo==='arquivo')return t('livros.geracao.arquivo');
  /* O erro pode vir marcado do catálogo (`message(...)`): `text` traduz sem

@@ -2981,6 +2981,7 @@
   "livros.geracao.grande": "The engine sent a question that is too large. Try again.",
   "livros.geracao.naoIniciou": "The engine did not start the question. Try again.",
   "livros.geracao.motor": "The engine didn't answer: {motivo}",
+  "livros.geracao.formato": "The model returned an incomplete question; try again.",
   "livros.prova.titulo": "Chapter test",
   "livros.prova.gerando": "Preparing the chapter questions…",
   "livros.prova.curto": "This chapter has too little text for a test.",

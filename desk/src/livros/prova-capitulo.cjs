@@ -88,7 +88,7 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   }catch(error){
    const motivo=motivoCurto(error?.message||error);
    log('livros-prova',motivo);
-   return {erro:motivo};
+   return {erro:motivo,formato:error?.code==='formato'};
   }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
  /* Sem pergunta nenhuma, a tela diz por quê (#519): capítulo sem texto, ou o
@@ -99,7 +99,7 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   if(!lista.length)return {falha:{tipo:'curto'}};
   const geradas=await Promise.all(lista.map(p=>gerar(p,idioma).then(resultado=>({...resultado,pedido:p}))));
   const cartas=geradas.filter(g=>g.card);
-  if(!cartas.length)return {falha:{tipo:'motor',detalhe:motivoCurto(geradas[0].erro)}};
+  if(!cartas.length)return {falha:geradas.some(g=>g.formato)?{tipo:'formato'}:{tipo:'motor',detalhe:motivoCurto(geradas[0].erro)}};
   return {indice,cartas,respondidas:new Set(),certas:0};
  }
  const valido=(id,capitulo)=>typeof id==='string'&&Number.isSafeInteger(capitulo)&&capitulo>=1;

@@ -175,10 +175,8 @@ test('quiz rejeita questão ou opção que não caberia no Caderno e tenta de no
   {...quiz,question,options:[{label,value:'a'},quiz.options[1]],correctAnswer:'a'},
  ];
  const {open,read}=await singleSection(t,()=>new FakeQuizWorker(cards.shift()));
- for(const detalhe of ['quiz: question has 401 characters; expected at most 400',
-  'quiz: option has 401 characters; expected at most 400']){
-  assert.deepEqual(await open(),{falha:{tipo:'motor',detalhe}});
- }
+ assert.deepEqual(await open(),{falha:{tipo:'formato'}});
+ assert.deepEqual(await open(),{falha:{tipo:'formato'}});
  assert.deepEqual(await open(),{question,options:[label,quiz.options[1].label]});
  assert.deepEqual(read(),[]);
 });

@@ -1,0 +1,49 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {expect} from '@playwright/test';
+import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
+import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
+import {launchDesk,newRuntime,seedCourse,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
+
+/* Regressão da #534: o modelo devolve uma alternativa sem texto. O cartão não
+   abre vazio; o aluno vê a frase curta de formato e o "Próxima" libera a
+   leitura. O detalhe técnico fica no desk.log, nunca no painel. */
+const invalida={question:'O que a seção descreve?',
+ options:[{label:'A',value:'A'},{label:'B',text:'Uma equação'}],correctAnswer:'A'};
+const evidence=process.env.LIVROS_QUIZ_FORMATO_EVIDENCE;
+const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png'),animations:'disabled'});};
+
+await withArtifacts('livros-quiz-formato',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('livros-quiz-formato'),curso=seedCourse(runtime,'calc');
+ const arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
+ fs.writeFileSync(arquivo,gerarLivroPdf());
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,
+  LEARNING_DESK_VISIBLE_ENGINES:'opencode',FAKE_OPENCODE_REPLY:JSON.stringify(invalida)}});
+ const page=await app.firstWindow();
+ await statusOnline(page);
+ await escolherLivros(app,[arquivo]);
+ await page.locator('#livros-tab').click();
+ await page.getByRole('button',{name:'Adicionar livro'}).click();
+ await page.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
+ const marker=page.locator('.livros-leitor-cab .livros-numero');
+ await expect(marker).toHaveText('p. 1 / 4');
+ const reveal=page.getByRole('button',{name:'Revelar'});
+ const covered=page.locator('.livros-velo:not(.is-revealed)');
+ const bookId=await page.evaluate(async()=>(await window.desk.livrosListar()).livros[0].id);
+ const aberto=await page.evaluate(([id,p])=>window.desk.livrosQuizAbrir(id,p),[bookId,1]);
+ expect(aberto).toEqual({falha:{tipo:'formato'}});
+ while(await covered.count())await reveal.click();
+ const card=page.getByRole('region',{name:'Antes de seguir'});
+ await reveal.click();
+ await expect(card).toBeVisible();
+ await expect(card.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta; tente de novo.');
+ await expect(card.getByRole('status')).not.toContainText('options[');
+ await expect(card.locator('.livros-quiz-opcoes')).toHaveCount(0);
+ await shot(page,'00-formato-curto');
+ await card.getByRole('button',{name:'Próxima'}).click();
+ await expect(card).toBeHidden();
+ await expect(marker).toHaveText('p. 2 / 4');
+ console.log('livros-quiz-formato: falha de formato mostra a frase curta e o Próxima libera a leitura');
+});

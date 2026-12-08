@@ -10,8 +10,10 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {parseQuiz} from '../src/livros/secao-quiz.cjs';
+import quizHost from '../src/livros/secao-quiz.cjs';
 import {normalizarRespostaDoQuiz} from '../src/livros/quiz-resposta.mts';
 import provaHost from '../src/livros/prova-capitulo.cjs';
+import {textoDaFalha} from '../src/livros/falha-geracao.mjs';
 import review from '../review.cjs';
 
 const fixture=name=>fs.readFile(new URL('./fixtures/'+name,import.meta.url),'utf8');
@@ -41,7 +43,7 @@ test('parser aceita as variações reais de alternativa sem perder o texto',()=>
   {question:'Q?',options:['primeira','segunda'],correctAnswer:'segunda'},
   {question:'Q?',choices:[{label:'A',text:'primeira'},{label:'B',description:'segunda'}],answer:'B'},
   {question:'Q?',alternatives:{A:'primeira',B:'segunda'},correct:'B'},
-  {prompt:'Q?',options:[{letter:'A',value:'primeira'},{letter:'B',value:'segunda'}],correctAnswer:{label:'B'}},
+  {prompt:'Q?',options:[{letter:'A',text:'primeira'},{letter:'B',text:'segunda'}],correctAnswer:{label:'B'}},
  ];
  for(const raw of variations){
   const card=normalizarRespostaDoQuiz(raw);
@@ -63,6 +65,63 @@ test('alternativa sem texto não vira cartão A–D: a geração falha com motiv
   /options.*array\(2\.\.10\)/);
 });
 
+test('value nunca é texto visível e description metadado não preenche alternativa',()=>{
+ const falhas=[
+  {question:'Q?',options:[{label:'A',value:'A'},{label:'B',text:'texto'}],correctAnswer:'A'},
+  {question:'Q?',options:[{label:'A',description:'A'},{label:'B',text:'texto'}],correctAnswer:'A'},
+  {question:'Q?',options:[{label:'A',description:'Option B'},{label:'B',text:'texto'}],correctAnswer:'A'},
+  {question:'Q?',options:[{label:'A',value:'primeira'},{label:'B',text:'texto'}],correctAnswer:'A'},
+ ];
+ for(const raw of falhas){
+  assert.throws(()=>normalizarRespostaDoQuiz(raw),/options\[0\].*texto da alternativa/);
+ }
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',value:'chave-a',text:'primeira'},{label:'B',value:'chave-b',text:'segunda'}],correctAnswer:'chave-a'});
+ assert.deepEqual(card.options,[{label:'primeira',value:'chave-a'},{label:'segunda',value:'chave-b'}]);
+ assert.equal(card.correctAnswer,'chave-a');
+});
+
+test('dois JSONs de pergunta na mesma resposta são recusados (exemplo ecoado + resposta)',()=>{
+ const exemplo='{"question":"Exemplo?","options":[{"label":"A","text":"exemplo"}],"correctAnswer":"A"}';
+ const resposta='{"question":"Q?","options":[{"label":"A","text":"um"},{"label":"B","text":"dois"}],"correctAnswer":"B"}';
+ assert.throws(()=>normalizarRespostaDoQuiz('```json\n'+exemplo+'\n```\n```json\n'+resposta+'\n```'),
+  /um único JSON de pergunta/);
+});
+
+test('o prefixo do texto não sequestra a resposta quando a alternativa tem marcador',()=>{
+ const raw={question:'Q?',options:[
+  {label:'A',text:'B. A segunda lei'},{label:'B',text:'A primeira lei'},{label:'C',text:'A terceira lei'}],
+  correctAnswer:'B'};
+ const card=normalizarRespostaDoQuiz(raw);
+ assert.equal(card.correctAnswer,'A primeira lei');
+ assert.deepEqual(card.options.map(option=>option.label),['B. A segunda lei','A primeira lei','A terceira lei']);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'B. A segunda lei'},{label:'C',text:'A terceira lei'}],correctAnswer:'B'}),
+  /correctAnswer.*uma das opções/);
+});
+
+test('correctAnswer numérico não é adivinhado como índice',()=>{
+ for(const answer of [0,1,2]){
+  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+   {label:'A',text:'um'},{label:'B',text:'dois'}],correctAnswer:answer}),
+   /correctAnswer.*uma das opções/);
+ }
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:['0','1','2'],correctAnswer:2});
+ assert.equal(card.correctAnswer,'2');
+});
+
+test('duas alternativas com o mesmo texto visível são recusadas',()=>{
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'mesmo'},{label:'B',text:'mesmo'}],correctAnswer:'A'}),
+  /alternativas com textos diferentes/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'Mesmo'},{label:'B',text:'mesmo'}],correctAnswer:'mesmo'}),
+  /alternativas com textos diferentes/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'um',value:'x'},{label:'B',text:'dois',value:'x'}],correctAnswer:'x'}),
+  /uma única alternativa/);
+});
+
 test('o value explícito do contrato do cartão continua sendo a chave da resposta certa',()=>{
  const card=parseQuiz(JSON.stringify({question:'Q?',options:[{label:'texto longo',value:'a'},{label:'No fim'}],correctAnswer:'a'}));
  assert.deepEqual(card.options.map(option=>[option.label,option.value]),[['texto longo','a'],['No fim','No fim']]);
@@ -74,6 +133,36 @@ class FakeWorker extends EventEmitter{
  async request(){this.emit('event',{type:'message_end',message:{role:'assistant',content:[{type:'text',text:this.text}]}});this.emit('event',{type:'agent_settled'});}
  stop(){}
 }
+
+async function secaoCom(t, raw){
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-quiz-formato-')),id='e'.repeat(64),dir=path.join(runtime,'livros',id);
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ await fs.mkdir(dir,{recursive:true});
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:1,titulo:'Livro',secoes:[{pagina:1,titulo:'Seção',nivel:1}],
+  paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
+ await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
+ const handlers=new Map(),log=[];
+ const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+  language:()=>'pt-BR',worker:()=>new FakeWorker(raw),reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
+ t.after(()=>host.close());
+ return {abrir:()=>handlers.get('livros-quiz-abrir')({},id,1),log};
+}
+
+test('formato inválido vira falha tipo formato, com frase curta e detalhe só no log',async t=>{
+ const raw=JSON.stringify({question:'Q?',options:[{label:'A',value:'A'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ const {abrir,log}=await secaoCom(t,raw);
+ assert.deepEqual(await abrir(),{falha:{tipo:'formato'}});
+ assert.match(log[0],/options\[0\].*texto da alternativa/);
+ assert.equal(textoDaFalha({tipo:'formato'},{curto:'livros.quiz.curto',falhou:'livros.quiz.falhou'}),
+  'O modelo devolveu uma pergunta incompleta; tente de novo.');
+});
+
+test('a frase do formato existe nos dois catálogos',async()=>{
+ for(const file of ['pt-BR','en']){
+  const catalog=JSON.parse(await fs.readFile(new URL('../src/locales/'+file+'.json',import.meta.url),'utf8'));
+  assert.match(catalog['livros.geracao.formato'],/pergunta incompleta|incomplete question/);
+ }
+});
 
 test('Teste de capítulo com a resposta real mostra as alternativas e guarda o texto no Caderno',async t=>{
  const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-quiz-534-')),id='d'.repeat(64),dir=path.join(runtime,'livros',id);
@@ -104,4 +193,20 @@ test('Teste de capítulo com a resposta real mostra as alternativas e guarda o t
  assert.equal(item.attempt,'Ler todas as referências por completo antes de continuar.');
  assert.equal(item.solution,'Passar rapidamente por elas, marcando mentalmente as que já leu.');
  assert.deepEqual(log,[]);
+});
+
+test('prova com todas as perguntas em formato inválido devolve falha tipo formato',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-prova-formato-')),id='f'.repeat(64),dir=path.join(runtime,'livros',id);
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ await fs.mkdir(dir,{recursive:true});
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:1,titulo:'Livro',paginasRespostas:[],
+  secoes:[{pagina:1,titulo:'Capítulo',nivel:1}],blocos:[{pagina:1,texto:'Texto'}]}));
+ await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
+ const raw=JSON.stringify({question:'Q?',options:[{label:'A',value:'A'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ const handlers=new Map(),log=[];
+ const host=provaHost.registrarProvaCapitulo({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+  language:()=>'pt-BR',worker:()=>new FakeWorker(raw),reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
+ t.after(()=>host.close());
+ assert.deepEqual(await handlers.get('livros-prova-abrir')({},id,1),{falha:{tipo:'formato'}});
+ assert.ok(log.every(entry=>/options\[0\].*texto da alternativa/.test(entry)));
 });

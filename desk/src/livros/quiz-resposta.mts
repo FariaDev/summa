@@ -1,9 +1,13 @@
 /* Resposta do modelo para a pergunta do quiz de Livros (#534). O modelo às
    vezes devolve as alternativas com a letra em `label` e o texto em `text`
-   (ou `description`, `value`…), troca `options` por `choices`/`alternatives`
-   e cerca o JSON com markdown. O parser aceita essas variações, mas nunca
-   entrega alternativa sem texto: é melhor recusar a pergunta do que mostrar
-   só A–D e gravar um cartão vazio no Caderno.
+   (ou `title`, `content`, `description`), troca `options` por
+   `choices`/`alternatives` e cerca o JSON com markdown. O parser aceita essas
+   variações, mas nunca entrega alternativa sem texto: é melhor recusar a
+   pergunta do que mostrar só A–D e gravar um cartão vazio no Caderno.
+
+   `value` é a chave da resposta certa, nunca o texto que o aluno lê. Quando o
+   label é só a letra, o texto precisa vir de `text`/`title`/`content` (ou de
+   uma `description` que não seja metadado).
 
    Puro, sem DOM, disco ou IPC: `secao-quiz.cjs` chama esta função antes de
    `normalizeQuiz`, que continua sendo a única validação dos limites. */
@@ -11,10 +15,22 @@
 import {invalidValue} from '../error-detail.mjs';
 
 const LISTAS = ['options', 'choices', 'alternatives', 'opcoes', 'alternativas'];
-const TEXTOS = ['text', 'option', 'description', 'content', 'title', 'value'];
+const TEXTOS = ['text', 'title', 'content', 'description'];
 const PERGUNTAS = ['question', 'prompt', 'questionText', 'pergunta', 'enunciado'];
 const RESPOSTAS = ['correctAnswer', 'correct_answer', 'correctOption', 'correct_option', 'answer', 'correct', 'solution', 'resposta'];
 const CAIXAS = ['quiz', 'card'];
+const METADADO = /^(?:op[çc][ãa]o|option|choice|alternativa|alternative)\s+[A-Za-z0-9]$/i;
+
+/** Erro de formato da resposta do modelo: vira `{falha:{tipo:'formato'}}` na tela. */
+export class QuizDoModeloError extends Error {
+  code = 'formato';
+
+  /** @param {string} message */
+  constructor(message) {
+    super(message);
+    this.name = 'QuizDoModeloError';
+  }
+}
 
 /** @param {unknown} value @returns {string} */
 function texto(value) {
@@ -23,7 +39,7 @@ function texto(value) {
 
 /** @param {string} label @param {unknown} value @param {string} expected */
 function falhar(label, value, expected) {
-  throw Error(invalidValue(label, value, expected));
+  throw new QuizDoModeloError(invalidValue(label, value, expected));
 }
 
 /** Primeiro campo de texto preenchido. @param {any} raw @param {string[]} keys @returns {string} */
@@ -55,24 +71,74 @@ function marcadorDePrefixo(value) {
   return found ? found[1].toUpperCase() : '';
 }
 
+/** @param {string} value @returns {boolean} */
+function ehMetadado(value) {
+  return Boolean(marcadorDeRotulo(value) || METADADO.test(value));
+}
+
 /**
- * Extrai o objeto JSON da resposta, aceitando cerca de código e texto em volta.
+ * Primeiro texto visível de verdade. `value` fica de fora (é a chave da
+ * resposta) e metadados como "A" ou "Option B" não contam como alternativa.
+ * @param {any} raw
+ * @returns {string}
+ */
+function textoVisivel(raw) {
+  for (const key of TEXTOS) {
+    const value = texto(raw?.[key]);
+    if (value && !ehMetadado(value)) return value;
+  }
+  return '';
+}
+
+/** @param {unknown} value @returns {string[]} */
+function recortes(value) {
+  const raw = String(value ?? '').trim().replace(/^\uFEFF/, '');
+  const parts = [raw];
+  for (const match of raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) parts.push(match[1]);
+  const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
+  if (start >= 0 && end > start) parts.push(raw.slice(start, end + 1));
+  return parts;
+}
+
+/** @param {unknown} value @returns {unknown[]} */
+function candidatosJson(value) {
+  const found: unknown[] = [];
+  const seen = new Set<string>();
+  for (const part of recortes(value)) {
+    try {
+      const parsed = JSON.parse(part.trim()), key = JSON.stringify(parsed);
+      if (!seen.has(key)) {
+        seen.add(key);
+        found.push(parsed);
+      }
+    } catch { /* tenta o próximo recorte */ }
+  }
+  return found;
+}
+
+/** @param {any} value @returns {boolean} */
+function pareceQuiz(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const raw = desembrulhar(value);
+  return Boolean(primeiroTexto(raw, PERGUNTAS) && listaDeOpcoes(raw));
+}
+
+/**
+ * Extrai o único objeto JSON da resposta, aceitando cerca de código e texto em
+ * volta. Dois JSONs de pergunta (o exemplo do prompt ecoado junto da resposta)
+ * são recusados: o primeiro seria o exemplo, não a resposta.
  * @param {unknown} value
  * @returns {unknown}
  * @example extrairObjeto('```json\n{"question":"2+2?"}\n```')
  */
 export function extrairObjeto(value) {
-  const raw = String(value ?? '').trim().replace(/^\uFEFF/, '');
-  const attempts = [raw];
-  for (const match of raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) attempts.push(match[1]);
-  const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
-  if (start >= 0 && end > start) attempts.push(raw.slice(start, end + 1));
-  for (const attempt of attempts) {
-    try {
-      return JSON.parse(attempt.trim());
-    } catch { /* tenta o próximo recorte */ }
+  const found = candidatosJson(value), quizzes = found.filter(pareceQuiz);
+  if (quizzes.length > 1) {
+    falhar('quiz', `objetos(${quizzes.length})`, 'um único JSON de pergunta; não repita o exemplo do prompt');
   }
-  return falhar('quiz', raw, 'JSON {question, options, correctAnswer}');
+  if (quizzes.length === 1) return quizzes[0];
+  if (found.length === 1) return found[0];
+  return falhar('quiz', String(value ?? ''), 'JSON {question, options, correctAnswer}');
 }
 
 /** @param {any} raw @returns {any} */
@@ -106,18 +172,18 @@ function valorObjeto(value) {
 
 /**
  * Texto e marcadores de uma alternativa. `label` com só a letra é identificador,
- * não o texto que o aluno lê: o texto precisa vir de outro campo. Um `value`
- * diferente do texto é preservado como chave da resposta certa (o contrato do
- * cartão `quiz`).
+ * não o texto que o aluno lê: o texto precisa vir de outro campo. O prefixo
+ * ("B.") é derivado uma vez do texto visível; quando há marcador explícito, só
+ * ele vale, para o texto de uma alternativa não sequestrar a resposta certa.
  * @param {unknown} item
  * @param {number} index
- * @returns {{texto: string, valor: string, marcador: string, rotulos: string[]}}
+ * @returns {{texto: string, valor: string, marcador: string}}
  */
 function lerAlternativa(item, index) {
   if (typeof item === 'string') {
     const value = texto(item);
-    if (!value) falhar(`options[${index}]`, item, 'texto da alternativa');
-    return {texto: value, valor: '', marcador: '', rotulos: [value]};
+    if (!value || ehMetadado(value)) falhar(`options[${index}]`, item, 'texto da alternativa (a letra sozinha não basta)');
+    return {texto: value, valor: '', marcador: marcadorDePrefixo(value)};
   }
   if (!item || typeof item !== 'object' || Array.isArray(item)) {
     falhar(`options[${index}]`, item, 'texto ou objeto {label, text} da alternativa');
@@ -125,20 +191,26 @@ function lerAlternativa(item, index) {
   const raw = /** @type {any} */ (item);
   const label = texto(raw.label);
   const labelMarker = marcadorDeRotulo(label);
-  const marcador = labelMarker || marcadorDeRotulo(raw.letter) || marcadorDeChave(raw.letter);
-  const alternativo = primeiroTexto(raw, TEXTOS);
-  const value = label && !labelMarker ? label : alternativo || texto(raw.value);
-  if (!value) {
-    falhar(`options[${index}]`, raw, 'texto da alternativa em label, text, description ou value (a letra sozinha não basta)');
+  const letterMarker = marcadorDeRotulo(raw.letter) || marcadorDeChave(raw.letter);
+  const visible = label && !labelMarker ? label : textoVisivel(raw);
+  if (!visible) {
+    falhar(`options[${index}]`, raw, 'texto da alternativa em label, text, title ou content (letra, description metadados e value não bastam)');
   }
   const explicitValue = texto(raw.value);
-  return {texto: value, valor: explicitValue && explicitValue !== value ? explicitValue : '',
-    marcador, rotulos: [label, alternativo, explicitValue, texto(raw.letter)].filter(Boolean)};
+  return {texto: visible, valor: explicitValue, marcador: labelMarker || letterMarker || marcadorDePrefixo(visible)};
 }
 
-/** @param {any[]} options @returns {Array<{texto:string,valor:string,marcador:string,rotulos:string[]}>} */
+/** @param {any[]} options @returns {Array<{texto:string,valor:string,marcador:string}>} */
 function lerAlternativas(options) {
-  return options.map(lerAlternativa);
+  const list = options.map(lerAlternativa), vistos = new Set();
+  for (const option of list) {
+    const chave = option.texto.toLocaleLowerCase();
+    if (vistos.has(chave)) {
+      falhar('options', list.map((item) => item.texto), 'alternativas com textos diferentes');
+    }
+    vistos.add(chave);
+  }
+  return list;
 }
 
 /** @param {{texto:string,valor:string}} option @returns {string} */
@@ -146,27 +218,32 @@ function valorDaOpcao(option) {
   return option.valor || option.texto;
 }
 
-/** @param {unknown} raw @param {Array<{texto:string,valor:string,marcador:string,rotulos:string[]}>} options @returns {string} */
+/** @param {Array<{texto:string,valor:string,marcador:string}>} options @param {string} answer */
+function unicaPor(options, match, answer) {
+  const found = options.filter(match);
+  if (found.length > 1) falhar('correctAnswer', answer, 'uma única alternativa com esse texto, valor ou marcador');
+  return found[0];
+}
+
+/** @param {unknown} raw @param {Array<{texto:string,valor:string,marcador:string}>} options @returns {string} */
 function respostaCerta(raw, options) {
   const value = RESPOSTAS.map((key) => raw[key]).find((item) => item !== undefined && item !== null);
   const alvo = value && typeof value === 'object' && !Array.isArray(value)
     ? primeiroTexto(value, ['label', 'text', 'value', 'answer']) || value
     : value;
   const answer = texto(alvo) || (typeof alvo === 'number' ? String(alvo) : '');
-  if (!answer) falhar('correctAnswer', value, 'o texto (ou a letra) de uma das opções');
-  const byValue = options.find((option) => option.valor === answer);
+  if (!answer) falhar('correctAnswer', value, 'o texto, o valor ou o marcador de uma das opções');
+  const byValue = unicaPor(options, (option) => option.valor === answer, answer);
   if (byValue) return byValue.valor;
-  const exact = options.find((option) => option.texto === answer);
+  const exact = unicaPor(options, (option) => option.texto === answer, answer);
   if (exact) return valorDaOpcao(exact);
   const marker = marcadorDeRotulo(answer) || marcadorDePrefixo(answer);
-  const byMarker = marker && options.find((option) => option.marcador === marker
-    || option.rotulos.some((label) => marcadorDeRotulo(label) === marker || marcadorDePrefixo(label) === marker));
+  const byMarker = marker && unicaPor(options, (option) => option.marcador === marker, answer);
   if (byMarker) return valorDaOpcao(byMarker);
-  const insensitive = options.find((option) => option.texto.toLocaleLowerCase() === answer.toLocaleLowerCase());
-  if (insensitive) return valorDaOpcao(insensitive);
-  const index = Number(answer);
-  if (Number.isSafeInteger(index) && index >= 1 && index <= options.length) return valorDaOpcao(options[index - 1]);
-  return falhar('correctAnswer', value, 'o texto (ou a letra) de uma das opções');
+  const insensitive = answer.toLocaleLowerCase();
+  const byText = unicaPor(options, (option) => option.texto.toLocaleLowerCase() === insensitive, answer);
+  if (byText) return valorDaOpcao(byText);
+  return falhar('correctAnswer', value, 'o texto, o valor ou o marcador de uma das opções');
 }
 
 /**

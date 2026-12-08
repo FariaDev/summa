@@ -2981,6 +2981,7 @@
   "livros.geracao.grande": "A pergunta do motor veio grande demais. Tente de novo.",
   "livros.geracao.naoIniciou": "O motor não iniciou a pergunta. Tente de novo.",
   "livros.geracao.motor": "O motor não respondeu: {motivo}",
+  "livros.geracao.formato": "O modelo devolveu uma pergunta incompleta; tente de novo.",
   "livros.prova.titulo": "Prova do capítulo",
   "livros.prova.gerando": "Preparando as perguntas do capítulo…",
   "livros.prova.curto": "Este capítulo tem pouco texto para uma prova.",
