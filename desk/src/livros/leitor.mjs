@@ -178,6 +178,9 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   const numerada=titulo=>/^(?:\d{1,2}(?:\.\d{1,2})*\.?|[IVX]{1,5}\.)\s/.test(titulo);
   const fracao=(n,total)=>t('livros.fracao',{n:formatNumber(n),total:formatNumber(total)});
   function barra(){
+   /* O resolutor de exercício fica na borda do texto; com o cartão da seção
+      ou da prova aberto ele passaria por trás do painel (#534). */
+   c.leitor.classList.toggle('livros-quiz-aberto',quiz.aberto()||prova.aberto());
    const i=atual(),secao=secoes[i],vistos=cumulativo[pagina-1]+passo;
    const visto=Math.min(secao.total,vistos-secao.inicio);
    c.contagem.textContent=fracao(visto,secao.total);
