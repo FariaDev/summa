@@ -18,6 +18,7 @@ const {detectTutorEngines}=require('./tutor-default-engine.cjs');
 const {resolveTutorContract}=require('./tutor-contract.cjs');
 const {visibleEngines,defaultVisibleEngine}=require('./visible-engines.cjs');
 const {sessionModelChoice}=require('./src/model-last.mjs');
+const {injectTurnMarks}=require('./src/agents/turn-marks.mts');
 const {oldOpenCode,readOpenCodeVersion,readOpenCodeVersionSync}=require('./src/agents/opencode-version.cjs');
 const {message}=require('./src/i18n.mjs');
 
@@ -216,7 +217,10 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   const legacyMessages=kind==='pi'&&messages?legacyHistory(live.session):[];
   /* #4: o descritor guarda a referência; a tela/exportação precisa dos bytes. */
   const nativeMessages=native&&messages?attachments.resolveMessages(record?.messages||[],{runtime,descriptor:live.session}):[];
-  return {...agentMetadata(kind,native?live.bridge?.adapter?.controlsSnapshot?.():null),conversationStatus:native?{uncertain:record?.delivery?.status==='uncertain'||!!live.bridge?.uncertain,invalid:!record}:null,detectedClaude:claudeBinary(),detectedOpenCode:openCodeBinary(),detectedOpenCodeOldVersion:facts.opencodeOld||'',visibleEngines:visible(),...(native&&messages?{messages:nativeMessages}:{}),...(legacyMessages.length?{messages:legacyMessages}:{}),cards:live.cardHost?live.cardHost.list(live.session):[]};
+  /* #551: a marca de turno recusado vive no topo do descritor; a abertura
+     (inclusive offline) pinta o mesmo histórico do connect. */
+  const markedMessages=native&&messages?injectTurnMarks(nativeMessages,/** @type {any} */ (record)?.turnMarks||[]):nativeMessages;
+  return {...agentMetadata(kind,native?live.bridge?.adapter?.controlsSnapshot?.():null),conversationStatus:native?{uncertain:record?.delivery?.status==='uncertain'||!!live.bridge?.uncertain,invalid:!record}:null,detectedClaude:claudeBinary(),detectedOpenCode:openCodeBinary(),detectedOpenCodeOldVersion:facts.opencodeOld||'',visibleEngines:visible(),...(native&&messages?{messages:markedMessages}:{}),...(legacyMessages.length?{messages:legacyMessages}:{}),cards:live.cardHost?live.cardHost.list(live.session):[]};
  }
  function sessionInfo(file){
   const kind=engine(file);

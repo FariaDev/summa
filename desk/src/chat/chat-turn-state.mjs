@@ -28,6 +28,12 @@ const turnState={
  assistantSeq:0,
  turnLog:null,turnTrack:null,liveTick:0,renderTimer:0,stoppedTurn:false,
  turnClosed:true,turnRunId:null,turnConversation:null,
+ /* Último turno recolhido (#551): o aviso de modelo indisponível chega DEPOIS
+    do `agent_settled` (a troca consulta o padrão no servidor). Guardar o log e
+    as visões por um turno deixa a marca entrar no MESMO bloco do diário, não
+    num segundo aviso. `openTurnLog` zera. */
+ /** @type {any} */
+ lastSettledTurn:null,
  /* "Pedimos um turno": a resposta do host pode dizer streaming:false numa corrida
     (processo que morre logo depois do aceite) e o diário não pode perder o
     parcial. É limpo em qualquer recolhimento/erro fatal. */

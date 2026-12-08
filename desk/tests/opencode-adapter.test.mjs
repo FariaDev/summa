@@ -599,8 +599,14 @@ test('recusa no turno cai no padrão e avisa sem prometer resposta (#528)', asyn
   t.after(() => adapter.stop());
   await adapter.connect();
   await adapter.send({id: 'u1', text: 'oi'});
+  await waitFor(events, (item) => item.type === 'model_refusal', 'marca da recusa');
+  const refusal = events.find((item) => item.type === 'model_refusal');
+  assert.match(refusal?.turnKey || '', /^msg/, 'a marca nasce com o id da pergunta no servidor');
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de recusa no turno');
+  assert.equal(warning.turnKey, refusal.turnKey, 'o aviso atualiza a mesma chave');
   assert.equal(warning.retry, undefined, 'não existe reenvio automático');
+  assert.equal(warning.turnId, 'u1', 'o aviso carrega o turno recusado para a marca no diário');
+  assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailableRetry', 'a frase curta é a da marca persistente');
   assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'o aviso leva o padrão em uso');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
@@ -617,6 +623,7 @@ test('sem padrão a escolha some, o aviso continua e nada é marcado como aplica
   await adapter.connect();
   await adapter.send({id: 'u1', text: 'oi'});
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso sem padrão');
+  assert.equal(warning.turnId, 'u1', 'sem padrão a marca também fica presa ao turno');
   assert.equal(warning.model, undefined, 'o aviso não inventa modelo');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha fica vazia');
   assert.equal(adapter.modelApplied, false, 'nada foi marcado como aplicado');

@@ -6,7 +6,7 @@
    leu/transmitiu e devolve a forma que o diário/exportação já consomem.
 
    Contrato da forma normalizada (uma mensagem por item, ordem preservada):
-     {role:'user'|'assistant'|'toolResult', content:[partes], timestamp?}
+     {role:'user'|'assistant'|'toolResult', content:[partes], timestamp?, uuid?, serverId?}
      {role:'toolResult', ..., toolCallId?, isError?}
    Partes:
      {type:'text', text}
@@ -66,6 +66,7 @@ const ROLES = {
 const {isPlainObject} = require('../plain-object.mts');
 const {markOf} = require('../pdf/marked-pages.mjs');
 const {isImageOnlyPrompt} = require('../image-only-send.mjs');
+const {matchTurnMark, sanitizeTurnMarks} = require('./turn-marks.mts');
 const str = (value) => typeof value === 'string' ? value : (typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
 const clip = (value, max) => value.length > max ? value.slice(0, max) : value;
 
@@ -262,9 +263,13 @@ function timestampOf(entry, source) {
   return 0;
 }
 
-function messageOf(role, parts, timestamp, model = null) {
+function messageOf(role, parts, timestamp, model = null, uuid = '', serverId = '') {
   const message = {role, content: parts.slice(0, MAX_CONTENT_PARTS)};
   if (timestamp) message.timestamp = timestamp;
+  /* #551: o uuid local é a alternativa; o `serverId` (`msg_…`) sobrevive ao
+     histórico do servidor e é a chave principal da marca. */
+  if (uuid) message.uuid = uuid;
+  if (serverId) message.serverId = serverId;
   if (model) {
     message.model = model.model;
     message.modelName = model.modelName;
@@ -290,6 +295,8 @@ function normalizeOne(entry) {
   const role = ROLES[str(source.role || entry.role)];
   if (!role) return [];
   const timestamp = timestampOf(entry, source);
+  const uuid = clip(str(source.uuid || entry.uuid), MAX_TOOL_CHARS);
+  const serverId = clip(str(source.serverId || entry.serverId), MAX_TOOL_CHARS);
   const model = role === 'assistant' ? modelFields(source.model !== undefined ? source.model : entry.model) : null;
   const messageDetails = detailsOf(source.details !== undefined ? source.details : entry.details);
   const entryDetails = messageDetails !== undefined ? messageDetails : detailsOf(entry.tool_use_result);
@@ -324,7 +331,7 @@ function normalizeOne(entry) {
   const singleResult = blockCount === 1;
   const flush = () => {
     if (!pending.length) return;
-    out.push(messageOf(role, pending, timestamp, model));
+    out.push(messageOf(role, pending, timestamp, model, uuid, serverId));
     pending = [];
   };
   for (const block of blocksOf(source.content)) {
@@ -374,15 +381,32 @@ function escapeMarkdownAlt(text) {
   return String(text).replace(/[\\[\]<>]/g, (char) => `\\${char}`).replace(/[\r\n]+/g, ' ');
 }
 
+/* Injeta a marca de turno recusado depois da pergunta dona (#551): no arquivo
+   ela sai como uma linha curta, traduzida na hora, e não como resposta. */
+function withTurnMarks(messages, turnMarks, translate) {
+  const byKey = new Map(sanitizeTurnMarks(turnMarks).map((mark) => [mark.turnKey, mark]));
+  const out = [];
+  for (const message of Array.isArray(messages) ? messages : []) {
+    out.push(message);
+    const found = matchTurnMark(message, byKey);
+    if (!found) continue;
+    const text = String(translate(found.mark.text) || '').trim();
+    if (text) out.push({role: 'assistant', content: [{type: 'text', text: `> ${text}`}], timestamp: found.mark.at});
+    for (const key of found.keys) byKey.delete(key);
+  }
+  return out;
+}
+
 /**
- * @param {{courseName?: string, engine?: string, messages?: Record<string, any>[], now?: Date | number,
+ * @param {{courseName?: string, engine?: string, messages?: Record<string, any>[], turnMarks?: unknown[],
+ *   now?: Date | number, translate?: (value: string) => string,
  *   labels?: {you: string, imageAttached: string, imageMarkedPage?: (page: number, file: string) => string, exportedOn: (iso: string) => string}}} [options]
  */
-function exportConversationMarkdown({courseName, engine, messages, now, labels = PT_EXPORT_LABELS} = {}) {
+function exportConversationMarkdown({courseName, engine, messages, turnMarks = [], now, labels = PT_EXPORT_LABELS, translate = (value) => value} = {}) {
   const date = now === undefined ? new Date() : new Date(now);
   const iso = Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
   const parts = [];
-  for (const message of normalizeClaudeMessages(messages)) {
+  for (const message of normalizeClaudeMessages(withTurnMarks(messages, turnMarks, translate))) {
     if (message.role !== 'user' && message.role !== 'assistant') continue;
     let text = '';
     for (const part of message.content) {

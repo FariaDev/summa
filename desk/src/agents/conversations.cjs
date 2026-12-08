@@ -44,6 +44,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const history = require('./history.cjs'); const {validateNativeTurns, patchNativeTurns} = require('./native-turns.cjs');
 const attachments = require('./conversation-attachments.cjs');
+const {pruneTurnMarks, sanitizeTurnMarks, upsertTurnMark} = require('./turn-marks.mts');
+const {validatePart} = require('./conversation-part-validation.mts');
 
 const SCHEMA_VERSION = 1;
 const ENGINE_CLAUDE = 'claude';
@@ -129,33 +131,6 @@ function realInside(file, runtime) {
 
 /* ---------- validação (fonte única dos tetos em history.cjs) ---------- */
 
-function validatePart(part) {
-  if (!isPlainObject(part)) return false;
-  if (part.type === 'text') return typeof part.text === 'string' && part.text.length <= history.MAX_TEXT_CHARS;
-  if (part.type === 'thinking') return typeof part.thinking === 'string' && part.thinking.length <= history.MAX_TEXT_CHARS;
-  if (part.type === 'image') return attachments.validImagePart(part);
-  if (part.type === 'toolCall') {
-    if (part.id !== undefined && (typeof part.id !== 'string' || part.id.length > history.MAX_TOOL_CHARS)) return false;
-    if (part.name !== undefined && (typeof part.name !== 'string' || part.name.length > history.MAX_TOOL_CHARS)) return false;
-    if (part.arguments !== undefined) {
-      try {
-        if (JSON.stringify(part.arguments).length > history.MAX_ARGS_CHARS) return false;
-      } catch {
-        return false;
-      }
-    }
-    if (part.argumentsTruncated !== undefined && part.argumentsTruncated !== true) return false;
-    return true;
-  }
-  if (part.type === 'toolResult') {
-    if (part.toolCallId !== undefined && (typeof part.toolCallId !== 'string' || part.toolCallId.length > history.MAX_TOOL_CHARS)) return false;
-    if (part.text !== undefined && (typeof part.text !== 'string' || part.text.length > history.MAX_TEXT_CHARS)) return false;
-    if (part.isError !== undefined && typeof part.isError !== 'boolean') return false;
-    return true;
-  }
-  return false;
-}
-
 function validateMessage(message) {
   if (!isPlainObject(message)) return false;
   if (message.role !== 'user' && message.role !== 'assistant' && message.role !== 'toolResult') return false;
@@ -224,7 +199,13 @@ function validDescriptor(raw, uuid, engine = ENGINE_CLAUDE, descriptorBytes = In
   if (!validDescriptor(raw, uuid, managedEngine(file), Buffer.byteLength(payload))) return null;
   /* O turno em voo manda nos campos que ele mudou; o resto continua no descritor. */
   const pendingTurn = turnMetadataPatch(file);
-  return pendingTurn ? {...raw, ...pendingTurn} : raw;
+  const record = pendingTurn ? {...raw, ...pendingTurn} : raw;
+  /* #551: marca malformada é descartada, nunca invalida a conversa. O validador
+     antigo ignora `turnMarks`; o novo só entrega as marcas completas. */
+  const marks = sanitizeTurnMarks(record.turnMarks);
+  if (marks.length) record.turnMarks = marks;
+  else delete record.turnMarks;
+  return record;
 }
 
 /* ---------- escrita ---------- */
@@ -361,6 +342,12 @@ function createClaudeConversation({runtime, courseId, model, effort, engine = EN
       else delete next.messages;
     }
   }
+  if (Object.hasOwn(patch, 'turnMarks') || Object.hasOwn(patch, 'messages')) {
+    const source = Object.hasOwn(patch, 'turnMarks') ? patch.turnMarks : next.turnMarks;
+    const marks = Object.hasOwn(patch, 'messages') ? pruneTurnMarks(source, next.messages) : sanitizeTurnMarks(source);
+    if (marks.length) next.turnMarks = marks;
+    else delete next.turnMarks;
+  }
   if (Object.hasOwn(patch, 'importedTranscript')) {
     if (!boundedString(patch.importedTranscript, 50000)) throw patchError(invalidValue('importedTranscript', patch.importedTranscript, 'string(0..50000)'));
     if (current.importedTranscript !== undefined && current.importedTranscript !== patch.importedTranscript) throw patchError(`importedTranscript é imutável: recebido ${describeReceived(patch.importedTranscript)}, diferente do atual.`);
@@ -386,6 +373,18 @@ function createClaudeConversation({runtime, courseId, model, effort, engine = EN
   clearTurnMetadata(file);
   if (pending) writeTurnMetadata(file, {pendingMessages: pending});
   return next;
+}
+
+/**
+ * Grava/atualiza uma marca de turno recusado (#551) no topo do descritor.
+ * @param {any} file @param {Record<string, any>} mark @param {{runtime?: any}} [options]
+ * @returns {any} o descritor atualizado, ou null sem conversa
+ * @example appendTurnMark(file, {turnKey: 'u1', text: '…', state: 'pending', at: 1}, {runtime});
+ */
+function appendTurnMark(file, mark, {runtime} = {}) {
+  const current = readClaudeConversation(file, {runtime});
+  if (!current) return null;
+  return updateClaudeConversation(file, {turnMarks: upsertTurnMark(current.turnMarks, mark)}, {runtime});
 }
 
 /* ---------- classificação/metadados ---------- */
@@ -491,6 +490,7 @@ module.exports = {
   createClaudeConversation,
   readClaudeConversation,
   updateClaudeConversation,
+  appendTurnMark,
   writeTurnMetadata,
   conversationEngine,
   conversationMetadata,

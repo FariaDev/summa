@@ -20,7 +20,8 @@ import {pollUntil} from './waits.mjs';
 
 const conversations = createRequire(import.meta.url)('../src/agents/conversations.cjs');
 const SAVE_WARNING = /não está (mais )?disponível/;
-const PICK_WARNING = /escolha outro modelo/;
+const MARK_FALLBACK = 'Modelo indisponível; troquei para o padrão.';
+const MARK_PICK = 'Modelo indisponível; escolha outro.';
 const VALID_SESSION = 'ses_528ValidModel000000000000000000';
 const REMOVED_SESSION = 'ses_528RemovedModel0000000000000000';
 const NO_DEFAULT_SESSION = 'ses_528NoDefaultModel000000000000000';
@@ -122,8 +123,18 @@ await withArtifacts('chat-model-persist', async (ctx) => {
   const removedBefore = await removedPage.locator('#messages .message.assistant').count();
   await removedPage.locator('#prompt').fill('Explique o limite.');
   await removedPage.locator('#send').click();
-  await pollUntil(() => removedPage.locator('#toast').textContent(), (text) => SAVE_WARNING.test(text) && /padrão/.test(text) && /envie de novo/.test(text), {what: 'o aviso de modelo indisponível com o padrão', timeout: 30000});
-  assert.match(await removedPage.locator('#toast').textContent(), /modelo-que-sumiu/, 'o aviso nomeia o modelo recusado');
+  /* #551: a recusa vira marca no diário do próprio turno, não toast. Espera a
+     frase aparecer e depois o tempo do aviso antigo passar. */
+  await removedPage.waitForFunction((line) => {
+    const work = [...document.querySelectorAll('article.work')].at(-1);
+    return /Turno interrompido/.test(work?.querySelector('.work-title')?.textContent || '') && work?.textContent?.includes(line);
+  }, MARK_FALLBACK, {timeout: 30000});
+  const removedDiary = removedPage.locator('article.work').last();
+  assert.match(await removedDiary.locator('.work-title').innerText(), /Turno interrompido/, 'o turno recusado tem o mesmo cabeçalho das outras falhas');
+  assert.equal(await removedDiary.locator('.work-step[data-status="error"] .step-label').innerText(), 'Erro', 'a marca é um passo de erro do diário');
+  assert.match(await removedDiary.locator('.work-step[data-status="error"] .step-text').innerText(), new RegExp(MARK_FALLBACK), 'a linha curta fica no próprio histórico');
+  await removedPage.waitForTimeout(4200); // espera fixa: o toast antigo durava 3,2 s + 0,6 s de saída
+  assert.equal((await removedPage.locator('#toast').textContent()).trim(), '', 'depois do aviso antigo, nada de toast: a marca é a mensagem');
   await removedPage.waitForFunction(() => document.querySelector('#model-indicator .mi-text')?.textContent.trim() === 'DeepSeek V4.1 Flash Free', undefined, {timeout: 30000});
   assert.equal(await removedPage.locator('#messages .message.assistant').count(), removedBefore, 'nada é reenviado sozinho: sem resposta automática');
   assert.equal(await removedPage.locator('#messages .message.user').count(), 1, 'a pergunta aparece uma vez no histórico da tela');
@@ -134,12 +145,27 @@ await withArtifacts('chat-model-persist', async (ctx) => {
   assert.deepEqual(modelPosts(removedLog).at(-1), {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}, 'a sessão existente recebeu o padrão');
   assert.equal(fakeRequests(removedLog).some((entry) => entry.method === 'POST' && entry.url === '/api/session'), false, 'a recusa não recria a sessão');
   const removedDeskLog = fs.readFileSync(path.join(removed, 'desk.log'), 'utf8');
-  assert.match(removedDeskLog, SAVE_WARNING, 'o desk.log registra a troca com a frase do catálogo');
+  assert.match(removedDeskLog, /Modelo indisponível; troquei para o padrão\./, 'o desk.log registra a frase curta');
   assert.match(removedDeskLog, /Model unavailable/, 'o detalhe técnico fica só no desk.log');
   assert.equal(await selectedAfterRefresh(removedPage, 'opencode', 'deepseek-v4.1-flash-free'), JSON.stringify(['opencode', 'deepseek-v4.1-flash-free']), 'o seletor marca o padrão em uso');
   await removedApp.close(); ctx.app = null;
 
-  /* ---- servidor sem padrão: a escolha some, o aviso não promete modelo e nada é reenviado ---- */
+  /* Reabrir a MESMA conversa: a marca é local (o servidor não grava a recusa),
+     então precisa voltar do descritor pelo mesmo caminho do diário. */
+  const reopenedApp = ctx.app = await launchDesk({runtime: removed, env: {FAKE_OPENCODE_REPLY: 'Resposta do modelo padrão.', FAKE_OPENCODE_LOG: removedLog}});
+  const reopenedPage = await reopenedApp.firstWindow();
+  await statusOnline(reopenedPage);
+  await reopenedPage.waitForFunction((line) => {
+    const work = [...document.querySelectorAll('article.work')].at(-1);
+    return /Turno interrompido/.test(work?.querySelector('.work-title')?.textContent || '') && work?.textContent?.includes(line);
+  }, MARK_FALLBACK, {timeout: 30000});
+  const reopenedDiary = reopenedPage.locator('article.work').last();
+  assert.equal(await reopenedDiary.getAttribute('data-expanded'), 'true', 'o diário reconstruído abre com o motivo à vista');
+  assert.match(await reopenedDiary.locator('.work-step[data-status="error"] .step-text').innerText(), new RegExp(MARK_FALLBACK), 'reabrir mantém a marca do turno recusado');
+  assert.equal(await reopenedPage.locator('#messages .message.user').count(), 1, 'e a pergunta continua única');
+  await reopenedApp.close(); ctx.app = null;
+
+  /* ---- servidor sem padrão: a escolha some, a marca manda escolher outro e nada é reenviado ---- */
   const noDefault = newRuntime('model-no-default');
   seedConversation(noDefault, NO_DEFAULT_SESSION, 'opencode/modelo-que-sumiu');
   const noDefaultLog = path.join(noDefault, 'fake-opencode.jsonl');
@@ -150,15 +176,20 @@ await withArtifacts('chat-model-persist', async (ctx) => {
   await noDefaultPage.waitForFunction(() => /modelo-que-sumiu/i.test(document.querySelector('#model-indicator .mi-text')?.textContent || ''), undefined, {timeout: 30000});
   await noDefaultPage.locator('#prompt').fill('Pergunta sem padrão.');
   await noDefaultPage.locator('#send').click();
-  await pollUntil(() => noDefaultPage.locator('#toast').textContent(), (text) => PICK_WARNING.test(text), {what: 'o aviso para escolher outro modelo', timeout: 30000});
+  await noDefaultPage.waitForFunction((line) => {
+    const work = [...document.querySelectorAll('article.work')].at(-1);
+    return /Turno interrompido/.test(work?.querySelector('.work-title')?.textContent || '') && work?.textContent?.includes(line);
+  }, MARK_PICK, {timeout: 30000});
   await pollUntil(() => noDefaultPage.evaluate(async () => (await import('./src/state.mjs')).S.choice.model), (model) => model === '', {what: 'a escolha limpa', timeout: 10000});
-  assert.doesNotMatch(await noDefaultPage.locator('#toast').textContent(), /usa o padrão do servidor/, 'sem padrão o aviso não promete o padrão');
+  assert.equal((await noDefaultPage.locator('#toast').textContent()).trim(), '', 'sem padrão também não há toast: a marca no diário é a mensagem');
+  assert.doesNotMatch(await noDefaultPage.locator('#messages').innerText(), /usa o padrão do servidor/, 'a marca não promete o padrão');
   assert.doesNotMatch(await indicatorText(noDefaultPage), /modelo-que-sumiu|DeepSeek/, 'o indicador não mente sobre um modelo que não existe');
   const noDefaultSent = prompts(noDefaultLog);
   assert.equal(noDefaultSent.length, 1, 'sem padrão, nenhuma segunda tentativa');
   assert.match(noDefaultSent[0], /^Pergunta sem padrão\./, 'a pergunta original foi enviada');
   assert.deepEqual(modelPosts(noDefaultLog).at(-1), {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'nenhum padrão inventado foi escrito');
   assert.equal(await selectedAfterRefresh(noDefaultPage, 'opencode', 'deepseek-v4.1-flash-free').catch(() => ''), '', 'o seletor não marca um modelo que não foi aplicado');
+  ctx.runtime = noDefault;
   await noDefaultApp.close(); ctx.app = null;
 });
 

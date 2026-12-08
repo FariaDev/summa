@@ -78,7 +78,9 @@ async function openTurn(port, id, response, {steer = false, token = null} = {}) 
   /* Antes de qualquer espera: um erro imediato do provedor chega enquanto a
      fase `accepted` é gravada, e sem o `turn_start` a UI só mostrava um toast
      passageiro (modelo padrão sem acesso; teste manual do Mac, 2026-10-31). */
-  port.emitEvent('turn_start', {id});
+  /* O id da mensagem no servidor (`msg_…`) é a chave que sobrevive ao
+     histórico do servidor e ao descritor regravado por app antigo (#551). */
+  port.emitEvent('turn_start', {id, messageId});
   await port.delivery('accepted', id);
   if (token?.cancelled) await port.cancelledAcceptance?.(token, id);
   return {id, accepted: true, ...(messageId ? {messageId} : {}), ...(token?.cancelled ? {cancelled: true} : {})};

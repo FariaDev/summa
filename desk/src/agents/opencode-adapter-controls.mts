@@ -72,11 +72,12 @@ function sameRefusal(adapter, model, turn, epoch, deliveryEpoch) {
  * @param {Record<string, any>} adapter
  * @param {string} saved
  * @param {string} refusedTurn
+ * @param {string} refusedKey
  * @param {number} epoch
  * @param {number} deliveryEpoch
  * @returns {Promise<void>}
  */
-async function recoverSelection(adapter, saved, refusedTurn, epoch, deliveryEpoch) {
+async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, deliveryEpoch) {
   const fallback = await adapter.controls.defaultSelection();
   if (!sameRefusal(adapter, saved, refusedTurn, epoch, deliveryEpoch)) return;
   let applied = false;
@@ -94,7 +95,12 @@ async function recoverSelection(adapter, saved, refusedTurn, epoch, deliveryEpoc
   const view = adapter.controls.view();
   adapter.emitEvent('warning', {
     code: 'OPENCODE_MODEL_UNAVAILABLE',
-    message: message(applied ? 'opencode.controls.savedUnavailableRetry' : 'opencode.controls.savedUnavailablePick', applied ? {model: saved} : {}),
+    message: message(applied ? 'opencode.controls.savedUnavailableRetry' : 'opencode.controls.savedUnavailablePick'),
+    /* Identidade do turno recusado (#551): o chat prende a marca no diário
+       desse turno e o serviço a grava no descritor logo depois. `turnKey` é
+       o id do servidor (ou o uuid local, quando ele não veio). */
+    turnId: refusedTurn,
+    turnKey: refusedKey,
     ...(applied ? {model: view.model, thinkingLevel: view.thinkingLevel} : {}),
   });
 }
@@ -111,10 +117,11 @@ async function recoverSelection(adapter, saved, refusedTurn, epoch, deliveryEpoc
  */
 async function recoverModelChoice(adapter) {
   const refusedTurn = adapter.turn?.id || adapter.lastTurnId || '';
+  const refusedKey = String(adapter.runId || refusedTurn || '');
   const saved = String(adapter.turn?.model || adapter.lastTurnModel || '');
   if (!saved || !refusedTurn || adapter.recoveryTurn === refusedTurn) return;
   adapter.recoveryTurn = refusedTurn;
-  const recovery = recoverSelection(adapter, saved, refusedTurn, adapter.selectionEpoch, adapter.deliveryEpoch);
+  const recovery = recoverSelection(adapter, saved, refusedTurn, refusedKey, adapter.selectionEpoch, adapter.deliveryEpoch);
   adapter.modelRecovery = recovery;
   try {
     await recovery;

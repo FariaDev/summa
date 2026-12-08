@@ -3,6 +3,10 @@
    Adaptador real contra o `opencode serve` falso. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {createRequire} from 'node:module';
 import {createFakeOpencodeServe} from './fake-opencode.mjs';
 import {parseMessage} from '../src/i18n.mjs';
@@ -10,14 +14,16 @@ import {parseMessage} from '../src/i18n.mjs';
 const require = createRequire(import.meta.url);
 const {NativeService, ClaudeService} = require('../src/agents/service.cjs');
 const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
+const {nativePersistence} = require('../src/agents/native-persistence.cjs');
+const conversations = require('../src/agents/conversations.cjs');
 
 const PASSWORD = 'senha-de-teste';
 const fakeReadVersion = async () => 'opencode v2.2.4';
 
-async function createHarness(t, serveOptions = {}, serviceOptions = {}) {
+async function createHarness(t, serveOptions = {}, serviceOptions = {}, adapterOptions = {}) {
   const serve = await createFakeOpencodeServe({password: PASSWORD, ...serveOptions});
   const adapter = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: '', directory: '/tmp/mesa-ws/conv-1',
-    acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}), readVersion: fakeReadVersion});
+    acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}), readVersion: fakeReadVersion, ...adapterOptions});
   const service = new NativeService({adapter, engine: 'opencode', ...serviceOptions});
   const events = [];
   service.on('event', (event) => events.push(event));
@@ -72,6 +78,122 @@ test('compactação, medidor e estado passam pelo serviço', async (t) => {
   assert.deepEqual((await service.request('get_session_stats')).contextUsage, {tokens: 1000, contextWindow: 200000, percent: 1});
   assert.equal((await service.request('get_state')).isCompacting, false);
   assert.ok(events.some((item) => item.type === 'message_update' && item.assistantMessageEvent.contentIndex === 0));
+});
+
+test('recusa grava a marca no topo na hora, atualiza no aviso e não duplica (#551)', async (t) => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-551-service-'));
+  t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
+  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  conversations.updateClaudeConversation(file, {nativeSessionId: 'ses551MarcaDoTurnoRecusado000000000000', nativeEstablished: true}, {runtime});
+  const persistence = nativePersistence({descriptor: file, runtime});
+  const written = [];
+  const SERVER_ID = 'ses551MarcaDoTurnoRecusado000000000000';
+  const {serve, adapter, service, events} = await createHarness(t,
+    {refuseModelTurn: 'opencode/modelo-que-sumiu'},
+    {messages: [], onMessages: persistence.onMessages, persistTurnMark: (mark) => { written.push({...mark}); persistence.persistTurnMark(mark); }, readTurnMarks: persistence.readTurnMarks},
+    {sessionId: SERVER_ID, resume: true, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  serve.sessions.set(SERVER_ID, {id: SERVER_ID, model: {id: 'modelo-que-sumiu', providerID: 'opencode'}, location: null, permissions: null, messages: [], instructions: new Map(), revert: null});
+  await service.request('prompt', {message: 'Explique o limite.'});
+  await waitFor(events, (item) => item.type === 'turn_mark', 'marca antes do padrão');
+  const refusal = events.find((item) => item.type === 'turn_mark');
+  const question = service.messages.find((message) => message.role === 'user');
+  assert.match(question?.serverId || '', /^msg/, 'o id do servidor chegou antes da recusa');
+  assert.equal(written.length >= 1, true, 'a recusa grava uma marca independente do fallback');
+  assert.equal(parseMessage(written[0].text)?.key, 'opencode.controls.turnUnavailable', 'a marca nasce com a frase curta');
+  assert.equal(written[0].state, 'pending');
+  assert.equal(written[0].turnKey, refusal.turnKey, 'a marca usa a chave da pergunta');
+  assert.equal(refusal.turnKey, question.serverId, 'a chave principal é o id do servidor');
+
+  await waitFor(events, (item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso da recusa');
+  const warning = events.find((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE');
+  assert.match(warning.turnId, /^[0-9a-f-]{36}$/, 'a tela recebe o turno que o serviço entregou ao motor');
+  const after = persistence.readTurnMarks();
+  assert.equal(after.length, 1, 'o aviso atualiza a mesma marca');
+  assert.equal(after[0].turnKey, question.serverId, 'a marca atualizada continua na chave do servidor');
+  assert.equal(parseMessage(after[0].text)?.key, 'opencode.controls.savedUnavailableRetry', 'o aviso troca a chave do catálogo');
+  assert.equal(after[0].state, 'fallback');
+  assert.equal(after[0].at, written[0].at, 'o instante da recusa não anda com o aviso atrasado');
+
+  /* Aviso repetido do mesmo turno não vira segunda marca. */
+  adapter.emit('event', {type: 'warning', code: 'OPENCODE_MODEL_UNAVAILABLE', message: warning.message, turnId: warning.turnId, turnKey: question.serverId});
+  assert.equal(persistence.readTurnMarks().length, 1);
+
+  /* A leitura injeta a marca depois da pergunta dona, para o diário reabrir nela. */
+  const got = await service.request('get_messages');
+  const userAt = got.messages.findIndex((message) => message.role === 'user' && (message.uuid === refusal.turnKey || message.serverId === refusal.turnKey));
+  assert.ok(userAt >= 0);
+  assert.equal(got.messages[userAt + 1]?.turnMark?.turnKey, refusal.turnKey);
+});
+
+test('/default atrasado: Q2 antes da resposta mantém a marca da Q1 pendente (#551)', async (t) => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-551-q2-'));
+  t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
+  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  const SERVER_ID = 'ses551Q2AntesDoPadrao000000000000000';
+  conversations.updateClaudeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true}, {runtime});
+  const persistence = nativePersistence({descriptor: file, runtime});
+  const {serve, service, events} = await createHarness(t,
+    {refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelDelayMs: 800},
+    {messages: [], onMessages: persistence.onMessages, persistTurnMark: persistence.persistTurnMark, readTurnMarks: persistence.readTurnMarks},
+    {sessionId: SERVER_ID, resume: true, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  serve.sessions.set(SERVER_ID, {id: SERVER_ID, model: {id: 'modelo-que-sumiu', providerID: 'opencode'}, location: null, permissions: null, messages: [], instructions: new Map(), revert: null});
+  await service.request('prompt', {message: 'Q1'});
+  await waitFor(events, (item) => item.type === 'agent_settled', 'fim da Q1');
+  const q1User = service.messages.find((message) => message.role === 'user');
+  const q1 = q1User?.serverId || q1User?.uuid;
+  await service.request('prompt', {message: 'Q2'});
+  await waitFor(events, (item) => item.type === 'agent_settled' && events.filter((event) => event.type === 'agent_settled').length >= 2, 'fim da Q2');
+  await new Promise((resolve) => setTimeout(resolve, 1700)); // espera fixa: deixa os /default atrasados resolverem
+  const marks = persistence.readTurnMarks();
+  const first = marks.find((mark) => mark.turnKey === q1);
+  assert.ok(first, 'a Q1 continua marcada depois da Q2');
+  assert.equal(parseMessage(first.text)?.key, 'opencode.controls.turnUnavailable', 'o aviso da Q1 foi invalidado e a marca fica sem a segunda parte');
+  assert.equal(first.state, 'pending');
+  const reopened = await service.request('get_messages');
+  const q1At = reopened.messages.findIndex((message) => message.role === 'user' && (message.uuid === q1 || message.serverId === q1));
+  const q2At = reopened.messages.findLastIndex((message) => message.role === 'user');
+  const q2Key = reopened.messages[q2At].serverId || reopened.messages[q2At].uuid;
+  assert.equal(reopened.messages[q1At + 1]?.turnMark?.turnKey, q1, 'reabrir prende a marca na Q1');
+  assert.equal(reopened.messages[q2At + 1]?.turnMark?.turnKey, q2Key, 'e a Q2 tem a própria marca');
+});
+
+test('histórico do servidor vence e a marca entra pelo id do servidor (#551)', async () => {
+  const local = [
+    {role: 'user', uuid: 'msg_q1', serverId: 'msg_q1', content: [{type: 'text', text: 'Q1'}], timestamp: 1},
+    {role: 'user', uuid: 'msg_q2', serverId: 'msg_q2', content: [{type: 'text', text: 'Q2'}], timestamp: 3},
+  ];
+  const server = [
+    {role: 'user', uuid: 'msg_q1', content: [{type: 'text', text: 'Q1'}], timestamp: 1},
+    {role: 'assistant', uuid: 'msg_a1', content: [{type: 'text', text: 'A1'}], timestamp: 2},
+    {role: 'user', uuid: 'msg_q2', content: [{type: 'text', text: 'Q2'}], timestamp: 3},
+    {role: 'assistant', uuid: 'msg_a2', content: [{type: 'text', text: 'A2'}], timestamp: 4},
+  ];
+  class HistoryAdapter extends EventEmitter {
+    cacheHistory() {}
+    async history() { return server; }
+  }
+  const service = new NativeService({
+    adapter: new HistoryAdapter(), engine: 'opencode', messages: local,
+    readTurnMarks: () => [{turnKey: 'msg_q1', text: 'Modelo indisponível.', state: 'pending', at: 1}],
+  });
+  const got = await service.request('get_messages');
+  const texts = got.messages.map((message) => {
+    if (message.turnMark) return 'MARK';
+    return String(message.content?.[0]?.text || '');
+  });
+  assert.deepEqual(texts, ['Q1', 'MARK', 'A1', 'Q2', 'A2'], 'o servidor completa o turno e a marca entra na Q1');
+});
+
+test('serviço parado não reescreve a marca da recusa (#551)', async () => {
+  const {EventEmitter} = await import('node:events');
+  const adapter = new EventEmitter();
+  adapter.stop = () => {};
+  const marks = [];
+  const service = new NativeService({adapter, engine: 'opencode', persistTurnMark: (mark) => marks.push(mark)});
+  service.stop();
+  adapter.emit('event', {type: 'model_refusal', turnKey: 'u1', message: '\uE000opencode.controls.turnUnavailable', at: 1});
+  adapter.emit('event', {type: 'warning', code: 'OPENCODE_MODEL_UNAVAILABLE', message: '\uE000opencode.controls.savedUnavailableRetry', turnId: 'u1', model: {id: 'x'}});
+  assert.deepEqual(marks, [], 'ponte parada não toca no descritor');
 });
 
 test('motor desconhecido continua sem steer, comandos e medidor; o Claude agora pergunta ao adaptador (#58)', async () => {

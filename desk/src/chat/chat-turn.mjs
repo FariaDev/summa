@@ -196,6 +196,7 @@ function assistantAnchorAfter(contentIndex){
    atualiza o segmento ORIGINAL, já fechado, e não vaza para o próximo. */
 function openTurnLog(){
  if(turnState.turnLog)return;
+ turnState.lastSettledTurn=null;
  turnState.turnLog=worklog.createLog(Date.now());
  turnState.turnHadAnswer=false;turnState.turnFreeLimit=false;
  turnState.turnTrack=timeline.beginTrack(timeline.createTrack());
@@ -419,11 +420,48 @@ function settleTurn({reason=''}={}){
   renderSegment(seg,{live:false});
  }
  finishActivitySlots(reason);
+ /* #551: a recusa do modelo chega depois deste fecho; o log e as visões ficam
+    por um turno para a marca entrar no MESMO diário. */
+ turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId};
  turnState.turnLog=null;turnState.turnTrack=null;turnState.turnClosed=true;
  turnState.turnPreview=null;turnState.turnPublished=false;
  resetAssistantBuffers();
  clearInterval(turnState.liveTick);turnState.liveTick=0;
  clearTimeout(turnState.renderTimer);turnState.renderTimer=0;
 }
+/* O motor recusou o modelo no turno (#551): a marca nasce na recusa, com a
+   mesma identidade (`marca-modelo`), e o aviso atrasado só troca o texto. No
+   turno vivo entra no diário aberto; já recolhido, entra/atualiza no último
+   bloco. O componente é o mesmo "Turno interrompido" das outras falhas. */
+const MODEL_MARK_ID='marca-modelo';
+function ensureModelMark(log,line,at){
+ let step=(log?.steps||[]).find(item=>item.id===MODEL_MARK_ID);
+ if(step){step.error=line;step.status='error';return step;}
+ step=worklog.addError(log,line,at);
+ step.id=MODEL_MARK_ID;
+ return step;
+}
+function markRefusedTurn({runId=null,text=''}={}){
+ const line=String(text||'').trim();
+ if(!line)return false;
+ if(turnState.turnLog){
+  if(runId!=null&&turnState.turnRunId!=null&&String(runId)!==String(turnState.turnRunId))return false;
+  const step=ensureModelMark(turnState.turnLog,line,Date.now());
+  let seg=timeline.segmentOfStep(turnState.turnTrack,step.id);
+  if(!seg){seg=openSegment();timeline.addStep(seg,step.id);}
+  renderSegment(seg,{live:!seg.closed});
+  return true;
+ }
+ const settled=turnState.lastSettledTurn;
+ if(!settled?.log)return false;
+ if(runId!=null&&settled.runId!=null&&String(runId)!==String(settled.runId))return false;
+ const at=Number(settled.log.endedAt)||Date.now();
+ const error=ensureModelMark(settled.log,line,at);
+ const seg=[...settled.segs].reverse().find(item=>item.view?.el?.isConnected&&item.ids?.has?.(String(error.id)))||[...settled.segs].reverse().find(item=>item.view?.el?.isConnected);
+ if(!seg?.view)return false;
+ seg.ids.add(String(error.id));
+ seg.view.render({startedAt:seg.startedAt,endedAt:seg.endedAt,reason:'error',text:'',steps:timeline.segmentSteps(settled.log,seg)},{live:false,hasAnswer:false});
+ return true;
+}
 
-export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,staleEvent,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn};
+export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,staleEvent,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn,markRefusedTurn};
