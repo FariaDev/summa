@@ -168,7 +168,11 @@ await withArtifacts('opencode-install-ui',async ctx=>{
   assert.equal(await bun.page.locator('#setup-pi').innerText(),'Encontrado: OpenCode','o opencode instalado por bun é reconhecido no setup');
   assert.equal(await bun.page.locator('#setup-tutor-actions #connect').count(),1,'com o motor achado, dá para chamar o tutor');
   assert.equal(await bun.page.locator('#setup-tutor-actions #pick-opencode').count(),0,'não oferece escolher à mão quando o shell já achou');
-  const bunLogin=await bun.page.locator('#setup-login-hint code').textContent();
+  /* O comando de entrada vive no Pronto; o passo do tutor não o repete (#583). */
+  await bun.page.locator('#setup-next').click();
+  await bun.page.locator('#setup-next').click();
+  await bun.page.waitForSelector('#setup-card[data-step="ready"]');
+  const bunLogin=await bun.page.locator('#setup-ready-login code').textContent();
   assert.ok(bunLogin.startsWith(BUN_OPENCODE),`a entrada no provedor usa o binário achado pelo shell (${bunLogin})`);
   assert.deepEqual(bun.errors,[],'sem erro de página na descoberta pelo shell');
   await bun.app.close();ctx.app=null;

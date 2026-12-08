@@ -1,5 +1,6 @@
 // @ts-check
 import {t,text,currentLanguage} from '../ui-text.mjs';
+import {icon} from '../../icons.mjs';
 import {TOUR,stepId,setupBlocked,primaryKey,hintKey,setupTrail,speechOf,pdfSummary} from './setup-flow.mjs';
 import {sceneOf,sceneTabOf,scenePdfLabel,ringFor} from './setup-scene.mjs';
 
@@ -49,7 +50,10 @@ function paintTrail(state){
  const list=$('#setup-trail');
  const items=setupTrail(state).map(({id,status,mark})=>{
   const li=make('li',{'data-status':status,...(status==='current'?{'aria-current':'step'}:{})});
-  li.append(make('span',{class:'setup-trail-mark','aria-hidden':'true'},mark),document.createTextNode(t(`setup.step.${id}`)));
+  const badge=make('span',{class:'setup-trail-mark','aria-hidden':'true'});
+  if(status==='done')badge.innerHTML=icon('check');
+  else badge.textContent=mark;
+  li.append(badge,document.createTextNode(t(`setup.step.${id}`)));
   return li;
  });
  list.replaceChildren(...items);
@@ -172,7 +176,6 @@ function paintTutor(state,facts,actions,install){
  const link=state.connecting?'connecting':state.online?'online':state.linkError?'error':'';
  status.dataset.pi=link==='online'?'found':link||(anyFound?'found':'missing');
  setText(status,state.connecting?t('tutor.link.connecting'):state.online?t('tutor.link.on'):state.linkError?t('tutor.link.error'):enginesFoundText(facts));
- paintLoginHint($('#setup-login-hint'),facts.opencodeFound&&!state.online&&!state.connecting,facts);
  const key=JSON.stringify([facts.claudeFound,facts.opencodeFound,facts.opencodeBinary,facts.opencodeOldVersion,facts.installSupported,facts.platform,visible,install.state,install.phase,install.percent,install.errorCode,install.error,state.connecting,state.linkError,currentLanguage()]);
  const box=$('#setup-tutor-actions');
  if(box.dataset.painted===key)return;
@@ -325,6 +328,7 @@ function paintFoot(state){
      painel some (`hidden`), e o "Continuar" do rodapé volta a ser o único. */
   const mainOffered=id==='tutor'&&!state.online&&!!document.querySelector('#setup-tutor-actions #install-opencode, #setup-tutor-actions #connect');
   next.classList.toggle('primary',!mainOffered);
+  next.classList.toggle('setup-quiet',mainOffered);
 }
 
 /**
