@@ -173,12 +173,14 @@ export function fakeReply(text) {
 
 /**
  * Sobe o servidor falso numa porta efêmera.
- * @param {{password?: string, models?: object[], integrations?: object[], connections?: Record<string, object[]>, oauthOutcome?: 'complete'|'pending'|'failed'|'expired'|'short', oauthPolls?: number, oauthMode?: 'auto'|'code', keyOutcome?: 'accept'|'reject', loginModels?: object[], commands?: object[], reply?: (text: string) => string,
+ * @param {{password?: string, models?: object[], integrations?: object[], connections?: Record<string, object[]>, oauthOutcome?: 'complete'|'pending'|'failed'|'expired'|'short', oauthPolls?: number, oauthMode?: 'auto'|'code', keyOutcome?: 'accept'|'reject', loginModels?: object[], commands?: object[], reply?: (text: string) => string, announceModel?: boolean,
  *   promptStatus?: number, revertStatus?: number, dropAfterAccept?: boolean, ask?: boolean, permission?: {action: string, resources?: string[], metadata?: object},
  *   permissionEvent?: 'asked'|'v2', permissionReply?: 'decision'|'reply',
  *   tool?: {name: string, input: object, output: string}, mcpCall?: {name: string, input: object},
   *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
  *   queueLog?: (entry: object) => void, refusalLog?: (entry: object) => void,
+ *   emptyCatalogReads?: number, partialCatalogReads?: number, catalogHiddenModels?: string[], announceModel?: boolean,
+ *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
  *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string}} [options]
@@ -193,7 +195,7 @@ export async function createFakeOpencodeServe(options = {}) {
   const autoCompactDelayMs = Math.max(0, Number(options.autoCompactDelayMs ?? 50));
   const autoCompactText = String(options.autoCompactText || 'Resumo automático da conversa.');
   const autoCompactMessage = String(options.autoCompactMessage || '');
-  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: ''};
+  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModelTurn: String(options.refuseModelTurn || ''), defaultModelStatus: Number(options.defaultModelStatus) || 200, defaultModelNull: !!options.defaultModelNull, defaultModelDelay: Math.max(0, Number(options.defaultModelDelayMs) || 0)};
   const requests = [];
   const sessions = new Map();
   const mcp = new Map();
@@ -203,6 +205,18 @@ export async function createFakeOpencodeServe(options = {}) {
   const attempts = new Map();
   const auth = {oauthOutcome: options.oauthOutcome || 'complete', oauthPolls: options.oauthPolls ?? 1, oauthMode: options.oauthMode || 'auto', keyOutcome: options.keyOutcome || 'accept', loginModels: Array.isArray(options.loginModels) ? options.loginModels : []};
   const authModels = new Map();
+  /* O `serve` real anuncia o modelo no `message.updated` antes de fechar o
+     passo; sem isso o rodapé vivo não tem modelo para mostrar. Os testes que
+     conferem o rodapé ligam esta opção. */
+  /* O `/api/model` real pode vir vazio ou parcial antes de os plugins de
+     provedor assentarem (#528). O teste escolhe quantas leituras iniciais são
+     vazias e quantas omitem `catalogHiddenModels`. */
+  const warmup = {
+    emptyReads: Math.max(0, Number(options.emptyCatalogReads) || 0),
+    partialReads: Math.max(0, Number(options.partialCatalogReads) || 0),
+    hidden: new Set(Array.isArray(options.catalogHiddenModels) ? options.catalogHiddenModels : []),
+  };
+  let catalogReads = 0;
   const streams = new Set();
   const pendingAsk = new Map();
   const json = (res, status, payload) => { res.writeHead(status, {'content-type': 'application/json'}); res.end(status === 204 ? '' : JSON.stringify(payload)); };
@@ -272,8 +286,32 @@ export async function createFakeOpencodeServe(options = {}) {
      a grava (`SessionMessageAssistantTool` do SDK oficial): `{type:'tool', id,
      name, state:{status, input, content}}`. Sem isso o histórico do fake não
      teria o que o histórico real tem. */
+  function modelKeyOf(session) {
+    const ref = session.model;
+    return ref && typeof ref === 'object' ? `${ref.providerID}/${ref.id}` : '';
+  }
+
+  function modelTurnRefused(session) {
+    return state.refuseModelTurn && (state.refuseModelTurn === '*' || modelKeyOf(session) === state.refuseModelTurn);
+  }
+
+  function failModelTurn(session, assistantID) {
+    const error = {type: 'provider.no-route', message: `Model unavailable: ${modelKeyOf(session)}`};
+    emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
+    emit('session.step.failed', {sessionID: session.id, assistantMessageID: assistantID, error});
+    emit('session.execution.failed', {sessionID: session.id, error});
+    endTurn(session);
+  }
+
+  function announceModel(session, assistantID) {
+    if (!state.announceModel) return;
+    emit('message.updated', {sessionID: session.id, info: {id: assistantID, role: 'assistant', model: session.model || null}});
+  }
+
   function finishTurn(session, text, assistantID, toolPart = null) {
+    if (modelTurnRefused(session)) { failModelTurn(session, assistantID); return; }
     const answer = reply(text);
+    announceModel(session, assistantID);
     emit('session.text.delta', {sessionID: session.id, assistantMessageID: assistantID, delta: answer.slice(0, 8)});
     emit('session.text.ended', {sessionID: session.id, assistantMessageID: assistantID, text: answer});
     const content = [...(toolPart ? [toolPart] : []), {type: 'text', text: answer}];
@@ -291,7 +329,9 @@ export async function createFakeOpencodeServe(options = {}) {
 
   /** Fala simples do assistente: um passo com texto e o fim do turno. */
   function answer(session, text, assistantID) {
+    if (modelTurnRefused(session)) { failModelTurn(session, assistantID); return; }
     emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
+    announceModel(session, assistantID);
     emit('session.text.started', {sessionID: session.id, assistantMessageID: assistantID});
     emit('session.text.delta', {sessionID: session.id, assistantMessageID: assistantID, delta: text.slice(0, 8)});
     emit('session.text.ended', {sessionID: session.id, assistantMessageID: assistantID, text});
@@ -624,7 +664,12 @@ export async function createFakeOpencodeServe(options = {}) {
       return json(res, 204);
     }
     if (req.method === 'PATCH' && tail === '') return json(res, 204);
-    if (req.method === 'POST' && tail === '/model') { session.model = body?.model; return json(res, 204); }
+    if (req.method === 'POST' && tail === '/model') {
+      /* O 2.3.2/2.4.5 aceitam qualquer ref na escrita; a recusa vem no turno
+         (`provider.no-route`). O fake não inventa validação aqui (#528). */
+      session.model = body?.model;
+      return json(res, 204);
+    }
     if (req.method === 'GET' && tail.startsWith('/message')) {
       const reply = () => {
         /* O 2.2.4 não esconde o histórico no GET durante o revert pendente. */
@@ -790,6 +835,23 @@ export async function createFakeOpencodeServe(options = {}) {
     return out;
   }
 
+  /* A primeira leitura vazia e as seguintes parciais reproduzem o servidor
+     logo depois de subir; depois disso a lista é a completa. */
+  function catalogForRead() {
+    catalogReads += 1;
+    const all = authModelsFor();
+    if (catalogReads <= warmup.emptyReads) return [];
+    if (catalogReads <= warmup.emptyReads + warmup.partialReads) {
+      return all.filter((model) => !warmup.hidden.has(`${model.providerID}/${model.id}`));
+    }
+    return all;
+  }
+
+  function defaultModelFor() {
+    const first = models[0] || null;
+    return first ? {id: first.id, providerID: first.providerID, name: first.name || first.id} : null;
+  }
+
   function addConnection(id) {
     connections[id] = [...(connections[id] || []), {type: 'credential', id: `cred_${id}`, label: 'Fake account', method: 'oauth'}];
     if (auth.loginModels.length) authModels.set(id, auth.loginModels);
@@ -862,7 +924,19 @@ export async function createFakeOpencodeServe(options = {}) {
     /* As rotas por pasta aceitam `?location[directory]=…` (deepObject). */
     const bare = url.split('?')[0];
     if (integrationRoute(req, res, body, bare) !== false) return;
-    if (req.method === 'GET' && bare === '/api/model') return json(res, 200, {location: {directory: process.cwd()}, data: authModelsFor()});
+    if (req.method === 'GET' && bare === '/api/model') {
+      const send = () => json(res, 200, {location: {directory: process.cwd()}, data: catalogForRead()});
+      if (state.catalogDelay) setTimeout(send, state.catalogDelay).unref?.(); else send();
+      return;
+    }
+    if (req.method === 'GET' && bare === '/api/model/default') {
+      const send = () => {
+        if (state.defaultModelStatus !== 200) return json(res, state.defaultModelStatus, {_tag: 'Refused'});
+        return json(res, 200, {location: {directory: process.cwd()}, data: state.defaultModelNull ? null : defaultModelFor()});
+      };
+      if (state.defaultModelDelay) setTimeout(send, state.defaultModelDelay).unref?.(); else send();
+      return;
+    }
     if (req.method === 'GET' && bare === '/api/command') return json(res, 200, {location: {directory: process.cwd()}, data: commands});
     if (req.method === 'GET' && url.startsWith('/api/mcp')) { const pending = state.mcpPendingFile && fs.existsSync(state.mcpPendingFile); return json(res, 200, {data: [...new Set([...mcp.keys()].map((key) => key.split('\0')[1]))].map((name) => ({name, status: {status: pending ? 'pending' : state.mcpStatus}}))}); }
     const mcpPut = /^\/api\/experimental\/mcp\/([^/?]+)/.exec(url);
@@ -1017,6 +1091,15 @@ async function runAsBinary(argv) {
     keyOutcome: process.env.FAKE_OPENCODE_KEY || 'accept',
     loginModels: process.env.FAKE_OPENCODE_LOGIN_MODELS ? JSON.parse(process.env.FAKE_OPENCODE_LOGIN_MODELS) : [],
     ...(process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? {models: []} : process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY ? {models: modelsFromEnv()} : {}),
+    emptyCatalogReads: Number(process.env.FAKE_OPENCODE_EMPTY_CATALOG_READS || 0),
+    partialCatalogReads: Number(process.env.FAKE_OPENCODE_PARTIAL_CATALOG_READS || 0),
+    catalogHiddenModels: String(process.env.FAKE_OPENCODE_CATALOG_HIDE || '').split(',').map((item) => item.trim()).filter(Boolean),
+    announceModel: process.env.FAKE_OPENCODE_ANNOUNCE_MODEL === '1',
+    catalogDelayMs: Number(process.env.FAKE_OPENCODE_CATALOG_DELAY_MS || 0),
+    refuseModelTurn: process.env.FAKE_OPENCODE_REFUSE_MODEL_TURN || '',
+    defaultModelStatus: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_STATUS || 200),
+    defaultModelNull: process.env.FAKE_OPENCODE_DEFAULT_MODEL_NULL === '1',
+    defaultModelDelayMs: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_DELAY_MS || 0),
     ...(roundReplies ? {reply: (text) => {
       const request = JSON.parse(text);
       return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);

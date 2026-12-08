@@ -299,6 +299,15 @@ await withArtifacts('model-indicator',async ctx=>{
  await reviewShot(page,out,'900x650-calculadora-aberta.png');
  await page.locator('#calc-toggle').click();
 
+ /* ---- recusa no turno: o esforço do padrão entra na faixa, não fica o antigo ---- */
+ const fallback=await page.evaluate(async()=>{
+  const state=await import('./src/state.mjs');
+  state.applyModelFallback({provider:'opencode',id:'deepseek-v4.1-flash-free',name:'DeepSeek V4.1 Flash Free'},'high');
+  return {level:state.S.effortLevel,model:state.S.choice.model,effort:state.S.choice.level};
+ });
+ assert.deepEqual(fallback,{level:'high',model:'DeepSeek V4.1 Flash Free',effort:'high'},'o fallback atualiza o esforço e a escolha');
+ assert.equal(await page.locator('#effort-strip [data-level="high"]').getAttribute('aria-checked'),'true','a faixa repinta o esforço do padrão');
+
  assert.deepEqual(errors,[],'nenhum erro de página');
  console.log('PASS model-indicator-ui (ligado) — capturas em',out);
 });

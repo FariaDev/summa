@@ -11,7 +11,7 @@ export interface EngineAdapter {
   send(input: Record<string, any>): Promise<any>;
   command?(input: Record<string, any>): Promise<any>;
   controlsSnapshot?(): Record<string, any>;
-  initializeControls?(): Promise<any>;
+  initializeControls?(options?: {refresh?: boolean}): Promise<any>;
   setControls?(selection: unknown, options?: Record<string, any>): Promise<any>;
   sessionUsage?(): Promise<any>;
   compact?(args?: unknown): Promise<any>;

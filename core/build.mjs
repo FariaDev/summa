@@ -44,6 +44,7 @@ const BUILD = [
   {entry: "config.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "agentcaps.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "agentdelivery.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
+  {entry: "modelchoice.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "sidechat.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "freeworkspaces.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "view.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},

@@ -1,6 +1,6 @@
 // @ts-check
 import {contentParts} from '../../text.mjs';
-import {$,S,toast,toastFailure,activity,activityLive,applyChatScroll,revealInChat,connectionState,distanceFromEnd,messageScroller,refs,save,layoutSnapshot,setBusy,refreshMeter,connect,cancelConnect,supportsCapability,syncChatScrollMode,paintComposerSend} from '../state.mjs';
+import {$,S,toast,toastFailure,activity,activityLive,applyChatScroll,revealInChat,connectionState,distanceFromEnd,messageScroller,refs,save,layoutSnapshot,setBusy,refreshMeter,connect,cancelConnect,supportsCapability,syncChatScrollMode,paintComposerSend,applyModelFallback} from '../state.mjs';
 import tutorStateCore from '../generated/tutorstate.core.js';
 import {t as uiT,text as uiText,tutorText} from '../ui-text.mjs';
 import {message as uiMessage} from '../i18n.mjs';
@@ -708,12 +708,15 @@ window.desk.onEvent(e=>{
     concisos, deduplicados por aviso. É só visibilidade — nada aqui mexe em
     busy, conexão, fila nem reenvia; o console genérico (inclusive Pi) continua
     igual para o que não for reconhecido.
-    As ferramentas da Summa fora da conversa (#55) são a exceção visível: o
-    `OPENCODE_MCP_FAILED` vira toast com o texto do próprio evento (o mesmo do
-    aviso ao tutor), uma vez por conexão — o adaptador só o emite no bind. */
+    As ferramentas da Summa fora da conversa (#55) e a recusa do modelo no
+    turno (#528) são as exceções visíveis: viram toast com o texto do próprio
+    evento, uma vez por recusa. O adaptador já trocou para o padrão, se houver;
+    aqui só a visibilidade — toast, indicador e a pergunta de volta ao
+    composer, sem reenvio automático. */
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
+  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){toast(e.message);applyModelFallback(e.model,e.thinkingLevel||'');}
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{
    const limit=claudeLimitNotice(e);

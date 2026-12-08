@@ -179,6 +179,9 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
  /* OpenCode (#57): a escolha vai ao adaptador, que a confere no catálogo do
     servidor; os grátis do Zen ficam no seletor com selo e política. */
  async function openCodeSettings(b,change){
+  /* Abrir o seletor pede a releitura explícita do catálogo; o envio reusa a
+     lista já carregada (#528). */
+  if(!Object.keys(change).length)await b.request('initialize_controls',{refresh:true});
   const controls=await b.request('get_controls');
   if(Object.hasOwn(change,'model')||Object.hasOwn(change,'level'))await b.request('set_controls',{selection:selectionFromChange(controls.selection||{model:null,effort:null},change)});
   const state=await b.request('get_state');
