@@ -5,7 +5,7 @@ const {EventEmitter}=require('node:events');
 const crypto=require('node:crypto');
 const {boundMessages}=require('./conversations.cjs');
 const {appendPendingMessage}=require('./conversation-turn.cjs');
-const {injectTurnMarks,mergeHistoryWithTurnMarks,saveTurnMark}=require('./turn-marks.mts');
+const {injectTurnMarks,saveTurnMark}=require('./turn-marks.mts');
 const {rendererEvent}=require('./agent-service-events.mts');
 const {parseSlashCommand}=require('./opencode-commands.cjs');
 const {message: uiMsg}=require('../i18n.mjs');
@@ -88,8 +88,11 @@ class NativeService extends EventEmitter{
   this._cancelledAttempts=new Set();this._cancelledSeqs=new Set();this._activePrompts=new Map();this._sendSeq=0;this._stopped=false;
   /** @type {Map<string, import('../../types/agent').AgentMessage>} */
   this._pendingUsers=new Map();
+  /** @type {Map<string, string>} */
+  this._pendingServerIds=new Map();
   adapter.on('event',e=>{
    if((e.type==='delivery'&&e.status==='uncertain')||(e.type==='turn_end'&&e.uncertain===true))this.uncertain=true;
+   if(e.type==='turn_start'&&e.id&&e.messageId)this._pendingServerIds.set(String(e.id),String(e.messageId));
    if(e.type==='delivery'&&e.status==='accepted')this._acceptUser(e.id);
    if(e.type==='init'){try{onInit?.(e);}catch{this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('metaFail')});}}
    if(e.type==='message_delta')this._notePartial(e);
@@ -232,6 +235,12 @@ class NativeService extends EventEmitter{
  _acceptUser(id){
   if(!this._pendingUsers.has(id))return;
   const user=this._pendingUsers.get(id);
+  if(!user)return;
+  /* #551: o id do servidor (`msg_…`) é a chave que o histórico do servidor
+     devolve na reabertura; o uuid local fica como alternativa. */
+  const serverId=this._pendingServerIds.get(String(id));
+  if(serverId)user.serverId=serverId;
+  this._pendingServerIds.delete(String(id));
   this.messages.push(user);this._pendingUsers.delete(id);this._rememberMessages();
   this._rememberPendingUser(user);
  }
@@ -284,11 +293,8 @@ class NativeService extends EventEmitter{
    if(type==='get_state'){await this.adapter.connect();const s=this.adapter.snapshot();return {model:s.model,thinkingLevel:s.thinkingLevel,selection:this.adapter.controlsSnapshot?.().selection,isStreaming:!!s.busy,isCompacting:!!s.compacting,pendingMessageCount:0,canRetryLastTurn:this._canRetryLastTurn()};}
   if(type==='initialize_controls'||type==='set_controls')return this._controls(type,args);
   if(type==='get_messages'){
-   const marks=this._readTurnMarks?.()||[];
-   const list=await this.adapter.history().catch(()=>[]);
-   const next=mergeHistoryWithTurnMarks({messages:this.messages,marks,server:list,historyComplete:this.adapter.historyComplete!==false});
-   if(next!==this.messages){this.messages=/** @type {any} */ (next);this._saveMessages();}
-   return {messages:injectTurnMarks(this.messages,marks)};
+   const list=await this.adapter.history().catch(()=>[]);if(list.length&&(!this.messages.length||(this.adapter.historyComplete!==false&&list.length>=this.messages.length))){this.messages=list;this._saveMessages();}
+   return {messages:injectTurnMarks(this.messages,this._readTurnMarks?.()||[])};
   }
   if(type==='get_available_models'){
    const controls=this.adapter.controlsSnapshot?.();const models=controls?.models||[];

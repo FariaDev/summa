@@ -277,11 +277,12 @@ test('marca de turno recusado mora no topo e a malformada não derruba o descrit
     const {file} = create(runtime);
     const mark = {turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 10};
     const updated = conversations.updateClaudeConversation(file, {
-      messages: [{role: 'user', uuid: 'u1', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1}],
+      messages: [{role: 'user', uuid: 'u1', serverId: 'msg_u1', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1}],
       turnMarks: [mark, {turnKey: '', text: 'sem chave', state: 'pending', at: 20}, {turnKey: 'u2', text: '', state: 'fallback', at: 30}]
     }, {runtime});
     assert.deepEqual(updated.turnMarks, [mark], 'só a marca completa entra');
     assert.equal(updated.messages[0].uuid, 'u1', 'o uuid da pergunta fica no descritor');
+    assert.equal(updated.messages[0].serverId, 'msg_u1', 'o id do servidor fica no descritor');
     assert.deepEqual(conversations.readClaudeConversation(file, {runtime}).turnMarks, [mark], 'reabrir devolve a marca');
 
     const appended = conversations.appendTurnMark(file, {...mark, text: 'Modelo indisponível; troquei para o padrão.', state: 'fallback', at: 99}, {runtime});
@@ -295,6 +296,31 @@ test('marca de turno recusado mora no topo e a malformada não derruba o descrit
     const read = conversations.readClaudeConversation(file, {runtime});
     assert.ok(read, 'marca malformada não invalida o descritor');
     assert.deepEqual(read.turnMarks, [mark]);
+  });
+});
+
+test('marca órfã sai quando a pergunta é regenerada/apagada (#551)', () => {
+  withRuntime((runtime) => {
+    const {file} = create(runtime);
+    const mark = {turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 10};
+    const second = {turnKey: 'u2', text: 'Modelo indisponível.', state: 'pending', at: 30};
+    const user = (uuid, text) => ({role: 'user', uuid, content: [{type: 'text', text}], timestamp: 1});
+    conversations.updateClaudeConversation(file, {messages: [user('u1', 'Q1'), user('u2', 'Q2')], turnMarks: [mark, second]}, {runtime});
+    const pruned = conversations.updateClaudeConversation(file, {messages: [user('u1', 'Q1')]}, {runtime});
+    assert.deepEqual(pruned.turnMarks, [mark], 'a marca da pergunta removida sai');
+  });
+});
+
+test('descritor regravado sem uuid preserva a marca para o servidor casar depois (#551)', () => {
+  withRuntime((runtime) => {
+    const {file} = create(runtime);
+    const mark = {turnKey: 'msg_u1', text: 'Modelo indisponível.', state: 'pending', at: 10};
+    conversations.updateClaudeConversation(file, {
+      messages: [{role: 'user', content: [{type: 'text', text: 'Q1'}]}],
+      turnMarks: [mark],
+    }, {runtime});
+    const downgraded = conversations.updateClaudeConversation(file, {messages: [{role: 'user', content: [{type: 'text', text: 'Q1'}]}]}, {runtime});
+    assert.deepEqual(downgraded.turnMarks, [mark], 'messages sem chave preservam a marca');
   });
 });
 

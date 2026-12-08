@@ -3,6 +3,7 @@
    Adaptador real contra o `opencode serve` falso. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -95,28 +96,31 @@ test('recusa grava a marca no topo na hora, atualiza no aviso e não duplica (#5
   await service.request('prompt', {message: 'Explique o limite.'});
   await waitFor(events, (item) => item.type === 'turn_mark', 'marca antes do padrão');
   const refusal = events.find((item) => item.type === 'turn_mark');
+  const question = service.messages.find((message) => message.role === 'user');
+  assert.match(question?.serverId || '', /^msg/, 'o id do servidor chegou antes da recusa');
   assert.equal(written.length >= 1, true, 'a recusa grava uma marca independente do fallback');
   assert.equal(parseMessage(written[0].text)?.key, 'opencode.controls.turnUnavailable', 'a marca nasce com a frase curta');
   assert.equal(written[0].state, 'pending');
   assert.equal(written[0].turnKey, refusal.turnKey, 'a marca usa a chave da pergunta');
-  assert.equal(refusal.turnKey, service.messages.find((message) => message.role === 'user')?.uuid, 'a chave é o uuid da pergunta');
+  assert.equal(refusal.turnKey, question.serverId, 'a chave principal é o id do servidor');
 
   await waitFor(events, (item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso da recusa');
   const warning = events.find((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE');
   assert.match(warning.turnId, /^[0-9a-f-]{36}$/, 'a tela recebe o turno que o serviço entregou ao motor');
   const after = persistence.readTurnMarks();
   assert.equal(after.length, 1, 'o aviso atualiza a mesma marca');
+  assert.equal(after[0].turnKey, question.serverId, 'a marca atualizada continua na chave do servidor');
   assert.equal(parseMessage(after[0].text)?.key, 'opencode.controls.savedUnavailableRetry', 'o aviso troca a chave do catálogo');
   assert.equal(after[0].state, 'fallback');
   assert.equal(after[0].at, written[0].at, 'o instante da recusa não anda com o aviso atrasado');
 
   /* Aviso repetido do mesmo turno não vira segunda marca. */
-  adapter.emit('event', {type: 'warning', code: 'OPENCODE_MODEL_UNAVAILABLE', message: warning.message, turnId: warning.turnId});
+  adapter.emit('event', {type: 'warning', code: 'OPENCODE_MODEL_UNAVAILABLE', message: warning.message, turnId: warning.turnId, turnKey: question.serverId});
   assert.equal(persistence.readTurnMarks().length, 1);
 
   /* A leitura injeta a marca depois da pergunta dona, para o diário reabrir nela. */
   const got = await service.request('get_messages');
-  const userAt = got.messages.findIndex((message) => message.role === 'user' && message.uuid === refusal.turnKey);
+  const userAt = got.messages.findIndex((message) => message.role === 'user' && (message.uuid === refusal.turnKey || message.serverId === refusal.turnKey));
   assert.ok(userAt >= 0);
   assert.equal(got.messages[userAt + 1]?.turnMark?.turnKey, refusal.turnKey);
 });
@@ -135,7 +139,8 @@ test('/default atrasado: Q2 antes da resposta mantém a marca da Q1 pendente (#5
   serve.sessions.set(SERVER_ID, {id: SERVER_ID, model: {id: 'modelo-que-sumiu', providerID: 'opencode'}, location: null, permissions: null, messages: [], instructions: new Map(), revert: null});
   await service.request('prompt', {message: 'Q1'});
   await waitFor(events, (item) => item.type === 'agent_settled', 'fim da Q1');
-  const q1 = service.messages.find((message) => message.role === 'user')?.uuid;
+  const q1User = service.messages.find((message) => message.role === 'user');
+  const q1 = q1User?.serverId || q1User?.uuid;
   await service.request('prompt', {message: 'Q2'});
   await waitFor(events, (item) => item.type === 'agent_settled' && events.filter((event) => event.type === 'agent_settled').length >= 2, 'fim da Q2');
   await new Promise((resolve) => setTimeout(resolve, 1700)); // espera fixa: deixa os /default atrasados resolverem
@@ -145,10 +150,38 @@ test('/default atrasado: Q2 antes da resposta mantém a marca da Q1 pendente (#5
   assert.equal(parseMessage(first.text)?.key, 'opencode.controls.turnUnavailable', 'o aviso da Q1 foi invalidado e a marca fica sem a segunda parte');
   assert.equal(first.state, 'pending');
   const reopened = await service.request('get_messages');
-  const q1At = reopened.messages.findIndex((message) => message.role === 'user' && message.uuid === q1);
+  const q1At = reopened.messages.findIndex((message) => message.role === 'user' && (message.uuid === q1 || message.serverId === q1));
   const q2At = reopened.messages.findLastIndex((message) => message.role === 'user');
+  const q2Key = reopened.messages[q2At].serverId || reopened.messages[q2At].uuid;
   assert.equal(reopened.messages[q1At + 1]?.turnMark?.turnKey, q1, 'reabrir prende a marca na Q1');
-  assert.equal(reopened.messages[q2At + 1]?.turnMark?.turnKey, reopened.messages[q2At].uuid, 'e a Q2 tem a própria marca');
+  assert.equal(reopened.messages[q2At + 1]?.turnMark?.turnKey, q2Key, 'e a Q2 tem a própria marca');
+});
+
+test('histórico do servidor vence e a marca entra pelo id do servidor (#551)', async () => {
+  const local = [
+    {role: 'user', uuid: 'msg_q1', serverId: 'msg_q1', content: [{type: 'text', text: 'Q1'}], timestamp: 1},
+    {role: 'user', uuid: 'msg_q2', serverId: 'msg_q2', content: [{type: 'text', text: 'Q2'}], timestamp: 3},
+  ];
+  const server = [
+    {role: 'user', uuid: 'msg_q1', content: [{type: 'text', text: 'Q1'}], timestamp: 1},
+    {role: 'assistant', uuid: 'msg_a1', content: [{type: 'text', text: 'A1'}], timestamp: 2},
+    {role: 'user', uuid: 'msg_q2', content: [{type: 'text', text: 'Q2'}], timestamp: 3},
+    {role: 'assistant', uuid: 'msg_a2', content: [{type: 'text', text: 'A2'}], timestamp: 4},
+  ];
+  class HistoryAdapter extends EventEmitter {
+    cacheHistory() {}
+    async history() { return server; }
+  }
+  const service = new NativeService({
+    adapter: new HistoryAdapter(), engine: 'opencode', messages: local,
+    readTurnMarks: () => [{turnKey: 'msg_q1', text: 'Modelo indisponível.', state: 'pending', at: 1}],
+  });
+  const got = await service.request('get_messages');
+  const texts = got.messages.map((message) => {
+    if (message.turnMark) return 'MARK';
+    return String(message.content?.[0]?.text || '');
+  });
+  assert.deepEqual(texts, ['Q1', 'MARK', 'A1', 'Q2', 'A2'], 'o servidor completa o turno e a marca entra na Q1');
 });
 
 test('serviço parado não reescreve a marca da recusa (#551)', async () => {

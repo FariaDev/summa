@@ -65,11 +65,11 @@ export function injectTurnMarks(messages, marks) {
   const out = new Array();
   for (const message of Array.isArray(messages) ? messages : []) {
     out.push(message);
-    const key = message?.role === 'user' && typeof message.uuid === 'string' ? message.uuid : '';
-    const mark = key ? byKey.get(key) : undefined;
+    const keys = message?.role === 'user' ? [message.uuid, message.serverId].filter((key) => typeof key === 'string' && key) : [];
+    const mark = keys.map((key) => byKey.get(key)).find(Boolean);
     if (!mark) continue;
     out.push({role: 'assistant', content: [], timestamp: mark.at, turnMark: {...mark}});
-    byKey.delete(key);
+    for (const key of keys) byKey.delete(key);
   }
   return out;
 }
@@ -100,24 +100,21 @@ export function saveTurnMark(options) {
 }
 
 /**
- * Mantém as mensagens locais quando elas são a dona da identidade de uma marca;
- * sem marca, o histórico do motor continua mandando como antes.
- * @param options `{messages, marks, server, historyComplete?}`
+ * Descarta marcas cujo `turnKey` não casa com nenhuma pergunta gravada. Sem
+ * chave nas mensagens (descritor regravado por app antigo), preserva: não dá
+ * para provar que a marca ficou órfã.
+ * @param marks
+ * @param messages
  * @returns
- * @example mergeHistoryWithTurnMarks({messages, marks, server})
+ * @example pruneTurnMarks(marks, messages)
  */
-export function mergeHistoryWithTurnMarks(options) {
-  const messages = options?.messages;
-  const marks = options?.marks;
-  const server = options?.server;
-  const historyComplete = options?.historyComplete !== false;
-  const local = Array.isArray(messages) ? messages : [];
-  const remote = Array.isArray(server) ? server : [];
-  const keys = new Set(sanitizeTurnMarks(marks).map((mark) => mark.turnKey));
-  const keepLocal = local.some((message) => message?.role === 'user' && keys.has(String(message.uuid || '')));
-  if (keepLocal || !remote.length) return local;
-  if (!local.length || (historyComplete && remote.length >= local.length)) return remote;
-  return local;
+export function pruneTurnMarks(marks, messages) {
+  const clean = sanitizeTurnMarks(marks);
+  const users = (Array.isArray(messages) ? messages : []).filter((message) => message?.role === 'user');
+  if (!users.length) return clean;
+  const keys = new Set();
+  for (const user of users) for (const key of [user.uuid, user.serverId]) if (typeof key === 'string' && key) keys.add(key);
+  if (!keys.size) return clean;
+  return clean.filter((mark) => keys.has(mark.turnKey));
 }
 
-export {MAX_TURN_KEY, MAX_TURN_MARKS, MAX_TURN_TEXT, STATES};

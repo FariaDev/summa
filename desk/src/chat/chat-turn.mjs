@@ -422,7 +422,7 @@ function settleTurn({reason=''}={}){
  finishActivitySlots(reason);
  /* #551: a recusa do modelo chega depois deste fecho; o log e as visões ficam
     por um turno para a marca entrar no MESMO diário. */
- turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId,conversation:turnState.turnConversation,marked:false};
+ turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId};
  turnState.turnLog=null;turnState.turnTrack=null;turnState.turnClosed=true;
  turnState.turnPreview=null;turnState.turnPublished=false;
  resetAssistantBuffers();
@@ -445,6 +445,7 @@ function markRefusedTurn({runId=null,text=''}={}){
  const line=String(text||'').trim();
  if(!line)return false;
  if(turnState.turnLog){
+  if(runId!=null&&turnState.turnRunId!=null&&String(runId)!==String(turnState.turnRunId))return false;
   const step=ensureModelMark(turnState.turnLog,line,Date.now());
   let seg=timeline.segmentOfStep(turnState.turnTrack,step.id);
   if(!seg){seg=openSegment();timeline.addStep(seg,step.id);}
@@ -457,15 +458,9 @@ function markRefusedTurn({runId=null,text=''}={}){
  const at=Number(settled.log.endedAt)||Date.now();
  const error=ensureModelMark(settled.log,line,at);
  const seg=[...settled.segs].reverse().find(item=>item.view?.el?.isConnected&&item.ids?.has?.(String(error.id)))||[...settled.segs].reverse().find(item=>item.view?.el?.isConnected);
- if(seg?.view){
-  seg.ids.add(String(error.id));
-  seg.view.render({startedAt:seg.startedAt,endedAt:seg.endedAt,reason:'error',text:'',steps:timeline.segmentSteps(settled.log,seg)},{live:false,hasAnswer:false});
-  return true;
- }
- const view=createWorkLogView();
- $('#messages').append(view.el);
- view.render({startedAt:settled.log.startedAt,endedAt:settled.log.endedAt,reason:'error',text:'',steps:[error]},{live:false,hasAnswer:false});
- settled.markView=view;
+ if(!seg?.view)return false;
+ seg.ids.add(String(error.id));
+ seg.view.render({startedAt:seg.startedAt,endedAt:seg.endedAt,reason:'error',text:'',steps:timeline.segmentSteps(settled.log,seg)},{live:false,hasAnswer:false});
  return true;
 }
 

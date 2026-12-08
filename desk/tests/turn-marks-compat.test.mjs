@@ -69,16 +69,16 @@ test('marca malformada no topo é descartada sem invalidar o descritor (#551)', 
   });
 });
 
-test('injeção posiciona a marca pelo uuid da pergunta, não pelo índice (#551)', () => {
+test('injeção posiciona a marca pelo uuid/id do servidor, não pelo índice (#551)', () => {
   const messages = [
     {role: 'user', uuid: 'u2', content: [{type: 'text', text: 'Q2'}]},
-    {role: 'user', uuid: 'u1', content: [{type: 'text', text: 'Q1'}]},
+    {role: 'user', uuid: 'u1', serverId: 'msg_u1', content: [{type: 'text', text: 'Q1'}]},
   ];
-  const out = injectTurnMarks(messages, [{turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 7}]);
+  const out = injectTurnMarks(messages, [{turnKey: 'msg_u1', text: 'Modelo indisponível.', state: 'pending', at: 7}]);
   assert.equal(out.length, 3);
   assert.equal(out[0].uuid, 'u2');
   assert.equal(out[1].uuid, 'u1');
-  assert.equal(out[2].turnMark?.turnKey, 'u1', 'a marca vem depois da Q1, mesmo com a Q2 antes no array');
+  assert.equal(out[2].turnMark?.turnKey, 'msg_u1', 'a marca vem depois da Q1, mesmo com a Q2 antes no array');
   assert.equal(out[2].timestamp, 7);
 });
 

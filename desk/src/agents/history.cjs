@@ -6,7 +6,7 @@
    leu/transmitiu e devolve a forma que o diário/exportação já consomem.
 
    Contrato da forma normalizada (uma mensagem por item, ordem preservada):
-     {role:'user'|'assistant'|'toolResult', content:[partes], timestamp?}
+     {role:'user'|'assistant'|'toolResult', content:[partes], timestamp?, uuid?, serverId?}
      {role:'toolResult', ..., toolCallId?, isError?}
    Partes:
      {type:'text', text}
@@ -263,11 +263,13 @@ function timestampOf(entry, source) {
   return 0;
 }
 
-function messageOf(role, parts, timestamp, model = null, uuid = '') {
+function messageOf(role, parts, timestamp, model = null, uuid = '', serverId = '') {
   const message = {role, content: parts.slice(0, MAX_CONTENT_PARTS)};
   if (timestamp) message.timestamp = timestamp;
-  /* #551: o uuid da pergunta é a chave que prende a marca do turno recusado. */
+  /* #551: o uuid local é a alternativa; o `serverId` (`msg_…`) sobrevive ao
+     histórico do servidor e é a chave principal da marca. */
   if (uuid) message.uuid = uuid;
+  if (serverId) message.serverId = serverId;
   if (model) {
     message.model = model.model;
     message.modelName = model.modelName;
@@ -294,6 +296,7 @@ function normalizeOne(entry) {
   if (!role) return [];
   const timestamp = timestampOf(entry, source);
   const uuid = clip(str(source.uuid || entry.uuid), MAX_TOOL_CHARS);
+  const serverId = clip(str(source.serverId || entry.serverId), MAX_TOOL_CHARS);
   const model = role === 'assistant' ? modelFields(source.model !== undefined ? source.model : entry.model) : null;
   const messageDetails = detailsOf(source.details !== undefined ? source.details : entry.details);
   const entryDetails = messageDetails !== undefined ? messageDetails : detailsOf(entry.tool_use_result);
@@ -328,7 +331,7 @@ function normalizeOne(entry) {
   const singleResult = blockCount === 1;
   const flush = () => {
     if (!pending.length) return;
-    out.push(messageOf(role, pending, timestamp, model, uuid));
+    out.push(messageOf(role, pending, timestamp, model, uuid, serverId));
     pending = [];
   };
   for (const block of blocksOf(source.content)) {

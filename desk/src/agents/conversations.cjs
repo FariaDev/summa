@@ -44,7 +44,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const history = require('./history.cjs'); const {validateNativeTurns, patchNativeTurns} = require('./native-turns.cjs');
 const attachments = require('./conversation-attachments.cjs');
-const {sanitizeTurnMarks, upsertTurnMark} = require('./turn-marks.mts');
+const {pruneTurnMarks, sanitizeTurnMarks, upsertTurnMark} = require('./turn-marks.mts');
 const {validatePart} = require('./conversation-part-validation.mts');
 
 const SCHEMA_VERSION = 1;
@@ -342,8 +342,9 @@ function createClaudeConversation({runtime, courseId, model, effort, engine = EN
       else delete next.messages;
     }
   }
-  if (Object.hasOwn(patch, 'turnMarks')) {
-    const marks = sanitizeTurnMarks(patch.turnMarks);
+  if (Object.hasOwn(patch, 'turnMarks') || Object.hasOwn(patch, 'messages')) {
+    const source = Object.hasOwn(patch, 'turnMarks') ? patch.turnMarks : next.turnMarks;
+    const marks = Object.hasOwn(patch, 'messages') ? pruneTurnMarks(source, next.messages) : sanitizeTurnMarks(source);
     if (marks.length) next.turnMarks = marks;
     else delete next.turnMarks;
   }
