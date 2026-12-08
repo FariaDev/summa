@@ -112,10 +112,10 @@ test('a dica diz o que falta só quando falta', () => {
   assert.equal(hintKey(at('tutor')), '');
 });
 
-test('a trilha marca o feito com ✓ e o atual', () => {
+test('a trilha marca o feito com o ícone de visto e o atual', () => {
   const trail = setupTrail(at('folder'));
   assert.deepEqual(trail.map((item) => item.status), ['done', 'done', 'done', 'current', 'todo', 'todo', 'todo']);
-  assert.deepEqual(trail.map((item) => item.mark), ['✓', '✓', '✓', '4', '5', '6', '7']);
+  assert.deepEqual(trail.map((item) => item.mark), ['check', 'check', 'check', '4', '5', '6', '7']);
   assert.deepEqual(STEPS.map((id) => pt.t(`setup.step.${id}`)), ['Boas-vindas', 'Como funciona', 'Nome', 'PDFs', 'Tutor', 'Abas', 'Pronto']);
 });
 

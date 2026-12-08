@@ -51,7 +51,7 @@ Up to macOS 14, right-clicking **Summa** and choosing **Open** also works.
 
 **Windows** (blue “Windows protected your PC” screen, from SmartScreen): click **More info**, then **Run anyway**.
 
-On first launch, Summa walks you through one step at a time: language and color, how it works, course name, PDF folder (subfolders count), tutor, and done. The course is only created at the last step. Provider sign-in happens inside the app, and the account stays in OpenCode, not in Summa.
+On first launch, Summa opens full-screen, one step at a time: **Welcome** (language, System/Light/Dark theme and accent color), **How it works**, **Name**, **PDFs** (the folder, or PDFs dragged onto the screen; subfolders count), **Tutor** (optional), **Tabs** (which features appear) and **Ready**. The course is only created at **Create the course**, the last step — or tap **Study without a course** at the top to open the Explore tab without creating one. The provider account (ChatGPT, Grok or another) stays in OpenCode, not in Summa.
 
 ### Linux (AppImage)
 
@@ -92,7 +92,7 @@ On Ubuntu 22.04+, install `libfuse2` (or `libfuse2t64` on recent releases). With
 
 ## Tutor and models
 
-Summa runs the tutor on **OpenCode** and downloads its own copy on first launch if none is installed. OpenCode Zen’s free models work without a card. ChatGPT, Claude, Grok, OpenCode Go and other providers sign in with the account you already have, in **Settings → Folders and programs**. The steps for each are on the [website](https://fariadev.github.io/summa/en/#conectar).
+Summa runs the tutor on **OpenCode** and downloads its own copy on first launch if none is installed. OpenCode Zen’s free models work without a card. ChatGPT, Grok, OpenCode Go and other providers sign in with the account you already have, in **Settings → Folders and programs**. The steps for each are on the [website](https://fariadev.github.io/summa/en/#conectar).
 
 To answer, the tutor reads the pages it needs and sends that excerpt to the model you chose, as any AI chat does. Your PDFs, sessions and Notebook stay in a folder of yours.
 

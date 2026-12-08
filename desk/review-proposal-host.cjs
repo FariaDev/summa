@@ -23,11 +23,9 @@ const RENDERER_STATUSES = new Set(['approved', 'edited', 'discarded', 'busy']);
    o campo fica vazio. */
 const MAX_TURN_CHARS = 4000;
 const MAX_UNION_CHARS = 12000;
-/* Tetos do schema (`core/review.bend`): a ponte nunca deixa passar mais que
-   isso para o `normalize`. */
-const QUESTION_MAX = Number(reviewCore.maxQuestion());
-const ATTEMPT_MAX = Number(reviewCore.maxAttempt());
-const DIFFICULTY_MAX = Number(reviewCore.maxDifficulty());
+/* O corte dos três campos é do núcleo (`fitQuestion`/`fitAttempt`/
+   `fitDifficulty`, que contam code points): cortar aqui com `slice` contaria
+   unidades UTF-16 e partiria um par substituto no limite (#574). */
 
 /**
  * @param {{status: string, saved?: boolean, item?: Record<string, any> | null, reason?: string}} input
@@ -63,8 +61,8 @@ function reviewTurns(turns) {
   return kept;
 }
 
-function noteFromTurns(note, turns, max) {
-  const capped = note.slice(0, max);
+function noteFromTurns(note, turns, fit) {
+  const capped = fit(note);
   for (const turn of turns) {
     const found = reviewCore.proposalNote(capped, turn);
     if (found) return found;
@@ -79,11 +77,11 @@ function noteFromTurns(note, turns, max) {
    qualquer comparação. */
 function proposalFields(raw, turns, log) {
   if (!isPlainObject(raw)) throw new Error(message('err.bridge.badPayload', {what: 'review-proposal', received: describeReceived(raw)}));
-  const question = typeof raw.question === 'string' ? raw.question.trim().slice(0, QUESTION_MAX) : '';
+  const question = typeof raw.question === 'string' ? reviewCore.fitQuestion(raw.question) : '';
   if (!question) throw new Error(message('review.error.questionRequired'));
   const reviewed = reviewTurns(turns);
-  const attempt = noteFromTurns(typeof raw.attempt === 'string' ? raw.attempt : '', reviewed, ATTEMPT_MAX);
-  const difficulty = noteFromTurns(typeof raw.difficulty === 'string' ? raw.difficulty : '', reviewed, DIFFICULTY_MAX);
+  const attempt = noteFromTurns(typeof raw.attempt === 'string' ? raw.attempt : '', reviewed, reviewCore.fitAttempt);
+  const difficulty = noteFromTurns(typeof raw.difficulty === 'string' ? raw.difficulty : '', reviewed, reviewCore.fitDifficulty);
   if (typeof raw.attempt === 'string' && raw.attempt.trim() && !attempt) log('review', 'a tentativa do card proposto não é fala do aluno e foi descartada (#536)');
   if (typeof raw.difficulty === 'string' && raw.difficulty.trim() && !difficulty) log('review', 'a dificuldade do card proposto não é fala do aluno e foi descartada (#536)');
   return {

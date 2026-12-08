@@ -205,7 +205,8 @@ await withArtifacts('livros-tutor',async ctx=>{
  await tutor.getByRole('button',{name:'Enviar'}).click();
  const avisoErro=tutor.locator('.livros-tutor-erro');
  await expect(avisoErro).toBeVisible({timeout:20000});
- await expect(avisoErro).toContainText('Erro de teste do provedor.');
+ await expect(avisoErro).toContainText('O OpenCode não respondeu neste turno.');
+ await expect(avisoErro).not.toContainText('Erro de teste do provedor.');
  await shot(page,'07-erro-do-turno');
  await campo.fill('Pergunta depois do erro.');
  await tutor.getByRole('button',{name:'Enviar'}).click();

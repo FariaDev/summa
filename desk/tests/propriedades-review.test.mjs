@@ -24,8 +24,8 @@ const PATH_MAX = 1024;
 const TURN_MAX = 4000;
 const UNION_MAX = 12000;
 
-/* Alfabeto só com caracteres BMP (sem par substituto): os tetos comparam code
-   points, e o caso do par partido tem TODO próprio (#574). */
+/* Alfabeto só com caracteres BMP (sem par substituto); o caso do par
+   substituto no limite tem propriedade própria abaixo (#574). */
 const ALFABETO = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ 0123456789.,!?-';
 const texto = (minLength, maxLength) => fc.string({
   unit: fc.constantFrom(...ALFABETO.split('')),
@@ -79,9 +79,9 @@ test('pergunta: chega como o modelo mandou, só aparada e cortada no teto (code 
   }, {numRuns: 80});
 });
 
-test('pergunta: o teto conta caracteres, não unidades UTF-16', {todo: 'Falha conhecida #574: corte parte par substituto (emoji)'}, async () => {
-  /* #574: `slice(0, 400)` conta unidades UTF-16 e parte o emoji no limite. O
-     caso entra sempre para o CI mostrar o contraexemplo até a issue fechar. */
+test('pergunta: o teto conta caracteres, não unidades UTF-16', async () => {
+  /* #574: o teto conta code points; um corte em unidades UTF-16 partiria o
+     emoji no limite e deixaria uma metade alta solta na pergunta. */
   const caso = fc.tuple(
     fc.constant('a'.repeat(399)),
     fc.constantFrom('😀', '𝅘𝅥𝅮'),
@@ -93,17 +93,25 @@ test('pergunta: o teto conta caracteres, não unidades UTF-16', {todo: 'Falha co
   }, {numRuns: 30});
 });
 
-test('tentativa/dificuldade: o teto também conta caracteres, não unidades UTF-16', {todo: 'Falha conhecida #574: noteFromTurns parte par substituto'}, async () => {
-  /* #574 vale para os três campos: a nota é cortada em `noteFromTurns` antes de
-     chegar ao diálogo, e um par substituto no limite vira metade. A fala é a
-     própria nota capada, então a nota é mantida (não é o caminho "na dúvida"). */
+test('regressão #574: emoji exatamente no limite do teto não é partido', async () => {
+  const payload = await propor(`${'a'.repeat(399)}😀b`);
+  assert.equal(payload.question, `${'a'.repeat(399)}😀`);
+  assert.equal([...payload.question].length, QUESTION_MAX);
+  assert.equal(payload.question.isWellFormed(), true);
+});
+
+test('tentativa/dificuldade: o teto também conta caracteres, não unidades UTF-16', async () => {
+  /* #574 vale para os três campos: a nota chega ao diálogo cortada pelo teto do
+     núcleo, e um par substituto no limite tem de ficar inteiro. A fala é a
+     própria nota capada por code points, então a nota é mantida (não é o
+     caminho "na dúvida"). */
   const caso = fc.tuple(
     fc.constant(`primeira ${'a'.repeat(390)}😀`),
     fc.constant(`primeira ${'a'.repeat(230)}😀`),
   );
   await propriedadeAsync('corte não parte caractere na nota', caso, async ([attempt, difficulty]) => {
-    const cappedAttempt = attempt.slice(0, ATTEMPT_MAX);
-    const cappedDifficulty = difficulty.slice(0, DIFFICULTY_MAX);
+    const cappedAttempt = corta(attempt, ATTEMPT_MAX);
+    const cappedDifficulty = corta(difficulty, DIFFICULTY_MAX);
     const payload = await propor('Pergunta?', {attempt, difficulty, turns: [cappedAttempt, cappedDifficulty]});
     return payload.attempt === cappedAttempt && payload.attempt.isWellFormed()
       && [...payload.attempt].length <= ATTEMPT_MAX

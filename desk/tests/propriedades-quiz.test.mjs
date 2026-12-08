@@ -15,10 +15,6 @@ const {QuizDoModeloError} = await import('../src/livros/quiz-resposta.mts');
 const MAX_QUESTION = 400;
 const MAX_OPTION = 400;
 const LETRAS = 'ABCDEFGHIJ'.split('');
-/* Mesmo formato de `marcadorDeRotulo` (#540): é o que pode esconder a chave do
-   mapa e disparar a #572. */
-const MARCADOR = /^(?:option|opção|opcao|alternativa)?\s*([A-Za-z]|\d{1,2}[).])\s*[).:\-–—]?$/i;
-
 const visivel = fc.string({unit: 'grapheme', minLength: 1, maxLength: 25})
   .filter((value) => value.trim() === value);
 const visiveis = fc.array(visivel, {minLength: 2, maxLength: 5})
@@ -61,9 +57,8 @@ test('a mesma regra vale para choices e alternatives em mapa', async () => {
     return {question: 'Pergunta?', alternatives: Object.fromEntries(textos.map((texto, i) => [LETRAS[i], texto])), correct: LETRAS[index % textos.length]};
   });
   await propriedade('choices e alternatives mostram o texto', caso, (raw) => {
-    /* A colisão do #572 (texto de alternativa que é um marcador) tem teste
-       próprio em TODO; aqui a propriedade ampla roda sem ela. */
-    fc.pre(!raw.alternatives || !Object.values(raw.alternatives).some((texto) => MARCADOR.test(texto)));
+    /* Texto de alternativa que é outra letra incluído (#572): a chave do mapa
+       é o marcador e vence o texto. */
     const card = parseQuiz(raw);
     const textos = raw.choices ? raw.choices.map((option) => option.text) : Object.values(raw.alternatives);
     return card.options.every((option, index) => option.label === textos[index])
@@ -71,7 +66,7 @@ test('a mesma regra vale para choices e alternatives em mapa', async () => {
   }, {numRuns: 60});
 });
 
-test('#572: alternativa em mapa cujo texto é outra letra', {todo: 'Falha conhecida #572: o texto "A" esconde o marcador B'}, () => {
+test('#572: alternativa em mapa cujo texto é outra letra', () => {
   const card = parseQuiz({question: 'Pergunta?', alternatives: {A: '!', B: 'A'}, correct: 'B'});
   assert.equal(card.options[1].label, 'A');
   assert.equal(card.correctValues[0], 'A');

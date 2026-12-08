@@ -196,6 +196,19 @@ test('serviço parado não reescreve a marca da recusa (#551)', async () => {
   assert.deepEqual(marks, [], 'ponte parada não toca no descritor');
 });
 
+test('falha de conta grava marca do turno e chega à tela como turn_mark (#577)', async () => {
+  const adapter = new EventEmitter();
+  adapter.stop = () => {};
+  const marks = [];
+  const service = new NativeService({adapter, engine: 'opencode', persistTurnMark: (mark) => marks.push(mark)});
+  const events = [];
+  service.on('event', (event) => events.push(event));
+  adapter.emit('event', {type: 'provider_auth', turnKey: 'msg_u1', message: '\uE000opencode.event.providerAuth', at: 5});
+  assert.deepEqual(marks, [{turnKey: 'msg_u1', text: '\uE000opencode.event.providerAuth', state: 'pick', at: 5}], 'a marca persiste com a chave da pergunta');
+  assert.equal(events.find((event) => event.type === 'turn_mark')?.turnKey, 'msg_u1', 'a tela recebe a marca, não um erro cru');
+  assert.equal(events.some((event) => event.type === 'desk_error'), false);
+});
+
 test('motor desconhecido continua sem steer, comandos e medidor; o Claude agora pergunta ao adaptador (#58)', async () => {
   /* Adaptador nomeado mínimo: com os caps fechados, o serviço nem pergunta. */
   const {EventEmitter} = await import('node:events');

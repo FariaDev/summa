@@ -114,7 +114,7 @@ class NativeService extends EventEmitter{
    if(e.type==='turn_end'){this._partials.clear();if(this._markedPages)this._flushPendingMarkedImages();this.flush();}
    /* #551: a recusa grava a marca na hora, independente do padrão; o aviso
       atrasado só troca o texto e o estado. Serviço parado não escreve. */
-   if(e.type==='model_refusal')saveTurnMark({event:e,state:'pending',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});
+   if(e.type==='model_refusal'||e.type==='provider_auth')saveTurnMark({event:e,state:e.type==='model_refusal'?'pending':'pick',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});
    if(e.type==='warning'&&e.code==='OPENCODE_MODEL_UNAVAILABLE'&&e.turnId)saveTurnMark({event:e,state:e.model?'fallback':'pick',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});
    onEvent?.(e);const event=rendererEvent(e);if(event)this.emit('event',event);
   });

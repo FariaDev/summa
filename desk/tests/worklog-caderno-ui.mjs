@@ -117,6 +117,29 @@ await withArtifacts('worklog-caderno', async (ctx) => {
  assert.equal(livePt.label, 'aula-nova.xopp, página 1', 'o passo ao vivo mostra só o alvo');
  assert.ok(!livePt.label.includes('Lendo'), `sem repetir o verbo no passo: ${livePt.label}`);
 
+ /* #577 (revisão): o passo de erro já tem o alerta como ícone do tipo; o
+    `.step-status` não ganha um segundo alerta para o mesmo passo. */
+ const errorStepIcons = await page.evaluate(async () => {
+  const {createWorkLogView} = await import('./src/worklog/worklog-view.mjs');
+  const view = createWorkLogView();
+  document.body.append(view.el);
+  const now = Date.now();
+  view.render({startedAt: now - 1000, endedAt: now, reason: 'error', text: '', steps: [
+   {id: 'erro-1', kind: 'error', status: 'error', startedAt: now - 900, endedAt: now, text: '', error: 'Erro do tutor: teste', results: [], resultText: ''},
+  ]});
+  const step = view.el.querySelector('.work-step');
+  const icons = {
+   kind: step?.dataset.kind ?? '',
+   stepIcon: step?.querySelector('.step-icon')?.dataset.slotIcon ?? '',
+   statusIcon: step?.querySelector('.step-status')?.dataset.slotIcon ?? '',
+  };
+  view.destroy();
+  return icons;
+ });
+ assert.equal(errorStepIcons.kind, 'error');
+ assert.equal(errorStepIcons.stepIcon, 'alert', 'o ícone do tipo do passo de erro é o alerta');
+ assert.equal(errorStepIcons.statusIcon, '', 'o passo de erro não ganha um segundo alerta no .step-status (#577)');
+
  /* F9: com a interface em inglês, o resumo e o bloco técnico seguem o idioma. */
  await page.evaluate(async () => {
   const {setUiLanguage} = await import('./src/ui-text.mjs');

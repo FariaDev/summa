@@ -103,6 +103,11 @@ test('permission revocation and errors translate without losing request identity
  const event=rendererEvent({type:'permission_request',...question});
  assert.equal(event.method,'question');assert.deepEqual(event.questions,question.questions);
 });
+test('provider_auth chega ao renderer como turn_mark (#577)',()=>{
+ const mark={type:'provider_auth',conversationId:'own',runId:'run',turnKey:'msg_u1',message:'reconecte',at:7};
+ assert.deepEqual(rendererEvent(mark),{conversationId:'own',runId:'run',type:'turn_mark',turnKey:'msg_u1',message:'reconecte',at:7});
+});
+
 test('simultaneous IPC sends cannot replace the first message before its receipt',async()=>{
  const adapter=new Fake();let release;
  adapter.send=async input=>{adapter.last=input;await new Promise(r=>release=r);adapter.emit('event',{type:'delivery',id:input.id,status:'accepted'});adapter.emit('event',{type:'message_end',message:{role:'assistant',content:[{type:'text',text:'answer'}]}});return {id:input.id,accepted:true};};
