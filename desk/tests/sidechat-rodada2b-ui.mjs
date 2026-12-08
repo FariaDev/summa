@@ -135,14 +135,16 @@ await block('lateral-rodada2b-copiar',async ctx=>{
  await sendSidechat(page,'copie esta resposta');
  await waitAssistant(page,{min:10});
  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__r2bCopied=text;}}});});
- const copy=page.locator('#sidechat-messages .sidechat-msg.assistant .sidechat-copy').last();
+ const copy=page.locator('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy').last();
  const before=await copy.evaluate(el=>({label:el.getAttribute('aria-label')||''}));
+ /* #560: as ações do lateral seguem o principal e aparecem no hover do cartão. */
+ await page.locator('#sidechat-messages .sidechat-msg.assistant').last().hover();
  await copy.click();
- await page.waitForFunction(()=>document.querySelector('#sidechat-messages .sidechat-msg.assistant .sidechat-copy')?.classList.contains('ok'),undefined,{timeout:5000});
+ await page.waitForFunction(()=>document.querySelector('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy')?.classList.contains('ok'),undefined,{timeout:5000});
  // espera fixa: 200 ms é o prazo para um toast global indevido aparecer; a asserção é de ausência
  await page.waitForTimeout(200);
  const during=await page.evaluate(()=>{
-  const button=document.querySelector('#sidechat-messages .sidechat-msg.assistant .sidechat-copy');
+  const button=document.querySelector('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy');
   const toast=document.querySelector('#toast');
   return {
    label:button?.getAttribute('aria-label')||'',
@@ -159,7 +161,7 @@ await block('lateral-rodada2b-copiar',async ctx=>{
  assert.match(during.text,/copiado/i,`o rótulo visível confirma a cópia (veio "${during.text}")`);
  assert.equal(/copiad/i.test(during.toastText),false,`o chat lateral não abre o toast de cópia (texto: "${during.toastText}")`);
  assert.equal(during.toastVisible,false,'nenhum toast global fica visível ao copiar');
- await page.waitForFunction(()=>!document.querySelector('#sidechat-messages .sidechat-msg.assistant .sidechat-copy')?.classList.contains('ok'),undefined,{timeout:5000});
+ await page.waitForFunction(()=>!document.querySelector('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy')?.classList.contains('ok'),undefined,{timeout:5000});
  const after=await copy.evaluate(el=>({label:el.getAttribute('aria-label')||'',icon:el.querySelectorAll('svg.icon').length}));
  assert.equal(after.label,before.label,`o aria-label volta ao original (${before.label} × ${after.label})`);
  assert.ok(after.icon>=1,'o ícone de copiar volta');

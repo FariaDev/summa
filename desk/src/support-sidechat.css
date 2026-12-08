@@ -21,7 +21,7 @@
    mensagem compartilhada (`.composer-box`). O menu de Mais opções é o
    `.chat-pop` do tutor, ancorado no cabeçalho. */
 #sidechat{
- --hover:var(--selected);--active:var(--active-strong);--user:var(--surface);--code:var(--surface);
+ --hover:var(--selected);--active:var(--active-strong);--code:var(--surface);
  position:relative;flex:1;min-width:0;display:flex;flex-direction:column;
  background:var(--side);overflow:hidden;
 }
@@ -55,31 +55,8 @@
 #sidechat-messages{flex:1;min-height:0;overflow:auto;padding:var(--pad);display:flex;flex-direction:column}
 #sidechat-messages .message{margin-bottom:var(--space-4)}
 #sidechat-messages .message{font-size:var(--reading-size)}
-#sidechat-messages .message .body{max-width:100%}
-#sidechat-messages .sidechat-msg.user .body{background:var(--user);border-radius:var(--r-sm);padding:var(--space-2) var(--space-3);align-self:flex-end;max-width:85%}
-/* Ações de mensagem (rodada 1, achado 4): saíam a 3,92:1 no claro porque a
-   linha inteira levava opacity:.55. O repouso usa --muted em opacidade cheia
-   (6,69:1 no claro) e o realce fica na cor, não na transparência. */
-.sidechat-msg-actions{display:flex;gap:var(--space-2);margin-top:var(--space-2);color:var(--muted);transition:color var(--t-fast) var(--ease-out)}
-.sidechat-msg:hover .sidechat-msg-actions,.sidechat-msg:focus-within .sidechat-msg-actions{color:var(--fg)}
-.sidechat-msg-actions button{display:inline-flex;align-items:center;gap:var(--space-1);font-family:var(--font-sans);font-size:var(--fs-sm);padding:3px 7px;white-space:nowrap}
-.sidechat-msg-actions .icon{width:12px;height:12px}
-/* "Copiado" não desloca o "Levar" (chat solto, rodada 5, achado 2): o rótulo
-   de sucesso fica reservado, invisível, na mesma célula do "Copiar", e o botão
-   já nasce com a largura do estado que o `flashMark` troca em seguida. */
-.sidechat-copy-label{display:inline-grid}
-.sidechat-copy-label>*{grid-area:1/1}
-.sidechat-copy-label::after{content:attr(data-copied);grid-area:1/1;visibility:hidden}
-/* Ações de mensagem na coluna estreita (rodada 3, achado 5): com a barra de
-   rolagem a largura do texto cai e "Levar à sessão principal" quebrava em duas
-   linhas. Abaixo de 300px a ação troca pelo rótulo curto (o `data-short`), com
-   o title completo e o nowrap acima; o texto do botão e o nome acessível
-   seguem completos no DOM. */
-#sidechat-messages{container-type:inline-size;container-name:sidechat-messages}
-@container sidechat-messages (max-width:300px){
- .sidechat-msg-actions .sidechat-to-main .label-full{display:none}
- .sidechat-msg-actions .sidechat-to-main::after{content:attr(data-short)}
-}
+/* A bolha do aluno, as ações em ícone e o corpo saem do componente do chat
+   principal (tutor-chat.css): nada de cópia local (#560). */
 /* Falha do motor (achado 1): uma notícia por turno, com ícone de alerta e a
    cor de erro; as ações de resposta ("Levar à sessão principal") não entram. */
 .sidechat-error-row{display:flex;align-items:flex-start;gap:var(--space-2)}

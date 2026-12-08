@@ -197,17 +197,19 @@ await block('lateral-rodada2-pin-copia',async ctx=>{
  await waitAssistant(page,{min:10});
 
  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__r2Copied=text;}}});});
- const copy=page.locator('#sidechat-messages .sidechat-msg.assistant .sidechat-copy').last();
+ const copy=page.locator('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy').last();
  const before=await copy.evaluate(el=>({label:el.getAttribute('aria-label')||'',icons:el.querySelectorAll('svg.icon').length}));
  assert.ok(before.icons>=1,`o Copiar tem ícone antes do clique (${before.icons})`);
+ /* #560: as ações do lateral seguem o principal e aparecem no hover do cartão. */
+ await page.locator('#sidechat-messages .sidechat-msg.assistant').last().hover();
  await copy.click();
- await page.waitForFunction(()=>document.querySelector('#sidechat-messages .sidechat-msg.assistant .sidechat-copy')?.classList.contains('ok'),undefined,{timeout:5000});
+ await page.waitForFunction(()=>document.querySelector('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy')?.classList.contains('ok'),undefined,{timeout:5000});
  const during=await copy.evaluate(el=>({label:el.getAttribute('aria-label')||'',text:(el.textContent||'').trim(),check:el.querySelectorAll('svg.motion-copied').length}));
  assert.equal(during.check,1,'a confirmação troca o ícone pelo check');
  assert.match(during.label,/copiado/i,`o aria-label confirma a cópia (veio "${during.label}")`);
  assert.match(during.text,/copiado/i,`o rótulo visível confirma a cópia (veio "${during.text}")`);
  assert.ok(await page.evaluate(()=>String(window.__r2Copied||'').length>0),'o Copiar escreveu no clipboard');
- await page.waitForFunction(()=>!document.querySelector('#sidechat-messages .sidechat-msg.assistant .sidechat-copy')?.classList.contains('ok'),undefined,{timeout:5000});
+ await page.waitForFunction(()=>!document.querySelector('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy')?.classList.contains('ok'),undefined,{timeout:5000});
  const after=await copy.evaluate(el=>({label:el.getAttribute('aria-label')||'',icon:el.querySelectorAll('svg.icon').length}));
  assert.equal(after.label,before.label,`o aria-label volta ao original (${before.label} × ${after.label})`);
  assert.ok(after.icon>=1,'o ícone de copiar volta');

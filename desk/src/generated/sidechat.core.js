@@ -102,7 +102,7 @@ function $scopeSeparator() {
 }
 function $scopeLine(_refs_0) {
   if (_refs_0.$ === "Nil") {
-    return $msg_msg("scope.none");
+    return "";
   } else {
     const _h_0 = _refs_0["head"];
     const _t_0 = _refs_0["tail"];

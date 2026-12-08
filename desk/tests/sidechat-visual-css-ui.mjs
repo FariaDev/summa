@@ -194,12 +194,14 @@ await block('chat-solto-visual-composer',async ctx=>{
  await page.locator('#sidechat-prompt').press('Enter');
  await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.assistant .sidechat-body')].some(el=>el.textContent.includes('Pitágoras')),undefined,{timeout:40000});
 
- await check('ações no claro (Mesa)',()=>assertContrast(page,'.sidechat-msg-actions button',4.5,'ações de mensagem no claro'));
+ /* #560: as ações do lateral são as do principal, à vista no hover. */
+ await page.locator('#sidechat-messages .message.assistant').last().hover();
+ await check('ações no claro (Mesa)',()=>assertContrast(page,'#sidechat-messages .message-actions button',4.5,'ações de mensagem no claro'));
  /* r2 (2026-11-11): o cabeçalho segue o cadernos.html — título de 14px e o
     motor num selo mono sobre a camada; as ações na fonte da interface. */
  await check('cabeçalho e ações do r2',async()=>{
   const facts=await page.evaluate(()=>{
-   const button=document.querySelector('.sidechat-msg-actions button');
+   const button=document.querySelector('#sidechat-messages .message-actions button');
    const title=document.querySelector('#sidechat-title');
    const engine=document.querySelector('#sidechat-engine');
    const probe=document.createElement('i');probe.style.cssText='position:fixed;font-family:var(--font-sans)';document.body.append(probe);
@@ -220,7 +222,8 @@ await block('chat-solto-visual-composer',async ctx=>{
   assert.equal(facts.engineBg,facts.code,'o selo do motor fica na camada');
  });
  await setTheme(page,'dark');
- await check('ações no escuro (Mesa)',()=>assertContrast(page,'.sidechat-msg-actions button',4.5,'ações de mensagem no escuro'));
+ await page.locator('#sidechat-messages .message.assistant').last().hover();
+ await check('ações no escuro (Mesa)',()=>assertContrast(page,'#sidechat-messages .message-actions button',4.5,'ações de mensagem no escuro'));
  await setTheme(page,'light');
 
  const child=await detachSidechat(page,app);
@@ -260,7 +263,8 @@ await block('chat-solto-visual-composer',async ctx=>{
   assert.ok(facts.body<=facts.content*0.85+1,`bolha do usuário com ${facts.body.toFixed(1)}px de ${facts.content.toFixed(1)}px (${(facts.body/facts.content*100).toFixed(1)}%); teto de 85% = ${(facts.content*0.85).toFixed(1)}px`);
   assert.ok(facts.bodyRight<=facts.cardRight+0.5,`bolha alinhada à direita (${facts.bodyRight.toFixed(1)} > ${facts.cardRight.toFixed(1)})`);
  });
- await check('ações no claro (janela solta)',()=>assertContrast(child,'.sidechat-msg-actions button',4.5,'ações de mensagem na janela solta, claro'));
+ await child.locator('#sidechat-messages .message.assistant').last().hover();
+ await check('ações no claro (janela solta)',()=>assertContrast(child,'#sidechat-messages .message-actions button',4.5,'ações de mensagem na janela solta, claro'));
 
  await applyTheme(page,child,'dark');
  await check(`composer ${narrowLabel} escuro`,()=>assertComposerThreeLines(child,`janela solta ${narrowLabel} escuro`));
@@ -268,7 +272,8 @@ await block('chat-solto-visual-composer',async ctx=>{
   await child.locator('#sidechat-prompt').focus();
   assertFocusLikeDocked(await focusFacts(child));
  });
- await check('ações no escuro (janela solta)',()=>assertContrast(child,'.sidechat-msg-actions button',4.5,'ações de mensagem na janela solta, escuro'));
+ await child.locator('#sidechat-messages .message.assistant').last().hover();
+ await check('ações no escuro (janela solta)',()=>assertContrast(child,'#sidechat-messages .message-actions button',4.5,'ações de mensagem na janela solta, escuro'));
 
  await applyTheme(page,child,'light');
  for(const [width,height] of [[380,Math.min(800,maxHeight)],[420,Math.min(650,maxHeight)]]){

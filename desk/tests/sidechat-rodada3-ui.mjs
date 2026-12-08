@@ -6,8 +6,9 @@
    - 3: a legenda "Só aqui" só some abaixo de ~200px; em 380, 420 e
      900×650 a prioridade é o rótulo do "Atualizar contexto";
    - 4: o campo do chat preso mede as mesmas 3 linhas da janela solta;
-   - 5: as ações de mensagem ficam numa linha (≤28px) em 900×650, com o
-     rótulo curto "Ao tutor" / "To tutor";
+   - 5: as ações de mensagem são as do principal: só ícones, com nome
+     acessível e a dica no title, em 900×650; (a antiga troca de rótulo
+     completo/curto saiu com a #560, que reusou o componente do tutor);
    - 6: a falha do motor veste a voz "Aviso" e "Tentar de novo" devolve a
      última pergunta ao campo, com o Enviar ligado e sem reenviar sozinho;
    - 7: o vazio serve às duas formas ("Pergunte sem mexer…").
@@ -171,61 +172,48 @@ await block('rodada3-escopo-composer',async ctx=>{
  }
 });
 
-/* ---------- 5. ações de mensagem em 900×650, pt e en ---------- */
+/* ---------- 5. ações de mensagem: o mesmo grupo de ícones do principal ---------- */
 
 const actionFacts=(page)=>page.evaluate(()=>{
- const row=document.querySelector('#sidechat-messages .sidechat-msg.assistant .sidechat-msg-actions');
+ const row=document.querySelector('#sidechat-messages .message.assistant .message-actions');
  const buttons=[...row.querySelectorAll('button')];
  const toMain=row.querySelector('.sidechat-to-main');
- const span=(selector)=>toMain?.querySelector(selector);
  return {
   rowHeight:row.getBoundingClientRect().height,
   buttons:buttons.map(button=>({
-   text:(button.innerText||'').trim(),height:button.getBoundingClientRect().height,
-   whiteSpace:getComputedStyle(button).whiteSpace,
+   text:(button.textContent||'').trim(),name:(button.getAttribute('aria-label')||'').trim(),
+   height:button.getBoundingClientRect().height,icon:!!button.querySelector('svg'),
   })),
-  full:{display:span('.label-full')?getComputedStyle(span('.label-full')).display:'',text:(span('.label-full')?.textContent||'').trim()},
-  after:toMain?getComputedStyle(toMain,'::after').content:'',
   title:toMain?.getAttribute('title')||'',
   name:toMain?.getAttribute('aria-label')||'',
  };
 });
 
- await block('rodada3-acoes',async ctx=>{
- /* O cartão do quiz deixa a conversa mais alta que a coluna em 900×650: a
-    barra de rolagem tira ~15px da largura e é aí que as ações quebravam. */
- const {runtime,app,page}=await bootCourse('rodada3-acoes',{env:{FAKE_OPENCODE_MCP_CALL:QUIZ,FAKE_OPENCODE_REPLY:'A ideia central é dividir numerador e denominador por x antes de substituir.'}});
+await block('rodada3-acoes',async ctx=>{
+ const {runtime,app,page}=await bootCourse('rodada3-acoes',{env:{FAKE_OPENCODE_REPLY:'A ideia central é dividir numerador e denominador por x antes de substituir.'}});
  ctx.runtime=runtime;ctx.app=app;
  await openSidechat(page);
- await sendSidechat(page,'quiz de teste no lateral');
- await waitCard(page);
+ await sendSidechat(page,'pergunta no lateral');
  await waitAssistant(page);
-
- await fitWindow(app,page,1280,768);
- await layoutStable(page,'#sidechat');
- const wide=await actionFacts(page);
- assert.notEqual(wide.full.display,'none',`1280: o rótulo completo fica visível (${wide.full.display})`);
- assert.equal(wide.after,'none',`1280: o rótulo curto fica fora da vista (${wide.after})`);
- assert.ok(wide.buttons.some(button=>button.text==='Levar ao tutor'),`1280: rótulo completo na ação (tem: ${wide.buttons.map(button=>button.text).join(' | ')})`);
-
  await fitWindow(app,page,900,650);
  await layoutStable(page,'#sidechat');
+
  const pt=await actionFacts(page);
  assert.ok(pt.rowHeight<=28,`900×650 pt: linha de ações com ${pt.rowHeight.toFixed(1)}px; esperado ≤28px`);
+ assert.equal(pt.buttons.length,2,`a resposta tem Copiar e Levar ao tutor (${pt.buttons.length})`);
  for(const button of pt.buttons){
-  assert.ok(button.height<=28,`900×650 pt: botão "${button.text}" com ${button.height.toFixed(1)}px; esperado ≤28px`);
-  assert.equal(button.whiteSpace,'nowrap',`900×650 pt: botão "${button.text}" não quebra em duas linhas`);
+  assert.equal(button.text,'',`a ação é só ícone, sem texto (veio "${button.text}")`);
+  assert.ok(button.icon,`a ação "${button.name}" tem ícone desenhado`);
+  assert.ok(button.name.length>0,'toda ação só de ícone tem nome acessível');
+  assert.ok(button.height<=28,`botão "${button.name}" com ${button.height.toFixed(1)}px; esperado ≤28px`);
  }
- assert.equal(pt.full.display,'none','900×650 pt: o rótulo completo sai da vista');
- assert.ok(pt.after.includes('Ao tutor'),`900×650 pt: o rótulo curto entra (veio ${pt.after})`);
  assert.equal(pt.title,'Põe esta resposta no rascunho do tutor, como citação, sem enviar','900×650 pt: o title guarda a dica completa');
  assert.equal(pt.name,'Levar ao tutor','900×650 pt: o nome acessível segue completo');
 
  await setLanguage(page,'en');
  const en=await actionFacts(page);
- assert.ok(en.rowHeight<=28,`900×650 en: linha de ações com ${en.rowHeight.toFixed(1)}px; esperado ≤28px`);
- for(const button of en.buttons)assert.ok(button.height<=28,`900×650 en: botão "${button.text}" com ${button.height.toFixed(1)}px; esperado ≤28px`);
- assert.ok(en.after.includes('To tutor'),`900×650 en: rótulo curto na ação (veio ${en.after})`);
+ for(const button of en.buttons)assert.ok(button.name.length>0,`900×650 en: a ação só de ícone mantém nome acessível (veio "${button.name}")`);
+ assert.equal(en.name,'Bring to the tutor','900×650 en: o nome acessível acompanha o idioma');
 });
 
 /* ---------- 6. voz de aviso e "Tentar de novo" no erro ---------- */
@@ -242,10 +230,11 @@ await block('rodada3-erro',async ctx=>{
  },undefined,{timeout:30000});
  const before=await page.evaluate(()=>{
   const error=document.querySelector('#sidechat-messages .sidechat-error');
+  const retry=error?.querySelector('.sidechat-retry');
   return {
-   voice:(error?.querySelector('.sidechat-role')?.textContent||'').trim(),
-   retry:(error?.querySelector('.sidechat-retry')?.textContent||'').trim(),
-   copyLabel:error?.querySelector('.sidechat-copy')?.getAttribute('aria-label')||'',
+   voice:(error?.querySelector('.role')?.textContent||'').trim(),
+   retry:(retry?.getAttribute('aria-label')||'').trim(),
+   copyLabel:error?.querySelector('.message-actions .msg-copy')?.getAttribute('aria-label')||'',
    users:document.querySelectorAll('#sidechat-messages .sidechat-msg.user').length,
    errors:document.querySelectorAll('#sidechat-messages .sidechat-error').length,
    prompt:document.querySelector('#sidechat-prompt')?.value||'',

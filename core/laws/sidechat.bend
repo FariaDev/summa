@@ -110,7 +110,7 @@ law sidechat_escopo_dois_materiais:
     == "Limites.pdf p. 3, Formulário.pdf p. 1" : String}
 
 law sidechat_escopo_sem_material:
-  {S.scopeLine([]) == M.msg("scope.none") : String}
+  {S.scopeLine([]) == "" : String}
 
 law sidechat_escopo_acao_unica:
   {S.scopeRefresh() == M.msg("scope.refresh") : String}

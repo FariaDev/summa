@@ -166,16 +166,18 @@ await block('rodada5-copiado',async ctx=>{
  await sendSidechat(page,'copie esta resposta');
  await waitAssistant(page,{min:10});
  await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__r5Copied=text;}}});});
- const copy=page.locator('#sidechat-messages .sidechat-msg.assistant .sidechat-copy').last();
+ const copy=page.locator('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy').last();
  const toMain=page.locator('#sidechat-messages .sidechat-msg.assistant .sidechat-to-main').last();
  const boxOf=locator=>locator.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width};});
  const before=await boxOf(toMain);
  const copyBefore=await boxOf(copy);
+ /* #560: as ações são as do principal e aparecem no hover do cartão. */
+ await page.locator('#sidechat-messages .sidechat-msg.assistant').last().hover();
  await copy.click();
- await page.waitForFunction(()=>document.querySelector('#sidechat-messages .sidechat-msg.assistant .sidechat-copy')?.classList.contains('ok'),undefined,{timeout:5000});
+ await page.waitForFunction(()=>document.querySelector('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy')?.classList.contains('ok'),undefined,{timeout:5000});
  const during=await boxOf(toMain);
  const copyDuring=await boxOf(copy);
- assert.ok(near(copyBefore.width,copyDuring.width,0.5),`o botão Copiar mantém ${copyBefore.width.toFixed(1)}px no repouso e ${copyDuring.width.toFixed(1)}px no "Copiado"`);
+ assert.ok(copyDuring.width>copyBefore.width,`o Copiar cresce para caber o "Copiado" (${copyBefore.width.toFixed(1)}px → ${copyDuring.width.toFixed(1)}px)`);
  assert.ok(near(before.left,during.left,0.5),`o "Levar" não desloca à esquerda: ${before.left.toFixed(1)}px → ${during.left.toFixed(1)}px (${(during.left-before.left).toFixed(1)}px)`);
  assert.ok(near(before.right,during.right,0.5),`o "Levar" não desloca à direita: ${before.right.toFixed(1)}px → ${during.right.toFixed(1)}px (${(during.right-before.right).toFixed(1)}px)`);
 });

@@ -7,7 +7,7 @@ import {message as uiMessage} from '../i18n.mjs';
 import {deskErrorIsFatal} from '../claude-questions.mjs';
 import {freeLimitKey} from '../study/free-limit-notice.mjs';
 import {createSidechatFreeLimit} from './sidechat-free-limit.mjs';
-import {h,sidechatMessageCard,paintSidechatBody,copySidechatMessage,sendSidechatMessageToMain} from './sidechat-message-view.mjs';
+import {h,sidechatMessageCard,sidechatLiveCard,paintSidechatBody,copySidechatMessage,sendSidechatMessageToMain} from './sidechat-message-view.mjs';
 import {createSidechatRequests} from './sidechat-requests.mjs';
 import {createSidechatContext} from './sidechat-context.mjs';
 import {sideCardApi, renderSideCards, handleSideCardEvent} from './sidechat-cards.mjs';
@@ -243,7 +243,7 @@ function onMessagesClick(event){
  if(requestAction){answerRequest(requestAction.closest('.sidechat-request'),requestAction.dataset.answer==='cancel'?{cancelled:true}:{confirmed:true});return;}
  const submit=target?.closest?.('.sidechat-request-submit');
  if(submit){submitFreeAnswer(submit.closest('.sidechat-request'));return;}
- const copy=target?.closest?.('.sidechat-copy');
+ const copy=target?.closest?.('.sidechat-msg .msg-copy');
  if(copy){copySidechatMessage(copy);return;}
  const retry=target?.closest?.('.sidechat-retry');
  if(retry){retrySidechat();return;}
@@ -640,8 +640,7 @@ function finishTurn(event){
 function ensureLive(){
  if(!msgsEl)return;
  if(!liveEl||!liveEl.isConnected){
-  const body=h('div',{class:'body sidechat-body'},h('span',{class:'sidechat-thinking','aria-hidden':'true'},h('span'),h('span'),h('span')));
-  liveEl=h('article',{class:'sidechat-msg message assistant live',role:'group','aria-busy':'true'},h('div',{class:'role sidechat-role',text:engineLabel()}),body);
+  liveEl=sidechatLiveCard(engineLabel());
   msgsEl.append(liveEl);
  }
 }
