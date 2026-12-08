@@ -11,7 +11,7 @@ const pdf=path.join(original,'Lista.pdf'),before=tinyPdf('Exercicios de referenc
 const session=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'Meu estudo de teste'}]}],{courseId:'algebra',started:1700000000000});
 const configFile=path.join(profile,'config.json');fs.writeFileSync(configFile,JSON.stringify({runtimePath:runtime,vaultPath:'',customField:'preservado',courses:[{id:'algebra',name:'Álgebra',path:original,extra:'metadado'}],desk:{title:'Mesa do backup',futureFlag:true,panels:[{label:'Lista',prefer:[],futurePanel:true}]}}));
 fs.writeFileSync(path.join(runtime,'desk.json'),JSON.stringify({courseId:'algebra',session,courseStates:{algebra:{session,sessions:[{path:session,started:1700000000000}],pdfs:[{path:pdf,page:1}],draft:'Rascunho do backup'}}}));
-const entry=path.join(profile,'entry.cjs');fs.writeFileSync(entry,`require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK,'main.cjs'))});`);
+const entry=path.join(profile,'entry.cjs');fs.writeFileSync(entry,`require('electron').app.setPath('appData',__dirname);require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK,'main.cjs'))});`);
 const env=testEnv({LEARNING_DESK_OPENCODE:fakeEngineLauncher(FAKE_OPENCODE)});delete env.LEARNING_DESK_RUNTIME;delete env.LEARNING_VAULT;
 const out=screenshotDirectory('backup-e2e');
 let app;

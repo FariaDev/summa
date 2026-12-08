@@ -24,7 +24,7 @@ await withArtifacts('qol-ipc',async ctx=>{
  const record=free.createWorkspace(runtime,{sessionId:'qol-free',title:'Synthetic free workspace'});
  const imported=free.importPdf(runtime,record.id,{sourcePath:other,name:'Free existing.pdf'});
  const entry=path.join(userData,'entry.cjs');
- fs.writeFileSync(entry,`require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK,'main.cjs'))});`);
+ fs.writeFileSync(entry,`require('electron').app.setPath('appData',__dirname);require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK,'main.cjs'))});`);
  const env=testEnv({LEARNING_DESK_OPENCODE:fakeEngineLauncher(FAKE_OPENCODE)});
  for(const key of ['LEARNING_DESK_RUNTIME','LEARNING_VAULT','LEARNING_DESK_CLAUDE'])delete env[key];
  async function launch(){

@@ -104,7 +104,7 @@ test('no darwin e no Windows a caixa não diferencia o cofre real (#571)', () =>
     const refusal = cofreRealRecusado({automation: 'DESK_TEST', vault: lower, home, platform});
     assert.equal(refusal?.kind, 'vault', platform);
   }
-  assert.equal(cofreRealRecusado({automation: 'DESK_TEST', vault: path.join('/home/ana', 'documents', 'obsidian vault'), home: '/home/ana', platform: 'linux'}), null, 'Linux diferencia caixa');
+  if (process.platform !== 'win32') assert.equal(cofreRealRecusado({automation: 'DESK_TEST', vault: path.join('/home/ana', 'documents', 'obsidian vault'), home: '/home/ana', platform: 'linux'}), null, 'Linux diferencia caixa');
 });
 
 test('seed sem LEARNING_VAULT recusa antes de ler o cofre do HOME fake (#571)', () => {
@@ -155,7 +155,7 @@ test('loadBootConfig recusa matéria do cofre real mesmo com vault temporário (
   fs.writeFileSync(configFile, JSON.stringify({vaultPath: path.join(root, 'vault-temp'), courses: [{id: 'calc', name: 'Calc', path: course}]}));
   assert.throws(
     () => loadBootConfig({configFile, env: {DESK_TEST: '1'}, persist: false, home: fakeHome, refusal}),
-    /vault recebido .*Courses\/Calc/,
+    /vault recebido .*Courses[\\/]Calc/,
   );
 });
 

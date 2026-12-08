@@ -301,7 +301,7 @@ await block('ingles', async () => {
   const home = path.join(runtime2, 'home');
   fs.mkdirSync(home, {recursive: true});
   const entry = path.join(runtime2, 'entry.cjs');
-  fs.writeFileSync(entry, `require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK, 'main.cjs'))});`);
+  fs.writeFileSync(entry, `require('electron').app.setPath('appData',__dirname);require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK, 'main.cjs'))});`);
   fs.writeFileSync(path.join(runtime2, 'config.json'), JSON.stringify({runtimePath: runtime2, courses: []}));
   const env = deskEnv(runtime2, {HOME: home, USERPROFILE: home});
   delete env.LEARNING_DESK_RUNTIME;
