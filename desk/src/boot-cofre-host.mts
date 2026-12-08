@@ -46,10 +46,11 @@ export function refuseCofreReal({
   coursePaths = [],
   home,
   appData = '',
+  env = process.env,
   log = console.error,
   exit = process.exit,
 }: {automation: string; runtime?: string; userData?: string; vault?: string; coursePaths?: string[]; appData?: string} & BootGuardOutput): void {
-  const recusa = cofreRealRecusado({automation, runtime, userData, vault, coursePaths, appData, ...(home ? {home} : {})});
+  const recusa = cofreRealRecusado({automation, runtime, userData, vault, coursePaths, appData, env, ...(home ? {home} : {})});
   if (!recusa) return;
   refuseBoot(recusa.message, {log, exit});
 }
@@ -78,6 +79,7 @@ export function bootUserData({
     userData,
     runtime: envRuntime || path.join(userData, 'runtime'),
     appData: safeAppData(appData),
+    env,
     ...(home ? {home} : {}),
     ...(log ? {log} : {}),
     ...(exit ? {exit} : {}),
@@ -110,6 +112,7 @@ export function bootRuntime({
     vault: config.vaultPath ?? '',
     coursePaths: (config.courses ?? []).map((course) => String(course.path ?? '')),
     appData: safeAppData(appData),
+    env,
     ...(home ? {home} : {}),
     ...(log ? {log} : {}),
     ...(exit ? {exit} : {}),

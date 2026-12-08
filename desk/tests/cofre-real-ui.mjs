@@ -25,7 +25,7 @@ const electronPath = process.env.DESK_ELECTRON_BIN || require('electron');
 const home = process.platform === 'win32' && process.env.HOMEDRIVE && process.env.HOMEPATH
   ? path.win32.join(process.env.HOMEDRIVE, process.env.HOMEPATH)
   : os.userInfo().homedir;
-const realUserData = defaultUserDataDirectory({platform: process.platform, home, env: {}});
+const realUserData = defaultUserDataDirectory({platform: process.platform, home, env: process.env});
 const realVault = path.join(home, 'Documents', 'Obsidian Vault');
 
 function refused(env, extraNeedle) {
@@ -50,7 +50,7 @@ function refused(env, extraNeedle) {
 const runtimeTarget = path.join(realUserData, `.trava-cofre-teste-${process.pid}`);
 const scratch = newRuntime('cofre-real-recusa');
 try {
-  const line = refused(deskEnv(scratch, {LEARNING_DESK_RUNTIME: runtimeTarget}), 'LEARNING_DESK_RUNTIME apontando para uma pasta temporária');
+  const line = refused(deskEnv(scratch, {LEARNING_DESK_RUNTIME: runtimeTarget, APPDATA: process.env.APPDATA, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME}), 'LEARNING_DESK_RUNTIME apontando para uma pasta temporária');
   assert.match(line, /runtime recebido/);
 } finally {
   fs.rmSync(runtimeTarget, {recursive: true, force: true});
