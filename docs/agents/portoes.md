@@ -71,12 +71,14 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
 - **Vermelho sem o conserto (#544):** PR de bug (título `SWF(bug)` ou label
   `bug`) roda `desk/scripts/vermelho-sem-conserto.mts` no CI: a produção volta
   à base (merge-base da PR) e só os `desk/tests/*.test.mjs` tocados rodam com
-  `node --test`, sem Electron. Passar significa que algum teste falhou sem o
-  conserto; todos verdes reprovam. Teste que nem carrega conta como vermelho.
-  PR só com teste de janela sai como "NÃO APLICÁVEL" (esta versão não roda
-  `npm run ui`), e a label `sem-teste-vermelho` é a saída de emergência, com o
-  motivo no corpo da PR. Hoje é informativo; vira obrigatório na proteção da
-  main depois de uma semana verde.
+  `node --test`, sem Electron. O check tem quatro saídas: `VERMELHO SEM O
+  CONSERTO: ok` (algum teste falhou; exit 0), `VERMELHO SEM O CONSERTO:
+  reprovado` (todos verdes; exit 1), `SÓ CARGA` (nenhum teste rodou; exit 0,
+  confira à mão) e `NÃO APLICÁVEL` (exit 0; .test.mts, janela ou prova Bend não
+  entram nesta versão). A label `sem-teste-vermelho` é a saída de emergência,
+  com o motivo no corpo da PR. Hoje é informativo; antes de virar obrigatório,
+  o workflow precisa rodar o **script da base**, não o da PR, porque a PR pode
+  editar o próprio check.
 - **Banco de memória:** quem mudar o leitor de PDF mede com
   `SUMMA_MEMORY_BASELINE=1` (`tests/hunt-memory.mjs`) e baixa o teto da
   plataforma para o valor novo com uns 15% de folga.

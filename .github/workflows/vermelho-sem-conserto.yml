@@ -3,8 +3,9 @@ name: Vermelho sem o conserto
 # Defesa de processo da #544: em PR de bug, o teste de regressão precisa
 # falhar sem a correção. O job restaura a produção da base (merge-base da PR),
 # mantém os testes da PR e roda só os `desk/tests/*.test.mjs` tocados, com
-# `node --test` e sem Electron. Informativo por enquanto; vira obrigatório na
-# proteção da main depois de uma semana verde. A label `sem-teste-vermelho` é a
+# `node --test` e sem Electron. Informativo por enquanto: roda o script da PR.
+# Antes de virar obrigatório, o job precisa buscar e rodar o script da base,
+# porque a PR pode editar o próprio check. A label `sem-teste-vermelho` é a
 # saída de emergência e precisa do motivo no corpo da PR.
 on:
   pull_request:

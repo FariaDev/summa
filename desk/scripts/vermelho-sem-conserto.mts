@@ -6,13 +6,15 @@
    O script lê o diff da PR, separa arquivos de teste (`desk/tests/**`,
    `core/laws/**`, `core/proofs/**`) dos de produção, restaura a produção da
    base (merge-base da PR) e roda só os testes Node que a PR criou ou alterou.
-   O check passa quando algum teste falha (vermelho) e reprova quando todos
-   continuam verdes. Teste que nem carrega (import de módulo novo) conta como
-   vermelho, com a causa dita no log.
+   Só `desk/tests/*.test.mjs` roda, porque é o que o `npm test` executa.
 
-   Nesta primeira versão só `desk/tests/*.test.mjs` roda, via `node --test`,
-   sem Electron. PR que só toca teste de janela (`*-ui.mjs`, `npm run ui`) ou
-   prova Bend não é verde: a saída é "NÃO APLICÁVEL", explícita.
+   As saídas do check são:
+   - "VERMELHO SEM O CONSERTO: ok" (exit 0): algum teste falhou sem a produção
+     da PR; é o teste de regressão que o check procura.
+   - "VERMELHO SEM O CONSERTO: reprovado" (exit 1): todos continuaram verdes.
+   - "SÓ CARGA" (exit 0): nenhum teste rodou; o teste nem carrega sem a
+     produção da PR (import de módulo novo). Confira à mão, não é vermelho.
+   - "NÃO APLICÁVEL" (exit 0): não há teste Node tocado que este check rode.
 
    Uso no CI (em `desk/`, com a main já buscada pelo checkout):
      node scripts/vermelho-sem-conserto.mts --base origin/main
@@ -21,8 +23,8 @@
 
    Git e runner entram por parâmetro (`Git` e `Runner`), e os testes usam os
    fakes `tests/fixtures/fake-regression-check.mjs`. O main só liga os dois ao
-   `git` e ao `node --test` de verdade. A saída é 0 para vermelho ou não
-   aplicável, 1 quando todos os testes seguem verdes e 2 no uso errado. */
+   `git` e ao `node --test` de verdade. A saída é 0 para vermelho, só carga ou
+   não aplicável, 1 quando todos os testes seguem verdes e 2 no uso errado. */
 
 import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
@@ -34,9 +36,10 @@ import type {DiffEntry} from './visual-evidence.mts';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO = path.resolve(HERE, '..', '..');
 const TEST_PATH = /^(?:desk\/tests\/|core\/laws\/|core\/proofs\/)/;
-const NODE_TEST = /^desk\/tests\/[^/]+\.test\.(?:mjs|mts)$/;
+const NODE_TEST = /^desk\/tests\/[^/]+\.test\.mjs$/;
 const LOAD_ERROR = /ERR_MODULE_NOT_FOUND|Cannot find module|ERR_UNKNOWN_FILE_EXTENSION/;
 const TEST_TIMEOUT_MS = 15 * 60 * 1000;
+const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 /** Operações de git que o check precisa; a base já vem resolvida. */
 export type Git = {
@@ -51,7 +54,7 @@ export type Git = {
 export type Runner = (files: string[]) => {code: number; output: string};
 
 export type Verdict = {
-  state: 'red' | 'green' | 'not-applicable';
+  state: 'red' | 'green' | 'load-only' | 'not-applicable';
   ok: boolean;
   testFiles: string[];
   productionFiles: string[];
@@ -92,11 +95,12 @@ export function classifyFiles(entries: DiffEntry[]): {testFiles: string[]; produ
 }
 
 /**
- * Filtra os testes que esta versão sabe rodar: `desk/tests/*.test.mjs` ou
- * `.test.mts`, na raiz de `desk/tests`. Janela, hunts e fixtures ficam de fora.
+ * Filtra os testes que esta versão sabe rodar: `desk/tests/*.test.mjs` na raiz
+ * de `desk/tests`, exatamente o que o `npm test` executa. `.test.mts`, janela,
+ * hunts e fixtures ficam de fora.
  * @param {string[]} testFiles caminhos classificados como teste
  * @returns {string[]}
- * @example nodeTestsOf(['desk/tests/a.test.mjs', 'desk/tests/a-ui.mjs']) // ['desk/tests/a.test.mjs']
+ * @example nodeTestsOf(['desk/tests/a.test.mjs', 'desk/tests/a.test.mts']) // ['desk/tests/a.test.mjs']
  */
 export function nodeTestsOf(testFiles: string[]): string[] {
   return testFiles.filter((file) => NODE_TEST.test(file));
@@ -132,20 +136,54 @@ function notApplicableReason(allTests: string[], presentTests: string[]): string
     return `NÃO APLICÁVEL: a PR só remove teste (${allTests.join(', ')}); não há teste para rodar sem a produção da PR.`;
   }
   return [
-    'NÃO APLICÁVEL: esta versão roda só `node --test` em desk/tests/*.test.mjs (ou .test.mts);',
+    'NÃO APLICÁVEL: esta versão roda só `desk/tests/*.test.mjs`, que é o que o `npm test` executa;',
     `os testes tocados não entram nesse formato: ${presentTests.join(', ')}.`,
     'Testes de janela rodam em `npm run ui` e provas Bend em `npm run verify:bend`.',
-    'Sem teste Node tocado, o check não vale como verde.',
+    'O check sai com exit 0, mas o log registra NÃO APLICÁVEL: nenhum teste Node foi aprovado.',
   ].join(' ');
 }
 
-function redReason(nodeTests: string[], actions: string[], code: number, output: string): string {
-  const restored = actions.length ? ` Produção revertida: ${actions.join('; ')}.` : '';
-  const head = `VERMELHO SEM O CONSERTO: ok. Sem a produção da PR, o(s) teste(s) ${nodeTests.join(', ')} falhou/falharam (exit ${code}).`;
-  if (LOAD_ERROR.test(output)) {
-    return `${head} O teste nem carrega sem o módulo novo (carga quebrada conta como vermelho).${restored}`;
+/** Nomes nas linhas de falha do reporter TAP (`not ok`) e do spec (`✖`). */
+function failedTestNames(output: string): string[] {
+  const names: string[] = [];
+  const linePattern = /^(?:not ok \d+ - |✖ )(.+?)(?:\s+\(\d+(?:\.\d+)?ms\))?$/u;
+  for (const line of output.split(/\r?\n/)) {
+    const match = linePattern.exec(line.trim());
+    if (!match) continue;
+    const name = match[1].trim();
+    if (name && name !== 'failing tests:') names.push(name);
   }
-  return `${head} É o teste de regressão que o check procura.${restored}`;
+  return names;
+}
+
+/** Diz se a linha de falha é do arquivo de teste inteiro, não de um teste que rodou. */
+function isTestFileFailure(name: string, nodeTests: string[]): boolean {
+  /* O TAP do Windows escapa a barra invertida (`tests\\calc.test.mjs`); some
+     com a duplicata antes de comparar. */
+  const normalized = name.replace(/\\/g, '/').replace(/\/+/g, '/');
+  return nodeTests.some((file) => {
+    const relative = file.replace(/^desk\//, '');
+    return normalized === file || normalized === relative || normalized === path.posix.basename(file);
+  });
+}
+
+/** Só conta como vermelho quando uma asserção de um teste que rodou falhou. */
+function hasFailedTest(output: string, nodeTests: string[]): boolean {
+  return failedTestNames(output).some((name) => !isTestFileFailure(name, nodeTests));
+}
+
+function loadOnlyReason(nodeTests: string[], actions: string[], code: number): string {
+  const lines = [
+    `SÓ CARGA: nenhum teste rodou sem o conserto (exit ${code}); confira à mão.`,
+    `O(s) teste(s) ${nodeTests.join(', ')} nem carregam sem a produção da PR (import de módulo novo).`,
+  ];
+  if (actions.length) lines.push(`Produção revertida: ${actions.join('; ')}.`);
+  return lines.join(' ');
+}
+
+function redReason(nodeTests: string[], actions: string[], code: number): string {
+  const restored = actions.length ? ` Produção revertida: ${actions.join('; ')}.` : '';
+  return `VERMELHO SEM O CONSERTO: ok. Sem a produção da PR, o(s) teste(s) ${nodeTests.join(', ')} falhou/falharam (exit ${code}). É o teste de regressão que o check procura.${restored}`;
 }
 
 function greenReason(nodeTests: string[], actions: string[]): string {
@@ -159,9 +197,9 @@ function greenReason(nodeTests: string[], actions: string[]): string {
 }
 
 /**
- * Decide o veredito do check: vermelho quando algum teste Node tocado falha sem
- * a produção da PR, reprovado quando todos seguem verdes, não aplicável quando
- * não há teste Node tocado.
+ * Decide o veredito do check: vermelho quando um teste Node tocado falha sem a
+ * produção da PR, só carga quando ele nem carrega, reprovado quando todos
+ * seguem verdes, não aplicável quando não há teste Node tocado.
  * @param {{git: Git, runner: Runner}} input operações injetadas
  * @returns {Verdict}
  * @example judgeRegression({git, runner}).state // 'red' com o teste falhando na base
@@ -179,7 +217,10 @@ export function judgeRegression({git, runner}: {git: Git; runner: Runner}): Verd
   if (result.code === 0) {
     return {...base, productionActions, state: 'green', ok: false, reason: greenReason(nodeTests, productionActions), output: result.output};
   }
-  return {...base, productionActions, state: 'red', ok: true, reason: redReason(nodeTests, productionActions, result.code, result.output), output: result.output};
+  if (LOAD_ERROR.test(result.output) && !hasFailedTest(result.output, nodeTests)) {
+    return {...base, productionActions, state: 'load-only', ok: true, reason: loadOnlyReason(nodeTests, productionActions, result.code), output: result.output};
+  }
+  return {...base, productionActions, state: 'red', ok: true, reason: redReason(nodeTests, productionActions, result.code), output: result.output};
 }
 
 /**
@@ -205,7 +246,10 @@ function realGit(repo: string, base: string, head: string): Git {
     changedFiles: () => run(['diff', '--name-status', '-M', `${mergeBase}...${head}`]),
     existsAtBase: (rel: string) => {
       try {
-        run(['cat-file', '-e', `${mergeBase}:${rel}`]);
+        execFileSync('git', ['-c', 'core.quotePath=false', 'cat-file', '-e', `${mergeBase}:${rel}`], {
+          cwd: repo,
+          stdio: 'ignore',
+        });
         return true;
       } catch {
         return false;
@@ -232,6 +276,7 @@ function realRunner(repo: string): Runner {
       env,
       encoding: 'utf8',
       timeout: TEST_TIMEOUT_MS,
+      maxBuffer: MAX_OUTPUT_BYTES,
     });
     if (result.error) throw result.error;
     if (result.status === null) throw new Error(`node --test não terminou (${result.signal || 'sem sinal'})`);
@@ -250,6 +295,8 @@ function main(argv: string[]): number {
     if (verdict.output) console.log(verdict.output.trimEnd());
     if (verdict.state === 'not-applicable' && process.env.GITHUB_ACTIONS === 'true') {
       console.log(`::notice title=Vermelho sem o conserto::${verdict.reason}`);
+    } else if (verdict.state === 'load-only' && process.env.GITHUB_ACTIONS === 'true') {
+      console.log(`::warning title=Vermelho sem o conserto::${verdict.reason}`);
     } else {
       console.log(verdict.reason);
     }
@@ -262,5 +309,7 @@ function main(argv: string[]): number {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exit(main(process.argv.slice(2)));
+  /* `process.exit()` corta o stdout de pipe no buffer (~64 KiB) e some com o
+     veredito depois de uma saída grande; `exitCode` deixa o flush terminar. */
+  process.exitCode = main(process.argv.slice(2));
 }
