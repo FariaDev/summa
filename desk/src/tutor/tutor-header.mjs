@@ -2,7 +2,6 @@
 import {$,S,labelBtn,paintSessionTitle,refreshModelCatalog} from '../state.mjs';
 import {visibleEngines} from '../visible-engines-ui.mjs';
 import {icon} from '../../icons.mjs';
-import {choiceIcon} from '../provider-icons.mjs';
 import {build,renderChildren} from '../view-host.mjs';
 import {sidechatOpen,toggleSidechat} from '../support.mjs';
 import {isChatFull,toggleChatFull} from '../chat/chat-full.mjs';
@@ -15,7 +14,8 @@ import {engineReady} from '../engine-facts.mjs';
 import {initContextDock,openContextDock,closeContextDock,updateContextDock,syncContextDock} from '../context-dock.mjs';
 import {createNewSessionMenu} from '../new-session-menu.mjs';
 import {initSessionSwitcher,resetSessionSearch} from './session-switcher.mjs';
-import {initOfflineState,onOfflineChange,syncOfflineLive,paintOfflineIndicator} from '../offline-state.mjs';
+import {initOfflineState,onOfflineChange,syncOfflineLive} from '../offline-state.mjs';
+import {paintModelIndicator} from '../model-chip.mjs';
 import {platformKeyText} from '../platform-key-text.mjs';
 
 /* ---------------------------------------------------------------------------
@@ -237,19 +237,6 @@ function syncMore(){
 
 /* ---------- indicador de modelo e esforço ---------- */
 
-/* O logo do modelo fica no lugar do ponto verde enquanto o tutor está ligado
-   (2026-10-21: o botão tinha cara de caixa de formulário); ligando, com erro ou
-   sem logo, o ponto volta. */
-function paintChoiceLogo(button,html){
- let logo=button.querySelector('.mi-logo');
- if(!logo){
-  logo=document.createElement('span');logo.className='mi-logo';logo.setAttribute('aria-hidden','true');
-  button.querySelector('#status-dot')?.after(logo);
- }
- if(logo.innerHTML!==html)logo.innerHTML=html;
- button.toggleAttribute('data-logo',!!html);
-}
-
 /* O texto e o aviso do popover saem do núcleo; o host só passa os fatos (estado
    do ponto, escolha em uso, se o motor deixa escolher) e aplica. O botão e os
    dois campos são nós vivos: só os atributos entram no botão e o aviso é
@@ -260,18 +247,9 @@ function syncIndicator(){
  const link=S.link||{state:'',label:''},choice=S.choice||{model:'',level:''};
  const online=link.state==='online',connecting=link.state==='connecting';
  const label=translate(String(link.label||''));
- const node=core.indicator(online,label,String(choice.model||''),String(choice.level||''));
- const built=build(node);
- /* Sem rede, o modelo e o esforço cedem o lugar ao aviso: o tutor não alcança
-    ninguém, e o texto volta sozinho no `online` (#142). */
- const offline=paintOfflineIndicator(built);
- for(const attr of built.attributes)button.setAttribute(attr.name,attr.value);
- button.toggleAttribute('data-offline',offline);
- const text=button.querySelector('.mi-text');
- const fresh=built.querySelector('.mi-text');
- /* O texto é modelo + esforço em partes (#27): troca os filhos, não só o texto. */
- if(text&&fresh&&text.innerHTML!==fresh.innerHTML)text.replaceChildren(...fresh.childNodes);
- paintChoiceLogo(button,online&&!offline?choiceIcon(String(choice.provider||''),String(choice.id||'')):'');
+ /* Texto, dica, estado, logo e o aviso sem rede são do `model-chip.mjs`: o
+    mesmo ponto de pintura do chip do Livros (#548). */
+ paintModelIndicator(button,{online,status:label,model:String(choice.model||''),level:String(choice.level||''),provider:String(choice.provider||''),id:String(choice.id||'')});
  fitIndicator();
  /* Sem Modelo nem Esforço (motor sem seletor), o popover explica em vez de
     mostrar lista vazia. */

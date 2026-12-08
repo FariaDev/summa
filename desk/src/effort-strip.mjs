@@ -7,6 +7,9 @@
    rádios nativo. Os caps são os de antes: quem decide se a faixa está à vista e
    travada é `state.mjs` (`#effort-field`, `capabilities().effort`).
 
+   A faixa é uma instância desde a #548: o chat usa `#effort-strip` pelas
+   funções de sempre; o tutor do livro monta a sua no popover do rodapé.
+
    Travada, a faixa usa `aria-disabled` e não `disabled`: o foco fica nela no
    meio de uma troca (o host trava enquanto o motor confirma o nível). */
 
@@ -30,33 +33,52 @@ export function effortLevelText(level, engine, t) {
 }
 
 /** @typedef {{levels: string[], value: string, label: (level: string) => string, title?: string, lone?: string}} EffortStripView */
-
-const strip = {
-  /** @type {string[]} */
-  levels: [],
-  value: '',
-  disabled: true,
-  /** @type {null | ((level: string) => void)} */
-  onPick: null,
-};
-
-/** @returns {HTMLElement | null} */
-const root = () => document.querySelector(STRIP);
+/** @typedef {{levels: string[], value: string, disabled: boolean, onPick: null | ((level: string) => void)}} EffortStripState */
 
 /**
- * Liga o clique e o teclado; `pick` recebe o nível escolhido.
- * `initEffortStrip({pick: (level) => settings({level})})`
+ * Monta uma faixa de esforço sobre `box`, com o clique e o teclado ligados. O
+ * `pick` recebe o nível escolhido; `render` pinta e `setDisabled` trava.
+ * `const strip = createEffortStrip(document.querySelector('#effort-strip'), {pick: level => settings({level})})`
+ * @param {HTMLElement | null} box
+ * @param {{pick: (level: string) => void}} wiring
+ * @returns {{render: (view: EffortStripView) => void, setDisabled: (disabled: boolean) => void}}
+ */
+export function createEffortStrip(box, {pick}) {
+  /** @type {EffortStripState} */
+  const strip = {levels: [], value: '', disabled: true, onPick: pick || null};
+  if (!box) return {render() {}, setDisabled() {}};
+  box.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[role="radio"][data-level]') : null;
+    if (button) choose(box, strip, /** @type {HTMLElement} */ (button).dataset.level || '');
+  });
+  box.addEventListener('keydown', (event) => onKeydown(box, strip, event));
+  return {
+    render(view) { renderStrip(box, strip, view); },
+    setDisabled(disabled) { setStripDisabled(box, strip, disabled); },
+  };
+}
+
+/** @type {null | ((level: string) => void)} */
+let chatPick = null;
+/** @type {ReturnType<typeof createEffortStrip> | null} */
+let chatStrip = null;
+
+/** @returns {ReturnType<typeof createEffortStrip> | null} */
+function chatEffort() {
+  if (chatStrip) return chatStrip;
+  const box = document.querySelector(STRIP);
+  if (!box) return null;
+  chatStrip = createEffortStrip(box, {pick: (level) => chatPick?.(level)});
+  return chatStrip;
+}
+
+/**
+ * Liga o clique e o teclado da faixa do chat; `pick` recebe o nível escolhido.
  * @param {{pick: (level: string) => void}} wiring
  */
 export function initEffortStrip({pick}) {
-  strip.onPick = pick;
-  const box = root();
-  if (!box) return;
-  box.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest('[role="radio"][data-level]') : null;
-    if (button) choose(/** @type {HTMLElement} */ (button).dataset.level || '');
-  });
-  box.addEventListener('keydown', onKeydown);
+  chatPick = pick;
+  chatEffort();
 }
 
 /**
@@ -65,11 +87,22 @@ export function initEffortStrip({pick}) {
  * `renderEffortStrip({levels: ['off', 'low', 'high'], value: 'low', label: (l) => l})`
  * @param {EffortStripView} view
  */
-export function renderEffortStrip({levels, value, label, title = '', lone = ''}) {
+export function renderEffortStrip(view) {
+  chatEffort()?.render(view);
+}
+
+/**
+ * Trava ou solta a faixa do chat (turno em andamento, motor sem esforço).
+ * @param {boolean} disabled
+ */
+export function setEffortStripDisabled(disabled) {
+  chatEffort()?.setDisabled(disabled);
+}
+
+/** @param {HTMLElement} box @param {EffortStripState} strip @param {EffortStripView} view */
+function renderStrip(box, strip, {levels, value, label, title = '', lone = ''}) {
   strip.levels = [...levels];
   strip.value = value;
-  const box = root();
-  if (!box) return;
   box.title = title;
   paintLone(box, levels.length <= 1 ? lone : '');
   const fresh = strip.levels.map((level) => radioOf(level, label(level)));
@@ -78,10 +111,10 @@ export function renderEffortStrip({levels, value, label, title = '', lone = ''})
   if (!sameButtons(box, fresh)) {
     const hadFocus = box.contains(document.activeElement);
     box.replaceChildren(...fresh);
-    paintChecked();
+    paintChecked(box, strip);
     if (hadFocus) /** @type {HTMLElement | null} */ (box.querySelector('[tabindex="0"]'))?.focus();
-  } else paintChecked();
-  setEffortStripDisabled(strip.disabled);
+  } else paintChecked(box, strip);
+  setStripDisabled(box, strip, strip.disabled);
 }
 
 /* Um nível só não é escolha (rodada 3 de revisão, 2026-12-04): o
@@ -107,14 +140,9 @@ function sameButtons(box, fresh) {
   return current.length === fresh.length && current.every((button, at) => /** @type {HTMLElement} */ (button).dataset.level === fresh[at].dataset.level && button.textContent === fresh[at].textContent);
 }
 
-/**
- * Trava ou solta a escolha (turno em andamento, motor sem esforço, troca no meio).
- * @param {boolean} disabled
- */
-export function setEffortStripDisabled(disabled) {
+/** @param {HTMLElement} box @param {EffortStripState} strip @param {boolean} disabled */
+function setStripDisabled(box, strip, disabled) {
   strip.disabled = !!disabled;
-  const box = root();
-  if (!box) return;
   box.setAttribute('aria-disabled', String(strip.disabled));
   for (const button of box.querySelectorAll('[role="radio"]')) button.setAttribute('aria-disabled', String(strip.disabled));
 }
@@ -131,9 +159,8 @@ function radioOf(level, text) {
 }
 
 /* Foco itinerante: só o nível marcado (ou o primeiro) entra na ordem do Tab. */
-function paintChecked() {
-  const box = root();
-  if (!box) return;
+/** @param {HTMLElement} box @param {EffortStripState} strip */
+function paintChecked(box, strip) {
   const buttons = [...box.querySelectorAll('[role="radio"]')];
   const at = Math.max(0, strip.levels.indexOf(strip.value));
   buttons.forEach((button, index) => {
@@ -142,11 +169,11 @@ function paintChecked() {
   });
 }
 
-/** @param {string} level */
-function choose(level) {
+/** @param {HTMLElement} box @param {EffortStripState} strip @param {string} level */
+function choose(box, strip, level) {
   if (strip.disabled || !strip.levels.includes(level) || level === strip.value) return;
   strip.value = level;
-  paintChecked();
+  paintChecked(box, strip);
   strip.onPick?.(level);
 }
 
@@ -168,12 +195,12 @@ export function effortKeyTarget(key, count, index) {
   return (Math.max(0, index) + step + count) % count;
 }
 
-/** @param {KeyboardEvent} event */
-function onKeydown(event) {
+/** @param {HTMLElement} box @param {EffortStripState} strip @param {KeyboardEvent} event */
+function onKeydown(box, strip, event) {
   const target = effortKeyTarget(event.key, strip.levels.length, strip.levels.indexOf(strip.value));
   if (target < 0) return;
   event.preventDefault();
   if (strip.disabled) return;
-  choose(strip.levels[target]);
-  /** @type {HTMLElement | null | undefined} */ (root()?.querySelector(`[data-level="${CSS.escape(strip.levels[target])}"]`))?.focus();
+  choose(box, strip, strip.levels[target]);
+  /** @type {HTMLElement | null | undefined} */ (box.querySelector(`[data-level="${CSS.escape(strip.levels[target])}"]`))?.focus();
 }

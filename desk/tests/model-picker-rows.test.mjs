@@ -144,3 +144,14 @@ test('G8: sem nota não há title vazio na linha da nota', () => {
  const row = rows.itemRow(itemOf({facts: {context: 0, vision: false, reasoning: false, price: null}}), {selectedKey: '', short: false, kind: 'recent', engine: 'pi'}, 0);
  assert.equal(row.querySelector('.model-row-note'), null);
 });
+
+test('idPrefix separa as linhas de duas instâncias na mesma janela (#548)', () => {
+  const chat = rows.itemRow(itemOf(), {selectedKey: '', short: false, kind: 'provider', engine: 'pi'}, 0);
+  const livro = rows.itemRow(itemOf(), {selectedKey: '', short: false, kind: 'provider', engine: 'pi', idPrefix: 'livros-'}, 0);
+  assert.equal(chat.id, 'model-opt-0');
+  assert.equal(livro.id, 'livros-model-opt-0');
+  assert.equal(chat.querySelector('.model-row-star')?.id, 'model-opt-0-star');
+  assert.equal(livro.querySelector('.model-row-star')?.id, 'livros-model-opt-0-star');
+  assert.equal(rows.defaultRow(false, 'livros-').id, 'livros-model-opt-default');
+  assert.equal(rows.waitingRow('livros-').id, 'livros-model-opt-waiting');
+});

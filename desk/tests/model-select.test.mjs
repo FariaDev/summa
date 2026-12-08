@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {installDom} from './dom-shim.mjs';
 
 installDom();
-const {modelOptionGroups, chosenModelKey, effortLevelsFor} = await import('../src/model-select.mjs');
+const {modelOptionGroups, chosenModelKey, effortLevelsFor, modelPair, modelKeyOf} = await import('../src/model-select.mjs');
 
 const catalog = [
   {provider: 'opencode', id: 'big-pickle', name: 'Big Pickle', free: {is: true}, variants: ['low', 'high']},
@@ -32,4 +32,19 @@ test('os níveis de esforço vêm do modelo escolhido no catálogo (#521)', () =
   assert.deepEqual(effortLevelsFor(catalog, 'opencode/big-pickle'), ['low', 'high']);
   assert.deepEqual(effortLevelsFor(catalog, 'opencode/gpt-5.5'), []);
   assert.deepEqual(effortLevelsFor(catalog, ''), []);
+});
+
+test('modelPair lê provedor/id do descritor; sem barra ou vazio, null (#548)', () => {
+  assert.deepEqual(modelPair('opencode/gpt-5.5'), ['opencode', 'gpt-5.5']);
+  assert.deepEqual(modelPair('opencode/deepseek-v4.1-flash-free'), ['opencode', 'deepseek-v4.1-flash-free']);
+  assert.equal(modelPair('gpt-5.5'), null, 'sem provedor não há par');
+  assert.equal(modelPair(''), null);
+  assert.equal(modelPair(null), null);
+  assert.equal(modelPair(undefined), null);
+});
+
+test('modelKeyOf leva o descritor à chave do seletor; descritor inválido vira vazio (#548)', () => {
+  assert.equal(modelKeyOf('opencode/gpt-5.5'), JSON.stringify(['opencode', 'gpt-5.5']));
+  assert.equal(modelKeyOf('gpt-5.5'), '');
+  assert.equal(modelKeyOf(''), '');
 });
