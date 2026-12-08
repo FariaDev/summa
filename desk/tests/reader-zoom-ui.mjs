@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,tinyPdfPages,writeDeskJson,writeConfigJson,statusOnline,toggleForm,pageWindow,reviewShot,screenshotDirectory} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,tinyPdfPages,writeDeskJson,writeConfigJson,statusOnline,toggleForm,pageWindow,reviewShot,screenshotDirectory,resizeWindow} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
 /* Zoom por atalho no leitor selecionado (#111): ⌘/Ctrl + (=/+) e ⌘/Ctrl -
@@ -28,6 +28,9 @@ await withArtifacts('leitor-zoom',async ctx=>{
  const page=await app.firstWindow();
  await statusOnline(page);
  await page.waitForFunction(()=>document.querySelectorAll('.pdf-panel canvas').length>=2,undefined,{timeout:30000});
+ /* #578: na janela padrão o segundo leitor pode recolher sozinho; o zoom
+    dos dois pressupõe os dois à vista. */
+ await resizeWindow(app,page,1440,900,{content:true});
  const win=await pageWindow(app,page);
  const windowZoom=()=>win.evaluate(browserWindow=>browserWindow.webContents.getZoomFactor());
  /* O listener entra depois do handler da Mesa: `defaultPrevented` diz se o

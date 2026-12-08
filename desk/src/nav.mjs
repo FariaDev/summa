@@ -7,6 +7,7 @@ import pdfnavCore from './generated/pdfnav.core.js';
 import {t,LANGUAGE_EVENT} from './ui-text.mjs';
 import {message} from './i18n.mjs';
 import {wholeNat} from './bend-nat.mjs';
+import {toggleReferencePanel} from './support.mjs';
 
 /* Navegação entre a resposta e o material (pedido 5): a citação que o "Citar"
    escreve (`Limites.pdf, p. 7`) — e qualquer citação parecida que o Pi devolva
@@ -62,6 +63,10 @@ export function openRef(name,page,path){
  const panel=panels.find(p=>p.path===hit.path)||panels[0];
  if(!panel){toast(message('pdf.nav.noReader'));return false;}
  if(panel.minimized)panel.toggleMinimized(false);
+ /* Painel 2 recolhido — pela largura (#578) ou de propósito: a citação pede
+    o leitor à vista, pelo mesmo caminho do menu Estudar. Sem isto a navegação
+    acontece num leitor escondido e nada muda na tela. */
+ if(panel===panels[1]&&!S.refVisible)toggleReferencePanel();
  const target=Math.max(1,Math.trunc(Number(page)||1));
  if(panel.path&&panel.path!==hit.path){
   const stack=stackOf(panel);

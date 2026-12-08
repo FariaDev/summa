@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {artifactDir,launchDesk,newRuntime,seedCourse,seedNativeSession,writeDeskJson,writeConfigJson} from './helpers.mjs';
+import {artifactDir,launchDesk,newRuntime,seedCourse,seedNativeSession,writeDeskJson,writeConfigJson,resizeWindow} from './helpers.mjs';
 
 const STAMP=new Date().toISOString().replace(/[:.]/g,'-').replace(/Z$/,'');
 const ART=artifactDir(`hunt-nav-${STAMP}`);
@@ -49,6 +49,8 @@ class Scenario{
  async launch(opts={}){
   this.app=await launchDesk({runtime:this.runtime,...opts});
   this.page=await this.app.firstWindow();
+  /* #578: na janela padrão o segundo leitor recolhe sozinho e não renderiza. */
+  await resizeWindow(this.app,this.page,1440,900);
   this.page.on('pageerror',e=>this.errors.push(String(e.message||e)));
   this.page.on('console',m=>{if(m.type()==='error')this.consoleErrors.push(m.text());});
   return this.page;
@@ -389,6 +391,14 @@ if(only('dois leitores')){
     {name:'Sumido',path:fora,page:1}
    ],'o favorito do outro leitor guarda o caminho e a página dele');
    assert.deepEqual((await names(0)).map(s=>s.trim()),['Limites','Lista 2']);
+  });
+
+  await s.step('a 900px a citação revela o segundo leitor recolhido pela largura (#578)',async()=>{
+   await resizeWindow(s.app,page,900,650);
+   await page.waitForFunction(()=>document.querySelectorAll('.pdf-panel')[1]?.hidden===true,undefined,{timeout:10000});
+   await page.locator('#messages .message.user button.pdf-ref').nth(0).click();
+   await page.waitForFunction(()=>{const p=document.querySelectorAll('.pdf-panel')[1];return !!p&&!p.hidden&&p.querySelector('.page-number')?.value==='2';},undefined,{timeout:10000});
+   assert.equal(await panel(1).isVisible(),true,'a citação devolve o segundo leitor à vista');
   });
 
   await s.step('sem erros de página',async()=>{
