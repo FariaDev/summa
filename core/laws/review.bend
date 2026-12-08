@@ -518,20 +518,21 @@ law review_proposal_question_folds_case:
 law review_proposal_question_exact_request:
   {N.proposalQuestion("Crie dois cartões de revisão.", "Crie dois cartões de revisão.") == "Crie dois cartões de revisão." : String}
 
-# O pedido só corta em fronteira de palavra: "sim" não come "Simplifique".
+# O pedido só corta em separador forte: "sim" não come "Simplifique".
 law review_proposal_question_word_boundary:
   {N.proposalQuestion("Simplifique a expressão.", "sim") == "Simplifique a expressão." : String}
 
+# Espaço não é separador forte: "Como" não come "Como calcular".
+law review_proposal_question_space_is_not_separator:
+  {N.proposalQuestion("Como calcular a derivada?", "Como?") == "Como calcular a derivada?" : String}
+
+# Um separador forte autoriza o corte.
+law review_proposal_question_strong_separator:
+  {N.proposalQuestion("Como? Calcular a derivada.", "Como?") == "Calcular a derivada." : String}
+
 # O corte é medido na pergunta (NFD × NFC): não come o "o" de "cartão".
 law review_proposal_question_nfd:
-  {N.proposalQuestion("cartão, explique a atenção.", "cartão") == "explique a atenção." : String}
-
-# A checagem de fronteira que o host usa para parar no primeiro turno que casa.
-law review_proposal_question_match_word_boundary:
-  {N.proposalMatches("Simplifique a expressão.", "sim") == False{} : Bool}
-
-law review_proposal_question_match_exact:
-  {N.proposalMatches("sim", "sim") == True{} : Bool}
+  {N.proposalQuestion("cartão: explique a atenção.", "cartão") == "explique a atenção." : String}
 
 # Pergunta limpa passa intacta.
 law review_proposal_question_clean:
@@ -552,9 +553,24 @@ law review_proposal_note_invented:
 law review_proposal_note_without_student:
   {String.is_empty(N.proposalNote("uma tentativa", "")) == True{} : Bool}
 
-# Aspas e reticências do modelo não transformam a citação em campo inventado.
+# Aspas e reticências não transformam a citação em campo inventado; a nota
+# devolvida é a ORIGINAL, sem aparo.
 law review_proposal_note_quotes:
-  {N.proposalNote("\"travei em Q\"", "ontem travei em Q, mas avancei") == "travei em Q" : String}
+  {N.proposalNote("\"travei em Q\"", "ontem travei em Q, mas avancei") == "\"travei em Q\"" : String}
 
 law review_proposal_note_ellipsis:
-  {N.proposalNote("travei em Q…", "ontem travei em Q, mas avancei") == "travei em Q" : String}
+  {N.proposalNote("travei em Q…", "ontem travei em Q, mas avancei") == "travei em Q…" : String}
+
+# Duas palavras no mínimo e a nota inteira na fala: "a" e substring trivial
+# ficam vazias.
+law review_proposal_note_two_words:
+  {String.is_empty(N.proposalNote("a", "a fórmula apareceu")) == True{} : Bool}
+
+law review_proposal_note_word_boundary:
+  {String.is_empty(N.proposalNote("a formula", "a formulacao apareceu")) == True{} : Bool}
+
+law review_proposal_note_keeps_citation:
+  {N.proposalNote("a eq. (1)", "ontem a eq. (1) apareceu") == "a eq. (1)" : String}
+
+law review_proposal_note_keeps_hyphen:
+  {N.proposalNote("o valor -3", "ontem o valor -3 apareceu") == "o valor -3" : String}

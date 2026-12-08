@@ -339,10 +339,10 @@ def Laws.review_proposal_question_word_boundary():
 def Laws.review_proposal_question_nfd():
   {==}
 
-def Laws.review_proposal_question_match_word_boundary():
+def Laws.review_proposal_question_space_is_not_separator():
   {==}
 
-def Laws.review_proposal_question_match_exact():
+def Laws.review_proposal_question_strong_separator():
   {==}
 
 def Laws.review_proposal_question_clean():
@@ -364,4 +364,16 @@ def Laws.review_proposal_note_quotes():
   {==}
 
 def Laws.review_proposal_note_ellipsis():
+  {==}
+
+def Laws.review_proposal_note_two_words():
+  {==}
+
+def Laws.review_proposal_note_word_boundary():
+  {==}
+
+def Laws.review_proposal_note_keeps_citation():
+  {==}
+
+def Laws.review_proposal_note_keeps_hyphen():
   {==}

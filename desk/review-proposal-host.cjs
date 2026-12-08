@@ -14,11 +14,15 @@ const {normalizeOne} = require('./review.cjs');
 const {message} = require('./src/i18n.mjs');
 const {describeReceived} = require('./src/error-detail.mjs');
 const {isPlainObject} = require('./src/plain-object.mts');
-const {studentTurnText, studentTurns} = require('./src/student-turn.mts');
-const {MAX_DRAFT} = require('./state-adapter.cjs');
+const {studentTurns} = require('./src/student-turn.mts');
 
 const DEFAULT_TIMEOUT_MS = 120000;
 const RENDERER_STATUSES = new Set(['approved', 'edited', 'discarded', 'busy']);
+/* `F.normalize` é recursiva: cada turno vai ao núcleo com no máximo 4.000
+   caracteres e a união não passa de 12.000. O excesso é descartado; na dúvida,
+   o campo fica vazio. */
+const MAX_TURN_CHARS = 4000;
+const MAX_UNION_CHARS = 12000;
 
 /**
  * @param {{status: string, saved?: boolean, item?: Record<string, any> | null, reason?: string}} input
@@ -30,33 +34,45 @@ function agentResult({status, saved = false, item = null, reason = ''}) {
   return out;
 }
 
-/* A pergunta pode repetir um turno antigo da conversa; tenta os turnos na
-   ordem e para no primeiro que casar. Aplicar o corte de novo no resultado
-   comeria a continuação quando outro turno também fosse prefixo. */
-function questionWithoutRequest(question, requests) {
-  for (const request of [...requests].reverse()) {
-    if (!reviewCore.proposalMatches(question, request)) continue;
-    const clean = reviewCore.proposalQuestion(question, request);
-    return clean.trim() ? clean : question;
+/* Cada turno é limitado a 4.000 caracteres e a união dos últimos cinco a
+   12.000. O corte é conservador: jogar fora o excesso deixa o campo vazio. */
+function reviewTurns(turns) {
+  const capped = (Array.isArray(turns) ? turns : [])
+    .filter((turn) => typeof turn === 'string' && turn.trim())
+    .slice(-5)
+    .map((turn) => turn.slice(0, MAX_TURN_CHARS));
+  let budget = MAX_UNION_CHARS;
+  const kept = [];
+  for (let index = capped.length - 1; index >= 0 && budget > 0; index -= 1) {
+    const turn = capped[index];
+    const part = turn.length > budget ? turn.slice(turn.length - budget) : turn;
+    kept.unshift(part);
+    budget -= part.length;
   }
-  return question;
+  return kept;
+}
+
+function noteFromTurns(note, turns) {
+  for (const turn of turns) {
+    const found = reviewCore.proposalNote(note, turn);
+    if (found) return found;
+  }
+  return '';
 }
 
 /* O modelo não manda referência: o renderer cola a página aberta. A pergunta
-   não pode ser o pedido do aluno colado na frente da pergunta, e tentativa e
+   só perde o pedido do ÚLTIMO turno, e só com separador forte; tentativa e
    dificuldade só podem ser fala do aluno (#536): o card entra na revisão
    espaçada, então campo poluído custa a revisão inteira. */
-function proposalFields(raw, studentText, turns, log) {
+function proposalFields(raw, turns, log) {
   if (!isPlainObject(raw)) throw new Error(message('err.bridge.badPayload', {what: 'review-proposal', received: describeReceived(raw)}));
   const question = typeof raw.question === 'string' ? raw.question.trim() : '';
   if (!question) throw new Error(message('review.error.questionRequired'));
-  /* O teto é o mesmo da mensagem do aluno (`MAX_DRAFT`): a proposta não
-     descarta uma citação só porque ela veio depois dos 2000 caracteres. */
-  const student = typeof studentText === 'string' ? studentText.slice(0, MAX_DRAFT) : '';
-  const requests = Array.isArray(turns) ? turns.filter((turn) => typeof turn === 'string' && turn.trim()) : [];
-  const cleanQuestion = questionWithoutRequest(question, requests.length ? requests : [student]);
-  const attempt = reviewCore.proposalNote(typeof raw.attempt === 'string' ? raw.attempt : '', student);
-  const difficulty = reviewCore.proposalNote(typeof raw.difficulty === 'string' ? raw.difficulty : '', student);
+  const reviewed = reviewTurns(turns);
+  const lastTurn = reviewed.length ? reviewed[reviewed.length - 1] : '';
+  const cleanQuestion = reviewCore.proposalQuestion(question, lastTurn) || question;
+  const attempt = noteFromTurns(typeof raw.attempt === 'string' ? raw.attempt : '', reviewed);
+  const difficulty = noteFromTurns(typeof raw.difficulty === 'string' ? raw.difficulty : '', reviewed);
   if (cleanQuestion !== question) log('review', 'o pedido do aluno foi tirado da pergunta do card proposto (#536)');
   if (typeof raw.attempt === 'string' && raw.attempt.trim() && !attempt) log('review', 'a tentativa do card proposto não é fala do aluno e foi descartada (#536)');
   if (typeof raw.difficulty === 'string' && raw.difficulty.trim() && !difficulty) log('review', 'a dificuldade do card proposto não é fala do aluno e foi descartada (#536)');
@@ -82,11 +98,10 @@ function publicItem(item) {
  *   canReview?: (scope: ReviewScope) => boolean, save: (scope: ReviewScope, item: object) => unknown,
  *   allowSender?: (event: Electron.IpcMainInvokeEvent) => boolean, timeoutMs?: number,
  *   deliver?: (win: Electron.BrowserWindow, payload: object) => boolean,
- *   studentText?: (scope: ReviewScope) => string, studentTurns?: (scope: ReviewScope) => string[],
- *   log?: (area: string, line: string) => void}} options
+ *   studentTurns?: (scope: ReviewScope) => string[], log?: (area: string, line: string) => void}} options
  * @example const host = createReviewProposalHost({window: () => win, scopeIsCurrent, save, allowSender})
  */
-function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview = () => true, save, allowSender, timeoutMs = DEFAULT_TIMEOUT_MS, deliver, studentText = (scope) => studentTurnText(scope.conversationId), studentTurns: turnsOf = (scope) => studentTurns(scope.conversationId), log = () => {}} = /** @type {any} */ ({})) {
+function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview = () => true, save, allowSender, timeoutMs = DEFAULT_TIMEOUT_MS, deliver, studentTurns: turnsOf = (scope) => studentTurns(scope.conversationId), log = () => {}} = /** @type {any} */ ({})) {
   if (typeof scopeIsCurrent !== 'function') throw new Error('scopeIsCurrent ausente');
   if (typeof save !== 'function') throw new Error('save ausente');
   const pending = new Map();
@@ -140,7 +155,7 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
     if (pending.size) return Promise.resolve(agentResult({status: 'busy', reason: 'open'}));
     let fields;
     try {
-      fields = proposalFields(raw, studentText(scope), turnsOf(scope), log);
+      fields = proposalFields(raw, turnsOf(scope), log);
     } catch (error) {
       log('review', `proposta recusada: ${error?.message || error}`);
       throw error;

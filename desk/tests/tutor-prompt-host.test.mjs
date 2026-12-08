@@ -10,6 +10,7 @@ import {imageOnlyPrompt} from '../src/image-only-send.mjs';
 
 const require = createRequire(import.meta.url);
 const {registerTutorPromptHost} = require('../tutor-prompt-host.cjs');
+const {studentTurnText, forgetStudentTurn} = require('../src/student-turn.mts');
 /* Catálogo pt-BR: a frase padrão do envio só com imagem (#109) sai daqui. */
 const ptBR = require('../src/locales/pt-BR.json');
 
@@ -47,6 +48,24 @@ test('pi-prompt com captura do Conferir registra a tentativa e o exercício no a
   await ipcMain.invoke('pi-prompt', {text: 'confere?', images: [{dataUrl: 'data:image/png;base64,AAAA', capturedAt: 1700000000000, exercise: 'Lista 2 · Q3', app: 'Xournal++'}]});
   await ipcMain.invoke('pi-prompt', {text: 'e esta?', images: [{dataUrl: 'data:image/png;base64,AAAA'}]});
   assert.deepEqual(entries.map(({attempt, exercise}) => ({attempt, exercise})), [{attempt: 1, exercise: 'Lista 2 · Q3'}, {attempt: undefined, exercise: undefined}]);
+});
+
+/* #536: a aba Livre não tem Caderno, então não guarda fala para a proposta. */
+test('aba Livre não guarda a fala para a proposta de revisão (#536)', async () => {
+  forgetStudentTurn();
+  const {ipcMain, bridge, live} = tutorPromptHost();
+  live.courseId = '__free__';
+  bridge.request = async (method) => method === 'get_state' ? {isStreaming: true} : {};
+  await ipcMain.invoke('pi-prompt', {text: 'conversa livre'});
+  assert.equal(studentTurnText(live.session), '');
+});
+
+test('matéria guarda a fala para a proposta de revisão (#536)', async () => {
+  forgetStudentTurn();
+  const {ipcMain, bridge, live} = tutorPromptHost();
+  bridge.request = async (method) => method === 'get_state' ? {isStreaming: true} : {};
+  await ipcMain.invoke('pi-prompt', {text: 'me ajuda na revisão'});
+  assert.match(studentTurnText(live.session), /me ajuda na revisão/);
 });
 
 /* #109: só imagem, sem texto. O motor recebe a frase padrão; o que o aluno digitou (nada) não entra. */

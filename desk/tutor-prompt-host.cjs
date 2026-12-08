@@ -119,9 +119,10 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
   if(notebookBlock)promptText+='\n\n'+notebookBlock;
   const passivity=passivityFacts(payload.passivityRedo===true);
   /* A fala crua do aluno vale para a proposta de revisão (#536) do turno que
-     está sendo entregue; guardar a sessão evita usar texto de outra conversa. */
-  const studentSession=live.session;
-  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;rememberStudentTurn(studentSession,payload.text);if(linkedKey)sentLinked=linkedKey;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model,...attemptOf(payload.images)});
+     está sendo entregue; guardar a sessão evita usar texto de outra conversa e
+     a aba Livre não entra, porque lá não existe Caderno. */
+  const studentSession=live.session,studentCourse=live.courseId;
+  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;rememberStudentTurn(studentSession,payload.text,{reviewable:studentCourse!==FREE_ID});if(linkedKey)sentLinked=linkedKey;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model,...attemptOf(payload.images)});
     /* Turno novo do aluno: libera o teto de `salvar_nota` para esta rodada.
        Resultado de cartão (`sendText`) não é turno e não libera. */
     live.studyServices.newStudentTurn?.();}});
