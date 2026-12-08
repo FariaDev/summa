@@ -880,22 +880,22 @@ def proposalEnters(+status: String) -> Bool:
 
 # ---------- proposta do tutor (#536) ----------
 
-# O pedido do aluno não é a pergunta do cartão. O modelo pode colar o pedido
-# inteiro no começo da pergunta ("Crie dois cartões…Escreva a fórmula…"); aqui
-# o pedido literal sai e o resto vira a pergunta. Sem sobra, devolve vazio e o
-# host recusa a proposta. A comparação dobra caixa e acentos; o corte usa o
-# comprimento do pedido original (acento pré-composto conta um caractere).
+# Bordas que não fazem parte da fala nem da pergunta: espaço, pontuação,
+# aspas retas e curvas, reticências e travessões. O mesmo conjunto apara o
+# pedido, a citação e o texto do aluno.
+def proposalLead.codes() -> List<&2, U32>:
+  [32, 33, 34, 39, 40, 41, 44, 45, 46, 58, 59, 63, 91, 93, 171, 187, 8211, 8212, 8216, 8217, 8220, 8221, 8230]
+
+def proposalLead.any(+u: U32, codes: List<&2, U32>) -> Bool:
+  match codes:
+    case Nil{}:
+      False{}
+    case Con{h, +t}:
+      Bool.or(U32.is_eq(u, h), proposalLead.any(u, t))
+
 def proposalLead.hit(+c: Char) -> Bool:
-  Bool.or(
-    Char.is_space(c),
-    Bool.or(
-      Char.is_eq(c, '.'),
-      Bool.or(
-        Char.is_eq(c, ','),
-        Bool.or(Char.is_eq(c, ';'), Bool.or(Char.is_eq(c, ':'), Bool.or(Char.is_eq(c, '-'), Bool.or(Char.is_eq(c, '!'), Char.is_eq(c, '?')))))
-      )
-    )
-  )
+  +u = Char.to_u32(c)
+  proposalLead.any(u, proposalLead.codes())
 
 def proposalLead.step(+s: String, hit: Bool, +rest: String) -> String:
   match hit:
@@ -912,40 +912,121 @@ def proposalLead.go(+s: String) -> String:
       +hit = proposalLead.hit(h)
       proposalLead.step(s, hit, proposalLead.go(t))
 
-def proposalRequest(request: String) -> String:
-  String.reverse(proposalLead.go(String.reverse(String.trim(request))))
+def proposalEdge.trim(s: String) -> String:
+  proposalLead.go(String.reverse(proposalLead.go(String.reverse(String.trim(s)))))
 
-def proposalQuestion.step(question: String, q: String, r: String, hit: Bool) -> String:
+def proposalRequest(request: String) -> String:
+  proposalEdge.trim(String.trim(request))
+
+# O pedido precisa casar até uma fronteira de palavra: fim, espaço ou
+# pontuação. "sim" não corta "Simplifique"; "sim," corta.
+def proposalBoundary.go(s: String) -> Bool:
+  match s:
+    case SNil{}:
+      True{}
+    case SCon{h, +t}:
+      proposalLead.hit(h)
+
+# Caminha pela PERGUNTA e pelo pedido dobrado ao mesmo tempo e devolve quantos
+# caracteres da pergunta o pedido consumiu. O contador é da pergunta, então
+# NFD × NFC não come caractere a mais.
+def proposalCut.step(hit: Bool, next: Nat) -> Nat:
   match hit:
     case True{}:
-      fitQuestion(proposalLead.go(String.drop(q, String.length(r))))
+      next
+    case False{}:
+      0n
+
+def proposalCut.go(q: String, +req: String, n: Nat) -> Nat:
+  match q:
+    case SNil{}:
+      match req:
+        case SNil{}:
+          n
+        case SCon{_, _}:
+          0n
+    case SCon{qh, +qt}:
+      match req:
+        case SNil{}:
+          n
+        case SCon{_, _}:
+          +folded = F.foldChar(qh)
+          +hit = String.starts_with(req, folded)
+          proposalCut.step(hit, proposalCut.go(qt, String.drop(req, String.length(folded)), Nat.add(n, 1n)))
+
+# O pedido casa na pergunta até uma fronteira? A pergunta igual ao pedido casa
+# (e fica intacta); "sim" não casa "Simplifique".
+def proposalMatches.matched(after: String, matched: Bool) -> Bool:
+  match matched:
+    case True{}:
+      proposalBoundary.go(after)
+    case False{}:
+      False{}
+
+def proposalMatches.empty(+q: String, folded: String, empty: Bool) -> Bool:
+  match empty:
+    case True{}:
+      False{}
+    case False{}:
+      +n = proposalCut.go(q, folded, 0n)
+      +after = String.drop(q, n)
+      +matched = Bool.not(Nat.is_eq(n, 0n))
+      proposalMatches.matched(after, matched)
+
+def proposalMatches(question: String, request: String) -> Bool:
+  +q = String.trim(question)
+  +r = proposalRequest(request)
+  +folded = F.normalize(r)
+  +empty = String.is_empty(folded)
+  proposalMatches.empty(q, folded, empty)
+
+def proposalQuestion.content(question: String, rest: String, hasContent: Bool) -> String:
+  match hasContent:
+    case True{}:
+      fitQuestion(rest)
     case False{}:
       question
+
+def proposalQuestion.boundary.pick(question: String, rest: String, boundary: Bool, hasContent: Bool) -> String:
+  match boundary:
+    case True{}:
+      proposalQuestion.content(question, rest, hasContent)
+    case False{}:
+      question
+
+def proposalQuestion.boundary(question: String, +rest: String, boundary: Bool) -> String:
+  +hasContent = Bool.not(String.is_empty(String.trim(rest)))
+  proposalQuestion.boundary.pick(question, rest, boundary, hasContent)
+
+def proposalQuestion.pick(question: String, rest: String, matched: Bool, boundary: Bool) -> String:
+  match matched:
+    case True{}:
+      proposalQuestion.boundary(question, rest, boundary)
+    case False{}:
+      question
+
+def proposalQuestion.edge(question: String, +q: String, folded: String, empty: Bool) -> String:
+  match empty:
+    case True{}:
+      question
+    case False{}:
+      +n = proposalCut.go(q, folded, 0n)
+      +after = String.drop(q, n)
+      +boundary = proposalBoundary.go(after)
+      +rest = proposalLead.go(after)
+      +matched = Bool.not(Nat.is_eq(n, 0n))
+      proposalQuestion.pick(question, rest, matched, boundary)
 
 def proposalQuestion(+question: String, request: String) -> String:
   +q = String.trim(question)
   +r = proposalRequest(request)
-  +hit = Bool.and(Bool.not(String.is_empty(r)), String.starts_with(F.normalize(q), F.normalize(r)))
-  proposalQuestion.step(question, q, r, hit)
+  +folded = F.normalize(r)
+  +empty = String.is_empty(folded)
+  proposalQuestion.edge(question, q, folded, empty)
 
-# A tentativa e a dificuldade são fala do aluno, não do modelo: só fica o que
-# aparece no texto que ele escreveu nesta conversa. O resto (resposta, resumo,
-# referência) vira vazio. Sem o texto do aluno, não há como conferir: mantém.
-def proposalNote.step(tail: Bool, hit: Bool) -> Bool:
-  match hit:
-    case True{}:
-      True{}
-    case False{}:
-      tail
-
-def proposalNote.go(+hay: String, +needle: String) -> Bool:
-  match hay:
-    case SNil{}:
-      String.is_empty(needle)
-    case SCon{h, +t}:
-      +hit = String.starts_with(hay, needle)
-      proposalNote.step(proposalNote.go(t, needle), hit)
-
+# A tentativa e a dificuldade são fala do aluno, não do modelo. Sem fala do
+# aluno, ficam vazias: o turno só com imagem não deixa a solução inventada
+# entrar. A comparação apara aspas, reticências e pontuação das bordas.
 def proposalNote.same(n: String, quoted: Bool) -> String:
   match quoted:
     case True{}:
@@ -953,22 +1034,22 @@ def proposalNote.same(n: String, quoted: Bool) -> String:
     case False{}:
       ""
 
-def proposalNote.checked(note: String, +n: String, s: String, blankStudent: Bool) -> String:
+def proposalNote.checked(+n: String, s: String, blankStudent: Bool) -> String:
   match blankStudent:
     case True{}:
-      note
+      ""
     case False{}:
-      proposalNote.same(n, proposalNote.go(F.normalize(s), F.normalize(n)))
+      proposalNote.same(n, String.contains(F.normalize(s), F.normalize(n)))
 
-def proposalNote.blank(note: String, n: String, +s: String, blank: Bool) -> String:
+def proposalNote.blank(n: String, +s: String, blank: Bool) -> String:
   match blank:
     case True{}:
       ""
     case False{}:
-      proposalNote.checked(note, n, s, String.is_empty(s))
+      proposalNote.checked(n, s, String.is_empty(s))
 
-def proposalNote(+note: String, studentText: String) -> String:
-  +n = String.trim(note)
-  +s = String.trim(studentText)
+def proposalNote(note: String, studentText: String) -> String:
+  +n = proposalEdge.trim(note)
+  +s = proposalEdge.trim(studentText)
   +blankNote = String.is_empty(n)
-  proposalNote.blank(note, n, s, blankNote)
+  proposalNote.blank(n, s, blankNote)

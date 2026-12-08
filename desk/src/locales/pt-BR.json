@@ -2284,7 +2284,6 @@
   "review.error.notStarted": "O tutor não iniciou a sugestão.",
   "review.error.pickAnswer": "Escolha uma resposta do tutor para preparar a revisão.",
   "review.error.questionRequired": "Escreva a questão do item para guardar.",
-  "review.error.questionEchoesRequest": "A pergunta do card veio com o pedido do aluno. Mande só a pergunta do card, sem o pedido, e deixe tentativa/dificuldade com o que o aluno escreveu.",
   "review.error.request": "Pedido de revisão inválido.",
   "review.error.retry": "O tutor não conseguiu preparar a sugestão. Você pode preencher os campos.",
   "review.error.scheduleTooBig": "A agenda de revisão é grande demais para salvar. Seu histórico foi preservado.",

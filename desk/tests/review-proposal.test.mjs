@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const reviewCore = require('../src/generated/review.core.js').default;
 const review = require('../review.cjs');
 const {createReviewProposalHost} = require('../review-proposal-host.cjs');
-const {rememberStudentTurn, studentTurnText, forgetStudentTurn} = require('../src/student-turn.mts');
+const {rememberStudentTurn, studentTurnText, studentTurns, forgetStudentTurn} = require('../src/student-turn.mts');
 const {createActivityBridge} = require('../activity-bridge.cjs');
 const {message} = require('../src/i18n.mjs');
 const {canonical, canonicalFields} = await import('../src/extensions/tool-fields.mjs');
@@ -50,7 +50,7 @@ function fakeWindow() {
   return win;
 }
 
-function harness({timeoutMs, deliver, windowOf, studentText = '', log} = {}) {
+function harness({timeoutMs, deliver, windowOf, studentText = '', studentTurns, log} = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-review-proposal-'));
   const win = fakeWindow();
   let current = true;
@@ -68,6 +68,7 @@ function harness({timeoutMs, deliver, windowOf, studentText = '', log} = {}) {
     timeoutMs,
     deliver,
     studentText: () => studentText,
+    studentTurns: () => (Array.isArray(studentTurns) ? studentTurns : (studentText ? [studentText] : [])),
     log,
   });
   return {runtime, win, scope, host, setCurrent: (value) => { current = value; }, stored: () => review.readItems(runtime, scope.courseId)};
@@ -93,6 +94,96 @@ test('proposalDecision separa aprovação, edição e descarte', () => {
   assert.equal(proposalDecision(), 'discarded');
 });
 
+test('#536: o corte do pedido respeita palavra, NFD e o pedido-pergunta', () => {
+  assert.equal(reviewCore.proposalQuestion('Simplifique a expressão…', 'sim'), 'Simplifique a expressão…');
+  assert.equal(reviewCore.proposalQuestion('Simple e direto.', 'sim'), 'Simple e direto.');
+  assert.equal(reviewCore.proposalQuestion('Ok, explique a fórmula.', 'ok'), 'explique a fórmula.');
+  const nfd = 'carta\u0303o';
+  const nfc = 'cartão';
+  assert.equal(reviewCore.proposalQuestion(`${nfd}, explique a atenção.`, nfc), 'explique a atenção.');
+  assert.equal(reviewCore.proposalQuestion(`${nfc}, explique a atenção.`, nfd), 'explique a atenção.');
+  assert.equal(reviewCore.proposalQuestion('sim', 'sim'), 'sim');
+  assert.equal(reviewCore.proposalQuestion('Sim.', 'sim'), 'Sim.');
+  assert.equal(reviewCore.proposalQuestion('O que é derivada?', 'O que é derivada?'), 'O que é derivada?');
+  assert.equal(reviewCore.proposalQuestion('O que é derivada? Explique o conceito.', 'O que é derivada?'), 'Explique o conceito.');
+  assert.equal(reviewCore.proposalMatches('sim, explique', 'sim'), true);
+  assert.equal(reviewCore.proposalMatches('Simplifique a expressão.', 'sim'), false);
+  assert.equal(reviewCore.proposalMatches('sim', 'sim'), true);
+});
+
+test('#536: aspas, reticências e pontuação de borda não descartam a citação', () => {
+  assert.equal(reviewCore.proposalNote('"travei em Q, K e V"', 'ontem travei em Q, K e V, mas avancei'), 'travei em Q, K e V');
+  assert.equal(reviewCore.proposalNote('“travei em Q, K e V…”', 'ontem travei em Q, K e V, mas avancei'), 'travei em Q, K e V');
+  assert.equal(reviewCore.proposalNote('travei em Q...', 'ontem travei em Q, mas avancei'), 'travei em Q');
+  assert.equal(reviewCore.proposalNote('não entendi as matrizes', 'ontem travei em Q, K e V'), '');
+});
+
+test('#536: turno sem fala do aluno não deixa passar tentativa nem dificuldade', async () => {
+  const box = harness({studentText: ''});
+  try {
+    const pending = box.host.propose(box.scope, {question: 'Explique a atenção.', attempt: 'tentei desenhar', difficulty: 'a fórmula está na eq. (1)'});
+    const payload = sentProposal(box.win)[0].payload;
+    assert.equal(payload.attempt, '');
+    assert.equal(payload.difficulty, '');
+    box.host.respond({ok: true}, {id: payload.id, status: 'discarded'});
+    await pending;
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
+test('#536: a pergunta pode repetir um turno anterior da conversa', async () => {
+  const box = harness({studentText: 'crie um cartão sobre Q\nagora outro', studentTurns: ['crie um cartão sobre Q', 'agora outro']});
+  try {
+    const pending = box.host.propose(box.scope, {question: 'crie um cartão sobre Q: explique o softmax.', attempt: '', difficulty: ''});
+    const payload = sentProposal(box.win)[0].payload;
+    assert.equal(payload.question, 'explique o softmax.');
+    box.host.respond({ok: true}, {id: payload.id, status: 'discarded'});
+    await pending;
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
+test('#536: o corte para no primeiro turno que casa, sem comer a continuação', async () => {
+  const box = harness({studentText: 'O que é derivada?\nExplique', studentTurns: ['O que é derivada?', 'Explique']});
+  try {
+    const pending = box.host.propose(box.scope, {question: 'O que é derivada? Explique o conceito.', attempt: '', difficulty: ''});
+    const payload = sentProposal(box.win)[0].payload;
+    assert.equal(payload.question, 'Explique o conceito.');
+    box.host.respond({ok: true}, {id: payload.id, status: 'discarded'});
+    await pending;
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
+test('#536: o pedido exato do último turno não é comido por um prefixo antigo', async () => {
+  const box = harness({studentText: 'o que\no que é derivada?', studentTurns: ['o que', 'o que é derivada?']});
+  try {
+    const pending = box.host.propose(box.scope, {question: 'o que é derivada?', attempt: '', difficulty: ''});
+    const payload = sentProposal(box.win)[0].payload;
+    assert.equal(payload.question, 'o que é derivada?');
+    box.host.respond({ok: true}, {id: payload.id, status: 'discarded'});
+    await pending;
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
+test('#536: a citação depois dos 2000 caracteres ainda vale', async () => {
+  const box = harness({studentText: `${'x'.repeat(2500)} travei em Q`});
+  try {
+    const pending = box.host.propose(box.scope, {question: 'Explique Q.', attempt: '', difficulty: 'travei em Q'});
+    const payload = sentProposal(box.win)[0].payload;
+    assert.equal(payload.difficulty, 'travei em Q');
+    box.host.respond({ok: true}, {id: payload.id, status: 'discarded'});
+    await pending;
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
 test('#536: o pedido do aluno sai da pergunta e a solução inventada não entra nos campos', async () => {
   const logs = [];
   const box = harness({studentText: ISSUE_536_REQUEST, log: (area, line) => logs.push(`${area}: ${line}`)});
@@ -115,15 +206,22 @@ test('#536: o pedido do aluno sai da pergunta e a solução inventada não entra
   }
 });
 
-test('#536: pergunta que é só o pedido do aluno é recusada, sem abrir o diálogo', async () => {
-  const box = harness({studentText: ISSUE_536_REQUEST});
+test('#536: pergunta igual ao pedido abre o diálogo intacta, e a continuação fica sem o pedido', async () => {
+  const request = 'O que é derivada?';
+  const box = harness({studentText: request});
   try {
-    await assert.rejects(
-      box.host.propose(box.scope, {...ISSUE_536, question: ISSUE_536_REQUEST}),
-      /review\.error\.questionEchoesRequest/,
-    );
-    assert.equal(sentProposal(box.win).length, 0);
-    assert.equal(box.host.pending.size, 0);
+    const intact = box.host.propose(box.scope, {question: request, attempt: '', difficulty: ''});
+    const first = sentProposal(box.win)[0].payload;
+    assert.equal(first.question, request);
+    assert.equal(sentProposal(box.win).length, 1);
+    box.host.respond({ok: true}, {id: first.id, status: 'discarded'});
+    await intact;
+
+    const withTail = box.host.propose(box.scope, {question: `${request} Explique o conceito.`, attempt: '', difficulty: ''});
+    const second = sentProposal(box.win)[1].payload;
+    assert.equal(second.question, 'Explique o conceito.');
+    box.host.respond({ok: true}, {id: second.id, status: 'discarded'});
+    await withTail;
   } finally {
     fs.rmSync(box.runtime, {recursive: true, force: true});
   }
@@ -144,22 +242,37 @@ test('#536: tentativa e dificuldade sobrevivem quando são fala do aluno', async
   }
 });
 
-test('#536: a fala do aluno é guardada só para a conversa que a escreveu', () => {
+test('#536: a fala do aluno é a união dos últimos turnos, por conversa', () => {
   forgetStudentTurn();
   assert.equal(studentTurnText('conv-a'), '');
-  rememberStudentTurn('conv-a', ISSUE_536_REQUEST);
-  assert.equal(studentTurnText('conv-a'), ISSUE_536_REQUEST);
+  rememberStudentTurn('conv-a', 'tentei desenhar as matrizes');
+  rememberStudentTurn('conv-a', 'e agora?');
+  const union = studentTurnText('conv-a');
+  assert.match(union, /tentei desenhar as matrizes/, 'a tentativa do primeiro turno continua valendo');
+  assert.match(union, /e agora\?/);
+  assert.deepEqual(studentTurns('conv-a'), ['tentei desenhar as matrizes', 'e agora?']);
   assert.equal(studentTurnText('conv-b'), '', 'texto de outra conversa não valida a proposta');
   rememberStudentTurn('conv-b', '  ');
-  assert.equal(studentTurnText('conv-a'), '', 'a conversa nova substitui a antiga');
-  assert.equal(studentTurnText('conv-b'), '  ');
+  assert.equal(studentTurnText('conv-b'), '', 'turno sem fala não entra');
+  assert.match(studentTurnText('conv-a'), /tentei desenhar as matrizes/, 'a conversa antiga continua guardada');
+
+  /* O steer não apaga o turno em voo. */
+  rememberStudentTurn('conv-a', 'steer');
+  assert.match(studentTurnText('conv-a'), /e agora\?/);
+  assert.match(studentTurnText('conv-a'), /steer/);
+
+  /* N=5: o sexto turno derruba o primeiro. */
+  for (let i = 1; i <= 6; i += 1) rememberStudentTurn('conv-n', `turno ${i}`);
+  assert.doesNotMatch(studentTurnText('conv-n'), /turno 1\b/);
+  assert.match(studentTurnText('conv-n'), /turno 6/);
+
   forgetStudentTurn();
-  assert.equal(studentTurnText('conv-b'), '');
+  assert.equal(studentTurnText('conv-a'), '');
 });
 
 test('#536: o núcleo corta o pedido e só aceita nota presente na fala do aluno', () => {
   assert.equal(reviewCore.proposalQuestion(ISSUE_536.question, ISSUE_536_REQUEST), ISSUE_536_QUESTION);
-  assert.equal(reviewCore.proposalQuestion(ISSUE_536_REQUEST, ISSUE_536_REQUEST), '');
+  assert.equal(reviewCore.proposalQuestion(ISSUE_536_REQUEST, ISSUE_536_REQUEST), ISSUE_536_REQUEST);
   assert.equal(reviewCore.proposalQuestion('crie CARTÕES de revisão: explique Q, K e V.', 'Crie cartões de revisão.'), 'explique Q, K e V.');
   assert.equal(reviewCore.proposalNote('travei em Q, K e V', 'ontem travei em Q, K e V, mas avancei'), 'travei em Q, K e V');
   assert.equal(reviewCore.proposalNote(ISSUE_536.difficulty, ISSUE_536_REQUEST), '');

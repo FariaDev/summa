@@ -514,9 +514,24 @@ law review_proposal_question_strips_request:
 law review_proposal_question_folds_case:
   {N.proposalQuestion("crie CARTÕES de revisão: explique Q, K e V.", "Crie cartões de revisão.") == "explique Q, K e V." : String}
 
-# Pedido e mais nada não é pergunta: a proposta fica sem questão.
-law review_proposal_question_only_request:
-  {String.is_empty(N.proposalQuestion("  Crie dois cartões de revisão.  ", "Crie dois cartões de revisão.")) == True{} : Bool}
+# Pedido e mais nada: a pergunta fica intacta; o aluno edita no diálogo.
+law review_proposal_question_exact_request:
+  {N.proposalQuestion("Crie dois cartões de revisão.", "Crie dois cartões de revisão.") == "Crie dois cartões de revisão." : String}
+
+# O pedido só corta em fronteira de palavra: "sim" não come "Simplifique".
+law review_proposal_question_word_boundary:
+  {N.proposalQuestion("Simplifique a expressão.", "sim") == "Simplifique a expressão." : String}
+
+# O corte é medido na pergunta (NFD × NFC): não come o "o" de "cartão".
+law review_proposal_question_nfd:
+  {N.proposalQuestion("cartão, explique a atenção.", "cartão") == "explique a atenção." : String}
+
+# A checagem de fronteira que o host usa para parar no primeiro turno que casa.
+law review_proposal_question_match_word_boundary:
+  {N.proposalMatches("Simplifique a expressão.", "sim") == False{} : Bool}
+
+law review_proposal_question_match_exact:
+  {N.proposalMatches("sim", "sim") == True{} : Bool}
 
 # Pergunta limpa passa intacta.
 law review_proposal_question_clean:
@@ -533,6 +548,13 @@ law review_proposal_note_folds_case:
 law review_proposal_note_invented:
   {String.is_empty(N.proposalNote("a fórmula está na eq. (1), attention.pdf, p. 4.", "Crie dois cartões de revisão.")) == True{} : Bool}
 
-# Sem o texto do aluno não há como conferir: o campo fica como veio.
-law review_proposal_note_unchecked:
-  {N.proposalNote("uma tentativa", "") == "uma tentativa" : String}
+# Sem fala do aluno (turno só com imagem), o campo fica vazio.
+law review_proposal_note_without_student:
+  {String.is_empty(N.proposalNote("uma tentativa", "")) == True{} : Bool}
+
+# Aspas e reticências do modelo não transformam a citação em campo inventado.
+law review_proposal_note_quotes:
+  {N.proposalNote("\"travei em Q\"", "ontem travei em Q, mas avancei") == "travei em Q" : String}
+
+law review_proposal_note_ellipsis:
+  {N.proposalNote("travei em Q…", "ontem travei em Q, mas avancei") == "travei em Q" : String}

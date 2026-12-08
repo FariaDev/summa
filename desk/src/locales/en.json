@@ -2284,7 +2284,6 @@
   "review.error.notStarted": "The tutor did not start the suggestion.",
   "review.error.pickAnswer": "Pick a tutor answer to prepare the review.",
   "review.error.questionRequired": "Write the question for the item to save it.",
-  "review.error.questionEchoesRequest": "The card question came with the student's request. Send only the card question, without the request, and leave attempt/difficulty to the student's own words.",
   "review.error.request": "Invalid review request.",
   "review.error.retry": "The tutor could not prepare the suggestion. You can fill in the fields yourself.",
   "review.error.scheduleTooBig": "The review schedule is too large to save. Your existing review history was kept.",

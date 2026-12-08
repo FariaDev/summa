@@ -330,7 +330,19 @@ def Laws.review_proposal_question_strips_request():
 def Laws.review_proposal_question_folds_case():
   {==}
 
-def Laws.review_proposal_question_only_request():
+def Laws.review_proposal_question_exact_request():
+  {==}
+
+def Laws.review_proposal_question_word_boundary():
+  {==}
+
+def Laws.review_proposal_question_nfd():
+  {==}
+
+def Laws.review_proposal_question_match_word_boundary():
+  {==}
+
+def Laws.review_proposal_question_match_exact():
   {==}
 
 def Laws.review_proposal_question_clean():
@@ -345,5 +357,11 @@ def Laws.review_proposal_note_folds_case():
 def Laws.review_proposal_note_invented():
   {==}
 
-def Laws.review_proposal_note_unchecked():
+def Laws.review_proposal_note_without_student():
+  {==}
+
+def Laws.review_proposal_note_quotes():
+  {==}
+
+def Laws.review_proposal_note_ellipsis():
   {==}
