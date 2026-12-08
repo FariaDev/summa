@@ -32,6 +32,7 @@ type StrykerConfig = {
   cleanTempDir: string;
   ignorePatterns: string[];
   thresholds: {high: number; low: number; break: null};
+  tsconfigFile: string;
 };
 
 type ReportFile = {mutants?: Array<Record<string, unknown>>};
@@ -73,6 +74,11 @@ function configFor({desk, file, ranges, tests, report}: {
     cleanTempDir: 'always',
     ignorePatterns: ['.runtime', 'out', 'dist', 'study-data', 'reports', 'coverage', '*.log'],
     thresholds: {high: 100, low: 0, break: null},
+    /* O TypeScript 7 do repo não tem `parseConfigFileTextToJson`, que o
+       pré-processador de tsconfig do Stryker chama. Apontar para um arquivo que
+       não existe no sandbox desliga só essa reescrita (o `node --test` não usa
+       tsconfig); sem isso o Stryker morre antes do dry run (#546). */
+    tsconfigFile: 'tsconfig.stryker-ausente.json',
   };
 }
 
