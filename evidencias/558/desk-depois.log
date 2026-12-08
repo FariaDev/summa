@@ -1,0 +1,3 @@
+{"ts":"2026-12-08T06:22:39.287Z","level":"info","area":"ambitus","msg":"ambitus: ponte no ar na porta 53541"}
+{"ts":"2026-12-08T06:22:39.901Z","level":"info","area":"opencode","msg":"servidor da Mesa em http://127.0.0.1:53547 (pid 37723)"}
+{"ts":"2026-12-08T06:22:40.286Z","level":"info","area":"opencode","msg":"MCP mesa conectado em 265 ms"}
