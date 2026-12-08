@@ -1,5 +1,6 @@
 // @ts-check
 import {t,text,currentLanguage} from '../ui-text.mjs';
+import {icon} from '../../icons.mjs';
 import {TOUR,stepId,setupBlocked,primaryKey,hintKey,setupTrail,speechOf,pdfSummary} from './setup-flow.mjs';
 import {sceneOf,sceneTabOf,scenePdfLabel,ringFor} from './setup-scene.mjs';
 
@@ -49,7 +50,10 @@ function paintTrail(state){
  const list=$('#setup-trail');
  const items=setupTrail(state).map(({id,status,mark})=>{
   const li=make('li',{'data-status':status,...(status==='current'?{'aria-current':'step'}:{})});
-  li.append(make('span',{class:'setup-trail-mark','aria-hidden':'true'},mark),document.createTextNode(t(`setup.step.${id}`)));
+  const badge=make('span',{class:'setup-trail-mark','aria-hidden':'true'});
+  if(status==='done')badge.innerHTML=icon('check');
+  else badge.textContent=mark;
+  li.append(badge,document.createTextNode(t(`setup.step.${id}`)));
   return li;
  });
  list.replaceChildren(...items);
@@ -166,11 +170,13 @@ function paintTutor(state,facts,actions,install){
  $('#setup-tutor-off').hidden=state.online;
  const visible=facts.visibleEngines||['claude','opencode'];
  const anyFound=(facts.claudeFound&&visible.includes('claude'))||(facts.opencodeFound&&visible.includes('opencode'));
+ /* Um estado só: a chamada em voo, o ligado ou o sem resposta substituem o
+    "Encontrado: …" enquanto duram (#576). */
  const status=$('#setup-pi');
- status.dataset.pi=anyFound?'found':'missing';
- setText(status,enginesFoundText(facts));
- paintLoginHint($('#setup-login-hint'),facts.opencodeFound&&!state.online,facts);
- const key=JSON.stringify([facts.claudeFound,facts.opencodeFound,facts.opencodeBinary,facts.opencodeOldVersion,facts.installSupported,facts.platform,visible,install.state,install.phase,install.percent,install.errorCode,install.error,currentLanguage()]);
+ const link=state.connecting?'connecting':state.online?'online':state.linkError?'error':'';
+ status.dataset.pi=link==='online'?'found':link||(anyFound?'found':'missing');
+ setText(status,state.connecting?t('tutor.link.connecting'):state.online?t('tutor.link.on'):state.linkError?t('tutor.link.error'):enginesFoundText(facts));
+ const key=JSON.stringify([facts.claudeFound,facts.opencodeFound,facts.opencodeBinary,facts.opencodeOldVersion,facts.installSupported,facts.platform,visible,install.state,install.phase,install.percent,install.errorCode,install.error,state.connecting,state.linkError,currentLanguage()]);
  const box=$('#setup-tutor-actions');
  if(box.dataset.painted===key)return;
  box.dataset.painted=key;
@@ -186,6 +192,8 @@ function paintTutor(state,facts,actions,install){
   return el;
  };
  const connect=button('connect','primary','tutor.connect','tutor.connectTitle',actions.Connect);
+ /* Chamando: o botão não abre outro pedido; o estado ao lado diz o que corre. */
+ if(state.connecting){connect.setAttribute('disabled','');connect.setAttribute('aria-busy','true');}
  /* Os Ajustes do tutor continuam à mão no setup; só o atalho do Pi saiu. */
  const settings=button('setup-settings','','tutor.engineSettings','tutor.engineSettingsTitle',actions.OpenTutorSettings);
  if(install.state==='installing'){
@@ -234,11 +242,11 @@ function paintReady(state,facts){
  const rows=[
   ['setup.summary.course',state.name.trim()],
   ['setup.summary.pdfs',t('setup.summary.pdfsValue',{folder:state.folder,count:state.pdfCount})],
-  ['setup.summary.tutor',t(state.online?'setup.summary.tutorOn':'setup.summary.tutorOff')],
+  ['setup.summary.tutor',t(state.online?'setup.summary.tutorOn':state.connecting?'setup.summary.tutorConnecting':'setup.summary.tutorOff')],
   ['setup.summary.language',currentLanguage()==='en'?'English':'Português'],
  ];
  $('#setup-summary').replaceChildren(...rows.flatMap(([label,value])=>[make('dt',{},t(label)),make('dd',{},value)]));
- paintLoginHint($('#setup-ready-login'),facts.opencodeFound&&!state.online,facts);
+ paintLoginHint($('#setup-ready-login'),facts.opencodeFound&&!state.online&&!state.connecting,facts);
 }
 
 /** A aba da miniatura: o nome digitado (ou "Nova matéria"), com cursor. @param {HTMLElement} scene @param {import('./setup-flow.mjs').SetupState} state */
@@ -320,6 +328,7 @@ function paintFoot(state){
      painel some (`hidden`), e o "Continuar" do rodapé volta a ser o único. */
   const mainOffered=id==='tutor'&&!state.online&&!!document.querySelector('#setup-tutor-actions #install-opencode, #setup-tutor-actions #connect');
   next.classList.toggle('primary',!mainOffered);
+  next.classList.toggle('setup-quiet',mainOffered);
 }
 
 /**

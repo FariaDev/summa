@@ -163,7 +163,7 @@ const setupFacts=page=>page.evaluate(()=>{
   nameValue:document.querySelector('#first-run-name').value,
   chosen:text('#setup-chosen-folder'),files:text('#setup-chosen-files'),elsewhere:text('#setup-elsewhere'),
   pi:document.querySelector('#setup-pi')?.dataset.pi??null,
-  tutorStatus:text('#setup-pi'),codexGrok:text('#setup-codex-grok'),login:text('#setup-login-hint'),
+  tutorStatus:text('#setup-pi'),codexGrok:text('#setup-codex-grok'),
   connect:text('#setup-tutor-actions #connect'),install:text('#setup-tutor-actions #install-opencode'),piSettings:text('#setup-tutor-actions #setup-settings'),
   summary:[...document.querySelectorAll('#setup-summary dd')].map(dd=>dd.textContent.trim()),
   path:text('#setup-data .setup-path'),dataLine:text('#setup-data'),
@@ -428,13 +428,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  /* #90: os cartões só com título saíram; a promessa de privacidade vira uma frase. */
  assert.equal(await page.locator('#setup .setup-cards').count(),0,'passo do tutor sem cartões vazios');
  assert.equal(await page.locator('#setup-codex-grok').isHidden(),true,'sem Pi, o aviso de Codex e Grok não aparece');
- const tutorGutter=await page.evaluate(()=>{
-  const link=document.querySelector('.setup-step[data-step="tutor"] .setup-link').getBoundingClientRect();
-  const title=document.querySelector('#setup-tutor-title').getBoundingClientRect();
-  return {link:link.left,title:title.left,width:link.width,step:document.querySelector('.setup-step[data-step="tutor"]').getBoundingClientRect().width};
- });
- assert.ok(Math.abs(tutorGutter.link-tutorGutter.title)<=1,`o "Como funciona" começa no gutter do conteúdo (${tutorGutter.link} × ${tutorGutter.title})`);
- assert.ok(tutorGutter.width<tutorGutter.step-20,'o link não estica pela largura do cartão');
+ assert.equal(await page.locator('.setup-step[data-step="tutor"] .setup-link').count(),0,'o "Como a Summa funciona" do topo é o único do passo (#583)');
  for(const [theme,tag] of THEMES){
   await setTheme(page,theme);
   for(const size of [WIDE,MINIMUM]){
@@ -539,7 +533,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.tutorStatus,'Encontrado: OpenCode');
  assert.equal(f.connect,'Chamar o tutor');
  assert.equal(f.codexGrok,null,'sem Pi no DOM, o aviso de Codex e Grok não aparece');
- assert.match(f.login,/\/fake\/opencode auth login/,'a entrada no provedor mostra o caminho completo do binário');
+ assert.equal(await page.locator('#setup-login-hint').count(),0,'o comando de login não se repete no fim do passo (#583)');
  assert.equal(await page.locator('#setup-tutor-actions #free-models').count(),0,'sem botão de modelos grátis (#93)');
  assert.equal(f.piSettings,'Configurações do tutor','com motor achado, os Ajustes ficam ao lado de Chamar o tutor');
  await shot(page,'open-code-claro-1440x900.png');
@@ -579,12 +573,8 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  samePlace(f.place,'pronto');
  assert.ok(f.place.speech>f.place.scene+f.place.sceneH-1,'Pronto: a fala fica abaixo da cena, como nas Boas-vindas');
  assert.equal(f.place.speech-f.place.scene,welcomePlace.speech-welcomePlace.scene,'a fala fica à mesma distância da cena');
- const readyGutter=await page.evaluate(()=>{
-  const link=document.querySelector('.setup-step[data-step="ready"] .setup-link').getBoundingClientRect();
-  const title=document.querySelector('#setup-ready-title').getBoundingClientRect();
-  return Math.abs(link.left-title.left);
- });
- assert.ok(readyGutter<=1,`no Pronto o "Como funciona" também alinha à esquerda (${readyGutter})`);
+ const readyLinks=await page.evaluate(()=>document.querySelectorAll('.setup-step[data-step="ready"] .setup-link').length);
+ assert.equal(readyLinks,0,'o "Como a Summa funciona" do topo é o único do Pronto (#583)');
  assert.equal(f.next.text,'Criar a matéria');
  assert.equal(f.summary[0],'Cálculo I');
  assert.equal(f.summary[2],'Ligado');

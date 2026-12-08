@@ -19,6 +19,13 @@ test('sete passos na ordem do protótipo; "empty" já começa no nome', () => {
   assert.equal(stepId(initialSetup('empty')), 'name');
 });
 
+test('o estado nasce desligado, sem chamada em voo nem erro (#576)', () => {
+  const s = initialSetup('setup');
+  assert.equal(s.online, false);
+  assert.equal(s.connecting, false);
+  assert.equal(s.linkError, false);
+});
+
 test('o passeio vai quadro a quadro e o Voltar refaz o caminho', () => {
   let s = nextSetup(initialSetup('setup'));
   assert.equal(stepId(s), 'tour');
@@ -105,10 +112,10 @@ test('a dica diz o que falta só quando falta', () => {
   assert.equal(hintKey(at('tutor')), '');
 });
 
-test('a trilha marca o feito com ✓ e o atual', () => {
+test('a trilha marca o feito com o ícone de visto e o atual', () => {
   const trail = setupTrail(at('folder'));
   assert.deepEqual(trail.map((item) => item.status), ['done', 'done', 'done', 'current', 'todo', 'todo', 'todo']);
-  assert.deepEqual(trail.map((item) => item.mark), ['✓', '✓', '✓', '4', '5', '6', '7']);
+  assert.deepEqual(trail.map((item) => item.mark), ['check', 'check', 'check', '4', '5', '6', '7']);
   assert.deepEqual(STEPS.map((id) => pt.t(`setup.step.${id}`)), ['Boas-vindas', 'Como funciona', 'Nome', 'PDFs', 'Tutor', 'Abas', 'Pronto']);
 });
 
@@ -126,7 +133,7 @@ test('a fala diz o que aconteceu ou o que fazer, sem falar como personagem', () 
   assert.equal(say(at('folder', {alert: true})), 'Solte os PDFs aqui.');
   assert.equal(say(at('folder', {folder: '/pdfs', pdfCount: 12})), '12 PDFs encontrados.');
   assert.equal(say(at('folder', {folder: '/pdfs', pdfCount: 0})), 'A pasta ainda não tem PDFs. Dá para pôr depois.');
-  assert.equal(say(at('tutor', {online: true})), 'Tutor ligado.');
+  assert.equal(say(at('tutor', {online: true})), '', 'ligado, o estado fica no indicador do passo');
   assert.equal(say(at('tutor')), '', 'o tutor opcional não repete o cartão');
   assert.equal(say(at('ready')), 'Tudo pronto. Crie a matéria para começar.');
 });
