@@ -3,6 +3,7 @@ import msg.bend as M
 import view.bend as V
 import reviewschedule.bend as R
 import errorkind.bend as K
+import fold.bend as F
 
 # ---------------------------------------------------------------------------
 # Caderno de revisão (pedido 6): o que o aluno guarda de uma conversa para
@@ -876,3 +877,98 @@ def draftStatus(text: String) -> V.ViewNode:
 # (prazo ou janela fechada) não gravam nada.
 def proposalEnters(+status: String) -> Bool:
   Bool.or(String.eq(status, "approved"), String.eq(status, "edited"))
+
+# ---------- proposta do tutor (#536) ----------
+
+# O pedido do aluno não é a pergunta do cartão. O modelo pode colar o pedido
+# inteiro no começo da pergunta ("Crie dois cartões…Escreva a fórmula…"); aqui
+# o pedido literal sai e o resto vira a pergunta. Sem sobra, devolve vazio e o
+# host recusa a proposta. A comparação dobra caixa e acentos; o corte usa o
+# comprimento do pedido original (acento pré-composto conta um caractere).
+def proposalLead.hit(+c: Char) -> Bool:
+  Bool.or(
+    Char.is_space(c),
+    Bool.or(
+      Char.is_eq(c, '.'),
+      Bool.or(
+        Char.is_eq(c, ','),
+        Bool.or(Char.is_eq(c, ';'), Bool.or(Char.is_eq(c, ':'), Bool.or(Char.is_eq(c, '-'), Bool.or(Char.is_eq(c, '!'), Char.is_eq(c, '?')))))
+      )
+    )
+  )
+
+def proposalLead.step(+s: String, hit: Bool, +rest: String) -> String:
+  match hit:
+    case True{}:
+      rest
+    case False{}:
+      s
+
+def proposalLead.go(+s: String) -> String:
+  match s:
+    case SNil{}:
+      SNil{}
+    case SCon{h, +t}:
+      +hit = proposalLead.hit(h)
+      proposalLead.step(s, hit, proposalLead.go(t))
+
+def proposalRequest(request: String) -> String:
+  String.reverse(proposalLead.go(String.reverse(String.trim(request))))
+
+def proposalQuestion.step(question: String, q: String, r: String, hit: Bool) -> String:
+  match hit:
+    case True{}:
+      fitQuestion(proposalLead.go(String.drop(q, String.length(r))))
+    case False{}:
+      question
+
+def proposalQuestion(+question: String, request: String) -> String:
+  +q = String.trim(question)
+  +r = proposalRequest(request)
+  +hit = Bool.and(Bool.not(String.is_empty(r)), String.starts_with(F.normalize(q), F.normalize(r)))
+  proposalQuestion.step(question, q, r, hit)
+
+# A tentativa e a dificuldade são fala do aluno, não do modelo: só fica o que
+# aparece no texto que ele escreveu nesta conversa. O resto (resposta, resumo,
+# referência) vira vazio. Sem o texto do aluno, não há como conferir: mantém.
+def proposalNote.step(tail: Bool, hit: Bool) -> Bool:
+  match hit:
+    case True{}:
+      True{}
+    case False{}:
+      tail
+
+def proposalNote.go(+hay: String, +needle: String) -> Bool:
+  match hay:
+    case SNil{}:
+      String.is_empty(needle)
+    case SCon{h, +t}:
+      +hit = String.starts_with(hay, needle)
+      proposalNote.step(proposalNote.go(t, needle), hit)
+
+def proposalNote.same(n: String, quoted: Bool) -> String:
+  match quoted:
+    case True{}:
+      n
+    case False{}:
+      ""
+
+def proposalNote.checked(note: String, +n: String, s: String, blankStudent: Bool) -> String:
+  match blankStudent:
+    case True{}:
+      note
+    case False{}:
+      proposalNote.same(n, proposalNote.go(F.normalize(s), F.normalize(n)))
+
+def proposalNote.blank(note: String, n: String, +s: String, blank: Bool) -> String:
+  match blank:
+    case True{}:
+      ""
+    case False{}:
+      proposalNote.checked(note, n, s, String.is_empty(s))
+
+def proposalNote(+note: String, studentText: String) -> String:
+  +n = String.trim(note)
+  +s = String.trim(studentText)
+  +blankNote = String.is_empty(n)
+  proposalNote.blank(note, n, s, blankNote)

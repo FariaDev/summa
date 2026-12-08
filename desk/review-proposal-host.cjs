@@ -14,6 +14,7 @@ const {normalizeOne} = require('./review.cjs');
 const {message} = require('./src/i18n.mjs');
 const {describeReceived} = require('./src/error-detail.mjs');
 const {isPlainObject} = require('./src/plain-object.mts');
+const {studentTurnText} = require('./src/student-turn.mts');
 
 const DEFAULT_TIMEOUT_MS = 120000;
 const RENDERER_STATUSES = new Set(['approved', 'edited', 'discarded', 'busy']);
@@ -28,15 +29,28 @@ function agentResult({status, saved = false, item = null, reason = ''}) {
   return out;
 }
 
-/* O modelo não manda referência: o renderer cola a página aberta. */
-function proposalFields(raw) {
+/* O modelo não manda referência: o renderer cola a página aberta. A pergunta
+   não pode ser o pedido do aluno colado na frente da pergunta, e tentativa e
+   dificuldade só podem ser fala do aluno (#536): o card entra na revisão
+   espaçada, então campo poluído custa a revisão inteira. */
+function proposalFields(raw, studentText, log) {
   if (!isPlainObject(raw)) throw new Error(message('err.bridge.badPayload', {what: 'review-proposal', received: describeReceived(raw)}));
   const question = typeof raw.question === 'string' ? raw.question.trim() : '';
   if (!question) throw new Error(message('review.error.questionRequired'));
+  /* A varredura do núcleo é recursiva; a fala do aluno entra limitada para uma
+     mensagem enorme não derrubar a proposta. 2000 cobre o pedido e a tentativa. */
+  const student = typeof studentText === 'string' ? studentText.slice(0, 2000) : '';
+  const cleanQuestion = reviewCore.proposalQuestion(question, student);
+  if (!cleanQuestion.trim()) throw new Error(message('review.error.questionEchoesRequest'));
+  const attempt = reviewCore.proposalNote(typeof raw.attempt === 'string' ? raw.attempt : '', student);
+  const difficulty = reviewCore.proposalNote(typeof raw.difficulty === 'string' ? raw.difficulty : '', student);
+  if (cleanQuestion !== question) log('review', 'o pedido do aluno foi tirado da pergunta do card proposto (#536)');
+  if (typeof raw.attempt === 'string' && raw.attempt.trim() && !attempt) log('review', 'a tentativa do card proposto não é fala do aluno e foi descartada (#536)');
+  if (typeof raw.difficulty === 'string' && raw.difficulty.trim() && !difficulty) log('review', 'a dificuldade do card proposto não é fala do aluno e foi descartada (#536)');
   return {
-    question,
-    attempt: typeof raw.attempt === 'string' ? raw.attempt : '',
-    difficulty: typeof raw.difficulty === 'string' ? raw.difficulty : '',
+    question: cleanQuestion,
+    attempt,
+    difficulty,
     errorKind: typeof raw.errorKind === 'string' ? raw.errorKind : undefined,
   };
 }
@@ -54,10 +68,11 @@ function publicItem(item) {
  * @param {{window?: () => Electron.BrowserWindow | null, scopeIsCurrent: (scope: ReviewScope) => boolean,
  *   canReview?: (scope: ReviewScope) => boolean, save: (scope: ReviewScope, item: object) => unknown,
  *   allowSender?: (event: Electron.IpcMainInvokeEvent) => boolean, timeoutMs?: number,
- *   deliver?: (win: Electron.BrowserWindow, payload: object) => boolean}} options
+ *   deliver?: (win: Electron.BrowserWindow, payload: object) => boolean,
+ *   studentText?: (scope: ReviewScope) => string, log?: (area: string, line: string) => void}} options
  * @example const host = createReviewProposalHost({window: () => win, scopeIsCurrent, save, allowSender})
  */
-function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview = () => true, save, allowSender, timeoutMs = DEFAULT_TIMEOUT_MS, deliver} = /** @type {any} */ ({})) {
+function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview = () => true, save, allowSender, timeoutMs = DEFAULT_TIMEOUT_MS, deliver, studentText = (scope) => studentTurnText(scope.conversationId), log = () => {}} = /** @type {any} */ ({})) {
   if (typeof scopeIsCurrent !== 'function') throw new Error('scopeIsCurrent ausente');
   if (typeof save !== 'function') throw new Error('save ausente');
   const pending = new Map();
@@ -109,7 +124,13 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
     if (!scopeIsCurrent(scope)) throw new Error(message('review.error.sessionChanged'));
     if (!canReview(scope)) throw new Error(message('review.error.free'));
     if (pending.size) return Promise.resolve(agentResult({status: 'busy', reason: 'open'}));
-    const fields = proposalFields(raw);
+    let fields;
+    try {
+      fields = proposalFields(raw, studentText(scope), log);
+    } catch (error) {
+      log('review', `proposta recusada: ${error?.message || error}`);
+      throw error;
+    }
     if (signal?.aborted) return Promise.resolve(agentResult({status: 'pending', reason: 'cancelled'}));
     const win = typeof windowOf === 'function' ? windowOf() : null;
     if (!win || win.isDestroyed?.()) return Promise.resolve(agentResult({status: 'pending', reason: 'window'}));

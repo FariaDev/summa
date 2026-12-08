@@ -503,3 +503,36 @@ law review_proposal_pending:
 
 law review_proposal_other:
   {N.proposalEnters("nope") == False{} : Bool}
+
+# ---------- proposta do tutor (#536) ----------
+
+# O pedido do aluno colado na frente da pergunta sai; sobra a pergunta do card.
+law review_proposal_question_strips_request:
+  {N.proposalQuestion("Crie dois cartões de revisão.Escreva a fórmula da atenção.", "Crie dois cartões de revisão.") == "Escreva a fórmula da atenção." : String}
+
+# Caixa e acento não mudam a comparação; o separador depois do pedido também sai.
+law review_proposal_question_folds_case:
+  {N.proposalQuestion("crie CARTÕES de revisão: explique Q, K e V.", "Crie cartões de revisão.") == "explique Q, K e V." : String}
+
+# Pedido e mais nada não é pergunta: a proposta fica sem questão.
+law review_proposal_question_only_request:
+  {String.is_empty(N.proposalQuestion("  Crie dois cartões de revisão.  ", "Crie dois cartões de revisão.")) == True{} : Bool}
+
+# Pergunta limpa passa intacta.
+law review_proposal_question_clean:
+  {N.proposalQuestion("Escreva a fórmula da atenção.", "Crie dois cartões.") == "Escreva a fórmula da atenção." : String}
+
+# A tentativa/dificuldade só fica quando está no que o aluno escreveu.
+law review_proposal_note_quoted:
+  {N.proposalNote("travei em Q, K e V", "Ontem travei em Q, K e V, mas avancei.") == "travei em Q, K e V" : String}
+
+law review_proposal_note_folds_case:
+  {N.proposalNote("Travei na atenção", "ontem TRAVEI NA ATENÇÃO e parei.") == "Travei na atenção" : String}
+
+# A resposta/solução inventada pelo modelo não entra no card.
+law review_proposal_note_invented:
+  {String.is_empty(N.proposalNote("a fórmula está na eq. (1), attention.pdf, p. 4.", "Crie dois cartões de revisão.")) == True{} : Bool}
+
+# Sem o texto do aluno não há como conferir: o campo fica como veio.
+law review_proposal_note_unchecked:
+  {N.proposalNote("uma tentativa", "") == "uma tentativa" : String}

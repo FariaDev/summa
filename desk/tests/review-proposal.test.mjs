@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const reviewCore = require('../src/generated/review.core.js').default;
 const review = require('../review.cjs');
 const {createReviewProposalHost} = require('../review-proposal-host.cjs');
+const {rememberStudentTurn, studentTurnText, forgetStudentTurn} = require('../src/student-turn.mts');
 const {createActivityBridge} = require('../activity-bridge.cjs');
 const {message} = require('../src/i18n.mjs');
 const {canonical, canonicalFields} = await import('../src/extensions/tool-fields.mjs');
@@ -25,6 +26,15 @@ const {ClaudeAdapter} = require('../src/agents/claude-adapter.cjs');
 
 const CARD = {question: 'Quanto é a derivada de x²?', attempt: '2x', difficulty: 'a regra'};
 const REF = {name: 'Limites', page: 7, path: '/biblioteca/Limites.pdf'};
+/* Argumentos crus da #536, capturados com o OpenCode real (deepseek-v4.1-flash):
+   o pedido do aluno colado na pergunta e a solução no campo de dificuldade. */
+const ISSUE_536_REQUEST = 'Crie dois cartões de revisão sobre o artigo Attention Is All You Need.';
+const ISSUE_536 = {
+  question: `${ISSUE_536_REQUEST}Escreva a fórmula da atenção por produto escalar; Attention(Q, K, V), e explique o que são Q, K e V nesse cálculo.`,
+  attempt: '',
+  difficulty: 'Definir a atenção escalada por produto escalar e o papel de cada matriz; a fórmula está na eq. (1), attention.pdf, p. 4.',
+};
+const ISSUE_536_QUESTION = 'Escreva a fórmula da atenção por produto escalar; Attention(Q, K, V), e explique o que são Q, K e V nesse cálculo.';
 
 function fakeWindow() {
   const listeners = new Map();
@@ -40,7 +50,7 @@ function fakeWindow() {
   return win;
 }
 
-function harness({timeoutMs, deliver, windowOf} = {}) {
+function harness({timeoutMs, deliver, windowOf, studentText = '', log} = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-review-proposal-'));
   const win = fakeWindow();
   let current = true;
@@ -57,6 +67,8 @@ function harness({timeoutMs, deliver, windowOf} = {}) {
     allowSender: (event) => event?.ok === true,
     timeoutMs,
     deliver,
+    studentText: () => studentText,
+    log,
   });
   return {runtime, win, scope, host, setCurrent: (value) => { current = value; }, stored: () => review.readItems(runtime, scope.courseId)};
 }
@@ -79,6 +91,78 @@ test('proposalDecision separa aprovação, edição e descarte', () => {
   assert.equal(proposalDecision({returnValue: 'ok', dirty: true}), 'edited');
   assert.equal(proposalDecision({returnValue: 'cancel', dirty: true}), 'discarded');
   assert.equal(proposalDecision(), 'discarded');
+});
+
+test('#536: o pedido do aluno sai da pergunta e a solução inventada não entra nos campos', async () => {
+  const logs = [];
+  const box = harness({studentText: ISSUE_536_REQUEST, log: (area, line) => logs.push(`${area}: ${line}`)});
+  try {
+    const pending = box.host.propose(box.scope, ISSUE_536);
+    const payload = sentProposal(box.win)[0].payload;
+    assert.equal(payload.question, ISSUE_536_QUESTION);
+    assert.equal(payload.attempt, '');
+    assert.equal(payload.difficulty, '');
+    assert.match(logs.join('\n'), /pedido do aluno foi tirado da pergunta/);
+    assert.match(logs.join('\n'), /dificuldade do card proposto não é fala do aluno/);
+    box.host.respond({ok: true}, {id: payload.id, status: 'approved', item: {...payload, ref: REF}});
+    const result = await pending;
+    assert.equal(result.item.question, ISSUE_536_QUESTION);
+    assert.equal(result.item.difficulty, '');
+    assert.equal(box.stored()[0].question, ISSUE_536_QUESTION);
+    assert.equal(box.stored()[0].difficulty, '');
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
+test('#536: pergunta que é só o pedido do aluno é recusada, sem abrir o diálogo', async () => {
+  const box = harness({studentText: ISSUE_536_REQUEST});
+  try {
+    await assert.rejects(
+      box.host.propose(box.scope, {...ISSUE_536, question: ISSUE_536_REQUEST}),
+      /review\.error\.questionEchoesRequest/,
+    );
+    assert.equal(sentProposal(box.win).length, 0);
+    assert.equal(box.host.pending.size, 0);
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
+test('#536: tentativa e dificuldade sobrevivem quando são fala do aluno', async () => {
+  const studentText = 'Ontem travei em Q, K e V e tentei desenhar as matrizes.';
+  const box = harness({studentText});
+  try {
+    const pending = box.host.propose(box.scope, {question: 'Explique Q, K e V.', attempt: 'tentei desenhar as matrizes', difficulty: 'travei em Q, K e V'});
+    const payload = sentProposal(box.win)[0].payload;
+    assert.equal(payload.attempt, 'tentei desenhar as matrizes');
+    assert.equal(payload.difficulty, 'travei em Q, K e V');
+    box.host.respond({ok: true}, {id: payload.id, status: 'discarded'});
+    await pending;
+  } finally {
+    fs.rmSync(box.runtime, {recursive: true, force: true});
+  }
+});
+
+test('#536: a fala do aluno é guardada só para a conversa que a escreveu', () => {
+  forgetStudentTurn();
+  assert.equal(studentTurnText('conv-a'), '');
+  rememberStudentTurn('conv-a', ISSUE_536_REQUEST);
+  assert.equal(studentTurnText('conv-a'), ISSUE_536_REQUEST);
+  assert.equal(studentTurnText('conv-b'), '', 'texto de outra conversa não valida a proposta');
+  rememberStudentTurn('conv-b', '  ');
+  assert.equal(studentTurnText('conv-a'), '', 'a conversa nova substitui a antiga');
+  assert.equal(studentTurnText('conv-b'), '  ');
+  forgetStudentTurn();
+  assert.equal(studentTurnText('conv-b'), '');
+});
+
+test('#536: o núcleo corta o pedido e só aceita nota presente na fala do aluno', () => {
+  assert.equal(reviewCore.proposalQuestion(ISSUE_536.question, ISSUE_536_REQUEST), ISSUE_536_QUESTION);
+  assert.equal(reviewCore.proposalQuestion(ISSUE_536_REQUEST, ISSUE_536_REQUEST), '');
+  assert.equal(reviewCore.proposalQuestion('crie CARTÕES de revisão: explique Q, K e V.', 'Crie cartões de revisão.'), 'explique Q, K e V.');
+  assert.equal(reviewCore.proposalNote('travei em Q, K e V', 'ontem travei em Q, K e V, mas avancei'), 'travei em Q, K e V');
+  assert.equal(reviewCore.proposalNote(ISSUE_536.difficulty, ISSUE_536_REQUEST), '');
 });
 
 test('aprovado grava a versão do aluno, com a referência da página e sem o caminho para o agente', async () => {

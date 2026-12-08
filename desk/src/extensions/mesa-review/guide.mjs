@@ -7,8 +7,11 @@
    `maxDifficulty`). */
 
 export const REVIEW_DESCRIPTION = [
-  'Proposes a card in the review notebook with the question, what the student tried and where they got stuck.',
+  'Proposes ONE card in the review notebook: the card question and, only when the student wrote them, what the student tried and where they got stuck.',
+  'The question is the card\'s own question, for the student to answer from memory: never the student\'s request, message or greeting, and never the tutor\'s answer or solution.',
+  'attempt and difficulty are quotes of the student\'s own words from this conversation; leave them empty when the student did not write them. Never put the answer, the solution, a summary or a reference there.',
   'The reference is the page open in the desk: do not send a path or page.',
+  'One card per call: if the student asks for several, propose the first and say the next comes after this one.',
   'The call opens the dialog prefilled and waits for the student.',
   'Approved or edited returns the final version and saves the card.',
   'Discarded, busy or pending saves nothing.',
@@ -24,9 +27,9 @@ for (let kinds = kindCore.kindsOrder(); kinds.$ === 'Con'; kinds = kinds.tail) {
 
 /* Campos (`tool-fields.mjs` monta o zod do Claude, o TypeBox do Pi e o JSON Schema do OpenCode). */
 export const REVIEW_FIELDS = {
-  question: {type: 'string', min: 1, max: 400, trim: true, description: 'The question, in the wording the student should be able to redo.'},
-  attempt: {type: 'string', max: 400, optional: true, trim: true, description: 'What the student tried, if they showed it.'},
-  difficulty: {type: 'string', max: 240, optional: true, trim: true, description: 'Where they got stuck, or the concept that was missing.'},
+  question: {type: 'string', min: 1, max: 400, trim: true, description: 'The card question only: what the student must answer from memory. Never the student\'s request, message or the tutor\'s answer.'},
+  attempt: {type: 'string', max: 400, optional: true, trim: true, description: 'The student\'s own attempt, quoted from their message; empty when they did not write one. Never the answer or a summary.'},
+  difficulty: {type: 'string', max: 240, optional: true, trim: true, description: 'Where the student said they got stuck, quoted from their message; empty when they did not say. Never the answer, solution, summary or reference.'},
   errorKind: {type: 'enum', values: REVIEW_KIND_TAGS, optional: true, description: 'The error type: concept (misunderstood the idea), method (wrong approach), execution (algebra, sign or calculation), reading (misread the question), recall (forgot a formula or definition), or none (no clear type).'},
 }
 

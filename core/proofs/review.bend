@@ -323,3 +323,27 @@ def Laws.review_proposal_pending():
 
 def Laws.review_proposal_other():
   {==}
+
+def Laws.review_proposal_question_strips_request():
+  {==}
+
+def Laws.review_proposal_question_folds_case():
+  {==}
+
+def Laws.review_proposal_question_only_request():
+  {==}
+
+def Laws.review_proposal_question_clean():
+  {==}
+
+def Laws.review_proposal_note_quoted():
+  {==}
+
+def Laws.review_proposal_note_folds_case():
+  {==}
+
+def Laws.review_proposal_note_invented():
+  {==}
+
+def Laws.review_proposal_note_unchecked():
+  {==}

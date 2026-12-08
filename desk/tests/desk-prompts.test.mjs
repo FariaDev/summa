@@ -324,7 +324,9 @@ test('as descrições das ferramentas da Mesa são em inglês mesmo com o tutor 
   assert.match(activityGuide.CREATE_DESCRIPTION, /^Show a board in the conversation/);
   assert.match(activityGuide.PREVIEW_DESCRIPTION, /^Preview of the board/);
   assert.match(figureGuide.FIGURE_DESCRIPTION, /^Shows you, as an image/);
-  assert.match(reviewGuide.REVIEW_DESCRIPTION, /^Proposes a card in the review notebook/);
+  assert.match(reviewGuide.REVIEW_DESCRIPTION, /^Proposes ONE card in the review notebook/);
+  assert.match(reviewGuide.REVIEW_DESCRIPTION, /never the student's request/);
+  assert.match(reviewGuide.REVIEW_DESCRIPTION, /quotes of the student's own words/);
   assert.match(pdfGuide.TOOL_DESCRIPTION, /^Prepare the PDF content/);
 });
 
