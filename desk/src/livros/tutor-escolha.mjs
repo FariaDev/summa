@@ -2,10 +2,11 @@
 import {createModelPicker} from '../model-picker-view.mjs';
 import {mountModelPickerParts} from '../model-picker-parts.mjs';
 import {createEffortStrip, effortLevelText} from '../effort-strip.mjs';
-import {createModelChip, paintModelChip} from '../model-chip.mjs';
-import {modelPair, shortModelName} from '../model-picker.mjs';
-import {effortLevelsFor} from '../model-select.mjs';
+import {createModelChip, paintModelIndicator} from '../model-chip.mjs';
+import {shortModelName} from '../model-picker.mjs';
+import {effortLevelsFor, modelPair} from '../model-select.mjs';
 import {currentLanguage, t, text} from '../ui-text.mjs';
+import {onOfflineChange} from '../offline-state.mjs';
 
 /* O chip de modelo e esforço no rodapé do campo do Livros (#548): a mesma
    marca do composer e o mesmo popover, com a lista, a busca e a faixa de
@@ -35,6 +36,8 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
   const effort = createEffortStrip(parts.effortStrip, {pick: pickEffort});
   box.prepend(chip);
   let visivel = false, /** @type {Array<any> | null} */ ultimoCatalogo = null, ultimoModelo = '', ultimoEsforco = '', ultimoTravado = false, ultimoIdioma = '';
+  /** @type {{catalog: Array<any>, model: string, effort: string, disabled: boolean} | null} */
+  let ultimoEstado = null;
 
   function abrir(aberto, {foco = false} = {}) {
     parts.pop.hidden = !aberto;
@@ -45,34 +48,29 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
   }
 
   chip.addEventListener('click', (event) => abrir(parts.pop.hidden, {foco: event.detail === 0}));
-  document.addEventListener('pointerdown', (event) => {
-    if (parts.pop.hidden || !(event.target instanceof Node)) return;
-    if (parts.pop.contains(event.target) || chip.contains(event.target)) return;
-    abrir(false);
-  }, {signal});
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || parts.pop.hidden) return;
+  chip.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowDown') return;
     event.preventDefault();
-    const dentro = parts.pop.contains(document.activeElement);
-    abrir(false);
-    if (dentro) chip.focus();
+    abrir(true, {foco: true});
   }, {signal});
-  parts.pop.addEventListener('focusout', (event) => {
-    const next = event.relatedTarget;
-    if (parts.pop.hidden || !(next instanceof Element)) return;
-    if (parts.pop.contains(next) || next === chip) return;
-    abrir(false);
-  }, {signal});
+  wirePopoverDismiss({chip, pop: parts.pop, signal, close: () => abrir(false), focusChip: () => chip.focus()});
+  const offOffline = onOfflineChange(() => {
+    if (visivel && ultimoEstado) mostrar(ultimoEstado, {forcar: true});
+  });
+  signal.addEventListener('abort', offOffline, {once: true});
 
   /**
    * Pinta o estado vivo da conversa. O mesmo estado não repinta a lista (cada
    * tecla no campo chama isto); catálogo, modelo, esforço, trava ou idioma
    * novos repintam tudo.
    * @param {{catalog: Array<any>, model: string, effort: string, disabled: boolean}} state
+   * @param {{forcar?: boolean}} [options] repinta mesmo sem mudança (rede voltou/caiu)
    */
-  function mostrar({catalog, model, effort: nivel, disabled}) {
+  function mostrar(state, {forcar = false} = {}) {
+    const {catalog, model, effort: nivel, disabled} = state;
     const idioma = currentLanguage();
-    if (visivel && catalog === ultimoCatalogo && model === ultimoModelo && nivel === ultimoEsforco && disabled === ultimoTravado && idioma === ultimoIdioma) return;
+    if (!forcar && visivel && catalog === ultimoCatalogo && model === ultimoModelo && nivel === ultimoEsforco && disabled === ultimoTravado && idioma === ultimoIdioma) return;
+    ultimoEstado = state;
     visivel = true;
     box.hidden = false;
     ultimoCatalogo = catalog;
@@ -85,7 +83,7 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
     picker.setDisabled(disabled);
     const escolhido = pair ? catalog.find((item) => item.provider === pair[0] && item.id === pair[1]) : null;
     const nome = escolhido ? shortModelName(text(escolhido.name || escolhido.id)) : (pair ? pair[1] : t('opencode.model.default'));
-    paintModelChip(chip, {model: nome, level: pair ? (nivel || 'default') : '', provider: pair?.[0] || '', id: pair?.[1] || ''});
+    paintModelIndicator(chip, {online: true, status: '', model: nome, level: pair ? (nivel || 'default') : '', provider: pair?.[0] || '', id: pair?.[1] || ''});
     const niveis = pair ? ['default', ...effortLevelsFor(catalog, model)] : [];
     const temNiveis = niveis.length > 1;
     if (parts.effortField) parts.effortField.hidden = !temNiveis;
@@ -108,4 +106,33 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
   }
 
   return {box, mostrar, esconder};
+}
+
+/**
+ * Fecha o popover por Esc, clique fora ou saída do foco. O guard do Esc é o
+ * mesmo do leitor (`leitor.mjs`): `defaultPrevented` e um `dialog[open]` por
+ * cima (Configurações) vencem, para o Esc do diálogo não fechar o seletor.
+ * `doc` é injetável no teste; os três listeners saem juntos no `signal.abort`.
+ * @param {{chip: HTMLElement, pop: HTMLElement, signal: AbortSignal, close: () => void, focusChip?: () => void, doc?: Document}} wiring
+ */
+export function wirePopoverDismiss({chip, pop, signal, close, focusChip = () => {}, doc = document}) {
+  doc.addEventListener('pointerdown', (event) => {
+    if (pop.hidden || !(event.target instanceof Node)) return;
+    if (pop.contains(event.target) || chip.contains(event.target)) return;
+    close();
+  }, {signal});
+  doc.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (doc.querySelector('dialog[open]') || pop.hidden) return;
+    event.preventDefault();
+    const dentro = pop.contains(doc.activeElement);
+    close();
+    if (dentro) focusChip();
+  }, {signal});
+  pop.addEventListener('focusout', (event) => {
+    const next = event.relatedTarget;
+    if (pop.hidden || !(next instanceof Element)) return;
+    if (pop.contains(next) || next === chip) return;
+    close();
+  }, {signal});
 }

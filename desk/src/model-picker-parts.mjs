@@ -1,5 +1,5 @@
 // @ts-check
-import {t} from './ui-text.mjs';
+import {applyStaticText} from './ui-text.mjs';
 
 /* As peças do popover do seletor de modelo para uma superfície que não tem a
    marcação do composer (#548). O chat mantém o HTML no `index.html`; o tutor do
@@ -23,7 +23,7 @@ export function mountModelPickerParts(host, {idPrefix = '', variant = '', effort
   pop.className = 'chat-pop model-pop';
   if (variant) pop.dataset.variant = variant;
   pop.setAttribute('role', 'dialog');
-  pop.setAttribute('aria-label', t('composer.modelPopAria'));
+  pop.setAttribute('data-i18n-attr', 'aria-label=composer.modelPopAria');
   pop.hidden = true;
 
   const settings = document.createElement('div');
@@ -39,7 +39,7 @@ export function mountModelPickerParts(host, {idPrefix = '', variant = '', effort
   search.type = 'text';
   search.className = 'model-search';
   search.setAttribute('role', 'combobox');
-  search.setAttribute('aria-label', t('composer.model'));
+  search.setAttribute('data-i18n-attr', 'aria-label=composer.model');
   search.setAttribute('aria-expanded', 'true');
   search.setAttribute('aria-autocomplete', 'list');
   search.autocomplete = 'off';
@@ -57,7 +57,7 @@ export function mountModelPickerParts(host, {idPrefix = '', variant = '', effort
   list.id = `${idPrefix}model-list`;
   list.className = 'model-list';
   list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', t('composer.model'));
+  list.setAttribute('data-i18n-attr', 'aria-label=composer.model');
   search.setAttribute('aria-controls', list.id);
 
   picker.append(search, empty, list);
@@ -74,7 +74,7 @@ export function mountModelPickerParts(host, {idPrefix = '', variant = '', effort
     const label = document.createElement('span');
     label.id = `${idPrefix}effort-label`;
     label.className = 'effort-label';
-    label.textContent = t('composer.effort');
+    label.setAttribute('data-i18n', 'composer.effort');
     effortStrip = document.createElement('div');
     effortStrip.id = `${idPrefix}effort-strip`;
     effortStrip.className = 'effort-strip';
@@ -86,6 +86,12 @@ export function mountModelPickerParts(host, {idPrefix = '', variant = '', effort
   }
 
   pop.append(settings);
+  /* O `applyStaticText` também alcança o próprio popover quando ele está num
+     fragmento: os `data-i18n`/`data-i18n-attr` valem já na montagem e de novo
+     na troca de idioma, como no texto do `index.html` (#548). */
+  const holder = document.createDocumentFragment();
+  holder.append(pop);
+  applyStaticText(holder);
   host.append(pop);
   return {pop, search, list, empty, picker, effortField, effortStrip};
 }

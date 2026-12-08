@@ -118,28 +118,6 @@ export function modelKey(provider, id) {
 }
 
 /**
- * O par `[provedor, id]` de um descritor `provedor/id`; sem barra, `null`.
- * `modelPair('opencode/gpt-5.5')` → `['opencode', 'gpt-5.5']`
- * @param {unknown} model
- * @returns {[string, string] | null}
- */
-export function modelPair(model) {
-  const raw = String(model || ''), at = raw.indexOf('/');
-  return at > 0 ? [raw.slice(0, at), raw.slice(at + 1)] : null;
-}
-
-/**
- * A chave de um descritor `provedor/id`, no formato do `<option>` do seletor.
- * `modelKeyOf('opencode/gpt-5.5')` → `'["opencode","gpt-5.5"]'`
- * @param {unknown} model
- * @returns {string}
- */
-export function modelKeyOf(model) {
-  const pair = modelPair(model);
-  return pair ? modelKey(pair[0], pair[1]) : '';
-}
-
-/**
  * Minúsculas e sem acento, para a busca achar "gratis" em "Grátis".
  * `foldSearch('  Grátis ')` → `'gratis'`
  * @param {string} value

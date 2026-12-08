@@ -3,16 +3,19 @@ import {icon} from '../icons.mjs';
 import core from './generated/tutorheader.core.js';
 import {build} from './view-host.mjs';
 import {choiceIcon} from './provider-icons.mjs';
+import {paintOfflineIndicator} from './offline-state.mjs';
 
-/* O chip de modelo e esforço do composer (#14) fora do chat (#548): o tutor do
-   livro usa a mesma marca visual e o mesmo texto do indicador. O texto, o nome
-   acessível e a dica saem do núcleo (`core/tutorheader.bend#indicator`), para
-   as duas superfícies nunca divergirem; o host só dá os fatos (modelo curto,
-   nível, provedor) e a identidade dos ids. */
+/* O chip de modelo e esforço do composer (#14) e do tutor do livro (#548): um
+   ponto só de pintura. O texto, o nome acessível e a dica saem do núcleo
+   (`core/tutorheader.bend#indicator`), e a aplicação no botão — texto em duas
+   partes, logo, `data-state` e o aviso sem rede — é a mesma nas duas telas. O
+   host só dá os fatos (modelo curto, nível, provedor, estado do ponto); a
+   identidade (`id`, `aria-controls`) fica com ele. */
 
 /**
- * Cria o botão do chip (sem conexão: o ponto é do composer), com o logo, o
- * texto em duas partes e a seta. `id` e `controls` são do host.
+ * Cria o botão do chip, com o logo, o texto em duas partes e a seta. `id` e
+ * `controls` são do host. O composer já nasce com o botão no `index.html`; o
+ * Livros usa esta fábrica.
  * `const chip = createModelChip({id: 'livros-model-indicator', controls: 'livros-model-pop'})`
  * @param {{id: string, controls: string, className?: string}} options
  * @returns {HTMLButtonElement}
@@ -42,26 +45,47 @@ export function createModelChip({id, controls, className = ''}) {
   return button;
 }
 
-/**
- * Pinta o texto, o nome acessível e o logo do chip. `level` é o id do motor
- * (`default`, `high`…), o mesmo do indicador do composer; `model` já é o nome
- * curto traduzido.
- * `paintModelChip(chip, {model: 'GPT 5.5', level: 'high', provider: 'opencode', id: 'gpt-5.5'})`
- * @param {HTMLButtonElement} button
- * @param {{model: string, level: string, provider?: string, id?: string}} choice
- */
-export function paintModelChip(button, {model, level, provider = '', id = ''}) {
-  const fresh = build(core.indicator(true, '', model, level));
-  const hint = fresh.getAttribute('aria-label') || '';
-  button.setAttribute('aria-label', hint);
-  button.dataset.tip = hint;
+/* O logo do modelo fica no lugar do ponto verde (ou antes do texto, no chip sem
+   ponto do Livros) enquanto o tutor está ligado; sem logo, o ponto volta. */
+/** @param {HTMLButtonElement} button @returns {Element} */
+function logoOf(button) {
+  let logo = button.querySelector('.mi-logo');
+  if (logo) return logo;
+  logo = document.createElement('span');
+  logo.className = 'mi-logo';
+  logo.setAttribute('aria-hidden', 'true');
+  const dot = button.querySelector('#status-dot');
   const text = button.querySelector('.mi-text');
-  const freshText = fresh.querySelector('.mi-text');
-  if (text && freshText) text.replaceChildren(...freshText.childNodes);
-  const logo = button.querySelector('.mi-logo');
-  if (logo) {
-    const html = provider ? choiceIcon(provider, id) : '';
-    if (logo.innerHTML !== html) logo.innerHTML = html;
-    button.toggleAttribute('data-logo', !!html);
+  if (dot) dot.after(logo);
+  else if (text) text.before(logo);
+  else button.prepend(logo);
+  return logo;
+}
+
+/**
+ * Pinta o chip a partir do mesmo núcleo do indicador do composer. O host passa
+ * o estado do ponto, o modelo curto já traduzido e o nível; os atributos de
+ * identidade (`id`, `aria-controls`) não são tocados. Sem rede, o texto e a
+ * dica viram "Sem internet", como no composer (#142).
+ * `paintModelIndicator(chip, {online: true, status: '', model: 'GPT 5.5', level: 'high', provider: 'opencode', id: 'gpt-5.5'})`
+ * @param {HTMLButtonElement} button
+ * @param {{online: boolean, status?: string, model: string, level: string, provider?: string, id?: string}} choice
+ */
+export function paintModelIndicator(button, {online, status = '', model, level, provider = '', id = ''}) {
+  const built = build(core.indicator(online, status, model, level));
+  const offline = paintOfflineIndicator(built);
+  for (const name of ['aria-label', 'data-tip', 'data-state']) {
+    const value = built.getAttribute(name);
+    if (value === null) button.removeAttribute(name);
+    else button.setAttribute(name, value);
   }
+  button.toggleAttribute('data-offline', offline);
+  const text = button.querySelector('.mi-text');
+  const fresh = built.querySelector('.mi-text');
+  /* O texto é modelo + esforço em partes (#27): troca os filhos, não só o texto. */
+  if (text && fresh && text.innerHTML !== fresh.innerHTML) text.replaceChildren(...fresh.childNodes);
+  const logo = logoOf(button);
+  const html = online && !offline && provider ? choiceIcon(provider, id) : '';
+  if (logo.innerHTML !== html) logo.innerHTML = html;
+  button.toggleAttribute('data-logo', !!html);
 }

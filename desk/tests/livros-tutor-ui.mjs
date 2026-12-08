@@ -65,6 +65,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  /* A conversa nova nasce com o padrão do tutor principal (#521): o modelo
     marcado em `desk.json` e o esforço dele, no mesmo chip do composer (#548). */
  const escolha=tutor.locator('.livros-tutor-escolha'),chipModelo=escolha.locator('.livros-tutor-modelo');
+ const popLivro=page.locator('#livros-model-pop'),lista=page.locator('#livros-model-list');
  await expect(chipModelo).toBeVisible();
  await expect(chipModelo.locator('.mi-text')).toHaveText('DeepSeek V4.1 Flash Free · alto');
  /* O chat principal, na mesma janela, já mostra o mesmo par: o rótulo do
@@ -73,6 +74,53 @@ await withArtifacts('livros-tutor',async ctx=>{
  const ariaChat=await page.locator('#model-indicator').getAttribute('aria-label');
  assert.equal(await chipModelo.locator('.mi-text').textContent(),rotuloChat,'Livros e chat mostram o mesmo rótulo para o mesmo modelo');
  assert.equal(await chipModelo.getAttribute('aria-label'),ariaChat,'Livros e chat têm o mesmo nome acessível');
+ /* #548: os rótulos e o nome acessível do popover do Livros usam o mesmo
+    `data-i18n`/`data-i18n-attr` do resto do app; trocar o idioma retraduz. */
+ await expect(page.locator('#livros-model-search')).toHaveAttribute('aria-label','Modelo');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('en');});
+ await expect(popLivro).toHaveAttribute('aria-label','Model and effort');
+ await expect(page.locator('#livros-model-search')).toHaveAttribute('aria-label','Model');
+ await expect(lista).toHaveAttribute('aria-label','Model');
+ await expect(page.locator('#livros-effort-label')).toHaveText('Effort');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('pt-BR');});
+ await expect(popLivro).toHaveAttribute('aria-label','Modelo e esforço');
+ /* #548: ↓ no chip abre e põe o foco na busca, como no indicador do chat. */
+ await chipModelo.focus();
+ await page.keyboard.press('ArrowDown');
+ await expect(popLivro).toBeVisible();
+ await expect(page.locator('#livros-model-search')).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(popLivro).toBeHidden();
+ /* #548: Esc com as Configurações abertas por cima fica com o diálogo; o
+    guard é o mesmo do leitor (`defaultPrevented` + `dialog[open]`). */
+ await chipModelo.click();
+ await expect(popLivro).toBeVisible();
+ await page.keyboard.press('ControlOrMeta+,');
+ await page.waitForSelector('#settings-dialog[open]');
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
+ await expect(popLivro).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(popLivro).toBeHidden();
+ /* #548: chat e Livros montados na mesma janela; abrir um não abre o outro,
+    e Esc/clique fora fecham só o que está aberto. */
+ const estadoPopovers=()=>page.evaluate(()=>({chat:!document.querySelector('#model-pop').hidden,livro:!document.querySelector('#livros-model-pop').hidden}));
+ const abrirChat=()=>page.evaluate(()=>{const botao=document.querySelector('#model-indicator');botao.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));botao.click();});
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false});
+ await chipModelo.click();
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:true},'abrir o Livros não abre o chat');
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'Esc fecha só o Livros');
+ await abrirChat();
+ assert.deepEqual(await estadoPopovers(),{chat:true,livro:false},'abrir o chat não abre o Livros');
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'Esc fecha só o chat');
+ await chipModelo.click();
+ await page.locator('.livros-tutor-form textarea').click();
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'clique fora fecha o Livros');
+ await abrirChat();
+ await page.locator('.livros-tutor-form textarea').click();
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'clique fora fecha o chat');
  await shot(page,'03-modelo-padrao');
  /* #521/#548: o seletor mora no rodapé do campo, sem rótulo visível, e cabe na
     janela de 900 px, em claro e escuro. */
@@ -123,7 +171,6 @@ await withArtifacts('livros-tutor',async ctx=>{
  const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
  const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
  const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
- const popLivro=page.locator('#livros-model-pop'),lista=page.locator('#livros-model-list');
  await chipModelo.click();
  await expect(popLivro).toBeVisible();
  await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toBeVisible();
@@ -164,6 +211,16 @@ await withArtifacts('livros-tutor',async ctx=>{
  await tutor.getByRole('button',{name:'Enviar'}).click();
  await expect(tutor.getByRole('log')).toContainText('Resposta do livro na página 6.');
  await expect(avisoErro).toBeHidden();
+ /* #548: a troca de aba aborta o signal do tutor; o chat continua com os
+    listeners dele, mesmo depois de o painel do livro sumir. */
+ await chipModelo.click();
+ await expect(popLivro).toBeVisible();
+ await page.evaluate(()=>document.querySelector('#course-tabs button[data-id="calc"]').click());
+ await expect(page.locator('#livros-model-pop')).toHaveCount(0);
+ await page.locator('#model-indicator').click();
+ await expect(page.locator('#model-pop')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#model-pop')).toBeHidden();
  await app.close();
 
  /* Reabrir o app: a escolha e o histórico da conversa continuam (#521). */
