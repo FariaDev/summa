@@ -269,13 +269,25 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
            entrega espera a decisão, para o servidor nascido com a config velha
            não chegar a quem esperava a nova. Se divergiu, a revalidação
            abortou e invalidou a época, e quem assenta as esperas é a subida
-           nova (#591). */
-        if (attempt.revalidation) await attempt.revalidation.catch(() => {});
+           nova (#591). A promessa é capturada antes de esperar: ao assentar,
+           a revalidação sai do attempt e a próxima conversa lê de novo. */
+        const revalidation = attempt.revalidation;
+        if (revalidation) await revalidation.catch(() => {});
         if (starting && starting !== attempt && starting.generation === launchGeneration) return starting.promise;
         settleWaiters(generation, null, lease);
         return lease;
       },
-      (error) => { settleWaiters(generation, error, null); throw error; },
+      async (error) => {
+        /* Espelha a entrega: se uma conversa se juntou pedindo revalidação, o
+           erro desta subida espera a decisão. Divergiu, quem assenta as
+           esperas é a subida nova e o erro da mantida não chega a quem
+           esperava a config nova; sem divergência, o erro é o desfecho (#591). */
+        const revalidation = attempt.revalidation;
+        if (revalidation) await revalidation.catch(() => {});
+        if (starting && starting !== attempt && starting.generation === launchGeneration) return starting.promise;
+        settleWaiters(generation, error, null);
+        throw error;
+      },
     );
     attempt = {generation, promise};
     starting = attempt;
@@ -289,9 +301,18 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
        mesmo com o servidor subindo (#538). */
     if (starting && starting.generation === launchGeneration) {
       const kept = starting;
-      /* Revalidação única por subida guardada: duas conversas que chegam
-         juntas dividem a mesma leitura da chave e a mesma decisão (#591). */
-      kept.revalidation ??= revalidateKept(kept);
+      /* A revalidação é compartilhada só ENQUANTO está em voo: duas conversas
+         que chegam juntas dividem a mesma leitura da chave e a mesma
+         decisão, mas ao assentar o cache limpa e a próxima conversa que se
+         junta lê a config de novo — a troca pode ter acontecido depois da
+         decisão anterior, e uma leitura que falhou não pode valer para sempre
+         (#591, revisão). */
+      if (!kept.revalidation) {
+        const revalidation = revalidateKept(kept);
+        kept.revalidation = revalidation;
+        const clearRevalidation = () => { if (kept.revalidation === revalidation) kept.revalidation = undefined; };
+        revalidation.then(clearRevalidation, clearRevalidation);
+      }
       return kept.revalidation.then(() => {
         if (starting && starting.generation === launchGeneration) return starting.promise;
         return startNewAttempt();
