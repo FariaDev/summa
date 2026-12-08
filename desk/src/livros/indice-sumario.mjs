@@ -1,4 +1,5 @@
 // @ts-check
+import core from '../generated/livros.core.js';
 import {eSecaoDeArtigo} from './indice-tipos.mjs';
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
 export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
@@ -27,23 +28,76 @@ async function destino(doc,dest) {
  }catch{return null;}
 }
 
-async function percorrer(doc,itens,nivel=1) {
+/* A comparação do título com o texto da página é tolerante a acento, caixa e
+   espaços: o mesmo capítulo aparece como "Capítulo 1", "CAPITULO 1" ou com
+   espaços duplicados conforme o gerador do PDF. */
+function normalizar(texto) {
+ return String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+}
+
+/* Texto extraível da página: undefined quando o documento não oferece a API ou
+   a leitura falha, '' quando a página não tem texto (escaneada). */
+async function textoDaPagina(doc,pagina) {
+ try{
+  const page=await doc.getPage(pagina);
+  try{
+   if(typeof page.getTextContent!=='function')return undefined;
+   const {items}=await page.getTextContent();
+   return normalizar((items||[]).map(item=>item.str||'').join(' '));
+  }finally{
+   if(typeof page.cleanup==='function')page.cleanup();
+  }
+ }catch{return undefined;}
+}
+
+function leitorDeTexto(doc) {
+ const textos=new Map();
+ return pagina=>{
+  if(!textos.has(pagina))textos.set(pagina,textoDaPagina(doc,pagina));
+  return textos.get(pagina);
+ };
+}
+
+async function conferirMarcador(textoDe,titulo,pagina) {
+ const alvo=await textoDe(pagina);
+ if(alvo===undefined)return {confere:false,semTexto:false};
+ if(alvo==='')return {confere:false,semTexto:true};
+ const alvoNormalizado=normalizar(titulo);
+ if(alvo.includes(alvoNormalizado))return {confere:true,semTexto:false};
+ for(const vizinha of [pagina-1,pagina+1]){
+  const texto=vizinha<1?undefined:await textoDe(vizinha);
+  if(typeof texto==='string'&&texto.includes(alvoNormalizado))return {confere:true,semTexto:false};
+ }
+ return {confere:false,semTexto:false};
+}
+
+async function percorrer(doc,itens,nivel,textoDe) {
  const secoes=[];
  for(const item of itens||[]){
   const ponto=await destino(doc,item.dest);
-  if(ponto&&item.title.trim())secoes.push({titulo:item.title.trim(),...ponto,nivel});
-  secoes.push(...await percorrer(doc,item.items,nivel+(ponto?1:0)));
+  if(ponto&&item.title.trim()){
+   const titulo=item.title.trim();
+   secoes.push({titulo,...ponto,nivel,...await conferirMarcador(textoDe,titulo,ponto.pagina)});
+  }
+  secoes.push(...await percorrer(doc,item.items,nivel+(ponto?1:0),textoDe));
  }
  return secoes;
 }
 
 /**
  * Resolve destinos diretos e nomeados dos marcadores, preservando a hierarquia.
+ * Um marcador só entra quando o título aparece na página de destino ou numa
+ * vizinha; página sem texto não descarta o marcador. Se a maioria dos
+ * marcadores não confere, devolve [] para o índice cair nas seções inferidas.
  * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
  * @example const secoes=await lerMarcadores(doc);
  */
 export async function lerMarcadores(doc) {
- return percorrer(doc,await doc.getOutline());
+ const secoes=await percorrer(doc,await doc.getOutline(),1,leitorDeTexto(doc));
+ const falhas=secoes.filter(secao=>!secao.confere&&!secao.semTexto).length;
+ if(core.maioriaFalhou(falhas,secoes.length))return [];
+ return secoes.filter(secao=>core.manterMarcador(secao.confere,secao.semTexto))
+  .map(({confere,semTexto,...secao})=>secao);
 }
 
 const NUMERO_SECAO=/^(\d{1,2}(?:\.\d{1,2}){0,2}|[IVX]{1,5})\.?\s/;

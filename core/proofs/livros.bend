@@ -83,3 +83,18 @@ def Laws.pulo_vai_ao_caderno():
 
 def Laws.acerto_nao_vai_ao_caderno():
   {==}
+
+def Laws.marcador_conferido_entra():
+  {==}
+
+def Laws.marcador_errado_sai():
+  {==}
+
+def Laws.marcador_sem_texto_fica():
+  {==}
+
+def Laws.maioria_errada_derruba_outline(falhas, total, h):
+  h
+
+def Laws.metade_errada_nao_derruba(falhas, total, h):
+  h

@@ -83,3 +83,14 @@ def revisaSecao(resultado: ResultadoSecao) -> Bool:
       False{}
     case _:
       True{}
+
+# O marcador entra no índice quando o título aparece na página de destino (ou
+# numa vizinha) ou quando a página não tem texto para conferir (escaneada). Um
+# título que a página nega derruba só o marcador; a maioria errada derruba o
+# outline inteiro e o índice cai nas seções inferidas pelos títulos (#541).
+def manterMarcador(confere: Bool, semTexto: Bool) -> Bool:
+  Bool.or(confere, semTexto)
+
+# Maioria ESTRITA: metade errada ainda mantém os certos e descarta só os errados.
+def maioriaFalhou(+falhas: U32, total: U32) -> Bool:
+  U32.is_gt(U32.add(falhas, falhas), total)

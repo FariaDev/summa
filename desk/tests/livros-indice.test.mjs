@@ -75,13 +75,33 @@ test('sumário resolve destinos, hierarquia, apêndice e alternativa pelo corpo'
   {title:'Credits',dest:[6,{name:'FitH'},710],items:[]}],
  getDestination:async()=>[ref,{name:'Fit'}],getPageIndex:async r=>{assert.equal(r,ref);return 4;},
  getPage:async pagina=>{
-  assert.ok(pagina===5||pagina===7);
-  return {getViewport:()=>({viewBox:[0,0,540,792],rotation:0,convertToViewportPoint:(x,y)=>[x,792-y]})};
+  assert.ok(pagina>=1&&pagina<=7);
+  return {getTextContent:async()=>({items:pagina===1?[{str:'Chapter'}]:pagina===2?[{str:'Section'}]:pagina===5?[{str:'Answers to exercises Chapter 2'}]:pagina===7?[{str:'Credits'}]:[]}),cleanup(){},
+   getViewport:()=>({viewBox:[0,0,540,792],rotation:0,convertToViewportPoint:(x,y)=>[x,792-y]})};
  }};
  const secoes=await lerMarcadores(doc);
  assert.deepEqual(secoes.map(s=>[s.pagina,s.nivel,s.y]),[[1,1,undefined],[2,2,undefined],[5,1,undefined],[5,2,152],[7,1,82]]);
  assert.deepEqual([...paginasMarcadas(secoes,7,eRespostas)],[5,6]);
  assert.deepEqual(proporSecoes([{titulo:'A',pagina:1,corpo:18},{titulo:'B',pagina:2,corpo:13}]).map(s=>s.nivel),[1,2]);
+});
+
+test('marcador confere com o título na página de destino, com acento, caixa e espaços tolerados',async()=>{
+ const doc={numPages:1,getOutline:async()=>[{title:'Capitulo  1',dest:[0],items:[]}],
+  getPage:async()=>({getTextContent:async()=>({items:[{str:'CAPÍTULO 1'}]}),cleanup(){}})};
+ assert.deepEqual((await lerMarcadores(doc)).map(s=>[s.titulo,s.pagina]),[['Capitulo  1',1]]);
+});
+
+test('marcador confere quando o título está na página vizinha',async()=>{
+ const textos={1:'abertura do capitulo',2:'Chapter 2'};
+ const doc={numPages:3,getOutline:async()=>[{title:'Chapter 2',dest:[1],items:[]}],
+  getPage:async pagina=>({getTextContent:async()=>({items:[{str:textos[pagina]||''}]}),cleanup(){}})};
+ assert.deepEqual((await lerMarcadores(doc)).map(s=>[s.titulo,s.pagina]),[['Chapter 2',2]]);
+});
+
+test('marcador cujo título não aparece no destino nem nas vizinhas sai',async()=>{
+ const doc={numPages:5,getOutline:async()=>[{title:'Chapter 2',dest:[1],items:[]}],
+  getPage:async pagina=>({getTextContent:async()=>({items:[{str:pagina===1?'Chapter 1':pagina===2?'Chapter 3':pagina===3?'Chapter 4':''}]}),cleanup(){}})};
+ assert.deepEqual(await lerMarcadores(doc),[]);
 });
 
 test('exercícios numerados só viram exercícios na seção e ligam respostas conhecidas',()=>{

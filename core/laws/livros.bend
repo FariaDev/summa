@@ -115,3 +115,28 @@ law acerto_nao_vai_ao_caderno:
 law chip_leva_ponto_exibido:
   for exibido: L.Ponto
   {L.pontoDoChip(exibido) == exibido : L.Ponto}
+
+# Lei 7: marcador só entra com o título conferido na página de destino (ou
+# vizinha); página sem texto não é motivo para descartar.
+law marcador_conferido_entra:
+  {L.manterMarcador(True{}, False{}) == True{} : Bool}
+
+law marcador_errado_sai:
+  {L.manterMarcador(False{}, False{}) == False{} : Bool}
+
+law marcador_sem_texto_fica:
+  {L.manterMarcador(False{}, True{}) == True{} : Bool}
+
+# Lei 8: a maioria ESTRITA de marcadores errados derruba o outline; metade ou
+# menos mantém os certos e descarta só os errados.
+law maioria_errada_derruba_outline:
+  for falhas: U32
+  for total: U32
+  for h: {U32.is_gt(U32.add(falhas, falhas), total) == True{} : Bool}
+  {L.maioriaFalhou(falhas, total) == True{} : Bool}
+
+law metade_errada_nao_derruba:
+  for falhas: U32
+  for total: U32
+  for h: {U32.is_gt(U32.add(falhas, falhas), total) == False{} : Bool}
+  {L.maioriaFalhou(falhas, total) == False{} : Bool}

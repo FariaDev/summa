@@ -111,6 +111,13 @@ function $revisaSecao(_resultado_0) {
     return true;
   }
 }
+function $manterMarcador(_confere_0, _semTexto_0) {
+  return _confere_0 || _semTexto_0;
+}
+function $maioriaFalhou(_falhas_0, _total_0) {
+  const _x_0 = _falhas_0 + _falhas_0 >>> 0;
+  return _x_0 > _total_0;
+}
 function $Bool_and(_a_0, _b_0) {
   if (!_a_0) {
     return false;
@@ -146,7 +153,9 @@ var livros_default = {
   portaoDaSecao: run_lib((a0, a1, a2) => run_loop($portaoDaSecao(a0, a1, a2)), 3),
   revelarNaSecao: run_lib((a0, a1, a2) => run_loop($revelarNaSecao(a0, a1, a2)), 3),
   quizPendente: run_lib((a0, a1, a2) => run_loop($quizPendente(a0, a1, a2)), 3),
-  revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1)
+  revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1),
+  manterMarcador: run_lib((a0, a1) => run_loop($manterMarcador(a0, a1)), 2),
+  maioriaFalhou: run_lib((a0, a1) => run_loop($maioriaFalhou(a0, a1)), 2)
 };
 export {
   livros_default as default

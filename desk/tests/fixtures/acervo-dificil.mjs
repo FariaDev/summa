@@ -6,7 +6,8 @@
    - matéria no config cuja pasta foi apagada;
    - lista numerada longa (o item não é capítulo e o hífen de fim de linha une);
    - PDF escaneado, só imagem, que precisa de OCR;
-   - outline que aponta para as páginas trocadas.
+   - outline que aponta para as páginas trocadas (a maioria errada, poucos
+     errados e um escaneado sem texto para conferir).
 
    O teste de Node (`tests/acervo-dificil.test.mjs`) carrega cada um e diz o
    comportamento esperado. Se o app falhar num caso, o teste fica `todo` com o
@@ -113,20 +114,82 @@ export function gerarPdfEscaneado({paginas = 4} = {}) {
   return gerarLivroEscaneado(paginas);
 }
 
+function paginaDeCapitulo(numero, titulo) {
+  return [`0.1 0.1 0.1 rg`, texto(titulo, 54, 720, 22, 'F2'), texto(`Conteudo do capitulo ${numero}.`, 54, 690, 11)].join('\n');
+}
+
 /**
- * Livro com três capítulos no texto e um outline que troca as duas primeiras
- * páginas. O app deve desconfiar do outline quando o título do marcador não
- * aparece na página de destino.
+ * Livro com quatro capítulos no texto e um outline que aponta cada um para uma
+ * página a duas ou mais de distância (o destino pode ser vizinho de outro
+ * capítulo, nunca do título do próprio marcador). O app deve desconfiar do
+ * outline inteiro quando a maioria dos marcadores não confere.
  * @returns {Buffer} PDF sintético
  * @example fs.writeFileSync('trocado.pdf', gerarLivroMarcadoresTrocados());
  */
 export function gerarLivroMarcadoresTrocados() {
-  const pagina = (numero, titulo) => [`0.1 0.1 0.1 rg`, texto(titulo, 54, 720, 22, 'F2'), texto(`Conteudo do capitulo ${numero}.`, 54, 690, 11)].join('\n');
   return paginasDoPdf({
-    paginas: [pagina(1, 'Chapter 1'), pagina(2, 'Chapter 2'), pagina(3, 'Chapter 3')],
+    paginas: [1, 2, 3, 4].map((numero) => paginaDeCapitulo(numero, `Chapter ${numero}`)),
     marcadores: [
-      {titulo: 'Chapter 1', pagina: 2},
-      {titulo: 'Chapter 2', pagina: 1},
+      {titulo: 'Chapter 1', pagina: 3},
+      {titulo: 'Chapter 2', pagina: 4},
+      {titulo: 'Chapter 3', pagina: 1},
+      {titulo: 'Chapter 4', pagina: 2},
+    ],
+  });
+}
+
+/**
+ * Livro com outline correto; os títulos dos marcadores variam em acento, caixa
+ * e espaços em relação ao texto da página. O índice deve aceitar os quatro.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('certos.pdf', gerarLivroMarcadoresCertos());
+ */
+export function gerarLivroMarcadoresCertos() {
+  return paginasDoPdf({
+    paginas: [paginaDeCapitulo(1, 'Capítulo 1'), paginaDeCapitulo(2, 'CHAPTER 2'),
+      paginaDeCapitulo(3, 'Chapter 3'), paginaDeCapitulo(4, 'Chapter   4')],
+    marcadores: [
+      {titulo: 'Capitulo 1', pagina: 1},
+      {titulo: 'Chapter 2', pagina: 2},
+      {titulo: 'Chapter   3', pagina: 3},
+      {titulo: 'chapter 4', pagina: 4},
+    ],
+  });
+}
+
+/**
+ * Livro com cinco capítulos e um outline em que só o segundo aponta longe da
+ * própria página. O índice deve manter os marcadores certos e descartar só o
+ * errado.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('parcial.pdf', gerarLivroMarcadoresParciais());
+ */
+export function gerarLivroMarcadoresParciais() {
+  return paginasDoPdf({
+    paginas: [1, 2, 3, 4, 5].map((numero) => paginaDeCapitulo(numero, `Chapter ${numero}`)),
+    marcadores: [
+      {titulo: 'Chapter 1', pagina: 1},
+      {titulo: 'Chapter 2', pagina: 4},
+      {titulo: 'Chapter 3', pagina: 3},
+      {titulo: 'Chapter 4', pagina: 4},
+      {titulo: 'Chapter 5', pagina: 5},
+    ],
+  });
+}
+
+/**
+ * Livro escaneado (páginas só de imagem) com outline nos títulos. Sem texto
+ * extraível não há como conferir o destino; o marcador não pode ser descartado
+ * só por isso.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('escaneado-trocado.pdf', gerarLivroMarcadoresEscaneado());
+ */
+export function gerarLivroMarcadoresEscaneado() {
+  return paginasDoPdf({
+    paginas: [1, 2, 3].map(() => '0.55 g 54 120 504 560 re f'),
+    marcadores: [
+      {titulo: 'Chapter 1', pagina: 1},
+      {titulo: 'Chapter 2', pagina: 2},
       {titulo: 'Chapter 3', pagina: 3},
     ],
   });
@@ -177,7 +240,22 @@ export const ACERVO_DIFICIL = [
   },
   {
     id: 'marcadores-trocados',
-    prova: 'outline trocado não pode apontar capítulo para a página de outro',
+    prova: 'outline com a maioria dos destinos errada cai nas seções inferidas',
     gerar: gerarLivroMarcadoresTrocados,
+  },
+  {
+    id: 'marcadores-certos',
+    prova: 'outline correto é aceito, mesmo com acento, caixa e espaços diferentes',
+    gerar: gerarLivroMarcadoresCertos,
+  },
+  {
+    id: 'marcadores-parciais',
+    prova: 'outline com poucos destinos errados mantém os certos e descarta só os errados',
+    gerar: gerarLivroMarcadoresParciais,
+  },
+  {
+    id: 'marcadores-escaneado',
+    prova: 'página sem texto extraível não descarta o marcador só por falta de conferência',
+    gerar: gerarLivroMarcadoresEscaneado,
   },
 ];

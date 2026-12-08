@@ -111,6 +111,13 @@ function $livros_revisaSecao(_resultado_0) {
     return true;
   }
 }
+function $livros_manterMarcador(_confere_0, _semTexto_0) {
+  return _confere_0 || _semTexto_0;
+}
+function $livros_maioriaFalhou(_falhas_0, _total_0) {
+  const _x_0 = _falhas_0 + _falhas_0 >>> 0;
+  return _x_0 > _total_0;
+}
 function $tentativas(_rodada_0) {
   if (_rodada_0.$ === "Rodada.Entregue") {
     return 1;
@@ -180,6 +187,8 @@ var rodadasemdicas_default = {
   "livros:revelarNaSecao": run_lib((a0, a1, a2) => run_loop($livros_revelarNaSecao(a0, a1, a2)), 3),
   "livros:quizPendente": run_lib((a0, a1, a2) => run_loop($livros_quizPendente(a0, a1, a2)), 3),
   "livros:revisaSecao": run_lib((a0) => run_loop($livros_revisaSecao(a0)), 1),
+  "livros:manterMarcador": run_lib((a0, a1) => run_loop($livros_manterMarcador(a0, a1)), 2),
+  "livros:maioriaFalhou": run_lib((a0, a1) => run_loop($livros_maioriaFalhou(a0, a1)), 2),
   tentativas: run_lib((a0) => run_loop($tentativas(a0)), 1),
   gabaritoPermitido: run_lib((a0) => run_loop($gabaritoPermitido(a0)), 1),
   entregar: run_lib((a0, a1) => run_loop($entregar(a0, a1)), 2),

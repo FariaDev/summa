@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroMarcadoresTrocados, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
+import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroMarcadoresCertos,
+  gerarLivroMarcadoresEscaneado, gerarLivroMarcadoresParciais, gerarLivroMarcadoresTrocados, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 import {tipoLinha} from '../src/livros/indice-tipos.mjs';
@@ -30,17 +31,6 @@ function rasterEmBranco(page, escala) {
   const width = Math.ceil(viewport.width);
   const height = Math.ceil(viewport.height);
   return {imagem: {width, height, data: new Uint8ClampedArray(width * height * 4).fill(255)}, capa: Buffer.from('capa')};
-}
-
-async function textoDasPaginas(doc) {
-  const textos = [];
-  for (let numero = 1; numero <= doc.numPages; numero += 1) {
-    const pagina = await doc.getPage(numero);
-    const camada = await pagina.getTextContent();
-    textos.push(camada.items.map((item) => item.str).join(' '));
-    pagina.cleanup();
-  }
-  return textos;
 }
 
 test('o acervo difícil documenta cada caso e todo gerador devolve PDF', () => {
@@ -113,18 +103,61 @@ test('PDF escaneado fica em semTexto e o índice não inventa capítulos', async
   }
 });
 
-test('marcadores trocados não podem apontar capítulo para a página de outro', {todo: 'hoje o índice aceita o outline trocado sem conferir o texto da página; o esperado é cair nas seções inferidas ou avisar'}, async () => {
+test('marcadores trocados: a maioria errada derruba o outline e o índice usa os títulos', async () => {
   const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresTrocados());
   try {
-    const paginas = await textoDasPaginas(doc);
-    const marcadores = await lerMarcadores(doc);
-    assert.deepEqual(
-      marcadores.filter((secao) => !paginas[secao.pagina - 1].includes(secao.titulo)),
-      [],
-      'cada marcador precisa cair na página que contém o próprio título',
-    );
+    assert.deepEqual(await lerMarcadores(doc), [], 'o outline inteiro sai quando a maioria dos destinos não confere');
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
-    assert.notEqual(indice.origemSumario, 'marcadores', 'outline inconsistente não pode ser a fonte do sumário');
+    assert.equal(indice.origemSumario, 'titulos', 'outline inconsistente não pode ser a fonte do sumário');
+    assert.deepEqual(
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3], ['Chapter 4', 4]],
+      'as seções inferidas levam cada capítulo à própria página',
+    );
+  } finally {
+    await destroy();
+  }
+});
+
+test('outline correto continua aceito, mesmo com acento, caixa e espaços diferentes', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresCertos());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'marcadores');
+    assert.deepEqual(
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Capitulo 1', 1], ['Chapter 2', 2], ['Chapter   3', 3], ['chapter 4', 4]],
+    );
+  } finally {
+    await destroy();
+  }
+});
+
+test('outline com poucos destinos errados descarta só os marcadores errados', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresParciais());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'marcadores');
+    assert.deepEqual(
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 3', 3], ['Chapter 4', 4], ['Chapter 5', 5]],
+      'só o marcador que aponta para longe do próprio título sai',
+    );
+  } finally {
+    await destroy();
+  }
+});
+
+test('marcador em página sem texto extraível não é descartado só por falta de conferência', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresEscaneado());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.deepEqual(indice.semTexto, [1, 2, 3]);
+    assert.equal(indice.origemSumario, 'marcadores', 'sem texto, o outline é a única navegação e não pode cair');
+    assert.deepEqual(
+      indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]],
+    );
   } finally {
     await destroy();
   }
