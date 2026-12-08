@@ -14,6 +14,13 @@ test('chave nua sk- no detalhe é mascarada', () => {
   assert.match(out, /Incorrect API key provided:/);
 });
 
+test('chave nua de outros provedores (xAI, Groq, Google) também é mascarada', () => {
+  for (const key of ['xai-LEAKME1234567890', 'gsk_LEAKME1234567890', 'AIzaLEAKME1234567890abcdef']) {
+    const out = redactErrorDetail(`Incorrect API key provided: ${key}`);
+    assert.equal(out.includes('LEAKME'), false, out);
+  }
+});
+
 test('Bearer mascara o token inteiro, não só a palavra Bearer', () => {
   const out = redactErrorDetail('Authorization: Bearer abcdefghijSECRET');
   assert.equal(out.includes('abcdefghijSECRET'), false, out);

@@ -127,7 +127,9 @@ function redactErrorDetail(value) {
     .replace(/\/(?:Users|home)\/[^/\s"':]+/g, '~')
     .replace(/((?:api[\s_-]?key|(?:access|refresh)[\s_-]?token|token|password|secret|authorization)["']?\s*[:=]\s*["']?(?:Bearer\s+)?)[^\s"',}]+/gi, '$1***')
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***')
-    .replace(/\bsk-[A-Za-z0-9_-]+/g, 'sk-***')
+    /* Chave nua dos provedores que o app oferece: OpenAI `sk-`, xAI `xai-`,
+       Groq `gsk_`, Google `AIza` (#577, revisão da #588). */
+    .replace(/\b(sk-|xai-|gsk_|AIza)[A-Za-z0-9_-]{8,}/g, '$1***')
     .slice(0, 400);
 }
 
