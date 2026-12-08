@@ -6,7 +6,7 @@ import {abrirLeitor} from './livros/leitor.mjs';
 let livros=[],ocupado=false,falha='',link='';
 /** @type {{titulo:string,pagina:number,total:number}|null} */
 let montagem=null;
-/** @type {{id:string,titulo:string,secoes:Array<{titulo:string,pagina:number,nivel:number}>}|null} */
+/** @type {{id:string,titulo:string,secoes:Array<{titulo:string,pagina:number,nivel:number}>,marcadoresRecusados:boolean}|null} */
 let confirmacao=null;
 const shelf=()=>document.querySelector('section#livros-shelf');
 const grid=()=>document.querySelector('#livros-grid');
@@ -90,7 +90,8 @@ function cartaoMontagem(montagem) {
  const card=elemento('article','livros-card livros-montagem'),corpo=elemento('div','livros-card-corpo');
  corpo.append(elemento('h2','',montagem.titulo));
  if(confirmacao){
-  corpo.append(elemento('p','',t('livros.confirmarTexto')));
+  const chave=confirmacao.marcadoresRecusados?'livros.confirmarTextoMarcadores':'livros.confirmarTexto';
+  corpo.append(elemento('p','',t(chave)));
   const lista=elemento('ul','livros-secoes');
   for(const secao of confirmacao.secoes){
    lista.append(elemento('li',secao.nivel>1?'livros-subsecao':'',t('livros.secaoPagina',{titulo:secao.titulo,pagina:secao.pagina})));

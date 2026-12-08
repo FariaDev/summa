@@ -6,7 +6,8 @@
    - matéria no config cuja pasta foi apagada;
    - lista numerada longa (o item não é capítulo e o hífen de fim de linha une);
    - PDF escaneado, só imagem, que precisa de OCR;
-   - outline que aponta para as páginas trocadas.
+   - outline com deslocamento uniforme, troca adjacente, rotação de três,
+     cabeçalho corrente repetido e um escaneado sem texto para conferir.
 
    O teste de Node (`tests/acervo-dificil.test.mjs`) carrega cada um e diz o
    comportamento esperado. Se o app falhar num caso, o teste fica `todo` com o
@@ -18,7 +19,20 @@ import path from 'node:path';
 import {gerarLivroEscaneado} from './acervo-pdf.mjs';
 
 const escapar = (text) => String(text).replace(/[()\\]/g, '\\$&');
-const texto = (value, x, y, size = 10, font = 'F1') => `BT /${font} ${size} Tf ${x} ${y} Td (${escapar(value)}) Tj ET`;
+const literalPdf = (text) => {
+  const string = String(text);
+  return [...string].some((char) => char.codePointAt(0) > 0xFF)
+    ? `<FEFF${string.split('').map((char) => char.charCodeAt(0).toString(16).padStart(4, '0')).join('')}>`
+    : `(${escapar(string)})`;
+};
+const WINANSI = {'\u2018': '\x91', '\u2019': '\x92', '\u201C': '\x93', '\u201D': '\x94'};
+const texto = (value, x, y, size = 10, font = 'F1') => {
+  const string = String(value).replace(/[\u2018\u2019\u201C\u201D]/g, (char) => WINANSI[char]);
+  const literal = [...string].some((char) => char.codePointAt(0) > 0xFF)
+    ? `<FEFF${string.split('').map((char) => char.charCodeAt(0).toString(16).padStart(4, '0')).join('')}>`
+    : `(${escapar(string)})`;
+  return `BT /${font} ${size} Tf ${x} ${y} Td ${literal} Tj ET`;
+};
 
 function paginasDoPdf({paginas, marcadores = []}) {
   const objetos = [];
@@ -28,8 +42,9 @@ function paginasDoPdf({paginas, marcadores = []}) {
   };
   const catalogo = add('');
   const pages = add('');
-  const regular = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  const bold = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  const regular = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const bold = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const symbol = add('<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>');
   const pageRefs = [];
   const contentRefs = [];
   for (const fluxo of paginas) {
@@ -39,7 +54,7 @@ function paginasDoPdf({paginas, marcadores = []}) {
     contentRefs.push(contentRef);
   }
   pageRefs.forEach((ref, index) => {
-    objetos[ref - 1] = `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${regular} 0 R /F2 ${bold} 0 R >> >> /Contents ${contentRefs[index]} 0 R >>`;
+    objetos[ref - 1] = `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${regular} 0 R /F2 ${bold} 0 R /F3 ${symbol} 0 R >> >> /Contents ${contentRefs[index]} 0 R >>`;
   });
   objetos[pages - 1] = `<< /Type /Pages /Count ${paginas.length} /Kids [${pageRefs.map((ref) => `${ref} 0 R`).join(' ')}] >>`;
   let outline = 0;
@@ -48,7 +63,7 @@ function paginasDoPdf({paginas, marcadores = []}) {
     const itens = marcadores.map(() => add(''));
     itens.forEach((ref, index) => {
       const destino = pageRefs[marcadores[index].pagina - 1];
-      const partes = [`/Title (${escapar(marcadores[index].titulo)})`, `/Parent ${outline} 0 R`];
+      const partes = [`/Title ${literalPdf(marcadores[index].titulo)}`, `/Parent ${outline} 0 R`];
       if (index > 0) partes.push(`/Prev ${itens[index - 1]} 0 R`);
       if (index < itens.length - 1) partes.push(`/Next ${itens[index + 1]} 0 R`);
       partes.push(`/Dest [${destino} 0 R /Fit]`);
@@ -113,20 +128,348 @@ export function gerarPdfEscaneado({paginas = 4} = {}) {
   return gerarLivroEscaneado(paginas);
 }
 
+function paginaDeCapitulo(numero, titulo) {
+  return [`0.1 0.1 0.1 rg`, texto(titulo, 54, 720, 22, 'F2'), texto(`Conteudo do capitulo ${numero}.`, 54, 690, 11)].join('\n');
+}
+
 /**
- * Livro com três capítulos no texto e um outline que troca as duas primeiras
- * páginas. O app deve desconfiar do outline quando o título do marcador não
- * aparece na página de destino.
+ * Livro com três capítulos e o outline trocando as duas primeiras páginas. Os
+ * marcadores casam em deslocamentos diferentes, então o outline inteiro sai.
  * @returns {Buffer} PDF sintético
  * @example fs.writeFileSync('trocado.pdf', gerarLivroMarcadoresTrocados());
  */
 export function gerarLivroMarcadoresTrocados() {
-  const pagina = (numero, titulo) => [`0.1 0.1 0.1 rg`, texto(titulo, 54, 720, 22, 'F2'), texto(`Conteudo do capitulo ${numero}.`, 54, 690, 11)].join('\n');
   return paginasDoPdf({
-    paginas: [pagina(1, 'Chapter 1'), pagina(2, 'Chapter 2'), pagina(3, 'Chapter 3')],
+    paginas: [1, 2, 3].map((numero) => paginaDeCapitulo(numero, `Chapter ${numero}`)),
     marcadores: [
       {titulo: 'Chapter 1', pagina: 2},
       {titulo: 'Chapter 2', pagina: 1},
+      {titulo: 'Chapter 3', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * Rotação de três capítulos: 1→2, 2→3, 3→1. Os dois primeiros casam na
+ * vizinha e o terceiro não casa em lugar nenhum; o outline inteiro sai.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('rotacao.pdf', gerarLivroMarcadoresRotacao());
+ */
+export function gerarLivroMarcadoresRotacao() {
+  return paginasDoPdf({
+    paginas: [1, 2, 3].map((numero) => paginaDeCapitulo(numero, `Chapter ${numero}`)),
+    marcadores: [
+      {titulo: 'Chapter 1', pagina: 2},
+      {titulo: 'Chapter 2', pagina: 3},
+      {titulo: 'Chapter 3', pagina: 1},
+    ],
+  });
+}
+
+/**
+ * Deslocamento uniforme +1: os três marcadores apontam um para a capa que
+ * precede o título. O outline é confiável porque todos casam no mesmo k.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('deslocado.pdf', gerarLivroMarcadoresDeslocados());
+ */
+export function gerarLivroMarcadoresDeslocados() {
+  return paginasDoPdf({
+    paginas: [texto('Capa', 54, 720, 18, 'F2'), paginaDeCapitulo(1, 'Chapter 1'),
+      paginaDeCapitulo(2, 'Chapter 2'), paginaDeCapitulo(3, 'Chapter 3')],
+    marcadores: [
+      {titulo: 'Chapter 1', pagina: 1},
+      {titulo: 'Chapter 2', pagina: 2},
+      {titulo: 'Chapter 3', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * Títulos nas páginas 2 a 7; o outline troca 2.2 (p.3) com 3.2 (p.6). A ordem
+ * das páginas cai, então a troca é recusada mesmo sem procurar texto fora da
+ * janela.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('troca-nao-adjacente.pdf', gerarLivroComTrocaNaoAdjacente());
+ */
+export function gerarLivroComTrocaNaoAdjacente() {
+  const titulos = ['2.1 Alpha', '2.2 Beta', '2.3 Gamma', '3.1 Delta', '3.2 Epsilon', '3.3 Zeta'];
+  return paginasDoPdf({
+    paginas: titulos.map((titulo) => paginaComTitulo(titulo)),
+    marcadores: [
+      {titulo: '2.1 Alpha', pagina: 2},
+      {titulo: '2.2 Beta', pagina: 6},
+      {titulo: '2.3 Gamma', pagina: 4},
+      {titulo: '3.1 Delta', pagina: 5},
+      {titulo: '3.2 Epsilon', pagina: 3},
+      {titulo: '3.3 Zeta', pagina: 7},
+    ],
+  });
+}
+
+/**
+ * Títulos 2.1 a 2.3 nas páginas 2 a 4 e 3.1 a 3.3 nas páginas 9 a 11. Os
+ * marcadores 2.1 a 2.3 apontam para 6 a 8 (páginas sem título). A ordem cresce,
+ * mas só 3 dos 6 verificáveis casam: abaixo de 2/3, o outline é recusado.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('metade-deslocada.pdf', gerarLivroComMetadeDeslocada());
+ */
+export function gerarLivroComMetadeDeslocada() {
+  const titulos = ['2.1 Alpha', '2.2 Beta', '2.3 Gamma', '3.1 Delta', '3.2 Epsilon', '3.3 Zeta'];
+  const vazia = (n) => texto(`Pagina sem titulo ${n}.`, 54, 700, 11);
+  return paginasDoPdf({
+    paginas: [
+      paginaComTitulo('2.1 Alpha'), paginaComTitulo('2.2 Beta'), paginaComTitulo('2.3 Gamma'),
+      vazia('2.1'), vazia('2.2'), vazia('2.3'), vazia('3.0'),
+      paginaComTitulo('3.1 Delta'), paginaComTitulo('3.2 Epsilon'), paginaComTitulo('3.3 Zeta'),
+    ],
+    marcadores: titulos.map((titulo, i) => ({titulo, pagina: i + 6})),
+  });
+}
+
+function paginaComTitulo(titulo) {
+  return [texto(titulo, 54, 700, 18, 'F2'), texto('Conteudo.', 54, 670, 11)].join('\n');
+}
+
+/**
+ * Cinco "Exercises", um por capítulo, com o outline rodado: 1→2, 2→3, 3→4,
+ * 4→5, 5→1. Cada título casa no destino, mas a ordem das páginas decresce.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('exercises-rotacao.pdf', gerarLivroExercisesRotacao());
+ */
+export function gerarLivroExercisesRotacao() {
+  return paginasDoPdf({
+    paginas: [1, 2, 3, 4, 5].map((numero) => [
+      texto('Exercises', 54, 700, 15),
+      texto(`Conteudo ${numero}.`, 54, 670, 11),
+    ].join('\n')),
+    marcadores: [
+      {titulo: 'Exercises', pagina: 2},
+      {titulo: 'Exercises', pagina: 3},
+      {titulo: 'Exercises', pagina: 4},
+      {titulo: 'Exercises', pagina: 5},
+      {titulo: 'Exercises', pagina: 1},
+    ],
+  });
+}
+
+/**
+ * Página 1 sem texto (escaneada) e o título "D" só na p.6. Como a p.1 não tem
+ * texto, o marcador fica desconhecido: não há o que verificar e o outline fica.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('pagina-em-branco.pdf', gerarLivroPaginaEmBrancoComTitulo());
+ */
+export function gerarLivroPaginaEmBrancoComTitulo() {
+  return paginasDoPdf({
+    paginas: ['', texto('Conteudo 2.', 54, 700, 11), texto('Conteudo 3.', 54, 700, 11),
+      texto('Conteudo 4.', 54, 700, 11), texto('Conteudo 5.', 54, 700, 11), texto('D', 54, 700, 18, 'F2')],
+    marcadores: [{titulo: 'D', pagina: 1}],
+  });
+}
+
+/**
+ * O capítulo continua por quatro páginas; o título só está no corpo da
+ * primeira. O cabeçalho corrente repete o título nas quatro, e o outline aponta
+ * o capítulo para a terceira. Sem ignorar o cabeçalho repetido, o marcador
+ * passaria; com a regra, o outline é recusado.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('cabecalho-repetido.pdf', gerarLivroCabecalhoRepetido());
+ */
+export function gerarLivroCabecalhoRepetido() {
+  const pagina = (conteudo) => [texto('Chapter 1', 300, 730, 8), conteudo].join('\n');
+  return paginasDoPdf({
+    paginas: [pagina(paginaDeCapitulo(1, 'Chapter 1')), pagina(texto('Continuacao do capitulo 1.', 54, 720, 11)),
+      pagina(texto('Mais conteudo do capitulo 1.', 54, 720, 11)), pagina(texto('Fim do capitulo 1.', 54, 720, 11))],
+    marcadores: [{titulo: 'Chapter 1', pagina: 3}],
+  });
+}
+
+/**
+ * Livro com outline correto; os títulos dos marcadores variam em acento, caixa
+ * e espaços em relação ao texto da página. O índice deve aceitar os quatro.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('certos.pdf', gerarLivroMarcadoresCertos());
+ */
+export function gerarLivroMarcadoresCertos() {
+  return paginasDoPdf({
+    paginas: [paginaDeCapitulo(1, 'Capítulo 1'), paginaDeCapitulo(2, 'CHAPTER 2'),
+      paginaDeCapitulo(3, 'Chapter 3'), paginaDeCapitulo(4, 'Chapter   4')],
+    marcadores: [
+      {titulo: 'Capitulo 1', pagina: 1},
+      {titulo: 'Chapter 2', pagina: 2},
+      {titulo: 'Chapter   3', pagina: 3},
+      {titulo: 'chapter 4', pagina: 4},
+    ],
+  });
+}
+
+/**
+ * Fólio "1" repetido no rodapé de todas as páginas e o capítulo "1
+ * Introduction" no corpo da primeira. O filtro de margem não pode comer o "1"
+ * do título.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('folio.pdf', gerarLivroFolioIgualCapitulo());
+ */
+export function gerarLivroFolioIgualCapitulo() {
+  const pagina = (numero, titulo) => [
+    texto('1', 300, 30, 8),
+    texto(String(numero), 54, 700, 22, 'F2'),
+    texto(titulo, 80, 700, 22, 'F2'),
+    texto(`Conteudo do capitulo ${numero}.`, 54, 670, 11),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [pagina(1, 'Introduction'), pagina(2, 'Method'), pagina(3, 'Results')],
+    marcadores: [
+      {titulo: '1 Introduction', pagina: 1},
+      {titulo: '2 Method', pagina: 2},
+      {titulo: '3 Results', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * "Exercises" no cabeçalho (margem) e no corpo de três páginas. O corpo não
+ * pode ser descartado por repetir a mesma linha do cabeçalho.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('exercises.pdf', gerarLivroExercisesRepetido());
+ */
+export function gerarLivroExercisesRepetido() {
+  const pagina = (numero) => [
+    texto('Exercises', 300, 775, 8),
+    texto('Exercises', 54, 700, 15),
+    texto(`Conteudo ${numero}.`, 54, 670, 11),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [pagina(1), pagina(2), pagina(3)],
+    marcadores: [
+      {titulo: 'Exercises', pagina: 1},
+      {titulo: 'Exercises', pagina: 2},
+      {titulo: 'Exercises', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * Small caps do pdf.js com espaço entre as letras: "1 i ntroduction".
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('small-caps.pdf', gerarLivroSmallCapsEspacado());
+ */
+export function gerarLivroSmallCapsEspacado() {
+  return paginasDoPdf({
+    paginas: [
+      texto('1 i ntroduction', 54, 700, 22, 'F2'),
+      texto('2 m ethod', 54, 700, 22, 'F2'),
+      texto('3 r esults', 54, 700, 22, 'F2'),
+    ],
+    marcadores: [
+      {titulo: '1 Introduction', pagina: 1},
+      {titulo: '2 Method', pagina: 2},
+      {titulo: '3 Results', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * Apóstrofo tipográfico no texto da página: "aren ’ t".
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('apostrofo.pdf', gerarLivroApostrofoTipografico());
+ */
+export function gerarLivroApostrofoTipografico() {
+  return paginasDoPdf({
+    paginas: [
+      texto("3 a ren \u2019 t e xisting s olutions g ood e nough ?", 54, 700, 22, 'F2'),
+      texto("4 d on \u2019 t b reak the b uild", 54, 700, 22, 'F2'),
+      texto("5 i t \u2019 s a t est", 54, 700, 22, 'F2'),
+    ],
+    marcadores: [
+      {titulo: "3 Aren't Existing Solutions Good Enough?", pagina: 1},
+      {titulo: "4 Don't Break the Build", pagina: 2},
+      {titulo: "5 It's a Test", pagina: 3},
+    ],
+  });
+}
+
+/**
+ * Símbolo matemático entre as palavras do texto da página: "Matrix ∆ w
+ * Compare to w". O título não tem o delta.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('delta.pdf', gerarLivroDeltaW());
+ */
+export function gerarLivroDeltaW() {
+  const pagina = (prefixo, sufixo, x) => [
+    texto(prefixo, 54, 700, 14, 'F2'),
+    texto('D', x, 700, 14, 'F3'),
+    texto(sufixo, x + 8, 700, 14, 'F2'),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [
+      pagina('7.3 How Does the Adaptation Matrix ', ' w Compare to w?', 320),
+      pagina('8.1 The ', ' w Update', 110),
+      pagina('9.2 The ', ' w Norm', 110),
+    ],
+    marcadores: [
+      {titulo: '7.3 How Does the Adaptation Matrix W Compare to W?', pagina: 1},
+      {titulo: '8.1 The W Update', pagina: 2},
+      {titulo: '9.2 The W Norm', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * "D. 1" no meio de uma frase não confirma o marcador D.1; a seção real está
+ * na terceira página, fora do alcance -1/0/+1 do destino errado.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('titulo-no-corpo.pdf', gerarLivroTituloNoCorpo());
+ */
+export function gerarLivroTituloNoCorpo() {
+  return paginasDoPdf({
+    paginas: [
+      texto('See section D. 1 for the proof.', 54, 700, 12),
+      texto('Outra pagina sem o titulo.', 54, 700, 12),
+      paginaDeCapitulo(1, 'D.1 Main result'),
+      paginaDeCapitulo(2, 'Chapter 2'),
+    ],
+    marcadores: [{titulo: 'D.1', pagina: 1}, {titulo: 'Chapter 2', pagina: 4}],
+  });
+}
+
+/**
+ * Delta no próprio título do outline: "∆W". A página usa o mesmo delta (na
+ * fonte Symbol) no começo da linha; os dois lados normalizam para "w".
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('delta-titulo.pdf', gerarLivroDeltaNoTitulo());
+ */
+export function gerarLivroDeltaNoTitulo() {
+  const pagina = (letra, resto) => [
+    texto('D', 54, 700, 22, 'F3'),
+    texto(letra + resto, 62, 700, 22, 'F2'),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [
+      pagina('W', ' 7.3 How Does the Adaptation Matrix Compare?'),
+      pagina('X', ' 8.1 The Update Rule'),
+      pagina('Y', ' 9.2 The Norm Bound'),
+    ],
+    marcadores: [
+      {titulo: '∆W', pagina: 1},
+      {titulo: '∆X', pagina: 2},
+      {titulo: '∆Y', pagina: 3},
+    ],
+  });
+}
+
+/**
+ * Livro escaneado (páginas só de imagem) com outline nos títulos. Sem texto
+ * extraível não há como conferir o destino; o marcador não pode ser descartado
+ * só por isso.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('escaneado-trocado.pdf', gerarLivroMarcadoresEscaneado());
+ */
+export function gerarLivroMarcadoresEscaneado() {
+  return paginasDoPdf({
+    paginas: [1, 2, 3].map(() => '0.55 g 54 120 504 560 re f'),
+    marcadores: [
+      {titulo: 'Chapter 1', pagina: 1},
+      {titulo: 'Chapter 2', pagina: 2},
       {titulo: 'Chapter 3', pagina: 3},
     ],
   });
@@ -177,7 +520,87 @@ export const ACERVO_DIFICIL = [
   },
   {
     id: 'marcadores-trocados',
-    prova: 'outline trocado não pode apontar capítulo para a página de outro',
+    prova: 'troca adjacente tem k diferentes e recusa o outline inteiro',
     gerar: gerarLivroMarcadoresTrocados,
+  },
+  {
+    id: 'marcadores-rotacao',
+    prova: 'rotação de três tem um marcador sem casamento e recusa o outline inteiro',
+    gerar: gerarLivroMarcadoresRotacao,
+  },
+  {
+    id: 'marcadores-deslocados',
+    prova: 'deslocamento uniforme +1 é aceito porque todos casam no mesmo k',
+    gerar: gerarLivroMarcadoresDeslocados,
+  },
+  {
+    id: 'marcador-cabecalho-repetido',
+    prova: 'cabeçalho corrente repetido não confirma um destino no meio do capítulo',
+    gerar: gerarLivroCabecalhoRepetido,
+  },
+  {
+    id: 'marcadores-certos',
+    prova: 'outline correto é aceito, mesmo com acento, caixa e espaços diferentes',
+    gerar: gerarLivroMarcadoresCertos,
+  },
+  {
+    id: 'folio-igual-capitulo',
+    prova: 'fólio repetido na margem não come o número do título no corpo',
+    gerar: gerarLivroFolioIgualCapitulo,
+  },
+  {
+    id: 'exercises-repetido',
+    prova: 'Exercises no corpo não some por repetir o mesmo texto no cabeçalho',
+    gerar: gerarLivroExercisesRepetido,
+  },
+  {
+    id: 'small-caps-espacado',
+    prova: 'small caps com espaço entre as letras casa com o título do outline',
+    gerar: gerarLivroSmallCapsEspacado,
+  },
+  {
+    id: 'apostrofo-tipografico',
+    prova: 'apóstrofo tipográfico da página casa com o apóstrofo reto do outline',
+    gerar: gerarLivroApostrofoTipografico,
+  },
+  {
+    id: 'delta-w',
+    prova: 'símbolo matemático só no texto da página não impede o título do outline',
+    gerar: gerarLivroDeltaW,
+  },
+  {
+    id: 'delta-no-titulo',
+    prova: 'delta no título do outline normaliza igual ao delta da página',
+    gerar: gerarLivroDeltaNoTitulo,
+  },
+  {
+    id: 'titulo-no-corpo',
+    prova: 'D. 1 no meio de uma frase não confirma o marcador D.1',
+    gerar: gerarLivroTituloNoCorpo,
+  },
+  {
+    id: 'troca-nao-adjacente',
+    prova: 'troca não adjacente recusa pela ordem das páginas',
+    gerar: gerarLivroComTrocaNaoAdjacente,
+  },
+  {
+    id: 'metade-deslocada',
+    prova: 'metade do outline deslocada recusa por menos de 2/3 de casamentos',
+    gerar: gerarLivroComMetadeDeslocada,
+  },
+  {
+    id: 'exercises-rotacao',
+    prova: 'rotação de Exercises casa nos destinos mas viola a ordem das páginas',
+    gerar: gerarLivroExercisesRotacao,
+  },
+  {
+    id: 'pagina-em-branco-com-titulo',
+    prova: 'página sem texto fica desconhecida e o outline fica',
+    gerar: gerarLivroPaginaEmBrancoComTitulo,
+  },
+  {
+    id: 'marcadores-escaneado',
+    prova: 'página sem texto extraível não conta e não descarta o marcador',
+    gerar: gerarLivroMarcadoresEscaneado,
   },
 ];

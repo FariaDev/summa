@@ -111,6 +111,49 @@ function $revisaSecao(_resultado_0) {
     return true;
   }
 }
+function $maiorDeDois_quando(_a_0, _b_0, _aMaior_0) {
+  if (_aMaior_0) {
+    return _a_0;
+  } else {
+    return _b_0;
+  }
+}
+function $maiorDeDois(_a_0, _b_0) {
+  return $maiorDeDois_quando(_a_0, _b_0, _a_0 >= _b_0);
+}
+function $maiorGrupo(_menos_0, _zero_0, _mais_0) {
+  return $maiorDeDois(_menos_0, $$maiorDeDois(_zero_0, _mais_0));
+}
+function $triplo(_n_0) {
+  const _x_0 = _n_0 + _n_0 >>> 0;
+  return _n_0 + _x_0 >>> 0;
+}
+function $deslocamentoUnico(_menos_0, _zero_0, _mais_0, _verificaveis_0) {
+  const _x_0 = $$maiorGrupo(_menos_0, _zero_0, _mais_0);
+  const _x_1 = $$triplo($$maiorGrupo(_menos_0, _zero_0, _mais_0));
+  const _x_2 = _verificaveis_0 + _verificaveis_0 >>> 0;
+  const _x_3 = _verificaveis_0 === 0;
+  const _x_4 = $$Bool_and(_x_0 >= 3, _x_1 >= _x_2);
+  return _x_3 || _x_4;
+}
+function $paginasOrdenadas_depois(_paginas_0, _h_0) {
+  if (_paginas_0.$ === "Nil") {
+    return true;
+  } else {
+    const _n_0 = _paginas_0["head"];
+    const _resto_0 = _paginas_0["tail"];
+    return $Bool_and(_h_0 <= _n_0, $$paginasOrdenadas_depois(_resto_0, _n_0));
+  }
+}
+function $paginasOrdenadas(_paginas_0) {
+  if (_paginas_0.$ === "Nil") {
+    return true;
+  } else {
+    const _h_0 = _paginas_0["head"];
+    const _t_0 = _paginas_0["tail"];
+    return $paginasOrdenadas_depois(_t_0, _h_0);
+  }
+}
 function $Bool_and(_a_0, _b_0) {
   if (!_a_0) {
     return false;
@@ -130,6 +173,10 @@ var $$podePedirDica = $podePedirDica;
 var $$Bool_not = $Bool_not;
 var $$Bool_and = $Bool_and;
 var $$depois = $depois;
+var $$maiorDeDois = $maiorDeDois;
+var $$maiorGrupo = $maiorGrupo;
+var $$triplo = $triplo;
+var $$paginasOrdenadas_depois = $paginasOrdenadas_depois;
 var livros_default = {
   podeLerAntesDoLimite: run_lib((a0, a1, a2) => run_loop($podeLerAntesDoLimite(a0, a1, a2)), 3),
   podeLer: run_lib((a0, a1, a2, a3) => run_loop($podeLer(a0, a1, a2, a3)), 4),
@@ -146,7 +193,14 @@ var livros_default = {
   portaoDaSecao: run_lib((a0, a1, a2) => run_loop($portaoDaSecao(a0, a1, a2)), 3),
   revelarNaSecao: run_lib((a0, a1, a2) => run_loop($revelarNaSecao(a0, a1, a2)), 3),
   quizPendente: run_lib((a0, a1, a2) => run_loop($quizPendente(a0, a1, a2)), 3),
-  revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1)
+  revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1),
+  "maiorDeDois.quando": run_lib((a0, a1, a2) => run_loop($maiorDeDois_quando(a0, a1, a2)), 3),
+  maiorDeDois: run_lib((a0, a1) => run_loop($maiorDeDois(a0, a1)), 2),
+  maiorGrupo: run_lib((a0, a1, a2) => run_loop($maiorGrupo(a0, a1, a2)), 3),
+  triplo: run_lib((a0) => run_loop($triplo(a0)), 1),
+  deslocamentoUnico: run_lib((a0, a1, a2, a3) => run_loop($deslocamentoUnico(a0, a1, a2, a3)), 4),
+  "paginasOrdenadas.depois": run_lib((a0, a1) => run_loop($paginasOrdenadas_depois(a0, a1)), 2),
+  paginasOrdenadas: run_lib((a0) => run_loop($paginasOrdenadas(a0)), 1)
 };
 export {
   livros_default as default

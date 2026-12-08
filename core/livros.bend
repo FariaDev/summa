@@ -83,3 +83,52 @@ def revisaSecao(resultado: ResultadoSecao) -> Bool:
       False{}
     case _:
       True{}
+
+# A regra do outline é conservadora: as páginas resolvidas não decrescem e o
+# maior grupo de casamentos em -1/0/+1 precisa ter 3 marcadores e cobrir 2/3
+# dos verificáveis. Um marcador sem casamento, ou casado num deslocamento
+# minoritário, é desconhecido e não derruba o outline. Sem verificável
+# (escaneado), o outline fica (#541).
+def maiorDeDois.quando(a: U32, b: U32, aMaior: Bool) -> U32:
+  match aMaior:
+    case True{}:
+      a
+    case False{}:
+      b
+
+def maiorDeDois(+a: U32, +b: U32) -> U32:
+  maiorDeDois.quando(a, b, U32.is_ge(a, b))
+
+def maiorGrupo(menos: U32, zero: U32, mais: U32) -> U32:
+  maiorDeDois(menos, maiorDeDois(zero, mais))
+
+def triplo(+n: U32) -> U32:
+  U32.add(n, U32.add(n, n))
+
+# `menos`/`zero`/`mais` contam os marcadores que casaram por deslocamento;
+# `verificaveis` conta os marcadores com página de texto e título normalizável.
+# O maior grupo é a evidência; os outros deslocamentos ficam como minoria.
+def deslocamentoUnico(+menos: U32, +zero: U32, +mais: U32, +verificaveis: U32) -> Bool:
+  Bool.or(
+    U32.is_eq(verificaveis, 0),
+    Bool.and(
+      U32.is_ge(maiorGrupo(menos, zero, mais), 3),
+      U32.is_ge(triplo(maiorGrupo(menos, zero, mais)), U32.add(verificaveis, verificaveis))
+    )
+  )
+
+# As páginas resolvidas do outline, na ordem do outline (pai antes do filho),
+# nunca podem decrescer. É o invariante que pega troca e rotação de páginas.
+def paginasOrdenadas.depois(paginas: List<&2, U32>, h: U32) -> Bool:
+  match paginas:
+    case Nil{}:
+      True{}
+    case Con{+n, resto}:
+      Bool.and(U32.is_le(h, n), paginasOrdenadas.depois(resto, n))
+
+def paginasOrdenadas(paginas: List<&2, U32>) -> Bool:
+  match paginas:
+    case Nil{}:
+      True{}
+    case Con{h, t}:
+      paginasOrdenadas.depois(t, h)
