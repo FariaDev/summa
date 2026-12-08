@@ -68,6 +68,10 @@ def Laws.pergunta_pendente_para_no_fim(fim, alvo, h):
   %Equal.sym(Bool, L.depois(alvo, fim), True{}, h) : {L.portaoDaSecao(_, fim, alvo) == fim : L.Ponto}
   {==}
 
+def Laws.pergunta_gerando_para_no_fim(fim, alvo, h):
+  %Equal.sym(Bool, L.depois(alvo, fim), True{}, h) : {L.portaoDaSecao(_, fim, alvo) == fim : L.Ponto}
+  {==}
+
 def Laws.pergunta_resolvida_libera(fim, alvo):
   {==}
 

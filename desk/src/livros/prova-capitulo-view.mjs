@@ -1,6 +1,7 @@
 // @ts-check
 import {t,formatNumber} from '../ui-text.mjs';
 import {toast} from '../state.mjs';
+import {textoDaFalha} from './falha-geracao.mjs';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);el.className=classe;el.textContent=texto;return el;
@@ -23,7 +24,6 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
  /** @type {{tipo:string,detalhe?:string}|null} */
  let falha=null;
  /* Diz por que a prova não saiu (#519): capítulo curto, ou o motor sem resposta. */
- const textoDaFalha=()=>falha?.tipo==='curto'?t('livros.prova.curto'):falha?.detalhe?t('livros.prova.motor',{motivo:falha.detalhe}):t('livros.prova.falhou');
  function cabecalho(){
   const head=no('div','livros-quiz-head');
   head.append(no('strong','',t('livros.prova.titulo')),no('span','',titulo));
@@ -35,7 +35,8 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
   if(painel.hidden)return;
   painel.setAttribute('aria-label',t('livros.prova.titulo'));
   if(estado==='gerando'||estado==='falhou'||estado==='fim'){
-   const texto=estado==='gerando'?t('livros.prova.gerando'):estado==='falhou'?textoDaFalha():
+   const texto=estado==='gerando'?t('livros.prova.gerando'):estado==='falhou'?
+    textoDaFalha(falha,{curto:'livros.prova.curto',falhou:'livros.prova.falhou'}):
     t('livros.prova.fim',{certas:formatNumber(certas),total:formatNumber(prova.perguntas.length)});
    const status=no('p','livros-quiz-feedback',texto);status.setAttribute('role','status');
    const rodape=no('div','livros-quiz-foot');

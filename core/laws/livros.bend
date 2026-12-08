@@ -91,10 +91,16 @@ law pergunta_pendente_para_no_fim:
   for h: {L.depois(alvo, fim) == True{} : Bool}
   {L.revelarNaSecao(True{}, fim, alvo) == fim : L.Ponto}
 
+law pergunta_gerando_para_no_fim:
+  for fim: L.Ponto
+  for alvo: L.Ponto
+  for h: {L.depois(alvo, fim) == True{} : Bool}
+  {L.revelarNaSecao(L.quizPendente(True{}, False{}, False{}), fim, alvo) == fim : L.Ponto}
+
 law pergunta_resolvida_libera:
   for fim: L.Ponto
   for alvo: L.Ponto
-  {L.revelarNaSecao(False{}, fim, alvo) == alvo : L.Ponto}
+  {L.revelarNaSecao(L.quizPendente(False{}, False{}, False{}), fim, alvo) == alvo : L.Ponto}
 
 law erro_vai_ao_caderno:
   {L.revisaSecao(L.Secao.Erro{}) == True{} : Bool}

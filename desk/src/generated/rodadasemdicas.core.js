@@ -100,6 +100,10 @@ function $livros_revelarNaSecao(_pendente_0, _fim_0, _alvo_0) {
     return _alvo_0;
   }
 }
+function $livros_quizPendente(_gerando_0, _pronta_0, _falhou_0) {
+  const _x_0 = _pronta_0 || _falhou_0;
+  return _gerando_0 || _x_0;
+}
 function $livros_revisaSecao(_resultado_0) {
   if (_resultado_0.$ === "Secao.Acerto") {
     return false;
@@ -174,6 +178,7 @@ var rodadasemdicas_default = {
   "livros:pontoDoChip": run_lib((a0) => run_loop($livros_pontoDoChip(a0)), 1),
   "livros:portaoDaSecao": run_lib((a0, a1, a2) => run_loop($livros_portaoDaSecao(a0, a1, a2)), 3),
   "livros:revelarNaSecao": run_lib((a0, a1, a2) => run_loop($livros_revelarNaSecao(a0, a1, a2)), 3),
+  "livros:quizPendente": run_lib((a0, a1, a2) => run_loop($livros_quizPendente(a0, a1, a2)), 3),
   "livros:revisaSecao": run_lib((a0) => run_loop($livros_revisaSecao(a0)), 1),
   tentativas: run_lib((a0) => run_loop($tentativas(a0)), 1),
   gabaritoPermitido: run_lib((a0) => run_loop($gabaritoPermitido(a0)), 1),

@@ -9,7 +9,7 @@ const {normalizeQuizAnswer}=require('../cards/input.mjs');
 const quizCore=require('../generated/quizcard.core.js').default;
 const livrosCore=require('../generated/livros.core.js').default;
 const {abrirIndiceTutor}=require('./tutor-leitura.cjs');
-const {trechoSecao,parseQuiz}=require('./secao-quiz.cjs');
+const {trechoSecao,parseQuiz,motivoCurto}=require('./secao-quiz.cjs');
 
 /* Prova opcional do fim do capítulo: uma pergunta por seção (até MAX_SECOES) e
    uma que liga as ideias do capítulo. O aluno escolhe fazê-la; nada trava a
@@ -67,11 +67,6 @@ function pedidos(secoes){
  return lista;
 }
 
-/** Primeira linha do erro do motor, sem quebra nem tamanho de log. @param {unknown} mensagem */
-function motivoCurto(mensagem){
- return String(mensagem||'').split('\n')[0].trim().slice(0,160);
-}
-
 /**
  * @param {{ipcMain:import('electron').IpcMain,runtime:string,allowSender:Function,language:()=>string,
  * worker:Function,reviewPayload:Function,log:Function}} deps
@@ -82,15 +77,19 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
  const arquivo=id=>path.join(runtime,'livros',id,'provas-capitulos.json');
  const chave=(id,capitulo,idioma)=>[id,capitulo,idioma].join(':');
  async function gerar(pedido,idioma){
-  const cwd=fs.mkdtempSync(path.join(runtime,'.livros-prova-'));
+  let cwd='';
   try{
+   cwd=fs.mkdtempSync(path.join(runtime,'.livros-prova-'));
    const sistema=(pedido.kind==='capitulo'?prompt:secaoPrompt)[idioma]||(pedido.kind==='capitulo'?prompt:secaoPrompt).en;
    const bridge=worker({cwd,systemPrompt:sistema});
    const card=await collectDraftResponse({bridge,context:{section:pedido.titulo,text:pedido.texto},
     signal:controller.signal,parse:parseQuiz});
    return {card};
-  }catch(error){log('livros-prova',error.message);return {erro:error.message};}
-  finally{fs.rmSync(cwd,{recursive:true,force:true});}
+  }catch(error){
+   const motivo=motivoCurto(error?.message||error);
+   log('livros-prova',motivo);
+   return {erro:motivo};
+  }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
  /* Sem pergunta nenhuma, a tela diz por quê (#519): capítulo sem texto, ou o
     motor que não respondeu (a primeira mensagem de erro, sem caminho). */

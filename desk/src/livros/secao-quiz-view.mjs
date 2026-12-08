@@ -1,6 +1,8 @@
 // @ts-check
 import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {toast} from '../state.mjs';
+import {textoDaFalha} from './falha-geracao.mjs';
+import livrosCore from '../generated/livros.core.js';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);el.className=classe;el.textContent=texto;return el;
@@ -19,10 +21,33 @@ function botao(texto,acao,classe=''){
 export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
  const painel=no('section','livros-quiz');
  painel.hidden=true;leitor.append(painel);
- let pagina=0,titulo='',sequencia=0,card,resultado,selecionada=null,gravando=false,erro=false;
+ let pagina=0,titulo='',sequencia=0,card,resultado,selecionada=null,gravando=false,erro=false,gerando=false;
+ /** @type {{tipo:string,detalhe?:string}|null} */
+ let falha=null;
  function pintar(){
-  if(painel.hidden||!card)return;
+  /* A pergunta ou a falha pode chegar com o painel ainda escondido: deixa o
+     cartão pronto para o portão abrir sem um painel vazio (#519). */
+  if(painel.hidden&&!card&&!falha)return;
   painel.setAttribute('aria-label',t('livros.quiz.titulo'));
+  if(!card){
+   if(gerando){
+    const head=no('div','livros-quiz-head');
+    head.append(no('strong','',t('livros.quiz.titulo')),no('span','',titulo));
+    const status=no('p','livros-quiz-feedback',t('livros.quiz.preparando'));
+    status.setAttribute('role','status');
+    painel.replaceChildren(head,status);
+    return;
+   }
+   if(!falha)return;
+   const head=no('div','livros-quiz-head');
+   head.append(no('strong','',t('livros.quiz.titulo')),no('span','',titulo));
+   const status=no('p','livros-quiz-feedback',textoDaFalha(falha,{curto:'livros.quiz.curto',falhou:'livros.quiz.falhou'}));
+   status.setAttribute('role','status');
+   const rodape=no('div','livros-quiz-foot');
+   rodape.append(botao(t('livros.quiz.proxima'),avancar,'primary'));
+   painel.replaceChildren(head,status,rodape);
+   return;
+  }
   const head=no('div','livros-quiz-head');
   head.append(no('strong','',t('livros.quiz.titulo')),no('span','',titulo),
    no('span','livros-quiz-fracao',t('livros.fracao',{n:formatNumber(1),total:formatNumber(1)})));
@@ -45,7 +70,7 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
   }
  }
  function fechar(){
-  painel.hidden=true;painel.replaceChildren();atualizar();
+  painel.hidden=true;falha=null;gerando=false;painel.replaceChildren();atualizar();
  }
  async function concluir(opcao){
   if(gravando||resultado)return;
@@ -69,19 +94,36 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
  function entrar(nova,nome){
   if(pagina===nova)return;
   const vez=++sequencia;
-  pagina=nova;titulo=nome;card=null;resultado=null;erro=false;gravando=false;
+  pagina=nova;titulo=nome;card=null;falha=null;resultado=null;erro=false;gravando=false;
   fechar();
   if(!nova)return;
+  gerando=true;
   void window.desk.livrosQuizAbrir(id,nova).then(valor=>{
-   if(vez===sequencia&&!signal.aborted){card=valor;atualizar();}
-  }).catch(()=>{});
+   if(vez!==sequencia||signal.aborted)return;
+   gerando=false;
+   if(valor?.recuperado)toast(t('livros.quiz.recuperado'));
+   if(valor?.falha)falha=valor.falha;else card=valor;
+   pintar();atualizar();
+   if(falha)painel.querySelector('button')?.focus();
+  }).catch(error=>{
+   if(vez!==sequencia||signal.aborted)return;
+   gerando=false;
+   /* O IPC pode rejeitar antes de o host montar a falha (arquivo do quiz
+      corrompido, índice ilegível). A tela mostra a causa segura, nunca a
+      mensagem crua com caminho (#519). */
+   falha=/quiz-secoes\.json/.test(String(error?.message||''))?{tipo:'arquivo'}:{tipo:'motor'};
+   pintar();atualizar();
+   painel.querySelector('button')?.focus();
+  });
  }
  window.addEventListener(LANGUAGE_EVENT,()=>{
   const atual=pagina;pagina=0;entrar(atual,titulo);
  },{signal});
  return {
   entrar,fechar,
-  pronto:()=>!!card&&!resultado,
+  /* Gerando, pronto ou falho, o quiz está pendente e prende a fronteira:
+     sem isto o leitor passaria sem ver a pergunta ou o motivo (#519). */
+  pendente:()=>livrosCore.quizPendente(gerando,!!card&&!resultado,!!falha),
   aberto:()=>!painel.hidden,
   dispensar(){sequencia++;card=null;fechar();},
   abrir(){

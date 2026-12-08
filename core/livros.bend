@@ -67,6 +67,11 @@ def revelarNaSecao(pendente: Bool, +fim: Ponto, +alvo: Ponto) -> Ponto:
     case False{}:
       alvo
 
+# O quiz está pendente enquanto gera, quando a pergunta chegou ou quando a
+# geração falhou: os três estados seguram o leitor no fim da seção (#519).
+def quizPendente(gerando: Bool, pronta: Bool, falhou: Bool) -> Bool:
+  Bool.or(gerando, Bool.or(pronta, falhou))
+
 type ResultadoSecao is Data:
   Secao.Acerto{}
   Secao.Erro{}
