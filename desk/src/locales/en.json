@@ -2995,6 +2995,7 @@
   "livros.prova.concluir": "See result",
   "livros.prova.menu": "Chapter test",
   "livros.prova.menuDica": "Available once you finish reading the chapter.",
+  "livros.prova.menuSecao": "This section isn't a chapter.",
   "livros.exercicio.abrir": "Solve",
   "livros.exercicio.nome": "Exercise {numero}",
   "livros.exercicio.contagem": "hint {n} / 3",

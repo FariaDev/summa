@@ -5,10 +5,11 @@ import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {launchDesk,newRuntime,seedCourse,setTheme,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
-/* Regressão da #534: o modelo devolve uma alternativa sem texto. O cartão não
-   abre vazio; o aluno vê a frase curta de formato, o retry mantém o painel
+/* Regressão da #534/#581: o modelo devolve uma alternativa sem texto. O cartão
+   não abre vazio; o aluno vê a frase curta de formato, o retry mantém o painel
    aberto (sem o resolver por cima) e, quando a pergunta vem boa, o foco cai na
-   primeira alternativa. O detalhe técnico fica no desk.log, nunca no painel. */
+   primeira alternativa. Formato é saída do modelo: repetir pode dar certo. O
+   detalhe técnico fica no desk.log, nunca no painel. */
 const invalida={question:'O que a seção descreve?',
  options:[{label:'A',text:''},{label:'B',text:'Uma equação'}],correctAnswer:'A'};
 const valida={question:'O que a seção descreve?',

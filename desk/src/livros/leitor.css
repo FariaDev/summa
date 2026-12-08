@@ -39,6 +39,8 @@
 .livros-sumario{left:44px;width:min(340px,calc(100% - 52px))}
 .livros-menu{right:8px}
 .livros-menu button{display:block;width:100%;text-align:start}
+.livros-menu button[aria-disabled="true"]{cursor:default;color:var(--muted)}
+.livros-menu button[aria-disabled="true"]:hover{background:transparent}
 .livros-menu button[hidden],.livros-blocos-faixa [hidden]{display:none}
 /* Marcas (#346): a página marcada preenche o ícone; a lista segue o sumário. */
 .livros-marcas{right:44px;width:min(360px,calc(100% - 52px))}

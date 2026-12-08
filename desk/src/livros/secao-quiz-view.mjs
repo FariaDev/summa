@@ -1,7 +1,7 @@
 // @ts-check
 import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {toast} from '../state.mjs';
-import {textoDaFalha} from './falha-geracao.mjs';
+import {textoDaFalha,podeTentarDeNovo} from './falha-geracao.mjs';
 import livrosCore from '../generated/livros.core.js';
 
 function no(tag,classe='',texto=''){
@@ -43,9 +43,9 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
    head.append(no('strong','',t('livros.quiz.titulo')),no('span','',titulo));
    const status=no('p','livros-quiz-feedback',textoDaFalha(falha,{curto:'livros.quiz.curto',falhou:'livros.quiz.falhou'}));
    status.setAttribute('role','status');
-   const rodape=no('div','livros-quiz-foot');
-   rodape.append(botao(t('livros.geracao.tentarDeNovo'),()=>void tentar(),'primary'),
-    botao(t('livros.quiz.proxima'),avancar));
+   const rodape=no('div','livros-quiz-foot'),podeTentar=podeTentarDeNovo(falha);
+   if(podeTentar)rodape.append(botao(t('livros.geracao.tentarDeNovo'),()=>void tentar(),'primary'));
+   rodape.append(botao(t('livros.quiz.proxima'),avancar,podeTentar?'':'primary'));
    painel.replaceChildren(head,status,rodape);
    return;
   }

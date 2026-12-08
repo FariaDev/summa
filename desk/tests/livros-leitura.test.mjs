@@ -21,6 +21,27 @@ test('seções pesam passos distintos e enchem a tela sem ultrapassar o próximo
  assert.deepEqual(pontoExibido(1,2),{pagina:1,passo:2});
 });
 
+test('gabarito e fim de livro não abrem capítulo nem quiz (#581)',()=>{
+ const secoes=trilha({paginas:7,secoes:[
+  {titulo:'Chapter 1',pagina:1,nivel:1},
+  {titulo:'Arrays',pagina:2,nivel:2},
+  {titulo:'Respostas a perguntas frequentes',pagina:3,nivel:1},
+  {titulo:'Answer sets',pagina:4,nivel:1},
+  {titulo:'Answers to exercises',pagina:5,nivel:1},
+  {titulo:'Credits',pagina:7,nivel:1},
+ ]},[0,1,2,3,4,6,7,8]);
+ assert.deepEqual(secoes.map(({titulo,capitulo,eCapitulo})=>[titulo,capitulo,eCapitulo]),[
+  ['Chapter 1',1,true],
+  ['Arrays',1,false],
+  ['Respostas a perguntas frequentes',2,true],
+  ['Answer sets',3,true],
+  ['Answers to exercises',0,false],
+  ['Credits',0,false],
+ ]);
+ assert.equal(paginaDoQuiz(secoes[4],secoes),0,'gabarito não tem quiz');
+ assert.equal(paginaDoQuiz(secoes[2],secoes),3,'capítulo comum de FAQ continua com quiz');
+});
+
 test('o quiz só pula a capa sintética quando há uma seção real depois (#519)',()=>{
  const semSecoes=trilha({secoes:[],paginas:1},[0,1]);
  assert.equal(semSecoes.length,1);
@@ -64,6 +85,24 @@ test('salva cursor, preferências e máximo sem recuar na mesma página nem ao v
  assert.equal(reiniciado.leitura.texto,true,'o modo texto volta como ficou');
  assert.equal(leitor.salvar(id,{pagina:1,zoom:99}).zoom,1,'zoom fora de 1–3 volta a 100%');
  assert.equal(leitor.salvar(id,{pagina:1,zoom:1.5}).zoom,1.5);
+});
+
+test('o gabarito fica sem capítulo no resumo; índice antigo recalcula capítulos e respostas (#581)',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-gabarito-'));
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ const pasta=path.join(runtime,'livros'),id='e'.repeat(64),dir=path.join(pasta,id);
+ await fs.mkdir(dir,{recursive:true});
+ await fs.writeFile(path.join(dir,'livro.pdf'),gerarLivroPdf({paginas:6}));
+ const secoes=[{pagina:2,titulo:'Chapter 1',nivel:1},{pagina:5,titulo:'Answers to exercises',nivel:1},
+  {pagina:6,titulo:'Credits',nivel:1}];
+ await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify({pagina:5,leuAte:{pagina:5,passo:1}}));
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({versao:1,paginas:6,secoes,capitulos:3,
+  paginasRespostas:[5],blocos:[{pagina:2,passo:1},{pagina:5,passo:1},{pagina:6,passo:1}]}));
+ const resumo=leituraHost.resumoLeitura(dir,{paginas:6,secoes,blocos:[]});
+ assert.deepEqual({capitulo:resumo.capitulo,secao:resumo.secao},{capitulo:0,secao:'Answers to exercises'});
+ const {indice}=await leituraHost.criarLeituraHost(pasta).abrir(id);
+ assert.equal(indice.capitulos,1,'só o capítulo de verdade conta');
+ assert.deepEqual(indice.paginasRespostas,[5,6],'as páginas de resposta e fim de livro também são derivadas das seções');
 });
 
 test('a capa começa lida para o leitor e o tutor; outra página salva e um PDF de uma página não mudam',async t=>{

@@ -5,22 +5,21 @@ import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {launchDesk,newRuntime,seedCourse,setTheme,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
-/* Regressão da #534: a prova também oferece "Tentar de novo" no caminho de
-   falha; o retry chama livros-prova-abrir de novo. O "Fechar" fica secundário. */
-const invalida={question:'O que a seção descreve?',
- options:[{label:'A',text:''},{label:'B',text:'Uma equação'}],correctAnswer:'A'};
-const evidence=process.env.LIVROS_PROVA_FORMATO_EVIDENCE;
+/* Regressão da #534/#581: a falha transitória (aqui, rede) mantém "Tentar de
+   novo"; o retry chama livros-prova-abrir de novo. O "Fechar" fica secundário.
+   A falha permanente (formato) sem retry é coberta em livros-prova-ui. */
+const evidence=process.env.LIVROS_PROVA_TRANSITORIA_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png'),animations:'disabled'});};
 
-await withArtifacts('livros-prova-formato',async ctx=>{
- const runtime=ctx.runtime=newRuntime('livros-prova-formato'),curso=seedCourse(runtime,'calc');
+await withArtifacts('livros-prova-transitoria',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('livros-prova-transitoria'),curso=seedCourse(runtime,'calc');
  const arquivo=path.join(runtime,'Algorithms in practice.pdf');
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarLivroPdf());
  const opencodeLog=path.join(runtime,'opencode.jsonl');
  const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_VISIBLE_ENGINES:'opencode',FAKE_OPENCODE_REPLY:JSON.stringify(invalida),FAKE_OPENCODE_LOG:opencodeLog}});
+  LEARNING_DESK_VISIBLE_ENGINES:'opencode',FAKE_OPENCODE_FAIL:'network',FAKE_OPENCODE_LOG:opencodeLog}});
  const prompts=()=>fs.existsSync(opencodeLog)?fs.readFileSync(opencodeLog,'utf8').split('\n').filter(line=>line.includes('/prompt')).length:0;
  const page=await app.firstWindow();
  await statusOnline(page);
@@ -54,7 +53,7 @@ await withArtifacts('livros-prova-formato',async ctx=>{
  await item.click();
  const prova=page.getByRole('region',{name:'Prova do capítulo'});
  await expect(prova).toBeVisible();
- await expect(prova.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta.');
+ await expect(prova.getByRole('status')).toContainText('Sem conexão para alcançar o modelo.');
  await expect(prova.getByRole('button',{name:'Tentar de novo'})).toHaveClass(/primary/);
  await expect(prova.getByRole('button',{name:'Fechar'})).not.toHaveClass(/primary/);
  // espera fixa: termina a abertura do painel antes da captura
@@ -70,8 +69,8 @@ await withArtifacts('livros-prova-formato',async ctx=>{
  const antes=prompts();
  await prova.getByRole('button',{name:'Tentar de novo'}).click();
  await expect.poll(prompts,{timeout:30000}).toBeGreaterThan(antes);
- await expect(prova.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta.');
+ await expect(prova.getByRole('status')).toContainText('Sem conexão para alcançar o modelo.');
  await prova.getByRole('button',{name:'Fechar'}).click();
  await expect(prova).toBeHidden();
- console.log('livros-prova-formato: retry da prova chama o host de novo e o Fechar é secundário');
+ console.log('livros-prova-transitoria: retry da prova chama o host de novo e o Fechar é secundário');
 });

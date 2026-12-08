@@ -51,6 +51,9 @@ test('o capítulo do ponto exibido e a pergunta original sobrevivem ao históric
  const secoes=[{titulo:'Cap. 2',pagina:8,nivel:1},{titulo:'Cap. 1',pagina:2,nivel:1},{titulo:'Arrays',pagina:6,nivel:2}];
  assert.deepEqual(localDoLivro(secoes,6),{capitulo:1,secao:'Arrays'});
  assert.deepEqual(localDoLivro(secoes,8),{capitulo:2,secao:''});
+ const comGabarito=[...secoes,{titulo:'Answers to exercises',pagina:10,nivel:1},{titulo:'Solutions',pagina:11,nivel:2}];
+ assert.deepEqual(localDoLivro(comGabarito,10),{capitulo:0,secao:'Answers to exercises'});
+ assert.deepEqual(localDoLivro(comGabarito,11),{capitulo:0,secao:'Solutions'});
  const text='E a próxima linha?\nPor quê?';
  assert.deepEqual(falaDoLivro(turnoDoLivro(text,2,'Contexto que não aparece no histórico')),{capitulo:2,text});
  assert.deepEqual(falaDoLivro(text),{capitulo:0,text});

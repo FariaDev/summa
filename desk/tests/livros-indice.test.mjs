@@ -8,6 +8,7 @@ import {detectarFiguras} from '../src/livros/indice-figuras.mjs';
 import {atribuirPassos} from '../src/livros/indice-passos.mjs';
 import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../src/livros/indice-sumario.mjs';
 import {identificarExercicios} from '../src/livros/indice-exercicios.mjs';
+import {eSecaoSemProva} from '../src/livros/secao-capitulo.mjs';
 
 const bloco=(tipo,caixa,texto='')=>({tipo,caixa,texto,exercicio:null});
 const item=(str,x,y,width=80,h=11,fontName='normal')=>({str,transform:[h,0,0,h,x,y],width,fontName});
@@ -82,7 +83,7 @@ test('sumário resolve destinos, hierarquia, apêndice e alternativa pelo corpo'
  const linhas=[['Chapter'],['Section'],[],[],['Answers to exercises','Chapter 2'],[],['Credits']];
  const secoes=await lerMarcadores(doc,linhas);
  assert.deepEqual(secoes.map(s=>[s.pagina,s.nivel,s.y]),[[1,1,undefined],[2,2,undefined],[5,1,undefined],[5,2,152],[7,1,82]]);
- assert.deepEqual([...paginasMarcadas(secoes,7,eRespostas)],[5,6]);
+ assert.deepEqual([...paginasMarcadas(secoes,7,eRespostas)],[5,6,7],'gabarito e créditos são fim de livro');
  assert.deepEqual(proporSecoes([{titulo:'A',pagina:1,corpo:18},{titulo:'B',pagina:2,corpo:13}]).map(s=>s.nivel),[1,2]);
 });
 
@@ -286,4 +287,15 @@ test('paper: as seções seguem a numeração e ignoram número fora de ordem',(
   t('2 Background',2),t('7 Dogs',2),t('2.1 Encoder',3),t('3 Model',3),t('II. Wrong',4),t('References',9)]);
  assert.deepEqual(secoes.map(s=>[s.titulo,s.nivel]),[['Attention Is All You Need',1],['Abstract',1],
   ['1 Introduction',1],['2 Background',1],['2.1 Encoder',2],['3 Model',1],['References',1]]);
+});
+
+test('gabarito e fim de livro cobrem as famílias do revisor; falsos positivos ficam (#581)',()=>{
+ for(const titulo of ['Answers to exercises','Solutions to problems','Hints and solutions to selected exercises',
+  'Answers to odd-numbered exercises','Solutions manual','Appendix A: Answers to exercises','Index of notation',
+  'Index of symbols','Referências bibliográficas','Referências','Referencias','Índice remissivo','Manual de soluções',
+  'Gabarito','Solucionário','Credits','References'])
+  assert.equal(eSecaoSemProva(titulo),true,titulo);
+ for(const titulo of ['Answering questions with data','Index Theory','Credit risk','References and pointers',
+  'Respostas a perguntas frequentes','Answer sets','Chapter 1','Appendix A','Exercises','Credit'])
+  assert.equal(eSecaoSemProva(titulo),false,titulo);
 });

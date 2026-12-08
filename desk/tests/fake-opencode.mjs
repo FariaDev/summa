@@ -155,6 +155,9 @@ export function longStreamText() {
  */
 export function fakeReply(text) {
   const raw = String(text || '');
+  /* Pergunta inválida de propósito (#581): a tela de falha permanente do
+     quiz/prova precisa de um caso real de formato recusado. */
+  if (process.env.FAKE_OPENCODE_QUIZ === 'invalido') return '{"question":"Pergunta sintética sem alternativas"}';
   try {
     const context = JSON.parse(raw);
     if (context && typeof context.section === 'string' && typeof context.text === 'string') {

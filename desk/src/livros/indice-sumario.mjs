@@ -2,7 +2,32 @@
 import core from '../generated/livros.core.js';
 import {eSecaoDeArtigo} from './indice-tipos.mjs';
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
-export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
+/* Uma fonte só para "é gabarito/fim de livro": o leitor usa para não abrir
+   capítulo (e não oferecer prova), o índice usa para `paginasRespostas`. A
+   comparação é no título normalizado (sem acento nem caixa), com padrões
+   fechados para "References and pointers" e "Index Theory" continuarem
+   capítulos (#581). */
+const TITULO_SEM_PROVA=[
+ /\b(?:answers?|solutions?|hints and solutions)\b.*\b(?:exercises?|problems?)\b/,
+ /\bsolutions manual\b/,
+ /\banswer key\b/,
+ /\bappendix [a-z]\s*[:.-]?\s*(?:answers?|solutions?)\b/,
+ /\b(?:respostas|solucoes|solucionario)\b.*\b(?:exercicios|problemas)\b/,
+ /\bmanual de solucoes\b/,
+ /\bsolucionario\b/,
+ /\bgabarito\b/,
+ /^referencias bibliograficas$/,
+ /^referencias$/,
+ /^references$/,
+ /^bibliografia$/,
+ /^bibliography$/,
+ /^indice remissivo$/,
+ /\bindex of (?:notation|symbols)\b/,
+ /^credits$/,
+ /^glossary$/,
+ /^glossario$/,
+];
+export const eRespostas=titulo=>TITULO_SEM_PROVA.some(padrao=>padrao.test(normalizar(titulo||'')));
 
 async function alturaDestino(doc,pagina,posicao){
  const [,modo,...args]=posicao,{name}=modo||{};
@@ -33,7 +58,7 @@ async function destino(doc,dest) {
    controle (o λ de alguns PDFs, como o Sutton&Barto, chega como \u0000).
    Símbolos gregos e matemáticos saem dos dois lados. */
 const SIMBOLOS=/[\u0370-\u03FF\u2200-\u22FF\u27C0-\u27EF\u2980-\u29FF]/g;
-function normalizar(texto) {
+export function normalizar(texto) {
  return String(texto).replace(SIMBOLOS,' ')
   .replace(/\p{Cc}/gu,' ')
   .replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')

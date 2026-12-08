@@ -75,7 +75,8 @@ function cartao(livro) {
  capa.alt='';
  const corpo=elemento('div','livros-card-corpo');
  const progresso=elemento('div','livros-meta');
- progresso.append(elemento('span','',livro.secao?t('livros.secao',{capitulo:formatNumber(livro.capitulo),secao:livro.secao}):t('livros.inicio')),
+ const local=livro.secao?(livro.capitulo?t('livros.secao',{capitulo:formatNumber(livro.capitulo),secao:livro.secao}):livro.secao):t('livros.inicio');
+ progresso.append(elemento('span','',local),
   elemento('span','',formatNumber(livro.progresso,{style:'percent'})));
  corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
  const rodape=elemento('div','livros-card-rodape');

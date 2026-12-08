@@ -1,7 +1,7 @@
 // @ts-check
 import {t,formatNumber} from '../ui-text.mjs';
 import {toast} from '../state.mjs';
-import {textoDaFalha} from './falha-geracao.mjs';
+import {textoDaFalha,podeTentarDeNovo} from './falha-geracao.mjs';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);el.className=classe;el.textContent=texto;return el;
@@ -41,8 +41,9 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
    const status=no('p','livros-quiz-feedback',texto);status.setAttribute('role','status');
    const rodape=no('div','livros-quiz-foot');
    if(estado==='falhou'){
-    rodape.append(botao(t('livros.geracao.tentarDeNovo'),()=>void abrir(capitulo,titulo),'primary'),
-     botao(t('livros.prova.fechar'),fechar));
+    const tentar=podeTentarDeNovo(falha);
+    if(tentar)rodape.append(botao(t('livros.geracao.tentarDeNovo'),()=>void abrir(capitulo,titulo),'primary'));
+    rodape.append(botao(t('livros.prova.fechar'),fechar,tentar?'':'primary'));
    }else{
     rodape.append(botao(t('livros.prova.fechar'),fechar,estado==='gerando'?'':'primary'),
      ...(estado==='fim'?[no('span','',t('livros.quiz.caderno'))]:[]));

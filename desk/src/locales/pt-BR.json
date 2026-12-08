@@ -2995,6 +2995,7 @@
   "livros.prova.concluir": "Ver resultado",
   "livros.prova.menu": "Prova do capítulo",
   "livros.prova.menuDica": "Disponível quando você terminar de ler o capítulo.",
+  "livros.prova.menuSecao": "Esta seção não é um capítulo.",
   "livros.exercicio.abrir": "Resolver",
   "livros.exercicio.nome": "Exercício {numero}",
   "livros.exercicio.contagem": "dica {n} / 3",

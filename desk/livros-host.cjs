@@ -7,6 +7,7 @@ const path=require('node:path');
 const {criarLeituraHost,resumoLeitura}=require('./src/livros/leitura-host.cjs');
 const {criarMarcasHost}=require('./src/livros/marcas-host.mts');
 const {indiceCorrigido}=require('./src/livros/blocos-ajustes.mjs');
+const {derivarSecoes}=require('./src/livros/secao-capitulo.mjs');
 const {readItems}=require('./review.cjs');
 const {idDoArxiv,baixarArxiv,tituloArxiv}=require('./src/livros/arxiv.cjs');
 
@@ -17,7 +18,7 @@ async function sha256(arquivo) {
 }
 
 function resumo(dir,id,indice,capa) {
- indice=indiceCorrigido(indice);
+ indice=derivarSecoes(indiceCorrigido(indice));
  return {id,titulo:indice.titulo,capa:'data:image/png;base64,'+capa.toString('base64'),paginas:indice.paginas,
   capitulos:indice.capitulos,blocos:indice.blocos.length,figuras:indice.blocos.filter(b=>b.tipo==='figura').length,semTexto:indice.semTexto.length,
   paginasRespostas:indice.paginasRespostas.length,origemSumario:indice.origemSumario,

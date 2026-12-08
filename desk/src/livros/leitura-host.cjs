@@ -7,6 +7,7 @@ const {readJson,atomicWrite}=require('../../json-file.cjs');
 const core=require('../generated/livros.core.js').default;
 const {ajustarBlocos,indiceCorrigido,remapearPonto}=require('./blocos-ajustes.mjs');
 const {VERSAO_INDICE}=require('./indice-versao.mjs');
+const {abreCapitulo,derivarSecoes}=require('./secao-capitulo.mjs');
 
 const ponto=(pagina,passo)=>({$:'Ponto',pagina,passo});
 const numero=(n,min,max)=>Number.isSafeInteger(n)?Math.max(min,Math.min(max,n)):min;
@@ -58,8 +59,8 @@ function operacaoValida(op,pagina){
 }
 
 function prepararLivro(dir,base){
- const indice=indiceCorrigido(base);
- return {indice,base,dir,file:path.join(dir,'leitura.json'),total:indice.paginas,passos:passosPorPagina(indice)};
+ const derivado=derivarSecoes(base),indice=derivarSecoes(indiceCorrigido(derivado));
+ return {indice,base:derivado,dir,file:path.join(dir,'leitura.json'),total:indice.paginas,passos:passosPorPagina(indice)};
 }
 
 /**
@@ -85,8 +86,8 @@ function guardarIndice(livro,base){
 
 function indiceRemontado(anterior,gerado){
  const sumario=anterior.origemSumario==='titulos'
-  ?{secoes:anterior.secoes,origemSumario:anterior.origemSumario,capitulos:anterior.capitulos}:null;
- return {...gerado,...sumario,titulo:anterior.titulo,operacoes:anterior.operacoes};
+  ?{secoes:anterior.secoes,origemSumario:anterior.origemSumario}:null;
+ return derivarSecoes({...gerado,...sumario,titulo:anterior.titulo,operacoes:anterior.operacoes});
 }
 
 /**
@@ -104,8 +105,9 @@ function resumoLeitura(dir,indice) {
  }
  for(const s of [...indice.secoes].sort((a,b)=>a.pagina-b.pagina)){
   if(s.pagina>pagina)break;
-  if(s.nivel===1)capitulo++;
-  if(capitulo)secao=s.titulo;
+  if(abreCapitulo(s))capitulo++;
+  else if(s.nivel===1&&s.titulo)capitulo=0;
+  secao=s.titulo;
  }
  return {progresso:total?lidos/total:0,capitulo,secao};
 }

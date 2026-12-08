@@ -66,7 +66,11 @@ function controles(){
  const comoTexto=texto('button','livros-como-texto','livros.texto.modo');comoTexto.type='button';
  const blocos=texto('button','livros-ver-blocos','livros.blocos.abrir');
  const prova=texto('button','livros-prova-abrir','livros.prova.menu');prova.type='button';
- menu.append(prova,blocos,comoTexto,largura,inverter);
+ /* O item desabilitado continua focável: `aria-disabled` em vez de `disabled`
+    (o mesmo padrão da faixa de esforço) e o motivo em `aria-describedby`. */
+ const provaDica=texto('span','sr-only','livros.prova.menuDica');provaDica.id='livros-prova-dica';
+ const provaSecao=texto('span','sr-only','livros.prova.menuSecao');provaSecao.id='livros-prova-secao';
+ menu.append(prova,provaDica,provaSecao,blocos,comoTexto,largura,inverter);
  for(const [gatilho,pop,nome] of [[titulo,sumario,'livros.sumario'],[mais,menu,'livros.opcoes'],[marcas,marcasPop,'livros.marcas']]){
   pop.hidden=true;pop.setAttribute('role','region');rotular(pop,nome);
   gatilho.setAttribute('aria-expanded','false');
@@ -81,7 +85,7 @@ function controles(){
  const guardar=texto('button','livros-guardar','livros.marcas.guardarTrecho');guardar.disabled=true;
  barra.append(revelar,faixa,contagem,guardar,perguntar);
  leitor.append(cab,vista,barra,sumario,menu,marcasPop);
- return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,marcas,mais,menos,zoomMais:mais_,zoomValor,sumario,menu,marcasPop,prova,blocos,comoTexto,largura,inverter,vista,barra,revelar,faixa,contagem,guardar,perguntar};
+ return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,marcas,mais,menos,zoomMais:mais_,zoomValor,sumario,menu,marcasPop,prova,provaDica,provaSecao,blocos,comoTexto,largura,inverter,vista,barra,revelar,faixa,contagem,guardar,perguntar};
 }
 
 /**
@@ -196,8 +200,9 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    c.guardar.disabled=!passo||!textoDoPasso(pagina,passo);
   }
   function pintar(){
-   const capitulo=secoes.find(s=>s.capitulo===secoes[atual()]?.capitulo);
-   c.titulo.textContent=capitulo?.titulo?(numerada(capitulo.titulo)?capitulo.titulo:capitulo.capitulo+' · '+capitulo.titulo):indice.titulo;
+   const secao=secoes[atual()];
+   const capitulo=secao?.capitulo?secoes.find(s=>s.capitulo===secao.capitulo):null;
+   c.titulo.textContent=capitulo?.titulo?(numerada(capitulo.titulo)?capitulo.titulo:capitulo.capitulo+' · '+capitulo.titulo):secao?.titulo||indice.titulo;
    c.titulo.title=c.titulo.textContent;
    c.numero.textContent=t('livros.paginaTotal',{n:formatNumber(pagina),total:formatNumber(indice.paginas)});
    c.numero.title=t('livros.paginaTitulo',{n:formatNumber(pagina),total:formatNumber(indice.paginas)});
@@ -265,14 +270,25 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    if(visto<=passo)return;
    passo=visto;folha.pintar(passo,false);salvar();
   }
-  /* A prova é opcional: só fica ao alcance quando o aluno já leu o capítulo até o fim. */
+  /* A prova é opcional: só fica ao alcance quando o aluno já leu o capítulo até
+     o fim. No gabarito e no fim de livro o item continua no menu, desabilitado,
+     porque a prova é de um capítulo (#581). */
   function pintarProva(){
-   const capitulo=secoes[atual()]?.capitulo||0;
-   const proximo=secoes.find(s=>s.capitulo>capitulo);
-   const fim=(proximo?.pagina??indice.paginas+1)-1;
-   const lido=capitulo>0&&!core.depois({$:'Ponto',pagina:fim,passo:totais[fim]},{$:'Ponto',...leuAte});
-   c.prova.hidden=!capitulo;c.prova.disabled=!lido||!!inspetor;
-   c.prova.title=lido?'':t('livros.prova.menuDica');
+   const secao=secoes[atual()],capitulo=secao?.capitulo||0;
+   const foraDeCapitulo=!capitulo&&!!secao?.titulo;
+   let lido=false;
+   if(capitulo){
+    const inicio=secoes.findIndex(s=>s.capitulo===capitulo&&s.nivel===1&&s.titulo);
+    const proximo=secoes.slice(inicio+1).find(s=>s.nivel===1&&s.titulo);
+    const fim=(proximo?.pagina??indice.paginas+1)-1;
+    lido=!core.depois({$:'Ponto',pagina:fim,passo:totais[fim]},{$:'Ponto',...leuAte});
+   }
+   c.prova.hidden=!capitulo&&!foraDeCapitulo;
+   c.prova.setAttribute('aria-disabled',String(!capitulo||!lido||!!inspetor));
+   c.prova.title=foraDeCapitulo?t('livros.prova.menuSecao'):lido?'':t('livros.prova.menuDica');
+   c.prova.removeAttribute('aria-describedby');
+   if(foraDeCapitulo)c.prova.setAttribute('aria-describedby',c.provaSecao.id);
+   else if(!lido)c.prova.setAttribute('aria-describedby',c.provaDica.id);
   }
   function pop(aberto){
    if(aberto===c.menu)pintarProva();
@@ -299,10 +315,11 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   c.titulo.onclick=()=>{if(!c.sumario.hidden){pop(null);return;}pintarSumario();pop(c.sumario);};
   c.mais.onclick=()=>pop(c.menu.hidden?c.menu:null);
   c.prova.onclick=()=>{
-   if(c.prova.disabled||inspetor||c.vista.getAttribute('aria-busy')==='true')return;
-   const secao=secoes.find(s=>s.capitulo===secoes[atual()].capitulo&&s.nivel===1&&s.titulo);
+   const atualSecao=secoes[atual()];
+   if(c.prova.getAttribute('aria-disabled')==='true'||!atualSecao?.capitulo||inspetor||c.vista.getAttribute('aria-busy')==='true')return;
+   const secao=secoes.find(s=>s.capitulo===atualSecao.capitulo&&s.nivel===1&&s.titulo);
    pop(null);quiz.fechar();
-   void prova.abrir(secoes[atual()].capitulo,secao?.titulo||nome(secoes[atual()]));
+   void prova.abrir(atualSecao.capitulo,secao?.titulo||nome(atualSecao));
   };
   const nomeDaPagina=n=>{const s=secoes.findLast(x=>x.pagina<=n);return s?nome(s):indice.titulo;};
   const marcas=montarMarcas({id,pop:c.marcasPop,gatilho:c.marcas,signal,pagina:()=>pagina,rotulo:nomeDaPagina,

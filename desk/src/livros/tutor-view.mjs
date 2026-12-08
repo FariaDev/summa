@@ -32,8 +32,9 @@ function miniatura(ponto){
 function painelDoChip(titulo,ponto){
  const dl=no('dl'),imagem=no('img');
  const posicao=t('livros.tutor.passoTotal',{ponto:pontoTexto(ponto),total:formatNumber(ponto.total)});
+ const semCapitulo=[ponto.secao,posicao].filter(Boolean).join(' · ');
  const onde=ponto.capitulo?(ponto.secao?t('livros.tutor.onde',{capitulo:ponto.capitulo,secao:ponto.secao,ponto:posicao}):
-  t('livros.tutor.local',{capitulo:ponto.capitulo,pagina:posicao})):posicao;
+  t('livros.tutor.local',{capitulo:ponto.capitulo,pagina:posicao})):semCapitulo;
  imagem.src=ponto.recorte;imagem.alt=t('livros.tutor.recorte');
  for(const [label,valor] of [[t('livros.tutor.livro'),titulo],[t('livros.tutor.lugar'),onde],
   [t('livros.tutor.trecho'),ponto.trecho||'—'],[t('livros.tutor.recorte'),imagem],[t('livros.tutor.limite'),pontoTexto(ponto.leuAte)]]){
@@ -124,7 +125,8 @@ export function montarTutorLivro(layout,id,titulo,signal){
   aviso.hidden=novo.hidden=!incerto;aviso.textContent=t('tutor.uncertainDelivery');novo.textContent=t('header.newSession');
   novo.disabled=ocupado||enviando||renovando;
   const {capitulo,secao}=localAtual,pg='p. '+formatNumber(paginaAtual);
-  subtitulo.textContent=capitulo?t('livros.tutor.local',{capitulo:formatNumber(capitulo),pagina:[secao,pg].filter(Boolean).join(' · ')}):pg;
+  const lugar=[secao,pg].filter(Boolean).join(' · ');
+  subtitulo.textContent=capitulo?t('livros.tutor.local',{capitulo:formatNumber(capitulo),pagina:lugar}):lugar;
   pintarEscolha();
  }
  function mostrar(state){
