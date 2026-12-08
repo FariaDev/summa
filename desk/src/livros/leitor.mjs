@@ -346,11 +346,11 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    else{quiz.fechar();prova.fechar();}
    ativa=c.ativa.checked;pintar();marcarVisivel();salvar();
   };
-  c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
+  c.inverter.onclick=()=>{pop(null);c.mais.focus();invertida=!invertida;pintar();salvar();};
   // A página é redesenhada na nova escala: o texto miúdo de um artigo em duas colunas fica nítido.
-  c.largura.onclick=()=>{larga=!larga;salvar();void navegar(pagina,false);};
+  c.largura.onclick=()=>{pop(null);c.mais.focus();larga=!larga;salvar();void navegar(pagina,false);};
   /* Texto e página são vistas do mesmo índice: trocar mantém página, passo e zoom (no texto, o zoom é o tamanho da letra). */
-  c.comoTexto.onclick=()=>{emTexto=!emTexto;pintar();salvar();void navegar(pagina,false);};
+  c.comoTexto.onclick=()=>{pop(null);c.mais.focus();emTexto=!emTexto;pintar();salvar();void navegar(pagina,false);};
   c.menos.onclick=()=>ampliar(passoDe(-1));c.zoomMais.onclick=()=>ampliar(passoDe(1));
   c.zoomValor.onclick=()=>ampliar(1);
   /* Pinça no trackpad (o Chromium manda como roda com Ctrl) e Ctrl+roda: zoom contínuo no ponteiro. */
