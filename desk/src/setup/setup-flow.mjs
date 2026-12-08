@@ -230,14 +230,14 @@ export function hintKey(state) {
 }
 
 /**
- * A trilha de passos: o feito ganha ✓, o atual fica marcado.
+ * A trilha de passos: o feito ganha o ícone `check`, o atual fica marcado.
  * @param {SetupState} state
  * @returns {Array<{id:SetupStep, status:'done'|'current'|'todo', mark:string}>}
  */
 export function setupTrail(state) {
   return STEPS.map((id, i) => {
     const status = i < state.step ? 'done' : i === state.step ? 'current' : 'todo';
-    return {id, status, mark: status === 'done' ? '✓' : String(i + 1)};
+    return {id, status, mark: status === 'done' ? 'check' : String(i + 1)};
   });
 }
 

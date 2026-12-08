@@ -160,8 +160,8 @@ await withArtifacts('target-size', async (ctx) => {
 });
 
 /* Primeira abertura na mesma régua (auditoria rodada 5, D2): cada passo com
-   24×24 ou mais — "Como funciona"/"Tirar esta pasta" (`.setup-link`, 18,8px)
-   valem pela área invisível, sem deslocar o texto. Falha se aparecer outro. */
+   24×24 ou mais — "Tirar esta pasta" (`.setup-link`, 18,8px) vale pela área
+   invisível, sem deslocar o texto. Falha se aparecer outro. */
 await withArtifacts('target-size-first-run', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('target-size-first-run');
   const home = path.join(runtime, 'home');
