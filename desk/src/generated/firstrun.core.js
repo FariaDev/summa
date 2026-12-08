@@ -1220,6 +1220,12 @@ function $dialogsview_updateFailedText() {
 function $dialogsview_updateFailedRest() {
   return $msg_msg("update.failedRest");
 }
+function $dialogsview_updateRateLimitedText() {
+  return $msg_msg("update.rateLimited");
+}
+function $dialogsview_updateRateLimitedRest(_time_0) {
+  return $msg_msg1("update.rateLimitedRest", "time", _time_0);
+}
 function $dialogsview_updateOfflineText() {
   return $msg_msg("update.offlineCheck");
 }
@@ -1327,6 +1333,9 @@ function $dialogsview_aboutUpdateChildren(_s_0) {
     return $view_viewJoin({ $: "Con", head: { $: "Con", head: $$dialogsview_updateIcon("new", "↑"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$msg_msg2("update.availableSize", "version", _version_1, "size", _size_0)), tail: { $: "Nil" } } }, tail: { $: "Con", head: $$view_viewWhen($$Bool_not($$String_is_empty(_url_1)), $$dialogsview_releaseNotesButton(_url_1)), tail: { $: "Con", head: { $: "Con", head: $$dialogsview_applyUpdateButton(), tail: { $: "Nil" } }, tail: { $: "Nil" } } } });
   } else if (_s_0.$ === "UpdateFailed") {
     return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLine2($$dialogsview_updateFailedText(), $$dialogsview_updateFailedRest()), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateRateLimited") {
+    const _time_0 = _s_0["time"];
+    return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLine2($$dialogsview_updateRateLimitedText(), $$dialogsview_updateRateLimitedRest(_time_0)), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateOffline") {
     return { $: "Con", head: $$dialogsview_updateIcon("warn", "!"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateOfflineText()), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateUnverifiable") {
@@ -2162,6 +2171,8 @@ var $$dialogsview_updateNotesNode = $dialogsview_updateNotesNode;
 var $$msg_msg2 = $msg_msg2;
 var $$dialogsview_updateFailedText = $dialogsview_updateFailedText;
 var $$dialogsview_updateFailedRest = $dialogsview_updateFailedRest;
+var $$dialogsview_updateRateLimitedText = $dialogsview_updateRateLimitedText;
+var $$dialogsview_updateRateLimitedRest = $dialogsview_updateRateLimitedRest;
 var $$dialogsview_updateOfflineText = $dialogsview_updateOfflineText;
 var $$dialogsview_updateUnverifiableText = $dialogsview_updateUnverifiableText;
 var $$dialogsview_updateLegacyOriginText = $dialogsview_updateLegacyOriginText;
@@ -2462,6 +2473,8 @@ var firstrun_default = {
   "dialogsview:updateNoneRest": run_lib((a0, a1) => str_out(run_loop($dialogsview_updateNoneRest(str_in(a0), str_in(a1)))), 2),
   "dialogsview:updateFailedText": run_lib(() => str_out(run_loop($dialogsview_updateFailedText())), 0),
   "dialogsview:updateFailedRest": run_lib(() => str_out(run_loop($dialogsview_updateFailedRest())), 0),
+  "dialogsview:updateRateLimitedText": run_lib(() => str_out(run_loop($dialogsview_updateRateLimitedText())), 0),
+  "dialogsview:updateRateLimitedRest": run_lib((a0) => str_out(run_loop($dialogsview_updateRateLimitedRest(str_in(a0)))), 1),
   "dialogsview:updateOfflineText": run_lib(() => str_out(run_loop($dialogsview_updateOfflineText())), 0),
   "dialogsview:updateUnverifiableText": run_lib(() => str_out(run_loop($dialogsview_updateUnverifiableText())), 0),
   "dialogsview:updateLegacyOriginText": run_lib(() => str_out(run_loop($dialogsview_updateLegacyOriginText())), 0),
