@@ -216,12 +216,12 @@ await withArtifacts('livros-leitor',async ctx=>{
  const util=await page.locator('.livros-vista').evaluate(el=>{const cs=getComputedStyle(el);return el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);});
  await expect.poll(async()=>Math.abs(await larguraFolha()-Math.min(util,1400))).toBeLessThan(2);
  assert.ok(await larguraFolha()>=estreita);
- await expect(ajustar).toHaveAttribute('aria-pressed','true');
  assert.ok(await page.locator('.livros-folha canvas').evaluate(el=>el.width)>nitidez,'a página larga é redesenhada em escala maior, sem borrar');
  assert.equal(await page.locator('.livros-velo.is-revealed').last().getAttribute('data-passo'),String(passo),'redesenhar não esconde o que já foi lido');
  await expect.poll(()=>lido().largura).toBe(true);
+ await expect(page.getByRole('region',{name:'Mais opções do livro'})).toBeHidden();
+ await expect(page.getByRole('button',{name:'Mais opções do livro'})).toBeFocused();
  await shot(page,'07-ajustar-largura');
- await fecharSemCancelar(page,'.livros-menu');
  /* Zoom (rodada 4): + amplia em passo, a página é redesenhada nítida, a pinça
     (Ctrl+roda) amplia contínuo, − e 0 pelo teclado, e o zoom fica salvo. */
  const zoomValor=page.locator('.livros-zoom-valor');
