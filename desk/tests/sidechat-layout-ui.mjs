@@ -266,6 +266,8 @@ await withArtifacts('lateral-dois-leitores',async ctx=>{
    await shot(page,`${base}-mensagens.png`);
    await page.locator('#sidechat-close').click();
    await page.waitForFunction(()=>document.querySelector('#sidechat').hidden);
+   /* #578: a 900px fechar o lateral devolve a faixa, não o Formulário espremido. */
+   if(size===MINIMUM)assert.equal(await page.locator('#support-restore').isVisible(),true,'900px: fechar o lateral devolve a faixa do segundo leitor');
   }
  }
  assert.deepEqual(errors,[]);

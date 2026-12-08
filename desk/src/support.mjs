@@ -158,8 +158,11 @@ function ensureSlot(grid){
  restore.innerHTML=`<span class="pdf-restore-icon">${icon('chevronLeft')}</span><span class="pdf-restore-label"></span>`;
  restore.addEventListener('click',()=>{
   if(isDetachedSidechat()){attachSidechat();return;}
-  /* Recolhido só pela largura (#578): o clique insiste nos dois leitores. */
-  if(recolherPelaLargura($('#pdf-grid')))forcarDoisLeitores=true;
+  /* O clique insiste nos dois leitores sempre que a grade é estreita (#578):
+     mede ANTES do selectTab, senão um recolher manual (`open=false`) faria o
+     clique gravar aberto e o apply recolher de novo sem mostrar nada. */
+  recolherPelaLargura($('#pdf-grid'));
+  if(gradeEstreita)forcarDoisLeitores=true;
   selectTab('form');
  });
  slot.append(restore,body);

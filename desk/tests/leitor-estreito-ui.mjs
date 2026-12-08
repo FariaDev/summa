@@ -93,6 +93,37 @@ await withArtifacts('leitor-estreito',async ctx=>{
  await assertLeitores(page,'900px de novo',1);
  await resizeWindow(ctx.app,page,1400,650,{content:true});
  await assertLeitores(page,'1400px final',2);
+
+ /* Contexto (#578): recolhido só pela largura, o segundo PDF continua
+    contado no "Vai junto" — o que tira é o recolher de propósito. */
+ await resizeWindow(ctx.app,page,900,650,{content:true});
+ await assertLeitores(page,'900px contexto',1);
+ assert.match(await page.locator('#context-summary').textContent(),/\+1/,'900px: o segundo PDF continua contado no "+1"');
+
+ /* Reinício a 900px: o recolhimento transitório não virou escolha gravada —
+    a 900px recolhe de novo e a 1400px os dois estão de volta. */
+ await ctx.app.close();ctx.app=null;
+ ctx.app=await launchDesk({runtime});
+ const page2=await ctx.app.firstWindow();page2.on('pageerror',e=>errors.push(e.message));
+ await statusOnline(page2);
+ await page2.waitForSelector('.pdf-panel canvas',{timeout:25000});
+ await freezeMotion(page2);
+ await resizeWindow(ctx.app,page2,900,650,{content:true});
+ await assertLeitores(page2,'900px depois do reinício',1);
+ await resizeWindow(ctx.app,page2,1400,650,{content:true});
+ await assertLeitores(page2,'1400px depois do reinício',2);
+
+ /* Recolher manual a 1400px, estreitar e UM clique na faixa reabre os dois:
+    o clique insiste mesmo partindo de `open=false` (revisão da #597). */
+ await page2.locator('#study-menu .nav-trigger').click();
+ await page2.locator('#reference-toggle').click();
+ await page2.keyboard.press('Escape');
+ await assertLeitores(page2,'1400px recolhido manual',1);
+ await resizeWindow(ctx.app,page2,900,650,{content:true});
+ await assertLeitores(page2,'900px recolhido manual',1);
+ await page2.locator('#support-restore').click();
+ await page2.waitForFunction(()=>[...document.querySelectorAll('#pdf-grid .pdf-panel')].filter(el=>!el.hidden&&el.getClientRects().length).length===2,{timeout:10000});
+ await settle(page2);
  assert.deepEqual(errors,[]);
  console.log('PASS: 900px mostra um leitor legível e 1400px devolve os dois');
 });

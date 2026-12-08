@@ -393,6 +393,14 @@ if(only('dois leitores')){
    assert.deepEqual((await names(0)).map(s=>s.trim()),['Limites','Lista 2']);
   });
 
+  await s.step('a 900px a citação revela o segundo leitor recolhido pela largura (#578)',async()=>{
+   await resizeWindow(s.app,page,900,650);
+   await page.waitForFunction(()=>document.querySelectorAll('.pdf-panel')[1]?.hidden===true,undefined,{timeout:10000});
+   await page.locator('#messages .message.user button.pdf-ref').nth(0).click();
+   await page.waitForFunction(()=>{const p=document.querySelectorAll('.pdf-panel')[1];return !!p&&!p.hidden&&p.querySelector('.page-number')?.value==='2';},undefined,{timeout:10000});
+   assert.equal(await panel(1).isVisible(),true,'a citação devolve o segundo leitor à vista');
+  });
+
   await s.step('sem erros de página',async()=>{
    assert.deepEqual(s.errors,[]);
   });
