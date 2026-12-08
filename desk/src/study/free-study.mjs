@@ -2,6 +2,7 @@
 import {$,S,toast,reconnectAfterBridgeStop,labelBtn} from '../state.mjs';
 import {send} from '../chat/chat.mjs';
 import {createModelPanel} from '../material-models-ui.mjs';
+import {createMaterialPicker} from '../material-picker-ui.mjs';
 import {t,text as translated,tutorText,LANGUAGE_EVENT,applyStaticText} from '../ui-text.mjs';
 import {displayFreeTitle} from './free-names.mjs';
 import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeState as sharedFreeState,isFree,isFreeData,workspaceOf} from './free-study-base.mjs';
@@ -22,9 +23,10 @@ import {mountTutorPdfRefs,paintTutorPdfRefs,resetTutorPdfRefs,tutorPdfRefs} from
    de geração: um resultado que chega depois da troca de escopo é descartado —
    o host revalida de novo do lado dele. */
 
-/** @type {Omit<typeof sharedFreeState,'lastData'|'modelPanel'> & {
+/** @type {Omit<typeof sharedFreeState,'lastData'|'modelPanel'|'sourcePicker'> & {
  *  lastData: Record<string, any>|null,
  *  modelPanel: ReturnType<typeof createModelPanel>|null,
+ *  sourcePicker: ReturnType<typeof createMaterialPicker>|null,
  * }} */
 const freeState=sharedFreeState;
 
@@ -245,6 +247,22 @@ function setupPreviewControls(){
  if(dialog)dialog.addEventListener('close',()=>{clearTimeout(freeState.realPreviewTimer);invalidatePreview();showMaterialDiagnostics([]);});
  const strip=$('#pdf-model-strip'),optionsBox=$('#pdf-model-options');
  if(strip&&optionsBox&&!freeState.modelPanel)freeState.modelPanel=createModelPanel({strip,optionsBox,onChange:onModelChange});
+ /* Origem do Montar PDF (#559): o mesmo popover do seletor de material, ancorado
+    no campo. As linhas são as respostas do próprio select; escolher uma dispara
+    o `change` que já recarrega o texto e a prévia. */
+ const sourceSelect=$('#free-pdf-source');
+ if(sourceSelect&&!freeState.sourcePicker){
+  freeState.sourcePicker=createMaterialPicker({
+   select:sourceSelect,
+   container:sourceSelect.closest('label'),
+   library:()=>[...sourceSelect.options].filter(option=>option.value).map(option=>({name:option.dataset.label||option.textContent||'',path:option.value})),
+   texts:()=>({
+    aria:t('free.pdf.sourceAria'),search:t('free.pdf.sourceSearch'),searchAria:t('free.pdf.sourceSearchAria'),
+    listAria:t('free.pdf.sourceListAria'),noMatch:query=>t('free.pdf.sourceNoMatch',{query}),
+   }),
+   onPick:value=>{sourceSelect.value=value;sourceSelect.dispatchEvent(new Event('change',{bubbles:true}));},
+  });
+ }
  const scroller=document.querySelector('#free-pdf-form .pdf-view-scroll');
  if(scroller){
   scroller.addEventListener('scroll',paintPageIndicator,{passive:true});

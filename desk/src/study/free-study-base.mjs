@@ -12,8 +12,10 @@ const FREE_DIALOGS=['#free-pdf-dialog','#free-promote-dialog','#tutor-pdf-dialog
 const freeState={
  generation:0,lastData:null,inflight:/** @type {any} */ (''),renaming:false,sources:[],previewFrame:0,paintFrame:0,
  /* Modelo do PDF: o painel (cartões e opções) é a fonte; a origem da escolha só
-    alimenta a frase do rodapé e vira `changed` quando a pessoa troca. */
- modelPanel:null,modelSource:'default',realPreviewTimer:0,
+    alimenta a frase do rodapé e vira `changed` quando a pessoa troca. A Origem é
+    o mesmo popover do seletor de material (#559), lendo as respostas do próprio
+    select. */
+ modelPanel:null,sourcePicker:null,modelSource:'default',realPreviewTimer:0,
  /* Prévia fiel (mesmo renderizador/CSS da impressão) + "Ver PDF" com bytes
     temporários. A revisão (título+conteúdo+template) invalida resultado
     assíncrono antigo; editar/fechar cancela. Salvar NUNCA reutiliza os bytes da

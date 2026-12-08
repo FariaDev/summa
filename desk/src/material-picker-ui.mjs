@@ -14,6 +14,10 @@ import {materialRows, materialActive, normalizeMaterialFolders, folderOpen, step
    mora no `desk.json` (estado de interface, por matéria, fora do
    `config.json`).
 
+   A mesma superfície atende a Origem do "Montar PDF" (#559): a lista plana vem
+   das `<option>` do próprio select (uma linha por resposta) e as frases entram
+   por `texts`, sem `<select>` nativo nem CSS de outro controle.
+
    A organização (raiz no topo, ordem natural, filtro) é a função pura de
    `material-picker.mjs`; aqui só entram DOM, teclado e a leitura do idioma. */
 
@@ -37,19 +41,24 @@ export function materialFoldersSnapshot() {
   return {...folders};
 }
 
+/** @typedef {{aria: string, search: string, searchAria: string, listAria: string, noMatch: (query: string) => string}} PickerTexts */
+
 /**
- * Monta o popover de um leitor. `library` devolve a biblioteca viva
- * (`S.library`), `onPick` abre o caminho escolhido e `onFoldersChanged` avisa
- * que o estado aberto/fechado mudou (o `save()` do renderer).
- * @param {{select: HTMLSelectElement | null, panelLabel: () => string, library: () => MaterialEntry[],
- *   onPick: (path: string) => void, onOpenFile: () => void, onFoldersChanged: () => void}} wiring
+ * Monta o popover que abre do `<select>`. No leitor, `library` devolve a
+ * biblioteca viva (`S.library`), `onPick` abre o caminho escolhido e
+ * `onFoldersChanged` avisa que o estado aberto/fechado mudou (o `save()` do
+ * renderer). No "Montar PDF" (#559), `container` ancora o popover no campo e
+ * `texts` troca as frases do material pelas da Origem.
+ * @param {{select: HTMLSelectElement | null, container?: Element | null, panelLabel?: () => string,
+ *   library: () => MaterialEntry[], onPick: (path: string) => void, onOpenFile?: () => void,
+ *   onFoldersChanged?: () => void, texts?: () => Partial<PickerTexts>}} wiring
  * @returns {{refresh: () => void, open: () => void, close: (restoreFocus?: boolean) => void,
  *   closeOutside: (target: EventTarget | null) => void, isOpen: () => boolean} | null}
  * @example const picker = createMaterialPicker({select: panel.querySelector('.pdf-select'), panelLabel: () => panel.label, library: () => S.library, onPick, onOpenFile, onFoldersChanged: save});
  */
-export function createMaterialPicker({select: control, panelLabel, library, onPick, onOpenFile, onFoldersChanged}) {
-  const panel = control?.closest('.pdf-panel');
-  if (!control || !panel) return null;
+export function createMaterialPicker({select: control, container, panelLabel, library, onPick, onOpenFile, onFoldersChanged, texts}) {
+  const host = container || control?.closest('.pdf-panel');
+  if (!control || !host) return null;
   const select = control;
   const id = ++seq;
   const listId = `material-list-${id}`;
@@ -87,7 +96,7 @@ export function createMaterialPicker({select: control, panelLabel, library, onPi
   list.setAttribute('role', 'listbox');
 
   box.append(searchBox, empty, list);
-  panel.append(box);
+  host.append(box);
 
   /** @type {{rows: PickerRow[], active: number, query: string}} */
   const state = {rows: [], active: -1, query: ''};
@@ -99,13 +108,23 @@ export function createMaterialPicker({select: control, panelLabel, library, onPi
     closeOutside,
     isOpen: () => !box.hidden,
   };
+  /** @returns {PickerTexts} */
   function labels() {
-    const label = panelLabel();
-    const name = t('pdf.material.aria', {label});
-    box.setAttribute('aria-label', name);
-    search.placeholder = t('pdf.material.search');
-    search.setAttribute('aria-label', t('pdf.material.searchAria'));
-    list.setAttribute('aria-label', t('pdf.material.listAria', {label}));
+    const custom = typeof texts === 'function' ? texts() : {};
+    const label = typeof panelLabel === 'function' ? panelLabel() : '';
+    /** @type {PickerTexts} */
+    const phrases = {
+      aria: custom.aria || t('pdf.material.aria', {label}),
+      search: custom.search || t('pdf.material.search'),
+      searchAria: custom.searchAria || t('pdf.material.searchAria'),
+      listAria: custom.listAria || t('pdf.material.listAria', {label}),
+      noMatch: typeof custom.noMatch === 'function' ? custom.noMatch : (query) => t('pdf.material.noMatch', {query}),
+    };
+    box.setAttribute('aria-label', phrases.aria);
+    search.placeholder = phrases.search;
+    search.setAttribute('aria-label', phrases.searchAria);
+    list.setAttribute('aria-label', phrases.listAria);
+    return phrases;
   }
 
   function currentPath() {
@@ -114,7 +133,7 @@ export function createMaterialPicker({select: control, panelLabel, library, onPi
 
   /** @param {{resetActive: boolean}} how */
   function paint({resetActive}) {
-    labels();
+    const phrases = labels();
     const query = state.query.trim();
     const rows = materialRows(library(), {folders, query});
     const action = typeof onOpenFile === 'function' ? /** @type {PickerRow[]} */ ([{kind: 'action'}]) : [];
@@ -140,7 +159,7 @@ export function createMaterialPicker({select: control, panelLabel, library, onPi
     list.replaceChildren(fragment);
     const noMatch = query.length > 0 && !rows.some((row) => row.kind === 'file');
     empty.hidden = !noMatch;
-    empty.textContent = noMatch ? t('pdf.material.noMatch', {query}) : '';
+    empty.textContent = noMatch ? phrases.noMatch(query) : '';
     const keep = resetActive ? materialActive(rows, currentPath()) : Math.min(state.active, state.rows.length - 1);
     setActive(keep, {scroll: false});
   }
@@ -253,14 +272,14 @@ export function createMaterialPicker({select: control, panelLabel, library, onPi
     }
     close(true);
     if (row.kind === 'file') onPick(row.entry.path);
-    else if (row.kind === 'action') onOpenFile();
+    else if (row.kind === 'action') onOpenFile?.();
   }
 
   /** @param {string} folder */
   function toggle(folder) {
     folders = {...folders, [folder]: !folderOpen(folders, folder)};
     paint({resetActive: false});
-    onFoldersChanged();
+    onFoldersChanged?.();
   }
 
   function open() {

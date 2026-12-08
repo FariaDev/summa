@@ -186,6 +186,11 @@ await withArtifacts('free-study-ui',async ctx=>{
  /* ---------- gerar PDF: prévia, erro inline e salvar ---------- */
  await freeMenuClick(page,'#free-generate-pdf');
  await page.waitForSelector('#free-pdf-dialog[open]');
+ /* As três frases da varredura #549 saíram (#559): sem explicação redundante,
+    sem "Opções do modelo" no Livre e sem "Pedido sem modelo" no rodapé. */
+ assert.equal(await page.locator('#free-pdf-lead').isHidden(),true,'a explicação redundante do Montar PDF saiu');
+ assert.equal(await page.locator('#free-pdf-dialog .pdf-options').isHidden(),true,'com o Livre a área Opções do modelo some');
+ assert.equal(await page.locator('#free-pdf-status').textContent(),'','o rodapé não anuncia "Pedido sem modelo"');
  assert.equal(await page.locator('#free-pdf-source').isDisabled(),true,'sem resposta a origem fica desabilitada');
  assert.equal(await page.locator('#free-pdf-content').inputValue(),'','sessão sem resposta começa em branco para colar');
  await page.keyboard.press('Escape');
@@ -210,10 +215,25 @@ await withArtifacts('free-study-ui',async ctx=>{
  await page.waitForSelector('#free-pdf-dialog[open]');
  assert.equal(await page.locator('#free-pdf-source').isEnabled(),true,'respostas habilitam a origem');
  assert.equal(await page.locator('#free-pdf-source option').count(),2,'só respostas concluídas entram na origem');
- assert.match(await page.locator('#free-pdf-source option').first().textContent(),/^Resposta 1/);
+ assert.equal(await page.locator('#free-pdf-source option').first().textContent(),'Resposta 1','o campo fechado mostra só a resposta; a prévia fica na lista');
  assert.equal(await page.locator('#free-pdf-content').inputValue(),'Segunda resposta com $y^2$','origem padrão é a última resposta');
- await page.selectOption('#free-pdf-source','0');
- assert.equal(await page.locator('#free-pdf-content').inputValue(),'# Primeira\n\nFórmula $x$ no texto','trocar a origem recarrega o texto cru');
+ /* Origem (#559): o `<select>` nativo cortava "Resposta 1 — Respost"; o clique
+    abre o popover do seletor de material e a linha escolhida preenche o texto e
+    a prévia. */
+ await page.locator('#free-pdf-source').click();
+ const sourcePop=page.locator('#free-pdf-dialog .material-pop:not([hidden])');
+ await sourcePop.waitFor({state:'visible',timeout:5000});
+ assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('material-search-input')),true,'Origem aberta: o foco vai para a busca');
+ const sourceRows=sourcePop.locator('.material-row[data-path]');
+ assert.equal(await sourceRows.count(),2,'uma linha por resposta');
+ assert.match(await sourceRows.first().locator('.material-row-name').textContent(),/^Resposta 1 — /);
+ await sourceRows.first().click();
+ await sourcePop.waitFor({state:'hidden',timeout:5000});
+ assert.equal(await page.locator('#free-pdf-content').inputValue(),'# Primeira\n\nFórmula $x$ no texto','escolher a resposta preenche o texto cru');
+ await page.waitForFunction(()=>{
+  const preview=document.querySelector('#free-pdf-preview');
+  return /Primeira/.test(preview?.textContent||'')&&!/Segunda/.test(preview?.textContent||'');
+ },undefined,{timeout:8000});
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#free-pdf-dialog').open);
  await page.evaluate(()=>{for(const element of document.querySelectorAll('#messages article[data-fake="free-test"]'))element.remove();});
