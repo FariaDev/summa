@@ -1,7 +1,10 @@
 .livros-leitor{position:relative;display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;background:var(--surface)}
 .livros-leitor-cab{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--border)}
-.livros-titulo-livro{min-width:0;margin-inline-end:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.livros-titulo-livro::after{content:"⌄";margin-inline-start:6px;color:var(--muted)}
+/* O título trunca no fim (#526): como botão, ele nascia flex e centralizava o
+   texto, que sumia pelos dois lados. Em bloco, o começo fica na borda e o
+   excesso vira reticências. A seta absoluta sobrevive ao corte. */
+.livros-titulo-livro{position:relative;display:block;min-width:0;margin-inline-end:auto;padding-inline-end:24px;overflow:hidden;text-align:start;text-overflow:ellipsis;white-space:nowrap}
+.livros-titulo-livro::after{content:"⌄";position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
 /* O interruptor redondo do design (DECISOES.md) vem do `.set-check`; aqui só o lugar no cabeçalho. */
 .livros-interruptor{margin-inline:8px;white-space:nowrap}
 .livros-zoom{display:flex;align-items:center;gap:2px;margin-inline-start:8px}
