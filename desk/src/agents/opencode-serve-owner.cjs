@@ -40,7 +40,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
   /** @type {OpenCodeServer|null} */
   let server = null;
   let serverPrint = '';
-  /** @type {{generation: number, promise: Promise<ServeLease>, settings?: string, binary?: string}|null} */
+  /** @type {{generation: number, promise: Promise<ServeLease>, print?: string, binary?: string, revalidation?: Promise<void>}|null} */
   let starting = null;
   /** @type {Promise<ServeLease>|null} */
   let authStarting = null;
@@ -166,7 +166,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     return error;
   }
 
-  /** @param {{settings?: string, binary?: string}} attempt */
+  /** @param {{print?: string, binary?: string}} attempt */
   async function acquireReady(attempt) {
     /* Época capturada no ponto de decisão (antes de qualquer `await`): só esta
        subida pode publicar o servidor; `stop()` ou cancelamento total no meio
@@ -182,7 +182,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
       const settings = settingsPrint();
       const print = fingerprint(keys) + settings;
       if (server && serverPrint === print) {
-        attempt.settings = settings;
+        attempt.print = print;
         attempt.binary = server.binary;
         return {baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid};
       }
@@ -192,7 +192,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
         log('opencode', 'binário não encontrado; procurei LEARNING_DESK_OPENCODE, a cópia da Mesa no runtime, ~/.opencode/bin/opencode e o PATH');
         throw notSent(Error(message('err.opencode.notFound')));
       }
-      attempt.settings = settings;
+      attempt.print = print;
       attempt.binary = binary;
       return await launch(binary, keys, print, controller.signal, generation);
     } catch (error) {
@@ -218,31 +218,35 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
   }
 
   /* A subida guardada pela navegação leu a config do servidor no instante em
-     que a chave saiu do cofre. Se Salvar/restaurar mudou a busca na web ou o
-     binário antes de a conversa nova chegar, o servidor nasceria com a config
-     velha. Revalida no `acquire` que se junta e recomeça com a nova (as
-     esperas existentes passam para a subida nova) (#538). */
-  function settingsChanged(attempt) {
-    if (attempt.settings === undefined) return false;
-    let changed;
-    try { changed = attempt.settings !== settingsPrint() || attempt.binary !== findBinary(); }
-    catch { return false; }
-    if (!changed) return false;
+     que a chave saiu do cofre. Se Salvar/restaurar mudou a busca na web, o
+     binário ou a chave do provedor antes de a conversa nova chegar, o servidor
+     nasceria com a config velha (#538, #591). Revalida no `acquire` que se
+     junta comparando a configuração inteira da subida — o `print` (impressão
+     da chave + busca na web) guardado no `attempt` e o binário — com a de
+     agora, e aborta a guardada se divergir; as esperas existentes passam para
+     a subida nova. A chave vem do cofre assíncrono, então a revalidação lê a
+     chave de novo antes de decidir. Sem `print` ainda, a subida não fixou a
+     config: herda como antes (o guardião da web/binário do #538). */
+  async function revalidateKept(attempt) {
+    if (attempt.print === undefined) return;
+    let print;
+    try { print = fingerprint(await keyEnv()) + settingsPrint(); }
+    catch { return; }
+    /* A subida assentou ou foi substituída enquanto a chave era lida: quem a
+       substituiu já decidiu com a config de agora, e o `acquireReady` confere
+       o `serverPrint` antes de reaproveitar um servidor pronto. */
+    if (starting !== attempt || attempt.generation !== launchGeneration) return;
+    let changed = print !== attempt.print;
+    try { changed = changed || attempt.binary !== findBinary(); }
+    catch { /* binário sumiu agora: a subida nova trata a falta */ }
+    if (!changed) return;
     log('opencode', 'configuração do servidor mudou durante a subida; recomeçando com a nova');
     try { startController?.abort(); } catch { /* já cancelado */ }
     launchGeneration += 1;
     starting = null;
-    return true;
   }
 
-  function ensureStarting() {
-    /* Subida de uma época já invalidada (cancelamento ou saída) não é
-       herdada: o `acquire` novo abre a dele. Antes, ele entrava na promessa
-       que estava para rejeitar e a conversa nova caía em "Chamar de novo"
-       mesmo com o servidor subindo (#538). */
-    if (starting && starting.generation === launchGeneration) {
-      if (!settingsChanged(starting)) return starting.promise;
-    }
+  function startNewAttempt() {
     /* `starting` é marcado antes do primeiro await: duas chamadas juntas
        dividem a mesma subida mesmo com a chave vindo do cofre assíncrono. */
     /* Espera a subida da entrada por provedor: duas subidas em paralelo deixariam
@@ -250,7 +254,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     /* Quem desistiu enquanto a entrada subia não dispara subida nova: sem
        ninguém esperando, o encadeamento rejeita como cancelado (#57). */
     const generation = launchGeneration;
-    /** @type {{generation: number, promise: Promise<ServeLease>, settings?: string, binary?: string}} */
+    /** @type {{generation: number, promise: Promise<ServeLease>, print?: string, binary?: string, revalidation?: Promise<void>}} */
     let attempt;
     const afterAuth = authStarting ? authStarting.catch(() => {}) : Promise.resolve();
     const promise = afterAuth.then(() => {
@@ -260,12 +264,61 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
       if (waiters.length === 0) throw notSent(Error(message('tutor.error.cancelled')));
       return acquireReady(attempt);
     }).then(
-      (lease) => { settleWaiters(generation, null, lease); return lease; },
-      (error) => { settleWaiters(generation, error, null); throw error; },
+      async (lease) => {
+        /* Uma conversa que se juntou à subida guardada pediu revalidação: a
+           entrega espera a decisão, para o servidor nascido com a config velha
+           não chegar a quem esperava a nova. Se divergiu, a revalidação
+           abortou e invalidou a época, e quem assenta as esperas é a subida
+           nova (#591). A promessa é capturada antes de esperar: ao assentar,
+           a revalidação sai do attempt e a próxima conversa lê de novo. */
+        const revalidation = attempt.revalidation;
+        if (revalidation) await revalidation.catch(() => {});
+        if (starting && starting !== attempt && starting.generation === launchGeneration) return starting.promise;
+        settleWaiters(generation, null, lease);
+        return lease;
+      },
+      async (error) => {
+        /* Espelha a entrega: se uma conversa se juntou pedindo revalidação, o
+           erro desta subida espera a decisão. Divergiu, quem assenta as
+           esperas é a subida nova e o erro da mantida não chega a quem
+           esperava a config nova; sem divergência, o erro é o desfecho (#591). */
+        const revalidation = attempt.revalidation;
+        if (revalidation) await revalidation.catch(() => {});
+        if (starting && starting !== attempt && starting.generation === launchGeneration) return starting.promise;
+        settleWaiters(generation, error, null);
+        throw error;
+      },
     );
     attempt = {generation, promise};
     starting = attempt;
     return promise;
+  }
+
+  function ensureStarting() {
+    /* Subida de uma época já invalidada (cancelamento ou saída) não é
+       herdada: o `acquire` novo abre a dele. Antes, ele entrava na promessa
+       que estava para rejeitar e a conversa nova caía em "Chamar de novo"
+       mesmo com o servidor subindo (#538). */
+    if (starting && starting.generation === launchGeneration) {
+      const kept = starting;
+      /* A revalidação é compartilhada só ENQUANTO está em voo: duas conversas
+         que chegam juntas dividem a mesma leitura da chave e a mesma
+         decisão, mas ao assentar o cache limpa e a próxima conversa que se
+         junta lê a config de novo — a troca pode ter acontecido depois da
+         decisão anterior, e uma leitura que falhou não pode valer para sempre
+         (#591, revisão). */
+      if (!kept.revalidation) {
+        const revalidation = revalidateKept(kept);
+        kept.revalidation = revalidation;
+        const clearRevalidation = () => { if (kept.revalidation === revalidation) kept.revalidation = undefined; };
+        revalidation.then(clearRevalidation, clearRevalidation);
+      }
+      return kept.revalidation.then(() => {
+        if (starting && starting.generation === launchGeneration) return starting.promise;
+        return startNewAttempt();
+      });
+    }
+    return startNewAttempt();
   }
 
   /** Entrega o desfecho da subida a cada lugar ainda esperando. Só a subida
