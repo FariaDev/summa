@@ -86,3 +86,31 @@ test('capítulo sem texto ou geração que falha não entrega prova',async t=>{
  assert.ok(log.includes('fixture: engine offline'));
  await assert.rejects(()=>abrir(0),/capítulo inválido/);
 });
+
+class RespostaWorker extends EventEmitter{
+ constructor(respostas){super();this.respostas=respostas;this.i=0;}
+ async request(){
+  const texto=this.respostas[Math.min(this.i++,this.respostas.length-1)];
+  this.emit('event',{type:'message_end',message:{role:'assistant',content:[{type:'text',text:JSON.stringify(texto)}]}});
+  this.emit('event',{type:'agent_settled'});
+ }
+ stop(){}
+}
+
+test('prova escolhe o motivo da maioria quando todas falham',async t=>{
+ const formato={...quiz,options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'};
+ const grande={...quiz,question:'Q'.repeat(401)};
+ const worker=new RespostaWorker([formato,grande,grande]);
+ const {abrir}=await preparar(t,()=>worker);
+ assert.deepEqual(await abrir(1),{falha:{tipo:'grande'}});
+});
+
+test('prova com uma pergunta faltando avisa e segue com as boas',async t=>{
+ const formato={...quiz,options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'};
+ const worker=new RespostaWorker([quiz,formato,quiz]);
+ const {abrir}=await preparar(t,()=>worker);
+ const prova=await abrir(1);
+ assert.equal(prova.falha,undefined);
+ assert.equal(prova.perguntas.length,2);
+ assert.deepEqual(prova.aviso,{faltando:1,total:3});
+});

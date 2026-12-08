@@ -168,7 +168,7 @@
 .livros-resolver{position:absolute;z-index:1;right:calc(24px + 80px * var(--livros-resolver-coluna,0));translate:0 -50%;
  width:72px;height:28px;padding:0;border:1px solid var(--border);border-radius:var(--r-round);corner-shape:round;
  background:var(--surface);color:var(--fg);font-size:var(--fs-sm)}
-.inspecionando-blocos .livros-resolver,.livros-resolver[hidden]{display:none}
+.inspecionando-blocos .livros-resolver,.livros-quiz-aberto .livros-resolver,.livros-resolver[hidden]{display:none}
 .livros-exercicio{padding:16px;border:1px solid var(--border);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5}
 .livros-exercicio-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .livros-exercicio-head span{font-size:var(--fs-sm);color:var(--muted)}

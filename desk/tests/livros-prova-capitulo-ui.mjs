@@ -68,6 +68,7 @@ await withArtifacts('livros-prova-capitulo',async ctx=>{
  await itemProva.click();
  await expect(prova).toBeVisible();
  await expect(prova.locator('.livros-quiz-pergunta')).toBeVisible();
+ await expect(page.locator('.livros-resolver:visible')).toHaveCount(0);
  await shot(page,'02-primeira-pergunta');
  const total=Number((await prova.locator('.livros-quiz-fracao').textContent()).split('/')[1]);
  expect(total).toBeGreaterThan(1);

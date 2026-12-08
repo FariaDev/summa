@@ -44,7 +44,8 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
    const status=no('p','livros-quiz-feedback',textoDaFalha(falha,{curto:'livros.quiz.curto',falhou:'livros.quiz.falhou'}));
    status.setAttribute('role','status');
    const rodape=no('div','livros-quiz-foot');
-   rodape.append(botao(t('livros.quiz.proxima'),avancar,'primary'));
+   rodape.append(botao(t('livros.geracao.tentarDeNovo'),()=>void tentar(),'primary'),
+    botao(t('livros.quiz.proxima'),avancar));
    painel.replaceChildren(head,status,rodape);
    return;
   }
@@ -90,6 +91,18 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
     if(resultado)painel.querySelector('button.primary')?.focus();
    }
   }
+ }
+ /* "Tentar de novo" chama o mesmo abrir do host numa página limpa (o entrar
+    ignora a mesma página de propósito). */
+ function tentar(){
+  const atual=pagina;
+  pagina=0;
+  entrar(atual,titulo);
+  /* O retry mantém o painel aberto: mostra "Preparando" e recebe a nova
+     pergunta/falha ali, em vez de sumir e obrigar outro Revelar. */
+  painel.hidden=false;
+  pintar();
+  painel.querySelector('button')?.focus();
  }
  function entrar(nova,nome){
   if(pagina===nova)return;

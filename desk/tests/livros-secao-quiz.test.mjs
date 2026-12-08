@@ -175,10 +175,15 @@ test('quiz rejeita questão ou opção que não caberia no Caderno e tenta de no
   {...quiz,question,options:[{label,value:'a'},quiz.options[1]],correctAnswer:'a'},
  ];
  const {open,read}=await singleSection(t,()=>new FakeQuizWorker(cards.shift()));
- assert.deepEqual(await open(),{falha:{tipo:'formato'}});
- assert.deepEqual(await open(),{falha:{tipo:'formato'}});
+ assert.deepEqual(await open(),{falha:{tipo:'grande'}});
+ assert.deepEqual(await open(),{falha:{tipo:'grande'}});
  assert.deepEqual(await open(),{question,options:[label,quiz.options[1].label]});
  assert.deepEqual(read(),[]);
+});
+
+test('quiz com mais de uma resposta certa ganha o motivo multiSelect',async t=>{
+ const {open}=await singleSection(t,()=>new FakeQuizWorker({...quiz,multiSelect:true,correctAnswer:['No meio']}));
+ assert.deepEqual(await open(),{falha:{tipo:'multiSelect'}});
 });
 
 test('o motivo do motor não leva caminho pessoal nem segredo para a tela',async t=>{

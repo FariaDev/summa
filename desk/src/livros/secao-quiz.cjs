@@ -54,16 +54,18 @@ function motivoCurto(mensagem){
 function parseQuiz(text){
  try{
   const card=normalizeQuiz(normalizarRespostaDoQuiz(text));
-  if(card.multiSelect)throw Error('quiz: single answer required');
+  if(card.multiSelect)throw new QuizDoModeloError('quiz: single answer required','multiSelect');
   const maxQuestion=Number(reviewCore.maxQuestion()),maxOption=Number(reviewCore.maxAttempt());
-  if(card.question.length>maxQuestion)throw Error(`quiz: question has ${card.question.length} characters; expected at most ${maxQuestion}`);
+  if(card.question.length>maxQuestion)throw new QuizDoModeloError(`quiz: question has ${card.question.length} characters; expected at most ${maxQuestion}`,'grande');
   for(const {label} of card.options){
-   if(label.length>maxOption)throw Error(`quiz: option has ${label.length} characters; expected at most ${maxOption}`);
+   if(label.length>maxOption)throw new QuizDoModeloError(`quiz: option has ${label.length} characters; expected at most ${maxOption}`,'grande');
   }
   return card;
  }catch(error){
   if(error instanceof QuizDoModeloError)throw error;
-  throw new QuizDoModeloError(error?.message||String(error));
+  const message=error?.message||String(error);
+  if(/expected at most|characters/.test(message))throw new QuizDoModeloError(message,'grande');
+  throw new QuizDoModeloError(message,'formato');
  }
 }
 
@@ -88,7 +90,7 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   }catch(error){
    const motivo=motivoCurto(error?.message||error);
    log('livros-quiz',motivo);
-   return error instanceof QuizDoModeloError?{erro:motivo,formato:true}:{erro:motivo};
+   return {erro:motivo,tipo:error instanceof QuizDoModeloError?error.code:'motor'};
   }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
  /* O estado de quizzes concluídos é lido estrito. Arquivo corrompido é
@@ -128,7 +130,8 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   const pedido=perguntas.get(key);
   const resultado=await pedido.catch(error=>({erro:error?.message}));
   if(!resultado.card&&perguntas.get(key)===pedido)perguntas.delete(key);
-  if(!resultado.card)return {falha:resultado.formato?{tipo:'formato'}:{tipo:'motor',detalhe:motivoCurto(resultado.erro)},...recuperado};
+  if(!resultado.card)return {falha:resultado.tipo&&resultado.tipo!=='motor'?{tipo:resultado.tipo}:
+   {tipo:'motor',detalhe:motivoCurto(resultado.erro)},...recuperado};
   const {card}=resultado;
   return {question:card.question,options:card.options.map(option=>option.label),...recuperado};
  });

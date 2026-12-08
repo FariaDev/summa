@@ -88,19 +88,45 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   }catch(error){
    const motivo=motivoCurto(error?.message||error);
    log('livros-prova',motivo);
-   return {erro:motivo,formato:error?.code==='formato'};
+   return {erro:motivo,tipo:error?.code||'motor'};
   }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
+ /** @param {Array<{tipo?:string,erro?:string}>} geradas @returns {string} */
+ function motivoMaioria(geradas){
+  const contagem=new Map();
+  for(const item of geradas){
+   const tipo=item.tipo||'motor';
+   contagem.set(tipo,(contagem.get(tipo)||0)+1);
+  }
+  let melhor='motor',quantidade=0;
+  for(const [tipo,n] of contagem){
+   if(n>quantidade){melhor=tipo;quantidade=n;}
+  }
+  return melhor;
+ }
+
+ /** @param {Array<{tipo?:string,erro?:string}>} geradas */
+ function falhaDaMaioria(geradas){
+  const tipo=motivoMaioria(geradas);
+  if(tipo==='motor'){
+   const erro=geradas.find(item=>(item.tipo||'motor')==='motor')?.erro;
+   return {tipo:'motor',detalhe:motivoCurto(erro)};
+  }
+  return {tipo};
+ }
+
  /* Sem pergunta nenhuma, a tela diz por quê (#519): capítulo sem texto, ou o
-    motor que não respondeu (a primeira mensagem de erro, sem caminho). */
+    motivo real da maioria das perguntas que falharam. Com algumas boas, a prova
+    segue e o aluno é avisado de que faltou pergunta (#534). */
  async function montar(id,capitulo,idioma){
   const {indice}=await abrirIndiceTutor(runtime,id);
   const lista=pedidos(secoesDoCapitulo(indice,capitulo));
   if(!lista.length)return {falha:{tipo:'curto'}};
   const geradas=await Promise.all(lista.map(p=>gerar(p,idioma).then(resultado=>({...resultado,pedido:p}))));
   const cartas=geradas.filter(g=>g.card);
-  if(!cartas.length)return {falha:geradas.some(g=>g.formato)?{tipo:'formato'}:{tipo:'motor',detalhe:motivoCurto(geradas[0].erro)}};
-  return {indice,cartas,respondidas:new Set(),certas:0};
+  if(!cartas.length)return {falha:falhaDaMaioria(geradas)};
+  const faltando=lista.length-cartas.length;
+  return {indice,cartas,respondidas:new Set(),certas:0,...(faltando?{aviso:{faltando,total:lista.length}}:{})};
  }
  const valido=(id,capitulo)=>typeof id==='string'&&Number.isSafeInteger(capitulo)&&capitulo>=1;
  ipcMain.handle('livros-prova-abrir',async(e,id,capitulo)=>{
@@ -110,7 +136,7 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   const prova=await provas.get(key).catch(error=>({falha:{tipo:'motor',detalhe:motivoCurto(error?.message)}}));
   if(prova.falha){provas.delete(key);return {falha:prova.falha};}
   return {perguntas:prova.cartas.map(({card})=>({question:card.question,options:card.options.map(o=>o.label)})),
-   respondidas:[...prova.respondidas],certas:prova.certas};
+   respondidas:[...prova.respondidas],certas:prova.certas,...(prova.aviso?{aviso:prova.aviso}:{})};
  });
  ipcMain.handle('livros-prova-concluir',async(e,id,capitulo,indiceDaPergunta,opcao)=>{
   if(!allowSender(e)||!valido(id,capitulo)||!Number.isSafeInteger(indiceDaPergunta))throw Error('livros: capítulo inválido');

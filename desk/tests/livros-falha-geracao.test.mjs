@@ -11,6 +11,10 @@ const prova={curto:'livros.prova.curto',falhou:'livros.prova.falhou'};
 test('a falha de geração vira o mesmo texto nas duas telas',()=>{
  assert.equal(textoDaFalha({tipo:'curto'},quiz),'Esta seção tem pouco texto para uma pergunta.');
  assert.equal(textoDaFalha({tipo:'curto'},prova),'Este capítulo tem pouco texto para uma prova.');
+ assert.equal(textoDaFalha({tipo:'formato'},quiz),'O modelo devolveu uma pergunta incompleta; tente de novo.');
+ assert.equal(textoDaFalha({tipo:'formato'},prova),'O modelo devolveu uma pergunta incompleta; tente de novo.');
+ assert.equal(textoDaFalha({tipo:'grande'},quiz),'A pergunta do motor veio grande demais. Tente de novo.');
+ assert.equal(textoDaFalha({tipo:'multiSelect'},quiz),'A pergunta pediu mais de uma resposta; tente de novo.');
  assert.equal(textoDaFalha({tipo:'motor',detalhe:'fetch failed'},quiz),'O motor não respondeu: fetch failed');
  assert.equal(textoDaFalha({tipo:'motor',detalhe:'fetch failed'},prova),'O motor não respondeu: fetch failed');
  assert.equal(textoDaFalha({tipo:'motor',detalhe:message('opencode.event.network')},quiz),

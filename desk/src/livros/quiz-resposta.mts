@@ -13,22 +13,24 @@
    `normalizeQuiz`, que continua sendo a única validação dos limites. */
 
 import {invalidValue} from '../error-detail.mjs';
+import quizcardCore from '../generated/quizcard.core.js';
 
 const LISTAS = ['options', 'choices', 'alternatives', 'opcoes', 'alternativas'];
-const TEXTOS = ['text', 'title', 'content', 'description'];
+const TEXTOS = ['text', 'title', 'content'];
 const PERGUNTAS = ['question', 'prompt', 'questionText', 'pergunta', 'enunciado'];
 const RESPOSTAS = ['correctAnswer', 'correct_answer', 'correctOption', 'correct_option', 'answer', 'correct', 'solution', 'resposta'];
 const CAIXAS = ['quiz', 'card'];
 const METADADO = /^(?:op[çc][ãa]o|option|choice|alternativa|alternative)\s+[A-Za-z0-9]$/i;
 
-/** Erro de formato da resposta do modelo: vira `{falha:{tipo:'formato'}}` na tela. */
+/** Erro da resposta do modelo; o `code` vira o `tipo` da falha na tela. */
 export class QuizDoModeloError extends Error {
-  code = 'formato';
+  code: string;
 
-  /** @param {string} message */
-  constructor(message) {
+  /** @param {string} message @param {'formato'|'grande'|'multiSelect'} code */
+  constructor(message, code = 'formato') {
     super(message);
     this.name = 'QuizDoModeloError';
+    this.code = code;
   }
 }
 
@@ -78,16 +80,23 @@ function ehMetadado(value) {
 
 /**
  * Primeiro texto visível de verdade. `value` fica de fora (é a chave da
- * resposta) e metadados como "A" ou "Option B" não contam como alternativa.
+ * resposta) e `description` só conta se não for metadado. Uma letra sozinha é
+ * alternativa legítima, então `text`/`title`/`content` valem de qualquer
+ * tamanho não vazio.
  * @param {any} raw
+ * @param {number} index
  * @returns {string}
  */
-function textoVisivel(raw) {
-  for (const key of TEXTOS) {
-    const value = texto(raw?.[key]);
-    if (value && !ehMetadado(value)) return value;
+function textoVisivel(raw, index) {
+  if (Object.hasOwn(raw, 'text') && !texto(raw.text)) {
+    falhar(`options[${index}].text`, raw.text, 'texto da alternativa não vazio');
   }
-  return '';
+  for (const key of TEXTOS) {
+    const value = texto(raw[key]);
+    if (value) return value;
+  }
+  const description = texto(raw.description);
+  return description && !ehMetadado(description) ? description : '';
 }
 
 /** @param {unknown} value @returns {string[]} */
@@ -171,10 +180,11 @@ function valorObjeto(value) {
 }
 
 /**
- * Texto e marcadores de uma alternativa. `label` com só a letra é identificador,
- * não o texto que o aluno lê: o texto precisa vir de outro campo. O prefixo
- * ("B.") é derivado uma vez do texto visível; quando há marcador explícito, só
- * ele vale, para o texto de uma alternativa não sequestrar a resposta certa.
+ * Texto e marcadores de uma alternativa. `label` é identificador quando há
+ * outro campo de texto; sem outro campo, ele mesmo é o texto (uma letra é
+ * alternativa legítima: "A" de vitamina, "e", "I", "x"). O prefixo ("B.") é
+ * derivado uma vez do texto visível; quando há marcador explícito, só ele vale,
+ * para o texto de uma alternativa não sequestrar a resposta certa.
  * @param {unknown} item
  * @param {number} index
  * @returns {{texto: string, valor: string, marcador: string}}
@@ -182,7 +192,7 @@ function valorObjeto(value) {
 function lerAlternativa(item, index) {
   if (typeof item === 'string') {
     const value = texto(item);
-    if (!value || ehMetadado(value)) falhar(`options[${index}]`, item, 'texto da alternativa (a letra sozinha não basta)');
+    if (!value) falhar(`options[${index}]`, item, 'texto da alternativa não vazio');
     return {texto: value, valor: '', marcador: marcadorDePrefixo(value)};
   }
   if (!item || typeof item !== 'object' || Array.isArray(item)) {
@@ -192,9 +202,9 @@ function lerAlternativa(item, index) {
   const label = texto(raw.label);
   const labelMarker = marcadorDeRotulo(label);
   const letterMarker = marcadorDeRotulo(raw.letter) || marcadorDeChave(raw.letter);
-  const visible = label && !labelMarker ? label : textoVisivel(raw);
+  const visible = textoVisivel(raw, index) || label;
   if (!visible) {
-    falhar(`options[${index}]`, raw, 'texto da alternativa em label, text, title ou content (letra, description metadados e value não bastam)');
+    falhar(`options[${index}]`, raw, 'texto da alternativa em label, text, title ou content (description metadados e value não bastam)');
   }
   const explicitValue = texto(raw.value);
   return {texto: visible, valor: explicitValue, marcador: labelMarker || letterMarker || marcadorDePrefixo(visible)};
@@ -218,6 +228,16 @@ function valorDaOpcao(option) {
   return option.valor || option.texto;
 }
 
+/** Lista no formato do núcleo Bend (`Con`/`Nil`), que atravessa o artefato.
+ * @param {string[]} values @returns {any} */
+function listaBend(values) {
+  let list: any = {$: 'Nil'};
+  for (let index = values.length - 1; index >= 0; index--) {
+    list = {$: 'Con', head: values[index], tail: list};
+  }
+  return list;
+}
+
 /** @param {Array<{texto:string,valor:string,marcador:string}>} options @param {string} answer */
 function unicaPor(options, match, answer) {
   const found = options.filter(match);
@@ -235,11 +255,13 @@ function respostaCerta(raw, options) {
   if (!answer) falhar('correctAnswer', value, 'o texto, o valor ou o marcador de uma das opções');
   const byValue = unicaPor(options, (option) => option.valor === answer, answer);
   if (byValue) return byValue.valor;
-  const exact = unicaPor(options, (option) => option.texto === answer, answer);
-  if (exact) return valorDaOpcao(exact);
-  const marker = marcadorDeRotulo(answer) || marcadorDePrefixo(answer);
+  /* Marcador antes do texto: "B" na resposta é a alternativa B, mesmo que uma
+     alternativa A tenha o texto "B" (§ prefixo não sequestra). */
+  const marker = marcadorDeRotulo(answer);
   const byMarker = marker && unicaPor(options, (option) => option.marcador === marker, answer);
   if (byMarker) return valorDaOpcao(byMarker);
+  const exact = unicaPor(options, (option) => option.texto === answer, answer);
+  if (exact) return valorDaOpcao(exact);
   const insensitive = answer.toLocaleLowerCase();
   const byText = unicaPor(options, (option) => option.texto.toLocaleLowerCase() === insensitive, answer);
   if (byText) return valorDaOpcao(byText);
@@ -265,8 +287,13 @@ export function normalizarRespostaDoQuiz(value) {
   if (!list || list.length < 2 || list.length > 10) {
     falhar('options', raw.options ?? list, 'array(2..10) de alternativas');
   }
+  if (raw.multiSelect === true) throw new QuizDoModeloError('quiz: single answer required', 'multiSelect');
   const options = lerAlternativas(list);
   const correctAnswer = respostaCerta(raw, options);
+  const valores = options.map(valorDaOpcao);
+  if (!quizcardCore.cartaoValido(listaBend(valores), correctAnswer)) {
+    falhar('quiz', valores, 'alternativas não vazias e distintas, com a resposta certa entre elas');
+  }
   return {
     ...raw,
     question,

@@ -60,3 +60,15 @@ def Laws.qc_answer_after_sent_keeps():
 
 def Laws.qc_answered_stays_correct():
   {==}
+
+def Laws.qc_cartao_valido_aceito():
+  {==}
+
+def Laws.qc_cartao_com_alternativa_vazia_recusado():
+  {==}
+
+def Laws.qc_cartao_com_alternativa_repetida_recusado():
+  {==}
+
+def Laws.qc_cartao_sem_resposta_certa_recusado():
+  {==}

@@ -54,31 +54,37 @@ test('parser aceita as variações reais de alternativa sem perder o texto',()=>
  assert.deepEqual(normalizarRespostaDoQuiz(fenced).options.map(option=>option.label),['primeira','segunda']);
 });
 
-test('alternativa sem texto não vira cartão A–D: a geração falha com motivo',()=>{
- assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A'},{label:'B',text:'texto'}],correctAnswer:'A'}),
-  /options\[0\].*texto da alternativa/);
+test('alternativa de uma letra é legítima; text presente e vazio é recusado',()=>{
+ const letras=normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ assert.deepEqual(letras.options.map(option=>option.label),['A','texto']);
+ assert.equal(letras.correctAnswer,'A');
+ const strings=normalizarRespostaDoQuiz({question:'Q?',options:['A','B'],correctAnswer:'B'});
+ assert.deepEqual(strings.options.map(option=>option.label),['A','B']);
+ assert.equal(strings.correctAnswer,'B');
+ const iguais=normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'A'},{label:'B',text:'B'}],correctAnswer:'A'});
+ assert.deepEqual(iguais.options.map(option=>option.label),['A','B']);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'}),
+  /options\[0\]\.text.*não vazio/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'   '},{label:'B',text:'texto'}],correctAnswer:'B'}),
-  /options\[0\].*texto da alternativa/);
+  /options\[0\]\.text.*não vazio/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'um'},{label:'B',text:'dois'}],correctAnswer:'C'}),
   /correctAnswer.*uma das opções/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'um'}],correctAnswer:'A'}),
   /options.*array\(2\.\.10\)/);
 });
 
-test('value nunca é texto visível e description metadado não preenche alternativa',()=>{
- const falhas=[
-  {question:'Q?',options:[{label:'A',value:'A'},{label:'B',text:'texto'}],correctAnswer:'A'},
-  {question:'Q?',options:[{label:'A',description:'A'},{label:'B',text:'texto'}],correctAnswer:'A'},
-  {question:'Q?',options:[{label:'A',description:'Option B'},{label:'B',text:'texto'}],correctAnswer:'A'},
-  {question:'Q?',options:[{label:'A',value:'primeira'},{label:'B',text:'texto'}],correctAnswer:'A'},
- ];
- for(const raw of falhas){
-  assert.throws(()=>normalizarRespostaDoQuiz(raw),/options\[0\].*texto da alternativa/);
- }
+test('value é chave, description metadado não é texto visível',()=>{
  const card=normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',value:'chave-a',text:'primeira'},{label:'B',value:'chave-b',text:'segunda'}],correctAnswer:'chave-a'});
  assert.deepEqual(card.options,[{label:'primeira',value:'chave-a'},{label:'segunda',value:'chave-b'}]);
  assert.equal(card.correctAnswer,'chave-a');
+ const descricao=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',description:'Option B'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ assert.equal(descricao.options[0].label,'A');
+ const valor=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',value:'segredo'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ assert.equal(valor.options[0].label,'A');
+ assert.equal(valor.correctAnswer,'segredo');
 });
 
 test('dois JSONs de pergunta na mesma resposta são recusados (exemplo ecoado + resposta)',()=>{
@@ -98,6 +104,9 @@ test('o prefixo do texto não sequestra a resposta quando a alternativa tem marc
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',text:'B. A segunda lei'},{label:'C',text:'A terceira lei'}],correctAnswer:'B'}),
   /correctAnswer.*uma das opções/);
+ const textoB=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'B'},{label:'B',text:'C'}],correctAnswer:'B'});
+ assert.equal(textoB.correctAnswer,'C');
 });
 
 test('correctAnswer numérico não é adivinhado como índice',()=>{
@@ -149,10 +158,10 @@ async function secaoCom(t, raw){
 }
 
 test('formato inválido vira falha tipo formato, com frase curta e detalhe só no log',async t=>{
- const raw=JSON.stringify({question:'Q?',options:[{label:'A',value:'A'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ const raw=JSON.stringify({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'});
  const {abrir,log}=await secaoCom(t,raw);
  assert.deepEqual(await abrir(),{falha:{tipo:'formato'}});
- assert.match(log[0],/options\[0\].*texto da alternativa/);
+ assert.match(log[0],/options\[0\]\.text.*não vazio/);
  assert.equal(textoDaFalha({tipo:'formato'},{curto:'livros.quiz.curto',falhou:'livros.quiz.falhou'}),
   'O modelo devolveu uma pergunta incompleta; tente de novo.');
 });
@@ -202,11 +211,20 @@ test('prova com todas as perguntas em formato inválido devolve falha tipo forma
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({paginas:1,titulo:'Livro',paginasRespostas:[],
   secoes:[{pagina:1,titulo:'Capítulo',nivel:1}],blocos:[{pagina:1,texto:'Texto'}]}));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
- const raw=JSON.stringify({question:'Q?',options:[{label:'A',value:'A'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ const raw=JSON.stringify({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'});
  const handlers=new Map(),log=[];
  const host=provaHost.registrarProvaCapitulo({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeWorker(raw),reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
  assert.deepEqual(await handlers.get('livros-prova-abrir')({},id,1),{falha:{tipo:'formato'}});
- assert.ok(log.every(entry=>/options\[0\].*texto da alternativa/.test(entry)));
+ assert.ok(log.every(entry=>/options\[0\]\.text.*não vazio/.test(entry)));
+});
+
+test('o núcleo do cartão recusa alternativa vazia, repetida ou resposta fora',async()=>{
+ const lista=valores=>valores.reduceRight((tail,head)=>({$:'Con',head,tail}),{$:'Nil'});
+ const {default:quizcardCore}=await import('../src/generated/quizcard.core.js');
+ assert.equal(quizcardCore.cartaoValido(lista(['a','b']),'b'),true);
+ assert.equal(quizcardCore.cartaoValido(lista(['','b']),'b'),false);
+ assert.equal(quizcardCore.cartaoValido(lista(['a','a']),'a'),false);
+ assert.equal(quizcardCore.cartaoValido(lista(['a','b']),'c'),false);
 });

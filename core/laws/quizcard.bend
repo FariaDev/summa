@@ -120,3 +120,17 @@ law qc_answer_after_sent_keeps:
 
 law qc_answered_stays_correct:
   {correctOf(Q.answerCard(answered(), "a", False{})) == True{} : Bool}
+
+# ---------- cartão válido (#534) ----------
+
+law qc_cartao_valido_aceito:
+  {Q.cartaoValido(["a", "b"], "b") == True{} : Bool}
+
+law qc_cartao_com_alternativa_vazia_recusado:
+  {Q.cartaoValido(["", "b"], "b") == False{} : Bool}
+
+law qc_cartao_com_alternativa_repetida_recusado:
+  {Q.cartaoValido(["a", "a"], "a") == False{} : Bool}
+
+law qc_cartao_sem_resposta_certa_recusado:
+  {Q.cartaoValido(["a", "b"], "c") == False{} : Bool}

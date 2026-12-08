@@ -17,6 +17,8 @@ import {t,text} from '../ui-text.mjs';
  */
 export function textoDaFalha(falha,chaves){
  if(falha?.tipo==='formato')return t('livros.geracao.formato');
+ if(falha?.tipo==='grande')return t('livros.geracao.grande');
+ if(falha?.tipo==='multiSelect')return t('livros.geracao.multiSelect');
  if(falha?.tipo==='curto')return t(chaves.curto);
  if(falha?.tipo==='arquivo')return t('livros.geracao.arquivo');
  /* O erro pode vir marcado do catálogo (`message(...)`): `text` traduz sem
