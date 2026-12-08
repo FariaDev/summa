@@ -1,7 +1,7 @@
-/* Cartão proposto pelo tutor (#536): com os argumentos crus do OpenCode real
-   (pedido do aluno colado na pergunta e a solução em "Onde travou"), a Mesa
-   abre o diálogo só com a pergunta do card e deixa tentativa/dificuldade
-   vazias. O card aprovado é o que vai para o Caderno e para a revisão espaçada. */
+/* Cartão proposto pelo tutor (#536): com uma pergunta limpa do modelo e a
+   solução inventada em "Onde travou", a Mesa abre o diálogo com a pergunta
+   intacta e deixa tentativa/dificuldade vazias. O card aprovado é o que vai
+   para o Caderno e para a revisão espaçada. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,12 +11,12 @@ import {
 } from './helpers.mjs';
 
 const REQUEST = 'Crie dois cartões de revisão sobre o artigo Attention Is All You Need.';
+const QUESTION = 'Escreva a fórmula da atenção por produto escalar; Attention(Q, K, V), e explique o que são Q, K e V nesse cálculo.';
 const RAW = {
-  question: `${REQUEST}Escreva a fórmula da atenção por produto escalar; Attention(Q, K, V), e explique o que são Q, K e V nesse cálculo.`,
+  question: QUESTION,
   attempt: '',
   difficulty: 'Definir a atenção escalada por produto escalar e o papel de cada matriz; a fórmula está na eq. (1), attention.pdf, p. 4.',
 };
-const QUESTION = 'Escreva a fórmula da atenção por produto escalar; Attention(Q, K, V), e explique o que são Q, K e V nesse cálculo.';
 
 const shots = screenshotDirectory('review-proposal-ui');
 
@@ -50,7 +50,7 @@ await withArtifacts('review-proposal-ui', async (ctx) => {
     ref: document.querySelector('#review-ref')?.textContent,
   }));
   assert.equal(fields.lead, 'O tutor propôs este cartão.');
-  assert.equal(fields.question, QUESTION, 'a pergunta não repete o pedido do aluno');
+  assert.equal(fields.question, QUESTION, 'a pergunta chega como o modelo mandou');
   assert.equal(fields.attempt, '', 'tentativa vazia quando o aluno não escreveu');
   assert.equal(fields.difficulty, '', 'a solução do modelo não entra em "Onde travou"');
   assert.match(fields.ref, /Attention Is All You Need, p\. 1/);

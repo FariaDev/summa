@@ -324,30 +324,6 @@ def Laws.review_proposal_pending():
 def Laws.review_proposal_other():
   {==}
 
-def Laws.review_proposal_question_strips_request():
-  {==}
-
-def Laws.review_proposal_question_folds_case():
-  {==}
-
-def Laws.review_proposal_question_exact_request():
-  {==}
-
-def Laws.review_proposal_question_word_boundary():
-  {==}
-
-def Laws.review_proposal_question_nfd():
-  {==}
-
-def Laws.review_proposal_question_space_is_not_separator():
-  {==}
-
-def Laws.review_proposal_question_strong_separator():
-  {==}
-
-def Laws.review_proposal_question_clean():
-  {==}
-
 def Laws.review_proposal_note_quoted():
   {==}
 
@@ -367,6 +343,9 @@ def Laws.review_proposal_note_ellipsis():
   {==}
 
 def Laws.review_proposal_note_two_words():
+  {==}
+
+def Laws.review_proposal_note_punctuation():
   {==}
 
 def Laws.review_proposal_note_word_boundary():

@@ -23,6 +23,11 @@ const RENDERER_STATUSES = new Set(['approved', 'edited', 'discarded', 'busy']);
    o campo fica vazio. */
 const MAX_TURN_CHARS = 4000;
 const MAX_UNION_CHARS = 12000;
+/* Tetos do schema (`core/review.bend`): a ponte nunca deixa passar mais que
+   isso para o `normalize`. */
+const QUESTION_MAX = Number(reviewCore.maxQuestion());
+const ATTEMPT_MAX = Number(reviewCore.maxAttempt());
+const DIFFICULTY_MAX = Number(reviewCore.maxDifficulty());
 
 /**
  * @param {{status: string, saved?: boolean, item?: Record<string, any> | null, reason?: string}} input
@@ -34,8 +39,14 @@ function agentResult({status, saved = false, item = null, reason = ''}) {
   return out;
 }
 
-/* Cada turno é limitado a 4.000 caracteres e a união dos últimos cinco a
-   12.000. O corte é conservador: jogar fora o excesso deixa o campo vazio. */
+/**
+ * Limita os turnos do aluno para a comparação: até cinco turnos, 4.000
+ * caracteres por turno e 12.000 na união. O excesso é descartado; na dúvida,
+ * o campo fica vazio.
+ * @param {unknown} turns
+ * @returns {string[]}
+ * @example reviewTurns(['a'.repeat(5000)])[0].length // 4000
+ */
 function reviewTurns(turns) {
   const capped = (Array.isArray(turns) ? turns : [])
     .filter((turn) => typeof turn === 'string' && turn.trim())
@@ -52,32 +63,31 @@ function reviewTurns(turns) {
   return kept;
 }
 
-function noteFromTurns(note, turns) {
+function noteFromTurns(note, turns, max) {
+  const capped = note.slice(0, max);
   for (const turn of turns) {
-    const found = reviewCore.proposalNote(note, turn);
+    const found = reviewCore.proposalNote(capped, turn);
     if (found) return found;
   }
   return '';
 }
 
 /* O modelo não manda referência: o renderer cola a página aberta. A pergunta
-   só perde o pedido do ÚLTIMO turno, e só com separador forte; tentativa e
-   dificuldade só podem ser fala do aluno (#536): o card entra na revisão
-   espaçada, então campo poluído custa a revisão inteira. */
+   vai intacta (o aluno edita); tentativa e dificuldade só podem ser fala do
+   aluno (#536): o card entra na revisão espaçada, então campo poluído custa a
+   revisão inteira. Os três campos são limitados aos tetos do schema antes de
+   qualquer comparação. */
 function proposalFields(raw, turns, log) {
   if (!isPlainObject(raw)) throw new Error(message('err.bridge.badPayload', {what: 'review-proposal', received: describeReceived(raw)}));
-  const question = typeof raw.question === 'string' ? raw.question.trim() : '';
+  const question = typeof raw.question === 'string' ? raw.question.trim().slice(0, QUESTION_MAX) : '';
   if (!question) throw new Error(message('review.error.questionRequired'));
   const reviewed = reviewTurns(turns);
-  const lastTurn = reviewed.length ? reviewed[reviewed.length - 1] : '';
-  const cleanQuestion = reviewCore.proposalQuestion(question, lastTurn) || question;
-  const attempt = noteFromTurns(typeof raw.attempt === 'string' ? raw.attempt : '', reviewed);
-  const difficulty = noteFromTurns(typeof raw.difficulty === 'string' ? raw.difficulty : '', reviewed);
-  if (cleanQuestion !== question) log('review', 'o pedido do aluno foi tirado da pergunta do card proposto (#536)');
+  const attempt = noteFromTurns(typeof raw.attempt === 'string' ? raw.attempt : '', reviewed, ATTEMPT_MAX);
+  const difficulty = noteFromTurns(typeof raw.difficulty === 'string' ? raw.difficulty : '', reviewed, DIFFICULTY_MAX);
   if (typeof raw.attempt === 'string' && raw.attempt.trim() && !attempt) log('review', 'a tentativa do card proposto não é fala do aluno e foi descartada (#536)');
   if (typeof raw.difficulty === 'string' && raw.difficulty.trim() && !difficulty) log('review', 'a dificuldade do card proposto não é fala do aluno e foi descartada (#536)');
   return {
-    question: cleanQuestion,
+    question,
     attempt,
     difficulty,
     errorKind: typeof raw.errorKind === 'string' ? raw.errorKind : undefined,
@@ -240,4 +250,4 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
   return {propose, respond, cancelAll, register, get pending() { return pending; }};
 }
 
-module.exports = {createReviewProposalHost, DEFAULT_TIMEOUT_MS};
+module.exports = {createReviewProposalHost, reviewTurns, DEFAULT_TIMEOUT_MS};

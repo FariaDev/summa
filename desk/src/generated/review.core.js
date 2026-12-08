@@ -1691,132 +1691,6 @@ function $proposalEnters(_status_0) {
   const _x_1 = $$String_eq(_status_0, "edited");
   return _x_0 || _x_1;
 }
-function $proposalStrong_codes() {
-  return { $: "Con", head: 33, tail: { $: "Con", head: 46, tail: { $: "Con", head: 58, tail: { $: "Con", head: 59, tail: { $: "Con", head: 63, tail: { $: "Con", head: 8212, tail: { $: "Nil" } } } } } } };
-}
-function $proposalStrong_any(_u_0, _codes_0) {
-  if (_codes_0.$ === "Nil") {
-    return false;
-  } else {
-    const _h_0 = _codes_0["head"];
-    const _t_0 = _codes_0["tail"];
-    const _x_0 = _u_0 === _h_0;
-    const _x_1 = $$proposalStrong_any(_u_0, _t_0);
-    return _x_0 || _x_1;
-  }
-}
-function $proposalStrong_hit(_c_0) {
-  const _u_0 = $$Char_to_u32(_c_0);
-  return $proposalStrong_any(_u_0, $$proposalStrong_codes());
-}
-function $proposalRequest_step(_s_0, _hit_0, _rest_0) {
-  if (_hit_0) {
-    return _rest_0;
-  } else {
-    return _s_0;
-  }
-}
-function $proposalRequest_go(_s_0) {
-  if (_s_0 === "") {
-    return "";
-  } else {
-    const _h_0 = _s_0.slice(0, char_len(_s_0));
-    const _t_0 = _s_0.slice(char_len(_s_0));
-    const _hit_0 = $$proposalStrong_hit(_h_0);
-    return $proposalRequest_step(_h_0 + _t_0, _hit_0, $$proposalRequest_go(_t_0));
-  }
-}
-function $proposalRequest(_request_0) {
-  return $String_reverse($$proposalRequest_go($$String_reverse($$String_trim(_request_0))));
-}
-function $proposalBoundary_go(_s_0) {
-  if (_s_0 === "") {
-    return true;
-  } else {
-    const _h_0 = _s_0.slice(0, char_len(_s_0));
-    return $proposalStrong_hit(_h_0);
-  }
-}
-function $proposalCut_step(_hit_0, _next_0) {
-  if (_hit_0) {
-    return _next_0;
-  } else {
-    return 0;
-  }
-}
-function $proposalCut_go(_q_0, _req_0, _n_0) {
-  if (_q_0 === "") {
-    if (_req_0 === "") {
-      return _n_0;
-    } else {
-      return 0;
-    }
-  } else {
-    const _qh_0 = _q_0.slice(0, char_len(_q_0));
-    const _qt_0 = _q_0.slice(char_len(_q_0));
-    if (_req_0 === "") {
-      return _n_0;
-    } else {
-      const __2 = _req_0.slice(0, char_len(_req_0));
-      const __3 = _req_0.slice(char_len(_req_0));
-      const _folded_0 = $$fold_foldChar(_qh_0);
-      const _hit_0 = $$String_starts_with(__2 + __3, _folded_0);
-      return $proposalCut_step(_hit_0, $$proposalCut_go(_qt_0, $$String_drop(__2 + __3, [...str_out(_folded_0)].length), nat_chk(_n_0 + 1)));
-    }
-  }
-}
-function $proposalQuestion_rest(_after_0) {
-  if (_after_0 === "") {
-    return "";
-  } else {
-    const _t_0 = _after_0.slice(char_len(_after_0));
-    return $String_trim_start(_t_0);
-  }
-}
-function $proposalQuestion_content(_question_0, _rest_0, _hasContent_0) {
-  if (_hasContent_0) {
-    return $fitQuestion(_rest_0);
-  } else {
-    return _question_0;
-  }
-}
-function $proposalQuestion_boundary_pick(_question_0, _rest_0, _boundary_0, _hasContent_0) {
-  if (_boundary_0) {
-    return $proposalQuestion_content(_question_0, _rest_0, _hasContent_0);
-  } else {
-    return _question_0;
-  }
-}
-function $proposalQuestion_boundary(_question_0, _rest_0, _boundary_0) {
-  const _hasContent_0 = $$Bool_not($$String_is_empty($$String_trim(_rest_0)));
-  return $proposalQuestion_boundary_pick(_question_0, _rest_0, _boundary_0, _hasContent_0);
-}
-function $proposalQuestion_pick(_question_0, _rest_0, _matched_0, _boundary_0) {
-  if (_matched_0) {
-    return $proposalQuestion_boundary(_question_0, _rest_0, _boundary_0);
-  } else {
-    return _question_0;
-  }
-}
-function $proposalQuestion_edge(_question_0, _q_0, _folded_0, _empty_0) {
-  if (_empty_0) {
-    return _question_0;
-  } else {
-    const _n_0 = $$proposalCut_go(_q_0, _folded_0, 0);
-    const _after_0 = $$String_drop(_q_0, _n_0);
-    const _boundary_0 = $$proposalBoundary_go(_after_0);
-    const _rest_0 = $$proposalQuestion_rest(_after_0);
-    const _matched_0 = $$Bool_not($$Nat_is_eq(_n_0, 0));
-    return $proposalQuestion_pick(_question_0, _rest_0, _matched_0, _boundary_0);
-  }
-}
-function $proposalQuestion(_question_0, _request_0) {
-  const _q_0 = $$String_trim(_question_0);
-  const _r_0 = $$proposalRequest(_request_0);
-  const _folded_0 = $$fold_normalize(_r_0);
-  const _empty_0 = $$String_is_empty(_folded_0);
-  return $proposalQuestion_edge(_question_0, _q_0, _folded_0, _empty_0);
-}
 function $proposalNote_wordChar(_c_0) {
   const _u_0 = $$Char_to_u32(_c_0);
   const _x_0 = $$Char_is_eq(_c_0, "_");
@@ -1899,7 +1773,8 @@ function $proposalNote_two(_note_0, _words_0, _studentText_0, _two_0) {
 function $proposalNote(_note_0, _studentText_0) {
   const _words_0 = $$proposalNote_words(_note_0);
   const _count_0 = $$proposalNote_countWords(_note_0);
-  const _two_0 = $$Nat_is_ge(_count_0, 2);
+  const _hasWord_0 = $$Nat_is_ge($$List_length(_words_0), 1);
+  const _two_0 = $$Bool_and(_hasWord_0, $$Nat_is_ge(_count_0, 2));
   return $proposalNote_two(_note_0, _words_0, _studentText_0, _two_0);
 }
 function $String_join(_xs_0, _sep_0) {
@@ -2036,63 +1911,6 @@ function $String_take(_s_0, _n_0) {
       return _h_0 + $$String_take(_t_0, _p_0);
     }
   }
-}
-function $String_reverse(_s_0) {
-  return $String_reverse_go(_s_0, "");
-}
-function $String_drop($0, $1) {
-  for (;; ) {
-    {
-      const _s_0 = $0;
-      const _n_0 = $1;
-      if (_s_0 === "") {
-        return "";
-      } else {
-        const _h_0 = _s_0.slice(0, char_len(_s_0));
-        const _t_0 = _s_0.slice(char_len(_s_0));
-        if (_n_0 == 0) {
-          return _h_0 + _t_0;
-        } else {
-          const _p_0 = _n_0 - 1;
-          $0 = _t_0;
-          $1 = _p_0;
-          continue;
-        }
-      }
-    }
-  }
-}
-function $String_trim_start($0, $1, $2) {
-  let $pc = 0;
-  for (;; )
-    switch ($pc) {
-      case 0: {
-        const _s_0 = $0;
-        if (_s_0 === "") {
-          return "";
-        } else {
-          const _h_0 = _s_0.slice(0, char_len(_s_0));
-          const _t_0 = _s_0.slice(char_len(_s_0));
-          $0 = _t_0;
-          $1 = _h_0;
-          $2 = $$Char_is_space(_h_0);
-          $pc = 1;
-          continue;
-        }
-      }
-      case 1: {
-        const _t_0 = $0;
-        const _h_0 = $1;
-        const _space_0 = $2;
-        if (!_space_0) {
-          return _h_0 + _t_0;
-        } else {
-          $0 = _t_0;
-          $pc = 0;
-          continue;
-        }
-      }
-    }
 }
 function $Char_is_alpha(_c_0) {
   const _x_0 = $$Char_is_upper(_c_0);
@@ -2262,35 +2080,44 @@ function $Pair_fst(_p_0) {
 function $String_trim_end(_s_0) {
   return $String_reverse($$String_trim_start($$String_reverse(_s_0)));
 }
+function $String_trim_start($0, $1, $2) {
+  let $pc = 0;
+  for (;; )
+    switch ($pc) {
+      case 0: {
+        const _s_0 = $0;
+        if (_s_0 === "") {
+          return "";
+        } else {
+          const _h_0 = _s_0.slice(0, char_len(_s_0));
+          const _t_0 = _s_0.slice(char_len(_s_0));
+          $0 = _t_0;
+          $1 = _h_0;
+          $2 = $$Char_is_space(_h_0);
+          $pc = 1;
+          continue;
+        }
+      }
+      case 1: {
+        const _t_0 = $0;
+        const _h_0 = $1;
+        const _space_0 = $2;
+        if (!_space_0) {
+          return _h_0 + _t_0;
+        } else {
+          $0 = _t_0;
+          $pc = 0;
+          continue;
+        }
+      }
+    }
+}
 function $String_split_fin(_c_0, _r_0, _cut_0) {
   if (!_cut_0) {
     return $String_split_push(_c_0, _r_0);
   } else {
     return { $: "Con", head: "", tail: _r_0 };
   }
-}
-function $String_reverse_go($0, $1) {
-  for (;; ) {
-    {
-      const _s_0 = $0;
-      const _acc_0 = $1;
-      if (_s_0 === "") {
-        return _acc_0;
-      } else {
-        const _h_0 = _s_0.slice(0, char_len(_s_0));
-        const _t_0 = _s_0.slice(char_len(_s_0));
-        $0 = _t_0;
-        $1 = _h_0 + _acc_0;
-        continue;
-      }
-    }
-  }
-}
-function $Char_is_space(_c_0) {
-  const _x_0 = char_code(_c_0);
-  const _x_1 = _x_0 === 32;
-  const _x_2 = $$Bool_and(_x_0 >= 9, _x_0 <= 13);
-  return _x_1 || _x_2;
 }
 function $Char_is_upper(_c_0) {
   const _x_0 = char_code(_c_0);
@@ -2350,6 +2177,15 @@ function $String_order_go($0, $1, $2) {
     }
   }
 }
+function $String_reverse(_s_0) {
+  return $String_reverse_go(_s_0, "");
+}
+function $Char_is_space(_c_0) {
+  const _x_0 = char_code(_c_0);
+  const _x_1 = _x_0 === 32;
+  const _x_2 = $$Bool_and(_x_0 >= 9, _x_0 <= 13);
+  return _x_1 || _x_2;
+}
 function $String_split_push(_c_0, _ps_0) {
   if (_ps_0.$ === "Nil") {
     return { $: "Con", head: _c_0 + "", tail: { $: "Nil" } };
@@ -2357,6 +2193,23 @@ function $String_split_push(_c_0, _ps_0) {
     const _h_0 = _ps_0["head"];
     const _t_0 = _ps_0["tail"];
     return { $: "Con", head: _c_0 + _h_0, tail: _t_0 };
+  }
+}
+function $String_reverse_go($0, $1) {
+  for (;; ) {
+    {
+      const _s_0 = $0;
+      const _acc_0 = $1;
+      if (_s_0 === "") {
+        return _acc_0;
+      } else {
+        const _h_0 = _s_0.slice(0, char_len(_s_0));
+        const _t_0 = _s_0.slice(char_len(_s_0));
+        $0 = _t_0;
+        $1 = _h_0 + _acc_0;
+        continue;
+      }
+    }
   }
 }
 var $$msg_mark = $msg_mark;
@@ -2516,16 +2369,6 @@ var $$reviewQuestionField = $reviewQuestionField;
 var $$reviewAttemptField = $reviewAttemptField;
 var $$reviewDifficultyField = $reviewDifficultyField;
 var $$reviewDialogActions = $reviewDialogActions;
-var $$proposalStrong_any = $proposalStrong_any;
-var $$proposalStrong_codes = $proposalStrong_codes;
-var $$proposalStrong_hit = $proposalStrong_hit;
-var $$proposalRequest_go = $proposalRequest_go;
-var $$String_reverse = $String_reverse;
-var $$String_drop = $String_drop;
-var $$proposalCut_go = $proposalCut_go;
-var $$proposalBoundary_go = $proposalBoundary_go;
-var $$proposalQuestion_rest = $proposalQuestion_rest;
-var $$proposalRequest = $proposalRequest;
 var $$Char_is_alpha = $Char_is_alpha;
 var $$Char_is_digit = $Char_is_digit;
 var $$Char_is_eq = $Char_is_eq;
@@ -2539,6 +2382,7 @@ var $$proposalNote_split = $proposalNote_split;
 var $$proposalNote_padded = $proposalNote_padded;
 var $$proposalNote_words = $proposalNote_words;
 var $$proposalNote_countWords = $proposalNote_countWords;
+var $$List_length = $List_length;
 var $$Nat_is_ge = $Nat_is_ge;
 var $$String_order = $String_order;
 var $$List_append = $List_append;
@@ -2550,11 +2394,11 @@ var $$Nat_show_put = $Nat_show_put;
 var $$List_take = $List_take;
 var $$String_trim_start = $String_trim_start;
 var $$String_take = $String_take;
-var $$Char_is_space = $Char_is_space;
 var $$Char_is_upper = $Char_is_upper;
 var $$Char_is_lower = $Char_is_lower;
-var $$List_length = $List_length;
 var $$String_join_go = $String_join_go;
+var $$String_reverse = $String_reverse;
+var $$Char_is_space = $Char_is_space;
 var review_default = {
   "msg:mark": run_lib(() => str_out(run_loop($msg_mark())), 0),
   "msg:sep": run_lib(() => str_out(run_loop($msg_sep())), 0),
@@ -2834,22 +2678,6 @@ var review_default = {
   canFillDraft: run_lib((a0, a1, a2) => run_loop($canFillDraft(a0, a1, a2)), 3),
   draftStatus: run_lib((a0) => run_loop($draftStatus(str_in(a0))), 1),
   proposalEnters: run_lib((a0) => run_loop($proposalEnters(str_in(a0))), 1),
-  "proposalStrong.codes": run_lib(() => run_loop($proposalStrong_codes()), 0),
-  "proposalStrong.any": run_lib((a0, a1) => run_loop($proposalStrong_any(a0, a1)), 2),
-  "proposalStrong.hit": run_lib((a0) => run_loop($proposalStrong_hit(str_in(a0))), 1),
-  "proposalRequest.step": run_lib((a0, a1, a2) => str_out(run_loop($proposalRequest_step(str_in(a0), a1, str_in(a2)))), 3),
-  "proposalRequest.go": run_lib((a0) => str_out(run_loop($proposalRequest_go(str_in(a0)))), 1),
-  proposalRequest: run_lib((a0) => str_out(run_loop($proposalRequest(str_in(a0)))), 1),
-  "proposalBoundary.go": run_lib((a0) => run_loop($proposalBoundary_go(str_in(a0))), 1),
-  "proposalCut.step": run_lib((a0, a1) => run_loop($proposalCut_step(a0, nat_in(a1))), 2),
-  "proposalCut.go": run_lib((a0, a1, a2) => run_loop($proposalCut_go(str_in(a0), str_in(a1), nat_in(a2))), 3),
-  "proposalQuestion.rest": run_lib((a0) => str_out(run_loop($proposalQuestion_rest(str_in(a0)))), 1),
-  "proposalQuestion.content": run_lib((a0, a1, a2) => str_out(run_loop($proposalQuestion_content(str_in(a0), str_in(a1), a2))), 3),
-  "proposalQuestion.boundary.pick": run_lib((a0, a1, a2, a3) => str_out(run_loop($proposalQuestion_boundary_pick(str_in(a0), str_in(a1), a2, a3))), 4),
-  "proposalQuestion.boundary": run_lib((a0, a1, a2) => str_out(run_loop($proposalQuestion_boundary(str_in(a0), str_in(a1), a2))), 3),
-  "proposalQuestion.pick": run_lib((a0, a1, a2, a3) => str_out(run_loop($proposalQuestion_pick(str_in(a0), str_in(a1), a2, a3))), 4),
-  "proposalQuestion.edge": run_lib((a0, a1, a2, a3) => str_out(run_loop($proposalQuestion_edge(str_in(a0), str_in(a1), str_in(a2), a3))), 4),
-  proposalQuestion: run_lib((a0, a1) => str_out(run_loop($proposalQuestion(str_in(a0), str_in(a1)))), 2),
   "proposalNote.wordChar": run_lib((a0) => run_loop($proposalNote_wordChar(str_in(a0))), 1),
   "proposalNote.mapChar": run_lib((a0, a1) => str_out(run_loop($proposalNote_mapChar(str_in(a0), a1))), 2),
   "proposalNote.mapList": run_lib((a0) => run_loop($proposalNote_mapList(a0)), 1),

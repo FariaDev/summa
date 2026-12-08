@@ -880,135 +880,12 @@ def proposalEnters(+status: String) -> Bool:
 
 # ---------- proposta do tutor (#536) ----------
 
-# Separador FORTE depois do pedido: só ele autoriza o corte. Espaço, vírgula
-# e hífen não contam; "Como calcular..." não perde o "Como".
-def proposalStrong.codes() -> List<&2, U32>:
-  [33, 46, 58, 59, 63, 8212]
-
-def proposalStrong.any(+u: U32, codes: List<&2, U32>) -> Bool:
-  match codes:
-    case Nil{}:
-      False{}
-    case Con{h, +t}:
-      Bool.or(U32.is_eq(u, h), proposalStrong.any(u, t))
-
-def proposalStrong.hit(+c: Char) -> Bool:
-  +u = Char.to_u32(c)
-  proposalStrong.any(u, proposalStrong.codes())
-
-# O pedido guardado pode vir com o separador final ("Como?"); ele fica na
-# pergunta para a checagem de fronteira, então o pedido perde só a cauda forte.
-def proposalRequest.step(+s: String, hit: Bool, +rest: String) -> String:
-  match hit:
-    case True{}:
-      rest
-    case False{}:
-      s
-
-def proposalRequest.go(+s: String) -> String:
-  match s:
-    case SNil{}:
-      SNil{}
-    case SCon{h, +t}:
-      +hit = proposalStrong.hit(h)
-      proposalRequest.step(s, hit, proposalRequest.go(t))
-
-def proposalRequest(request: String) -> String:
-  String.reverse(proposalRequest.go(String.reverse(String.trim(request))))
-
-# O que vem depois do pedido: fim é fronteira; só um separador forte conta.
-def proposalBoundary.go(s: String) -> Bool:
-  match s:
-    case SNil{}:
-      True{}
-    case SCon{h, +t}:
-      proposalStrong.hit(h)
-
-# Caminha pela PERGUNTA e pelo pedido dobrado ao mesmo tempo e devolve quantos
-# caracteres da pergunta o pedido consumiu. O contador é da pergunta, então
-# NFD × NFC não come caractere a mais.
-def proposalCut.step(hit: Bool, next: Nat) -> Nat:
-  match hit:
-    case True{}:
-      next
-    case False{}:
-      0n
-
-def proposalCut.go(q: String, +req: String, n: Nat) -> Nat:
-  match q:
-    case SNil{}:
-      match req:
-        case SNil{}:
-          n
-        case SCon{_, _}:
-          0n
-    case SCon{qh, +qt}:
-      match req:
-        case SNil{}:
-          n
-        case SCon{_, _}:
-          +folded = F.foldChar(qh)
-          +hit = String.starts_with(req, folded)
-          proposalCut.step(hit, proposalCut.go(qt, String.drop(req, String.length(folded)), Nat.add(n, 1n)))
-
-# Tira o separador forte e os espaços logo depois dele; preserva parênteses,
-# hífens e o resto da pergunta.
-def proposalQuestion.rest(after: String) -> String:
-  match after:
-    case SNil{}:
-      SNil{}
-    case SCon{_, +t}:
-      String.trim_start(t)
-
-def proposalQuestion.content(question: String, rest: String, hasContent: Bool) -> String:
-  match hasContent:
-    case True{}:
-      fitQuestion(rest)
-    case False{}:
-      question
-
-def proposalQuestion.boundary.pick(question: String, rest: String, boundary: Bool, hasContent: Bool) -> String:
-  match boundary:
-    case True{}:
-      proposalQuestion.content(question, rest, hasContent)
-    case False{}:
-      question
-
-def proposalQuestion.boundary(question: String, +rest: String, boundary: Bool) -> String:
-  +hasContent = Bool.not(String.is_empty(String.trim(rest)))
-  proposalQuestion.boundary.pick(question, rest, boundary, hasContent)
-
-def proposalQuestion.pick(question: String, rest: String, matched: Bool, boundary: Bool) -> String:
-  match matched:
-    case True{}:
-      proposalQuestion.boundary(question, rest, boundary)
-    case False{}:
-      question
-
-def proposalQuestion.edge(question: String, +q: String, folded: String, empty: Bool) -> String:
-  match empty:
-    case True{}:
-      question
-    case False{}:
-      +n = proposalCut.go(q, folded, 0n)
-      +after = String.drop(q, n)
-      +boundary = proposalBoundary.go(after)
-      +rest = proposalQuestion.rest(after)
-      +matched = Bool.not(Nat.is_eq(n, 0n))
-      proposalQuestion.pick(question, rest, matched, boundary)
-
-def proposalQuestion(+question: String, request: String) -> String:
-  +q = String.trim(question)
-  +r = proposalRequest(request)
-  +folded = F.normalize(r)
-  +empty = String.is_empty(folded)
-  proposalQuestion.edge(question, q, folded, empty)
-
 # A tentativa/dificuldade é fala do aluno, não do modelo. A comparação é
-# conservadora: a nota precisa ter pelo menos DUAS palavras e aparecer como
-# sequência de palavras inteiras na fala. Sem isso, fica vazia. A nota
-# devolvida é a ORIGINAL (sem aparo); aspas, reticências e pontuação só viram
-# separadores de palavra na comparação.
+# conservadora: a nota precisa ter pelo menos UMA palavra de verdade
+# (letra/número) e DUAS palavras no total, e aparecer como sequência de
+# palavras inteiras na fala. Sem isso, fica vazia. A nota devolvida é a
+# ORIGINAL (sem aparo); aspas, reticências e pontuação só viram separadores
+# de palavra na comparação.
 def proposalNote.wordChar(+c: Char) -> Bool:
   +u = Char.to_u32(c)
   Bool.or(
@@ -1087,5 +964,6 @@ def proposalNote.two(note: String, words: List<&2, String>, studentText: String,
 def proposalNote(+note: String, studentText: String) -> String:
   +words = proposalNote.words(note)
   +count = proposalNote.countWords(note)
-  +two = Nat.is_ge(count, 2n)
+  +hasWord = Nat.is_ge(List.length(&2, String, words), 1n)
+  +two = Bool.and(hasWord, Nat.is_ge(count, 2n))
   proposalNote.two(note, words, studentText, two)

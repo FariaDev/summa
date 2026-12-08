@@ -506,38 +506,6 @@ law review_proposal_other:
 
 # ---------- proposta do tutor (#536) ----------
 
-# O pedido do aluno colado na frente da pergunta sai; sobra a pergunta do card.
-law review_proposal_question_strips_request:
-  {N.proposalQuestion("Crie dois cartões de revisão.Escreva a fórmula da atenção.", "Crie dois cartões de revisão.") == "Escreva a fórmula da atenção." : String}
-
-# Caixa e acento não mudam a comparação; o separador depois do pedido também sai.
-law review_proposal_question_folds_case:
-  {N.proposalQuestion("crie CARTÕES de revisão: explique Q, K e V.", "Crie cartões de revisão.") == "explique Q, K e V." : String}
-
-# Pedido e mais nada: a pergunta fica intacta; o aluno edita no diálogo.
-law review_proposal_question_exact_request:
-  {N.proposalQuestion("Crie dois cartões de revisão.", "Crie dois cartões de revisão.") == "Crie dois cartões de revisão." : String}
-
-# O pedido só corta em separador forte: "sim" não come "Simplifique".
-law review_proposal_question_word_boundary:
-  {N.proposalQuestion("Simplifique a expressão.", "sim") == "Simplifique a expressão." : String}
-
-# Espaço não é separador forte: "Como" não come "Como calcular".
-law review_proposal_question_space_is_not_separator:
-  {N.proposalQuestion("Como calcular a derivada?", "Como?") == "Como calcular a derivada?" : String}
-
-# Um separador forte autoriza o corte.
-law review_proposal_question_strong_separator:
-  {N.proposalQuestion("Como? Calcular a derivada.", "Como?") == "Calcular a derivada." : String}
-
-# O corte é medido na pergunta (NFD × NFC): não come o "o" de "cartão".
-law review_proposal_question_nfd:
-  {N.proposalQuestion("cartão: explique a atenção.", "cartão") == "explique a atenção." : String}
-
-# Pergunta limpa passa intacta.
-law review_proposal_question_clean:
-  {N.proposalQuestion("Escreva a fórmula da atenção.", "Crie dois cartões.") == "Escreva a fórmula da atenção." : String}
-
 # A tentativa/dificuldade só fica quando está no que o aluno escreveu.
 law review_proposal_note_quoted:
   {N.proposalNote("travei em Q, K e V", "Ontem travei em Q, K e V, mas avancei.") == "travei em Q, K e V" : String}
@@ -565,6 +533,10 @@ law review_proposal_note_ellipsis:
 # ficam vazias.
 law review_proposal_note_two_words:
   {String.is_empty(N.proposalNote("a", "a fórmula apareceu")) == True{} : Bool}
+
+# Nota só de pontuação não tem palavra de verdade: fica vazia.
+law review_proposal_note_punctuation:
+  {String.is_empty(N.proposalNote("?? ??", "?? ??")) == True{} : Bool}
 
 law review_proposal_note_word_boundary:
   {String.is_empty(N.proposalNote("a formula", "a formulacao apareceu")) == True{} : Bool}
