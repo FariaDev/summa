@@ -7,7 +7,8 @@ import {createRequire} from 'node:module';
 import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroApostrofoTipografico,
   gerarLivroCabecalhoRepetido, gerarLivroDeltaNoTitulo, gerarLivroDeltaW, gerarLivroExercisesRepetido, gerarLivroFolioIgualCapitulo,
   gerarLivroMarcadoresCertos, gerarLivroMarcadoresDeslocados, gerarLivroMarcadoresEscaneado,
-  gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarLivroSmallCapsEspacado, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
+  gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarLivroSmallCapsEspacado, gerarLivroTituloNoCorpo,
+  gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
 import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
 import {tipoLinha} from '../src/livros/indice-tipos.mjs';
@@ -178,6 +179,18 @@ test('outline correto continua aceito, mesmo com acento, caixa e espaços difere
       indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
       [['Capitulo 1', 1], ['Chapter 2', 2], ['Chapter   3', 3], ['chapter 4', 4]],
     );
+  } finally {
+    await destroy();
+  }
+});
+
+test('D. 1 no meio do corpo não confirma o marcador D.1', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroTituloNoCorpo());
+  try {
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.origemSumario, 'titulos');
+    assert.equal(indice.marcadoresRecusados, true);
   } finally {
     await destroy();
   }

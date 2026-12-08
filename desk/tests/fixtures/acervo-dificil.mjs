@@ -299,6 +299,24 @@ export function gerarLivroDeltaW() {
 }
 
 /**
+ * "D. 1" no meio de uma frase não confirma o marcador D.1; a seção real está
+ * na terceira página, fora do alcance -1/0/+1 do destino errado.
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('titulo-no-corpo.pdf', gerarLivroTituloNoCorpo());
+ */
+export function gerarLivroTituloNoCorpo() {
+  return paginasDoPdf({
+    paginas: [
+      texto('See section D. 1 for the proof.', 54, 700, 12),
+      texto('Outra pagina sem o titulo.', 54, 700, 12),
+      paginaDeCapitulo(1, 'D.1 Main result'),
+      paginaDeCapitulo(2, 'Chapter 2'),
+    ],
+    marcadores: [{titulo: 'D.1', pagina: 1}, {titulo: 'Chapter 2', pagina: 4}],
+  });
+}
+
+/**
  * Delta no próprio título do outline: "∆W". A página usa o mesmo delta (na
  * fonte Symbol) no começo da linha; os dois lados normalizam para "w".
  * @returns {Buffer} PDF sintético
@@ -430,6 +448,11 @@ export const ACERVO_DIFICIL = [
     id: 'delta-no-titulo',
     prova: 'delta no título do outline normaliza igual ao delta da página',
     gerar: gerarLivroDeltaNoTitulo,
+  },
+  {
+    id: 'titulo-no-corpo',
+    prova: 'D. 1 no meio de uma frase não confirma o marcador D.1',
+    gerar: gerarLivroTituloNoCorpo,
   },
   {
     id: 'marcadores-escaneado',
