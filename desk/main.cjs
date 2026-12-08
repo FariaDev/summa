@@ -110,11 +110,11 @@ function defaultUserData(){
  try{return electronUserData(app);}catch{return path.join(os.homedir(),'.mesa-de-estudos');}
 }
 
-const configDir=bootUserData({envRuntime,defaultUserData});fs.mkdirSync(configDir,{recursive:true});
+const configDir=bootUserData({envRuntime,defaultUserData,appData:()=>app.getPath('appData')});fs.mkdirSync(configDir,{recursive:true});
 const configFile=path.join(configDir,'config.json');
 let config=loadBootConfig({configFile,env:process.env,persist:persistConfig,refusal:refuseBoot});
 
-const runtime=bootRuntime({envRuntime,config,configDir});
+const runtime=bootRuntime({envRuntime,config,configDir,appData:()=>app.getPath('appData')});
 fs.mkdirSync(runtime,{recursive:true});
 // A restauração interrompida deve voltar ao estado anterior antes da leitura
 // das sessões e dos leitores, inclusive quando o renderer ainda não existe.
@@ -157,7 +157,7 @@ if(fs.existsSync(configFile)){
  const disk=readConfig(configFile);
  if(disk)config=applyEnvOverrides(disk,process.env);
 }
-bootRuntime({envRuntime,config,configDir});
+bootRuntime({envRuntime,config,configDir,appData:()=>app.getPath('appData')});
 
 const stateFile=path.join(runtime,'desk.json');
 /** @type {import('./types/desk-state').DeskState} */

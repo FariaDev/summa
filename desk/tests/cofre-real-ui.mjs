@@ -81,7 +81,12 @@ try {
 
 const plainRuntime = newRuntime('cofre-real-sem-marcador');
 const plainEnv = deskEnv(plainRuntime);
-for (const name of ['DESK_TEST', 'SUMMA_AGENT', 'CLAUDECODE', 'OPENCODE', 'AI_AGENT']) delete plainEnv[name];
+for (const name of ['DESK_TEST', 'SUMMA_AGENT']) delete plainEnv[name];
+/* O aluno que abre a Mesa pelo terminal do OpenCode/Claude herda estes
+   marcadores; sem os nossos sinais, o app precisa abrir normalmente. */
+plainEnv.OPENCODE = '1';
+plainEnv.AI_AGENT = 'opencode';
+plainEnv.CLAUDECODE = '1';
 delete plainEnv.LEARNING_VAULT;
 const plain = await electron.launch({args: [path.join(DESK, 'main.cjs')], cwd: DESK, env: plainEnv});
 try {
@@ -91,4 +96,4 @@ try {
 } finally {
   await closeApp(plain);
 }
-console.log('COFRE REAL UI PASSED: recusa runtime, userData e vault reais; abre com runtime temporário e sem marcador.');
+console.log('COFRE REAL UI PASSED: recusa runtime e vault reais; abre com runtime temporário e com marcadores de terminal sem os sinais nossos.');

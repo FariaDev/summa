@@ -32,15 +32,18 @@ function tempDir(tag) {
 const refusalFor = (input) => cofreRealRecusado({automation: 'DESK_TEST', home: HOME, platform: 'darwin', ...input});
 const refusal = (message) => { throw new Error(message); };
 
-test('automationSignal reconhece os sinais e ignora os valores falsos', () => {
+test('automationSignal só reconhece os sinais explícitos e ignora os valores falsos', () => {
   assert.equal(automationSignal({}), '');
-  assert.equal(automationSignal({AGENT: '1'}), '', 'AGENT sozinho é genérico demais');
-  for (const name of ['DESK_TEST', 'SUMMA_AGENT', 'CLAUDECODE', 'OPENCODE', 'AI_AGENT']) {
+  for (const name of ['DESK_TEST', 'SUMMA_AGENT']) {
     assert.equal(automationSignal({[name]: '1'}), name);
     for (const off of ['0', 'false', 'no', 'off', '', 'FALSE']) {
       assert.equal(automationSignal({[name]: off}), '', `${name}=${JSON.stringify(off)} não liga`);
     }
   }
+});
+
+test('terminal do aluno não é automação: OPENCODE/AI_AGENT/CLAUDECODE não ligam (#571)', () => {
+  assert.equal(automationSignal({OPENCODE: '1', AI_AGENT: 'opencode', CLAUDECODE: '1'}), '');
 });
 
 test('vault real recusa e mostra o caminho recebido com ~ (#571)', () => {
@@ -53,6 +56,13 @@ test('vault real recusa e mostra o caminho recebido com ~ (#571)', () => {
 
 test('vault dentro do cofre real recusa (#571)', () => {
   assert.equal(refusalFor({runtime: TEMP, vault: path.join(REAL_VAULT, 'Cursos', 'Calc')})?.kind, 'vault');
+});
+
+test('runtime ou config.runtimePath dentro do cofre real recusa (#571)', () => {
+  const refusal = refusalFor({runtime: path.join(REAL_VAULT, 'runtime'), userData: TEMP});
+  assert.equal(refusal?.kind, 'runtime');
+  assert.ok(refusal.message.includes('cai no cofre real'), refusal.message);
+  assert.ok(refusal.message.includes('LEARNING_DESK_RUNTIME apontando para uma pasta temporária'), refusal.message);
 });
 
 test('matéria dentro do cofre real recusa antes do mergeCourses (#571)', () => {
@@ -85,6 +95,23 @@ test('uso normal, sem sinal de automação, não é recusado (#571)', () => {
 test('prefixo parecido não é o cofre real (#571)', () => {
   const sibling = path.join(HOME, 'Documents', 'Obsidian Vault antigo');
   assert.equal(refusalFor({runtime: TEMP, vault: sibling}), null);
+});
+
+test('XDG_CONFIG_HOME e APPDATA redirecionados definem a pasta real (#571)', () => {
+  const xdg = tempDir('xdg');
+  const xdgRefusal = cofreRealRecusado({automation: 'DESK_TEST', runtime: path.join(xdg, 'Mesa de Estudos', 'runtime'), home: HOME, platform: 'linux', env: {XDG_CONFIG_HOME: xdg}});
+  assert.equal(xdgRefusal?.kind, 'runtime');
+  const roaming = tempDir('appdata');
+  const roamingRefusal = cofreRealRecusado({automation: 'DESK_TEST', runtime: path.join(roaming, 'Mesa de Estudos', 'runtime'), home: HOME, platform: 'win32', env: {APPDATA: roaming}});
+  assert.equal(roamingRefusal?.kind, 'runtime');
+});
+
+test('appData efetivo do Electron vence o ambiente (#571)', () => {
+  const appData = tempDir('appdata-efetivo');
+  const xdg = tempDir('xdg-outro');
+  const refusal = cofreRealRecusado({automation: 'DESK_TEST', runtime: path.join(appData, 'Mesa de Estudos', 'runtime'), home: HOME, platform: 'linux', env: {XDG_CONFIG_HOME: xdg}, appData});
+  assert.equal(refusal?.kind, 'runtime');
+  assert.equal(cofreRealRecusado({automation: 'DESK_TEST', runtime: path.join(xdg, 'Mesa de Estudos', 'runtime'), home: HOME, platform: 'linux', env: {XDG_CONFIG_HOME: xdg}, appData}), null);
 });
 
 test('symlink para o cofre real é resolvido no ancestral existente (#571)', () => {
@@ -177,4 +204,18 @@ test('boot recusa a pasta de dados real antes do mkdir e o runtimePath do config
   assert.equal(bootRuntime({config: {vaultPath: REAL_VAULT}, configDir: TEMP, env: {DESK_TEST: '1'}, home: HOME, log, exit}), path.join(TEMP, 'runtime'));
   assert.equal(calls.at(-1), 'exit:1');
   assert.match(calls[0], /vault recebido .*Obsidian Vault/);
+});
+
+test('bootUserData usa o appData do Electron e bootRuntime recusa runtime no cofre (#571)', () => {
+  const calls = [];
+  const log = (line) => calls.push(line);
+  const exit = (code) => calls.push(`exit:${code}`);
+  const appData = tempDir('appdata-boot');
+  const userData = path.join(appData, 'Mesa de Estudos');
+  assert.equal(bootUserData({defaultUserData: () => userData, env: {SUMMA_AGENT: '1'}, home: HOME, appData: () => appData, log, exit}).endsWith('Mesa de Estudos'), true);
+  assert.equal(calls.at(-1), 'exit:1');
+  calls.length = 0;
+  assert.equal(bootRuntime({config: {runtimePath: path.join(REAL_VAULT, 'runtime')}, configDir: TEMP, env: {DESK_TEST: '1'}, home: HOME, log, exit}), path.join(REAL_VAULT, 'runtime'));
+  assert.equal(calls.at(-1), 'exit:1');
+  assert.match(calls[0], /runtime recebido .*Obsidian Vault.*cai no cofre real/);
 });

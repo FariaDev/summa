@@ -45,26 +45,39 @@ export function loadBootConfig({configFile,env,persist,home=realHome(),refusal}:
   refusal?.(message);
   throw new Error(message);
  };
- let config: DeskConfig | null = readConfig(configFile);
- const fromDisk=!!config;
- if(!config){
-  if(env.LEARNING_VAULT)config=normalize({vaultPath:env.LEARNING_VAULT,runtimePath:envRuntime||'',xournalPath:'',courses:[]});
-  else if(automation)return refuse(seedForaDoCofreMessage({automation,home}));
-  else config=seedConfig({runtimePath:envRuntime||''});
- }
+ /* O disco guarda a config sem os overrides de ambiente: `LEARNING_VAULT` e
+    `LEARNING_DESK_CLAUDE` entram só na cópia `config` usada pela checagem e no
+    retorno (#571). `diskConfig` é o que `writeConfig` grava. */
+ let diskConfig: DeskConfig | null = readConfig(configFile);
+ const fromDisk=!!diskConfig;
+ let config: DeskConfig;
+ if(!diskConfig){
+  if(env.LEARNING_VAULT){
+   diskConfig=normalize({vaultPath:'',runtimePath:envRuntime||'',xournalPath:'',courses:[]});
+   config=normalize({...diskConfig,vaultPath:env.LEARNING_VAULT});
+  }else if(automation)return refuse(seedForaDoCofreMessage({automation,home}));
+  else{
+   diskConfig=seedConfig({runtimePath:envRuntime||''});
+   config={...diskConfig};
+  }
+ }else config={...diskConfig};
  config=applyEnvOverrides(config,env);
  if(automation){
-  const recusa=cofreRealRecusado({automation,vault:config.vaultPath,coursePaths:(config.courses||[]).map((course)=>course.path),home});
+  const recusa=cofreRealRecusado({automation,vault:config.vaultPath,coursePaths:(config.courses||[]).map((course)=>course.path),home,env});
   if(recusa)return refuse(recusa.message);
  }
- if(!fromDisk&&!env.LEARNING_VAULT){
+ if(!fromDisk&&!env.LEARNING_VAULT&&diskConfig){
   /* #119: o runtime do clone antigo fica gravado na primeira abertura do `.exe`. */
-  const keepsCloneRuntime=!!config.runtimePath&&config.runtimePath===legacyCloneRuntime();
-  if(persist&&(config.vaultPath||config.courses.length||keepsCloneRuntime))writeConfig(configFile,config);
+  const keepsCloneRuntime=!!diskConfig.runtimePath&&diskConfig.runtimePath===legacyCloneRuntime();
+  if(persist&&(diskConfig.vaultPath||diskConfig.courses.length||keepsCloneRuntime))writeConfig(configFile,diskConfig);
  }
  if(persist&&!envRuntime&&isMacosRelease()&&!config.runtimePath){
   const previous=previousMacosRuntime({configDir:path.dirname(configFile)});
-  if(previous){config.runtimePath=previous;writeConfigPreservingExtras(configFile,config);}
+  if(previous){
+   config.runtimePath=previous;
+   diskConfig={...diskConfig,runtimePath:previous};
+   writeConfigPreservingExtras(configFile,diskConfig);
+  }
  }
  return config;
 }

@@ -5,23 +5,22 @@
    descoberta ou leitura. O uso normal, aberto pelo Lucas, não tem sinal de
    automação e segue igual.
 
-   Sinais: `DESK_TEST=1` é o dos harnesses do repo (`tests/electron-env.mjs`);
-   `SUMMA_AGENT=1` é o contrato explícito para um script de agente; e os
-   marcadores que o OpenCode/Claude exportam nos processos filhos cobrem o
-   `npm start` disparado de dentro deles. O binário do OpenCode 2.3.2 põe
-   `AGENT="1"`, `OPENCODE="1"` e `AI_AGENT="opencode"` no env das ferramentas
-   (shell); `AGENT` sozinho não entra por ser genérico demais. */
+   Sinais: `DESK_TEST=1` é o dos harnesses do repo (`tests/electron-env.mjs`) e
+   `SUMMA_AGENT=1` é o contrato explícito para script de agente. Marcadores de
+   terminal (`OPENCODE`, `AI_AGENT`, `CLAUDECODE`) NÃO entram: o aluno que abre
+   a Mesa pelo terminal do OpenCode/Claude herda os mesmos valores. Quem não
+   setar `SUMMA_AGENT=1` fica sem proteção; a #584 fecha o resto do buraco. */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const {defaultUserDataDirectory}: typeof import('../user-data.cjs') = require('../user-data.cjs');
+const {defaultUserDataDirectory, LEGACY_DATA_FOLDER}: typeof import('../user-data.cjs') = require('../user-data.cjs');
 const {homePathLabel}: typeof import('../update-origin.cjs') = require('../update-origin.cjs');
 
 /** Marcas de que a Mesa foi aberta por um harness ou agente, não pela pessoa. */
-const AUTOMATION_SIGNALS = ['DESK_TEST', 'SUMMA_AGENT', 'CLAUDECODE', 'OPENCODE', 'AI_AGENT'];
+const AUTOMATION_SIGNALS = ['DESK_TEST', 'SUMMA_AGENT'];
 const OFF_VALUES = new Set(['0', 'false', 'no', 'off', '']);
 const INSENSITIVE_CASE: NodeJS.Platform[] = ['darwin', 'win32'];
 
@@ -37,6 +36,8 @@ export type CofreGuardInput = {
   coursePaths?: string[];
   platform?: NodeJS.Platform;
   home?: string;
+  env?: NodeJS.ProcessEnv;
+  appData?: string;
 };
 
 /** A casa de verdade do processo; `HOME`/`USERPROFILE` dos testes não contam. */
@@ -83,19 +84,16 @@ function inside(target: string, base: string, platform: NodeJS.Platform): boolea
   return !relative || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
-function refusalMessage({automation, kind, received, home, platform}: {
+type CofreBase = {path: string; place: string; expected: string};
+
+function refusalMessage({automation, kind, received, base, home}: {
   automation: string;
   kind: CofreTargetKind;
   received: string;
+  base: CofreBase;
   home: string;
-  platform: NodeJS.Platform;
 }): string {
-  const vault = kind === 'vault';
-  const expected = vault ? 'LEARNING_VAULT' : 'LEARNING_DESK_RUNTIME';
-  const real = vault ? realVaultDirectory(home) : defaultUserDataDirectory({platform, home, env: {}});
-  const place = vault ? 'no cofre real' : 'na pasta de dados do usuário';
-  const what = vault ? 'vault' : kind;
-  return `COFRE REAL EM AUTOMAÇÃO (${automation}): ${what} recebido ${homePathLabel(received, home)} cai ${place} (${homePathLabel(real, home)}). Esperado: ${expected} apontando para uma pasta temporária.`;
+  return `COFRE REAL EM AUTOMAÇÃO (${automation}): ${kind} recebido ${homePathLabel(received, home)} cai ${base.place} (${homePathLabel(base.path, home)}). Esperado: ${base.expected} apontando para uma pasta temporária.`;
 }
 
 /**
@@ -146,19 +144,28 @@ export function cofreRealRecusado({
   coursePaths = [],
   platform = process.platform,
   home = realHome(),
+  env = process.env,
+  appData = '',
 }: CofreGuardInput = {}): CofreRefusal | null {
   if (!automation) return null;
-  const realUserData = defaultUserDataDirectory({platform, home, env: {}});
+  /* A pasta real é a efetiva: o appData que o Electron resolveu ou o default
+     da plataforma com XDG_CONFIG_HOME/APPDATA do processo. HOME/XDG/APPDATA
+     redirecionados pelo harness valem — é onde os testes isolam. */
+  const realUserData = appData ? path.join(appData, LEGACY_DATA_FOLDER) : defaultUserDataDirectory({platform, home, env});
   const realVault = realVaultDirectory(home);
-  const targets: Array<{kind: CofreTargetKind; target: string; base: string}> = [
-    {kind: 'runtime', target: runtime, base: realUserData},
-    {kind: 'userData', target: userData, base: realUserData},
-    {kind: 'vault', target: vault, base: realVault},
-    ...coursePaths.map((target) => ({kind: 'vault' as const, target, base: realVault})),
+  const toUserData: CofreBase = {path: realUserData, place: 'na pasta de dados do usuário', expected: 'LEARNING_DESK_RUNTIME'};
+  const toVaultRuntime: CofreBase = {path: realVault, place: 'no cofre real', expected: 'LEARNING_DESK_RUNTIME'};
+  const toVault: CofreBase = {path: realVault, place: 'no cofre real', expected: 'LEARNING_VAULT'};
+  const targets: Array<{kind: CofreTargetKind; target: string; base: CofreBase}> = [
+    {kind: 'runtime', target: runtime, base: toUserData},
+    {kind: 'runtime', target: runtime, base: toVaultRuntime},
+    {kind: 'userData', target: userData, base: toUserData},
+    {kind: 'vault', target: vault, base: toVault},
+    ...coursePaths.map((target) => ({kind: 'vault' as const, target, base: toVault})),
   ];
   for (const {kind, target, base} of targets) {
-    if (!target || !inside(target, base, platform)) continue;
-    return {kind, received: target, message: refusalMessage({automation, kind, received: target, home, platform})};
+    if (!target || !inside(target, base.path, platform)) continue;
+    return {kind, received: target, message: refusalMessage({automation, kind, received: target, base, home})};
   }
   return null;
 }

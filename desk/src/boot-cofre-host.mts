@@ -12,6 +12,16 @@ export type BootGuardOutput = {
   home?: string;
 };
 
+/** O appData efetivo do Electron; falha antes do ready no Windows vira vazio. */
+function safeAppData(read: (() => string) | undefined): string {
+  if (!read) return '';
+  try {
+    return read() || '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * A recusa já decidida: escreve a mensagem e encerra o boot.
  * @param message texto da trava
@@ -35,10 +45,11 @@ export function refuseCofreReal({
   vault = '',
   coursePaths = [],
   home,
+  appData = '',
   log = console.error,
   exit = process.exit,
-}: {automation: string; runtime?: string; userData?: string; vault?: string; coursePaths?: string[]} & BootGuardOutput): void {
-  const recusa = cofreRealRecusado({automation, runtime, userData, vault, coursePaths, ...(home ? {home} : {})});
+}: {automation: string; runtime?: string; userData?: string; vault?: string; coursePaths?: string[]; appData?: string} & BootGuardOutput): void {
+  const recusa = cofreRealRecusado({automation, runtime, userData, vault, coursePaths, appData, ...(home ? {home} : {})});
   if (!recusa) return;
   refuseBoot(recusa.message, {log, exit});
 }
@@ -56,15 +67,17 @@ export function bootUserData({
   defaultUserData,
   env = process.env,
   home,
+  appData,
   log,
   exit,
-}: {envRuntime?: string; defaultUserData: () => string} & BootGuardOutput): string {
+}: {envRuntime?: string; defaultUserData: () => string; appData?: () => string} & BootGuardOutput): string {
   const automation = automationSignal(env);
   const userData = envRuntime || defaultUserData();
   refuseCofreReal({
     automation,
     userData,
     runtime: envRuntime || path.join(userData, 'runtime'),
+    appData: safeAppData(appData),
     ...(home ? {home} : {}),
     ...(log ? {log} : {}),
     ...(exit ? {exit} : {}),
@@ -85,9 +98,10 @@ export function bootRuntime({
   configDir,
   env = process.env,
   home,
+  appData,
   log,
   exit,
-}: {envRuntime?: string; config: {runtimePath?: string; vaultPath?: string; courses?: Array<{path?: string}>}; configDir: string} & BootGuardOutput): string {
+}: {envRuntime?: string; config: {runtimePath?: string; vaultPath?: string; courses?: Array<{path?: string}>}; configDir: string; appData?: () => string} & BootGuardOutput): string {
   const automation = automationSignal(env);
   const runtime = envRuntime || config.runtimePath || path.join(configDir, 'runtime');
   refuseCofreReal({
@@ -95,6 +109,7 @@ export function bootRuntime({
     runtime,
     vault: config.vaultPath ?? '',
     coursePaths: (config.courses ?? []).map((course) => String(course.path ?? '')),
+    appData: safeAppData(appData),
     ...(home ? {home} : {}),
     ...(log ? {log} : {}),
     ...(exit ? {exit} : {}),

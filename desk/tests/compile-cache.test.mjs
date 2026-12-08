@@ -45,7 +45,7 @@ test('falha ao criar a pasta ou status FAILED não derrubam o app', () => {
 });
 
 test('qualquer sinal de automação desliga o cache antes de criar a pasta (#571)', () => {
-  for (const env of [{DESK_TEST: '1'}, {SUMMA_AGENT: '1'}, {OPENCODE: '1'}, {AI_AGENT: 'opencode'}, {CLAUDECODE: '1'}]) {
+  for (const env of [{DESK_TEST: '1'}, {SUMMA_AGENT: '1'}]) {
     const dir = path.join(tempDir('auto'), 'compile-cache');
     const calls = [];
     assert.deepEqual(enableDeskCompileCache({dir, env, moduleApi: api(calls)}), {enabled: false, dir, reason: 'disabled'});
@@ -55,6 +55,14 @@ test('qualquer sinal de automação desliga o cache antes de criar a pasta (#571
   const dir = tempDir('test');
   assert.equal(enableDeskCompileCache({dir, env: {DESK_TEST: '1', LEARNING_DESK_COMPILE_CACHE: '1'}, moduleApi: api([])}).enabled, false);
   assert.deepEqual(enableDeskCompileCache({dir, env: {LEARNING_DESK_COMPILE_CACHE: '0'}, moduleApi: api([])}), {enabled: false, dir, reason: 'disabled'});
+});
+
+test('terminal do aluno não desliga o cache (#571)', () => {
+  const dir = path.join(tempDir('terminal'), 'compile-cache');
+  const calls = [];
+  const result = enableDeskCompileCache({dir, env: {OPENCODE: '1', AI_AGENT: 'opencode', CLAUDECODE: '1'}, moduleApi: api(calls)});
+  assert.deepEqual(result, {enabled: true, dir, status: 1});
+  assert.deepEqual(calls, [dir]);
 });
 
 test('sonda: SUMMA_AGENT não toca a pasta real antes da trava (#571)', () => {
