@@ -5,10 +5,11 @@
 
 /**
  * Git falso: `base` e `head` são os caminhos que existem em cada lado; `diff`
- * é a saída literal de `git diff --name-status -M`.
- * @param {{diff?: string, base?: string[], head?: string[]}} [input]
+ * é a saída literal de `git diff --name-status -M` e `added` o texto das linhas
+ * adicionadas por caminho (sem o `+`), como `realGit.addedLines` devolve.
+ * @param {{diff?: string, base?: string[], head?: string[], added?: Record<string, string>}} [input]
  */
-export function fakeRegressionGit({diff = '', base = [], head = []} = {}) {
+export function fakeRegressionGit({diff = '', base = [], head = [], added = {}} = {}) {
   const baseSet = new Set(base);
   const headSet = new Set(head);
   const calls = [];
@@ -18,6 +19,7 @@ export function fakeRegressionGit({diff = '', base = [], head = []} = {}) {
       changedFiles: () => diff,
       existsAtBase: (rel) => baseSet.has(rel),
       existsAtHead: (rel) => headSet.has(rel),
+      addedLines: (rel, previous) => added[rel] ?? added[previous] ?? '',
       restoreFromBase: (rel) => {
         calls.push(`restaurou ${rel}`);
       },

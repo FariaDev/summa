@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,sendEnabled,screenshotDirectory,setTheme,freezeMotion,moreClick,tutorMore,resizeWindow} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline,sendEnabled,screenshotDirectory,setTheme,freezeMotion,moreClick,tutorMore,resizeWindow,showForm} from './helpers.mjs';
 import {measure,assertLayout,assertFill,near,settle} from './layout-measure.mjs';
 
 /* Regras de layout (ticket #7 da spec de redesenho): mede na janela real o que
@@ -57,6 +57,9 @@ async function assertEveryThemeAndSize(ctx,page,scene,readers){
   await setTheme(page,theme);
   for(const size of [WIDE,MINIMUM]){
    await setSize(ctx.app,page,size);
+   /* #578: na mínima, dois leitores só com a insistência da faixa. */
+   await showForm(page);
+   await settle(page);
    assertLayout(await measure(page),`${scene} ${tag} ${size.join('x')}`,{readers,oneLine:size===WIDE});
    await shot(page,`${scene.replace(/\s+/g,'-')}-${tag}-${size.join('x')}.png`);
   }

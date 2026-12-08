@@ -476,6 +476,8 @@ await withArtifacts('pdf-rotation',async ctx=>{
   const errors2=[];page2.on('pageerror',e=>errors2.push(e.message));
   const H2=helpers(page2);
   await page2.waitForSelector('.pdf-panel .pdf-document .pdf-page',{timeout:30000});
+  /* #578: relançado na janela salva (900px) o painel 1 recolhe e nem renderiza. */
+  await resizeWindow(app2,page2,1440,900);
   await H2.waitRotation(0,1,270);await H2.waitRotation(1,1,90);
   check('mesmo PDF: reabrir mantém as duas orientações independentes',(await H2.title(0)).includes('atual: 180°')&&(await H2.title(1)).includes('atual: 0°'),`${await H2.title(0)} | ${await H2.title(1)}`);
   check('execução D (reabrir) sem erro de renderer',errors2.length===0,errors2.slice(0,2).join(' | '));

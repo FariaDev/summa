@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {_electron as electron} from '@playwright/test';
-import {DESK,FAKE_OPENCODE,tinyPdf,withArtifacts,fakeEngineLauncher} from './helpers.mjs';
+import {DESK,FAKE_OPENCODE,tinyPdf,withArtifacts,fakeEngineLauncher,resizeWindow} from './helpers.mjs';
 import {ptText} from './pt-text.mjs';
 import {testEnv} from './electron-env.mjs';
 import {trackTempDir} from './temp-dir.mjs';
@@ -30,6 +30,8 @@ await withArtifacts('qol-ipc',async ctx=>{
  async function launch(){
   const app=ctx.app=await electron.launch({args:[entry],cwd:DESK,env});
   const page=await app.firstWindow();
+  /* #578: na janela padrão o segundo leitor recolhe e não renderiza. */
+  await resizeWindow(app,page,1440,900,{content:true});
   await page.waitForFunction(()=>document.querySelectorAll('.pdf-page[data-rendered] canvas').length>=2,undefined,{timeout:30000});
   await page.evaluate(()=>{const input=document.createElement('input');input.type='file';input.id='native-drop-file';input.hidden=true;document.body.append(input);});
   return {app,page};

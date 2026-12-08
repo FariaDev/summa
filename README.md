@@ -101,7 +101,7 @@ Para responder, o tutor lê as páginas de que precisa e manda esse trecho ao mo
 Requisitos:
 
 - Node **22.18.0+**, só para instalar a partir do código. O app e o servidor MCP do tutor rodam no Node embutido do Electron, então estudar não depende do Node do sistema.
-- **OpenCode 2.3.2**: a Summa usa a cópia instalada ou baixa a própria, com o pacote fixado.
+- **OpenCode 2.4.6**: a Summa usa a cópia instalada ou baixa a própria, com o pacote fixado.
 - macOS, Windows ou Linux. O dia a dia foi testado à mão no macOS.
 
 ```sh

@@ -24,6 +24,8 @@ await withArtifacts('smoke',async ctx=>{
  assert.equal(await (await pageWindow(app,page)).evaluate(win=>win.isVisible()),false,'janela oculta em testes');
  if(process.platform==='darwin')assert.equal(await app.evaluate(({app})=>app.dock.isVisible()),false,'Dock oculta em testes');
  await page.waitForSelector('.pdf-panel canvas',{timeout:30000});
+ /* #578: na janela padrão o segundo leitor recolhe e não carrega. */
+ await resizeWindow(app,page,1440,900,{content:true});
  await page.waitForFunction(()=>document.querySelectorAll('.page-total').length===2&&[...document.querySelectorAll('.page-total')].every(e=>!e.textContent.includes('—')),{timeout:30000});
  await page.waitForFunction(()=>[...document.querySelectorAll('.pdf-panel')].every(panel=>panel.querySelector('canvas')),{timeout:30000});
  const selects=await page.locator('.pdf-select').evaluateAll(es=>es.map(e=>e.value));assert.ok(selects[0].includes('Limites'));assert.ok(selects[1].includes('Formul'));

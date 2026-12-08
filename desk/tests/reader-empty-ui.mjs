@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,tinyPdf,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,toastWait,resizeWindow} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,tinyPdf,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,toastWait,resizeWindow,showForm} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -172,6 +172,8 @@ await withArtifacts('leitor-vazio-dois',async ctx=>{
   await setTheme(page,theme);
   for(const size of [WIDE,MINIMUM]){
    await setSize(ctx.app,page,size);
+   /* #578: a 900px os dois leitores só com a insistência da faixa. */
+   await showForm(page);
    assertSheets(await sheets(page),`dois leitores ${tag} ${size.join('x')}`,{readers:2});
    await shot(page,`dois-leitores-${tag}-${size.join('x')}.png`);
   }
@@ -195,6 +197,7 @@ await withArtifacts('leitor-vazio-dois',async ctx=>{
   await setTheme(page,theme);
   for(const size of [WIDE,MINIMUM]){
    await setSize(ctx.app,page,size);
+   await showForm(page); /* #578: insistência da faixa na mínima */
    for(const [i,label] of labels.entries()){
     for(const spot of ['.reader-sheet .sheet-drop','.reader-sheet .sheet-drop strong','.pdf-title']){
      await reader(page,i).locator(spot).first().dispatchEvent('dragover',{dataTransfer:transfer});

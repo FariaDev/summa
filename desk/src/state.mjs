@@ -11,7 +11,7 @@ import {PdfPanel,makePdfDivider,setPdfSplitPct,pdfSplitValue} from './pdf/pdf.mj
 import {pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf-rotations.mjs';
 import {deactivateGeogebra} from './ggb.mjs';
 import {initCalculator} from './calc.mjs';
-import {beginCourse as beginSupport,attachPanels as attachSupport} from './support.mjs';
+import {beginCourse as beginSupport,attachPanels as attachSupport,formOpen} from './support.mjs';
 import toastCore from './generated/toastview.core.js';
 import statusCore from './generated/statusview.core.js';
 import tutorHeaderCore from './generated/tutorheader.core.js';
@@ -308,7 +308,7 @@ export function visiblePageRef(){
  const panel=panels.find(p=>p.path&&!p.minimized&&p.el.checkVisibility({visibilityProperty:true}));
  return panel?.path?{path:panel.path,page:panel.page}:null;
 }
-export function layoutSnapshot(){return {draft:composerText(),study:studySnapshot(),pdfs:pdfSnapshot(),pdfRotations:pdfRotationsSnapshot(),materialFolders:materialFoldersSnapshot(),pdfSplit:pdfSplitValue(),referenceVisible:S.refVisible,chatWidth:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat')),calcHeight:calcHeightPx(),theme:S.currentTheme,accent:S.currentAccent,readingSize:S.readingSize,readingWidth:S.readingWidth,codeSize:S.codeSize,pdfDark:S.pdfDark,a11y:S.a11y,composerPins:S.composerPins,composerAlong:S.composerAlong,composerHeight:Math.round(composerField()?.getBoundingClientRect().height??0),viewLayout:captureViewLayout(),modelRecents:modelRecentsSnapshot(),modelFavorites:modelFavoritesSnapshot(),modelDefault:modelDefaultSnapshot(),modelLast:modelLastSnapshot(),releaseNotesSeen:releaseNotesSeen(),studyPlan:studyPlanSnapshot()};}
+export function layoutSnapshot(){return {draft:composerText(),study:studySnapshot(),pdfs:pdfSnapshot(),pdfRotations:pdfRotationsSnapshot(),materialFolders:materialFoldersSnapshot(),pdfSplit:pdfSplitValue(),referenceVisible:formOpen(),chatWidth:parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat')),calcHeight:calcHeightPx(),theme:S.currentTheme,accent:S.currentAccent,readingSize:S.readingSize,readingWidth:S.readingWidth,codeSize:S.codeSize,pdfDark:S.pdfDark,a11y:S.a11y,composerPins:S.composerPins,composerAlong:S.composerAlong,composerHeight:Math.round(composerField()?.getBoundingClientRect().height??0),viewLayout:captureViewLayout(),modelRecents:modelRecentsSnapshot(),modelFavorites:modelFavoritesSnapshot(),modelDefault:modelDefaultSnapshot(),modelLast:modelLastSnapshot(),releaseNotesSeen:releaseNotesSeen(),studyPlan:studyPlanSnapshot()};}
 /* A seta de Enviar só acende quando há o que enviar: texto (sem só espaços),
    imagem, PDF ou página do Ambitus na bandeja. A fila não conta: o botão envia o composer, e a
    fila tem o "Enviar agora" da própria faixa. O estado de Parar não muda. */
@@ -321,7 +321,9 @@ export function paintComposerSend(){
 }
 const layoutSaver=createLayoutSaver({state:S,desk:window.desk,snapshot:layoutSnapshot,onError:e=>toast(e.message)});
 export function save(immediate=false){paintComposerSend();layoutSaver.save(immediate);}
-export function refs(){return S.includeRefs?S.panels.filter((p,i)=>p.path&&(i===0||S.refVisible)).map(p=>({path:p.path,page:p.page})):[];}
+/* O 2º leitor recolhido só pela largura (#578) continua aberto para o tutor:
+   o que tira da contexto é o recolher de propósito, não o transitório. */
+export function refs(){return S.includeRefs?S.panels.filter((p,i)=>p.path&&(i===0||formOpen())).map(p=>({path:p.path,page:p.page})):[];}
 /* A linha de baixo do cabeçalho (r2): o PDF e a página que vão com a mensagem,
    mais a questão ativa. O desenho e o painel Contexto moram em
    `context-dock.mjs`; aqui só se pede a repintura nos fatos que mudam. */

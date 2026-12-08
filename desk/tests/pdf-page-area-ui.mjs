@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,resizeWindow,freezeMotion,tinyPdfPages} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,statusOnline,resizeWindow,freezeMotion,tinyPdfPages,showForm} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
 import {pdfRenderIdle} from './waits.mjs';
 
@@ -35,6 +35,8 @@ await withArtifacts('pdf-page-area',async ctx=>{
  await page.waitForSelector('.pdf-page canvas',{timeout:25000});
  for(const [width,height,key] of SIZES){
   await resizeWindow(ctx.app,page,width,height);
+  /* #578: a 900px os dois leitores são o estado insistido pela faixa. */
+  await showForm(page);
   await settle(page);
   await pdfRenderIdle(page);
   const list=await ratios(page);

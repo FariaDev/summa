@@ -19,7 +19,7 @@
      158 px não cabe rótulo de 130 + botão de 24 + recuos, em nenhuma regra de
      uma linha só. */
 import assert from 'node:assert/strict';
-import {withArtifacts,newRuntime,seedCourse,writeConfigJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeConfigJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme,showForm} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
 
 const CHATS = [310, 400, 500, 575, 650];
@@ -99,6 +99,9 @@ await withArtifacts('leitor-vazio-rotulo', async (ctx) => {
       for (const chat of CHATS) {
         await page.evaluate((px) => document.documentElement.style.setProperty('--chat', `${px}px`), chat);
         await settle(page);
+        /* #578: onde a grade cai abaixo de dois leitores mínimos, o segundo
+           recolhe sozinho; a varredura mede a barra dele insistida pela faixa. */
+        await showForm(page);
         const list = await bars(page);
         const tag = `${theme} ${size[0]}x${size[1]} chat=${chat}`;
         assert.equal(list.length, 2, `${tag}: 2 leitores à vista`);

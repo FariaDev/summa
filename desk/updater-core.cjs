@@ -11,6 +11,10 @@ const {logEntryLine}=require('./src/log-entry.mjs');
    (`WORKER_FILES`). */
 
 const RELEASES_URL='https://api.github.com/repos/FariaDev/summa/releases/latest';
+/* #598: a versão mais nova é descoberta pelo redirecionamento da página
+   `releases/latest` (sem o limite de 60 pedidos/hora da API); a API fica só
+   como fonte secundária das notas e dos tamanhos dos assets. */
+const LATEST_RELEASE_URL='https://github.com/FariaDev/summa/releases/latest';
 const TAGS_URL='https://api.github.com/repos/FariaDev/summa/tags';
 const CLAUDE_REGISTRY_URL='https://registry.npmjs.org/@anthropic-ai/claude-code/latest';
 const XOURNAL_RELEASES_URL='https://api.github.com/repos/xournalpp/xournalpp/releases/latest';
@@ -91,4 +95,4 @@ function markToasted(file,version){
  return done.then(()=>primeira);
 }
 
-module.exports={RELEASES_URL,TAGS_URL,CLAUDE_REGISTRY_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,CODE_DIRS,CODE_ROOT_DIRS,CODE_ROOT_FILES,SKIP_TREE,appendLog,semverParse,semverCompare,isNewer,readCache,cacheWrite,writeCache,fresh,markToasted};
+module.exports={RELEASES_URL,LATEST_RELEASE_URL,TAGS_URL,CLAUDE_REGISTRY_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,CODE_DIRS,CODE_ROOT_DIRS,CODE_ROOT_FILES,SKIP_TREE,appendLog,semverParse,semverCompare,isNewer,readCache,cacheWrite,writeCache,fresh,markToasted};

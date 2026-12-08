@@ -205,6 +205,12 @@ def Laws.dlg_upd_ultima():
 def Laws.dlg_upd_falha():
   {==}
 
+def Laws.dlg_upd_limite_texto():
+  {==}
+
+def Laws.dlg_upd_limite():
+  {==}
+
 def Laws.dlg_upd_sem_rede():
   {==}
 
