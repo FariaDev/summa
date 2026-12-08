@@ -3,7 +3,7 @@
    pôr os recentes no topo, filtrar pela busca e andar pelo índice ativo. Os
    modelos grátis do Zen continuam no catálogo, mas sem grupo nem selo próprio:
    a Mesa não faz propaganda deles (#93). Nada aqui toca o DOM nem o idioma: o
-   desenho da lista é de `model-picker-ui.mjs`, e o texto das linhas chega por
+   desenho da lista é de `model-picker-rows.mjs`, e o texto das linhas chega por
    `label`. É interface, então fica em JS com teste, não em Bend (ADR 0001). */
 
 /** @typedef {{name?: string, id: string, provider: string, free?: {is?: boolean, tail?: string[]}, contextWindow?: number, input?: string[], reasoning?: boolean, cost?: {input?: number, output?: number}, variants?: string[]}} CatalogModel */
@@ -115,6 +115,28 @@ export function shortModelName(name) {
  */
 export function modelKey(provider, id) {
   return JSON.stringify([provider, id]);
+}
+
+/**
+ * O par `[provedor, id]` de um descritor `provedor/id`; sem barra, `null`.
+ * `modelPair('opencode/gpt-5.5')` → `['opencode', 'gpt-5.5']`
+ * @param {unknown} model
+ * @returns {[string, string] | null}
+ */
+export function modelPair(model) {
+  const raw = String(model || ''), at = raw.indexOf('/');
+  return at > 0 ? [raw.slice(0, at), raw.slice(at + 1)] : null;
+}
+
+/**
+ * A chave de um descritor `provedor/id`, no formato do `<option>` do seletor.
+ * `modelKeyOf('opencode/gpt-5.5')` → `'["opencode","gpt-5.5"]'`
+ * @param {unknown} model
+ * @returns {string}
+ */
+export function modelKeyOf(model) {
+  const pair = modelPair(model);
+  return pair ? modelKey(pair[0], pair[1]) : '';
 }
 
 /**

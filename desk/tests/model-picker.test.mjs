@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {message} from '../src/i18n.mjs';
 import {
-  RECENT_LIMIT, providerName, providerAccessibleName, modelKey, foldSearch, matchesQuery, groupModels, flattenGroups,
+  RECENT_LIMIT, providerName, providerAccessibleName, modelKey, modelPair, modelKeyOf, foldSearch, matchesQuery, groupModels, flattenGroups,
   stepActive, initialActive, normalizeRecents, pushRecent, railEntries,
   FAVORITE_LIMIT, normalizeFavorites, toggleFavorite, alignedScrollTop, isFavoriteShortcut, activeAfterFlip,
 } from '../src/model-picker.mjs';
@@ -38,6 +38,21 @@ test('providerName: o mapa dá o nome e um id desconhecido aparece cru', () => {
 test('modelKey é o par [provedor, id] em JSON, o mesmo valor que o host entende', () => {
   assert.equal(modelKey('anthropic', 'sonnet-5'), '["anthropic","sonnet-5"]');
   assert.deepEqual(JSON.parse(modelKey('anthropic', '')), ['anthropic', '']);
+});
+
+test('modelPair lê provedor/id do descritor; sem barra ou vazio, null (#548)', () => {
+  assert.deepEqual(modelPair('opencode/gpt-5.5'), ['opencode', 'gpt-5.5']);
+  assert.deepEqual(modelPair('opencode/deepseek-v4.1-flash-free'), ['opencode', 'deepseek-v4.1-flash-free']);
+  assert.equal(modelPair('gpt-5.5'), null, 'sem provedor não há par');
+  assert.equal(modelPair(''), null);
+  assert.equal(modelPair(null), null);
+  assert.equal(modelPair(undefined), null);
+});
+
+test('modelKeyOf leva o descritor à chave do seletor; descritor inválido vira vazio (#548)', () => {
+  assert.equal(modelKeyOf('opencode/gpt-5.5'), JSON.stringify(['opencode', 'gpt-5.5']));
+  assert.equal(modelKeyOf('gpt-5.5'), '');
+  assert.equal(modelKeyOf(''), '');
 });
 
 test('groupModels: um grupo por provedor, A–Z; o grátis fica no provedor, sem grupo próprio (#93)', () => {

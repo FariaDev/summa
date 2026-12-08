@@ -1,5 +1,5 @@
 // @ts-check
-import {groupModels, modelKey} from './model-picker.mjs';
+import {groupModels, modelKey, modelKeyOf} from './model-picker.mjs';
 
 /* O `<select>` de modelo que o chat lateral e o tutor do livro compartilham
    (#144, #521): os mesmos grupos por provedor do seletor do tutor, sem as
@@ -40,8 +40,7 @@ export function modelOptionGroups(doc, catalog, {engine = 'opencode', label, fre
  * @returns {string}
  */
 export function chosenModelKey(model) {
-  const raw = String(model || ''), at = raw.indexOf('/');
-  return at > 0 ? modelKey(raw.slice(0, at), raw.slice(at + 1)) : '';
+  return modelKeyOf(model);
 }
 
 /**
