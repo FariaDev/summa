@@ -66,7 +66,7 @@ const ROLES = {
 const {isPlainObject} = require('../plain-object.mts');
 const {markOf} = require('../pdf/marked-pages.mjs');
 const {isImageOnlyPrompt} = require('../image-only-send.mjs');
-const {sanitizeTurnMarks} = require('./turn-marks.mts');
+const {matchTurnMark, sanitizeTurnMarks} = require('./turn-marks.mts');
 const str = (value) => typeof value === 'string' ? value : (typeof value === 'number' && Number.isFinite(value) ? String(value) : '');
 const clip = (value, max) => value.length > max ? value.slice(0, max) : value;
 
@@ -388,12 +388,11 @@ function withTurnMarks(messages, turnMarks, translate) {
   const out = [];
   for (const message of Array.isArray(messages) ? messages : []) {
     out.push(message);
-    const key = message?.role === 'user' && typeof message.uuid === 'string' ? message.uuid : '';
-    const mark = key ? byKey.get(key) : null;
-    if (!mark) continue;
-    const text = String(translate(mark.text) || '').trim();
-    if (text) out.push({role: 'assistant', content: [{type: 'text', text: `> ${text}`}], timestamp: mark.at});
-    byKey.delete(key);
+    const found = matchTurnMark(message, byKey);
+    if (!found) continue;
+    const text = String(translate(found.mark.text) || '').trim();
+    if (text) out.push({role: 'assistant', content: [{type: 'text', text: `> ${text}`}], timestamp: found.mark.at});
+    for (const key of found.keys) byKey.delete(key);
   }
   return out;
 }

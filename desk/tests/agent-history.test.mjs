@@ -53,10 +53,10 @@ test('exporta a marca de turno recusado como linha curta traduzida (#551)', () =
     courseName: 'Cálculo',
     engine: 'opencode',
     messages: [
-      {role: 'user', uuid: 'u1', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1},
-      {role: 'user', uuid: 'u2', content: [{type: 'text', text: 'Outra pergunta.'}], timestamp: 3},
+      {role: 'user', uuid: 'delivery-u1', serverId: 'msg_u1', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1},
+      {role: 'user', uuid: 'delivery-u2', serverId: 'msg_u2', content: [{type: 'text', text: 'Outra pergunta.'}], timestamp: 3},
     ],
-    turnMarks: [{turnKey: 'u1', text: marker, state: 'fallback', at: 2}],
+    turnMarks: [{turnKey: 'msg_u1', text: marker, state: 'fallback', at: 2}],
     translate: (raw) => raw === marker ? 'Modelo indisponível; troquei para o padrão.' : raw,
   });
   assert.match(md, /## Você\n\nExplique o limite\.\n\n## OpenCode\n\n> Modelo indisponível; troquei para o padrão\./, 'a marca sai depois da pergunta dona');

@@ -53,8 +53,35 @@ export function upsertTurnMark(current, mark) {
 }
 
 /**
- * Injeta cada marca depois da pergunta dona (`uuid`) para o diário reconstruir
- * o turno certo. Marca sem pergunta correspondente não é adivinhada.
+ * As chaves de uma pergunta: `uuid` local e `serverId` (`msg_…`), quando há.
+ * @param message
+ * @returns
+ * @example turnMarkKeysOf({role:'user', uuid:'u1', serverId:'msg_1'}) // ['u1','msg_1']
+ */
+export function turnMarkKeysOf(message) {
+  return message?.role === 'user' ? [message.uuid, message.serverId].filter((key) => typeof key === 'string' && key) : [];
+}
+
+/**
+ * O casamento de uma marca com uma pergunta: `uuid` local OU `serverId`
+ * (`msg_…`). Fonte única do diário e da exportação.
+ * @param message
+ * @param byKey
+ * @returns `{mark, keys}` ou null
+ * @example matchTurnMark({role:'user', serverId:'msg_1'}, byKey)
+ */
+export function matchTurnMark(message, byKey) {
+  const keys = turnMarkKeysOf(message);
+  for (const key of keys) {
+    const mark = byKey.get(key);
+    if (mark) return {mark, keys};
+  }
+  return null;
+}
+
+/**
+ * Injeta cada marca depois da pergunta dona (`uuid`/`serverId`) para o diário
+ * reconstruir o turno certo. Marca sem pergunta correspondente não é adivinhada.
  * @param messages
  * @param marks
  * @returns
@@ -65,11 +92,10 @@ export function injectTurnMarks(messages, marks) {
   const out = new Array();
   for (const message of Array.isArray(messages) ? messages : []) {
     out.push(message);
-    const keys = message?.role === 'user' ? [message.uuid, message.serverId].filter((key) => typeof key === 'string' && key) : [];
-    const mark = keys.map((key) => byKey.get(key)).find(Boolean);
-    if (!mark) continue;
-    out.push({role: 'assistant', content: [], timestamp: mark.at, turnMark: {...mark}});
-    for (const key of keys) byKey.delete(key);
+    const found = matchTurnMark(message, byKey);
+    if (!found) continue;
+    out.push({role: 'assistant', content: [], timestamp: found.mark.at, turnMark: {...found.mark}});
+    for (const key of found.keys) byKey.delete(key);
   }
   return out;
 }
