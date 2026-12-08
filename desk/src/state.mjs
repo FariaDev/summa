@@ -525,6 +525,11 @@ export function relabelTutorColumn(){
  if(S.lastUsage!==undefined)updateMeter(S.lastUsage);
  renderAutoCompact({autoCompactionEnabled:S.autoCompact});
 }
+/* Relê o catálogo sem travar o seletor: abrir o popover pede uma atualização
+   silenciosa, e o `settings` normal (troca) continua desabilitando os campos. */
+export async function refreshModelCatalog(){
+ try{updateSettings(await window.desk.settings({}));}catch{/* seletor segue com o último catálogo */}
+}
 export async function settings(change){
  if(S.uncertain&&(change?.model||change?.level)){toast(message('controls.uncertain'));return;}
  if(change?.model&&capabilities().modelSelection!==true){toast(message('controls.noModel'));return;}

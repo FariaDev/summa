@@ -1,5 +1,5 @@
 // @ts-check
-import {$,S,labelBtn,paintSessionTitle,settings} from '../state.mjs';
+import {$,S,labelBtn,paintSessionTitle,refreshModelCatalog} from '../state.mjs';
 import {visibleEngines} from '../visible-engines-ui.mjs';
 import {icon} from '../../icons.mjs';
 import {choiceIcon} from '../provider-icons.mjs';
@@ -325,13 +325,13 @@ function wire(){
   openPop('#model-pop');
   /* O catálogo pode ter chegado parcial no connect; relê ao abrir o seletor
      sem esperar nada no connect (#528). */
-  if(!S.busy&&!S.uncertain)void settings({}).catch(()=>{});
+  if(!S.busy&&!S.uncertain)void refreshModelCatalog();
   /* Aberto por teclado, o foco entra no primeiro campo; pelo mouse o foco
      fica onde está (um select focado à força ganharia anel de foco). */
   if(event.detail===0)focusModelField();
  });
  $('#model-indicator').addEventListener('keydown',event=>{
-  if(event.key==='ArrowDown'){event.preventDefault();if(!isOpen('#model-pop')){openPop('#model-pop');if(!S.busy&&!S.uncertain)void settings({}).catch(()=>{});}focusModelField();}
+  if(event.key==='ArrowDown'){event.preventDefault();if(!isOpen('#model-pop')){openPop('#model-pop');if(!S.busy&&!S.uncertain)void refreshModelCatalog();}focusModelField();}
  });
  /* Sair do popover com Tab fecha (o foco não fica órfão num popover aberto). */
  $('#model-pop').addEventListener('focusout',event=>{
