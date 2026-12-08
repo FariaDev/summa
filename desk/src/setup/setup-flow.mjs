@@ -33,6 +33,8 @@ export const TOUR = /** @type {const} */ ([
  * @property {string} folder pasta dos PDFs ('' sem pasta)
  * @property {number} pdfCount PDFs na pasta
  * @property {boolean} online o tutor está ligado
+ * @property {boolean} connecting a chamada ao tutor está em voo (#576)
+ * @property {boolean} linkError a última chamada ao tutor falhou (#576)
  * @property {boolean} alert algo está sendo arrastado para a tela
  * @property {Record<string, boolean>} tools abas escolhidas no passo "tools" (#326)
  */
@@ -48,7 +50,7 @@ const isBlank = (/** @type {string} */ value) => !String(value ?? '').trim();
  */
 export function initialSetup(kind) {
   const tools = Object.fromEntries(SETUP_TOOLS.map((key) => [key, true]));
-  return {step: kind === 'empty' ? STEPS.indexOf('name') : 0, frame: 0, tourHeld: false, name: '', folder: '', pdfCount: 0, online: false, alert: false, tools};
+  return {step: kind === 'empty' ? STEPS.indexOf('name') : 0, frame: 0, tourHeld: false, name: '', folder: '', pdfCount: 0, online: false, connecting: false, linkError: false, alert: false, tools};
 }
 
 /**
@@ -251,7 +253,7 @@ export function speechOf(state) {
   if (id === 'tour') return {key: ''};
   if (id === 'name') return nameSpeech(state);
   if (id === 'folder') return folderSpeech(state);
-  if (id === 'tutor') return {key: state.online ? 'setup.say.tutorOn' : ''};
+  if (id === 'tutor') return {key: ''};
   if (id === 'tools') return {key: ''};
   return {key: 'setup.say.ready'};
 }

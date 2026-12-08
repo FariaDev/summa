@@ -178,6 +178,13 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-tutor-off{display:flex;flex-direction:column;gap:8px}
 .setup-pi{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--success-text)}
 .setup-pi[data-pi="missing"]{color:var(--warn-text)}
+/* Chamando (#576): o mesmo ponto do estado, em âmbar e pulsando; sem resposta,
+   em vermelho. O texto diz o estado; o ponto só o acompanha. */
+.setup-pi[data-pi="connecting"]{color:var(--warn-text)}
+.setup-pi[data-pi="connecting"]::before{animation:pulse var(--t-loop) var(--ease-move) infinite}
+.setup-pi[data-pi="error"]{color:var(--danger-text)}
+@media (prefers-reduced-motion:reduce){.setup-pi[data-pi="connecting"]::before{animation:none}}
+:root[data-motion=reduce] .setup-pi[data-pi="connecting"]::before{animation:none}
 .setup-pi::before{content:"";width:6px;height:6px;border-radius:var(--r-round);background:currentColor}
 .setup-tutor-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
 .setup-tutor-actions button{height:32px;padding:0 12px}

@@ -537,7 +537,7 @@ async function adoptSavedConfig(data){
  const info=await window.desk.getConfig();
  const config={...info.config,courses:[...(info.config?.courses||[]),{id,name,path:folder}],desk:{...info.config?.desk,...tools}};
  if(dataFolder)config.vaultPath=dataFolder;
- const data=await window.desk.saveConfig(config);
+ const data=await window.desk.saveConfig(config,{keepStarting:true});/* #576: a matéria nova reaproveita a subida em voo */
  const ready=await adoptSavedConfig(data);
  await switchCourse(id,{connect:ready});
  renderTabsView();

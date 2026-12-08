@@ -68,7 +68,7 @@ const actions={
 function paint(){
  if(!active)return;
  paintSetup(state,facts,actions,install);paintSetupOptions();
- if(stepId(state)==='tutor'&&!state.online&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
+ if(stepId(state)==='tutor'&&!state.online&&!state.connecting&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
 }
 
 function stopTour(){
@@ -360,10 +360,13 @@ function wire(){
   install={...install,phase,percent:shown};
   paint();
  });
- /* O tutor ligou (ou caiu) pelo "Chamar o tutor": o passo do tutor acompanha. */
+ /* O tutor ligou (ou caiu) pelo "Chamar o tutor": o passo do tutor acompanha
+    o estado real do link — chamando, ligado ou sem resposta (#576). */
  window.addEventListener('desk-tutor-link',()=>{
-  const online=String(S.link?.state||'')==='online';
-  if(active&&online!==state.online){state={...state,online};paint();}
+  const link=String(S.link?.state||'');
+  const next={online:link==='online',connecting:link==='connecting',linkError:link==='error'};
+  if(!active||(next.online===state.online&&next.connecting===state.connecting&&next.linkError===state.linkError))return;
+  state={...state,...next};paint();
  });
  applyIcons(setup,icon);
 }
@@ -388,7 +391,7 @@ export async function enterFirstRun(data,nextHooks={}){
  try{installSupported=!!(await window.desk.openCodeInstallSupported?.());}catch{/* a tela oferece o link oficial */}
  install={state:'idle',phase:'',percent:-1,errorCode:'',error:'',version:''};
  facts={kind,claudeFound:!!data?.detectedClaude,opencodeFound:!!data?.detectedOpenCode,opencodeBinary:String(data?.detectedOpenCode||''),opencodeOldVersion:String(data?.detectedOpenCodeOldVersion||''),installSupported,platform:String(data?.platform||''),dataFolder,pdfNames:[],elsewhere:0,visibleEngines:Array.isArray(data?.visibleEngines)&&data.visibleEngines.length?data.visibleEngines:['claude','opencode']};
- state={...initialSetup(kind),online:String(S.link?.state||'')==='online'};
+ state={...initialSetup(kind),online:String(S.link?.state||'')==='online',connecting:String(S.link?.state||'')==='connecting',linkError:String(S.link?.state||'')==='error'};
  $('#first-run-name').value='';
  document.body.dataset.firstRun='true';
  bench(true);
