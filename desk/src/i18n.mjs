@@ -96,15 +96,27 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
     return key;
   }
 
+  /** Mensagem codificada → frase no idioma atual; `null` quando não é mensagem.
+   * @param {string} value */
+  function translatedMessage(value) {
+    const message = parseMessage(value);
+    return message ? t(message.key, message.args) : null;
+  }
+
   /** `{nome:key}` traduz o valor do argumento como outra chave do catálogo (nível de esforço,
    * tipo de aviso…); um valor que não é chave segue como veio.
+   * `{nome}` sem tipo também traduz o valor quando ele é uma mensagem codificada (#558):
+   * o erro do tutor entra em "Não foi possível preparar a sugestão: {reason}" e não pode
+   * chegar à tela com a marca U+E000 e a chave crua.
    * @param {string} name @param {string | number} value @param {string} kind "", "number" ou "key" */
   function formatValue(name, value, kind) {
     if (kind === 'key') return phraseFor(String(value)) ?? String(value);
-    if (kind !== 'number') return String(value);
-    const n = Number(value);
-    if (!Number.isFinite(n)) throw new Error(`i18n: argumento "${name}" deveria ser número, veio ${JSON.stringify(value)}`);
-    return new Intl.NumberFormat(current).format(n);
+    if (kind === 'number') {
+      const n = Number(value);
+      if (!Number.isFinite(n)) throw new Error(`i18n: argumento "${name}" deveria ser número, veio ${JSON.stringify(value)}`);
+      return new Intl.NumberFormat(current).format(n);
+    }
+    return translatedMessage(String(value)) ?? String(value);
   }
 
   /**
@@ -128,8 +140,7 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
   /** Mensagem dos núcleos → texto no idioma atual; texto comum passa como veio.
    * @param {string} value */
   function text(value) {
-    const message = parseMessage(value);
-    return message ? t(message.key, message.args) : value;
+    return translatedMessage(value) ?? value;
   }
 
   return {
