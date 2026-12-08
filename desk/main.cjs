@@ -5,7 +5,7 @@ const fs=require('node:fs');const path=require('node:path');const os=require('no
 const {rendererEntry,loadRenderer}=require('./renderer-entry.cjs');
 const {promisify}=require('node:util');const {execFile,spawn}=require('node:child_process');const {once}=require('node:events');
 const execFileAsync=promisify(execFile);const {enableDeskCompileCache}=require('./compile-cache.cjs');
-const {electronUserData}=require('./user-data.cjs');
+const {electronUserData}=require('./user-data.cjs');const {bootUserData,bootRuntime}=require('./src/boot-cofre-host.mts');
 /* Bytecode da partida na pasta de dados do usuário; sem API/permissão, abre sem cache (#desempenho). */
 enableDeskCompileCache({dir:path.join(process.env.LEARNING_DESK_RUNTIME||defaultUserData(),'compile-cache')});
 const {placeWindow}=require('./lib.cjs');
@@ -110,12 +110,12 @@ function defaultUserData(){
  try{return electronUserData(app);}catch{return path.join(os.homedir(),'.mesa-de-estudos');}
 }
 
-const configDir=envRuntime||defaultUserData();
+const configDir=bootUserData({envRuntime,defaultUserData});
 fs.mkdirSync(configDir,{recursive:true});
 const configFile=path.join(configDir,'config.json');
 let config=loadBootConfig({configFile,env:process.env,persist:persistConfig});
 
-const runtime=envRuntime||config.runtimePath||path.join(configDir,'runtime');
+const runtime=bootRuntime({envRuntime,config,configDir});
 fs.mkdirSync(runtime,{recursive:true});
 // A restauração interrompida deve voltar ao estado anterior antes da leitura
 // das sessões e dos leitores, inclusive quando o renderer ainda não existe.

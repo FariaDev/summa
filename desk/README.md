@@ -110,6 +110,8 @@ paralelo: `npm run hunts` (2 por vez; `npm run hunts fila`, `--jobs 4`,
 
 Os smokes de UI (e qualquer `launchDesk`) sobem o Electron em **modo de teste** (`DESK_TEST=1`, definido em `tests/electron-env.mjs`): janela `show: false`, sem ícone na Dock do macOS e sem instância única. A suíte roda com o app aberto e o Mac em uso, sem roubo de foco nem janela piscando; fora dos testes nada muda.
 
+Automação não abre o cofre real (#571): com `DESK_TEST=1`, `SUMMA_AGENT=1` ou um marcador de agente (`CLAUDECODE`, `OPENCODE`, `AI_AGENT`, `AGENT`), se o runtime ou o `userData` cair em `~/Library/Application Support/Mesa de Estudos` (ou equivalente), o `main.cjs` recusa o boot antes de ler o `config.json` e mostra o caminho recebido com `~`. Scripts de agente setam `SUMMA_AGENT=1` e um `LEARNING_DESK_RUNTIME` temporário.
+
 O código do renderer fica em `desk/src/` (`state`, `chat`, `pdf`, `ggb`, `main`); `renderer.mjs` é só o ponto de entrada que importa os módulos.
 
 Desde a #125, os módulos de área ficam em subpastas como `src/chat/`,
