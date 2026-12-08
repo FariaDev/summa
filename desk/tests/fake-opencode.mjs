@@ -977,7 +977,8 @@ async function runAsBinary(argv) {
     return;
   }
   if (argv[0] === 'models') {
-    for (const model of modelsFromEnv()) process.stdout.write(`${model.providerID}/${model.id}\n`);
+    const models = process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? [] : modelsFromEnv();
+    for (const model of models) process.stdout.write(`${model.providerID}/${model.id}\n`);
     return;
   }
   if (argv[0] !== 'serve') { process.stderr.write(`fake-opencode: subcomando ${JSON.stringify(argv[0])} não existe; esperado "serve"\n`); process.exit(2); }
@@ -1012,7 +1013,7 @@ async function runAsBinary(argv) {
     oauthMode: process.env.FAKE_OPENCODE_OAUTH_MODE || 'auto',
     keyOutcome: process.env.FAKE_OPENCODE_KEY || 'accept',
     loginModels: process.env.FAKE_OPENCODE_LOGIN_MODELS ? JSON.parse(process.env.FAKE_OPENCODE_LOGIN_MODELS) : [],
-    ...(process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY ? {models: modelsFromEnv()} : {}),
+    ...(process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? {models: []} : process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY ? {models: modelsFromEnv()} : {}),
     ...(roundReplies ? {reply: (text) => {
       const request = JSON.parse(text);
       return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);
