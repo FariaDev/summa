@@ -118,7 +118,8 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  /* ---- 3b. Turno recusado pelo provedor aparece no lateral (v1.0.2) ---- */
  await page.locator('#sidechat-prompt').fill('falha do provedor');
  await page.locator('#sidechat-prompt').press('Enter');
- await page.waitForFunction(()=>document.querySelector('#sidechat-messages')?.textContent.includes('Erro de teste do provedor.'),undefined,{timeout:20000});
+ await page.waitForFunction(()=>document.querySelector('#sidechat-messages')?.textContent.includes('O OpenCode não respondeu neste turno.'),undefined,{timeout:20000});
+ assert.equal((await page.locator('#sidechat-messages').innerText()).includes('Erro de teste do provedor.'),false,'o texto cru do provedor não aparece no lateral (#577)');
  await page.waitForFunction(()=>!document.querySelector('#sidechat-prompt')?.disabled,undefined,{timeout:10000});
 
  /* ---- 4. Rascunho e histórico persistem no reload ---- */
