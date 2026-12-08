@@ -5,10 +5,10 @@ import {t,text} from '../ui-text.mjs';
    e na prova do capítulo: `{tipo:'curto'|'formato'|'motor'|'arquivo',detalhe}`.
    O texto do motor é um só; cada tela decide a frase de seção/capítulo e a de
    "tente de novo". O formato inválido do modelo (#534) tem frase curta própria
-   e o detalhe técnico fica só no desk.log. Só motor/rede/tempo esgotado mudam
-   ao repetir; "pouco texto" e o formato recusado não (#581). */
+   e o detalhe técnico fica só no desk.log. Só "pouco texto" é permanente:
+   formato, tamanho, multiSelect e arquivo podem mudar ao repetir (#581). */
 
-const PERMANENTES=new Set(['curto','formato','grande','multiSelect','arquivo']);
+const PERMANENTES=new Set(['curto']);
 
 /**
  * Traduz a falha devolvida pelo host para o texto que aparece no painel.
@@ -44,9 +44,9 @@ export function textoDaFalha(falha,chaves){
 }
 
 /**
- * Diz se repetir a geração pode mudar o resultado. "Pouco texto", formato,
- * tamanho e estado do arquivo não mudam ao repetir; motor, rede e tempo
- * esgotado mudam. A tela só oferece "Tentar de novo" quando isto é verdade.
+ * Diz se repetir a geração pode mudar o resultado. "Pouco texto" não muda;
+ * motor, rede, tempo esgotado, formato, tamanho, multiSelect e arquivo
+ * podem mudar. A tela só oferece "Tentar de novo" quando isto é verdade.
  * @param {{tipo?: string}|null|undefined} falha
  * @returns {boolean}
  * @example podeTentarDeNovo({tipo: 'motor'}) // true

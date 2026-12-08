@@ -11,7 +11,10 @@ export function localDoLivro(secoes,pagina){
  for(const s of [...secoes].sort((a,b)=>a.pagina-b.pagina)){
   if(s.pagina>pagina)break;
   if(abreCapitulo(s)){capitulo++;secao='';}
-  else secao=s.titulo;
+  else{
+   if(s.nivel===1&&s.titulo)capitulo=0;
+   secao=s.titulo;
+  }
  }
  return {capitulo,secao};
 }

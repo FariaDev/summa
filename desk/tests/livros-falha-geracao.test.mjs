@@ -35,10 +35,9 @@ test('a falha de geração vira o mesmo texto nas duas telas',()=>{
  assert.equal(textoDaFalha({tipo:'motor'},prova),'Não deu para preparar a prova agora.');
 });
 
-test('só a falha transitória oferece "Tentar de novo" (#581)',()=>{
- for(const tipo of ['curto','formato','grande','multiSelect','arquivo'])
-  assert.equal(podeTentarDeNovo({tipo}),false,tipo+' não muda ao repetir');
- for(const tipo of ['motor',undefined])
+test('só "pouco texto" não oferece "Tentar de novo" (#581)',()=>{
+ assert.equal(podeTentarDeNovo({tipo:'curto'}),false,'curto não muda ao repetir');
+ for(const tipo of ['motor','formato','grande','multiSelect','arquivo',undefined])
   assert.equal(podeTentarDeNovo(tipo?{tipo}:null),true,String(tipo)+' pode mudar ao repetir');
 });
 

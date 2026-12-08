@@ -87,6 +87,24 @@ test('salva cursor, preferências e máximo sem recuar na mesma página nem ao v
  assert.equal(leitor.salvar(id,{pagina:1,zoom:1.5}).zoom,1.5);
 });
 
+test('o gabarito fica sem capítulo no resumo; índice antigo recalcula capítulos e respostas (#581)',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-gabarito-'));
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ const pasta=path.join(runtime,'livros'),id='e'.repeat(64),dir=path.join(pasta,id);
+ await fs.mkdir(dir,{recursive:true});
+ await fs.writeFile(path.join(dir,'livro.pdf'),gerarLivroPdf({paginas:6}));
+ const secoes=[{pagina:2,titulo:'Chapter 1',nivel:1},{pagina:5,titulo:'Answers to exercises',nivel:1},
+  {pagina:6,titulo:'Credits',nivel:1}];
+ await fs.writeFile(path.join(dir,'leitura.json'),JSON.stringify({pagina:5,leuAte:{pagina:5,passo:1}}));
+ await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify({versao:1,paginas:6,secoes,capitulos:3,
+  paginasRespostas:[5],blocos:[{pagina:2,passo:1},{pagina:5,passo:1},{pagina:6,passo:1}]}));
+ const resumo=leituraHost.resumoLeitura(dir,{paginas:6,secoes,blocos:[]});
+ assert.deepEqual({capitulo:resumo.capitulo,secao:resumo.secao},{capitulo:0,secao:'Answers to exercises'});
+ const {indice}=await leituraHost.criarLeituraHost(pasta).abrir(id);
+ assert.equal(indice.capitulos,1,'só o capítulo de verdade conta');
+ assert.deepEqual(indice.paginasRespostas,[5,6],'as páginas de resposta e fim de livro também são derivadas das seções');
+});
+
 test('a capa começa lida para o leitor e o tutor; outra página salva e um PDF de uma página não mudam',async t=>{
  const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-capa-'));
  t.after(()=>fs.rm(runtime,{recursive:true,force:true}));

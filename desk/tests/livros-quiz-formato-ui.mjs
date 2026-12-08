@@ -6,11 +6,14 @@ import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {launchDesk,newRuntime,seedCourse,setTheme,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
 /* Regressão da #534/#581: o modelo devolve uma alternativa sem texto. O cartão
-   não abre vazio; o aluno vê a frase curta de formato e "Próxima" como única
-   ação, porque repetir o formato não muda. O detalhe técnico fica no desk.log,
-   nunca no painel. */
+   não abre vazio; o aluno vê a frase curta de formato, o retry mantém o painel
+   aberto (sem o resolver por cima) e, quando a pergunta vem boa, o foco cai na
+   primeira alternativa. Formato é saída do modelo: repetir pode dar certo. O
+   detalhe técnico fica no desk.log, nunca no painel. */
 const invalida={question:'O que a seção descreve?',
  options:[{label:'A',text:''},{label:'B',text:'Uma equação'}],correctAnswer:'A'};
+const valida={question:'O que a seção descreve?',
+ options:[{label:'A',text:'Um algoritmo'},{label:'B',text:'Uma equação'}],correctAnswer:'A'};
 const evidence=process.env.LIVROS_QUIZ_FORMATO_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png'),animations:'disabled'});};
 
@@ -20,8 +23,10 @@ await withArtifacts('livros-quiz-formato',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarLivroPdf());
+ const opencodeLog=path.join(runtime,'opencode.jsonl');
  const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_VISIBLE_ENGINES:'opencode',FAKE_OPENCODE_REPLY:JSON.stringify(invalida)}});
+  LEARNING_DESK_VISIBLE_ENGINES:'opencode',FAKE_OPENCODE_REPLIES:JSON.stringify([invalida,valida].map(item=>JSON.stringify(item))),FAKE_OPENCODE_QUEUE_HOLD_MS:'1200',FAKE_OPENCODE_LOG:opencodeLog}});
+ const prompts=()=>fs.existsSync(opencodeLog)?fs.readFileSync(opencodeLog,'utf8').split('\n').filter(line=>line.includes('/prompt')).length:0;
  const page=await app.firstWindow();
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);
@@ -45,8 +50,8 @@ await withArtifacts('livros-quiz-formato',async ctx=>{
  await expect(card.getByRole('status')).not.toContainText('options[');
  await expect(card.locator('.livros-quiz-opcoes')).toHaveCount(0);
  await expect(page.locator('.livros-resolver:visible')).toHaveCount(0);
- await expect(card.getByRole('button',{name:'Tentar de novo'})).toHaveCount(0);
- await expect(card.getByRole('button',{name:'Próxima'})).toHaveClass(/primary/);
+ await expect(card.getByRole('button',{name:'Tentar de novo'})).toHaveClass(/primary/);
+ await expect(card.getByRole('button',{name:'Próxima'})).not.toHaveClass(/primary/);
  // espera fixa: termina a abertura do painel antes da captura
  await page.waitForTimeout(250);
  await shot(page,'00-formato-claro');
@@ -55,8 +60,27 @@ await withArtifacts('livros-quiz-formato',async ctx=>{
  await page.waitForTimeout(300);
  await shot(page,'01-formato-escuro');
  await setTheme(page,'light');
+ // espera fixa: volta ao tema claro antes do retry
+ await page.waitForTimeout(250);
+ const antes=prompts();
+ /* O clique é síncrono de propósito: a classe que esconde o resolver precisa
+    valer já no "Preparando", antes de o modelo responder. */
+ const abertoNoClique=await card.getByRole('button',{name:'Tentar de novo'}).evaluate(botao=>{
+  const leitor=botao.closest('.livros-leitor');
+  botao.click();
+  return leitor?.classList.contains('livros-quiz-aberto')===true;
+ });
+ expect(abertoNoClique).toBe(true);
+ await expect(card.getByRole('status')).toHaveText('Preparando a pergunta…');
+ await expect(page.locator('.livros-resolver:visible')).toHaveCount(0);
+ await expect.poll(prompts,{timeout:20000}).toBeGreaterThan(antes);
+ await expect(card.getByRole('button',{name:'Um algoritmo'})).toBeVisible();
+ await expect(page.locator('.livros-resolver:visible')).toHaveCount(0);
+ await expect(card.getByRole('button',{name:'Um algoritmo'})).toBeFocused();
+ await card.getByRole('button',{name:'Uma equação'}).click();
+ await expect(card.getByRole('status')).toContainText('Resposta: Um algoritmo');
  await card.getByRole('button',{name:'Próxima'}).click();
  await expect(card).toBeHidden();
  await expect(marker).toHaveText('p. 3 / 4');
- console.log('livros-quiz-formato: formato permanente não oferece retry e Próxima libera a leitura');
+ console.log('livros-quiz-formato: retry vira pergunta válida, foca a primeira alternativa e libera a leitura');
 });

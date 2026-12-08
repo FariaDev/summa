@@ -111,9 +111,6 @@ function $revisaSecao(_resultado_0) {
     return true;
   }
 }
-function $abreCapitulo(_nivel1_0, _temTitulo_0, _semProva_0) {
-  return $Bool_and(_nivel1_0, $$Bool_and(_temTitulo_0, $$Bool_not(_semProva_0)));
-}
 function $maiorDeDois_quando(_a_0, _b_0, _aMaior_0) {
   if (_aMaior_0) {
     return _a_0;
@@ -197,7 +194,6 @@ var livros_default = {
   revelarNaSecao: run_lib((a0, a1, a2) => run_loop($revelarNaSecao(a0, a1, a2)), 3),
   quizPendente: run_lib((a0, a1, a2) => run_loop($quizPendente(a0, a1, a2)), 3),
   revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1),
-  abreCapitulo: run_lib((a0, a1, a2) => run_loop($abreCapitulo(a0, a1, a2)), 3),
   "maiorDeDois.quando": run_lib((a0, a1, a2) => run_loop($maiorDeDois_quando(a0, a1, a2)), 3),
   maiorDeDois: run_lib((a0, a1) => run_loop($maiorDeDois(a0, a1)), 2),
   maiorGrupo: run_lib((a0, a1, a2) => run_loop($maiorGrupo(a0, a1, a2)), 3),

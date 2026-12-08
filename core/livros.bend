@@ -84,12 +84,6 @@ def revisaSecao(resultado: ResultadoSecao) -> Bool:
     case _:
       True{}
 
-# Seção sem matéria de prova (gabarito, créditos, índice) não abre capítulo:
-# a prova não pode ter o gabarito como matéria, senão a resposta certa aparece
-# antes de o aluno responder (#581).
-def abreCapitulo(nivel1: Bool, temTitulo: Bool, semProva: Bool) -> Bool:
-  Bool.and(nivel1, Bool.and(temTitulo, Bool.not(semProva)))
-
 # A regra do outline é conservadora: as páginas resolvidas não decrescem e o
 # maior grupo de casamentos em -1/0/+1 precisa ter 3 marcadores e cobrir 2/3
 # dos verificáveis. Um marcador sem casamento, ou casado num deslocamento

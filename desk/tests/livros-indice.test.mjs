@@ -83,7 +83,7 @@ test('sumário resolve destinos, hierarquia, apêndice e alternativa pelo corpo'
  const linhas=[['Chapter'],['Section'],[],[],['Answers to exercises','Chapter 2'],[],['Credits']];
  const secoes=await lerMarcadores(doc,linhas);
  assert.deepEqual(secoes.map(s=>[s.pagina,s.nivel,s.y]),[[1,1,undefined],[2,2,undefined],[5,1,undefined],[5,2,152],[7,1,82]]);
- assert.deepEqual([...paginasMarcadas(secoes,7,eRespostas)],[5,6]);
+ assert.deepEqual([...paginasMarcadas(secoes,7,eRespostas)],[5,6,7],'gabarito e créditos são fim de livro');
  assert.deepEqual(proporSecoes([{titulo:'A',pagina:1,corpo:18},{titulo:'B',pagina:2,corpo:13}]).map(s=>s.nivel),[1,2]);
 });
 
@@ -289,10 +289,13 @@ test('paper: as seções seguem a numeração e ignoram número fora de ordem',(
   ['1 Introduction',1],['2 Background',1],['2.1 Encoder',2],['3 Model',1],['References',1]]);
 });
 
-test('só gabarito e fim de livro ficam sem prova; capítulos comuns continuam (#581)',()=>{
- for(const titulo of ['Answers to exercises','Solutions to exercises','Answer key','Gabarito',
-  'Solucionário','Respostas aos exercícios','Credits','Índice remissivo','References'])
+test('gabarito e fim de livro cobrem as famílias do revisor; falsos positivos ficam (#581)',()=>{
+ for(const titulo of ['Answers to exercises','Solutions to problems','Hints and solutions to selected exercises',
+  'Answers to odd-numbered exercises','Solutions manual','Appendix A: Answers to exercises','Index of notation',
+  'Index of symbols','Referências bibliográficas','Referências','Referencias','Índice remissivo','Manual de soluções',
+  'Gabarito','Solucionário','Credits','References'])
   assert.equal(eSecaoSemProva(titulo),true,titulo);
- for(const titulo of ['Respostas a perguntas frequentes','Answer sets','Chapter 1','Appendix A','Exercises','Credit'])
+ for(const titulo of ['Answering questions with data','Index Theory','Credit risk','References and pointers',
+  'Respostas a perguntas frequentes','Answer sets','Chapter 1','Appendix A','Exercises','Credit'])
   assert.equal(eSecaoSemProva(titulo),false,titulo);
 });

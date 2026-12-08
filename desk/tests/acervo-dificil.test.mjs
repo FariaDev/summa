@@ -17,6 +17,7 @@ import {tipoLinha} from '../src/livros/indice-tipos.mjs';
 import {lerMarcadores} from '../src/livros/indice-sumario.mjs';
 import {montarIndice} from '../src/livros/indice-livro.mjs';
 import {corrido} from '../src/livros/hifenizacao.mjs';
+import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 
 const require = createRequire(import.meta.url);
 const {mergeCourses} = require('../courses.cjs');
@@ -298,6 +299,17 @@ test('as peças puras usadas no teste continuam documentando o comportamento', a
     assert.equal(blocos[0].texto.includes('responsabilidade'), true);
     assert.equal(tipoLinha(linhas[0], 10), 'texto', 'a primeira linha é longa demais para ser título de seção');
     pagina.cleanup();
+  } finally {
+    await destroy();
+  }
+});
+
+test('fixture de 6 páginas: gabarito e créditos não contam como capítulo (#581)', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroPdf({paginas: 6}));
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.capitulos, 1, 'só o Chapter 1 é capítulo');
+    assert.deepEqual(indice.paginasRespostas, [5, 6], 'gabarito e créditos são fim de livro');
   } finally {
     await destroy();
   }

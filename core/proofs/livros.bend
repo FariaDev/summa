@@ -122,17 +122,3 @@ def Laws.paginas_com_rotacao_recusa():
 
 def Laws.tres_casamentos_e_um_desconhecido():
   {==}
-
-def Laws.secao_de_respostas_nao_abre_capitulo(nivel1, temTitulo):
-  match nivel1:
-    case True{}:
-      match temTitulo:
-        case True{}:
-          {==}
-        case False{}:
-          {==}
-    case False{}:
-      {==}
-
-def Laws.capitulo_comum_abre():
-  {==}

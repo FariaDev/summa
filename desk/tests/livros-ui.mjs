@@ -87,7 +87,8 @@ await withArtifacts('livros',async ctx=>{
  assert.equal(indice.versao,VERSAO_INDICE);
  assert.equal(indice.paginas,250);
  assert.deepEqual(indice.secoes.map(s=>[s.nivel,s.titulo]),[[1,'Chapter 1'],[2,'Arrays'],[1,'Answers to exercises'],[1,'Credits']]);
- assert.deepEqual(indice.paginasRespostas,[249]);
+ assert.equal(indice.capitulos,1,'gabarito e créditos não são capítulos (#581)');
+ assert.deepEqual(indice.paginasRespostas,[249,250],'gabarito e créditos são fim de livro');
  const resposta=indice.respostas[indice.blocos.find(b=>b.exercicio==='1.1').exercicioId];
  assert.equal(resposta.pagina,249);
  assert.match(resposta.texto,/Use a table/);

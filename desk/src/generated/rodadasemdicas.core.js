@@ -111,9 +111,6 @@ function $livros_revisaSecao(_resultado_0) {
     return true;
   }
 }
-function $livros_abreCapitulo(_nivel1_0, _temTitulo_0, _semProva_0) {
-  return $Bool_and(_nivel1_0, $$Bool_and(_temTitulo_0, $$Bool_not(_semProva_0)));
-}
 function $livros_maiorDeDois_quando(_a_0, _b_0, _aMaior_0) {
   if (_aMaior_0) {
     return _a_0;
@@ -230,7 +227,6 @@ var rodadasemdicas_default = {
   "livros:revelarNaSecao": run_lib((a0, a1, a2) => run_loop($livros_revelarNaSecao(a0, a1, a2)), 3),
   "livros:quizPendente": run_lib((a0, a1, a2) => run_loop($livros_quizPendente(a0, a1, a2)), 3),
   "livros:revisaSecao": run_lib((a0) => run_loop($livros_revisaSecao(a0)), 1),
-  "livros:abreCapitulo": run_lib((a0, a1, a2) => run_loop($livros_abreCapitulo(a0, a1, a2)), 3),
   "livros:maiorDeDois.quando": run_lib((a0, a1, a2) => run_loop($livros_maiorDeDois_quando(a0, a1, a2)), 3),
   "livros:maiorDeDois": run_lib((a0, a1) => run_loop($livros_maiorDeDois(a0, a1)), 2),
   "livros:maiorGrupo": run_lib((a0, a1, a2) => run_loop($livros_maiorGrupo(a0, a1, a2)), 3),
