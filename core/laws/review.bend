@@ -503,3 +503,46 @@ law review_proposal_pending:
 
 law review_proposal_other:
   {N.proposalEnters("nope") == False{} : Bool}
+
+# ---------- proposta do tutor (#536) ----------
+
+# A tentativa/dificuldade só fica quando está no que o aluno escreveu.
+law review_proposal_note_quoted:
+  {N.proposalNote("travei em Q, K e V", "Ontem travei em Q, K e V, mas avancei.") == "travei em Q, K e V" : String}
+
+law review_proposal_note_folds_case:
+  {N.proposalNote("Travei na atenção", "ontem TRAVEI NA ATENÇÃO e parei.") == "Travei na atenção" : String}
+
+# A resposta/solução inventada pelo modelo não entra no card.
+law review_proposal_note_invented:
+  {String.is_empty(N.proposalNote("a fórmula está na eq. (1), attention.pdf, p. 4.", "Crie dois cartões de revisão.")) == True{} : Bool}
+
+# Sem fala do aluno (turno só com imagem), o campo fica vazio.
+law review_proposal_note_without_student:
+  {String.is_empty(N.proposalNote("uma tentativa", "")) == True{} : Bool}
+
+# Aspas e reticências não transformam a citação em campo inventado; a nota
+# devolvida é a ORIGINAL, sem aparo.
+law review_proposal_note_quotes:
+  {N.proposalNote("\"travei em Q\"", "ontem travei em Q, mas avancei") == "\"travei em Q\"" : String}
+
+law review_proposal_note_ellipsis:
+  {N.proposalNote("travei em Q…", "ontem travei em Q, mas avancei") == "travei em Q…" : String}
+
+# Duas palavras no mínimo e a nota inteira na fala: "a" e substring trivial
+# ficam vazias.
+law review_proposal_note_two_words:
+  {String.is_empty(N.proposalNote("a", "a fórmula apareceu")) == True{} : Bool}
+
+# Nota só de pontuação não tem palavra de verdade: fica vazia.
+law review_proposal_note_punctuation:
+  {String.is_empty(N.proposalNote("?? ??", "?? ??")) == True{} : Bool}
+
+law review_proposal_note_word_boundary:
+  {String.is_empty(N.proposalNote("a formula", "a formulacao apareceu")) == True{} : Bool}
+
+law review_proposal_note_keeps_citation:
+  {N.proposalNote("a eq. (1)", "ontem a eq. (1) apareceu") == "a eq. (1)" : String}
+
+law review_proposal_note_keeps_hyphen:
+  {N.proposalNote("o valor -3", "ontem o valor -3 apareceu") == "o valor -3" : String}

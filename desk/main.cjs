@@ -299,7 +299,7 @@ const reviewProposalHost=createReviewProposalHost({
   return reviewPayload();
  },
  allowSender:trustedMainSender,
- timeoutMs:Number(process.env.LEARNING_DESK_REVIEW_PROPOSAL_TIMEOUT_MS)||undefined,
+ timeoutMs:Number(process.env.LEARNING_DESK_REVIEW_PROPOSAL_TIMEOUT_MS)||undefined,log:appendLog,
 });
 reviewProposalHost.register(ipcMain);
 /* Prévia do tutor (#42): janela escondida, offline, com o mesmo quadro isolado

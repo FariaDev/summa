@@ -323,3 +323,36 @@ def Laws.review_proposal_pending():
 
 def Laws.review_proposal_other():
   {==}
+
+def Laws.review_proposal_note_quoted():
+  {==}
+
+def Laws.review_proposal_note_folds_case():
+  {==}
+
+def Laws.review_proposal_note_invented():
+  {==}
+
+def Laws.review_proposal_note_without_student():
+  {==}
+
+def Laws.review_proposal_note_quotes():
+  {==}
+
+def Laws.review_proposal_note_ellipsis():
+  {==}
+
+def Laws.review_proposal_note_two_words():
+  {==}
+
+def Laws.review_proposal_note_punctuation():
+  {==}
+
+def Laws.review_proposal_note_word_boundary():
+  {==}
+
+def Laws.review_proposal_note_keeps_citation():
+  {==}
+
+def Laws.review_proposal_note_keeps_hyphen():
+  {==}
