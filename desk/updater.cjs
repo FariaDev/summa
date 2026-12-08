@@ -2,12 +2,15 @@
 /* Updater por clique da Mesa: checagem (GitHub releases da tag pública) e
    aplicação (git / bundle / zip) com rollback.
 
-   - Checagem: `releases/latest` com fallback em `tags`; semver ESTRICTO contra
-     `app.getVersion()` (prerelease/build não vira "versão estável"); cache de
-     24 h no runtime (`update.json`) com gravação serializada (duas checagens
-     concorrentes não perdem entrada); fetch com prazo (rede presa não segura
-     o Sobre) e dedup dos GETs em voo; offline/erro = silêncio (status
-     "error", sem drama).
+   - Checagem (#598): a versão vem do redirecionamento da página
+     `releases/latest` (sem o limite de 60 pedidos/hora da API); a API fica
+     como fonte secundária das notas e dos tamanhos, e o `tags` como último
+     fallback. Semver ESTRITO contra `app.getVersion()` (prerelease/build não
+     vira "versão estável"); cache de 24 h no runtime (`update.json`) com
+     gravação serializada (duas checagens concorrentes não perdem entrada);
+     fetch com prazo (rede presa não segura o Sobre) e dedup dos GETs em voo;
+     offline/erro = silêncio (status "error", sem drama); limite da API vira
+     `rateLimited` com o horário de `x-ratelimit-reset`.
    - Aplicação: o app grava uma CÓPIA DESTE ARQUIVO no tmpdir e a dispara
      destacada (`spawn` detached); o script espera o PID sair, aplica e reabre.
      Por isso este módulo só usa builtins do Node — ele viaja sozinho.
@@ -58,10 +61,10 @@ const ptCatalog=require('./src/locales/pt-BR.json');
 /* Motivo em texto puro, como os demais `reason` do updater: o worker só leva
    o catálogo pt-BR (`WORKER_FILES`), então os dois idiomas apontam para ele. */
 const REFUSED=createI18n({catalogs:{'pt-BR':ptCatalog,en:ptCatalog},language:'pt-BR'}).t;
-const {CHECK_TTL,CLAUDE_REGISTRY_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,appendLog,cacheWrite,fresh,isNewer,markToasted,readCache,semverCompare,semverParse,writeCache}=require('./updater-core.cjs');
+const {CHECK_TTL,CLAUDE_REGISTRY_URL,LATEST_RELEASE_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,appendLog,cacheWrite,fresh,isNewer,markToasted,readCache,semverCompare,semverParse,writeCache}=require('./updater-core.cjs');
 const {LOCK_STALE_MS,acquireLock,defaultRun,doReopen,lockFileOf,needsShell,pidAlive,releaseLock,resolveNode,spawnReopen,spawnWorker,stageWorkerFiles,WORKER_FILES,waitForHandshake,waitForPid,workerEnv,writeHandshake}=require('./updater-worker.cjs');
 const {applyZip,assertRealTarget,assertSafeEntries,isProtected,isReplaceable,manifestFile,normalizeRel,readManifest,readZip,removeOrphans,restoreTree,snapshotTree,stripCommonRoot,writeManifest}=require('./updater-files.cjs');
-const {checkForUpdates,claudeLatest,defaultFetchBuffer,defaultFetchJson,releaseFromGithub,releaseFromTags,sharedFetchJson,timedFetch,xournalLatest}=require('./updater-check.cjs');
+const {checkForUpdates,claudeLatest,defaultFetchBuffer,defaultFetchJson,defaultFetchPage,latestReleaseFromPage,releaseFromGithub,releaseFromRedirect,releaseFromTags,sharedFetchJson,timedFetch,xournalLatest}=require('./updater-check.cjs');
 const {defaultSleep,listElectronProcesses:defaultListElectronProcesses,npmCiWithRetry,waitForElectronProcesses}=require('./updater-npm-ci.cjs');
 const {MANIFEST_MAX_BYTES,SIGNATURE_MAX_BYTES,ZIP_MAX_BYTES,assertAppliedCommitMatches,assertTagCommitMatches,loadSignedRelease,normalizeVersion,readUpdatePublicKey,tagMissingError}=require('./updater-signature.cjs');
 
@@ -459,9 +462,9 @@ if(require.main===module&&process.argv[2]==='--apply'){
 }
 
 module.exports={
- RELEASES_URL,TAGS_URL,CLAUDE_REGISTRY_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,
+ RELEASES_URL,LATEST_RELEASE_URL,TAGS_URL,CLAUDE_REGISTRY_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,
  semverParse,semverCompare,isNewer,readCache,writeCache,cacheWrite,fresh,markToasted,
- defaultFetchJson,defaultFetchBuffer,timedFetch,sharedFetchJson,releaseFromGithub,releaseFromTags,
+ defaultFetchJson,defaultFetchBuffer,defaultFetchPage,timedFetch,sharedFetchJson,releaseFromGithub,releaseFromTags,releaseFromRedirect,latestReleaseFromPage,
  checkForUpdates,claudeLatest,xournalLatest,
  normalizeRel,isProtected,isReplaceable,readZip,assertSafeEntries,stripCommonRoot,applyZip,
  assertRealTarget,manifestFile,readManifest,writeManifest,removeOrphans,

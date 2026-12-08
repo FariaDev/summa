@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {installDom} from './dom-shim.mjs';
 import {message} from '../src/i18n.mjs';
-import {t} from '../src/ui-text.mjs';
+import {formatDate,t} from '../src/ui-text.mjs';
 import {fakeAboutUpdate} from './fake-about-update.mjs';
 
 installDom();
@@ -127,5 +127,25 @@ test('#21: versão nova em instalação normal continua UpdateReady', () => {
   assert.deepEqual(
     updateStateOf({status: 'update', version: '1.3.0', notes: '', url: ''}),
     {$: 'UpdateReady', version: '1.3.0', notes: '', url: ''},
+  );
+});
+
+/* #598: limite da API tem frase própria com o horário de nova tentativa; nada
+   de "HTTP 403" no Sobre. Sem o reset, cai na falha genérica de antes. */
+test('#598: limite da API vira UpdateRateLimited com hora, sem HTTP cru', () => {
+  const resetAt = Date.now() + 60 * 60 * 1000;
+  const state = updateStateOf({status: 'error', error: 'rate-limited', rateLimited: true, retryAt: resetAt});
+  assert.deepEqual(state, {$: 'UpdateRateLimited', time: formatDate(new Date(resetAt), {hour: 'numeric', minute: '2-digit'})});
+  const box = document.querySelector('#about-update');
+  renderAboutUpdate(state, aboutHandlers);
+  const text = renderedText(box).replace(/\s+/g, ' ').trim();
+  assert.match(text, /O GitHub limitou as consultas agora\./);
+  assert.match(text, /Tente de novo às /);
+  assert.doesNotMatch(text, /HTTP|403/);
+  assert.deepEqual(updateStateOf({status: 'error', error: 'HTTP 403'}), {$: 'UpdateFailed'}, 'sem o reset a falha continua genérica');
+  assert.deepEqual(
+    updateStateOf({status: 'error', error: 'rate-limited', rateLimited: true, retryAt: Date.now() - 1000}),
+    {$: 'UpdateFailed'},
+    'hora de reset no passado não aparece; cai na frase genérica',
   );
 });
