@@ -1,0 +1,45 @@
+/* Fakes nomeados do check "vermelho sem o conserto" (#544): o script recebe
+   `Git` e `Runner` por parâmetro; estes fakes registram as chamadas sem tocar
+   no repositório nem abrir processo. O teste que precisa do git de verdade usa
+   um repositório temporário, como em `visual-evidence.test.mjs`. */
+
+/**
+ * Git falso: `base` e `head` são os caminhos que existem em cada lado; `diff`
+ * é a saída literal de `git diff --name-status -M`.
+ * @param {{diff?: string, base?: string[], head?: string[]}} [input]
+ */
+export function fakeRegressionGit({diff = '', base = [], head = []} = {}) {
+  const baseSet = new Set(base);
+  const headSet = new Set(head);
+  const calls = [];
+  return {
+    calls,
+    git: {
+      changedFiles: () => diff,
+      existsAtBase: (rel) => baseSet.has(rel),
+      existsAtHead: (rel) => headSet.has(rel),
+      restoreFromBase: (rel) => {
+        calls.push(`restaurou ${rel}`);
+      },
+      remove: (rel) => {
+        calls.push(`removeu ${rel}`);
+      },
+    },
+  };
+}
+
+/**
+ * Runner falso: devolve sempre o mesmo código/saída e guarda quais arquivos
+ * recebeu em cada chamada.
+ * @param {{code?: number, output?: string}} [input]
+ */
+export function fakeRegressionRunner({code = 1, output = ''} = {}) {
+  const calls = [];
+  return {
+    calls,
+    runner: (files) => {
+      calls.push([...files]);
+      return {code, output};
+    },
+  };
+}

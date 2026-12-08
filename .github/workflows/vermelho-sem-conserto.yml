@@ -1,0 +1,68 @@
+name: Vermelho sem o conserto
+
+# Defesa de processo da #544: em PR de bug, o teste de regressão precisa
+# falhar sem a correção. O job restaura a produção da base (merge-base da PR),
+# mantém os testes da PR e roda só os `desk/tests/*.test.mjs` tocados, com
+# `node --test` e sem Electron. Informativo por enquanto: roda o script da PR.
+# Antes de virar obrigatório, o job precisa buscar e rodar o script da base,
+# porque a PR pode editar o próprio check. A label `sem-teste-vermelho` é a
+# saída de emergência e precisa do motivo no corpo da PR.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vermelho-sem-conserto-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  vermelho-sem-conserto:
+    name: vermelho sem o conserto
+    # Feature e refactor ficam de fora: só título SWF(bug) ou label bug.
+    if: >-
+      startsWith(github.event.pull_request.title, 'SWF(bug)') ||
+      contains(github.event.pull_request.labels.*.name, 'bug')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desk
+    steps:
+      # A saída de emergência deixa o job verde com o aviso no log, em vez de
+      # sumir como skipped: o motivo fica registrado no corpo da PR.
+      - name: Saída de emergência
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        run: |
+          echo "::warning::Label sem-teste-vermelho: o check foi pulado. Registre o motivo no corpo da PR."
+          echo "NÃO APLICÁVEL: saída de emergência (label sem-teste-vermelho)."
+
+      - uses: actions/checkout@v5
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+
+      - name: npm ci
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        run: npm ci
+
+      # A base é a main do repositório, não o SHA do evento (que pode estar
+      # velho se a main andou); o script resolve o merge-base com o HEAD e
+      # restaura a produção exatamente do ponto anterior à PR.
+      - name: Testa com a produção da base
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        env:
+          BASE_REF: origin/main
+        run: |
+          set -euo pipefail
+          git fetch origin main --quiet
+          node scripts/vermelho-sem-conserto.mts --base "$BASE_REF"
