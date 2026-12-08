@@ -9,6 +9,8 @@ import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
 const {enableDeskCompileCache} = require('../compile-cache.cjs');
+const {defaultUserDataDirectory} = require('../user-data.cjs');
+const {realHome} = require('../src/cofre-real.mts');
 
 const dirs = [];
 after(() => { for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true}); });
@@ -42,11 +44,23 @@ test('falha ao criar a pasta ou status FAILED não derrubam o app', () => {
   assert.deepEqual(enableDeskCompileCache({dir, env: {}, moduleApi}), {enabled: false, dir, status: 0, reason: 'failed'});
 });
 
-test('DESK_TEST desliga o cache (o runtime do teste é temporário); a chave explícita liga', () => {
+test('qualquer sinal de automação desliga o cache antes de criar a pasta (#571)', () => {
+  for (const env of [{DESK_TEST: '1'}, {SUMMA_AGENT: '1'}, {OPENCODE: '1'}, {AI_AGENT: 'opencode'}, {CLAUDECODE: '1'}]) {
+    const dir = path.join(tempDir('auto'), 'compile-cache');
+    const calls = [];
+    assert.deepEqual(enableDeskCompileCache({dir, env, moduleApi: api(calls)}), {enabled: false, dir, reason: 'disabled'});
+    assert.deepEqual(calls, []);
+    assert.equal(fs.existsSync(dir), false, 'a pasta não é criada sob automação');
+  }
   const dir = tempDir('test');
-  const calls = [];
-  assert.deepEqual(enableDeskCompileCache({dir, env: {DESK_TEST: '1'}, moduleApi: api(calls)}), {enabled: false, dir, reason: 'disabled'});
-  assert.deepEqual(calls, []);
-  assert.equal(enableDeskCompileCache({dir, env: {DESK_TEST: '1', LEARNING_DESK_COMPILE_CACHE: '1'}, moduleApi: api(calls)}).enabled, true);
-  assert.deepEqual(enableDeskCompileCache({dir, env: {LEARNING_DESK_COMPILE_CACHE: '0'}, moduleApi: api(calls)}), {enabled: false, dir, reason: 'disabled'});
+  assert.equal(enableDeskCompileCache({dir, env: {DESK_TEST: '1', LEARNING_DESK_COMPILE_CACHE: '1'}, moduleApi: api([])}).enabled, false);
+  assert.deepEqual(enableDeskCompileCache({dir, env: {LEARNING_DESK_COMPILE_CACHE: '0'}, moduleApi: api([])}), {enabled: false, dir, reason: 'disabled'});
+});
+
+test('sonda: SUMMA_AGENT não toca a pasta real antes da trava (#571)', () => {
+  const realDir = path.join(defaultUserDataDirectory({platform: process.platform, home: realHome(), env: {}}), 'compile-cache');
+  const writes = [];
+  const fsApi = {mkdirSync: (dir) => writes.push(dir)};
+  assert.deepEqual(enableDeskCompileCache({dir: realDir, env: {SUMMA_AGENT: '1'}, fsApi, moduleApi: api([])}), {enabled: false, dir: realDir, reason: 'disabled'});
+  assert.deepEqual(writes, [], 'nenhum mkdir na pasta real');
 });

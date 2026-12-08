@@ -110,7 +110,7 @@ paralelo: `npm run hunts` (2 por vez; `npm run hunts fila`, `--jobs 4`,
 
 Os smokes de UI (e qualquer `launchDesk`) sobem o Electron em **modo de teste** (`DESK_TEST=1`, definido em `tests/electron-env.mjs`): janela `show: false`, sem ícone na Dock do macOS e sem instância única. A suíte roda com o app aberto e o Mac em uso, sem roubo de foco nem janela piscando; fora dos testes nada muda.
 
-Automação não abre o cofre real (#571): com `DESK_TEST=1`, `SUMMA_AGENT=1` ou um marcador de agente (`CLAUDECODE`, `OPENCODE`, `AI_AGENT`, `AGENT`), se o runtime ou o `userData` cair em `~/Library/Application Support/Mesa de Estudos` (ou equivalente), o `main.cjs` recusa o boot antes de ler o `config.json` e mostra o caminho recebido com `~`. Scripts de agente setam `SUMMA_AGENT=1` e um `LEARNING_DESK_RUNTIME` temporário.
+Automação não abre o cofre real (#571): com `DESK_TEST=1` ou um marcador de agente (`SUMMA_AGENT`, `CLAUDECODE`, `OPENCODE`, `AI_AGENT`), se o runtime ou o `userData` cair em `~/Library/Application Support/Mesa de Estudos` (ou equivalente), se o cofre for `~/Documents/Obsidian Vault` (ou estiver dentro dele) ou se uma matéria apontar para lá, o `main.cjs` recusa o boot antes de descobrir matérias, ler o `config.json` ou abrir a janela, e mostra o caminho recebido com `~`. Valores falsos (`0/false/no/off/vazio`) não ligam o sinal. Sem config e sem `LEARNING_VAULT`, o seed recusa em vez de usar o cofre do HOME. Scripts de agente setam `SUMMA_AGENT=1`, um `LEARNING_DESK_RUNTIME` temporário e um `LEARNING_VAULT` temporário.
 
 O código do renderer fica em `desk/src/` (`state`, `chat`, `pdf`, `ggb`, `main`); `renderer.mjs` é só o ponto de entrada que importa os módulos.
 
@@ -123,7 +123,7 @@ abrindo o fonte, sem build; main e preload continuam CommonJS do fonte.
 com `checkJs` e `strictNullChecks`, tolerando só a dívida por arquivo de
 `scripts/strict-null-debt.json`, que só pode encolher.
 
-Variáveis de desenvolvimento: `LEARNING_VAULT`, `LEARNING_DESK_RUNTIME`, `LEARNING_DESK_OPENCODE`. As matérias vêm do vault (`Courses/*/_state.md`) e/ou da lista em Configurações (pasta de PDFs, com ou sem `_state.md`). A troca de aba troca fontes e contexto; cada matéria preserva suas páginas, rascunho e sessão.
+Variáveis de desenvolvimento: `LEARNING_VAULT`, `LEARNING_DESK_RUNTIME`, `LEARNING_DESK_OPENCODE` e `SUMMA_AGENT`. As matérias vêm do vault (`Courses/*/_state.md`) e/ou da lista em Configurações (pasta de PDFs, com ou sem `_state.md`). A troca de aba troca fontes e contexto; cada matéria preserva suas páginas, rascunho e sessão.
 
 ## Modelo, esforço e matérias
 

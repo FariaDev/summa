@@ -1,18 +1,19 @@
 /* O app real recusa o cofre real sob automação (#571). A regressão de 2026-12-07
    foi um agente abrindo o app sem `LEARNING_DESK_RUNTIME` e capturando o cofre do
-   Lucas; este teste sobe o main de verdade com um runtime DENTRO da pasta de dados
-   real e exige a saída 1 com a mensagem. O HOME/USERPROFILE do processo é
-   temporário: se a trava falhar, o app criaria só uma subpasta única de teste,
-   nunca o config.json nem o vault real.
+   Lucas; este teste sobe o main de verdade com runtime, userData e vault DENTRO
+   das pastas reais e exige a saída 1 com a mensagem. O HOME/USERPROFILE do
+   processo é temporário e os alvos são caminhos únicos que não existem: se a
+   trava falhar, o app não lê o config.json nem o conteúdo do cofre real.
 
-   O segundo cenário prova o caminho normal da automação: runtime temporário
-   (o dos harnesses) continua abrindo a janela. */
+   Os outros cenários provam o caminho normal: runtime temporário continua
+   abrindo a janela e um launch sem marcador nenhum (HOME temporário) abre. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
+import {_electron as electron} from '@playwright/test';
 import {DESK, deskEnv, launchDesk, newRuntime} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
 
@@ -25,13 +26,12 @@ const home = process.platform === 'win32' && process.env.HOMEDRIVE && process.en
   ? path.win32.join(process.env.HOMEDRIVE, process.env.HOMEPATH)
   : os.userInfo().homedir;
 const realUserData = defaultUserDataDirectory({platform: process.platform, home, env: {}});
-const target = path.join(realUserData, `.trava-cofre-teste-${process.pid}`);
-const scratch = newRuntime('cofre-real-recusa');
+const realVault = path.join(home, 'Documents', 'Obsidian Vault');
 
-try {
+function refused(env, extraNeedle) {
   const run = spawnSync(electronPath, [path.join(DESK, 'main.cjs')], {
     cwd: DESK,
-    env: deskEnv(scratch, {LEARNING_DESK_RUNTIME: target}),
+    env,
     encoding: 'utf8',
     timeout: 60000,
     killSignal: 'SIGKILL',
@@ -42,10 +42,31 @@ try {
   if (line) console.log(line);
   assert.equal(run.status, 1, `o app devia recusar e sair com 1; saiu ${run.status}\n${output.slice(-4000)}`);
   assert.ok(line, `sem a linha da recusa:\n${output.slice(-4000)}`);
-  assert.ok(line.includes('LEARNING_DESK_RUNTIME apontando para uma pasta temporária'), line);
+  assert.ok(line.includes(extraNeedle), line);
   assert.ok(!line.includes(home), 'o nome do usuário não pode aparecer no erro');
+  return line;
+}
+
+const runtimeTarget = path.join(realUserData, `.trava-cofre-teste-${process.pid}`);
+const scratch = newRuntime('cofre-real-recusa');
+try {
+  const line = refused(deskEnv(scratch, {LEARNING_DESK_RUNTIME: runtimeTarget}), 'LEARNING_DESK_RUNTIME apontando para uma pasta temporária');
+  assert.match(line, /runtime recebido/);
 } finally {
-  fs.rmSync(target, {recursive: true, force: true});
+  fs.rmSync(runtimeTarget, {recursive: true, force: true});
+}
+
+const vaultTarget = path.join(realVault, `.trava-cofre-teste-${process.pid}`);
+const scratchVault = newRuntime('cofre-real-vault');
+try {
+  const env = deskEnv(scratchVault);
+  delete env.DESK_TEST;
+  env.SUMMA_AGENT = '1';
+  env.LEARNING_VAULT = vaultTarget;
+  const line = refused(env, 'LEARNING_VAULT apontando para uma pasta temporária');
+  assert.match(line, /vault recebido/);
+} finally {
+  fs.rmSync(vaultTarget, {recursive: true, force: true});
 }
 
 const runtime = newRuntime('cofre-real-abre');
@@ -57,4 +78,17 @@ try {
 } finally {
   await closeApp(app);
 }
-console.log('COFRE REAL UI PASSED: recusa o runtime real em automação e abre com runtime temporário.');
+
+const plainRuntime = newRuntime('cofre-real-sem-marcador');
+const plainEnv = deskEnv(plainRuntime);
+for (const name of ['DESK_TEST', 'SUMMA_AGENT', 'CLAUDECODE', 'OPENCODE', 'AI_AGENT']) delete plainEnv[name];
+delete plainEnv.LEARNING_VAULT;
+const plain = await electron.launch({args: [path.join(DESK, 'main.cjs')], cwd: DESK, env: plainEnv});
+try {
+  await plain.firstWindow();
+  const userData = await plain.evaluate(({app}) => app.getPath('userData'));
+  assert.equal(userData, path.join(plainRuntime, 'electron'), 'sem marcador, o uso normal abre com o runtime temporário');
+} finally {
+  await closeApp(plain);
+}
+console.log('COFRE REAL UI PASSED: recusa runtime, userData e vault reais; abre com runtime temporário e sem marcador.');

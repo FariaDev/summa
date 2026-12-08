@@ -13,22 +13,34 @@ export type BootGuardOutput = {
 };
 
 /**
+ * A recusa já decidida: escreve a mensagem e encerra o boot.
+ * @param message texto da trava
+ * @param output saídas injetáveis (testes)
+ * @example refuseBoot('COFRE REAL EM AUTOMAÇÃO (DESK_TEST): ...')
+ */
+export function refuseBoot(message: string, {log = console.error, exit = process.exit}: BootGuardOutput = {}): void {
+  log(message);
+  exit(1);
+}
+
+/**
  * Encerra o boot quando a automação aponta para a pasta de dados real.
  * @param input automação, caminhos efetivos e as saídas injetáveis (testes)
  * @example refuseCofreReal({automation:'DESK_TEST',runtime:'/home/ana/.config/Mesa de Estudos/runtime',log:console.error,exit:process.exit})
  */
 export function refuseCofreReal({
   automation,
-  runtime,
+  runtime = '',
   userData = '',
+  vault = '',
+  coursePaths = [],
   home,
   log = console.error,
   exit = process.exit,
-}: {automation: string; runtime: string; userData?: string} & BootGuardOutput): void {
-  const recusa = cofreRealRecusado({automation, runtime, userData, ...(home ? {home} : {})});
+}: {automation: string; runtime?: string; userData?: string; vault?: string; coursePaths?: string[]} & BootGuardOutput): void {
+  const recusa = cofreRealRecusado({automation, runtime, userData, vault, coursePaths, ...(home ? {home} : {})});
   if (!recusa) return;
-  log(recusa.message);
-  exit(1);
+  refuseBoot(recusa.message, {log, exit});
 }
 
 /**
@@ -75,12 +87,14 @@ export function bootRuntime({
   home,
   log,
   exit,
-}: {envRuntime?: string; config: {runtimePath?: string}; configDir: string} & BootGuardOutput): string {
+}: {envRuntime?: string; config: {runtimePath?: string; vaultPath?: string; courses?: Array<{path?: string}>}; configDir: string} & BootGuardOutput): string {
   const automation = automationSignal(env);
   const runtime = envRuntime || config.runtimePath || path.join(configDir, 'runtime');
   refuseCofreReal({
     automation,
     runtime,
+    vault: config.vaultPath ?? '',
+    coursePaths: (config.courses ?? []).map((course) => String(course.path ?? '')),
     ...(home ? {home} : {}),
     ...(log ? {log} : {}),
     ...(exit ? {exit} : {}),
