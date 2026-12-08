@@ -56,16 +56,24 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver,escala=1){
   return {caixa,passo:bloco.passo,botao,centro};
  });
  const resolvedores=caixas.filter(entrada=>entrada.botao).sort((a,b)=>a.centro-b.centro);
+ /* Todos os Resolver na mesma coluna da margem; 28px de botão + 4px de folga. */
+ const PASSO_RESOLVEDOR=32;
  function alinharResolvedores(){
   if(!resolvedores.length)return;
-  const altura=folha.clientHeight,quadros=[];
-  for(const {botao,centro} of resolvedores){
-   const y=centro*altura;
-   const coluna=quadros.findIndex(anterior=>y-anterior>=32);
-   const slot=coluna<0?quadros.length:coluna;
-   quadros[slot]=y;
-   botao?.style.setProperty('--livros-resolver-coluna',String(slot));
+  const altura=folha.clientHeight;
+  if(!altura)return;
+  const ys=resolvedores.map(({centro})=>centro*altura);
+  /* Exercícios vizinhos dividem a coluna: o grupo reparte o aperto em volta das
+     linhas e, se encostar no grupo de cima, desce só o necessário (#561). */
+  for(let inicio=0;inicio<ys.length;){
+   let fim=inicio+1;
+   while(fim<ys.length&&ys[fim]-ys[fim-1]<PASSO_RESOLVEDOR)fim++;
+   const meio=(ys[inicio]+ys[fim-1])/2;
+   for(let i=inicio;i<fim;i++)ys[i]=meio+(i-(inicio+fim-1)/2)*PASSO_RESOLVEDOR;
+   inicio=fim;
   }
+  for(let i=1;i<ys.length;i++)if(ys[i]-ys[i-1]<PASSO_RESOLVEDOR)ys[i]=ys[i-1]+PASSO_RESOLVEDOR;
+  resolvedores.forEach(({botao},i)=>{botao?.style.setProperty('top',ys[i]+'px');});
  }
  const acento=document.createElement('span');
  acento.className='livros-passo-atual';

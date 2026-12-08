@@ -159,7 +159,7 @@
 .livros-tutor-pop img{display:block;width:140px;max-width:100%;height:56px;object-fit:contain;border:1px solid var(--border)}
 .livros-tutor-erro{font-size:var(--fs-sm);color:var(--danger-text)}
 .livros-tutor-aviso{font-size:var(--fs-sm);color:var(--muted)}
-.livros-resolver{position:absolute;z-index:1;right:calc(24px + 80px * var(--livros-resolver-coluna,0));translate:0 -50%;
+.livros-resolver{position:absolute;z-index:1;right:24px;translate:0 -50%;
  width:72px;height:28px;padding:0;border:1px solid var(--border);border-radius:var(--r-round);corner-shape:round;
  background:var(--surface);color:var(--fg);font-size:var(--fs-sm)}
 .inspecionando-blocos .livros-resolver,.livros-quiz-aberto .livros-resolver,.livros-resolver[hidden]{display:none}
