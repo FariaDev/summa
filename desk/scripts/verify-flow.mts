@@ -188,9 +188,9 @@ async function mandarMensagem({page, harness}: VerifyFlowContext): Promise<void>
 }
 
 /** Espera o turno recusado com a frase que deve aparecer no diário (#577). */
-async function esperarTurnoRecusado({page, harness}: VerifyFlowContext, frase: string): Promise<void> {
+async function esperarTurnoRecusado({page, harness}: VerifyFlowContext, frase: string, prompt: string = 'Responda apenas ok.'): Promise<void> {
   await harness.statusOnline(page);
-  await page.locator('#prompt').fill('Responda apenas ok.');
+  await page.locator('#prompt').fill(prompt);
   await page.locator('#send').click();
   await page.waitForFunction(
     (text) => {
@@ -229,7 +229,7 @@ export const FLOWS: VerifyFlow[] = [
     description: 'turno recusado pelo modelo da conta (model_not_found)',
     prepare: (runtime, harness) => prepararConversaRecusada(runtime, harness, 'openai/gpt-6.2-astra'),
     env: {FAKE_OPENCODE_FAIL: 'model-not-found'},
-    run: (context) => esperarTurnoRecusado(context, 'Modelo indisponível; troquei para o padrão.'),
+    run: (context) => esperarTurnoRecusado(context, 'Modelo indisponível; troquei para o padrão. Envie de novo.'),
   },
   {
     name: 'conta-recusada',
@@ -237,6 +237,12 @@ export const FLOWS: VerifyFlow[] = [
     prepare: (runtime, harness) => prepararConversaRecusada(runtime, harness, 'xai/grok-4.7'),
     env: {FAKE_OPENCODE_FAIL: 'auth-invalid-grant'},
     run: (context) => esperarTurnoRecusado(context, 'Reconecte o Grok em Configurações → Pastas e programas e envie de novo.'),
+  },
+  {
+    name: 'erro-generico',
+    description: 'falha do provedor sem classe conhecida, sem texto cru na tela (#577)',
+    prepare: prepararCursoBasico,
+    run: (context) => esperarTurnoRecusado(context, 'O OpenCode não respondeu neste turno.', 'falha do provedor'),
   },
 ];
 

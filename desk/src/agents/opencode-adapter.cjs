@@ -48,7 +48,7 @@ const {createTurnGuard} = require('./opencode-turn-guard.cjs');
 const {readOpenCodeVersion, oldOpenCode} = require('./opencode-version.cjs');
 const {installPrototypeMethods} = require('../prototype-mixins.cjs'); const {OpenCodeRevert} = require('./opencode-revert.cjs');
 const {initializeControls, setControls, applyModel, recoverModelChoice, isModelRefusal} = require('./opencode-adapter-controls.mts');
-const {handleProviderAuth} = require('./opencode-provider-auth.mts');
+const {handleProviderAuth, handleProviderError} = require('./opencode-provider-auth.mts');
 const {ensureMesaMcp} = require('./opencode-mcp-recovery.cjs');
 const {message} = require('../i18n.mjs');
 /**
@@ -291,9 +291,8 @@ class OpenCodeAdapter extends EventEmitter {
     if (type === 'idle') return this.settleTurn({});
     if (type === 'permission_request') return void this.refusePermission(payload);
     if (type === 'error' && payload.auth === true) return handleProviderAuth(this, payload);
-    if (type === 'error' && payload.detail) this.log('opencode', `erro do provedor: ${redactErrorDetail(payload.detail)}`);
+    if (type === 'error') return handleProviderError(this, payload);
     this.emitEvent(type, payload);
-    if (type === 'error') this.settleTurn({isError: true});
   }
 
   /* Pedido de permissão inesperado: o tutor não tem ferramenta nativa que

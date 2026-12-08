@@ -46,8 +46,28 @@ export function handleProviderAuth(adapter, payload) {
   const turnKey = String(adapter.runId || adapter.turn?.id || adapter.lastTurnId || '');
   if (turnKey) adapter.emitEvent('provider_auth', {turnKey, at: Date.now(), message: providerAuthMessage(provider)});
   else {
-    const {auth: _auth, ...rest} = payload;
+    /* Sem chave de turno o erro curto segue para a coluna, mas o detalhe cru
+       não: ele já foi ao desk.log acima (#577, revisão). */
+    const {auth: _auth, detail: _detail, ...rest} = payload;
     adapter.emitEvent('error', {...rest, message: providerAuthMessage(provider)});
   }
+  adapter.settleTurn({isError: true});
+}
+
+/**
+ * Erro genérico do provedor (sem classe conhecida): o detalhe cru é só do
+ * desk.log (#577, revisão) — a conversa recebe só a frase curta traduzida,
+ * nunca o texto do provedor, e o turno fecha como erro.
+ * @param {{log: (area: string, line: string) => void,
+ *   emitEvent: (type: string, payload?: Record<string, unknown>) => void,
+ *   settleTurn: (end: {isError?: boolean}) => void}} adapter
+ * @param {Record<string, unknown>} payload evento `error` do leitor, com `detail` cru
+ * @returns {void}
+ * @example handleProviderError(adapter, {code: 'OPENCODE_TURN_FAILED', message: '…', detail: 'quota exceeded'});
+ */
+export function handleProviderError(adapter, payload) {
+  if (payload.detail) adapter.log('opencode', `erro do provedor: ${redactErrorDetail(payload.detail)}`);
+  const {detail: _detail, ...visible} = payload;
+  adapter.emitEvent('error', visible);
   adapter.settleTurn({isError: true});
 }

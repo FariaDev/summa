@@ -352,8 +352,10 @@ function fillIcons(root,log,live){
   if(iconEl)fillSlot(iconEl,rowIcon,rowIcon==='thinking-integral'?thinkingMarkMarkup():icon(rowIcon));
   if(node.dataset.status==='running')continue;
   if(row)continue;
+  /* O passo de erro já tem o alerta como ícone do tipo (`.step-icon`):
+     um só por passo, sem repetir no `.step-status` (#577). */
   const status=node.querySelector('.step-status');
-  if(status)fillSlot(status,statusIcon,icon(statusIcon));
+  if(status&&step?.kind!==STEP.ERROR)fillSlot(status,statusIcon,icon(statusIcon));
  }
  if(!live&&failedHeadStep(log))root.dataset.failed='true';
  else delete root.dataset.failed;

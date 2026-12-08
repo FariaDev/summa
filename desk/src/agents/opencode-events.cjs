@@ -12,7 +12,7 @@
  * `message.part.*` e `session.idle` continuam como fallback e não são o que
  * o servidor emite hoje. Nome desconhecido é ignorado. */
 
-const {message, MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC} = require('../i18n.mjs');
+const {message} = require('../i18n.mjs');
 const {imageBlocksOf} = require('../pdf/marked-pages.mjs');
 
 /* Teto do resultado guardado no descritor local (#146): o detalhe do diário
@@ -21,6 +21,10 @@ const MAX_LOCAL_TOOL_RESULT_CHARS = 6000;
 
 const {isPlainObject} = require('../plain-object.mts');
 const {modelFields} = require('./history.cjs');
+/* A classificação da falha e a frase curta moram em `opencode-failure.mts`
+   (#577, revisão); `providerFailureMessage`/`isModelRefusal` seguem
+   reexportados abaixo para quem já os importava daqui. */
+const {providerFailureMessage, turnErrorPayload, isModelRefusal, errorText} = require('./opencode-failure.mts');
 
 /**
  * Lê os quadros do SSE de UMA sessão e devolve eventos no vocabulário da Mesa.
@@ -211,13 +215,13 @@ class OpenCodeEventReader {
 
   /* Turno que falha no provedor (403 do grátis, chave recusada…) só avisava
    * pelo `turn_end` com erro, e a bolha ficava muda. O erro sai antes, com a
-   * frase do provedor; `fatal: false` porque a sessão continua usável. */
+   * frase curta traduzida; o texto cru do provedor vai só no `detail` para o
+   * desk.log (#577). `fatal: false` porque a sessão continua usável. */
   execution(status, data) {
     this.flush();
     const failure = data.error ?? this.stepFailure;
     this.stepFailure = null;
-    const auth = isProviderAuthError(failure);
-    if (status === 'failed' && !isModelRefusal(failure)) this.emit('error', {code: 'OPENCODE_TURN_FAILED', message: providerFailureMessage(failure), fatal: false, ...(auth ? {auth: true, detail: errorText(failure).slice(0, 400)} : {})});
+    if (status === 'failed' && !isModelRefusal(failure)) this.emit('error', {...turnErrorPayload('OPENCODE_TURN_FAILED', failure), fatal: false});
     this.emit('execution', {status, error: failure, reason: data.reason});
   }
 
@@ -285,12 +289,11 @@ class OpenCodeEventReader {
 
   sessionError(data) {
     const error = isPlainObject(data.error) ? data.error : {};
-    const auth = isProviderAuthError(error);
-    this.emit('error', {
-      code: 'OPENCODE_SESSION_ERROR',
-      message: providerFailureMessage(error),
-      ...(auth ? {auth: true, detail: errorText(error).slice(0, 400)} : {}),
-    });
+    /* Recusa de modelo pelo `session.error` (#577, revisão): o mesmo caminho
+       do `execution.failed` — o adaptador troca o modelo e marca o turno, sem
+       erro cru na conversa. */
+    if (isModelRefusal(data.error ?? error)) return this.execution('failed', {error: data.error ?? error, reason: data.reason});
+    this.emit('error', turnErrorPayload('OPENCODE_SESSION_ERROR', error));
     /* `session.error` é terminal para o turno: sem este fim a coluna ficava
        em "pensando" com Parar depois da recusa do provedor. */
     this.emit('turn_end', {isError: true});
@@ -339,125 +342,6 @@ class OpenCodeEventReader {
       this.emit('message_end', {message: {role: entry.role || 'assistant', id: messageID, uuid: messageID, ...(model || {}), content, contentIndexes, timestamp: entry.startedAt || this.now()}});
     }
   }
-}
-
-/**
- * A frase do erro de um turno, como mensagem marcada do catálogo.
- * @param {unknown} raw o `error` de `session.step.failed`/`session.execution.failed`
- * @returns {string}
- * @example providerFailureMessage({type: 'provider.auth', status: 403, response: {body: '{"error":{"type":"FreeTierError"}}'}}) // marca 'opencode.event.freeTier'
- * @example providerFailureMessage({type: 'provider.free-limit', status: 429, response: {body: '{"error":{"type":"FreeUsageLimitError"}}'}}) // marca 'opencode.event.freeLimit'
- */
-function providerFailureMessage(raw) {
-  if (isProviderAuthError(raw)) return message('opencode.event.providerAuthNoProvider');
-  if (isFreeLimitError(raw)) return message('opencode.event.freeLimit');
-  if (isFreeTierError(raw)) return message('opencode.event.freeTier');
-  if (isProviderUnreachableError(raw)) return message('opencode.event.providerUnreachable');
-  if (isNetworkError(raw)) return message('opencode.event.network');
-  const reason = errorText(raw).split(MESSAGE_MARK).join('').split(MESSAGE_ESC).join('').split(MESSAGE_SEP).join(' ').trim();
-  return reason ? message('opencode.event.providerFailed', {reason}) : message('opencode.event.turnFailed');
-}
-
-/* Recusa de modelo no turno (`provider.no-route`/`Model unavailable`): o
-   adaptador troca a escolha e avisa; o erro genérico não entra no diário como
-   segunda mensagem (#528). O detalhe técnico fica no desk.log do adaptador.
-   O ChatGPT devolve `model_not_found: The '…' model is not supported when
-   using Codex with a ChatGPT account` (#577): mesma recusa, texto diferente. */
-const MODEL_REFUSAL_RE = /provider[._ -]?no-route|model[._ -]?unavailable|model[._ -]?not[._ -]?found|model is not supported/i;
-function isModelRefusal(raw) {
-  if (typeof raw === 'string') return MODEL_REFUSAL_RE.test(raw);
-  if (!isPlainObject(raw)) return false;
-  const type = typeof raw.type === 'string' ? raw.type : typeof raw.code === 'string' ? raw.code : '';
-  const body = isPlainObject(raw.response) ? String(raw.response.body || '') : '';
-  return raw.modelRefusal === true || MODEL_REFUSAL_RE.test(`${type} ${errorMessageChain(raw)} ${body}`);
-}
-
-/* Recusa de credencial do provedor (401/Invalid credential) não é texto para
-   a tela: a pessoa precisa da frase curta e do conserto, e o JSON fica no log.
-   O xAI devolve 400 com `invalid_grant` quando a conta expirou ou foi
-   desconectada (#577): é reconexão, não escolha de modelo. */
-function isProviderAuthError(raw) {
-  if (isPlainObject(raw) && Number(raw.status) === 401) return true;
-  if (isPlainObject(raw) && String(raw.reason || '') === 'authentication') return true;
-  return /\b401\b|invalid[._ -]?grant|invalid credential|invalid api key|unauthorized|authentication|refresh token is invalid|invalid refresh token/i.test(errorText(raw));
-}
-
-/* Códigos que provam falta de rede (DNS, roteamento, tempo esgotado). O `fetch`
- * do Node embrulha o original no `cause`, então o código vale nos dois níveis. */
-const NETWORK_CODES = ['ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH', 'ETIMEDOUT'];
-
-/* Recusa local e TLS (revisão rodada 5): porta parada, certificado vencido ou
- * autoassinado e modelo parado não são "confira sua internet" — têm frase
- * própria (`opencode.event.providerUnreachable`). */
-const UNREACHABLE_CODES = ['ECONNREFUSED'];
-
-/* O erro e o `cause` em cadeia (o `fetch` do Node embrulha o original uma vez;
- * três níveis bastam e o `cause` de `Error` real também entra, porque
- * `isPlainObject` aceita instância de `Error`). */
-function errorChain(raw) {
-  const chain = [];
-  let node = raw;
-  for (let depth = 0; depth < 3 && (typeof node === 'string' || isPlainObject(node)); depth++) {
-    chain.push(node);
-    if (!isPlainObject(node)) break;
-    node = node.cause;
-  }
-  return chain;
-}
-
-function errorCodes(raw) {
-  return errorChain(raw).filter(isPlainObject).map((node) => (typeof node.code === 'string' ? node.code.toUpperCase() : ''));
-}
-
-function errorMessageChain(raw) {
-  return errorChain(raw).map((node) => errorText(node)).filter(Boolean).join('\n');
-}
-
-function isProviderUnreachableError(raw) {
-  const codes = errorCodes(raw);
-  if (codes.some((code) => UNREACHABLE_CODES.includes(code) || code.startsWith('CERT_') || code.startsWith('ERR_TLS') || code.startsWith('ERR_SSL'))) return true;
-  return /connection refused|ECONNREFUSED|certificad|certificate|self[ -]signed|unable to verify|fails to verify|SSL handshake|\bTLS\b|model is offline/i.test(errorMessageChain(raw));
-}
-
-/* Sem rede (auditoria rodada 4, sem-conexão; revisão rodada 5): só o que é
- * prova real — código de DNS/roteamento/tempo ou texto de DNS/rede. `fetch
- * failed` sozinho segue rede (não há mais prova); com `cause` de recusa local
- * ou TLS, quem decide é o `isProviderUnreachableError` acima, que roda antes.
- * `offline` fora de frase de conexão ("model is offline") não é rede. */
-function isNetworkError(raw) {
-  const codes = errorCodes(raw);
-  if (codes.some((code) => NETWORK_CODES.includes(code))) return true;
-  const text = errorMessageChain(raw);
-  if (/getaddrinfo|network error|ERR_INTERNET_DISCONNECTED|internet desconectada|sem (conex[aã]o|internet|rede)|appears to be offline|you're offline|está offline/i.test(text)) return true;
-  return /fetch failed|failed to fetch/i.test(text);
-}
-
-/* O Zen responde 403 com corpo `FreeTierError` quando recusa o grátis. */
-function isFreeTierError(raw) {
-  if (!isPlainObject(raw) || raw.status !== 403) return false;
-  const response = isPlainObject(raw.response) ? raw.response : {};
-  return String(response.body ?? '').includes('FreeTierError');
-}
-
-/* O 2.2.4 responde 429 com corpo `FreeUsageLimitError` quando o grátis bate
-   no limite do serviço (medido em 2026-11-05, sem credencial e com as travas
-   da Mesa): não é cota do aluno nem pedido de espera — é o grátis que não
-   respondeu aqui. O `type` exato decide; o texto e o corpo cobrem o mesmo erro
-   que chega sem o `type` (por exemplo, via `session.error`). */
-function isFreeLimitError(raw) {
-  if (isPlainObject(raw) && String(raw.type) === 'provider.free-limit') return true;
-  if (isPlainObject(raw) && Number(raw.status) === 429) {
-    const response = isPlainObject(raw.response) ? raw.response : {};
-    if (String(response.body ?? '').includes('FreeUsageLimitError')) return true;
-  }
-  return /free usage limit reached|freeusagelimit/i.test(errorText(raw));
-}
-
-function errorText(raw) {
-  if (typeof raw === 'string') return raw;
-  if (!isPlainObject(raw)) return '';
-  if (typeof raw.message === 'string') return raw.message;
-  return isPlainObject(raw.data) && typeof raw.data.message === 'string' ? raw.data.message : '';
 }
 
 function compactionMessage(raw) {
