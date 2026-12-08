@@ -69,6 +69,9 @@ function splitEscaped(body) {
 /**
  * Divide uma mensagem dos núcleos em chave e argumentos.
  * `parseMessage('a.bn3')` → `{key: 'a.b', args: {n: '3'}}`
+ * Limite (#563): mensagem antiga com `U+E002 U+E002` ou `U+E002 U+E000` num
+ * argumento é lida com o escape aplicado (vira U+E002 ou U+E000); não há
+ * produtor real dessas sequências antes do escape.
  * @param {string} encoded
  * @returns {{key: string, args: Record<string, string>} | null} `null` se não for mensagem.
  */
@@ -102,11 +105,14 @@ export function message(key, args = {}) {
     throw new Error(`i18n: chave de mensagem deveria ser texto não vazio sem marcas, veio ${JSON.stringify(key)}`);
   }
   const pairs = Object.entries(args).flatMap(([name, value]) => {
+    if ([MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC].some((mark) => name.includes(mark))) {
+      throw new Error(`i18n: nome de argumento de "${key}" deveria ser texto sem marcas, veio ${JSON.stringify(name)}`);
+    }
     const text = String(value);
     if (text.includes(MESSAGE_SEP) && parseMessage(text) === null) {
       throw new Error(`i18n: argumento de "${key}" é texto comum e não pode conter o separador U+E001, veio ${JSON.stringify(args)}`);
     }
-    return [escapePart(name), escapePart(text)];
+    return [name, escapePart(text)];
   });
   return [MESSAGE_MARK + key, ...pairs].join(MESSAGE_SEP);
 }

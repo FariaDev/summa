@@ -106,8 +106,11 @@ test('mensagem codificada com argumentos entra como argumento de outra', () => {
   }
 });
 
-test('message() recusa chave vazia e argumento com o separador', () => {
+test('message() recusa chave vazia, nome com marca e argumento com o separador', () => {
   assert.throws(() => message(''), /chave de mensagem deveria ser texto não vazio sem marcas, veio ""/);
+  for (const mark of [M, S, E]) {
+    assert.throws(() => message('k', {[`a${mark}b`]: 1}), /nome de argumento de "k" deveria ser texto sem marcas/, `marca U+${mark.codePointAt(0).toString(16)} no nome`);
+  }
   assert.throws(() => message('k', {x: `a${S}b`}), /não pode conter o separador/);
 });
 
