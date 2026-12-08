@@ -182,9 +182,12 @@ function valorObjeto(value) {
 /**
  * Texto e marcadores de uma alternativa. `label` é identificador quando há
  * outro campo de texto; sem outro campo, ele mesmo é o texto (uma letra é
- * alternativa legítima: "A" de vitamina, "e", "I", "x"). O prefixo ("B.") é
- * derivado uma vez do texto visível; quando há marcador explícito, só ele vale,
- * para o texto de uma alternativa não sequestrar a resposta certa.
+ * alternativa legítima: "A" de vitamina, "e", "I", "x"). `letter` — a chave do
+ * mapa ou o campo explícito — vence o marcador derivado de `label`, porque sem
+ * outro campo `label` é o próprio texto, e o texto "A" não pode esconder a
+ * chave B (#572). O prefixo ("B.") é derivado uma vez do texto visível; quando
+ * há marcador explícito, só ele vale, para o texto de uma alternativa não
+ * sequestrar a resposta certa.
  * @param {unknown} item
  * @param {number} index
  * @returns {{texto: string, valor: string, marcador: string}}
@@ -202,7 +205,7 @@ function lerAlternativa(item, index) {
   const letterMarker = marcadorDeRotulo(raw.letter) || marcadorDeChave(raw.letter);
   const visible = textoVisivel(raw, index) || label;
   const explicitValue = texto(raw.value);
-  return {texto: visible, valor: explicitValue, marcador: labelMarker || letterMarker || marcadorDePrefixo(visible)};
+  return {texto: visible, valor: explicitValue, marcador: letterMarker || labelMarker || marcadorDePrefixo(visible)};
 }
 
 /** @param {any[]} options @returns {Array<{texto:string,valor:string,marcador:string}>} */
