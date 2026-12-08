@@ -48,6 +48,7 @@ const {createTurnGuard} = require('./opencode-turn-guard.cjs');
 const {readOpenCodeVersion, oldOpenCode} = require('./opencode-version.cjs');
 const {installPrototypeMethods} = require('../prototype-mixins.cjs'); const {OpenCodeRevert} = require('./opencode-revert.cjs');
 const {initializeControls, setControls, applyModel, recoverModelChoice, isModelRefusal} = require('./opencode-adapter-controls.mts');
+const {handleProviderAuth, handleProviderError, logCompactionFailure} = require('./opencode-provider-auth.mts');
 const {ensureMesaMcp} = require('./opencode-mcp-recovery.cjs');
 const {message} = require('../i18n.mjs');
 /**
@@ -274,6 +275,7 @@ class OpenCodeAdapter extends EventEmitter {
   /** @param {string} type @param {Record<string, unknown>} payload */
   fromReader(type, payload) {
     if (type.startsWith('compaction_')) {
+      if (type === 'compaction_failed') logCompactionFailure(this, payload);
       this.compactions.receive(type, payload);
       if (type !== 'compaction_delta') this.emitEvent(type, payload);
       return;
@@ -289,9 +291,9 @@ class OpenCodeAdapter extends EventEmitter {
     }
     if (type === 'idle') return this.settleTurn({});
     if (type === 'permission_request') return void this.refusePermission(payload);
-    if (type === 'error' && payload.detail) this.log('opencode', `erro do provedor: ${redactErrorDetail(payload.detail)}`);
+    if (type === 'error' && payload.auth === true) return handleProviderAuth(this, payload);
+    if (type === 'error') return handleProviderError(this, payload);
     this.emitEvent(type, payload);
-    if (type === 'error') this.settleTurn({isError: true});
   }
 
   /* Pedido de permissão inesperado: o tutor não tem ferramenta nativa que
@@ -455,16 +457,13 @@ class OpenCodeAdapter extends EventEmitter {
     return {busy: this.busy, compacting: Boolean(this.compactions.current), ...this.controls.view()};
   }
 
-  controlsSnapshot() {
-    return this.controls.snapshot();
-  }
+  controlsSnapshot() { return this.controls.snapshot(); }
 
   /** @returns {Promise<Record<string, any>>} */
   async initializeControls(options) { return initializeControls(this, options); }
 
   /** @param {unknown} selection @param {Record<string, any>} [options] @returns {Promise<Record<string, any>>} */
   async setControls(selection, options) { return setControls(this, selection, options); }
-
 
   cacheHistory(messages) { this._priorMessages = Array.isArray(messages) ? messages.slice() : []; }
 

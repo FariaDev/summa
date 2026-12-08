@@ -85,6 +85,13 @@ function modelsFromEnv(env = process.env) {
   if (env.FAKE_OPENCODE_TEXT_ONLY === '1') {
     models.push({id: 'text-only', providerID: 'opencode', name: 'Text Only', capabilities: {input: ['text']}, variants: [], cost: [{input: 0, output: 0}], limit: {context: 200000}});
   }
+  /* Fluxos de recusa (#577): o catálogo do fake destes fluxos lista os modelos
+     escolhidos com nome; sem o nome deles o chip mostra o id cru. Só nestes
+     fluxos: o catálogo padrão é o dos demais testes (seletor/indicador). */
+  if (env.FAKE_OPENCODE_FAIL === 'model-not-found' || env.FAKE_OPENCODE_FAIL === 'model-not-found-session-error' || env.FAKE_OPENCODE_FAIL === 'auth-invalid-grant') {
+    models.push({id: 'gpt-6.2-astra', providerID: 'openai', name: 'GPT 6.2 Astra', capabilities: {input: ['text', 'image']}, variants: [], cost: [{input: 1, output: 2}], limit: {context: 200000}});
+    models.push({id: 'grok-4.7', providerID: 'xai', name: 'Grok 4.7', capabilities: {input: ['text', 'image']}, variants: [], cost: [{input: 1, output: 2}], limit: {context: 200000}});
+  }
   const many = Number(env.FAKE_OPENCODE_MANY_MODELS || 0);
   if (many >= 1) models.push(...MANY_MODELS.map(([providerID, id, name]) => ({id, providerID, name, capabilities: {input: ['text', 'image']}, variants: [{id: 'low'}, {id: 'high'}], cost: [{input: 1, output: 2}], limit: {context: 200000}})));
   if (many > 1) {
@@ -125,6 +132,14 @@ export const FREE_LIMIT_429 = Object.freeze({type: 'provider.free-limit',
    e com certificado autoassinado): `session.step.failed` e
    `session.execution.failed` com o MESMO erro plano `{type, message}`, sem
    `data` e sem `cause`; o código do erro abre a mensagem. */
+/* Recusa real da conta ChatGPT/Codex (#577): o modelo existe no catálogo, mas
+   a conta não pode usá-lo. `model_not_found` é a recusa de modelo da #528. */
+export const MODEL_NOT_FOUND_400 = Object.freeze({type: 'provider.error', status: 400,
+  message: "model_not_found: The 'gpt-6.2-astra' model is not supported when using Codex with a ChatGPT account."});
+/* Conta xAI expirada/desconectada (#577): 400 com `invalid_grant`; é
+   reconexão, não escolha de modelo. */
+export const INVALID_GRANT_400 = Object.freeze({type: 'provider.auth', status: 400,
+  message: 'xAI request failed (400): {"error":"invalid_grant","error_description":"Invalid or unknown refresh token"}'});
 export const PROVIDER_TRANSPORT_ECONNREFUSED = Object.freeze({type: 'provider.transport',
   message: 'ECONNREFUSED: Unable to connect. Is the computer able to access the url?'});
 export const PROVIDER_TRANSPORT_SELF_SIGNED = Object.freeze({type: 'provider.transport',
@@ -180,7 +195,7 @@ export function fakeReply(text) {
  *   promptStatus?: number, revertStatus?: number, dropAfterAccept?: boolean, ask?: boolean, permission?: {action: string, resources?: string[], metadata?: object},
  *   permissionEvent?: 'asked'|'v2', permissionReply?: 'decision'|'reply',
  *   tool?: {name: string, input: object, output: string}, mcpCall?: {name: string, input: object},
-  *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
+  *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'network'|'model-not-found'|'model-not-found-session-error'|'auth-invalid-grant'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
  *   queueLog?: (entry: object) => void, refusalLog?: (entry: object) => void,
  *   emptyCatalogReads?: number, partialCatalogReads?: number, catalogHiddenModels?: string[], announceModel?: boolean,
  *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number,
@@ -300,9 +315,22 @@ export async function createFakeOpencodeServe(options = {}) {
 
   function failModelTurn(session, assistantID) {
     const error = {type: 'provider.no-route', message: `Model unavailable: ${modelKeyOf(session)}`};
+    failProviderTurn(session, assistantID, error);
+  }
+
+  /* O mesmo caminho do SSE para os erros reais do provedor (#577). */
+  function failProviderTurn(session, assistantID, error) {
     emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
     emit('session.step.failed', {sessionID: session.id, assistantMessageID: assistantID, error});
     emit('session.execution.failed', {sessionID: session.id, error});
+    endTurn(session);
+  }
+
+  /* A recusa de modelo que o servidor manda como `session.error`, sem
+     `execution.failed` (#577, revisão): o leitor precisa tratá-la igual. */
+  function failModelSessionError(session, assistantID) {
+    emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
+    emit('session.error', {sessionID: session.id, error: MODEL_NOT_FOUND_400});
     endTurn(session);
   }
 
@@ -592,6 +620,9 @@ export async function createFakeOpencodeServe(options = {}) {
     if (state.failTurn === 'free-tier') { later(session, state.turnDelay, () => failFreeTier(session, assistantID)); return; }
     if (state.failTurn === 'free-limit') { later(session, state.turnDelay, () => failFreeLimit(session, text, assistantID)); return; }
     if (state.failTurn === 'network') { later(session, state.turnDelay, () => failNetwork(session, assistantID)); return; }
+    if (state.failTurn === 'model-not-found') { later(session, state.turnDelay, () => failProviderTurn(session, assistantID, MODEL_NOT_FOUND_400)); return; }
+    if (state.failTurn === 'model-not-found-session-error') { later(session, state.turnDelay, () => failModelSessionError(session, assistantID)); return; }
+    if (state.failTurn === 'auth-invalid-grant') { later(session, state.turnDelay, () => failProviderTurn(session, assistantID, INVALID_GRANT_400)); return; }
     if (chaos('stream-abort')) {
       later(session, state.turnDelay, () => {
         emit('session.text.delta', {sessionID: session.id, assistantMessageID: assistantID, delta: 'A resposta começou e vai'});
@@ -1095,7 +1126,7 @@ async function runAsBinary(argv) {
     oauthMode: process.env.FAKE_OPENCODE_OAUTH_MODE || 'auto',
     keyOutcome: process.env.FAKE_OPENCODE_KEY || 'accept',
     loginModels: process.env.FAKE_OPENCODE_LOGIN_MODELS ? JSON.parse(process.env.FAKE_OPENCODE_LOGIN_MODELS) : [],
-    ...(process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? {models: []} : process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY ? {models: modelsFromEnv()} : {}),
+    ...(process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? {models: []} : process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY || process.env.FAKE_OPENCODE_FAIL ? {models: modelsFromEnv()} : {}),
     emptyCatalogReads: Number(process.env.FAKE_OPENCODE_EMPTY_CATALOG_READS || 0),
     partialCatalogReads: Number(process.env.FAKE_OPENCODE_PARTIAL_CATALOG_READS || 0),
     catalogHiddenModels: String(process.env.FAKE_OPENCODE_CATALOG_HIDE || '').split(',').map((item) => item.trim()).filter(Boolean),
@@ -1109,7 +1140,7 @@ async function runAsBinary(argv) {
       const request = JSON.parse(text);
       return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);
     }} : replyText ? {reply: (text) => process.env.FAKE_OPENCODE_REPLY_ECHO === '1' ? `${replyText}${text.slice(-40)}` : replyText} : {}),
-    ask: process.env.FAKE_OPENCODE_ASK === '1', mcpCall: process.env.FAKE_OPENCODE_MCP_CALL ? JSON.parse(process.env.FAKE_OPENCODE_MCP_CALL) : null, mcpCalls: process.env.FAKE_OPENCODE_MCP_CALLS ? JSON.parse(process.env.FAKE_OPENCODE_MCP_CALLS) : null, failTurn: ['free-tier', 'free-limit', 'network'].includes(process.env.FAKE_OPENCODE_FAIL) ? process.env.FAKE_OPENCODE_FAIL : undefined, promptStatus: Number(process.env.FAKE_OPENCODE_PROMPT_STATUS || 200),
+    ask: process.env.FAKE_OPENCODE_ASK === '1', mcpCall: process.env.FAKE_OPENCODE_MCP_CALL ? JSON.parse(process.env.FAKE_OPENCODE_MCP_CALL) : null, mcpCalls: process.env.FAKE_OPENCODE_MCP_CALLS ? JSON.parse(process.env.FAKE_OPENCODE_MCP_CALLS) : null, failTurn: ['free-tier', 'free-limit', 'network', 'model-not-found', 'model-not-found-session-error', 'auth-invalid-grant'].includes(process.env.FAKE_OPENCODE_FAIL) ? process.env.FAKE_OPENCODE_FAIL : undefined, promptStatus: Number(process.env.FAKE_OPENCODE_PROMPT_STATUS || 200),
     revertStatus: Number(process.env.FAKE_OPENCODE_REVERT_STATUS || 200),
     turnDelayMs: Number(process.env.FAKE_OPENCODE_QUEUE_HOLD_MS || 0) || undefined,
     chaos: String(process.env.FAKE_OPENCODE_CHAOS || '').split(',').map((item) => item.trim()).filter(Boolean),

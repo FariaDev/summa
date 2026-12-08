@@ -942,7 +942,8 @@ await withArtifacts('chaos-desk-error',async ctx=>{
  /* Falha no meio da resposta vira aviso, sem mudar a conexão: com resposta
     parcial o diário fica recolhido, então o aviso é quem mostra o motivo (G7
     só tira o aviso quando o diário abre sozinho). */
- await page.waitForFunction(()=>!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('Falha de teste no meio da resposta'),undefined,{timeout:20000});
+ await page.waitForFunction(()=>!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('O OpenCode não respondeu neste turno'),undefined,{timeout:20000});
+ assert.equal((await page.locator('#toast').innerText()).includes('Falha de teste no meio da resposta'),false,'o texto cru do provedor não aparece no aviso (#577)');
  assert.equal(await page.locator('#tutor-state[data-state="error"]').count(),0,'a falha vira aviso e não erro de conexão na coluna');
  await sendEnabled(page,{timeout:15000});
  assert.match(await page.locator('#status-dot').getAttribute('class'),/online/,'a conexão do OpenCode segue ligada');

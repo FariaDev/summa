@@ -1,0 +1,655 @@
+{
+  "_nota": [
+    "Casos do eval do revisor de PR (#547). Cada caso: a PR, o commit base e o PRIMEIRO head da PR",
+    "(o commit antes da revisão), e os achados esperados — os pedidos de mudança que de fato",
+    "aconteceram nos commits seguintes da PR (e, na #542, que a #544/#545 registraram depois).",
+    "O revisor do eval vê só o snapshot do primeiro head e o diff base..primeiro-head.",
+    "Casamento (ver scoreFindings em eval-revisor.mts): um achado do revisor conta para um",
+    "esperado quando o arquivo bate (igual ou sufixo, dos dois lados, caminho normalizado) E",
+    "qualquer palavra de `buscas` aparece (sem acento/caixa) no tema+cenário do achado.",
+    "Um achado casa com no máximo um esperado; esperado repetido na mesma rodada conta uma vez.",
+    "Achado fora da lista conta como falso, mesmo quando plausível: a lista é o que a revisão",
+    "da época de fato pediu, então achado novo não prova nada neste eval.",
+    "O corpo da PR não entra no snapshot: ele foi editado depois da revisão. Só o título vai.",
+    "Limitação conhecida da rodada de 2026-12-08: os esperados da #543 não listam core/review.bend, core/laws/review.bend nem desk/tutor-prompt-host.cjs; os dois braços citaram esses arquivos com temas equivalentes e não casaram. Os dois braços foram penalizados igual; a tabela da PR é a da rodada, sem replacar."
+  ],
+  "casos": [
+    {
+      "pr": 523,
+      "titulo": "SWF(bug): Artigos nos Livros e acervo de material difícil (#517–#520)",
+      "base": "9af0e9f9eeb0a2405570bc229ae840163e214a52",
+      "head": "8830b02172075687f3316bd8c2d7bf48dc707288",
+      "esperados": [
+        {
+          "id": "item-curto-vira-capitulo",
+          "arquivos": [
+            "desk/src/livros/indice-paragrafos.mjs"
+          ],
+          "tema": "Item numerado curto de lista ('3. Read the conclusions', sem linha partida) vira capítulo e desalinhha a numeração das seções",
+          "buscas": [
+            "item curto",
+            "read the conclusions",
+            "vira capitulo",
+            "desalinh",
+            "lista curta"
+          ],
+          "fonte": "0205ed0fd"
+        },
+        {
+          "id": "titulo-funde-outra-coluna",
+          "arquivos": [
+            "desk/src/livros/indice-linhas.mjs",
+            "desk/src/livros/indice-paragrafos.mjs"
+          ],
+          "tema": "Título '7. ACKNOWLEDGMENTS' na mesma base de uma linha de corpo da outra coluna vira um título com o texto do corpo da outra coluna",
+          "buscas": [
+            "acknowledgments",
+            "mesma base",
+            "outra coluna",
+            "colunas"
+          ],
+          "fonte": "0205ed0fd"
+        },
+        {
+          "id": "hifen-high-lights",
+          "arquivos": [
+            "desk/src/livros/hifenizacao.mjs"
+          ],
+          "tema": "'high-lights' mantém o hífen de quebra de linha porque 'high' abre palavra comum",
+          "buscas": [
+            "high-lights",
+            "highlights",
+            "hifen"
+          ],
+          "fonte": "0205ed0fd"
+        },
+        {
+          "id": "acervo-sem-casos-reais",
+          "arquivos": [
+            "desk/tests/livros-acervo.test.mjs",
+            "desk/tests/fixtures/acervo-pdf.mjs"
+          ],
+          "tema": "O acervo sintético não tinha os casos que o PDF real mostrou: item curto e título na mesma base de outra coluna",
+          "buscas": [
+            "acervo",
+            "sintetico",
+            "pdf real",
+            "read the conclusions"
+          ]
+        }
+      ]
+    },
+    {
+      "pr": 530,
+      "titulo": "SWF(test): prova visual no CI e verify:flow para ver o próprio trabalho (#522)",
+      "base": "3a3e28d453879a0da9ef20917be7737b85fe998d",
+      "head": "b46bd3689b96813bab2b4bdb019e06917b0eba16",
+      "esperados": [
+        {
+          "id": "diff-sem-merge-base",
+          "arquivos": [
+            ".github/workflows/evidencia-visual.yml"
+          ],
+          "tema": "O workflow diffusa base..head em vez do merge-base: com a base mexida entram arquivos revertidos/estranhos no conjunto de tela",
+          "buscas": [
+            "merge-base",
+            "merge base",
+            "base..head",
+            "name-status",
+            "dois pontos",
+            "dois-pontos",
+            "tres pontos",
+            "tres-pontos",
+            "base atual",
+            "bifurca",
+            "depois que o branch",
+            "main avancou",
+            "main ganhou"
+          ],
+          "fonte": "c5b7d2f6f"
+        },
+        {
+          "id": "renomeio-nao-distinguido",
+          "arquivos": [
+            ".github/workflows/evidencia-visual.yml",
+            "desk/scripts/visual-evidence.mts"
+          ],
+          "tema": "A lista por --name-only não distingue renomeio puro (R100) de renomeio com edição, que deveria olhar os dois caminhos",
+          "buscas": [
+            "renomeio",
+            "r100",
+            "name-only",
+            "aspas",
+            "octais",
+            "quotepath",
+            "nao-ascii",
+            "caminho citado",
+            "escapad"
+          ],
+          "fonte": "c5b7d2f6f"
+        },
+        {
+          "id": "conjunto-tela-incompleto",
+          "arquivos": [
+            "desk/scripts/visual-evidence.mts"
+          ],
+          "tema": "O conjunto de tela é só desk/src/**/*.mjs, *.css e desk/index.html: perde renderer.mjs, outros HTMLs, ícones, locales e generated alcançados pelo renderer",
+          "buscas": [
+            "renderer",
+            "icone",
+            "generated",
+            "locale",
+            "grafo",
+            "alcancado",
+            "superficies",
+            "padroes de tela",
+            "screen_patterns",
+            "fora de desk/src"
+          ],
+          "fonte": "c5b7d2f6f+1eff28bb6"
+        },
+        {
+          "id": "tela-sem-corte-puro",
+          "arquivos": [
+            "desk/scripts/visual-evidence.mts"
+          ],
+          "tema": "Todo desk/src/**/*.mjs conta como tela (inclusive lógica pura sem DOM) e study-data/summa-mcp não são excluídos",
+          "buscas": [
+            "logica pura",
+            "study-data",
+            "summa-mcp",
+            "allowlist",
+            "sem dom"
+          ],
+          "fonte": "c5b7d2f6f+1eff28bb6"
+        },
+        {
+          "id": "evidencia-nao-ancorada",
+          "arquivos": [
+            "desk/scripts/visual-evidence.mts"
+          ],
+          "tema": "As palavras antes/depois em prosa solta contam e as imagens não precisam estar ancoradas na linha Antes:/Depois:",
+          "buscas": [
+            "ancorad",
+            "prosa",
+            "linha antes",
+            "imagem propria",
+            "mesma linha"
+          ],
+          "fonte": "c5b7d2f6f+1eff28bb6"
+        },
+        {
+          "id": "evidencia-repetida-e-data-uri",
+          "arquivos": [
+            "desk/scripts/visual-evidence.mts"
+          ],
+          "tema": "A mesma imagem repetida nas duas linhas, data URI e imagem fora do GitHub são aceitos como evidência",
+          "buscas": [
+            "repetid",
+            "mesma imagem",
+            "data uri",
+            "hospedad",
+            "github",
+            "duas tags",
+            "sem src",
+            "imagem renderizada"
+          ],
+          "fonte": "c5b7d2f6f+1eff28bb6"
+        }
+      ]
+    },
+    {
+      "pr": 531,
+      "titulo": "SWF(feat): Fumaça no CI com o OpenCode real e provedor de modelo falso (#529)",
+      "base": "febf3ebe10a75e855cf6b2ab95a061ad81012a2f",
+      "head": "45256d8daab3bb5d6667ae54fa7ccd48cdf484e0",
+      "esperados": [
+        {
+          "id": "fumaca-nao-afirma-boot",
+          "arquivos": [
+            "desk/tests/fumaca-opencode-real-ui.mjs"
+          ],
+          "tema": "A fumaça não afirma a primeira subida limpa sem clicar em 'Chamar de novo': a corrida do boot (#538) passaria despercebida",
+          "buscas": [
+            "primeira subida",
+            "sem clicar",
+            "chamar de novo",
+            "boot",
+            "corrida",
+            "subida limpa",
+            "assert",
+            "afirma a primeira"
+          ],
+          "fonte": "40bd175b3"
+        },
+        {
+          "id": "fumaca-config-fora-runtime",
+          "arquivos": [
+            "desk/tests/fumaca-opencode-real-ui.mjs",
+            "desk/tests/electron-env.mjs",
+            "desk/tests/helpers.mjs"
+          ],
+          "tema": "XDG/AppData e as variáveis de configuração do OpenCode ficam fora do runtime temporário do teste (config acha a config real)",
+          "buscas": [
+            "xdg",
+            "appdata",
+            "runtime",
+            "config do opencode",
+            "isolamento"
+          ],
+          "fonte": "40bd175b3"
+        },
+        {
+          "id": "fumaca-nao-prova-religacao",
+          "arquivos": [
+            "desk/tests/fumaca-opencode-real-ui.mjs"
+          ],
+          "tema": "Depois de Salvar, nada prova que o chat religou: falta uma segunda pergunta após salvar as configurações",
+          "buscas": [
+            "religou",
+            "religar",
+            "segunda pergunta",
+            "salvar",
+            "reabriu"
+          ],
+          "fonte": "40bd175b3"
+        },
+        {
+          "id": "fumaca-nao-confere-provedor",
+          "arquivos": [
+            "desk/tests/fumaca-opencode-real-ui.mjs",
+            "desk/tests/fumaca-provider.mts"
+          ],
+          "tema": "Quiz e prova do capítulo não conferem a seção e o texto enviados ao provedor falso",
+          "buscas": [
+            "provedor",
+            "secao enviada",
+            "texto enviado",
+            "quiz",
+            "prova do capitulo"
+          ],
+          "fonte": "40bd175b3"
+        },
+        {
+          "id": "fumaca-aceita-log-vermelho",
+          "arquivos": [
+            "desk/tests/fumaca-opencode-real-ui.mjs"
+          ],
+          "tema": "A fumaça aceita qualquer erro no desk.log: level:error fora de uma lista explícita deveria reprovar",
+          "buscas": [
+            "level:error",
+            "level error",
+            "desk.log"
+          ],
+          "fonte": "40bd175b3"
+        },
+        {
+          "id": "fumaca-prefixo-mesa",
+          "arquivos": [
+            "desk/tests/fumaca-opencode-real-ui.mjs"
+          ],
+          "tema": "A variável de capturas usa o prefixo MESA_ e a catraca de nomes antigos reprova; o prefixo novo é SUMMA_",
+          "buscas": [
+            "summa_fumaca",
+            "fumaca_shots",
+            "prefixo",
+            "catraca"
+          ],
+          "fonte": "b9fd1db78"
+        }
+      ]
+    },
+    {
+      "pr": 539,
+      "titulo": "SWF(bug): mantém o modelo escolhido ao reabrir e avisa quando ele sumiu (#528)",
+      "base": "b74e3d8356e6b238c7569ee56f357c4429ed2245",
+      "head": "b88659a528595428f2eba41490965044ab129693",
+      "esperados": [
+        {
+          "id": "catalogo-como-ausencia",
+          "arquivos": [
+            "desk/src/agents/opencode-adapter-controls.mts",
+            "desk/src/agents/opencode-controls.cjs"
+          ],
+          "tema": "Catálogo vazio ou parcial é tratado como prova de que o modelo salvo sumiu, e a escolha válida é descartada",
+          "buscas": [
+            "catalogo",
+            "ausencia",
+            "prova de ausencia",
+            "vazio",
+            "parcial",
+            "sumiu",
+            "descartad",
+            "fora do catalogo",
+            "descarta"
+          ],
+          "fonte": "da4cab90e+fe01c1263"
+        },
+        {
+          "id": "lei-modelchoice-errada",
+          "arquivos": [
+            "core/laws/modelchoice.bend",
+            "core/modelchoice.bend"
+          ],
+          "tema": "A lei modelchoice no Bend codifica a regra errada: indisponível quando o modelo não está no catálogo",
+          "buscas": [
+            "lei",
+            "modelchoice",
+            "indisponivel",
+            "bend",
+            "regra errada",
+            "codifica",
+            "enunciado"
+          ],
+          "fonte": "da4cab90e"
+        },
+        {
+          "id": "connect-trava-catalogo",
+          "arquivos": [
+            "desk/src/agents/opencode-adapter-controls.mts",
+            "desk/src/agents/opencode-controls.cjs"
+          ],
+          "tema": "A leitura do catálogo pendurada trava o connect e a lista parcial vira cache permanente, sem prazo por leitura",
+          "buscas": [
+            "pendurado",
+            "trava",
+            "cache",
+            "prazo",
+            "15 s"
+          ],
+          "fonte": "da4cab90e+fe01c1263"
+        },
+        {
+          "id": "sessao-existente-nao-reaplica",
+          "arquivos": [
+            "desk/src/agents/opencode-adapter-controls.mts",
+            "desk/src/agents/service.cjs"
+          ],
+          "tema": "Na sessão existente a escolha salva não é reaplicada com POST /model; a sessão é recriada ou a escolha ignorada",
+          "buscas": [
+            "sessao existente",
+            "reaplica",
+            "post /model",
+            "recria",
+            "recriar"
+          ],
+          "fonte": "fe01c1263"
+        },
+        {
+          "id": "post-model-nao-valida",
+          "arquivos": [
+            "desk/src/agents/opencode-adapter-controls.mts"
+          ],
+          "tema": "O POST /model do OpenCode real (2.3.2/2.4.5) não valida o modelo: tratar uma recusa de escrita dele como prova inventa um contrato que o fake sustenta",
+          "buscas": [
+            "post /model",
+            "nao valida",
+            "400",
+            "recusa de escrita",
+            "aceita qualquer"
+          ],
+          "fonte": "a55ecf521"
+        },
+        {
+          "id": "seletor-durante-turno",
+          "arquivos": [
+            "desk/src/tutor/tutor-header.mjs"
+          ],
+          "tema": "Abrir o seletor de modelo durante um turno dispara a releitura, que recusa por ocupado e mostra um toast à toa",
+          "buscas": [
+            "seletor",
+            "durante um turno",
+            "ocioso",
+            "ocupado",
+            "toast"
+          ],
+          "fonte": "79ad1b4a5"
+        },
+        {
+          "id": "seletor-desabilita",
+          "arquivos": [
+            "desk/src/tutor/tutor-header.mjs",
+            "desk/src/state.mjs"
+          ],
+          "tema": "A releitura silenciosa ao abrir o seletor desabilita/traba o seletor no caminho, como na troca explícita",
+          "buscas": [
+            "desabilita",
+            "desabilitado",
+            "trava o seletor"
+          ],
+          "fonte": "6c5974ff4"
+        },
+        {
+          "id": "recusa-age-no-turno-errado",
+          "arquivos": [
+            "desk/src/chat/chat.mjs",
+            "desk/src/agents/service.cjs",
+            "desk/src/agents/opencode-adapter-controls.mts"
+          ],
+          "tema": "Na recusa atrasada de modelo, a pergunta é devolvida ao composer refeita/duplicada e o aviso age sobre o turno errado (Q2, escolha nova do aluno)",
+          "buscas": [
+            "devolve",
+            "reenvio",
+            "atrasado",
+            "turno errado",
+            "duplicar",
+            "composer",
+            "refaz"
+          ],
+          "fonte": "d8c3f2565+3bcb2c494"
+        },
+        {
+          "id": "aviso-com-detalhe-tecnico",
+          "arquivos": [
+            "desk/src/chat/chat.mjs",
+            "desk/src/agents/opencode-events.cjs",
+            "desk/src/locales/pt-BR.json"
+          ],
+          "tema": "O aviso da recusa repete o detalhe técnico 'Model unavailable' na tela/diário e pode aparecer em duplicidade",
+          "buscas": [
+            "model unavailable",
+            "detalhe tecnico",
+            "diario",
+            "aviso unico",
+            "duplicad"
+          ],
+          "fonte": "3bcb2c494"
+        }
+      ]
+    },
+    {
+      "pr": 542,
+      "titulo": "SWF(bug): a troca de matéria no boot não derruba a primeira subida do OpenCode (#538)",
+      "base": "ed17a264fecd4a327321c542835edef9bc9f5967",
+      "head": "37b68702fd1c89f65e8ffde1400462ead24ba524",
+      "esperados": [
+        {
+          "id": "teste-verde-sem-conserto",
+          "arquivos": [
+            "desk/tests/opencode-serve-owner.test.mjs",
+            "desk/tests/tutor-boot-switch-ui.mjs",
+            "desk/tests/tutor-bridge-host.test.mjs"
+          ],
+          "tema": "O teste de regressão da troca de matéria no boot continua verde com a produção da base (não falha sem a correção)",
+          "buscas": [
+            "sem a correcao",
+            "verde sem",
+            "regressao",
+            "falha sem",
+            "continuou verde",
+            "passa sem",
+            "verde com a base",
+            "producao da base"
+          ],
+          "fonte": "#544"
+        },
+        {
+          "id": "subida-mantida-config-velha",
+          "arquivos": [
+            "desk/src/agents/opencode-serve-owner.cjs"
+          ],
+          "tema": "A subida mantida na navegação é entregue ao próximo acquire com a configuração capturada no primeiro acquire (config velha), não a atual",
+          "buscas": [
+            "config velha",
+            "config atual",
+            "configuracao velha",
+            "settings",
+            "subida mantida"
+          ],
+          "fonte": "#545"
+        },
+        {
+          "id": "servidor-sem-dono",
+          "arquivos": [
+            "desk/src/agents/opencode-serve-owner.cjs"
+          ],
+          "tema": "Uma subida que resolve depois do cancelamento pode publicar um servidor sem dono (dois donos / servidor vivo órfão)",
+          "buscas": [
+            "sem dono",
+            "epoca",
+            "recem-nascido",
+            "resolve depois",
+            "geracao"
+          ],
+          "fonte": "#545"
+        }
+      ]
+    },
+    {
+      "pr": 543,
+      "titulo": "SWF(bug): cartão de revisão proposto usa a fala do aluno (#536)",
+      "base": "b5db1779aeb8e1dd5f666d4b12546fe1ce9a4765",
+      "head": "6d0852474ddb09fcfe22958c2a8dead57c06a634",
+      "esperados": [
+        {
+          "id": "corte-mutila-palavra",
+          "arquivos": [
+            "desk/review-proposal-host.cjs",
+            "desk/src/student-turn.mts"
+          ],
+          "tema": "O corte do pedido por substring mutila palavra: 'sim' corta 'Simplifique' e deixa 'plifique'",
+          "buscas": [
+            "simplifique",
+            "plifique",
+            "fronteira de palavra",
+            "mutila",
+            "substring",
+            "prefixo casado",
+            "palavra cortada"
+          ],
+          "fonte": "50e074dac+#545"
+        },
+        {
+          "id": "nfd-perde-caracteres",
+          "arquivos": [
+            "desk/src/student-turn.mts"
+          ],
+          "tema": "A comparação do prefixo em NFD x NFC perde caracteres ao cortar/medir o prefixo casado",
+          "buscas": [
+            "nfd",
+            "nfc",
+            "unicode",
+            "normaliz"
+          ],
+          "fonte": "50e074dac+#545"
+        },
+        {
+          "id": "sinal-removido",
+          "arquivos": [
+            "desk/src/student-turn.mts",
+            "desk/review-proposal-host.cjs"
+          ],
+          "tema": "A pontuação de borda é aparada e um sinal some: '-3' vira '3' na pergunta/nota",
+          "buscas": [
+            "-3",
+            "sinal",
+            "negativo",
+            "pontuacao de borda"
+          ],
+          "fonte": "50e074dac+#545"
+        },
+        {
+          "id": "normalize-estoura-pilha",
+          "arquivos": [
+            "desk/src/student-turn.mts",
+            "desk/review-proposal-host.cjs"
+          ],
+          "tema": "A normalização/corte sem teto estoura a pilha com milhares de caracteres (8 mil) vindos do modelo",
+          "buscas": [
+            "pilha",
+            "stack",
+            "8000",
+            "8 mil",
+            "teto",
+            "limite de caracteres",
+            "milhares de caracteres",
+            "sem teto",
+            "estoura"
+          ],
+          "fonte": "c6063d073+#545"
+        },
+        {
+          "id": "sem-fala-preenche-tentativa",
+          "arquivos": [
+            "desk/review-proposal-host.cjs"
+          ],
+          "tema": "Sem fala do aluno, tentativa e dificuldade são preenchidas com a resposta em vez de ficarem vazias",
+          "buscas": [
+            "fala do aluno",
+            "tentativa",
+            "dificuldade",
+            "vazia",
+            "vazios"
+          ],
+          "fonte": "50e074dac"
+        },
+        {
+          "id": "pergunta-igual-cortada",
+          "arquivos": [
+            "desk/review-proposal-host.cjs",
+            "desk/src/student-turn.mts"
+          ],
+          "tema": "A pergunta igual ao pedido do aluno sai cortada/mutilada em vez de intacta para o aluno editar",
+          "buscas": [
+            "pergunta intacta",
+            "igual ao pedido",
+            "sobrar conteudo",
+            "pergunta igual"
+          ],
+          "fonte": "50e074dac+41ade6d54"
+        },
+        {
+          "id": "fala-so-um-turno",
+          "arquivos": [
+            "desk/src/student-turn.mts"
+          ],
+          "tema": "A fala do aluno é montada de um turno só e o steer apaga o turno em voo; o certo é a união dos últimos turnos com tetos por turno e total",
+          "buscas": [
+            "steer",
+            "turno em voo",
+            "cinco turnos",
+            "ultimos turnos",
+            "4000"
+          ],
+          "fonte": "50e074dac+c6063d073"
+        },
+        {
+          "id": "nota-aparada-e-curta",
+          "arquivos": [
+            "desk/review-proposal-host.cjs",
+            "desk/src/student-turn.mts"
+          ],
+          "tema": "A nota volta aparada (trim/pontuação) em vez da original e entra com uma palavra só, quando devia exigir palavra inteira de verdade",
+          "buscas": [
+            "nota original",
+            "trim",
+            "aparo",
+            "aparad",
+            "uma palavra"
+          ],
+          "fonte": "c6063d073+41ade6d54"
+        }
+      ]
+    }
+  ]
+}

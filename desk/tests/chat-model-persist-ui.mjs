@@ -20,7 +20,7 @@ import {pollUntil} from './waits.mjs';
 
 const conversations = createRequire(import.meta.url)('../src/agents/conversations.cjs');
 const SAVE_WARNING = /não está (mais )?disponível/;
-const MARK_FALLBACK = 'Modelo indisponível; troquei para o padrão.';
+const MARK_FALLBACK = 'Modelo indisponível; troquei para o padrão. Envie de novo.';
 const MARK_PICK = 'Modelo indisponível; escolha outro.';
 const VALID_SESSION = 'ses_528ValidModel000000000000000000';
 const REMOVED_SESSION = 'ses_528RemovedModel0000000000000000';
@@ -145,7 +145,7 @@ await withArtifacts('chat-model-persist', async (ctx) => {
   assert.deepEqual(modelPosts(removedLog).at(-1), {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}, 'a sessão existente recebeu o padrão');
   assert.equal(fakeRequests(removedLog).some((entry) => entry.method === 'POST' && entry.url === '/api/session'), false, 'a recusa não recria a sessão');
   const removedDeskLog = fs.readFileSync(path.join(removed, 'desk.log'), 'utf8');
-  assert.match(removedDeskLog, /Modelo indisponível; troquei para o padrão\./, 'o desk.log registra a frase curta');
+  assert.match(removedDeskLog, /Modelo indisponível; troquei para o padrão\. Envie de novo\./, 'o desk.log registra a frase curta');
   assert.match(removedDeskLog, /Model unavailable/, 'o detalhe técnico fica só no desk.log');
   assert.equal(await selectedAfterRefresh(removedPage, 'opencode', 'deepseek-v4.1-flash-free'), JSON.stringify(['opencode', 'deepseek-v4.1-flash-free']), 'o seletor marca o padrão em uso');
   await removedApp.close(); ctx.app = null;

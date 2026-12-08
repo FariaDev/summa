@@ -106,7 +106,7 @@ test('marca de turno recusado reconstrói o diário "Turno interrompido" (#551)'
  assert.equal(turn.reason, 'error', 'o cabeçalho do turno é o interrompido');
  assert.equal(turn.steps.length, 1);
  assert.equal(turn.steps[0].kind, STEP.ERROR);
- assert.equal(stepDetail(turn.steps[0]), 'Modelo indisponível; troquei para o padrão.');
+ assert.equal(stepDetail(turn.steps[0]), 'Modelo indisponível; troquei para o padrão. Envie de novo.');
  assert.equal(headLine(turn), 'Turno interrompido após 5s');
 });
 

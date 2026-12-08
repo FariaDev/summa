@@ -21,7 +21,7 @@ function rendererEvent(e) {
     case 'permission_cancelled': return {...shared, type: 'agent_request_cancelled', id: e.id};
     case 'turn_end': return {...shared, type: 'agent_settled', cancelled: !!e.cancelled, isError: !!e.isError, uncertain: !!e.uncertain};
     case 'warning': return {...shared, type: 'desk_warn', message: e.message, code: e.code, ...(e.rateLimit ? {rateLimit: e.rateLimit} : {}), ...(e.detail ? {detail: e.detail} : {}), ...(e.model ? {model: e.model} : {}), ...(e.thinkingLevel !== undefined ? {thinkingLevel: e.thinkingLevel} : {}), ...(e.turnId ? {turnId: e.turnId} : {})};
-    case 'model_refusal': return {...shared, type: 'turn_mark', turnKey: e.turnKey, message: e.message, at: e.at};
+    case 'model_refusal': case 'provider_auth': return {...shared, type: 'turn_mark', turnKey: e.turnKey, message: e.message, at: e.at};
     case 'error': return {...shared, type: 'desk_error', message: e.message, code: e.code, ...(typeof e.fatal === 'boolean' ? {fatal: e.fatal} : {}), ...(e.detail ? {detail: e.detail} : {})};
     default: return null;
   }

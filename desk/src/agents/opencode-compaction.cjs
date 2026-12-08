@@ -73,7 +73,9 @@ class CompactionTracker {
     if (type === 'compaction_start' && !waiter.id && payload.id) waiter.id = String(payload.id);
     if (type === 'compaction_delta' && typeof payload.text === 'string') waiter.summary += payload.text;
     if (type === 'compaction_end') this.finish(waiter, 'ended', {summary: typeof payload.text === 'string' && payload.text ? payload.text : waiter.summary});
-    if (type === 'compaction_failed') this.finish(waiter, 'failed', {error: Object.assign(Error(typeof payload.message === 'string' && payload.message ? payload.message : message('opencode.compact.failed')), {notSent: false})});
+    /* O erro do pedido manual é sempre a frase fixa do catálogo (#577,
+       re-revisão): a frase crua do provedor ia ao toast como `e.message`. */
+    if (type === 'compaction_failed') this.finish(waiter, 'failed', {error: Object.assign(Error(message('opencode.compact.failed')), {notSent: false})});
   }
 
   /** O POST foi recusado, ficou incerto ou a conexão fechou. @param {CompactionWaiter|null} waiter */
@@ -94,17 +96,17 @@ class CompactionTracker {
 
 /**
  * Aviso da compactação que o servidor fez sozinho (#77): o fim vira aviso
- * discreto; a falha reusa o aviso não fatal do turno, com a frase do provedor
- * quando o SSE a trouxe.
- * @param {'auto-ended'|'auto-failed'} signal @param {Record<string, unknown>} payload
+ * discreto; a falha reusa o aviso não fatal do turno, sempre com a frase
+ * fixa do catálogo (#577, re-revisão) — o texto cru do provedor fica no
+ * desk.log, gravado pelo adaptador, nunca na frase do aviso.
+ * @param {'auto-ended'|'auto-failed'} signal @param {Record<string, unknown>} _payload evento interno (só o sinal decide)
  * @returns {{type: 'warning'|'error', payload: {code: string, message: string, fatal?: boolean}}|null}
  * @example autoCompactionNotice('auto-ended', {}) // {type: 'warning', payload: {code: 'OPENCODE_COMPACTED', …}}
  */
-function autoCompactionNotice(signal, payload = {}) {
+function autoCompactionNotice(signal, _payload = {}) {
   if (signal === 'auto-ended') return {type: 'warning', payload: {code: 'OPENCODE_COMPACTED', message: message('opencode.compacted')}};
   if (signal !== 'auto-failed') return null;
-  const phrase = typeof payload.message === 'string' ? payload.message.trim() : '';
-  return {type: 'error', payload: {code: 'OPENCODE_COMPACT_FAILED', message: phrase || message('opencode.compact.failed'), fatal: false}};
+  return {type: 'error', payload: {code: 'OPENCODE_COMPACT_FAILED', message: message('opencode.compact.failed'), fatal: false}};
 }
 
 /** @param {CompactionSettled} settled @param {string} id @returns {{id: string, accepted: true, summary: string, tokensBefore: number, pending?: true}} */
