@@ -1,0 +1,8 @@
+npm notice run summa@1.5.0 ui
+npm notice run node tests/run-ui.mjs chat-turn-mark-guard --jobs 1
+ok    chat-turn-mark-guard-ui.mjs (4s)
+
+==== janelas: 1 ok, 0 com falha, 0 pulados em 4s (1 por vez) ====
+
+10 mais lentos:
+     4.3s  chat-turn-mark-guard-ui.mjs
