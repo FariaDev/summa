@@ -546,3 +546,58 @@ law review_proposal_note_keeps_citation:
 
 law review_proposal_note_keeps_hyphen:
   {N.proposalNote("o valor -3", "ontem o valor -3 apareceu") == "o valor -3" : String}
+
+# ---------- qual referência vale para o cartão (#582) ----------
+
+def bookRef() -> N.ReviewRef:
+  N.ReviewRef{"Apostila de Limites", 2n, "livro:id", "1:1"}
+
+def paperRef() -> N.ReviewRef:
+  N.ReviewRef{"Attention Is All You Need", 1n, "/p/attention.pdf", ""}
+
+def refPath(ref: N.ReviewRef) -> String:
+  match ref:
+    case N.ReviewRef{_, _, path, _}:
+      path
+
+def refPage(ref: N.ReviewRef) -> Nat:
+  match ref:
+    case N.ReviewRef{_, page, _, _}:
+      page
+
+def refExercise(ref: N.ReviewRef) -> String:
+  match ref:
+    case N.ReviewRef{_, _, _, exercise}:
+      exercise
+
+# A ordem: o livro que a fala do aluno nomeia vence a citação, que vence o
+# turno. Inverter os argumentos no host quebra estas leis.
+law review_card_ref_book_beats_cited_and_turn:
+  {refPath(N.cardRef(Some{bookRef()}, Some{paperRef()}, [paperRef()])) == "livro:id" : String}
+
+law review_card_ref_book_beats_cited:
+  {refPath(N.cardRef(Some{bookRef()}, Some{paperRef()}, [])) == "livro:id" : String}
+
+law review_card_ref_book_page:
+  {refPage(N.cardRef(Some{bookRef()}, Some{paperRef()}, [paperRef()])) == 2n : Nat}
+
+law review_card_ref_book_exercise:
+  {refExercise(N.cardRef(Some{bookRef()}, Some{paperRef()}, [paperRef()])) == "1:1" : String}
+
+# Sem livro nomeado, a citação da resposta vence o turno.
+law review_card_ref_cited_beats_turn:
+  {refPath(N.cardRef(None{}, Some{paperRef()}, [paperRef()])) == "/p/attention.pdf" : String}
+
+# Sem livro nem citação, vale o que foi junto no turno (a primeira referência).
+law review_card_ref_turn:
+  {refPath(N.cardRef(None{}, None{}, [paperRef()])) == "/p/attention.pdf" : String}
+
+law review_card_ref_turn_page:
+  {refPage(N.cardRef(None{}, None{}, [paperRef()])) == 1n : Nat}
+
+# Sem nada, a referência fica vazia: o aluno escolhe.
+law review_card_ref_empty_path:
+  {String.is_empty(refPath(N.cardRef(None{}, None{}, []))) == True{} : Bool}
+
+law review_card_ref_empty_page:
+  {refPage(N.cardRef(None{}, None{}, [])) == 1n : Nat}

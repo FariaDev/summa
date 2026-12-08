@@ -10,7 +10,7 @@ export const REVIEW_DESCRIPTION = [
   'Proposes ONE card in the review notebook: the card question and, only when the student wrote them, what the student tried and where they got stuck.',
   'The question is the card\'s own question, for the student to answer from memory: never the student\'s request, message or greeting, and never the tutor\'s answer or solution.',
   'attempt and difficulty are quotes of the student\'s own words from this conversation; leave them empty when the student did not write them. Never put the answer, the solution, a summary or a reference there.',
-  'The reference is the page open in the desk: do not send a path or page.',
+  'The reference comes from the conversation: do not send a path or page; the dialog shows it and the student can change it.',
   'One card per call: if the student asks for several, propose the first and say the next comes after this one.',
   'The call opens the dialog prefilled and waits for the student.',
   'Approved or edited returns the final version and saves the card.',

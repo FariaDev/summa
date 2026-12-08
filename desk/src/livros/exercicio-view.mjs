@@ -1,5 +1,6 @@
 // @ts-check
 import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
+import {registrarExercicioAberto} from './aberto.mjs';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);el.className=classe;el.textContent=texto;return el;
@@ -12,10 +13,10 @@ function linha(rotulo,texto,classe=''){
 
 /**
  * Mostra o cartão na conversa sem substituir seu histórico ou o compositor.
- * @param {{id:string,painel:HTMLElement,signal:AbortSignal,review:(items:any[])=>void}} deps
- * @example const exercicio=montarExercicio({id,painel,signal,review});
+ * @param {{id:string,titulo?:string,painel:HTMLElement,signal:AbortSignal,review:(items:any[])=>void}} deps
+ * @example const exercicio=montarExercicio({id,titulo:'Apostila',painel,signal,review});
  */
-export function montarExercicio({id,painel,signal,review}){
+export function montarExercicio({id,titulo='',painel,signal,review}){
  const card=no('section','livros-exercicio'),head=no('div','livros-exercicio-head'),nome=no('strong'),pagina=no('span'),contagem=no('span');
  const pergunta=no('p','livros-exercicio-pergunta'),registros=no('div'),form=no('div','livros-exercicio-form');
  const campo=document.createElement('input'),conferir=document.createElement('button');
@@ -67,6 +68,7 @@ export function montarExercicio({id,painel,signal,review}){
    if(resultado.review)review(resultado.review);
    if(atual!==vez)return;
    estado=resultado.card;aviso=resultado.status;
+   if(estado)registrarExercicioAberto({id,titulo,pagina:estado.page,exercicio:exercicioId,numero:estado.number,pergunta:estado.question});
    if(acao==='conferir'&&(!aviso||aviso.startsWith('notebook')))campo.value='';
   }catch{if(atual===vez)aviso='retry';}
   finally{

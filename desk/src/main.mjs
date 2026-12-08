@@ -22,7 +22,7 @@ import {confirmOpenLink} from './link-confirm.mjs';
 import {initTutorState,showTutorState} from './tutor/tutor-state.mjs';import {engineReady} from './engine-facts.mjs';
 import {initConferir,closeConferirNote,paintConferirField,openConferirSettings} from './conferir.mjs';import {initConferirGlobal} from './conferir-global.mjs';
 import {initFreeLimitNote} from './study/free-limit-notice.mjs';
-import {mountFreeModelsBoot,paintFreeSettings,confirmPaidModel} from './study/free-models-loader.mjs';import {initOpenCodeProviders} from './opencode-providers-loader.mjs';import {mountReviewBoot} from './review-loader.mjs';
+import {mountFreeModelsBoot,paintFreeSettings,confirmPaidModel} from './study/free-models-loader.mjs';import {initOpenCodeProviders} from './opencode-providers-loader.mjs';import {mountReviewBoot} from './review-loader.mjs';import {limparLivroAberto} from './livros/aberto.mjs';
 import {mountTriageBoot,openTriage} from './triage-loader.mjs';
 import {initModelPicker,noteModelPicked,noteModelUsed} from './model-picker-ui.mjs';import {initEffortStrip} from './effort-strip.mjs';
 import conferirCore from './generated/conferir.core.js';
@@ -567,7 +567,9 @@ async function saveSettings(){
   if(!settingsDirty()){$('#settings-dialog').close('ok');return;}
   syncSettingsFooter();
   if(settings.saveBlockedNow())return;
-  const data=await saveSettingsFields(readSettingsForm(),settingsBaseline);await saveWebSearchSetting(data);
+  const nextSettings=readSettingsForm(),vaultChanged=String(nextSettings.vaultPath||'')!==String(S.appConfig.vaultPath||'');
+  const data=await saveSettingsFields(nextSettings,settingsBaseline);await saveWebSearchSetting(data);
+  if(vaultChanged)limparLivroAberto();
   $('#settings-dialog').close('ok');
   if(data&&await adoptSavedConfig(data)&&!data.needsSetup&&!isFirstRun())connect().catch(()=>{});
  }catch(err){
@@ -647,7 +649,6 @@ window.addEventListener('desk-workspace',event=>{
 window.addEventListener('desk-chrome',()=>{renderTabsView();renderMenus();updateReviewBadge();});
 /* ---------------------------------------------------------------------------
    Qualidade de vida: paleta de ações (⌘K) e layouts pessoais.
-
    A superfície de layout é registrada ANTES do boot: o `layoutSnapshot()` do
    `state.mjs` (root) pode capturar o `viewLayout` já na primeira gravação, e o
    `applyViewLayout` do evento `desk-layout-ready` reaplica chat recolhido/
