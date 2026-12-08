@@ -383,7 +383,14 @@ export function createMaterialPicker({select: control, container, panelLabel, li
      idioma ela é redesenhada para "Abrir PDF…" e os rótulos acompanharem
      (#74: a varredura de idioma achou o texto em pt-BR com a Summa em inglês). */
   window.addEventListener(LANGUAGE_EVENT, () => paint({resetActive: false}));
-  list.addEventListener('mousedown', (event) => event.preventDefault());
+  /* Clique em parte morta do popover (lente, respiro, barra de rolagem) não
+     pode tirar o foco da busca: sem foco dentro, o `focusout` fecharia a lista
+     (#559). O campo de busca e os controles seguem recebendo o clique. */
+  box.addEventListener('mousedown', (event) => {
+    const target = event.target;
+    if (target instanceof Element && target.closest('input,button,a,select,textarea')) return;
+    event.preventDefault();
+  });
   list.addEventListener('click', onListClick);
   select.addEventListener('pointerdown', onSelectActivate);
   select.addEventListener('mousedown', (event) => event.preventDefault());

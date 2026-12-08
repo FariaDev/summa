@@ -139,14 +139,18 @@ main.free-empty{grid-template-columns:minmax(260px,1fr) 1px minmax(360px,min(54v
 .pdf-builder{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);border-top:1px solid var(--border)}
 .pdf-builder-edit{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:var(--space-6) 20px var(--space-4);border-right:1px solid var(--border)}
 .pdf-builder-edit .help-lead{margin:0 0 var(--space-5)}
-.pdf-builder-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--space-5)}
-.pdf-builder-pair label{position:relative;margin-bottom:var(--space-5)}
+.pdf-builder-pair{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:var(--space-5)}
+.pdf-builder-pair label{margin-bottom:var(--space-5)}
 .pdf-builder-pair label[hidden]{display:none}
 /* Origem do Montar PDF (#559): o popover do seletor de material abre ancorado
    abaixo do campo, com o rótulo inteiro e reticências só no fim; o `<select>`
-   segue como valor e nome acessível. */
-#free-pdf-dialog .material-pop{top:calc(100% + var(--space-1));left:0;width:min(360px,calc(100vw - 64px));max-height:min(50vh,320px)}
-#free-pdf-source{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+   segue como valor e nome acessível. Ele mora FORA do `<label>` (no par), para
+   clique em parte morta não ativar o campo. */
+#free-pdf-source{anchor-name:--free-pdf-source;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#free-pdf-dialog .material-pop{
+ position-anchor:--free-pdf-source;top:anchor(bottom);left:anchor(left);margin-top:var(--space-1);
+ width:min(360px,calc(100vw - 64px));max-height:min(50vh,320px);
+}
 .pdf-builder-pair:has(> label[hidden]){grid-template-columns:minmax(0,1fr)}
 .pdf-builder-pair :is(input,select){width:100%;min-width:0}
 .pdf-builder-text{flex:1 1 auto;min-height:130px;margin-bottom:var(--space-5)}

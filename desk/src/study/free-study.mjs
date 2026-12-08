@@ -248,13 +248,15 @@ function setupPreviewControls(){
  const strip=$('#pdf-model-strip'),optionsBox=$('#pdf-model-options');
  if(strip&&optionsBox&&!freeState.modelPanel)freeState.modelPanel=createModelPanel({strip,optionsBox,onChange:onModelChange});
  /* Origem do Montar PDF (#559): o mesmo popover do seletor de material, ancorado
-    no campo. As linhas são as respostas do próprio select; escolher uma dispara
-    o `change` que já recarrega o texto e a prévia. */
+    no campo. O popover nasce FORA do `<label>` (no par do diálogo): clique em
+    parte morta da lista não ativa o label e não rouba o foco da busca. As
+    linhas são as respostas do próprio select; escolher uma dispara o `change`
+    que já recarrega o texto e a prévia. */
  const sourceSelect=$('#free-pdf-source');
  if(sourceSelect&&!freeState.sourcePicker){
   freeState.sourcePicker=createMaterialPicker({
    select:sourceSelect,
-   container:sourceSelect.closest('label'),
+   container:sourceSelect.closest('.pdf-builder-pair'),
    library:()=>[...sourceSelect.options].filter(option=>option.value).map(option=>({name:option.dataset.label||option.textContent||'',path:option.value})),
    texts:()=>({
     aria:t('free.pdf.sourceAria'),search:t('free.pdf.sourceSearch'),searchAria:t('free.pdf.sourceSearchAria'),

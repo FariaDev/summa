@@ -236,6 +236,42 @@ await withArtifacts('free-study-ui',async ctx=>{
  },undefined,{timeout:8000});
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#free-pdf-dialog').open);
+ /* Regressão #559: o popover fica FORA do `<label>` da Origem. Com 11+
+    respostas, a lente, a área vazia e a rolagem da lista não podem ativar o
+    label (que daria foco ao select) nem tirar o foco da busca. */
+ await page.evaluate(()=>{
+  const host=document.querySelector('#messages');
+  for(let number=3;number<=12;number+=1){
+   const element=document.createElement('article');
+   element.className='message assistant';
+   element.dataset.fake='free-test';
+   element._raw=`Resposta ${number} sintética`;
+   const body=document.createElement('div');body.className='body';body.textContent=`Resposta ${number} sintética`;
+   element.append(body);host.append(element);
+  }
+ });
+ await freeMenuClick(page,'#free-generate-pdf');
+ await page.waitForSelector('#free-pdf-dialog[open]');
+ assert.equal(await page.locator('#free-pdf-source option').count(),12,'as 12 respostas entram na origem');
+ await page.locator('#free-pdf-source').click();
+ const manyPop=page.locator('#free-pdf-dialog .material-pop:not([hidden])');
+ await manyPop.waitFor({state:'visible',timeout:5000});
+ assert.equal(await manyPop.locator('.material-row[data-path]').count(),12,'as 12 respostas aparecem na lista');
+ await manyPop.locator('.material-search-icon').click();
+ assert.equal(await manyPop.isVisible(),true,'clique na lente mantém a lista aberta');
+ assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('material-search-input')),true,'a lente não rouba o foco da busca');
+ const popBox=await manyPop.boundingBox();
+ await page.mouse.click(popBox.x+popBox.width-4,popBox.y+popBox.height-4);
+ assert.equal(await manyPop.isVisible(),true,'clique na área vazia mantém a lista aberta');
+ const listBox=await manyPop.locator('.material-list').boundingBox();
+ await page.mouse.move(listBox.x+listBox.width/2,listBox.y+listBox.height/2);
+ await page.mouse.wheel(0,180);
+ assert.equal(await manyPop.isVisible(),true,'rolar a lista não fecha a lista');
+ assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('material-search-input')),true,'o foco segue na busca depois de rolar');
+ await page.keyboard.press('Escape');
+ await manyPop.waitFor({state:'hidden',timeout:5000});
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('#free-pdf-dialog').open);
  await page.evaluate(()=>{for(const element of document.querySelectorAll('#messages article[data-fake="free-test"]'))element.remove();});
  await freeMenuClick(page,'#free-generate-pdf');
  await page.waitForSelector('#free-pdf-dialog[open]');
