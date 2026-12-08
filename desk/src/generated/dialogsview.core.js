@@ -1220,6 +1220,12 @@ function $updateFailedText() {
 function $updateFailedRest() {
   return $msg_msg("update.failedRest");
 }
+function $updateRateLimitedText() {
+  return $msg_msg("update.rateLimited");
+}
+function $updateRateLimitedRest(_time_0) {
+  return $msg_msg1("update.rateLimitedRest", "time", _time_0);
+}
 function $updateOfflineText() {
   return $msg_msg("update.offlineCheck");
 }
@@ -1327,6 +1333,9 @@ function $aboutUpdateChildren(_s_0) {
     return $view_viewJoin({ $: "Con", head: { $: "Con", head: $$updateIcon("new", "↑"), tail: { $: "Con", head: $$updateLineNode($$msg_msg2("update.availableSize", "version", _version_1, "size", _size_0)), tail: { $: "Nil" } } }, tail: { $: "Con", head: $$view_viewWhen($$Bool_not($$String_is_empty(_url_1)), $$releaseNotesButton(_url_1)), tail: { $: "Con", head: { $: "Con", head: $$applyUpdateButton(), tail: { $: "Nil" } }, tail: { $: "Nil" } } } });
   } else if (_s_0.$ === "UpdateFailed") {
     return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLine2($$updateFailedText(), $$updateFailedRest()), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
+  } else if (_s_0.$ === "UpdateRateLimited") {
+    const _time_0 = _s_0["time"];
+    return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLine2($$updateRateLimitedText(), $$updateRateLimitedRest(_time_0)), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateOffline") {
     return { $: "Con", head: $$updateIcon("warn", "!"), tail: { $: "Con", head: $$updateLineNode($$updateOfflineText()), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateUnverifiable") {
@@ -2092,6 +2101,8 @@ var $$updateNotesNode = $updateNotesNode;
 var $$msg_msg2 = $msg_msg2;
 var $$updateFailedText = $updateFailedText;
 var $$updateFailedRest = $updateFailedRest;
+var $$updateRateLimitedText = $updateRateLimitedText;
+var $$updateRateLimitedRest = $updateRateLimitedRest;
 var $$updateOfflineText = $updateOfflineText;
 var $$updateUnverifiableText = $updateUnverifiableText;
 var $$updateLegacyOriginText = $updateLegacyOriginText;
@@ -2389,6 +2400,8 @@ var dialogsview_default = {
   updateNoneRest: run_lib((a0, a1) => str_out(run_loop($updateNoneRest(str_in(a0), str_in(a1)))), 2),
   updateFailedText: run_lib(() => str_out(run_loop($updateFailedText())), 0),
   updateFailedRest: run_lib(() => str_out(run_loop($updateFailedRest())), 0),
+  updateRateLimitedText: run_lib(() => str_out(run_loop($updateRateLimitedText())), 0),
+  updateRateLimitedRest: run_lib((a0) => str_out(run_loop($updateRateLimitedRest(str_in(a0)))), 1),
   updateOfflineText: run_lib(() => str_out(run_loop($updateOfflineText())), 0),
   updateUnverifiableText: run_lib(() => str_out(run_loop($updateUnverifiableText())), 0),
   updateLegacyOriginText: run_lib(() => str_out(run_loop($updateLegacyOriginText())), 0),
