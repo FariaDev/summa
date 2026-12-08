@@ -101,7 +101,7 @@ To answer, the tutor reads the pages it needs and sends that excerpt to the mode
 Requirements:
 
 - Node **22.18.0+**, only to install from source. The app and the tutor MCP server run on Electron’s embedded Node, so studying does not depend on the system Node.
-- **OpenCode 2.3.2**: Summa uses the installed copy or downloads its own, with the package pinned.
+- **OpenCode 2.4.6**: Summa uses the installed copy or downloads its own, with the package pinned.
 - macOS, Windows or Linux. Day-to-day use has been tested by hand on macOS.
 
 ```sh

@@ -8,7 +8,7 @@ A Mesa é um app Electron local: dois leitores de PDF, calculadora e tutor na me
 
 1. Node **22.18.0 ou mais novo** para instalar a partir do código (`npm ci`, `npm run setup`, `npm start`). O app em si e o servidor MCP do tutor rodam no Node embutido do Electron (`ELECTRON_RUN_AS_NODE`); a versão instalada no sistema não é usada em tempo de estudo.
 2. Uma pasta com os PDFs da matéria (enunciados, formulário, o que for).
-3. **OpenCode 2.3.2** (a Mesa baixa e instala na primeira abertura, com integridade conferida). Sem o OpenCode, a primeira abertura oferece instalá-lo.
+3. **OpenCode 2.4.6** (a Mesa baixa e instala na primeira abertura, com integridade conferida). Sem o OpenCode, a primeira abertura oferece instalá-lo.
 Não peça Homebrew nem o vault Obsidian de outra pessoa.
 
 ## Passos
@@ -22,7 +22,7 @@ npm run doctor
 npm start
 ```
 
-`npm run setup` instala as dependências se faltarem, **detecta** o OpenCode sem instalá-lo nem executá-lo, compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.3.2 do npm, confere a integridade SRI e guarda a cópia verificada em `<runtime>/opencode/<versão>/bin` (no clone, `desk/.runtime/opencode/<versão>/bin`), sem mexer no OpenCode que você já tem nem no PATH. A tela mostra o comando de login com o caminho desse binário. Conversas Pi antigas continuam abrindo, só para leitura.
+`npm run setup` instala as dependências se faltarem, **detecta** o OpenCode sem instalá-lo nem executá-lo, compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.4.6 do npm, confere a integridade SRI e guarda a cópia verificada em `<runtime>/opencode/<versão>/bin` (no clone, `desk/.runtime/opencode/<versão>/bin`), sem mexer no OpenCode que você já tem nem no PATH. A tela mostra o comando de login com o caminho desse binário. Conversas Pi antigas continuam abrindo, só para leitura.
 
 ### GeoGebra offline (opcional)
 

@@ -2,11 +2,13 @@ name: Vermelho sem o conserto
 
 # Defesa de processo da #544: em PR de bug, o teste de regressão precisa
 # falhar sem a correção. O job restaura a produção da base (merge-base da PR),
-# mantém os testes da PR e roda só os `desk/tests/*.test.mjs` tocados, com
-# `node --test` e sem Electron. Informativo por enquanto: roda o script da PR.
-# Antes de virar obrigatório, o job precisa buscar e rodar o script da base,
-# porque a PR pode editar o próprio check. A label `sem-teste-vermelho` é a
-# saída de emergência e precisa do motivo no corpo da PR.
+# mantém os testes da PR e roda os testes tocados: `desk/tests/*.test.mjs` com
+# `node --test` e os testes de janela (`npm run ui` e `npm run hunts`) com
+# `--files`, no mesmo setup Linux/xvfb dos outros jobs que abrem Electron.
+# Informativo por enquanto: roda o script da PR. Antes de virar obrigatório, o
+# job precisa buscar e rodar o script da base, porque a PR pode editar o próprio
+# check — isso ainda NÃO vale aqui. A label `sem-teste-vermelho` é a saída de
+# emergência e precisa do motivo no corpo da PR.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
@@ -26,7 +28,8 @@ jobs:
       startsWith(github.event.pull_request.title, 'SWF(bug)') ||
       contains(github.event.pull_request.labels.*.name, 'bug')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Testes de janela abrem Electron: o job leva mais que a versão só Node.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: desk
@@ -51,13 +54,41 @@ jobs:
           cache: npm
           cache-dependency-path: desk/package-lock.json
 
+      # Mesmo setup do job `fumaca-opencode`, que já roda `npm run ui` no Linux
+      # sob xvfb; poppler-utils serve aos testes que leem PDF.
+      - name: Dependências do Electron e do PDF (Linux)
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+            libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libxtst6 poppler-utils
+
       - name: npm ci
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
         run: npm ci
 
+      - name: Binário do Electron
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        run: node node_modules/electron/install.js
+
+      - name: Sandbox do Electron (Linux)
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+
+      - name: Identidade do Git para os testes de backup
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@mesa.local"
+
       # A base é a main do repositório, não o SHA do evento (que pode estar
       # velho se a main andou); o script resolve o merge-base com o HEAD e
-      # restaura a produção exatamente do ponto anterior à PR.
+      # restaura a produção exatamente do ponto anterior à PR. O xvfb-run cobre
+      # os testes de janela que o script dispara via `npm run ui`/`npm run hunts`.
       - name: Testa com a produção da base
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
         env:
@@ -65,4 +96,4 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main --quiet
-          node scripts/vermelho-sem-conserto.mts --base "$BASE_REF"
+          xvfb-run -a node scripts/vermelho-sem-conserto.mts --base "$BASE_REF"
