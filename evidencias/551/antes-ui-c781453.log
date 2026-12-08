@@ -1,0 +1,26 @@
+npm notice run summa@1.5.0 ui
+npm notice run node tests/run-ui.mjs chat-model-persist --jobs 1
+FALHA chat-model-persist-ui.mjs (40s)
+
+===== chat-model-persist-ui.mjs =====
+[artefatos] falha registrada em: /private/tmp/summa-551-antes/desk/tests/artifacts/2026-12-08T05-08-08-696-chat-model-persist
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 30000ms exceeded.
+    at /private/tmp/summa-551-antes/desk/tests/chat-model-persist-ui.mjs:128:21
+    at async withArtifacts (/private/tmp/summa-551-antes/desk/tests/helpers.mjs:517:7)
+    at async file:///private/tmp/summa-551-antes/desk/tests/chat-model-persist-ui.mjs:88:1 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v26.13.1
+
+==== janelas: 0 ok, 1 com falha, 0 pulados em 40s (1 por vez) ====
+
+10 mais lentos:
+    39.7s  chat-model-persist-ui.mjs
+falharam:
+- chat-model-persist-ui.mjs

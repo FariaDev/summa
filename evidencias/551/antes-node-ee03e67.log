@@ -1,0 +1,259 @@
+✔ normalize desembrulha o SDK e separa texto de toolCall (1.381125ms)
+✔ toolCall do descritor local preserva o resultado inline (#146/#66) (0.103542ms)
+✖ marca de turno recusado sobrevive à normalização do descritor (#551) (0.720333ms)
+✔ imagem: source do SDK vira data/mimeType strings; data URL é desmembrado (0.231917ms)
+✔ tool_result dentro de mensagem user vira mensagem toolResult pareada (0.120458ms)
+✔ mensagem toolResult direta aceita content string e lista de blocos (0.098333ms)
+✔ rolo de entradas: array, objeto único, descritor {messages} e JSONL em string (0.1335ms)
+✔ lixo não entra e conteúdo sem parte não vira mensagem (0.084916ms)
+✔ normalizar é idempotente (o descritor guarda a forma canônica) (0.67525ms)
+✔ tetos: texto corta, argumento grande vira {}, imagem fora do teto do envio some (1.922917ms)
+✔ timestamp: positivo entra; zero e inválido ficam fora (0.084416ms)
+✔ modelo da resposta: nome completo e curto, só do que veio na mensagem (0.090709ms)
+✔ normalize leva o modelo da mensagem assistant ao descritor; user não ganha modelo (0.07675ms)
+✔ exportação preserva cabeçalho e títulos exatos por motor (0.99125ms)
+✔ exportação aceita registros crus do Pi e ignora ferramenta/resultado (0.096833ms)
+✔ exportação sem conteúdo termina no cabeçalho (mesma forma do export antigo) (0.047666ms)
+✔ exportação usa os rótulos recebidos (idioma da interface, #41) (0.067917ms)
+✔ exportação não mostra a marca nem a frase do envio só com imagem (#109) (0.048208ms)
+✔ cache trimming keeps the newest complete UTF-8/image suffix within the byte cap, older images dropped first (#117) (41.731875ms)
+✔ descriptor byte shortcut preserves message validation and canonical byte limits (95.048042ms)
+✔ model/effort selection survives reopen without changing the native session or delivery (4.496667ms)
+✔ create grava descritor exclusivo com id/nativeSessionId separados e nativeEstablished=false (1.9465ms)
+✔ read recusa ausente, nome não gerenciado, engine/versão/id/tipo inválidos e JSON torto (3.370625ms)
+✔ runtime resolve realpath e recusa symlink/arquivo fora de conversations (1.870958ms)
+✔ update mescla só campos permitidos, ignora path/id/engine e preserva o anterior em falha (2.470291ms)
+✔ messages normaliza, externaliza as imagens (#4) e nunca corta a entrega (84.54ms)
+✖ marca de turno recusado grava e volta do descritor sem virar fala (#551) (1.518209ms)
+✔ conversationEngine: claude só para descritor válido; corrompido lança, ausente cai em pi (1.485042ms)
+✔ conversationMetadata: campos Claude e fallback Pi sem ler o JSONL nativo (1.410458ms)
+✔ recover: transmitting/accepted viram uncertain sem reenvio; terminais ficam (4.290959ms)
+✔ recover não apaga descritor corrompido: lança e preserva os bytes (1.186291ms)
+✔ identidade por caminho: JSONL de Pi intocado e a fila (pending) sobrevive à poda (2.952625ms)
+✔ nativeEstablished é o portão de retomada: precriado fica false e só o adaptador promove (2.056083ms)
+✔ origin/handoff/importedTranscript entram na criação e são imutáveis depois (2.536416ms)
+✔ reescrever origin/handoff iguais em outra ordem de chaves não é mudança (2.032834ms)
+✔ connect deixa o servidor cunhar o ses_ e cria a sessão com a pasta e o MCP mesa (280.821458ms)
+✔ connect espera o MCP ficar conectado antes de criar a sessão e enviar (468.705209ms)
+✔ connect segue no status conectado, sem gastar o prazo do MCP nem avisar (267.7195ms)
+✔ MCP que responde failed fica no log, avisa e o prompt do tutor leva a linha de indisponibilidade (#55) (13.181333ms)
+✔ MCP recusado no PUT registra o HTTP no log e o tutor recebe a linha de indisponibilidade (#55) (6.096708ms)
+✔ MCP que nunca conecta estoura o prazo injetado e o tutor recebe a linha de indisponibilidade (#55) (47.225125ms)
+✔ MCP conectado registra os ms no log, não avisa e o prompt do tutor fica sem a linha de indisponibilidade (#55) (264.771792ms)
+✔ sem canal de instruções o prompt marcado também leva a linha de indisponibilidade (#55) (40.941709ms)
+✔ MCP que cai entre dois turnos é religado antes do próximo envio (#63) (830.598125ms)
+✔ propriedade: apenas estados indisponíveis do MCP exigem religar antes do envio (#63) (880.622542ms)
+✔ o título da sessão vem da interface, não do marcador cru (#93) (262.658708ms)
+✔ OpenCode 1.x é recusado antes de qualquer pedido, com a versão na frase (1.438166ms)
+✔ id de sessão fora do formato ses_ é recusado antes de qualquer escrita (0.190125ms)
+✔ envio aceito abre o turno, a resposta chega pelo SSE e o turno fecha como settled (291.917167ms)
+✔ Parar interrompe o turno e fecha a entrega como settled (não incerta) (265.466208ms)
+✔ as instruções da Mesa vão no canal da sessão e saem do histórico (291.923042ms)
+✔ histórico lê todas as páginas da sessão (323.606084ms)
+✔ recusa comprovada não abre turno, pode repetir e a repetição ainda leva as instruções (271.494833ms)
+✔ sem canal de instruções o prompt vai marcado e não volta como fala (292.209958ms)
+✔ status desconhecido é incerteza: nada de reenvio (265.86375ms)
+✔ sem resposta HTTP no envio é incerteza (264.34275ms)
+✔ SSE que cai depois do aceite fecha o turno como incerto (284.214041ms)
+✔ steer leva delivery steer no corpo (267.248ms)
+✔ comando do catálogo é aceito com 204; comando que o servidor não tem é recusa (296.748708ms)
+✔ compactação manual espera o fim pelo SSE e devolve o resumo (276.455ms)
+✔ compactação automática vira aviso não fatal com a frase do provedor (#77) (299.454041ms)
+✔ compactação manual não gera o aviso da automática (#77) (277.331625ms)
+✔ pedido de permissão inesperado é recusado na hora, sem diálogo (277.836291ms)
+✔ 1.19.5: o pedido inesperado também é recusado pelo campo reply (275.028292ms)
+✔ controles: catálogo liga modelo e esforço, modelo fora do catálogo é recusa e a escolha válida vai ao servidor (262.52325ms)
+✔ sessão nova com modelo lembrado aplica o modelo mesmo fora do catálogo (#528) (260.910292ms)
+✔ reabrir sessão existente reaplica o modelo salvo mesmo com catálogo parcial (#528) (264.103708ms)
+✔ connect não espera o catálogo; /api/model pendurado não segura a sessão (#528) (261.356375ms)
+✔ catálogo parcial estável não descarta a escolha salva (#528) (262.396791ms)
+✔ escrita do modelo não valida: a escolha salva é aceita como está e só o turno recusa (#528) (263.794459ms)
+✖ recusa no turno cai no padrão e avisa sem prometer resposta (#528) (289.755375ms)
+✖ sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528) (289.867458ms)
+✔ padrão igual ao modelo recusado cai no aviso de escolher outro (#528) (291.1165ms)
+✔ envio reusa o catálogo carregado e não espera /api/model lento (#528) (294.634334ms)
+✔ sem seleção e com catálogo carregado o envio não relê nem aplica (#528) (264.612333ms)
+✔ catálogo vazio lê duas vezes e aplica a escolha salva (#528) (265.366708ms)
+✔ setControls usa o catálogo do seletor e não relê uma lista que pode vir parcial (#528) (262.451666ms)
+✔ aviso atrasado com Q2 já enviada não troca a seleção nem refaz nada (#528) (666.517209ms)
+✔ aviso atrasado depois da escolha do aluno mantém a escolha dele (#528) (942.727ms)
+✔ reabrir conversa cuja sessão sumiu avisa e recria com o mesmo id (266.145083ms)
+✔ servidor trocado pelo dono religa a sessão no servidor novo (521.938209ms)
+✔ medidor de contexto usa os tokens reais da última resposta e o limite do catálogo (291.859125ms)
+✔ 403 do grátis no SSE vira error não fatal com a frase própria e fecha o turno com erro (sem bolha muda) (285.457666ms)
+✔ limite do grátis (429 FreeUsageLimitError) falha no grátis e passa no pago, com a frase própria (318.598333ms)
+✔ o MCP vem antes da sessão, o connect não lê o catálogo e o seletor lê depois (316.664417ms)
+✔ steer aceito NÃO abre outro turno: a resposta interrompida não duplica (#89) (361.928042ms)
+✔ "Enviar agora" não espera a resposta em voo: interrupt com retomada no mesmo turno (362.966166ms)
+✔ "Enviar agora" sem nada a retomar: o vigia fecha o turno (123.373834ms)
+✔ erro imediato do provedor chega DEPOIS do turn_start e abre o diário (#89) (375.388375ms)
+✔ stop cancela a subida pendente em vez de deixar a coluna em Chamando (23.209709ms)
+✔ a sessão temporária é apagada com a pasta na query; 404 vira log, não sucesso (#93) (259.074375ms)
+✔ connect depois de falha ao criar a sessão tenta de novo e fica de fato conectado (515.19175ms)
+✔ stop invalida o bind pendente e o adaptador religa depois (26.241125ms)
+✔ eco atrasado do interrupt não fecha o turno novo, e o interrupt de verdade fecha (465.400084ms)
+✔ eco que chega antes da resposta do interrupt não fica devendo (262.100667ms)
+✔ Parar durante o envio espera o aceite e interrompe o turno (257.173917ms)
+✔ steer com o turno em voo entra com delivery steer; sem turno vira envio normal (26.4635ms)
+✔ envio normal com turno em voo é recusado como ocupado (5.435833ms)
+✔ entrega incerta fecha até o steer (0.364833ms)
+✔ /review do catálogo vira comando nativo; /outra coisa vai como texto (29.94ms)
+✔ compactação, medidor e estado passam pelo serviço (38.291875ms)
+✖ recusa do modelo grava a marca do turno no descritor, uma vez só (#551) (28.93975ms)
+✔ motor desconhecido continua sem steer, comandos e medidor; o Claude agora pergunta ao adaptador (#58) (0.933458ms)
+✔ falha do connect depois do aceite não vira erro nem reenvia (28.208834ms)
+✔ toolKind separa busca, material, referência e leitura (1.072291ms)
+✔ buscar_material tem rótulo próprio e lê o termo de `consulta` (0.980667ms)
+✔ formatDuration em segundos, minutos e arredondamento (0.075833ms)
+✔ turno com pensamento, busca e resposta (0.944541ms)
+✔ leitura de página ganha domínio e link; falha ganha o erro (0.249167ms)
+✔ parada marca o turno e fecha ferramenta pendente (0.142416ms)
+✔ erro avulso entra como passo e o turno interrompido avisa (0.109875ms)
+✖ marca de turno recusado reconstrói o diário "Turno interrompido" (#551) (1.207083ms)
+✔ countsLabel pluraliza e ignora o que não é ferramenta (0.276041ms)
+✔ historyTurns reconstrói turnos do JSONL pareando toolResult (0.464083ms)
+✔ historyTurns leva o modelo da resposta às falas (e só quando veio) (0.169875ms)
+✔ historyTurns nunca expõe ferramenta de cartão como passo (três motores e nomes antigos) (0.360917ms)
+✔ historyTurns sem resultado marca a ferramenta como parada (0.103667ms)
+✔ historyTurns separa turnos e ignora mensagem vazia (0.074375ms)
+✔ startTool é idempotente por id: declaração reserva e execução atualiza o mesmo passo (0.089791ms)
+✔ replaceThinking grava o conteúdo autoritativo do thinking_end sem duplicar (0.103125ms)
+✔ historyTurns expõe parts: a fala fecha a rodada e o trabalho seguinte vem depois (0.214333ms)
+✔ historyTurns: artefato entra no ponto da ferramenta, antes da próxima fala (0.138792ms)
+✔ historyTurns: text-tool-text na mesma mensagem preserva a ordem e o slot (0.12525ms)
+✔ historyTurns: duas atividades na mesma rodada mantêm ordem de declaração e step do jeito (0.127459ms)
+✔ historyTurns junta falas consecutivas da mesma mensagem (só trabalho separa) (0.597417ms)
+✔ historyTurns guarda imagens do assistente em parts (fala vazia vira parte visual) (0.10975ms)
+✔ leitura de PDF: nome limpo, alvo arquivo · página e duração (0.139959ms)
+✔ countsLabel conta leituras de PDF em vez de "ferramenta" (0.2415ms)
+✔ alvo das outras ferramentas: termo, domínio ou URL (0.035167ms)
+ℹ tests 129
+ℹ suites 0
+ℹ pass 123
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78143.189625
+
+✖ failing tests:
+
+test at tests/agent-history.test.mjs:50:1
+✖ marca de turno recusado sobrevive à normalização do descritor (#551) (0.720333ms)
+  AssertionError [ERR_ASSERTION]: a marca é local, não vira fala e não perde a identidade do turno
+  + actual - expected
+  
+  + []
+  - [
+  -   {
+  -     content: [
+  -       {
+  -         state: 'fallback',
+  -         text: 'Modelo indisponível; troquei para o padrão.',
+  -         turnId: 'u1',
+  -         type: 'turnMark'
+  -       }
+  -     ],
+  -     role: 'assistant',
+  -     timestamp: 123
+  -   }
+  - ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/agent-history.test.mjs:52:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [],
+    expected: [ { role: 'assistant', content: [Array], timestamp: 123 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/conversations.test.mjs:275:1
+✖ marca de turno recusado grava e volta do descritor sem virar fala (#551) (1.518209ms)
+  TypeError [Error]: Cannot read properties of undefined (reading 'content')
+      at file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:285:42
+      at withRuntime (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:39:12)
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:276:3)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/opencode-adapter.test.mjs:594:1
+✖ recusa no turno cai no padrão e avisa sem prometer resposta (#528) (289.755375ms)
+  AssertionError [ERR_ASSERTION]: o aviso carrega o turno recusado para a marca no diário
+  
+  undefined !== 'u1'
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-adapter.test.mjs:604:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'u1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/opencode-adapter.test.mjs:613:1
+✖ sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528) (289.867458ms)
+  AssertionError [ERR_ASSERTION]: sem padrão a marca também fica presa ao turno
+  
+  undefined !== 'u1'
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-adapter.test.mjs:622:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'u1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/opencode-service.test.mjs:77:1
+✖ recusa do modelo grava a marca do turno no descritor, uma vez só (#551) (28.93975ms)
+  AssertionError [ERR_ASSERTION]: a tela recebe o turno que o serviço entregou ao motor
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-service.test.mjs:88:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /^[0-9a-f-]{36}$/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/worklog.test.mjs:97:1
+✖ marca de turno recusado reconstrói o diário "Turno interrompido" (#551) (1.207083ms)
+  AssertionError [ERR_ASSERTION]: o cabeçalho do turno é o interrompido
+  + actual - expected
+  
+  + undefined
+  - 'error'
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/worklog.test.mjs:106:9)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'error',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

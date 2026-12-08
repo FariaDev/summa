@@ -1,0 +1,127 @@
+✔ connect deixa o servidor cunhar o ses_ e cria a sessão com a pasta e o MCP mesa (287.785959ms)
+✔ connect espera o MCP ficar conectado antes de criar a sessão e enviar (472.031542ms)
+✔ connect segue no status conectado, sem gastar o prazo do MCP nem avisar (259.36125ms)
+✔ MCP que responde failed fica no log, avisa e o prompt do tutor leva a linha de indisponibilidade (#55) (6.971416ms)
+✔ MCP recusado no PUT registra o HTTP no log e o tutor recebe a linha de indisponibilidade (#55) (3.9775ms)
+✔ MCP que nunca conecta estoura o prazo injetado e o tutor recebe a linha de indisponibilidade (#55) (44.906833ms)
+✔ MCP conectado registra os ms no log, não avisa e o prompt do tutor fica sem a linha de indisponibilidade (#55) (264.620583ms)
+✔ sem canal de instruções o prompt marcado também leva a linha de indisponibilidade (#55) (43.051792ms)
+✔ MCP que cai entre dois turnos é religado antes do próximo envio (#63) (836.349792ms)
+✔ propriedade: apenas estados indisponíveis do MCP exigem religar antes do envio (#63) (881.970083ms)
+✔ o título da sessão vem da interface, não do marcador cru (#93) (263.565708ms)
+✔ OpenCode 1.x é recusado antes de qualquer pedido, com a versão na frase (1.859291ms)
+✔ id de sessão fora do formato ses_ é recusado antes de qualquer escrita (0.258542ms)
+✔ envio aceito abre o turno, a resposta chega pelo SSE e o turno fecha como settled (287.014625ms)
+✔ Parar interrompe o turno e fecha a entrega como settled (não incerta) (262.662416ms)
+✔ as instruções da Mesa vão no canal da sessão e saem do histórico (293.705209ms)
+✔ histórico lê todas as páginas da sessão (311.7155ms)
+✔ recusa comprovada não abre turno, pode repetir e a repetição ainda leva as instruções (264.659667ms)
+✔ sem canal de instruções o prompt vai marcado e não volta como fala (284.174792ms)
+✔ status desconhecido é incerteza: nada de reenvio (257.414ms)
+✔ sem resposta HTTP no envio é incerteza (256.201584ms)
+✔ SSE que cai depois do aceite fecha o turno como incerto (280.793125ms)
+✔ steer leva delivery steer no corpo (259.4815ms)
+✔ comando do catálogo é aceito com 204; comando que o servidor não tem é recusa (296.50225ms)
+✔ compactação manual espera o fim pelo SSE e devolve o resumo (277.332625ms)
+✔ compactação automática vira aviso não fatal com a frase do provedor (#77) (294.34175ms)
+✔ compactação manual não gera o aviso da automática (#77) (274.44575ms)
+✔ pedido de permissão inesperado é recusado na hora, sem diálogo (279.685667ms)
+✔ 1.19.5: o pedido inesperado também é recusado pelo campo reply (276.182417ms)
+✔ controles: catálogo liga modelo e esforço, modelo fora do catálogo é recusa e a escolha válida vai ao servidor (270.49675ms)
+✔ sessão nova com modelo lembrado aplica o modelo mesmo fora do catálogo (#528) (264.794833ms)
+✔ reabrir sessão existente reaplica o modelo salvo mesmo com catálogo parcial (#528) (265.04525ms)
+✔ connect não espera o catálogo; /api/model pendurado não segura a sessão (#528) (261.999166ms)
+✔ catálogo parcial estável não descarta a escolha salva (#528) (261.395041ms)
+✔ escrita do modelo não valida: a escolha salva é aceita como está e só o turno recusa (#528) (257.637459ms)
+✖ recusa no turno cai no padrão e avisa sem prometer resposta (#528) (289.927ms)
+✖ sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528) (290.681375ms)
+✔ padrão igual ao modelo recusado cai no aviso de escolher outro (#528) (292.154583ms)
+✔ envio reusa o catálogo carregado e não espera /api/model lento (#528) (294.281166ms)
+✔ sem seleção e com catálogo carregado o envio não relê nem aplica (#528) (264.876166ms)
+✔ catálogo vazio lê duas vezes e aplica a escolha salva (#528) (262.645083ms)
+✔ setControls usa o catálogo do seletor e não relê uma lista que pode vir parcial (#528) (264.793917ms)
+✔ aviso atrasado com Q2 já enviada não troca a seleção nem refaz nada (#528) (672.813833ms)
+✔ aviso atrasado depois da escolha do aluno mantém a escolha dele (#528) (951.172ms)
+✔ reabrir conversa cuja sessão sumiu avisa e recria com o mesmo id (267.306125ms)
+✔ servidor trocado pelo dono religa a sessão no servidor novo (521.528917ms)
+✔ medidor de contexto usa os tokens reais da última resposta e o limite do catálogo (291.65225ms)
+✔ 403 do grátis no SSE vira error não fatal com a frase própria e fecha o turno com erro (sem bolha muda) (289.621084ms)
+✔ limite do grátis (429 FreeUsageLimitError) falha no grátis e passa no pago, com a frase própria (323.937542ms)
+✔ o MCP vem antes da sessão, o connect não lê o catálogo e o seletor lê depois (318.000709ms)
+✔ steer aceito NÃO abre outro turno: a resposta interrompida não duplica (#89) (359.988959ms)
+✔ "Enviar agora" não espera a resposta em voo: interrupt com retomada no mesmo turno (366.289875ms)
+✔ "Enviar agora" sem nada a retomar: o vigia fecha o turno (123.270041ms)
+✔ erro imediato do provedor chega DEPOIS do turn_start e abre o diário (#89) (373.72525ms)
+✔ stop cancela a subida pendente em vez de deixar a coluna em Chamando (22.423375ms)
+✔ a sessão temporária é apagada com a pasta na query; 404 vira log, não sucesso (#93) (264.166792ms)
+✔ connect depois de falha ao criar a sessão tenta de novo e fica de fato conectado (519.575875ms)
+✔ stop invalida o bind pendente e o adaptador religa depois (28.833208ms)
+✔ eco atrasado do interrupt não fecha o turno novo, e o interrupt de verdade fecha (470.164125ms)
+✔ eco que chega antes da resposta do interrupt não fica devendo (267.6675ms)
+✔ Parar durante o envio espera o aceite e interrompe o turno (263.165042ms)
+✔ steer com o turno em voo entra com delivery steer; sem turno vira envio normal (27.970167ms)
+✔ envio normal com turno em voo é recusado como ocupado (5.491208ms)
+✔ entrega incerta fecha até o steer (0.393417ms)
+✔ /review do catálogo vira comando nativo; /outra coisa vai como texto (29.655875ms)
+✔ compactação, medidor e estado passam pelo serviço (38.9685ms)
+✖ recusa do modelo grava a marca do turno no descritor, uma vez só (#551) (26.805125ms)
+✔ motor desconhecido continua sem steer, comandos e medidor; o Claude agora pergunta ao adaptador (#58) (0.747584ms)
+✔ falha do connect depois do aceite não vira erro nem reenvia (24.907333ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 66
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77987.162833
+
+✖ failing tests:
+
+test at tests/opencode-adapter.test.mjs:594:1
+✖ recusa no turno cai no padrão e avisa sem prometer resposta (#528) (289.927ms)
+  AssertionError [ERR_ASSERTION]: o aviso carrega o turno recusado para a marca no diário
+  
+  undefined !== 'u1'
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-adapter.test.mjs:604:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'u1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/opencode-adapter.test.mjs:613:1
+✖ sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528) (290.681375ms)
+  AssertionError [ERR_ASSERTION]: sem padrão a marca também fica presa ao turno
+  
+  undefined !== 'u1'
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-adapter.test.mjs:622:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'u1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/opencode-service.test.mjs:77:1
+✖ recusa do modelo grava a marca do turno no descritor, uma vez só (#551) (26.805125ms)
+  AssertionError [ERR_ASSERTION]: a tela recebe o turno que o serviço entregou ao motor
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-service.test.mjs:88:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /^[0-9a-f-]{36}$/,
+    operator: 'match',
+    diff: 'simple'
+  }
