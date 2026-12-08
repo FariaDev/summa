@@ -123,7 +123,6 @@
 
   "install.title": "Install",
   "install.get": "Download",
-  "install.macArch": "(Apple Silicon)",
   "install.mac2": "Open the image and drag <b>Summa</b> to <b>Applications</b>.",
   "install.mac3": "On first launch, follow the note beside this.",
   "install.macNote": "<b>“Summa Not Opened”?</b> Click Done, then go to System Settings → Privacy &amp; Security → <b>Open Anyway</b>. Only once.",

@@ -22,7 +22,7 @@ npm run doctor
 npm start
 ```
 
-`npm run setup` instala as dependências se faltarem, **detecta** o OpenCode sem instalá-lo nem executá-lo, compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.3.2 do npm, confere a integridade SRI e guarda a cópia verificada em `<runtime>/opencode/2.3.2/bin` (no clone, `desk/.runtime/opencode/2.3.2/bin`), sem mexer no OpenCode que você já tem nem no PATH. A tela mostra o comando de login com o caminho desse binário. Conversas Pi antigas continuam abrindo, só para leitura.
+`npm run setup` instala as dependências se faltarem, **detecta** o OpenCode sem instalá-lo nem executá-lo, compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.3.2 do npm, confere a integridade SRI e guarda a cópia verificada em `<runtime>/opencode/<versão>/bin` (no clone, `desk/.runtime/opencode/<versão>/bin`), sem mexer no OpenCode que você já tem nem no PATH. A tela mostra o comando de login com o caminho desse binário. Conversas Pi antigas continuam abrindo, só para leitura.
 
 ### GeoGebra offline (opcional)
 
