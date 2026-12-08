@@ -278,6 +278,15 @@ export async function doCompact(text){
   activity('');refreshMeter();
  }catch(e){activity('');toast(e.message);}
 }
+/* O turno recusado não é reenviado sozinho (#528): se o composer esvaziou,
+   devolve a última pergunta para o aluno mandar de novo sem redigitar. */
+function restoreRefusedPrompt(){
+ if(composerText())return;
+ const last=[...document.querySelectorAll('#messages .message.user .body')].at(-1);
+ const text=last?.textContent?.trim()||'';
+ if(!text)return;
+ setComposerText(text);save();
+}
 /* Comandos digitados no composer: não são mensagem — o envio os trata à parte
    (e a fila de "tutor desligado" nunca os guarda como fala). */
 const COMPACT_CMD=/^\/compact\b/i,CONFERIR_CMD=/^\/conferir\b/i;
@@ -710,13 +719,13 @@ window.desk.onEvent(e=>{
     igual para o que não for reconhecido.
     As ferramentas da Summa fora da conversa (#55) e a recusa do modelo no
     turno (#528) são as exceções visíveis: viram toast com o texto do próprio
-    evento, uma vez por recusa. O adaptador já trocou para o padrão e o serviço
-    refaz a pergunta uma vez; aqui é só visibilidade — nada de busy, fila ou
-    reenvio. */
+    evento, uma vez por recusa. O adaptador já trocou para o padrão, se houver;
+    aqui só a visibilidade — toast, indicador e a pergunta de volta ao
+    composer, sem reenvio automático. */
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
-  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){toast(e.message);applyModelFallback(e.model,e.thinkingLevel||'');}
+  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){toast(e.message);applyModelFallback(e.model,e.thinkingLevel||'');restoreRefusedPrompt();}
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{
    const limit=claudeLimitNotice(e);

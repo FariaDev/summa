@@ -88,12 +88,14 @@ class OpenCodeAdapter extends EventEmitter {
     this.binding = null;
     this.turnGuard = createTurnGuard({cancelled: () => failure('tutor.error.cancelled', {}, {notSent: true})});
     this.busy = false;
-    /** @type {{id: string, token?: import('./opencode-delivery.cjs').DeliveryToken}|null} */
+    /** @type {{id: string, token?: import('./opencode-delivery.cjs').DeliveryToken, model?: string}|null} */
     this.turn = null;
-    /* O `turn` some no `endTurn`, que o erro do provedor pode chamar ANTES do
-       `execution.failed` que traz a recusa de modelo (#528). Guardar o último
-       id deixa o aviso apontar para o turno certo sem reabrir o turno. */
-    this.lastTurnId = '';
+    /* O `turn` some no `endTurn` antes do `execution.failed` da recusa (#528):
+       guardar id/modelo/época deixa o aviso só agir se nada mudou. */
+    this.lastTurnId = ''; this.lastTurnModel = '';
+    this.selectionEpoch = 0; this.deliveryEpoch = 0; this.recoveryTurn = '';
+    /** @type {Promise<void>|null} */
+    this.modelRecovery = null;
     /** @type {Set<import('./opencode-delivery.cjs').DeliveryToken>} */
     this.pendingDeliveries = new Set();
     this.runId = '';
@@ -103,9 +105,8 @@ class OpenCodeAdapter extends EventEmitter {
     this.compactions = new CompactionTracker({timeoutMs: options.compactTimeoutMs, onAuto: (signal, payload) => { const notice = autoCompactionNotice(signal, payload); if (notice) this.emitEvent(notice.type, notice.payload); }});
     this.controls = new OpenCodeControls({request: () => this.http().request, selection: options.selection, catalogTimeoutMs: options.catalogTimeoutMs});
     /* A escolha já foi aplicada ao servidor? A recusa do motor muda a escolha
-       ativa para o padrão e nunca deve ser repetida em laço (#528). */
+       ativa para o padrão uma vez por turno (#528). */
     this.modelApplied = false;
-    this.modelRecovered = false;
     this.reader = new OpenCodeEventReader({emit: (type, payload) => this.fromReader(type, /** @type {Record<string, unknown>} */ (payload || {})), sessionId: this.sessionId});
   }
 
@@ -151,7 +152,8 @@ class OpenCodeAdapter extends EventEmitter {
     this.client = createOpenCodeClient({baseUrl: lease.baseUrl, password: lease.password, fetch: this.options.fetch, log: this.log});
     this.commandCache = null;
     this.modelApplied = false;
-    this.modelRecovered = false;
+    this.recoveryTurn = ''; this.modelRecovery = null;
+    this.lastTurnId = ''; this.lastTurnModel = '';
     try {
       await this.openSession(lease, generation);
     } catch (error) {
@@ -313,6 +315,7 @@ class OpenCodeAdapter extends EventEmitter {
   endTurn({isError = false, cancelled = false, uncertain = false}, {force = false} = {}) {
     if (!this.turn && !force) return;
     if (this.turn?.id) this.lastTurnId = this.turn.id;
+    if (this.turn?.model) this.lastTurnModel = this.turn.model;
     this.turn = null;
     this.busy = false;
     this.emitEvent('turn_end', {isError, cancelled, uncertain});
@@ -373,6 +376,7 @@ class OpenCodeAdapter extends EventEmitter {
     return this._trackDelivery((token) => this.deliverPrompt(input, id, token));
   }
   async deliverPrompt(input, id, token) {
+    if (input.delivery !== 'steer') this.deliveryEpoch += 1;
     await this.connect();
     /* Steer só é steer com turno em voo; ocioso, é um envio normal (o serviço
        já decide assim, e o adaptador repete a regra para quem o chama direto). */
@@ -395,6 +399,7 @@ class OpenCodeAdapter extends EventEmitter {
   }
 
   async deliverCommand(input, id, token) {
+    this.deliveryEpoch += 1;
     await this.connect();
     await ensureMesaMcp(this);
     const files = this.files(input.images);

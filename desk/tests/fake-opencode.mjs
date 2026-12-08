@@ -180,7 +180,7 @@ export function fakeReply(text) {
   *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
  *   queueLog?: (entry: object) => void, refusalLog?: (entry: object) => void,
  *   emptyCatalogReads?: number, partialCatalogReads?: number, catalogHiddenModels?: string[], announceModel?: boolean,
- *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean,
+ *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
  *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string}} [options]
@@ -195,7 +195,7 @@ export async function createFakeOpencodeServe(options = {}) {
   const autoCompactDelayMs = Math.max(0, Number(options.autoCompactDelayMs ?? 50));
   const autoCompactText = String(options.autoCompactText || 'Resumo automático da conversa.');
   const autoCompactMessage = String(options.autoCompactMessage || '');
-  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModelTurn: String(options.refuseModelTurn || ''), defaultModelStatus: Number(options.defaultModelStatus) || 200, defaultModelNull: !!options.defaultModelNull};
+  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModelTurn: String(options.refuseModelTurn || ''), defaultModelStatus: Number(options.defaultModelStatus) || 200, defaultModelNull: !!options.defaultModelNull, defaultModelDelay: Math.max(0, Number(options.defaultModelDelayMs) || 0)};
   const requests = [];
   const sessions = new Map();
   const mcp = new Map();
@@ -930,8 +930,12 @@ export async function createFakeOpencodeServe(options = {}) {
       return;
     }
     if (req.method === 'GET' && bare === '/api/model/default') {
-      if (state.defaultModelStatus !== 200) return json(res, state.defaultModelStatus, {_tag: 'Refused'});
-      return json(res, 200, {location: {directory: process.cwd()}, data: state.defaultModelNull ? null : defaultModelFor()});
+      const send = () => {
+        if (state.defaultModelStatus !== 200) return json(res, state.defaultModelStatus, {_tag: 'Refused'});
+        return json(res, 200, {location: {directory: process.cwd()}, data: state.defaultModelNull ? null : defaultModelFor()});
+      };
+      if (state.defaultModelDelay) setTimeout(send, state.defaultModelDelay).unref?.(); else send();
+      return;
     }
     if (req.method === 'GET' && bare === '/api/command') return json(res, 200, {location: {directory: process.cwd()}, data: commands});
     if (req.method === 'GET' && url.startsWith('/api/mcp')) { const pending = state.mcpPendingFile && fs.existsSync(state.mcpPendingFile); return json(res, 200, {data: [...new Set([...mcp.keys()].map((key) => key.split('\0')[1]))].map((name) => ({name, status: {status: pending ? 'pending' : state.mcpStatus}}))}); }
@@ -1095,6 +1099,7 @@ async function runAsBinary(argv) {
     refuseModelTurn: process.env.FAKE_OPENCODE_REFUSE_MODEL_TURN || '',
     defaultModelStatus: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_STATUS || 200),
     defaultModelNull: process.env.FAKE_OPENCODE_DEFAULT_MODEL_NULL === '1',
+    defaultModelDelayMs: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_DELAY_MS || 0),
     ...(roundReplies ? {reply: (text) => {
       const request = JSON.parse(text);
       return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);

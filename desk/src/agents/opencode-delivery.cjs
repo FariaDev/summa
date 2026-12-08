@@ -30,7 +30,7 @@ const inboxUser = (payload) => { const item = wireItem(payload); return item.typ
  *   run: Promise<unknown>|null}} DeliveryToken
  */
 /**
- * @typedef {{turn: {id: string, token?: DeliveryToken}|null, busy: boolean, runId: string,
+ * @typedef {{turn: {id: string, token?: DeliveryToken, model?: string}|null, controls?: {selection?: {model?: string | null}}, busy: boolean, runId: string,
  *   http: () => import('./opencode-http.cjs').OpenCodeClient, ensureEvents: () => Promise<boolean>,
  *   delivery: (status: string, id: string) => Promise<void>, emitEvent: (type: string, payload?: Record<string, unknown>) => void,
  *   receive: (type: string, payload: Record<string, unknown>) => void,
@@ -73,7 +73,7 @@ async function openTurn(port, id, response, {steer = false, token = null} = {}) 
   }
   port.runId = String(inboxUser(response.payload) ? item.id || id : id);
   port.busy = true;
-  port.turn = {id, ...(token ? {token} : {})};
+  port.turn = {id, ...(token ? {token} : {}), model: String(port.controls?.selection?.model || '')};
   if (token) token.opened = true;
   /* Antes de qualquer espera: um erro imediato do provedor chega enquanto a
      fase `accepted` é gravada, e sem o `turn_start` a UI só mostrava um toast
