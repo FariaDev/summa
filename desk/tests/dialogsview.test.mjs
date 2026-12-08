@@ -329,6 +329,14 @@ test('about: a linha de atualização vem do núcleo e liga os handlers', () => 
   assert.notEqual(box.children[0].attrs.get('data-state'), 'ok', 'origem inválida não ganha o ✓ de atualizada');
   assert.equal(box.children[2].attrs.get('id'), 'update-check', 'ainda dá para tentar de novo');
 
+  /* #598: o limite da API diz quando tentar de novo, nunca o código HTTP. */
+  renderAboutUpdate({$: 'UpdateRateLimited', time: '18:40'}, handlers);
+  assert.match(box.children[1].textContent, /^O GitHub limitou as consultas agora\. Tente de novo às 18:40\.$/);
+  assert.equal(box.children[0].attrs.get('data-state'), 'warn');
+  assert.equal(box.children[2].attrs.get('id'), 'update-check');
+  assert.equal(enText(dialogsCore.updateRateLimitedText()), 'GitHub has limited update checks right now.');
+  assert.equal(enText(dialogsCore.updateRateLimitedRest('6:40 PM')), 'Try again at 6:40 PM.');
+
   /* #21: instalação do repositório antigo avisa para reinstalar em vez de
      oferecer o "Atualizar e reiniciar" que recusaria. */
   renderAboutUpdate({$: 'UpdateLegacyOrigin'}, handlers);

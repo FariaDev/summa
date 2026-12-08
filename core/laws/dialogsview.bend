@@ -524,6 +524,22 @@ law dlg_upd_falha:
     }
   } : List<&2, V.ViewNode>}
 
+# #598: o limite da API diz quando tentar de novo (hora do x-ratelimit-reset),
+# nunca o código HTTP cru.
+law dlg_upd_limite_texto:
+  {D.updateRateLimitedText() ++ "|" ++ D.updateRateLimitedRest("18:40")
+    == M.msg("update.rateLimited") ++ "|" ++ M.msg1("update.rateLimitedRest", "time", "18:40")
+    : String}
+
+law dlg_upd_limite:
+  {D.aboutUpdateChildren(D.UpdateRateLimited{"18:40"}) == Con{
+    D.updateIcon("warn", "!"),
+    Con{
+      D.updateLine2(M.msg("update.rateLimited"), M.msg1("update.rateLimitedRest", "time", "18:40")),
+      Con{D.checkUpdateButton(), Nil{}}
+    }
+  } : List<&2, V.ViewNode>}
+
 # #142: sem rede a linha diz isso, não o erro genérico da checagem.
 law dlg_upd_sem_rede:
   {D.aboutUpdateChildren(D.UpdateOffline{}) == Con{

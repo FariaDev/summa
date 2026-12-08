@@ -159,7 +159,7 @@
  "tutor-materials.cjs": 3,
  "tutor-prompt-host.cjs": 3,
  "tutor-session-ipc.cjs": 8,
- "updater-check.cjs": 6,
+ "updater-check.cjs": 2,
  "updater-files.cjs": 2,
  "updater.cjs": 3,
  "window-display-host.cjs": 2

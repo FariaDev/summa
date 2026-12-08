@@ -5,6 +5,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {ptText} from './pt-text.mjs';
 import {tempDir} from './temp-dir.mjs';
+import {fakeRedirectResponse} from './fake-github-release.mjs';
 
 /* Painel "Componentes" com tudo injetado (fetch e comandos falsos, sem rede):
    aviso de Node antigo (decisão do núcleo), Xournal++ só informativo e a ordem
@@ -22,13 +23,10 @@ test('collect: linhas na ordem do núcleo, Mesa pelo cache do updater', async ()
   const deskDir = tmp();
   const cacheFile = path.join(deskDir, 'update.json');
   updater.writeCache(cacheFile, {release: {at: Date.now(), version: '0.4.1', notes: '', url: ''}});
-  const fetchJson = async (url) => {
-    if (url === updater.XOURNAL_RELEASES_URL) return {tag_name: 'v1.2.7'};
-    throw Error('URL inesperada: ' + url);
-  };
+  const fetchPage = async () => fakeRedirectResponse('/xournalpp/xournalpp/releases/tag/v1.2.7');
   const run = async () => ({stdout: ''});
   const {rows} = await components.collect({
-    deskDir, config: {}, cacheFile, version: '0.4.0', manual: true, fetchJson, run,
+    deskDir, config: {}, cacheFile, version: '0.4.0', manual: true, fetchPage, run,
     platform: 'linux', nodeVersion: '22.19.0', envPath: '', ...NO_CLAUDE,
   });
   assert.deepEqual(rows.map((r) => r.id), ['claude', 'node', 'xournal'], 'ordem: Claude Code, Node, Xournal++ (a Mesa não é linha)');
@@ -108,10 +106,7 @@ test('collect: Xournal++ no macOS lê o CFBundleShortVersionString e compara (s�
   };
   const {rows} = await components.collect({
     deskDir, config: {xournalPath: app}, cacheFile, version: '0.4.0', manual: true,
-    fetchJson: async (url) => {
-      if (url === updater.XOURNAL_RELEASES_URL) return {tag_name: 'v1.2.7'};
-      throw Error('URL inesperada');
-    },
+    fetchPage: async () => fakeRedirectResponse('/xournalpp/xournalpp/releases/tag/v1.2.7'),
     run, platform: 'darwin', nodeVersion: '22.19.0', envPath: '', ...NO_CLAUDE,
   });
   assert.ok(chamadas.some(([cmd]) => cmd.endsWith('PlistBuddy')), 'a versão vem do plist');
