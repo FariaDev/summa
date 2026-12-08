@@ -1,4 +1,4 @@
-/* Casca da Mesa para o Stryker (#546): o único lugar que conhece o pacote
+/* Casca do Stryker para o Summa (#546): o único lugar que conhece o pacote
    `@stryker-mutator/core`. O resto do check fala com `runStryker` e os testes
    usam o fake `tests/fixtures/fake-mutantes-stryker.mjs`; assim a parte pura
    roda sem Stryker instalado e sem abrir processo.

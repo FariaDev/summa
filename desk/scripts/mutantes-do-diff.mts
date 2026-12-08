@@ -4,7 +4,7 @@
    PR alterou, nas linhas alteradas, com os testes que importam cada arquivo.
 
    - O diff vem do merge-base da PR, não do SHA do evento (que pode estar velho).
-   - O Stryker fica atrás de `scripts/stryker-mesa.mts`; este módulo é puro e os
+   - O Stryker fica atrás de `scripts/stryker-casca.mts`; este módulo é puro e os
      testes usam o fake `tests/fixtures/fake-mutantes-stryker.mjs`.
    - O teto é de 10 min e 120 linhas alteradas por rodada. Acima disso, as linhas
      (e portanto os mutantes) entram por amostra determinística, e o placar diz.
@@ -401,7 +401,7 @@ async function main(argv: string[]): Promise<number> {
     return 2;
   }
   try {
-    const {runStryker} = await import('./stryker-mesa.mts');
+    const {runStryker} = await import('./stryker-casca.mts');
     const report = judgeMutation({
       git: realGit(args.repo, args.base, args.head),
       project: realProject(args.repo),

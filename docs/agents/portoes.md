@@ -98,7 +98,7 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   alterou, nas linhas do diff e com os `desk/tests/*.test.mjs` que importam cada
   arquivo. O comando é
   `cd desk && node scripts/mutantes-do-diff.mts --base origin/main`; o Stryker
-  fica atrás de `scripts/stryker-mesa.mts` (devDependency) e a parte pura roda
+  fica atrás de `scripts/stryker-casca.mts` (devDependency) e a parte pura roda
   com `node --test --test-concurrency=2 tests/mutantes-do-diff.test.mjs`, sem
   instalar nem abrir Stryker. Teto de 10 min e 120 linhas alteradas por rodada;
   acima disso as linhas (e os mutantes) entram por amostra determinística e o
