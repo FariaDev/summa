@@ -73,7 +73,7 @@ function updateStateOf(result){
   offlinePainted=isOffline();
   if(offlinePainted)return {$:'UpdateOffline'};
   const retryAt=Number(result.retryAt);
-  if(result.rateLimited&&Number.isFinite(retryAt)&&retryAt>0){
+  if(result.rateLimited&&Number.isFinite(retryAt)&&retryAt>Date.now()){
    return {$:'UpdateRateLimited',time:formatDate(new Date(retryAt),{hour:'numeric',minute:'2-digit'})};
   }
   return {$:'UpdateFailed'};

@@ -85,10 +85,43 @@ async function defaultFetchBuffer(url,{timeout=120000,maxBytes=0,signal}={}){
 function defaultFetchPage(url,{timeout=10000,redirect='manual'}={}){
  return timedFetch(url,{timeout,redirect,headers:{'user-agent':'summa',accept:'text/html'}});
 }
-function tagFromReleasePath(pathname){
- const match=/^\/[^/]+\/[^/]+\/releases\/tag\/([^/]+)\/?$/.exec(String(pathname||''));
- if(!match)return '';
- try{return decodeURIComponent(match[1]);}catch{return match[1];}
+function tagFromReleasePath(pathname,repoPath){
+ const prefix=`${repoPath}/releases/tag/`;
+ const text=String(pathname||'');
+ if(!text.startsWith(prefix))return '';
+ const rest=text.slice(prefix.length).replace(/\/$/,'');
+ if(!rest||rest.includes('/'))return '';
+ try{return decodeURIComponent(rest);}catch{return rest;}
+}
+/* #598: a origem e o `<dono>/<repo>` saem da própria `pageUrl` pedida; o
+   Location só vale se resolver para o MESMO protocolo/host/porta e o MESMO
+   repositório. Um redirect para outro host ou fork nunca vira versão nem URL
+   do botão de notas. */
+function pageCoordinates(pageUrl){
+ let page;
+ try{page=new URL(String(pageUrl||''));}catch{page=null;}
+ if(!page||!/^https?:$/.test(page.protocol))throw Error(invalidValue('página de releases',pageUrl,'https://<host>/<dono>/<repo>/releases/latest'));
+ const repo=/^\/([^/]+)\/([^/]+)\/releases\/latest\/?$/.exec(page.pathname);
+ if(!repo)throw Error(invalidValue('caminho da página de releases',page.pathname,'/<dono>/<repo>/releases/latest'));
+ return {origin:page.origin,repoPath:`/${repo[1]}/${repo[2]}`};
+}
+/* O valor recebido inteiro (origem + caminho, sem query), com teto de tamanho:
+   o erro precisa dizer o que veio, não `string(49)`. */
+function locationText(value){
+ const text=String(value===undefined||value===null||value===''?'undefined':value);
+ return text.length>200?`${text.slice(0,197)}…`:text;
+}
+function redirectTarget(location,{origin,repoPath}){
+ const expected=`${origin}${repoPath}/releases/tag/vX.Y.Z`;
+ const receive=(value)=>Error(`Location do redirecionamento de releases/latest inválido: recebido ${locationText(value)}; esperado ${expected}`);
+ if(!location)throw receive(undefined);
+ let target;
+ try{target=new URL(String(location),origin);}catch{throw receive(location);}
+ const received=`${target.origin}${target.pathname}`;
+ if(target.origin!==origin||!target.pathname.startsWith(`${repoPath}/releases/tag/`))throw receive(received);
+ const tag=tagFromReleasePath(target.pathname,repoPath);
+ if(!tag)throw receive(received);
+ return {origin,tag};
 }
 /* A recusa cita o valor recebido e o formato esperado (`invalidValue`), como
    os demais erros do updater. Tag fora de `vX.Y.Z` nunca vira "versão nova"
@@ -97,12 +130,11 @@ function releaseFromRedirect(response,{pageUrl=''}={}){
  const status=Number(response&&response.status);
  if(!(status>=300&&status<400))throw Error(`redirecionamento de ${pageUrl} respondeu HTTP ${Number.isFinite(status)?status:'?'}; esperado 301/302 com Location em /releases/tag/vX.Y.Z`);
  const location=String(response?.headers?.get?.('location')||'');
- let parsed;
- try{parsed=new URL(location,'https://github.com');}catch{}
- const tag=parsed?tagFromReleasePath(parsed.pathname):'';
- if(!tag)throw Error(invalidValue('Location do redirecionamento de releases/latest',location||undefined,'…/releases/tag/vX.Y.Z'));
+ const coords=pageCoordinates(pageUrl);
+ const {origin,tag}=redirectTarget(location,coords);
  if(!/^v\d+\.\d+\.\d+$/.test(tag))throw Error(invalidValue('tag do redirecionamento de releases/latest',tag,'vX.Y.Z'));
- return {version:tag.slice(1),notes:'',url:parsed.href};
+ const version=tag.slice(1);
+ return {version,notes:'',url:`${origin}${coords.repoPath}/releases/tag/v${version}`};
 }
 /** @param {any} pageUrl @param {{fetchPage?: any}} [options] */
 async function latestReleaseFromPage(pageUrl,{fetchPage=defaultFetchPage}={}){

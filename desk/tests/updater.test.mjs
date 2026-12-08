@@ -216,6 +216,42 @@ test('#598: redirecionamento malformado ou tag fora de vX.Y.Z recusa citando rec
   );
 });
 
+test('#598: redirecionamento só vale na mesma origem, protocolo e dono/repo', () => {
+  const pageUrl = 'https://github.com/FariaDev/summa/releases/latest';
+  const response = (location) => ({status: 302, headers: new Headers({location}), body: null});
+  const expected = 'esperado https://github.com/FariaDev/summa/releases/tag/vX.Y.Z';
+  const casos = [
+    ['https://evil.example/FariaDev/summa/releases/tag/v9.9.9', 'https://evil.example/FariaDev/summa/releases/tag/v9.9.9'],
+    ['//evil.example/FariaDev/summa/releases/tag/v9.9.9', 'https://evil.example/FariaDev/summa/releases/tag/v9.9.9'],
+    ['https://github.com/evil/fork/releases/tag/v9.9.9', 'https://github.com/evil/fork/releases/tag/v9.9.9'],
+    ['http://github.com/FariaDev/summa/releases/tag/v9.9.9', 'http://github.com/FariaDev/summa/releases/tag/v9.9.9'],
+  ];
+  for (const [location, recebido] of casos) {
+    assert.throws(
+      () => updater.releaseFromRedirect(response(location), {pageUrl}),
+      (error) => error.message.includes(recebido) && error.message.includes(expected),
+      `${location}: origem, protocolo ou dono/repo diferente é recusado com recebido e esperado`,
+    );
+  }
+  assert.equal(updater.releaseFromRedirect(response('https://github.com/FariaDev/summa/releases/tag/v9.9.9'), {pageUrl}).version, '9.9.9', 'a mesma origem e o mesmo repo continuam valendo');
+});
+
+test('#598: Location malformado cita origem e caminho recebidos, sem query', () => {
+  const pageUrl = 'https://github.com/FariaDev/summa/releases/latest';
+  const response = (location) => ({status: 302, headers: new Headers(location === undefined ? {} : {location}), body: null});
+  const expected = 'esperado https://github.com/FariaDev/summa/releases/tag/vX.Y.Z';
+  assert.throws(
+    () => updater.releaseFromRedirect(response('https://github.com/FariaDev/summa/nao-e-release?token=segredo'), {pageUrl}),
+    (error) => error.message.includes('https://github.com/FariaDev/summa/nao-e-release') && !error.message.includes('token=segredo') && error.message.includes(expected),
+    'o caminho recebido aparece sem a query',
+  );
+  assert.throws(
+    () => updater.releaseFromRedirect(response(undefined), {pageUrl}),
+    (error) => error.message.includes('recebido undefined') && error.message.includes(expected),
+    'Location ausente também cita o recebido e o esperado',
+  );
+});
+
 test('#598: defaultFetchJson anexa o limite e o reset ao erro 403', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => new Response('', {
     status: 403,

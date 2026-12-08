@@ -143,4 +143,9 @@ test('#598: limite da API vira UpdateRateLimited com hora, sem HTTP cru', () => 
   assert.match(text, /Tente de novo às /);
   assert.doesNotMatch(text, /HTTP|403/);
   assert.deepEqual(updateStateOf({status: 'error', error: 'HTTP 403'}), {$: 'UpdateFailed'}, 'sem o reset a falha continua genérica');
+  assert.deepEqual(
+    updateStateOf({status: 'error', error: 'rate-limited', rateLimited: true, retryAt: Date.now() - 1000}),
+    {$: 'UpdateFailed'},
+    'hora de reset no passado não aparece; cai na frase genérica',
+  );
 });
