@@ -31,11 +31,13 @@ await withArtifacts('livros-quiz-formato',async ctx=>{
  await expect(marker).toHaveText('p. 1 / 4');
  const reveal=page.getByRole('button',{name:'Revelar'});
  const covered=page.locator('.livros-velo:not(.is-revealed)');
- const bookId=await page.evaluate(async()=>(await window.desk.livrosListar()).livros[0].id);
- const aberto=await page.evaluate(([id,p])=>window.desk.livrosQuizAbrir(id,p),[bookId,1]);
- expect(aberto).toEqual({falha:{tipo:'formato'}});
  while(await covered.count())await reveal.click();
+ await reveal.click();
+ await expect(marker).toHaveText('p. 2 / 4');
  const card=page.getByRole('region',{name:'Antes de seguir'});
+ await expect(page.locator('.livros-quiz:not(.livros-prova) .livros-quiz-feedback'))
+  .toHaveText('O modelo devolveu uma pergunta incompleta; tente de novo.',{timeout:20000});
+ while(await covered.count())await reveal.click();
  await reveal.click();
  await expect(card).toBeVisible();
  await expect(card.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta; tente de novo.');
@@ -44,6 +46,6 @@ await withArtifacts('livros-quiz-formato',async ctx=>{
  await shot(page,'00-formato-curto');
  await card.getByRole('button',{name:'Próxima'}).click();
  await expect(card).toBeHidden();
- await expect(marker).toHaveText('p. 2 / 4');
+ await expect(marker).toHaveText('p. 3 / 4');
  console.log('livros-quiz-formato: falha de formato mostra a frase curta e o Próxima libera a leitura');
 });

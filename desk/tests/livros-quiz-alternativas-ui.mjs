@@ -30,8 +30,11 @@ await withArtifacts('livros-quiz-alternativas',async ctx=>{
  await expect(marker).toHaveText('p. 1 / 4');
  const reveal=page.getByRole('button',{name:'Revelar'});
  const covered=page.locator('.livros-velo:not(.is-revealed)');
- const bookId=await page.evaluate(async()=>(await window.desk.livrosListar()).livros[0].id);
- await page.evaluate(([id,p])=>window.desk.livrosQuizAbrir(id,p),[bookId,1]);
+ while(await covered.count())await reveal.click();
+ await reveal.click();
+ await expect(marker).toHaveText('p. 2 / 4');
+ await expect(page.locator('.livros-quiz:not(.livros-prova) .livros-quiz-pergunta'))
+  .toHaveText(resposta.question,{timeout:20000});
  while(await covered.count())await reveal.click();
  const card=page.getByRole('region',{name:'Antes de seguir'});
  await reveal.click();
