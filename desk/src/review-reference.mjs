@@ -1,9 +1,9 @@
 // @ts-check
-/* Qual referência vale para o cartão (#582). A regra é do núcleo
-   (`reviewCore.cardRef`): o material que a CONVERSA nomeia — o exercício aberto
-   no Livros ou o PDF citado na resposta — vence o leitor que ficou aberto. Sem
-   material nomeado, vale o que foi junto no turno; sem turno, a referência fica
-   vazia e o aluno escolhe no diálogo. */
+/* Qual referência vale para o cartão (#582). A ordem é do núcleo
+   (`reviewCore.cardRef`): o livro que a fala do aluno nomeia → o PDF citado na
+   resposta → o que foi junto no turno → vazio. O casamento de texto fica aqui:
+   só o título INTEIRO do livro, com fronteira de palavra, na fala do aluno,
+   nomeia o livro. Número de exercício sozinho não nomeia. */
 
 import reviewCore from './generated/review.core.js';
 import {coreRef} from './review-entry.mjs';
@@ -11,8 +11,8 @@ import {coreRef} from './review-entry.mjs';
 /** @typedef {{name?: string, page?: number, path?: string, exercise?: string}} ReviewRefFact */
 /** @typedef {{id: string, titulo: string, pagina: number, exercicio: {id: string, numero: string, pagina: number, pergunta: string} | null}} BookFact */
 
-/* Sem caixa, sem acento e com espaço único: o título e o número do exercício
-   aparecem na fala do aluno com a pontuação que ele quiser. */
+/* Sem caixa, sem acento e com espaço único: o título aparece na fala do aluno
+   com a pontuação que ele quiser. */
 function fold(value) {
   return String(value || '')
     .normalize('NFD')
@@ -26,27 +26,21 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** O texto nomeia o livro ou o exercício aberto? Título, "exercício 1.1" ou a
- *  própria pergunta do exercício contam; qualquer outra coisa não.
- * @param {string} text @param {BookFact} book
+/** A fala do aluno nomeia o livro? Só o título inteiro, como palavra(s)
+ *  inteira(s); "Cálculo" não nomeia "Cálculo de Limites". Número de exercício,
+ *  pergunta do exercício e pergunta ativa ficam de fora.
+ * @param {string} studentText @param {BookFact} book
  * @returns {boolean}
- * @example bookNamed('No exercício 1.1 da Apostila...', {titulo: 'Apostila', exercicio: {numero: '1.1'}})
+ * @example bookNamed('na Apostila de Limites, exercício 1.1', {titulo: 'Apostila de Limites'})
  */
-export function bookNamed(text, book) {
-  const hay = fold(text);
-  if (!hay) return false;
+export function bookNamed(studentText, book) {
+  const hay = fold(studentText);
   const title = fold(book?.titulo);
-  if (title && hay.includes(title)) return true;
-  const exercise = book?.exercicio;
-  if (!exercise) return false;
-  const number = fold(exercise.numero);
-  if (number) {
-    const short = number.replace(/\.0+$/, '');
-    const pattern = new RegExp(`(?:exercicio|ex\\.?)\\s*${escapeRegExp(short)}(?![\\d.])`);
-    if (pattern.test(hay)) return true;
-  }
-  const question = fold(exercise.pergunta);
-  return question.length >= 24 && hay.includes(question);
+  if (!hay || !title) return false;
+  /* O título pode ter pontuação própria; as bordas exigem que não seja um
+     pedaço de outra palavra/frase maior. */
+  const pattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(title)}(?:[^a-z0-9]|$)`);
+  return pattern.test(hay);
 }
 
 /** A referência do livro aberto, com o exercício quando ele está aberto.
@@ -75,17 +69,21 @@ function listOf(refs) {
 }
 
 /**
- * A referência do cartão a partir dos fatos da conversa. O livro/exercício que
- * a conversa nomeia vence; depois o PDF citado na resposta; depois o que foi
- * junto no turno; sem nada, vazio (o diálogo deixa o aluno escolher).
- * @param {{studentText?: string, question?: string, citedRef?: ReviewRefFact | null, book?: BookFact | null, turnRefs?: ReviewRefFact[]}} facts
+ * A referência do cartão a partir dos fatos da conversa. O livro que a fala do
+ * aluno nomeia vence; depois o PDF citado na resposta; depois o que foi junto
+ * no turno; sem nada, vazio (o diálogo deixa o aluno escolher).
+ * @param {{studentText?: string, citedRef?: ReviewRefFact | null, book?: BookFact | null, turnRefs?: ReviewRefFact[] | null}} facts
  * @returns {ReviewRefFact}
- * @example resolveCardReference({studentText: 'No exercício 1.1 da Apostila', book, turnRefs: [{path: '/p/attention.pdf', page: 1}]})
+ * @example resolveCardReference({studentText: 'Na Apostila de Limites', book, citedRef, turnRefs})
  */
-export function resolveCardReference({studentText = '', question = '', citedRef = null, book = null, turnRefs = []} = {}) {
-  const namedBook = book && bookNamed(`${studentText}\n${question}`, book) ? bookReference(book) : null;
-  const named = namedBook || validRef(citedRef);
+export function resolveCardReference({studentText = '', citedRef = null, book = null, turnRefs = []} = {}) {
+  const namedBook = book && bookNamed(studentText, book) ? bookReference(book) : null;
+  const cited = validRef(citedRef);
   const turn = (Array.isArray(turnRefs) ? turnRefs : []).map(validRef).filter(Boolean);
-  const chosen = reviewCore.cardRef(named ? { $: 'Some', value: named } : { $: 'None' }, listOf(turn));
+  const chosen = reviewCore.cardRef(
+    namedBook ? { $: 'Some', value: namedBook } : { $: 'None' },
+    cited ? { $: 'Some', value: cited } : { $: 'None' },
+    listOf(turn),
+  );
   return coreRef(chosen);
 }

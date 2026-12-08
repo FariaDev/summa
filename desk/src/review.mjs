@@ -13,7 +13,7 @@ import {flashMark,savedMark} from './icon-motion.mjs';
 import {reviewPrompt} from './review-prompts.mjs';
 import {showProposal,silenceProposal,finishProposal} from './review-proposal.mjs';
 import {resolveCardReference} from './review-reference.mjs';
-import {paintReviewRef} from './review-ref-picker.mjs';
+import {paintReviewRef} from './review-ref-picker-dom.mjs';
 import {turnSource,turnRefsOf,citedRefFrom,lastAssistant} from './review-turn.mjs';
 import {livroAberto} from './livros/aberto.mjs';
 import {toNat} from './bend-nat.mjs';
@@ -297,7 +297,9 @@ function fillReviewDialog({mode='add',item,ref}={}){
   },
   mode==='edit'&&source.solution?String(source.solution):null
  );
- paintReviewRef(dialog);
+ /* Editar um cartão de livro não troca a referência: o host grava a chave do
+    exercício original. O seletor some para a edição não ser um no-op (#582). */
+ paintReviewRef(dialog,{locked:mode==='edit'&&String(reference.path||'').startsWith('livro:')});
  return dialog;
 }
 
@@ -315,9 +317,9 @@ export function openReviewDialog(options={}){
 /* O tutor propôs um card: o mesmo diálogo, preenchido (`review-proposal.mjs`).
    A referência segue a mesma regra do cartão manual (#582). */
 export function openReviewProposal(payload){
- const source=turnSource(null);
- const question=String(payload?.question||'');
- const ref=resolveCardReference({studentText:source.text,question,citedRef:citedRefFrom(lastAssistant()),book:livroAberto(),turnRefs:turnRefsOf(source)});
+ const root=$('#messages');
+ const source=turnSource(root,null);
+ const ref=resolveCardReference({studentText:source.text,citedRef:citedRefFrom(lastAssistant(root)),book:livroAberto(),turnRefs:turnRefsOf(source,S.library)});
  showProposal(dialogOf(),{...payload,ref},{fill:fillReviewDialog,respond:window.desk?.reviewProposalRespond,t});
 }
 
@@ -333,9 +335,9 @@ function draftStatus(text){
 
 export function openReviewFromMessage(node=null){
  const selection=String(window.getSelection?.()?.toString()||'').trim();
- const source=turnSource(node);
+ const source=turnSource($('#messages'),node);
  const question=String($('#exercise-title')?.value||'').trim();
- const ref=resolveCardReference({studentText:source.text,question,citedRef:citedRefFrom(node),book:livroAberto(),turnRefs:turnRefsOf(source)});
+ const ref=resolveCardReference({studentText:source.text,citedRef:citedRefFrom(node),book:livroAberto(),turnRefs:turnRefsOf(source,S.library)});
  /* A tentativa começa vazia (#543): a pergunta do aluno não é tentativa. O
     rascunho do tutor recebe a fala inteira e extrai a tentativa, ou deixa
     vazio quando ela não existe. */

@@ -171,7 +171,7 @@
  "responsividade-ui.mjs": 18,
  "retry-last-turn-ui.mjs": 16,
  "review-notebook-ui.mjs": 36,
- "review-ref-livros-ui.mjs": 18,
+ "review-ref-livros-ui.mjs": 30,
  "review-single-active-ui.mjs": 20,
  "send-offline-ui.mjs": 53,
  "session-file-guard-ui.mjs": 8,

@@ -1,68 +1,66 @@
 // @ts-check
 /* Fatos do turno que o cartão de revisão usa (#582): a fala e as referências
-   que foram junto na mensagem do aluno, a citação da resposta e o PDF citado.
-   O diálogo e o host de revisão não leem o leitor no clique: leem o turno. */
-
-import {S,refs} from './state.mjs';
+   que foram junto na mensagem do aluno, a citação da resposta e a última
+   resposta. Tudo entra por parâmetro (raiz do DOM e biblioteca) para o teste
+   rodar sem o estado vivo da janela. Histórico sem `_refs` não tem referência:
+   o leitor de agora nunca entra no lugar. */
 
 function baseName(path) {
   return String(path || '').split(/[/\\]/).pop() || '';
 }
 
-/** O nome que o Caderno mostra: o da biblioteca quando o caminho está nela. */
-export function nameOfPath(path) {
-  const library = /** @type {Array<{name?: string, path?: string}>} */ (S.library || []);
-  const entry = library.find((item) => String(item.path || '') === String(path || ''));
-  return String(entry?.name || baseName(path) || '').replace(/\.pdf$/i, '');
+/** O nome que o Caderno mostra: o da biblioteca quando o caminho está nela.
+ * @param {unknown} path @param {Array<{name?: string, path?: string}>} library
+ * @returns {string}
+ * @example nameOfPath('/p/Limites.pdf', [{name: 'Limites.pdf', path: '/p/Limites.pdf'}]) // 'Limites'
+ */
+export function nameOfPath(path, library) {
+  const entry = (Array.isArray(library) ? library : []).find((item) => String(item.path || '') === String(path || ''));
+  return String(entry?.name || baseName(/** @type {string} */ (path)) || '').replace(/\.pdf$/i, '');
 }
 
-/** @param {any[]} list @returns {Array<{name: string, page: number, path: string}>} */
-function namedRefs(list) {
+/** @param {any[] | null} list @param {Array<{name?: string, path?: string}>} library
+ * @returns {Array<{name: string, page: number, path: string}>} */
+function namedRefs(list, library) {
   return (Array.isArray(list) ? list : [])
     .filter((ref) => ref && typeof ref.path === 'string' && ref.path)
-    .map((ref) => ({...ref, name: nameOfPath(ref.path)}));
+    .map((ref) => ({...ref, name: nameOfPath(ref.path, library)}));
 }
 
 /**
  * A fala e as referências da mensagem do aluno que a resposta estava
  * respondendo (a última `.message.user` antes da resposta clicada). Sem
  * resposta na mão, a última do histórico é a pertinente.
- * @param {Element | null} node a resposta do tutor
+ * @param {{querySelectorAll: (selector: string) => ArrayLike<Element>} | null} root
+ * @param {Node | null} node a resposta do tutor
  * @returns {{text: string, refs: Array<{path: string, page: number}> | null}}
- * @example const {text, refs} = turnSource(answerNode);
+ * @example const {text, refs} = turnSource(document.querySelector('#messages'), answerNode);
  */
-export function turnSource(node) {
-  const root = document.querySelector('#messages');
-  if (!root) return {text: '', refs: []};
-  const users = [...root.querySelectorAll('.message.user')];
-  if (!users.length) return {text: '', refs: []};
-  const before = node ? users.filter((message) => message.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) : users;
+export function turnSource(root, node) {
+  if (!root) return {text: '', refs: null};
+  const users = Array.from(root.querySelectorAll('.message.user'));
+  if (!users.length) return {text: '', refs: null};
+  const before = node ? users.filter((message) => message.compareDocumentPosition(node) & 4) : users;
   /* O `innerText` é vazio fora da vista (`content-visibility`): a fonte é o
      `_raw` da mensagem (a mesma de `openReviewFromMessage`), com o mesmo
      tratamento; cai para `innerText` só sem `_raw` (#118). */
   const target = /** @type {any} */ ((before.length ? before : users).at(-1));
   const raw = target?._raw;
   const text = typeof raw === 'string' && raw.trim() ? raw : String(target?.querySelector('.body')?.innerText || '');
-  /* `_refs` existe em toda mensagem enviada nesta abertura (mesmo vazio). Sem
-     ele, a mensagem veio do histórico: aí o leitor aberto é o único contexto que
-     sobrou e vale como último recurso; nunca por cima do turno ao vivo (#582). */
-  const stored = Array.isArray(target?._refs)
-    ? target._refs
-    : (Array.isArray(target?._files) && target._files.length
-      ? target._files.filter((file) => file?.path).map((file) => ({path: file.path, page: 1}))
-      : null);
-  return {text, refs: stored};
+  /* Só `_refs` (o snapshot do envio) vale. Sem ele, a mensagem veio do
+     histórico e a referência fica vazia; nunca se pega o leitor de agora. */
+  const refs = Array.isArray(target?._refs) ? target._refs : null;
+  return {text, refs};
 }
 
-/**
- * As referências do turno com nome de biblioteca; no histórico, sem `_refs`,
- * usa o leitor aberto como último recurso.
- * @param {{refs: Array<{path: string, page: number}> | null}} source
+/** As referências do turno com nome de biblioteca. Sem `_refs`, lista vazia.
+ * @param {{refs: any[] | null}} source
+ * @param {Array<{name?: string, path?: string}>} library
  * @returns {Array<{name: string, page: number, path: string}>}
- * @example turnRefsOf(turnSource(node))
+ * @example turnRefsOf(turnSource(root, node), library)
  */
-export function turnRefsOf(source) {
-  return namedRefs(source.refs === null ? refs() : source.refs);
+export function turnRefsOf(source, library) {
+  return namedRefs(source.refs, library);
 }
 
 /**
@@ -79,9 +77,11 @@ export function citedRefFrom(node) {
 }
 
 /** A última resposta pintada na coluna (a proposta do tutor chega durante ela).
+ * @param {{querySelectorAll: (selector: string) => ArrayLike<Element>} | null} root
  * @returns {Element | null}
- * @example lastAssistant()?.querySelector('button.pdf-ref')
+ * @example lastAssistant(document.querySelector('#messages'))
  */
-export function lastAssistant() {
-  return [...(document.querySelector('#messages')?.querySelectorAll('.message.assistant') || [])].at(-1) || null;
+export function lastAssistant(root) {
+  const answers = root ? Array.from(root.querySelectorAll('.message.assistant')) : [];
+  return answers.at(-1) || null;
 }

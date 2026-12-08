@@ -1198,12 +1198,17 @@ function $firstRef(_refs_0) {
     return _h_0;
   }
 }
-function $cardRef(_named_0, _turn_0) {
-  if (_named_0.$ === "Some") {
-    const _ref_0 = _named_0["value"];
+function $cardRef(_book_0, _cited_0, _turn_0) {
+  if (_book_0.$ === "Some") {
+    const _ref_0 = _book_0["value"];
     return _ref_0;
   } else {
-    return $firstRef(_turn_0);
+    if (_cited_0.$ === "Some") {
+      const _ref_1 = _cited_0["value"];
+      return _ref_1;
+    } else {
+      return $firstRef(_turn_0);
+    }
   }
 }
 function $newItem(_question_0, _attempt_0, _difficulty_0, _name_0, _page_0, _path_0, _errorKind_0) {
@@ -2650,7 +2655,7 @@ var review_default = {
   newRef: run_lib((a0, a1, a2) => run_loop($newRef(str_in(a0), nat_in(a1), str_in(a2))), 3),
   emptyRef: run_lib(() => run_loop($emptyRef()), 0),
   firstRef: run_lib((a0) => run_loop($firstRef(a0)), 1),
-  cardRef: run_lib((a0, a1) => run_loop($cardRef(a0, a1)), 2),
+  cardRef: run_lib((a0, a1, a2) => run_loop($cardRef(a0, a1, a2)), 3),
   newItem: run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($newItem(str_in(a0), str_in(a1), str_in(a2), str_in(a3), nat_in(a4), str_in(a5), a6)), 7),
   "keepQuestion.blank": run_lib((a0) => run_loop($keepQuestion_blank(a0)), 1),
   keepQuestion: run_lib((a0) => run_loop($keepQuestion(str_in(a0))), 1),

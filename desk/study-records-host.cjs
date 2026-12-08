@@ -117,10 +117,14 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
   const raw=isPlainObject(payload)?payload:{};
   const bookRef=(raw.key||raw.item)?.ref?.path;
   /* O cartão manual sobre um exercício do Livros também entra no caderno do
-     livro (#582): `add` só vale quando a referência é um livro que existe e o
-     renderer mandou o mesmo id como matéria. */
-  const book=review.isBookKey(bookRef)&&raw.courseId===bookRef&&review.bookReferenceExists(runtime,bookRef)
-    &&(raw.mode==='add'||raw.mode==='remove'||(raw.mode==='edit'&&raw.key?.ref));
+     livro (#582). `edit`/`remove` miram a chave `livro:` mesmo quando a pasta
+     sumiu (o cartão continua no Caderno e precisa poder sair/editar). `add`
+     exige o livro existente: sem ele, o erro é claro em vez de cair no caderno
+     da matéria. */
+  const editingBook=review.isBookKey(bookRef)&&(raw.mode==='remove'||(raw.mode==='edit'&&raw.key?.ref));
+  const addingBook=review.isBookKey(bookRef)&&raw.mode==='add'&&raw.courseId===bookRef;
+  if(addingBook&&!review.bookReferenceExists(runtime,bookRef))throw Error(message('review.error.bookMissing'));
+  const book=editingBook||addingBook;
   if(!book)assertNoFreeMutation();
   assertNoNav();
   const courseId=book?bookRef:live.courseId;
@@ -128,7 +132,8 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
    const result=review.reviewRemoveWithUndo(runtime,{mode:'remove',item:raw.item,key:raw.key,courseId,conversation:live.session});
    return {items:reviewPayload(),undoToken:result.undoToken,undoExpiresAt:result.undoExpiresAt};
   }
-  review.reviewSave(runtime,{...raw,...(book&&raw.mode!=='add'?{item:{...raw.item,ref:raw.key.ref}}:{}),courseId});
+  const keyRef=raw.key?.ref||raw.item?.ref;
+  review.reviewSave(runtime,{...raw,...(book&&raw.mode!=='add'?{item:{...raw.item,ref:keyRef}}:{}),courseId});
   return reviewPayload();
  });
  ipcMain.handle('review-undo',(_e,payload)=>{

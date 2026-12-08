@@ -61,9 +61,21 @@ export function livroAberto() {
   return aberto ? {...aberto, exercicio: aberto.exercicio ? {...aberto.exercicio} : null} : null;
 }
 
-/** Esquece o livro aberto (fechar a janela ou trocar de cofre). @returns {void}
+/** Esquece o livro aberto (troca de matéria, de sessão ou de cofre). @returns {void}
  * @example limparLivroAberto();
  */
 export function limparLivroAberto() {
   aberto = null;
 }
+
+/** Liga a limpeza ao evento de troca de contexto da janela. O teste usa um
+ *  `EventTarget` de mentira; o app liga em `window` no carregamento.
+ * @param {{addEventListener: (type: string, listener: () => void) => void}} target
+ * @returns {void}
+ * @example ligarLimpezaAoContexto(window);
+ */
+export function ligarLimpezaAoContexto(target) {
+  target?.addEventListener?.('desk-conversation-changed', limparLivroAberto);
+}
+
+if (typeof window !== 'undefined') ligarLimpezaAoContexto(window);

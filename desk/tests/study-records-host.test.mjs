@@ -15,6 +15,7 @@ const require = createRequire(import.meta.url);
 const {registerStudyRecordsHost} = require('../study-records-host.cjs');
 const resume = require('../resume.cjs');
 const bookmarks = require('../bookmarks.cjs');
+const review = require('../review.cjs');
 
 const dirs = [];
 after(() => { for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true}); });
@@ -114,6 +115,31 @@ test('#582: review-save aceita add no caderno do livro quando a referência é o
   assert.equal(stored[0].ref.exercise, '2:5');
   assert.deepEqual(guards, ['nav'], 'o caderno do livro não passa pela guarda da aba Livre');
   assert.equal(require('../review.cjs').readItems(runtime, 'calc').length, 0);
+});
+
+test('#582: add com livro inexistente recusa claro e não cai no caderno da matéria', async () => {
+  const {ipcMain, runtime} = studyRecordsHost();
+  const key = `livro:${'c'.repeat(64)}`;
+  assert.throws(
+    () => ipcMain.invoke('review-save', {mode: 'add', courseId: key, item: {question: 'Calcule o limite.', ref: {name: 'Livro sumido', page: 2, path: key}}}),
+    (error) => String(error?.message || '').includes('review.error.bookMissing'),
+  );
+  assert.equal(review.readItems(runtime, key).length, 0);
+  assert.equal(review.readItems(runtime, 'calc').length, 0);
+});
+
+test('#582: edit e remove miram a chave livro mesmo sem a pasta', async () => {
+  const {ipcMain, runtime} = studyRecordsHost();
+  const key = `livro:${'d'.repeat(64)}`;
+  const ref = {name: 'Livro sumido', page: 2, path: key, exercise: '2:5'};
+  review.reviewSave(runtime, {courseId: key, mode: 'add', item: {question: 'Calcule o limite.', ref}});
+  await ipcMain.invoke('review-save', {mode: 'edit', courseId: key, key: {question: 'Calcule o limite.', ref}, item: {question: 'Calcule o limite.', attempt: 'tentei', ref}});
+  const edited = review.readItems(runtime, key);
+  assert.equal(edited[0].question, 'Calcule o limite.');
+  assert.equal(edited[0].attempt, 'tentei');
+  assert.equal(edited[0].ref.path, key, 'a referência do exercício não muda na edição');
+  await ipcMain.invoke('review-save', {mode: 'remove', item: {question: 'Calcule o limite.', ref}});
+  assert.equal(review.readItems(runtime, key).length, 0);
 });
 
 test('cancelReviewDraft espera a sessão temporária sumir antes de o servidor parar (#93)', async () => {

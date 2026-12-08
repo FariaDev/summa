@@ -108,10 +108,10 @@ def newRef(name: String, page: Nat, path: String) -> ReviewRef:
 
 # ---------- qual referência vale para o cartão (#582) ----------
 
-# O material que a CONVERSA nomeia vence o leitor que ficou aberto: o cartão
-# guardado de uma resposta sobre um exercício do Livros aponta para o livro, não
-# para o paper que estava no leitor principal. Sem material nomeado, vale o que
-# foi junto no turno; sem turno, a referência fica vazia e o aluno escolhe.
+# A ordem da referência do cartão (#582): o livro que a fala do aluno nomeia
+# vence a citação da resposta, que vence o que foi junto no turno. Sem nada, a
+# referência fica vazia e o aluno escolhe. O casamento de texto (o título
+# inteiro, com fronteira de palavra) fica no host; aqui a ordem é lei.
 def emptyRef() -> ReviewRef:
   ReviewRef{"", 1n, "", ""}
 
@@ -122,12 +122,16 @@ def firstRef(+refs: List<&2, ReviewRef>) -> ReviewRef:
     case Con{h, t}:
       h
 
-def cardRef(+named: Maybe<&2, ReviewRef>, +turn: List<&2, ReviewRef>) -> ReviewRef:
-  match named:
+def cardRef(+book: Maybe<&2, ReviewRef>, +cited: Maybe<&2, ReviewRef>, +turn: List<&2, ReviewRef>) -> ReviewRef:
+  match book:
     case Some{ref}:
       ref
     case None{}:
-      firstRef(turn)
+      match cited:
+        case Some{ref}:
+          ref
+        case None{}:
+          firstRef(turn)
 
 def newItem(
   question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String, errorKind: K.ErrorKind

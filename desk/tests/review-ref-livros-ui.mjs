@@ -1,10 +1,13 @@
 /* #582: o cartão guardado a partir do chat principal sobre um exercício do
    Livros grava a referência do livro/exercício da conversa, não o PDF que
    estava aberto no leitor principal. A tentativa começa vazia (#543): a
-   pergunta do aluno não é tentativa. */
+   pergunta do aluno não é tentativa. A referência é uma linha só, editável no
+   popover do seletor de material; editar um cartão de livro não mostra o
+   seletor. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {createRequire} from 'node:module';
 import {expect} from '@playwright/test';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
@@ -14,8 +17,17 @@ import {
 } from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
+const require = createRequire(import.meta.url);
+const review = require('../review.cjs');
 const shots = screenshotDirectory('review-ref-livros');
 const QUESTION = 'No exercício 1.1 da Algorithms in practice, calculei o limite e deu 0. Onde eu errei?';
+
+async function openCourseTab(page) {
+  const tab = page.locator('#course-tabs button[role="tab"][data-id="calc"]');
+  if (await tab.isVisible()) { await tab.click(); return; }
+  await page.locator('#course-menu .nav-trigger').click();
+  await page.locator('#course-pop [data-id="calc"]').click();
+}
 
 await withArtifacts('review-ref-livros', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('review-ref-livros');
@@ -69,16 +81,17 @@ await withArtifacts('review-ref-livros', async (ctx) => {
   await expect(page.locator('.livros-leitor-cab .livros-numero')).toHaveText('p. 2 / 4');
   const covered = page.locator('.livros-velo:not(.is-revealed)');
   await expect(covered.first()).toBeVisible();
-  for (let step = 0; step < 12 && (await covered.count()) > 0; step += 1) {
-    await button('Revelar').click();
-    await page.waitForTimeout(60);
-  }
+  await pollUntil(async () => {
+    const count = await covered.count();
+    if (count) await button('Revelar').click();
+    return count;
+  }, (count) => count === 0, {timeout: 15000, interval: 100, what: 'as cortinas do exercício abrirem'});
   await expect(button('Resolver').first()).toBeVisible();
   await button('Resolver').first().click();
   await expect(page.getByRole('region', {name: 'Exercício 1.1'})).toContainText('Find the next element.');
 
   /* Volta para a matéria (a estante fecha) e conversa no chat principal. */
-  await page.locator('#course-tabs button[role="tab"]').filter({hasText: 'Cálculo de Limites'}).click();
+  await openCourseTab(page);
   await sendEnabled(page);
   await page.locator('#prompt').fill(QUESTION);
   await page.locator('#send').click();
@@ -88,25 +101,22 @@ await withArtifacts('review-ref-livros', async (ctx) => {
 
   await page.waitForSelector('#review-dialog[open]', {timeout: 20000});
   await page.waitForFunction(() => !/Preparando/.test(document.querySelector('#review-draft-status')?.textContent || ''), undefined, {timeout: 15000});
-  await reviewShot(page, shots, 'antes-claro.png');
 
   const before = await page.evaluate(() => ({
     ref: document.querySelector('#review-ref')?.textContent,
+    trigger: document.querySelector('#review-ref-trigger')?.textContent,
     attempt: document.querySelector('#review-attempt')?.value,
   }));
+  await reviewShot(page, shots, 'com-referencia-claro.png');
   await setTheme(page, 'dark');
-  await reviewShot(page, shots, 'antes-escuro.png');
+  await reviewShot(page, shots, 'com-referencia-escuro.png');
   await setTheme(page, 'light');
 
   /* O diálogo mostra o livro e a página do exercício; a tentativa começa vazia. */
   assert.match(before.ref, /Algorithms in practice, p\. 2/, 'a referência é o livro, não o paper aberto');
+  assert.equal(before.trigger, 'Algorithms in practice', 'o gatilho mostra só o nome do material');
   assert.equal(before.attempt, '', 'a pergunta do aluno não vira tentativa (#543)');
   assert.equal(await page.locator('#review-ref-page').inputValue(), '2');
-
-  await reviewShot(page, shots, 'depois-claro.png');
-  await setTheme(page, 'dark');
-  await reviewShot(page, shots, 'depois-escuro.png');
-  await setTheme(page, 'light');
 
   await page.locator('#review-save').click();
   await page.waitForFunction(() => !document.querySelector('#review-dialog')?.open, undefined, {timeout: 15000});
@@ -126,33 +136,95 @@ await withArtifacts('review-ref-livros', async (ctx) => {
   assert.match(stored[key][0].ref.exercise, /^\d+:\d+$/);
   assert.equal(stored[key][0].attempt, '');
 
-  await page.getByRole('tab', {name: 'Caderno'}).click();
+  /* Um cartão de PDF no mesmo Caderno para exercitar o seletor editável. */
+  review.reviewSave(runtime, {courseId: 'calc', mode: 'add', item: {question: 'Explique a atenção', ref: {name: 'Attention Is All You Need', page: 1, path: attention}}});
+
+  await page.locator('#review-tab').click();
   await page.waitForSelector('.review-row');
-  await expect(page.locator('.review-row').first()).toContainText('Algorithms in practice, p. 2');
+  await expect(page.locator('.review-row').filter({hasText: 'Algorithms in practice, p. 2'})).toHaveCount(1);
+  await page.locator('.review-row').filter({hasText: 'Calcule o limite.'}).click();
   await reviewShot(page, shots, 'caderno.png');
 
   /* A referência do Caderno abre o livro na página do exercício, não o paper
      que estava no leitor principal. */
-  await page.locator('.review-item .review-ref').first().click();
+  await page.locator('.review-item .review-ref').click();
   await expect(page.locator('.livros-leitor-cab .livros-numero')).toHaveText('p. 2 / 4');
   await reviewShot(page, shots, 'referencia-abre-livro.png');
 
-  /* A referência é editável: remover deixa vazio e o popover de material do
-     leitor escolhe outro PDF, sem `<select>` nativo à vista. */
-  await page.getByRole('tab', {name: 'Caderno'}).click();
+  /* Editar um cartão de livro não mostra o seletor e mantém a referência. */
+  await page.locator('#review-tab').click();
   await page.waitForSelector('.review-row');
-  await page.locator('.review-edit').first().click();
+  await page.locator('.review-row').filter({hasText: 'Calcule o limite.'}).click();
+  await page.locator('.review-edit').click();
   await page.waitForSelector('#review-dialog[open]');
+  await expect(page.locator('#review-ref-trigger')).toHaveCount(0);
+  await expect(page.locator('#review-ref')).toBeVisible();
+  await expect(page.locator('#review-ref')).toContainText('Algorithms in practice, p. 2');
+  await page.locator('#review-attempt').fill('tentei');
+  await page.locator('#review-save').click();
+  await page.waitForFunction(() => !document.querySelector('#review-dialog')?.open);
+  await pollUntil(() => {
+    try { return JSON.parse(fs.readFileSync(path.join(runtime, 'review.json'), 'utf8'))[key]?.[0]; } catch { return null; }
+  }, (item) => item?.attempt === 'tentei', {timeout: 15000, interval: 100, what: 'a edição do cartão de livro'});
+  const edited = JSON.parse(fs.readFileSync(path.join(runtime, 'review.json'), 'utf8'))[key][0];
+  assert.equal(edited.ref.path, key, 'a referência do exercício não muda na edição');
+
+  /* A referência editável do cartão de PDF: linha única, sem referência vazia,
+     popover do material e o mesmo gatilho fechando ao clicar de novo. */
+  await pollUntil(async () => page.locator('#toast .toast-item').count(), (count) => count === 0, {timeout: 8000, interval: 100, what: 'o aviso sair antes da captura'});
+  await page.locator('.review-row').filter({hasText: 'Explique a atenção'}).click();
+  await page.locator('.review-edit').click();
+  await page.waitForSelector('#review-dialog[open]');
+  await expect(page.locator('#review-ref-trigger')).toHaveText('Attention Is All You Need');
+  await expect(page.locator('#review-ref-page')).toHaveValue('1');
   await page.locator('#review-ref-clear').click();
+  await expect(page.locator('#review-ref-trigger')).toHaveText('Escolher material');
   await expect(page.locator('#review-ref')).toHaveText('Referência: sem referência');
   await expect(page.locator('#review-ref-page')).toBeHidden();
-  await page.locator('#review-ref-change').click();
+  await expect(page.locator('#review-ref-clear')).toBeHidden();
+  await reviewShot(page, shots, 'sem-referencia-claro.png');
+  await setTheme(page, 'dark');
+  await reviewShot(page, shots, 'sem-referencia-escuro.png');
+  await setTheme(page, 'light');
+  await page.locator('#review-ref-trigger').click();
   await page.waitForSelector('#review-form .material-pop:not([hidden])');
-  await page.locator('#review-form .material-row').filter({hasText: 'Attention Is All You Need'}).first().click();
-  await expect(page.locator('#review-ref')).toContainText('Attention Is All You Need, p. 1');
+  await reviewShot(page, shots, 'popover-claro.png');
+  await setTheme(page, 'dark');
+  await reviewShot(page, shots, 'popover-escuro.png');
+  await setTheme(page, 'light');
+  await page.locator('#review-ref-trigger').click();
+  await expect(page.locator('#review-form .material-pop')).toBeHidden();
+  await page.locator('#review-ref-trigger').click();
+  await page.waitForSelector('#review-form .material-pop:not([hidden])');
+  await page.locator('#review-form .material-row').filter({hasText: 'Fundamental Theorem of Calculus'}).first().click();
+  await expect(page.locator('#review-ref-trigger')).toHaveText('Fundamental Theorem of Calculus');
   await reviewShot(page, shots, 'referencia-escolhida.png');
   await page.locator('#review-dialog button[value=cancel]').click();
   await page.waitForFunction(() => !document.querySelector('#review-dialog')?.open);
+
+  /* Comparação visual: o gatilho da Origem do Montar PDF usa o mesmo popover. */
+  await page.evaluate(async () => {
+    const host = document.querySelector('#messages');
+    const article = document.createElement('article');
+    article.className = 'message assistant';
+    article._raw = '# Resposta sintética\n\nConteúdo para a Origem.';
+    const body = document.createElement('div');
+    body.className = 'body';
+    body.textContent = article._raw;
+    article.append(body);
+    host.append(article);
+    const {initFreeStudy} = await import('./src/study/free-study-loader.mjs');
+    await initFreeStudy();
+    document.querySelector('#free-generate-pdf')?.click();
+  });
+  await page.waitForSelector('#free-pdf-dialog[open]', {timeout: 15000});
+  if (await page.locator('#free-pdf-source').isEnabled()) {
+    await page.locator('#free-pdf-source').click();
+    await page.waitForSelector('#free-pdf-dialog .material-pop:not([hidden])');
+  }
+  await reviewShot(page, shots, 'origem-montar-pdf.png');
+  await page.locator('#free-pdf-dialog .help-head button[value="cancel"]').click();
+  await page.waitForFunction(() => !document.querySelector('#free-pdf-dialog')?.open);
 
   assert.deepEqual(errors, []);
   await app.close();
