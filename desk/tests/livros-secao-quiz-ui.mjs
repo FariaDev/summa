@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -207,12 +208,14 @@ await withArtifacts('livros-secao-quiz-arquivo',async ctx=>{
  await expect(marker).toHaveText('p. 2 / 4');
  while(await covered.count())await reveal.click();
  await reveal.click();
+ await expect(page.locator('#toast')).toContainText('O estado dos quizzes estava corrompido');
+ assert.ok(fs.existsSync(path.join(runtime,'livros',id,'quiz-secoes.json.bak')),'o arquivo antigo vira .bak');
  const card=page.getByRole('region',{name:'Antes de seguir'});
  await expect(card).toBeVisible();
- await expect(card.getByRole('status')).toContainText('Não foi possível ler o estado do quiz deste livro.');
- await shot(page,'13-falha-arquivo');
- await card.getByRole('button',{name:'Próxima'}).click();
+ await expect(card.locator('.livros-quiz-pergunta')).toHaveText(quizCard.question);
+ await shot(page,'13-recuperado');
+ await card.getByRole('button',{name:'Pular'}).click();
  await expect(card).toBeHidden();
  await expect(marker).toHaveText('p. 3 / 4');
- console.log('livros-secao-quiz-arquivo: rejeição de IPC vira falha segura');
+ console.log('livros-secao-quiz-arquivo: corrupção vira .bak, aviso curto e quiz recuperado');
 });

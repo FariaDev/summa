@@ -101,6 +101,7 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
   void window.desk.livrosQuizAbrir(id,nova).then(valor=>{
    if(vez!==sequencia||signal.aborted)return;
    gerando=false;
+   if(valor?.recuperado)toast(t('livros.quiz.recuperado'));
    if(valor?.falha)falha=valor.falha;else card=valor;
    pintar();atualizar();
    if(falha)painel.querySelector('button')?.focus();

@@ -3,7 +3,7 @@ import {icon} from '../../icons.mjs';
 import core from '../generated/livros.core.js';
 import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from '../pdf/pdfjs-loader.mjs';
-import {blocosPorPagina,pontoExibido,trilha} from './leitura-dados.mjs';
+import {blocosPorPagina,pontoExibido,trilha,paginaDoQuiz} from './leitura-dados.mjs';
 import {montarPagina} from './leitura-pagina.mjs';
 import {montarTexto} from './leitura-texto.mjs';
 import {montarTutorLivro} from './tutor-view.mjs';
@@ -231,8 +231,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     c.vista.replaceChildren(nova.folha);c.vista.scrollTop=0;
     nova.alinharResolvedores();
     const secao=secoes[atual()];
-    /* A seção sintética de abertura (sem título) é capa: não gera quiz. */
-    quiz.entrar(secao.total&&secao.titulo?secao.pagina:0,nome(secao));
+    quiz.entrar(paginaDoQuiz(secao,secoes),nome(secao));
     pintar();nova.pintar(passo,passo>0&&ativa);
     if(guardar)salvar();
    }catch{if(!signal.aborted&&vez===geracao)erro();}

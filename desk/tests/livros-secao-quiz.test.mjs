@@ -195,10 +195,27 @@ test('o motivo do motor não leva caminho pessoal nem segredo para a tela',async
  assert.match(falha.detalhe,/\[caminho\]/);
  assert.match(falha.detalhe,/api_key=\*\*\*/);
  assert.equal(quizHost.motivoCurto("EACCES: mkdtemp '/Users/x/q'"),'EACCES: mkdtemp [caminho]');
+ assert.equal(quizHost.motivoCurto("EACCES: mkdtemp '~alice/x'"),'EACCES: mkdtemp [caminho]','caminho de casa sem usuário');
+ assert.equal(quizHost.motivoCurto('EACCES: \\\\NAS\\share\\x'),'EACCES: [caminho]','caminho UNC');
+ assert.equal(quizHost.motivoCurto('Bearer abc.def'),'Bearer ***','token Bearer');
 });
 
-test('arquivo de quizzes corrompido vira falha, não um quiz novo',async t=>{
+test('arquivo de quizzes corrompido vira .bak, avisa e o quiz volta ao reabrir',async t=>{
  const {open,runtime}=await singleSection(t,()=>new FakeQuizWorker());
- await fs.writeFile(path.join(runtime,'livros','a'.repeat(64),'quiz-secoes.json'),'{');
- await assert.rejects(()=>open(),/quiz-secoes\.json inválido/);
+ const file=path.join(runtime,'livros','a'.repeat(64),'quiz-secoes.json');
+ await fs.writeFile(file,'{');
+ const card=await open();
+ assert.equal(card.question,quiz.question,'a geração recomeça do zero');
+ assert.equal(card.recuperado,true,'a tela recebe o aviso de recuperação');
+ assert.equal(await fs.readFile(file+'.bak','utf8'),'{','o arquivo antigo fica guardado');
+ /* Reabrir o host, como fechar e abrir o livro: o estado vazio deixa o quiz
+    funcionar de novo. */
+ const handlers=new Map(),log=[];
+ const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(n,f)=>handlers.set(n,f)},allowSender:()=>true,
+  language:()=>'pt-BR',worker:()=>new FakeQuizWorker(),reviewPayload:()=>[],log:(_s,e)=>log.push(e)});
+ t.after(()=>host.close());
+ const reopened=await handlers.get('livros-quiz-abrir')({},'a'.repeat(64),1);
+ assert.equal(reopened?.question,quiz.question);
+ assert.equal(reopened?.recuperado,undefined,'o segundo host não encontra corrupção');
+ assert.deepEqual(log,[]);
 });

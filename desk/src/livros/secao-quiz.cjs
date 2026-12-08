@@ -42,9 +42,10 @@ function trechoSecao(indice,inicio){
  * @example motivoCurto("EACCES: mkdtemp '/Users/x/q'") // "EACCES: mkdtemp [caminho]"
  */
 function motivoCurto(mensagem){
- const texto=redactErrorDetail(mensagem)
-  .replace(/(['"])(?:[A-Za-z]:[\\/]|\/)[^'"]*\1/g,'[caminho]')
-  .replace(/(?:[A-Za-z]:[\\/]|\/)[^\s'",;:]+(?:[\\/][^\s'",;:]*)*/g,'[caminho]')
+ const base=String(mensagem||'').replace(/\bBearer\s+[^\s,;]+/gi,'Bearer ***');
+ const texto=redactErrorDetail(base)
+  .replace(/(['"])(?:[A-Za-z]:[\\/]|\\\\|\/|~[^\\/\s'"]*[\\/])[^'"]*\1/g,'[caminho]')
+  .replace(/(?:[A-Za-z]:[\\/]|\\\\|\/|~[^\\/\s'"]*[\\/])[^\s'",;:]+(?:[\\/][^\s'",;:]*)*/g,'[caminho]')
   .replace(/\bsk-[A-Za-z0-9_-]{6,}\b/g,'[segredo]');
  return texto.split('\n')[0].trim().slice(0,160);
 }
@@ -84,13 +85,19 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
    return {erro:motivo};
   }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
- /* O estado de quizzes concluídos é lido estrito: arquivo corrompido vira uma
-    falha visível, não um quiz refeito por cima do estado perdido (#519). */
+ /* O estado de quizzes concluídos é lido estrito. Arquivo corrompido é
+    renomeado para `.bak` e o livro recomeça vazio: o aviso curto aparece na
+    tela e o quiz volta a funcionar, em vez de repetir o mesmo erro (#519). */
  function concluidas(id){
   const file=arquivo(id);
-  if(!fs.existsSync(file))return {};
-  try{return JSON.parse(fs.readFileSync(file,'utf8'))||{};}
-  catch{throw Error('livros: quiz-secoes.json inválido');}
+  if(!fs.existsSync(file))return {feitas:{},recuperado:false};
+  try{return {feitas:JSON.parse(fs.readFileSync(file,'utf8'))||{},recuperado:false};}
+  catch{
+   const bak=file+'.bak';
+   fs.rmSync(bak,{force:true});
+   fs.renameSync(file,bak);
+   return {feitas:{},recuperado:true};
+  }
  }
  function handle(canal,operacao){
   ipcMain.handle(canal,async(e,id,pagina,opcao)=>{
@@ -101,25 +108,27 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   });
  }
  handle('livros-quiz-abrir',async(id,pagina,indice)=>{
-  if(concluidas(id)[pagina])return null;
+  const estado=concluidas(id);
+  if(estado.feitas[pagina])return null;
   const contexto=trechoSecao(indice,pagina);
   /* Sem trecho numa seção, a tela diz por quê (#519): seção curta ou o motor
      sem resposta, no mesmo formato `{falha:{tipo,detalhe}}` da prova do
      capítulo. Página que não abre seção continua sem quiz (`null`). */
+  const recuperado=estado.recuperado?{recuperado:true}:{};
   if(!contexto)return indice.secoes.some(secao=>secao.pagina===pagina)&&!indice.paginasRespostas.includes(pagina)?
-   {falha:{tipo:'curto'}}:null;
+   {falha:{tipo:'curto'},...recuperado}:null;
   const idioma=language(),key=chave(id,pagina,idioma);
   if(!perguntas.has(key))perguntas.set(key,gerar(contexto,idioma));
   const pedido=perguntas.get(key);
   const resultado=await pedido.catch(error=>({erro:error?.message}));
   if(!resultado.card&&perguntas.get(key)===pedido)perguntas.delete(key);
-  if(!resultado.card)return {falha:{tipo:'motor',detalhe:motivoCurto(resultado.erro)}};
+  if(!resultado.card)return {falha:{tipo:'motor',detalhe:motivoCurto(resultado.erro)},...recuperado};
   const {card}=resultado;
-  return {question:card.question,options:card.options.map(option=>option.label)};
+  return {question:card.question,options:card.options.map(option=>option.label),...recuperado};
  });
  handle('livros-quiz-concluir',async(id,pagina,indice,opcao)=>{
   const key=chave(id,pagina,language()),resultado=await perguntas.get(key),card=resultado?.card;
-  const feitas=concluidas(id);
+  const {feitas}=concluidas(id);
   const contexto=trechoSecao(indice,pagina);
   if(!card||!contexto||feitas[pagina])return null;
   const pula=opcao===null;

@@ -20,9 +20,16 @@ export function textoDaFalha(falha,chaves){
     trocar a frase do motor; texto simples (ex.: "fetch failed") passa igual. */
  if(falha?.detalhe){
   const motivo=text(falha.detalhe);
-  /* A frase de rede do chat fala em "sua mensagem", que não existe numa
-     geração de pergunta; o livro tem a sua própria (#519). */
-  if(motivo===t('opencode.event.network'))return t('livros.geracao.semConexao');
+  /* Frases do chat que não se aplicam à geração do livro: a de rede fala em
+     "sua mensagem", a de timeout em preencher campos, a de tamanho em
+     sugestão. O livro tem frase própria para cada uma (#519). */
+  const propria={
+   [t('opencode.event.network')]:'livros.geracao.semConexao',
+   [t('review.error.timeout')]:'livros.geracao.timeout',
+   [t('review.error.tooBig')]:'livros.geracao.grande',
+   [t('review.error.notStarted')]:'livros.geracao.naoIniciou',
+  }[motivo];
+  if(propria)return t(propria);
   return t('livros.geracao.motor',{motivo});
  }
  return t(chaves.falhou);
