@@ -38,9 +38,12 @@ await withArtifacts('livros-prova-formato',async ctx=>{
    if((await marker.textContent()).startsWith(ate)&&!await covered.count())return;
    if(await quiz.isVisible()){
     const proxima=quiz.getByRole('button',{name:'Próxima'});
-    if(await proxima.isEnabled().catch(()=>false)){await proxima.click();await page.waitForTimeout(200);continue;}
+    if(await proxima.isEnabled().catch(()=>false)){// espera fixa: o clique de Próxima repinta o painel
+     await proxima.click();await page.waitForTimeout(200);continue;}
+    // espera fixa: aguarda a próxima pergunta/falha aparecer
     await page.waitForTimeout(200);continue;
    }
+   // espera fixa: aguarda a próxima pergunta/falha aparecer
    if(await reveal.isEnabled())await reveal.click();else await page.waitForTimeout(200);
   }
  };
@@ -54,12 +57,15 @@ await withArtifacts('livros-prova-formato',async ctx=>{
  await expect(prova.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta; tente de novo.');
  await expect(prova.getByRole('button',{name:'Tentar de novo'})).toHaveClass(/primary/);
  await expect(prova.getByRole('button',{name:'Fechar'})).not.toHaveClass(/primary/);
+ // espera fixa: termina a abertura do painel antes da captura
  await page.waitForTimeout(250);
  await shot(page,'00-prova-falha-claro');
  await setTheme(page,'dark');
+ // espera fixa: a transição de tema termina antes da captura
  await page.waitForTimeout(300);
  await shot(page,'01-prova-falha-escuro');
  await setTheme(page,'light');
+ // espera fixa: volta ao tema claro antes do retry
  await page.waitForTimeout(250);
  const antes=prompts();
  await prova.getByRole('button',{name:'Tentar de novo'}).click();

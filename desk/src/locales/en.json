@@ -2987,7 +2987,7 @@
   "livros.prova.titulo": "Chapter test",
   "livros.prova.gerando": "Preparing the chapter questions…",
   "livros.prova.curto": "This chapter has too little text for a test.",
-  "livros.prova.aviso": "Part of the test couldn't be prepared ({faltando} of {total}); it continues with the rest.",
+  "livros.prova.aviso": "Partial test: {faltando} of {total} questions missing; the rest follows.",
   "livros.prova.falhou": "Couldn't prepare the test right now. Try again later.",
   "livros.prova.fim": "You got {certas} of {total}.",
   "livros.prova.fechar": "Close",

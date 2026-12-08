@@ -2987,7 +2987,7 @@
   "livros.prova.titulo": "Prova do capítulo",
   "livros.prova.gerando": "Preparando as perguntas do capítulo…",
   "livros.prova.curto": "Este capítulo tem pouco texto para uma prova.",
-  "livros.prova.aviso": "Parte da prova não pôde ser preparada ({faltando} de {total}); a prova segue com as demais.",
+  "livros.prova.aviso": "Prova parcial: faltaram {faltando} de {total} perguntas; sigo com as demais.",
   "livros.prova.falhou": "Não deu para preparar a prova agora. Tente de novo mais tarde.",
   "livros.prova.fim": "Você acertou {certas} de {total}.",
   "livros.prova.fechar": "Fechar",

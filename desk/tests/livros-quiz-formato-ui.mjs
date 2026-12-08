@@ -48,12 +48,15 @@ await withArtifacts('livros-quiz-formato',async ctx=>{
  await expect(page.locator('.livros-resolver:visible')).toHaveCount(0);
  await expect(card.getByRole('button',{name:'Tentar de novo'})).toHaveClass(/primary/);
  await expect(card.getByRole('button',{name:'Próxima'})).not.toHaveClass(/primary/);
+ // espera fixa: termina a abertura do painel antes da captura
  await page.waitForTimeout(250);
  await shot(page,'00-formato-claro');
  await setTheme(page,'dark');
+ // espera fixa: a transição de tema termina antes da captura
  await page.waitForTimeout(300);
  await shot(page,'01-formato-escuro');
  await setTheme(page,'light');
+ // espera fixa: volta ao tema claro antes do retry
  await page.waitForTimeout(250);
  const antes=prompts();
  await card.getByRole('button',{name:'Tentar de novo'}).click();
