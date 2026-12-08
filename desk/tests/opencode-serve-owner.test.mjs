@@ -21,10 +21,10 @@ const CANCELLED_TEXT = message('tutor.error.cancelled');
 /* Dono com a subida segurada por uma comporta: o teste decide quando o
    `start` resolve, para encenar o cancelar no meio da subida. */
 function createGatedOwner() {
-  const state = {web: false, binary: '/fake/opencode', startCalls: [], releases: [], servers: [], logs: []};
+  const state = {key: 'chave-A', web: false, binary: '/fake/opencode', startCalls: [], releases: [], servers: [], logs: []};
   const owner = createServeOwner({
     findBinary: () => state.binary,
-    keyEnv: () => ({OPENCODE_API_KEY: 'chave-falsa'}),
+    keyEnv: () => ({OPENCODE_API_KEY: state.key}),
     baseEnv: () => ({WEB: state.web ? '1' : ''}),
     settingsPrint: () => state.web ? 'web' : '',
     cwd: CWD,
@@ -539,6 +539,32 @@ test('binário mudou durante a subida guardada: recomeça com o novo (#538)', as
   const cancelled = await firstOutcome;
   assert.equal(cancelled.error?.message, CANCELLED_TEXT);
   assert.match((await second).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  await owner.stop();
+});
+
+test('chave do provedor mudou durante a subida guardada: recomeça com a nova (#591)', async () => {
+  const {owner, state} = createGatedOwner();
+  const primeira = {};
+  const firstOutcome = owner.acquire(primeira).then((lease) => ({lease}), (error) => ({error}));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 1);
+  assert.equal(state.startCalls[0].env.OPENCODE_API_KEY, 'chave-A');
+  /* A pessoa trocou a chave do provedor enquanto o serve subia; a navegação
+     guardou a subida, mas a chave dela é a antiga e a conversa nova não pode
+     herdar o servidor com ela. */
+  state.key = 'chave-B';
+  owner.cancelStarting(primeira, {keepStarting: true, reason: 'chave trocada'});
+  const segunda = {};
+  const second = owner.acquire(segunda);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(state.startCalls.length, 2, 'a subida guardada foi recomeçada');
+  assert.equal(state.startCalls[1].env.OPENCODE_API_KEY, 'chave-B', 'o servidor novo usa a chave nova');
+  state.releases.shift()?.();
+  state.releases.shift()?.();
+  const cancelled = await firstOutcome;
+  assert.equal(cancelled.error?.message, CANCELLED_TEXT);
+  assert.match((await second).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  assert.ok(state.logs.some((line) => line.includes('configuração do servidor mudou durante a subida')), 'o motivo fica no log');
   await owner.stop();
 });
 
