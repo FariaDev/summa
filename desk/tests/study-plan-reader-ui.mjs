@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,tinyPdf,statusOnline,freezeMotion,openMore} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,tinyPdf,statusOnline,freezeMotion,openMore,resizeWindow} from './helpers.mjs';
 
 await withArtifacts('plano-leitor',async ctx=>{
  const runtime=ctx.runtime=newRuntime('plano-leitor'),course=seedCourse(runtime,'Test');
@@ -18,6 +18,8 @@ await withArtifacts('plano-leitor',async ctx=>{
  await statusOnline(page);
  await page.waitForSelector('.pdf-panel canvas',{timeout:25000});
  await freezeMotion(page);
+ /* #578: na janela padrão o segundo leitor pode recolher sozinho. */
+ await resizeWindow(ctx.app,page,1440,900,{content:true});
  const trigger=page.locator('#study-plan-menu .study-plan-trigger');
  const pop=page.locator('#study-plan-pop');
  const first=pop.locator('.study-plan-row').nth(0),second=pop.locator('.study-plan-row').nth(1);

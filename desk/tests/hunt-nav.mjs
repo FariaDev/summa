@@ -18,7 +18,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {artifactDir,launchDesk,newRuntime,seedCourse,seedNativeSession,writeDeskJson,writeConfigJson} from './helpers.mjs';
+import {artifactDir,launchDesk,newRuntime,seedCourse,seedNativeSession,writeDeskJson,writeConfigJson,resizeWindow} from './helpers.mjs';
 
 const STAMP=new Date().toISOString().replace(/[:.]/g,'-').replace(/Z$/,'');
 const ART=artifactDir(`hunt-nav-${STAMP}`);
@@ -49,6 +49,8 @@ class Scenario{
  async launch(opts={}){
   this.app=await launchDesk({runtime:this.runtime,...opts});
   this.page=await this.app.firstWindow();
+  /* #578: na janela padrão o segundo leitor recolhe sozinho e não renderiza. */
+  await resizeWindow(this.app,this.page,1440,900);
   this.page.on('pageerror',e=>this.errors.push(String(e.message||e)));
   this.page.on('console',m=>{if(m.type()==='error')this.consoleErrors.push(m.text());});
   return this.page;
