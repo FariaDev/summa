@@ -21,6 +21,9 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const OWN_RUNNER=new Set(['claude-ui-smoke.mjs','claude-controls-ui.mjs','claude-lifecycle-ui.mjs','claude-host-recovery.mjs','claude-offline-queue-ui.mjs','sidechat-claude-recoverable-ui.mjs','mesa-claude-activity-ui.mjs','claude-executable-upgrade-ui.mjs','claude-version-range-ui.mjs']);
 const OPT_IN=new Set(['packaged-app-ui.mjs','subjects-ui.mjs','app-smoke.mjs','performance-smoke.mjs','smoke-x3.mjs','session-switch.mjs','run-ui.mjs','run-claude-ui.mjs','capture-auditoria-ui.mjs']);
 const NAMED=new Set(['study-backup-e2e.mjs','sidechat-draft-reload.mjs','sidechat-ui-races.mjs','pdf-rotation.mjs']);
+/* Pelo nome: baixa um binário de ~100 MB e roda num job próprio do CI Linux,
+   não na suíte cheia nem nas fatias do Windows. */
+const BY_NAME=new Set(['fumaca-opencode-real-ui.mjs']);
 
 const uiPicks=f=>!f.startsWith('hunt-')&&(/(-ui|-ipc-smoke)\.mjs$/.test(f)||f==='ui-smoke.mjs'||NAMED.has(f));
 const matches=(file,match)=>match.split(',').some(m=>file.includes(m));
@@ -29,7 +32,7 @@ const matches=(file,match)=>match.split(',').some(m=>file.includes(m));
  * e `exclude` tira os que rodam em passo próprio (motores pesados, um por vez).
  * @param {string} [match] @param {string} [exclude] @returns {string[]} */
 export function uiFiles(match='',exclude=''){
- return fs.readdirSync(here).filter(f=>uiPicks(f)&&!OWN_RUNNER.has(f)&&!OPT_IN.has(f)&&matches(f,match)&&!(exclude&&matches(f,exclude))).sort();
+ return fs.readdirSync(here).filter(f=>uiPicks(f)&&!OWN_RUNNER.has(f)&&!OPT_IN.has(f)&&(!BY_NAME.has(f)||!!match)&&matches(f,match)&&!(exclude&&matches(f,exclude))).sort();
 }
 
 /** Hunts de `npm run hunts`; `match` filtra como em `uiFiles`. */

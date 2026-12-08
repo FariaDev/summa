@@ -59,7 +59,15 @@ class OpenCodeEventReader {
     const session = isPlainObject(data.session) ? data.session : {};
     const sessionID = data.sessionID || data.sessionId || session.id || '';
     if (sessionID && this.sessionId && sessionID !== this.sessionId) return;
-    if (type === 'session.step.started') { this.currentMessageID = String(data.assistantMessageID || this.currentMessageID || ''); return; }
+    /* O 2.4.5 manda o modelo em `session.step.started`; usar daqui garante o
+       rodapé mesmo quando o `message.updated` não chega antes do fim do passo
+       (#528). O `message.updated` continua valendo como fonte quando existe. */
+    if (type === 'session.step.started') {
+      const messageID = String(data.assistantMessageID || this.currentMessageID || '');
+      this.currentMessageID = messageID;
+      this.rememberModel(messageID, data.model);
+      return;
+    }
     if (type === 'session.text.delta') return this.textDelta(data, 'text');
     if (type === 'session.reasoning.delta') return this.textDelta(data, 'thinking');
     if (type === 'session.text.ended') return this.textEnded(data, 'text');
@@ -208,7 +216,7 @@ class OpenCodeEventReader {
     this.flush();
     const failure = data.error ?? this.stepFailure;
     this.stepFailure = null;
-    if (status === 'failed') this.emit('error', {code: 'OPENCODE_TURN_FAILED', message: providerFailureMessage(failure), fatal: false, ...(isProviderAuthError(failure) ? {detail: errorText(failure).slice(0, 400)} : {})});
+    if (status === 'failed' && !isModelRefusal(failure)) this.emit('error', {code: 'OPENCODE_TURN_FAILED', message: providerFailureMessage(failure), fatal: false, ...(isProviderAuthError(failure) ? {detail: errorText(failure).slice(0, 400)} : {})});
     this.emit('execution', {status, error: failure, reason: data.reason});
   }
 
@@ -257,16 +265,19 @@ class OpenCodeEventReader {
     if (status === 'completed' || status === 'error') return this.toolFinished({id, content: state.output ?? part.output ?? '', assistantMessageID: messageID}, status === 'error');
   }
 
+  rememberModel(messageID, raw) {
+    const model = modelFields(raw);
+    if (!messageID || !model) return;
+    if (this.models.size >= 64) this.models.delete(this.models.keys().next().value);
+    this.models.set(messageID, model);
+  }
+
   message(info) {
     if (!isPlainObject(info)) return;
     const messageID = String(info.id || '');
     const role = info.role || (info.type === 'assistant' ? 'assistant' : info.type === 'user' ? 'user' : '');
     if (!messageID || (role !== 'user' && role !== 'assistant')) return;
-    const model = role === 'assistant' ? modelFields(info.model) : null;
-    if (model) {
-      if (this.models.size >= 64) this.models.delete(this.models.keys().next().value);
-      this.models.set(messageID, model);
-    }
+    if (role === 'assistant') this.rememberModel(messageID, info.model);
     const entry = this.parts.get(messageID);
     if (entry) entry.role = role;
   }
@@ -343,6 +354,18 @@ function providerFailureMessage(raw) {
   if (isNetworkError(raw)) return message('opencode.event.network');
   const reason = errorText(raw).split(MESSAGE_MARK).join('').split(MESSAGE_SEP).join(' ').trim();
   return reason ? message('opencode.event.providerFailed', {reason}) : message('opencode.event.turnFailed');
+}
+
+/* Recusa de modelo no turno (`provider.no-route`/`Model unavailable`): o
+   adaptador troca a escolha e avisa; o erro genérico não entra no diário como
+   segunda mensagem (#528). O detalhe técnico fica no desk.log do adaptador. */
+const MODEL_REFUSAL_RE = /provider[._ -]?no-route|model[._ -]?unavailable/i;
+function isModelRefusal(raw) {
+  if (typeof raw === 'string') return MODEL_REFUSAL_RE.test(raw);
+  if (!isPlainObject(raw)) return false;
+  const type = typeof raw.type === 'string' ? raw.type : typeof raw.code === 'string' ? raw.code : '';
+  const body = isPlainObject(raw.response) ? String(raw.response.body || '') : '';
+  return raw.modelRefusal === true || MODEL_REFUSAL_RE.test(`${type} ${errorMessageChain(raw)} ${body}`);
 }
 
 /* Recusa de credencial do provedor (401/Invalid credential) não é texto para
@@ -458,4 +481,4 @@ function toolResult(data) {
   return contentText(data.content) || contentText(data.output) || errorText(data.error) || errorText(data);
 }
 
-module.exports = {OpenCodeEventReader, providerFailureMessage};
+module.exports = {OpenCodeEventReader, providerFailureMessage, isModelRefusal};

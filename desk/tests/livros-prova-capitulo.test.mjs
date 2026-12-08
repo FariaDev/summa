@@ -80,8 +80,51 @@ test('a prova pergunta por seção e uma do capítulo, e só erro e pulo vão ao
 test('capítulo sem texto ou geração que falha não entrega prova',async t=>{
  class Falha extends FakeWorker{async request(){this.emit('event',{type:'desk_error',message:'fixture: engine offline'});}}
  const {abrir,log}=await preparar(t,()=>new Falha([]));
- assert.equal(await abrir(1),null);
- assert.equal(await abrir(3),null);
+ /* #519: a tela diz por quê, em vez de um "tente de novo" sem causa. */
+ assert.deepEqual(await abrir(1),{falha:{tipo:'motor',detalhe:'fixture: engine offline'}});
+ assert.deepEqual(await abrir(3),{falha:{tipo:'curto'}});
  assert.ok(log.includes('fixture: engine offline'));
  await assert.rejects(()=>abrir(0),/capítulo inválido/);
+});
+
+class RespostaWorker extends EventEmitter{
+ constructor(respostas){super();this.respostas=respostas;this.i=0;}
+ async request(){
+  const texto=this.respostas[Math.min(this.i++,this.respostas.length-1)];
+  this.emit('event',{type:'message_end',message:{role:'assistant',content:[{type:'text',text:JSON.stringify(texto)}]}});
+  this.emit('event',{type:'agent_settled'});
+ }
+ stop(){}
+}
+
+test('prova escolhe o motivo da maioria quando todas falham',async t=>{
+ const formato={...quiz,options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'};
+ const grande={...quiz,question:'Q'.repeat(401)};
+ const worker=new RespostaWorker([formato,grande,grande]);
+ const {abrir}=await preparar(t,()=>worker);
+ assert.deepEqual(await abrir(1),{falha:{tipo:'grande'}});
+});
+
+test('prova com uma pergunta faltando avisa e segue com as boas',async t=>{
+ const formato={...quiz,options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'};
+ const worker=new RespostaWorker([quiz,formato,quiz]);
+ const {abrir}=await preparar(t,()=>worker);
+ const prova=await abrir(1);
+ assert.equal(prova.falha,undefined);
+ assert.equal(prova.perguntas.length,2);
+ assert.deepEqual(prova.aviso,{faltando:1,total:3});
+});
+
+test('erro de sistema com code não vira tipo de falha da prova',async t=>{
+ class ErroComCodigo extends FakeWorker{
+  async request(){
+   const error=Error('ENOENT: fixture não encontrada');
+   error.code='ENOENT';
+   throw error;
+  }
+ }
+ const {abrir}=await preparar(t,()=>new ErroComCodigo([]));
+ const {falha}=await abrir(1);
+ assert.equal(falha.tipo,'motor');
+ assert.match(falha.detalhe,/ENOENT/);
 });

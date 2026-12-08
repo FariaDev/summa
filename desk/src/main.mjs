@@ -392,7 +392,7 @@ const layoutSettingsReady=(async()=>{
   return null;
  }
 })();
-async function fillSettingsForm(cfg){
+async function fillSettingsForm(cfg,visibleCourses=cfg.courses){
  $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();fillWebSearchSetting();
  for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;paintTabsPreview();
  $('#cfg-vault').value=cfg.vaultPath||'';
@@ -409,7 +409,7 @@ async function fillSettingsForm(cfg){
     seção (título, lead, "+") continua no `index.html`. */
  const layout=await layoutSettingsReady;
  if(layout?.fillLayoutSettings)layout.fillLayoutSettings(cfg.desk||{});
- renderCourseRows(cfg.courses);
+ renderCourseRows(visibleCourses);
 }
 function readSettingsForm(){
  const courses=[...$('#cfg-courses').querySelectorAll('.cfg-course')].map(row=>{
@@ -437,7 +437,7 @@ function readSettingsForm(){
  await initOpenCodeProviders();
  const [settings,info]=await Promise.all([settingsModule.load(),window.desk.getConfig()]);
  S.appConfig={...S.appConfig,...info.config,platform:info.platform};
- await fillSettingsForm(info.config||{});
+ await fillSettingsForm(info.config||{},Array.isArray(info.visibleCourses)?info.visibleCourses:undefined);
  settingsBaseline=JSON.stringify(readSettingsForm());
  settings.prepareSettings({section});
  void inkSettings.refresh();

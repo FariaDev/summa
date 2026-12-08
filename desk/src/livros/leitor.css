@@ -1,7 +1,10 @@
 .livros-leitor{position:relative;display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;background:var(--surface)}
 .livros-leitor-cab{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--border)}
-.livros-titulo-livro{min-width:0;margin-inline-end:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.livros-titulo-livro::after{content:"⌄";margin-inline-start:6px;color:var(--muted)}
+/* O título trunca no fim (#526): como botão, ele nascia flex e centralizava o
+   texto, que sumia pelos dois lados. Em bloco, o começo fica na borda e o
+   excesso vira reticências. A seta absoluta sobrevive ao corte. */
+.livros-titulo-livro{position:relative;display:block;min-width:0;margin-inline-end:auto;padding-inline-end:24px;overflow:hidden;text-align:start;text-overflow:ellipsis;white-space:nowrap}
+.livros-titulo-livro::after{content:"⌄";position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
 /* O interruptor redondo do design (DECISOES.md) vem do `.set-check`; aqui só o lugar no cabeçalho. */
 .livros-interruptor{margin-inline:8px;white-space:nowrap}
 .livros-zoom{display:flex;align-items:center;gap:2px;margin-inline-start:8px}
@@ -132,11 +135,17 @@
 .livros-tutor-assistant{line-height:1.5}
 .livros-tutor-form{position:relative;margin:10px;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}
 .livros-tutor-form textarea{width:100%;border:0;resize:none;background:transparent;padding:8px}
+/* Modelo e esforço (#521) no mesmo chip do composer (#548): sem rótulo
+   visível, o nome do modelo e o nível já dizem o que são. O popover e a lista
+   são o componente do chat (model-picker.css); aqui só o encaixe no rodapé. */
+.livros-tutor-escolha{display:flex;align-items:center;min-width:0;flex:1 1 auto;margin-inline-end:auto}
+.livros-tutor-escolha>.model-indicator{flex:0 1 auto;min-width:0;height:24px;margin-left:0;border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-sm);white-space:nowrap}
+.livros-tutor-escolha>.model-indicator:hover{background:var(--hover)}
 .livros-tutor-rodape,.livros-tutor-chips{display:flex;align-items:center;gap:4px}
 .livros-tutor-motor{margin-inline-end:auto}
 .livros-tutor-motor:not(:empty)::before{content:"●";margin-inline-end:6px;color:var(--accent-text)}
 .livros-tutor-enviar{padding:5px;border-radius:var(--r-md)}
-.livros-tutor-chips[hidden],.livros-tutor-erro[hidden]{display:none}
+.livros-tutor-chips[hidden],.livros-tutor-erro[hidden],.livros-tutor-aviso[hidden],.livros-tutor-escolha[hidden],.livros-tutor-motor[hidden]{display:none}
 .livros-tutor-chips{width:fit-content;gap:0;border:1px solid var(--border);border-radius:var(--r-md);background:var(--stage)}
 .livros-tutor-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 5px;border:0;background:transparent;font-size:var(--fs-sm)}
 .livros-tutor-chip-enviado{margin-bottom:4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg)}
@@ -148,11 +157,12 @@
 .livros-tutor-pop dt{color:var(--muted)}
 .livros-tutor-pop dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .livros-tutor-pop img{display:block;width:140px;max-width:100%;height:56px;object-fit:contain;border:1px solid var(--border)}
-.livros-tutor-erro{font-size:var(--fs-sm)}
+.livros-tutor-erro{font-size:var(--fs-sm);color:var(--danger-text)}
+.livros-tutor-aviso{font-size:var(--fs-sm);color:var(--muted)}
 .livros-resolver{position:absolute;z-index:1;right:calc(24px + 80px * var(--livros-resolver-coluna,0));translate:0 -50%;
  width:72px;height:28px;padding:0;border:1px solid var(--border);border-radius:var(--r-round);corner-shape:round;
  background:var(--surface);color:var(--fg);font-size:var(--fs-sm)}
-.inspecionando-blocos .livros-resolver,.livros-resolver[hidden]{display:none}
+.inspecionando-blocos .livros-resolver,.livros-quiz-aberto .livros-resolver,.livros-resolver[hidden]{display:none}
 .livros-exercicio{padding:16px;border:1px solid var(--border);border-radius:var(--r-md);font-size:var(--fs-md);line-height:1.5}
 .livros-exercicio-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .livros-exercicio-head span{font-size:var(--fs-sm);color:var(--muted)}

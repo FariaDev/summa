@@ -52,6 +52,16 @@ S.choice={model:'',level:'',provider:'',id:''};
 function announceLink(){try{window.dispatchEvent(new Event('desk-tutor-link'));}catch{}}
 /* `provider` e `id` só escolhem o logo do indicador (2026-10-21). */
 export function setTutorChoice(model,level,provider='',id=''){S.choice={model:String(model||''),level:String(level||''),provider:String(provider||''),id:String(id||'')};announceLink();}
+/* O motor recusou a escolha no turno: o indicador e a faixa passam a mostrar o
+   padrão que a sessão usa. Sem padrão, a escolha some da tela em vez de mentir
+   sobre o modelo (#528). */
+export function applyModelFallback(model,level=''){
+ S.effortLevel=String(level||'');
+ if(!model){setTutorChoice('','');renderModelPicker({selected:null,effort:''});paintEffortStrip();return;}
+ setTutorChoice(shortModelName(translate(model.name||model.id)),S.effortLevel,model.provider,model.id);
+ renderModelPicker({selected:[model.provider,model.id],effort:S.effortLevel});
+ paintEffortStrip();
+}
 /* Motor da conversa corrente e capacidades do transporte (contrato do host:
    `engine`, `capabilities` vêm em initialData/connect/troca de
    conversa). Sem metadados, vale o comportamento do motor nativo — a UI não pode
@@ -489,9 +499,12 @@ function updateSettings(result){
  S.effortLevels=levels.length||!isNativeEngine(S.engine)?levels:['default'];
  S.effortLevel=level;
  const picked=current?S.modelCatalog.find(m=>m.provider===current.provider&&m.id===current.id):null;
+ /* O catálogo pode ainda não ter chegado; o modelo em uso continua vindo do
+    estado da sessão, nunca some do indicador por causa de lista parcial (#528). */
+ const shown=picked||current;
  /* O indicador mostra o nome curto: "DeepSeek: DeepSeek V4.1 Flash" vira "DeepSeek V4.1 Flash" (ajustes do indicador). */
- const source=S.engine==='claude'?{provider:'anthropic',id:''}:(picked||{provider:'',id:''});
- setTutorChoice(picked?shortModelName(translate(picked.name||picked.id)):'',level,source.provider,source.id);
+ const source=S.engine==='claude'?{provider:'anthropic',id:''}:(shown||{provider:'',id:''});
+ setTutorChoice(shown?shortModelName(translate(shown.name||shown.id)):'',level,source.provider,source.id);
  paintEffortStrip();/* depois da escolha: a frase de um nível só depende de haver modelo */
  setModelPickerDisabled(S.busy||S.uncertain||capabilities().modelSelection!==true);
  setEffortStripDisabled(S.busy||S.uncertain||capabilities().effort!==true);
@@ -515,6 +528,11 @@ export function relabelTutorColumn(){
  renderModelPicker();
  if(S.lastUsage!==undefined)updateMeter(S.lastUsage);
  renderAutoCompact({autoCompactionEnabled:S.autoCompact});
+}
+/* Relê o catálogo sem travar o seletor: abrir o popover pede uma atualização
+   silenciosa, e o `settings` normal (troca) continua desabilitando os campos. */
+export async function refreshModelCatalog(){
+ try{updateSettings(await window.desk.settings({}));}catch{/* seletor segue com o último catálogo */}
 }
 export async function settings(change){
  if(S.uncertain&&(change?.model||change?.level)){toast(message('controls.uncertain'));return;}

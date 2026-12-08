@@ -72,6 +72,148 @@ function $names(_xs_0) {
     return { $: "Con", head: $$pdfName(_h_0), tail: $$names(_t_0) };
   }
 }
+function $hiddenMatch(_h_0, _c_0) {
+  const _hid_0 = _h_0["id"];
+  const _hpath_0 = _h_0["path"];
+  const _cid_0 = _c_0["id"];
+  const _cpath_0 = _c_0["path"];
+  const _x_0 = $$Bool_and($$Bool_not($$String_is_empty(_hid_0)), $$String_eq(_hid_0, _cid_0));
+  const _x_1 = $$Bool_and($$Bool_not($$String_is_empty(_hpath_0)), $$String_eq(_hpath_0, _cpath_0));
+  return _x_0 || _x_1;
+}
+function $hasCourseHidden(_xs_0, _c_0) {
+  if (_xs_0.$ === "Nil") {
+    return false;
+  } else {
+    const _h_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    const _x_0 = $$hiddenMatch(_h_0, _c_0);
+    const _x_1 = $$hasCourseHidden(_t_0, _c_0);
+    return _x_0 || _x_1;
+  }
+}
+function $hasHidden(_h_0, _xs_0) {
+  if (_xs_0.$ === "Nil") {
+    return false;
+  } else {
+    const _c_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    const _x_0 = $$hiddenMatch(_h_0, _c_0);
+    const _x_1 = $$hasHidden(_h_0, _t_0);
+    return _x_0 || _x_1;
+  }
+}
+function $sameCourse(_a_0, _b_0) {
+  const _aid_0 = _a_0["id"];
+  const _apath_0 = _a_0["path"];
+  const _bid_0 = _b_0["id"];
+  const _bpath_0 = _b_0["path"];
+  const _x_0 = $$Bool_and($$Bool_not($$String_is_empty(_aid_0)), $$String_eq(_aid_0, _bid_0));
+  const _x_1 = $$Bool_and($$Bool_not($$String_is_empty(_apath_0)), $$String_eq(_apath_0, _bpath_0));
+  return _x_0 || _x_1;
+}
+function $hasCourse(_xs_0, _c_0) {
+  if (_xs_0.$ === "Nil") {
+    return false;
+  } else {
+    const _h_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    const _x_0 = $$sameCourse(_h_0, _c_0);
+    const _x_1 = $$hasCourse(_t_0, _c_0);
+    return _x_0 || _x_1;
+  }
+}
+function $keepDiscovered(_acc_0, _c_0, _visible_0) {
+  if (_visible_0) {
+    return $List_append(_acc_0, { $: "Con", head: _c_0, tail: { $: "Nil" } });
+  } else {
+    return _acc_0;
+  }
+}
+function $withoutHidden_go($0, $1, $2) {
+  for (;; ) {
+    {
+      const _xs_0 = $0;
+      const _hidden_0 = $1;
+      const _acc_0 = $2;
+      if (_xs_0.$ === "Nil") {
+        return _acc_0;
+      } else {
+        const _h_0 = _xs_0["head"];
+        const _t_0 = _xs_0["tail"];
+        $0 = _t_0;
+        $1 = _hidden_0;
+        $2 = $$keepDiscovered(_acc_0, _h_0, $$Bool_not($$hasCourseHidden(_hidden_0, _h_0)));
+        continue;
+      }
+    }
+  }
+}
+function $withoutHidden(_xs_0, _hidden_0) {
+  return $withoutHidden_go(_xs_0, _hidden_0, { $: "Nil" });
+}
+function $hideCourse(_hidden_0, _c_0, _removed_0, _already_0) {
+  if (!_removed_0) {
+    return _hidden_0;
+  } else {
+    if (_already_0) {
+      return _hidden_0;
+    } else {
+      return $List_append(_hidden_0, { $: "Con", head: { $: "HiddenCourse", id: $$idOf(_c_0), path: $$pathOf(_c_0) }, tail: { $: "Nil" } });
+    }
+  }
+}
+function $hideRemoved_go($0, $1, $2) {
+  for (;; ) {
+    {
+      const _previous_0 = $0;
+      const _next_0 = $1;
+      const _hidden_0 = $2;
+      if (_previous_0.$ === "Nil") {
+        return _hidden_0;
+      } else {
+        const _h_0 = _previous_0["head"];
+        const _t_0 = _previous_0["tail"];
+        $0 = _t_0;
+        $1 = _next_0;
+        $2 = $$hideCourse(_hidden_0, _h_0, $$Bool_not($$hasCourse(_next_0, _h_0)), $$hasCourseHidden(_hidden_0, _h_0));
+        continue;
+      }
+    }
+  }
+}
+function $keepHidden(_acc_0, _h_0, _readded_0) {
+  if (_readded_0) {
+    return _acc_0;
+  } else {
+    return $List_append(_acc_0, { $: "Con", head: _h_0, tail: { $: "Nil" } });
+  }
+}
+function $dropReAdded_go($0, $1, $2) {
+  for (;; ) {
+    {
+      const _xs_0 = $0;
+      const _next_0 = $1;
+      const _acc_0 = $2;
+      if (_xs_0.$ === "Nil") {
+        return _acc_0;
+      } else {
+        const _h_0 = _xs_0["head"];
+        const _t_0 = _xs_0["tail"];
+        $0 = _t_0;
+        $1 = _next_0;
+        $2 = $$keepHidden(_acc_0, _h_0, $$hasHidden(_h_0, _next_0));
+        continue;
+      }
+    }
+  }
+}
+function $dropReAdded(_hidden_0, _next_0) {
+  return $dropReAdded_go(_hidden_0, _next_0, { $: "Nil" });
+}
+function $hiddenAfterSave(_previous_0, _next_0, _hidden_0) {
+  return $dropReAdded($$hideRemoved_go(_previous_0, _next_0, _hidden_0), _next_0);
+}
 function $hasId(_xs_0, _id_0) {
   if (_xs_0.$ === "Nil") {
     return false;
@@ -173,8 +315,8 @@ function $merge_go($0, $1) {
     }
   }
 }
-function $mergeCourses(_discovered_0, _config_0) {
-  return $merge_go(_config_0, _discovered_0);
+function $mergeCourses(_discovered_0, _config_0, _hidden_0) {
+  return $merge_go(_config_0, $$withoutHidden(_discovered_0, _hidden_0));
 }
 function $uniqueIds_and(_found_0, _rest_0) {
   if (_found_0) {
@@ -338,8 +480,19 @@ function $uniqueCanonicals(_xs_0) {
     return $uniqueCanonicals_and($$hasCanonical(_t_1, _c_0), $$uniqueCanonicals(_t_1));
   }
 }
-function $String_eq(_a_0, _b_0) {
-  return $Cmp_is_eq($$String_order(_a_0, _b_0));
+function $Bool_and(_a_0, _b_0) {
+  if (!_a_0) {
+    return false;
+  } else {
+    return _b_0;
+  }
+}
+function $Bool_not(_b_0) {
+  if (!_b_0) {
+    return true;
+  } else {
+    return false;
+  }
 }
 function $String_is_empty(_s_0) {
   if (_s_0 === "") {
@@ -347,6 +500,9 @@ function $String_is_empty(_s_0) {
   } else {
     return false;
   }
+}
+function $String_eq(_a_0, _b_0) {
+  return $Cmp_is_eq($$String_order(_a_0, _b_0));
 }
 function $List_append(_xs_0, _ys_0) {
   if (_xs_0.$ === "Nil") {
@@ -452,14 +608,27 @@ var $$idOf = $idOf;
 var $$ids = $ids;
 var $$pdfName = $pdfName;
 var $$names = $names;
-var $$String_eq = $String_eq;
-var $$hasId = $hasId;
 var $$String_is_empty = $String_is_empty;
+var $$Bool_not = $Bool_not;
+var $$String_eq = $String_eq;
+var $$Bool_and = $Bool_and;
+var $$hiddenMatch = $hiddenMatch;
+var $$hasCourseHidden = $hasCourseHidden;
+var $$hasHidden = $hasHidden;
+var $$sameCourse = $sameCourse;
+var $$hasCourse = $hasCourse;
+var $$keepDiscovered = $keepDiscovered;
+var $$pathOf = $pathOf;
+var $$hideCourse = $hideCourse;
+var $$keepHidden = $keepHidden;
+var $$hideRemoved_go = $hideRemoved_go;
+var $$hasId = $hasId;
 var $$pickName = $pickName;
 var $$rewriteHead = $rewriteHead;
 var $$updateById = $updateById;
 var $$asNew = $asNew;
 var $$mergeOne = $mergeOne;
+var $$withoutHidden = $withoutHidden;
 var $$uniqueIds = $uniqueIds;
 var $$hasCanonical = $hasCanonical;
 var $$keepPdf = $keepPdf;
@@ -479,6 +648,20 @@ var courses_default = {
   pdfName: run_lib((a0) => str_out(run_loop($pdfName(a0))), 1),
   ids: run_lib((a0) => run_loop($ids(a0)), 1),
   names: run_lib((a0) => run_loop($names(a0)), 1),
+  hiddenMatch: run_lib((a0, a1) => run_loop($hiddenMatch(a0, a1)), 2),
+  hasCourseHidden: run_lib((a0, a1) => run_loop($hasCourseHidden(a0, a1)), 2),
+  hasHidden: run_lib((a0, a1) => run_loop($hasHidden(a0, a1)), 2),
+  sameCourse: run_lib((a0, a1) => run_loop($sameCourse(a0, a1)), 2),
+  hasCourse: run_lib((a0, a1) => run_loop($hasCourse(a0, a1)), 2),
+  keepDiscovered: run_lib((a0, a1, a2) => run_loop($keepDiscovered(a0, a1, a2)), 3),
+  "withoutHidden.go": run_lib((a0, a1, a2) => run_loop($withoutHidden_go(a0, a1, a2)), 3),
+  withoutHidden: run_lib((a0, a1) => run_loop($withoutHidden(a0, a1)), 2),
+  hideCourse: run_lib((a0, a1, a2, a3) => run_loop($hideCourse(a0, a1, a2, a3)), 4),
+  "hideRemoved.go": run_lib((a0, a1, a2) => run_loop($hideRemoved_go(a0, a1, a2)), 3),
+  keepHidden: run_lib((a0, a1, a2) => run_loop($keepHidden(a0, a1, a2)), 3),
+  "dropReAdded.go": run_lib((a0, a1, a2) => run_loop($dropReAdded_go(a0, a1, a2)), 3),
+  dropReAdded: run_lib((a0, a1) => run_loop($dropReAdded(a0, a1)), 2),
+  hiddenAfterSave: run_lib((a0, a1, a2) => run_loop($hiddenAfterSave(a0, a1, a2)), 3),
   hasId: run_lib((a0, a1) => run_loop($hasId(a0, str_in(a1))), 2),
   "pickName.prev.if": run_lib((a0, a1, a2) => str_out(run_loop($pickName_prev_if(str_in(a0), str_in(a1), a2))), 3),
   "pickName.prev": run_lib((a0, a1) => str_out(run_loop($pickName_prev(str_in(a0), str_in(a1)))), 2),
@@ -492,7 +675,7 @@ var courses_default = {
   "mergeOne.has": run_lib((a0, a1, a2) => run_loop($mergeOne_has(a0, a1, a2)), 3),
   mergeOne: run_lib((a0, a1) => run_loop($mergeOne(a0, a1)), 2),
   "merge.go": run_lib((a0, a1) => run_loop($merge_go(a0, a1)), 2),
-  mergeCourses: run_lib((a0, a1) => run_loop($mergeCourses(a0, a1)), 2),
+  mergeCourses: run_lib((a0, a1, a2) => run_loop($mergeCourses(a0, a1, a2)), 3),
   "uniqueIds.and": run_lib((a0, a1) => run_loop($uniqueIds_and(a0, a1)), 2),
   uniqueIds: run_lib((a0) => run_loop($uniqueIds(a0)), 1),
   hasCanonical: run_lib((a0, a1) => run_loop($hasCanonical(a0, str_in(a1))), 2),

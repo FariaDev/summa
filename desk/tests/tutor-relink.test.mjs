@@ -14,7 +14,7 @@ function harness({hasBridge = true, busy = false} = {}) {
     bridge: () => (hasBridge ? {adapter: {}} : null),
     toolHost: () => ({isBusy: async () => busy}),
     persist: () => calls.push('persist'),
-    stopBridge: () => calls.push('stop'),
+    stopBridge: (reason, options) => calls.push(['stop', reason, options]),
   });
   return {relink, calls};
 }
@@ -34,5 +34,5 @@ test('resposta em curso não derruba a ponte', async () => {
 test('ocioso grava e derruba a ponte para o próximo connect', async () => {
   const {relink, calls} = harness();
   assert.deepEqual(await relink(), {relinked: true});
-  assert.deepEqual(calls, ['persist', 'stop']);
+  assert.deepEqual(calls, ['persist', ['stop', 'religar o tutor', {keepStarting: false}]]);
 });

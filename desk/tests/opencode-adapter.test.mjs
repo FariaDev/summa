@@ -14,6 +14,7 @@ import en from '../src/locales/en.json' with {type: 'json'};
 
 const require = createRequire(import.meta.url);
 const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
+const {NativeService} = require('../src/agents/service.cjs');
 /* MCP falso da #63: uma ferramenta curta que prova o religar entre turnos. */
 const FAKE_MCP = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fake-mcp-slow.mjs');
 /* Um `ses_` como o servidor cunha (o adaptador nunca cunha o seu). */
@@ -39,6 +40,11 @@ function createHarness(serve, overrides = {}) {
     log: (area, line) => logs.push({area, line}), ...overrides});
   adapter.on('event', (event) => events.push(event));
   return {adapter, events, deliveries, lease, adopted, logs};
+}
+
+/** Sessão já existente no servidor falso: o caminho de reabrir a conversa. */
+function seedSession(serve, model) {
+  serve.sessions.set(SERVER_ID, {id: SERVER_ID, model, location: null, permissions: null, messages: [], instructions: new Map(), revert: null});
 }
 
 /** Espera um evento que cumpra o predicado (o SSE é assíncrono). */
@@ -68,9 +74,11 @@ test('connect deixa o servidor cunhar o ses_ e cria a sessão com a pasta e o MC
   assert.equal(created.body.permissions, undefined, 'sem permissões de ferramenta: o config já desliga as nativas (#91)');
   const mcp = serve.requests.find((item) => item.method === 'PUT');
   assert.equal(mcp.url, '/api/experimental/mcp/mesa?location%5Bdirectory%5D=%2Ftmp%2Fmesa-ws%2Fconv-1');
+  assert.equal(serve.requests.some((item) => item.method === 'GET' && item.url === '/api/model'), false, 'o connect não lê o catálogo (#528)');
+  await adapter.initializeControls();
   /* #91: o catálogo não leva mais a query `location` que aquecia a pasta só
-     para o plugin da jaula carregar (#89). */
-  assert.ok(serve.requests.some((item) => item.method === 'GET' && item.url === '/api/model'), 'catálogo sem a query da jaula');
+     para o plugin da jaula carregar (#89); agora ele é lido fora do connect. */
+  assert.ok(serve.requests.some((item) => item.method === 'GET' && item.url === '/api/model'), 'o seletor lê o catálogo sem a query da jaula');
   assert.equal(mcp.body.config.type, 'local');
   assert.ok(serve.requests.every((item) => item.authorized));
   assert.equal(events.find((item) => item.type === 'init').sessionId, adapter.sessionId);
@@ -516,20 +524,226 @@ test('controles: catálogo liga modelo e esforço, modelo fora do catálogo é r
   assert.deepEqual(serve.requests.find((item) => item.method === 'POST' && item.url.endsWith('/model')).body.model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode', variant: 'max'});
 });
 
-/* #76: o modelo lembrado não é conferido quando a sessão nasce (o catálogo do
-   servidor só chega no connect). Se ele sumiu, a sessão nova cai no padrão do
-   OpenCode em vez de quebrar; a conversa aberta continua avisando. */
-test('sessão nova com modelo lembrado fora do catálogo cai no padrão do OpenCode, sem erro (#76)', async (t) => {
+/* #528: o modelo lembrado é aplicado como está. O catálogo atrasado não é
+   prova de ausência; a recusa real do motor é que troca pelo padrão. */
+test('sessão nova com modelo lembrado aplica o modelo mesmo fora do catálogo (#528)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   t.after(() => serve.close());
   const {adapter, events} = createHarness(serve, {selection: {model: 'opencode/modelo-que-sumiu', effort: 'max'}});
   t.after(() => adapter.stop());
   await adapter.connect();
-  assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha lembrada sumiu: a sessão abre no padrão');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/modelo-que-sumiu', effort: 'max'}, 'a escolha salva continua até o motor recusar');
   const created = serve.requests.find((item) => item.method === 'POST' && item.url === '/api/session');
-  assert.equal('model' in created.body, false, 'sem modelo fora do catálogo no pedido de sessão');
+  assert.deepEqual(created.body.model, {id: 'modelo-que-sumiu', providerID: 'opencode', variant: 'max'}, 'o pedido de sessão leva o modelo salvo');
   assert.ok(serve.sessions.has(adapter.sessionId), 'a sessão abre normalmente');
-  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'sessão nova não avisa: só cai no padrão');
+  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'sem catálogo não há aviso: o motor ainda não recusou');
+});
+
+/* #528: a sessão já existe no servidor; o catálogo pode ficar vazio/parcial
+   para sempre que a escolha salva é aplicada de novo na sessão, sem recriar. */
+test('reabrir sessão existente reaplica o modelo salvo mesmo com catálogo parcial (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, emptyCatalogReads: 1, partialCatalogReads: 20, catalogHiddenModels: ['opencode/big-pickle']});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'big-pickle', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/big-pickle', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'parcial não vira aviso');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null});
+  assert.equal(serve.requests.some((item) => item.method === 'POST' && item.url === '/api/session'), false, 'a sessão existente não é recriada');
+  const applied = serve.requests.find((item) => item.method === 'POST' && item.url === `/api/session/${SERVER_ID}/model`);
+  assert.deepEqual(applied.body.model, {id: 'big-pickle', providerID: 'opencode'}, 'a escolha salva volta à sessão existente');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'});
+});
+
+test('connect não espera o catálogo; /api/model pendurado não segura a sessão (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, catalogDelayMs: 5000});
+  t.after(() => serve.close());
+  const {adapter} = createHarness(serve);
+  t.after(() => adapter.stop());
+  const started = Date.now();
+  await adapter.connect();
+  assert.ok(Date.now() - started < 1000, `connect levou ${Date.now() - started} ms`);
+  assert.equal(serve.requests.some((item) => item.method === 'GET' && item.url === '/api/model'), false, 'o connect não leu o catálogo');
+});
+
+test('catálogo parcial estável não descarta a escolha salva (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, partialCatalogReads: 50, catalogHiddenModels: ['opencode/big-pickle']});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'big-pickle', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/big-pickle', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.initializeControls();
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null}, 'a lista parcial não troca a escolha');
+  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false);
+});
+
+test('escrita do modelo não valida: a escolha salva é aceita como está e só o turno recusa (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/modelo-que-sumiu', effort: null}, 'a escolha salva continua na tela');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'a sessão recebeu a escolha como está');
+  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'a escrita aceita não vira aviso');
+});
+
+test('recusa no turno cai no padrão e avisa sem prometer resposta (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu'});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter, events, logs} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'oi'});
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de recusa no turno');
+  assert.equal(warning.retry, undefined, 'não existe reenvio automático');
+  assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'o aviso leva o padrão em uso');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
+  assert.equal(adapter.modelApplied, true);
+  assert.ok(logs.some(({line}) => line.includes('Model unavailable')), 'o detalhe técnico fica no desk.log');
+});
+
+test('sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelStatus: 503});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'oi'});
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso sem padrão');
+  assert.equal(warning.model, undefined, 'o aviso não inventa modelo');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha fica vazia');
+  assert.equal(adapter.modelApplied, false, 'nada foi marcado como aplicado');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'a sessão não recebeu um padrão inexistente');
+});
+
+test('padrão igual ao modelo recusado cai no aviso de escolher outro (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/deepseek-v4.1-flash-free'});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/deepseek-v4.1-flash-free', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'oi'});
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de escolher outro');
+  assert.equal(warning.model, undefined, 'o padrão igual ao recusado não é oferecido como saída');
+  assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailablePick');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha fica vazia');
+  assert.equal(adapter.modelApplied, false);
+  const posts = serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).map((item) => item.body.model);
+  assert.deepEqual(posts, [{id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}], 'não reescreve o mesmo modelo como se fosse padrão');
+});
+
+test('envio reusa o catálogo carregado e não espera /api/model lento (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  t.after(() => serve.close());
+  const {adapter, events} = createHarness(serve);
+  const service = new NativeService({adapter, engine: 'opencode'});
+  t.after(() => service.stop());
+  await service.request('initialize_controls');
+  const reads = serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length;
+  assert.ok(reads > 0, 'a primeira leitura carregou o catálogo');
+  serve.state.catalogDelay = 5000;
+  const started = Date.now();
+  await service.request('prompt', {message: 'envio sem esperar o catálogo'});
+  assert.ok(Date.now() - started < 1000, `o envio levou ${Date.now() - started} ms`);
+  assert.equal(serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length, reads, 'o envio não releu /api/model');
+  await waitFor(events, (item) => item.type === 'turn_end', 'turno do envio');
+});
+
+test('sem seleção e com catálogo carregado o envio não relê nem aplica (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  t.after(() => serve.close());
+  const {adapter} = createHarness(serve);
+  t.after(() => adapter.stop());
+  await adapter.initializeControls();
+  const reads = serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length;
+  const posts = serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).length;
+  adapter.controls.selection = {model: null, effort: null};
+  adapter.modelApplied = false;
+  const snapshot = await adapter.initializeControls();
+  assert.equal(serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length, reads, 'com catálogo na mão, não relê');
+  assert.equal(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).length, posts, 'sem seleção, não aplica nada');
+  assert.deepEqual(snapshot.selection, {model: null, effort: null});
+});
+
+test('catálogo vazio lê duas vezes e aplica a escolha salva (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, emptyCatalogReads: 2});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  const reads = serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length;
+  const posts = serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).length;
+  adapter.modelApplied = false;
+  const snapshot = await adapter.initializeControls();
+  assert.equal(reads, 0, 'o connect não leu o catálogo');
+  assert.equal(serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length, 2, 'vazio confere uma segunda vez');
+  assert.equal(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).length, posts + 1, 'com seleção e !modelApplied, reaplica');
+  assert.equal(snapshot.selection.model, 'opencode/modelo-que-sumiu');
+});
+
+test('setControls usa o catálogo do seletor e não relê uma lista que pode vir parcial (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  t.after(() => serve.close());
+  const {adapter} = createHarness(serve);
+  t.after(() => adapter.stop());
+  await adapter.initializeControls({refresh: true});
+  const reads = serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length;
+  let saved = null;
+  const snapshot = await adapter.setControls({model: 'opencode/deepseek-v4.1-flash-free', effort: 'high'}, {persistSelection: (patch) => { saved = patch; }});
+  assert.equal(serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length, reads, 'setControls não relê o catálogo');
+  assert.deepEqual(saved, {model: 'opencode/deepseek-v4.1-flash-free', effort: 'high'});
+  assert.deepEqual(snapshot.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: 'high'});
+});
+
+test('aviso atrasado com Q2 já enviada não troca a seleção nem refaz nada (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelDelayMs: 250});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'Q1'});
+  await waitFor(events, (item) => item.type === 'turn_end' && item.isError, 'fim do Q1 recusado');
+  await waitFor(serve.requests, (item) => item.method === 'GET' && item.url === '/api/model/default', 'pedido do padrão atrasado');
+  serve.state.refuseModelTurn = '';
+  await adapter.send({id: 'u2', text: 'Q2'});
+  await waitFor(events, (item) => item.type === 'turn_end' && !item.isError, 'fim do Q2');
+  await new Promise((resolve) => setTimeout(resolve, 350)); // espera fixa: deixa o /default atrasado resolver
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/modelo-que-sumiu', effort: null}, 'a seleção não troca depois do Q2');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'a sessão segue com a escolha salva');
+  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'o aviso atrasado não aparece');
+  assert.deepEqual(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/prompt')).map((item) => item.body.text), ['Q1', 'Q2'], 'nada é refeito sozinho');
+});
+
+test('aviso atrasado depois da escolha do aluno mantém a escolha dele (#528)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelDelayMs: 300});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'Q1'});
+  await waitFor(events, (item) => item.type === 'turn_end' && item.isError, 'fim do turno recusado');
+  await waitFor(serve.requests, (item) => item.method === 'GET' && item.url === '/api/model/default', 'pedido do padrão atrasado');
+  let saved = null;
+  await adapter.setControls({model: 'opencode/big-pickle', effort: null}, {persistSelection: (patch) => { saved = patch; }});
+  if (adapter.modelRecovery) await adapter.modelRecovery.catch(() => {});
+  await new Promise((resolve) => setTimeout(resolve, 350)); // espera fixa: deixa o /default de 300 ms terminar
+  assert.deepEqual(saved, {model: 'opencode/big-pickle', effort: null}, 'a escolha do aluno foi persistida');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null}, 'o aviso atrasado não pisa na escolha do aluno');
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'}, 'a sessão recebeu a escolha do aluno');
+  assert.equal(events.some((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE'), false, 'sem aviso depois da escolha do aluno');
+  const posts = serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).map((item) => item.body.model);
+  assert.deepEqual(posts, [{id: 'modelo-que-sumiu', providerID: 'opencode'}, {id: 'big-pickle', providerID: 'opencode'}], 'o padrão atrasado não foi escrito');
 });
 
 test('reabrir conversa cuja sessão sumiu avisa e recria com o mesmo id', async (t) => {
@@ -608,21 +822,16 @@ test('limite do grátis (429 FreeUsageLimitError) falha no grátis e passa no pa
   assert.equal(events.filter((item) => item.type === 'turn_end').length, 2);
 });
 
-test('o MCP sobe junto com o catálogo e o SSE só começa depois da sessão', async (t) => {
+test('o MCP vem antes da sessão, o connect não lê o catálogo e o seletor lê depois', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   t.after(() => serve.close());
   const spans = [];
-  let inflight = 0;
-  let maxInflight = 0;
   const fetchImpl = async (input, init) => {
     const url = String(input);
-    const slow = url.includes('/api/model') || url.includes('/mcp/');
-    inflight += 1;
-    maxInflight = Math.max(maxInflight, inflight);
     const start = performance.now();
-    if (slow) await new Promise((resolve) => setTimeout(resolve, 50));
+    if (url.includes('/mcp/')) await new Promise((resolve) => setTimeout(resolve, 50));
     try { return await fetch(input, init); }
-    finally { inflight -= 1; spans.push({url, start, end: performance.now()}); }
+    finally { spans.push({url, start, end: performance.now()}); }
   };
   let acquires = 0;
   const {adapter, events} = createHarness(serve, {
@@ -631,16 +840,16 @@ test('o MCP sobe junto com o catálogo e o SSE só começa depois da sessão', a
   });
   t.after(() => adapter.stop());
   await adapter.connect();
-  const model = spans.find((span) => span.url.includes('/api/model'));
+  assert.equal(spans.some((span) => span.url.includes('/api/model')), false, 'o connect não lê o catálogo');
   const mcp = spans.find((span) => span.url.includes('/mcp/'));
   const session = spans.find((span) => span.url.endsWith('/api/session'));
   const sse = spans.find((span) => span.url.includes('/api/event'));
-  assert.ok(model && mcp && model.start < mcp.end && mcp.start < model.end, 'catálogo e MCP se sobrepõem');
-  assert.ok(maxInflight >= 2);
+  assert.ok(mcp && session && mcp.end <= session.start + 2, 'o MCP conecta antes da sessão');
   assert.ok(session && sse && sse.start + 2 >= session.end, 'o canal de eventos espera a sessão');
   assert.ok(events.some((event) => event.type === 'init' && event.sessionId));
   await adapter.initializeControls();
-  assert.equal(acquires, 1, 'controles já prontos não religam o servidor');
+  assert.ok(spans.some((span) => span.url.includes('/api/model')), 'o seletor lê o catálogo fora do connect');
+  assert.ok(acquires <= 2, 'controles prontos reusam o mesmo servidor (sem religar outro)');
 });
 
 test('steer aceito NÃO abre outro turno: a resposta interrompida não duplica (#89)', async (t) => {

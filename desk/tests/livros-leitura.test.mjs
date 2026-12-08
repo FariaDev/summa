@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {blocosPorPagina,trilha,pontoExibido,ateFimDaTela} from '../src/livros/leitura-dados.mjs';
+import {blocosPorPagina,trilha,pontoExibido,ateFimDaTela,paginaDoQuiz} from '../src/livros/leitura-dados.mjs';
 import leituraHost from '../src/livros/leitura-host.cjs';
 import tutorLeitura from '../src/livros/tutor-leitura.cjs';
-import {pareceFormula,corrido} from '../src/livros/leitura-texto.mjs';
+import {pareceFormula} from '../src/livros/leitura-texto.mjs';
+import {corrido,juntarLinhas} from '../src/livros/hifenizacao.mjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 
 const blocos=[{pagina:1,passo:1},{pagina:1,passo:1},{pagina:2,passo:1},{pagina:2,passo:2}];
@@ -18,6 +19,15 @@ test('seções pesam passos distintos e enchem a tela sem ultrapassar o próximo
  assert.equal(ateFimDaTela([20,50,160],1,100),2);
  assert.equal(ateFimDaTela([20,50,160],2,100),3);
  assert.deepEqual(pontoExibido(1,2),{pagina:1,passo:2});
+});
+
+test('o quiz só pula a capa sintética quando há uma seção real depois (#519)',()=>{
+ const semSecoes=trilha({secoes:[],paginas:1},[0,1]);
+ assert.equal(semSecoes.length,1);
+ assert.equal(paginaDoQuiz(semSecoes[0],semSecoes),1,'livro sem seções mantém o quiz na página 1');
+ const comSecao=trilha({secoes:[{titulo:'Capítulo',pagina:2,nivel:1}],paginas:2},[0,1,2]);
+ assert.equal(paginaDoQuiz(comSecao[0],comSecao),0,'a capa sintética não gera quiz');
+ assert.equal(paginaDoQuiz(comSecao[1],comSecao),2,'a seção real gera');
 });
 
 test('salva cursor, preferências e máximo sem recuar na mesma página nem ao voltar',async t=>{
@@ -86,8 +96,16 @@ test('modo texto: fórmula e texto picado vão como recorte; prosa vai como text
  assert.equal(pareceFormula('   '),false);
  assert.equal(pareceFormula('with β ∈ [0, 1). When β = 0 this is plain gradient'),false,'símbolo no meio da prosa');
  assert.equal(pareceFormula('β* = ( (√κ − 1) / (√κ + 1) )²'),true);
- assert.equal(corrido('the across- valley parts'),'the across-valley parts','a palavra partida no fim da linha volta inteira');
+ assert.equal(corrido('statistically sig- nificant'),'statistically significant','a palavra partida no fim da linha volta inteira, sem o hífen de quebra (#518)');
+ assert.equal(corrido('a well- known result'),'a well-known result','prefixo que o idioma escreve com hífen mantém o hífen');
  assert.equal(corrido('A - B'),'A - B');
+});
+
+test('parágrafo une a palavra partida no fim da linha e só ela (#518)',()=>{
+ assert.equal(juntarLinhas(['other illus-','trations in the paper']),'other illustrations in the paper');
+ assert.equal(juntarLinhas(['for fur-','ther reading; non-','linear terms']),'for further reading; non-linear terms');
+ assert.equal(juntarLinhas(['the high-','lights of the paper']),'the highlights of the paper','"high" também abre palavra comum (highlights), não só composto');
+ assert.equal(juntarLinhas(['see Fig.','3 and the end-','To-end result']),'see Fig. 3 and the end- To-end result','próxima linha em maiúscula não é continuação');
 });
 
 test('propriedade: a capa de um livro novo começa lida sem revelar conteúdo (#331)',async t=>{

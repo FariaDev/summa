@@ -3,7 +3,7 @@ import {icon} from '../../icons.mjs';
 import core from '../generated/livros.core.js';
 import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from '../pdf/pdfjs-loader.mjs';
-import {blocosPorPagina,pontoExibido,trilha} from './leitura-dados.mjs';
+import {blocosPorPagina,pontoExibido,trilha,paginaDoQuiz} from './leitura-dados.mjs';
 import {montarPagina} from './leitura-pagina.mjs';
 import {montarTexto} from './leitura-texto.mjs';
 import {montarTutorLivro} from './tutor-view.mjs';
@@ -178,6 +178,9 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   const numerada=titulo=>/^(?:\d{1,2}(?:\.\d{1,2})*\.?|[IVX]{1,5}\.)\s/.test(titulo);
   const fracao=(n,total)=>t('livros.fracao',{n:formatNumber(n),total:formatNumber(total)});
   function barra(){
+   /* O resolutor de exercício fica na borda do texto; com o cartão da seção
+      ou da prova aberto ele passaria por trás do painel (#534). */
+   c.leitor.classList.toggle('livros-quiz-aberto',quiz.aberto()||prova.aberto());
    const i=atual(),secao=secoes[i],vistos=cumulativo[pagina-1]+passo;
    const visto=Math.min(secao.total,vistos-secao.inicio);
    c.contagem.textContent=fracao(visto,secao.total);
@@ -188,7 +191,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     preenchimento.style.width=100*Math.max(0,Math.min(1,(vistos-s.inicio)/s.total))+'%';
     segmento.append(preenchimento);return segmento;
    }));
-   c.revelar.disabled=quiz.aberto()||prova.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pronto());
+   c.revelar.disabled=quiz.aberto()||prova.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pendente());
    c.perguntar.disabled=!passo||indice.paginasRespostas.includes(pagina);
    c.guardar.disabled=!passo||!textoDoPasso(pagina,passo);
   }
@@ -231,7 +234,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     c.vista.replaceChildren(nova.folha);c.vista.scrollTop=0;
     nova.alinharResolvedores();
     const secao=secoes[atual()];
-    quiz.entrar(secao.total?secao.pagina:0,nome(secao));
+    quiz.entrar(paginaDoQuiz(secao,secoes),nome(secao));
     pintar();nova.pintar(passo,passo>0&&ativa);
     if(guardar)salvar();
    }catch{if(!signal.aborted&&vez===geracao)erro();}
@@ -247,7 +250,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    const proxima=passo===totais[pagina],fim=(secoes[atual()+1]?.pagina??indice.paginas+1)-1;
    const limite={$:'Ponto',pagina:fim,passo:totais[fim]};
    const destino={$:'Ponto',pagina:proxima?pagina+1:pagina,passo:proxima?1:Math.min(alvo,totais[pagina])};
-   const permitido=core.revelarNaSecao(quiz.pronto(),limite,destino);
+   const permitido=core.revelarNaSecao(quiz.pendente(),limite,destino);
    if(permitido.pagina!==destino.pagina){quiz.abrir();return;}
    if(proxima){
     if(pagina===fim)quiz.dispensar();
@@ -343,11 +346,11 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    else{quiz.fechar();prova.fechar();}
    ativa=c.ativa.checked;pintar();marcarVisivel();salvar();
   };
-  c.inverter.onclick=()=>{invertida=!invertida;pintar();salvar();};
+  c.inverter.onclick=()=>{pop(null);c.mais.focus();invertida=!invertida;pintar();salvar();};
   // A página é redesenhada na nova escala: o texto miúdo de um artigo em duas colunas fica nítido.
-  c.largura.onclick=()=>{larga=!larga;salvar();void navegar(pagina,false);};
+  c.largura.onclick=()=>{pop(null);c.mais.focus();larga=!larga;salvar();void navegar(pagina,false);};
   /* Texto e página são vistas do mesmo índice: trocar mantém página, passo e zoom (no texto, o zoom é o tamanho da letra). */
-  c.comoTexto.onclick=()=>{emTexto=!emTexto;pintar();salvar();void navegar(pagina,false);};
+  c.comoTexto.onclick=()=>{pop(null);c.mais.focus();emTexto=!emTexto;pintar();salvar();void navegar(pagina,false);};
   c.menos.onclick=()=>ampliar(passoDe(-1));c.zoomMais.onclick=()=>ampliar(passoDe(1));
   c.zoomValor.onclick=()=>ampliar(1);
   /* Pinça no trackpad (o Chromium manda como roda com Ctrl) e Ctrl+roda: zoom contínuo no ponteiro. */

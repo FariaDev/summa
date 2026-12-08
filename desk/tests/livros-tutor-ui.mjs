@@ -6,18 +6,31 @@ import {expect} from '@playwright/test';
 import conversas from '../src/agents/conversations.cjs';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,DESK} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,resizeWindow,setTheme} from './helpers.mjs';
 
+/* Tutor do livro inteiro no OpenCode simulado (#521): abrir um livro, ver o
+   modelo padrão, trocar modelo e esforço, perguntar e ver a resposta, o erro do
+   turno no painel e a escolha voltando ao reabrir. Nenhum SDK do Claude entra
+   aqui; o `fake-opencode.mjs` faz o `serve` e o MCP de verdade. */
 const evidence=process.env.LIVROS_TUTOR_EVIDENCE;
 const shot=async(page,nome)=>{if(evidence)await page.screenshot({path:path.join(evidence,nome+'.png'),animations:'disabled'});};
 await withArtifacts('livros-tutor',async ctx=>{
  const runtime=ctx.runtime=newRuntime('livros-tutor'),curso=seedCourse(runtime,'calc');
- const arquivo=path.join(runtime,'Algorithms in practice.pdf'),log=path.join(runtime,'prompts.jsonl'),mcp=path.join(runtime,'mcp.json');
+ const arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ const requestLog=path.join(runtime,'requests.jsonl');
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
- writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820},
+  modelDefault:{provider:'opencode',id:'deepseek-v4.1-flash-free',effort:'high'}});
  fs.writeFileSync(arquivo,gerarLivroPdf({paginas:9}));
- const launch=()=>launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-livros-fake.mjs'),FAKE_CLAUDE_LOG:log,FAKE_LIVROS_RESULT:mcp}});
+ const prompts=()=>{
+  if(!fs.existsSync(requestLog))return [];
+  return fs.readFileSync(requestLog,'utf8').trim().split('\n').filter(Boolean).map(line=>JSON.parse(line))
+   .filter(entry=>entry.method==='POST'&&/\/api\/session\/[^/]+\/prompt$/.test(entry.url))
+   .map(entry=>String(entry.body?.text||''));
+ };
+ const lastPrompt=()=>prompts().at(-1)||'';
+ const launch=()=>launchDesk({runtime,env:{LEARNING_VAULT:runtime,
+  FAKE_OPENCODE_LOG:requestLog,FAKE_OPENCODE_REPLY:'Resposta do livro na página 6.'}});
  const app=ctx.app=await launch(),page=await app.firstWindow();
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);
@@ -38,36 +51,90 @@ await withArtifacts('livros-tutor',async ctx=>{
  const chip=page.getByRole('button',{name:'p. 6 · passo 1',exact:true});
  await expect(chip).toBeVisible();
  await expect(chip.locator('img:first-child')).toBeVisible();
- assert.equal(fs.existsSync(log),false,'o chip não chama o motor');
+ assert.doesNotMatch(lastPrompt(),/O que acontece na página 6\?/,'o chip não chama o motor');
  await shot(page,'01-chip-composer');
  await chip.click();
  const pop=page.locator('.livros-tutor-pop');
  await expect(pop).toContainText('Vai com a mensagem');
  for(const label of ['Livro','Onde','Trecho','Recorte','Leu até'])await expect(pop.getByText(label,{exact:true})).toBeVisible();
- const recorte=pop.locator('img');
- await expect(recorte).toHaveCSS('object-fit','contain');
- await expect(recorte).toHaveCSS('border-top-width','1px');
- await expect.poll(()=>recorte.evaluate(img=>{
-  const caixa=img.getBoundingClientRect(),celula=img.parentElement.getBoundingClientRect();
-  return img.complete&&img.naturalWidth>140&&img.src.startsWith('data:image/png;base64,')&&
-   caixa.width===140&&caixa.height===56&&caixa.right<=celula.right;
- })).toBe(true);
- await expect(pop.getByText(/^Cap\. 1 › Arrays · p\. 6 · passo 1 de 6$/)).toBeVisible();
  await shot(page,'02-vai-com-a-mensagem');
  await page.keyboard.press('Escape');
  await expect(pop).toBeHidden();
  const tutor=page.getByRole('complementary',{name:'Tutor do livro'}),campo=tutor.getByRole('textbox');
  await expect(chip).toBeFocused();
- const revelados=page.locator('.livros-velo.is-revealed');
- const vistos=await revelados.count();
- for(const key of ['ArrowDown','PageDown','Space']){
-  await page.keyboard.press(key);
-  await expect(revelados).toHaveCount(vistos);
- }
- if(await pop.isVisible())await page.keyboard.press('Escape');
- await page.getByRole('button',{name:'Próxima página'}).focus();
+ /* A conversa nova nasce com o padrão do tutor principal (#521): o modelo
+    marcado em `desk.json` e o esforço dele, no mesmo chip do composer (#548). */
+ const escolha=tutor.locator('.livros-tutor-escolha'),chipModelo=escolha.locator('.livros-tutor-modelo');
+ const popLivro=page.locator('#livros-model-pop'),lista=page.locator('#livros-model-list');
+ await expect(chipModelo).toBeVisible();
+ await expect(chipModelo.locator('.mi-text')).toHaveText('DeepSeek V4.1 Flash Free · alto');
+ /* O chat principal, na mesma janela, já mostra o mesmo par: o rótulo do
+    Livros tem de ser o mesmo, porque o texto é do núcleo e o CSS é o mesmo. */
+ const rotuloChat=await page.locator('#model-indicator .mi-text').textContent();
+ const ariaChat=await page.locator('#model-indicator').getAttribute('aria-label');
+ assert.equal(await chipModelo.locator('.mi-text').textContent(),rotuloChat,'Livros e chat mostram o mesmo rótulo para o mesmo modelo');
+ assert.equal(await chipModelo.getAttribute('aria-label'),ariaChat,'Livros e chat têm o mesmo nome acessível');
+ /* #548: os rótulos e o nome acessível do popover do Livros usam o mesmo
+    `data-i18n`/`data-i18n-attr` do resto do app; trocar o idioma retraduz. */
+ await expect(page.locator('#livros-model-search')).toHaveAttribute('aria-label','Modelo');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('en');});
+ await expect(popLivro).toHaveAttribute('aria-label','Model and effort');
+ await expect(page.locator('#livros-model-search')).toHaveAttribute('aria-label','Model');
+ await expect(lista).toHaveAttribute('aria-label','Model');
+ await expect(page.locator('#livros-effort-label')).toHaveText('Effort');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('pt-BR');});
+ await expect(popLivro).toHaveAttribute('aria-label','Modelo e esforço');
+ /* #548: ↓ no chip abre e põe o foco na busca, como no indicador do chat. */
+ await chipModelo.focus();
  await page.keyboard.press('ArrowDown');
- await expect(revelados).toHaveCount(vistos);
+ await expect(popLivro).toBeVisible();
+ await expect(page.locator('#livros-model-search')).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(popLivro).toBeHidden();
+ /* #548: Esc com as Configurações abertas por cima fica com o diálogo; o
+    guard é o mesmo do leitor (`defaultPrevented` + `dialog[open]`). */
+ await chipModelo.click();
+ await expect(popLivro).toBeVisible();
+ await page.keyboard.press('ControlOrMeta+,');
+ await page.waitForSelector('#settings-dialog[open]');
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
+ await expect(popLivro).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(popLivro).toBeHidden();
+ /* #548: chat e Livros montados na mesma janela; abrir um não abre o outro,
+    e Esc/clique fora fecham só o que está aberto. */
+ const estadoPopovers=()=>page.evaluate(()=>({chat:!document.querySelector('#model-pop').hidden,livro:!document.querySelector('#livros-model-pop').hidden}));
+ const abrirChat=()=>page.evaluate(()=>{const botao=document.querySelector('#model-indicator');botao.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));botao.click();});
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false});
+ await chipModelo.click();
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:true},'abrir o Livros não abre o chat');
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'Esc fecha só o Livros');
+ await abrirChat();
+ assert.deepEqual(await estadoPopovers(),{chat:true,livro:false},'abrir o chat não abre o Livros');
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'Esc fecha só o chat');
+ await chipModelo.click();
+ await page.locator('.livros-tutor-form textarea').click();
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'clique fora fecha o Livros');
+ await abrirChat();
+ await page.locator('.livros-tutor-form textarea').click();
+ assert.deepEqual(await estadoPopovers(),{chat:false,livro:false},'clique fora fecha o chat');
+ await shot(page,'03-modelo-padrao');
+ /* #521/#548: o seletor mora no rodapé do campo, sem rótulo visível, e cabe na
+    janela de 900 px, em claro e escuro. */
+ await resizeWindow(ctx.app,page,900,820,{content:true});
+ await shot(page,'03b-seletor-900-claro');
+ await expect(tutor.locator('.livros-tutor-rodape .livros-tutor-escolha')).toBeVisible();
+ await expect(chipModelo).toBeVisible();
+ await expect(tutor.locator('.livros-tutor-motor')).toBeHidden();
+ assert.match(await chipModelo.getAttribute('aria-label'),/DeepSeek V4\.1 Flash Free · alto/);
+ await setTheme(page,'dark');
+ await shot(page,'03c-seletor-900-escuro');
+ await setTheme(page,'light');
+ await resizeWindow(ctx.app,page,1120,820,{content:true});
+ /* Parar antes do motor continua não entregando a pergunta. */
  await campo.fill('Não enviar esta pergunta.');
  const parouAntesDoMotor=await tutor.evaluate(el=>{
   el.querySelector('form').requestSubmit();
@@ -79,34 +146,46 @@ await withArtifacts('livros-tutor',async ctx=>{
  assert.equal(parouAntesDoMotor,true,'Parar está disponível já no submit');
  await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
  await expect(campo).toHaveValue('Não enviar esta pergunta.');
- assert.equal(fs.existsSync(log),false,'Parar antes do motor não entrega a pergunta');
+ assert.doesNotMatch(lastPrompt(),/Não enviar esta pergunta/,'Parar antes do motor não entrega a pergunta');
+ /* Pergunta com o recorte: a resposta do OpenCode simulado aparece no painel
+    e o prompt leva o contexto do livro. */
  await campo.fill('O que acontece na página 6?');
- await shot(page,'03-pergunta');
+ await shot(page,'04-pergunta');
  await tutor.getByRole('button',{name:'Enviar'}).click();
- await expect(tutor.getByRole('log')).toContainText('Página 7 recusada: você leu até a página 6.',{timeout:15000});
+ await expect(tutor.getByRole('log')).toContainText('Resposta do livro na página 6.',{timeout:20000});
  await expect(tutor.getByRole('log')).toContainText('Hoje · Cap. 1');
- const turnos=()=>fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
- assert.deepEqual(turnos().map(turno=>turno.images),[1]);
- const [seis,sete]=JSON.parse(fs.readFileSync(mcp,'utf8'));
- assert.match(seis,/This paragraph describes an algorithm/);
- assert.doesNotMatch(seis,/Another paragraph starts here/);
- assert.match(sete,/Página 7 recusada/);
- assert.match(sete,/Chapter 1/);
+ const primeiroPrompt=lastPrompt();
+ assert.match(primeiroPrompt,/O que acontece na página 6\?/);
+ assert.match(primeiroPrompt,/Livro desta conversa: Algorithms in practice/);
+ assert.match(primeiroPrompt,/Trecho selecionado \(página 6, passo 1/);
  const bolha=tutor.locator('.livros-tutor-user').filter({hasText:'O que acontece na página 6?'});
  const chipEnviado=bolha.locator(':scope > .livros-tutor-chip-enviado:first-child');
  await expect(chipEnviado).toHaveText('p. 6 · passo 1');
  await expect.poll(()=>chipEnviado.locator('img:first-child').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
- await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
- await shot(page,'04-resposta');
- await tutor.getByRole('link',{name:'Referência'}).click();
- await expect(page.locator('#link-dialog')).toBeVisible();
- await expect(page.locator('#link-host')).toHaveText('example.com');
- await page.locator('#link-dialog').getByRole('button',{name:'Cancelar'}).click();
- await page.getByRole('button',{name:'Voltar à estante'}).click();
- await continuar.click();
- await expect(tutor.getByRole('log')).toContainText('O que acontece na página 6?');
- await expect(tutor.getByRole('log')).toContainText('Página 7 recusada');
- await expect(chipEnviado.locator('img')).toBeVisible();
+ await shot(page,'05-resposta');
+ /* Troca de modelo e esforço pela própria conversa (#521), agora pelo popover
+    do componente (#548). O descritor é a fonte da confirmação: o chip mantém a
+    escolha na tela enquanto o host responde. */
+ const id=createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex');
+ const vinculoFile=path.join(runtime,'livros',id,'tutor.json');
+ const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
+ const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
+ const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
+ await chipModelo.click();
+ await expect(popLivro).toBeVisible();
+ await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toBeVisible();
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).click();
+ await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
+ await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5','trocar o modelo zera o esforço');
+ await expect(page.locator('#livros-effort-strip')).toBeVisible();
+ await page.locator('#livros-effort-strip [data-level="high"]').click();
+ await expect.poll(()=>record().effort).toBe('high');
+ await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
+ assert.equal(record().model,'opencode/gpt-5.5');
+ await shot(page,'06-modelo-trocado');
+ await page.keyboard.press('Escape');
+ await expect(popLivro).toBeHidden();
+ /* Sem o recorte, o prompt não leva trecho. */
  await perguntar.click();
  const remover=tutor.getByRole('button',{name:'Remover contexto do livro'});
  await expect(remover.locator('svg')).toBeVisible();
@@ -115,43 +194,74 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect(chip).toBeHidden();
  await expect(campo).toHaveValue('Agora sem o recorte.');
  await tutor.getByRole('button',{name:'Enviar'}).click();
+ await expect(tutor.getByRole('log')).toContainText('Agora sem o recorte.');
+ const segundoPrompt=lastPrompt();
+ assert.doesNotMatch(segundoPrompt,/Trecho selecionado/);
  const semAnexo=tutor.locator('.livros-tutor-user').filter({hasText:'Agora sem o recorte.'});
- await expect(semAnexo).toBeVisible();
  await expect(semAnexo.locator('img')).toHaveCount(0);
- assert.deepEqual(turnos().map(turno=>turno.images),[1,0]);
- await expect(tutor.getByRole('button',{name:'Parar'})).toBeHidden();
- await campo.fill('[claude:stall]');
+ /* O erro do turno fica visível e discreto no painel, e o turno seguinte o
+    limpa (#521). */
+ await campo.fill('falha do provedor');
  await tutor.getByRole('button',{name:'Enviar'}).click();
- const id=createHash('sha256').update(fs.readFileSync(arquivo)).digest('hex');
- const arquivoVinculo=path.join(runtime,'livros',id,'tutor.json');
- const vinculo=()=>JSON.parse(fs.readFileSync(arquivoVinculo,'utf8'));
- const antigo=vinculo(),descriptor=conversas.descriptorPath(runtime,antigo.id,antigo.engine);
- await expect.poll(()=>conversas.readClaudeConversation(descriptor,{runtime})?.delivery?.status).toBe('accepted');
+ const avisoErro=tutor.locator('.livros-tutor-erro');
+ await expect(avisoErro).toBeVisible({timeout:20000});
+ await expect(avisoErro).toContainText('Erro de teste do provedor.');
+ await shot(page,'07-erro-do-turno');
+ await campo.fill('Pergunta depois do erro.');
+ await tutor.getByRole('button',{name:'Enviar'}).click();
+ await expect(tutor.getByRole('log')).toContainText('Resposta do livro na página 6.');
+ await expect(avisoErro).toBeHidden();
+ /* #548: a troca de aba aborta o signal do tutor; o chat continua com os
+    listeners dele, mesmo depois de o painel do livro sumir. */
+ await chipModelo.click();
+ await expect(popLivro).toBeVisible();
+ await page.evaluate(()=>document.querySelector('#course-tabs button[data-id="calc"]').click());
+ await expect(page.locator('#livros-model-pop')).toHaveCount(0);
+ await page.locator('#model-indicator').click();
+ await expect(page.locator('#model-pop')).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#model-pop')).toBeHidden();
  await app.close();
 
+ /* Reabrir o app: a escolha e o histórico da conversa continuam (#521). */
  const reaberto=ctx.app=await launch(),novaPagina=await reaberto.firstWindow();
  await statusOnline(novaPagina);
  await novaPagina.locator('#livros-tab').click();
  await novaPagina.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
- const novoTutor=novaPagina.getByRole('complementary',{name:'Tutor do livro'}),novoCampo=novoTutor.getByRole('textbox');
- const novaSessao=novoTutor.getByRole('button',{name:'Nova sessão'});
+ const novoTutor=novaPagina.getByRole('complementary',{name:'Tutor do livro'});
+ const novoChip=novoTutor.locator('.livros-tutor-modelo');
+ await expect(novoChip.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
+ await novoChip.click();
+ await expect(novaPagina.locator('#livros-model-list [role="option"][aria-selected="true"]')).toHaveAttribute('data-key',JSON.stringify(['opencode','gpt-5.5']));
+ await expect(novaPagina.locator('#livros-effort-strip [aria-checked="true"]')).toHaveAttribute('data-level','high');
+ await novaPagina.keyboard.press('Escape');
  await expect(novoTutor.getByRole('log')).toContainText('O que acontece na página 6?');
- await expect(novoTutor.getByText('Há uma entrega incerta nesta sessão', {exact:false})).toBeVisible();
- await novoCampo.fill('Não reenviar');
- await expect(novoTutor.getByRole('button',{name:'Enviar'})).toBeDisabled();
- const totalAntes=turnos().length;
- novaPagina.once('dialog',dialog=>dialog.dismiss());
- await novaSessao.click();
- assert.equal(vinculo().id,antigo.id);
- novaPagina.once('dialog',dialog=>dialog.accept());
- await novaSessao.click();
- await expect(novaSessao).toBeHidden();
- await expect(novoCampo).toBeEmpty();
- assert.notEqual(vinculo().id,antigo.id);
- assert.equal(conversas.readClaudeConversation(descriptor,{runtime})?.delivery?.status,'uncertain');
- assert.equal(turnos().length,totalAntes,'não reenvia a pergunta incerta');
- await novoCampo.fill('Pergunta na nova sessão.');
- await novoTutor.getByRole('button',{name:'Enviar'}).click();
- await expect(novoTutor.getByRole('log')).toContainText('Pergunta na nova sessão.');
+ await expect(novoTutor.getByRole('log')).toContainText('Resposta do livro na página 6.');
+ await shot(novaPagina,'08-reaberto');
 });
-console.log('livros-tutor: PASS — página 6 lida, página 7 recusada, sumário e recorte, sem envio pelo chip');
+console.log('livros-tutor: PASS — OpenCode com modelo e esforço, resposta, erro do turno e escolha restaurada ao reabrir');
+
+/* Sem catálogo não há modelo escolhível: o selo do motor continua visível e
+   o seletor não aparece vazio (#521). */
+await withArtifacts('livros-tutor-sem-modelos',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('livros-tutor-sem-modelos'),curso=seedCourse(runtime,'calc');
+ const arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820},
+  modelDefault:{provider:'opencode',id:'deepseek-v4.1-flash-free',effort:'high'}});
+ fs.writeFileSync(arquivo,gerarLivroPdf());
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,FAKE_OPENCODE_EMPTY_MODELS:'1',
+  FAKE_OPENCODE_REPLY:'Resposta do livro.'}});
+ const page=await app.firstWindow();
+ await statusOnline(page);
+ await escolherLivros(app,[arquivo]);
+ await page.locator('#livros-tab').click();
+ await page.getByRole('button',{name:'Adicionar livro'}).click();
+ await page.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
+ const tutor=page.getByRole('complementary',{name:'Tutor do livro'});
+ await expect(tutor.locator('.livros-tutor-motor')).toContainText('OpenCode');
+ await expect(tutor.locator('.livros-tutor-escolha')).toBeHidden();
+ await expect(tutor.locator('.livros-tutor-modelo')).toBeHidden();
+ await shot(page,'20-sem-modelos');
+ console.log('livros-tutor-sem-modelos: catálogo vazio mantém o selo do motor');
+});

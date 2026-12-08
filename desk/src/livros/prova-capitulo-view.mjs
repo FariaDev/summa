@@ -1,6 +1,7 @@
 // @ts-check
 import {t,formatNumber} from '../ui-text.mjs';
 import {toast} from '../state.mjs';
+import {textoDaFalha} from './falha-geracao.mjs';
 
 function no(tag,classe='',texto=''){
  const el=document.createElement(tag);el.className=classe;el.textContent=texto;return el;
@@ -19,7 +20,10 @@ function botao(texto,acao,classe=''){
 export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
  const painel=no('section','livros-quiz livros-prova');
  painel.hidden=true;leitor.append(painel);
- let sequencia=0,titulo='',capitulo=0,prova,indice=0,certas=0,resultado,selecionada=null,gravando=false,erro=false,estado='fechada';
+ let sequencia=0,titulo='',capitulo=0,prova,indice=0,certas=0,resultado,selecionada=null,gravando=false,erro=false,estado='fechada',avisoLido=false;
+ /** @type {{tipo:string,detalhe?:string}|null} */
+ let falha=null;
+ /* Diz por que a prova não saiu (#519): capítulo curto, ou o motor sem resposta. */
  function cabecalho(){
   const head=no('div','livros-quiz-head');
   head.append(no('strong','',t('livros.prova.titulo')),no('span','',titulo));
@@ -31,12 +35,18 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
   if(painel.hidden)return;
   painel.setAttribute('aria-label',t('livros.prova.titulo'));
   if(estado==='gerando'||estado==='falhou'||estado==='fim'){
-   const texto=estado==='gerando'?t('livros.prova.gerando'):estado==='falhou'?t('livros.prova.falhou'):
+   const texto=estado==='gerando'?t('livros.prova.gerando'):estado==='falhou'?
+    textoDaFalha(falha,{curto:'livros.prova.curto',falhou:'livros.prova.falhou'}):
     t('livros.prova.fim',{certas:formatNumber(certas),total:formatNumber(prova.perguntas.length)});
    const status=no('p','livros-quiz-feedback',texto);status.setAttribute('role','status');
    const rodape=no('div','livros-quiz-foot');
-   rodape.append(botao(t('livros.prova.fechar'),fechar,estado==='gerando'?'':'primary'),
-    ...(estado==='fim'?[no('span','',t('livros.quiz.caderno'))]:[]));
+   if(estado==='falhou'){
+    rodape.append(botao(t('livros.geracao.tentarDeNovo'),()=>void abrir(capitulo,titulo),'primary'),
+     botao(t('livros.prova.fechar'),fechar));
+   }else{
+    rodape.append(botao(t('livros.prova.fechar'),fechar,estado==='gerando'?'':'primary'),
+     ...(estado==='fim'?[no('span','',t('livros.quiz.caderno'))]:[]));
+   }
    painel.replaceChildren(cabecalho(),status,rodape);
    return;
   }
@@ -55,7 +65,10 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
    botao(t('livros.quiz.pular'),()=>void concluir(null));
   acao.disabled=gravando;
   rodape.append(acao,botao(t('livros.prova.sair'),fechar),no('span','',t('livros.quiz.caderno')));
-  painel.replaceChildren(cabecalho(),no('p','livros-quiz-pergunta',pergunta.question),opcoes,rodape);
+  const aviso=prova.aviso&&!avisoLido?no('p','livros-quiz-feedback',
+   t('livros.prova.aviso',{count:prova.aviso.faltando,total:formatNumber(prova.aviso.total)})):null;
+  if(aviso){aviso.setAttribute('role','status');avisoLido=true;}
+  painel.replaceChildren(cabecalho(),...(aviso?[aviso]:[]),no('p','livros-quiz-pergunta',pergunta.question),opcoes,rodape);
   if(resultado||erro){
    const status=no('p','livros-quiz-feedback',erro?t('livros.quiz.erro'):resultado.correct?t('livros.quiz.certo'):
     t('livros.quiz.errado',{answer:resultado.answer}));
@@ -68,7 +81,7 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
   pintar();painel.querySelector('button')?.focus();
  }
  function fechar(){
-  sequencia++;estado='fechada';prova=undefined;resultado=null;
+  sequencia++;estado='fechada';prova=undefined;resultado=null;avisoLido=false;
   painel.hidden=true;painel.replaceChildren();atualizar();
  }
  async function concluir(opcao){
@@ -92,23 +105,20 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
    }
   }
  }
- return {
-  aberto:()=>!painel.hidden,
-  fechar,
-  /** @param {number} numero @param {string} nome */
-  async abrir(numero,nome){
-   const vez=++sequencia;
-   capitulo=numero;titulo=nome;prova=undefined;indice=0;certas=0;resultado=null;selecionada=null;erro=false;gravando=false;
-   estado='gerando';painel.hidden=false;pintar();atualizar();painel.querySelector('button')?.focus();
-   const valor=await window.desk.livrosProvaAbrir(id,numero).catch(()=>null);
-   if(vez!==sequencia||signal.aborted)return;
-   if(!valor?.perguntas?.length){estado='falhou';pintar();return;}
-   prova=valor;certas=valor.certas||0;
-   const feitas=new Set(valor.respondidas||[]);
-   indice=valor.perguntas.findIndex((_,i)=>!feitas.has(i));
-   estado=indice<0?'fim':'pergunta';
-   if(indice<0)indice=valor.perguntas.length-1;
-   pintar();painel.querySelector('button')?.focus();
-  },
- };
+ /** @param {number} numero @param {string} nome */
+ async function abrir(numero,nome){
+  const vez=++sequencia;
+  capitulo=numero;titulo=nome;falha=null;prova=undefined;indice=0;certas=0;resultado=null;selecionada=null;erro=false;gravando=false;avisoLido=false;
+  estado='gerando';painel.hidden=false;pintar();atualizar();painel.querySelector('button')?.focus();
+  const valor=await window.desk.livrosProvaAbrir(id,numero).catch(()=>null);
+  if(vez!==sequencia||signal.aborted)return;
+  if(!valor?.perguntas?.length){falha=valor?.falha||null;estado='falhou';pintar();return;}
+  prova=valor;certas=valor.certas||0;
+  const feitas=new Set(valor.respondidas||[]);
+  indice=valor.perguntas.findIndex((_,i)=>!feitas.has(i));
+  estado=indice<0?'fim':'pergunta';
+  if(indice<0)indice=valor.perguntas.length-1;
+  pintar();painel.querySelector('button')?.focus();
+ }
+ return {aberto:()=>!painel.hidden,fechar,abrir};
 }

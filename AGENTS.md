@@ -10,7 +10,7 @@ Mesa de referências local (Electron) ao lado do Xournal++. Código em `desk/` (
 - **Dois apps:** a Mesa e um programa de escrita (Xournal++ por padrão; o Conferir aceita outra janela, e o app escolhido fica no estado de interface, fora do `config.json`). **Não implemente canvas de tinta na Mesa.**
 - **Chat avulso mora na aba Livre da Mesa** (sessões e leitores da Mesa para estudo avulso, geração revisada de PDF e criação de matéria; aprovada pelo usuário em 2026-10-06). O app Conversa (`chat/`) foi aposentado na #50: o código está só na tag local `conversa-final`, e não volta a existir um segundo app de chat.
 - **Regra que custaria algo ao aluno mora no núcleo Bend**, com leis em `core/laws/` e provas em `core/proofs/` que fecham; os artefatos regenerados (`desk/src/generated/*`) vão commitados. Isso vale para invariante de domínio e para regra de interface com consequência ("a resposta certa não aparece antes da resposta"). A pergunta é "a lei diz algo que o código sozinho não diz, e a quebra custaria algo ao aluno?". O que a lei só repetiria (classe CSS, `tabindex`, ordem de nós, texto, rótulo, posição) fica em JS com teste ([ADR 0003](docs/adr/0003-bend-pelo-que-a-lei-prova.md)).
-- **Passe pelos portões** abaixo antes de dar algo por pronto. O Conferir captura a janela do Xournal++ no macOS (`screencapture`) e no Windows (PowerShell); o helper `visual-check` é só macOS.
+- **Passe pelos portões** antes de dar algo por pronto; pronto exige `verify:flow` ou captura, não só teste verde. O Conferir captura a janela do Xournal++ no macOS e no Windows; `visual-check` é só macOS.
 
 ## Portões (em `desk/`)
 

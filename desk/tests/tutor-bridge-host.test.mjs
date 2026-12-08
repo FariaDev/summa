@@ -31,9 +31,9 @@ function fakeServices() {
 function fakeOpenCodeTutor(calls = []) {
   return {calls, connect: () => { calls.push('connect'); return null; }, release: () => calls.push('release')};
 }
-function bridgeHost(live, engineName = 'claude') {
+function bridgeHost(live, engineName = 'claude', logs = []) {
   return createTutorBridgeHost({live, runtime, ggb: {bridgeFile: '/tmp/ggb.json'},
-    pendingDialogs: new Set(['x']), appendLog: () => {}, captureActivityScope: () => ({generation: live.activityGeneration}),
+    pendingDialogs: new Set(['x']), appendLog: (area, line) => logs.push(`${area}: ${line}`), captureActivityScope: () => ({generation: live.activityGeneration}),
     prepareTutorMaterial: async () => ({}), engine: () => engineName, prepareClaude: () => { throw Error('sem Claude'); },
     testClaudeSdkLoader: () => undefined, claudeBinary: () => '', claudeDetector: () => undefined,
     isNative: kind => kind === 'claude' || kind === 'opencode', openCodeTutor: fakeOpenCodeTutor()});
@@ -62,4 +62,17 @@ test('stopBridge revoga concessões, avança a geração, suspende o lateral e s
   assert.equal(live.activityGeneration, 2);
   assert.deepEqual([live.activityGrant, live.tutorMaterialGrant], [null, null]);
   assert.deepEqual(calls.map(([name]) => name), ['preview.cancel', 'activity.invalidate', 'activity.revoke', 'material.revoke', 'sidechat.suspend']);
+});
+
+test('stopBridge leva o motivo e a decisão da subida ao dono do serve (#538)', () => {
+  const {live} = fakeServices();
+  const logs = [];
+  let stopped = null;
+  live.bridge = {removeAllListeners() {}, stop(options) { stopped = options; }};
+  bridgeHost(live, 'claude', logs).stopBridge('troca de matéria para Cálculo');
+  assert.deepEqual(stopped, {reason: 'troca de matéria para Cálculo', keepStarting: true});
+  assert.ok(logs.includes('tutor: Ponte do tutor parada: troca de matéria para Cálculo'));
+  live.bridge = {removeAllListeners() {}, stop(options) { stopped = options; }};
+  bridgeHost(live, 'claude', logs).stopBridge('pessoa cancelou a chamada', {keepStarting: false});
+  assert.deepEqual(stopped, {reason: 'pessoa cancelou a chamada', keepStarting: false});
 });

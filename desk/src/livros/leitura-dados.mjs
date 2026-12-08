@@ -49,6 +49,20 @@ export function trilha(indice,cumulativo){
 }
 
 /**
+ * Página que abre o quiz da seção. A seção sintética sem título é a capa e só
+ * é pulada quando existe uma seção real depois; num livro sem seções ela cobre
+ * o livro inteiro e continua valendo (#519).
+ * @param {{titulo?: string, pagina: number, total: number}} secao
+ * @param {{titulo?: string}[]} secoes
+ * @returns {number}
+ * @example paginaDoQuiz({titulo: '', pagina: 1, total: 3}, [{titulo: ''}]) // 1
+ */
+export function paginaDoQuiz(secao, secoes) {
+  const capa = secao.titulo === '' && secoes.length > 1;
+  return !capa && secao.total ? secao.pagina : 0;
+}
+
+/**
  * Limita Page Down aos passos que cabem, avançando pelo menos um.
  * @param {number[]} topos @param {number} atual @param {number} limite
  * @example ateFimDaTela([20,50,160],1,100); // 2

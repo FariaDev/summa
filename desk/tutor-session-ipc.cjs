@@ -94,8 +94,14 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
     ...(identity?{historyIdentity:identity}:{}),...(unchanged?{historyUnchanged:true}:{messages:screenMessages,cards}),captureAvailable:captureAvailable(),contextUsage};
    }catch(error){
     /* A tela diz o que aconteceu em português; o código de saída e o texto do
-       motor ficam aqui, no log (#27). Troca de sessão não é falha: não loga. */
-    if(!attempt.cancelled&&live.session===sessionAtStart){try{appendLog('desk',`Chamada ao tutor falhou: ${live.languageHost.logText(error&&error.message||error)}`);}catch{/* o log não pode falhar o tratador de erro */}}
+       motor ficam aqui, no log (#27). O cancelamento também fica SEMPRE (#538):
+       antes a troca de sessão engolia a linha, e o motivo de a primeira subida
+       ter sido abortada sumia junto com a conversa antiga. */
+    const why=attempt.cancelled?'pessoa cancelou'
+      :live.session!==sessionAtStart?'sessão mudou durante a subida'
+      :b!==null&&live.bridge!==b?'ponte trocada durante a subida'
+      :'';
+    try{appendLog('desk',why?`Chamada ao tutor descartada: ${why} (${live.languageHost.logText(error&&error.message||error)}).`:`Chamada ao tutor falhou: ${live.languageHost.logText(error&&error.message||error)}`);}catch{/* o log não pode falhar o tratador de erro */}
     throw tutorFacingError(error);
   }finally{if(connectAttempt===attempt)connectAttempt=null;}
  });
@@ -104,7 +110,7 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   if(!attempt)return false;
   attempt.cancelled=true;
   try{appendLog('desk','Chamada ao tutor cancelada pela pessoa.');}catch{/* o log não pode falhar o tratador de erro */}
-  stopBridge();
+  stopBridge('pessoa cancelou a chamada ao tutor',{keepStarting:false});
   return true;
  });
  ipcMain.handle('pi-commands',async()=>{
@@ -173,6 +179,9 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
  /* OpenCode (#57): a escolha vai ao adaptador, que a confere no catálogo do
     servidor; os grátis do Zen ficam no seletor com selo e política. */
  async function openCodeSettings(b,change){
+  /* Abrir o seletor pede a releitura explícita do catálogo; o envio reusa a
+     lista já carregada (#528). */
+  if(!Object.keys(change).length)await b.request('initialize_controls',{refresh:true});
   const controls=await b.request('get_controls');
   if(Object.hasOwn(change,'model')||Object.hasOwn(change,'level'))await b.request('set_controls',{selection:selectionFromChange(controls.selection||{model:null,effort:null},change)});
   const state=await b.request('get_state');

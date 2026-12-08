@@ -146,13 +146,41 @@ export function longStreamText() {
 }
 
 /**
+ * Resposta padrão do fake. Contexto de quiz (JSON com `section` e `text`) vira
+ * um cartão válido; o resto continua a resposta de texto de sempre. Sem isso o
+ * `livros-quiz` registrava `Unexpected token 'R'` no desk.log ao abrir um livro.
+ * @param {string} text mensagem recebida
+ * @returns {string}
+ * @example fakeReply(JSON.stringify({section:'Capítulo 1',text:'trecho'}))
+ */
+export function fakeReply(text) {
+  const raw = String(text || '');
+  try {
+    const context = JSON.parse(raw);
+    if (context && typeof context.section === 'string' && typeof context.text === 'string') {
+      return JSON.stringify({
+        question: `Pergunta sintética sobre ${context.section}`,
+        options: [{label: 'Resposta certa'}, {label: 'Resposta errada'}],
+        correctAnswer: 'Resposta certa',
+        explanation: 'Explicação sintética do quiz falso.',
+      });
+    }
+  } catch {
+    /* não é contexto de quiz: segue como texto */
+  }
+  return `Resposta do OpenCode falso: ${raw.slice(-40)}`;
+}
+
+/**
  * Sobe o servidor falso numa porta efêmera.
- * @param {{password?: string, models?: object[], integrations?: object[], connections?: Record<string, object[]>, oauthOutcome?: 'complete'|'pending'|'failed'|'expired'|'short', oauthPolls?: number, oauthMode?: 'auto'|'code', keyOutcome?: 'accept'|'reject', loginModels?: object[], commands?: object[], reply?: (text: string) => string,
+ * @param {{password?: string, models?: object[], integrations?: object[], connections?: Record<string, object[]>, oauthOutcome?: 'complete'|'pending'|'failed'|'expired'|'short', oauthPolls?: number, oauthMode?: 'auto'|'code', keyOutcome?: 'accept'|'reject', loginModels?: object[], commands?: object[], reply?: (text: string) => string, announceModel?: boolean,
  *   promptStatus?: number, revertStatus?: number, dropAfterAccept?: boolean, ask?: boolean, permission?: {action: string, resources?: string[], metadata?: object},
  *   permissionEvent?: 'asked'|'v2', permissionReply?: 'decision'|'reply',
  *   tool?: {name: string, input: object, output: string}, mcpCall?: {name: string, input: object},
   *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
  *   queueLog?: (entry: object) => void, refusalLog?: (entry: object) => void,
+ *   emptyCatalogReads?: number, partialCatalogReads?: number, catalogHiddenModels?: string[], announceModel?: boolean,
+ *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
  *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string}} [options]
@@ -160,14 +188,14 @@ export function longStreamText() {
  * @example const serve = await createFakeOpencodeServe({password: 'p'}); // serve.url, serve.requests, serve.close()
  */
 export async function createFakeOpencodeServe(options = {}) {
-  const {password = '', models = DEFAULT_MODELS, commands = DEFAULT_COMMANDS, reply = (text) => `Resposta do OpenCode falso: ${text.slice(-40)}`,
+  const {password = '', models = DEFAULT_MODELS, commands = DEFAULT_COMMANDS, reply = fakeReply,
     log = () => {}, queueLog = () => {}, refusalLog = () => {}, promptLog = () => {}, reviewDraft = '', reviewDelayMs = 0, mcpBefore = '', mcpAfter = ''} = options;
   const autoCompact = options.autoCompact === 'failed' ? 'failed' : options.autoCompact === 'ended' ? 'ended' : '';
   const autoCompactAfter = Math.max(1, Number(options.autoCompactAfter) || 1);
   const autoCompactDelayMs = Math.max(0, Number(options.autoCompactDelayMs ?? 50));
   const autoCompactText = String(options.autoCompactText || 'Resumo automático da conversa.');
   const autoCompactMessage = String(options.autoCompactMessage || '');
-  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: ''};
+  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModelTurn: String(options.refuseModelTurn || ''), defaultModelStatus: Number(options.defaultModelStatus) || 200, defaultModelNull: !!options.defaultModelNull, defaultModelDelay: Math.max(0, Number(options.defaultModelDelayMs) || 0)};
   const requests = [];
   const sessions = new Map();
   const mcp = new Map();
@@ -177,6 +205,18 @@ export async function createFakeOpencodeServe(options = {}) {
   const attempts = new Map();
   const auth = {oauthOutcome: options.oauthOutcome || 'complete', oauthPolls: options.oauthPolls ?? 1, oauthMode: options.oauthMode || 'auto', keyOutcome: options.keyOutcome || 'accept', loginModels: Array.isArray(options.loginModels) ? options.loginModels : []};
   const authModels = new Map();
+  /* O `serve` real anuncia o modelo no `message.updated` antes de fechar o
+     passo; sem isso o rodapé vivo não tem modelo para mostrar. Os testes que
+     conferem o rodapé ligam esta opção. */
+  /* O `/api/model` real pode vir vazio ou parcial antes de os plugins de
+     provedor assentarem (#528). O teste escolhe quantas leituras iniciais são
+     vazias e quantas omitem `catalogHiddenModels`. */
+  const warmup = {
+    emptyReads: Math.max(0, Number(options.emptyCatalogReads) || 0),
+    partialReads: Math.max(0, Number(options.partialCatalogReads) || 0),
+    hidden: new Set(Array.isArray(options.catalogHiddenModels) ? options.catalogHiddenModels : []),
+  };
+  let catalogReads = 0;
   const streams = new Set();
   const pendingAsk = new Map();
   const json = (res, status, payload) => { res.writeHead(status, {'content-type': 'application/json'}); res.end(status === 204 ? '' : JSON.stringify(payload)); };
@@ -246,8 +286,32 @@ export async function createFakeOpencodeServe(options = {}) {
      a grava (`SessionMessageAssistantTool` do SDK oficial): `{type:'tool', id,
      name, state:{status, input, content}}`. Sem isso o histórico do fake não
      teria o que o histórico real tem. */
+  function modelKeyOf(session) {
+    const ref = session.model;
+    return ref && typeof ref === 'object' ? `${ref.providerID}/${ref.id}` : '';
+  }
+
+  function modelTurnRefused(session) {
+    return state.refuseModelTurn && (state.refuseModelTurn === '*' || modelKeyOf(session) === state.refuseModelTurn);
+  }
+
+  function failModelTurn(session, assistantID) {
+    const error = {type: 'provider.no-route', message: `Model unavailable: ${modelKeyOf(session)}`};
+    emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
+    emit('session.step.failed', {sessionID: session.id, assistantMessageID: assistantID, error});
+    emit('session.execution.failed', {sessionID: session.id, error});
+    endTurn(session);
+  }
+
+  function announceModel(session, assistantID) {
+    if (!state.announceModel) return;
+    emit('message.updated', {sessionID: session.id, info: {id: assistantID, role: 'assistant', model: session.model || null}});
+  }
+
   function finishTurn(session, text, assistantID, toolPart = null) {
+    if (modelTurnRefused(session)) { failModelTurn(session, assistantID); return; }
     const answer = reply(text);
+    announceModel(session, assistantID);
     emit('session.text.delta', {sessionID: session.id, assistantMessageID: assistantID, delta: answer.slice(0, 8)});
     emit('session.text.ended', {sessionID: session.id, assistantMessageID: assistantID, text: answer});
     const content = [...(toolPart ? [toolPart] : []), {type: 'text', text: answer}];
@@ -265,7 +329,9 @@ export async function createFakeOpencodeServe(options = {}) {
 
   /** Fala simples do assistente: um passo com texto e o fim do turno. */
   function answer(session, text, assistantID) {
+    if (modelTurnRefused(session)) { failModelTurn(session, assistantID); return; }
     emit('session.step.started', {sessionID: session.id, assistantMessageID: assistantID});
+    announceModel(session, assistantID);
     emit('session.text.started', {sessionID: session.id, assistantMessageID: assistantID});
     emit('session.text.delta', {sessionID: session.id, assistantMessageID: assistantID, delta: text.slice(0, 8)});
     emit('session.text.ended', {sessionID: session.id, assistantMessageID: assistantID, text});
@@ -598,7 +664,12 @@ export async function createFakeOpencodeServe(options = {}) {
       return json(res, 204);
     }
     if (req.method === 'PATCH' && tail === '') return json(res, 204);
-    if (req.method === 'POST' && tail === '/model') { session.model = body?.model; return json(res, 204); }
+    if (req.method === 'POST' && tail === '/model') {
+      /* O 2.3.2/2.4.5 aceitam qualquer ref na escrita; a recusa vem no turno
+         (`provider.no-route`). O fake não inventa validação aqui (#528). */
+      session.model = body?.model;
+      return json(res, 204);
+    }
     if (req.method === 'GET' && tail.startsWith('/message')) {
       const reply = () => {
         /* O 2.2.4 não esconde o histórico no GET durante o revert pendente. */
@@ -764,6 +835,23 @@ export async function createFakeOpencodeServe(options = {}) {
     return out;
   }
 
+  /* A primeira leitura vazia e as seguintes parciais reproduzem o servidor
+     logo depois de subir; depois disso a lista é a completa. */
+  function catalogForRead() {
+    catalogReads += 1;
+    const all = authModelsFor();
+    if (catalogReads <= warmup.emptyReads) return [];
+    if (catalogReads <= warmup.emptyReads + warmup.partialReads) {
+      return all.filter((model) => !warmup.hidden.has(`${model.providerID}/${model.id}`));
+    }
+    return all;
+  }
+
+  function defaultModelFor() {
+    const first = models[0] || null;
+    return first ? {id: first.id, providerID: first.providerID, name: first.name || first.id} : null;
+  }
+
   function addConnection(id) {
     connections[id] = [...(connections[id] || []), {type: 'credential', id: `cred_${id}`, label: 'Fake account', method: 'oauth'}];
     if (auth.loginModels.length) authModels.set(id, auth.loginModels);
@@ -836,7 +924,19 @@ export async function createFakeOpencodeServe(options = {}) {
     /* As rotas por pasta aceitam `?location[directory]=…` (deepObject). */
     const bare = url.split('?')[0];
     if (integrationRoute(req, res, body, bare) !== false) return;
-    if (req.method === 'GET' && bare === '/api/model') return json(res, 200, {location: {directory: process.cwd()}, data: authModelsFor()});
+    if (req.method === 'GET' && bare === '/api/model') {
+      const send = () => json(res, 200, {location: {directory: process.cwd()}, data: catalogForRead()});
+      if (state.catalogDelay) setTimeout(send, state.catalogDelay).unref?.(); else send();
+      return;
+    }
+    if (req.method === 'GET' && bare === '/api/model/default') {
+      const send = () => {
+        if (state.defaultModelStatus !== 200) return json(res, state.defaultModelStatus, {_tag: 'Refused'});
+        return json(res, 200, {location: {directory: process.cwd()}, data: state.defaultModelNull ? null : defaultModelFor()});
+      };
+      if (state.defaultModelDelay) setTimeout(send, state.defaultModelDelay).unref?.(); else send();
+      return;
+    }
     if (req.method === 'GET' && bare === '/api/command') return json(res, 200, {location: {directory: process.cwd()}, data: commands});
     if (req.method === 'GET' && url.startsWith('/api/mcp')) { const pending = state.mcpPendingFile && fs.existsSync(state.mcpPendingFile); return json(res, 200, {data: [...new Set([...mcp.keys()].map((key) => key.split('\0')[1]))].map((name) => ({name, status: {status: pending ? 'pending' : state.mcpStatus}}))}); }
     const mcpPut = /^\/api\/experimental\/mcp\/([^/?]+)/.exec(url);
@@ -951,10 +1051,14 @@ async function runAsBinary(argv) {
     return;
   }
   if (argv[0] === 'models') {
-    for (const model of modelsFromEnv()) process.stdout.write(`${model.providerID}/${model.id}\n`);
+    const models = process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? [] : modelsFromEnv();
+    for (const model of models) process.stdout.write(`${model.providerID}/${model.id}\n`);
     return;
   }
   if (argv[0] !== 'serve') { process.stderr.write(`fake-opencode: subcomando ${JSON.stringify(argv[0])} não existe; esperado "serve"\n`); process.exit(2); }
+  /* Uma linha por processo `serve` iniciado: o teste da #538 prova que a troca
+     de matéria reaproveita a subida (um só), em vez de abrir outra. */
+  if (process.env.FAKE_OPENCODE_STARTS) fs.appendFileSync(process.env.FAKE_OPENCODE_STARTS, `${process.pid}\n`);
   /* Defesa do harness (#105): servo órfão depois que o app/teste morre não
      pode ficar vivo. O `opencode serve` real não faz isto; o fake faz para o
      teste não depender da guarda de quem o subiu. `FAKE_OPENCODE_IGNORE_PARENT_DEATH`
@@ -979,6 +1083,8 @@ async function runAsBinary(argv) {
     try { fs.appendFileSync(file, `${JSON.stringify(entry)}\n`); } catch { /* o log do teste não derruba o motor */ }
   };
   const replyText = process.env.FAKE_OPENCODE_REPLY || '';
+  const replyList = process.env.FAKE_OPENCODE_REPLIES ? JSON.parse(process.env.FAKE_OPENCODE_REPLIES) : null;
+  let replyIndex = 0;
   const roundReplies = process.env.FAKE_OPENCODE_EXAM_ROUND ? JSON.parse(process.env.FAKE_OPENCODE_EXAM_ROUND) : null;
   const serve = await createFakeOpencodeServe({password: process.env.OPENCODE_PASSWORD || '', log: write,
     oauthOutcome: process.env.FAKE_OPENCODE_OAUTH || 'complete',
@@ -986,8 +1092,17 @@ async function runAsBinary(argv) {
     oauthMode: process.env.FAKE_OPENCODE_OAUTH_MODE || 'auto',
     keyOutcome: process.env.FAKE_OPENCODE_KEY || 'accept',
     loginModels: process.env.FAKE_OPENCODE_LOGIN_MODELS ? JSON.parse(process.env.FAKE_OPENCODE_LOGIN_MODELS) : [],
-    ...(process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY ? {models: modelsFromEnv()} : {}),
-    ...(roundReplies ? {reply: (text) => {
+    ...(process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? {models: []} : process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY ? {models: modelsFromEnv()} : {}),
+    emptyCatalogReads: Number(process.env.FAKE_OPENCODE_EMPTY_CATALOG_READS || 0),
+    partialCatalogReads: Number(process.env.FAKE_OPENCODE_PARTIAL_CATALOG_READS || 0),
+    catalogHiddenModels: String(process.env.FAKE_OPENCODE_CATALOG_HIDE || '').split(',').map((item) => item.trim()).filter(Boolean),
+    announceModel: process.env.FAKE_OPENCODE_ANNOUNCE_MODEL === '1',
+    catalogDelayMs: Number(process.env.FAKE_OPENCODE_CATALOG_DELAY_MS || 0),
+    refuseModelTurn: process.env.FAKE_OPENCODE_REFUSE_MODEL_TURN || '',
+    defaultModelStatus: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_STATUS || 200),
+    defaultModelNull: process.env.FAKE_OPENCODE_DEFAULT_MODEL_NULL === '1',
+    defaultModelDelayMs: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_DELAY_MS || 0),
+    ...(replyList ? {reply: () => replyList[Math.min(replyIndex++, replyList.length - 1)]} : roundReplies ? {reply: (text) => {
       const request = JSON.parse(text);
       return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);
     }} : replyText ? {reply: (text) => process.env.FAKE_OPENCODE_REPLY_ECHO === '1' ? `${replyText}${text.slice(-40)}` : replyText} : {}),
@@ -1011,6 +1126,10 @@ async function runAsBinary(argv) {
     autoCompactText: process.env.FAKE_OPENCODE_AUTO_COMPACT_TEXT || undefined,
     autoCompactMessage: process.env.FAKE_OPENCODE_AUTO_COMPACT_MESSAGE || ''});
   seedSessions(serve, process.env.FAKE_OPENCODE_SEED || '');
+  /* Subida lenta de propósito (#538): a janela fica em "Chamando…" enquanto o
+     teste troca de matéria, como na primeira subida do OpenCode real. */
+  const startDelay = Number(process.env.FAKE_OPENCODE_START_DELAY_MS || 0);
+  if (startDelay > 0) await new Promise((resolve) => setTimeout(resolve, startDelay));
   process.stdout.write(`server listening on ${serve.url}\n`);
   setInterval(() => {}, 1 << 30);
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));

@@ -10,6 +10,9 @@ const toCourses=xs=>xs.reduceRight((tail,c)=>({$:'Con',head:{id:c.id,name:c.name
 const fromCourses=ls=>{const out=[];for(let l=ls;l&&l.$==='Con';l=l.tail)out.push({id:l.head.id,name:l.head.name,path:l.head.path});return out;};
 const toPdfs=xs=>xs.reduceRight((tail,p)=>({$:'Con',head:{name:p.name,path:p.path,canonical:p.canonical},tail}),{$:'Nil'});
 const fromPdfs=ls=>{const out=[];for(let l=ls;l&&l.$==='Con';l=l.tail)out.push({name:l.head.name,path:l.head.path,canonical:l.head.canonical});return out;};
+const toHidden=xs=>xs.reduceRight((tail,h)=>({$:'Con',head:{id:String(h?.id??''),path:String(h?.path??'')},tail}),{$:'Nil'});
+const fromHidden=ls=>{const out=[];for(let l=ls;l&&l.$==='Con';l=l.tail)out.push({id:l.head.id,path:l.head.path});return out;};
+const hiddenPath=value=>{const text=String(value??'');const bare=text.replace(/[\\/]+$/,'')||text;return bare?path.normalize(bare):'';};
 
 function discoverCourses(vault,labels={}){
  if(!vault)return [];
@@ -114,7 +117,44 @@ function mergeCourses(config){
   if(!c?.path||!fs.existsSync(c.path))continue;
   cfg.push({id:c.id||path.basename(c.path),name:c.name||'',path:c.path});
  }
- return fromCourses(core.mergeCourses(toCourses(discovered),toCourses(cfg)));
+ const hidden=(config?.hiddenCourses||[]).map(h=>({id:String(h?.id??''),path:hiddenPath(h?.path)}));
+ const filtered=discovered.map(c=>({...c,path:hiddenPath(c.path)}));
+ return fromCourses(core.mergeCourses(toCourses(filtered),toCourses(cfg),toHidden(hidden)));
 }
 
-module.exports={DEFAULT_LABELS,discoverCourses,courseLibrary,courseDropFolder,pdfFolderOf,withPdfFolders,mergeCourses};
+/**
+ * A lista de matérias ocultas depois do Salvar das Configurações (#516): quem
+ * estava no config e saiu entra; quem voltou (mesmo id ou pasta) sai. O núcleo
+ * é `core/courses.bend` (`hiddenAfterSave`), chamado pelo `save-config`; a
+ * matéria continua no cofre — só a descoberta deixa de mostrá-la.
+ * @param {{courses?: Array<{id: string, name: string, path: string}>, hiddenCourses?: Array<{id: string, path: string}>}} previous config em uso, antes do Salvar
+ * @param {Array<{id?: string, name?: string, path?: string}>} nextCourses linhas que ficaram no formulário
+ * @returns {Array<{id: string, path: string}>} ex.: `[{id: 'Calculus I', path: '/vault/Courses/Calculus I'}]`
+ * @example hiddenCoursesAfterSave({courses: [{id: 'A', name: 'A', path: '/v/A'}], hiddenCourses: []}, [])
+ */
+function hiddenCoursesAfterSave(previous,nextCourses){
+ const previousCourses=(previous?.courses||[]).map(c=>({...c,path:hiddenPath(c.path)}));
+ const previousHidden=(previous?.hiddenCourses||[]).map(h=>({id:String(h?.id??''),path:hiddenPath(h?.path)}));
+ const next=(nextCourses||[]).map(c=>({...c,path:hiddenPath(c.path)}));
+ return fromHidden(core.hiddenAfterSave(toCourses(previousCourses),toCourses(next),toHidden(previousHidden)));
+}
+
+/**
+ * Prepara a config que o Salvar das Configurações vai adotar (#516): compara as
+ * linhas do formulário com o que o usuário via (`previousCourses`, já mesclado
+ * com a descoberta do cofre) e recalcula a lista de ocultas. A pasta da
+ * removida continua no cofre. O config explícito vence a oculta no merge.
+ * @param {Array<{id: string, name: string, path: string}>} previousCourses matérias visíveis em uso (`mergeCourses(config)`)
+ * @param {Array<{id: string, path: string}>} previousHidden `config.hiddenCourses` antes do Salvar
+ * @param {Record<string, any>} incoming config normalizada que veio do formulário
+ * @param {(area: string, line: string) => void} [log] diário do host (`appendLog`)
+ * @returns {Record<string, any>} `incoming` com `hiddenCourses` novo
+ * @example withHiddenCourses(mergeCourses(config), config.hiddenCourses, normalize(next), appendLog)
+ */
+function withHiddenCourses(previousCourses,previousHidden,incoming,log=()=>{}){
+ const hidden=hiddenCoursesAfterSave({courses:previousCourses,hiddenCourses:previousHidden},incoming?.courses||[]);
+ if(JSON.stringify(hidden)!==JSON.stringify(previousHidden||[]))log('config',`matérias ocultas: ${hidden.map(item=>item.id||path.basename(item.path)).join(', ')||'nenhuma'}`);
+ return {...incoming,hiddenCourses:hidden};
+}
+
+module.exports={DEFAULT_LABELS,discoverCourses,courseLibrary,courseDropFolder,pdfFolderOf,withPdfFolders,mergeCourses,hiddenCoursesAfterSave,withHiddenCourses};

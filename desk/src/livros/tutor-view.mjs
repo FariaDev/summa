@@ -1,6 +1,8 @@
 // @ts-check
 import {icon} from '../../icons.mjs';
 import {t,text,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
+import {S} from '../state.mjs';
+import {montarEscolhaDoLivro} from './tutor-escolha.mjs';
 import {markup,hydrateMathIn} from '../markdown.mjs';
 import {installMessageLinks} from '../chat/message-links.mjs';
 import {montarExercicio} from './exercicio-view.mjs';
@@ -79,16 +81,20 @@ export function montarTutorLivro(layout,id,titulo,signal){
  const chip=no('button','livros-tutor-chip'),remover=botao(t('livros.tutor.remover'),'close');
  const campo=no('textarea'),rodape=no('div','livros-tutor-rodape'),motor=no('span','livros-tutor-motor');
  const erro=no('p','livros-tutor-erro'),enviar=botao(t('livros.tutor.enviar'),'arrowUp','livros-tutor-enviar primary');
- const aviso=no('p','livros-tutor-erro'),novo=no('button');
+ const aviso=no('p','livros-tutor-aviso'),novo=no('button');
+ const escolha=montarEscolhaDoLivro({signal,pick:({provider,id})=>void aplicarSelecao({model:{provider,id}}),pickEffort:level=>void aplicarSelecao({level})});
  const parar=botao(t('livros.tutor.parar'),'square'),mensagemErro=()=>mostrarErro(t('livros.tutor.erro'));
  /** @type {Contexto|null} */
  let ponto=null;
- let ocupado=false,incerto=false,enviando=false,parando=false,renovando=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
+ let ocupado=false,incerto=false,enviando=false,parando=false,renovando=false,escolhendo=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
  tutor.setAttribute('aria-label',t('livros.tutor.nome'));mensagens.setAttribute('role','log');
  erro.setAttribute('role','status');campo.rows=2;campo.maxLength=16000;chip.type='button';enviar.type='submit';
  aviso.setAttribute('role','status');novo.type='button';
  pop.hidden=true;linha.hidden=true;parar.hidden=true;chip.setAttribute('aria-expanded','false');
- head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(motor,parar,enviar);
+ /* A escolha mora no rodapé do campo, na linha do antigo selo do motor: sem
+    rótulo visível, o nome do modelo e o nível já dizem o que são (#521), no
+    mesmo chip do composer (#548). */
+ head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(escolha.box,motor,parar,enviar);
  form.append(pop,linha,campo,aviso,novo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
  chat.append(mensagens);
  const exercicio=montarExercicio({id,painel:chat,signal,review:items=>{
@@ -96,6 +102,18 @@ export function montarTutorLivro(layout,id,titulo,signal){
  }});
  installMessageLinks(chat);
  function mostrarErro(valor){erro.textContent=valor?text(valor):'';erro.hidden=!valor;}
+ /* Modelo e esforço da conversa (#521) no mesmo componente do composer
+    (#548): o chip e o popover bebem do catálogo do tutor principal
+    (`S.modelCatalog`) e da escolha guardada no descritor. Sem catálogo não há
+    o que escolher: o selo do motor continua na tela em vez de esconder o
+    OpenCode atrás de um seletor vazio. */
+ function pintarEscolha(){
+  const lista=Array.isArray(S.modelCatalog)?S.modelCatalog:[];
+  const aberto=dados?.engine==='opencode'&&lista.length>0;
+  if(!aberto){escolha.esconder();motor.hidden=false;return;}
+  motor.hidden=true;
+  escolha.mostrar({catalog:lista,model:String(dados?.modelo||''),effort:String(dados?.esforco||''),disabled:!!(ocupado||enviando||incerto||renovando||escolhendo)});
+ }
  function popAberto(aberto){pop.hidden=!aberto;chip.setAttribute('aria-expanded',String(aberto));}
  function atualizar(){
   linha.hidden=!ponto;chip.replaceChildren(...(ponto?miniatura(ponto):[]));
@@ -107,11 +125,27 @@ export function montarTutorLivro(layout,id,titulo,signal){
   novo.disabled=ocupado||enviando||renovando;
   const {capitulo,secao}=localAtual,pg='p. '+formatNumber(paginaAtual);
   subtitulo.textContent=capitulo?t('livros.tutor.local',{capitulo:formatNumber(capitulo),pagina:[secao,pg].filter(Boolean).join(' · ')}):pg;
+  pintarEscolha();
  }
  function mostrar(state){
   if(signal.aborted)return;
   dados=state;ocupado=state.ocupado;incerto=state.incerto;motor.textContent=state.engine==='claude'?'Claude':state.engine==='opencode'?'OpenCode':'';
-  historico(mensagens,state.mensagens);chat.scrollTop=chat.scrollHeight;if(state.erro)mostrarErro(state.erro);atualizar();
+  historico(mensagens,state.mensagens);chat.scrollTop=chat.scrollHeight;mostrarErro(state.erro||'');atualizar();
+ }
+ /* A troca vai ao host, que a aplica SÓ a esta conversa e grava no descritor.
+    Recusada (modelo fora do catálogo, turno em voo), o estado antigo volta ao
+    seletor e a frase fica no aviso discreto do painel. */
+ async function aplicarSelecao(troca){
+  if(escolhendo||ocupado||enviando||incerto||renovando)return;
+  escolhendo=true;mostrarErro('');
+  /* A escolha fica no seletor enquanto o host confirma; a trava do componente
+     impede outra troca no meio. */
+  pintarEscolha();
+  try{
+   const estado=await window.desk.livrosTutorSelecao(id,troca);
+   if(estado&&!signal.aborted)mostrar(estado);
+  }catch(error){if(!signal.aborted&&!parando)mostrarErro(error?.message||t('livros.tutor.erro'));}
+  finally{escolhendo=false;if(!signal.aborted)atualizar();}
  }
  const unsubscribe=window.desk.onLivrosTutor(({id:alvo,state})=>{if(alvo===id)mostrar(state);});
  signal.addEventListener('abort',unsubscribe,{once:true});
@@ -129,6 +163,9 @@ export function montarTutorLivro(layout,id,titulo,signal){
   if(e.key==='Escape'&&!pop.hidden){e.preventDefault();popAberto(false);chip.focus();}
  },{signal});
  window.addEventListener(LANGUAGE_EVENT,()=>{atualizar();if(dados)historico(mensagens,dados.mensagens);if(ponto&&!pop.hidden)pop.replaceChildren(...painelDoChip(titulo,ponto));},{signal});
+ /* O catálogo chega com a conexão do tutor principal; quando ele atualiza, o
+    seletor do livro repinta sem esperar um evento do livro. */
+ window.addEventListener('desk-tutor-link',()=>{if(!signal.aborted)pintarEscolha();},{signal});
  form.onsubmit=async e=>{
   e.preventDefault();
   const pergunta=campo.value.trim(),anexo=ponto;

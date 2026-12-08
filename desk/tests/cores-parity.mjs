@@ -40,13 +40,17 @@ function oldCleanStudy(title,xopp,exists){
 }
 
 // --- novas (como os adaptadores usam o núcleo) ------------------------------
-function newMergeCourses(discovered,config,exists){
+function newMergeCourses(discovered,config,exists,hidden=[]){
  const cfg=[];
  for(const c of config||[]){
   if(!c?.path||!exists(c.path))continue;
   cfg.push({id:c.id||path.basename(c.path),name:c.name||'',path:c.path});
  }
- return fromCourses(coursesCore.mergeCourses(toCourses(discovered),toCourses(cfg)));
+ const toHidden=xs=>xs.reduceRight((tail,h)=>({$:'Con',head:{id:h.id||'',path:h.path||''},tail}),{$:'Nil'});
+ return fromCourses(coursesCore.mergeCourses(toCourses(discovered),toCourses(cfg),toHidden(hidden)));
+}
+function oldHidden(discovered,hidden){
+ return discovered.filter(c=>!hidden.some(h=>(h.id&&h.id===c.id)||(h.path&&h.path===c.path)));
 }
 function newLibrary(files){
  const order=new Map();
@@ -82,7 +86,9 @@ for(let i=0;i<CASES;i++){
  const config=[];
  for(let k=0,n=rnd(4);k<n;k++)config.push({id:rnd(3)?pick(IDS):undefined,name:pick(NAMES),path:rnd(4)?pick(DIRS):undefined});
  const exists=p=>p!=='/w/outro'&&p!==undefined;
- const a=oldMergeCourses(discovered,config,exists),b=newMergeCourses(discovered,config,exists);
+ const hidden=[];
+ for(let k=0,n=rnd(3);k<n;k++)hidden.push({id:rnd(2)?pick(IDS):'',path:rnd(2)?pick(DIRS):''});
+ const a=oldMergeCourses(oldHidden(discovered,hidden),config,exists),b=newMergeCourses(discovered,config,exists,hidden);
  if(JSON.stringify(a)!==JSON.stringify(b)){console.error(`merge divergiu:\n discovered=${JSON.stringify(discovered)}\n config=${JSON.stringify(config)}\n old=${JSON.stringify(a)}\n new=${JSON.stringify(b)}`);process.exit(1);}
  checked++;
 

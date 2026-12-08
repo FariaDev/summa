@@ -10,7 +10,7 @@ const {electronUserData}=require('./user-data.cjs');
 enableDeskCompileCache({dir:path.join(process.env.LEARNING_DESK_RUNTIME||defaultUserData(),'compile-cache')});
 const {placeWindow}=require('./lib.cjs');
 const {keepWindowOnDisplays}=require('./window-display-host.cjs');
-const {mergeCourses}=require('./courses.cjs');
+const {mergeCourses,withHiddenCourses}=require('./courses.cjs');
 const {readConfig,needsSetup,normalize,installRoot,hasSourceTree}=require('./config.cjs');
 const firstRun=require('./first-run.cjs');
 const {createStudyServices}=require('./src/study-data/services.cjs');
@@ -241,7 +241,7 @@ const live={
  get miniMode(){return miniMode;},
 };
 /** O estado vivo que os hosts recebem (#43 fase 3: o tipo deles sai daqui). @typedef {typeof live} DeskLive */
-const {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,defaultEngine,newSessionPath,resumeSession,visibleEngines,descriptorCache,conversationData,sessionInfo,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile,engineFacts,engineFactsPrime,legacyHistory}=createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID});
+const {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,openCodeDefault,defaultEngine,newSessionPath,resumeSession,visibleEngines,descriptorCache,conversationData,sessionInfo,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile,engineFacts,engineFactsPrime,legacyHistory}=createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID});
 const sessionHandoff=createSessionHandoffHost({runtime,live,engine,engineFacts,visibleEngines,legacyHistory,sourceInCourse:file=>{try{return courseSessions().some(s=>s.path===file);}catch{return false;}},FREE_ID,tutorT:(key,args)=>languageHost.tutorT(key,args)});
 session=resumeSession(session,courseId);
 const {readableImage,promptImages,trimMessageImages}=createPromptImages({runtime,deskDir,learningRoot,nativeImage});
@@ -299,7 +299,7 @@ const reviewProposalHost=createReviewProposalHost({
   return reviewPayload();
  },
  allowSender:trustedMainSender,
- timeoutMs:Number(process.env.LEARNING_DESK_REVIEW_PROPOSAL_TIMEOUT_MS)||undefined,
+ timeoutMs:Number(process.env.LEARNING_DESK_REVIEW_PROPOSAL_TIMEOUT_MS)||undefined,log:appendLog,
 });
 reviewProposalHost.register(ipcMain);
 /* Prévia do tutor (#42): janela escondida, offline, com o mesmo quadro isolado
@@ -364,7 +364,7 @@ const quizSecaoLivro=require('./src/livros/secao-quiz.cjs').registrarQuizSecao(d
 const provaCapituloLivro=require('./src/livros/prova-capitulo.cjs').registrarProvaCapitulo(depsAtividadeLivro);
 const exerciciosLivro=registrarExercicios(depsAtividadeLivro);
 const tutorLivro=require('./src/livros/tutor-host.cjs').registrarTutorLivro({
- runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),
+ runtime,ipcMain,allowSender:trustedMainSender,engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>languageHost.tutorT(key,args),openCodeDefault,
  emit:(id,state)=>{if(win&&!win.isDestroyed())win.webContents.send('livros-tutor-evento',{id,state});},
  connect:({id,descriptor,engine,onEvent})=>{
   const {createClaudeSideEngine,createOpenCodeSideEngine}=require('./sidechat-engine.cjs');
@@ -523,7 +523,7 @@ ipcMain.handle('desk-log',(_e,line)=>{appendLog('renderer',typeof line==='string
 ipcMain.handle('switch-course',async(_e,id)=>withHostNav(async()=>{
  if(typeof id!=='string'||(id!==FREE_ID&&!courses.some(c=>c.id===id)))throw Error(message('err.course.notFound'));
  await assertIdle(message('err.idle.switchCourse'));
- persist();stopBridge();applyCourse(id);persist();return initialData();
+ persist();stopBridge(`troca de matéria para ${id}`);applyCourse(id);persist();return initialData();
 }));
 /* PDFs e imagens da mesa (open-pdf … open-image): pdf-host.cjs, mesma posição de registro. */
 registerPdfHost({ipcMain,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({ipcMain,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>live.readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(app.isReady())conferirGlobalHost.start();if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});ambitusLinked=ambitusBridge.linked;
@@ -534,7 +534,7 @@ ipcMain.handle('chat-attach-pdf',async(_e,rawPath)=>{
 createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates,freeId:FREE_ID,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
 const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,claudeBinary,claudeDetector,testClaudeSdkLoader,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
 registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine,testClaudeSdkLoader});
-ipcMain.handle('get-config',async()=>{await startBootReady();return {config:normalize(config),...conversationData({messages:false}),captureAvailable:captureAvailable(),windowCaptureAvailable:windowCaptureAvailable(),ambitusLinked:ambitusLinked(),platform:process.platform,needsSetup:needsSetup(config,courses),deskVersion:deskVersionLabel(),usesSystemNode};});
+ipcMain.handle('get-config',async()=>{await startBootReady();return {config:normalize(config),visibleCourses:courses,...conversationData({messages:false}),captureAvailable:captureAvailable(),windowCaptureAvailable:windowCaptureAvailable(),ambitusLinked:ambitusLinked(),platform:process.platform,needsSetup:needsSetup(config,courses),deskVersion:deskVersionLabel(),usesSystemNode};});
 ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory']});return r.canceled?null:r.filePaths[0];});
 /* Primeira abertura dentro do app (ticket #21). O que a pessoa soltou na folha
    vira a pasta da matéria (`first-run.cjs`); a pasta de dados sugerida só é
@@ -556,14 +556,14 @@ ipcMain.handle('pick-xopp',async()=>{const r=await dialog.showOpenDialog(win,{fi
 const executables=registerExecutableHost({ipcMain,dialog,win:()=>win,message,t:key=>languageHost.t(key),log:(area,line)=>appendLog(area,line)});
 ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  await assertIdle(message('err.idle.settings'));
- const incoming=executables.keepSaved(normalize(next||{}),config);
- if(incoming.runtimePath&&path.resolve(incoming.runtimePath)!==path.resolve(runtime)){
+ const saved=normalize(withHiddenCourses(courses,config.hiddenCourses,executables.keepSaved(normalize(next||{}),config),appendLog));
+ if(saved.runtimePath&&path.resolve(saved.runtimePath)!==path.resolve(runtime)){
   throw Error(message('err.runtime.cannotChange'));
  }
- if(persistConfig)writeConfigPreservingExtras(configFile,incoming);
- config=incoming;
+ if(persistConfig){writeConfigPreservingExtras(configFile,saved);appendLog('config','configurações salvas');}
+ config=saved;
  courses=mergeCourses(config);
- persist();stopBridge();
+ persist();stopBridge('configuração salva',{keepStarting:false});
  if(courseId===FREE_ID)applyFreeCourse();
  else if(!courses.some(c=>c.id===courseId))applyCourse(courses[0]?.id||FREE_ID);
  persist();buildMenu();
@@ -588,7 +588,7 @@ cardHost=createCardHost({ipcMain,runtime,live,appendLog,noteTurns,scope:()=>({co
 registerSidechatIpc({ipcMain,sidechatManager,courseSessions});
 const studyServices=createStudyServices({runtime:()=>runtime,courses:()=>[{id:FREE_ID,name:'Livre'},...courses],scope:()=>({courseId,conversation:session,freeSessionId:courseId===FREE_ID?freeSessionId:''}),allowed:()=>allowed,persist,log:appendLog,noteTurns});
 const backupHost=registerBackupHost({ipcMain,dialog,shell,t:(key,args)=>languageHost.t(key,args),win:()=>win,runtime:()=>runtime,deskDir,courses:()=>courses,courseId:()=>courseId,persist:()=>persist(true),idle:async reason=>{if(sidechatManager.isBusy())throw Error(message('err.sidechat.busy'));
-  await assertIdle(reason);},mutate:freeMutate,stop:stopBridge,withRestore:ggb.withoutSnapshots,log:appendLog,
+  await assertIdle(reason);},mutate:freeMutate,stop:()=>stopBridge('restauração de backup',{keepStarting:false}),withRestore:ggb.withoutSnapshots,log:appendLog,
  external:()=>[...(!path.resolve(configFile).startsWith(path.resolve(runtime)+path.sep)?[{path:configFile,ref:'mesa-config.json',resume:'preferences'}]:[]),...libraryAuthorizedChats().filter(row=>!path.resolve(row.session).startsWith(path.resolve(runtime)+path.sep)).map(row=>({path:row.session,ref:'session-'+crypto.createHash('sha256').update(row.session).digest('hex').slice(0,24)+path.extname(row.session),resume:'transcript-only'}))],
  afterRestore(result){
   state=sanitizeState(JSON.parse(fs.readFileSync(stateFile,'utf8')));
@@ -652,7 +652,7 @@ const languageHost=createLanguageHost({
  relinkTutor:async()=>{
   if(!bridge)return {relinked:false};
   if(await toolHost.isBusy())return {relinked:false,busy:true};
-  persist();stopBridge();
+  persist();stopBridge('idioma do tutor trocado');
   return {relinked:true};
  }
 });
@@ -764,7 +764,7 @@ const toolHost={
  state:()=>state,persist:()=>persist(),
  isBusy:async()=>{try{await assertIdle('ocupado');return false;}catch{return true;}},
  hasBridge:()=>!!bridge,
- relink:()=>{persist();stopBridge();},
+ relink:()=>{persist();stopBridge('relink das ferramentas do tutor');},
  fixtures:toolTestFixtures(TEST_MODE),
 };
 const courseNotes=require('./course-notes-host.cjs').registerCourseNotesHost({ipcMain,shell,app,allowSender:trustedMainSender,t:key=>languageHost.t(key),current:()=>({courseId,root:courseId===FREE_ID?'':courses.find(entry=>entry.id===courseId)?.path||'',vault:config.vaultPath})});

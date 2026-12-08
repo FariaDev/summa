@@ -10,11 +10,16 @@
 
    A variante do OpenCode é o ESFORÇO do modelo: só os ids que o catálogo
    lista. Sem escolha, nenhum modelo vai no corpo e o servidor usa o padrão.
-   Catálogo vazio ou leitura falha: os caps de modelo/esforço continuam
-   fechados (nada é inventado) e a próxima leitura tenta de novo. */
+   O catálogo só preenche o seletor: ele pode chegar vazio ou parcial enquanto
+   os plugins de provedor assentam, então NÃO decide se a escolha salva
+   existe. A escolha é aplicada como está e só cai no padrão quando o motor a
+   recusa de fato no turno (#528). */
 
-const {catalogModels, compileSelection, findModel, levelsFor, modelRef, modelView, normalizeSelection, parseModelKey} = require('./opencode-catalog.cjs');
+const {catalogModels, compileSelection, findModel, levelsFor, modelKey, modelRef, modelView, normalizeSelection, parseModelKey} = require('./opencode-catalog.cjs');
+const modelchoice = require('../generated/modelchoice.core.js').default;
 const {message} = require('../i18n.mjs');
+
+const CATALOG_TIMEOUT_MS = 15000;
 
 /**
  * @typedef {import('./opencode-catalog.cjs').CatalogModel} CatalogModel
@@ -27,45 +32,121 @@ const {message} = require('../i18n.mjs');
  * @example const controls = new OpenCodeControls({request: client.request, selection: descriptor.selection});
  */
 class OpenCodeControls {
-  /** @param {{request: () => import('./opencode-http.cjs').OpenCodeClient['request'], selection?: unknown}} options */
-  constructor({request, selection}) {
+  /** @param {{request: () => import('./opencode-http.cjs').OpenCodeClient['request'], selection?: unknown, catalogTimeoutMs?: number}} options */
+  constructor({request, selection, catalogTimeoutMs = CATALOG_TIMEOUT_MS}) {
     this.request = request;
     /** @type {Selection} */
     this.selection = normalizeSelection(selection);
     /** @type {CatalogModel[]} */
     this.catalog = [];
+    this.catalogTimeoutMs = catalogTimeoutMs;
   }
 
   /**
-   * O catálogo em cache; só relê quando a leitura anterior veio vazia.
+   * Uma leitura do catálogo. O prazo é o real que sobra do chamador (teto de
+   * 15 s por pedido), e uma lista vazia não apaga a anterior: ela só não
+   * preenche o seletor. O catálogo nunca decide sozinho que um modelo sumiu.
+   * @param {number} [deadline] instante-limite em ms (Date.now())
    * @returns {Promise<CatalogModel[]>}
    */
-  async load() {
-    if (this.catalog.length) return this.catalog;
+  async readCatalog(deadline = Date.now() + this.catalogTimeoutMs) {
+    const remaining = deadline - Date.now();
+    if (!(remaining > 0)) return [];
     try {
-      const response = await this.request()('GET', '/api/model', {timeoutMs: 15000});
-      this.catalog = response.ok ? catalogModels(response.payload) : [];
+      const response = await this.request()('GET', '/api/model', {timeoutMs: Math.min(15000, remaining)});
+      const models = response.ok ? catalogModels(response.payload) : [];
+      if (models.length) this.catalog = models;
+      return models;
     } catch {
-      this.catalog = [];
+      return [];
     }
-    return this.catalog;
   }
 
-  /** O `Model.Ref` da escolha, ou null sem escolha (ou com modelo que saiu do catálogo). */
+  /**
+   * Lê o catálogo para o seletor. Não espera a lista ficar completa: cada
+   * chamada relê e substitui a anterior, então uma cópia parcial não fica
+   * presa no cache (#528).
+   * @param {{deadline?: number}} [options]
+   * @returns {Promise<CatalogModel[]>}
+   */
+  async load({deadline = Date.now() + this.catalogTimeoutMs} = {}) {
+    return this.readCatalog(deadline);
+  }
+
+  /**
+   * O modelo que o servidor usa quando não há escolha (`GET /api/model/default`).
+   * Serve para a tela mostrar o que o turno usa de verdade quando o motor
+   * recusa a escolha salva (#528). Fora do catálogo, ainda é o padrão do
+   * servidor: nada é inventado.
+   * @returns {Promise<Selection|null>}
+   * @example await controls.defaultSelection() // {model: 'opencode-go/deepseek-v4.1-flash', effort: null}
+   */
+  async defaultSelection() {
+    try {
+      const response = await this.request()('GET', '/api/model/default', {timeoutMs: 15000});
+      const payload = response.ok && response.payload && typeof response.payload === 'object' ? /** @type {{data?: unknown}} */ (response.payload) : null;
+      const data = payload ? payload.data : null;
+      const source = data && typeof data === 'object' ? /** @type {{providerID?: unknown, id?: unknown}} */ (data) : {};
+      const key = modelKey({provider: source.providerID, id: source.id});
+      return key ? {model: key, effort: null} : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * O `Model.Ref` da escolha. Ele sai da chave salva mesmo que o catálogo
+   * ainda não tenha chegado: o motor é quem confirma (ou recusa) o modelo.
+   * A variante só entra quando o catálogo confirma que o modelo a tem; sem
+   * catálogo, a escolha salva vai como veio.
+   * @returns {import('./opencode-catalog.cjs').ModelRef|null}
+   */
   ref() {
     const parsed = parseModelKey(this.selection.model);
-    const found = parsed ? findModel(this.catalog, parsed) : null;
-    return found ? modelRef(found, this.selection.effort) : null;
+    if (!parsed) return null;
+    const found = findModel(this.catalog, parsed);
+    if (found) return modelRef(found, this.selection.effort);
+    /** @type {import('./opencode-catalog.cjs').ModelRef} */
+    const ref = {id: parsed.id, providerID: parsed.provider};
+    if (this.selection.effort) ref.variant = this.selection.effort;
+    return ref;
   }
 
-  /** A escolha salva ainda existe? Sem escolha, sempre. @returns {boolean} */
-  selectionAvailable() {
-    return !this.selection.model || this.ref() !== null;
+  /**
+   * A escolha ativa depois de uma recusa comprovada do motor: sem recusa, a
+   * salva continua; com recusa, o padrão do servidor. Catálogo não entra.
+   * @param {{refused?: boolean, fallback?: Selection|null}} [options]
+   * @returns {Selection}
+   * @example controls.resolve({refused: true, fallback: {model: 'opencode-go/deepseek-v4.1-flash', effort: null}})
+   */
+  resolve({refused = false, fallback = null} = {}) {
+    const saved = normalizeSelection(this.selection);
+    const active = modelchoice.activeModel(refused, saved.model || '', fallback?.model || '');
+    if (!active) return {model: null, effort: null};
+    return {model: active, effort: active === saved.model ? saved.effort : null};
   }
 
-  /** @returns {{model: {provider: string, id: string, name: string}|null, thinkingLevel: string|null}} */
+  /**
+   * A escolha salva precisa de aviso? Só com recusa comprovada do motor. O
+   * `hasSaved` vem de ANTES da troca para o padrão: sem padrão, a seleção já
+   * está vazia quando o aviso é decidido (#528).
+   * @param {boolean} refused
+   * @param {boolean} [hasSaved]
+   * @returns {boolean}
+   */
+  notice(refused, hasSaved = Boolean(this.selection.model)) {
+    return modelchoice.shouldNotice(refused, hasSaved);
+  }
+
+  /** O modelo para o seletor; se o catálogo ainda não chegou, a chave salva é o que a sessão usa. */
   view() {
-    return {model: modelView(this.catalog, this.selection.model), thinkingLevel: this.selection.effort};
+    const found = modelView(this.catalog, this.selection.model);
+    if (found) return {model: found, thinkingLevel: this.selection.effort};
+    const parsed = parseModelKey(this.selection.model);
+    return {
+      model: parsed ? {provider: parsed.provider, id: parsed.id, name: parsed.id} : null,
+      thinkingLevel: this.selection.effort,
+    };
   }
 
   /** @returns {ControlsSnapshot} */
@@ -76,17 +157,19 @@ class OpenCodeControls {
   }
 
   /**
-   * Confere a escolha nova contra o catálogo. Variante do modelo antigo que o
-   * novo não tem é reinício, não erro; modelo fora do catálogo é recusa antes
-   * de qualquer escrita.
+   * Confere a escolha nova contra o catálogo que o aluno viu. Variante do
+   * modelo antigo que o novo não tem é reinício, não erro; modelo fora do
+   * catálogo é recusa antes de qualquer escrita. O catálogo pode ser o da
+   * última leitura mesmo que uma releitura parcial o tenha escondido (#528).
    * @param {unknown} wanted
+   * @param {CatalogModel[]} [catalog]
    * @returns {import('./opencode-catalog.cjs').Compiled}
    */
-  compile(wanted) {
+  compile(wanted, catalog = this.catalog) {
     const selection = normalizeSelection(wanted);
     const changing = Boolean(selection.model) && selection.model !== this.selection.model;
-    const compiled = compileSelection(selection, this.catalog);
-    if (!compiled.ok && compiled.reason === 'effort_unknown' && changing) return compileSelection({model: selection.model, effort: null}, this.catalog);
+    const compiled = compileSelection(selection, catalog);
+    if (!compiled.ok && compiled.reason === 'effort_unknown' && changing) return compileSelection({model: selection.model, effort: null}, catalog);
     if (compiled.ok) return compiled;
     const key = compiled.reason === 'model_unknown' || compiled.reason === 'model_invalid' ? 'opencode.controls.modelUnavailable' : 'opencode.controls.effortUnsupported';
     throw Object.assign(Error(message(key, {model: String(selection.model || ''), effort: String(selection.effort || '')})), {notSent: true, reason: compiled.reason});

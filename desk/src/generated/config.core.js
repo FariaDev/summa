@@ -179,6 +179,35 @@ function $normalizeCourses(_xs_0) {
     return $keepCourse(_c_0, $$normalizeCourses(_t_0), $$courseOk(_c_0));
   }
 }
+function $hiddenOf(_f_0) {
+  const _id_0 = _f_0["id"];
+  const _path_0 = _f_0["path"];
+  return { $: "HiddenCourse", id: $$String_trim($$orElse(_id_0, "")), path: $$String_trim($$orElse(_path_0, "")) };
+}
+function $hiddenOk(_h_0) {
+  const _id_0 = _h_0["id"];
+  const _path_0 = _h_0["path"];
+  const _x_0 = $$Bool_not($$String_is_empty(_id_0));
+  const _x_1 = $$Bool_not($$String_is_empty(_path_0));
+  return _x_0 || _x_1;
+}
+function $keepHidden(_c_0, _rest_0, _ok_0) {
+  if (_ok_0) {
+    return { $: "Con", head: _c_0, tail: _rest_0 };
+  } else {
+    return _rest_0;
+  }
+}
+function $normalizeHidden(_xs_0) {
+  if (_xs_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _h_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    const _c_0 = $$hiddenOf(_h_0);
+    return $keepHidden(_c_0, $$normalizeHidden(_t_0), $$hiddenOk(_c_0));
+  }
+}
 function $needsSetup(_vaultUsable_0, _courses_0) {
   return $Bool_and($$Bool_not(_vaultUsable_0), $$List_is_empty(_courses_0));
 }
@@ -190,8 +219,9 @@ function $normalize(_facts_0) {
   const _xournalPath_0 = _facts_0["xournalPath"];
   const _opencodePath_0 = _facts_0["opencodePath"];
   const _courses_0 = _facts_0["courses"];
+  const _hiddenCourses_0 = _facts_0["hiddenCourses"];
   const _desk_0 = _facts_0["desk"];
-  return { $: "Config", vaultPath: $$orElse(_vaultPath_0, ""), runtimePath: $$orElse(_runtimePath_0, ""), piPath: $$orElse(_piPath_0, ""), claudePath: $$orElse(_claudePath_0, ""), xournalPath: $$orElse(_xournalPath_0, ""), opencodePath: $$orElse(_opencodePath_0, ""), courses: $$normalizeCourses(_courses_0), desk: $$normalizeDesk(_desk_0) };
+  return { $: "Config", vaultPath: $$orElse(_vaultPath_0, ""), runtimePath: $$orElse(_runtimePath_0, ""), piPath: $$orElse(_piPath_0, ""), claudePath: $$orElse(_claudePath_0, ""), xournalPath: $$orElse(_xournalPath_0, ""), opencodePath: $$orElse(_opencodePath_0, ""), courses: $$normalizeCourses(_courses_0), hiddenCourses: $$normalizeHidden(_hiddenCourses_0), desk: $$normalizeDesk(_desk_0) };
 }
 function $String_trim(_s_0) {
   return $String_trim_end($$String_trim_start(_s_0));
@@ -306,6 +336,9 @@ var $$Bool_not = $Bool_not;
 var $$courseOf = $courseOf;
 var $$normalizeCourses = $normalizeCourses;
 var $$courseOk = $courseOk;
+var $$hiddenOf = $hiddenOf;
+var $$normalizeHidden = $normalizeHidden;
+var $$hiddenOk = $hiddenOk;
 var $$normalizeDesk = $normalizeDesk;
 var $$String_trim_start = $String_trim_start;
 var $$String_reverse = $String_reverse;
@@ -336,6 +369,10 @@ var config_default = {
   courseOk: run_lib((a0) => run_loop($courseOk(a0)), 1),
   keepCourse: run_lib((a0, a1, a2) => run_loop($keepCourse(a0, a1, a2)), 3),
   normalizeCourses: run_lib((a0) => run_loop($normalizeCourses(a0)), 1),
+  hiddenOf: run_lib((a0) => run_loop($hiddenOf(a0)), 1),
+  hiddenOk: run_lib((a0) => run_loop($hiddenOk(a0)), 1),
+  keepHidden: run_lib((a0, a1, a2) => run_loop($keepHidden(a0, a1, a2)), 3),
+  normalizeHidden: run_lib((a0) => run_loop($normalizeHidden(a0)), 1),
   needsSetup: run_lib((a0, a1) => run_loop($needsSetup(a0, a1)), 2),
   normalize: run_lib((a0) => run_loop($normalize(a0)), 1)
 };

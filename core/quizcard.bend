@@ -4,9 +4,12 @@ import Base
 # Cartões `quiz` e `perguntar` da Mesa (#92): o estado que NÃO pode quebrar.
 #
 # A ferramenta mostra o cartão e volta NA HORA; o aluno responde no ritmo dele
-# e a Mesa envia o resultado ao tutor numa mensagem nova. Duas garantias são de
+# e a Mesa envia o resultado ao tutor numa mensagem nova. Três garantias são de
 # domínio e moram aqui:
 #
+#   - um cartão só é válido com alternativas não vazias e distintas, e a
+#     resposta certa entre elas (`cartaoValido`); alternativa vazia ou
+#     repetida iria ambígua para o Caderno (#534);
 #   - a resposta certa (e a explicação, que a revela) só aparece DEPOIS da
 #     resposta do aluno (`revealAllowed`);
 #   - o resultado é enviado NO MÁXIMO uma vez: `concludeCard` reserva o envio
@@ -16,6 +19,31 @@ import Base
 #
 # O host guarda o cartão, mede o acerto e faz o I/O; aqui ficam só as decisões.
 # ---------------------------------------------------------------------------
+
+def textoIgual(+a: String, +b: String) -> Bool:
+  String.eq(String.to_lower(a), String.to_lower(b))
+
+def alternativaRepetida(+x: String, xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      Bool.or(textoIgual(x, h), alternativaRepetida(x, t))
+
+def alternativasValidas(xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      Bool.and(
+        Bool.not(String.is_empty(h)),
+        Bool.and(Bool.not(alternativaRepetida(h, t)), alternativasValidas(t))
+      )
+
+# Cartão ambíguo nunca vira cartão: alternativa vazia, repetida ou resposta
+# certa fora das opções vai parar no Caderno sem servir para revisão (#534).
+def cartaoValido(+opcoes: List<&2, String>, +certa: String) -> Bool:
+  Bool.and(alternativasValidas(opcoes), alternativaRepetida(certa, opcoes))
 
 type SendState is Data:
   SendState.NotSent{}
