@@ -3,12 +3,13 @@ import {createRequire} from 'node:module';
 import {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime} from '../config.cjs';
 import {writeConfigPreservingExtras} from '../config-write.cjs';
 import {isMacosRelease,previousMacosRuntime} from '../macos-release.cjs';
+import {automationSignal,cofreRealRecusado,realHome,seedForaDoCofreMessage} from './cofre-real.mts';
 import type {DeskConfig} from '../types/desk-config.d.ts';
 
 const require=createRequire(import.meta.url);
 const {linuxXournalPath}:typeof import('./xournal-path.mts')=require('./xournal-path.mts');
 
-type BootConfigOptions={configFile:string,env:NodeJS.ProcessEnv,persist:boolean};
+type BootConfigOptions={configFile:string,env:NodeJS.ProcessEnv,persist:boolean,home?:string,refusal?:(message:string)=>void};
 
 /* Config da partida (#43 fase 2: saiu do main.cjs). Os overrides de ambiente
    valem só para esta execução e eram repetidos duas vezes no main: na leitura
@@ -30,25 +31,53 @@ export function applyEnvOverrides(config:DeskConfig,env:NodeJS.ProcessEnv):DeskC
 
 /**
  * Lê a config do disco; sem ela, monta a do cofre do ambiente ou semeia os padrões
- * (e grava a semeada quando `persist` e há algo para guardar).
+ * (e grava a semeada quando `persist` e há algo para guardar). Sob automação,
+ * valida runtime/vault/matérias antes de qualquer descoberta e recusa o cofre
+ * real pelo `refusal` (o main passa `refuseBoot`).
+ * @param {{configFile: string, env: NodeJS.ProcessEnv, persist: boolean, home?: string, refusal?: (message: string) => void}} options
  * @returns config com os overrides de ambiente
  * @example let config=loadBootConfig({configFile,env:process.env,persist:!process.env.LEARNING_DESK_RUNTIME});
  */
-export function loadBootConfig({configFile,env,persist}:BootConfigOptions):DeskConfig{
+export function loadBootConfig({configFile,env,persist,home=realHome(),refusal}:BootConfigOptions):DeskConfig{
  const envRuntime=env.LEARNING_DESK_RUNTIME;
- let config=readConfig(configFile);
- if(!config){
-  if(env.LEARNING_VAULT)config=normalize({vaultPath:env.LEARNING_VAULT,runtimePath:envRuntime||'',xournalPath:'',courses:[]});
+ const automation=automationSignal(env);
+ const refuse=(message:string):never=>{
+  refusal?.(message);
+  throw new Error(message);
+ };
+ /* O disco guarda a config sem os overrides de ambiente: `LEARNING_VAULT` e
+    `LEARNING_DESK_CLAUDE` entram só na cópia `config` usada pela checagem e no
+    retorno (#571). `diskConfig` é o que `writeConfig` grava. */
+ let diskConfig: DeskConfig | null = readConfig(configFile);
+ const fromDisk=!!diskConfig;
+ let config: DeskConfig;
+ if(!diskConfig){
+  if(env.LEARNING_VAULT){
+   diskConfig=normalize({vaultPath:'',runtimePath:envRuntime||'',xournalPath:'',courses:[]});
+   config=normalize({...diskConfig,vaultPath:env.LEARNING_VAULT});
+  }else if(automation)return refuse(seedForaDoCofreMessage({automation,home}));
   else{
-   config=seedConfig({runtimePath:envRuntime||''});
-   /* #119: o runtime do clone antigo fica gravado na primeira abertura do `.exe`. */
-   const keepsCloneRuntime=!!config.runtimePath&&config.runtimePath===legacyCloneRuntime();
-   if(persist&&(config.vaultPath||config.courses.length||keepsCloneRuntime))writeConfig(configFile,config);
+   diskConfig=seedConfig({runtimePath:envRuntime||''});
+   config={...diskConfig};
   }
+ }else config={...diskConfig};
+ config=applyEnvOverrides(config,env);
+ if(automation){
+  const recusa=cofreRealRecusado({automation,vault:config.vaultPath,coursePaths:(config.courses||[]).map((course)=>course.path),home,env});
+  if(recusa)return refuse(recusa.message);
+ }
+ if(!fromDisk&&!env.LEARNING_VAULT&&diskConfig){
+  /* #119: o runtime do clone antigo fica gravado na primeira abertura do `.exe`. */
+  const keepsCloneRuntime=!!diskConfig.runtimePath&&diskConfig.runtimePath===legacyCloneRuntime();
+  if(persist&&(diskConfig.vaultPath||diskConfig.courses.length||keepsCloneRuntime))writeConfig(configFile,diskConfig);
  }
  if(persist&&!envRuntime&&isMacosRelease()&&!config.runtimePath){
   const previous=previousMacosRuntime({configDir:path.dirname(configFile)});
-  if(previous){config.runtimePath=previous;writeConfigPreservingExtras(configFile,config);}
+  if(previous){
+   config.runtimePath=previous;
+   diskConfig={...diskConfig,runtimePath:previous};
+   writeConfigPreservingExtras(configFile,diskConfig);
+  }
  }
- return applyEnvOverrides(config,env);
+ return config;
 }

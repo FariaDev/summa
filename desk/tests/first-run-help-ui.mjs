@@ -16,7 +16,7 @@ function scenario(tag) {
   const home = path.join(runtime, 'home');
   fs.mkdirSync(home, {recursive: true});
   const entry = path.join(runtime, 'entry.cjs');
-  fs.writeFileSync(entry, `require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK, 'main.cjs'))});`);
+  fs.writeFileSync(entry, `require('electron').app.setPath('appData',__dirname);require('electron').app.setPath('userData',__dirname);require(${JSON.stringify(path.join(DESK, 'main.cjs'))});`);
   fs.writeFileSync(path.join(runtime, 'config.json'), JSON.stringify({runtimePath: runtime, courses: []}));
   const launch = () => {
     const env = deskEnv(runtime, {HOME: home, USERPROFILE: home});

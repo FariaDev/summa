@@ -15,13 +15,21 @@ import {onOfflineChange} from '../offline-state.mjs';
    descritor do livro (#521). A variação é `variant: 'footer'`: o popover abre
    acima do campo, sem o campo de padrão e sem a dica de outro provedor. */
 
+/** @typedef {{catalog: Array<import('../model-picker.mjs').CatalogModel>, model: string, effort: string, disabled: boolean}} EstadoDaEscolha estado vivo que o host manda para o chip */
+
 /**
  * Monta o chip e o popover do tutor do livro; `pick` e `pickEffort` recebem a
- * troca e chamam o host. `mostrar` pinta o estado; `esconder` some com os dois
- * (sem catálogo, ou motor sem seletor).
- * `const escolha = montarEscolhaDoLivro({signal, pick: ({model}) => trocar(model), pickEffort: (level) => trocar({level})}); escolha.mostrar({catalog, model: 'opencode/gpt-5.5', effort: 'high', disabled: false})`
+ * troca e chamam o host. `mostrar` pinta o estado; `esconder` some com o chip e
+ * o popover (sem catálogo, ou motor sem seletor).
  * @param {{signal: AbortSignal, pick: (pick: {provider: string, id: string}) => void, pickEffort: (level: string) => void}} wiring
- * @returns {{box: HTMLElement, mostrar: (state: {catalog: Array<any>, model: string, effort: string, disabled: boolean}) => void, esconder: () => void}}
+ * @returns {{box: HTMLElement, mostrar: (state: EstadoDaEscolha) => void, esconder: () => void}}
+ * @example
+ * const escolha = montarEscolhaDoLivro({
+ *   signal,
+ *   pick: ({provider, id}) => trocar({model: {provider, id}}),
+ *   pickEffort: (level) => trocar({level}),
+ * });
+ * escolha.mostrar({catalog, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
  */
 export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
   const box = document.createElement('div');
@@ -35,8 +43,8 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
   });
   const effort = createEffortStrip(parts.effortStrip, {pick: pickEffort});
   box.prepend(chip);
-  let visivel = false, /** @type {Array<any> | null} */ ultimoCatalogo = null, ultimoModelo = '', ultimoEsforco = '', ultimoTravado = false, ultimoIdioma = '';
-  /** @type {{catalog: Array<any>, model: string, effort: string, disabled: boolean} | null} */
+  let visivel = false, /** @type {Array<import('../model-picker.mjs').CatalogModel> | null} */ ultimoCatalogo = null, ultimoModelo = '', ultimoEsforco = '', ultimoTravado = false, ultimoIdioma = '';
+  /** @type {EstadoDaEscolha | null} */
   let ultimoEstado = null;
 
   function abrir(aberto, {foco = false} = {}) {
@@ -63,7 +71,7 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
    * Pinta o estado vivo da conversa. O mesmo estado não repinta a lista (cada
    * tecla no campo chama isto); catálogo, modelo, esforço, trava ou idioma
    * novos repintam tudo.
-   * @param {{catalog: Array<any>, model: string, effort: string, disabled: boolean}} state
+   * @param {EstadoDaEscolha} state
    * @param {{forcar?: boolean}} [options] repinta mesmo sem mudança (rede voltou/caiu)
    */
   function mostrar(state, {forcar = false} = {}) {

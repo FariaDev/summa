@@ -46,11 +46,18 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   `extensions/summa-mcp/**` e a allowlist explícita de lógica pura; critério e
   testes em [`desk/scripts/visual-evidence.mts`](../../desk/scripts/visual-evidence.mts).
 - **Evidência de fluxo:** `npm run verify:flow -- <fluxo>` (em `desk/`) abre o
-  app real com `LEARNING_DESK_RUNTIME` temporário e o OpenCode falso, roda o
+  app real com `LEARNING_DESK_RUNTIME` e `LEARNING_VAULT` temporários e o OpenCode falso, roda o
   fluxo nomeado, tira capturas no claro e no escuro em 900×650 e imprime os
   caminhos e o fim do `desk.log`. `--list` mostra os fluxos; o resto fica em
   `desk/.runtime/verify-flow/`. Use antes de dizer "pronto" quando mexer num
   fluxo, e cole o trecho do log no corpo da PR.
+
+- **Automação fora dos harnesses:** o app só reconhece `DESK_TEST=1` e
+  `SUMMA_AGENT=1` como automação; `OPENCODE`, `AI_AGENT` e `CLAUDECODE` de um
+  terminal do aluno não contam. Todo script de agente precisa setar
+  `SUMMA_AGENT=1`, `LEARNING_DESK_RUNTIME` e `LEARNING_VAULT` temporários.
+  Quem esquecer fica sem proteção e pode abrir o cofre real como uso normal; a
+  #584 tira a adoção silenciosa do cofre e fecha o resto do buraco.
 
 - **Uma rodada de Electron por máquina:** duas sessões abrindo Electron ao
   mesmo tempo disputam CPU e GPU, e o teste que passa sozinho estoura prazo e

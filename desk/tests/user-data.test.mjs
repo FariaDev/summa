@@ -12,7 +12,7 @@ import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
-const {userDataDirectory, electronUserData, LEGACY_DATA_FOLDER} = require('../user-data.cjs');
+const {defaultUserDataDirectory, userDataDirectory, electronUserData, LEGACY_DATA_FOLDER} = require('../user-data.cjs');
 const electronPath = require('electron');
 const RUNNER = path.join(import.meta.dirname, 'fixtures', 'electron-user-data-runner.cjs');
 const SANDBOX_LIMIT = /mach_port_rendezvous|bootstrap_check_in|sandbox_extension_issue_file_to_process|Process failed to launch/i;
@@ -64,6 +64,13 @@ test('a pasta de dados continua "Mesa de Estudos" depois do nome Summa (#190)', 
     path.join('/xdg', 'Mesa de Estudos'),
   );
   assert.equal(path.basename(userDataDirectory({platform: 'darwin', home: '/Users/a', env: {}})), 'Mesa de Estudos');
+});
+
+test('defaultUserDataDirectory é a pasta real, sem o override do runtime (#571)', () => {
+  assert.equal(
+    defaultUserDataDirectory({platform: 'darwin', home: '/Users/ana', env: {LEARNING_DESK_RUNTIME: '/tmp/mesa-teste'}}),
+    path.join('/Users/ana', 'Library', 'Application Support', 'Mesa de Estudos'),
+  );
 });
 
 test('electronUserData: pasta antiga por padrão, setPath explícito vence (#190)', () => {

@@ -329,6 +329,12 @@ export const UNTHROTTLED_SWITCHES=[
 export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
  if(opencode)fs.chmodSync(FAKE_OPENCODE,0o755);
  const fullEnv=deskEnv(runtime,env,opencode);
+ /* #571: sob automação o seed não pode cair no cofre do HOME. Quando o teste
+    não escreveu um config válido nem escolheu vault, o harness aponta um vault
+    vazio temporário; os testes que já escrevem `config.json` seguem mandando nela. */
+ const configFile=path.join(runtime,'config.json');
+ let hasConfig=false;try{JSON.parse(fs.readFileSync(configFile,'utf8'));hasConfig=true;}catch{/* sem config válido */}
+ if(!fullEnv.LEARNING_VAULT&&!hasConfig)fullEnv.LEARNING_VAULT=path.join(runtime,'vault-vazio');
  const bin=execPath||process.env.DESK_ELECTRON_BIN||'';
  const startedAt=Date.now();
  const app=bin
