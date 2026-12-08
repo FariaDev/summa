@@ -3177,6 +3177,8 @@
   "update.panel": "Atualização da Summa",
   "update.failed": "Não foi possível verificar agora.",
   "update.failedRest": "Tente de novo quando quiser.",
+  "update.rateLimited": "O GitHub limitou as consultas agora.",
+  "update.rateLimitedRest": "Tente de novo às {time}.",
   "update.failedRun": "Não deu para atualizar o {name}. Veja a saída abaixo.",
   "update.idle": "A Summa verifica atualizações uma vez por dia, sem interromper.",
   "update.ignore": "Ignorar esta versão",

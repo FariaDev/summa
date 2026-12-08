@@ -69,7 +69,15 @@ function updateStateOf(result){
     Sobre manda reinstalar no lugar do botão que recusaria. */
  if(result?.status==='legacy-origin'){offlinePainted=false;return {$:'UpdateLegacyOrigin'};}
  if(result?.status==='current'){offlinePainted=false;return {$:'UpdateNone',current:String(result.current||''),checked:checkedLabel(result.checkedAt)};}
- if(result?.status==='error'){offlinePainted=isOffline();return offlinePainted?{$:'UpdateOffline'}:{$:'UpdateFailed'};}
+ if(result?.status==='error'){
+  offlinePainted=isOffline();
+  if(offlinePainted)return {$:'UpdateOffline'};
+  const retryAt=Number(result.retryAt);
+  if(result.rateLimited&&Number.isFinite(retryAt)&&retryAt>0){
+   return {$:'UpdateRateLimited',time:formatDate(new Date(retryAt),{hour:'numeric',minute:'2-digit'})};
+  }
+  return {$:'UpdateFailed'};
+ }
  /* #109: origem que não recebe atualização não pode dizer "Atualizada". */
  if(result?.status==='unverifiable'){offlinePainted=false;return {$:'UpdateUnverifiable'};}
  offlinePainted=false;

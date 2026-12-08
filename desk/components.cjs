@@ -177,10 +177,11 @@ function toolRowExtras(fact,outdated){
 async function collect(opts={}){
  const {
   config={},cacheFile='',version='',manual=false,testMode=false,
-  fetchJson=updater.defaultFetchJson,run=defaultRun,now=Date.now(),
+  fetchJson=updater.defaultFetchJson,fetchPage=updater.defaultFetchPage,run=defaultRun,now=Date.now(),
   platform=process.platform,nodeVersion,nodeSource,systemNode=true,
  }=opts;
  const fetchNet=testMode?async()=>{throw Error('modo de teste');}:fetchJson;
+ const fetchPageNet=testMode?async()=>{throw Error('modo de teste');}:fetchPage;
  const cache=cacheFile?updater.readCache(cacheFile):{};
  const byId={};
  const tools=await collectTools(opts);
@@ -231,7 +232,7 @@ async function collect(opts={}){
  {
   const target=xournalTarget(config,platform);
   const installed=await xournalVersion({target,platform,run});
-  const latest=manual?await updater.xournalLatest({cacheFile,fetchJson:fetchNet,now,manual}):{version:(cache.xournal&&cache.xournal.version)||'',known:!!(cache.xournal&&cache.xournal.version)};
+  const latest=manual?await updater.xournalLatest({cacheFile,fetchJson:fetchNet,fetchPage:fetchPageNet,now,manual}):{version:(cache.xournal&&cache.xournal.version)||'',known:!!(cache.xournal&&cache.xournal.version)};
   const state=target&&installed?rowState({version:installed},{latest:latest.version}):{$:'CompUnknown'};
   byId.xournal={
    id:'xournal',label:'Xournal++',version:installed,

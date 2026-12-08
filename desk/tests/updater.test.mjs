@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 import {makeZip} from './zipkit.mjs';
 import {ptText} from './pt-text.mjs';
 import {tempDir} from './temp-dir.mjs';
+import {fakeRedirectResponse,startFakeGithubRelease} from './fake-github-release.mjs';
 
 /* Checagem do updater com fetch falso (NUNCA rede de verdade): semver, cache
    de 24 h, fallback em tags, "desconhecido" sem erro e a lista de caminhos
@@ -37,41 +38,43 @@ test('semver: prerelease e build não são versão estável', () => {
   assert.deepEqual(updater.semverParse(' 0.4.2 '), [0, 4, 2]);
 });
 
-test('checkForUpdates: versão maior vira update com notas e link', async () => {
-  const visto = [];
+test('checkForUpdates: versão maior vira update com notas e link', async (t) => {
+  const fake = await startFakeGithubRelease({
+    tag: 'v0.4.1',
+    apiStatus: 200,
+    apiRelease: {tag_name: 'v0.4.1', body: 'o que mudou', html_url: 'https://github.com/x/releases/tag/v0.4.1'},
+  });
+  t.after(() => fake.close());
   const result = await updater.checkForUpdates({
     current: '0.4.0',
     cacheFile: '',
-    fetchJson: async (url) => {
-      visto.push(url);
-      return {tag_name: 'v0.4.1', body: 'o que mudou', html_url: 'https://github.com/x/releases/tag/v0.4.1'};
-    },
+    latestUrl: fake.urls.latest,
+    apiUrl: fake.urls.api,
+    tagsUrl: fake.urls.tags,
   });
-  assert.deepEqual(visto, [updater.RELEASES_URL]);
   assert.equal(result.status, 'update');
   assert.equal(result.version, '0.4.1');
   assert.equal(result.notes, 'o que mudou');
   assert.equal(result.url, 'https://github.com/x/releases/tag/v0.4.1');
+  assert.deepEqual(fake.hits.sort(), ['/FariaDev/summa/releases/latest', '/repos/FariaDev/summa/releases/latest'].sort(), 'redirecionamento + API só para as notas');
+  assert.equal(fake.hits.includes('/FariaDev/summa/releases/tag/v0.4.1'), false, 'o HTML da tag não é baixado');
 });
 
-test('checkForUpdates: igual ou local mais novo é "current"', async () => {
-  const igual = await updater.checkForUpdates({current: '0.4.0', fetchJson: async () => ({tag_name: 'v0.4.0'})});
+test('checkForUpdates: igual ou local mais novo é "current"', async (t) => {
+  const igualFake = await startFakeGithubRelease({tag: 'v0.4.0', apiStatus: 200});
+  const frenteFake = await startFakeGithubRelease({tag: 'v0.4.1', apiStatus: 200});
+  t.after(() => Promise.all([igualFake.close(), frenteFake.close()]));
+  const igual = await updater.checkForUpdates({current: '0.4.0', latestUrl: igualFake.urls.latest, apiUrl: igualFake.urls.api, tagsUrl: igualFake.urls.tags});
   assert.equal(igual.status, 'current');
-  const frente = await updater.checkForUpdates({current: '0.5.0', fetchJson: async () => ({tag_name: 'v0.4.1'})});
+  const frente = await updater.checkForUpdates({current: '0.5.0', latestUrl: frenteFake.urls.latest, apiUrl: frenteFake.urls.api, tagsUrl: frenteFake.urls.tags});
   assert.equal(frente.status, 'current');
 });
 
-test('checkForUpdates: releases/latest falha → fallback em tags', async () => {
-  const visto = [];
-  const result = await updater.checkForUpdates({
-    current: '0.4.0',
-    fetchJson: async (url) => {
-      visto.push(url);
-      if (url === updater.RELEASES_URL) throw Error('HTTP 404');
-      return [{name: 'v0.3.9'}, {name: 'v0.4.2'}, {name: 'v0.4.10'}];
-    },
-  });
-  assert.deepEqual(visto, [updater.RELEASES_URL, updater.TAGS_URL]);
+test('checkForUpdates: releases/latest falha → fallback em tags', async (t) => {
+  const fake = await startFakeGithubRelease({latestStatus: 404, tagsStatus: 200, tags: [{name: 'v0.3.9'}, {name: 'v0.4.2'}, {name: 'v0.4.10'}]});
+  t.after(() => fake.close());
+  const result = await updater.checkForUpdates({current: '0.4.0', latestUrl: fake.urls.latest, apiUrl: fake.urls.api, tagsUrl: fake.urls.tags});
+  assert.deepEqual(fake.hits.slice().sort(), ['/FariaDev/summa/releases/latest', '/repos/FariaDev/summa/releases/latest', '/repos/FariaDev/summa/tags'].sort());
   assert.equal(result.status, 'update');
   assert.equal(result.version, '0.4.10', 'a tags pega a maior semver da lista');
 });
@@ -79,6 +82,7 @@ test('checkForUpdates: releases/latest falha → fallback em tags', async () => 
 test('checkForUpdates: erro de rede vira "error" silencioso (sem exceção)', async () => {
   const result = await updater.checkForUpdates({
     current: '0.4.0',
+    fetchPage: async () => { throw Error('sem rede'); },
     fetchJson: async () => { throw Error('sem rede'); },
   });
   assert.equal(result.status, 'error');
@@ -86,28 +90,30 @@ test('checkForUpdates: erro de rede vira "error" silencioso (sem exceção)', as
   assert.equal(result.version, '');
 });
 
-test('checkForUpdates: cache de 24 h vale para a automática; o manual força', async () => {
+test('checkForUpdates: cache de 24 h vale para a automática; o manual força', async (t) => {
+  const fake = await startFakeGithubRelease({tag: 'v0.4.1', apiStatus: 200, apiRelease: {tag_name: 'v0.4.1', body: 'notas', html_url: 'https://github.com/x'}});
+  t.after(() => fake.close());
   const cacheFile = path.join(tmp(), 'update.json');
   const agora = Date.now();
-  let chamadas = 0;
-  const fetchJson = async () => { chamadas++; return {tag_name: 'v0.4.1', body: 'notas', html_url: 'https://github.com/x'}; };
+  const pageHits = () => fake.hits.filter((path) => path === '/FariaDev/summa/releases/latest').length;
+  const options = {current: '0.4.0', cacheFile, latestUrl: fake.urls.latest, apiUrl: fake.urls.api, tagsUrl: fake.urls.tags};
 
-  const primeiro = await updater.checkForUpdates({current: '0.4.0', cacheFile, fetchJson, now: agora});
-  assert.equal(chamadas, 1);
+  const primeiro = await updater.checkForUpdates({...options, now: agora});
+  assert.equal(pageHits(), 1);
   assert.equal(primeiro.status, 'update');
   assert.equal(primeiro.cached, false);
 
-  const dentro = await updater.checkForUpdates({current: '0.4.0', cacheFile, fetchJson, now: agora + 23 * 60 * 60 * 1000});
-  assert.equal(chamadas, 1, 'cache de 24 h: a automática não vai à rede');
+  const dentro = await updater.checkForUpdates({...options, now: agora + 23 * 60 * 60 * 1000});
+  assert.equal(pageHits(), 1, 'cache de 24 h: a automática não vai à rede');
   assert.equal(dentro.status, 'update');
   assert.equal(dentro.cached, true);
 
-  const manual = await updater.checkForUpdates({current: '0.4.0', manual: true, cacheFile, fetchJson, now: agora + 60 * 1000});
-  assert.equal(chamadas, 2, 'o botão manual força a rede');
+  const manual = await updater.checkForUpdates({...options, manual: true, now: agora + 60 * 1000});
+  assert.equal(pageHits(), 2, 'o botão manual força a rede');
   assert.equal(manual.cached, false);
 
-  const depois = await updater.checkForUpdates({current: '0.4.0', cacheFile, fetchJson, now: agora + 25 * 60 * 60 * 1000});
-  assert.equal(chamadas, 3, 'depois de 24 h a automática checa de novo');
+  const depois = await updater.checkForUpdates({...options, now: agora + 25 * 60 * 60 * 1000});
+  assert.equal(pageHits(), 3, 'depois de 24 h a automática checa de novo');
   assert.equal(depois.status, 'update');
 });
 
@@ -115,7 +121,7 @@ test('checkForUpdates: sem cache válido e offline o erro é silencioso e não m
   const cacheFile = path.join(tmp(), 'update.json');
   const agora = Date.now();
   updater.writeCache(cacheFile, {release: {at: agora - 30 * 60 * 60 * 1000, version: '0.4.1', notes: 'velho', url: 'https://github.com/x'}});
-  const result = await updater.checkForUpdates({current: '0.4.0', cacheFile, fetchJson: async () => { throw Error('sem rede'); }});
+  const result = await updater.checkForUpdates({current: '0.4.0', cacheFile, fetchPage: async () => { throw Error('sem rede'); }, fetchJson: async () => { throw Error('sem rede'); }});
   assert.equal(result.status, 'error', 'sem cache válido o erro é silencioso e não mente a versão');
 });
 
@@ -131,19 +137,19 @@ test('markToasted: um toast por versão (gravação serializada no cache)', asyn
    fila (cacheWrite), não "lê antes, escreve depois do await". */
 test('cache: duas respostas em ordem inversa não se sobrescrevem', async () => {
   const cacheFile = path.join(tmp(), 'update.json');
-  const fetchJson = (url) => {
-    if (url === updater.RELEASES_URL) {
-      return new Promise((resolve) => setTimeout(() => resolve({tag_name: 'v0.4.1', body: 'lenta', html_url: 'https://github.com/x'}), 60));
-    }
-    if (url === updater.TAGS_URL) return Promise.resolve([{name: 'v0.4.9'}]);
-    throw Error('URL inesperada: ' + url);
+  let chamadas = 0;
+  const fetchPage = async () => {
+    const version = ++chamadas === 1 ? '0.4.9' : '0.4.1';
+    if (version === '0.4.1') await new Promise((resolve) => setTimeout(resolve, 60));
+    return fakeRedirectResponse(`/FariaDev/summa/releases/tag/v${version}`);
   };
-  /* A checagem lenta (release) e a rápida (tags) saem juntas; a rápida termina
+  const fetchJson = async () => { throw Error('API limitada'); };
+  /* A checagem lenta (v0.4.1) e a rápida (v0.4.9) saem juntas; a rápida termina
      primeiro e escreve v0.4.9; a lenta chega DEPOIS e não pode apagar o que a
      rápida (nem a marca de toast, feita no meio) deixou. */
   const [lenta, rapida] = await Promise.all([
-    updater.checkForUpdates({current: '0.4.0', cacheFile, fetchJson}),
-    updater.checkForUpdates({current: '0.4.0', cacheFile, fetchJson}),
+    updater.checkForUpdates({current: '0.4.0', cacheFile, fetchPage, fetchJson}),
+    updater.checkForUpdates({current: '0.4.0', cacheFile, fetchPage, fetchJson}),
   ]);
   assert.equal(await updater.markToasted(cacheFile, '0.4.1'), true);
   const final = updater.readCache(cacheFile);
@@ -153,11 +159,72 @@ test('cache: duas respostas em ordem inversa não se sobrescrevem', async () => 
   assert.ok(lenta.status === 'update' && rapida.status === 'update');
 });
 
-test('xournalLatest: só informativo (tag v1.2.7 → 1.2.7)', async () => {
-  const ok = await updater.xournalLatest({manual: true, fetchJson: async () => ({tag_name: 'v1.2.7'})});
+test('xournalLatest: só informativo (tag v1.2.7 → 1.2.7)', async (t) => {
+  const fake = await startFakeGithubRelease({xournalTag: 'v1.2.7'});
+  t.after(() => fake.close());
+  const ok = await updater.xournalLatest({manual: true, latestUrl: fake.urls.xournalLatest, fetchJson: async () => { throw Error('a API não devia ser pedida'); }});
   assert.deepEqual(ok, {version: '1.2.7', known: true});
-  const sem = await updater.xournalLatest({manual: true, fetchJson: async () => { throw Error('sem rede'); }});
+  assert.deepEqual(fake.hits, ['/xournalpp/xournalpp/releases/latest'], 'o Xournal++ também usa o redirecionamento');
+  const sem = await updater.xournalLatest({manual: true, latestUrl: fake.urls.xournalLatest, fetchPage: async () => { throw Error('sem rede'); }, fetchJson: async () => { throw Error('sem rede'); }});
   assert.deepEqual(sem, {version: '', known: false});
+});
+
+/* #598: o limite da API não pode esconder a versão nova. O redirecionamento de
+   `releases/latest` responde antes do HTML e a API só completa as notas. */
+test('#598: API 403 com x-ratelimit-remaining: 0 ainda acha a versão pelo redirecionamento', async (t) => {
+  const fake = await startFakeGithubRelease({tag: 'v1.5.1', apiStatus: 403});
+  t.after(() => fake.close());
+  const result = await updater.checkForUpdates({current: '1.5.0', latestUrl: fake.urls.latest, apiUrl: fake.urls.api, tagsUrl: fake.urls.tags});
+  assert.equal(result.status, 'update');
+  assert.equal(result.version, '1.5.1');
+  assert.equal(result.notes, '', 'sem API, as notas ficam vazias (o link da release continua)');
+  assert.equal(result.rateLimited, undefined, 'o limite da API não vira erro quando a versão foi achada');
+  assert.equal(fake.hits.includes('/FariaDev/summa/releases/tag/v1.5.1'), false, 'o HTML da tag não é seguido');
+});
+
+test('#598: limite da API sem caminho alternativo vira erro com horário, sem HTTP cru', async (t) => {
+  const resetAt = Math.floor(Date.now() / 1000) + 3600;
+  const fake = await startFakeGithubRelease({latestStatus: 403, apiStatus: 403, tagsStatus: 403, apiReset: resetAt});
+  t.after(() => fake.close());
+  const result = await updater.checkForUpdates({current: '1.5.0', latestUrl: fake.urls.latest, apiUrl: fake.urls.api, tagsUrl: fake.urls.tags});
+  assert.equal(result.status, 'error');
+  assert.equal(result.rateLimited, true);
+  assert.equal(result.retryAt, resetAt * 1000);
+  assert.equal(result.error, 'rate-limited', 'a mensagem para o aluno não mostra o código HTTP');
+  assert.doesNotMatch(result.error, /HTTP|403/);
+  assert.equal(result.version, '');
+});
+
+test('#598: redirecionamento malformado ou tag fora de vX.Y.Z recusa citando recebido e esperado', async (t) => {
+  const nightly = await startFakeGithubRelease({tag: 'nightly'});
+  const semLocation = await startFakeGithubRelease({latestLocation: null});
+  const prerelease = await startFakeGithubRelease({tag: 'v1.5.1-rc.1'});
+  t.after(() => Promise.all([nightly.close(), semLocation.close(), prerelease.close()]));
+  await assert.rejects(
+    updater.latestReleaseFromPage(nightly.urls.latest),
+    (error) => /nightly/.test(error.message) && /vX\.Y\.Z/.test(error.message),
+    'a tag recebida e o formato esperado aparecem na mensagem',
+  );
+  await assert.rejects(
+    updater.latestReleaseFromPage(semLocation.urls.latest),
+    (error) => /Location/.test(error.message) && /releases\/tag\/vX\.Y\.Z/.test(error.message),
+  );
+  await assert.rejects(
+    updater.latestReleaseFromPage(prerelease.urls.latest),
+    (error) => /v1\.5\.1-rc\.1/.test(error.message) && /vX\.Y\.Z/.test(error.message),
+    'prerelease não vira versão estável',
+  );
+});
+
+test('#598: defaultFetchJson anexa o limite e o reset ao erro 403', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => new Response('', {
+    status: 403,
+    headers: {'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '2000000000'},
+  }));
+  await assert.rejects(
+    updater.defaultFetchJson('https://example.test/rate-limited'),
+    (error) => error.status === 403 && error.rateLimited === true && error.retryAt === 2000000000 * 1000,
+  );
 });
 
 test('readZip: store e deflate voltam com o mesmo conteúdo', () => {

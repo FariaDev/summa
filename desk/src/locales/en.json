@@ -3177,6 +3177,8 @@
   "update.panel": "Summa update",
   "update.failed": "Could not check right now.",
   "update.failedRest": "Try again whenever you like.",
+  "update.rateLimited": "GitHub has limited update checks right now.",
+  "update.rateLimitedRest": "Try again at {time}.",
   "update.failedRun": "Could not update {name}. See the output below.",
   "update.idle": "Summa checks for updates once a day, without interrupting.",
   "update.ignore": "Ignore this version",
