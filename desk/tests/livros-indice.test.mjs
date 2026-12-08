@@ -87,23 +87,34 @@ test('sumário resolve destinos, hierarquia, apêndice e alternativa pelo corpo'
 });
 
 test('marcador confere com o título na página de destino, com acento, caixa e espaços tolerados',async()=>{
- const doc={numPages:1,getOutline:async()=>[{title:'Capitulo  1',dest:[0],items:[]}],
-  getPage:async()=>({getTextContent:async()=>({items:[{str:'CAPÍTULO 1'}]}),cleanup(){}})};
- assert.deepEqual((await lerMarcadores(doc,[['CAPÍTULO 1']])).map(s=>[s.titulo,s.pagina]),[['Capitulo  1',1]]);
+ const doc={numPages:3,getOutline:async()=>[
+  {title:'Capitulo  1',dest:[0],items:[]},
+  {title:'Chapter 2',dest:[1],items:[]},
+  {title:'Chapter 3',dest:[2],items:[]}],
+  getPage:async()=>({getTextContent:async()=>({items:[]}),cleanup(){}})};
+ assert.deepEqual((await lerMarcadores(doc,[['CAPÍTULO 1'],['chapter 2'],['Chapter   3']]))
+  .map(s=>[s.titulo,s.pagina]),[['Capitulo  1',1],['Chapter 2',2],['Chapter 3',3]]);
 });
 
 test('marcador confere quando o título está na página vizinha',async()=>{
- const textos={1:'abertura do capitulo',2:'Chapter 2'};
- const doc={numPages:3,getOutline:async()=>[{title:'Chapter 2',dest:[0],items:[]}],
-  getPage:async pagina=>({getTextContent:async()=>({items:[{str:textos[pagina]||''}]}),cleanup(){}})};
- assert.deepEqual((await lerMarcadores(doc,[['abertura do capitulo'],['Chapter 2'],[]])).map(s=>[s.titulo,s.pagina]),[['Chapter 2',1]]);
+ const doc={numPages:4,getOutline:async()=>[
+  {title:'Chapter 2',dest:[0],items:[]},
+  {title:'Chapter 3',dest:[1],items:[]},
+  {title:'Chapter 4',dest:[2],items:[]}],
+  getPage:async()=>({getTextContent:async()=>({items:[]}),cleanup(){}})};
+ assert.deepEqual((await lerMarcadores(doc,[['abertura do capitulo'],['Chapter 2'],['Chapter 3'],['Chapter 4']]))
+  .map(s=>[s.titulo,s.pagina]),[['Chapter 2',1],['Chapter 3',2],['Chapter 4',3]]);
 });
 
 test('prefixo numérico pode ficar na linha anterior e o resto começa a linha',async()=>{
- const doc={numPages:1,getOutline:async()=>[{title:'1 Introduction and Motivation',dest:[0],items:[]}]};
+ const doc={numPages:3,getOutline:async()=>[
+  {title:'1 Introduction and Motivation',dest:[0],items:[]},
+  {title:'2 Method',dest:[1],items:[]},
+  {title:'3 Results',dest:[2],items:[]}]};
  assert.deepEqual(
-  (await lerMarcadores(doc,[['1','introduction and motivation']])).map(s=>[s.titulo,s.pagina]),
-  [['1 Introduction and Motivation',1]],
+  (await lerMarcadores(doc,[['1','introduction and motivation'],['2','method'],['3','results']]))
+   .map(s=>[s.titulo,s.pagina]),
+  [['1 Introduction and Motivation',1],['2 Method',2],['3 Results',3]],
  );
 });
 
@@ -121,7 +132,11 @@ test('marcador não casa por prefixo de número: Chapter 1 não é Chapter 10',a
  assert.deepEqual(await lido('Chapter 1','Chapter 10'),[]);
  assert.deepEqual(await lido('Chapter 1-A'),[]);
  assert.deepEqual(await lido('Chapter 1','Chapter 1-A'),[]);
- assert.deepEqual((await lido('Chapter 1.')).map(s=>s.pagina),[1]);
+ const tres={numPages:3,getOutline:async()=>[
+  {title:'Chapter 1.',dest:[0],items:[]},
+  {title:'Chapter 2.',dest:[1],items:[]},
+  {title:'Chapter 3.',dest:[2],items:[]}]};
+ assert.deepEqual((await lerMarcadores(tres,[['Chapter 1.'],['Chapter 2.'],['Chapter 3.']])).map(s=>s.pagina),[1,2,3]);
 });
 
 test('título que normaliza vazio não conta como verificável',async()=>{

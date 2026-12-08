@@ -158,12 +158,13 @@ test('deslocamento uniforme +1 é aceito porque todos os marcadores casam no mes
   try {
     assert.deepEqual(
       (await lerMarcadores(doc, await linhasDoDoc(doc))).map((secao) => [secao.titulo, secao.pagina]),
-      [['Chapter 1', 1], ['Chapter 2', 2]],
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]],
     );
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
     assert.equal(indice.origemSumario, 'marcadores');
     assert.equal(indice.marcadoresRecusados, false);
-    assert.deepEqual(indice.secoes.map((secao) => [secao.titulo, secao.pagina]), [['Chapter 1', 1], ['Chapter 2', 2]]);
+    assert.deepEqual(indice.secoes.map((secao) => [secao.titulo, secao.pagina]),
+      [['Chapter 1', 1], ['Chapter 2', 2], ['Chapter 3', 3]]);
   } finally {
     await destroy();
   }
@@ -234,7 +235,9 @@ test('marcador em página sem texto extraível não é descartado só por falta 
 test('cabeçalho corrente repetido não confirma um destino no meio do capítulo', async () => {
   const {doc, destroy} = await abrirPdf(gerarLivroCabecalhoRepetido());
   try {
-    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), [], 'o título repetido no cabeçalho das quatro páginas não vale');
+    const linhas = await linhasDoDoc(doc);
+    assert.ok(linhas[2].some((linha) => /^Chapter 1$/i.test(linha)), 'o cabeçalho está dentro da faixa e é lido');
+    assert.deepEqual(await lerMarcadores(doc, linhas), [], 'o título repetido no cabeçalho das quatro páginas não vale');
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
     assert.equal(indice.origemSumario, 'titulos');
     assert.equal(indice.marcadoresRecusados, true);

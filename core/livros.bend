@@ -98,11 +98,16 @@ def grupoAtivo.quando(ativo: Bool) -> U32:
 def grupoAtivo(n: U32) -> U32:
   grupoAtivo.quando(U32.is_gt(n, 0))
 
-# `menos`/`zero`/`mais` contam os marcadores por deslocamento; `semCasamento`
-# conta os verificáveis que não casaram em nenhum. Sem marcador verificável, a
-# regra aceita (não há o que contradizer); com um grupo só, aceita.
-def deslocamentoUnico(menos: U32, zero: U32, mais: U32, semCasamento: U32) -> Bool:
+# `menos`/`zero`/`mais` contam os marcadores que casaram por deslocamento.
+# `contradicoes` conta os que só aparecem fora da janela (título em outra
+# página); `verificaveis` conta os marcadores com página de texto e título
+# normalizável. A evidência positiva é no mínimo 3; sem nenhum verificável
+# (escaneado), o outline fica, porque não há o que contradizer.
+def deslocamentoUnico(+menos: U32, +zero: U32, +mais: U32, contradicoes: U32, verificaveis: U32) -> Bool:
   Bool.and(
-    U32.is_eq(semCasamento, 0),
-    U32.is_le(U32.add(grupoAtivo(menos), U32.add(grupoAtivo(zero), grupoAtivo(mais))), 1)
+    U32.is_eq(contradicoes, 0),
+    Bool.and(
+      U32.is_le(U32.add(grupoAtivo(menos), U32.add(grupoAtivo(zero), grupoAtivo(mais))), 1),
+      Bool.or(U32.is_ge(U32.add(menos, U32.add(zero, mais)), 3), U32.is_eq(verificaveis, 0))
+    )
   )

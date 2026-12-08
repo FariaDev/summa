@@ -121,13 +121,17 @@ function $livros_grupoAtivo_quando(_ativo_0) {
 function $livros_grupoAtivo(_n_0) {
   return $livros_grupoAtivo_quando(_n_0 > 0);
 }
-function $livros_deslocamentoUnico(_menos_0, _zero_0, _mais_0, _semCasamento_0) {
+function $livros_deslocamentoUnico(_menos_0, _zero_0, _mais_0, _contradicoes_0, _verificaveis_0) {
   const _x_0 = $$livros_grupoAtivo(_zero_0);
   const _x_1 = $$livros_grupoAtivo(_mais_0);
   const _x_2 = $$livros_grupoAtivo(_menos_0);
   const _x_3 = _x_0 + _x_1 >>> 0;
   const _x_4 = _x_2 + _x_3 >>> 0;
-  return $Bool_and(_semCasamento_0 === 0, _x_4 <= 1);
+  const _x_5 = _zero_0 + _mais_0 >>> 0;
+  const _x_6 = _menos_0 + _x_5 >>> 0;
+  const _x_7 = _x_6 >= 3;
+  const _x_8 = _verificaveis_0 === 0;
+  return $Bool_and(_contradicoes_0 === 0, $$Bool_and(_x_4 <= 1, _x_7 || _x_8));
 }
 function $tentativas(_rodada_0) {
   if (_rodada_0.$ === "Rodada.Entregue") {
@@ -201,7 +205,7 @@ var rodadasemdicas_default = {
   "livros:revisaSecao": run_lib((a0) => run_loop($livros_revisaSecao(a0)), 1),
   "livros:grupoAtivo.quando": run_lib((a0) => run_loop($livros_grupoAtivo_quando(a0)), 1),
   "livros:grupoAtivo": run_lib((a0) => run_loop($livros_grupoAtivo(a0)), 1),
-  "livros:deslocamentoUnico": run_lib((a0, a1, a2, a3) => run_loop($livros_deslocamentoUnico(a0, a1, a2, a3)), 4),
+  "livros:deslocamentoUnico": run_lib((a0, a1, a2, a3, a4) => run_loop($livros_deslocamentoUnico(a0, a1, a2, a3, a4)), 5),
   tentativas: run_lib((a0) => run_loop($tentativas(a0)), 1),
   gabaritoPermitido: run_lib((a0) => run_loop($gabaritoPermitido(a0)), 1),
   entregar: run_lib((a0, a1) => run_loop($entregar(a0, a1)), 2),

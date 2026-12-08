@@ -96,7 +96,10 @@ def Laws.deslocamento_unico_menos_um():
 def Laws.deslocamento_dois_grupos_recusa():
   {==}
 
-def Laws.deslocamento_sem_casamento_recusa():
+def Laws.deslocamento_contradicao_recusa():
+  {==}
+
+def Laws.deslocamento_evidencia_insuficiente_recusa():
   {==}
 
 def Laws.deslocamento_nenhum_verificavel():

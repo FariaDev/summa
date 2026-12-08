@@ -116,24 +116,27 @@ law chip_leva_ponto_exibido:
   for exibido: L.Ponto
   {L.pontoDoChip(exibido) == exibido : L.Ponto}
 
-# Lei 7: o outline só é confiável quando todos os marcadores verificáveis casam
-# no mesmo deslocamento e nenhum fica sem casamento. Os três deslocamentos
-# possíveis (-1, 0, +1) são grupos; dois grupos recusam.
+# Lei 7: sem contradição, um grupo só de deslocamento e pelo menos 3
+# marcadores com evidência positiva. Sem verificável (escaneado), o outline
+# fica; marcador sem casamento e sem outra página é desconhecido, não conta.
 law deslocamento_unico_zero:
-  {L.deslocamentoUnico(0, 3, 0, 0) == True{} : Bool}
+  {L.deslocamentoUnico(0, 3, 0, 0, 3) == True{} : Bool}
 
 law deslocamento_unico_mais_um:
-  {L.deslocamentoUnico(0, 0, 3, 0) == True{} : Bool}
+  {L.deslocamentoUnico(0, 0, 3, 0, 3) == True{} : Bool}
 
 law deslocamento_unico_menos_um:
-  {L.deslocamentoUnico(3, 0, 0, 0) == True{} : Bool}
+  {L.deslocamentoUnico(3, 0, 0, 0, 3) == True{} : Bool}
 
 law deslocamento_dois_grupos_recusa:
-  {L.deslocamentoUnico(1, 2, 0, 0) == False{} : Bool}
+  {L.deslocamentoUnico(1, 2, 0, 0, 3) == False{} : Bool}
 
-law deslocamento_sem_casamento_recusa:
-  {L.deslocamentoUnico(0, 3, 0, 1) == False{} : Bool}
+law deslocamento_contradicao_recusa:
+  {L.deslocamentoUnico(0, 3, 0, 1, 3) == False{} : Bool}
+
+law deslocamento_evidencia_insuficiente_recusa:
+  {L.deslocamentoUnico(0, 2, 0, 0, 2) == False{} : Bool}
 
 # Sem marcador verificável não há o que contradizer: o outline fica.
 law deslocamento_nenhum_verificavel:
-  {L.deslocamentoUnico(0, 0, 0, 0) == True{} : Bool}
+  {L.deslocamentoUnico(0, 0, 0, 0, 0) == True{} : Bool}

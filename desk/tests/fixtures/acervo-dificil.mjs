@@ -167,17 +167,19 @@ export function gerarLivroMarcadoresRotacao() {
 }
 
 /**
- * Deslocamento uniforme +1: os dois marcadores apontam um para a capa que
+ * Deslocamento uniforme +1: os três marcadores apontam um para a capa que
  * precede o título. O outline é confiável porque todos casam no mesmo k.
  * @returns {Buffer} PDF sintético
  * @example fs.writeFileSync('deslocado.pdf', gerarLivroMarcadoresDeslocados());
  */
 export function gerarLivroMarcadoresDeslocados() {
   return paginasDoPdf({
-    paginas: [texto('Capa', 54, 720, 18, 'F2'), paginaDeCapitulo(1, 'Chapter 1'), paginaDeCapitulo(2, 'Chapter 2')],
+    paginas: [texto('Capa', 54, 720, 18, 'F2'), paginaDeCapitulo(1, 'Chapter 1'),
+      paginaDeCapitulo(2, 'Chapter 2'), paginaDeCapitulo(3, 'Chapter 3')],
     marcadores: [
       {titulo: 'Chapter 1', pagina: 1},
       {titulo: 'Chapter 2', pagina: 2},
+      {titulo: 'Chapter 3', pagina: 3},
     ],
   });
 }
@@ -191,7 +193,7 @@ export function gerarLivroMarcadoresDeslocados() {
  * @example fs.writeFileSync('cabecalho-repetido.pdf', gerarLivroCabecalhoRepetido());
  */
 export function gerarLivroCabecalhoRepetido() {
-  const pagina = (conteudo) => [texto('Chapter 1', 300, 775, 8), conteudo].join('\n');
+  const pagina = (conteudo) => [texto('Chapter 1', 300, 730, 8), conteudo].join('\n');
   return paginasDoPdf({
     paginas: [pagina(paginaDeCapitulo(1, 'Chapter 1')), pagina(texto('Continuacao do capitulo 1.', 54, 720, 11)),
       pagina(texto('Mais conteudo do capitulo 1.', 54, 720, 11)), pagina(texto('Fim do capitulo 1.', 54, 720, 11))],
@@ -226,15 +228,19 @@ export function gerarLivroMarcadoresCertos() {
  * @example fs.writeFileSync('folio.pdf', gerarLivroFolioIgualCapitulo());
  */
 export function gerarLivroFolioIgualCapitulo() {
-  const pagina = (numero) => [
+  const pagina = (numero, titulo) => [
     texto('1', 300, 30, 8),
-    texto('1', 54, 700, 22, 'F2'),
-    texto('Introduction', 80, 700, 22, 'F2'),
+    texto(String(numero), 54, 700, 22, 'F2'),
+    texto(titulo, 80, 700, 22, 'F2'),
     texto(`Conteudo do capitulo ${numero}.`, 54, 670, 11),
   ].join('\n');
   return paginasDoPdf({
-    paginas: [pagina(1), pagina(2), pagina(3)],
-    marcadores: [{titulo: '1 Introduction', pagina: 1}],
+    paginas: [pagina(1, 'Introduction'), pagina(2, 'Method'), pagina(3, 'Results')],
+    marcadores: [
+      {titulo: '1 Introduction', pagina: 1},
+      {titulo: '2 Method', pagina: 2},
+      {titulo: '3 Results', pagina: 3},
+    ],
   });
 }
 
@@ -252,7 +258,11 @@ export function gerarLivroExercisesRepetido() {
   ].join('\n');
   return paginasDoPdf({
     paginas: [pagina(1), pagina(2), pagina(3)],
-    marcadores: [{titulo: 'Exercises', pagina: 2}],
+    marcadores: [
+      {titulo: 'Exercises', pagina: 1},
+      {titulo: 'Exercises', pagina: 2},
+      {titulo: 'Exercises', pagina: 3},
+    ],
   });
 }
 
@@ -263,8 +273,16 @@ export function gerarLivroExercisesRepetido() {
  */
 export function gerarLivroSmallCapsEspacado() {
   return paginasDoPdf({
-    paginas: [texto('1 i ntroduction', 54, 700, 22, 'F2')],
-    marcadores: [{titulo: '1 Introduction', pagina: 1}],
+    paginas: [
+      texto('1 i ntroduction', 54, 700, 22, 'F2'),
+      texto('2 m ethod', 54, 700, 22, 'F2'),
+      texto('3 r esults', 54, 700, 22, 'F2'),
+    ],
+    marcadores: [
+      {titulo: '1 Introduction', pagina: 1},
+      {titulo: '2 Method', pagina: 2},
+      {titulo: '3 Results', pagina: 3},
+    ],
   });
 }
 
@@ -275,8 +293,16 @@ export function gerarLivroSmallCapsEspacado() {
  */
 export function gerarLivroApostrofoTipografico() {
   return paginasDoPdf({
-    paginas: [texto("3 a ren \u2019 t e xisting s olutions g ood e nough ?", 54, 700, 22, 'F2')],
-    marcadores: [{titulo: "3 Aren't Existing Solutions Good Enough?", pagina: 1}],
+    paginas: [
+      texto("3 a ren \u2019 t e xisting s olutions g ood e nough ?", 54, 700, 22, 'F2'),
+      texto("4 d on \u2019 t b reak the b uild", 54, 700, 22, 'F2'),
+      texto("5 i t \u2019 s a t est", 54, 700, 22, 'F2'),
+    ],
+    marcadores: [
+      {titulo: "3 Aren't Existing Solutions Good Enough?", pagina: 1},
+      {titulo: "4 Don't Break the Build", pagina: 2},
+      {titulo: "5 It's a Test", pagina: 3},
+    ],
   });
 }
 
@@ -287,14 +313,22 @@ export function gerarLivroApostrofoTipografico() {
  * @example fs.writeFileSync('delta.pdf', gerarLivroDeltaW());
  */
 export function gerarLivroDeltaW() {
-  const pagina = [
-    texto('7.3 How Does the Adaptation Matrix ', 54, 700, 14, 'F2'),
-    texto('D', 306, 700, 14, 'F3'),
-    texto(' w Compare to w?', 314, 700, 14, 'F2'),
+  const pagina = (prefixo, sufixo, x) => [
+    texto(prefixo, 54, 700, 14, 'F2'),
+    texto('D', x, 700, 14, 'F3'),
+    texto(sufixo, x + 8, 700, 14, 'F2'),
   ].join('\n');
   return paginasDoPdf({
-    paginas: [pagina],
-    marcadores: [{titulo: '7.3 How Does the Adaptation Matrix W Compare to W?', pagina: 1}],
+    paginas: [
+      pagina('7.3 How Does the Adaptation Matrix ', ' w Compare to w?', 320),
+      pagina('8.1 The ', ' w Update', 110),
+      pagina('9.2 The ', ' w Norm', 110),
+    ],
+    marcadores: [
+      {titulo: '7.3 How Does the Adaptation Matrix W Compare to W?', pagina: 1},
+      {titulo: '8.1 The W Update', pagina: 2},
+      {titulo: '9.2 The W Norm', pagina: 3},
+    ],
   });
 }
 
@@ -323,13 +357,21 @@ export function gerarLivroTituloNoCorpo() {
  * @example fs.writeFileSync('delta-titulo.pdf', gerarLivroDeltaNoTitulo());
  */
 export function gerarLivroDeltaNoTitulo() {
-  const pagina = [
+  const pagina = (letra, resto) => [
     texto('D', 54, 700, 22, 'F3'),
-    texto('W 7.3 How Does the Adaptation Matrix Compare?', 62, 700, 22, 'F2'),
+    texto(letra + resto, 62, 700, 22, 'F2'),
   ].join('\n');
   return paginasDoPdf({
-    paginas: [pagina],
-    marcadores: [{titulo: '∆W', pagina: 1}],
+    paginas: [
+      pagina('W', ' 7.3 How Does the Adaptation Matrix Compare?'),
+      pagina('X', ' 8.1 The Update Rule'),
+      pagina('Y', ' 9.2 The Norm Bound'),
+    ],
+    marcadores: [
+      {titulo: '∆W', pagina: 1},
+      {titulo: '∆X', pagina: 2},
+      {titulo: '∆Y', pagina: 3},
+    ],
   });
 }
 
