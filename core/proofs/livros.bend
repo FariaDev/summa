@@ -84,32 +84,20 @@ def Laws.pulo_vai_ao_caderno():
 def Laws.acerto_nao_vai_ao_caderno():
   {==}
 
-def Laws.marcador_conferido_entra():
+def Laws.deslocamento_unico_zero():
   {==}
 
-def Laws.marcador_errado_sai():
+def Laws.deslocamento_unico_mais_um():
   {==}
 
-def Laws.marcador_sem_texto_fica():
+def Laws.deslocamento_unico_menos_um():
   {==}
 
-def Laws.maioria_errada_derruba_outline(falhas, total, h):
-  h
-
-def Laws.metade_errada_nao_derruba(falhas, total, h):
-  h
-
-def Laws.par_cruzado_recusa():
+def Laws.deslocamento_dois_grupos_recusa():
   {==}
 
-def Laws.par_cruzado_pagina_em_branco_nao_recusa():
+def Laws.deslocamento_sem_casamento_recusa():
   {==}
 
-def Laws.par_cruzado_destinos_certos_nao_recusa():
-  {==}
-
-def Laws.par_cruzado_um_lado_nao_recusa():
-  {==}
-
-def Laws.par_cruzado_mesmo_destino_nao_recusa():
+def Laws.deslocamento_nenhum_verificavel():
   {==}

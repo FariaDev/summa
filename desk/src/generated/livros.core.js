@@ -111,15 +111,23 @@ function $revisaSecao(_resultado_0) {
     return true;
   }
 }
-function $manterMarcador(_confere_0, _semTexto_0) {
-  return _confere_0 || _semTexto_0;
+function $grupoAtivo_quando(_ativo_0) {
+  if (_ativo_0) {
+    return 1;
+  } else {
+    return 0;
+  }
 }
-function $maioriaFalhou(_falhas_0, _total_0) {
-  const _x_0 = _falhas_0 + _falhas_0 >>> 0;
-  return _x_0 > _total_0;
+function $grupoAtivo(_n_0) {
+  return $grupoAtivo_quando(_n_0 > 0);
 }
-function $parCruzado(_destinoA_0, _casadaA_0, _destinoB_0, _casadaB_0) {
-  return $Bool_and($$Bool_not(_destinoA_0 === _destinoB_0), $$Bool_and(_casadaA_0 === _destinoB_0, _casadaB_0 === _destinoA_0));
+function $deslocamentoUnico(_menos_0, _zero_0, _mais_0, _semCasamento_0) {
+  const _x_0 = $$grupoAtivo(_zero_0);
+  const _x_1 = $$grupoAtivo(_mais_0);
+  const _x_2 = $$grupoAtivo(_menos_0);
+  const _x_3 = _x_0 + _x_1 >>> 0;
+  const _x_4 = _x_2 + _x_3 >>> 0;
+  return $Bool_and(_semCasamento_0 === 0, _x_4 <= 1);
 }
 function $Bool_and(_a_0, _b_0) {
   if (!_a_0) {
@@ -140,6 +148,7 @@ var $$podePedirDica = $podePedirDica;
 var $$Bool_not = $Bool_not;
 var $$Bool_and = $Bool_and;
 var $$depois = $depois;
+var $$grupoAtivo = $grupoAtivo;
 var livros_default = {
   podeLerAntesDoLimite: run_lib((a0, a1, a2) => run_loop($podeLerAntesDoLimite(a0, a1, a2)), 3),
   podeLer: run_lib((a0, a1, a2, a3) => run_loop($podeLer(a0, a1, a2, a3)), 4),
@@ -157,9 +166,9 @@ var livros_default = {
   revelarNaSecao: run_lib((a0, a1, a2) => run_loop($revelarNaSecao(a0, a1, a2)), 3),
   quizPendente: run_lib((a0, a1, a2) => run_loop($quizPendente(a0, a1, a2)), 3),
   revisaSecao: run_lib((a0) => run_loop($revisaSecao(a0)), 1),
-  manterMarcador: run_lib((a0, a1) => run_loop($manterMarcador(a0, a1)), 2),
-  maioriaFalhou: run_lib((a0, a1) => run_loop($maioriaFalhou(a0, a1)), 2),
-  parCruzado: run_lib((a0, a1, a2, a3) => run_loop($parCruzado(a0, a1, a2, a3)), 4)
+  "grupoAtivo.quando": run_lib((a0) => run_loop($grupoAtivo_quando(a0)), 1),
+  grupoAtivo: run_lib((a0) => run_loop($grupoAtivo(a0)), 1),
+  deslocamentoUnico: run_lib((a0, a1, a2, a3) => run_loop($deslocamentoUnico(a0, a1, a2, a3)), 4)
 };
 export {
   livros_default as default

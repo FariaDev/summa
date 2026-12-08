@@ -3015,7 +3015,7 @@
   "livros.exercicio.cadernoCheio": "The Notebook is full. The exercise was not saved there.",
   "livros.exercicio.cadernoErro": "The exercise could not be saved to the Notebook.",
   "livros.confirmarTexto": "No PDF bookmarks. Use these sections suggested from the headings?",
-  "livros.confirmarTextoMarcadores": "The PDF bookmarks don't match the pages. Use these sections suggested from the headings?",
+  "livros.confirmarTextoMarcadores": "The PDF bookmarks don't match the pages. Use the sections from the headings?",
   "livros.secaoPagina": "{titulo} · p. {pagina}",
   "livros.confirmar": "Confirm sections",
   "livros.cancelar": "Cancel",

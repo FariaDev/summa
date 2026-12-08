@@ -116,47 +116,24 @@ law chip_leva_ponto_exibido:
   for exibido: L.Ponto
   {L.pontoDoChip(exibido) == exibido : L.Ponto}
 
-# Lei 7: marcador só entra com o título conferido na página de destino (ou
-# vizinha); página sem texto não é motivo para descartar.
-law marcador_conferido_entra:
-  {L.manterMarcador(True{}, False{}) == True{} : Bool}
+# Lei 7: o outline só é confiável quando todos os marcadores verificáveis casam
+# no mesmo deslocamento e nenhum fica sem casamento. Os três deslocamentos
+# possíveis (-1, 0, +1) são grupos; dois grupos recusam.
+law deslocamento_unico_zero:
+  {L.deslocamentoUnico(0, 3, 0, 0) == True{} : Bool}
 
-law marcador_errado_sai:
-  {L.manterMarcador(False{}, False{}) == False{} : Bool}
+law deslocamento_unico_mais_um:
+  {L.deslocamentoUnico(0, 0, 3, 0) == True{} : Bool}
 
-law marcador_sem_texto_fica:
-  {L.manterMarcador(False{}, True{}) == True{} : Bool}
+law deslocamento_unico_menos_um:
+  {L.deslocamentoUnico(3, 0, 0, 0) == True{} : Bool}
 
-# Lei 8: a maioria ESTRITA de marcadores errados derruba o outline; metade ou
-# menos mantém os certos e descarta só os errados.
-law maioria_errada_derruba_outline:
-  for falhas: U32
-  for total: U32
-  for h: {U32.is_gt(U32.add(falhas, falhas), total) == True{} : Bool}
-  {L.maioriaFalhou(falhas, total) == True{} : Bool}
+law deslocamento_dois_grupos_recusa:
+  {L.deslocamentoUnico(1, 2, 0, 0) == False{} : Bool}
 
-law metade_errada_nao_derruba:
-  for falhas: U32
-  for total: U32
-  for h: {U32.is_gt(U32.add(falhas, falhas), total) == False{} : Bool}
-  {L.maioriaFalhou(falhas, total) == False{} : Bool}
+law deslocamento_sem_casamento_recusa:
+  {L.deslocamentoUnico(0, 3, 0, 1) == False{} : Bool}
 
-# Lei 9: o par cruzado é a troca de páginas do outline. A página em branco
-# antes do capítulo não forma par: só o primeiro título casa no destino do
-# segundo, e o segundo casa no próprio destino.
-law par_cruzado_recusa:
-  {L.parCruzado(2, 1, 1, 2) == True{} : Bool}
-
-law par_cruzado_pagina_em_branco_nao_recusa:
-  {L.parCruzado(2, 3, 3, 3) == False{} : Bool}
-
-law par_cruzado_destinos_certos_nao_recusa:
-  {L.parCruzado(2, 2, 3, 3) == False{} : Bool}
-
-law par_cruzado_um_lado_nao_recusa:
-  {L.parCruzado(2, 1, 3, 3) == False{} : Bool}
-
-# Dois marcadores na MESMA página (capítulo e subseção, por exemplo) não são
-# troca: o destino é o mesmo dos dois lados.
-law par_cruzado_mesmo_destino_nao_recusa:
-  {L.parCruzado(5, 5, 5, 5) == False{} : Bool}
+# Sem marcador verificável não há o que contradizer: o outline fica.
+law deslocamento_nenhum_verificavel:
+  {L.deslocamentoUnico(0, 0, 0, 0) == True{} : Bool}

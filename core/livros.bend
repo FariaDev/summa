@@ -84,22 +84,25 @@ def revisaSecao(resultado: ResultadoSecao) -> Bool:
     case _:
       True{}
 
-# O marcador entra no índice quando o título aparece na página de destino (ou
-# numa vizinha) ou quando a página não tem texto para conferir (escaneada). Um
-# título que a página nega derruba só o marcador; a maioria errada derruba o
-# outline inteiro e o índice cai nas seções inferidas pelos títulos (#541).
-def manterMarcador(confere: Bool, semTexto: Bool) -> Bool:
-  Bool.or(confere, semTexto)
+# A regra do outline é conservadora: o índice só confia quando todos os
+# marcadores verificáveis casam no MESMO deslocamento entre -1, 0 e +1. Um
+# marcador sem casamento, ou grupos com deslocamentos diferentes, recusa o
+# outline inteiro e o aluno confirma as seções inferidas (#541).
+def grupoAtivo.quando(ativo: Bool) -> U32:
+  match ativo:
+    case True{}:
+      (1 : U32)
+    case False{}:
+      (0 : U32)
 
-# Maioria ESTRITA: metade errada ainda mantém os certos e descarta só os errados.
-def maioriaFalhou(+falhas: U32, total: U32) -> Bool:
-  U32.is_gt(U32.add(falhas, falhas), total)
+def grupoAtivo(n: U32) -> U32:
+  grupoAtivo.quando(U32.is_gt(n, 0))
 
-# Par CRUZADO: o título de cada marcador casou na página de destino do outro.
-# É a troca de páginas do outline; a página em branco antes do capítulo não
-# forma par, porque só um lado casa no destino do outro.
-def parCruzado(+destinoA: U32, +casadaA: U32, +destinoB: U32, +casadaB: U32) -> Bool:
+# `menos`/`zero`/`mais` contam os marcadores por deslocamento; `semCasamento`
+# conta os verificáveis que não casaram em nenhum. Sem marcador verificável, a
+# regra aceita (não há o que contradizer); com um grupo só, aceita.
+def deslocamentoUnico(menos: U32, zero: U32, mais: U32, semCasamento: U32) -> Bool:
   Bool.and(
-    Bool.not(U32.is_eq(destinoA, destinoB)),
-    Bool.and(U32.is_eq(casadaA, destinoB), U32.is_eq(casadaB, destinoA))
+    U32.is_eq(semCasamento, 0),
+    U32.is_le(U32.add(grupoAtivo(menos), U32.add(grupoAtivo(zero), grupoAtivo(mais))), 1)
   )

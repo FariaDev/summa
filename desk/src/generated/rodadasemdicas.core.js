@@ -111,15 +111,23 @@ function $livros_revisaSecao(_resultado_0) {
     return true;
   }
 }
-function $livros_manterMarcador(_confere_0, _semTexto_0) {
-  return _confere_0 || _semTexto_0;
+function $livros_grupoAtivo_quando(_ativo_0) {
+  if (_ativo_0) {
+    return 1;
+  } else {
+    return 0;
+  }
 }
-function $livros_maioriaFalhou(_falhas_0, _total_0) {
-  const _x_0 = _falhas_0 + _falhas_0 >>> 0;
-  return _x_0 > _total_0;
+function $livros_grupoAtivo(_n_0) {
+  return $livros_grupoAtivo_quando(_n_0 > 0);
 }
-function $livros_parCruzado(_destinoA_0, _casadaA_0, _destinoB_0, _casadaB_0) {
-  return $Bool_and($$Bool_not(_destinoA_0 === _destinoB_0), $$Bool_and(_casadaA_0 === _destinoB_0, _casadaB_0 === _destinoA_0));
+function $livros_deslocamentoUnico(_menos_0, _zero_0, _mais_0, _semCasamento_0) {
+  const _x_0 = $$livros_grupoAtivo(_zero_0);
+  const _x_1 = $$livros_grupoAtivo(_mais_0);
+  const _x_2 = $$livros_grupoAtivo(_menos_0);
+  const _x_3 = _x_0 + _x_1 >>> 0;
+  const _x_4 = _x_2 + _x_3 >>> 0;
+  return $Bool_and(_semCasamento_0 === 0, _x_4 <= 1);
 }
 function $tentativas(_rodada_0) {
   if (_rodada_0.$ === "Rodada.Entregue") {
@@ -172,6 +180,7 @@ var $$livros_podePedirDica = $livros_podePedirDica;
 var $$Bool_not = $Bool_not;
 var $$Bool_and = $Bool_and;
 var $$livros_depois = $livros_depois;
+var $$livros_grupoAtivo = $livros_grupoAtivo;
 var $$tentativas = $tentativas;
 var rodadasemdicas_default = {
   "livros:podeLerAntesDoLimite": run_lib((a0, a1, a2) => run_loop($livros_podeLerAntesDoLimite(a0, a1, a2)), 3),
@@ -190,9 +199,9 @@ var rodadasemdicas_default = {
   "livros:revelarNaSecao": run_lib((a0, a1, a2) => run_loop($livros_revelarNaSecao(a0, a1, a2)), 3),
   "livros:quizPendente": run_lib((a0, a1, a2) => run_loop($livros_quizPendente(a0, a1, a2)), 3),
   "livros:revisaSecao": run_lib((a0) => run_loop($livros_revisaSecao(a0)), 1),
-  "livros:manterMarcador": run_lib((a0, a1) => run_loop($livros_manterMarcador(a0, a1)), 2),
-  "livros:maioriaFalhou": run_lib((a0, a1) => run_loop($livros_maioriaFalhou(a0, a1)), 2),
-  "livros:parCruzado": run_lib((a0, a1, a2, a3) => run_loop($livros_parCruzado(a0, a1, a2, a3)), 4),
+  "livros:grupoAtivo.quando": run_lib((a0) => run_loop($livros_grupoAtivo_quando(a0)), 1),
+  "livros:grupoAtivo": run_lib((a0) => run_loop($livros_grupoAtivo(a0)), 1),
+  "livros:deslocamentoUnico": run_lib((a0, a1, a2, a3) => run_loop($livros_deslocamentoUnico(a0, a1, a2, a3)), 4),
   tentativas: run_lib((a0) => run_loop($tentativas(a0)), 1),
   gabaritoPermitido: run_lib((a0) => run_loop($gabaritoPermitido(a0)), 1),
   entregar: run_lib((a0, a1) => run_loop($entregar(a0, a1)), 2),

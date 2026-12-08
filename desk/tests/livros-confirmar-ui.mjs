@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
-import {gerarLivroMarcadoresLonge} from './fixtures/acervo-dificil.mjs';
+import {gerarLivroMarcadoresTrocados} from './fixtures/acervo-dificil.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,resizeWindow} from './helpers.mjs';
 
@@ -16,10 +16,10 @@ await withArtifacts('livros-confirmar',async ctx=>{
  const page=await app.firstWindow();
  await statusOnline(page);
  await resizeWindow(app,page,1120,820);
- const semMarcadores=path.join(runtime,'Sem marcadores.pdf'),longe=path.join(runtime,'Marcadores fora.pdf');
+ const semMarcadores=path.join(runtime,'Sem marcadores.pdf'),trocado=path.join(runtime,'Marcadores trocados.pdf');
  fs.writeFileSync(semMarcadores,gerarLivroPdf({paginas:4,marcadores:false}));
- fs.writeFileSync(longe,gerarLivroMarcadoresLonge());
- await escolherLivros(app,[semMarcadores,longe]);
+ fs.writeFileSync(trocado,gerarLivroMarcadoresTrocados());
+ await escolherLivros(app,[semMarcadores,trocado]);
  await page.locator('#livros-tab').click();
  const adicionar=page.getByRole('button',{name:'Adicionar livro'}),montagem=page.locator('.livros-montagem');
  await adicionar.click();
@@ -28,7 +28,7 @@ await withArtifacts('livros-confirmar',async ctx=>{
  await page.getByRole('button',{name:'Confirmar seções'}).click();
  await page.getByRole('heading',{name:'Sem marcadores'}).and(page.locator('.livros-card:not(.livros-montagem) h2')).waitFor();
  await adicionar.click();
- await page.getByText(/Os marcadores do PDF não batem com as páginas\. Usar estas seções sugeridas pelos títulos\?/).waitFor({timeout:60000});
+ await page.getByText(/Os marcadores do PDF não batem com as páginas\. Usar as seções dos títulos\?/).waitFor({timeout:60000});
  await page.getByRole('button',{name:'Cancelar',exact:true}).click();
 });
 console.log('livros-confirmar: as duas frases de confirmação de seções');

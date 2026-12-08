@@ -37,92 +37,99 @@ function normalizar(texto) {
 
 const escaparRegex=texto=>texto.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
-/* Limite de palavra letra/número: "Chapter 1" não casa dentro de "Chapter 10",
-   mas casa em "Chapter 1." e "(Chapter 1)". */
+/* Limite de palavra letra/número/hífen: "Chapter 1" não casa dentro de
+   "Chapter 10" nem em "Chapter 1-A", mas casa em "Chapter 1." e "(Chapter 1)". */
 function contemTitulo(texto,titulo) {
- return new RegExp('(?<![\\p{L}\\p{N}])'+escaparRegex(titulo)+'(?![\\p{L}\\p{N}])','u').test(texto);
+ return new RegExp('(?<![\\p{L}\\p{N}\\-])'+escaparRegex(titulo)+'(?![\\p{L}\\p{N}\\-])','u').test(texto);
 }
 
-/* Texto extraível da página: undefined quando o documento não oferece a API ou
-   a leitura falha, '' quando a página não tem texto (escaneada). */
-async function textoDaPagina(doc,pagina) {
+/* Linhas cruas da página: agrupa por altura para que cabeçalho, rodapé e fólio
+   entrem na contagem de linhas repetidas. */
+function linhasDaCamada(camada) {
+ const grupos=[];
+ for(const item of camada.items||[]){
+  const texto=String(item.str||'').trim();
+  if(!texto)continue;
+  const y=item.transform?.[5]??0;
+  const grupo=grupos.find(g=>Math.abs(g.y-y)<=1.5);
+  if(grupo)grupo.itens.push(item);
+  else grupos.push({y,itens:[item]});
+ }
+ return grupos.sort((a,b)=>b.y-a.y).map(({itens})=>normalizar(itens
+  .sort((a,b)=>(a.transform?.[4]??0)-(b.transform?.[4]??0))
+  .map(item=>item.str).join(' '))).filter(Boolean);
+}
+
+async function linhasDaPagina(doc,pagina) {
  try{
   const page=await doc.getPage(pagina);
   try{
-   if(typeof page.getTextContent!=='function')return undefined;
-   const {items}=await page.getTextContent();
-   return normalizar((items||[]).map(item=>item.str||'').join(' '));
+   if(typeof page.getTextContent!=='function')return [];
+   return linhasDaCamada(await page.getTextContent());
   }finally{
    if(typeof page.cleanup==='function')page.cleanup();
   }
- }catch{return undefined;}
+ }catch{return [];}
 }
 
-function leitorDeTexto(doc) {
- const textos=new Map();
- return pagina=>{
-  if(!textos.has(pagina))textos.set(pagina,textoDaPagina(doc,pagina));
-  return textos.get(pagina);
- };
+/* Texto de cada página sem as linhas que se repetem iguais em 3+ páginas
+   (cabeçalho e rodapé correntes). A leitura é única e serve à comparação. */
+async function leitorDeTexto(doc) {
+ const porPagina=[];
+ for(let pagina=1;pagina<=doc.numPages;pagina++)porPagina.push(await linhasDaPagina(doc,pagina));
+ const ocorrencias=new Map();
+ for(const linhas of porPagina)for(const linha of new Set(linhas))ocorrencias.set(linha,(ocorrencias.get(linha)||0)+1);
+ const repetidas=new Set([...ocorrencias].filter(([,n])=>n>=3).map(([linha])=>linha));
+ return pagina=>(porPagina[pagina-1]||[]).filter(linha=>!repetidas.has(linha)).join(' ');
 }
 
-/* Onde o título casou: a própria página de destino ou uma vizinha. `0` quando
-   não casou em lugar nenhum (página sem texto ou título ausente). */
-async function conferirMarcador(textoDe,titulo,pagina) {
- const alvo=await textoDe(pagina);
- if(alvo===undefined)return {confere:false,semTexto:false,casada:0};
- const semTexto=alvo==='',alvoNormalizado=normalizar(titulo);
- if(!semTexto&&contemTitulo(alvo,alvoNormalizado))return {confere:true,semTexto:false,casada:pagina};
- for(const vizinha of [pagina-1,pagina+1]){
-  if(vizinha<1)continue;
-  const texto=await textoDe(vizinha);
-  if(typeof texto==='string'&&texto!==''&&contemTitulo(texto,alvoNormalizado))return {confere:true,semTexto,casada:vizinha};
- }
- return {confere:false,semTexto,casada:0};
-}
-
-/* Troca de páginas: o título de um casou no destino do outro. A página em
-   branco antes do capítulo não forma par — só um lado casa no destino do outro. */
-function semParesCruzados(secoes) {
- const descartar=new Set();
- for(let i=0;i<secoes.length;i++)for(let j=i+1;j<secoes.length;j++){
-  if(core.parCruzado(secoes[i].pagina,secoes[i].casada,secoes[j].pagina,secoes[j].casada)){
-   descartar.add(i);descartar.add(j);
-  }
- }
- return secoes.filter((_,i)=>!descartar.has(i));
-}
-
-async function percorrer(doc,itens,nivel,textoDe) {
+async function percorrer(doc,itens,nivel) {
  const secoes=[];
  for(const item of itens||[]){
   const ponto=await destino(doc,item.dest);
-  if(ponto&&item.title.trim()){
-   const titulo=item.title.trim();
-   secoes.push({titulo,...ponto,nivel,...await conferirMarcador(textoDe,titulo,ponto.pagina)});
-  }
-  secoes.push(...await percorrer(doc,item.items,nivel+(ponto?1:0),textoDe));
+  if(ponto&&item.title.trim())secoes.push({titulo:item.title.trim(),...ponto,nivel});
+  secoes.push(...await percorrer(doc,item.items,nivel+(ponto?1:0)));
  }
  return secoes;
 }
 
+/* Deslocamento em que o título casa: 0 na página de destino, -1 ou +1 numa
+   vizinha. `null` quando não casa em nenhum dos três. */
+function deslocamentoDe(textoDe,titulo,pagina,total) {
+ const alvo=normalizar(titulo);
+ for(const k of [0,-1,1]){
+  const destinoK=pagina+k;
+  if(destinoK<1||destinoK>total)continue;
+  const texto=textoDe(destinoK);
+  if(texto&&contemTitulo(texto,alvo))return k;
+ }
+ return null;
+}
+
 /**
- * Resolve os marcadores e diz se o outline foi recusado. Um marcador só entra
- * quando o título aparece na página de destino ou numa vizinha; página sem
- * texto não descarta o marcador. O par cruzado (cada título no destino do
- * outro) sai inteiro; a maioria errada derruba o outline e o índice cai nas
- * seções inferidas pelos títulos.
+ * Resolve os marcadores e diz se o outline foi recusado. A regra é única: os
+ * marcadores verificáveis (página com texto) têm de casar todos no mesmo
+ * deslocamento (-1, 0 ou +1). Página sem texto não conta; um marcador sem
+ * casamento ou deslocamentos diferentes recusam o outline inteiro.
  * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
  * @returns {Promise<{marcadores:Array<{titulo:string,pagina:number,nivel:number,y?:number}>,marcadoresRecusados:boolean}>}
  * @example const {marcadores,marcadoresRecusados}=await lerSumario(doc);
  */
 export async function lerSumario(doc) {
- const outline=await doc.getOutline(),secoes=await percorrer(doc,outline,1,leitorDeTexto(doc));
- const confiaveis=semParesCruzados(secoes);
- const falhas=confiaveis.filter(secao=>!secao.confere&&!secao.semTexto).length;
- const derrubar=core.maioriaFalhou(falhas,confiaveis.length);
- const marcadores=(derrubar?[]:confiaveis.filter(secao=>core.manterMarcador(secao.confere,secao.semTexto)))
-  .map(({confere,semTexto,casada,...secao})=>secao);
+ const outline=await doc.getOutline();
+ if(!(outline||[]).length)return {marcadores:[],marcadoresRecusados:false};
+ const secoes=await percorrer(doc,outline,1);
+ if(!secoes.length)return {marcadores:[],marcadoresRecusados:true};
+ const textoDe=await leitorDeTexto(doc),grupos=[0,0,0];
+ let semCasamento=0;
+ for(const secao of secoes){
+  if(!textoDe(secao.pagina))continue;
+  const k=deslocamentoDe(textoDe,secao.titulo,secao.pagina,doc.numPages);
+  if(k===null)semCasamento++;
+  else grupos[k+1]++;
+ }
+ const confiavel=core.deslocamentoUnico(grupos[0],grupos[1],grupos[2],semCasamento);
+ const marcadores=confiavel?secoes:[];
  return {marcadores,marcadoresRecusados:(outline||[]).length>0&&marcadores.length===0};
 }
 
