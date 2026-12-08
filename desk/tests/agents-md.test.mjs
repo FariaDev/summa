@@ -43,6 +43,7 @@ test('as regras invioláveis seguem no AGENTS.md', () => {
     ['`desk/src/generated/*`', 'artefatos gerados commitados'],
     ['npm run verify:bend', 'portão do núcleo'],
     ['MESA_GATE_CACHE=0 npm test', 'portão de testes'],
+    ['verify:flow', 'pronto exige evidência de fluxo'],
   ];
   for (const [needle, rule] of required) {
     assert.ok(text.includes(needle), `AGENTS.md perdeu a regra "${rule}" (esperava o trecho ${needle}).`);

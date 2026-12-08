@@ -1,0 +1,146 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroMarcadoresTrocados, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
+import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
+import {agruparParagrafos} from '../src/livros/indice-paragrafos.mjs';
+import {tipoLinha} from '../src/livros/indice-tipos.mjs';
+import {lerMarcadores} from '../src/livros/indice-sumario.mjs';
+import {montarIndice} from '../src/livros/indice-livro.mjs';
+import {corrido} from '../src/livros/hifenizacao.mjs';
+
+const require = createRequire(import.meta.url);
+const {mergeCourses} = require('../courses.cjs');
+const {needsSetup} = require('../config.cjs');
+
+async function abrirPdf(bytes) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = pdfjs.getDocument({data: new Uint8Array(bytes), useWorkerFetch: false, isEvalSupported: false, useSystemFonts: true});
+  return {doc: await task.promise, destroy: () => task.destroy()};
+}
+
+/* O indexador real rasteriza a página num BrowserWindow; no teste de Node o
+   índice não depende da tinta, então a imagem entra em branco por um fake com
+   nome (as figuras do texto já vêm das máscaras). */
+function rasterEmBranco(page, escala) {
+  const viewport = page.getViewport({scale: escala});
+  const width = Math.ceil(viewport.width);
+  const height = Math.ceil(viewport.height);
+  return {imagem: {width, height, data: new Uint8ClampedArray(width * height * 4).fill(255)}, capa: Buffer.from('capa')};
+}
+
+async function textoDasPaginas(doc) {
+  const textos = [];
+  for (let numero = 1; numero <= doc.numPages; numero += 1) {
+    const pagina = await doc.getPage(numero);
+    const camada = await pagina.getTextContent();
+    textos.push(camada.items.map((item) => item.str).join(' '));
+    pagina.cleanup();
+  }
+  return textos;
+}
+
+test('o acervo difícil documenta cada caso e todo gerador devolve PDF', () => {
+  assert.equal(new Set(ACERVO_DIFICIL.map((caso) => caso.id)).size, ACERVO_DIFICIL.length);
+  for (const caso of ACERVO_DIFICIL) {
+    assert.ok(caso.prova?.length > 0, `${caso.id} sem comportamento esperado documentado`);
+    assert.ok(caso.gerar || caso.criar, `${caso.id} sem gerador`);
+    if (caso.gerar) assert.equal(caso.gerar().subarray(0, 5).toString(), '%PDF-', `${caso.id} não gerou PDF`);
+  }
+});
+
+test('cofre com matéria cuja pasta foi apagada ignora a quebrada e mantém as outras', () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'acervo-cofre-'));
+  try {
+    const cofre = criarCofreComMateriaApagada(runtime);
+    assert.equal(fs.existsSync(cofre.apagada), false);
+    assert.equal(fs.existsSync(cofre.mantenida), true);
+    const cursos = mergeCourses(cofre.config);
+    assert.deepEqual(cursos.map((curso) => curso.id), ['calc'], 'a matéria sem pasta não pode aparecer na mesa');
+    assert.equal(needsSetup(cofre.config, cursos), false, 'a matéria que existe mantém a mesa configurada');
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('lista numerada longa: hífen de fim de linha une e o texto carrega os 60 itens', async () => {
+  const {doc, destroy} = await abrirPdf(gerarListaNumeradaLonga());
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.equal(indice.paginas, 2);
+    const numerados = indice.blocos.filter((bloco) => /^\d+\.\s/.test(bloco.texto));
+    assert.deepEqual(
+      numerados.map((bloco) => Number(/^(\d+)\./.exec(bloco.texto)[1])),
+      Array.from({length: 60}, (_, index) => index + 1),
+      'a lista inteira precisa chegar ao índice, na ordem',
+    );
+    const primeiro = indice.blocos.find((bloco) => bloco.texto.startsWith('1. '));
+    assert.ok(primeiro, 'o primeiro item precisa existir');
+    assert.match(primeiro.texto, /responsabilidade/, 'o índice junta a palavra partida');
+    assert.doesNotMatch(primeiro.texto, /responsabi- lidade/, 'o espaço depois do hífen não sobrevive');
+    assert.equal(corrido('responsabi- lidade'), 'responsabilidade');
+  } finally {
+    await destroy();
+  }
+});
+
+test('lista numerada longa: item de lista não vira capítulo enorme (#518)', async () => {
+  const {doc, destroy} = await abrirPdf(gerarListaNumeradaLonga({itens: 6}));
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    const numerados = indice.blocos.filter((bloco) => /^\d+\.\s/.test(bloco.texto));
+    assert.ok(numerados.length >= 6);
+    assert.deepEqual(numerados.filter((bloco) => bloco.tipo !== 'texto').map((bloco) => bloco.texto), []);
+    assert.equal(indice.origemSumario, null, 'lista numerada não é sumário do livro');
+  } finally {
+    await destroy();
+  }
+});
+
+test('PDF escaneado fica em semTexto e o índice não inventa capítulos', async () => {
+  const {doc, destroy} = await abrirPdf(gerarPdfEscaneado({paginas: 4}));
+  try {
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.deepEqual(indice.semTexto, [1, 2, 3, 4]);
+    assert.deepEqual(indice.secoes, []);
+    assert.equal(indice.origemSumario, null);
+    assert.ok(indice.blocos.every((bloco) => bloco.tipo === 'figura'), 'sem texto, a página é figura');
+  } finally {
+    await destroy();
+  }
+});
+
+test('marcadores trocados não podem apontar capítulo para a página de outro', {todo: 'hoje o índice aceita o outline trocado sem conferir o texto da página; o esperado é cair nas seções inferidas ou avisar'}, async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresTrocados());
+  try {
+    const paginas = await textoDasPaginas(doc);
+    const marcadores = await lerMarcadores(doc);
+    assert.deepEqual(
+      marcadores.filter((secao) => !paginas[secao.pagina - 1].includes(secao.titulo)),
+      [],
+      'cada marcador precisa cair na página que contém o próprio título',
+    );
+    const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
+    assert.notEqual(indice.origemSumario, 'marcadores', 'outline inconsistente não pode ser a fonte do sumário');
+  } finally {
+    await destroy();
+  }
+});
+
+test('as peças puras usadas no teste continuam documentando o comportamento', async () => {
+  const {doc, destroy} = await abrirPdf(gerarListaNumeradaLonga({itens: 2}));
+  try {
+    const pagina = await doc.getPage(1);
+    const viewport = pagina.getViewport({scale: 1});
+    const {linhas} = extrairLinhas(await pagina.getTextContent(), viewport);
+    const blocos = agruparParagrafos(linhas);
+    assert.equal(blocos[0].texto.includes('responsabilidade'), true);
+    assert.equal(tipoLinha(linhas[0], 10), 'texto', 'a primeira linha é longa demais para ser título de seção');
+    pagina.cleanup();
+  } finally {
+    await destroy();
+  }
+});

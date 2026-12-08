@@ -1,0 +1,40 @@
+name: Evidência visual
+
+# Defesa de processo da 1.5.0 (#522): PR que mexe em tela precisa mostrar
+# antes/depois no corpo. Job leve, só em pull_request; `edited` faz o portão
+# rodar de novo quando alguém completa a seção "## Evidência" na PR aberta.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  evidencia:
+    name: evidência visual
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+
+      # O corpo é passado por ambiente, nunca interpolado no shell; os arquivos
+      # vão por arquivo para o script não depender de quoting do GitHub.
+      - name: Confere antes/depois no corpo da PR
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git -c core.quotePath=false diff --name-status -M "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/alterados.txt"
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/corpo.md"
+          node desk/scripts/visual-evidence.mts \
+            --diff-file "$RUNNER_TEMP/alterados.txt" \
+            --body-file "$RUNNER_TEMP/corpo.md"
