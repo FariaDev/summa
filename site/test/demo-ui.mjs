@@ -173,17 +173,17 @@ async function scenario(browser, base, lang) {
   const shown = (s) => page.$$eval(`#${s} [role=tabpanel]`, (ps) => ps.filter((p) => !p.hidden).map((p) => p.dataset.tab).join());
   ok((await shown('conectar')) === 'go', 'Conectar abre no OpenCode Go');
   const installTab = await shown('instalar');
-  await page.click('#conectar [role=tab][data-tab=claude]');
-  ok((await shown('conectar')) === 'claude', 'aba Claude troca o painel');
+  await page.click('#conectar [role=tab][data-tab=grok]');
+  ok((await shown('conectar')) === 'grok', 'aba Grok troca o painel');
   ok((await shown('instalar')) === installTab, 'as abas de Conectar não mexem em Instalar');
-  ok((await page.$eval('#conectar [data-tab=claude] .code', (e) => e.textContent)).includes('opencode auth login claude-agent'), 'Claude mostra os dois comandos');
+  ok((await page.$eval('#conectar [data-tab=grok] .acct-row.on', (e) => e.textContent)).includes('Grok'), 'Grok mostra a conta acesa no cartão');
   // Teclado: só a aba escolhida entra no Tab; setas, Home e End trocam e levam o foco.
   const tabIndexes = () => page.$$eval('#conectar [role=tab]', (ts) => ts.map((t) => t.tabIndex).join());
-  ok((await tabIndexes()) === '-1,-1,0,-1,-1,-1', 'só a aba escolhida tem tabindex 0');
-  ok(await page.$eval('#conectar [role=tab][data-tab=claude]', (t) => document.getElementById(t.getAttribute('aria-controls'))?.dataset.tab === 'claude'), 'aria-controls aponta para o painel');
-  await page.focus('#conectar [role=tab][data-tab=claude]');
+  ok((await tabIndexes()) === '-1,-1,0,-1,-1', 'só a aba escolhida tem tabindex 0');
+  ok(await page.$eval('#conectar [role=tab][data-tab=grok]', (t) => document.getElementById(t.getAttribute('aria-controls'))?.dataset.tab === 'grok'), 'aria-controls aponta para o painel');
+  await page.focus('#conectar [role=tab][data-tab=grok]');
   await page.keyboard.press('ArrowRight');
-  ok((await shown('conectar')) === 'grok' && (await page.evaluate(() => document.activeElement.dataset.tab)) === 'grok', 'seta para a direita vai para a próxima aba');
+  ok((await shown('conectar')) === 'free' && (await page.evaluate(() => document.activeElement.dataset.tab)) === 'free', 'seta para a direita vai para a próxima aba');
   await page.keyboard.press('End');
   ok((await shown('conectar')) === 'other', 'End vai para a última');
   await page.keyboard.press('ArrowRight');
