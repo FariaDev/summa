@@ -1,5 +1,34 @@
 # Novidades da Summa
 
+## 1.5.1
+
+Correções da 1.5.0, a maioria na aba **Livros** e no tutor. Quem tem a 1.5.0 recebe pelo **Atualizar**.
+
+### Novidades
+
+- **Marcas no leitor de Livros:** marque páginas e guarde trechos com uma nota opcional pela barra de baixo do leitor (#346).
+
+### Correções
+
+- **Tutor nos Livros:** o tutor dos Livros funciona com o OpenCode e usa o mesmo seletor de modelo do chat, compacto no rodapé do campo (#521, #548).
+- **Quiz e prova dos Livros:** as alternativas mostram o texto, não só a letra; quando o quiz da seção falha, a tela diz o motivo. O gabarito do fim do livro não vira capítulo nem oferece prova (#519, #534, #581).
+- **Índice dos Livros:** artigos e materiais com numeração difícil ganham um índice na ordem certa; um índice embutido no PDF só é aceito quando as páginas dele batem com o texto (#517, #518, #520, #541).
+- **Leitor de Livros:** o menu fecha ao escolher a vista, e o título longo do livro termina em reticências (#526, #527).
+- **Modelo do tutor:** a Mesa mantém o modelo escolhido ao reabrir e avisa quando ele deixou de existir. Uma pergunta recusada porque o modelo ficou indisponível ganha uma marca no histórico, e o rodapé do seletor de modelo não fica mais fora da lista (#528, #555, #567).
+- **Cartões de revisão:** o cartão proposto pelo tutor usa a sua fala, e o cartão sobre um exercício dos Livros grava a referência do livro, não a do PDF aberto (#536, #582).
+- **Primeira abertura:** **Chamar o tutor** mostra que está ligando e vale para a matéria criada em seguida. Os passos usam o ícone de visto, o texto repetido saiu e **Pular por agora** ficou discreto. **Tentar de novo** recebe o foco de volta quando a instalação do OpenCode falha (#576, #583).
+- **Matérias:** uma matéria removida nas **Configurações** não volta na abertura seguinte. Trocar de matéria logo ao abrir não derruba a subida do tutor (#516, #538).
+- **Chat lateral e Montar PDF:** o chat lateral usa o mesmo cartão e as mesmas ações do chat principal; a **Origem** do Montar PDF usa o seletor de material, sem texto sobrando (#559, #560).
+- **Ajustes de tela:** os botões **Resolver** vizinhos dividem uma coluna, e o balão de dica fecha quando o item que ele aponta some (#550, #561).
+- **Traduções:** mensagens com argumentos não aparecem mais como código ou dentro de outra frase (#558, #563).
+
+### Desenvolvimento
+
+- **Provas no CI:** fumaça com o OpenCode real e um provedor de modelo falso, capturas de tela verificadas no CI, `verify:flow` para ver o próprio trabalho e um check que roda os testes novos sem o conserto para confirmar que eles falham (#522, #529, #544).
+- **Testes de propriedades** com fast-check no cartão de revisão, no quiz e nas traduções (#545).
+- **Automação isolada:** testes e agentes não abrem o cofre real de quem usa o app (#571).
+- **Site:** a demonstração segue o novo visual, com Livros, Plano e Quadro.
+
 ## 1.5.0
 
 A Mesa ganhou um novo visual, uma estante para estudar livros por trechos e um Quadro interativo na aba **Livre**. O tutor também ajuda a se preparar para provas e a retomar o que ficou difícil no **Caderno**.
