@@ -1,5 +1,5 @@
 // @ts-check
-import {$,S,labelBtn,paintSessionTitle} from '../state.mjs';
+import {$,S,labelBtn,paintSessionTitle,settings} from '../state.mjs';
 import {visibleEngines} from '../visible-engines-ui.mjs';
 import {icon} from '../../icons.mjs';
 import {choiceIcon} from '../provider-icons.mjs';
@@ -323,12 +323,15 @@ function wire(){
  $('#model-indicator').addEventListener('click',event=>{
   if(isOpen('#model-pop')){closeTutorPops({restoreFocus:true});return;}
   openPop('#model-pop');
+  /* O catálogo pode ter chegado parcial no connect; relê ao abrir o seletor
+     sem esperar nada no connect (#528). */
+  void settings({}).catch(()=>{});
   /* Aberto por teclado, o foco entra no primeiro campo; pelo mouse o foco
      fica onde está (um select focado à força ganharia anel de foco). */
   if(event.detail===0)focusModelField();
  });
  $('#model-indicator').addEventListener('keydown',event=>{
-  if(event.key==='ArrowDown'){event.preventDefault();if(!isOpen('#model-pop'))openPop('#model-pop');focusModelField();}
+  if(event.key==='ArrowDown'){event.preventDefault();if(!isOpen('#model-pop')){openPop('#model-pop');void settings({}).catch(()=>{});}focusModelField();}
  });
  /* Sair do popover com Tab fecha (o foco não fica órfão num popover aberto). */
  $('#model-pop').addEventListener('focusout',event=>{
