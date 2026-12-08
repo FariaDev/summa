@@ -72,6 +72,25 @@ test('build monta as páginas PT e EN, com os links das Releases', async () => {
   }
 });
 
+test('site não oferece instalar o Claude Code e o macOS diz Apple Silicon (#579)', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
+  try {
+    await build({out, releases: fixture, offline: false});
+    const pt = await readFile(join(out, 'index.html'), 'utf8');
+    const en = await readFile(join(out, 'en/index.html'), 'utf8');
+    for (const page of [pt, en]) {
+      assert.doesNotMatch(page, /claude/i, 'a página não menciona Claude (nem a aba, nem os comandos, nem o link)');
+      assert.doesNotMatch(page, /code\.claude\.com/);
+      assert.doesNotMatch(page, /data-tab="claude"/);
+      assert.match(page, /Apple Silicon/, 'o download do macOS avisa a arquitetura');
+    }
+    const css = await readFile(join(out, 'assets/style.css'), 'utf8');
+    assert.match(css, /@container site \(max-width:560px\)[\s\S]*?flex-wrap:wrap/, 'a 390 px as abas quebram para a linha de baixo, todas à vista');
+  } finally {
+    await rm(out, {recursive: true, force: true});
+  }
+});
+
 test('build --offline aponta todo download para a página de Releases', async () => {
   const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
   try {
