@@ -1,6 +1,5 @@
 // @ts-check
 import core from '../generated/livros.core.js';
-import {extrairLinhas} from './indice-linhas.mjs';
 import {eSecaoDeArtigo} from './indice-tipos.mjs';
 export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.trim());
 export const eRespostas=titulo=>/\b(?:answers? (?:to|for) (?:the )?exercises|(?:respostas|solu[cç][oõ]es) (?:aos|dos) exerc[ií]cios|gabarito)\b/i.test(titulo);
@@ -31,55 +30,51 @@ async function destino(doc,dest) {
 
 /* A comparação é tolerante a acento, caixa, espaços, aspas tipográficas e ao
    espaço que o pdf.js insere entre letras do small caps. Símbolos gregos e
-   matemáticos só saem do texto da página (o título do outline fica como veio). */
-const SIMBOLOS_PAGINA=/[\u0370-\u03FF\u2200-\u22FF\u27C0-\u27EF\u2980-\u29FF]/g;
+   matemáticos saem dos dois lados. */
+const SIMBOLOS=/[\u0370-\u03FF\u2200-\u22FF\u27C0-\u27EF\u2980-\u29FF]/g;
 function normalizar(texto) {
- return String(texto)
+ return String(texto).replace(SIMBOLOS,' ')
   .replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')
   .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 }
 
-function normalizarPagina(texto) {
- return normalizar(String(texto).replace(SIMBOLOS_PAGINA,' '));
-}
-
 const escaparRegex=texto=>texto.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const FIM_PALAVRA='(?![\\p{L}\\p{N}\\-])';
 
-/* Limite de palavra letra/número/hífen: "Chapter 1" não casa dentro de
-   "Chapter 10" nem em "Chapter 1-A", mas casa em "Chapter 1." e "(Chapter 1)".
-   O segundo teste tolera espaço entre caracteres do título (small caps). */
-function contemTitulo(texto,titulo) {
- const borda='(?<![\\p{L}\\p{N}\\-])',fim='(?![\\p{L}\\p{N}\\-])';
- if(new RegExp(borda+escaparRegex(titulo)+fim,'u').test(texto))return true;
+/* Título de seção começa a linha e o resto é só pontuação/número de seção;
+   palavra depois do título é corpo. O teste exato e o frouxo (small caps com
+   espaço entre letras) valem só no começo, para "D. 1" no meio de uma frase
+   não confirmar um marcador D.1. */
+const SO_PONTUACAO=/^[\s\d.,;:!?…·\-–—()\[\]{}]*$/u;
+const COMECA_PONTUACAO=/^\s*[.,;:!?…·\-–—()\[\]{}]/u;
+const SECAO_DEPOIS=/^\s*\d+(?:\.\d+)*\.?(?:\s|$)/u;
+const PREFIXO_SECAO=/^\s*(?:\d+(?:\.\d+)*\.?|[A-Za-z]\.?\d+(?:\.\d+)*\.?|chapter\s+\d+\.?|part\s+[IVXLC]+\.?|appendix\s+[A-Za-z]\.?|[A-Za-z])\s+/i;
+function restoDeTituloOk(resto) {
+ return SO_PONTUACAO.test(resto)||COMECA_PONTUACAO.test(resto)||SECAO_DEPOIS.test(resto);
+}
+function linhaComecaCom(linha,titulo) {
  const frouxo=[...titulo].map(caractere=>escaparRegex(caractere)).join('\\s*');
- return new RegExp(borda+frouxo+fim,'u').test(texto);
+ for(const candidata of [linha,linha.replace(PREFIXO_SECAO,'')]){
+  const exato=new RegExp('^'+escaparRegex(titulo)+FIM_PALAVRA,'u').exec(candidata);
+  if(exato&&restoDeTituloOk(candidata.slice(exato[0].length)))return true;
+  const solto=new RegExp('^'+frouxo+FIM_PALAVRA,'u').exec(candidata);
+  if(solto&&restoDeTituloOk(candidata.slice(solto[0].length)))return true;
+ }
+ return false;
 }
 
-/* Fallback de `lerMarcadores`: usa as mesmas linhas do indexador, já sem a
-   margem (7%/94%) de `extrairLinhas`. O app passa as linhas de `lerPagina`. */
-async function lerLinhasDoLivro(doc) {
- const porPagina=[];
- for(let pagina=1;pagina<=doc.numPages;pagina++){
-  try{
-   const page=await doc.getPage(pagina);
-   try{
-    const camada=await page.getTextContent();
-    try{
-     const {linhas}=extrairLinhas(camada,page.getViewport({scale:1}));
-     porPagina.push(linhas.map(linha=>linha.texto));
-    }catch{
-     porPagina.push((camada.items||[]).map(item=>String(item.str||'')).filter(Boolean));
-    }
-   }finally{
-    if(typeof page.cleanup==='function')page.cleanup();
-   }
-  }catch{porPagina.push([]);}
- }
- return porPagina;
+/* O prefixo ("1", "D.1", "Chapter 1") pode vir na linha anterior ou faltar;
+   o resto do título é que precisa começar a linha. */
+const PREFIXO_TITULO=/^((?:\d+(?:\.\d+)*\.?)|(?:[A-Za-z]\.?\d+(?:\.\d+)*\.?)|(?:chapter\s+\d+\.?)|(?:part\s+[IVXLC]+\.?)|(?:appendix\s+[A-Za-z]\.?))\s+(.+)$/i;
+function comecaComTitulo(linha,titulo) {
+ if(linhaComecaCom(linha,titulo))return true;
+ const partes=PREFIXO_TITULO.exec(titulo);
+ if(!partes?.[2])return false;
+ return linhaComecaCom(linha,partes[2].trim());
 }
 
 function leitorDeTexto(linhasPorPagina) {
- return pagina=>normalizarPagina((linhasPorPagina[pagina-1]||[]).join(' '));
+ return pagina=>(linhasPorPagina[pagina-1]||[]).map(normalizar).filter(Boolean);
 }
 
 async function percorrer(doc,itens,nivel) {
@@ -92,15 +87,29 @@ async function percorrer(doc,itens,nivel) {
  return secoes;
 }
 
+/* Título de seção pode ocupar duas linhas (o prefixo "11" numa linha e o
+   título na seguinte, ou o título quebrado). Junta até três linhas a partir
+   de cada começo; o resto depois do título continua tendo de ser pontuação,
+   número ou nada. */
+function comecaEmAlgumaLinha(linhas,alvo) {
+ for(let i=0;i<linhas.length;i++){
+  let candidata=linhas[i];
+  for(let n=0;n<3&&i+n<linhas.length;n++){
+   if(n>0)candidata+=' '+linhas[i+n];
+   if(comecaComTitulo(candidata,alvo))return true;
+   if(candidata.length>alvo.length+24)break;
+  }
+ }
+ return false;
+}
+
 /* Deslocamento em que o título casa: 0 na página de destino, -1 ou +1 numa
    vizinha. `null` quando não casa em nenhum dos três. */
-function deslocamentoDe(textoDe,titulo,pagina,total) {
- const alvo=normalizar(titulo);
+function deslocamentoDe(textoDe,alvo,pagina,total) {
  for(const k of [0,-1,1]){
   const destinoK=pagina+k;
   if(destinoK<1||destinoK>total)continue;
-  const texto=textoDe(destinoK);
-  if(texto&&contemTitulo(texto,alvo))return k;
+  if(comecaEmAlgumaLinha(textoDe(destinoK),alvo))return k;
  }
  return null;
 }
@@ -111,20 +120,21 @@ function deslocamentoDe(textoDe,titulo,pagina,total) {
  * deslocamento (-1, 0 ou +1). Página sem texto não conta; um marcador sem
  * casamento ou deslocamentos diferentes recusam o outline inteiro.
  * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
- * @param {string[][]} [linhasPorPagina] linhas de `lerPagina` (o app já as tem)
+ * @param {string[][]} linhasPorPagina linhas de `lerPagina` (o app já as tem)
  * @returns {Promise<{marcadores:Array<{titulo:string,pagina:number,nivel:number,y?:number}>,marcadoresRecusados:boolean}>}
- * @example const {marcadores,marcadoresRecusados}=await lerSumario(doc);
+ * @example const {marcadores,marcadoresRecusados}=await lerSumario(doc,linhas);
  */
 export async function lerSumario(doc,linhasPorPagina) {
  const outline=await doc.getOutline();
  if(!(outline||[]).length)return {marcadores:[],marcadoresRecusados:false};
  const secoes=await percorrer(doc,outline,1);
  if(!secoes.length)return {marcadores:[],marcadoresRecusados:true};
- const textoDe=leitorDeTexto(linhasPorPagina||await lerLinhasDoLivro(doc)),grupos=[0,0,0];
+ const textoDe=leitorDeTexto(linhasPorPagina),grupos=[0,0,0];
  let semCasamento=0;
  for(const secao of secoes){
-  if(!textoDe(secao.pagina))continue;
-  const k=deslocamentoDe(textoDe,secao.titulo,secao.pagina,doc.numPages);
+  const alvo=normalizar(secao.titulo);
+  if(!alvo||!textoDe(secao.pagina).length)continue;
+  const k=deslocamentoDe(textoDe,alvo,secao.pagina,doc.numPages);
   if(k===null)semCasamento++;
   else grupos[k+1]++;
  }
@@ -136,10 +146,11 @@ export async function lerSumario(doc,linhasPorPagina) {
 /**
  * Atalho de `lerSumario` para quem só quer as seções confiáveis.
  * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
- * @example const secoes=await lerMarcadores(doc);
+ * @param {string[][]} linhasPorPagina linhas de `lerPagina`
+ * @example const secoes=await lerMarcadores(doc,linhas);
  */
-export async function lerMarcadores(doc) {
- return (await lerSumario(doc)).marcadores;
+export async function lerMarcadores(doc,linhasPorPagina) {
+ return (await lerSumario(doc,linhasPorPagina)).marcadores;
 }
 
 const NUMERO_SECAO=/^(\d{1,2}(?:\.\d{1,2}){0,2}|[IVX]{1,5})\.?\s/;

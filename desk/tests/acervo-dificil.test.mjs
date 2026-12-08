@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroApostrofoTipografico,
-  gerarLivroCabecalhoRepetido, gerarLivroDeltaW, gerarLivroExercisesRepetido, gerarLivroFolioIgualCapitulo,
+  gerarLivroCabecalhoRepetido, gerarLivroDeltaNoTitulo, gerarLivroDeltaW, gerarLivroExercisesRepetido, gerarLivroFolioIgualCapitulo,
   gerarLivroMarcadoresCertos, gerarLivroMarcadoresDeslocados, gerarLivroMarcadoresEscaneado,
   gerarLivroMarcadoresRotacao, gerarLivroMarcadoresTrocados, gerarLivroSmallCapsEspacado, gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
 import {extrairLinhas} from '../src/livros/indice-linhas.mjs';
@@ -23,6 +23,20 @@ async function abrirPdf(bytes) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const task = pdfjs.getDocument({data: new Uint8Array(bytes), useWorkerFetch: false, isEvalSupported: false, useSystemFonts: true});
   return {doc: await task.promise, destroy: () => task.destroy()};
+}
+
+async function linhasDoDoc(doc) {
+  const porPagina = [];
+  for (let pagina = 1; pagina <= doc.numPages; pagina += 1) {
+    const page = await doc.getPage(pagina);
+    try {
+      const {linhas} = extrairLinhas(await page.getTextContent(), page.getViewport({scale: 1}));
+      porPagina.push(linhas.map((linha) => linha.texto));
+    } finally {
+      page.cleanup();
+    }
+  }
+  return porPagina;
 }
 
 /* O indexador real rasteriza a página num BrowserWindow; no teste de Node o
@@ -108,7 +122,7 @@ test('PDF escaneado fica em semTexto e o índice não inventa capítulos', async
 test('marcadores trocados: troca adjacente recusa o outline inteiro', async () => {
   const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresTrocados());
   try {
-    assert.deepEqual(await lerMarcadores(doc), [], 'os dois marcadores têm k diferentes');
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), [], 'os dois marcadores têm k diferentes');
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
     assert.equal(indice.origemSumario, 'titulos');
     assert.equal(indice.marcadoresRecusados, true);
@@ -125,7 +139,7 @@ test('marcadores trocados: troca adjacente recusa o outline inteiro', async () =
 test('rotação de três: um marcador sem casamento recusa o outline inteiro', async () => {
   const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresRotacao());
   try {
-    assert.deepEqual(await lerMarcadores(doc), []);
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
     assert.equal(indice.origemSumario, 'titulos');
     assert.equal(indice.marcadoresRecusados, true);
@@ -142,7 +156,7 @@ test('deslocamento uniforme +1 é aceito porque todos os marcadores casam no mes
   const {doc, destroy} = await abrirPdf(gerarLivroMarcadoresDeslocados());
   try {
     assert.deepEqual(
-      (await lerMarcadores(doc)).map((secao) => [secao.titulo, secao.pagina]),
+      (await lerMarcadores(doc, await linhasDoDoc(doc))).map((secao) => [secao.titulo, secao.pagina]),
       [['Chapter 1', 1], ['Chapter 2', 2]],
     );
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
@@ -175,6 +189,7 @@ for (const [nome, gerar] of [
   ['small caps com espaço entre as letras casa com o título', gerarLivroSmallCapsEspacado],
   ['apóstrofo tipográfico casa com o apóstrofo do outline', gerarLivroApostrofoTipografico],
   ['símbolo matemático só na página não impede o título', gerarLivroDeltaW],
+  ['delta no título do outline normaliza igual ao delta da página', gerarLivroDeltaNoTitulo],
 ]) test(nome, async () => {
   const {doc, destroy} = await abrirPdf(gerar());
   try {
@@ -206,7 +221,7 @@ test('marcador em página sem texto extraível não é descartado só por falta 
 test('cabeçalho corrente repetido não confirma um destino no meio do capítulo', async () => {
   const {doc, destroy} = await abrirPdf(gerarLivroCabecalhoRepetido());
   try {
-    assert.deepEqual(await lerMarcadores(doc), [], 'o título repetido no cabeçalho das quatro páginas não vale');
+    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), [], 'o título repetido no cabeçalho das quatro páginas não vale');
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
     assert.equal(indice.origemSumario, 'titulos');
     assert.equal(indice.marcadoresRecusados, true);

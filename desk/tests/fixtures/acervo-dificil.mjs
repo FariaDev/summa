@@ -19,6 +19,12 @@ import path from 'node:path';
 import {gerarLivroEscaneado} from './acervo-pdf.mjs';
 
 const escapar = (text) => String(text).replace(/[()\\]/g, '\\$&');
+const literalPdf = (text) => {
+  const string = String(text);
+  return [...string].some((char) => char.codePointAt(0) > 0xFF)
+    ? `<FEFF${string.split('').map((char) => char.charCodeAt(0).toString(16).padStart(4, '0')).join('')}>`
+    : `(${escapar(string)})`;
+};
 const WINANSI = {'\u2018': '\x91', '\u2019': '\x92', '\u201C': '\x93', '\u201D': '\x94'};
 const texto = (value, x, y, size = 10, font = 'F1') => {
   const string = String(value).replace(/[\u2018\u2019\u201C\u201D]/g, (char) => WINANSI[char]);
@@ -57,7 +63,7 @@ function paginasDoPdf({paginas, marcadores = []}) {
     const itens = marcadores.map(() => add(''));
     itens.forEach((ref, index) => {
       const destino = pageRefs[marcadores[index].pagina - 1];
-      const partes = [`/Title (${escapar(marcadores[index].titulo)})`, `/Parent ${outline} 0 R`];
+      const partes = [`/Title ${literalPdf(marcadores[index].titulo)}`, `/Parent ${outline} 0 R`];
       if (index > 0) partes.push(`/Prev ${itens[index - 1]} 0 R`);
       if (index < itens.length - 1) partes.push(`/Next ${itens[index + 1]} 0 R`);
       partes.push(`/Dest [${destino} 0 R /Fit]`);
@@ -293,6 +299,23 @@ export function gerarLivroDeltaW() {
 }
 
 /**
+ * Delta no próprio título do outline: "∆W". A página usa o mesmo delta (na
+ * fonte Symbol) no começo da linha; os dois lados normalizam para "w".
+ * @returns {Buffer} PDF sintético
+ * @example fs.writeFileSync('delta-titulo.pdf', gerarLivroDeltaNoTitulo());
+ */
+export function gerarLivroDeltaNoTitulo() {
+  const pagina = [
+    texto('D', 54, 700, 22, 'F3'),
+    texto('W 7.3 How Does the Adaptation Matrix Compare?', 62, 700, 22, 'F2'),
+  ].join('\n');
+  return paginasDoPdf({
+    paginas: [pagina],
+    marcadores: [{titulo: '∆W', pagina: 1}],
+  });
+}
+
+/**
  * Livro escaneado (páginas só de imagem) com outline nos títulos. Sem texto
  * extraível não há como conferir o destino; o marcador não pode ser descartado
  * só por isso.
@@ -402,6 +425,11 @@ export const ACERVO_DIFICIL = [
     id: 'delta-w',
     prova: 'símbolo matemático só no texto da página não impede o título do outline',
     gerar: gerarLivroDeltaW,
+  },
+  {
+    id: 'delta-no-titulo',
+    prova: 'delta no título do outline normaliza igual ao delta da página',
+    gerar: gerarLivroDeltaNoTitulo,
   },
   {
     id: 'marcadores-escaneado',

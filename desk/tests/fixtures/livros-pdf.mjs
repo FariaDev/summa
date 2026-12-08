@@ -15,7 +15,8 @@ function conteudo(pagina,total,anotado) {
  if(pagina===total)return '0.3 g 60 160 380 400 re f';
  if(pagina===total-1)return [texto('Answers to exercises',60,700,18),texto('1.1 Use a table.',60,668),texto('1.2 Use an array.',60,644)].join('\n');
  if(anotado)return [
-  texto('Chapter 1 · Arrays with annotations',60,700,22),
+  texto('Chapter 1 - Arrays with annotations',60,700,22),
+  texto('Arrays',60,680,11),
   texto('The loop walks the whole array.',60,666),
   texto('for i in range(len(items)):',60,620,11,'F2'),texto('  item = items[i]',60,607,11,'F2'),
   texto('Indices start at zero.',72,583,8),
@@ -26,7 +27,7 @@ function conteudo(pagina,total,anotado) {
  return [
   texto('SYNTHETIC RUNNING HEAD',60,775,8),texto('Chapter 1 · Arrays',300,775,8),texto('Algorithms in practice',60,700,22),
   texto('This paragraph describes an algorithm.',60,670),texto('Its second line stays together.',60,656),
-  texto('Another paragraph starts here.'+(pagina===2?' Chapter 1 · Arrays':''),60,631),texto('for i in range(4):',60,605,11,'F2'),texto('  print(i)',60,593,11,'F2'),
+  texto('Chapter 1',60,631),texto('Arrays',60,617),texto('for i in range(4):',60,605,11,'F2'),texto('  print(i)',60,593,11,'F2'),
   '0.2 g 60 455 200 100 re f 0 g',texto('Margin note',263,521,8),texto('Exercises',60,420,15),
   texto(numero+'.1 Find the next element.',60,393),texto(numero+'.2 Count the entries.',60,379),texto(String(pagina),260,30,8),
  ].join('\n');
