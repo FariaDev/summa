@@ -201,9 +201,9 @@ export function fakeReply(text) {
  *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
- *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string,
+ *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string, autoCompactDuring?: boolean,
  *   manualCompact?: ''|'ended'|'failed', manualCompactMessage?: string}} [options]
- *   `autoCompact` emite a compactação que o servidor faz sozinho (sem POST `/compact`) depois do turno `autoCompactAfter`; `failed` leva `autoCompactMessage` como a frase do provedor (#77).
+ *   `autoCompact` emite a compactação que o servidor faz sozinho (sem POST `/compact`) depois do turno `autoCompactAfter`; `failed` leva `autoCompactMessage` como a frase do provedor (#77). `autoCompactDuring` antecipa para antes do fim do turno (#599).
  *   `manualCompact` faz o mesmo no fim do POST `/compact`; `failed` leva `manualCompactMessage` (#599).
  * @example const serve = await createFakeOpencodeServe({password: 'p'}); // serve.url, serve.requests, serve.close()
  */
@@ -211,6 +211,7 @@ export async function createFakeOpencodeServe(options = {}) {
   const {password = '', models = DEFAULT_MODELS, commands = DEFAULT_COMMANDS, reply = fakeReply,
     log = () => {}, queueLog = () => {}, refusalLog = () => {}, promptLog = () => {}, reviewDraft = '', reviewDelayMs = 0, mcpBefore = '', mcpAfter = ''} = options;
   const autoCompact = options.autoCompact === 'failed' ? 'failed' : options.autoCompact === 'ended' ? 'ended' : '';
+  const autoCompactDuring = options.autoCompactDuring === true;
   const autoCompactAfter = Math.max(1, Number(options.autoCompactAfter) || 1);
   const autoCompactDelayMs = Math.max(0, Number(options.autoCompactDelayMs ?? 50));
   const autoCompactText = String(options.autoCompactText || 'Resumo automático da conversa.');
@@ -264,7 +265,22 @@ export async function createFakeOpencodeServe(options = {}) {
     session.busy = true;
     session.turn = `${Date.now()}`;
   }
+  /* Variante da #599: a compactação automática falha DURANTE o turno, antes
+     de `session.busy` cair, para a janela exercitar o cartão com o turno vivo. */
+  function autoCompactBeforeEnd(session) {
+    if (!autoCompact || !autoCompactDuring || session.autoCompacted) return;
+    session.turns = (session.turns || 0) + 1;
+    if (session.turns !== autoCompactAfter) return;
+    session.autoCompacted = true;
+    emit('session.compaction.started', {sessionID: session.id, reason: 'threshold'});
+    if (autoCompact === 'failed') {
+      emit('session.compaction.failed', {sessionID: session.id, reason: 'threshold', error: autoCompactMessage ? {message: autoCompactMessage} : {}});
+      return;
+    }
+    emit('session.compaction.ended', {sessionID: session.id, reason: 'threshold', text: autoCompactText});
+  }
   function endTurn(session) {
+    autoCompactBeforeEnd(session);
     clearTurn(session);
     session.busy = false;
     session.turn = '';
@@ -1167,6 +1183,7 @@ async function runAsBinary(argv) {
     autoCompactDelayMs: Number(process.env.FAKE_OPENCODE_AUTO_COMPACT_DELAY_MS || 50),
     autoCompactText: process.env.FAKE_OPENCODE_AUTO_COMPACT_TEXT || undefined,
     autoCompactMessage: process.env.FAKE_OPENCODE_AUTO_COMPACT_MESSAGE || '',
+    autoCompactDuring: process.env.FAKE_OPENCODE_AUTO_COMPACT_DURING === '1',
     manualCompact: process.env.FAKE_OPENCODE_MANUAL_COMPACT || '',
     manualCompactMessage: process.env.FAKE_OPENCODE_MANUAL_COMPACT_MESSAGE || ''});
   seedSessions(serve, process.env.FAKE_OPENCODE_SEED || '');

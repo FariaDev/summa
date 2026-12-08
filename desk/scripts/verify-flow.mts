@@ -240,6 +240,10 @@ async function esperarFalhaDeCompactacao({page, harness}: VerifyFlowContext, fra
   if (toasts.some((text: string) => text.includes(frase))) {
     throw new Error(`a compactação falhou e a frase também foi para o toast: ${JSON.stringify(toasts)}`);
   }
+  const raw = 'insufficient credits zzz';
+  if ((await page.locator('#messages').innerText()).includes(raw)) {
+    throw new Error(`o texto cru do provedor apareceu no histórico: ${raw}`);
+  }
 }
 
 export const FLOWS: VerifyFlow[] = [

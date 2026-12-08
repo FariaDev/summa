@@ -739,8 +739,8 @@ window.desk.onEvent(e=>{
     fatal de sempre (Pi e falha de transporte). */
  if(e.type==='desk_error'){
   clearNotices();
-  /* #599: compactação que falha tem um lugar só, a linha do diário. O toast
-     repetia a frase e ainda cobria a linha. */
+  /* #599: compactação que falha tem um lugar só, o cartão do histórico; o
+     toast curto só aparece quando ele não está à vista. */
   if(e.code==='OPENCODE_COMPACT_FAILED'){showCompactionFailure();return;}
   const fatal=deskErrorIsFatal(e);
   if(fatal)turnState.promptArmed=false;

@@ -126,6 +126,7 @@ function stepLabel(step){
 /* Nome acessível do passo: o rótulo curto, sem o JSON/caminho do detalhe
    (#135 F11). */
 function stepAriaLabel(step){
+ if(step?.hideLabel)return t('work.error');
  return step?.status==='running'?liveLabel(step):stepLabel(step);
 }
 
