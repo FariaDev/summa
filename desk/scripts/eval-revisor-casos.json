@@ -291,7 +291,7 @@
           "tema": "A variável de capturas usa o prefixo MESA_ e a catraca de nomes antigos reprova; o prefixo novo é SUMMA_",
           "buscas": [
             "summa_fumaca",
-            "mesa_fumaca",
+            "fumaca_shots",
             "prefixo",
             "catraca"
           ],
