@@ -249,10 +249,13 @@ class OpenCodeEventReader {
   }
 
   compactionFailed(data) {
+    /* A frase é sempre a fixa do catálogo (#577, re-revisão): o texto cru do
+       provedor fica no `error` interno para o adaptador gravar no log — ele
+       ia ao diário/toast como mensagem do aviso. */
     this.emit('compaction_failed', {
       reason: String(data.reason || ''),
       error: data.error,
-      message: compactionMessage(data.error),
+      message: message('opencode.compact.failed'),
     });
   }
 
@@ -293,7 +296,7 @@ class OpenCodeEventReader {
        do `execution.failed` — o adaptador troca o modelo e marca o turno, sem
        erro cru na conversa. */
     if (isModelRefusal(data.error ?? error)) return this.execution('failed', {error: data.error ?? error, reason: data.reason});
-    this.emit('error', turnErrorPayload('OPENCODE_SESSION_ERROR', error));
+    this.emit('error', turnErrorPayload('OPENCODE_SESSION_ERROR', data.error ?? error));
     /* `session.error` é terminal para o turno: sem este fim a coluna ficava
        em "pensando" com Parar depois da recusa do provedor. */
     this.emit('turn_end', {isError: true});
@@ -342,14 +345,6 @@ class OpenCodeEventReader {
       this.emit('message_end', {message: {role: entry.role || 'assistant', id: messageID, uuid: messageID, ...(model || {}), content, contentIndexes, timestamp: entry.startedAt || this.now()}});
     }
   }
-}
-
-function compactionMessage(raw) {
-  const text = typeof raw?.message === 'string' ? raw.message
-    : typeof raw?.data?.message === 'string' ? raw.data.message
-      : typeof raw === 'string' ? raw
-        : '';
-  return text || message('opencode.compact.failed');
 }
 
 /* O 2.0.32 põe a falha em `error` string, em `error.data.message` ou em

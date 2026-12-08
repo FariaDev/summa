@@ -204,6 +204,27 @@ async function esperarTurnoRecusado({page, harness}: VerifyFlowContext, frase: s
   await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
 }
 
+/** Espera o aviso da compactação automática que falhou depois de um turno bom (#577). */
+async function esperarFalhaDeCompactacao({page, harness}: VerifyFlowContext, frase: string): Promise<void> {
+  await harness.statusOnline(page);
+  await page.locator('#prompt').fill('Olá, verificação de fluxo');
+  await page.locator('#send').click();
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('.message.assistant .body')].some((el) => el.textContent?.includes('Resposta de verificação de fluxo.')),
+    undefined,
+    {timeout: 60000},
+  );
+  await page.waitForFunction(
+    (text) => {
+      const toast = document.querySelector('#toast');
+      return !toast?.hidden && toast?.textContent?.includes(text);
+    },
+    frase,
+    {timeout: 60000},
+  );
+  await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
+}
+
 export const FLOWS: VerifyFlow[] = [
   {
     name: 'configuracoes',
@@ -243,6 +264,13 @@ export const FLOWS: VerifyFlow[] = [
     description: 'falha do provedor sem classe conhecida, sem texto cru na tela (#577)',
     prepare: prepararCursoBasico,
     run: (context) => esperarTurnoRecusado(context, 'O OpenCode não respondeu neste turno.', 'falha do provedor'),
+  },
+  {
+    name: 'compactacao-falha',
+    description: 'compactação automática falhou: frase fixa, sem texto cru do provedor (#577)',
+    prepare: prepararCursoBasico,
+    env: {FAKE_OPENCODE_AUTO_COMPACT: 'failed', FAKE_OPENCODE_AUTO_COMPACT_AFTER: '1', FAKE_OPENCODE_AUTO_COMPACT_MESSAGE: 'insufficient credits zzz', FAKE_OPENCODE_REPLY: 'Resposta de verificação de fluxo.'},
+    run: (context) => esperarFalhaDeCompactacao(context, 'O OpenCode não conseguiu compactar o contexto.'),
   },
 ];
 

@@ -116,9 +116,19 @@ async function admitTurn(port, {id, route, body, accepts, action, onRefused, ste
   throw failure('err.opencode.unconfirmed', {action, status: response.status}, {uncertain: true, notSent: false, status: response.status});
 }
 
+/* O detalhe cru que vai ao desk.log não pode levar segredo nem caminho
+   pessoal (#577, re-revisão): cobre Bearer com token inteiro, atribuições de
+   chave/token/senha/segredo, chave nua `sk-…` e o segmento de home
+   (`/Users/<nome>/…` ou `/home/<nome>/…` vira `~`). O resto fica legível —
+   é o detalhe que o conserto lê. */
 /** @param {unknown} value @returns {string} */
 function redactErrorDetail(value) {
-  return String(value || '').replace(/((?:api[_-]?key|authorization|bearer)["']?\s*[:=]\s*["']?)[^"',}\s]+/gi, '$1***').slice(0, 400);
+  return String(value || '')
+    .replace(/\/(?:Users|home)\/[^/\s"':]+/g, '~')
+    .replace(/((?:api[\s_-]?key|(?:access|refresh)[\s_-]?token|token|password|secret|authorization)["']?\s*[:=]\s*["']?(?:Bearer\s+)?)[^\s"',}]+/gi, '$1***')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer ***')
+    .replace(/\bsk-[A-Za-z0-9_-]+/g, 'sk-***')
+    .slice(0, 400);
 }
 
 /** @param {unknown} value @returns {string} */

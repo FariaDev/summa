@@ -71,3 +71,17 @@ export function handleProviderError(adapter, payload) {
   adapter.emitEvent('error', visible);
   adapter.settleTurn({isError: true});
 }
+
+/**
+ * O erro cru da compactação que falhou, só para o desk.log (#577,
+ * re-revisão): a tela recebe só a frase fixa do catálogo, nunca este texto.
+ * @param {{log: (area: string, line: string) => void}} adapter
+ * @param {Record<string, unknown>} payload evento `compaction_failed` do leitor, com o `error` cru interno
+ * @returns {void}
+ * @example logCompactionFailure(adapter, {error: {message: 'insufficient credits'}});
+ */
+export function logCompactionFailure(adapter, payload) {
+  const raw = payload?.error;
+  const detail = typeof raw === 'string' ? raw : JSON.stringify(raw ?? '');
+  adapter.log('opencode', `compactação falhou: ${redactErrorDetail(detail)}`);
+}

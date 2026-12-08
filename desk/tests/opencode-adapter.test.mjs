@@ -452,10 +452,10 @@ test('compactação manual espera o fim pelo SSE e devolve o resumo', async (t) 
   assert.equal(adapter.snapshot().compacting, false);
 });
 
-test('compactação automática vira aviso não fatal com a frase do provedor (#77)', async (t) => {
+test('compactação automática vira aviso não fatal com a frase fixa; o cru só vai ao log (#77, #577)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   t.after(() => serve.close());
-  const {adapter, events} = createHarness(serve);
+  const {adapter, events, logs} = createHarness(serve);
   t.after(() => adapter.stop());
   await adapter.connect();
 
@@ -467,7 +467,9 @@ test('compactação automática vira aviso não fatal com a frase do provedor (#
   serve.emit('session.compaction.failed', {sessionID: adapter.sessionId, reason: 'threshold', error: {message: 'insufficient credits'}});
   const failed = await waitFor(events, (item) => item.type === 'error' && item.code === 'OPENCODE_COMPACT_FAILED', 'aviso da falha automática');
   assert.equal(failed.fatal, false);
-  assert.equal(failed.message, 'insufficient credits');
+  assert.equal(parseMessage(failed.message)?.key, 'opencode.compact.failed', 'a frase do aviso é a fixa do catálogo, não a do provedor');
+  assert.equal(String(failed.message).includes('insufficient credits'), false, 'o texto cru não está no aviso');
+  assert.ok(logs.some(({line}) => line.includes('insufficient credits')), 'o texto cru fica no desk.log');
 
   serve.emit('session.compaction.failed', {sessionID: adapter.sessionId, reason: 'threshold'});
   await waitFor(events, (item) => item.type === 'error' && item.code === 'OPENCODE_COMPACT_FAILED' && item !== failed, 'aviso da falha automática sem frase');

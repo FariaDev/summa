@@ -59,8 +59,10 @@ export function errorDetail(raw) {
    O ChatGPT devolve `model_not_found: The '…' model is not supported when
    using Codex with a ChatGPT account` (#577): mesma recusa, texto diferente.
    Conta de outro provedor pode dizer só que o modelo `does not exist` ou
-   `is not found` (#577, revisão): a frase do modelo é o sinal, não a lista. */
-const MODEL_REFUSAL_RE = /provider[._ -]?no-route|model[._ -]?unavailable|model[._ -]?not[._ -]?found|model is not supported|does not exist|is not found/i;
+   `is not found` (#577, revisão) — mas só com "model(s)" perto (#577,
+   re-revisão): arquivo, conversa ou workspace que não existem não são
+   recusa de modelo nem trocam a escolha do aluno. */
+const MODEL_REFUSAL_RE = /provider[._ -]?no-route|model[._ -]?unavailable|model[._ -]?not[._ -]?found|model is not supported|models?\b[\s\S]{0,60}?\b(?:does not exist|is not found)/i;
 /**
  * @param {unknown} raw o erro recebido do provedor
  * @returns {boolean}
@@ -78,16 +80,24 @@ export function isModelRefusal(raw) {
    desconectada (#577): é reconexão, não escolha de modelo. A chave pode vir
    em JSON na mensagem (`invalid_api_key`), com outro separador, ou só no
    `response.body` sem `message` (#577, revisão): lê o mesmo texto encadeado
-   que a recusa de modelo lê. */
+   que a recusa de modelo lê. As palavras soltas `unauthorized`/
+   `authentication` só contam em `type`/`code` ou com status 401/403 (#577,
+   re-revisão): uma ferramenta ou MCP local cuja própria autenticação falhou
+   não manda reconectar a conta do provedor. */
 /**
  * @param {unknown} raw o erro recebido do provedor
  * @returns {boolean}
  * @example isProviderAuthError({status: 400, message: '{"error":{"code":"invalid_api_key"}}'}) // true
+ * @example isProviderAuthError({message: 'MCP notebook tool: authentication failed for the local tool server'}) // false
  */
 export function isProviderAuthError(raw) {
-  if (isPlainObject(raw) && Number(raw.status) === 401) return true;
-  if (isPlainObject(raw) && String(raw.reason || '') === 'authentication') return true;
-  return /\b401\b|invalid[._ -]?grant|invalid[._ -]?credential|invalid[._ -]?api[._ -]?key|unauthorized|authentication|refresh token is invalid|invalid refresh token/i.test(errorSearchText(raw));
+  const nodes = errorChain(raw).filter(isPlainObject);
+  if (nodes.some((node) => Number(node.status) === 401 || String(node.reason || '') === 'authentication')) return true;
+  const structured = nodes.map((node) => `${typeof node.type === 'string' ? node.type : ''} ${typeof node.code === 'string' ? node.code : ''}`).join('\n');
+  if (/unauthorized|authentication/i.test(structured)) return true;
+  if (/\b401\b|invalid[._ -]?grant|invalid[._ -]?credential|invalid[._ -]?api[._ -]?key|refresh token is invalid|invalid refresh token/i.test(errorSearchText(raw))) return true;
+  const credentialStatus = nodes.some((node) => Number(node.status) === 401 || Number(node.status) === 403);
+  return credentialStatus && /unauthorized|authentication/i.test(errorSearchText(raw));
 }
 
 /* Códigos que provam falta de rede (DNS, roteamento, tempo esgotado). O `fetch`

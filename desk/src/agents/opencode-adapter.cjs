@@ -48,7 +48,7 @@ const {createTurnGuard} = require('./opencode-turn-guard.cjs');
 const {readOpenCodeVersion, oldOpenCode} = require('./opencode-version.cjs');
 const {installPrototypeMethods} = require('../prototype-mixins.cjs'); const {OpenCodeRevert} = require('./opencode-revert.cjs');
 const {initializeControls, setControls, applyModel, recoverModelChoice, isModelRefusal} = require('./opencode-adapter-controls.mts');
-const {handleProviderAuth, handleProviderError} = require('./opencode-provider-auth.mts');
+const {handleProviderAuth, handleProviderError, logCompactionFailure} = require('./opencode-provider-auth.mts');
 const {ensureMesaMcp} = require('./opencode-mcp-recovery.cjs');
 const {message} = require('../i18n.mjs');
 /**
@@ -275,6 +275,7 @@ class OpenCodeAdapter extends EventEmitter {
   /** @param {string} type @param {Record<string, unknown>} payload */
   fromReader(type, payload) {
     if (type.startsWith('compaction_')) {
+      if (type === 'compaction_failed') logCompactionFailure(this, payload);
       this.compactions.receive(type, payload);
       if (type !== 'compaction_delta') this.emitEvent(type, payload);
       return;

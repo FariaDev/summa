@@ -217,6 +217,19 @@ test('tool.failed leva a frase recebida ao tool_end, em string, output ou error.
   }
 });
 
+/* Re-revisão da #577: a frase do provedor na falha de compactação não vira a
+   mensagem do aviso (ela ia ao diário/toast); o cru segue só no `error`
+   interno, que o adaptador grava no desk.log. */
+test('compaction.failed com frase do provedor emite a frase fixa do catálogo (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.compaction.failed', {sessionID: SESSION, reason: 'threshold', error: {message: 'insufficient credits zzz'}});
+  assert.deepEqual(types(events), ['compaction_failed']);
+  const payload = events[0][1];
+  assert.equal(parseMessage(payload.message)?.key, 'opencode.compact.failed');
+  assert.equal(String(payload.message).includes('insufficient credits'), false, 'a frase crua não está na mensagem do aviso');
+  assert.equal(payload.error.message, 'insufficient credits zzz', 'o erro cru segue interno para o log do adaptador');
+});
+
 test('compaction.failed sem mensagem usa a mensagem marcada do catálogo', () => {
   const {reader, events} = createReader();
   reader.handle('session.compaction.failed', {sessionID: SESSION, reason: 'deu ruim'});
@@ -394,6 +407,59 @@ test('falha sem classe conhecida mostra a frase curta sem o texto cru (#577)', (
     assert.equal(String(erro[1].message).includes('quota exceeded'), false, `${via}: o texto cru não está na mensagem`);
     assert.match(String(erro[1].detail || ''), /quota exceeded/, `${via}: o texto cru fica no detalhe do log`);
   }
+});
+
+/* Re-revisão da #577: `does not exist`/`is not found` sem "model(s)" perto
+   não é recusa de modelo (arquivo, conversa ou workspace que sumiram não
+   trocam o modelo do aluno). */
+test('"does not exist"/"is not found" sem modelo perto não são recusa de modelo (#577)', () => {
+  for (const error of [
+    {message: "read_file: 'apostila.pdf' does not exist"},
+    {message: 'conversation does not exist'},
+    {message: 'workspace is not found'},
+  ]) {
+    const {reader, events} = createReader();
+    reader.handle('session.step.failed', {sessionID: SESSION, error});
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.deepEqual(types(events), ['error', 'execution'], JSON.stringify(error));
+    assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerFailed', JSON.stringify(error));
+  }
+});
+
+/* Re-revisão da #577: `authentication`/`unauthorized` em texto livre não
+   provam conta do provedor (ferramenta/MCP local que falha a própria
+   autenticação não manda reconectar o provedor). Nas palavras só contam
+   `type`/`code` ou o status 401/403. */
+test('"authentication failed" de ferramenta local não é falha de conta (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.execution.failed', {sessionID: SESSION, error: {message: 'MCP notebook tool: authentication failed for the local tool server'}});
+  assert.equal(events[0][1].auth, undefined, 'ferramenta local não vira reconexão de provedor');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerFailed');
+  assert.match(String(events[0][1].detail || ''), /authentication failed/, 'o detalhe cru fica para o log');
+});
+
+test('unauthorized/authentication em type/code ou com status 401/403 continua conta (#577)', () => {
+  for (const error of [
+    {type: 'provider.unauthorized', message: 'nope'},
+    {code: 'authentication_error', message: 'nope'},
+    {status: 403, message: 'unauthorized'},
+  ]) {
+    const {reader, events} = createReader();
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.equal(events[0][1].auth, true, JSON.stringify(error));
+    assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider', JSON.stringify(error));
+  }
+});
+
+/* Re-revisão da #577: erro em string no `session.error` não pode virar `{}` —
+   a chave recusada embutida na frase continua sendo falha de conta. */
+test('session.error com erro em string de chave recusada vira aviso de conta (#577)', () => {
+  const {reader, events} = createReader();
+  reader.handle('session.error', {sessionID: SESSION, error: 'Invalid API key zzz'});
+  assert.deepEqual(types(events), ['error', 'turn_end']);
+  assert.equal(events[0][1].auth, true, 'o adaptador sabe que é reconexão de conta');
+  assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
+  assert.match(String(events[0][1].detail || ''), /Invalid API key zzz/, 'o detalhe cru fica para o log');
 });
 
 /* Texto real da conta xAI expirada/desconectada (#577): 400 com
