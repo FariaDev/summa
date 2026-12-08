@@ -27,8 +27,8 @@ import {roundNat} from './bend-nat.mjs';
      readMinimized(): boolean[]
      setChatWidth(px)/setCalcHeight(px)/setPdfSplit(fraction)
      setChatCollapsed(on)/setCalculatorCollapsed(on)
-     showReference()/hideReference()   — mínimo: selectTab('form') / recolher se
-                                          o Formulário estiver à frente
+     showReference()/hideReference()   — mínimo: mostrar o Formulário insistindo
+                                          nos dois leitores / recolher se à frente
      setMinimized(index, on)
 
    INTEGRAÇÃO COM O HOST:
@@ -241,6 +241,9 @@ function applyReference(surface, visible) {
   const action = String(layoutCore.referenceAction(facts?.two === true, facts?.tabIsForm === true, facts?.open === true, visible));
   if (action === 'show') surface.showReference?.();
   else if (action === 'hide') surface.hideReference?.();
+  /* Já aberto no estado, mas possivelmente recolhido só pela largura
+     (#613): o preset pede a referência à vista — vale a insistência. */
+  else if (action === 'none' && visible) surface.showReference?.();
   return action;
 }
 

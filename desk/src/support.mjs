@@ -30,6 +30,7 @@ let slot=null,body=null,restore=null,sidechatRequested=false;
 /** @type {Element|null} */
 let sidechatFocusFrom=null;
 /* Onde a área de apoio estava antes de o chat abrir (para fechar devolver). */
+/** @type {{tab:string,open:boolean,forcar:boolean}|null} */
 let chatBefore=null;
 
 /* Largura mínima de um leitor para leitura contínua (#578), medida no app
@@ -158,12 +159,7 @@ function ensureSlot(grid){
  restore.innerHTML=`<span class="pdf-restore-icon">${icon('chevronLeft')}</span><span class="pdf-restore-label"></span>`;
  restore.addEventListener('click',()=>{
   if(isDetachedSidechat()){attachSidechat();return;}
-  /* O clique insiste nos dois leitores sempre que a grade é estreita (#578):
-     mede ANTES do selectTab, senão um recolher manual (`open=false`) faria o
-     clique gravar aberto e o apply recolher de novo sem mostrar nada. */
-  recolherPelaLargura($('#pdf-grid'));
-  if(gradeEstreita)forcarDoisLeitores=true;
-  selectTab('form');
+  mostrarFormulario();
  });
  slot.append(restore,body);
  grid.append(slot);
@@ -363,6 +359,18 @@ export function selectTab(tab){
  if(changed){persist();save();}
 }
 
+/* Mostrar o Formulário de propósito — clique na faixa (#578) e preset que
+   pede a referência (#613): mede ANTES do selectTab, senão um recolher
+   manual (`open=false`) faria o clique gravar aberto e o apply recolher de
+   novo sem mostrar nada; numa grade estreita a escolha fica insistida nos
+   dois leitores até a grade alargar além do piso.
+ * @example mostrarFormulario() // dois leitores à vista mesmo com a grade estreita */
+export function mostrarFormulario(){
+ recolherPelaLargura($('#pdf-grid'));
+ if(gradeEstreita)forcarDoisLeitores=true;
+ selectTab('form');
+}
+
 export function setOpen(open){
  const next=!!open;
  if(next===supportState.open)return;
@@ -389,15 +397,17 @@ export function toggleReferencePanel(){
 export function sidechatOpen(){return !!supportState.open&&supportState.tab==='chat';}
 
 /* Abre e fecha o chat lateral (botão do cabeçalho do tutor e botão Fechar do
-   cabeçalho dele): sem estado próprio além de lembrar o que estava antes.
-   Fechar devolve a área ao que estava antes de abrir (o Formulário, aberto ou
+   cabeçalho dele): sem estado próprio além de lembrar o que estava antes —
+   inclusive a insistência nos dois leitores (#613), para um apply do
+   entremeio (ResizeObserver ao mudar a largura) não apagá-la. Fechar
+   devolve a área ao que estava antes de abrir (o Formulário, aberto ou
    recolhido); sem esse registro, com dois leitores volta ao Formulário e com
    um recolhe a área. */
 export function toggleSidechat(){
  if(!supportState.ready)return;
  if(isDetachedSidechat()){focusDetachedSidechat();return;}
  if(!sidechatOpen()){
-  chatBefore={tab:supportState.tab,open:supportState.open};
+  chatBefore={tab:supportState.tab,open:supportState.open,forcar:forcarDoisLeitores};
   sidechatFocusFrom=document.activeElement;
   selectTab('chat');
   return;
@@ -410,6 +420,9 @@ export function toggleSidechat(){
 function closeSidechatPanel(){
  const before=chatBefore;chatBefore=null;
  if(supportState.two){
+  /* A insistência de quem abriu o lateral volta com ele (#613), mesmo que
+     um apply do entremeio a tenha esquecido. */
+  if(before?.forcar)forcarDoisLeitores=true;
   selectTab('form');
   if(before&&before.tab==='form'&&before.open===false)setOpen(false);
   return;

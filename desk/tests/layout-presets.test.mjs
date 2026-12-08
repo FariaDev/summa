@@ -323,6 +323,16 @@ test('applyLayout com o chat lateral à frente não troca de aba para esconder o
   assert.equal(surface.state.ref.tabIsForm, false, 'a aba de apoio não muda');
 });
 
+test('preset que pede a referência insiste mesmo com o Formulário já aberto no estado (#613)', () => {
+  /* Aberto no estado, mas recolhido só pela largura: a decisão mínima é
+     "none" e o host ainda chama showReference para insistir nos dois. */
+  const surface = fakeSurface();
+  registerLayoutSurface(surface);
+  applyLayout(builtinPresets().find((preset) => preset.id === 'mesa-exercicios').layout);
+  assert.equal(surface.calls.filter((call) => call[0] === 'showReference').length, 1);
+  assert.equal(surface.calls.some((call) => call[0] === 'hideReference'), false);
+});
+
 test('calculadora desligada na config não recebe altura nem colapso do preset', () => {
   const surface = fakeSurface({calcEnabled: false});
   registerLayoutSurface(surface);
