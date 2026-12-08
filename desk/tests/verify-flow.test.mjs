@@ -13,7 +13,7 @@ test('parse: fluxo, --list, --help e o -- do npm', () => {
 });
 
 test('registro: nomes únicos, descrição e run em cada fluxo', () => {
-  assert.deepEqual(flowNames(), ['configuracoes', 'livros', 'chat']);
+  assert.deepEqual(flowNames(), ['configuracoes', 'livros', 'chat', 'modelo-recusado', 'conta-recusada']);
   assert.equal(new Set(flowNames()).size, FLOWS.length);
   for (const flow of FLOWS) {
     assert.match(flow.name, /^[a-z][a-z0-9-]*$/);

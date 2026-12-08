@@ -216,7 +216,8 @@ class OpenCodeEventReader {
     this.flush();
     const failure = data.error ?? this.stepFailure;
     this.stepFailure = null;
-    if (status === 'failed' && !isModelRefusal(failure)) this.emit('error', {code: 'OPENCODE_TURN_FAILED', message: providerFailureMessage(failure), fatal: false, ...(isProviderAuthError(failure) ? {detail: errorText(failure).slice(0, 400)} : {})});
+    const auth = isProviderAuthError(failure);
+    if (status === 'failed' && !isModelRefusal(failure)) this.emit('error', {code: 'OPENCODE_TURN_FAILED', message: providerFailureMessage(failure), fatal: false, ...(auth ? {auth: true, detail: errorText(failure).slice(0, 400)} : {})});
     this.emit('execution', {status, error: failure, reason: data.reason});
   }
 
@@ -284,10 +285,11 @@ class OpenCodeEventReader {
 
   sessionError(data) {
     const error = isPlainObject(data.error) ? data.error : {};
+    const auth = isProviderAuthError(error);
     this.emit('error', {
       code: 'OPENCODE_SESSION_ERROR',
       message: providerFailureMessage(error),
-      ...(isProviderAuthError(error) ? {detail: errorText(error).slice(0, 400)} : {}),
+      ...(auth ? {auth: true, detail: errorText(error).slice(0, 400)} : {}),
     });
     /* `session.error` é terminal para o turno: sem este fim a coluna ficava
        em "pensando" com Parar depois da recusa do provedor. */
@@ -347,7 +349,7 @@ class OpenCodeEventReader {
  * @example providerFailureMessage({type: 'provider.free-limit', status: 429, response: {body: '{"error":{"type":"FreeUsageLimitError"}}'}}) // marca 'opencode.event.freeLimit'
  */
 function providerFailureMessage(raw) {
-  if (isProviderAuthError(raw)) return message('opencode.event.providerAuth');
+  if (isProviderAuthError(raw)) return message('opencode.event.providerAuthNoProvider');
   if (isFreeLimitError(raw)) return message('opencode.event.freeLimit');
   if (isFreeTierError(raw)) return message('opencode.event.freeTier');
   if (isProviderUnreachableError(raw)) return message('opencode.event.providerUnreachable');
@@ -358,8 +360,10 @@ function providerFailureMessage(raw) {
 
 /* Recusa de modelo no turno (`provider.no-route`/`Model unavailable`): o
    adaptador troca a escolha e avisa; o erro genérico não entra no diário como
-   segunda mensagem (#528). O detalhe técnico fica no desk.log do adaptador. */
-const MODEL_REFUSAL_RE = /provider[._ -]?no-route|model[._ -]?unavailable/i;
+   segunda mensagem (#528). O detalhe técnico fica no desk.log do adaptador.
+   O ChatGPT devolve `model_not_found: The '…' model is not supported when
+   using Codex with a ChatGPT account` (#577): mesma recusa, texto diferente. */
+const MODEL_REFUSAL_RE = /provider[._ -]?no-route|model[._ -]?unavailable|model[._ -]?not[._ -]?found|model is not supported/i;
 function isModelRefusal(raw) {
   if (typeof raw === 'string') return MODEL_REFUSAL_RE.test(raw);
   if (!isPlainObject(raw)) return false;
@@ -369,10 +373,13 @@ function isModelRefusal(raw) {
 }
 
 /* Recusa de credencial do provedor (401/Invalid credential) não é texto para
-   a tela: a pessoa precisa da frase curta e do conserto, e o JSON fica no log. */
+   a tela: a pessoa precisa da frase curta e do conserto, e o JSON fica no log.
+   O xAI devolve 400 com `invalid_grant` quando a conta expirou ou foi
+   desconectada (#577): é reconexão, não escolha de modelo. */
 function isProviderAuthError(raw) {
   if (isPlainObject(raw) && Number(raw.status) === 401) return true;
-  return /\b401\b|invalid credential|invalid api key|unauthorized|authentication/i.test(errorText(raw));
+  if (isPlainObject(raw) && String(raw.reason || '') === 'authentication') return true;
+  return /\b401\b|invalid[._ -]?grant|invalid credential|invalid api key|unauthorized|authentication|refresh token is invalid|invalid refresh token/i.test(errorText(raw));
 }
 
 /* Códigos que provam falta de rede (DNS, roteamento, tempo esgotado). O `fetch`

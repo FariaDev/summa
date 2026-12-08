@@ -35,6 +35,7 @@ export type VerifyHarness = {
   statusOnline(page: Page, options?: {timeout?: number}): Promise<unknown>;
   nextFrames(page: Page, count?: number): Promise<void>;
   seedCourse(runtime: string, id: string): string;
+  seedNativeSession(runtime: string, messages: unknown[], options: Record<string, unknown>): string;
   writeConfigJson(runtime: string, data: unknown): void;
   writeDeskJson(runtime: string, data: unknown): void;
   escolherLivros(app: ElectronApplication, files: string[]): Promise<unknown>;
@@ -132,6 +133,18 @@ function prepararCursoBasico(runtime: string, harness: VerifyHarness): void {
   harness.writeDeskJson(runtime, {courseId: 'calc', theme: 'light'});
 }
 
+/** Curso com uma conversa cuja escolha salva é o modelo recusado (#577). */
+function prepararConversaRecusada(runtime: string, harness: VerifyHarness, model: string): void {
+  prepararCursoBasico(runtime, harness);
+  const session = harness.seedNativeSession(runtime, [], {courseId: 'calc', model});
+  harness.writeDeskJson(runtime, {
+    courseId: 'calc',
+    theme: 'light',
+    session,
+    courseStates: {calc: {session, sessions: [{path: session, started: Date.now()}], pdfs: [], study: {title: '', xopp: ''}}},
+  });
+}
+
 function prepararAcervo(runtime: string, harness: VerifyHarness): void {
   prepararCursoBasico(runtime, harness);
   const acervo = path.join(runtime, 'acervo');
@@ -174,6 +187,23 @@ async function mandarMensagem({page, harness}: VerifyFlowContext): Promise<void>
   await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
 }
 
+/** Espera o turno recusado com a frase que deve aparecer no diário (#577). */
+async function esperarTurnoRecusado({page, harness}: VerifyFlowContext, frase: string): Promise<void> {
+  await harness.statusOnline(page);
+  await page.locator('#prompt').fill('Responda apenas ok.');
+  await page.locator('#send').click();
+  await page.waitForFunction(
+    (text) => {
+      const work = [...document.querySelectorAll('article.work')].at(-1);
+      return /Turno interrompido/.test(work?.querySelector('.work-title')?.textContent || '')
+        && work?.textContent?.includes(text);
+    },
+    frase,
+    {timeout: 60000},
+  );
+  await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
+}
+
 export const FLOWS: VerifyFlow[] = [
   {
     name: 'configuracoes',
@@ -193,6 +223,20 @@ export const FLOWS: VerifyFlow[] = [
     prepare: prepararCursoBasico,
     env: {FAKE_OPENCODE_REPLY: 'Resposta de verificação do fluxo.'},
     run: mandarMensagem,
+  },
+  {
+    name: 'modelo-recusado',
+    description: 'turno recusado pelo modelo da conta (model_not_found)',
+    prepare: (runtime, harness) => prepararConversaRecusada(runtime, harness, 'openai/gpt-6.2-astra'),
+    env: {FAKE_OPENCODE_FAIL: 'model-not-found'},
+    run: (context) => esperarTurnoRecusado(context, 'Modelo indisponível; troquei para o padrão.'),
+  },
+  {
+    name: 'conta-recusada',
+    description: 'turno recusado pela conta xAI (invalid_grant)',
+    prepare: (runtime, harness) => prepararConversaRecusada(runtime, harness, 'xai/grok-4.7'),
+    env: {FAKE_OPENCODE_FAIL: 'auth-invalid-grant'},
+    run: (context) => esperarTurnoRecusado(context, 'Reconecte o Grok em Configurações → Pastas e programas e envie de novo.'),
   },
 ];
 
