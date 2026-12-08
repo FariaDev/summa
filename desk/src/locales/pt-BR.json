@@ -2974,7 +2974,7 @@
   "livros.quiz.falhou": "Não deu para preparar a pergunta agora. Tente de novo mais tarde.",
   "livros.quiz.preparando": "Preparando a pergunta…",
   "livros.geracao.semConexao": "Sem conexão para alcançar o modelo. Confira sua internet e tente de novo.",
-  "livros.geracao.arquivo": "Não foi possível ler o estado do quiz deste livro. Reabra o livro e tente de novo.",
+  "livros.geracao.arquivo": "Não foi possível ler o estado do quiz deste livro. Reabra e tente de novo.",
   "livros.geracao.motor": "O motor não respondeu: {motivo}",
   "livros.prova.titulo": "Prova do capítulo",
   "livros.prova.gerando": "Preparando as perguntas do capítulo…",

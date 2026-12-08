@@ -18,7 +18,7 @@ test('a falha de geração vira o mesmo texto nas duas telas',()=>{
  assert.equal(textoDaFalha({tipo:'motor',detalhe:message('opencode.event.network')},prova),
   'Sem conexão para alcançar o modelo. Confira sua internet e tente de novo.');
  assert.equal(textoDaFalha({tipo:'arquivo'},quiz),
-  'Não foi possível ler o estado do quiz deste livro. Reabra o livro e tente de novo.');
+  'Não foi possível ler o estado do quiz deste livro. Reabra e tente de novo.');
  assert.equal(textoDaFalha(null,quiz),'Não deu para preparar a pergunta agora. Tente de novo mais tarde.');
  assert.equal(textoDaFalha({tipo:'motor'},prova),'Não deu para preparar a prova agora. Tente de novo mais tarde.');
 });
