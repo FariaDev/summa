@@ -272,6 +272,27 @@ test('messages normaliza, externaliza as imagens (#4) e nunca corta a entrega', 
   });
 });
 
+test('marca de turno recusado grava e volta do descritor sem virar fala (#551)', () => {
+  withRuntime((runtime) => {
+    const {file} = create(runtime);
+    const mark = {type: 'turnMark', text: 'Modelo indisponível; troquei para o padrão.', state: 'fallback', turnId: 'u1'};
+    const updated = conversations.updateClaudeConversation(file, {
+      messages: [
+        {role: 'user', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1},
+        {role: 'assistant', content: [mark], timestamp: 2}
+      ]
+    }, {runtime});
+    assert.deepEqual(updated.messages[1].content, [mark], 'a marca é preservada inteira');
+    assert.deepEqual(conversations.readClaudeConversation(file, {runtime}).messages, updated.messages, 'reabrir devolve a mesma marca');
+    /* A validação recusa a marca sem texto quando ela já está no arquivo; a
+       normalização da escrita sanitiza, então o caso cru entra pelo disco. */
+    const corrupted = readJson(file);
+    corrupted.messages = [{role: 'assistant', content: [{type: 'turnMark', text: ''}]}];
+    writeJson(file, corrupted);
+    assert.equal(conversations.readClaudeConversation(file, {runtime}), null, 'marca vazia não é descritor válido');
+  });
+});
+
 test('conversationEngine: claude só para descritor válido; corrompido lança, ausente cai em pi', () => {
   withRuntime((runtime) => {
     const {file} = create(runtime);

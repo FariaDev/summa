@@ -23,6 +23,9 @@
       result?, isError?, endedAt?}   ← resultado inline do descritor local do
        OpenCode (#146); a normalização preserva os três últimos (#66).
      {type:'toolResult', toolCallId, text, isError}
+     {type:'turnMark', text, state?, turnId?}   ← marca local de um turno
+       recusado (modelo indisponível, #551); não é fala nem vai ao motor, e o
+       `historyTurns` a transforma num passo de erro do diário.
 
    Aceita entradas cruas do SDK/CLI (com ou sem embrulho `message`, blocos
    `tool_use`/`tool_result`/`source`), mensagens já normalizadas (idempotente),
@@ -249,6 +252,15 @@ function partOf(block) {
   if (type === 'image') return imagePart(block);
   if (type === 'tool_use' || type === 'toolCall') return toolCallPart(block);
   if (type === 'tool_result' || type === 'toolResult') return toolResultPart(block);
+  if (type === 'turnMark') {
+    const text = clip(str(block.text), MAX_TEXT_CHARS);
+    if (!text) return null;
+    const part = /** @type {Record<string, any>} */ ({type: 'turnMark', text});
+    if (block.state === 'fallback' || block.state === 'pick') part.state = block.state;
+    const turnId = clip(str(block.turnId), MAX_TOOL_CHARS);
+    if (turnId) part.turnId = turnId;
+    return part;
+  }
   return null;
 }
 

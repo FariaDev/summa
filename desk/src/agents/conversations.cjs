@@ -44,6 +44,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const history = require('./history.cjs'); const {validateNativeTurns, patchNativeTurns} = require('./native-turns.cjs');
 const attachments = require('./conversation-attachments.cjs');
+const {validatePart} = require('./conversation-part-validation.cjs');
 
 const SCHEMA_VERSION = 1;
 const ENGINE_CLAUDE = 'claude';
@@ -128,33 +129,6 @@ function realInside(file, runtime) {
 }
 
 /* ---------- validação (fonte única dos tetos em history.cjs) ---------- */
-
-function validatePart(part) {
-  if (!isPlainObject(part)) return false;
-  if (part.type === 'text') return typeof part.text === 'string' && part.text.length <= history.MAX_TEXT_CHARS;
-  if (part.type === 'thinking') return typeof part.thinking === 'string' && part.thinking.length <= history.MAX_TEXT_CHARS;
-  if (part.type === 'image') return attachments.validImagePart(part);
-  if (part.type === 'toolCall') {
-    if (part.id !== undefined && (typeof part.id !== 'string' || part.id.length > history.MAX_TOOL_CHARS)) return false;
-    if (part.name !== undefined && (typeof part.name !== 'string' || part.name.length > history.MAX_TOOL_CHARS)) return false;
-    if (part.arguments !== undefined) {
-      try {
-        if (JSON.stringify(part.arguments).length > history.MAX_ARGS_CHARS) return false;
-      } catch {
-        return false;
-      }
-    }
-    if (part.argumentsTruncated !== undefined && part.argumentsTruncated !== true) return false;
-    return true;
-  }
-  if (part.type === 'toolResult') {
-    if (part.toolCallId !== undefined && (typeof part.toolCallId !== 'string' || part.toolCallId.length > history.MAX_TOOL_CHARS)) return false;
-    if (part.text !== undefined && (typeof part.text !== 'string' || part.text.length > history.MAX_TEXT_CHARS)) return false;
-    if (part.isError !== undefined && typeof part.isError !== 'boolean') return false;
-    return true;
-  }
-  return false;
-}
 
 function validateMessage(message) {
   if (!isPlainObject(message)) return false;

@@ -47,6 +47,14 @@ test('toolCall do descritor local preserva o resultado inline (#146/#66)', () =>
   }], 'o histórico reaberto antes de religar ainda acha o previaId');
 });
 
+test('marca de turno recusado sobrevive à normalização do descritor (#551)', () => {
+  const mark = {type: 'turnMark', text: 'Modelo indisponível; troquei para o padrão.', state: 'fallback', turnId: 'u1'};
+  assert.deepEqual(normalizeClaudeMessages({role: 'assistant', content: [mark], timestamp: 123}), [
+    {role: 'assistant', content: [mark], timestamp: 123}
+  ], 'a marca é local, não vira fala e não perde a identidade do turno');
+  assert.deepEqual(normalizeClaudeMessages({role: 'assistant', content: [{type: 'turnMark', text: ''}]}), [], 'marca sem texto não entra');
+});
+
 test('imagem: source do SDK vira data/mimeType strings; data URL é desmembrado', () => {
   const sdk = {type: 'user', message: {role: 'user', content: [
     {type: 'image', source: {type: 'base64', media_type: 'image/jpeg', data: 'QUJD'}}

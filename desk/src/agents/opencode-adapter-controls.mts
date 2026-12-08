@@ -94,7 +94,10 @@ async function recoverSelection(adapter, saved, refusedTurn, epoch, deliveryEpoc
   const view = adapter.controls.view();
   adapter.emitEvent('warning', {
     code: 'OPENCODE_MODEL_UNAVAILABLE',
-    message: message(applied ? 'opencode.controls.savedUnavailableRetry' : 'opencode.controls.savedUnavailablePick', applied ? {model: saved} : {}),
+    message: message(applied ? 'opencode.controls.savedUnavailableRetry' : 'opencode.controls.savedUnavailablePick'),
+    /* Identidade do turno recusado (#551): o chat prende a marca no diário
+       desse turno e o serviço a grava no descritor logo depois. */
+    turnId: refusedTurn,
     ...(applied ? {model: view.model, thinkingLevel: view.thinkingLevel} : {}),
   });
 }

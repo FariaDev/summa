@@ -196,6 +196,7 @@ function assistantAnchorAfter(contentIndex){
    atualiza o segmento ORIGINAL, já fechado, e não vaza para o próximo. */
 function openTurnLog(){
  if(turnState.turnLog)return;
+ turnState.lastSettledTurn=null;
  turnState.turnLog=worklog.createLog(Date.now());
  turnState.turnHadAnswer=false;turnState.turnFreeLimit=false;
  turnState.turnTrack=timeline.beginTrack(timeline.createTrack());
@@ -419,11 +420,39 @@ function settleTurn({reason=''}={}){
   renderSegment(seg,{live:false});
  }
  finishActivitySlots(reason);
+ /* #551: a recusa do modelo chega depois deste fecho; o log e as visões ficam
+    por um turno para a marca entrar no MESMO diário. */
+ turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId,conversation:turnState.turnConversation,marked:false};
  turnState.turnLog=null;turnState.turnTrack=null;turnState.turnClosed=true;
  turnState.turnPreview=null;turnState.turnPublished=false;
  resetAssistantBuffers();
  clearInterval(turnState.liveTick);turnState.liveTick=0;
  clearTimeout(turnState.renderTimer);turnState.renderTimer=0;
 }
+/* O motor recusou o modelo do turno e o aviso chega depois do fecho (#551):
+   a marca entra no diário do turno recém-recolhido, com o MESMO componente e
+   um passo de erro. Se o turno nem teve trabalho, o bloco nasce agora; se teve,
+   a linha entra no último bloco já na tela. A marca persistente vem do serviço
+   (`turnMark` no descritor), então a tela e a reabertura contam a mesma coisa. */
+function markRefusedTurn({runId=null,text=''}={}){
+ const line=String(text||'').trim();
+ const settled=turnState.lastSettledTurn;
+ if(!line||!settled?.log||settled.marked)return false;
+ if(runId!=null&&settled.runId!=null&&String(runId)!==String(settled.runId))return false;
+ const at=Number(settled.log.endedAt)||Date.now();
+ const error=worklog.addError(settled.log,line,at);
+ settled.marked=true;
+ const seg=[...settled.segs].reverse().find(item=>item.view?.el?.isConnected);
+ if(seg?.view){
+  seg.ids.add(String(error.id));
+  seg.view.render({startedAt:seg.startedAt,endedAt:seg.endedAt,reason:'error',text:'',steps:timeline.segmentSteps(settled.log,seg)},{live:false,hasAnswer:false});
+  return true;
+ }
+ const view=createWorkLogView();
+ $('#messages').append(view.el);
+ view.render({startedAt:settled.log.startedAt,endedAt:settled.log.endedAt,reason:'error',text:'',steps:[error]},{live:false,hasAnswer:false});
+ settled.markView=view;
+ return true;
+}
 
-export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,staleEvent,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn};
+export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,staleEvent,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn,markRefusedTurn};

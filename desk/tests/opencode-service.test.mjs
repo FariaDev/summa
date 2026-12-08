@@ -14,10 +14,10 @@ const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
 const PASSWORD = 'senha-de-teste';
 const fakeReadVersion = async () => 'opencode v2.2.4';
 
-async function createHarness(t, serveOptions = {}, serviceOptions = {}) {
+async function createHarness(t, serveOptions = {}, serviceOptions = {}, adapterOptions = {}) {
   const serve = await createFakeOpencodeServe({password: PASSWORD, ...serveOptions});
   const adapter = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: '', directory: '/tmp/mesa-ws/conv-1',
-    acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}), readVersion: fakeReadVersion});
+    acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}), readVersion: fakeReadVersion, ...adapterOptions});
   const service = new NativeService({adapter, engine: 'opencode', ...serviceOptions});
   const events = [];
   service.on('event', (event) => events.push(event));
@@ -72,6 +72,33 @@ test('compactação, medidor e estado passam pelo serviço', async (t) => {
   assert.deepEqual((await service.request('get_session_stats')).contextUsage, {tokens: 1000, contextWindow: 200000, percent: 1});
   assert.equal((await service.request('get_state')).isCompacting, false);
   assert.ok(events.some((item) => item.type === 'message_update' && item.assistantMessageEvent.contentIndex === 0));
+});
+
+test('recusa do modelo grava a marca do turno no descritor, uma vez só (#551)', async (t) => {
+  const SERVER_ID = 'ses551MarcaDoTurnoRecusado000000000000';
+  const saves = [];
+  const {serve, adapter, service, events} = await createHarness(t,
+    {refuseModelTurn: 'opencode/modelo-que-sumiu'},
+    {messages: [], turnMarks: true, onMessages: (list) => saves.push(list)},
+    {sessionId: SERVER_ID, resume: true, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  serve.sessions.set(SERVER_ID, {id: SERVER_ID, model: {id: 'modelo-que-sumiu', providerID: 'opencode'}, location: null, permissions: null, messages: [], instructions: new Map(), revert: null});
+  await service.request('prompt', {message: 'Explique o limite.'});
+  await waitFor(events, (item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso da recusa');
+  const warning = events.find((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE');
+  assert.match(warning.turnId, /^[0-9a-f-]{36}$/, 'a tela recebe o turno que o serviço entregou ao motor');
+  const saved = saves.at(-1) || [];
+  const mark = saved.find((message) => Array.isArray(message.content) && message.content.some((part) => part.type === 'turnMark'));
+  assert.ok(mark, 'o descritor ganhou a marca depois do aviso');
+  assert.equal(parseMessage(mark.content[0].text)?.key, 'opencode.controls.savedUnavailableRetry', 'a marca guarda a chave do catálogo, não uma frase congelada');
+  assert.equal(mark.content[0].state, 'fallback');
+  assert.equal(mark.content[0].turnId, warning.turnId, 'a marca e a tela apontam para o mesmo turno');
+
+  /* Aviso repetido do mesmo turno não vira segunda marca. */
+  const before = service.messages.filter((message) => message.content?.some((part) => part.type === 'turnMark')).length;
+  adapter.emit('event', {type: 'warning', code: 'OPENCODE_MODEL_UNAVAILABLE', message: warning.message, turnId: warning.turnId});
+  const after = service.messages.filter((message) => message.content?.some((part) => part.type === 'turnMark')).length;
+  assert.equal(after, before, 'uma marca por turno');
+  assert.equal(before, 1);
 });
 
 test('motor desconhecido continua sem steer, comandos e medidor; o Claude agora pergunta ao adaptador (#58)', async () => {

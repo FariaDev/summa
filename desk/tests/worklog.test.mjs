@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {message} from '../src/i18n.mjs';
 import {
  STEP,addError,closeThinking,countsLabel,createLog,findToolStep,finishLog,finishTool,formatDuration,
  headLine,historyTurns,isPdfRead,liveLabel,replaceThinking,runningStep,startTool,stepDetail,stepDuration,stepLabel,stepPreview,thinkingDelta,toolDisplayName,toolKind,toolTarget,
@@ -91,6 +92,22 @@ test('erro avulso entra como passo e o turno interrompido avisa', () => {
  finishLog(log, {now: 2_500, reason: 'blocked'});
  assert.equal(stepDetail(log.steps[0]), 'Ferramenta bloqueada neste app: bash');
  assert.equal(headLine(log), 'Turno interrompido após 3s');
+});
+
+test('marca de turno recusado reconstrói o diário "Turno interrompido" (#551)', () => {
+ const messages = [
+  {role: 'user', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1_000},
+  {role: 'assistant', content: [{type: 'turnMark', text: message('opencode.controls.savedUnavailableRetry'), state: 'fallback', turnId: 'u1'}], timestamp: 6_000},
+ ];
+ const turns = historyTurns(messages);
+ assert.equal(turns.length, 1);
+ const [turn] = turns;
+ assert.equal(turn.text, '', 'a marca não vira resposta do tutor');
+ assert.equal(turn.reason, 'error', 'o cabeçalho do turno é o interrompido');
+ assert.equal(turn.steps.length, 1);
+ assert.equal(turn.steps[0].kind, STEP.ERROR);
+ assert.equal(stepDetail(turn.steps[0]), 'Modelo indisponível; troquei para o padrão.');
+ assert.equal(headLine(turn), 'Turno interrompido após 5s');
 });
 
 test('countsLabel pluraliza e ignora o que não é ferramenta', () => {

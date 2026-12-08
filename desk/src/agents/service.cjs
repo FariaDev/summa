@@ -5,6 +5,7 @@ const {EventEmitter}=require('node:events');
 const crypto=require('node:crypto');
 const {boundMessages}=require('./conversations.cjs');
 const {appendPendingMessage}=require('./conversation-turn.cjs');
+const {rememberTurnMark}=require('./turn-mark.cjs');
 const {parseSlashCommand}=require('./opencode-commands.cjs');
 const {message: uiMsg}=require('../i18n.mjs');
 const {markedImagesOf, markedImageMessage, markOf}=require('../pdf/marked-pages.mjs');
@@ -55,7 +56,7 @@ function rendererEvent(e){
   case 'permission_request':return {...e,...shared,type:'extension_ui_request',permission:true};
   case 'permission_cancelled':return {...shared,type:'agent_request_cancelled',id:e.id};
   case 'turn_end':return {...shared,type:'agent_settled',cancelled:!!e.cancelled,isError:!!e.isError,uncertain:!!e.uncertain};
-  case 'warning':return {...shared,type:'desk_warn',message:e.message,code:e.code,...(e.rateLimit?{rateLimit:e.rateLimit}:{}),...(e.detail?{detail:e.detail}:{}),...(e.model?{model:e.model}:{}),...(e.thinkingLevel!==undefined?{thinkingLevel:e.thinkingLevel}:{})};
+  case 'warning':return {...shared,type:'desk_warn',message:e.message,code:e.code,...(e.rateLimit?{rateLimit:e.rateLimit}:{}),...(e.detail?{detail:e.detail}:{}),...(e.model?{model:e.model}:{}),...(e.thinkingLevel!==undefined?{thinkingLevel:e.thinkingLevel}:{}),...(e.turnId?{turnId:e.turnId}:{})};
   case 'error':return {...shared,type:'desk_error',message:e.message,code:e.code,...(typeof e.fatal==='boolean'?{fatal:e.fatal}:{}),...(e.detail?{detail:e.detail}:{})};
   default:return null;
  }
@@ -73,9 +74,10 @@ class NativeService extends EventEmitter{
   *   lastTurn?: () => ({user: string, messageId: string}|null),
   *   onTurn?: (turn: {user: string, messageId: string, retry?: boolean}) => void,
   *   resolveImages?: (parts: object[]) => object[],
+  *   turnMarks?: boolean,
   *   uncertain?: boolean, messages?: import('../../types/agent').AgentMessage[], importedPrefixLength?: number}} options
   */
- constructor({adapter,engine='claude',onEvent,onMessages,onInit,onSelection,lastTurn=null,onTurn=null,resolveImages=null,uncertain=false,messages=[],importedPrefixLength=0}){
+ constructor({adapter,engine='claude',onEvent,onMessages,onInit,onSelection,lastTurn=null,onTurn=null,resolveImages=null,turnMarks=false,uncertain=false,messages=[],importedPrefixLength=0}){
   super();this.engine=engine;this.uncertain=uncertain===true;this.adapter=adapter;this.messages=messages;this.onMessages=onMessages;this.onSelection=onSelection;
   this._readTurn=typeof lastTurn==='function'?lastTurn:null;this._onTurn=typeof onTurn==='function'?onTurn:null;this._resolveImages=typeof resolveImages==='function'?resolveImages:null;
   /* Pacote exato do último envio aceito (#164): o texto montado pelo main e as
@@ -120,6 +122,7 @@ class NativeService extends EventEmitter{
       `message_end` adiados (#116). `stop()` e `abort()` também descarregam,
       porque o motor pode morrer sem emitir `turn_end`. */
    if(e.type==='turn_end'){this._partials.clear();if(this._markedPages)this._flushPendingMarkedImages();this.flush();}
+   if(e.type==='warning'&&e.code==='OPENCODE_MODEL_UNAVAILABLE'&&e.turnId&&turnMarks===true)rememberTurnMark({messages:this.messages,event:e,save:()=>this._saveMessages()});
    onEvent?.(e);const event=rendererEvent(e);if(event)this.emit('event',event);
   });
  }

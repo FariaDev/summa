@@ -24,7 +24,7 @@ import {claudeActivityNotice,claudeLimitNotice,deskErrorIsFatal} from '../claude
 import * as worklog from '../worklog/worklog.mjs';
 import * as timeline from '../timeline.mjs';
 import {markup,markupInline} from '../markdown.mjs';
-import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,toolResultFor} from './chat-turn.mjs';
+import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,toolResultFor} from './chat-turn.mjs';
 import {activitySlots,assistantAnchors,resetRetiredLedgers,turnState} from './chat-turn-state.mjs';
 import {applyActivityNotice,applyLimitNotice,clearNotices} from './chat-notices.mjs';
 import {clearLatestAnswer,markLatestAnswer,message,setMessageModel,setMessageTime,updateMessage} from './chat-message-view.mjs';
@@ -94,6 +94,7 @@ export function showHistory(messages,cards=[],identity=null){
  const sessionAtRender=S.currentSession;
  clearNotices();
  if(turnState.turnLog)settleTurn({reason:'switched'});
+ turnState.lastSettledTurn=null;
  turnState.turnClosed=true;turnState.turnRunId=null;turnState.promptArmed=false;
  /* O histórico foi remontado: o ledger local do turno anterior não vale mais
     para o escopo novo (uma identidade nativa pode reaparecer legitimamente). */
@@ -708,15 +709,24 @@ window.desk.onEvent(e=>{
     concisos, deduplicados por aviso. É só visibilidade — nada aqui mexe em
     busy, conexão, fila nem reenvia; o console genérico (inclusive Pi) continua
     igual para o que não for reconhecido.
-    As ferramentas da Summa fora da conversa (#55) e a recusa do modelo no
-    turno (#528) são as exceções visíveis: viram toast com o texto do próprio
-    evento, uma vez por recusa. O adaptador já trocou para o padrão, se houver;
-    aqui só a visibilidade — toast, indicador e a pergunta de volta ao
-    composer, sem reenvio automático. */
+    As ferramentas da Summa fora da conversa (#55) viram toast. A recusa do
+    modelo no turno (#528) é a outra exceção, mas agora PERSISTENTE (#551): a
+    frase curta entra no diário do turno recusado, no mesmo bloco "Turno
+    interrompido" das outras falhas, e sobrevive a reabrir. O adaptador já
+    trocou para o padrão, se houver; o chip muda junto e não há reenvio
+    automático. */
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
-  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){toast(e.message);applyModelFallback(e.model,e.thinkingLevel||'');}
+  else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){
+   /* #551: a recusa no turno vira marca no diário, não toast. O chip do
+      modelo já muda para o padrão (ou some, sem padrão), então a troca
+      continua visível; a marca diz por que a pergunta ficou sem resposta.
+      Aviso de catálogo ao abrir (sem `turnId`) não tem turno para marcar e
+      segue no toast. */
+   applyModelFallback(e.model,e.thinkingLevel||'');
+   if(!e.turnId||!markRefusedTurn({runId:e.runId,text:uiText(String(e.message||''))}))toast(e.message);
+  }
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{
    const limit=claudeLimitNotice(e);

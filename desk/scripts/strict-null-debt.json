@@ -150,7 +150,7 @@
  "src/view-host.mjs": 1,
  "src/visible-engines-ui.mjs": 1,
  "src/worklog/worklog-view.mjs": 4,
- "src/worklog/worklog.mjs": 47,
+ "src/worklog/worklog.mjs": 6,
  "study-records-host.cjs": 9,
  "tool-run.cjs": 1,
  "triage-scrub.mjs": 4,
