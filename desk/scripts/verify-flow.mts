@@ -204,7 +204,7 @@ async function primeiraAbertura({app, page, runtime}: VerifyFlowContext): Promis
   await page.locator('#setup-next').click();
   await page.locator('#setup-next').click();
   await page.waitForFunction(() => document.querySelector('#setup-card')?.dataset.step === 'ready');
-  const shown = await page.locator('#setup-data .setup-path').textContent();
+  const shown = await page.locator('#setup-data-path').textContent();
   const wanted = path.join(runtime, 'Documents', 'Summa');
   if (shown !== wanted) throw new Error(`pasta das notas: recebido "${shown}"; esperado "${wanted}"`);
   await page.locator('#first-run-data-obsidian').waitFor();

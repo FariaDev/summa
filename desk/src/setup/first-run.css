@@ -205,7 +205,11 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-note{margin:0;font-size:var(--fs-sm);color:var(--muted)}
 
 /* ---------- pronto ---------- */
-.setup-summary{display:grid;grid-template-columns:96px minmax(0,1fr);margin:4px 0 0;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-sm)}
+/* #584: com a linha das Notas o resumo passou a ser maior que a sobra do
+   cartão. `overflow:hidden` zera o mínimo automático do flex e ele encolhia,
+   cortando a última linha (Idioma). `flex:none` mantém o resumo inteiro; quem
+   rola é o passo, que já tem `overflow:auto`. */
+.setup-summary{display:grid;flex:none;grid-template-columns:96px minmax(0,1fr);margin:4px 0 0;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-sm)}
 .setup-summary dt,.setup-summary dd{margin:0;padding:10px 12px;border-top:1px solid var(--border)}
 .setup-summary dt:first-of-type,.setup-summary dd:first-of-type{border-top:0}
 .setup-summary dt{font-size:var(--fs-sm);color:var(--muted)}
@@ -214,7 +218,6 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-summary dd.setup-data{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .setup-data-actions{display:flex;flex-wrap:wrap;gap:12px}
 .setup-data-actions .setup-link{font-size:var(--fs-sm)}
-.setup-path{font:600 var(--fs-sm) var(--font-mono,monospace);color:var(--fg-strong);overflow-wrap:anywhere}
 /* Alvo de 24px com altura real (auditoria rodada 5, D2): a área invisível
    (::after) invadia "Criar matéria" com a pasta escolhida em 1440x900. */
 .setup-link{height:auto;min-height:24px;align-items:center;align-self:flex-start;justify-content:flex-start;margin-left:0;padding:0;border:0;background:none;color:var(--accent-text);text-decoration:underline;text-underline-offset:3px}

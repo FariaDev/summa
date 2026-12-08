@@ -79,9 +79,9 @@ async function shot(page,name){
  await page.mouse.move(2,2);
  /* A captura não leva caminho real: pasta de dados e pasta escolhida mostram
     só o nome da última pasta durante o clique da foto. */
- /* O dd das notas tem botões; o caminho dele é mascarado por `.setup-path`,
+ /* O dd das notas tem botões; o caminho dele é mascarado por `#setup-data-path`,
     sem trocar o conteúdo do dd (senão os botões sumiam da tela). */
- const selector='.setup-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)';
+ const selector='#setup-data-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)';
  const masked=await page.evaluate(selector=>[...document.querySelectorAll(selector)].map(el=>{const real=el.textContent;el.textContent=real.replace(/\/[^ ·]*\/([^/ ·]+)/g,'…/$1');return real;}),selector);
  await page.screenshot({path:path.join(SHOT_DIR,name)});
  await page.evaluate(({selector,real})=>{[...document.querySelectorAll(selector)].forEach((el,i)=>{el.textContent=real[i];});},{selector,real:masked});
@@ -110,6 +110,27 @@ async function dropOnSetup(page,files){
  const overActive=await page.locator('#setup').evaluate(el=>el.hasAttribute('data-dragging'));
  await target.dispatchEvent('drop',{dataTransfer:dt});
  return overActive;
+}
+
+/* #584: o resumo do Pronto tem cinco linhas (Matéria, PDFs, Notas, Tutor e
+   Idioma). Com a linha nova, o flex encolhia o <dl> e o `overflow:hidden`
+   cortava a última; o teste vê o resumo e a última linha, no 900×650. */
+async function assertSummaryRows(page,label){
+ const fit=await page.evaluate(()=>{
+  const box=el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom};};
+  const card=document.querySelector('#setup-card');
+  const summary=document.querySelector('#setup-summary');
+  return {
+   card:box(card),
+   summary:box(summary),
+   rows:[...document.querySelectorAll('#setup-summary dt, #setup-summary dd')].map(el=>({text:el.textContent.trim().replace(/\s+/g,' '),...box(el)})),
+  };
+ });
+ assert.equal(fit.rows.length,10,`${label}: cinco linhas no resumo`);
+ assert.deepEqual(fit.rows.filter((_,i)=>i%2===0).map(row=>row.text),['Matéria','PDFs','Notas','Tutor','Idioma'],`${label}: as cinco linhas, na ordem`);
+ const last=fit.rows.at(-1);
+ assert.ok(fit.summary.bottom>=last.bottom-1,`${label}: o resumo não corta a última linha (${fit.summary.bottom} < ${last.bottom})`);
+ for(const row of fit.rows)assert.ok(row.top>=fit.card.top-1&&row.bottom<=fit.card.bottom+1,`${label}: "${row.text}" dentro do cartão (${row.top}–${row.bottom} × ${fit.card.top}–${fit.card.bottom})`);
 }
 
 /* Selo do passo: o número/check fica centrado no círculo e o respiro até o
@@ -176,8 +197,8 @@ const setupFacts=page=>page.evaluate(()=>{
   pi:document.querySelector('#setup-pi')?.dataset.pi??null,
   tutorStatus:text('#setup-pi'),codexGrok:text('#setup-codex-grok'),
   connect:text('#setup-tutor-actions #connect'),install:text('#setup-tutor-actions #install-opencode'),piSettings:text('#setup-tutor-actions #setup-settings'),
-  summary:[...document.querySelectorAll('#setup-summary dd')].map(dd=>(dd.querySelector('.setup-path')?.textContent||dd.textContent).trim()),
-  path:text('#setup-data .setup-path'),dataLine:text('#setup-data'),
+  summary:[...document.querySelectorAll('#setup-summary dd')].map(dd=>(dd.querySelector('#setup-data-path')?.textContent||dd.textContent).trim()),
+  path:text('#setup-data-path'),dataLine:text('#setup-data'),
   changeShown:shown(document.querySelector('#first-run-data-change')),
   obsidianShown:shown(document.querySelector('#first-run-data-obsidian')),obsidianText:text('#first-run-data-obsidian'),
   helpShown:shown(document.querySelector('#first-run-help')),helpText:text('#first-run-help'),
@@ -600,6 +621,9 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.sceneRegion,null);
  assert.equal(f.sceneBrand,'1','a integral está desenhada');
  assert.equal(f.sceneApp,'0.15','a miniatura esmaece a 15%');
+ await setSize(ctx.app,page,MINIMUM);
+ await assertSummaryRows(page,'Pronto 900×650');
+ await setSize(ctx.app,page,WIDE);
  await shot(page,'pronto-claro-1440x900.png');
 
  /* "Estudar sem matéria" sai para a aba Livre sem criar nada. */
@@ -655,12 +679,12 @@ await withArtifacts('primeira-abertura-criar',async ctx=>{
  assert.equal(f.obsidianShown,true);
  assert.equal(f.obsidianText,'Usar o cofre do Obsidian');
  await page.locator('#first-run-data-obsidian').click();
- await page.waitForFunction(vault=>document.querySelector('#setup-data .setup-path')?.textContent===vault,s.obsidianVault);
+ await page.waitForFunction(vault=>document.querySelector('#setup-data-path')?.textContent===vault,s.obsidianVault);
  f=await setupFacts(page);
  assert.equal(f.path,s.obsidianVault,'o cofre do Obsidian entra só no clique');
  await stubPicker(ctx.app,[dataFolder]);
  await page.locator('#first-run-data-change').click();
- await page.waitForFunction(folder=>document.querySelector('#setup-data .setup-path')?.textContent===folder,dataFolder);
+ await page.waitForFunction(folder=>document.querySelector('#setup-data-path')?.textContent===folder,dataFolder);
  f=await setupFacts(page);
  assert.equal(f.path,dataFolder,'"Trocar a pasta" troca a pasta das notas no Pronto');
  assert.equal(fs.existsSync(s.dataDefault),false,'a sugestão não é criada sem ser confirmada');
@@ -741,7 +765,7 @@ await withArtifacts('primeira-abertura-soltar',async ctx=>{
 
  /* #584: o Pronto mostra a pasta das notas com a sugestão e deixa trocar. */
  await walkTo(page,'ready');
- assert.equal(await page.locator('#setup-data .setup-path').textContent(),s.dataDefault);
+ assert.equal(await page.locator('#setup-data-path').textContent(),s.dataDefault);
  assert.equal(await page.locator('#first-run-data-change').count(),1,'"Trocar a pasta" no Pronto');
  await clickNext(page);
  await page.waitForFunction(()=>!document.body.dataset.firstRun,undefined,{timeout:30000});

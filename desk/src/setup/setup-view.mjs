@@ -243,7 +243,7 @@ function paintTutor(state,facts,actions,install){
 /** @param {SetupFacts} facts @param {SetupActions} actions */
 function notesRow(facts,actions){
  const dd=make('dd',{class:'setup-data',id:'setup-data'});
- dd.append(make('span',{class:'setup-path',id:'setup-data-path'},facts.dataFolder));
+ dd.append(make('span',{id:'setup-data-path'},facts.dataFolder));
  const box=make('span',{class:'setup-data-actions'});
  if(facts.obsidianVault){
   const use=make('button',{type:'button',class:'setup-link',id:'first-run-data-obsidian'},t('setup.summary.notesObsidian'));
