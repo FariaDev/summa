@@ -1,0 +1,60 @@
+✔ steer com o turno em voo entra com delivery steer; sem turno vira envio normal (28.152333ms)
+✔ envio normal com turno em voo é recusado como ocupado (6.635459ms)
+✔ entrega incerta fecha até o steer (0.437083ms)
+✔ /review do catálogo vira comando nativo; /outra coisa vai como texto (29.378833ms)
+✔ compactação, medidor e estado passam pelo serviço (38.255375ms)
+✖ recusa grava a marca no topo na hora, atualiza no aviso e não duplica (#551) (30.117ms)
+✔ /default atrasado: Q2 antes da resposta mantém a marca da Q1 pendente (#551) (1752.503958ms)
+✖ histórico do servidor vence e a marca entra pelo id do servidor (#551) (1.803167ms)
+✔ serviço parado não reescreve a marca da recusa (#551) (0.431334ms)
+✔ motor desconhecido continua sem steer, comandos e medidor; o Claude agora pergunta ao adaptador (#58) (0.853083ms)
+✔ falha do connect depois do aceite não vira erro nem reenvia (34.389625ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2091.741291
+
+✖ failing tests:
+
+test at tests/opencode-service.test.mjs:83:1
+✖ recusa grava a marca no topo na hora, atualiza no aviso e não duplica (#551) (30.117ms)
+  AssertionError [ERR_ASSERTION]: o id do servidor chegou antes da recusa
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-service.test.mjs:100:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /^msg/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests/opencode-service.test.mjs:160:1
+✖ histórico do servidor vence e a marca entra pelo id do servidor (#551) (1.803167ms)
+  AssertionError [ERR_ASSERTION]: o servidor completa o turno e a marca entra na Q1
+  + actual - expected
+  
+    [
+      'Q1',
+      'MARK',
+  -   'A1',
+      'Q2',
+  -   'A2'
+    ]
+  
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/opencode-service.test.mjs:184:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Q1', 'MARK', 'Q2' ],
+    expected: [ 'Q1', 'MARK', 'A1', 'Q2', 'A2' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

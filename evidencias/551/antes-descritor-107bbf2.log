@@ -1,0 +1,91 @@
+✔ cache trimming keeps the newest complete UTF-8/image suffix within the byte cap, older images dropped first (#117) (40.103291ms)
+✔ descriptor byte shortcut preserves message validation and canonical byte limits (89.317458ms)
+✔ model/effort selection survives reopen without changing the native session or delivery (4.33475ms)
+✔ create grava descritor exclusivo com id/nativeSessionId separados e nativeEstablished=false (1.9885ms)
+✔ read recusa ausente, nome não gerenciado, engine/versão/id/tipo inválidos e JSON torto (3.144375ms)
+✔ runtime resolve realpath e recusa symlink/arquivo fora de conversations (2.125958ms)
+✔ update mescla só campos permitidos, ignora path/id/engine e preserva o anterior em falha (2.419666ms)
+✔ messages normaliza, externaliza as imagens (#4) e nunca corta a entrega (16.133666ms)
+✖ marca de turno recusado mora no topo e a malformada não derruba o descritor (#551) (1.843291ms)
+✖ marca órfã sai quando a pergunta é regenerada/apagada (#551) (2.060167ms)
+✔ descritor regravado sem uuid preserva a marca para o servidor casar depois (#551) (1.651291ms)
+✔ conversationEngine: claude só para descritor válido; corrompido lança, ausente cai em pi (1.523042ms)
+✔ conversationMetadata: campos Claude e fallback Pi sem ler o JSONL nativo (1.373041ms)
+✔ recover: transmitting/accepted viram uncertain sem reenvio; terminais ficam (4.405625ms)
+✔ recover não apaga descritor corrompido: lança e preserva os bytes (1.200417ms)
+✔ identidade por caminho: JSONL de Pi intocado e a fila (pending) sobrevive à poda (3.166583ms)
+✔ nativeEstablished é o portão de retomada: precriado fica false e só o adaptador promove (2.1475ms)
+✔ origin/handoff/importedTranscript entram na criação e são imutáveis depois (2.436917ms)
+✔ reescrever origin/handoff iguais em outra ordem de chaves não é mudança (2.051917ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 17
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 336.071417
+
+✖ failing tests:
+
+test at tests/conversations.test.mjs:275:1
+✖ marca de turno recusado mora no topo e a malformada não derruba o descritor (#551) (1.843291ms)
+  AssertionError [ERR_ASSERTION]: o id do servidor fica no descritor
+  + actual - expected
+  
+  + undefined
+  - 'msg_u1'
+  
+      at file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:285:12
+      at withRuntime (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:39:12)
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:276:3)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 'msg_u1',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/conversations.test.mjs:302:1
+✖ marca órfã sai quando a pergunta é regenerada/apagada (#551) (2.060167ms)
+  AssertionError [ERR_ASSERTION]: a marca da pergunta removida sai
+  + actual - expected
+  
+    [
+      {
+        at: 10,
+        state: 'pending',
+        text: 'Modelo indisponível.',
+        turnKey: 'u1'
+      },
+  +   {
+  +     at: 30,
+  +     state: 'pending',
+  +     text: 'Modelo indisponível.',
+  +     turnKey: 'u2'
+  +   }
+    ]
+  
+      at file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:310:12
+      at withRuntime (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:39:12)
+      at TestContext.<anonymous> (file:///private/tmp/summa-551-antes/desk/tests/conversations.test.mjs:303:3)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ { turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 10 }, { turnKey: 'u2', text: 'Modelo indisponível.', state: 'pending', at: 30 } ],
+    expected: [ { turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 10 } ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
