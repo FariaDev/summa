@@ -81,8 +81,8 @@ const SETUP_MARKUP = `
         <h1 id="setup-tutor-title"></h1>
         <p class="setup-lead setup-lead-sm" id="setup-tutor-text"></p>
         <button type="button" class="setup-link" data-open-guide="tutor" data-i18n="guide.howItWorks">Como funciona</button>
+        <span class="setup-pi" id="setup-pi"></span>
         <div class="setup-tutor-off" id="setup-tutor-off">
-          <span class="setup-pi" id="setup-pi"></span>
           <div class="setup-tutor-actions" id="setup-tutor-actions"></div>
           <div class="setup-providers" id="setup-providers"></div>
         </div>

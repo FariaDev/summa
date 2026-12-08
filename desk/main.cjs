@@ -554,7 +554,7 @@ ipcMain.handle('pick-xopp',async()=>{const r=await dialog.showOpenDialog(win,{fi
  return file;});
 /* #83/#102: Claude Code, Xournal++ e OpenCode mudam só pelo diálogo do main; o `save-config` aceita só isso. */
 const executables=registerExecutableHost({ipcMain,dialog,win:()=>win,message,t:key=>languageHost.t(key),log:(area,line)=>appendLog(area,line)});
-ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
+ipcMain.handle('save-config',async(_e,next,options)=>withHostNav(async()=>{
  await assertIdle(message('err.idle.settings'));
  const saved=normalize(withHiddenCourses(courses,config.hiddenCourses,executables.keepSaved(normalize(next||{}),config),appendLog));
  if(saved.runtimePath&&path.resolve(saved.runtimePath)!==path.resolve(runtime)){
@@ -563,7 +563,7 @@ ipcMain.handle('save-config',async(_e,next)=>withHostNav(async()=>{
  if(persistConfig){writeConfigPreservingExtras(configFile,saved);appendLog('config','configurações salvas');}
  config=saved;
  courses=mergeCourses(config);
- persist();stopBridge('configuração salva',{keepStarting:false});
+ persist();stopBridge('configuração salva',{keepStarting:options?.keepStarting===true});/* #576: a criação da primeira matéria preserva a subida do serve em voo */
  if(courseId===FREE_ID)applyFreeCourse();
  else if(!courses.some(c=>c.id===courseId))applyCourse(courses[0]?.id||FREE_ID);
  persist();buildMenu();
