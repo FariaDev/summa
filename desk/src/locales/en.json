@@ -1975,6 +1975,7 @@
   "opencode.controls.modelUnavailable": "The model {model} is not in OpenCode's catalog.",
   "opencode.controls.savedUnavailableRetry": "Model unavailable; I switched to the default.",
   "opencode.controls.savedUnavailablePick": "Model unavailable; choose another.",
+  "opencode.controls.turnUnavailable": "Model unavailable.",
   "opencode.event.freeTier": "OpenCode Zen refused the free model in this session (403). Start a new OpenCode session or pick a model from your account.",
   "opencode.event.freeLimit": "The free model didn't answer here. Sign in or use a key.",
   "opencode.event.freeLimitModels": "The free model didn't answer here. Pick another model to go on.",

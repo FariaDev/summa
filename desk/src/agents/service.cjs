@@ -5,7 +5,8 @@ const {EventEmitter}=require('node:events');
 const crypto=require('node:crypto');
 const {boundMessages}=require('./conversations.cjs');
 const {appendPendingMessage}=require('./conversation-turn.cjs');
-const {rememberTurnMark}=require('./turn-mark.cjs');
+const {injectTurnMarks,mergeHistoryWithTurnMarks,saveTurnMark}=require('./turn-marks.mts');
+const {rendererEvent}=require('./agent-service-events.mts');
 const {parseSlashCommand}=require('./opencode-commands.cjs');
 const {message: uiMsg}=require('../i18n.mjs');
 const {markedImagesOf, markedImageMessage, markOf}=require('../pdf/marked-pages.mjs');
@@ -45,22 +46,6 @@ function samePart(left,right){
  if(left.type==='image')return String(left.source??left.data??left.attachment??'')===String(right.source??right.data??right.attachment??'');
  return false;
 }
-function rendererEvent(e){
- const shared={conversationId:e.conversationId,runId:e.runId};
- switch(e.type){
-  case 'turn_start':return {...shared,type:'agent_start'};
-  case 'message_start':case 'message_end':return {...shared,type:e.type,message:e.message};
-  case 'message_delta':return {...shared,type:'message_update',assistantMessageEvent:{type:e.kind==='thinking'?'thinking_delta':'text_delta',delta:e.delta,...(e.messageId!=null?{messageId:e.messageId}:{}),...(e.contentIndex!=null?{contentIndex:e.contentIndex}:{})}};
-  case 'tool_start':return {...shared,type:'tool_execution_start',toolCallId:e.id,toolName:e.name,args:e.args,...(e.pending===true?{pending:true}:{})};
-  case 'tool_end':return {...shared,type:'tool_execution_end',toolCallId:e.id,toolName:e.name,result:e.result,isError:e.isError,...(e.details!==undefined?{details:e.details}:{}),...(Array.isArray(e.images)&&e.images.length?{images:e.images}:{})};
-  case 'permission_request':return {...e,...shared,type:'extension_ui_request',permission:true};
-  case 'permission_cancelled':return {...shared,type:'agent_request_cancelled',id:e.id};
-  case 'turn_end':return {...shared,type:'agent_settled',cancelled:!!e.cancelled,isError:!!e.isError,uncertain:!!e.uncertain};
-  case 'warning':return {...shared,type:'desk_warn',message:e.message,code:e.code,...(e.rateLimit?{rateLimit:e.rateLimit}:{}),...(e.detail?{detail:e.detail}:{}),...(e.model?{model:e.model}:{}),...(e.thinkingLevel!==undefined?{thinkingLevel:e.thinkingLevel}:{}),...(e.turnId?{turnId:e.turnId}:{})};
-  case 'error':return {...shared,type:'desk_error',message:e.message,code:e.code,...(typeof e.fatal==='boolean'?{fatal:e.fatal}:{}),...(e.detail?{detail:e.detail}:{})};
-  default:return null;
- }
-}
 /* Serviço de motor nativo (Claude e OpenCode; #57): o MESMO conjunto de tipos
    de request para os dois. O que um motor não tem (steer, comandos, medidor,
    compactação) sai dos caps do núcleo e dos métodos opcionais do adaptador —
@@ -74,12 +59,14 @@ class NativeService extends EventEmitter{
   *   lastTurn?: () => ({user: string, messageId: string}|null),
   *   onTurn?: (turn: {user: string, messageId: string, retry?: boolean}) => void,
   *   resolveImages?: (parts: object[]) => object[],
-  *   turnMarks?: boolean,
+  *   persistTurnMark?: ((mark: Record<string, any>) => void)|null,
+  *   readTurnMarks?: (() => Array<Record<string, any>>)|null,
   *   uncertain?: boolean, messages?: import('../../types/agent').AgentMessage[], importedPrefixLength?: number}} options
   */
- constructor({adapter,engine='claude',onEvent,onMessages,onInit,onSelection,lastTurn=null,onTurn=null,resolveImages=null,turnMarks=false,uncertain=false,messages=[],importedPrefixLength=0}){
+ constructor({adapter,engine='claude',onEvent,onMessages,onInit,onSelection,lastTurn=null,onTurn=null,resolveImages=null,persistTurnMark=null,readTurnMarks=null,uncertain=false,messages=[],importedPrefixLength=0}){
   super();this.engine=engine;this.uncertain=uncertain===true;this.adapter=adapter;this.messages=messages;this.onMessages=onMessages;this.onSelection=onSelection;
   this._readTurn=typeof lastTurn==='function'?lastTurn:null;this._onTurn=typeof onTurn==='function'?onTurn:null;this._resolveImages=typeof resolveImages==='function'?resolveImages:null;
+  this._persistTurnMark=typeof persistTurnMark==='function'?persistTurnMark:null;this._readTurnMarks=typeof readTurnMarks==='function'?readTurnMarks:null;
   /* Pacote exato do último envio aceito (#164): o texto montado pelo main e as
      imagens já validadas. Vive só em memória; o descritor guarda o id do motor
      e as mensagens, sem duplicar arquivo grande. */
@@ -122,7 +109,10 @@ class NativeService extends EventEmitter{
       `message_end` adiados (#116). `stop()` e `abort()` também descarregam,
       porque o motor pode morrer sem emitir `turn_end`. */
    if(e.type==='turn_end'){this._partials.clear();if(this._markedPages)this._flushPendingMarkedImages();this.flush();}
-   if(e.type==='warning'&&e.code==='OPENCODE_MODEL_UNAVAILABLE'&&e.turnId&&turnMarks===true)rememberTurnMark({messages:this.messages,event:e,save:()=>this._saveMessages()});
+   /* #551: a recusa grava a marca na hora, independente do padrão; o aviso
+      atrasado só troca o texto e o estado. Serviço parado não escreve. */
+   if(e.type==='model_refusal')saveTurnMark({event:e,state:'pending',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});
+   if(e.type==='warning'&&e.code==='OPENCODE_MODEL_UNAVAILABLE'&&e.turnId)saveTurnMark({event:e,state:e.model?'fallback':'pick',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});
    onEvent?.(e);const event=rendererEvent(e);if(event)this.emit('event',event);
   });
  }
@@ -294,7 +284,11 @@ class NativeService extends EventEmitter{
    if(type==='get_state'){await this.adapter.connect();const s=this.adapter.snapshot();return {model:s.model,thinkingLevel:s.thinkingLevel,selection:this.adapter.controlsSnapshot?.().selection,isStreaming:!!s.busy,isCompacting:!!s.compacting,pendingMessageCount:0,canRetryLastTurn:this._canRetryLastTurn()};}
   if(type==='initialize_controls'||type==='set_controls')return this._controls(type,args);
   if(type==='get_messages'){
-   const list=await this.adapter.history().catch(()=>[]);if(list.length&&(!this.messages.length||(this.adapter.historyComplete!==false&&list.length>=this.messages.length))){this.messages=list;this._saveMessages();}return {messages:this.messages};
+   const marks=this._readTurnMarks?.()||[];
+   const list=await this.adapter.history().catch(()=>[]);
+   const next=mergeHistoryWithTurnMarks({messages:this.messages,marks,server:list,historyComplete:this.adapter.historyComplete!==false});
+   if(next!==this.messages){this.messages=/** @type {any} */ (next);this._saveMessages();}
+   return {messages:injectTurnMarks(this.messages,marks)};
   }
   if(type==='get_available_models'){
    const controls=this.adapter.controlsSnapshot?.();const models=controls?.models||[];

@@ -97,7 +97,7 @@ test('erro avulso entra como passo e o turno interrompido avisa', () => {
 test('marca de turno recusado reconstrói o diário "Turno interrompido" (#551)', () => {
  const messages = [
   {role: 'user', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1_000},
-  {role: 'assistant', content: [{type: 'turnMark', text: message('opencode.controls.savedUnavailableRetry'), state: 'fallback', turnId: 'u1'}], timestamp: 6_000},
+  {role: 'assistant', content: [], timestamp: 6_000, turnMark: {turnKey: 'u1', text: message('opencode.controls.savedUnavailableRetry'), state: 'fallback', at: 6_000}},
  ];
  const turns = historyTurns(messages);
  assert.equal(turns.length, 1);

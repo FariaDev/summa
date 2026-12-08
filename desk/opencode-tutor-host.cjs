@@ -152,7 +152,8 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
     });
     adapter.on('event', calls.observe);
     return new NativeService({adapter, engine: 'opencode', uncertain: record.delivery?.status === 'uncertain', messages: record.messages || [],
-      importedPrefixLength: record.importedPrefixLength || 0, onMessages: persistence.onMessages, onSelection: persistence.onSelection, turnMarks: true,
+      importedPrefixLength: record.importedPrefixLength || 0, onMessages: persistence.onMessages, onSelection: persistence.onSelection,
+      persistTurnMark: persistence.persistTurnMark, readTurnMarks: persistence.readTurnMarks,
       /* #4: o reenvio do "tentar de novo" resolve a referência do anexo. */
       resolveImages: parts => attachments.resolveImageParts(parts, {runtime, descriptor: descriptorAtConnect}),
       /* #164: o descritor guarda o `msg_…` da pergunta e o serviço o lê para

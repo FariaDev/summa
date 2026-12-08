@@ -59,6 +59,21 @@ export function historyTurns(messages){
   }
   if(message.role==='assistant'){
    if(!turn)turn=emptyTurn(stampOf(message));
+   /* Marca local do turno recusado (#551): o serviço injeta esta mensagem
+      depois da pergunta dona (`uuid`) a partir de `turnMarks`. Ela não é fala:
+      vira o MESMO passo de erro das outras falhas e o cabeçalho
+      "Turno interrompido". */
+   if(message.turnMark){
+    const at=stampOf(message);
+    const line=String(message.turnMark.text||'').trim();
+    if(line){
+     const owner=/** @type {any} */ (turn);
+     owner.reason='error';
+     pushStep({id:`erro-${owner.steps.length+1}`,kind:STEP.ERROR,status:'error',startedAt:at,endedAt:at,text:'',error:translate(line),results:[],resultText:''});
+    }
+    if(at){turn.time=at;turn.endedAt=Math.max(turn.endedAt,at);}
+    continue;
+   }
    const {text:body,images}=contentParts(message);
    const sources=imageSources(message);
    const at=stampOf(message),index=String(body||'').trim()?++messageIndex:-1;
@@ -67,19 +82,6 @@ export function historyTurns(messages){
    let spoken=null;
    for(const part of Array.isArray(message.content)?message.content:[]){
     if(!part)continue;
-    /* Marca local do turno recusado (#551): o descritor guarda a linha curta
-       no lugar da resposta que o motor não deu; aqui ela vira o MESMO passo de
-       erro das outras falhas de turno e o cabeçalho "Turno interrompido". */
-    if(part.type==='turnMark'){
-     const line=String(part.text||'').trim();
-     if(!line)continue;
-     const owner=/** @type {any} */ (turn);
-     owner.reason='error';
-     /* A marca viaja como mensagem marcada do catálogo (#41) para o idioma
-        ser o da interface na hora de abrir, não o de quando falhou (#551). */
-     pushStep({id:`erro-${owner.steps.length+1}`,kind:STEP.ERROR,status:'error',startedAt:at,endedAt:at,text:'',error:translate(line),results:[],resultText:''});
-     continue;
-    }
     if(part.type==='thinking'){
      const text=String(part.thinking??part.text??'').trim();
      if(text)pushStep({id:`pensar-${turn.steps.length+1}`,kind:STEP.THINKING,status:'done',startedAt:at,endedAt:0,text});

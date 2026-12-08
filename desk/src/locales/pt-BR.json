@@ -1975,6 +1975,7 @@
   "opencode.controls.modelUnavailable": "O modelo {model} não está no catálogo do OpenCode.",
   "opencode.controls.savedUnavailableRetry": "Modelo indisponível; troquei para o padrão.",
   "opencode.controls.savedUnavailablePick": "Modelo indisponível; escolha outro.",
+  "opencode.controls.turnUnavailable": "Modelo indisponível.",
   "opencode.event.freeTier": "O OpenCode Zen recusou o modelo grátis nesta sessão (403). Comece uma sessão nova do OpenCode ou escolha um modelo da sua conta.",
   "opencode.event.freeLimit": "O modelo grátis não respondeu aqui. Entre numa conta ou use uma chave.",
   "opencode.event.freeLimitModels": "O modelo grátis não respondeu aqui. Escolha outro modelo para continuar.",

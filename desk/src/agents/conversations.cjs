@@ -44,7 +44,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const history = require('./history.cjs'); const {validateNativeTurns, patchNativeTurns} = require('./native-turns.cjs');
 const attachments = require('./conversation-attachments.cjs');
-const {validatePart} = require('./conversation-part-validation.cjs');
+const {sanitizeTurnMarks, upsertTurnMark} = require('./turn-marks.mts');
+const {validatePart} = require('./conversation-part-validation.mts');
 
 const SCHEMA_VERSION = 1;
 const ENGINE_CLAUDE = 'claude';
@@ -198,7 +199,13 @@ function validDescriptor(raw, uuid, engine = ENGINE_CLAUDE, descriptorBytes = In
   if (!validDescriptor(raw, uuid, managedEngine(file), Buffer.byteLength(payload))) return null;
   /* O turno em voo manda nos campos que ele mudou; o resto continua no descritor. */
   const pendingTurn = turnMetadataPatch(file);
-  return pendingTurn ? {...raw, ...pendingTurn} : raw;
+  const record = pendingTurn ? {...raw, ...pendingTurn} : raw;
+  /* #551: marca malformada é descartada, nunca invalida a conversa. O validador
+     antigo ignora `turnMarks`; o novo só entrega as marcas completas. */
+  const marks = sanitizeTurnMarks(record.turnMarks);
+  if (marks.length) record.turnMarks = marks;
+  else delete record.turnMarks;
+  return record;
 }
 
 /* ---------- escrita ---------- */
@@ -335,6 +342,11 @@ function createClaudeConversation({runtime, courseId, model, effort, engine = EN
       else delete next.messages;
     }
   }
+  if (Object.hasOwn(patch, 'turnMarks')) {
+    const marks = sanitizeTurnMarks(patch.turnMarks);
+    if (marks.length) next.turnMarks = marks;
+    else delete next.turnMarks;
+  }
   if (Object.hasOwn(patch, 'importedTranscript')) {
     if (!boundedString(patch.importedTranscript, 50000)) throw patchError(invalidValue('importedTranscript', patch.importedTranscript, 'string(0..50000)'));
     if (current.importedTranscript !== undefined && current.importedTranscript !== patch.importedTranscript) throw patchError(`importedTranscript é imutável: recebido ${describeReceived(patch.importedTranscript)}, diferente do atual.`);
@@ -360,6 +372,18 @@ function createClaudeConversation({runtime, courseId, model, effort, engine = EN
   clearTurnMetadata(file);
   if (pending) writeTurnMetadata(file, {pendingMessages: pending});
   return next;
+}
+
+/**
+ * Grava/atualiza uma marca de turno recusado (#551) no topo do descritor.
+ * @param {any} file @param {Record<string, any>} mark @param {{runtime?: any}} [options]
+ * @returns {any} o descritor atualizado, ou null sem conversa
+ * @example appendTurnMark(file, {turnKey: 'u1', text: '…', state: 'pending', at: 1}, {runtime});
+ */
+function appendTurnMark(file, mark, {runtime} = {}) {
+  const current = readClaudeConversation(file, {runtime});
+  if (!current) return null;
+  return updateClaudeConversation(file, {turnMarks: upsertTurnMark(current.turnMarks, mark)}, {runtime});
 }
 
 /* ---------- classificação/metadados ---------- */
@@ -465,6 +489,7 @@ module.exports = {
   createClaudeConversation,
   readClaudeConversation,
   updateClaudeConversation,
+  appendTurnMark,
   writeTurnMetadata,
   conversationEngine,
   conversationMetadata,

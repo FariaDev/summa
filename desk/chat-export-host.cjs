@@ -73,7 +73,7 @@ function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,ap
        prefixo que sobrevive, e o merge não repete o que os dois já têm. */
     if(native.length)messages=mergePriorHistory(stored,history.normalizeClaudeMessages(native));
    }
-   body=exportConversationMarkdown({courseName,engine:kind,messages,labels});
+   body=exportConversationMarkdown({courseName,engine:kind,messages,turnMarks:record.turnMarks||[],translate:raw=>live.languageHost.text(String(raw)),labels});
   }
   const safe=courseName.replace(/[\\/:*?"<>|]+/g,'-').replace(/^[\s.]+|[\s.]+$/g,'').trim()||live.languageHost.t('export.fallbackName');
   const now=new Date(),pad=n=>String(n).padStart(2,'0');

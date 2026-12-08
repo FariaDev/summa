@@ -715,6 +715,12 @@ window.desk.onEvent(e=>{
     interrompido" das outras falhas, e sobrevive a reabrir. O adaptador já
     trocou para o padrão, se houver; o chip muda junto e não há reenvio
     automático. */
+ /* #551: a recusa chega antes do padrão ser resolvido. A marca entra já com
+    "Modelo indisponível."; o aviso atrasado atualiza o texto e o chip. */
+ if(e.type==='turn_mark'){
+  const line=uiText(String(e.message||''));
+  if(line)markRefusedTurn({runId:e.runId,text:line});
+ }
  if(e.type==='desk_warn'){
   console.warn('Tutor:',e.message);
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);

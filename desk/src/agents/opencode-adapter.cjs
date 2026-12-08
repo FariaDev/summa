@@ -281,6 +281,8 @@ class OpenCodeAdapter extends EventEmitter {
     if (type === 'execution') {
       if (payload.status === 'failed' && isModelRefusal(payload.error)) {
         this.log('opencode', `erro do provedor: ${redactErrorDetail(JSON.stringify(payload.error))}`);
+        /* #551: marca na recusa, com a chave da pergunta; o aviso atrasado só atualiza. */
+        this.emitEvent('model_refusal', {turnKey: String(this.turn?.id || this.lastTurnId || ''), at: Date.now(), message: message('opencode.controls.turnUnavailable')});
         void recoverModelChoice(this);
       }
       return this.turnGuard.settleExecution((end) => this.settleTurn(end), payload.status);

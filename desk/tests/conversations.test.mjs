@@ -272,24 +272,29 @@ test('messages normaliza, externaliza as imagens (#4) e nunca corta a entrega', 
   });
 });
 
-test('marca de turno recusado grava e volta do descritor sem virar fala (#551)', () => {
+test('marca de turno recusado mora no topo e a malformada não derruba o descritor (#551)', () => {
   withRuntime((runtime) => {
     const {file} = create(runtime);
-    const mark = {type: 'turnMark', text: 'Modelo indisponível; troquei para o padrão.', state: 'fallback', turnId: 'u1'};
+    const mark = {turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 10};
     const updated = conversations.updateClaudeConversation(file, {
-      messages: [
-        {role: 'user', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1},
-        {role: 'assistant', content: [mark], timestamp: 2}
-      ]
+      messages: [{role: 'user', uuid: 'u1', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1}],
+      turnMarks: [mark, {turnKey: '', text: 'sem chave', state: 'pending', at: 20}, {turnKey: 'u2', text: '', state: 'fallback', at: 30}]
     }, {runtime});
-    assert.deepEqual(updated.messages[1].content, [mark], 'a marca é preservada inteira');
-    assert.deepEqual(conversations.readClaudeConversation(file, {runtime}).messages, updated.messages, 'reabrir devolve a mesma marca');
-    /* A validação recusa a marca sem texto quando ela já está no arquivo; a
-       normalização da escrita sanitiza, então o caso cru entra pelo disco. */
+    assert.deepEqual(updated.turnMarks, [mark], 'só a marca completa entra');
+    assert.equal(updated.messages[0].uuid, 'u1', 'o uuid da pergunta fica no descritor');
+    assert.deepEqual(conversations.readClaudeConversation(file, {runtime}).turnMarks, [mark], 'reabrir devolve a marca');
+
+    const appended = conversations.appendTurnMark(file, {...mark, text: 'Modelo indisponível; troquei para o padrão.', state: 'fallback', at: 99}, {runtime});
+    assert.deepEqual(appended.turnMarks, [{...mark, text: 'Modelo indisponível; troquei para o padrão.', state: 'fallback', at: 10}], 'atualiza a mesma marca e mantém o instante da recusa');
+
+    /* O disco pode ter lixo de versão/edição: a leitura descarta a entrada
+       ruim e continua entregando a conversa. */
     const corrupted = readJson(file);
-    corrupted.messages = [{role: 'assistant', content: [{type: 'turnMark', text: ''}]}];
+    corrupted.turnMarks = [{turnKey: '', text: 'x', at: 1}, mark, null];
     writeJson(file, corrupted);
-    assert.equal(conversations.readClaudeConversation(file, {runtime}), null, 'marca vazia não é descritor válido');
+    const read = conversations.readClaudeConversation(file, {runtime});
+    assert.ok(read, 'marca malformada não invalida o descritor');
+    assert.deepEqual(read.turnMarks, [mark]);
   });
 });
 

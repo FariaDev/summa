@@ -599,6 +599,8 @@ test('recusa no turno cai no padrão e avisa sem prometer resposta (#528)', asyn
   t.after(() => adapter.stop());
   await adapter.connect();
   await adapter.send({id: 'u1', text: 'oi'});
+  await waitFor(events, (item) => item.type === 'model_refusal', 'marca da recusa');
+  assert.equal(events.find((item) => item.type === 'model_refusal')?.turnKey, 'u1', 'a marca nasce com a chave da pergunta');
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de recusa no turno');
   assert.equal(warning.retry, undefined, 'não existe reenvio automático');
   assert.equal(warning.turnId, 'u1', 'o aviso carrega o turno recusado para a marca no diário');

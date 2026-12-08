@@ -47,12 +47,26 @@ test('toolCall do descritor local preserva o resultado inline (#146/#66)', () =>
   }], 'o histórico reaberto antes de religar ainda acha o previaId');
 });
 
-test('marca de turno recusado sobrevive à normalização do descritor (#551)', () => {
-  const mark = {type: 'turnMark', text: 'Modelo indisponível; troquei para o padrão.', state: 'fallback', turnId: 'u1'};
-  assert.deepEqual(normalizeClaudeMessages({role: 'assistant', content: [mark], timestamp: 123}), [
-    {role: 'assistant', content: [mark], timestamp: 123}
-  ], 'a marca é local, não vira fala e não perde a identidade do turno');
-  assert.deepEqual(normalizeClaudeMessages({role: 'assistant', content: [{type: 'turnMark', text: ''}]}), [], 'marca sem texto não entra');
+test('exporta a marca de turno recusado como linha curta traduzida (#551)', () => {
+  const marker = '\uE000opencode.controls.savedUnavailableRetry';
+  const md = exportConversationMarkdown({
+    courseName: 'Cálculo',
+    engine: 'opencode',
+    messages: [
+      {role: 'user', uuid: 'u1', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1},
+      {role: 'user', uuid: 'u2', content: [{type: 'text', text: 'Outra pergunta.'}], timestamp: 3},
+    ],
+    turnMarks: [{turnKey: 'u1', text: marker, state: 'fallback', at: 2}],
+    translate: (raw) => raw === marker ? 'Modelo indisponível; troquei para o padrão.' : raw,
+  });
+  assert.match(md, /## Você\n\nExplique o limite\.\n\n## OpenCode\n\n> Modelo indisponível; troquei para o padrão\./, 'a marca sai depois da pergunta dona');
+  assert.doesNotMatch(md, /\uE000/, 'o arquivo leva a frase, não a chave do catálogo');
+});
+
+test('uuid da pergunta é preservado para prender a marca de turno (#551)', () => {
+  assert.deepEqual(normalizeClaudeMessages({role: 'user', uuid: 'u1', content: [{type: 'text', text: 'oi'}]}), [
+    {role: 'user', content: [{type: 'text', text: 'oi'}], uuid: 'u1'}
+  ]);
 });
 
 test('imagem: source do SDK vira data/mimeType strings; data URL é desmembrado', () => {

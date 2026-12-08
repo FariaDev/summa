@@ -429,20 +429,34 @@ function settleTurn({reason=''}={}){
  clearInterval(turnState.liveTick);turnState.liveTick=0;
  clearTimeout(turnState.renderTimer);turnState.renderTimer=0;
 }
-/* O motor recusou o modelo do turno e o aviso chega depois do fecho (#551):
-   a marca entra no diário do turno recém-recolhido, com o MESMO componente e
-   um passo de erro. Se o turno nem teve trabalho, o bloco nasce agora; se teve,
-   a linha entra no último bloco já na tela. A marca persistente vem do serviço
-   (`turnMark` no descritor), então a tela e a reabertura contam a mesma coisa. */
+/* O motor recusou o modelo no turno (#551): a marca nasce na recusa, com a
+   mesma identidade (`marca-modelo`), e o aviso atrasado só troca o texto. No
+   turno vivo entra no diário aberto; já recolhido, entra/atualiza no último
+   bloco. O componente é o mesmo "Turno interrompido" das outras falhas. */
+const MODEL_MARK_ID='marca-modelo';
+function ensureModelMark(log,line,at){
+ let step=(log?.steps||[]).find(item=>item.id===MODEL_MARK_ID);
+ if(step){step.error=line;step.status='error';return step;}
+ step=worklog.addError(log,line,at);
+ step.id=MODEL_MARK_ID;
+ return step;
+}
 function markRefusedTurn({runId=null,text=''}={}){
  const line=String(text||'').trim();
+ if(!line)return false;
+ if(turnState.turnLog){
+  const step=ensureModelMark(turnState.turnLog,line,Date.now());
+  let seg=timeline.segmentOfStep(turnState.turnTrack,step.id);
+  if(!seg){seg=openSegment();timeline.addStep(seg,step.id);}
+  renderSegment(seg,{live:!seg.closed});
+  return true;
+ }
  const settled=turnState.lastSettledTurn;
- if(!line||!settled?.log||settled.marked)return false;
+ if(!settled?.log)return false;
  if(runId!=null&&settled.runId!=null&&String(runId)!==String(settled.runId))return false;
  const at=Number(settled.log.endedAt)||Date.now();
- const error=worklog.addError(settled.log,line,at);
- settled.marked=true;
- const seg=[...settled.segs].reverse().find(item=>item.view?.el?.isConnected);
+ const error=ensureModelMark(settled.log,line,at);
+ const seg=[...settled.segs].reverse().find(item=>item.view?.el?.isConnected&&item.ids?.has?.(String(error.id)))||[...settled.segs].reverse().find(item=>item.view?.el?.isConnected);
  if(seg?.view){
   seg.ids.add(String(error.id));
   seg.view.render({startedAt:seg.startedAt,endedAt:seg.endedAt,reason:'error',text:'',steps:timeline.segmentSteps(settled.log,seg)},{live:false,hasAnswer:false});
