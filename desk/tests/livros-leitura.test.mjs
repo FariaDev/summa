@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {blocosPorPagina,trilha,pontoExibido,ateFimDaTela} from '../src/livros/leitura-dados.mjs';
+import {blocosPorPagina,trilha,pontoExibido,ateFimDaTela,paginaDoQuiz} from '../src/livros/leitura-dados.mjs';
 import leituraHost from '../src/livros/leitura-host.cjs';
 import tutorLeitura from '../src/livros/tutor-leitura.cjs';
 import {pareceFormula} from '../src/livros/leitura-texto.mjs';
@@ -19,6 +19,15 @@ test('seções pesam passos distintos e enchem a tela sem ultrapassar o próximo
  assert.equal(ateFimDaTela([20,50,160],1,100),2);
  assert.equal(ateFimDaTela([20,50,160],2,100),3);
  assert.deepEqual(pontoExibido(1,2),{pagina:1,passo:2});
+});
+
+test('o quiz só pula a capa sintética quando há uma seção real depois (#519)',()=>{
+ const semSecoes=trilha({secoes:[],paginas:1},[0,1]);
+ assert.equal(semSecoes.length,1);
+ assert.equal(paginaDoQuiz(semSecoes[0],semSecoes),1,'livro sem seções mantém o quiz na página 1');
+ const comSecao=trilha({secoes:[{titulo:'Capítulo',pagina:2,nivel:1}],paginas:2},[0,1,2]);
+ assert.equal(paginaDoQuiz(comSecao[0],comSecao),0,'a capa sintética não gera quiz');
+ assert.equal(paginaDoQuiz(comSecao[1],comSecao),2,'a seção real gera');
 });
 
 test('salva cursor, preferências e máximo sem recuar na mesma página nem ao voltar',async t=>{
