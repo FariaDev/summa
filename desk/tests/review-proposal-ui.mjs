@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   launchDesk, newRuntime, reviewShot, screenshotDirectory, seedCourse, sendEnabled,
-  sizedPdfPages, statusOnline, withArtifacts, writeConfigJson, writeDeskJson,
+  statusOnline, tinyPdfPages, withArtifacts, writeConfigJson, writeDeskJson,
 } from './helpers.mjs';
 
 const REQUEST = 'Crie dois cartões de revisão sobre o artigo Attention Is All You Need.';
@@ -24,11 +24,7 @@ await withArtifacts('review-proposal-ui', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('review-proposal-ui');
   const course = seedCourse(runtime, 'calc');
   const pdf = path.join(course, 'Attention Is All You Need.pdf');
-  fs.writeFileSync(pdf, sizedPdfPages([
-    {text: 'Attention Is All You Need - Vaswani et al. 2017'},
-    {text: '3.2.1 Scaled Dot-Product Attention'},
-    {text: 'Attention(Q, K, V) = softmax(Q K^T / sqrt(d_k)) V   (eq. 1)'},
-  ]));
+  fs.writeFileSync(pdf, tinyPdfPages(3, 'attention'));
   writeConfigJson(runtime, {runtimePath: runtime, vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo I', path: course}]});
   writeDeskJson(runtime, {courseId: 'calc', courseStates: {calc: {pdfs: [{path: pdf, page: 1}], study: {title: '', xopp: ''}}}});
 
