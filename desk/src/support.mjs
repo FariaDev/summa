@@ -32,6 +32,60 @@ let sidechatFocusFrom=null;
 /* Onde a área de apoio estava antes de o chat abrir (para fechar devolver). */
 let chatBefore=null;
 
+/* Largura mínima de um leitor para leitura contínua (#578), medida no app
+   real com corpo de 10pt em página Letter (612pt): 254px → 4,2px de texto
+   (ilegível), 354px → 5,8px (leitura esforçada), 444px → 7,3px (legível nas
+   capturas), 504px → 8,3px. O piso é 440px, onde o corpo de 10pt passa de
+   7px (e o de 11pt, comum em papers, de 8px). Abaixo de dois leitores mínimos
+   na grade, o Formulário recolhe sozinho para a faixa que já existia
+   (`#support-restore`), sem gravar o estado: alargou, volta; o clique na faixa
+   ou no menu pode insistir nos dois, esquecido ao alargar de novo. A escolha
+   explícita (Configurações → um leitor só, ou recolher de propósito) manda. */
+const LEITOR_MIN_LARGURA=440;
+let forcarDoisLeitores=false;
+let gradeEstreita=false;
+let gradeObservada=null;
+/** @type {ResizeObserver|null} */
+let gradeObserver=null;
+
+/** @param {number} largura largura da grade em px (0 = ainda sem medida) @returns {boolean} */
+function larguraEstreita(largura){
+ return largura>0&&largura<2*LEITOR_MIN_LARGURA+1;
+}
+
+/** @param {unknown} panel @returns {boolean} */
+function leitorMinimizado(panel){
+ return !!(/** @type {{minimized?: boolean}|null|undefined} */ (panel)?.minimized);
+}
+
+function algumLeitorMinimizado(){
+ return Array.isArray(S.panels)&&S.panels.some(leitorMinimizado);
+}
+
+/* Decide o recolher pela largura e atualiza a última medida da grade;
+   alargar além do piso esquece a insistência manual. */
+function recolherPelaLargura(grid){
+ const largura=grid?grid.getBoundingClientRect().width:0;
+ gradeEstreita=larguraEstreita(largura);
+ if(largura>0&&!gradeEstreita)forcarDoisLeitores=false;
+ return !!supportState.two&&supportState.tab==='form'&&supportState.open&&gradeEstreita&&!forcarDoisLeitores&&!algumLeitorMinimizado();
+}
+
+/* A grade muda de largura com a janela, com o chat e com o divisor do tutor:
+   só a travessia do piso reaplica o apoio. */
+function observarGrade(grid){
+ if(!grid||gradeObservada===grid)return;
+ gradeObservada=grid;
+ gradeObserver?.disconnect?.();
+ gradeObserver=null;
+ if(typeof ResizeObserver==='undefined')return;
+ const observer=new ResizeObserver(()=>{
+  if(larguraEstreita(grid.getBoundingClientRect().width)!==gradeEstreita)apply();
+ });
+ gradeObserver=observer;
+ observer.observe(grid);
+}
+
 function readStore(){
  try{const raw=JSON.parse(localStorage.getItem(KEY));return raw&&typeof raw==='object'?raw:{};}catch{return {};}
 }
@@ -52,6 +106,7 @@ function defaults(){
 /** @param {{courseId?: any, two?: any, formLabel?: any, referenceVisible?: any, sidechatDetached?: any, sidechatAlwaysOnTop?: any}} [options] */
 export function beginCourse({courseId,two,formLabel,referenceVisible,sidechatDetached,sidechatAlwaysOnTop}={}){
  sidechatFocusFrom=null;
+ forcarDoisLeitores=false;
  supportState.courseId=courseId||'';
  supportState.two=!!two;
  supportState.formLabel=String(formLabel||'Formulário');
@@ -79,6 +134,7 @@ export function attachPanels(panels,divider){
  const grid=$('#pdf-grid');
  if(!grid)return;
  ensureSlot(grid);
+ observarGrade(grid);
  const panel1=Array.isArray(panels)?panels[1]:null;
  if(panel1&&body)body.append(panel1.el);
  void divider;
@@ -100,7 +156,15 @@ function ensureSlot(grid){
  restore.id='support-restore';
  restore.hidden=true;
  restore.innerHTML=`<span class="pdf-restore-icon">${icon('chevronLeft')}</span><span class="pdf-restore-label"></span>`;
- restore.addEventListener('click',()=>{if(isDetachedSidechat()){attachSidechat();return;}selectTab('form');});
+ restore.addEventListener('click',()=>{
+  if(isDetachedSidechat()){attachSidechat();return;}
+  /* O clique insiste nos dois leitores sempre que a grade é estreita (#578):
+     mede ANTES do selectTab, senão um recolher manual (`open=false`) faria o
+     clique gravar aberto e o apply recolher de novo sem mostrar nada. */
+  recolherPelaLargura($('#pdf-grid'));
+  if(gradeEstreita)forcarDoisLeitores=true;
+  selectTab('form');
+ });
  slot.append(restore,body);
  grid.append(slot);
  if(sidechatElement()&&!isDetachedSidechat()&&!document.body.classList.contains('sidechat-panel'))body.append(sidechatElement());
@@ -136,14 +200,22 @@ function setPanelVisible(panel,visible){
     salva por alguns instantes até o layout estabilizar. */
  setTimeout(restore,250);
  setTimeout(()=>{restore();panel.updateCurrentPage?.();},700);
- if(panel.doc&&panel.render)panel.render();
- else restore();
+ /* O render agora mede largura 0 (o slot ainda está recolhido neste ponto do
+    `apply`): quem redesenha na largura nova é o próximo frame. Sem isto, o
+    ResizeObserver do painel — que gravou a largura nova ao esconder (#578) —
+    acha que nada mudou ao reabrir e a página fica na largura antiga. */
+ requestAnimationFrame(()=>{
+  if(panel.el.hidden)return;
+  if(panel.doc&&panel.render)panel.render();
+  else restore();
+ });
 }
 
 /* Com dois leitores e a área recolhida, o slot vira uma faixa estreita com o
    rótulo na vertical (a mesma forma do leitor recolhido); um clique reabre o
    Formulário. Com um leitor só não há o que reabrir. */
-function paintRestore(collapsed=supportState.two&&!supportState.open){
+function paintRestore(collapsed){
+ if(collapsed===undefined)collapsed=(supportState.two&&!supportState.open)||recolherPelaLargura($('#pdf-grid'));
  if(!restore)return;
  const detached=isDetachedSidechat();
  restore.hidden=!(collapsed||detached);
@@ -246,9 +318,12 @@ export function apply(){
  if(!supportState.ready)return;
  const grid=$('#pdf-grid');
  if(!grid)return;
- const showForm=supportState.two&&supportState.open&&supportState.tab==='form';
+ /* O recolher pela largura (#578) é derivado: `open`/`tab` ficam intactos e
+    nada se grava — é ele que faz a faixa aparecer e o painel sumir aqui. */
+ const estreito=recolherPelaLargura(grid);
+ const showForm=supportState.two&&supportState.open&&supportState.tab==='form'&&!estreito;
  const showChat=supportState.open&&supportState.tab==='chat';
- const collapsed=supportState.two&&!supportState.open;
+ const collapsed=(supportState.two&&!supportState.open)||estreito;
  paintRestore(collapsed);
  $('#references')?.classList.toggle('support-chat',showChat);
  /* O painel 2 é escondido/mostrado ANTES da classe `chat` entrar no corpo: o
@@ -261,8 +336,8 @@ export function apply(){
   slot.classList.toggle('collapsed',collapsed||detached);
  }
  if(body)body.classList.toggle('chat',showChat);
- if(S.pdfDivider)S.pdfDivider.hidden=!(supportState.two&&supportState.open);
- grid.classList.toggle('single',!supportState.two||!supportState.open);
+ if(S.pdfDivider)S.pdfDivider.hidden=!(supportState.two&&supportState.open&&!estreito);
+ grid.classList.toggle('single',!supportState.two||!supportState.open||estreito);
  /* A semântica antiga do `referenceVisible` continua: painel 2 do PDF visível.
     O `#reference-toggle` do menu e o contexto enviado seguem esse fato. */
  S.refVisible=showForm;
@@ -300,8 +375,13 @@ export function setOpen(open){
    chat lateral está à frente, o clique traz o Formulário e o abre. */
 export function toggleReferencePanel(){
  if(supportState.tab!=='form'&&isDetachedSidechat())attachSidechat();
+ /* Recolhido só pela largura (#578): o clique no menu pede os dois de volta,
+    como o clique na faixa — sem alternar um `open` que já está aberto. */
+ if(recolherPelaLargura($('#pdf-grid'))){forcarDoisLeitores=true;apply();return;}
  if(supportState.tab!=='form'){supportState.tab='form';supportState.open=true;}
  else supportState.open=!supportState.open;
+ /* Mostrar de propósito numa grade estreita vale a insistência da faixa. */
+ if(supportState.open&&supportState.tab==='form'&&gradeEstreita)forcarDoisLeitores=true;
  apply();
  persist();save();
 }
@@ -352,3 +432,8 @@ window.addEventListener('resize',()=>fitFullSidechat());
 
 export function supportTab(){return supportState.tab;}
 export function supportOpen(){return supportState.open;}
+
+/* O Formulário aberto no estado guardado, sem contar o recolher pela largura
+   (#578): é o que o snapshot grava, para o transitório não virar escolha.
+ * @example formOpen() // true com dois leitores e o Formulário aberto, mesmo estreito */
+export function formOpen(){return !!supportState.two&&supportState.open&&supportState.tab==='form';}

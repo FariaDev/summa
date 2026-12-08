@@ -206,7 +206,11 @@ await withArtifacts('lateral-dois-leitores',async ctx=>{
  await page.locator('#sidechat-refresh').click();
  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Contexto atualizado'),undefined,{timeout:10000});
 
- /* Fechar volta ao Formulário (com dois leitores); o botão do tutor reabre. */
+ /* Fechar volta ao Formulário (com dois leitores); o botão do tutor reabre.
+    Em 1440px explícito: o WIDE desta máquina (1232px) ainda é estreito para
+    dois leitores (#578) e o fechamento devolve a faixa, não o Formulário. */
+ await resizeWindow(ctx.app,page,1440,900,{content:true});
+ await settle(page);
  await page.locator('#sidechat-close').click();
  await page.waitForFunction(()=>document.querySelector('#sidechat').hidden,undefined,{timeout:5000});
  assert.equal(await page.locator('#pdf-grid .pdf-panel,#support-slot .pdf-panel').evaluateAll(list=>list.filter(el=>el.getBoundingClientRect().width>0).length),2,'fechar devolve o segundo leitor');
@@ -262,6 +266,8 @@ await withArtifacts('lateral-dois-leitores',async ctx=>{
    await shot(page,`${base}-mensagens.png`);
    await page.locator('#sidechat-close').click();
    await page.waitForFunction(()=>document.querySelector('#sidechat').hidden);
+   /* #578: a 900px fechar o lateral devolve a faixa, não o Formulário espremido. */
+   if(size===MINIMUM)assert.equal(await page.locator('#support-restore').isVisible(),true,'900px: fechar o lateral devolve a faixa do segundo leitor');
   }
  }
  assert.deepEqual(errors,[]);

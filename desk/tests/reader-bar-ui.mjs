@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,showSidechat,closeSidechat,resizeWindow,reviewShot} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,statusOnline,screenshotDirectory,setTheme,freezeMotion,showSidechat,closeSidechat,resizeWindow,reviewShot,showForm} from './helpers.mjs';
 import {BAR,near,settle} from './layout-measure.mjs';
 
 /* Barra única do leitor (ticket #11 da spec de redesenho): cada leitor tem UMA
@@ -146,6 +146,8 @@ await withArtifacts('leitor-dois',async ctx=>{
   await setTheme(page,theme);
   for(const size of [WIDE,MINIMUM]){
    await setSize(ctx.app,page,size);
+   /* #578: a barra estreita dos dois leitores a 900px é o estado insistido. */
+   await showForm(page);
    assertOneLine(await bars(page),`dois leitores ${tag} ${size.join('x')}`,{readers:2});
    assert.deepEqual(await page.locator('#pdf-grid .pdf-panel').evaluateAll(list=>list.map(el=>el.getAttribute('aria-label'))),['Enunciado','Formulário & apoio'],'rótulos padrão do config');
    await shot(page,`dois-leitores-${tag}-${size.join('x')}.png`);
