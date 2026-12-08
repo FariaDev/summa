@@ -77,15 +77,23 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   mais lentos.
 - **Vermelho sem o conserto (#544):** PR de bug (título `SWF(bug)` ou label
   `bug`) roda `desk/scripts/vermelho-sem-conserto.mts` no CI: a produção volta
-  à base (merge-base da PR) e só os `desk/tests/*.test.mjs` tocados rodam com
-  `node --test`, sem Electron. O check tem quatro saídas: `VERMELHO SEM O
-  CONSERTO: ok` (algum teste falhou; exit 0), `VERMELHO SEM O CONSERTO:
-  reprovado` (todos verdes; exit 1), `SÓ CARGA` (nenhum teste rodou; exit 0,
-  confira à mão) e `NÃO APLICÁVEL` (exit 0; .test.mts, janela ou prova Bend não
-  entram nesta versão). A label `sem-teste-vermelho` é a saída de emergência,
-  com o motivo no corpo da PR. Hoje é informativo; antes de virar obrigatório,
-  o workflow precisa rodar o **script da base**, não o da PR, porque a PR pode
-  editar o próprio check.
+  à base (merge-base da PR) e só os testes tocados rodam — os
+  `desk/tests/*.test.mjs` com `node --test` e os de janela que
+  `tests/suite-files.mjs` entrega a `npm run ui`/`npm run hunts`, com nomes
+  exatos (`--files`), no máximo 6 arquivos. No CI Linux os testes de janela
+  abrem Electron sob `xvfb-run`, no setup do job `fumaca-opencode`. Teste que
+  já existia só conta se ganhou linha de asserção nova (`assert.*(`,
+  `assert(...)`, `expect(`, `throw new Error`, `fail(`); mudança só de setup
+  não pode reprovar. O check
+  tem quatro saídas: `VERMELHO SEM O CONSERTO: ok` (algum teste falhou; exit
+  0), `VERMELHO SEM O CONSERTO: reprovado` (todos verdes; exit 1), `SÓ CARGA`
+  (nenhum teste rodou — não carrega, pulou, só removeu teste ou não ganhou
+  asserção; exit 0, confira à mão) e `NÃO APLICÁVEL` (exit 0; a PR não toca
+  teste nenhum). O resumo registra a duração dos testes Node e de janela e
+  quais ficaram fora do limite. A label `sem-teste-vermelho` é a saída de
+  emergência, com o motivo no corpo da PR. Hoje é informativo; antes de virar
+  obrigatório, o workflow precisa rodar o **script da base**, não o da PR,
+  porque a PR pode editar o próprio check — isso ainda não vale.
 - **Banco de memória:** quem mudar o leitor de PDF mede com
   `SUMMA_MEMORY_BASELINE=1` (`tests/hunt-memory.mjs`) e baixa o teto da
   plataforma para o valor novo com uns 15% de folga.

@@ -19,6 +19,10 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const argv=process.argv.slice(2);
 const excludeAt=argv.indexOf('--exclude');
 const exclude=excludeAt>=0?String(argv.splice(excludeAt,2)[1]||''):'';
+/* Nomes exatos (vírgula separa), para o check "vermelho sem o conserto" rodar
+   só os arquivos que a PR tocou; a suíte filtra pelo que é dela. */
+const filesAt=argv.indexOf('--files');
+const exact=filesAt>=0?String(argv.splice(filesAt,2)[1]||'').split(',').filter(Boolean):null;
 const windowsAt=argv.indexOf('--windows-ci');
 const windowsCi=windowsAt>=0;
 if(windowsCi)argv.splice(windowsAt,1);
@@ -30,11 +34,18 @@ const shard=parseShard(shardAt>=0?String(argv.splice(shardAt,2)[1]??''):null);
    quem abre outro programa pesado junto; `--jobs 1` serve para investigar. */
 const {jobs,block,timeout,verbose,match}=parseArgs(argv,{jobs:3});
 
-const picked=uiFiles(match,exclude);
+const suite=uiFiles(exact?'':match,exclude);
+const missing=exact?exact.filter(name=>!suite.includes(name)):[];
+if(missing.length){
+ console.log(`teste(s) de janela fora da suíte: ${missing.join(', ')}`);
+ process.exit(1);
+}
+const picked=exact??suite;
 const files=windowsCi?windowsUiShard(picked,shard??{index:1,count:1}):shardFiles(picked,shard);
+const label=exact?exact.join(','):match;
 if(!files.length){
  /* Fatia vazia (lista menor que N) não reprova: a cobertura é das fatias juntas. */
- console.log(shard?`fatia ${shard.index}/${shard.count} não tem testes de janela`:`nenhum teste de janela casa com "${match}"`);
+ console.log(shard?`fatia ${shard.index}/${shard.count} não tem testes de janela`:`nenhum teste de janela casa com "${label}"`);
  process.exit(shard?0:1);
 }
 if(shard)console.log(`fatia ${shard.index}/${shard.count}: ${files.length} de ${picked.length} arquivos`);
