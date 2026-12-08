@@ -152,6 +152,9 @@ if(only('caderno')){
    await page.locator('.message.assistant').first().hover();
    await page.locator('.message.assistant button.msg-review').first().click();
    await page.waitForSelector('#review-dialog[open]');
+   /* A tentativa começa vazia (#543) e o rascunho do tutor extrai a fala do
+      aluno que era uma tentativa de verdade. */
+   await page.waitForFunction(()=>document.querySelector('#review-attempt')?.value==='tentei dividir por x²',undefined,{timeout:15000});
    assert.equal((await page.locator('#review-dialog h2').textContent()).trim(),'Guardar para revisar');
    assert.equal(await page.locator('#review-question').inputValue(),'Lista 3 — Limites');
    assert.equal(await page.locator('#review-attempt').inputValue(),'tentei dividir por x²','a tentativa é a fala que o tutor estava respondendo, não a primeira do histórico');

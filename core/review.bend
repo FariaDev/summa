@@ -106,6 +106,29 @@ def pageFloor(+page: Nat) -> Nat:
 def newRef(name: String, page: Nat, path: String) -> ReviewRef:
   ReviewRef{fitName(name), pageFloor(page), fitPath(path), ""}
 
+# ---------- qual referência vale para o cartão (#582) ----------
+
+# O material que a CONVERSA nomeia vence o leitor que ficou aberto: o cartão
+# guardado de uma resposta sobre um exercício do Livros aponta para o livro, não
+# para o paper que estava no leitor principal. Sem material nomeado, vale o que
+# foi junto no turno; sem turno, a referência fica vazia e o aluno escolhe.
+def emptyRef() -> ReviewRef:
+  ReviewRef{"", 1n, "", ""}
+
+def firstRef(+refs: List<&2, ReviewRef>) -> ReviewRef:
+  match refs:
+    case Nil{}:
+      emptyRef()
+    case Con{h, t}:
+      h
+
+def cardRef(+named: Maybe<&2, ReviewRef>, +turn: List<&2, ReviewRef>) -> ReviewRef:
+  match named:
+    case Some{ref}:
+      ref
+    case None{}:
+      firstRef(turn)
+
 def newItem(
   question: String, attempt: String, difficulty: String, name: String, page: Nat, path: String, errorKind: K.ErrorKind
 ) -> ReviewItem:

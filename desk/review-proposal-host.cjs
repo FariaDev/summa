@@ -72,7 +72,7 @@ function noteFromTurns(note, turns, max) {
   return '';
 }
 
-/* O modelo não manda referência: o renderer cola a página aberta. A pergunta
+/* O modelo não manda referência: o renderer resolve pela conversa (#582). A pergunta
    vai intacta (o aluno edita); tentativa e dificuldade só podem ser fala do
    aluno (#536): o card entra na revisão espaçada, então campo poluído custa a
    revisão inteira. Os três campos são limitados aos tetos do schema antes de

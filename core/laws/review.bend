@@ -546,3 +546,50 @@ law review_proposal_note_keeps_citation:
 
 law review_proposal_note_keeps_hyphen:
   {N.proposalNote("o valor -3", "ontem o valor -3 apareceu") == "o valor -3" : String}
+
+# ---------- qual referência vale para o cartão (#582) ----------
+
+def bookRef() -> N.ReviewRef:
+  N.ReviewRef{"Apostila de Limites", 2n, "livro:id", "1:1"}
+
+def paperRef() -> N.ReviewRef:
+  N.ReviewRef{"Attention Is All You Need", 1n, "/p/attention.pdf", ""}
+
+def refPath(ref: N.ReviewRef) -> String:
+  match ref:
+    case N.ReviewRef{_, _, path, _}:
+      path
+
+def refPage(ref: N.ReviewRef) -> Nat:
+  match ref:
+    case N.ReviewRef{_, page, _, _}:
+      page
+
+def refExercise(ref: N.ReviewRef) -> String:
+  match ref:
+    case N.ReviewRef{_, _, _, exercise}:
+      exercise
+
+# O livro/exercício que a conversa nomeia vence o paper que estava no leitor.
+law review_card_ref_named_beats_turn:
+  {refPath(N.cardRef(Some{bookRef()}, [paperRef()])) == "livro:id" : String}
+
+law review_card_ref_named_page:
+  {refPage(N.cardRef(Some{bookRef()}, [paperRef()])) == 2n : Nat}
+
+law review_card_ref_named_exercise:
+  {refExercise(N.cardRef(Some{bookRef()}, [paperRef()])) == "1:1" : String}
+
+# Sem material nomeado, vale o que foi junto no turno (a primeira referência).
+law review_card_ref_turn:
+  {refPath(N.cardRef(None{}, [paperRef()])) == "/p/attention.pdf" : String}
+
+law review_card_ref_turn_page:
+  {refPage(N.cardRef(None{}, [paperRef()])) == 1n : Nat}
+
+# Sem material nomeado e sem turno, a referência fica vazia: o aluno escolhe.
+law review_card_ref_empty_path:
+  {String.is_empty(refPath(N.cardRef(None{}, []))) == True{} : Bool}
+
+law review_card_ref_empty_page:
+  {refPage(N.cardRef(None{}, [])) == 1n : Nat}

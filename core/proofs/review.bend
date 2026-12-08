@@ -356,3 +356,24 @@ def Laws.review_proposal_note_keeps_citation():
 
 def Laws.review_proposal_note_keeps_hyphen():
   {==}
+
+def Laws.review_card_ref_named_beats_turn():
+  {==}
+
+def Laws.review_card_ref_named_page():
+  {==}
+
+def Laws.review_card_ref_named_exercise():
+  {==}
+
+def Laws.review_card_ref_turn():
+  {==}
+
+def Laws.review_card_ref_turn_page():
+  {==}
+
+def Laws.review_card_ref_empty_path():
+  {==}
+
+def Laws.review_card_ref_empty_page():
+  {==}

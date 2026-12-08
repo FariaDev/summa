@@ -12,6 +12,10 @@ import {message} from './i18n.mjs';
 import {flashMark,savedMark} from './icon-motion.mjs';
 import {reviewPrompt} from './review-prompts.mjs';
 import {showProposal,silenceProposal,finishProposal} from './review-proposal.mjs';
+import {resolveCardReference} from './review-reference.mjs';
+import {paintReviewRef} from './review-ref-picker.mjs';
+import {turnSource,turnRefsOf,citedRefFrom,lastAssistant} from './review-turn.mjs';
+import {livroAberto} from './livros/aberto.mjs';
 import {toNat} from './bend-nat.mjs';
 import {abrirLivroDoCaderno} from './livros-estante.mjs';
 import {coreRef,coreItem,coreItemPlain,entryOf} from './review-entry.mjs';
@@ -32,7 +36,7 @@ import {composerField} from './composer/composer-field.mjs';
 
    Guardar abre um rascunho editável e pede ao Pi uma sugestão em sessão
    separada, sem ferramentas. Campos que o usuário editou nunca são substituídos;
-   cancelar o diálogo cancela a sugestão. A referência vem da página aberta.
+   cancelar o diálogo cancela a sugestão. A referência vem da conversa (#582).
    --------------------------------------------------------------------------- */
 
 const MAX_PROMPT_CHARS = 4000;
@@ -44,20 +48,6 @@ const notebook=createNotebookNotes({
  review:note=>openReviewDialog({item:{question:note.title},
   ref:{name:note.displayPath,path:'note:'+note.rel,page:1}}),
 });
-
-function baseName(path){return String(path||'').split(/[/\\]/).pop()||'';}
-
-function libraryName(path){
- const entry=(S.library||[]).find(p=>String(p.path||'')===String(path||''));
- return String(entry?.name||baseName(path)||'').replace(/\.pdf$/i,'');
-}
-
-/* A referência do leitor aberto (a mesma que a citação usa). */
-function openRefOf(){
- const panel=(S.panels||[]).find(p=>p.path);
- if(!panel)return {name:'',page:1,path:''};
- return {name:libraryName(panel.path),page:Math.max(1,Number(panel.page)||1),path:String(panel.path||'')};
-}
 
 /* ---------- desenho ---------- */
 
@@ -287,7 +277,7 @@ function fillReviewDialog({mode='add',item,ref}={}){
  window.desk.reviewDraftCancel?.(dialog._draftId).catch(()=>{});
  dialog._draftId='';dialog._dirty=new Set();
  const source=item||{};
- const reference=ref||source.ref||openRefOf();
+ const reference=ref||source.ref||{name:'',page:1,path:''};
  dialog._mode=mode;
  /* A origem da edição: o registro como estava quando o diálogo abriu. É por ele
     que o host acha o item no arquivo (mesmo que a lista tenha mudado entre o
@@ -307,6 +297,7 @@ function fillReviewDialog({mode='add',item,ref}={}){
   },
   mode==='edit'&&source.solution?String(source.solution):null
  );
+ paintReviewRef(dialog);
  return dialog;
 }
 
@@ -321,29 +312,13 @@ export function openReviewDialog(options={}){
  if(!dialog.open)dialog.showModal();
 }
 
-/* O tutor propôs um card: o mesmo diálogo, preenchido (`review-proposal.mjs`). */
+/* O tutor propôs um card: o mesmo diálogo, preenchido (`review-proposal.mjs`).
+   A referência segue a mesma regra do cartão manual (#582). */
 export function openReviewProposal(payload){
- showProposal(dialogOf(),payload,{fill:fillReviewDialog,openRef:openRefOf,respond:window.desk?.reviewProposalRespond,t});
-}
-
-/* A tentativa vem da mensagem DO USUÁRIO que aquela resposta do Pi estava
-   respondendo (a última `.message.user` antes da resposta clicada). Antes vinha
-   sempre a PRIMEIRA do histórico, que não tem nada a ver com o que está sendo
-   guardado. Numa ação geral (sem resposta na mão), a última do histórico é a
-   pertinente. */
-function attemptFrom(node){
- const root=$('#messages');
- if(!root)return '';
- /* O `innerText` é vazio fora da vista (`content-visibility`): a fonte é o
-    `_raw` da mensagem (a mesma de `openReviewFromMessage`), com o mesmo
-    tratamento; cai para `innerText` só sem `_raw` (#118). */
- const users=[...root.querySelectorAll('.message.user')];
- if(!users.length)return '';
- const before=node?users.filter(message=>message.compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING):users;
- const target=(before.length?before:users).at(-1);
- const raw=target?._raw;
- if(typeof raw==='string'&&raw.trim())return raw;
- return String(target?.querySelector('.body')?.innerText||'');
+ const source=turnSource(null);
+ const question=String(payload?.question||'');
+ const ref=resolveCardReference({studentText:source.text,question,citedRef:citedRefFrom(lastAssistant()),book:livroAberto(),turnRefs:turnRefsOf(source)});
+ showProposal(dialogOf(),{...payload,ref},{fill:fillReviewDialog,respond:window.desk?.reviewProposalRespond,t});
 }
 
 /* Guardar a partir de uma mensagem do Pi: o que já existe na tela vira o
@@ -358,9 +333,13 @@ function draftStatus(text){
 
 export function openReviewFromMessage(node=null){
  const selection=String(window.getSelection?.()?.toString()||'').trim();
- const attempt=attemptFrom(node).trim(),ref=openRefOf();
+ const source=turnSource(node);
  const question=String($('#exercise-title')?.value||'').trim();
- openReviewDialog({mode:'add',item:{question,attempt:attempt.slice(0,400),difficulty:selection.slice(0,240),ref}});
+ const ref=resolveCardReference({studentText:source.text,question,citedRef:citedRefFrom(node),book:livroAberto(),turnRefs:turnRefsOf(source)});
+ /* A tentativa começa vazia (#543): a pergunta do aluno não é tentativa. O
+    rascunho do tutor recebe a fala inteira e extrai a tentativa, ou deixa
+    vazio quando ela não existe. */
+ openReviewDialog({mode:'add',item:{question,attempt:'',difficulty:selection.slice(0,240),ref}});
  const dialog=dialogOf();
  /* Guardado a partir da resposta: o chip dela toca o marcador enchendo (#61). */
  if(dialog)dialog._fromMessage=node;
@@ -375,7 +354,7 @@ export function openReviewFromMessage(node=null){
  if(!window.desk.reviewDraft)return;
  const id=`review-${Date.now()}-${++draftSequence}`;dialog._draftId=id;
  draftStatus(message('review.draft.preparing'));
- window.desk.reviewDraft({id,question,attempt,answer,selection,ref}).then(item=>{
+ window.desk.reviewDraft({id,question,attempt:source.text,answer,selection,ref}).then(item=>{
   for(const key of ['question','attempt','difficulty']){
    const field=dialog.querySelector(`#review-${key}`);
    if(field&&reviewCore.canFillDraft(dialog.open,dialog._draftId===id,!dialog._dirty.has(key)))field.value=String(item[key]||'');
@@ -401,7 +380,7 @@ function formItem(dialog){
   ...(solution!==undefined?{solution}:{}),
   difficulty:String(dialog.querySelector('#review-difficulty')?.value||''),
   errorKind:String(dialog.querySelector('.review-kind-chip[aria-pressed=true]')?.getAttribute('data-kind')||''),
-  ref:dialog._ref||openRefOf()
+  ref:dialog._ref||{name:'',page:1,path:''}
  };
 }
 

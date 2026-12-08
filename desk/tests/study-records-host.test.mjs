@@ -98,6 +98,24 @@ test('review-draft sem resposta selecionada recusa; review-save passa pelas guar
   host.cancelReviewDraft();
 });
 
+test('#582: review-save aceita add no caderno do livro quando a referência é o livro', async () => {
+  const {ipcMain, runtime, guards} = studyRecordsHost();
+  const id = 'b'.repeat(64);
+  const folder = path.join(runtime, 'livros', id);
+  fs.mkdirSync(folder, {recursive: true});
+  fs.writeFileSync(path.join(folder, 'livro.pdf'), '%PDF-1.4\n');
+  fs.writeFileSync(path.join(folder, 'indice.json'), '{}\n');
+  const key = `livro:${id}`;
+  const ref = {name: 'Apostila de Limites', page: 2, path: key, exercise: '2:5'};
+  await ipcMain.invoke('review-save', {mode: 'add', courseId: key, item: {question: 'Calcule o limite.', ref}});
+  const stored = require('../review.cjs').readItems(runtime, key);
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].ref.path, key);
+  assert.equal(stored[0].ref.exercise, '2:5');
+  assert.deepEqual(guards, ['nav'], 'o caderno do livro não passa pela guarda da aba Livre');
+  assert.equal(require('../review.cjs').readItems(runtime, 'calc').length, 0);
+});
+
 test('cancelReviewDraft espera a sessão temporária sumir antes de o servidor parar (#93)', async () => {
  const order = [];
  class PendingBridge extends EventEmitter {

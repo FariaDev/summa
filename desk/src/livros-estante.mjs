@@ -252,3 +252,10 @@ export function fecharEstante(){
 }
 /** Informa se a estante está à vista. */
 export function estanteAberta(){return shelf()?.hidden===false;}
+
+/** Os livros que a estante já carregou, para o seletor de referência do
+ *  Caderno (#582). Vazio antes da primeira abertura da estante.
+ *  @returns {Array<{id: string, titulo: string}>}
+ *  @example livrosDaEstante().map(livro => livro.titulo)
+ */
+export function livrosDaEstante(){return Array.isArray(livros)?livros:[];}

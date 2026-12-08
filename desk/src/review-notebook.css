@@ -44,6 +44,20 @@
 .review-reference-warning{margin:0;font-size:var(--fs-sm);color:var(--warn-text)}
 .review-ref{background:none;border:0;padding:0;height:auto;font:inherit;font-size:var(--fs-sm);color:var(--accent-text);text-decoration:underline;cursor:pointer;box-shadow:none}
 .review-ref:disabled{color:var(--faint);text-decoration:none;cursor:default}
+
+/* Referência editável do diálogo (#582): o texto `#review-ref` mostra o que
+   vai ser gravado; a linha abaixo troca o material e a página. O popover é o
+   mesmo do seletor de material do leitor (#74/#559), ancorado à linha. */
+#review-form #review-ref{margin-bottom:var(--space-2)}
+.review-ref-edit{position:relative;display:flex;align-items:center;gap:var(--space-3);margin:0 0 var(--space-6)}
+.review-ref-change{height:24px;padding:0;border:0;background:none;box-shadow:none;color:var(--accent-text);font:inherit;font-size:var(--fs-sm);text-decoration:underline}
+.review-ref-change:hover{color:var(--fg)}
+.review-ref-page{display:flex;flex-direction:row;align-items:center;gap:var(--space-1);margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.review-ref-page[hidden]{display:none}
+.review-ref-page input{width:56px;height:24px;padding:0 var(--space-2);font-size:var(--fs-sm)}
+.review-ref-clear{flex:none;width:24px;height:24px;color:var(--faint)}
+.review-ref-clear[hidden]{display:none}
+#review-form .material-pop{position:absolute;top:calc(100% + var(--space-1));left:0;width:min(360px,calc(100vw - 80px));max-height:min(50vh,320px);z-index:20}
 .review-actions{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
 .review-actions button{height:30px;padding:0 12px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--fg)}
 .review-actions button:hover{background:var(--hover)}

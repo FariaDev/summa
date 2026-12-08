@@ -98,7 +98,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(escolha.box,motor,parar,enviar);
  form.append(pop,linha,campo,aviso,novo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
  chat.append(mensagens);
- const exercicio=montarExercicio({id,painel:chat,signal,review:items=>{
+ const exercicio=montarExercicio({id,titulo,painel:chat,signal,review:items=>{
   void import('../review.mjs').then(({applyReviewItems})=>applyReviewItems(items));
  }});
  installMessageLinks(chat);
