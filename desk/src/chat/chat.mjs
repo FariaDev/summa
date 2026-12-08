@@ -266,6 +266,30 @@ function trimHistoryImages(turns){
  }
  return turns;
 }
+/* #599: a compactação que falha deixa uma linha só, no histórico. O toast
+   cobria a linha e repetia a mesma frase; a linha da faixa não cabe inteira
+   (a saída ficava cortada), então o aviso vira o mesmo cartão de erro do
+   diário, que quebra o texto e fica. Vale para o automático e o `/compact`. */
+function showCompactionFailure(){
+ activity('');
+ const line=uiT('tutor.error.diary',{reason:uiMessage('opencode.compact.failed')});
+ if(turnState.turnLog){
+  const error=worklog.addError(turnState.turnLog,line);
+  if(error){
+   const seg=openSegment();
+   timeline.addStep(seg,error.id);
+   renderSegment(seg,{live:!seg.closed});
+  }
+  return;
+ }
+ const log=worklog.createLog(0);
+ const step=worklog.addError(log,line,Date.now());
+ worklog.finishLog(log,{now:0,reason:'compaction'});
+ const view=createWorkLogView();
+ view.render({steps:[step],startedAt:log.startedAt,endedAt:log.endedAt,reason:'compaction',text:''},{live:false,hasAnswer:false});
+ $('#messages').append(view.el);
+ revealInChat(view.el);
+}
 export async function doCompact(text){
  if(!supportsCapability('compact')){toast(uiMessage('compact.notAvailable'));return;}
  if(S.busy){toast(uiMessage('compact.stopFirst'));return;}
@@ -277,7 +301,14 @@ export async function doCompact(text){
   const before=Number(result?.tokensBefore)||0;
   toast(before?uiMessage('compact.doneTokens',{tokens:before}):uiMessage('compact.done'));
   activity('');refreshMeter();
- }catch(e){activity('');toast(e.message);}
+ }catch(e){
+  activity('');
+  /* O IPC devolve o `Error` sem as propriedades; a frase do catálogo é a
+     identidade estável da falha de compactação do OpenCode (#599). */
+  const compactFailed=S.engine==='opencode'&&String(e?.message||'')===uiMessage('opencode.compact.failed');
+  if(e?.code==='OPENCODE_COMPACT_FAILED'||compactFailed){showCompactionFailure();return;}
+  toast(e.message);
+ }
 }
 /* Comandos digitados no composer: não são mensagem — o envio os trata à parte
    (e a fila de "tutor desligado" nunca os guarda como fala). */
@@ -750,6 +781,9 @@ window.desk.onEvent(e=>{
     fatal de sempre (Pi e falha de transporte). */
  if(e.type==='desk_error'){
   clearNotices();
+  /* #599: compactação que falha tem um lugar só, a linha do diário. O toast
+     repetia a frase e ainda cobria a linha. */
+  if(e.code==='OPENCODE_COMPACT_FAILED'){showCompactionFailure();return;}
   const fatal=deskErrorIsFatal(e);
   if(fatal)turnState.promptArmed=false;
   /* Limite do grátis (429 FreeUsageLimitError): a frase e a saída dependem de

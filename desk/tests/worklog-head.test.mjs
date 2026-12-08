@@ -42,3 +42,8 @@ test('cabeça do interrompido continua a mesma', () => {
   assert.equal(headBase({reason: 'error'}, '1s', false), 'Turno interrompido após 1s');
   assert.equal(headlineElapsed({startedAt: 1000, endedAt: 2000}), 1000);
 });
+
+test('compactação falha tem cabeça própria, sem interromper o turno', () => {
+  assert.equal(headBase({reason: 'compaction'}, '', false), 'Compactação falhou');
+  assert.equal(shouldStartOpen({reason: 'compaction', text: '', steps: [errorStep()]}), true);
+});

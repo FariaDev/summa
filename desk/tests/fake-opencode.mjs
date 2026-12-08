@@ -201,8 +201,10 @@ export function fakeReply(text) {
  *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
- *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string}} [options]
+ *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string,
+ *   manualCompact?: ''|'ended'|'failed', manualCompactMessage?: string}} [options]
  *   `autoCompact` emite a compactação que o servidor faz sozinho (sem POST `/compact`) depois do turno `autoCompactAfter`; `failed` leva `autoCompactMessage` como a frase do provedor (#77).
+ *   `manualCompact` faz o mesmo no fim do POST `/compact`; `failed` leva `manualCompactMessage` (#599).
  * @example const serve = await createFakeOpencodeServe({password: 'p'}); // serve.url, serve.requests, serve.close()
  */
 export async function createFakeOpencodeServe(options = {}) {
@@ -213,6 +215,8 @@ export async function createFakeOpencodeServe(options = {}) {
   const autoCompactDelayMs = Math.max(0, Number(options.autoCompactDelayMs ?? 50));
   const autoCompactText = String(options.autoCompactText || 'Resumo automático da conversa.');
   const autoCompactMessage = String(options.autoCompactMessage || '');
+  const manualCompact = options.manualCompact === 'failed' ? 'failed' : options.manualCompact === 'ended' ? 'ended' : '';
+  const manualCompactMessage = String(options.manualCompactMessage || '');
   const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModelTurn: String(options.refuseModelTurn || ''), defaultModelStatus: Number(options.defaultModelStatus) || 200, defaultModelNull: !!options.defaultModelNull, defaultModelDelay: Math.max(0, Number(options.defaultModelDelayMs) || 0)};
   const requests = [];
   const sessions = new Map();
@@ -806,6 +810,10 @@ export async function createFakeOpencodeServe(options = {}) {
       json(res, 200, {data: {type: 'compaction', id: String(body?.id || 'msg_c'), sessionID: session.id}});
       setTimeout(() => {
         emit('session.compaction.started', {sessionID: session.id, inputID: body?.id, reason: 'manual'});
+        if (manualCompact === 'failed') {
+          emit('session.compaction.failed', {sessionID: session.id, inputID: body?.id, reason: 'manual', error: manualCompactMessage ? {message: manualCompactMessage} : {}});
+          return;
+        }
         emit('session.compaction.ended', {sessionID: session.id, reason: 'manual', text: 'Resumo falso da conversa.'});
         session.messages.push({id: `msg_k${Date.now()}`, type: 'compaction', status: 'completed'});
       }, 10);
@@ -1158,7 +1166,9 @@ async function runAsBinary(argv) {
     autoCompact: process.env.FAKE_OPENCODE_AUTO_COMPACT || '', autoCompactAfter: Number(process.env.FAKE_OPENCODE_AUTO_COMPACT_AFTER || 1),
     autoCompactDelayMs: Number(process.env.FAKE_OPENCODE_AUTO_COMPACT_DELAY_MS || 50),
     autoCompactText: process.env.FAKE_OPENCODE_AUTO_COMPACT_TEXT || undefined,
-    autoCompactMessage: process.env.FAKE_OPENCODE_AUTO_COMPACT_MESSAGE || ''});
+    autoCompactMessage: process.env.FAKE_OPENCODE_AUTO_COMPACT_MESSAGE || '',
+    manualCompact: process.env.FAKE_OPENCODE_MANUAL_COMPACT || '',
+    manualCompactMessage: process.env.FAKE_OPENCODE_MANUAL_COMPACT_MESSAGE || ''});
   seedSessions(serve, process.env.FAKE_OPENCODE_SEED || '');
   /* Subida lenta de propósito (#538): a janela fica em "Chamando…" enquanto o
      teste troca de matéria, como na primeira subida do OpenCode real. */

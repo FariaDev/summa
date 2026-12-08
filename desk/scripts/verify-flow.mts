@@ -204,9 +204,25 @@ async function esperarTurnoRecusado({page, harness}: VerifyFlowContext, frase: s
   await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
 }
 
-/** Espera o aviso da compactação automática que falhou depois de um turno bom (#577). */
+/** Espera a compactação automática que falhou depois de um turno bom (#577):
+ * a frase fica só na linha do diário e já diz a saída (#599). */
 async function esperarFalhaDeCompactacao({page, harness}: VerifyFlowContext, frase: string): Promise<void> {
   await harness.statusOnline(page);
+  /* O toast some sozinho; o observador guarda cada um para provar que a frase
+     não apareceu lá, mesmo que já tenha saído da tela. */
+  await page.evaluate(() => {
+    const scope = window as unknown as {__flowToasts: string[]};
+    scope.__flowToasts = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1 && (node as Element).classList?.contains('toast-item')) {
+            scope.__flowToasts.push((node as Element).textContent || '');
+          }
+        }
+      }
+    }).observe(document.querySelector('#toast') as Element, {childList: true});
+  });
   await page.locator('#prompt').fill('Olá, verificação de fluxo');
   await page.locator('#send').click();
   await page.waitForFunction(
@@ -215,14 +231,15 @@ async function esperarFalhaDeCompactacao({page, harness}: VerifyFlowContext, fra
     {timeout: 60000},
   );
   await page.waitForFunction(
-    (text) => {
-      const toast = document.querySelector('#toast');
-      return !toast?.hidden && toast?.textContent?.includes(text);
-    },
+    (text) => [...document.querySelectorAll('article.work')].some((el) => el.textContent?.includes(text)),
     frase,
     {timeout: 60000},
   );
   await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
+  const toasts = await page.evaluate(() => (window as unknown as {__flowToasts?: string[]}).__flowToasts || []);
+  if (toasts.some((text: string) => text.includes(frase))) {
+    throw new Error(`a compactação falhou e a frase também foi para o toast: ${JSON.stringify(toasts)}`);
+  }
 }
 
 export const FLOWS: VerifyFlow[] = [
@@ -267,10 +284,10 @@ export const FLOWS: VerifyFlow[] = [
   },
   {
     name: 'compactacao-falha',
-    description: 'compactação automática falhou: frase fixa, sem texto cru do provedor (#577)',
+    description: 'compactação automática falhou: uma linha com a saída, sem toast (#599)',
     prepare: prepararCursoBasico,
     env: {FAKE_OPENCODE_AUTO_COMPACT: 'failed', FAKE_OPENCODE_AUTO_COMPACT_AFTER: '1', FAKE_OPENCODE_AUTO_COMPACT_MESSAGE: 'insufficient credits zzz', FAKE_OPENCODE_REPLY: 'Resposta de verificação de fluxo.'},
-    run: (context) => esperarFalhaDeCompactacao(context, 'O OpenCode não conseguiu compactar o contexto.'),
+    run: (context) => esperarFalhaDeCompactacao(context, 'O OpenCode não conseguiu compactar o contexto. Abra uma sessão nova para continuar.'),
   },
 ];
 

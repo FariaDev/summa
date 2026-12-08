@@ -75,7 +75,7 @@ class CompactionTracker {
     if (type === 'compaction_end') this.finish(waiter, 'ended', {summary: typeof payload.text === 'string' && payload.text ? payload.text : waiter.summary});
     /* O erro do pedido manual é sempre a frase fixa do catálogo (#577,
        re-revisão): a frase crua do provedor ia ao toast como `e.message`. */
-    if (type === 'compaction_failed') this.finish(waiter, 'failed', {error: Object.assign(Error(message('opencode.compact.failed')), {notSent: false})});
+    if (type === 'compaction_failed') this.finish(waiter, 'failed', {error: Object.assign(Error(message('opencode.compact.failed')), {code: 'OPENCODE_COMPACT_FAILED', notSent: false})});
   }
 
   /** O POST foi recusado, ficou incerto ou a conexão fechou. @param {CompactionWaiter|null} waiter */
