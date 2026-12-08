@@ -111,6 +111,15 @@ test('o prefixo do texto não sequestra a resposta quando a alternativa tem marc
  assert.equal(textoB.correctAnswer,'C');
 });
 
+test('chave do mapa e letter explícito vencem o texto que é outra letra (#572)',()=>{
+ const mapa=normalizarRespostaDoQuiz({question:'Pergunta?',alternatives:{A:'!',B:'A'},correct:'B'});
+ assert.deepEqual(mapa.options.map(option=>option.label),['!','A']);
+ assert.equal(mapa.correctAnswer,'A');
+ const porLetra=normalizarRespostaDoQuiz({question:'Pergunta?',options:[{letter:'A',label:'!'},{letter:'B',label:'A'}],correctAnswer:'B'});
+ assert.deepEqual(porLetra.options.map(option=>option.label),['!','A']);
+ assert.equal(porLetra.correctAnswer,'A');
+});
+
 test('correctAnswer numérico não é adivinhado como índice',()=>{
  for(const answer of [0,1,2]){
   assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
