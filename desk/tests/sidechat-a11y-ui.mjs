@@ -77,12 +77,12 @@ await withArtifacts('lateral-acessibilidade',async ctx=>{
  await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.assistant .sidechat-body')].some(el=>el.textContent.includes('Pitágoras')),undefined,{timeout:30000});
 
  /* ---- 7 e 12: nome acessível das ações e dos cartões ---- */
- const copies=await page.evaluate(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-copy')].map(button=>({
+ const copies=await page.evaluate(()=>[...document.querySelectorAll('#sidechat-messages .message-actions .msg-copy')].map(button=>({
   label:(button.getAttribute('aria-label')||'').trim(),
   text:(button.textContent||'').trim(),
  })));
  assert.equal(copies.length,2,`esperava um Copiar por mensagem, achei ${copies.length}`);
- assert.equal(copies[0].text,'Copiar','o rótulo visível continua curto');
+ assert.equal(copies[0].text,'','o Copiar é só ícone, sem rótulo visível');
  assert.notEqual(copies[0].label,copies[1].label,`os dois Copiar precisam de nomes diferentes (${copies.map(item=>item.label).join(' | ')})`);
  assert.match(copies[0].label,/sua pergunta/i,`Copiar da fala do aluno com contexto (veio "${copies[0].label}")`);
  assert.match(copies[1].label,/resposta/i,`Copiar da resposta com contexto (veio "${copies[1].label}")`);

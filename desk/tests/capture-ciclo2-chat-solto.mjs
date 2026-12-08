@@ -361,9 +361,10 @@ await block('preso',async ctx=>{
  for(const theme of ['light','dark']){
   const size=await fitWindow(app,page,1440,900);
   await applyTheme(page,null,theme);
-  await page.locator('#sidechat-messages .sidechat-msg.assistant .sidechat-copy').last().click();
+  await page.locator('#sidechat-messages .sidechat-msg.assistant').last().hover();
+  await page.locator('#sidechat-messages .sidechat-msg.assistant .message-actions .msg-copy').last().click();
   /* Retorno local do Copiar desde dd57e5fa: "Copiado" no botão, sem toast. */
-  await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-copy')].some(el=>/^(Copiado|Copied)$/.test(el.getAttribute('aria-label')||'')),undefined,{timeout:8000});
+  await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .message-actions .msg-copy')].some(el=>/^(Copiado|Copied)$/.test(el.getAttribute('aria-label')||'')),undefined,{timeout:8000});
   if(await page.evaluate(()=>[...document.querySelectorAll('#toast .toast-item')].some(el=>!el.classList.contains('out')&&/copiada|copied/i.test(el.textContent||''))))throw Error('o Copiar do lateral não devia abrir toast');
   await snap(page,`preso-copiado-${PT[theme]}-1440x900`,{scope:'#sidechat',
    expect:async()=>{if(!(await page.evaluate(()=>String(window.__c2Copied||'').length>0)))throw Error('o Copiar não escreveu no clipboard');},

@@ -104,6 +104,8 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  /* ---- 3. Levar ao chat principal: append no rascunho, nunca envia ---- */
  await page.locator('#prompt').fill('rascunho principal existente');
  const beforeMessages=await page.locator('#messages .message.user').count();
+ /* #560: a ação é um ícone dentro do `.message-actions`, visível no hover. */
+ await page.locator('#sidechat-messages .sidechat-msg.assistant').last().hover();
  await page.locator('#sidechat-messages .sidechat-msg.assistant .sidechat-to-main').last().click();
  const draft=await page.locator('#composer-field').evaluate(el=>el.value);
  assert.match(draft,/^rascunho principal existente\n\n/,'o rascunho principal é preservado e a resposta é anexada');

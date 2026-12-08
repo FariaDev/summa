@@ -155,10 +155,9 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 #messages>.message:not(:last-child){content-visibility:auto;contain-intrinsic-size:auto 160px}
 .message :is(code,a){overflow-wrap:anywhere}
 .message .role{font-size:var(--fs-xs);font-weight:600;color:var(--faint);margin-bottom:var(--space-2)}
-/* Mensagens da coluna do tutor (#27 B2): o texto de leitura é 15px/1.6 e o
-   rótulo "Você"/"Tutor" não aparece — quem fala se vê pela forma (balão à
-   direita × texto corrido) — mas segue no DOM para o leitor de tela. */
-#messages .message>.role{
+/* Mensagens do tutor e do lateral (#27 B2/#560): o rótulo fica no DOM para o
+   leitor de tela, mas não aparece — a forma (balão × texto) já diz quem fala. */
+:is(#messages,#sidechat-messages)>.message>.role{
  position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;
 }
 /* Ações da mensagem (#90): só ícones, no canto de baixo, e só à vista quando
@@ -175,10 +174,12 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .message-time{margin-right:auto;font-variant-numeric:tabular-nums;opacity:0;transition:opacity var(--t-fast) var(--ease-out)}.message:hover .message-time,.message:focus-within .message-time{opacity:1}
 .message-actions button{
  display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;
- border:0;background:transparent;box-shadow:none;color:var(--muted);
+ border:0;background:transparent;box-shadow:none;color:var(--muted);font-family:var(--font-sans);
  opacity:0;pointer-events:none;transition:opacity var(--t-fast) var(--ease-out);
 }
 .message:hover .message-actions button,.message:focus-within .message-actions button{opacity:1;pointer-events:auto}
+/* "Copiado" precisa de largura; preso nos 24px ele vazava no vizinho (#560). A linha alinha à direita, então quem cresce é a borda esquerda. */
+.message-actions button.ok{width:auto;padding:0 var(--space-2);gap:var(--space-1)}
 /* A última resposta mantém salvar e refazer à vista (#90/#164); copiar/citar seguem no hover. */
 .message[data-latest-answer] .message-actions .msg-review,.message-actions .msg-retry{opacity:1;pointer-events:auto}.message-actions .msg-retry:disabled{opacity:.4;pointer-events:none}
 .message-actions button:hover{background:var(--hover);color:var(--fg)}

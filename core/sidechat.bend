@@ -97,9 +97,10 @@ def contextChanged(deliveredKey: String, currentKey: String) -> Bool:
 # ---------------------------------------------------------------------------
 # Linha de escopo (ticket #19): irmã da linha "Vai junto" da caixa do tutor,
 # acima da caixa do chat lateral. Diz de qual material e página o contexto
-# copiado veio e que ele não entra na sessão principal; a ação ao lado é a
-# ÚNICA que renova esse contexto. O host entrega os materiais já em texto
-# ("Limites.pdf p. 3", na ordem dos leitores); a redação é daqui.
+# copiado veio; sem material aberto fica VAZIA (#560) — o cadeado "Só aqui"
+# ao lado é quem diz que a conversa não entra na sessão principal. A ação ao
+# lado é a ÚNICA que renova esse contexto. O host entrega os materiais já em
+# texto ("Limites.pdf p. 3", na ordem dos leitores); a redação é daqui.
 # ---------------------------------------------------------------------------
 
 def scopeSeparator() -> String:
@@ -108,7 +109,7 @@ def scopeSeparator() -> String:
 def scopeLine(refs: +List<String>) -> String:
   match refs:
     case Nil{}:
-      M.msg("scope.none")
+      ""
     case Con{h, t}:
       String.join(Con{h, t}, scopeSeparator())
 
