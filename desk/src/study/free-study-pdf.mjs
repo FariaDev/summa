@@ -2,12 +2,13 @@
 import {$,S,toast} from '../state.mjs';
 import {htmlNode,renderInto} from '../view-host.mjs';
 import {renderMaterialHtml,prepareMaterialMarkdown,checkMaterialMath,materialRevision,measureMaterialModel,MATERIAL_TEMPLATE_VERSION} from '../materials/template.mjs';
-import {draftModel,modelLabel,statusPhrase,pageOf} from '../materials/model.mjs';
+import {draftModel,pageOf} from '../materials/model.mjs';
 import {t,text as translated} from '../ui-text.mjs';
 import {message} from '../i18n.mjs';
 import {displayFreeTitle} from './free-names.mjs';
 import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeState,isFree,workspaceOf} from './free-study-base.mjs';
 import {applyData,assistantSources,flushState,notice,setBarBusy,setDialogBusy} from './free-study-chrome.mjs';
+import {pdfModelNow,paintModelStatus,paintCounts} from './free-study-pdf-status.mjs';
 
 /* Aba Livre — gerar PDF: fonte (respostas do tutor), modelo, prévia fiel
    com páginas, verificação e salvar; também adicionar material.
@@ -115,25 +116,6 @@ function fitPreviewZoom(box){
  page.style.zoom=String(Math.round(scale*1000)/1000);
 }
 function pdfContext(){return isFree()?'':String(freeState.lastData?.course||'');}
-function pdfModelNow(){return freeState.modelPanel?freeState.modelPanel.get():{model:'livre',options:{}};}
-function paintModelStatus(){
- const {model}=pdfModelNow();
- const status=$('#free-pdf-status');
- /* Sem pedido e sem memória o rodapé fica mudo (#559): "Pedido sem modelo"
-    dizia o óbvio e ocupava a linha das ações. */
- if(status){const phrase=freeState.modelSource==='default'?'':translated(statusPhrase(freeState.modelSource,model));status.textContent=phrase;status.title=phrase;}
- const label=$('#free-pdf-view-label');
- if(label)label.textContent=t('free.preview.label',{model:translated(modelLabel(model))});
-}
-function paintCounts(segments,errors){
- const node=$('#free-pdf-counts');
- if(!node)return;
- const formulas=(Array.isArray(segments)?segments:[]).filter(segment=>segment&&segment.type==='math').length;
- const bad=Array.isArray(errors)?errors.length:0;
- let text=formulas===0?t('free.counts.none'):t('free.counts.formulas',{count:formulas});
- if(bad)text+=', '+t('free.counts.bad',{count:bad});
- node.textContent=text;
-}
 function mmPx(host,length){
  const probe=document.createElement('div');
  probe.setAttribute('aria-hidden','true');
