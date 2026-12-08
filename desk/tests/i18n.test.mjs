@@ -5,6 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createI18n, localizeDecimal, message, parseMessage, placeholderNames, MESSAGE_MARK as M, MESSAGE_SEP as S} from '../src/i18n.mjs';
 import bendMsg from '../src/generated/msg.core.js';
+import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
+import en from '../src/locales/en.json' with {type: 'json'};
 
 const catalogs = {
   'pt-BR': {'a.title': 'Configurações', 'a.hello': 'Olá, {name}', 'a.size': '{n:number} páginas', 'a.only': 'só em português',
@@ -72,6 +74,24 @@ test('message() monta o mesmo formato que o núcleo e o host lê de volta', () =
   assert.deepEqual(parseMessage(message('k', {x: 1})), {key: 'k', args: {x: '1'}});
   const i18n = createI18n({catalogs, language: 'en'});
   assert.equal(i18n.text(message('a.hello', {name: 'Ana'})), 'Hello, Ana');
+});
+
+/* #558: o diálogo de revisão mostrava "review.error.invalid" cru porque o `t()` punha
+   a mensagem codificada do tutor como texto comum de `{reason}`. */
+test('argumento simples que é mensagem codificada entra traduzido na frase', () => {
+  for (const [language, catalog] of [['pt-BR', ptBR], ['en', en]]) {
+    const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
+    const reason = message('review.error.invalid');
+    assert.equal(i18n.t('review.draft.failed', {reason}), catalog['review.draft.failed'].replace('{reason}', catalog['review.error.invalid']), `${language}: a frase traz a mensagem traduzida`);
+    assert.ok(!i18n.t('review.draft.failed', {reason}).includes(M), `${language}: sem a marca U+E000`);
+  }
+});
+
+test('valor comum entra cru e mensagem codificada com argumentos próprios também resolve', () => {
+  const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'en'});
+  assert.equal(i18n.t('review.draft.failed', {reason: 'The tutor stalled.'}), 'Could not prepare the suggestion: The tutor stalled. Fill in the fields to save.');
+  const reason = message('review.error.unknownResult', {tag: 'approved'});
+  assert.equal(i18n.t('review.draft.failed', {reason}), 'Could not prepare the suggestion: unknown review result: approved Fill in the fields to save.');
 });
 
 test('message() recusa chave vazia e argumento com o separador', () => {
