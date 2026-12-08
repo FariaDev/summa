@@ -151,13 +151,20 @@ try {
     await page.getByRole('button', {name: /^(Continuar|Começar)$/}).click();
     await expect(page.locator('.livros-numero').first()).toHaveText('p. 1 / 4');
     const tutor = page.getByRole('complementary', {name: 'Tutor do livro'});
-    const modelo = tutor.getByLabel('Modelo');
-    await expect(modelo).toHaveValue('["fumaca","fumaca-1"]');
-    await modelo.selectOption({label: 'Modelo de fumaça 2'});
-    await expect(modelo).toHaveValue('["fumaca","fumaca-2"]');
-    /* A troca é IPC: só envie quando o host devolveu o estado e o seletor
-       voltou a aceitar; o submit ignora o clique enquanto a troca corre. */
-    await expect(modelo).toBeEnabled({timeout: 60000});
+    const chip = tutor.locator('.livros-tutor-modelo');
+    await expect(chip).toContainText('Modelo de fumaça 1', {timeout: 60000});
+    await chip.click();
+    const pop = page.locator('#livros-model-pop');
+    await expect(pop).toBeVisible();
+    const alvo = pop.locator(`[data-key='${JSON.stringify(['fumaca', 'fumaca-2'])}']`);
+    await expect(alvo).toBeVisible({timeout: 60000});
+    await alvo.click();
+    await expect(chip).toContainText('Modelo de fumaça 2', {timeout: 60000});
+    await expect(alvo).toHaveAttribute('aria-selected', 'true', {timeout: 60000});
+    /* A troca é IPC: o chip e a linha marcada só mudam quando o host devolve
+       o estado; o submit ignora o clique enquanto a troca corre. */
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
     const campo = tutor.getByRole('textbox');
     await campo.fill('Pergunta do tutor de fumaça');
     const enviar = tutor.getByRole('button', {name: 'Enviar'});

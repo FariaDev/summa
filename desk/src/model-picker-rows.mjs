@@ -17,7 +17,7 @@ import {format as formatCombo} from './keys.mjs';
 
 /** @typedef {import('./model-picker.mjs').PickerItem} PickerItem */
 /** @typedef {import('./model-picker.mjs').PickerGroup} PickerGroup */
-/** @typedef {{selectedKey: string, short: boolean, kind: PickerGroup['kind'], engine?: string, defaultKey?: string}} RowContext */
+/** @typedef {{selectedKey: string, short: boolean, kind: PickerGroup['kind'], engine?: string, defaultKey?: string, idPrefix?: string}} RowContext */
 
 const FAVORITE_COMBO = 'Mod+D';
 
@@ -69,7 +69,7 @@ export function groupNode(group, groupAt, rowOf, selectedKey, extra = {}) {
   box.dataset.group = String(groupAt);
   const title = document.createElement('div');
   title.className = 'model-group-title';
-  title.id = `model-group-${groupAt}`;
+  title.id = `${extra.idPrefix || ''}model-group-${groupAt}`;
   title.textContent = groupTitle(group.kind, group.title);
   box.setAttribute('aria-labelledby', title.id);
   box.append(title);
@@ -107,18 +107,18 @@ function sectionTitle(section, id) {
   return title;
 }
 
-/** A linha "Automático (o OpenCode escolhe)": o que vale sem escolha; "Padrão" fica só para o modelo das sessões novas; não é escolhível (#57). @param {boolean} selected */
-export function defaultRow(selected) {
-  const row = baseRow('model-opt-default', t('opencode.model.default'));
+/** A linha "Automático (o OpenCode escolhe)": o que vale sem escolha; "Padrão" fica só para o modelo das sessões novas; não é escolhível (#57). @param {boolean} selected @param {string} [idPrefix] */
+export function defaultRow(selected, idPrefix = '') {
+  const row = baseRow(`${idPrefix}model-opt-default`, t('opencode.model.default'));
   row.setAttribute('aria-disabled', 'true');
   row.setAttribute('aria-selected', String(selected));
   row.classList.add('model-row-default');
   return row;
 }
 
-/** O lugar da lista antes de haver catálogo (tutor desligado). */
-export function waitingRow() {
-  const row = baseRow('model-opt-waiting', t('tutor.callOption'));
+/** O lugar da lista antes de haver catálogo (tutor desligado). @param {string} [idPrefix] */
+export function waitingRow(idPrefix = '') {
+  const row = baseRow(`${idPrefix}model-opt-waiting`, t('tutor.callOption'));
   row.setAttribute('aria-disabled', 'true');
   row.setAttribute('aria-selected', 'true');
   return row;
@@ -130,7 +130,7 @@ export function waitingRow() {
 /** @param {PickerItem} item @param {RowContext} context @param {number} at */
 export function itemRow(item, context, at) {
   const notes = item.notes.map(text);
-  const row = baseRow(`model-opt-${at}`, context.short ? item.short : item.name);
+  const row = baseRow(`${context.idPrefix || ''}model-opt-${at}`, context.short ? item.short : item.name);
   row.dataset.row = String(at);
   row.dataset.key = item.key;
   row.setAttribute('aria-selected', String(item.key === context.selectedKey));
@@ -154,7 +154,7 @@ export function itemRow(item, context, at) {
   }
   /* Uma ação só na linha, a estrela (rodada 3 de revisão, 2026-12-04): o
      marcador de "padrão" ao lado dela parecia um segundo favorito. Escolher o
-     modelo das sessões novas mora no rodapé (`model-picker-ui`), para o
+     modelo das sessões novas mora no rodapé (`model-picker-view`), para o
      modelo em uso, e o selo "Padrão" continua no nome. */
   const star = starOf(item.favorite, row.id);
   row.setAttribute('aria-describedby', star.id);

@@ -2,8 +2,7 @@
 import {icon} from '../../icons.mjs';
 import {t,text,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {S} from '../state.mjs';
-import {modelOptionGroups,chosenModelKey,effortLevelsFor} from '../model-select.mjs';
-import {effortLevelText} from '../effort-strip.mjs';
+import {montarEscolhaDoLivro} from './tutor-escolha.mjs';
 import {markup,hydrateMathIn} from '../markdown.mjs';
 import {installMessageLinks} from '../chat/message-links.mjs';
 import {montarExercicio} from './exercicio-view.mjs';
@@ -83,24 +82,19 @@ export function montarTutorLivro(layout,id,titulo,signal){
  const campo=no('textarea'),rodape=no('div','livros-tutor-rodape'),motor=no('span','livros-tutor-motor');
  const erro=no('p','livros-tutor-erro'),enviar=botao(t('livros.tutor.enviar'),'arrowUp','livros-tutor-enviar primary');
  const aviso=no('p','livros-tutor-aviso'),novo=no('button');
- const escolha=no('div','livros-tutor-escolha');
- const seletorModelo=no('select','livros-tutor-seletor livros-tutor-seletor-modelo');
- const seletorEsforco=no('select','livros-tutor-seletor livros-tutor-seletor-esforco');
+ const escolha=montarEscolhaDoLivro({signal,pick:({provider,id})=>void aplicarSelecao({model:{provider,id}}),pickEffort:level=>void aplicarSelecao({level})});
  const parar=botao(t('livros.tutor.parar'),'square'),mensagemErro=()=>mostrarErro(t('livros.tutor.erro'));
  /** @type {Contexto|null} */
  let ponto=null;
  let ocupado=false,incerto=false,enviando=false,parando=false,renovando=false,escolhendo=false,localAtual={capitulo:0,secao:''},paginaAtual=1,dados;
- /** @type {any[]|null} */
- let catalogo=null;
- let modeloVisto='',niveisVisto='';
  tutor.setAttribute('aria-label',t('livros.tutor.nome'));mensagens.setAttribute('role','log');
  erro.setAttribute('role','status');campo.rows=2;campo.maxLength=16000;chip.type='button';enviar.type='submit';
  aviso.setAttribute('role','status');novo.type='button';
  pop.hidden=true;linha.hidden=true;parar.hidden=true;chip.setAttribute('aria-expanded','false');
  /* A escolha mora no rodapé do campo, na linha do antigo selo do motor: sem
-    rótulo visível, o nome do modelo e o nível já dizem o que são (#521). */
- escolha.append(seletorModelo,seletorEsforco);escolha.hidden=true;
- head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(escolha,motor,parar,enviar);
+    rótulo visível, o nome do modelo e o nível já dizem o que são (#521), no
+    mesmo chip do composer (#548). */
+ head.append(no('h2','',titulo),subtitulo);linha.append(chip,remover);rodape.append(escolha.box,motor,parar,enviar);
  form.append(pop,linha,campo,aviso,novo,erro,rodape);tutor.append(head,chat,form);layout.append(tutor);
  chat.append(mensagens);
  const exercicio=montarExercicio({id,painel:chat,signal,review:items=>{
@@ -108,50 +102,17 @@ export function montarTutorLivro(layout,id,titulo,signal){
  }});
  installMessageLinks(chat);
  function mostrarErro(valor){erro.textContent=valor?text(valor):'';erro.hidden=!valor;}
- function opcao(valor,rotulo,{disabled=false}={}){
-  const item=document.createElement('option');
-  item.value=valor;item.textContent=rotulo;item.disabled=disabled;
-  return item;
- }
- /* Modelo e esforço da conversa (#521): o `<select>` bebe do catálogo do
-    tutor principal (`S.modelCatalog`) e da escolha guardada no descritor. O
-    grátis leva a marca no próprio nome; sem modelo, "Automático" é o que
-    vale. A faixa de esforço só existe para modelo com variantes. */
+ /* Modelo e esforço da conversa (#521) no mesmo componente do composer
+    (#548): o chip e o popover bebem do catálogo do tutor principal
+    (`S.modelCatalog`) e da escolha guardada no descritor. Sem catálogo não há
+    o que escolher: o selo do motor continua na tela em vez de esconder o
+    OpenCode atrás de um seletor vazio. */
  function pintarEscolha(){
   const lista=Array.isArray(S.modelCatalog)?S.modelCatalog:[];
-  const grupos=modelOptionGroups(document,lista,{engine:'opencode',label:text,freeLabel:t('livros.tutor.gratis')});
-  /* Sem catálogo não há o que escolher: o selo do motor continua na tela em
-     vez de esconder o OpenCode atrás de um seletor vazio (#521). */
-  const temModelos=grupos.some(grupo=>grupo.children.length>0);
-  const aberto=dados?.engine==='opencode'&&temModelos;
-  escolha.hidden=!aberto;
-  motor.hidden=aberto;
-  if(!aberto)return;
-  const chave=dados?.modelo?chosenModelKey(dados.modelo):'';
-  if(lista!==catalogo||chave!==modeloVisto){
-   catalogo=lista;modeloVisto=chave;
-   const conhecido=grupos.some(grupo=>[...grupo.children].some(item=>/** @type {HTMLOptionElement} */ (item).value===chave));
-   const partes=[];
-   if(!chave)partes.push(opcao('',t('opencode.model.default'),{disabled:true}));
-   else if(!conhecido)partes.push(opcao(chave,dados.modelo));
-   partes.push(...grupos);
-   seletorModelo.replaceChildren(...partes);
-  }
-  seletorModelo.value=chave;
-  /* O nome completo fica no title: no estreito o select mostra o começo. */
-  seletorModelo.title=seletorModelo.selectedOptions?.[0]?.textContent||t('livros.tutor.modelo');
-  const niveis=dados?.modelo?effortLevelsFor(lista,dados.modelo):[];
-  const marca=chave+'\u0000'+niveis.join(',');
-  if(marca!==niveisVisto){
-   niveisVisto=marca;
-   seletorEsforco.replaceChildren(...(niveis.length?[opcao('default',effortLevelText('default','opencode',t)),
-    ...niveis.map(nivel=>opcao(nivel,effortLevelText(nivel,'opencode',t)))]:[]));
-  }
-  seletorEsforco.hidden=!niveis.length;
-  seletorEsforco.value=String(dados?.esforco||'default');
-  seletorEsforco.title=seletorEsforco.selectedOptions?.[0]?.textContent||t('livros.tutor.esforco');
-  const travado=!!(ocupado||enviando||incerto||renovando||escolhendo);
-  seletorModelo.disabled=travado;seletorEsforco.disabled=travado;
+  const aberto=dados?.engine==='opencode'&&lista.length>0;
+  if(!aberto){escolha.esconder();motor.hidden=false;return;}
+  motor.hidden=true;
+  escolha.mostrar({catalog:lista,model:String(dados?.modelo||''),effort:String(dados?.esforco||''),disabled:!!(ocupado||enviando||incerto||renovando||escolhendo)});
  }
  function popAberto(aberto){pop.hidden=!aberto;chip.setAttribute('aria-expanded',String(aberto));}
  function atualizar(){
@@ -164,10 +125,6 @@ export function montarTutorLivro(layout,id,titulo,signal){
   novo.disabled=ocupado||enviando||renovando;
   const {capitulo,secao}=localAtual,pg='p. '+formatNumber(paginaAtual);
   subtitulo.textContent=capitulo?t('livros.tutor.local',{capitulo:formatNumber(capitulo),pagina:[secao,pg].filter(Boolean).join(' · ')}):pg;
-  /* O rótulo visível saiu; o nome acessível e o title continuam traduzidos. */
-  for(const [seletor,chave] of [[seletorModelo,'livros.tutor.modelo'],[seletorEsforco,'livros.tutor.esforco']]){
-   const rotulo=t(chave);seletor.setAttribute('aria-label',rotulo);seletor.title=rotulo;
-  }
   pintarEscolha();
  }
  function mostrar(state){
@@ -181,9 +138,9 @@ export function montarTutorLivro(layout,id,titulo,signal){
  async function aplicarSelecao(troca){
   if(escolhendo||ocupado||enviando||incerto||renovando)return;
   escolhendo=true;mostrarErro('');
-  /* A escolha fica no seletor enquanto o host confirma; repintar aqui a
-     devolveria ao modelo antigo no meio da troca. */
-  seletorModelo.disabled=true;seletorEsforco.disabled=true;
+  /* A escolha fica no seletor enquanto o host confirma; a trava do componente
+     impede outra troca no meio. */
+  pintarEscolha();
   try{
    const estado=await window.desk.livrosTutorSelecao(id,troca);
    if(estado&&!signal.aborted)mostrar(estado);
@@ -196,11 +153,6 @@ export function montarTutorLivro(layout,id,titulo,signal){
  chip.onclick=()=>{if(ponto){pop.replaceChildren(...painelDoChip(titulo,ponto));popAberto(pop.hidden);}};
  remover.onclick=()=>{ponto=null;atualizar();campo.focus();};
  campo.oninput=atualizar;
- seletorModelo.onchange=()=>{
-  if(!seletorModelo.value)return;
-  try{const [provider,id]=JSON.parse(seletorModelo.value);void aplicarSelecao({model:{provider,id}});}catch{/* valor do próprio select */ }
- };
- seletorEsforco.onchange=()=>{void aplicarSelecao({level:seletorEsforco.value||'default'});};
  campo.onkeydown=e=>{
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}
  };
@@ -210,10 +162,10 @@ export function montarTutorLivro(layout,id,titulo,signal){
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!pop.hidden){e.preventDefault();popAberto(false);chip.focus();}
  },{signal});
- window.addEventListener(LANGUAGE_EVENT,()=>{catalogo=null;modeloVisto='';niveisVisto='';atualizar();if(dados)historico(mensagens,dados.mensagens);if(ponto&&!pop.hidden)pop.replaceChildren(...painelDoChip(titulo,ponto));},{signal});
+ window.addEventListener(LANGUAGE_EVENT,()=>{atualizar();if(dados)historico(mensagens,dados.mensagens);if(ponto&&!pop.hidden)pop.replaceChildren(...painelDoChip(titulo,ponto));},{signal});
  /* O catálogo chega com a conexão do tutor principal; quando ele atualiza, o
     seletor do livro repinta sem esperar um evento do livro. */
- window.addEventListener('desk-tutor-link',()=>{if(!signal.aborted){catalogo=null;pintarEscolha();}},{signal});
+ window.addEventListener('desk-tutor-link',()=>{if(!signal.aborted)pintarEscolha();},{signal});
  form.onsubmit=async e=>{
   e.preventDefault();
   const pergunta=campo.value.trim(),anexo=ponto;
