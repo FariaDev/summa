@@ -789,6 +789,285 @@ function $reviewschedule_gradeNote(_result_0) {
     return $msg_msg("review.gradeNote.easy");
   }
 }
+function $fold_charStr(_c_0) {
+  return _c_0 + "";
+}
+function $fold_asciiUpper(_code_0) {
+  return $Bool_and(_code_0 >= 65, _code_0 <= 90);
+}
+function $fold_foldChar_ascii(_code_0) {
+  return $fold_charStr($$Char_from_u32(_code_0 + 32 >>> 0));
+}
+function $fold_foldChar_latin(_c_0, _code_0) {
+  if (_code_0 == 192) {
+    return "à";
+  } else if ((_code_0 & 63) == 0) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 224) {
+    return "à";
+  } else if ((_code_0 & 63) == 32) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 208) {
+    return "ð";
+  } else if ((_code_0 & 31) == 16) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 200) {
+    return "è";
+  } else if ((_code_0 & 63) == 8) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 232) {
+    return "è";
+  } else if ((_code_0 & 63) == 40) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 216) {
+    return "ø";
+  } else if ((_code_0 & 31) == 24) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 196) {
+    return "ä";
+  } else if ((_code_0 & 63) == 4) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 228) {
+    return "ä";
+  } else if ((_code_0 & 63) == 36) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 212) {
+    return "ô";
+  } else if ((_code_0 & 63) == 20) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 244) {
+    return "ô";
+  } else if ((_code_0 & 63) == 52) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 204) {
+    return "ì";
+  } else if ((_code_0 & 63) == 12) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 236) {
+    return "ì";
+  } else if ((_code_0 & 63) == 44) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 220) {
+    return "ü";
+  } else if ((_code_0 & 63) == 28) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 252) {
+    return "ü";
+  } else if ((_code_0 & 63) == 60) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 194) {
+    return "â";
+  } else if ((_code_0 & 63) == 2) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 226) {
+    return "â";
+  } else if ((_code_0 & 63) == 34) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 210) {
+    return "ò";
+  } else if ((_code_0 & 63) == 18) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 242) {
+    return "ò";
+  } else if ((_code_0 & 63) == 50) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 202) {
+    return "ê";
+  } else if ((_code_0 & 63) == 10) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 234) {
+    return "ê";
+  } else if ((_code_0 & 63) == 42) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 218) {
+    return "ú";
+  } else if ((_code_0 & 63) == 26) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 250) {
+    return "ú";
+  } else if ((_code_0 & 63) == 58) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 198) {
+    return "æ";
+  } else if ((_code_0 & 31) == 6) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 214) {
+    return "ö";
+  } else if ((_code_0 & 63) == 22) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 246) {
+    return "ö";
+  } else if ((_code_0 & 63) == 54) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 206) {
+    return "î";
+  } else if ((_code_0 & 63) == 14) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 238) {
+    return "î";
+  } else if ((_code_0 & 63) == 46) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 222) {
+    return "þ";
+  } else if ((_code_0 & 31) == 30) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 193) {
+    return "á";
+  } else if ((_code_0 & 63) == 1) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 225) {
+    return "á";
+  } else if ((_code_0 & 63) == 33) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 209) {
+    return "ñ";
+  } else if ((_code_0 & 63) == 17) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 241) {
+    return "ñ";
+  } else if ((_code_0 & 63) == 49) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 201) {
+    return "é";
+  } else if ((_code_0 & 63) == 9) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 233) {
+    return "é";
+  } else if ((_code_0 & 63) == 41) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 217) {
+    return "ù";
+  } else if ((_code_0 & 63) == 25) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 249) {
+    return "ù";
+  } else if ((_code_0 & 63) == 57) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 197) {
+    return "å";
+  } else if ((_code_0 & 63) == 5) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 229) {
+    return "å";
+  } else if ((_code_0 & 63) == 37) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 213) {
+    return "õ";
+  } else if ((_code_0 & 63) == 21) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 245) {
+    return "õ";
+  } else if ((_code_0 & 63) == 53) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 205) {
+    return "í";
+  } else if ((_code_0 & 63) == 13) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 237) {
+    return "í";
+  } else if ((_code_0 & 63) == 45) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 221) {
+    return "ý";
+  } else if ((_code_0 & 63) == 29) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 253) {
+    return "ý";
+  } else if ((_code_0 & 63) == 61) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 195) {
+    return "ã";
+  } else if ((_code_0 & 63) == 3) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 227) {
+    return "ã";
+  } else if ((_code_0 & 63) == 35) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 211) {
+    return "ó";
+  } else if ((_code_0 & 63) == 19) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 243) {
+    return "ó";
+  } else if ((_code_0 & 63) == 51) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 203) {
+    return "ë";
+  } else if ((_code_0 & 63) == 11) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 235) {
+    return "ë";
+  } else if ((_code_0 & 63) == 43) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 219) {
+    return "û";
+  } else if ((_code_0 & 63) == 27) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 251) {
+    return "û";
+  } else if ((_code_0 & 63) == 59) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 199) {
+    return "ç";
+  } else if (_code_0 == 231) {
+    return "ç";
+  } else if ((_code_0 & 15) == 7) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 207) {
+    return "ï";
+  } else if ((_code_0 & 63) == 15) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 239) {
+    return "ï";
+  } else if ((_code_0 & 63) == 47) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 255) {
+    return "ÿ";
+  } else {
+    return $fold_charStr(_c_0);
+  }
+}
+function $fold_foldChar_if(_c_0, _code_0, _upper_0) {
+  if (_upper_0) {
+    return $fold_foldChar_ascii(_code_0);
+  } else {
+    return $fold_foldChar_latin(_c_0, _code_0);
+  }
+}
+function $fold_foldChar_go(_c_0, _code_0) {
+  return $fold_foldChar_if(_c_0, _code_0, $$fold_asciiUpper(_code_0));
+}
+function $fold_foldChar(_c_0) {
+  return $fold_foldChar_go(_c_0, $$Char_to_u32(_c_0));
+}
+function $fold_normalize(_s_0) {
+  if (_s_0 === "") {
+    return "";
+  } else {
+    const _h_0 = _s_0.slice(0, char_len(_s_0));
+    const _t_0 = _s_0.slice(char_len(_s_0));
+    const _x_0 = $$fold_foldChar(_h_0);
+    const _x_1 = $$fold_normalize(_t_0);
+    return _x_0 + _x_1;
+  }
+}
+function $fold_matchesAny_hit(_n_0, _needle_0) {
+  return $Bool_and($$Bool_not($$String_is_empty(_needle_0)), string_contains(_n_0, _needle_0));
+}
+function $fold_matchesAny_any(_n_0, _needles_0) {
+  if (_needles_0.$ === "Nil") {
+    return false;
+  } else {
+    const _h_0 = _needles_0["head"];
+    const _t_0 = _needles_0["tail"];
+    const _x_0 = $$fold_matchesAny_hit(_n_0, $$fold_normalize(_h_0));
+    const _x_1 = $$fold_matchesAny_any(_n_0, _t_0);
+    return _x_0 || _x_1;
+  }
+}
+function $fold_matchesAny(_name_0, _needles_0) {
+  return $fold_matchesAny_any($$fold_normalize(_name_0), _needles_0);
+}
 function $maxQuestion() {
   return 400;
 }
@@ -1412,6 +1691,92 @@ function $proposalEnters(_status_0) {
   const _x_1 = $$String_eq(_status_0, "edited");
   return _x_0 || _x_1;
 }
+function $proposalNote_wordChar(_c_0) {
+  const _u_0 = $$Char_to_u32(_c_0);
+  const _x_0 = $$Char_is_eq(_c_0, "_");
+  const _x_1 = $$Bool_and(_u_0 >= 768, _u_0 <= 879);
+  const _x_2 = $$Char_is_digit(_c_0);
+  const _x_3 = _x_0 || _x_1;
+  const _x_4 = $$Char_is_alpha(_c_0);
+  const _x_5 = _x_2 || _x_3;
+  return _x_4 || _x_5;
+}
+function $proposalNote_mapChar(_h_0, _word_0) {
+  if (_word_0) {
+    return _h_0;
+  } else {
+    return " ";
+  }
+}
+function $proposalNote_mapList(_xs_0) {
+  if (_xs_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _h_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    const _rest_0 = $$proposalNote_mapList(_t_0);
+    const _mapped_0 = $$proposalNote_mapChar(_h_0, $$proposalNote_wordChar(_h_0));
+    return { $: "Con", head: _mapped_0, tail: _rest_0 };
+  }
+}
+function $proposalNote_keep(_h_0, _rest_0, _blank_0) {
+  if (_blank_0) {
+    return _rest_0;
+  } else {
+    return { $: "Con", head: _h_0, tail: _rest_0 };
+  }
+}
+function $proposalNote_splitList(_xs_0) {
+  if (_xs_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _h_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    const _rest_0 = $$proposalNote_splitList(_t_0);
+    const _clean_0 = $$String_trim(_h_0);
+    return $proposalNote_keep(_clean_0, _rest_0, $$String_is_empty(_clean_0));
+  }
+}
+function $proposalNote_split(_s_0) {
+  return $proposalNote_splitList($$String_split(_s_0, " "));
+}
+function $proposalNote_words(_s_0) {
+  const _normalized_0 = $$fold_normalize(_s_0);
+  const _mapped_0 = $$String_from_list($$proposalNote_mapList($$String_to_list(_normalized_0)));
+  return $proposalNote_split(_mapped_0);
+}
+function $proposalNote_countWords(_s_0) {
+  return $List_length($$proposalNote_split($$fold_normalize(_s_0)));
+}
+function $proposalNote_padded(_words_0) {
+  const _x_0 = $$String_join(_words_0, " ");
+  const _x_1 = _x_0 + " ";
+  return " " + _x_1;
+}
+function $proposalNote_found(_note_0, _found_0) {
+  if (_found_0) {
+    return _note_0;
+  } else {
+    return "";
+  }
+}
+function $proposalNote_two(_note_0, _words_0, _studentText_0, _two_0) {
+  if (!_two_0) {
+    return "";
+  } else {
+    const _needle_0 = $$proposalNote_padded(_words_0);
+    const _hay_0 = $$proposalNote_padded($$proposalNote_words(_studentText_0));
+    const _found_0 = string_contains(_hay_0, _needle_0);
+    return $proposalNote_found(_note_0, _found_0);
+  }
+}
+function $proposalNote(_note_0, _studentText_0) {
+  const _words_0 = $$proposalNote_words(_note_0);
+  const _count_0 = $$proposalNote_countWords(_note_0);
+  const _hasWord_0 = $$Nat_is_ge($$List_length(_words_0), 1);
+  const _two_0 = $$Bool_and(_hasWord_0, $$Nat_is_ge(_count_0, 2));
+  return $proposalNote_two(_note_0, _words_0, _studentText_0, _two_0);
+}
 function $String_join(_xs_0, _sep_0) {
   if (_xs_0.$ === "Nil") {
     return "";
@@ -1526,6 +1891,13 @@ function $String_split(_s_0, _sep_0) {
     return $String_split_fin(_h_0, $$String_split(_t_0, _sep_0), $$Char_is_eq(_h_0, _sep_0));
   }
 }
+function $Char_from_u32(_x_0) {
+  return char_new(_x_0);
+}
+function $Char_to_u32(_c_0) {
+  const _x_0 = char_code(_c_0);
+  return _x_0;
+}
 function $String_take(_s_0, _n_0) {
   if (_s_0 === "") {
     return "";
@@ -1539,6 +1911,49 @@ function $String_take(_s_0, _n_0) {
       return _h_0 + $$String_take(_t_0, _p_0);
     }
   }
+}
+function $Char_is_alpha(_c_0) {
+  const _x_0 = $$Char_is_upper(_c_0);
+  const _x_1 = $$Char_is_lower(_c_0);
+  return _x_0 || _x_1;
+}
+function $Char_is_digit(_c_0) {
+  const _x_0 = char_code(_c_0);
+  return $Bool_and(_x_0 >= 48, _x_0 <= 57);
+}
+function $Char_is_eq(_a_0, _b_0) {
+  const _x_0 = char_code(_a_0);
+  const _y_0 = char_code(_b_0);
+  return _x_0 === _y_0;
+}
+function $String_from_list(_cs_0) {
+  if (_cs_0.$ === "Nil") {
+    return "";
+  } else {
+    const _h_0 = _cs_0["head"];
+    const _t_0 = _cs_0["tail"];
+    return _h_0 + $$String_from_list(_t_0);
+  }
+}
+function $String_to_list(_s_0) {
+  if (_s_0 === "") {
+    return { $: "Nil" };
+  } else {
+    const _h_0 = _s_0.slice(0, char_len(_s_0));
+    const _t_0 = _s_0.slice(char_len(_s_0));
+    return { $: "Con", head: _h_0, tail: $$String_to_list(_t_0) };
+  }
+}
+function $List_length(_xs_0) {
+  if (_xs_0.$ === "Nil") {
+    return 0;
+  } else {
+    const _t_0 = _xs_0["tail"];
+    return nat_chk($$List_length(_t_0) + 1);
+  }
+}
+function $Nat_is_ge(_a_0, _b_0) {
+  return $Cmp_is_ge(cmp_new(_a_0, _b_0));
 }
 function $String_join_go(_xs_0, _h_0, _sep_0) {
   if (_xs_0.$ === "Nil") {
@@ -1704,10 +2119,20 @@ function $String_split_fin(_c_0, _r_0, _cut_0) {
     return { $: "Con", head: "", tail: _r_0 };
   }
 }
-function $Char_is_eq(_a_0, _b_0) {
-  const _x_0 = char_code(_a_0);
-  const _y_0 = char_code(_b_0);
-  return _x_0 === _y_0;
+function $Char_is_upper(_c_0) {
+  const _x_0 = char_code(_c_0);
+  return $Bool_and(_x_0 >= 65, _x_0 <= 90);
+}
+function $Char_is_lower(_c_0) {
+  const _x_0 = char_code(_c_0);
+  return $Bool_and(_x_0 >= 97, _x_0 <= 122);
+}
+function $Cmp_is_ge(_c_0) {
+  if (_c_0.$ === "LT") {
+    return false;
+  } else {
+    return true;
+  }
 }
 function $String_order_go($0, $1, $2) {
   for (;; ) {
@@ -1828,6 +2253,13 @@ var $$reviewschedule_escapeKeyChar = $reviewschedule_escapeKeyChar;
 var $$reviewschedule_escapeKeyPart = $reviewschedule_escapeKeyPart;
 var $$reviewschedule_escapeKeyParts = $reviewschedule_escapeKeyParts;
 var $$reviewschedule_dayDiff = $reviewschedule_dayDiff;
+var $$Char_from_u32 = $Char_from_u32;
+var $$fold_asciiUpper = $fold_asciiUpper;
+var $$Char_to_u32 = $Char_to_u32;
+var $$fold_foldChar = $fold_foldChar;
+var $$fold_normalize = $fold_normalize;
+var $$fold_matchesAny_hit = $fold_matchesAny_hit;
+var $$fold_matchesAny_any = $fold_matchesAny_any;
 var $$maxQuestion = $maxQuestion;
 var $$maxAttempt = $maxAttempt;
 var $$maxDifficulty = $maxDifficulty;
@@ -1937,6 +2369,21 @@ var $$reviewQuestionField = $reviewQuestionField;
 var $$reviewAttemptField = $reviewAttemptField;
 var $$reviewDifficultyField = $reviewDifficultyField;
 var $$reviewDialogActions = $reviewDialogActions;
+var $$Char_is_alpha = $Char_is_alpha;
+var $$Char_is_digit = $Char_is_digit;
+var $$Char_is_eq = $Char_is_eq;
+var $$proposalNote_mapList = $proposalNote_mapList;
+var $$proposalNote_wordChar = $proposalNote_wordChar;
+var $$proposalNote_mapChar = $proposalNote_mapChar;
+var $$proposalNote_splitList = $proposalNote_splitList;
+var $$String_to_list = $String_to_list;
+var $$String_from_list = $String_from_list;
+var $$proposalNote_split = $proposalNote_split;
+var $$proposalNote_padded = $proposalNote_padded;
+var $$proposalNote_words = $proposalNote_words;
+var $$proposalNote_countWords = $proposalNote_countWords;
+var $$List_length = $List_length;
+var $$Nat_is_ge = $Nat_is_ge;
 var $$String_order = $String_order;
 var $$List_append = $List_append;
 var $$List_concat = $List_concat;
@@ -1946,8 +2393,9 @@ var $$view_viewMapI_go_0 = $view_viewMapI_go_0;
 var $$Nat_show_put = $Nat_show_put;
 var $$List_take = $List_take;
 var $$String_trim_start = $String_trim_start;
-var $$Char_is_eq = $Char_is_eq;
 var $$String_take = $String_take;
+var $$Char_is_upper = $Char_is_upper;
+var $$Char_is_lower = $Char_is_lower;
 var $$String_join_go = $String_join_go;
 var $$String_reverse = $String_reverse;
 var $$Char_is_space = $Char_is_space;
@@ -2082,6 +2530,17 @@ var review_default = {
   "reviewschedule:nextReviewPrefix": run_lib(() => str_out(run_loop($reviewschedule_nextReviewPrefix())), 0),
   "reviewschedule:notInNotebook": run_lib(() => str_out(run_loop($reviewschedule_notInNotebook())), 0),
   "reviewschedule:gradeNote": run_lib((a0) => str_out(run_loop($reviewschedule_gradeNote(a0))), 1),
+  "fold:charStr": run_lib((a0) => str_out(run_loop($fold_charStr(str_in(a0)))), 1),
+  "fold:asciiUpper": run_lib((a0) => run_loop($fold_asciiUpper(a0)), 1),
+  "fold:foldChar.ascii": run_lib((a0) => str_out(run_loop($fold_foldChar_ascii(a0))), 1),
+  "fold:foldChar.latin": run_lib((a0, a1) => str_out(run_loop($fold_foldChar_latin(str_in(a0), a1))), 2),
+  "fold:foldChar.if": run_lib((a0, a1, a2) => str_out(run_loop($fold_foldChar_if(str_in(a0), a1, a2))), 3),
+  "fold:foldChar.go": run_lib((a0, a1) => str_out(run_loop($fold_foldChar_go(str_in(a0), a1))), 2),
+  "fold:foldChar": run_lib((a0) => str_out(run_loop($fold_foldChar(str_in(a0)))), 1),
+  "fold:normalize": run_lib((a0) => str_out(run_loop($fold_normalize(str_in(a0)))), 1),
+  "fold:matchesAny.hit": run_lib((a0, a1) => run_loop($fold_matchesAny_hit(str_in(a0), str_in(a1))), 2),
+  "fold:matchesAny.any": run_lib((a0, a1) => run_loop($fold_matchesAny_any(str_in(a0), a1)), 2),
+  "fold:matchesAny": run_lib((a0, a1) => run_loop($fold_matchesAny(str_in(a0), a1)), 2),
   maxQuestion: run_lib(() => run_loop($maxQuestion()), 0),
   maxAttempt: run_lib(() => run_loop($maxAttempt()), 0),
   maxDifficulty: run_lib(() => run_loop($maxDifficulty()), 0),
@@ -2218,7 +2677,19 @@ var review_default = {
   reviewDialogChildren: run_lib((a0, a1, a2, a3) => run_loop($reviewDialogChildren(str_in(a0), str_in(a1), str_in(a2), str_in(a3))), 4),
   canFillDraft: run_lib((a0, a1, a2) => run_loop($canFillDraft(a0, a1, a2)), 3),
   draftStatus: run_lib((a0) => run_loop($draftStatus(str_in(a0))), 1),
-  proposalEnters: run_lib((a0) => run_loop($proposalEnters(str_in(a0))), 1)
+  proposalEnters: run_lib((a0) => run_loop($proposalEnters(str_in(a0))), 1),
+  "proposalNote.wordChar": run_lib((a0) => run_loop($proposalNote_wordChar(str_in(a0))), 1),
+  "proposalNote.mapChar": run_lib((a0, a1) => str_out(run_loop($proposalNote_mapChar(str_in(a0), a1))), 2),
+  "proposalNote.mapList": run_lib((a0) => run_loop($proposalNote_mapList(a0)), 1),
+  "proposalNote.keep": run_lib((a0, a1, a2) => run_loop($proposalNote_keep(str_in(a0), a1, a2)), 3),
+  "proposalNote.splitList": run_lib((a0) => run_loop($proposalNote_splitList(a0)), 1),
+  "proposalNote.split": run_lib((a0) => run_loop($proposalNote_split(str_in(a0))), 1),
+  "proposalNote.words": run_lib((a0) => run_loop($proposalNote_words(str_in(a0))), 1),
+  "proposalNote.countWords": run_lib((a0) => run_loop($proposalNote_countWords(str_in(a0))), 1),
+  "proposalNote.padded": run_lib((a0) => str_out(run_loop($proposalNote_padded(a0))), 1),
+  "proposalNote.found": run_lib((a0, a1) => str_out(run_loop($proposalNote_found(str_in(a0), a1))), 2),
+  "proposalNote.two": run_lib((a0, a1, a2, a3) => str_out(run_loop($proposalNote_two(str_in(a0), a1, str_in(a2), a3))), 4),
+  proposalNote: run_lib((a0, a1) => str_out(run_loop($proposalNote(str_in(a0), str_in(a1)))), 2)
 };
 export {
   review_default as default

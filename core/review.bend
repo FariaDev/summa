@@ -3,6 +3,7 @@ import msg.bend as M
 import view.bend as V
 import reviewschedule.bend as R
 import errorkind.bend as K
+import fold.bend as F
 
 # ---------------------------------------------------------------------------
 # Caderno de revisão (pedido 6): o que o aluno guarda de uma conversa para
@@ -876,3 +877,93 @@ def draftStatus(text: String) -> V.ViewNode:
 # (prazo ou janela fechada) não gravam nada.
 def proposalEnters(+status: String) -> Bool:
   Bool.or(String.eq(status, "approved"), String.eq(status, "edited"))
+
+# ---------- proposta do tutor (#536) ----------
+
+# A tentativa/dificuldade é fala do aluno, não do modelo. A comparação é
+# conservadora: a nota precisa ter pelo menos UMA palavra de verdade
+# (letra/número) e DUAS palavras no total, e aparecer como sequência de
+# palavras inteiras na fala. Sem isso, fica vazia. A nota devolvida é a
+# ORIGINAL (sem aparo); aspas, reticências e pontuação só viram separadores
+# de palavra na comparação.
+def proposalNote.wordChar(+c: Char) -> Bool:
+  +u = Char.to_u32(c)
+  Bool.or(
+    Char.is_alpha(c),
+    Bool.or(
+      Char.is_digit(c),
+      Bool.or(Char.is_eq(c, '_'), Bool.and(U32.is_ge(u, 768), U32.is_le(u, 879)))
+    )
+  )
+
+def proposalNote.mapChar(+h: Char, word: Bool) -> Char:
+  match word:
+    case True{}:
+      h
+    case False{}:
+      ' '
+
+def proposalNote.mapList(xs: List<&2, Char>) -> List<&2, Char>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{+h, +t}:
+      +rest = proposalNote.mapList(t)
+      +mapped = proposalNote.mapChar(h, proposalNote.wordChar(h))
+      Con{mapped, rest}
+
+def proposalNote.keep(h: String, rest: List<&2, String>, blank: Bool) -> List<&2, String>:
+  match blank:
+    case True{}:
+      rest
+    case False{}:
+      Con{h, rest}
+
+def proposalNote.splitList(xs: List<&2, String>) -> List<&2, String>:
+  match xs:
+    case Nil{}:
+      Nil{}
+    case Con{h, +t}:
+      +rest = proposalNote.splitList(t)
+      +clean = String.trim(h)
+      proposalNote.keep(clean, rest, String.is_empty(clean))
+
+def proposalNote.split(s: String) -> List<&2, String>:
+  proposalNote.splitList(String.split(s, ' '))
+
+def proposalNote.words(s: String) -> List<&2, String>:
+  +normalized = F.normalize(s)
+  +mapped = String.from_list(proposalNote.mapList(String.to_list(normalized)))
+  proposalNote.split(mapped)
+
+# O mínimo de DUAS palavras conta a nota original (espaços), não as palavras
+# que a comparação separa: "f(x)" é uma palavra só e fica vazia.
+def proposalNote.countWords(s: String) -> Nat:
+  List.length(&2, String, proposalNote.split(F.normalize(s)))
+
+def proposalNote.padded(words: List<&2, String>) -> String:
+  String.append(" ", String.append(String.join(words, " "), " "))
+
+def proposalNote.found(note: String, found: Bool) -> String:
+  match found:
+    case True{}:
+      note
+    case False{}:
+      ""
+
+def proposalNote.two(note: String, words: List<&2, String>, studentText: String, two: Bool) -> String:
+  match two:
+    case False{}:
+      ""
+    case True{}:
+      +needle = proposalNote.padded(words)
+      +hay = proposalNote.padded(proposalNote.words(studentText))
+      +found = String.contains(hay, needle)
+      proposalNote.found(note, found)
+
+def proposalNote(+note: String, studentText: String) -> String:
+  +words = proposalNote.words(note)
+  +count = proposalNote.countWords(note)
+  +hasWord = Nat.is_ge(List.length(&2, String, words), 1n)
+  +two = Bool.and(hasWord, Nat.is_ge(count, 2n))
+  proposalNote.two(note, words, studentText, two)
