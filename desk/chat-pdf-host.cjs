@@ -76,7 +76,7 @@ function createChatPdfHost({pageCount, grant, sources, resolve = resolveTutorPdf
   function failureDetail(error, file = '') {
     const text = error instanceof Error ? error.message : String(error);
     const named = file ? text.split(file).join(baseName(file)) : text;
-    return named.replace(/[\uE000\uE001]/g, ' ').slice(0, 300);
+    return named.replace(/[\uE000\uE001\uE002]/g, ' ').slice(0, 300);
   }
 
   function measured(file) {

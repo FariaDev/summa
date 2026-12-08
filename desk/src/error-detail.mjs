@@ -72,13 +72,14 @@ export function causeText(error) {
 
 /**
  * A causa como argumento de outra mensagem marcada: `causeText` com as marcas
- * achatadas (`chave a b`), porque `message()` recusa argumento com o separador U+E001.
+ * achatadas (`chave a b`), porque `message()` recusa texto comum com o separador
+ * U+E001. U+E002 é o escape das mensagens aninhadas (#563) e sai junto.
  * @param {unknown} error
  * @returns {string}
  * @example message('err.claude.persistFailed', {cause: causeArg(error)})
  */
 export function causeArg(error) {
-  return causeText(error).replace(/\uE000/g, '').replace(/\uE001/g, ' ');
+  return causeText(error).replace(/[\uE000\uE002]/g, '').replace(/\uE001/g, ' ');
 }
 
 /**

@@ -3,7 +3,7 @@
    núcleos Bend devolvem (core/msg.bend). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createI18n, localizeDecimal, message, parseMessage, placeholderNames, MESSAGE_MARK as M, MESSAGE_SEP as S} from '../src/i18n.mjs';
+import {createI18n, localizeDecimal, message, parseMessage, placeholderNames, MESSAGE_MARK as M, MESSAGE_SEP as S, MESSAGE_ESC as E} from '../src/i18n.mjs';
 import bendMsg from '../src/generated/msg.core.js';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
@@ -94,6 +94,18 @@ test('valor comum entra cru e mensagem codificada com argumentos próprios tamb�
   assert.equal(i18n.t('review.draft.failed', {reason}), 'Could not prepare the suggestion: unknown review result: approved Fill in the fields to save.');
 });
 
+/* #563: um erro codificado com argumentos próprios entra como {reason} de
+   outro aviso; antes, message() recusava o separador e o aviso sumia no catch. */
+test('mensagem codificada com argumentos entra como argumento de outra', () => {
+  for (const [language, catalog] of [['pt-BR', ptBR], ['en', en]]) {
+    const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
+    const nested = message('review.draft.failed', {reason: message('review.error.unknownResult', {tag: 'x'})});
+    const expected = catalog['review.draft.failed'].replace('{reason}', catalog['review.error.unknownResult'].replace('{tag}', 'x'));
+    assert.equal(i18n.text(nested), expected, `${language}: as duas frases aparecem`);
+    assert.ok(!i18n.text(nested).includes(M) && !i18n.text(nested).includes(S) && !i18n.text(nested).includes(E), `${language}: sem marcas na tela`);
+  }
+});
+
 test('message() recusa chave vazia e argumento com o separador', () => {
   assert.throws(() => message(''), /chave de mensagem deveria ser texto não vazio sem marcas, veio ""/);
   assert.throws(() => message('k', {x: `a${S}b`}), /não pode conter o separador/);
@@ -103,6 +115,13 @@ test('o formato do núcleo Bend é o que o host lê', () => {
   assert.deepEqual(parseMessage(bendMsg.msg('a.title')), {key: 'a.title', args: {}});
   assert.deepEqual(parseMessage(bendMsg.msg2('k', 'x', '1', 'y', '2')), {key: 'k', args: {x: '1', y: '2'}});
   assert.equal(parseMessage('Configurações'), null);
+});
+
+test('o núcleo escapa as marcas do argumento e o host desfaz o escape (#563)', () => {
+  const value = `a${M}b${S}c${E}d`;
+  const encoded = bendMsg.msg1('k', 'x', value);
+  assert.equal(encoded, `${M}k${S}x${S}a${E}${M}b${E}${S}c${E}${E}d`);
+  assert.deepEqual(parseMessage(encoded), {key: 'k', args: {x: value}});
 });
 
 test('placeholderNames lista os nomes, com ou sem :number', () => {

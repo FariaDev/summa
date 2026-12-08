@@ -32,3 +32,15 @@ def Laws.msg_marcador_no_meio_nao_vale():
 
 def Laws.msg_quatro_argumentos():
   {==}
+
+def Laws.msg_argumento_com_separador():
+  {==}
+
+def Laws.msg_argumento_com_marcador():
+  {==}
+
+def Laws.msg_argumento_com_escape():
+  {==}
+
+def Laws.msg_argumento_que_e_mensagem():
+  {==}

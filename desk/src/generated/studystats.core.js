@@ -50,9 +50,69 @@ function $msg_mark() {
 function $msg_sep() {
   return "";
 }
+function $msg_esc() {
+  return "";
+}
+function $msg_charStr(_c_0) {
+  return _c_0 + "";
+}
+function $msg_escapeChar_go(_c_0, _code_0) {
+  if (_code_0 == 57344) {
+    const _x_0 = $$msg_esc();
+    const _x_1 = $$msg_mark();
+    return _x_0 + _x_1;
+  } else if ((_code_0 & 3) == 0) {
+    return $msg_charStr(_c_0);
+  } else if (_code_0 == 57346) {
+    const _x_2 = $$msg_esc();
+    const _x_3 = $$msg_esc();
+    return _x_2 + _x_3;
+  } else if ((_code_0 & 3) == 2) {
+    return $msg_charStr(_c_0);
+  } else if (_code_0 == 57345) {
+    const _x_4 = $$msg_esc();
+    const _x_5 = $$msg_sep();
+    return _x_4 + _x_5;
+  } else {
+    return $msg_charStr(_c_0);
+  }
+}
+function $msg_escapeChar(_c_0) {
+  return $msg_escapeChar_go(_c_0, $$Char_to_u32(_c_0));
+}
+function $msg_escapeGo($0, $1) {
+  for (;; ) {
+    {
+      const _s_0 = $0;
+      const _acc_0 = $1;
+      if (_s_0 === "") {
+        return $String_reverse(_acc_0);
+      } else {
+        const _h_0 = _s_0.slice(0, char_len(_s_0));
+        const _t_0 = _s_0.slice(char_len(_s_0));
+        const _x_0 = $$String_reverse($$msg_escapeChar(_h_0));
+        $0 = _t_0;
+        $1 = _x_0 + _acc_0;
+        continue;
+      }
+    }
+  }
+}
+function $msg_escape(_s_0) {
+  return $msg_escapeGo(_s_0, "");
+}
+function $msg_escapeParts(_parts_0) {
+  if (_parts_0.$ === "Nil") {
+    return { $: "Nil" };
+  } else {
+    const _h_0 = _parts_0["head"];
+    const _t_0 = _parts_0["tail"];
+    return { $: "Con", head: $$msg_escape(_h_0), tail: $$msg_escapeParts(_t_0) };
+  }
+}
 function $msg_pack(_parts_0) {
   const _x_0 = $$msg_mark();
-  const _x_1 = $$String_join(_parts_0, $$msg_sep());
+  const _x_1 = $$String_join($$msg_escapeParts(_parts_0), $$msg_sep());
   return _x_0 + _x_1;
 }
 function $msg_msg(_key_0) {
@@ -373,6 +433,13 @@ function $timerVerb(_running_0, _hasSession_0) {
     return $timerVerb_idle(_hasSession_0);
   }
 }
+function $Char_to_u32(_c_0) {
+  const _x_0 = char_code(_c_0);
+  return _x_0;
+}
+function $String_reverse(_s_0) {
+  return $String_reverse_go(_s_0, "");
+}
 function $String_join(_xs_0, _sep_0) {
   if (_xs_0.$ === "Nil") {
     return "";
@@ -420,6 +487,23 @@ function $Nat_is_eq(_a_0, _b_0) {
 }
 function $Nat_mod(_a_0, _b_0) {
   return $Pair_snd(nat_divmod(_a_0, _b_0));
+}
+function $String_reverse_go($0, $1) {
+  for (;; ) {
+    {
+      const _s_0 = $0;
+      const _acc_0 = $1;
+      if (_s_0 === "") {
+        return _acc_0;
+      } else {
+        const _h_0 = _s_0.slice(0, char_len(_s_0));
+        const _t_0 = _s_0.slice(char_len(_s_0));
+        $0 = _t_0;
+        $1 = _h_0 + _acc_0;
+        continue;
+      }
+    }
+  }
 }
 function $String_join_go(_xs_0, _h_0, _sep_0) {
   if (_xs_0.$ === "Nil") {
@@ -556,8 +640,14 @@ function $Char_is_eq(_a_0, _b_0) {
   const _y_0 = char_code(_b_0);
   return _x_0 === _y_0;
 }
+var $$msg_esc = $msg_esc;
 var $$msg_mark = $msg_mark;
 var $$msg_sep = $msg_sep;
+var $$Char_to_u32 = $Char_to_u32;
+var $$msg_escapeChar = $msg_escapeChar;
+var $$String_reverse = $String_reverse;
+var $$msg_escape = $msg_escape;
+var $$msg_escapeParts = $msg_escapeParts;
 var $$String_join = $String_join;
 var $$Nat_is_gt = $Nat_is_gt;
 var $$maxGap = $maxGap;
@@ -587,6 +677,13 @@ var $$Char_is_eq = $Char_is_eq;
 var studystats_default = {
   "msg:mark": run_lib(() => str_out(run_loop($msg_mark())), 0),
   "msg:sep": run_lib(() => str_out(run_loop($msg_sep())), 0),
+  "msg:esc": run_lib(() => str_out(run_loop($msg_esc())), 0),
+  "msg:charStr": run_lib((a0) => str_out(run_loop($msg_charStr(str_in(a0)))), 1),
+  "msg:escapeChar.go": run_lib((a0, a1) => str_out(run_loop($msg_escapeChar_go(str_in(a0), a1))), 2),
+  "msg:escapeChar": run_lib((a0) => str_out(run_loop($msg_escapeChar(str_in(a0)))), 1),
+  "msg:escapeGo": run_lib((a0, a1) => str_out(run_loop($msg_escapeGo(str_in(a0), str_in(a1)))), 2),
+  "msg:escape": run_lib((a0) => str_out(run_loop($msg_escape(str_in(a0)))), 1),
+  "msg:escapeParts": run_lib((a0) => run_loop($msg_escapeParts(a0)), 1),
   "msg:pack": run_lib((a0) => str_out(run_loop($msg_pack(a0))), 1),
   "msg:msg": run_lib((a0) => str_out(run_loop($msg_msg(str_in(a0)))), 1),
   "msg:msg1": run_lib((a0, a1, a2) => str_out(run_loop($msg_msg1(str_in(a0), str_in(a1), str_in(a2)))), 3),

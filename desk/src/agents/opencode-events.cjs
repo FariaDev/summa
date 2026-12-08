@@ -12,7 +12,7 @@
  * `message.part.*` e `session.idle` continuam como fallback e não são o que
  * o servidor emite hoje. Nome desconhecido é ignorado. */
 
-const {message, MESSAGE_MARK, MESSAGE_SEP} = require('../i18n.mjs');
+const {message, MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC} = require('../i18n.mjs');
 const {imageBlocksOf} = require('../pdf/marked-pages.mjs');
 
 /* Teto do resultado guardado no descritor local (#146): o detalhe do diário
@@ -352,7 +352,7 @@ function providerFailureMessage(raw) {
   if (isFreeTierError(raw)) return message('opencode.event.freeTier');
   if (isProviderUnreachableError(raw)) return message('opencode.event.providerUnreachable');
   if (isNetworkError(raw)) return message('opencode.event.network');
-  const reason = errorText(raw).split(MESSAGE_MARK).join('').split(MESSAGE_SEP).join(' ').trim();
+  const reason = errorText(raw).split(MESSAGE_MARK).join('').split(MESSAGE_ESC).join('').split(MESSAGE_SEP).join(' ').trim();
   return reason ? message('opencode.event.providerFailed', {reason}) : message('opencode.event.turnFailed');
 }
 
