@@ -103,7 +103,9 @@ await withArtifacts('pdf-models-dialog-ui',async ctx=>{
   assert.equal(after.messages,before.messages,'trocar o modelo não chama o tutor');
   assert.equal(after.busy,false);
   if(id!=='lista')assert.match(after.status,new RegExp(`Modelo trocado para ${id==='formulario'?'Formulário':id[0].toUpperCase()+id.slice(1)}`));
-  if(id==='livre'){assert.equal(after.options.length,0,'o Livre não tem opções');assert.match(await page.locator('#pdf-model-options').textContent(),/não tem opções/);}
+  /* Com o Livre a área some inteira (#559); a frase que explicava o vazio saiu. */
+  assert.equal(await page.locator('#free-pdf-dialog .pdf-options').isHidden(),id==='livre',`${id}: área de opções ${id==='livre'?'escondida':'visível'}`);
+  if(id==='livre')assert.equal(after.options.length,0,'o Livre não tem opções');
  }
 
  /* ---------- opções do Simulado: espaço Grande vira 80 mm e a longa 110 mm ---------- */

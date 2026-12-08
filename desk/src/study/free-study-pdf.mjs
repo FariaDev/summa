@@ -2,12 +2,13 @@
 import {$,S,toast} from '../state.mjs';
 import {htmlNode,renderInto} from '../view-host.mjs';
 import {renderMaterialHtml,prepareMaterialMarkdown,checkMaterialMath,materialRevision,measureMaterialModel,MATERIAL_TEMPLATE_VERSION} from '../materials/template.mjs';
-import {draftModel,modelLabel,statusPhrase,pageOf} from '../materials/model.mjs';
+import {draftModel,pageOf} from '../materials/model.mjs';
 import {t,text as translated} from '../ui-text.mjs';
 import {message} from '../i18n.mjs';
 import {displayFreeTitle} from './free-names.mjs';
 import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeState,isFree,workspaceOf} from './free-study-base.mjs';
 import {applyData,assistantSources,flushState,notice,setBarBusy,setDialogBusy} from './free-study-chrome.mjs';
+import {pdfModelNow,paintModelStatus,paintCounts} from './free-study-pdf-status.mjs';
 
 /* Aba Livre — gerar PDF: fonte (respostas do tutor), modelo, prévia fiel
    com páginas, verificação e salvar; também adicionar material.
@@ -115,23 +116,6 @@ function fitPreviewZoom(box){
  page.style.zoom=String(Math.round(scale*1000)/1000);
 }
 function pdfContext(){return isFree()?'':String(freeState.lastData?.course||'');}
-function pdfModelNow(){return freeState.modelPanel?freeState.modelPanel.get():{model:'livre',options:{}};}
-function paintModelStatus(){
- const {model}=pdfModelNow();
- const status=$('#free-pdf-status');
- if(status){const phrase=translated(statusPhrase(freeState.modelSource,model));status.textContent=phrase;status.title=phrase;}
- const label=$('#free-pdf-view-label');
- if(label)label.textContent=t('free.preview.label',{model:translated(modelLabel(model))});
-}
-function paintCounts(segments,errors){
- const node=$('#free-pdf-counts');
- if(!node)return;
- const formulas=(Array.isArray(segments)?segments:[]).filter(segment=>segment&&segment.type==='math').length;
- const bad=Array.isArray(errors)?errors.length:0;
- let text=formulas===0?t('free.counts.none'):t('free.counts.formulas',{count:formulas});
- if(bad)text+=', '+t('free.counts.bad',{count:bad});
- node.textContent=text;
-}
 function mmPx(host,length){
  const probe=document.createElement('div');
  probe.setAttribute('aria-hidden','true');
@@ -387,12 +371,22 @@ function openPdfDialog(draft=null){
  freeState.sources=draft?[{raw:draft.markdown,preview:t('free.pdf.draftSource')}]:assistantSources();
  const dialog=$('#free-pdf-dialog');dialog._pdfDraftId=draft?.id||'';
  dialog.querySelector('h2').textContent=draft?t('free.pdf.draftHeading'):t('free.pdf.buildHeading');
- dialog.querySelector('.help-lead').textContent=draft?t('free.pdf.draftLead'):t('free.pdf.lead');
+ /* A explicação do Montar PDF saiu (#559); só a revisão do rascunho do tutor
+    mantém a linha, que diz o que fazer com o conteúdo preparado. */
+ const lead=$('#free-pdf-lead');
+ if(lead){lead.textContent=draft?t('free.pdf.draftLead'):'';lead.hidden=!draft;}
  const select=$('#free-pdf-source');
  select.replaceChildren();
  const sourceField=select.closest('label');if(sourceField)sourceField.hidden=!!draft;/* PDF do tutor: origem única, o título fica com a linha */
  if(freeState.sources.length){
-  freeState.sources.forEach((source,index)=>select.append(new Option(draft?t('free.pdf.draftSource'):t('free.pdf.answerOption',{number:index+1,preview:source.preview||t('free.pdf.noText')}),String(index))));
+  freeState.sources.forEach((source,index)=>{
+   /* O campo fechado mostra só "Resposta N" para não cortar a palavra no meio
+      (#559); o popover lê `data-label` e mostra a resposta com a prévia. */
+   const full=draft?t('free.pdf.draftSource'):t('free.pdf.answerOption',{number:index+1,preview:source.preview||t('free.pdf.noText')});
+   const option=new Option(draft?t('free.pdf.draftSource'):t('free.pdf.answerShort',{number:index+1}),String(index));
+   option.dataset.label=full;option.title=full;
+   select.append(option);
+  });
   select.disabled=false;
   select.value=String(freeState.sources.length-1);
  }else{

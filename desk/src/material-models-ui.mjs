@@ -2,7 +2,7 @@
 import {
   modelList, modelId, optionSpecs, normalizeOptions, columnChoices, columnsLabel, spaceLabel, SPACE_CHOICES, MAX_OPTION_TEXT,
 } from './materials/model.mjs';
-import {t, text as translated} from './ui-text.mjs';
+import {text as translated} from './ui-text.mjs';
 
 /* Seletor de modelo e opções do diálogo "Montar PDF" (ticket #39). Só desenha
    e devolve fatos: que modelos existem, que opções cada um tem, quais valores
@@ -120,14 +120,15 @@ export function createModelPanel({strip, optionsBox, onChange}) {
   }
 
   function paintOptions() {
-    optionsBox.replaceChildren();
     const {specs} = optionSpecs(model);
     const options = currentOptions();
+    optionsBox.replaceChildren();
     optionsBox.dataset.model = model;
-    if (!specs.length) {
-      optionsBox.append(el('p', 'fine', t('material.noOptions')));
-      return;
-    }
+    /* O Livre não tem opções: a área inteira some, sem frase explicando o
+       vazio (#559). O campo é o `fieldset` do diálogo, com o título junto. */
+    const field = optionsBox.closest('fieldset');
+    if (field) field.hidden = !specs.length;
+    if (!specs.length) return;
     for (const spec of specs) {
       if (spec.kind === 'columns') {
         optionsBox.append(segmented(translated(spec.label), columnChoices(model), options[spec.key], (value) => (
