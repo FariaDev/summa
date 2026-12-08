@@ -20,12 +20,15 @@ import Base
 # O host guarda o cartão, mede o acerto e faz o I/O; aqui ficam só as decisões.
 # ---------------------------------------------------------------------------
 
+def textoIgual(+a: String, +b: String) -> Bool:
+  String.eq(String.to_lower(a), String.to_lower(b))
+
 def alternativaRepetida(+x: String, xs: List<&2, String>) -> Bool:
   match xs:
     case Nil{}:
       False{}
     case Con{h, t}:
-      Bool.or(String.eq(x, h), alternativaRepetida(x, t))
+      Bool.or(textoIgual(x, h), alternativaRepetida(x, t))
 
 def alternativasValidas(xs: List<&2, String>) -> Bool:
   match xs:

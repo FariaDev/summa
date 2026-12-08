@@ -10,6 +10,7 @@ const quizCore=require('../generated/quizcard.core.js').default;
 const livrosCore=require('../generated/livros.core.js').default;
 const {abrirIndiceTutor}=require('./tutor-leitura.cjs');
 const {trechoSecao,parseQuiz,motivoCurto}=require('./secao-quiz.cjs');
+const {QuizDoModeloError}=require('./quiz-resposta.mts');
 
 /* Prova opcional do fim do capítulo: uma pergunta por seção (até MAX_SECOES) e
    uma que liga as ideias do capítulo. O aluno escolhe fazê-la; nada trava a
@@ -88,7 +89,7 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   }catch(error){
    const motivo=motivoCurto(error?.message||error);
    log('livros-prova',motivo);
-   return {erro:motivo,tipo:error?.code||'motor'};
+   return {erro:motivo,tipo:error instanceof QuizDoModeloError?error.code:'motor'};
   }finally{if(cwd)fs.rmSync(cwd,{recursive:true,force:true});}
  }
  /** @param {Array<{tipo?:string,erro?:string}>} geradas @returns {string} */

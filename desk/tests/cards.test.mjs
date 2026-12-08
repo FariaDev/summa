@@ -252,6 +252,7 @@ test('normalização recusa quiz/pergunta incompletos e aceita resposta livre', 
   assert.throws(() => normalizeQuiz({question: 'x', options: [{label: 'a'}], correctAnswer: 'a'}), /options/);
   assert.throws(() => normalizeQuiz(quiz({correctAnswer: '5'})), /correctAnswer/);
   assert.throws(() => normalizeQuiz(quiz({options: [{label: 'a', value: 'x'}, {label: 'b', value: 'x'}], correctAnswer: 'x'})), /valor único/);
+  assert.throws(() => normalizeQuiz({question: 'x', options: [{label: 'A'}, {label: 'a'}], correctAnswer: 'A'}), /alternativas não vazias/);
   const ask = normalizeAsk({questions: [{question: 'Como?', options: [{label: 'A', description: 'd'}]}]});
   assert.deepEqual(ask.questions[0].options, [{label: 'A', description: 'd'}]);
   assert.throws(() => normalizeAsk({questions: []}), /questions/);

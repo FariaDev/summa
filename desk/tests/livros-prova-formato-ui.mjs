@@ -54,7 +54,7 @@ await withArtifacts('livros-prova-formato',async ctx=>{
  await item.click();
  const prova=page.getByRole('region',{name:'Prova do capítulo'});
  await expect(prova).toBeVisible();
- await expect(prova.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta; tente de novo.');
+ await expect(prova.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta.');
  await expect(prova.getByRole('button',{name:'Tentar de novo'})).toHaveClass(/primary/);
  await expect(prova.getByRole('button',{name:'Fechar'})).not.toHaveClass(/primary/);
  // espera fixa: termina a abertura do painel antes da captura
@@ -70,7 +70,7 @@ await withArtifacts('livros-prova-formato',async ctx=>{
  const antes=prompts();
  await prova.getByRole('button',{name:'Tentar de novo'}).click();
  await expect.poll(prompts,{timeout:30000}).toBeGreaterThan(antes);
- await expect(prova.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta; tente de novo.');
+ await expect(prova.getByRole('status')).toHaveText('O modelo devolveu uma pergunta incompleta.');
  await prova.getByRole('button',{name:'Fechar'}).click();
  await expect(prova).toBeHidden();
  console.log('livros-prova-formato: retry da prova chama o host de novo e o Fechar é secundário');

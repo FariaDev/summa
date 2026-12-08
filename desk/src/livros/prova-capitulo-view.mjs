@@ -66,7 +66,7 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
   acao.disabled=gravando;
   rodape.append(acao,botao(t('livros.prova.sair'),fechar),no('span','',t('livros.quiz.caderno')));
   const aviso=prova.aviso&&!avisoLido?no('p','livros-quiz-feedback',
-   t('livros.prova.aviso',{faltando:formatNumber(prova.aviso.faltando),total:formatNumber(prova.aviso.total)})):null;
+   t('livros.prova.aviso',{count:prova.aviso.faltando,total:formatNumber(prova.aviso.total)})):null;
   if(aviso){aviso.setAttribute('role','status');avisoLido=true;}
   painel.replaceChildren(cabecalho(),...(aviso?[aviso]:[]),no('p','livros-quiz-pergunta',pergunta.question),opcoes,rodape);
   if(resultado||erro){

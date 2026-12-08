@@ -3,6 +3,9 @@
 function cmp_new(a, b) {
   return { $: a < b ? "LT" : a === b ? "EQ" : "GT" };
 }
+var char_new = function char_new(c) {
+  return c < 55296 || c >= 57344 && c <= 1114111 ? String.fromCodePoint(c) : String.fromCharCode(56320, c >>> 22, c >>> 11 & 2047, c & 2047);
+};
 function char_len(s, at = 0) {
   return s[at] === "\uDC00" ? 4 : s.codePointAt(at) > 65535 ? 2 : 1;
 }
@@ -26,13 +29,16 @@ function run_lib(f, n) {
 }
 var $0eff = Object.create(null);
 var io_file_append = new Set;
+function $textoIgual(_a_0, _b_0) {
+  return $String_eq($$String_to_lower(_a_0), $$String_to_lower(_b_0));
+}
 function $alternativaRepetida(_x_0, _xs_0) {
   if (_xs_0.$ === "Nil") {
     return false;
   } else {
     const _h_0 = _xs_0["head"];
     const _t_0 = _xs_0["tail"];
-    const _x_1 = $$String_eq(_x_0, _h_0);
+    const _x_1 = $$textoIgual(_x_0, _h_0);
     const _x_2 = $$alternativaRepetida(_x_0, _t_0);
     return _x_1 || _x_2;
   }
@@ -182,6 +188,15 @@ function $dismissCard(_card_0) {
 function $String_eq(_a_0, _b_0) {
   return $Cmp_is_eq($$String_order(_a_0, _b_0));
 }
+function $String_to_lower(_s_0) {
+  if (_s_0 === "") {
+    return "";
+  } else {
+    const _h_0 = _s_0.slice(0, char_len(_s_0));
+    const _t_0 = _s_0.slice(char_len(_s_0));
+    return $$Char_to_lower(_h_0) + $$String_to_lower(_t_0);
+  }
+}
 function $Bool_and(_a_0, _b_0) {
   if (!_a_0) {
     return false;
@@ -212,6 +227,12 @@ function $Cmp_is_eq(_c_0) {
 }
 function $String_order(_a_0, _b_0) {
   return $String_order_go(_a_0, _b_0, { $: "EQ" });
+}
+function $Char_to_lower(_c_0) {
+  const _x_0 = char_code(_c_0);
+  const _x_1 = $$Bool_to_u32($$Char_is_upper(_c_0));
+  const _x_2 = Math.imul(_x_1, 32) >>> 0;
+  return char_new(_x_0 + _x_2 >>> 0);
 }
 function $String_order_go($0, $1, $2) {
   for (;; ) {
@@ -256,14 +277,30 @@ function $String_order_go($0, $1, $2) {
     }
   }
 }
-var $$String_eq = $String_eq;
+function $Bool_to_u32(_b_0) {
+  if (!_b_0) {
+    return 0;
+  } else {
+    return 1;
+  }
+}
+function $Char_is_upper(_c_0) {
+  const _x_0 = char_code(_c_0);
+  return $Bool_and(_x_0 >= 65, _x_0 <= 90);
+}
+var $$String_to_lower = $String_to_lower;
+var $$textoIgual = $textoIgual;
 var $$alternativaRepetida = $alternativaRepetida;
 var $$String_is_empty = $String_is_empty;
 var $$Bool_not = $Bool_not;
 var $$alternativasValidas = $alternativasValidas;
 var $$Bool_and = $Bool_and;
 var $$String_order = $String_order;
+var $$Char_to_lower = $Char_to_lower;
+var $$Char_is_upper = $Char_is_upper;
+var $$Bool_to_u32 = $Bool_to_u32;
 var quizcard_default = {
+  textoIgual: run_lib((a0, a1) => run_loop($textoIgual(str_in(a0), str_in(a1))), 2),
   alternativaRepetida: run_lib((a0, a1) => run_loop($alternativaRepetida(str_in(a0), a1)), 2),
   alternativasValidas: run_lib((a0) => run_loop($alternativasValidas(a0)), 1),
   cartaoValido: run_lib((a0, a1) => run_loop($cartaoValido(a0, str_in(a1))), 2),

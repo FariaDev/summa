@@ -134,3 +134,6 @@ law qc_cartao_com_alternativa_repetida_recusado:
 
 law qc_cartao_sem_resposta_certa_recusado:
   {Q.cartaoValido(["a", "b"], "c") == False{} : Bool}
+
+law qc_cartao_com_alternativa_equivalente_recusado:
+  {Q.cartaoValido(["A", "a"], "A") == False{} : Bool}

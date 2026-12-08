@@ -63,12 +63,14 @@ test('alternativa de uma letra é legítima; text presente e vazio é recusado',
  assert.equal(strings.correctAnswer,'B');
  const iguais=normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'A'},{label:'B',text:'B'}],correctAnswer:'A'});
  assert.deepEqual(iguais.options.map(option=>option.label),['A','B']);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:['A','a'],correctAnswer:'A'}),
+  /alternativas não vazias/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'}),
   /options\[0\]\.text.*não vazio/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'   '},{label:'B',text:'texto'}],correctAnswer:'B'}),
   /options\[0\]\.text.*não vazio/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'um'},{label:'B',text:'dois'}],correctAnswer:'C'}),
-  /correctAnswer.*uma das opções/);
+  /alternativas não vazias/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'um'}],correctAnswer:'A'}),
   /options.*array\(2\.\.10\)/);
 });
@@ -103,7 +105,7 @@ test('o prefixo do texto não sequestra a resposta quando a alternativa tem marc
  assert.deepEqual(card.options.map(option=>option.label),['B. A segunda lei','A primeira lei','A terceira lei']);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',text:'B. A segunda lei'},{label:'C',text:'A terceira lei'}],correctAnswer:'B'}),
-  /correctAnswer.*uma das opções/);
+  /alternativas não vazias/);
  const textoB=normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',text:'B'},{label:'B',text:'C'}],correctAnswer:'B'});
  assert.equal(textoB.correctAnswer,'C');
@@ -113,7 +115,7 @@ test('correctAnswer numérico não é adivinhado como índice',()=>{
  for(const answer of [0,1,2]){
   assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
    {label:'A',text:'um'},{label:'B',text:'dois'}],correctAnswer:answer}),
-   /correctAnswer.*uma das opções/);
+   /alternativas não vazias/);
  }
  const card=normalizarRespostaDoQuiz({question:'Q?',options:['0','1','2'],correctAnswer:2});
  assert.equal(card.correctAnswer,'2');
@@ -122,10 +124,10 @@ test('correctAnswer numérico não é adivinhado como índice',()=>{
 test('duas alternativas com o mesmo texto visível são recusadas',()=>{
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',text:'mesmo'},{label:'B',text:'mesmo'}],correctAnswer:'A'}),
-  /alternativas com textos diferentes/);
+  /alternativas não vazias/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',text:'Mesmo'},{label:'B',text:'mesmo'}],correctAnswer:'mesmo'}),
-  /alternativas com textos diferentes/);
+  /alternativas não vazias/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',text:'um',value:'x'},{label:'B',text:'dois',value:'x'}],correctAnswer:'x'}),
   /uma única alternativa/);
@@ -163,7 +165,7 @@ test('formato inválido vira falha tipo formato, com frase curta e detalhe só n
  assert.deepEqual(await abrir(),{falha:{tipo:'formato'}});
  assert.match(log[0],/options\[0\]\.text.*não vazio/);
  assert.equal(textoDaFalha({tipo:'formato'},{curto:'livros.quiz.curto',falhou:'livros.quiz.falhou'}),
-  'O modelo devolveu uma pergunta incompleta; tente de novo.');
+  'O modelo devolveu uma pergunta incompleta.');
 });
 
 test('a frase do formato existe nos dois catálogos',async()=>{
@@ -226,5 +228,6 @@ test('o núcleo do cartão recusa alternativa vazia, repetida ou resposta fora',
  assert.equal(quizcardCore.cartaoValido(lista(['a','b']),'b'),true);
  assert.equal(quizcardCore.cartaoValido(lista(['','b']),'b'),false);
  assert.equal(quizcardCore.cartaoValido(lista(['a','a']),'a'),false);
+ assert.equal(quizcardCore.cartaoValido(lista(['A','a']),'A'),false);
  assert.equal(quizcardCore.cartaoValido(lista(['a','b']),'c'),false);
 });

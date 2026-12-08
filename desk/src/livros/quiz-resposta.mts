@@ -191,9 +191,7 @@ function valorObjeto(value) {
  */
 function lerAlternativa(item, index) {
   if (typeof item === 'string') {
-    const value = texto(item);
-    if (!value) falhar(`options[${index}]`, item, 'texto da alternativa não vazio');
-    return {texto: value, valor: '', marcador: marcadorDePrefixo(value)};
+    return {texto: texto(item), valor: '', marcador: marcadorDePrefixo(texto(item))};
   }
   if (!item || typeof item !== 'object' || Array.isArray(item)) {
     falhar(`options[${index}]`, item, 'texto ou objeto {label, text} da alternativa');
@@ -203,24 +201,13 @@ function lerAlternativa(item, index) {
   const labelMarker = marcadorDeRotulo(label);
   const letterMarker = marcadorDeRotulo(raw.letter) || marcadorDeChave(raw.letter);
   const visible = textoVisivel(raw, index) || label;
-  if (!visible) {
-    falhar(`options[${index}]`, raw, 'texto da alternativa em label, text, title ou content (description metadados e value não bastam)');
-  }
   const explicitValue = texto(raw.value);
   return {texto: visible, valor: explicitValue, marcador: labelMarker || letterMarker || marcadorDePrefixo(visible)};
 }
 
 /** @param {any[]} options @returns {Array<{texto:string,valor:string,marcador:string}>} */
 function lerAlternativas(options) {
-  const list = options.map(lerAlternativa), vistos = new Set();
-  for (const option of list) {
-    const chave = option.texto.toLocaleLowerCase();
-    if (vistos.has(chave)) {
-      falhar('options', list.map((item) => item.texto), 'alternativas com textos diferentes');
-    }
-    vistos.add(chave);
-  }
-  return list;
+  return options.map(lerAlternativa);
 }
 
 /** @param {{texto:string,valor:string}} option @returns {string} */
@@ -265,7 +252,9 @@ function respostaCerta(raw, options) {
   const insensitive = answer.toLocaleLowerCase();
   const byText = unicaPor(options, (option) => option.texto.toLocaleLowerCase() === insensitive, answer);
   if (byText) return valorDaOpcao(byText);
-  return falhar('correctAnswer', value, 'o texto, o valor ou o marcador de uma das opções');
+  /* Sem correspondência, o núcleo recusa: a resposta certa precisa estar
+     entre as alternativas. */
+  return answer;
 }
 
 /**

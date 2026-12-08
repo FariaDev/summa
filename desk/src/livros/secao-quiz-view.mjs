@@ -21,7 +21,7 @@ function botao(texto,acao,classe=''){
 export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
  const painel=no('section','livros-quiz');
  painel.hidden=true;leitor.append(painel);
- let pagina=0,titulo='',sequencia=0,card,resultado,selecionada=null,gravando=false,erro=false,gerando=false;
+ let pagina=0,titulo='',sequencia=0,card,resultado,selecionada=null,gravando=false,erro=false,gerando=false,focarResposta=false;
  /** @type {{tipo:string,detalhe?:string}|null} */
  let falha=null;
  function pintar(){
@@ -98,16 +98,18 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
   const atual=pagina;
   pagina=0;
   entrar(atual,titulo);
+  focarResposta=true;
   /* O retry mantém o painel aberto: mostra "Preparando" e recebe a nova
      pergunta/falha ali, em vez de sumir e obrigar outro Revelar. */
   painel.hidden=false;
+  atualizar();
   pintar();
   painel.querySelector('button')?.focus();
  }
  function entrar(nova,nome){
   if(pagina===nova)return;
   const vez=++sequencia;
-  pagina=nova;titulo=nome;card=null;falha=null;resultado=null;erro=false;gravando=false;
+  pagina=nova;titulo=nome;card=null;falha=null;resultado=null;erro=false;gravando=false;focarResposta=false;
   fechar();
   if(!nova)return;
   gerando=true;
@@ -115,9 +117,10 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
    if(vez!==sequencia||signal.aborted)return;
    gerando=false;
    if(valor?.recuperado)toast(t('livros.quiz.recuperado'));
-   if(valor?.falha)falha=valor.falha;else card=valor;
+   if(valor?.falha){falha=valor.falha;focarResposta=false;}else card=valor;
    pintar();atualizar();
    if(falha)painel.querySelector('button')?.focus();
+   else if(focarResposta){painel.querySelector('.livros-quiz-opcoes button')?.focus();focarResposta=false;}
   }).catch(error=>{
    if(vez!==sequencia||signal.aborted)return;
    gerando=false;

@@ -1083,6 +1083,8 @@ async function runAsBinary(argv) {
     try { fs.appendFileSync(file, `${JSON.stringify(entry)}\n`); } catch { /* o log do teste não derruba o motor */ }
   };
   const replyText = process.env.FAKE_OPENCODE_REPLY || '';
+  const replyList = process.env.FAKE_OPENCODE_REPLIES ? JSON.parse(process.env.FAKE_OPENCODE_REPLIES) : null;
+  let replyIndex = 0;
   const roundReplies = process.env.FAKE_OPENCODE_EXAM_ROUND ? JSON.parse(process.env.FAKE_OPENCODE_EXAM_ROUND) : null;
   const serve = await createFakeOpencodeServe({password: process.env.OPENCODE_PASSWORD || '', log: write,
     oauthOutcome: process.env.FAKE_OPENCODE_OAUTH || 'complete',
@@ -1100,7 +1102,7 @@ async function runAsBinary(argv) {
     defaultModelStatus: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_STATUS || 200),
     defaultModelNull: process.env.FAKE_OPENCODE_DEFAULT_MODEL_NULL === '1',
     defaultModelDelayMs: Number(process.env.FAKE_OPENCODE_DEFAULT_MODEL_DELAY_MS || 0),
-    ...(roundReplies ? {reply: (text) => {
+    ...(replyList ? {reply: () => replyList[Math.min(replyIndex++, replyList.length - 1)]} : roundReplies ? {reply: (text) => {
       const request = JSON.parse(text);
       return JSON.stringify(roundReplies[request.key ? 'grade' : request.questions ? 'key' : 'questions']);
     }} : replyText ? {reply: (text) => process.env.FAKE_OPENCODE_REPLY_ECHO === '1' ? `${replyText}${text.slice(-40)}` : replyText} : {}),

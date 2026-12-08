@@ -10,6 +10,7 @@
    aceitar resposta incompleta. */
 
 import {invalidValue} from '../error-detail.mjs';
+import quizcardCore from '../generated/quizcard.core.js';
 
 const QUIZ_MIN_OPTIONS = 2;
 const QUIZ_MAX_OPTIONS = 10;
@@ -64,6 +65,15 @@ function quizOptions(raw) {
   });
 }
 
+/** Lista no formato do núcleo Bend (`Con`/`Nil`). @param {string[]} values */
+function listaBend(values) {
+  let list = {$: 'Nil'};
+  for (let index = values.length - 1; index >= 0; index--) {
+    list = {$: 'Con', head: values[index], tail: list};
+  }
+  return list;
+}
+
 function correctValuesOf(raw, options, multiSelect) {
   const values = new Set(options.map((option) => option.value));
   const source = Array.isArray(raw) ? raw : [raw];
@@ -89,6 +99,12 @@ export function normalizeQuiz(raw) {
   const options = quizOptions(raw.options);
   const multiSelect = raw.multiSelect === true;
   const correctValues = correctValuesOf(raw.correctAnswer, options, multiSelect);
+  const values = options.map((option) => option.value);
+  for (const correct of correctValues) {
+    if (!quizcardCore.cartaoValido(listaBend(values), correct)) {
+      fail('options', raw.options, 'alternativas não vazias e distintas, com a resposta certa entre elas');
+    }
+  }
   return {
     kind: 'quiz',
     question,

@@ -72,3 +72,6 @@ def Laws.qc_cartao_com_alternativa_repetida_recusado():
 
 def Laws.qc_cartao_sem_resposta_certa_recusado():
   {==}
+
+def Laws.qc_cartao_com_alternativa_equivalente_recusado():
+  {==}

@@ -114,3 +114,17 @@ test('prova com uma pergunta faltando avisa e segue com as boas',async t=>{
  assert.equal(prova.perguntas.length,2);
  assert.deepEqual(prova.aviso,{faltando:1,total:3});
 });
+
+test('erro de sistema com code não vira tipo de falha da prova',async t=>{
+ class ErroComCodigo extends FakeWorker{
+  async request(){
+   const error=Error('ENOENT: fixture não encontrada');
+   error.code='ENOENT';
+   throw error;
+  }
+ }
+ const {abrir}=await preparar(t,()=>new ErroComCodigo([]));
+ const {falha}=await abrir(1);
+ assert.equal(falha.tipo,'motor');
+ assert.match(falha.detalhe,/ENOENT/);
+});
