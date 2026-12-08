@@ -22,6 +22,7 @@
     "ui": "node tests/run-ui.mjs",
     "verify:bend": "node ../core/verify.mjs",
     "verify:flow": "node scripts/verify-flow.mts",
+    "eval:revisor": "node scripts/eval-revisor.mts",
     "test:ui:x3": "node tests/smoke-x3.mjs",
     "test:app": "node tests/app-smoke.mjs",
     "test:packaged": "node tests/packaged-app-ui.mjs",
