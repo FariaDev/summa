@@ -93,10 +93,16 @@ def Laws.deslocamento_unico_mais_um():
 def Laws.deslocamento_unico_menos_um():
   {==}
 
+def Laws.deslocamento_minoria_nao_derruba():
+  {==}
+
 def Laws.deslocamento_dois_grupos_recusa():
   {==}
 
-def Laws.deslocamento_contradicao_recusa():
+def Laws.deslocamento_fraqueza_recusa():
+  {==}
+
+def Laws.deslocamento_dois_tercos_aceita():
   {==}
 
 def Laws.deslocamento_evidencia_insuficiente_recusa():

@@ -28,12 +28,14 @@ async function destino(doc,dest) {
  }catch{return null;}
 }
 
-/* A comparação é tolerante a acento, caixa, espaços, aspas tipográficas e ao
-   espaço que o pdf.js insere entre letras do small caps. Símbolos gregos e
-   matemáticos saem dos dois lados. */
+/* A comparação é tolerante a acento, caixa, espaços, aspas tipográficas, ao
+   espaço que o pdf.js insere entre letras do small caps e a caracteres de
+   controle (o λ de alguns PDFs, como o Sutton&Barto, chega como \u0000).
+   Símbolos gregos e matemáticos saem dos dois lados. */
 const SIMBOLOS=/[\u0370-\u03FF\u2200-\u22FF\u27C0-\u27EF\u2980-\u29FF]/g;
 function normalizar(texto) {
  return String(texto).replace(SIMBOLOS,' ')
+  .replace(/\p{Cc}/gu,' ')
   .replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"')
   .normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 }
@@ -72,74 +74,6 @@ function comecaComTitulo(linha,titulo) {
  const partes=PREFIXO_TITULO.exec(titulo);
  if(!partes?.[2])return false;
  return linhaComecaCom(linha,partes[2].trim());
-}
-
-/* Contradição: o título aparece sozinho, como começo de linha, numa única
-   página fora da janela. Várias páginas com o mesmo título são genéricas
-   (cabeçalho/seção repetida) e ficam como desconhecidas. */
-function linhaSoTitulo(linha,titulo) {
- const frouxo=[...titulo].map(caractere=>escaparRegex(caractere)).join('\\s*');
- for(const candidata of [linha,linha.replace(PREFIXO_SECAO,'')]){
-  const exato=new RegExp('^'+escaparRegex(titulo)+FIM_PALAVRA,'u').exec(candidata);
-  if(exato&&SO_PONTUACAO.test(candidata.slice(exato[0].length)))return true;
-  const solto=new RegExp('^'+frouxo+FIM_PALAVRA,'u').exec(candidata);
-  if(solto&&SO_PONTUACAO.test(candidata.slice(solto[0].length)))return true;
- }
- return false;
-}
-function tituloSozinhoNaLinha(linha,alvo) {
- if(linhaSoTitulo(linha,alvo))return true;
- const partes=PREFIXO_TITULO.exec(alvo);
- if(!partes?.[2])return false;
- return linhaSoTitulo(linha,partes[2].trim());
-}
-function paginasComTituloSozinho(textoDe,alvo,pagina,total,sumario) {
- const paginas=[];
- for(let p=1;p<=total;p++){
-  if(Math.abs(p-pagina)<=1)continue;
-  const linhas=textoDe(p);
-  if(!linhas.some(linha=>tituloSozinhoNaLinha(linha,alvo)))continue;
-  /* Página de sumário só deixa de contar quando a ocorrência é a própria
-     entrada do sumário (título seguido do número da página). Numa tabela ou
-     figura o título pode aparecer sozinho sem ser entrada, e aí ele conta. */
-  if(sumario.has(p)&&entradaDeSumario(linhas,alvo))continue;
-  paginas.push(p);
- }
- return paginas;
-}
-
-/* Entrada de sumário: a linha começa com o título e o resto traz o número da
-   página (na mesma linha ou na linha seguinte, como no mml-book). */
-function entradaDeSumario(linhas,alvo) {
- const frouxo=[...alvo].map(caractere=>escaparRegex(caractere)).join('\\s*');
- for(let i=0;i<linhas.length;i++){
-  const linha=linhas[i];
-  let comeca=false;
-  for(const candidata of [linha,linha.replace(PREFIXO_SECAO,'')]){
-   const exato=new RegExp('^'+escaparRegex(alvo)+FIM_PALAVRA,'u').exec(candidata);
-   if(exato){comeca=true;if(/\d/.test(candidata.slice(exato[0].length)))return true;}
-   const solto=new RegExp('^'+frouxo+FIM_PALAVRA,'u').exec(candidata);
-   if(solto){comeca=true;if(/\d/.test(candidata.slice(solto[0].length)))return true;}
-  }
-  if(comeca&&/^\s*\d+\s*$/.test(linhas[i+1]||''))return true;
- }
- return false;
-}
-
-/* Página de sumário: pelo menos 3 títulos do outline começam linha nela.
-   Serve para reconhecer a página; só a entrada com número da página deixa de
-   contar como contradição, porque uma tabela também começa títulos. */
-function paginasDeSumario(textoDe,secoes,total) {
- const titulos=secoes.map(secao=>normalizar(secao.titulo)).filter(Boolean);
- const paginas=new Set();
- for(let p=1;p<=total;p++){
-  let achados=0;
-  for(const titulo of titulos){
-   if(textoDe(p).some(linha=>comecaComTitulo(linha,titulo)))achados++;
-   if(achados>=3){paginas.add(p);break;}
-  }
- }
- return paginas;
 }
 
 function listaDePaginas(secoes) {
@@ -188,13 +122,12 @@ function deslocamentoDe(textoDe,alvo,pagina,total) {
 }
 
 /**
- * Resolve os marcadores e diz se o outline foi recusado. Marcador que casa na
- * janela é evidência; sem casamento, só é contradição quando o título aparece
- * sozinho numa única página fora da janela (entrada de sumário não conta). As
- * páginas resolvidas também precisam ser não decrescentes na ordem do outline.
- * Sem aparecer em lugar nenhum, é desconhecido e ignorado. Aceita com um único
- * k, sem contradição e ao menos 3 evidências positivas (ou nenhum verificável,
- * no escaneado).
+ * Resolve os marcadores e diz se o outline foi recusado. Cada marcador com
+ * página de texto tenta casar na janela `destino −1/0/+1`. O maior grupo de
+ * casamentos precisa ter ao menos 3 marcadores e cobrir 2/3 dos verificáveis;
+ * um casamento minoritário não derruba o outline. As páginas resolvidas também
+ * precisam ser não decrescentes na ordem do outline. Sem nenhum verificável
+ * (escaneado), o outline fica.
  * @param {import('pdfjs-dist').PDFDocumentProxy} doc documento do pdf.js
  * @param {string[][]} linhasPorPagina linhas de `lerPagina` (o app já as tem)
  * @returns {Promise<{marcadores:Array<{titulo:string,pagina:number,nivel:number,y?:number}>,marcadoresRecusados:boolean}>}
@@ -205,19 +138,17 @@ export async function lerSumario(doc,linhasPorPagina) {
  if(!(outline||[]).length)return {marcadores:[],marcadoresRecusados:false};
  const secoes=await percorrer(doc,outline,1);
  if(!secoes.length)return {marcadores:[],marcadoresRecusados:true};
- const textoDe=leitorDeTexto(linhasPorPagina),grupos=[0,0,0],sumario=paginasDeSumario(textoDe,secoes,doc.numPages);
- let contradicoes=0,verificaveis=0;
+ const textoDe=leitorDeTexto(linhasPorPagina),grupos=[0,0,0];
+ let verificaveis=0;
  for(const secao of secoes){
   const alvo=normalizar(secao.titulo);
-  if(!alvo)continue;
-  const temTexto=textoDe(secao.pagina).length>0;
-  if(temTexto)verificaveis++;
-  const k=temTexto?deslocamentoDe(textoDe,alvo,secao.pagina,doc.numPages):null;
-  if(k!==null){grupos[k+1]++;continue;}
-  if(paginasComTituloSozinho(textoDe,alvo,secao.pagina,doc.numPages,sumario).length===1)contradicoes++;
+  if(!alvo||!textoDe(secao.pagina).length)continue;
+  verificaveis++;
+  const k=deslocamentoDe(textoDe,alvo,secao.pagina,doc.numPages);
+  if(k!==null)grupos[k+1]++;
  }
  const ordenadas=core.paginasOrdenadas(listaDePaginas(secoes));
- const confiavel=ordenadas&&core.deslocamentoUnico(grupos[0],grupos[1],grupos[2],contradicoes,verificaveis);
+ const confiavel=ordenadas&&core.deslocamentoUnico(grupos[0],grupos[1],grupos[2],verificaveis);
  const marcadores=confiavel?secoes:[];
  return {marcadores,marcadoresRecusados:(outline?.length>0)&&marcadores.length===0};
 }

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {ACERVO_DIFICIL, criarCofreComMateriaApagada, gerarListaNumeradaLonga, gerarLivroApostrofoTipografico,
-  gerarLivroCabecalhoRepetido, gerarLivroComSumarioEDeslocamento, gerarLivroComSumarioETroca,
+  gerarLivroCabecalhoRepetido, gerarLivroComMetadeDeslocada, gerarLivroComTrocaNaoAdjacente,
   gerarLivroDeltaNoTitulo, gerarLivroDeltaW,
   gerarLivroExercisesRepetido, gerarLivroExercisesRotacao, gerarLivroFolioIgualCapitulo,
   gerarLivroMarcadoresCertos, gerarLivroMarcadoresDeslocados, gerarLivroMarcadoresEscaneado,
@@ -187,8 +187,8 @@ test('outline correto continua aceito, mesmo com acento, caixa e espaços difere
   }
 });
 
-test('sumário com títulos não esconde uma troca de páginas', async () => {
-  const {doc, destroy} = await abrirPdf(gerarLivroComSumarioETroca());
+test('troca não adjacente recusa pela ordem das páginas', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroComTrocaNaoAdjacente());
   try {
     assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
     const {indice} = await montarIndice(doc, {rasterizar: rasterEmBranco});
@@ -198,8 +198,8 @@ test('sumário com títulos não esconde uma troca de páginas', async () => {
   }
 });
 
-test('sumário com títulos não esconde um deslocamento uniforme', async () => {
-  const {doc, destroy} = await abrirPdf(gerarLivroComSumarioEDeslocamento());
+test('metade do outline deslocada recusa por falta de casamentos', async () => {
+  const {doc, destroy} = await abrirPdf(gerarLivroComMetadeDeslocada());
   try {
     assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
   } finally {
@@ -216,10 +216,11 @@ test('rotação de Exercises casa nos destinos mas não passa da ordem das pági
   }
 });
 
-test('marcador em página sem texto ainda procura o título no livro', async () => {
+test('marcador em página sem texto fica desconhecido e o outline fica', async () => {
   const {doc, destroy} = await abrirPdf(gerarLivroPaginaEmBrancoComTitulo());
   try {
-    assert.deepEqual(await lerMarcadores(doc, await linhasDoDoc(doc)), []);
+    assert.deepEqual((await lerMarcadores(doc, await linhasDoDoc(doc))).map((secao) => [secao.titulo, secao.pagina]),
+      [['D', 1]]);
   } finally {
     await destroy();
   }

@@ -102,6 +102,17 @@ test('3 casamentos e 1 desconhecido ainda aceita',async()=>{
   .map(s=>s.pagina),[1,2,3,4]);
 });
 
+test('2 casamentos em 4 verificáveis recusa por falta de evidência',async()=>{
+ const doc={numPages:4,getOutline:async()=>[1,2,3,4].map((n)=>({title:`Chapter ${n}`,dest:[n-1],items:[]}))};
+ assert.deepEqual(await lerMarcadores(doc,[['Chapter 1'],['Chapter 2'],['nada'],['nada']]),[]);
+});
+
+test('um casamento vizinho não derruba os demais',async()=>{
+ const doc={numPages:5,getOutline:async()=>[1,2,3,4].map((n)=>({title:`Chapter ${n}`,dest:[n-1],items:[]}))};
+ assert.deepEqual((await lerMarcadores(doc,[['Chapter 1'],['Chapter 2'],['Chapter 3'],['nada'],['Chapter 4']]))
+  .map(s=>s.pagina),[1,2,3,4]);
+});
+
 test('marcador confere quando o título está na página vizinha',async()=>{
  const doc={numPages:4,getOutline:async()=>[
   {title:'Chapter 2',dest:[0],items:[]},

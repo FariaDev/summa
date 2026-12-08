@@ -185,16 +185,16 @@ export function gerarLivroMarcadoresDeslocados() {
 }
 
 /**
- * Sumário na p.1 lista os seis títulos com o número da página. No corpo, os
- * títulos ficam nas páginas 2 a 7. O outline troca 2.2 (p.3) com 3.2 (p.6):
- * a ordem das páginas cai e o sumário não pode esconder a troca.
+ * Títulos nas páginas 2 a 7; o outline troca 2.2 (p.3) com 3.2 (p.6). A ordem
+ * das páginas cai, então a troca é recusada mesmo sem procurar texto fora da
+ * janela.
  * @returns {Buffer} PDF sintético
- * @example fs.writeFileSync('sumario-troca.pdf', gerarLivroComSumarioETroca());
+ * @example fs.writeFileSync('troca-nao-adjacente.pdf', gerarLivroComTrocaNaoAdjacente());
  */
-export function gerarLivroComSumarioETroca() {
+export function gerarLivroComTrocaNaoAdjacente() {
   const titulos = ['2.1 Alpha', '2.2 Beta', '2.3 Gamma', '3.1 Delta', '3.2 Epsilon', '3.3 Zeta'];
   return paginasDoPdf({
-    paginas: [paginaDeSumario([2, 3, 4, 5, 6, 7], titulos), ...titulos.map((titulo) => paginaComTitulo(titulo))],
+    paginas: titulos.map((titulo) => paginaComTitulo(titulo)),
     marcadores: [
       {titulo: '2.1 Alpha', pagina: 2},
       {titulo: '2.2 Beta', pagina: 6},
@@ -207,32 +207,23 @@ export function gerarLivroComSumarioETroca() {
 }
 
 /**
- * Sumário na p.1, títulos 2.1 a 2.3 nas páginas 2 a 4 e 3.1 a 3.3 nas páginas
- * 9 a 11. Os marcadores 2.1 a 2.3 apontam para 6 a 8 (páginas sem título). A
- * ordem cresce; a recusa depende de o sumário não contar como segunda
- * ocorrência do título.
+ * Títulos 2.1 a 2.3 nas páginas 2 a 4 e 3.1 a 3.3 nas páginas 9 a 11. Os
+ * marcadores 2.1 a 2.3 apontam para 6 a 8 (páginas sem título). A ordem cresce,
+ * mas só 3 dos 6 verificáveis casam: abaixo de 2/3, o outline é recusado.
  * @returns {Buffer} PDF sintético
- * @example fs.writeFileSync('sumario-deslocado.pdf', gerarLivroComSumarioEDeslocamento());
+ * @example fs.writeFileSync('metade-deslocada.pdf', gerarLivroComMetadeDeslocada());
  */
-export function gerarLivroComSumarioEDeslocamento() {
+export function gerarLivroComMetadeDeslocada() {
   const titulos = ['2.1 Alpha', '2.2 Beta', '2.3 Gamma', '3.1 Delta', '3.2 Epsilon', '3.3 Zeta'];
   const vazia = (n) => texto(`Pagina sem titulo ${n}.`, 54, 700, 11);
   return paginasDoPdf({
     paginas: [
-      paginaDeSumario([2, 3, 4, 9, 10, 11], titulos),
       paginaComTitulo('2.1 Alpha'), paginaComTitulo('2.2 Beta'), paginaComTitulo('2.3 Gamma'),
       vazia('2.1'), vazia('2.2'), vazia('2.3'), vazia('3.0'),
       paginaComTitulo('3.1 Delta'), paginaComTitulo('3.2 Epsilon'), paginaComTitulo('3.3 Zeta'),
     ],
     marcadores: titulos.map((titulo, i) => ({titulo, pagina: i + 6})),
   });
-}
-
-function paginaDeSumario(paginas, titulos) {
-  return titulos.flatMap((titulo, i) => [
-    texto(titulo, 54, 730 - i * 30, 12),
-    texto(String(paginas[i]), 54, 718 - i * 30, 12),
-  ]).join('\n');
 }
 
 function paginaComTitulo(titulo) {
@@ -262,8 +253,8 @@ export function gerarLivroExercisesRotacao() {
 }
 
 /**
- * Página 1 sem texto (escaneada) e o título "D" só na p.6. O marcador D
- * aponta para a p.1; a busca no livro ainda acha a p.6 e contradiz.
+ * Página 1 sem texto (escaneada) e o título "D" só na p.6. Como a p.1 não tem
+ * texto, o marcador fica desconhecido: não há o que verificar e o outline fica.
  * @returns {Buffer} PDF sintético
  * @example fs.writeFileSync('pagina-em-branco.pdf', gerarLivroPaginaEmBrancoComTitulo());
  */
@@ -588,14 +579,14 @@ export const ACERVO_DIFICIL = [
     gerar: gerarLivroTituloNoCorpo,
   },
   {
-    id: 'sumario-esconde-troca',
-    prova: 'sumário não pode transformar uma troca de páginas em título desconhecido',
-    gerar: gerarLivroComSumarioETroca,
+    id: 'troca-nao-adjacente',
+    prova: 'troca não adjacente recusa pela ordem das páginas',
+    gerar: gerarLivroComTrocaNaoAdjacente,
   },
   {
-    id: 'sumario-esconde-deslocamento',
-    prova: 'sumário não pode esconder um deslocamento uniforme do outline',
-    gerar: gerarLivroComSumarioEDeslocamento,
+    id: 'metade-deslocada',
+    prova: 'metade do outline deslocada recusa por menos de 2/3 de casamentos',
+    gerar: gerarLivroComMetadeDeslocada,
   },
   {
     id: 'exercises-rotacao',
@@ -604,7 +595,7 @@ export const ACERVO_DIFICIL = [
   },
   {
     id: 'pagina-em-branco-com-titulo',
-    prova: 'página sem texto ainda procura o título no livro e contradiz',
+    prova: 'página sem texto fica desconhecida e o outline fica',
     gerar: gerarLivroPaginaEmBrancoComTitulo,
   },
   {

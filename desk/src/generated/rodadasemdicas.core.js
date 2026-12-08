@@ -111,27 +111,30 @@ function $livros_revisaSecao(_resultado_0) {
     return true;
   }
 }
-function $livros_grupoAtivo_quando(_ativo_0) {
-  if (_ativo_0) {
-    return 1;
+function $livros_maiorDeDois_quando(_a_0, _b_0, _aMaior_0) {
+  if (_aMaior_0) {
+    return _a_0;
   } else {
-    return 0;
+    return _b_0;
   }
 }
-function $livros_grupoAtivo(_n_0) {
-  return $livros_grupoAtivo_quando(_n_0 > 0);
+function $livros_maiorDeDois(_a_0, _b_0) {
+  return $livros_maiorDeDois_quando(_a_0, _b_0, _a_0 >= _b_0);
 }
-function $livros_deslocamentoUnico(_menos_0, _zero_0, _mais_0, _contradicoes_0, _verificaveis_0) {
-  const _x_0 = $$livros_grupoAtivo(_zero_0);
-  const _x_1 = $$livros_grupoAtivo(_mais_0);
-  const _x_2 = $$livros_grupoAtivo(_menos_0);
-  const _x_3 = _x_0 + _x_1 >>> 0;
-  const _x_4 = _x_2 + _x_3 >>> 0;
-  const _x_5 = _zero_0 + _mais_0 >>> 0;
-  const _x_6 = _menos_0 + _x_5 >>> 0;
-  const _x_7 = _x_6 >= 3;
-  const _x_8 = _verificaveis_0 === 0;
-  return $Bool_and(_contradicoes_0 === 0, $$Bool_and(_x_4 <= 1, _x_7 || _x_8));
+function $livros_maiorGrupo(_menos_0, _zero_0, _mais_0) {
+  return $livros_maiorDeDois(_menos_0, $$livros_maiorDeDois(_zero_0, _mais_0));
+}
+function $livros_triplo(_n_0) {
+  const _x_0 = _n_0 + _n_0 >>> 0;
+  return _n_0 + _x_0 >>> 0;
+}
+function $livros_deslocamentoUnico(_menos_0, _zero_0, _mais_0, _verificaveis_0) {
+  const _x_0 = $$livros_maiorGrupo(_menos_0, _zero_0, _mais_0);
+  const _x_1 = $$livros_triplo($$livros_maiorGrupo(_menos_0, _zero_0, _mais_0));
+  const _x_2 = _verificaveis_0 + _verificaveis_0 >>> 0;
+  const _x_3 = _verificaveis_0 === 0;
+  const _x_4 = $$Bool_and(_x_0 >= 3, _x_1 >= _x_2);
+  return _x_3 || _x_4;
 }
 function $livros_paginasOrdenadas_depois(_paginas_0, _h_0) {
   if (_paginas_0.$ === "Nil") {
@@ -202,7 +205,9 @@ var $$livros_podePedirDica = $livros_podePedirDica;
 var $$Bool_not = $Bool_not;
 var $$Bool_and = $Bool_and;
 var $$livros_depois = $livros_depois;
-var $$livros_grupoAtivo = $livros_grupoAtivo;
+var $$livros_maiorDeDois = $livros_maiorDeDois;
+var $$livros_maiorGrupo = $livros_maiorGrupo;
+var $$livros_triplo = $livros_triplo;
 var $$livros_paginasOrdenadas_depois = $livros_paginasOrdenadas_depois;
 var $$tentativas = $tentativas;
 var rodadasemdicas_default = {
@@ -222,9 +227,11 @@ var rodadasemdicas_default = {
   "livros:revelarNaSecao": run_lib((a0, a1, a2) => run_loop($livros_revelarNaSecao(a0, a1, a2)), 3),
   "livros:quizPendente": run_lib((a0, a1, a2) => run_loop($livros_quizPendente(a0, a1, a2)), 3),
   "livros:revisaSecao": run_lib((a0) => run_loop($livros_revisaSecao(a0)), 1),
-  "livros:grupoAtivo.quando": run_lib((a0) => run_loop($livros_grupoAtivo_quando(a0)), 1),
-  "livros:grupoAtivo": run_lib((a0) => run_loop($livros_grupoAtivo(a0)), 1),
-  "livros:deslocamentoUnico": run_lib((a0, a1, a2, a3, a4) => run_loop($livros_deslocamentoUnico(a0, a1, a2, a3, a4)), 5),
+  "livros:maiorDeDois.quando": run_lib((a0, a1, a2) => run_loop($livros_maiorDeDois_quando(a0, a1, a2)), 3),
+  "livros:maiorDeDois": run_lib((a0, a1) => run_loop($livros_maiorDeDois(a0, a1)), 2),
+  "livros:maiorGrupo": run_lib((a0, a1, a2) => run_loop($livros_maiorGrupo(a0, a1, a2)), 3),
+  "livros:triplo": run_lib((a0) => run_loop($livros_triplo(a0)), 1),
+  "livros:deslocamentoUnico": run_lib((a0, a1, a2, a3) => run_loop($livros_deslocamentoUnico(a0, a1, a2, a3)), 4),
   "livros:paginasOrdenadas.depois": run_lib((a0, a1) => run_loop($livros_paginasOrdenadas_depois(a0, a1)), 2),
   "livros:paginasOrdenadas": run_lib((a0) => run_loop($livros_paginasOrdenadas(a0)), 1),
   tentativas: run_lib((a0) => run_loop($tentativas(a0)), 1),

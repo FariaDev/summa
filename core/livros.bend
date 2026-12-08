@@ -84,32 +84,36 @@ def revisaSecao(resultado: ResultadoSecao) -> Bool:
     case _:
       True{}
 
-# A regra do outline é conservadora: sem contradição, um grupo só de
-# deslocamento (-1, 0 ou +1), pelo menos 3 evidências positivas e as páginas
-# resolvidas em ordem não decrescente. Marcador sem casamento é desconhecido;
-# só a ocorrência do título numa única página fora da janela (fora do sumário)
-# contradiz. Sem verificável (escaneado), o outline fica (#541).
-def grupoAtivo.quando(ativo: Bool) -> U32:
-  match ativo:
+# A regra do outline é conservadora: as páginas resolvidas não decrescem e o
+# maior grupo de casamentos em -1/0/+1 precisa ter 3 marcadores e cobrir 2/3
+# dos verificáveis. Um marcador sem casamento, ou casado num deslocamento
+# minoritário, é desconhecido e não derruba o outline. Sem verificável
+# (escaneado), o outline fica (#541).
+def maiorDeDois.quando(a: U32, b: U32, aMaior: Bool) -> U32:
+  match aMaior:
     case True{}:
-      (1 : U32)
+      a
     case False{}:
-      (0 : U32)
+      b
 
-def grupoAtivo(n: U32) -> U32:
-  grupoAtivo.quando(U32.is_gt(n, 0))
+def maiorDeDois(+a: U32, +b: U32) -> U32:
+  maiorDeDois.quando(a, b, U32.is_ge(a, b))
 
-# `menos`/`zero`/`mais` contam os marcadores que casaram por deslocamento.
-# `contradicoes` conta os que só aparecem fora da janela (título em outra
-# página); `verificaveis` conta os marcadores com página de texto e título
-# normalizável. A evidência positiva é no mínimo 3; sem nenhum verificável
-# (escaneado), o outline fica, porque não há o que contradizer.
-def deslocamentoUnico(+menos: U32, +zero: U32, +mais: U32, contradicoes: U32, verificaveis: U32) -> Bool:
-  Bool.and(
-    U32.is_eq(contradicoes, 0),
+def maiorGrupo(menos: U32, zero: U32, mais: U32) -> U32:
+  maiorDeDois(menos, maiorDeDois(zero, mais))
+
+def triplo(+n: U32) -> U32:
+  U32.add(n, U32.add(n, n))
+
+# `menos`/`zero`/`mais` contam os marcadores que casaram por deslocamento;
+# `verificaveis` conta os marcadores com página de texto e título normalizável.
+# O maior grupo é a evidência; os outros deslocamentos ficam como minoria.
+def deslocamentoUnico(+menos: U32, +zero: U32, +mais: U32, +verificaveis: U32) -> Bool:
+  Bool.or(
+    U32.is_eq(verificaveis, 0),
     Bool.and(
-      U32.is_le(U32.add(grupoAtivo(menos), U32.add(grupoAtivo(zero), grupoAtivo(mais))), 1),
-      Bool.or(U32.is_ge(U32.add(menos, U32.add(zero, mais)), 3), U32.is_eq(verificaveis, 0))
+      U32.is_ge(maiorGrupo(menos, zero, mais), 3),
+      U32.is_ge(triplo(maiorGrupo(menos, zero, mais)), U32.add(verificaveis, verificaveis))
     )
   )
 
