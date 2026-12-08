@@ -55,7 +55,7 @@
 .review-ref-line{position:relative;display:flex;align-items:center;gap:var(--space-3);margin:0 0 var(--space-6)}
 .review-ref-label{flex:none;font-size:var(--fs-sm);color:var(--muted)}
 .review-ref-trigger{
- flex:1;min-width:0;max-width:320px;height:30px;padding:0 30px 0 9px;
+ display:block;flex:1;min-width:0;max-width:320px;height:30px;line-height:28px;padding:0 30px 0 9px;
  border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);
  color:var(--fg);font:inherit;font-size:var(--fs-md);text-align:left;
  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;box-shadow:none;

@@ -73,7 +73,12 @@ export function paintReviewRef(dialog, {onChange = () => {}, locked = false} = {
   }
 
   function fillSelect() {
+    const current = String(dialog._ref?.path || '');
     select.replaceChildren(...entries().map((entry) => new Option(entry.name, entry.path)));
+    /* Repor as opções escolhe a primeira sozinho; sem referência, nenhuma
+       pode ficar marcada no popover (#582). */
+    select.value = current;
+    if (!current) select.selectedIndex = -1;
   }
 
   function paint() {
@@ -84,7 +89,8 @@ export function paintReviewRef(dialog, {onChange = () => {}, locked = false} = {
     page.disabled = !ref.path;
     pageLabel.hidden = !ref.path;
     clear.hidden = !ref.path;
-    select.value = String(ref.path || '');
+    if (ref.path) select.value = String(ref.path);
+    else select.selectedIndex = -1;
     hint.textContent = uiText(reviewCore.refHint(coreRef(ref)));
   }
 

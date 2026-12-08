@@ -112,6 +112,17 @@ await withArtifacts('review-ref-livros', async (ctx) => {
   await reviewShot(page, shots, 'com-referencia-escuro.png');
   await setTheme(page, 'light');
 
+  /* Com referência, o popover marca o material atual. */
+  await page.locator('#review-ref-trigger').click();
+  await page.waitForSelector('#review-form .material-pop:not([hidden])');
+  await expect(page.locator('#review-form .material-row[aria-selected="true"]')).toHaveText('Algorithms in practice');
+  await reviewShot(page, shots, 'com-referencia-popover-claro.png');
+  await setTheme(page, 'dark');
+  await reviewShot(page, shots, 'com-referencia-popover-escuro.png');
+  await setTheme(page, 'light');
+  await page.locator('#review-ref-trigger').click();
+  await expect(page.locator('#review-form .material-pop')).toBeHidden();
+
   /* O diálogo mostra o livro e a página do exercício; a tentativa começa vazia. */
   assert.match(before.ref, /Algorithms in practice, p\. 2/, 'a referência é o livro, não o paper aberto');
   assert.equal(before.trigger, 'Algorithms in practice', 'o gatilho mostra só o nome do material');
@@ -188,9 +199,10 @@ await withArtifacts('review-ref-livros', async (ctx) => {
   await setTheme(page, 'light');
   await page.locator('#review-ref-trigger').click();
   await page.waitForSelector('#review-form .material-pop:not([hidden])');
-  await reviewShot(page, shots, 'popover-claro.png');
+  await expect(page.locator('#review-form .material-row[aria-selected="true"]')).toHaveCount(0);
+  await reviewShot(page, shots, 'sem-referencia-popover-claro.png');
   await setTheme(page, 'dark');
-  await reviewShot(page, shots, 'popover-escuro.png');
+  await reviewShot(page, shots, 'sem-referencia-popover-escuro.png');
   await setTheme(page, 'light');
   await page.locator('#review-ref-trigger').click();
   await expect(page.locator('#review-form .material-pop')).toBeHidden();

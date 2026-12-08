@@ -164,7 +164,10 @@ export function createMaterialPicker({select: control, trigger, container, panel
     const noMatch = query.length > 0 && !rows.some((row) => row.kind === 'file');
     empty.hidden = !noMatch;
     empty.textContent = noMatch ? phrases.noMatch(query) : '';
-    const keep = resetActive ? materialActive(rows, currentPath()) : Math.min(state.active, state.rows.length - 1);
+    const current = currentPath();
+    /* Sem valor escolhido, nenhuma linha nasce ativa/marcada: o aluno abre a
+       lista sem seleção fantasma (#582). Com valor, a linha dele é a ativa. */
+    const keep = resetActive ? (current ? materialActive(rows, current) : -1) : Math.min(state.active, state.rows.length - 1);
     setActive(keep, {scroll: false});
   }
 
