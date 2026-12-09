@@ -49,6 +49,10 @@ function opensTurn(e){
 function staleEvent(e){
  if(e?.stale===true)return true;
  if(retiredToolEvent(e))return true;
+ /* Update depois do `message_end` da mensagem: a fala já assentou e um
+    delta reentregue só mutaria a bolha fechada com o pedaço velho. O
+    `message_start` seguinte zera a marca e os updates voltam a valer. */
+ if(e?.type==='message_update'&&turnState.messageEnded)return true;
  if(turnState.stoppedTurn)return true;
  /* Identidade de OUTRA mensagem: o update (ou o `message_end`) cita um
     `messageId` diferente da mensagem aberta agora. Sem runId/conversationId
