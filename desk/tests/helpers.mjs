@@ -533,6 +533,13 @@ export async function withArtifacts(block,run){
   throw e;
  }finally{
   try{await closeApp(ctx.app,{ledgerDir:ctx.runtime});}catch(error){closeError=error;}
+  /* O driver do Playwright é filho deste processo e segura os pipes enquanto
+     netos do Chromium tiverem as pontas herdadas abertas: com o app já morto
+     pelo closeApp, o loop não esvazia e o processo não sai com o teste verde
+     (#612). Fechar pelo Playwright com prazo colhe o driver na origem; se ele
+     travar junto, o corredor mata a árvore no prazo dele. O erro é engolido
+     porque o app já fechou e a asserção já foi julgada. */
+  if(ctx.app)await runAppClose(ctx.app,{ledgerDir:ctx.runtime}).catch(()=>{});
   if(closeError){try{await saveArtifacts(ctx);}catch{}}
   else if(ok&&ctx.runtime){try{fs.rmSync(ctx.runtime,{recursive:true,force:true});}catch{}}
  }

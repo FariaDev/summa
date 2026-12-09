@@ -224,7 +224,7 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
    Windows (#612). Com prazo: estourou, o `closeApp` força o quit e mata, e o
    erro diz as duas coisas. O `launchDesk` envolve o `close` de todo app com
    isto, então teste nenhum precisa lembrar. */
-export async function runAppClose(app,{timeout=10000,ledgerDir='',close=()=>app.close()}={}){
+export async function runAppClose(app,{timeout=15000,ledgerDir='',close=()=>app.close()}={}){
  const closing=close();
  let timer=null;
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(`sem resposta em ${Math.round(timeout/1000)} s`)),timeout);});
