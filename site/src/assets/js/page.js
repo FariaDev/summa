@@ -88,6 +88,9 @@ function initNav() {
     const heading = $(a.getAttribute('href'))?.querySelector('h1, h2');
     if (!heading) return;
     e.preventDefault();
+    // O preventDefault não pode apagar o destino: sem pushState a URL compartilhada aponta
+    // para a seção anterior e o Voltar sai da página.
+    history.pushState(null, '', a.getAttribute('href'));
     heading.tabIndex = -1;
     heading.focus();
   });
