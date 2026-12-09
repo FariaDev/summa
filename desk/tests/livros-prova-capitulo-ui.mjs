@@ -79,6 +79,7 @@ await withArtifacts('livros-prova-capitulo',async ctx=>{
  await expect(provaPorClasse).toBeVisible();
  await expect(provaPorClasse.locator('.livros-quiz-pergunta')).toBeVisible({timeout:20000});
  await expect(provaPorClasse.locator('.livros-quiz-fracao')).toHaveText(`1 / ${total}`);
+ await expect(provaPorClasse.locator('strong').first()).toHaveText('Chapter test',{timeout:20000});
  await shot(page,'02b-pergunta-ingles');
  await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('pt-BR');});
  await expect(prova.locator('.livros-quiz-pergunta')).toBeVisible({timeout:20000});
