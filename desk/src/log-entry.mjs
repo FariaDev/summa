@@ -15,7 +15,10 @@
 
 /** @type {readonly LogLevel[]} */
 export const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
-const MAX_MSG = 4000;
+/* Teto da frase do log (#637): vale na linha montada (`logEntryLine`) e,
+   antes dela, no gravador (`desk-log.cjs`), que corta a frase crua antes de
+   traduzir — uma string gigante do renderer não atravessa o main inteira. */
+export const MAX_LOG_MSG = 4000;
 const MAX_FIELD_TEXT = 400;
 const MAX_FIELDS = 12;
 const RESERVED = new Set(['ts', 'level', 'area', 'msg']);
@@ -71,7 +74,7 @@ function cleanFields(fields) {
  * @example logEntryLine({area: 'update', msg: 'concluído', fields: {version: '0.5.1'}})
  */
 export function logEntryLine({area, msg, level = 'info', fields = {}, now = new Date()}) {
-  const text = redactSecrets(String(msg ?? '').replace(/\s+$/, '').slice(0, MAX_MSG));
+  const text = redactSecrets(String(msg ?? '').replace(/\s+$/, '').slice(0, MAX_LOG_MSG));
   if (!text) return '';
   const known = /** @type {readonly string[]} */ (LOG_LEVELS).includes(level) ? level : 'info';
   return `${JSON.stringify({ts: now.toISOString(), level: known, area: String(area || '-'), msg: text, ...cleanFields(fields)})}\n`;

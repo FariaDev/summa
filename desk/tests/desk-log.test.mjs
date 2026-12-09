@@ -92,6 +92,27 @@ test('createDeskLog grava no formato novo, aceita nível e campos, e nunca lanç
   }
 });
 
+/* Regressão (#637): o handler `desk-log` entrega ao gravador a string do
+   renderer sem teto; o corte só existia na linha já montada (`MAX_LOG_MSG`
+   em `log-entry.mjs`), depois de `logText` processar a string inteira. O
+   teto tem de valer antes da tradução, e o rabo além do corte não grava. */
+test('mensagem gigante do renderer é cortada antes da tradução e o resto não grava (#637)', () => {
+  const runtime = tempRuntime();
+  try {
+    const logFile = path.join(runtime, 'desk.log');
+    const seen = [];
+    const appendLog = createDeskLog({logFile, logText: (raw) => { seen.push(raw); return raw; }});
+    appendLog('renderer', `${'x'.repeat(50000)}/Users/alguem/segredo.pdf`, {level: 'error'});
+    assert.ok(seen[0].length <= 4000, `logText recebeu ${seen[0].length} caracteres; esperado o corte no teto de 4000 antes da tradução`);
+    const [entry] = entriesOf(logFile);
+    assert.equal(entry.area, 'renderer');
+    assert.ok(entry.msg.length <= 4000, `mensagem gravada tem ${entry.msg.length} caracteres; esperado no máximo 4000`);
+    assert.ok(!fs.readFileSync(logFile, 'utf8').includes('segredo'), 'o caminho pessoal além do corte não grava');
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
 test('writeReadableLog junta desk.log.1 e desk.log em texto num .log ao lado', () => {
   const runtime = tempRuntime();
   try {
