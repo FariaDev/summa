@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
- withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,tinyPdf,
+ withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,tinyPdf,statusOnline,
  screenshotDirectory,setTheme,freezeMotion,resizeWindow,FAKE_OPENCODE,fakeEngineLauncher
 } from './helpers.mjs';
 import {nextFrames} from './waits.mjs';
@@ -36,7 +36,7 @@ const timer=setInterval(()=>{
 },50);
 `);
  fs.chmodSync(wrapper,0o755);
- return fakeEngineLauncher(wrapper);
+ return {launcher:fakeEngineLauncher(wrapper),gate:path.join(runtime,'opencode-gate.open')};
 }
 
 await withArtifacts('tutor-calling',async ctx=>{
@@ -45,7 +45,8 @@ await withArtifacts('tutor-calling',async ctx=>{
  fs.writeFileSync(path.join(course,'Limites.pdf'),tinyPdf('Limites e derivadas'));
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
  writeDeskJson(runtime,{courseId:'calc'});
- ctx.app=await launchDesk({runtime,env:{LEARNING_DESK_OPENCODE:writeGatePi(runtime)}});
+ const gate=writeGatePi(runtime);
+ ctx.app=await launchDesk({runtime,env:{LEARNING_DESK_OPENCODE:gate.launcher}});
  const page=await ctx.app.firstWindow();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await size(ctx.app,page,1440,900);
@@ -84,6 +85,11 @@ await withArtifacts('tutor-calling',async ctx=>{
   assert.match(combo.chip,/Chamando o tutor/,`${combo.tag}: o chip diz "Chamando o tutor"`);
   assert.equal(combo.cancel,true,`${combo.tag}: o Cancelar segue acessível no corpo`);
  }
+ /* Abre o portão antes de fechar: com o invólucro do motor ainda preso no
+    portão, o fechamento do app trava no Windows até o prazo de 600 s (o PASS
+    saía, o processo não morria). */
+ fs.writeFileSync(gate.gate,'');
+ await statusOnline(page,{timeout:30000});
  assert.deepEqual(errors,[],'nenhum erro de página');
 });
 
