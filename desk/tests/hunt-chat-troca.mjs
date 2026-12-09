@@ -45,11 +45,17 @@ await withArtifacts('hunt-chat-troca', async (ctx) => {
     await page.waitForFunction((n) => window.__huntEvents >= n, sent, {timeout: 10000});
   };
   const updVelha = (assistantMessageEvent) => ({type: 'message_update', runId: 'run-velha', conversationId: convVelha, assistantMessageEvent});
-  /* Espera fixa pela pintura ao vivo (80 ms por bolha): sem ela a bolha
-     infiltrada ainda não tem texto na leitura. */
+  /* A pintura ao vivo assenta por sondagem (duas leituras iguais a
+     150 ms): sem ela a bolha infiltrada ainda não tem texto na leitura. */
   const assentada = async (marker) => {
     await pollUntil(bubbles, (list) => list.some((b) => b.includes(marker)), {what: `a bolha "${marker}" aparece`, timeout: 15000});
-    await page.waitForTimeout(300);
+    let anterior = null;
+    await pollUntil(async () => {
+      const leitura = JSON.stringify(await bubbles());
+      const estavel = leitura === anterior;
+      anterior = leitura;
+      return estavel;
+    }, (v) => v === true, {what: 'a pintura das bolhas assenta', timeout: 15000, interval: 150});
     return bubbles();
   };
 
@@ -102,7 +108,14 @@ await withArtifacts('hunt-chat-troca', async (ctx) => {
   await send({type: 'message_update', runId: 'run-queda', conversationId: convVelha, assistantMessageEvent: {type: 'text_delta', messageId: 'm-queda', contentIndex: 0, delta: 'parcial-d'}});
   await send({type: 'message_end', runId: 'run-queda', conversationId: convVelha, message: {role: 'assistant', id: 'm-queda', content: [{type: 'text', text: 'parcial-d completo'}]}});
   await send({type: 'agent_settled', runId: 'run-queda', conversationId: convVelha});
-  await page.waitForTimeout(300);
+  /* Pintura assenta por sondagem, como no assentada() acima. */
+  let anteriorQueda = null;
+  await pollUntil(async () => {
+    const leitura = JSON.stringify(await bubbles());
+    const estavel = leitura === anteriorQueda;
+    anteriorQueda = leitura;
+    return estavel;
+  }, (v) => v === true, {what: 'a pintura das bolhas assenta', timeout: 15000, interval: 150});
   all = await bubbles();
   assert.deepEqual(all.filter((b) => b.includes('completo')), [], `replay de corrida recolhida não pinta (${JSON.stringify(all)})`);
   assert.ok(all.filter((b) => b.includes('parcial-d')).length <= 1, 'o replay não duplica a fala na tela');
