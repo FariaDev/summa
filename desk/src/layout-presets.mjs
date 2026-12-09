@@ -27,8 +27,9 @@ import {roundNat} from './bend-nat.mjs';
      readMinimized(): boolean[]
      setChatWidth(px)/setCalcHeight(px)/setPdfSplit(fraction)
      setChatCollapsed(on)/setCalculatorCollapsed(on)
-     showReference()/hideReference()   — mínimo: selectTab('form') / recolher se
-                                          o Formulário estiver à frente
+     showReference()/insistReference()/hideReference()
+       — mostrar o Formulário / insistir nos dois leitores (preset explícito)
+         / recolher se à frente
      setMinimized(index, on)
 
    INTEGRAÇÃO COM O HOST:
@@ -76,7 +77,7 @@ const clampSplit = (value) => Number(layoutCore.clamp(splitNat(value), 200, 800)
  * setChatWidth: (px: number) => void, setCalcHeight: (px: number) => void,
  * setPdfSplit: (fraction: number) => void, setChatCollapsed: (on: boolean) => void,
  * setCalculatorCollapsed: (on: boolean) => void,
- * showReference?: () => void, hideReference?: () => void,
+ * showReference?: () => void, insistReference?: () => void, hideReference?: () => void,
  * setMinimized?: (index: number, on: boolean) => void
  * }} LayoutSurface */
 /** @type {LayoutSurface | null} */
@@ -235,12 +236,20 @@ export function captureViewLayout() {
 
 /* ---------- aplicação ---------- */
 
-/** @param {LayoutSurface} surface @param {boolean} visible */
-function applyReference(surface, visible) {
+/**
+ * @param {LayoutSurface} surface @param {boolean} visible
+ * @param {boolean} insistir gesto explícito do preset (applyLayout): vale
+ * insistir nos dois leitores; no reapply (applyViewLayout) só mostra.
+ */
+function applyReference(surface, visible, insistir) {
   const facts = surface.referenceFacts?.();
   const action = String(layoutCore.referenceAction(facts?.two === true, facts?.tabIsForm === true, facts?.open === true, visible));
-  if (action === 'show') surface.showReference?.();
+  const mostrar = insistir ? (surface.insistReference ?? surface.showReference) : surface.showReference;
+  if (action === 'show') mostrar?.();
   else if (action === 'hide') surface.hideReference?.();
+  /* Já aberto no estado, mas possivelmente recolhido só pela largura
+     (#613): só o preset explícito insiste; um leitor só nunca insiste. */
+  else if (action === 'none' && visible && insistir && facts?.two === true) mostrar?.();
   return action;
 }
 
@@ -261,7 +270,7 @@ export function applyLayout(raw) {
   }
   surface.setPdfSplit(layout.pdfSplit);
   surface.setChatCollapsed(layout.chatCollapsed);
-  applyReference(surface, layout.referenceVisible);
+  applyReference(surface, layout.referenceVisible, true);
   applyMinimized(surface, layout.minimized);
   surface.save?.();
   return layout;
@@ -296,7 +305,7 @@ export function applyViewLayout(raw) {
     touched = true;
   }
   if (typeof raw.referenceVisible === 'boolean') {
-    applyReference(surface, raw.referenceVisible);
+    applyReference(surface, raw.referenceVisible, false);
     touched = true;
   }
   if (Array.isArray(raw.minimized) && raw.minimized.every((flag) => typeof flag === 'boolean')) {
