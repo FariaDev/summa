@@ -123,7 +123,7 @@ export function persistTray(){
 export async function loadImageAttachment(file,stale){
  const name=file.name||'imagem';
  let blob=file,mime=file.type||'image/png';
- /** @type {Blob|null} */ let prepared=null;
+ /** @type {Blob|null} */ let prepared;
  try{prepared=await prepareAttachment(file);}
  catch(e){if(stale())return undefined;toast(/** @type {Error} */ (e)?.message||t('image.convertFailed'));return null;}
  if(stale())return undefined;

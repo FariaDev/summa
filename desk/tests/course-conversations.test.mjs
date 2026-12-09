@@ -11,6 +11,9 @@ const state = await import('../src/state.mjs');
 const {S} = state;
 const {renderConversations} = await import('../src/course-conversations.mjs');
 
+const loggedLines = [];
+window.desk.logError = async (line) => { loggedLines.push(String(line)); };
+
 function primeConversations(response) {
   S.currentCourseId = 'curso-x';
   S.currentSession = '/atual.jsonl';
@@ -18,6 +21,8 @@ function primeConversations(response) {
   S.modelCatalog = [];
   S.sessions = [{path: '/velha.jsonl', label: 'Conversa velha', preview: 'oi', started: 1, engine: 'opencode'}];
   window.desk.conversations = response;
+  loggedLines.length = 0;
+  elFor('#toast').replaceChildren();
   elFor('#conv-list').replaceChildren();
 }
 
@@ -29,12 +34,14 @@ test('#690-1: host responde [] e a lista mostra vazio, sem ressuscitar a sessão
   assert.equal(rows[0].className, 'conv-empty');
 });
 
-test('#690-1: falha do IPC mantém o fallback em memória', async () => {
+test('#690-1/#706-4: falha do IPC mantém o fallback, registra no log e avisa', async () => {
   primeConversations(async () => { throw Error('IPC caiu'); });
   await renderConversations();
   const rows = elFor('#conv-list').children;
   assert.equal(rows.length, 1);
   assert.match(rows[0].className, /^conv-row/);
+  assert.deepEqual(loggedLines, ['conversations: IPC caiu']);
+  assert.ok(elFor('#toast').children.length > 0, 'o aviso session.loadFailed saiu em toast');
 });
 
 test('#690-1: resposta com itens é a lista mostrada', async () => {
