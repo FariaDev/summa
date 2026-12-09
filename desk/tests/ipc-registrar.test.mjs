@@ -93,7 +93,7 @@ function productionFiles() {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name !== 'generated') walk(full);
-      } else if (/\.(cjs|mjs|mts)$/.test(entry.name)) files.push(path.relative(deskDir, full));
+      } else if (/\.(cjs|mjs|mts)$/.test(entry.name)) files.push(path.relative(deskDir, full).split(path.sep).join('/'));
     }
   };
   for (const entry of fs.readdirSync(deskDir, {withFileTypes: true})) {
