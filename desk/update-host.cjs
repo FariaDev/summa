@@ -21,37 +21,11 @@ const {lockedUpdateError}=require('./update-lock-refusal.cjs');
 const {takeSwitchNote}=require('./installed-app-redirect.cjs');
 const dialogsCore=require('./src/generated/dialogsview.core.js').default;
 const {installerAssetName,appImageAssetName,dmgAssetName}=require('./updater-signature.cjs');
-
-/* Destinos que a própria Mesa abre pelo `open-external` (#635): as notas da
-   Release do Summa e o link do Xournal++ no painel de componentes, a página de
-   cadastro do OpenCode Go e a ajuda do OpenCode na primeira abertura. Qualquer
-   outro `https:` pede confirmação nativa no main antes de abrir. */
-const KNOWN_EXTERNAL_URLS=new Set([
- 'https://github.com/xournalpp/xournalpp/releases/latest',
- 'https://opencode.ai/console',
- 'https://opencode.ai/v2/docs/',
-]);
-
-/** Destino conhecido da Mesa (sem confirmação); o resto confirma no main.
- * @param {unknown} url valor recebido pelo handler `open-external`
- * @returns {boolean}
- * @example isKnownExternalUrl('https://github.com/FariaDev/summa/releases/tag/v1') // true
- */
-function isKnownExternalUrl(url){
- if(typeof url!=='string')return false;
- let parsed;
- try{parsed=new URL(url);}catch{return false;}
- if(parsed.protocol!=='https:')return false;
- /* Caminho codificado não ganha atalho: `%2f`/`%5c`/`%2e` escondem separador
-    ou ponto que o prefixo cru não vê (ex.: `releases/..%2f..%2fevil`). */
- if(/%(2f|5c|2e)/i.test(parsed.pathname))return false;
- if(KNOWN_EXTERNAL_URLS.has(parsed.href))return true;
- return parsed.host==='github.com'&&parsed.pathname.startsWith('/FariaDev/summa/releases/');
-}
+const {createOpenExternalHost,isKnownExternalUrl}=require('./src/open-external-host.mts');
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
-function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: Function}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
+function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  /* ---------- updater por clique + painel de componentes ----------
     Somente GETs públicos (releases do GitHub + registry npm); zero telemetria.
@@ -447,48 +421,10 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   catch(error){throw Error(uiMsg('err.log.readableFailed',{detail:causeArg(error)}));}
   return shell.openPath(readable);
  });
- /* #635: a confirmação mora no main. Destino conhecido abre direto; qualquer
-    outro `https:` pergunta no diálogo nativo, com o domínio visível — um
-    renderer comprometido não forja o "Abrir". Sem diálogo entregue, não abre.
-    O `label` (texto do link) é só contexto no detalhe: o domínio mostrado vem
-    da URL conferida aqui, nunca do rótulo. */
- async function confirmExternalNative(url,label=''){
-  if(!dialog||typeof dialog.showMessageBox!=='function')return false;
-  /* O diálogo nativo não passa pelo renderer: o texto precisa vir resolvido
-     (`t` do languageHost); o `uiMsg` cru é a chave marcada para o renderer. */
-  const nativeText=(key,args)=>typeof t==='function'?t(key,args):uiMsg(key,args);
-  const parsed=new URL(url);
-  const shownPath=`${parsed.pathname}${parsed.search}`.slice(0,200);
-  const lines=[parsed.host,shownPath];
-  if(label)lines.push(label);
-  const target=typeof win==='function'?win():null;
-  const options={type:'question',message:nativeText('link.confirm.title'),detail:lines.join('\n'),buttons:[nativeText('common.cancel'),nativeText('link.confirm.open')],defaultId:0,cancelId:0};
-  const result=target?await dialog.showMessageBox(target,options):await dialog.showMessageBox(options);
-  return result?.response===1;
- }
- ipcMain.handle('open-external',async(event,url)=>{
-  if(openCourseNote&&url?.kind==='course-note')return openCourseNote(event,url);
-  /* Fail-closed: sem `allowSender` entregue pelo main, recusa — o default
-     nunca libera. */
-  if(typeof allowSender!=='function'||!allowSender(event))throw Error(uiMsg('err.ipc.senderDenied',{channel:'open-external'}));
-  /* Link do tutor/atividade: `{kind:'external-link', url, label}` montado no
-     renderer; string crua (chamadores conhecidos) segue valendo. O rótulo
-     perde controles C0/C1 e direção bidi antes do diálogo nativo: nenhum
-     caractere invisível pode fingir outro destino no `detail`. */
-  let target=url,label='';
-  if(url&&typeof url==='object'&&url.kind==='external-link'){
-   target=url.url;
-   /* eslint-disable-next-line no-control-regex -- remover os controles é o objetivo */
-   label=typeof url.label==='string'?url.label.replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,200):'';
-  }
-  if(typeof target!=='string'||!/^https:\/\//.test(target))throw Error(uiMsg('err.update.badLink'));
-  /* TEST_MODE vem de `DESK_TEST=1` no ambiente do processo main ao lançar
-     (main.cjs); o renderer não tem IPC que o ligue — `test-mode` no preload é
-     só leitura. Fora de teste, o diálogo nativo sempre pergunta. */
-  if(TEST_MODE||isKnownExternalUrl(target))return shell.openExternal(target);
-  if(!await confirmExternalNative(target,label))return false;
-  return shell.openExternal(target);
- });
+ /* #635: o gate do link externo mora em `open-external-host.mts` (lista de
+    destinos, remetente fail-closed e diálogo nativo); aqui ele só recebe as
+    dependências que o main já entrega a este host. */
+ createOpenExternalHost({ipcMain,shell,dialog,win,allowSender,t,message:uiMsg,testMode:TEST_MODE,openCourseNote}).register();
  /* Checagem automática 1×/dia (Mesa + Claude Code): silenciosa, não bloqueante, cache no
     runtime. O aviso fica no cabeçalho em toda abertura enquanto houver atualização. */
  function scheduleUpdateCheck(){
