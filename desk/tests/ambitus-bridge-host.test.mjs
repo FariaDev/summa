@@ -12,6 +12,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {decodePng} from './png-pixels.mjs';
+import {pollUntil} from './waits.mjs';
 
 const require = createRequire(import.meta.url);
 const {BRIDGE_NAME, PNG_CAP, createAmbitusBridgeHost, inkReadingEnabled, isPng} = require('../ambitus-bridge-host.cjs');
@@ -143,11 +144,16 @@ test('cota esgotada: {reason: quota}', async (t) => {
 });
 
 test('segundo pedido enquanto o primeiro lê: busy', async (t) => {
-  const {host} = startedHost(t, {reader: createFakeInkReader({delayMs: 300})});
+  /* Portão em vez de atraso de 300 ms e espera fixa de 80 ms: no Linux da CI
+     (#742) o primeiro pedido ainda não tinha chegado ao leitor aos 80 ms e o
+     segundo foi lido. Agora o segundo só sai com o primeiro dentro do leitor. */
+  const reader = createFakeInkReader({gate: true});
+  const {host} = startedHost(t, {reader});
   await host.start();
   const first = post(host);
-  await new Promise((resolve) => setTimeout(resolve, 80));
+  await pollUntil(() => reader.calls.length, (count) => count === 1, {timeout: 5000, what: 'o primeiro pedido chegar ao leitor'});
   assert.deepEqual((await post(host)).json, {reason: 'busy'});
+  reader.release();
   assert.deepEqual((await first).json, {text: '∫ x dx'});
 });
 
