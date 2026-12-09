@@ -279,6 +279,9 @@ test('normalização recusa quiz/pergunta incompletos e aceita resposta livre', 
   assert.equal(normalizeQuiz({question: 'x', options: [{label: 'A'}, {label: 'a'}], correctAnswer: 'A'}).correctValues[0], 'A');
   const ask = normalizeAsk({questions: [{question: 'Como?', options: [{label: 'A', description: 'd'}]}]});
   assert.deepEqual(ask.questions[0].options, [{label: 'A', description: 'd'}]);
+  /* #662: rótulos iguais sob a dobra cheia são a mesma opção no perguntar. */
+  assert.throws(() => normalizeAsk({questions: [{question: 'x', options: [{label: 'Sim'}, {label: 'sim'}]}]}), /rótulo único na pergunta \(sob caixa e acento\)/);
+  assert.throws(() => normalizeAsk({questions: [{question: 'x', options: [{label: 'Água'}, {label: 'água'}]}]}), /rótulo único/);
   assert.throws(() => normalizeAsk({questions: []}), /questions/);
   const card = normalizeQuiz(quiz());
   assert.deepEqual(normalizeQuizAnswer(card, {selected: [2]}), {selected: [2], dontKnow: false});
