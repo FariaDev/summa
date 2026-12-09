@@ -180,6 +180,15 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect(popLivro).toBeVisible();
  await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first()).toBeVisible();
  await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toHaveCount(2,'grupo de recentes do chat + grupo do provedor');
+ /* A volta prova com um modelo NÃO semeado: pick do Big Pickle entra na
+    frente dos recentes do chat (o semeado fica atrás), senão o assert
+    seguinte testaria o próprio seed. */
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','big-pickle'])}']`).click();
+ await expect.poll(()=>record().model).toBe('opencode/big-pickle');
+ await expect.poll(()=>page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return m.modelRecentsSnapshot().opencode;
+ })).toEqual([['opencode','big-pickle'],['opencode','gpt-5.5']],'pick não semeado entra nos recentes do chat');
  await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first().click();
  await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5','trocar o modelo zera o esforço');
@@ -194,7 +203,7 @@ await withArtifacts('livros-tutor',async ctx=>{
   const m=await import('./src/model-picker-ui.mjs');
   return {recentes:m.modelRecentsSnapshot(),favoritos:m.modelFavoritesSnapshot()};
  });
- assert.deepEqual(retratos.recentes.opencode?.[0],['opencode','gpt-5.5'],'pick do Livros entra nos recentes do chat');
+ assert.deepEqual(retratos.recentes.opencode?.[0],['opencode','gpt-5.5'],'depois do pick do GPT semeado, ele volta à frente');
  await lista.locator(`[data-key='${JSON.stringify(['opencode','deepseek-v4.1-flash-free'])}'] .model-row-star`).click();
  const favoritosChat=await page.evaluate(async()=>{
   const m=await import('./src/model-picker-ui.mjs');

@@ -2,7 +2,7 @@
 // não pinta no turno vivo; o do runId dono pinta (#551). Importa os módulos
 // reais do renderer e monta um turno em memória, sem motor.
 import assert from 'node:assert/strict';
-import {newRuntime, seedCourse, writeConfigJson, writeDeskJson, launchDesk, withArtifacts} from './helpers.mjs';
+import {newRuntime, seedCourse, writeConfigJson, writeDeskJson, launchDesk, pageWindow, withArtifacts} from './helpers.mjs';
 
 await withArtifacts('chat-turn-mark-guard', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('turn-mark-guard');
@@ -53,14 +53,16 @@ await withArtifacts('chat-turn-mark-guard', async (ctx) => {
     turnState.turnLog = worklog.createLog(Date.now());
     turnState.turnTrack = timeline.beginTrack(timeline.createTrack());
     document.querySelector('#toast')?.replaceChildren();
+    /* Ouve o mesmo canal que o handler do chat: registrado depois dele, o
+       flag só acende quando o aviso já foi tratado (ordem do Set do preload). */
+    window.__avisoVisto = false;
+    window.desk?.onEvent?.(() => { window.__avisoVisto = true; });
   });
-  await app.evaluate(({BrowserWindow}, payload) => {
-    BrowserWindow.getAllWindows()[0]?.webContents.send('pi-event', payload);
-  }, {
+  await (await pageWindow(app, page)).evaluate((bw, payload) => bw.webContents.send('pi-event', payload), {
     type: 'desk_warn', code: 'OPENCODE_MODEL_UNAVAILABLE', turnId: 'u1', runId: 'run-2',
     message: 'opencode.controls.savedUnavailableRetry', model: undefined, thinkingLevel: '',
   });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => window.__avisoVisto === true, null, {timeout: 10000});
   const late = await page.evaluate(async () => {
     const {turnState} = await import('./src/chat/chat-turn-state.mjs');
     const steps = turnState.turnLog?.steps.length ?? -1;
