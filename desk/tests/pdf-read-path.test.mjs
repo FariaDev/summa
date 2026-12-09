@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {tinyPdf} from './helpers.mjs';
 
@@ -144,8 +144,9 @@ test('o enfeite (p. N) e #page=N só saem no fim, com os espaços do formato rea
   assert.equal(isPdfPath('/x/Aula.pdf (p. 3)'), true);
   assert.equal(stripDecorations('/x/Aula.pdf (p. 3) lixo'), '/x/Aula.pdf (p. 3) lixo', 'enfeite no meio não sai');
   assert.equal(stripDecorations('  /x/Aula.pdf (p. 3)  '), '/x/Aula.pdf');
-  assert.equal(stripDecorations(`${pathToFileURL('/x/Aula.pdf').href}#page=2`), '/x/Aula.pdf', 'URL file: vira caminho');
-  assert.equal(stripDecorations(pathToFileURL('/x/Aula.pdf (p. 3)').href), '/x/Aula.pdf', 'URL file: com enfeite também perde o enfeite');
+  const aulaURL = pathToFileURL('/x/Aula.pdf');
+  assert.equal(stripDecorations(`${aulaURL.href}#page=2`), fileURLToPath(aulaURL.href), 'URL file: vira caminho');
+  assert.equal(stripDecorations(pathToFileURL('/x/Aula.pdf (p. 3)').href), fileURLToPath(aulaURL.href), 'URL file: com enfeite também perde o enfeite');
 });
 
 test('isPdfPath aceita espaços nas bordas e recusa não-texto sem explodir', () => {
@@ -264,6 +265,7 @@ test('entrada da lista sem realpath não vira a pasta "." como irmã liberada', 
 
 test('fora do Windows a pasta irmã com caixa diferente não entra (diretório é sensível à caixa)', () => {
   const deps = {
+    platform: 'darwin',
     realpath: (file) => file,
     stat: () => ({isFile: () => true, size: 10}),
     readMagic: () => '%PDF-',
