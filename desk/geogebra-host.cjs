@@ -59,7 +59,7 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  const SNAPSHOT_MAX_CHARS=400000;
  /** @type {{key:string,seq:number,data:string}|null} */
  let liveSnapshot=null;
- /** @type {Map<string,{started:number,saved:number,pending:number}>} */
+ /** @type {Map<string,{started:number,pending:number}>} */
  const captures=new Map();
  /* Época da restauração: sobe a cada documento novo do applet (`did-finish-load`)
     e a cada troca de matéria/sessão Livre (`resetRestored`). Reabrir enquanto
