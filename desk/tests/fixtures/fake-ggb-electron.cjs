@@ -95,10 +95,14 @@ class FakeWebContents {
   }
 
   runJavaScript(code) {
-    const window = {ggbApplet: this.applet};
-    Object.defineProperty(window, '__ggbReady', {get: () => this.ready.value});
-    const context = vm.createContext({window, setTimeout, Promise});
-    return Promise.resolve(vm.runInContext(code, context));
+    /* Um documento só: a janela persiste entre evals, como no Chromium
+       (o host guarda a época da leitura em `window.__ggbEpoch`, #689 F3). */
+    if (!this.context) {
+      this.window = {ggbApplet: this.applet};
+      Object.defineProperty(this.window, '__ggbReady', {get: () => this.ready.value});
+      this.context = vm.createContext({window: this.window, setTimeout, Promise});
+    }
+    return Promise.resolve(vm.runInContext(code, this.context));
   }
 
   async capturePage() {
