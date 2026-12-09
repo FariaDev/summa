@@ -68,15 +68,13 @@ export function fakeSwitchReleaseWithoutAssets(input){
 }
 
 /** IPC de janela: nunca baixa nem abre instaladores durante o teste (#187). */
-export function installFakeSwitchIpc({ipcMain},{target,fail=false}){
+export function installFakeSwitchIpc({ipcMain},{target,fail=false,cancelled=false}){
  let calls=0;
  for(const channel of ['update-switch-target','update-switch','test-switch-count'])ipcMain.removeHandler(channel);
  ipcMain.handle('update-switch-target',()=>target);
- ipcMain.handle('update-switch',()=>{calls++;if(fail)throw Error('fake switch failed');return {ok:true,version:'1.4.0'};});
+ /* cancelled (#634): o diálogo nativo do main recusou — volta como resultado, sem trocar. */
+ ipcMain.handle('update-switch',()=>{calls++;if(fail)throw Error('fake switch failed');return cancelled?{ok:false,cancelled:true}:{ok:true,version:'1.4.0'};});
  ipcMain.handle('test-switch-count',()=>calls);
 }
 
 /** Confirmação observável sem abrir diálogo nativo no teste de janela (#187). */
-export function installFakeSwitchConfirm(answer){
- window.confirm=text=>{document.body.dataset.switchConfirm=text;return answer;};
-}
