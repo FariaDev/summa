@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
   changedPaths,
   evidenceSection,
+  gateFilesTouched,
   judgeVisualEvidence,
   missingEvidenceMessage,
   normalizePath,
@@ -313,4 +314,110 @@ test('merge-base: a main à frente não vira arquivo de tela da PR', () => {
 test('caminho do Windows e com ./ é normalizado antes de casar', () => {
   assert.equal(normalizePath('.\\desk\\src\\a.mjs'), 'desk/src/a.mjs');
   assert.deepEqual(screen('M\t.\\desk\\index.html'), ['desk/index.html']);
+});
+
+// --- Portão da base (#679): a PR não pode esvaziar o check que a confere ---
+
+const GATE_SCRIPT = path.join(ROOT, 'desk/scripts/visual-evidence.mts');
+
+/** Monta uma árvore mínima (renderer -> chat) com allowlist dada e cópia do script real. */
+function arvoreDoPortao(dir, filesAllowlist) {
+  write(dir, 'desk/renderer.mjs', "import './src/chat/chat.mjs';\n");
+  write(dir, 'desk/src/chat/chat.mjs', 'export const tela = 1;\n');
+  write(dir, 'desk/scripts/visual-pure-allowlist.json', JSON.stringify({files: filesAllowlist}));
+  fs.mkdirSync(path.join(dir, 'desk/scripts'), {recursive: true});
+  fs.copyFileSync(GATE_SCRIPT, path.join(dir, 'desk/scripts/visual-evidence.mts'));
+}
+
+/** Roda o CLI do portão como o job roda; opções ausentes omitem a flag. */
+function rodaPortaoCli(dir, {script, root, allowlistFile, diffText, bodyText}) {
+  write(dir, 'alterados.txt', diffText);
+  write(dir, 'corpo.md', bodyText);
+  const args = [script, '--diff-file', path.join(dir, 'alterados.txt'), '--body-file', path.join(dir, 'corpo.md')];
+  if (root) args.push('--root', root);
+  if (allowlistFile) args.push('--allowlist-file', allowlistFile);
+  return spawnSync(process.execPath, args, {encoding: 'utf8'});
+}
+
+test('#679: tela + allowlist esvaziada na PR reprova no portão da base, mas passava no portão da PR', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'evidencia-base-'));
+  try {
+    const base = path.join(dir, 'base');
+    const head = path.join(dir, 'head');
+    arvoreDoPortao(base, []);
+    arvoreDoPortao(head, ['desk/src/chat/chat.mjs']);
+    // Cópia solta do script da base, com raiz e allowlist explícitas: é o desenho do job.
+    const gateDir = path.join(dir, 'gate');
+    fs.mkdirSync(gateDir, {recursive: true});
+    const baseScript = path.join(gateDir, 'visual-evidence.mts');
+    fs.copyFileSync(GATE_SCRIPT, baseScript);
+    const diffText = 'M\tdesk/src/chat/chat.mjs\nM\tdesk/scripts/visual-pure-allowlist.json\n';
+    const novo = rodaPortaoCli(dir, {
+      script: baseScript,
+      root: base,
+      allowlistFile: path.join(base, 'desk/scripts/visual-pure-allowlist.json'),
+      diffText,
+      bodyText: '',
+    });
+    assert.equal(novo.status, 1, novo.stdout + novo.stderr);
+    assert.match(novo.stderr, /muda o próprio portão/);
+    assert.match(novo.stderr, /Evidência visual ausente/);
+    assert.match(novo.stderr, /desk\/src\/chat\/chat\.mjs/);
+    // Vetor antigo, como controle: script+allowlist da própria PR aprovavam sem evidência.
+    const antigo = rodaPortaoCli(dir, {script: path.join(head, 'desk/scripts/visual-evidence.mts'), diffText, bodyText: ''});
+    assert.equal(antigo.status, 0, antigo.stdout + antigo.stderr);
+    assert.match(antigo.stdout, /não mexe em tela/);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('#679: sem tela passa; só allowlist passa sem depender dela; tela com evidência passa', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'evidencia-base-'));
+  try {
+    const base = path.join(dir, 'base');
+    arvoreDoPortao(base, []);
+    const gateDir = path.join(dir, 'gate');
+    fs.mkdirSync(gateDir, {recursive: true});
+    const baseScript = path.join(gateDir, 'visual-evidence.mts');
+    fs.copyFileSync(GATE_SCRIPT, baseScript);
+    const rodaBase = (diffText, bodyText) => rodaPortaoCli(dir, {
+      script: baseScript,
+      root: base,
+      allowlistFile: path.join(base, 'desk/scripts/visual-pure-allowlist.json'),
+      diffText,
+      bodyText,
+    });
+    assert.equal(rodaBase('M\tREADME.md\n', '').status, 0);
+    const soAllowlist = rodaBase('M\tdesk/scripts/visual-pure-allowlist.json\n', '');
+    assert.equal(soAllowlist.status, 0, soAllowlist.stdout + soAllowlist.stderr);
+    const telaComEvidencia = rodaBase(
+      'M\tdesk/src/chat/chat.mjs\nM\tdesk/scripts/visual-pure-allowlist.json\n',
+      evidenceBody,
+    );
+    assert.equal(telaComEvidencia.status, 0, telaComEvidencia.stdout + telaComEvidencia.stderr);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('#679: gateFilesTouched cita só os arquivos do portão presentes no diff', () => {
+  const diff = parseDiff('M\tdesk/scripts/visual-pure-allowlist.json\nM\t.github/workflows/evidencia-visual.yml\nM\tdesk/src/chat/chat.mjs\n');
+  assert.deepEqual(gateFilesTouched(diff), [
+    'desk/scripts/visual-pure-allowlist.json',
+    '.github/workflows/evidencia-visual.yml',
+  ]);
+  assert.deepEqual(gateFilesTouched(parseDiff('M\tREADME.md\n')), []);
+});
+
+test('#679: o job evidência visual roda o script da base, sem pull_request_target e com token só de leitura', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/evidencia-visual.yml'), 'utf8');
+  assert.match(workflow, /name: evidência visual/);
+  assert.match(workflow, /github\.event\.pull_request\.base\.sha/);
+  assert.match(workflow, /gate-base\/desk\/scripts\/visual-evidence\.mts/);
+  assert.match(workflow, /--allowlist-file/);
+  assert.match(workflow, /--root gate-base/);
+  assert.match(workflow, /persist-credentials: false/);
+  assert.match(workflow, /contents: read/);
+  assert.doesNotMatch(workflow, /^\s*pull_request_target\s*:/m);
 });

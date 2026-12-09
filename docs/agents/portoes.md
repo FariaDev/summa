@@ -52,6 +52,13 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   `generated/*.core.js` alcançados), menos `study-data/**`,
   `extensions/summa-mcp/**` e a allowlist explícita de lógica pura; critério e
   testes em [`desk/scripts/visual-evidence.mts`](../../desk/scripts/visual-evidence.mts).
+  O job roda o script, a allowlist e o grafo da base (checkout em
+  `gate-base/`), nunca os da PR (#679): mudar o próprio portão só vale depois
+  da mesclagem, e a PR que depende dessa mudança precisa da evidência — o log
+  avisa com `nota: esta PR muda o próprio portão`. Sem label de emergência:
+  evidência antes/depois é a única saída, como para qualquer tela. Na PR que
+  introduz este portão (e em qualquer PR enquanto a base tiver o script
+  antigo), a nota não aparece, porque quem roda é o script da base.
 - **Evidência de fluxo:** `npm run verify:flow -- <fluxo>` (em `desk/`) abre o
   app real com `LEARNING_DESK_RUNTIME` e `LEARNING_VAULT` temporários e o OpenCode falso, roda o
   fluxo nomeado, tira capturas no claro e no escuro em 900×650 e imprime os

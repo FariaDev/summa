@@ -22,8 +22,14 @@
 
    Uso no CI:
      node scripts/visual-evidence.mts --diff-file <name-status> --body-file <corpo>
+     [--root <raiz-do-grafo> --allowlist-file <allowlist.json>]
    O arquivo de diff tem uma linha `git diff --name-status -M base...head` por
-   linha. A saída é 0 quando passa, 1 quando falta evidência e 2 no uso errado. */
+   linha. A saída é 0 quando passa, 1 quando falta evidência e 2 no uso errado.
+   Sem as flags, raiz e allowlist derivam da posição do script (uso local).
+   No CI o job roda a cópia da base com as duas flags apontando para o checkout
+   da base (#679): a PR não edita o portão que a confere — mudança no script ou
+   na allowlist só vale a partir da mesclagem, e quem depende dela nesta PR
+   precisa da evidência como qualquer mudança de tela. */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +41,7 @@ export type ScreenOptions = {
   readFile?: (rel: string) => string;
   htmlFiles?: string[];
   allowlist?: string[];
+  allowlistFile?: string;
 };
 export type VisualEvidenceVerdict = {
   ok: boolean;
@@ -72,9 +79,9 @@ function defaultReadFile(options: ScreenOptions): (rel: string) => string {
   return (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 }
 
-function readAllowlist(): string[] {
+function readAllowlist(allowlistFile: string = ALLOWLIST_FILE): string[] {
   try {
-    const data = JSON.parse(fs.readFileSync(ALLOWLIST_FILE, 'utf8'));
+    const data = JSON.parse(fs.readFileSync(allowlistFile, 'utf8'));
     return Array.isArray(data?.files) ? data.files.filter((item: unknown) => typeof item === 'string') : [];
   } catch {
     return [];
@@ -140,6 +147,24 @@ export function changedPaths(entries: DiffEntry[]): string[] {
     for (const file of entry.paths) paths.add(file);
   }
   return [...paths];
+}
+
+/** Arquivos do próprio portão: mudá-los na PR não muda o veredito dela (#679). */
+export const GATE_FILES = [
+  'desk/scripts/visual-evidence.mts',
+  'desk/scripts/visual-pure-allowlist.json',
+  '.github/workflows/evidencia-visual.yml',
+];
+
+/**
+ * Arquivos do portão tocados pelo diff, para avisar no log do job.
+ * @param {DiffEntry[]} entries saída de parseDiff
+ * @returns {string[]} subset de GATE_FILES presente no diff
+ * @example gateFilesTouched(parseDiff('M\tdesk/scripts/visual-pure-allowlist.json')) // ['desk/scripts/visual-pure-allowlist.json']
+ */
+export function gateFilesTouched(entries: DiffEntry[]): string[] {
+  const changed = new Set(changedPaths(entries));
+  return GATE_FILES.filter((file) => changed.has(file));
 }
 
 function refsOf(rel: string, text: string): string[] {
@@ -214,7 +239,7 @@ function alwaysScreen(rel: string): boolean {
  */
 export function screenFiles(entries: DiffEntry[], options: ScreenOptions = {}): string[] {
   const reachable = reachableFiles(options);
-  const allow = new Set(options.allowlist ?? readAllowlist());
+  const allow = new Set(options.allowlist ?? readAllowlist(options.allowlistFile));
   const found = new Set<string>();
   for (const rel of changedPaths(entries)) {
     if (SKIPPED_DIRECTORIES.test(rel) || NODE_ONLY.test(rel) || allow.has(rel)) continue;
@@ -326,8 +351,8 @@ export function visualEvidence(body: string): EvidenceCounts {
  * @returns {VisualEvidenceVerdict}
  * @example judgeVisualEvidence({diff: parseDiff('M\tdesk/renderer.mjs'), body: ''}).ok // false
  */
-export function judgeVisualEvidence({diff, body, root, readFile, htmlFiles, allowlist}: {diff: DiffEntry[]; body: string} & ScreenOptions): VisualEvidenceVerdict {
-  const screens = screenFiles(diff, {root, readFile, htmlFiles, allowlist});
+export function judgeVisualEvidence({diff, body, root, readFile, htmlFiles, allowlist, allowlistFile}: {diff: DiffEntry[]; body: string} & ScreenOptions): VisualEvidenceVerdict {
+  const screens = screenFiles(diff, {root, readFile, htmlFiles, allowlist, allowlistFile});
   const evidence = visualEvidence(body);
   const base = {screenFiles: screens, images: evidence.images, before: evidence.beforeImages > 0, after: evidence.afterImages > 0, ok: true, problem: ''};
   if (!screens.length) return base;
@@ -377,11 +402,17 @@ function main(): void {
   const diffFile = argumentValue(argv, '--diff-file');
   const bodyFile = argumentValue(argv, '--body-file');
   if (!diffFile || !bodyFile) {
-    console.error('uso: node scripts/visual-evidence.mts --diff-file <name-status> --body-file <corpo-da-pr>');
+    console.error('uso: node scripts/visual-evidence.mts --diff-file <name-status> --body-file <corpo-da-pr> [--root <raiz> --allowlist-file <arquivo>]');
     process.exit(2);
   }
   const diff = parseDiff(fs.readFileSync(diffFile, 'utf8'));
-  const verdict = judgeVisualEvidence({diff, body: fs.readFileSync(bodyFile, 'utf8')});
+  const gateTouched = gateFilesTouched(diff);
+  if (gateTouched.length) {
+    console.error(`nota: esta PR muda o próprio portão (${gateTouched.join(', ')}); o veredito usa script, allowlist e grafo da base (#679).`);
+  }
+  const root = argumentValue(argv, '--root') || undefined;
+  const allowlistFile = argumentValue(argv, '--allowlist-file') || undefined;
+  const verdict = judgeVisualEvidence({diff, body: fs.readFileSync(bodyFile, 'utf8'), root, allowlistFile});
   if (!verdict.ok) {
     console.error(missingEvidenceMessage(verdict));
     process.exit(1);
@@ -391,4 +422,15 @@ function main(): void {
     : 'evidência visual: ok (a PR não mexe em tela)');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// realpath dos dois lados: invocar por caminho com symlink (ex.: /var no macOS)
+// não pode virar saída 0 silenciosa sem main() rodar.
+function isMainModule(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) main();
