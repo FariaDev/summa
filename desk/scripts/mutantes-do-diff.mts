@@ -143,16 +143,68 @@ function countLines(ranges: LineRange[]): number {
   return ranges.reduce((sum, range) => sum + range.end - range.start + 1, 0);
 }
 
+/* #770: referência de tipo não carrega o módulo em runtime, mas o leitor
+   seguia `import(…)` de JSDoc e de `type X = import(...)` como
+   aresta: qualquer teste que importava um host com o tipo do `live` virava
+   teste do `main.cjs` inteiro (e dos boot hosts), sem nunca carregá-los —
+   foi o 0 mortos / 147 sobreviventes da #763 em `boot-host.mts`. Saem do
+   texto as linhas `import type`/`export type` e `type X = ...`, e o
+   `import('...')` em linha de comentário JSDoc (prefixo com `*` ou tag
+   `@param`/`@returns`/`@typedef`/`@type`); o `import()` dinâmico de código
+   (`await import(...)`, `= import(...)`) fica. */
+function semImportDeTipo(text: string): string {
+  const semLinhasDeTipo = text
+    .replace(/^[^\S\n]*(?:import\s+type|export\s+type)\b[^\n]*/gm, '')
+    .replace(/^[^\S\n]*(?:export\s+)?type\s+[\w$]+\s*=.*$/gm, '');
+  return semLinhasDeTipo.replace(/\bimport\(\s*(?:'[^']+'|"[^"]+"|`[^`$]+`)\s*\)/g, (match: string, ...rest: unknown[]) => {
+    const whole = String(rest[rest.length - 1]);
+    const offset = Number(rest[rest.length - 2]);
+    const prefix = whole.slice(whole.lastIndexOf('\n', offset - 1) + 1, offset);
+    const deTipo = /^\s*\*/.test(prefix) || /@(param|returns?|typedef|type)\b/.test(prefix);
+    return deTipo ? '' : match;
+  });
+}
+
+/* #770: `const require2 = createRequire(import.meta.url)` seguido de
+   `require2(…)` com literal — o apelido do `core.test.mjs` que carrega o
+   main de verdade — escapava do leitor (o `require(` com literal não casa
+   o nome com dígito e o `createRequire(...)()` inline não é o apelido). Só apelido nascido de
+   `import.meta.url` vale: aí o literal resolve contra este arquivo. */
+function aliasRequireSpecifiers(text: string): string[] {
+  const found = new Set<string>();
+  /* Comentário que cita a forma não carrega módulo: fora do texto antes de
+     procurar declaração e chamada, senão o próprio comentário vira aresta. */
+  const source = text.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const declara = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*createRequire\s*\(\s*import\.meta\.url\s*\)/g;
+  for (const decl of source.matchAll(declara)) {
+    const name = decl[1].replace(/\$/g, '\\$');
+    const chamadas = new RegExp(`\\b${name}\\s*\\(\\s*(?:'([^']+)'|"([^"]+)"|` + '`([^`$]+)`' + `)\\s*\\)`, 'g');
+    for (const call of source.matchAll(chamadas)) {
+      const specifier = call.slice(1).find((value) => value !== undefined);
+      if (specifier) found.add(specifier);
+    }
+  }
+  return [...found];
+}
+
 /**
  * Lê os specifiers relativos de código de um arquivo (teste ou fixture) com o
  * mesmo leitor da evidência visual (#712): `import`/`from`, `import()`,
- * `require` e `createRequire(...)()` com literal (#750).
+ * `require` e `createRequire(...)()` com literal (#750), mais o apelido de
+ * `createRequire(import.meta.url)` chamado com literal (#770). Referência de
+ * tipo — JSDoc `import('...')`, `import type`, `type X = import(...)` — não
+ * cria aresta (#770): só código que carrega o módulo em runtime.
  * @param {string} text conteúdo do arquivo
  * @returns {string[]}
  * @example parseImports("createRequire(import.meta.url)('../src/a.cjs')") // ['../src/a.cjs']
  */
 export function parseImports(text: string): string[] {
-  return codeImportSpecifiers(text).filter((specifier) => specifier.startsWith('.'));
+  const source = String(text || '');
+  const found = new Set(codeImportSpecifiers(semImportDeTipo(source)).filter((specifier) => specifier.startsWith('.')));
+  for (const specifier of aliasRequireSpecifiers(source)) {
+    if (specifier.startsWith('.')) found.add(specifier);
+  }
+  return [...found].sort();
 }
 
 /**
