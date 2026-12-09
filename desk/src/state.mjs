@@ -40,7 +40,7 @@ import {tutorNotebookCount} from './tutor/tutor-notebooks.mjs';
 /* Quem chama sabe o tipo do elemento (input, select, dialog...), por isso `any`. */
 /** @param {string} s @returns {any} */
 export function $(s){return document.querySelector(s);}
-export const S={supportsImages:true,switching:false,modelCatalog:[],library:/** @type {{name: string, path: string, folder?: string}[]} */ ([]),panels:/** @type {import('./pdf/pdf.mjs').PdfPanel[]} */ ([]),pdfDivider:null,connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:/** @type {{path: string, label: string, engine: string, preview: string, started: number, origin?: any, handoff?: any}[]} */ ([]),captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',a11y:{...DEFAULT_ACCESSIBILITY},composerPins:/** @type {string[]} */ ([]),composerAlong:true,webSearch:false,ggbActive:false,currentCourseId:'',workspace:/** @type {{kind: string, id?: string, title?: string}|null} */ (null),autoCompact:false,sendAttemptId:'',bookmarks:/** @type {{name: string, path: string, page: number}[]} */ ([]),reviewItems:[],reviewActive:false,attachments:/** @type {any[]} */ ([]),pdfAttachments:/** @type {any[]} */ ([]),attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
+export const S={supportsImages:true,switching:false,modelCatalog:[],library:/** @type {{name: string, path: string, folder?: string}[]} */ ([]),panels:/** @type {import('./pdf/pdf.mjs').PdfPanel[]} */ ([]),pdfDivider:/** @type {HTMLElement|null} */ (null),connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:/** @type {{path: string, label: string, engine: string, preview: string, started: number, origin?: any, handoff?: any}[]} */ ([]),captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',a11y:{...DEFAULT_ACCESSIBILITY},composerPins:/** @type {string[]} */ ([]),composerAlong:true,webSearch:false,ggbActive:false,currentCourseId:'',workspace:/** @type {{kind: string, id?: string, title?: string}|null} */ (null),autoCompact:false,sendAttemptId:'',bookmarks:/** @type {{name: string, path: string, page: number}[]} */ ([]),reviewItems:[],reviewActive:false,attachments:/** @type {any[]} */ ([]),pdfAttachments:/** @type {any[]} */ ([]),attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
 /* Fatos do indicador de modelo e esforço (ticket #14): o estado de conexão
    (`state` + rótulo que o host já usa no ponto) e a escolha em uso. Quem mostra
    é o `tutor-header.mjs`; o evento `desk-tutor-link` evita o ciclo de imports.
@@ -506,9 +506,12 @@ function applyDesk(desk){
  return {title,specs,two,flags};
 }
 let courseLoadGeneration=0;
-/** @param {any} data @param {{publishWorkspace?: boolean}} [options] */
-export async function loadCourse(data,{publishWorkspace=true}={}){
- const loadGeneration=++courseLoadGeneration;
+/* Aplica o `initialData` ao `S` de forma síncrona — todas as atribuições de
+   estado da troca de matéria moram aqui, num lugar só (#722). O
+   `loadCourse` é o orquestrador fino: publica o workspace, carrega os
+   leitores e fecha o layout; nada aqui espera rede nem PDF. */
+/** @param {any} data */
+export function applyCourseData(data){
  const previousCourseId=S.currentCourseId;
  const previousSession=S.currentSession;
  S.workspace=data.workspace||{kind:data.courseId==='mesa-free'?'free':'course',id:data.courseId||''};
@@ -577,6 +580,12 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
     contexto: o título do cartão leva a matéria, então só depois dos fatos da
     matéria — e nada é enviado aqui. */
  setResumeRecord(data.resume);
+ return desk;
+}
+/** @param {any} data @param {{publishWorkspace?: boolean}} [options] */
+export async function loadCourse(data,{publishWorkspace=true}={}){
+ const loadGeneration=++courseLoadGeneration;
+ const desk=applyCourseData(data);
  /* O chrome da matéria (abas + menus) é do `core/tabsview.bend`, aplicado no
     `renderTabsView`/`renderMenus` do main.mjs: avisar aqui fecha o vão antes do
     carregamento dos PDFs — abas e itens de menu ficam prontos no mesmo tick que
