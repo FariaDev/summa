@@ -85,10 +85,11 @@ function htmlKeys() {
   return keys;
 }
 
+const scriptFiles = () => [...sourceScripts(path.join(deskDir, 'src')).filter((f) => !f.endsWith('i18n.mjs')), ...filesIn(deskDir, '.cjs'), ...filesIn(deskDir, '.mjs')];
+
 function scriptKeys() {
   const keys = [];
-  const hostFiles = [...filesIn(deskDir, '.cjs'), ...filesIn(deskDir, '.mjs')];
-  const files = [...sourceScripts(path.join(deskDir, 'src')).filter((f) => !f.endsWith('i18n.mjs')), ...hostFiles];
+  const files = scriptFiles();
   /* t('chave'), message('chave') e os apelidos que os módulos usam para fugir de variável local. */
   const call = /(?:\bt|\bmessage|languageHost\.t|\buiT|\buiMessage|\btranslate)\('([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)'/g;
   for (const file of files) {
@@ -114,6 +115,92 @@ test('toda chave do index.html e dos scripts existe no catálogo', () => {
   const keys = scriptKeys();
   assert.ok(keys.length > 20, `esperava dezenas de chaves nos scripts, achei ${keys.length}`);
   for (const key of keys) assert.ok(exists(key), `scripts: chave "${key}" não está em pt-BR.json`);
+});
+
+/* Nomes dos argumentos de um objeto literal a partir de `from`: `[]` sem
+   segundo argumento, `null` quando o segundo argumento não é objeto literal
+   conferível (variável, spread, chave computada). Valor aninhado (outro
+   `message()`) é saltado pelo balanceamento de chaves. */
+function literalArgNames(text, from) {
+  let i = from;
+  const skipWs = () => { while (i < text.length && /\s/.test(text[i])) i++; };
+  skipWs();
+  if (text[i] !== ',') return [];
+  i++; skipWs();
+  if (text[i] !== '{') return null;
+  i++; skipWs();
+  if (text[i] === '.' || text[i] === '[') return null;
+  const names = [];
+  let depth = 1;
+  let expectName = true;
+  while (i < text.length && depth > 0) {
+    const char = text[i];
+    if (char === "'" || char === '"' || char === '`') {
+      i++;
+      while (i < text.length && text[i] !== char) { if (text[i] === '\\') i++; i++; }
+      i++;
+      continue;
+    }
+    if (char === '{') { depth++; i++; continue; }
+    if (char === '}') { depth--; i++; continue; }
+    if (depth === 1 && expectName) {
+      const name = /^[A-Za-z_$][\w$]*/.exec(text.slice(i));
+      if (name) {
+        let end = i + name[0].length;
+        while (end < text.length && /\s/.test(text[end])) end++;
+        if (text[end] === ':' || text[end] === ',' || text[end] === '}') names.push(name[0]);
+        i = end;
+        expectName = false;
+        continue;
+      }
+      if (char === ',') expectName = true;
+      i++;
+      continue;
+    }
+    if (depth === 1 && char === ',') expectName = true;
+    i++;
+  }
+  return names;
+}
+
+/** Chamadas literais `message('chave', {...})`/`t('chave', {...})` dos scripts. */
+function scriptMessageCalls() {
+  const calls = [];
+  const nonLiteral = [];
+  const call = /(?:\bt|\bmessage|languageHost\.t|\buiT|\buiMessage|\btranslate)\(\s*'([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)'/g;
+  for (const file of scriptFiles()) {
+    const text = read(file);
+    for (const match of text.matchAll(call)) {
+      const label = `${path.relative(deskDir, file)}: "${match[1]}"`;
+      const names = literalArgNames(text, match.index + match[0].length);
+      if (names === null) nonLiteral.push(label);
+      else calls.push({label, key: match[1], names});
+    }
+  }
+  return {calls, nonLiteral};
+}
+
+/* Argumentos que as frases da chave pedem, somando as formas de plural. */
+const catalogueNames = (key) => [...new Set([key, `${key}.one`, `${key}.other`].flatMap((candidate) => uniqueNames(ptBR[candidate] ?? '')))].sort();
+
+/* #649: os `message()`/`t()` em JS passam os mesmos argumentos que a frase pede
+   nos dois idiomas (a paridade acima já iguala en e pt-BR chave a chave, então
+   conferir pt-BR cobre os dois). `count` a mais só vale com formas .one/.other:
+   ele escolhe a forma no plural mesmo quando a frase não interpola {count}. */
+test('message()/t() em JS passam os argumentos que o catálogo pede', () => {
+  const {calls, nonLiteral} = scriptMessageCalls();
+  assert.ok(calls.length > 20, `esperava dezenas de chamadas literais, achei ${calls.length}`);
+  assert.deepEqual(nonLiteral, [], 'message()/t() com chave literal e argumentos não literais não são conferíveis: passe um objeto literal');
+  for (const {label, key, names} of calls) {
+    const expected = catalogueNames(key);
+    const passed = [...new Set(names)].sort();
+    const missing = expected.filter((name) => !passed.includes(name));
+    assert.deepEqual(missing, [], `${label} não passa [${missing}] que a frase pede [${expected}]`);
+    const allowed = new Set(expected);
+    if (`${key}.one` in ptBR || `${key}.other` in ptBR) allowed.add('count');
+    const extra = passed.filter((name) => !allowed.has(name));
+    assert.deepEqual(extra, [], `${label} passa argumento(s) sem placeholder: [${extra}]`);
+  }
 });
 
 function localeUses(sources) {
