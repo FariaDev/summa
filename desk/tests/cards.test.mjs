@@ -252,7 +252,8 @@ test('normalização recusa quiz/pergunta incompletos e aceita resposta livre', 
   assert.throws(() => normalizeQuiz({question: 'x', options: [{label: 'a'}], correctAnswer: 'a'}), /options/);
   assert.throws(() => normalizeQuiz(quiz({correctAnswer: '5'})), /correctAnswer/);
   assert.throws(() => normalizeQuiz(quiz({options: [{label: 'a', value: 'x'}, {label: 'b', value: 'x'}], correctAnswer: 'x'})), /valor único/);
-  assert.throws(() => normalizeQuiz({question: 'x', options: [{label: 'A'}, {label: 'a'}], correctAnswer: 'A'}), /alternativas não vazias/);
+  /* `A`/`a` sem value: símbolo curto, a caixa é o significado (revisão da #668). */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'A'}, {label: 'a'}], correctAnswer: 'A'}).correctValues[0], 'A');
   const ask = normalizeAsk({questions: [{question: 'Como?', options: [{label: 'A', description: 'd'}]}]});
   assert.deepEqual(ask.questions[0].options, [{label: 'A', description: 'd'}]);
   assert.throws(() => normalizeAsk({questions: []}), /questions/);
@@ -260,6 +261,42 @@ test('normalização recusa quiz/pergunta incompletos e aceita resposta livre', 
   assert.deepEqual(normalizeQuizAnswer(card, {selected: [2]}), {selected: [2], dontKnow: false});
   assert.throws(() => normalizeQuizAnswer(card, {selected: [1, 2]}), /um índice/);
   assert.throws(() => normalizeAskAnswer(normalizeAsk({questions: [{question: 'x'}]}), {answers: [{selected: [], text: ''}]}), /um rótulo/);
+});
+
+test('alternativas gêmeas sob dobra Unicode ou pelo rótulo repetido são recusadas (#658/#661)', () => {
+  const gemeas = (options, correctAnswer) => () => normalizeQuiz({question: 'x', options, correctAnswer});
+  assert.throws(gemeas([{label: 'É energia'}, {label: 'é energia'}], 'É energia'), /alternativas não vazias e distintas/);
+  assert.throws(gemeas([{label: 'Água'}, {label: 'água'}], 'Água'), /alternativas não vazias e distintas/);
+  assert.throws(gemeas([{label: 'Mesmo'}, {label: 'mesmo'}], 'Mesmo'), /alternativas não vazias e distintas/);
+  /* Forma decomposta também dobra igual à composta (NFC, #658). */
+  assert.throws(gemeas([{label: 'A\u0301gua', value: 'v1'}, {label: 'água', value: 'v2'}], 'v1'), /alternativas não vazias e distintas/);
+  assert.throws(gemeas([{label: 'Água', value: 'v1'}, {label: 'água', value: 'v2'}], 'v2'), /alternativas não vazias e distintas/);
+  /* Valor curto compara exato (a correção também é exata); valor longo que
+     dobra igual recusa mesmo com rótulos distintos. */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'um', value: 'É'}, {label: 'dois', value: 'é'}], correctAnswer: 'É'}).correctValues[0], 'É');
+  assert.throws(gemeas([{label: 'um', value: 'Água'}, {label: 'dois', value: 'água'}], 'Água'), /alternativas não vazias e distintas/);
+  /* Rótulo curto (≤3 grafemas) é símbolo/unidade: a caixa é o significado.
+     Para o aluno `A` e `a` são visivelmente diferentes (revisão da #668). */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'A', value: 'v1'}, {label: 'a', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'x', value: 'v1'}, {label: 'X', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'S', value: 'v1'}, {label: 's', value: 'v2'}], correctAnswer: 'v1'}).correctValues[0], 'v1');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'ΔH', value: 'v1'}, {label: 'δh', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'mL', value: 'v1'}, {label: 'ML', value: 'v2'}], correctAnswer: 'v1'}).correctValues[0], 'v1');
+  /* Fronteira dos 3 grafemas: 3 compara exato, 4 é texto e dobra. */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'kJ.', value: 'v1'}, {label: 'KJ.', value: 'v2'}], correctAnswer: 'v1'}).correctValues[0], 'v1');
+  assert.throws(gemeas([{label: 'Cal.', value: 'v1'}, {label: 'cal.', value: 'v2'}], 'v2'), /alternativas não vazias e distintas/);
+  /* Grafemas contam por segmento, não por unidade de código: 2 grafemas em
+     4 unidades continuam curtos; compostos iguais sob NFC recusam. */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'A\u0301B\u0301', value: 'v1'}, {label: 'a\u0301b\u0301', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.throws(gemeas([{label: '\u00c1', value: 'v1'}, {label: 'A\u0301', value: 'v2'}], 'v1'), /alternativas não vazias e distintas/);
+  /* Sem value explícito o valor é o rótulo e a chave é a mesma: curto exato
+     aceita, e a certa `X` é a opção `X`, não a `x` (revisão da #668). */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'x'}, {label: 'X'}], correctAnswer: 'X'}).correctValues[0], 'X');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'S'}, {label: 's'}], correctAnswer: 's'}).correctValues[0], 's');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'ΔH'}, {label: 'δh'}], correctAnswer: 'δh'}).correctValues[0], 'δh');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'mL'}, {label: 'ML'}], correctAnswer: 'mL'}).correctValues[0], 'mL');
+  assert.throws(gemeas([{label: 'x'}, {label: 'q'}], 'X'), /correctAnswer/);
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'Água'}, {label: 'Fogo'}], correctAnswer: 'Água'}).correctValues[0], 'Água');
 });
 
 test('a ponte /card devolve shown e encaminha escopo/args; sem host a rota não existe', async () => {
