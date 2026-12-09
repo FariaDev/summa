@@ -86,7 +86,7 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   await page.locator('#settings-tab-avisos').click();
   await page.selectOption('#ui-language', 'en');
   await waitLang(page, 'en');
-  await page.locator('#settings-dialog button[value="cancel"]').last().click();
+  await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
   await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
   await reviewShot(page, out, 'after-switch-en.png');
 
@@ -122,7 +122,7 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   await page.locator('#settings-tab-avisos').click();
   await page.selectOption('#ui-language', 'en');
   await waitLang(page, 'en');
-  await page.locator('#settings-dialog button[value="cancel"]').last().click();
+  await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
   await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
   const focusedRemove = await page.evaluate(() => ({
     key: document.activeElement?.closest?.('.attachment')?.dataset?.key ?? null,

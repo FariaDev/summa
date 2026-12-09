@@ -73,36 +73,73 @@ function sameRefusal(adapter, model, turn, epoch, deliveryEpoch) {
  * @param {string} saved
  * @param {string} refusedTurn
  * @param {string} refusedKey
+ * @param {string} refusedRunId
  * @param {number} epoch
  * @param {number} deliveryEpoch
  * @returns {Promise<void>}
  */
-async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, deliveryEpoch) {
-  const fallback = await adapter.controls.defaultSelection();
-  if (!sameRefusal(adapter, saved, refusedTurn, epoch, deliveryEpoch)) return;
-  let applied = false;
-  /* O padrão igual ao recusado não é saída: o servidor já o negou (#528). */
-  if (fallback?.model && fallback.model !== saved) {
-    adapter.controls.selection = adapter.controls.resolve({refused: true, fallback});
-    applied = await applyFallback(adapter);
-    if (!sameRefusal(adapter, fallback.model, refusedTurn, epoch, deliveryEpoch)) return;
-  }
-  if (!applied) {
-    adapter.controls.selection = {model: null, effort: null};
-    adapter.modelApplied = false;
-  }
+/**
+ * O aviso da recusa com a seleção ativa do momento. O serviço o usa para
+ * atualizar a marca do turno e gravar a seleção no descritor (#551/#651).
+ * @param {Record<string, any>} adapter
+ * @param {boolean} applied
+ * @param {string} refusedTurn
+ * @param {string} refusedKey
+ * @param {string} refusedRunId runId do turno recusado, capturado na recusa
+ * @returns {void}
+ */
+function emitRecoveryWarning(adapter, applied, refusedTurn, refusedKey, refusedRunId) {
   if (!adapter.controls.notice(true, true)) return;
   const view = adapter.controls.view();
   adapter.emitEvent('warning', {
     code: 'OPENCODE_MODEL_UNAVAILABLE',
+    /* O turno DONO do aviso (§657 re-checagem): o carimbo do emitEvent é o
+       run corrente, que um envio novo já trocou — com ele, o chat carimba
+       a marca no turno errado. O payload sobrescreve o carimbo. */
+    ...(refusedRunId ? {runId: refusedRunId} : {}),
     message: message(applied ? 'opencode.controls.savedUnavailableRetry' : 'opencode.controls.savedUnavailablePick'),
     /* Identidade do turno recusado (#551): o chat prende a marca no diário
        desse turno e o serviço a grava no descritor logo depois. `turnKey` é
        o id do servidor (ou o uuid local, quando ele não veio). */
     turnId: refusedTurn,
     turnKey: refusedKey,
-    ...(applied ? {model: view.model, thinkingLevel: view.thinkingLevel} : {}),
+    applied,
+    model: view.model,
+    thinkingLevel: view.thinkingLevel,
+    /* Seleção ativa explícita (#651): o serviço a grava no descritor pela
+       mesma fronteira da escolha do aluno; sem padrão aplicado ela é a
+       salva, que é o modelo da sessão (#652). */
+    selection: {model: adapter.controls.selection.model, effort: adapter.controls.selection.effort},
   });
+}
+
+async function recoverSelection(adapter, saved, refusedTurn, refusedKey, refusedRunId, epoch, deliveryEpoch) {
+  const savedSelection = {model: saved, effort: adapter.controls.selection.effort || null};
+  const fallback = await adapter.controls.defaultSelection();
+  if (!sameRefusal(adapter, saved, refusedTurn, epoch, deliveryEpoch)) return;
+  let applied = false;
+  /* O padrão igual ao recusado não é saída: o servidor já o negou (#528). */
+  if (fallback?.model && fallback.model !== saved) {
+    adapter.controls.selection = adapter.controls.resolve({refused: true, fallback, applied: true, saved: savedSelection});
+    applied = await applyFallback(adapter);
+    if (!sameRefusal(adapter, fallback.model, refusedTurn, epoch, deliveryEpoch)) {
+      /* O padrão já está na sessão: mesmo com envio novo ou troca do aluno
+         no meio do POST, a seleção aplicada é a ativa do momento e precisa
+         chegar ao serviço — senão o descritor volta ao recusado enquanto a
+         sessão está no padrão (§657). A troca do aluno, se houve, grava a
+         dela logo depois, pela espera que ela faz da recuperação. */
+      if (applied) emitRecoveryWarning(adapter, true, refusedTurn, refusedKey, refusedRunId);
+      return;
+    }
+  }
+  if (!applied) {
+    /* Sem padrão aplicado, a sessão continua com o modelo recusado: o 2.4.6
+       recusa `POST /model` com `null` (medido) e a recusa não recria a
+       sessão. A escolha ativa continua sendo a salva — o chip não mente
+       "automático" — e o próximo turno tenta o padrão de novo (#652). */
+    adapter.controls.selection = adapter.controls.resolve({refused: true, fallback, applied: false, saved: savedSelection});
+  }
+  emitRecoveryWarning(adapter, applied, refusedTurn, refusedKey, refusedRunId);
 }
 
 /**
@@ -118,10 +155,11 @@ async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, 
 async function recoverModelChoice(adapter) {
   const refusedTurn = adapter.turn?.id || adapter.lastTurnId || '';
   const refusedKey = String(adapter.runId || refusedTurn || '');
+  const refusedRunId = String(adapter.runId || '');
   const saved = String(adapter.turn?.model || adapter.lastTurnModel || '');
   if (!saved || !refusedTurn || adapter.recoveryTurn === refusedTurn) return;
   adapter.recoveryTurn = refusedTurn;
-  const recovery = recoverSelection(adapter, saved, refusedTurn, refusedKey, adapter.selectionEpoch, adapter.deliveryEpoch);
+  const recovery = recoverSelection(adapter, saved, refusedTurn, refusedKey, refusedRunId, adapter.selectionEpoch, adapter.deliveryEpoch);
   adapter.modelRecovery = recovery;
   try {
     await recovery;

@@ -30,6 +30,16 @@ test('navegação sem seção válida marca a primeira',()=>{
  assert.equal(buttons.filter(b=>'aria-current' in attrs(b)).length,1);
 });
 
+test('Aparência e avisos vale na hora: sem dica no rodapé e sem Salvar/Cancelar sem mudança pendente (#624)',()=>{
+ assert.equal(core.footerHint('avisos'),'');
+ assert.equal(core.footerHintFor('avisos',false,false),'');
+ assert.equal(core.showsSaveActions('avisos',false),false);
+ assert.equal(core.showsSaveActions('avisos',true),true);
+ assert.equal(core.showsSaveActions('materias',false),true);
+ assert.equal(core.showsSaveActions('pastas',false),true);
+ assert.equal(ptText(core.footerHintFor('avisos',true,true)),'O tutor está respondendo. Dá para salvar quando ele terminar.');
+});
+
 test('validação: linha em branco não é erro; matéria completa também não',()=>{
  assert.deepEqual(issues([]),[]);
  assert.deepEqual(issues([row('','',''),row('A','Cálculo','/pdfs/a')]),[]);

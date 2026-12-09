@@ -17,7 +17,7 @@ async function trocarIdioma(page,idioma){
  await ajustes.locator('#settings-tab-avisos').click();
  await ajustes.locator('#ui-language').selectOption(idioma);
  await expect(page.locator('html')).toHaveAttribute('lang',idioma);
- await ajustes.locator('#settings-save').click();
+ await ajustes.evaluate(d=>d.close()); /* #624: sem Salvar na seção ao vivo; fechar basta */
  await expect(ajustes).toBeHidden();
 }
 

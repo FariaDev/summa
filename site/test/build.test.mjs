@@ -136,6 +136,7 @@ test('réplica da demo: inert só no cenário puro; o roteiro inteiro fica oper�
       ['class="calc"', 'calculadora'],
       ['id="caderno"', 'tela do Caderno'],
       ['class="view view-ggb"', 'tela do GeoGebra'],
+      ['id="gear-btn"', 'engrenagem das configurações (#632: parada de Tab que abria painel inert)'],
       ['id="settings"', 'popover de configurações'],
       ['id="qr-pop"', 'popover do QR'],
       ['id="model-pop"', 'popover do modelo'],
@@ -170,6 +171,42 @@ test('réplica da demo: inert só no cenário puro; o roteiro inteiro fica oper�
     assert.match(tools, /setTab\('livre'\)/, 'a paleta tem comando para a aba Livre');
     const contentPt = await readFile(join(out, 'assets/js/content-pt.js'), 'utf8');
     assert.match(contentPt, /livre: 'Ir para a aba Livre'/, 'o comando tem nome nos dois idiomas');
+  } finally {
+    await rm(out, {recursive: true, force: true});
+  }
+});
+
+test('miudezas (#632): sistemas em botões, primeira pergunta aberta, Conectar diz o porquê antes das abas', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
+  try {
+    await build({out, releases: fixture, offline: false});
+    const pt = await readFile(join(out, 'index.html'), 'utf8');
+    const en = await readFile(join(out, 'en/index.html'), 'utf8');
+    const paginas = [
+      [pt, 'Quanto custa?', 'Para responder, o tutor usa um modelo de IA pela conta que você escolher'],
+      [en, 'How much does it cost?', 'To answer, the tutor uses an AI model through the account you choose'],
+    ];
+    for (const [page, custo, lead] of paginas) {
+      assert.match(page, new RegExp(`<details open><summary>${custo}`), 'a primeira pergunta (custo) vem aberta');
+      assert.equal((page.match(/<details open>/g) || []).length, 1, 'só a primeira vem aberta');
+      // O porquê da conta aparece antes da primeira aba de Conectar.
+      assert.ok(page.indexOf(lead) > page.indexOf('id="conectar"') && page.indexOf(lead) < page.indexOf('data-tab="go"'), 'a frase do problema vem antes das abas');
+      // As abas já começam no caminho marcado Recomendado, selecionado e aberto.
+      const conectar = page.slice(page.indexOf('id="conectar"'));
+      assert.match(conectar.slice(0, conectar.indexOf('</div>\n  <!--')), /data-tab="go" aria-selected="true"[^>]*>OpenCode Go <span class="tab-badge">/, 'a primeira aba é a marcada Recomendado');
+      assert.match(page, /<span class="get-os"><\/span>/, 'há a fileira dos outros sistemas');
+      assert.match(page, /<button[^>]*id="gear-btn"[^>]*\binert\b/, 'a engrenagem volta ao inert: não abre painel inoperável');
+    }
+    const css = await readFile(join(out, 'assets/style.css'), 'utf8');
+    assert.match(css, /\.get-os\{display:flex/, 'a fileira dos sistemas é flexível como o .get-meta era');
+    assert.match(css, /\.get-os:empty\{display:none\}/, 'sem botões (celular), a fileira some');
+    assert.match(css, /\.get-os \.btn\{border:1px solid var\(--border\)\}/, 'os botões têm contorno, como os .btn da demo');
+    assert.match(css, /\.connect-lead\{max-width:60ch/, 'a frase do Conectar tem largura de leitura');
+    const js = await readFile(join(out, 'assets/js/page.js'), 'utf8');
+    assert.match(js, /class="btn" href="#instalar" data-os=/, 'os outros sistemas viram botões secundários (.btn do topo)');
+    assert.match(js, /\$\('\.get-os'\)\.innerHTML = others\.join\(''\)/, 'os botões entram na fileira própria');
+    assert.match(js, /\$\('\.get-meta'\)\.innerHTML = \[version, notes\]\.filter\(Boolean\)\.join\(' · '\)/, 'o .get-meta fica só com versão e notas');
+    assert.doesNotMatch(js, /\.\.\.others/, 'nenhum sistema sobra na linha miúda');
   } finally {
     await rm(out, {recursive: true, force: true});
   }
