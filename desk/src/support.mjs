@@ -107,6 +107,9 @@ function defaults(){
 /** @param {{courseId?: any, two?: any, formLabel?: any, referenceVisible?: any, sidechatDetached?: any, sidechatAlwaysOnTop?: any}} [options] */
 export function beginCourse({courseId,two,formLabel,referenceVisible,sidechatDetached,sidechatAlwaysOnTop}={}){
  sidechatFocusFrom=null;
+ /* O chatBefore é da matéria anterior (#613): fechar o lateral nesta não
+    restaura a insistência/aberto guardados naquela. */
+ chatBefore=null;
  forcarDoisLeitores=false;
  supportState.courseId=courseId||'';
  supportState.two=!!two;
@@ -359,7 +362,7 @@ export function selectTab(tab){
  if(changed){persist();save();}
 }
 
-/* Mostrar o Formulário de propósito — clique na faixa (#578) e preset que
+/** Mostrar o Formulário de propósito — clique na faixa (#578) e preset que
    pede a referência (#613): mede ANTES do selectTab, senão um recolher
    manual (`open=false`) faria o clique gravar aberto e o apply recolher de
    novo sem mostrar nada; numa grade estreita a escolha fica insistida nos

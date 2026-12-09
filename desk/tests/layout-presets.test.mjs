@@ -273,6 +273,7 @@ function fakeSurface(over = {}) {
     setChatCollapsed: (value) => {state.chatCollapsed = value; calls.push(['chatCollapsed', value]);},
     setCalculatorCollapsed: (value) => {state.calculatorCollapsed = value; calls.push(['calculatorCollapsed', value]);},
     showReference: () => {state.ref = {...state.ref, open: true}; calls.push(['showReference']);},
+    insistReference: () => {state.ref = {...state.ref, open: true}; calls.push(['insistReference']);},
     hideReference: () => {state.ref = {...state.ref, open: false}; calls.push(['hideReference']);},
     setMinimized: (index, value) => {state.minimized[index] = value; calls.push(['setMinimized', index, value]);},
   };
@@ -324,13 +325,39 @@ test('applyLayout com o chat lateral à frente não troca de aba para esconder o
 });
 
 test('preset que pede a referência insiste mesmo com o Formulário já aberto no estado (#613)', () => {
-  /* Aberto no estado, mas recolhido só pela largura: a decisão mínima é
-     "none" e o host ainda chama showReference para insistir nos dois. */
-  const surface = fakeSurface();
+  /* Aberto no estado (open:true), mas possivelmente recolhido só pela
+     largura: a decisão mínima é "none" e o preset explícito ainda insiste. */
+  const surface = fakeSurface({ref: {two: true, tabIsForm: true, open: true}});
   registerLayoutSurface(surface);
   applyLayout(builtinPresets().find((preset) => preset.id === 'mesa-exercicios').layout);
-  assert.equal(surface.calls.filter((call) => call[0] === 'showReference').length, 1);
+  assert.equal(surface.calls.filter((call) => call[0] === 'insistReference').length, 1);
+  assert.equal(surface.calls.some((call) => call[0] === 'showReference'), false);
   assert.equal(surface.calls.some((call) => call[0] === 'hideReference'), false);
+});
+
+test('curso de um leitor: preset que pede a referência não insiste (#613)', () => {
+  /* two=false: a decisão é "none" e insistir ligaria forcarDoisLeitores à
+     toa, sem segundo leitor para mostrar. */
+  const surface = fakeSurface({ref: {two: false, tabIsForm: true, open: true}});
+  registerLayoutSurface(surface);
+  applyLayout(builtinPresets().find((preset) => preset.id === 'mesa-exercicios').layout);
+  assert.equal(surface.calls.some((call) => call[0] === 'insistReference'), false);
+  assert.equal(surface.calls.some((call) => call[0] === 'showReference'), false);
+});
+
+test('reapply de boot/troca não insiste: só mostra sem forçar (#613)', () => {
+  /* Já aberto no estado: "none" sem insistência — nada é chamado. */
+  const aberto = fakeSurface({ref: {two: true, tabIsForm: true, open: true}});
+  registerLayoutSurface(aberto);
+  assert.equal(applyViewLayout({referenceVisible: true}), true);
+  assert.equal(aberto.calls.some((call) => call[0] === 'insistReference'), false);
+  assert.equal(aberto.calls.some((call) => call[0] === 'showReference'), false);
+  /* Escondido no estado: mostra do jeito simples, sem insistir. */
+  const escondido = fakeSurface({ref: {two: true, tabIsForm: true, open: false}});
+  registerLayoutSurface(escondido);
+  assert.equal(applyViewLayout({referenceVisible: true}), true);
+  assert.equal(escondido.calls.filter((call) => call[0] === 'showReference').length, 1);
+  assert.equal(escondido.calls.some((call) => call[0] === 'insistReference'), false);
 });
 
 test('calculadora desligada na config não recebe altura nem colapso do preset', () => {

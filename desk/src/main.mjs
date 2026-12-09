@@ -8,7 +8,7 @@ import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySessio
 import {conferir,conferirGeogebra,send,hideQuoteButton,doCompact,openChatSearch,closeChatSearch} from './chat/chat.mjs';
 import {fillPassivitySetting,passivitySettingDirty,saveSettingsFields} from './settings/passivity-settings.mjs';
 import {fillWebSearchSetting,webSearchSettingDirty,saveWebSearchSetting} from './settings/web-search-settings.mjs';
-import {toggleReferencePanel,mostrarFormulario,supportState,setOpen as setSupportOpen} from './support.mjs';
+import {toggleReferencePanel,mostrarFormulario,selectTab as selectSupportTab,supportState,setOpen as setSupportOpen} from './support.mjs';
 import {openStudyDestination} from './study/study-result-destination.mjs';
 import {studyToolHandlers} from './study/study-tools.mjs';
 import {mountStudySearchBoot,openStudySearch,closeStudySearch} from './study/study-search-loader.mjs';
@@ -673,7 +673,8 @@ const layoutSurface={
  setPdfSplit:value=>setPdfSplitPct(value),
  setChatCollapsed:value=>setChatCollapsed(value===true),
  setCalculatorCollapsed:value=>setCalculatorCollapsed(value===true),
- showReference:()=>mostrarFormulario(),
+ showReference:()=>selectSupportTab('form'),
+ insistReference:()=>mostrarFormulario(),
  hideReference:()=>setSupportOpen(false),
  setMinimized:(index,value)=>S.panels[index]?.toggleMinimized(value===true),
 };
