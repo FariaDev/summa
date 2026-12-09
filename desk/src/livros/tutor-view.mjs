@@ -120,7 +120,9 @@ export function montarTutorLivro(layout,id,titulo,signal){
   linha.hidden=!ponto;chip.replaceChildren(...(ponto?miniatura(ponto):[]));
   remover.setAttribute('aria-label',t('livros.tutor.remover'));
   if(!ponto)popAberto(false);
-  campo.placeholder=t('livros.tutor.pergunta');campo.setAttribute('aria-label',campo.placeholder);
+  /* Mesmo placeholder do composer principal (#628): um só texto para
+     "perguntar ao tutor" em todo o app, sem chave própria dos Livros. */
+  campo.placeholder=t('composer.hint.online');campo.setAttribute('aria-label',campo.placeholder);
   enviar.disabled=ocupado||enviando||incerto||renovando||!campo.value.trim();parar.hidden=!(ocupado||enviando);parar.disabled=parando;
   aviso.hidden=novo.hidden=!incerto;aviso.textContent=t('tutor.uncertainDelivery');novo.textContent=t('header.newSession');
   novo.disabled=ocupado||enviando||renovando;
