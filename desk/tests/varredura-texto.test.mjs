@@ -20,12 +20,17 @@ test('chat: sessão nova sem nome do programa e atividade com o próximo passo c
   assert.equal(ptBR['activity.error.notPublished'], 'A atividade não foi publicada. Peça ao tutor para publicar de novo.');
 });
 
-test('entrar e modelos: conta, não provedor; sessão nova, não sessão do programa', () => {
-  assert.equal(ptBR['modelPicker.onlyFree'], 'Só modelos grátis do {provider}. Entre com outra conta.');
-  assert.equal(en['modelPicker.oneProvider'], 'Only {provider} models. Sign in with another account.');
-  assert.equal(ptBR['opencodeProviders.chooseProvider'], 'Escolha a conta');
-  assert.equal(en['opencodeProviders.others'], 'Another account (browser or API key)');
-  assert.equal(ptBR['opencodeProviders.keyLead'], 'Cole a chave de API desta conta. Ela fica guardada no OpenCode.');
+test('entrar e modelos: serviço para a empresa, conta só para a conta da pessoa', () => {
+  assert.equal(ptBR['modelPicker.onlyFree'], 'Só modelos grátis do {provider}. Entre em outro serviço.');
+  assert.equal(en['modelPicker.oneProvider'], 'Only {provider} models. Sign in to another service.');
+  assert.equal(ptBR['opencodeProviders.chooseProvider'], 'Escolha o serviço');
+  assert.equal(en['opencodeProviders.others'], 'Another service (browser or API key)');
+  assert.equal(ptBR['opencodeProviders.keyLead'], 'Cole a chave de API deste serviço. Ela fica guardada no OpenCode.');
+  assert.equal(ptBR['firstrun.login.lead'], 'Para entrar com ChatGPT, Grok ou outro serviço, abra um terminal e rode');
+  assert.equal(ptBR['firstrun.login.hint'], 'e escolha o serviço. A conta fica no OpenCode, não na Summa.');
+  assert.match(ptBR['opencode.event.providerUnreachable'], /^Não foi possível falar com o serviço\./);
+  /* Reconectar é a conta da pessoa: aqui conta fica. */
+  assert.equal(ptBR['opencode.event.providerAuthNoProvider'], 'Reconecte a conta em Configurações → Pastas e programas e envie de novo.');
   assert.equal(ptBR['firstrun.tutor.pickOpenCodeTitle'], 'Escolha o OpenCode que você já instalou');
   assert.equal(ptBR['freeModels.done.openCode'], 'A chave foi guardada. Comece uma sessão nova para estudar.');
   assert.equal(ptBR['freeModels.done.start'], 'Começar sessão nova');
