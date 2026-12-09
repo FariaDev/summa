@@ -14,7 +14,7 @@ const path = require('node:path');
 const {validateDroppedPdf} = require('./pdf-drop-host.cjs');
 const {resolveTutorPdf, MAX_BYTES} = require('./pdf-read-path.cjs');
 const {normalizePdfFacts} = require('./src/chat/chat-pdf.mjs');
-const {message, parseMessage} = require('./src/i18n.mjs');
+const {flattenMessageText, message, parseMessage} = require('./src/i18n.mjs');
 
 const MAX_PAGES = 100000;
 
@@ -83,7 +83,7 @@ function createChatPdfHost({pageCount, grant, sources, resolve = resolveTutorPdf
       const cut = named.slice(0, 300);
       if (parseMessage(cut)) return cut;
     }
-    return named.replace(/[\uE000\uE001\uE002]/g, ' ').slice(0, 300);
+    return flattenMessageText(named).slice(0, 300);
   }
 
   function measured(file) {

@@ -132,9 +132,44 @@ test('mensagem de topo malformada e par ímpar degradam em text() sem lançar, n
   for (const language of ['pt-BR', 'en']) {
     const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
     assert.equal(i18n.text(message('review.error.unknownResult', {})), inner[language], `${language}: topo malformado`);
-    const dangling = message('review.draft.failed', {reason: `${M}review.error.unknownResult${S}tag`});
+    /* Fio à mão (#650): message() agora recusa montar aninhada malformada; a
+       degradação em text() vale para o fio que chega pronto de outro
+       produtor, então o teste monta o fio par-ímpar sem passar pelo guarda. */
+    const escapePart = (part) => part.replaceAll(E, E + E).replaceAll(M, E + M).replaceAll(S, E + S);
+    const dangling = `${M}review.draft.failed${S}reason${S}${escapePart(`${M}review.error.unknownResult${S}tag`)}`;
     assert.equal(i18n.text(dangling), outer[language], `${language}: par ímpar`);
   }
+});
+
+/* #650: tipo não apaga o aninhamento. `{nome:key}` e `{n:number}` que recebem
+   outra mensagem a traduzem em vez de vazar o fio cru; o placeholder tipado
+   que falta na aninhada aparece como `{n}`, não como `{n:number}`. */
+test('key e number com valor marcado traduzem a mensagem, sem marcas cruas (#650)', () => {
+  const custom = {'pt-BR': {'a.next': 'Próximo: {section:key}', 'a.month': 'janeiro', 'a.size': '{n:number} páginas', 'a.wrap': 'Envolto: {reason}'},
+    en: {'a.next': 'Next: {section:key}', 'a.month': 'January', 'a.size': '{n:number} pages', 'a.wrap': 'Wrapped: {reason}'}};
+  for (const language of ['pt-BR', 'en']) {
+    const i18n = createI18n({catalogs: custom, language});
+    const expectedMonth = language === 'pt-BR' ? 'janeiro' : 'January';
+    assert.equal(i18n.t('a.next', {section: message('a.month')}), `${language === 'pt-BR' ? 'Próximo' : 'Next'}: ${expectedMonth}`, `${language}: key+marcada`);
+    assert.equal(i18n.t('a.next', {section: 'a.month'}), `${language === 'pt-BR' ? 'Próximo' : 'Next'}: ${expectedMonth}`, `${language}: key+chave pura segue lookup`);
+    const nestedNumber = i18n.text(message('a.wrap', {reason: message('a.size', {n: message('a.month')})}));
+    assert.equal(nestedNumber, `${language === 'pt-BR' ? 'Envolto' : 'Wrapped'}: ${expectedMonth} ${language === 'pt-BR' ? 'páginas' : 'pages'}`, `${language}: number+marcada em text()`);
+    assert.ok(!nestedNumber.includes(M) && !nestedNumber.includes(S) && !nestedNumber.includes(E), `${language}: sem marcas`);
+    const missingTyped = i18n.text(message('a.size', {}));
+    assert.equal(missingTyped, language === 'pt-BR' ? '{n} páginas' : '{n} pages', `${language}: tipado faltando aparece {n}`);
+  }
+});
+
+/* #650: a guarda do message() recusa aninhada malformada (prefixo certo não
+   basta) e o teto de construção barra o fio profundo antes da memória. */
+test('message() recusa aninhada malformada e fio profundo (#650)', () => {
+  assert.throws(() => message('k', {a: `${M}$$x${S}a`}), /parece mensagem aninhada malformada/, 'par ímpar com lixo');
+  assert.throws(() => message('k', {a: `${M}${S}nome${S}1`}), /parece mensagem aninhada malformada/, 'chave vazia');
+  assert.throws(() => message('k', {a: `${M}outra.chave${S}${S}1`}), /parece mensagem aninhada malformada/, 'nome de argumento vazio');
+  let wire = 'base';
+  assert.throws(() => {
+    for (let level = 0; level < 14; level++) wire = message('review.draft.failed', {reason: wire});
+  }, /excedeu 8192 caracteres/, 'teto de construção');
 });
 
 test('número inválido em mensagem aninhada degrada para o texto, sem lançar', () => {

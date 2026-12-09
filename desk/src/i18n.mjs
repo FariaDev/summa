@@ -112,9 +112,38 @@ export function message(key, args = {}) {
     if (text.includes(MESSAGE_SEP) && parseMessage(text) === null) {
       throw new Error(`i18n: argumento de "${key}" é texto comum e não pode conter o separador U+E001, veio ${JSON.stringify(args)}`);
     }
+    /* Mensagem aninhada malformada (chave vazia, nome vazio ou par ímpar) não
+       pode entrar como argumento: o escape a desfaria e o texto literal se
+       perderia em silêncio (#650). A leitura continua tolerante em text(). */
+    const nested = parseMessage(text);
+    if (nested && (!nested.key || [MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC].some((mark) => nested.key.includes(mark))
+      || splitEscaped(text.slice(MESSAGE_MARK.length)).length % 2 === 0
+      || Object.keys(nested.args).some((argName) => argName === ''))) {
+      throw new Error(`i18n: argumento de "${key}" parece mensagem aninhada malformada (chave/nomes não vazios e pares nome+valor), veio ${JSON.stringify(text)}`);
+    }
     return [name, escapePart(text)];
   });
-  return [MESSAGE_MARK + key, ...pairs].join(MESSAGE_SEP);
+  const encoded = [MESSAGE_MARK + key, ...pairs].join(MESSAGE_SEP);
+  /* Teto de construção (#650): cada nível de aninhamento dobra os escapes, então
+     sem teto aqui montar um fio profundo explode em memória antes de o teto de
+     renderização (8 níveis) poder proteger. Os produtores aninham no máximo 2. */
+  if (encoded.length > 8192) {
+    throw new Error(`i18n: mensagem para "${key}" excedeu 8192 caracteres ao montar, veio ${encoded.length}; esperado aninhamento raso de mensagens curtas`);
+  }
+  return encoded;
+}
+
+/**
+ * Fio de mensagem → texto comum: fora as marcas privadas, separador vira
+ * espaço. Fonte única do achatamento para log e prompt (#650): os pontos que
+ * achatavam à mão com regex própria (causeArg, failureDetail, oneLine)
+ * chamam esta função, para um ponto novo não esquecer um caractere.
+ * `flattenMessageText('ab')` → `'a b'`
+ * @param {string} value
+ * @returns {string}
+ */
+export function flattenMessageText(value) {
+  return String(value).replaceAll(MESSAGE_MARK, '').replaceAll(MESSAGE_ESC, '').replaceAll(MESSAGE_SEP, ' ');
 }
 
 /** Os nomes `{nome}`, `{nome:number}` e `{nome:key}` de uma frase do catálogo, na ordem em que aparecem.
@@ -168,7 +197,7 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
   /** Fio → texto comum legível: fora as marcas privadas, separador vira espaço.
    * @param {string} value */
   function flattenMessage(value) {
-    return value.replaceAll(MESSAGE_MARK, '').replaceAll(MESSAGE_ESC, '').replaceAll(MESSAGE_SEP, ' ');
+    return flattenMessageText(value);
   }
 
   /** `{nome:key}` traduz o valor do argumento como outra chave do catálogo (nível de esforço,
@@ -179,16 +208,22 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
    * @param {string} name @param {string | number} value @param {string} kind "", "number" ou "key"
    * @param {number} depth @param {boolean} strict número inválido lança só no modo estrito */
   function formatValue(name, value, kind, depth, strict) {
-    if (kind === 'key') return phraseFor(String(value)) ?? String(value);
+    const raw = String(value);
+    /* Valor marcado vence o tipo (#650): um `{nome:key}` ou `{n:number}` que
+       recebe outra mensagem a traduz em vez de vazar o fio cru para a tela.
+       Número inválido de verdade segue o contrato: estrito lança, aninhado
+       degrada achatado, nunca com marcas. */
+    const nested = translatedMessage(raw, depth + 1);
+    if (kind === 'key') return nested ?? phraseFor(raw) ?? raw;
     if (kind === 'number') {
       const n = Number(value);
       if (!Number.isFinite(n)) {
         if (strict) throw new Error(`i18n: argumento "${name}" deveria ser número, veio ${JSON.stringify(value)}`);
-        return String(value);
+        return nested ?? flattenMessage(raw);
       }
       return new Intl.NumberFormat(current).format(n);
     }
-    return translatedMessage(String(value), depth + 1) ?? String(value);
+    return nested ?? raw;
   }
 
   /** Traduz uma chave preenchendo os placeholders. `strict` (o t() público)
@@ -205,7 +240,7 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
     return phrase.replace(/\{(\w+)(?::(number|key))?\}/g, (whole, name, kind = '') => {
       if (!(name in args)) {
         if (strict) throw new Error(`i18n: chave "${resolved}" pede o argumento "${name}", recebeu ${JSON.stringify(Object.keys(args))}`);
-        return whole;
+        return `{${name}}`;
       }
       return formatValue(name, args[name], kind, depth, strict);
     });
