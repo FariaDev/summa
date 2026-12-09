@@ -119,16 +119,16 @@ test('sempre por cima liga/desliga na filha viva e persiste no estado', async ()
 
   const child = new FakeBrowserWindow({backgroundColor: '#f7f7f7'});
   win.webContents.emit('did-create-window', child, {});
-  await ipcHandlers['sidechat-always-on-top']({sender: win.webContents}, {on: true});
+  await ipcHandlers['sidechat-always-on-top']({sender: win.webContents, senderFrame: win.webContents.mainFrame}, {on: true});
   assert.equal(child.isAlwaysOnTop(), true, 'liga o por cima na janela viva');
   assert.equal(state.sidechatAlwaysOnTop, true, 'persiste ligado');
 
-  await ipcHandlers['sidechat-always-on-top']({sender: win.webContents}, {on: false});
+  await ipcHandlers['sidechat-always-on-top']({sender: win.webContents, senderFrame: win.webContents.mainFrame}, {on: false});
   assert.equal(child.isAlwaysOnTop(), false, 'desliga o por cima na janela viva');
   assert.equal(state.sidechatAlwaysOnTop, false, 'persiste desligado');
   assert.ok(saved.length >= 2, 'cada troca salva');
 
-  assert.throws(() => ipcHandlers['sidechat-always-on-top']({sender: win.webContents}, {on: 'sim'}), /booleano/, 'lixo no IPC é recusado');
+  assert.throws(() => ipcHandlers['sidechat-always-on-top']({sender: win.webContents, senderFrame: win.webContents.mainFrame}, {on: 'sim'}), /booleano/, 'lixo no IPC é recusado');
 });
 
 test('mover/redimensionar salva com debounce e fechar a filha grava solto falso', async () => {
@@ -258,10 +258,10 @@ test('sempre por cima só aceita principal ou filha, desconhecido é ignorado', 
   assert.equal(child.isAlwaysOnTop(), false, 'desconhecido não liga o por cima');
   assert.equal(state.sidechatAlwaysOnTop, false, 'desconhecido não persiste');
   assert.equal(saved.length, countBefore, 'desconhecido não salva');
-  await ipcHandlers['sidechat-always-on-top']({sender: win.webContents}, {on: true});
+  await ipcHandlers['sidechat-always-on-top']({sender: win.webContents, senderFrame: win.webContents.mainFrame}, {on: true});
   assert.equal(child.isAlwaysOnTop(), true, 'principal liga o por cima');
   assert.equal(state.sidechatAlwaysOnTop, true);
-  await ipcHandlers['sidechat-always-on-top']({sender: child.webContents}, {on: false});
+  await ipcHandlers['sidechat-always-on-top']({sender: child.webContents, senderFrame: child.webContents.mainFrame}, {on: false});
   assert.equal(child.isAlwaysOnTop(), false, 'filha desliga o por cima');
   assert.equal(state.sidechatAlwaysOnTop, false);
 });
