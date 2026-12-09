@@ -139,7 +139,9 @@ export function treeSurvivors(root,table,rootStart=''){
    varredura do CIM acha os órfãos pelo pid do main e o `killRows` confere
    pid + início antes do SIGKILL. */
 function sweepTreeSurvivors(pid,rootStart=''){
- if(!WIN||!pid)return;
+ /* Sem o início da raiz não há como separar órfão nosso de filho de pid
+    reusado: prefere não varrer a matar o vizinho (#775). */
+ if(!WIN||!pid||!rootStart)return;
  try{
   const table=windowsProcessTable();
   killRows(treeSurvivors(pid,table,rootStart),table);
