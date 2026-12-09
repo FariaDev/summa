@@ -179,3 +179,48 @@ export function parseCapturaArgs(argv: string[]): ArgumentosCaptura {
   const out = indice >= 0 ? String(args[indice + 1] ?? '').trim() : '';
   return {out, help: args.includes('--help') || args.includes('-h')};
 }
+
+export type CenaDoPlano = {
+  runtime: string;
+  curso: string;
+  apostila: string;
+  session: string;
+};
+
+/**
+ * O `desk.json` da cena principal da varredura: a matéria Cálculo I aberta na
+ * apostila sintética, com o Plano semeado (duas tarefas, anotações e uma
+ * prova). O plano mora nos DOIS espelhos que o persist do app grava — o de
+ * cima (`studyPlan`), que o boot lê, e o de `courseStates.calc` — porque a
+ * primeira troca de matéria persiste o estado vivo por cima do espelho por
+ * matéria; sem o de cima, a semente era apagada antes do popover abrir.
+ * @param cena runtime, pasta da matéria, apostila e sessão semeados
+ * @returns o objeto do `desk.json` da cena
+ * @example deskJsonDaCena({runtime: '/tmp/r', curso: '/tmp/r/c', apostila: '/tmp/r/c/a.pdf', session: '/tmp/r/s.jsonl'}).studyPlan.tasks.length // 2
+ */
+export function deskJsonDaCena({apostila, session}: CenaDoPlano) {
+  const studyPlan = {
+    tasks: [
+      {id: 't1', text: 'Revisar limites', done: false, pdf: '', page: 0},
+      {id: 't2', text: 'Lista 3', done: true, pdf: '', page: 0},
+    ],
+    notes: 'Anotações de captura.',
+    exams: [{id: 'e1', name: 'Prova de Cálculo', date: '2099-08-21'}],
+    examDismissedOn: '',
+  };
+  return {
+    courseId: 'calc',
+    theme: 'light',
+    session,
+    studyPlan,
+    courseStates: {
+      calc: {
+        session,
+        sessions: [{path: session, started: Date.now()}],
+        pdfs: [{path: apostila, page: 1, zoom: 1}],
+        study: {title: '', xopp: ''},
+        studyPlan,
+      },
+    },
+  };
+}
