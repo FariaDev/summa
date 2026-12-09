@@ -10,7 +10,11 @@ import en from '../src/locales/en.json' with {type: 'json'};
 const source = fs.readFileSync(new URL('../preload.cjs', import.meta.url), 'utf8');
 
 test('preload: o marcador à mão é o MESSAGE_MARK e as frases existem nos dois idiomas', () => {
-  assert.ok(source.includes(`'\\u${MESSAGE_MARK.charCodeAt(0).toString(16).toUpperCase()}'+key`), 'marcador igual ao de i18n.mjs');
+  /* Comportamento, não a grafia (#650): qualquer escape \\uXXXX do preload que
+     decodifique para o MESSAGE_MARK serve — constante nomeada, crase ou
+     concatenação nova não quebram o teste fixando a implementação. */
+  const escapes = [...source.matchAll(/\\u([0-9a-fA-F]{4})/g)].map((match) => String.fromCharCode(parseInt(match[1], 16)));
+  assert.ok(escapes.includes(MESSAGE_MARK) || source.includes(MESSAGE_MARK), 'marcador igual ao de i18n.mjs');
   const keys = [...source.matchAll(/uiMsg\('([a-zA-Z0-9.]+)'\)/g)].map((match) => match[1]);
   assert.ok(keys.length >= 3, 'o preload usa mensagens marcadas');
   for (const language of ['pt-BR', 'en']) {
