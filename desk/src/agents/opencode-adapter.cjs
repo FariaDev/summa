@@ -68,9 +68,7 @@ class OpenCodeAdapter extends EventEmitter {
   constructor(options) {
     super();
     if (options.sessionId && !WIRE_SESSION_RE.test(String(options.sessionId))) {
-      options.log?.('opencode', `sessão inválida recebida: ${JSON.stringify(options.sessionId)}`);
-      throw failure('err.opencode.badSession', {}, {notSent: true});
-    }
+      options.log?.('opencode', `sessão inválida recebida: ${JSON.stringify(options.sessionId)}`); throw failure('err.opencode.badSession', {}, {notSent: true}); }
     this.options = options;
     this.conversationId = options.conversationId || '';
     /** @type {string} vazio até o servidor cunhar o `ses_` */
@@ -128,9 +126,7 @@ class OpenCodeAdapter extends EventEmitter {
     return `/api/session/${encodeURIComponent(this.sessionId)}${suffix}`;
   }
 
-  location() {
-    return {'location[directory]': this.options.directory};
-  }
+  location() { return {'location[directory]': this.options.directory}; }
 
   /* O servidor pode ter sido trocado (chave nova ou queda): a sessão é
      religada no servidor que o dono entregar agora. */
@@ -212,8 +208,7 @@ class OpenCodeAdapter extends EventEmitter {
     const id = String(wireItem(created.payload).id || '');
     if (created.ok && id && id === this.sessionId) { this.modelApplied = Boolean(ref) || !this.controls.selection.model; return; }
     if (created.ok && !this.sessionId && WIRE_SESSION_RE.test(id)) { this.modelApplied = Boolean(ref) || !this.controls.selection.model; return this.adoptSession(id); }
-    this.log('opencode', `sessão não criada: HTTP ${created.status}, id recebido ${JSON.stringify(id)}`);
-    throw failure(created.ok ? 'err.opencode.otherSession' : 'err.opencode.sessionRefused', {}, {notSent: true});
+    this.log('opencode', `sessão não criada: HTTP ${created.status}, id recebido ${JSON.stringify(id)}`); throw failure(created.ok ? 'err.opencode.otherSession' : 'err.opencode.sessionRefused', {}, {notSent: true});
   }
 
   /* Adoção e gravação do ses_: `opencode-session-record.mts` (#767). */
