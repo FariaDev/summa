@@ -3,7 +3,7 @@
    núcleos Bend devolvem (core/msg.bend). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createI18n, localizeDecimal, message, parseMessage, placeholderNames, MESSAGE_MARK as M, MESSAGE_SEP as S, MESSAGE_ESC as E} from '../src/i18n.mjs';
+import {createI18n, flattenMessageText, localizeDecimal, message, parseMessage, placeholderNames, MESSAGE_MARK as M, MESSAGE_SEP as S, MESSAGE_ESC as E} from '../src/i18n.mjs';
 import bendMsg from '../src/generated/msg.core.js';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
@@ -226,6 +226,15 @@ test('o núcleo escapa as marcas do argumento e o host desfaz o escape (#563)', 
 
 test('placeholderNames lista os nomes, com ou sem :number', () => {
   assert.deepEqual(placeholderNames('{n:number} de {total} em {n}'), ['n', 'total', 'n']);
+});
+
+/* Contrato do achatamento (#650, o mesmo do causeArg): marca solta e escape
+   saem sem virar espaço; só o separador vira um. É o que o detalhe de erro
+   do chat-pdf-host mostra quando o erro comum traz marcas internas. */
+test('flattenMessageText: marca solta fora, separador vira espaço', () => {
+  assert.equal(flattenMessageText(`a${M}b${S}c${E}d`), 'ab cd');
+  assert.equal(flattenMessageText(`falha ${M}de leitura ${S}aqui`), 'falha de leitura  aqui');
+  assert.equal(flattenMessageText('texto comum, sem marcas'), 'texto comum, sem marcas');
 });
 
 test('localizeDecimal põe o separador do idioma e deixa o resto como veio', () => {
