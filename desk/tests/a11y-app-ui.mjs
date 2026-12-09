@@ -10,7 +10,7 @@ import {layoutStable,pollUntil} from './waits.mjs';
    regressão de um achado da auditoria (A2–A7). Com A11Y_CAPTURE_DIR, salva
    as capturas do estado focado (antes/depois do anel) nesse diretório. */
 
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const wait=ms=>new Promise(r=>setTimeout(r,ms)); // espera fixa: pausa entre a tecla e a leitura do foco
 const activeId=page=>page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName||'');
 const inPop=page=>page.evaluate(()=>document.activeElement?.closest?.('#chat-more-pop,#conversations-pop,#study-plan-pop')?.id||'');
 

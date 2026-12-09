@@ -484,8 +484,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 }
 .chat-find[hidden]{display:none}
 .chat-find:focus-within{border-color:var(--border-strong)}
-.chat-find input{min-width:0;flex:1;background:transparent;border:0;font-size:var(--fs-sm);color:var(--fg);outline:none}
-.chat-find input:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.chat-find input{min-width:0;flex:1;background:transparent;border:0;font-size:var(--fs-sm);color:var(--fg);outline:none}.chat-find input:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .chat-find input::placeholder{color:var(--faint)}
 .chat-find button{
  width:var(--ctl);height:var(--ctl);padding:0;font-size:var(--fs-sm);
