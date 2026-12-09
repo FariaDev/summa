@@ -32,7 +32,7 @@ export {refreshMeter};
 import {applyEngineVisibility,setLegacySession} from './visible-engines-ui.mjs';
 import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,sessionEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
 import {detachConnectFlight,createConnectRunner} from './connect-flight.mjs';
-import {applyDisplayState} from './settings/display-preferences.mjs';import {applyAccessibility,DEFAULT_ACCESSIBILITY} from './settings/accessibility-preferences.mjs';
+import {applyDisplayState} from './settings/display-preferences.mjs';import {applyAccessibility,DEFAULT_ACCESSIBILITY} from './settings/accessibility-preferences.mjs';import {paintChoiceStrip} from './settings/choice-strip.mjs';
 import {normalizeComposerPins} from './composer/composer-pins.mjs';
 import {loadStudyPlan,studyPlanSnapshot} from './study/study-plan.mjs';
 import {applyComposerHeight} from './composer/composer-resize.mjs';import {composerField,composerText,setComposerText} from './composer/composer-field.mjs';
@@ -552,8 +552,8 @@ export function applyTheme(value){
  S.currentTheme=['light','dark'].includes(value)?value:'auto';
  if(S.currentTheme==='auto')delete document.documentElement.dataset.theme;
  else document.documentElement.dataset.theme=S.currentTheme;
- /* O select das Configurações acompanha a troca pela busca de comandos; a troca pelo próprio select vale na hora (o `change` aplica e salva). */
- const mode=$('#theme-mode');if(mode)mode.value=S.currentTheme;
+ /* A faixa de tema das Configurações acompanha a troca pela busca de comandos; a troca pela própria faixa vale na hora (o `pick` aplica e salva). */
+ paintChoiceStrip($('#theme-mode'),S.currentTheme);
 }
 /* Cor de acento (ticket #9): estado de interface, como o tema. O nome do
    acento é o que o `desk.json` grava (núcleo `core/accent.bend`), nunca no

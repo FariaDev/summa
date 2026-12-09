@@ -37,10 +37,10 @@ await withArtifacts('legacy-session',async ctx=>{
   await page.keyboard.press('ControlOrMeta+,');
   await page.waitForSelector('#settings-dialog[open]',{timeout:15000});
   await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language','en');
+  await page.locator('#ui-language [data-level="en"]').click();
   await page.waitForFunction(()=>document.documentElement.lang==='en',{timeout:10000});
   assert.equal(await page.locator('#legacy-continue').textContent(),'Continue in OpenCode with the context');
-  await page.selectOption('#ui-language','pt-BR');
+  await page.locator('#ui-language [data-level="pt-BR"]').click();
   await page.waitForFunction(()=>document.documentElement.lang==='pt-BR',{timeout:10000});
   assert.equal(await page.locator('#legacy-continue').textContent(),'Continuar no OpenCode com o contexto');
   await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */

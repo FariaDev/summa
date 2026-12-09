@@ -123,14 +123,34 @@ test('Documents ausente, relativo ou igual ao home usa Documents no HOME efetivo
   }
 });
 
+/* #636: com o conjunto entregue pelo main, caminho fora dele não cria nada;
+   o caminho do conjunto é criado. */
+test('#636: prepareDataFolder com conjunto entregue recusa caminho fora e não cria nada', () => {
+  const allowed = path.join(root, 'dados', 'Summa');
+  const hostile = path.join(root, 'dados', 'invasora');
+  assert.throws(() => prepareDataFolder(hostile, new Set([allowed])), ptMatches(/pasta de dados válida/));
+  assert.equal(fs.existsSync(hostile), false, 'nada é criado para caminho fora do conjunto');
+  assert.equal(prepareDataFolder(allowed, [allowed]), allowed);
+  assert.equal(fs.statSync(allowed).isDirectory(), true);
+});
+
+/* Ressalva da revisão: sem conjunto entregue, a função exportada recusa —
+   não há default permissivo que crie pasta. */
+test('sem conjunto entregue, prepareDataFolder recusa e não cria nada', () => {
+  const target = path.join(root, 'sem-conjunto', 'Summa');
+  assert.throws(() => prepareDataFolder(target), ptMatches(/pasta de dados válida/));
+  assert.throws(() => prepareDataFolder(target, null), ptMatches(/pasta de dados válida/));
+  assert.equal(fs.existsSync(target), false);
+});
+
 test('preparar a pasta de dados cria só ela e recusa o que não é caminho absoluto', () => {
   const target = path.join(root, 'home', 'Documents', 'Summa');
   assert.equal(fs.existsSync(target), false, 'nada é criado antes de confirmar');
-  assert.equal(prepareDataFolder(target), target);
+  assert.equal(prepareDataFolder(target, [target]), target);
   assert.equal(fs.statSync(target).isDirectory(), true);
   assert.deepEqual(fs.readdirSync(target), []);
-  assert.throws(() => prepareDataFolder(''), ptMatches(/pasta de dados válida/));
-  assert.throws(() => prepareDataFolder('relativa/pasta'), ptMatches(/pasta de dados válida/));
+  assert.throws(() => prepareDataFolder('', [target]), ptMatches(/pasta de dados válida/));
+  assert.throws(() => prepareDataFolder('relativa/pasta', [target]), ptMatches(/pasta de dados válida/));
   const file = make('arquivo.pdf');
-  assert.throws(() => prepareDataFolder(file), /Error|pasta/);
+  assert.throws(() => prepareDataFolder(file, [file]), /Error|pasta/);
 });

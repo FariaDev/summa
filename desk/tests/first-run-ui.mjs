@@ -781,8 +781,14 @@ await withArtifacts('primeira-abertura-soltar',async ctx=>{
  assert.deepEqual(errors,[]);
 
  /* Pasta solta: o host usa a pasta como a da matéria (o arrasto de pasta do
-    sistema chega ao main como caminho; aqui o seam é o IPC do host). */
- const resolved=await ctx.app.evaluate(async({ipcMain},folder)=>ipcMain._invokeHandlers.get('first-run-resolve-drop')({},[folder]),other);
+    sistema chega ao main como `{paths}` do preload; aqui o seam é o IPC do
+    host, com o evento do remetente confiável que o `trustedMainSender` confere). */
+ const resolved=await ctx.app.evaluate(async({ipcMain,BrowserWindow},folder)=>{
+  const wins=BrowserWindow.getAllWindows().filter(w=>!w.isDestroyed());
+  const win=wins.find(w=>/index\.html/.test(w.webContents.getURL()||''))||wins[0];
+  const event={sender:win.webContents,senderFrame:win.webContents.mainFrame};
+  return ipcMain._invokeHandlers.get('first-run-resolve-drop')(event,{paths:[folder]});
+ },other);
  assert.deepEqual({folder:resolved.folder,kind:resolved.kind,pdfCount:resolved.pdfCount,elsewhere:resolved.elsewhere,pdfNames:resolved.pdfNames},{folder:other,kind:'folder',pdfCount:1,elsewhere:0,pdfNames:['Prova.pdf']});
 });
 

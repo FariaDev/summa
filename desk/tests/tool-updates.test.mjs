@@ -126,13 +126,21 @@ test('run (Claude Code): `claude update`; o tutor "religa na versão nova" se el
 
 test('run: outra atualização com o lock recusa, loga caminho e idade e não roda o comando', async () => {
   const h = harness({fake: {claudeAfter: '2.1.326'}});
-  const lock = updater.acquireLock(path.join(h.dir, 'runtime'));
+  /* O lock nasce no relógio falso do harness (#674): com o relógio real, um
+     runner lento cruzava 1 s entre criar o lock e recusar, e a idade saía
+     "com 1 s" onde o teste esperava exatamente "com 0 s". */
+  const lock = updater.acquireLock(path.join(h.dir, 'runtime'), {now: h.box.now});
   try {
-    const error = await h.host.run('claude').then(() => assert.fail('devia recusar'), (e) => e);
+    const refuse = () => h.host.run('claude').then(() => assert.fail('devia recusar'), (e) => e);
+    const error = await refuse();
     assert.match(error.message, /err\.update\.locked/);
     assert.equal(error.message.includes(lock.file), false, 'o caminho fica no log');
     assert.deepEqual(h.tools.calls(), []);
     assert.deepEqual(h.seen.logs, [`update: atualização recusada: lock ${lock.file} com 0 s`]);
+    h.box.now += 1000;
+    await refuse();
+    assert.deepEqual(h.seen.logs.at(-1), `update: atualização recusada: lock ${lock.file} com 1 s`,
+      'relógio avançado 1 s entre criar o lock e recusar: a idade é exatamente 1 s (#674)');
   } finally {
     updater.releaseLock(lock.file);
   }
@@ -171,7 +179,7 @@ test('run: recusas — tutor respondendo, instalação sem comando, ferramenta d
 test('run: o lock compartilhado impede duas atualizações ao mesmo tempo e é solto no fim', async () => {
   const h = harness();
   const lockFile = require('../updater.cjs').lockFileOf(path.join(h.dir, 'runtime'));
-  fs.writeFileSync(lockFile, JSON.stringify({at: Date.now()}));
+  fs.writeFileSync(lockFile, JSON.stringify({at: h.box.now}));
   await assert.rejects(() => h.host.run('claude'), (error) => /Já existe uma atualização em andamento\. A Summa reabre sozinha/.test(ptText(error.message)));
   fs.rmSync(lockFile);
   await h.host.run('claude');

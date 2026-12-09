@@ -75,7 +75,7 @@ await withArtifacts('i18n-en-leaks',async ctx=>{
  /* Troca de idioma com o app aberto: os dois rótulos acompanham (revisão
     i18n, baixos de E8 e E9: só nasciam no idioma certo). */
  const swap=async lang=>{
-  await page.evaluate(value=>{const select=document.querySelector('#ui-language');select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));},lang);
+  await page.evaluate(value=>document.querySelector(`#ui-language [data-level="${value}"]`)?.click(),lang); /* seção escondida: clique programático, como o select de antes */
   await page.waitForFunction(l=>document.documentElement.lang===l,lang,{timeout:10000});
  };
  await swap('pt-BR');

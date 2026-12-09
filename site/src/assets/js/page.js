@@ -66,8 +66,9 @@ function initDownload(text) {
   $('.os-label').textContent = `${text.downloadFor} ${OS_NAMES[os]}`;
   const version = item ? `v${item.version}` : downloads.latest || '';
   const notes = version && `<a href="${RELEASE_TAG}${version}" class="whats-new">${text.whatsNew}</a>`;
-  const others = Object.keys(OS_NAMES).filter((o) => o !== os).map((o) => `<a href="#instalar" data-os="${o}">${OS_NAMES[o]}</a>`);
-  $('.get-meta').innerHTML = [version, notes, ...others].filter(Boolean).join(' · ');
+  const others = Object.keys(OS_NAMES).filter((o) => o !== os).map((o) => `<a class="btn" href="#instalar" data-os="${o}">${OS_NAMES[o]}</a>`);
+  $('.get-os').innerHTML = others.join('');
+  $('.get-meta').innerHTML = [version, notes].filter(Boolean).join(' · ');
   selectOs(os);
 }
 
