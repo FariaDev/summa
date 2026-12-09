@@ -63,12 +63,19 @@ function algumLeitorMinimizado(){
  return Array.isArray(S.panels)&&S.panels.some(leitorMinimizado);
 }
 
-/* Decide o recolher pela largura e atualiza a última medida da grade;
-   alargar além do piso esquece a insistência manual. */
-function recolherPelaLargura(grid){
+/* Mede a grade agora e atualiza a última medida. Medir não esquece nada:
+   a largura do instante pode ser uma largura antiga (transição do tutor a
+   caminho) — quem esquece a insistência ao alargar é o cruzamento real do
+   ResizeObserver, em `observarGrade` (#623 comentário b). */
+function medirGradeEstreita(grid){
  const largura=grid?grid.getBoundingClientRect().width:0;
  gradeEstreita=larguraEstreita(largura);
- if(largura>0&&!gradeEstreita)forcarDoisLeitores=false;
+ return gradeEstreita;
+}
+
+/** Decide o recolher pela largura com a medida de agora. */
+function recolherPelaLargura(grid){
+ medirGradeEstreita(grid);
  return !!supportState.two&&supportState.tab==='form'&&supportState.open&&gradeEstreita&&!forcarDoisLeitores&&!algumLeitorMinimizado();
 }
 
@@ -81,7 +88,13 @@ function observarGrade(grid){
  gradeObserver=null;
  if(typeof ResizeObserver==='undefined')return;
  const observer=new ResizeObserver(()=>{
-  if(larguraEstreita(grid.getBoundingClientRect().width)!==gradeEstreita)apply();
+  const estreita=larguraEstreita(grid.getBoundingClientRect().width);
+  if(estreita===gradeEstreita)return;
+  /* Cruzamento de verdade: alargar além do piso esquece a insistência
+     manual (#578); estreitar reaplica com a insistência como ela estiver
+     (#623 comentário b). */
+  if(!estreita)forcarDoisLeitores=false;
+  apply();
  });
  gradeObserver=observer;
  observer.observe(grid);
@@ -362,15 +375,15 @@ export function selectTab(tab){
  if(changed){persist();save();}
 }
 
-/* A insistência nos dois leitores mora num lugar só (#623 comentário c):
-   faixa/preset via `mostrarFormulario`, menu Estudar e o retorno do chat
-   lateral pedem por aqui. Mede ANTES do `selectTab`, senão um recolher
-   manual (`open=false`) faria o gesto gravar aberto e o `apply` recolher
-   de novo sem mostrar nada; numa grade estreita a escolha fica insistida
-   até a grade alargar além do piso. */
+/* A insistência nos dois leitores mora num lugar só (#623 comentários b
+   e c): faixa/preset via `mostrarFormulario`, menu Estudar e o retorno do
+   chat lateral pedem por aqui. O gesto É a insistência — nada de medir a
+   grade neste instante: se o recolher do tutor virar animado, a medida de
+   agora é a largura antiga e a insistência se perderia no reapply. Quem
+   chama já decidiu insistir; o gesto vale até a grade alargar além do
+   piso num cruzamento real (`observarGrade`) ou recolherem à mão. */
 function exigirDoisLeitores(){
- recolherPelaLargura($('#pdf-grid'));
- if(gradeEstreita)forcarDoisLeitores=true;
+ forcarDoisLeitores=true;
 }
 
 /** Mostrar o Formulário de propósito — clique na faixa (#578) e preset que

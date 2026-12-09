@@ -287,4 +287,41 @@ await withArtifacts('leitor-estreito-duas-materias',async ctx=>{
  console.log('PASS: fechar o lateral noutra matéria não herda a insistência (#613)');
 });
 
+await withArtifacts('leitor-estreito-preset-medida',async ctx=>{
+ /* #623 comentário (b): a insistência do preset não pode depender de a
+    medição da grade já ter assentado quando `applyReference` roda — se o
+    recolher do tutor virar animado (transição de largura), a medida do
+    instante é a antiga e a insistência se perderia. Aqui a medida é
+    adulterada só durante o `applyLayout` (grade "larga" falsa); a real,
+    estreita, volta logo depois e o `apply` reaplica. */
+ const runtime=ctx.runtime=newRuntime('leitor-estreito-preset');
+ const course=seedCourse(runtime,'Test');
+ fs.writeFileSync(path.join(course,'Limites.pdf'),CORPO);
+ fs.writeFileSync(path.join(course,'Formulario.pdf'),CORPO);
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Teste',path:course}],desk:{pinnedExtensions:false}});
+ ctx.app=await launchDesk({runtime});
+ const page=await ctx.app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await statusOnline(page);
+ await page.waitForSelector('.pdf-panel canvas',{timeout:25000});
+ await freezeMotion(page);
+ await resizeWindow(ctx.app,page,900,650,{content:true});
+ await assertLeitores(page,'900px antes do preset',1);
+ await page.evaluate(async()=>{
+  const grid=document.querySelector('#pdf-grid');
+  const original=grid.getBoundingClientRect.bind(grid);
+  grid.getBoundingClientRect=()=>({...original(),width:1400});
+  try{
+   const presets=await import('./src/layout-presets.mjs');
+   presets.applyLayout({chatWidth:390,calcHeight:220,pdfSplit:0.5,chatCollapsed:false,calculatorCollapsed:false,referenceVisible:true,minimized:[false,false]});
+  }finally{grid.getBoundingClientRect=original;}
+ });
+ /* A grade real volta a estreita: o reapply (o que o ResizeObserver faz
+    quando a largura atravessa o piso) decide com a medida certa. */
+ await page.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.apply();});
+ await settle(page);
+ assert.equal((await leitoresVisiveis(page)).length,2,'o preset insistiu mesmo com a medida do instante errada: dois leitores ficam');
+ assert.deepEqual(errors,[]);
+ console.log('PASS: preset insiste sem depender da medida assentada (#623)');
+});
+
 console.log('shots em',SHOT_DIR);
