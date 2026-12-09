@@ -72,6 +72,16 @@ await withArtifacts('livros-prova-capitulo',async ctx=>{
  await shot(page,'02-primeira-pergunta');
  const total=Number((await prova.locator('.livros-quiz-fracao').textContent()).split('/')[1]);
  expect(total).toBeGreaterThan(1);
+ /* #660: trocar o idioma com a prova aberta recarrega no idioma novo e retoma
+    da primeira pergunta (o host devolve o progresso). */
+ const provaPorClasse=page.locator('.livros-prova');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('en');});
+ await expect(provaPorClasse).toBeVisible();
+ await expect(provaPorClasse.locator('.livros-quiz-pergunta')).toBeVisible({timeout:20000});
+ await expect(provaPorClasse.locator('.livros-quiz-fracao')).toHaveText(`1 / ${total}`);
+ await shot(page,'02b-pergunta-ingles');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('pt-BR');});
+ await expect(prova.locator('.livros-quiz-pergunta')).toBeVisible({timeout:20000});
  await expect(prova.getByRole('button',{name:'Revelar'})).toHaveCount(0);
  await expect(reveal).toBeDisabled();
  for(let i=1;i<=total;i++){
