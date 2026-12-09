@@ -31,7 +31,6 @@ const MEDIUM_FILES = new Set([
   'src/chat/chat.mjs',
   'src/main.mjs',
   'sidechat.cjs',
-  'main.cjs',
   'preload.cjs',
   'activity-store.cjs',
   'src/agents/claude-adapter.cjs',
