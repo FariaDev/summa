@@ -7,13 +7,21 @@ name: Ensaio de trava no Windows (#821)
 # corredor); com o diagnóstico do corredor no estouro/falha, a primeira trava
 # registra a árvore viva, as portas e a última saída do Electron. Remover
 # este workflow antes de deixar a PR pronta.
+# Gatilho de push temporário só nesta branch: workflow novo fora da branch
+# padrão não despacha manual, e é o push que carrega a instrumentação nova.
 on:
+  push:
+    branches: [windows-trava]
   workflow_dispatch:
     inputs:
       iteracoes:
         description: Iterações por fatia (cada uma roda os três arquivos, 2 por vez)
         default: '8'
-        required: true
+        required: false
+
+concurrency:
+  group: trava-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -53,12 +61,14 @@ jobs:
       # O laço não para na primeira trava: cada iteração que falha deixa o
       # diagnóstico no artefato e a rodada seguinte mostra se a condição
       # persiste (foi o caso do ui-smoke duas vezes na mesma execução).
-      - name: Laço dos três arquivos (${{ inputs.iteracoes }}x, 2 por vez)
+      - name: Laço dos três arquivos (2 por vez)
         shell: bash
+        env:
+          ITERACOES: ${{ inputs.iteracoes || '8' }}
         run: |
           falhou=0
-          for i in $(seq 1 "${{ inputs.iteracoes }}"); do
-            echo "== iteracao $i/${{ inputs.iteracoes }} (fatia ${{ matrix.shard }}/3) =="
+          for i in $(seq 1 "$ITERACOES"); do
+            echo "== iteracao $i/$ITERACOES (fatia ${{ matrix.shard }}/3) =="
             if ! npm run ui -- --files ui-smoke.mjs,settings-executables-ui.mjs,chat-library-ui.mjs --jobs 2; then
               echo "ITERACAO $i FALHOU — diagnostico no artefato (fatia ${{ matrix.shard }}/3)"
               falhou=1
