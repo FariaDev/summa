@@ -204,7 +204,7 @@ let autoCompaction=true;
 const CONTEXT_MARKERS=['\n\n[Contexto da Mesa]','\n\n[Desk context]','\n\n[Ferramenta pedida na Mesa'];
 function studentText(message){
  let text=String(message??'');
- /* O chat lateral põe o contexto ANTES da fala (`sidechat.cjs` CONTEXT_START/CONTEXT_END). */
+ /* O chat lateral põe o contexto ANTES da fala (`sidechat-manager.cjs` CONTEXT_START/CONTEXT_END). */
  const sideEnd='\n[Fim do contexto do chat lateral]\n\n';
  if(text.startsWith('[Contexto do chat lateral]')&&text.includes(sideEnd))text=text.slice(text.indexOf(sideEnd)+sideEnd.length);
  const cuts=CONTEXT_MARKERS.map(marker=>text.indexOf(marker)).filter(at=>at>=0);
