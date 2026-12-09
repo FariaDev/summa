@@ -17,11 +17,21 @@ import {multiPagePdf} from './synthetic-pdf.mjs';
 import {closeApp} from './proc-tree.mjs';
 import {primeHiddenFrames} from './frame-prime.mjs';
 
-/* Teto por plataforma (ms) = mediana da CI × folga. Preenchido com os
-   números medidos nas três plataformas antes desta trava valer (ver a
-   tabela na PR). Medida fora da tabela é só medida, sem teto. */
+/* Teto por plataforma (ms) = mediana da CI × folga, arredondado para cima
+   (rodada 48418499141, 5 subidas por plataforma; tabela completa na PR que
+   fixou estes valores). A mediana de 5 absorve a 1ª subida fria do runner
+   (sozinha ela passava de 2× a mediana em várias medidas), e as subidas
+   mornas ficaram apertadas (máx/mediana ≤ 1,31): folga 2 nas medidas com
+   essa dispersão morna e 2,5 nas curtas, onde um único soluço frio bateu
+   5,9× a mediana (pdf-grande no Windows). `partida-externa` fica sem teto:
+   ela carrega a subida do Electron pelo driver de teste (dispersão até
+   3,28) e continua só medida, para o contexto não virar alarme. */
 const TETOS = {
-  // 'partida': {darwin: 0, win32: 0, linux: 0},
+  partida: {linux: 2210, win32: 2980, darwin: 2550},
+  'pdf-pequeno-boot': {linux: 430, win32: 410, darwin: 510},
+  'pdf-grande': {linux: 180, win32: 280, darwin: 200},
+  'curso-troca': {linux: 240, win32: 260, darwin: 190},
+  'aba-troca': {linux: 210, win32: 200, darwin: 160},
 };
 
 function arg(name, fallback) {

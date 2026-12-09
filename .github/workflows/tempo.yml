@@ -59,11 +59,11 @@ jobs:
 
       - name: Medição de tempo (Linux, sob Xvfb)
         if: runner.os == 'Linux'
-        run: bash scripts/xvfb-pronto.sh node tests/tempo-medicao.mjs --runs 5 --output tempo-report.json
+        run: bash scripts/xvfb-pronto.sh node tests/tempo-medicao.mjs --runs 5 --output tempo-report.json --check
 
       - name: Medição de tempo (macOS e Windows)
         if: runner.os != 'Linux'
-        run: node tests/tempo-medicao.mjs --runs 5 --output tempo-report.json
+        run: node tests/tempo-medicao.mjs --runs 5 --output tempo-report.json --check
 
       - name: Relatório da medição
         if: always()
