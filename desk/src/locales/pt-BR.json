@@ -2526,7 +2526,6 @@
   "settings.group.interface": "Interface",
   "settings.group.paths": "Caminhos",
   "settings.hint.busy": "O tutor está respondendo. Dá para salvar quando ele terminar.",
-  "settings.hint.live": "As mudanças desta seção valem na hora, sem Salvar.",
   "settings.hint.paths": "Os caminhos só valem depois de salvar. O programa de escrita vale na hora.",
   "settings.language": "Idioma",
   "settings.layout.addTerm": "Adicionar termo",

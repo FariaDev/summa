@@ -103,6 +103,12 @@ function paintFooter() {
   hint?.classList.toggle('waiting', blocked);
   const save = $('#settings-save');
   if (save) save.disabled = blocked;
+  /* Seção ao vivo sem mudança pendente (#624): Salvar/Cancelar somem — o
+     núcleo decide (`showsSaveActions`); com mudança pendente o par volta. */
+  const showActions = settingsCore.showsSaveActions(current, footer.dirty);
+  const cancel = $('#settings-dialog .settings-actions button[value="cancel"]');
+  if (cancel) cancel.hidden = !showActions;
+  if (save) save.hidden = !showActions;
 }
 
 /* O host avisa quando o tutor começa/termina a resposta e quando a pessoa

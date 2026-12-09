@@ -2526,7 +2526,6 @@
   "settings.group.interface": "Interface",
   "settings.group.paths": "Paths",
   "settings.hint.busy": "The tutor is replying. You can save when it finishes.",
-  "settings.hint.live": "Changes in this section apply right away, without Save.",
   "settings.hint.paths": "Paths only apply after you save. The writing program applies right away.",
   "settings.language": "Language",
   "settings.layout.addTerm": "Add term",
