@@ -13,7 +13,7 @@ test('parse: fluxo, --list, --help e o -- do npm', () => {
 });
 
 test('registro: nomes únicos, descrição e run em cada fluxo', () => {
-  assert.deepEqual(flowNames(), ['configuracoes', 'livros', 'chat', 'modelo-recusado', 'conta-recusada', 'erro-generico', 'compactacao-falha']);
+  assert.deepEqual(flowNames(), ['primeira-abertura', 'configuracoes', 'livros', 'chat', 'modelo-recusado', 'conta-recusada', 'erro-generico', 'compactacao-falha']);
   assert.equal(new Set(flowNames()).size, FLOWS.length);
   for (const flow of FLOWS) {
     assert.match(flow.name, /^[a-z][a-z0-9-]*$/);
@@ -29,7 +29,7 @@ test('resolve: acha pelo nome e o erro cita o nome recebido e a lista aceita', (
     () => resolveFlow('nao-existe'),
     (error) => {
       assert.match(error.message, /"nao-existe"/);
-      assert.match(error.message, /configuracoes, livros, chat/);
+      assert.match(error.message, /primeira-abertura, configuracoes, livros, chat, modelo-recusado, conta-recusada, erro-generico, compactacao-falha/);
       return true;
     },
   );

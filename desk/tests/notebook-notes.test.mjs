@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {filterNotebookNotes} from '../src/notebook-notes.mjs';
+import {filterNotebookNotes,noteOpenLabelKey} from '../src/notebook-notes.mjs';
 
 test('Notebook Notes search ignores accents and Unicode normalization form', () => {
  const nfc = 'Funções';
@@ -25,4 +25,9 @@ test('Notebook Notes search preserves Devanagari vowel signs', () => {
  const entries = [{title:'दिन'}, {title:'दीन'}];
  assert.deepEqual(filterNotebookNotes(entries, 'दिन'), entries.slice(0, 1));
  assert.deepEqual(filterNotebookNotes(entries, 'दीन'), entries.slice(1));
+});
+
+test('#584: abrir a nota só cita o Obsidian quando ele está instalado', () => {
+ assert.equal(noteOpenLabelKey(true), 'notebook.obsidian');
+ assert.equal(noteOpenLabelKey(false), 'notebook.open');
 });

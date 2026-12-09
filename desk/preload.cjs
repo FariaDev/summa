@@ -337,6 +337,7 @@ const deskApi={
  courseNotesRead:request=>invoke('course-notes-read',request),
  courseNotesWrite:request=>invoke('course-notes-write',request),
  courseNotesReveal:request=>invoke('course-notes-reveal',request),
+ courseNotesObsidian:()=>invoke('course-notes-obsidian'),
  studyNotesSave:p=>invoke('study-notes-save',asPlain(p,'Anotação inválida.')),
  studyReviewToday:()=>invoke('study-review-today'),
  studyReviewGrade:p=>invoke('study-review-grade',asPlain(p,'Revisão inválida.')),

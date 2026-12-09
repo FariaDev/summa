@@ -38,6 +38,7 @@ export type VerifyHarness = {
   seedNativeSession(runtime: string, messages: unknown[], options: Record<string, unknown>): string;
   writeConfigJson(runtime: string, data: unknown): void;
   writeDeskJson(runtime: string, data: unknown): void;
+  tinyPdf(text: string, repeat?: number): Buffer;
   escolherLivros(app: ElectronApplication, files: string[]): Promise<unknown>;
   gerarLivroPdf(options?: {paginas?: number}): Buffer;
 };
@@ -47,6 +48,8 @@ export type VerifyFlow = {
   name: string;
   description: string;
   env?: NodeJS.ProcessEnv;
+  /* Pasta do `LEARNING_VAULT` desta execução; o padrão é o runtime inteiro. */
+  vault?: (runtime: string) => string;
   prepare?: (runtime: string, harness: VerifyHarness) => void;
   run: (context: VerifyFlowContext) => Promise<void>;
 };
@@ -175,6 +178,38 @@ async function abrirLivro({app, page, runtime, harness}: VerifyFlowContext): Pro
   await page.locator('.livros-folha canvas').waitFor({state: 'visible', timeout: 30000});
 }
 
+/* #584: primeira abertura com um cofre do Obsidian fake no HOME. A sugestão
+   continua sendo ~/Documents/Summa e o cofre aparece como opção. */
+function prepararPrimeiraAbertura(runtime: string, harness: VerifyHarness): void {
+  const obsidian = path.join(runtime, 'Documents', 'Obsidian Vault');
+  fs.mkdirSync(path.join(obsidian, 'Courses', 'Cálculo'), {recursive: true});
+  fs.writeFileSync(path.join(obsidian, 'Courses', 'Cálculo', '_state.md'), '---\ncourse: Cálculo\n---\n');
+  const pdfs = path.join(runtime, 'pdfs');
+  fs.mkdirSync(pdfs, {recursive: true});
+  fs.writeFileSync(path.join(pdfs, 'Lista 1.pdf'), harness.tinyPdf('Lista 1', 2));
+}
+
+async function primeiraAbertura({app, page, runtime}: VerifyFlowContext): Promise<void> {
+  await page.waitForSelector('body[data-first-run="true"]', {timeout: 30000});
+  await page.locator('#setup-next').click();
+  await page.locator('#setup-skip-tour').click();
+  await page.locator('#first-run-name').fill('Cálculo I');
+  await page.locator('#setup-next').click();
+  await app.evaluate(({dialog}, folder) => {
+    dialog.showOpenDialog = async () => ({canceled: false, filePaths: [folder]});
+  }, path.join(runtime, 'pdfs'));
+  await page.locator('#first-run-pick').click();
+  await page.waitForFunction(() => !(document.querySelector('#setup-next') as HTMLButtonElement | null)?.disabled);
+  await page.locator('#setup-next').click();
+  await page.locator('#setup-next').click();
+  await page.locator('#setup-next').click();
+  await page.waitForFunction(() => document.querySelector('#setup-card')?.dataset.step === 'ready');
+  const shown = await page.locator('#setup-data-path').textContent();
+  const wanted = path.join(runtime, 'Documents', 'Summa');
+  if (shown !== wanted) throw new Error(`pasta das notas: recebido "${shown}"; esperado "${wanted}"`);
+  await page.locator('#first-run-data-obsidian').waitFor();
+}
+
 async function mandarMensagem({page, harness}: VerifyFlowContext): Promise<void> {
   await harness.statusOnline(page);
   await page.locator('#prompt').fill('Olá, verificação de fluxo');
@@ -247,6 +282,13 @@ async function esperarFalhaDeCompactacao({page, harness}: VerifyFlowContext, fra
 }
 
 export const FLOWS: VerifyFlow[] = [
+  {
+    name: 'primeira-abertura',
+    description: 'primeira abertura com a pasta das notas e o cofre do Obsidian como opção',
+    vault: (runtime) => path.join(runtime, 'Documents', 'Summa'),
+    prepare: prepararPrimeiraAbertura,
+    run: primeiraAbertura,
+  },
   {
     name: 'configuracoes',
     description: 'abre a Mesa e as Configurações',
@@ -359,7 +401,7 @@ async function execute(flow: VerifyFlow, base: string, harness: VerifyHarness): 
   let closeFailure: unknown;
   let shots: string[] = [];
   try {
-    app = await harness.launchDesk({runtime, env: {LEARNING_VAULT: runtime, ...flow.env}});
+    app = await harness.launchDesk({runtime, env: {LEARNING_VAULT: flow.vault ? flow.vault(runtime) : runtime, ...flow.env}});
     page = await app.firstWindow();
     await page.waitForLoadState('load', {timeout: 30000}).catch(() => {});
     await harness.resizeWindow(app, page, WINDOW.width, WINDOW.height);

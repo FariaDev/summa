@@ -114,16 +114,18 @@ class OpenCodeControls {
 
   /**
    * A escolha ativa depois de uma recusa comprovada do motor: sem recusa, a
-   * salva continua; com recusa, o padrão do servidor. Catálogo não entra.
-   * @param {{refused?: boolean, fallback?: Selection|null}} [options]
+   * salva continua; com recusa e padrão APLICADO à sessão, o padrão; sem
+   * padrão aplicado, a salva continua — ela é o modelo da sessão (#652).
+   * Catálogo não entra. `saved` é a escolha de antes da troca tentada.
+   * @param {{refused?: boolean, fallback?: Selection|null, applied?: boolean, saved?: Selection}} [options]
    * @returns {Selection}
-   * @example controls.resolve({refused: true, fallback: {model: 'opencode-go/deepseek-v4.1-flash', effort: null}})
+   * @example controls.resolve({refused: true, fallback: {model: 'opencode-go/deepseek-v4.1-flash', effort: null}, applied: true})
    */
-  resolve({refused = false, fallback = null} = {}) {
-    const saved = normalizeSelection(this.selection);
-    const active = modelchoice.activeModel(refused, saved.model || '', fallback?.model || '');
+  resolve({refused = false, fallback = null, applied = false, saved} = {}) {
+    const from = normalizeSelection(saved ?? this.selection);
+    const active = modelchoice.activeModel(refused, from.model || '', fallback?.model || '', applied);
     if (!active) return {model: null, effort: null};
-    return {model: active, effort: active === saved.model ? saved.effort : null};
+    return {model: active, effort: active === from.model ? from.effort : null};
   }
 
   /**
