@@ -47,6 +47,15 @@ await withArtifacts('composer-pins',async ctx=>{
  await page.locator('#pin-check').click();
  await page.waitForFunction(()=>document.querySelector('#check')?.closest('.composer-actions'));
  assert.deepEqual(await rowIds(page),['check'],'o Conferir fixado vai para a fileira');
+
+ /* #629: fixo e desabilitado (captura indisponível), o Conferir segue
+    legível na fileira — opacity 1 como no menu Anexar, motivo no title. */
+ await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.applyCaptureAvailability({captureAvailable:false});});
+ await page.waitForFunction(()=>document.querySelector('#check')?.disabled===true);
+ const conferirFixo=await page.evaluate(()=>{const el=document.querySelector('#check');const cs=getComputedStyle(el);return {opacity:cs.opacity,title:el.title};});
+ assert.equal(conferirFixo.opacity,'1',`o Conferir fixo desabilitado não é fantasma (#629): ${JSON.stringify(conferirFixo)}`);
+ assert.ok(conferirFixo.title.length>0,'o motivo do desligado está no title do Conferir fixo');
+ await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.applyCaptureAvailability({captureAvailable:true});});
  assert.deepEqual(await menuIds(page),['attach-file','phone-photo'],'ele sai do menu do clipe');
  assert.equal(await page.locator('#pin-check').getAttribute('aria-checked'),'true');
 

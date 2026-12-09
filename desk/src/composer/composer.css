@@ -261,6 +261,9 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .attach-pop #phone-photo[hidden]{display:none}
 .attach-pop :is(#check,#sidechat-check) .label-short{display:none}
 .attach-pop :is(#check,#sidechat-check):disabled{opacity:1;background:transparent;color:var(--muted)}
+/* O Conferir fixo na fileira (#629): o mesmo desligado legível do menu —
+   sem o `opacity:.45` fantasma; o motivo segue no `title` do botão. */
+.composer-actions :is(#check,#sidechat-check):disabled{opacity:1;background:transparent;color:var(--muted)}
 /* Escolha de fixos (#99): o mesmo popover do Anexar, com a marca de fixado
    antes do nome. O check é decorativo; o estado vai no aria-checked. */
 .attach-pin-pop{min-width:216px}
