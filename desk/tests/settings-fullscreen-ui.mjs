@@ -246,12 +246,14 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   assert.equal(saved.desk.calculator, false, 'Salvar grava o mesmo desk.calculator de antes');
   assert.equal(await page.locator('#calculator').isHidden(), true, 'e a calculadora some da mesa');
 
-  /* ---- 4. Escape fecha as Configurações ---- */
+  /* ---- 4. Escape com remoção pendente pergunta antes de fechar (#667) ---- */
   await page.keyboard.press('ControlOrMeta+,');
   await page.waitForSelector('#settings-dialog[open]');
   await page.locator('#cfg-courses .cfg-remove').click();
   await assertCourseFolderSearch(page, 'Pasta dos PDFs');
   await page.keyboard.press('Escape');
+  await page.locator('#pi-dialog').waitFor({state: 'visible'});
+  await page.locator('#pi-dialog #dialog-ok').click();
   await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
 
   /* ---- 5. O Guia também ocupa a janela inteira e o Escape o fecha ---- */
@@ -284,6 +286,6 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   }
   await setTheme(page, 'light');
   assert.deepEqual(errors, []);
-  console.log('PASS: Configurações e Guia em tela cheia, busca filtrando, interruptor no mesmo estado e Escape fechando.');
+  console.log('PASS: Configurações e Guia em tela cheia, busca filtrando, interruptor no mesmo estado e Escape perguntando com pendência antes de fechar.');
   console.log('Screenshots:', SHOT_DIR);
 });

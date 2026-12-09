@@ -1,8 +1,8 @@
 // @ts-check
 import settingsCore from '../generated/settingsview.core.js';
-import {appendCourseRow} from '../dialogs.mjs';
+import {appendCourseRow, renderPiDialog} from '../dialogs.mjs';
 import {build, childrenOf, preserveFocus, renderChildren, renderInto} from '../view-host.mjs';
-import {LANGUAGE_EVENT} from '../ui-text.mjs';
+import {LANGUAGE_EVENT, t} from '../ui-text.mjs';
 import {mountSettingsChrome} from './settings-chrome.mjs';
 import {clearSettingsFilter, filterSettingsSection, matchingSettingsSections} from './settings-search.mjs';
 
@@ -288,6 +288,46 @@ export function initSettings() {
     if (event.target?.closest?.('button')) clearErrors();
   });
   $('#settings-dialog')?.addEventListener('close', clearErrors);
+  /* #667: Esc (o evento `cancel` do <dialog>) com mudança pendente pergunta
+     antes de descartar, no `#pi-dialog` que o app já usa para perguntar ao
+     aluno (`chat-dialogs.mjs`) — nenhum controle novo. Com um pedido do tutor
+     já aberto nele, a pergunta sai de cena e o Esc só segura a tela (nada se
+     perde). Recusada a pergunta, o diálogo segue aberto com a edição; sem
+     pendência, o Esc fecha como sempre. O Cancelar do rodapé continua sendo
+     a saída explícita. */
+  const settingsDialog = /** @type {HTMLDialogElement | null} */ ($('#settings-dialog'));
+  let discardAskOpen = false;
+  function askDiscardChanges() {
+    const dialog = /** @type {HTMLDialogElement | null} */ ($('#pi-dialog'));
+    if (!dialog || dialog.open || discardAskOpen) return Promise.resolve(false);
+    renderPiDialog({title: t('settings.discardConfirm'), message: t('settings.discardBody')});
+    const okButton = /** @type {HTMLButtonElement | null} */ (dialog.querySelector('#dialog-ok'));
+    if (okButton) okButton.textContent = t('settings.discard');
+    dialog.returnValue = '';
+    discardAskOpen = true;
+    const asked = new Promise((resolve) => {
+      /* O `close` vai para a fila: se outro diálogo reabrir este elemento
+         antes dele, `returnValue` já é o do próximo — que lê como recusa,
+         o lado seguro (a tela não fecha sem resposta desta pergunta). */
+      const onClose = () => {
+        dialog.removeEventListener('close', onClose);
+        discardAskOpen = false;
+        resolve(dialog.returnValue === 'ok');
+      };
+      dialog.addEventListener('close', onClose);
+    });
+    dialog.showModal();
+    /* O foco cai em Cancelar: um Enter de reflexo não descarta a edição. */
+    dialog.querySelector('button[value="cancel"]')?.focus();
+    return asked;
+  }
+  settingsDialog?.addEventListener('cancel', (event) => {
+    if (!currentDirty()) return;
+    event.preventDefault();
+    askDiscardChanges().then((discard) => {
+      if (discard) settingsDialog?.close('cancel');
+    });
+  });
   // A navegação e o rodapé são árvores do núcleo: trocar o idioma as refaz na hora (#41).
   window.addEventListener(LANGUAGE_EVENT, () => {
     refreshChrome();
