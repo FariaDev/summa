@@ -142,6 +142,9 @@ law review_keep_question_blank:
 law review_keep_question_text:
   {V.boolStr(N.keepQuestion("Limites")) == "true" : String}
 
+law review_keep_question_unicode:
+  {V.boolStr(N.keepQuestion("\u{00A0}\u{2003}")) == "false" : String}
+
 law review_keep_item_uses_question:
   {V.boolStr(N.keepItem(itemBlank())) == "false" : String}
 
@@ -512,6 +515,9 @@ law review_proposal_note_quoted:
 
 law review_proposal_note_folds_case:
   {N.proposalNote("Travei na atenção", "ontem TRAVEI NA ATENÇÃO e parei.") == "Travei na atenção" : String}
+
+law review_proposal_note_grego:
+  {N.proposalNote("Άλφα βήτα", "ontem άλφα ΒΉΤΑ e parei") == "Άλφα βήτα" : String}
 
 # A resposta/solução inventada pelo modelo não entra no card.
 law review_proposal_note_invented:

@@ -15,7 +15,7 @@ const {message}=require('./src/i18n.mjs');
    lá); `setState` é a única escrita, usada só por `course-save-material`. */
 /**
  * @param {{
- *   ipcMain: import('./types/host-deps').IpcMain, dialog: import('./types/host-deps').Dialog,
+ *   registrar: import('./types/host-deps').IpcRegistrar, dialog: import('./types/host-deps').Dialog,
  *   win: () => import('./types/host-deps').BrowserWindow, runtime: string,
  *   courses: () => Array<{id: string, name: string}>, courseId: () => string, session: () => string,
  *   freeSessionId: () => string, state: () => import('./types/desk-state').DeskState,
@@ -28,10 +28,10 @@ const {message}=require('./src/i18n.mjs');
  *   contextName?: () => string, rememberPdfModel?: (choice: {model?: string, options?: object}) => void,
  *   t?: import('./types/host-deps').Translate,
  * }} deps
- * @example registerFreeHost({ipcMain, dialog, win: () => win, runtime, ...accessors});
+ * @example registerFreeHost({registrar, dialog, win: () => win, runtime, ...accessors});
  */
-function registerFreeHost({ipcMain,dialog,win,runtime,courses,courseId,session,freeSessionId,state,setState,pdfGrants,freeJobs,isFree,isPromotedRecord,freeMutate,assertIdle,focusFreeMaterial,runFreePromotion,persist,initialData,appendLog,contextName=()=>'',rememberPdfModel=()=>{},t=key=>key}){
- ipcMain.handle('free-open-pdf',async()=>{
+function registerFreeHost({registrar,dialog,win,runtime,courses,courseId,session,freeSessionId,state,setState,pdfGrants,freeJobs,isFree,isPromotedRecord,freeMutate,assertIdle,focusFreeMaterial,runFreePromotion,persist,initialData,appendLog,contextName=()=>'',rememberPdfModel=()=>{},t=key=>key}){
+ registrar.handle('free-open-pdf',async()=>{
   const out=await freeMutate('open-pdf',async()=>{
    if(!isFree()||!freeSessionId())throw Error(message('err.free.inactive'));
    const record=free.findWorkspace(runtime,freeSessionId());
@@ -50,7 +50,7 @@ function registerFreeHost({ipcMain,dialog,win,runtime,courses,courseId,session,f
   if(out.cancelled)return {cancelled:true};
   return initialData();
  });
- ipcMain.handle('free-save-material',async(_e,payload)=>{
+ registrar.handle('free-save-material',async(_e,payload)=>{
   const title=typeof payload?.title==='string'?payload.title.slice(0,free.maxTitle()):'';
   const markdown=typeof payload?.markdown==='string'?payload.markdown:'';
   const material=await freeMutate('save-material',async()=>{
@@ -79,7 +79,7 @@ function registerFreeHost({ipcMain,dialog,win,runtime,courses,courseId,session,f
   });
   return {saved:true,material,data:initialData()};
  });
- ipcMain.handle('course-save-material',async(_e,payload)=>freeMutate('course-pdf',async()=>{
+ registrar.handle('course-save-material',async(_e,payload)=>freeMutate('course-pdf',async()=>{
   if(isFree())throw Error(message('err.free.pickCourseToSave'));
   const target=courses().find(c=>c.id===courseId());if(!target)throw Error(message('err.course.notFound'));
   const scope={courseId:courseId(),session:session()},controller=new AbortController();freeJobs.add(controller);
@@ -93,13 +93,13 @@ function registerFreeHost({ipcMain,dialog,win,runtime,courses,courseId,session,f
    return {saved:true,material,data:initialData()};
   }finally{freeJobs.delete(controller);}
  }));
- ipcMain.handle('free-add-material',async(_e,payload)=>freeMutate('add-material',async()=>{
+ registrar.handle('free-add-material',async(_e,payload)=>freeMutate('add-material',async()=>{
   if(!isFree()||!freeSessionId())throw Error(message('err.free.pickPdf'));
   const target=courses().find(c=>c.id===payload?.courseId);if(!target)throw Error(message('err.free.targetNotFound'));
   const material=courseMaterials.addToCourse({workspace:free.findWorkspace(runtime,freeSessionId()),materialId:payload?.materialId,course:target});
   return {added:true,material};
  }));
- ipcMain.handle('free-rename',async(_e,payload)=>{
+ registrar.handle('free-rename',async(_e,payload)=>{
   const title=typeof payload?.title==='string'?payload.title.slice(0,free.maxTitle()):'';
   await freeMutate('rename',async()=>{
    if(!isFree()||!freeSessionId())throw Error(message('err.free.inactive'));
@@ -110,7 +110,7 @@ function registerFreeHost({ipcMain,dialog,win,runtime,courses,courseId,session,f
   });
   return initialData();
  });
- ipcMain.handle('free-promote',async(_e,payload)=>{
+ registrar.handle('free-promote',async(_e,payload)=>{
   const name=typeof payload?.name==='string'?payload.name.trim():'';
   if(!name)throw Error(message('err.free.nameCourse'));
   const out=await freeMutate('promote',async()=>{

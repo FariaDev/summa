@@ -1,23 +1,23 @@
 // @ts-check
-import {confirmOpenLink,openConfirmedLink} from '../link-confirm.mjs';
 
 /* Links no corpo da resposta do tutor (auditoria de UI/UX, rodada 1, F). O
    clique parecia não fazer nada: o main nega a navegação e nada abre o `href`.
-   Só `https:` abre, e só depois do diálogo da Mesa com o domínio em destaque
-   (#81) — o mesmo caminho seguro dos links de atividade. Âncora interna e
-   qualquer outro esquema não fazem nada. */
+   Só `https:` abre. A confirmação mora no main (#635): destino conhecido abre
+   direto; o resto pergunta no diálogo nativo — nada de diálogo da Mesa aqui,
+   porque um renderer comprometido o falsificaria. Âncora interna e qualquer
+   outro esquema não fazem nada. */
 
 /**
- * O que o clique num `href` de mensagem faz: só `https:` pede confirmação.
+ * O que o clique num `href` de mensagem faz: só `https:` vai ao main.
  * @param {unknown} href o `href` do link
- * @returns {'confirm'|'piece'|'none'}
- * @example messageLinkAction('https://exemplo.com/guia') // 'confirm'
+ * @returns {'open'|'piece'|'none'}
+ * @example messageLinkAction('https://exemplo.com/guia') // 'open'
  */
 export function messageLinkAction(href){
  const url=String(href||'');
  if(pieceLinkTarget(url))return 'piece';
  if(!url||url.startsWith('#'))return 'none';
- try{return new URL(url).protocol==='https:'?'confirm':'none';}catch{return 'none';}
+ try{return new URL(url).protocol==='https:'?'open':'none';}catch{return 'none';}
 }
 
 /* Link de peça (#227): `markdown.mjs` troca `mesa-peca:` por `#mesa-peca:`. */
@@ -35,8 +35,10 @@ export function pieceLinkTarget(href){
 }
 
 /**
- * Liga os links do corpo das mensagens ao diálogo da Mesa. Um ouvinte só por
- * raiz, delegado: vale para o histórico, o stream e o chat lateral.
+ * Liga os links do corpo das mensagens ao `open-external` do main. Um ouvinte
+ * só por raiz, delegado: vale para o histórico, o stream e o chat lateral.
+ * O texto do link viaja como `label` para o detalhe do diálogo nativo (#635);
+ * o domínio que o main mostra vem da URL, nunca do rótulo.
  * @param {Element|null} root o contêiner das mensagens
  * @example installMessageLinks(document.querySelector('#messages'))
  */
@@ -47,14 +49,15 @@ export function installMessageLinks(root){
   const anchor=/** @type {HTMLElement} */ (event.target)?.closest?.('a[href]');
   if(!anchor||!root.contains(anchor))return;
   /* Imagem gerada ou enviada dentro de link: o clique fica com o visualizador
-     de imagem (`chat-assets.mjs`) e o link não abre diálogo nesse caso (mas a
+     de imagem (`chat-assets.mjs`) e o link não abre nesse caso (mas a
      navegação segue contida). Outra imagem (remota, por exemplo) segue o
-     diálogo normal — clique morto nela virava silêncio. */
+     caminho normal do link — clique morto nela virava silêncio. */
   if(/** @type {HTMLElement} */ (event.target)?.closest?.('img.plot,img.shot')){event.preventDefault();return;}
   event.preventDefault();
   const piece=pieceLinkTarget(anchor.getAttribute('href'));
   if(piece){window.dispatchEvent(new CustomEvent('quadro-goto-piece',{detail:piece}));return;}
-  if(messageLinkAction(anchor.getAttribute('href'))!=='confirm')return;
-  openConfirmedLink(anchor.getAttribute('href'),{confirm:confirmOpenLink,open:(url)=>window.desk.openExternal(url)}).catch(()=>{});
+  if(messageLinkAction(anchor.getAttribute('href'))!=='open')return;
+  const label=(anchor.textContent||'').replace(/\s+/g,' ').trim().slice(0,200);
+  window.desk.openExternal({kind:'external-link',url:anchor.getAttribute('href'),label}).catch(()=>{});
  });
 }

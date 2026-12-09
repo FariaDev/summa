@@ -77,18 +77,22 @@ const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function normalizeOne(raw) {
   const source = isPlainObject(raw) ? raw : {};
   const ref = isPlainObject(source.ref) ? source.ref : {};
+  /* Fronteira JS (#662): trim Unicode e NFC antes do fit do núcleo — o trim
+     do Bend é só espaço ASCII (pergunta de NBSP passaria) e o corte por code
+     points separaria a combining mark da base no limite. */
+  const texto = (/** @type {unknown} */ value) => (typeof value === 'string' ? value.normalize('NFC').trim() : '');
   const item = reviewCore.newItem(
-    typeof source.question === 'string' ? source.question : '',
-    typeof source.attempt === 'string' ? source.attempt : '',
-    typeof source.difficulty === 'string' ? source.difficulty : '',
-    typeof ref.name === 'string' ? ref.name : '',
+    texto(source.question),
+    texto(source.attempt),
+    texto(source.difficulty),
+    texto(ref.name),
     wholeNat(ref.page),
-    typeof ref.path === 'string' ? ref.path : '',
+    texto(ref.path),
     kindCore.kindFromTag(typeof source.errorKind === 'string' ? source.errorKind : '')
   );
   if (!reviewCore.keepItem(item)) return null;
   const solution = item.ref.path.startsWith('livro:') && typeof source.solution === 'string'
-    ? reviewCore.fitAttempt(source.solution) : '';
+    ? reviewCore.fitAttempt(source.solution.normalize('NFC').trim()) : '';
   const exercise = isBookKey(item.ref.path) && typeof ref.exercise === 'string' && /^\d{1,10}:\d{1,10}$/.test(ref.exercise)
     ? ref.exercise : '';
   return {

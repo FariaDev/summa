@@ -118,14 +118,17 @@ async function admitTurn(port, {id, route, body, accepts, action, onRefused, ste
 
 /* O detalhe cru que vai ao desk.log não pode levar segredo nem caminho
    pessoal (#577, re-revisão): cobre Bearer com token inteiro, atribuições de
-   chave/token/senha/segredo, chave nua `sk-…` e o segmento de home
-   (`/Users/<nome>/…` ou `/home/<nome>/…` vira `~`). O resto fica legível —
-   é o detalhe que o conserto lê. */
+   chave/token/senha/segredo (inclusive `key=` genérico, #654), chave nua
+   `sk-…` e o segmento de home (`/Users/<nome>/…`, `/home/<nome>/…` e
+   `C:\Users\<nome>\…` viram `~`). O resto fica legível — é o detalhe que o
+   conserto lê. */
 /** @param {unknown} value @returns {string} */
 function redactErrorDetail(value) {
   return String(value || '')
+    .replace(/(?:[A-Za-z]:)?[\\/]Users[\\/][^\\/\\s"':]+/gi, '~')
     .replace(/\/(?:Users|home)\/[^/\s"':]+/g, '~')
     .replace(/((?:api[\s_-]?key|(?:access|refresh)[\s_-]?token|token|password|secret|authorization)["']?\s*[:=]\s*["']?(?:Bearer\s+)?)[^\s"',}]+/gi, '$1***')
+    .replace(/(\bkey["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, '$1***')
     .replace(/\bBearer\s+\S+/gi, 'Bearer ***')
     /* Chave nua dos provedores que o app oferece: OpenAI `sk-`, xAI `xai-`,
        Groq `gsk_`, Google `AIza` (#577, revisão da #588). */

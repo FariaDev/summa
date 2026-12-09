@@ -86,7 +86,8 @@ await withArtifacts('opencode-free-limit', async (ctx) => {
       activity: document.querySelector('#activity')?.textContent.includes(line),
       toast: document.querySelector('#toast')?.textContent.includes(line),
       gap: note.querySelector('p').getBoundingClientRect().left - note.parentElement.getBoundingClientRect().left,
-      role: note.getAttribute('role'),
+      /* #623 item 2: a região viva é a frase, não o contêiner do aviso. */
+      role: note.querySelector('p').getAttribute('role'),
     };
   }, FREE_LINE);
   assert.deepEqual([shown.activity, shown.toast, shown.role], [false, false, 'status'], `aviso repetido: ${JSON.stringify(shown)}`);

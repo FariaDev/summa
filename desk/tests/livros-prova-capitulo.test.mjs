@@ -30,7 +30,7 @@ async function preparar(t,worker){
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
  const handlers=new Map(),log=[];
- const host=provaHost.registrarProvaCapitulo({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+ const host=provaHost.registrarProvaCapitulo({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker,reviewPayload:()=>review.readItems(runtime,'livro:'+id),log:(_s,erro)=>log.push(erro)});
  t.after(()=>host.close());
  return {abrir:capitulo=>handlers.get('livros-prova-abrir')({},id,capitulo),

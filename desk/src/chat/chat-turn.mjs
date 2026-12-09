@@ -59,6 +59,15 @@ function staleEvent(e){
  if(opensTurn(e))openTurnLog();
  return false;
 }
+/* `agent_settled` de OUTRO turno: o fecho atrasado do turno cancelado pode
+   chegar depois do `agent_start` do seguinte (o Parar acorda o prompt antes
+   de o evento atravessar o host) e não pode recolher o turno novo — busy,
+   diário e fila são dele. O fecho do PRÓPRIO turno segue valendo mesmo com
+   `stoppedTurn` e run aposentado: é ele que libera o composer no cancelamento. */
+function staleSettled(e){
+ const eventRun=e?.runId??e?.hostRun??null;
+ return turnState.turnClosed===false&&eventRun!=null&&turnState.turnRunId!=null&&eventRun!==turnState.turnRunId;
+}
 /* Id de ferramenta citado por um evento que já pertence a um turno recolhido:
    a pintura atrasada não pode reaproveitar a identidade (N1). */
 function retiredToolEvent(e){
@@ -464,4 +473,4 @@ function markRefusedTurn({runId=null,text=''}={}){
  return true;
 }
 
-export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,staleEvent,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn,markRefusedTurn};
+export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,staleEvent,staleSettled,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn,markRefusedTurn};

@@ -8,7 +8,7 @@ import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySessio
 import {conferir,conferirGeogebra,send,hideQuoteButton,doCompact,openChatSearch,closeChatSearch} from './chat/chat.mjs';
 import {fillPassivitySetting,passivitySettingDirty,saveSettingsFields} from './settings/passivity-settings.mjs';
 import {fillWebSearchSetting,webSearchSettingDirty,saveWebSearchSetting} from './settings/web-search-settings.mjs';
-import {toggleReferencePanel,mostrarFormulario,selectTab as selectSupportTab,supportState,setOpen as setSupportOpen} from './support.mjs';
+import {toggleReferencePanel,supportState} from './support.mjs';
 import {openStudyDestination} from './study/study-result-destination.mjs';
 import {studyToolHandlers} from './study/study-tools.mjs';
 import {mountStudySearchBoot,openStudySearch,closeStudySearch} from './study/study-search-loader.mjs';
@@ -26,17 +26,17 @@ import {mountFreeModelsBoot,paintFreeSettings,confirmPaidModel} from './study/fr
 import {mountTriageBoot,openTriage} from './triage-loader.mjs';
 import {initModelPicker,noteModelPicked,noteModelUsed} from './model-picker-ui.mjs';import {initEffortStrip} from './effort-strip.mjs';
 import conferirCore from './generated/conferir.core.js';
-import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleaseNotes,showPendingReleaseNotes} from './release-notes-ui.mjs';import {mountSetupMarkup} from './setup/setup-markup.mjs';import {mountAccentOptions} from './accent-picker.mjs';import {initAppearanceSettings} from './settings/settings-appearance.mjs';import {mountReadingSettings} from './settings/settings-reading.mjs';import {mountInkSettings,initInkSettings} from './settings/settings-ink.mjs';import {createAmbitusPage} from './ambitus-page.mjs';import {showSwitchNote} from './installer-switch.mjs';
+import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleaseNotes,showPendingReleaseNotes} from './release-notes-ui.mjs';import {mountSetupMarkup} from './setup/setup-markup.mjs';import {mountAccentOptions} from './accent-picker.mjs';import {initAppearanceSettings} from './settings/settings-appearance.mjs';import {initChoiceStrip,paintChoiceStrip,repaintChoiceStrips} from './settings/choice-strip.mjs';import {mountReadingSettings} from './settings/settings-reading.mjs';import {mountInkSettings,initInkSettings} from './settings/settings-ink.mjs';import {createAmbitusPage} from './ambitus-page.mjs';import {showSwitchNote} from './installer-switch.mjs';
 import resumeCore from './generated/resume.core.js';
 
 import {sendGgbRect,freezeGgbView,thawGgbView} from './ggb.mjs';
-import {initCalculator,getCalculatorCollapsed,setCalculatorCollapsed,fitCalculator,relabelCalculator} from './calc.mjs';import {calculatorCommands} from './calc-commands.mjs';
-import {pdfSplitValue,setPdfSplitPct} from './pdf/pdf.mjs';
+import {initCalculator,relabelCalculator} from './calc.mjs';import {calculatorCommands} from './calc-commands.mjs';
+import {initLayoutSurface} from './layout-surface.mjs';
 import {handlePdfZoomKey} from './pdf/pdf-zoom.mjs';
 import {decideEscape,collectEscapeFacts} from './escape-policy.mjs';
 import {relabelGuide} from './guide-loader.mjs';
 import {createPaletteLoader,mountPalette} from './palette-boot.mjs';
-import {registerLayoutSurface,applyViewLayout,initLayoutPresetsUI,applyLayout,builtinPresets,summaryOf} from './layout-presets.mjs';
+import {applyLayout,builtinPresets,summaryOf} from './layout-presets.mjs';
 import {retranslateTree} from './view-host.mjs';
 import {createLazyModule} from './lazy-module.mjs';
 import {t,text,setUiLanguage,currentLanguage,LANGUAGE_EVENT,uiTextReady} from './ui-text.mjs';
@@ -326,6 +326,7 @@ const studyBackup=mountBackupPanelBoot(document,{
  verificar:id=>window.desk.backupVerify(id),previaRestauracao:id=>window.desk.backupRestorePreview(id),
  aplicarRestauracao:async(id,options)=>{
   const result=await window.desk.backupRestoreApply(id,options);
+  if(result?.cancelled)return result;
    S.connected=false;invalidateConnect();connectionState('');$('#messages').replaceChildren();
   await loadCourse(result.data);
   await syncFirstRun(result.data);
@@ -337,7 +338,7 @@ const studyBackup=mountBackupPanelBoot(document,{
  exportar:(directory,options)=>window.desk.shareExportCourse({directory,...options}),
  previaImportacao:(file,directory)=>window.desk.shareImportPreview({file,directory}), importar:async(file,directory)=>{const result=await window.desk.shareImportCourse({file,directory});await loadCourse(result.data);await syncFirstRun(result.data);return result;},
  abrirPasta:directory=>window.desk.backupOpenFolder(directory),enviarGit:()=>window.desk.backupGitPush()
-},{confirmar:text=>window.confirm(text)});
+});
 window.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.shiftKey&&['f','n'].includes(event.key.toLowerCase())&&document.querySelector('dialog[open]'))event.preventDefault();},true);
 async function openStudyStatsPanel(){const module=await studyStatsModule.load();module.openStudyStats();}
 Object.assign(menuHandlers,studyToolHandlers({search:()=>openStudySearch(),reviewToday:()=>openReviewToday(),notes:()=>openPdfNotes(),stats:()=>openStudyStatsPanel(),backup:()=>studyBackup.abrirBackup(),share:()=>studyBackup.abrirCompartilhar(),tutorPdf:()=>openTutorPdf()}));
@@ -398,10 +399,10 @@ async function fillSettingsForm(cfg,visibleCourses=cfg.courses){
  $('#cfg-vault').value=cfg.vaultPath||'';
  $('#cfg-claude').value=cfg.claudePath||'';
  $('#cfg-xournal').value=cfg.xournalPath||'';
- $('#theme-mode').value=S.currentTheme;
+ paintChoiceStrip($('#theme-mode'),S.currentTheme);
  const language=await window.desk.languageGet();
- $('#ui-language').value=language.ui;
- $('#tutor-language').value=language.tutor;
+ paintChoiceStrip($('#ui-language'),language.ui);
+ paintChoiceStrip($('#tutor-language'),language.tutor);
  paintConferirField();
  paintFreeSettings().catch(()=>{});
  // campo do Xournal++ fica sempre à mostra: sem caminho no Windows é para configurar
@@ -489,13 +490,28 @@ async function chooseLanguage(request){
 window.addEventListener('desk-busy',e=>{
  if(!e.detail?.busy&&tutorLanguageWaiting)relinkTutorForLanguage().catch(err=>toast(err.message));
 });
-for(const [id,field] of [['#ui-language','ui'],['#tutor-language','tutor']]){
- $(id)?.addEventListener('change',e=>chooseLanguage({[field]:e.currentTarget.value}).catch(err=>toast(err.message)));
-}
+/* Faixas de idioma (#625): mesma família do tema e do esforço. O valor
+   inicial chega do `languageGet` no `fillSettingsForm`; a troca de idioma
+   repinta os textos pelo ouvinte de `desk-language` logo abaixo. */
+const languageName=(value)=>value==='pt-BR'?'Português':'English';
+initChoiceStrip($('#ui-language'),{
+ values:['pt-BR','en'],value:currentLanguage(),labelOf:languageName,
+ pick:(value)=>chooseLanguage({ui:value}).catch(err=>toast(err.message)),
+});
+initChoiceStrip($('#tutor-language'),{
+ values:['follow','pt-BR','en'],value:'follow',
+ labelOf:(value)=>value==='follow'?t('settings.tutorLanguage.follow'):languageName(value),
+ pick:(value)=>chooseLanguage({tutor:value}).catch(err=>toast(err.message)),
+});
 /* O que o `build` traduziu volta no idioma novo (`retranslateTree`); o que a Mesa
    escreve à mão (linha "Vai junto", medidor, rótulos de esforço, numeração
    impressa dos leitores) é refeito por quem o escreveu (#41). */
 window.addEventListener(LANGUAGE_EVENT,()=>{
+ repaintChoiceStrips();
+ /* A troca pode ter vindo de fora da faixa (primeira abertura, `setUiLanguage`
+    direto): a faixa de idioma acompanha o idioma corrente, senão o clique no
+    valor certo viraria um re-pick ignorado pela faixa. */
+ paintChoiceStrip($('#ui-language'),currentLanguage());
  retranslateTree(document);
  setTabsCourses(localizeFreeCourse(getTabsCourses()));relabelFreeCourseName();
   renderTabsView();renderMenus();updateReviewBadge();paintUpdateNotice();relabelCourseRows();
@@ -590,7 +606,9 @@ window.addEventListener('desk-busy',syncSettingsFooter);
 $('#settings-form').addEventListener('keydown',e=>{
  if(e.key!=='Enter'){if(e.key==='Escape'&&e.isComposing)e.preventDefault();return;}
  const field=e.target;
- if(!field?.matches?.('input,select'))return;
+ /* Faixas `radiogroup` (#625) entram junto: Enter nelas salvava quando eram
+    `<select>`/rádios, e continua salvando. */
+ if(!field?.matches?.('input,select,[role="radiogroup"] [role="radio"]'))return;
  e.preventDefault();
  if(e.isComposing)return;
  saveSettings();
@@ -647,42 +665,9 @@ window.addEventListener('desk-workspace',event=>{
  renderTabsView();renderMenus();updateReviewBadge();
 });
 window.addEventListener('desk-chrome',()=>{renderTabsView();renderMenus();updateReviewBadge();});
-/* ---------------------------------------------------------------------------
-   Qualidade de vida: paleta de ações (⌘K) e layouts pessoais.
-   A superfície de layout é registrada ANTES do boot: o `layoutSnapshot()` do
-   `state.mjs` (root) pode capturar o `viewLayout` já na primeira gravação, e o
-   `applyViewLayout` do evento `desk-layout-ready` reaplica chat recolhido/
-   calculadora recolhida/minimizados depois de os leitores e o apoio
-   recomorem (troca de matéria/sessão ou boot).
-   --------------------------------------------------------------------------- */
-let layoutPresetsUi=null;
-const layoutSurface={
- save:()=>save(true),
- panelCount:()=>S.panels.length,
- calculatorEnabled:()=>S.appConfig.desk?.calculator!==false,
- referenceFacts:()=>({two:!!supportState.two,tabIsForm:supportState.tab==='form',open:!!supportState.open}),
- readChatWidth:()=>parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'))||390,
- readCalcHeight:()=>calcHeightPx(),
- readPdfSplit:()=>pdfSplitValue(),
- readChatCollapsed:()=>chatCollapsed,
- readCalculatorCollapsed:()=>getCalculatorCollapsed(),
- readReferenceVisible:()=>supportState.tab==='form'&&supportState.open,
- readMinimized:()=>S.panels.map(p=>!!p.minimized),
- setChatWidth:px=>document.documentElement.style.setProperty('--chat',Math.round(px)+'px'),
- setCalcHeight:px=>document.documentElement.style.setProperty('--calc',Math.round(px)+'px'),
- setPdfSplit:value=>setPdfSplitPct(value),
- setChatCollapsed:value=>setChatCollapsed(value===true),
- setCalculatorCollapsed:value=>setCalculatorCollapsed(value===true),
- showReference:()=>selectSupportTab('form'), insistReference:()=>mostrarFormulario(),
- hideReference:()=>setSupportOpen(false),
- setMinimized:(index,value)=>S.panels[index]?.toggleMinimized(value===true),
-}; registerLayoutSurface(layoutSurface); layoutPresetsUi=initLayoutPresetsUI({});
-/* O root dispara depois de leitores/apoio carregados; sem `layout` é no-op. */
-window.addEventListener('desk-layout-ready',event=>{
- const layout=event?.detail?.layout;
- if(layout)applyViewLayout(layout);
- fitCalculator();
-});
+/* Qualidade de vida: paleta de ações (⌘K) e layouts pessoais. A superfície
+   de layout (`layout-surface.mjs`) é registrada ANTES do boot. */
+const layoutPresetsUi=initLayoutSurface({readChatCollapsed:()=>chatCollapsed,setChatCollapsed});
 /* Combo exibido na paleta: o remap/plataforma do keys.mjs manda quando existe. */
 function paletteKey(id,fallback=''){
  try{const keys=window.mesaKeys;if(keys){const combo=keys.format(keys.effective(id));if(combo)return combo;}}catch{}
@@ -795,5 +780,5 @@ try{
  await loadCourse(data);
  renderTabsView();renderMenus();updateReviewBadge();await applyTabChoice();
  if(!isFirstRun()&&engineReady(data))connect().catch(()=>{});
- showTutorState();await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});
+ showTutorState();if(data.corruptConfigBackup&&!isFirstRun())toast(t(data.corruptConfigRecovered?'config.corruptRecovered':'config.corruptBackedUp',{file:data.corruptConfigBackup}));await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});/* #664/#684: na primeira abertura o aviso mora no slot dela (first-run.mjs), não no toast */
 }catch(e){toast(e.message);showTutorState();}

@@ -110,3 +110,57 @@ test('nenhum arquivo JS novo entra no escopo congelado de desk/ e a lista só en
   assert.deepEqual(duplicates, [], `entradas repetidas em scripts/js-legacy-files.json: ${duplicates.join(', ')}`);
   assert.equal(unsorted, false, 'mantenha scripts/js-legacy-files.json em ordem alfabética.');
 });
+
+/* Catraca do estado tipado (#690-4): `S.panels`/`S.library`/`S.bookmarks`
+   nascem tipados no `state.mjs`; cast por arquivo sobre esses campos mentia
+   em silêncio quando o estado mudasse. Cast novo sobre eles reprova aqui. */
+const CAST_FIELDS = /\bS\.(panels|library|bookmarks)\b/;
+
+/**
+ * Linhas (1-based) com cast sobre `S.panels`/`S.library`/`S.bookmarks`: inline
+ * (cast inline sobre `S.` ou anotação `@type` logo acima da atribuição).
+ * @param {string} text conteúdo do arquivo
+ * @returns {number[]}
+ * @example castLinesSobreEstado(anotacaoAcimaDe('const panels=S.panels;')) // [1]
+ */
+export function castLinesSobreEstado(text) {
+  const lines = String(text).split('\n');
+  const hits = [];
+  lines.forEach((line, index) => {
+    if (!/@type/.test(line)) return;
+    const next = lines[index + 1] ?? '';
+    if (/\*\/\s*\(S\.(panels|library|bookmarks)\b/.test(line) || CAST_FIELDS.test(next) || /=\s*S\s*;/.test(next)) hits.push(index + 1);
+  });
+  return hits;
+}
+
+function listRendererMjs(dir = path.join(DESK, 'src'), prefix = 'src') {
+  const found = [];
+  for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+    if (entry.name.startsWith('.')) continue;
+    const rel = `${prefix}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (rel !== 'src/generated') found.push(...listRendererMjs(path.join(dir, entry.name), rel));
+    } else if (entry.name.endsWith('.mjs') && rel !== 'src/state.mjs') {
+      found.push(path.join(DESK, rel));
+    }
+  }
+  return found;
+}
+
+test('castLinesSobreEstado pega inline e anotação acima da atribuição (#690-4)', () => {
+  assert.deepEqual(castLinesSobreEstado('/** @type {PdfPanel[]} */\nconst panels=S.panels;'), [1]);
+  assert.deepEqual(castLinesSobreEstado('const x=/** @type {any} */ (S.library);'), [1]);
+  assert.deepEqual(castLinesSobreEstado('/** @type {Estado} */\nconst estado=S;'), [1]);
+  assert.deepEqual(castLinesSobreEstado('const panels=S.panels;'), []);
+});
+
+test('nenhum cast sobre S.panels/library/bookmarks fora do state.mjs (#690-4)', () => {
+  const offenders = [];
+  for (const file of listRendererMjs()) {
+    for (const line of castLinesSobreEstado(fs.readFileSync(file, 'utf8'))) {
+      offenders.push(`${path.relative(DESK, file)}:${line}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `cast sobre o estado tipado fora do state.mjs: ${offenders.join(', ')}. Tipou em state.mjs, use o campo como está.`);
+});

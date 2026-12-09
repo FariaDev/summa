@@ -25,7 +25,7 @@ import {claudeActivityNotice,claudeLimitNotice,deskErrorIsFatal} from '../claude
 import * as worklog from '../worklog/worklog.mjs';
 import * as timeline from '../timeline.mjs';
 import {markup,markupInline} from '../markdown.mjs';
-import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,toolResultFor} from './chat-turn.mjs';
+import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,staleSettled,toolResultFor} from './chat-turn.mjs';
 import {activitySlots,assistantAnchors,resetRetiredLedgers,turnState} from './chat-turn-state.mjs';
 import {doCompact,showCompactionFailure} from './chat-compact.mjs';
 import {applyActivityNotice,applyLimitNotice,clearNotices} from './chat-notices.mjs';
@@ -663,7 +663,9 @@ window.desk.onEvent(e=>{
   window.dispatchEvent(new Event('desk-failed'));
   toast(uiMessage('turn.retriesEnded'));
  }
- if(e.type==='agent_settled'){
+ if(e.type==='agent_settled'&&!staleSettled(e)){
+  /* Fecho de outro turno (atrasado): não recolhe o turno aberto nem mexe na
+     fila dele (`staleSettled`, chat-turn.mjs). */
   /* `cancelled`/`isError`/`uncertain` (tradução dos motores novos) NÃO são
      sucesso: sem `desk-idle`, a fila não drena; falha/incerteza também seguram
      a fila e a entrega incerta nunca é repetida sozinha. */
@@ -722,7 +724,11 @@ window.desk.onEvent(e=>{
       Aviso de catálogo ao abrir (sem `turnId`) não tem turno para marcar e
       segue no toast. */
    applyModelFallback(e.model,e.thinkingLevel||'');
-   if(!e.turnId||!markRefusedTurn({runId:e.runId,text:uiText(String(e.message||''))}))toast(e.message);
+   /* Aviso atrasado (#654): com turnId, a marca vai ao turno (descritor já
+      certo no main) e nunca ao toast efêmero — mesmo quando o aluno já
+      enviou a pergunta seguinte e a marca não tem onde pintar. */
+   if(e.turnId)markRefusedTurn({runId:e.runId,text:uiText(String(e.message||''))});
+   else toast(e.message);
   }
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{

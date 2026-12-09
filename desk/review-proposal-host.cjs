@@ -45,18 +45,32 @@ function agentResult({status, saved = false, item = null, reason = ''}) {
  * @returns {string[]}
  * @example reviewTurns(['a'.repeat(5000)])[0].length // 4000
  */
+/* Cortes em code points (#662): slice em UTF-16 partia par substituto no
+   limite e deixava metade alta solta no turno. */
+/** @param {string} text @param {number} limit @returns {string} */
+function takeCodePoints(text, limit) {
+  return [...text].slice(0, limit).join('');
+}
+
+/** @param {string} text @param {number} limit @returns {string} */
+function takeLastCodePoints(text, limit) {
+  const points = [...text];
+  return points.slice(points.length - limit).join('');
+}
+
 function reviewTurns(turns) {
   const capped = (Array.isArray(turns) ? turns : [])
     .filter((turn) => typeof turn === 'string' && turn.trim())
     .slice(-5)
-    .map((turn) => turn.slice(0, MAX_TURN_CHARS));
+    .map((turn) => takeCodePoints(turn, MAX_TURN_CHARS));
   let budget = MAX_UNION_CHARS;
   const kept = [];
   for (let index = capped.length - 1; index >= 0 && budget > 0; index -= 1) {
     const turn = capped[index];
-    const part = turn.length > budget ? turn.slice(turn.length - budget) : turn;
+    const total = [...turn].length;
+    const part = total > budget ? takeLastCodePoints(turn, budget) : turn;
     kept.unshift(part);
-    budget -= part.length;
+    budget -= [...part].length;
   }
   return kept;
 }
@@ -77,11 +91,13 @@ function noteFromTurns(note, turns, fit) {
    qualquer comparação. */
 function proposalFields(raw, turns, log) {
   if (!isPlainObject(raw)) throw new Error(message('err.bridge.badPayload', {what: 'review-proposal', received: describeReceived(raw)}));
-  const question = typeof raw.question === 'string' ? reviewCore.fitQuestion(raw.question) : '';
+  /* NFC + trim Unicode na fronteira (#662), como no normalizeOne do review. */
+  const fronteira = (/** @type {unknown} */ value) => (typeof value === 'string' ? value.normalize('NFC').trim() : '');
+  const question = reviewCore.fitQuestion(fronteira(raw.question));
   if (!question) throw new Error(message('review.error.questionRequired'));
   const reviewed = reviewTurns(turns);
-  const attempt = noteFromTurns(typeof raw.attempt === 'string' ? raw.attempt : '', reviewed, reviewCore.fitAttempt);
-  const difficulty = noteFromTurns(typeof raw.difficulty === 'string' ? raw.difficulty : '', reviewed, reviewCore.fitDifficulty);
+  const attempt = noteFromTurns(fronteira(raw.attempt), reviewed, reviewCore.fitAttempt);
+  const difficulty = noteFromTurns(fronteira(raw.difficulty), reviewed, reviewCore.fitDifficulty);
   if (typeof raw.attempt === 'string' && raw.attempt.trim() && !attempt) log('review', 'a tentativa do card proposto não é fala do aluno e foi descartada (#536)');
   if (typeof raw.difficulty === 'string' && raw.difficulty.trim() && !difficulty) log('review', 'a dificuldade do card proposto não é fala do aluno e foi descartada (#536)');
   return {
@@ -196,7 +212,7 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
   }
 
   function respond(event, payload) {
-    if (typeof allowSender === 'function' && !allowSender(event)) throw new Error(message('err.ipc.senderDenied', {channel: 'review-proposal-respond'}));
+    if (typeof allowSender !== 'function' || !allowSender(event)) throw new Error(message('err.ipc.senderDenied', {channel: 'review-proposal-respond'}));
     const id = typeof payload?.id === 'string' ? payload.id : '';
     const job = pending.get(id);
     if (!job) return {ok: false, stale: true};
@@ -241,8 +257,8 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
     for (const id of [...pending.keys()]) cancel(id, reason);
   }
 
-  function register(ipcMain) {
-    ipcMain.handle('review-proposal-respond', (event, payload) => respond(event, payload));
+  function register(registrar) {
+    registrar.handle('review-proposal-respond', (event, payload) => respond(event, payload));
   }
 
   return {propose, respond, cancelAll, register, get pending() { return pending; }};

@@ -91,9 +91,7 @@ function rootOf(container){return container.children[0];}
 function chooseCount(container,n){
  const one=findById(rootOf(container),'cfg-layout-count-1');
  const two=findById(rootOf(container),'cfg-layout-count-2');
- one.checked=n===1;
- two.checked=n===2;
- (n===1?one:two).fire('change');
+ (n===1?one:two).fire('click');
 }
 function type(container,input,value){
  input.value=value;
@@ -145,8 +143,8 @@ test('fillLayoutSettings reflete o desk normalizado (2 leitores) e a prévia',()
  const container=freshMount();
  const root=rootOf(container);
  layout.fillLayoutSettings(twoPanelDesk());
- assert.equal(findById(root,'cfg-layout-count-2').checked,true);
- assert.equal(findById(root,'cfg-layout-count-1').checked,false);
+ assert.equal(findById(root,'cfg-layout-count-2').getAttribute('aria-checked'),'true');
+ assert.equal(findById(root,'cfg-layout-count-1').getAttribute('aria-checked'),'false');
  assert.equal(findById(root,'cfg-layout-panel-2').hidden,false);
  assert.equal(findById(root,'cfg-layout-label-1').value,'Enunciado');
  assert.equal(findById(root,'cfg-layout-prefer-1-0').value,'Limites');
@@ -168,8 +166,8 @@ test('um painel só esconde o segundo fieldset e a prévia; o slot 2 volta vazio
   {label:'Apoio antigo',prefer:['Tabela'],toggle:'Apoio'},
  ]});
  layout.fillLayoutSettings({title:'Mesa',panels:[{label:'Lista',prefer:['lista'],toggle:''}]});
- assert.equal(findById(root,'cfg-layout-count-1').checked,true);
- assert.equal(findById(root,'cfg-layout-count-2').checked,false);
+ assert.equal(findById(root,'cfg-layout-count-1').getAttribute('aria-checked'),'true');
+ assert.equal(findById(root,'cfg-layout-count-2').getAttribute('aria-checked'),'false');
  assert.equal(findById(root,'cfg-layout-panel-2').hidden,true);
  assert.equal(findById(root,'cfg-layout-preview-pane-2').hidden,true);
  assert.equal(findById(root,'cfg-layout-label-1').value,'Lista');
@@ -262,7 +260,7 @@ test('cancelar e reabrir: o slot 2 volta vazio, não ressuscita a edição cance
  type(container,findById(root,'cfg-layout-toggle-2'),'Cancelado');
  // Cancelar não lê nem salva: a próxima abertura só re-chama fill(saved).
  layout.fillLayoutSettings(saved);
- assert.equal(findById(root,'cfg-layout-count-1').checked,true);
+ assert.equal(findById(root,'cfg-layout-count-1').getAttribute('aria-checked'),'true');
  assert.equal(findById(root,'cfg-layout-panel-2').hidden,true);
  assert.equal(findById(root,'cfg-layout-label-2').value,'','edição cancelada não fica escondida no DOM');
  assert.equal(findById(root,'cfg-layout-prefer-2-0').value,'');
@@ -305,7 +303,7 @@ test('desk sem panels abre com 1 leitor e o slot 2 limpo',()=>{
  const root=rootOf(container);
  layout.fillLayoutSettings(twoPanelDesk());
  layout.fillLayoutSettings({title:'Mesa'});
- assert.equal(findById(root,'cfg-layout-count-1').checked,true);
+ assert.equal(findById(root,'cfg-layout-count-1').getAttribute('aria-checked'),'true');
  assert.equal(findById(root,'cfg-layout-panel-2').hidden,true);
  assert.equal(findById(root,'cfg-layout-label-1').value,'');
  assert.equal(findById(root,'cfg-layout-prefer-1-0').value,'');

@@ -67,6 +67,12 @@ def Laws.qc_cartao_valido_aceito():
 def Laws.qc_cartao_com_alternativa_vazia_recusado():
   {==}
 
+def Laws.qc_cartao_com_alternativa_branca_recusado():
+  {==}
+
+def Laws.qc_cartao_rotulos_brancos_recusado():
+  {==}
+
 def Laws.qc_cartao_com_alternativa_repetida_recusado():
   {==}
 

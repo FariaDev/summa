@@ -6,12 +6,12 @@
 
 /**
  * Registra o canal `desk-calculator`.
- * @param {{ipcMain:{handle:(canal:string,fn:(e:unknown,visible:unknown)=>unknown)=>void},
+ * @param {{registrar:{handle:(canal:string,fn:(e:unknown,visible:unknown)=>unknown)=>void},
  *  current:()=>{desk?:Record<string,unknown>},save:(next:any)=>void}} deps
- * @example registerCalculatorHost({ipcMain,current:()=>config,save:next=>{config=next;}});
+ * @example registerCalculatorHost({registrar,current:()=>config,save:next=>{config=next;}});
  */
-function registerCalculatorHost({ipcMain,current,save}) {
- ipcMain.handle('desk-calculator',(_e,visible)=>{
+function registerCalculatorHost({registrar,current,save}) {
+ registrar.handle('desk-calculator',(_e,visible)=>{
   const config=current(),calculator=visible!==false;
   save({...config,desk:{...config.desk,calculator}});
   return {calculator};

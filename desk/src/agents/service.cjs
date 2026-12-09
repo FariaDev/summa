@@ -278,6 +278,7 @@ class NativeService extends EventEmitter{
    this._armFlush();
   }
  }
+ markedMessages(){return injectTurnMarks(this.messages,this._readTurnMarks?.()||[]);} /* #653: fonte única das marcas do get_messages e do canal lateral/Livros. */
  _busy(){return !!this._sending||!!this._retrying||!!this._configuring||!!this.adapter.snapshot().busy;}
  _cancelled(){const error=/** @type {Error & {code?: string, cancelled?: boolean, notSent?: boolean}} */ (Error(uiMsg('tutor.error.cancelled')));error.cancelled=true;error.notSent=true;return error;}
  isRunning(state){return !!(this._busy()||state?.isStreaming||state?.isCompacting||this.adapter.snapshot().compacting);}
@@ -293,8 +294,7 @@ class NativeService extends EventEmitter{
    if(type==='get_state'){await this.adapter.connect();const s=this.adapter.snapshot();return {model:s.model,thinkingLevel:s.thinkingLevel,selection:this.adapter.controlsSnapshot?.().selection,isStreaming:!!s.busy,isCompacting:!!s.compacting,pendingMessageCount:0,canRetryLastTurn:this._canRetryLastTurn()};}
   if(type==='initialize_controls'||type==='set_controls')return this._controls(type,args);
   if(type==='get_messages'){
-   const list=await this.adapter.history().catch(()=>[]);if(list.length&&(!this.messages.length||(this.adapter.historyComplete!==false&&list.length>=this.messages.length))){this.messages=list;this._saveMessages();}
-   return {messages:injectTurnMarks(this.messages,this._readTurnMarks?.()||[])};
+   const list=await this.adapter.history().catch(()=>[]);if(list.length&&(!this.messages.length||(this.adapter.historyComplete!==false&&list.length>=this.messages.length))){this.messages=list;this._saveMessages();}return {messages:this.markedMessages()};
   }
   if(type==='get_available_models'){
    const controls=this.adapter.controlsSnapshot?.();const models=controls?.models||[];
