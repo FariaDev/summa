@@ -24,7 +24,11 @@ export const WINDOW_FILE_TIMEOUT_SECONDS = 300;
 export const LOAD_ERROR = /ERR_MODULE_NOT_FOUND|Cannot find module|ERR_UNKNOWN_FILE_EXTENSION|does not provide an export/;
 const WINDOW_TIMEOUT_MS = 25 * 60 * 1000;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
-const STATUS_LINE = /^(ok|pulado|FALHA)\s+(\S+) \(\d+s\)$/;
+/* O marcador `(repetido após estouro de Ns)` é o que `formatStatusLine`
+   (`tests/run-suite.mjs`) imprime no arquivo repetido depois do estouro do
+   corredor (#612); sem aceitá-lo aqui, o arquivo some das listas e o
+   veredito vira SÓ CARGA (#677). */
+const STATUS_LINE = /^(ok|pulado|FALHA)(?: \(repetido após estouro de \d+s\))?\s+(\S+) \(\d+s\)$/;
 const SECTION_LINE = /^===== (\S+) =====$/;
 
 /** Roda um corredor e devolve o código de saída e a saída completa. */
