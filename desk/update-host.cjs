@@ -21,10 +21,11 @@ const {lockedUpdateError}=require('./update-lock-refusal.cjs');
 const {takeSwitchNote}=require('./installed-app-redirect.cjs');
 const dialogsCore=require('./src/generated/dialogsview.core.js').default;
 const {installerAssetName,appImageAssetName,dmgAssetName}=require('./updater-signature.cjs');
+const {createOpenExternalHost,isKnownExternalUrl}=require('./src/open-external-host.mts');
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
-function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
+function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  /* ---------- updater por clique + painel de componentes ----------
     Somente GETs públicos (releases do GitHub + registry npm); zero telemetria.
@@ -420,11 +421,10 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   catch(error){throw Error(uiMsg('err.log.readableFailed',{detail:causeArg(error)}));}
   return shell.openPath(readable);
  });
- ipcMain.handle('open-external',(event,url)=>{
-  if(openCourseNote&&url?.kind==='course-note')return openCourseNote(event,url);
-  if(typeof url!=='string'||!/^https:\/\//.test(url))throw Error(uiMsg('err.update.badLink'));
-  return shell.openExternal(url);
- });
+ /* #635: o gate do link externo mora em `open-external-host.mts` (lista de
+    destinos, remetente fail-closed e diálogo nativo); aqui ele só recebe as
+    dependências que o main já entrega a este host. */
+ createOpenExternalHost({ipcMain,shell,dialog,win,allowSender,t,message:uiMsg,testMode:TEST_MODE,openCourseNote}).register();
  /* Checagem automática 1×/dia (Mesa + Claude Code): silenciosa, não bloqueante, cache no
     runtime. O aviso fica no cabeçalho em toda abertura enquanto houver atualização. */
  function scheduleUpdateCheck(){
@@ -448,4 +448,4 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  }
  return {scheduleUpdateCheck,usesSystemNode};
 }
-module.exports={registerUpdateHost};
+module.exports={registerUpdateHost,isKnownExternalUrl};

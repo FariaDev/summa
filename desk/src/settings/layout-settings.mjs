@@ -14,7 +14,7 @@
    Regras que valem lembrar:
    - 1 ou 2 leitores: no vaivém 2→1→2 DENTRO da mesma abertura o 2º fieldset
      só é ESCONDIDO, nunca destruído — é assim que os ajustes não salvos do
-     segundo sobrevivem (quem preserva é o handler do radio, não o fill);
+     segundo sobrevivem (quem preserva é o handler da faixa, não o fill);
    - `fillLayoutSettings` SEMPRE reconstrói os dois leitores a partir do desk
      recebido: sem `panels[1]` salvo, o 2º volta vazio (placeholder + nota de
      herança), nunca com sobra de edição cancelada ou de outra config;
@@ -26,6 +26,8 @@
 
 import {t, LANGUAGE_EVENT} from '../ui-text.mjs';
 import {invalidValue} from '../error-detail.mjs';
+import {make, textNode, legend} from './layout-dom.mjs';
+import {createReadersCount} from './layout-readers-count.mjs';
 
 /* Os padrões abaixo são os valores que o `normalizeDesk` herda (`config.cjs`):
    aparecem como dado, no idioma do config na criação, e os termos de busca
@@ -114,13 +116,13 @@ function defaultPanelToggle(){
  return t('tabs.referenceToggle');
 }
 const MAX_PANELS = DEFAULTS.length;
-const RADIO_NAME = 'cfg-layout-count';
 
 /* Estado do mount: um editor por vez (o host monta uma vez). */
 /** @typedef {{onPrinted?: (index: number) => void}} LayoutHooks */
 /**
  * @typedef {{container: Element, doc: Document, hooks: LayoutHooks, root: HTMLDivElement|null,
- * count: HTMLInputElement[], panel: HTMLFieldSetElement[], label: HTMLInputElement[],
+ * count: {fieldset: HTMLElement, buttons: HTMLElement[], value: () => string, setValue: (value: string) => void} | null,
+ * panel: HTMLFieldSetElement[], label: HTMLInputElement[],
  * preferList: HTMLDivElement[], rows: HTMLInputElement[][], toggle: HTMLInputElement|null,
  * previewPane: HTMLDivElement[], previewLabel: HTMLElement[], previewPrefer: HTMLElement[],
  * previewToggle: HTMLSpanElement|null, serial: number[]}} LayoutMount
@@ -136,29 +138,6 @@ function requireMount(){
  return mounted;
 }
 
-function make(doc, tag, attrs, kids){
- const el = doc.createElement(tag);
- if(attrs)for(const name of Object.keys(attrs)){
-  const value = attrs[name];
-  if(value == null || value === false)continue;
-  if(name === 'value'){el.value = text(value);continue;}
-  if(name === 'checked'){el.checked = !!value;continue;}
-  if(name === 'hidden'){el.hidden = !!value;continue;}
-  el.setAttribute(name, String(value));
- }
- if(kids)for(const kid of kids)el.append(kid);
- return el;
-}
-
-function textNode(doc, value){
- return doc.createTextNode(value);
-}
-
-function legend(doc, label){
- const el = make(doc, 'legend', {}, [textNode(doc, label)]);
- el.setAttribute('style', 'font-size:var(--fs-sm);font-weight:600;color:var(--muted);padding:0 4px');
- return el;
-}
 
 /** @param {Element} container @param {Document} doc @param {LayoutHooks} hooks @returns {LayoutMount} */
 function emptyState(container, doc, hooks){
@@ -167,7 +146,7 @@ function emptyState(container, doc, hooks){
   doc,
   hooks,
   root:null,
-  count:[],
+  count:null,
   panel:[],
   label:[],
   preferList:[],
@@ -225,28 +204,17 @@ function setPrefer(m, i, terms){
 
 /* ---------- fieldsets ---------- */
 
+/** @param {LayoutMount} m @param {string} value '1' ou '2' */
+function setCount(m, value){
+ m.count?.setValue(value);
+}
+
 function countFieldset(m){
- const doc = m.doc;
- const radios = [1, 2].map((n) => make(doc, 'input', {
-  type:'radio',
-  id:`cfg-layout-count-${n}`,
-  name:RADIO_NAME,
-  value:String(n),
-  checked:n === 1,
- }));
- const labels = [1, 2].map((n) => make(doc, 'label', {class:'set-check', for:`cfg-layout-count-${n}`, title:t('settings.layout.countNote')}, [
-  radios[n - 1],
-  make(doc, 'span', {}, [textNode(doc, t(n === 1 ? 'settings.layout.single' : 'settings.layout.double'))]),
- ]));
- m.count = radios;
- for(const radio of radios)radio.addEventListener('change', () => {
+ m.count = createReadersCount(m.doc, () => {
   applyCount();
   updatePreview();
  });
- return make(doc, 'fieldset', {class:'set-sec cfg-layout-readers'}, [
-  legend(doc, t('settings.layout.legend')),
-  ...labels,
- ]);
+ return m.count.fieldset;
 }
 
 function panelFieldset(m, i){
@@ -352,7 +320,7 @@ function previewBox(m){
    chama fill de novo, e aí o slot 2 é reconstruído do desk recebido. */
 function applyCount(){
  const m = requireMount();
- const two = !!m.count[1]?.checked;
+ const two = m.count?.value() === '2';
  m.panel[1].hidden = !two;
  m.previewPane[1].hidden = !two;
 }
@@ -360,7 +328,7 @@ function applyCount(){
 function updatePreview(){
  if(!mounted)return;
  const m = mounted;
- const two = !!m.count[1]?.checked;
+ const two = m.count?.value() === '2';
  for(let i = 0;i < MAX_PANELS;i++){
   const on = i === 0 || two;
   m.previewPane[i].hidden = !on;
@@ -413,7 +381,7 @@ function relabelLayoutSettings(){
  if(!mounted)return;
  const m = mounted;
  const typed = {
-  two:!!m.count[1]?.checked,
+  two:m.count?.value() === '2',
   labels:m.label.map((input) => input.value),
   prefer:m.rows.map((inputs) => inputs.map((input) => input.value)),
   toggle:m.toggle?.value ?? '',
@@ -422,8 +390,7 @@ function relabelLayoutSettings(){
  m.root?.remove?.();
  mountLayoutSettings(m.container, m.hooks);
  const next = requireMount();
- next.count[0].checked = !typed.two;
- next.count[1].checked = typed.two;
+ setCount(next, typed.two ? '2' : '1');
  for(let i = 0;i < MAX_PANELS;i++){
   /* Sem reabrir do desk aqui: o que vale é o digitado; default conhecido
      vira o default novo para o read continuar preservando o original. */
@@ -439,8 +406,7 @@ globalThis.window?.addEventListener?.(LANGUAGE_EVENT, relabelLayoutSettings);
 export function fillLayoutSettings(desk){
  const m = requireMount();
  const panels = Array.isArray(desk?.panels) ? desk.panels : [];
- m.count[0].checked = panels.length <= 1;
- m.count[1].checked = panels.length > 1;
+ setCount(m, panels.length > 1 ? '2' : '1');
  /* Reconstrói os DOIS leitores do zero. A preservação do não salvo no
     2→1→2 é do `applyCount` dentro da abertura; reabrir (ou trocar a fonte
     da config) chama fill de novo e deve limpar o que ficou para trás.
@@ -463,7 +429,7 @@ export function readLayoutSettings(existingDesk){
  const base = isObject(existingDesk) ? existingDesk : {};
  const basePanels = Array.isArray(base.panels) ? base.panels : [];
  const panels = [readPanel(m, 0, basePanels[0])];
- if(m.count[1]?.checked)panels.push(readPanel(m, 1, basePanels[1]));
+ if(m.count?.value() === '2')panels.push(readPanel(m, 1, basePanels[1]));
  return {...base, panels};
 }
 

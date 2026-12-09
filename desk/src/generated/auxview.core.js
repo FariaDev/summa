@@ -344,17 +344,27 @@ function $densityValue(_raw_0) {
 function $densityDense(_mode_0) {
   return $String_eq(_mode_0, "compacta");
 }
-function $densityOption(_value_0, _label_0, _selected_0) {
-  return $view_viewEl("option", $$view_attrConcat({ $: "Con", head: { $: "ViewAttr", name: "value", value: _value_0 }, tail: { $: "Nil" } }, $$view_attrWhen(_selected_0, { $: "ViewAttr", name: "selected", value: "" })), { $: "Con", head: $$view_viewText(_label_0), tail: { $: "Nil" } });
+function $densityButton(_value_0, _label_0, _checked_0, _tab_0) {
+  return $view_viewEl("button", { $: "Con", head: { $: "ViewAttr", name: "type", value: "button" }, tail: { $: "Con", head: { $: "ViewAttr", name: "role", value: "radio" }, tail: { $: "Con", head: { $: "ViewAttr", name: "data-level", value: _value_0 }, tail: { $: "Con", head: { $: "ViewAttr", name: "class", value: "effort-option" }, tail: { $: "Con", head: { $: "ViewAttr", name: "aria-checked", value: _checked_0 }, tail: { $: "Con", head: { $: "ViewAttr", name: "tabindex", value: _tab_0 }, tail: { $: "Con", head: $$view_attrOn("click", "SetDensity"), tail: { $: "Nil" } } } } } } } }, { $: "Con", head: $$view_viewText(_label_0), tail: { $: "Nil" } });
 }
-function $densitySelect(_mode_0) {
-  return $view_viewEl("select", { $: "Con", head: $$view_attrId("density-mode"), tail: { $: "Con", head: $$view_attrOn("change", "SetDensity"), tail: { $: "Nil" } } }, { $: "Con", head: $$densityOption("padrao", $$msg_msg("settings.density.default"), $$String_eq(_mode_0, "padrao")), tail: { $: "Con", head: $$densityOption("compacta", $$msg_msg("settings.density.compact"), $$String_eq(_mode_0, "compacta")), tail: { $: "Nil" } } });
+function $densityOption_if(_on_0, _value_0, _label_0) {
+  if (_on_0) {
+    return $densityButton(_value_0, _label_0, "true", "0");
+  } else {
+    return $densityButton(_value_0, _label_0, "false", "-1");
+  }
+}
+function $densityOption(_value_0, _label_0, _selected_0) {
+  return $densityOption_if(_selected_0, _value_0, _label_0);
+}
+function $densityStrip(_mode_0) {
+  return $view_viewEl("div", { $: "Con", head: $$view_attrId("density-mode"), tail: { $: "Con", head: $$view_attrClass("effort-strip setup-segmented"), tail: { $: "Con", head: $$view_attr("role", "radiogroup"), tail: { $: "Con", head: $$view_attr("aria-labelledby", "density-mode-label"), tail: { $: "Nil" } } } } }, { $: "Con", head: $$densityOption("padrao", $$msg_msg("settings.density.default"), $$String_eq(_mode_0, "padrao")), tail: { $: "Con", head: $$densityOption("compacta", $$msg_msg("settings.density.compact"), $$String_eq(_mode_0, "compacta")), tail: { $: "Nil" } } });
 }
 function $densityFields(_mode_0) {
-  return { $: "Con", head: $$view_viewText($$msg_msg("settings.density")), tail: { $: "Con", head: $$densitySelect(_mode_0), tail: { $: "Nil" } } };
+  return { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("set-text"), tail: { $: "Con", head: $$view_attrId("density-mode-label"), tail: { $: "Nil" } } }, { $: "Con", head: $$view_viewText($$msg_msg("settings.density")), tail: { $: "Nil" } }), tail: { $: "Con", head: $$densityStrip(_mode_0), tail: { $: "Nil" } } };
 }
 function $densityControl(_mode_0) {
-  return $view_viewEl("label", { $: "Nil" }, $$densityFields(_mode_0));
+  return $view_viewEl("div", { $: "Con", head: $$view_attrClass("set-row"), tail: { $: "Nil" } }, $$densityFields(_mode_0));
 }
 function $tooltipClasses(_below_0) {
   return { $: "Con", head: $$view_classOn("tip", true), tail: { $: "Con", head: $$view_classOn("below", _below_0), tail: { $: "Nil" } } };
@@ -593,23 +603,23 @@ var $$view_boolStr = $view_boolStr;
 var $$String_is_empty = $String_is_empty;
 var $$view_classNext_on = $view_classNext_on;
 var $$view_classValue = $view_classValue;
-var $$view_attrWhen = $view_attrWhen;
-var $$view_attrConcat = $view_attrConcat;
+var $$view_attrOn = $view_attrOn;
 var $$view_viewText = $view_viewText;
 var $$view_attrId = $view_attrId;
-var $$view_attrOn = $view_attrOn;
+var $$view_attrClass = $view_attrClass;
+var $$view_attr = $view_attr;
 var $$msg_msg = $msg_msg;
 var $$densityOption = $densityOption;
-var $$densitySelect = $densitySelect;
+var $$view_viewEl = $view_viewEl;
+var $$densityStrip = $densityStrip;
 var $$densityFields = $densityFields;
 var $$view_classOn = $view_classOn;
 var $$tooltipClasses = $tooltipClasses;
 var $$view_classes = $view_classes;
 var $$Bool_not = $Bool_not;
-var $$view_attr = $view_attr;
-var $$view_attrClass = $view_attrClass;
+var $$view_attrWhen = $view_attrWhen;
+var $$view_attrConcat = $view_attrConcat;
 var $$view_attrType = $view_attrType;
-var $$view_viewEl = $view_viewEl;
 var $$checkRow = $checkRow;
 var $$notifyLegend = $notifyLegend;
 var $$notifyRows = $notifyRows;
@@ -684,8 +694,10 @@ var auxview_default = {
   "densityValue.if": run_lib((a0) => str_out(run_loop($densityValue_if(a0))), 1),
   densityValue: run_lib((a0) => str_out(run_loop($densityValue(str_in(a0)))), 1),
   densityDense: run_lib((a0) => run_loop($densityDense(str_in(a0))), 1),
+  densityButton: run_lib((a0, a1, a2, a3) => run_loop($densityButton(str_in(a0), str_in(a1), str_in(a2), str_in(a3))), 4),
+  "densityOption.if": run_lib((a0, a1, a2) => run_loop($densityOption_if(a0, str_in(a1), str_in(a2))), 3),
   densityOption: run_lib((a0, a1, a2) => run_loop($densityOption(str_in(a0), str_in(a1), a2)), 3),
-  densitySelect: run_lib((a0) => run_loop($densitySelect(str_in(a0))), 1),
+  densityStrip: run_lib((a0) => run_loop($densityStrip(str_in(a0))), 1),
   densityFields: run_lib((a0) => run_loop($densityFields(str_in(a0))), 1),
   densityControl: run_lib((a0) => run_loop($densityControl(str_in(a0))), 1),
   tooltipClasses: run_lib((a0) => run_loop($tooltipClasses(a0)), 1),

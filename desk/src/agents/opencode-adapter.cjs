@@ -147,7 +147,8 @@ class OpenCodeAdapter extends EventEmitter {
     this.turnGuard.throwIfStale(generation);
     const old = oldOpenCode(versionText);
     if (old) throw failure('err.opencode.versionUnsupported', {version: old.text}, {notSent: true});
-    if (this.lease && lease.baseUrl === this.lease.baseUrl && this.client) return;
+    /* Mesmo servidor E mesma senha: a ligação de pé é reaproveitada (#641). */
+    if (this.lease && lease.baseUrl === this.lease.baseUrl && lease.password === this.lease.password && this.client) return;
     this.closeStream();
     this.lease = lease;
     this.client = createOpenCodeClient({baseUrl: lease.baseUrl, password: lease.password, fetch: this.options.fetch, log: this.log});

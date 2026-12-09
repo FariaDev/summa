@@ -359,18 +359,19 @@ const deskApi={
   return invoke('chat-attach-pdf',droppedPath);
  },
  /* Primeira abertura (ticket #21): o `File` do arrasto só vira caminho aqui
-    (`webUtils`); o host classifica (pasta ou PDFs) e nada é lido nem copiado. */
+    (`webUtils`); o host classifica (pasta ou PDFs) e nada é lido nem copiado.
+    #636: o arrasto viaja como `{paths}` montado aqui; a pasta do seletor nem
+    passa pelo renderer — o main abre o diálogo e classifica
+    (`first-run-resolve-picked-folder`). */
  firstRunDefaults:()=>invoke('first-run-defaults'),
  firstRunPrepare:folder=>invoke('first-run-prepare',asString(folder,'Escolha uma pasta de dados válida.',4096)),
+ firstRunPickDataFolder:()=>invoke('first-run-pick-data-folder'),
  firstRunResolveDrop:files=>{
   const paths=Array.from(files||[]).slice(0,200).map(file=>{try{return webUtils.getPathForFile(file);}catch{return '';}}).filter(Boolean);
   if(!paths.length)fail(uiMsg('err.drop.local'));
-  return invoke('first-run-resolve-drop',paths);
+  return invoke('first-run-resolve-drop',{paths});
  },
- /* A pasta escolhida no seletor já é um caminho, não um `File`: entra pelo
-    mesmo classificador do arrasto. Antes ela passava por `firstRunResolveDrop`,
-    que só aceita `File`, e o clique em "escolher a pasta" nunca valia (#64). */
- firstRunResolveFolder:folder=>invoke('first-run-resolve-drop',[asString(folder,'Escolha uma pasta válida.',4096)]),
+ firstRunResolvePickedFolder:()=>invoke('first-run-resolve-picked-folder'),
  revealCourseFolder:()=>invoke('course-reveal-folder'),
   courseLibrary:()=>invoke('course-library'),
  ambitusInkStatus:()=>invoke('ambitus-ink-status'),

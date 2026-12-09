@@ -43,6 +43,18 @@ function botao(classe,chave,svg=''){
  return el;
 }
 
+/* Botão desabilitado com o motivo legível (#628): `aria-disabled` em vez de
+   `disabled` (o botão continua focável), o motivo no `title` e no
+   `aria-describedby` — o mesmo padrão da prova do capítulo. Sem motivo, os
+   dois somem e o botão volta a ser um botão comum. */
+function pintarMotivo(botao,dica,motivo){
+ dica.textContent=motivo||'';
+ botao.setAttribute('aria-disabled',String(!!motivo));
+ botao.title=motivo||'';
+ if(motivo)botao.setAttribute('aria-describedby',dica.id);
+ else botao.removeAttribute('aria-describedby');
+}
+
 function controles(){
  const leitor=no('section','livros-leitor'),cab=no('div','livros-leitor-cab');
  const voltar=botao('icon-btn','livros.voltar','arrowLeft'),titulo=botao('livros-titulo-livro','livros.sumario');
@@ -82,11 +94,15 @@ function controles(){
  revelar.append(texto('span','','livros.revelar'));
  const faixa=no('div','livros-trilha'),contagem=no('span','livros-contagem');
  rotular(faixa,'livros.trilha');
- const perguntar=texto('button','livros-perguntar','livros.perguntar');perguntar.disabled=true;
- const guardar=texto('button','livros-guardar','livros.marcas.guardarTrecho');guardar.disabled=true;
- barra.append(revelar,faixa,contagem,guardar,perguntar);
+ const perguntar=texto('button','livros-perguntar','livros.perguntar');
+ const guardar=texto('button','livros-guardar','livros.marcas.guardarTrecho');
+ const perguntarDica=no('span','sr-only');perguntarDica.id='livros-perguntar-dica';
+ const guardarDica=no('span','sr-only');guardarDica.id='livros-guardar-dica';
+ pintarMotivo(perguntar,perguntarDica,t('livros.barra.passo'));
+ pintarMotivo(guardar,guardarDica,t('livros.barra.passo'));
+ barra.append(revelar,faixa,contagem,guardar,guardarDica,perguntar,perguntarDica);
  leitor.append(cab,vista,barra,sumario,menu,marcasPop);
- return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,marcas,mais,menos,zoomMais:mais_,zoomValor,sumario,menu,marcasPop,prova,provaDica,provaSecao,blocos,comoTexto,largura,inverter,vista,barra,revelar,faixa,contagem,guardar,perguntar};
+ return {leitor,cab,voltar,titulo,anterior,seguinte,numero,ativa,marcas,mais,menos,zoomMais:mais_,zoomValor,sumario,menu,marcasPop,prova,provaDica,provaSecao,blocos,comoTexto,largura,inverter,vista,barra,revelar,faixa,contagem,guardar,guardarDica,perguntar,perguntarDica};
 }
 
 /**
@@ -198,8 +214,13 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
     segmento.append(preenchimento);return segmento;
    }));
    c.revelar.disabled=quiz.aberto()||prova.aberto()||(pagina===indice.paginas&&passo>=totais[pagina]&&!quiz.pendente());
-   c.perguntar.disabled=!passo||indice.paginasRespostas.includes(pagina);
-   c.guardar.disabled=!passo||!textoDoPasso(pagina,passo);
+   /* Os dois dizem por que estão desabilitados (#628): sem passo revelado é
+      o mesmo motivo; a página de respostas trava só o Perguntar, e o passo
+      sem texto trava só o Guardar. */
+   pintarMotivo(c.perguntar,c.perguntarDica,!passo?t('livros.barra.passo'):
+    indice.paginasRespostas.includes(pagina)?t('livros.barra.respostas'):null);
+   pintarMotivo(c.guardar,c.guardarDica,!passo?t('livros.barra.passo'):
+    textoDoPasso(pagina,passo)?null:t('livros.barra.semTexto'));
   }
   function pintar(){
    const secao=secoes[atual()];
@@ -329,7 +350,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    fechar:()=>pop(null),irPara:n=>{c.vista.focus();void navegar(n);},perguntar:trecho=>void perguntarTrecho(trecho)});
   c.marcas.onclick=()=>{if(!c.marcasPop.hidden){pop(null);return;}marcas.lista();pop(c.marcasPop);};
   c.guardar.onclick=()=>{
-   if(c.guardar.disabled||inspetor)return;
+   if(c.guardar.getAttribute('aria-disabled')==='true'||inspetor)return;
    const campo=marcas.novoTrecho({pagina,passo,texto:textoDoPasso(pagina,passo)});
    pop(c.marcasPop);campo.focus();
   };
@@ -386,7 +407,7 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
    tutor.anexar({...pontoExibido(pagina,alvo),...localDoLivro(indice.secoes,pagina),trecho:textoDoPasso(pagina,alvo),recorte,leuAte,total:totais[pagina]});
   }
   c.perguntar.onclick=()=>{
-   if(c.perguntar.disabled||!folha||c.vista.getAttribute('aria-busy')==='true')return;
+   if(c.perguntar.getAttribute('aria-disabled')==='true'||!folha||c.vista.getAttribute('aria-busy')==='true')return;
    anexarPasso(passo);
   };
   /* O trecho guardado volta ao tutor pelo mesmo chip do Perguntar: só depois de

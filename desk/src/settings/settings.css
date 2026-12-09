@@ -99,6 +99,9 @@
 #settings-form .set-row > .path-row{justify-self:end;width:min(420px,100%)}
 #settings-form .set-row:has(> .path-row){grid-template-columns:minmax(180px,1fr) minmax(0,420px)}
 #settings-form .set-row > .set-switch{grid-column:2;justify-self:end;margin:0}
+/* Faixas de escolha curta (#625): o componente é o do esforço/primeira
+   abertura; aqui só o encaixe na coluna do controle, como o `.set-select`. */
+#settings-form .set-row > .effort-strip{grid-column:2;justify-self:end}
 #settings-form .set-row > .set-select{display:block}
 #settings-form .set-row .fine{margin:0;grid-column:1/-1}
 #settings-form .set-sec[data-sec] .cfg-free-models .set-row{padding:var(--space-2) 0;border-bottom:0}
