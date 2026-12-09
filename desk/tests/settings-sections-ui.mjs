@@ -143,7 +143,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
   .filter(el=>!el.closest('#cfg-courses,#cfg-layout'))
   .map(el=>el.id));
  for(const id of stray)assert.ok(known.has(id),`campo ${id} está no inventário`);
- for(const id of ['cfg-title','cfg-vault','cfg-claude','cfg-xournal','theme-mode','density-mode','notify-sound','notify-desktop','notify-focused',...[...FLAGS,...TAB_FLAGS].map(k=>'cfg-desk-'+k)]){
+ for(const id of ['cfg-title','cfg-vault','cfg-claude','cfg-xournal','notify-sound','notify-desktop','notify-focused',...[...FLAGS,...TAB_FLAGS].map(k=>'cfg-desk-'+k)]){ /* #625: tema e densidade viraram faixas radiogroup, fora da lista de campos */
   assert.ok(stray.includes(id),`campo ${id} continua existindo`);
  }
 
@@ -179,9 +179,9 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  await open();
  await tab('avisos');
  const themeBefore=await page.evaluate(()=>document.documentElement.dataset.theme||'auto');
- assert.equal(await page.locator('#theme-mode').inputValue(),themeBefore);
+ assert.equal(await page.locator('#theme-mode [aria-checked=\"true\"]').getAttribute('data-level'),themeBefore);
  const themeNew=themeBefore==='dark'?'light':'dark';
- await page.locator('#theme-mode').selectOption(themeNew);
+ await page.locator(`#theme-mode [data-level="${themeNew}"]`).click();
  await page.waitForFunction(t=>document.documentElement.dataset.theme===t,themeNew,{timeout:5000});
  await page.locator('#accent-mode [data-accent="violet"]').click();
  await page.waitForFunction(()=>document.documentElement.dataset.accent==='violet',undefined,{timeout:5000});
