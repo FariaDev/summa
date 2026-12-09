@@ -311,7 +311,7 @@ await block('ingles', async () => {
     await resizeWindow(app2, page2, 1440, 900);
     await page2.waitForSelector('body[data-first-run="true"]', {timeout: 30000});
     await freezeMotion(page2);
-    await page2.locator('#first-run-language [data-language="en"]').click();
+    await page2.locator('#setup-language [data-language="en"]').click();
     await page2.waitForFunction(() => document.documentElement.lang === 'en', undefined, {timeout: 15000});
     const cut = await page2.evaluate(() => {
       const bad = [];
