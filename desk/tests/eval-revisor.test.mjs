@@ -30,7 +30,9 @@ test('normalizeFold tira acento e caixa; matchExpected exige arquivo E tema', ()
   assert.equal(matchExpected(achado({arquivo: 'desk/scripts/visual-evidence.mts', tema: 'o grafo do renderer não entra'}), esperadoTela), true);
   assert.equal(matchExpected(achado({arquivo: 'desk/scripts/visual-evidence.mts', tema: 'variável mal nomeada'}), esperadoTela), false, 'arquivo sozinho não basta');
   assert.equal(matchExpected(achado({arquivo: 'desk/src/chat/chat.mjs', tema: 'o grafo do renderer não entra'}), esperadoTela), false, 'tema sozinho não basta');
-  assert.equal(matchExpected(achado({arquivo: 'visual-evidence.mts', tema: 'renderer.mjs fica de fora'}), esperadoTela), true, 'sufixo dos dois lados');
+  assert.equal(matchExpected(achado({arquivo: 'visual-evidence.mts', tema: 'renderer.mjs fica de fora'}), esperadoTela), false, 'nome pelado não casa sufixo (#683)');
+  assert.equal(matchExpected(achado({arquivo: 'scripts/visual-evidence.mts', tema: 'renderer.mjs fica de fora'}), esperadoTela), true, 'sufixo com caminho casa');
+  assert.equal(matchExpected(achado({arquivo: 'desk/scripts/visual-evidence.mts', tema: 'variável mal nomeada', cenario: 'menciona renderer de passagem'}), esperadoTela), false, 'busca só no cenário não conta (#683)');
 });
 
 test('scoreRound casa um achado por esperado e conta o resto como falso', () => {

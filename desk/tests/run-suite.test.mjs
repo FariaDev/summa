@@ -159,3 +159,16 @@ test('app.close() que responde passa direto, sem forçar nada (#612)',async()=>{
  await runAppClose(app,{timeout:1000});
  assert.equal(closed,true);
 });
+
+/* #683: filtro que não casa nada reprova mesmo com --shard; fatia vazia de
+   lista não vazia segue verde. O corredor sai antes de abrir Electron. */
+test('run-ui: filtro vazio sai 1 com shard; fatia vazia de lista cheia sai 0 (#683)',async()=>{
+ const {spawnSync}=await import('node:child_process');
+ const runUi=(args)=>spawnSync(process.execPath,[path.join(here,'run-ui.mjs'),...args],{encoding:'utf8',timeout:60000});
+ const nomatchShard=runUi(['--windows-ci','--shard','1/6','nomatchxyz123']);
+ assert.equal(nomatchShard.status,1,`--shard com filtro vazio: ${nomatchShard.stdout}${nomatchShard.stderr}`);
+ assert.equal(runUi(['--shard','1/6','nomatchxyz123']).status,1,'sem --windows-ci idem');
+ const emptySlice=runUi(['--files','composer-box-ui.mjs','--shard','2/2']);
+ assert.equal(emptySlice.status,0,`fatia 2/2 de 1 arquivo: ${emptySlice.stdout}${emptySlice.stderr}`);
+ assert.match(emptySlice.stdout,/não tem testes de janela/);
+});
