@@ -20,12 +20,13 @@ import {sceneOf,sceneTabOf,scenePdfLabel,ringFor} from './setup-scene.mjs';
  * @property {boolean} installSupported
  * @property {string} platform
  * @property {string} dataFolder
+ * @property {string} obsidianVault
  * @property {string[]} pdfNames
  * @property {number} elsewhere
  * @property {string[]} [visibleEngines]
  */
 
-/** @typedef {{Connect:()=>void, UseFreeModels:()=>void, OpenTutorSettings:()=>void, ChangeDataFolder:()=>void, InstallOpenCode:()=>void, UpdateOpenCode:()=>void, ChooseOpenCode:()=>void, OpenOpenCodeHelp:()=>void}} SetupActions */
+/** @typedef {{Connect:()=>void, UseFreeModels:()=>void, OpenTutorSettings:()=>void, ChangeDataFolder:(folder?:string)=>void, InstallOpenCode:()=>void, UpdateOpenCode:()=>void, ChooseOpenCode:()=>void, OpenOpenCodeHelp:()=>void}} SetupActions */
 
 /** @typedef {{state:'idle'|'installing'|'done'|'error', phase?:string, percent?:number, errorCode?:string, error?:string, version?:string}} SetupInstall */
 
@@ -236,8 +237,28 @@ function paintTutor(state,facts,actions,install){
  if(document.activeElement===box)box.querySelector('button')?.focus({preventScroll:true});
 }
 
-/** @param {import('./setup-flow.mjs').SetupState} state @param {SetupFacts} facts */
-function paintReady(state,facts){
+/* #584: a pasta das notas aparece no resumo, já com a sugestão, e pode ser
+   trocada pelo mesmo seletor do passo PDFs. O cofre do Obsidian que já existe
+   é uma opção, nunca o default; em "empty" a pasta já vale e não é regravada. */
+/** @param {SetupFacts} facts @param {SetupActions} actions */
+function notesRow(facts,actions){
+ const dd=make('dd',{class:'setup-data',id:'setup-data'});
+ dd.append(make('span',{id:'setup-data-path'},facts.dataFolder));
+ const box=make('span',{class:'setup-data-actions'});
+ if(facts.obsidianVault){
+  const use=make('button',{type:'button',class:'setup-link',id:'first-run-data-obsidian'},t('setup.summary.notesObsidian'));
+  use.addEventListener('click',()=>actions.ChangeDataFolder(facts.obsidianVault));
+  box.append(use);
+ }
+ const change=make('button',{type:'button',class:'setup-link',id:'first-run-data-change'},t('setup.drop.changeTitle'));
+ change.addEventListener('click',()=>actions.ChangeDataFolder());
+ box.append(change);
+ dd.append(box);
+ return [make('dt',{},t('setup.summary.notes')),dd];
+}
+
+/** @param {import('./setup-flow.mjs').SetupState} state @param {SetupFacts} facts @param {SetupActions} actions */
+function paintReady(state,facts,actions){
  setText($('#setup-ready-title'),t('setup.ready.title',{name:shortName(state.name)}));
  const rows=[
   ['setup.summary.course',state.name.trim()],
@@ -245,7 +266,9 @@ function paintReady(state,facts){
   ['setup.summary.tutor',t(state.online?'setup.summary.tutorOn':state.connecting?'setup.summary.tutorConnecting':'setup.summary.tutorOff')],
   ['setup.summary.language',currentLanguage()==='en'?'English':'Português'],
  ];
- $('#setup-summary').replaceChildren(...rows.flatMap(([label,value])=>[make('dt',{},t(label)),make('dd',{},value)]));
+ const pairs=rows.map(([label,value])=>[make('dt',{},t(label)),make('dd',{},value)]);
+ if(facts.kind!=='empty'&&facts.dataFolder)pairs.splice(2,0,notesRow(facts,actions));
+ $('#setup-summary').replaceChildren(...pairs.flat());
  paintLoginHint($('#setup-ready-login'),facts.opencodeFound&&!state.online&&!state.connecting,facts);
 }
 
@@ -356,7 +379,7 @@ export function paintSetup(state,facts,actions,install={state:'idle'}){
  paintFolder(state,facts);
  paintScene(state,facts,install);
  if(id==='tutor')paintTutor(state,facts,actions,install);
- paintReady(state,facts);
+ paintReady(state,facts,actions);
  paintTools(state);
  paintFoot(state);
  for(const button of document.querySelectorAll('#first-run-language [data-language]'))button.setAttribute('aria-pressed',String(/** @type {HTMLElement} */(button).dataset.language===currentLanguage()));

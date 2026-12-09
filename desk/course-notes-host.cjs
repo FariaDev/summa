@@ -35,6 +35,9 @@ function registerCourseNotesHost({ipcMain, shell, app, current, allowSender, t})
   ipcMain.handle('course-notes-reveal', (event, request) => {
     shell.showItemInFolder(resolve(event, request).path);
   });
+  /* #584: o botão do Caderno só diz "Abrir no Obsidian" quando o protocolo
+     responde; sem ele, o host abre no app padrão e o rótulo é "Abrir". */
+  ipcMain.handle('course-notes-obsidian', () => Boolean(app.getApplicationNameForProtocol('obsidian://open')));
 
   async function open(event, request) {
     const {path} = resolve(event, request);

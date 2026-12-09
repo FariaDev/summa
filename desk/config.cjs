@@ -1,6 +1,5 @@
 // @ts-check
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
-const {discoverCourses}=require('./courses.cjs');
 const {linuxXournalPath}=require('./src/xournal-path.mts');
 
 // Núcleos provados: core/library.bend (escolha dos PDFs) e core/config.bend
@@ -211,15 +210,19 @@ function detectXournalPath(){
  return '';
 }
 
+/* #584: o seed NÃO adota o cofre do Obsidian do HOME. Quem usa o Obsidian para
+   outra coisa ganhava o próprio cofre como pasta da Summa sem escolher, e foi
+   por esse caminho que agentes de teste leram o cofre real (#571). O cofre
+   existente vira uma opção na primeira abertura (`first-run-defaults`), nunca
+   um default. Quem já tem `config.json` com `vaultPath` não muda. */
 /** @param {{runtimePath?: any}} [options] */
 function seedConfig({runtimePath}={}){
- const vaultPath=homeVaultExists()?HOME_VAULT:'';
  return normalize({
-  vaultPath,
+  vaultPath:'',
   runtimePath:runtimePath||seedRuntimePath(),
   piPath:'',
   xournalPath:detectXournalPath(),
-  courses:vaultPath?discoverCourses(vaultPath).map(c=>({id:c.id,name:c.name,path:c.path})):[]
+  courses:[]
  });
 }
 

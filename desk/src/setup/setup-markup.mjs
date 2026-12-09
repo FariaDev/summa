@@ -23,7 +23,7 @@ const SETUP_MARKUP = `
       <div class="setup-scene" id="setup-scene" data-scene="welcome" aria-hidden="true">${SCENE_SVG}</div>
       <p class="setup-speech" id="setup-speech" aria-live="polite"></p>
     </div>
-    <section class="setup-card" id="setup-card">
+    <section class="setup-card" id="setup-card" tabindex="-1">
       <ol class="setup-trail" id="setup-trail" aria-label="Passos" data-i18n-attr="aria-label=setup.trailAria"></ol>
 
       <div class="setup-step" data-step="welcome">
