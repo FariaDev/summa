@@ -30,7 +30,7 @@ let slot=null,body=null,restore=null,sidechatRequested=false;
 /** @type {Element|null} */
 let sidechatFocusFrom=null;
 /* Onde a área de apoio estava antes de o chat abrir (para fechar devolver). */
-/** @type {{tab:string,open:boolean,forcar:boolean}|null} */
+/** @type {{tab:string,open:boolean,forcar:boolean,pendente?:boolean}|null} */
 let chatBefore=null;
 
 /* Largura mínima de um leitor para leitura contínua (#578), medida no app
@@ -49,6 +49,7 @@ let forcarDoisLeitores=false;
    o gesto feito com a grade estreita; gesto em grade larga não pede dois
    leitores na estreita (#623 revisão). `null` é sem pendência; o boolean é
    como a grade estava quando o gesto foi feito. */
+/** @type {boolean|null} */
 let insistenciaPendenteGestoEstreito=null;
 let gradeEstreita=false;
 let gradeObservada=null;
