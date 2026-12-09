@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pickDownloads, RELEASES_PAGE} from '../lib/downloads.mjs';
+import {llmsTxt} from '../lib/llms.mjs';
 import {fill, downloadStrings} from '../lib/render.mjs';
 import {build} from '../build.mjs';
 import {calc} from '../src/assets/js/calc.js';
@@ -219,6 +220,53 @@ test('build --offline aponta todo download para a página de Releases', async ()
     const pt = await readFile(join(out, 'index.html'), 'utf8');
     assert.match(pt, new RegExp(`id="get-btn" href="${RELEASES_PAGE}"`));
     assert.match(pt, /o AppImage na página de Releases/);
+    const llms = await readFile(join(out, 'llms.txt'), 'utf8');
+    assert.ok(llms.includes(`](${RELEASES_PAGE})`), 'offline: o llms.txt aponta para a página de Releases');
+  } finally {
+    await rm(out, {recursive: true, force: true});
+  }
+});
+
+test('llms.txt (PT e EN), robots.txt e sitemap.xml gerados das strings e das Releases', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
+  try {
+    await build({out, releases: fixture, offline: false});
+    const pt = JSON.parse(await readFile(join(here, '../src/strings/pt.json'), 'utf8'));
+    const en = JSON.parse(await readFile(join(here, '../src/strings/en.json'), 'utf8'));
+    const llmsPt = await readFile(join(out, 'llms.txt'), 'utf8');
+    const llmsEn = await readFile(join(out, 'en/llms.txt'), 'utf8');
+    assert.ok(llmsPt.startsWith('# Summa\n\n> '), 'título e resumo abrem o arquivo');
+    assert.ok(llmsPt.includes(`> ${pt['meta.description']}`), 'o resumo é a meta.description do PT');
+    assert.ok(llmsEn.includes(`> ${en['meta.description']}`), 'o resumo EN vem da meta.description do EN');
+    assert.ok(llmsPt.includes('[Summa-1.4.0.dmg](https://example.test/Summa-1.4.0.dmg)'), 'download do macOS da fixture, com a versão');
+    assert.ok(llmsPt.includes('[Summa-Setup-1.3.9.exe](https://example.test/Summa-Setup-1.3.9.exe)'), 'download do Windows volta para a Release que o tem');
+    assert.ok(llmsPt.includes('[Summa-1.4.0-x86_64.AppImage](https://example.test/Summa-1.4.0-x86_64.AppImage)'), 'download do Linux da fixture');
+    assert.match(llmsPt, /^Base URL: https:\/\/fariadev\.github\.io\/summa\/$/m, 'Base URL da raiz');
+    assert.match(llmsEn, /^Base URL: https:\/\/fariadev\.github\.io\/summa\/en\/$/m, 'Base URL do inglês');
+    for (const [nome, texto] of [['PT', llmsPt], ['EN', llmsEn]]) {
+      const urls = [...texto.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
+      assert.ok(urls.length > 0, `o llms.txt ${nome} tem links`);
+      assert.deepEqual(urls.filter((u) => !u.startsWith('https://')), [], `todo link do llms.txt ${nome} é absoluto`);
+    }
+    for (const url of [
+      'https://github.com/FariaDev/summa',
+      'https://github.com/FariaDev/summa/releases/latest',
+      'https://github.com/FariaDev/summa/blob/main/README.md',
+      'https://github.com/FariaDev/summa/blob/main/CHANGELOG.md',
+    ]) assert.ok(llmsPt.includes(`](${url})`), `link presente: ${url}`);
+    assert.ok(llmsEn.includes('](https://github.com/FariaDev/summa/blob/main/README.en.md)'), 'o EN aponta o README em inglês');
+    const robots = await readFile(join(out, 'robots.txt'), 'utf8');
+    assert.match(robots, /^User-agent: \*$/m, 'robots libera tudo');
+    assert.match(robots, /^Sitemap: https:\/\/fariadev\.github\.io\/summa\/sitemap\.xml$/m, 'robots aponta o sitemap');
+    const sitemap = await readFile(join(out, 'sitemap.xml'), 'utf8');
+    assert.ok(sitemap.includes('<loc>https://fariadev.github.io/summa/</loc>'), 'o sitemap lista o PT');
+    assert.ok(sitemap.includes('<loc>https://fariadev.github.io/summa/en/</loc>'), 'o sitemap lista o EN');
+    assert.ok(sitemap.includes('hreflang="pt-BR"') && sitemap.includes('hreflang="en"'), 'alternates dos dois idiomas');
+    // Vem da fonte: resumo trocado e pergunta nova nas strings aparecem sem tocar no gerador.
+    const comExtra = {...pt, 'meta.description': 'RESUMO DA FONTE DE TESTE', 'faq.extra': 'Pergunta extra?', 'faq.extraText': 'Resposta extra.'};
+    const gerado = llmsTxt({strings: comExtra, downloads: pickDownloads(releases), baseUrl: 'https://fariadev.github.io/summa/', readme: 'README.md', releasesPage: RELEASES_PAGE});
+    assert.ok(gerado.includes('> RESUMO DA FONTE DE TESTE'), 'o resumo troca com a string');
+    assert.ok(gerado.includes('[Pergunta extra?](https://fariadev.github.io/summa/#perguntas): Resposta extra.'), 'pergunta nova ganha linha absoluta automaticamente');
   } finally {
     await rm(out, {recursive: true, force: true});
   }
