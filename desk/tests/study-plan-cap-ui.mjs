@@ -19,6 +19,14 @@ await withArtifacts('plano-limite',async ctx=>{
  const notice=pop.getByText('Limite de 200 tarefas atingido.',{exact:false});
 
  assert.equal(await add.isEnabled(),true,'Nova tarefa disponível abaixo do teto');
+ /* #786: o mesmo tratamento do "+ Adicionar…" das Configurações — a classe
+    .cfg-layout-prefer-add, o "+" do ::before e a cor/peso daquela classe. */
+ assert.equal(await add.getAttribute('class'),'study-plan-add cfg-layout-prefer-add','Nova tarefa usa a classe do + Adicionar das Configurações');
+ const treatment=await add.evaluate(el=>{const s=getComputedStyle(el),before=getComputedStyle(el,'::before');return {color:s.color,weight:s.fontWeight,plus:before.content};});
+ const examColor=await pop.locator('[data-action="exam-add"]').evaluate(el=>getComputedStyle(el).color);
+ assert.ok(treatment.plus.includes('+'),`o "+" vem do ::before da classe compartilhada (${treatment.plus})`);
+ assert.equal(treatment.weight,'500','Nova tarefa com o peso do + Adicionar das Configurações');
+ assert.notEqual(treatment.color,examColor,'Nova tarefa no acento das Configurações, não no cinza do + Adicionar prova');
  await last.press('Enter');
  assert.equal(await fields.count(),200,'Enter ainda cria a tarefa 200');
  await last.fill('Questão 200');

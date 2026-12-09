@@ -230,12 +230,12 @@
 #cfg-layout .cfg-layout-prefer-row{margin:0;align-items:center}
 #cfg-layout .cfg-layout-prefer-remove{width:var(--ctl);height:var(--ctl);flex:none;padding:0;border:0;background:transparent;box-shadow:none;font-size:var(--fs-2xl);font-weight:400;line-height:1;color:var(--muted)}
 #cfg-layout .cfg-layout-prefer-remove:hover{background:var(--hover);color:var(--danger-text)}
-#settings-dialog #cfg-layout .cfg-layout-prefer-add{
+#settings-dialog #cfg-layout .cfg-layout-prefer-add, #study-plan-pop .cfg-layout-prefer-add{
  display:inline-flex;align-items:center;align-self:flex-start;gap:var(--space-3);height:30px;margin:var(--space-2) 0 0 calc(-1 * var(--space-4));padding:0 var(--space-4);
  border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--accent-text);font-size:var(--fs-md);font-weight:500;
 }
-#settings-dialog #cfg-layout .cfg-layout-prefer-add::before{content:"+" / "";font-size:var(--fs-xl);font-weight:400;line-height:1}
-#settings-dialog #cfg-layout .cfg-layout-prefer-add:hover{background:var(--hover)}
+#settings-dialog #cfg-layout .cfg-layout-prefer-add::before, #study-plan-pop .cfg-layout-prefer-add::before{content:"+" / "";font-size:var(--fs-xl);font-weight:400;line-height:1}
+#settings-dialog #cfg-layout .cfg-layout-prefer-add:hover:not(:disabled), #study-plan-pop .cfg-layout-prefer-add:hover:not(:disabled){background:var(--hover)}
 #cfg-layout .cfg-layout-prefer-input,#cfg-layout .cfg-layout-label,#cfg-layout .cfg-layout-toggle{
  height:30px;padding:0 var(--space-4);border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);
 }
