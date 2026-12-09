@@ -30,7 +30,7 @@ const {ActivityStoreError}=require('./activity-store.cjs');
  * }} deps
  * @example
  * const host = createActivityHost({store, runtime, captureScope, scopeIsCurrent});
- * host.register(ipcMain);
+ * host.register(registrar);
  */
 function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_label,fn)=>fn(),emit=()=>{},allowSender=()=>true,measure=null,checkPiece=null,inspectPiece=null,resolvePreview=null,draftFor=null}){
  let scopeRef='',scope=null;
@@ -185,11 +185,11 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
   if(Number.isFinite(width)&&width>=200&&width<=2000)columnWidth=width;
   return {width:columnWidth};
  }
- function register(ipcMain){
+ function register(registrar){
   /** @type {Array<[string,(payload: unknown) => unknown]>} */
   const channels=[['activity-column',setColumn],['activity-scope',activeScope],['activity-list',list],['activity-read',read],['activity-state-get',stateGet],['activity-state-save',stateSave],['activity-publish-preview',publishPreview]];
   for(const [channel,fn] of channels){
-   ipcMain.handle(channel,(event,payload)=>{
+   registrar.handle(channel,(event,payload)=>{
     if(!allowSender(event))throw Error(message('err.ipc.senderDenied',{channel}));
     return fn(payload);
    });

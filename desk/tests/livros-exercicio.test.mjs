@@ -49,7 +49,7 @@ async function fixture(t){
  function registrar(){
   let handler;
   const ipcMain={handle:(name,fn)=>{assert.equal(name,'livros-exercicio');handler=fn;}};
-  const host=exercise.registrarExercicios({ipcMain,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,
+  const host=exercise.registrarExercicios({registrar: ipcMain,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,
    reviewPayload:()=>review.readItems(runtime,key)});
   t.after(()=>host.close());
   return (numero,acao,attempt)=>handler({},id,ids.get(numero)||numero,acao,attempt);

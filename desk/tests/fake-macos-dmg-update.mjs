@@ -66,7 +66,7 @@ export function fakeDmgHost({runtime,deskDir,fail=''}){
   launchDmgUpdate:record('launch'),waitForDmgReady:record('ready'),settleInstallerUpdate:record('settle'),
  };
  const ipcMain=fakeIpcMain();
- registerUpdateHost({ipcMain,shell:fakeShell(),runtime,deskDir,platform:'darwin',env:{},logFile:path.join(runtime,'desk.log'),testMode:false,dmgUpdate,
+ registerUpdateHost({registrar: ipcMain,shell:fakeShell(),runtime,deskDir,platform:'darwin',env:{},logFile:path.join(runtime,'desk.log'),testMode:false,dmgUpdate,
   app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion(){return '1.4.0';},quit(){quits++;}},config(){return {};},win(){return null;},appendLog(){},
   toolHost:{state(){return {};},persist(){},isBusy(){return false;},hasBridge(){return false;},relink(){}},
  });

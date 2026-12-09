@@ -23,7 +23,7 @@ const {isExternalLink} = require('./web-guards.cjs');
  *   allowSender?: (event: Electron.IpcMainInvokeEvent) => boolean,
  *   newId?: () => string}} deps
  *   `send` devolve `false` quando a janela não existe; aí o link não abre.
- * @returns {{confirm: (url: string) => Promise<boolean>, respond: (event: Electron.IpcMainInvokeEvent, payload: unknown) => {ok: boolean, stale?: boolean}, cancelAll: () => void, register: (ipcMain: {handle: Function}) => void, pending: Map<string, LinkJob>}}
+ * @returns {{confirm: (url: string) => Promise<boolean>, respond: (event: Electron.IpcMainInvokeEvent, payload: unknown) => {ok: boolean, stale?: boolean}, cancelAll: () => void, register: (registrar: {handle: Function}) => void, pending: Map<string, LinkJob>}}
  * @example const confirmHost = createLinkConfirmHost({send: (channel, payload) => win.webContents.send(channel, payload)});
  */
 function createLinkConfirmHost({send, allowSender, newId = () => crypto.randomUUID()} = /** @type {any} */ ({})) {
@@ -77,8 +77,8 @@ function createLinkConfirmHost({send, allowSender, newId = () => crypto.randomUU
     }
   }
 
-  function register(ipcMain) {
-    ipcMain.handle('link-confirm-respond', (event, payload) => respond(event, payload));
+  function register(registrar) {
+    registrar.handle('link-confirm-respond', (event, payload) => respond(event, payload));
   }
 
   return {confirm, respond, cancelAll, register, pending};

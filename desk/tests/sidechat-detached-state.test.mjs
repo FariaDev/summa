@@ -113,7 +113,7 @@ test('sempre por cima liga/desliga na filha viva e persiste no estado', async ()
     screen,
     loadState: () => ({...state}),
     saveState: (patch) => { state = {...state, ...patch}; saved.push({...patch}); },
-    ipcMain: fakeIpc,
+    registrar: fakeIpc,
   });
   assert.equal(typeof ipcHandlers['sidechat-always-on-top'], 'function', 'IPC do por cima registrado');
 
@@ -248,7 +248,7 @@ test('sempre por cima só aceita principal ou filha, desconhecido é ignorado', 
     screen,
     loadState: () => ({...state}),
     saveState: (patch) => { state = {...state, ...patch}; saved.push({...patch}); },
-    ipcMain: fakeIpc,
+    registrar: fakeIpc,
   });
   const child = new FakeBrowserWindow({backgroundColor: '#f7f7f7'});
   win.webContents.emit('did-create-window', child, {});

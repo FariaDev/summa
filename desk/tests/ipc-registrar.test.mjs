@@ -1,0 +1,213 @@
+/* Registrador único de IPC (#633): remetente estranho é recusado em todo canal
+   registrado pela Mesa, e nenhum `ipcMain.handle`/`on` cru resta fora do
+   registrador (exceto a lista nomeada abaixo). A lista de canais nasce do
+   registro — os pontos `registrar.handle/on` dos hosts migrados — nunca à mão:
+   canal novo sem guarda reprova aqui sozinho. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createIpcRegistrar} from '../src/ipc-registrar.mts';
+import {fakeIpcMain} from './fake-electron-shell.mjs';
+import {ptT} from './pt-text.mjs';
+
+/* Texto resolvido em pt-BR, como o `languageHost.t` que o main entrega. */
+const message = ptT;
+const deskDir = path.join(import.meta.dirname, '..');
+
+const stranger = {sender: {id: 'janela-estranha'}, senderFrame: {id: 'frame-estranho'}};
+const trustedEvent = {sender: {id: 'mesa'}, senderFrame: {id: 'mesa-main'}};
+
+function registrarWith(allowSender) {
+  const ipcMain = fakeIpcMain();
+  return {ipcMain, registrar: createIpcRegistrar({ipcMain, allowSender, message})};
+}
+
+test('remetente estranho é recusado com senderDenied do catálogo; o da Mesa passa', () => {
+  const {ipcMain, registrar} = registrarWith(event => event === trustedEvent);
+  registrar.handle('canal-teste', (event, value) => ({event, value}));
+  const handler = ipcMain.handlers.get('canal-teste');
+  assert.throws(() => handler(stranger, 1), error => /canal-teste/.test(error.message) && /janela da Summa/.test(error.message));
+  assert.deepEqual(handler(trustedEvent, 2), {event: trustedEvent, value: 2});
+});
+
+test('sem allowSender entregue, o registrador é fail-closed (nada responde)', () => {
+  const ipcMain = fakeIpcMain();
+  const registrar = createIpcRegistrar({ipcMain, message});
+  registrar.handle('canal-sem-guarda', () => 'executou');
+  assert.throws(() => ipcMain.handlers.get('canal-sem-guarda')(trustedEvent), /canal-sem-guarda/);
+});
+
+test('guarda própria por canal (janela escondida) vale no lugar da principal', () => {
+  const renderEvent = {sender: {id: 'janela-de-render'}};
+  const {ipcMain, registrar} = registrarWith(() => false);
+  registrar.handle('canal-render', () => 'bytes', {allowSender: event => event?.sender?.id === 'janela-de-render'});
+  assert.equal(ipcMain.handlers.get('canal-render')(renderEvent), 'bytes');
+  assert.throws(() => ipcMain.handlers.get('canal-render')(trustedEvent), /canal-render/);
+});
+
+test('on: remetente estranho não ouve nada; o confiável ouve', () => {
+  const heard = [];
+  const {ipcMain, registrar} = registrarWith(event => event === trustedEvent);
+  const wrapped = registrar.on('canal-on', (event, value) => heard.push(value));
+  const stored = ipcMain.listeners.get('canal-on')[0];
+  assert.equal(stored, wrapped);
+  stored(stranger, 'estranho');
+  stored(trustedEvent, 'mesa');
+  assert.deepEqual(heard, ['mesa']);
+  registrar.removeListener('canal-on', wrapped);
+  assert.deepEqual(ipcMain.listeners.get('canal-on'), []);
+});
+
+test('channels() devolve o registro na ordem em que os hosts registraram', () => {
+  const {registrar} = registrarWith(() => true);
+  registrar.handle('primeiro', () => {});
+  registrar.on('segundo', () => {});
+  assert.deepEqual(registrar.channels(), [
+    {channel: 'primeiro', kind: 'handle'},
+    {channel: 'segundo', kind: 'on'},
+  ]);
+});
+
+/* ---- inventário gerado do registro -------------------------------------- */
+
+/* Exceções nomeadas (#633): hosts que as PRs abertas #704/#730/#731 ainda
+   tocam; migrar quando elas entrarem. Cada arquivo listado tem de continuar
+   com uso cru — migrou, sai da lista ou este teste reprova. */
+const RAW_EXCEPTIONS = new Map([
+  ['sidechat-host.cjs', '#730/#731'],
+  ['tutor-session-ipc.cjs', '#730 (chama o history-media já migrado passando o ipcMain cru; o canal confere o remetente por dentro)'],
+  ['study-records-host.cjs', '#730'],
+  ['tutor-prompt-host.cjs', '#730'],
+  ['chat-export-host.cjs', '#730'],
+  ['ambitus-bridge-wiring.cjs', '#730'],
+  ['src/livros/tutor-host.cjs', '#730/#676'],
+  ['src/livros/secao-quiz.cjs', '#704'],
+  ['review-proposal-host.cjs', '#704'],
+]);
+
+function productionFiles() {
+  const files = [];
+  const walk = dir => {
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== 'generated') walk(full);
+      } else if (/\.(cjs|mjs|mts)$/.test(entry.name)) files.push(path.relative(deskDir, full));
+    }
+  };
+  for (const entry of fs.readdirSync(deskDir, {withFileTypes: true})) {
+    if (entry.isFile() && entry.name.endsWith('.cjs')) files.push(entry.name);
+  }
+  walk(path.join(deskDir, 'src'));
+  return files.sort();
+}
+
+const CALL = /registrar\??\.(handle|on)\(\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))/g;
+const CONST_STRING = /const\s+([A-Za-z_$][\w$]*)\s*=\s*'([^']+)'/g;
+
+function channelsFromFile(source, rel) {
+  const constants = new Map([...source.matchAll(CONST_STRING)].map(match => [match[1], match[2]]));
+  const found = new Map();
+  const unresolved = [];
+  const note = (channel, kind) => {
+    const known = found.get(channel);
+    assert.ok(!known || known === kind, `${rel}: canal ${channel} com dois tipos (${known}/${kind})`);
+    found.set(channel, kind);
+  };
+  /* helper local: `function handle(canal, acao) { registrar.handle(canal, ...) }` */
+  const helpers = new Map();
+  const helperParams = new Set();
+  for (const match of source.matchAll(/function\s+(\w+)\s*\(\s*(\w+)[^)]*\)\s*\{\s*registrar\??\.(handle|on)\(\2\b/g)) {
+    helpers.set(match[1], match[3]);
+    helperParams.add(match[2]);
+  }
+  for (const [name, kind] of helpers) {
+    for (const call of source.matchAll(new RegExp(`\\b${name}\\(\\s*'([^']+)'`, 'g'))) note(call[1], kind);
+  }
+  /* laço sobre tabela de canais: `for (const [channel, fn] of channels) registrar.handle(channel, ...)` */
+  const loopArrays = new Map();
+  for (const match of source.matchAll(/for\s*\(\s*const\s+\[\s*(\w+)[^\]]*\]\s+of\s+(\w+)\s*\)\s*(?:\{\s*)?registrar\??\.(handle|on)\(\1\b/g)) {
+    loopArrays.set(match[1], {array: match[2], kind: match[3]});
+  }
+  for (const {array, kind} of loopArrays.values()) {
+    const definition = new RegExp(`const\\s+${array}\\s*=\\s*\\[([\\s\\S]*?)\\];`).exec(source);
+    assert.ok(definition, `${rel}: tabela de canais ${array} não achada`);
+    for (const pair of definition[1].matchAll(/\[\s*'([^']+)'\s*,/g)) note(pair[1], kind);
+  }
+  for (const match of source.matchAll(CALL)) {
+    const [, kind, single, double, ident] = match;
+    if (single || double) note(single ?? double, kind);
+    else if (constants.has(ident)) note(constants.get(ident), kind);
+    else if (helperParams.has(ident)) { /* as chamadas do helper já recolhidas acima */ }
+    else if ([...loopArrays.keys()].includes(ident)) { /* idem */ }
+    else if (source.includes(ident)) unresolved.push(`${rel}: ${match[0]}`);
+  }
+  return {found, unresolved};
+}
+
+function registeredChannels() {
+  const channels = new Map();
+  const unresolved = [];
+  for (const rel of productionFiles()) {
+    if (RAW_EXCEPTIONS.has(rel) || rel === 'src/ipc-registrar.mts') continue;
+    const {found, unresolved: pending} = channelsFromFile(fs.readFileSync(path.join(deskDir, rel), 'utf8'), rel);
+    unresolved.push(...pending);
+    for (const [channel, kind] of found) {
+      assert.ok(!channels.has(channel), `canal ${channel} registrado duas vezes (ver ${rel})`);
+      channels.set(channel, kind);
+    }
+  }
+  assert.deepEqual(unresolved, [], 'todo ponto de registro precisa resolver o canal');
+  return channels;
+}
+
+test('todo canal do registro recusa remetente estranho e aceita o da Mesa', () => {
+  const channels = registeredChannels();
+  assert.ok(channels.size > 100, `inventário vazio demais (${channels.size}) — a extração quebrou`);
+  for (const [channel, kind] of channels) {
+    const {ipcMain, registrar} = registrarWith(event => event === trustedEvent);
+    let heard = 0;
+    const probe = () => {
+      heard += 1;
+      return 'sentinela';
+    };
+    if (kind === 'handle') {
+      registrar.handle(channel, probe);
+      const handler = ipcMain.handlers.get(channel);
+      assert.throws(() => handler(stranger), new RegExp(`Pedido recusado em ${channel}:`), `${channel} aceitou remetente estranho`);
+      assert.equal(handler(trustedEvent), 'sentinela', `${channel} recusou a janela principal`);
+    } else {
+      registrar.on(channel, probe);
+      const stored = ipcMain.listeners.get(channel)[0];
+      stored(stranger);
+      assert.equal(heard, 0, `${channel} (on) ouviu remetente estranho`);
+      stored(trustedEvent);
+      assert.equal(heard, 1, `${channel} (on) não ouviu a janela principal`);
+    }
+    assert.deepEqual(registrar.channels(), [{channel, kind}]);
+  }
+});
+
+test('nenhum ipcMain.handle/on/removeListener cru fora do registrador e das exceções nomeadas', () => {
+  const rawCall = /ipcMain\??\.(handle|on|removeListener)\s*\(/;
+  const violations = [];
+  for (const rel of productionFiles()) {
+    if (RAW_EXCEPTIONS.has(rel) || rel === 'src/ipc-registrar.mts') continue;
+    const source = fs.readFileSync(path.join(deskDir, rel), 'utf8');
+    source.split('\n').forEach((line, index) => {
+      if (rawCall.test(line)) violations.push(`${rel}:${index + 1}: ${line.trim()}`);
+    });
+  }
+  assert.deepEqual(violations, []);
+  for (const rel of RAW_EXCEPTIONS.keys()) {
+    const source = fs.readFileSync(path.join(deskDir, rel), 'utf8');
+    assert.ok(rawCall.test(source), `${rel} saiu da lista de exceções: migrou, então tire-a de RAW_EXCEPTIONS`);
+  }
+});
+
+test('o main entrega o registrador (não o ipcMain cru) aos hosts migrados', () => {
+  const main = fs.readFileSync(path.join(deskDir, 'main.cjs'), 'utf8');
+  assert.match(main, /createIpcRegistrar\(\{ipcMain,allowSender:trustedMainSender,message\}\)/);
+  assert.match(main, /const registrar=createIpcRegistrar/);
+});

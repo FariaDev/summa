@@ -236,7 +236,7 @@ test('Teste de capítulo com a resposta real mostra as alternativas e guarda o t
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
  const handlers=new Map(),log=[],raw=await fixture('livros-quiz-534-secao.json');
- const host=provaHost.registrarProvaCapitulo({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+ const host=provaHost.registrarProvaCapitulo({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeWorker(raw),
   reviewPayload:()=>review.readItems(runtime,'livro:'+id),log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
@@ -266,7 +266,7 @@ test('prova com todas as perguntas em formato inválido devolve falha tipo forma
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
  const raw=JSON.stringify({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'});
  const handlers=new Map(),log=[];
- const host=provaHost.registrarProvaCapitulo({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+ const host=provaHost.registrarProvaCapitulo({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeWorker(raw),reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
  assert.deepEqual(await handlers.get('livros-prova-abrir')({},id,1),{falha:{tipo:'formato'}});
