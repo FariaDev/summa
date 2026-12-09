@@ -110,8 +110,8 @@ function assertOneLine(list,label,{readers}){
    assert.ok(kid.top>=bar.title.top-.5&&kid.bottom<=bar.title.bottom+.5&&Math.abs((kid.top+kid.bottom)/2-mid)<=1.5,`${tag}: ${kid.cls} na linha única`);
   }
   /* Leitor estreito (contêiner ≤330px de conteúdo + 18px de recuo): o total de
-     páginas cede. O rótulo do papel não fica na barra com PDF aberto; o painel
-     guarda o nome acessível. */
+     páginas fica (#754) e quem trunca é o nome do arquivo. O rótulo do papel
+     não fica na barra com PDF aberto; o painel guarda o nome acessível. */
   const needed=['pdf-select','pager','find-toggle','more'];
   assert.ok(bar.hasPageInput,`${tag}: o campo de página existe (escondido até o clique no pager)`);
   for(const cls of needed){
