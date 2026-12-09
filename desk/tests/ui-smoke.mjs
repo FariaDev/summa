@@ -1073,8 +1073,9 @@ await withArtifacts('worklog',async ctx=>{
 });
 
 // O vazio da conversa não tem mais o `#welcome`: o convite para chamar o tutor
-// é o estado "desligado" da coluna (`#tutor-state`, ticket #17) e some quando o
-// tutor liga e não há registro de retomada. A troca de matéria zera a conversa.
+// é o estado "desligado" da coluna (`#tutor-state`, ticket #17); ligado e sem
+// registro de retomada, a conversa vazia mostra o convite centrado (#784). A
+// troca de matéria zera a conversa.
 await withArtifacts('welcome',async ctx=>{
  const runtime=ctx.runtime=newRuntime('welcome');
  seedCourse(runtime,'A');seedCourse(runtime,'B');
@@ -1090,9 +1091,9 @@ await withArtifacts('welcome',async ctx=>{
  await statusOnline(page);
  assert.equal(await page.locator('#welcome').count(),0,'o vazio antigo saiu da coluna');
  /* O `statusOnline` logo depois do clique pode ainda ver o tutor da matéria A: espera o bloco assentar. */
- await pollUntil(()=>page.locator('#tutor-state').evaluate(el=>el.hidden),hidden=>hidden===true,{what:'ligado e sem registro: o bloco some'});
+ await pollUntil(()=>page.locator('#tutor-state').evaluate(el=>el.dataset.state==='none'&&!!el.querySelector('.chat-empty')),ready=>ready===true,{what:'ligado e sem registro: a conversa vazia mostra o convite (#784)'});
  assert.deepEqual(errors,[]);
- console.log('WELCOME PASSED: a troca de matéria não deixa o vazio antigo; com o tutor ligado e sem registro o bloco de estados some.');
+ console.log('WELCOME PASSED: a troca de matéria não deixa o vazio antigo; com o tutor ligado e sem registro a conversa vazia mostra o convite centrado (#784).');
 });
 
 
@@ -1289,7 +1290,7 @@ await withArtifacts('fila-guardada',async ctx=>{
  await page.waitForTimeout(1500);// espera fixa: "nada acontece em 1,5 s" — a fila retomada não sai sozinha
  assert.equal(await page.locator('.message.user').count(),1,'só o turno do histórico: a fila não saiu sozinha');
  await page.locator('#resume-forget').click();
- await page.waitForFunction(()=>document.querySelector('#tutor-state')?.hidden===true);
+ await page.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='none');
  assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(path.join(runtime,'resume.json'),'utf8'))),[],'Esquecer apaga o registro');
  assert.equal(await page.locator('.queue-item').count(),1,'Esquecer não mexe na fila');
  assert.deepEqual(errors,[]);
