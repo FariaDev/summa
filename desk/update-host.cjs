@@ -22,9 +22,33 @@ const {takeSwitchNote}=require('./installed-app-redirect.cjs');
 const dialogsCore=require('./src/generated/dialogsview.core.js').default;
 const {installerAssetName,appImageAssetName,dmgAssetName}=require('./updater-signature.cjs');
 
+/* Destinos que a própria Mesa abre pelo `open-external` (#635): as notas da
+   Release do Summa e o link do Xournal++ no painel de componentes, a página de
+   cadastro do OpenCode Go e a ajuda do OpenCode na primeira abertura. Qualquer
+   outro `https:` pede confirmação nativa no main antes de abrir. */
+const KNOWN_EXTERNAL_URLS=new Set([
+ 'https://github.com/xournalpp/xournalpp/releases/latest',
+ 'https://opencode.ai/console',
+ 'https://opencode.ai/v2/docs/',
+]);
+
+/** Destino conhecido da Mesa (sem confirmação); o resto confirma no main.
+ * @param {unknown} url valor recebido pelo handler `open-external`
+ * @returns {boolean}
+ * @example isKnownExternalUrl('https://github.com/FariaDev/summa/releases/tag/v1') // true
+ */
+function isKnownExternalUrl(url){
+ if(typeof url!=='string')return false;
+ let parsed;
+ try{parsed=new URL(url);}catch{return false;}
+ if(parsed.protocol!=='https:')return false;
+ if(KNOWN_EXTERNAL_URLS.has(parsed.href))return true;
+ return parsed.host==='github.com'&&parsed.pathname.startsWith('/FariaDev/summa/releases/');
+}
+
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
-function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
+function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: Function}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  /* ---------- updater por clique + painel de componentes ----------
     Somente GETs públicos (releases do GitHub + registry npm); zero telemetria.
@@ -420,9 +444,24 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   catch(error){throw Error(uiMsg('err.log.readableFailed',{detail:causeArg(error)}));}
   return shell.openPath(readable);
  });
- ipcMain.handle('open-external',(event,url)=>{
+ /* #635: a confirmação mora no main. Destino conhecido abre direto; qualquer
+    outro `https:` pergunta no diálogo nativo, com o domínio visível — um
+    renderer comprometido não forja o "Abrir". Sem diálogo entregue, não abre. */
+ async function confirmExternalNative(url){
+  if(!dialog||typeof dialog.showMessageBox!=='function')return false;
+  const parsed=new URL(url);
+  const shownPath=`${parsed.pathname}${parsed.search}`.slice(0,200);
+  const target=typeof win==='function'?win():null;
+  const options={type:'question',message:uiMsg('link.confirm.title'),detail:`${parsed.host}\n${shownPath}`,buttons:[uiMsg('common.cancel'),uiMsg('link.confirm.open')],defaultId:0,cancelId:0};
+  const result=target?await dialog.showMessageBox(target,options):await dialog.showMessageBox(options);
+  return result?.response===1;
+ }
+ ipcMain.handle('open-external',async(event,url)=>{
   if(openCourseNote&&url?.kind==='course-note')return openCourseNote(event,url);
+  if(typeof allowSender==='function'&&!allowSender(event))throw Error(uiMsg('err.ipc.senderDenied',{channel:'open-external'}));
   if(typeof url!=='string'||!/^https:\/\//.test(url))throw Error(uiMsg('err.update.badLink'));
+  if(TEST_MODE||isKnownExternalUrl(url))return shell.openExternal(url);
+  if(!await confirmExternalNative(url))return false;
   return shell.openExternal(url);
  });
  /* Checagem automática 1×/dia (Mesa + Claude Code): silenciosa, não bloqueante, cache no
@@ -448,4 +487,4 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  }
  return {scheduleUpdateCheck,usesSystemNode};
 }
-module.exports={registerUpdateHost};
+module.exports={registerUpdateHost,isKnownExternalUrl};

@@ -1,0 +1,123 @@
+/* Fronteira IPC do `open-external` (#635): o IPC é chamado direto, como um
+   renderer comprometido chamaria `window.desk.openExternal(url)`. Sem o
+   conserto, qualquer `https:` abria no navegador; com ele, destino conhecido
+   abre direto e o resto pede confirmação nativa no main (domínio visível).
+   Fakes nomeados: `fakeIpcMain`/`fakeShell`/`fakeDialog`. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {fakeIpcMain, fakeShell, fakeDialog} from './fake-electron-shell.mjs';
+
+const require = createRequire(import.meta.url);
+const {registerUpdateHost, isKnownExternalUrl} = require('../update-host.cjs');
+
+const toolHostStub = {state: () => ({}), persist: () => {}, isBusy: () => false, hasBridge: () => false, relink: () => {}};
+
+function harness({messageResponse = 0, openCourseNote = null, allowSender = null} = {}) {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-open-external-'));
+  const ipcMain = fakeIpcMain();
+  const shell = fakeShell();
+  const dialog = fakeDialog();
+  dialog.messageResponse = messageResponse;
+  registerUpdateHost({
+    ipcMain, shell, dialog, allowSender, runtime, deskDir: runtime,
+    logFile: path.join(runtime, 'desk.log'), testMode: false,
+    app: {hasSingleInstanceLock: () => true, getVersion: () => '0.5.0'},
+    config: () => ({}), win: () => null, appendLog: () => {}, toolHost: toolHostStub,
+    openCourseNote,
+  });
+  return {ipcMain, shell, dialog, runtime};
+}
+
+test('#635: destino conhecido da Mesa abre direto, sem confirmação', async () => {
+  const {ipcMain, shell, dialog, runtime} = harness();
+  try {
+    const url = 'https://github.com/FariaDev/summa/releases/tag/v1.2.3';
+    await ipcMain.invoke('open-external', url);
+    assert.deepEqual(shell.opened, [url]);
+    assert.deepEqual(dialog.messageCalls, [], 'destino conhecido não pergunta');
+    await ipcMain.invoke('open-external', 'https://opencode.ai/console');
+    assert.deepEqual(shell.opened, [url, 'https://opencode.ai/console']);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: URL https fora da lista sem o "Abrir" nativo não abre', async () => {
+  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  try {
+    const result = await ipcMain.invoke('open-external', 'https://exemplo.com/phishing?x=1');
+    assert.equal(result, false);
+    assert.deepEqual(shell.opened, [], 'cancelar no diálogo nativo não abre nada');
+    assert.equal(dialog.messageCalls.length, 1, 'a confirmação mora no main');
+    assert.match(dialog.messageCalls[0].detail, /exemplo\.com/, 'o domínio aparece no diálogo');
+    assert.equal(dialog.messageCalls[0].defaultId, 0, 'Cancelar é o botão inicial');
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: URL https fora da lista com o "Abrir" nativo abre', async () => {
+  const {ipcMain, shell, runtime} = harness({messageResponse: 1});
+  try {
+    const url = 'https://exemplo.com/guia';
+    await ipcMain.invoke('open-external', url);
+    assert.deepEqual(shell.opened, [url]);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: http:, file: e não-string seguem recusados, sem diálogo', async () => {
+  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 1});
+  try {
+    for (const bad of ['http://exemplo.com/', 'file:///etc/passwd', 'javascript:alert(1)', 42, null]) {
+      await assert.rejects(() => ipcMain.invoke('open-external', bad), /err\.update\.badLink/);
+    }
+    assert.deepEqual(shell.opened, []);
+    assert.deepEqual(dialog.messageCalls, []);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: remetente não conferido é recusado antes de abrir', async () => {
+  const {ipcMain, shell, runtime} = harness({allowSender: () => false});
+  try {
+    await assert.rejects(
+      () => ipcMain.invoke('open-external', 'https://github.com/FariaDev/summa/releases/tag/v1'),
+      /err\.ipc\.senderDenied/,
+    );
+    assert.deepEqual(shell.opened, []);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: ramo course-note continua delegado ao host das notas', async () => {
+  const seen = [];
+  const openCourseNote = async (event, request) => { seen.push(request); };
+  const {ipcMain, shell, runtime} = harness({openCourseNote});
+  try {
+    const request = {kind: 'course-note', courseId: 'Calculo', rel: 'nota.md'};
+    await ipcMain.invoke('open-external', request);
+    assert.deepEqual(seen, [request]);
+    assert.deepEqual(shell.opened, [], 'quem abre a nota é o course-notes-host, não o shell daqui');
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: a lista conhecida é a dos links que a Mesa abre', () => {
+  assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/latest'), true);
+  assert.equal(isKnownExternalUrl('https://github.com/xournalpp/xournalpp/releases/latest'), true);
+  assert.equal(isKnownExternalUrl('https://opencode.ai/console'), true);
+  assert.equal(isKnownExternalUrl('https://opencode.ai/v2/docs/'), true);
+  assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa'), false, 'só as releases, não o repo inteiro');
+  assert.equal(isKnownExternalUrl('https://github.com/Atacante/summa/releases/tag/v1'), false);
+  assert.equal(isKnownExternalUrl('https://opencode.ai.evil.com/console'), false);
+  assert.equal(isKnownExternalUrl('http://opencode.ai/console'), false);
+});
