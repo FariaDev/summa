@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
   changedPaths,
   evidenceSection,
+  gateFilesTouched,
   judgeVisualEvidence,
   missingEvidenceMessage,
   normalizePath,
@@ -209,9 +210,25 @@ test('critério real: study-stats-incomplete/range, inspecionar, locales, highli
   for (const file of files) assert.deepEqual(screenFiles(parseDiff(`M\t${file}`), {root: ROOT}), [file], file);
 });
 
-test('critério real: allowlist fica fora e leitura com DOM entra', () => {
-  assert.deepEqual(screenFiles(parseDiff('M\tdesk/src/livros/indice-linhas.mjs'), {root: ROOT}), []);
-  assert.deepEqual(screenFiles(parseDiff('M\tdesk/src/livros/hifenizacao.mjs'), {root: ROOT}), []);
+test('critério real: allowlist vazia na #680 — layout e conteúdo visível contam, leitura com DOM entra', () => {
+  assert.deepEqual(allowlist, [], 'allowlist esvaziada na #680; item novo exige prova de que não alimenta layout nem conteúdo visível');
+  const antesAllowlist = [
+    'desk/src/cards/input.mjs',
+    'desk/src/generated/quizcard.core.js',
+    'desk/src/livros/hifenizacao.mjs',
+    'desk/src/livros/indice-caixas.mjs',
+    'desk/src/livros/indice-colunas.mjs',
+    'desk/src/livros/indice-exercicios.mjs',
+    'desk/src/livros/indice-figuras.mjs',
+    'desk/src/livros/indice-linhas.mjs',
+    'desk/src/livros/indice-paragrafos.mjs',
+    'desk/src/livros/indice-passos.mjs',
+    'desk/src/livros/indice-sumario.mjs',
+    'desk/src/livros/indice-tipos.mjs',
+  ];
+  for (const file of antesAllowlist) {
+    assert.deepEqual(screenFiles(parseDiff(`M\t${file}`), {root: ROOT}), [file], file);
+  }
   assert.deepEqual(screenFiles(parseDiff('M\tdesk/src/livros/leitura-texto.mjs'), {root: ROOT}), ['desk/src/livros/leitura-texto.mjs']);
 });
 
@@ -223,6 +240,82 @@ test('critério: meter-usage só conta se o renderer alcança', () => {
   assert.deepEqual(screen('M\tdesk/src/meter-usage.mjs', {readFile: fakeFiles(base), htmlFiles: [], allowlist: []}), []);
   const reached = {...base, 'desk/renderer.mjs': "import './src/meter-usage.mjs';"};
   assert.deepEqual(screen('M\tdesk/src/meter-usage.mjs', {readFile: fakeFiles(reached), htmlFiles: [], allowlist: []}), ['desk/src/meter-usage.mjs']);
+});
+
+test('#680: cadeia CSS @import -> url() alcança fonte e imagem; data:/http ignorados; órfão fica fora', () => {
+  const files = {
+    'desk/foo.html': '<link href="src/areas.css" rel="stylesheet">',
+    'desk/src/areas.css': [
+      "@import url('fonts.css');",
+      '.x{background:url("img/disco.png")}',
+      '.y{background:url(data:image/svg+xml,abc)}',
+      '.z{background:url(https://exemplo.invalid/x.png)}',
+    ].join('\n'),
+    'desk/src/fonts.css': '@font-face{src:url("fonts/real.woff2") format("woff2")}',
+    'desk/src/fonts/real.woff2': 'woff2-falso',
+    'desk/src/fonts/orfao.woff2': 'woff2-falso',
+    'desk/src/img/disco.png': 'png-falso',
+  };
+  const options = {readFile: fakeFiles(files), htmlFiles: ['desk/foo.html'], allowlist: []};
+  assert.deepEqual(screen('M\tdesk/src/fonts/real.woff2', options), ['desk/src/fonts/real.woff2']);
+  assert.deepEqual(screen('M\tdesk/src/img/disco.png', options), ['desk/src/img/disco.png']);
+  assert.deepEqual(screen('M\tdesk/src/fonts/orfao.woff2', options), []);
+});
+
+test('#680: fonte real referenciada por fonts.css conta na árvore real', () => {
+  const file = 'desk/src/fonts/IBMPlexSans-Regular.woff2';
+  assert.deepEqual(screenFiles(parseDiff(`M\t${file}`), {root: ROOT}), [file]);
+});
+
+test('#680: ícone de marca montado por template conta nas 4 variantes; PNG sem referência não', () => {
+  const options = {readFile: fakeFiles({'desk/renderer.mjs': ''}), htmlFiles: [], allowlist: []};
+  for (const tema of ['light', 'dark']) {
+    for (const tinta of ['graphite', 'violet']) {
+      const file = `desk/assets/app-icon/integral-${tema}-${tinta}-128.png`;
+      assert.deepEqual(screen(`M\t${file}`, options), [file], file);
+    }
+  }
+  assert.deepEqual(screen('M\tdesk/assets/mesa-1024.png', options), []);
+});
+
+test('#680: import dinâmico por template literal estático entra no grafo; interpolado não', () => {
+  const estatico = {
+    'desk/renderer.mjs': 'const carrega = () => import(`./lazy.mjs`);\n',
+    'desk/lazy.mjs': 'export const lazy = true;',
+  };
+  assert.deepEqual(
+    screen('M\tdesk/lazy.mjs', {readFile: fakeFiles(estatico), htmlFiles: [], allowlist: []}),
+    ['desk/lazy.mjs'],
+  );
+  const interpolado = {
+    'desk/renderer.mjs': 'const carrega = (nome) => import(`./${nome}.mjs`);\n',
+    'desk/lazy.mjs': 'export const lazy = true;',
+  };
+  assert.deepEqual(
+    screen('M\tdesk/lazy.mjs', {readFile: fakeFiles(interpolado), htmlFiles: [], allowlist: []}),
+    [],
+  );
+});
+
+test('#680: createRequire em .mjs entra no grafo; sob study-data continua fora', () => {
+  const files = {
+    'desk/renderer.mjs': "import {createRequire} from 'node:module';\nconst req = createRequire(import.meta.url)('./tela.cjs');\n",
+    'desk/tela.cjs': 'module.exports = {};',
+    'desk/src/study-data/x.mjs': "import {createRequire} from 'node:module';\ncreateRequire(import.meta.url)('./y.cjs');\n",
+    'desk/src/study-data/y.cjs': 'module.exports = {};',
+  };
+  const comStudyData = {...files, 'desk/renderer.mjs': `${files['desk/renderer.mjs']}import './src/study-data/x.mjs';\n`};
+  const options = {readFile: fakeFiles(comStudyData), htmlFiles: [], allowlist: []};
+  assert.deepEqual(screen('M\tdesk/tela.cjs', options), ['desk/tela.cjs']);
+  assert.deepEqual(screen('M\tdesk/src/study-data/y.cjs', options), []);
+  assert.deepEqual(screen('M\tdesk/src/study-data/x.mjs', options), []);
+});
+
+test('#680: negativos — núcleo Bend, teste e docs não contam como tela', () => {
+  const options = {readFile: fakeFiles({'desk/renderer.mjs': ''}), htmlFiles: [], allowlist: []};
+  assert.deepEqual(screen('M\tcore/quizcard.bend', options), []);
+  assert.deepEqual(screen('M\tdesk/tests/visual-evidence.test.mjs', options), []);
+  assert.deepEqual(screen('M\tdocs/agents/portoes.md', options), []);
 });
 
 test('R100 não conta como mudança de tela; renomeio com edição olha os dois caminhos', () => {
@@ -313,4 +406,110 @@ test('merge-base: a main à frente não vira arquivo de tela da PR', () => {
 test('caminho do Windows e com ./ é normalizado antes de casar', () => {
   assert.equal(normalizePath('.\\desk\\src\\a.mjs'), 'desk/src/a.mjs');
   assert.deepEqual(screen('M\t.\\desk\\index.html'), ['desk/index.html']);
+});
+
+// --- Portão da base (#679): a PR não pode esvaziar o check que a confere ---
+
+const GATE_SCRIPT = path.join(ROOT, 'desk/scripts/visual-evidence.mts');
+
+/** Monta uma árvore mínima (renderer -> chat) com allowlist dada e cópia do script real. */
+function arvoreDoPortao(dir, filesAllowlist) {
+  write(dir, 'desk/renderer.mjs', "import './src/chat/chat.mjs';\n");
+  write(dir, 'desk/src/chat/chat.mjs', 'export const tela = 1;\n');
+  write(dir, 'desk/scripts/visual-pure-allowlist.json', JSON.stringify({files: filesAllowlist}));
+  fs.mkdirSync(path.join(dir, 'desk/scripts'), {recursive: true});
+  fs.copyFileSync(GATE_SCRIPT, path.join(dir, 'desk/scripts/visual-evidence.mts'));
+}
+
+/** Roda o CLI do portão como o job roda; opções ausentes omitem a flag. */
+function rodaPortaoCli(dir, {script, root, allowlistFile, diffText, bodyText}) {
+  write(dir, 'alterados.txt', diffText);
+  write(dir, 'corpo.md', bodyText);
+  const args = [script, '--diff-file', path.join(dir, 'alterados.txt'), '--body-file', path.join(dir, 'corpo.md')];
+  if (root) args.push('--root', root);
+  if (allowlistFile) args.push('--allowlist-file', allowlistFile);
+  return spawnSync(process.execPath, args, {encoding: 'utf8'});
+}
+
+test('#679: tela + allowlist esvaziada na PR reprova no portão da base, mas passava no portão da PR', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'evidencia-base-'));
+  try {
+    const base = path.join(dir, 'base');
+    const head = path.join(dir, 'head');
+    arvoreDoPortao(base, []);
+    arvoreDoPortao(head, ['desk/src/chat/chat.mjs']);
+    // Cópia solta do script da base, com raiz e allowlist explícitas: é o desenho do job.
+    const gateDir = path.join(dir, 'gate');
+    fs.mkdirSync(gateDir, {recursive: true});
+    const baseScript = path.join(gateDir, 'visual-evidence.mts');
+    fs.copyFileSync(GATE_SCRIPT, baseScript);
+    const diffText = 'M\tdesk/src/chat/chat.mjs\nM\tdesk/scripts/visual-pure-allowlist.json\n';
+    const novo = rodaPortaoCli(dir, {
+      script: baseScript,
+      root: base,
+      allowlistFile: path.join(base, 'desk/scripts/visual-pure-allowlist.json'),
+      diffText,
+      bodyText: '',
+    });
+    assert.equal(novo.status, 1, novo.stdout + novo.stderr);
+    assert.match(novo.stderr, /muda o próprio portão/);
+    assert.match(novo.stderr, /Evidência visual ausente/);
+    assert.match(novo.stderr, /desk\/src\/chat\/chat\.mjs/);
+    // Vetor antigo, como controle: script+allowlist da própria PR aprovavam sem evidência.
+    const antigo = rodaPortaoCli(dir, {script: path.join(head, 'desk/scripts/visual-evidence.mts'), diffText, bodyText: ''});
+    assert.equal(antigo.status, 0, antigo.stdout + antigo.stderr);
+    assert.match(antigo.stdout, /não mexe em tela/);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('#679: sem tela passa; só allowlist passa sem depender dela; tela com evidência passa', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'evidencia-base-'));
+  try {
+    const base = path.join(dir, 'base');
+    arvoreDoPortao(base, []);
+    const gateDir = path.join(dir, 'gate');
+    fs.mkdirSync(gateDir, {recursive: true});
+    const baseScript = path.join(gateDir, 'visual-evidence.mts');
+    fs.copyFileSync(GATE_SCRIPT, baseScript);
+    const rodaBase = (diffText, bodyText) => rodaPortaoCli(dir, {
+      script: baseScript,
+      root: base,
+      allowlistFile: path.join(base, 'desk/scripts/visual-pure-allowlist.json'),
+      diffText,
+      bodyText,
+    });
+    assert.equal(rodaBase('M\tREADME.md\n', '').status, 0);
+    const soAllowlist = rodaBase('M\tdesk/scripts/visual-pure-allowlist.json\n', '');
+    assert.equal(soAllowlist.status, 0, soAllowlist.stdout + soAllowlist.stderr);
+    const telaComEvidencia = rodaBase(
+      'M\tdesk/src/chat/chat.mjs\nM\tdesk/scripts/visual-pure-allowlist.json\n',
+      evidenceBody,
+    );
+    assert.equal(telaComEvidencia.status, 0, telaComEvidencia.stdout + telaComEvidencia.stderr);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('#679: gateFilesTouched cita só os arquivos do portão presentes no diff', () => {
+  const diff = parseDiff('M\tdesk/scripts/visual-pure-allowlist.json\nM\t.github/workflows/evidencia-visual.yml\nM\tdesk/src/chat/chat.mjs\n');
+  assert.deepEqual(gateFilesTouched(diff), [
+    'desk/scripts/visual-pure-allowlist.json',
+    '.github/workflows/evidencia-visual.yml',
+  ]);
+  assert.deepEqual(gateFilesTouched(parseDiff('M\tREADME.md\n')), []);
+});
+
+test('#679: o job evidência visual roda o script da base, sem pull_request_target e com token só de leitura', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/evidencia-visual.yml'), 'utf8');
+  assert.match(workflow, /name: evidência visual/);
+  assert.match(workflow, /github\.event\.pull_request\.base\.sha/);
+  assert.match(workflow, /gate-base\/desk\/scripts\/visual-evidence\.mts/);
+  assert.match(workflow, /--allowlist-file/);
+  assert.match(workflow, /--root gate-base/);
+  assert.match(workflow, /persist-credentials: false/);
+  assert.match(workflow, /contents: read/);
+  assert.doesNotMatch(workflow, /^\s*pull_request_target\s*:/m);
 });

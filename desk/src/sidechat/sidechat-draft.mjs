@@ -16,7 +16,7 @@ const DRAFT_SAVE_MS=400;
  * Cria o espelho local do rascunho, o save debounced no host e a restauração
  * na abertura do chat lateral.
  * @param {{state:{id:string,draft:string,scope:{courseId:string,session:string}|null},api:()=>any,available:()=>boolean,scopeOf:()=>{courseId:string,session:string},promptEl:()=>HTMLTextAreaElement|null,paintSend:()=>void}} deps
- * @returns {{onDraftInput:()=>void,saveDraftNow:()=>void,clearLocalDraft:(scope?:{courseId:string,session:string})=>void,restoreDraft:(payloadDraft:unknown,useLocal?:boolean)=>void,mirrorDraft:(text:unknown,options?:{dirty?:boolean,id?:string,scope?:{courseId:string,session:string}|null})=>object}}
+ * @returns {{onDraftInput:()=>void,saveDraftNow:()=>void,clearLocalDraft:(scope?:{courseId:string,session:string})=>void,restoreDraft:(payloadDraft:unknown,useLocal?:boolean)=>void,mirrorDraft:(text:unknown,options?:{dirty?:boolean,id?:string,scope?:{courseId:string,session:string}|null})=>object,restoreRefusedDraft:(raw:string)=>void,restoreOriginDraft:(raw:string,origin:{id:string,scope:{courseId:string,session:string}})=>void}}
  * @example const drafts=createSidechatDraft({state,api:()=>window.desk,available:()=>true,scopeOf,promptEl:()=>el,paintSend(){}});
  */
 export function createSidechatDraft({state,api,available,scopeOf,promptEl,paintSend}){
@@ -65,6 +65,24 @@ export function createSidechatDraft({state,api,available,scopeOf,promptEl,paintS
  function clearLocalDraft(scope){
   try{localStorage.removeItem(draftKey(scope));}catch{}
   try{localStorage.removeItem(draftMetaKey(scope));}catch{}
+ }
+ /* Recusa comprovada: o texto volta para o campo (o original BRUTO, com os
+    espaços que o usuário digitou) se ele não tiver digitado nada novo; se já
+    houver um texto B do usuário, B fica — nada é sobrescrito. */
+ function restoreRefusedDraft(raw){
+  const field=promptEl();
+  if(field&&field.value==='')field.value=raw;
+  state.draft=field?.value||'';
+  paintSend();
+  mirrorDraft(state.draft,{scope:state.scope});
+  saveDraftNow();
+ }
+ /* #686: escopo trocado no meio do envio — o texto bruto volta ao espelho do
+    escopo de origem (a reabertura restaura), nunca ao campo da conversa nova;
+    já de volta ao escopo, volta ao campo como na recusa comum. */
+ function restoreOriginDraft(raw,{id,scope}){
+  const backHome=state.id===id&&state.scope?.courseId===scope?.courseId&&state.scope?.session===scope?.session;
+  if(backHome)restoreRefusedDraft(raw);else mirrorDraft(raw,{dirty:true,id,scope});
  }
  function onDraftInput(){
   state.draft=promptEl()?.value||'';
@@ -126,5 +144,5 @@ export function createSidechatDraft({state,api,available,scopeOf,promptEl,paintS
    writeDraftMeta(state.scope,{...record.meta,dirty:false,id:String(state.id||record.meta.id||'')});
   }
  }
- return {onDraftInput,saveDraftNow,clearLocalDraft,restoreDraft,mirrorDraft};
+ return {onDraftInput,saveDraftNow,clearLocalDraft,restoreDraft,mirrorDraft,restoreRefusedDraft,restoreOriginDraft};
 }

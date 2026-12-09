@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {launchDesk,seedCourse,writeConfigJson,writeDeskJson,tinyPdf,withArtifacts,freeMenuClick,resizeWindow} from './helpers.mjs';
-import {layoutStable} from './waits.mjs';
+import {layoutStable,pollUntil} from './waits.mjs';
 
 /* Runtime sintético em /tmp antes do `app.whenReady` (o main deriva o userData
    dele quando LEARNING_DESK_RUNTIME aponta para cá); o PDF sintético vive na
@@ -86,6 +86,12 @@ await withArtifacts('free-study-ui',async ctx=>{
  });
 
  /* ---------- sessão livre sem PDF (mesmo caminho do root) ---------- */
+ /* O voo de connect do boot escreve `S.captureOk` com o `captureAvailable` do
+    host real (no Windows e no macOS ele é true) ao resolver; se ele vence
+    depois do payload falso abaixo, o Conferir volta habilitado e a leitura
+    da #629 falha intermitente. Assentar o voo antes torna o payload falso a
+    última escrita, em qualquer plataforma. */
+ await pollUntil(()=>page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return {connected:S.connected,connecting:!!S.connecting};}),v=>v.connected&&!v.connecting,{timeout:30000,what:'o connect do boot assentar (connected sem voo em curso)'});
  await page.evaluate(()=>window.__applyWorkspace(window.__freePayload()));
  await page.waitForFunction(()=>!document.querySelector('#free-bar').hidden);
  assert.equal(await page.locator('#free-title').inputValue(),'Sessão sintética','título da sessão no campo');

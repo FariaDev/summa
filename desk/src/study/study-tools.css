@@ -16,6 +16,11 @@
 .study-dialog p{margin:0 0 var(--space-3);line-height:1.5}
 .study-dialog label{display:block;margin:var(--space-6) 0 var(--space-2)}
 .study-dialog input:not([type=checkbox]):not([type=radio]),.study-dialog textarea,.study-dialog select{max-width:100%}
+/* #617: os dois campos do "Adicionar PDF a uma matéria" seguiam o padrão de
+   campo de formulário dos outros diálogos (`#layout-presets-dialog select`,
+   `#dialog-fields select`: largura cheia, seta à direita), sem encolher ao
+   texto da opção escolhida. */
+#free-add-form select{width:100%}
 .study-dialog .study-footer{
  display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--space-3);
  min-height:52px;margin:var(--space-6) -20px -20px;padding:0 20px;border-top:1px solid var(--border);
