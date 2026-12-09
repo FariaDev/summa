@@ -33,8 +33,10 @@ let seenCourses=null;
 let state=initialSetup('setup');
 /* Cópia do config em quarentena (#664): o aviso fica no slot persistente da
    abertura inteira, não no toast — fechá-la no meio não o gasta, o próximo
-   boot o deriva do disco de novo. */
+   boot o deriva do disco de novo. `corruptRecovered` (#684) troca o texto
+   quando a parte legível da cópia foi restaurada. */
 let corruptBackup='';
+let corruptRecovered=false;
 /** @type {Record<string, any>} */
 let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0,visibleEngines:['claude','opencode']};
 let creating=false;
@@ -75,7 +77,7 @@ function paintCorruptNote(){
  const note=$('#setup-corrupt-note');
  if(!note)return;
  note.hidden=!corruptBackup;
- if(corruptBackup)note.textContent=t('config.corruptBackedUp',{file:corruptBackup});
+ if(corruptBackup)note.textContent=t(corruptRecovered?'config.corruptRecovered':'config.corruptBackedUp',{file:corruptBackup});
 }
 
 function paint(){
@@ -209,7 +211,7 @@ function bench(on){
 function leave(){
  if(!active)return;
  active=false;
- corruptBackup='';paintCorruptNote();
+ corruptBackup='';corruptRecovered=false;paintCorruptNote();
  stopTour();
  kind='setup';
  delete document.body.dataset.firstRun;
@@ -398,7 +400,7 @@ export async function enterFirstRun(data,nextHooks={}){
  hooks={...hooks,...nextHooks};
  kind=entryOf(data)||'setup';
  seenCourses=hasCourses(data);
- corruptBackup=String(data?.corruptConfigBackup||'');
+ corruptBackup=String(data?.corruptConfigBackup||'');corruptRecovered=!!data?.corruptConfigRecovered;
  active=true;
  await initOpenCodeProviders();
  wire();
@@ -442,7 +444,7 @@ export async function syncFirstRun(data,nextHooks={}){
  if(!wanted){leave();return;}
  if(active){
   if(wanted!==kind)await enterFirstRun(data,nextHooks);
-  else if(data&&'corruptConfigBackup' in data){corruptBackup=String(data.corruptConfigBackup||'');paintCorruptNote();}
+  else if(data&&'corruptConfigBackup' in data){corruptBackup=String(data.corruptConfigBackup||'');corruptRecovered=!!data.corruptConfigRecovered;paintCorruptNote();}
   return;
  }
  if(had===null||had===true)await enterFirstRun(data,nextHooks);

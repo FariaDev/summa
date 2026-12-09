@@ -779,5 +779,5 @@ try{
  await loadCourse(data);
  renderTabsView();renderMenus();updateReviewBadge();await applyTabChoice();
  if(!isFirstRun()&&engineReady(data))connect().catch(()=>{});
- showTutorState();if(data.corruptConfigBackup&&!isFirstRun())toast(t('config.corruptBackedUp',{file:data.corruptConfigBackup}));await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});/* #664: na primeira abertura o aviso mora no slot dela (first-run.mjs), não no toast */
+ showTutorState();if(data.corruptConfigBackup&&!isFirstRun())toast(t(data.corruptConfigRecovered?'config.corruptRecovered':'config.corruptBackedUp',{file:data.corruptConfigBackup}));await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});/* #664/#684: na primeira abertura o aviso mora no slot dela (first-run.mjs), não no toast */
 }catch(e){toast(e.message);showTutorState();}
