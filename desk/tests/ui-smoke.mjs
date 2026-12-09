@@ -408,7 +408,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('#attachments .attachment-remove').click();
  await page.waitForFunction(()=>document.querySelector('#attachments').hidden);
  await fillStudyTitle(page,'Lista 2 · questão 7b');
- await page.waitForFunction(()=>document.querySelector('#context-summary').textContent.includes('Lista 2 · questão 7b')&&document.querySelector('#context-summary').textContent.includes('Limites.pdf')&&document.querySelector('#context-summary').textContent.includes('+1'));
+ await page.waitForFunction(()=>document.querySelector('#context-summary').textContent.includes('Lista 2 · questão 7b')&&document.querySelector('#context-summary').textContent.includes('Limites.pdf')&&document.querySelector('#context-summary').textContent.includes('Formulario.pdf'));
  // flags padrão do `desk`: o botão de referências do composer é view do Bend
  assert.equal(await page.locator('#include-refs').isHidden(),false,'com a flag padrão o botão de referências fica visível');
  assert.equal(await page.locator('#include-refs').getAttribute('aria-pressed'),'true','o aria-pressed acompanha o fato do host');
@@ -439,8 +439,8 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  assert.match(fs.readFileSync(attachmentFile).subarray(0,8).toString('base64'),/^iVBOR/,'o arquivo guarda os bytes originais da imagem');
  assert.match(saved,/"mimeType":"image\/png"/);
  await page.locator('#study-menu .nav-trigger').click();
- assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf, p\.\s?\d+ \+1/,'a linha do contexto nomeia o primeiro material e conta o segundo');
- await page.locator('#reference-toggle').click();assert.equal(await page.locator('.pdf-panel').nth(1).isVisible(),false);assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf, p\.\s?\d+/);assert.doesNotMatch(await page.locator('#context-summary').textContent(),/\+1/);await page.locator('#reference-toggle').click();assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf, p\.\s?\d+ \+1/);
+ assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf p\.\s?\d+, Formulario\.pdf p\.\s?\d+/,'a linha do contexto nomeia os dois materiais (#789)');
+ await page.locator('#reference-toggle').click();assert.equal(await page.locator('.pdf-panel').nth(1).isVisible(),false);assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf p\.\s?\d+/);assert.doesNotMatch(await page.locator('#context-summary').textContent(),/Formulario\.pdf/);await page.locator('#reference-toggle').click();assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf p\.\s?\d+, Formulario\.pdf p\.\s?\d+/);
  const continuous=await page.locator('.pdf-viewport').first().evaluate(el=>{const pages=el.querySelectorAll('.pdf-page');el.scrollTop=Math.max(0,pages[1].offsetTop-40);el.dispatchEvent(new Event('scroll'));return {pages:pages.length,top:el.scrollTop,second:pages[1].offsetTop};});
  assert.ok(continuous.pages>1&&continuous.top>0&&continuous.top<continuous.second,'PDF scroll should remain between pages');
  const divider=page.locator('.pdf-divider');

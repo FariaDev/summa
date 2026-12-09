@@ -1,5 +1,5 @@
 // node tests/composer-context-ui.mjs — o painel Contexto encaixado (r2), na
-// janela. A linha do cabeçalho mostra o primeiro PDF e "+N"; o painel, aberto
+// janela. A linha do cabeçalho nomeia os PDFs que vão (#789); o painel, aberto
 // pela linha ou por Mais opções → Contexto, traz o que vai com a mensagem, a
 // questão ativa, o rascunho .xopp e o uso do contexto. Cobre um PDF, vários e
 // nenhum, o acompanhamento da página, referências desligadas, o caminho de
@@ -51,15 +51,15 @@ await withArtifacts('composer-context',async ctx=>{
  await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.S.panels[0].goto(3);state.updateContextSummary();});
  await freezeMotion(page);
 
- /* 1. Vários PDFs: o primeiro e "+1" na linha; matéria e contagem saem. */
- assert.match(await summaryText(page),/Limites\.pdf, p\. 3 \+1/,'o primeiro PDF e "+1"');
+ /* 1. Vários PDFs: os dois nomeados na linha (#789); matéria e contagem saem. */
+ assert.match(await summaryText(page),/Limites\.pdf p\. 3, Formulario\.pdf p\. 1/,'os dois PDFs nomeados com a página');
  assert.doesNotMatch(await summaryText(page),/Cálculo I|referência/,'a matéria e a contagem de referências saíram da linha');
 
  /* 2. A linha acompanha a página do leitor. */
  /* `goto` move o leitor de verdade: com `page=5` só no estado, o primeiro
     render do toggle no Windows ressincronizava a página pelo centro da vista. */
  await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.S.panels[0].goto(5);state.updateContextSummary();});
- assert.match(await summaryText(page),/Limites\.pdf, p\. 5 \+1/,'a linha acompanha a página do PDF');
+ assert.match(await summaryText(page),/Limites\.pdf p\. 5, Formulario\.pdf p\. 1/,'a linha acompanha a página do PDF');
 
  /* 3. Referências desligadas: nenhum PDF vai, e a linha não lista material. */
  await page.locator('#include-refs').click();
@@ -70,16 +70,16 @@ await withArtifacts('composer-context',async ctx=>{
  assert.match(await page.locator('#context-dock-items').textContent(),/Captura do Xournal\+\+/,'a captura do Conferir segue como item próprio');
  await page.keyboard.press('Escape');
  await page.locator('#include-refs').click();
- assert.match(await summaryText(page),/Limites\.pdf, p\. 5 \+1/,'ligado de novo, o material volta');
+ assert.match(await summaryText(page),/Limites\.pdf p\. 5, Formulario\.pdf p\. 1/,'ligado de novo, o material volta');
 
  /* 4. Um PDF e nenhum: a linha não inventa material. */
  await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.S.panels[1].path='';state.updateContextSummary();});
- assert.match(await summaryText(page),/Limites\.pdf, p\. 5/,'um PDF só lista o que está aberto');
- assert.doesNotMatch(await summaryText(page),/\+1/,'sem o segundo PDF, o "+1" sai');
+ assert.match(await summaryText(page),/Limites\.pdf p\. 5/,'um PDF só lista o que está aberto');
+ assert.doesNotMatch(await summaryText(page),/Formulario\.pdf/,'sem o segundo PDF, o nome dele sai');
  await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.S.panels[0].path='';state.updateContextSummary();});
  assert.equal(await page.locator('#context-line').isHidden(),true,'sem material, a linha some (não inventa texto)');
  await page.evaluate(async({one,two})=>{const state=await import('./src/state.mjs');state.S.panels[0].path=one;state.S.panels[0].page=3;state.S.panels[1].path=two;state.S.panels[1].page=1;state.updateContextSummary();},{one,two});
- assert.match(await summaryText(page),/Limites\.pdf, p\. 3 \+1/,'com os dois PDFs, tudo volta');
+ assert.match(await summaryText(page),/Limites\.pdf p\. 3, Formulario\.pdf p\. 1/,'com os dois PDFs, tudo volta');
 
  /* 5. O painel encaixado: título, grupo, itens com nota, campos e pé. */
  await openContext(page);
@@ -137,7 +137,7 @@ await withArtifacts('composer-context',async ctx=>{
  assert.equal(await page.locator('#exercise-title').getAttribute('aria-label'),'Lista ou questão ativa','o campo tem nome acessível');
  await page.keyboard.type('Lista 4 · q.9');
  await page.waitForFunction(()=>document.querySelector('#context-summary').textContent.includes('Lista 4 · q.9'));
- assert.match(await summaryText(page),/Limites\.pdf, p\. 3 \+1 · Lista 4 · q\.9/,'digitar no campo atualiza a linha na hora');
+ assert.match(await summaryText(page),/Limites\.pdf p\. 3, Formulario\.pdf p\. 1 · Lista 4 · q\.9/,'digitar no campo atualiza a linha na hora');
  await page.keyboard.press('Escape');
  assert.equal(await page.evaluate(()=>document.querySelector('#context-dock').hidden),true,'Esc fecha o painel');
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'chat-more','o foco volta a quem abriu (o Mais opções)');

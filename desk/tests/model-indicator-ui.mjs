@@ -266,7 +266,9 @@ await withArtifacts('model-indicator',async ctx=>{
  await page.evaluate(async longPath=>{const {S}=await import('./src/state.mjs');S.library.push({name:'Apostila de limites.pdf',path:longPath});for(const p of S.panels)p.populate?.();const sel=document.querySelector('.pdf-panel .pdf-select');sel.value=longPath;sel.dispatchEvent(new Event('change',{bubbles:true}));},pdfLongo);
  await layoutStable(page,'#context-summary');
  const seen=[];
- for(const w of [720,560,500,460,440,430,420,410,400,390,380,370,360,320,280,240,210]){
+ /* Com os dois materiais nomeados no resumo (#789), a faixa do degrau "model"
+    ficou estreita (entre 410 e 400px): a varredura a amostra de 1 em 1 ali. */
+ for(const w of [720,560,500,460,440,430,420,412,411,410,409,408,407,406,405,404,403,402,401,400,390,380,370,360,320,280,240,210]){
   await page.evaluate(px=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')]){el.style.width=`${px}px`;el.style.maxWidth='none';}},w);
   await layoutStable(page,'#model-indicator');
   const step=await page.evaluate(()=>{const r=document.querySelector('#composer-foot'),b=document.querySelector('#model-indicator'),m=b.querySelector('.mi-model'),s=document.querySelector('#context-summary');return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,dot:b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect().width>0,cut:m.offsetWidth>0&&m.scrollWidth>m.clientWidth+0.5,room:m.clientWidth,floor:Number.parseFloat(getComputedStyle(b).getPropertyValue('--mi-model-floor'))||0,refsLabel:getComputedStyle(document.querySelector('#include-refs span')||document.body).display!=='none',summaryCut:!!s&&s.getClientRects().length>0&&(s.scrollWidth>s.clientWidth+1||[...s.querySelectorAll('.goes-pill-name')].some(n=>n.scrollWidth>n.clientWidth+1))};});
