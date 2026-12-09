@@ -7,6 +7,7 @@ import firstRun from '../generated/firstrun.core.js';
 import {t,setUiLanguage,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {initialSetup,nextSetup,backSetup,goToStep,stepId,clearFolder,advanceTour,tourRuns,goToTourFrame,tourKeyFrame,toggleSetupTool} from './setup-flow.mjs';
 import {paintSetup,focusTarget} from './setup-view.mjs';
+import {visibleEngines} from '../visible-engines-ui.mjs';
 import {initSetupOptions,paintSetupOptions} from './setup-options.mjs';
 import {initOpenCodeProviders,refreshOpenCodeProviders,cancelOpenCodeProviderLogin} from '../opencode-providers-loader.mjs';
 
@@ -32,7 +33,7 @@ let kind='setup';
 let seenCourses=null;
 let state=initialSetup('setup');
 /** @type {Record<string, any>} */
-let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0,visibleEngines:['claude','opencode']};
+let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0};
 let creating=false;
 let wired=false;
 /** @type {{createCourse: (course: Record<string, any>) => Promise<unknown>}} */
@@ -67,7 +68,9 @@ const actions={
 
 function paint(){
  if(!active)return;
- paintSetup(state,facts,actions,install);paintSetupOptions();
+ /* A lista visível vem da janela (`visibleEngines()`, a mesma que oferece os
+    motores): cópia paralela nos fatos anunciava motor invisível (#725). */
+ paintSetup(state,{...facts,visibleEngines:visibleEngines()},actions,install);paintSetupOptions();
  if(stepId(state)==='tutor'&&!state.online&&!state.connecting&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
 }
 
@@ -396,7 +399,7 @@ export async function enterFirstRun(data,nextHooks={}){
  let installSupported=false;
  try{installSupported=!!(await window.desk.openCodeInstallSupported?.());}catch{/* a tela oferece o link oficial */}
  install={state:'idle',phase:'',percent:-1,errorCode:'',error:'',version:''};
- facts={kind,claudeFound:!!data?.detectedClaude,opencodeFound:!!data?.detectedOpenCode,opencodeBinary:String(data?.detectedOpenCode||''),opencodeOldVersion:String(data?.detectedOpenCodeOldVersion||''),installSupported,platform:String(data?.platform||''),dataFolder,obsidianVault,pdfNames:[],elsewhere:0,visibleEngines:Array.isArray(data?.visibleEngines)&&data.visibleEngines.length?data.visibleEngines:['claude','opencode']};
+ facts={kind,claudeFound:!!data?.detectedClaude,opencodeFound:!!data?.detectedOpenCode,opencodeBinary:String(data?.detectedOpenCode||''),opencodeOldVersion:String(data?.detectedOpenCodeOldVersion||''),installSupported,platform:String(data?.platform||''),dataFolder,obsidianVault,pdfNames:[],elsewhere:0};
  state={...initialSetup(kind),online:String(S.link?.state||'')==='online',connecting:String(S.link?.state||'')==='connecting',linkError:String(S.link?.state||'')==='error'};
  $('#first-run-name').value='';
  document.body.dataset.firstRun='true';

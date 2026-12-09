@@ -16,7 +16,9 @@ export const SCENE_TONES = /** @type {const} */ (['idle', 'waiting', 'dragging',
 /** @typedef {{mode:'welcome'|'app'|'ready', region:SceneRegion, tone:'idle'|'waiting'|'dragging'|'found'|'connecting'|'online'|'installing'|'error'|'no-engine'}} Scene */
 
 const hasEngine = (/** @type {any} */ facts) => {
-  const visible = facts?.visibleEngines || ['claude', 'opencode'];
+  /* Sem a lista visível da janela, nenhum motor conta: o fallback antigo
+     anunciava o Claude invisível como tutor achado (#725). */
+  const visible = facts?.visibleEngines || [];
   return (!!facts?.claudeFound && visible.includes('claude'))
     || (!!facts?.opencodeFound && visible.includes('opencode'));
 };
