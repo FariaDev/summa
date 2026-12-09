@@ -112,15 +112,13 @@ export function message(key, args = {}) {
     if (text.includes(MESSAGE_SEP) && parseMessage(text) === null) {
       throw new Error(`i18n: argumento de "${key}" é texto comum e não pode conter o separador U+E001, veio ${JSON.stringify(args)}`);
     }
-    /* Mensagem aninhada malformada (chave vazia, nome vazio ou par ímpar) não
-       pode entrar como argumento: o escape a desfaria e o texto literal se
-       perderia em silêncio (#650). A leitura continua tolerante em text(). */
-    const nested = parseMessage(text);
-    if (nested && (!nested.key || [MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC].some((mark) => nested.key.includes(mark))
-      || splitEscaped(text.slice(MESSAGE_MARK.length)).length % 2 === 0
-      || Object.keys(nested.args).some((argName) => argName === ''))) {
-      throw new Error(`i18n: argumento de "${key}" parece mensagem aninhada malformada (chave/nomes não vazios e pares nome+valor), veio ${JSON.stringify(text)}`);
-    }
+    /* Sem guarda estrutural aqui (#650, revisão): texto que começa com U+E000
+       — inclusive malformado como mensagem — é literal para o fio: o escape o
+       preserva e o round-trip vale para qualquer string (propriedades-i18n).
+       Recusar por estrutura quebraria essa totalidade, e o fio não distingue
+       aninhada legítima de texto forjado; o sequestro real é o separador em
+       texto comum acima, que corromperia os pares do fio externo. A leitura
+       em text() segue tolerante com o malformado. */
     return [name, escapePart(text)];
   });
   const encoded = [MESSAGE_MARK + key, ...pairs].join(MESSAGE_SEP);

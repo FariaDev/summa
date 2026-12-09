@@ -160,12 +160,13 @@ test('key e number com valor marcado traduzem a mensagem, sem marcas cruas (#650
   }
 });
 
-/* #650: a guarda do message() recusa aninhada malformada (prefixo certo não
-   basta) e o teto de construção barra o fio profundo antes da memória. */
-test('message() recusa aninhada malformada e fio profundo (#650)', () => {
-  assert.throws(() => message('k', {a: `${M}$$x${S}a`}), /parece mensagem aninhada malformada/, 'par ímpar com lixo');
-  assert.throws(() => message('k', {a: `${M}${S}nome${S}1`}), /parece mensagem aninhada malformada/, 'chave vazia');
-  assert.throws(() => message('k', {a: `${M}outra.chave${S}${S}1`}), /parece mensagem aninhada malformada/, 'nome de argumento vazio');
+/* #650 (revisão): texto com prefixo de mensagem — inclusive o U+E000 literal
+   sozinho e o malformado — volta no round-trip do fio (propriedades-i18n);
+   o teto de construção barra o fio profundo antes da memória. */
+test('message() preserva literal com prefixo no round-trip e barra fio profundo (#650)', () => {
+  for (const literal of [M, `${M}$$x${S}a`, `${M}${S}nome${S}1`, `${M}outra.chave${S}${S}1`]) {
+    assert.equal(parseMessage(message('k', {a: literal}))?.args.a, literal, `round-trip de ${JSON.stringify(literal)}`);
+  }
   let wire = 'base';
   assert.throws(() => {
     for (let level = 0; level < 14; level++) wire = message('review.draft.failed', {reason: wire});
