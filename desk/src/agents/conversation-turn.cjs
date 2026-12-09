@@ -15,6 +15,7 @@ const {invalidValue} = require('../error-detail.mjs');
 const {isPlainObject} = require('../plain-object.mts');
 const {validateNativeTurns, patchNativeTurns} = require('./native-turns.cjs');
 const history = require('./history.cjs');
+const {renameWithWindowsRetry} = require('../../json-file.cjs');
 
 const PATCH_ERROR_CODE = 'CLAUDE_DESCRIPTOR_PATCH';
 const DELIVERY_STATUSES = Object.freeze(['transmitting', 'accepted', 'settled', 'uncertain', 'refused']);
@@ -53,17 +54,21 @@ function validateDelivery(delivery) {
 
 /**
  * Publica um JSON por tmp + rename; em falha o arquivo anterior fica intacto.
+ * O rename repete no Windows quando outro processo segura o arquivo por
+ * instantes (#772): o descritor é lido a toda hora pelo próprio app, e um
+ * EPERM único aqui perdia a troca de modelo do aluno sem ela voltar.
  * @param {string} file @param {unknown} value
+ * @param {{platform?: string, rename?: (from: string, to: string) => void, wait?: (ms: number) => void}} [deps]
  * @returns {void}
  * @example writeJsonAtomic('/runtime/conversations/claude-x.json', descriptor);
  */
-function writeJsonAtomic(file, value) {
+function writeJsonAtomic(file, value, deps = {}) {
   const payload = JSON.stringify(value);
   const tmp = `${file}.tmp-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
   fs.mkdirSync(path.dirname(file), {recursive: true});
   fs.writeFileSync(tmp, payload);
   try {
-    fs.renameSync(tmp, file);
+    renameWithWindowsRetry(tmp, file, deps);
   } catch (error) {
     try {
       fs.unlinkSync(tmp);

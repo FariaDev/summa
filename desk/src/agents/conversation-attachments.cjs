@@ -23,6 +23,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {invalidValue} = require('../error-detail.mjs');
+const {renameWithWindowsRetry} = require('../../json-file.cjs');
 const {TURN_METADATA_SUFFIX} = require('./conversation-turn.cjs');
 const {boundMessages} = require('./conversation-bounds.mts');
 const history = require('./history.cjs');
@@ -99,7 +100,7 @@ function writeAttachment(dir, name, bytes) {
   const tmp = path.join(dir, `.${name}.tmp-${process.pid}-${crypto.randomBytes(4).toString('hex')}`);
   fs.writeFileSync(tmp, bytes);
   try {
-    fs.renameSync(tmp, target);
+    renameWithWindowsRetry(tmp, target);
   } catch (error) {
     try {
       fs.unlinkSync(tmp);
