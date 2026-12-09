@@ -45,6 +45,33 @@ test('closeApp solta os pipes quando o app sai no prazo', async () => {
   assert.ok(proc.stdio.every((stream) => stream.destroyed), 'os cinco pipes são soltos');
 });
 
+/* #775: o Windows reusou o pid do main morto para o Electron do teste
+   vizinho (rodam 2 por vez). Sem guardar o início da raiz antes do quit, a
+   faxina confundia os filhos do vizinho com órfãos nossos e os matava —
+   `activity-card-ui` e `preview-fallback-reopen-ui` travaram no boot na
+   fatia 3 do lote 1 no mesmo minuto em que a dupla anterior fechou. */
+test('treeSurvivors não toca nos filhos de um pid reusado pelo vizinho (#775)', () => {
+  const table = parseWindowsProcessTable([
+    '100 1 2000',   // pid reusado: main do vizinho, nasceu depois do nosso
+    '101 100 1100', // órfão nosso: nasceu do main original (início 1000)
+    '201 100 2100', // renderer do vizinho
+    '202 201 2200', // neto do vizinho
+    '300 1 2050',   // terceiro qualquer
+  ].join('\n'));
+  assert.deepEqual(treeSurvivors(100, table, '1000').map((row) => row.pid), [101],
+    'só o órfão nascido do main original entra na faxina');
+});
+
+test('treeSurvivors sem reuso continua achando os órfãos do main morto (#775)', () => {
+  const table = parseWindowsProcessTable([
+    '101 100 1100', // órfão nosso
+    '102 101 1200', // neto nosso
+    '103 100 0500', // impossível para o nosso main (nasceu antes dele): fora
+    '300 1 2050',
+  ].join('\n'));
+  assert.deepEqual(treeSurvivors(100, table, '1000').map((row) => row.pid), [101, 102]);
+});
+
 test('closeApp solta os pipes também quando mata o app à força (#772)', async () => {
   const proc = fakeElectron();
   await assert.rejects(

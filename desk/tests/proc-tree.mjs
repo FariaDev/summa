@@ -112,11 +112,23 @@ export function killTree(root){
  return killRows(descendants(root));
 }
 
-/* Quem ainda desce de `root` numa tabela já lida. No Windows o CIM guarda o
-   pai de criação, então o neto órfão continua encontrável pelo pid do main
-   mesmo depois que o main morreu. */
-export function treeSurvivors(root,table){
- return descendants(root,table);
+/* Quem ainda desce de `root` numa tabela já lida, com o pid protegido contra
+   reuso (#775): `rootStart` é o início do main original, lido antes do quit.
+   O CIM guarda o pai de criação, então o neto órfão continua encontrável pelo
+   pid do main morto — mas se o Windows reusou esse pid para o Electron do
+   teste vizinho, os filhos dele também aparecem com esse pai. Só é nosso
+   quem nasceu depois do main original e, havendo um pid novo no lugar,
+   antes do impostor. */
+function startBefore(a,b){
+ if(/^\d+$/.test(a)&&/^\d+$/.test(b))return BigInt(a)<BigInt(b);
+ return a<b;
+}
+export function treeSurvivors(root,table,rootStart=''){
+ const current=table.find(row=>row.pid===root);
+ const impostor=current&&rootStart&&current.start!==rootStart?current:null;
+ return descendants(root,table).filter(row=>
+  (!rootStart||!startBefore(row.start,rootStart))&&
+  (!impostor||startBefore(row.start,impostor.start)));
 }
 
 /* Faxina pós-quit no Windows (#772): neto do Chromium que sobrevive ao main
@@ -124,11 +136,11 @@ export function treeSurvivors(root,table){
    processo de teste fica vivo para sempre com as asserções já verdes. Uma
    varredura do CIM acha os órfãos pelo pid do main e o `killRows` confere
    pid + início antes do SIGKILL. */
-function sweepTreeSurvivors(pid){
+function sweepTreeSurvivors(pid,rootStart=''){
  if(!WIN||!pid)return;
  try{
   const table=windowsProcessTable();
-  killRows(treeSurvivors(pid,table),table);
+  killRows(treeSurvivors(pid,table,rootStart),table);
  }catch{/* faxina: o que sobrar o corredor recolhe no estouro */}
 }
 
@@ -213,6 +225,9 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
  let proc;
  try{proc=app.process();}catch{await killLedgerServer(runtime);return;}
  const pid=proc?.pid;
+ /* Início do main antes do quit (#775): é a prova que separa o órfão nosso do
+    filho de um pid que o Windows reusou para o teste vizinho (2 por vez). */
+ const rootStart=WIN&&pid?(readProcessInfo(pid)?.startTime||''):'';
  /* O `app.close()` do Playwright espera o `BrowserContext.close` responder; no
     Windows os filhos do Chromium herdam o stdio e podem segurar o pipe depois
     do exit do main (rodada 43128169284: as fases mostram `process exit 0` e o
@@ -241,7 +256,7 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
     processo de teste vivo para sempre (#165, rodada 43364514387). */
  if(ok)for(const stream of proc?.stdio||[])try{stream?.destroy?.();}catch{/* já fechado */}
  await killLedgerServer(runtime);
- sweepTreeSurvivors(pid);
+ sweepTreeSurvivors(pid,rootStart);
  if(ok||!pid){if(trace)try{fs.rmSync(trace,{force:true});}catch{}return;}
  killTree(pid);
  if(!WIN){try{process.kill(-pid,'SIGKILL');}catch{/* grupo já foi */}}
