@@ -10,15 +10,20 @@
      eles importam por caminho relativo: é aí que ficam os hosts comparados
      contra o núcleo (`rpc.cjs`, `state-adapter.cjs`, `src/worklog/worklog.mjs`…), e
      mexer num deles muda o veredito da paridade sem tocar em `core/**`;
-   - o `package.json`, que define os três passos.
+   - o `package.json` e o `package-lock.json`, que definem os três passos e
+     a versão pinada das dependências deles.
 
    Fica de fora de propósito o resto de `desk/` (app, testes de
    comportamento, estilo): quem cobre isso é `npm test`, que roda sempre.
 
    O que a varredura NÃO enxerga: dependência resolvida em tempo de execução
-   (caminho montado em string, require condicional). Por isso os verificadores
-   declaram seus alvos com literal relativo, e `tests/coregate.test.mjs` fixa
-   essa regra. */
+   (caminho montado em string, require condicional) (#681). Por isso
+   `import(`/`require(` não literal (template, concatenação, variável) num
+   verificador fecha o cache — `gateHash` devolve `hash: null` e o portão roda
+   sempre; num host importado só alarga a chave para todo `desk/src` e os
+   arquivos da raiz de `desk/`, onde o alvo necessariamente mora. Comentário
+   é apagado antes da varredura — menção em prosa não é chamada (#695);
+   `tests/coregate.test.mjs` fixa os comportamentos. */
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +34,84 @@ const PARITY_SUFFIX = '-parity.mjs';
    `import('../x.mjs')` — literal relativo, que é o que dá para resolver sem
    executar o arquivo. */
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"](\.[^'"]+)['"]/g;
+/* `import(` ou `require(` cujo argumento não é UM literal simples: template,
+   concatenação `'../src/' + 'host.mjs'` (depois do literal vem `+`, não `,`/`)),
+   variável, condicional. Qualquer grafia opaca cai aqui sem regex nova (#681). */
+const DYNAMIC_CALL = /\b(?:import|require)\s*\(/g;
+const SIMPLE_LITERAL = /^\s*(['"])[^'"]+\1\s*[,)]/;
+
+function hasOpaqueDynamicImport(text) {
+  for (const match of text.matchAll(DYNAMIC_CALL)) {
+    if (!SIMPLE_LITERAL.test(text.slice(match.index + match[0].length))) return true;
+  }
+  return false;
+}
+
+/* Apaga comentários antes de varrer: menção em prosa (um `require()` num
+   comentário de `ui-text.mjs`) não é chamada (#695). Cada caractere de
+   comentário vira espaço, mantendo quebras de linha e o conteúdo das strings
+   — é onde moram os specifiers literais. Máquina de estados mínima (código,
+   linha, bloco, strings, template, regex); template tem o texto apagado
+   (fica o backtick, que é o que denuncia o import opaco) e `${}` volta a
+   código. Regex entra pela heurística do último token (`return /re/`, `= /re/`
+   valem; `a / b` é divisão). Sem dependência nova: o portão roda antes do
+   `npm ci` em máquina nova. */
+const WORDS_BEFORE_REGEX = new Set(['return', 'typeof', 'case', 'delete', 'void', 'in', 'of', 'instanceof', 'new', 'yield', 'await', 'do', 'else']);
+const CHARS_BEFORE_REGEX = '([{,=;:?!&|+-*%<>^~';
+
+function stripComments(text) {
+  const out = text.split('');
+  const blank = (i) => { if (out[i] !== '\n') out[i] = ' '; };
+  let mode = 'code';
+  const exprStack = [];
+  let word = '';
+  let canBeRegex = true;
+  const endValue = () => { word = ''; canBeRegex = false; };
+  const noteCodeChar = (ch) => {
+    if (/[\w$]/.test(ch)) { word += ch; canBeRegex = WORDS_BEFORE_REGEX.has(word); return; }
+    word = '';
+    if (!/\s/.test(ch)) canBeRegex = CHARS_BEFORE_REGEX.includes(ch);
+  };
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1] ?? '';
+    if (mode === 'line') { if (ch === '\n') mode = 'code'; else blank(i); continue; }
+    if (mode === 'block') { blank(i); if (ch === '*' && next === '/') { blank(i + 1); i++; mode = 'code'; } continue; }
+    if (mode === 'sq' || mode === 'dq') {
+      if (ch === '\\') { i++; continue; }
+      if (ch === (mode === 'sq' ? "'" : '"') || ch === '\n') { mode = 'code'; endValue(); }
+      continue;
+    }
+    if (mode === 'tpl') {
+      if (ch === '\\') { blank(i); if (i + 1 < text.length) blank(i + 1); i++; continue; }
+      if (ch === '`') { mode = 'code'; endValue(); continue; }
+      if (ch === '$' && next === '{') { exprStack.push(1); mode = 'code'; canBeRegex = true; i++; continue; }
+      blank(i);
+      continue;
+    }
+    if (mode === 'regex' || mode === 'regexClass') {
+      if (ch === '\\') { i++; continue; }
+      if (ch === '[') mode = 'regexClass';
+      else if (ch === ']') mode = 'regex';
+      else if (ch === '/' && mode === 'regex') { mode = 'code'; endValue(); }
+      else if (ch === '\n') { mode = 'code'; endValue(); }
+      continue;
+    }
+    if (ch === '/' && next === '/') { blank(i); blank(i + 1); i++; mode = 'line'; continue; }
+    if (ch === '/' && next === '*') { blank(i); blank(i + 1); i++; mode = 'block'; continue; }
+    if (ch === '/' && canBeRegex) { mode = 'regex'; continue; }
+    if (ch === "'") { mode = 'sq'; continue; }
+    if (ch === '"') { mode = 'dq'; continue; }
+    if (ch === '`') { mode = 'tpl'; continue; }
+    if (exprStack.length && ch === '{') exprStack[exprStack.length - 1]++;
+    if (exprStack.length && ch === '}') {
+      exprStack[exprStack.length - 1]--;
+      if (exprStack[exprStack.length - 1] === 0) { exprStack.pop(); mode = 'tpl'; endValue(); continue; }
+    }
+    noteCodeChar(ch);
+  }
+  return out.join('');
+}
 
 function walk(dir, out = []) {
   let entries;
@@ -64,7 +147,7 @@ function resolveSpecifier(from, specifier) {
   return null;
 }
 
-function withImports(file, out, root) {
+function withImports(file, out, root, opaque, isEntry) {
   if (out.has(file)) return;
   out.add(file);
   let text;
@@ -73,10 +156,24 @@ function withImports(file, out, root) {
   } catch {
     return;
   }
-  for (const match of text.matchAll(SPECIFIER)) {
+  const scanned = stripComments(text);
+  if (hasOpaqueDynamicImport(scanned)) opaque[isEntry ? 'entry' : 'deep'] = true;
+  for (const match of scanned.matchAll(SPECIFIER)) {
     const target = resolveSpecifier(file, match[1]);
-    /* Só o que está na árvore: pacote de `node_modules` não entra na chave. */
-    if (target && target.startsWith(root + path.sep)) withImports(target, out, root);
+    /* Só o que está na árvore: pacote de `node_modules` não entra na chave
+       (quem pina a versão dele é o `package-lock.json`) (#695). */
+    const inPackages = target !== null && target.includes(`${path.sep}node_modules${path.sep}`);
+    if (target && !inPackages && target.startsWith(root + path.sep)) withImports(target, out, root, opaque, false);
+  }
+}
+
+/* Arquivos de primeiro nível de `desk/` (os hosts `.cjs`): entram na chave
+   alargada quando um host carrega algo por import opaco (#681). */
+function topLevelFiles(dir) {
+  try {
+    return fs.readdirSync(dir, {withFileTypes: true}).filter((e) => e.isFile()).map((e) => path.join(dir, e.name));
+  } catch {
+    return [];
   }
 }
 
@@ -94,21 +191,37 @@ export function parityEntries(desk) {
   return entries.filter((file) => fs.existsSync(file));
 }
 
-/** Lista ordenada dos arquivos que a chave cobre. */
-export function gateFiles({root, desk}) {
+function collectGateFiles({root, desk}) {
   const files = new Set([
     ...walk(path.join(root, 'core')),
     ...walk(path.join(desk, 'src', 'generated')),
   ]);
-  for (const entry of parityEntries(desk)) withImports(entry, files, root);
-  const pkg = path.join(desk, 'package.json');
-  if (fs.existsSync(pkg)) files.add(pkg);
-  return [...files].sort();
+  const opaque = {entry: false, deep: false};
+  for (const entry of parityEntries(desk)) withImports(entry, files, root, opaque, true);
+  /* Host com import opaco interno: o alvo não se enumera por literal, então a
+     chave cobre por diretório (`desk/src` + raiz de `desk/`) em vez de fechar. */
+  if (opaque.deep) {
+    for (const file of walk(path.join(desk, 'src'))) files.add(file);
+    for (const file of topLevelFiles(desk)) files.add(file);
+  }
+  for (const name of ['package.json', 'package-lock.json']) {
+    const pkg = path.join(desk, name);
+    if (fs.existsSync(pkg)) files.add(pkg);
+  }
+  return {files: [...files].sort(), opaque};
 }
 
-/** `{hash, count, files}` — o conteúdo e o NOME de cada arquivo entram no hash. */
+/** Lista ordenada dos arquivos que a chave cobre. */
+export function gateFiles({root, desk}) {
+  return collectGateFiles({root, desk}).files;
+}
+
+/** `{hash, count, files}` — o conteúdo e o NOME de cada arquivo entram no hash.
+    `hash` é `null` quando um verificador tem import dinâmico não literal
+    (#681): cache fechado, o portão roda sempre e nunca reusa verde. */
 export function gateHash({root, desk}) {
-  const files = gateFiles({root, desk});
+  const {files, opaque} = collectGateFiles({root, desk});
+  if (opaque.entry) return {hash: null, count: files.length, files};
   const hash = createHash('sha256');
   for (const file of files) {
     hash.update(path.relative(root, file));

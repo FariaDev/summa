@@ -92,8 +92,8 @@ const sidechatMeasure=page=>page.evaluate(()=>{
 });
 
 async function pick(page,select,value){
- await page.locator(select).selectOption(value);
- await page.waitForFunction(([selector,want])=>document.querySelector(selector).value===want,[select,value],{timeout:5000});
+ await page.locator(`${select} [data-level="${value}"]`).click();
+ await page.waitForFunction(([selector,want])=>document.querySelector(`${selector} [aria-checked="true"]`)?.dataset.level===want,[select,value],{timeout:5000});
 }
 
 const savedPrefs=runtime=>{try{return JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8'));}catch{return null;}};
@@ -227,9 +227,9 @@ await withArtifacts('chat-reading-ui',async ctx=>{
  assert.equal(reopened.codeFont,19,'o código maior acompanha o texto de 17px');
  assert.equal(reopened.column,880);
  await openAppearance(page);
- assert.equal(await page.locator('#reading-size').inputValue(),'larger','o seletor mostra o tamanho salvo');
- assert.equal(await page.locator('#reading-width').inputValue(),'wide','o seletor mostra a largura salva');
- assert.equal(await page.locator('#code-size').inputValue(),'large','o seletor mostra o código salvo');
+ assert.equal(await page.locator('#reading-size [aria-checked=\"true\"]').getAttribute('data-level'),'larger','o seletor mostra o tamanho salvo');
+ assert.equal(await page.locator('#reading-width [aria-checked=\"true\"]').getAttribute('data-level'),'wide','o seletor mostra a largura salva');
+ assert.equal(await page.locator('#code-size [aria-checked=\"true\"]').getAttribute('data-level'),'large','o seletor mostra o código salvo');
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
 

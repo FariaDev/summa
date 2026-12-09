@@ -46,6 +46,7 @@ const {createCardSession} = require('./card-session.cjs');
 const {CONTEXT_END_MARKER, CONTEXT_START, CORE_BY_STATUS, ID_RE, MAX_DIALOG_IDS, MAX_MESSAGE_ID, SCHEMA_VERSION, STATUS_BY_CORE, appendMessage, conversationList, descriptorPath, displayMessages, displayUserText, fail, isPlainObject, normalizeRefs, nowMs, readDescriptorRaw, readIndex, saveDescriptor, sidechatsDir, validDescriptor, writeIndex} = require('./sidechat-store.cjs');
 const {imageOnlyPrompt} = require('./src/image-only-send.mjs');
 const attachments = require('./src/agents/conversation-attachments.cjs');
+const {injectTurnMarks} = require('./src/agents/turn-marks.mts');
 
 /* ---------- manager ---------- */
 
@@ -179,6 +180,11 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
   function closeEntry(id, entry, reason) {
     const channel = entry.channel;
     entry.channel = null;
+    /* A criação/aquecimento em voo desta entrada morreu com ela: quem esperar
+       por `channelPromise`/`warming` recebe o desfecho interrompido, e uma
+       retomada nunca herda a promessa do canal fechado (#685). */
+    entry.channelPromise = null;
+    entry.warming = null;
     entry.pending = new Set();
     if (entry.cardGrant && typeof revokeCardGrant === 'function') {
       try { revokeCardGrant(entry.cardGrant); } catch (error) { report('sidechat', `concessão de cartão de ${id} não revogada: ${error?.message || error}`); }
@@ -273,11 +279,29 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       const record = conversations.readClaudeConversation(descriptor.claude, {runtime});
       if (!record) return Promise.reject(Error(uiMsg('err.sidechat.recordMissing')));
     }
-    entry.channelPromise = Promise.resolve()
+    /* Geração da criação: se o suspend/troca fechar a entrada enquanto o
+       motor sobe, o canal que nasce depois é órfão — fecha na hora e rejeita
+       interrompido, em vez de ser atribuído a uma entrada morta e vazar o
+       processo (#685). */
+    const generation = entry.generation;
+    /** @type {Promise<Record<string, any>>|undefined} */
+    let created;
+    created = Promise.resolve()
       .then(() => createEngine({engine: descriptor.engine, id: descriptor.id, descriptor, onEvent: (event) => routeEvent(descriptor.id, entry.channel, event)}))
-      .then((channel) => { entry.channel = channel; if (channel?.cardGrant) entry.cardGrant = channel.cardGrant; return channel; })
-      .finally(() => { entry.channelPromise = null; });
-    return entry.channelPromise;
+      .then((channel) => {
+        if (entry.generation !== generation || active.get(descriptor.id) !== entry) {
+          try { channel?.close?.(); } catch (error) { report('sidechat', `falha ao fechar canal órfão de ${descriptor.id}: ${error?.message || error}`); }
+          const error = /** @type {any} */ (Error(uiMsg('err.sidechat.interrupted')));
+          error.interrupted = true;
+          throw error;
+        }
+        entry.channel = channel;
+        if (channel?.cardGrant) entry.cardGrant = channel.cardGrant;
+        return channel;
+      })
+      .finally(() => { if (entry.channelPromise === created) entry.channelPromise = null; });
+    entry.channelPromise = created;
+    return created;
   }
 
   /* Histórico de exibição. O cache nativo guarda o texto enviado (com o
@@ -292,7 +316,10 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
     const resolve = (messages) => attachments.resolveMessages(messages || [], {runtime, descriptor: descriptor.claude});
     if (channel && Array.isArray(channel.messages?.())) return displayMessages(resolve(channel.messages()));
     try {
-      return displayMessages(resolve(conversations.readClaudeConversation(descriptor.claude, {runtime})?.messages));
+      /* #653: sem canal vivo, as marcas voltam do topo do descritor — o mesmo
+         `injectTurnMarks` do histórico do tutor principal. */
+      const record = conversations.readClaudeConversation(descriptor.claude, {runtime});
+      return displayMessages(resolve(injectTurnMarks(record?.messages || [], record?.turnMarks || [])));
     } catch {
       return [];
     }
@@ -489,6 +516,8 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
         entry.warming = (async () => {
           let channel;
           try { channel = await ensureChannel(entry); } catch { return false; }
+          /* O suspend entre a criação e o aquecimento já fechou este canal. */
+          if (!channel || entry.channel !== channel) return false;
           if (typeof channel.warm !== 'function') return true;
           try { await channel.warm(); return true; } catch { return false; }
         })().finally(() => { entry.warming = null; });
@@ -502,6 +531,15 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       const refusal = roundRefusal();
       if (refusal) return {sent: false, retryable: false, error: refusal};
       const descriptor = entry.descriptor;
+      /* Vigência do envio, capturada antes do primeiro await: suspend/troca
+         durante a espera invalida o envio ANTES de ele anexar a fala, gravar
+         `transmitting` ou chamar o motor (#685) — o desfecho tardio de
+         `stillCurrent` (depois do envio ao motor) continua valendo abaixo.
+         `appended` no resultado diz se a fala entrou no descritor: sem ela,
+         a pergunta volta como rascunho; com ela, restaurar duplicaria. */
+      const generation = entry.generation;
+      const entryAlive = () => entry.generation === generation && active.get(descriptor.id) === entry;
+      const interrupted = () => ({sent: false, retryable: false, uncertain: true, appended: false, error: uiMsg('err.sidechat.interrupted')});
       /* Anexos da bandeja (imagens e cadernos): conferidos antes de qualquer escrita. */
       const images = attachedImages(input.images);
       /* Só imagem, sem texto, é envio (#109): a frase padrão vai ao motor, a fala visível fica vazia. */
@@ -512,11 +550,12 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       if (entry.warming) {
         try { await entry.warming; } catch { /* o envio tenta o canal do mesmo jeito */ }
       }
+      if (!entryAlive()) return interrupted();
       if (descriptor.delivery?.status === 'transmitting') {
         return {sent: false, retryable: true, error: uiMsg('err.sidechat.pending')};
       }
       if (isNative(descriptor.engine) && uncertainOf(entry)) {
-        return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.uncertain')};
+        return {sent: false, retryable: false, uncertain: true, appended: false, error: uiMsg('err.sidechat.uncertain')};
       }
       /* As refs persistidas no snapshot podem ter saído da biblioteca desde a
          abertura (configuração/matéria mudou). O snapshot NÃO é trocado em
@@ -526,11 +565,15 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       try {
         channel = await ensureChannel(entry);
       } catch (error) {
+        /* Entrada fechada durante a criação: o canal órfão já foi fechado e
+           nada foi escrito — interrompido, nunca reenvio automático. */
+        if (error?.interrupted === true || !entryAlive()) return interrupted();
         /* O canal nem subiu, então nada foi escrito: reenviar é seguro (#92). */
         return {sent: false, retryable: true, error: String(error?.message || error)};
       }
+      if (!entryAlive() || entry.channel !== channel) return interrupted();
       if (isNative(descriptor.engine) && uncertainOf(entry)) {
-        return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.uncertain')};
+        return {sent: false, retryable: false, uncertain: true, appended: false, error: uiMsg('err.sidechat.uncertain')};
       }
       /* O lateral NÃO tem fila nem follow-up: com o canal ocupado o envio é
          recusado nos DOIS motores (mesma regra `canPrompt`). Sem um turno
@@ -565,10 +608,10 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       descriptor.delivery = {id: promptId, status: 'transmitting', at: now()};
       descriptor.updatedAt = now();
       saveDescriptor(runtime, descriptor); /* gravado ANTES de qualquer escrita no motor */
-      /* Geração do envio: `closeEntry` invalida desfechos que resolvem depois
-         do suspend/troca/fresh. Um ACK/recusa tardio não pode gravar accepted/
-         refused nem consumir contexto de um registro já interrompido. */
-      const generation = entry.generation;
+      /* Geração do envio (capturada no início do `prompt`): `closeEntry`
+         invalida desfechos que resolvem depois do suspend/troca/fresh. Um
+         ACK/recusa tardio não pode gravar accepted/refused nem consumir
+         contexto de um registro já interrompido. */
       const stillCurrent = () =>
         entry.generation === generation
         && entry.channel === channel
@@ -585,7 +628,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
         if (!stillCurrent()) {
           /* Interrompido: o `uncertain` do markInterrupted já está no disco. O
              desfecho tardio não rebaixa nem mexe em histórico/contexto. */
-          return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.interrupted')};
+          return {sent: false, retryable: false, uncertain: true, appended: true, error: uiMsg('err.sidechat.interrupted')};
         }
         const refused = error?.notSent === true;
         if (refused && entry.pendingUser === userMessage) {
@@ -599,7 +642,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
         return {sent: false, retryable: refused, uncertain: !refused, error: String(error?.message || error)};
       }
       if (!stillCurrent()) {
-        return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.interrupted')};
+        return {sent: false, retryable: false, uncertain: true, appended: true, error: uiMsg('err.sidechat.interrupted')};
       }
       entry.pendingUser = null;
       const settled = entry.settledTurn?.id === promptId ? entry.settledTurn : null;

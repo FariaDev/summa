@@ -3,42 +3,24 @@
    texto do chat, tamanho de código e fórmulas e o tom da página escura do PDF.
    O markup mora aqui, e não no `index.html` legado (que só pode encolher), e
    entra antes do primeiro `setUiLanguage` para nascer traduzido. Quem aplica é
-   `settings-appearance.mjs`. */
+   `settings-appearance.mjs`. As escolhas curtas são faixas `radiogroup` sobre
+   o `effort-strip` (#625), como tema e idiomas na seção Interface. */
 
 import {mountAccessibilitySettings} from './accessibility-settings.mjs';
+
+/** @param {string} id @param {string} labelId @param {string} key @param {string} text @param {string} [describedBy] */
+function row(id, labelId, key, text, describedBy = '') {
+  const described = describedBy ? ` aria-describedby="${describedBy}"` : '';
+  return `<div class="set-row"><span class="set-text"><span id="${labelId}" data-i18n="${key}">${text}</span></span><div id="${id}" class="effort-strip setup-segmented" role="radiogroup" aria-labelledby="${labelId}"${described}></div></div>`;
+}
 
 const READING_CONTROLS = `
 <div class="set-group" id="reading-group">
 <div class="set-group-label" data-i18n="settings.group.reading">Leitura</div>
-<label><span data-i18n="settings.readingSize">Tamanho do texto do tutor</span>
- <select id="reading-size">
-  <option value="small" data-i18n="settings.readingSize.small">Pequeno</option>
-  <option value="normal" data-i18n="settings.readingSize.normal">Normal</option>
-  <option value="large" data-i18n="settings.readingSize.large">Grande</option>
-  <option value="larger" data-i18n="settings.readingSize.larger">Maior</option>
- </select>
-</label>
-<label><span data-i18n="settings.readingWidth">Largura da coluna de leitura</span>
- <select id="reading-width">
-  <option value="narrow" data-i18n="settings.readingWidth.narrow">Estreita</option>
-  <option value="normal" data-i18n="settings.readingWidth.normal">Normal</option>
-  <option value="wide" data-i18n="settings.readingWidth.wide">Larga</option>
- </select>
-</label>
-<label><span data-i18n="settings.codeSize">Tamanho do código e das fórmulas</span>
- <select id="code-size">
-  <option value="small" data-i18n="settings.codeSize.small">Menor</option>
-  <option value="normal" data-i18n="settings.codeSize.normal">Igual ao texto</option>
-  <option value="large" data-i18n="settings.codeSize.large">Maior</option>
- </select>
-</label>
-<label><span data-i18n="settings.pdfDark">Página escura do PDF</span>
- <select id="pdf-dark" aria-describedby="pdf-dark-note">
-  <option value="invert" data-i18n="settings.pdfDark.invert">Inverter (padrão)</option>
-  <option value="soft" data-i18n="settings.pdfDark.soft">Suave</option>
- </select>
-</label>
-<p class="fine" id="pdf-dark-note" data-i18n="settings.pdfDark.note">Só a exibição muda; o PDF nunca é alterado.</p>
+${row('reading-size', 'reading-size-label', 'settings.readingSize', 'Tamanho do texto do tutor')}
+${row('reading-width', 'reading-width-label', 'settings.readingWidth', 'Largura da coluna de leitura')}
+${row('code-size', 'code-size-label', 'settings.codeSize', 'Tamanho do código e das fórmulas')}
+<div class="set-row"><span class="set-text"><span id="pdf-dark-label" data-i18n="settings.pdfDark">Página escura do PDF</span><p class="fine set-desc" id="pdf-dark-note" data-i18n="settings.pdfDark.note">Só a exibição muda; o PDF nunca é alterado.</p></span><div id="pdf-dark" class="effort-strip setup-segmented" role="radiogroup" aria-labelledby="pdf-dark-label" aria-describedby="pdf-dark-note"></div></div>
 </div>`;
 
 /**

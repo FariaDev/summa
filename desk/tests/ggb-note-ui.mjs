@@ -102,7 +102,7 @@ await withArtifacts('ggb-note-language', async (ctx) => {
   await page.waitForFunction(() => document.querySelector('#ggb-board-note').textContent.startsWith('O GeoGebra não carregou.'));
   await page.keyboard.press('ControlOrMeta+,');
   await page.locator('#settings-tab-avisos').click();
-  await page.locator('#ui-language').selectOption('en');
+  await page.locator('#ui-language [data-level="en"]').click();
   await page.waitForFunction(() => document.documentElement.lang === 'en');
   await page.keyboard.press('Escape');
   await page.locator('#settings-dialog').waitFor({state: 'hidden'});

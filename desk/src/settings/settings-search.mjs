@@ -16,6 +16,7 @@ export const SETTINGS_ROW_SELECTOR = [
   '#settings-sec-abas > .set-group > label',
   '#settings-sec-mesa > .set-group > label',
   '#settings-sec-avisos > .set-group > label',
+  '#settings-sec-avisos > .set-group > div.set-row',
   '#settings-sec-avisos > label',
   '#settings-sec-avisos #accent-mode',
   '#settings-sec-avisos #notify-mode',

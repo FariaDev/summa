@@ -181,7 +181,10 @@ function nativeSideChannel({engine, id, service, onEvent, log}) {
       return service.uncertain === true;
     },
     messages() {
-      return Array.isArray(service.messages) ? service.messages : [];
+      /* #653: com as marcas de turno recusado injetadas, como o `get_messages`
+         do tutor principal; sem o método (serviço antigo/fake), a lista crua. */
+      const list = typeof service.markedMessages === 'function' ? service.markedMessages() : service.messages;
+      return Array.isArray(list) ? list : [];
     },
   };
 }
