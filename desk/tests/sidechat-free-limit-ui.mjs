@@ -220,6 +220,28 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await page.waitForTimeout(120);
   const modeloNaNovaSessao = await page.evaluate(() => window.__c623.state.model);
   assert.equal(modeloNaNovaSessao, 'opencode/gpt-5.5', 'a troca que resolve após a sessão mudar não grava na nova (#623 item 4)');
+  /* Erro na troca (#623 item 7): aviso, modelo intacto e seletor reabilitado.
+     O `paint` de novo mostra o aviso se o sucesso da corrida o escondeu. */
+  await page.evaluate(() => window.__c623.setFalhar(true));
+  await page.evaluate(async () => { await window.__c623.livre.paint(); });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(50);
+  await page.locator('#corrida-623 .free-limit-action').click();
+  await page.locator('#sidechat-model-pop:not([hidden])').waitFor({timeout: 5000});
+  await page.evaluate((mid) => {
+    document.querySelector(`#sidechat-model-pop [data-key='["opencode","${mid}"]']`)?.scrollIntoView({block: 'center'});
+  }, escolhida623);
+  await page.waitForTimeout(150);
+  await page.locator(`#sidechat-model-pop [data-key='["opencode","${escolhida623}"]']`).first().click({force: true});
+  await page.waitForTimeout(200);
+  const erro623 = await page.evaluate(() => ({
+    modelo: window.__c623.state.model,
+    toast: document.querySelector('#toast')?.textContent?.includes('falha simulada 623') ?? false,
+    buscaTravada: document.querySelector('#sidechat-model-search')?.disabled ?? null,
+  }));
+  assert.equal(erro623.modelo, 'opencode/gpt-5.5', 'o erro não troca o modelo do lateral (#623 item 7)');
+  assert.equal(erro623.toast, true, 'o erro da troca aparece no toast (#623 item 7)');
+  assert.equal(erro623.buscaTravada, false, 'o seletor volta a funcionar depois do erro (#623 item 7)');
   /* Cleanup (#623 item 5): depois do destroy, o clique no chip não abre nada. */
   const limpeza623 = await page.evaluate(async () => {
     const controles = window.__c623;
