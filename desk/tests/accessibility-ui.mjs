@@ -67,8 +67,8 @@ await withArtifacts('acessibilidade',async ctx=>{
   label:document.querySelector('#a11y-label')?.textContent.trim(),
   labels:['motion','scale','contrast','underline'].map(k=>document.querySelector(`#a11y-mode span[data-i18n="settings.a11y.${k}"]`)?.textContent.trim()),
   note:document.querySelector('#a11y-motion-note')?.textContent.trim(),
-  scales:[...document.querySelectorAll('#a11y-scale option')].map(o=>o.textContent),
-  scale:document.querySelector('#a11y-scale').value,
+  scales:[...document.querySelectorAll('#a11y-scale [role="radio"]')].map(o=>o.textContent),
+  scale:document.querySelector('#a11y-scale [aria-checked="true"]')?.dataset.level,
   checked:['#a11y-motion','#a11y-contrast','#a11y-underline'].map(s=>document.querySelector(s).checked),
   beforeNotify:!!(document.querySelector('#a11y-mode').compareDocumentPosition(document.querySelector('#notify-mode'))&Node.DOCUMENT_POSITION_FOLLOWING),
  }));
@@ -109,7 +109,7 @@ await withArtifacts('acessibilidade',async ctx=>{
   return lines;
  });
  assert.deepEqual(underline,['underline','underline'],'links e botões com cara de link ficam sublinhados');
- await page.locator('#a11y-scale').selectOption('1.25');
+ await page.locator('#a11y-scale [data-level="1.25"]').click();
  await pollUntil(()=>page.evaluate(()=>window.innerWidth),width=>Math.abs(width-before.width/1.25)<=2,{timeout:5000,interval:100,what:'o zoom de 125%'});
  await page.screenshot({path:path.join(SHOT_DIR,'interface-125.png')});
 
@@ -127,11 +127,11 @@ await withArtifacts('acessibilidade',async ctx=>{
  assert.equal(reopened.underlineLinks,'true');
  await pollUntil(()=>page.evaluate(()=>window.innerWidth),width=>Math.abs(width-1440/1.25)<=2,{timeout:5000,interval:100,what:'o zoom volta ao reabrir'});
  await openAppearance(page);
- assert.equal(await page.locator('#a11y-scale').inputValue(),'1.25');
+ assert.equal(await page.locator('#a11y-scale [aria-checked=\"true\"]').getAttribute('data-level'),'1.25');
  assert.equal(await page.locator('#a11y-contrast').isChecked(),true);
 
  /* 5. Desfazer volta ao padrão. */
- await page.locator('#a11y-scale').selectOption('1');
+ await page.locator('#a11y-scale [data-level="1"]').click();
  for(const id of ['#a11y-motion','#a11y-contrast','#a11y-underline'])await page.locator(id).uncheck();
  await pollUntil(()=>page.evaluate(()=>window.innerWidth),width=>Math.abs(width-1440)<=2,{timeout:5000,interval:100,what:'o zoom volta a 100%'});
  assert.deepEqual(await page.evaluate(()=>['motion','contrast','underlineLinks'].map(k=>document.documentElement.dataset[k]??null)),[null,null,null]);

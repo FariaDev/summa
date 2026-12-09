@@ -29,27 +29,10 @@ law aux_density_denso:
 law aux_density_padrao:
   {A.densityDense("padrao") == False{} : Bool}
 
-# O select mantém id e evento do contrato (`on:change` vira lookup no aplicador).
-law aux_density_select_id:
-  {V.attrGet(V.attrsOf(A.densitySelect("padrao")), "id") == Some{"density-mode"} : Maybe<&2, String>}
-
-law aux_density_select_evento:
-  {V.attrGet(V.attrsOf(A.densitySelect("padrao")), "on:change") == Some{"SetDensity"} : Maybe<&2, String>}
-
-# Só o modo corrente sai marcado (o `selected` é o fato do host).
-law aux_density_opcoes:
-  {A.densitySelect("compacta") == V.viewEl("select",
-     [V.ViewAttr{"id", "density-mode"}, V.ViewAttr{"on:change", "SetDensity"}],
-     [ V.viewEl("option", [V.ViewAttr{"value", "padrao"}], [V.viewText(M.msg("settings.density.default"))])
-     , V.viewEl("option", [V.ViewAttr{"value", "compacta"}, V.ViewAttr{"selected", ""}], [V.viewText(M.msg("settings.density.compact"))])
-     ]
-   ) : V.ViewNode}
-
+# A marcação da faixa (id, papel, opções, tag da linha) é contrato de JS
+# (`desk/tests/auxview.test.mjs`), não lei: repete só a árvore (ADR 0003).
 law aux_density_campos:
   {List.length(&2, V.ViewNode, A.densityFields("padrao")) == 2n : Nat}
-
-law aux_density_controle_rotulo:
-  {V.tagOf(A.densityControl("compacta")) == "label" : String}
 
 # ---------- balão de dica ----------
 

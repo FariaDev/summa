@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {
   changedRanges,
   formatScoreboard,
@@ -11,6 +14,7 @@ import {
   planMutation,
   sampleRanges,
 } from '../scripts/mutantes-do-diff.mts';
+import * as strykerCasca from '../scripts/stryker-casca.mts';
 import {fakeMutantesGit, fakeMutantesProject} from './fixtures/fake-mutantes-diff.mjs';
 import {fakeMutantesStryker} from './fixtures/fake-mutantes-stryker.mjs';
 
@@ -254,4 +258,63 @@ test('parseArgs aceita os orçamentos e mantém os padrões da #546', () => {
   assert.equal(args.output, 'placar.md');
   assert.equal(parseArgs(['--base', 'x', '--budget-lines', '0']).budgetLines, 120);
   assert.equal(parseArgs(['--base', 'x', '--budget-minutes', 'nada']).budgetMinutes, 10);
+});
+
+/* O casamento abaixo reproduz a semântica do Stryker (node-glob, estilo
+   gitignore): padrão com `/` inicial ou no meio ancora na raiz (o cwd,
+   `desk/`); sem `/`, casa qualquer segmento do caminho. É a regra que a
+   documentação do `ignorePatterns` promete: "/foo.js matches foo.js but not
+   subdir/foo.js". Sem âncora, 'study-data' excluía `src/study-data/` do
+   sandbox e o dry run morria com ERR_MODULE_NOT_FOUND (#655). */
+function segmentMatchesIgnore(patternSegment, segment) {
+  const escaped = patternSegment.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*');
+  return new RegExp(`^${escaped}$`).test(segment);
+}
+
+function matchesIgnorePattern(pattern, deskRelativePath) {
+  const pathSegments = deskRelativePath.split('/');
+  const body = pattern.startsWith('/') ? pattern.slice(1) : pattern;
+  const anchored = pattern.startsWith('/') || body.includes('/');
+  const patternSegments = body.split('/');
+  if (anchored) return patternSegments.every((segment, index) => index < pathSegments.length && segmentMatchesIgnore(segment, pathSegments[index]));
+  return pathSegments.some((segment) => segmentMatchesIgnore(body, segment));
+}
+
+function generatedIgnorePatterns() {
+  /* Namespace + assert em vez de import nomeado: sem o conserto (casca da
+     base, reposta pelo portão da #544) o arquivo ainda carrega e a asserção
+     falha — vermelho de verdade, não erro de carga. */
+  const {configFor} = strykerCasca;
+  assert.equal(typeof configFor, 'function', 'configFor devia montar o config do Stryker (#546)');
+  return configFor({
+    desk: '/repo/desk',
+    file: 'desk/src/error-detail.mjs',
+    ranges: [{start: 1, end: 1}],
+    tests: ['desk/tests/error-detail.test.mjs'],
+    report: '/tmp/mutation.json',
+  }).ignorePatterns;
+}
+
+test('ignorePatterns do Stryker ficam ancorados na raiz de desk/', () => {
+  const patterns = generatedIgnorePatterns();
+  assert.deepEqual(patterns, ['/.runtime', '/out', '/dist', '/study-data', '/reports', '/coverage', '/*.log']);
+  assert.ok(patterns.every((pattern) => pattern.startsWith('/')), `padrão sem âncora em ${patterns.join(', ')}`);
+  assert.equal(matchesIgnorePattern('/study-data', 'study-data/aluno.json'), true);
+  assert.equal(matchesIgnorePattern('/study-data', 'src/study-data/material-search.cjs'), false);
+  assert.equal(matchesIgnorePattern('study-data', 'src/study-data/material-search.cjs'), true);
+  assert.equal(matchesIgnorePattern('/out', 'src/out/fake.cjs'), false);
+  assert.equal(matchesIgnorePattern('/*.log', 'desk.log'), true);
+  assert.equal(matchesIgnorePattern('/*.log', 'src/x.log'), false);
+});
+
+test('nenhum arquivo rastreado de desk/src casa os ignorePatterns do config gerado', () => {
+  const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const tracked = execFileSync('git', ['ls-files', 'desk/src'], {cwd: repo, encoding: 'utf8'})
+    .split('\n')
+    .filter(Boolean)
+    .map((file) => file.replace(/^desk\//, ''));
+  assert.ok(tracked.length > 0, 'git ls-files desk/src devia listar o código de produção');
+  const patterns = generatedIgnorePatterns();
+  const offenders = tracked.filter((file) => patterns.some((pattern) => matchesIgnorePattern(pattern, file)));
+  assert.deepEqual(offenders, []);
 });

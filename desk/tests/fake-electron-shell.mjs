@@ -80,14 +80,20 @@ export function fakeShell() {
   };
 }
 
-/** dialog do Electron: `showOpenDialog` devolve `answer` (troque-o no teste) e guarda as opções de cada chamada. */
+/** dialog do Electron: `showOpenDialog` devolve `answer` (troque-o no teste) e guarda as opções de cada chamada. `showMessageBox` devolve `messageResponse` (índice do botão) e guarda as opções em `messageCalls`. */
 export function fakeDialog() {
   const dialog = {
     calls: [],
+    messageCalls: [],
     answer: {canceled: true, filePaths: []},
+    messageResponse: 0,
     showOpenDialog: async (win, options) => {
       dialog.calls.push({win, options});
       return dialog.answer;
+    },
+    showMessageBox: async (...args) => {
+      dialog.messageCalls.push(args[args.length - 1]);
+      return {response: dialog.messageResponse};
     },
   };
   return dialog;

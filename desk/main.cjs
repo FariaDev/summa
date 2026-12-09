@@ -111,8 +111,8 @@ function defaultUserData(){
 }
 
 const configDir=bootUserData({envRuntime,defaultUserData,appData:()=>app.getPath('appData')});fs.mkdirSync(configDir,{recursive:true});
-const configFile=path.join(configDir,'config.json');
-let config=loadBootConfig({configFile,env:process.env,persist:persistConfig,refusal:refuseBoot});
+const configFile=path.join(configDir,'config.json');let bootCorruptBackup='';/* #664: nome da cópia em quarentena, servido uma vez no init e no desk.log */
+let config=loadBootConfig({configFile,env:process.env,persist:persistConfig,refusal:refuseBoot,corruptNotice:file=>{bootCorruptBackup=file;}});
 
 const runtime=bootRuntime({envRuntime,config,configDir,appData:()=>app.getPath('appData')});
 fs.mkdirSync(runtime,{recursive:true});
@@ -126,7 +126,7 @@ const learningRoot=path.join(runtime,'learning');
 const ggbCache=createGgbCache({dir:path.join(runtime,'ggb'),log:(area,line)=>appendLog(area,line)});
 const logFile=path.join(runtime,'desk.log');
 const {cleanNotebookLeftovers,xournalPluginDirs}=require('./notebook-leftovers.cjs');
-const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});
+const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});if(bootCorruptBackup)appendLog('config',message('config.corruptBackedUp',{file:bootCorruptBackup}));
 /* #196: a cópia de código que a troca para o instalador substituiu abre o app
    instalado e sai antes do lock de instância e da janela (`SUMMA_NO_REDIRECT=1` desliga). */
 if(require('./installed-app-redirect.cjs').redirectToInstalledApp({runtime,deskDir,testMode:process.env.DESK_TEST==='1',log:line=>appendLog('update',line)}))process.exit(0);
@@ -513,7 +513,7 @@ app.whenReady().then(async()=>{
 /* Motor e versão em paralelo; o `init` espera esta promessa em voo (#desempenho). */
 let bootReady=null;const startBootReady=()=>bootReady??=Promise.all([engineFactsPrime(),primeDeskVersion()]).then(()=>{}).catch(()=>{});
 const deskNotifier=createDeskNotifier({app,Notification,live,TEST_MODE,nativeImage,t:(key,args)=>languageHost.t(key,args)});
-ipcMain.handle('init',async()=>{await startBootReady();return initialData();});
+ipcMain.handle('init',async()=>{await startBootReady();const data=initialData();if(bootCorruptBackup){const file=bootCorruptBackup;bootCorruptBackup='';Object.assign(data,{corruptConfigBackup:file});}return data;});
 ipcMain.handle('test-mode',()=>TEST_MODE);
 /* Contrato do tutor (#180): a MESMA resolução do prompt, sem caminho absoluto
    na resposta — o painel Contexto mostra só nome, origem e texto. */
@@ -539,14 +539,14 @@ ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{
 /* Primeira abertura dentro do app (ticket #21). O que a pessoa soltou na folha
    vira a pasta da matéria (`first-run.cjs`); a pasta de dados sugerida só é
    criada na confirmação; gravar matéria e pasta é o `save-config` de sempre.
-   O cofre do Obsidian existente vira opção (#584), nunca default. */
-ipcMain.handle('first-run-defaults',()=>{
+   O cofre do Obsidian existente vira opção (#584), nunca default.
+   #636: os handlers moram no host da primeira abertura, que só aceita o que o
+   main entregou nesta sessão (sugestão, diálogo nativo, arrasto via preload). */
+firstRun.createFirstRunHost({ipcMain,dialog,win:()=>win,message,allowSender:trustedMainSender,defaults:()=>{
  let documents,home;
  try{documents=app.getPath('documents');home=app.getPath('home');}catch{/* Electron can lack a Documents folder in an isolated profile. */}
  return {dataFolder:firstRun.suggestedDataFolder(config,os.homedir(),documents,home),obsidianVault:homeVaultExists()?HOME_VAULT:''};
-});
-ipcMain.handle('first-run-prepare',(_e,folder)=>({path:firstRun.prepareDataFolder(folder)}));
-ipcMain.handle('first-run-resolve-drop',(_e,paths)=>firstRun.resolveDrop(paths));
+}}).register();
 ipcMain.handle('pick-xopp',async()=>{const r=await dialog.showOpenDialog(win,{filters:[{name:'Xournal++',extensions:['xopp']}],properties:['openFile']});
  if(r.canceled)return null;
  const file=r.filePaths[0];
@@ -768,7 +768,7 @@ const toolHost={
  fixtures:toolTestFixtures(TEST_MODE),
 };
 const courseNotes=require('./course-notes-host.cjs').registerCourseNotesHost({ipcMain,shell,app,allowSender:trustedMainSender,t:key=>languageHost.t(key),current:()=>({courseId,root:courseId===FREE_ID?'':courses.find(entry=>entry.id===courseId)?.path||'',vault:config.vaultPath})});
-const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,toolHost,openCourseNote:courseNotes.open});
+const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,toolHost,dialog,allowSender:trustedMainSender,t:(key,args)=>languageHost.t(key,args),openCourseNote:courseNotes.open});
 ggb.register(ipcMain);
 
 app.on('window-all-closed',()=>app.quit());

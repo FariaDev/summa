@@ -3,6 +3,16 @@ name: Evidência visual
 # Defesa de processo da 1.5.0 (#522): PR que mexe em tela precisa mostrar
 # antes/depois no corpo. Job leve, só em pull_request; `edited` faz o portão
 # rodar de novo quando alguém completa a seção "## Evidência" na PR aberta.
+#
+# #679: o script, a allowlist e o grafo de imports vêm do checkout da BASE
+# (base.sha) em gate-base/, nunca da PR. Antes o job rodava o script da
+# própria PR, e esvaziar a allowlist no diff aprovava a PR sem evidência.
+# Mudança no script/allowlist só vale depois da mesclagem; nesta PR, quem
+# depende dela precisa da evidência como qualquer mudança de tela. A PR
+# entra só como dado (name-status do diff e corpo): nada dela é executado.
+# Nada de pull_request_target: ele rodaria o workflow da base com token de
+# escrita sobre código da PR. Aqui o token é só de leitura e as credenciais
+# nem são persistidas no checkout.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
@@ -19,13 +29,23 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      # Cópia da base isolada: é daqui que saem script, allowlist e grafo.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: gate-base
+          persist-credentials: false
 
       - uses: actions/setup-node@v5
         with:
           node-version: '22.23.5'
 
       # O corpo é passado por ambiente, nunca interpolado no shell; os arquivos
-      # vão por arquivo para o script não depender de quoting do GitHub.
+      # vão por arquivo para o script não depender de quoting do GitHub. O script
+      # é o da base (gate-base/); --root e --allowlist-file apontam para a mesma
+      # cópia (ignorados pela cópia antiga, que já deriva os dois da posição).
       - name: Confere antes/depois no corpo da PR
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -35,6 +55,8 @@ jobs:
           set -euo pipefail
           git -c core.quotePath=false diff --name-status -M "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/alterados.txt"
           printf '%s' "$PR_BODY" > "$RUNNER_TEMP/corpo.md"
-          node desk/scripts/visual-evidence.mts \
+          node gate-base/desk/scripts/visual-evidence.mts \
             --diff-file "$RUNNER_TEMP/alterados.txt" \
-            --body-file "$RUNNER_TEMP/corpo.md"
+            --body-file "$RUNNER_TEMP/corpo.md" \
+            --root gate-base \
+            --allowlist-file gate-base/desk/scripts/visual-pure-allowlist.json

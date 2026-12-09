@@ -86,12 +86,80 @@ function suggestedDataFolder(config,home,documents,electronHome,paths=path){
  return paths.join(documents,'Summa');
 }
 
-/* Cria a pasta de dados (e só ela) quando a pessoa confirma. */
-function prepareDataFolder(folder){
+/* Cria a pasta de dados (e só ela) quando a pessoa confirma. O conjunto
+   `allowedFolders` (o que o main entregou nesta sessão, #636) é obrigatório:
+   sem ele, recusa — nenhum chamador cria pasta por default permissivo. */
+/**
+ * @param {string} folder pasta de dados escolhida
+ * @param {Iterable<string>} allowedFolders caminhos que o main entregou nesta sessão
+ * @returns {string}
+ * @example prepareDataFolder('/dados/Summa', new Set(['/dados/Summa']))
+ */
+function prepareDataFolder(folder,allowedFolders){
  if(typeof folder!=='string'||!folder.trim()||folder.includes('\0')||!path.isAbsolute(folder))throw Error(uiMsg('err.firstrun.badDataFolder'));
+ if(!allowedFolders||typeof allowedFolders[Symbol.iterator]!=='function')throw Error(uiMsg('err.firstrun.badDataFolder'));
+ const resolved=path.resolve(folder);
+ const allowed=[...allowedFolders].some(item=>typeof item==='string'&&path.resolve(item)===resolved);
+ if(!allowed)throw Error(uiMsg('err.firstrun.badDataFolder'));
  fs.mkdirSync(folder,{recursive:true});
  if(!fs.statSync(folder).isDirectory())throw Error(uiMsg('err.firstrun.notFolder'));
  return folder;
 }
 
-module.exports={resolveDrop,suggestedDataFolder,prepareDataFolder,MAX_PATHS};
+/* Fronteira IPC da primeira abertura (#636). O main só aceita o que ele mesmo
+   entregou nesta sessão: a pasta de dados nasce da sugestão
+   (`first-run-defaults`) ou do diálogo nativo (`first-run-pick-data-folder`);
+   a pasta da matéria escolhida no seletor nasce do diálogo
+   (`first-run-resolve-picked-folder`, sem caminho vindo do renderer); o
+   arrasto chega como `{paths}` montado no preload a partir de `File`
+   (`webUtils.getPathForFile`), nunca como string solta. Fora disso, recusa. */
+/**
+ * @param {{ipcMain:{handle:Function}, dialog:{showOpenDialog:Function}, win:()=>any,
+ *   message:(key:string,args?:object)=>string, allowSender:(event:any)=>boolean,
+ *   defaults:()=>{dataFolder:string,obsidianVault:string}}} deps
+ * @returns {{register:()=>void, rememberDataFolder:(value:unknown)=>void}}
+ * @example const firstRunHost=createFirstRunHost({ipcMain,dialog,win:()=>win,message,allowSender:trustedMainSender,defaults}); firstRunHost.register();
+ */
+function createFirstRunHost({ipcMain,dialog,win,message,allowSender,defaults}){
+ const handedDataFolders=new Set();
+ /* Fail-closed, no padrão dos outros hosts: sem `allowSender` do main
+    (`trustedMainSender`), nenhum handler da primeira abertura responde. */
+ const guardSender=event=>{
+  if(typeof allowSender!=='function'||!allowSender(event))throw Error(message('err.ipc.senderDenied',{channel:'first-run'}));
+ };
+ const rememberDataFolder=value=>{
+  if(typeof value==='string'&&value&&path.isAbsolute(value))handedDataFolders.add(path.resolve(value));
+ };
+ async function pickDirectory(){
+  const result=await dialog.showOpenDialog(win(),{properties:['openDirectory']});
+  return result.canceled?null:(result.filePaths?.[0]||null);
+ }
+ function register(){
+  ipcMain.handle('first-run-defaults',event=>{
+   guardSender(event);
+   const facts=defaults();
+   rememberDataFolder(facts?.dataFolder);rememberDataFolder(facts?.obsidianVault);
+   return facts;
+  });
+  ipcMain.handle('first-run-pick-data-folder',async event=>{
+   guardSender(event);
+   const chosen=await pickDirectory();
+   rememberDataFolder(chosen);
+   return chosen;
+  });
+  ipcMain.handle('first-run-prepare',(event,folder)=>{guardSender(event);return {path:prepareDataFolder(folder,handedDataFolders)};});
+  ipcMain.handle('first-run-resolve-drop',(event,payload)=>{
+   guardSender(event);
+   if(!payload||typeof payload!=='object'||Array.isArray(payload)||!Array.isArray(payload.paths))throw Error(message('err.firstrun.dropPdfs'));
+   return resolveDrop(payload.paths);
+  });
+  ipcMain.handle('first-run-resolve-picked-folder',async event=>{
+   guardSender(event);
+   const chosen=await pickDirectory();
+   return chosen?resolveDrop([chosen]):null;
+  });
+ }
+ return {register,rememberDataFolder};
+}
+
+module.exports={resolveDrop,suggestedDataFolder,prepareDataFolder,createFirstRunHost,MAX_PATHS};
