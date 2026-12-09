@@ -62,6 +62,15 @@ const state = await import('../src/state.mjs');
 const {S, loadCourse, switchCourse, toast} = state;
 window.desk.save = async () => undefined;
 
+/* Ordem de eventos (#758): cada passo de troca emite no máximo um
+   `desk-conversation-changed` — um por troca de sessão (`fillSessions`) ou,
+   na mesma sessão, um por troca de matéria (promoção). Contar por passo
+   pega a captura de `previousSession` movida para depois do
+   `fillSessions`, que dobrava o aviso no boot sem mudar nenhum campo. */
+let conversationChangedCalls = 0;
+window.addEventListener('desk-conversation-changed', () => { conversationChangedCalls++; });
+const resetConversationChanged = () => { conversationChangedCalls = 0; };
+
 /**_payload completo que o host manda no boot/troca, reduzido ao que o
  * `loadCourse` lê (sem mensagens: o histórico entra pelo connect). */
 function fakeInitialData(overrides = {}) {
@@ -100,7 +109,9 @@ function fakeInitialData(overrides = {}) {
 }
 
 test('loadCourse: o initialData falso cai nos campos do S', async () => {
+  resetConversationChanged();
   assert.equal(await loadCourse(fakeInitialData()), true);
+  assert.equal(conversationChangedCalls, 1, 'boot emite um desk-conversation-changed');
   assert.deepEqual(S.workspace, {kind: 'course', id: 'Matematica', title: 'Matematica'});
   assert.equal(S.activeCourseName, 'Matematica');
   assert.equal(S.currentCourseId, 'Matematica');
@@ -132,6 +143,52 @@ test('loadCourse: o initialData falso cai nos campos do S', async () => {
   assert.equal(elFor('#exercise-title').value, 'Q1');
 });
 
+test('loadCourse: promoção na mesma sessão e troca de sessão emitem um aviso cada', async () => {
+  /* Promoção (outra matéria, a mesma conversa): o `fillSessions` cala e o
+     `applyCourseData` avisa porque o escopo matéria+sessão mudou. */
+  resetConversationChanged();
+  await loadCourse(fakeInitialData({
+    workspace: {kind: 'course', id: 'Fisica', title: 'Fisica'},
+    course: 'Fisica',
+    courseId: 'Fisica',
+  }));
+  assert.equal(S.currentCourseId, 'Fisica');
+  assert.equal(S.currentSession, '/sessao.jsonl');
+  assert.equal(conversationChangedCalls, 1, 'promoção na mesma sessão emite um desk-conversation-changed');
+
+  /* Troca de sessão na mesma matéria: quem avisa é o `fillSessions`, uma vez. */
+  resetConversationChanged();
+  await loadCourse(fakeInitialData({
+    workspace: {kind: 'course', id: 'Fisica', title: 'Fisica'},
+    course: 'Fisica',
+    courseId: 'Fisica',
+    session: '/sessao3.jsonl',
+    sessions: [{path: '/sessao3.jsonl', label: '12/10, 10:00 · Otica', engine: 'opencode', preview: '', started: 1700000002000}],
+  }));
+  assert.equal(S.currentSession, '/sessao3.jsonl');
+  assert.equal(conversationChangedCalls, 1, 'troca de sessão emite um desk-conversation-changed');
+});
+
+test('loadCourse: sem windowCaptureAvailable, o windowCaptureOk cai para o captureOk da carga', async () => {
+  /* O passo anterior deixou os dois `true` no S: sem o campo no payload, o
+     `windowCaptureOk` tem de valer o `captureOk` desta carga (`false`) —
+     nunca o valor velho. Inverter a ordem das duas atribuições deixa o
+     `true` velho passar, e este passo é a rede disso (#758). */
+  resetConversationChanged();
+  await loadCourse(fakeInitialData({
+    workspace: {kind: 'course', id: 'Fisica', title: 'Fisica'},
+    course: 'Fisica',
+    courseId: 'Fisica',
+    session: '/sessao3.jsonl',
+    sessions: [{path: '/sessao3.jsonl', label: '12/10, 10:00 · Otica', engine: 'opencode', preview: '', started: 1700000002000}],
+    captureAvailable: false,
+    windowCaptureAvailable: undefined,
+  }));
+  assert.equal(S.captureOk, false);
+  assert.equal(S.windowCaptureOk, false, 'sem windowCaptureAvailable, vale o captureOk novo, não o true que estava no S');
+  assert.equal(conversationChangedCalls, 0, 'mesma matéria e mesma sessão não emitem aviso');
+});
+
 test('switchCourse: a matéria nova vem do IPC e a ligação nasce desligada', async () => {
   window.desk.switchCourse = async () => fakeInitialData({
     workspace: {kind: 'course', id: 'Fisica', title: 'Fisica'},
@@ -141,7 +198,9 @@ test('switchCourse: a matéria nova vem do IPC e a ligação nasce desligada', a
     sessions: [{path: '/sessao2.jsonl', label: '11/10, 09:00 · Ondas', engine: 'opencode', preview: '', started: 1700000001000}],
     state: {theme: 'light', draft: '', referenceVisible: true},
   });
+  resetConversationChanged();
   await switchCourse('Fisica', {connect: false});
+  assert.equal(conversationChangedCalls, 1, 'troca pelo switchCourse emite um desk-conversation-changed');
   assert.equal(S.currentCourseId, 'Fisica');
   assert.equal(S.activeCourseName, 'Fisica');
   assert.equal(S.currentSession, '/sessao2.jsonl');
