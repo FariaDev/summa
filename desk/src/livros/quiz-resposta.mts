@@ -75,10 +75,18 @@ function marcadorDeChave(value) {
   return /^[A-Za-z0-9]{1,2}$/.test(raw) ? raw.toUpperCase() : '';
 }
 
+const PREFIXO_RE = /^([A-Za-z]|\d{1,2})[).:\-–—]\s+/;
+
 /** Prefixo "B." / "B)" do texto da alternativa. @param {string} value @returns {string} */
 function marcadorDePrefixo(value) {
-  const found = /^([A-Za-z]|\d{1,2})[).:\-–—]\s+/.exec(value);
+  const found = PREFIXO_RE.exec(value);
   return found ? found[1].toUpperCase() : '';
+}
+
+/** Texto da alternativa sem o prefixo de letra (#662): a tela prefixa o índice
+ *  da opção, então "A. três" viraria "1. A. três". @param {string} value @returns {string} */
+function textoSemPrefixo(value) {
+  return value.replace(PREFIXO_RE, '');
 }
 
 /** @param {string} value @returns {boolean} */
@@ -195,14 +203,17 @@ function valorObjeto(value) {
  * outro campo `label` é o próprio texto, e o texto "A" não pode esconder a
  * chave B (#572). O prefixo ("B.") é derivado uma vez do texto visível; quando
  * há marcador explícito, só ele vale, para o texto de uma alternativa não
- * sequestrar a resposta certa.
+ * sequestrar a resposta certa. Quando o marcador VEM do prefixo, o prefixo
+ * sai do texto (#662): a tela prefixa o índice e "A. três" viraria duplicado.
  * @param {unknown} item
  * @param {number} index
  * @returns {{texto: string, valor: string, marcador: string}}
  */
 function lerAlternativa(item, index) {
   if (typeof item === 'string') {
-    return {texto: texto(item), valor: '', marcador: marcadorDePrefixo(texto(item))};
+    const rawTexto = texto(item);
+    const marcador = marcadorDePrefixo(rawTexto);
+    return {texto: marcador ? textoSemPrefixo(rawTexto) : rawTexto, valor: '', marcador};
   }
   if (!item || typeof item !== 'object' || Array.isArray(item)) {
     falhar(`options[${index}]`, item, 'texto ou objeto {label, text} da alternativa');
@@ -213,7 +224,10 @@ function lerAlternativa(item, index) {
   const letterMarker = marcadorDeRotulo(raw.letter) || marcadorDeChave(raw.letter);
   const visible = textoVisivel(raw, index) || label;
   const explicitValue = texto(raw.value);
-  return {texto: visible, valor: explicitValue, marcador: letterMarker || labelMarker || marcadorDePrefixo(visible)};
+  const prefixMarker = marcadorDePrefixo(visible);
+  const marcador = letterMarker || labelMarker || prefixMarker;
+  const textoFinal = !letterMarker && !labelMarker && prefixMarker ? textoSemPrefixo(visible) : visible;
+  return {texto: textoFinal, valor: explicitValue, marcador};
 }
 
 /** @param {any[]} options @returns {Array<{texto:string,valor:string,marcador:string}>} */
@@ -251,13 +265,15 @@ function respostaCerta(raw, options) {
     : value;
   const answer = texto(alvo) || (typeof alvo === 'number' ? String(alvo) : '');
   if (!answer) falhar('correctAnswer', value, 'o texto, o valor ou o marcador de uma das opções');
-  const byValue = unicaPor(options, (option) => option.valor === answer, answer);
-  if (byValue) return byValue.valor;
-  /* Marcador antes do texto: "B" na resposta é a alternativa B, mesmo que uma
-     alternativa A tenha o texto "B" (§ prefixo não sequestra). */
+  /* Marcador antes do valor (#660): quando a resposta tem forma de letra,
+     ela nomeia a alternativa pela letra — mesmo que outra opção tenha o
+     `value` igual a essa letra. Saída contraditória (letra B e value B em
+     opções distintas) se resolve pela letra, como já valia contra o texto. */
   const marker = marcadorDeRotulo(answer);
   const byMarker = marker && unicaPor(options, (option) => option.marcador === marker, answer);
   if (byMarker) return valorDaOpcao(byMarker);
+  const byValue = unicaPor(options, (option) => option.valor === answer, answer);
+  if (byValue) return byValue.valor;
   const exact = unicaPor(options, (option) => option.texto === answer, answer);
   if (exact) return valorDaOpcao(exact);
   const pelaChave = chaveDoRotuloDaAlternativa(answer);

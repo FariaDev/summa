@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import exercise from '../src/livros/exercicio-host.cjs';
+import {pedirAoTutorExercicio} from '../src/livros/exercicio-tutor.cjs';
 import leitura from '../src/livros/tutor-leitura.cjs';
 import review from '../review.cjs';
 import schedule from '../src/study-data/review-schedule.cjs';
@@ -164,4 +165,23 @@ test('espaços dentro de um gabarito simbólico não permitem vazá-lo',async t=
  assert.deepEqual((await call('1.1','dica')).card.hints,['Conte os elementos.']);
  assert.equal(pedidos.length,2);
  assert.equal((await call('1.1','conferir','∅')).card.attempts[0].feedback,'');
+});
+
+/* #660: gabarito de um dígito não queima as dicas nem apaga o feedback só
+   porque o texto comum contém o dígito; símbolo de 1 caractere segue guardado
+   pelos testes acima. */
+test('gabarito de um dígito aceita dica e feedback com o número no texto (#660)',async t=>{
+ const runtime=await fs.mkdtemp(path.join(os.tmpdir(),'livros-exercicio-um-'));
+ t.after(()=>fs.rm(runtime,{recursive:true,force:true}));
+ let pedidos=0;
+ const worker=()=>{pedidos++;return new FakeExerciseTutor(()=>({text:'conte nos dedos: faltam 4 para fechar'}));};
+ const dica=await pedirAoTutorExercicio({runtime,worker,signal:new AbortController().signal,idioma:'pt-BR',dicas:0,
+  contexto:{question:'Quantos lados?',answer:'4',hints:[]}});
+ assert.equal(dica?.text,'conte nos dedos: faltam 4 para fechar');
+ assert.equal(pedidos,1,'aceita de primeira, sem queimar as três tentativas');
+ const conferirWorker=()=>new FakeExerciseTutor(()=>({correct:false,text:'quase: faltam 4 passos'}));
+ const conferido=await pedirAoTutorExercicio({runtime,worker:conferirWorker,signal:new AbortController().signal,idioma:'pt-BR',dicas:0,
+  contexto:{question:'Quantos lados?',answer:'4',hints:[],attempt:'3'}});
+ assert.equal(conferido.text,'quase: faltam 4 passos','feedback preservado com correct:false');
+ assert.equal(conferido.correct,false);
 });
