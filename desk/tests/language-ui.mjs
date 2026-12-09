@@ -181,7 +181,9 @@ await withArtifacts('idioma-primeira-abertura',async ctx=>{
   assert.equal(await htmlLang(page),'en');
   const pressed=()=>page.evaluate(()=>[...document.querySelectorAll('#first-run-language [data-language]')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.language));
   assert.deepEqual(await pressed(),['en']);
-  assert.equal((await page.locator('#first-run-language').innerText()).replace(/\s+/g,' '),'Português · English','seletor "Português · English"');
+  /* Nas Boas-vindas o do topo fica escondido (o do passo é o cartão, #793);
+     o texto dos dois rótulos continua no DOM, lido por textContent. */
+  assert.equal((await page.evaluate(()=>document.querySelector('#first-run-language').textContent)).replace(/\s+/g,' ').replace(/·/g,' · ').trim(),'Português · English','seletor "Português · English"');
   /* #64: a primeira abertura é a tela cheia `#setup`; o convite do tutor mora no passo Tutor. */
   const english=await uiTexts(page,'#setup');
   assertNoOtherLanguage('en',english,'primeira abertura');

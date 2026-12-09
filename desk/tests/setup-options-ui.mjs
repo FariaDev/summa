@@ -94,10 +94,10 @@ await withArtifacts('setup-opcoes',async ctx=>{
  assert.equal((await themeFacts(page)).html,'light');
 
  /* Inglês troca os rótulos. */
- await page.locator('#first-run-language [data-language="en"]').click();
+ await page.locator('#setup-language [data-language="en"]').click();
  await page.waitForFunction(()=>document.querySelector('#setup-theme-label')?.textContent==='Theme');
  assert.deepEqual((await themeFacts(page)).labels,['System','Light','Dark']);
- await page.locator('#first-run-language [data-language="pt-BR"]').click();
+ await page.locator('#setup-language [data-language="pt-BR"]').click();
  await page.waitForFunction(()=>document.querySelector('#setup-theme-label')?.textContent==='Tema');
 
  /* Até o Pronto. */

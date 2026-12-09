@@ -20,6 +20,10 @@ body[data-first-run] #toast{z-index:60}
 #first-run-language button{height:28px;padding:0 6px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font:inherit}
 #first-run-language button:hover{background:var(--hover);color:var(--fg)}
 #first-run-language button[aria-pressed="true"]{color:var(--fg-strong);font-weight:600}
+/* Nas Boas-vindas o seletor de idioma é o cartão do passo; o do topo volta
+   nos outros passos (#793). Sem esta regra, o `display:inline-flex` acima
+   venceria o `hidden`. */
+#first-run-language[hidden],.setup-bar-sep[hidden]{display:none}
 /* Secundário quieto da barra (auditoria rodada 4, F6): "Como a Mesa funciona"
    levava a borda de campo e parecia entrada de texto. Sem caixa como os
    vizinhos, com fundo no hover para seguir inequivocamente botão. */
@@ -287,29 +291,17 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-tools button[aria-checked="true"]{border-color:var(--accent-paper);background:var(--tint,var(--hover))}
 .setup-tools button[aria-checked="true"] .setup-tool-check{opacity:1}
 
-/* Mesa afinada (carbon-r3, A): com a janela larga, os passos viram uma coluna
-   à esquerda, o passo fica sem moldura no meio e a cena vai para a direita.
-   O passo atual é o número cheio no acento; os feitos ganham tinta forte.
-   Abaixo de 1100px vale o arranjo de cima (cena em faixa e passos em linha). */
+/* Janela larga (#793): o mesmo arranjo do estreito — cena à esquerda, cartão
+   com moldura, trilha no topo e pé dentro do cartão. O arranjo largo anterior
+   (cartão transparente em grade, cena à direita ocupando largura que o
+   conteúdo não usava) deixava o "Começar" solto no pé de uma coluna vazia.
+   Só fica daquela folha a âncora da cena pelo topo com o título do passo
+   (pedido do Lucas, 2026-12-04): centrada na altura do palco, ela descia
+   para o meio da tela e parecia solta do texto, sobretudo no "Como
+   funciona". A cena continua: nos passos seguintes ela pré-visualiza a Mesa
+   em miniatura com a região do passo acesa (`sceneOf` em setup-scene.mjs). */
 @media (min-width:1101px){
- .setup-stage{gap:48px}
- .setup-scene-column{order:2;--scene-w:clamp(200px,calc(100vw - 1040px),420px)}
- /* A cena alinha pelo topo com o título do passo (pedido do Lucas,
-    2026-12-04): centrada na altura do palco, ela descia para o meio da tela
-    e parecia solta do texto, sobretudo no "Como funciona". */
  .setup-scene-column{height:600px;max-height:100%;justify-content:flex-start;padding-top:8px;box-sizing:border-box}
- .setup-card{
-  width:880px;flex:0 1 880px;min-width:0;display:grid;grid-template-columns:168px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:40px;
-  padding:8px 0 0;border-color:transparent;background:transparent;
- }
- .setup-trail{grid-column:1;grid-row:1 / span 2;flex-direction:column;flex-wrap:nowrap;align-self:start;gap:10px;margin:6px 0 0}
- .setup-trail li{height:28px;padding:0;gap:12px;font-size:var(--fs-md)}
- .setup-trail li[data-status="current"]{background:transparent;color:var(--fg-strong);font-weight:600}
- .setup-trail-mark{width:22px;height:22px;border:1px solid var(--border-strong);background:transparent;font-size:var(--fs-xs)}
- .setup-trail li[data-status="current"] .setup-trail-mark{border-color:var(--accent-fill);background:var(--accent-fill);color:var(--accent-fg)}
- .setup-trail li[data-status="done"] .setup-trail-mark{border-color:var(--accent-paper)}
- .setup-card>.setup-step{grid-column:2;grid-row:1}
- .setup-card>.setup-foot{grid-column:2;grid-row:2}
 }
 /* Tema em Boas-vindas e, no Pronto, o Conferir e o "Mais opções" recolhido
    (setup-options.mjs). Mesmo desenho dos Ajustes, sem trazer o formulário. */
