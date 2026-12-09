@@ -20,22 +20,40 @@ const SCROLLBAR=17;
    por 12 leituras de 50 ms. Sob carga a espera continua até o refit chegar, em
    vez de medir a largura antiga ainda estável. A posição entra na assinatura
    porque a barra de rolagem pode aparecer sem mudar a largura medida. */
-export async function settle(page){
+export async function settle(page,{timeout=10000,stableReads=12}={}){
  await primeHiddenFrames(page);
  await page.evaluate(()=>{window.__layoutSettle=null;});
- await page.waitForFunction(()=>{
-  const now=[...document.querySelectorAll('.pdf-page')].map(el=>{const r=el.getBoundingClientRect();return `${Math.round(r.left)},${Math.round(r.width)}`;}).join(' ');
-  const last=window.__layoutSettle;
-  window.__layoutSettle=last&&last.signature===now?{signature:now,reads:last.reads+1}:{signature:now,reads:1};
-  const fitted=[...document.querySelectorAll('#pdf-grid .pdf-panel')].every(panel=>{
-   const viewport=panel.querySelector('.pdf-viewport'),page=panel.querySelector('.pdf-page');
-   if(!viewport||!page)return true;
-   if((panel.querySelector('.zoom-label')?.textContent||'').trim()!=='100%')return true;
-   const pageRect=page.getBoundingClientRect(),canvas=page.querySelector('canvas')?.getBoundingClientRect();
-   return Math.abs(pageRect.width-viewport.clientWidth)<=1&&(!canvas||Math.abs(canvas.width-pageRect.width)<=1);
-  });
-  return window.__layoutSettle.reads>=12&&fitted;
- },undefined,{timeout:10000,polling:50});
+ try{
+  await page.waitForFunction(stableReads=>{
+   const now=[...document.querySelectorAll('.pdf-page')].map(el=>{const r=el.getBoundingClientRect();return `${Math.round(r.left)},${Math.round(r.width)}`;}).join(' ');
+   const last=window.__layoutSettle;
+   const reads=last&&last.signature===now?last.reads+1:1;
+   const total=(last?.total||0)+1;
+   /* Por painel, o que o `fitted` cobrou: sem viewport/página ou fora de
+      100% o painel passa direto, como antes; a 100%, a largura da página
+      tem de encostar na útil do viewport e o papel na página. */
+   const unfitted=[...document.querySelectorAll('#pdf-grid .pdf-panel')].map((panel,index)=>{
+    const viewport=panel.querySelector('.pdf-viewport'),pageEl=panel.querySelector('.pdf-page');
+    const zoom=(panel.querySelector('.zoom-label')?.textContent||'').trim();
+    if(!viewport||!pageEl||zoom!=='100%')return null;
+    const pageRect=pageEl.getBoundingClientRect(),canvasRect=pageEl.querySelector('canvas')?.getBoundingClientRect();
+    const round=n=>Math.round(n*10)/10;
+    const fitted=Math.abs(pageRect.width-viewport.clientWidth)<=1&&(!canvasRect||Math.abs(canvasRect.width-pageRect.width)<=1);
+    return fitted?null:{index:index+1,zoom,pageWidth:round(pageRect.width),viewportWidth:viewport.clientWidth,canvasWidth:canvasRect?round(canvasRect.width):null};
+   }).filter(Boolean);
+   window.__layoutSettle={signature:now,reads,total,unfitted};
+   return reads>=stableReads&&unfitted.length===0;
+  },stableReads,{timeout,polling:50});
+ }catch(error){
+  /* Erro com o que foi visto: o prazo estoura pelos dois conjunctos — a
+     assinatura nunca ficou igual por leituras seguidas, ou ficou, mas um
+     painel seguiu sem encaixar. Total e seguidas separam os dois, e o
+     painel diz a largura que faltou (página × viewport × canvas). */
+  const seen=await page.evaluate(()=>window.__layoutSettle||null).catch(()=>null);
+  const panels=(seen?.unfitted||[]).map(panel=>`painel ${panel.index}: zoom ${panel.zoom}, página ${panel.pageWidth}px, viewport ${panel.viewportWidth}px, canvas ${panel.canvasWidth===null?'ausente':`${panel.canvasWidth}px`}`).join('; ');
+  const detail=seen?`${seen.total} leitura(s), ${seen.reads} igual(is) seguida(s) de ${stableReads} precisa(s); última assinatura: ${JSON.stringify(seen.signature)}; ${panels||'nenhum painel fora do ajuste'}`:'sem memória de leituras na página';
+  throw Error(`o layout do PDF não assentou em ${timeout} ms; ${detail} (${error.message})`);
+ }
 }
 
 /* Tudo o que as asserções usam, medido de uma vez na janela. */
