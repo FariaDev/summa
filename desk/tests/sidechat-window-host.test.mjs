@@ -159,3 +159,19 @@ test('a janela filha nasce sem a barra de menu do Electron', () => {
   win.webContents.emit('did-create-window', childWin, {});
   assert.deepEqual(visibility, [false], 'a barra de menu some na filha viva');
 });
+
+test('frame estranho da janela principal é ignorado no canal de sempre-por-cima (#742)', () => {
+  const win = new FakeBrowserWindow({backgroundColor: '#f7f7f7'});
+  const registrado = {};
+  const registrar = {
+    handle(channel, fn, opts) { registrado[channel] = {fn, opts}; },
+  };
+  host.registerSidechatWindowGuard(win, undefined, {registrar, loadState: () => ({}), saveState: () => {}});
+  const {fn, opts} = registrado['sidechat-always-on-top'];
+  const frameEstranho = {sender: win.webContents, senderFrame: {id: 'subframe'}};
+  const framePrincipal = {sender: win.webContents, senderFrame: win.webContents.mainFrame};
+  assert.equal(opts.allowSender(frameEstranho), false, 'a guarda recusa o frame estranho');
+  assert.equal(fn(frameEstranho, {on: true}), undefined, 'o handler ignora o frame estranho');
+  assert.equal(opts.allowSender(framePrincipal), true, 'a guarda aceita o frame principal');
+  assert.equal(fn(framePrincipal, {on: true}), true, 'o handler aplica para o frame principal');
+});

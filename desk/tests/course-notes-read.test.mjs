@@ -71,7 +71,7 @@ function fakeDesktopForNotes(handling) {
   const record = method => async value => { calls.push([method,value]); return ''; };
   return {
     routes,calls,
-    ipcMain:{handle:(channel,handler)=>routes.set(channel,handler)},
+    registrar:{handle:(channel,handler)=>routes.set(channel,handler)},
     app:{getApplicationNameForProtocol:()=>handling},
     shell:{openExternal:record('openExternal'),openPath:record('openPath'),showItemInFolder:record('showItemInFolder')},
   };

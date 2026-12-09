@@ -5,7 +5,7 @@
    resolvido (`t`); `win` é acessor porque o main reatribui a janela. */
 
 export type OpenExternalDeps = {
-  ipcMain: {handle: (channel: string, fn: (event: any, ...args: any[]) => unknown) => void};
+  registrar: {handle: (channel: string, fn: (event: any, ...args: any[]) => unknown) => void};
   shell: {openExternal: (url: string) => unknown};
   dialog?: {showMessageBox?: (...args: any[]) => Promise<{response: number}>} | null;
   win?: () => any;
@@ -60,9 +60,9 @@ export function sanitizeLinkLabel(label: unknown): string {
  * não-`https:`, atalho só para destino conhecido e confirmação nativa no main
  * para o resto. O ramo `course-note` continua delegado ao host das notas.
  * @param deps dependências injetadas pelo main (ou pelo `update-host.cjs`)
- * @example const gate = createOpenExternalHost({ipcMain, shell, dialog, allowSender, t, message}); gate.register();
+ * @example const gate = createOpenExternalHost({registrar, shell, dialog, allowSender, t, message}); gate.register();
  */
-export function createOpenExternalHost({ipcMain, shell, dialog = null, win, allowSender = null, t = null, message, testMode = false, openCourseNote = null}: OpenExternalDeps): {register: () => void; handle: (event: any, url: any) => Promise<unknown>} {
+export function createOpenExternalHost({registrar, shell, dialog = null, win, allowSender = null, t = null, message, testMode = false, openCourseNote = null}: OpenExternalDeps): {register: () => void; handle: (event: any, url: any) => Promise<unknown>} {
   /* #635: a confirmação mora no main. Destino conhecido abre direto; qualquer
      outro `https:` pergunta no diálogo nativo, com o domínio visível — um
      renderer comprometido não forja o "Abrir". Sem diálogo entregue, não abre.
@@ -106,7 +106,7 @@ export function createOpenExternalHost({ipcMain, shell, dialog = null, win, allo
   }
 
   return {
-    register: () => ipcMain.handle('open-external', handle),
+    register: () => registrar.handle('open-external', handle),
     handle,
   };
 }

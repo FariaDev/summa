@@ -28,7 +28,7 @@ for(const mode of MODES){
  test(`componentes do Sobre (${mode.name}): Node só onde o updater usa o do sistema`,async()=>{
   const ipcMain=fakeIpcMain(),runtime=tempDir('summa-components-host-');
   const host=registerUpdateHost({
-   ipcMain,shell:fakeShell(),runtime,deskDir:mode.deskDir,logFile:path.join(runtime,'desk.log'),testMode:true,platform:mode.platform,env:mode.env,
+   registrar: ipcMain,shell:fakeShell(),runtime,deskDir:mode.deskDir,logFile:path.join(runtime,'desk.log'),testMode:true,platform:mode.platform,env:mode.env,
    app:{isPackaged:mode.platform!=='linux'||!!mode.env.APPIMAGE,getVersion:()=>'1.4.0'},
    config:()=>({xournalPath:''}),win:()=>null,appendLog:()=>{},
    toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{},fixtures:{claudeLauncher:''}},

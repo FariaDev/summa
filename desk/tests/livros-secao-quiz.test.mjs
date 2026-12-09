@@ -47,14 +47,14 @@ test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do li
   paginasRespostas:[2],blocos:[1,2,3,5].map(pagina=>({pagina,texto:pagina===2?'Gabarito':'Texto '+pagina}))};
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
- const handlers=new Map(),ipcMain={handle:(name,fn)=>handlers.set(name,fn)};
+ const handlers=new Map(),registrar={handle:(name,fn)=>handlers.set(name,fn)};
  const call=(op,pagina,choice)=>handlers.get('livros-quiz-'+op)({},id,pagina,choice);
  let generations=0;
  function fakeWorker({systemPrompt}){
   assert.match(systemPrompt,/in English/);generations++;return new FakeQuizWorker();
  }
  const read=()=>review.readItems(runtime,'livro:'+id);
- const host=quizHost.registrarQuizSecao({ipcMain,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,reviewPayload:read,
+ const host=quizHost.registrarQuizSecao({registrar,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,reviewPayload:read,
   log:(_scope,error)=>assert.fail(error)});
  t.after(()=>host.close());
  assert.equal(await call('abrir',2),null);
@@ -98,7 +98,7 @@ async function singleSection(t,worker,indiceFixo){
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indiceFixo||{paginas:1,titulo:'Livro',secoes:[],
   paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
  const handlers=new Map(),log=[];
- const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
+ const host=quizHost.registrarQuizSecao({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},
   allowSender:()=>true,language:()=>'pt-BR',worker,
   reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
@@ -215,7 +215,7 @@ test('arquivo de quizzes corrompido vira .bak, avisa e o quiz volta ao reabrir',
  /* Reabrir o host, como fechar e abrir o livro: o estado vazio deixa o quiz
     funcionar de novo. */
  const handlers=new Map(),log=[];
- const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(n,f)=>handlers.set(n,f)},allowSender:()=>true,
+ const host=quizHost.registrarQuizSecao({runtime,registrar:{handle:(n,f)=>handlers.set(n,f)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeQuizWorker(),reviewPayload:()=>[],log:(_s,e)=>log.push(e)});
  t.after(()=>host.close());
  const reopened=await handlers.get('livros-quiz-abrir')({},'a'.repeat(64),1);

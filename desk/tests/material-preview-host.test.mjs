@@ -51,3 +51,9 @@ test('prévia inválida diz o campo, o que veio e o formato esperado',()=>{
  assert.throws(()=>assertPreviewPayload([]),ptMatches(/payload recebeu array\(0\); esperado object/));
  assert.doesNotThrow(()=>assertPreviewPayload({...payload,title:undefined,revision:' '}));
 });
+
+test('sem allowSender o preview é recusado (fail-closed, #742)', async () => {
+ const host = createMaterialPreviewHost({captureScope: () => 'A', scopeIsCurrent: () => true,
+  renderPdf: async () => { throw new Error('não devia renderizar'); }});
+ await assert.rejects(host.preview('qualquer', payload), ptMatches(/recusado em material-preview/));
+});

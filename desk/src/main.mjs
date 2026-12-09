@@ -326,6 +326,7 @@ const studyBackup=mountBackupPanelBoot(document,{
  verificar:id=>window.desk.backupVerify(id),previaRestauracao:id=>window.desk.backupRestorePreview(id),
  aplicarRestauracao:async(id,options)=>{
   const result=await window.desk.backupRestoreApply(id,options);
+  if(result?.cancelled)return result;
    S.connected=false;invalidateConnect();connectionState('');$('#messages').replaceChildren();
   await loadCourse(result.data);
   await syncFirstRun(result.data);
@@ -337,7 +338,7 @@ const studyBackup=mountBackupPanelBoot(document,{
  exportar:(directory,options)=>window.desk.shareExportCourse({directory,...options}),
  previaImportacao:(file,directory)=>window.desk.shareImportPreview({file,directory}), importar:async(file,directory)=>{const result=await window.desk.shareImportCourse({file,directory});await loadCourse(result.data);await syncFirstRun(result.data);return result;},
  abrirPasta:directory=>window.desk.backupOpenFolder(directory),enviarGit:()=>window.desk.backupGitPush()
-},{confirmar:text=>window.confirm(text)});
+});
 window.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.shiftKey&&['f','n'].includes(event.key.toLowerCase())&&document.querySelector('dialog[open]'))event.preventDefault();},true);
 async function openStudyStatsPanel(){const module=await studyStatsModule.load();module.openStudyStats();}
 Object.assign(menuHandlers,studyToolHandlers({search:()=>openStudySearch(),reviewToday:()=>openReviewToday(),notes:()=>openPdfNotes(),stats:()=>openStudyStatsPanel(),backup:()=>studyBackup.abrirBackup(),share:()=>studyBackup.abrirCompartilhar(),tutorPdf:()=>openTutorPdf()}));
