@@ -1,4 +1,4 @@
-/* Prova — o clique em "Começar sessão OpenCode" vale mesmo com o reconnect em
+/* Prova — o clique em "Começar sessão nova" vale mesmo com o reconnect em
    segundo plano (revisão connect Q2e). `startWithKey` religa a sessão que o
    aluno está deixando sem await; o `newSession` do botão recusava com
    `S.connecting` preenchido ("Aguarde: o tutor está sendo chamado") e o host
@@ -30,7 +30,7 @@ function primeState(session) {
   S.connectingSession = null;
 }
 
-test('o clique em "Começar sessão OpenCode" cria a sessão com o reconnect de fundo em voo', async () => {
+test('o clique em "Começar sessão nova" cria a sessão com o reconnect de fundo em voo', async () => {
   primeState('/antiga.jsonl');
   const started = [];
   window.desk.save = async () => true;

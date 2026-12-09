@@ -1,5 +1,5 @@
 // node tests/about-origin-ui.mjs — de onde o app se atualiza no Sobre (#109).
-// Mesma versão, origens diferentes: Release oficial, worktree e origem que
+// Mesma versão, origens diferentes: Versão oficial, worktree e origem que
 // sumiu. A origem inválida NÃO diz "Atualizada": diz que não dá para verificar.
 // Capturas sintéticas em /tmp/mesa-109-{normal,worktree,unavailable}.png.
 import assert from 'node:assert/strict';
@@ -56,9 +56,9 @@ await withArtifacts('about-origin',async ctx=>{
  /* 1. Origem normal: a instalação da Release não tem caminho na tela. */
  await paintState(ctx.app,{kind:'normal',path:'',worktree:false},CHECK_CURRENT);
  await openAbout(page);
- await page.waitForFunction(()=>document.querySelector('#about-origin')?.textContent==='Release oficial');
+ await page.waitForFunction(()=>document.querySelector('#about-origin')?.textContent==='Versão oficial');
  assert.equal(await page.locator('#about-origin').isVisible(),true);
- assert.equal(await originText(page),'Release oficial');
+ assert.equal(await originText(page),'Versão oficial');
  assert.equal(await page.locator('#about-origin .about-origin-path').count(),0,'origem normal não mostra caminho');
  await page.waitForFunction(()=>/^Atualizada\. Conferido hoje às \d{1,2}:\d{2}\.$/.test(document.querySelector('#about-update .update-text')?.textContent||''));
  await page.screenshot({path:shotFile('normal'),animations:'disabled'});
@@ -80,7 +80,7 @@ await withArtifacts('about-origin',async ctx=>{
  await page.screenshot({path:shotFile('worktree'),animations:'disabled'});
 
  /* A mesma versão da origem normal, distinguível pela tela. */
- assert.notEqual(await originText(page),'Release oficial');
+ assert.notEqual(await originText(page),'Versão oficial');
 
  /* 3. Origem inválida: nada de "Atualizada"; o Sobre diz que não dá para verificar. */
  await closeAbout(page);
@@ -95,4 +95,4 @@ await withArtifacts('about-origin',async ctx=>{
 
  assert.deepEqual(errors,[]);
 });
-console.log('about-origin-ui: PASS — Release oficial, worktree e origem inválida medidos no Sobre; capturas em /tmp/mesa-109-*.png.');
+console.log('about-origin-ui: PASS — Versão oficial, worktree e origem inválida medidos no Sobre; capturas em /tmp/mesa-109-*.png.');

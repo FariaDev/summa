@@ -409,10 +409,10 @@ await withArtifacts('model-picker-provider',async ctx=>{
     ler no mesmo quadro do catálogo (o Windows demora mais que o Linux, #165). */
  await page.locator('#model-empty').waitFor({state:'visible',timeout:10000});
  assert.equal(await page.locator('#model-empty').isVisible(),true,'a dica de um provedor só aparece');
- assert.match(await page.locator('#model-empty').innerText(),/Só há modelos do OpenCode Zen\. Entre em outro provedor\./);
+ assert.match(await page.locator('#model-empty').innerText(),/Só há modelos do OpenCode Zen\. Entre em outro serviço\./);
  const connect=page.locator('#model-connect-provider');
  await connect.waitFor({state:'visible',timeout:5000});
- assert.equal(await connect.isVisible(),true,'a dica tem a ação de entrar em outro provedor');
+ assert.equal(await connect.isVisible(),true,'a dica tem a ação de entrar em outro serviço');
  assert.equal((await connect.textContent()).trim(),'Entrar com uma conta');
  await reviewShot(page,out,'128-conectar-provedor.png');
  await connect.click();
