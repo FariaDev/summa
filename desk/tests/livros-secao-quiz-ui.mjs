@@ -52,6 +52,15 @@ await withArtifacts('livros-secao-quiz',async ctx=>{
  await setTheme(page,'dark');
  await shot(page,'02-cartao-escuro');
  await setTheme(page,'light');
+ /* #660: trocar o idioma no meio da pergunta não fecha o painel — regenera
+    no idioma novo com ele aberto. */
+ const quizPorClasse=page.locator('.livros-quiz:not(.livros-prova)');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('en');});
+ await expect(quizPorClasse).toBeVisible();
+ await expect(quizPorClasse.locator('.livros-quiz-pergunta')).toBeVisible({timeout:20000});
+ await shot(page,'02b-cartao-ingles');
+ await page.evaluate(async()=>{const {setUiLanguage}=await import('./src/ui-text.mjs');await setUiLanguage('pt-BR');});
+ await expect(card.locator('.livros-quiz-pergunta')).toBeVisible({timeout:20000});
  await card.getByRole('button',{name:'Uma equação'}).click();
  await expect(card.getByRole('status')).toContainText('Um algoritmo');
  await shot(page,'03-resposta-errada');

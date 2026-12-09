@@ -27,7 +27,7 @@ const entries = new Map();
  * `initChoiceStrip(box, {values:['auto','light'], value:'auto', labelOf:v=>v, pick:v=>apply(v)})`
  * @param {HTMLElement | null} box a caixa com `role="radiogroup"`
  * @param {ChoiceSpec} spec
- * @example initChoiceStrip(document.querySelector('#theme-mode'), {values: THEMES, value: S.currentTheme, labelOf: (v) => t(`settings.theme.${v}`), pick: (v) => applyTheme(v)})
+ * @example initChoiceStrip(document.querySelector('#theme-mode'), {values: THEMES, value: S.currentTheme, labelOf: (v) => t(THEME_LABEL_KEYS[v] ?? v), pick: (v) => applyTheme(v)})
  */
 export function initChoiceStrip(box, spec) {
   if (!box) return;

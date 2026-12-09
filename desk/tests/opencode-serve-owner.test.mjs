@@ -641,8 +641,9 @@ test('join durante a leitura da chave não envenena a revalidação da próxima 
   await tickServe(10);
   assert.equal(state.keyReads.length, 1, 'a primeira subida está lendo a chave');
   owner.cancelStarting(primeira, {keepStarting: true, reason: 'troca de matéria'});
-  /* A segunda conversa se junta antes de a subida fixar o print: não há o que
-     comparar ainda, e essa passagem não pode virar decisão cacheada. */
+  /* A segunda conversa se junta antes de a subida fixar o print: espera o
+     print assentar e revalida então (#654); essa leitura não pode virar
+     decisão cacheada para a próxima conversa. */
   const segunda = {};
   const second = owner.acquire(segunda);
   await tickServe(10);
@@ -650,12 +651,16 @@ test('join durante a leitura da chave não envenena a revalidação da próxima 
   await tickServe(20);
   assert.equal(state.startCalls.length, 1);
   assert.equal(state.startCalls[0].env.OPENCODE_API_KEY, 'chave-A');
-  /* A chave troca e chega a terceira conversa: relê e recomeça. */
+  /* A chave troca e chega a terceira conversa: relê e recomeça. São três
+     leituras até o start novo: a em voo do segundo join, a relida do terceiro
+     e a da subida que substitui. */
   state.key = 'chave-B';
   const terceira = {};
   const third = owner.acquire(terceira);
   await tickServe(10);
   assert.ok(state.keyReads.length >= 1, 'a terceira conversa relê a chave');
+  state.keyReads.shift()?.();
+  await tickServe(20);
   state.keyReads.shift()?.();
   await tickServe(20);
   state.keyReads.shift()?.();
@@ -668,6 +673,88 @@ test('join durante a leitura da chave não envenena a revalidação da próxima 
   assert.equal(cancelled.error?.message, CANCELLED_TEXT);
   assert.match((await second).baseUrl, /^http:\/\/127\.0\.0\.1:/);
   assert.match((await third).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  await owner.stop();
+});
+
+/* #654: quem se junta DURANTE a leitura da chave (print ainda não assentou)
+   espera o print e revalida então — desistir da leitura herdava o servidor
+   com a chave velha. A chave troca entre a captura da leitura em voo e a
+   chegada da conversa nova. */
+test('join durante a leitura com chave trocada recomeça com a nova (#654)', async () => {
+  const {owner, state} = createGatedKeyOwner();
+  const primeira = {};
+  const firstOutcome = owner.acquire(primeira).then((lease) => ({lease}), (error) => ({error}));
+  await tickServe(10);
+  assert.equal(state.keyReads.length, 1, 'a subida está lendo a chave-A');
+  owner.cancelStarting(primeira, {keepStarting: true, reason: 'troca de matéria'});
+  state.key = 'chave-B';
+  const segunda = {};
+  const second = owner.acquire(segunda);
+  await tickServe(10);
+  state.keyReads.shift()?.();
+  await tickServe(20);
+  assert.ok(state.keyReads.length >= 1, 'a revalidação do join lê a chave de novo');
+  state.keyReads.shift()?.();
+  await tickServe(20);
+  state.keyReads.shift()?.();
+  await tickServe(20);
+  assert.equal(state.startCalls.length, 2, 'a subida com a chave velha foi recomeçada');
+  assert.equal(state.startCalls[1].env.OPENCODE_API_KEY, 'chave-B', 'o servidor novo usa a chave nova');
+  state.startGates.shift()?.resolve();
+  state.startGates.shift()?.resolve();
+  const cancelled = await firstOutcome;
+  assert.equal(cancelled.error?.message, CANCELLED_TEXT);
+  assert.match((await second).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  await owner.stop();
+});
+
+/* #654: acquireAuth que se junta à primeira subida revalida como o acquire —
+   binário trocado durante a subida não pode entregar o servidor velho às
+   rotas de credencial. */
+/* #654 (revisão): join do acquireAuth sem waiter — a conversa dona cancela
+   com keepStarting enquanto a subida espera a entrada por provedor; ao
+   acordar, a lista vazia rejeitava o join como cancelado. */
+test('acquireAuth que se junta após cancelamento keepStarting não é rejeitado (#654)', async () => {
+  const {owner, state} = createGatedOwner();
+  const authPrimeiro = owner.acquireAuth();
+  await tickServe(20);
+  assert.equal(state.startCalls.length, 1, 'a entrada por provedor está subindo');
+  const primeira = {};
+  const firstOutcome = owner.acquire(primeira).then((lease) => ({lease}), (error) => ({error}));
+  await tickServe(20);
+  owner.cancelStarting(primeira, {keepStarting: true, reason: 'troca de matéria'});
+  const auth = owner.acquireAuth();
+  await tickServe(20);
+  state.releases.shift()?.();
+  await tickServe(30);
+  assert.equal(state.startCalls.length, 2, 'acordada da entrada, a subida seguiu para a chave em vez de cancelar o join');
+  state.releases.shift()?.();
+  const cancelled = await firstOutcome;
+  assert.equal(cancelled.error?.message, CANCELLED_TEXT);
+  assert.match((await authPrimeiro).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  assert.match((await auth).baseUrl, /^http:\/\/127\.0\.0\.1:/);
+  await owner.stop();
+});
+
+test('acquireAuth durante a subida com binário trocado recomeça com o novo (#654)', async () => {
+  const {owner, state} = createGatedOwner();
+  const primeira = {};
+  const firstOutcome = owner.acquire(primeira).then((lease) => ({lease}), (error) => ({error}));
+  await tickServe(20);
+  assert.equal(state.startCalls.length, 1);
+  assert.equal(state.startCalls[0].binary, '/fake/opencode');
+  state.binary = '/fake/opencode-novo';
+  const auth = owner.acquireAuth();
+  await tickServe(20);
+  assert.equal(state.startCalls.length, 2, 'a subida guardada foi recomeçada');
+  assert.equal(state.startCalls[1].binary, '/fake/opencode-novo', 'o servidor novo usa o binário novo');
+  state.releases.shift()?.();
+  state.releases.shift()?.();
+  /* Quem já esperava a subida adota a nova (a revalidação aborta a velha e as
+     esperas passam para a seguinte), então a primeira conversa recebe o
+     binário novo, como o acquireAuth. */
+  assert.equal((await firstOutcome).lease.binary, '/fake/opencode-novo');
+  assert.equal((await auth).binary, '/fake/opencode-novo');
   await owner.stop();
 });
 

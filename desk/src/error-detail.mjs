@@ -10,7 +10,7 @@
    serve aos dois catálogos. Segredo (chave, token) não passa
    por aqui: texto curto sem barra sairia inteiro. */
 
-import {MESSAGE_ESC, MESSAGE_MARK, MESSAGE_SEP, message, parseMessage} from './i18n.mjs';
+import {flattenMessageText, message, parseMessage} from './i18n.mjs';
 
 /* Barra no meio passa (`text/plain`); no começo seria caminho (`/Users/…`, `~/…`). */
 const SAFE_TEXT = /^(?![/~])[\p{L}\p{N} _.,:@+#=/-]{0,40}$/u;
@@ -83,7 +83,7 @@ export function causeText(error) {
 export function causeArg(error) {
   const text = causeText(error);
   if (parseMessage(text)) return text;
-  return text.replaceAll(MESSAGE_MARK, '').replaceAll(MESSAGE_ESC, '').replaceAll(MESSAGE_SEP, ' ');
+  return flattenMessageText(text);
 }
 
 /**

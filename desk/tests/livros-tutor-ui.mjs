@@ -193,10 +193,25 @@ await withArtifacts('livros-tutor',async ctx=>{
  const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
  const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
  const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
+ /* #654: recentes do chat aparecem no popover do Livros (mesma fonte). */
+ await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  m.loadModelRecents({opencode:[['opencode','gpt-5.5']]});
+ });
  await chipModelo.click();
  await expect(popLivro).toBeVisible();
- await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toBeVisible();
- await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).click();
+ await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first()).toBeVisible();
+ await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toHaveCount(2,'grupo de recentes do chat + grupo do provedor');
+ /* A volta prova com um modelo NÃO semeado: pick do Big Pickle entra na
+    frente dos recentes do chat (o semeado fica atrás), senão o assert
+    seguinte testaria o próprio seed. */
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','big-pickle'])}']`).click();
+ await expect.poll(()=>record().model).toBe('opencode/big-pickle');
+ await expect.poll(()=>page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return m.modelRecentsSnapshot().opencode;
+ })).toEqual([['opencode','big-pickle'],['opencode','gpt-5.5']],'pick não semeado entra nos recentes do chat');
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first().click();
  await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5','trocar o modelo zera o esforço');
  await expect(page.locator('#livros-effort-strip')).toBeVisible();
@@ -204,6 +219,19 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect.poll(()=>record().effort).toBe('high');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
  assert.equal(record().model,'opencode/gpt-5.5');
+ /* #654: o pick do Livros alimenta os recentes do chat, e a estrela daqui
+    alimenta os favoritos dele — uma fonte só para os dois seletores. */
+ const retratos=await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return {recentes:m.modelRecentsSnapshot(),favoritos:m.modelFavoritesSnapshot()};
+ });
+ assert.deepEqual(retratos.recentes.opencode?.[0],['opencode','gpt-5.5'],'depois do pick do GPT semeado, ele volta à frente');
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','deepseek-v4.1-flash-free'])}'] .model-row-star`).click();
+ const favoritosChat=await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return m.modelFavoritesSnapshot();
+ });
+ assert.deepEqual(favoritosChat.opencode?.[0],['opencode','deepseek-v4.1-flash-free'],'estrela do Livros entra nos favoritos do chat');
  await shot(page,'06-modelo-trocado');
  await page.keyboard.press('Escape');
  await expect(popLivro).toBeHidden();
@@ -255,7 +283,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  const novoChip=novoTutor.locator('.livros-tutor-modelo');
  await expect(novoChip.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
  await novoChip.click();
- await expect(novaPagina.locator('#livros-model-list [role="option"][aria-selected="true"]')).toHaveAttribute('data-key',JSON.stringify(['opencode','gpt-5.5']));
+ await expect(novaPagina.locator('#livros-model-list [role="option"][aria-selected="true"]').first()).toHaveAttribute('data-key',JSON.stringify(['opencode','gpt-5.5']));
  await expect(novaPagina.locator('#livros-effort-strip [aria-checked="true"]')).toHaveAttribute('data-level','high');
  await novaPagina.keyboard.press('Escape');
  await expect(novoTutor.getByRole('log')).toContainText('O que acontece na página 6?');

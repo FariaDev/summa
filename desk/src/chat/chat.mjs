@@ -722,7 +722,11 @@ window.desk.onEvent(e=>{
       Aviso de catálogo ao abrir (sem `turnId`) não tem turno para marcar e
       segue no toast. */
    applyModelFallback(e.model,e.thinkingLevel||'');
-   if(!e.turnId||!markRefusedTurn({runId:e.runId,text:uiText(String(e.message||''))}))toast(e.message);
+   /* Aviso atrasado (#654): com turnId, a marca vai ao turno (descritor já
+      certo no main) e nunca ao toast efêmero — mesmo quando o aluno já
+      enviou a pergunta seguinte e a marca não tem onde pintar. */
+   if(e.turnId)markRefusedTurn({runId:e.runId,text:uiText(String(e.message||''))});
+   else toast(e.message);
   }
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
   else{
