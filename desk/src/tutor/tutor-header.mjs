@@ -7,6 +7,7 @@ import {sidechatOpen,toggleSidechat} from '../support.mjs';
 import {isChatFull,toggleChatFull} from '../chat/chat-full.mjs';
 import {miniMenuItem,toggleMiniMode} from '../mini-mode.mjs';
 import {resetModelSearch} from '../model-picker-ui.mjs';
+import {wireModelChipToggle} from '../model-picker-surface.mjs';
 import core from '../generated/tutorheader.core.js';
 import boxCore from '../generated/composerbox.core.js';
 import {t,text as translate,LANGUAGE_EVENT} from '../ui-text.mjs';
@@ -309,18 +310,19 @@ function wire(){
   try{await host.renderConversations();}finally{listing=false;}
   openPop('#conversations-pop');
  });
- $('#model-indicator').addEventListener('click',event=>{
-  if(isOpen('#model-pop')){closeTutorPops({restoreFocus:true});return;}
-  openPop('#model-pop');
-  /* O catálogo pode ter chegado parcial no connect; relê ao abrir o seletor
-     sem esperar nada no connect (#528). */
-  if(!S.busy&&!S.uncertain)void refreshModelCatalog();
-  /* Aberto por teclado, o foco entra no primeiro campo; pelo mouse o foco
-     fica onde está (um select focado à força ganharia anel de foco). */
-  if(event.detail===0)focusModelField();
- });
- $('#model-indicator').addEventListener('keydown',event=>{
-  if(event.key==='ArrowDown'){event.preventDefault();if(!isOpen('#model-pop')){openPop('#model-pop');if(!S.busy&&!S.uncertain)void refreshModelCatalog();}focusModelField();}
+ /* O clique e o ArrowDown do indicador são a fiação da superfície (#718);
+    abrir/fechar continuam com a orquestração dos seis popovers daqui. */
+ wireModelChipToggle({
+  chip:$('#model-indicator'),
+  isOpen:()=>isOpen('#model-pop'),
+  open:()=>{
+   openPop('#model-pop');
+   /* O catálogo pode ter chegado parcial no connect; relê ao abrir o seletor
+      sem esperar nada no connect (#528). */
+   if(!S.busy&&!S.uncertain)void refreshModelCatalog();
+  },
+  close:()=>closeTutorPops({restoreFocus:true}),
+  focusField:focusModelField,
  });
  /* Sair do popover com Tab fecha (o foco não fica órfão num popover aberto). */
  $('#model-pop').addEventListener('focusout',event=>{

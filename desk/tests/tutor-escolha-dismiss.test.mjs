@@ -76,7 +76,7 @@ globalThis.document = {
   removeEventListener() {},
 };
 
-const {wirePopoverDismiss} = await import('../src/livros/tutor-escolha.mjs');
+const {wirePopoverDismiss} = await import('../src/model-picker-surface.mjs');
 
 function montar(doc, signal) {
   const chip = new FakeNode();
