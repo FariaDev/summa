@@ -423,8 +423,8 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
    try{fs.writeFileSync(ggbBridgeFile,JSON.stringify({port:address.port,token:ggbToken}),{mode:0o600});}catch(error){appendLog('ggb',`ponte do GeoGebra sem arquivo de descoberta: ${error.message}`);}
   });
  }
- function register(ipcMain){
-  ipcMain.handle('ggb-view',(_e,payload)=>{
+ function register(registrar){
+  registrar.handle('ggb-view',(_e,payload)=>{
    if(payload?.visible){
     const rect=payload.rect||{};
     const width=Number(rect.width)||0,height=Number(rect.height)||0;
@@ -443,11 +443,11 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
     appletReady().then(ready=>{if(ready)announceGgbReady(true);else watchGgbReady();});
    }else hideGgbView();
   });
-  ipcMain.handle('ggb-freeze',()=>freezeGgbView());
-  ipcMain.handle('ggb-snapshot',()=>captureGgbSnapshot());
-  ipcMain.handle('ggb-board',()=>board.status());
-  ipcMain.handle('ggb-restore',()=>serial(async()=>{await ensureReady();const result=await board.restore();await captureGgbSnapshot();return result;}));
-  ipcMain.handle('ggb-shot',async()=>{
+  registrar.handle('ggb-freeze',()=>freezeGgbView());
+  registrar.handle('ggb-snapshot',()=>captureGgbSnapshot());
+  registrar.handle('ggb-board',()=>board.status());
+  registrar.handle('ggb-restore',()=>serial(async()=>{await ensureReady();const result=await board.restore();await captureGgbSnapshot();return result;}));
+  registrar.handle('ggb-shot',async()=>{
    const contents=liveContents();
    if(!contents||!ggbVisible)throw Error(uiMsg('ggb.err.openFirst'));
    const ready=await contents.executeJavaScript('Promise.resolve(window.__ggbReady===true)',true).catch(()=>false);

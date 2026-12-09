@@ -24,17 +24,17 @@ function harness({messageResponse = 0, openCourseNote = null, allowSender} = {})
   dialog.messageResponse = messageResponse;
   const fakeT = (key) => ({'link.confirm.title': 'Abrir este link?', 'link.confirm.open': 'Abrir', 'common.cancel': 'Cancelar'})[key] || key;
   registerUpdateHost({
-    ipcMain, shell, dialog, allowSender: allowSender === undefined ? () => true : allowSender, t: fakeT, runtime, deskDir: runtime,
+    registrar: ipcMain, shell, dialog, allowSender: allowSender === undefined ? () => true : allowSender, t: fakeT, runtime, deskDir: runtime,
     logFile: path.join(runtime, 'desk.log'), testMode: false,
     app: {hasSingleInstanceLock: () => true, getVersion: () => '0.5.0'},
     config: () => ({}), win: () => null, appendLog: () => {}, toolHost: toolHostStub,
     openCourseNote,
   });
-  return {ipcMain, shell, dialog, runtime};
+  return {registrar: ipcMain, shell, dialog, runtime};
 }
 
 test('#635: destino conhecido da Mesa abre direto, sem confirmação', async () => {
-  const {ipcMain, shell, dialog, runtime} = harness();
+  const {registrar: ipcMain, shell, dialog, runtime} = harness();
   try {
     const url = 'https://github.com/FariaDev/summa/releases/tag/v1.2.3';
     await ipcMain.invoke('open-external', url);
@@ -48,7 +48,7 @@ test('#635: destino conhecido da Mesa abre direto, sem confirmação', async () 
 });
 
 test('#635: URL https fora da lista sem o "Abrir" nativo não abre', async () => {
-  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  const {registrar: ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
   try {
     const result = await ipcMain.invoke('open-external', 'https://exemplo.com/phishing?x=1');
     assert.equal(result, false);
@@ -64,7 +64,7 @@ test('#635: URL https fora da lista sem o "Abrir" nativo não abre', async () =>
 });
 
 test('#635: payload do tutor/atividade traz o texto do link no detalhe nativo', async () => {
-  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  const {registrar: ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
   try {
     const result = await ipcMain.invoke('open-external', {kind: 'external-link', url: 'https://exemplo.com/guia', label: 'guia da matéria'});
     assert.equal(result, false, 'cancelar no nativo não abre, mesmo com label');
@@ -77,7 +77,7 @@ test('#635: payload do tutor/atividade traz o texto do link no detalhe nativo', 
 });
 
 test('#635: destino conhecido via payload external-link abre direto', async () => {
-  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  const {registrar: ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
   try {
     const url = 'https://github.com/FariaDev/summa/releases/tag/v9';
     await ipcMain.invoke('open-external', {kind: 'external-link', url, label: 'notas'});
@@ -89,7 +89,7 @@ test('#635: destino conhecido via payload external-link abre direto', async () =
 });
 
 test('#635: URL https fora da lista com o "Abrir" nativo abre', async () => {
-  const {ipcMain, shell, runtime} = harness({messageResponse: 1});
+  const {registrar: ipcMain, shell, runtime} = harness({messageResponse: 1});
   try {
     const url = 'https://exemplo.com/guia';
     await ipcMain.invoke('open-external', url);
@@ -100,7 +100,7 @@ test('#635: URL https fora da lista com o "Abrir" nativo abre', async () => {
 });
 
 test('#635: http:, file: e não-string seguem recusados, sem diálogo', async () => {
-  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 1});
+  const {registrar: ipcMain, shell, dialog, runtime} = harness({messageResponse: 1});
   try {
     for (const bad of ['http://exemplo.com/', 'file:///etc/passwd', 'javascript:alert(1)', 42, null]) {
       await assert.rejects(() => ipcMain.invoke('open-external', bad), /err\.update\.badLink/);
@@ -113,7 +113,7 @@ test('#635: http:, file: e não-string seguem recusados, sem diálogo', async ()
 });
 
 test('#635: remetente não conferido é recusado antes de abrir', async () => {
-  const {ipcMain, shell, runtime} = harness({allowSender: () => false});
+  const {registrar: ipcMain, shell, runtime} = harness({allowSender: () => false});
   try {
     await assert.rejects(
       () => ipcMain.invoke('open-external', 'https://github.com/FariaDev/summa/releases/tag/v1'),
@@ -128,7 +128,7 @@ test('#635: remetente não conferido é recusado antes de abrir', async () => {
 test('#635: ramo course-note continua delegado ao host das notas', async () => {
   const seen = [];
   const openCourseNote = async (event, request) => { seen.push(request); };
-  const {ipcMain, shell, runtime} = harness({openCourseNote});
+  const {registrar: ipcMain, shell, runtime} = harness({openCourseNote});
   try {
     const request = {kind: 'course-note', courseId: 'Calculo', rel: 'nota.md'};
     await ipcMain.invoke('open-external', request);
@@ -142,7 +142,7 @@ test('#635: ramo course-note continua delegado ao host das notas', async () => {
 /* Ressalva da revisão: sem `allowSender` entregue, o handler recusa fechado —
    nem destino conhecido passa. */
 test('#635: sem allowSender, open-external recusa mesmo destino conhecido', async () => {
-  const {ipcMain, shell, runtime} = harness({allowSender: null});
+  const {registrar: ipcMain, shell, runtime} = harness({allowSender: null});
   try {
     await assert.rejects(
       () => ipcMain.invoke('open-external', 'https://github.com/FariaDev/summa/releases/tag/v1'),
@@ -160,7 +160,7 @@ test('#635: caminho codificado (%2f/%5c/%2e) não conta como conhecido e confirm
   assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/..%5c..%5cevil'), false);
   assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/%2e%2e/evil'), false);
   assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/tag/v1%2f2'), false);
-  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  const {registrar: ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
   try {
     const result = await ipcMain.invoke('open-external', 'https://github.com/FariaDev/summa/releases/..%2f..%2fevil');
     assert.equal(result, false, 'sem o atalho, o nativo pergunta — e o Cancelar não abre');
@@ -173,7 +173,7 @@ test('#635: caminho codificado (%2f/%5c/%2e) não conta como conhecido e confirm
 
 /* Ressalva da revisão: rótulo com controle/bidi não chega ao `detail`. */
 test('#635: label com caracteres de controle e bidi é limpo antes do nativo', async () => {
-  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  const {registrar: ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
   try {
     const label = 'guia\u202E\u0007com\u2066moc\u0085';
     await ipcMain.invoke('open-external', {kind: 'external-link', url: 'https://exemplo.com/guia', label});

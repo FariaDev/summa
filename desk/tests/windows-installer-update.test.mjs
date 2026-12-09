@@ -187,7 +187,7 @@ test('settle não remove caminhos ausentes, vazios ou relativos',async()=>{
 function installerHost({runtime,fake,quit=()=>{},version='1.4.0',hasLock=true}){
  const ipcMain=fakeIpcMain();
  registerUpdateHost({
-  ipcMain,shell:fakeShell(),runtime,deskDir:INSTALLED,logFile:path.join(runtime,'desk.log'),testMode:false,
+  registrar: ipcMain,shell:fakeShell(),runtime,deskDir:INSTALLED,logFile:path.join(runtime,'desk.log'),testMode:false,
   app:{isPackaged:false,getVersion:()=>version,hasSingleInstanceLock:()=>hasLock,quit},config:()=>({}),win:()=>null,appendLog:()=>{},
   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},
   platform:'win32',env:{LOCALAPPDATA:LOCAL},installerUpdate:fake,

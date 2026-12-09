@@ -54,8 +54,8 @@ function normalizeKeymap(raw){
  * Cria o menu nativo com os atalhos do usuário por cima dos padrões.
  * @param {{live: import('./main.cjs').DeskLive, Menu: typeof import('electron').Menu, captureAvailable: () => boolean, writingApp?: () => string, platform?: NodeJS.Platform}} options
  *   `live` traz config, estado, janela e o host de idioma do main; `platform` decide os itens só do macOS
- * @returns {{buildMenu:()=>void, setKeymap:(raw:unknown)=>{ok:true, menu:number}, register:(ipcMain:{handle:Function})=>void}}
- * @example const deskMenu=createDeskMenu({live,Menu,captureAvailable});deskMenu.register(ipcMain);deskMenu.buildMenu();
+ * @returns {{buildMenu:()=>void, setKeymap:(raw:unknown)=>{ok:true, menu:number}, register:(registrar:{handle:Function})=>void}}
+ * @example const deskMenu=createDeskMenu({live,Menu,captureAvailable});deskMenu.register(registrar);deskMenu.buildMenu();
  */
 function createDeskMenu({live,Menu,captureAvailable,writingApp=()=>'Xournal++',platform=process.platform}){
  let keymap={};
@@ -106,7 +106,7 @@ function createDeskMenu({live,Menu,captureAvailable,writingApp=()=>'Xournal++',p
   if(live.win&&!live.win.isDestroyed())buildMenu();
   return {ok:true,menu:Object.keys(keymap).length};
  }
- function register(ipcMain){ipcMain.handle('set-keymap',(_e,raw)=>setKeymap(raw));}
+ function register(registrar){registrar.handle('set-keymap',(_e,raw)=>setKeymap(raw));}
  return {buildMenu,setKeymap,register};
 }
 

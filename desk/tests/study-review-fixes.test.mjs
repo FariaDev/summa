@@ -72,7 +72,7 @@ test('consulta do agendador sem backup devido não trava navegação nem persist
  let mutations=0,persists=0,idles=0;
  try {
   write(runtime,'desk.json','{}');backup.writeConfig(runtime,{destination:root,auto:true,idleMinutes:30,intervalHours:24});
-  const host=registerBackupHost({t:ptT,ipcMain:{handle(){}},dialog:{},shell:{},win:()=>null,runtime:()=>runtime,deskDir:'',courses:()=>[],courseId:()=>'',persist:()=>{persists++;},idle:async()=>{idles++;},mutate:async(_kind,fn)=>{mutations++;return fn();},stop(){},afterRestore(){},adopt(){},log(){}});
+  const host=registerBackupHost({t:ptT,registrar:{handle(){}},dialog:{},shell:{},win:()=>null,runtime:()=>runtime,deskDir:'',courses:()=>[],courseId:()=>'',persist:()=>{persists++;},idle:async()=>{idles++;},mutate:async(_kind,fn)=>{mutations++;return fn();},stop(){},afterRestore(){},adopt(){},log(){}});
   assert.equal((await host.auto()).ran,false);
   assert.deepEqual([mutations,persists,idles],[0,0,0]);
   const old=Date.now()/1000-3600;

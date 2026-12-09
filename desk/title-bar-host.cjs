@@ -52,18 +52,18 @@ function titleBarOverlayFrom(raw){
 
 /**
  * Liga o IPC da barra de título: cores e altura dos botões da janela e o menu do ≡.
- * @param {{ipcMain: {handle: Function}, getWin: () => any, Menu: {getApplicationMenu: () => any}, enabled: boolean}} deps
+ * @param {{registrar: {handle: Function}, getWin: () => any, Menu: {getApplicationMenu: () => any}, enabled: boolean}} deps
  * @returns {void}
- * @example registerTitleBar({ipcMain, getWin:()=>win, Menu, enabled:true});
+ * @example registerTitleBar({registrar, getWin:()=>win, Menu, enabled:true});
  */
-function registerTitleBar({ipcMain,getWin,Menu,enabled}){
- ipcMain.handle('title-bar-overlay',(_e,raw)=>{
+function registerTitleBar({registrar,getWin,Menu,enabled}){
+ registrar.handle('title-bar-overlay',(_e,raw)=>{
   const win=getWin();
   if(!enabled||!win||win.isDestroyed())return {ok:false};
   win.setTitleBarOverlay(titleBarOverlayFrom(raw));
   return {ok:true};
  });
- ipcMain.handle('title-bar-menu',(_e,raw)=>{
+ registrar.handle('title-bar-menu',(_e,raw)=>{
   const win=getWin();
   const menu=Menu.getApplicationMenu();
   if(!win||win.isDestroyed()||!menu)return {ok:false};

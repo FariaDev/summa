@@ -12,12 +12,12 @@ const core = require('./src/generated/rodadasemdicas.core.js').default;
 const {maxImages} = require('./src/generated/attachments.core.js').default;
 
 /** Create the course/session-scoped round host; only this host handles the key.
- * @param {{ipcMain:import('electron').IpcMain, runtime:string, current:Function, capture:Function, promptImages:Function,
+ * @param {{registrar:import('./types/host-deps').IpcRegistrar, runtime:string, current:Function, capture:Function, promptImages:Function,
  *   worker:Function, allowSender:Function, grant:Function, openPdf:Function, t:Function, language:Function, captureAvailable:()=>boolean,
  *   ask?:typeof askRoundTutor, savePdf?:typeof material.savePdf}} deps
  * @example const rounds = createNoHintsHost(deps); rounds.register();
  */
-function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, worker, allowSender, grant, openPdf, t, language, captureAvailable, ask = askRoundTutor, savePdf = material.savePdf}) {
+function createNoHintsHost({registrar, runtime, current, capture, promptImages, worker, allowSender, grant, openPdf, t, language, captureAvailable, ask = askRoundTutor, savePdf = material.savePdf}) {
  const pending = new Set();
  const file = ({course, session}) => path.join(runtime, 'exam-rounds', createHash('sha256').update(JSON.stringify([course.id, path.basename(session)])).digest('hex') + '.json');
  const read = scope => scope?.course && scope.session ? readJson(file(scope)) : null;
@@ -56,7 +56,7 @@ function createNoHintsHost({ipcMain, runtime, current, capture, promptImages, wo
  }
 
  function register() {
-  ipcMain.handle('exam-round', async (event, action) => {
+  registrar.handle('exam-round', async (event, action) => {
    if (!allowSender(event)) throw error('unavailable');
    const scope = current(), record = read(scope);
    if (!record || action === 'view') return view(scope);

@@ -16,7 +16,7 @@ async function hostWith(answer) {
   dialog.answer = answer;
   const log = [];
   const executables = registerExecutableHost({
-    ipcMain, dialog, win: () => null,
+    registrar: ipcMain, dialog, win: () => null,
     message: (key, args = {}) => `${key}${Object.values(args).join('')}`,
     t: (key) => `t:${key}`,
     log: (area, line) => log.push([area, line]),

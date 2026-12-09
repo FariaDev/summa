@@ -79,11 +79,11 @@ function parseQuiz(text){
 
 /**
  * Registra a pergunta isolada da conversa e grava a revisão somente ao concluir.
- * @param {{ipcMain:import('electron').IpcMain,runtime:string,allowSender:Function,language:()=>string,
+ * @param {{registrar:import('../../types/host-deps').IpcRegistrar,runtime:string,allowSender:Function,language:()=>string,
  * worker:Function,reviewPayload:Function,log:Function}} deps
  * @example const quiz=registrarQuizSecao(deps);
  */
-function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewPayload,log}){
+function registrarQuizSecao({registrar,runtime,allowSender,language,worker,reviewPayload,log}){
  const perguntas=new Map(),controller=new AbortController();
  const arquivo=id=>path.join(runtime,'livros',id,'quiz-secoes.json');
  const chave=(id,pagina,idioma)=>[id,pagina,idioma].join(':');
@@ -116,7 +116,7 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   }
  }
  function handle(canal,operacao){
-  ipcMain.handle(canal,async(e,id,pagina,opcao)=>{
+  registrar.handle(canal,async(e,id,pagina,opcao)=>{
    if(!allowSender(e)||!Number.isSafeInteger(pagina)||pagina<1)throw Error('livros: seção inválida');
    const {indice}=await abrirIndiceTutor(runtime,id);
    if(pagina>indice.paginas)throw Error('livros: seção inválida');

@@ -25,7 +25,7 @@ const {createOpenExternalHost,isKnownExternalUrl}=require('./src/open-external-h
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
-function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
+function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  /* ---------- updater por clique + painel de componentes ----------
     Somente GETs públicos (releases do GitHub + registry npm); zero telemetria.
@@ -73,8 +73,8 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   if(!usesSystemNode||originFacts().kind==='unavailable'||oldRepository())return null;
   return nativeSwitch.switchTarget({platform,arch});
  }
- ipcMain.handle('update-switch-target',()=>switchTarget());
- ipcMain.handle('update-switch',async()=>{
+ registrar.handle('update-switch-target',()=>switchTarget());
+ registrar.handle('update-switch',async()=>{
   if(TEST_MODE)throw Error(uiMsg('err.update.testMode'));
   const target=switchTarget();
   if(!target||!configFile)throw Error(uiMsg('err.update.switchUnavailable'));
@@ -237,8 +237,8 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  }
- ipcMain.handle('update-progress-state',()=>updateProgress);
- ipcMain.handle('update-cancel',async()=>{
+ registrar.handle('update-progress-state',()=>updateProgress);
+ registrar.handle('update-cancel',async()=>{
   if(updateProgress?.status!=='downloading'||!download)return false;
   download.controller.abort();
   await download.run;
@@ -262,7 +262,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
    if(checking.quitting)app.quit();
   }
  }
- ipcMain.handle('update-restart',async()=>{
+ registrar.handle('update-restart',async()=>{
   if(!staged||!dialogsCore.updateMayRestart(staged.state,true))return {ok:false};
   const lock=updater.acquireLock(runtime);
   if(!lock.ok)throw lockedUpdateError({lock,appendLog});
@@ -315,7 +315,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
     .catch(error=>appendLog('update',`resultado do DMG não registrado: ${causeArg(error)}`));
   }
  }
- ipcMain.handle('update-origin',()=>originFacts());
+ registrar.handle('update-origin',()=>originFacts());
  function classifyUpdate(result){
   /* #21: com versão nova anunciada, a instalação do repositório antigo vira o
      aviso de reinstalar — nunca o "Atualizar e reiniciar" que recusaria. */
@@ -326,14 +326,14 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   }
   return result;
  }
- ipcMain.handle('update-check',async(_e,opts)=>{
+ registrar.handle('update-check',async(_e,opts)=>{
   /* Origem que não recebe atualização não vira "Atualizada": o Sobre diz que
      não dá para verificar (#109). */
   if(originFacts().kind==='unavailable')return {status:'unverifiable',version:'',notes:'',url:'',current:app.getVersion()};
   if(TEST_MODE)return {status:'unknown',version:'',notes:'',url:'',current:app.getVersion()};
   return classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:!!opts?.manual,cacheFile:updateCacheFile}));
  });
- ipcMain.handle('update-apply',async()=>{
+ registrar.handle('update-apply',async()=>{
   if(TEST_MODE)throw Error(uiMsg('err.update.testMode'));
   const target=updater.readCache(updateCacheFile)?.release?.version;
   if(!target)throw Error(uiMsg('err.update.noneKnown'));
@@ -389,13 +389,13 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
   ...fixtures,
  });
  const toolFixtures=fixtures;
- ipcMain.handle('components',(_e,opts)=>components.collect({deskDir,config:config(),cacheFile:updateCacheFile,version:app.getVersion(),manual:!!opts?.manual,testMode:TEST_MODE,
+ registrar.handle('components',(_e,opts)=>components.collect({deskDir,config:config(),cacheFile:updateCacheFile,version:app.getVersion(),manual:!!opts?.manual,testMode:TEST_MODE,
   latestOverride:toolFixtures.latestOverride,claudeLauncher:toolFixtures.claudeLauncher,systemNode:usesSystemNode}));
- ipcMain.handle('tool-notices',()=>tools.notices());
- ipcMain.handle('tool-notices-opened',()=>tools.opened());
- ipcMain.handle('tool-notice-postpone',(_e,id)=>tools.postpone(id));
- ipcMain.handle('tool-notice-ignore',(_e,id)=>tools.ignore(id));
- ipcMain.handle('tool-update-run',(_e,id)=>tools.run(id));
+ registrar.handle('tool-notices',()=>tools.notices());
+ registrar.handle('tool-notices-opened',()=>tools.opened());
+ registrar.handle('tool-notice-postpone',(_e,id)=>tools.postpone(id));
+ registrar.handle('tool-notice-ignore',(_e,id)=>tools.ignore(id));
+ registrar.handle('tool-update-run',(_e,id)=>tools.run(id));
  /* Resultado REAL da última atualização (C1): gravado pelo worker em
     update.json; o Sobre mostra na reabertura (atualizada/recuperada/incompleta). */
  /* #196: na primeira abertura do app instalado depois da troca, `switchNote`
@@ -403,7 +403,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
     processo: o Sobre pede o resultado de novo sem gastar o aviso. */
  /** @type {boolean|null} */
  let switchNote=null;
- ipcMain.handle('update-result',()=>{
+ registrar.handle('update-result',()=>{
   if(TEST_MODE)return null;
   if(switchNote===null)switchNote=takeSwitchNote({runtime,deskDir,platform,env});
   const cache=updater.readCache(updateCacheFile);
@@ -414,7 +414,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  });
  /* Acesso ao desk.log (C1): o resultado de rollback se explica no log. O
     desk.log é JSON por linha, para máquina; o Sobre abre a versão em texto (#43 fase 3). */
- ipcMain.handle('open-log',()=>{
+ registrar.handle('open-log',()=>{
   if(TEST_MODE)return {ok:false};
   let readable;
   try{readable=writeReadableLog({logFile,readableFile:path.join(runtime,'desk-legivel.log')});}
@@ -424,7 +424,7 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  /* #635: o gate do link externo mora em `open-external-host.mts` (lista de
     destinos, remetente fail-closed e diálogo nativo); aqui ele só recebe as
     dependências que o main já entrega a este host. */
- createOpenExternalHost({ipcMain,shell,dialog,win,allowSender,t,message:uiMsg,testMode:TEST_MODE,openCourseNote}).register();
+ createOpenExternalHost({registrar,shell,dialog,win,allowSender,t,message:uiMsg,testMode:TEST_MODE,openCourseNote}).register();
  /* Checagem automática 1×/dia (Mesa + Claude Code): silenciosa, não bloqueante, cache no
     runtime. O aviso fica no cabeçalho em toda abertura enquanto houver atualização. */
  function scheduleUpdateCheck(){

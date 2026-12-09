@@ -65,7 +65,7 @@ function preferredDefaults(table = policyTable) {
 }
 
 /**
- * @param {{ipcMain: {handle: Function}, keyStore: ReturnType<typeof import('./opencode-key-store.cjs').createKeyStore>,
+ * @param {{registrar: {handle: Function}, keyStore: ReturnType<typeof import('./opencode-key-store.cjs').createKeyStore>,
  *   state: () => any, patchState: (patch: object) => void,
  *   fetchImpl?: typeof fetch, readClipboard: () => string | Promise<string>, openExternal: (url: string) => any,
  *   homeDir: string, xdgDataHome?: string, baseUrl?: string,
@@ -73,7 +73,7 @@ function preferredDefaults(table = policyTable) {
  *   appendLog?: (area: string, line: string) => void}} deps
  */
 function createOpencodeHost(deps) {
-  const {ipcMain, keyStore, state, patchState, readClipboard, openExternal, homeDir, relinkTutor,
+  const {registrar, keyStore, state, patchState, readClipboard, openExternal, homeDir, relinkTutor,
     fetchImpl = fetch, xdgDataHome = '', baseUrl = DEFAULT_BASE, appendLog = () => {}} = deps;
   const excluded = policyTable.excluded || {};
   let candidate = '';
@@ -280,16 +280,16 @@ function createOpencodeHost(deps) {
     if (remembered) patchState({opencodeModel: ''});
   }
 
-  ipcMain.handle('opencode-status', () => status());
-  ipcMain.handle('opencode-open-console', () => openExternal(CONSOLE_URL));
-  ipcMain.handle('opencode-clipboard-peek', () => peekClipboard());
-  ipcMain.handle('opencode-clipboard-accept', () => acceptCandidate());
-  ipcMain.handle('opencode-clipboard-forget', () => { candidate = ''; });
-  ipcMain.handle('opencode-key-save', (_event, request) => accept(request?.key, 'campo'));
-  ipcMain.handle('opencode-key-test', (_event, request) => test(request?.key ?? ''));
-  ipcMain.handle('opencode-key-remove', () => remove());
-  ipcMain.handle('opencode-auth-file-use', () => useAuthFile());
-  ipcMain.handle('opencode-paid-ack', () => { patchState({opencodePaidOk: true}); return true; });
+  registrar.handle('opencode-status', () => status());
+  registrar.handle('opencode-open-console', () => openExternal(CONSOLE_URL));
+  registrar.handle('opencode-clipboard-peek', () => peekClipboard());
+  registrar.handle('opencode-clipboard-accept', () => acceptCandidate());
+  registrar.handle('opencode-clipboard-forget', () => { candidate = ''; });
+  registrar.handle('opencode-key-save', (_event, request) => accept(request?.key, 'campo'));
+  registrar.handle('opencode-key-test', (_event, request) => test(request?.key ?? ''));
+  registrar.handle('opencode-key-remove', () => remove());
+  registrar.handle('opencode-auth-file-use', () => useAuthFile());
+  registrar.handle('opencode-paid-ack', () => { patchState({opencodePaidOk: true}); return true; });
 
   return {annotate, refreshLive, liveReady, keyEnv, rememberModel, status, preferredDefaults};
 }
