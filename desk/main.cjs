@@ -126,8 +126,7 @@ const learningRoot=path.join(runtime,'learning');
 const ggbCache=createGgbCache({dir:path.join(runtime,'ggb'),log:(area,line)=>appendLog(area,line)});
 const logFile=path.join(runtime,'desk.log');
 const {cleanNotebookLeftovers,xournalPluginDirs}=require('./notebook-leftovers.cjs');
-const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});if(bootCorruptBackup)appendLog('config',message('config.corruptBackedUp',{file:bootCorruptBackup}));
-setDuplicateCourseLog(line=>appendLog('config',line));
+const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});if(bootCorruptBackup)appendLog('config',message('config.corruptBackedUp',{file:bootCorruptBackup}));setDuplicateCourseLog(line=>appendLog('config',line));
 /* #196: a cópia de código que a troca para o instalador substituiu abre o app
    instalado e sai antes do lock de instância e da janela (`SUMMA_NO_REDIRECT=1` desliga). */
 if(require('./installed-app-redirect.cjs').redirectToInstalledApp({runtime,deskDir,testMode:process.env.DESK_TEST==='1',log:line=>appendLog('update',line)}))process.exit(0);
