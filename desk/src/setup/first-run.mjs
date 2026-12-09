@@ -31,6 +31,10 @@ let kind='setup';
    aba Livre), só volta quando passa de ter matéria a não ter nenhuma. */
 let seenCourses=null;
 let state=initialSetup('setup');
+/* Cópia do config em quarentena (#664): o aviso fica no slot persistente da
+   abertura inteira, não no toast — fechá-la no meio não o gasta, o próximo
+   boot o deriva do disco de novo. */
+let corruptBackup='';
 /** @type {Record<string, any>} */
 let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0,visibleEngines:['claude','opencode']};
 let creating=false;
@@ -65,9 +69,18 @@ const actions={
  OpenOpenCodeHelp:()=>{window.desk.openExternal?.('https://opencode.ai/v2/docs/').catch(()=>{});},
 };
 
+/* O aviso da quarentena (#664) no slot dele: mesmo padrão role=alert do
+   erro de instalação, texto refeito a cada paint (a troca de idioma repinta). */
+function paintCorruptNote(){
+ const note=$('#setup-corrupt-note');
+ if(!note)return;
+ note.hidden=!corruptBackup;
+ if(corruptBackup)note.textContent=t('config.corruptBackedUp',{file:corruptBackup});
+}
+
 function paint(){
  if(!active)return;
- paintSetup(state,facts,actions,install);paintSetupOptions();
+ paintSetup(state,facts,actions,install);paintSetupOptions();paintCorruptNote();
  if(stepId(state)==='tutor'&&!state.online&&!state.connecting&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
 }
 
@@ -196,6 +209,7 @@ function bench(on){
 function leave(){
  if(!active)return;
  active=false;
+ corruptBackup='';paintCorruptNote();
  stopTour();
  kind='setup';
  delete document.body.dataset.firstRun;
@@ -384,6 +398,7 @@ export async function enterFirstRun(data,nextHooks={}){
  hooks={...hooks,...nextHooks};
  kind=entryOf(data)||'setup';
  seenCourses=hasCourses(data);
+ corruptBackup=String(data?.corruptConfigBackup||'');
  active=true;
  await initOpenCodeProviders();
  wire();
@@ -427,6 +442,7 @@ export async function syncFirstRun(data,nextHooks={}){
  if(!wanted){leave();return;}
  if(active){
   if(wanted!==kind)await enterFirstRun(data,nextHooks);
+  else if(data&&'corruptConfigBackup' in data){corruptBackup=String(data.corruptConfigBackup||'');paintCorruptNote();}
   return;
  }
  if(had===null||had===true)await enterFirstRun(data,nextHooks);

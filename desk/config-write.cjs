@@ -2,7 +2,7 @@
 'use strict';
 
 const fs=require('node:fs');
-const {normalize}=require('./config.cjs');
+const {normalize,parseConfigJson}=require('./config.cjs');
 const {isPlainObject}=require('./desk-state-sanitize.cjs');
 const {atomicWrite}=require('./json-file.cjs');
 
@@ -12,7 +12,7 @@ const {atomicWrite}=require('./json-file.cjs');
    Exemplo: writeConfigPreservingExtras(configFile,{...config,courses}) */
 function writeConfigPreservingExtras(file,next){
  const normalized=normalize(next);
- let raw=null;try{raw=JSON.parse(fs.readFileSync(file,'utf8'));}catch{/* ausente ou ilegível: segue sem os campos extras */}
+ let raw=null;try{raw=parseConfigJson(fs.readFileSync(file,'utf8'));}catch{/* ausente ou ilegível: segue sem os campos extras */}
  const merged=isPlainObject(raw)?{...raw,...normalized}:normalized;
  /* Extras de desk/leitores também pertencem ao usuário: a normalização
     resolve os campos suportados, sem consumir metadados de versões futuras. */

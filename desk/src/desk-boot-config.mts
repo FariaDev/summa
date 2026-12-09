@@ -1,6 +1,6 @@
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime,quarantineCorruptConfig} from '../config.cjs';
+import {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime,quarantineCorruptConfig,newestCorruptConfigBackup} from '../config.cjs';
 import {writeConfigPreservingExtras} from '../config-write.cjs';
 import {isMacosRelease,previousMacosRuntime} from '../macos-release.cjs';
 import {automationSignal,cofreRealRecusado,realHome,seedForaDoCofreMessage} from './cofre-real.mts';
@@ -32,9 +32,10 @@ export function applyEnvOverrides(config:DeskConfig,env:NodeJS.ProcessEnv):DeskC
 /**
  * Lê a config do disco; sem ela, monta a do cofre do ambiente ou semeia os padrões
  * (e grava a semeada quando `persist` e há algo para guardar). Config existente
- * mas ilegível vai antes para `config.json.corrompido-<data>` e o nome da cópia
- * sai pelo `corruptNotice`; sem guardar a cópia, o boot para com erro em vez de
- * sobrescreê-la (#664). Sob automação,
+ * mas ilegível vai antes para `config.json.corrompido-<data>`; o nome da cópia
+ * sai pelo `corruptNotice` derivado do disco (sem config + cópia presente),
+ * então o aviso volta a cada boot até a config nova ser salva. Sem guardar a
+ * cópia, o boot para com erro em vez de sobrescrevê-la (#664). Sob automação,
  * valida runtime/vault/matérias antes de qualquer descoberta e recusa o cofre
  * real pelo `refusal` (o main passa `refuseBoot`).
  * @param {{configFile: string, env: NodeJS.ProcessEnv, persist: boolean, home?: string, refusal?: (message: string) => void, corruptNotice?: (backupFile: string) => void}} options
@@ -53,9 +54,16 @@ export function loadBootConfig({configFile,env,persist,home=realHome(),refusal,c
     retorno (#571). `diskConfig` é o que `writeConfig` grava. Antes da leitura,
     o ilegível existente sai para a quarentena: ressemear por cima dele era a
     perda silenciosa da #664. */
- const corruptBackup=quarantineCorruptConfig(configFile);
- if(corruptBackup)corruptNotice?.(corruptBackup);
+ quarantineCorruptConfig(configFile);
  let diskConfig: DeskConfig | null = readConfig(configFile);
+ /* #664: o aviso deriva do disco, não do evento da quarentena: sem config e
+    com cópia em quarentena ele volta a cada boot — fechar a primeira
+    abertura no meio não o gasta, a segunda instância que sai pela trava não
+    o consome — e para sozinho quando a config nova é salva. */
+ if(!diskConfig){
+  const corruptBackup=newestCorruptConfigBackup(configFile);
+  if(corruptBackup)corruptNotice?.(corruptBackup);
+ }
  const fromDisk=!!diskConfig;
  let config: DeskConfig;
  if(!diskConfig){

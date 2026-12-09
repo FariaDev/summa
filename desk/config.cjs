@@ -186,8 +186,14 @@ function normalize(raw={}){
  }),courseColors(rawCourses));
 }
 
+/* JSON.parse rejeita o BOM que editores gravaram na primeira posição;
+   config com BOM é válida, não corrompida (#664). */
+function parseConfigJson(text){
+ return JSON.parse(String(text).replace(/^\uFEFF/,''));
+}
+
 function readConfig(file){
- try{return normalize(JSON.parse(fs.readFileSync(file,'utf8')));}catch{return null;}
+ try{return normalize(parseConfigJson(fs.readFileSync(file,'utf8')));}catch{return null;}
 }
 
 /* #664: escrita pelo temporário ao lado + rename — quem lê o config.json
@@ -209,7 +215,13 @@ function writeConfig(file,config){
  */
 function quarantineCorruptConfig(file,{platform,rename,wait,now=new Date()}={}){
  if(!fs.existsSync(file))return '';
- try{normalize(JSON.parse(fs.readFileSync(file,'utf8')));return '';}catch{/* ilegível: quarentena abaixo */}
+ /* Só objeto puro vale como config: `[]`, `42` ou `"texto"` normalizariam
+    para os defaults e seriam sobrescritos no primeiro Salvar (#664). */
+ let parsed=null;
+ try{parsed=parseConfigJson(fs.readFileSync(file,'utf8'));}catch{/* ilegível: parsed segue null */}
+ if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed)){
+  try{normalize(parsed);return '';}catch{/* ilegível como config: quarentena abaixo */}
+ }
  const stamp=now.toISOString().slice(0,10);
  let target=`${file}.corrompido-${stamp}`;
  for(let n=2;fs.existsSync(target);n++)target=`${file}.corrompido-${stamp}-${n}`;
@@ -220,6 +232,23 @@ function quarantineCorruptConfig(file,{platform,rename,wait,now=new Date()}={}){
   throw new Error(`config.json ilegível: recebido erro ${code} ao guardar a cópia; esperado renomear para ${path.basename(target)} antes de ressemear — nada foi sobrescrito`);
  }
  return path.basename(target);
+}
+
+/**
+ * Cópia de quarentena mais nova ao lado do config, lida do disco: o aviso do
+ * boot deriva dela (config ausente + cópia presente), então sobrevive a
+ * fechar a primeira abertura no meio e a instâncias que saem pela trava —
+ * e para sozinho quando a config nova é salva (#664).
+ * @param {string} file caminho do config.json
+ * @returns {string} nome da cópia mais nova na mesma pasta, ou ''
+ * @example newestCorruptConfigBackup('/dados/config.json') // 'config.json.corrompido-2026-12-08'
+ */
+function newestCorruptConfigBackup(file){
+ let names;
+ try{names=fs.readdirSync(path.dirname(file));}catch{return '';}
+ const prefix=`${path.basename(file)}.corrompido-`;
+ const hits=names.filter(name=>name.startsWith(prefix)).sort();
+ return hits.length?hits[hits.length-1]:'';
 }
 
 function homeVaultExists(){return fs.existsSync(path.join(HOME_VAULT,'Courses'));}
@@ -296,4 +325,4 @@ function pickPdfs(library,panels){
  return picked;
 }
 
-module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,readConfig,writeConfig,quarantineCorruptConfig,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};
+module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,parseConfigJson,readConfig,writeConfig,quarantineCorruptConfig,newestCorruptConfigBackup,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};

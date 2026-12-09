@@ -12,7 +12,7 @@ import {tempDir} from './temp-dir.mjs';
 
 const require = createRequire(import.meta.url);
 const deskDir = path.resolve(import.meta.dirname, '..');
-const {writeConfig, quarantineCorruptConfig} = require('../config.cjs');
+const {writeConfig, readConfig, quarantineCorruptConfig, newestCorruptConfigBackup} = require('../config.cjs');
 const {atomicWrite} = require('../json-file.cjs');
 const {loadBootConfig} = require('../src/desk-boot-config.mts');
 
@@ -180,7 +180,8 @@ test('#664: boot com config truncado guarda a cópia, avisa e não ressemeia por
   assert.deepEqual(config.courses, []);
   const before = fs.readdirSync(root).sort();
   const again = loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name) => notices.push(name)});
-  assert.equal(notices.length, 1, 'o segundo boot não repete o aviso nem a quarentena');
+  assert.equal(notices.length, 2, 'o aviso deriva do disco: sem config nova ele volta no boot seguinte');
+  assert.equal(notices[1], notices[0], 'a cópia avisada é a mesma que está no disco');
   assert.deepEqual(fs.readdirSync(root).sort(), before, 'o segundo boot não criou arquivo novo');
   assert.equal(again.vaultPath, '');
 });
@@ -199,6 +200,51 @@ test('#664: boot com config válido não cria cópia nem reescreve o arquivo', (
   assert.deepEqual(fs.readdirSync(root), ['config.json']);
 });
 
+for (const [nome, conteudo] of [['array', '[]'], ['numero', '42'], ['texto', '"texto"'], ['booleano', 'true']]) {
+  test(`#664: JSON válido que não é objeto (${nome}) vai para a quarentena`, () => {
+    const root = tempDir('mesa-config-nao-objeto');
+    const file = path.join(root, 'config.json');
+    fs.writeFileSync(file, conteudo);
+    const backup = quarantineCorruptConfig(file, {now: new Date('2026-12-08T12:00:00Z')});
+    assert.equal(backup, 'config.json.corrompido-2026-12-08');
+    assert.equal(fs.readFileSync(path.join(root, backup), 'utf8'), conteudo);
+    assert.equal(fs.existsSync(file), false);
+  });
+}
+
+test('#664: config com BOM é válida: lê, não quarentena e o boot a preserva', () => {
+  const root = tempDir('mesa-config-bom');
+  const file = path.join(root, 'config.json');
+  const comBom = '\uFEFF' + JSON.stringify({vaultPath: '/cofre-do-aluno', courses: [{id: 'calc', name: 'Cálculo I', path: '/cofre/Courses/Calc'}]}) + '\n';
+  fs.writeFileSync(file, comBom);
+  assert.equal(readConfig(file).vaultPath, '/cofre-do-aluno', 'o BOM sai antes do parse na leitura');
+  assert.equal(quarantineCorruptConfig(file), '', 'BOM não é corrupção');
+  assert.equal(fs.readFileSync(file, 'utf8'), comBom, 'o arquivo ficou byte a byte como estava');
+  const notices = [];
+  const config = loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name) => notices.push(name)});
+  assert.equal(config.vaultPath, '/cofre-do-aluno');
+  assert.deepEqual(notices, []);
+  assert.deepEqual(fs.readdirSync(root), ['config.json'], 'nenhuma cópia nasceu');
+});
+
+test('#664: sem config, o aviso deriva da cópia mais nova no disco e para quando a config nova é salva', () => {
+  const root = tempDir('mesa-config-deriva-disco');
+  const file = path.join(root, 'config.json');
+  assert.equal(newestCorruptConfigBackup(file), '', 'sem cópia no disco, sem aviso');
+  fs.writeFileSync(file + '.corrompido-2026-12-07', 'copia velha');
+  fs.writeFileSync(file + '.corrompido-2026-12-08', 'copia de ontem');
+  fs.writeFileSync(file + '.corrompido-2026-12-08-2', 'copia mais nova');
+  assert.equal(newestCorruptConfigBackup(file), 'config.json.corrompido-2026-12-08-2');
+  const notices = [];
+  loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name) => notices.push(name)});
+  assert.deepEqual(notices, ['config.json.corrompido-2026-12-08-2'], 'o boot avisou a cópia mais nova sem evento de quarentena');
+  writeConfig(file, {vaultPath: '/cofre-novo', courses: []});
+  const depois = [];
+  const config = loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name) => depois.push(name)});
+  assert.equal(config.vaultPath, '/cofre-novo');
+  assert.deepEqual(depois, [], 'com a config nova salva, o aviso para sozinho');
+});
+
 test('#664: a frase do aviso cabe em 80 caracteres nos dois idiomas', () => {
   const sample = 'config.json.corrompido-2026-12-08';
   for (const name of ['pt-BR.json', 'en.json']) {
@@ -207,5 +253,6 @@ test('#664: a frase do aviso cabe em 80 caracteres nos dois idiomas', () => {
     assert.ok(phrase?.includes('{file}'), `${name}: a frase nomeia onde a cópia ficou`);
     const rendered = phrase.replace('{file}', sample);
     assert.ok(rendered.length <= 80, `${name}: "${rendered}" tem ${rendered.length} caracteres; esperado no máximo 80`);
+    assert.ok(/pastas e sessões intactas/i.test(rendered) || /folders and sessions intact/i.test(rendered), `${name}: a frase diz que pastas e sessões estão intactas`);
   }
 });
