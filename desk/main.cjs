@@ -11,7 +11,7 @@ enableDeskCompileCache({dir:path.join(process.env.LEARNING_DESK_RUNTIME||default
 const {placeWindow}=require('./lib.cjs');
 const {keepWindowOnDisplays}=require('./window-display-host.cjs');
 const {mergeCourses,withHiddenCourses}=require('./courses.cjs');
-const {readConfig,needsSetup,normalize,installRoot,hasSourceTree}=require('./config.cjs');
+const {readConfig,needsSetup,normalize,installRoot,hasSourceTree,HOME_VAULT,homeVaultExists}=require('./config.cjs');
 const firstRun=require('./first-run.cjs');
 const {createStudyServices}=require('./src/study-data/services.cjs');
 const {createNoteTurnCap}=require('./src/study-data/note-turn-cap.cjs');
@@ -538,12 +538,12 @@ ipcMain.handle('get-config',async()=>{await startBootReady();return {config:norm
 ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{properties:['openDirectory']});return r.canceled?null:r.filePaths[0];});
 /* Primeira abertura dentro do app (ticket #21). O que a pessoa soltou na folha
    vira a pasta da matéria (`first-run.cjs`); a pasta de dados sugerida só é
-   criada na confirmação; o resto (gravar matéria e pasta de dados na
-   configuração local) é o `save-config` de sempre. */
+   criada na confirmação; gravar matéria e pasta é o `save-config` de sempre.
+   O cofre do Obsidian existente vira opção (#584), nunca default. */
 ipcMain.handle('first-run-defaults',()=>{
  let documents,home;
  try{documents=app.getPath('documents');home=app.getPath('home');}catch{/* Electron can lack a Documents folder in an isolated profile. */}
- return {dataFolder:firstRun.suggestedDataFolder(config,os.homedir(),documents,home)};
+ return {dataFolder:firstRun.suggestedDataFolder(config,os.homedir(),documents,home),obsidianVault:homeVaultExists()?HOME_VAULT:''};
 });
 ipcMain.handle('first-run-prepare',(_e,folder)=>({path:firstRun.prepareDataFolder(folder)}));
 ipcMain.handle('first-run-resolve-drop',(_e,paths)=>firstRun.resolveDrop(paths));

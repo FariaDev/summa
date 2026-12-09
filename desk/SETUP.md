@@ -47,9 +47,9 @@ Na primeira abertura (sem configuração) a Mesa abre um assistente em tela chei
 4. **PDFs**: **Solte PDFs ou uma pasta aqui**, ou clique para escolher a pasta; o título é "Onde estão os PDFs de …?" e subpastas contam. A Mesa só aponta para a pasta; não copia nem altera os arquivos.
 5. **Tutor** (opcional): **Chamar o tutor** liga o OpenCode; sem tutor, **Pular por agora** segue. Para entrar com ChatGPT, Grok ou outro provedor, o passo mostra o comando de login com o caminho do binário (`<binário> auth login`) e a conta fica no OpenCode, não na Mesa. Sem o OpenCode, o passo oferece instalá-lo.
 6. **Abas**: "O que você vai usar?" — Caderno, GeoGebra, Livros e Livre marcados por padrão; dá para mudar depois em Configurações.
-7. **Pronto**: resumo de nome, PDFs, tutor e idioma, o programa do **Conferir** e **Mais opções** recolhido. **Criar a matéria** cria a matéria e a Mesa vai para ela, já com a caixa de mensagem liberada.
+7. **Pronto**: resumo de nome, PDFs, pasta das notas, tutor e idioma, o programa do **Conferir** e **Mais opções** recolhido. **Criar a matéria** cria a matéria e a Mesa vai para ela, já com a caixa de mensagem liberada.
 
-A pasta de dados sugerida (a subpasta `Summa` de Documentos do sistema, inclusive quando redirecionada pelo OneDrive no Windows ou localizada como `Documentos` no Linux) só é criada e gravada como `vaultPath` no `config.json` deste computador quando você clica em **Criar a matéria**; o assistente não pede essa pasta. No topo, **Estudar sem matéria** abre a aba Livre sem criar matéria.
+A pasta das notas sugerida (a subpasta `Summa` de Documentos do sistema, inclusive quando redirecionada pelo OneDrive no Windows ou localizada como `Documentos` no Linux) aparece no Pronto e pode ser trocada em **Trocar a pasta**; se já existir um cofre do Obsidian com `Courses/`, ele aparece como **Usar o cofre do Obsidian**, nunca como default. A pasta só é criada e gravada como `vaultPath` no `config.json` deste computador quando você clica em **Criar a matéria**. No topo, **Estudar sem matéria** abre a aba Livre sem criar matéria.
 
 Depois disso, **Ajustes → Configurações** (⌘ ,) altera pastas, nomes das matérias e o caminho do motor.
 

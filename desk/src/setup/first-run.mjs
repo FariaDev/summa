@@ -32,7 +32,7 @@ let kind='setup';
 let seenCourses=null;
 let state=initialSetup('setup');
 /** @type {Record<string, any>} */
-let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',pdfNames:[],elsewhere:0,visibleEngines:['claude','opencode']};
+let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0,visibleEngines:['claude','opencode']};
 let creating=false;
 let wired=false;
 /** @type {{createCourse: (course: Record<string, any>) => Promise<unknown>}} */
@@ -58,7 +58,7 @@ const actions={
  OpenTutorSettings:()=>window.dispatchEvent(new CustomEvent('desk-open-settings',{detail:{section:'pastas'}})),
  /* Começar sem plano pago (#44): evento, para não depender do diálogo. */
  UseFreeModels:()=>window.dispatchEvent(new Event('desk-open-free-models')),
- ChangeDataFolder:()=>{changeDataFolder();},
+ ChangeDataFolder:(folder)=>{changeDataFolder(folder);},
  InstallOpenCode:()=>{runInstall();},
  UpdateOpenCode:()=>{if(window.confirm(t('firstrun.tutor.opencodeOldConfirm',{version:facts.opencodeOldVersion})))runInstall();},
  ChooseOpenCode:()=>{chooseOpenCode();},
@@ -137,9 +137,11 @@ function removeFolder(){
  $('#first-run-pick').focus();
 }
 
-async function changeDataFolder(){
+/* #584: a linha de Notas do Pronto troca a pasta; a opção do cofre do Obsidian
+   passa o caminho já conhecido e o "Trocar a pasta" abre o seletor. */
+async function changeDataFolder(folder){
  try{
-  const chosen=await window.desk.pickFolder();
+  const chosen=folder||await window.desk.pickFolder();
   if(!chosen)return;
   facts={...facts,dataFolder:chosen};
   paint();
@@ -385,12 +387,16 @@ export async function enterFirstRun(data,nextHooks={}){
  active=true;
  await initOpenCodeProviders();
  wire();
- let dataFolder;
- try{dataFolder=String((await window.desk.firstRunDefaults())?.dataFolder||'');}catch{dataFolder='';}
+ let dataFolder='',obsidianVault='';
+ try{
+  const defaults=await window.desk.firstRunDefaults();
+  dataFolder=String(defaults?.dataFolder||'');
+  obsidianVault=String(defaults?.obsidianVault||'');
+ }catch{/* a tela mostra a sugestão que o host der */}
  let installSupported=false;
  try{installSupported=!!(await window.desk.openCodeInstallSupported?.());}catch{/* a tela oferece o link oficial */}
  install={state:'idle',phase:'',percent:-1,errorCode:'',error:'',version:''};
- facts={kind,claudeFound:!!data?.detectedClaude,opencodeFound:!!data?.detectedOpenCode,opencodeBinary:String(data?.detectedOpenCode||''),opencodeOldVersion:String(data?.detectedOpenCodeOldVersion||''),installSupported,platform:String(data?.platform||''),dataFolder,pdfNames:[],elsewhere:0,visibleEngines:Array.isArray(data?.visibleEngines)&&data.visibleEngines.length?data.visibleEngines:['claude','opencode']};
+ facts={kind,claudeFound:!!data?.detectedClaude,opencodeFound:!!data?.detectedOpenCode,opencodeBinary:String(data?.detectedOpenCode||''),opencodeOldVersion:String(data?.detectedOpenCodeOldVersion||''),installSupported,platform:String(data?.platform||''),dataFolder,obsidianVault,pdfNames:[],elsewhere:0,visibleEngines:Array.isArray(data?.visibleEngines)&&data.visibleEngines.length?data.visibleEngines:['claude','opencode']};
  state={...initialSetup(kind),online:String(S.link?.state||'')==='online',connecting:String(S.link?.state||'')==='connecting',linkError:String(S.link?.state||'')==='error'};
  $('#first-run-name').value='';
  document.body.dataset.firstRun='true';

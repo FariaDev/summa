@@ -85,6 +85,7 @@ test('só expõe notas da matéria atual e usa o app padrão se Obsidian não ex
     const target = {courseId:'logica',rel:'Notas/Indução.md'};
     const current = () => ({courseId:'logica',root,vault});
     const {open} = host.registerCourseNotesHost({...fake,current,allowSender:event=>event===trusted,t:key=>key});
+    assert.equal(fake.routes.get('course-notes-obsidian')(), !!installed, 'o rótulo do Caderno segue o app instalado (#584)');
     const read = fake.routes.get('course-notes-read');
     assert.throws(() => read({},target));
     assert.throws(() => read(trusted,{...target,courseId:'outra'}));

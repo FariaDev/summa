@@ -45,6 +45,12 @@ await withArtifacts('notebook-notes',async ctx=>{
  const card=createNoteCard(runtime,session,{title:'Relations',content:'A short note about reflexivity.'});
  const app=ctx.app=await launchDesk({runtime});
  const opened=await installFakeExternalOpener(app);
+ /* #584: o rótulo do botão e o host precisam concordar; o teste fixa as duas
+    respostas para não depender do Obsidian instalado na máquina. */
+ const setObsidian=installed=>app.evaluate(({app},installed)=>{
+  app.getApplicationNameForProtocol=url=>installed&&String(url).startsWith('obsidian://')?'Obsidian':'';
+ },installed);
+ await setObsidian(false);
  const page=await app.firstWindow();
  await statusOnline(page);
  await freezeMotion(page);
@@ -58,6 +64,17 @@ await withArtifacts('notebook-notes',async ctx=>{
  await reader.waitFor();
  assert.equal(await reader.textContent(),'Counting - common mistakes');
  assert.equal(await noteRows.count(),3);
+ /* #584: sem Obsidian, o botão diz "Open" e o vazio não cita o Obsidian. */
+ const noteActions=page.locator('.notebook-note-actions');
+ assert.equal(await noteActions.getByRole('button',{name:'Open',exact:true}).count(),1,'sem Obsidian, o rótulo é Abrir');
+ await setObsidian(true);
+ await noteRows.filter({hasText:'Strong vs. weak induction'}).click();
+ await noteActions.getByRole('button',{name:'Open in Obsidian',exact:true}).waitFor({timeout:5000});
+ assert.equal(await noteActions.getByRole('button',{name:'Open in Obsidian',exact:true}).count(),1,'com Obsidian, o rótulo cita o app');
+ await setObsidian(false);
+ await noteRows.filter({hasText:'Counting - common mistakes',hasNotText:'-2'}).click();
+ await noteActions.getByRole('button',{name:'Open',exact:true}).waitFor({timeout:5000});
+ assert.equal(await noteActions.getByRole('button',{name:'Open',exact:true}).count(),1,'desinstalar volta o rótulo a Abrir');
  assert.equal(await reviewTab.locator('#review-count').textContent(),'0');
  assert.equal(await page.locator('.notebook-note-markdown script').count(),0);
  await page.locator('.notebook-note-markdown .katex').waitFor();
@@ -233,6 +250,10 @@ await withArtifacts('notebook-notes',async ctx=>{
  await statusOnline(page);
  await reviewTab.click();
  await page.locator('.notebook-notes-empty').waitFor();
+ /* #584: o vazio fala da pasta das notas, não do Obsidian. */
+ const emptyText=await page.locator('.notebook-notes-empty').textContent();
+ assert.equal(emptyText,'Save a note from the tutor or add one to the notes folder.');
+ assert.doesNotMatch(emptyText,/Obsidian/i);
  await reviewShot(page,out,'empty.png');
  const destinationReview='Compare linear transformations';
  await page.evaluate(question=>window.desk.reviewSave({mode:'add',item:{question,attempt:'Compare their kernels'}}),destinationReview);

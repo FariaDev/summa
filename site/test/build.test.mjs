@@ -91,6 +91,90 @@ test('site não oferece instalar o Claude Code e o macOS diz Apple Silicon (#579
   }
 });
 
+test('tela estreita: botão Seções abre a navegação em painel (#631)', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
+  try {
+    await build({out, releases: fixture, offline: false});
+    const pt = await readFile(join(out, 'index.html'), 'utf8');
+    const en = await readFile(join(out, 'en/index.html'), 'utf8');
+    for (const page of [pt, en]) {
+      assert.match(page, /id="nav-btn"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav"/, 'botão começa fechado e aponta para a navegação');
+      assert.match(page, /<nav class="tabs" id="site-nav"/);
+    }
+    const css = await readFile(join(out, 'assets/style.css'), 'utf8');
+    assert.match(css, /\.nav-btn\{display:none\}/, 'em tela larga o botão não aparece');
+    assert.match(css, /@container site \(max-width:900px\)[\s\S]*?\.tabs\.open\{[^}]*position:absolute/, 'fechada a navegação some; aberta vira painel sob o cabeçalho');
+    assert.match(css, /\.nav-btn\[aria-expanded=true\] \.icon\{transform:rotate\(180deg\)\}/);
+    assert.match(css, /@container site \(max-width:359px\)[\s\S]*?\.nav-btn-text\{display:none\}/, 'o texto do botão só some abaixo de 360 px');
+    const bloco560 = css.slice(css.indexOf('@container site (max-width:560px)'), css.indexOf('@container site (max-width:359px)'));
+    assert.doesNotMatch(bloco560, /\.nav-btn-text/, 'a 390 e 360 px o botão mostra "Seções" por inteiro');
+    const js = await readFile(join(out, 'assets/js/page.js'), 'utf8');
+    assert.match(js, /Escape.*closest\('\.top'\)/, 'Esc só age com o foco dentro do cabeçalho');
+    assert.match(js, /e\.detail !== 0/, 'o foco vai ao destino só na ativação por teclado');
+    assert.match(js, /querySelector\('h1, h2'\)/, 'o destino é o título da seção');
+    assert.match(js, /heading\.tabIndex = -1/, 'o título recebe foco programático');
+    assert.match(js, /history\.pushState\(null, '', a\.getAttribute\('href'\)\)/, 'o Enter repõe o hash (URL compartilhada e Voltar)');
+    assert.match(js, /aria-expanded/, 'o botão anuncia o estado');
+  } finally {
+    await rm(out, {recursive: true, force: true});
+  }
+});
+
+test('réplica da demo: inert só no cenário puro; o roteiro inteiro fica operável (#630)', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
+  try {
+    await build({out, releases: fixture, offline: false});
+    const pt = await readFile(join(out, 'index.html'), 'utf8');
+    const en = await readFile(join(out, 'en/index.html'), 'utf8');
+    // Cenário puro: inert, um por seletor — remover um da lista quebra o teste.
+    const cenario = [
+      ['class="win xpp"', 'janela do Xournal++'],
+      ['class="course-tabs"', 'abas do cabeçalho'],
+      ['class="tbar"', 'barra do tutor'],
+      ['id="attach-btn"', 'clipe do composer'],
+      ['id="model-btn"', 'seletor de modelo'],
+      ['class="calc"', 'calculadora'],
+      ['id="caderno"', 'tela do Caderno'],
+      ['class="view view-ggb"', 'tela do GeoGebra'],
+      ['id="settings"', 'popover de configurações'],
+      ['id="qr-pop"', 'popover do QR'],
+      ['id="model-pop"', 'popover do modelo'],
+    ];
+    // Roteiro: operável de verdade, com nome acessível próprio.
+    const roteiro = [
+      'id="ask"', 'id="d-check"', 'id="send"',
+      'id="thread"', 'class="reader"', 'class="reader second"',
+      'id="palette"', 'id="livros"', 'id="plano"',
+      'id="palette-btn"', 'class="app-head"',
+    ];
+    const tagDe = (stage, marca) => stage.match(new RegExp(`<[^>]*${marca}[^>]*>`))?.[0] || '';
+    for (const page of [pt, en]) {
+      const stage = page.slice(page.indexOf('id="stage"'), page.indexOf('id="recursos"'));
+      assert.ok(stage, 'a página tem a demo');
+      for (const [marca, nome] of cenario) {
+        assert.match(tagDe(stage, marca), /\binert\b/, `${nome} (${marca}) é cenário: inert`);
+      }
+      assert.equal((stage.match(/\binert\b/g) || []).length, cenario.length, 'nenhum inert além da lista de cenário');
+      for (const marca of roteiro) {
+        const tag = tagDe(stage, marca);
+        assert.ok(tag, `${marca} existe na réplica`);
+        assert.doesNotMatch(tag, /\binert\b/, `${marca} é roteiro: não é inert`);
+      }
+      assert.match(tagDe(stage, 'id="thread"'), /aria-live="polite"/, 'a conversa volta a anunciar as respostas');
+      assert.match(page, /<p class="sr-only">[^<]{20,}/, 'descrição sr-only da demo fora do inert');
+    }
+    const css = await readFile(join(out, 'assets/style.css'), 'utf8');
+    assert.match(css, /\.sr-only\{position:absolute/, 'a classe sr-only existe no CSS');
+    // A aba Livre sai do inert (está nas abas inertes): a paleta precisa alcançar ela (#630).
+    const tools = await readFile(join(out, 'assets/js/tools.js'), 'utf8');
+    assert.match(tools, /setTab\('livre'\)/, 'a paleta tem comando para a aba Livre');
+    const contentPt = await readFile(join(out, 'assets/js/content-pt.js'), 'utf8');
+    assert.match(contentPt, /livre: 'Ir para a aba Livre'/, 'o comando tem nome nos dois idiomas');
+  } finally {
+    await rm(out, {recursive: true, force: true});
+  }
+});
+
 test('build --offline aponta todo download para a página de Releases', async () => {
   const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
   try {
