@@ -2460,6 +2460,7 @@
   "session.aria": "Sessão: {name}. Abrir a lista de sessões da matéria",
   "session.dated": "Sessão de {when}",
   "session.empty": "Nenhuma sessão nesta matéria ainda.",
+  "session.loadFailed": "Não foi possível carregar as conversas desta matéria.",
   "session.exported": "Sessão exportada: {file}",
   "session.noPreview": "Nenhuma mensagem ainda",
   "session.legacy.body": "Sessão antiga, só para leitura.",
