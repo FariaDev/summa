@@ -171,6 +171,47 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # App empacotado no macOS (#760): monta o Summa.app numa pasta temporária
+  # pela rotina do install-app e sobe o executável do bundle (OpenCode falso,
+  # troca de matéria, resposta e Configurações). Ficou fora dos workflows
+  # desde a #403 e quebrou calado; aqui roda em todo PR. Só macOS: o .app é
+  # um bundle de macOS.
+  packaged-macos:
+    name: packaged (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Binário do Electron
+        run: node node_modules/electron/install.js
+
+      - name: App empacotado (npm run test:packaged)
+        env:
+          SUMMA_AGENT: '1'
+        run: npm run test:packaged
+
+      - name: Capturas da falha
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: capturas-packaged-macos
+          path: desk/tests/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Testes de janela no Windows (#108): os motores falsos sobem por um `.cmd`
   # (`fakeEngineLauncher`). Job separado do `unit` para uma falha de janela não
   # esconder a suíte de unidade.
