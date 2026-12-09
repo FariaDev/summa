@@ -17,7 +17,6 @@
      span > i.pdf-hl (destaque da busca) */
 import pdfView from '../generated/pdfview.core.js';
 import readerSheet from '../generated/readersheet.core.js';
-import pdfnav from '../generated/pdfnav.core.js';
 import {message} from '../i18n.mjs';
 import {childrenOf} from '../view-host.mjs';
 
@@ -45,8 +44,13 @@ export const pageAria = (page, total) => message('pdf.view.pageAria', {page: Str
 export const findButtonLabel = () => message('common.search');
 export const rotateAria = (label, rotation) => message('pdf.view.rotateAria', {label, deg: String(rotation)});
 export const rotateToast = (rotation) => message('pdf.view.rotateToast', {deg: String(rotation)});
-export const navBackAria = (label) => pdfnav.navBackAria(label);
-export const navAria = (label) => pdfnav.navAria(label);
+/* Rótulos do Voltar e do Sumário: as chaves são as do `core/pdfnav.bend`,
+   mas por `message()` direto — importar o artefato do pdfnav puxaria o
+   grafo de navegação para a partida (`measure-boot.test.mjs`). */
+export const navBackAria = (label) => message('pdf.nav.backAria', {label});
+export const navAria = (label) => message('pdf.nav.ariaOf', {label});
+const navBackTitle = () => message('pdf.nav.backTitle');
+const navButtonTitle = () => message('pdf.nav.button');
 export const emptyOptionLabel = () => message('pdf.view.empty');
 const openOptionLabel = () => message('pdf.view.open');
 const findPlaceholder = () => message('pdf.view.findPlaceholder');
@@ -184,12 +188,12 @@ export function collapseBtnNode(minimized) {
 
 const navBtn = (label) => viewEl('button', [
   ...itemAttrs('nav', 'bookmark', navAria(label)),
-  attr('title', pdfnav.navButtonTitle()), attr('aria-expanded', 'false'), onAttr('click', 'ToggleNav'),
+  attr('title', navButtonTitle()), attr('aria-expanded', 'false'), onAttr('click', 'ToggleNav'),
 ], [viewText(bookmarksLabel())]);
 
 const backBtn = (label) => viewEl('button', [
   ...iconBtnAttrs('back', 'chevronLeft', navBackAria(label)),
-  attr('title', pdfnav.navBackTitle()), onAttr('click', 'NavBack'), attr('hidden', ''),
+  attr('title', navBackTitle()), onAttr('click', 'NavBack'), attr('hidden', ''),
 ], []);
 
 const moreBtn = (label) => viewEl('button', [
