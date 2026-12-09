@@ -23,7 +23,7 @@ after(() => { for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: tr
 const imageData = (label) => Buffer.from(label).toString('base64');
 const imagePart = (label) => ({type: 'image', data: imageData(label), mimeType: 'image/png', source: `captura-${label}.png`});
 const longText = (size = MIN_TOOL_OUTPUT_BYTES + 500) => 'linha de resultado; '.repeat(Math.ceil(size / 18));
-const liveFor = (session) => ({session, win: {isDestroyed: () => false, webContents: {}}});
+const liveFor = (session) => ({session, win: {isDestroyed: () => false, webContents: {mainFrame: {}}}});
 
 function mediaHost({session = '/rt/conversations/claude-a.json', trimMessageImages, ...options} = {}) {
   const live = liveFor(session);
@@ -129,8 +129,11 @@ test('o canal history-media-read só atende a janela principal e só a conversa 
   const handler = ipcMain.handlers.get('history-media-read');
 
   assert.throws(() => handler({sender: {}}, {id}), /remetente recusado/);
-  assert.throws(() => handler({sender: live.win.webContents}, {id: 3}), /field\uE001id\uE001received\uE0013\uE001/);
-  const hit = handler({sender: live.win.webContents}, {id});
+  /* Sender certo em frame estranho também é recusado (#633/#637): só o frame principal lê. */
+  assert.throws(() => handler({sender: live.win.webContents, senderFrame: {}}, {id}), /remetente recusado/);
+  assert.throws(() => handler({sender: live.win.webContents}, {id}), /remetente recusado/, 'sem senderFrame não passa');
+  assert.throws(() => handler({sender: live.win.webContents, senderFrame: live.win.webContents.mainFrame}, {id: 3}), /field\uE001id\uE001received\uE0013\uE001/);
+  const hit = handler({sender: live.win.webContents, senderFrame: live.win.webContents.mainFrame}, {id});
   assert.equal(hit.kind, 'image');
   assert.equal(hit.dataUrl, `data:image/png;base64,${imageData('canal')}`);
 });
@@ -158,11 +161,11 @@ test('pi-connect manda marcadores e o mesmo canal devolve os bytes completos', a
   const tool = out.messages[2].content[0];
   assert.ok(tool.text.length < longText().length);
   const handler = ipcMain.handlers.get('history-media-read');
-  assert.equal(handler({sender: live.win.webContents}, {id: image.historyMedia.id}).dataUrl,
+  assert.equal(handler({sender: live.win.webContents, senderFrame: live.win.webContents.mainFrame}, {id: image.historyMedia.id}).dataUrl,
     `data:image/png;base64,${imageData('ipc')}`);
-  assert.equal(handler({sender: live.win.webContents}, {id: tool.historyMedia.id}).text, longText());
+  assert.equal(handler({sender: live.win.webContents, senderFrame: live.win.webContents.mainFrame}, {id: tool.historyMedia.id}).text, longText());
   live.session = '/rt/conversations/claude-b.json';
-  assert.throws(() => handler({sender: live.win.webContents}, {id: image.historyMedia.id}), /id de mídia da conversa aberta/);
+  assert.throws(() => handler({sender: live.win.webContents, senderFrame: live.win.webContents.mainFrame}, {id: image.historyMedia.id}), /id de mídia da conversa aberta/);
 });
 
 test('historyTurns e a busca continuam lendo o texto completo do payload marcado', () => {

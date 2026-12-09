@@ -280,7 +280,10 @@ function registerHistoryMediaIpc({registrar, live, trimMessageImages}) {
   const media = historyMediaHostFor({live, trimMessageImages});
   registrar.handle(CHANNEL, (event, raw) => {
     const win = live.win;
-    if (!win || win.isDestroyed() || event?.sender !== win.webContents) {
+    /* Sender E frame da janela principal (#633, pendência da #637): o frame
+       certo com o sender errado — ou o sender certo num frame estranho —
+       não lê a mídia de outra conversa. */
+    if (!win || win.isDestroyed() || event?.sender !== win.webContents || event?.senderFrame !== win.webContents.mainFrame) {
       throw Error(`${CHANNEL}: remetente recusado; esperado a janela principal da Mesa`);
     }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
