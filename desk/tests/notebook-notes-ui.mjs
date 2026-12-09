@@ -99,13 +99,11 @@ await withArtifacts('notebook-notes',async ctx=>{
  const guide=page.locator(`.notebook-note-markdown a[href="${noteLink}"]`);
  await guide.waitFor();
  await guide.dispatchEvent('click');
- const linkDialog=page.locator('#link-dialog');
- await linkDialog.waitFor({state:'visible',timeout:5000});
- assert.equal(await linkDialog.locator('#link-host').textContent(),'example.com');
- assert.deepEqual(await opened(),[]);
- await linkDialog.locator('button[value="ok"]').click();
- await pollUntil(opened,urls=>urls.length>0,{what:'confirmed external note link'});
+ /* #635: sem diálogo da Mesa neste caminho — o clique vai ao main (nativo
+    dele confirma fora de teste; aqui o stub registra). */
+ await pollUntil(opened,urls=>urls.length>0,{what:'external note link entregue ao main'});
  assert.deepEqual(await opened(),[noteLink]);
+ assert.equal(await page.locator('#link-dialog').evaluate(el=>el.open),false,'o diálogo da Mesa não abre neste caminho');
  await noteRows.filter({hasText:'Counting - common mistakes',hasNotText:'-2'}).click();
  await page.locator('.notebook-note-path').waitFor();
  assert.match(await page.locator('.notebook-note-path').textContent(),/^Courses\/Discrete Math\/Notas\//);
