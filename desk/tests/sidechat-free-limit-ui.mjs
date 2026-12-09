@@ -179,14 +179,14 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
     root.style.cssText = 'position:fixed;left:400px;bottom:120px;width:300px';
     document.body.append(root);
     const state = {id: 'sessao-1', model: 'opencode/gpt-5.5', engine: 'opencode'};
-    let falhar = false, resolver = null;
+    let falhar = false, resolver = null, assentou = false;
     const apiFalsa = {
       sidechatSetModel: ({model}) => falhar
         ? Promise.reject(new Error('falha simulada 623'))
-        : new Promise((resolve) => { resolver = () => resolve({model: `${model.provider}/${model.id}`}); }),
+        : new Promise((resolve) => { resolver = () => { assentou = true; resolve({model: `${model.provider}/${model.id}`}); }; }),
     };
     const livre = mod.createSidechatFreeLimit({state, api: () => apiFalsa, root: () => root});
-    window.__c623 = {state, livre, root, setFalhar: (v) => { falhar = v; }, release: () => resolver?.(), pendente: () => resolver !== null,
+    window.__c623 = {state, livre, root, setFalhar: (v) => { falhar = v; }, release: () => resolver?.(), pendente: () => resolver !== null, assentou: () => assentou,
       chip: () => document.querySelector('#corrida-623 .sidechat-free-limit-modelo')};
     await livre.paint();
   });
@@ -203,21 +203,24 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
       row?.scrollIntoView({block: 'center'});
       return row ? JSON.parse(row.dataset.key)[1] : '';
     });
-    await page.waitForTimeout(150);
+    await page.waitForFunction((mid) => {
+      const row = document.querySelector(`#sidechat-model-pop [data-key='["opencode","${mid}"]']`);
+      return !!row && row.getBoundingClientRect().height > 0;
+    }, id, {timeout: 3000});
     await page.locator(`#sidechat-model-pop [data-key='["opencode","${id}"]']`).first().click({force: true});
     return id;
   };
   await page.locator('#corrida-623 .free-limit-action').click();
   await page.locator('#sidechat-model-pop:not([hidden])').waitFor({timeout: 5000});
   const escolhida623 = await escolher623();
-  await page.waitForTimeout(80);
+  await page.waitForFunction(() => window.__c623.pendente(), undefined, {timeout: 3000});
   assert.equal(await page.evaluate(() => window.__c623.pendente()), true, `a troca está em voo (a api falsa foi chamada): ${JSON.stringify(await page.evaluate(() => ({
     popDisabled: document.querySelector('#sidechat-model-pop')?.dataset.disabled,
     listaDisabled: document.querySelector('#sidechat-model-list')?.getAttribute('aria-disabled'),
     selecionada: document.querySelector('#sidechat-model-pop [aria-selected="true"]')?.dataset.key,
   })))}`);
   await page.evaluate(() => { window.__c623.state.id = 'sessao-2'; window.__c623.release(); });
-  await page.waitForTimeout(120);
+  await page.waitForFunction(() => window.__c623.assentou(), undefined, {timeout: 3000});
   const modeloNaNovaSessao = await page.evaluate(() => window.__c623.state.model);
   assert.equal(modeloNaNovaSessao, 'opencode/gpt-5.5', 'a troca que resolve após a sessão mudar não grava na nova (#623 item 4)');
   /* Erro na troca (#623 item 7): aviso, modelo intacto e seletor reabilitado.
@@ -225,15 +228,18 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await page.evaluate(() => window.__c623.setFalhar(true));
   await page.evaluate(async () => { await window.__c623.livre.paint(); });
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(50);
+  await page.waitForFunction(() => document.querySelector('#sidechat-model-pop')?.hidden !== false, undefined, {timeout: 3000});
   await page.locator('#corrida-623 .free-limit-action').click();
   await page.locator('#sidechat-model-pop:not([hidden])').waitFor({timeout: 5000});
   await page.evaluate((mid) => {
     document.querySelector(`#sidechat-model-pop [data-key='["opencode","${mid}"]']`)?.scrollIntoView({block: 'center'});
   }, escolhida623);
-  await page.waitForTimeout(150);
+  await page.waitForFunction((mid) => {
+    const row = document.querySelector(`#sidechat-model-pop [data-key='["opencode","${mid}"]']`);
+    return !!row && row.getBoundingClientRect().height > 0;
+  }, escolhida623, {timeout: 3000});
   await page.locator(`#sidechat-model-pop [data-key='["opencode","${escolhida623}"]']`).first().click({force: true});
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent?.includes('falha simulada 623') ?? false, undefined, {timeout: 3000});
   const erro623 = await page.evaluate(() => ({
     modelo: window.__c623.state.model,
     toast: document.querySelector('#toast')?.textContent?.includes('falha simulada 623') ?? false,
@@ -243,12 +249,18 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   assert.equal(erro623.toast, true, 'o erro da troca aparece no toast (#623 item 7)');
   assert.equal(erro623.buscaTravada, false, 'o seletor volta a funcionar depois do erro (#623 item 7)');
   /* Cleanup (#623 item 5): depois do destroy, o clique no chip não abre nada. */
-  const limpeza623 = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const controles = window.__c623;
     const chipEl = controles.chip();
     controles.livre.destroy?.();
     chipEl?.click();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  await page.waitForFunction(() => {
+    const popEl = document.querySelector('#sidechat-model-pop');
+    return !popEl || popEl.hidden;
+  }, undefined, {timeout: 3000});
+  const limpeza623 = await page.evaluate(() => {
+    const controles = window.__c623;
     const popEl = document.querySelector('#sidechat-model-pop');
     const resultado = {
       destruiu: typeof controles.livre.destroy === 'function',
