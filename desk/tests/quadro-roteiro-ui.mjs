@@ -83,6 +83,28 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   await alvo.fill('16');
   await alvo.press('Enter');
   assert.equal(await slider.getAttribute('aria-valuenow'), '1');
+  /* #629: nos extremos o pino não passa por baixo do botão → (passo 1) nem
+     do contador "1 / 12" (último passo) — o alvo da seta fica livre. */
+  const respiro = async (rotulo, lado) => {
+    const caixas = await busca.evaluate(() => {
+      const r = sel => document.querySelector(sel).getBoundingClientRect();
+      return {pino: r('.qr-pino'), seta: r('[data-r="next"]'), leitura: r('.qr-read')};
+    });
+    /* Respiro de verdade, não só disjoint: o pino no extremo guarda ≥4px do
+       vizinho (sem margem eram ~2px e o trilho colava no botão, #629). */
+    const folga = lado === 'esquerda' ? caixas.pino.left - caixas.seta.right : caixas.leitura.left - caixas.pino.right;
+    assert.ok(folga >= 4, `${rotulo}: pino respira ${folga.toFixed(1)}px do vizinho (${JSON.stringify(caixas)})`);
+    return caixas;
+  };
+  await respiro('passo 1', 'esquerda');
+  /* Depois do Enter no alvo a gravação é outra (alvo 16: 4 passos) — o End
+     vale para o máximo vivo, não para os 12 da gravação inicial. */
+  const maxVivo = await slider.getAttribute('aria-valuemax');
+  await slider.press('End');
+  await busca.waitForFunction(max => document.querySelector('[role="slider"]').getAttribute('aria-valuenow') === max, maxVivo);
+  await respiro('último passo', 'direita');
+  await slider.press('Home');
+  await busca.waitForFunction(() => document.querySelector('[role="slider"]').getAttribute('aria-valuenow') === '1');
   const {width: scrubWidth, height: scrubHeight} = await slider.boundingBox();
   await slider.click({position: {x: scrubWidth / (Number(await slider.getAttribute('aria-valuemax')) - 1), y: scrubHeight / 2}});
   assert.equal(await slider.getAttribute('aria-valuenow'), '2', 'sair da entrada já aplicada não deve desfazer o clique no scrub');
