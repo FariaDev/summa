@@ -19,7 +19,7 @@ const {message}=require('./src/i18n.mjs');
  * Cria a ponte do tutor sobre o estado vivo do main.
  * Recebe o `live` (sessão, matéria, ponte, concessões, janela e os serviços
  * criados depois), pastas, o host do GeoGebra, o log e as funções do motor do
- * tutor; devolve connect, assertIdle, stopBridge e parkBridge (#641).
+ * tutor; devolve connect, assertIdle, stopBridge, parkBridge e stopParkedBridges (#641).
  * @param {{live: import('./main.cjs').DeskLive, runtime: string,
  *   ggb: import('./types/main-hosts').GeogebraHost, pendingDialogs: Set<string>,
  *   appendLog: import('./types/host-deps').AppendLog,
@@ -59,7 +59,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
    const parked=parkedBridges.get(live.session);
    if(parked){
     parkedBridges.delete(live.session);
-    if(!parked.bridge._stopped&&parked.bridge.engine==='opencode'){
+    if(engine()==='opencode'&&!parked.bridge._stopped&&parked.bridge.engine==='opencode'){
      live.bridge=parked.bridge;live.activityGrant=parked.activityGrant;live.tutorMaterialGrant=parked.tutorMaterialGrant;
      openCodeTutor.rememberActivityCalls(parked.activityCalls);
      return Promise.resolve(live.bridge);
@@ -140,7 +140,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
     }
     if(live.win&&!live.win.isDestroyed())live.win.webContents.send('pi-event',e);
    });
-    live.bridge.on('stderr',text=>{try{appendLog(engine(),text,{level:'warn',stream:'stderr'});}catch{/* o log não pode falhar o tratador de eventos */}});
+    live.bridge.on('stderr',text=>{if(live.bridge==null||sourceSession!==live.session)return;try{appendLog(engine(),text,{level:'warn',stream:'stderr'});}catch{/* o log não pode falhar o tratador de eventos */}});
    }
    /* O stopBridge atravessou a montagem: descarta sem ressuscitar (#r5-D). */
    if(seq!==bridgeSeq){const staleBridge=live.bridge;try{staleBridge?.stop?.();}catch{}if(live.bridge===staleBridge)live.bridge=null;throw Error(message('tutor.error.cancelled'));}
@@ -184,7 +184,9 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
    @example if(!parkBridge('troca de matéria para algebra'))stopBridge('troca de matéria para algebra'); */
   function parkBridge(reason='motivo não informado'){
    const bridge=live.bridge;
-   if(!bridge||bridge.engine!=='opencode'||bridge._stopped||bridge.adapter?.binding)return false;
+   /* Operação em voo não estaciona (#641 revisão): retry/configurar passam
+      pelo assertIdle, então a ponte ocupada é que decide. */
+   if(!bridge||bridge.engine!=='opencode'||bridge._stopped||bridge.adapter?.binding||bridge.isTurnActive?.()||bridge._busy?.())return false;
    try{appendLog('tutor',`Ponte do tutor estacionada: ${reason}`);}catch{/* o log não pode impedir o estacionamento */}
    bridgeSeq+=1;connecting=null;
    live.reviewProposalHost?.cancelAll('session');
@@ -203,7 +205,15 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
    live.bridge=null;
    pendingDialogs.clear();
    return true;}
- return {connect,assertIdle,stopBridge,parkBridge};
+  /* Para todas as estacionadas de uma vez (#641 revisão): o encerramento do
+     app descarrega as mensagens pendentes de cada uma em vez de deixar o
+     serve morrer com ponte aberta. A ponte ativa segue o caminho dela.
+   @param {string} reason o motivo, para a parada de cada ponte
+   @example stopParkedBridges('encerrando o aplicativo'); */
+  function stopParkedBridges(reason='encerrando o aplicativo'){
+   for(const [descriptor,entry] of parkedBridges){parkedBridges.delete(descriptor);stopParkedBridge(entry,{reason,keepStarting:false});}
+  }
+ return {connect,assertIdle,stopBridge,parkBridge,stopParkedBridges};
 }
 
 module.exports={createTutorBridgeHost};

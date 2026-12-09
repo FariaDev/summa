@@ -31,8 +31,8 @@ function fakeServices() {
 /* Ponte OpenCode falsa do estacionamento (#641): uma por conversa, com
    parada e ouvintes contados para o teste ver o que o host fez com ela. */
 function fakeParkedBridge(session, calls) {
-  return {engine: 'opencode', conversationId: session, adapter: {binding: null}, turnActive: false, stops: [], removedAll: 0,
-    on() {}, isTurnActive() { return this.turnActive === true; },
+  return {engine: 'opencode', conversationId: session, adapter: {binding: null}, turnActive: false, stops: [], removedAll: 0, handlers: {},
+    on(event, fn) { this.handlers[event] = fn; }, isTurnActive() { return this.turnActive === true; },
     removeAllListeners() { this.removedAll += 1; },
     stop(options) { this.stops.push(options); calls.push(['bridge.stop', session, options]); }};
 }
@@ -45,10 +45,10 @@ function fakeOpenCodeTutor(calls = [], live = null) {
     forgetActivityCalls: (service) => { calls.push(['forget', service ? service.conversationId : null]); return {for: service ? service.conversationId : null}; },
     rememberActivityCalls: (remembered) => calls.push(['remember', remembered ? remembered.for : null])};
 }
-function bridgeHost(live, engineName = 'claude', logs = [], tutor = null) {
+function bridgeHost(live, engineName = 'claude', logs = [], tutor = null, engineFn = null) {
   return createTutorBridgeHost({live, runtime, ggb: {bridgeFile: '/tmp/ggb.json'},
     pendingDialogs: new Set(['x']), appendLog: (area, line) => logs.push(`${area}: ${line}`), captureActivityScope: () => ({generation: live.activityGeneration}),
-    prepareTutorMaterial: async () => ({}), engine: () => engineName, prepareClaude: () => { throw Error('sem Claude'); },
+    prepareTutorMaterial: async () => ({}), engine: engineFn || (() => engineName), prepareClaude: () => { throw Error('sem Claude'); },
     testClaudeSdkLoader: () => undefined, claudeBinary: () => '', claudeDetector: () => undefined,
     isNative: kind => kind === 'claude' || kind === 'opencode', openCodeTutor: tutor || fakeOpenCodeTutor([], live)});
 }
@@ -154,8 +154,77 @@ test('parkBridge recusa Claude, subida em voo e ponte parada (#641)', () => {
   assert.equal(host.parkBridge('troca'), false, 'subida em voo segue o caminho da #538');
   live.bridge = {engine: 'opencode', _stopped: true, adapter: {}, stop() {}, removeAllListeners() {}};
   assert.equal(host.parkBridge('troca'), false);
+  live.bridge = {engine: 'opencode', adapter: {}, isTurnActive: () => true, stop() {}, removeAllListeners() {}};
+  assert.equal(host.parkBridge('troca'), false, 'turno em voo recusa o estacionamento');
+  live.bridge = {engine: 'opencode', adapter: {}, _busy: () => true, stop() {}, removeAllListeners() {}};
+  assert.equal(host.parkBridge('troca'), false, 'operação em voo (retry/configurar) também recusa');
   live.bridge = null;
   assert.equal(host.parkBridge('troca'), false);
+});
+
+test('parkBridge recusa ponte real com retry em voo mesmo passando pelo assertIdle (#641 revisão)', async () => {
+  const {NativeService} = require('../src/agents/service.cjs');
+  const {EventEmitter} = require('node:events');
+  const {live} = fakeServices();
+  const host = bridgeHost(live, 'opencode', [], fakeOpenCodeTutor([], live));
+  const adapter = new EventEmitter();
+  adapter.snapshot = () => ({busy: false, compacting: false});
+  adapter.connect = async () => {};
+  const service = new NativeService({adapter, engine: 'opencode', messages: []});
+  live.bridge = service;
+  service._retrying = true;
+  await host.assertIdle('ocupado');
+  assert.equal(host.parkBridge('troca'), false, '_retrying não estaciona: quem chama cai no stopBridge');
+  service._retrying = false; service._configuring = true;
+  assert.equal(host.parkBridge('troca'), false, '_configuring também não estaciona');
+  service._configuring = false;
+  assert.equal(host.parkBridge('troca'), true, 'sem operação em voo, estaciona');
+});
+
+test('connect não restaura estacionada quando o motor já não é OpenCode (#641 revisão)', async () => {
+  const {live} = fakeServices();
+  const tutor = fakeOpenCodeTutor([], live);
+  let engineName = 'opencode';
+  const host = bridgeHost(live, 'opencode', [], tutor, () => engineName);
+  live.session = 'sessao-a';
+  const bridgeA = await host.connect();
+  assert.equal(host.parkBridge('troca'), true);
+  engineName = 'claude';
+  await assert.rejects(host.connect(), /sem Claude/, 'o motor novo manda: nada de restaurar a ponte OpenCode');
+  assert.equal(bridgeA.stops.length, 1, 'a estacionada imprópria é parada, não esquecida aberta');
+  assert.equal(tutor.created.length, 1);
+});
+
+test('stderr de ponte estacionada não entra no log durante outra conversa (#641 revisão)', async () => {
+  const {live} = fakeServices();
+  const logs = [];
+  const host = bridgeHost(live, 'opencode', logs, fakeOpenCodeTutor([], live));
+  live.session = 'sessao-a';
+  const bridgeA = await host.connect();
+  bridgeA.handlers.stderr('linha da A');
+  assert.ok(logs.some((line) => line.includes('linha da A')), 'na própria conversa, o stderr vai ao log');
+  assert.equal(host.parkBridge('troca'), true);
+  live.session = 'sessao-b';
+  const before = logs.length;
+  bridgeA.handlers.stderr('linha tardia da A');
+  assert.equal(logs.length, before, 'com a sessão trocada, o stderr da A é descartado');
+});
+
+test('stopParkedBridges para as estacionadas sem tocar a ativa (#641 revisão)', async () => {
+  const {live} = fakeServices();
+  const tutor = fakeOpenCodeTutor([], live);
+  const host = bridgeHost(live, 'opencode', [], tutor);
+  live.session = 'sessao-a';
+  const bridgeA = await host.connect();
+  assert.equal(host.parkBridge('troca para B'), true);
+  live.session = 'sessao-b';
+  const bridgeB = await host.connect();
+  host.stopParkedBridges('encerrando o aplicativo');
+  assert.deepEqual(bridgeA.stops, [{reason: 'encerrando o aplicativo', keepStarting: false}]);
+  assert.equal(live.bridge, bridgeB, 'a ponte ativa não é tocada');
+  assert.deepEqual(bridgeB.stops, []);
+  host.stopParkedBridges('encerrando o aplicativo');
+  assert.equal(bridgeA.stops.length, 1, 'segunda chamada não para de novo');
 });
 
 test('stopBridge derruba as estacionadas e a volta cria ponte nova (#641)', async () => {

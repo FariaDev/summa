@@ -143,12 +143,12 @@ class OpenCodeAdapter extends EventEmitter {
     /* O turno usa a API v2 do `serve`: o 1.19.5 estável recusa todo pedido com
        400 Missing key ["prompt"] e nem expõe o MCP `mesa`. Isso vem de antes
        da #91; versão ilegível segue sem bloquear. */
-    /* Servidor já conferido nesta ligação: a versão não muda com ele (#641). */
-    if (this.lease && lease.baseUrl === this.lease.baseUrl && this.client) return;
     const versionText = await (this.options.readVersion || readOpenCodeVersion)(lease.binary).catch(() => '');
     this.turnGuard.throwIfStale(generation);
     const old = oldOpenCode(versionText);
     if (old) throw failure('err.opencode.versionUnsupported', {version: old.text}, {notSent: true});
+    /* Mesmo servidor E mesma senha: a ligação de pé é reaproveitada (#641). */
+    if (this.lease && lease.baseUrl === this.lease.baseUrl && lease.password === this.lease.password && this.client) return;
     this.closeStream();
     this.lease = lease;
     this.client = createOpenCodeClient({baseUrl: lease.baseUrl, password: lease.password, fetch: this.options.fetch, log: this.log});

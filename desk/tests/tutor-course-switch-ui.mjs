@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,resizeWindow} from './helpers.mjs';
 
 await withArtifacts('tutor-course-switch',async ctx=>{
  const runtime=ctx.runtime=newRuntime('tutor-course-switch');
@@ -25,8 +25,15 @@ await withArtifacts('tutor-course-switch',async ctx=>{
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await statusOnline(page,{timeout:60000});
+ /* Janela larga: na janela estreita do Windows a aba seguinte estoura o
+    #course-tabs (overflow-x) e sai da vista — a captura da fatia 4 mostra só
+    a primeira matéria. Larga + rolagem garantem a aba clicável de verdade. */
+ await resizeWindow(app,page,1400,900);
  const swapTo=async(id)=>{
-  await page.locator(`#course-tabs button[data-id="${id}"]`).click({timeout:30000});
+  const tab=page.locator(`#course-tabs button[data-id="${id}"]`);
+  await tab.scrollIntoViewIfNeeded();
+  await tab.waitFor({state:'visible',timeout:30000});
+  await tab.click({timeout:30000});
   await statusOnline(page,{timeout:60000});
   const active=await page.evaluate(()=>document.querySelector('#course-tabs button.active')?.dataset.id);
   assert.equal(active,id,`a troca assentou na matéria ${id}`);
