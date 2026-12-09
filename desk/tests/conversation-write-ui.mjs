@@ -2,7 +2,7 @@
    processo principal (#119). A conversa de 5.000 mensagens é aberta com o
    OpenCode falso e dois turnos são enviados; o main é instrumentado pelo
    Playwright (`app.evaluate`), sem tocar no código do app: o wrapper mede o
-   tempo síncrono de `updateClaudeConversation` (reescrita completa) e de
+   tempo síncrono de `updateNativeConversation` (reescrita completa) e de
    `writeTurnMetadata` (arquivo pequeno do turno), e o `monitorEventLoopDelay`
    registra o atraso do loop durante os turnos. */
 import assert from 'node:assert/strict';
@@ -29,9 +29,9 @@ async function instrumentMain(app) {
     const mainRequire = process.mainModule.require.bind(process.mainModule);
     const {performance, monitorEventLoopDelay} = mainRequire('node:perf_hooks');
     const conversations = mainRequire(mainRequire('node:path').join(process.cwd(), 'src/agents/conversations.cjs'));
-    const original = conversations.updateClaudeConversation;
+    const original = conversations.updateNativeConversation;
     globalThis.__writeSamples = [];
-    conversations.updateClaudeConversation = function patchedWrite(...args) {
+    conversations.updateNativeConversation = function patchedWrite(...args) {
       const started = performance.now();
       try {
         return original.apply(this, args);
@@ -53,7 +53,7 @@ async function instrumentMain(app) {
     const histogram = monitorEventLoopDelay({resolution: 5});
     histogram.enable();
     globalThis.__writeHistogram = histogram;
-    return conversations.updateClaudeConversation !== original && conversations.writeTurnMetadata !== originalTurn;
+    return conversations.updateNativeConversation !== original && conversations.writeTurnMetadata !== originalTurn;
   });
   assert.equal(patched, true, 'o main expôs os caminhos reais de gravação para a medição');
 }

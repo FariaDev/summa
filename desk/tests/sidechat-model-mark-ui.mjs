@@ -50,7 +50,7 @@ await withArtifacts('sidechat-model-mark', async ctx => {
   const runtime = ctx.runtime = newRuntime('sidechat-model-mark');
   const course = seedCourse(runtime, 'calc');
   const main = seedNativeSession(runtime, [], {courseId: 'calc', model: 'opencode/modelo-que-sumiu'});
-  conversations.updateClaudeConversation(main, {nativeEstablished: true, nativeSessionId: SESSION}, {runtime});
+  conversations.updateNativeConversation(main, {nativeEstablished: true, nativeSessionId: SESSION}, {runtime});
   writeConfigJson(runtime, {vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo', path: course}]});
   writeDeskJson(runtime, {courseId: 'calc', session: main, courseStates: {calc: {session: main, sessions: [{path: main, started: Date.now()}], pdfs: [], study: {title: '', xopp: ''}}}});
   const log = path.join(runtime, 'fake-opencode.jsonl');
@@ -105,7 +105,7 @@ await withArtifacts('sidechat-model-mark', async ctx => {
   const curso2 = seedCourse(semPadrao, 'calc');
   const sessao2 = 'ses_653SidePick00000000000000000';
   const main2 = seedNativeSession(semPadrao, [], {courseId: 'calc', model: 'opencode/modelo-que-sumiu'});
-  conversations.updateClaudeConversation(main2, {nativeEstablished: true, nativeSessionId: sessao2}, {runtime: semPadrao});
+  conversations.updateNativeConversation(main2, {nativeEstablished: true, nativeSessionId: sessao2}, {runtime: semPadrao});
   writeConfigJson(semPadrao, {vaultPath: semPadrao, courses: [{id: 'calc', name: 'Cálculo', path: curso2}]});
   writeDeskJson(semPadrao, {courseId: 'calc', session: main2, courseStates: {calc: {session: main2, sessions: [{path: main2, started: Date.now()}], pdfs: [], study: {title: '', xopp: ''}}}});
   const seed2 = seedSession(semPadrao, sessao2, {id: 'modelo-que-sumiu', providerID: 'opencode'});

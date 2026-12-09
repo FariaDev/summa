@@ -122,7 +122,7 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
      está sendo entregue; guardar a sessão evita usar texto de outra conversa e
      a aba Livre não entra, porque lá não existe Caderno. */
   const studentSession=live.session,studentCourse=live.courseId;
-  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;rememberStudentTurn(studentSession,payload.text,{reviewable:studentCourse!==FREE_ID});if(linkedKey)sentLinked=linkedKey;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readClaudeConversation(live.session,{runtime})?.model,...attemptOf(payload.images)});
+  const delivered=await deliver(promptText,{images:payload.images,steer:payload.steer===true,attemptId:payload.attemptId,onAccepted(){live.lastContextKey=block.key;rememberStudentTurn(studentSession,payload.text,{reviewable:studentCourse!==FREE_ID});if(linkedKey)sentLinked=linkedKey;live.studyServices.accepted({id:crypto.randomUUID(),engine:kind,model:conversations.readNativeConversation(live.session,{runtime})?.model,...attemptOf(payload.images)});
     /* Turno novo do aluno: libera o teto de `salvar_nota` para esta rodada.
        Resultado de cartão (`sendText`) não é turno e não libera. */
     live.studyServices.newStudentTurn?.();}});
@@ -165,11 +165,11 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
   ggb.newRequest();
   const kind=engine();
   if(conversations.NATIVE_ENGINES.includes(kind)){
-   const record=conversations.readClaudeConversation(live.session,{runtime});
+   const record=conversations.readNativeConversation(live.session,{runtime});
    /* Motor/registro ausente: NADA foi escrito, então o cartão pode reenviar
       (antes ficava preso em "Enviando…"). */
    if(!record)return {sent:false,retryable:true,error:kind==='claude'?'O registro desta sessão Claude está indisponível. Comece uma nova sessão; o arquivo existente foi preservado.':message('err.opencode.recordMissing')};
-   const recovered=!live.bridge?conversations.recoverClaudeConversation(live.session,{runtime}):record;
+   const recovered=!live.bridge?conversations.recoverNativeConversation(live.session,{runtime}):record;
    if(recovered.delivery?.status==='uncertain'||live.bridge?.uncertain)return {sent:false,retryable:false,uncertain:true,error:'O envio anterior ficou incerto. Abra outra sessão para continuar sem repetir a mensagem.'};
    const imageList=promptImages(images);
    let b;

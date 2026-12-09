@@ -208,7 +208,7 @@ function nativeSidechatFiles(records) {
 function sidechatMessages(record, runtime) {
   if (record.engine === 'pi') return {messages: Array.isArray(record.messages) ? record.messages : [], sourceFile: ''};
   const nativeFile = text(record.claude, 4096);
-  const native = conversations.readClaudeConversation(nativeFile, {runtime});
+  const native = conversations.readNativeConversation(nativeFile, {runtime});
   return {messages: Array.isArray(native?.messages) ? native.messages : [], sourceFile: nativeFile};
 }
 /* Descritores Claude/OpenCode (`runtime/conversations/<engine>-*.json`),
@@ -226,7 +226,7 @@ function claudeCandidates(runtime, sidechatFiles = new Set()) {
     if (!entry.isFile() || !NATIVE_DESCRIPTOR_RE.test(entry.name)) continue;
     const file = path.join(runtime, 'conversations', entry.name);
     if (sidechatFiles.has(path.resolve(file))) continue;
-    const record = conversations.readClaudeConversation(file, {runtime});
+    const record = conversations.readNativeConversation(file, {runtime});
     if (!record) continue;
     const courseId = text(record.courseId, 200);
     out.push({

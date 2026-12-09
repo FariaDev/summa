@@ -28,7 +28,7 @@ assert.equal(en['work.head.compactionFailed'],'Compaction failed');
 await withArtifacts('opencode-compact-fail',async ctx=>{
  const runtime=ctx.runtime=newRuntime('opencode-compact-fail'),folder=seedCourse(runtime,'Calculo');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const first=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const first=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session:first,courseStates:{Calculo:{session:first,sessions:[{path:first}]}}});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  const app=ctx.app=await launchDesk({runtime,opencode:false,env:{

@@ -273,26 +273,26 @@ test('cache no limite mantém a fronteira importada em saves e leituras repetida
   const runtime = mkdtempSync(join(tmpdir(), 'mesa-claude-prefix-limit-'));
   let adapter;
   try {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'mat'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'mat', engine: 'claude'});
     const imported = Array.from({length: 5000}, (_, i) => ({role: 'user', content: [{type: 'text', text: 'importada ' + i}]}));
-    conversations.updateClaudeConversation(file, {messages: imported, importedPrefixLength: imported.length}, {runtime});
-    const record = conversations.readClaudeConversation(file, {runtime});
+    conversations.updateNativeConversation(file, {messages: imported, importedPrefixLength: imported.length}, {runtime});
+    const record = conversations.readNativeConversation(file, {runtime});
     const sdk = fx.fakeSdk();
     sdk.state.history = [fx.historyEntry({role: 'assistant', text: 'nativa 1'})];
     adapter = new ClaudeAdapter({conversationId: file, sessionId: record.nativeSessionId, cwd: runtime, sdkLoader: async () => sdk,
       priorMessages: record.messages, importedPrefixLength: record.importedPrefixLength, timeoutMs: 2000});
     const service = new ClaudeService({adapter, messages: record.messages, importedPrefixLength: record.importedPrefixLength,
-      onMessages(messages, meta) { conversations.updateClaudeConversation(file, {messages, importedPrefixLength: meta.importedPrefixLength}, {runtime}); }});
+      onMessages(messages, meta) { conversations.updateNativeConversation(file, {messages, importedPrefixLength: meta.importedPrefixLength}, {runtime}); }});
     for (let round = 0; round < 3; round++) {
       const result = await service.request('get_messages');
       assert.equal(result.messages.length, 5000);
       assert.equal(result.messages.filter(m => m.content[0].text === 'nativa 1').length, 1);
-      assert.equal(conversations.readClaudeConversation(file, {runtime}).importedPrefixLength, 4999);
+      assert.equal(conversations.readNativeConversation(file, {runtime}).importedPrefixLength, 4999);
     }
     sdk.state.history.push(fx.historyEntry({role: 'assistant', text: 'nativa 2'}));
     const result = await service.request('get_messages');
     assert.equal(result.messages.length, 5000);
-    assert.equal(conversations.readClaudeConversation(file, {runtime}).importedPrefixLength, 4998);
+    assert.equal(conversations.readNativeConversation(file, {runtime}).importedPrefixLength, 4998);
     assert.deepEqual(result.messages.slice(-2).map(m => m.content[0].text), ['nativa 1', 'nativa 2']);
   } finally { adapter?.close(); rmSync(runtime, {recursive: true, force: true}); }
 });
@@ -300,12 +300,12 @@ test('cache no limite mantém a fronteira importada em saves e leituras repetida
 test('get_messages preserva o prefixo importado no descritor mesmo quando o nativo viria sozinho', async () => {
   const runtime = mkdtempSync(join(tmpdir(), 'mesa-claude-prior-'));
   try {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'mat'});
-    conversations.updateClaudeConversation(file, {
+    const file = conversations.createNativeConversation({runtime, courseId: 'mat', engine: 'claude'});
+    conversations.updateNativeConversation(file, {
       messages: [{role: 'user', content: [{type: 'text', text: 'pergunta importada'}]}],
       preview: 'importada',
     }, {runtime});
-    const record = conversations.readClaudeConversation(file, {runtime});
+    const record = conversations.readNativeConversation(file, {runtime});
 
     const sdk = fx.fakeSdk();
     /* O histórico nativo NÃO contém a pergunta importada (ela só foi ao system
@@ -327,7 +327,7 @@ test('get_messages preserva o prefixo importado no descritor mesmo quando o nati
       adapter,
       messages: record.messages || [],
       onMessages(messages) {
-        conversations.updateClaudeConversation(file, {messages, preview: 'atualizada'}, {runtime});
+        conversations.updateNativeConversation(file, {messages, preview: 'atualizada'}, {runtime});
       },
     });
 
@@ -336,7 +336,7 @@ test('get_messages preserva o prefixo importado no descritor mesmo quando o nati
       result.messages.map((message) => message.content[0].text),
       ['pergunta importada', 'nova pergunta', 'resposta nativa'],
     );
-    const saved = conversations.readClaudeConversation(file, {runtime});
+    const saved = conversations.readNativeConversation(file, {runtime});
     assert.deepEqual(
       saved.messages.map((message) => message.content[0].text),
       ['pergunta importada', 'nova pergunta', 'resposta nativa'],

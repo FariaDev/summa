@@ -24,8 +24,8 @@ test('concessão do livro lê só o que foi revelado e inclui o sumário mesmo a
  const servidor=bridge.createActivityBridge({publish:fakePublicar,bookPage:ler});
  await servidor.start();
  t.after(()=>servidor.close());
- const descriptor=conversas.createClaudeConversation({runtime,courseId:'livro:'+id,engine:'opencode'});
- const record=conversas.readClaudeConversation(descriptor,{runtime});
+ const descriptor=conversas.createNativeConversation({runtime,courseId:'livro:'+id,engine:'opencode'});
+ const record=conversas.readNativeConversation(descriptor,{runtime});
  const host=openCode.createOpenCodeTutorHost({runtime,
   live:{activityBridge:servidor,languageHost:{tutorLanguage:fakeIdioma}},
   captureActivityScope:fakeEscopo,prepareOpenCodeSide:fakePreparar,createOwner:fakeDono});

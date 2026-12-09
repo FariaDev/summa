@@ -61,8 +61,8 @@ await withArtifacts('p1-histórico-pi',async ctx=>{
 await withArtifacts('p1-histórico-claude',async ctx=>{
  const runtime=ctx.runtime=newRuntime('p1-claude');
  seed(runtime);
- const session=conversations.createClaudeConversation({runtime,courseId:'Calculus I',engine:'claude'});
- conversations.updateClaudeConversation(session,{messages:[message('mcp__mesa__quiz'),result]},{runtime});
+ const session=conversations.createNativeConversation({runtime,courseId:'Calculus I',engine:'claude'});
+ conversations.updateNativeConversation(session,{messages:[message('mcp__mesa__quiz'),result]},{runtime});
  writeDeskJson(runtime,{session,courseId:'Calculus I'});
  const app=ctx.app=await launchDesk({runtime});
  const page=await app.firstWindow();
@@ -72,8 +72,8 @@ await withArtifacts('p1-histórico-claude',async ctx=>{
 await withArtifacts('p1-histórico-opencode',async ctx=>{
  const runtime=ctx.runtime=newRuntime('p1-opencode');
  seed(runtime);
- const session=conversations.createClaudeConversation({runtime,courseId:'Calculus I',engine:'opencode'});
- conversations.updateClaudeConversation(session,{messages:[message('mesa_quiz'),result]},{runtime});
+ const session=conversations.createNativeConversation({runtime,courseId:'Calculus I',engine:'opencode'});
+ conversations.updateNativeConversation(session,{messages:[message('mesa_quiz'),result]},{runtime});
  writeDeskJson(runtime,{session,courseId:'Calculus I'});
  const app=ctx.app=await launchDesk({runtime});
  const page=await app.firstWindow();

@@ -59,7 +59,7 @@ function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,ap
   if(conversations.NATIVE_ENGINES.includes(kind)){
    /* Exportar no meio do turno leva o que já chegou (#116). */
    live.bridge?.flush?.();
-   const record=live.bridge?conversations.readClaudeConversation(live.session,{runtime}):conversations.recoverClaudeConversation(live.session,{runtime});
+   const record=live.bridge?conversations.readNativeConversation(live.session,{runtime}):conversations.recoverNativeConversation(live.session,{runtime});
    if(!record)throw Error(message(kind==='claude'?'err.claude.recordMissingShort':'err.opencode.recordMissing'));
    /* #4: a exportação precisa dos bytes; o descritor guarda só a referência. */
    const stored=attachments.resolveMessages(record.messages||[],{runtime,descriptor:live.session});

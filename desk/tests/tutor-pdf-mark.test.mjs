@@ -199,7 +199,7 @@ test('#113: reabrir duas vezes não duplica a página marcada nem as falas', asy
     {id: 'msg_b', type: 'assistant', parts: [{type: 'text', text: 'Está aqui.'}]},
   ];
   /* O que o descritor tem depois da gravação: a normalização do
-     `updateClaudeConversation` descarta o campo `toolCallId`, e a chamada
+     `updateNativeConversation` descarta o campo `toolCallId`, e a chamada
      sobrevive no `source` da imagem. */
   const stored = normalizeClaudeMessages([markedImageMessage([{data: 'QUJD', mimeType: 'image/png', source: markSource(2, PDF)}], 2_000, 'call_1')])[0];
   const adapter = historyAdapter([stored], nativeRows);
@@ -214,9 +214,9 @@ test('#113: reabrir duas vezes não duplica a página marcada nem as falas', asy
 test('#113: exportar conversa Claude com histórico nativo leva a página marcada uma vez', async () => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-export-claude-'));
   try {
-    const session = conversations.createClaudeConversation({runtime, courseId: 'calc'});
+    const session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
     const marked = markedImageMessage([{data: 'QUJD', mimeType: 'image/png', source: markSource(2, PDF)}], 2_000, 'call_1');
-    conversations.updateClaudeConversation(session, {
+    conversations.updateNativeConversation(session, {
       nativeEstablished: true,
       messages: [
         {role: 'user', content: [{type: 'text', text: 'Aponte a página 2.'}]},

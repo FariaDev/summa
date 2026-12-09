@@ -84,7 +84,7 @@ test('OpenCode (#57): o nome gerenciado diz o motor e o preparo usa a pasta e o 
   assert.equal(host.engine(path.join(runtime, 'opencode-12345678-1234-1234-1234-123456789abc.json')), 'opencode');
   assert.equal(host.isNative('opencode'), true);
   assert.equal(host.isNative('pi'), false);
-  live.session = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  live.session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   live.course = path.join(runtime, 'Courses', 'calc');
   fs.mkdirSync(live.course, {recursive: true});
   const prepared = host.prepareOpenCode();
@@ -114,7 +114,7 @@ test('a próxima mensagem do mesmo OpenCode recebe a regra atual da busca na web
   const conversations = require('../src/agents/conversations.cjs');
   const servers = [];
   const live = fakeLive({courseId: 'mesa-free',
-    session: conversations.createClaudeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'}),
+    session: conversations.createNativeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'}),
     languageHost: {tutor: () => 'pt-BR', tutorLanguage: () => 'pt-BR'}, activityBridge: {grant: () => null}});
   const {prepareOpenCode} = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
   const host = createOpenCodeTutorHost({live, runtime, prepareOpenCode, ggbBridge: () => '', appendLog: () => {},
@@ -151,7 +151,7 @@ test('A4/B2: o lateral OpenCode não leva ofertas; a Livre não oferece propor_r
   const conversations = require('../src/agents/conversations.cjs');
   const live = fakeLive({courseId: 'mesa-free'});
   const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
-  live.session = conversations.createClaudeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'});
+  live.session = conversations.createNativeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'});
   const free = host.prepareOpenCode();
   assert.doesNotMatch(free.systemPrompt(), /propor_revisao/, 'Livre: sem caderno, sem oferta de revisão');
   const side = host.prepareOpenCodeSide({id: 'lado-oc', courseId: 'mesa-free'});
@@ -159,13 +159,13 @@ test('A4/B2: o lateral OpenCode não leva ofertas; a Livre não oferece propor_r
   assert.doesNotMatch(side.systemPrompt, /ferramenta geogebra|ver_figura|um quadro/, 'lateral: só ler_pdf existe');
   assert.match(side.systemPrompt, /Este chat lateral só lê e busca nos PDFs/);
   live.courseId = 'calc';
-  live.session = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  live.session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   assert.match(host.prepareOpenCode().systemPrompt(), /propor_revisao/, 'matéria: revisão continua oferecida');
   live.courseId = 'mesa-free';
-  live.session = conversations.createClaudeConversation({runtime, courseId: 'mesa-free', engine: 'claude'});
+  live.session = conversations.createNativeConversation({runtime, courseId: 'mesa-free', engine: 'claude'});
   assert.doesNotMatch(host.prepareClaude().systemPrompt, /propor_revisao/);
   live.courseId = 'calc';
-  live.session = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'claude'});
+  live.session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
   assert.match(host.prepareClaude().systemPrompt, /propor_revisao/);
 });
 
@@ -249,14 +249,14 @@ test('newSessionPath grava a passagem no destino e sessionInfo devolve origin', 
   const conversations = require('../src/agents/conversations.cjs');
   const live = fakeLive();
   const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: true, FREE_ID: 'mesa-free'});
-  const source = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  const source = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   const before = fs.readFileSync(source, 'utf8');
   const target = host.newSessionPath('calc', 'opencode', {
     importedTranscript: 'Matéria: Cálculo\nQuestão: Lista 3',
     origin: {session: source, engine: 'opencode'},
     handoff: {kind: 'digest', bytes: 94, createdAt: 1700000000000},
   });
-  const record = conversations.readClaudeConversation(target, {runtime});
+  const record = conversations.readNativeConversation(target, {runtime});
   assert.equal(record.importedTranscript, 'Matéria: Cálculo\nQuestão: Lista 3');
   assert.deepEqual(record.origin, {session: source, engine: 'opencode'});
   assert.deepEqual(host.sessionInfo(target).origin, {session: source, engine: 'opencode'});
@@ -270,22 +270,22 @@ test('sessão nova OpenCode usa o último modelo e esforço quando não há padr
   const live = fakeLive({state: {modelLast: {provider: 'opencode', id: 'deepseek-v4.1-flash-free', effort: 'high'}}});
   const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: true, FREE_ID: 'mesa-free'});
   assert.deepEqual(host.openCodeDefault(), {model: 'opencode/deepseek-v4.1-flash-free', effort: 'high'}, 'o livro usa o mesmo padrão do tutor');
-  const last = conversations.readClaudeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
+  const last = conversations.readNativeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
   assert.equal(last.engine, 'opencode');
   assert.equal(last.model, 'opencode/deepseek-v4.1-flash-free');
   assert.equal(last.effort, 'high');
   live.state = {...live.state, modelDefault: {provider: 'opencode', id: 'gpt-5.5', effort: 'low'}};
-  const marked = conversations.readClaudeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
+  const marked = conversations.readNativeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
   assert.equal(marked.model, 'opencode/gpt-5.5', 'o padrão marcado manda mesmo com um último guardado');
   assert.equal(marked.effort, 'low');
   live.state = {};
-  const plain = conversations.readClaudeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
+  const plain = conversations.readNativeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
   assert.equal('model' in plain, false, 'sem padrão nem último, a sessão abre no padrão do OpenCode');
   live.state = {modelLast: {provider: 'opencode', id: 'deepseek-v4.1-flash-free', effort: 'high'}};
   const beforeVisible = process.env.LEARNING_DESK_VISIBLE_ENGINES;
   try {
     process.env.LEARNING_DESK_VISIBLE_ENGINES = 'claude,opencode';
-    const claude = conversations.readClaudeConversation(host.newSessionPath('calc', 'claude'), {runtime});
+    const claude = conversations.readNativeConversation(host.newSessionPath('calc', 'claude'), {runtime});
     assert.equal(claude.engine, 'claude');
     assert.equal('model' in claude, false, 'o Claude Code não herda o último modelo do OpenCode');
   } finally {

@@ -22,7 +22,7 @@ const ACTIVITY={
 await withArtifacts('opencode-activity',async ctx=>{
  const runtime=ctx.runtime=newRuntime('opencode-activity'),folder=seedCourse(runtime,'Calculo');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const first=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const first=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session:first,courseStates:{Calculo:{session:first,sessions:[{path:first}]}}});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN,FAKE_OPENCODE_MCP_CALL:JSON.stringify({name:'criar_atividade',input:ACTIVITY})}});

@@ -41,7 +41,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   * `desk_error` que passou (#521). Some no turno seguinte e na sessão nova. */
  const erros=new Map();
  const nome=id=>'livro:'+id;
- const registro=file=>conversas.readClaudeConversation(file,{runtime});
+ const registro=file=>conversas.readNativeConversation(file,{runtime});
  /* #653: a marca do último turno recusado sem resposta depois dela. É o aviso
     do painel ao reabrir (o mapa de erros é da sessão); turno novo ocupado não
     ressuscita a marca antiga — a dele chega pelo `turn_mark`. */
@@ -81,7 +81,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   }
   if(!criar)return '';
   const motor=engine()==='claude'?'claude':'opencode';
-  const descriptor=conversas.createClaudeConversation({runtime,courseId:nome(id),engine:motor,
+  const descriptor=conversas.createNativeConversation({runtime,courseId:nome(id),engine:motor,
    ...(motor==='opencode'?padraoDoMotor():{})});
   const criado=registro(descriptor);
   atomicWrite(file,JSON.stringify({id:criado?.id,engine:motor})+'\n');
@@ -137,7 +137,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
    return estado(file,null);
   }
   const file=vinculo(id,false);
-  if(file&&!canal)conversas.recoverClaudeConversation(file,{runtime});
+  if(file&&!canal)conversas.recoverNativeConversation(file,{runtime});
   if(file)return estado(file,canal);
   /* Sem conversa ainda, o painel mostra o padrão que a próxima vai receber;
      a conversa nasce no primeiro envio (ou na primeira troca de modelo). */

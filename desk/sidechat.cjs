@@ -51,14 +51,15 @@ const {injectTurnMarks} = require('./src/agents/turn-marks.mts');
 /* ---------- manager ---------- */
 
 /* Claude e OpenCode (#74) guardam o turno num descritor nativo, no campo
-   `claude` do descritor lateral (o nome é de quando só havia o Claude). */
+   `nativePath` do descritor lateral em memória (o disco grava `claude`, o
+   formato anterior à #717 — a tradução mora em sidechat-store.cjs). */
 const isNative = (engine) => conversations.NATIVE_ENGINES.includes(engine);
 
 /**
  * Chats laterais da conversa principal: escopo, limites, motor e gravação.
  * @param {{runtime: string, current: () => {session: string, courseId: string, engine: string, courseName: string, model?: string|null, effort?: string|null},
  *   snapshot: (request: {refs: Array<{path: string, page: number}>}) => Record<string, any>, validPdf: (path: string) => string,
- *   createEngine: (request: {engine: string, id: string, descriptor: {claude?: string|null, session?: string|null}, onEvent: (event: Record<string, any>) => void}) => Record<string, any> | Promise<Record<string, any>>,
+ *   createEngine: (request: {engine: string, id: string, descriptor: {nativePath?: string|null, session?: string|null}, onEvent: (event: Record<string, any>) => void}) => Record<string, any> | Promise<Record<string, any>>,
  *   emit: (payload: Record<string, any>) => void, log: (scope: string, line: string) => void,
  *   revokeCardGrant?: ((grant: {token: string}) => void) | null, now?: () => number,
  *   validateImages?: ((images: unknown) => Record<string, any>[]) | null,
@@ -156,7 +157,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
          envio vivo). */
       if (!existing.channel) {
         recover(existing.descriptor);
-        hydrateClaudeUncertainty(existing);
+        hydrateNativeUncertainty(existing);
       }
       activate(existing);
       return existing;
@@ -165,7 +166,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
        vira incerto aqui e nunca é reenviado sozinho. */
     recover(descriptor);
     const entry = newEntry(descriptor);
-    hydrateClaudeUncertainty(entry);
+    hydrateNativeUncertainty(entry);
     activate(entry);
     return entry;
   }
@@ -275,8 +276,8 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
     if (entry.channelPromise) return entry.channelPromise;
     const descriptor = entry.descriptor;
     if (isNative(descriptor.engine)) {
-      conversations.recoverClaudeConversation(descriptor.claude, {runtime});
-      const record = conversations.readClaudeConversation(descriptor.claude, {runtime});
+      conversations.recoverNativeConversation(descriptor.nativePath, {runtime});
+      const record = conversations.readNativeConversation(descriptor.nativePath, {runtime});
       if (!record) return Promise.reject(Error(uiMsg('err.sidechat.recordMissing')));
     }
     /* Geração da criação: se o suspend/troca fechar a entrada enquanto o
@@ -313,12 +314,12 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       return displayMessages(Array.isArray(descriptor.messages) ? descriptor.messages : []);
     }
     /* #4: o descritor/canal guarda a referência; a tela precisa dos bytes. */
-    const resolve = (messages) => attachments.resolveMessages(messages || [], {runtime, descriptor: descriptor.claude});
+    const resolve = (messages) => attachments.resolveMessages(messages || [], {runtime, descriptor: descriptor.nativePath});
     if (channel && Array.isArray(channel.messages?.())) return displayMessages(resolve(channel.messages()));
     try {
       /* #653: sem canal vivo, as marcas voltam do topo do descritor — o mesmo
          `injectTurnMarks` do histórico do tutor principal. */
-      const record = conversations.readClaudeConversation(descriptor.claude, {runtime});
+      const record = conversations.readNativeConversation(descriptor.nativePath, {runtime});
       return displayMessages(resolve(injectTurnMarks(record?.messages || [], record?.turnMarks || [])));
     } catch {
       return [];
@@ -330,28 +331,28 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
   function storedModel(descriptor) {
     if (!isNative(descriptor.engine)) return null;
     try {
-      return conversations.readClaudeConversation(descriptor.claude, {runtime})?.model || null;
+      return conversations.readNativeConversation(descriptor.nativePath, {runtime})?.model || null;
     } catch {
       return null;
     }
   }
 
-  /* Recuperação do descritor NATIVO do Claude sem criar canal/processo: o
+  /* Recuperação do descritor nativo sem criar canal/processo: o
      adaptador grava `accepted`/`transmitting` e uma execução que morreu no meio
-     do turno não tem terminal. A previsão de `recoverClaudeConversation`
+     do turno não tem terminal. A previsão de `recoverNativeConversation`
      (em voo → incerto) vale para o lado também; aplicá-la aqui deixa payload e
      ledger coerentes ANTES de qualquer novo envio. Não é chamada com canal vivo
      (o canal manda) e settled/refused não são tocados. */
-  function hydrateClaudeUncertainty(entry) {
+  function hydrateNativeUncertainty(entry) {
     const descriptor = entry.descriptor;
     if (entry.channel || !isNative(descriptor.engine)) return false;
     const status = descriptor.delivery?.status;
     if (status !== 'transmitting' && status !== 'accepted') return false;
     let record;
     try {
-      record = conversations.recoverClaudeConversation(descriptor.claude, {runtime});
+      record = conversations.recoverNativeConversation(descriptor.nativePath, {runtime});
     } catch (error) {
-      report('sidechat', `falha ao recuperar a entrega Claude de ${descriptor.id}: ${error?.message || error}`);
+      report('sidechat', `falha ao recuperar a entrega nativa de ${descriptor.id}: ${error?.message || error}`);
       return false;
     }
     if (record?.delivery?.status !== 'uncertain') return false;
@@ -369,12 +370,12 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
     if (entry.channel?.isUncertain?.() === true) return true;
     const status = entry.descriptor.delivery?.status;
     if (status === 'uncertain') return true;
-    /* Sem canal vivo, um aceite Claude persistido pelo adaptador pode ser de
+    /* Sem canal vivo, um aceite nativo persistido pelo adaptador pode ser de
        execução que morreu antes do terminal: a mesma previsão da recuperação
        (transmitting/accepted/uncertain → incerto) é exibida sem criar canal. */
     if (!entry.channel && isNative(entry.descriptor.engine) && (status === 'transmitting' || status === 'accepted')) {
       try {
-        const native = conversations.readClaudeConversation(entry.descriptor.claude, {runtime})?.delivery?.status;
+        const native = conversations.readNativeConversation(entry.descriptor.nativePath, {runtime})?.delivery?.status;
         return native === 'transmitting' || native === 'accepted' || native === 'uncertain';
       } catch {
         return false;
@@ -447,7 +448,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       contextDeliveredKey: '',
       session: null,
       /* O lateral nativo nasce no modelo e no esforço da principal (v1.0.2). */
-      claude: isNative(ctx.engine) ? conversations.createClaudeConversation({runtime, courseId: ctx.courseId, engine: ctx.engine, ...(ctx.model ? {model: ctx.model} : {}), ...(ctx.effort ? {effort: ctx.effort} : {})}) : null,
+      nativePath: isNative(ctx.engine) ? conversations.createNativeConversation({runtime, courseId: ctx.courseId, engine: ctx.engine, ...(ctx.model ? {model: ctx.model} : {}), ...(ctx.effort ? {effort: ctx.effort} : {})}) : null,
     };
     if (!validDescriptor(descriptor, id)) fail(uiMsg('err.sidechat.createFail'));
     saveDescriptor(runtime, descriptor);
@@ -477,7 +478,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
           entry = live || newEntry(existing);
           if (!entry.channel) {
             recover(entry.descriptor);
-            hydrateClaudeUncertainty(entry);
+            hydrateNativeUncertainty(entry);
           }
           if (!live) activate(entry);
           return payloadFor(entry);
