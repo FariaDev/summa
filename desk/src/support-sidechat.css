@@ -153,3 +153,9 @@ body.dense #sidechat-composer{--composer-end:var(--space-3);padding-top:var(--sp
 /* Vazio, o Enviar fica só a seta, como o do tutor (que só se pinta com
    rascunho, `paintComposerSend`); o fundo cinza parecia um botão apertado. */
 #sidechat #sidechat-box #sidechat-send:disabled{background:transparent;border-color:transparent;color:var(--faint)}
+/* Aberto, o popover do seletor do aviso do limite mora no corpo da página,
+   fixo na janela (#623 item 1): os mesmos 360px do chat principal, sem o
+   teto da coluna do lateral nem o corte do `overflow:hidden` do `#sidechat`
+   acima. A posição (acima do chip, alinhado à direita dele) é inline,
+   medida na abertura pelo `sidechat-free-limit.mjs`. */
+#sidechat-model-pop.sidechat-model-pop{position:fixed;width:min(360px,calc(100vw - var(--space-5)));max-width:none;z-index:30}

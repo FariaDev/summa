@@ -95,6 +95,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  const ariaChat=await page.locator('#model-indicator').getAttribute('aria-label');
  assert.equal(await chipModelo.locator('.mi-text').textContent(),rotuloChat,'Livros e chat mostram o mesmo rótulo para o mesmo modelo');
  assert.equal(await chipModelo.getAttribute('aria-label'),ariaChat,'Livros e chat têm o mesmo nome acessível');
+ assert.equal(await chipModelo.getAttribute('data-tip'),await page.locator('#model-indicator').getAttribute('data-tip'),'Livros e chat têm a mesma dica com modelo escolhido (#623 item 7)');
  /* #548: os rótulos e o nome acessível do popover do Livros usam o mesmo
     `data-i18n`/`data-i18n-attr` do resto do app; trocar o idioma retraduz. */
  await expect(page.locator('#livros-model-search')).toHaveAttribute('aria-label','Modelo');
@@ -343,6 +344,15 @@ await withArtifacts('livros-tutor-automatico',async ctx=>{
  assert.doesNotMatch(await chipModelo.innerText(),/OpenCode escolhe/,'o texto longo do padrão não vai para o chip');
  await expect(chipModelo.locator('.mi-dot')).toBeVisible();
  await expect(chipModelo.locator('.mi-dot')).toHaveCSS('background-color',await page.locator('#model-indicator #status-dot').evaluate(el=>getComputedStyle(el).backgroundColor));
+ /* #623 item 7: sem rede, o chip do Livros vira o aviso de internet, como o
+    do composer — e volta ao modelo quando a rede volta. */
+ await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{value:false,configurable:true});window.dispatchEvent(new Event('offline'));});
+ await expect(chipModelo).toHaveAttribute('data-offline','');
+ assert.match(await chipModelo.locator('.mi-text').textContent(),/Sem internet/,'o chip do Livros anuncia a falta de rede');
+ assert.equal(await chipModelo.getAttribute('data-tip'),await page.locator('#model-indicator').getAttribute('data-tip'),'offline: a dica do Livros é a do chat');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{value:true,configurable:true});window.dispatchEvent(new Event('online'));});
+ await expect.poll(()=>chipModelo.evaluate((el)=>el.hasAttribute('data-offline'))).toBe(false);
+ assert.equal((await chipModelo.locator('.mi-text').textContent())?.trim(),rotuloChat,'a rede voltou: o chip volta ao automático');
  await shot(page,'21-automatico');
  console.log('livros-tutor-automatico: chip igual ao do chat no automático (#616)');
 });
