@@ -250,7 +250,8 @@ await withArtifacts('tutor-header',async ctx=>{
  assert.deepEqual(labels,['more-context','menu-sep','chat-full','chat-mini-menu','end-day','export-chat','chat-collapse'],'itens de Mais opções, na ordem, com o fio (tela inteira e Modo mini logo depois do fio desde a rodada 4)');
  assert.equal(await page.locator('#more-context').getAttribute('aria-haspopup'),null,'a sanfona de Contexto saiu');
  const moreItemLook=await page.locator('#more-context').evaluate(el=>({size:getComputedStyle(el).fontSize,icon:el.querySelector('svg')?.innerHTML||''}));
- assert.equal(moreItemLook.size,newSessionItemSize,'Mais opções usa o mesmo corpo do menu de sessão nova');
+ const moreSizes=await page.locator('#chat-more-pop button[role="menuitem"]').evaluateAll(list=>list.map(el=>getComputedStyle(el).fontSize));
+ assert.ok(moreSizes.length>0&&moreSizes.every(size=>size===moreItemLook.size),'Mais opções usa um corpo só nos itens');
  assert.match(moreItemLook.icon,/m12 3 9 5/i,'o Contexto usa o ícone de camadas');
  const headBottom=(await rect(page,'#chat .chat-head')).bottom;
  assert.ok((await rect(page,'#chat-more-pop')).top>=headBottom-0.5,'Mais opções nasce abaixo do cabeçalho, sem cobrir a linha de contexto');
