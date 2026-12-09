@@ -77,7 +77,8 @@
 
 <header class="top">
  <a class="mark" href="#demo"><svg aria-hidden="true"><use href="#int"/></svg>Summa</a>
- <nav class="tabs" aria-label="{{nav.label}}">
+ <button class="btn nav-btn" id="nav-btn" aria-label="{{nav.label}}" aria-expanded="false" aria-controls="site-nav"><span class="nav-btn-text">{{nav.label}}</span><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></button>
+ <nav class="tabs" id="site-nav" aria-label="{{nav.label}}">
   <a href="#demo" class="active">{{nav.demo}}</a>
   <a href="#recursos">{{nav.features}}</a>
   <a href="#perguntas">{{nav.faq}}</a>

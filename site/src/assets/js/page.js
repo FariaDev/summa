@@ -72,6 +72,15 @@ function initDownload(text) {
 }
 
 function initNav() {
+  // Tela estreita (#631): o botão abre as seções em painel sob o cabeçalho; Esc fecha e devolve o foco.
+  const navBtn = $('#nav-btn'), nav = $('#site-nav');
+  const setNav = (on) => { navBtn.setAttribute('aria-expanded', String(on)); nav.classList.toggle('open', on); };
+  const navOpen = () => navBtn.getAttribute('aria-expanded') === 'true';
+  navBtn.addEventListener('click', () => setNav(!navOpen()));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && navOpen()) { setNav(false); navBtn.focus(); } });
+  document.addEventListener('click', (e) => { if (navOpen() && !e.target.closest('.top')) setNav(false); });
+  for (const a of $$('#site-nav a')) a.addEventListener('click', () => setNav(false));
+  matchMedia('(max-width:900px)').addEventListener('change', (e) => { if (!e.matches) setNav(false); });
   // Âncoras nativas (com scroll-padding no CSS); o data-os só escolhe a aba de Instalar.
   document.addEventListener('click', (e) => { const a = e.target.closest('a[data-os]'); if (a && a.getAttribute('href') === '#instalar') selectOs(a.dataset.os); });
   for (const section of ['instalar', 'conectar']) initTabs(section);

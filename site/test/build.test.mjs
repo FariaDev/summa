@@ -91,6 +91,29 @@ test('site não oferece instalar o Claude Code e o macOS diz Apple Silicon (#579
   }
 });
 
+test('tela estreita: botão Seções abre a navegação em painel (#631)', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
+  try {
+    await build({out, releases: fixture, offline: false});
+    const pt = await readFile(join(out, 'index.html'), 'utf8');
+    const en = await readFile(join(out, 'en/index.html'), 'utf8');
+    for (const page of [pt, en]) {
+      assert.match(page, /id="nav-btn"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav"/, 'botão começa fechado e aponta para a navegação');
+      assert.match(page, /<nav class="tabs" id="site-nav"/);
+    }
+    const css = await readFile(join(out, 'assets/style.css'), 'utf8');
+    assert.match(css, /\.nav-btn\{display:none\}/, 'em tela larga o botão não aparece');
+    assert.match(css, /@container site \(max-width:900px\)[\s\S]*?\.tabs\.open\{[^}]*position:absolute/, 'fechada a navegação some; aberta vira painel sob o cabeçalho');
+    assert.match(css, /\.nav-btn\[aria-expanded=true\] \.icon\{transform:rotate\(180deg\)\}/);
+    assert.match(css, /@container site \(max-width:560px\)[\s\S]*?\.nav-btn-text\{display:none\}/, 'a 390 px o botão é só a seta');
+    const js = await readFile(join(out, 'assets/js/page.js'), 'utf8');
+    assert.match(js, /Escape/, 'Esc fecha o painel');
+    assert.match(js, /aria-expanded/, 'o botão anuncia o estado');
+  } finally {
+    await rm(out, {recursive: true, force: true});
+  }
+});
+
 test('build --offline aponta todo download para a página de Releases', async () => {
   const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
   try {
