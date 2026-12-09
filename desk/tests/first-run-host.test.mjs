@@ -26,11 +26,12 @@ function makePdf(...parts) {
   return file;
 }
 
-function harness({suggested = '', obsidianVault = ''} = {}) {
+function harness({suggested = '', obsidianVault = '', allowSender} = {}) {
   const ipcMain = fakeIpcMain();
   const dialog = fakeDialog();
   const host = createFirstRunHost({
     ipcMain, dialog, win: () => null, message,
+    allowSender: allowSender === undefined ? () => true : allowSender,
     defaults: () => ({dataFolder: suggested, obsidianVault}),
   });
   host.register();
@@ -84,4 +85,20 @@ test('#636: first-run-resolve-picked-folder classifica só o que o diálogo do m
   const resolved = await ipcMain.invoke('first-run-resolve-picked-folder', '/caminho/hostil-do-renderer');
   assert.equal(resolved.folder, folder);
   assert.deepEqual(resolved.pdfNames, ['Prova.pdf']);
+});
+
+/* Ressalva da revisão: remetente conferido nos handlers, fail-closed — sem
+   `allowSender` ou com ele negando, nenhum canal responde. */
+test('sem allowSender ou negando, os handlers de first-run recusam', async () => {
+  const folder = path.join(root, 'materia-sender');
+  makePdf('materia-sender', 'a.pdf');
+  for (const allowSender of [null, () => false]) {
+    const {ipcMain, dialog} = harness({suggested: path.join(root, 'dado-sender'), allowSender});
+    dialog.answer = {canceled: false, filePaths: [folder]};
+    for (const channel of ['first-run-defaults', 'first-run-pick-data-folder', 'first-run-prepare', 'first-run-resolve-picked-folder']) {
+      await assert.rejects(async () => { await ipcMain.invoke(channel, folder); }, /err\.ipc\.senderDenied/, channel);
+    }
+    await assert.rejects(async () => { await ipcMain.invoke('first-run-resolve-drop', {paths: [folder]}); }, /err\.ipc\.senderDenied/);
+    assert.deepEqual(dialog.calls, [], 'sem remetente, nem o diálogo abre');
+  }
 });

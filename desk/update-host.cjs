@@ -42,6 +42,9 @@ function isKnownExternalUrl(url){
  let parsed;
  try{parsed=new URL(url);}catch{return false;}
  if(parsed.protocol!=='https:')return false;
+ /* Caminho codificado não ganha atalho: `%2f`/`%5c`/`%2e` escondem separador
+    ou ponto que o prefixo cru não vê (ex.: `releases/..%2f..%2fevil`). */
+ if(/%(2f|5c|2e)/i.test(parsed.pathname))return false;
  if(KNOWN_EXTERNAL_URLS.has(parsed.href))return true;
  return parsed.host==='github.com'&&parsed.pathname.startsWith('/FariaDev/summa/releases/');
 }
@@ -465,13 +468,18 @@ function registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile='',log
  }
  ipcMain.handle('open-external',async(event,url)=>{
   if(openCourseNote&&url?.kind==='course-note')return openCourseNote(event,url);
-  if(typeof allowSender==='function'&&!allowSender(event))throw Error(uiMsg('err.ipc.senderDenied',{channel:'open-external'}));
+  /* Fail-closed: sem `allowSender` entregue pelo main, recusa — o default
+     nunca libera. */
+  if(typeof allowSender!=='function'||!allowSender(event))throw Error(uiMsg('err.ipc.senderDenied',{channel:'open-external'}));
   /* Link do tutor/atividade: `{kind:'external-link', url, label}` montado no
-     renderer; string crua (chamadores conhecidos) segue valendo. */
+     renderer; string crua (chamadores conhecidos) segue valendo. O rótulo
+     perde controles C0/C1 e direção bidi antes do diálogo nativo: nenhum
+     caractere invisível pode fingir outro destino no `detail`. */
   let target=url,label='';
   if(url&&typeof url==='object'&&url.kind==='external-link'){
    target=url.url;
-   label=typeof url.label==='string'?url.label.replace(/\s+/g,' ').trim().slice(0,200):'';
+   /* eslint-disable-next-line no-control-regex -- remover os controles é o objetivo */
+   label=typeof url.label==='string'?url.label.replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,200):'';
   }
   if(typeof target!=='string'||!/^https:\/\//.test(target))throw Error(uiMsg('err.update.badLink'));
   /* TEST_MODE vem de `DESK_TEST=1` no ambiente do processo main ao lançar

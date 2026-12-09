@@ -16,7 +16,7 @@ const {registerUpdateHost, isKnownExternalUrl} = require('../update-host.cjs');
 
 const toolHostStub = {state: () => ({}), persist: () => {}, isBusy: () => false, hasBridge: () => false, relink: () => {}};
 
-function harness({messageResponse = 0, openCourseNote = null, allowSender = null} = {}) {
+function harness({messageResponse = 0, openCourseNote = null, allowSender} = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-open-external-'));
   const ipcMain = fakeIpcMain();
   const shell = fakeShell();
@@ -24,7 +24,7 @@ function harness({messageResponse = 0, openCourseNote = null, allowSender = null
   dialog.messageResponse = messageResponse;
   const fakeT = (key) => ({'link.confirm.title': 'Abrir este link?', 'link.confirm.open': 'Abrir', 'common.cancel': 'Cancelar'})[key] || key;
   registerUpdateHost({
-    ipcMain, shell, dialog, allowSender, t: fakeT, runtime, deskDir: runtime,
+    ipcMain, shell, dialog, allowSender: allowSender === undefined ? () => true : allowSender, t: fakeT, runtime, deskDir: runtime,
     logFile: path.join(runtime, 'desk.log'), testMode: false,
     app: {hasSingleInstanceLock: () => true, getVersion: () => '0.5.0'},
     config: () => ({}), win: () => null, appendLog: () => {}, toolHost: toolHostStub,
@@ -134,6 +134,56 @@ test('#635: ramo course-note continua delegado ao host das notas', async () => {
     await ipcMain.invoke('open-external', request);
     assert.deepEqual(seen, [request]);
     assert.deepEqual(shell.opened, [], 'quem abre a nota é o course-notes-host, não o shell daqui');
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+/* Ressalva da revisão: sem `allowSender` entregue, o handler recusa fechado —
+   nem destino conhecido passa. */
+test('#635: sem allowSender, open-external recusa mesmo destino conhecido', async () => {
+  const {ipcMain, shell, runtime} = harness({allowSender: null});
+  try {
+    await assert.rejects(
+      () => ipcMain.invoke('open-external', 'https://github.com/FariaDev/summa/releases/tag/v1'),
+      /err\.ipc\.senderDenied/,
+    );
+    assert.deepEqual(shell.opened, []);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+/* Ressalva da revisão: separador/ponto codificado não ganha o atalho. */
+test('#635: caminho codificado (%2f/%5c/%2e) não conta como conhecido e confirma', async () => {
+  assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/..%2f..%2fevil'), false);
+  assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/..%5c..%5cevil'), false);
+  assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/%2e%2e/evil'), false);
+  assert.equal(isKnownExternalUrl('https://github.com/FariaDev/summa/releases/tag/v1%2f2'), false);
+  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  try {
+    const result = await ipcMain.invoke('open-external', 'https://github.com/FariaDev/summa/releases/..%2f..%2fevil');
+    assert.equal(result, false, 'sem o atalho, o nativo pergunta — e o Cancelar não abre');
+    assert.equal(dialog.messageCalls.length, 1);
+    assert.deepEqual(shell.opened, []);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+/* Ressalva da revisão: rótulo com controle/bidi não chega ao `detail`. */
+test('#635: label com caracteres de controle e bidi é limpo antes do nativo', async () => {
+  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  try {
+    const label = 'guia\u202E\u0007com\u2066moc\u0085';
+    await ipcMain.invoke('open-external', {kind: 'external-link', url: 'https://exemplo.com/guia', label});
+    const detail = dialog.messageCalls[0].detail;
+    assert.equal(detail.includes('\u202E'), false, 'sem override de direção');
+    assert.equal(detail.includes('\u0007'), false, 'sem controle C0');
+    assert.equal(detail.includes('\u2066'), false, 'sem isolate bidi');
+    assert.equal(detail.includes('\u0085'), false, 'sem controle C1');
+    assert.match(detail, /guiacommoc/, 'o texto visível continua legível');
+    assert.deepEqual(shell.opened, []);
   } finally {
     fs.rmSync(runtime, {recursive: true, force: true});
   }

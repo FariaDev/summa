@@ -542,7 +542,7 @@ ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{
    O cofre do Obsidian existente vira opção (#584), nunca default.
    #636: os handlers moram no host da primeira abertura, que só aceita o que o
    main entregou nesta sessão (sugestão, diálogo nativo, arrasto via preload). */
-firstRun.createFirstRunHost({ipcMain,dialog,win:()=>win,message,defaults:()=>{
+firstRun.createFirstRunHost({ipcMain,dialog,win:()=>win,message,allowSender:trustedMainSender,defaults:()=>{
  let documents,home;
  try{documents=app.getPath('documents');home=app.getPath('home');}catch{/* Electron can lack a Documents folder in an isolated profile. */}
  return {dataFolder:firstRun.suggestedDataFolder(config,os.homedir(),documents,home),obsidianVault:homeVaultExists()?HOME_VAULT:''};
