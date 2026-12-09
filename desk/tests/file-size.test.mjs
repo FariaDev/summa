@@ -28,7 +28,6 @@ const LEGACY_CAPS = {
 const MEDIUM_FILES = new Set([
   'src/state.mjs',
   'src/sidechat/sidechat.mjs',
-  'src/chat/chat.mjs',
   'src/main.mjs',
   'sidechat.cjs',
   'preload.cjs',
