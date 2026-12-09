@@ -1,7 +1,7 @@
 // @ts-check
 const fs=require('node:fs');const crypto=require('node:crypto');
 const {createSideChatManager,conversationList}=require('./sidechat-manager.cjs');
-const {createClaudeSideEngine,createOpenCodeSideEngine}=require('./sidechat-engine.cjs');
+const {createOpenCodeSideEngine}=require('./sidechat-engine.cjs');
 const {buildStudyContext}=require('./studycontext.cjs');
 const {cleanStudy}=require('./study.cjs');
 const conversations=require('./src/agents/conversations.cjs');
@@ -15,8 +15,8 @@ const {notebookNote:sharedNotebookNote}=require('./notebook-note.cjs');
 
    O main entrega o que o lateral lê do principal como acessores (`session`,
    `courseId`, `courses`, `config`, `state`, `bridge` são reatribuídos lá) e as
-   preparações que dependem do motor (`prepareClaudeSide`). */
-function createMesaSidechat({runtime,freeId,session,courseId,courses,config,state,bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,prepareClaudeSide,connectOpenCodeSide,testClaudeSdkLoader,claudeBinary,claudeDetector,win,appendLog,languageHost,readPdf,readNotebook,searchMaterial,listMaterials,activityBridge,roundRefusal}){
+   preparação do lateral OpenCode (`connectOpenCodeSide`). */
+function createMesaSidechat({runtime,freeId,session,courseId,courses,config,state,bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,connectOpenCodeSide,win,appendLog,languageHost,readPdf,readNotebook,searchMaterial,listMaterials,activityBridge,roundRefusal}){
  /* O digest vai ao modelo: os rótulos seguem o idioma do tutor (#41). */
  const roleLabel=(isUser)=>languageHost.tutorT(isUser?'sidechatctx.roleUser':'sidechatctx.roleAssistant');
  function mainHistoryLines(limit=12){
@@ -94,10 +94,7 @@ function createMesaSidechat({runtime,freeId,session,courseId,courses,config,stat
   validPdf:p=>validPdf(p),
   createEngine:async({engine,id,descriptor,onEvent})=>{
    if(engine==='opencode')return createOpenCodeSideEngine({id,descriptor:descriptor.nativePath,runtime,connect:side=>connectOpenCodeSide(side),onEvent,log:(src,line)=>appendLog(src,line)});
-   if(engine==='claude'){
-    return createClaudeSideEngine({id,descriptor:descriptor.nativePath,runtime,prepare:record=>prepareClaudeSide(record),sdkLoader:testClaudeSdkLoader(),claudePath:claudeBinary(),detectClaude:claudeDetector(),onEvent,log:(src,line)=>appendLog(src,line),readPdf,readNotebook,searchMaterial,listMaterials,showCard:(kind,args)=>manager.showCard(id,{kind,args})});
-   }
-   throw Error(`chat lateral sem motor para ${JSON.stringify(engine)}; esperado "claude" ou "opencode"`);
+   throw Error(`chat lateral sem motor para ${JSON.stringify(engine)}; esperado "opencode"`);
   },
   emit:payload=>{const target=win();if(target&&!target.isDestroyed())target.webContents.send('sidechat-event',payload);},
   log:(src,line)=>appendLog(src,line),

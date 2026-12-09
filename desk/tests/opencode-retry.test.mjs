@@ -13,7 +13,7 @@ import {createFakeOpencodeServe} from './fake-opencode.mjs';
 import {parseMessage} from '../src/i18n.mjs';
 
 const require = createRequire(import.meta.url);
-const {NativeService, ClaudeService, metadata} = require('../src/agents/service.cjs');
+const {NativeService, metadata} = require('../src/agents/service.cjs');
 const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
 const {createOpenCodeClient} = require('../src/agents/opencode-http.cjs');
 const conversations = require('../src/agents/conversations.cjs');
@@ -205,7 +205,7 @@ test('descritor antigo sem o id continua lendo e o refazer recusa', async (t) =>
   await assert.rejects(commandService.retryLastTurn(), (error) => error.code === 'RETRY_NO_ENGINE_ID');
 });
 
-test('Claude recusa o refazer e a capacidade é false', async () => {
+test('motor sem revert recusa o refazer e a capacidade é false (#721 etapa 2)', async () => {
   assert.equal(metadata('opencode').caps.retryLastTurn, true);
   assert.equal(metadata('claude').caps.retryLastTurn, false);
   const {EventEmitter} = await import('node:events');
@@ -214,8 +214,8 @@ test('Claude recusa o refazer e a capacidade é false', async () => {
   adapter.connect = async () => {};
   adapter.cacheHistory = () => {};
   adapter.controlsSnapshot = () => ({selection: null});
-  const service = new ClaudeService({adapter, messages: [{role: 'user', content: [{type: 'text', text: 'oi'}]}]});
-  await assert.rejects(service.retryLastTurn(), (error) => error.code === 'RETRY_UNSUPPORTED' && parseMessage(error.message)?.key === 'claude.svc.noControl');
+  const service = new NativeService({engine: 'claude', adapter, messages: [{role: 'user', content: [{type: 'text', text: 'oi'}]}]});
+  await assert.rejects(service.retryLastTurn(), (error) => error.code === 'RETRY_UNSUPPORTED' && parseMessage(error.message)?.key === 'opencode.svc.noControl');
   assert.equal((await service.request('get_state')).canRetryLastTurn, false);
 });
 

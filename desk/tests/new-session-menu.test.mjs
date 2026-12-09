@@ -3,16 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sessionChoices} from '../src/new-session-menu.mjs';
 
-function setup({engine = 'opencode', detected = {claude: '/bin/claude', opencode: '/bin/opencode'}, visible = ['claude', 'opencode'], ready = () => true} = {}) {
+function setup({engine = 'opencode', detected = {opencode: '/bin/opencode'}, visible = ['opencode'], ready = () => true} = {}) {
   return {state: {engine, detected}, visibleEngines: () => visible, engineReady: ready};
 }
 
-test('dois motores prontos entram no menu, com o atual primeiro', () => {
-  const choices = sessionChoices(setup({engine: 'claude'}));
-  assert.deepEqual(choices.map((choice) => choice.engine), ['claude', 'opencode']);
+test('só o OpenCode entra no menu; com um motor só quem chama esconde o menu (#721 etapa 2)', () => {
+  const choices = sessionChoices(setup({engine: 'opencode', visible: ['claude', 'opencode']}));
+  assert.deepEqual(choices.map((choice) => choice.engine), ['opencode'], 'o Claude não é mais escolha de sessão nova');
   assert.equal(choices[0].current, true);
-  assert.equal(choices[1].current, false);
-  assert.match(choices[0].label, /Claude/);
+  assert.match(choices[0].label, /OpenCode/);
 });
 
 test('motor fora da vista ou não pronto fica de fora', () => {

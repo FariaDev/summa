@@ -12,7 +12,7 @@ import {fakeTutorBridge} from './fake-tutor-bridge.mjs';
 
 const require = createRequire(import.meta.url);
 const {registerTutorSessionIpc} = require('../tutor-session-ipc.cjs');
-const {ClaudeService} = require('../src/agents/service.cjs');
+const {NativeService} = require('../src/agents/service.cjs');
 const conversations = require('../src/agents/conversations.cjs');
 const {nativePersistence} = require('../src/agents/native-persistence.cjs');
 const {createPromptImages} = require('../prompt-images.cjs');
@@ -140,7 +140,7 @@ test('pi-connect lê estado, histórico, catálogo e medidor ao mesmo tempo', as
 test('#117: o corte de imagens para a tela não apaga imagens antigas do descritor', async () => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-trim-'));
   try {
-    const file = conversations.createNativeConversation({runtime, courseId: 'c1', engine: 'claude'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'c1', engine: 'opencode'});
     const seeded = Array.from({length: 8}, (_, index) => ({
       role: index % 2 ? 'assistant' : 'user',
       content: [
@@ -152,7 +152,7 @@ test('#117: o corte de imagens para a tela não apaga imagens antigas do descrit
     const record = conversations.readNativeConversation(file, {runtime});
     const adapter = fakeAgentAdapter({messages: record.messages});
     const persistence = nativePersistence({descriptor: file, runtime, preview: record.preview});
-    const service = new ClaudeService({adapter, messages: record.messages, importedPrefixLength: record.importedPrefixLength || 0,
+    const service = new NativeService({engine: 'opencode', adapter, messages: record.messages, importedPrefixLength: record.importedPrefixLength || 0,
       onMessages: persistence.onMessages});
     const trimMessageImages = createPromptImages({runtime, deskDir: path.resolve(import.meta.dirname, '..'),
       learningRoot: path.join(runtime, 'learning'), nativeImage: {createFromBuffer: () => ({isEmpty: () => true})}}).trimMessageImages;
@@ -160,8 +160,8 @@ test('#117: o corte de imagens para a tela não apaga imagens antigas do descrit
     const live = {session: file, bridge: service, levelsMod: {getSupportedThinkingLevels: () => []}, languageHost: {logText: text => text},
       opencodeHost: {liveReady: async () => {}, annotate: models => models}};
     registerTutorSessionIpc({ipcMain, live, runtime, deskDir: path.resolve(import.meta.dirname, '..'), pendingDialogs: new Set(), appendLog: () => {},
-      engine: () => 'claude', connect: () => service, stopBridge: () => {}, assertIdle: async () => {}, persist: () => {},
-      courseSessions: () => [], conversationData: () => ({engine: 'claude'}), captureAvailable: () => false, trimMessageImages,
+      engine: () => 'opencode', connect: () => service, stopBridge: () => {}, assertIdle: async () => {}, persist: () => {},
+      courseSessions: () => [], conversationData: () => ({engine: 'opencode'}), captureAvailable: () => false, trimMessageImages,
       isNative: kind => kind === 'claude' || kind === 'opencode'});
     const screen = await ipcMain.invoke('pi-connect');
     assert.equal(screen.messages.filter(message => message.content.some(part => part.type === 'image')).length, 6,

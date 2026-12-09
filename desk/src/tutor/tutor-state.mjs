@@ -44,7 +44,7 @@ const handlers=()=>({
      sessão nova no motor que a Mesa encontrar agora (#93). Com o motor
      presente, continua sendo só a nova tentativa de conexão. */
   try{applyEngineData(await window.desk.getConfig());}catch{/* sem config novo, decide com o que já sabe */}
-  const facts={engine:S.engine,detectedClaude:S.detected?.claude,detectedOpenCode:S.detected?.opencode};
+  const facts={engine:S.engine,detectedOpenCode:S.detected?.opencode};
   /* Sem motor nenhum, a chamada segue e mostra o erro; trocar de sessão só
      quando há outro motor para onde ir (#93). */
   if(!engineReady(facts)&&otherEngineDetected(facts)){host.newSession();return;}
@@ -87,7 +87,7 @@ function paintTutorState(){
  /* O idioma entra na chave: a troca refaz a coluna com os mesmos fatos (#41).
     A apresentação do tutor da primeira abertura mora no passo "Tutor" da tela
     cheia desde a #64 (`setup-view.mjs`), não mais nesta coluna. */
- const facts={engine:S.engine,detectedClaude:S.detected?.claude,detectedOpenCode:S.detected?.opencode};
+ const facts={engine:S.engine,detectedOpenCode:S.detected?.opencode};
  const other=link.state==='error'?otherReadyVisibleEngine(facts,visibleEngines()):'';
  S.continueOtherEngine=other;
  const key=JSON.stringify([currentLanguage(),link.state||'',reason,fix,other,record?[record.exercise,record.stopped,record.next]:null]);

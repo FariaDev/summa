@@ -19,7 +19,6 @@ const {lockedUpdateError}=require('./update-lock-refusal.cjs');
 const components=require('./components.cjs');
 const toolFacts=require('./tool-facts.cjs');
 const toolRun=require('./tool-run.cjs');
-const claudeEnvironment=require('./src/agents/claude-environment.cjs');
 const noticeCore=require('./src/generated/updatenotice.core.js').default;
 
 const TOOL_IDS=['claude'];
@@ -212,7 +211,7 @@ function createToolUpdates(deps){
   const relinked=!!(improved&&hasBridge());
   if(relinked)relink();
   /* O tutor religa com a versão nova só se ela couber na faixa aceita (#51). */
-  const tutorUsesIt=claudeEnvironment.claudeFit(after.installed||null).accepted;
+  const tutorUsesIt=components.claudeFit(after.installed||null).accepted;
   const sentence=noticeCore.doneSentence(
    before.name,result.ok,components.verOf(before.installed),components.verOf(after.installed),
    before.installed,after.installed,relinked&&tutorUsesIt);
