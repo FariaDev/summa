@@ -133,7 +133,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .ts-actions .ts-primary,.ts-actions .ts-secondary{font-weight:600}
 .ts-actions .ts-primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-fg)}
 .ts-actions .ts-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
-.ts-actions .ts-secondary{background:var(--surface);border-color:var(--border-strong);color:var(--fg)}
+.ts-actions .ts-secondary{background:var(--surface);border-color:var(--border);color:var(--fg)} /* #619: secundário comum (Cancelar dos diálogos), sem a borda forte */
 .ts-actions .ts-ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .ts-actions .ts-ghost:hover{background:var(--hover);color:var(--fg)}
 .ts-dots{display:inline-flex;gap:3px;margin-inline-end:var(--space-3);vertical-align:middle}
