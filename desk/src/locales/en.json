@@ -33,6 +33,7 @@
  "err.update.installerExited": "The installer exited with code {code}; expected 0 and the ready signal.",
  "err.update.installerReadyTimeout": "The installer was not ready within {minutes} min.",
  "err.update.installerBusy": "Another Summa installer is already open. Close it and try again.",
+ "config.corruptBackedUp": "Unreadable configuration. Copy saved as {file}.",
   "about.by": "Made by Lucas Faria",
   "about.close": "Close About",
   "about.copyright": "© 2026 Lucas Faria. MIT License.",

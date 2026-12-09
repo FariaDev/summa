@@ -1,6 +1,7 @@
 // @ts-check
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
 const {linuxXournalPath}=require('./src/xournal-path.mts');
+const {atomicWrite,renameWithWindowsRetry}=require('./json-file.cjs');
 
 // Núcleos provados: core/library.bend (escolha dos PDFs) e core/config.bend
 // (normalização da configuração). A ponte manda fatos (Maybe/Bool) e o núcleo
@@ -189,9 +190,36 @@ function readConfig(file){
  try{return normalize(JSON.parse(fs.readFileSync(file,'utf8')));}catch{return null;}
 }
 
+/* #664: escrita pelo temporário ao lado + rename — quem lê o config.json
+   durante a gravação vê o arquivo antigo inteiro ou o novo inteiro, nunca
+   o truncado de uma queda de energia no meio. */
 function writeConfig(file,config){
- fs.mkdirSync(path.dirname(file),{recursive:true});
- fs.writeFileSync(file,JSON.stringify(normalize(config),null,2)+'\n');
+ atomicWrite(file,JSON.stringify(normalize(config),null,2)+'\n');
+}
+
+/**
+ * Arquivo de config que existe mas não lê como config: renomeia para
+ * `config.json.corrompido-<data>` (sufixo `-2`, `-3`… se o nome já existir)
+ * e devolve o nome da cópia. Ausente ou válido devolve ''. Sem a cópia,
+ * ressemear por cima destruiria vaultPath, matérias e ajustes (#664).
+ * @param {string} file caminho do config.json
+ * @param {{platform?: string, rename?: (from: string, to: string) => void, wait?: (ms: number) => void, now?: Date}} [deps]
+ * @returns {string} nome da cópia na mesma pasta, ou ''
+ * @example quarantineCorruptConfig('/dados/config.json') // 'config.json.corrompido-2026-12-08'
+ */
+function quarantineCorruptConfig(file,{platform,rename,wait,now=new Date()}={}){
+ if(!fs.existsSync(file))return '';
+ try{normalize(JSON.parse(fs.readFileSync(file,'utf8')));return '';}catch{/* ilegível: quarentena abaixo */}
+ const stamp=now.toISOString().slice(0,10);
+ let target=`${file}.corrompido-${stamp}`;
+ for(let n=2;fs.existsSync(target);n++)target=`${file}.corrompido-${stamp}-${n}`;
+ try{renameWithWindowsRetry(file,target,{platform,rename,wait});}
+ catch(error){
+  if(error&&typeof error==='object'&&error.code==='ENOENT')return '';/* outra abertura já moveu o ilegível: converge sem cópia nova */
+  const code=error&&typeof error==='object'&&'code' in error?String(error.code):String(error);
+  throw new Error(`config.json ilegível: recebido erro ${code} ao guardar a cópia; esperado renomear para ${path.basename(target)} antes de ressemear — nada foi sobrescrito`);
+ }
+ return path.basename(target);
 }
 
 function homeVaultExists(){return fs.existsSync(path.join(HOME_VAULT,'Courses'));}
@@ -268,4 +296,4 @@ function pickPdfs(library,panels){
  return picked;
 }
 
-module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,readConfig,writeConfig,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};
+module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,readConfig,writeConfig,quarantineCorruptConfig,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime} from '../config.cjs';
+import {readConfig,writeConfig,seedConfig,normalize,legacyCloneRuntime,quarantineCorruptConfig} from '../config.cjs';
 import {writeConfigPreservingExtras} from '../config-write.cjs';
 import {isMacosRelease,previousMacosRuntime} from '../macos-release.cjs';
 import {automationSignal,cofreRealRecusado,realHome,seedForaDoCofreMessage} from './cofre-real.mts';
@@ -9,7 +9,7 @@ import type {DeskConfig} from '../types/desk-config.d.ts';
 const require=createRequire(import.meta.url);
 const {linuxXournalPath}:typeof import('./xournal-path.mts')=require('./xournal-path.mts');
 
-type BootConfigOptions={configFile:string,env:NodeJS.ProcessEnv,persist:boolean,home?:string,refusal?:(message:string)=>void};
+type BootConfigOptions={configFile:string,env:NodeJS.ProcessEnv,persist:boolean,home?:string,refusal?:(message:string)=>void,corruptNotice?:(backupFile:string)=>void};
 
 /* Config da partida (#43 fase 2: saiu do main.cjs). Os overrides de ambiente
    valem só para esta execução e eram repetidos duas vezes no main: na leitura
@@ -31,14 +31,17 @@ export function applyEnvOverrides(config:DeskConfig,env:NodeJS.ProcessEnv):DeskC
 
 /**
  * Lê a config do disco; sem ela, monta a do cofre do ambiente ou semeia os padrões
- * (e grava a semeada quando `persist` e há algo para guardar). Sob automação,
+ * (e grava a semeada quando `persist` e há algo para guardar). Config existente
+ * mas ilegível vai antes para `config.json.corrompido-<data>` e o nome da cópia
+ * sai pelo `corruptNotice`; sem guardar a cópia, o boot para com erro em vez de
+ * sobrescreê-la (#664). Sob automação,
  * valida runtime/vault/matérias antes de qualquer descoberta e recusa o cofre
  * real pelo `refusal` (o main passa `refuseBoot`).
- * @param {{configFile: string, env: NodeJS.ProcessEnv, persist: boolean, home?: string, refusal?: (message: string) => void}} options
+ * @param {{configFile: string, env: NodeJS.ProcessEnv, persist: boolean, home?: string, refusal?: (message: string) => void, corruptNotice?: (backupFile: string) => void}} options
  * @returns config com os overrides de ambiente
  * @example let config=loadBootConfig({configFile,env:process.env,persist:!process.env.LEARNING_DESK_RUNTIME});
  */
-export function loadBootConfig({configFile,env,persist,home=realHome(),refusal}:BootConfigOptions):DeskConfig{
+export function loadBootConfig({configFile,env,persist,home=realHome(),refusal,corruptNotice}:BootConfigOptions):DeskConfig{
  const envRuntime=env.LEARNING_DESK_RUNTIME;
  const automation=automationSignal(env);
  const refuse=(message:string):never=>{
@@ -47,7 +50,11 @@ export function loadBootConfig({configFile,env,persist,home=realHome(),refusal}:
  };
  /* O disco guarda a config sem os overrides de ambiente: `LEARNING_VAULT` e
     `LEARNING_DESK_CLAUDE` entram só na cópia `config` usada pela checagem e no
-    retorno (#571). `diskConfig` é o que `writeConfig` grava. */
+    retorno (#571). `diskConfig` é o que `writeConfig` grava. Antes da leitura,
+    o ilegível existente sai para a quarentena: ressemear por cima dele era a
+    perda silenciosa da #664. */
+ const corruptBackup=quarantineCorruptConfig(configFile);
+ if(corruptBackup)corruptNotice?.(corruptBackup);
  let diskConfig: DeskConfig | null = readConfig(configFile);
  const fromDisk=!!diskConfig;
  let config: DeskConfig;

@@ -795,5 +795,5 @@ try{
  await loadCourse(data);
  renderTabsView();renderMenus();updateReviewBadge();await applyTabChoice();
  if(!isFirstRun()&&engineReady(data))connect().catch(()=>{});
- showTutorState();await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});
+ showTutorState();if(data.corruptConfigBackup)toast(t('config.corruptBackedUp',{file:data.corruptConfigBackup}));await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});
 }catch(e){toast(e.message);showTutorState();}
