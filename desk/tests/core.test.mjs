@@ -460,7 +460,9 @@ test('ggb: reload do applet reaplica o snapshot; reload do renderer esconde a Vi
    assert.equal(view.scripts.filter(script=>script.includes('setBase64')).length,2,'cada documento novo reaplica o snapshot');
    // trabalho ainda não salvo: o resize guarda a construção viva antes do reload
    const live='bm92YSBjb25zdHJ1Y2Fv';
-   view.webContents.executeJavaScript=async script=>{view.scripts.push(script);return script.includes('getBase64')?live:true;};
+   /* A captura (#689/#694) lê {data, epoch} e descarta leitura de outro documento;
+      o fake devolve a época que o próprio script carimba. */
+   view.webContents.executeJavaScript=async script=>{view.scripts.push(script);if(!script.includes('getBase64'))return true;const epoch=Number(/__ggbEpoch=(\d+)/.exec(script)?.[1]);return {data:live,epoch};};
    emitWin('resize');
    await flush();
    view.webContents.emit('did-finish-load');

@@ -139,6 +139,7 @@
   "dl.missing.linux": "the AppImage from the Releases page",
 
   "connect.title": "Connect the tutor",
+  "connect.lead": "To answer, the tutor uses an AI model through the account you choose: yours, from a provider, or OpenCode’s free models, no card needed.",
   "connect.recommended": "Recommended",
   "connect.free": "Free",
   "connect.other": "Others",

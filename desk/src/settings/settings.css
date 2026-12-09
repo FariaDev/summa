@@ -263,6 +263,7 @@
 .settings-hint{margin-right:auto;font-size:var(--fs-sm);color:var(--faint)}
 .settings-hint.waiting{color:var(--muted)}
 .settings-hint[hidden]{display:none}
+.settings-actions button[hidden]{display:none}
 /* O erro de salvar era uma linha miúda no canto (pedido do Lucas, 2026-12-04):
    agora é uma faixa com o ponto de alerta, na altura dos botões, em tamanho
    de texto normal. */

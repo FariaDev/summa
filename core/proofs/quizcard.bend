@@ -75,3 +75,24 @@ def Laws.qc_cartao_sem_resposta_certa_recusado():
 
 def Laws.qc_cartao_com_alternativa_equivalente_recusado():
   {==}
+
+def Laws.qc_cartao_com_rotulos_e_valores_aceito():
+  {==}
+
+def Laws.qc_cartao_com_rotulos_repetidos_recusado():
+  {==}
+
+def Laws.qc_cartao_com_rotulos_exatos_distintos_aceito():
+  {==}
+
+def Laws.qc_cartao_com_valores_repetidos_recusado():
+  {==}
+
+def Laws.qc_cartao_com_valores_exatos_distintos_aceito():
+  {==}
+
+def Laws.qc_cartao_com_tamanhos_diferentes_recusado():
+  {==}
+
+def Laws.qc_cartao_com_rotulos_sem_certa_recusado():
+  {==}

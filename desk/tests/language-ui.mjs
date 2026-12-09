@@ -78,7 +78,8 @@ const openSettings=async page=>{
   await page.waitForSelector('#settings-dialog[open]');
 };
 const cancelSettings=async page=>{
-  await page.locator('#settings-dialog button[value="cancel"]').last().click();
+  /* #624: o Cancelar some na seção ao vivo; o Esc fecha em qualquer seção. */
+  await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
 };
 const pickLanguage=async(page,lang)=>{

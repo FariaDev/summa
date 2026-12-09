@@ -51,7 +51,15 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  /* `ggbRestored` vale por documento do applet: o ggb.html recarrega no resize e
     cada `did-finish-load` reabre a janela para reaplicar o snapshot da matéria. */
  let ggbDocumentLoaded=false,ggbCaptureBusy=false,snapshotsSuspended=false;
- /** @type {Map<string,{started:number,saved:number,pending:number}>} */
+ /* Teto de persistência do snapshot (400 mil caracteres): o mesmo número guarda
+    o `desk.json`, o cache em disco (`ggb-cache.cjs`) e o histórico do quadro
+    (`ggb-board.cjs`), que recusam o que passa dele ao reler. Quando a construção
+    viva passa do teto ou o destino recusa, ela fica só em memória (#689):
+    restaurar o snapshot velho por cima dela perdia o que o aluno desenhou. */
+ const SNAPSHOT_MAX_CHARS=400000;
+ /** @type {{key:string,seq:number,data:string}|null} */
+ let liveSnapshot=null;
+ /** @type {Map<string,{started:number,settled:number,pending:number}>} */
  const captures=new Map();
  /* Época da restauração: sobe a cada documento novo do applet (`did-finish-load`)
     e a cada troca de matéria/sessão Livre (`resetRestored`). Reabrir enquanto
@@ -60,10 +68,16 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
     restaurada; e a tentativa nova corre DEPOIS da antiga assentar, então a
     construção da matéria nova é a última a entrar (§9 da auditoria). */
  let restoreEpoch=0,restoreInFlightEpoch=-1;
- const RESTORE_SCRIPT=b64=>`(async()=>{const wait=t=>new Promise(r=>setTimeout(r,t));for(let i=0;i<60&&!window.__ggbReady;i++)await wait(500);if(!window.__ggbReady)return false;try{window.ggbApplet.setBase64(${JSON.stringify(b64)});return true}catch(e){return false}})()`;
+ const RESTORE_SCRIPT=(b64,epoch)=>`(async()=>{const wait=t=>new Promise(r=>setTimeout(r,t));for(let i=0;i<60&&!window.__ggbReady;i++)await wait(500);if(!window.__ggbReady)return false;window.__ggbEpoch=${epoch};try{window.ggbApplet.setBase64(${JSON.stringify(b64)});return true}catch(e){return false}})()`;
  function liveContents(){
   const contents=ggbView?.webContents;
   return contents&&!contents.isDestroyed()?contents:null;
+ }
+ /* O que volta depois do reload: a construção viva guardada em memória quando o
+    último salvamento falhou (#689) vale mais que o snapshot velho em disco. */
+ function snapshotToRestore(){
+  if(liveSnapshot&&liveSnapshot.key===snapshotTarget().key)return liveSnapshot.data;
+  return deskState().ggbBase64;
  }
  function restoreGgbConstruction(){
   if(!liveContents()||!ggbDocumentLoaded)return;
@@ -73,18 +87,23 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
      desenhou no meio (#53). A marca só acontece no SUCESSO: se o applet não
      respondeu ou devolveu `false`, a próxima abertura tenta de novo em vez de
      pular por `early return` (§9 da auditoria de máquinas de estado). */
-  if(!deskState().ggbBase64){ggbRestored=true;return;}
+  if(!snapshotToRestore()){ggbRestored=true;return;}
   const epoch=restoreEpoch;
   restoreInFlightEpoch=epoch;
   restoring=restoring.catch(()=>false).then(()=>{
    const contents=liveContents();
    if(epoch!==restoreEpoch||!contents)return false;
    /* O snapshot é lido na hora de aplicar: a matéria pode ter mudado na fila. */
-   const b64=deskState().ggbBase64;
+   const b64=snapshotToRestore();
    if(!b64)return true;
-   return contents.executeJavaScript(RESTORE_SCRIPT(b64),true).then(ok=>ok===true,()=>false/* applet ainda carregando ou view destruída: a próxima abertura restaura de novo */);
+   return contents.executeJavaScript(RESTORE_SCRIPT(b64,epoch),true).then(ok=>ok===true,()=>false/* applet ainda carregando ou view destruída: a próxima abertura restaura de novo */);
   }).then(ok=>{
-   if(epoch!==restoreEpoch)return false;
+   if(epoch!==restoreEpoch){
+    /* O script esperou o applet e carimbou a época velha por cima (#689 R1):
+       recarimba a corrente, senão toda captura lê a época morta e cai em stale. */
+    liveContents()?.executeJavaScript(`window.__ggbEpoch=${restoreEpoch}`,true).catch(()=>{});
+    return false;
+   }
    restoreInFlightEpoch=-1;
    if(ok)ggbRestored=true;
    return ok;
@@ -151,23 +170,69 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
   if(!view.webContents.isDestroyed())view.setVisible(false);
   return {dataUrl};
  }
+ /* Aviso ao aluno pelo canal que já existe: a nota da barra do GeoGebra
+    (`ggb-board`, a mesma dos avisos do quadro), sem controle novo (#689).
+    A nota viaja codificada (`message()`), como as do núcleo do quadro: o
+    renderer só traduz mensagem com a marca; chave crua apareceria na tela. */
+ function noteSaveFailed(){
+  try{board.emit(uiMsg('ggb.bar.saveFailed'));}catch{/* janela fechando: sem aviso */}
+ }
+ /* Descarte em debug (#689 R2): corrida entre chamadores é rotina, não warn. */
+ function staleCapture(seq){
+  appendLog('ggb',`captura ${seq} descartada: stale`,{level:'debug',reason:'stale',seq});
+  return {saved:false,reason:'stale'};
+ }
+ /* O retorno diz o motivo da falha (`tooBig`, `saveRefused`, `unavailable`,
+    `stale`): quem chamou não depende mais de adivinhar (#689). */
  async function captureGgbSnapshot(){
   const contents=liveContents();
-  if(snapshotsSuspended||!contents||!ggbVisible)return {saved:false};
+  if(snapshotsSuspended||!contents||!ggbVisible)return {saved:false,reason:'unavailable'};
   const target=snapshotTarget();
-  const capture=captures.get(target.key)||{started:0,saved:0,pending:0};
+  const epochAtIssue=restoreEpoch;
+  const capture=captures.get(target.key)||{started:0,settled:0,pending:0};
   captures.set(target.key,capture);
   const seq=++capture.started;
   capture.pending+=1;
   try{
-   const data=await contents.executeJavaScript('(function(){if(!window.__ggbReady)return null;try{return window.ggbApplet&&typeof window.ggbApplet.getBase64==="function"?window.ggbApplet.getBase64():null}catch(e){return null}})()',true);
-   if(captures.get(target.key)===capture&&seq>capture.saved&&typeof data==='string'&&data&&data.length<=400000&&target.save(data)){
-    capture.saved=seq;
-    return {saved:true,size:data.length};
+   const read=await contents.executeJavaScript(`(function(){if(!window.__ggbReady)return null;try{if(!window.ggbApplet||typeof window.ggbApplet.getBase64!=="function")return null;if(window.__ggbEpoch===undefined)window.__ggbEpoch=${epochAtIssue};return {data:window.ggbApplet.getBase64(),epoch:window.__ggbEpoch}}catch(e){return null}})()`,true);
+   /* Só assenta quem é mais nova que o último assentamento (#689 F1/F2/R2):
+      fechamento da aba, `service.run` e `ggb-restore` disputam o mesmo slot, e
+      a velha que resolve por último não pode sobrescrever a cópia nova nem
+      gravar/apagar por cima. Se a mais nova não assentou nada (época errada,
+      throw), a velha válida ainda pode assentar — a guarda é sobre quem já
+      assentou (`settled`), não sobre quem foi emitida por último.
+      A validade é a da leitura (#689 F3): o eval devolve a época do documento
+      lido; se a matéria trocou antes do eval rodar (A→B→A volta com a mesma
+      chave), a época lida é outra e nada assenta. Lido na época da emissão, o
+      salvamento atrasado para a matéria de origem continua valendo. */
+   if(captures.get(target.key)!==capture||seq<=capture.settled)return staleCapture(seq);
+   if(read&&read.epoch!==epochAtIssue)return staleCapture(seq);
+   const data=read&&read.data;
+   if(typeof data!=='string'||!data)return {saved:false,reason:'unavailable'};
+   if(data.length>SNAPSHOT_MAX_CHARS){
+    capture.settled=seq;
+    liveSnapshot={key:target.key,seq,data};
+    appendLog('ggb',`construção não salva: ${data.length} caracteres passam do teto de ${SNAPSHOT_MAX_CHARS}`,{level:'warn',reason:'tooBig',size:data.length,limit:SNAPSHOT_MAX_CHARS});
+    noteSaveFailed();
+    return {saved:false,reason:'tooBig',size:data.length};
    }
-  }catch{/* applet indisponível: devolve saved:false */}
+   if(!target.save(data)){
+    capture.settled=seq;
+    liveSnapshot={key:target.key,seq,data};
+    appendLog('ggb',`construção não salva: o destino recusou ${data.length} caracteres`,{level:'warn',reason:'saveRefused',size:data.length});
+    noteSaveFailed();
+    return {saved:false,reason:'saveRefused',size:data.length};
+   }
+   capture.settled=seq;
+   if(liveSnapshot&&liveSnapshot.key===target.key&&liveSnapshot.seq<seq)liveSnapshot=null;
+   return {saved:true,size:data.length};
+  }catch(error){
+   /* Debug, não warn (#689 F4): o executeJavaScript lançando em corrida de
+      reload é rotina; warn fica para a perda de salvamento de verdade. */
+   appendLog('ggb',`construção não capturada: ${error&&error.message||error}`,{level:'debug',reason:'unavailable'});
+   return {saved:false,reason:'unavailable'};
+  }
   finally{if(--capture.pending===0&&captures.get(target.key)===capture)captures.delete(target.key);}
-  return {saved:false};
  }
  /**
   * O backup substitui os quadros no disco; capturas anteriores não podem gravar depois.
@@ -179,12 +244,14 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  async function withoutSnapshots(restore){
   snapshotsSuspended=true;
   captures.clear();
+  liveSnapshot=null;
   try{return await restore();}
   finally{snapshotsSuspended=false;}
  }
  /* O resize da janela recarrega o applet (o ggb.html só mede o layout no load):
     guarda a construção viva ANTES do documento novo, para o restore não voltar
-    apenas ao último snapshot salvo. */
+    apenas ao último snapshot salvo. Se guardar em disco falhar, a cópia em
+    memória (`liveSnapshot`) é a que volta depois do reload (#689). */
  function captureGgbConstruction(){
   if(ggbCaptureBusy||!ggbView||ggbView.webContents.isDestroyed()||!ggbVisible)return;
   ggbCaptureBusy=true;
@@ -397,6 +464,9 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  }
   return {bridgeFile:ggbBridgeFile,register,start:startGgbBridge,close,placeView:placeGgbView,hideView:hideGgbView,captureConstruction:captureGgbConstruction,withoutSnapshots,service,boardStatus:()=>board.status(),isOffline:()=>offline,newRequest:()=>board.newRequest(),watchAlive:()=>ggbWatchTimer!==null,
   /* O documento do applet mudou (matéria ou sessão livre): o quadro de uso começa de novo. */
-  resetRestored(){ggbRestored=false;restoreEpoch+=1;board.reset();}};
+  resetRestored(){ggbRestored=false;restoreEpoch+=1;liveSnapshot=null;board.reset();
+   /* A época nova vale já para a próxima leitura (#689 F3): sem isto, uma
+      captura em voo leria o documento novo com a época velha na página. */
+   liveContents()?.executeJavaScript(`window.__ggbEpoch=${restoreEpoch}`,true).catch(()=>{});}};
 }
 module.exports={createGeogebraHost};

@@ -30,6 +30,19 @@ async function call(app, fn, arg) {
   return app.evaluate(fn, arg);
 }
 
+/* Sob flood o renderer do host gasta o tempo nas mensagens: uma leitura
+   única com prazo de 1,5s confunde lentidão com congelamento (no CI, com
+   dois hunts em paralelo: TIMEOUT/TIMEOUT e o unmount respondia). Congelado
+   é não responder em nenhuma tentativa; a paciência registra quantas foram. */
+async function beatPatient(app, tentativas = 6) {
+  for (let i = 1; i <= tentativas; i += 1) {
+    const beat = await call(app, () => global.__spike.beatSafe(1500));
+    if (typeof beat === 'number') return {beat, tentativas: i};
+    await sleep(400); // espera fixa: respiro entre as tentativas de leitura do beat
+  }
+  return {beat: 'TIMEOUT', tentativas};
+}
+
 async function waitForDone(app, timeout = 20000) {
   const started = Date.now();
   while (Date.now() - started < timeout) {
@@ -159,14 +172,16 @@ await record('flood-inline', async (entry) => {
     const mounted = await call(app, (_e, url) => global.__spike.mountSafe(url), 'mesa-activity-spike://artifact/flood.html');
     if (mounted !== true) throw Error('flood não montou: ' + String(mounted));
     await sleep(1500); // espera fixa: janela de medição do batimento com o flood montado
-    const beat = await call(app, () => global.__spike.beatSafe(1500));
+    const beatLido = await beatPatient(app);
     await sleep(800); // espera fixa: janela de medição do batimento com o flood montado
-    const beat2 = await call(app, () => global.__spike.beatSafe(1500));
+    const beat2Lido = await beatPatient(app);
+    const beat = beatLido.beat;
+    const beat2 = beat2Lido.beat;
     const messages = await call(app, () => global.__spike.messages());
     const unmount = await call(app, () => global.__spike.unmountSafe(3000));
     const messages2 = unmount === true ? messages : await call(app, () => global.__spike.messages());
-    entry.data = {beat, beat2, messageCount: messages.length, messagesAfter: messages2.length, unmount};
-    entry.notes.push(`beat durante flood: ${beat}/${beat2}; mensagens recebidas=${messages.length}; unmount=${String(unmount)}`);
+    entry.data = {beat, beat2, beatTentativas: [beatLido.tentativas, beat2Lido.tentativas], messageCount: messages.length, messagesAfter: messages2.length, unmount};
+    entry.notes.push(`beat durante flood: ${beat}/${beat2} (tentativas ${beatLido.tentativas}/${beat2Lido.tentativas}); mensagens recebidas=${messages.length}; unmount=${String(unmount)}`);
     if (typeof beat !== 'number' && typeof beat2 !== 'number') {
       await call(app, () => global.__spike.reloadWindow()).catch(() => {});
       throw Error('host congelou com flood');
