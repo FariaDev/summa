@@ -122,7 +122,7 @@
  "src/prototype-mixins.cjs": 1,
  "src/review.mjs": 9,
  "src/sidechat/sidechat-detach.mjs": 19,
- "src/sidechat/sidechat.mjs": 134,
+ "src/sidechat/sidechat.mjs": 132,
  "src/state.mjs": 46,
  "src/study-data/adopt-package.cjs": 1,
  "src/study-data/backup-services.cjs": 4,

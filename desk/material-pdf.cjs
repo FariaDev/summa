@@ -49,15 +49,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {fileURLToPath, pathToFileURL} = require('node:url');
+const {fileURLToPath} = require('node:url');
 const core = require('./src/generated/freeworkspaces.core.js').default;
 const {toNat} = require('./src/bend-nat.mjs');
 const {message: uiMsg} = require('./src/i18n.mjs');
 const {causeArg, causeText} = require('./src/error-detail.mjs');
 
 const PRINT_DIR = path.join(__dirname, 'src', 'materials');
-const TEMPLATE_MODULE = path.join(PRINT_DIR, 'template.mjs');
-const MODEL_MODULE = path.join(PRINT_DIR, 'model.mjs');
 const PRINT_HTML = path.join(PRINT_DIR, 'print.html');
 const PRINT_PRELOAD = path.join(PRINT_DIR, 'print-preload.cjs');
 const RENDER_CHANNEL = 'material-pdf:render';
@@ -88,7 +86,7 @@ const fail = (code, message, details) => {
    CJS. Carrega uma vez e reusa. */
 let templateModule = null;
 function loadTemplate() {
-  if (!templateModule) templateModule = import(pathToFileURL(TEMPLATE_MODULE).href);
+  if (!templateModule) templateModule = import('./src/materials/template.mjs');
   return templateModule;
 }
 
@@ -96,7 +94,7 @@ function loadTemplate() {
    por `model.mjs`; o serviço só valida o que o payload manda e repassa. */
 let modelModule = null;
 function loadModel() {
-  if (!modelModule) modelModule = import(pathToFileURL(MODEL_MODULE).href);
+  if (!modelModule) modelModule = import('./src/materials/model.mjs');
   return modelModule;
 }
 

@@ -34,6 +34,7 @@ function fixture(fn) {
     write(join(root, 'core', 'dialogsview.bend'), '# núcleo');
     write(join(root, 'core', 'build-safe.mjs'), '// passo do build\n');
     write(join(desk, 'package.json'), JSON.stringify({scripts: {'test:parity': 'node tests/parity.mjs'}}));
+    write(join(desk, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{"name":"mesa"}}}\n');
     write(join(desk, 'src', 'generated', 'study.core.js'), 'export default {};\n');
     write(join(desk, 'tests', 'parity.mjs'), '// runner: roda os *-parity.mjs\n');
     /* Verificador que importa o host por literal relativo, e um que o require. */
@@ -59,6 +60,7 @@ test('a chave cobre núcleo, artefatos, verificadores e o que eles importam', ()
     assert.deepEqual(files, [
       'core/build-safe.mjs',
       'core/dialogsview.bend',
+      'desk/package-lock.json',
       'desk/package.json',
       'desk/src/generated/study.core.js',
       'desk/src/lib-extra.mjs',
@@ -112,6 +114,85 @@ test('verificador novo entra na chave pela varredura do runner', () => {
     assert.equal(parityEntries(desk).length, entries + 1);
     assert.notEqual(hashOf({root, desk}), antes);
   });
+});
+
+test('mexer no package-lock invalida a chave (#681)', () => {
+  fixture(({root, desk}) => {
+    const antes = hashOf({root, desk});
+    write(join(desk, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{"name":"mesa","version":"2"}}}\n');
+    assert.notEqual(hashOf({root, desk}), antes, 'a versão pinada das dependências dos verificadores entra na chave');
+  });
+});
+
+test('verificador com import dinâmico por template literal fecha o cache (#681)', () => {
+  fixture(({root, desk}) => {
+    write(join(desk, 'src', 'host.mjs'), 'export const x = 1;\n');
+    write(join(desk, 'tests', 'templa-parity.mjs'), 'const host = await import(`../src/host.mjs`);\n');
+    assert.equal(hashOf({root, desk}), null, 'sem literal não há lista fechada: o portão roda sempre em vez de reusar verde');
+  });
+});
+
+test('verificador com import dinâmico por concatenação fecha o cache (#681)', () => {
+  fixture(({root, desk}) => {
+    write(join(desk, 'src', 'host.mjs'), 'export const x = 1;\n');
+    write(join(desk, 'tests', 'concat-parity.mjs'), "const host = await import('../src/' + 'host.mjs');\n");
+    assert.equal(hashOf({root, desk}), null, 'idempotente para qualquer montagem do specifier, sem regex nova por grafia');
+  });
+});
+
+test('host com import dinâmico interno amplia a chave para desk/src (#681)', () => {
+  fixture(({root, desk}) => {
+    write(join(desk, 'src', 'chunk.mjs'), 'export const trecho = 1;\n');
+    write(join(desk, 'src', 'study.mjs'), 'export const x = await import(`./chunk.mjs`);\n');
+    const antes = hashOf({root, desk});
+    assert.equal(typeof antes, 'string', 'o cache continua existindo, só mais largo');
+    write(join(desk, 'src', 'chunk.mjs'), 'export const trecho = 2;\n');
+    assert.notEqual(hashOf({root, desk}), antes, 'o alvo do import interno não pode ficar de fora da chave');
+  });
+});
+
+test('verificador com import opaco só em comentário não fecha o cache (#695)', () => {
+  fixture(({root, desk}) => {
+    write(join(desk, 'tests', 'comentado-parity.mjs'), "// const h = await import(`../src/host.mjs`);\n/* require('../src/' + 'host.mjs') */\n");
+    assert.equal(typeof hashOf({root, desk}), 'string', 'menção em comentário não é chamada: o scanner ignora comentários');
+  });
+});
+
+test('host com import opaco só em comentário não alarga a chave (#695)', () => {
+  fixture(({root, desk}) => {
+    write(join(desk, 'src', 'chunk.mjs'), 'export const trecho = 1;\n');
+    write(join(desk, 'src', 'ghost.mjs'), 'export const fantasma = 1;\n');
+    write(join(desk, 'src', 'study.mjs'), "// import(`./chunk.mjs`) e require('./ghost.mjs') são só prosa\nimport './lib-extra.mjs';\nexport const x = 1;\n");
+    const antes = hashOf({root, desk});
+    assert.ok(!gateFiles({root, desk}).includes(join(desk, 'src', 'ghost.mjs')), 'import citado em comentário não entra na chave');
+    write(join(desk, 'src', 'chunk.mjs'), 'export const trecho = 2;\n');
+    assert.equal(hashOf({root, desk}), antes, 'alvo citado em comentário não alarga por diretório');
+  });
+});
+
+test('import relativo para node_modules não entra na chave (#695)', () => {
+  fixture(({root, desk}) => {
+    write(join(desk, 'node_modules', 'fake-pkg', 'index.mjs'), 'export const p = 1;\n');
+    write(join(desk, 'src', 'study.mjs'), "import {p} from '../node_modules/fake-pkg/index.mjs';\nexport const x = p;\n");
+    const files = gateFiles({root, desk});
+    assert.ok(!files.some((file) => file.includes(`${sep}node_modules${sep}fake-pkg${sep}`)), 'pacote instalado não entra na chave; quem pina a versão é o package-lock');
+  });
+});
+
+test('a árvore real não alarga a chave por import opaco transitivo (#695)', () => {
+  const root = dirname(deskDir);
+  const files = gateFiles({root, desk: deskDir});
+  assert.ok(files.includes(join(deskDir, 'src', 'materials', 'template.mjs')), 'o template do material entra pelo fecho literal');
+  assert.ok(files.includes(join(deskDir, 'src', 'materials', 'model.mjs')), 'e o modelo também');
+  assert.ok(!files.includes(join(deskDir, 'src', 'chat', 'chat.mjs')), 'arquivo fora do fecho não entra por alargamento');
+  assert.ok(files.length < 400, `chave real com ${files.length} arquivos: alargamento por diretório a jogaria para mais de mil e invalidaria o cache a cada edição em desk/src`);
+});
+
+test('a árvore real entra na chave com o package-lock e sem fechar o cache (#681)', () => {
+  const root = dirname(deskDir);
+  const files = gateFiles({root, desk: deskDir});
+  assert.ok(files.includes(join(deskDir, 'package-lock.json')), 'o lock real faz parte da chave');
+  assert.equal(typeof gateHash({root, desk: deskDir}).hash, 'string', 'os verificadores reais declaram alvos por literal relativo');
 });
 
 test('mexer nos passos e no núcleo invalida a chave', () => {
@@ -267,4 +348,7 @@ test('o hash guardado ainda confere os artefatos quando não há toolchain', () 
 
   const noCache = artifactFreshness({cached: null, hash: 'abc', count: 68});
   assert.equal(noCache.known, false, 'clone novo não tem rodada aprovada para comparar');
+
+  const semCache = artifactFreshness({cached: {hash: null}, hash: null, count: 68});
+  assert.equal(semCache.known, false, 'hash null (cache fechado, #681) nunca confere com o guardado');
 });

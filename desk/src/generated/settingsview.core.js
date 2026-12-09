@@ -1594,7 +1594,7 @@ function $navChildren(_active_0) {
   return $navButtons_go($$activeSection(_active_0), $$sectionIds());
 }
 function $footerHint(_id_0) {
-  return $pickText($$String_eq($$activeSection(_id_0), "avisos"), $$msg_msg("settings.hint.live"), $$pickText($$String_eq($$activeSection(_id_0), "pastas"), $$msg_msg("settings.hint.paths"), ""));
+  return $pickText($$String_eq($$activeSection(_id_0), "pastas"), $$msg_msg("settings.hint.paths"), "");
 }
 function $footerHintNode(_id_0) {
   return $view_viewText($$footerHint(_id_0));
@@ -1604,6 +1604,12 @@ function $busyHint() {
 }
 function $saveBlocked(_busy_0, _dirty_0) {
   return $Bool_and(_busy_0, _dirty_0);
+}
+function $liveSection(_id_0) {
+  return $String_eq($$activeSection(_id_0), "avisos");
+}
+function $showsSaveActions(_id_0, _dirty_0) {
+  return $Bool_not($$Bool_and($$liveSection(_id_0), $$Bool_not(_dirty_0)));
 }
 function $footerHintFor(_id_0, _busy_0, _dirty_0) {
   return $pickText($$saveBlocked(_busy_0, _dirty_0), $$busyHint(), $$footerHint(_id_0));
@@ -2315,6 +2321,7 @@ var $$navButtons_go = $navButtons_go;
 var $$activeSection = $activeSection;
 var $$sectionIds = $sectionIds;
 var $$footerHint = $footerHint;
+var $$liveSection = $liveSection;
 var $$saveBlocked = $saveBlocked;
 var $$busyHint = $busyHint;
 var $$footerHintFor = $footerHintFor;
@@ -2664,6 +2671,8 @@ var settingsview_default = {
   footerHintNode: run_lib((a0) => run_loop($footerHintNode(str_in(a0))), 1),
   busyHint: run_lib(() => str_out(run_loop($busyHint())), 0),
   saveBlocked: run_lib((a0, a1) => run_loop($saveBlocked(a0, a1)), 2),
+  liveSection: run_lib((a0) => run_loop($liveSection(str_in(a0))), 1),
+  showsSaveActions: run_lib((a0, a1) => run_loop($showsSaveActions(str_in(a0), a1)), 2),
   footerHintFor: run_lib((a0, a1, a2) => str_out(run_loop($footerHintFor(str_in(a0), a1, a2))), 3),
   footerHintForNode: run_lib((a0, a1, a2) => run_loop($footerHintForNode(str_in(a0), a1, a2)), 3),
   missingFolderText: run_lib(() => str_out(run_loop($missingFolderText())), 0),

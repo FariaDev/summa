@@ -23,6 +23,7 @@ main:has(>#livros-shelf:not([hidden]))>:not(#livros-shelf){display:none!importan
 .livros-barra::-webkit-progress-value{background:var(--accent-fill)}
 .livros-achados{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:14px 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:var(--fs-xs);color:var(--muted)}
 .livros-achados dd{margin:0;text-align:right;color:var(--fg)}
+.livros-semtexto-dica{margin:8px 0 0;font-size:var(--fs-xs);line-height:1.4;color:var(--muted)}
 .livros-montagem .livros-card-corpo{padding-block:16px}
 @container (min-width:464px){.livros-montagem{grid-column:span 2}}
 .livros-montagem .livros-progresso{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--border)}

@@ -66,7 +66,7 @@ function openTutorPdf(seed){return openTutorPdfDialog(seed).catch(error=>toast(e
 /* Configurações (#desempenho): o núcleo `settingsview.core.js` (133 KiB) e o
    aplicador só são necessários quando o diálogo abre. O init (ouvintes da
    lateral e do idioma) roda uma vez, ali; a partida não espera por eles. */
-const settingsModule=createLazyModule({importModule:()=>import('./settings/settings.mjs'),prepare:module=>module.initSettings()}),studyStatsModule=createLazyModule({importModule:()=>import('./study/study-stats.mjs'),prepare:module=>module.initStudyStats({state:S})});
+const settingsModule=createLazyModule({importModule:()=>import('./settings/settings.mjs'),prepare:module=>{module.initSettings();module.setSettingsDirtyNow(()=>settingsDirty());}}),studyStatsModule=createLazyModule({importModule:()=>import('./study/study-stats.mjs'),prepare:module=>module.initStudyStats({state:S})});
 function setSettingsFooter(facts){settingsModule.current()?.setSettingsFooter(facts);}
 function showSaveError(message){settingsModule.current()?.showSaveError(message);}
 /* Primeira abertura (#desempenho): o `firstrun.core.js` (125 KiB) e a tela só
@@ -795,5 +795,5 @@ try{
  await loadCourse(data);
  renderTabsView();renderMenus();updateReviewBadge();await applyTabChoice();
  if(!isFirstRun()&&engineReady(data))connect().catch(()=>{});
- showTutorState();await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});
+ showTutorState();if(data.corruptConfigBackup&&!isFirstRun())toast(t('config.corruptBackedUp',{file:data.corruptConfigBackup}));await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});/* #664: na primeira abertura o aviso mora no slot dela (first-run.mjs), não no toast */
 }catch(e){toast(e.message);showTutorState();}
