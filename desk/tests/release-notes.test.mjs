@@ -22,9 +22,17 @@ test('1.4.3 não tem novidades próprias: quem vem da 1.3.3 vê as da 1.4.0, e q
   assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});
 });
 
-test('1.5.1 não tem novidades próprias: quem vem da 1.4.x vê as da 1.5.0, e quem vem da 1.5.0 não vê nada', () => {
+test('1.5.2 não tem novidades próprias: quem vem da 1.4.x vê as da 1.5.0, e quem vem da 1.5.x não vê nada', () => {
   const current = require('../package.json').version;
-  assert.equal(current, '1.5.1');
+  assert.equal(current, '1.5.2');
+  assert.deepEqual(pendingReleaseNotes({seen: '1.4.3', current}).notes.map((item) => item.version), ['1.5.0']);
+  assert.deepEqual(pendingReleaseNotes({seen: '1.5.0', current}), {notes: [], seen: current});
+  assert.deepEqual(pendingReleaseNotes({seen: '1.5.1', current}), {notes: [], seen: current});
+  assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});
+});
+
+test('1.5.1 não tem novidades próprias: quem vem da 1.4.x vê as da 1.5.0, e quem vem da 1.5.0 não vê nada', () => {
+  const current = '1.5.1';
   assert.deepEqual(pendingReleaseNotes({seen: '1.4.3', current}).notes.map((item) => item.version), ['1.5.0']);
   assert.deepEqual(pendingReleaseNotes({seen: '1.5.0', current}), {notes: [], seen: current});
   assert.deepEqual(pendingReleaseNotes({current, firstRun: true}), {notes: [], seen: current});

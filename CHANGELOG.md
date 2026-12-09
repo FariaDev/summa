@@ -1,5 +1,49 @@
 # Novidades da Summa
 
+## 1.5.2
+
+Correções da 1.5.1, com foco em segurança e na proteção das suas configurações. Quem tem a 1.5.x recebe pelo **Atualizar**.
+
+### Segurança
+
+- **Ações que não têm volta pedem confirmação do sistema:** restaurar um backup, atualizar, trocar de versão e remover a chave do OpenCode abrem um diálogo nativo antes de fazer qualquer coisa. A chave aparece só como pontos, e apertar Enter cancela (#634).
+- **Só a janela da Mesa fala com o app:** todo pedido interno confere de onde veio, e um canal novo nasce fechado até ganhar regra (#633).
+- **Links e pastas conferidos no app:** link externo e caminhos escolhidos na primeira abertura são validados antes de abrir. O registro de erros tem um tamanho máximo (#635, #636, #637).
+
+### Configurações
+
+- **O `config.json` não fica pela metade:** a gravação é atômica. Um arquivo ilegível vai para uma cópia de quarentena em vez de ser sobrescrito, e o app recupera dele o cofre, a pasta de dados e as matérias que ainda dá para ler (#664, #684).
+- **Esc com edição pendente pergunta antes de descartar.** Salvar mantém a matéria cuja pasta sumiu, e Aparência e Avisos só mostram Salvar/Cancelar quando há mudança (#663, #667, #624).
+- **Cada escolha tem um controle só,** e as Configurações seguem uma família de controles (#625).
+
+### Tutor e chat
+
+- **Trocar de matéria é mais rápido:** a conexão do tutor fica guardada e volta quando você retorna à matéria (#641). Uma mensagem enviada enquanto o tutor ainda liga sai na matéria certa (#642).
+- **A atividade criada pelo tutor aparece** depois de passar pela aba Livre. Antes ela podia sumir com "A sessão mudou" (#746).
+- **Chat lateral:** o envio não atravessa a suspensão do computador nem a troca de conversa, e o aviso de limite usa o mesmo seletor de modelo do chat (#615, #685, #686).
+- **Turno recusado** pelo modelo ou pela conta ganha uma marca no histórico, também no chat lateral e nos Livros, sem texto cru (#577, #653).
+- **"Chamando o tutor"** aparece só uma vez, no rodapé (#627). O modelo escolhido continua salvo depois de recuperado (#651, #652).
+- **Compactação que falha** vira uma linha no histórico com o motivo (#599).
+
+### Livros
+
+- **Quiz e gabarito:** alternativas quase iguais não viram cartões repetidos, e gabaritos com título curto ("Answers", "Respostas") não viram capítulo (#572, #658, #659, #661).
+- **Tutor dos Livros** com o mesmo chip, o mesmo campo e os botões do chat, que dizem por que estão desligados (#616, #628). O botão Resolver das bordas nasce dentro da folha (#687).
+
+### Tela
+
+- **900 px:** a aba Livre aparece uma vez só na barra, um leitor só quando dois não cabem legíveis, e o layout de dois leitores insiste até caber (#578, #613, #617, #618).
+- **Textos sem saída** agora dizem o próximo passo, e a legenda de captura indisponível ensina a conectar o Ambitus (#626, #629).
+- **GeoGebra:** um snapshot que falha ao salvar não perde a construção aberta (#689).
+- **Primeira abertura:** a frase do login fica acima de Mais opções, a pasta das notas é escolhida ali e o Obsidian é opcional. O passo do tutor cita só os motores que você pode usar (#584, #590, #725).
+- **Atualizar:** o limite da API do GitHub não esconde mais que existe versão nova (#598).
+
+### Desenvolvimento
+
+- **OpenCode 2.4.6** fixado (#608).
+- **CI mais confiável:** os testes de janela do Windows e do Linux pararam de falhar ao acaso. O check "vermelho sem o conserto" roda dos dois lados, e a evidência visual segue CSS e `createRequire` (#677–#682, #712).
+- **Mutantes do diff** com Stryker, informativo, e a primeira instalação testada de ponta a ponta (#546, #609).
+
 ## 1.5.1
 
 Correções da 1.5.0, a maioria na aba **Livros** e no tutor. Quem tem a 1.5.0 recebe pelo **Atualizar**.
