@@ -217,8 +217,13 @@
 /* Leitores (#755): "Como funciona" e "Layouts pessoais…" são botões com cara
    de texto; o sublinhado pontilhado de --ring (o do .pdf-ref) os denuncia
    como ação sem controle novo. */
-#settings-sec-leitores .set-head .set-link,#settings-sec-leitores .layout-presets-open{text-decoration:underline dotted var(--ring);text-underline-offset:.18em}
+#settings-sec-leitores .set-head .set-link,#settings-sec-leitores .layout-presets-open,#settings-sec-leitores .cfg-layout-printed{text-decoration:underline dotted var(--ring);text-underline-offset:.18em}
 #cfg-layout .set-sec{margin:0 0 var(--space-6);padding:0;border:0}
+/* #788: o "Numeração impressa" é a última ação do leitor (alterna a linha no
+   leitor, atrás do diálogo); sem fechamento do bloco ele flutuava entre a
+   dica e o próximo leitor e lia como rótulo órfão. O fio embaixo o prende ao
+   grupo dele, como o border-top prende cada .set-group. */
+#cfg-layout .cfg-layout-panel{border-bottom:1px solid var(--border);padding-bottom:var(--space-5)}
 #cfg-layout .set-sec>legend{display:block;margin:0 0 var(--space-3)!important;padding:0!important;font-size:var(--fs-sm)!important;color:var(--muted)}
 #cfg-layout .set-sec>.fine,#cfg-layout .set-sec>.cfg-layout-prefer>.fine{margin:var(--space-1) 0 var(--space-3)}
 #cfg-layout .cfg-layout-preview{margin:0!important}
