@@ -12,8 +12,10 @@ import Base
 #     com a resposta certa entre elas (`cartaoValidoComRotulos`, que chama
 #     `cartaoValido`); alternativa vazia ou repetida iria ambígua para o
 #     Caderno (#534) ou cobraria escolher entre gêmeas (#658/#661). A dobra
-#     de caixa é Unicode e mora no host (NFC + caixa baixa): aqui as listas
-#     já chegam dobradas, porque o `to_lower` do Base é só ASCII;
+#     de caixa é Unicode e mora no host: os valores chegam dobrados e os
+#     rótulos chegam como chave (NFC exata para símbolo curto, dobrada para
+#     texto longo) — o `to_lower` do Base, só ASCII, não enxerga essa
+#     fronteira, então aqui rótulo compara exato e valor compara dobrado;
 #   - a resposta certa (e a explicação, que a revela) só aparece DEPOIS da
 #     resposta do aluno (`revealAllowed`);
 #   - o resultado é enviado NO MÁXIMO uma vez: `concludeCard` reserva o envio
@@ -49,6 +51,23 @@ def alternativasValidas(xs: List<&2, String>) -> Bool:
 def cartaoValido(+opcoes: List<&2, String>, +certa: String) -> Bool:
   Bool.and(alternativasValidas(opcoes), alternativaRepetida(certa, opcoes))
 
+def alternativaExataRepetida(+x: String, xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      Bool.or(String.eq(x, h), alternativaExataRepetida(x, t))
+
+def alternativasExatasValidas(xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      Bool.and(
+        Bool.not(String.is_empty(h)),
+        Bool.and(Bool.not(alternativaExataRepetida(h, t)), alternativasExatasValidas(t))
+      )
+
 def mesmoComprimento(xs: List<&2, String>, ys: List<&2, String>) -> Bool:
   match xs ys:
     case Nil{} Nil{}:
@@ -60,17 +79,20 @@ def mesmoComprimento(xs: List<&2, String>, ys: List<&2, String>) -> Bool:
 
 # Cartão ambíguo nunca vira cartão: rótulo vazio ou repetido, valor vazio ou
 # repetido, listas de tamanhos diferentes ou resposta certa fora das opções
-# param aqui (#658/#661). As duas listas vêm do host já dobradas (NFC +
-# caixa baixa Unicode), na ordem das opções; o aluno lê o rótulo, então
-# gêmea no rótulo cobra escolher a certa entre iguais mesmo com valores
-# distintos, e gêmea no valor cobra pelo mesmo motivo quando o valor é o
-# próprio texto da alternativa.
+# param aqui (#658/#661). As listas vêm do host já preparadas, na ordem das
+# opções: valores dobrados (NFC + caixa baixa Unicode) e rótulos como chave
+# — NFC exata para símbolo curto (≤3 grafemas: `x`/`X`, `ΔH`/`δh`, `mL`/`ML`
+# são alternativas legítimas, a caixa é o significado) e dobrada para texto
+# longo (`Água`/`água` é gêmea). Aqui rótulo compara exato, sobre a chave;
+# o aluno lê o rótulo, então gêmea no rótulo cobra escolher a certa entre
+# iguais mesmo com valores distintos, e gêmea no valor cobra pelo mesmo
+# motivo quando o valor é o próprio texto da alternativa.
 def cartaoValidoComRotulos(
   +rotulos: List<&2, String>, +valores: List<&2, String>, +certa: String
 ) -> Bool:
   Bool.and(
     mesmoComprimento(rotulos, valores),
-    Bool.and(alternativasValidas(rotulos), cartaoValido(valores, certa))
+    Bool.and(alternativasExatasValidas(rotulos), cartaoValido(valores, certa))
   )
 
 type SendState is Data:

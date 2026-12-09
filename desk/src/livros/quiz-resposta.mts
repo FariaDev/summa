@@ -11,13 +11,15 @@
 
    Alternativa gêmea sob a dobra Unicode (NFC + caixa baixa) — no texto
    visível ou no valor — é o mesmo defeito de texto repetido (#658/#661): a
-   certa voltaria arbitrária entre duas opções iguais para o aluno.
+   certa voltaria arbitrária entre duas opções iguais para o aluno. Símbolo
+   curto (≤3 grafemas) é exceção: `ΔH`/`δh` e `mL`/`ML` são alternativas
+   legítimas e a chave do rótulo compara exata (revisão da #668).
 
    Puro, sem DOM, disco ou IPC: `secao-quiz.cjs` chama esta função antes de
    `normalizeQuiz`, que continua sendo a única validação dos limites. */
 
 import {invalidValue} from '../error-detail.mjs';
-import {dobrarTextoDaAlternativa} from '../cards/input.mjs';
+import {chaveDoRotuloDaAlternativa, dobrarTextoDaAlternativa} from '../cards/input.mjs';
 import quizcardCore from '../generated/quizcard.core.js';
 
 const LISTAS = ['options', 'choices', 'alternatives', 'opcoes', 'alternativas'];
@@ -288,9 +290,9 @@ export function normalizarRespostaDoQuiz(value) {
   const options = lerAlternativas(list);
   const correctAnswer = respostaCerta(raw, options);
   const valores = options.map(valorDaOpcao);
-  const rotulosDob = options.map((option) => dobrarTextoDaAlternativa(option.texto));
+  const rotulosChave = options.map((option) => chaveDoRotuloDaAlternativa(option.texto));
   const valoresDob = valores.map(dobrarTextoDaAlternativa);
-  if (!quizcardCore.cartaoValidoComRotulos(listaBend(rotulosDob), listaBend(valoresDob), dobrarTextoDaAlternativa(correctAnswer))) {
+  if (!quizcardCore.cartaoValidoComRotulos(listaBend(rotulosChave), listaBend(valoresDob), dobrarTextoDaAlternativa(correctAnswer))) {
     falhar('quiz', valores, 'alternativas não vazias e distintas, com a resposta certa entre elas');
   }
   return {

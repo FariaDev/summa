@@ -269,10 +269,23 @@ test('alternativas gêmeas sob dobra Unicode ou pelo rótulo repetido são recus
   assert.throws(gemeas([{label: 'Mesmo'}, {label: 'mesmo'}], 'Mesmo'), /alternativas não vazias e distintas/);
   /* Forma decomposta também dobra igual à composta (NFC, #658). */
   assert.throws(gemeas([{label: 'A\u0301gua', value: 'v1'}, {label: 'água', value: 'v2'}], 'v1'), /alternativas não vazias e distintas/);
-  assert.throws(gemeas([{label: 'A', value: 'v1'}, {label: 'a', value: 'v2'}], 'v2'), /alternativas não vazias e distintas/);
   assert.throws(gemeas([{label: 'Água', value: 'v1'}, {label: 'água', value: 'v2'}], 'v2'), /alternativas não vazias e distintas/);
   /* Valor que dobra igual recusa mesmo com rótulos distintos, como `A`/`a` já recusava. */
   assert.throws(gemeas([{label: 'um', value: 'É'}, {label: 'dois', value: 'é'}], 'É'), /alternativas não vazias e distintas/);
+  /* Rótulo curto (≤3 grafemas) é símbolo/unidade: a caixa é o significado.
+     Para o aluno `A` e `a` são visivelmente diferentes (revisão da #668). */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'A', value: 'v1'}, {label: 'a', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'x', value: 'v1'}, {label: 'X', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'S', value: 'v1'}, {label: 's', value: 'v2'}], correctAnswer: 'v1'}).correctValues[0], 'v1');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'ΔH', value: 'v1'}, {label: 'δh', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'mL', value: 'v1'}, {label: 'ML', value: 'v2'}], correctAnswer: 'v1'}).correctValues[0], 'v1');
+  /* Fronteira dos 3 grafemas: 3 compara exato, 4 é texto e dobra. */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'kJ.', value: 'v1'}, {label: 'KJ.', value: 'v2'}], correctAnswer: 'v1'}).correctValues[0], 'v1');
+  assert.throws(gemeas([{label: 'Cal.', value: 'v1'}, {label: 'cal.', value: 'v2'}], 'v2'), /alternativas não vazias e distintas/);
+  /* Grafemas contam por segmento, não por unidade de código: 2 grafemas em
+     4 unidades continuam curtos; compostos iguais sob NFC recusam. */
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'A\u0301B\u0301', value: 'v1'}, {label: 'a\u0301b\u0301', value: 'v2'}], correctAnswer: 'v2'}).correctValues[0], 'v2');
+  assert.throws(gemeas([{label: '\u00c1', value: 'v1'}, {label: 'A\u0301', value: 'v2'}], 'v1'), /alternativas não vazias e distintas/);
   assert.equal(normalizeQuiz({question: 'x', options: [{label: 'Água'}, {label: 'Fogo'}], correctAnswer: 'Água'}).correctValues[0], 'Água');
 });
 

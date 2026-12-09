@@ -144,6 +144,9 @@ law qc_cartao_com_rotulos_e_valores_aceito:
 law qc_cartao_com_rotulos_repetidos_recusado:
   {Q.cartaoValidoComRotulos(["a", "a"], ["v1", "v2"], "v2") == False{} : Bool}
 
+law qc_cartao_com_rotulos_exatos_distintos_aceito:
+  {Q.cartaoValidoComRotulos(["A", "a"], ["v1", "v2"], "v2") == True{} : Bool}
+
 law qc_cartao_com_valores_repetidos_recusado:
   {Q.cartaoValidoComRotulos(["um", "dois"], ["v1", "v1"], "v1") == False{} : Bool}
 

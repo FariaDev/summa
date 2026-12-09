@@ -82,6 +82,9 @@ def Laws.qc_cartao_com_rotulos_e_valores_aceito():
 def Laws.qc_cartao_com_rotulos_repetidos_recusado():
   {==}
 
+def Laws.qc_cartao_com_rotulos_exatos_distintos_aceito():
+  {==}
+
 def Laws.qc_cartao_com_valores_repetidos_recusado():
   {==}
 

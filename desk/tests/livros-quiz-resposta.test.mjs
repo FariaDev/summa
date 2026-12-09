@@ -157,6 +157,23 @@ test('alternativas gêmeas sob dobra Unicode ou com o mesmo texto visível são 
   (error)=>error instanceof QuizDoModeloError && error.code==='formato');
 });
 
+test('símbolo curto que difere só na caixa é alternativa legítima, com values distintos (revisão #658/#661)',()=>{
+ const simbolos=(texta,textb)=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:texta,value:'x1'},{label:'B',text:textb,value:'x2'}],correctAnswer:'x2'});
+ assert.equal(simbolos('ΔH','δh').correctAnswer,'x2');
+ assert.equal(simbolos('mL','ML').correctAnswer,'x2');
+ assert.equal(simbolos('S','s').correctAnswer,'x2');
+ assert.equal(simbolos('x','X').correctAnswer,'x2');
+ assert.deepEqual(parseQuiz(JSON.stringify({question:'Q?',options:[
+  {label:'A',text:'ΔH',value:'x1'},{label:'B',text:'δh',value:'x2'}],correctAnswer:'x1'})).correctValues,['x1']);
+});
+
+test('correctAnswer que só casa sob dobra resolve para o valor da opção (#658)',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'Água',value:'v1'},{label:'B',text:'Fogo',value:'v2'}],correctAnswer:'ÁGUA'});
+ assert.equal(card.correctAnswer,'v1');
+});
+
 test('o value explícito do contrato do cartão continua sendo a chave da resposta certa',()=>{
  const card=parseQuiz(JSON.stringify({question:'Q?',options:[{label:'texto longo',value:'a'},{label:'No fim'}],correctAnswer:'a'}));
  assert.deepEqual(card.options.map(option=>[option.label,option.value]),[['texto longo','a'],['No fim','No fim']]);
@@ -256,6 +273,7 @@ test('o núcleo do cartão recusa alternativa vazia, repetida ou resposta fora',
  assert.equal(quizcardCore.cartaoValido(lista(['a','b']),'c'),false);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v2'),true);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['a','a']),lista(['v1','v2']),'v2'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['A','a']),lista(['v1','v2']),'v2'),true);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v1']),'v1'),false);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um']),lista(['v1','v2']),'v1'),false);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v3'),false);

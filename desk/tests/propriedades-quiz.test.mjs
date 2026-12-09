@@ -125,7 +125,12 @@ test('qualquer valor do modelo vira cartão válido ou falha do quiz, nunca outr
 });
 
 test('alternativa gêmea da outra sob dobra nunca vira cartão válido (#658/#661)', async () => {
-  const comCaixa = visivel.filter((value) => value.toLocaleLowerCase() !== value.toLocaleUpperCase());
+  /* Só texto longo entra: símbolo curto (≤3 grafemas) compara exato e a
+     caixa é o significado — `x`/`X` são alternativas legítimas. */
+  const segmentador = new Intl.Segmenter('und', {granularity: 'grapheme'});
+  const contarGrafemas = (value) => [...segmentador.segment(value)].length;
+  const comCaixa = visivel.filter((value) => contarGrafemas(value) > 3
+    && value.toLocaleLowerCase() !== value.toLocaleUpperCase());
   const caso = fc.tuple(comCaixa, fc.nat({max: 3})).map(([base, forma]) => {
     const gemea = base.toLocaleLowerCase() === base ? base.toLocaleUpperCase() : base.toLocaleLowerCase();
     const textos = [base, gemea];
