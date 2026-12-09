@@ -22,7 +22,7 @@ async function installFakeBridge(page){
  await page.evaluate(async()=>{
   const mod=await import('./src/sidechat/sidechat.mjs');
   const stateOf=async()=>(await import('./src/state.mjs')).S;
-  const fake={id:'',n:0,opens:[],prompts:[],saves:[],aborts:0,contexts:[],responds:[],listeners:[],messages:[],drafts:{},sessionOf:{},pending:null};
+  const fake={id:'',n:0,opens:[],prompts:[],saves:[],aborts:0,contexts:[],responds:[],listeners:[],messages:[],drafts:{},sessionOf:{},idBySession:{},pending:null};
   const payload=async()=>{
    const S=await stateOf();
    const session=String(S.currentSession||'');
@@ -32,8 +32,11 @@ async function installFakeBridge(page){
    sidechatOpen:async(input)=>{
     const S=await stateOf();
     fake.opens.push(JSON.parse(JSON.stringify(input||{})));
-    fake.id='sc-'+(++fake.n);
     const session=String(S.currentSession||'');
+    /* Mesmo id ao reabrir a mesma sessão (como o índice do host real): sem
+       isso o rascunho espelhado da origem nunca casa com o payload. */
+    if(input?.fresh||!fake.idBySession[session])fake.idBySession[session]='sc-'+(++fake.n);
+    fake.id=fake.idBySession[session];
     fake.sessionOf[fake.id]=session;
     if(input?.fresh){fake.drafts[session]='';fake.messages=[];}
     return payload();
@@ -241,6 +244,155 @@ await withArtifacts('lateral-corridas',async ctx=>{
  await page.locator('#sidechat-toggle').click();
  await page.waitForFunction(()=>window.__sc.state().then(s=>s.draft===''&&s.messages.length===0));
  assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','reabrir depois do fresh segue vazio');
+
+ /* ---- 10. #686: troca de conversa no meio do envio não perde a pergunta ---- */
+ /* 10a. A troca cai DURANTE o `attach.forSend()` (caderno sem miniatura cheia:
+    a montagem aguarda o IPC real `readNotebookPage`). O envio desiste antes de
+    empurrar a bolha e antes de chamar o prompt para o id antigo; a pergunta
+    continua no rascunho do escopo de origem e reaparece ao voltar para ele. */
+ const originSessionA=await page.evaluate(async()=>{const state=await import('./src/state.mjs');return state.S.currentSession;});
+ const originKeyA='mesa.sidechat.draft.Test.'+encodeURIComponent(originSessionA);
+ const addedNotebook=await page.evaluate(async()=>{
+  const loader=await import('./src/sidechat/sidechat-loader.mjs');
+  return loader.attachSidechatNotebook({caminho:'/caderno-que-nao-existe.xopp',pagina:1,nome:'Caderno do teste'});
+ });
+ assert.equal(addedNotebook,true,'o cartão do caderno entrou na bandeja do lateral');
+ await page.waitForSelector('#sidechat-attachments .notebook-card',{timeout:10000});
+ await page.locator('#sidechat-prompt').fill('PERGUNTA-QUE-SOME');
+ const promptsBeforeA=await page.evaluate(()=>window.__sc.prompts.length);
+ const originIdA=await page.evaluate(()=>window.__sc.id);
+ assert.equal(await page.evaluate(()=>document.querySelector('#sidechat-send').disabled),false,'o Enviar está habilitado antes do clique que abre o forSend');
+ await page.evaluate(async()=>{
+  const state=await import('./src/state.mjs');
+  document.querySelector('#sidechat-send').click();
+  state.S.currentSession='pi-quarta.jsonl';
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ });
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id&&s.id!==oldId),originIdA,{timeout:10000});
+ await page.waitForTimeout(1000); // espera fixa: o IPC da página precisa voltar para o envio desistir ou atravessar
+ fs.mkdirSync('/tmp/sidechat686-evidence',{recursive:true});
+ await page.screenshot({path:'/tmp/sidechat686-evidence/antes.png'}); /* evidência visual da PR (#686): estado logo após a troca */
+ const promptsAfterA=await page.evaluate(()=>window.__sc.prompts);
+ assert.equal(promptsAfterA.length,promptsBeforeA,'nenhum prompt sai para o id antigo depois da troca durante o forSend (#686)');
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg').count(),0,'nenhuma bolha nasce na conversa nova');
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','o campo da conversa nova nasce vazio');
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),originKeyA),'PERGUNTA-QUE-SOME','a pergunta volta ao rascunho do escopo de origem');
+ const newKeyA='mesa.sidechat.draft.Test.'+encodeURIComponent('pi-quarta.jsonl');
+ assert.notEqual(await page.evaluate(key=>localStorage.getItem(key),newKeyA),'PERGUNTA-QUE-SOME','nada da pergunta é despejado no escopo novo');
+ /* Se um prompt ficou pendente no bridge (comportamento antigo), liquida para a suíte seguir. */
+ await page.evaluate(()=>{if(window.__sc.pending)window.__sc.resolve({sent:true,id:window.__sc.id,engine:'pi',streaming:false});});
+ await page.waitForTimeout(200); // espera fixa: o desfecho tardio precisa assentar antes de voltar à origem
+ await page.evaluate(async(session)=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession=session;
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ },originSessionA);
+ await page.waitForFunction(()=>window.__sc.state().then(s=>!!s.id),undefined,{timeout:10000});
+ await page.waitForTimeout(300); // espera fixa: a abertura da origem restaura o rascunho guardado
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'PERGUNTA-QUE-SOME','ao voltar à origem, a pergunta está de volta no campo como rascunho (#686)');
+ await page.screenshot({path:'/tmp/sidechat686-evidence/depois.png'}); /* evidência visual da PR (#686): pergunta recuperada na origem */
+ await page.locator('#sidechat-prompt').fill('');
+
+ /* 10b. A troca cai DURANTE o aceite (bolha já no ar, campo já limpo): a recusa
+    tardia devolve o texto bruto ao rascunho da ORIGEM, com o aviso existente —
+    nunca ao campo da conversa nova. */
+ const originSessionB=await page.evaluate(async()=>{const state=await import('./src/state.mjs');return state.S.currentSession;});
+ const originKeyB='mesa.sidechat.draft.Test.'+encodeURIComponent(originSessionB);
+ await page.locator('#sidechat-prompt').fill('PERGUNTA-RECUSADA-LONGE');
+ await page.locator('#sidechat-send').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.user')].some(el=>el.textContent.includes('PERGUNTA-RECUSADA-LONGE')));
+ const originIdB=await page.evaluate(()=>window.__sc.id);
+ await page.evaluate(async()=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession='pi-quinta.jsonl';
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ });
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id&&s.id!==oldId),originIdB,{timeout:10000});
+ await page.evaluate(()=>window.__sc.resolve({sent:false,retryable:true,error:'recusado depois da troca'}));
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('recusado depois da troca'),undefined,{timeout:10000});
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),originKeyB),'PERGUNTA-RECUSADA-LONGE','a recusa tardia devolve o texto ao rascunho da origem (#686)');
+ const newKeyB='mesa.sidechat.draft.Test.'+encodeURIComponent('pi-quinta.jsonl');
+ assert.notEqual(await page.evaluate(key=>localStorage.getItem(key),newKeyB),'PERGUNTA-RECUSADA-LONGE','a recusa tardia não despeja o texto na conversa nova');
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','o campo da conversa nova segue vazio depois da recusa tardia');
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg').count(),0,'nenhuma bolha atravessa a troca');
+ scoped=await page.evaluate(()=>window.__sc.state());
+ assert.equal(scoped.messages.length,0,'o estado da conversa nova segue sem mensagens');
+
+ /* ---- 11. Revisão da #693: interrompido ANTES do anexo volta como rascunho ---- */
+ /* 11a. A troca cai com o envio em voo e o host devolve `uncertain` com
+    `appended:false` (o suspend cortou antes de a fala entrar no descritor —
+    o caminho do #685). Sem bolha na origem, a pergunta tem de voltar ao
+    rascunho dela: ao retornar, o campo a mostra de novo. */
+ const originSessionC=await page.evaluate(async()=>{const state=await import('./src/state.mjs');return state.S.currentSession;});
+ const originKeyC='mesa.sidechat.draft.Test.'+encodeURIComponent(originSessionC);
+ await page.locator('#sidechat-prompt').fill('PERGUNTA-SEM-ANEXO');
+ await page.locator('#sidechat-send').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.user')].some(el=>el.textContent.includes('PERGUNTA-SEM-ANEXO')));
+ const originIdC=await page.evaluate(()=>window.__sc.id);
+ await page.evaluate(async()=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession='pi-sexta.jsonl';
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ });
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id&&s.id!==oldId),originIdC,{timeout:10000});
+ await page.evaluate(()=>window.__sc.resolve({sent:false,retryable:false,uncertain:true,appended:false,error:'interrompido antes do anexo'}));
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('interrompido antes do anexo'),undefined,{timeout:10000});
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),originKeyC),'PERGUNTA-SEM-ANEXO','não-anexado interrompido devolve o texto ao rascunho da origem (revisão #693)');
+ const newKeyC='mesa.sidechat.draft.Test.'+encodeURIComponent('pi-sexta.jsonl');
+ assert.notEqual(await page.evaluate(key=>localStorage.getItem(key),newKeyC),'PERGUNTA-SEM-ANEXO','nada é despejado na conversa nova');
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','o campo da conversa nova segue vazio');
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg').count(),0,'sem bolha na conversa nova');
+ await page.evaluate(async(session)=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession=session;
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ },originSessionC);
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id===oldId),originIdC,{timeout:10000});
+ await page.waitForTimeout(300); // espera fixa: a abertura da origem restaura o rascunho guardado
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'PERGUNTA-SEM-ANEXO','ao voltar à origem, a pergunta não-anexada está de volta como rascunho');
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg').count(),0,'e não virou bolha em lugar nenhum');
+ scoped=await page.evaluate(()=>window.__sc.state());
+ assert.equal(scoped.messages.length,0,'o histórico da origem segue sem a bolha que nunca foi anexada');
+ await page.locator('#sidechat-prompt').fill('');
+
+ /* 11b. Variante A→B→A: a troca vai e volta ANTES do desfecho. O `id` final é
+    o mesmo da origem, mas o `sendGen` não — o envio está velho e o texto tem
+    de voltar ao campo (sem marcar `uncertain`, sem bolha órfã). */
+ const originSessionD=await page.evaluate(async()=>{const state=await import('./src/state.mjs');return state.S.currentSession;});
+ await page.locator('#sidechat-prompt').fill('PERGUNTA-ABA');
+ await page.locator('#sidechat-send').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.user')].some(el=>el.textContent.includes('PERGUNTA-ABA')));
+ const originIdD=await page.evaluate(()=>window.__sc.id);
+ await page.evaluate(async()=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession='pi-setima.jsonl';
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ });
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id&&s.id!==oldId),originIdD,{timeout:10000});
+ await page.evaluate(async(session)=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession=session;
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ },originSessionD);
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id===oldId),originIdD,{timeout:10000});
+ await page.evaluate(()=>window.__sc.resolve({sent:false,retryable:false,uncertain:true,appended:false,error:'interrompido antes do anexo'}));
+ await page.waitForFunction(()=>window.__sc.state().then(s=>!s.sending),undefined,{timeout:10000});
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'PERGUNTA-ABA','no A→B→A o texto volta ao campo da origem, não some com a bolha órfã');
+ scoped=await page.evaluate(()=>window.__sc.state());
+ assert.equal(scoped.uncertain,false,'não-anexado não marca o estado incerto (nada foi entregue)');
+ assert.equal(scoped.messages.length,0,'sem bolha órfã no estado readotado');
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg').count(),0,'sem bolha na tela');
+ await page.locator('#sidechat-prompt').fill('');
+
+ /* 11c. O caso oposto continua sem duplicar: `appended:true` mantém a bolha,
+    marca `uncertain` e NÃO devolve o texto ao campo. */
+ await page.locator('#sidechat-prompt').fill('PERGUNTA-ANEXADA');
+ await page.locator('#sidechat-send').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.user')].some(el=>el.textContent.includes('PERGUNTA-ANEXADA')));
+ await page.evaluate(()=>window.__sc.resolve({sent:false,retryable:false,uncertain:true,appended:true,error:'entrega incerta anexada'}));
+ await page.waitForFunction(()=>window.__sc.state().then(s=>s.uncertain===true),undefined,{timeout:10000});
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg.user').filter({hasText:'PERGUNTA-ANEXADA'}).count(),1,'anexado e incerto mantém a bolha uma única vez');
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','anexado não volta como rascunho (não duplica)');
 
  assert.deepEqual(errors,[]);
  console.log('PASS: corridas do chat lateral (ACK tardio, duplo clique, recusa/incerteza, streaming, toolResult, escopo e fresh)');
