@@ -59,7 +59,7 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  const SNAPSHOT_MAX_CHARS=400000;
  /** @type {{key:string,seq:number,data:string}|null} */
  let liveSnapshot=null;
- /** @type {Map<string,{started:number,pending:number}>} */
+ /** @type {Map<string,{started:number,settled:number,pending:number}>} */
  const captures=new Map();
  /* Época da restauração: sobe a cada documento novo do applet (`did-finish-load`)
     e a cada troca de matéria/sessão Livre (`resetRestored`). Reabrir enquanto
@@ -98,7 +98,12 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
    if(!b64)return true;
    return contents.executeJavaScript(RESTORE_SCRIPT(b64,epoch),true).then(ok=>ok===true,()=>false/* applet ainda carregando ou view destruída: a próxima abertura restaura de novo */);
   }).then(ok=>{
-   if(epoch!==restoreEpoch)return false;
+   if(epoch!==restoreEpoch){
+    /* O script esperou o applet e carimbou a época velha por cima (#689 R1):
+       recarimba a corrente, senão toda captura lê a época morta e cai em stale. */
+    liveContents()?.executeJavaScript(`window.__ggbEpoch=${restoreEpoch}`,true).catch(()=>{});
+    return false;
+   }
    restoreInFlightEpoch=-1;
    if(ok)ggbRestored=true;
    return ok;
@@ -172,6 +177,11 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
  function noteSaveFailed(){
   try{board.emit(uiMsg('ggb.bar.saveFailed'));}catch{/* janela fechando: sem aviso */}
  }
+ /* Descarte em debug (#689 R2): corrida entre chamadores é rotina, não warn. */
+ function staleCapture(seq){
+  appendLog('ggb',`captura ${seq} descartada: stale`,{level:'debug',reason:'stale',seq});
+  return {saved:false,reason:'stale'};
+ }
  /* O retorno diz o motivo da falha (`tooBig`, `saveRefused`, `unavailable`,
     `stale`): quem chamou não depende mais de adivinhar (#689). */
  async function captureGgbSnapshot(){
@@ -179,35 +189,41 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
   if(snapshotsSuspended||!contents||!ggbVisible)return {saved:false,reason:'unavailable'};
   const target=snapshotTarget();
   const epochAtIssue=restoreEpoch;
-  const capture=captures.get(target.key)||{started:0,pending:0};
+  const capture=captures.get(target.key)||{started:0,settled:0,pending:0};
   captures.set(target.key,capture);
   const seq=++capture.started;
   capture.pending+=1;
   try{
    const read=await contents.executeJavaScript(`(function(){if(!window.__ggbReady)return null;try{if(!window.ggbApplet||typeof window.ggbApplet.getBase64!=="function")return null;if(window.__ggbEpoch===undefined)window.__ggbEpoch=${epochAtIssue};return {data:window.ggbApplet.getBase64(),epoch:window.__ggbEpoch}}catch(e){return null}})()`,true);
-   /* Só a captura mais nova já emitida assenta (#689 F1/F2): fechamento da aba,
-      `service.run` e `ggb-restore` disputam o mesmo slot, e a velha que resolve
-      por último não pode sobrescrever a cópia nova nem gravar/apagar por cima.
+   /* Só assenta quem é mais nova que o último assentamento (#689 F1/F2/R2):
+      fechamento da aba, `service.run` e `ggb-restore` disputam o mesmo slot, e
+      a velha que resolve por último não pode sobrescrever a cópia nova nem
+      gravar/apagar por cima. Se a mais nova não assentou nada (época errada,
+      throw), a velha válida ainda pode assentar — a guarda é sobre quem já
+      assentou (`settled`), não sobre quem foi emitida por último.
       A validade é a da leitura (#689 F3): o eval devolve a época do documento
       lido; se a matéria trocou antes do eval rodar (A→B→A volta com a mesma
       chave), a época lida é outra e nada assenta. Lido na época da emissão, o
       salvamento atrasado para a matéria de origem continua valendo. */
-   if(captures.get(target.key)!==capture||seq<capture.started)return {saved:false,reason:'stale'};
-   if(read&&read.epoch!==epochAtIssue)return {saved:false,reason:'stale'};
+   if(captures.get(target.key)!==capture||seq<=capture.settled)return staleCapture(seq);
+   if(read&&read.epoch!==epochAtIssue)return staleCapture(seq);
    const data=read&&read.data;
    if(typeof data!=='string'||!data)return {saved:false,reason:'unavailable'};
    if(data.length>SNAPSHOT_MAX_CHARS){
+    capture.settled=seq;
     liveSnapshot={key:target.key,seq,data};
     appendLog('ggb',`construção não salva: ${data.length} caracteres passam do teto de ${SNAPSHOT_MAX_CHARS}`,{level:'warn',reason:'tooBig',size:data.length,limit:SNAPSHOT_MAX_CHARS});
     noteSaveFailed();
     return {saved:false,reason:'tooBig',size:data.length};
    }
    if(!target.save(data)){
+    capture.settled=seq;
     liveSnapshot={key:target.key,seq,data};
     appendLog('ggb',`construção não salva: o destino recusou ${data.length} caracteres`,{level:'warn',reason:'saveRefused',size:data.length});
     noteSaveFailed();
     return {saved:false,reason:'saveRefused',size:data.length};
    }
+   capture.settled=seq;
    if(liveSnapshot&&liveSnapshot.key===target.key&&liveSnapshot.seq<seq)liveSnapshot=null;
    return {saved:true,size:data.length};
   }catch(error){

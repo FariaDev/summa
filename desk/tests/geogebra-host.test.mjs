@@ -16,7 +16,7 @@ import en from '../src/locales/en.json' with {type: 'json'};
 const require = createRequire(import.meta.url);
 const {createGeogebraHost} = require('../geogebra-host.cjs');
 const {FakeGgbApplet} = require('./fixtures/fake-ggb-applet.cjs');
-const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget, fakeSwitchableSnapshotTarget, gateNextBase64} = require('./fixtures/fake-ggb-electron.cjs');
+const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget, fakeSwitchableSnapshotTarget, gateNextBase64, gateBase64Queue} = require('./fixtures/fake-ggb-electron.cjs');
 
 const ptTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).t(key, args);
 const ptText = (value) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).text(value);
@@ -136,10 +136,13 @@ async function waitFor(check, what, timeout = 5000) {
   }
 }
 
-/** Simula o documento novo do resize: applet vazio e `did-finish-load` de novo. */
+/** Simula o documento novo do resize: applet vazio, janela nova (sem a época
+ *  carimbada, #689 R3) e `did-finish-load` de novo. */
 function reloadDocument(ViewClass, applet) {
   applet.objects.clear();
-  ViewClass.instances[0].webContents.listeners.get('did-finish-load')();
+  const contents = ViewClass.instances[0].webContents;
+  if (contents.window) contents.window.__ggbEpoch = undefined;
+  contents.listeners.get('did-finish-load')();
 }
 
 test('construção acima do teto: o resize não volta ao snapshot velho; loga e avisa a barra (#689)', async (t) => {
@@ -292,6 +295,49 @@ test('applet que lança na captura: retorno unavailable com log de debug (#689 F
   const failure = logs.find((log) => log.extra?.reason === 'unavailable');
   assert.ok(failure, 'a falha deixa linha no log');
   assert.equal(failure.extra.level, 'debug', 'corrida rotina de reload não suja o log como warn');
+});
+
+test('restore em espera não carimba a época velha por cima da nova (#689 R1)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, ViewClass, host, readyFlag, cleanup} = setup({saved: seed.getBase64(), ready: false});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  host.resetRestored();
+  readyFlag.value = true;
+  const contents = ViewClass.instances[0].webContents;
+  await waitFor(() => applet.objects.has('velho'), 'restore aplicado quando o applet acordou');
+  await waitFor(() => contents.window && contents.window.__ggbEpoch === 2, 'janela recarimbada com a época corrente');
+  assert.equal((await ipcMain.invoke('ggb-snapshot')).saved, true, 'a captura seguinte não cai em stale pela época morta');
+});
+
+test('a mais nova não assenta (época), a velha válida assenta e o stale loga em debug (#689 R2)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, state, ViewClass, host, logs, cleanup} = setup({saved: seed.getBase64()});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  const contents = ViewClass.instances[0].webContents;
+  applet.objects.clear();
+  applet.evalCommand('valida=1');
+  const gates = gateBase64Queue(contents);
+  const firstGate = gates.enqueue();
+  const first = ipcMain.invoke('ggb-snapshot');
+  await firstGate.started;
+  const secondGate = gates.enqueue(true);
+  const second = ipcMain.invoke('ggb-snapshot');
+  await secondGate.started;
+  host.resetRestored();
+  secondGate.release();
+  assert.deepEqual(await second, {saved: false, reason: 'stale'}, 'a mais nova lê a época errada e não assenta nada');
+  firstGate.release();
+  assert.equal((await first).saved, true, 'a velha que leu o documento certo assenta quando a nova não assentou');
+  assert.equal(state.ggbBase64, applet.getBase64(), 'a construção válida foi para o disco');
+  const staleLog = logs.find((log) => log.extra?.reason === 'stale');
+  assert.ok(staleLog, 'o descarte deixa linha no log');
+  assert.equal(staleLog.extra.level, 'debug', 'o stale loga em debug');
 });
 
 test('aba que não abre no prazo: erro em uma frase, sem pendurar', async (t) => {

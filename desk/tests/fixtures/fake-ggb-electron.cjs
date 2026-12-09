@@ -188,4 +188,35 @@ function gateNextBase64(contents, {readAtRelease = false} = {}) {
   return {started, release: () => releaseGate()};
 }
 
-module.exports = {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget, fakeSwitchableSnapshotTarget, gateNextBase64};
+/** Fila de gates para capturas concorrentes (#689 R2): cada `enqueue` prende a
+ *  próxima leitura de base64, em ordem de emissão; `readAtRelease` roda a
+ *  leitura só no release, como `gateNextBase64`. */
+function gateBase64Queue(contents) {
+  const execute = contents.executeJavaScript.bind(contents);
+  const queue = [];
+  contents.executeJavaScript = async (code, ...args) => {
+    if (!String(code).includes('typeof window.ggbApplet.getBase64') || !queue.length) return execute(code, ...args);
+    const gate = queue.shift();
+    if (gate.readAtRelease) {
+      gate.startedResolve();
+      await gate.promise;
+      return execute(code, ...args);
+    }
+    const data = await execute(code, ...args);
+    gate.startedResolve();
+    await gate.promise;
+    return data;
+  };
+  return {
+    enqueue(readAtRelease = false) {
+      let releaseGate;
+      const promise = new Promise((resolve) => { releaseGate = resolve; });
+      let startedResolve;
+      const started = new Promise((resolve) => { startedResolve = resolve; });
+      queue.push({readAtRelease, promise, startedResolve});
+      return {started, release: () => releaseGate()};
+    },
+  };
+}
+
+module.exports = {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget, fakeSwitchableSnapshotTarget, gateNextBase64, gateBase64Queue};
