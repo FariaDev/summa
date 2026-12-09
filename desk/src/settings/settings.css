@@ -214,6 +214,10 @@
  color:var(--accent-text);font-size:var(--fs-sm);font-weight:400;cursor:pointer;text-align:left;
 }
 #settings-dialog #cfg-layout .layout-presets-open:hover{text-decoration:underline}
+/* Leitores (#755): "Como funciona" e "Layouts pessoais…" são botões com cara
+   de texto; o sublinhado pontilhado de --ring (o do .pdf-ref) os denuncia
+   como ação sem controle novo. */
+#settings-sec-leitores .set-head .set-link,#settings-sec-leitores .layout-presets-open{text-decoration:underline dotted var(--ring);text-underline-offset:.18em}
 #cfg-layout .set-sec{margin:0 0 var(--space-6);padding:0;border:0}
 #cfg-layout .set-sec>legend{display:block;margin:0 0 var(--space-3)!important;padding:0!important;font-size:var(--fs-sm)!important;color:var(--muted)}
 #cfg-layout .set-sec>.fine,#cfg-layout .set-sec>.cfg-layout-prefer>.fine{margin:var(--space-1) 0 var(--space-3)}
