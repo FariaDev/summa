@@ -108,6 +108,37 @@ test('createRequire inline, import() com literal e cadeia por intermediário map
   assert.deepEqual(map.get('desk/src/template-alvo.mts'), ['desk/tests/template-import.test.mjs']);
 });
 
+/* #770: a cadeia de verdade do boot é teste → main.cjs → boot-host, com o
+   teste chamando o main pelo apelido do createRequire (`require2` no
+   core.test.mjs). Sem o apelido, o teste que exercita o boot sumia do mapa;
+   com a referência de tipo do `live` seguindo como aresta, teste de host
+   qualquer virava teste do main inteiro — os dois juntos deram 0 mortos na
+   #763. Os literais do apelido vão montados por partes: escritos em cheio
+   neste arquivo, eles virariam aresta fantasma no mapa do repo real. */
+test('apelido de createRequire liga quem carrega o main; referência de tipo não (#770)', () => {
+  const apelido = 'require' + '2';
+  const ligaMain = `const ${apelido}=createRequire(import.meta.url);\n${apelido}('../main` + `.cjs');\n`;
+  const project = fakeMutantesProject({files: {
+    'desk/tests/core.test.mjs': ligaMain,
+    'desk/tests/dinamico.test.mjs': "const m = await import('../src/boot-alvo.mts');\n",
+    'desk/tests/host.test.mjs': "import {host} from '../src/host.mts';\n",
+    'desk/main.cjs': "const {x} = require('./src/boot-alvo.mts');\n",
+    'desk/src/boot-alvo.mts': 'export const x = 1;\n',
+    'desk/src/host.mts':
+      "/**\n * @param {{live: " + "import('../main" + ".cjs')" + ".DeskLive}} deps\n */\n" +
+      "import type {DeskLive} from " + "'../main" + ".cjs'" + ";\n" +
+      "type Outro = " + "import('../main" + ".cjs')" + ".DeskLive;\n" +
+      'export const host = 1;\n',
+  }});
+  const map = indexTests({testFiles: project.testFiles, targets: new Set(['desk/src/boot-alvo.mts']), read: project.read, exists: project.exists});
+  /* Direto primeiro (dinâmico, 1 salto), depois via main.cjs pelo apelido
+     (2 saltos); o host, que só cita o main em tipo, fica fora. */
+  assert.deepEqual(map.get('desk/src/boot-alvo.mts'), [
+    'desk/tests/dinamico.test.mjs',
+    'desk/tests/core.test.mjs',
+  ]);
+});
+
 test('teste homônimo vem primeiro e a lista corta no teto por arquivo', () => {
   const tests = Array.from({length: 12}, (_, index) => `desk/tests/t${String(index).padStart(2, '0')}.test.mjs`);
   tests.push('desk/tests/a.test.mjs');
