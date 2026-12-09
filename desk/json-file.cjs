@@ -1,6 +1,7 @@
 // @ts-check
 'use strict';
 
+const crypto = require('node:crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -35,7 +36,10 @@ function readJson(file) {
  * @example atomicWrite('/runtime/backup/config.json', `${JSON.stringify(config)}\n`)
  */
 function atomicWrite(file, data, deps = {}) {
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+  /* Sufixo aleatório, não o relógio: duas gravações no mesmo milissegundo
+     (a segunda durante a espera do retry da primeira) colidiam no mesmo
+     temporário — a primeira terminava em ENOENT e perdia o conteúdo. */
+  const tmp = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
   fs.mkdirSync(path.dirname(file), {recursive: true});
   const fd = fs.openSync(tmp, 'w');
   try {
