@@ -22,11 +22,22 @@ const {takeSwitchNote}=require('./installed-app-redirect.cjs');
 const dialogsCore=require('./src/generated/dialogsview.core.js').default;
 const {installerAssetName,appImageAssetName,dmgAssetName}=require('./updater-signature.cjs');
 const {createOpenExternalHost,isKnownExternalUrl}=require('./src/open-external-host.mts');
+const {confirmDestructive}=require('./src/confirm-native.mts');
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
 function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
+ const nativeText=(key,args)=>typeof t==='function'?t(key,args):uiMsg(key,args);
+ /* Revisão da #735: um diálogo nativo por vez nos três fluxos — a segunda
+    chamada enquanto um está aberto volta como recusa, sem abrir outro. */
+ let confirmNativoAberto=false;
+ const confirmUpdate=async(titleKey,detailKey,args,confirmKey)=>{
+  if(confirmNativoAberto)return false;
+  confirmNativoAberto=true;
+  try{return await confirmDestructive({dialog,win,testMode:TEST_MODE},{title:nativeText(titleKey),detail:nativeText(detailKey,args),confirm:nativeText(confirmKey),cancel:nativeText('common.cancel')});}
+  finally{confirmNativoAberto=false;}
+ };
  /* ---------- updater por clique + painel de componentes ----------
     Somente GETs públicos (releases do GitHub + registry npm); zero telemetria.
     O updater nunca toca `config.json`, Application Support/%APPDATA%, `.runtime/`
@@ -78,6 +89,8 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   if(TEST_MODE)throw Error(uiMsg('err.update.testMode'));
   const target=switchTarget();
   if(!target||!configFile)throw Error(uiMsg('err.update.switchUnavailable'));
+  /* #634: troca de instalação só com o "sim" no diálogo nativo do main. */
+  if(!await confirmUpdate('update.switchNative.title','update.switch.confirm',{},'update.switchNative.confirm'))return {ok:false,cancelled:true};
   return nativeSwitch.switchToInstaller({target,installed:app.getVersion(),runtime,deskDir,configFile,config:config(),app,env,appendLog,
    windowsUpdate:installerUpdate,linuxUpdate:appImageUpdate,macosUpdate:dmgUpdate});
  });
@@ -264,6 +277,8 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
  }
  registrar.handle('update-restart',async()=>{
   if(!staged||!dialogsCore.updateMayRestart(staged.state,true))return {ok:false};
+  /* #634: reiniciar aplicando só depois da confirmação nativa. */
+  if(!await confirmUpdate('update.restartNative.title','update.restartNative.detail',{target:staged.target},'update.restartNative.confirm'))return {ok:false,cancelled:true};
   const lock=updater.acquireLock(runtime);
   if(!lock.ok)throw lockedUpdateError({lock,appendLog});
   const ready={...staged,lock};
@@ -342,8 +357,12 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
      mais nova que a instalada. */
   const installed=app.getVersion();
   if(!updater.isNewer(target,installed))throw Error(uiMsg('err.update.notNewer',{announced:target,installed}));
+  /* #634: baixar e aplicar só com o "sim" no diálogo nativo do main — depois
+     das recusas que não mutam nada (versão, origem), antes de lock/download. */
+  const confirmApply=()=>confirmUpdate('update.applyNative.title','update.applyNative.detail',{current:installed,target},'update.applyNative.confirm');
   if(nativeKind){
    if(download||staged||updateProgress?.status==='applying')return {ok:false};
+   if(!await confirmApply())return {ok:false,cancelled:true};
    return prepareNative(target,installed);
   }
   /* #21: clone/bundle do repositório antigo não recebe a tag do Summa —
@@ -356,6 +375,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   const context=updateContext();
   if(context.mode==='unavailable')throw Error(uiMsg('err.update.sourceMissing'));
   if(context.mode==='bundle'&&!bundleSourceReady(context.sourceInfo))throw Error(uiMsg('err.update.sourceGone'));
+  if(!await confirmApply())return {ok:false,cancelled:true};
   /* A4: lock compartilhado entre Atualizar Mesa e o CLI — dois cliques (ou
      clique + terminal) não abrem dois workers concorrentes. */
   const lock=updater.acquireLock(runtime);

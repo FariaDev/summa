@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {fakeIpcMain, fakeShell} from './fake-electron-shell.mjs';
+import {fakeIpcMain, fakeShell, fakeDialogConfirming} from './fake-electron-shell.mjs';
 import {fakeInstallerSwitchHost} from './fake-installer-switch-host.mjs';
 import {tempDir} from './temp-dir.mjs';
 
@@ -68,7 +68,7 @@ test('update-apply recusado pelo lock escreve a linha no log e não cita o camin
  const file = heldLock(runtime, 180_000);
  const logs = [];
  const ipcMain = fakeIpcMain();
- registerUpdateHost({
+ registerUpdateHost({dialog: fakeDialogConfirming(),
   registrar: ipcMain, shell: fakeShell(), runtime, deskDir: runtime, logFile: path.join(runtime, 'desk.log'), testMode: false, platform: 'linux', env: {},
   app: {isPackaged: true, hasSingleInstanceLock: () => true, getVersion: () => '1.0.0'}, config: () => ({}), win: () => null,
   appendLog: (src, line) => logs.push(`${src}: ${line}`), toolHost: {state: () => ({}), persist: () => {}, isBusy: () => false, hasBridge: () => false, relink: () => {}},

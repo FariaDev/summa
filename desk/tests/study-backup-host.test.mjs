@@ -24,7 +24,9 @@ function makeHost({fixture, courses = () => [], external = null, adopt = null, a
   const ipcMain = {handle: (channel, fn) => handlers.set(channel, fn)};
   const calls = {afterRestore: 0, stopped: 0, lastRestore: null};
   let nextPick = '';
-  const dialog = {showOpenDialog: async () => ({canceled: !nextPick, filePaths: nextPick ? [nextPick] : []})};
+  let dialogResponse = 1;
+  const dialogMessages = [];
+  const dialog = {showOpenDialog: async () => ({canceled: !nextPick, filePaths: nextPick ? [nextPick] : []}), showMessageBox: async (...args) => { dialogMessages.push(args[args.length - 1]); return {response: dialogResponse}; }};
   const shell = {openPath: async () => ''};
   const host = registerBackupHost({
     t: ptT,
@@ -51,7 +53,8 @@ function makeHost({fixture, courses = () => [], external = null, adopt = null, a
     return handler({}, ...args);
   };
   const pick = (value) => { nextPick = value; };
-  return {host, handlers, call, pick, calls};
+  const answerDialog = (response) => { dialogResponse = response; };
+  return {host, handlers, call, pick, calls, answerDialog, dialogMessages, dialog};
 }
 
 async function configureDestination(call, pick, dest) {
@@ -266,5 +269,67 @@ test('host: config com link simbólico é substituída, sem escrever pelo link',
     assert.equal((await host.services.status()).destination, dest);
   } finally {
     cleanup(fixture.runtime, fixture.materialsDir, fixture.agentHome, dest, path.dirname(outside));
+  }
+});
+
+/* #634: sem o "sim" no diálogo nativo do main, o apply não toca em nada (sem
+   throw: a recusa volta como resultado); confirmando, aplica — e o detalhe do
+   diálogo é o resumo do plano (snapshot e contagens). */
+test('host: backup-restore-apply sem confirmar não aplica; confirmando aplica (#634)', async () => {
+  const fixture = seedRuntime();
+  const dest = tempDir('mesa-host-dest');
+  const {call, pick, calls, answerDialog, dialogMessages} = makeHost({fixture});
+  try {
+    await configureDestination(call, pick, dest);
+    const run = await call('backup-run', {reason: 'manual'});
+    write(fixture.runtime, 'review.json', '{"mat-1":["mudou-depois-do-backup"]}');
+    const plan = await call('backup-restore-preview', {snapshotId: run.snapshotId});
+
+    answerDialog(0);
+    const refused = await call('backup-restore-apply', {planId: plan.planId});
+    assert.deepEqual(refused, {cancelled: true, applied: false});
+    assert.equal(calls.afterRestore, 0, 'nada foi aplicado');
+    assert.equal(calls.stopped, 0, 'a ponte nem parou');
+    assert.match(read(fixture.runtime, 'review.json'), /mudou-depois-do-backup/, 'o estado atual ficou intacto');
+    assert.equal(dialogMessages.length, 1);
+    assert.match(dialogMessages[0].message, /Restaurar este backup/);
+    assert.match(dialogMessages[0].detail, /substituído\(s\)/, 'o detalhe mostra o resumo do plano');
+    assert.match(dialogMessages[0].detail, new RegExp(plan.snapshotId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'o detalhe mostra a versão');
+
+    answerDialog(1);
+    const applied = await call('backup-restore-apply', {planId: plan.planId});
+    assert.equal(applied.applied, true);
+    assert.equal(calls.afterRestore, 1);
+    assert.doesNotMatch(read(fixture.runtime, 'review.json'), /mudou-depois-do-backup/, 'a restauração voltou ao snapshot');
+  } finally {
+    cleanup(fixture.runtime, fixture.materialsDir, dest);
+  }
+});
+
+/* Revisão da #735: dois applies seguidos não abrem dois diálogos — o segundo
+   volta como recusa enquanto o primeiro está aberto. */
+test('host: dois backup-restore-apply seguidos abrem um só diálogo (#735)', async () => {
+  const fixture = seedRuntime();
+  const dest = tempDir('mesa-host-dest');
+  const {call, pick, calls, dialogMessages, dialog} = makeHost({fixture});
+  try {
+    await configureDestination(call, pick, dest);
+    const run = await call('backup-run', {reason: 'manual'});
+    const plan = await call('backup-restore-preview', {snapshotId: run.snapshotId});
+    let liberar;
+    dialog.showMessageBox = (...args) => {
+      dialogMessages.push(args[args.length - 1]);
+      return new Promise((resolve) => { liberar = resolve; });
+    };
+    const primeiro = call('backup-restore-apply', {planId: plan.planId});
+    const segundo = call('backup-restore-apply', {planId: plan.planId});
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(dialogMessages.length, 1, 'o segundo clique não abriu outro diálogo');
+    liberar({response: 0});
+    assert.deepEqual(await primeiro, {cancelled: true, applied: false});
+    assert.deepEqual(await segundo, {cancelled: true, applied: false});
+    assert.equal(calls.afterRestore, 0, 'nada foi aplicado');
+  } finally {
+    cleanup(fixture.runtime, fixture.materialsDir, dest);
   }
 });

@@ -83,6 +83,13 @@ export function fakeBadgeText(key, {count}) {
   return `Respostas não lidas: ${count}`;
 }
 
+/** dialog que confirma: `showMessageBox` devolve o índice 1 (o botão de confirmar dos hosts); o teste pode trocar `messageResponse` para 0 e ver a recusa. */
+export function fakeDialogConfirming() {
+  const dialog = fakeDialog();
+  dialog.messageResponse = 1;
+  return dialog;
+}
+
 /** shell do Electron: guarda o que o host pediu para abrir. */
 export function fakeShell() {
   const opened = [];

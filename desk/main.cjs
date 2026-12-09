@@ -587,7 +587,7 @@ cardHost=createCardHost({registrar,runtime,live,appendLog,noteTurns,scope:()=>({
    já tem em memória (`courseSessions`), sem iniciar agente nem escrever nada. */
 registerSidechatIpc({ipcMain,sidechatManager,courseSessions});
 const studyServices=createStudyServices({runtime:()=>runtime,courses:()=>[{id:FREE_ID,name:'Livre'},...courses],scope:()=>({courseId,conversation:session,freeSessionId:courseId===FREE_ID?freeSessionId:''}),allowed:()=>allowed,persist,log:appendLog,noteTurns});
-const backupHost=registerBackupHost({registrar,dialog,shell,t:(key,args)=>languageHost.t(key,args),win:()=>win,runtime:()=>runtime,deskDir,courses:()=>courses,courseId:()=>courseId,persist:()=>persist(true),idle:async reason=>{if(sidechatManager.isBusy())throw Error(message('err.sidechat.busy'));
+const backupHost=registerBackupHost({registrar,dialog,shell,t:(key,args)=>languageHost.t(key,args),win:()=>win,testMode:TEST_MODE,runtime:()=>runtime,deskDir,courses:()=>courses,courseId:()=>courseId,persist:()=>persist(true),idle:async reason=>{if(sidechatManager.isBusy())throw Error(message('err.sidechat.busy'));
   await assertIdle(reason);},mutate:freeMutate,stop:()=>stopBridge('restauração de backup',{keepStarting:false}),withRestore:ggb.withoutSnapshots,log:appendLog,
  external:()=>[...(!path.resolve(configFile).startsWith(path.resolve(runtime)+path.sep)?[{path:configFile,ref:'mesa-config.json',resume:'preferences'}]:[]),...libraryAuthorizedChats().filter(row=>!path.resolve(row.session).startsWith(path.resolve(runtime)+path.sep)).map(row=>({path:row.session,ref:'session-'+crypto.createHash('sha256').update(row.session).digest('hex').slice(0,24)+path.extname(row.session),resume:'transcript-only'}))],
  afterRestore(result){
@@ -668,7 +668,7 @@ function confirmExternalLink(url){return linkConfirmHost.confirm(url);}
 const opencodeCipher=TEST_MODE&&process.env.LEARNING_DESK_SECRET_CIPHER?require(process.env.LEARNING_DESK_SECRET_CIPHER):electronCipher(safeStorage);
 const relinkTutorNow=createTutorRelink({bridge:()=>bridge, toolHost:()=>toolHost, persist, stopBridge});
 const opencodeHost=createOpencodeHost({
- registrar,
+ registrar,dialog,win:()=>win,t:(key,args)=>languageHost.t(key,args),testMode:TEST_MODE,
  keyStore:createKeyStore({dir:runtime,cipher:opencodeCipher}),
  state:()=>state,
  patchState:patch=>{state={...state,...patch};persist(true);},

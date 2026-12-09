@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {makeSignedRelease} from './fake-update-release.mjs';
-import {fakeIpcMain,fakeShell} from './fake-electron-shell.mjs';
+import {fakeIpcMain, fakeShell, fakeDialogConfirming} from './fake-electron-shell.mjs';
 import {tempDir} from './temp-dir.mjs';
 import {exitedInstaller} from './fake-installer-process.mjs';
 import {message} from '../src/i18n.mjs';
@@ -186,7 +186,7 @@ test('settle não remove caminhos ausentes, vazios ou relativos',async()=>{
 
 function installerHost({runtime,fake,quit=()=>{},version='1.4.0',hasLock=true}){
  const ipcMain=fakeIpcMain();
- registerUpdateHost({
+ registerUpdateHost({dialog: fakeDialogConfirming(),
   registrar: ipcMain,shell:fakeShell(),runtime,deskDir:INSTALLED,logFile:path.join(runtime,'desk.log'),testMode:false,
   app:{isPackaged:false,getVersion:()=>version,hasSingleInstanceLock:()=>hasLock,quit},config:()=>({}),win:()=>null,appendLog:()=>{},
   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},
