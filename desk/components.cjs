@@ -122,6 +122,7 @@ function expandHome(candidate,home){
  else if(value.startsWith('~/')||value.startsWith('~\\'))value=path.join(home,value.slice(2));
  return path.resolve(value);
 }
+/** @param {{configuredPath?: string, home?: string, platform?: string}} [options] */
 function findClaudeLauncher({configuredPath,home=os.homedir(),platform=process.platform}={}){
  const out=[];
  const configured=expandHome(configuredPath,home);

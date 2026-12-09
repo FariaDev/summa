@@ -117,7 +117,7 @@ function paintTutorState(){
   const actions=mount.querySelector('.ts-actions');
   const button=document.createElement('button');
   button.type='button';button.id='state-continue-other';button.className='ts-secondary';
-  button.textContent=t('tutor.continueOther',{engine:t(other==='claude'?'engine.claudeExperimental':'engine.opencode')});
+  button.textContent=t('tutor.continueOther',{engine:t('engine.opencode')});
   button.addEventListener('click',()=>handlers().ContinueOther());
   actions?.append(button);
  }
