@@ -146,7 +146,7 @@ function hasContent(raw) {
 function assertActivityArgsFit(raw) {
   const previewId = previewIdOf(raw);
   if (previewId) {
-    if (hasContent(raw)) throw new ActivityStoreError('BAD_INPUT', message('err.activity.previewConflict', {received: describeReceived(previewId)}));
+    if (hasContent(raw)) throw new ActivityStoreError('BAD_INPUT', message('err.activity.previewConflict'));
     return {previewId, bytes: 0};
   }
   return {previewId: '', bytes: assertSpecFits(raw)};
