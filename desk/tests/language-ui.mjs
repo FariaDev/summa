@@ -29,6 +29,10 @@ const clipped=(page,selector)=>page.evaluate(sel=>{
        cabem na linha e o texto inteiro segue no title. */
     const style=getComputedStyle(el);
     if(style.textOverflow==='ellipsis'&&style.overflow==='hidden')continue;
+    /* Texto só para leitor de tela (.visually-hidden, recortado a 1×1) não é
+       corte: o "Calling the tutor" do tutor-state (#627) caiu aqui no Windows
+       da CI da #727 quando a varredura pegou o tutor ainda ligando. */
+    if(style.clip==='rect(0px, 0px, 0px, 0px)'&&el.clientWidth<=1)continue;
     if(el.scrollWidth>el.clientWidth+1&&el.clientWidth>0)out.push(`${el.tagName.toLowerCase()}${el.id?'#'+el.id:''}${typeof el.className==='string'&&el.className?'.'+el.className.split(' ').join('.'):''}: ${(el.textContent||'').trim().slice(0,40)} (${el.scrollWidth}>${el.clientWidth})`);
   }
   const root=document.querySelector(sel).getBoundingClientRect();
