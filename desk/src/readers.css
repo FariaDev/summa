@@ -160,9 +160,9 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 .pdf-panel>.pdf-title .pdf-select{font-size:var(--fs-lg)}
 .pdf-title .pager{margin-left:auto}
 /* Leitor estreito (dois leitores numa janela de 900px): a barra é o contêiner e
-   cede espaço em duas etapas, sempre na mesma linha — primeiro o total de
-   páginas (o campo de página e o rodapé dizem onde está) e a folga entre
-   controles; depois os botões encolhem de 28 para 24px, o rótulo, que também
+   cede espaço em duas etapas, sempre na mesma linha — primeiro a folga entre
+   controles (o total de páginas fica; quem trunca é o nome do arquivo, #754);
+   depois os botões encolhem de 28 para 24px, o rótulo, que também
    é o nome acessível do leitor, sai da vista e as setas de página cedem. O
    material nunca passa de 44px mínimos e o último ícone continua a --pad da
    borda. */
@@ -175,7 +175,6 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
  /* com PDF aberto o rótulo some (afinação), e o material abre a barra */
  .pdf-panel:not([data-no-material])>.pdf-title strong+.pdf-select{margin-left:0}
  .pdf-panel>.pdf-title>.pager{margin-left:auto}
- .pdf-panel>.pdf-title .page-total{display:none}
  .pdf-panel>.pdf-title strong{margin-right:var(--space-0);max-width:28%}
  .pdf-panel>.pdf-title .pdf-select{margin-right:var(--space-0)}
 }
