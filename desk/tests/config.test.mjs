@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 const {courseLibrary,mergeCourses}=createRequire(import.meta.url)('../courses.cjs');
-const {normalize,needsSetup,seedConfig,pickPdfs,defaultDesk}=createRequire(import.meta.url)('../config.cjs');
+const {normalize,needsSetup,seedConfig,pickPdfs,defaultDesk,setDuplicateCourseLog}=createRequire(import.meta.url)('../config.cjs');
 
 test('a folder of PDFs is a course even without _state.md',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'desk-plain-'));
@@ -162,4 +162,20 @@ test('OpenCode executable path survives config normalization (#102)',()=>{
  assert.equal(config.opencodePath,'/home/ana/.bun/bin/opencode');
  assert.equal(normalize({}).opencodePath,'');
  assert.equal(normalize({opencodePath:' /bun/opencode '}).opencodePath,' /bun/opencode ','o caminho não é aparado, como os outros do topo');
+});
+
+test('#706-3: normalize registra em JSON cada duplicada descartada e quem venceu',()=>{
+ const lines=[];
+ setDuplicateCourseLog(line=>lines.push(line));
+ try{
+  normalize({courses:[
+   {id:'a',name:'A',path:'/p/a'},
+   {id:'a',name:'Outra',path:'/p/outra'},
+   {id:'b',name:'B',path:'/p/a'},
+   {id:'c',name:'C',path:'/p/c'}
+  ]});
+ }finally{setDuplicateCourseLog(()=>{});}
+ assert.equal(lines.length,2);
+ assert.deepEqual(JSON.parse(lines[0]),{event:'config.courseDuplicateDropped',discarded:{id:'a',path:'outra'},kept:{id:'a',path:'a'}});
+ assert.deepEqual(JSON.parse(lines[1]),{event:'config.courseDuplicateDropped',discarded:{id:'b',path:'a'},kept:{id:'a',path:'a'}});
 });

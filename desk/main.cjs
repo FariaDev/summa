@@ -11,7 +11,7 @@ enableDeskCompileCache({dir:path.join(process.env.LEARNING_DESK_RUNTIME||default
 const {placeWindow}=require('./lib.cjs');
 const {keepWindowOnDisplays}=require('./window-display-host.cjs');
 const {mergeCourses,withHiddenCourses}=require('./courses.cjs');
-const {readConfig,needsSetup,normalize,installRoot,hasSourceTree,HOME_VAULT,homeVaultExists}=require('./config.cjs');
+const {readConfig,needsSetup,normalize,setDuplicateCourseLog,installRoot,hasSourceTree,HOME_VAULT,homeVaultExists}=require('./config.cjs');
 const firstRun=require('./first-run.cjs');
 const {createStudyServices}=require('./src/study-data/services.cjs');
 const {createNoteTurnCap}=require('./src/study-data/note-turn-cap.cjs');
@@ -127,6 +127,7 @@ const ggbCache=createGgbCache({dir:path.join(runtime,'ggb'),log:(area,line)=>app
 const logFile=path.join(runtime,'desk.log');
 const {cleanNotebookLeftovers,xournalPluginDirs}=require('./notebook-leftovers.cjs');
 const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});if(bootCorruptBackup)appendLog('config',message('config.corruptBackedUp',{file:bootCorruptBackup}));
+setDuplicateCourseLog(line=>appendLog('config',line));
 /* #196: a cópia de código que a troca para o instalador substituiu abre o app
    instalado e sai antes do lock de instância e da janela (`SUMMA_NO_REDIRECT=1` desliga). */
 if(require('./installed-app-redirect.cjs').redirectToInstalledApp({runtime,deskDir,testMode:process.env.DESK_TEST==='1',log:line=>appendLog('update',line)}))process.exit(0);
