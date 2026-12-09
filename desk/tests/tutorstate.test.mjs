@@ -56,12 +56,12 @@ test('retomada sem a questão não deixa o "em" solto',()=>{
  assert.equal(lead(root).some(n=>n.tag==='strong'),false);
 });
 
-test('ligando: "Chamando o tutor" com Cancelar, mesmo com retomada guardada',()=>{
+test('ligando: só os pontos e o Cancelar no corpo; o texto mora no chip (#627)',()=>{
  for(const has of [false,true]){
   const root=view('connecting','',has);
   assert.equal(attrs(root)['data-state'],'connecting');
   assert.equal(attrs(root).role,'status');
-  assert.equal(text(kids(kids(root)[0])[0]),'Chamando o tutor');
+  assert.equal(text(kids(kids(root)[0])[0]),'','o corpo não repete "Chamando o tutor" do chip do rodapé');
   const buttons=actions(root);
   assert.deepEqual(buttons.map(n=>attrs(n).id),['connect-cancel']);
   assert.deepEqual(buttons.map(text),['Cancelar']);

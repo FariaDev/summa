@@ -204,9 +204,10 @@ law tutorstate_apoio_da_retomada:
 law tutorstate_ligando_so_destaque:
   {List.length(&2, V.ViewNode, V.kidsOf(kidAt(T.connectingView(), 0n))) == 1n : Nat}
 
+# O destaque do ligando são só os pontos: o texto "Chamando o tutor" mora no
+# chip do rodapé, para o estado ter uma fonte só (#627).
 law tutorstate_ligando_destaque:
-  {V.kidsOf(kidAt(kidAt(T.connectingView(), 0n), 0n))
-    == [T.dotsView(), V.viewText(M.msg("tutor.connecting"))] : List<&2, V.ViewNode>}
+  {V.kidsOf(kidAt(kidAt(T.connectingView(), 0n), 0n)) == [T.dotsView()] : List<&2, V.ViewNode>}
 
 # ---------- texto da retomada (resume.bend) ----------
 

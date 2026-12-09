@@ -155,7 +155,8 @@ await withArtifacts('tutor-states',async ctx=>{
  /* ---- ligando: o Pi não sobe (portão fechado); Cancelar interrompe ---- */
  await page.waitForSelector('#tutor-state[data-state="connecting"]',{timeout:20000});
  let view=await read(page);
- assert.equal(view.lead,'Chamando o tutor');
+ assert.equal(view.lead,'','o corpo não repete o rótulo do chip (#627)');
+ assert.match(await page.locator('#model-indicator').textContent(),/Chamando o tutor/,'o chip do rodapé é a fonte única do estado (#627)');
  assert.deepEqual(view.buttons.map(b=>b.text),['Cancelar']);
  assert.equal(view.activityText,'','a linha de atividade não repete "Chamando o tutor…"');
  typography(view,'ligando 1440');withinColumn(view,'ligando 1440');record('1440x900',view);
