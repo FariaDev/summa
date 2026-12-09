@@ -116,6 +116,10 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
   const ownerSeat = () => { const seat = {}; return {acquire: () => owner.acquire(seat), cancelAcquire: (options) => owner.cancelStarting(seat, options)}; };
   /** @type {ReturnType<typeof createOpenCodeActivityCalls>|null} */
   let activityCalls = null;
+  /* Chamadas por ponte (#641): a ponte estacionada guarda as suas para a volta
+     sem o ponteiro corrente apontar para a conversa errada. */
+  /** @type {WeakMap<object, ReturnType<typeof createOpenCodeActivityCalls>>} */
+  const callsByService = new WeakMap();
   /** Tokens do chat lateral (`ler_pdf` só). A troca de sessão os revoga. */
   const sideTokens = new Set();
 
@@ -151,7 +155,7 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
       mcpUnavailableNote: () => live.languageHost.tutorT('opencode.mcp.unavailableTutor'),
     });
     adapter.on('event', calls.observe);
-    return new NativeService({adapter, engine: 'opencode', uncertain: record.delivery?.status === 'uncertain', messages: record.messages || [],
+    const service = new NativeService({adapter, engine: 'opencode', uncertain: record.delivery?.status === 'uncertain', messages: record.messages || [],
       importedPrefixLength: record.importedPrefixLength || 0, onMessages: persistence.onMessages, onSelection: persistence.onSelection,
       persistTurnMark: persistence.persistTurnMark, readTurnMarks: persistence.readTurnMarks,
       /* #4: o reenvio do "tentar de novo" resolve a referência do anexo. */
@@ -159,6 +163,8 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
       /* #164: o descritor guarda o `msg_…` da pergunta e o serviço o lê para
          o revert do "tentar de novo". */
       lastTurn: persistence.lastTurn, onTurn: persistence.onTurn});
+    callsByService.set(service, calls);
+    return service;
   }
 
   /**
@@ -249,14 +255,30 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
     return {...caller, toolCallId: await activityCalls.claim(String(caller.paramsHash || ''))};
   }
 
-  /** A troca de conversa esquece o livro de chamadas da anterior. */
-  function release() {
+  /** Esquece o ponteiro corrente e devolve o livro guardado deste serviço
+   *  (ou `null`): o estacionamento (#641) guarda a devolução e a volta a
+   *  readota com `rememberActivityCalls`.
+   *  @param {object|null} service a ponte que sai de cena
+   *  @returns {ReturnType<typeof createOpenCodeActivityCalls>|null} */
+  function forgetActivityCalls(service) {
     activityCalls = null;
     for (const token of sideTokens) live.activityBridge.revoke(token);
     sideTokens.clear();
+    return service ? callsByService.get(service) || null : null;
   }
 
-  return {connect, connectSide, draft, inkBridge, inkCatalog, identifyCaller, release, sweepAtBoot: () => owner.sweepAtBoot(), stop: () => owner.stop(), acquireAuth: () => owner.acquireAuth()};
+  /** Readota o livro de chamadas de uma ponte restaurada (#641).
+   *  @param {ReturnType<typeof createOpenCodeActivityCalls>|null} calls */
+  function rememberActivityCalls(calls) {
+    activityCalls = calls || null;
+  }
+
+  /** A troca de conversa esquece o livro de chamadas da anterior. */
+  function release() {
+    forgetActivityCalls(null);
+  }
+
+  return {connect, connectSide, draft, inkBridge, inkCatalog, identifyCaller, release, forgetActivityCalls, rememberActivityCalls, sweepAtBoot: () => owner.sweepAtBoot(), stop: () => owner.stop(), acquireAuth: () => owner.acquireAuth()};
 }
 
 module.exports = {createOpenCodeTutorHost, mesaMcpConfig, serveBaseEnv, MCP_SERVER};
