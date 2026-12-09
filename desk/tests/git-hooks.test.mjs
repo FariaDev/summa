@@ -67,8 +67,15 @@ test('#86 lint do push ignora o GIT_DIR que o hook exporta', () => {
 });
 
 test('#86 o pre-push roda sintaxe, tipos e lint antes do verify:bend', () => {
-  const hook = fs.readFileSync(path.join(import.meta.dirname, '..', '..', '.githooks', 'pre-push'), 'utf8');
-  const order = ['npm run -s check', 'npm run -s typecheck', 'node scripts/lint-changed.mjs', 'exec node core/verify.mjs'].map((step) => hook.indexOf(step));
-  assert.ok(order.every((at) => at >= 0), `passos que faltam no hook: ${order}`);
+  const raiz = path.join(import.meta.dirname, '..', '..');
+  const hook = fs.readFileSync(path.join(raiz, '.githooks', 'pre-push'), 'utf8');
+  // Desde a trava de máquina o hook delega: a trava serializa entre
+  // worktrees e o portão guarda os passos, na mesma ordem da #86
+  // (verify:bend por último, sem exec para o trap da trava soltar a pasta).
+  assert.match(hook, /desk\/scripts\/prepush-lock\.sh/);
+  assert.ok(hook.includes('desk/scripts/pre-push-portao.sh'), 'hook devia chamar o portão sob a trava');
+  const portao = fs.readFileSync(path.join(raiz, 'desk', 'scripts', 'pre-push-portao.sh'), 'utf8');
+  const order = ['npm run -s check', 'npm run -s typecheck', 'node scripts/lint-changed.mjs', 'node core/verify.mjs'].map((step) => portao.indexOf(step));
+  assert.ok(order.every((at) => at >= 0), `passos que faltam no portão: ${order}`);
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'verify:bend fica por último');
 });
