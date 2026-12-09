@@ -49,10 +49,24 @@ try{
 
  await page.keyboard.press('ControlOrMeta+,');
  await name.fill('Discarded');
+ /* #667: Esc com mudança pendente pergunta antes de descartar, no
+    `#pi-dialog` do app. Recusar a pergunta mantém as Configurações abertas
+    com a edição; aceitar descarta — e só então o valor salvo volta a valer. */
+ const ask=page.locator('#pi-dialog');
  await page.keyboard.press('Escape');
+ await ask.waitFor({state:'visible'});
+ assert.match(await ask.locator('#dialog-title').textContent(),/Descartar as mudanças não salvas\?/,'Escape with a pending edit asks before discarding');
+ assert.match(await ask.locator('#dialog-message').textContent(),/ainda não salvas serão perdidas/,'the ask says what is lost');
+ await ask.locator('button[value="cancel"]').click();
+ await ask.waitFor({state:'hidden'});
+ assert.equal(await settings.evaluate(dialog=>dialog.open),true,'refused discard keeps Settings open');
+ assert.equal(await name.inputValue(),'Discarded','the pending edit survives the refused discard');
+ await page.keyboard.press('Escape');
+ await ask.waitFor({state:'visible'});
+ await ask.locator('#dialog-ok').click();
  await settings.waitFor({state:'hidden'});
- assert.equal(await savedName(),renamed,'ordinary Escape still cancels Settings');
- console.log('settings-ime-ui: PASS — composing Enter and Escape only touch the composition; ordinary Enter saves and ordinary Escape cancels Settings.');
+ assert.equal(await savedName(),renamed,'accepted discard keeps the last saved name');
+ console.log('settings-ime-ui: PASS — composing Enter and Escape only touch the composition; ordinary Enter saves; Escape with a pending edit asks first and only discards on accept.');
 }finally{
  await app.close();
 }
