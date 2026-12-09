@@ -48,8 +48,8 @@ function seedSession(serve, model) {
 }
 
 /** Espera um evento que cumpra o predicado (o SSE é assíncrono). */
-async function waitFor(events, predicate, label) {
-  for (let i = 0; i < 200; i++) {
+async function waitFor(events, predicate, label, tries = 200) {
+  for (let i = 0; i < tries; i++) {
     const found = events.find(predicate);
     if (found) return found;
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -737,7 +737,12 @@ test('padrão igual ao modelo recusado cai no aviso de escolher outro (#528)', a
 /* Revisão da #657: o envio novo que chega DURANTE o POST do padrão invalida
    a troca atrasada (deliveryEpoch), mas o padrão já está na sessão — a
    seleção aplicada ainda precisa sair no aviso para o serviço gravar no
-   descritor, senão descritor e sessão divergem. */
+   descritor, senão descritor e sessão divergem. O predicado espera o POST do
+   padrão (deepseek), não qualquer POST /model: o do connect já casava antes
+   e o envio novo caía no GET /default da recuperação, que aborta em silêncio
+   (#528) e deixa o aviso para o turno novo — sob carga o teste empacotava
+   esse desfecho como falha. Com o POST do padrão em voo, o envio cai dentro
+   dele (o epoch vira na chamada do send) e o aviso do u1 é o esperado. */
 test('padrão aplicado com envio novo durante o POST ainda avisa a seleção aplicada (#657)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu', modelPostDelayMs: 400});
   t.after(() => serve.close());
@@ -747,9 +752,9 @@ test('padrão aplicado com envio novo durante o POST ainda avisa a seleção apl
   await adapter.connect();
   await adapter.send({id: 'u1', text: 'oi'});
   await waitFor(events, (item) => item.type === 'turn_end' && item.isError, 'fim do turno recusado');
-  await waitFor(serve.requests, (item) => item.method === 'POST' && item.url.endsWith('/model'), 'POST do padrão em voo');
+  await waitFor(serve.requests, (item) => item.method === 'POST' && item.url.endsWith('/model') && item.body?.model?.id === 'deepseek-v4.1-flash-free', 'POST do padrão em voo', 600);
   await adapter.send({id: 'u2', text: 'de novo'});
-  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE' && item.turnId === 'u1', 'aviso do padrão aplicado');
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE' && item.turnId === 'u1', 'aviso do padrão aplicado', 600);
   /* O aviso tardio sai depois que o u2 virou o run corrente: o runId do
      evento é o da Q1 recusada, senão o chat carimba a marca no turno errado
      (§657 re-checagem). */
