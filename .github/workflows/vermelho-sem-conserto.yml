@@ -3,12 +3,15 @@ name: Vermelho sem o conserto
 # Defesa de processo da #544: em PR de bug, o teste de regressão precisa
 # falhar sem a correção. O job restaura a produção da base (merge-base da PR),
 # mantém os testes da PR e roda os testes tocados: `desk/tests/*.test.mjs` com
-# `node --test` e os testes de janela (`npm run ui` e `npm run hunts`) com
-# `--files`, no mesmo setup Linux/xvfb dos outros jobs que abrem Electron.
+# `node --test`, os testes de janela (`npm run ui` e `npm run hunts`) com
+# `--files` e, em PR só de núcleo, o `test:proof` — no mesmo setup Linux/xvfb
+# dos outros jobs que abrem Electron. O veredito é dos dois lados (#678): o
+# vermelho só conta quando o teste também passa com a produção da PR.
 # Informativo por enquanto: roda o script da PR. Antes de virar obrigatório, o
 # job precisa buscar e rodar o script da base, porque a PR pode editar o próprio
-# check — isso ainda NÃO vale aqui. A label `sem-teste-vermelho` é a saída de
-# emergência e precisa do motivo no corpo da PR.
+# check — isso ainda NÃO vale aqui. PR de bug sem teste tocado reprova (#682),
+# salvo a label `sem-teste-vermelho` COM a linha de motivo no corpo da PR
+# (`Motivo sem-teste-vermelho: <texto>`), que o passo de emergência confere.
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled]
@@ -34,25 +37,66 @@ jobs:
       run:
         working-directory: desk
     steps:
-      # A saída de emergência deixa o job verde com o aviso no log, em vez de
-      # sumir como skipped: o motivo fica registrado no corpo da PR.
-      - name: Saída de emergência
-        if: ${{ contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
-        run: |
-          echo "::warning::Label sem-teste-vermelho: o check foi pulado. Registre o motivo no corpo da PR."
-          echo "NÃO APLICÁVEL: saída de emergência (label sem-teste-vermelho)."
-
       - uses: actions/checkout@v5
-        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
         with:
           fetch-depth: 0
 
       - uses: actions/setup-node@v5
-        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
         with:
           node-version: '22.23.5'
           cache: npm
           cache-dependency-path: desk/package-lock.json
+
+      # A saída de emergência pula o check e deixa o job verde com o aviso no
+      # log — mas só com o motivo no corpo da PR (#682): a label sozinha não
+      # dispensa. Sem a linha `Motivo sem-teste-vermelho: <texto>`, o script
+      # sai 1 e o job reprova. O corpo vai por env, nunca interpolado no shell.
+      - name: Saída de emergência
+        if: ${{ contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/vermelho-sem-conserto.mts --check-emergency-reason
+
+      # Toolchain do bend para o `test:proof` das PRs só de núcleo (#682),
+      # mesmo cache e mesma instalação do job `bend` do test.yml. Com
+      # continue-on-error: sem bend, as provas saem como SÓ CARGA visível no
+      # resumo e o resto do check roda — a instalação não reprova o job.
+      - name: Cache da toolchain do Bend
+        id: toolchain
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.bend
+            ~/.bun
+          key: bend-${{ runner.os }}-${{ hashFiles('core/toolchain.json') }}
+
+      - name: Instala bun e bend fixados
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') && steps.toolchain.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUN_VERSION="$(node -p "require('../core/toolchain.json').bun")"
+          BEND_COMMIT="$(node -p "require('../core/toolchain.json').bend.source.match(/@([0-9a-f]+)/)[1]")"
+          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
+          git clone --quiet https://github.com/bendlang/bend /tmp/bend
+          git -C /tmp/bend checkout --quiet "$BEND_COMMIT"
+          mkdir -p "$HOME/.bend/versions/$BEND_COMMIT"
+          cp -R /tmp/bend/bend2 /tmp/bend/guide "$HOME/.bend/versions/$BEND_COMMIT/"
+          ln -sfn "$HOME/.bend/versions/$BEND_COMMIT" "$HOME/.bend/current"
+          mkdir -p "$HOME/.bend/bin"
+          printf '#!/bin/sh\nexec "${BUN_BIN:-$HOME/.bun/bin/bun}" "$HOME/.bend/current/bend2/main.ts" "$@"\n' > "$HOME/.bend/bin/bend"
+          chmod +x "$HOME/.bend/bin/bend"
+
+      - name: Confere a toolchain do Bend
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          export PATH="$HOME/.bend/bin:$HOME/.bun/bin:$PATH"
+          bend version
+          bun --version
 
       # Mesmo setup do job `fumaca-opencode`, que já roda `npm run ui` no Linux
       # sob xvfb; poppler-utils serve aos testes que leem PDF.
@@ -95,5 +139,6 @@ jobs:
           BASE_REF: origin/main
         run: |
           set -euo pipefail
+          export PATH="$HOME/.bend/bin:$HOME/.bun/bin:$PATH"
           git fetch origin main --quiet
           xvfb-run -a node scripts/vermelho-sem-conserto.mts --base "$BASE_REF"

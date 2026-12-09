@@ -7,9 +7,15 @@ import Base
 # e a Mesa envia o resultado ao tutor numa mensagem nova. Três garantias são de
 # domínio e moram aqui:
 #
-#   - um cartão só é válido com alternativas não vazias e distintas, e a
-#     resposta certa entre elas (`cartaoValido`); alternativa vazia ou
-#     repetida iria ambígua para o Caderno (#534);
+#   - um cartão só é válido com alternativas não vazias e distintas nas
+#     duas faces — o rótulo que o aluno lê e o valor que a Mesa cobra — e
+#     com a resposta certa entre elas (`cartaoValidoComRotulos`);
+#     alternativa vazia ou repetida iria ambígua para o
+#     Caderno (#534) ou cobraria escolher entre gêmeas (#658/#661). A dobra
+#     de caixa é Unicode e mora no host: rótulo, valor e certa chegam como
+#     chave da alternativa (NFC exata para símbolo curto, dobrada para texto
+#     longo) — o `to_lower` do Base, só ASCII, não enxerga essa fronteira,
+#     então aqui as duas listas comparam exatas, sobre a chave;
 #   - a resposta certa (e a explicação, que a revela) só aparece DEPOIS da
 #     resposta do aluno (`revealAllowed`);
 #   - o resultado é enviado NO MÁXIMO uma vez: `concludeCard` reserva o envio
@@ -44,6 +50,54 @@ def alternativasValidas(xs: List<&2, String>) -> Bool:
 # certa fora das opções vai parar no Caderno sem servir para revisão (#534).
 def cartaoValido(+opcoes: List<&2, String>, +certa: String) -> Bool:
   Bool.and(alternativasValidas(opcoes), alternativaRepetida(certa, opcoes))
+
+def alternativaExataRepetida(+x: String, xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case Con{h, t}:
+      Bool.or(String.eq(x, h), alternativaExataRepetida(x, t))
+
+def alternativasExatasValidas(xs: List<&2, String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case Con{+h, +t}:
+      Bool.and(
+        Bool.not(String.is_empty(h)),
+        Bool.and(Bool.not(alternativaExataRepetida(h, t)), alternativasExatasValidas(t))
+      )
+
+def mesmoComprimento(xs: List<&2, String>, ys: List<&2, String>) -> Bool:
+  match xs ys:
+    case Nil{} Nil{}:
+      True{}
+    case Con{_, t} Con{_, fs}:
+      mesmoComprimento(t, fs)
+    case _ _:
+      False{}
+
+# Cartão ambíguo nunca vira cartão: rótulo vazio ou repetido, valor vazio ou
+# repetido, listas de tamanhos diferentes ou resposta certa fora das opções
+# param aqui (#658/#661). As duas listas vêm do host como chave única da
+# alternativa (rótulo, valor e certa, na ordem das opções): NFC exata para
+# símbolo curto (≤3 grafemas: `x`/`X`, `ΔH`/`δh`, `mL`/`ML` são alternativas
+# legítimas, a caixa é o significado — e a correção também é exata: quem
+# marcou `X` não acertou `x`) e dobrada para texto longo (`Água`/`água` é
+# gêmea). Aqui as duas listas comparam exatas, sobre a chave; o aluno lê o
+# rótulo, então gêmea no rótulo cobra escolher a certa entre iguais mesmo
+# com valores distintos, e gêmea no valor cobra pelo mesmo motivo quando o
+# valor é o próprio texto da alternativa.
+def cartaoValidoComRotulos(
+  +rotulos: List<&2, String>, +valores: List<&2, String>, +certa: String
+) -> Bool:
+  Bool.and(
+    mesmoComprimento(rotulos, valores),
+    Bool.and(
+      alternativasExatasValidas(rotulos),
+      Bool.and(alternativasExatasValidas(valores), alternativaExataRepetida(certa, valores))
+    )
+  )
 
 type SendState is Data:
   SendState.NotSent{}
