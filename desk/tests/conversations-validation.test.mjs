@@ -26,13 +26,13 @@ const sidecarOf = (file) => `${file}${conversations.TURN_METADATA_SUFFIX}`;
 
 function setup(options = {}) {
   const runtime = tempDir('mesa-conv-validation');
-  const file = conversations.createClaudeConversation({runtime, courseId: 'c1', ...options});
+  const file = conversations.createNativeConversation({runtime, engine: 'claude', courseId: 'c1', ...options});
   return {runtime, file, base: stored(file)};
 }
 
 function readWith(runtime, file, descriptor) {
   writeJson(file, descriptor);
-  return conversations.readClaudeConversation(file, {runtime});
+  return conversations.readNativeConversation(file, {runtime});
 }
 
 test('cada campo do descritor reprova fora do contrato e passa na fronteira exata', () => {
@@ -182,32 +182,32 @@ test('create recusa runtime, engine e effort fora do formato, com a mensagem com
     [{runtime: undefined}, 'runtime inválido: recebido undefined; esperado string(1..)'],
     [{runtime: 42}, 'runtime inválido: recebido 42; esperado string(1..)'],
     [{runtime, engine: 'gpt'}, 'engine inválido: recebido "gpt"; esperado claude|opencode'],
-    [{runtime, effort: 'e'.repeat(25)}, `effort inválido: recebido "${'e'.repeat(25)}"; esperado string(0..24)`],
-    [{runtime, effort: 42}, 'effort inválido: recebido 42; esperado string(0..24)'],
-    [{runtime, importedTranscript: 't'.repeat(50_001)}, 'importedTranscript inválido: recebido string(50001); esperado string(0..50000)'],
-    [{runtime, origin: {session: '', engine: 'pi'}}, 'origin inválido: recebido {session, engine}; esperado {session: string(1..4096), engine: pi|claude|opencode}'],
-    [{runtime, handoff: {kind: 'x', bytes: 1, createdAt: 1}}, 'handoff inválido: recebido {kind, bytes, createdAt}; esperado {kind: digest|none, bytes: integer(0..10485760), createdAt: number(0..)}'],
+    [{runtime, engine: 'claude', effort: 'e'.repeat(25)}, `effort inválido: recebido "${'e'.repeat(25)}"; esperado string(0..24)`],
+    [{runtime, engine: 'claude', effort: 42}, 'effort inválido: recebido 42; esperado string(0..24)'],
+    [{runtime, engine: 'claude', importedTranscript: 't'.repeat(50_001)}, 'importedTranscript inválido: recebido string(50001); esperado string(0..50000)'],
+    [{runtime, engine: 'claude', origin: {session: '', engine: 'pi'}}, 'origin inválido: recebido {session, engine}; esperado {session: string(1..4096), engine: pi|claude|opencode}'],
+    [{runtime, engine: 'claude', handoff: {kind: 'x', bytes: 1, createdAt: 1}}, 'handoff inválido: recebido {kind, bytes, createdAt}; esperado {kind: digest|none, bytes: integer(0..10485760), createdAt: number(0..)}'],
   ];
   for (const [options, message] of cases) {
-    assert.throws(() => conversations.createClaudeConversation(options), (error) => error.message === message, message);
+    assert.throws(() => conversations.createNativeConversation(options), (error) => error.message === message, message);
   }
 });
 
 test('create trunca curso e modelo no teto e ignora tipo errado sem lançar', () => {
   const runtime = tempDir('mesa-conv-validation-truncate');
-  const long = conversations.createClaudeConversation({runtime, courseId: 'c'.repeat(500), model: 'm'.repeat(500), effort: 'high'});
-  const longRecord = conversations.readClaudeConversation(long, {runtime});
+  const long = conversations.createNativeConversation({runtime, engine: 'claude', courseId: 'c'.repeat(500), model: 'm'.repeat(500), effort: 'high'});
+  const longRecord = conversations.readNativeConversation(long, {runtime});
   assert.equal(longRecord.courseId.length, 400);
   assert.equal(longRecord.model.length, 400);
   assert.equal(longRecord.effort, 'high');
 
-  const odd = conversations.createClaudeConversation({runtime, courseId: 42, model: 42});
-  const oddRecord = conversations.readClaudeConversation(odd, {runtime});
+  const odd = conversations.createNativeConversation({runtime, engine: 'claude', courseId: 42, model: 42});
+  const oddRecord = conversations.readNativeConversation(odd, {runtime});
   assert.equal(oddRecord.courseId, '');
   assert.equal(oddRecord.model, undefined);
 
-  const emptyModel = conversations.createClaudeConversation({runtime, model: ''});
-  assert.equal(conversations.readClaudeConversation(emptyModel, {runtime}).model, undefined);
+  const emptyModel = conversations.createNativeConversation({runtime, engine: 'claude', model: ''});
+  assert.equal(conversations.readNativeConversation(emptyModel, {runtime}).model, undefined);
 });
 
 test('update recusa patch e campos fora do formato, com valor, esperado e código, sem tocar no arquivo', () => {
@@ -215,8 +215,8 @@ test('update recusa patch e campos fora do formato, com valor, esperado e códig
   const before = fs.readFileSync(file, 'utf8');
   const mid = MAX_PATH;
   const cases = [
-    [null, 'patch da sessão Claude inválido: recebido null; esperado object'],
-    ['texto', 'patch da sessão Claude inválido: recebido "texto"; esperado object'],
+    [null, 'patch da sessão nativa inválido: recebido null; esperado object'],
+    ['texto', 'patch da sessão nativa inválido: recebido "texto"; esperado object'],
     [{nativeEstablished: 'sim'}, 'nativeEstablished inválido: recebido "sim"; esperado boolean'],
     [{courseId: 'x'.repeat(401)}, 'courseId inválido: recebido string(401); esperado string(0..400)'],
     [{courseId: 42}, 'courseId inválido: recebido 42; esperado string(0..400)'],
@@ -237,7 +237,7 @@ test('update recusa patch e campos fora do formato, com valor, esperado e códig
   ];
   for (const [patch, message] of cases) {
     assert.throws(
-      () => conversations.updateClaudeConversation(file, patch, {runtime}),
+      () => conversations.updateNativeConversation(file, patch, {runtime}),
       (error) => error.code === 'CLAUDE_DESCRIPTOR_PATCH' && error.message === message,
       message,
     );
@@ -247,18 +247,18 @@ test('update recusa patch e campos fora do formato, com valor, esperado e códig
 
 test('update aceita as fronteiras exatas e null remove os opcionais', () => {
   const {runtime, file} = setup({model: 'm1', effort: 'low'});
-  assert.equal(conversations.updateClaudeConversation(file, {started: 0}, {runtime}).started, 0);
-  assert.equal(conversations.updateClaudeConversation(file, {importedPrefixLength: 5000}, {runtime}).importedPrefixLength, 5000);
-  assert.equal(conversations.updateClaudeConversation(file, {importedPrefixLength: 0}, {runtime}).importedPrefixLength, 0);
-  assert.equal(conversations.updateClaudeConversation(file, {effort: 'e'.repeat(24)}, {runtime}).effort.length, 24);
-  assert.equal(conversations.updateClaudeConversation(file, {courseId: 'novo-curso'}, {runtime}).courseId, 'novo-curso');
+  assert.equal(conversations.updateNativeConversation(file, {started: 0}, {runtime}).started, 0);
+  assert.equal(conversations.updateNativeConversation(file, {importedPrefixLength: 5000}, {runtime}).importedPrefixLength, 5000);
+  assert.equal(conversations.updateNativeConversation(file, {importedPrefixLength: 0}, {runtime}).importedPrefixLength, 0);
+  assert.equal(conversations.updateNativeConversation(file, {effort: 'e'.repeat(24)}, {runtime}).effort.length, 24);
+  assert.equal(conversations.updateNativeConversation(file, {courseId: 'novo-curso'}, {runtime}).courseId, 'novo-curso');
 
-  let next = conversations.updateClaudeConversation(file, {model: null, effort: null, pinnedExecutable: null, delivery: null}, {runtime});
+  let next = conversations.updateNativeConversation(file, {model: null, effort: null, pinnedExecutable: null, delivery: null}, {runtime});
   assert.equal('model' in next, false);
   assert.equal('effort' in next, false);
-  next = conversations.updateClaudeConversation(file, {nativeTurns: [{user: 'u1', messageId: 'm1'}]}, {runtime});
+  next = conversations.updateNativeConversation(file, {nativeTurns: [{user: 'u1', messageId: 'm1'}]}, {runtime});
   assert.deepEqual(next.nativeTurns, [{user: 'u1', messageId: 'm1'}]);
-  next = conversations.updateClaudeConversation(file, {nativeTurns: null}, {runtime});
+  next = conversations.updateNativeConversation(file, {nativeTurns: null}, {runtime});
   assert.equal('nativeTurns' in next, false);
 });
 
@@ -266,13 +266,17 @@ test('descritor corrompido nomeado: update e engine lançam o código de corrup�
   const {runtime, file, base} = setup();
   writeJson(file, {...base, schemaVersion: 2});
   const corrupt = (error) => error.code === 'CLAUDE_DESCRIPTOR_INVALID'
-    && /^Descritor de sessão Claude inválido: claude-[0-9a-f-]{36}\.json$/.test(error.message);
-  assert.throws(() => conversations.updateClaudeConversation(file, {preview: 'x'}, {runtime}), corrupt);
+    && /^Descritor de sessão inválido: claude-[0-9a-f-]{36}\.json$/.test(error.message);
+  assert.throws(() => conversations.updateNativeConversation(file, {preview: 'x'}, {runtime}), corrupt);
   assert.throws(() => conversations.conversationEngine(file, {runtime}), corrupt);
 
-  const missing = conversations.descriptorPath(runtime, '11111111-2222-4333-8444-555555555555');
-  assert.equal(conversations.updateClaudeConversation(missing, {preview: 'x'}, {runtime}), null, 'ausente não é corrupção');
+  const missing = conversations.descriptorPath(runtime, '11111111-2222-4333-8444-555555555555', 'claude');
+  assert.equal(conversations.updateNativeConversation(missing, {preview: 'x'}, {runtime}), null, 'ausente não é corrupção');
   assert.equal(conversations.conversationEngine(missing, {runtime}), 'pi');
+  assert.throws(
+    () => conversations.descriptorPath(runtime, '11111111-2222-4333-8444-555555555555', 'gpt'),
+    (error) => error.message === 'engine inválido: recebido "gpt"; esperado claude|opencode',
+  );
 });
 
 test('importedTranscript, origin e handoff são imutáveis: o mesmo valor passa, outro é recusado', () => {
@@ -280,43 +284,43 @@ test('importedTranscript, origin e handoff são imutáveis: o mesmo valor passa,
   const handoff = {kind: 'digest', bytes: 10, createdAt: 5};
   const {runtime, file} = setup({importedTranscript: 'texto importado', origin, handoff});
 
-  assert.equal(conversations.updateClaudeConversation(file, {importedTranscript: 'texto importado'}, {runtime}).importedTranscript, 'texto importado');
-  assert.throws(() => conversations.updateClaudeConversation(file, {importedTranscript: 'outro texto'}, {runtime}), /importedTranscript é imutável/);
+  assert.equal(conversations.updateNativeConversation(file, {importedTranscript: 'texto importado'}, {runtime}).importedTranscript, 'texto importado');
+  assert.throws(() => conversations.updateNativeConversation(file, {importedTranscript: 'outro texto'}, {runtime}), /importedTranscript é imutável/);
 
-  assert.deepEqual(conversations.updateClaudeConversation(file, {origin: {engine: 'pi', session: 'sessao-origem'}}, {runtime}).origin, origin);
-  assert.throws(() => conversations.updateClaudeConversation(file, {origin: {session: 'outra', engine: 'pi'}}, {runtime}), /origin é imutável/);
+  assert.deepEqual(conversations.updateNativeConversation(file, {origin: {engine: 'pi', session: 'sessao-origem'}}, {runtime}).origin, origin);
+  assert.throws(() => conversations.updateNativeConversation(file, {origin: {session: 'outra', engine: 'pi'}}, {runtime}), /origin é imutável/);
 
-  assert.deepEqual(conversations.updateClaudeConversation(file, {handoff}, {runtime}).handoff, handoff);
-  assert.throws(() => conversations.updateClaudeConversation(file, {handoff: {...handoff, bytes: 11}}, {runtime}), /handoff é imutável/);
+  assert.deepEqual(conversations.updateNativeConversation(file, {handoff}, {runtime}).handoff, handoff);
+  assert.throws(() => conversations.updateNativeConversation(file, {handoff: {...handoff, bytes: 11}}, {runtime}), /handoff é imutável/);
 
   const fresh = setup();
-  assert.equal(conversations.updateClaudeConversation(fresh.file, {importedTranscript: 'abc'}, {runtime: fresh.runtime}).importedTranscript, 'abc');
-  assert.deepEqual(conversations.updateClaudeConversation(fresh.file, {origin}, {runtime: fresh.runtime}).origin, origin);
-  assert.deepEqual(conversations.updateClaudeConversation(fresh.file, {handoff}, {runtime: fresh.runtime}).handoff, handoff);
+  assert.equal(conversations.updateNativeConversation(fresh.file, {importedTranscript: 'abc'}, {runtime: fresh.runtime}).importedTranscript, 'abc');
+  assert.deepEqual(conversations.updateNativeConversation(fresh.file, {origin}, {runtime: fresh.runtime}).origin, origin);
+  assert.deepEqual(conversations.updateNativeConversation(fresh.file, {handoff}, {runtime: fresh.runtime}).handoff, handoff);
 });
 
 test('messages null apaga as falas e zera o prefixo importado; sem prefixo, não inventa a chave', () => {
   const first = setup();
-  conversations.updateClaudeConversation(first.file, {messages: [fala('um'), fala('dois')], importedPrefixLength: 2}, {runtime: first.runtime});
-  const cleared = conversations.updateClaudeConversation(first.file, {messages: null}, {runtime: first.runtime});
+  conversations.updateNativeConversation(first.file, {messages: [fala('um'), fala('dois')], importedPrefixLength: 2}, {runtime: first.runtime});
+  const cleared = conversations.updateNativeConversation(first.file, {messages: null}, {runtime: first.runtime});
   assert.equal('messages' in cleared, false);
   assert.equal(cleared.importedPrefixLength, 0);
 
   const second = setup();
-  conversations.updateClaudeConversation(second.file, {messages: [fala('um')]}, {runtime: second.runtime});
-  const clearedSecond = conversations.updateClaudeConversation(second.file, {messages: null}, {runtime: second.runtime});
+  conversations.updateNativeConversation(second.file, {messages: [fala('um')]}, {runtime: second.runtime});
+  const clearedSecond = conversations.updateNativeConversation(second.file, {messages: null}, {runtime: second.runtime});
   assert.equal('importedPrefixLength' in clearedSecond, false);
 
-  const emptied = conversations.updateClaudeConversation(second.file, {messages: []}, {runtime: second.runtime});
+  const emptied = conversations.updateNativeConversation(second.file, {messages: []}, {runtime: second.runtime});
   assert.equal('messages' in emptied, false, 'lista vazia não fica como chave com []');
 });
 
 test('o prefixo importado acompanha o corte das falas na gravação', () => {
   const {runtime, file} = setup();
   const many = (count) => Array.from({length: count}, () => fala('fala'));
-  const seeded = conversations.updateClaudeConversation(file, {messages: many(5000), importedPrefixLength: 4000}, {runtime});
+  const seeded = conversations.updateNativeConversation(file, {messages: many(5000), importedPrefixLength: 4000}, {runtime});
   assert.equal(seeded.importedPrefixLength, 4000);
-  const shrunk = conversations.updateClaudeConversation(file, {messages: many(6000)}, {runtime});
+  const shrunk = conversations.updateNativeConversation(file, {messages: many(6000)}, {runtime});
   assert.equal(shrunk.messages.length, 5000, 'o teto de mensagens cortou as mil mais antigas');
   assert.equal(shrunk.importedPrefixLength, 3000, 'o prefixo encolheu junto com o corte');
 });
@@ -324,24 +328,24 @@ test('o prefixo importado acompanha o corte das falas na gravação', () => {
 test('turnMarks entram, saem com lista vazia, e appendTurnMark respeita arquivo ausente', () => {
   const mark = {turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 1};
   const {runtime, file} = setup();
-  const withMark = conversations.updateClaudeConversation(file, {turnMarks: [mark]}, {runtime});
+  const withMark = conversations.updateNativeConversation(file, {turnMarks: [mark]}, {runtime});
   assert.deepEqual(withMark.turnMarks, [mark]);
-  const cleared = conversations.updateClaudeConversation(file, {turnMarks: []}, {runtime});
+  const cleared = conversations.updateNativeConversation(file, {turnMarks: []}, {runtime});
   assert.equal('turnMarks' in cleared, false);
 
   const appended = conversations.appendTurnMark(file, mark, {runtime});
   assert.deepEqual(appended.turnMarks, [mark]);
-  const missing = conversations.descriptorPath(runtime, '11111111-2222-4333-8444-555555555555');
+  const missing = conversations.descriptorPath(runtime, '11111111-2222-4333-8444-555555555555', 'claude');
   assert.equal(conversations.appendTurnMark(missing, mark, {runtime}), null);
 });
 
 test('gravação sem messages preserva a fala pendente; com messages, o arquivo pequeno sai de vez', () => {
   const {runtime, file} = setup();
   turn.writeTurnMetadata(file, {pendingMessages: [fala('pergunta')]});
-  conversations.updateClaudeConversation(file, {preview: 'nova prévia'}, {runtime});
+  conversations.updateNativeConversation(file, {preview: 'nova prévia'}, {runtime});
   assert.deepEqual(turn.pendingMessagesOf(file), [fala('pergunta')], 'a pendente sobrevive à gravação sem falas');
 
-  conversations.updateClaudeConversation(file, {messages: [fala('pergunta')]}, {runtime});
+  conversations.updateNativeConversation(file, {messages: [fala('pergunta')]}, {runtime});
   assert.equal(fs.existsSync(sidecarOf(file)), false, 'a gravação completa apaga o arquivo pequeno');
   assert.equal(turn.pendingMessagesOf(file), null);
 });
@@ -349,18 +353,18 @@ test('gravação sem messages preserva a fala pendente; com messages, o arquivo 
 test('a entrega do arquivo do turno aparece na leitura comum mesclada', () => {
   const {runtime, file} = setup();
   turn.writeTurnMetadata(file, {delivery: {id: 'd1', status: 'settled'}});
-  assert.deepEqual(conversations.readClaudeConversation(file, {runtime}).delivery, {id: 'd1', status: 'settled'});
+  assert.deepEqual(conversations.readNativeConversation(file, {runtime}).delivery, {id: 'd1', status: 'settled'});
 });
 
 test('recuperação leva a pendente ao descritor mesmo sem entrega em voo, e dobra metadado órfão', () => {
   const {runtime, file} = setup();
   turn.writeTurnMetadata(file, {pendingMessages: [fala('pergunta')]});
-  const recovered = conversations.recoverClaudeConversation(file, {runtime});
+  const recovered = conversations.recoverNativeConversation(file, {runtime});
   assert.deepEqual(recovered.messages, [fala('pergunta')]);
   assert.deepEqual(stored(file).messages, [fala('pergunta')]);
 
   fs.writeFileSync(sidecarOf(file), JSON.stringify({nativeEstablished: true}));
-  const folded = conversations.recoverClaudeConversation(file, {runtime});
+  const folded = conversations.recoverNativeConversation(file, {runtime});
   assert.equal(folded.nativeEstablished, true);
   assert.equal(stored(file).nativeEstablished, true, 'o metadado órfão foi dobrado no descritor');
   assert.equal(fs.existsSync(sidecarOf(file)), false, 'e o arquivo pequeno foi apagado');
@@ -370,7 +374,7 @@ test('gravação sem messages externaliza a imagem inline do descritor antigo', 
   const {runtime, file, base} = setup();
   const withImage = {...base, messages: [{role: 'user', content: [{type: 'image', data: 'AAAA', mimeType: 'image/png'}]}]};
   writeJson(file, withImage);
-  conversations.updateClaudeConversation(file, {preview: 'nova prévia'}, {runtime});
+  conversations.updateNativeConversation(file, {preview: 'nova prévia'}, {runtime});
   const part = stored(file).messages[0].content[0];
   assert.equal(part.data, undefined, 'o data inline sai do descritor');
   assert.equal(typeof part.attachment, 'string', 'a imagem vira anexo nomeado');
@@ -381,26 +385,26 @@ test('nome gerenciado é ancorado: prefixo ou sufixo estranho não é descritor'
   const dir = path.dirname(file);
   const prefixed = path.join(dir, `x${path.basename(file)}`);
   fs.copyFileSync(file, prefixed);
-  assert.equal(conversations.readClaudeConversation(prefixed, {runtime}), null);
+  assert.equal(conversations.readNativeConversation(prefixed, {runtime}), null);
   assert.equal(conversations.conversationEngine(prefixed, {runtime}), 'pi');
 
   const suffixed = `${file}.bak`;
   fs.copyFileSync(file, suffixed);
-  assert.equal(conversations.readClaudeConversation(suffixed, {runtime}), null);
+  assert.equal(conversations.readNativeConversation(suffixed, {runtime}), null);
   assert.equal(conversations.conversationEngine(suffixed, {runtime}), 'pi');
   assert.equal(stored(file).id, base.id);
 });
 
 test('runtime que não é texto é tratado como ausente, sem lançar', () => {
   const {file} = setup();
-  assert.notEqual(conversations.readClaudeConversation(file, {runtime: 42}), null);
+  assert.notEqual(conversations.readNativeConversation(file, {runtime: 42}), null);
   assert.equal(conversations.conversationEngine(file, {runtime: 42}), 'claude');
   assert.equal(conversations.conversationEngine(42), 'pi');
 });
 
 test('metadados da lista: entrega e handoff projetados, effort vazio não vira null, Pi zerado', () => {
   const {runtime, file} = setup({effort: '', handoff: {kind: 'digest', bytes: 3, createdAt: 7}});
-  conversations.updateClaudeConversation(file, {delivery: {id: 'd1', status: 'accepted'}}, {runtime});
+  conversations.updateNativeConversation(file, {delivery: {id: 'd1', status: 'accepted'}}, {runtime});
   const metadata = conversations.conversationMetadata(file, {runtime});
   assert.deepEqual(metadata.delivery, {id: 'd1', status: 'accepted'});
   assert.deepEqual(metadata.handoff, {kind: 'digest', bytes: 3, createdAt: 7});
@@ -412,7 +416,7 @@ test('metadados da lista: entrega e handoff projetados, effort vazio não vira n
   assert.equal(bareMetadata.pinnedExecutable, null);
 
   const second = setup();
-  conversations.updateClaudeConversation(second.file, {pinnedExecutable: ''}, {runtime: second.runtime});
+  conversations.updateNativeConversation(second.file, {pinnedExecutable: ''}, {runtime: second.runtime});
   assert.equal(conversations.conversationMetadata(second.file, {runtime: second.runtime}).pinnedExecutable, '');
   assert.equal(conversations.conversationMetadata(second.file, {runtime: second.runtime}).delivery, null);
 
@@ -442,13 +446,13 @@ test('symlink para fora de runtime/conversations é recusado na leitura, na grav
   const link = path.join(runtime, 'conversations', `claude-${base.id}.json`);
   fs.symlinkSync(outsideFile, link);
 
-  assert.equal(conversations.readClaudeConversation(link, {runtime}), null, 'leitura não segue o escape');
+  assert.equal(conversations.readNativeConversation(link, {runtime}), null, 'leitura não segue o escape');
   assert.throws(
-    () => conversations.updateClaudeConversation(link, {preview: 'x'}, {runtime}),
+    () => conversations.updateNativeConversation(link, {preview: 'x'}, {runtime}),
     (error) => error.code === 'CLAUDE_DESCRIPTOR_INVALID',
   );
   assert.throws(
-    () => conversations.recoverClaudeConversation(link, {runtime}),
+    () => conversations.recoverNativeConversation(link, {runtime}),
     (error) => error.code === 'CLAUDE_DESCRIPTOR_INVALID',
   );
   assert.equal(conversations.appendTurnMark(link, {turnKey: 'u1', text: 'x', state: 'pending', at: 1}, {runtime}), null);
@@ -460,9 +464,9 @@ test('leitura pelo caminho real quando runtime/conversations é symlink para out
   const runtime = tempDir('mesa-conv-validation-dirlink');
   const alt = tempDir('mesa-conv-validation-alt');
   fs.symlinkSync(alt, path.join(runtime, 'conversations'));
-  const file = conversations.createClaudeConversation({runtime, courseId: 'c1'});
-  assert.notEqual(conversations.readClaudeConversation(file, {runtime}), null, 'pelo caminho do runtime, lê');
+  const file = conversations.createNativeConversation({runtime, engine: 'claude', courseId: 'c1'});
+  assert.notEqual(conversations.readNativeConversation(file, {runtime}), null, 'pelo caminho do runtime, lê');
   const realPath = path.join(alt, path.basename(file));
-  assert.equal(conversations.readClaudeConversation(realPath, {runtime}), null, 'pelo caminho real, o lexical barra');
+  assert.equal(conversations.readNativeConversation(realPath, {runtime}), null, 'pelo caminho real, o lexical barra');
 });
 
