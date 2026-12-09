@@ -185,6 +185,53 @@ test('sem padrão aplicado o descritor mantém o recusado e cada envio avisa de 
   assert.equal(conversations.readClaudeConversation(file, {runtime}).model, 'opencode/modelo-que-sumiu', 'o reenvio continua honesto no descritor');
 });
 
+/* Corrida aviso × troca manual (§657): o `/default` demora, o aluno troca o
+   modelo nesse intervalo e o aviso velho não pode aparecer nem pisar no
+   descritor — a escolha manual é a última palavra nos dois desfechos. */
+async function corridaAvisoTrocaManual(t, serveOptions) {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-657-corrida-'));
+  t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
+  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  const SERVER_ID = 'ses657CorridaAvisoTrocaManual0000';
+  conversations.updateClaudeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true, model: 'opencode/modelo-que-sumiu', effort: null}, {runtime});
+  const persistence = nativePersistence({descriptor: file, runtime});
+  const selections = [];
+  const harness = await createHarness(t, serveOptions,
+    {messages: [], onMessages: persistence.onMessages, onSelection: (patch) => { selections.push({...patch}); persistence.onSelection(patch); }, persistTurnMark: persistence.persistTurnMark, readTurnMarks: persistence.readTurnMarks},
+    {sessionId: SERVER_ID, resume: true, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  harness.serve.sessions.set(SERVER_ID, {id: SERVER_ID, model: {id: 'modelo-que-sumiu', providerID: 'opencode'}, location: null, permissions: null, messages: [], instructions: new Map(), revert: null});
+  return {...harness, file, runtime, selections, SERVER_ID};
+}
+
+async function trocaManualDurantePadrao(t, serveOptions) {
+  const corrida = await corridaAvisoTrocaManual(t, serveOptions);
+  const {serve, service, events} = corrida;
+  await service.request('prompt', {message: 'Q1'});
+  await waitFor(events, (item) => item.type === 'agent_settled' && item.isError, 'fim da Q1 recusada');
+  await waitFor(serve.requests, (item) => item.method === 'GET' && item.url === '/api/model/default', 'pedido do padrão em voo');
+  await service.request('set_controls', {selection: {model: 'opencode/big-pickle', effort: null}});
+  await new Promise((resolve) => setTimeout(resolve, 500)); // espera fixa: deixa o /default atrasado vencer e ser descartado
+  return corrida;
+}
+
+test('troca manual durante o /default vence: descritor manual e nenhum aviso velho (com padrão, §657)', async (t) => {
+  const {serve, adapter, events, file, runtime, selections, SERVER_ID} = await trocaManualDurantePadrao(t, {refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelDelayMs: 300});
+  assert.equal(events.filter((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE').length, 0, 'nenhum aviso velho depois da troca manual');
+  assert.equal(conversations.readClaudeConversation(file, {runtime}).model, 'opencode/big-pickle', 'o descritor fica com a escolha manual');
+  assert.deepEqual(selections.at(-1), {model: 'opencode/big-pickle', effort: null});
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null});
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'});
+});
+
+test('troca manual durante o /default vence: descritor manual e nenhum aviso velho (503 sem padrão, §657)', async (t) => {
+  const {serve, adapter, events, file, runtime, selections, SERVER_ID} = await trocaManualDurantePadrao(t, {refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelStatus: 503, defaultModelDelayMs: 300});
+  assert.equal(events.filter((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE').length, 0, 'nenhum aviso velho depois da troca manual');
+  assert.equal(conversations.readClaudeConversation(file, {runtime}).model, 'opencode/big-pickle', 'o descritor fica com a escolha manual');
+  assert.deepEqual(selections.at(-1), {model: 'opencode/big-pickle', effort: null});
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null});
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'});
+});
+
 test('/default atrasado: Q2 antes da resposta mantém a marca da Q1 pendente (#551)', async (t) => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-551-q2-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));

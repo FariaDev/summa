@@ -734,6 +734,28 @@ test('padrão igual ao modelo recusado cai no aviso de escolher outro (#528)', a
   assert.deepEqual(posts, [{id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}], 'não reescreve o mesmo modelo como se fosse padrão');
 });
 
+/* Revisão da #657: o envio novo que chega DURANTE o POST do padrão invalida
+   a troca atrasada (deliveryEpoch), mas o padrão já está na sessão — a
+   seleção aplicada ainda precisa sair no aviso para o serviço gravar no
+   descritor, senão descritor e sessão divergem. */
+test('padrão aplicado com envio novo durante o POST ainda avisa a seleção aplicada (#657)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu', modelPostDelayMs: 400});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'oi'});
+  await waitFor(events, (item) => item.type === 'turn_end' && item.isError, 'fim do turno recusado');
+  await waitFor(serve.requests, (item) => item.method === 'POST' && item.url.endsWith('/model'), 'POST do padrão em voo');
+  await adapter.send({id: 'u2', text: 'de novo'});
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE' && item.turnId === 'u1', 'aviso do padrão aplicado');
+  assert.equal(warning.applied, true, 'o padrão foi aplicado antes do envio novo');
+  assert.deepEqual(warning.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'a seleção aplicada viaja para o serviço gravar');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}, 'sessão e seleção convergem');
+});
+
 test('envio reusa o catálogo carregado e não espera /api/model lento (#528)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   t.after(() => serve.close());
