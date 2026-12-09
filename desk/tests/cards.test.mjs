@@ -111,6 +111,29 @@ test('cartão malformado no disco é ignorado sem derrubar a conversa, com log',
   assert.ok(logs.some(({area, line}) => area === 'card' && /inválido/.test(line)), 'o arquivo ruim fica registrado no log');
 });
 
+/* #650: o erro segue marcado para a tela, mas a linha do desk.log recebe
+   achatado — nunca o fio cru interpolado como texto comum. */
+test('recusa de envio loga achatado e guarda o erro marcado para a tela (#650)', async () => {
+  const dir = runtime();
+  const session = path.join(dir, 'pi-log.jsonl');
+  const {message, MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC} = await import('../src/i18n.mjs');
+  const marked = message('err.send.refused', {reason: message('tutor.error.cancelled')});
+  const logs = [];
+  const cards = createCardSession({
+    runtime: dir, conversation: () => session,
+    sendText: async () => ({sent: false, retryable: true, error: marked}),
+    appendLog: (area, line) => logs.push({area, line}),
+  });
+  const shown = cards.show({kind: 'quiz', args: quiz()});
+  cards.answer({id: shown.id, answer: {selected: [2]}});
+  const out = await cards.conclude(shown.id);
+  assert.equal(out.ok, false);
+  assert.equal(out.error, marked, 'o erro da tela segue marcado para traduzir');
+  const line = logs.find(({area}) => area === 'card')?.line || '';
+  assert.match(line, /envio do cartão .* recusado:/, line);
+  assert.equal(line.includes(MESSAGE_MARK) || line.includes(MESSAGE_SEP) || line.includes(MESSAGE_ESC), false, `log com fio cru: ${JSON.stringify(line)}`);
+});
+
 test('evento do cartão carrega a conversa dona mesmo se ela trocar durante o envio', async () => {
   const dir = runtime();
   let current = '/principal/A.jsonl';

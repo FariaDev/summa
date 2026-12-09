@@ -41,6 +41,35 @@ await withArtifacts('chat-turn-mark-guard', async (ctx) => {
   assert.equal(result.afterForeign, 0, 'o runId alheio não ganha passo');
   assert.equal(result.own, true, 'turn_mark do runId dono pinta');
   assert.equal(result.afterOwn, 1, 'o runId dono ganha um passo só');
+
+  /* #654: o aviso de recusa que chega atrasado (outro turno já abriu) não
+     volta como toast — com turnId, a marca fica com o turno/descritor. */
+  await page.evaluate(async () => {
+    const {turnState} = await import('./src/chat/chat-turn-state.mjs');
+    const worklog = await import('./src/worklog/worklog.mjs');
+    const timeline = await import('./src/timeline.mjs');
+    turnState.lastSettledTurn = null;
+    turnState.turnRunId = 'run-1';
+    turnState.turnLog = worklog.createLog(Date.now());
+    turnState.turnTrack = timeline.beginTrack(timeline.createTrack());
+    document.querySelector('#toast')?.replaceChildren();
+  });
+  await app.evaluate(({BrowserWindow}, payload) => {
+    BrowserWindow.getAllWindows()[0]?.webContents.send('pi-event', payload);
+  }, {
+    type: 'desk_warn', code: 'OPENCODE_MODEL_UNAVAILABLE', turnId: 'u1', runId: 'run-2',
+    message: 'opencode.controls.savedUnavailableRetry', model: undefined, thinkingLevel: '',
+  });
+  await page.waitForTimeout(400);
+  const late = await page.evaluate(async () => {
+    const {turnState} = await import('./src/chat/chat-turn-state.mjs');
+    const steps = turnState.turnLog?.steps.length ?? -1;
+    for (const el of document.querySelectorAll('#messages article.work')) el.remove();
+    turnState.turnLog = null;
+    return {steps, toasts: document.querySelector('#toast')?.childElementCount ?? -1};
+  });
+  assert.equal(late.toasts, 0, `aviso atrasado com turnId não vira toast (veio ${late.toasts})`);
+  assert.equal(late.steps, 0, 'a marca alheia não pinta no turno novo');
 });
 
 console.log('chat-turn-mark-guard-ui: ok');
