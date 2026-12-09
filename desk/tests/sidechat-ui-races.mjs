@@ -242,6 +242,79 @@ await withArtifacts('lateral-corridas',async ctx=>{
  await page.waitForFunction(()=>window.__sc.state().then(s=>s.draft===''&&s.messages.length===0));
  assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','reabrir depois do fresh segue vazio');
 
+ /* ---- 10. #686: troca de conversa no meio do envio não perde a pergunta ---- */
+ /* 10a. A troca cai DURANTE o `attach.forSend()` (caderno sem miniatura cheia:
+    a montagem aguarda o IPC real `readNotebookPage`). O envio desiste antes de
+    empurrar a bolha e antes de chamar o prompt para o id antigo; a pergunta
+    continua no rascunho do escopo de origem e reaparece ao voltar para ele. */
+ const originSessionA=await page.evaluate(async()=>{const state=await import('./src/state.mjs');return state.S.currentSession;});
+ const originKeyA='mesa.sidechat.draft.Test.'+encodeURIComponent(originSessionA);
+ const addedNotebook=await page.evaluate(async()=>{
+  const loader=await import('./src/sidechat/sidechat-loader.mjs');
+  return loader.attachSidechatNotebook({caminho:'/caderno-que-nao-existe.xopp',pagina:1,nome:'Caderno do teste'});
+ });
+ assert.equal(addedNotebook,true,'o cartão do caderno entrou na bandeja do lateral');
+ await page.waitForSelector('#sidechat-attachments .notebook-card',{timeout:10000});
+ await page.locator('#sidechat-prompt').fill('PERGUNTA-QUE-SOME');
+ const promptsBeforeA=await page.evaluate(()=>window.__sc.prompts.length);
+ const originIdA=await page.evaluate(()=>window.__sc.id);
+ assert.equal(await page.evaluate(()=>document.querySelector('#sidechat-send').disabled),false,'o Enviar está habilitado antes do clique que abre o forSend');
+ await page.evaluate(async()=>{
+  const state=await import('./src/state.mjs');
+  document.querySelector('#sidechat-send').click();
+  state.S.currentSession='pi-quarta.jsonl';
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ });
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id&&s.id!==oldId),originIdA,{timeout:10000});
+ await page.waitForTimeout(1000); // espera fixa: o IPC da página precisa voltar para o envio desistir ou atravessar
+ fs.mkdirSync('/tmp/sidechat686-evidence',{recursive:true});
+ await page.screenshot({path:'/tmp/sidechat686-evidence/antes.png'}); /* evidência visual da PR (#686): estado logo após a troca */
+ const promptsAfterA=await page.evaluate(()=>window.__sc.prompts);
+ assert.equal(promptsAfterA.length,promptsBeforeA,'nenhum prompt sai para o id antigo depois da troca durante o forSend (#686)');
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg').count(),0,'nenhuma bolha nasce na conversa nova');
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','o campo da conversa nova nasce vazio');
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),originKeyA),'PERGUNTA-QUE-SOME','a pergunta volta ao rascunho do escopo de origem');
+ const newKeyA='mesa.sidechat.draft.Test.'+encodeURIComponent('pi-quarta.jsonl');
+ assert.notEqual(await page.evaluate(key=>localStorage.getItem(key),newKeyA),'PERGUNTA-QUE-SOME','nada da pergunta é despejado no escopo novo');
+ /* Se um prompt ficou pendente no bridge (comportamento antigo), liquida para a suíte seguir. */
+ await page.evaluate(()=>{if(window.__sc.pending)window.__sc.resolve({sent:true,id:window.__sc.id,engine:'pi',streaming:false});});
+ await page.waitForTimeout(200); // espera fixa: o desfecho tardio precisa assentar antes de voltar à origem
+ await page.evaluate(async(session)=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession=session;
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ },originSessionA);
+ await page.waitForFunction(()=>window.__sc.state().then(s=>!!s.id),undefined,{timeout:10000});
+ await page.waitForTimeout(300); // espera fixa: a abertura da origem restaura o rascunho guardado
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'PERGUNTA-QUE-SOME','ao voltar à origem, a pergunta está de volta no campo como rascunho (#686)');
+ await page.screenshot({path:'/tmp/sidechat686-evidence/depois.png'}); /* evidência visual da PR (#686): pergunta recuperada na origem */
+ await page.locator('#sidechat-prompt').fill('');
+
+ /* 10b. A troca cai DURANTE o aceite (bolha já no ar, campo já limpo): a recusa
+    tardia devolve o texto bruto ao rascunho da ORIGEM, com o aviso existente —
+    nunca ao campo da conversa nova. */
+ const originSessionB=await page.evaluate(async()=>{const state=await import('./src/state.mjs');return state.S.currentSession;});
+ const originKeyB='mesa.sidechat.draft.Test.'+encodeURIComponent(originSessionB);
+ await page.locator('#sidechat-prompt').fill('PERGUNTA-RECUSADA-LONGE');
+ await page.locator('#sidechat-send').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#sidechat-messages .sidechat-msg.user')].some(el=>el.textContent.includes('PERGUNTA-RECUSADA-LONGE')));
+ const originIdB=await page.evaluate(()=>window.__sc.id);
+ await page.evaluate(async()=>{
+  const state=await import('./src/state.mjs');
+  state.S.currentSession='pi-quinta.jsonl';
+  window.dispatchEvent(new Event('desk-conversation-changed'));
+ });
+ await page.waitForFunction(oldId=>window.__sc.state().then(s=>s.id&&s.id!==oldId),originIdB,{timeout:10000});
+ await page.evaluate(()=>window.__sc.resolve({sent:false,retryable:true,error:'recusado depois da troca'}));
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('recusado depois da troca'),undefined,{timeout:10000});
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),originKeyB),'PERGUNTA-RECUSADA-LONGE','a recusa tardia devolve o texto ao rascunho da origem (#686)');
+ const newKeyB='mesa.sidechat.draft.Test.'+encodeURIComponent('pi-quinta.jsonl');
+ assert.notEqual(await page.evaluate(key=>localStorage.getItem(key),newKeyB),'PERGUNTA-RECUSADA-LONGE','a recusa tardia não despeja o texto na conversa nova');
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','o campo da conversa nova segue vazio depois da recusa tardia');
+ assert.equal(await page.locator('#sidechat-messages .sidechat-msg').count(),0,'nenhuma bolha atravessa a troca');
+ scoped=await page.evaluate(()=>window.__sc.state());
+ assert.equal(scoped.messages.length,0,'o estado da conversa nova segue sem mensagens');
+
  assert.deepEqual(errors,[]);
  console.log('PASS: corridas do chat lateral (ACK tardio, duplo clique, recusa/incerteza, streaming, toolResult, escopo e fresh)');
 });

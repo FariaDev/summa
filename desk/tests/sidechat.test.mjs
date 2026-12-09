@@ -391,6 +391,86 @@ test('suspend marca envio em voo como incerto, fecha o canal e não perde o desc
   fs.rmSync(h.runtime, {recursive: true, force: true});
 });
 
+/* #685: o envio atravessava o suspend durante a criação do canal — a fala era
+   entregue ao motor órfão, o processo vazava e `transmitting` ficava no disco. */
+test('envio durante a criação do canal não atravessa o suspend: órfão é fechado e nada é gravado', async () => {
+  const h = harness({tag: 'orphan-prompt'});
+  let releaseCreation;
+  const creationGate = new Promise((resolve) => { releaseCreation = resolve; });
+  const channel = new FakeEngine({id: 'orfao', onEvent: () => {}, behavior: 'ok'});
+  const manager = createSideChatManager({...h.deps, createEngine: () => creationGate.then(() => channel)});
+  const opened = manager.open({});
+  const sending = manager.prompt({id: opened.id, text: 'pergunta do aluno'});
+  assert.equal(manager.suspend('troca de matéria').closed, 1);
+  releaseCreation();
+  const result = await sending;
+  assert.equal(result.sent, false);
+  assert.equal(result.retryable, false);
+  assert.equal(result.uncertain, true);
+  assert.match(result.error, /interrompido|err\.sidechat\.interrupted/, 'o desfecho é o interrompido existente');
+  assert.equal(channel.prompts.length, 0, 'o motor órfão nunca recebe a pergunta');
+  assert.equal(channel.closes, 1, 'o canal nascido depois do suspend é fechado na hora');
+  const descriptor = manager.peek(opened.id);
+  assert.equal(descriptor.delivery, null, 'transmitting nunca é gravado pelo envio interrompido');
+  assert.equal(descriptor.messages.length, 0, 'a fala não é anexada ao descritor interrompido');
+  assert.deepEqual(manager.activeIds(), []);
+  fs.rmSync(h.runtime, {recursive: true, force: true});
+});
+
+test('warm durante a criação do canal não aquece nem vaza o canal órfão do suspend', async () => {
+  const h = harness({tag: 'orphan-warm'});
+  let releaseCreation;
+  const creationGate = new Promise((resolve) => { releaseCreation = resolve; });
+  const channel = new FakeEngine({id: 'orfao-warm', onEvent: () => {}, behavior: 'ok'});
+  const manager = createSideChatManager({...h.deps, createEngine: () => creationGate.then(() => channel)});
+  const opened = manager.open({});
+  const warming = manager.warm({id: opened.id});
+  assert.equal(manager.suspend('troca de matéria').closed, 1);
+  releaseCreation();
+  assert.deepEqual(await warming, {warmed: false});
+  assert.equal(channel.closes, 1, 'o canal nascido depois do suspend é fechado na hora');
+  assert.equal(channel.warms || 0, 0, 'channel.warm nunca é chamado no canal órfão');
+  assert.deepEqual(manager.activeIds(), []);
+  fs.rmSync(h.runtime, {recursive: true, force: true});
+});
+
+test('envio que espera o aquecimento não atravessa o suspend: nenhum motor novo sobe', async () => {
+  const h = harness({tag: 'orphan-warming-prompt'});
+  let releaseWarm;
+  const warmGate = new Promise((resolve) => { releaseWarm = resolve; });
+  class GatedWarmEngine extends FakeEngine {
+    async warm() {
+      this.warms = (this.warms || 0) + 1;
+      await warmGate;
+    }
+  }
+  /** @type {GatedWarmEngine|undefined} */
+  let channel;
+  let creations = 0;
+  const manager = createSideChatManager({...h.deps, createEngine: ({id, onEvent, descriptor}) => {
+    creations += 1;
+    channel = new GatedWarmEngine({id, onEvent, behavior: 'ok', descriptor, runtime: h.runtime});
+    return channel;
+  }});
+  const opened = manager.open({});
+  const warming = manager.warm({id: opened.id});
+  await waitFor(() => channel?.warms === 1);
+  const sending = manager.prompt({id: opened.id, text: 'pergunta durante o aquecimento'});
+  assert.equal(manager.suspend('troca de matéria').closed, 1);
+  releaseWarm();
+  const result = await sending;
+  assert.equal(result.sent, false);
+  assert.equal(result.uncertain, true);
+  assert.equal(creations, 1, 'nenhum motor novo sobe para o envio interrompido');
+  assert.equal(channel.prompts.length, 0, 'o motor nunca recebe a pergunta depois do suspend');
+  assert.equal(channel.closes, 1, 'o canal aquecido é fechado no suspend');
+  assert.deepEqual(await warming, {warmed: true});
+  const descriptor = manager.peek(opened.id);
+  assert.equal(descriptor.delivery, null, 'transmitting nunca é gravado pelo envio interrompido');
+  assert.equal(descriptor.messages.length, 0, 'a fala não é anexada ao descritor interrompido');
+  fs.rmSync(h.runtime, {recursive: true, force: true});
+});
+
 test('contexto explícito troca refs validadas, reenvia o bloco novo e recusa PDF fora da biblioteca', async () => {
   const h = harness({tag: 'context'});
   const opened = h.manager.open({refs: [{path: PDF, page: 1}]});
