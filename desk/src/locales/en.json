@@ -1487,6 +1487,7 @@
   "ggb.bar.note": "The tutor can read the applet and drive it through the geogebra tool.",
   "ggb.bar.loading": "Loading GeoGebra…",
   "ggb.bar.failed": "GeoGebra did not load. Reload the tab.",
+  "ggb.bar.saveFailed": "Couldn't save the construction; export it before closing the app.",
   "ggb.board.back": "Back to the previous construction",
   "ggb.board.backTitle": "Brings back the construction that left the board (kept: {count:number})",
   "ggb.board.freshStudent": "The tutor started a fresh board; your construction was kept.",

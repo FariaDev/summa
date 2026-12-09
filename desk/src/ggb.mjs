@@ -22,7 +22,11 @@ export function deactivateGeogebra(){
  $('#references').classList.remove('ggb');
  $('#ggb-bar').hidden=true;
  hideBoardLoading();
- window.desk.ggbSnapshot().catch(()=>{});
+ /* Ao fechar a aba a barra some: o aviso do host não aparece, então a mesma
+    frase volta pelo `toast` quando o salvamento falha de verdade (#689). */
+ window.desk.ggbSnapshot().then((result)=>{
+  if(result?.reason==='tooBig'||result?.reason==='saveRefused')toast(t('ggb.bar.saveFailed'));
+ }).catch(()=>{});
  window.desk.ggbShow({visible:false}).catch(()=>{});
 }
 /* WebContentsView fica acima do DOM: toda sobreposição de página inteira

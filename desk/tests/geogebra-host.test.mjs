@@ -19,12 +19,13 @@ const {FakeGgbApplet} = require('./fixtures/fake-ggb-applet.cjs');
 const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget} = require('./fixtures/fake-ggb-electron.cjs');
 
 const ptTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).t(key, args);
+const ptText = (value) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).text(value);
 const enTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'en'}).t(key, args);
 
 const RECT = {x: 10, y: 40, width: 600, height: 400};
 
 /** O renderer de mentira: ao ouvir `ggb-open` abre a aba (manda o retângulo), como `selectTab('geogebra')`. */
-function setup({answerOpen = true, ready = true, saved = '', ggbPackDir = '', tutorLanguage = 'pt-BR', confirmExternal = async () => true} = {}) {
+function setup({answerOpen = true, ready = true, saved = '', ggbPackDir = '', tutorLanguage = 'pt-BR', confirmExternal = async () => true, saveRefused = false} = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'ggb-host-'));
   const applet = new FakeGgbApplet();
   const readyFlag = {value: ready};
@@ -32,19 +33,20 @@ function setup({answerOpen = true, ready = true, saved = '', ggbPackDir = '', tu
   const state = {ggbBase64: saved};
   const opened = [];
   const confirmed = [];
+  const logs = [];
   const window = createFakeWindow((channel) => {
     if (channel === 'ggb-open' && answerOpen) setTimeout(() => ipcMain.invoke('ggb-view', {visible: true, rect: RECT}), 5);
   });
   const ViewClass = createFakeViewClass(applet, readyFlag);
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
-    snapshotTarget: fakeSnapshotTarget(state), runtime, deskDir: runtime, appendLog() {}, tutorT: tutorLanguage === 'en' ? enTutor : ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: 400, ggbPackDir,
+    snapshotTarget: saveRefused ? () => ({key: 'Calc', save: () => false}) : fakeSnapshotTarget(state), runtime, deskDir: runtime, appendLog: (area, line, extra) => logs.push({area, line, extra}), tutorT: tutorLanguage === 'en' ? enTutor : ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: 400, ggbPackDir,
     openExternal: (url) => opened.push(url),
     confirmExternal: (url) => { confirmed.push(url); return confirmExternal(url); },
   });
   host.register(ipcMain);
   const cleanup = () => { host.close(); fs.rmSync(runtime, {recursive: true, force: true}); };
-  return {applet, readyFlag, ipcMain, state, window, host, runtime, cleanup, ViewClass, opened, confirmed};
+  return {applet, readyFlag, ipcMain, state, window, host, runtime, cleanup, ViewClass, opened, confirmed, logs};
 }
 
 test('a view do GeoGebra não ganha permissão de página e não sai da própria página', async (t) => {
@@ -120,8 +122,83 @@ test('captura antiga não sobrescreve uma captura mais nova da mesma matéria', 
   applet.evalCommand('b=2');
   assert.equal((await ipcMain.invoke('ggb-snapshot')).saved, true);
   old.resolve();
-  assert.deepEqual(await first, {saved: false});
+  assert.deepEqual(await first, {saved: false, reason: 'stale'});
   assert.equal(state.ggbBase64, applet.getBase64());
+});
+
+/** Espera um sinal observável (objeto no applet, log, envio ao renderer). */
+async function waitFor(check, what, timeout = 5000) {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > timeout) throw new Error(`sem sinal: ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+/** Simula o documento novo do resize: applet vazio e `did-finish-load` de novo. */
+function reloadDocument(ViewClass, applet) {
+  applet.objects.clear();
+  ViewClass.instances[0].webContents.listeners.get('did-finish-load')();
+}
+
+test('construção acima do teto: o resize não volta ao snapshot velho; loga e avisa a barra (#689)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, state, ViewClass, window, host, logs, cleanup} = setup({saved: seed.getBase64()});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  applet.objects.clear();
+  applet.evalCommand(`grande=${'x'.repeat(400000)}`);
+  assert.ok(applet.getBase64().length > 400000, 'a construção viva passa do teto');
+  host.captureConstruction();
+  await waitFor(() => logs.some((log) => log.extra?.reason === 'tooBig'), 'log do motivo tooBig');
+  const failure = logs.find((log) => log.extra?.reason === 'tooBig');
+  assert.equal(failure.area, 'ggb');
+  assert.equal(failure.extra.limit, 400000);
+  assert.equal(failure.extra.size, applet.getBase64().length);
+  const note = window.sent.filter((item) => item.channel === 'ggb-board').at(-1)?.payload;
+  assert.equal(ptText(note?.note), ptBR['ggb.bar.saveFailed'], 'a barra recebe o aviso pelo canal do quadro');
+  assert.equal(state.ggbBase64, seed.getBase64(), 'o snapshot velho continua sendo o salvo em disco');
+  reloadDocument(ViewClass, applet);
+  await waitFor(() => applet.objects.has('grande'), 'construção viva de volta depois do resize');
+  assert.equal(applet.objects.has('velho'), false, 'o snapshot velho não cobriu a construção viva');
+});
+
+test('save() recusado: o resize não volta ao snapshot velho; loga e avisa a barra (#689)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, state, ViewClass, window, host, logs, cleanup} = setup({saved: seed.getBase64(), saveRefused: true});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  applet.objects.clear();
+  applet.evalCommand('viva=9');
+  host.captureConstruction();
+  await waitFor(() => logs.some((log) => log.extra?.reason === 'saveRefused'), 'log do motivo saveRefused');
+  const note = window.sent.filter((item) => item.channel === 'ggb-board').at(-1)?.payload;
+  assert.equal(ptText(note?.note), ptBR['ggb.bar.saveFailed'], 'a barra recebe o aviso pelo canal do quadro');
+  assert.equal(state.ggbBase64, seed.getBase64(), 'o snapshot velho continua sendo o salvo em disco');
+  reloadDocument(ViewClass, applet);
+  await waitFor(() => applet.objects.has('viva'), 'construção viva de volta depois do resize');
+  assert.equal(applet.objects.has('velho'), false, 'o snapshot velho não cobriu a construção viva');
+});
+
+test('exatamente o teto de 400 mil continua salvando; um caractere a mais devolve o motivo (#689)', async (t) => {
+  const {applet, ipcMain, state, logs, cleanup} = setup();
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  applet.getBase64 = () => 'a'.repeat(400000);
+  assert.deepEqual(await ipcMain.invoke('ggb-snapshot'), {saved: true, size: 400000});
+  assert.equal(state.ggbBase64.length, 400000);
+  applet.getBase64 = () => 'a'.repeat(400001);
+  assert.deepEqual(await ipcMain.invoke('ggb-snapshot'), {saved: false, reason: 'tooBig', size: 400001});
+  assert.ok(logs.some((log) => log.extra?.reason === 'tooBig'), 'o que passa do teto deixa log');
+});
+
+test('a frase do aviso de snapshot não salvo é curta em pt e en (#689)', () => {
+  assert.ok(ptBR['ggb.bar.saveFailed'].length <= 80, `pt: ${ptBR['ggb.bar.saveFailed']}`);
+  assert.ok(en['ggb.bar.saveFailed'].length <= 80, `en: ${en['ggb.bar.saveFailed']}`);
 });
 
 test('aba que não abre no prazo: erro em uma frase, sem pendurar', async (t) => {
