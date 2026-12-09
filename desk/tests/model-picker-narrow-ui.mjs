@@ -23,7 +23,7 @@ const KEY='sk-janela-teste-limite-lateral-11223344';
 const DEEPSEEK='["opencode","deepseek-v4.1-flash-free"]';
 const GPT='["opencode","gpt-5.5"]';
 const PRIVACIDADE='Não guarda nem treina';
-const PRECO='US\\$\\s[\\d.,]+/\\d+ por mi';
+const PRECO='US\\$\\s[\\d.,]+/\\d+ por milhão de tokens';
 const AUTOMATICO='Automático \\(o OpenCode escolhe\\)';
 
 /* O trecho (por padrão de regex) aparece inteiro dentro do elemento? Nome e

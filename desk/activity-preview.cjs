@@ -65,10 +65,11 @@ function cleanTheme(value) {
 /* O que o tutor manda para a prévia: o conteúdo de uma publicação. Título e
    textos não importam aqui; entram defaults para o normalizador. */
 function previewSpec(raw = {}) {
+  const previewTitle = message('activity.preview');
   return normalizeSpec({
-    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title : 'Prévia',
-    objective: typeof raw.objective === 'string' && raw.objective.trim() ? raw.objective : 'Prévia',
-    alternativeMarkdown: typeof raw.alternativeMarkdown === 'string' && raw.alternativeMarkdown.trim() ? raw.alternativeMarkdown : 'Prévia',
+    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title : previewTitle,
+    objective: typeof raw.objective === 'string' && raw.objective.trim() ? raw.objective : previewTitle,
+    alternativeMarkdown: typeof raw.alternativeMarkdown === 'string' && raw.alternativeMarkdown.trim() ? raw.alternativeMarkdown : previewTitle,
     html: raw.html === undefined ? '' : raw.html,
     css: raw.css === undefined ? '' : raw.css,
     js: raw.js === undefined ? '' : raw.js,

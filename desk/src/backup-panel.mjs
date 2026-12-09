@@ -235,7 +235,6 @@ export function renderBackupPanelView(view, defaultExportDestination = view?.des
   const share = `
   <section class="mesa-bkp-sec ${v.section === 'compartilhar' ? '' : 'mesa-bkp-hidden'}" data-bkp-sec="compartilhar" aria-label="${t('backup.nav.share')}">
     <h3>${t('backup.share.title')}</h3>
-    <p>${t('backup.share.lead')}</p>
     <div class="mesa-bkp-status">
       <strong>${t('backup.share.activeCourse', {name: escapeHtml(v.course.name || t('backup.share.noCourse'))})}</strong>
       ${v.course.hasCourse ? '' : `<span>${t('backup.share.openCourse')}</span>`}

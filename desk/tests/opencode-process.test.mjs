@@ -119,7 +119,8 @@ test('stderr sem quebra de linha é descarregado no fim, mascarado', async () =>
   child.exitCode = 1;
   child.emit('exit', 1);
   await assert.rejects(pending, (error) => parseMessage(error.message)?.key === 'err.opencode.startExit');
-  assert.deepEqual(lines, ['resto sem newline ***'], 'o buffer é descarregado no exit');
+  assert.equal(lines[0], 'resto sem newline ***', 'o buffer é descarregado no exit');
+  assert.match(lines[1] || '', /^saiu com código 1 antes da porta/, 'o código de saída vai para o log, não para a frase');
 });
 
 test('o buffer do stderr tem teto e mascara segredo que cruza o corte', () => {
@@ -139,7 +140,7 @@ test('filho que sai antes de anunciar a porta rejeita e limpa o ledger', async (
   const pending = startOpenCodeServer({binary: '/x/opencode', env: {}, spawnProcess, ledgerDir: dir, readProcessInfo: fakeProcessInfo});
   calls[0].child.exitCode = 3;
   calls[0].child.emit('exit', 3);
-  await assert.rejects(pending, (error) => parseMessage(error.message)?.key === 'err.opencode.startExit' && parseMessage(error.message).args.code === '3');
+  await assert.rejects(pending, (error) => parseMessage(error.message)?.key === 'err.opencode.startExit' && !('code' in parseMessage(error.message).args));
   assert.equal(readEntry(dir), null);
 });
 

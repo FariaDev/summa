@@ -178,7 +178,7 @@ async function recoverModelChoice(adapter) {
 async function switchModel(adapter, ref) {
   const response = await adapter.http().request('POST', adapter.route('/model'), {body: {model: ref}});
   if (response.ok) return;
-  throw failure('err.opencode.modelRefused', {status: response.status, model: `${ref.providerID}/${ref.id}`}, {notSent: true, status: response.status});
+  throw failure('err.opencode.modelRefused', {model: `${ref.providerID}/${ref.id}`}, {notSent: true, status: response.status});
 }
 
 /**

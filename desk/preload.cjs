@@ -17,42 +17,42 @@ function asPlain(value,message){if(value==null)return {};if(typeof value!=='obje
 /* Modelo e opções do PDF viajam com a prévia e o salvar; o main valida de novo. */
 function modelFields(raw){
  const out={};
- if(raw.model!==undefined)out.model=asString(raw.model,'Modelo inválido.',40);
- if(raw.options!==undefined){const options=asPlain(raw.options,'Opções inválidas.');if(JSON.stringify(options).length>2000)fail('Opções inválidas.');out.options=JSON.parse(JSON.stringify(options));}
+ if(raw.model!==undefined)out.model=asString(raw.model,uiMsg('err.preload.model'),40);
+ if(raw.options!==undefined){const options=asPlain(raw.options,uiMsg('err.preload.options'));if(JSON.stringify(options).length>2000)fail(uiMsg('err.preload.options'));out.options=JSON.parse(JSON.stringify(options));}
  return out;
 }
 function asString(value,message,max){if(typeof value!=='string')fail(message);if(value.length>max)fail(message);return value;}
 function activityArgs(value,{hash=false,state=false}={}){
- const raw=asPlain(value,'Atividade inválida.');
- const id=asString(raw.id,'Atividade inválida.',64);
- if(!/^act-[a-z0-9][a-z0-9-]{2,63}$/.test(id)||!Number.isInteger(raw.version)||raw.version<1)fail('Atividade inválida.');
- const out={id,version:raw.version,scopeRef:asString(raw.scopeRef,'A sessão mudou; reabra a atividade.',80)};
- if(hash)out.hash=asString(raw.hash,'Versão inválida.',80);
+ const raw=asPlain(value,uiMsg('err.preload.activity'));
+ const id=asString(raw.id,uiMsg('err.preload.activity'),64);
+ if(!/^act-[a-z0-9][a-z0-9-]{2,63}$/.test(id)||!Number.isInteger(raw.version)||raw.version<1)fail(uiMsg('err.preload.activity'));
+ const out={id,version:raw.version,scopeRef:asString(raw.scopeRef,uiMsg('err.preload.sessionChanged'),80)};
+ if(hash)out.hash=asString(raw.hash,uiMsg('err.preload.version'),80);
  if(state)out.state=activityStateArg(raw.state);
  return out;
 }
 /** Estado de peça (valores + tentativa) nos tetos do store; o Abrir no quadro usa o mesmo corte. */
 function activityStateArg(value){
- if(value===null||typeof value!=='object'||Array.isArray(value))fail('Estado da atividade inválido.');
+ if(value===null||typeof value!=='object'||Array.isArray(value))fail(uiMsg('err.preload.activityState'));
  const envelope=JSON.stringify(value);
- if(!envelope||new TextEncoder().encode(envelope).length>MAX_ACTIVITY_ENVELOPE)fail('Estado da atividade acima do limite.');
+ if(!envelope||new TextEncoder().encode(envelope).length>MAX_ACTIVITY_ENVELOPE)fail(uiMsg('err.preload.activityStateTooBig'));
  /** @type {Array<[string,number]>} */
  const limits=[['values',MAX_ACTIVITY_VALUES],['attempt',MAX_ACTIVITY_ATTEMPT]];
  for(const [key,max] of limits){
   const part=value[key];
   if(part===undefined||part===null)continue;
   const text=JSON.stringify(part);
-  if(!text||new TextEncoder().encode(text).length>max)fail('Estado da atividade acima do limite.');
+  if(!text||new TextEncoder().encode(text).length>max)fail(uiMsg('err.preload.activityStateTooBig'));
  }
  return value;
 }
 /* H4: publicar o rascunho da prévia no fim do turno. O main confere o escopo e
    resolve o id; o preload só corta forma e tamanho. */
 function previewArgs(value){
- const raw=asPlain(value,'Prévia inválida.');
- const previaId=asString(raw.previaId,'Prévia inválida.',80);
- if(!/^prv-[a-z0-9]{8,24}$/.test(previaId))fail('Prévia inválida.');
- return {previaId,scopeRef:asString(raw.scopeRef,'A sessão mudou; reabra a atividade.',80)};
+ const raw=asPlain(value,uiMsg('err.preload.preview'));
+ const previaId=asString(raw.previaId,uiMsg('err.preload.preview'),80);
+ if(!/^prv-[a-z0-9]{8,24}$/.test(previaId))fail(uiMsg('err.preload.preview'));
+ return {previaId,scopeRef:asString(raw.scopeRef,uiMsg('err.preload.sessionChanged'),80)};
 }
 
 /* ---------- chat lateral: validação do preload ----------
@@ -67,33 +67,33 @@ function sidechatId(value,message){
 }
 function sidechatRefs(raw){
  if(raw==null)return [];
- if(!Array.isArray(raw)||raw.length>MAX_SIDE_REFS)fail('Referências inválidas.');
+ if(!Array.isArray(raw)||raw.length>MAX_SIDE_REFS)fail(uiMsg('err.preload.references'));
  return raw.map(item=>{
-  const ref=asPlain(item,'Referência inválida.');
-  const path=asString(ref.path||'','Referência inválida.',MAX_SIDE_PATH);
-  if(!path)fail('Referência inválida.');
+  const ref=asPlain(item,uiMsg('err.preload.reference'));
+  const path=asString(ref.path||'',uiMsg('err.preload.reference'),MAX_SIDE_PATH);
+  if(!path)fail(uiMsg('err.preload.reference'));
   const page=ref.page==null?1:Number(ref.page);
-  if(!Number.isFinite(page)||page<1)fail('Referência inválida.');
+  if(!Number.isFinite(page)||page<1)fail(uiMsg('err.preload.reference'));
   return {path,page:Math.trunc(page)};
  });
 }
 function sidechatArgs(value,{refs=false,fresh=false}={}){
- const raw=asPlain(value,'Pedido inválido.');
- const out={id:sidechatId(raw.id,'Chat lateral inválido.')};
+ const raw=asPlain(value,uiMsg('err.preload.request'));
+ const out={id:sidechatId(raw.id,uiMsg('err.preload.sideChat'))};
  if(refs)out.refs=sidechatRefs(raw.refs);
- if(fresh&&raw.fresh!==undefined){if(typeof raw.fresh!=='boolean')fail('Pedido inválido.');out.fresh=raw.fresh;}
+ if(fresh&&raw.fresh!==undefined){if(typeof raw.fresh!=='boolean')fail(uiMsg('err.preload.request'));out.fresh=raw.fresh;}
  return out;
 }
 /* `sidechatOpen` não tem id: ele abre/retoma o chat da conversa principal. */
 function sidechatOpenArgs(value){
- const raw=asPlain(value,'Pedido inválido.');
+ const raw=asPlain(value,uiMsg('err.preload.request'));
  const out={refs:sidechatRefs(raw.refs)};
- if(raw.fresh!==undefined){if(typeof raw.fresh!=='boolean')fail('Pedido inválido.');out.fresh=raw.fresh;}
+ if(raw.fresh!==undefined){if(typeof raw.fresh!=='boolean')fail(uiMsg('err.preload.request'));out.fresh=raw.fresh;}
  return out;
 }
 function sidechatModel(raw){
- const model=asPlain(raw,'Modelo inválido.');
- return {provider:asString(model.provider||'','Modelo inválido.',80),id:asString(model.id||'','Modelo inválido.',200)};
+ const model=asPlain(raw,uiMsg('err.preload.model'));
+ return {provider:asString(model.provider||'',uiMsg('err.preload.model'),80),id:asString(model.id||'',uiMsg('err.preload.model'),200)};
 }
 /* Anexos da bandeja do lateral: imagens (data URL; o main mede e encolhe) e cadernos
    `{caminho, pagina, nome}` (o main só aceita os que a Mesa já conhece). */
@@ -101,18 +101,18 @@ const MAX_SIDE_ATTACH=4,MAX_SIDE_IMAGE=40000000;
 function sidechatAttachments(raw){
  const out={};
  if(raw.images!==undefined){
-  if(!Array.isArray(raw.images)||raw.images.length>MAX_SIDE_ATTACH)fail('Imagens inválidas.');
-  out.images=raw.images.map(item=>({dataUrl:asString(asPlain(item,'Imagem inválida.').dataUrl,'Imagem inválida.',MAX_SIDE_IMAGE)}));
+  if(!Array.isArray(raw.images)||raw.images.length>MAX_SIDE_ATTACH)fail(uiMsg('err.preload.images'));
+  out.images=raw.images.map(item=>({dataUrl:asString(asPlain(item,uiMsg('err.preload.image')).dataUrl,uiMsg('err.preload.image'),MAX_SIDE_IMAGE)}));
  }
  if(raw.notebooks!==undefined){
-  if(!Array.isArray(raw.notebooks)||raw.notebooks.length>MAX_SIDE_ATTACH)fail('Cadernos inválidos.');
+  if(!Array.isArray(raw.notebooks)||raw.notebooks.length>MAX_SIDE_ATTACH)fail(uiMsg('err.preload.notebooks'));
   out.notebooks=raw.notebooks.map(item=>{
-   const book=asPlain(item,'Caderno inválido.');
+   const book=asPlain(item,uiMsg('err.preload.notebook'));
    const pagina=Number(book.pagina);
-   if(!Number.isInteger(pagina)||pagina<1)fail('Caderno inválido.');
+   if(!Number.isInteger(pagina)||pagina<1)fail(uiMsg('err.preload.notebook'));
    /* O trecho (`recorte`) passa como veio; o main confere as medidas (notebook-note.cjs). */
-   const excerpt=book.recorte===undefined?{}:{recorte:asPlain(book.recorte,'Caderno inválido.')};
-   return {caminho:asString(book.caminho,'Caderno inválido.',MAX_SIDE_PATH),pagina,nome:asString(book.nome??'','Caderno inválido.',200),...excerpt};
+   const excerpt=book.recorte===undefined?{}:{recorte:asPlain(book.recorte,uiMsg('err.preload.notebook'))};
+   return {caminho:asString(book.caminho,uiMsg('err.preload.notebook'),MAX_SIDE_PATH),pagina,nome:asString(book.nome??'',uiMsg('err.preload.notebook'),200),...excerpt};
   });
  }
  return out;
@@ -323,32 +323,32 @@ const deskApi={
  /* Tamanho da interface (Acessibilidade): zoom desta janela, só de 0,9 a 1,5. */
  setUiScale:f=>{const n=Number(f);if(n>=0.9&&n<=1.5&&webFrame.getZoomFactor()!==n)webFrame.setZoomFactor(n);},
  backupStatus:()=>invoke('backup-status'),backupList:()=>invoke('backup-list'),backupPickFolder:()=>invoke('backup-pick-folder'),
- backupConfig:p=>invoke('backup-config',asPlain(p,'Configuração inválida.')),
+ backupConfig:p=>invoke('backup-config',asPlain(p,uiMsg('err.preload.config'))),
  backupRun:p=>invoke('backup-run',p),backupVerify:id=>invoke('backup-verify',{snapshotId:id}),
  backupRestorePreview:id=>invoke('backup-restore-preview',{snapshotId:id}),backupRestoreApply:(id,options)=>invoke('backup-restore-apply',{planId:id,materials:options?.materials,restoreConfig:options?.restoreConfig===true}),backupRestoreCancel:id=>invoke('backup-restore-cancel',{planId:id}),
  backupActiveCourse:()=>invoke('backup-active-course'),backupGitPush:()=>invoke('backup-git-push'),
  sharePickFile:()=>invoke('share-pick-file'),shareExportCourse:p=>invoke('share-export-course',p),shareImportPreview:p=>invoke('share-import-preview',p),shareImportCourse:p=>invoke('share-import-course',p),backupOpenFolder:p=>invoke('backup-open-folder',p),
- studySearch:p=>invoke('study-search',asPlain(p,'Busca inválida.')),
+ studySearch:p=>invoke('study-search',asPlain(p,uiMsg('err.preload.search'))),
  studySearchCatalog:()=>invoke('study-search-catalog'),
- studySearchResolve:p=>invoke('study-search-resolve',{id:asString(asPlain(p,'Resultado inválido.').id,'Resultado inválido.',200)}),
- studySearchOpen:p=>invoke('study-search-open',{id:asString(asPlain(p,'Resultado inválido.').id,'Resultado inválido.',200)}),
+ studySearchResolve:p=>invoke('study-search-resolve',{id:asString(asPlain(p,uiMsg('err.preload.result')).id,uiMsg('err.preload.result'),200)}),
+ studySearchOpen:p=>invoke('study-search-open',{id:asString(asPlain(p,uiMsg('err.preload.result')).id,uiMsg('err.preload.result'),200)}),
  studyNotesRead:()=>invoke('study-notes-read'),
  courseNotesList:courseId=>invoke('course-notes-list',{courseId}),
  courseNotesRead:request=>invoke('course-notes-read',request),
  courseNotesWrite:request=>invoke('course-notes-write',request),
  courseNotesReveal:request=>invoke('course-notes-reveal',request),
  courseNotesObsidian:()=>invoke('course-notes-obsidian'),
- studyNotesSave:p=>invoke('study-notes-save',asPlain(p,'Anotação inválida.')),
+ studyNotesSave:p=>invoke('study-notes-save',asPlain(p,uiMsg('err.preload.annotation'))),
  studyReviewToday:()=>invoke('study-review-today'),
- studyReviewGrade:p=>invoke('study-review-grade',asPlain(p,'Revisão inválida.')),
- studyReviewKind:p=>invoke('study-review-kind',asPlain(p,'Revisão inválida.')),
- studyStatsSummary:p=>invoke('study-stats-summary',asPlain(p,'Período inválido.')),
- studyStatsControl:p=>invoke('study-stats-control',asPlain(p,'Sessão inválida.')),
- studyStatsReset:p=>invoke('study-stats-reset',asPlain(p,'Pedido inválido.')),
+ studyReviewGrade:p=>invoke('study-review-grade',asPlain(p,uiMsg('err.preload.review'))),
+ studyReviewKind:p=>invoke('study-review-kind',asPlain(p,uiMsg('err.preload.review'))),
+ studyStatsSummary:p=>invoke('study-stats-summary',asPlain(p,uiMsg('err.preload.period'))),
+ studyStatsControl:p=>invoke('study-stats-control',asPlain(p,uiMsg('err.preload.session'))),
+ studyStatsReset:p=>invoke('study-stats-reset',asPlain(p,uiMsg('err.preload.request'))),
  openDroppedPDF:(file,panelIndex=0)=>{
   const droppedPath=webUtils.getPathForFile(file);
   if(!droppedPath)fail(uiMsg('err.drop.pdfOnly'));
-  if(!Number.isInteger(panelIndex)||panelIndex<0||panelIndex>1)fail('Leitor inválido.');
+  if(!Number.isInteger(panelIndex)||panelIndex<0||panelIndex>1)fail(uiMsg('err.preload.reader'));
   return invoke('open-dropped-pdf',{path:droppedPath,panelIndex});
  },
  /* PDF solto no chat: vira caminho aqui, sem copiar o arquivo; o main confere o
@@ -364,7 +364,7 @@ const deskApi={
     passa pelo renderer — o main abre o diálogo e classifica
     (`first-run-resolve-picked-folder`). */
  firstRunDefaults:()=>invoke('first-run-defaults'),
- firstRunPrepare:folder=>invoke('first-run-prepare',asString(folder,'Escolha uma pasta de dados válida.',4096)),
+ firstRunPrepare:folder=>invoke('first-run-prepare',asString(folder,uiMsg('err.preload.folder'),4096)),
  firstRunPickDataFolder:()=>invoke('first-run-pick-data-folder'),
  firstRunResolveDrop:files=>{
   const paths=Array.from(files||[]).slice(0,200).map(file=>{try{return webUtils.getPathForFile(file);}catch{return '';}}).filter(Boolean);
@@ -375,25 +375,25 @@ const deskApi={
  revealCourseFolder:()=>invoke('course-reveal-folder'),
   courseLibrary:()=>invoke('course-library'),
  ambitusInkStatus:()=>invoke('ambitus-ink-status'),
- ambitusInkSet:p=>invoke('ambitus-ink-set',asPlain(p,'Pedido inválido.')),
- pdfPageLabelsGet:p=>invoke('pdf-page-labels-get',asString(p,'PDF inválido.',4096)),
- pdfPageLabelsSave:p=>invoke('pdf-page-labels-save',asPlain(p,'Numeração inválida.')),
+ ambitusInkSet:p=>invoke('ambitus-ink-set',asPlain(p,uiMsg('err.preload.request'))),
+ pdfPageLabelsGet:p=>invoke('pdf-page-labels-get',asString(p,uiMsg('err.preload.pdf'),4096)),
+ pdfPageLabelsSave:p=>invoke('pdf-page-labels-save',asPlain(p,uiMsg('err.preload.pageLabels'))),
  layoutPresetsGet:()=>invoke('layout-presets-get'),
- layoutPresetsSave:p=>invoke('layout-presets-save',asPlain(p,'Layout inválido.')),
- reviewUndo:payload=>invoke('review-undo',asPlain(payload,'Não foi possível desfazer.')),
- studyNotesUndo:payload=>invoke('study-notes-undo',asPlain(payload,'Não foi possível desfazer.')),
+ layoutPresetsSave:p=>invoke('layout-presets-save',asPlain(p,uiMsg('err.preload.layout'))),
+ reviewUndo:payload=>invoke('review-undo',asPlain(payload,uiMsg('err.preload.undo'))),
+ studyNotesUndo:payload=>invoke('study-notes-undo',asPlain(payload,uiMsg('err.preload.undo'))),
  /* Idioma da interface (#41): o main passa o idioma já resolvido na abertura da janela (sem piscar em outro idioma); a troca vai por `languageSet`. */
  initialLanguage:(process.argv.find(arg=>arg.startsWith('--mesa-language='))||'').slice('--mesa-language='.length),
  /* Barra de título própria no Windows e no Linux (title-bar-host.cjs): o main diz na abertura se ela vale. */
  titleBarMode:(process.argv.find(arg=>arg.startsWith('--mesa-titlebar='))||'').slice('--mesa-titlebar='.length),
- titleBarOverlay:overlay=>invoke('title-bar-overlay',asPlain(overlay,'Barra de título inválida.')),
- titleBarMenu:at=>invoke('title-bar-menu',asPlain(at,'Posição do menu inválida.')),
+ titleBarOverlay:overlay=>invoke('title-bar-overlay',asPlain(overlay,uiMsg('err.preload.titleBar'))),
+ titleBarMenu:at=>invoke('title-bar-menu',asPlain(at,uiMsg('err.preload.menuPosition'))),
  languageGet:()=>invoke('language-get'),
  languageRelink:()=>invoke('language-relink'),
  languageSet:request=>{
-  const raw=asPlain(request,'Idioma inválido.');const out={};
-  if(raw.ui!==undefined)out.ui=asString(raw.ui,'Idioma inválido.',8);
-  if(raw.tutor!==undefined)out.tutor=asString(raw.tutor,'Idioma inválido.',8);
+  const raw=asPlain(request,uiMsg('err.preload.language'));const out={};
+  if(raw.ui!==undefined)out.ui=asString(raw.ui,uiMsg('err.preload.language'),8);
+  if(raw.tutor!==undefined)out.tutor=asString(raw.tutor,uiMsg('err.preload.language'),8);
   return invoke('language-set',out);
  },
  /* Modelos grátis do OpenCode Zen (#44): a chave só passa daqui para o main (campo manual); nenhum canal devolve a chave, só a máscara. */
@@ -402,8 +402,8 @@ const deskApi={
  opencodeClipboardPeek:()=>invoke('opencode-clipboard-peek'),
  opencodeClipboardAccept:()=>invoke('opencode-clipboard-accept'),
  opencodeClipboardForget:()=>invoke('opencode-clipboard-forget'),
- opencodeKeySave:key=>invoke('opencode-key-save',{key:asString(key,'Chave inválida.',400)}),
- opencodeKeyTest:key=>invoke('opencode-key-test',key===undefined||key===''?{}:{key:asString(key,'Chave inválida.',400)}),
+ opencodeKeySave:key=>invoke('opencode-key-save',{key:asString(key,uiMsg('err.preload.key'),400)}),
+ opencodeKeyTest:key=>invoke('opencode-key-test',key===undefined||key===''?{}:{key:asString(key,uiMsg('err.preload.key'),400)}),
  opencodeKeyRemove:()=>invoke('opencode-key-remove'),
  opencodeAuthFileUse:()=>invoke('opencode-auth-file-use'),
  /* Entrada por provedor do OpenCode (API v2 do `serve`): a chave de API passa
@@ -411,36 +411,36 @@ const deskApi={
     token, código ou URL de credencial para a janela. */
  opencodeProviders:()=>invoke('opencode-providers'),
  opencodeProviderLoginStart:request=>{
-  const raw=asPlain(request,'Login inválido.');const out={integrationID:asString(raw.integrationID,'Login inválido.',80)};
-  if(raw.methodID!==undefined)out.methodID=asString(raw.methodID,'Login inválido.',120);
-  if(raw.key!==undefined)out.key=asString(raw.key,'Chave inválida.',400);
-  if(raw.label!==undefined)out.label=asString(raw.label,'Login inválido.',120);
+  const raw=asPlain(request,uiMsg('err.preload.login'));const out={integrationID:asString(raw.integrationID,uiMsg('err.preload.login'),80)};
+  if(raw.methodID!==undefined)out.methodID=asString(raw.methodID,uiMsg('err.preload.login'),120);
+  if(raw.key!==undefined)out.key=asString(raw.key,uiMsg('err.preload.key'),400);
+  if(raw.label!==undefined)out.label=asString(raw.label,uiMsg('err.preload.login'),120);
   return invoke('opencode-provider-login-start',out);
  },
- opencodeProviderLoginStatus:request=>invoke('opencode-provider-login-status',{attemptID:asString(asPlain(request,'Login inválido.').attemptID,'Login inválido.',120)}),
- opencodeProviderLoginOpen:request=>invoke('opencode-provider-login-open',{attemptID:asString(asPlain(request,'Login inválido.').attemptID,'Login inválido.',120)}),
- opencodeProviderLoginComplete:request=>{const raw=asPlain(request,'Login inválido.');return invoke('opencode-provider-login-complete',{attemptID:asString(raw.attemptID,'Login inválido.',120),code:asString(raw.code,'Código inválido.',4000)});},
- opencodeProviderLoginCancel:request=>invoke('opencode-provider-login-cancel',{attemptID:asString(asPlain(request,'Login inválido.').attemptID,'Login inválido.',120)}),
+ opencodeProviderLoginStatus:request=>invoke('opencode-provider-login-status',{attemptID:asString(asPlain(request,uiMsg('err.preload.login')).attemptID,uiMsg('err.preload.login'),120)}),
+ opencodeProviderLoginOpen:request=>invoke('opencode-provider-login-open',{attemptID:asString(asPlain(request,uiMsg('err.preload.login')).attemptID,uiMsg('err.preload.login'),120)}),
+ opencodeProviderLoginComplete:request=>{const raw=asPlain(request,uiMsg('err.preload.login'));return invoke('opencode-provider-login-complete',{attemptID:asString(raw.attemptID,uiMsg('err.preload.login'),120),code:asString(raw.code,uiMsg('err.preload.code'),4000)});},
+ opencodeProviderLoginCancel:request=>invoke('opencode-provider-login-cancel',{attemptID:asString(asPlain(request,uiMsg('err.preload.login')).attemptID,uiMsg('err.preload.login'),120)}),
 
  opencodePaidAck:()=>invoke('opencode-paid-ack'),
  /* Relatar um problema (#62): o renderer manda só motor e modelo em uso; o relatório volta limpo. A issue abre só pelo endereço que o próprio main montou. */
  triageReport:choice=>{const raw=choice&&typeof choice==='object'?choice:{};return invoke('triage-report',{engine:typeof raw.engine==='string'?raw.engine.slice(0,40):'',model:typeof raw.model==='string'?raw.model.slice(0,200):''});},
- triageOpenIssue:url=>invoke('triage-open-issue',{url:asString(url,'Endereço inválido.',8000)}),
+ triageOpenIssue:url=>invoke('triage-open-issue',{url:asString(url,uiMsg('err.preload.address'),8000)}),
  init:()=>invoke('init'),switchCourse:id=>invoke('switch-course',id),settings:change=>invoke('pi-settings',change),openPDF:()=>invoke('open-pdf'),readPDF:p=>invoke('read-pdf',p),readImage:p=>invoke('read-image',p),openImage:p=>invoke('open-image',p),
  /* Bytes de uma imagem/saída do histórico (#121): id opaco, sem caminho. */
  historyMediaRead:id=>{
-  const value=asString(id,'Mídia do histórico inválida.',80);
-  if(!HISTORY_MEDIA_ID.test(value))fail('Mídia do histórico inválida.');
+  const value=asString(id,uiMsg('err.preload.historyMedia'),80);
+  if(!HISTORY_MEDIA_ID.test(value))fail(uiMsg('err.preload.historyMedia'));
   return invoke('history-media-read',{id:value});
  },ggbShow:p=>invoke('ggb-view',p),ggbFreeze:()=>invoke('ggb-freeze'),ggbShot:()=>invoke('ggb-shot'),ggbSnapshot:()=>invoke('ggb-snapshot'),ggbBoard:()=>invoke('ggb-board'),ggbRestore:()=>invoke('ggb-restore'),onGgbOpen:fn=>ipcRenderer.on('ggb-open',fn),onGgbBoard:fn=>ipcRenderer.on('ggb-board',(_e,status)=>fn(status)),onGgbReady:fn=>ipcRenderer.on('ggb-ready',(_e,status)=>fn(status)),save:s=>invoke('save-state',s),
  onSaveFlush:fn=>ipcRenderer.on('renderer-save-flush',()=>{Promise.resolve().then(()=>fn()).finally(()=>ipcRenderer.send('renderer-save-flushed')).catch(()=>{});}),
  connect:historyIdentity=>invoke('pi-connect',typeof historyIdentity==='string'?{historyIdentity}:{}),connectCancel:()=>invoke('pi-connect-cancel'),health:()=>invoke('pi-health'),prompt:p=>invoke('pi-prompt',p),tutorWarm:p=>invoke('tutor-warm',p),abort:attemptId=>invoke('pi-abort',typeof attemptId==='string'?{attemptId}:{}),retryLastTurn:()=>invoke('pi-retry-last-turn'),compact:i=>invoke('pi-compact',i),commands:()=>invoke('pi-commands'),autoCompaction:e=>invoke('pi-auto-compaction',e),respond:d=>invoke('pi-response',d),newSession:options=>{
   const raw=typeof options==='string'?{engine:options}:options&&typeof options==='object'?options:{};
   const request={};
-  if(raw.engine!=null)request.engine=asString(raw.engine,'Sessão inválida.',24);
-  if(raw.carryFrom!=null)request.carryFrom=asString(raw.carryFrom,'Sessão inválida.',4096);
-  if(raw.mode!=null)request.mode=asString(raw.mode,'Sessão inválida.',16);
-  if(raw.roundExamId!=null)request.roundExamId=asString(raw.roundExamId,'Prova inválida.',64);
+  if(raw.engine!=null)request.engine=asString(raw.engine,uiMsg('err.preload.session'),24);
+  if(raw.carryFrom!=null)request.carryFrom=asString(raw.carryFrom,uiMsg('err.preload.session'),4096);
+  if(raw.mode!=null)request.mode=asString(raw.mode,uiMsg('err.preload.session'),16);
+  if(raw.roundExamId!=null)request.roundExamId=asString(raw.roundExamId,uiMsg('err.preload.exam'),64);
   return invoke('new-session',request);
  },
  examRound:action=>invoke('exam-round',action),
@@ -478,7 +478,7 @@ const deskApi={
  activityScope:()=>invoke('activity-scope'),
  /* Abrir no quadro (#228): o id da peça; o host lê o resto da matéria ativa. O
     estado só vem quando a gravação do card não terminou a tempo. */
- quadroOpenFromCourse:(id,state)=>invoke('quadro-open-from-course',{id:asString(id,'Peça inválida.',80),...(state===undefined?{}:{state:activityStateArg(state)})}),
+ quadroOpenFromCourse:(id,state)=>invoke('quadro-open-from-course',{id:asString(id,uiMsg('err.preload.piece'),80),...(state===undefined?{}:{state:activityStateArg(state)})}),
  /* Largura do texto da resposta (#42): a prévia do tutor mede nela por padrão. */
  activityColumn:width=>invoke('activity-column',{width:Number(width)||0}),
  activityRead:p=>invoke('activity-read',activityArgs(p)),
@@ -491,47 +491,47 @@ const deskApi={
   ipcRenderer.on('desk-activity',listener);
   return ()=>ipcRenderer.removeListener('desk-activity',listener);
  },
- ...(()=>{const cid=(r,m='Cartão inválido.')=>asString(r.cardId??r.id,m,80),main=(r,m='Cartão inválido.')=>asString(r.id,m,80);return {cardList:()=>invoke('card-list'),cardDraft:p=>{const r=asPlain(p,'Rascunho inválido.');return invoke('card-draft',{id:main(r),draft:asPlain(r.draft,'Rascunho inválido.')});},cardAnswer:p=>{const r=asPlain(p,'Resposta inválida.');return invoke('card-answer',{id:main(r),answer:asPlain(r.answer,'Resposta inválida.')});},cardDismiss:p=>invoke('card-dismiss',{id:main(asPlain(p,'Cartão inválido.'))}),cardConclude:p=>invoke('card-conclude',{id:main(asPlain(p,'Cartão inválido.'))}),noteCardSave:p=>invoke('note-card-save',{id:main(asPlain(p,'Nota inválida.'))}),onCard:fn=>{if(typeof fn!=='function')return()=>{};const l=(_e,d)=>fn(d);ipcRenderer.on('desk-card',l);return()=>ipcRenderer.removeListener('desk-card',l);},sidechatCardDraft:p=>{const r=asPlain(p,'Rascunho inválido.');return invoke('sidechat-card-draft',{...sidechatArgs(r),cardId:cid(r),draft:asPlain(r.draft,'Rascunho inválido.')});},sidechatCardAnswer:p=>{const r=asPlain(p,'Resposta inválida.');return invoke('sidechat-card-answer',{...sidechatArgs(r),cardId:cid(r),answer:asPlain(r.answer,'Resposta inválida.')});},sidechatCardDismiss:p=>{const r=asPlain(p,'Cartão inválido.');return invoke('sidechat-card-dismiss',{...sidechatArgs(r),cardId:cid(r)});},sidechatCardConclude:p=>{const r=asPlain(p,'Cartão inválido.');return invoke('sidechat-card-conclude',{...sidechatArgs(r),cardId:cid(r)});}};})(),
+ ...(()=>{const cid=(r,m=uiMsg('err.preload.card'))=>asString(r.cardId??r.id,m,80),main=(r,m=uiMsg('err.preload.card'))=>asString(r.id,m,80);return {cardList:()=>invoke('card-list'),cardDraft:p=>{const r=asPlain(p,uiMsg('err.preload.draft'));return invoke('card-draft',{id:main(r),draft:asPlain(r.draft,uiMsg('err.preload.draft'))});},cardAnswer:p=>{const r=asPlain(p,uiMsg('err.preload.response'));return invoke('card-answer',{id:main(r),answer:asPlain(r.answer,uiMsg('err.preload.response'))});},cardDismiss:p=>invoke('card-dismiss',{id:main(asPlain(p,uiMsg('err.preload.card')))}),cardConclude:p=>invoke('card-conclude',{id:main(asPlain(p,uiMsg('err.preload.card')))}),noteCardSave:p=>invoke('note-card-save',{id:main(asPlain(p,uiMsg('err.preload.note')))}),onCard:fn=>{if(typeof fn!=='function')return()=>{};const l=(_e,d)=>fn(d);ipcRenderer.on('desk-card',l);return()=>ipcRenderer.removeListener('desk-card',l);},sidechatCardDraft:p=>{const r=asPlain(p,uiMsg('err.preload.draft'));return invoke('sidechat-card-draft',{...sidechatArgs(r),cardId:cid(r),draft:asPlain(r.draft,uiMsg('err.preload.draft'))});},sidechatCardAnswer:p=>{const r=asPlain(p,uiMsg('err.preload.response'));return invoke('sidechat-card-answer',{...sidechatArgs(r),cardId:cid(r),answer:asPlain(r.answer,uiMsg('err.preload.response'))});},sidechatCardDismiss:p=>{const r=asPlain(p,uiMsg('err.preload.card'));return invoke('sidechat-card-dismiss',{...sidechatArgs(r),cardId:cid(r)});},sidechatCardConclude:p=>{const r=asPlain(p,uiMsg('err.preload.card'));return invoke('sidechat-card-conclude',{...sidechatArgs(r),cardId:cid(r)});}};})(),
  materialPreview:p=>{
-  const raw=asPlain(p,'Prévia inválida.');
-  return invoke('material-preview',{title:asString(raw.title||'','Título inválido.',MAX_FREE_TITLE),markdown:asString(raw.markdown||'','Conteúdo inválido.',MAX_FREE_MARKDOWN),revision:asString(raw.revision,'Revisão inválida.',128),requestId:asString(raw.requestId,'Prévia inválida.',64),...modelFields(raw)});
+  const raw=asPlain(p,uiMsg('err.preload.preview'));
+  return invoke('material-preview',{title:asString(raw.title||'',uiMsg('err.preload.title'),MAX_FREE_TITLE),markdown:asString(raw.markdown||'',uiMsg('err.preload.content'),MAX_FREE_MARKDOWN),revision:asString(raw.revision,uiMsg('err.preload.review'),128),requestId:asString(raw.requestId,uiMsg('err.preload.preview'),64),...modelFields(raw)});
  },
- materialPreviewCancel:p=>invoke('material-preview-cancel',{requestId:asString(asPlain(p,'Prévia inválida.').requestId,'Prévia inválida.',64)}),
- courseSaveMaterial:p=>{const raw=asPlain(p,'Pedido inválido.');return invoke('course-save-material',{title:asString(raw.title||'','Título inválido.',MAX_FREE_TITLE),markdown:asString(raw.markdown||'','Conteúdo inválido.',MAX_FREE_MARKDOWN),draftId:asString(raw.draftId||'','Rascunho inválido.',64),...modelFields(raw)});},
- freeAddMaterial:p=>{const raw=asPlain(p,'Pedido inválido.');return invoke('free-add-material',{courseId:asString(raw.courseId||'','Matéria inválida.',400),materialId:asString(raw.materialId||'','Material inválido.',128)});},
- freeSaveMaterial:p=>{const raw=asPlain(p,'Pedido inválido.');return invoke('free-save-material',{title:asString(raw.title||'','Título inválido.',MAX_FREE_TITLE),markdown:asString(raw.markdown||'','Conteúdo inválido.',MAX_FREE_MARKDOWN),draftId:asString(raw.draftId||'','Rascunho inválido.',64),...modelFields(raw)});},
- freePromote:p=>{const raw=asPlain(p,'Pedido inválido.');return invoke('free-promote',{name:asString(raw.name||'','Nome inválido.',MAX_FREE_NAME)});},
- freeRename:p=>{const raw=asPlain(p,'Pedido inválido.');return invoke('free-rename',{title:asString(raw.title||'','Título inválido.',MAX_FREE_TITLE)});},
+ materialPreviewCancel:p=>invoke('material-preview-cancel',{requestId:asString(asPlain(p,uiMsg('err.preload.preview')).requestId,uiMsg('err.preload.preview'),64)}),
+ courseSaveMaterial:p=>{const raw=asPlain(p,uiMsg('err.preload.request'));return invoke('course-save-material',{title:asString(raw.title||'',uiMsg('err.preload.title'),MAX_FREE_TITLE),markdown:asString(raw.markdown||'',uiMsg('err.preload.content'),MAX_FREE_MARKDOWN),draftId:asString(raw.draftId||'',uiMsg('err.preload.draft'),64),...modelFields(raw)});},
+ freeAddMaterial:p=>{const raw=asPlain(p,uiMsg('err.preload.request'));return invoke('free-add-material',{courseId:asString(raw.courseId||'',uiMsg('err.preload.course'),400),materialId:asString(raw.materialId||'',uiMsg('err.preload.material'),128)});},
+ freeSaveMaterial:p=>{const raw=asPlain(p,uiMsg('err.preload.request'));return invoke('free-save-material',{title:asString(raw.title||'',uiMsg('err.preload.title'),MAX_FREE_TITLE),markdown:asString(raw.markdown||'',uiMsg('err.preload.content'),MAX_FREE_MARKDOWN),draftId:asString(raw.draftId||'',uiMsg('err.preload.draft'),64),...modelFields(raw)});},
+ freePromote:p=>{const raw=asPlain(p,uiMsg('err.preload.request'));return invoke('free-promote',{name:asString(raw.name||'',uiMsg('err.preload.name'),MAX_FREE_NAME)});},
+ freeRename:p=>{const raw=asPlain(p,uiMsg('err.preload.request'));return invoke('free-rename',{title:asString(raw.title||'',uiMsg('err.preload.title'),MAX_FREE_TITLE)});},
  onTutorMaterial:fn=>ipcRenderer.on('tutor-material',(_e,data)=>{if(typeof fn==='function')fn(data);}),
  /* Chat lateral: canais próprios, escopados à conversa principal atual. */
  sidechatOpen:p=>invoke('sidechat-open',sidechatOpenArgs(p)),
  sidechatRead:p=>invoke('sidechat-read',sidechatArgs(p)),
- sidechatPrompt:p=>{const raw=asPlain(p,'Pedido inválido.');return invoke('sidechat-prompt',{...sidechatArgs(raw),text:sidechatText(raw.text,'Mensagem inválida.',Array.isArray(raw.images)&&raw.images.length>0),...sidechatAttachments(raw)});},
+ sidechatPrompt:p=>{const raw=asPlain(p,uiMsg('err.preload.request'));return invoke('sidechat-prompt',{...sidechatArgs(raw),text:sidechatText(raw.text,uiMsg('err.preload.message'),Array.isArray(raw.images)&&raw.images.length>0),...sidechatAttachments(raw)});},
  sidechatWarm:p=>invoke('sidechat-warm',sidechatArgs(p)),
  sidechatAbort:p=>invoke('sidechat-abort',sidechatArgs(p)),
- sidechatSave:p=>invoke('sidechat-save',{...sidechatArgs(p),draft:asString(asPlain(p,'Pedido inválido.').draft??'','Rascunho inválido.',MAX_SIDE_TEXT)}),
- sidechatSetModel:p=>{const raw=asPlain(p,'Pedido inválido.');return invoke('sidechat-set-model',{...sidechatArgs(raw),model:sidechatModel(raw.model)});},
+ sidechatSave:p=>invoke('sidechat-save',{...sidechatArgs(p),draft:asString(asPlain(p,uiMsg('err.preload.request')).draft??'',uiMsg('err.preload.draft'),MAX_SIDE_TEXT)}),
+ sidechatSetModel:p=>{const raw=asPlain(p,uiMsg('err.preload.request'));return invoke('sidechat-set-model',{...sidechatArgs(raw),model:sidechatModel(raw.model)});},
  sidechatContext:p=>invoke('sidechat-context',sidechatArgs(p,{refs:true})),
  sidechatRespond:p=>{
-  const raw=asPlain(p,'Pedido inválido.');
+  const raw=asPlain(p,uiMsg('err.preload.request'));
   const value=sidechatArgs(raw);
-  const response=asPlain(raw.response,'Resposta inválida.');
-  const responseId=asString(response.id||'','Resposta inválida.',200);
-  if(!responseId)fail('Resposta inválida.');
+  const response=asPlain(raw.response,uiMsg('err.preload.response'));
+  const responseId=asString(response.id||'',uiMsg('err.preload.response'),200);
+  if(!responseId)fail(uiMsg('err.preload.response'));
   const clean={id:responseId};
-  if(typeof response.value==='string')clean.value=asString(response.value,'Resposta inválida.',4000);
+  if(typeof response.value==='string')clean.value=asString(response.value,uiMsg('err.preload.response'),4000);
   if(response.confirmed===true)clean.confirmed=true;
   if(response.cancelled===true)clean.cancelled=true;
   if(response.answers!==undefined){
-   const answers=asPlain(response.answers,'Resposta inválida.');
+   const answers=asPlain(response.answers,uiMsg('err.preload.response'));
    const entries=Object.entries(answers);
-   if(entries.length>16)fail('Resposta inválida.');
+   if(entries.length>16)fail(uiMsg('err.preload.response'));
    const out=Object.create(null);
    for(const [question,item] of entries){
-    if(!question||question.length>4000)fail('Resposta inválida.');
-    if(typeof item==='string')out[question]=asString(item,'Resposta inválida.',4000);
+    if(!question||question.length>4000)fail(uiMsg('err.preload.response'));
+    if(typeof item==='string')out[question]=asString(item,uiMsg('err.preload.response'),4000);
     else if(Array.isArray(item)&&item.length<=32&&item.every(entry=>typeof entry==='string'&&entry.length<=4000))out[question]=item;
-    else fail('Resposta inválida.');
+    else fail(uiMsg('err.preload.response'));
    }
    clean.answers=out;
   }
@@ -541,10 +541,10 @@ const deskApi={
  /* A página do caderno renderizada pelo main (o mesmo `ler_caderno`): o envio
     do cartão usa o PNG cheio quando só restou a miniatura reduzida no disco. */
  readNotebookPage:p=>{
-  const raw=asPlain(p,'Caderno inválido.');
-  const caminho=asString(raw.caminho,'Caderno inválido.',MAX_SIDE_PATH);
+  const raw=asPlain(p,uiMsg('err.preload.notebook'));
+  const caminho=asString(raw.caminho,uiMsg('err.preload.notebook'),MAX_SIDE_PATH);
   const pagina=Number(raw.pagina);
-  if(!caminho||!Number.isInteger(pagina)||pagina<1)fail('Caderno inválido.');
+  if(!caminho||!Number.isInteger(pagina)||pagina<1)fail(uiMsg('err.preload.notebook'));
   return invoke('notebook-page-read',{caminho,pagina});
  },
  onCaptureAvailability:fn=>ipcRenderer.on('capture-availability',(_e,data)=>{if(typeof fn==='function')fn(data);}),
@@ -552,7 +552,7 @@ const deskApi={
  onSidechatEvent:fn=>ipcRenderer.on('sidechat-event',(_e,data)=>{if(typeof fn==='function')fn(data);}),
  sidechatAlwaysOnTop:on=>invoke('sidechat-always-on-top',{on:on===true}),
  /* Modo mini (mini-mode-host.cjs): `{on?, alwaysOnTop?}` → `{on, alwaysOnTop}`. */
- miniMode:p=>invoke('mini-mode',asPlain(p,'Pedido inválido.')),
+ miniMode:p=>invoke('mini-mode',asPlain(p,uiMsg('err.preload.request'))),
  getConfig:()=>invoke('get-config'),saveConfig:(c,options)=>invoke('save-config',c,options),setCalculatorVisible:visible=>invoke('desk-calculator',visible===true),passivityPreference:enabled=>invoke('passivity-preference',enabled),webSearchPreference:enabled=>invoke('web-search-preference',enabled),passivityDismiss:details=>invoke('passivity-dismiss',details),pickFolder:()=>invoke('pick-folder'),pickXopp:()=>invoke('pick-xopp'),pickExecutable:kind=>invoke('pick-executable',kind),logError:line=>invoke('desk-log',line),
  /* Contrato do tutor (#180): nome, origem e texto; o main não devolve caminho. */
  tutorContract:()=>invoke('tutor-contract'),
@@ -561,14 +561,14 @@ const deskApi={
  /* Fila e bandeja guardadas: `{items, held}` / `{images, held}`. */
  pendingSave:p=>invoke('pending-save',p),traySave:p=>invoke('tray-save',p),
  /* Foto do celular (#36): o servidor da rede local só sobe por aqui. `address` escolhe a interface entre as que o host listou. */
- phoneStart:p=>invoke('phone-start',{address:typeof p?.address==='string'?asString(p.address,'Endereço inválido.',64):''}),phoneStop:()=>invoke('phone-stop'),phoneStatus:()=>invoke('phone-status'),
+ phoneStart:p=>invoke('phone-start',{address:typeof p?.address==='string'?asString(p.address,uiMsg('err.preload.address'),64):''}),phoneStop:()=>invoke('phone-stop'),phoneStatus:()=>invoke('phone-status'),
  onPhoneEvent:fn=>ipcRenderer.on('phone-event',(_e,data)=>{if(typeof fn==='function')fn(data);}),
  endDaySave:p=>invoke('end-day-save',p),resumeClear:()=>invoke('resume-clear'),bookmarksSave:p=>invoke('bookmarks-save',p),reviewSave:p=>invoke('review-save',p),reviewDraft:p=>invoke('review-draft',p),reviewDraftCancel:id=>invoke('review-draft-cancel',id),
  reviewProposalRespond:payload=>{
-  const raw=asPlain(payload,'Proposta inválida.');
-  const id=asString(raw.id,'Proposta inválida.',80);
-  const status=asString(raw.status,'Proposta inválida.',16);
-  const item=raw.item==null?undefined:asPlain(raw.item,'Proposta inválida.');
+  const raw=asPlain(payload,uiMsg('err.preload.proposal'));
+  const id=asString(raw.id,uiMsg('err.preload.proposal'),80);
+  const status=asString(raw.status,uiMsg('err.preload.proposal'),16);
+  const item=raw.item==null?undefined:asPlain(raw.item,uiMsg('err.preload.proposal'));
   return invoke('review-proposal-respond',item?{id,status,item}:{id,status});
  },
  onReviewProposal:fn=>{
@@ -584,7 +584,7 @@ const deskApi={
   return ()=>ipcRenderer.removeListener('review-proposal-cancel',listener);
  },
  /* Link externo de uma view web (applet): o dialog da Mesa responde antes de o main abrir no navegador (#81). */
- linkConfirmRespond:payload=>{const raw=asPlain(payload,'Link inválido.');return invoke('link-confirm-respond',{id:asString(raw.id,'Link inválido.',80),ok:raw.ok===true});},
+ linkConfirmRespond:payload=>{const raw=asPlain(payload,uiMsg('err.preload.link'));return invoke('link-confirm-respond',{id:asString(raw.id,uiMsg('err.preload.link'),80),ok:raw.ok===true});},
  onLinkConfirm:fn=>{
   if(typeof fn!=='function')return ()=>{};
   const listener=(_event,data)=>fn(data);ipcRenderer.on('link-confirm',listener);
@@ -595,25 +595,25 @@ const deskApi={
  testMode:()=>invoke('test-mode'),
  conversations:()=>invoke('conversation-list'),
  libraryChats:()=>invoke('library-chats'),
- libraryChatOpen:id=>invoke('library-chat-open',asString(id,'Sessão inválida.',40)),
+ libraryChatOpen:id=>invoke('library-chat-open',asString(id,uiMsg('err.preload.session'),40)),
  libraryChatUpdate:value=>{
-  const raw=asPlain(value,'Alteração inválida.');
-  const id=asString(raw.id,'Sessão inválida.',40),patch=asPlain(raw.patch,'Alteração inválida.');
+  const raw=asPlain(value,uiMsg('err.preload.change'));
+  const id=asString(raw.id,uiMsg('err.preload.session'),40),patch=asPlain(raw.patch,uiMsg('err.preload.change'));
   return invoke('library-chat-update',{id,patch});
  },
- notify:payload=>{const value=asPlain(payload,'Aviso inválido.');asString(value.body||'','Aviso inválido.',MAX_NOTIFY);return invoke('notify',value);},
- badge:value=>{if(value!=null&&(typeof value!=='number'||!Number.isFinite(value)))fail('Selo inválido.');return invoke('badge',value);},
+ notify:payload=>{const value=asPlain(payload,uiMsg('err.preload.notice'));asString(value.body||'',uiMsg('err.preload.notice'),MAX_NOTIFY);return invoke('notify',value);},
+ badge:value=>{if(value!=null&&(typeof value!=='number'||!Number.isFinite(value)))fail(uiMsg('err.preload.seal'));return invoke('badge',value);},
  setKeymap:payload=>{
-  const value=asPlain(payload,'Mapa de atalhos inválido.');
-  const menu=asPlain(value.menu,'Mapa de atalhos inválido.');
+  const value=asPlain(payload,uiMsg('err.preload.keymap'));
+  const menu=asPlain(value.menu,uiMsg('err.preload.keymap'));
   const entries=Object.entries(menu);
-  if(entries.length>MAX_KEYMAP)fail('Mapa de atalhos inválido.');
+  if(entries.length>MAX_KEYMAP)fail(uiMsg('err.preload.keymap'));
   for(const [id,accel] of entries){
-   if(typeof id!=='string'||id.length>MAX_KEY)fail('Mapa de atalhos inválido.');
-   if(accel!=null&&(typeof accel!=='string'||accel.length>MAX_ACCEL))fail('Atalho inválido.');
+   if(typeof id!=='string'||id.length>MAX_KEY)fail(uiMsg('err.preload.keymap'));
+   if(accel!=null&&(typeof accel!=='string'||accel.length>MAX_ACCEL))fail(uiMsg('err.preload.shortcut'));
   }
   const rawKeys=value.keys==null?[]:value.keys;
-  if(!Array.isArray(rawKeys)||rawKeys.length>MAX_KEYMAP)fail('Mapa de atalhos inválido.');
+  if(!Array.isArray(rawKeys)||rawKeys.length>MAX_KEYMAP)fail(uiMsg('err.preload.keymap'));
   keys.entries=rawKeys.map(normalizeEntry).filter(Boolean);
   return invoke('set-keymap',{menu});
  },

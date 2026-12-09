@@ -104,7 +104,7 @@ function createKeyStore({dir, cipher}) {
 
   async function save(key) {
     /* Da chave só saem tipo e tamanho: o texto dela nunca entra na mensagem. */
-    if (typeof key !== 'string' || !key) throw new Error(message('err.opencode.badKey', {type: typeof key, length: typeof key === 'string' ? key.length : 0}));
+    if (typeof key !== 'string' || !key) throw new Error(message('err.opencode.badKey'));
     if (!(await cipher.available())) throw new Error(message('err.opencode.vaultUnavailable'));
     const blob = await cipher.encrypt(key);
     if (!Buffer.isBuffer(blob) || blob.includes(Buffer.from(key, 'utf8'))) throw new Error(message('err.opencode.notEncrypted'));

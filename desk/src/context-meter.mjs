@@ -39,8 +39,12 @@ export function updateMeter(usage){
  if(!visible)return;
  const bar=meter.querySelector('i');if(bar)bar.setAttribute('style',statusCore.meterFill(nat));
  const em=meter.querySelector('em');if(em)em.textContent=statusCore.meterText(nat);
- const tip=t('meter.tip',{pct,used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
- meter.title=tip;
+ /* O balão mostra só a porcentagem em linguagem simples; o número exato de
+    tokens fica no title/aria-description do medidor. */
+ const tip=t('meter.tip',{pct});
+ const exact=t('meter.aria',{pct,used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
+ meter.title=exact;
+ meter.setAttribute('aria-description',exact);
  setMeterTip(tip);
 }
 /* O balão do medidor é árvore do núcleo (`core/statusview.bend` → `ctxTip`):

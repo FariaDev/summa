@@ -233,14 +233,14 @@ test('painel: push do Git tem botão acessível e reporta o mapeamento raiz→re
   const dialog = panel.element;
   const button = findAction(dialog, 'git-push');
   assert.ok(button, 'botão de push existe');
-  assert.equal(button.textContent, 'Enviar para o remoto (Git)');
-  assert.equal(button.getAttribute('aria-label'), 'Enviar o backup para o repositório Git remoto');
+  assert.equal(button.textContent, 'Enviar agora');
+  assert.equal(button.getAttribute('aria-label'), 'Enviar o backup para o destino configurado');
   assert.ok(dialog.querySelector('[data-bkp-gitmap]').textContent.includes('/tmp/git-backup'), 'mapeamento do repositório visível');
 
   dialog.dispatch('click', {target: button});
   await flush();
   assert.equal(calls.filter((call) => call.fn === 'enviarGit').length, 1);
-  assert.match(liveText(dialog), /Push ok: \/tmp\/git-backup → git@host:mesa\.git \(main\)/);
+  assert.match(liveText(dialog), /Backup enviado: \/tmp\/git-backup → git@host:mesa\.git \(main\)/);
   panel.fechar();
 });
 
@@ -252,7 +252,7 @@ test('painel: push recusado explica que o backup local continua válido', async 
   const dialog = panel.element;
   dialog.dispatch('click', {target: findAction(dialog, 'git-push')});
   await flush();
-  assert.match(liveText(dialog), /Push não concluído: rejeitado \(non-fast-forward\)\. O backup local continua válido\./);
+  assert.match(liveText(dialog), /O envio não terminou: rejeitado \(non-fast-forward\)\. O backup local continua válido\./);
   panel.fechar();
 });
 

@@ -39,7 +39,7 @@ function commandList(payload) {
  */
 async function listCommands(port) {
   const response = await port.request('GET', '/api/command', {query: port.location()});
-  if (!response.ok) throw Error(message('err.opencode.commandsFailed', {status: response.status}));
+  if (!response.ok) throw Error(message('err.opencode.commandsFailed'));
   return commandList(response.payload);
 }
 
