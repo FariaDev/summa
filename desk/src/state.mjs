@@ -511,7 +511,7 @@ let courseLoadGeneration=0;
    `loadCourse` é o orquestrador fino: publica o workspace, carrega os
    leitores e fecha o layout; nada aqui espera rede nem PDF. */
 /** @param {any} data */
-export function applyCourseData(data){
+function applyCourseData(data){
  const previousCourseId=S.currentCourseId;
  const previousSession=S.currentSession;
  S.workspace=data.workspace||{kind:data.courseId==='mesa-free'?'free':'course',id:data.courseId||''};
