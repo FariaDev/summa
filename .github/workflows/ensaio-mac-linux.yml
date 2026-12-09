@@ -22,6 +22,11 @@ name: Ensaio no macOS e no Linux
 # e o AppImage precisa do FUSE para montar (a instalação oficial do
 # instalador-linux.yml também roda sob xvfb por isso).
 on:
+  # TEMPORÁRIO (sai antes do merge): o GitHub só aceita dispatch de workflow
+  # que já está na branch padrão, então o push nesta branch é o que dispara
+  # o ensaio 1.5.1 → 1.5.2 para a PR. Os fallbacks abaixo valem só sem inputs.
+  push:
+    branches: [ensaio-mac-linux]
   workflow_dispatch:
     inputs:
       from:
@@ -49,8 +54,8 @@ jobs:
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 60
     env:
-      FROM_TAG: ${{ inputs.from }}
-      TO_VERSION: ${{ inputs.versao }}
+      FROM_TAG: ${{ inputs.from || 'v1.5.1' }}
+      TO_VERSION: ${{ inputs.versao || 'v1.5.2' }}
       # A API pública do GitHub responde 403 no IP compartilhado do runner ao
       # resolver a latest quando o destino vem vazio; o token só lê a release.
       GITHUB_TOKEN: ${{ github.token }}
