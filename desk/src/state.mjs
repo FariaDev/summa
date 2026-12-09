@@ -12,13 +12,10 @@ import {pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf-rotations.mjs'
 import {deactivateGeogebra} from './ggb.mjs';
 import {initCalculator} from './calc.mjs';
 import {beginCourse as beginSupport,attachPanels as attachSupport,formOpen} from './support.mjs';
-import toastCore from './generated/toastview.core.js';
-import statusCore from './generated/statusview.core.js';
 import tutorHeaderCore from './generated/tutorheader.core.js';
 import deskFlagsCore from './generated/deskflags.core.js';
 import conferirCore from './generated/conferir.core.js';
 import boxCore from './generated/composerbox.core.js';
-import {build} from './view-host.mjs';
 import {applyHelpFlags} from './dialogs.mjs';
 import deliveryCore from './generated/agentdelivery.core.js';
 import {captureViewLayout} from './layout-presets.mjs';
@@ -26,9 +23,11 @@ import {t,text as translate,formatDate,currentLanguage} from './ui-text.mjs';
 import {displayFreeTitle} from './study/free-names.mjs';
 import {updateContextDock,contextDockOpen} from './context-dock.mjs';
 import {message} from './i18n.mjs';
-import {applyAttrs,applyAttrsOn,applyView} from './live-view.mjs';
+import {applyAttrsOn} from './live-view.mjs';
 import {updateMeter,renderAutoCompact,refreshMeter,installContextMeter} from './context-meter.mjs';
 export {refreshMeter};
+import {toast,connectionState,activity,activityLive} from './toast-queue.mjs';
+export {toast,connectionState,activity,activityLive};
 import {applyEngineVisibility,setLegacySession} from './visible-engines-ui.mjs';
 import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,sessionEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
 import {detachConnectFlight,createConnectRunner} from './connect-flight.mjs';
@@ -49,7 +48,7 @@ export const S={supportsImages:true,switching:false,modelCatalog:[],library:/** 
    #17): quem o diz na coluna é o `tutor-state.mjs`. */
 S.link={state:'',label:'',reason:''};
 S.choice={model:'',level:'',provider:'',id:''};
-function announceLink(){try{window.dispatchEvent(new Event('desk-tutor-link'));}catch{}}
+export function announceLink(){try{window.dispatchEvent(new Event('desk-tutor-link'));}catch{}}
 /* `provider` e `id` só escolhem o logo do indicador (2026-10-21). */
 export function setTutorChoice(model,level,provider='',id=''){S.choice={model:String(model||''),level:String(level||''),provider:String(provider||''),id:String(id||'')};announceLink();}
 /* O motor recusou a escolha no turno: o indicador e a faixa passam a mostrar
@@ -131,80 +130,6 @@ function applyEngineFacts(){
     state ↔ tutor-header. */
  try{window.dispatchEvent(new Event('desk-engine-facts'));}catch{}
 }
-/* Fila de toasts e faixa de atividade desenhadas pelo núcleo provado
-   (`core/toastview.bend` → `toastview.core.js`). O host mantém os elementos
-   vivos e os timers: a saída é uma transição no nó que já está no DOM, e
-   recriá-lo cortaria a animação e o `transitionend`. */
-const toastQueue=[];
-
-function toastNode(item){return toastCore.toastItem(toastItemFact(item));}
-/* Um aviso por vez: quem decide é `toastPush` (núcleo). O host só aplica o
-   resultado — o aviso que estava na tela sai na hora (repetido ou não) e o
-   tempo conta a partir do novo. */
-export function toast(text){
- if(!text||text==='stopped')return;
- const box=$('#toast');if(!box)return;
- const asList=toastQueue.reduceRight((tail,it)=>({$:'Con',head:toastItemFact(it),tail}),{$:'Nil'});
- const next=toastCore.toastPush(asList,translate(String(text)));
- for(const old of toastQueue.splice(0)){clearTimeout(old.timer);old.el.remove();}
- const item={text:next.head.text,closing:next.head.closing};
- toastQueue.push(item);
- const el=item.el=build(toastNode(item));
- box.append(el);
- raiseToast(box);
- const remove=()=>{clearTimeout(item.timer);el.remove();const at=toastQueue.indexOf(item);if(at>=0)toastQueue.splice(at,1);if(!box.childElementCount)lowerToast(box);};
- el.addEventListener('transitionend',remove,{once:true});
- item.timer=setTimeout(()=>{
-  item.closing=true;
-  applyAttrs(el,toastNode(item));
-  item.timer=setTimeout(remove,600);
- },3200);
-}
-function toastItemFact(item){return{$:'Toast',text:item.text,closing:item.closing};}
-/* Nenhum aviso atrás de diálogo aberto (#42): o `#toast` é um popover manual e
-   vai para o topo da camada superior a cada aviso — mostrar de novo o põe
-   acima de um `<dialog>` modal aberto depois dele. Sem aviso, sai da camada. */
-function raiseToast(box){
- if(typeof box.showPopover!=='function')return;
- try{if(box.matches(':popover-open'))box.hidePopover();box.showPopover();}catch{}
-}
-function lowerToast(box){
- try{if(box.matches?.(':popover-open'))box.hidePopover();}catch{}
-}
-/* Diálogo aberto com um aviso já na tela: o aviso volta para cima dele. */
-if(typeof MutationObserver==='function'&&typeof document!=='undefined'){
- new MutationObserver(records=>{
-  if(!records.some(r=>/** @type {HTMLDialogElement} */ (r.target)?.tagName==='DIALOG'&&/** @type {HTMLDialogElement} */ (r.target).open))return;
-  const box=$('#toast');
-  if(box?.childElementCount)raiseToast(box);
- }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
-}
-/* O ponto de conexão é árvore do núcleo (`core/statusview.bend` → `statusDot`):
-   classe, `data-tip` e `aria-label` vêm dos fatos. O elemento do index.html
-   continua o mesmo (o tooltip delega por identidade) e o `title` que o
-   tooltip.mjs devolve ao sair do hover não sobrevive à troca de estado. */
-function connStateOf(state){
- if(state==='connecting')return{$:'ConnConnecting'};
- if(state==='online')return{$:'ConnOnline'};
- if(state==='error')return{$:'ConnError'};
- return{$:'ConnOff'};
-}
-/* Sem rótulo, o texto de ligado × desligado vem do núcleo (`tutorheader`
-   → `linkLabel`); o host só passa o que é dele ("Chamando o tutor", "Tutor sem
-   resposta"). O núcleo `statusview` é compartilhado com a Conversa e cairia em
-   "Tutor desconectado" — por isso o rótulo nunca chega vazio. */
-export function connectionState(state,label,reason){
- const dot=$('#status-dot');if(!dot)return;
- const text=String(label||tutorHeaderCore.linkLabel(state==='online'));
- applyAttrs(dot,statusCore.statusDot(connStateOf(state),text),['class','hidden','data-tip','title']);
- /* O ponto mora dentro do indicador de modelo e esforço: o estado e o rótulo
-    seguem para ele pelo evento (o `connect()` e a saúde passam por aqui). */
- S.link={state:String(state||''),label:text,reason:state==='error'?String(reason||''):''};
- announceLink();
-}
-export function activity(text){const box=$('#activity');if(box)applyView(box,toastCore.activityView(translate(String(text||''))));}
-/* Passo ao vivo no lugar da linha simples: ponto pulsante + rótulo curto. */
-export function activityLive(text){const box=$('#activity');if(box)applyView(box,toastCore.activityLiveView(translate(String(text||''))));}
 /* Rolagem: seguir só quando o usuário já está no fim (medido antes da mutação).
    Em janelas baixas (media query `max-height:700px`) o `#chat` vira o scroller
    e o `#messages` cresce com o conteúdo; nos tamanhos normais o `#messages`
