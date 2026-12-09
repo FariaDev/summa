@@ -63,9 +63,12 @@ jobs:
           git config --global user.email "ci@mesa.local"
 
       # Dois por vez é o default medido do corredor (tests/run-hunts.mjs): com
-      # mais, o Electron demora a pintar e o hunt reprova sem defeito.
+      # mais, o Electron demora a pintar e o hunt reprova sem defeito. O Xvfb
+      # é explícito com espera de prontidão (desk/scripts/xvfb-pronto.sh,
+      # padrão da #738): sob xvfb-run o primeiro Electron podia nascer antes
+      # de o servidor aceitar conexão.
       - name: Hunts (npm run hunts)
-        run: xvfb-run -a npm run hunts
+        run: bash scripts/xvfb-pronto.sh npm run hunts
 
       - name: Capturas da falha
         if: failure()
