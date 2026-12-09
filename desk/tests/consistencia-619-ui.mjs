@@ -14,7 +14,7 @@ import {
  withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,tinyPdf,
  statusOnline,setTheme,resizeWindow,FAKE_OPENCODE,fakeEngineLauncher,
 } from './helpers.mjs';
-import {nextFrames} from './waits.mjs';
+import {nextFrames,pollUntil} from './waits.mjs';
 
 /** Cores resolvidas dos tokens no tema corrente, por sonda fora da tela. */
 const probeColors=(page)=>page.evaluate(()=>{
@@ -154,7 +154,10 @@ await withArtifacts('consistencia-619-chamando',async ctx=>{
  for(const theme of ['light','dark']){
   await setTheme(page,theme);
   const colors=await probeColors(page);
-  const cancel=await styleOf(page,'#connect-cancel');
+  /* A borda do botão tem transição de cor; no Windows da CI a leitura logo após
+     a troca de tema pegou a cor do tema anterior (run 48294414367 na main e PR
+     #743). Espera a borda assentar e mantém a asserção sobre o último valor. */
+  const cancel=await pollUntil(()=>styleOf(page,'#connect-cancel'),(style)=>style.borderColor===colors.border,{timeout:3000,what:`a borda do Cancelar assentar no tema ${theme}`,onTimeout:'return'});
   assert.equal(cancel.borderColor,colors.border,`${theme}: Cancelar com a borda --border do botão secundário comum`);
   assert.notEqual(cancel.borderColor,colors.borderStrong,`${theme}: Cancelar fora da borda forte`);
  }
