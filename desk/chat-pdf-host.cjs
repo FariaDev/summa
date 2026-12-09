@@ -73,11 +73,16 @@ function createChatPdfHost({pageCount, grant, sources, resolve = resolveTutorPdf
 
   /* `file` tira o caminho do texto do erro (o Node põe o caminho inteiro na
      mensagem de ENOENT); o nome fica. Erro já marcado volta intacto para o
-     `text()` traduzir (#648); o resto é achatado e cortado em 300. */
+     `text()` traduzir (#648), cortado em 300 se o corte não quebrar a marca;
+     o resto é achatado e cortado em 300. */
   function failureDetail(error, file = '') {
     const text = error instanceof Error ? error.message : String(error);
     const named = file ? text.split(file).join(baseName(file)) : text;
-    if (parseMessage(named)) return named;
+    if (parseMessage(named)) {
+      if (named.length <= 300) return named;
+      const cut = named.slice(0, 300);
+      if (parseMessage(cut)) return cut;
+    }
     return named.replace(/[\uE000\uE001\uE002]/g, ' ').slice(0, 300);
   }
 

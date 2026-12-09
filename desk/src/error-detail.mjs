@@ -73,8 +73,9 @@ export function causeText(error) {
 /**
  * A causa como argumento de outra mensagem marcada. Causa já marcada volta
  * intacta: o `message()` de fora escapa e o `text()` traduz na tela (#648);
- * achatá-la punha a chave crua na frase. Texto comum só é achatado quando
- * tem o separador U+E001, que o `message()` recusaria num argumento comum.
+ * achatá-la punha a chave crua na frase. Texto comum é achatado (marca
+ * solta fora, separador vira espaço): o `message()` recusaria o separador
+ * num argumento comum e a marca solta vazaria crua na tela.
  * @param {unknown} error
  * @returns {string}
  * @example message('err.claude.persistFailed', {cause: causeArg(error)})
@@ -82,7 +83,6 @@ export function causeText(error) {
 export function causeArg(error) {
   const text = causeText(error);
   if (parseMessage(text)) return text;
-  if (!text.includes(MESSAGE_SEP)) return text;
   return text.replaceAll(MESSAGE_MARK, '').replaceAll(MESSAGE_ESC, '').replaceAll(MESSAGE_SEP, ' ');
 }
 

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {describeReceived, invalidValue, causeArg, causeText} from '../src/error-detail.mjs';
-import {createI18n, message} from '../src/i18n.mjs';
+import {createI18n, message, MESSAGE_ESC as ESC, MESSAGE_MARK as MARK} from '../src/i18n.mjs';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
 
@@ -76,8 +76,10 @@ test('causeArg mantém mensagem aninhada intacta e as duas frases aparecem', () 
 
 /* #648: texto comum com o separador U+E001 continua achatado, porque o
    message() de fora recusa separador solto num argumento comum. */
-test('causeArg achata só texto comum com o separador; sem separador passa como veio', () => {
+test('causeArg achata texto comum (marca solta fora, separador vira espaço) e deixa o resto como veio', () => {
   assert.equal(causeArg(new Error('falha a\uE001b')), 'falha a b');
+  assert.equal(causeArg(new Error(`falha${MARK}x`)), 'falhax', 'U+E000 solto em texto comum sai no achatamento');
+  assert.equal(causeArg(new Error(`falha${ESC}x`)), 'falhax', 'U+E002 solto em texto comum sai no achatamento');
   assert.equal(causeArg(new Error("ENOENT: open '/Users/ana/a.pdf'")), "ENOENT: open '…/a.pdf'");
   assert.equal(causeArg(undefined), '');
 });
