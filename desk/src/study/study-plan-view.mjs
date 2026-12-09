@@ -162,7 +162,7 @@ function renderPop() {
       atTaskLimit ? make('p', {id: 'study-plan-task-limit'}, [t('plan.taskLimit', {max: plan.PLAN_LIMITS.tasks})]) : null,
     ]),
     make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length, canLink))),
-    make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'add', ...(atTaskLimit ? {disabled: '', 'aria-describedby': 'study-plan-task-limit'} : {})}, [iconNode('plus'), t('plan.add')]),
+    make('button', {type: 'button', class: 'study-plan-add cfg-layout-prefer-add', 'data-action': 'add', ...(atTaskLimit ? {disabled: '', 'aria-describedby': 'study-plan-task-limit'} : {})}, [t('plan.add')]),
     make('div', {class: 'study-plan-notes'}, [make('label', {class: 'study-plan-label', for: 'study-plan-notes'}, [t('plan.notes')]), notes]),
     examSection(cur.exams ?? []),
   );
