@@ -8,6 +8,7 @@ import {addAttachments,hideQuoteButton,MAX_ATTACH,MAX_ATTACH_BYTES} from '../cha
 import findCore from '../generated/find.core.js';
 import pdfView from '../generated/pdfview.core.js';
 import pdfPage from '../generated/pdfpageview.core.js';
+import {panelShellNode,printedRowNode,dropHintNode,viewportNode,dividerNode,rotateBtnNode,collapseBtnNode,optionNodes,pageAria,findButtonLabel,rotateToast,printedStatusText,printedCurrentText,printedOwnHint,printedOffsetTitle,printedInvalidText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedNoApiHint,printedSavedOffsetText,dropInvalidText,dropUnavailableText,dropOpenedText} from './pdf-page-view.mjs';
 import readerSheet from '../generated/readersheet.core.js';
 import {applyIcons,build,renderInto,renderChildren} from '../view-host.mjs';
 import {navBack,toggleNav} from '../nav-loader.mjs';
@@ -25,9 +26,11 @@ import {paintPdfDropHint} from './pdf-reader-labels.mjs';
 import {centerFindMark,findAnchorPage,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
 import {pageCanvas,exportPageCanvas} from './page-canvas.mjs';
 import {normalizeRotation,pdfRotationFor,rememberPdfRotation} from './pdf-rotations.mjs';
-// A árvore do leitor vem do `core/pdfpageview.bend` (moldura, páginas e
-// destaques) e do `core/pdfview.bend` (rótulos/classes do chrome). Este arquivo
-// só aplica no DOM (`view-host.mjs`), injeta os SVGs e fica com o mundo:
+// A moldura do leitor é do aplicador (`pdf-page-view.mjs`, #720/ADR 0003) e o
+// chrome (classes do painel, placeholder, rótulos de página/zoom) do
+// `core/pdfview.bend`; do `core/pdfpageview.bend` ficam as regras de domínio
+// (rotação, numeração impressa, segmentos de destaque). Este arquivo só
+// aplica no DOM (`view-host.mjs`), injeta os SVGs e fica com o mundo:
 // PDF.js, medição/scroll, virtualização, canvas/textLayer, goto, divisores e IPC.
 const pdfCache=new Map(),pdfInflight=new Map();
 async function cachedPdf(file){
@@ -57,9 +60,7 @@ async function cachedPdf(file){
  pdfInflight.set(file,job);
  try{return await job;}finally{pdfInflight.delete(file);}
 }
-// Lista do artefato Bend (`Con`/`Nil`) a partir de um array JS.
-function bendList(items){let out={$:'Nil'};for(let i=items.length-1;i>=0;i--)out={$:'Con',head:items[i],tail:out};return out;}
-// Andaime `data-icon` do núcleo vira SVG do host (o aplicador compartilhado
+// Andaime `data-icon` da moldura vira SVG do host (o aplicador compartilhado
 // com o popover de navegação: `view-host.mjs`).
 const iconize=root=>applyIcons(root,icon);
 // O aplicador não faz diff: a região trocada é substituída pela árvore nova.
@@ -168,7 +169,7 @@ export class PdfPanel {
    PrintedOffsetSave:()=>this.savePrintedOffset(),
    PrintedOffsetAuto:()=>this.clearPrintedOffset()
   };
-  this.el=build(pdfPage.panelShell(this.shellFacts()),this.handlers);
+  this.el=build(panelShellNode(this.shellFacts()),this.handlers);
   iconize(this.el);
   this.el.addEventListener('pointerdown',()=>rememberPdfReader(this));
   $('#pdf-grid').append(this.el);this.q=s=>this.el.querySelector(s);
@@ -209,7 +210,7 @@ export class PdfPanel {
    this.setMore(false);
    if(focusInside)this.q('.more')?.focus();
   });
-  this.printedRow=build(pdfPage.printedRow(this.label,this.printedOpen),this.handlers);
+  this.printedRow=build(printedRowNode(this.label,this.printedOpen),this.handlers);
   iconize(this.printedRow);
   this.q('.pdf-stage').before(this.printedRow);
   const pagerInput=this.q('.page-number');
@@ -227,7 +228,7 @@ export class PdfPanel {
    this.closePager();
    this.q('.pager')?.focus();
   });
-  this.dropHint=build(pdfPage.dropHint(this.label),{});
+  this.dropHint=build(dropHintNode(this.label),{});
   this.q('.pdf-stage').append(this.dropHint);
   this._drop=bindPdfDrop(this.el,{onActive:on=>this.setDropActive(on),onDrop:file=>this.dropPDF(file)});
   this.paintPrinted();
@@ -244,10 +245,10 @@ export class PdfPanel {
   this.resize=new ResizeObserver(()=>{const w=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-w}px`);if(!box.offsetWidth){this._hidden=true;return;}if(this._hidden){this._hidden=false;box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;}if(w===this._width)return;this._width=w;this.rememberScroll();clearTimeout(this.resizeTimer);this.resizeTimer=setTimeout(()=>this.render(),120);});this.resize.observe(box);
  }
  get label(){return translatedPanelLabel(this.configuredLabel);}
- // Fatos do painel para o núcleo: rótulo, biblioteca, documento atual e os
+ // Fatos do painel para o aplicador: rótulo, biblioteca, documento atual e os
  // estados de minimizar/busca (a `pinned` é do `state.mjs`, depois do build).
- shellFacts(){return{$:'PdfShell',label:this.label,options:this.optionList(),path:this.path||'',minimized:!!this.minimized,findOpen:!!this.findOpen,rotation:toNat(this.rotation)};}
- optionList(){return bendList((S.library||[]).map(p=>({$:'PdfOption',name:String(p.name??''),path:String(p.path??'')})));}
+ shellFacts(){return{label:this.label,options:this.optionList(),path:this.path||'',minimized:!!this.minimized,findOpen:!!this.findOpen,rotation:this.rotation};}
+ optionList(){return (S.library||[]).map(p=>({name:String(p.name??''),path:String(p.path??'')}));}
  /* Leitor sem material: numa matéria é a folha "Lista 0" (diz como pôr algo ali);
     na aba Livre (e sem matéria) segue o vazio da própria aba. */
  readerState(){
@@ -263,10 +264,10 @@ export class PdfPanel {
       e Mais opções: página, busca e favoritos não têm onde agir (#27 B3). */
    this.el.toggleAttribute('data-no-material',state.$==='PdfSheet'||state.$==='PdfEmpty'||state.$==='PdfFailed');
    fitReaderStatus(this.el);
-  const out=pdfPage.viewport(state,{$:'Nil'});
-  if(out.$!=='Some')return;
+  const frame=viewportNode(state);
+  if(!frame)return;
   const box=this.q('.pdf-viewport');
-  renderInto(box,out.value,this.handlers);
+  renderInto(box,frame,this.handlers);
   iconize(box);
  }
  hasSheet(){return !!this.q('.pdf-viewport .reader-sheet');}
@@ -280,7 +281,7 @@ export class PdfPanel {
  askTutor(){
   window.dispatchEvent(new CustomEvent('desk-reader-sheet',{detail:{action:'tutor',seed:uiText(readerSheet.tutorSeed(String(S.activeCourseName||'')))}}));
  }
-  populate(){const selected=this.path;renderChildren(this.q('.pdf-select'),pdfPage.optionNodes(this.optionList(),this.path||''));if(selected)this.q('.pdf-select').value=selected;this.titleSelect();this.materialPicker?.refresh();fitReaderStatus(this.el);}
+  populate(){const selected=this.path;renderChildren(this.q('.pdf-select'),optionNodes(this.optionList(),this.path||''));if(selected)this.q('.pdf-select').value=selected;this.titleSelect();this.materialPicker?.refresh();fitReaderStatus(this.el);}
  /* Rótulo + nome inteiro do material na dica: a barra estreita encurta o nome com
     reticências e, num leitor de ~250px, esconde o rótulo. */
  titleSelect(){const select=this.q('.pdf-select');if(select)select.title=[this.label,select.selectedOptions[0]?.textContent].filter(Boolean).join(' · ');}
@@ -342,13 +343,13 @@ export class PdfPanel {
  paintPrinted(){
   const own=this.pageLabels.length>0;
   const status=this.q('.printed-status');
-  if(status)status.textContent=`${uiText(pdfPage.printedStatusText(own,this.printedOffsetFacts()))} · ${uiText(pdfPage.printedCurrentText(this.printedLabelText(this.page)))}`;
+  if(status)status.textContent=`${uiText(printedStatusText(own,this.printedOffsetFacts()))} · ${uiText(printedCurrentText(this.printedLabelText(this.page)))}`;
   const offsetInput=this.q('.printed-offset');
   if(offsetInput&&document.activeElement!==offsetInput)offsetInput.value=this.pageOffset==null?'':String(this.pageOffset);
   const editor=this.q('.printed-offset-editor');
   if(editor){
    editor.classList.toggle('disabled',own);
-   editor.title=uiText(own?pdfPage.printedOwnHint():pdfPage.printedOffsetTitle());
+   editor.title=uiText(own?printedOwnHint():printedOffsetTitle());
    for(const control of editor.querySelectorAll('input,button'))control.disabled=own;
   }
  }
@@ -376,28 +377,28 @@ export class PdfPanel {
   if(event)event.preventDefault();
   const input=this.q('.printed-input');
   const text=String(input?.value??'').trim();
-  if(!this.doc){this.setPrintedStatus(pdfPage.printedInvalidText());return;}
+  if(!this.doc){this.setPrintedStatus(printedInvalidText());return;}
   const found=pdfPage.resolvePrinted(this.printedLabelsList(),this.printedOffsetFacts(),toNat(this.doc.numPages),toNat(this.page),text);
   if(found.$==='Some'){
    const physical=Number(found.value);
    this.goto(physical);
    if(input)input.value='';
-   this.setPrintedStatus(pdfPage.printedFoundText(text,toNat(physical)));
+   this.setPrintedStatus(printedFoundText(text,toNat(physical)));
    return;
   }
-  this.setPrintedStatus(pdfPage.printedNotFoundText());
-  toast(pdfPage.printedNotFoundText());
+  this.setPrintedStatus(printedNotFoundText());
+  toast(printedNotFoundText());
  }
  savePrintedOffset(){
   const raw=String(this.q('.printed-offset')?.value??'').trim();
   const value=raw===''?null:Number(raw);
-  if(value!==null&&(!Number.isInteger(value)||Math.abs(value)>1000000)){this.setPrintedStatus(pdfPage.printedBadOffsetText());return;}
+  if(value!==null&&(!Number.isInteger(value)||Math.abs(value)>1000000)){this.setPrintedStatus(printedBadOffsetText());return;}
   this.persistPrintedOffset(value);
  }
  clearPrintedOffset(){this.persistPrintedOffset(null);}
  async persistPrintedOffset(offset){
   const write=window.desk?.pdfPageLabelsSave;
-  if(typeof write!=='function'){this.setPrintedStatus(pdfPage.printedNoApiHint());toast(pdfPage.printedNoApiHint());return;}
+  if(typeof write!=='function'){this.setPrintedStatus(printedNoApiHint());toast(printedNoApiHint());return;}
   const path=this.path,id=this.version;
   if(!path)return;
   try{
@@ -405,7 +406,7 @@ export class PdfPanel {
    if(id!==this.version||path!==this.path)return;
    this.pageOffset=offsetFromRecord(out&&typeof out==='object'?out:{offset});
    this.paintPrinted();this.updatePageUI();
-   toast(pdfPage.printedSavedOffsetText(this.printedOffsetFacts()));
+   toast(printedSavedOffsetText(this.printedOffsetFacts()));
   }catch(e){
    const message=e?.message||String(e);
    this.setPrintedStatus(message);
@@ -445,9 +446,9 @@ export class PdfPanel {
   paintPdfDropHint(this.dropHint,this.label,on);
  }
  async dropPDF(file){
-  if(!isPdfFile(file)){toast(pdfPage.dropInvalidText());return;}
+  if(!isPdfFile(file)){toast(dropInvalidText());return;}
   const open=window.desk?.openDroppedPDF;
-  if(typeof open!=='function'){toast(pdfPage.dropUnavailableText());return;}
+  if(typeof open!=='function'){toast(dropUnavailableText());return;}
   if(this._dropping)return;
   this._dropping=true;this.setDropActive(false);this.dropOpening(true);
   const name=String(file?.name||'');
@@ -466,9 +467,9 @@ export class PdfPanel {
    if(!out.path)return;
    if(!S.library.some(p=>p.path===out.path)){S.library.push({name:out.name||name,path:out.path});S.panels.forEach(p=>p.populate());}
    const opened=await this.load(out.path);
-   if(opened)toast(pdfPage.dropOpenedText(String(out.name||name),this.label));
+   if(opened)toast(dropOpenedText(String(out.name||name),this.label));
   }catch(e){
-   if(current())toast(e?.message||pdfPage.dropInvalidText());
+   if(current())toast(e?.message||dropInvalidText());
   }finally{
    this._dropping=false;this.dropOpening(false);this.setDropActive(false);
   }
@@ -521,12 +522,12 @@ export class PdfPanel {
    this.stepFind(findCore.findTarget(cycle,forward,pageHitsList(pages),toNat(this.findAnchor()),toNat(cycle?this.findActive:0)));
    toast(uiMessage(cycle?'pdf.find.cycle':'pdf.find.found',{page:this.findOcc.page}));
    }catch(e){toast(e.message);}
-   /* O rótulo volta do núcleo (`findButtonLabel` = `common.search`), no idioma
+   /* O rótulo volta do aplicador (`findButtonLabel` = `common.search`), no idioma
       atual (E8 da auditoria EN, rodada 8): o `finally` fixava 'Buscar' e o
       botão virava PT depois da primeira busca em EN. */
    /* `data-i18n` põe o botão na repintura da troca de idioma (revisão i18n):
       o `textContent` tira o texto do rastreio do view-host. */
-   finally{button.disabled=false;button.dataset.i18n=parseMessage(pdfPage.findButtonLabel())?.key||'common.search';button.textContent=uiText(pdfPage.findButtonLabel());}
+   finally{button.disabled=false;button.dataset.i18n=parseMessage(findButtonLabel())?.key||'common.search';button.textContent=uiText(findButtonLabel());}
  }
   // O estado da Página escura sai no `::after` do botão (`readers.css`): o CSS
   // lê `data-state` e o texto vem do catálogo, nos dois idiomas (E1 da
@@ -548,7 +549,7 @@ export class PdfPanel {
   this.rotation=Number(pdfPage.rotationNext(toNat(this.rotation)));
   rememberPdfRotation(this.path,this.rotation);
   this.paintRotationBtn();
-  toast(pdfPage.rotateToast(toNat(this.rotation)));
+  toast(rotateToast(toNat(this.rotation)));
   save(true);
   this.render();
  }
@@ -558,7 +559,7 @@ export class PdfPanel {
   const btn=this.q('.rotate');
   if(!btn)return;
   const hadFocus=document.activeElement===btn;
-  swapInto(btn,pdfPage.rotateBtn(this.label,toNat(this.rotation)),this.handlers);
+  swapInto(btn,rotateBtnNode(this.label,toNat(this.rotation)),this.handlers);
   if(hadFocus)this.q('.rotate')?.focus();
  }
  toggleMinimized(value){
@@ -574,7 +575,7 @@ export class PdfPanel {
   // ao reabrir, volta para o "Mais opções" da barra.
   const collapse=this.q('.collapse'),strip=this.q('.pdf-restore');
   const fromMenu=document.activeElement===collapse,fromStrip=document.activeElement===strip;
-  if(collapse)swapInto(collapse,pdfPage.collapseBtn(this.minimized),this.handlers);
+  if(collapse)swapInto(collapse,collapseBtnNode(!!this.minimized),this.handlers);
   this.setMore(false);
   if(this.minimized&&fromMenu)strip?.focus();
   else if(!this.minimized&&fromStrip)this.q('.more')?.focus();
@@ -644,9 +645,9 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   pageInput.max=pdfView.pageNumberMax(total);
   /* O campo e o pager dizem onde o leitor está ("Página 2 de 5"), não só o
      nome do material (#90). O build do núcleo nasce no 1/1; aqui vem o real. */
-  const pageAria=uiText(pdfPage.pageAria(page,total));
-  pageInput.setAttribute('aria-label',pageAria);
-  this.q('.pager').setAttribute('aria-label',pageAria);
+  const pageAriaText=uiText(pageAria(page,total));
+  pageInput.setAttribute('aria-label',pageAriaText);
+  this.q('.pager').setAttribute('aria-label',pageAriaText);
   this.q('.pager-current').textContent=pdfView.pageNumberValue(page);
   renderInto(this.q('.page-total'),pdfView.pageTotal(total));
   renderInto(this.q('.zoom-label'),pdfView.zoomLabel(roundNat(this.zoom*100)));
@@ -685,7 +686,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
  // Mede todas as páginas de uma vez. A rotação efetiva é nativa do PDF mais a
  // volta do usuário: entra na base (fit), no viewport final e na chave de
  // render — o PDF.js cuida da geometria; nada de `transform` CSS na página.
- async render(){if(!this.doc||!this.el.offsetWidth)return;const seq=++this._renderSeq,doc=this.doc,box=this.q('.pdf-viewport');this.cancelRenders();const width=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-width}px`);const style=getComputedStyle(box);const available=width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);const boxes=[],viewports=[];try{for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);if(seq!==this._renderSeq||doc!==this.doc)return;const rotation=(page.rotate+this.rotation)%360;const base=page.getViewport({scale:1,rotation});const scale=Math.max(.1,available/base.width)*this.zoom;const viewport=page.getViewport({scale,rotation});viewports.push(viewport);boxes.push({$:'PdfPageBox',n:toNat(n),width:`${viewport.width}px`,height:`${viewport.height}px`});}if(seq!==this._renderSeq)return;this._layingOut=true;const frame=pdfPage.viewport({$:'PdfReady'},bendList(boxes));if(frame.$==='Some'){for(const el of this.pageEls)this.releasePageCanvas(el);renderInto(box,frame.value);}this.pageEls=[...box.querySelectorAll('.pdf-page')];for(let i=0;i<this.pageEls.length;i++)this.pageEls[i]._viewport=viewports[i];box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;const target=this.pageEls[this.page-1];if(target){const top=target.offsetTop,bottom=target.offsetTop+target.offsetHeight;if(box.scrollTop<top-1||box.scrollTop>bottom){box.scrollTop=top;this.scrollY=box.scrollTop;}}this.updatePageUI();this.renderVisible();requestAnimationFrame(()=>{this._layingOut=false;this.updateCurrentPage();});}catch(e){this._layingOut=false;if(e.name!=='RenderingCancelledException')toast(uiMessage('pdf.err.prepare',{reason:e.message}));}}
+ async render(){if(!this.doc||!this.el.offsetWidth)return;const seq=++this._renderSeq,doc=this.doc,box=this.q('.pdf-viewport');this.cancelRenders();const width=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-width}px`);const style=getComputedStyle(box);const available=width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);const boxes=[],viewports=[];try{for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);if(seq!==this._renderSeq||doc!==this.doc)return;const rotation=(page.rotate+this.rotation)%360;const base=page.getViewport({scale:1,rotation});const scale=Math.max(.1,available/base.width)*this.zoom;const viewport=page.getViewport({scale,rotation});viewports.push(viewport);boxes.push({$:'PdfPageBox',n:toNat(n),width:`${viewport.width}px`,height:`${viewport.height}px`});}if(seq!==this._renderSeq)return;this._layingOut=true;const frame=viewportNode({$:'PdfReady'},boxes);if(frame){for(const el of this.pageEls)this.releasePageCanvas(el);renderInto(box,frame);}this.pageEls=[...box.querySelectorAll('.pdf-page')];for(let i=0;i<this.pageEls.length;i++)this.pageEls[i]._viewport=viewports[i];box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;const target=this.pageEls[this.page-1];if(target){const top=target.offsetTop,bottom=target.offsetTop+target.offsetHeight;if(box.scrollTop<top-1||box.scrollTop>bottom){box.scrollTop=top;this.scrollY=box.scrollTop;}}this.updatePageUI();this.renderVisible();requestAnimationFrame(()=>{this._layingOut=false;this.updateCurrentPage();});}catch(e){this._layingOut=false;if(e.name!=='RenderingCancelledException')toast(uiMessage('pdf.err.prepare',{reason:e.message}));}}
  releasePageCanvas(el){
   // Zera o backing store antes de soltar o canvas (a memória sai agora, não no
   // GC) e sobe a geração: render em voo não instala canvas atrasado na página.
@@ -767,7 +768,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
 export function pdfSplitValue(){const raw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pdf-left'));return Number.isFinite(raw)?Math.round(raw*1000)/100000:0.5;}
 export function setPdfSplitPct(value){document.documentElement.style.setProperty('--pdf-left',`${Math.round(Math.max(.2,Math.min(.8,value))*1000)/10}%`);}
 export function makePdfDivider(){
- const div=build(pdfPage.divider(),{});
+ const div=build(dividerNode(),{});
  const first=$('#pdf-grid').firstElementChild;
  if(first)first.after(div);else $('#pdf-grid').append(div);
  bindPointerDrag(div,e=>{const grid=$('#pdf-grid').getBoundingClientRect();setPdfSplitPct((e.clientX-grid.left)/grid.width);},save);

@@ -241,7 +241,7 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 .page-total{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted);line-height:var(--ctl);white-space:nowrap;font-variant-numeric:tabular-nums}
 .zoom-label{font-size:var(--fs-xs);min-width:36px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
 
-/* ---------- menu "Mais opções" do leitor (core/pdfpageview.bend) ---------- */
+/* ---------- menu "Mais opções" do leitor (pdf-page-view.mjs) ---------- */
 
 .pdf-more-pop{
  position:absolute;top:calc(var(--bar) - var(--space-1));right:var(--space-2);z-index:12;

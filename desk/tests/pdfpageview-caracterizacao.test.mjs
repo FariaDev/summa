@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pdfPage from '../src/generated/pdfpageview.core.js';
+import {
+  panelShellNode, printedRowNode, dropHintNode, dividerNode, rotateBtnNode, collapseBtnNode,
+  viewportNode, highlightSegmentNodes,
+} from '../src/pdf/pdf-page-view.mjs';
 import {build, renderChildren} from '../src/view-host.mjs';
 import {ptText} from './pt-text.mjs';
 
@@ -67,25 +71,23 @@ function arvore(node, profundidade = 0) {
   return [cabeca, ...node.children.map((filho) => arvore(filho, profundidade + 1))].join('\n');
 }
 
-const listaBend = (itens) => itens.reduceRight((tail, head) => ({$: 'Con', head, tail}), {$: 'Nil'});
-const shellBend = (patch = {}) => ({
-  $: 'PdfShell',
+const fatoPainel = (patch = {}) => ({
   label: 'Enunciado',
-  options: listaBend([{$: 'PdfOption', name: 'Limites.pdf', path: '/x/Limites.pdf'}]),
+  options: [{name: 'Limites.pdf', path: '/x/Limites.pdf'}],
   path: '/x/Limites.pdf',
   minimized: false,
   findOpen: false,
   rotation: 0,
   ...patch,
 });
-const painel = (patch = {}) => build(pdfPage.panelShell(shellBend(patch)), handlers);
+const painel = (patch = {}) => build(panelShellNode(fatoPainel(patch)), handlers);
 const miolo = (estado, caixas = []) => {
-  const frame = pdfPage.viewport(estado, listaBend(caixas.map((caixa) => ({$: 'PdfPageBox', ...caixa}))));
-  return frame.$ === 'Some' ? build(frame.value, handlers) : null;
+  const node = viewportNode(estado, caixas);
+  return node ? build(node, handlers) : null;
 };
 const destaque = (texto, dobrado, termo) => {
   const span = new FakeNode('span');
-  renderChildren(span, pdfPage.hlSegments(texto, dobrado, termo), {});
+  renderChildren(span, highlightSegmentNodes(pdfPage.hlSegments(texto, dobrado, termo)), {});
   return span;
 };
 
@@ -139,7 +141,7 @@ test('caracterização: o painel inteiro (barra, palco, busca, menu e faixa)', (
     <span class="pdf-restore-icon" data-icon="chevronLeft">
     <span class="pdf-restore-label">
       "Enunciado"`);
-  assert.equal(arvore(painel({minimized: true, findOpen: true, options: {$: 'Nil'}, path: '', rotation: 90})), `<section class="pdf-panel minimized" aria-label="Enunciado" tabindex="0">
+  assert.equal(arvore(painel({minimized: true, findOpen: true, options: [], path: '', rotation: 90})), `<section class="pdf-panel minimized" aria-label="Enunciado" tabindex="0">
   <div class="pdf-title">
     <strong>
       "Enunciado"
@@ -189,7 +191,7 @@ test('caracterização: o painel inteiro (barra, palco, busca, menu e faixa)', (
 });
 
 test('caracterização: linha da numeração impressa aberta e fechada, dica solta e divisor', () => {
-  assert.equal(arvore(build(pdfPage.printedRow('Enunciado', true), handlers)), `<form class="pdf-printed" aria-label="Numeração impressa de Enunciado" on:submit=GoPrinted>
+  assert.equal(arvore(build(printedRowNode('Enunciado', true), handlers)), `<form class="pdf-printed" aria-label="Numeração impressa de Enunciado" on:submit=GoPrinted>
   <input class="printed-input" type="text" placeholder="ex.: 5, iv, A-2" autocomplete="off" aria-label="Ir para página impressa em Enunciado">
   <button class="printed-go" type="submit">
     "Ir"
@@ -203,7 +205,7 @@ test('caracterização: linha da numeração impressa aberta e fechada, dica sol
       "Salvar ajuste"
     <button class="printed-offset-auto" type="button" on:click=PrintedOffsetAuto>
       "Automático"`);
-  assert.equal(arvore(build(pdfPage.printedRow('Enunciado', false), handlers)), `<form class="pdf-printed" aria-label="Numeração impressa de Enunciado" hidden="" on:submit=GoPrinted>
+  assert.equal(arvore(build(printedRowNode('Enunciado', false), handlers)), `<form class="pdf-printed" aria-label="Numeração impressa de Enunciado" hidden="" on:submit=GoPrinted>
   <input class="printed-input" type="text" placeholder="ex.: 5, iv, A-2" autocomplete="off" aria-label="Ir para página impressa em Enunciado">
   <button class="printed-go" type="submit">
     "Ir"
@@ -217,15 +219,15 @@ test('caracterização: linha da numeração impressa aberta e fechada, dica sol
       "Salvar ajuste"
     <button class="printed-offset-auto" type="button" on:click=PrintedOffsetAuto>
       "Automático"`);
-  assert.equal(arvore(build(pdfPage.dropHint('Enunciado'), {})), `<div class="pdf-drop-hint" hidden="">
+  assert.equal(arvore(build(dropHintNode('Enunciado'), {})), `<div class="pdf-drop-hint" hidden="">
   "Solte para abrir em Enunciado"`);
-  assert.equal(arvore(build(pdfPage.divider(), {})), `<div class="pdf-divider" tabindex="0" role="separator" aria-label="Redimensionar leitores de PDF">`);
+  assert.equal(arvore(build(dividerNode(), {})), `<div class="pdf-divider" tabindex="0" role="separator" aria-label="Redimensionar leitores de PDF">`);
 });
 
 test('caracterização: botões trocados pelo host (girar e colapsar)', () => {
-  assert.equal(arvore(build(pdfPage.rotateBtn('Enunciado', 90), handlers)), `<button class="rotate more-item" aria-label="Girar página de Enunciado (atual: 90°)" data-icon="rotateCw" title="Girar 90° — orientação atual: 90°" on:click=Rotate>
+  assert.equal(arvore(build(rotateBtnNode('Enunciado', 90), handlers)), `<button class="rotate more-item" aria-label="Girar página de Enunciado (atual: 90°)" data-icon="rotateCw" title="Girar 90° — orientação atual: 90°" on:click=Rotate>
   "Girar"`);
-  assert.equal(arvore(build(pdfPage.collapseBtn(true), handlers)), `<button class="collapse more-item" aria-label="Restaurar este leitor" data-icon="chevronUp" title="Restaurar este leitor" aria-pressed="true" on:click=ToggleCollapse>
+  assert.equal(arvore(build(collapseBtnNode(true), handlers)), `<button class="collapse more-item" aria-label="Restaurar este leitor" data-icon="chevronUp" title="Restaurar este leitor" aria-pressed="true" on:click=ToggleCollapse>
   "Restaurar este leitor"`);
 });
 

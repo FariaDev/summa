@@ -24,7 +24,7 @@ import view.bend as V
 # próprio atalho, e vale soltar em qualquer ponto do leitor.
 #
 # O que não cabe aqui: abrir arquivo, mostrar pasta, falar com o tutor e a
-# sobreposição do arrasto (`core/pdfpageview.bend`, `dropHint`).
+# sobreposição do arrasto (`desk/src/pdf/pdf-page-view.mjs`, `dropHintNode`).
 # ---------------------------------------------------------------------------
 
 # ---------- textos ----------

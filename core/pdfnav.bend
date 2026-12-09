@@ -5,7 +5,7 @@ import view.bend as V
 # ---------------------------------------------------------------------------
 # Navegação do leitor (pedido 5): favoritos nomeados, sumário do documento e o
 # popover "Sumário e favoritos" que os oferece — mais os rótulos do botão que o
-# abre e do Voltar (o `core/pdfpageview.bend` monta os dois botões).
+# abre e do Voltar (o aplicador `desk/src/pdf/pdf-page-view.mjs` monta os dois botões).
 #
 # O host entrega fatos já resolvidos: os favoritos da matéria (`Bookmark`, na
 # ordem em que o JSON os guarda) e o sumário do documento (`OutlineEntry`, do
