@@ -98,8 +98,10 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   `tests/suite-files.mjs` entrega a `npm run ui`/`npm run hunts`, com nomes
   exatos (`--files`), no máximo 6 arquivos, e o `test:proof` inteiro quando a
   PR só toca `core/*.bend` com `core/laws/**`/`core/proofs/**` (o job instala
-  a toolchain do bend para isso). No CI Linux os testes de janela
-  abrem Electron sob `xvfb-run`, no setup do job `fumaca-opencode`. Teste que
+  a toolchain do bend para isso). No CI Linux os testes de janela abrem
+  Electron sob o Xvfb com espera de prontidão de
+  `desk/scripts/xvfb-pronto.sh` (padrão da #738), no setup do job
+  `fumaca-opencode`. Teste que
   já existia só conta se ganhou linha de asserção nova (`assert.*(`,
   `assert(...)`, `expect(`, `throw new Error`, `fail(`); mudança só de setup
   não pode reprovar — lei e prova do núcleo contam sempre. O veredito é dos

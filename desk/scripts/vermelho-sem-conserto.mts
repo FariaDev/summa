@@ -41,7 +41,7 @@
      teste pulado ou só remoção de teste. Confira à mão, não é vermelho.
 
    Uso no CI (em `desk/`, com a main já buscada pelo checkout):
-     xvfb-run -a node scripts/vermelho-sem-conserto.mts --base origin/main
+     bash scripts/xvfb-pronto.sh node scripts/vermelho-sem-conserto.mts --base origin/main
    Uso local contra outro worktree (a prova da #544):
      node scripts/vermelho-sem-conserto.mts --repo <worktree> --base <pai>
 
