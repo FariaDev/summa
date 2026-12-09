@@ -147,20 +147,18 @@ def navButtons.go(+active: String, ids: List<&2, String>) -> List<&2, V.ViewNode
 def navChildren(active: String) -> List<&2, V.ViewNode>:
   navButtons.go(activeSection(active), sectionIds())
 
-# O aviso do rodapé depende da seção: Aparência e avisos (tema, acento,
-# densidade e avisos de conclusão) aplica na hora e não passa pelo Salvar. Em
-# Pastas e programas só o programa de escrita do Conferir vale na hora (é
-# estado de interface, como o tema); os caminhos esperam o Salvar. Nas seções
-# de formulário o botão Salvar já diz o que faz: o rodapé fica vazio.
+# O aviso do rodapé depende da seção: Aparência e avisos (tema, idioma,
+# acento, densidade, leitura e avisos de conclusão) aplica na hora e não
+# passa pelo Salvar — sem frase e sem o par Salvar/Cancelar (ver
+# `showsSaveActions`). Em Pastas e programas só o programa de escrita do
+# Conferir vale na hora (é estado de interface, como o tema); os caminhos
+# esperam o Salvar. Nas seções de formulário o botão Salvar já diz o que
+# faz: o rodapé fica vazio.
 def footerHint(+id: String) -> String:
   pickText(
-    String.eq(activeSection(id), "avisos"),
-    M.msg("settings.hint.live"),
-    pickText(
-      String.eq(activeSection(id), "pastas"),
-      M.msg("settings.hint.paths"),
-      ""
-    )
+    String.eq(activeSection(id), "pastas"),
+    M.msg("settings.hint.paths"),
+    ""
   )
 
 def footerHintNode(+id: String) -> V.ViewNode:
@@ -176,6 +174,17 @@ def busyHint() -> String:
 
 def saveBlocked(busy: Bool, dirty: Bool) -> Bool:
   Bool.and(busy, dirty)
+
+# Aparência e avisos é a seção ao vivo: os campos dela são estado de
+# interface e aplicam na hora (#624). Sem mudança pendente de outra seção,
+# o rodapé não mostra Salvar/Cancelar — o par sumiria com o sentido (Salvar
+# não salva nada dela; Cancelar não desfaz o que já valeu). Com mudança
+# pendente, o par volta: é ele que salva o resto do diálogo.
+def liveSection(+id: String) -> Bool:
+  String.eq(activeSection(id), "avisos")
+
+def showsSaveActions(+id: String, dirty: Bool) -> Bool:
+  Bool.not(Bool.and(liveSection(id), Bool.not(dirty)))
 
 def footerHintFor(+id: String, busy: Bool, dirty: Bool) -> String:
   pickText(saveBlocked(busy, dirty), busyHint(), footerHint(id))

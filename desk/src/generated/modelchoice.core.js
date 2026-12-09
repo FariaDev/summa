@@ -17,9 +17,13 @@ function run_lib(f, n) {
 }
 var $0eff = Object.create(null);
 var io_file_append = new Set;
-function $activeModel(_refused_0, _saved_0, _fallback_0) {
+function $activeModel(_refused_0, _saved_0, _fallback_0, _applied_0) {
   if (_refused_0) {
-    return _fallback_0;
+    if (_applied_0) {
+      return _fallback_0;
+    } else {
+      return _saved_0;
+    }
   } else {
     return _saved_0;
   }
@@ -32,7 +36,7 @@ function $shouldNotice(_refused_0, _hasSaved_0) {
   }
 }
 var modelchoice_default = {
-  activeModel: run_lib((a0, a1, a2) => str_out(run_loop($activeModel(a0, str_in(a1), str_in(a2)))), 3),
+  activeModel: run_lib((a0, a1, a2, a3) => str_out(run_loop($activeModel(a0, str_in(a1), str_in(a2), a3))), 4),
   shouldNotice: run_lib((a0, a1) => run_loop($shouldNotice(a0, a1)), 2)
 };
 export {

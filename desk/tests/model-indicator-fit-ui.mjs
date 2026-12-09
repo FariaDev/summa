@@ -29,15 +29,18 @@ const ladderProbe=page=>page.evaluate(ladder=>{
  const leastOf=step=>step==='model'?floor:Infinity;
  const capOf=()=>Number.parseFloat(getComputedStyle(model).maxWidth)||Infinity;
  const cramped=step=>getComputedStyle(text).display!=='none'&&model.clientWidth+1<Math.min(model.scrollWidth,capOf(),leastOf(step));
+ /* #629: o resumo do Vai junto cortado também reprova o degrau — o material
+    tem prioridade sobre o modelo ao encolher. */
+ const summaryCutNow=()=>{const s=row.querySelector('#context-summary');return !!s&&s.getClientRects().length>0&&(s.scrollWidth>s.clientWidth+1||[...s.querySelectorAll('.goes-pill-name')].some(n=>n.scrollWidth>n.clientWidth+1));};
  const fit=row.dataset.fit||'';
  const overflows={};
- for(const step of ladder.slice(0,ladder.indexOf(fit))){row.dataset.fit=step;overflows[step]=row.scrollWidth>row.clientWidth+1||cramped(step);}
+ for(const step of ladder.slice(0,ladder.indexOf(fit))){row.dataset.fit=step;overflows[step]=row.scrollWidth>row.clientWidth+1||cramped(step)||summaryCutNow();}
  row.dataset.fit=fit;
  const box=document.querySelector('#composer-box');
  return {
   fit,overflows,overflow:row.scrollWidth-row.clientWidth,
   shown:getComputedStyle(text).display==='none'?'':model.textContent.trim(),
-  squeezed:cramped(fit),
+  squeezed:cramped(fit),summaryCut:summaryCutNow(),
   gapToEdge:box.getBoundingClientRect().right-button.getBoundingClientRect().right,
   label:button.getAttribute('aria-label')||''
  };
@@ -63,6 +66,7 @@ const assertLadder=(step,tag)=>{
  assert.ok(step.overflow<=1,`${tag}: nada vaza da fileira (${step.overflow}px, degrau "${step.fit}")`);
  for(const [looser,spills] of Object.entries(step.overflows))assert.equal(spills,true,`${tag}: o degrau "${looser}" caberia, mas a fileira ficou em "${step.fit}"`);
  assert.equal(step.squeezed,false,`${tag}: o nome do modelo não é espremido além do que o degrau "${step.fit}" deixa (${step.shown})`);
+ assert.equal(step.summaryCut,false,`${tag}: o resumo do Vai junto não é cortado no degrau "${step.fit}" (#629)`);
  assert.ok(step.gapToEdge>=-0.5&&step.gapToEdge<=8,`${tag}: o indicador fica na borda direita da caixa, embaixo do Enviar (${step.gapToEdge}px)`);
 };
 
