@@ -34,11 +34,17 @@ await withArtifacts('hunt-chat-delta', async (ctx) => {
     await page.waitForFunction((n) => window.__huntEvents >= n, sent, {timeout: 10000});
   };
   const upd = (runId, assistantMessageEvent) => ({type: 'message_update', runId, conversationId: conv, assistantMessageEvent});
-  /* Espera fixa pela pintura ao vivo (80 ms por bolha): sem ela a bolha
-     mutada pela leitura ainda mostra o texto velho. */
+  /* A pintura ao vivo assenta por sondagem (duas leituras iguais a
+     150 ms): sem ela a bolha mutada ainda mostra o texto velho na leitura. */
   const assentada = async (marker) => {
     await pollUntil(bubbles, (list) => list.some((b) => b.includes(marker)), {what: `a bolha "${marker}" aparece`, timeout: 15000});
-    await page.waitForTimeout(300);
+    let anterior = null;
+    await pollUntil(async () => {
+      const leitura = JSON.stringify(await bubbles());
+      const estavel = leitura === anterior;
+      anterior = leitura;
+      return estavel;
+    }, (v) => v === true, {what: 'a pintura das bolhas assenta', timeout: 15000, interval: 150});
     return bubbles();
   };
 
