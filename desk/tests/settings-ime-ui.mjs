@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
-import {launchDesk,newRuntime,seedCourse,writeConfigJson} from './helpers.mjs';
+import {launchDesk,newRuntime,seedCourse,writeConfigJson,withArtifacts} from './helpers.mjs';
 
-const runtime=newRuntime('settings-ime');
-const original='Calculus';
-const composition='確認';
-writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'calc',name:original,path:seedCourse(runtime,'calc')}]});
-const app=await launchDesk({runtime});
-try{
+/* Teardown pelo withArtifacts (como o pdf-find-ime): closeApp pede o quit ao
+   app e mede o exit do processo. O app.close() cru do Playwright estourou
+   15 s no Windows sob carga (run 48254782667, tentativa 1) com o teste já
+   PASS: os filhos do Chromium seguram os pipes herdados depois do exit. */
+await withArtifacts('settings-ime',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('settings-ime');
+ const original='Calculus';
+ const composition='確認';
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'calc',name:original,path:seedCourse(runtime,'calc')}]});
+ const app=ctx.app=await launchDesk({runtime});
  const page=await app.firstWindow();
  await page.locator('#course-tabs button[data-id="calc"]').waitFor({state:'attached'});
  await page.keyboard.press('ControlOrMeta+,');
@@ -67,6 +71,4 @@ try{
  await settings.waitFor({state:'hidden'});
  assert.equal(await savedName(),renamed,'accepted discard keeps the last saved name');
  console.log('settings-ime-ui: PASS — composing Enter and Escape only touch the composition; ordinary Enter saves; Escape with a pending edit asks first and only discards on accept.');
-}finally{
- await app.close();
-}
+});

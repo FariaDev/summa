@@ -14,7 +14,7 @@ function fakePdfPicker(runtime) {
   const handlers = new Map();
   let file, focused;
   registerFreeHost({
-    runtime, ipcMain: {handle: (name, handler) => handlers.set(name, handler)},
+    runtime, registrar: {handle: (name, handler) => handlers.set(name, handler)},
     win: () => null,
     dialog: {showOpenDialog: async () => ({canceled: false, filePaths: [file]})},
     isFree: () => true, freeSessionId: () => id, freeMutate: (_, fn) => fn(),

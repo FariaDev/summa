@@ -190,9 +190,12 @@ function chipDe(box) {
   return box.querySelector('#livros-model-indicator');
 }
 
+/* online:true é o tutor ligado (link online, como o caller real manda em
+   tutor-view); disabled é só a trava de UI. Sem online o chip pinta
+   desligado mesmo destravado (#654). */
 test('mostrar pinta o nome curto do modelo e o nível no chip do aluno', () => {
   const montada = montarEscolha();
-  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
+  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true});
   const chip = chipDe(montada.box);
   assert.equal(montada.box.hidden, false, 'com estado, o chip aparece');
   assert.equal(chip.getAttribute('data-tip'), 'Tutor ligado: GPT 5.5 · alto. Trocar modelo e esforço.',
@@ -204,13 +207,13 @@ test('mostrar pinta o nome curto do modelo e o nível no chip do aluno', () => {
 
 test('mostrar: modelo fora do catálogo mostra o id cru; sem nome no catálogo vale o id; sem modelo é automático', () => {
   const fora = montarEscolha();
-  fora.escolha.mostrar({catalog: [], model: 'opencode/sumiu', effort: 'max', disabled: false});
+  fora.escolha.mostrar({catalog: [], model: 'opencode/sumiu', effort: 'max', disabled: false, online: true});
   assert.equal(chipDe(fora.box).getAttribute('data-tip'), 'Tutor ligado: sumiu · máximo. Trocar modelo e esforço.');
   const semNome = montarEscolha();
-  semNome.escolha.mostrar({catalog: [{id: 'gpt-5.5', provider: 'opencode'}], model: 'opencode/gpt-5.5', effort: '', disabled: false});
+  semNome.escolha.mostrar({catalog: [{id: 'gpt-5.5', provider: 'opencode'}], model: 'opencode/gpt-5.5', effort: '', disabled: false, online: true});
   assert.equal(chipDe(semNome.box).getAttribute('data-tip'), 'Tutor ligado: gpt-5.5 · automático. Trocar modelo e esforço.');
   const automatico = montarEscolha();
-  automatico.escolha.mostrar({catalog: catalogo, model: '', effort: 'high', disabled: false});
+  automatico.escolha.mostrar({catalog: catalogo, model: '', effort: 'high', disabled: false, online: true});
   const chipAuto = chipDe(automatico.box);
   assert.equal(chipAuto.getAttribute('data-tip'), 'Tutor ligado: automático. Trocar modelo e esforço.',
     'sem modelo escolhido o nível não entra no chip');
@@ -219,29 +222,29 @@ test('mostrar: modelo fora do catálogo mostra o id cru; sem nome no catálogo v
 
 test('mostrar repetido com o mesmo estado não repinta a lista; com outro modelo repinta o chip', () => {
   const montada = montarEscolha();
-  const estado = {catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false};
+  const estado = {catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true};
   montada.escolha.mostrar(estado);
   const lista = montada.box.querySelector('#livros-model-list');
   const linhaAntes = lista.querySelectorAll('[role="option"][data-key]')[0];
   montada.escolha.mostrar(estado);
   assert.equal(lista.querySelectorAll('[role="option"][data-key]')[0], linhaAntes, 'o mesmo estado não reconstrói a lista');
-  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/deepseek-v4.1-flash-free', effort: '', disabled: false});
+  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/deepseek-v4.1-flash-free', effort: '', disabled: false, online: true});
   assert.equal(chipDe(montada.box).getAttribute('data-tip'), 'Tutor ligado: DeepSeek V4.1 Flash Free · automático. Trocar modelo e esforço.');
 });
 
 test('a faixa de esforço só aparece quando o modelo escolhido tem variantes', () => {
   const comVariantes = montarEscolha();
-  comVariantes.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
+  comVariantes.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true});
   assert.equal(comVariantes.box.querySelector('.effort-field').hidden, false);
   assert.deepEqual(
     comVariantes.box.querySelectorAll('[role="radio"][data-level]').map((radio) => radio.dataset.level),
     ['default', 'high'],
   );
   const semVariantes = montarEscolha();
-  semVariantes.escolha.mostrar({catalog: [{id: 'gpt-5.5', provider: 'opencode'}], model: 'opencode/gpt-5.5', effort: '', disabled: false});
+  semVariantes.escolha.mostrar({catalog: [{id: 'gpt-5.5', provider: 'opencode'}], model: 'opencode/gpt-5.5', effort: '', disabled: false, online: true});
   assert.equal(semVariantes.box.querySelector('.effort-field').hidden, true);
   const automatico = montarEscolha();
-  automatico.escolha.mostrar({catalog: catalogo, model: '', effort: '', disabled: false});
+  automatico.escolha.mostrar({catalog: catalogo, model: '', effort: '', disabled: false, online: true});
   assert.equal(automatico.box.querySelector('.effort-field').hidden, true, 'sem modelo, sem faixa');
 });
 
@@ -249,10 +252,10 @@ test('esconder some com o chip; clique e seta para baixo abrem e fecham o popove
   const montada = montarEscolha();
   const pop = montada.box.querySelector('#livros-model-pop');
   const chip = chipDe(montada.box);
-  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
+  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true});
   montada.escolha.esconder();
   assert.equal(montada.box.hidden, true, 'esconder some com a escolha inteira');
-  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
+  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true});
   assert.equal(montada.box.hidden, false);
   chip._listeners.click[0]({detail: 1});
   assert.equal(pop.hidden, false, 'o clique abre o popover');
@@ -268,10 +271,10 @@ test('mostrar com só a trava mudada repinta: travado, o clique na lista não en
   const montada = montarEscolha();
   const lista = montada.box.querySelector('#livros-model-list');
   const linha = () => lista.querySelectorAll('[role="option"][data-key]')[0];
-  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
+  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true});
   lista._listeners.click[0]({target: linha()});
   assert.equal(montada.picks.length, 1, 'destrava, o clique entrega a escolha');
-  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: true});
+  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: true, online: true});
   lista._listeners.click[0]({target: linha()});
   assert.equal(montada.picks.length, 1, 'só a trava mudou e a lista já não entrega');
 });
@@ -280,7 +283,7 @@ test('o foco que sai do popover para fora fecha; de volta ao chip, não', () => 
   const montada = montarEscolha();
   const pop = montada.box.querySelector('#livros-model-pop');
   const chip = chipDe(montada.box);
-  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
+  montada.escolha.mostrar({catalog: catalogo, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true});
   chip._listeners.click[0]({detail: 1});
   pop._listeners.focusout[0]({relatedTarget: chip});
   assert.equal(pop.hidden, false, 'voltar ao chip mantém o popover');

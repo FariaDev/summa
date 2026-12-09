@@ -158,7 +158,6 @@ header.tabs-compact.free-current #course-tabs [data-id="mesa-free"]{display:none
    quando há provedor, como no chat (#616). */
 .model-indicator .mi-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:var(--r-round);background:var(--success)}
 .model-indicator[data-logo] .mi-dot{display:none}
-.model-indicator[data-state="off"] .mi-dot{background:var(--faint)}
 .model-indicator[data-offline] .mi-dot{background:var(--warn)}
 .model-indicator .mi-logo .icon{width:14px;height:14px}
 .model-indicator .mi-logo .provider-mono{width:16px;height:16px;border-radius:var(--r-sm);font-size:8px}

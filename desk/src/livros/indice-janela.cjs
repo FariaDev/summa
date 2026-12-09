@@ -5,19 +5,22 @@ const path=require('node:path');
 
 /**
  * Executa pdf.js e rasterização em uma janela oculta e isolada.
- * @param {{BrowserWindow:typeof import('electron').BrowserWindow,ipcMain:import('electron').IpcMain}} deps
- * @example const indexar=criarIndexador({BrowserWindow,ipcMain});
+ * @param {{BrowserWindow:typeof import('electron').BrowserWindow,registrar:import('../../types/host-deps').IpcRegistrar}} deps
+ * @example const indexar=criarIndexador({BrowserWindow,registrar});
  */
-function criarIndexador({BrowserWindow,ipcMain}) {
+function criarIndexador({BrowserWindow,registrar}) {
  /** @type {{janela:import('electron').BrowserWindow,arquivo:string,progresso:Function}|null} */
  let ativo=null;
- ipcMain.handle('livros-indice-ler',event=>{
-  if(!ativo||ativo.janela.webContents!==event.sender)throw Error('livros: janela não autorizada');
-  return fs.readFile(ativo.arquivo);
- });
- ipcMain.on('livros-indice-progresso',(event,pagina,total)=>{
-  if(ativo&&ativo.janela.webContents===event.sender&&Number.isInteger(pagina)&&Number.isInteger(total))ativo.progresso(pagina,total);
- });
+ const fromIndexWindow=event=>!!ativo&&ativo.janela.webContents===event.sender&&event.senderFrame===ativo.janela.webContents.mainFrame;
+ registrar.handle('livros-indice-ler',event=>{
+  const atual=ativo;
+  if(!atual||atual.janela.webContents!==event.sender||event.senderFrame!==atual.janela.webContents.mainFrame)throw Error('livros: janela não autorizada');
+  return fs.readFile(atual.arquivo);
+ },{allowSender:fromIndexWindow});
+ registrar.on('livros-indice-progresso',(event,pagina,total)=>{
+  const atual=ativo;
+  if(atual&&atual.janela.webContents===event.sender&&event.senderFrame===atual.janela.webContents.mainFrame&&Number.isInteger(pagina)&&Number.isInteger(total))atual.progresso(pagina,total);
+ },{allowSender:fromIndexWindow});
  return async (arquivo,progresso)=>{
   if(ativo)throw Error('livros: indexação já em andamento');
   const janela=new BrowserWindow({show:false,skipTaskbar:true,focusable:false,

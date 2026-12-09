@@ -36,6 +36,8 @@ export function blocosPorPagina(blocos){
 /**
  * Conta a trilha por passos (não caixas nem páginas). O gabarito e o fim de
  * livro não abrem capítulo (#581): ficam com `capitulo: 0` e `eCapitulo: false`.
+ * O motivo do zero vai no campo `semQuiz` (#660): seção de nível ≥2 antes do
+ * primeiro capítulo também tem `capitulo: 0`, mas é conteúdo e tem quiz.
  * @param {Indice} indice @param {number[]} cumulativo
  * @example const secoes=trilha(indice,[0,3,7]);
  */
@@ -47,8 +49,9 @@ export function trilha(indice,cumulativo){
   const eCapitulo=abreCapitulo(secao);
   if(eCapitulo)capitulo=++contador;
   else if(secao.nivel===1&&secao.titulo)capitulo=0;
+  const semQuiz=!eCapitulo&&secao.nivel===1&&!!secao.titulo;
   const inicio=cumulativo[secao.pagina-1],fim=cumulativo[(secoes[i+1]?.pagina??indice.paginas+1)-1];
-  return {...secao,capitulo,eCapitulo,inicio,total:fim-inicio};
+  return {...secao,capitulo,eCapitulo,semQuiz,inicio,total:fim-inicio};
  });
 }
 
@@ -56,15 +59,17 @@ export function trilha(indice,cumulativo){
  * Página que abre o quiz da seção. A seção sintética sem título é a capa e só
  * é pulada quando existe uma seção real depois; num livro sem seções ela cobre
  * o livro inteiro e continua valendo (#519). Gabarito e fim de livro não têm
- * quiz (#581): a página do gabarito já é a resposta.
- * @param {{titulo?: string, pagina: number, total: number, capitulo?: number}} secao
+ * quiz (#581): a página do gabarito já é a resposta. Quem decide é o motivo
+ * (`semQuiz` da trilha), não o contador: conteúdo antes do primeiro capítulo
+ * também está com `capitulo: 0` e continua com quiz (#660).
+ * @param {{titulo?: string, pagina: number, total: number, capitulo?: number, semQuiz?: boolean, nivel?: number}} secao
  * @param {{titulo?: string}[]} secoes
  * @returns {number}
  * @example paginaDoQuiz({titulo: '', pagina: 1, total: 3}, [{titulo: ''}]) // 1
  */
 export function paginaDoQuiz(secao, secoes) {
   const capa = secao.titulo === '' && secoes.length > 1;
-  const semProva = !!secao.titulo && !secao.capitulo;
+  const semProva = secao.semQuiz !== undefined ? secao.semQuiz : (!!secao.titulo && !secao.capitulo && secao.nivel !== 2);
   return !capa && !semProva && secao.total ? secao.pagina : 0;
 }
 

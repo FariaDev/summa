@@ -17,7 +17,7 @@ function createFakeIpcMain(){
 
 function setup(){
  const ipcMain=createFakeIpcMain(),opened=[],workerInputs=[];
- registerTriageHost({ipcMain,openExternal:url=>opened.push(url),electronVersion:'44.7.2',platform:'darwin',
+ registerTriageHost({registrar: ipcMain,openExternal:url=>opened.push(url),electronVersion:'44.7.2',platform:'darwin',
   runWorker:async input=>{workerInputs.push(input);return {ok:true,result:{report:'r'}};}});
  return {ipcMain,opened,workerInputs};
 }

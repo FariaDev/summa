@@ -17,7 +17,7 @@ let surface = null;
  * @returns {typeof next}
  * @example registerChatFullSurface({expandTutor: () => setChatCollapsed(false)})
  */
-export function registerChatFullSurface(next) {
+function registerChatFullSurface(next) {
   surface = next && typeof next === 'object' ? next : null;
   return surface;
 }

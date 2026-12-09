@@ -125,6 +125,20 @@ await withArtifacts('leitor-estreito',async ctx=>{
  await page2.waitForFunction(()=>[...document.querySelectorAll('#pdf-grid .pdf-panel')].filter(el=>!el.hidden&&el.getClientRects().length).length===2,{timeout:10000});
  await settle(page2);
 
+ /* #623 comentário (a): recolher o Formulário à mão desliga a insistência —
+    senão ela fica ligada em silêncio e um `selectTab('form')` simples (o
+    mostrar sem insistir do preset/boot) reabre dois leitores na grade
+    estreita sem gesto de insistência. A faixa clicada ao fim restaura o
+    estado insistido que o cenário #613 seguinte pressupõe. */
+ await page2.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.toggleReferencePanel();});
+ await assertLeitores(page2,'900px recolhido à mão depois de insistir',1);
+ await page2.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.selectTab('form');});
+ await assertLeitores(page2,'900px mostrar simples depois do recolher à mão',1);
+ assert.equal(await page2.locator('#support-restore').isVisible(),true,'sem insistência: a faixa volta');
+ await page2.locator('#support-restore').click();
+ await page2.waitForFunction(()=>[...document.querySelectorAll('#pdf-grid .pdf-panel')].filter(el=>!el.hidden&&el.getClientRects().length).length===2,{timeout:10000});
+ await settle(page2);
+
  /* #613: com a insistência ligada (faixa clicada acima, dois leitores a
     900px), abrir e FECHAR o chat lateral devolve os dois leitores — o estado
     escolhido não pode virar faixa ao fechar o lateral. Sem insistência, o
@@ -285,6 +299,50 @@ await withArtifacts('leitor-estreito-duas-materias',async ctx=>{
  assert.equal(await page.locator('#support-restore').isVisible(),true,'B: a faixa volta, sem insistência herdada de A');
  assert.deepEqual(errors,[]);
  console.log('PASS: fechar o lateral noutra matéria não herda a insistência (#613)');
+});
+
+await withArtifacts('leitor-estreito-preset-medida',async ctx=>{
+ /* #623 comentário (b): a medição da grade no gesto não pode virar
+    insistência se estreitar depois (revisão #714). Aqui a medida é
+    adulterada só durante o `applyLayout` (grade "larga" falsa): gesto
+    largo, e a real, estreita, volta logo depois recolhendo. */
+ const runtime=ctx.runtime=newRuntime('leitor-estreito-preset');
+ const course=seedCourse(runtime,'Test');
+ fs.writeFileSync(path.join(course,'Limites.pdf'),CORPO);
+ fs.writeFileSync(path.join(course,'Formulario.pdf'),CORPO);
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Teste',path:course}],desk:{pinnedExtensions:false}});
+ ctx.app=await launchDesk({runtime});
+ const page=await ctx.app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await statusOnline(page);
+ await page.waitForSelector('.pdf-panel canvas',{timeout:25000});
+ await freezeMotion(page);
+ await resizeWindow(ctx.app,page,900,650,{content:true});
+ await assertLeitores(page,'900px antes do preset',1);
+ await page.evaluate(async()=>{
+  const grid=document.querySelector('#pdf-grid');
+  const original=grid.getBoundingClientRect.bind(grid);
+  grid.getBoundingClientRect=()=>({...original(),width:1400});
+  try{
+   const presets=await import('./src/layout-presets.mjs');
+   presets.applyLayout({chatWidth:390,calcHeight:220,pdfSplit:0.5,chatCollapsed:false,calculatorCollapsed:false,referenceVisible:true,minimized:[false,false]});
+  }finally{grid.getBoundingClientRect=original;}
+ });
+ /* A grade real volta a estreita: o reapply decide com a medida certa.
+    Revisão #714: gesto julgado pela medida do instante — larga (a falsa
+    de cima) não pede dois leitores na estreita, então recolhe. */
+ await page.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.apply();});
+ await settle(page);
+ assert.equal((await leitoresVisiveis(page)).length,1,'medida do instante larga: ao assentar estreita, um leitor fica');
+ /* Revisão #714 item 1: gesto com a grade larga (1400) e estreitar logo
+    depois não vira insistência — um leitor legível, não dois espremidos. */
+ await resizeWindow(ctx.app,page,1400,650,{content:true});
+ await assertLeitores(page,'1400px gesto largo',2);
+ await page.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.mostrarFormulario();});
+ await resizeWindow(ctx.app,page,900,650,{content:true});
+ await settle(page);
+ await assertLeitores(page,'900px estreitou depois do gesto largo',1);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: gesto largo não vira insistência na estreita (#623 revisão)');
 });
 
 console.log('shots em',SHOT_DIR);
