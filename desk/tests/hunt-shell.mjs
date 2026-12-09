@@ -360,18 +360,18 @@ if(only('density')){
   await page.waitForSelector('#settings-dialog[open]');
   await page.locator('#settings-tab-avisos').click();
 
-  await s.step('opções e selected do modo padrão',async()=>{
-   assert.deepEqual(await page.locator('#density-mode option').evaluateAll(es=>es.map(o=>o.value)),['padrao','compacta']);
-   assert.equal(await page.locator('#density-mode option[selected]').getAttribute('value'),'padrao');
+  await s.step('opções e marca do modo padrão',async()=>{
+   assert.deepEqual(await page.locator('#density-mode [data-level]').evaluateAll(es=>es.map(o=>o.dataset.level)),['padrao','compacta']);
+   assert.equal(await page.locator('#density-mode [aria-checked="true"]').getAttribute('data-level'),'padrao');
    assert.equal(await page.evaluate(()=>document.body.classList.contains('dense')),false);
   });
 
-  await s.step('selecionar compacta mantém o foco no select re-renderizado',async()=>{
-   await page.locator('#density-mode').focus();
-   await page.locator('#density-mode').selectOption('compacta');
+  await s.step('selecionar compacta mantém o foco no botão re-renderizado',async()=>{
+   await page.locator('#density-mode [data-level="padrao"]').focus();
+   await page.locator('#density-mode [data-level="compacta"]').click();
    await page.waitForFunction(()=>document.body.classList.contains('dense'));
-   assert.equal(await page.evaluate(()=>document.activeElement?.id),'density-mode','foco precisa sobreviver ao render do núcleo');
-   assert.equal(await page.locator('#density-mode').inputValue(),'compacta');
+   assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.level),'compacta','foco precisa sobreviver ao render do núcleo');
+   assert.equal(await page.locator('#density-mode [aria-checked=\"true\"]').getAttribute('data-level'),'compacta');
    assert.equal(await page.evaluate(()=>localStorage.getItem('mesa.density')),'compacta');
   });
 
@@ -394,7 +394,7 @@ if(only('density')){
    await page.locator('#settings-menu .nav-trigger').click();
    await page.locator('#settings').click();
    await page.waitForSelector('#settings-dialog[open]');
-   assert.equal(await page.locator('#density-mode option[selected]').getAttribute('value'),'compacta');
+   assert.equal(await page.locator('#density-mode [aria-checked="true"]').getAttribute('data-level'),'compacta');
    assert.deepEqual(await page.locator('#notify-mode input').evaluateAll(es=>es.map(e=>[e.id,e.checked])),[['notify-sound',true],['notify-desktop',true],['notify-focused',false]]);
    await page.locator('#settings-dialog button[value="cancel"]').last().click();
   });
@@ -402,7 +402,7 @@ if(only('density')){
   await s.step('densidade não perde seleção com o diálogo reaberto pelo tema/atalho',async()=>{
    await page.keyboard.press('ControlOrMeta+,');
    await page.waitForSelector('#settings-dialog[open]');
-   assert.equal(await page.locator('#density-mode').inputValue(),'compacta');
+   assert.equal(await page.locator('#density-mode [aria-checked=\"true\"]').getAttribute('data-level'),'compacta');
    await page.locator('#settings-dialog button[value="cancel"]').last().click();
    await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
   });
@@ -871,7 +871,7 @@ if(only('tabs')){
    await page.keyboard.press('ControlOrMeta+,');
    await page.waitForSelector('#settings-dialog[open]');
    await page.locator('#settings-tab-avisos').click();
-   await page.locator('#density-mode').selectOption('compacta');
+   await page.locator('#density-mode [data-level="compacta"]').click();
    await page.waitForFunction(()=>document.body.classList.contains('dense'));
    await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
    await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);

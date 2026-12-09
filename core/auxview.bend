@@ -8,9 +8,10 @@ import view.bend as V
 #
 # O host entrega fatos já resolvidos (String/Bool) e este núcleo devolve as
 # árvores que o `desk/src/view-host.mjs` aplica:
-#   - densidade: as opções do `#density-mode` com `selected` no modo corrente,
-#     o controle inteiro (`label > "Densidade" + select`) para quando o markup
-#     não existe e a decisão de `body.dense` (`densityDense`);
+#   - densidade: a faixa `radiogroup` do `#density-mode` com o modo corrente
+#     marcado (#625, a mesma família do esforço e do tema), o controle inteiro
+#     (`div.set-row > "Densidade" + faixa`) para quando o markup não existe e
+#     a decisão de `body.dense` (`densityDense`);
 #   - dica: o balão `.tip[.below][hidden]` com o texto — medir/posicionar, o
 #     `title` → `data-tip` e os tempos continuam em `desk/src/tooltip.mjs`;
 #   - avisos: o grupo `#notify-mode[role=group]` e as linhas
@@ -36,22 +37,46 @@ def densityValue(raw: String) -> String:
 def densityDense(mode: String) -> Bool:
   String.eq(mode, "compacta")
 
-def densityOption(value: String, label: String, selected: Bool) -> V.ViewNode:
-  V.viewEl("option", V.attrConcat([V.ViewAttr{"value", value}], V.attrWhen(selected, V.ViewAttr{"selected", ""})), [V.viewText(label)])
+# Um modo da faixa: botão `radio` como o do esforço (`role`, `data-level`,
+# classe `effort-option`); marcado sai com `aria-checked` e dono do Tab. O
+# `selected` entra num match só (o Bend é linear: nada de consumi-lo duas vezes).
+def densityButton(value: String, label: String, checked: String, tab: String) -> V.ViewNode:
+  V.viewEl("button", [
+    V.ViewAttr{"type", "button"},
+    V.ViewAttr{"role", "radio"},
+    V.ViewAttr{"data-level", value},
+    V.ViewAttr{"class", "effort-option"},
+    V.ViewAttr{"aria-checked", checked},
+    V.ViewAttr{"tabindex", tab},
+    V.attrOn("click", "SetDensity")
+  ], [V.viewText(label)])
 
-def densitySelect(+mode: String) -> V.ViewNode:
-  V.viewEl("select", [V.attrId("density-mode"), V.attrOn("change", "SetDensity")], [
+def densityOption.if(on: Bool, value: String, label: String) -> V.ViewNode:
+  match on:
+    case True{}:
+      densityButton(value, label, "true", "0")
+    case False{}:
+      densityButton(value, label, "false", "-1")
+
+def densityOption(value: String, label: String, selected: Bool) -> V.ViewNode:
+  densityOption.if(selected, value, label)
+
+def densityStrip(+mode: String) -> V.ViewNode:
+  V.viewEl("div", [
+    V.attrId("density-mode"), V.attrClass("effort-strip setup-segmented"),
+    V.attr("role", "radiogroup"), V.attrAria("label", M.msg("settings.density"))
+  ], [
     densityOption("padrao", M.msg("settings.density.default"), String.eq(mode, "padrao")),
     densityOption("compacta", M.msg("settings.density.compact"), String.eq(mode, "compacta"))
   ])
 
-# O conteúdo do label existente (texto + select) e o controle inteiro para o
+# O conteúdo da linha existente (rótulo + faixa) e o controle inteiro para o
 # caminho sem markup.
 def densityFields(+mode: String) -> List<&2, V.ViewNode>:
-  [V.viewText(M.msg("settings.density")), densitySelect(mode)]
+  [V.viewEl("span", [V.attrClass("set-text")], [V.viewText(M.msg("settings.density"))]), densityStrip(mode)]
 
 def densityControl(mode: String) -> V.ViewNode:
-  V.viewEl("label", Nil{}, densityFields(mode))
+  V.viewEl("div", [V.attrClass("set-row")], densityFields(mode))
 
 # ---------- balão de dica ----------
 

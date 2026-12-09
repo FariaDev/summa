@@ -29,27 +29,27 @@ law aux_density_denso:
 law aux_density_padrao:
   {A.densityDense("padrao") == False{} : Bool}
 
-# O select mantém id e evento do contrato (`on:change` vira lookup no aplicador).
-law aux_density_select_id:
-  {V.attrGet(V.attrsOf(A.densitySelect("padrao")), "id") == Some{"density-mode"} : Maybe<&2, String>}
+# A faixa mantém id e papel do contrato (o `on:click` vira lookup no aplicador).
+law aux_density_faixa_id:
+  {V.attrGet(V.attrsOf(A.densityStrip("padrao")), "id") == Some{"density-mode"} : Maybe<&2, String>}
 
-law aux_density_select_evento:
-  {V.attrGet(V.attrsOf(A.densitySelect("padrao")), "on:change") == Some{"SetDensity"} : Maybe<&2, String>}
+law aux_density_faixa_papel:
+  {V.attrGet(V.attrsOf(A.densityStrip("padrao")), "role") == Some{"radiogroup"} : Maybe<&2, String>}
 
-# Só o modo corrente sai marcado (o `selected` é o fato do host).
+# Só o modo corrente sai marcado e dono do Tab (`aria-checked`/`tabindex` são o fato do host).
 law aux_density_opcoes:
-  {A.densitySelect("compacta") == V.viewEl("select",
-     [V.ViewAttr{"id", "density-mode"}, V.ViewAttr{"on:change", "SetDensity"}],
-     [ V.viewEl("option", [V.ViewAttr{"value", "padrao"}], [V.viewText(M.msg("settings.density.default"))])
-     , V.viewEl("option", [V.ViewAttr{"value", "compacta"}, V.ViewAttr{"selected", ""}], [V.viewText(M.msg("settings.density.compact"))])
+  {A.densityStrip("compacta") == V.viewEl("div",
+     [V.ViewAttr{"id", "density-mode"}, V.ViewAttr{"class", "effort-strip setup-segmented"}, V.ViewAttr{"role", "radiogroup"}, V.ViewAttr{"aria-label", M.msg("settings.density")}],
+     [ V.viewEl("button", [V.ViewAttr{"type", "button"}, V.ViewAttr{"role", "radio"}, V.ViewAttr{"data-level", "padrao"}, V.ViewAttr{"class", "effort-option"}, V.ViewAttr{"aria-checked", "false"}, V.ViewAttr{"tabindex", "-1"}, V.ViewAttr{"on:click", "SetDensity"}], [V.viewText(M.msg("settings.density.default"))])
+     , V.viewEl("button", [V.ViewAttr{"type", "button"}, V.ViewAttr{"role", "radio"}, V.ViewAttr{"data-level", "compacta"}, V.ViewAttr{"class", "effort-option"}, V.ViewAttr{"aria-checked", "true"}, V.ViewAttr{"tabindex", "0"}, V.ViewAttr{"on:click", "SetDensity"}], [V.viewText(M.msg("settings.density.compact"))])
      ]
    ) : V.ViewNode}
 
 law aux_density_campos:
   {List.length(&2, V.ViewNode, A.densityFields("padrao")) == 2n : Nat}
 
-law aux_density_controle_rotulo:
-  {V.tagOf(A.densityControl("compacta")) == "label" : String}
+law aux_density_controle_linha:
+  {V.tagOf(A.densityControl("compacta")) == "div" : String}
 
 # ---------- balão de dica ----------
 

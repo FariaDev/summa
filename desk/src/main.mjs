@@ -26,7 +26,7 @@ import {mountFreeModelsBoot,paintFreeSettings,confirmPaidModel} from './study/fr
 import {mountTriageBoot,openTriage} from './triage-loader.mjs';
 import {initModelPicker,noteModelPicked,noteModelUsed} from './model-picker-ui.mjs';import {initEffortStrip} from './effort-strip.mjs';
 import conferirCore from './generated/conferir.core.js';
-import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleaseNotes,showPendingReleaseNotes} from './release-notes-ui.mjs';import {mountSetupMarkup} from './setup/setup-markup.mjs';import {mountAccentOptions} from './accent-picker.mjs';import {initAppearanceSettings} from './settings/settings-appearance.mjs';import {mountReadingSettings} from './settings/settings-reading.mjs';import {mountInkSettings,initInkSettings} from './settings/settings-ink.mjs';import {createAmbitusPage} from './ambitus-page.mjs';import {showSwitchNote} from './installer-switch.mjs';
+import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleaseNotes,showPendingReleaseNotes} from './release-notes-ui.mjs';import {mountSetupMarkup} from './setup/setup-markup.mjs';import {mountAccentOptions} from './accent-picker.mjs';import {initAppearanceSettings} from './settings/settings-appearance.mjs';import {initChoiceStrip,paintChoiceStrip,repaintChoiceStrips} from './settings/choice-strip.mjs';import {mountReadingSettings} from './settings/settings-reading.mjs';import {mountInkSettings,initInkSettings} from './settings/settings-ink.mjs';import {createAmbitusPage} from './ambitus-page.mjs';import {showSwitchNote} from './installer-switch.mjs';
 import resumeCore from './generated/resume.core.js';
 
 import {sendGgbRect,freezeGgbView,thawGgbView} from './ggb.mjs';
@@ -398,10 +398,10 @@ async function fillSettingsForm(cfg,visibleCourses=cfg.courses){
  $('#cfg-vault').value=cfg.vaultPath||'';
  $('#cfg-claude').value=cfg.claudePath||'';
  $('#cfg-xournal').value=cfg.xournalPath||'';
- $('#theme-mode').value=S.currentTheme;
+ paintChoiceStrip($('#theme-mode'),S.currentTheme);
  const language=await window.desk.languageGet();
- $('#ui-language').value=language.ui;
- $('#tutor-language').value=language.tutor;
+ paintChoiceStrip($('#ui-language'),language.ui);
+ paintChoiceStrip($('#tutor-language'),language.tutor);
  paintConferirField();
  paintFreeSettings().catch(()=>{});
  // campo do Xournal++ fica sempre à mostra: sem caminho no Windows é para configurar
@@ -489,13 +489,28 @@ async function chooseLanguage(request){
 window.addEventListener('desk-busy',e=>{
  if(!e.detail?.busy&&tutorLanguageWaiting)relinkTutorForLanguage().catch(err=>toast(err.message));
 });
-for(const [id,field] of [['#ui-language','ui'],['#tutor-language','tutor']]){
- $(id)?.addEventListener('change',e=>chooseLanguage({[field]:e.currentTarget.value}).catch(err=>toast(err.message)));
-}
+/* Faixas de idioma (#625): mesma família do tema e do esforço. O valor
+   inicial chega do `languageGet` no `fillSettingsForm`; a troca de idioma
+   repinta os textos pelo ouvinte de `desk-language` logo abaixo. */
+const languageName=(value)=>value==='pt-BR'?'Português':'English';
+initChoiceStrip($('#ui-language'),{
+ values:['pt-BR','en'],value:currentLanguage(),labelOf:languageName,
+ pick:(value)=>chooseLanguage({ui:value}).catch(err=>toast(err.message)),
+});
+initChoiceStrip($('#tutor-language'),{
+ values:['follow','pt-BR','en'],value:'follow',
+ labelOf:(value)=>value==='follow'?t('settings.tutorLanguage.follow'):languageName(value),
+ pick:(value)=>chooseLanguage({tutor:value}).catch(err=>toast(err.message)),
+});
 /* O que o `build` traduziu volta no idioma novo (`retranslateTree`); o que a Mesa
    escreve à mão (linha "Vai junto", medidor, rótulos de esforço, numeração
    impressa dos leitores) é refeito por quem o escreveu (#41). */
 window.addEventListener(LANGUAGE_EVENT,()=>{
+ repaintChoiceStrips();
+ /* A troca pode ter vindo de fora da faixa (primeira abertura, `setUiLanguage`
+    direto): a faixa de idioma acompanha o idioma corrente, senão o clique no
+    valor certo viraria um re-pick ignorado pela faixa. */
+ paintChoiceStrip($('#ui-language'),currentLanguage());
  retranslateTree(document);
  setTabsCourses(localizeFreeCourse(getTabsCourses()));relabelFreeCourseName();
   renderTabsView();renderMenus();updateReviewBadge();paintUpdateNotice();relabelCourseRows();
