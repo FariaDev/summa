@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
-import {DESK,deskEnv,newRuntime,seedCourse,writeConfigJson,withArtifacts,writeUserDataEntry} from './helpers.mjs';
+import {DESK,comPrazo,deskEnv,newRuntime,seedCourse,teeElectronStdio,writeConfigJson,withArtifacts,writeUserDataEntry} from './helpers.mjs';
 
 /* Troca o `showOpenDialog` do processo principal pela resposta dada. */
 const stubDialog=(app,answer)=>app.evaluate(({dialog},value)=>{dialog.showOpenDialog=async()=>value;},answer);
@@ -25,8 +25,14 @@ await withArtifacts('configuracoes-executaveis',async ctx=>{
  const readConfig=()=>JSON.parse(fs.readFileSync(configFile,'utf8'));
  const entry=writeUserDataEntry(runtime);
  const env=deskEnv(runtime);delete env.LEARNING_DESK_RUNTIME;
- ctx.app=await electron.launch({args:[entry],cwd:DESK,env});
- const page=await ctx.app.firstWindow();
+ /* Subida e primeira janela com prazo (#821): este arquivo sobe o Electron
+    fora do `launchDesk` (entry próprio), e o `electron.launch`/`firstWindow`
+    crus esperavam sem teto — a trava de 300 s muda produzia zero saída. */
+ const subindo=electron.launch({args:[entry],cwd:DESK,env});
+ ctx.app=await comPrazo(subindo,{timeoutMs:60000,mensagem:`a subida do Electron não terminou em 60 s (runtime ${runtime}); esperado: o driver do Playwright entregar o app`})
+  .catch(error=>{subindo.then(novo=>novo.close().catch(()=>{})).catch(()=>{});throw error;});
+ teeElectronStdio(ctx.app,process.env.MESA_HARNESS_DIAG||'');
+ const page=await ctx.app.firstWindow({timeout:30000});
  await page.waitForFunction(()=>window.desk&&typeof window.desk.pickExecutable==='function');
  await page.waitForSelector('#status-dot.online',{state:'attached',timeout:30000});
  const current=async()=>(await page.evaluate(()=>window.desk.getConfig())).config;

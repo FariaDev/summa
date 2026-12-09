@@ -58,6 +58,117 @@ export function processTable(){
  return rows;
 }
 
+/* Linhas da tabela detalhada do Windows (`pid<TAB>ppid<TAB>início<TAB>nome<TAB>comando`):
+   o comando vai sem tab/quebra (o PowerShell troca por espaço) para a linha
+   continuar sendo uma linha. */
+export function parseWindowsProcessTableDetailed(out){
+ const rows=[];
+ for(const line of String(out||'').split(/\r?\n/)){
+  const m=line.match(/^\s*(\d+)\t(\d+)\t(\d+)\t([^\t]*)\t(.*)$/);
+  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[1],start:m[3],name:m[4],command:m[5]});
+ }
+ return rows;
+}
+function windowsProcessTableDetailed(){
+ try{
+  const script="Get-CimInstance Win32_Process | ForEach-Object { if($_.CreationDate){ $cmd=($_.CommandLine -replace \"[`t`r`n]\",' '); \"$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.CreationDate.ToFileTimeUtc())`t$($_.Name)`t$cmd\" } }";
+  const out=execFileSync('powershell',['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000,maxBuffer:32*1024*1024,windowsHide:true});
+  return parseWindowsProcessTableDetailed(out);
+ }catch{return [];}
+}
+
+/* Linhas do `ps -A -o pid=,ppid=,pgid=,lstart=,comm=,command=` viram a mesma
+   tabela detalhada: o `lstart` em locale C tem cinco campos (`Wed Dec  9
+   20:32:00 2026`), depois vêm o `comm` e o comando inteiro. */
+export function parsePosixProcessTableDetailed(out){
+ const rows=[];
+ for(const line of String(out||'').split('\n')){
+  const m=line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+([A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9]\d \d\d:\d\d:\d\d \d{4})\s+(\S+)\s+([\s\S]*)$/);
+  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[3],start:m[4],name:m[5],command:m[6]});
+ }
+ return rows;
+}
+function posixProcessTableDetailed(){
+ try{
+  const out=execFileSync('ps',['-A','-o','pid=,ppid=,pgid=,lstart=,comm=,command='],{encoding:'utf8',timeout:10000,maxBuffer:32*1024*1024,env:{...process.env,LC_ALL:'C'}});
+  return parsePosixProcessTableDetailed(out);
+ }catch{return [];}
+}
+
+/* A tabela com nome e linha de comando, para o diagnóstico do corredor dizer
+   QUEM está vivo (driver do Playwright, Electron, neto do Chromium, serve),
+   não só pids. */
+export function processTableDetailed(){
+ return WIN?windowsProcessTableDetailed():posixProcessTableDetailed();
+}
+
+/* Da raiz para baixo, raiz inclusa quando ainda está viva: o relatório do
+   estouro precisa mostrar a raiz sumida com filhos presentes (órfão) tanto
+   quanto a árvore inteira viva atrás do teste preso. */
+export function treeRows(root,table){
+ const rows=[];
+ const rootRow=table.find(row=>row.pid===root);
+ if(rootRow)rows.push(rootRow);
+ return [...rows,...descendants(root,table)];
+}
+
+export function formatProcessRow(row){
+ const command=String(row.command||row.name||'').replace(/\s+/g,' ').trim().slice(0,260);
+ return `pid ${row.pid} (pai ${row.ppid})${row.name?` ${row.name}`:''} — início ${row.start} — ${command}`;
+}
+
+/* Linhas de escuta viram `{port,pid}`: o formato muda por ferramenta
+   (`netstat -ano` no Windows, `ss -tlnp` no Linux, `netstat -anv` no macOS),
+   o par porta/pid é o mesmo. Só entram pids pedidos. */
+export function parseListeningPorts(out,{platform,pids=[]}={}){
+ const wanted=new Set(pids);
+ const found=[];
+ for(const line of String(out||'').split(/\r?\n/)){
+  let m=null;
+  if(platform==='win32')m=line.match(/:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$/);
+  else if(platform==='linux')m=line.match(/:(\d+)\s+\S+:\*?\S*\s+users:\(\("[^"]*",pid=(\d+)/);
+  else m=line.match(/\.(\d+)\s+\*\.\*\s+LISTEN\s+(\d+)\s*$/);
+  if(m&&wanted.has(+m[2]))found.push({port:+m[1],pid:+m[2]});
+ }
+ return found;
+}
+function listeningPorts(pids){
+ try{
+  if(WIN)return parseListeningPorts(execFileSync('netstat',['-ano','-p','TCP'],{encoding:'utf8',timeout:10000,windowsHide:true}),{platform:'win32',pids});
+  if(process.platform==='linux')return parseListeningPorts(execFileSync('ss',['-tlnp'],{encoding:'utf8',timeout:10000}),{platform:'linux',pids});
+  return parseListeningPorts(execFileSync('netstat',['-anv','-p','tcp'],{encoding:'utf8',timeout:10000}),{platform:process.platform,pids});
+ }catch{return [];}
+}
+
+/* O retrato do teste preso (#821): a árvore viva com comando, as portas em
+   escuta dos processos dela e a raiz ausente quando já morreu. O corredor
+   imprime isto no estouro e na falha, antes de matar qualquer coisa — é a
+   evidência da próxima trava, em vez de "sem saída" outra vez. Nunca lança:
+   diagnóstico que reprova a rodada por não conseguir diagnosticar não serve. */
+export function diagnoseProcessTree(root,{table=null}={}){
+ try{
+  const table=processTableDetailed();
+  const rows=treeRows(root,table);
+  const lines=[];
+  if(!table.length)lines.push(`(sem tabela de processos: nada para mostrar abaixo do pid ${root})`);
+  else if(!rows.length)lines.push(`(nenhum processo vivo desce do pid ${root}, e a raiz já saiu)`);
+  else{
+   if(!rows.some(row=>row.pid===root))lines.push(`raiz pid ${root} não está mais viva; abaixo, o que a tabela ainda mostra com esse pai:`);
+   for(const row of rows)lines.push(formatProcessRow(row));
+  }
+  const ports=listeningPorts(rows.map(row=>row.pid));
+  lines.push(ports.length?`portas em escuta da árvore:\n${ports.map(p=>`  porta ${p.port} (pid ${p.pid})`).join('\n')}`:'(nenhuma porta em escuta dos processos da árvore)');
+  return lines.join('\n');
+ }catch(error){return `(diagnóstico indisponível: ${error?.message||error})`;}
+}
+
+/* Hora de início de um pid vivo, na mesma grafia da tabela (`start`): é a
+   prova que separa o processo nosso do pid reusado pelo vizinho (#775). */
+export function processStartTime(pid){
+ if(!pid)return '';
+ try{return readProcessInfo(pid)?.startTime||'';}catch{return '';}
+}
+
 /* Descendentes de `root` (sem ele), mais os membros dos grupos que algum
    descendente lidera — o Electron do Playwright é líder do próprio grupo. */
 export function descendants(root,table=processTable()){
@@ -119,7 +230,7 @@ export function killTree(root){
    teste vizinho, os filhos dele também aparecem com esse pai. Só é nosso
    quem nasceu depois do main original e, havendo um pid novo no lugar,
    antes do impostor. */
-function startBefore(a,b){
+export function startBefore(a,b){
  if(!/^\d+$/.test(a)||!/^\d+$/.test(b))return a<b;
  const na=a.replace(/^0+/,'')||'0',nb=b.replace(/^0+/,'')||'0';
  if(na.length!==nb.length)return na.length<nb.length;

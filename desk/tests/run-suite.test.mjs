@@ -74,6 +74,18 @@ test('arquivo preso liquida no prazo com o silêncio e as últimas linhas (#612)
  assert.match(out.text,/estourou o prazo de 1s em hang-exit-test\.mjs; última saída há \d+s antes do prazo/);
  assert.match(out.text,/PENDURA antes da trava/);
  assert.match(out.text,/últimas linhas da saída:/);
+ /* #821: o relatório do estouro traz o retrato da árvore viva (raiz com o
+    comando dela) e declara as portas, em vez de só o silêncio. */
+ assert.match(out.text,/diagnóstico do corredor — árvore viva e portas em escuta \(raiz pid \d+\):/);
+ assert.match(out.text,/hang-exit-test\.mjs/);
+ assert.match(out.text,/portas em escuta da árvore|nenhuma porta em escuta/);
+ assert.match(out.text,/última atividade do Electron \(stdout\/stderr do main\):/);
+});
+
+test('a cauda do Electron entra no relatório do estouro (#821)',{timeout:20000},async()=>{
+ const out=await runFile(FIXTURES,'hang-exit-test.mjs',{block:'pendura-com-diag',timeout:1200,grace:500});
+ assert.equal(out.timedOut,true);
+ assert.match(out.text,/electron fake: linha do stderr do main/);
 });
 
 test('trava depois do PASS é repetida uma vez, marcada como repetida, e a segunda tentativa vale (#612)',{timeout:30000},async()=>{

@@ -320,6 +320,43 @@ function recordLaunchTime(app,startedAt,launchedAt){
    o rAF cai para 1 Hz e a rolagem chega 1–3 s depois da tecla (#151). Os
    testes não precisam da GPU; o renderizador de software mantém os 60 fps
    com o monitor desligado. */
+/** Espera uma promessa com prazo: estourou, rejeita com `mensagem` (valor
+ *  recebido e formato esperado na própria mensagem). Quem embrulha uma subida
+ *  de Electron precisa colher a promessa atrasada por fora — ela continua e o
+ *  app pode aparecer depois do estouro.
+ *  @param {Promise<unknown>} promise
+ *  @param {{timeoutMs?: number, mensagem?: string}} [options]
+ *  @returns {Promise<unknown>}
+ *  @example await comPrazo(electron.launch({args:[entry]}),{timeoutMs:60000,mensagem:'a subida do Electron não terminou em 60 s'}); */
+export async function comPrazo(promise,{timeoutMs=60000,mensagem='sem resposta no prazo'}={}){
+ let timer=null;
+ const prazo=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(mensagem)),timeoutMs);});
+ try{return await Promise.race([promise,prazo]);}finally{clearTimeout(timer);}
+}
+
+/** Grava o stdout/stderr do Electron (processo principal) num arquivo de cauda
+ *  para o diagnóstico do corredor mostrar a última atividade do main quando o
+ *  teste trava mudo (#821). Para no teto de bytes; arquivo ruim é silêncio,
+ *  nunca falha do teste.
+ *  @param {import('@playwright/test').ElectronApplication} app
+ *  @param {string} file
+ *  @param {{maxBytes?: number}} [options]
+ *  @example teeElectronStdio(app, process.env.MESA_HARNESS_DIAG||''); */
+export function teeElectronStdio(app,file,{maxBytes=1024*1024}={}={}){
+ if(!app||!file)return;
+ let proc;try{proc=app.process();}catch{return;}
+ let written=0;
+ const grava=chunk=>{
+  const room=maxBytes-written;
+  if(room<=0)return;
+  const text=Buffer.isBuffer(chunk)?chunk.toString('utf8'):String(chunk);
+  const piece=text.slice(0,room);
+  written+=piece.length;
+  try{fs.appendFileSync(file,piece);}catch{/* diagnóstico é bônus */}
+ };
+ for(const stream of [proc?.stdout,proc?.stderr]){try{stream?.on?.('data',grava);}catch{/* stream sem leitor embutido */}}
+}
+
 export const UNTHROTTLED_SWITCHES=[
  '--disable-renderer-backgrounding',
  '--disable-background-timer-throttling',
@@ -337,11 +374,19 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
  if(!fullEnv.LEARNING_VAULT&&!hasConfig)fullEnv.LEARNING_VAULT=path.join(runtime,'vault-vazio');
  const bin=execPath||process.env.DESK_ELECTRON_BIN||'';
  const startedAt=Date.now();
- const app=bin
-  ?await electron.launch({executablePath:bin,args:[...UNTHROTTLED_SWITCHES],cwd:DESK,env:fullEnv})
-  :await electron.launch({args:[...UNTHROTTLED_SWITCHES,path.join(DESK,'main.cjs')],cwd:DESK,env:fullEnv});
+ /* Subida com prazo (#821): o `electron.launch` cru espera o driver fechar o
+    handshake sem teto — Electron morto/mudo na subida virava silêncio até os
+    300 s do corredor. Estourou, a promessa atrasada é colhida: o que ela
+    trouxer depois é fechado na hora, nunca fica órfão. */
+ const subindo=bin
+  ?electron.launch({executablePath:bin,args:[...UNTHROTTLED_SWITCHES],cwd:DESK,env:fullEnv})
+  :electron.launch({args:[...UNTHROTTLED_SWITCHES,path.join(DESK,'main.cjs')],cwd:DESK,env:fullEnv});
+ const app=await comPrazo(subindo,{timeoutMs:60000,mensagem:`a subida do Electron não terminou em 60 s (runtime ${runtime}); esperado: o driver do Playwright entregar o app`})
+  .catch(error=>{subindo.then(novo=>novo.close().catch(()=>{})).catch(()=>{});throw error;});
  /* closeApp acha o ledger do serve sem cada teste repetir o runtime (#105). */
  Object.defineProperty(app,'mesaRuntime',{value:runtime,enumerable:false,configurable:true});
+ /* Cauda do main para o diagnóstico do corredor (#821). */
+ teeElectronStdio(app,process.env.MESA_HARNESS_DIAG||'');
  /* O `app.close()` cru não tem prazo e é o `finally` de dezenas de testes: sem
     ele, um fechamento preso segura o arquivo até o prazo do corredor (#612).
     Envolvido aqui, o estouro cai no `closeApp`, que força e diz onde parou. */
@@ -512,7 +557,7 @@ export async function saveArtifacts(ctx){
  }
  const pages=ctx.app?.windows?.()||[];
  let index=0;
- for(const page of pages){try{await page.screenshot({path:path.join(dir,`page-${++index}.png`)});}catch{}}
+ for(const page of pages){try{await page.screenshot({path:path.join(dir,`page-${++index}.png`),timeout:10000});}catch{}}
  console.error(`[artefatos] falha registrada em: ${dir}`);
  return dir;
 }

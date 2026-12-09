@@ -30,7 +30,7 @@ import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {descendants,killRows,killTree} from './proc-tree.mjs';
+import {descendants,diagnoseProcessTree,killRows,killTree,processStartTime,processTable,processTableDetailed,startBefore,treeSurvivors} from './proc-tree.mjs';
 import {appendTimingRow,slowest,SUITE_TIMES_FILE,LAUNCH_TIMES_FILE} from './suite-tempos.mjs';
 import {ensureElectronBinary} from '../scripts/electron-binary.mjs';
 
@@ -65,8 +65,22 @@ export function parseArgs(argv,{jobs=2}={}){
    pendurada na promessa (#612). */
 export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={}){
  return new Promise(resolve=>{
-  const child=spawn(process.execPath,[path.join(dir,file),...(block?[block]:[])],{cwd:path.dirname(dir),env:{...process.env,...env}});
-  let text='',timedOut=false,orphans=[],settled=false,hangSilence=0;
+  /* Cauda do stdout/stderr do Electron (#821): o `launchDesk` grava nela via
+     `MESA_HARNESS_DIAG` e o relatório do estouro/falha imprime o fim. Some na
+     liquidação — o texto do relatório é a cópia que fica (artefato incluído). */
+  const diagDir=path.join(dir,'artifacts');
+  const diagPath=path.join(diagDir,`.harness-${Date.now()}-${file.replace(/[^\w.-]/g,'_')}.log`);
+  try{fs.mkdirSync(diagDir,{recursive:true});}catch{/* o tee do teste é best-effort */}
+  const spawnFileTime=String((BigInt(Date.now())+11644473600000n)*10000n);
+  const child=spawn(process.execPath,[path.join(dir,file),...(block?[block]:[])],{cwd:path.dirname(dir),env:{...process.env,...env,MESA_HARNESS_DIAG:diagPath}});
+  let text='',timedOut=false,orphans=[],settled=false,hangSilence=0,diag='';
+  /* Início do processo do teste, lido logo após o spawn: a prova que impede a
+     varredura do fim de matar filho do teste vizinho num pid reusado (#775). */
+  let childStart='',startTries=0;
+  const pollStart=setInterval(()=>{
+   if(childStart||++startTries>40){clearInterval(pollStart);return;}
+   childStart=processStartTime(child.pid);
+  },250);
   let lastOutputAt=Date.now();
   /* A árvore do teste, revista a cada segundo: depois que ele morre os filhos
      são adotados pelo launchd e só dá para achá-los por aqui. Um Electron leva
@@ -84,6 +98,9 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
   const timer=setTimeout(()=>{
    timedOut=true;
    hangSilence=Math.max(0,Math.round((Date.now()-lastOutputAt)/1000));
+   /* O retrato antes da morte (#821): depois do `taskkill` a árvore já era;
+    só o exame do que estava vivo diz quem segurava o arquivo. */
+   try{diag=diagnoseProcessTree(child.pid);}catch{diag='';}
    /* No Windows o `taskkill /T` só acha a árvore com o pai vivo; morto, os
       filhos já não descem dele pelo pai (#612). */
    if(WIN)killTree(child.pid);
@@ -93,26 +110,51 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
    hard=setTimeout(()=>settle(1),grace+STDIO_DRAIN_MS+2000);
   },timeout);
   const sweep=()=>{
-   const rows=new Map(seen);
-   for(const row of descendants(child.pid))rows.set(row.pid,row);
-   return killRows([...rows.values()]);
+   const table=processTable();
+   let rows;
+   if(WIN&&childStart)rows=treeSurvivors(child.pid,table,childStart);
+   else if(WIN)rows=descendants(child.pid,table).filter(row=>!/^\d+$/.test(row.start)||!startBefore(row.start,spawnFileTime));
+   else{
+    const byPid=new Map(seen);
+    for(const row of descendants(child.pid,table))byPid.set(row.pid,row);
+    rows=[...byPid.values()];
+   }
+   return killRows(rows,table);
   };
   function settle(code){
    if(settled)return;
    settled=true;
    clearTimeout(timer);clearTimeout(force);clearTimeout(drain);clearTimeout(hard);
+   clearInterval(pollStart);
    if(watch)clearInterval(watch);
    /* Saída limpa no Windows não varre: reler o CIM por arquivo custaria minutos
       por fatia, e processo que saiu de loop vazio não deixa Electron para trás
       (o driver do Playwright levaria o loop junto). Estouro e falha varrem. */
    const abnormal=code!==0&&code!==SKIPPED;
+   /* O retrato da falha sai antes da varredura (#821): morto o órfão, o exame
+      perde o principal suspeito. No estouro o retrato já veio do timer. */
+   if((timedOut||abnormal)&&!diag){
+    /* No POSIX o órfão já foi adotado pelo launchd e sumiu da árvore nova: a
+       revista de 1 s (`seen`) ainda guarda quem era filho dele, e o retrato
+       mistura as duas leituras para o órfão aparecer pelo nome antigo. */
+    let table=null;
+    if(seen.size){
+     const detailed=processTableDetailed(),have=new Set(detailed.map(row=>row.pid));
+     table=[...detailed,...[...seen.values()].filter(row=>!have.has(row.pid))];
+    }
+    try{diag=diagnoseProcessTree(child.pid,{table});}catch{diag='';}
+   }
    if(!WIN||timedOut||abnormal)orphans=sweep();
+   let electronTail='';
+   try{electronTail=fs.readFileSync(diagPath,'utf8').slice(-3000).trim();}catch{/* teste nunca subiu Electron */}
+   try{fs.rmSync(diagPath,{force:true});}catch{/* cauda é bônus, o relatório já a copiou */}
    let outText=text;
    if(timedOut){
     const lines=text.split('\n').filter(line=>line.trim());
     const tail=lines.slice(-12).join('\n')||'(sem saída)';
     outText=`${text}\nestourou o prazo de ${Math.round(timeout/1000)}s em ${file}; última saída há ${hangSilence}s antes do prazo\núltimas linhas da saída:\n${tail}\nse a última linha for o PASS do teste, a trava foi no encerramento ou na saída do processo dele, não na asserção`;
    }
+   if(timedOut||abnormal)outText+=`\ndiagnóstico do corredor — árvore viva e portas em escuta (raiz pid ${child.pid}):\n${diag||'(sem retrato da árvore)'}\núltima atividade do Electron (stdout/stderr do main):\n${electronTail||'(o tee do arnês não capturou saída do main)'}`;
    resolve({code:timedOut?1:(code??1),text:outText,orphans,timedOut});
   }
   child.on('error',err=>{text+=`\n${err.message}`;settle(1);});

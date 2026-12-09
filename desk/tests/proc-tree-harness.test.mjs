@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {closeApp, parseWindowsProcessTable, treeSurvivors} from './proc-tree.mjs';
+import {closeApp, diagnoseProcessTree, parseListeningPorts, parsePosixProcessTableDetailed, parseWindowsProcessTable, parseWindowsProcessTableDetailed, treeRows, treeSurvivors} from './proc-tree.mjs';
 
 test('treeSurvivors acha o neto órfão pelo pid do main já morto (#772)', () => {
   const comMain = parseWindowsProcessTable([
@@ -70,6 +70,45 @@ test('treeSurvivors sem reuso continua achando os órfãos do main morto (#775)'
     '300 1 2050',
   ].join('\n'));
   assert.deepEqual(treeSurvivors(100, table, '1000').map((row) => row.pid), [101, 102]);
+});
+
+/* #821: o retrato do corredor precisa das três leituras crus (CIM detalhado e
+   `ps` detalhado virando a mesma tabela; escuta por ferramenta) e da árvore
+   com a raiz inclusa — sem isto o log volta a dizer só "sem saída". */
+test('a tabela detalhada do Windows guarda nome e comando por processo (#821)', () => {
+  const out = '100\t4\t133900000000000000\tnode.exe\tnode.exe C:\\Summa\\hang-exit-test.mjs pendura\r\n200\t100\t133900000000000001\telectron.exe\telectron.exe --remote-debugging-port=0 main.cjs\n';
+  assert.deepEqual(parseWindowsProcessTableDetailed(out), [
+    {pid: 100, ppid: 4, pgid: 100, start: '133900000000000000', name: 'node.exe', command: 'node.exe C:\\Summa\\hang-exit-test.mjs pendura'},
+    {pid: 200, ppid: 100, pgid: 200, start: '133900000000000001', name: 'electron.exe', command: 'electron.exe --remote-debugging-port=0 main.cjs'},
+  ]);
+});
+
+test('a tabela detalhada POSIX lê pid/pai/início/nome/comando do ps (#821)', () => {
+  const out = ' 4242  4200  4242 Wed Dec  9 20:32:00 2026 node         node /Summa/hang-exit-test.mjs pendura\n';
+  assert.deepEqual(parsePosixProcessTableDetailed(out), [
+    {pid: 4242, ppid: 4200, pgid: 4242, start: 'Wed Dec  9 20:32:00 2026', name: 'node', command: 'node /Summa/hang-exit-test.mjs pendura'},
+  ]);
+});
+
+test('treeRows inclui a raiz viva e desce a cadeia de pais (#821)', () => {
+  const table = parseWindowsProcessTableDetailed('100\t4\t10\tnode.exe\tnode teste.mjs\n200\t100\t11\telectron.exe\telectron main.cjs\n900\t4\t12\toutro.exe\toutro\n');
+  assert.deepEqual(treeRows(100, table).map((row) => row.pid), [100, 200]);
+  assert.deepEqual(treeRows(999, table), [], 'raiz morta sem filhos: árvore vazia, não erro');
+});
+
+test('parseListeningPorts acha a escuta da árvore nos três formatos (#821)', () => {
+  const win = '  TCP    127.0.0.1:51234    0.0.0.0:0    LISTENING    4242\r\n  TCP    0.0.0.0:135    0.0.0.0:0    LISTENING    999\r\n';
+  assert.deepEqual(parseListeningPorts(win, {platform: 'win32', pids: [4242]}), [{port: 51234, pid: 4242}]);
+  const linux = 'LISTEN 0 4096 127.0.0.1:51234 0.0.0.0:* users:(("node",pid=4242,fd=20))\nLISTEN 0 4096 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=999,fd=3))\n';
+  assert.deepEqual(parseListeningPorts(linux, {platform: 'linux', pids: [4242]}), [{port: 51234, pid: 4242}]);
+  const mac = 'tcp4   0      0   127.0.0.1.51234        *.*                    LISTEN    4242\n';
+  assert.deepEqual(parseListeningPorts(mac, {platform: 'darwin', pids: [4242]}), [{port: 51234, pid: 4242}]);
+});
+
+test('diagnoseProcessTree lê a tabela real e nomeia a própria raiz (#821)', {timeout: 30000}, () => {
+  const diag = diagnoseProcessTree(process.pid);
+  assert.match(diag, new RegExp(`pid ${process.pid} \\(pai \\d+\\)`), `a raiz aparece no retrato: ${diag}`);
+  assert.match(diag, /portas em escuta da árvore|nenhuma porta em escuta/, 'o retrato declara as portas, mesmo vazias');
 });
 
 test('closeApp solta os pipes também quando mata o app à força (#772)', async () => {

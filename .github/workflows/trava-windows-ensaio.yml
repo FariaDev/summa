@@ -1,0 +1,76 @@
+name: Ensaio de trava no Windows (#821)
+
+# TEMPORÁRIO (#821): reproduzir na CI as travas que não reproduzem sozinhas —
+# `ui-smoke.mjs` preso depois do último PASS, `settings-executables-ui.mjs`
+# mudo por 300 s e `chat-library-ui.mjs` morto em 11 s sem saída. Cada iteração
+# roda os três arquivos como no job real (2 por vez, prazo de 300 s do
+# corredor); com o diagnóstico do corredor no estouro/falha, a primeira trava
+# registra a árvore viva, as portas e a última saída do Electron. Remover
+# este workflow antes de deixar a PR pronta.
+on:
+  workflow_dispatch:
+    inputs:
+      iteracoes:
+        description: Iterações por fatia (cada uma roda os três arquivos, 2 por vez)
+        default: '8'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  trava:
+    name: trava (windows-latest, fatia ${{ matrix.shard }}/3)
+    runs-on: windows-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: desk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Binário do Electron
+        run: node node_modules/electron/install.js
+
+      - name: Identidade do Git para os testes de backup
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@mesa.local"
+
+      # O laço não para na primeira trava: cada iteração que falha deixa o
+      # diagnóstico no artefato e a rodada seguinte mostra se a condição
+      # persiste (foi o caso do ui-smoke duas vezes na mesma execução).
+      - name: Laço dos três arquivos (${{ inputs.iteracoes }}x, 2 por vez)
+        shell: bash
+        run: |
+          falhou=0
+          for i in $(seq 1 "${{ inputs.iteracoes }}"); do
+            echo "== iteracao $i/${{ inputs.iteracoes }} (fatia ${{ matrix.shard }}/3) =="
+            if ! npm run ui -- --files ui-smoke.mjs,settings-executables-ui.mjs,chat-library-ui.mjs --jobs 2; then
+              echo "ITERACAO $i FALHOU — diagnostico no artefato (fatia ${{ matrix.shard }}/3)"
+              falhou=1
+            fi
+          done
+          echo "laco encerrado: falhou=$falhou"
+
+      - name: Diagnósticos das travas
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trava-windows-fatia-${{ matrix.shard }}
+          path: desk/tests/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

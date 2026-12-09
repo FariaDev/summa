@@ -34,7 +34,11 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   ~1,8× a mediana de 163 s do `first-run-ui` em `windows-ui-seconds.json`):
   estourou, o relatório diz há quanto tempo o teste calou e mostra as últimas
   linhas, um artefato `-timeout.txt` fica em `desk/tests/artifacts/` e uma
-  linha no resumo do passo, e o arquivo só é repetido uma vez se a 1ª tentativa
+  linha no resumo do passo. No estouro e na falha o relatório traz ainda o
+  diagnóstico do corredor (#821): a árvore de processos viva (pid, pai, início
+  e linha de comando, lida antes da morte), as portas em escuta dessa árvore e
+  a última atividade do Electron (stdout/stderr do main, tee do `launchDesk`
+  via `MESA_HARNESS_DIAG`). O arquivo só é repetido uma vez se a 1ª tentativa
   já tinha o PASS impresso — repetido aparece na linha de status, na contagem
   do resumo final e no artefato, nunca verde calado; trava sem PASS é falha
   de verdade, sem repetição (#612).
