@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {fakeIpcMain,fakeShell} from './fake-electron-shell.mjs';
+import {fakeIpcMain, fakeShell, fakeDialogConfirming} from './fake-electron-shell.mjs';
 import {tempDir} from './temp-dir.mjs';
 
 /* #20: quem instala pelo zip extraído não tem `install-source.json` (o
@@ -54,7 +54,7 @@ test('zip extraído sem install-source.json: rootDir é a raiz da extração',as
  updater.spawnWorker=fakeSpawnWorker(runtime,captured);
  try{
   const ipcMain=fakeIpcMain();
-  registerUpdateHost({
+  registerUpdateHost({dialog: fakeDialogConfirming(),
    registrar: ipcMain,shell:fakeShell(),runtime,deskDir:desk,logFile:path.join(runtime,'desk.log'),testMode:false,
    app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.2.0',quit:()=>{}},config:()=>({}),win:()=>null,appendLog:()=>{},
    toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},

@@ -5,7 +5,8 @@
    `fake-secret-cipher.cjs`): nenhuma rede, Keychain ou área de transferência real. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ptMatches, ptText} from './pt-text.mjs';
+import {ptMatches, ptText, ptT} from './pt-text.mjs';
+import {fakeDialog} from './fake-electron-shell.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
@@ -27,8 +28,11 @@ async function harness({clipboard = '', asyncClipboard = false, fake, homeDir = 
   const seen = {logs: [], patches: [], clipboardReads: 0, relinks: 0, opened: []};
   let state = {};
   const keyStore = createKeyStore({dir: runtime, cipher});
+  const dialog = fakeDialog();
+  dialog.messageResponse = 1;
   const host = createOpencodeHost({
     registrar: {handle: (name, fn) => handlers.set(name, fn)},
+    dialog, win: () => null, t: ptT,
     keyStore,
     state: () => state,
     patchState: (patch) => { seen.patches.push(patch); state = {...state, ...patch}; },
@@ -40,7 +44,7 @@ async function harness({clipboard = '', asyncClipboard = false, fake, homeDir = 
     appendLog: (area, line) => seen.logs.push(`${area}: ${line}`),
   });
   const call = (name, request) => handlers.get(name)({}, request);
-  return {host, call, seen, console_, runtime, homeDir, keyStore, close: () => console_.close()};
+  return {host, call, seen, console_, runtime, homeDir, keyStore, dialog, close: () => console_.close()};
 }
 
 /* Conta as chamadas à cifra nomeada do cofre (`fake-secret-cipher.cjs`), sem
@@ -450,4 +454,45 @@ test('o grátis do OpenRouter ganha a marca e a política desconhecida; pago e p
   assert.equal(auto.free, undefined, 'o roteador automático nunca é grátis');
   assert.deepEqual(rest, [paid, noPrice], 'pago e preço ausente passam intactos');
   await h.close();
+});
+
+/* #634: remover a chave e usar o auth.json só executam depois do "sim" no
+   diálogo nativo do main; a recusa volta como resultado e não toca o cofre. */
+test('#634: sem confirmar no diálogo nativo, remover e usar o auth.json não executam', async () => {
+  const homeDir = temp();
+  const authDir = path.join(homeDir, '.local', 'share', 'opencode');
+  fs.mkdirSync(authDir, {recursive: true});
+  fs.writeFileSync(path.join(authDir, 'auth.json'), JSON.stringify({opencode: {type: 'api', key: KEY}}));
+  const h = await harness({homeDir});
+  try {
+    h.dialog.messageResponse = 0;
+    const refusedUse = await h.call('opencode-auth-file-use');
+    assert.deepEqual([refusedUse.ok, refusedUse.outcome], [false, 'cancelled']);
+    assert.match(ptText(refusedUse.message), /cancelada/i);
+    assert.equal((await h.call('opencode-status')).saved, false, 'nada foi copiado para o cofre');
+    assert.equal(h.dialog.messageCalls.length, 1);
+    assert.match(h.dialog.messageCalls[0].message, /Usar a chave do arquivo/);
+    assert.match(h.dialog.messageCalls[0].detail, /auth\.json/, 'o detalhe diz qual arquivo será lido');
+
+    h.dialog.messageResponse = 1;
+    const used = await h.call('opencode-auth-file-use');
+    assert.equal(used.ok, true);
+    assert.equal((await h.call('opencode-status')).saved, true);
+
+    h.dialog.messageResponse = 0;
+    const refusedRemove = await h.call('opencode-key-remove');
+    assert.deepEqual([refusedRemove.ok, refusedRemove.outcome], [false, 'cancelled']);
+    assert.equal((await h.call('opencode-status')).saved, true, 'a chave continua no cofre');
+    const removeCall = h.dialog.messageCalls.at(-1);
+    assert.match(removeCall.message, /Remover a chave/);
+    assert.match(removeCall.detail, /•/, 'o detalhe mostra a máscara, nunca a chave');
+    assert.ok(!JSON.stringify(removeCall).includes(KEY));
+
+    h.dialog.messageResponse = 1;
+    const removed = await h.call('opencode-key-remove');
+    assert.equal(removed.ok, true);
+    assert.equal((await h.call('opencode-status')).saved, false);
+  } finally {
+    await h.close();
+  }
 });

@@ -33,6 +33,7 @@ const path = require('node:path');
 const core = require('./src/generated/freemodels.core.js').default;
 const {toNat} = require('./src/bend-nat.mjs');
 const {message} = require('./src/i18n.mjs');
+const {confirmDestructive} = require('./src/confirm-native.mts');
 const policyTable = require('./free-models.json');
 
 const CONSOLE_URL = 'https://opencode.ai/auth';
@@ -70,11 +71,17 @@ function preferredDefaults(table = policyTable) {
  *   fetchImpl?: typeof fetch, readClipboard: () => string | Promise<string>, openExternal: (url: string) => any,
  *   homeDir: string, xdgDataHome?: string, baseUrl?: string,
  *   relinkTutor: () => Promise<{relinked: boolean, busy?: boolean}>,
- *   appendLog?: (area: string, line: string) => void}} deps
+ *   appendLog?: (area: string, line: string) => void,
+ *   dialog?: {showMessageBox?: (...args: any[]) => Promise<{response: number}>} | null,
+ *   win?: () => any, t?: (key: string, args?: any) => string, testMode?: boolean}} deps
  */
 function createOpencodeHost(deps) {
   const {registrar, keyStore, state, patchState, readClipboard, openExternal, homeDir, relinkTutor,
-    fetchImpl = fetch, xdgDataHome = '', baseUrl = DEFAULT_BASE, appendLog = () => {}} = deps;
+    fetchImpl = fetch, xdgDataHome = '', baseUrl = DEFAULT_BASE, appendLog = () => {}, dialog = null, win = null, t = message, testMode = false} = deps;
+  /* #634: apagar a chave / ler o auth.json só depois do "sim" no diálogo
+     nativo do main; a recusa volta como resultado, sem tocar o cofre. */
+  const confirmKeyAction = (titleKey, detail, confirmKey) => confirmDestructive({dialog, win, testMode}, {kind: 'warning', title: t(titleKey), detail, confirm: t(confirmKey), cancel: t('common.cancel')});
+  const cancelledKeyResult = () => ({ok: false, outcome: 'cancelled', message: message('freeModels.cancelled')});
   const excluded = policyTable.excluded || {};
   let candidate = '';
   let liveIds = null;
@@ -216,8 +223,9 @@ function createOpencodeHost(deps) {
     return accept(key, 'área de transferência');
   }
 
-  /** Só chamada pelo clique da pessoa; diz qual arquivo vai ler antes (na tela). */
+  /** Só chamada pelo clique da pessoa, depois da confirmação nativa (#634): o diálogo diz qual arquivo será lido. */
   async function useAuthFile() {
+    if (!await confirmKeyAction('freeModels.useFileNative.title', t('freeModels.useFileNative.detail', {file: displayPath(authFile(), homeDir)}), 'freeModels.useFileNative.confirm')) return cancelledKeyResult();
     let key;
     try {
       const data = JSON.parse(fs.readFileSync(authFile(), 'utf8'));
@@ -253,6 +261,8 @@ function createOpencodeHost(deps) {
   }
 
   async function remove() {
+    const masked = keyStore.has() ? (core.mask(keyStore.peek() || '') || '••••') : '••••••••';
+    if (!await confirmKeyAction('freeModels.removeNative.title', t('freeModels.removeNative.detail', {masked}), 'freeModels.removeNative.confirm')) return cancelledKeyResult();
     keyStore.clear();
     patchState({opencodeModel: ''});
     candidate = '';

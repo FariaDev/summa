@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {fakeIpcMain,fakeShell} from './fake-electron-shell.mjs';
+import {fakeIpcMain, fakeShell, fakeDialogConfirming} from './fake-electron-shell.mjs';
 import {tempDir} from './temp-dir.mjs';
 
 /* #21: instalações por clone (modo git) e por bundle montado de clone (modo
@@ -40,7 +40,7 @@ function bundleOf(clone,remote=OLD){
 
 function hostWith({runtime,deskDir,win=()=>null}){
  const ipcMain=fakeIpcMain();
- const {scheduleUpdateCheck}=registerUpdateHost({
+ const {scheduleUpdateCheck}=registerUpdateHost({dialog: fakeDialogConfirming(),
   registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,
   app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.2.0',quit:()=>{}},config:()=>({}),win,appendLog:()=>{},
   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},

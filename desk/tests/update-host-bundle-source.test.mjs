@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {fakeIpcMain,fakeShell} from './fake-electron-shell.mjs';
+import {fakeIpcMain, fakeShell, fakeDialogConfirming} from './fake-electron-shell.mjs';
 import {tempDir} from './temp-dir.mjs';
 
 /* #23: um Summa.app montado por `npm run install-app` numa pasta extraída do
@@ -49,7 +49,7 @@ function fakeSpawn(captured){
 
 function hostWith({runtime,deskDir}){
  const ipcMain=fakeIpcMain();
- registerUpdateHost({
+ registerUpdateHost({dialog: fakeDialogConfirming(),
   registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,
   app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.2.0',quit:()=>{}},config:()=>({}),win:()=>null,appendLog:()=>{},
   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},
