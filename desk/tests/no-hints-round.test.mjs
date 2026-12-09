@@ -7,7 +7,7 @@ import core from '../src/generated/rodadasemdicas.core.js';
 import {parseRoundReply} from '../no-hints-tutor.cjs';
 import {createNoHintsHost} from '../no-hints-host.cjs';
 import backup from '../src/study-data/backup.cjs';
-import {createClaudeConversation} from '../src/agents/conversations.cjs';
+import {createNativeConversation} from '../src/agents/conversations.cjs';
 import {isoOfDay, localDayOf} from '../src/study/study-stats-range.mjs';
 
 test('só uma entrega aceita libera a correção da rodada, nem abandono libera', () => {
@@ -93,7 +93,7 @@ test('restaurar em outra raiz preserva o bloqueio e o PDF da sessão da rodada',
   t.after(() => fs.rmSync(root, {recursive:true,force:true}));
   const source = path.join(root, 'source'), target = path.join(root, 'target'), dest = path.join(root, 'snapshots');
   fs.mkdirSync(source); fs.mkdirSync(target);
-  const session = createClaudeConversation({runtime:source,courseId:'calc',engine:'opencode'});
+  const session = createNativeConversation({runtime:source,courseId:'calc',engine:'opencode'});
   let handle;
   const hostAt = (runtime, session) => createNoHintsHost({
     registrar:{handle:(_channel, fn) => {handle = fn;}}, runtime,

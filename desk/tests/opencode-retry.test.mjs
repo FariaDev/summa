@@ -32,7 +32,7 @@ const IMAGE = {type: 'image', data: 'aGVsbG8=', mimeType: 'image/png'};
 async function createHarness(t, serveOptions = {}, {failFirstSessionWrite = false, failSessionWrites = null} = {}) {
   const serve = await createFakeOpencodeServe({password: PASSWORD, ...serveOptions});
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-retry-'));
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   const persistence = nativePersistence({descriptor, runtime, preview: ''});
   const sessionWriteFailures = failSessionWrites ?? (failFirstSessionWrite ? 1 : 0);
   const sessionWriteControl = {decline: false};
@@ -44,7 +44,7 @@ async function createHarness(t, serveOptions = {}, {failFirstSessionWrite = fals
       sessionWriteAttempts += 1;
       if (sessionWriteAttempts <= sessionWriteFailures) throw Error('EPERM simulado (#767)');
       if (sessionWriteControl.decline) return false;
-      return conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime});
+      return conversations.updateNativeConversation(descriptor, {nativeSessionId: id}, {runtime});
     }});
   const service = new NativeService({adapter, engine: 'opencode', onMessages: persistence.onMessages,
     lastTurn: persistence.lastTurn, onTurn: persistence.onTurn});
@@ -64,7 +64,7 @@ async function waitFor(events, predicate, label) {
 
 const settledCount = (events) => events.filter((event) => event.type === 'agent_settled').length;
 const prompts = (serve) => serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/prompt'));
-const recordOf = (descriptor, runtime) => conversations.readClaudeConversation(descriptor, {runtime});
+const recordOf = (descriptor, runtime) => conversations.readNativeConversation(descriptor, {runtime});
 
 test('refazer feliz reenvia o mesmo pacote e o motor fica com uma pergunta e uma resposta', async (t) => {
   const {serve, runtime, descriptor, adapter, service, events} = await createHarness(t);
@@ -183,8 +183,8 @@ test('enquanto o revert é marcado, outra pergunta e outro refazer são recusado
 test('descritor antigo sem o id continua lendo e o refazer recusa', async (t) => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-retry-old-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
-  conversations.updateClaudeConversation(descriptor, {messages: [
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  conversations.updateNativeConversation(descriptor, {messages: [
     {role: 'user', content: [{type: 'text', text: 'pergunta antiga'}]},
     {role: 'assistant', content: [{type: 'text', text: 'resposta antiga'}]}
   ]}, {runtime});
@@ -199,7 +199,7 @@ test('descritor antigo sem o id continua lendo e o refazer recusa', async (t) =>
     lastTurn: () => null});
   await assert.rejects(service.retryLastTurn(), (error) => error.code === 'RETRY_NO_TURN');
 
-  conversations.updateClaudeConversation(descriptor, {nativeTurns: [{user: 'u1', messageId: ''}]}, {runtime});
+  conversations.updateNativeConversation(descriptor, {nativeTurns: [{user: 'u1', messageId: ''}]}, {runtime});
   const commandService = new NativeService({adapter, engine: 'opencode', messages: record.messages,
     lastTurn: () => ({user: 'u1', messageId: ''})});
   await assert.rejects(commandService.retryLastTurn(), (error) => error.code === 'RETRY_NO_ENGINE_ID');
@@ -222,11 +222,11 @@ test('Claude recusa o refazer e a capacidade é false', async () => {
 test('o descritor valida e remove nativeTurns sem tocar no resto', (t) => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-retry-desc-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
-  conversations.updateClaudeConversation(descriptor, {nativeTurns: [{user: 'u1', messageId: 'msg_1'}]}, {runtime});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  conversations.updateNativeConversation(descriptor, {nativeTurns: [{user: 'u1', messageId: 'msg_1'}]}, {runtime});
   assert.deepEqual(recordOf(descriptor, runtime).nativeTurns, [{user: 'u1', messageId: 'msg_1'}]);
-  assert.throws(() => conversations.updateClaudeConversation(descriptor, {nativeTurns: [{user: 'u1', messageId: 42}]}, {runtime}), /nativeTurns/);
-  conversations.updateClaudeConversation(descriptor, {nativeTurns: null}, {runtime});
+  assert.throws(() => conversations.updateNativeConversation(descriptor, {nativeTurns: [{user: 'u1', messageId: 42}]}, {runtime}), /nativeTurns/);
+  conversations.updateNativeConversation(descriptor, {nativeTurns: null}, {runtime});
   assert.equal(recordOf(descriptor, runtime).nativeTurns, undefined);
 });
 

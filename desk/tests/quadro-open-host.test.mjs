@@ -29,7 +29,7 @@ function fakeIpcMain() {
 function setup() {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-quadro-open-'));
   runtimes.push(runtime);
-  const courseSession = conversations.createClaudeConversation({runtime, courseId: COURSE, engine: 'opencode'});
+  const courseSession = conversations.createNativeConversation({runtime, courseId: COURSE, engine: 'opencode'});
   const live = {courseId: COURSE, course: '/c', session: courseSession, freeSessionId: '', activityGeneration: 1, lastContextKey: 'antigo',
     state: {theme: 'dark', free: {activeId: '', sessions: {}}, quadro: {}}, languageHost: {t: () => 'Nova conversa'}};
   const store = createActivityStore({runtime});

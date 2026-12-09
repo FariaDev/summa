@@ -29,7 +29,7 @@ await withArtifacts('opencode-motor',async ctx=>{
  const runtime=ctx.runtime=newRuntime('opencode-motor'),folder=seedCourse(runtime,'Calculo');
  const serveLog=path.join(trackTempDir(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-oc-serve-'))),'serve.jsonl');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const first=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const first=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session:first,courseStates:{Calculo:{session:first,sessions:[{path:first}]}}});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN,FAKE_OPENCODE_LOG:serveLog}});
@@ -59,7 +59,7 @@ await withArtifacts('opencode-motor',async ctx=>{
  /* 2. Primeiro envio: sessão com a pasta da conversa e sem permissões de ferramenta; MCP sem chave; instruções no canal da sessão. */
  await submit('Oi, tutor');await body('Resposta do OpenCode falso');await sendEnabled(page);
  await submit('Segunda pergunta');await body('Segunda pergunta');await sendEnabled(page);
- const record=conversations.readClaudeConversation(first,{runtime});
+ const record=conversations.readNativeConversation(first,{runtime});
  assert.equal(record.nativeEstablished,true);
  const requests=readLog(serveLog).filter(entry=>!entry.start);
  assert.ok(requests.every(entry=>entry.authorized),'todo pedido leva a senha certa');
@@ -134,7 +134,7 @@ await withArtifacts('opencode-mcp-aviso',async ctx=>{
  const runtime=ctx.runtime=newRuntime('opencode-mcp-aviso'),folder=seedCourse(runtime,'Calculo');
  const serveLog=path.join(trackTempDir(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-oc-mcp-'))),'serve.jsonl');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const first=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const first=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session:first,courseStates:{Calculo:{session:first,sessions:[{path:first}]}}});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN,FAKE_OPENCODE_LOG:serveLog,FAKE_OPENCODE_MCP_STATUS:'failed'}});

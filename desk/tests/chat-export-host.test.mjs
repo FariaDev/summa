@@ -43,9 +43,9 @@ test('export-chat grava o Markdown da sessão Pi em runtime/exported', async () 
 test('export-chat do descritor nativo continua lendo o conteúdo completo (#121)', async () => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-export-native-'));
   dirs.push(runtime);
-  const session = conversations.createClaudeConversation({runtime, courseId: 'calc'});
+  const session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
   const long = 'saída completa da ferramenta; '.repeat(800);
-  conversations.updateClaudeConversation(session, {messages: [
+  conversations.updateNativeConversation(session, {messages: [
     {role: 'user', content: [{type: 'text', text: 'Pergunta'}, {type: 'image', data: Buffer.from('img').toString('base64'), mimeType: 'image/png'}]},
     {role: 'assistant', content: [{type: 'text', text: `Resposta inteira ${'com detalhe; '.repeat(500)}`}]},
     {role: 'toolResult', content: [{type: 'text', text: long}], toolCallId: 't1'},

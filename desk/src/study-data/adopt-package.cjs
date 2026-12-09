@@ -57,8 +57,8 @@ function adoptPackage({runtime,result,writeConfiguration}){
       transcrição Claude. Nenhum JSONL do autor vira sessão viva aqui. */
    if(entry.engine==='claude'||entry.engine==='opencode'){
     const record=JSON.parse(fs.readFileSync(source,'utf8'));
-    const file=conversations.createClaudeConversation({runtime,courseId:result.courseId,engine:entry.engine});created.push(file);
-    conversations.updateClaudeConversation(file,{messages:record.messages||[],preview:String(record.preview||'Sessão importada').slice(0,160)},{runtime});
+    const file=conversations.createNativeConversation({runtime,courseId:result.courseId,engine:entry.engine});created.push(file);
+    conversations.updateNativeConversation(file,{messages:record.messages||[],preview:String(record.preview||'Sessão importada').slice(0,160)},{runtime});
     sessions.push({path:file,started:Date.now(),preview:record.preview||'Sessão importada'});
    }
   }

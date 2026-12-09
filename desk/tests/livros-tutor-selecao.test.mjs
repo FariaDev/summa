@@ -54,14 +54,14 @@ function canalFalso({runtime, descriptor, onEvent}) {
     async setSelection(change) {
       this.calls.push(change);
       if (change.model && change.model.id === 'fora-do-catalogo') throw Error('Modelo fora do catálogo');
-      const record = conversas.readClaudeConversation(descriptor, {runtime});
+      const record = conversas.readNativeConversation(descriptor, {runtime});
       const selection = {model: record.model || null, effort: record.effort || null};
       if (Object.hasOwn(change, 'model')) {
         selection.model = `${change.model.provider}/${change.model.id}`;
         selection.effort = null;
       }
       if (Object.hasOwn(change, 'level')) selection.effort = change.level === 'default' ? null : change.level;
-      conversas.updateClaudeConversation(descriptor, selection, {runtime});
+      conversas.updateNativeConversation(descriptor, selection, {runtime});
       return selection;
     },
   };
@@ -92,7 +92,7 @@ async function montar() {
 }
 
 const vinculo = async (runtime) => JSON.parse(await fs.readFile(path.join(runtime, 'livros', ID, 'tutor.json'), 'utf8'));
-const descritor = (runtime, alvo) => conversas.readClaudeConversation(conversas.descriptorPath(runtime, alvo.id, alvo.engine), {runtime});
+const descritor = (runtime, alvo) => conversas.readNativeConversation(conversas.descriptorPath(runtime, alvo.id, alvo.engine), {runtime});
 
 test('conversa nova do livro nasce com o modelo e o esforço padrão do tutor (#521)', async (t) => {
   const {runtime, invocar, limpar} = await montar();

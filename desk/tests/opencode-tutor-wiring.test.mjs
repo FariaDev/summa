@@ -43,11 +43,11 @@ test('previewOf usa a primeira fala do aluno, corta em 160 e cai no fallback sem
 
 test('nativePersistence grava entrega aceita, mensagens, prefixo e modelo no descritor OpenCode', () => {
   const runtime = tempDir();
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'c', engine: 'opencode'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'c', engine: 'opencode'});
   const persistence = nativePersistence({descriptor, runtime, preview: 'prévia da lista'});
 
   persistence.persistDelivery({id: 'd1', status: 'accepted'});
-  let record = conversations.readClaudeConversation(descriptor, {runtime});
+  let record = conversations.readNativeConversation(descriptor, {runtime});
   assert.deepEqual(record.delivery, {id: 'd1', status: 'accepted'});
   assert.equal(record.nativeEstablished, true);
 
@@ -57,13 +57,13 @@ test('nativePersistence grava entrega aceita, mensagens, prefixo e modelo no des
     {role: 'user', content: [{type: 'text', text: 'segunda fala'}]},
   ];
   persistence.onMessages(messages, {importedPrefixLength: 2});
-  record = conversations.readClaudeConversation(descriptor, {runtime});
+  record = conversations.readNativeConversation(descriptor, {runtime});
   assert.deepEqual(record.messages, messages);
   assert.equal(record.importedPrefixLength, 2);
   assert.equal(record.preview, 'primeira fala');
 
   persistence.onSelection({model: 'opencode/big-pickle'});
-  record = conversations.readClaudeConversation(descriptor, {runtime});
+  record = conversations.readNativeConversation(descriptor, {runtime});
   assert.equal(record.model, 'opencode/big-pickle');
 });
 
@@ -177,8 +177,8 @@ test('o host do tutor delega sweep e stop ao dono falso e identifica só chamada
 
 test('connect liga o serviço OpenCode e o livro casa a atividade do MCP com o id visto no SSE', async () => {
   const runtime = tempDir();
-  const session = conversations.createClaudeConversation({runtime, courseId: 'c', engine: 'opencode'});
-  const record = conversations.readClaudeConversation(session, {runtime});
+  const session = conversations.createNativeConversation({runtime, courseId: 'c', engine: 'opencode'});
+  const record = conversations.readNativeConversation(session, {runtime});
   const grants = [];
   const live = {session, opencodeHost: {keyEnv: () => ({})}, languageHost: {tutorLanguage: () => 'pt-BR', t: (key) => key === 'opencode.session.title' ? 'Summa' : key,
       tutorT: (key) => key === 'opencode.mcp.unavailableTutor' ? 'As ferramentas da Summa não estão disponíveis nesta sessão.' : key},
@@ -206,8 +206,8 @@ test('connect liga o serviço OpenCode e o livro casa a atividade do MCP com o i
 
 test('o chat lateral OpenCode herda matéria/Livre no grant para listar_materiais', () => {
   const runtime = tempDir();
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'c', engine: 'opencode'});
-  const record = conversations.readClaudeConversation(descriptor, {runtime});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'c', engine: 'opencode'});
+  const record = conversations.readNativeConversation(descriptor, {runtime});
   const grants = [];
   const live = {courseId: 'c', session: 'principal', freeSessionId: '', opencodeHost: {keyEnv: () => ({})},
     languageHost: {tutorLanguage: () => 'pt-BR'},

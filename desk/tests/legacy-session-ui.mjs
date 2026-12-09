@@ -114,7 +114,7 @@ await withArtifacts('legacy-session',async ctx=>{
  assert.match(continued,/conversations[\\/]opencode-[^\\/]+\.json$/,'Continuar cria a sessão OpenCode');
  const require=createRequire(import.meta.url);
  const conversations=require('../src/agents/conversations.cjs');
- const continuedRecord=conversations.readClaudeConversation(continued,{runtime});
+ const continuedRecord=conversations.readNativeConversation(continued,{runtime});
  assert.match(continuedRecord.importedTranscript,/aluno: Como resolvo a lista\?/);
  assert.match(continuedRecord.importedTranscript,/tutor: Comece isolando o termo\./);
  assert.deepEqual(continuedRecord.origin,{session:old,engine:'pi'});

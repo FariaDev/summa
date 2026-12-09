@@ -64,9 +64,9 @@ function seedRuntime(tag,{pages=0,history=0,engine='pi'}={}){
  let session;
  if(engine==='opencode'){
   const messages=historyMessages(history);
-  session=conversations.createClaudeConversation({runtime,courseId:'Sonda',engine:'opencode'});
+  session=conversations.createNativeConversation({runtime,courseId:'Sonda',engine:'opencode'});
   const nativeId=`ses_${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-  conversations.updateClaudeConversation(session,{nativeSessionId:nativeId,nativeEstablished:true,messages,preview:'Sonda'},{runtime});
+  conversations.updateNativeConversation(session,{nativeSessionId:nativeId,nativeEstablished:true,messages,preview:'Sonda'},{runtime});
   const wire=messages.map((message,i)=>({id:`msg${String(i).padStart(8,'0')}`,type:message.role,time:{created:message.timestamp},...(message.role==='user'?{text:message.content[0].text}:{content:message.content})}));
   fs.writeFileSync(path.join(runtime,'opencode-seed.json'),JSON.stringify({sessions:{[nativeId]:{messages:wire}}}));
  }else session=seedSession(runtime,historyRecords(history));
@@ -81,7 +81,7 @@ function seedRuntime(tag,{pages=0,history=0,engine='pi'}={}){
 function seedStreamRuntime(tag){
  const runtime=newRuntime(tag),course=seedCourse(runtime,'Sonda');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Sonda',name:'Sonda',path:course}]});
- const session=conversations.createClaudeConversation({runtime,courseId:'Sonda',engine:'opencode'});
+ const session=conversations.createNativeConversation({runtime,courseId:'Sonda',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Sonda',session,layoutVersion:1});
  return runtime;
 }

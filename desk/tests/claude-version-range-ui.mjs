@@ -39,9 +39,9 @@ async function scenario(name,version,check){
   const user=fakeClaude(path.join(bin,'claude'),version,probes);
   /* O último executável observado é de outra versão: o launcher atual vence. */
   const old=path.join(runtime,'claude-old-2.1.246');fs.writeFileSync(old,'#!/bin/sh\nexit 1\n');fs.chmodSync(old,0o755);
-  const file=conversations.createClaudeConversation({runtime,courseId:'Synthetic'});
-  conversations.updateClaudeConversation(file,{pinnedExecutable:old,nativeEstablished:true},{runtime});
-  const id=conversations.readClaudeConversation(file,{runtime}).nativeSessionId;
+  const file=conversations.createNativeConversation({runtime,courseId:'Synthetic',engine:'claude'});
+  conversations.updateNativeConversation(file,{pinnedExecutable:old,nativeEstablished:true},{runtime});
+  const id=conversations.readNativeConversation(file,{runtime}).nativeSessionId;
   writeConfigJson(runtime,{vaultPath:runtime,claudePath:user,courses:[{id:'Synthetic',name:'Synthetic',path:folder}]});
   writeDeskJson(runtime,{courseId:'Synthetic',session:file,courseStates:{Synthetic:{session:file,sessions:[{path:file}]}}});
   ctx.app=await launchDesk({runtime,opencode:false,env:{
@@ -69,12 +69,12 @@ await scenario('in-range','2.1.296',async ({page,runtime,file,id,user,calls,rows
  await statusOnline(page,{timeout:30000});
  assert.deepEqual(rows()[0],{executable:user,resume:id,newSession:null},'principal retoma o ID exato pelo Claude Code do usuário');
  await page.locator('#prompt').fill('continuar o estudo');await page.locator('#send').click();await sendEnabled(page);
- assert.equal(conversations.readClaudeConversation(file,{runtime}).pinnedExecutable,user,'pinnedExecutable é só o último binário observado');
+ assert.equal(conversations.readNativeConversation(file,{runtime}).pinnedExecutable,user,'pinnedExecutable é só o último binário observado');
  await page.locator('#sidechat-toggle').click();await page.waitForSelector('#sidechat-prompt:not([disabled])');
  const opened=await page.evaluate(()=>window.desk.sidechatOpen({}));
  const side=JSON.parse(fs.readFileSync(path.join(runtime,'sidechats',opened.id+'.json'),'utf8')).claude;
- conversations.updateClaudeConversation(side,{nativeEstablished:true},{runtime});
- const sideId=conversations.readClaudeConversation(side,{runtime}).nativeSessionId;
+ conversations.updateNativeConversation(side,{nativeEstablished:true},{runtime});
+ const sideId=conversations.readNativeConversation(side,{runtime}).nativeSessionId;
  await page.locator('#sidechat-prompt').fill('continuar no lateral');await page.locator('#sidechat-send').click();
  await page.waitForFunction(()=>document.querySelector('#sidechat-messages')?.textContent.includes('Resposta de teste'));
  assert.deepEqual(rows().at(-1),{executable:user,resume:sideId,newSession:null},'lateral retoma o próprio ID pelo Claude Code do usuário');

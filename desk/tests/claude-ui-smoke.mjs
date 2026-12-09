@@ -78,7 +78,7 @@ await withArtifacts('claude-ui',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calc',name:'Cálculo I',path:course}],claudePath:claudeTrap});
  /* A conversa de linha de base é do OpenCode; o descritor no desk.json fixa o
     motor mesmo com os dois motores visíveis no teste. */
- const baselineSession=conversations.createClaudeConversation({runtime,courseId:'Calc',engine:'opencode'});
+ const baselineSession=conversations.createNativeConversation({runtime,courseId:'Calc',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calc',session:baselineSession,courseStates:{Calc:{session:baselineSession,sessions:[{path:baselineSession}]}}});
  const baseEnv={
   FAKE_OPENCODE_LOG:opencodeSentinel,

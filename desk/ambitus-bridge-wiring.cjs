@@ -27,7 +27,7 @@ const {message} = require('./src/i18n.mjs');
  */
 function currentSelection({session, runtime, state}) {
   try {
-    const record = conversations.readClaudeConversation(session(), {runtime});
+    const record = conversations.readNativeConversation(session(), {runtime});
     if (record?.model) return {model: record.model, effort: record.effort || null};
   } catch { /* sem descritor: cai no padrão */ }
   const def = (state() || {}).modelDefault || {};

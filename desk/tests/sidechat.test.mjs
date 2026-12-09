@@ -11,6 +11,7 @@ import {ptText, ptMatches} from './pt-text.mjs';
 
 const require = createRequire(import.meta.url);
 const conversations = require('../src/agents/conversations.cjs');
+const {saveDescriptor} = require('../sidechat-store.cjs');
 const {createSideChatManager, conversationList, normalizeRefs, MAX_DRAFT, descriptorPath, sidechatsDir} = require('../sidechat.cjs');
 
 const PDF = '/biblioteca/Limites.pdf';
@@ -48,8 +49,8 @@ class FakeEngine {
     if (last?.role === message.role && lastText === text) return;
     if (last?.role === 'user' && message.role === 'user') return;
     this.history.push(message);
-    if (this.descriptor?.claude) {
-      conversations.updateClaudeConversation(this.descriptor.claude, {messages: this.history}, {runtime: this.runtime});
+    if (this.descriptor?.nativePath) {
+      conversations.updateNativeConversation(this.descriptor.nativePath, {messages: this.history}, {runtime: this.runtime});
     }
   }
   async prompt({text, readPaths = [], running}) {
@@ -309,7 +310,7 @@ test('Claude com entrega incerta bloqueia novo envio sem cair para outro motor',
   assert.equal(opened.engine, 'claude');
   const descriptor = h.manager.peek(opened.id);
   descriptor.delivery = {id: 'm1', status: 'uncertain', at: 1};
-  fs.writeFileSync(descriptorPath(h.runtime, opened.id), JSON.stringify(descriptor));
+  saveDescriptor(h.runtime, descriptor);
   h.manager.suspend('limpar');
   const restarted = createSideChatManager(h.deps);
   const blocked = await restarted.prompt({id: opened.id, text: 'de novo'});
@@ -653,7 +654,7 @@ test('open recupera transmitting de execução anterior e mantém o envio bloque
   await pending.catch(() => {});
   const onDisk = h.manager.peek(first.id);
   onDisk.delivery = {id: onDisk.delivery.id, status: 'transmitting', at: onDisk.delivery.at};
-  fs.writeFileSync(descriptorPath(h.runtime, first.id), JSON.stringify(onDisk));
+  saveDescriptor(h.runtime, onDisk);
   const enginesBefore = h.engines.size;
   const restarted = createSideChatManager(h.deps);
   const recovered = restarted.open({});
@@ -697,12 +698,12 @@ test('aceite Claude em voo de execução anterior hidrata uncertain no open/read
      `accepted`, sem canal vivo (o processo morreu antes do agent_settled). */
   const side = h.manager.peek(opened.id);
   side.delivery = {id: 'm-1', status: 'accepted', at: 1};
-  fs.writeFileSync(descriptorPath(h.runtime, opened.id), JSON.stringify(side));
-  const native = JSON.parse(fs.readFileSync(side.claude, 'utf8'));
+  saveDescriptor(h.runtime, side);
+  const native = JSON.parse(fs.readFileSync(side.nativePath, 'utf8'));
   native.delivery = {id: 'm-1', status: 'accepted'};
   /* O histórico exibido do Claude vem do descritor NATIVO (cache do adaptador). */
   native.messages = [{role: 'user', content: [{type: 'text', text: 'fala anterior'}]}];
-  fs.writeFileSync(side.claude, JSON.stringify(native));
+  fs.writeFileSync(side.nativePath, JSON.stringify(native));
   h.manager.suspend('queda simulada');
   const restarted = createSideChatManager(h.deps);
   const resumed = restarted.open({});
@@ -714,7 +715,7 @@ test('aceite Claude em voo de execução anterior hidrata uncertain no open/read
   assert.deepEqual(resumed.messages.map((message) => message.content[0].text), ['fala anterior'], 'o histórico é preservado');
   assert.equal(h.engines.size, 0, 'hidratar incerteza NÃO inicia processo');
   assert.equal(JSON.parse(fs.readFileSync(descriptorPath(h.runtime, opened.id), 'utf8')).delivery.status, 'uncertain');
-  assert.equal(JSON.parse(fs.readFileSync(side.claude, 'utf8')).delivery.status, 'uncertain', 'o nativo também fica incerto');
+  assert.equal(JSON.parse(fs.readFileSync(side.nativePath, 'utf8')).delivery.status, 'uncertain', 'o nativo também fica incerto');
   const blocked = await restarted.prompt({id: opened.id, text: 'nova mensagem'});
   assert.deepEqual({...blocked, error: ptText(blocked.error)}, {
     sent: false,
@@ -736,7 +737,7 @@ test('canal Claude vivo manda na incerteza: nativo em voo não contamina o paylo
   const opened = h.manager.open({});
   await h.manager.prompt({id: opened.id, text: 'primeira'});
   const channel = h.engines.get(opened.id);
-  const nativePath = h.manager.peek(opened.id).claude;
+  const nativePath = h.manager.peek(opened.id).nativePath;
   const native = JSON.parse(fs.readFileSync(nativePath, 'utf8'));
   native.delivery = {id: 'n-1', status: 'accepted'};
   fs.writeFileSync(nativePath, JSON.stringify(native));
@@ -754,10 +755,10 @@ test('settled Claude não vira incerto na hidratação (nativo accepted defasado
   const opened = h.manager.open({});
   const side = h.manager.peek(opened.id);
   side.delivery = {id: 'm-1', status: 'settled', at: 1};
-  fs.writeFileSync(descriptorPath(h.runtime, opened.id), JSON.stringify(side));
-  const native = JSON.parse(fs.readFileSync(side.claude, 'utf8'));
+  saveDescriptor(h.runtime, side);
+  const native = JSON.parse(fs.readFileSync(side.nativePath, 'utf8'));
   native.delivery = {id: 'm-1', status: 'accepted'};
-  fs.writeFileSync(side.claude, JSON.stringify(native));
+  fs.writeFileSync(side.nativePath, JSON.stringify(native));
   h.manager.suspend('reinício');
   const restarted = createSideChatManager(h.deps);
   const resumed = restarted.read({id: opened.id});
@@ -961,7 +962,7 @@ test('OpenCode (#74): descritor nativo próprio, no modelo e esforço da princip
   await h.manager.prompt({id: opened.id, text: 'pergunta lateral'});
   const channel = h.engines.get(opened.id);
   assert.equal(channel.engineName, 'opencode');
-  const record = conversations.readClaudeConversation(channel.descriptor.claude, {runtime: h.runtime});
+  const record = conversations.readNativeConversation(channel.descriptor.nativePath, {runtime: h.runtime});
   assert.equal(record.engine, 'opencode');
   assert.deepEqual([record.model, record.effort], ['deepseek-v4.1-flash-free', 'high']);
 });
@@ -995,7 +996,7 @@ test('entrega incerta não aquece e não cria motor', async () => {
   const opened = h.manager.open({});
   const descriptor = h.manager.peek(opened.id);
   descriptor.delivery = {id: 'm1', status: 'uncertain', at: 1};
-  fs.writeFileSync(descriptorPath(h.runtime, opened.id), JSON.stringify(descriptor));
+  saveDescriptor(h.runtime, descriptor);
   h.manager.suspend('limpar');
   const restarted = createSideChatManager(h.deps);
   assert.deepEqual(await restarted.warm({id: opened.id}), {warmed: false});
@@ -1040,4 +1041,25 @@ test('motor do lateral que não sobe recusa o envio como seguro de repetir (#92)
   assert.equal(result.sent, false);
   assert.equal(result.retryable, true, 'nada foi escrito, então pode reenviar');
   assert.notEqual(result.uncertain, true);
+});
+
+/* #717: o caminho nativo do lateral chama-se `nativePath` em memória, mas o
+   formato em disco não muda — continua o campo `claude` que a versão anterior
+   gravou. Descritor antigo abre, e regravar não troca o formato. */
+test('descritor lateral antigo em disco abre como nativePath e regrava no mesmo formato', () => {
+  const h = harness({tag: 'old-disk-nativepath'});
+  const opened = h.manager.open({});
+  const file = descriptorPath(h.runtime, opened.id);
+  const disk = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(typeof disk.claude, 'string', 'o disco continua no formato antigo');
+  assert.equal('nativePath' in disk, false);
+  assert.equal(h.manager.peek(opened.id).nativePath, disk.claude, 'em memória o campo é nativePath');
+  h.manager.suspend('reinício simulado');
+  const restarted = createSideChatManager(h.deps);
+  assert.equal(restarted.open({}).id, opened.id, 'o chat gravado pela versão anterior abre de novo');
+  assert.equal(restarted.peek(opened.id).nativePath, disk.claude);
+  const regravado = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(regravado.claude, disk.claude, 'regravar não muda o formato em disco');
+  assert.equal('nativePath' in regravado, false);
+  fs.rmSync(h.runtime, {recursive: true, force: true});
 });

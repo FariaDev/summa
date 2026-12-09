@@ -81,7 +81,7 @@ function build(runtime, descriptor, claudePath = '/fake/claude', tools = {}) {
 
 test('canal Claude: descritor próprio e cache persistido', async () => {
   const runtime = newRuntime();
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'Calculo I'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'Calculo I', engine: 'claude'});
   const {engine, events, adapter} = build(runtime, descriptor);
   assert.equal(adapter.options.conversationId, descriptor);
   assert.equal(adapter.options.claudePath, '/fake/claude', 'sem executável fixado, usa o binário do host');
@@ -90,16 +90,16 @@ test('canal Claude: descritor próprio e cache persistido', async () => {
   assert.equal(result.accepted, true);
   assert.equal(adapter.sent.length, 1);
   assert.equal(adapter.sent[0].text, 'olá claude');
-  const record = conversations.readClaudeConversation(descriptor, {runtime});
+  const record = conversations.readNativeConversation(descriptor, {runtime});
   assert.equal(record.delivery.status, 'accepted');
   assert.equal(record.nativeEstablished, true, 'aceite marca a sessão nativa do lateral');
   /* #119: o aceite não reescreve `messages`; o turno inteiro sai numa gravação
      no `turn_end` (a fase da entrega cumpre o papel de incerteza na queda). */
   assert.equal(record.messages, undefined, 'o aceite não grava mensagens');
   adapter.emit('event', {type: 'message_end', conversationId: descriptor, message: {role: 'assistant', content: [{type: 'text', text: 'resposta do claude'}]}});
-  assert.equal(conversations.readClaudeConversation(descriptor, {runtime}).messages, undefined, 'a resposta grava no fim do turno (#116)');
+  assert.equal(conversations.readNativeConversation(descriptor, {runtime}).messages, undefined, 'a resposta grava no fim do turno (#116)');
   adapter.emit('event', {type: 'turn_end', conversationId: descriptor, cancelled: false, isError: false, uncertain: false});
-  const after = conversations.readClaudeConversation(descriptor, {runtime});
+  const after = conversations.readNativeConversation(descriptor, {runtime});
   assert.deepEqual(after.messages.map((message) => message.role), ['user', 'assistant']);
   assert.equal(events[0].type, 'message_end');
   assert.equal(events[0].conversationId, descriptor);
@@ -110,7 +110,7 @@ test('canal Claude: descritor próprio e cache persistido', async () => {
 
 test('canal Claude: ler_pdf e buscar_material chegam ao adaptador do chat lateral', async () => {
   const runtime = newRuntime();
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'Calculo I'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'Calculo I', engine: 'claude'});
   const readPdf = async () => ({file: 'A.pdf', total: 1, pages: [{page: 1, text: 'x'}]});
   const searchMaterial = async () => ({query: 'x', limit: 5, hits: []});
   const {engine, adapter} = build(runtime, descriptor, '/fake/claude', {readPdf, searchMaterial});
@@ -122,7 +122,7 @@ test('canal Claude: ler_pdf e buscar_material chegam ao adaptador do chat latera
 
 test('canal Claude: permissão roteada e cancelamento passam pelo próprio adaptador', async () => {
   const runtime = newRuntime();
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'Calculo I'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'Calculo I', engine: 'claude'});
   const {engine, events, adapter} = build(runtime, descriptor);
   adapter.emit('event', {type: 'permission_request', id: 'pedido-1', method: 'confirm', title: 'Permitir leitura?'});
   assert.equal(events.length, 1);
@@ -141,8 +141,8 @@ test('canal Claude: permissão roteada e cancelamento passam pelo próprio adapt
 
 test('incerteza hidratada do descritor bloqueia novo envio no canal Claude', async () => {
   const runtime = newRuntime();
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'Calculo I'});
-  conversations.updateClaudeConversation(descriptor, {delivery: {id: 'antigo', status: 'uncertain'}}, {runtime});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'Calculo I', engine: 'claude'});
+  conversations.updateNativeConversation(descriptor, {delivery: {id: 'antigo', status: 'uncertain'}}, {runtime});
   const {engine, adapter} = build(runtime, descriptor);
   assert.equal(adapter.options.deliveryUncertain, true);
   assert.equal(engine.isUncertain(), true);
@@ -166,9 +166,9 @@ test('descritor Claude inválido nunca vira Pi: a fábrica recusa', () => {
 test('#28: retomada usa launcher atual e conserva ID; sem launcher usa último binário',()=>{
  const runtime=newRuntime();
  try{
-  const descriptor=conversations.createClaudeConversation({runtime,courseId:'Synthetic'});
-  conversations.updateClaudeConversation(descriptor,{pinnedExecutable:'/old/2.1.246',nativeEstablished:true},{runtime});
-  const id=conversations.readClaudeConversation(descriptor,{runtime}).nativeSessionId;
+  const descriptor=conversations.createNativeConversation({runtime,courseId:'Synthetic',engine:'claude'});
+  conversations.updateNativeConversation(descriptor,{pinnedExecutable:'/old/2.1.246',nativeEstablished:true},{runtime});
+  const id=conversations.readNativeConversation(descriptor,{runtime}).nativeSessionId;
   const current=build(runtime,descriptor,'/current/2.1.301');
   assert.equal(current.adapter.options.claudePath,'/current/2.1.301','binário obsoleto não congela uma sessão retomada');
   assert.equal(current.adapter.options.sessionId,id);assert.equal(current.adapter.options.resume,true);

@@ -50,8 +50,8 @@ function makeHost({live = fakeLive(), visible = ['opencode'], facts = {claude: '
 }
 
 function sourceWithMessages(engine = 'opencode') {
-  const file = conversations.createClaudeConversation({runtime, courseId: 'calc', engine});
-  conversations.updateClaudeConversation(file, {
+  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine});
+  conversations.updateNativeConversation(file, {
     messages: [
       {role: 'user', content: [{type: 'text', text: 'Como resolvo a lista?'}]},
       {role: 'assistant', content: [{type: 'text', text: 'Comece isolando o termo.'}]},
@@ -104,8 +104,8 @@ test('JSONL do Pi entra pelo histórico somente leitura e o arquivo não é toca
 
 test('digest marca a parte não-texto que ficou de fora (#87)', () => {
   const live = fakeLive();
-  const file = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
-  conversations.updateClaudeConversation(file, {
+  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  conversations.updateNativeConversation(file, {
     messages: [
       {role: 'user', content: [{type: 'text', text: 'pergunta válida'}]},
       {role: 'assistant', content: [{type: 'image', data: 'aGVsbG8=', mimeType: 'image/png'}]},
@@ -157,8 +157,8 @@ test('passagem Pi longa lê o fim: últimas falas no digest e aviso do corte (#8
 
 test('teto de 50.000 corta as falas mais antigas e mantém os fatos fixos', () => {
   const live = fakeLive();
-  const file = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
-  conversations.updateClaudeConversation(file, {
+  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  conversations.updateNativeConversation(file, {
     messages: Array.from({length: 8}, (_, index) => ({
       role: index % 2 ? 'assistant' : 'user',
       content: [{type: 'text', text: `fala ${index}: ${'x'.repeat(12000)}`}],
@@ -175,7 +175,7 @@ test('teto de 50.000 corta as falas mais antigas e mantém os fatos fixos', () =
 
 test('recusa origem incerta, de outra matéria, destino fora da vista ou não pronto', () => {
   const file = sourceWithMessages('opencode');
-  conversations.updateClaudeConversation(file, {delivery: {id: 'envio-1', status: 'uncertain'}}, {runtime});
+  conversations.updateNativeConversation(file, {delivery: {id: 'envio-1', status: 'uncertain'}}, {runtime});
   const uncertain = makeHost();
   assert.equal(parseMessage(errorOf(() => uncertain.planHandoff(file, 'opencode')).message).key, 'err.handoff.uncertain');
 
@@ -213,7 +213,7 @@ test('teto estourado nos fatos fixos recusa com o tamanho e o teto', () => {
 });
 
 test('digest da sessão Livre usa o nome da aba e não vaza caminho pessoal', () => {
-  const file = conversations.createClaudeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'});
+  const file = conversations.createNativeConversation({runtime, courseId: 'mesa-free', engine: 'opencode'});
   const live = fakeLive({courseId: 'mesa-free', courses: []});
   live.session = file;
   const plan = makeHost({live}).planHandoff(file, 'opencode');
@@ -233,18 +233,18 @@ test('o plano preserva a origem e o destino nasce novo', () => {
   assert.equal(plan.target, 'opencode');
   assert.deepEqual(plan.digest.origin, {session: file, engine: 'opencode'});
   const carry = host.carryFor(file, 'opencode');
-  const dest = conversations.createClaudeConversation({
+  const dest = conversations.createNativeConversation({
     runtime, courseId: 'calc', engine: plan.target,
     importedTranscript: carry.importedTranscript, origin: carry.origin, handoff: carry.handoff,
   });
   assert.notEqual(dest, file, 'o destino é um arquivo novo, a origem fica onde está');
-  assert.deepEqual(conversations.readClaudeConversation(dest, {runtime}).origin, {session: file, engine: 'opencode'});
+  assert.deepEqual(conversations.readNativeConversation(dest, {runtime}).origin, {session: file, engine: 'opencode'});
 });
 
 test('digest não avisa de linha de ferramenta e raciocínio, que existem em toda conversa (#87)', () => {
   const live = fakeLive();
-  const file = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
-  conversations.updateClaudeConversation(file, {
+  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  conversations.updateNativeConversation(file, {
     messages: [
       {role: 'user', content: [{type: 'text', text: 'pergunta'}]},
       {role: 'assistant', content: [{type: 'tool_use', name: 'ler_pdf'}, {type: 'thinking', thinking: 'x'}]},

@@ -26,8 +26,8 @@ function withRuntime(fn) {
 }
 
 function conversationWith(runtime, messages) {
-  const file = conversations.createClaudeConversation({runtime, courseId: 'calc'});
-  conversations.updateClaudeConversation(file, {messages}, {runtime});
+  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
+  conversations.updateNativeConversation(file, {messages}, {runtime});
   return file;
 }
 
@@ -50,7 +50,7 @@ test('externaliza por conteúdo, deduplica a mesma imagem e resolve para os mesm
       {role: 'assistant', content: [IMAGE_A]},
       {role: 'user', content: [IMAGE_B]},
     ]);
-    const stored = conversations.readClaudeConversation(file, {runtime}).messages;
+    const stored = conversations.readNativeConversation(file, {runtime}).messages;
     assert.equal(JSON.stringify(stored).includes('"data"'), false, 'o descritor não guarda base64');
     const images = imagesOf(stored);
     assert.equal(images.length, 3, 'toda imagem continua referenciada');
@@ -71,7 +71,7 @@ test('externaliza por conteúdo, deduplica a mesma imagem e resolve para os mesm
 
 test('descritor antigo com data inline abre e migra na próxima gravação sem perder imagem', () => {
   withRuntime((runtime) => {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'calc'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
     const old = rawDescriptor(file);
     old.preview = 'conversa antiga';
     old.messages = [
@@ -79,11 +79,11 @@ test('descritor antigo com data inline abre e migra na próxima gravação sem p
       {role: 'assistant', content: [{type: 'text', text: 'vi'}, IMAGE_B], timestamp: 20},
     ];
     writeFileSync(file, JSON.stringify(old));
-    assert.deepEqual(imagesOf(conversations.readClaudeConversation(file, {runtime}).messages).map((part) => part.data),
+    assert.deepEqual(imagesOf(conversations.readNativeConversation(file, {runtime}).messages).map((part) => part.data),
       [IMAGE_A.data, IMAGE_B.data], 'o descritor antigo continua abrindo');
 
-    conversations.updateClaudeConversation(file, {preview: 'conversa migrada'}, {runtime});
-    const migrated = conversations.readClaudeConversation(file, {runtime});
+    conversations.updateNativeConversation(file, {preview: 'conversa migrada'}, {runtime});
+    const migrated = conversations.readNativeConversation(file, {runtime});
     assert.equal(JSON.stringify(migrated).includes('"data"'), false, 'a gravação sem messages também migra');
     assert.equal(migrated.preview, 'conversa migrada');
     assert.deepEqual(imagesOf(migrated.messages).map((part) => part.bytes),
@@ -95,15 +95,15 @@ test('descritor antigo com data inline abre e migra na próxima gravação sem p
 
 test('gravação com messages também migra o prefixo antigo e preserva a ordem', () => {
   withRuntime((runtime) => {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'calc'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
     const raw = rawDescriptor(file);
     raw.messages = [{role: 'user', content: [{type: 'text', text: 'antiga'}, IMAGE_A]}];
     writeFileSync(file, JSON.stringify(raw));
-    conversations.updateClaudeConversation(file, {messages: [
+    conversations.updateNativeConversation(file, {messages: [
       {role: 'user', content: [{type: 'text', text: 'antiga'}, IMAGE_A]},
       {role: 'assistant', content: [{type: 'text', text: 'nova'}]},
     ]}, {runtime});
-    const stored = conversations.readClaudeConversation(file, {runtime}).messages;
+    const stored = conversations.readNativeConversation(file, {runtime}).messages;
     assert.deepEqual(stored.map((message) => message.content[0].text), ['antiga', 'nova']);
     assert.equal(imagesOf(stored)[0].data, undefined);
     assert.equal(imagesOf(stored)[0].bytes, Buffer.byteLength('imagem A'));
@@ -116,7 +116,7 @@ test('anexo ausente vira marcador visível e não derruba a leitura', () => {
       {role: 'user', content: [{type: 'text', text: 'oi'}, {type: 'image', attachment: `${'0'.repeat(64)}.png`, mimeType: 'image/png', bytes: 4}]},
       {role: 'assistant', content: [{type: 'text', text: 'tudo bem'}]},
     ]);
-    const stored = conversations.readClaudeConversation(file, {runtime});
+    const stored = conversations.readNativeConversation(file, {runtime});
     const resolved = attachments.resolveMessages(stored.messages, {runtime, descriptor: file});
     assert.deepEqual(resolved[0].content[1], {type: 'text', text: attachments.MISSING_IMAGE_TEXT});
     assert.deepEqual(resolved[1].content, [{type: 'text', text: 'tudo bem'}]);
@@ -140,7 +140,7 @@ test('id vem do nome do descritor e recusa separador/.. antes de virar caminho',
 
 test('descritor recusa referência de anexo fora do formato, sem data ou bytes', () => {
   withRuntime((runtime) => {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'calc'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
     const raw = rawDescriptor(file);
     for (const part of [
       {type: 'image', attachment: '../../escape.png', mimeType: 'image/png', bytes: 4},
@@ -149,7 +149,7 @@ test('descritor recusa referência de anexo fora do formato, sem data ou bytes',
       {type: 'image', attachment: `${'a'.repeat(64)}.png`, mimeType: 'image/png', bytes: 4, data: 'AAAA'},
     ]) {
       writeFileSync(file, JSON.stringify({...raw, messages: [{role: 'user', content: [part]}]}));
-      assert.equal(conversations.readClaudeConversation(file, {runtime}), null);
+      assert.equal(conversations.readNativeConversation(file, {runtime}), null);
     }
   });
 });
@@ -162,22 +162,22 @@ test('apagar a conversa apaga só a pasta dela; anexo de outra (mesmo sem refer�
     const secondDir = attachments.conversationAttachmentsDir(runtime, second);
     const orphan = join(secondDir, `${'f'.repeat(64)}.png`);
     writeFileSync(orphan, 'sem referência');
-    assert.deepEqual(conversations.removeClaudeConversation(first, {runtime}), {descriptor: true, attachments: true});
+    assert.deepEqual(conversations.removeNativeConversation(first, {runtime}), {descriptor: true, attachments: true});
     assert.equal(existsSync(first), false);
     assert.equal(existsSync(firstDir), false);
     assert.equal(existsSync(second), true);
     assert.ok(attachmentFiles(secondDir).includes(`${'f'.repeat(64)}.png`), 'outra conversa não é tocada');
-    assert.deepEqual(conversations.readClaudeConversation(second, {runtime}).messages.length, 1);
-    assert.throws(() => conversations.removeClaudeConversation(join(runtime, 'fora.json'), {runtime}), /descritor da conversa inválido/);
+    assert.deepEqual(conversations.readNativeConversation(second, {runtime}).messages.length, 1);
+    assert.throws(() => conversations.removeNativeConversation(join(runtime, 'fora.json'), {runtime}), /descritor da conversa inválido/);
     assert.equal(existsSync(join(runtime, 'fora.json')), false);
   });
 });
 
 test('a fala pendente do turno com imagem entra no descritor como anexo na recuperação', () => {
   withRuntime((runtime) => {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'calc'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
     conversations.writeTurnMetadata(file, {pendingMessages: [{role: 'user', content: [IMAGE_A]}]});
-    const recovered = conversations.recoverClaudeConversation(file, {runtime});
+    const recovered = conversations.recoverNativeConversation(file, {runtime});
     const image = imagesOf(recovered.messages)[0];
     assert.match(image.attachment, /^[0-9a-f]{64}\.png$/);
     assert.equal(image.data, undefined);
@@ -188,7 +188,7 @@ test('a fala pendente do turno com imagem entra no descritor como anexo na recup
 
 test('openCode usa a mesma pasta por conversa', () => {
   withRuntime((runtime) => {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
     const id = attachments.conversationIdOf(file);
     assert.match(id, /^opencode-[0-9a-f-]{36}$/);
     assert.equal(attachments.conversationAttachmentsDir(runtime, file), join(runtime, 'conversations', 'attachments', id));

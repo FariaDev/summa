@@ -3,11 +3,12 @@
 
 const {describeReceived, invalidValue} = require('../error-detail.mjs');
 
-/* Registro de conversa Claude da Mesa: um descritor JSON REAL por conversa em
-   `runtime/conversations/claude-<uuid>.json`. A identidade que a UI/fila/estado
-   usam é o CAMINHO desse arquivo — o mesmo `session` de hoje. Pi continua JSONL
-   exatamente como está; este módulo nunca lê nem escreve JSONL.
-   OpenCode (#57): mesmo esquema em `opencode-<uuid>.json`, nativo `ses_…`.
+/* Registro de conversa nativa da Mesa (#717): um descritor JSON REAL por
+   conversa em `runtime/conversations/claude-<uuid>.json` ou
+   `opencode-<uuid>.json` (OpenCode #57, nativo `ses_…`). A identidade que a
+   UI/fila/estado usam é o CAMINHO desse arquivo — o mesmo `session` de hoje.
+   Pi continua JSONL exatamente como está; este módulo nunca lê nem escreve
+   JSONL. O nome no disco é o formato gravado e não muda (#717).
 
    Descritor (schemaVersion 1):
      {
@@ -83,7 +84,7 @@ function patchError(message) {
 }
 
 function corruptError(file) {
-  const error = /** @type {Error & {code?: string, [field: string]: any}} */ (new Error(`Descritor de sessão Claude inválido: ${path.basename(String(file))}`));
+  const error = /** @type {Error & {code?: string, [field: string]: any}} */ (new Error(`Descritor de sessão inválido: ${path.basename(String(file))}`));
   error.code = CORRUPT_DESCRIPTOR_CODE;
   return error;
 }
@@ -92,11 +93,12 @@ function conversationsDir(runtime) {
   return path.join(runtime, CONVERSATIONS_DIR);
 }
 
-function descriptorName(id, engine = ENGINE_CLAUDE) {
+function descriptorName(id, engine) {
+  if (!NATIVE_ENGINES.includes(engine)) throw new Error(invalidValue('engine', engine, NATIVE_ENGINES.join('|')));
   return `${engine}-${id}.json`;
 }
 
-function descriptorPath(runtime, id, engine = ENGINE_CLAUDE) {
+function descriptorPath(runtime, id, engine) {
   return path.join(conversationsDir(runtime), descriptorName(id, engine));
 }
 
@@ -151,7 +153,8 @@ function validateMessages(messages, descriptorBytes = Infinity) {
   return true;
 }
 /* Descritor válido (schema exato). Fora disso é null — nunca Pi silencioso. */
-function validDescriptor(raw, uuid, engine = ENGINE_CLAUDE, descriptorBytes = Infinity) {
+function validDescriptor(raw, uuid, engine, descriptorBytes = Infinity) {
+  if (!NATIVE_ENGINES.includes(engine)) return false;
   if (!isPlainObject(raw)) return false;
   if (raw.schemaVersion !== SCHEMA_VERSION) return false;
   if (raw.engine !== engine) return false;
@@ -174,7 +177,7 @@ function validDescriptor(raw, uuid, engine = ENGINE_CLAUDE, descriptorBytes = In
   return true;
 }
 /* ---------- leitura ---------- */
-/** @param {any} file @param {{runtime?: any}} [options] */ function readClaudeConversation(file, {runtime} = {}) {
+/** @param {any} file @param {{runtime?: any}} [options] */ function readNativeConversation(file, {runtime} = {}) {
   const uuid = managedUuid(file);
   if (!uuid) return null;
   const base = typeof runtime === 'string' && runtime ? runtime : '';
@@ -228,7 +231,7 @@ function publishExclusive(tmp, file, payload) {
    A passagem (#87) entra já na criação: `importedTranscript`, `origin` e
    `handoff` são gravados uma vez e nunca sobrescrevem o descritor de origem.
    @param {{runtime?: string, courseId?: string, model?: string, effort?: string, engine?: string, importedTranscript?: string, origin?: {session: string, engine: string}, handoff?: {kind: string, bytes: number, createdAt: number}}} [options] */
-function createClaudeConversation({runtime, courseId, model, effort, engine = ENGINE_CLAUDE, importedTranscript, origin, handoff} = {}) {
+function createNativeConversation({runtime, courseId, model, effort, engine, importedTranscript, origin, handoff} = {}) {
   if (typeof runtime !== 'string' || !runtime) throw new Error(invalidValue('runtime', runtime, 'string(1..)'));
   if (!NATIVE_ENGINES.includes(engine)) throw new Error(invalidValue('engine', engine, NATIVE_ENGINES.join('|')));
   if (effort !== undefined && !boundedString(effort, 24)) throw new Error(invalidValue('effort', effort, 'string(0..24)'));
@@ -273,15 +276,15 @@ function createClaudeConversation({runtime, courseId, model, effort, engine = EN
       throw error;
     }
   }
-  throw new Error('não foi possível reservar um arquivo de sessão Claude: 8 ids sorteados já existiam.');
+  throw new Error('não foi possível reservar um arquivo de sessão nativa: 8 ids sorteados já existiam.');
 }
 
 /* Mescla campos permitidos; `null` remove opcionais. Qualquer outra chave
    (id, engine, schemaVersion, path, file, runtime…) é ignorada. Em falha de
    validação/escrita o descritor anterior fica intacto. */
-/** @param {any} file @param {any} patch @param {{runtime?: any}} [options] */ function updateClaudeConversation(file, patch, {runtime} = {}) {
-  if (!isPlainObject(patch)) throw patchError(invalidValue('patch da sessão Claude', patch, 'object'));
-  const current = readClaudeConversation(file, {runtime});
+/** @param {any} file @param {any} patch @param {{runtime?: any}} [options] */ function updateNativeConversation(file, patch, {runtime} = {}) {
+  if (!isPlainObject(patch)) throw patchError(invalidValue('patch da sessão nativa', patch, 'object'));
+  const current = readNativeConversation(file, {runtime});
   if (!current) {
     if (managedUuid(file) && fs.existsSync(file)) throw corruptError(file);
     return null;
@@ -382,9 +385,9 @@ function createClaudeConversation({runtime, courseId, model, effort, engine = EN
  * @example appendTurnMark(file, {turnKey: 'u1', text: '…', state: 'pending', at: 1}, {runtime});
  */
 function appendTurnMark(file, mark, {runtime} = {}) {
-  const current = readClaudeConversation(file, {runtime});
+  const current = readNativeConversation(file, {runtime});
   if (!current) return null;
-  return updateClaudeConversation(file, {turnMarks: upsertTurnMark(current.turnMarks, mark)}, {runtime});
+  return updateNativeConversation(file, {turnMarks: upsertTurnMark(current.turnMarks, mark)}, {runtime});
 }
 
 /* ---------- classificação/metadados ---------- */
@@ -397,7 +400,7 @@ function appendTurnMark(file, mark, {runtime} = {}) {
   if (!uuid) return ENGINE_PI;
   const base = typeof runtime === 'string' && runtime ? runtime : '';
   if (base && !insideConversations(file, base)) return ENGINE_PI;
-  const native = readClaudeConversation(file, {runtime: base});
+  const native = readNativeConversation(file, {runtime: base});
   if (native) return native.engine;
   if (fs.existsSync(file)) throw corruptError(file);
   return ENGINE_PI;
@@ -414,7 +417,7 @@ function startedFromPiPath(file) {
 /** @param {any} file @param {{runtime?: any}} [options] */ function conversationMetadata(file, {runtime} = {}) {
   const engine = conversationEngine(file, {runtime});
   if (NATIVE_ENGINES.includes(engine)) {
-    const descriptor = readClaudeConversation(file, {runtime});
+    const descriptor = readNativeConversation(file, {runtime});
     return {
       engine,
       id: descriptor.id,
@@ -456,8 +459,8 @@ function startedFromPiPath(file) {
    Se o app morreu antes da gravação do turno (#119), o arquivo pequeno é
    levado para o descritor nesta abertura, uma vez só: a leitura comum nunca
    o leva, só a recuperação. */
-/** @param {any} file @param {{runtime?: any}} [options] */ function recoverClaudeConversation(file, {runtime} = {}) {
-  const current = readClaudeConversation(file, {runtime});
+/** @param {any} file @param {{runtime?: any}} [options] */ function recoverNativeConversation(file, {runtime} = {}) {
+  const current = readNativeConversation(file, {runtime});
   if (!current) {
     if (managedUuid(file) && fs.existsSync(file)) throw corruptError(file);
     return null;
@@ -466,12 +469,12 @@ function startedFromPiPath(file) {
   const uncertain = status === 'transmitting' || status === 'accepted';
   const messages = pendingMessagesForRecovery(file, current.messages);
   if (uncertain || messages) {
-    return updateClaudeConversation(file, {
+    return updateNativeConversation(file, {
       ...(uncertain ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {}),
       ...(messages ? {messages} : {}),
     }, {runtime});
   }
-  if (turnMetadataExists(file)) return updateClaudeConversation(file, {}, {runtime});
+  if (turnMetadataExists(file)) return updateNativeConversation(file, {}, {runtime});
   return current;
 }
 
@@ -487,14 +490,14 @@ module.exports = {
   MAX_MESSAGES_BYTES,
   TURN_METADATA_SUFFIX,
   boundMessages,
-  createClaudeConversation,
-  readClaudeConversation,
-  updateClaudeConversation,
+  createNativeConversation,
+  readNativeConversation,
+  updateNativeConversation,
   appendTurnMark,
   writeTurnMetadata,
   conversationEngine,
   conversationMetadata,
-  recoverClaudeConversation,
+  recoverNativeConversation,
   descriptorPath,
-  removeClaudeConversation: attachments.removeConversation
+  removeNativeConversation: attachments.removeConversation
 };

@@ -63,7 +63,7 @@ test('promoção de conversa OpenCode muda o courseId do descritor nativo', asyn
   const rt = tempDir('opencode');
   const parent = path.join(rt, 'destino');
   fs.mkdirSync(parent);
-  const descriptor = conversations.createClaudeConversation({runtime: rt, courseId: 'mesa-free', engine: 'opencode'});
+  const descriptor = conversations.createNativeConversation({runtime: rt, courseId: 'mesa-free', engine: 'opencode'});
   const record = store.ensureWorkspace(rt, {sessionId: 's', title: 'Cálculo'});
   const live = fakeLive();
   live.session = descriptor;

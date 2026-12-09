@@ -48,10 +48,10 @@ test('configuração symlinkada permanece intacta e falha de devolução é avis
 }));
 
 test('transcrição importada persiste depois do primeiro aceite e atualização do cache',()=>fixture(root=>{
- const file=conversations.createClaudeConversation({runtime:root,courseId:'calc'});
- conversations.updateClaudeConversation(file,{importedTranscript:'user: Minha lista original'},{runtime:root});
- conversations.updateClaudeConversation(file,{nativeEstablished:true,messages:[{role:'assistant',content:[{type:'text',text:'Nova resposta'}]}]},{runtime:root});
- assert.equal(conversations.readClaudeConversation(file,{runtime:root}).importedTranscript,'user: Minha lista original');
- assert.throws(()=>conversations.updateClaudeConversation(file,{importedTranscript:'troca'},{runtime:root}),/imutável/);
- assert.throws(()=>conversations.updateClaudeConversation(file,{importedTranscript:'x'.repeat(50001)},{runtime:root}),/importedTranscript inválido: recebido string\(50001\); esperado string\(0\.\.50000\)/);
+ const file=conversations.createNativeConversation({runtime:root,courseId:'calc',engine:'claude'});
+ conversations.updateNativeConversation(file,{importedTranscript:'user: Minha lista original'},{runtime:root});
+ conversations.updateNativeConversation(file,{nativeEstablished:true,messages:[{role:'assistant',content:[{type:'text',text:'Nova resposta'}]}]},{runtime:root});
+ assert.equal(conversations.readNativeConversation(file,{runtime:root}).importedTranscript,'user: Minha lista original');
+ assert.throws(()=>conversations.updateNativeConversation(file,{importedTranscript:'troca'},{runtime:root}),/imutável/);
+ assert.throws(()=>conversations.updateNativeConversation(file,{importedTranscript:'x'.repeat(50001)},{runtime:root}),/importedTranscript inválido: recebido string\(50001\); esperado string\(0\.\.50000\)/);
 }));

@@ -220,12 +220,12 @@ export function seedSession(runtime,records){
  */
 export function seedNativeSession(runtime,messages=[],{engine='opencode',courseId='',model,effort,started,preview,nativeEstablished=false}={}){
  const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
- const file=conversations.createClaudeConversation({runtime,courseId,engine,...(model?{model}:{}),...(effort?{effort}:{})});
+ const file=conversations.createNativeConversation({runtime,courseId,engine,...(model?{model}:{}),...(effort?{effort}:{})});
  /* Aceita também o formato do JSONL Pi (`{type:'message',message}`), para a
     migração de um teste trocar só o nome do helper. */
  const list=messages.map(item=>item&&item.message?item.message:item).filter(Boolean);
  const patch={...(list.length?{messages:list}:{}),...(Number.isFinite(started)?{started}:{}),...(typeof preview==='string'?{preview}:{}),...(nativeEstablished?{nativeEstablished:true}:{})};
- if(Object.keys(patch).length)conversations.updateClaudeConversation(file,patch,{runtime});
+ if(Object.keys(patch).length)conversations.updateNativeConversation(file,patch,{runtime});
  return file;
 }
 export function writeDeskJson(runtime,data){fs.writeFileSync(path.join(runtime,'desk.json'),JSON.stringify(data));}

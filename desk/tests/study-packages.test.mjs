@@ -139,7 +139,7 @@ test('pacote: importar cria destino novo, id novo e remapeia referências', () =
     assert.equal(claude.importedFrom, '22222222-3333-4444-5555-666666666666');
     assert.equal(claude.delivery, undefined);
     assert.ok(Array.isArray(claude.messages) && claude.messages.length === 1, 'transcrição preservada');
-    assert.ok(conversations.readClaudeConversation(claudeOrigin.file), 'conversations.cjs aceita o descritor importado');
+    assert.ok(conversations.readNativeConversation(claudeOrigin.file), 'conversations.cjs aceita o descritor importado');
     assert.equal(conversations.conversationEngine(claudeOrigin.file), 'claude');
     const importedInfo = result.record.conversations.find((item) => item.origin !== 'pi');
     assert.equal(importedInfo.resume, 'exported-transcript');
@@ -156,7 +156,7 @@ test('pacote: importar cria destino novo, id novo e remapeia referências', () =
     assert.equal(pi.started, 1700000000000, 'início vem do nome pi-<digits>.jsonl');
     assert.equal(pi.preview, 'sessão do Pi');
     assert.deepEqual(pi.messages.map((message) => ({role: message.role, content: textOf(message)})), [{role: 'user', content: 'sessão do Pi'}]);
-    assert.ok(conversations.readClaudeConversation(piOrigin.file), 'conversations.cjs aceita a transcrição do Pi');
+    assert.ok(conversations.readNativeConversation(piOrigin.file), 'conversations.cjs aceita a transcrição do Pi');
     const piInfo = result.record.conversations.find((item) => item.origin === 'pi');
     assert.equal(piInfo.engine, 'claude');
     assert.equal(piInfo.resume, 'exported-transcript');
@@ -255,7 +255,7 @@ test('pacote: conversa e chat lateral do OpenCode entram no pacote e voltam como
     const descriptors = files.map((name) => {
       const file = path.join(result.conversationsDir, 'opencode', name);
       assert.equal(conversations.conversationEngine(file), 'opencode');
-      assert.ok(conversations.readClaudeConversation(file), 'conversations.cjs aceita o descritor importado');
+      assert.ok(conversations.readNativeConversation(file), 'conversations.cjs aceita o descritor importado');
       return {file, record: JSON.parse(fs.readFileSync(file, 'utf8'))};
     });
     for (const {record} of descriptors) {
@@ -703,11 +703,11 @@ test('pacote: conversa externalizada leva a imagem inline e a importação a pre
   const root = tempDir('mesa-import-attachment');
   try {
     const image = Buffer.from('imagem do pacote').toString('base64');
-    const source = conversations.createClaudeConversation({runtime: fixture.runtime, courseId: 'mat-1'});
-    conversations.updateClaudeConversation(source, {messages: [
+    const source = conversations.createNativeConversation({runtime: fixture.runtime, courseId: 'mat-1', engine: 'claude'});
+    conversations.updateNativeConversation(source, {messages: [
       {role: 'user', content: [{type: 'text', text: 'veja a imagem'}, {type: 'image', data: image, mimeType: 'image/png'}]},
     ]}, {runtime: fixture.runtime});
-    const origin = conversations.readClaudeConversation(source, {runtime: fixture.runtime});
+    const origin = conversations.readNativeConversation(source, {runtime: fixture.runtime});
     assert.equal(origin.messages[0].content[1].data, undefined, 'no runtime a imagem está no arquivo');
     const built = packages.buildPackage({
       runtime: fixture.runtime,
