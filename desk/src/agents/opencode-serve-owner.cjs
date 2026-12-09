@@ -40,7 +40,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
   /** @type {OpenCodeServer|null} */
   let server = null;
   let serverPrint = '';
-  /** @type {{generation: number, promise: Promise<ServeLease>, print?: string, binary?: string, revalidation?: Promise<void>}|null} */
+  /** @type {{generation: number, promise: Promise<ServeLease>, print?: string, binary?: string, revalidation?: Promise<void>, printSettled?: Promise<void>, resolvePrint?: () => void}|null} */
   let starting = null;
   /** @type {Promise<ServeLease>|null} */
   let authStarting = null;
@@ -184,6 +184,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
       if (server && serverPrint === print) {
         attempt.print = print;
         attempt.binary = server.binary;
+        attempt.resolvePrint?.();
         return {baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid};
       }
       const binary = findBinary();
@@ -194,10 +195,14 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
       }
       attempt.print = print;
       attempt.binary = binary;
+      /* O print assentou: quem se juntou durante a leitura da chave pode
+         revalidar agora, sem esperar o servidor subir (#654). */
+      attempt.resolvePrint?.();
       return await launch(binary, keys, print, controller.signal, generation);
     } catch (error) {
       throw notSent(error);
     } finally {
+      attempt.resolvePrint?.();
       if (startController === controller) startController = null;
     }
   }
@@ -223,11 +228,13 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
      nasceria com a config velha (#538, #591). Revalida no `acquire` que se
      junta comparando a configuração inteira da subida — o `print` (impressão
      da chave + busca na web) guardado no `attempt` e o binário — com a de
-     agora, e aborta a guardada se divergir; as esperas existentes passam para
+      agora, e aborta a guardada se divergir; as esperas existentes passam para
      a subida nova. A chave vem do cofre assíncrono, então a revalidação lê a
-     chave de novo antes de decidir. Sem `print` ainda, a subida não fixou a
-     config: herda como antes (o guardião da web/binário do #538). */
+     chave de novo antes de decidir. Quem se junta durante a leitura da chave
+     espera o print assentar e revalida então (#654): desistir dela herdava o
+     servidor com a chave velha. */
   async function revalidateKept(attempt) {
+    if (attempt.printSettled) await attempt.printSettled.catch(() => {});
     if (attempt.print === undefined) return;
     let print;
     try { print = fingerprint(await keyEnv()) + settingsPrint(); }
@@ -254,8 +261,10 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     /* Quem desistiu enquanto a entrada subia não dispara subida nova: sem
        ninguém esperando, o encadeamento rejeita como cancelado (#57). */
     const generation = launchGeneration;
-    /** @type {{generation: number, promise: Promise<ServeLease>, print?: string, binary?: string, revalidation?: Promise<void>}} */
+    /** @type {{generation: number, promise: Promise<ServeLease>, print?: string, binary?: string, revalidation?: Promise<void>, printSettled: Promise<void>, resolvePrint: () => void}} */
     let attempt;
+    let resolvePrint = () => {};
+    const printSettled = new Promise((resolve) => { resolvePrint = resolve; });
     const afterAuth = authStarting ? authStarting.catch(() => {}) : Promise.resolve();
     const promise = afterAuth.then(() => {
       /* A época pode ter mudado na espera da entrada: esta subida não é mais
@@ -271,6 +280,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
            abortou e invalidou a época, e quem assenta as esperas é a subida
            nova (#591). A promessa é capturada antes de esperar: ao assentar,
            a revalidação sai do attempt e a próxima conversa lê de novo. */
+        attempt.resolvePrint();
         const revalidation = attempt.revalidation;
         if (revalidation) await revalidation.catch(() => {});
         if (starting && starting !== attempt && starting.generation === launchGeneration) return starting.promise;
@@ -281,7 +291,10 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
         /* Espelha a entrega: se uma conversa se juntou pedindo revalidação, o
            erro desta subida espera a decisão. Divergiu, quem assenta as
            esperas é a subida nova e o erro da mantida não chega a quem
-           esperava a config nova; sem divergência, o erro é o desfecho (#591). */
+           esperava a config nova; sem divergência, o erro é o desfecho (#591).
+           O resolvePrint destrava a revalidação de caminhos que nem chegaram
+           ao acquireReady (época invalida na espera da entrada por provedor). */
+        attempt.resolvePrint();
         const revalidation = attempt.revalidation;
         if (revalidation) await revalidation.catch(() => {});
         if (starting && starting !== attempt && starting.generation === launchGeneration) return starting.promise;
@@ -289,9 +302,17 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
         throw error;
       },
     );
-    attempt = {generation, promise};
+    attempt = {generation, promise, printSettled, resolvePrint};
     starting = attempt;
     return promise;
+  }
+
+  /** Publica a revalidação em voo no attempt e limpa o cache ao assentar
+   *  (só se ainda for a corrente: uma encadeada pode tê-la substituído). */
+  function shareRevalidation(kept, revalidation) {
+    kept.revalidation = revalidation;
+    const clearRevalidation = () => { if (kept.revalidation === revalidation) kept.revalidation = undefined; };
+    revalidation.then(clearRevalidation, clearRevalidation);
   }
 
   function ensureStarting() {
@@ -307,12 +328,11 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
          junta lê a config de novo — a troca pode ter acontecido depois da
          decisão anterior, e uma leitura que falhou não pode valer para sempre
          (#591, revisão). */
-      if (!kept.revalidation) {
-        const revalidation = revalidateKept(kept);
-        kept.revalidation = revalidation;
-        const clearRevalidation = () => { if (kept.revalidation === revalidation) kept.revalidation = undefined; };
-        revalidation.then(clearRevalidation, clearRevalidation);
-      }
+      if (!kept.revalidation) shareRevalidation(kept, revalidateKept(kept));
+      /* Print já assentado: a leitura em voo pode ter capturado a chave ANTES
+         deste join (#654) — relê em série quando ela assentar, em vez de
+         herdar a decisão alheia. Antes do print, todos esperam a mesma. */
+      else if (kept.print !== undefined) shareRevalidation(kept, kept.revalidation.catch(() => {}).then(() => revalidateKept(kept)));
       return kept.revalidation.then(() => {
         if (starting && starting.generation === launchGeneration) return starting.promise;
         return startNewAttempt();
@@ -348,7 +368,10 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
    * @returns {Promise<ServeLease>}
    */
   function acquireAuth() {
-    if (starting && starting.generation === launchGeneration) return starting.promise;
+    /* Juntar-se à subida em voo revalida como o acquire (#654): devolver a
+       promessa guardada crua entregava credenciais do servidor nascido da
+       config velha quando binário/chave trocaram durante a primeira subida. */
+    if (starting && starting.generation === launchGeneration) return ensureStarting();
     if (server) return Promise.resolve({baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid});
     if (authStarting) return authStarting;
     authStarting = (async () => {
