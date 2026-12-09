@@ -8,6 +8,7 @@
    contagem sobe, o despacho daquele evento já rodou por inteiro. */
 import assert from 'node:assert/strict';
 import {newRuntime, seedCourse, writeConfigJson, writeDeskJson, launchDesk, pageWindow, withArtifacts} from './helpers.mjs';
+import {pollUntil} from './waits.mjs';
 
 await withArtifacts('chat-events', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('chat-events');
@@ -201,7 +202,7 @@ await withArtifacts('chat-events', async (ctx) => {
   await send({type: 'desk_warn', code: 'CLAUDE_OVERLOADED', message: 'serviço sobrecarregado'});
   st = await state();
   assert.ok(String(st.activityNotice).includes('sobrecarregado'), 'aviso de atividade do Claude é guardado e toastado');
-  const toastsAntes = st.toasts;
+  const toastsAntes = (await state()).toasts;
   await send({type: 'desk_warn', code: 'CODIGO_DESCONHECIDO', message: 'só console'});
   st = await state();
   assert.deepEqual(st.toasts, toastsAntes, 'desk_warn desconhecido não toast nem faixa');
@@ -215,9 +216,14 @@ await withArtifacts('chat-events', async (ctx) => {
      compactação ganha cartão próprio e sai cedo; o do limite grátis escreve
      o passo ANTES do await da conta (#145) e, se o modelo trocar durante a
      espera, o aviso velho não volta (#118). */
+  /* A conexão com o motor sobe em segundo plano e pode virar `true` no meio
+     da fase (visto no Windows): assentamos o valor dela antes de capturar o
+     "antes", senão a assert compara contra um instantâneo em trânsito. */
+  await page.evaluate(async () => { const {S} = await import('./src/state.mjs'); S.connected = true; });
+  const conectadoAntes = await pollUntil(async () => (await state()).connected, (v) => v === true, {what: 'a conexão assentada antes da fase E', timeout: 30000});
   await send({type: 'agent_start', runId: 'run-5', conversationId: conv});
   st = await state();
-  const conectadoAntes = st.connected;
+  assert.equal(st.connected, conectadoAntes, 'a conexão segue assentada na abertura do turno');
   await send({type: 'desk_error', code: 'ERRO_X', message: 'erro recuperável aqui', fatal: false});
   st = await state();
   assert.ok(st.steps.some((s) => s.error.includes('erro recuperável aqui')),
@@ -225,7 +231,7 @@ await withArtifacts('chat-events', async (ctx) => {
   assert.deepEqual([st.connected, st.hasLog, failedCount(st)], [conectadoAntes, true, 1],
     'não-fatal não derruba conexão, turno nem fila');
   assert.ok(st.activityText.includes('erro recuperável aqui'), 'não-fatal deixa o motivo na faixa de atividade');
-  const trabalhosAntes = st.workCount;
+  const trabalhosAntes = (await state()).workCount;
   await send({type: 'desk_error', code: 'OPENCODE_COMPACT_FAILED', message: 'falha crua de compactação'});
   st = await state();
   assert.equal(st.workCount, trabalhosAntes + 1, 'falha de compactação ganha o cartão no histórico');
@@ -250,6 +256,8 @@ await withArtifacts('chat-events', async (ctx) => {
     window.__caracTurnState = turnState;
     return current;
   });
+  /* Sem `state()` fresco aqui: ler o retrato leria `turnRunId` e dispararia o
+     getter antes da captura do handler. O `st` de cima é pré-getter. */
   const errosAntes = st.steps.filter((s) => s.kind === 'error').length;
   await send({type: 'desk_error', message: 'opencode.event.freeLimit', fatal: false});
   st = await state();
