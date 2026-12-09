@@ -150,11 +150,25 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
     return key;
   }
 
+  /* Teto de aninhamento (#649): mensagem dentro de mensagem traduz até este
+     nível; acima disso a aninhada vira texto comum achatado (sem marcas).
+     Os produtores aninham no máximo 2 níveis; o teto é garantia do host,
+     não consequência do tamanho que o escape gera no fio. */
+  const MAX_MESSAGE_DEPTH = 8;
+
   /** Mensagem codificada → frase no idioma atual; `null` quando não é mensagem.
+   * @param {string} value @param {number} depth nível de aninhamento (topo = 1) */
+  function translatedMessage(value, depth) {
+    const parsed = parseMessage(value);
+    if (!parsed) return null;
+    if (depth > MAX_MESSAGE_DEPTH) return flattenMessage(value);
+    return render(parsed.key, parsed.args, depth, false);
+  }
+
+  /** Fio → texto comum legível: fora as marcas privadas, separador vira espaço.
    * @param {string} value */
-  function translatedMessage(value) {
-    const message = parseMessage(value);
-    return message ? t(message.key, message.args) : null;
+  function flattenMessage(value) {
+    return value.replaceAll(MESSAGE_MARK, '').replaceAll(MESSAGE_ESC, '').replaceAll(MESSAGE_SEP, ' ');
   }
 
   /** `{nome:key}` traduz o valor do argumento como outra chave do catálogo (nível de esforço,
@@ -162,15 +176,39 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
    * `{nome}` sem tipo também traduz o valor quando ele é uma mensagem codificada (#558):
    * o erro do tutor entra em "Não foi possível preparar a sugestão: {reason}" e não pode
    * chegar à tela com a marca U+E000 e a chave crua.
-   * @param {string} name @param {string | number} value @param {string} kind "", "number" ou "key" */
-  function formatValue(name, value, kind) {
+   * @param {string} name @param {string | number} value @param {string} kind "", "number" ou "key"
+   * @param {number} depth @param {boolean} strict número inválido lança só no modo estrito */
+  function formatValue(name, value, kind, depth, strict) {
     if (kind === 'key') return phraseFor(String(value)) ?? String(value);
     if (kind === 'number') {
       const n = Number(value);
-      if (!Number.isFinite(n)) throw new Error(`i18n: argumento "${name}" deveria ser número, veio ${JSON.stringify(value)}`);
+      if (!Number.isFinite(n)) {
+        if (strict) throw new Error(`i18n: argumento "${name}" deveria ser número, veio ${JSON.stringify(value)}`);
+        return String(value);
+      }
       return new Intl.NumberFormat(current).format(n);
     }
-    return translatedMessage(String(value)) ?? String(value);
+    return translatedMessage(String(value), depth + 1) ?? String(value);
+  }
+
+  /** Traduz uma chave preenchendo os placeholders. `strict` (o t() público)
+   * lança em argumento faltando ou número inválido; fora do modo estrito a
+   * aninhada malformada degrada para a frase com o buraco visível (#649).
+   * @param {string} key @param {MessageArgs} args @param {number} depth @param {boolean} strict */
+  function render(key, args, depth, strict) {
+    const resolved = pluralKey(key, args);
+    const phrase = phraseFor(resolved);
+    if (phrase === undefined) {
+      onMissing(resolved, current);
+      return resolved;
+    }
+    return phrase.replace(/\{(\w+)(?::(number|key))?\}/g, (whole, name, kind = '') => {
+      if (!(name in args)) {
+        if (strict) throw new Error(`i18n: chave "${resolved}" pede o argumento "${name}", recebeu ${JSON.stringify(Object.keys(args))}`);
+        return whole;
+      }
+      return formatValue(name, args[name], kind, depth, strict);
+    });
   }
 
   /**
@@ -179,22 +217,13 @@ export function createI18n({catalogs, language = FALLBACK_LANGUAGE, onMissing = 
    * @param {string} key @param {MessageArgs} [args]
    */
   function t(key, args = {}) {
-    const resolved = pluralKey(key, args);
-    const phrase = phraseFor(resolved);
-    if (phrase === undefined) {
-      onMissing(resolved, current);
-      return resolved;
-    }
-    return phrase.replace(/\{(\w+)(?::(number|key))?\}/g, (_whole, name, kind = '') => {
-      if (!(name in args)) throw new Error(`i18n: chave "${resolved}" pede o argumento "${name}", recebeu ${JSON.stringify(Object.keys(args))}`);
-      return formatValue(name, args[name], kind);
-    });
+    return render(key, args, 1, true);
   }
 
   /** Mensagem dos núcleos → texto no idioma atual; texto comum passa como veio.
    * @param {string} value */
   function text(value) {
-    return translatedMessage(value) ?? value;
+    return translatedMessage(value, 1) ?? value;
   }
 
   return {
