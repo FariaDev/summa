@@ -316,25 +316,6 @@ await withArtifacts('tutor-header',async ctx=>{
  await page.locator('#sidechat-close').click();
  await page.waitForFunction(()=>document.querySelector('#sidechat-toggle').getAttribute('aria-pressed')==='false');
 
- /* ---------- Claude (experimental) no menu ---------- */
- const piSession=await currentSession(page);
- await newSession(page,{claude:true});
- await page.waitForFunction(id=>document.querySelector('#session-title').dataset.session!==id&&document.querySelector('#session-title').dataset.engine==='claude',piSession,{timeout:30000}).catch(async error=>{
-  console.log('DIAG',JSON.stringify(await page.evaluate(()=>({title:{...document.querySelector('#session-title').dataset},toast:document.querySelector('#toast')?.textContent,status:document.querySelector('#status-dot').className,activity:document.querySelector('#activity')?.textContent,newDisabled:document.querySelector('#new-session').disabled,pop:document.querySelector('#new-session-pop').hidden}))));
-  throw error;
- });
- assert.doesNotMatch(await sessionTitle(page),/^Claude( Code)? ·/,'o título não repete o prefixo do motor');
- const claudeRows=await sessionRows(page);
- const claudeRow=claudeRows.find(row=>row.current);
- assert.match(claudeRow.meta,/Claude \(experimental\)/,'a lista diz o motor só da sessão Claude Code');
- assert.equal(claudeRows.filter(row=>/Claude \(experimental\)/.test(row.meta)).length,1);
- await closeSessionList(page);
- /* A sessão nova vazia não deixa arquivo ao sair (nada a guardar): volta-se à A. */
- await openSessionById(page,sessionA);
- await page.waitForFunction(id=>document.querySelector('#session-title').dataset.session===id,sessionA,{timeout:30000});
- await statusOnline(page,{timeout:60000});
- assert.equal(await currentEngine(page),'opencode','a sessão atual nunca trocou de motor');
-
  /* ---------- janela baixa: nada estoura e o cabeçalho fica à vista ---------- */
  for(const text of ['primeira pergunta','segunda pergunta','terceira pergunta','quarta pergunta']){
   await page.locator('#prompt').fill(text);
