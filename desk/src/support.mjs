@@ -44,11 +44,9 @@ let chatBefore=null;
    explícita (Configurações → um leitor só, ou recolher de propósito) manda. */
 const LEITOR_MIN_LARGURA=440;
 let forcarDoisLeitores=false;
-/* Insistência pendente de um gesto de mostrar: vale até o próximo callback
-   do ResizeObserver da grade, que a resolve — assentar estreita promove só
-   o gesto feito com a grade estreita; gesto em grade larga não pede dois
-   leitores na estreita (#623 revisão). `null` é sem pendência; o boolean é
-   como a grade estava quando o gesto foi feito. */
+/* Pendência do gesto de mostrar: o boolean é a grade no instante do gesto
+   (`null` sem pendência); resolve no próximo callback do ResizeObserver
+   da grade (#623 revisão). */
 /** @type {boolean|null} */
 let insistenciaPendenteGestoEstreito=null;
 let gradeEstreita=false;
@@ -100,11 +98,9 @@ function observarGrade(grid){
  if(typeof ResizeObserver==='undefined')return;
  const observer=new ResizeObserver(()=>{
   const estreita=larguraEstreita(grid.getBoundingClientRect().width);
-  /* A pendência do gesto se resolve no primeiro callback que a grade der —
-     cruzando o piso ou não: assentar estreita promove só o gesto feito com
-     a grade estreita; assentar larga descarta. Cruzamento de verdade:
-     alargar além do piso esquece a insistência manual (#578); estreitar
-     reaplica com a insistência como ela estiver (#623 comentário b). */
+  /* A pendência se resolve no primeiro callback, cruzando ou não: assentar
+     estreita promove só o gesto estreito; assentar larga descarta. Alargar
+     além do piso esquece a insistência (#578/#623 b). */
   let resolveuPendencia=false;
   if(insistenciaPendenteGestoEstreito!==null){
    if(estreita&&insistenciaPendenteGestoEstreito)forcarDoisLeitores=true;
@@ -395,15 +391,10 @@ export function selectTab(tab){
  if(changed){persist();save();}
 }
 
-/* A insistência nos dois leitores mora num lugar só (#623 comentários b
-   e c): faixa/preset via `mostrarFormulario`, menu Estudar e o retorno do
-   chat lateral pedem por aqui. Quem chama já decidiu insistir. O gesto é
-   julgado pela grade do instante: feito na estreita, fica pendente
-   contando como insistência até o próximo callback do ResizeObserver
-   promovê-lo de vez (assentar estreita); feito na larga, fica pendente
-   sem contar — estreitar depois não o promove, e assentar larga descarta.
-   Vale até alargar além do piso num cruzamento real (`observarGrade`) ou
-   recolherem à mão. */
+/* A insistência mora num lugar só (#623 b/c): faixa/preset, menu Estudar e
+   retorno do lateral. O gesto é julgado pela grade do instante e fica
+   pendente até o ResizeObserver resolver: estreito conta e promove ao
+   assentar estreita; largo não conta e assentar descarta. */
 function exigirDoisLeitores(){
  insistenciaPendenteGestoEstreito=medirGradeEstreita($('#pdf-grid'));
 }
