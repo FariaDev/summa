@@ -736,3 +736,44 @@ test('caracterização #719: payloads de init/get-config, switch-course e ordem 
   }finally{quit();}
  }finally{fs.rmSync(runtime,{recursive:true,force:true});}
 });
+
+/* Caracterização da #770: o aviso do config corrompido (#664/#684) mora no
+   payload do `init`, uma vez só — o `get-config` não o consome (se consumisse,
+   a primeira abertura perderia o aviso) e o segundo `init` volta limpo. A
+   recuperação do prefixo legível é o que liga o `corruptConfigRecovered`. */
+test('caracterização #770: config truncado — get-config não consome o aviso e o init o serve uma vez',async()=>{
+ const runtime=fs.mkdtempSync(path.join(os.tmpdir(),'desk-boot-corrupt-'));
+ try{
+  const courseA=path.join(runtime,'learning','Courses','A');
+  fs.mkdirSync(courseA,{recursive:true});
+  fs.writeFileSync(path.join(courseA,'lista.pdf'),'pdf');
+  /* Truncado depois da primeira matéria completa, como na queda de energia
+     da #684: vaultPath e a matéria A são o prefixo legível recuperado. */
+  const truncado=`{"vaultPath":${JSON.stringify(runtime)},"courses":[{"id":"A","name":"Matéria A","path":${JSON.stringify(courseA)}}],`;
+  fs.writeFileSync(path.join(runtime,'config.json'),truncado);
+  /* O boot real só marca `recovered` fora de automação e sem LEARNING_VAULT
+     (desk-boot-config.mts): o harness do agente roda com SUMMA_AGENT=1, então
+     o teste limpa os sinais só durante a carga e os repõe logo depois. */
+  const sinais=['LEARNING_VAULT','SUMMA_AGENT','DESK_TEST'].map(name=>[name,process.env[name]]);
+  for(const [name] of sinais)delete process.env[name];
+  let loaded;
+  try{loaded=loadMainWithMockElectron(runtime);}finally{
+   for(const [name,value] of sinais){if(value===undefined)delete process.env[name];else process.env[name]=value;}
+  }
+  const {handlers,quit}=loaded;
+  try{
+   const cfg=await handlers.get('get-config')({});
+   assert.equal('corruptConfigBackup' in cfg,false,'get-config não traz o aviso de config corrompido');
+   assert.equal('corruptConfigRecovered' in cfg,false,'get-config não traz o aviso de recuperação');
+   const init=await handlers.get('init')({});
+   assert.match(String(init.corruptConfigBackup),/^config\.json\.corrompido-/,'o init serve a cópia em quarentena');
+   assert.equal(fs.readFileSync(path.join(runtime,init.corruptConfigBackup),'utf8'),truncado,'a cópia em quarentena guarda os bytes truncados');
+   assert.equal(init.corruptConfigRecovered,true,'o prefixo legível do truncado foi semeado neste boot');
+   assert.deepEqual(init.config.courses.map(c=>c.id),['A'],'a matéria completa do truncado volta na config');
+   assert.equal(init.config.vaultPath,runtime,'o cofre legível do truncado volta sem repetir a escolha');
+   const again=await handlers.get('init')({});
+   assert.equal('corruptConfigBackup' in again,false,'o segundo init não repete o aviso');
+   assert.equal('corruptConfigRecovered' in again,false,'o segundo init não repete a recuperação');
+  }finally{quit();}
+ }finally{fs.rmSync(runtime,{recursive:true,force:true});}
+});
