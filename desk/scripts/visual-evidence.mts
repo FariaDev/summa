@@ -6,14 +6,26 @@
    Critério de "mexeu em tela" (testado em `tests/visual-evidence.test.mjs`):
    - conta todo arquivo alcançável pelo grafo de imports a partir de
      `desk/renderer.mjs`, dos `.html` do app e do gerador do HTML do Quadro
-     (`desk/src/quadro/kit-roteiro/documento.cjs`);
+     (`desk/src/quadro/kit-roteiro/documento.cjs`); o grafo lê `import`/
+     `import()` (inclusive template literal estático, sem interpolação),
+     `require`/`createRequire(...)()` em `.mjs`/`.mts`/`.js`/`.cjs`, o
+     `src`/`href` dos HTML e o `@import`/`url(...)` dos CSS — é assim que
+     fonte e imagem referenciadas (ex.: `url("fonts/...woff2")` de
+     `fonts.css`, ligado por `@import` em `desk-areas.css`) entram;
    - contam sempre `*.css`, os `.html` do app, `desk/src/locales/*.json` e os
-     `generated/*.core.js` alcançados;
+     `generated/*.core.js` alcançados; as 4 variantes do ícone de marca
+     (`integral-<tema>-<acento>-128.png`, montadas por template literal em
+     `accent-state.mjs`, que regex não resolve) contam sempre;
+   - specifier interpolado (``import(`./${nome}.mjs`)``) ou concatenado não é
+     resolvível estaticamente e fica fora por construção — limite conhecido:
+     tocar o importador conta, e é ele que aparece no diff;
    - `study-data/**` e `extensions/summa-mcp/**` ficam de fora;
    - a única exceção é a allowlist explícita de lógica pura em
-     `scripts/visual-pure-allowlist.json`; o teste falha se um item da lista
-     tocar DOM de forma óbvia. Falso positivo custa uma captura; falso negativo
-     é o que este portão evita.
+     `scripts/visual-pure-allowlist.json` (vazia desde a #680: os `indice-*`
+     calculam caixa/posição de layout e `quizcard`/`hifenizacao`/`cards/input`
+     decidem conteúdo visível); o teste falha se um item da lista tocar DOM
+     de forma óbvia. Falso positivo custa uma captura; falso negativo é o que
+     este portão evita.
 
    A evidência é removida de cercas ``` e comentários <!-- --> antes da
    leitura; exige linhas ancoradas `Antes:` e `Depois:` com imagem própria,
@@ -22,8 +34,14 @@
 
    Uso no CI:
      node scripts/visual-evidence.mts --diff-file <name-status> --body-file <corpo>
+     [--root <raiz-do-grafo> --allowlist-file <allowlist.json>]
    O arquivo de diff tem uma linha `git diff --name-status -M base...head` por
-   linha. A saída é 0 quando passa, 1 quando falta evidência e 2 no uso errado. */
+   linha. A saída é 0 quando passa, 1 quando falta evidência e 2 no uso errado.
+   Sem as flags, raiz e allowlist derivam da posição do script (uso local).
+   No CI o job roda a cópia da base com as duas flags apontando para o checkout
+   da base (#679): a PR não edita o portão que a confere — mudança no script ou
+   na allowlist só vale a partir da mesclagem, e quem depende dela nesta PR
+   precisa da evidência como qualquer mudança de tela. */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +53,7 @@ export type ScreenOptions = {
   readFile?: (rel: string) => string;
   htmlFiles?: string[];
   allowlist?: string[];
+  allowlistFile?: string;
 };
 export type VisualEvidenceVerdict = {
   ok: boolean;
@@ -59,8 +78,14 @@ const REPO_ROOT = path.resolve(HERE, '..', '..');
 const ALLOWLIST_FILE = path.join(HERE, 'visual-pure-allowlist.json');
 const NODE_ONLY = /^desk\/src\/(?:study-data|extensions\/summa-mcp)\//;
 const SKIPPED_DIRECTORIES = /(^|\/)(node_modules|out|vendor|\.runtime)(\/|$)/;
-const IMPORT = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
-const REQUIRE = /\brequire\(\s*['"]([^'"]+)['"]\s*\)/g;
+// Template literal só casa sem interpolação: [^`$]+ recusa `${...}`, que é
+// irresolúvel estaticamente (limite declarado no cabeçalho) — #680.
+const IMPORT = /(?:from\s+|import\s*\(\s*|import\s+)(?:'([^']+)'|"([^"]+)"|`([^`$]+)`)/g;
+const REQUIRE = /\brequire\(\s*(?:'([^']+)'|"([^"]+)"|`([^`$]+)`)\s*\)/g;
+const CREATE_REQUIRE = /\bcreateRequire\s*\([^)]*\)\s*\(\s*(?:'([^']+)'|"([^"]+)"|`([^`$]+)`)\s*\)/g;
+const CSS_IMPORT = /@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)')/gi;
+const CSS_URL = /url\(\s*(?:"([^"]+)"|'([^']+)'|([^)\s'"]+))\s*\)/gi;
+const ASSET_FILE = /\.(?:woff2?|png|jpe?g|gif|ico|svg)$/i;
 const HTML_REF = /\b(?:src|href)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
 const EVIDENCE_HEADING = /^\s*evid[êe]ncia\b/i;
 const LABEL_LINE = /^\s*(?:[-*+]\s+)?(?:\*\*)?(antes|depois)(?:\*\*)?\s*:\s*(.*)$/i;
@@ -72,9 +97,9 @@ function defaultReadFile(options: ScreenOptions): (rel: string) => string {
   return (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 }
 
-function readAllowlist(): string[] {
+function readAllowlist(allowlistFile: string = ALLOWLIST_FILE): string[] {
   try {
-    const data = JSON.parse(fs.readFileSync(ALLOWLIST_FILE, 'utf8'));
+    const data = JSON.parse(fs.readFileSync(allowlistFile, 'utf8'));
     return Array.isArray(data?.files) ? data.files.filter((item: unknown) => typeof item === 'string') : [];
   } catch {
     return [];
@@ -142,16 +167,61 @@ export function changedPaths(entries: DiffEntry[]): string[] {
   return [...paths];
 }
 
+/** Arquivos do próprio portão: mudá-los na PR não muda o veredito dela (#679). */
+export const GATE_FILES = [
+  'desk/scripts/visual-evidence.mts',
+  'desk/scripts/visual-pure-allowlist.json',
+  '.github/workflows/evidencia-visual.yml',
+];
+
+/**
+ * Arquivos do portão tocados pelo diff, para avisar no log do job.
+ * @param {DiffEntry[]} entries saída de parseDiff
+ * @returns {string[]} subset de GATE_FILES presente no diff
+ * @example gateFilesTouched(parseDiff('M\tdesk/scripts/visual-pure-allowlist.json')) // ['desk/scripts/visual-pure-allowlist.json']
+ */
+export function gateFilesTouched(entries: DiffEntry[]): string[] {
+  const changed = new Set(changedPaths(entries));
+  return GATE_FILES.filter((file) => changed.has(file));
+}
+
+function matchedSpec(match: RegExpMatchArray): string {
+  return match.slice(1).find((value) => value !== undefined) ?? '';
+}
+
+function cssRefUsable(value: string): boolean {
+  // data:, http: e absoluto não são arquivo do repo; relativo sem `./`
+  // (`fonts/x.woff2`) é o caso real do fonts.css — #680.
+  return Boolean(value) && !/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value);
+}
+
 function refsOf(rel: string, text: string): string[] {
+  if (ASSET_FILE.test(rel)) return [];
   const found: string[] = [];
-  for (const match of text.matchAll(IMPORT)) if (match[1].startsWith('.')) found.push(match[1]);
-  if (rel.endsWith('.cjs') || rel.endsWith('.js')) {
-    for (const match of text.matchAll(REQUIRE)) if (match[1].startsWith('.')) found.push(match[1]);
+  for (const match of text.matchAll(IMPORT)) {
+    const spec = matchedSpec(match);
+    if (spec.startsWith('.')) found.push(spec);
+  }
+  if (/\.(?:mjs|mts|js|cjs)$/i.test(rel)) {
+    for (const pattern of [REQUIRE, CREATE_REQUIRE]) {
+      for (const match of text.matchAll(pattern)) {
+        const spec = matchedSpec(match);
+        if (spec.startsWith('.')) found.push(spec);
+      }
+    }
   }
   if (rel.endsWith('.html')) {
     for (const match of text.matchAll(HTML_REF)) {
       const value = match[1] || match[2];
       if (value && !/^(?:[a-z]+:|#|\/)/i.test(value)) found.push(value);
+    }
+  }
+  if (rel.endsWith('.css')) {
+    for (const pattern of [CSS_IMPORT, CSS_URL]) {
+      for (const match of text.matchAll(pattern)) {
+        const value = matchedSpec(match);
+        if (cssRefUsable(value)) found.push(value);
+      }
     }
   }
   return found;
@@ -197,6 +267,9 @@ function reachableFiles(options: ScreenOptions): Set<string> {
 }
 
 function alwaysScreen(rel: string): boolean {
+  // Montadas por template literal em accent-state.mjs:34 (`integral-${...}-128.png`):
+  // regex nenhuma resolve a interpolação, então as 4 variantes runtime contam — #680.
+  if (/^desk\/assets\/app-icon\/integral-(?:light|dark)-(?:graphite|violet)-128\.png$/i.test(rel)) return true;
   if (/^desk\/renderer\.mjs$/i.test(rel)) return true;
   if (/^desk\/src\/quadro\/kit-roteiro\/documento\.cjs$/i.test(rel)) return true;
   if (/^desk\/.*\.css$/i.test(rel)) return true;
@@ -214,7 +287,7 @@ function alwaysScreen(rel: string): boolean {
  */
 export function screenFiles(entries: DiffEntry[], options: ScreenOptions = {}): string[] {
   const reachable = reachableFiles(options);
-  const allow = new Set(options.allowlist ?? readAllowlist());
+  const allow = new Set(options.allowlist ?? readAllowlist(options.allowlistFile));
   const found = new Set<string>();
   for (const rel of changedPaths(entries)) {
     if (SKIPPED_DIRECTORIES.test(rel) || NODE_ONLY.test(rel) || allow.has(rel)) continue;
@@ -326,8 +399,8 @@ export function visualEvidence(body: string): EvidenceCounts {
  * @returns {VisualEvidenceVerdict}
  * @example judgeVisualEvidence({diff: parseDiff('M\tdesk/renderer.mjs'), body: ''}).ok // false
  */
-export function judgeVisualEvidence({diff, body, root, readFile, htmlFiles, allowlist}: {diff: DiffEntry[]; body: string} & ScreenOptions): VisualEvidenceVerdict {
-  const screens = screenFiles(diff, {root, readFile, htmlFiles, allowlist});
+export function judgeVisualEvidence({diff, body, root, readFile, htmlFiles, allowlist, allowlistFile}: {diff: DiffEntry[]; body: string} & ScreenOptions): VisualEvidenceVerdict {
+  const screens = screenFiles(diff, {root, readFile, htmlFiles, allowlist, allowlistFile});
   const evidence = visualEvidence(body);
   const base = {screenFiles: screens, images: evidence.images, before: evidence.beforeImages > 0, after: evidence.afterImages > 0, ok: true, problem: ''};
   if (!screens.length) return base;
@@ -377,11 +450,17 @@ function main(): void {
   const diffFile = argumentValue(argv, '--diff-file');
   const bodyFile = argumentValue(argv, '--body-file');
   if (!diffFile || !bodyFile) {
-    console.error('uso: node scripts/visual-evidence.mts --diff-file <name-status> --body-file <corpo-da-pr>');
+    console.error('uso: node scripts/visual-evidence.mts --diff-file <name-status> --body-file <corpo-da-pr> [--root <raiz> --allowlist-file <arquivo>]');
     process.exit(2);
   }
   const diff = parseDiff(fs.readFileSync(diffFile, 'utf8'));
-  const verdict = judgeVisualEvidence({diff, body: fs.readFileSync(bodyFile, 'utf8')});
+  const gateTouched = gateFilesTouched(diff);
+  if (gateTouched.length) {
+    console.error(`nota: esta PR muda o próprio portão (${gateTouched.join(', ')}); o veredito usa script, allowlist e grafo da base (#679).`);
+  }
+  const root = argumentValue(argv, '--root') || undefined;
+  const allowlistFile = argumentValue(argv, '--allowlist-file') || undefined;
+  const verdict = judgeVisualEvidence({diff, body: fs.readFileSync(bodyFile, 'utf8'), root, allowlistFile});
   if (!verdict.ok) {
     console.error(missingEvidenceMessage(verdict));
     process.exit(1);
@@ -391,4 +470,15 @@ function main(): void {
     : 'evidência visual: ok (a PR não mexe em tela)');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// realpath dos dois lados: invocar por caminho com symlink (ex.: /var no macOS)
+// não pode virar saída 0 silenciosa sem main() rodar.
+function isMainModule(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMainModule()) main();

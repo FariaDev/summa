@@ -556,7 +556,7 @@ ipcMain.handle('pick-xopp',async()=>{const r=await dialog.showOpenDialog(win,{fi
 const executables=registerExecutableHost({ipcMain,dialog,win:()=>win,message,t:key=>languageHost.t(key),log:(area,line)=>appendLog(area,line)});
 ipcMain.handle('save-config',async(_e,next,options)=>withHostNav(async()=>{
  await assertIdle(message('err.idle.settings'));
- const saved=normalize(withHiddenCourses(courses,config.hiddenCourses,executables.keepSaved(normalize(next||{}),config),appendLog));
+ const saved=normalize(withHiddenCourses(courses,config.hiddenCourses,executables.keepSaved(normalize(next||{}),config),appendLog,config.courses));
  if(saved.runtimePath&&path.resolve(saved.runtimePath)!==path.resolve(runtime)){
   throw Error(message('err.runtime.cannotChange'));
  }

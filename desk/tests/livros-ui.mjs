@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
+import {gerarPdfEscaneado} from './fixtures/acervo-dificil.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
 import {VERSAO_INDICE} from '../src/livros/indice-versao.mjs';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline,resizeWindow,freezeMotion} from './helpers.mjs';
@@ -157,6 +158,28 @@ await withArtifacts('livros',async ctx=>{
  await page.getByRole('heading',{name:'Sem marcadores'}).and(page.locator('.livros-card:not(.livros-montagem) h2')).waitFor();
  lerResultado(runtime,semMarcadores);
  assert.equal(fs.readFileSync(path.join(restaurado,'indice.json'),'utf8'),indiceRestaurado,'reimportar restaura os binários sem trocar o índice confirmado');
+
+ /* #629: livro escaneado (só imagem) — o cartão não para no jargão
+    "Páginas sem texto": diz o próximo passo (ler a imagem ou recortar com
+    Perguntar aqui). */
+ const escaneadoPdf=gerarPdfEscaneado({paginas:3});
+ fs.writeFileSync(path.join(runtime,'Escaneado.pdf'),escaneadoPdf);
+ await escolherLivros(app,[path.join(runtime,'Escaneado.pdf')]);
+ await adicionar.click();
+ const confirmarEscaneado=page.getByRole('button',{name:'Confirmar seções'});
+ await confirmarEscaneado.waitFor({timeout:45000}).catch(()=>null);
+ if(await confirmarEscaneado.isVisible().catch(()=>false))await confirmarEscaneado.click();
+ await page.waitForFunction(()=>document.querySelectorAll('.livros-card:not(.livros-montagem)').length===3,{timeout:45000});
+ const cartaoEscaneado=page.locator('.livros-card:not(.livros-montagem)').filter({has:page.getByRole('heading',{name:'Escaneado'})});
+ assert.equal(await cartaoEscaneado.locator('.livros-semtexto-dica').count(),1,'o cartão do escaneado traz a dica do próximo passo');
+ const textoEscaneado=await cartaoEscaneado.innerText();
+ assert.match(textoEscaneado,/Páginas sem texto/,'o cartão nomeia as páginas sem texto');
+ assert.match(textoEscaneado,/leia a imagem ou recorte com Perguntar aqui/,'a dica diz o que fazer nas páginas sem texto');
+ await shot(page,'06-escaneado-dica');
+ await resizeWindow(app,page,900,650);
+ await shot(page,'07-escaneado-dica-900');
+ /* Sem voltar a 1200px: a 900px o menu da matéria é o compacto, visível, e o
+    bloco final (trocar de matéria) não depende da largura. */
  await page.locator('#course-menu .nav-trigger').click();
  await page.locator('#course-pop [data-id="livros"]').click();
  await statusOnline(page);

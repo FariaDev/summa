@@ -101,7 +101,7 @@ export default {
   },
   commands: {
     check: 'Conferir a página do Xournal++', caderno: 'Abrir o Caderno', ggb: 'Abrir o GeoGebra',
-    books: 'Abrir Livros', plan: 'Abrir o Plano', calc1: 'Ir para Cálculo I', fis1: 'Ir para Física I', mini: 'Modo mini',
+    books: 'Abrir Livros', plan: 'Abrir o Plano', livre: 'Ir para a aba Livre', calc1: 'Ir para Cálculo I', fis1: 'Ir para Física I', mini: 'Modo mini',
     theme: 'Alternar tema claro e escuro', violet: 'Acento violeta', graphite: 'Acento grafite', reset: 'Nova sessão',
   },
   text: {
