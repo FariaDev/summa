@@ -178,7 +178,7 @@ await withArtifacts('composer-box',async ctx=>{
 
  /* ---------- 2. a linha do cabeçalho: PDF, página e questão; Referências liga/desliga ---------- */
  let text=await line(page);
- assert.match(text,/Limites\.pdf, p\.\s?\d+ \+1/,'o primeiro PDF e "+1" vão junto');
+ assert.match(text,/Limites\.pdf p\.\s?\d+, Formulario\.pdf p\.\s?\d+/,'os dois PDFs nomeados vão junto (#789)');
  assert.doesNotMatch(text,/Cálculo I|referência/,'a matéria e a contagem de referências saíram da linha');
  assert.equal(await page.locator('#context-line').getAttribute('aria-expanded'),'false','a linha nasce fechada');
  const refs=page.locator('#include-refs');
@@ -194,10 +194,10 @@ await withArtifacts('composer-box',async ctx=>{
  text=await line(page);
  assert.doesNotMatch(text,/\.pdf/,'desligado, nenhum material vai junto');
  await refs.click();
- assert.match(await line(page),/Limites\.pdf, p\.\s?\d+ \+1/,'ligado de novo, os materiais voltam à linha');
+ assert.match(await line(page),/Limites\.pdf p\.\s?\d+, Formulario\.pdf p\.\s?\d+/,'ligado de novo, os materiais voltam à linha');
  // a linha acompanha a página do leitor
  await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.S.panels[0].page=7;state.updateContextSummary();});
- assert.match(await line(page),/Limites\.pdf, p\.\s?7 \+1/,'a linha acompanha a página');
+ assert.match(await line(page),/Limites\.pdf p\.\s?7, Formulario\.pdf p\.\s?\d+/,'a linha acompanha a página');
  await page.evaluate(async()=>{const state=await import('./src/state.mjs');state.S.panels[0].page=1;state.updateContextSummary();});
 
  /* ---------- 3. o contexto de estudo se edita no painel Contexto ---------- */
@@ -209,7 +209,7 @@ await withArtifacts('composer-box',async ctx=>{
  assert.match(goesNotes,/caminho e página; o PDF não vai/,'a nota do PDF mantém a garantia curta');
  assert.match(goesNotes,/imagem, ao usar Conferir/,'a captura do Xournal++ vira uma nota de imagem');
  await page.locator('#exercise-title').fill('Lista 3 q.2');
- assert.match(await line(page),/Limites\.pdf, p\.\s?\d+ \+1 · Lista 3 q\.2/,'a linha mostra o PDF e a questão ativa na hora');
+ assert.match(await line(page),/Limites\.pdf p\.\s?\d+, Formulario\.pdf p\.\s?\d+ · Lista 3 q\.2/,'a linha mostra os PDFs e a questão ativa na hora');
  assert.equal(await page.locator('#pick-xopp').isVisible(),true,'o rascunho .xopp se associa pelo mesmo painel');
  await reviewShot(page,out,'edicao-contexto-claro-1440.png');
  await closeStudyContext(page);
@@ -459,7 +459,7 @@ await withArtifacts('composer-box',async ctx=>{
   assert.ok((await nameOf('#attach')).length>0,`${tag}: Anexar tem nome acessível`);
   assert.match(await nameOf('#check'),/Conferir/,`${tag}: Conferir segue nomeado`);
   /* Janela estreita, PDF de nome grande: a linha única corta com reticências e
-     mantém o nome inteiro na dica; o "+1" continua contando o segundo PDF. */
+     mantém o nome inteiro na dica; o segundo PDF continua nomeado (#789). */
   const longPdf=path.join(runtime,'Lista de exercicios muito comprida para nao caber de jeito nenhum.pdf');
   const previousPath=await page.evaluate(async({long})=>{
    const state=await import('./src/state.mjs');
@@ -476,7 +476,7 @@ await withArtifacts('composer-box',async ctx=>{
   });
   assert.ok(cut.over>0,`${tag}: o nome longo corta na linha única (${cut.over}px)`);
   assert.match(cut.title,/Lista de exercicios muito comprida/,'o nome inteiro do PDF fica na dica');
-  assert.match(cut.text,/\+1/,'o segundo PDF continua contado no "+1"');
+  assert.match(cut.text,/Formulario\.pdf/,'o segundo PDF continua nomeado na linha (#789)');
   await page.evaluate(async previous=>{const state=await import('./src/state.mjs');state.S.panels[0].path=previous.path;state.S.panels[0].page=previous.page;state.updateContextSummary();},previousPath);
   await reviewShot(page,out,`anexo-e-texto-${tag}.png`);
   // edição do contexto aberta no painel encaixado
@@ -658,7 +658,7 @@ await withArtifacts('composer-box-flags',async ctx=>{
  assert.equal(await page.locator('#check').isHidden(),true,'conferir desligado esconde Conferir');
  assert.equal(await page.locator('#study-context').evaluate(el=>el.hidden),true,'studyContext desligado esconde a edição do contexto');
  const text=await line(page);
- assert.match(text,/Limites\.pdf, p\.\s?\d+/,'sem o botão, as referências seguem ligadas e vão junto');
+ assert.match(text,/Limites\.pdf p\.\s?\d+/,'sem o botão, as referências seguem ligadas e vão junto');
  assert.doesNotMatch(text,/Lista oculta|Cálculo I/,'sem contexto de estudo, nem a questão nem a matéria vão na linha');
  assert.equal(await page.locator('#send').isVisible(),true,'a caixa segue completa com Anexar e Enviar');
  assert.equal(await page.locator('#attach').isVisible(),true);

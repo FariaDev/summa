@@ -2,7 +2,7 @@
 import {$,S,refs,studySnapshot,supportsCapability} from './state.mjs';
 import {t} from './ui-text.mjs';
 import {icon} from '../icons.mjs';
-import {sessionContextLine,pdfGoesName} from './session-context.mjs';
+import {sessionContextLine,pdfGoesList} from './session-context.mjs';
 import {createContextNotice} from './context-notice.mjs';
 import {setChatFull} from './chat/chat-full.mjs';
 import {passivityNotices} from './chat/passivity-notice.mjs';
@@ -54,14 +54,15 @@ function goesPdfs(){
  return refs().map(ref=>({name:fileName(ref.path),page:Math.max(0,Number(ref.page)||0)})).filter(pdf=>pdf.name);
 }
 
-/** Fatos do painel: o primeiro PDF (com "+N") e, se o Conferir existe, a
- *  captura como imagem. Só entra o que vai de verdade.
+/** Fatos do painel: os PDFs nomeados um a um (o mesmo formato da linha e do
+ *  lateral, #789) e, se o Conferir existe, a captura como imagem. Só entra o
+ *  que vai de verdade.
  *  @param {{pdfs?: Array<{name: string, page: number}>, capture?: boolean}} facts
  *  @returns {GoesItem[]} */
 export function contextGoesItems({pdfs=[],capture=false}={}){
  const list=Array.isArray(pdfs)?pdfs.filter(pdf=>pdf&&String(pdf.name||'').trim()):[];
  const items=[];
- if(list.length)items.push({icon:'file',name:pdfGoesName(list[0],list.length-1),note:t(NOTE_PDF)});
+ if(list.length)items.push({icon:'file',name:pdfGoesList(list),note:t(NOTE_PDF)});
  if(capture)items.push({icon:'image',name:t('context.captureName'),note:t(NOTE_CAPTURE)});
  return items;
 }
