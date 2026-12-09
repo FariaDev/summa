@@ -38,3 +38,18 @@ law branco_unicode:
 
 law texto_nao_branco:
   {F.soBrancos("a\u{00A0}") == False{} : Bool}
+
+law nome_cirilo_io:
+  {F.matchesAny("Ёлка", ["ёлка"]) == True{} : Bool}
+
+law nome_cirilo_curto:
+  {F.matchesAny("Йога", ["йога"]) == True{} : Bool}
+
+law nome_grego_omega_tonos:
+  {F.matchesAny("Ώρα", ["ώρα"]) == True{} : Bool}
+
+law nome_cirilo_breve:
+  {F.matchesAny("Ўзбек", ["ўзбек"]) == True{} : Bool}
+
+law nome_grego_dialitika_tonos:
+  {F.matchesAny("ΰx", ["Ϋ\u{0301}x"]) == True{} : Bool}
