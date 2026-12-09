@@ -1,5 +1,6 @@
 // @ts-check
 import {createLazyModule} from './lazy-module.mjs';
+import {ensureStylesheet} from './stylesheet-loader.mjs';
 
 /**
  * Inicializa os painéis OpenCode uma vez, no primeiro acesso à Configuração/setup.
@@ -7,7 +8,10 @@ import {createLazyModule} from './lazy-module.mjs';
  * @returns {{init: () => Promise<any>, refresh: (...args: Parameters<typeof import('./opencode-providers.mjs').refreshOpenCodeProviders>) => Promise<void>, cancel: (...args: Parameters<typeof import('./opencode-providers.mjs').cancelOpenCodeProviderLogin>) => void}}
  * @example await providers.init(); await providers.refresh('settings');
  */
-export function createOpenCodeProvidersLoader(importModule = () => import('./opencode-providers.mjs')) {
+export function createOpenCodeProvidersLoader(importModule = async () => {
+  await ensureStylesheet('src/opencode-providers.css');
+  return import('./opencode-providers.mjs');
+}) {
   const lazy = createLazyModule({importModule, prepare: (module) => module.initOpenCodeProviders()});
   return {
     init: () => lazy.load(),

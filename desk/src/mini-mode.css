@@ -5,7 +5,6 @@
    mini: o título da conversa (a matéria em cinza), "Sempre por cima" e "Voltar
    à Mesa". A barra serve para arrastar a janela. Movimento: --t-base e
    --ease-move; com "reduzir movimento" a troca é imediata. */
-#mini-head{display:none}
 body.mini-mode>header,body.mini-mode #chat .chat-top,body.mini-mode #calc-divider,body.mini-mode #calculator,body.mini-mode #sidechat,body.mini-mode #chat-restore{display:none}
 body.mini-mode main{height:100vh}
 /* O painel lateral da tela inteira reservava a borda direita; no mini ele não existe. */

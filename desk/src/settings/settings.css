@@ -127,37 +127,10 @@
 .set-select-icon{position:absolute;right:var(--space-4);top:50%;display:flex;color:var(--muted);transform:translateY(-50%);pointer-events:none}
 .set-select-icon .icon{width:16px;height:16px}
 
-/* Liga/desliga: pílula com o botão redondo, como no protótipo r2. O input
-   continua o checkbox de sempre; o label inteiro alterna. */
-.set-check{display:flex;flex-direction:row;align-items:center;gap:var(--space-3);margin:0;min-height:24px;font-size:var(--fs-sm);color:var(--muted);cursor:pointer}
 .settings-body .set-check{display:flex;flex-direction:row;align-items:center}
-.set-check input[type=checkbox]{
- appearance:none;-webkit-appearance:none;position:relative;width:var(--toggle-w);height:var(--toggle-h);flex:none;margin:0;padding:0;
- border:var(--space-hairline) solid var(--border-strong);border-radius:var(--r-round);background:var(--border-strong);
- cursor:pointer;corner-shape:round;transition:background var(--t-fast) var(--ease-out),border-color var(--t-fast) var(--ease-out);
-}
-.set-check input[type=checkbox]::before{
- content:"";position:absolute;top:var(--toggle-inset);left:var(--toggle-inset);width:var(--toggle-knob);height:var(--toggle-knob);border-radius:var(--r-round);
- background:var(--bg);corner-shape:round;transition:transform var(--t-fast) var(--ease-out),background var(--t-fast) var(--ease-out);
-}
-.set-check input[type=checkbox]:checked{background:var(--accent-fill);border-color:var(--accent-fill)}
-.set-check input[type=checkbox]:checked::before{transform:translateX(var(--toggle-shift));background:var(--accent-fg)}
-.set-check input[type=checkbox]:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.set-check:hover{color:var(--fg)}
-.set-check:has(:is(#cfg-conferir-global,#setup-conferir-global):disabled){cursor:not-allowed}
-:is(#cfg-conferir-global,#setup-conferir-global):disabled{cursor:not-allowed;opacity:.5}
-/* Alto contraste pinta trilho e botão com Canvas: o botão some. Cores de sistema mantêm o estado à vista. */
-@media (forced-colors:active){
- .set-check input[type=checkbox]{forced-color-adjust:none;background:Canvas;border-color:CanvasText}
- .set-check input[type=checkbox]::before{background:CanvasText}
- .set-check input[type=checkbox]:checked{background:Highlight;border-color:Highlight}
- .set-check input[type=checkbox]:checked::before{background:HighlightText}
- .set-check input[type=checkbox]:focus-visible{outline-color:Highlight}
-}
 #settings-form .set-row.set-check{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--space-7);align-items:center;padding:var(--space-3) 0;border-bottom:1px solid var(--border);min-height:0;font-size:var(--fs-lg);color:var(--fg)}
 #settings-form .set-row.set-check:last-child{border-bottom:0}
 .set-check input[type=radio]{width:15px;height:15px;flex:none;margin:0;padding:0;accent-color:var(--primary);cursor:pointer}
-.fine{font-size:var(--fs-sm);color:var(--faint);margin:0 0 var(--space-4)}
 #settings-dialog .settings-body .fine{color:var(--muted)}
 
 /* Acento (Carbon r2, 2026-11-11): dois círculos de 24px com o nome embaixo em
@@ -277,7 +250,6 @@
 /* ---------- busca ---------- */
 
 .settings-filtered{display:none!important}
-[hidden]{display:none!important}
 
 /* Nota de uma opção ainda fica junto da linha, com o fio embaixo. */
 #settings-form .set-sec[data-sec] > label:not(.set-check) + .fine,

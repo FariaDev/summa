@@ -1,5 +1,6 @@
 // @ts-check
 import {createLazyModule} from '../lazy-module.mjs';
+import {ensureStylesheet} from '../stylesheet-loader.mjs';
 import {S} from '../state.mjs';
 import {isFreeData} from './free-study-base.mjs';
 
@@ -11,7 +12,10 @@ import {isFreeData} from './free-study-base.mjs';
  * @returns {{init: () => Promise<void>, openTutorPdfDialog: (...args: Parameters<typeof import('./free-study.mjs').openTutorPdfDialog>) => Promise<void>, receiveWorkspace: (data: Record<string, any>) => Promise<void>, receiveTutorMaterial: (data: Record<string, any>) => Promise<void>, current: () => any | null}}
  * @example const free = createFreeStudyLoader(); await free.openTutorPdfDialog('Lista 3');
  */
-export function createFreeStudyLoader(importModule = () => import('./free-study.mjs')) {
+export function createFreeStudyLoader(importModule = async () => {
+  await ensureStylesheet('src/study/free-study.css');
+  return import('./free-study.mjs');
+}) {
   const lazy = createLazyModule({importModule, prepare: (module) => module.initFreeStudy()});
   return {
     init: () => lazy.load().then(() => undefined),

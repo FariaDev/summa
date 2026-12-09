@@ -2,6 +2,8 @@
 import {icon} from '../icons.mjs';
 import {t,formatNumber,LANGUAGE_EVENT} from './ui-text.mjs';
 import {abrirLeitor} from './livros/leitor.mjs';
+import {toast} from './state.mjs';
+import {ensureStylesheet} from './stylesheet-loader.mjs';
 
 let livros=[],ocupado=false,falha='',link='';
 /** @type {{titulo:string,pagina:number,total:number}|null} */
@@ -29,9 +31,12 @@ function voltarEstante(id){
  void atualizarEstante();
 }
 
-function ler(id,pagina=0){
+async function ler(id,pagina=0){
  const painel=shelf(),box=grid();
  if(!(painel instanceof HTMLElement)||!(box instanceof HTMLElement)||fecharLeitor)return;
+ /* A folha do leitor mora fora da partida (#640): espera antes de pintar. */
+ try{await ensureStylesheet('src/livros/leitor.css');}catch(error){toast(error?.message||String(error));}
+ if(!(painel instanceof HTMLElement)||painel.hidden||fecharLeitor)return;
  box.hidden=true;
  fecharLeitor=abrirLeitor(painel,id,{pagina,voltar:()=>voltarEstante(id),erro:()=>{
   falha='livros.erroLeitor';pintar();voltarEstante(id);
@@ -80,7 +85,7 @@ function cartao(livro) {
   elemento('span','',formatNumber(livro.progresso,{style:'percent'})));
  corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
  const rodape=elemento('div','livros-card-rodape');
- const continuar=botao(t(livro.progresso>0?'livros.continuar':'livros.comecar'),()=>ler(livro.id),'primary');
+ const continuar=botao(t(livro.progresso>0?'livros.continuar':'livros.comecar'),()=>{void ler(livro.id);},'primary');
  continuar.dataset.livroId=livro.id;
  rodape.append(continuar,elemento('span','',t('livros.caderno',{count:formatNumber(livro.noCaderno??0)})));
  card.append(capa,corpo,rodape);
@@ -214,15 +219,21 @@ function confirmar(aceito){
 }
 
 let ligado=false;
+/* Pedido de abertura da estante (#640): fechar cancela o que ainda carrega. */
+let estantePedido=0;
 
 /**
- * Abre e atualiza a estante sem trocar o contexto do tutor.
- * @returns {void}
- * @example abrirEstante();
+ * Abre e atualiza a estante sem trocar o contexto do tutor. Espera a folha
+ * da estante antes de mostrar (#640); fechar durante a carga cancela.
+ * @returns {Promise<void>}
+ * @example await abrirEstante();
  */
-export function abrirEstante() {
+export async function abrirEstante() {
  const painel=shelf();
  if(!painel)return;
+ const pedido=++estantePedido;
+ await ensureStylesheet('src/livros-estante.css');
+ if(pedido!==estantePedido)return;
  if(!ligado){
   ligado=true;
   window.desk.onLivrosProgresso(progresso);
@@ -238,13 +249,14 @@ export function abrirEstante() {
  * @param {string} id @param {number} pagina
  * @example abrirLivroDoCaderno(id, 6);
  */
-export function abrirLivroDoCaderno(id,pagina){
- abrirEstante();
- ler(id,pagina);
+export async function abrirLivroDoCaderno(id,pagina){
+ try{await abrirEstante();}catch(error){toast(error?.message||String(error));}
+ await ler(id,pagina);
 }
 
 /** Oculta a estante sem interromper uma importação. */
 export function fecharEstante(){
+ estantePedido++;
  fecharLeitor?.();fecharLeitor=null;
  const box=grid(),painel=shelf();
  if(box instanceof HTMLElement)box.hidden=false;

@@ -3,6 +3,7 @@
    primeira abertura (#desempenho). Trocar o idioma antes disso não pinta nada —
    o guia nasce já no idioma atual. */
 import {createLazyModule} from './lazy-module.mjs';
+import {ensureStylesheet} from './stylesheet-loader.mjs';
 
 /**
  * Cria a fachada do Guia. `open` espera o import; `relabel` só repinta o que já
@@ -11,7 +12,10 @@ import {createLazyModule} from './lazy-module.mjs';
  * @returns {{load: () => Promise<typeof import('./guide.mjs')>, current: () => typeof import('./guide.mjs') | null, open: (section?: string) => Promise<void>, relabel: () => void}}
  * @example const guide = createGuideLoader(); await guide.open('tutor');
  */
-export function createGuideLoader(importModule = () => import('./guide.mjs')) {
+export function createGuideLoader(importModule = async () => {
+  await Promise.all([ensureStylesheet('src/help-about.css'), ensureStylesheet('src/mascote/trio.css')]);
+  return import('./guide.mjs');
+}) {
   const lazy = createLazyModule({importModule});
   return {
     load: () => lazy.load(),

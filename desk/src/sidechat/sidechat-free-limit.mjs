@@ -4,6 +4,7 @@ import {createFreeLimitNote} from '../study/free-limit-notice.mjs';
 import {mountModelPickerParts} from '../model-picker-parts.mjs';
 import {createModelPicker} from '../model-picker-view.mjs';
 import {createModelChip,paintModelIndicator} from '../model-chip.mjs';
+import {loadProviderIcons} from '../provider-icons-loader.mjs';
 import {shortModelName} from '../model-picker.mjs';
 import {modelPair} from '../model-select.mjs';
 import {wirePopoverDismiss} from '../livros/tutor-escolha.mjs';
@@ -114,10 +115,11 @@ export function createSidechatFreeLimit({state,api,root}){
   seletor={container,chip,pop:parts.pop,search:parts.search,picker};
  }
 
- function openModelPicker(el){
+ async function openModelPicker(el){
   if(!seletor)montarSeletor(el);
   const atual=seletor;
   if(!atual||!catalogo().length){toast(uiT('sidechat.err.unknown'));return;}
+  await loadProviderIcons().catch(()=>{});
   const pair=modelPair(state.model);
   atual.picker.render({catalog:catalogo(),engine:state.engine||S.engine,selected:pair,effort:''});
   atual.picker.setDisabled(false);

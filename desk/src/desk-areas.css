@@ -1,7 +1,10 @@
 /* Áreas da Mesa, na ordem em que estavam no style.css (#43 fase 2). O
    index.html liga este arquivo logo depois do style.css (tokens e base); a
    ordem dos @import é a ordem da cascata, então não reordene. As fontes (#61)
-   vêm primeiro; a janela de PDF liga o mesmo fonts.css pelo print.html. */
+   vêm primeiro; a janela de PDF liga o mesmo fonts.css pelo print.html.
+   As folhas que só aparecem depois de um clique (aba Livre, Configurações,
+   trio da primeira abertura e do Guia, Sobre) moram fora da partida (#640):
+   o registro é `DEFERRED_STYLESHEETS` em stylesheet-loader.mjs. */
 @import url('fonts.css');
 @import url('header.css');
 @import url('model-picker.css');
@@ -12,16 +15,11 @@
 @import url('composer/composer.css');
 @import url('calculator.css');
 @import url('notices.css');
-@import url('study/free-study.css');
 @import url('dialogs.css');
 @import url('motion.css');
 @import url('settings/density.css');
-@import url('settings/settings.css');
 @import url('composer/slash-menu.css');
 @import url('review-notebook.css');
 @import url('notebook-notes.css');
 @import url('support-sidechat.css');
 @import url('conversations-dividers.css');
-@import url('mascote/trio.css');
-@import url('setup/first-run.css');
-@import url('help-about.css');

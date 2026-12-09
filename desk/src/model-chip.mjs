@@ -2,7 +2,7 @@
 import {icon} from '../icons.mjs';
 import core from './generated/tutorheader.core.js';
 import {build} from './view-host.mjs';
-import {choiceIcon} from './provider-icons.mjs';
+import {choiceIcon, loadProviderIcons, providerIconsReady} from './provider-icons-loader.mjs';
 import {paintOfflineIndicator} from './offline-state.mjs';
 
 /* O chip de modelo e esforço do composer (#14) e do tutor do livro (#548): um
@@ -94,4 +94,20 @@ export function paintModelIndicator(button, {online, status = '', model, level, 
   const html = online && !offline && provider ? choiceIcon(provider, id) : '';
   if (logo.innerHTML !== html) logo.innerHTML = html;
   button.toggleAttribute('data-logo', !!html);
+  rememberChipChoice(button, {online, status, model, level, provider, id});
+}
+
+/* Os logos moram fora da partida (#640): o chip pinta o monograma na hora e,
+   quando o catálogo chega, repinta cada chip lembrado com o logo cheio. */
+const chipChoices = /** @type {Map<HTMLButtonElement, {online: boolean, status?: string, model: string, level: string, provider?: string, id?: string}>} */ (new Map());
+/** @type {Promise<unknown> | null} */
+let iconsKick = null;
+
+/** @param {HTMLButtonElement} button @param {{online: boolean, status?: string, model: string, level: string, provider?: string, id?: string}} choice */
+function rememberChipChoice(button, choice) {
+  chipChoices.set(button, choice);
+  if (!choice.provider || providerIconsReady() || iconsKick) return;
+  iconsKick = loadProviderIcons().then(() => {
+    for (const [chip, saved] of chipChoices) paintModelIndicator(chip, saved);
+  }).catch(() => { iconsKick = null; });
 }

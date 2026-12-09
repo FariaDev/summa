@@ -1,5 +1,6 @@
 // @ts-check
 import {createModelPicker} from './model-picker-view.mjs';
+import {loadProviderIcons} from './provider-icons-loader.mjs';
 
 /* O seletor do composer (#59): a instância única do chat sobre o `#model-pop`
    do `index.html`. A view é `model-picker-view.mjs`; o estado, o desenho e o
@@ -33,6 +34,9 @@ export function initModelPicker(wiring) {
  * @param {import('./model-picker-view.mjs').ModelPickerChange} [change]
  */
 export function renderModelPicker(change) {
+  /* O catálogo de logos entra em segundo plano na primeira pintura (#640);
+     abrir o seletor espera por ele (`tutor-header.mjs`). */
+  loadProviderIcons().catch(() => {});
   chatPicker().render(change);
 }
 

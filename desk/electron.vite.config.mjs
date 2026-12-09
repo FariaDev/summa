@@ -18,11 +18,20 @@ import {defineConfig} from 'electron-vite';
 const DESK = path.dirname(fileURLToPath(import.meta.url));
 
 /* O que o renderer liga por caminho em tempo de execução, fora do bundle: as
-   folhas de modelo de material (`free-study-pdf.mjs`, com `vite-ignore` no
-   `index.html`) e os ícones do app (`assets/app-icon`, montados por nome).
+   folhas de modelo de material (`free-study-pdf.mjs`) e as folhas adiadas da
+   abertura (#640, `stylesheet-loader.mjs` — entram por `link` na primeira
+   abertura da sua superfície; o registro lá é a fonte da lista daqui) e os
+   ícones do app (`assets/app-icon`, montados por nome).
    Vão para o build no mesmo caminho relativo. */
+const DEFERRED_ROOT_CSS = new Set(['help-about.css', 'livros-estante.css', 'opencode-providers.css', 'release-notes.css', 'mini-mode.css']);
 const RUNTIME_COPIES = [
   {dir: 'src/materials', keep: (name) => name.endsWith('.css')},
+  {dir: 'src', keep: (name) => DEFERRED_ROOT_CSS.has(name)},
+  {dir: 'src/settings', keep: (name) => name.endsWith('.css')},
+  {dir: 'src/setup', keep: (name) => name.endsWith('.css')},
+  {dir: 'src/mascote', keep: (name) => name.endsWith('.css')},
+  {dir: 'src/livros', keep: (name) => name.endsWith('.css')},
+  {dir: 'src/study', keep: (name) => name.endsWith('.css')},
   {dir: 'assets', keep: () => true},
   {dir: 'node_modules/pdfjs-dist/cmaps', keep: () => true},
   {dir: 'node_modules/pdfjs-dist/standard_fonts', keep: () => true},

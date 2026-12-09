@@ -3,7 +3,6 @@
    (src/setup/first-run.mjs); a Mesa fica `inert` atrás. A cena da marca à esquerda com
    a fala do passo; à direita o cartão de 720px com a trilha, o passo e o pé. */
 
-#setup{display:none}
 body[data-first-run] #setup{
  position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
  background:var(--bg);color:var(--fg);font-size:var(--fs-md);line-height:1.45;

@@ -110,7 +110,10 @@ test('o movimento do trio usa os tokens e para com movimento reduzido', () => {
   for (const timing of timings) assert.match(timing, /^calc\(var\(--t-(loop|slow)\)/, `duração fora dos tokens que o reduzir zera: ${timing}`);
   assert.doesNotMatch(css, /button\.mascote/, 'a mascote não é botão: a reação ao mouse vale para .mascote-interativa');
   const areas = fs.readFileSync(new URL('../src/desk-areas.css', import.meta.url), 'utf8');
-  assert.match(areas, /@import url\('mascote\/trio\.css'\);/);
+  /* O trio mora fora da partida (#640): registro de adiadas, não @import. */
+  const loader = fs.readFileSync(new URL('../src/stylesheet-loader.mjs', import.meta.url), 'utf8');
+  assert.match(loader, /href: 'src\/mascote\/trio\.css', anchor: 'areas'/);
+  assert.doesNotMatch(areas, /mascote\/trio\.css/);
   assert.doesNotMatch(areas, /folhinha/);
 });
 

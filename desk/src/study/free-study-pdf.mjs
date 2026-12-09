@@ -9,6 +9,7 @@ import {displayFreeTitle} from './free-names.mjs';
 import {FREE_COURSE_ID,api,beginFreeInflight,endFreeInflight,extractData,freeState,isFree,workspaceOf} from './free-study-base.mjs';
 import {applyData,assistantSources,flushState,notice,setBarBusy,setDialogBusy} from './free-study-chrome.mjs';
 import {pdfModelNow,paintModelStatus,paintCounts} from './free-study-pdf-status.mjs';
+import {ensureStylesheet} from '../stylesheet-loader.mjs';
 
 /* Aba Livre — gerar PDF: fonte (respostas do tutor), modelo, prévia fiel
    com páginas, verificação e salvar; também adicionar material.
@@ -22,15 +23,16 @@ function materialPreviewApi(name){
  return null;
 }
 const MATERIAL_STYLES=['pdf-template','pdf-models','pdf-model-lista','pdf-model-apostila','pdf-model-resumo','pdf-model-simulado','pdf-model-formulario'];
-function ensureMaterialStyles(){
+/* As folhas de modelo moram fora da partida (#640): entram pela primeira
+   prévia, não pelo `index.html`. Os `data-material-*` ficam nos links
+   inseridos, como estavam nos do `index.html`. */
+async function ensureMaterialStyles(){
+ await Promise.all(MATERIAL_STYLES.map((name)=>ensureStylesheet(`src/materials/${name}.css`)));
  for(const name of MATERIAL_STYLES){
-  if(document.querySelector(`link[href$="materials/${name}.css"]`))continue;
-  const link=document.createElement('link');
-  link.rel='stylesheet';
+  const link=document.querySelector(`link[href$="materials/${name}.css"]`);
+  if(!link)continue;
   if(name==='pdf-template')link.dataset.materialTemplate='1';
   else link.dataset.materialModel=name;
-  link.href=new URL(`src/materials/${name}.css`,document.baseURI).href;
-  document.head.append(link);
  }
 }
 function previewStatusNode(){
@@ -200,9 +202,11 @@ function estimatePages(box){
   page.style.zoom=zoom;
  }
 }
-function updatePdfPreview(){
+async function updatePdfPreview(){
  const box=$('#free-pdf-preview');
  if(!box)return;
+ /* A prévia só pinta com as folhas de modelo carregadas (#640). */
+ try{await ensureMaterialStyles();}catch(error){toast(error?.message||String(error));return;}
  const title=String($('#free-pdf-title')?.value||'').trim();
  const text=$('#free-pdf-content').value;
  const {model,options}=pdfModelNow();

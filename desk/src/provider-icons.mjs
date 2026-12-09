@@ -1,4 +1,7 @@
 // @ts-check
+import {monogramSpan} from './provider-monogram.mjs';
+
+export {MONOGRAM_SLOTS, monogramLetters, monogramSlot} from './provider-monogram.mjs';
 
 /* Logos monocromáticos dos provedores e dos fabricantes no seletor de modelo
    (acabamento da #59; logos dos fabricantes): no trilho, nos subgrupos por
@@ -189,42 +192,8 @@ export function mappedIconSlugs() {
   return [...new Set([...Object.values(PROVIDER_SLUGS), ...Object.values(VENDOR_SLUGS)])];
 }
 
-export const MONOGRAM_SLOTS = 6;
-
-/**
- * As letras do monograma: as iniciais das duas primeiras palavras do nome; numa
- * palavra só, a inicial e a próxima maiúscula, se houver ("OpenAI" → "OA").
- * `monogramLetters('OpenAI Codex')` → `'OC'`; `monogramLetters('opencode-go')` → `'OG'`; `monogramLetters('commandcode')` → `'C'`
- * @param {string} name nome do provedor (ou o id cru)
- * @returns {string}
- */
-export function monogramLetters(name) {
-  const words = String(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  if (!words.length) return '?';
-  if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
-  const [first, ...rest] = [...words[0]];
-  const upper = rest.find((char) => char !== char.toLowerCase());
-  return (first + (upper || '')).toUpperCase();
-}
-
-/**
- * O lugar da paleta (1 a `MONOGRAM_SLOTS`) do provedor: o mesmo id dá sempre a mesma cor.
- * `monogramSlot('xai') === monogramSlot('xai')` → `true`
- * @param {string} provider
- * @returns {number}
- */
-export function monogramSlot(provider) {
-  /* FNV-1a com a mistura final do murmur3: um `× 31` simples é ≡ 1 mod 6, vira a
-     soma dos códigos e junta as cores dos provedores parecidos. */
-  let hash = 0x811c9dc5;
-  for (const char of String(provider)) hash = Math.imul(hash ^ /** @type {number} */ (char.codePointAt(0)), 0x01000193) >>> 0;
-  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b) >>> 0;
-  hash = (hash ^ (hash >>> 13)) >>> 0;
-  return (hash % MONOGRAM_SLOTS) + 1;
-}
-
-/** @param {string} text */
-const escapeText = (text) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+/* As letras, a cor e a marca do monograma moram em provider-monogram.mjs
+   (#640), reexportados acima para os importadores de sempre. */
 
 /** @param {BrandPath} entry */
 const pathTag = (entry) => (typeof entry === 'string' ? `<path d="${entry}"/>` : `<path d="${entry[0]}" fill-opacity="${entry[1]}"/>`);
@@ -242,8 +211,6 @@ export function brandIcon(slug) {
   return `<svg class="icon provider-icon" data-brand="${slug}" viewBox="${box}" fill="currentColor"${rule} aria-hidden="true">${paths.map(pathTag).join('')}</svg>`;
 }
 
-/** @param {string} key id que escolhe a cor @param {string} name nome de onde saem as letras */
-const monogram = (key, name) => `<span class="provider-mono" data-slot="${monogramSlot(key)}" aria-hidden="true">${escapeText(monogramLetters(name))}</span>`;
 
 /**
  * O logo do provedor, na cor do texto; sem logo, o monograma com as letras do
@@ -257,7 +224,7 @@ const monogram = (key, name) => `<span class="provider-mono" data-slot="${monogr
 export function providerIcon(provider, name = provider) {
   if (provider === 'opencode-go') return openCodeMark('G', name);
   if (provider === 'opencode') return openCodeMark('Z', name);
-  return brandIcon(providerIconSlug(provider)) || monogram(provider, name);
+  return brandIcon(providerIconSlug(provider)) || monogramSpan(provider, name);
 }
 
 /* O Go e o Zen usam a mesma marca do OpenCode; a letra pequena diz qual é,
@@ -265,7 +232,7 @@ export function providerIcon(provider, name = provider) {
 /** @param {'G'|'Z'} letter @param {string} name @returns {string} */
 function openCodeMark(letter, name) {
   const mark = brandIcon('opencode');
-  if (!mark) return monogram(name, name);
+  if (!mark) return monogramSpan(name, name);
   return `<span class="provider-mark" data-mark="${letter}" aria-hidden="true">${mark}<span class="provider-mark-badge">${letter}</span></span>`;
 }
 
@@ -278,7 +245,7 @@ function openCodeMark(letter, name) {
  * @returns {string}
  */
 export function vendorIcon(modelId, vendor) {
-  return brandIcon(vendorIconSlug(modelId)) || monogram(vendor, vendor);
+  return brandIcon(vendorIconSlug(modelId)) || monogramSpan(vendor, vendor);
 }
 
 /**

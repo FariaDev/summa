@@ -1,6 +1,7 @@
 // @ts-check
 import {$,S,toast} from './state.mjs';
 import {openGuide} from './guide-loader.mjs';
+import {ensureStylesheet} from './stylesheet-loader.mjs';
 import {message as uiMessage} from './i18n.mjs';
 import {t,text,formatDate} from './ui-text.mjs';
 import {renderAboutLead,renderAboutOrigin,renderAboutUpdate,renderComponentChecking,renderHelpVersion} from './dialogs.mjs';
@@ -182,6 +183,8 @@ function refreshAbout(manual){
 async function openAbout(options){
  const ask=typeof options?.ask==='string'?options.ask:'';
  if($('#about-dialog').open){if(ask)askUpdate(ask);return;}
+ /* A folha do Sobre mora fora da partida (#640): sem ela, abre avisando. */
+ try{await ensureStylesheet('src/help-about.css');}catch(error){toast(error?.message||String(error));}
  renderAboutLead(S.deskVersion);
  /* C3: as linhas nascem já com "Verificando…" (Mesa com a versão local); a
     checagem chega em seguida sem abrir vão. */
@@ -248,10 +251,17 @@ function receiveUpdateProgress(snapshot){
 function initUpdateProgress(){
  const pill=$('#update-notice');
  const panel=mountUpdatePanel(pill);
- pill.addEventListener('click',()=>{
+ panel.addEventListener('toggle',()=>{pill.setAttribute('aria-expanded',String(panel.matches(':popover-open')));});
+ /* A folha do painel mora fora da partida (#640): o clique espera por ela
+    antes de mostrar; sem ela, abre avisando. */
+ pill.addEventListener('click',async event=>{
+  event.preventDefault();
+  if(panel.matches(':popover-open')){panel.hidePopover();return;}
+  try{await ensureStylesheet('src/help-about.css');}catch(error){toast(error?.message||String(error));}
   const rect=pill.getBoundingClientRect();
   panel.style.top=rect.bottom+6+'px';
   panel.style.right=Math.max(12,innerWidth-rect.right)+'px';
+  panel.showPopover();
  });
  $('#update-panel-about').onclick=()=>{panel.hidePopover();return openAbout();};
  $('#update-panel-start').onclick=()=>aboutHandlers.ApplyUpdate();

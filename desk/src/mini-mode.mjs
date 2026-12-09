@@ -2,6 +2,7 @@
 import {icon} from '../icons.mjs';
 import {t, LANGUAGE_EVENT} from './ui-text.mjs';
 import {isChatFull, setChatFull} from './chat/chat-full.mjs';
+import {ensureStylesheet} from './stylesheet-loader.mjs';
 
 /* Modo mini (passo 9, protótipo r7): a mesma janela da Mesa encolhe para só o
    chat do tutor, sempre por cima, e deixa o Ambitus (ou qualquer programa de
@@ -104,7 +105,11 @@ export function isMiniMode() {
 /** Liga ou desliga o modo (o botão, o atalho, o ⋯ e a paleta). Erro vai ao aviso. @returns {Promise<boolean>} o estado final @example await toggleMiniMode() */
 export async function toggleMiniMode() {
   if (!flow) return false;
-  try { return await flow.toggle(); } catch (error) { fail(error); return flow.isOn(); }
+  /* A folha do mini mora fora da partida (#640): só entra ao ligar. */
+  try {
+    if (!flow.isOn()) await ensureStylesheet('src/mini-mode.css');
+    return await flow.toggle();
+  } catch (error) { fail(error); return flow.isOn(); }
 }
 
 /** @param {string} selector @returns {string} o texto do nó da Mesa, ou vazio */

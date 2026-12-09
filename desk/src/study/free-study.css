@@ -84,7 +84,7 @@
 /* Sem PDF aberto: o leitor e a área de apoio somem e o texto da sessão ocupa o
    espaço; a conversa ganha a coluna reservada (o vazio usa o lugar da mesa). */
 #free-empty{
- display:none;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:safe center;
+ flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:safe center;
  gap:var(--space-5);text-align:center;padding:var(--space-5);overflow:auto;
 }
 #references.free-empty #free-empty{display:flex}

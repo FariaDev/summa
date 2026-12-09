@@ -157,11 +157,11 @@ function tabVisible(id){return tabShown(S.appConfig.desk,id,courseTabsOnly(tabsC
 function selectTab(id,target=''){
  if(!id||!tabVisible(id))return;
  if(id===LIVROS_TAB_ID){
-  if(!estanteAberta()){deactivateReview();deactivateGeogebra();abrirEstante();markCourseTab(id);}
+  if(!estanteAberta()){deactivateReview();deactivateGeogebra();void abrirEstante().catch(error=>toast(error.message));markCourseTab(id);}
   return;
  }
  const saiuEstante=estanteAberta();
- if(saiuEstante)fecharEstante();
+ fecharEstante();/* cancela também a abertura ainda carregando (#640) */
  /* O caderno, o applet e a estante não dividem a área de estudo. */
  if(id==='review'){if(!S.reviewActive||target){deactivateGeogebra();return activateReview(target).catch(error=>toast(error.message));}return;}
  if(id==='geogebra'){if(!S.ggbActive){deactivateReview();activateGeogebra();}return;}
@@ -264,7 +264,7 @@ async function applyTabChoice(){
  window.dispatchEvent(new Event('desk-tab-choice'));
  if(S.reviewActive&&!tabVisible('review'))deactivateReview();
  if(S.ggbActive&&!tabVisible('geogebra'))deactivateGeogebra();
- if(estanteAberta()&&!tabVisible(LIVROS_TAB_ID))fecharEstante();
+ if(!tabVisible(LIVROS_TAB_ID))fecharEstante();
  const first=courseTabsOnly(tabsCourses)[0]?.id;
  if(S.currentCourseId===FREE_COURSE_ID&&!tabVisible(FREE_COURSE_ID)&&first)await selectCourse(first);
  else renderTabsView();
@@ -291,7 +291,7 @@ function initHeaderTabs({openSettings,syncPaletteField,menu}){
  {const header=document.querySelector('header');if(header&&typeof ResizeObserver==='function')new ResizeObserver(()=>fitTabs()).observe(header);}
  window.addEventListener('desk-tab-marked',event=>{
   const id=/** @type {CustomEvent<{id:string}>} */ (event).detail?.id;
-  if(id!==LIVROS_TAB_ID&&estanteAberta())fecharEstante();
+  if(id!==LIVROS_TAB_ID)fecharEstante();
   if(id===LIVROS_TAB_ID||document.querySelector('#livros-tab[tabindex="0"]'))renderTabsView();
   else renderCourseMenu();
  });

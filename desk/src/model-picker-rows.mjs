@@ -2,7 +2,7 @@
 import {icon} from '../icons.mjs';
 import {t, text, currentLanguage} from './ui-text.mjs';
 import {contextSize, providerAccessibleName} from './model-picker.mjs';
-import {providerIcon, vendorIcon} from './provider-icons.mjs';
+import {providerIcon, vendorIcon} from './provider-icons-loader.mjs';
 import {themeTokens} from './activity-view.mjs';
 import {format as formatCombo} from './keys.mjs';
 

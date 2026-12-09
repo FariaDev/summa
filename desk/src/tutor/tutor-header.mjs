@@ -6,7 +6,8 @@ import {build,renderChildren} from '../view-host.mjs';
 import {sidechatOpen,toggleSidechat} from '../support.mjs';
 import {isChatFull,toggleChatFull} from '../chat/chat-full.mjs';
 import {miniMenuItem,toggleMiniMode} from '../mini-mode.mjs';
-import {resetModelSearch} from '../model-picker-ui.mjs';
+import {renderModelPicker, resetModelSearch} from '../model-picker-ui.mjs';
+import {loadProviderIcons} from '../provider-icons-loader.mjs';
 import core from '../generated/tutorheader.core.js';
 import boxCore from '../generated/composerbox.core.js';
 import {t,text as translate,LANGUAGE_EVENT} from '../ui-text.mjs';
@@ -298,9 +299,16 @@ function wire(){
   try{await host.renderConversations();}finally{listing=false;}
   openPop('#conversations-pop');
  });
- $('#model-indicator').addEventListener('click',event=>{
-  if(isOpen('#model-pop')){closeTutorPops({restoreFocus:true});return;}
+ /* Abrir o seletor espera os logos (#640): repinta com o catálogo cheio e só
+    então mostra; sem catálogo, abre com monogramas em vez de travar. */
+ async function openModelPop(){
+  await loadProviderIcons().catch(()=>{});
+  renderModelPicker();
   openPop('#model-pop');
+ }
+ $('#model-indicator').addEventListener('click',async event=>{
+  if(isOpen('#model-pop')){closeTutorPops({restoreFocus:true});return;}
+  await openModelPop();
   /* O catálogo pode ter chegado parcial no connect; relê ao abrir o seletor
      sem esperar nada no connect (#528). */
   if(!S.busy&&!S.uncertain)void refreshModelCatalog();
@@ -308,8 +316,8 @@ function wire(){
      fica onde está (um select focado à força ganharia anel de foco). */
   if(event.detail===0)focusModelField();
  });
- $('#model-indicator').addEventListener('keydown',event=>{
-  if(event.key==='ArrowDown'){event.preventDefault();if(!isOpen('#model-pop')){openPop('#model-pop');if(!S.busy&&!S.uncertain)void refreshModelCatalog();}focusModelField();}
+ $('#model-indicator').addEventListener('keydown',async event=>{
+  if(event.key==='ArrowDown'){event.preventDefault();if(!isOpen('#model-pop')){await openModelPop();if(!S.busy&&!S.uncertain)void refreshModelCatalog();}focusModelField();}
  });
  /* Sair do popover com Tab fecha (o foco não fica órfão num popover aberto). */
  $('#model-pop').addEventListener('focusout',event=>{

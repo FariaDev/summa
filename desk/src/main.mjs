@@ -26,7 +26,7 @@ import {mountFreeModelsBoot,paintFreeSettings,confirmPaidModel} from './study/fr
 import {mountTriageBoot,openTriage} from './triage-loader.mjs';
 import {initModelPicker,noteModelPicked,noteModelUsed} from './model-picker-ui.mjs';import {initEffortStrip} from './effort-strip.mjs';
 import conferirCore from './generated/conferir.core.js';
-import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleaseNotes,showPendingReleaseNotes} from './release-notes-ui.mjs';import {mountSetupMarkup} from './setup/setup-markup.mjs';import {mountAccentOptions} from './accent-picker.mjs';import {initAppearanceSettings} from './settings/settings-appearance.mjs';import {mountReadingSettings} from './settings/settings-reading.mjs';import {mountInkSettings,initInkSettings} from './settings/settings-ink.mjs';import {createAmbitusPage} from './ambitus-page.mjs';import {showSwitchNote} from './installer-switch.mjs';
+import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleaseNotes,showPendingReleaseNotes} from './release-notes-loader.mjs';import {mountSetupMarkup} from './setup/setup-markup.mjs';import {mountAccentOptions} from './accent-picker.mjs';import {initAppearanceSettings} from './settings/settings-appearance.mjs';import {mountReadingSettings} from './settings/settings-reading.mjs';import {mountInkSettings,initInkSettings} from './settings/settings-ink.mjs';import {createAmbitusPage} from './ambitus-page.mjs';import {showSwitchNote} from './installer-switch.mjs';
 import resumeCore from './generated/resume.core.js';
 
 import {sendGgbRect,freezeGgbView,thawGgbView} from './ggb.mjs';
@@ -39,6 +39,7 @@ import {createPaletteLoader,mountPalette} from './palette-boot.mjs';
 import {registerLayoutSurface,applyViewLayout,initLayoutPresetsUI,applyLayout,builtinPresets,summaryOf} from './layout-presets.mjs';
 import {retranslateTree} from './view-host.mjs';
 import {createLazyModule} from './lazy-module.mjs';
+import {ensureStylesheet} from './stylesheet-loader.mjs';
 import {t,text,setUiLanguage,currentLanguage,LANGUAGE_EVENT,uiTextReady} from './ui-text.mjs';
 import {translatedPanelToggle} from './settings/layout-settings.mjs';
 import {relabelPdfReader} from './pdf/pdf-reader-labels.mjs';
@@ -66,12 +67,12 @@ function openTutorPdf(seed){return openTutorPdfDialog(seed).catch(error=>toast(e
 /* Configurações (#desempenho): o núcleo `settingsview.core.js` (133 KiB) e o
    aplicador só são necessários quando o diálogo abre. O init (ouvintes da
    lateral e do idioma) roda uma vez, ali; a partida não espera por eles. */
-const settingsModule=createLazyModule({importModule:()=>import('./settings/settings.mjs'),prepare:module=>module.initSettings()}),studyStatsModule=createLazyModule({importModule:()=>import('./study/study-stats.mjs'),prepare:module=>module.initStudyStats({state:S})});
+const settingsModule=createLazyModule({importModule:async()=>{await ensureStylesheet('src/settings/settings.css');return import('./settings/settings.mjs');},prepare:module=>module.initSettings()}),studyStatsModule=createLazyModule({importModule:()=>import('./study/study-stats.mjs'),prepare:module=>module.initStudyStats({state:S})});
 function setSettingsFooter(facts){settingsModule.current()?.setSettingsFooter(facts);}
 function showSaveError(message){settingsModule.current()?.showSaveError(message);}
 /* Primeira abertura (#desempenho): o `firstrun.core.js` (125 KiB) e a tela só
    entram quando os dados dizem que ela vale; o markup do #setup fica no index. */
-const firstRunBoot=createFirstRunBoot({importModule:()=>import('./setup/first-run.mjs')});
+const firstRunBoot=createFirstRunBoot({importModule:async()=>{await Promise.all([ensureStylesheet('src/setup/first-run.css'),ensureStylesheet('src/mascote/trio.css')]);return import('./setup/first-run.mjs');}});
 const syncFirstRun=(data,hooks)=>firstRunBoot.sync(data,hooks);
 const isFirstRun=()=>firstRunBoot.isActive();
 /* Idioma (#41): o texto estático e o <html lang> seguem antes do primeiro desenho; o catálogo ativo entra sob demanda (#desempenho) e é esperado aqui, antes de montar/pintar texto, para não haver chave crua nem idioma de fallback. O markup do #setup entra antes do primeiro `setUiLanguage` para ser traduzido junto. */

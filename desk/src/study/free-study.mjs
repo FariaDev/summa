@@ -226,7 +226,7 @@ async function renameSession(){
    são criados aqui para a UI funcionar sem editar o root. O CSS do template é
    carregado por link próprio (escopado em .pdf-doc/.pdf-page). */
 function setupPreviewControls(){
- ensureMaterialStyles();
+ ensureMaterialStyles().catch((error)=>toast(error?.message||String(error)));
  const title=$('#free-pdf-title');
  if(title&&title.maxLength>120)title.maxLength=120;
  const actions=$('#free-pdf-form .dialog-actions');
