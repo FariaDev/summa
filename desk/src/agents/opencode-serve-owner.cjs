@@ -371,8 +371,20 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
   function acquireAuth() {
     /* Juntar-se à subida em voo revalida como o acquire (#654): devolver a
        promessa guardada crua entregava credenciais do servidor nascido da
-       config velha quando binário/chave trocaram durante a primeira subida. */
-    if (starting && starting.generation === launchGeneration) return ensureStarting();
+       config velha quando binário/chave trocaram durante a primeira subida.
+       O join registra um waiter como o acquire: sem ele, a subida que acorda
+       da espera da entrada por provedor (#654, revisão) encontra a lista vazia
+       depois que a conversa dona cancelou com keepStarting e rejeita este
+       pedido como cancelado, mesmo com o join esperando. O lugar sem seat
+       não casa com cancelStarting de conversa nenhuma. */
+    if (starting && starting.generation === launchGeneration) {
+      /** @type {{seat?: Record<string, any>, resolve: (lease: ServeLease) => void, reject: (error: unknown) => void, settled: boolean}|null} */
+      let entry = null;
+      const waiting = new Promise((resolve, reject) => { entry = {resolve, reject, settled: false}; });
+      waiting.catch(() => {});
+      waiters.push(/** @type {NonNullable<typeof entry>} */ (entry));
+      return ensureStarting();
+    }
     if (server) return Promise.resolve({baseUrl: server.baseUrl, password: server.password, binary: server.binary, pid: server.pid});
     if (authStarting) return authStarting;
     authStarting = (async () => {
