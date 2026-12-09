@@ -715,8 +715,10 @@ window.desk.onEvent(e=>{
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
   else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){
    /* #551: a recusa no turno vira marca no diário, não toast. O chip do
-      modelo já muda para o padrão (ou some, sem padrão), então a troca
-      continua visível; a marca diz por que a pergunta ficou sem resposta.
+      modelo já muda para a seleção que o aviso carrega — o padrão aplicado
+      ou, sem padrão aplicado, o recusado que continua na sessão (#652) —
+      então a troca continua visível; a marca diz por que a pergunta ficou
+      sem resposta.
       Aviso de catálogo ao abrir (sem `turnId`) não tem turno para marcar e
       segue no toast. */
    applyModelFallback(e.model,e.thinkingLevel||'');
