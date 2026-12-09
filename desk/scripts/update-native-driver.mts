@@ -24,7 +24,7 @@ const require = createRequire(import.meta.url);
 type MacosDmgUpdateModule = {
   prepareDmgUpdate(input: {version: string; publicKey: string; dir: string}): Promise<{file: string}>;
   launchDmgUpdate(input: {
-    file: string; app: string; dir: string; version: string; lockFile: string;
+    file: string; app: string; dir: string; version: string; lockFile: string; pid?: number;
     env?: NodeJS.ProcessEnv;
   }): Promise<{pid?: number}>;
   waitForDmgReady(input: {child: unknown; dir: string}): Promise<void>;
@@ -58,6 +58,8 @@ type DriverConfig = {
   bundlePath?: string;
   dmgStageDir?: string;
   appImagePath?: string;
+  /** PID da Mesa antiga aberta pelo orquestrador: é quem o worker espera sair. */
+  appPid?: number;
 };
 
 function payloadModule<T>(payloadDir: string, rel: string): T {
@@ -82,6 +84,12 @@ async function runMacosDmgDriver(config: DriverConfig): Promise<void> {
   if (!config.bundlePath || !config.dmgStageDir) {
     throw Error(`config do driver dmg incompleta: recebido bundlePath ${JSON.stringify(config.bundlePath)}, dmgStageDir ${JSON.stringify(config.dmgStageDir)}; esperado os dois`);
   }
+  /* Sem o PID da Mesa antiga o worker esperaria o PID deste driver (que sai
+     no `ready`) e trocaria o bundle com o app velho ainda aberto — a nova
+     abertura nasceria como segunda instância e morreria no lock, sem settle. */
+  if (!config.appPid) {
+    throw Error(`config do driver dmg sem o PID da partida: recebido appPid ${JSON.stringify(config.appPid)}; esperado o pid da Mesa antiga aberta`);
+  }
   const signature = payloadModule<SignatureModule>(config.payloadDir, 'updater-signature.cjs');
   const publicKey = signature.readUpdatePublicKey(path.join(config.payloadDir, 'update-signing-key.pub'));
   const dmg = payloadModule<MacosDmgUpdateModule>(config.payloadDir, 'macos-dmg-update.cjs');
@@ -94,6 +102,7 @@ async function runMacosDmgDriver(config: DriverConfig): Promise<void> {
     dir: config.dmgStageDir,
     version: config.targetVersion,
     lockFile: path.join(config.runtimeDir, 'update.lock'),
+    pid: config.appPid,
     env: process.env,
   });
   await dmg.waitForDmgReady({child, dir: config.dmgStageDir});

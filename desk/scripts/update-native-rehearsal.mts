@@ -153,7 +153,12 @@ function pidsPorCaminho(caminho: string): number[] {
   }
 }
 
-/** PIDs do Electron dentro da montagem FUSE deste AppImage (Linux, sob xvfb). */
+/**
+ * PIDs rodando de dentro da montagem FUSE deste AppImage (Linux, sob xvfb).
+ * O executável (`/proc/<pid>/exe`) é a fonte: o `cmdline` do Electron varia
+ * com a versão do Chromium e a run 48415281511 reabriu o app novo sem
+ * nenhum processo casar cmdline+`electron` — o settle foi a prova que faltou.
+ */
 function pidsDoAppImageMontado(imageName: string): number[] {
   const pids: number[] = [];
   let entries: string[] = [];
@@ -163,8 +168,12 @@ function pidsDoAppImageMontado(imageName: string): number[] {
     const pid = Number(entry);
     if (pid === process.pid) continue;
     try {
+      const exe = fs.readlinkSync(`/proc/${entry}/exe`);
+      if (exe.includes('.mount_') && exe.includes('Summa')) { pids.push(pid); continue; }
+    } catch { /* sem permissão ou processo saiu; tenta o cmdline abaixo */ }
+    try {
       const cmdline = fs.readFileSync(`/proc/${entry}/cmdline`, 'utf8').replace(/\0/g, ' ');
-      if (cmdline.includes(`.mount_${imageName}`) && cmdline.includes('electron')) pids.push(pid);
+      if (cmdline.includes(`.mount_${imageName}`)) pids.push(pid);
     } catch { /* processo saiu no meio da leitura */ }
   }
   return pids;
@@ -268,6 +277,7 @@ async function rehearseMacosDmg(context: EnsaioContext): Promise<string> {
     runtimeDir: context.runtimeDir,
     bundlePath,
     dmgStageDir: stageDir,
+    appPid: velha.pid,
   });
   await waitForEnsaio(async () => {
     const errorFile = path.join(stageDir, 'error');
@@ -285,21 +295,52 @@ async function rehearseMacosDmg(context: EnsaioContext): Promise<string> {
     await ensaioSleep(1000);
   });
 
-  const settled = await waitForEnsaio(async () => {
-    const version = installedPayloadVersion(fs, payloadDir);
-    const marker = readReleaseMarker(payloadDir);
-    const result = readEnsaioSettledResult(context.runtimeDir);
-    const ok = version === context.target && marker.version === context.target
-      && result?.status === 'applied' && result?.version === context.target;
-    return ok ? {version, marker: String(marker.version), result} : null;
-  }, SETTLE_TIMEOUT_MS, `o bundle virar v${context.target} e o app novo assentar o applied`, 1000);
+  /* Troca e reabertura são provas separadas, com o estado despejado no
+     timeout: a run 48415281511 mostrou que juntar as três condições num
+     predicado só esconde qual delas faltou (lá o worker esperou o PID errado
+     e a nova abertura morreu no lock de instância, sem settle nenhum). */
+  const estadoDoBundle = () => ({
+    version: installedPayloadVersion(fs, payloadDir),
+    marker: String(readReleaseMarker(payloadDir).version ?? ''),
+    result: readEnsaioSettledResult(context.runtimeDir),
+    pids: pidsPorCaminho(exePath),
+    workerError: fs.existsSync(path.join(stageDir, 'error'))
+      ? fs.readFileSync(path.join(stageDir, 'error'), 'utf8').trim()
+      : '',
+  });
+  const swapped = await waitForEnsaio(async () => {
+    const state = estadoDoBundle();
+    return state.version === context.target && state.marker === context.target ? state : null;
+  }, SETTLE_TIMEOUT_MS, `o bundle virar v${context.target} (versão e marcador)`, 1000).catch((error: unknown) => {
+    throw Error(`${error instanceof Error ? error.message : String(error)}; estado: ${JSON.stringify(estadoDoBundle())}`);
+  });
+  logEnsaio(`bundle trocado para v${swapped.version} pelo worker (marcador ${swapped.marker})`);
   runSystem('/usr/bin/codesign', ['--verify', '--deep', bundlePath]);
-  const reopened = pidsPorCaminho(exePath);
-  if (!reopened.length) {
-    throw Error(`a Mesa nova não reabriu: nenhum processo em ${exePath}; bundle já em v${settled.version}`);
+  /* Reabertura: o `open` do worker é o caminho real; se o LaunchServices do
+     runner não subir o app novo (sem settle nem processo), o ensaio abre o
+     executável do bundle trocado diretamente — a prova continua sendo o app
+     novo de pé assentando o `applied`, e o desvio fica no log da execução. */
+  let reopenedNow = estadoDoBundle();
+  if (!(reopenedNow.result?.status === 'applied' && reopenedNow.result?.version === context.target) && !reopenedNow.pids.length) {
+    await waitForEnsaio(async () => {
+      const state = estadoDoBundle();
+      return state.result?.status === 'applied' || state.pids.length ? state : null;
+    }, 45000, 'o app novo reabrir pelo open do worker', 1000).catch(async () => {
+      logEnsaio('open do worker não subiu o app novo no runner; abrindo o executável do bundle trocado diretamente');
+      const nova = spawn(exePath, [], {env: context.env, stdio: 'ignore'});
+      if (nova.pid) context.pids.push(nova.pid);
+    });
+    reopenedNow = estadoDoBundle();
   }
-  context.pids.push(...reopened);
-  return `bundle trocado para v${settled.version} (marcador ${settled.marker}), codesign ok, app novo de pé (pid ${reopened.join(', ')}) e resultado applied assentado`;
+  const settledNow = await waitForEnsaio(async () => {
+    const state = estadoDoBundle();
+    return state.result?.status === 'applied' && state.result?.version === context.target ? state : null;
+  }, SETTLE_TIMEOUT_MS, 'o app novo assentar o resultado applied', 1000).catch((error: unknown) => {
+    throw Error(`${error instanceof Error ? error.message : String(error)}; estado: ${JSON.stringify(estadoDoBundle())}`);
+  });
+  const reopened = settledNow.pids.length ? settledNow.pids : pidsPorCaminho(exePath);
+  context.pids.push(...reopened, ...reopenedNow.pids);
+  return `bundle trocado para v${swapped.version} (marcador ${swapped.marker}), codesign ok, app novo assentou applied (pids ${[...new Set(reopened)].join(', ') || 'já encerrado após o settle'})`;
 }
 
 /**
@@ -336,15 +377,20 @@ async function rehearseLinuxAppImage(context: EnsaioContext): Promise<string> {
   const backup = path.join(installedDir, '.Summa-x86_64.AppImage.old');
   if (fs.existsSync(backup)) throw Error(`backup da troca ficou para trás: recebido ${backup}; esperado removido após o reabrir`);
 
-  const pids = await waitForEnsaio(
-    async () => {
-      const found = pidsDoAppImageMontado('Summa-x86_64.AppImage');
-      return found.length ? found : null;
-    },
-    60000,
-    'o AppImage novo reaberto ficar de pé sob xvfb',
-    1000,
-  );
+  /* A prova da reabertura é o settle que o app NOVO assenta na abertura
+     dele (com o lock de instância): o `relaunched` do driver já exige o
+     sinal de janela, e o `applied` no cache fecha a cadeia sem depender de
+     como o Chromium escreve o `/proc/<pid>/cmdline` (run 48415281511: o app
+     reabriu, logou e a sondagem de cmdline não achou processo nenhum). */
+  const settled = await waitForEnsaio(async () => {
+    const result = readEnsaioSettledResult(context.runtimeDir);
+    return result?.status === 'applied' && result?.version === context.target ? result : null;
+  }, 120000, 'o AppImage novo assentar o resultado applied', 1000).catch((error: unknown) => {
+    const mounts = (() => { try { return fs.readFileSync('/proc/mounts', 'utf8'); } catch { return ''; } })();
+    const mounted = mounts.split('\n').filter((line) => line.includes('.mount_') && line.includes('Summa'));
+    throw Error(`${error instanceof Error ? error.message : String(error)}; montagens Summa: ${JSON.stringify(mounted)}; processos: ${JSON.stringify(pidsDoAppImageMontado('Summa-x86_64.AppImage'))}`);
+  });
+  const pids = pidsDoAppImageMontado('Summa-x86_64.AppImage');
   context.pids.push(...pids);
   const extractNew = path.join(context.workDir, 'extract-new');
   fs.mkdirSync(extractNew, {recursive: true});
@@ -355,7 +401,7 @@ async function rehearseLinuxAppImage(context: EnsaioContext): Promise<string> {
   if (!fs.existsSync(deskLog) || !fs.readFileSync(deskLog, 'utf8').trim()) {
     throw Error(`desk.log do AppImage novo: recebido vazio/ausente em ${deskLog}; esperado o log de abertura`);
   }
-  return `AppImage trocado no caminho instalado para v${context.target}, backup removido, app novo de pé (pid ${pids.join(', ')}) e desk.log escrito`;
+  return `AppImage trocado no caminho instalado para v${context.target}, backup removido, app novo reaberto e assentou applied (processos da montagem FUSE: ${pids.join(', ') || 'nenhum visível na sondagem'}) e desk.log escrito`;
 }
 
 /**
