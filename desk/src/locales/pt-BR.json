@@ -1488,6 +1488,7 @@
   "ggb.bar.note": "O tutor pode ler e comandar o applet pela ferramenta geogebra.",
   "ggb.bar.loading": "Carregando o GeoGebra…",
   "ggb.bar.failed": "O GeoGebra não carregou. Recarregue a aba.",
+  "ggb.bar.saveFailed": "Não deu para salvar a construção; exporte-a antes de fechar o app.",
   "ggb.board.back": "Voltar à construção anterior",
   "ggb.board.backTitle": "Volta à construção que saiu do quadro (guardadas: {count:number})",
   "ggb.board.freshStudent": "O tutor começou um quadro novo; a sua construção ficou guardada.",
