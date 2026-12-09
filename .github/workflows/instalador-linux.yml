@@ -14,7 +14,10 @@ permissions:
 
 jobs:
   appimage:
-    runs-on: ubuntu-latest
+    # ubuntu-24.04 fixado: o ubuntu-latest de hoje é a imagem 26.04
+    # (ubuntu26/20261207.23), sem libfuse2t64/x11-utils nas fontes dela.
+    # Migração ao 26.04: #812. https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
       run:
