@@ -171,9 +171,15 @@ await withArtifacts('livros-tutor',async ctx=>{
  const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
  const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
  const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
+ /* #654: recentes do chat aparecem no popover do Livros (mesma fonte). */
+ await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  m.loadModelRecents({opencode:[['opencode','gpt-5.5']]});
+ });
  await chipModelo.click();
  await expect(popLivro).toBeVisible();
  await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toBeVisible();
+ await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toHaveCount(2,'grupo de recentes do chat + grupo do provedor');
  await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).click();
  await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5','trocar o modelo zera o esforço');
@@ -182,6 +188,19 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect.poll(()=>record().effort).toBe('high');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
  assert.equal(record().model,'opencode/gpt-5.5');
+ /* #654: o pick do Livros alimenta os recentes do chat, e a estrela daqui
+    alimenta os favoritos dele — uma fonte só para os dois seletores. */
+ const retratos=await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return {recentes:m.modelRecentsSnapshot(),favoritos:m.modelFavoritesSnapshot()};
+ });
+ assert.deepEqual(retratos.recentes.opencode?.[0],['opencode','gpt-5.5'],'pick do Livros entra nos recentes do chat');
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','deepseek-v4.1-flash-free'])}'] .model-row-star`).click();
+ const favoritosChat=await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return m.modelFavoritesSnapshot();
+ });
+ assert.deepEqual(favoritosChat.opencode?.[0],['opencode','deepseek-v4.1-flash-free'],'estrela do Livros entra nos favoritos do chat');
  await shot(page,'06-modelo-trocado');
  await page.keyboard.press('Escape');
  await expect(popLivro).toBeHidden();
