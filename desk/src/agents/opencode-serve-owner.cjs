@@ -166,7 +166,7 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     return error;
   }
 
-  /** @param {{print?: string, binary?: string}} attempt */
+  /** @param {{print?: string, binary?: string, resolvePrint?: () => void}} attempt */
   async function acquireReady(attempt) {
     /* Época capturada no ponto de decisão (antes de qualquer `await`): só esta
        subida pode publicar o servidor; `stop()` ou cancelamento total no meio
@@ -263,8 +263,9 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
     const generation = launchGeneration;
     /** @type {{generation: number, promise: Promise<ServeLease>, print?: string, binary?: string, revalidation?: Promise<void>, printSettled: Promise<void>, resolvePrint: () => void}} */
     let attempt;
+    /** @type {() => void} */
     let resolvePrint = () => {};
-    const printSettled = new Promise((resolve) => { resolvePrint = resolve; });
+    const printSettled = new Promise((resolve) => { resolvePrint = () => resolve(undefined); });
     const afterAuth = authStarting ? authStarting.catch(() => {}) : Promise.resolve();
     const promise = afterAuth.then(() => {
       /* A época pode ter mudado na espera da entrada: esta subida não é mais
@@ -332,8 +333,8 @@ function createServeOwner({findBinary, keyEnv, baseEnv = () => process.env, sett
       /* Print já assentado: a leitura em voo pode ter capturado a chave ANTES
          deste join (#654) — relê em série quando ela assentar, em vez de
          herdar a decisão alheia. Antes do print, todos esperam a mesma. */
-      else if (kept.print !== undefined) shareRevalidation(kept, kept.revalidation.catch(() => {}).then(() => revalidateKept(kept)));
-      return kept.revalidation.then(() => {
+      else if (kept.print !== undefined) shareRevalidation(kept, (kept.revalidation ?? Promise.resolve()).catch(() => {}).then(() => revalidateKept(kept)));
+      return (kept.revalidation ?? Promise.resolve()).then(() => {
         if (starting && starting.generation === launchGeneration) return starting.promise;
         return startNewAttempt();
       });
