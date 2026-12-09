@@ -398,6 +398,10 @@ export function setOpen(open){
  const next=!!open;
  if(next===supportState.open)return;
  supportState.open=next;
+ /* Recolher de propósito desliga a insistência (#623 comentário a): sem
+    isto ela ficaria ligada em silêncio e um mostrar simples reabriria dois
+    leitores na grade estreita sem gesto de insistência. */
+ if(!next)forcarDoisLeitores=false;
  apply();
  persist();save();
 }
@@ -411,8 +415,10 @@ export function toggleReferencePanel(){
  if(recolherPelaLargura($('#pdf-grid'))){exigirDoisLeitores();apply();return;}
  if(supportState.tab!=='form'){supportState.tab='form';supportState.open=true;}
  else supportState.open=!supportState.open;
- /* Mostrar de propósito numa grade estreita vale a insistência da faixa. */
- if(supportState.open&&supportState.tab==='form')exigirDoisLeitores();
+ /* Recolher à mão desliga a insistência (#623 comentário a); mostrar de
+    propósito numa grade estreita vale a insistência da faixa. */
+ if(!supportState.open)forcarDoisLeitores=false;
+ else if(supportState.tab==='form')exigirDoisLeitores();
  apply();
  persist();save();
 }

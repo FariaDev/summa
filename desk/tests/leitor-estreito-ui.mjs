@@ -125,6 +125,20 @@ await withArtifacts('leitor-estreito',async ctx=>{
  await page2.waitForFunction(()=>[...document.querySelectorAll('#pdf-grid .pdf-panel')].filter(el=>!el.hidden&&el.getClientRects().length).length===2,{timeout:10000});
  await settle(page2);
 
+ /* #623 comentário (a): recolher o Formulário à mão desliga a insistência —
+    senão ela fica ligada em silêncio e um `selectTab('form')` simples (o
+    mostrar sem insistir do preset/boot) reabre dois leitores na grade
+    estreita sem gesto de insistência. A faixa clicada ao fim restaura o
+    estado insistido que o cenário #613 seguinte pressupõe. */
+ await page2.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.toggleReferencePanel();});
+ await assertLeitores(page2,'900px recolhido à mão depois de insistir',1);
+ await page2.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.selectTab('form');});
+ await assertLeitores(page2,'900px mostrar simples depois do recolher à mão',1);
+ assert.equal(await page2.locator('#support-restore').isVisible(),true,'sem insistência: a faixa volta');
+ await page2.locator('#support-restore').click();
+ await page2.waitForFunction(()=>[...document.querySelectorAll('#pdf-grid .pdf-panel')].filter(el=>!el.hidden&&el.getClientRects().length).length===2,{timeout:10000});
+ await settle(page2);
+
  /* #613: com a insistência ligada (faixa clicada acima, dois leitores a
     900px), abrir e FECHAR o chat lateral devolve os dois leitores — o estado
     escolhido não pode virar faixa ao fechar o lateral. Sem insistência, o
