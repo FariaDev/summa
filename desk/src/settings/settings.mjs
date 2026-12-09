@@ -283,6 +283,8 @@ export function initSettings() {
   courses?.addEventListener('input', (event) => {
     const row = event.target?.closest?.('.cfg-course');
     if (row) clearRowError(row);
+    const pathInput = /** @type {HTMLInputElement|null} */ (event.target?.closest?.('.cfg-path'));
+    if (pathInput) pathInput.title = pathInput.value || '';
   });
   courses?.addEventListener('click', (event) => {
     if (event.target?.closest?.('button')) clearErrors();
