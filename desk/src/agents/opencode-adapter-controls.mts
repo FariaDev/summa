@@ -78,18 +78,22 @@ function sameRefusal(adapter, model, turn, epoch, deliveryEpoch) {
  * @returns {Promise<void>}
  */
 async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, deliveryEpoch) {
+  const savedSelection = {model: saved, effort: adapter.controls.selection.effort || null};
   const fallback = await adapter.controls.defaultSelection();
   if (!sameRefusal(adapter, saved, refusedTurn, epoch, deliveryEpoch)) return;
   let applied = false;
   /* O padrão igual ao recusado não é saída: o servidor já o negou (#528). */
   if (fallback?.model && fallback.model !== saved) {
-    adapter.controls.selection = adapter.controls.resolve({refused: true, fallback});
+    adapter.controls.selection = adapter.controls.resolve({refused: true, fallback, applied: true, saved: savedSelection});
     applied = await applyFallback(adapter);
     if (!sameRefusal(adapter, fallback.model, refusedTurn, epoch, deliveryEpoch)) return;
   }
   if (!applied) {
-    adapter.controls.selection = {model: null, effort: null};
-    adapter.modelApplied = false;
+    /* Sem padrão aplicado, a sessão continua com o modelo recusado: o 2.4.6
+       recusa `POST /model` com `null` (medido) e a recusa não recria a
+       sessão. A escolha ativa continua sendo a salva — o chip não mente
+       "automático" — e o próximo turno tenta o padrão de novo (#652). */
+    adapter.controls.selection = adapter.controls.resolve({refused: true, fallback, applied: false, saved: savedSelection});
   }
   if (!adapter.controls.notice(true, true)) return;
   const view = adapter.controls.view();
@@ -101,7 +105,13 @@ async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, 
        o id do servidor (ou o uuid local, quando ele não veio). */
     turnId: refusedTurn,
     turnKey: refusedKey,
-    ...(applied ? {model: view.model, thinkingLevel: view.thinkingLevel} : {}),
+    applied,
+    model: view.model,
+    thinkingLevel: view.thinkingLevel,
+    /* Seleção ativa explícita (#651): o serviço a grava no descritor pela
+       mesma fronteira da escolha do aluno; sem padrão aplicado ela é a
+       salva, que é o modelo da sessão (#652). */
+    selection: {model: adapter.controls.selection.model, effort: adapter.controls.selection.effort},
   });
 }
 
