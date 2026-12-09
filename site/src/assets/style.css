@@ -484,6 +484,9 @@ kbd{display:inline-block;min-width:1.4em;padding:0 var(--space-1);border:1px sol
  .app-body{grid-template-columns:minmax(0,1fr)}
  .reader{display:none}
  .course-tabs button{padding:0 var(--space-3)}
+ /* A fileira rola por baixo (overflow-x:auto, como a do app), mas sem barra o transbordo sumia sem
+    sinal a 390 px: o véu na borda direita diz que continua, sem esconder GeoGebra/Livros/Plano (#756). */
+ .course-tabs{mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-7)),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-7)),transparent)}
  /* Livros: o leitor em cima e o tutor do livro embaixo. */
  .view-livros{flex-direction:column}
  .bk-reader{flex:1.5;min-height:0;border-right:0;border-bottom:1px solid var(--border)}
