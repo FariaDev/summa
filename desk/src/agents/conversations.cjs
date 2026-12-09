@@ -3,13 +3,11 @@
 
 const {describeReceived, invalidValue} = require('../error-detail.mjs');
 
-/* Registro de conversa nativa da Mesa (#717): um descritor JSON REAL por
-   conversa em `runtime/conversations/claude-<uuid>.json` ou
-   `opencode-<uuid>.json` (OpenCode #57, nativo `ses_…`). A identidade que a
-   UI/fila/estado usam é o CAMINHO desse arquivo — o mesmo `session` de hoje.
-   Pi continua JSONL exatamente como está; este módulo nunca lê nem escreve
-   JSONL. O nome no disco é o formato gravado e não muda (#717).
-
+/* Registro de conversa nativa da Mesa (#717): um descritor JSON REAL por conversa
+   em `runtime/conversations/claude-<uuid>.json` ou `opencode-<uuid>.json` (OpenCode
+   #57, nativo `ses_…`). A UI/fila/estado usam o CAMINHO do arquivo como identidade
+   (o mesmo `session`); Pi continua JSONL e este módulo nunca o lê nem escreve. O
+   nome no disco é o formato gravado e não muda (#717).
    Descritor (schemaVersion 1):
      {
        schemaVersion: 1,
@@ -154,8 +152,7 @@ function validateMessages(messages, descriptorBytes = Infinity) {
 }
 /* Descritor válido (schema exato). Fora disso é null — nunca Pi silencioso. */
 function validDescriptor(raw, uuid, engine, descriptorBytes = Infinity) {
-  if (!NATIVE_ENGINES.includes(engine)) return false;
-  if (!isPlainObject(raw)) return false;
+  if (!NATIVE_ENGINES.includes(engine) || !isPlainObject(raw)) return false;
   if (raw.schemaVersion !== SCHEMA_VERSION) return false;
   if (raw.engine !== engine) return false;
   if (!isUuid(raw.id) || raw.id.toLowerCase() !== uuid.toLowerCase()) return false;
@@ -213,8 +210,7 @@ function validDescriptor(raw, uuid, engine, descriptorBytes = Infinity) {
 
 /* ---------- escrita ---------- */
 
-/* Publica o tmp sem sobrescrever: link exclusivo e, onde o sistema não deixar
-   criar hard link (ex.: alguns volumes no Windows), `wx` também é exclusivo. */
+/* Publica o tmp sem sobrescrever: link exclusivo e, onde o sistema não deixar criar hard link (ex.: volumes no Windows), `wx` também é exclusivo. */
 function publishExclusive(tmp, file, payload) {
   try {
     fs.linkSync(tmp, file);
