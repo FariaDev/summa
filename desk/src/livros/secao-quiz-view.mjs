@@ -133,7 +133,13 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
   });
  }
  window.addEventListener(LANGUAGE_EVENT,()=>{
-  const atual=pagina;pagina=0;entrar(atual,titulo);
+  /* #660: já respondida ou gravando, só repinta os rótulos no idioma novo;
+     no meio da pergunta, regenera no idioma novo com o painel aberto
+     (Preparando), em vez de fechar e sumir com a pergunta sem aviso. */
+  if(resultado||gravando){pintar();return;}
+  const estavaAberto=!painel.hidden,atual=pagina;
+  pagina=0;entrar(atual,titulo);
+  if(estavaAberto&&atual){painel.hidden=false;atualizar();pintar();}
  },{signal});
  return {
   entrar,fechar,
@@ -141,7 +147,7 @@ export function montarQuizSecao({id,leitor,signal,atualizar,avancar,review}){
      sem isto o leitor passaria sem ver a pergunta ou o motivo (#519). */
   pendente:()=>livrosCore.quizPendente(gerando,!!card&&!resultado,!!falha),
   aberto:()=>!painel.hidden,
-  dispensar(){sequencia++;card=null;fechar();},
+  dispensar(){sequencia++;card=null;fechar();void window.desk.livrosQuizDispensar?.(id,pagina).catch(()=>{});},
   abrir(){
    painel.hidden=false;pintar();atualizar();
    painel.querySelector('button')?.focus();

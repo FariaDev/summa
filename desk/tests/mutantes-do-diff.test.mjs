@@ -186,6 +186,14 @@ test('sem arquivo mutável o check sai como não aplicável', () => {
   assert.match(markdown, /não altera arquivo de produção/);
 });
 
+test('tudo parado pelo tempo não vira NÃO APLICÁVEL: o placar diz o tempo esgotado (#683)', () => {
+  const plan = {runs: [], noTest: [], noLines: [], skipped: [], totalLines: 10, selectedLines: 0, sampled: true};
+  const markdown = formatScoreboard(reportFor({plan, runs: [], skippedByTime: [A, B], elapsedMs: 600_000}));
+  assert.doesNotMatch(markdown, /NÃO APLICÁVEL/);
+  assert.match(markdown, /Tempo esgotado: `desk\/src\/a\.cjs`, `desk\/src\/b\.cjs`/);
+  assert.match(markdown, /sem mutantes válidos/);
+});
+
 test('arquivo sem teste mapeado aparece como não aplicável, não como zero mutantes', () => {
   const plan = {runs: [], noTest: [B], noLines: [], skipped: [], totalLines: 0, selectedLines: 0, sampled: false};
   const markdown = formatScoreboard(reportFor({plan, runs: [], elapsedMs: 0}));

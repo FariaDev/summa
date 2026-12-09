@@ -9,7 +9,7 @@
    entra como argumento e o main guarda. */
 const core = require('./src/generated/studycontext.core.js').default;
 const {pdfAttachmentsBlock} = require('./src/chat/chat-pdf.mjs');
-const {createI18n, MESSAGE_MARK, isLanguage, FALLBACK_LANGUAGE} = require('./src/i18n.mjs');
+const {createI18n, flattenMessageText, MESSAGE_ESC, MESSAGE_MARK, MESSAGE_SEP, isLanguage, FALLBACK_LANGUAGE} = require('./src/i18n.mjs');
 const ptBR = require('./src/locales/pt-BR.json');
 const en = require('./src/locales/en.json');
 
@@ -55,8 +55,8 @@ function normalizeRefs(refs) {
   const out = [];
   for (const ref of (Array.isArray(refs) ? refs : [])) {
     if (out.length >= 2) break;
-    if (typeof ref === 'string' && ref) out.push(ref);
-    else if (ref && typeof ref.path === 'string') out.push(formatRefs([ref])[0]);
+    if (typeof ref === 'string' && ref) out.push(oneLine(ref));
+    else if (ref && typeof ref.path === 'string') out.push(oneLine(formatRefs([ref])[0]));
   }
   return out.filter(Boolean);
 }
@@ -73,7 +73,7 @@ function formatTime(capturedAt, language) {
    "\n": um valor livre com quebra de linha ou com os caracteres de controle da
    mensagem quebraria a divisão. */
 function oneLine(value) {
-  return typeof value === 'string' ? value.replace(/[\r\n\u2028\u2029\uE000\uE001\uE002]+/g, ' ') : '';
+  return typeof value === 'string' ? flattenMessageText(value).replace(/[\r\n\u2028\u2029]+/g, ' ') : '';
 }
 
 const translators = new Map();
@@ -82,12 +82,37 @@ function translatorFor(language) {
   return translators.get(language);
 }
 
+/* Divide só em MARK não escapado (#650): `ESC+MARK` dentro de um argumento é
+   texto literal escapado, não começo de mensagem — o split cego do lookahead
+   cortava a mensagem aninhada no meio. O escape é o mesmo do i18n:
+   ESC antes de MARK, SEP ou ESC consome o par. */
+function splitUnescapedMarks(block) {
+  const parts = [];
+  let part = '';
+  for (let i = 0; i < block.length; i++) {
+    const char = block[i];
+    if (char === MESSAGE_ESC && [MESSAGE_MARK, MESSAGE_SEP, MESSAGE_ESC].includes(block[i + 1])) {
+      part += char + block[i + 1];
+      i++;
+      continue;
+    }
+    if (char === MESSAGE_MARK) {
+      parts.push(part);
+      part = char;
+      continue;
+    }
+    part += char;
+  }
+  parts.push(part);
+  return parts;
+}
+
 /** O bloco do núcleo é uma sequência de mensagens (cada uma começa por MARK);
  * traduz cada uma no idioma pedido e deixa o resto de cada linha como veio.
  * @param {string} block @param {string} language */
 function localizeBlock(block, language) {
   const i18n = translatorFor(language);
-  return block.split(new RegExp(`(?=${MESSAGE_MARK})`)).map((part) => {
+  return splitUnescapedMarks(block).map((part) => {
     if (!part.startsWith(MESSAGE_MARK)) return part;
     const lineEnd = part.indexOf('\n');
     const head = lineEnd === -1 ? part : part.slice(0, lineEnd);
@@ -162,4 +187,4 @@ function buildPdfAttachments({pdfs, language, tool} = {}) {
   return pdfAttachmentsBlock(pdfs, (key, args) => i18n.t(key, args), tool);
 }
 
-module.exports = {buildStudyContext, buildPdfAttachments, formatRef, formatRefs, normalizeRefs, contextKey};
+module.exports = {buildStudyContext, buildPdfAttachments, formatRef, formatRefs, normalizeRefs, contextKey, localizeBlock};

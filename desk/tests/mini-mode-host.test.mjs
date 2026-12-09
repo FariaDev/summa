@@ -60,7 +60,7 @@ function setup({win = new FakeMainWindow({bounds: NORMAL}), displays = [PRIMARY]
   const logs = [];
   const mini = host.registerMiniModeHost({
     win, screen, trusted, debounceMs: 20, settleMs: 200,
-    ipcMain: {handle: (channel, fn) => { handlers[channel] = fn; }},
+    registrar: {handle: (channel, fn) => { handlers[channel] = fn; }},
     loadState: () => ({...store}),
     saveState: (patch) => { Object.assign(store, patch); saves.push({...patch}); },
     log: (line, extra) => logs.push({line, extra}),
@@ -279,7 +279,7 @@ test('tela única sem eventos (o `screen` mínimo) também serve', async () => {
   const screen = new FakeScreen([PRIMARY], 1);
   const win = new FakeMainWindow({bounds: NORMAL});
   const handlers = {};
-  host.registerMiniModeHost({win, screen, ipcMain: {handle: (channel, fn) => { handlers[channel] = fn; }}});
+  host.registerMiniModeHost({win, screen, registrar: {handle: (channel, fn) => { handlers[channel] = fn; }}});
   assert.deepEqual(await handlers['mini-mode']({}, {on: true}), {on: true, alwaysOnTop: true});
   assert.deepEqual(win.getBounds(), host.cornerBounds(PRIMARY.workArea));
 });

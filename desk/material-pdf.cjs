@@ -1,6 +1,6 @@
 // @ts-check
 'use strict';
-
+const {electronIpcAvailable} = require('./src/ipc-registrar.mts');
 /* Serviço de PDF de material (aba Livre e matéria): título + Markdown viram um
    PDF DE VERDADE pelo `printToPDF` do Electron, com o renderizador próprio do
    template (`desk/src/materials/template.mjs`: marked + DOMPurify + KaTeX, sem
@@ -127,7 +127,7 @@ const isAbsolute = (value) => typeof value === 'string' && value.length > 0 && v
 function loadElectron() {
   try {
     const electron = require('electron');
-    if (electron && electron.BrowserWindow && electron.app && electron.ipcMain) return electron;
+    if (electron && electron.BrowserWindow && electron.app && electronIpcAvailable(electron)) return electron;
   } catch { /* Node puro: o wrapper isolado é quem roda isto */ }
   return null;
 }
@@ -209,7 +209,8 @@ async function renderPdf({title = '', markdown = '', model, options, context = '
   }
   const electron = loadElectron();
   if (!electron) fail('NO_ELECTRON', uiMsg('err.pdf.needsApp'));
-  const {BrowserWindow, ipcMain} = electron;
+  const {BrowserWindow} = electron;
+  const registrar = require('./src/ipc-registrar.mts').createElectronRegistrar(electron, uiMsg);
   if (fs.existsSync(PRINT_HTML) === false || fs.existsSync(PRINT_PRELOAD) === false) {
     fail('LOAD', uiMsg('err.pdf.printPageMissing'));
   }
@@ -217,14 +218,19 @@ async function renderPdf({title = '', markdown = '', model, options, context = '
   const token = crypto.randomBytes(12).toString('hex');
   const budget = normalizeTimeout(timeoutMs);
   const state = {error: null, timer: null, done: false, diagnostics: [], overflows: [], modelInfo: null};
+  /** @type {import('electron').BrowserWindow|null} */
   let win = null;
+  /** @type {((event:any,payload:any)=>void)|null} */
   let onDone = null;
+  /** @type {((event:any,...args:any[])=>unknown)|null} */
+  let wrappedDone = null;
 
   /* Tira só o ouvinte de conclusão; o timer e o aborto continuam valendo
      durante o printToPDF. */
   const stopWaiting = () => {
-    if (onDone) {
-      ipcMain.removeListener(DONE_CHANNEL, onDone);
+    if (wrappedDone) {
+      registrar.removeListener(DONE_CHANNEL, wrappedDone);
+      wrappedDone = null;
       onDone = null;
     }
   };
@@ -253,7 +259,7 @@ async function renderPdf({title = '', markdown = '', model, options, context = '
         reject(state.error);
       };
       onDone = (_event, payload) => {
-        if (!win || _event.sender !== win.webContents) return;
+        if (!win || _event.sender !== win.webContents || _event.senderFrame !== win.webContents.mainFrame) return;
         if (!payload || payload.token !== token) return;
         if (payload.ok === true) {
           state.done = true;
@@ -271,7 +277,7 @@ async function renderPdf({title = '', markdown = '', model, options, context = '
         }
         finishFail(new MaterialPdfError('PAGE', String(payload.message || uiMsg('err.pdf.renderFail'))));
       };
-      ipcMain.on(DONE_CHANNEL, onDone);
+      wrappedDone = registrar.on(DONE_CHANNEL, onDone, {allowSender: (event) => !!win && event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame});
       if (signal) {
         if (signal.aborted) {
           finishFail(new MaterialPdfError('ABORTED', uiMsg('err.pdf.cancelled')));

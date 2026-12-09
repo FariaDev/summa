@@ -296,10 +296,9 @@ class OpenCodeEventReader {
        do `execution.failed` — o adaptador troca o modelo e marca o turno, sem
        erro cru na conversa. */
     if (isModelRefusal(data.error ?? error)) return this.execution('failed', {error: data.error ?? error, reason: data.reason});
+    /* Só o `error`: o adaptador liquida o turno ao tratá-lo (settleTurn emite
+       o único turn_end). Emitir outro aqui duplicava o agent_settled (#654). */
     this.emit('error', turnErrorPayload('OPENCODE_SESSION_ERROR', data.error ?? error));
-    /* `session.error` é terminal para o turno: sem este fim a coluna ficava
-       em "pensando" com Parar depois da recusa do provedor. */
-    this.emit('turn_end', {isError: true});
   }
 
   permission(data) {

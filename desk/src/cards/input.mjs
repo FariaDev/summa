@@ -165,8 +165,12 @@ function askOptions(raw, questionIndex) {
   return raw.map((option, index) => {
     if (!option || typeof option !== 'object' || Array.isArray(option)) fail(`questions[${questionIndex}].options[${index}]`, option, 'object {label, description}');
     const label = boundedText(`questions[${questionIndex}].options[${index}].label`, option.label, {min: 1, max: MAX_LABEL});
-    if (labels.has(label)) fail(`questions[${questionIndex}].options[${index}].label`, option.label, 'rótulo único na pergunta');
-    labels.add(label);
+    /* Sob a dobra (#662): "Sim"/"sim" são o mesmo rótulo para a resposta
+       registrada pelo texto — a dobra cheia (NFC+caixa), não a chave de
+       símbolo curto do quiz, onde a caixa é o significado. */
+    const chave = dobrarTextoDaAlternativa(label);
+    if (labels.has(chave)) fail(`questions[${questionIndex}].options[${index}].label`, option.label, 'rótulo único na pergunta (sob caixa e acento)');
+    labels.add(chave);
     return {label, description: optionalText(`questions[${questionIndex}].options[${index}].description`, option.description, MAX_DESCRIPTION)};
   });
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildStudyContext, formatRef, formatRefs, contextKey} from '../studycontext.cjs';
+import {buildStudyContext, formatRef, formatRefs, contextKey, normalizeRefs, localizeBlock} from '../studycontext.cjs';
+import {message, MESSAGE_ESC as ESC, MESSAGE_MARK as MARK} from '../src/i18n.mjs';
 
 /* Contexto de estudo da Mesa: o núcleo Bend decide o que entra e se o bloco vai
    (core/studycontext.bend, com as leis em core/laws/studycontext.bend). Aqui se
@@ -129,6 +130,21 @@ test('em inglês o bloco sai em inglês, e valor livre com quebra de linha não 
   assert.match(out.text, /- active exercise: List 3 - course: fake\n/);
   assert.match(out.text, /  · \/x\/limits\.pdf \(p\. 3\)/);
   assert.doesNotMatch(out.text, /matéria|exercício|captura|/);
+});
+
+/* #650: referência é valor do bloco como os outros — quebra de linha e marcas
+   saem na fronteira, e o localizeBlock divide só em MARK não escapado (o
+   escapado de uma mensagem aninhada não corta a mensagem no meio). */
+test('referência com quebra e marca é saneada; localizeBlock respeita o escape (#650)', () => {
+  assert.deepEqual(normalizeRefs([`a\nb${MARK}c.pdf`]), ['a bc.pdf']);
+  const outer = message('review.draft.failed', {reason: `antes${ESC}${MARK}depois`});
+  const block = `${outer}\n${message('review.error.invalid')}`;
+  const localized = localizeBlock(block, 'pt-BR');
+  assert.match(localized, /Não foi possível preparar a sugestão:/, 'a primeira mensagem traduz inteira');
+  assert.match(localized, /não retornou uma sugestão de revisão válida/, 'a segunda mensagem traduz inteira');
+  const out = buildStudyContext({course: 'Cálculo I', study: study('Lista 3'), refs: ['/x/a\nb.pdf']});
+  assert.doesNotMatch(out.text, /a\nb/, 'a referência não quebra a linha do bloco');
+  assert.match(out.text, /a b\.pdf/);
 });
 
 test('#70: formatRef usa #page=N no Claude/histórico Pi e o caminho limpo no OpenCode', () => {

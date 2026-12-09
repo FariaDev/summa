@@ -86,6 +86,10 @@ test('o campo das Configurações: programa de agora, Escolher… e "Voltar ao X
   walk(core.fieldView('OneNote', true, true), n => { if (attr(n, 'class')?.value === 'cfg-conferir-back') shown = attr(n, 'hidden'); });
   assert.equal(shown, null, 'com escolha, o Voltar aparece');
   assert.match(text(core.fieldView('Xournal++', false, false)), /A captura de janela não está disponível/);
+  /* #626: sem captura, a legenda diz a saída (conectar o Ambitus), nos dois idiomas. */
+  assert.match(text(core.fieldView('Xournal++', false, false)), /conecte o Ambitus/);
+  const enAll = tree => { const out = []; walk(tree, n => { if (n.$ === 'ViewText') out.push(enText(n.text)); }); return out.join(' | '); };
+  assert.match(enAll(core.fieldView('Xournal++', false, false)), /connect Ambitus/);
 });
 
 test('app ausente: a frase e a ação "Escolher outro programa…" (#38)', () => {

@@ -37,16 +37,16 @@ function runTriageWorker(input,workerFile=path.join(__dirname,'triage-worker.mjs
 
 /**
  * Registra os canais da triagem.
- * @param {{ipcMain: {handle: Function}, openExternal: (url: string) => unknown,
+ * @param {{registrar: {handle: Function}, openExternal: (url: string) => unknown,
  *   electronVersion: string, platform?: string, runWorker?: typeof runTriageWorker}} deps
- * @example registerTriageHost({ipcMain, openExternal: openExternalLink, electronVersion: process.versions.electron});
+ * @example registerTriageHost({registrar, openExternal: openExternalLink, electronVersion: process.versions.electron});
  */
-function registerTriageHost({ipcMain,openExternal,electronVersion,platform=process.platform,runWorker=runTriageWorker}){
- ipcMain.handle('triage-report',(_event,payload)=>{
+function registerTriageHost({registrar,openExternal,electronVersion,platform=process.platform,runWorker=runTriageWorker}){
+ registrar.handle('triage-report',(_event,payload)=>{
   const engine=shortText(payload?.engine,40),model=shortText(payload?.model,200);
   return runWorker({choice:engine?{engine,model}:null,electron:electronVersion,platform});
  });
- ipcMain.handle('triage-open-issue',async(_event,payload)=>{
+ registrar.handle('triage-open-issue',async(_event,payload)=>{
   const url=payload?.url;
   if(!isIssueUrl(url))return {ok:false,error:`endereço de issue inválido: esperado https://github.com/${ISSUE_REPO}/issues/new?…, veio ${JSON.stringify(String(url).slice(0,80))}`};
   await openExternal(url);

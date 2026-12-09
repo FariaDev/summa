@@ -5,11 +5,24 @@ import {EventEmitter} from 'node:events';
 /** ipcMain que guarda os handlers e deixa o teste chamá-los. */
 export function fakeIpcMain() {
   const handlers = new Map();
+  const listeners = new Map();
   return {
     handlers,
+    listeners,
     handle(channel, fn) {
       if (handlers.has(channel)) throw Error(`handler repetido: ${channel}`);
       handlers.set(channel, fn);
+    },
+    /* `on`/`removeListener` no mesmo formato: os hosts recebem isto como
+       registrador (#633) e o teste chama o ouvinte guardado em `listeners`. */
+    on(channel, fn) {
+      const list = listeners.get(channel) || [];
+      list.push(fn);
+      listeners.set(channel, list);
+    },
+    removeListener(channel, fn) {
+      const list = listeners.get(channel) || [];
+      listeners.set(channel, list.filter(item => item !== fn));
     },
     invoke: (channel, ...args) => handlers.get(channel)({sender: null}, ...args),
   };
@@ -68,6 +81,13 @@ export function fakeBadgeApp() {
 export function fakeBadgeText(key, {count}) {
   if (key !== 'notify.unreadReplies') throw Error(`chave inesperada: ${key}`);
   return `Respostas não lidas: ${count}`;
+}
+
+/** dialog que confirma: `showMessageBox` devolve o índice 1 (o botão de confirmar dos hosts); o teste pode trocar `messageResponse` para 0 e ver a recusa. */
+export function fakeDialogConfirming() {
+  const dialog = fakeDialog();
+  dialog.messageResponse = 1;
+  return dialog;
 }
 
 /** shell do Electron: guarda o que o host pediu para abrir. */

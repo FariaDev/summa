@@ -34,7 +34,7 @@ test('barra de título: o IPC pinta os botões da janela e abre o menu no ≡', 
   const win = fakeWindow();
   const menu = fakeMenu();
   menu.setApplicationMenu([{label: 'Summa'}]);
-  registerTitleBar({ipcMain, getWin: () => win, Menu: menu, enabled: true});
+  registerTitleBar({registrar: ipcMain, getWin: () => win, Menu: menu, enabled: true});
   assert.deepEqual(await ipcMain.invoke('title-bar-overlay', {color: '#191919', symbolColor: '#eeeeee', height: 43}), {ok: true});
   assert.deepEqual(win.titleBarOverlays, [{color: '#191919', symbolColor: '#eeeeee', height: 43}]);
   assert.deepEqual(await ipcMain.invoke('title-bar-menu', {x: 12.4, y: 43.6}), {ok: true});
@@ -44,12 +44,12 @@ test('barra de título: o IPC pinta os botões da janela e abre o menu no ≡', 
 test('barra de título: com a do sistema, o IPC não mexe nos botões; sem janela, nada quebra', async () => {
   const ipcMain = fakeIpcMain();
   const win = fakeWindow();
-  registerTitleBar({ipcMain, getWin: () => win, Menu: fakeMenu(), enabled: false});
+  registerTitleBar({registrar: ipcMain, getWin: () => win, Menu: fakeMenu(), enabled: false});
   assert.deepEqual(await ipcMain.invoke('title-bar-overlay', {color: '#191919', symbolColor: '#eeeeee', height: 43}), {ok: false});
   assert.deepEqual(win.titleBarOverlays, []);
   assert.deepEqual(await ipcMain.invoke('title-bar-menu', {x: 1, y: 1}), {ok: false}, 'sem menu da aplicação');
   const gone = fakeIpcMain();
-  registerTitleBar({ipcMain: gone, getWin: () => null, Menu: fakeMenu(), enabled: true});
+  registerTitleBar({registrar: gone, getWin: () => null, Menu: fakeMenu(), enabled: true});
   assert.deepEqual(await gone.invoke('title-bar-overlay', {color: '#191919', symbolColor: '#eeeeee', height: 43}), {ok: false});
 });
 
@@ -58,5 +58,5 @@ test('barra de título: main.cjs cria a janela com as opções e passa o modo ao
   const creation = source.split('\n').find(line => /win=new BrowserWindow\(/.test(line)) || '';
   assert.match(creation, /\.\.\.titleBarOptions\(process\.platform,process\.env\)/);
   assert.match(creation, /--mesa-titlebar=/);
-  assert.match(source, /registerTitleBar\(\{ipcMain,getWin:\(\)=>win,Menu,enabled:usesOverlayTitleBar\(process\.platform,process\.env\)\}\)/);
+  assert.match(source, /registerTitleBar\(\{registrar,getWin:\(\)=>win,Menu,enabled:usesOverlayTitleBar\(process\.platform,process\.env\)\}\)/);
 });

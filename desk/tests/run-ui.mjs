@@ -44,9 +44,15 @@ const picked=exact??suite;
 const files=windowsCi?windowsUiShard(picked,shard??{index:1,count:1}):shardFiles(picked,shard);
 const label=exact?exact.join(','):match;
 if(!files.length){
- /* Fatia vazia (lista menor que N) não reprova: a cobertura é das fatias juntas. */
- console.log(shard?`fatia ${shard.index}/${shard.count} não tem testes de janela`:`nenhum teste de janela casa com "${label}"`);
- process.exit(shard?0:1);
+ /* Filtro sem nenhum arquivo reprova com ou sem shard (#683): fatia verde de
+    nada esconderia um filtro que não casa. Fatia vazia de lista não vazia
+    (lista menor que N) não reprova: a cobertura é das fatias juntas. */
+ if(!picked.length){
+  console.log(`nenhum teste de janela casa com "${label}"`);
+  process.exit(1);
+ }
+ console.log(`fatia ${shard.index}/${shard.count} não tem testes de janela`);
+ process.exit(0);
 }
 if(shard)console.log(`fatia ${shard.index}/${shard.count}: ${files.length} de ${picked.length} arquivos`);
 /* O seletor mede o tempo real de abertura e de cada tecla. Com outros

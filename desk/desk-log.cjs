@@ -2,7 +2,7 @@
 'use strict';
 
 const fs=require('node:fs');
-const {logEntryLine,readableLog}=require('./src/log-entry.mjs');
+const {MAX_LOG_MSG,logEntryLine,readableLog}=require('./src/log-entry.mjs');
 
 /* Log do main (`desk.log`, uma linha JSON por entrada, com rotação em 256 KB).
    Saiu do main.cjs na #43 fase 2; na fase 3 a linha virou
@@ -21,7 +21,10 @@ function createDeskLog({logFile,logText}){
  let logSize=0;try{logSize=fs.statSync(logFile).size;}catch{/* log ainda não existe */}
  return function appendLog(area,line,extra={}){
   try{
-   let raw=String(line??'');
+   /* O corte vem antes da tradução (#637): o handler `desk-log` entrega a
+      string do renderer sem teto, e traduzir/processar a string inteira no
+      main é o custo que o teto da linha (`MAX_LOG_MSG`) já não evitava. */
+   let raw=String(line??'').slice(0,MAX_LOG_MSG);
    /* O log é sempre em português; `languageHost` nasce depois dos primeiros logs, e até lá a linha sai como veio. */
    try{raw=logText(raw);}catch{/* languageHost ainda não existe */}
    const {level,...fields}=extra||{};

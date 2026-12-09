@@ -96,6 +96,10 @@ export async function ensureFumacaBinario(options: OpcoesDaFumaca = {}): Promise
     throw Error(`fumaça do OpenCode: não baixou o @opencode/cli ${version} para ${platform}-${arch}: ${detail.message || String(error)} (código ${detail.code || 'desconhecido'})`);
   }
   if (!exists(binary)) throw Error(`fumaça do OpenCode: o instalador terminou sem o binário em ${binary}`);
+  /* Reconferência pós-install (#683): existir não basta — o binário precisa
+     responder a versão fixada, como o cache é conferido antes do download. */
+  const instalada = versaoDoOpenCode(readVersion(binary));
+  if (instalada !== version) throw Error(`fumaça do OpenCode: o binário instalado responde ${instalada || '(sem versão)'} para --version, esperado ${version} (${binary})`);
   return binary;
 }
 

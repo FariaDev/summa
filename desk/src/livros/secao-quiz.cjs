@@ -51,14 +51,22 @@ function motivoCurto(mensagem){
  return texto.split('\n')[0].trim().slice(0,160);
 }
 
+/* Teto próprio da opção (#662): hoje o mesmo número do maxAttempt do núcleo,
+   mas promessa separada — mudar o teto da tentativa não muda o das opções. */
+const MAX_OPTION_CHARS=400;
+const contarPontos=text=>[...text].length;
+
 function parseQuiz(text){
  try{
   const card=normalizeQuiz(normalizarRespostaDoQuiz(text));
   if(card.multiSelect)throw new QuizDoModeloError('quiz: single answer required','multiSelect');
-  const maxQuestion=Number(reviewCore.maxQuestion()),maxOption=Number(reviewCore.maxAttempt());
-  if(card.question.length>maxQuestion)throw new QuizDoModeloError(`quiz: question has ${card.question.length} characters; expected at most ${maxQuestion}`,'grande');
+  /* Tetos em code points como no núcleo (#662): length conta unidades UTF-16
+     e recusava pergunta de 400 pontos com emoji como 401. */
+  const maxQuestion=Number(reviewCore.maxQuestion()),totalQuestion=contarPontos(card.question);
+  if(totalQuestion>maxQuestion)throw new QuizDoModeloError(`quiz: question has ${totalQuestion} characters; expected at most ${maxQuestion}`,'grande');
   for(const {label} of card.options){
-   if(label.length>maxOption)throw new QuizDoModeloError(`quiz: option has ${label.length} characters; expected at most ${maxOption}`,'grande');
+   const totalOption=contarPontos(label);
+   if(totalOption>MAX_OPTION_CHARS)throw new QuizDoModeloError(`quiz: option has ${totalOption} characters; expected at most ${MAX_OPTION_CHARS}`,'grande');
   }
   return card;
  }catch(error){
@@ -71,11 +79,11 @@ function parseQuiz(text){
 
 /**
  * Registra a pergunta isolada da conversa e grava a revisão somente ao concluir.
- * @param {{ipcMain:import('electron').IpcMain,runtime:string,allowSender:Function,language:()=>string,
+ * @param {{registrar:import('../../types/host-deps').IpcRegistrar,runtime:string,allowSender:Function,language:()=>string,
  * worker:Function,reviewPayload:Function,log:Function}} deps
  * @example const quiz=registrarQuizSecao(deps);
  */
-function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewPayload,log}){
+function registrarQuizSecao({registrar,runtime,allowSender,language,worker,reviewPayload,log}){
  const perguntas=new Map(),controller=new AbortController();
  const arquivo=id=>path.join(runtime,'livros',id,'quiz-secoes.json');
  const chave=(id,pagina,idioma)=>[id,pagina,idioma].join(':');
@@ -108,7 +116,7 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   }
  }
  function handle(canal,operacao){
-  ipcMain.handle(canal,async(e,id,pagina,opcao)=>{
+  registrar.handle(canal,async(e,id,pagina,opcao)=>{
    if(!allowSender(e)||!Number.isSafeInteger(pagina)||pagina<1)throw Error('livros: seção inválida');
    const {indice}=await abrirIndiceTutor(runtime,id);
    if(pagina>indice.paginas)throw Error('livros: seção inválida');
@@ -126,20 +134,32 @@ function registrarQuizSecao({ipcMain,runtime,allowSender,language,worker,reviewP
   if(!contexto)return indice.secoes.some(secao=>secao.pagina===pagina)&&!indice.paginasRespostas.includes(pagina)?
    {falha:{tipo:'curto'},...recuperado}:null;
   const idioma=language(),key=chave(id,pagina,idioma);
-  if(!perguntas.has(key))perguntas.set(key,gerar(contexto,idioma));
-  const pedido=perguntas.get(key);
-  const resultado=await pedido.catch(error=>({erro:error?.message}));
-  if(!resultado.card&&perguntas.get(key)===pedido)perguntas.delete(key);
+  /* Frescor do trecho (#660): a pergunta guardada lembra o trecho que a gerou;
+     se o índice foi corrigido depois, a reabertura gera de novo em vez de
+     servir o cartão do trecho velho. */
+  const assinatura=contexto.titulo+'\u0000'+contexto.texto;
+  if(perguntas.get(key)?.assinatura!==assinatura)perguntas.set(key,{pedido:gerar(contexto,idioma),assinatura});
+  const entrada=perguntas.get(key);
+  const resultado=await entrada.pedido.catch(error=>({erro:error?.message}));
+  if(!resultado.card&&perguntas.get(key)===entrada)perguntas.delete(key);
   if(!resultado.card)return {falha:resultado.tipo&&resultado.tipo!=='motor'?{tipo:resultado.tipo}:
    {tipo:'motor',detalhe:motivoCurto(resultado.erro)},...recuperado};
   const {card}=resultado;
   return {question:card.question,options:card.options.map(option=>option.label),...recuperado};
  });
+ /* Seção dispensada (#660): o cartão gerado sai do mapa (qualquer idioma),
+    para não ficar guardado até concluir nem ressurgir de trecho velho. */
+ handle('livros-quiz-dispensar',async(id,pagina)=>{
+  const prefixo=`${id}:${pagina}:`;
+  for(const chaveGuardada of [...perguntas.keys()])if(chaveGuardada.startsWith(prefixo))perguntas.delete(chaveGuardada);
+  return null;
+ });
  handle('livros-quiz-concluir',async(id,pagina,indice,opcao)=>{
-  const key=chave(id,pagina,language()),resultado=await perguntas.get(key),card=resultado?.card;
+  const key=chave(id,pagina,language()),entrada=perguntas.get(key),resultado=await entrada?.pedido,card=resultado?.card;
   const {feitas}=concluidas(id);
   const contexto=trechoSecao(indice,pagina);
   if(!card||!contexto||feitas[pagina])return null;
+  if(entrada?.assinatura!==contexto.titulo+'\u0000'+contexto.texto){perguntas.delete(key);return null;}
   const pula=opcao===null;
   const selected=normalizeQuizAnswer(card,{selected:[opcao],dontKnow:pula}).selected;
   const escolha=card.options[selected[0]-1],certa=card.options.find(op=>op.value===card.correctValues[0]);

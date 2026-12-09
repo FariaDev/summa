@@ -19,7 +19,7 @@ const {asComposerHeight,sanitizeRotation,sanitizePdfRotations,sanitizeModelRecen
 /**
  * Registra os canais do estado de interface sobre o `live` do main. Os PDFs e
  * o `.xopp` só entram no estado se a Mesa já autorizou o caminho.
- * @param {{ipcMain: {handle: Function}, live: import('./main.cjs').DeskLive,
+ * @param {{registrar: {handle: Function}, live: import('./main.cjs').DeskLive,
  *   allowed: Set<string>, allowedXopp: Set<string>,
  *   courseStates?: Record<string, any>, freeId?: string,
  *   assertNoFreeMutation: () => void, assertNoNav: () => void,
@@ -27,9 +27,9 @@ const {asComposerHeight,sanitizeRotation,sanitizePdfRotations,sanitizeModelRecen
  *   win: () => ({isDestroyed?: () => boolean, setBackgroundColor?: (color: string) => void} | null),
  *   appIcon: () => ({apply: (window: any, accent: string, theme?: string) => void} | null)}} deps
  * @returns {{register: () => void, save: (value: any) => void}}
- * @example createDeskStateHost({ipcMain,live,allowed,allowedXopp,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
+ * @example createDeskStateHost({registrar,live,allowed,allowedXopp,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
  */
-function createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates={},freeId='',assertNoFreeMutation,assertNoNav,persist,win,appIcon}){
+function createDeskStateHost({registrar,live,allowed,allowedXopp,courseStates={},freeId='',assertNoFreeMutation,assertNoNav,persist,win,appIcon}){
  function save(value){
   const pdfs=(value.pdfs||[]).slice(0,2).filter(p=>!p?.path||allowed.has(p.path)).map(p=>({path:p.path,page:p.page,zoom:p.zoom,rotation:sanitizeRotation(p.rotation),scrollX:Number(p.scrollX)||0,scrollY:Number(p.scrollY)||0,invert:!!p.invert,minimized:!!p.minimized}));
   const pdfRotations=sanitizePdfRotations(value.pdfRotations);
@@ -51,16 +51,16 @@ function createDeskStateHost({ipcMain,live,allowed,allowedXopp,courseStates={},f
   persist();
  }
  function register(){
-  ipcMain.handle('save-state',(_e,value)=>save(value));
-  ipcMain.handle('passivity-preference',(_e,enabled)=>{
+  registrar.handle('save-state',(_e,value)=>save(value));
+  registrar.handle('passivity-preference',(_e,enabled)=>{
    live.state={...live.state,passivityNotice:enabled!==false};persist();
   });
-  ipcMain.handle('web-search-preference',(_e,enabled)=>{
+  registrar.handle('web-search-preference',(_e,enabled)=>{
    live.state={...live.state,webSearch:enabled===true};persist();
   });
-  ipcMain.handle('passivity-dismiss',(_e,payload)=>dismissPassivity({live,courseStates,freeId,persist},payload));
-  ipcMain.handle('layout-presets-get',()=>layoutPolicy.read(live.state));
-  ipcMain.handle('layout-presets-save',(_e,payload)=>{
+  registrar.handle('passivity-dismiss',(_e,payload)=>dismissPassivity({live,courseStates,freeId,persist},payload));
+  registrar.handle('layout-presets-get',()=>layoutPolicy.read(live.state));
+  registrar.handle('layout-presets-save',(_e,payload)=>{
    assertNoFreeMutation();assertNoNav();
    const result=layoutPolicy.modify(live.state.layoutPresets,payload);
    if(!result.ok)throw Error(result.error);

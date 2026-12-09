@@ -129,6 +129,12 @@ law qc_cartao_valido_aceito:
 law qc_cartao_com_alternativa_vazia_recusado:
   {Q.cartaoValido(["", "b"], "b") == False{} : Bool}
 
+law qc_cartao_com_alternativa_branca_recusado:
+  {Q.cartaoValido(["\u{00A0}", "b"], "b") == False{} : Bool}
+
+law qc_cartao_rotulos_brancos_recusado:
+  {Q.cartaoValidoComRotulos(["\u{2003}", "dois"], ["v1", "v2"], "v2") == False{} : Bool}
+
 law qc_cartao_com_alternativa_repetida_recusado:
   {Q.cartaoValido(["a", "a"], "a") == False{} : Bool}
 

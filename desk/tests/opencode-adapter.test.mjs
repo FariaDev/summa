@@ -286,6 +286,25 @@ test('OpenCode 1.x é recusado antes de qualquer pedido, com a versão na frase'
   assert.equal(adapter.sessionId, '', 'nenhum ses_ foi cunhado');
 });
 
+test('reconnect relê a versão e só reaproveita com a mesma senha (#641)', async (t) => {
+  const serve = await createFakeOpencodeServe({});
+  t.after(() => serve.close());
+  let reads = 0;
+  let currentPassword = PASSWORD;
+  const {adapter} = createHarness(serve, {
+    readVersion: async () => { reads += 1; return 'opencode v2.2.4'; },
+    acquire: async () => ({baseUrl: serve.url, password: currentPassword, binary: '/fake/opencode'})});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.connect();
+  assert.equal(reads, 2, 'a versão é relida a cada connect; pular a releitura quebra o portão de versão (opencode-stop-ui)');
+  const sessions = () => serve.requests.filter((item) => item.method === 'POST' && item.url === '/api/session').length;
+  assert.equal(sessions(), 1, 'mesma senha: a ligação é reaproveitada sem readmitir a sessão');
+  currentPassword = 'senha-nova';
+  await adapter.connect();
+  assert.equal(sessions(), 2, 'senha trocada no mesmo endereço: a ligação é refeita, não reaproveitada');
+});
+
 test('id de sessão fora do formato ses_ é recusado antes de qualquer escrita', () => {
   assert.throws(() => new OpenCodeAdapter({sessionId: 'b7d1-uuid', acquire: async () => null, directory: '/tmp'}), (error) => keyOf(error) === 'err.opencode.badSession' && error.notSent === true);
 });
@@ -606,14 +625,14 @@ test('recusa no turno cai no padrão e avisa sem prometer resposta (#528)', asyn
   assert.match(refusal?.turnKey || '', /^msg/, 'a marca nasce com o id da pergunta no servidor');
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de recusa no turno');
   assert.equal(warning.turnKey, refusal.turnKey, 'o aviso atualiza a mesma chave');
-  assert.equal(warning.retry, undefined, 'não existe reenvio automático');
+  assert.equal(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/prompt')).length, 1, 'o fake recebeu um único prompt: sem reenvio automático');
   assert.equal(warning.turnId, 'u1', 'o aviso carrega o turno recusado para a marca no diário');
   assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailableRetry', 'a frase curta é a da marca persistente');
   assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'o aviso leva o padrão em uso');
   assert.deepEqual(warning.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'a seleção recuperada viaja explícita para o serviço gravar (#651)');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
-  assert.equal(adapter.modelApplied, true);
+  assert.equal(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model') && item.body?.model?.id === 'deepseek-v4.1-flash-free').length, 1, 'o padrão foi aplicado uma vez');
   assert.ok(logs.some(({line}) => line.includes('Model unavailable')), 'o detalhe técnico fica no desk.log');
 });
 
@@ -707,7 +726,7 @@ test('sem padrão aplicado o recusado continua visível e o reenvio avisa de nov
   assert.equal(warning.model?.id, 'modelo-que-sumiu', 'o aviso carrega a escolha que continua ativa');
   assert.deepEqual(warning.selection, {model: 'opencode/modelo-que-sumiu', effort: null}, 'a seleção recuperada viaja explícita para o serviço gravar (#651)');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/modelo-que-sumiu', effort: null}, 'a escolha recusada continua na tela');
-  assert.equal(adapter.modelApplied, true, 'o recusado continua sendo o modelo da sessão');
+  assert.equal(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/prompt')).length, 1, 'sem reenvio automático: um prompt só até aqui');
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'a sessão não recebeu um padrão inexistente');
   await adapter.send({id: 'u2', text: 'de novo'});
   const avisos = () => events.filter((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE');
@@ -729,7 +748,6 @@ test('padrão igual ao modelo recusado cai no aviso de escolher outro (#528)', a
   assert.deepEqual(warning.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
   assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailablePick');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'o padrão igual ao recusado não sai da tela: ele é a sessão (#652)');
-  assert.equal(adapter.modelApplied, true);
   const posts = serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).map((item) => item.body.model);
   assert.deepEqual(posts, [{id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}], 'não reescreve o mesmo modelo como se fosse padrão');
 });
@@ -812,7 +830,7 @@ test('catálogo vazio lê duas vezes e aplica a escolha salva (#528)', async (t)
   const snapshot = await adapter.initializeControls();
   assert.equal(reads, 0, 'o connect não leu o catálogo');
   assert.equal(serve.requests.filter((item) => item.method === 'GET' && item.url === '/api/model').length, 2, 'vazio confere uma segunda vez');
-  assert.equal(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).length, posts + 1, 'com seleção e !modelApplied, reaplica');
+  assert.equal(serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).length, posts + 1, 'com seleção ainda não aplicada, reaplica');
   assert.equal(snapshot.selection.model, 'opencode/modelo-que-sumiu');
 });
 

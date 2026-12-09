@@ -71,6 +71,18 @@ test('matéria dentro do cofre real recusa antes do mergeCourses (#571)', () => 
   assert.match(refusal.message, /vault recebido .*Obsidian Vault/);
 });
 
+test('vault ou matéria dentro da pasta de dados real recusa (#665-4)', () => {
+  const insideData = (...parts) => path.join(REAL_USER_DATA, ...parts);
+  for (const vault of [REAL_USER_DATA, insideData('vault'), insideData('backup')]) {
+    const refusal = refusalFor({runtime: TEMP, userData: TEMP, vault});
+    assert.equal(refusal?.kind, 'vault', vault);
+    assert.ok(refusal.message.includes('pasta de dados do usuário'), refusal.message);
+  }
+  const course = refusalFor({runtime: TEMP, userData: TEMP, vault: TEMP, coursePaths: [insideData('vault', 'Courses', 'Calc')]});
+  assert.equal(course?.kind, 'vault');
+  assert.ok(course.message.includes('pasta de dados do usuário'), course.message);
+});
+
 test('runtime real recusa no caminho que o boot usa (#571)', () => {
   const refusal = refusalFor({runtime: path.join(REAL_USER_DATA, 'runtime'), userData: REAL_USER_DATA});
   assert.equal(refusal?.kind, 'runtime');
