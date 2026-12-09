@@ -39,10 +39,11 @@ async function openSidechatTab(page) {
   }, undefined, {timeout: 20000});
 }
 
-const temMark = page => page.waitForFunction(line => {
+const MARK_PICK = 'Modelo indisponível; escolha outro.';
+const temMark = (page, line = MARK_FALLBACK) => page.waitForFunction(texto => {
   const box = document.querySelector('#sidechat-messages');
-  return !!box && box.textContent.includes(line);
-}, MARK_FALLBACK, {timeout: 30000}).then(() => true, () => false);
+  return !!box && box.textContent.includes(texto);
+}, line, {timeout: 30000}).then(() => true, () => false);
 
 const shots = screenshotDirectory('marca-modelo-653-lateral');
 await withArtifacts('sidechat-model-mark', async ctx => {
@@ -97,5 +98,31 @@ await withArtifacts('sidechat-model-mark', async ctx => {
   assert.equal(texto.split('Pergunta lateral recusada.').length - 1, 1, 'a pergunta continua única no histórico reaberto');
   await reopened.close();
   ctx.app = null;
+
+  /* ---- sem padrão aplicado (#652): a marca manda escolher outro e o modelo
+     do lateral continua o recusado, que é o modelo da sessão ---- */
+  const semPadrao = newRuntime('sidechat-model-mark-pick');
+  const curso2 = seedCourse(semPadrao, 'calc');
+  const sessao2 = 'ses_653SidePick00000000000000000';
+  const main2 = seedNativeSession(semPadrao, [], {courseId: 'calc', model: 'opencode/modelo-que-sumiu'});
+  conversations.updateClaudeConversation(main2, {nativeEstablished: true, nativeSessionId: sessao2}, {runtime: semPadrao});
+  writeConfigJson(semPadrao, {vaultPath: semPadrao, courses: [{id: 'calc', name: 'Cálculo', path: curso2}]});
+  writeDeskJson(semPadrao, {courseId: 'calc', session: main2, courseStates: {calc: {session: main2, sessions: [{path: main2, started: Date.now()}], pdfs: [], study: {title: '', xopp: ''}}}});
+  const seed2 = seedSession(semPadrao, sessao2, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const pickApp = ctx.app = await launchDesk({runtime: semPadrao, env: {FAKE_OPENCODE_SEED: seed2, FAKE_OPENCODE_REFUSE_MODEL_TURN: 'opencode/modelo-que-sumiu', FAKE_OPENCODE_DEFAULT_MODEL_STATUS: '503', FAKE_OPENCODE_REPLY: 'não devia responder', FAKE_OPENCODE_ANNOUNCE_MODEL: '1'}});
+  const pickPage = await pickApp.firstWindow();
+  await statusOnline(pickPage);
+  await pickPage.waitForFunction(() => /modelo-que-sumiu/i.test(document.querySelector('#model-indicator .mi-text')?.textContent || ''), undefined, {timeout: 30000});
+  await openSidechatTab(pickPage);
+  await pickPage.locator('#sidechat-prompt').fill('Pergunta lateral sem padrão.');
+  await pickPage.locator('#sidechat-send').click();
+  const pickViva = await temMark(pickPage, MARK_PICK);
+  assert.equal(pickViva, true, 'sem padrão, a marca do lateral manda escolher outro');
+  const pickModelo = await pickPage.evaluate(async () => (await import('./src/sidechat/sidechat.mjs')).sidechatState().model);
+  assert.equal(pickModelo, 'opencode/modelo-que-sumiu', 'sem padrão aplicado, o modelo do lateral continua o recusado (#652)');
+  const pickTexto = await pickPage.locator('#sidechat-messages').innerText();
+  assert.equal(pickTexto.split('Pergunta lateral sem padrão.').length - 1, 1, 'sem padrão, nada é reenviado sozinho: a pergunta fica única');
+  assert.doesNotMatch(pickTexto, /troquei para o padrão/, 'a marca sem padrão não promete o padrão');
+  await pickApp.close(); ctx.app = null;
 });
 console.log('sidechat-model-mark: PASS — marca de recusa visível ao vivo e ao reabrir no chat lateral');

@@ -42,7 +42,12 @@ await withArtifacts('livros-tutor-model-mark', async ctx => {
   await campo.fill('Pergunta do livro recusada.');
   await tutor.getByRole('button', {name: 'Enviar'}).click();
   const avisoErro = tutor.locator('.livros-tutor-erro');
-  const viva = await avisoErro.waitFor({state: 'visible', timeout: 30000}).then(async () => (await avisoErro.textContent()) || '', () => '');
+  /* A frase provisória da recusa ("Modelo indisponível.") chega antes do
+     aviso atrasado da #657 trocá-la pela final: esperar o texto final. */
+  try {
+    await expect(avisoErro).toContainText(MARK_FALLBACK, {timeout: 30000});
+  } catch { /* o texto lido abaixo entra na asserção com o valor que houver */ }
+  const viva = (await avisoErro.textContent().catch(() => '')) || '';
 
   /* Capturas da marca nos dois tamanhos e temas (só com MESA_REVIEW_SHOTS). */
   await resizeWindow(app, page, 1400, 900);
