@@ -8,7 +8,7 @@ import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySessio
 import {conferir,conferirGeogebra,send,hideQuoteButton,doCompact,openChatSearch,closeChatSearch} from './chat/chat.mjs';
 import {fillPassivitySetting,passivitySettingDirty,saveSettingsFields} from './settings/passivity-settings.mjs';
 import {fillWebSearchSetting,webSearchSettingDirty,saveWebSearchSetting} from './settings/web-search-settings.mjs';
-import {toggleReferencePanel,mostrarFormulario,selectTab as selectSupportTab,supportState,setOpen as setSupportOpen} from './support.mjs';
+import {toggleReferencePanel,supportState} from './support.mjs';
 import {openStudyDestination} from './study/study-result-destination.mjs';
 import {studyToolHandlers} from './study/study-tools.mjs';
 import {mountStudySearchBoot,openStudySearch,closeStudySearch} from './study/study-search-loader.mjs';
@@ -30,13 +30,13 @@ import {createFirstRunBoot} from './setup/first-run-boot.mjs';import {openReleas
 import resumeCore from './generated/resume.core.js';
 
 import {sendGgbRect,freezeGgbView,thawGgbView} from './ggb.mjs';
-import {initCalculator,getCalculatorCollapsed,setCalculatorCollapsed,fitCalculator,relabelCalculator} from './calc.mjs';import {calculatorCommands} from './calc-commands.mjs';
-import {pdfSplitValue,setPdfSplitPct} from './pdf/pdf.mjs';
+import {initCalculator,relabelCalculator} from './calc.mjs';import {calculatorCommands} from './calc-commands.mjs';
+import {initLayoutSurface} from './layout-surface.mjs';
 import {handlePdfZoomKey} from './pdf/pdf-zoom.mjs';
 import {decideEscape,collectEscapeFacts} from './escape-policy.mjs';
 import {relabelGuide} from './guide-loader.mjs';
 import {createPaletteLoader,mountPalette} from './palette-boot.mjs';
-import {registerLayoutSurface,applyViewLayout,initLayoutPresetsUI,applyLayout,builtinPresets,summaryOf} from './layout-presets.mjs';
+import {applyLayout,builtinPresets,summaryOf} from './layout-presets.mjs';
 import {retranslateTree} from './view-host.mjs';
 import {createLazyModule} from './lazy-module.mjs';
 import {t,text,setUiLanguage,currentLanguage,LANGUAGE_EVENT,uiTextReady} from './ui-text.mjs';
@@ -664,42 +664,9 @@ window.addEventListener('desk-workspace',event=>{
  renderTabsView();renderMenus();updateReviewBadge();
 });
 window.addEventListener('desk-chrome',()=>{renderTabsView();renderMenus();updateReviewBadge();});
-/* ---------------------------------------------------------------------------
-   Qualidade de vida: paleta de ações (⌘K) e layouts pessoais.
-   A superfície de layout é registrada ANTES do boot: o `layoutSnapshot()` do
-   `state.mjs` (root) pode capturar o `viewLayout` já na primeira gravação, e o
-   `applyViewLayout` do evento `desk-layout-ready` reaplica chat recolhido/
-   calculadora recolhida/minimizados depois de os leitores e o apoio
-   recomorem (troca de matéria/sessão ou boot).
-   --------------------------------------------------------------------------- */
-let layoutPresetsUi=null;
-const layoutSurface={
- save:()=>save(true),
- panelCount:()=>S.panels.length,
- calculatorEnabled:()=>S.appConfig.desk?.calculator!==false,
- referenceFacts:()=>({two:!!supportState.two,tabIsForm:supportState.tab==='form',open:!!supportState.open}),
- readChatWidth:()=>parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'))||390,
- readCalcHeight:()=>calcHeightPx(),
- readPdfSplit:()=>pdfSplitValue(),
- readChatCollapsed:()=>chatCollapsed,
- readCalculatorCollapsed:()=>getCalculatorCollapsed(),
- readReferenceVisible:()=>supportState.tab==='form'&&supportState.open,
- readMinimized:()=>S.panels.map(p=>!!p.minimized),
- setChatWidth:px=>document.documentElement.style.setProperty('--chat',Math.round(px)+'px'),
- setCalcHeight:px=>document.documentElement.style.setProperty('--calc',Math.round(px)+'px'),
- setPdfSplit:value=>setPdfSplitPct(value),
- setChatCollapsed:value=>setChatCollapsed(value===true),
- setCalculatorCollapsed:value=>setCalculatorCollapsed(value===true),
- showReference:()=>selectSupportTab('form'), insistReference:()=>mostrarFormulario(),
- hideReference:()=>setSupportOpen(false),
- setMinimized:(index,value)=>S.panels[index]?.toggleMinimized(value===true),
-}; registerLayoutSurface(layoutSurface); layoutPresetsUi=initLayoutPresetsUI({});
-/* O root dispara depois de leitores/apoio carregados; sem `layout` é no-op. */
-window.addEventListener('desk-layout-ready',event=>{
- const layout=event?.detail?.layout;
- if(layout)applyViewLayout(layout);
- fitCalculator();
-});
+/* Qualidade de vida: paleta de ações (⌘K) e layouts pessoais. A superfície
+   de layout (`layout-surface.mjs`) é registrada ANTES do boot. */
+const layoutPresetsUi=initLayoutSurface({readChatCollapsed:()=>chatCollapsed,setChatCollapsed});
 /* Combo exibido na paleta: o remap/plataforma do keys.mjs manda quando existe. */
 function paletteKey(id,fallback=''){
  try{const keys=window.mesaKeys;if(keys){const combo=keys.format(keys.effective(id));if(combo)return combo;}}catch{}

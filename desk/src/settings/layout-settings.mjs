@@ -26,7 +26,8 @@
 
 import {t, LANGUAGE_EVENT} from '../ui-text.mjs';
 import {invalidValue} from '../error-detail.mjs';
-import {effortKeyTarget} from '../effort-strip.mjs';
+import {make, textNode, legend} from './layout-dom.mjs';
+import {createReadersCount} from './layout-readers-count.mjs';
 
 /* Os padrões abaixo são os valores que o `normalizeDesk` herda (`config.cjs`):
    aparecem como dado, no idioma do config na criação, e os termos de busca
@@ -115,13 +116,13 @@ function defaultPanelToggle(){
  return t('tabs.referenceToggle');
 }
 const MAX_PANELS = DEFAULTS.length;
-const COUNT_ID = 'cfg-layout-count';
 
 /* Estado do mount: um editor por vez (o host monta uma vez). */
 /** @typedef {{onPrinted?: (index: number) => void}} LayoutHooks */
 /**
  * @typedef {{container: Element, doc: Document, hooks: LayoutHooks, root: HTMLDivElement|null,
- * countButtons: HTMLButtonElement[], countValue: string, panel: HTMLFieldSetElement[], label: HTMLInputElement[],
+ * count: {fieldset: HTMLElement, buttons: HTMLElement[], value: () => string, setValue: (value: string) => void} | null,
+ * panel: HTMLFieldSetElement[], label: HTMLInputElement[],
  * preferList: HTMLDivElement[], rows: HTMLInputElement[][], toggle: HTMLInputElement|null,
  * previewPane: HTMLDivElement[], previewLabel: HTMLElement[], previewPrefer: HTMLElement[],
  * previewToggle: HTMLSpanElement|null, serial: number[]}} LayoutMount
@@ -137,29 +138,6 @@ function requireMount(){
  return mounted;
 }
 
-function make(doc, tag, attrs, kids){
- const el = doc.createElement(tag);
- if(attrs)for(const name of Object.keys(attrs)){
-  const value = attrs[name];
-  if(value == null || value === false)continue;
-  if(name === 'value'){el.value = text(value);continue;}
-  if(name === 'checked'){el.checked = !!value;continue;}
-  if(name === 'hidden'){el.hidden = !!value;continue;}
-  el.setAttribute(name, String(value));
- }
- if(kids)for(const kid of kids)el.append(kid);
- return el;
-}
-
-function textNode(doc, value){
- return doc.createTextNode(value);
-}
-
-function legend(doc, label){
- const el = make(doc, 'legend', {}, [textNode(doc, label)]);
- el.setAttribute('style', 'font-size:var(--fs-sm);font-weight:600;color:var(--muted);padding:0 4px');
- return el;
-}
 
 /** @param {Element} container @param {Document} doc @param {LayoutHooks} hooks @returns {LayoutMount} */
 function emptyState(container, doc, hooks){
@@ -168,8 +146,7 @@ function emptyState(container, doc, hooks){
   doc,
   hooks,
   root:null,
-  countButtons:[],
-  countValue:'1',
+  count:null,
   panel:[],
   label:[],
   preferList:[],
@@ -227,58 +204,17 @@ function setPrefer(m, i, terms){
 
 /* ---------- fieldsets ---------- */
 
-/* Um/Dois leitores (#625): faixa `radiogroup` de botões, a mesma família do
-   esforço e do tema — setas andam e escolhem (`effortKeyTarget`), o marcado
-   é dono do Tab. A fiação é local, como a do acento, para o editor seguir
-   montável sobre o DOM mínimo dos testes de unidade. */
 /** @param {LayoutMount} m @param {string} value '1' ou '2' */
 function setCount(m, value){
- m.countValue = value === '2' ? '2' : '1';
- for(const [i, button] of m.countButtons.entries()){
-  const on = String(i + 1) === m.countValue;
-  button.setAttribute('aria-checked', String(on));
-  button.setAttribute('tabindex', on ? '0' : '-1');
- }
+ m.count?.setValue(value);
 }
 
 function countFieldset(m){
- const doc = m.doc;
- const buttons = [1, 2].map((n) => make(doc, 'button', {
-  type:'button',
-  id:`cfg-layout-count-${n}`,
-  role:'radio',
-  'data-level':String(n),
-  class:'effort-option',
-  'aria-checked':String(n === 1),
-  tabindex:n === 1 ? '0' : '-1',
- }, [textNode(doc, t(n === 1 ? 'settings.layout.single' : 'settings.layout.double'))]));
- m.countButtons = buttons;
- m.countValue = '1';
- const choose = (/** @type {string} */ value) => {
-  setCount(m, value);
+ m.count = createReadersCount(m.doc, () => {
   applyCount();
   updatePreview();
- };
- for(const [i, button] of buttons.entries())button.addEventListener('click', () => choose(String(i + 1)));
- const box = make(doc, 'div', {
-  id:COUNT_ID,
-  class:'effort-strip setup-segmented',
-  role:'radiogroup',
-  'aria-label':t('settings.layout.legend'),
-  title:t('settings.layout.countNote'),
- }, buttons);
- box.addEventListener('keydown', (event) => {
-  const values = ['1', '2'];
-  const target = effortKeyTarget(event.key, values.length, values.indexOf(m.countValue));
-  if(target < 0)return;
-  event.preventDefault?.();
-  choose(values[target]);
-  buttons[target].focus?.();
  });
- return make(doc, 'fieldset', {class:'set-sec cfg-layout-readers'}, [
-  legend(doc, t('settings.layout.legend')),
-  box,
- ]);
+ return m.count.fieldset;
 }
 
 function panelFieldset(m, i){
@@ -384,7 +320,7 @@ function previewBox(m){
    chama fill de novo, e aí o slot 2 é reconstruído do desk recebido. */
 function applyCount(){
  const m = requireMount();
- const two = m.countValue === '2';
+ const two = m.count?.value() === '2';
  m.panel[1].hidden = !two;
  m.previewPane[1].hidden = !two;
 }
@@ -392,7 +328,7 @@ function applyCount(){
 function updatePreview(){
  if(!mounted)return;
  const m = mounted;
- const two = m.countValue === '2';
+ const two = m.count?.value() === '2';
  for(let i = 0;i < MAX_PANELS;i++){
   const on = i === 0 || two;
   m.previewPane[i].hidden = !on;
@@ -445,7 +381,7 @@ function relabelLayoutSettings(){
  if(!mounted)return;
  const m = mounted;
  const typed = {
-  two:m.countValue === '2',
+  two:m.count?.value() === '2',
   labels:m.label.map((input) => input.value),
   prefer:m.rows.map((inputs) => inputs.map((input) => input.value)),
   toggle:m.toggle?.value ?? '',
@@ -493,7 +429,7 @@ export function readLayoutSettings(existingDesk){
  const base = isObject(existingDesk) ? existingDesk : {};
  const basePanels = Array.isArray(base.panels) ? base.panels : [];
  const panels = [readPanel(m, 0, basePanels[0])];
- if(m.countValue === '2')panels.push(readPanel(m, 1, basePanels[1]));
+ if(m.count?.value() === '2')panels.push(readPanel(m, 1, basePanels[1]));
  return {...base, panels};
 }
 
