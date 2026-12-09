@@ -12,7 +12,6 @@ import {layoutStable,pollUntil} from './waits.mjs';
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms)); // espera fixa: pausa entre a tecla e a leitura do foco
 const activeId=page=>page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName||'');
-const inPop=page=>page.evaluate(()=>document.activeElement?.closest?.('#chat-more-pop,#conversations-pop,#study-plan-pop')?.id||'');
 
 await withArtifacts('a11y-app',async ctx=>{
  const runtime=ctx.runtime=newRuntime('a11y-app');
@@ -56,17 +55,28 @@ await withArtifacts('a11y-app',async ctx=>{
  await page.keyboard.press('Escape');await wait(500);
  assert.equal(await activeId(page),'chat-more','Esc no menu devolve o foco ao gatilho');
 
- /* A4: popover de sessões fecha quando o Tab sai dele (sem órfão aberto). */
+ /* A4: popover de sessões é não-modal (contrato do sidechat-ui): o foco sai
+    para o composer sem armadilha e o popover continua aberto; o Esc fecha. */
  await page.locator('#session-title').focus();
  await page.keyboard.press('Enter');await wait(600);
  assert.equal(await activeId(page),'conv-search','abrir as sessões foca a busca');
- for(let i=0;i<6;i++){await page.keyboard.press('Tab');await wait(80);if(!(await inPop(page)))break;}
- assert.equal(await page.evaluate(()=>document.querySelector('#conversations-pop')?.hidden),true,'sair com Tab fecha o popover de sessões');
+ await page.locator('#prompt').fill('rascunho enquanto a lista está aberta');
+ await wait(300);
+ assert.equal(await page.evaluate(()=>document.querySelector('#conversations-pop')?.hidden),false,'popover segue aberto com o foco no composer');
+ await page.keyboard.press('Escape');await wait(500);
+ assert.equal(await page.evaluate(()=>document.querySelector('#conversations-pop')?.hidden),true,'Esc fecha o popover mesmo com o foco fora');
+ await page.locator('#session-title').focus();
+ await page.keyboard.press('Enter');await wait(600);
+ await page.keyboard.press('Escape');await wait(500);
+ assert.equal(await activeId(page),'session-title','Esc de dentro devolve o foco ao título');
 
- /* A5: Plano — Enter move o foco para dentro do diálogo; Esc volta ao gatilho. */
+ /* A5: Plano — abre com o foco no gatilho (contrato do study-plan-exams);
+    Tab entra no primeiro controle e o Esc devolve o foco ao gatilho. */
  await page.locator('.study-plan-trigger').focus();
  await page.keyboard.press('Enter');await wait(600);
- assert.equal(await page.evaluate(()=>document.activeElement?.closest?.('#study-plan-pop')?.id||''),'study-plan-pop','Enter no Plano foca o primeiro controle do diálogo');
+ assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('study-plan-trigger')),true,'Enter no Plano mantém o foco no gatilho');
+ await page.keyboard.press('Tab');await wait(200);
+ assert.equal(await page.evaluate(()=>document.activeElement?.closest?.('#study-plan-pop')?.id||''),'study-plan-pop','Tab entra no primeiro controle do Plano');
  await page.keyboard.press('Escape');await wait(500);
  assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('study-plan-trigger')),true,'Esc no Plano devolve o foco ao gatilho');
 

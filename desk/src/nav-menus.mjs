@@ -38,17 +38,6 @@ function menuItemsOf(el){
 /* Foca o item que a tecla pede; devolve se a tecla navegou. O menu acabou de
    abrir por `display:flex`, então os itens já têm caixa no mesmo quadro. */
 function focusMenuItem(el,key){
- /* Diálogo (Plano): sem itens de menu, o teclado entra no primeiro controle
-    (Home/seta para baixo) ou no último (End/seta para cima). */
- const pop=el.querySelector('.nav-pop');
- if(pop?.getAttribute('role')==='dialog'){
-  if(key!=='Home'&&key!=='End')return false;
-  const controls=[...pop.querySelectorAll('button, input, textarea, select')].filter(node=>!node.matches(':disabled')&&!node.hidden&&node.tabIndex>=0&&node.getClientRects().length);
-  const target=key==='End'?controls.at(-1):controls[0];
-  if(!target)return false;
-  target.focus();
-  return true;
- }
  const items=menuItemsOf(el);
  const next=menuStep(key,items.indexOf(/** @type {HTMLButtonElement} */(document.activeElement)),items.length);
  if(next===null)return false;
