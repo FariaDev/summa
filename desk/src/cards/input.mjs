@@ -64,12 +64,14 @@ export function dobrarTextoDaAlternativa(value) {
 const segmentadorDeGrafemas = new Intl.Segmenter('und', {granularity: 'grapheme'});
 
 /**
- * Chave do rótulo visível (#661, revisão da #668). Símbolo curto (≤3
- * grafemas) compara exato após NFC: nele a caixa é o significado — `x`/`X`,
- * `S`/`s` (entropia × segundos), `ΔH`/`δh`, `mL`/`ML` são alternativas
- * legítimas e visivelmente diferentes para o aluno. Texto longo (palavra ou
- * frase) dobra inteiro: `Água`/`água` e `É energia`/`é energia` são gêmeas.
- * Grafemas por `Intl.Segmenter`, não por unidade de código.
+ * Chave única da alternativa (#661, revisões da #668): rótulo, valor e
+ * resposta certa passam todos por ela. Símbolo curto (≤3 grafemas) compara
+ * exato após NFC: nele a caixa é o significado — `x`/`X`, `S`/`s`
+ * (entropia × segundos), `ΔH`/`δh`, `mL`/`ML` são alternativas legítimas e
+ * visivelmente diferentes para o aluno, e a correção também é exata (quem
+ * marcou `X` não acertou `x`). Texto longo (palavra ou frase) dobra inteiro:
+ * `Água`/`água` e `É energia`/`é energia` são gêmeas. Grafemas por
+ * `Intl.Segmenter`, não por unidade de código. Uma fonte só decide a chave.
  * @param {string} label
  * @returns {string}
  * @example chaveDoRotuloDaAlternativa('ΔH') // 'ΔH'
@@ -136,9 +138,9 @@ export function normalizeQuiz(raw) {
   const multiSelect = raw.multiSelect === true;
   const correctValues = correctValuesOf(raw.correctAnswer, options, multiSelect);
   const rotulos = options.map((option) => chaveDoRotuloDaAlternativa(option.label));
-  const valores = options.map((option) => dobrarTextoDaAlternativa(option.value));
+  const valores = options.map((option) => chaveDoRotuloDaAlternativa(option.value));
   for (const correct of correctValues) {
-    if (!quizcardCore.cartaoValidoComRotulos(listaBend(rotulos), listaBend(valores), dobrarTextoDaAlternativa(correct))) {
+    if (!quizcardCore.cartaoValidoComRotulos(listaBend(rotulos), listaBend(valores), chaveDoRotuloDaAlternativa(correct))) {
       fail('options', raw.options, 'alternativas não vazias e distintas, com a resposta certa entre elas');
     }
   }

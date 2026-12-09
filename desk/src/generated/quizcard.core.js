@@ -101,7 +101,7 @@ function $mesmoComprimento($0, $1) {
   }
 }
 function $cartaoValidoComRotulos(_rotulos_0, _valores_0, _certa_0) {
-  return $Bool_and($$mesmoComprimento(_rotulos_0, _valores_0), $$Bool_and($$alternativasExatasValidas(_rotulos_0), $$cartaoValido(_valores_0, _certa_0)));
+  return $Bool_and($$mesmoComprimento(_rotulos_0, _valores_0), $$Bool_and($$alternativasExatasValidas(_rotulos_0), $$Bool_and($$alternativasExatasValidas(_valores_0), $$alternativaExataRepetida(_certa_0, _valores_0))));
 }
 function $newCard() {
   return { $: "Card", answered: false, correct: false, dismissed: false, send: { $: "SendState.NotSent" }, choice: "" };
@@ -347,7 +347,6 @@ var $$String_eq = $String_eq;
 var $$alternativaExataRepetida = $alternativaExataRepetida;
 var $$alternativasExatasValidas = $alternativasExatasValidas;
 var $$mesmoComprimento = $mesmoComprimento;
-var $$cartaoValido = $cartaoValido;
 var $$String_order = $String_order;
 var $$Char_to_lower = $Char_to_lower;
 var $$Char_is_upper = $Char_is_upper;

@@ -63,8 +63,9 @@ test('alternativa de uma letra é legítima; text presente e vazio é recusado',
  assert.equal(strings.correctAnswer,'B');
  const iguais=normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'A'},{label:'B',text:'B'}],correctAnswer:'A'});
  assert.deepEqual(iguais.options.map(option=>option.label),['A','B']);
- assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:['A','a'],correctAnswer:'A'}),
-  /alternativas não vazias/);
+ /* `A`/`a` sem value: símbolo curto, a caixa é o significado (revisão da #668). */
+ const curtos=normalizarRespostaDoQuiz({question:'Q?',options:['A','a'],correctAnswer:'A'});
+ assert.equal(curtos.correctAnswer,'A');
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'}),
   /options\[0\]\.text.*não vazio/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'   '},{label:'B',text:'texto'}],correctAnswer:'B'}),
@@ -166,6 +167,15 @@ test('símbolo curto que difere só na caixa é alternativa legítima, com value
  assert.equal(simbolos('x','X').correctAnswer,'x2');
  assert.deepEqual(parseQuiz(JSON.stringify({question:'Q?',options:[
   {label:'A',text:'ΔH',value:'x1'},{label:'B',text:'δh',value:'x2'}],correctAnswer:'x1'})).correctValues,['x1']);
+});
+
+test('símbolo curto sem value explícito também é aceito nos Livros, e `X` não casa com `x` (revisão #668)',()=>{
+ assert.equal(normalizarRespostaDoQuiz({question:'Q?',options:['S','s'],correctAnswer:'s'}).correctAnswer,'s');
+ assert.deepEqual(parseQuiz(JSON.stringify({question:'Q?',options:['x','X'],correctAnswer:'X'})).correctValues,['X']);
+ assert.equal(normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'ΔH'},{label:'B',text:'δh'}],correctAnswer:'ΔH'}).correctAnswer,'ΔH');
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:['x','w'],correctAnswer:'X'}),
+  /alternativas não vazias/);
 });
 
 test('correctAnswer que só casa sob dobra resolve para o valor da opção (#658)',()=>{
@@ -274,6 +284,7 @@ test('o núcleo do cartão recusa alternativa vazia, repetida ou resposta fora',
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v2'),true);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['a','a']),lista(['v1','v2']),'v2'),false);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['A','a']),lista(['v1','v2']),'v2'),true);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['A','a']),'a'),true);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v1']),'v1'),false);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um']),lista(['v1','v2']),'v1'),false);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v3'),false);
