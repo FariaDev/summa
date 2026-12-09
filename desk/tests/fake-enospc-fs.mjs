@@ -4,8 +4,6 @@
 // real. Gravações por descritor (fd numérico, caminho do atomicWrite) e
 // temporários passam pela escrita real: é o comportamento que separa a
 // gravação direta (corrompe) da atômica (preserva o arquivo antigo).
-import fs from 'node:fs';
-
 /**
  * Devolve um `writeFileSync` falso que falha com ENOSPC só nos caminhos que
  * `shouldFail` apontar; nesses, deixa escrita parcial antes de lançar.
