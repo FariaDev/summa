@@ -316,6 +316,12 @@ await withArtifacts('tutor-header',async ctx=>{
  await page.locator('#sidechat-close').click();
  await page.waitForFunction(()=>document.querySelector('#sidechat-toggle').getAttribute('aria-pressed')==='false');
 
+ /* Volta à sessão A semeada: o título dela é o assunto, não a data. */
+ await openSessionById(page,sessionA);
+ await page.waitForFunction(id=>document.querySelector('#session-title').dataset.session===id,sessionA,{timeout:30000});
+ await statusOnline(page,{timeout:60000});
+ assert.equal(await currentEngine(page),'opencode','a sessão atual é a OpenCode A');
+
  /* ---------- janela baixa: nada estoura e o cabeçalho fica à vista ---------- */
  for(const text of ['primeira pergunta','segunda pergunta','terceira pergunta','quarta pergunta']){
   await page.locator('#prompt').fill(text);
