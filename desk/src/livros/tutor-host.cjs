@@ -6,6 +6,7 @@ const {readJson,atomicWrite}=require('../../json-file.cjs');
 const conversas=require('../agents/conversations.cjs');
 const {resolveImageParts}=require('../agents/conversation-attachments.cjs');
 const {message}=require('../i18n.mjs');
+const {injectTurnMarks}=require('../agents/turn-marks.mts');
 const {localDoLivro,turnoDoLivro,falaDoLivro}=require('./tutor-contexto.mjs');
 const {abrirIndiceTutor}=require('./tutor-leitura.cjs');
 
@@ -41,13 +42,28 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
  const erros=new Map();
  const nome=id=>'livro:'+id;
  const registro=file=>conversas.readClaudeConversation(file,{runtime});
+ /* #653: a marca do último turno recusado sem resposta depois dela. É o aviso
+    do painel ao reabrir (o mapa de erros é da sessão); turno novo ocupado não
+    ressuscita a marca antiga — a dele chega pelo `turn_mark`. */
+ function textoDaMarca(lista){
+  let marca='',respondeu=false;
+  for(const m of Array.isArray(lista)?lista:[]){
+   if(m?.role==='user'){marca='';respondeu=false;continue;}
+   if(m?.turnMark?.text){marca=String(m.turnMark.text);respondeu=false;continue;}
+   if(marca&&!respondeu&&m?.role==='assistant'&&textoDaFala(m).trim())respondeu=true;
+  }
+  return respondeu?'':marca;
+ }
  const estado=(file,canal)=>{
   const record=registro(file);
-  return {engine:record?.engine,mensagens:falas(canal?.messages()??record?.messages??[],{runtime,descriptor:file}),
+  /* #653: com canal, as mensagens já vêm com as marcas injetadas (a fonte é o
+     serviço, como no lateral); sem canal, do topo do descritor. */
+  const lista=canal?.messages()??injectTurnMarks(record?.messages??[],record?.turnMarks||[]);
+  return {engine:record?.engine,mensagens:falas(lista,{runtime,descriptor:file}),
    ocupado:!!canal?.isBusy(),incerto:canal?.isUncertain()??record?.delivery?.status==='uncertain',
    modelo:typeof record?.model==='string'?record.model:'',
    esforco:typeof record?.effort==='string'?record.effort:'',
-   erro:erros.get(file)||''};
+   erro:erros.get(file)||(canal?.isBusy()?'':textoDaMarca(lista))};
  };
  /* Só modelo e esforço entram na conversa nova: o retorno do `openCodeDefault`
     é de confiança, mas o descritor não ganha campo que não conhece. */
@@ -76,7 +92,10 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
     fecha o turno com o aviso genérico. Acumular num mapa, em vez de espremer
     no estado de cada evento, mantém a frase até o próximo turno. */
  function anotarErro(file,evento){
+  /* #653: a marca da recusa (e o aviso atrasado da #657) são a frase do painel,
+     não a falha genérica do `agent_settled`. */
   const mensagem=evento.type==='desk_error'?evento.message:
+   evento.type==='turn_mark'||(evento.type==='desk_warn'&&evento.code==='OPENCODE_MODEL_UNAVAILABLE')?evento.message:
    evento.type==='message_end'&&evento.message?.role==='assistant'?evento.message.errorMessage:
    evento.type==='agent_settled'&&evento.isError===true?evento.message:'';
   if(mensagem)erros.set(file,String(mensagem));
@@ -93,7 +112,8 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   };
   const onEvent=e=>{
    if(e.type==='agent_settled')queueMicrotask(()=>notificar(e));
-   else if(['message_end','agent_start','turn_start','desk_error'].includes(e.type))notificar(e);
+   else if(['message_end','agent_start','turn_start','desk_error','turn_mark'].includes(e.type))notificar(e);
+   else if(e.type==='desk_warn'&&e.code==='OPENCODE_MODEL_UNAVAILABLE')notificar(e);
   };
   canal=connect({id,descriptor,engine:registro(descriptor)?.engine,onEvent});
   canais.set(id,canal);

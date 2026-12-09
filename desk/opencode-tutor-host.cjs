@@ -193,6 +193,9 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
     });
     const service=new NativeService({adapter, engine: 'opencode', uncertain: record.delivery?.status === 'uncertain', messages: record.messages || [],
       onMessages: persistence.onMessages, onSelection: persistence.onSelection,
+      /* #653: a marca de turno recusado (#551) nasce também aqui — o lateral e
+         o tutor do Livros compartilham este connectSide, então a fonte é uma só. */
+      persistTurnMark: persistence.persistTurnMark, readTurnMarks: persistence.readTurnMarks,
       resolveImages: parts => attachments.resolveImageParts(parts, {runtime, descriptor}),
       lastTurn: persistence.lastTurn, onTurn: persistence.onTurn});
     if(bookId){
