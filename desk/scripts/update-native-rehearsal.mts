@@ -60,7 +60,16 @@ import {
   seedEnsaioRuntime,
   waitForEnsaio,
 } from './update-rehearsal-shared.mts';
-import type {EnsaioPlatformKind} from './update-rehearsal-shared.mts';
+import type {EnsaioFs, EnsaioPlatformKind} from './update-rehearsal-shared.mts';
+
+/* O `fs` real entra na lógica pura do shared por este adaptador explícito
+   (as assinaturas dos overloads do `node:fs` não casam com a porta). */
+const ensaioFs: EnsaioFs = {
+  readFileSync: (file, encoding) => fs.readFileSync(file, encoding),
+  writeFileSync: (file, content) => fs.writeFileSync(file, content),
+  mkdirSync: (dir, options) => { fs.mkdirSync(dir, options); },
+  existsSync: (file) => fs.existsSync(file),
+};
 
 const DRIVER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'update-native-driver.mts');
 const DRIVER_TIMEOUT_MS = 15 * 60 * 1000;
@@ -247,7 +256,7 @@ async function rehearseMacosDmg(context: EnsaioContext): Promise<string> {
     try { fs.rmdirSync(mount); } catch { /* já foi */ }
   }
   const payloadDir = path.join(bundlePath, 'Contents', 'Resources', 'app');
-  assertPayloadVersion(fs, payloadDir, context.from, 'versão de partida');
+  assertPayloadVersion(ensaioFs, payloadDir, context.from, 'versão de partida');
   const markerFrom = readReleaseMarker(payloadDir);
   if (markerFrom.kind !== 'macos-dmg') {
     throw Error(`marcador da partida: recebido kind ${JSON.stringify(markerFrom.kind)}; esperado "macos-dmg"`);
@@ -260,12 +269,13 @@ async function rehearseMacosDmg(context: EnsaioContext): Promise<string> {
 
   const velha = spawn(exePath, [], {env: context.env, stdio: 'ignore'});
   if (!velha.pid) throw Error('a Mesa da partida não nasceu');
-  context.pids.push(velha.pid);
+  const velhaPid = velha.pid;
+  context.pids.push(velhaPid);
   await waitForEnsaio(async () => {
     if (velha.exitCode !== null) throw Error(`a Mesa da partida fechou sozinha: código ${velha.exitCode}`);
     return fs.existsSync(path.join(context.runtimeDir, 'desk.log')) ? true : null;
   }, 90000, 'a Mesa da partida escrever o desk.log', 1000);
-  logEnsaio(`Mesa v${context.from} aberta (pid ${velha.pid})`);
+  logEnsaio(`Mesa v${context.from} aberta (pid ${velhaPid})`);
 
   const stageDir = path.join(context.workDir, 'update-dmg');
   const {child, stderr} = spawnDriver(context, {
@@ -277,7 +287,7 @@ async function rehearseMacosDmg(context: EnsaioContext): Promise<string> {
     runtimeDir: context.runtimeDir,
     bundlePath,
     dmgStageDir: stageDir,
-    appPid: velha.pid,
+    appPid: velhaPid,
   });
   await waitForEnsaio(async () => {
     const errorFile = path.join(stageDir, 'error');
@@ -289,9 +299,9 @@ async function rehearseMacosDmg(context: EnsaioContext): Promise<string> {
   }, DRIVER_TIMEOUT_MS, 'o worker pré-extrair o DMG novo (ready)', 1000);
   logEnsaio('DMG novo baixado, conferido e pré-extraído; fechando a partida para a troca');
   await waitForChildExit(child, 60000, 'o driver terminar após o ready').catch(() => null);
-  process.kill(velha.pid, 'SIGTERM');
+  process.kill(velhaPid, 'SIGTERM');
   await waitForEnsaio(() => (velha.exitCode !== null ? true : null), 30000, 'a partida sair', 250).catch(async () => {
-    process.kill(velha.pid, 'SIGKILL');
+    process.kill(velhaPid, 'SIGKILL');
     await ensaioSleep(1000);
   });
 
@@ -300,7 +310,7 @@ async function rehearseMacosDmg(context: EnsaioContext): Promise<string> {
      predicado só esconde qual delas faltou (lá o worker esperou o PID errado
      e a nova abertura morreu no lock de instância, sem settle nenhum). */
   const estadoDoBundle = () => ({
-    version: installedPayloadVersion(fs, payloadDir),
+    version: installedPayloadVersion(ensaioFs, payloadDir),
     marker: String(readReleaseMarker(payloadDir).version ?? ''),
     result: readEnsaioSettledResult(context.runtimeDir),
     pids: pidsPorCaminho(exePath),
@@ -360,7 +370,7 @@ async function rehearseLinuxAppImage(context: EnsaioContext): Promise<string> {
   fs.mkdirSync(extractOld, {recursive: true});
   runSystem(installedPath, ['--appimage-extract'], {cwd: extractOld, env: context.env});
   const payloadOld = path.join(extractOld, 'squashfs-root', 'resources', 'app');
-  assertPayloadVersion(fs, payloadOld, context.from, 'versão de partida');
+  assertPayloadVersion(ensaioFs, payloadOld, context.from, 'versão de partida');
   logEnsaio(`partida v${context.from} instalada em ${installedPath}`);
 
   const {child, stderr} = spawnDriver(context, {
@@ -396,7 +406,7 @@ async function rehearseLinuxAppImage(context: EnsaioContext): Promise<string> {
   fs.mkdirSync(extractNew, {recursive: true});
   runSystem(installedPath, ['--appimage-extract'], {cwd: extractNew, env: context.env});
   const payloadNew = path.join(extractNew, 'squashfs-root', 'resources', 'app');
-  assertPayloadVersion(fs, payloadNew, context.target, 'versão instalada');
+  assertPayloadVersion(ensaioFs, payloadNew, context.target, 'versão instalada');
   const deskLog = path.join(context.runtimeDir, 'desk.log');
   if (!fs.existsSync(deskLog) || !fs.readFileSync(deskLog, 'utf8').trim()) {
     throw Error(`desk.log do AppImage novo: recebido vazio/ausente em ${deskLog}; esperado o log de abertura`);
@@ -421,7 +431,7 @@ async function main(): Promise<void> {
   const homeDir = path.join(workDir, 'home');
   fs.mkdirSync(runtimeDir, {recursive: true});
   fs.mkdirSync(homeDir, {recursive: true});
-  const {sentinel} = seedEnsaioRuntime(fs, runtimeDir, target, Date.now());
+  const {sentinel} = seedEnsaioRuntime(ensaioFs, runtimeDir, target, Date.now());
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     HOME: homeDir,
@@ -444,7 +454,7 @@ async function main(): Promise<void> {
     if (!prova) {
       throw Error(`sistema do ensaio nativo: recebido ${JSON.stringify(process.platform)}; esperado "darwin" (DMG) ou "linux" (AppImage) — o Windows tem o ensaio dele`);
     }
-    assertEnsaioSentinel(fs, runtimeDir, sentinel);
+    assertEnsaioSentinel(ensaioFs, runtimeDir, sentinel);
     logEnsaio(`ok — ${prova}; config.json do runtime intacto`);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);

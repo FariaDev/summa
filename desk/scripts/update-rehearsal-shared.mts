@@ -25,9 +25,9 @@ const signature = require('../updater-signature.cjs') as {
   };
 };
 
-/** A superfície de disco que a lógica pura do ensaio usa (o `fs` real serve). */
+/** A superfície de disco que a lógica pura do ensaio usa (o `fs` real entra por um adaptador no orquestrador). */
 export type EnsaioFs = {
-  readFileSync(file: string, encoding: string): string;
+  readFileSync(file: string, encoding: 'utf8'): string;
   writeFileSync(file: string, content: string): void;
   mkdirSync(dir: string, options: {recursive: boolean}): void;
   existsSync(file: string): boolean;
