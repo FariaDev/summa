@@ -1,6 +1,6 @@
 // @ts-check
 import {loadPdfjs} from './pdfjs-loader.mjs';
-import pdfPage from '../generated/pdfpageview.core.js';
+import {highlightNode} from './pdf-page-view.mjs';
 import findCore from '../generated/find.core.js';
 import {toNat} from '../bend-nat.mjs';
 import {renderChildren} from '../view-host.mjs';
@@ -56,7 +56,7 @@ function originalOffset(text,index,end){
  return text.length;
 }
 function paintFindSpan(span,text,foldedLength,ranges){
- const nodes=[],nths=[],node=pdfPage['hlNode.go'];
+ const nodes=[],nths=[],node=highlightNode;
  const aligned=foldedLength===text.length&&text===text.normalize('NFC');
  let cursor=0;
  for(const [from,to,nth] of ranges){

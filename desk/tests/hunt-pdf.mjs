@@ -28,9 +28,9 @@ function oldHighlight(text,folded,term){
 }
 function listToArray(nodes){const out=[];for(let cur=nodes;cur&&cur.$==='Con';cur=cur.tail)out.push(cur.head);return out;}
 function newHighlight(text,folded,term){
- return listToArray(pdfPage.hlSegments(text,folded,term)).map(node=>node.$==='ViewEl'
-  ?{t:'mark',s:node.kids.head.text}
-  :{t:'text',s:node.text});
+ return listToArray(pdfPage.hlSegments(text,folded,term)).map(seg=>seg.hit
+  ?{t:'mark',s:seg.text}
+  :{t:'text',s:seg.text});
 }
 const shape=segs=>segs.map(s=>`${s.t==='mark'?'[':'`'}${s.s}${s.t==='mark'?']':'`'}`).join('');
 let seed=0xC0FFEE;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import {ptText} from './pt-text.mjs';
 import assert from 'node:assert/strict';
 import sheet from '../src/generated/readersheet.core.js';
-import pdfPage from '../src/generated/pdfpageview.core.js';
+import {viewportNode,dropHintText,emptyOptionLabel} from '../src/pdf/pdf-page-view.mjs';
 import {build} from '../src/view-host.mjs';
 
 /* DOM falso mínimo (o mesmo desenho do `pdfpageview.test.mjs`): o aplicador só
@@ -81,17 +81,16 @@ test('o pedido ao tutor cita a matéria e fala de lista de exercícios', () => {
 });
 
 test('o miolo do leitor: folha no estado PdfSheet, nada mudou nos outros', () => {
-  const out = pdfPage.viewport({$: 'PdfSheet', course: 'Cálculo I'}, {$: 'Nil'});
-  assert.equal(out.$, 'Some');
-  assert.equal(attr(build(out.value, {}), 'class'), 'reader-sheet');
-  const placeholder = pdfPage.viewport({$: 'PdfEmpty'}, {$: 'Nil'});
-  assert.equal(attr(build(placeholder.value, {}), 'class'), 'pdf-placeholder');
-  assert.deepEqual(pdfPage.viewport({$: 'PdfLoading'}, {$: 'Nil'}), {$: 'None'});
-  const failed = pdfPage.viewport({$: 'PdfFailed', reason: 'arquivo removido'}, {$: 'Nil'});
-  assert.equal(attr(build(failed.value, {}), 'class'), 'pdf-failed');
+  const out = viewportNode({$: 'PdfSheet', course: 'Cálculo I'});
+  assert.equal(attr(build(out, {}), 'class'), 'reader-sheet');
+  const placeholder = viewportNode({$: 'PdfEmpty'});
+  assert.equal(attr(build(placeholder, {}), 'class'), 'pdf-placeholder');
+  assert.equal(viewportNode({$: 'PdfLoading'}), null);
+  const failed = viewportNode({$: 'PdfFailed', reason: 'arquivo removido'});
+  assert.equal(attr(build(failed, {}), 'class'), 'pdf-failed');
 });
 
 test('a sobreposição do arrasto diz o rótulo do leitor', () => {
-  assert.equal(ptText(pdfPage.dropHintText('Formulário & apoio')), 'Solte para abrir em Formulário & apoio');
-  assert.equal(ptText(pdfPage.emptyOptionLabel()), 'Nenhum material');
+  assert.equal(ptText(dropHintText('Formulário & apoio')), 'Solte para abrir em Formulário & apoio');
+  assert.equal(ptText(emptyOptionLabel()), 'Nenhum material');
 });

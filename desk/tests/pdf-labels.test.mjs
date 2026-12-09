@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import {offsetFacts,offsetFromRecord,labelsList,readDocLabels,normalizeOffset,MAX_PAGE_OFFSET} from '../src/pdf/pdf-labels.mjs';
 import {bindPdfDrop,draggedLooksPdf,isPdfFile} from '../src/pdf/pdf-drop.mjs';
 import pdfPage from '../src/generated/pdfpageview.core.js';
+import {printedStatusText,printedCurrentText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedSavedOffsetText,dropOpenedText,dropInvalidText,dropOpeningText,dropUnavailableText,printedRowNode,dropHintNode} from '../src/pdf/pdf-page-view.mjs';
 import {build} from '../src/view-host.mjs';
 import {ptText} from './pt-text.mjs';
 
@@ -143,18 +144,22 @@ test('printedLabel é a página FÍSICA: goto/estado/citação não mudam', () =
 });
 
 /* O host junta o modo do ajuste e o rótulo da página (pdf.mjs): um núcleo não concatena mensagens (#41). */
-const panelStatus = (own, offset, label) => `${ptText(pdfPage.printedStatusText(own, offset))} · ${ptText(pdfPage.printedCurrentText(label))}`;
+const panelStatus = (own, offset, label) => `${ptText(printedStatusText(own, offset))} · ${ptText(printedCurrentText(label))}`;
 
 test('textos do controle: status, achado e ajuste salvo', () => {
   assert.equal(panelStatus(false, {$: 'OffsetValue', negative: false, magnitude: 2}, '5'), 'Impressa = física + 2 · Impressa: 5');
+  assert.equal(panelStatus(false, {$: 'OffsetValue', negative: true, magnitude: 3}, '5'), 'Impressa = física - 3 · Impressa: 5');
   assert.equal(panelStatus(true, {$: 'OffsetAuto'}, ''), 'Numeração do PDF · Esta página não tem número impresso.');
-  assert.equal(ptText(pdfPage.printedFoundText('iv', 7)), 'Impressa iv → página 7.');
-  assert.equal(ptText(pdfPage.printedNotFoundText()), 'Rótulo não encontrado neste PDF.');
-  assert.equal(ptText(pdfPage.printedBadOffsetText()), 'Use um inteiro entre -1000000 e 1000000.');
-  assert.equal(ptText(pdfPage.printedSavedOffsetText({$: 'OffsetAuto'})), 'Numeração impressa no automático.');
-  assert.equal(ptText(pdfPage.printedSavedOffsetText({$: 'OffsetValue', negative: true, magnitude: 3})), 'Deslocamento -3 salvo.');
-  assert.equal(ptText(pdfPage.dropOpenedText('Extra.pdf', 'Formulário')), '“Extra.pdf” aberto em Formulário.');
-  assert.equal(ptText(pdfPage.dropInvalidText()), 'Solte um arquivo PDF neste leitor.');
+  assert.equal(ptText(printedFoundText('iv', 7)), 'Impressa iv → página 7.');
+  assert.equal(ptText(printedNotFoundText()), 'Rótulo não encontrado neste PDF.');
+  assert.equal(ptText(printedBadOffsetText()), 'Use um inteiro entre -1000000 e 1000000.');
+  assert.equal(ptText(printedSavedOffsetText({$: 'OffsetAuto'})), 'Numeração impressa no automático.');
+  assert.equal(ptText(printedSavedOffsetText({$: 'OffsetValue', negative: true, magnitude: 3})), 'Deslocamento -3 salvo.');
+  assert.equal(ptText(printedSavedOffsetText({$: 'OffsetValue', negative: false, magnitude: 2})), 'Deslocamento +2 salvo.');
+  assert.equal(ptText(dropOpenedText('Extra.pdf', 'Formulário')), '“Extra.pdf” aberto em Formulário.');
+  assert.equal(ptText(dropInvalidText()), 'Solte um arquivo PDF neste leitor.');
+  assert.equal(ptText(dropOpeningText()), 'Abrindo o PDF…');
+  assert.equal(ptText(dropUnavailableText()), 'Esta versão da Summa ainda não aceita PDF solto no leitor.');
 });
 
 /* ------------------------------------------------------------------ */
@@ -162,27 +167,27 @@ test('textos do controle: status, achado e ajuste salvo', () => {
 /* ------------------------------------------------------------------ */
 
 test('printedRow: form escondido por padrão, aberto sem hidden, submit GoPrinted', () => {
-  const closed = build(pdfPage.printedRow('Enunciado', false), {});
+  const closed = build(printedRowNode('Enunciado', false), {});
   assert.equal(attr(closed, 'class'), 'pdf-printed');
   assert.equal(attr(closed, 'on:submit') ?? null, null); // on:* vira listener, não atributo
   assert.equal(attr(closed, 'hidden'), '');
   assert.equal(attr(closed, 'aria-label'), 'Numeração impressa de Enunciado');
-  const open = build(pdfPage.printedRow('Enunciado', true), {});
+  const open = build(printedRowNode('Enunciado', true), {});
   assert.equal(attr(open, 'hidden'), undefined);
-  const submit = pdfPage.printedRow('Enunciado', true).attrs;
+  const submit = printedRowNode('Enunciado', true).attrs;
   assert.equal(submit.tail.head.name, 'on:submit');
   assert.equal(submit.tail.head.value, 'GoPrinted');
-  const input = build(pdfPage.printedInput('Enunciado'), {});
+  const input = open.children[0];
   assert.equal(attr(input, 'placeholder'), 'ex.: 5, iv, A-2');
   assert.equal(attr(input, 'aria-label'), 'Ir para página impressa em Enunciado');
-  const offset = build(pdfPage.printedOffsetInput('Enunciado'), {});
+  const offset = open.children[3].children[0].children[1];
   assert.equal(attr(offset, 'min'), '-1000000');
   assert.equal(attr(offset, 'max'), '1000000');
   assert.equal(attr(offset, 'type'), 'number');
 });
 
 test('dropHint: rótulos, aria e handlers', () => {
-  const hint = build(pdfPage.dropHint('Enunciado'), {});
+  const hint = build(dropHintNode('Enunciado'), {});
   assert.equal(attr(hint, 'class'), 'pdf-drop-hint');
   assert.equal(attr(hint, 'hidden'), '');
   assert.equal(hint.children[0].text, 'Solte para abrir em Enunciado');

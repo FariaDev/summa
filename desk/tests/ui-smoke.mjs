@@ -29,11 +29,11 @@ await withArtifacts('smoke',async ctx=>{
  await page.waitForFunction(()=>document.querySelectorAll('.page-total').length===2&&[...document.querySelectorAll('.page-total')].every(e=>!e.textContent.includes('—')),{timeout:30000});
  await page.waitForFunction(()=>[...document.querySelectorAll('.pdf-panel')].every(panel=>panel.querySelector('canvas')),{timeout:30000});
  const selects=await page.locator('.pdf-select').evaluateAll(es=>es.map(e=>e.value));assert.ok(selects[0].includes('Limites'));assert.ok(selects[1].includes('Formul'));
- // a moldura do leitor e o documento vêm da view do Bend (core/pdfpageview.bend)
+ // a moldura do leitor vem do aplicador JS (pdf-page-view.mjs, #720)
  const shell=await page.evaluate(()=>{const doc=document.querySelector('.pdf-panel .pdf-document'),pages=doc?[...doc.children]:[];return {titles:[...document.querySelectorAll('.pdf-panel > .pdf-title > strong')].map(el=>el.textContent),tools:[...document.querySelector('.pdf-panel > .pdf-title').children].map(el=>el.className.split(' ')[0]||el.tagName.toLowerCase()),menu:[...document.querySelector('.pdf-panel .pdf-more-pop').children].map(el=>el.className.split(' ')[0]),scaffold:document.querySelectorAll('.pdf-panel [data-icon]').length,cls:doc?doc.className:'',pageCls:pages[0]?pages[0].className:'',first:pages[0]?pages[0].dataset.page:'',style:pages[0]?pages[0].getAttribute('style'):'',count:pages.length};});
- assert.deepEqual(shell.titles,['Enunciado','Formulário & apoio'],'títulos dos leitores vêm da view do Bend');
- assert.deepEqual(shell.tools,['strong','pdf-select','back','pager','page-number','find-toggle','more'],'barra única na ordem da view do Bend');
-assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','collapse'],'Mais opções na ordem da view do Bend');
+ assert.deepEqual(shell.titles,['Enunciado','Formulário & apoio'],'títulos dos leitores vêm da moldura do leitor');
+ assert.deepEqual(shell.tools,['strong','pdf-select','back','pager','page-number','find-toggle','more'],'barra única na ordem da moldura do leitor');
+assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','collapse'],'Mais opções na ordem da moldura do leitor');
  assert.equal(shell.scaffold,0,'o andaime data-icon sai do DOM');
  assert.equal(shell.cls,'pdf-document');assert.equal(shell.pageCls,'pdf-page');assert.equal(shell.first,'1');
  assert.match(shell.style,/^width:\d+(\.\d+)?px;height:\d+(\.\d+)?px$/,'a página é a âncora medida (style do Bend)');
