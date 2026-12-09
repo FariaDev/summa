@@ -48,7 +48,16 @@ function buildBundle(root){
 }
 
 async function switchCourse(page,id){
- await page.locator(`#course-tabs button[data-id="${id}"]`).click();
+ /* Janela estreita (<=1100px, como a do runner do CI): o cabeçalho vira
+    compacto, as abas de matéria somem do CSS e quem troca é o seletor
+    único (`#course-menu`); na larga, a aba. Os dois são o caminho da pessoa. */
+ const tab=page.locator(`#course-tabs button[data-id="${id}"]`);
+ const tabVisible=await tab.evaluate(el=>getComputedStyle(el).display!=='none'&&el.getClientRects().length>0).catch(()=>false);
+ if(tabVisible)await tab.click();
+ else{
+  await page.locator('#course-menu .nav-trigger').click();
+  await page.locator(`#course-pop button[data-id="${id}"]`).click();
+ }
  await page.waitForFunction(async courseId=>(await import('./src/state.mjs')).S.courseId===courseId,id,{timeout:20000});
  await statusOnline(page,{timeout:60000});
 }
