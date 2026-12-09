@@ -105,9 +105,14 @@ test('tela estreita: botão Seções abre a navegação em painel (#631)', async
     assert.match(css, /\.nav-btn\{display:none\}/, 'em tela larga o botão não aparece');
     assert.match(css, /@container site \(max-width:900px\)[\s\S]*?\.tabs\.open\{[^}]*position:absolute/, 'fechada a navegação some; aberta vira painel sob o cabeçalho');
     assert.match(css, /\.nav-btn\[aria-expanded=true\] \.icon\{transform:rotate\(180deg\)\}/);
-    assert.match(css, /@container site \(max-width:560px\)[\s\S]*?\.nav-btn-text\{display:none\}/, 'a 390 px o botão é só a seta');
+    assert.match(css, /@container site \(max-width:359px\)[\s\S]*?\.nav-btn-text\{display:none\}/, 'o texto do botão só some abaixo de 360 px');
+    const bloco560 = css.slice(css.indexOf('@container site (max-width:560px)'), css.indexOf('@container site (max-width:359px)'));
+    assert.doesNotMatch(bloco560, /\.nav-btn-text/, 'a 390 e 360 px o botão mostra "Seções" por inteiro');
     const js = await readFile(join(out, 'assets/js/page.js'), 'utf8');
-    assert.match(js, /Escape/, 'Esc fecha o painel');
+    assert.match(js, /Escape.*closest\('\.top'\)/, 'Esc só age com o foco dentro do cabeçalho');
+    assert.match(js, /e\.detail !== 0/, 'o foco vai ao destino só na ativação por teclado');
+    assert.match(js, /querySelector\('h1, h2'\)/, 'o destino é o título da seção');
+    assert.match(js, /heading\.tabIndex = -1/, 'o título recebe foco programático');
     assert.match(js, /aria-expanded/, 'o botão anuncia o estado');
   } finally {
     await rm(out, {recursive: true, force: true});

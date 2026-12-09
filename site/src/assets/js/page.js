@@ -77,9 +77,20 @@ function initNav() {
   const setNav = (on) => { navBtn.setAttribute('aria-expanded', String(on)); nav.classList.toggle('open', on); };
   const navOpen = () => navBtn.getAttribute('aria-expanded') === 'true';
   navBtn.addEventListener('click', () => setNav(!navOpen()));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && navOpen()) { setNav(false); navBtn.focus(); } });
+  // Esc só dentro do cabeçalho: fora dele, quem responde ao Esc é o resto da página.
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !navOpen() || !e.target.closest('.top')) return; setNav(false); navBtn.focus(); });
   document.addEventListener('click', (e) => { if (navOpen() && !e.target.closest('.top')) setNav(false); });
-  for (const a of $$('#site-nav a')) a.addEventListener('click', () => setNav(false));
+  // Link ativado pelo teclado (detail 0): sem o salto nativo da âncora (que derruba o foco no body),
+  // quem rola até a seção é o foco no título dela.
+  for (const a of $$('#site-nav a')) a.addEventListener('click', (e) => {
+    setNav(false);
+    if (e.detail !== 0) return;
+    const heading = $(a.getAttribute('href'))?.querySelector('h1, h2');
+    if (!heading) return;
+    e.preventDefault();
+    heading.tabIndex = -1;
+    heading.focus();
+  });
   matchMedia('(max-width:900px)').addEventListener('change', (e) => { if (!e.matches) setNav(false); });
   // Âncoras nativas (com scroll-padding no CSS); o data-os só escolhe a aba de Instalar.
   document.addEventListener('click', (e) => { const a = e.target.closest('a[data-os]'); if (a && a.getAttribute('href') === '#instalar') selectOs(a.dataset.os); });
