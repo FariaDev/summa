@@ -1,7 +1,7 @@
 // @ts-check
 import {icon} from '../../icons.mjs';
 import {t,text,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
-import {S} from '../state.mjs';
+import {S, save} from '../state.mjs';
 import {montarEscolhaDoLivro} from './tutor-escolha.mjs';
 import {markup,hydrateMathIn} from '../markdown.mjs';
 import {installMessageLinks} from '../chat/message-links.mjs';
@@ -83,7 +83,7 @@ export function montarTutorLivro(layout,id,titulo,signal){
  const campo=no('textarea'),rodape=no('div','livros-tutor-rodape'),motor=no('span','livros-tutor-motor');
  const erro=no('p','livros-tutor-erro'),enviar=botao(t('livros.tutor.enviar'),'arrowUp','livros-tutor-enviar primary');
  const aviso=no('p','livros-tutor-aviso'),novo=no('button');
- const escolha=montarEscolhaDoLivro({signal,pick:({provider,id})=>void aplicarSelecao({model:{provider,id}}),pickEffort:level=>void aplicarSelecao({level})});
+ const escolha=montarEscolhaDoLivro({signal,guardar:()=>save(true),pick:({provider,id})=>aplicarSelecao({model:{provider,id}}),pickEffort:level=>void aplicarSelecao({level})});
  const parar=botao(t('livros.tutor.parar'),'square'),mensagemErro=()=>mostrarErro(t('livros.tutor.erro'));
  /** @type {Contexto|null} */
  let ponto=null;
@@ -113,14 +113,16 @@ export function montarTutorLivro(layout,id,titulo,signal){
   const aberto=dados?.engine==='opencode'&&lista.length>0;
   if(!aberto){escolha.esconder();motor.hidden=false;return;}
   motor.hidden=true;
-  escolha.mostrar({catalog:lista,model:String(dados?.modelo||''),effort:String(dados?.esforco||''),disabled:!!(ocupado||enviando||incerto||renovando||escolhendo)});
+  escolha.mostrar({catalog:lista,model:String(dados?.modelo||''),effort:String(dados?.esforco||''),disabled:!!(ocupado||enviando||incerto||renovando||escolhendo),online:S.link?.state==='online'});
  }
  function popAberto(aberto){pop.hidden=!aberto;chip.setAttribute('aria-expanded',String(aberto));}
  function atualizar(){
   linha.hidden=!ponto;chip.replaceChildren(...(ponto?miniatura(ponto):[]));
   remover.setAttribute('aria-label',t('livros.tutor.remover'));
   if(!ponto)popAberto(false);
-  campo.placeholder=t('livros.tutor.pergunta');campo.setAttribute('aria-label',campo.placeholder);
+  /* Mesmo placeholder do composer principal (#628): um só texto para
+     "perguntar ao tutor" em todo o app, sem chave própria dos Livros. */
+  campo.placeholder=t('composer.hint.online');campo.setAttribute('aria-label',campo.placeholder);
   enviar.disabled=ocupado||enviando||incerto||renovando||!campo.value.trim();parar.hidden=!(ocupado||enviando);parar.disabled=parando;
   aviso.hidden=novo.hidden=!incerto;aviso.textContent=t('tutor.uncertainDelivery');novo.textContent=t('header.newSession');
   novo.disabled=ocupado||enviando||renovando;

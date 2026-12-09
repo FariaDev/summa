@@ -11,7 +11,7 @@ import {fakeTutorDesk} from './fake-desk-tutor.mjs';
 
 const {window} = installDom();
 const state = await import('../src/state.mjs');
-const {S, connect, invalidateConnect} = state;
+const {S, connect, invalidateConnect, cancelConnect} = state;
 const desk = fakeTutorDesk(window);
 const tick = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -78,4 +78,23 @@ test('dois Chamar na mesma sessão: o getConfig do 1º voo não derruba o 2º', 
   await tick();
   assert.equal(S.connected, true, 'o getConfig do 1º voo não derruba o 2º');
   assert.equal(S.link.state, 'online', 'a sessão segue ligada');
+});
+
+test('cancelar durante o getConfig do erro volta a desligado, sem erro (#688)', async () => {
+  primeState('/A3.jsonl');
+  const flightAt = desk.flights.length;
+  const configAt = desk.configs.length;
+  const a = connect();
+  a.catch(() => {});
+  await tick();
+  desk.flights[flightAt].reject(Error('connect falhou'));
+  await tick(20);
+  assert.equal(desk.configs.length, configAt + 1, 'o catch consultou o getConfig');
+  /* Cancela neste intervalo: a flag só era relida antes do await (#688). */
+  assert.equal(await cancelConnect(), true);
+  desk.configs[configAt].resolve({engine: 'opencode', models: []});
+  await a.catch(() => {});
+  await tick();
+  assert.equal(S.connected, false);
+  assert.equal(S.link.state, '', 'cancelado volta a desligado, sem pintar erro');
 });

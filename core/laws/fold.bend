@@ -26,3 +26,30 @@ law nome_agulha_vazia:
 # Caixa não importa.
 law nome_caixa:
   {F.matchesAny("limites.pdf", ["LIMITES"]) == True{} : Bool}
+
+law nome_grego_caixa:
+  {F.matchesAny("Άλφα βήτα", ["άλφα"]) == True{} : Bool}
+
+law nome_cirilo_caixa:
+  {F.matchesAny("Москва", ["москва"]) == True{} : Bool}
+
+law branco_unicode:
+  {F.soBrancos("\u{00A0}\u{2003}\u{202F}") == True{} : Bool}
+
+law texto_nao_branco:
+  {F.soBrancos("a\u{00A0}") == False{} : Bool}
+
+law nome_cirilo_io:
+  {F.matchesAny("Ёлка", ["ёлка"]) == True{} : Bool}
+
+law nome_cirilo_curto:
+  {F.matchesAny("Йога", ["йога"]) == True{} : Bool}
+
+law nome_grego_omega_tonos:
+  {F.matchesAny("Ώρα", ["ώρα"]) == True{} : Bool}
+
+law nome_cirilo_breve:
+  {F.matchesAny("Ўзбек", ["ўзбек"]) == True{} : Bool}
+
+law nome_grego_dialitika_tonos:
+  {F.matchesAny("ΰx", ["Ϋ\u{0301}x"]) == True{} : Bool}

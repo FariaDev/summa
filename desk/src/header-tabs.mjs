@@ -113,6 +113,9 @@ function renderCourseMenu(){
  renderChildren(pop,tabsCore.courseMenuItemsAt(toCoreCourses(courseTabsOnly(tabsCourses)),activeTabId(),String(S.currentCourseId||''),!!S.ggbActive,tabsLocked()),tabsHandlers);
  iconize(pop);
  labelCourseOptions(pop);
+ /* #618: com o lugar atual na Livre, o cabeçalho esconde a aba homônima no
+    modo compacto (o CSS decide; aqui só o fato entra na barra). */
+ document.querySelector('header')?.classList.toggle('free-current',S.currentCourseId===FREE_COURSE_ID);
  const current=tabsCourses.find(c=>c?.id===S.currentCourseId);
  const courseName=String(current?.name||current?.id||t('tabs.course'));
  if(label&&label.textContent!==courseName){

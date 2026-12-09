@@ -58,7 +58,9 @@ function notApplicable(plan: MutationPlan): string {
  * @example formatScoreboard(report).startsWith('<!-- mutantes-do-diff -->') // true
  */
 export function formatScoreboard(report: MutationReport): string {
-  if (!report.runs.length && !report.errors.length) return notApplicable(report.plan);
+  /* Tudo parado pelo orçamento não é "não aplicável" (#683): o motivo é o
+     tempo esgotado, que a seção Amostra deste mesmo placar já declara. */
+  if (!report.runs.length && !report.errors.length && !report.skippedByTime.length) return notApplicable(report.plan);
   const mutants = report.runs.flatMap((run) => run.mutants);
   const counts = countMutants(mutants);
   const valid = counts.killed + counts.survived;

@@ -83,14 +83,14 @@ async function openAppearance(page){
 }
 async function pickSoft(page){
  await openAppearance(page);
- await page.locator('#pdf-dark').selectOption('soft');
+ await page.locator('#pdf-dark [data-level="soft"]').click();
  await page.waitForFunction(()=>document.documentElement.dataset.pdfDark==='soft');
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
 }
 async function pickInvert(page){
  await openAppearance(page);
- await page.locator('#pdf-dark').selectOption('invert');
+ await page.locator('#pdf-dark [data-level="invert"]').click();
  await page.waitForFunction(()=>!document.documentElement.dataset.pdfDark);
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);

@@ -128,6 +128,16 @@ export function createConnectRunner(deps) {
     S.connectingSession = S.currentSession;
     deps.setTabsDisabled(true);
     deps.connectionState('connecting', deps.message('tutor.link.connecting'));
+    /* Cancelar é decisão da pessoa: volta a desligado, sem erro nem aviso.
+       Vale para o cancelamento antes e durante o `getConfig` do erro (#688). */
+    const cancelledStop = () => {
+      S.connected = false;
+      deps.connectionState('');
+      const stop = /** @type {Error & {cancelled?: boolean, connectFailure?: boolean}} */ (Error(deps.message('tutor.error.cancelled')));
+      stop.cancelled = true;
+      stop.connectFailure = true;
+      return stop;
+    };
     let hung = 0;
     S.connecting = (async () => {
       const timer = setTimeout(() => { hung = 1; }, 90000);
@@ -156,15 +166,7 @@ export function createConnectRunner(deps) {
           if (error && typeof error === 'object') error.connectFailure = true;
           throw error;
         }
-        if (S.connectCancelled) {
-          /* Cancelar é decisão da pessoa: volta a desligado, sem erro nem aviso. */
-          S.connected = false;
-          deps.connectionState('');
-          const stop = /** @type {Error & {cancelled?: boolean, connectFailure?: boolean}} */ (Error(deps.message('tutor.error.cancelled')));
-          stop.cancelled = true;
-          stop.connectFailure = true;
-          throw stop;
-        }
+        if (S.connectCancelled) throw cancelledStop();
         /* Sem aviso flutuante: a coluna já escreve o motivo (e a instrução do motor) com Chamar de novo ao lado (#23). */
         /* O getConfig cede a vez: um save-config/relink ou um voo novo pode
            ter tomado o lugar enquanto ele respondia, e escrever por cima
@@ -180,6 +182,9 @@ export function createConnectRunner(deps) {
           if (error && typeof error === 'object') error.connectFailure = true;
           throw error;
         }
+        /* Quem cancelou enquanto o getConfig respondia também volta a
+           desligado, sem erro (#688): a flag é relida depois do await. */
+        if (S.connectCancelled) throw cancelledStop();
         if (engineData) deps.applyEngineData(engineData);
         S.connected = false;
         deps.connectionState('error', deps.message('tutor.link.error'), hung ? deps.message('tutor.error.timeout') : error.message);

@@ -54,6 +54,9 @@ test('tokenizador mantém preços em reais como texto ao lado de uma fórmula', 
   assert.deepEqual(mathSegments(prices + ' O desconto é $2x$%.').map((segment) => segment.tex), ['2x']);
   assert.deepEqual(mathSegments('R$5 e R$10 ($x$)').map((segment) => segment.tex), ['x']);
   assert.deepEqual(mathSegments('US$5 e US$10 ($x$)').map((segment) => segment.tex), ['x']);
+  /* #690-3: caixa não distingue moeda — `r$5,00$x$` não pode virar fórmula `5,00`. */
+  assert.deepEqual(mathSegments('r$5,00$x$').map((segment) => segment.tex), ['x']);
+  assert.deepEqual(mathSegments('us$5 e us$10 ($x$)').map((segment) => segment.tex), ['x']);
   assert.deepEqual(mathSegments('$5 ou R$10 ($x$)').map((segment) => segment.tex), ['x']);
   assert.deepEqual(mathSegments('$x$2x e $2x$').map((segment) => segment.tex), ['x', '2x']);
 });

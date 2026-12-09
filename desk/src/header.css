@@ -47,6 +47,9 @@ header{
 header.tabs-compact #course-menu{display:block}
 header.tabs-compact #course-tabs{flex-shrink:0}
 header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab):not(#livros-tab):not([data-id="mesa-free"]){display:none}
+/* #618: na Livre o seletor único já diz "Livre" (e é ele que troca de lugar);
+   a aba ao lado repetia o mesmo nome. Fora da Livre ela continua, como antes. */
+header.tabs-compact.free-current #course-tabs [data-id="mesa-free"]{display:none}
 #course-menu .nav-trigger{display:inline-flex;align-items:center;gap:var(--space-2);max-width:min(200px,100%);padding:0 var(--space-3);font-weight:600;color:var(--fg-strong)}
 #course-menu .nav-trigger>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #course-menu .nav-trigger .icon{flex:none;width:14px;height:14px;color:var(--muted)}
@@ -155,7 +158,6 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
    quando há provedor, como no chat (#616). */
 .model-indicator .mi-dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:var(--r-round);background:var(--success)}
 .model-indicator[data-logo] .mi-dot{display:none}
-.model-indicator[data-state="off"] .mi-dot{background:var(--faint)}
 .model-indicator[data-offline] .mi-dot{background:var(--warn)}
 .model-indicator .mi-logo .icon{width:14px;height:14px}
 .model-indicator .mi-logo .provider-mono{width:16px;height:16px;border-radius:var(--r-sm);font-size:8px}

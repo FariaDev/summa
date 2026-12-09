@@ -87,6 +87,9 @@ await withArtifacts('opencode-compact-fail',async ctx=>{
  assert.match(card,/sessão nova/,'a linha que fica diz a saída');
  assert.doesNotMatch(card,/Erro do tutor:/,'o cartão não empilha o prefixo do diário');
  assert.doesNotMatch(card,/(^|\n)Erro(\n|$)/,'o cartão não empilha o rótulo de passo "Erro"');
+ /* #623 item 9: o nome acessível do passo é a própria falha, não o "Erro"
+    genérico — a cabeça já diz "Compactação falhou". */
+ assert.equal(await page.locator('article.work').filter({hasText:PHRASE}).first().locator('.step-toggle').getAttribute('aria-label'),PHRASE,'o nome acessível do passo de compactação é a frase da falha');
 
  /* 2. Manual (/compact): o fake aceita o POST e falha no evento. */
  await send('/compact');

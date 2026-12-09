@@ -29,7 +29,6 @@ import {toggleReferencePanel} from './support.mjs';
 const MAX_BACK=20;
 const stacks=new Map();
 
-/** @type {{library: {path: string, name: string}[], panels: import('./pdf/pdf.mjs').PdfPanel[], bookmarks: {name: string, path: string, page: number}[]}} */
 const navigationState=S;
 
 function stackOf(panel){
