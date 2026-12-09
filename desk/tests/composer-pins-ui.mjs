@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
- withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,captureFixtureEnv,toastWait,resizeWindow
+ withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,captureFixtureEnv,toastWait,resizeWindow,setTheme
 } from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 
@@ -47,6 +47,39 @@ await withArtifacts('composer-pins',async ctx=>{
  await page.locator('#pin-check').click();
  await page.waitForFunction(()=>document.querySelector('#check')?.closest('.composer-actions'));
  assert.deepEqual(await rowIds(page),['check'],'o Conferir fixado vai para a fileira');
+
+ /* #629: fixo e desabilitado (captura indisponível), o Conferir segue
+    legível na fileira — opacity 1, cor --faint distinta da do habilitado
+    (--muted) nos dois temas, motivo no title. */
+ const conferirLook=()=>page.evaluate(()=>{const el=document.querySelector('#check');const cs=getComputedStyle(el);return {disabled:el.disabled,opacity:cs.opacity,color:cs.color,title:el.title};});
+ const captura=valor=>page.evaluate(async valor=>{const state=await import('./src/state.mjs');state.applyCaptureAvailability({captureAvailable:valor});},valor);
+ /* A cor do botão transiciona na troca de tema e de estado: só compara
+    depois de duas leituras iguais (cor assentada). */
+ const corEstavel=async rotulo=>{
+  let anterior=await conferirLook();
+  for(let tentativa=0;tentativa<30;tentativa++){
+   await page.waitForTimeout(180);// espera fixa: intervalo entre leituras da cor em transição de tema
+   const atual=await conferirLook();
+   if(atual.color===anterior.color)return atual;
+   anterior=atual;
+  }
+  throw new Error(`cor do Conferir não assentou (${rotulo}): ${JSON.stringify(anterior)}`);
+ };
+ for(const theme of ['light','dark']){
+  await setTheme(page,theme);
+  await captura(true);
+  await page.waitForFunction(()=>document.querySelector('#check')?.disabled===false);
+  const habilitado=await corEstavel(`${theme} habilitado`);
+  await captura(false);
+  await page.waitForFunction(()=>document.querySelector('#check')?.disabled===true);
+  const desabilitado=await corEstavel(`${theme} desabilitado`);
+  assert.equal(desabilitado.opacity,'1',`${theme}: o Conferir fixo desabilitado não é fantasma (#629): ${JSON.stringify(desabilitado)}`);
+  assert.notEqual(desabilitado.color,habilitado.color,`${theme}: desabilitado distingue do habilitado (${habilitado.color} → ${desabilitado.color})`);
+  assert.ok(desabilitado.title.length>0,'o motivo do desligado está no title do Conferir fixo');
+ }
+ await setTheme(page,'light');
+ await captura(true);
+ await page.waitForFunction(()=>document.querySelector('#check')?.disabled===false);
  assert.deepEqual(await menuIds(page),['attach-file','phone-photo'],'ele sai do menu do clipe');
  assert.equal(await page.locator('#pin-check').getAttribute('aria-checked'),'true');
 

@@ -60,8 +60,9 @@ test('sem recusa do motor a escolha salva continua; a recusa cai no padrão (#52
   const fallback = await controls.defaultSelection();
   assert.deepEqual(fallback, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
   assert.equal(controls.notice(true), true);
-  assert.deepEqual(controls.resolve({refused: true, fallback}), {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
-  assert.deepEqual(controls.resolve({refused: true, fallback: null}), {model: null, effort: null});
+  assert.deepEqual(controls.resolve({refused: true, fallback, applied: true}), {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'padrão aplicado na sessão vence');
+  assert.deepEqual(controls.resolve({refused: true, fallback: null, applied: true}), {model: null, effort: null}, 'padrão aplicado vazio é sem escolha');
+  assert.deepEqual(controls.resolve({refused: true, fallback, applied: false}), {model: 'opencode/sumiu', effort: 'max'}, 'sem padrão aplicado, a salva continua (#652)');
 });
 
 test('a recusa avisa mesmo depois de a escolha ficar vazia, e sem escolha não avisa (#528)', () => {
@@ -86,7 +87,7 @@ test('o padrão do servidor aparece mesmo fora de um catálogo vazio/parcial (#5
   const controls = controlsWith(fake, {model: 'opencode/sumiu', effort: null});
   await controls.load();
   assert.deepEqual(await controls.defaultSelection(), {model: 'opencode/fora', effort: null});
-  assert.deepEqual(controls.resolve({refused: true, fallback: await controls.defaultSelection()}), {model: 'opencode/fora', effort: null});
+  assert.deepEqual(controls.resolve({refused: true, fallback: await controls.defaultSelection(), applied: true}), {model: 'opencode/fora', effort: null});
 });
 
 test('padrão ausente ou nulo não vira modelo inventado (#528)', async () => {
@@ -94,7 +95,8 @@ test('padrão ausente ou nulo não vira modelo inventado (#528)', async () => {
   const controls = controlsWith(fake, {model: 'opencode/sumiu', effort: null});
   await controls.load();
   assert.equal(await controls.defaultSelection(), null);
-  assert.deepEqual(controls.resolve({refused: true, fallback: null}), {model: null, effort: null});
+  assert.deepEqual(controls.resolve({refused: true, fallback: null, applied: true}), {model: null, effort: null});
+  assert.deepEqual(controls.resolve({refused: true, fallback: null, applied: false}), {model: 'opencode/sumiu', effort: null}, 'sem padrão aplicado, a salva continua (#652)');
 });
 
 test('leitura de catálogo respeita o prazo que o chamador passou (#528)', async () => {

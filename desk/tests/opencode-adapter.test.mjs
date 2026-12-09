@@ -48,8 +48,8 @@ function seedSession(serve, model) {
 }
 
 /** Espera um evento que cumpra o predicado (o SSE é assíncrono). */
-async function waitFor(events, predicate, label) {
-  for (let i = 0; i < 200; i++) {
+async function waitFor(events, predicate, label, tries = 200) {
+  for (let i = 0; i < tries; i++) {
     const found = events.find(predicate);
     if (found) return found;
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -610,6 +610,7 @@ test('recusa no turno cai no padrão e avisa sem prometer resposta (#528)', asyn
   assert.equal(warning.turnId, 'u1', 'o aviso carrega o turno recusado para a marca no diário');
   assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailableRetry', 'a frase curta é a da marca persistente');
   assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'o aviso leva o padrão em uso');
+  assert.deepEqual(warning.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'a seleção recuperada viaja explícita para o serviço gravar (#651)');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'});
   assert.equal(adapter.modelApplied, true);
@@ -689,7 +690,11 @@ test('detalhe cru do erro genérico fica no log e não chega ao evento (#577)', 
   assert.ok(logs.some(({line}) => line.includes('texto cru do provedor zzz')), 'o detalhe fica no desk.log');
 });
 
-test('sem padrão a escolha some, o aviso continua e nada é marcado como aplicado (#528)', async (t) => {
+/* #652: sem padrão aplicado a sessão do servidor mantém o modelo recusado
+   (o 2.4.6 recusa `POST /model` com `null`), então a seleção local continua
+   mostrando o recusado e cada envio novo avisa de novo em vez de repetir a
+   recusa em silêncio sob um "automático" que mente. */
+test('sem padrão aplicado o recusado continua visível e o reenvio avisa de novo (#652)', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelStatus: 503});
   t.after(() => serve.close());
   seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
@@ -699,10 +704,16 @@ test('sem padrão a escolha some, o aviso continua e nada é marcado como aplica
   await adapter.send({id: 'u1', text: 'oi'});
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso sem padrão');
   assert.equal(warning.turnId, 'u1', 'sem padrão a marca também fica presa ao turno');
-  assert.equal(warning.model, undefined, 'o aviso não inventa modelo');
-  assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha fica vazia');
-  assert.equal(adapter.modelApplied, false, 'nada foi marcado como aplicado');
+  assert.equal(warning.model?.id, 'modelo-que-sumiu', 'o aviso carrega a escolha que continua ativa');
+  assert.deepEqual(warning.selection, {model: 'opencode/modelo-que-sumiu', effort: null}, 'a seleção recuperada viaja explícita para o serviço gravar (#651)');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/modelo-que-sumiu', effort: null}, 'a escolha recusada continua na tela');
+  assert.equal(adapter.modelApplied, true, 'o recusado continua sendo o modelo da sessão');
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'modelo-que-sumiu', providerID: 'opencode'}, 'a sessão não recebeu um padrão inexistente');
+  await adapter.send({id: 'u2', text: 'de novo'});
+  const avisos = () => events.filter((item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE');
+  await waitFor(events, () => avisos().length >= 2, 'segundo aviso da recusa repetida');
+  assert.equal(avisos().at(-1).turnId, 'u2', 'o reenvio recusado avisa de novo, sem silêncio');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/modelo-que-sumiu', effort: null}, 'o chip continua honesto depois do reenvio');
 });
 
 test('padrão igual ao modelo recusado cai no aviso de escolher outro (#528)', async (t) => {
@@ -714,12 +725,45 @@ test('padrão igual ao modelo recusado cai no aviso de escolher outro (#528)', a
   await adapter.connect();
   await adapter.send({id: 'u1', text: 'oi'});
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso de escolher outro');
-  assert.equal(warning.model, undefined, 'o padrão igual ao recusado não é oferecido como saída');
+  assert.equal(warning.model?.id, 'deepseek-v4.1-flash-free', 'o aviso carrega o modelo que continua na sessão');
+  assert.deepEqual(warning.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
   assert.equal(parseMessage(warning.message)?.key, 'opencode.controls.savedUnavailablePick');
-  assert.deepEqual(adapter.controlsSnapshot().selection, {model: null, effort: null}, 'a escolha fica vazia');
-  assert.equal(adapter.modelApplied, false);
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'o padrão igual ao recusado não sai da tela: ele é a sessão (#652)');
+  assert.equal(adapter.modelApplied, true);
   const posts = serve.requests.filter((item) => item.method === 'POST' && item.url.endsWith('/model')).map((item) => item.body.model);
   assert.deepEqual(posts, [{id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}], 'não reescreve o mesmo modelo como se fosse padrão');
+});
+
+/* Revisão da #657: o envio novo que chega DURANTE o POST do padrão invalida
+   a troca atrasada (deliveryEpoch), mas o padrão já está na sessão — a
+   seleção aplicada ainda precisa sair no aviso para o serviço gravar no
+   descritor, senão descritor e sessão divergem. O predicado espera o POST do
+   padrão (deepseek), não qualquer POST /model: o do connect já casava antes
+   e o envio novo caía no GET /default da recuperação, que aborta em silêncio
+   (#528) e deixa o aviso para o turno novo — sob carga o teste empacotava
+   esse desfecho como falha. Com o POST do padrão em voo, o envio cai dentro
+   dele (o epoch vira na chamada do send) e o aviso do u1 é o esperado. */
+test('padrão aplicado com envio novo durante o POST ainda avisa a seleção aplicada (#657)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD, refuseModelTurn: 'opencode/modelo-que-sumiu', modelPostDelayMs: 400});
+  t.after(() => serve.close());
+  seedSession(serve, {id: 'modelo-que-sumiu', providerID: 'opencode'});
+  const {adapter, events} = createHarness(serve, {resume: true, sessionId: SERVER_ID, selection: {model: 'opencode/modelo-que-sumiu', effort: null}});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.send({id: 'u1', text: 'oi'});
+  await waitFor(events, (item) => item.type === 'turn_end' && item.isError, 'fim do turno recusado');
+  await waitFor(serve.requests, (item) => item.method === 'POST' && item.url.endsWith('/model') && item.body?.model?.id === 'deepseek-v4.1-flash-free', 'POST do padrão em voo', 600);
+  await adapter.send({id: 'u2', text: 'de novo'});
+  const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE' && item.turnId === 'u1', 'aviso do padrão aplicado', 600);
+  /* O aviso tardio sai depois que o u2 virou o run corrente: o runId do
+     evento é o da Q1 recusada, senão o chat carimba a marca no turno errado
+     (§657 re-checagem). */
+  const refusal = events.find((item) => item.type === 'model_refusal');
+  assert.equal(warning.runId, refusal?.turnKey, 'o aviso tardio carrega o runId do turno recusado, não o corrente');
+  assert.equal(warning.applied, true, 'o padrão foi aplicado antes do envio novo');
+  assert.deepEqual(warning.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'a seleção aplicada viaja para o serviço gravar');
+  assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});
+  assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'deepseek-v4.1-flash-free', providerID: 'opencode'}, 'sessão e seleção convergem');
 });
 
 test('envio reusa o catálogo carregado e não espera /api/model lento (#528)', async (t) => {

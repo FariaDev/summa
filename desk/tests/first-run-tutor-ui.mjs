@@ -40,7 +40,8 @@ const tutorState=page=>page.evaluate(()=>({
  offHidden:document.querySelector('#setup-tutor-off')?.hidden??null,
  title:document.querySelector('#setup-tutor-title')?.textContent.trim()??'',
  next:document.querySelector('#setup-next')?.textContent.trim()??'',
- summary:[...document.querySelectorAll('#setup-summary dd')].map(dd=>dd.textContent.trim()),
+ /* A linha das Notas (#584) fica fora: o índice 2 continua sendo o tutor. */
+ summary:[...document.querySelectorAll('#setup-summary dd')].filter(dd=>dd.id!=='setup-data').map(dd=>dd.textContent.trim()),
 }));
 
 function scenario(runtime,delay){

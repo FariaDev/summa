@@ -38,9 +38,9 @@ const clipped=(page,selector)=>page.evaluate(sel=>{
 
 /* A captura não leva caminho real: a pasta de dados mostra só o nome da última pasta durante a foto. */
 async function maskedShot(page,file){
-  const real=await page.evaluate(()=>[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].map(el=>{const text=el.textContent;if(/[\\/]/.test(text))el.textContent='…/'+text.split(/[\\/]/).filter(Boolean).pop();return text;}));
+  const real=await page.evaluate(()=>[...document.querySelectorAll('#setup-data-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)')].map(el=>{const text=el.textContent;if(/[\\/]/.test(text))el.textContent='…/'+text.split(/[\\/]/).filter(Boolean).pop();return text;}));
   await page.screenshot({path:file});
-  await page.evaluate(texts=>{[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].forEach((el,i)=>{if(texts[i]!==undefined)el.textContent=texts[i];});},real);
+  await page.evaluate(texts=>{[...document.querySelectorAll('#setup-data-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)')].forEach((el,i)=>{if(texts[i]!==undefined)el.textContent=texts[i];});},real);
 }
 
 const htmlLang=page=>page.evaluate(()=>document.documentElement.lang);
@@ -78,7 +78,8 @@ const openSettings=async page=>{
   await page.waitForSelector('#settings-dialog[open]');
 };
 const cancelSettings=async page=>{
-  await page.locator('#settings-dialog button[value="cancel"]').last().click();
+  /* #624: o Cancelar some na seção ao vivo; o Esc fecha em qualquer seção. */
+  await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
 };
 const pickLanguage=async(page,lang)=>{

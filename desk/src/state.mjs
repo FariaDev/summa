@@ -52,9 +52,9 @@ S.choice={model:'',level:'',provider:'',id:''};
 function announceLink(){try{window.dispatchEvent(new Event('desk-tutor-link'));}catch{}}
 /* `provider` e `id` só escolhem o logo do indicador (2026-10-21). */
 export function setTutorChoice(model,level,provider='',id=''){S.choice={model:String(model||''),level:String(level||''),provider:String(provider||''),id:String(id||'')};announceLink();}
-/* O motor recusou a escolha no turno: o indicador e a faixa passam a mostrar o
-   padrão que a sessão usa. Sem padrão, a escolha some da tela em vez de mentir
-   sobre o modelo (#528). */
+/* O motor recusou a escolha no turno: o indicador e a faixa passam a mostrar
+   a seleção que o aviso carrega — o padrão aplicado à sessão ou, sem padrão
+   aplicado, o recusado que continua na sessão (#528/#652). */
 export function applyModelFallback(model,level=''){
  S.effortLevel=String(level||'');
  if(!model){setTutorChoice('','');renderModelPicker({selected:null,effort:''});paintEffortStrip();return;}
