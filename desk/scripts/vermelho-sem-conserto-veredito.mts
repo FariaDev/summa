@@ -59,6 +59,18 @@ function productionLine(facts: Facts): string[] {
   return facts.productionActions.length ? [`Produção revertida: ${facts.productionActions.join('; ')}.`] : [];
 }
 
+/**
+ * Diz se o corpo da PR traz a linha de motivo da saída de emergência
+ * (`Motivo sem-teste-vermelho: <texto>`), que a label sozinha não dispensa
+ * (#682). Aceita a linha com `-`, `*` ou `>` na frente.
+ * @param {string} body corpo da PR
+ * @returns {boolean}
+ * @example hasEmergencyReason('Motivo sem-teste-vermelho: tela sem teste de janela') // true
+ */
+export function hasEmergencyReason(body: string): boolean {
+  return /(?:^|\n)[ \t]*(?:>[ \t]*)?(?:[-*][ \t]*)?motivo\s+sem-teste-vermelho\s*:\s*\S+/i.test(body);
+}
+
 /** PR de bug sem arquivo de teste tocado: não há prova, então reprova (#682). */
 export function notApplicableReason(): string {
   return 'VERMELHO SEM O CONSERTO: reprovado. A PR de bug não cria nem altera arquivo de teste (desk/tests/**, core/laws/**, core/proofs/**): sem teste tocado, não há vermelho que prove o conserto. Escreva o teste de regressão ou use a saída de emergência (label sem-teste-vermelho com o motivo no corpo da PR).';

@@ -36,16 +36,18 @@ export function fakeRegressionGit({diff = '', base = [], head = [], added = {}} 
 /**
  * Runner falso: devolve sempre o mesmo código/saída — ou, com `results`, a
  * sequência dada (base primeiro, confirmação com a produção da PR depois;
- * #678) — e guarda quais arquivos recebeu em cada chamada.
- * @param {{code?: number, output?: string, results?: Array<{code?: number, output?: string}>}} [input]
+ * #678) — e guarda quais arquivos recebeu em cada chamada. Com `error`, toda
+ * chamada lança esse erro (rodada que explode no meio do caminho, F1).
+ * @param {{code?: number, output?: string, results?: Array<{code?: number, output?: string}>, error?: Error}} [input]
  */
-export function fakeRegressionRunner({code = 1, output = '', results = []} = {}) {
+export function fakeRegressionRunner({code = 1, output = '', results = [], error = null} = {}) {
   const calls = [];
   const queue = [...results];
   return {
     calls,
     runner: (files) => {
       calls.push([...files]);
+      if (error) throw error;
       const next = queue.length ? queue.shift() : {code, output};
       return {code: next.code ?? code, output: next.output ?? output};
     },

@@ -16,7 +16,8 @@
    - módulo importado ausente na base (módulo novo da PR): o bend imprime
      "no such file" dentro do `SOME PROOFS FAIL` — é SÓ CARGA, conferir à mão;
    - `SOME PROOFS FAIL` sem falta de arquivo: lei caiu sem o conserto, vermelho;
-   - código 0 com `ALL PROOFS CHECK`: fechou. */
+   - código 0 com `ALL PROOFS CHECK`: fechou. Código 0 sem esse marcador não
+     diz que fechou — é SÓ CARGA, nunca verde (F2 da revisão #697). */
 
 import type {Runner} from './vermelho-sem-conserto-janela.mts';
 
@@ -65,7 +66,6 @@ export function classifyProofRun(code: number, output: string, ms: number): Proo
   if (MISSING_IMPORT.test(output)) return {code, output, ms, red: false, green: false, loadOnly: true};
   if (PROOF_FAILED.test(output)) return {code, output, ms, red: true, green: false, loadOnly: false};
   if (code === 0 && PROOFS_CHECKED.test(output)) return {code, output, ms, red: false, green: true, loadOnly: false};
-  if (code === 0) return {code, output, ms, red: false, green: true, loadOnly: false};
   return {code, output, ms, red: false, green: false, loadOnly: true};
 }
 

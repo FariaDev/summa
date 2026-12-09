@@ -49,7 +49,8 @@
    fakes `tests/fixtures/fake-regression-check.mjs`. O main só liga os dois ao
    `git`, ao `node --test` e aos corredores de janela de verdade. A saída é 0
    para vermelho confirmado ou só carga, 1 quando não há prova (verde sem o
-   conserto, falha dos dois lados, bug sem teste) e 2 no uso errado. */
+   conserto, falha dos dois lados, bug sem teste) e 2 no uso errado ou quando
+   nem o restore consegue devolver a produção da PR à árvore. */
 
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
@@ -60,13 +61,14 @@ import {runNode} from './vermelho-sem-conserto-node.mts';
 import type {NodeRun} from './vermelho-sem-conserto-node.mts';
 import {coreProofsOf, runProofSuite} from './vermelho-sem-conserto-provas.mts';
 import type {ProofRun} from './vermelho-sem-conserto-provas.mts';
-import {failsOnHeadReason, greenReason, loadOnlyReason, notApplicableReason, redReason} from './vermelho-sem-conserto-veredito.mts';
+import {failsOnHeadReason, greenReason, hasEmergencyReason, loadOnlyReason, notApplicableReason, redReason} from './vermelho-sem-conserto-veredito.mts';
 import type {Facts, Verdict} from './vermelho-sem-conserto-veredito.mts';
 import {parseDiff} from './visual-evidence.mts';
 import type {DiffEntry} from './visual-evidence.mts';
 import {realGit} from './vermelho-sem-conserto-git.mts';
 import type {Git} from './vermelho-sem-conserto-git.mts';
 
+export {hasEmergencyReason} from './vermelho-sem-conserto-veredito.mts';
 export type {Verdict} from './vermelho-sem-conserto-veredito.mts';
 export type {Git} from './vermelho-sem-conserto-git.mts';
 
@@ -228,18 +230,6 @@ export function restoreHeadProduction(productionFiles: string[], git: Git): stri
 }
 
 /**
- * Diz se o corpo da PR traz a linha de motivo da saída de emergência
- * (`Motivo sem-teste-vermelho: <texto>`), que a label sozinha não dispensa
- * (#682). Aceita a linha com `-`, `*` ou `>` na frente.
- * @param {string} body corpo da PR
- * @returns {boolean}
- * @example hasEmergencyReason('Motivo sem-teste-vermelho: tela sem teste de janela') // true
- */
-export function hasEmergencyReason(body: string): boolean {
-  return /(?:^|\n)[ \t]*(?:>[ \t]*)?(?:[-*][ \t]*)?motivo\s+sem-teste-vermelho\s*:\s*\S+/i.test(body);
-}
-
-/**
  * Decide o veredito do check, dos dois lados (#678): vermelho quando um
  * teste Node, de janela ou uma prova do núcleo falha com a produção da base
  * E passa com a da PR; reprovado quando todos seguem verdes, quando falham
@@ -307,54 +297,89 @@ export function judgeRegression(input: JudgeInput): Verdict {
     {suite: 'janelas' as const, runner: input.windowRunner, files: windowTests.filter((name) => selection.ui.includes(name))},
     {suite: 'hunts' as const, runner: input.huntRunner, files: windowTests.filter((name) => selection.hunts.includes(name))},
   ];
-  const productionActions = restoreProduction(productionFiles, input.git);
-  const node = nodeTests.length ? runNode(input.runner, nodeTests) : null;
-  const proofRun = runProofSuite(input.proofRunner, proofFiles);
-  const windowRuns = suiteSpecs
-    .map((spec) => runWindowSuite(spec.suite, spec.runner, spec.files))
-    .filter((run): run is WindowRun => run !== null);
-  const facts = factsOf(node, windowRuns, proofRun, productionActions);
-  const baseOutput = [node?.output, proofRun?.output, ...windowRuns.map((run) => run.output)].filter(Boolean).join('\n');
-  const baseRedFiles = [
-    ...(node?.red ? nodeTests : []),
-    ...(proofRun?.red ? proofFiles : []),
-    ...windowRuns.filter((run) => windowState(run) === 'red').flatMap((run) => run.failed),
-  ];
-  const green = node?.green || proofRun?.green || windowRuns.some((run) => windowState(run) === 'green');
-  if (!baseRedFiles.length) {
+  let productionActions: string[] = [];
+  try {
+    productionActions = restoreProduction(productionFiles, input.git);
+    const node = nodeTests.length ? runNode(input.runner, nodeTests) : null;
+    const proofRun = runProofSuite(input.proofRunner, proofFiles);
+    const windowRuns = suiteSpecs
+      .map((spec) => runWindowSuite(spec.suite, spec.runner, spec.files))
+      .filter((run): run is WindowRun => run !== null);
+    const facts = factsOf(node, windowRuns, proofRun, productionActions);
+    const baseOutput = [node?.output, proofRun?.output, ...windowRuns.map((run) => run.output)].filter(Boolean).join('\n');
+    const windowRedFiles = windowRuns.filter((run) => windowState(run) === 'red').flatMap((run) => run.failed);
+    const baseRedFiles = [...(node?.red ? nodeTests : []), ...(proofRun?.red ? proofFiles : []), ...windowRedFiles];
+    const green = node?.green || proofRun?.green || windowRuns.some((run) => windowState(run) === 'green');
+    if (!baseRedFiles.length) {
+      const done = {...base, productionActions, windowRuns, proofRun};
+      if (green) return {...done, state: 'green', ok: false, reason: greenReason(facts), output: baseOutput};
+      const detail = facts.unrunnable.length ? `Ficaram sem prova: ${facts.unrunnable.join(', ')}.` : '';
+      return {...done, state: 'load-only', ok: true, reason: loadOnlyReason(facts, detail), output: baseOutput};
+    }
+    /* Confirmação dos dois lados (#678): devolve a produção da PR e roda só o
+       que falhou na base. O lote Node verde na PR prova que alguma asserção
+       dele depende do conserto; se o lote continua vermelho no head, volta
+       à base e confirma arquivo a arquivo (F3) — um arquivo que já falhava
+       dos dois lados não pode derrubar a prova dos outros. Janela e provas
+       dizem, arquivo a arquivo ou pelo portão inteiro, quem passou. */
+    restoreHeadProduction(productionFiles, input.git);
+    const headOutputs: string[] = [];
+    let nodeRedFiles = node?.red ? nodeTests : [];
+    let confirmedNodeFiles: string[] = [];
+    if (node?.red) {
+      const headBatch = runNode(input.runner, nodeTests);
+      headOutputs.push(headBatch.output);
+      if (headBatch.green) {
+        confirmedNodeFiles = nodeTests;
+      } else {
+        restoreProduction(productionFiles, input.git);
+        const perFileBase = nodeTests.map((file) => ({file, run: runNode(input.runner, [file])}));
+        for (const item of perFileBase) headOutputs.push(item.run.output);
+        nodeRedFiles = perFileBase.filter((item) => item.run.red).map((item) => item.file);
+        restoreHeadProduction(productionFiles, input.git);
+        for (const file of nodeRedFiles) {
+          const run = runNode(input.runner, [file]);
+          headOutputs.push(run.output);
+          if (run.green) confirmedNodeFiles.push(file);
+        }
+      }
+    }
+    const headProof = proofRun?.red ? runProofSuite(input.proofRunner, proofFiles) : null;
+    if (headProof) headOutputs.push(headProof.output);
+    const headWindowRuns = suiteSpecs.flatMap((spec) => {
+      const baseRun = windowRuns.find((run) => run.suite === spec.suite && windowState(run) === 'red');
+      if (!baseRun) return [];
+      const headRun = runWindowSuite(spec.suite, spec.runner, baseRun.failed);
+      return headRun ? [headRun] : [];
+    });
+    for (const run of headWindowRuns) headOutputs.push(run.output);
+    const confirmedFiles = [
+      ...confirmedNodeFiles,
+      ...(headProof?.green ? proofFiles : []),
+      ...headWindowRuns.flatMap((run) => {
+        const baseFailed = windowRuns.find((item) => item.suite === run.suite)?.failed ?? [];
+        return run.passed.filter((name) => baseFailed.includes(name));
+      }),
+    ];
+    const headOutput = headOutputs.filter(Boolean).join('\n');
+    const output = [baseOutput, headOutput ? `[confirmação com a produção da PR]\n${headOutput}` : ''].filter(Boolean).join('\n');
     const done = {...base, productionActions, windowRuns, proofRun};
-    if (green) return {...done, state: 'green', ok: false, reason: greenReason(facts), output: baseOutput};
-    const detail = facts.unrunnable.length ? `Ficaram sem prova: ${facts.unrunnable.join(', ')}.` : '';
-    return {...done, state: 'load-only', ok: true, reason: loadOnlyReason(facts, detail), output: baseOutput};
+    if (confirmedFiles.length) {
+      return {...done, state: 'red', ok: true, reason: redReason(facts, confirmedFiles), output};
+    }
+    const unconfirmedRedFiles = [...nodeRedFiles, ...(proofRun?.red ? proofFiles : []), ...windowRedFiles];
+    return {...done, state: 'fails-on-head', ok: false, reason: failsOnHeadReason(facts, unconfirmedRedFiles), output};
+  } finally {
+    /* A árvore volta ao head em todo caminho — verde, só carga, vermelho e
+       exceção (F1). Se nem o restore consegue, a falha sobe como erro
+       claro: o main sai com exit 2 em vez de deixar a base na árvore. */
+    try {
+      restoreHeadProduction(productionFiles, input.git);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`não consegui devolver a produção da PR à árvore (restore do head): ${detail}`);
+    }
   }
-  /* Confirmação dos dois lados (#678): devolve a produção da PR e roda só o
-     que falhou na base. O lote Node verde na PR prova que alguma asserção
-     dele depende do conserto; janela e provas dizem, arquivo a arquivo,
-     quem passou com ela. */
-  restoreHeadProduction(productionFiles, input.git);
-  const headNode = node?.red ? runNode(input.runner, nodeTests) : null;
-  const headProof = proofRun?.red ? runProofSuite(input.proofRunner, proofFiles) : null;
-  const headWindowRuns = suiteSpecs.flatMap((spec) => {
-    const baseRun = windowRuns.find((run) => run.suite === spec.suite && windowState(run) === 'red');
-    if (!baseRun) return [];
-    const headRun = runWindowSuite(spec.suite, spec.runner, baseRun.failed);
-    return headRun ? [headRun] : [];
-  });
-  const confirmedFiles = [
-    ...(headNode?.green ? nodeTests : []),
-    ...(headProof?.green ? proofFiles : []),
-    ...headWindowRuns.flatMap((run) => {
-      const baseFailed = windowRuns.find((item) => item.suite === run.suite)?.failed ?? [];
-      return run.passed.filter((name) => baseFailed.includes(name));
-    }),
-  ];
-  const headOutput = [headNode?.output, headProof?.output, ...headWindowRuns.map((run) => run.output)].filter(Boolean).join('\n');
-  const output = [baseOutput, headOutput ? `[confirmação com a produção da PR]\n${headOutput}` : ''].filter(Boolean).join('\n');
-  const done = {...base, productionActions, windowRuns, proofRun};
-  if (confirmedFiles.length) {
-    return {...done, state: 'red', ok: true, reason: redReason(facts, confirmedFiles), output};
-  }
-  return {...done, state: 'fails-on-head', ok: false, reason: failsOnHeadReason(facts, baseRedFiles), output};
 }
 
 /**

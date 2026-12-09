@@ -119,6 +119,11 @@ test('classifica a saída do portão de provas pelos textos reais do bend (#682)
   const semModulo = classifyProofRun(1, 'SOME PROOFS FAIL\n- message  : no such file: /repo/core/mod.bend', 1);
   assert.equal(semModulo.loadOnly, true);
   assert.equal(semModulo.red, false);
+  /* Exit 0 sem o marcador de fechamento não é verde (F2 da revisão #697):
+     saída que não diz que as provas fecharam é só carga. */
+  const semMarcador = classifyProofRun(0, 'bend rodou e calou', 1);
+  assert.equal(semMarcador.loadOnly, true);
+  assert.equal(semMarcador.green, false);
 });
 
 const CORE_DIFF = 'M\tcore/calc.bend\nA\tcore/laws/calc.bend\nA\tcore/proofs/calc.bend\nM\tcore/PROOF.bend';
@@ -173,6 +178,16 @@ test('PR só de núcleo sem bend sai como SÓ CARGA, nunca verde calado (#682)',
   assert.match(verdict.reason, /provas do núcleo .* não rodaram sem a produção da PR/);
 });
 
+test('PR só de núcleo: exit 0 sem ALL PROOFS CHECK é SÓ CARGA, não verde (F2)', () => {
+  const {git} = coreGit();
+  const {runner: proof} = fakeRegressionRunner({code: 0, output: 'bend rodou e calou'});
+  const verdict = judgeRegression({git, runner: fakeRegressionRunner().runner, proofRunner: proof});
+  assert.equal(verdict.state, 'load-only');
+  assert.equal(verdict.ok, true);
+  assert.match(verdict.reason, /^SÓ CARGA/);
+  assert.doesNotMatch(verdict.reason, /continuou\/continuaram verde/);
+});
+
 test('linha de motivo da saída de emergência no corpo da PR (#682)', () => {
   assert.equal(hasEmergencyReason('Motivo sem-teste-vermelho: tela sem corredor'), true);
   assert.equal(hasEmergencyReason('texto\n- Motivo sem-teste-vermelho: porque sim\n'), true);
@@ -224,18 +239,127 @@ test('teste que falha também com a produção da PR não conta como prova (#678
     base: ['desk/src/calc.mjs'],
     head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
   });
+  /* Lote na base, lote no head, arquivo na base, arquivo no head (F3). */
   const {runner, calls: runnerCalls} = fakeRegressionRunner({results: [
+    {code: 1, output: 'not ok 1 - soma'},
+    {code: 1, output: 'not ok 1 - soma'},
     {code: 1, output: 'not ok 1 - soma'},
     {code: 1, output: 'not ok 1 - soma'},
   ]});
   const verdict = judgeRegression({git, runner});
   assert.equal(verdict.state, 'fails-on-head');
   assert.equal(verdict.ok, false);
-  assert.deepEqual(runnerCalls, [['desk/tests/calc.test.mjs'], ['desk/tests/calc.test.mjs']]);
+  assert.deepEqual(runnerCalls, [
+    ['desk/tests/calc.test.mjs'],
+    ['desk/tests/calc.test.mjs'],
+    ['desk/tests/calc.test.mjs'],
+    ['desk/tests/calc.test.mjs'],
+  ]);
   assert.match(verdict.reason, /VERMELHO SEM O CONSERTO: reprovado/);
   assert.match(verdict.reason, /falhou\/falharam também com a produção da PR/);
   assert.match(verdict.reason, /não prova o conserto/);
   assert.doesNotMatch(verdict.reason, /VERMELHO SEM O CONSERTO: ok\./);
+});
+
+test('Node confirma arquivo a arquivo: um que prova basta, o que falha dos dois lados não derruba (F3)', () => {
+  const {git} = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/x.test.mjs\nA\tdesk/tests/y.test.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/x.test.mjs', 'desk/tests/y.test.mjs'],
+  });
+  /* Ordem: lote base, lote head, x na base, y na base, x no head, y no head.
+     x falha na base e passa no head (prova); y falha dos dois lados. */
+  const {runner, calls: runnerCalls} = fakeRegressionRunner({results: [
+    {code: 1, output: 'not ok 1 - x\nnot ok 2 - y'},
+    {code: 1, output: 'not ok 1 - y'},
+    {code: 1, output: 'not ok 1 - x'},
+    {code: 1, output: 'not ok 1 - y'},
+    {code: 0, output: 'ok 1 - x'},
+    {code: 1, output: 'not ok 1 - y'},
+  ]});
+  const verdict = judgeRegression({git, runner});
+  assert.equal(verdict.state, 'red');
+  assert.equal(verdict.ok, true);
+  assert.deepEqual(runnerCalls, [
+    ['desk/tests/x.test.mjs', 'desk/tests/y.test.mjs'],
+    ['desk/tests/x.test.mjs', 'desk/tests/y.test.mjs'],
+    ['desk/tests/x.test.mjs'],
+    ['desk/tests/y.test.mjs'],
+    ['desk/tests/x.test.mjs'],
+    ['desk/tests/y.test.mjs'],
+  ]);
+  assert.match(verdict.reason, /Com a produção da PR, desk\/tests\/x\.test\.mjs passou/);
+  assert.doesNotMatch(verdict.reason, /Com a produção da PR, .*y\.test\.mjs.*passou/);
+});
+
+test('Node arquivo a arquivo sem nenhum que passe no head reprova com a lista dos dois lados (F3)', () => {
+  const {git} = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/x.test.mjs\nA\tdesk/tests/y.test.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/x.test.mjs', 'desk/tests/y.test.mjs'],
+  });
+  const {runner} = fakeRegressionRunner({results: [
+    {code: 1, output: 'not ok 1 - x\nnot ok 2 - y'},
+    {code: 1, output: 'not ok 1 - x\nnot ok 2 - y'},
+    {code: 1, output: 'not ok 1 - x'},
+    {code: 1, output: 'not ok 1 - y'},
+    {code: 1, output: 'not ok 1 - x'},
+    {code: 1, output: 'not ok 1 - y'},
+  ]});
+  const verdict = judgeRegression({git, runner});
+  assert.equal(verdict.state, 'fails-on-head');
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.reason, /desk\/tests\/x\.test\.mjs, desk\/tests\/y\.test\.mjs falhou\/falharam também com a produção da PR/);
+});
+
+test('árvore volta ao head também nos caminhos verde e só carga (F1)', () => {
+  const verde = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/calc.test.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
+  });
+  const verdictVerde = judgeRegression({git: verde.git, runner: fakeRegressionRunner({code: 0, output: 'ok 1 - soma'}).runner});
+  assert.equal(verdictVerde.state, 'green');
+  assert.ok(verde.calls.includes('restaurou do head desk/src/calc.mjs'), verde.calls.join('; '));
+
+  const carga = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/calc.test.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
+  });
+  const verdictCarga = judgeRegression({
+    git: carga.git,
+    runner: fakeRegressionRunner({code: 1, output: 'Error [ERR_MODULE_NOT_FOUND]: Cannot find module ../src/novo.mjs\nnot ok 1 - tests/calc.test.mjs'}).runner,
+  });
+  assert.equal(verdictCarga.state, 'load-only');
+  assert.ok(carga.calls.includes('restaurou do head desk/src/calc.mjs'), carga.calls.join('; '));
+});
+
+test('exceção na rodada devolve a produção ao head e propaga (F1)', () => {
+  const {git, calls: gitCalls} = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/calc.test.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
+  });
+  const {runner} = fakeRegressionRunner({error: new Error('runner explodiu')});
+  assert.throws(() => judgeRegression({git, runner}), /runner explodiu/);
+  assert.ok(gitCalls.includes('restaurou do head desk/src/calc.mjs'), gitCalls.join('; '));
+});
+
+test('restore do head que lança vira erro claro para sair com exit 2 (F1)', () => {
+  const {git} = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/calc.test.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
+  });
+  git.restoreFromHead = () => {
+    throw new Error('checkout do head falhou no apply');
+  };
+  const {runner} = fakeRegressionRunner({code: 0, output: 'ok 1 - soma'});
+  assert.throws(
+    () => judgeRegression({git, runner}),
+    /não consegui devolver a produção da PR à árvore \(restore do head\): checkout do head falhou no apply/,
+  );
 });
 
 test('teste que nem carrega sem o módulo novo sai como SÓ CARGA, não como ok', () => {
@@ -777,7 +901,8 @@ test('repo git temporário: módulo novo ausente sai como SÓ CARGA e a sonda n�
     assert.match(result.output, /SÓ CARGA: nenhum teste rodou sem o conserto/);
     assert.doesNotMatch(result.output, /VERMELHO SEM O CONSERTO: ok/);
     assert.doesNotMatch(result.stderr, /fatal:|exists on disk|Not a valid object name/);
-    assert.equal(fs.existsSync(path.join(dir, 'desk/src/novo.mjs')), false);
+    /* O finally devolve a produção ao head também no só carga (F1). */
+    assert.equal(fs.existsSync(path.join(dir, 'desk/src/novo.mjs')), true);
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }
