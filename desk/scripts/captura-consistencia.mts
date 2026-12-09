@@ -18,6 +18,7 @@ import {fileURLToPath} from 'node:url';
 import type {ElectronApplication, Page} from '@playwright/test';
 import {loadHarness, type VerifyHarness} from './verify-flow.mts';
 import {
+  deskJsonDaCena,
   indiceMarkdown,
   parseCapturaArgs,
   planoDeCaptura,
@@ -70,28 +71,7 @@ function prepararCurso(runtime: string, harness: CapturaHarness): {apostila: str
     courses: [{id: 'calc', name: 'Cálculo I', path: curso}],
     desk: {booksTab: true, freeTab: true, planTab: true},
   });
-  harness.writeDeskJson(runtime, {
-    courseId: 'calc',
-    theme: 'light',
-    session,
-    courseStates: {
-      calc: {
-        session,
-        sessions: [{path: session, started: Date.now()}],
-        pdfs: [{path: apostila, page: 1, zoom: 1}],
-        study: {title: '', xopp: ''},
-        studyPlan: {
-          tasks: [
-            {id: 't1', text: 'Revisar limites', done: false, pdf: '', page: 0},
-            {id: 't2', text: 'Lista 3', done: true, pdf: '', page: 0},
-          ],
-          notes: 'Anotações de captura.',
-          exams: [{id: 'e1', name: 'Prova de Cálculo', date: '2099-08-21'}],
-          examDismissedOn: '',
-        },
-      },
-    },
-  });
+  harness.writeDeskJson(runtime, deskJsonDaCena({runtime, curso, apostila, session}));
   return {apostila, session};
 }
 
