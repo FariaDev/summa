@@ -358,6 +358,7 @@
   "calc.unit.deg": "GRAUS",
   "capture.courseChanged": "A matéria mudou durante a captura — captura descartada.",
   "capture.invalid": "A captura não produziu uma imagem válida.",
+  "chat.empty": "Pergunte aqui.",
   "chat.search.aria": "Buscar na sessão",
   "chat.search.close": "Fechar busca",
   "chat.search.count": "{current} de {total}",

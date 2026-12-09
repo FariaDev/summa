@@ -358,6 +358,7 @@
   "calc.unit.deg": "DEG",
   "capture.courseChanged": "The course changed during the capture — capture discarded.",
   "capture.invalid": "The capture did not produce a valid image.",
+  "chat.empty": "Ask here.",
   "chat.search.aria": "Search the session",
   "chat.search.close": "Close search",
   "chat.search.count": "{current} of {total}",
