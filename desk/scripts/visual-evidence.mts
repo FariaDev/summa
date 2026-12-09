@@ -6,14 +6,26 @@
    Critério de "mexeu em tela" (testado em `tests/visual-evidence.test.mjs`):
    - conta todo arquivo alcançável pelo grafo de imports a partir de
      `desk/renderer.mjs`, dos `.html` do app e do gerador do HTML do Quadro
-     (`desk/src/quadro/kit-roteiro/documento.cjs`);
+     (`desk/src/quadro/kit-roteiro/documento.cjs`); o grafo lê `import`/
+     `import()` (inclusive template literal estático, sem interpolação),
+     `require`/`createRequire(...)()` em `.mjs`/`.mts`/`.js`/`.cjs`, o
+     `src`/`href` dos HTML e o `@import`/`url(...)` dos CSS — é assim que
+     fonte e imagem referenciadas (ex.: `url("fonts/...woff2")` de
+     `fonts.css`, ligado por `@import` em `desk-areas.css`) entram;
    - contam sempre `*.css`, os `.html` do app, `desk/src/locales/*.json` e os
-     `generated/*.core.js` alcançados;
+     `generated/*.core.js` alcançados; as 4 variantes do ícone de marca
+     (`integral-<tema>-<acento>-128.png`, montadas por template literal em
+     `accent-state.mjs`, que regex não resolve) contam sempre;
+   - specifier interpolado (``import(`./${nome}.mjs`)``) ou concatenado não é
+     resolvível estaticamente e fica fora por construção — limite conhecido:
+     tocar o importador conta, e é ele que aparece no diff;
    - `study-data/**` e `extensions/summa-mcp/**` ficam de fora;
    - a única exceção é a allowlist explícita de lógica pura em
-     `scripts/visual-pure-allowlist.json`; o teste falha se um item da lista
-     tocar DOM de forma óbvia. Falso positivo custa uma captura; falso negativo
-     é o que este portão evita.
+     `scripts/visual-pure-allowlist.json` (vazia desde a #680: os `indice-*`
+     calculam caixa/posição de layout e `quizcard`/`hifenizacao`/`cards/input`
+     decidem conteúdo visível); o teste falha se um item da lista tocar DOM
+     de forma óbvia. Falso positivo custa uma captura; falso negativo é o que
+     este portão evita.
 
    A evidência é removida de cercas ``` e comentários <!-- --> antes da
    leitura; exige linhas ancoradas `Antes:` e `Depois:` com imagem própria,
@@ -66,8 +78,14 @@ const REPO_ROOT = path.resolve(HERE, '..', '..');
 const ALLOWLIST_FILE = path.join(HERE, 'visual-pure-allowlist.json');
 const NODE_ONLY = /^desk\/src\/(?:study-data|extensions\/summa-mcp)\//;
 const SKIPPED_DIRECTORIES = /(^|\/)(node_modules|out|vendor|\.runtime)(\/|$)/;
-const IMPORT = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
-const REQUIRE = /\brequire\(\s*['"]([^'"]+)['"]\s*\)/g;
+// Template literal só casa sem interpolação: [^`$]+ recusa `${...}`, que é
+// irresolúvel estaticamente (limite declarado no cabeçalho) — #680.
+const IMPORT = /(?:from\s+|import\s*\(\s*|import\s+)(?:'([^']+)'|"([^"]+)"|`([^`$]+)`)/g;
+const REQUIRE = /\brequire\(\s*(?:'([^']+)'|"([^"]+)"|`([^`$]+)`)\s*\)/g;
+const CREATE_REQUIRE = /\bcreateRequire\s*\([^)]*\)\s*\(\s*(?:'([^']+)'|"([^"]+)"|`([^`$]+)`)\s*\)/g;
+const CSS_IMPORT = /@import\s+(?:url\(\s*)?(?:"([^"]+)"|'([^']+)')/gi;
+const CSS_URL = /url\(\s*(?:"([^"]+)"|'([^']+)'|([^)\s'"]+))\s*\)/gi;
+const ASSET_FILE = /\.(?:woff2?|png|jpe?g|gif|ico|svg)$/i;
 const HTML_REF = /\b(?:src|href)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
 const EVIDENCE_HEADING = /^\s*evid[êe]ncia\b/i;
 const LABEL_LINE = /^\s*(?:[-*+]\s+)?(?:\*\*)?(antes|depois)(?:\*\*)?\s*:\s*(.*)$/i;
@@ -167,16 +185,43 @@ export function gateFilesTouched(entries: DiffEntry[]): string[] {
   return GATE_FILES.filter((file) => changed.has(file));
 }
 
+function matchedSpec(match: RegExpMatchArray): string {
+  return match.slice(1).find((value) => value !== undefined) ?? '';
+}
+
+function cssRefUsable(value: string): boolean {
+  // data:, http: e absoluto não são arquivo do repo; relativo sem `./`
+  // (`fonts/x.woff2`) é o caso real do fonts.css — #680.
+  return Boolean(value) && !/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(value);
+}
+
 function refsOf(rel: string, text: string): string[] {
+  if (ASSET_FILE.test(rel)) return [];
   const found: string[] = [];
-  for (const match of text.matchAll(IMPORT)) if (match[1].startsWith('.')) found.push(match[1]);
-  if (rel.endsWith('.cjs') || rel.endsWith('.js')) {
-    for (const match of text.matchAll(REQUIRE)) if (match[1].startsWith('.')) found.push(match[1]);
+  for (const match of text.matchAll(IMPORT)) {
+    const spec = matchedSpec(match);
+    if (spec.startsWith('.')) found.push(spec);
+  }
+  if (/\.(?:mjs|mts|js|cjs)$/i.test(rel)) {
+    for (const pattern of [REQUIRE, CREATE_REQUIRE]) {
+      for (const match of text.matchAll(pattern)) {
+        const spec = matchedSpec(match);
+        if (spec.startsWith('.')) found.push(spec);
+      }
+    }
   }
   if (rel.endsWith('.html')) {
     for (const match of text.matchAll(HTML_REF)) {
       const value = match[1] || match[2];
       if (value && !/^(?:[a-z]+:|#|\/)/i.test(value)) found.push(value);
+    }
+  }
+  if (rel.endsWith('.css')) {
+    for (const pattern of [CSS_IMPORT, CSS_URL]) {
+      for (const match of text.matchAll(pattern)) {
+        const value = matchedSpec(match);
+        if (cssRefUsable(value)) found.push(value);
+      }
     }
   }
   return found;
@@ -222,6 +267,9 @@ function reachableFiles(options: ScreenOptions): Set<string> {
 }
 
 function alwaysScreen(rel: string): boolean {
+  // Montadas por template literal em accent-state.mjs:34 (`integral-${...}-128.png`):
+  // regex nenhuma resolve a interpolação, então as 4 variantes runtime contam — #680.
+  if (/^desk\/assets\/app-icon\/integral-(?:light|dark)-(?:graphite|violet)-128\.png$/i.test(rel)) return true;
   if (/^desk\/renderer\.mjs$/i.test(rel)) return true;
   if (/^desk\/src\/quadro\/kit-roteiro\/documento\.cjs$/i.test(rel)) return true;
   if (/^desk\/.*\.css$/i.test(rel)) return true;

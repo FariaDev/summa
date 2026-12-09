@@ -48,9 +48,11 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   | Layout, janela e primeira execução | `npm run ui -- layout,responsive,splitter,topbar,first-run,qol,ui-smoke` e `npm run hunts -- shell,nav` |
 
 - **Evidência visual:** conta como tela todo arquivo alcançado pelo grafo de
-  `desk/renderer.mjs` e dos HTML do app (mais CSS, locales e
-  `generated/*.core.js` alcançados), menos `study-data/**`,
-  `extensions/summa-mcp/**` e a allowlist explícita de lógica pura; critério e
+  `desk/renderer.mjs` e dos HTML do app (mais CSS, assets alcançados via
+  `@import`/`url()` e `src`/`href` — fontes e imagens —, locales e
+  `generated/*.core.js` alcançados; ícones de marca montados por template
+  contam sempre), menos `study-data/**`, `extensions/summa-mcp/**` e a
+  allowlist explícita de lógica pura (vazia desde a #680); critério e
   testes em [`desk/scripts/visual-evidence.mts`](../../desk/scripts/visual-evidence.mts).
   O job roda o script, a allowlist e o grafo da base (checkout em
   `gate-base/`), nunca os da PR (#679): mudar o próprio portão só vale depois
