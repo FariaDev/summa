@@ -12,14 +12,39 @@ const toPdfs=xs=>xs.reduceRight((tail,p)=>({$:'Con',head:{name:p.name,path:p.pat
 const fromPdfs=ls=>{const out=[];for(let l=ls;l&&l.$==='Con';l=l.tail)out.push({name:l.head.name,path:l.head.path,canonical:l.head.canonical});return out;};
 const toHidden=xs=>xs.reduceRight((tail,h)=>({$:'Con',head:{id:String(h?.id??''),path:String(h?.path??'')},tail}),{$:'Nil'});
 const fromHidden=ls=>{const out=[];for(let l=ls;l&&l.$==='Con';l=l.tail)out.push({id:l.head.id,path:l.head.path});return out;};
-const hiddenPath=value=>{const text=String(value??'');const bare=text.replace(/[\\/]+$/,'')||text;return bare?path.normalize(bare):'';};
+const hiddenPath=value=>{const text=String(value??'');const bare=text.replace(/[\\/]+$/,'')||text;return bare?path.normalize(bare).normalize('NFC'):'';};
+/* Identidade para casar oculta/config com o descoberto (#665-1): caixa e
+   forma Unicode (NFC/NFD) não distinguem a mesma pasta — o FS não diferencia
+   caixa e o nome pode vir composto ou decomposto. A dobra é só da comparação
+   no host (o núcleo casa exato); o caminho/id exibidos ficam os originais. */
+const foldIdentity=value=>String(value??'').normalize('NFC').toLowerCase();
+const sameIdentity=(a,b)=>!!((a.id&&b.id&&a.id===b.id)||(a.path&&b.path&&a.path===b.path));
+const foldedEntry=entry=>({id:foldIdentity(entry?.id),path:foldIdentity(hiddenPath(entry?.path))});
 
-function discoverCourses(vault,labels={}){
+/* Pasta de verdade, symlink incluso: `statSync` segue o link (o Dirent de
+   `readdirSync` diz que symlink de pasta não é diretório, #665-3); link
+   quebrado ou sem permissão não é matéria. */
+const isCourseFolder=(root,name)=>{try{return fs.statSync(path.join(root,name)).isDirectory();}catch{return false;}};
+
+/**
+ * Matérias descobertas em `<vault>/Courses` (pasta com `_state.md`).
+ * @param {string} vault cofre
+ * @param {Record<string, string>} [labels] rótulos por id
+ * @param {(area: string, line: string) => void} [log] diário do host (`appendLog`)
+ * @returns {Array<{id: string, name: string, path: string}>}
+ * @example discoverCourses('/cofre', {}, appendLog) // [{id: 'Calculus I', name: 'Cálculo I', path: '/cofre/Courses/Calculus I'}]
+ */
+function discoverCourses(vault,labels={},log=()=>{}){
  if(!vault)return [];
  const root=path.join(vault,'Courses');
  if(!fs.existsSync(root))return [];
  const names={...DEFAULT_LABELS,...labels};
- return fs.readdirSync(root,{withFileTypes:true}).filter(e=>e.isDirectory()&&fs.existsSync(path.join(root,e.name,'_state.md'))).map(e=>({id:e.name,name:names[e.name]||e.name,path:path.join(root,e.name)}));
+ let entries;
+ /* `Courses` virar arquivo ou perder a leitura não pode derrubar o boot
+    (#665-2): sem descoberta, o config explícito segue valendo. */
+ try{entries=fs.readdirSync(root);}
+ catch(error){log('courses',`pasta Courses do cofre ilegível (${error?.code||'erro'}): nenhuma matéria descoberta`);return [];}
+ return entries.filter(name=>isCourseFolder(root,name)&&fs.existsSync(path.join(root,name,'_state.md'))).map(name=>({id:name,name:names[name]||name,path:path.join(root,name)}));
 }
 
 /* Os .pdf da matéria vêm da varredura compartilhada (`file-scan.cjs`), a
@@ -108,10 +133,17 @@ function courseLibrary(course){
   .map(({name,path})=>({name,path}));
 }
 
-function mergeCourses(config){
+/**
+ * Matérias visíveis: descobertas do cofre menos ocultas, com o config por cima.
+ * @param {Record<string, any>} config config normalizada
+ * @param {(area: string, line: string) => void} [log] diário do host (`appendLog`)
+ * @returns {Array<{id: string, name: string, path: string}>}
+ * @example mergeCourses(config, appendLog)
+ */
+function mergeCourses(config,log=()=>{}){
  const labels={};
  for(const c of config?.courses||[])if(c?.id&&c.name)labels[c.id]=c.name;
- const discovered=config?.vaultPath?discoverCourses(config.vaultPath,labels):[];
+ const discovered=config?.vaultPath?discoverCourses(config.vaultPath,labels,log):[];
  const cfg=[];
  for(const c of config?.courses||[]){
   if(!c?.path||!fs.existsSync(c.path))continue;
@@ -119,7 +151,21 @@ function mergeCourses(config){
  }
  const hidden=(config?.hiddenCourses||[]).map(h=>({id:String(h?.id??''),path:hiddenPath(h?.path)}));
  const filtered=discovered.map(c=>({...c,path:hiddenPath(c.path)}));
- return fromCourses(core.mergeCourses(toCourses(filtered),toCourses(cfg),toHidden(hidden)));
+ /* O núcleo casa id/path exatos; onde só a dobra casa (#665-1) o host resolve
+    antes: descoberta oculta pela dobra sai (o config explícito vence a oculta
+    ficando), e descoberta que a dobra liga a uma linha do config sai para a
+    linha entrar uma vez só, herdando o rótulo descoberto se o config não trouxer nome. */
+ const foldedHidden=hidden.map(foldedEntry);
+ const exactHidden=entry=>hidden.some(h=>(h.id&&h.id===entry.id)||(h.path&&h.path===entry.path));
+ const exactCfg=entry=>cfg.some(c=>(c.id&&c.id===entry.id)||(c.path&&c.path===entry.path));
+ const visible=filtered.filter(course=>{
+  const folded=foldedEntry(course);
+  const byCfg=cfg.find(entry=>sameIdentity(foldedEntry(entry),folded));
+  if(byCfg&&!exactCfg(course)){if(!byCfg.name)byCfg.name=course.name;return false;}
+  if(!byCfg&&!exactHidden(course)&&foldedHidden.some(entry=>sameIdentity(entry,folded)))return false;
+  return true;
+ });
+ return fromCourses(core.mergeCourses(toCourses(visible),toCourses(cfg),toHidden(hidden)));
 }
 
 /**
@@ -149,10 +195,8 @@ const savedCourseId=entry=>{
  return folder?path.basename(folder):'';
 };
 function sameSavedCourse(a,b){
- const aid=savedCourseId(a),bid=savedCourseId(b);
- if(aid&&bid&&aid===bid)return true;
- const apath=hiddenPath(a?.path),bpath=hiddenPath(b?.path);
- return !!(apath&&bpath&&apath===bpath);
+ /* Mesma dobra do merge (#665-1): caixa e forma Unicode não distinguem. */
+ return sameIdentity(foldedEntry({...a,id:savedCourseId(a)}),foldedEntry({...b,id:savedCourseId(b)}));
 }
 
 /* As linhas do formulário mais as matérias salvas que ele nunca viu (#663):

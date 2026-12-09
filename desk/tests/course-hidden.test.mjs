@@ -218,6 +218,29 @@ test('#663: re-adicionar a pasta ausente com outro id não duplica a matéria sa
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
+test('#665-1: oculta em minúsculas esconde a descoberta com outra caixa (e o config explícito vence)',()=>{
+ const {root,vault,discovered}=fixture();
+ try{
+  const hidden=[{id:'calculus i',path:discovered.toLowerCase()}];
+  assert.deepEqual(mergeCourses(normalize({vaultPath:vault,courses:[],hiddenCourses:hidden})),[],'a descoberta dobrada não volta como aba');
+  const explicit=mergeCourses(normalize({vaultPath:vault,courses:[{id:'Calculus I',name:'Calc',path:discovered}],hiddenCourses:hidden}));
+  assert.deepEqual(explicit.map(c=>c.id),['Calculus I'],'config explícito vence a oculta dobrada');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('#665-1: oculta em NFC esconde a pasta descoberta em NFD',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'desk-oculta-nfd-'));
+ try{
+  const vault=path.join(root,'vault');
+  const folder='Cálculo I'.normalize('NFD');
+  const discovered=path.join(vault,'Courses',folder);
+  fs.mkdirSync(discovered,{recursive:true});
+  fs.writeFileSync(path.join(discovered,'_state.md'),'---\ncourse: Cálculo I\n---\n');
+  const hidden=[{id:'Cálculo I',path:path.join(vault,'Courses','Cálculo I')}];
+  assert.deepEqual(mergeCourses(normalize({vaultPath:vault,courses:[],hiddenCourses:hidden})),[],'NFC casa com NFD pela dobra');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
 test('#663: pasta que volta entre abrir as Configurações e salvar não perde a matéria fora do formulário',()=>{
  const {root,vault,manual}=fixture();
  try{

@@ -173,7 +173,7 @@ state.pdfPageOffsets=sanitizePdfPageOffsets(state.pdfPageOffsets);
  state.chatWidth=saved.chatWidth;state.calcHeight=saved.calcHeight;state.pdfSplit=saved.pdfSplit;
 }
 const pendingDialogs=new Set();
-let courses=mergeCourses(config);
+let courses=mergeCourses(config,appendLog);
 /* `needsSetup` continua sendo o das matérias de verdade: a aba Livre é virtual
    (id reservado), nunca entra no config/defaults e não desliga a primeira abertura. */
 let courseId=state.courseId===FREE_ID?FREE_ID:(courses.some(c=>c.id===state.courseId)?state.courseId:(courses.find(c=>c.id==='Calculus I')?.id||courses[0]?.id||FREE_ID));
@@ -562,7 +562,7 @@ ipcMain.handle('save-config',async(_e,next,options)=>withHostNav(async()=>{
  }
  if(persistConfig){writeConfigPreservingExtras(configFile,saved);appendLog('config','configurações salvas');}
  config=saved;
- courses=mergeCourses(config);
+ courses=mergeCourses(config,appendLog);
  persist();stopBridge('configuração salva',{keepStarting:options?.keepStarting===true});/* #576: a criação da primeira matéria preserva a subida do serve em voo */
  if(courseId===FREE_ID)applyFreeCourse();
  else if(!courses.some(c=>c.id===courseId))applyCourse(courses[0]?.id||FREE_ID);
@@ -593,7 +593,7 @@ const backupHost=registerBackupHost({ipcMain,dialog,shell,t:(key,args)=>language
  afterRestore(result){
   state=sanitizeState(JSON.parse(fs.readFileSync(stateFile,'utf8')));
   const disk=restoreConfiguration({configFile,runtime,result,services:backupHost.services});if(disk)config=disk;
-  courses=mergeCourses(config);for(const key of Object.keys(courseStates))delete courseStates[key];Object.assign(courseStates,state.courseStates);
+  courses=mergeCourses(config,appendLog);for(const key of Object.keys(courseStates))delete courseStates[key];Object.assign(courseStates,state.courseStates);
   const target=state.courseId===FREE_ID?FREE_ID:(courses.find(c=>c.id===state.courseId)?.id||courses[0]?.id||FREE_ID);
   pdfDisk.clear();ggbCache.clear();lastPersist='';applyCourse(target);return initialData();
  },
@@ -601,7 +601,7 @@ const backupHost=registerBackupHost({ipcMain,dialog,shell,t:(key,args)=>language
   if(courses.some(c=>c.id===result.courseId))throw Error(message('err.course.importExists'));
   const next=normalize({...config,courses:[...(config.courses||[]),result.course]});
   const adopted=adoptPackage({runtime,result,writeConfiguration:()=>writeConfigPreservingExtras(configFile,next)});
-  config=next;courses=mergeCourses(config);courseStates[result.courseId]=sanitizeCourseState({sessions:adopted.sessions,session:adopted.sessions[0]?.path||''});persist(true);return initialData();
+  config=next;courses=mergeCourses(config,appendLog);courseStates[result.courseId]=sanitizeCourseState({sessions:adopted.sessions,session:adopted.sessions[0]?.path||''});persist(true);return initialData();
  }
 });
 const backupTimer=setInterval(()=>{if(freeMutation||navInFlight||quitting)return;
