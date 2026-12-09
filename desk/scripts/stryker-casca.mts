@@ -51,7 +51,14 @@ function testCommand(tests: string[]): string {
   return args.map(quote).join(' ');
 }
 
-function configFor({desk, file, ranges, tests, report}: {
+/**
+ * Monta o config do Stryker para um arquivo: roda com cwd em `desk/`, muta só
+ * as faixas do diff e ignora na raiz as pastas que não vão para o sandbox.
+ * @param {{desk: string, file: string, ranges: LineRange[], tests: string[], report: string}} input
+ * @returns {StrykerConfig}
+ * @example configFor({desk, file, ranges, tests, report}).ignorePatterns // ['/.runtime', ...]
+ */
+export function configFor({desk, file, ranges, tests, report}: {
   desk: string;
   file: string;
   ranges: LineRange[];
@@ -72,7 +79,12 @@ function configFor({desk, file, ranges, tests, report}: {
     timeoutFactor: 2,
     dryRunTimeoutMinutes: 2,
     cleanTempDir: 'always',
-    ignorePatterns: ['.runtime', 'out', 'dist', 'study-data', 'reports', 'coverage', '*.log'],
+    /* Sem `/` inicial o padrão casa em qualquer profundidade (estilo
+       gitignore): 'study-data' excluía `src/study-data/` do sandbox e o dry
+       run morria com ERR_MODULE_NOT_FOUND (#546, job da PR #655). Com `/` o
+       padrão ancora na raiz deste cwd (`desk/`), onde estão `.runtime`,
+       `out`, `dist`, a pasta de estudo do aluno, `reports` e `coverage`. */
+    ignorePatterns: ['/.runtime', '/out', '/dist', '/study-data', '/reports', '/coverage', '/*.log'],
     thresholds: {high: 100, low: 0, break: null},
     /* O TypeScript 7 do repo não tem `parseConfigFileTextToJson`, que o
        pré-processador de tsconfig do Stryker chama. Apontar para um arquivo que

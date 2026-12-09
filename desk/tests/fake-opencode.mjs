@@ -269,7 +269,6 @@ export async function createFakeOpencodeServe(options = {}) {
      de `session.busy` cair, para a janela exercitar o cartão com o turno vivo. */
   function autoCompactBeforeEnd(session) {
     if (!autoCompact || !autoCompactDuring || session.autoCompacted) return;
-    session.turns = (session.turns || 0) + 1;
     if (session.turns !== autoCompactAfter) return;
     session.autoCompacted = true;
     emit('session.compaction.started', {sessionID: session.id, reason: 'threshold'});
@@ -280,6 +279,10 @@ export async function createFakeOpencodeServe(options = {}) {
     emit('session.compaction.ended', {sessionID: session.id, reason: 'threshold', text: autoCompactText});
   }
   function endTurn(session) {
+    /* Um incremento por turno (#623): `autoCompactBeforeEnd` e
+       `scheduleAutoCompact` só conferem `session.turns` — com DURING e
+       AFTER>1, contar duas vezes disparava a compactação no turno errado. */
+    session.turns = (session.turns || 0) + 1;
     autoCompactBeforeEnd(session);
     clearTurn(session);
     session.busy = false;
@@ -291,7 +294,6 @@ export async function createFakeOpencodeServe(options = {}) {
      contexto enche. O fake emite UMA por sessão, sem POST nosso, depois do
      turno `autoCompactAfter` terminar; `failed` leva a frase do provedor. */
   function scheduleAutoCompact(session) {
-    session.turns = (session.turns || 0) + 1;
     if (!autoCompact || session.autoCompacted || session.turns !== autoCompactAfter) return;
     session.autoCompacted = true;
     setTimeout(() => {

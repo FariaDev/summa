@@ -24,7 +24,7 @@ const ALLOWED_ENGLISH_TERMS=/side chat/gi;
 export const uiTexts=(page,selector='body',exclude='')=>page.evaluate(({sel,exclude})=>{
   const root=document.querySelector(sel).cloneNode(true);
   if(exclude)for(const skip of root.querySelectorAll(exclude))skip.remove();
-  for(const skip of root.querySelectorAll('#first-run-language,#setup-language strong,#ui-language option,#tutor-language option[value="pt-BR"],#tutor-language option[value="en"],script,style,.textLayer,[data-sweep-skip],[lang="en"]'))skip.remove();
+  for(const skip of root.querySelectorAll('#first-run-language,#setup-language strong,#ui-language [data-level],#tutor-language [data-level="pt-BR"],#tutor-language [data-level="en"],script,style,.textLayer,[data-sweep-skip],[lang="en"]'))skip.remove();
   /* O seletor de idioma do setup (#64) diz "Idioma / Language" de propósito, nos dois idiomas, como o #first-run-language. */
   root.querySelector('#setup-language')?.removeAttribute('aria-label');
   const texts=[];

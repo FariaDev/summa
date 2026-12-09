@@ -35,7 +35,6 @@ function selectionInPdf(selection){
  const el=node?.nodeType===1?node:node?.parentElement;
  const layer=el?.closest?.('.textLayer');
  if(!layer)return null;
- /** @type {import('../pdf/pdf.mjs').PdfPanel[]} */
  const panels=S.panels;
  const panel=panels.find(p=>p.el===layer.closest('.pdf-panel'));
  if(!panel||!panel.path)return null;

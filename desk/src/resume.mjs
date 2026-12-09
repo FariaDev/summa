@@ -37,7 +37,6 @@ export async function resumeStudy(){
  /* As páginas voltam painel a painel, na ordem em que foram registradas; o
     `load` resolve o caminho (biblioteca) e corta a página no total do PDF. */
  const pages=Array.isArray(saved.pages)?saved.pages:[];
- /** @type {import('./pdf/pdf.mjs').PdfPanel[]} */
  const panels=S.panels;
  for(let i=0;i<pages.length&&i<panels.length;i++){
   const ref=pages[i];

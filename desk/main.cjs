@@ -11,7 +11,7 @@ enableDeskCompileCache({dir:path.join(process.env.LEARNING_DESK_RUNTIME||default
 const {placeWindow}=require('./lib.cjs');
 const {keepWindowOnDisplays}=require('./window-display-host.cjs');
 const {mergeCourses,withHiddenCourses}=require('./courses.cjs');
-const {readConfig,needsSetup,normalize,installRoot,hasSourceTree,HOME_VAULT,homeVaultExists}=require('./config.cjs');
+const {readConfig,needsSetup,normalize,setDuplicateCourseLog,installRoot,hasSourceTree,HOME_VAULT,homeVaultExists}=require('./config.cjs');
 const firstRun=require('./first-run.cjs');
 const {createStudyServices}=require('./src/study-data/services.cjs');
 const {createNoteTurnCap}=require('./src/study-data/note-turn-cap.cjs');
@@ -111,8 +111,8 @@ function defaultUserData(){
 }
 
 const configDir=bootUserData({envRuntime,defaultUserData,appData:()=>app.getPath('appData')});fs.mkdirSync(configDir,{recursive:true});
-const configFile=path.join(configDir,'config.json');
-let config=loadBootConfig({configFile,env:process.env,persist:persistConfig,refusal:refuseBoot});
+const configFile=path.join(configDir,'config.json');let bootCorruptBackup='';/* #664: nome da cópia em quarentena, servido uma vez no init e no desk.log */
+let config=loadBootConfig({configFile,env:process.env,persist:persistConfig,refusal:refuseBoot,corruptNotice:file=>{bootCorruptBackup=file;}});
 
 const runtime=bootRuntime({envRuntime,config,configDir,appData:()=>app.getPath('appData')});
 fs.mkdirSync(runtime,{recursive:true});
@@ -126,7 +126,7 @@ const learningRoot=path.join(runtime,'learning');
 const ggbCache=createGgbCache({dir:path.join(runtime,'ggb'),log:(area,line)=>appendLog(area,line)});
 const logFile=path.join(runtime,'desk.log');
 const {cleanNotebookLeftovers,xournalPluginDirs}=require('./notebook-leftovers.cjs');
-const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});
+const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});if(bootCorruptBackup)appendLog('config',message('config.corruptBackedUp',{file:bootCorruptBackup}));setDuplicateCourseLog(line=>appendLog('config',line));
 /* #196: a cópia de código que a troca para o instalador substituiu abre o app
    instalado e sai antes do lock de instância e da janela (`SUMMA_NO_REDIRECT=1` desliga). */
 if(require('./installed-app-redirect.cjs').redirectToInstalledApp({runtime,deskDir,testMode:process.env.DESK_TEST==='1',log:line=>appendLog('update',line)}))process.exit(0);
@@ -173,7 +173,7 @@ state.pdfPageOffsets=sanitizePdfPageOffsets(state.pdfPageOffsets);
  state.chatWidth=saved.chatWidth;state.calcHeight=saved.calcHeight;state.pdfSplit=saved.pdfSplit;
 }
 const pendingDialogs=new Set();
-let courses=mergeCourses(config);
+let courses=mergeCourses(config,appendLog);
 /* `needsSetup` continua sendo o das matérias de verdade: a aba Livre é virtual
    (id reservado), nunca entra no config/defaults e não desliga a primeira abertura. */
 let courseId=state.courseId===FREE_ID?FREE_ID:(courses.some(c=>c.id===state.courseId)?state.courseId:(courses.find(c=>c.id==='Calculus I')?.id||courses[0]?.id||FREE_ID));
@@ -246,7 +246,7 @@ const sessionHandoff=createSessionHandoffHost({runtime,live,engine,engineFacts,v
 session=resumeSession(session,courseId);
 const {readableImage,promptImages,trimMessageImages}=createPromptImages({runtime,deskDir,learningRoot,nativeImage});
 const openCodeTutor=createOpenCodeTutorHost({live,runtime,ggbBridge:()=>ggb.bridgeFile,appendLog,captureActivityScope,prepareOpenCode,prepareOpenCodeSide,openCodeBinary});createOpenCodeInstallHost({ipcMain,win:()=>win,runtime,env:process.env,testMode:TEST_MODE,log:appendLog,detect:()=>({detectedOpenCode:openCodeBinary()})});
-const {connect,assertIdle,stopBridge}=createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captureActivityScope,prepareTutorMaterial,engine,prepareClaude,testClaudeSdkLoader,claudeBinary,claudeDetector,isNative,openCodeTutor});
+const {connect,assertIdle,stopBridge,parkBridge,stopParkedBridges}=createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captureActivityScope,prepareTutorMaterial,engine,prepareClaude,testClaudeSdkLoader,claudeBinary,claudeDetector,isNative,openCodeTutor});
 const activityStore=createActivityStore({runtime});
 const {isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse}=createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,visibleEngines,previewFile,listActivities:conversationId=>activityStore.list({conversationId})});
 const {courseSessions,rememberSession,persist,captureGgbSnapshotTarget,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData}=createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allowed,pdfGrants,allowedXopp,ggb,ggbCache,appendLog,previewFile,sessionInfo,conversationData,historyIdentity,trimMessageImages,resumeSession,freeSessionList,persistFreeSession,applyFreeCourse,freeWorkspacePayload,captureAvailable,deskVersionLabel});
@@ -513,7 +513,7 @@ app.whenReady().then(async()=>{
 /* Motor e versão em paralelo; o `init` espera esta promessa em voo (#desempenho). */
 let bootReady=null;const startBootReady=()=>bootReady??=Promise.all([engineFactsPrime(),primeDeskVersion()]).then(()=>{}).catch(()=>{});
 const deskNotifier=createDeskNotifier({app,Notification,live,TEST_MODE,nativeImage,t:(key,args)=>languageHost.t(key,args)});
-ipcMain.handle('init',async()=>{await startBootReady();return initialData();});
+ipcMain.handle('init',async()=>{await startBootReady();const data=initialData();if(bootCorruptBackup){const file=bootCorruptBackup;bootCorruptBackup='';Object.assign(data,{corruptConfigBackup:file});}return data;});
 ipcMain.handle('test-mode',()=>TEST_MODE);
 /* Contrato do tutor (#180): a MESMA resolução do prompt, sem caminho absoluto
    na resposta — o painel Contexto mostra só nome, origem e texto. */
@@ -523,7 +523,7 @@ ipcMain.handle('desk-log',(_e,line)=>{appendLog('renderer',typeof line==='string
 ipcMain.handle('switch-course',async(_e,id)=>withHostNav(async()=>{
  if(typeof id!=='string'||(id!==FREE_ID&&!courses.some(c=>c.id===id)))throw Error(message('err.course.notFound'));
  await assertIdle(message('err.idle.switchCourse'));
- persist();stopBridge(`troca de matéria para ${id}`);applyCourse(id);persist();return initialData();
+ persist();if(!parkBridge(`troca de matéria para ${id}`))stopBridge(`troca de matéria para ${id}`);applyCourse(id);persist();return initialData();/* #641: ponte OpenCode ociosa estaciona pela conversa e volta quente; o resto para como hoje; teto de linhas do arquivo: comentário no fim da linha. */
 }));
 /* PDFs e imagens da mesa (open-pdf … open-image): pdf-host.cjs, mesma posição de registro. */
 registerPdfHost({ipcMain,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({ipcMain,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>live.readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(app.isReady())conferirGlobalHost.start();if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});ambitusLinked=ambitusBridge.linked;
@@ -539,14 +539,14 @@ ipcMain.handle('pick-folder',async()=>{const r=await dialog.showOpenDialog(win,{
 /* Primeira abertura dentro do app (ticket #21). O que a pessoa soltou na folha
    vira a pasta da matéria (`first-run.cjs`); a pasta de dados sugerida só é
    criada na confirmação; gravar matéria e pasta é o `save-config` de sempre.
-   O cofre do Obsidian existente vira opção (#584), nunca default. */
-ipcMain.handle('first-run-defaults',()=>{
+   O cofre do Obsidian existente vira opção (#584), nunca default.
+   #636: os handlers moram no host da primeira abertura, que só aceita o que o
+   main entregou nesta sessão (sugestão, diálogo nativo, arrasto via preload). */
+firstRun.createFirstRunHost({ipcMain,dialog,win:()=>win,message,allowSender:trustedMainSender,defaults:()=>{
  let documents,home;
  try{documents=app.getPath('documents');home=app.getPath('home');}catch{/* Electron can lack a Documents folder in an isolated profile. */}
  return {dataFolder:firstRun.suggestedDataFolder(config,os.homedir(),documents,home),obsidianVault:homeVaultExists()?HOME_VAULT:''};
-});
-ipcMain.handle('first-run-prepare',(_e,folder)=>({path:firstRun.prepareDataFolder(folder)}));
-ipcMain.handle('first-run-resolve-drop',(_e,paths)=>firstRun.resolveDrop(paths));
+}}).register();
 ipcMain.handle('pick-xopp',async()=>{const r=await dialog.showOpenDialog(win,{filters:[{name:'Xournal++',extensions:['xopp']}],properties:['openFile']});
  if(r.canceled)return null;
  const file=r.filePaths[0];
@@ -562,7 +562,7 @@ ipcMain.handle('save-config',async(_e,next,options)=>withHostNav(async()=>{
  }
  if(persistConfig){writeConfigPreservingExtras(configFile,saved);appendLog('config','configurações salvas');}
  config=saved;
- courses=mergeCourses(config);
+ courses=mergeCourses(config,appendLog);
  persist();stopBridge('configuração salva',{keepStarting:options?.keepStarting===true});/* #576: a criação da primeira matéria preserva a subida do serve em voo */
  if(courseId===FREE_ID)applyFreeCourse();
  else if(!courses.some(c=>c.id===courseId))applyCourse(courses[0]?.id||FREE_ID);
@@ -593,7 +593,7 @@ const backupHost=registerBackupHost({ipcMain,dialog,shell,t:(key,args)=>language
  afterRestore(result){
   state=sanitizeState(JSON.parse(fs.readFileSync(stateFile,'utf8')));
   const disk=restoreConfiguration({configFile,runtime,result,services:backupHost.services});if(disk)config=disk;
-  courses=mergeCourses(config);for(const key of Object.keys(courseStates))delete courseStates[key];Object.assign(courseStates,state.courseStates);
+  courses=mergeCourses(config,appendLog);for(const key of Object.keys(courseStates))delete courseStates[key];Object.assign(courseStates,state.courseStates);
   const target=state.courseId===FREE_ID?FREE_ID:(courses.find(c=>c.id===state.courseId)?.id||courses[0]?.id||FREE_ID);
   pdfDisk.clear();ggbCache.clear();lastPersist='';applyCourse(target);return initialData();
  },
@@ -601,7 +601,7 @@ const backupHost=registerBackupHost({ipcMain,dialog,shell,t:(key,args)=>language
   if(courses.some(c=>c.id===result.courseId))throw Error(message('err.course.importExists'));
   const next=normalize({...config,courses:[...(config.courses||[]),result.course]});
   const adopted=adoptPackage({runtime,result,writeConfiguration:()=>writeConfigPreservingExtras(configFile,next)});
-  config=next;courses=mergeCourses(config);courseStates[result.courseId]=sanitizeCourseState({sessions:adopted.sessions,session:adopted.sessions[0]?.path||''});persist(true);return initialData();
+  config=next;courses=mergeCourses(config,appendLog);courseStates[result.courseId]=sanitizeCourseState({sessions:adopted.sessions,session:adopted.sessions[0]?.path||''});persist(true);return initialData();
  }
 });
 const backupTimer=setInterval(()=>{if(freeMutation||navInFlight||quitting)return;
@@ -768,7 +768,7 @@ const toolHost={
  fixtures:toolTestFixtures(TEST_MODE),
 };
 const courseNotes=require('./course-notes-host.cjs').registerCourseNotesHost({ipcMain,shell,app,allowSender:trustedMainSender,t:key=>languageHost.t(key),current:()=>({courseId,root:courseId===FREE_ID?'':courses.find(entry=>entry.id===courseId)?.path||'',vault:config.vaultPath})});
-const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,toolHost,openCourseNote:courseNotes.open});
+const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({ipcMain,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,toolHost,dialog,allowSender:trustedMainSender,t:(key,args)=>languageHost.t(key,args),openCourseNote:courseNotes.open});
 ggb.register(ipcMain);
 
 app.on('window-all-closed',()=>app.quit());
@@ -791,8 +791,7 @@ app.on('before-quit',(event)=>{quitting=true;
  const draft=cancelReviewDraft();
  if(draft){event.preventDefault();draft.finally(()=>app.quit());return;}
  for(const controller of freeJobs)try{controller.abort();}catch{/* encerrando: a geração já terminou */}bridge?.removeAllListeners();
- bridge?.stop();
- serveStopStarted=true;
+ bridge?.stop();stopParkedBridges('encerrando o aplicativo');serveStopStarted=true;
  const stopping=Promise.all([Promise.resolve(openCodeTutor.stop()).catch(()=>{/* encerrando: o serve já saiu */}),ambitusBridge.close().catch(()=>{/* encerrando: a ponte já fechou */})]);
  ggb.close();
  persist();

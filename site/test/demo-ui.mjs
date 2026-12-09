@@ -63,6 +63,7 @@ async function scenario(browser, base, lang) {
   ok((await txt('.os-label')) === `${c.text.downloadFor} Linux`, 'rótulo do sistema');
   ok((await txt('.get-meta')).startsWith('v1.4.0'), 'versão do instalador');
   ok((await page.$eval('.get-meta .whats-new', (e) => e.href + ' ' + e.textContent)) === `https://github.com/FariaDev/summa/releases/tag/v1.4.0 ${c.text.whatsNew}`, 'o que mudou leva às notas da versão');
+  ok((await page.$$eval('.get-os a.btn', (els) => els.map((e) => e.dataset.os).join(','))) === 'mac,win', 'outros sistemas são botões secundários (#632)');
   ok(!(await page.$eval('.os-panel[data-tab=linux]', (e) => e.hidden)), 'Instalar abre na aba Linux');
 
   // Cálculo: dois Conferir e o fim
@@ -203,8 +204,8 @@ async function scenario(browser, base, lang) {
   // Fora da demo, Ctrl+K e Ctrl+Z ficam com o navegador.
   await page.keyboard.press('Control+k');
   ok(await page.$eval('#palette', (e) => e.hidden), 'Ctrl+K longe da demo não abre a paleta');
-  await page.click('.get-meta a[data-os=mac]'); await page.waitForTimeout(400);
-  ok(!(await page.$eval('.os-panel[data-tab=mac]', (e) => e.hidden)), 'link do sistema no topo escolhe a aba de Instalar');
+  await page.click('.get-os a[data-os=mac]'); await page.waitForTimeout(400);
+  ok(!(await page.$eval('.os-panel[data-tab=mac]', (e) => e.hidden)), 'botão do sistema no topo escolhe a aba de Instalar');
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
 
   // Ferramentas

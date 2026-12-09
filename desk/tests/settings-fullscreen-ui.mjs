@@ -83,7 +83,7 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   assert.equal(await page.locator('.settings-nav').isVisible(), true, 'a lateral está à vista');
   /* Revisão do 839f7227: a nota do idioma do tutor caía fora da grade, e
      Avisos repetia a dica do rodapé como frase da seção. */
-  assert.equal(await page.locator('label.set-row .set-text #tutor-language-note').count(), 1, 'a nota do idioma do tutor fica na coluna do rótulo');
+  assert.equal(await page.locator('div.set-row .set-text #tutor-language-note').count(), 1, 'a nota do idioma do tutor fica na coluna do rótulo');
   /* Texto que não é necessário não entra (AGENTS.md, Interface): sem marca
      acima do título, sem frase de abertura e sem grupo que repete a seção. */
   assert.equal(await page.locator('#settings-dialog .settings-lead').count(), 0, 'nenhuma seção abre com frase');
@@ -179,14 +179,14 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-tab-mesa').click();
 
   await page.locator('#settings-tab-avisos').click();
-  const density = page.locator('label:has(#density-mode)');
-  const densityChrome = density.locator('.set-select > #density-mode');
-  assert.equal(await densityChrome.count(), 1, 'o seletor começa com a decoração das Configurações');
-  await page.selectOption('#ui-language', 'en');
+  const density = page.locator('div.set-row:has(> #density-mode)');
+  const densityChrome = page.locator('#density-mode[role="radiogroup"]');
+  assert.equal(await densityChrome.count(), 1, 'a faixa começa com o papel das Configurações');
+  await page.locator('#ui-language [data-level="en"]').click();
   await page.waitForFunction(() => document.documentElement.lang === 'en');
   assert.match(await density.textContent(), /Density/, 'o rótulo já foi traduzido');
   await reviewShot(density, SHOT_DIR, 'densidade-depois-de-trocar-idioma.png');
-  assert.equal(await densityChrome.count(), 1, 'a tradução preserva a decoração do seletor Densidade');
+  assert.equal(await densityChrome.count(), 1, 'a tradução preserva a faixa Densidade');
   await assertCourseFolderSearch(page, 'PDF folder');
   const search = page.locator('#settings-search');
   const visibleTabs = page.locator('#settings-tabs button:visible');
@@ -225,7 +225,7 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   }
   await search.fill('');
   await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language', 'pt-BR');
+  await page.locator('#ui-language [data-level="pt-BR"]').click();
   await page.waitForFunction(() => document.documentElement.lang === 'pt-BR');
   await page.locator('#settings-tab-mesa').click();
 

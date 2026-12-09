@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {launchDesk, newRuntime, seedCourse, writeDeskJson, writeConfigJson, tinyPdf, statusOnline, currentSession, openStudyContext,pageWindow, reviewShot, screenshotDirectory, resizeWindow} from './helpers.mjs';
+import {pollUntil} from './waits.mjs';
 
 const failOnPageErrors = [];
 const shots = screenshotDirectory('paleta-rolagem');
@@ -165,6 +166,31 @@ try {
     await page.keyboard.press('Escape');
     await find.waitFor({state: 'hidden', timeout: 3000});
     assert.equal(await page.locator('#stop').isHidden(), false, 'o turno segue aberto depois do find');
+    await page.keyboard.press('Escape');
+    await waitIdle();
+  });
+
+  /* Regressão do CI Windows (run 48245321149): o passo acima falhou uma vez
+     com o turno já fechado. O Parar acorda o prompt na hora (service.cjs
+     acorda antes de cancelar no motor), então o `agent_settled` do turno
+     cancelado pode atravessar o host e chegar DEPOIS do `agent_start` do
+     turno seguinte — e derrubava o busy dele. O fecho atrasado, pelo canal
+     real (`pi-event`), não pode recolher o turno novo. */
+  await step('agent_settled atrasado do turno anterior não derruba o turno novo', async () => {
+    const turnOf = () => page.evaluate(async () => {
+      const {turnState} = await import('./src/chat/chat-turn-state.mjs');
+      return {runId: turnState.turnRunId, closed: turnState.turnClosed};
+    });
+    await openHeldTurn('turno que vai ser cancelado');
+    const runA = (await pollUntil(turnOf, v => !v.closed && !!v.runId, {timeout: 30000, what: 'o agent_start do turno cancelado'})).runId;
+    await page.keyboard.press('Escape');
+    await waitIdle();
+    await openHeldTurn('turno novo segurado');
+    await pollUntil(turnOf, v => !v.closed && !!v.runId && v.runId !== runA, {timeout: 30000, what: 'o agent_start do turno novo'});
+    await app.evaluate((_, {win, payload}) => { win.webContents.send('pi-event', payload); }, {win: await pageWindow(app, page), payload: {type: 'agent_settled', runId: runA, conversationId: await currentSession(page), cancelled: true}});
+    await page.waitForTimeout(300);// espera fixa: "nada acontece em 0,3 s" — o fecho atrasado não derruba o turno novo
+    assert.equal(await page.locator('#stop').isHidden(), false, 'o turno novo segue aberto depois do settled atrasado');
+    assert.equal((await turnOf()).closed, false, 'o turno novo não foi recolhido pelo fecho atrasado');
     await page.keyboard.press('Escape');
     await waitIdle();
   });

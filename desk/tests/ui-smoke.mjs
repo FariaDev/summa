@@ -523,13 +523,13 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('#settings-tab-avisos').click();
  // densidade e avisos desenhados pelo Bend (§4.8): opções/selected, body.dense e persistência
  const density=page.locator('#density-mode');
- assert.deepEqual(await density.locator('option').evaluateAll(es=>es.map(o=>o.value)),['padrao','compacta'],'opções do #density-mode vêm do núcleo');
- assert.equal(await density.locator('option[selected]').getAttribute('value'),'padrao','o modo corrente marca o selected');
- await density.selectOption('compacta');
+ assert.deepEqual(await density.locator('[data-level]').evaluateAll(es=>es.map(o=>o.dataset.level)),['padrao','compacta'],'opções do #density-mode vêm do núcleo');
+ assert.equal(await density.locator('[aria-checked="true"]').getAttribute('data-level'),'padrao','o modo corrente sai marcado na faixa');
+ await density.locator('[data-level="compacta"]').click();
  await page.waitForFunction(()=>document.body.classList.contains('dense'));
  assert.equal(await page.evaluate(()=>localStorage.getItem('mesa.density')),'compacta','a densidade persiste no localStorage');
- assert.equal(await density.locator('option[selected]').getAttribute('value'),'compacta','o re-render do núcleo marca a opção escolhida');
- await density.selectOption('padrao');
+ assert.equal(await density.locator('[aria-checked="true"]').getAttribute('data-level'),'compacta','o re-render do núcleo marca a opção escolhida');
+ await density.locator('[data-level="padrao"]').click();
  await page.waitForFunction(()=>!document.body.classList.contains('dense'));
  const avisos=await page.evaluate(()=>({
   role:document.querySelector('#notify-mode').getAttribute('role'),
@@ -1337,7 +1337,7 @@ await withArtifacts('composer-hierarquia',async ctx=>{
  if(!menuOpen)await page.locator('#settings-menu .nav-trigger').click();
  await page.locator('#settings').click();
  await page.waitForSelector('#settings-dialog[open]');
- assert.equal(await page.locator('#density-mode').inputValue(),'compacta','o select das Configurações segue o modo');
+ assert.equal(await page.locator('#density-mode [aria-checked=\"true\"]').getAttribute('data-level'),'compacta','a faixa das Configurações segue o modo');
  await page.locator('#settings-dialog button[value="cancel"]').last().click();
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
  assert.deepEqual(errors,[]);

@@ -32,8 +32,7 @@ function matchName(candidate,names){
  }
 }
 export function linkifyRefs(root){
- /** @type {ReadonlyArray<{name: string, path: string}>} */
- const library=S.library||[];
+ const library=S.library;
  const names=library.map(p=>String(p.name||'')).filter(Boolean);
  if(!names.length)return;
  const list=bendNameList(names);

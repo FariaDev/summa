@@ -67,7 +67,7 @@ await withArtifacts('settings-live',async ctx=>{
  await setTheme(page,'light');
  await openSettings();
  const current=await page.evaluate(()=>document.documentElement.dataset.theme||'auto');
- await page.locator('#theme-mode').selectOption(current==='dark'?'light':'dark');
+ await page.locator(`#theme-mode [data-level="${current==='dark'?'light':'dark'}"]`).click();
  await page.waitForFunction(value=>document.documentElement.dataset.theme===value,current==='dark'?'light':'dark',{timeout:5000});
  let f=await footer();
  assert.equal(f.saveVisible,false,'o tema aplica na hora e o Salvar continua escondido');

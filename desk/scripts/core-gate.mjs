@@ -4,7 +4,7 @@
    de um minuto e só podem mudar quando muda o que entra neles. Quem diz o que
    entra é `scripts/gate-hash.mjs`: o núcleo Bend (`core/**`), os artefatos
    gerados dos dois apps, os verificadores de paridade (e os hosts que eles
-   importam) e o `package.json`. Se o hash é o mesmo da última rodada aprovada, os
+   importam) e o `package.json`/`package-lock.json`. Se o hash é o mesmo da última rodada aprovada, os
    três são pulados — dizendo que pulou, nunca em silêncio.
 
    `npm run check` (sintaxe dos hosts) roda sempre: é barato e é o que pega o
@@ -73,7 +73,7 @@ if(!plan.runBend){
  process.exit(0);
 }
 
-if(!forced&&cached?.hash===hash){
+if(!forced&&hash!==null&&cached?.hash===hash){
  console.log(`portão já aprovado para este conteúdo (${count} arquivos: núcleo, artefatos, verificadores de paridade e o que eles importam) — pulando build, provas e paridade.`);
  console.log('(MESA_GATE_CACHE=0 npm test força a rodada inteira.)');
  process.exit(0);
@@ -85,6 +85,10 @@ run('test:parity');
 /* O hash de agora, não o de antes: o build escreve os artefatos e é o
    resultado dele que a próxima rodada vai reencontrar. */
 const after=gateHash({root,desk});
-fs.mkdirSync(path.dirname(CACHE),{recursive:true});
-fs.writeFileSync(CACHE,JSON.stringify({hash:after.hash,count:after.count,at:new Date().toISOString()},null,1));
-console.log(`portão do núcleo ok: build, provas e paridade (${after.count} arquivos; hash guardado).`);
+if(after.hash){
+ fs.mkdirSync(path.dirname(CACHE),{recursive:true});
+ fs.writeFileSync(CACHE,JSON.stringify({hash:after.hash,count:after.count,at:new Date().toISOString()},null,1));
+ console.log(`portão do núcleo ok: build, provas e paridade (${after.count} arquivos; hash guardado).`);
+}else{
+ console.log(`portão do núcleo ok: build, provas e paridade (${after.count} arquivos; verificador com import dinâmico não literal — sem cache).`);
+}

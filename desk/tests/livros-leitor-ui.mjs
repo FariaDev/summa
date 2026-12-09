@@ -15,7 +15,7 @@ async function trocarIdioma(page,idioma){
  const ajustes=page.locator('#settings-dialog');
  await page.keyboard.press('ControlOrMeta+,');
  await ajustes.locator('#settings-tab-avisos').click();
- await ajustes.locator('#ui-language').selectOption(idioma);
+ await ajustes.locator(`#ui-language [data-level="${idioma}"]`).click();
  await expect(page.locator('html')).toHaveAttribute('lang',idioma);
  await ajustes.evaluate(d=>d.close()); /* #624: sem Salvar na seção ao vivo; fechar basta */
  await expect(ajustes).toBeHidden();
