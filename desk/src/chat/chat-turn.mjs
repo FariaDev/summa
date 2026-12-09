@@ -66,6 +66,12 @@ function staleEvent(e){
    `stoppedTurn` e run aposentado: é ele que libera o composer no cancelamento. */
 function staleSettled(e){
  const eventRun=e?.runId??e?.hostRun??null;
+ /* Fecho duplicado do MESMO turno: o run já foi recolhido (`settleTurn`
+    aposenta) e o turno fechou — o segundo `agent_settled` não emite
+    `desk-idle`/`desk-held` de novo sobre a fila. O fecho próprio do
+    cancelamento segue valendo: nesse caminho o Parar já recolheu com
+    `stoppedTurn` de pé, e é o settled dele que libera o composer. */
+ if(turnState.turnClosed&&!turnState.stoppedTurn&&eventRun!=null&&retiredHostRuns.has(String(eventRun)))return true;
  return turnState.turnClosed===false&&eventRun!=null&&turnState.turnRunId!=null&&eventRun!==turnState.turnRunId;
 }
 /* Id de ferramenta citado por um evento que já pertence a um turno recolhido:
