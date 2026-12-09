@@ -139,15 +139,8 @@ def newItem(
   ReviewItem{fitQuestion(question), fitAttempt(attempt), fitDifficulty(difficulty), newRef(name, page, path), errorKind}
 
 # A questão é o que dá sentido ao item (o host recusa o diálogo sem ela).
-def keepQuestion.blank(blank: Bool) -> Bool:
-  match blank:
-    case True{}:
-      False{}
-    case False{}:
-      True{}
-
 def keepQuestion(question: String) -> Bool:
-  keepQuestion.blank(String.is_empty(String.trim(question)))
+  Bool.not(F.soBrancos(question))
 
 def keepItem(item: ReviewItem) -> Bool:
   match item:
@@ -912,14 +905,24 @@ def proposalEnters(+status: String) -> Bool:
 # (letra/número) e DUAS palavras no total, e aparecer como sequência de
 # palavras inteiras na fala. Sem isso, fica vazia. A nota devolvida é a
 # ORIGINAL (sem aparo); aspas, reticências e pontuação só viram separadores
-# de palavra na comparação.
+# de palavra na comparação. Blocos grego/cirílico contam (#662): sem eles a
+# palavra vira espaço e a nota citada nunca casa.
 def proposalNote.wordChar(+c: Char) -> Bool:
   +u = Char.to_u32(c)
   Bool.or(
     Char.is_alpha(c),
     Bool.or(
       Char.is_digit(c),
-      Bool.or(Char.is_eq(c, '_'), Bool.and(U32.is_ge(u, 768), U32.is_le(u, 879)))
+      Bool.or(
+        Char.is_eq(c, '_'),
+        Bool.or(
+          Bool.and(U32.is_ge(u, 768), U32.is_le(u, 879)),
+          Bool.or(
+            Bool.and(U32.is_ge(u, 880), U32.is_le(u, 1023)),
+            Bool.and(U32.is_ge(u, 1024), U32.is_le(u, 1279))
+          )
+        )
+      )
     )
   )
 

@@ -30,10 +30,12 @@ test('binário em cache na versão fixada não baixa de novo', async () => {
 
 test('cache com outra versão baixa o pacote fixado', async () => {
   const instalados = [];
+  let leituras = 0;
   const bin = await ensureFumacaBinario({
     cacheRoot: CACHE, platform: 'linux', arch: 'x64',
     exists: (file) => file === BIN,
-    readVersion: () => 'opencode v2.2.0',
+    /* 1ª leitura: cache velho; reconferência pós-install: versão fixada (#683). */
+    readVersion: () => (++leituras === 1 ? 'opencode v2.2.0' : 'opencode v2.4.6'),
     install: async (input) => { instalados.push([input.version, input.platform, input.arch]); return {binary: BIN}; },
   });
   assert.equal(bin, BIN);
@@ -45,7 +47,7 @@ test('sem cache, baixa e confere o destino', async () => {
   const bin = await ensureFumacaBinario({
     cacheRoot: CACHE, platform: 'darwin', arch: 'arm64',
     exists: () => existe,
-    readVersion: () => '',
+    readVersion: () => (existe ? 'opencode v2.4.6' : ''),
     install: async (input) => { existe = true; return {binary: input.runtime}; },
     log: () => {},
   });
@@ -73,5 +75,19 @@ test('instalador que termina sem o binário também reprova', async () => {
       log: () => {},
     }),
     /o instalador terminou sem o binário em/,
+  );
+});
+
+test('instalador que entrega outra versão reprova na reconferência (#683)', async () => {
+  let existe = false;
+  await assert.rejects(
+    ensureFumacaBinario({
+      cacheRoot: CACHE, platform: 'linux', arch: 'x64',
+      exists: () => existe,
+      readVersion: () => 'opencode v9.9.9',
+      install: async () => { existe = true; return {binary: BIN}; },
+      log: () => {},
+    }),
+    /o binário instalado responde 9\.9\.9 para --version, esperado 2\.4\.6/,
   );
 });

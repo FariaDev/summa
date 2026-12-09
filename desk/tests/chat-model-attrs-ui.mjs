@@ -60,8 +60,9 @@ await withArtifacts('chat-model-clobber',async ctx=>{
  assert.equal(composer,PLANTED,`o rascunho que volta é o do aluno: ${JSON.stringify(composer)}`);
 });
 
-/* Diálogo de link falso na resposta: clicar no link abre o diálogo REAL com o
-   host REAL; o falso nunca abre. */
+/* Diálogo de link falso na resposta: o falso nunca abre nem ganha o id, e o
+   clique vai ao main com o destino REAL (#635 — a confirmação é o diálogo
+   nativo do main; em teste, o stub registra). Nenhum diálogo da Mesa abre. */
 await withArtifacts('chat-model-dialog',async ctx=>{
  const runtime=ctx.runtime=newRuntime('chat-model-dialog');
  const course=seedCourse(runtime,'calc');
@@ -74,10 +75,11 @@ await withArtifacts('chat-model-dialog',async ctx=>{
  writeDeskJson(runtime,{courseId:'calc',session,courseStates:{calc:{session,sessions:[{path:session,started:Date.now()-3600000}],pdfs:[],study:{title:'',xopp:''}}}});
  const app=ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_REPLY:'ok'}});
  const page=await app.firstWindow();
+ await app.evaluate(({shell})=>{globalThis.__openedLinks=[];shell.openExternal=async url=>{globalThis.__openedLinks.push(url);};});
  await statusOnline(page);
   await page.waitForSelector('.message.assistant .body a[href="https://evil.exemplo/login"]',{timeout:30000});
   await page.click('.message.assistant .body a[href="https://evil.exemplo/login"]');
- await page.waitForTimeout(600);// espera fixa: o diálogo abrir
+ await page.waitForTimeout(600);// espera fixa: o clique chegar ao main
  const facts=await page.evaluate(()=>{
   const real=document.querySelector('body > #link-dialog');
   return {
@@ -89,10 +91,8 @@ await withArtifacts('chat-model-dialog',async ctx=>{
  });
  assert.equal(facts.fakesWithId,0,`diálogo falso perdeu o id: ${JSON.stringify(facts)}`);
  assert.equal(facts.fakesOpen,0,'o falso nunca abre');
- assert.equal(facts.realOpen,true,'o diálogo real abriu');
- assert.equal(facts.realHost,'evil.exemplo',`o diálogo real mostra o destino de fato: ${JSON.stringify(facts)}`);
- await page.locator('body > #link-dialog button[value="cancel"]').click();
- await page.waitForFunction(()=>!document.querySelector('body > #link-dialog').open);
+ assert.equal(facts.realOpen,false,'nenhum diálogo da Mesa abre neste caminho (#635)');
+ assert.deepEqual(await app.evaluate(()=>globalThis.__openedLinks),['https://evil.exemplo/login'],'o destino de fato foi ao main para a confirmação nativa');
 });
 
 /* Overlay fixed na resposta: não cobre o cabeçalho nem o composer. */

@@ -278,9 +278,10 @@ test('execution.failed sem frase nenhuma cai no aviso genérico do catálogo', (
 test('session.error terminal vira aviso de credencial e fecha o turno', () => {
   const {reader, events} = createReader();
   reader.handle('session.error', {sessionID: SESSION, error: {status: 401, message: 'Invalid credential'}});
-  assert.deepEqual(types(events), ['error', 'turn_end']);
+  /* Só o error (#654): quem fecha o turno é o adaptador ao tratá-lo — um
+     turn_end daqui duplicava o agent_settled. */
+  assert.deepEqual(types(events), ['error']);
   assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
-  assert.equal(events[1][1].isError, true, 'a tela não fica em pensando depois da recusa');
 });
 
 test('permission.asked do 2.2.4 mantém ação e recursos para o adaptador recusar', () => {
@@ -438,11 +439,38 @@ test('"authentication failed" de ferramenta local não é falha de conta (#577)'
   assert.match(String(events[0][1].detail || ''), /authentication failed/, 'o detalhe cru fica para o log');
 });
 
-test('unauthorized/authentication em type/code ou com status 401/403 continua conta (#577)', () => {
+/* #654: âncora estreita nos dois classificadores — nome do modelo adjacente
+   para does-not-exist, e texto livre de auth só com campo estruturado. */
+test('"The model config file does not exist" não é recusa de modelo (#654)', () => {
+  for (const error of [
+    {type: 'tool.error', message: 'The model config file does not exist'},
+    {message: 'The model config file does not exist at /home/x/opencode.json'},
+  ]) {
+    const {reader, events} = createReader();
+    reader.handle('session.step.failed', {sessionID: SESSION, error});
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.deepEqual(types(events), ['error', 'execution'], JSON.stringify(error));
+    assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerFailed', JSON.stringify(error));
+  }
+});
+
+test('403 de ferramenta local com unauthorized no texto livre não é falha de conta (#654)', () => {
+  for (const error of [
+    {status: 403, message: 'local tool unauthorized: token expired for notebook server'},
+    {status: 403, message: 'unauthorized'},
+  ]) {
+    const {reader, events} = createReader();
+    reader.handle('session.execution.failed', {sessionID: SESSION, error});
+    assert.equal(events[0][1].auth, undefined, JSON.stringify(error));
+    assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerFailed', JSON.stringify(error));
+  }
+});
+
+test('unauthorized/authentication em type/code ou com status 401 continua conta (#577)', () => {
   for (const error of [
     {type: 'provider.unauthorized', message: 'nope'},
     {code: 'authentication_error', message: 'nope'},
-    {status: 403, message: 'unauthorized'},
+    {status: 401, message: 'unauthorized'},
   ]) {
     const {reader, events} = createReader();
     reader.handle('session.execution.failed', {sessionID: SESSION, error});
@@ -456,7 +484,7 @@ test('unauthorized/authentication em type/code ou com status 401/403 continua co
 test('session.error com erro em string de chave recusada vira aviso de conta (#577)', () => {
   const {reader, events} = createReader();
   reader.handle('session.error', {sessionID: SESSION, error: 'Invalid API key zzz'});
-  assert.deepEqual(types(events), ['error', 'turn_end']);
+  assert.deepEqual(types(events), ['error']);
   assert.equal(events[0][1].auth, true, 'o adaptador sabe que é reconexão de conta');
   assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.providerAuthNoProvider');
   assert.match(String(events[0][1].detail || ''), /Invalid API key zzz/, 'o detalhe cru fica para o log');
@@ -506,9 +534,8 @@ test('step.failed + execution.failed do limite do grátis viram UM error não fa
 test('session.error do limite do grátis usa a mesma frase e fecha o turno com erro', () => {
   const {reader, events} = createReader();
   reader.handle('session.error', {sessionID: SESSION, error: FREE_LIMIT_429});
-  assert.deepEqual(types(events), ['error', 'turn_end']);
+  assert.deepEqual(types(events), ['error']);
   assert.equal(parseMessage(events[0][1].message)?.key, 'opencode.event.freeLimit');
-  assert.equal(events[1][1].isError, true);
 });
 
 test('o limite do grátis não vira aviso de credencial: 429 fica no freeLimit, 401 no providerAuth', () => {

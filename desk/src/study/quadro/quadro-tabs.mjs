@@ -2,7 +2,8 @@
 import {labelBtn,save} from '../../state.mjs';
 
 /** @typedef {{id: string, name: string, path?: string}} QuadroPiece */
-/** @typedef {{el: HTMLElement, path: string|null, load: (path: string) => Promise<boolean>}} QuadroReader */
+/* O leitor de verdade é o PdfPanel (load sem boolean de volta, #690-4). */
+/** @typedef {{el: HTMLElement, path: string|null, load: (path: string) => Promise<unknown>}} QuadroReader */
 
 /** @type {WeakMap<HTMLElement, QuadroReader>} */
 const tabReaders=new WeakMap();

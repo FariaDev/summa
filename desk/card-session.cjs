@@ -14,7 +14,7 @@ const {noteRequestProblem} = require('./tutor-materials.cjs');
 const {MAX_NOTES_PER_TURN, createNoteTurnCap, turnCapError} = require('./src/study-data/note-turn-cap.cjs');
 const {invalidValue} = require('./src/error-detail.mjs');
 const {isPlainObject} = require('./src/plain-object.mts');
-const {message} = require('./src/i18n.mjs');
+const {flattenMessageText, message} = require('./src/i18n.mjs');
 
 /**
  * Cria o serviço de cartões de UMA conversa.
@@ -169,7 +169,9 @@ function createCardSession({runtime, conversation, sendText, writeNote = null, n
     const proven = result?.retryable === true && result?.uncertain !== true;
     const error = result?.error || 'Não foi possível enviar o resultado ao tutor.';
     const card = cardStore.abortSend(runtime, target, id, proven, error);
-    try { appendLog('card', `envio do cartão ${id} recusado: ${error}`); } catch {}
+    /* Log é texto comum (#650): o erro segue marcado para a tela traduzir,
+       mas a linha do log recebe achatado, nunca o fio cru. */
+    try { appendLog('card', `envio do cartão ${id} recusado: ${flattenMessageText(error)}`); } catch {}
     emit({type: 'failed', conversationId: target, card, retryable: proven, error});
     return {ok: false, card, retryable: proven, error};
   }

@@ -156,12 +156,17 @@ export function cofreRealRecusado({
   const toUserData: CofreBase = {path: realUserData, place: 'na pasta de dados do usuário', expected: 'LEARNING_DESK_RUNTIME'};
   const toVaultRuntime: CofreBase = {path: realVault, place: 'no cofre real', expected: 'LEARNING_DESK_RUNTIME'};
   const toVault: CofreBase = {path: realVault, place: 'no cofre real', expected: 'LEARNING_VAULT'};
+  /* Vault/matéria dentro da pasta de dados real também é dado da pessoa
+     (#665-4): o boot descobriria e leria dali sob automação. */
+  const toUserDataVault: CofreBase = {path: realUserData, place: 'na pasta de dados do usuário', expected: 'LEARNING_VAULT'};
   const targets: Array<{kind: CofreTargetKind; target: string; base: CofreBase}> = [
     {kind: 'runtime', target: runtime, base: toUserData},
     {kind: 'runtime', target: runtime, base: toVaultRuntime},
     {kind: 'userData', target: userData, base: toUserData},
     {kind: 'vault', target: vault, base: toVault},
+    {kind: 'vault', target: vault, base: toUserDataVault},
     ...coursePaths.map((target) => ({kind: 'vault' as const, target, base: toVault})),
+    ...coursePaths.map((target) => ({kind: 'vault' as const, target, base: toUserDataVault})),
   ];
   for (const {kind, target, base} of targets) {
     if (!target || !inside(target, base.path, platform)) continue;

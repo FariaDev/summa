@@ -139,6 +139,7 @@
   "dl.missing.linux": "o AppImage na página de Releases",
 
   "connect.title": "Conectar o tutor",
+  "connect.lead": "Para responder, o tutor usa um modelo de IA pela conta que você escolher: a sua, de um provedor, ou os modelos grátis do OpenCode, sem cartão.",
   "connect.recommended": "Recomendado",
   "connect.free": "Grátis",
   "connect.other": "Outros",
