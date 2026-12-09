@@ -70,6 +70,20 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await page.locator('#sidechat-prompt').fill(ASK);
   await page.locator('#sidechat-send').click();
   await page.locator(`${NOTE}:not([hidden])`).waitFor({timeout: 30000});
+  /* Revisão #714 item 3: repintar sem mudar o idioma não reescreve a frase
+     (região viva reanunciaria); três repintas, nenhuma mutação na frase. */
+  const mutacoes = await page.evaluate(async (noteSel) => {
+    const el = document.querySelector(`${noteSel} .free-limit-text`);
+    let count = 0;
+    const obs = new MutationObserver((records) => { count += records.length; });
+    obs.observe(el, {childList: true, characterData: true, subtree: true});
+    const {LANGUAGE_EVENT} = await import('./src/ui-text.mjs');
+    for (let i = 0; i < 3; i++) window.dispatchEvent(new Event(LANGUAGE_EVENT));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    obs.disconnect();
+    return count;
+  }, NOTE);
+  assert.equal(mutacoes, 0, 'repintar sem mudar o idioma não reescreve a frase do aviso');
   assert.equal(await noteText(page), `${FREE_LINE} Entrar ou usar chave`);
   await page.locator(`${NOTE} .free-limit-action`).click();
   await page.waitForSelector('#free-models-dialog[open]', {timeout: 15000});
