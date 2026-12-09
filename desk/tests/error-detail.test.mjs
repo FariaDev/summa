@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {describeReceived, invalidValue, causeArg, causeText} from '../src/error-detail.mjs';
-import {message} from '../src/i18n.mjs';
+import {createI18n, message} from '../src/i18n.mjs';
+import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
+import en from '../src/locales/en.json' with {type: 'json'};
 
 test('describeReceived mostra texto curto e esconde caminho, token e texto longo', () => {
   assert.equal(describeReceived('high'), '"high"');
@@ -38,18 +40,44 @@ test('causeText tira a parte pessoal do caminho e mantém o resto', () => {
   assert.equal(causeText(undefined), '');
 });
 
-test('causeText mantém mensagem marcada; causeArg a achata para entrar como argumento', () => {
+/* #648: causa já marcada volta intacta do causeArg. Achatá-la punha a chave
+   crua na tela ("err.claude.controlsTimeout ms 50") nos dois idiomas. */
+test('causeArg mantém causa marcada intacta e a frase final sai traduzida, sem chave crua nem marcas', () => {
   const marked = message('err.claude.controlsTimeout', {ms: 50});
   assert.equal(causeText(new Error(marked)), marked);
-  const nested = causeArg(new Error(marked));
-  assert.equal(nested, 'err.claude.controlsTimeout ms 50');
-  assert.doesNotThrow(() => message('err.claude.controlsApplyFailed', {cause: nested}));
+  assert.equal(causeArg(new Error(marked)), marked);
+  const expected = {
+    'pt-BR': 'Não deu para registrar o envio iniciado; nada foi enviado (Tempo esgotado (50 ms).).',
+    en: "Couldn't record the started send; nothing was sent (Timed out (50 ms).).",
+  };
+  for (const language of ['pt-BR', 'en']) {
+    const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
+    const phrase = i18n.text(message('err.claude.persistFailed', {cause: causeArg(new Error(marked))}));
+    assert.equal(phrase, expected[language], language);
+    assert.ok(!phrase.includes('err.claude.controlsTimeout'), `${language}: sem chave crua`);
+    assert.doesNotMatch(phrase, /[\uE000\uE001\uE002]/, `${language}: sem marcas`);
+  }
 });
 
-/* #563: o achatamento não pode deixar o escape U+E002 de uma mensagem aninhada
-   no texto que entra como argumento. */
-test('causeArg remove o escape de mensagem aninhada', () => {
-  const nested = causeArg(new Error(message('a.b', {reason: message('c.d', {tag: 'x'})})));
-  assert.equal(nested, 'a.b reason c.d tag x');
-  assert.doesNotMatch(nested, /[\uE000\uE001\uE002]/);
+test('causeArg mantém mensagem aninhada intacta e as duas frases aparecem', () => {
+  const nested = message('review.draft.failed', {reason: message('review.error.unknownResult', {tag: 'x'})});
+  assert.equal(causeArg(new Error(nested)), nested);
+  const expected = {
+    'pt-BR': 'Não foi possível preparar a sugestão: resultado de revisão desconhecido: x Preencha os campos para guardar.',
+    en: 'Could not prepare the suggestion: unknown review result: x Fill in the fields to save.',
+  };
+  for (const language of ['pt-BR', 'en']) {
+    const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
+    const phrase = i18n.text(causeArg(new Error(nested)));
+    assert.equal(phrase, expected[language], language);
+    assert.doesNotMatch(phrase, /[\uE000\uE001\uE002]/, `${language}: sem marcas`);
+  }
+});
+
+/* #648: texto comum com o separador U+E001 continua achatado, porque o
+   message() de fora recusa separador solto num argumento comum. */
+test('causeArg achata só texto comum com o separador; sem separador passa como veio', () => {
+  assert.equal(causeArg(new Error('falha a\uE001b')), 'falha a b');
+  assert.equal(causeArg(new Error("ENOENT: open '/Users/ana/a.pdf'")), "ENOENT: open '…/a.pdf'");
+  assert.equal(causeArg(undefined), '');
 });

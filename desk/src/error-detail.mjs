@@ -10,7 +10,7 @@
    serve aos dois catálogos. Segredo (chave, token) não passa
    por aqui: texto curto sem barra sairia inteiro. */
 
-import {message} from './i18n.mjs';
+import {MESSAGE_ESC, MESSAGE_MARK, MESSAGE_SEP, message, parseMessage} from './i18n.mjs';
 
 /* Barra no meio passa (`text/plain`); no começo seria caminho (`/Users/…`, `~/…`). */
 const SAFE_TEXT = /^(?![/~])[\p{L}\p{N} _.,:@+#=/-]{0,40}$/u;
@@ -71,15 +71,19 @@ export function causeText(error) {
 }
 
 /**
- * A causa como argumento de outra mensagem marcada: `causeText` com as marcas
- * achatadas (`chave a b`), porque `message()` recusa texto comum com o separador
- * U+E001. U+E002 é o escape das mensagens aninhadas (#563) e sai junto.
+ * A causa como argumento de outra mensagem marcada. Causa já marcada volta
+ * intacta: o `message()` de fora escapa e o `text()` traduz na tela (#648);
+ * achatá-la punha a chave crua na frase. Texto comum só é achatado quando
+ * tem o separador U+E001, que o `message()` recusaria num argumento comum.
  * @param {unknown} error
  * @returns {string}
  * @example message('err.claude.persistFailed', {cause: causeArg(error)})
  */
 export function causeArg(error) {
-  return causeText(error).replace(/[\uE000\uE002]/g, '').replace(/\uE001/g, ' ');
+  const text = causeText(error);
+  if (parseMessage(text)) return text;
+  if (!text.includes(MESSAGE_SEP)) return text;
+  return text.replaceAll(MESSAGE_MARK, '').replaceAll(MESSAGE_ESC, '').replaceAll(MESSAGE_SEP, ' ');
 }
 
 /**

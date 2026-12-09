@@ -14,7 +14,7 @@ const path = require('node:path');
 const {validateDroppedPdf} = require('./pdf-drop-host.cjs');
 const {resolveTutorPdf, MAX_BYTES} = require('./pdf-read-path.cjs');
 const {normalizePdfFacts} = require('./src/chat/chat-pdf.mjs');
-const {message} = require('./src/i18n.mjs');
+const {message, parseMessage} = require('./src/i18n.mjs');
 
 const MAX_PAGES = 100000;
 
@@ -72,10 +72,12 @@ function createChatPdfHost({pageCount, grant, sources, resolve = resolveTutorPdf
   }
 
   /* `file` tira o caminho do texto do erro (o Node põe o caminho inteiro na
-     mensagem de ENOENT); o nome fica. */
+     mensagem de ENOENT); o nome fica. Erro já marcado volta intacto para o
+     `text()` traduzir (#648); o resto é achatado e cortado em 300. */
   function failureDetail(error, file = '') {
     const text = error instanceof Error ? error.message : String(error);
     const named = file ? text.split(file).join(baseName(file)) : text;
+    if (parseMessage(named)) return named;
     return named.replace(/[\uE000\uE001\uE002]/g, ' ').slice(0, 300);
   }
 
