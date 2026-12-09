@@ -14,7 +14,7 @@ import path from 'node:path';
 const DESK = path.resolve(import.meta.dirname, '..');
 const LEGACY_ID = /\b(?:mesa[A-Z_]\w*|Mesa[A-Z]\w*|MESA_\w+|learningDesk\w*|LearningDesk\w*|LEARNING_DESK\w*)\b|learning-desk/g;
 const LEGACY_PATH = /mesa|learning-desk/i;
-const SCANNED = /\.(?:cjs|mjs|js|html|css|json)$/;
+const SCANNED = /\.(?:cjs|mjs|mts|js|html|css|json)$/;
 const SKIPPED = /^(?:src\/generated\/|tests\/fixtures\/)|(?:^|\/)package-lock\.json$|^scripts\/legacy-names\.json$/;
 
 /**
