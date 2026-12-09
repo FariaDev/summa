@@ -24,7 +24,6 @@ import {authorizedXopp} from './xopp-authorized.mjs';
 const require = createRequire(import.meta.url);
 const {ClaudeAdapter} = require('../src/agents/claude-adapter.cjs');
 const {createStudyToolsServer} = require('../src/agents/study-tools.cjs');
-const conversations = require('../src/agents/conversations.cjs');
 
 const FAKE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fake-xournalpp.mjs');
 

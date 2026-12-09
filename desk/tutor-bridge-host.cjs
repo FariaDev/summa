@@ -13,15 +13,14 @@ const {message}=require('./src/i18n.mjs');
  * Cria a ponte do tutor sobre o estado vivo do main.
  * Recebe o `live` (sessão, matéria, ponte, concessões, janela e os serviços
  * criados depois), o log e as funções do motor do tutor; devolve connect, assertIdle, stopBridge, parkBridge e stopParkedBridges (#641).
- * @param {{live: import('./main.cjs').DeskLive, runtime: string,
+ * @param {{live: import('./main.cjs').DeskLive,
  *   pendingDialogs: Set<string>,
  *   appendLog: import('./types/host-deps').AppendLog,
- *   captureActivityScope: () => import('./activity-host.cjs').ActivityScope,
  *   engine: import('./types/main-hosts').TutorEngineHost['engine'],
  *   openCodeTutor: ReturnType<typeof import('./opencode-tutor-host.cjs').createOpenCodeTutorHost>}} options
- * @example const {connect,stopBridge}=createTutorBridgeHost({live,runtime,pendingDialogs,appendLog,...});
+ * @example const {connect,stopBridge}=createTutorBridgeHost({live,pendingDialogs,appendLog,...});
  */
-function createTutorBridgeHost({live,runtime,pendingDialogs,appendLog,captureActivityScope,engine,openCodeTutor}){
+function createTutorBridgeHost({live,pendingDialogs,appendLog,engine,openCodeTutor}){
   /* O cofre lê a chave de forma assíncrona: duas conexões pedidas juntas
      compartilham a mesma montagem em vez de subir duas pontes. A geração
      descarta a montagem que o stopBridge atravessou (#r5-D). */
