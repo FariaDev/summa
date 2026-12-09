@@ -115,9 +115,11 @@ button,textarea,input{font:inherit;color:inherit}
 .get-meta{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--faint);display:flex;gap:var(--space-2);flex-wrap:wrap;justify-content:center}
 .get-meta a{color:var(--muted);text-decoration:underline dotted;text-underline-offset:2px}
 .get-meta a:hover{color:var(--fg)}
-/* Os outros sistemas são botões secundários como os do topo (.btn), não rodapé miúdo (#632). Vazia (celular), some. */
+/* Os outros sistemas são botões secundários como os do topo (.btn), não rodapé miúdo (#632). Vazia (celular), some.
+   O contorno é o mesmo dos .btn da demo (.q-actions .btn): sem ele, o texto solto não parece clicável. */
 .get-os{display:flex;gap:var(--space-2);flex-wrap:wrap;justify-content:center}
 .get-os:empty{display:none}
+.get-os .btn{border:1px solid var(--border)}
 
 /* ---------- A demo: duas janelas lado a lado, como na mesa do aluno ---------- */
 .stage-wrap{container:stage/inline-size;max-width:1240px;margin:56px auto 0}

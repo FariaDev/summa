@@ -200,6 +200,7 @@ test('miudezas (#632): sistemas em botões, primeira pergunta aberta, Conectar d
     const css = await readFile(join(out, 'assets/style.css'), 'utf8');
     assert.match(css, /\.get-os\{display:flex/, 'a fileira dos sistemas é flexível como o .get-meta era');
     assert.match(css, /\.get-os:empty\{display:none\}/, 'sem botões (celular), a fileira some');
+    assert.match(css, /\.get-os \.btn\{border:1px solid var\(--border\)\}/, 'os botões têm contorno, como os .btn da demo');
     assert.match(css, /\.connect-lead\{max-width:60ch/, 'a frase do Conectar tem largura de leitura');
     const js = await readFile(join(out, 'assets/js/page.js'), 'utf8');
     assert.match(js, /class="btn" href="#instalar" data-os=/, 'os outros sistemas viram botões secundários (.btn do topo)');
