@@ -172,7 +172,7 @@ function renderPop() {
 function examSection(exams) {
   const today = isoOfDay(localDayOf(new Date()));
   const rows = exams.map(exam => examRow(exam, today));
-  const add = make('button', {type: 'button', class: 'study-plan-add', 'data-action': 'exam-add'}, [iconNode('plus'), t('plan.exam.add')]);
+  const add = make('button', {type: 'button', class: 'study-plan-add cfg-layout-prefer-add', 'data-action': 'exam-add'}, [t('plan.exam.add')]);
   if (exams.length >= plan.PLAN_LIMITS.exams) add.setAttribute('disabled', '');
   return make('section', {class: 'study-plan-exams', 'aria-labelledby': 'study-plan-exams-title'}, [
     make('h3', {id: 'study-plan-exams-title', class: 'study-plan-label'}, [t('plan.exam.title')]),
