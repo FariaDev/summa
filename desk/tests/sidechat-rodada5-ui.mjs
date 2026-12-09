@@ -90,10 +90,10 @@ async function assertOneLine(page,label,{composerHeight=null,text=SCOPE_ONE}={})
  return facts;
 }
 
-async function assertWrapped(page,label){
+async function assertWrapped(page,label,{text=SCOPE_TWO}={}){
  const facts=await factsOf(page);
  const content=contentWidth(facts);
- assert.equal(facts.text.text,SCOPE_TWO,`${label}: o escopo tem os dois materiais ("${facts.text.text}")`);
+ assert.equal(facts.text.text,text,`${label}: o escopo tem os dois materiais ("${facts.text.text}")`);
  assert.equal(facts.note.visible,true,`${label}: a legenda "Só aqui" segue visível`);
  /* Com a fonte estreita do Windows o texto de dois materiais ainda cabe ao
     lado do cadeado a 420px; a linha própria só é exigida quando ele quebra.
@@ -107,7 +107,7 @@ async function assertWrapped(page,label){
   assert.ok(sameRow(facts.text,facts.note),`${label}: na linha única o texto divide a linha com a legenda`);
   assert.ok(facts.text.right<=facts.lock.left+0.5,`${label}: na linha única o texto não encosta no cadeado (${facts.text.right.toFixed(1)} > ${facts.lock.left.toFixed(1)})`);
  }
- assert.ok(facts.text.scrollWidth<=facts.text.clientWidth+1,`${label}: os dois materiais aparecem inteiros (${facts.text.scrollWidth}px de texto em ${facts.text.clientWidth}px)`);
+ assert.ok(facts.text.scrollWidth<=facts.text.clientWidth+1,`${label}: o texto do escopo aparece inteiro (${facts.text.scrollWidth}px de texto em ${facts.text.clientWidth}px)`);
  const right=Math.abs(facts.refresh.right-(facts.scope.right-facts.scope.paddingRight));
  assert.ok(right<=1,`${label}: na linha quebrada a ação encosta à direita (${right.toFixed(1)}px da borda)`);
  return facts;
@@ -123,7 +123,10 @@ await block('rodada5-escopo-um',async ctx=>{
 
  await fitWindow(app,page,900,650);
  await layoutStable(page,'#sidechat');
- await assertOneLine(page,'900×650 com um material');
+ /* #754: a 900px o rótulo do "Atualizar contexto" fica — a pilha abre com o
+    texto na largura inteira e o grupo desce junto, sem espremer o material. */
+ await assertWrapped(page,'900×650 com um material',{text:SCOPE_ONE});
+ assert.ok(await page.evaluate(()=>{const span=document.querySelector('#sidechat-refresh span');return !!span&&getComputedStyle(span).display!=='none'&&span.getBoundingClientRect().width>0;}),'900×650 com um material: o rótulo "Atualizar contexto" fica visível (#754)');
 
  const child=await detachSidechat(page,app);
  for(const [width,height] of [[380,800],[420,1000],[420,650]]){

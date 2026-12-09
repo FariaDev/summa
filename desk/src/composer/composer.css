@@ -107,6 +107,9 @@
 @container sidechat-composer (max-width:300px){
  #sidechat-scope{column-gap:var(--space-1)}
  .sidechat-scope-meta{gap:var(--space-1)}
+ /* O texto abre a pilha na largura inteira (#754) e o grupo — cadeado,
+    legenda e ação com rótulo — desce junto para a linha de baixo. */
+ #sidechat-scope>#sidechat-scope-text{flex-basis:100%}
 }
 @container sidechat-composer (max-width:200px){
  #sidechat-scope-note{display:none}
