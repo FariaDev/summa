@@ -55,20 +55,24 @@ export async function layoutStable(page,selector,{frames=4,timeout=5000,position
  await page.evaluate(sel=>{(window.__layoutStable??={})[sel]=null;},selector);
  try{
   await page.waitForFunction(([sel,needed,position])=>{
-   const el=document.querySelector(sel);
-   if(!el)return false;
-   const box=el.getBoundingClientRect();
-   const key=(position?[box.x,box.y,box.width,box.height]:[box.width,box.height]).map(n=>Math.round(n*10)).join(',');
    const memory=(window.__layoutStable??={});
    const seen=memory[sel];
-   memory[sel]=seen&&seen.key===key?{key,count:seen.count+1,recent:seen.recent}:{key,count:1,recent:[...(seen?.recent||[]),key].slice(-8)};
+   const total=(seen?.total||0)+1;
+   const el=document.querySelector(sel);
+   if(!el){memory[sel]={key:null,count:0,total,recent:seen?.recent||[]};return false;}
+   const box=el.getBoundingClientRect();
+   const key=(position?[box.x,box.y,box.width,box.height]:[box.width,box.height]).map(n=>Math.round(n*10)).join(',');
+   memory[sel]=seen&&seen.key===key?{key,count:seen.count+1,total,recent:seen.recent}:{key,count:1,total,recent:[...(seen?.recent||[]),key].slice(-8)};
    return memory[sel].count>=needed;
   },[selector,frames,position],{polling:'raf',timeout});
  }catch(error){
   /* Erro com o que foi visto: "não parou" sem os retângulos não diz se o
-     layout oscila, se o elemento some ou se o quadro parou de chegar. */
-  const seen=await page.evaluate(sel=>window.__layoutStable?.[sel]?.recent||null,selector).catch(()=>null);
-  throw Error(`o layout de ${selector} não parou em ${timeout} ms; últimos retângulos: ${JSON.stringify(seen)} (${error.message})`);
+     layout oscila, se o elemento some ou se o quadro parou de chegar. O
+     total de quadros avaliados separa as três: poucos quadros = quadro que
+     não chegou; muitos com count sempre em 1 = oscilação; key null = sumiu. */
+  const seen=await page.evaluate(sel=>window.__layoutStable?.[sel]||null,selector).catch(()=>null);
+  const detail=seen?`${seen.total} quadro(s) avaliados, ${seen.count} igual(is) seguido(s) de ${frames} preciso(s); última assinatura: ${JSON.stringify(seen.key)}; últimos retângulos: ${JSON.stringify(seen.recent)}`:'sem memória de quadros na página';
+  throw Error(`o layout de ${selector} não parou em ${timeout} ms; ${detail} (${error.message})`);
  }
 }
 
