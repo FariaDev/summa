@@ -268,9 +268,10 @@ await withArtifacts('cor-de-acento',async ctx=>{
  const before=await style(page,'#settings-save','backgroundColor');
  await pick(page,'violet');
  assert.notEqual(await style(page,'#settings-save','backgroundColor'),before,'a ação principal muda sem esperar o Salvar');
- await page.locator('#settings-dialog button[value="cancel"]').last().click();
+ /* #624: na seção ao vivo não há Cancelar; o Esc fecha sem desfazer. */
+ await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
- assert.equal(await accentOf(page),'violet','cancelar não desfaz o acento');
+ assert.equal(await accentOf(page),'violet','fechar não desfaz o acento');
  assert.equal(await readRuntimeAccent(runtime),'violet','o acento foi gravado como estado de interface');
  const config=JSON.parse(fs.readFileSync(path.join(runtime,'config.json'),'utf8'));
  assert.equal('accent' in config,false,'o acento não vira campo do config.json');
