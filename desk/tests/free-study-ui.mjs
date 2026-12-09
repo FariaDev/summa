@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {launchDesk,seedCourse,writeConfigJson,writeDeskJson,tinyPdf,withArtifacts,freeMenuClick,resizeWindow} from './helpers.mjs';
-import {layoutStable} from './waits.mjs';
+import {layoutStable,pollUntil} from './waits.mjs';
 
 /* Runtime sintético em /tmp antes do `app.whenReady` (o main deriva o userData
    dele quando LEARNING_DESK_RUNTIME aponta para cá); o PDF sintético vive na
@@ -86,6 +86,12 @@ await withArtifacts('free-study-ui',async ctx=>{
  });
 
  /* ---------- sessão livre sem PDF (mesmo caminho do root) ---------- */
+ /* O voo de connect do boot escreve `S.captureOk` com o `captureAvailable` do
+    host real (no Windows e no macOS ele é true) ao resolver; se ele vence
+    depois do payload falso abaixo, o Conferir volta habilitado e a leitura
+    da #629 falha intermitente. Assentar o voo antes torna o payload falso a
+    última escrita, em qualquer plataforma. */
+ await pollUntil(()=>page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return {connected:S.connected,connecting:!!S.connecting};}),v=>v.connected&&!v.connecting,{timeout:30000,what:'o connect do boot assentar (connected sem voo em curso)'});
  await page.evaluate(()=>window.__applyWorkspace(window.__freePayload()));
  await page.waitForFunction(()=>!document.querySelector('#free-bar').hidden);
  assert.equal(await page.locator('#free-title').inputValue(),'Sessão sintética','título da sessão no campo');
@@ -108,6 +114,12 @@ await withArtifacts('free-study-ui',async ctx=>{
  assert.equal(startRow.wrap,'wrap','a linha de botões quebra em largura estreita');
  assert.equal(new Set(startRow.tops).size,1,'em 1440 os três botões ficam na mesma linha');
  assert.equal(await page.locator('#pdf-grid').isHidden(),true,'leitores escondidos no vazio');
+ /* #629: sem captura o Conferir fica desabilitado, mas legível (opacity 1,
+    como no menu Anexar) e com o motivo no `title` — nada de texto fantasma. */
+ const conferirLook=await page.evaluate(()=>{const el=document.querySelector('#check');const cs=getComputedStyle(el);return {disabled:el.disabled,opacity:cs.opacity,title:el.title};});
+ assert.equal(conferirLook.disabled,true,'sem captura o Conferir fica desabilitado');
+ assert.equal(conferirLook.opacity,'1',`o Conferir desabilitado segue legível, sem opacity fantasma (#629): ${JSON.stringify(conferirLook)}`);
+ assert.ok(conferirLook.title.length>0,'o motivo do desligado está no title do Conferir');
  assert.equal(await page.locator('#support-restore').isHidden(),true,'sem faixa de reabrir no vazio');
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.pdf-panel .pdf-select')].filter(select=>select.value).length),0,'a sessão livre recomeça sem PDF');
  const emptySidebar=await page.locator('#sidebar').evaluate(el=>el.getBoundingClientRect().width);

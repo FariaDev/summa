@@ -110,13 +110,14 @@
  <p class="pitch">{{hero.pitch}}</p>
  <div class="get">
   <a class="btn primary big" id="get-btn" href="{{dl.mac.href}}"><svg class="icon"><use href="#i-download"/></svg><span class="os-label">{{hero.download}} macOS (Apple Silicon)</span></a>
+  <span class="get-os"></span>
   <span class="get-meta"></span>
  </div>
  <script type="application/json" id="downloads">{{dl.json}}</script>
 
- <!-- Cenário puro é inert (ferramentas, abas, calculadora, seletor): fora do foco e da árvore de
-     acessibilidade. O roteiro segue operável: perguntar/Conferir/enviar, a conversa (Marcador e Tentar
-     de novo), a paleta, Livros, o Plano e o Quadro (#630). -->
+ <!-- Cenário puro é inert (ferramentas, abas, engrenagem, calculadora, seletor): fora do foco e da
+     árvore de acessibilidade. O roteiro segue operável: perguntar/Conferir/enviar, a conversa
+     (Marcador e Tentar de novo), a paleta, Livros, o Plano e o Quadro (#630, #632). -->
 <p class="sr-only">{{a11y.demo}}</p>
 <div class="stage-wrap"><div class="stage" id="stage" data-mini="false">
   <div class="win xpp" role="group" aria-label="{{xpp.label}}" inert>
@@ -149,7 +150,7 @@
     </div>
     <div class="head-actions">
      <button class="palette-field" id="palette-btn"><svg class="icon"><use href="#i-search"/></svg><span>{{app.search}}</span><kbd id="palette-kbd">⌘K</kbd></button>
-     <button class="btn icon-btn" id="gear-btn" aria-label="{{app.settings}}" aria-expanded="false"><svg class="icon"><use href="#i-gear"/></svg></button>
+     <button class="btn icon-btn" id="gear-btn" aria-label="{{app.settings}}" aria-expanded="false" inert><svg class="icon"><use href="#i-gear"/></svg></button>
     </div>
    </div>
 
@@ -252,7 +253,7 @@
   <h2>{{faq.title}}</h2>
   <div class="faq">
    <div>
-    <details><summary>{{faq.cost}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.costText}}</p></details>
+    <details open><summary>{{faq.cost}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.costText}}</p></details>
     <details><summary>{{faq.answer}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.answerText}}</p></details>
     <details><summary>{{faq.xournal}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.xournalText}}</p></details>
     <details><summary>{{faq.cloud}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.cloudText}}</p></details>
@@ -307,6 +308,7 @@
 <section id="conectar">
  <div class="wrap">
   <h2>{{connect.title}}</h2>
+  <p class="connect-lead">{{connect.lead}}</p>
   <div class="os-tabs" role="tablist">
    <button role="tab" data-tab="go" aria-selected="true">OpenCode Go <span class="tab-badge">{{connect.recommended}}</span></button>
    <button role="tab" data-tab="chatgpt" aria-selected="false">ChatGPT</button>

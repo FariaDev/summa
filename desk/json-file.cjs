@@ -24,18 +24,45 @@ function readJson(file) {
 }
 
 /**
- * Grava num temporário ao lado e renomeia, criando a pasta se faltar: quem lê
- * nunca vê o arquivo pela metade.
+ * Grava num temporário ao lado, descarrega no disco (fsync) e renomeia,
+ * criando a pasta se faltar: quem lê nunca vê o arquivo pela metade, e a
+ * queda de energia logo depois não perde o conteúdo novo (#664). Se o rename
+ * falha de vez, o temporário sai e o arquivo antigo fica intacto.
  * @param {string} file caminho absoluto
  * @param {string|Buffer} data conteúdo já serializado
+ * @param {{platform?: string, rename?: (from: string, to: string) => void, wait?: (ms: number) => void}} [deps]
  * @returns {void}
  * @example atomicWrite('/runtime/backup/config.json', `${JSON.stringify(config)}\n`)
  */
-function atomicWrite(file, data) {
+function atomicWrite(file, data, deps = {}) {
   const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
   fs.mkdirSync(path.dirname(file), {recursive: true});
-  fs.writeFileSync(tmp, data);
-  renameWithWindowsRetry(tmp, file);
+  const fd = fs.openSync(tmp, 'w');
+  try {
+    fs.writeFileSync(fd, data);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  try {
+    renameWithWindowsRetry(tmp, file, deps);
+  } catch (error) {
+    try { fs.unlinkSync(tmp); } catch { /* o próximo run reconhece o temporário velho */ }
+    throw error;
+  }
+  fsyncDirBestEffort(path.dirname(file));
+}
+
+/* O rename só é durável quando o diretório também descarrega; onde a
+   plataforma não deixa fsync em diretório (Windows), o rename já basta. */
+function fsyncDirBestEffort(dir) {
+  let fd;
+  try {
+    fd = fs.openSync(dir, 'r');
+    fs.fsyncSync(fd);
+  } catch { /* sem fsync de diretório nesta plataforma */ } finally {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch { /* já fechado */ }
+  }
 }
 
 /* No Windows, antivírus e indexador seguram por instantes um arquivo recém-lido

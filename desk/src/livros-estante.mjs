@@ -79,6 +79,8 @@ function cartao(livro) {
  progresso.append(elemento('span','',local),
   elemento('span','',formatNumber(livro.progresso,{style:'percent'})));
  corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
+ /* #629: "Páginas sem texto" sozinho é jargão — a dica diz o que fazer nelas. */
+ if(livro.semTexto)corpo.append(elemento('p','livros-semtexto-dica',t('livros.semTextoHint')));
  const rodape=elemento('div','livros-card-rodape');
  const continuar=botao(t(livro.progresso>0?'livros.continuar':'livros.comecar'),()=>ler(livro.id),'primary');
  continuar.dataset.livroId=livro.id;

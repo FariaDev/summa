@@ -71,7 +71,7 @@ function sheets(page){
    const zone=sheet.querySelector('.sheet-drop');
    const links=sheet.querySelector('.sheet-links');
    const colorOf=el=>rgb(getComputedStyle(el).color);
-   const lookOf=el=>{const cs=getComputedStyle(el);return {fontFamily:cs.fontFamily,fontWeight:cs.fontWeight,fontSize:cs.fontSize};};
+   const lookOf=el=>{const cs=getComputedStyle(el);return {fontFamily:cs.fontFamily,fontWeight:cs.fontWeight,fontSize:cs.fontSize,textDecorationLine:cs.textDecorationLine,borderTopWidth:cs.borderTopWidth};};
    const textEls=[...sheet.querySelectorAll('.sheet-drop strong,.sheet-links button')].filter(shown);
    const titleEl=sheet.querySelector('.sheet-drop strong');
    const linkEls=[...sheet.querySelectorAll('.sheet-links button')];
@@ -117,7 +117,8 @@ function assertSheets(list,label,{readers}){
   assert.deepEqual(s.links,['Abrir','Pasta','Pedir ao tutor'],`${tag}: três atalhos pequenos embaixo`);
   assert.deepEqual(s.actions.map(a=>a.text),['Abrir','Pasta','Pedir ao tutor'],`${tag}: cada atalho traz a ação`);
   /* #90: o vazio é interface, não página de PDF. Nada de serifa, título de
-     corpo e atalhos pequenos; o "·" separa os atalhos e não é lido em voz alta. */
+     corpo; os atalhos são botões como os do vazio do Livre (#629) e o "·"
+     decorativo sai de vista. */
   const sans=s.titleLook?.fontFamily||'';
   assert.doesNotMatch(sans,/STIX|Georgia|Times New Roman|Charter/i,`${tag}: "Solte um PDF aqui" não usa a serifa (${sans})`);
   assert.match(sans,/system-ui|Segoe UI/i,`${tag}: "Solte um PDF aqui" usa a fonte da interface (${sans})`);
@@ -127,9 +128,13 @@ function assertSheets(list,label,{readers}){
    assert.match(look.fontFamily,/system-ui|Segoe UI/i,`${tag}: atalho usa a fonte da interface (${look.fontFamily})`);
    assert.equal(look.fontWeight,'400',`${tag}: atalho em peso normal (${look.fontWeight})`);
    assert.equal(look.fontSize,'12px',`${tag}: atalho em 12px (${look.fontSize})`);
+   /* #629: botão de verdade — borda do botão base e nada de sublinhado. */
+   assert.notEqual(look.borderTopWidth,'0px',`${tag}: atalho tem borda de botão (${look.borderTopWidth})`);
+   assert.equal(look.textDecorationLine,'none',`${tag}: atalho sem sublinhado (${look.textDecorationLine})`);
   }
-  assert.deepEqual(s.separators.map(sep=>sep.text),['·','·'],`${tag}: os atalhos são separados por ·`);
+  assert.deepEqual(s.separators.map(sep=>sep.text),['·','·'],`${tag}: o · decorativo segue no DOM`);
   assert.ok(s.separators.every(sep=>sep.aria==='true'),`${tag}: o · é decorativo para o leitor de tela`);
+  assert.ok(s.separators.every(sep=>sep.width===0),`${tag}: o · sai de vista entre os botões (#629)`);
   for(const a of s.actions)assert.ok(a.width>=24&&a.height>=18,`${tag}: "${a.text}" é um alvo clicável (${a.width}×${a.height})`);
   assert.ok(s.zone,`${tag}: há a área de soltar`);
   assert.match(s.zone.text,/Solte um PDF aqui/,`${tag}: a área diz "Solte um PDF aqui"`);
