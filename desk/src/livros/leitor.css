@@ -31,6 +31,10 @@
 .livros-leitor-barra{display:flex;align-items:center;gap:8px;flex:none;margin:8px 16px 12px;padding:4px;border:1px solid var(--border);border-radius:var(--r-round);background:var(--bg)}
 .livros-leitor-barra[hidden]{display:none}
 .livros-revelar,.livros-guardar,.livros-perguntar{display:flex;align-items:center;gap:4px;border-radius:var(--r-round)}
+/* Desabilitado com motivo (#628): o mesmo cinza do `button:disabled` global,
+   sem o hover de botão habilitado — o `title` é quem fala. */
+.livros-guardar[aria-disabled="true"],.livros-perguntar[aria-disabled="true"]{opacity:.45;cursor:default}
+.livros-guardar[aria-disabled="true"]:hover,.livros-perguntar[aria-disabled="true"]:hover{background:transparent}
 .livros-trilha{display:flex;align-items:center;flex:1;gap:4px;padding-inline:6px}
 .livros-trilha span{position:relative;flex-basis:0;height:4px;border-radius:var(--r-round);overflow:hidden;background:var(--border)}
 .livros-trilha span.is-current{height:6px}
