@@ -19,14 +19,14 @@ const TITLE_KEYS = Object.freeze({
  * `win` é acessor (o main reatribui a janela); `message` é o do `i18n.mjs`
  * (vira frase no renderer) e `t` devolve o texto pronto para o título do diálogo
  * nativo, que não passa pelo renderer.
- * @param {{ipcMain: {handle: Function}, dialog: {showOpenDialog: Function}, win: () => any,
+ * @param {{registrar: {handle: Function}, dialog: {showOpenDialog: Function}, win: () => any,
  *   message: (key: string, args?: object) => string, t: (key: string) => string,
  *   log?: (area: string, line: string) => void}} deps
  * @returns {{remember: (field: string, value: string) => string,
  *   keepSaved: <T extends object>(incoming: T, saved: Record<string, any>) => T}}
- * @example const executables = registerExecutableHost({ipcMain, dialog, win: () => win, message, t});
+ * @example const executables = registerExecutableHost({registrar, dialog, win: () => win, message, t});
  */
-function registerExecutableHost({ipcMain, dialog, win, message, t, log = () => {}}) {
+function registerExecutableHost({registrar, dialog, win, message, t, log = () => {}}) {
   /* Caminhos que o main entregou, por campo: só eles (e o vazio) passam no salvar. */
   const handed = new Map(FIELDS.map((field) => [field, new Set()]));
 
@@ -43,7 +43,7 @@ function registerExecutableHost({ipcMain, dialog, win, message, t, log = () => {
     return saved;
   }
 
-  ipcMain.handle('pick-executable', async (_event, kind) => {
+  registrar.handle('pick-executable', async (_event, kind) => {
     if (!Object.hasOwn(KINDS, kind)) throw Error(message('err.executable.kind', {kind: String(kind)}));
     const result = await dialog.showOpenDialog(win(), {title: t(TITLE_KEYS[kind]), properties: ['openFile']});
     return result.canceled ? null : remember(KINDS[kind], result.filePaths[0]);

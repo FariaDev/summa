@@ -3,7 +3,7 @@
    núcleos Bend devolvem (core/msg.bend). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createI18n, localizeDecimal, message, parseMessage, placeholderNames, MESSAGE_MARK as M, MESSAGE_SEP as S, MESSAGE_ESC as E} from '../src/i18n.mjs';
+import {createI18n, flattenMessageText, localizeDecimal, message, parseMessage, placeholderNames, MESSAGE_MARK as M, MESSAGE_SEP as S, MESSAGE_ESC as E} from '../src/i18n.mjs';
 import bendMsg from '../src/generated/msg.core.js';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
@@ -132,9 +132,45 @@ test('mensagem de topo malformada e par ímpar degradam em text() sem lançar, n
   for (const language of ['pt-BR', 'en']) {
     const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
     assert.equal(i18n.text(message('review.error.unknownResult', {})), inner[language], `${language}: topo malformado`);
-    const dangling = message('review.draft.failed', {reason: `${M}review.error.unknownResult${S}tag`});
+    /* Fio à mão (#650): message() agora recusa montar aninhada malformada; a
+       degradação em text() vale para o fio que chega pronto de outro
+       produtor, então o teste monta o fio par-ímpar sem passar pelo guarda. */
+    const escapePart = (part) => part.replaceAll(E, E + E).replaceAll(M, E + M).replaceAll(S, E + S);
+    const dangling = `${M}review.draft.failed${S}reason${S}${escapePart(`${M}review.error.unknownResult${S}tag`)}`;
     assert.equal(i18n.text(dangling), outer[language], `${language}: par ímpar`);
   }
+});
+
+/* #650: tipo não apaga o aninhamento. `{nome:key}` e `{n:number}` que recebem
+   outra mensagem a traduzem em vez de vazar o fio cru; o placeholder tipado
+   que falta na aninhada aparece como `{n}`, não como `{n:number}`. */
+test('key e number com valor marcado traduzem a mensagem, sem marcas cruas (#650)', () => {
+  const custom = {'pt-BR': {'a.next': 'Próximo: {section:key}', 'a.month': 'janeiro', 'a.size': '{n:number} páginas', 'a.wrap': 'Envolto: {reason}'},
+    en: {'a.next': 'Next: {section:key}', 'a.month': 'January', 'a.size': '{n:number} pages', 'a.wrap': 'Wrapped: {reason}'}};
+  for (const language of ['pt-BR', 'en']) {
+    const i18n = createI18n({catalogs: custom, language});
+    const expectedMonth = language === 'pt-BR' ? 'janeiro' : 'January';
+    assert.equal(i18n.t('a.next', {section: message('a.month')}), `${language === 'pt-BR' ? 'Próximo' : 'Next'}: ${expectedMonth}`, `${language}: key+marcada`);
+    assert.equal(i18n.t('a.next', {section: 'a.month'}), `${language === 'pt-BR' ? 'Próximo' : 'Next'}: ${expectedMonth}`, `${language}: key+chave pura segue lookup`);
+    const nestedNumber = i18n.text(message('a.wrap', {reason: message('a.size', {n: message('a.month')})}));
+    assert.equal(nestedNumber, `${language === 'pt-BR' ? 'Envolto' : 'Wrapped'}: ${expectedMonth} ${language === 'pt-BR' ? 'páginas' : 'pages'}`, `${language}: number+marcada em text()`);
+    assert.ok(!nestedNumber.includes(M) && !nestedNumber.includes(S) && !nestedNumber.includes(E), `${language}: sem marcas`);
+    const missingTyped = i18n.text(message('a.size', {}));
+    assert.equal(missingTyped, language === 'pt-BR' ? '{n} páginas' : '{n} pages', `${language}: tipado faltando aparece {n}`);
+  }
+});
+
+/* #650 (revisão): texto com prefixo de mensagem — inclusive o U+E000 literal
+   sozinho e o malformado — volta no round-trip do fio (propriedades-i18n);
+   o teto de construção barra o fio profundo antes da memória. */
+test('message() preserva literal com prefixo no round-trip e barra fio profundo (#650)', () => {
+  for (const literal of [M, `${M}$$x${S}a`, `${M}${S}nome${S}1`, `${M}outra.chave${S}${S}1`]) {
+    assert.equal(parseMessage(message('k', {a: literal}))?.args.a, literal, `round-trip de ${JSON.stringify(literal)}`);
+  }
+  let wire = 'base';
+  assert.throws(() => {
+    for (let level = 0; level < 14; level++) wire = message('review.draft.failed', {reason: wire});
+  }, /excedeu 8192 caracteres/, 'teto de construção');
 });
 
 test('número inválido em mensagem aninhada degrada para o texto, sem lançar', () => {
@@ -190,6 +226,15 @@ test('o núcleo escapa as marcas do argumento e o host desfaz o escape (#563)', 
 
 test('placeholderNames lista os nomes, com ou sem :number', () => {
   assert.deepEqual(placeholderNames('{n:number} de {total} em {n}'), ['n', 'total', 'n']);
+});
+
+/* Contrato do achatamento (#650, o mesmo do causeArg): marca solta e escape
+   saem sem virar espaço; só o separador vira um. É o que o detalhe de erro
+   do chat-pdf-host mostra quando o erro comum traz marcas internas. */
+test('flattenMessageText: marca solta fora, separador vira espaço', () => {
+  assert.equal(flattenMessageText(`a${M}b${S}c${E}d`), 'ab cd');
+  assert.equal(flattenMessageText(`falha ${M}de leitura ${S}aqui`), 'falha de leitura  aqui');
+  assert.equal(flattenMessageText('texto comum, sem marcas'), 'texto comum, sem marcas');
 });
 
 test('localizeDecimal põe o separador do idioma e deixa o resto como veio', () => {

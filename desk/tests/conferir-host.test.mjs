@@ -26,7 +26,7 @@ function harness({windows, saved = null, platform = 'darwin', selfNames = ['Summ
   const store = {choice: saved, shots: []};
   const handlers = new Map();
   const host = createConferirHost({
-    ipcMain: {handle: (name, fn) => handlers.set(name, fn)},
+    registrar: {handle: (name, fn) => handlers.set(name, fn)},
     platform,
     state: () => store.choice,
     setChoice: (value) => { store.choice = value; },
@@ -167,7 +167,7 @@ test('escolher uma janela captura exatamente ela e guarda o APP, nunca o id', as
 test('captura que falha não troca o app salvo', async () => {
   const store = {choice: {app: 'OneNote', key: 'onenote'}};
   const host = createConferirHost({
-    ipcMain: {handle() {}},
+    registrar: {handle() {}},
     platform: 'darwin',
     state: () => store.choice,
     setChoice: (value) => { store.choice = value; },

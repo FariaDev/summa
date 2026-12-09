@@ -40,7 +40,7 @@ test('#664: leitor concorrente nunca vê o config.json pela metade', async () =>
 import path from 'node:path';
 import {createRequire} from 'node:module';
 const require = createRequire(import.meta.url);
-const [deskDir, file] = process.argv.slice(2);
+const [deskDir, file, roundsArg] = process.argv.slice(2);
 const {writeConfig} = require(path.join(deskDir, 'config.cjs'));
 const {writeConfigPreservingExtras} = require(path.join(deskDir, 'config-write.cjs'));
 const courses = Array.from({length: 900}, (_, i) => ({
@@ -50,13 +50,20 @@ const courses = Array.from({length: 900}, (_, i) => ({
 }));
 const configA = {vaultPath: '/cofre', courses, desk: {title: 'Titulo A'}};
 const configB = {vaultPath: '/cofre', courses: courses.map(c => ({...c, name: c.name + ' B'})), desk: {title: 'Titulo B'}};
-for (let round = 0; round < 60; round++) {
+for (let round = 0; round < Number(roundsArg); round++) {
   writeConfig(file, configA);
   writeConfigPreservingExtras(file, configB);
 }
 `);
   writeConfig(file, {vaultPath: '/cofre', courses: [], desk: {title: 'Titulo A'}});
-  const child = spawn(process.execPath, [script, deskDir, file], {stdio: ['ignore', 'pipe', 'pipe']});
+  /* Cada rodada leva ~1 s no Mac e mais no Windows, onde o rename disputa o
+     arquivo com o leitor e cai no retry com espera: 60 rodadas passaram dos
+     180 s do arquivo na CI da #732. 15 rodadas ainda sobrepõem leitura e escrita
+     (reads >= 20 abaixo), e o prazo mata o escritor com mensagem em vez de
+     travar a suíte. */
+  const rounds = 15;
+  const deadline = Date.now() + 90_000;
+  const child = spawn(process.execPath, [script, deskDir, file, String(rounds)], {stdio: ['ignore', 'pipe', 'pipe']});
   let stderr = '';
   child.stderr.on('data', (chunk) => { stderr += chunk; });
   let exited = false;
@@ -65,6 +72,10 @@ for (let round = 0; round < 60; round++) {
   const failureSamples = [];
   let reads = 0;
   while (!exited) {
+    if (Date.now() > deadline) {
+      child.kill();
+      assert.fail(`o escritor não terminou ${rounds} rodadas em 90 s (${reads} leituras)`);
+    }
     try {
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (parsed?.desk?.title !== 'Titulo A' && parsed?.desk?.title !== 'Titulo B') {

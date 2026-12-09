@@ -241,14 +241,14 @@ test('detalhe sem marca achata as marcas internas do erro comum, também no cort
   function fakePageCountDirty() { return Promise.reject(Error('falha \uE000de leitura \uE001aqui')); }
   const host = createChatPdfHost({pageCount: fakePageCountDirty, grant: (pdf) => grants.grant(pdf), sources});
   await assert.rejects(() => host.attach(file), (error) => {
-    assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: 'falha  de leitura  aqui'}));
+    assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: 'falha de leitura  aqui'}));
     return true;
   });
   const longDirty = `${'x'.repeat(10)}\uE000${'y'.repeat(400)}`;
   function fakePageCountLongDirty() { return Promise.reject(Error(longDirty)); }
   const longHost = createChatPdfHost({pageCount: fakePageCountLongDirty, grant: (pdf) => grants.grant(pdf), sources});
   await assert.rejects(() => longHost.attach(file), (error) => {
-    const detail = `${'x'.repeat(10)} ${'y'.repeat(289)}`;
+    const detail = `${'x'.repeat(10)}${'y'.repeat(290)}`;
     assert.equal(detail.length, 300);
     assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: detail}));
     return true;

@@ -20,7 +20,7 @@ function harness({serveOptions = {}, binary = '/fake/opencode', oldVersion = '',
     return {baseUrl: serve.url, password: 'p'};
   };
   const host = createOpenCodeProvidersHost({
-    ipcMain,
+    registrar: ipcMain,
     acquire,
     binary: () => binary,
     oldVersion: () => oldVersion,

@@ -48,6 +48,20 @@ test('caminho absoluto de home vira ~ no detalhe', () => {
   assert.equal(out.includes('~/Developer/summa/desk/x.log'), true, out);
 });
 
+/* #654: home do Windows e atribuição genérica key= também não vazam. */
+test('caminho do Windows e key= genérico são mascarados (#654)', () => {
+  const win = redactErrorDetail('falhou em C:\\Users\\ana\\mesa\\erro.log ao salvar');
+  assert.equal(win.includes('ana'), false, win);
+  assert.match(win, /~\\mesa\\erro\.log/, win);
+  const winSlash = redactErrorDetail('falhou em C:/Users/ana/mesa/erro.log');
+  assert.equal(winSlash.includes('/ana/'), false, winSlash);
+  for (const input of ['erro key=abc123segredo fim', '{"key":"vaza123456"}', 'key: valor123456']) {
+    const out = redactErrorDetail(input);
+    assert.equal(out.includes('abc123segredo') || out.includes('vaza123456') || out.includes('valor123456'), false, `${input} -> ${out}`);
+    assert.match(out, /\*\*\*/, `${input} -> ${out}`);
+  }
+});
+
 test('o detalhe comum e o código do erro continuam legíveis no log', () => {
   const out = redactErrorDetail('{"error":"invalid_grant","error_description":"Invalid or unknown refresh token"}');
   assert.match(out, /invalid_grant/);

@@ -108,7 +108,7 @@ const notFound = (res) => reply(res, 404, {ok: false});
 
 /**
  * @param {{
- *   ipcMain?: {handle: Function},
+ *   registrar?: {handle: Function},
  *   t: (key: string, args?: Record<string, string|number>) => string,
  *   language: () => string,
  *   lookCss?: () => string,
@@ -123,7 +123,7 @@ const notFound = (res) => reply(res, 404, {ok: false});
  */
 function createPhoneHost(deps) {
   const {
-    ipcMain, t, language, interfaces, send, forcedAddress = '', lookCss = () => '', castCss = () => '',
+    registrar, t, language, interfaces, send, forcedAddress = '', lookCss = () => '', castCss = () => '',
     newToken = () => crypto.randomBytes(18).toString('base64url'),
     setTimer = setTimeout, clearTimer = clearTimeout, appendLog = () => {},
   } = deps;
@@ -249,9 +249,9 @@ function createPhoneHost(deps) {
   }
 
   function register() {
-    ipcMain?.handle('phone-start', (_event, request) => start(request));
-    ipcMain?.handle('phone-stop', () => stop('stop'));
-    ipcMain?.handle('phone-status', () => snapshot());
+    registrar?.handle('phone-start', (_event, request) => start(request));
+    registrar?.handle('phone-stop', () => stop('stop'));
+    registrar?.handle('phone-status', () => snapshot());
   }
 
   return {start, stop, snapshot, register, url, running: up};

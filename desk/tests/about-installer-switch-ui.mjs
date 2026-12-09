@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,freezeMotion,reviewShot,screenshotDirectory,resizeWindow} from './helpers.mjs';
-import {installFakeSwitchIpc,installFakeSwitchConfirm} from './fake-installer-switch.mjs';
+import {installFakeSwitchIpc} from './fake-installer-switch.mjs';
 
 const out=screenshotDirectory('about-installer-switch');
 await withArtifacts('about-installer-switch',async ctx=>{
@@ -15,16 +15,21 @@ await withArtifacts('about-installer-switch',async ctx=>{
  await resizeWindow(ctx.app,page,900,650,{content:true});
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  for(const [target,label] of [['exe','Windows (.exe)'],['dmg','macOS (DMG)'],['appimage','Linux (AppImage)']]){
-  await ctx.app.evaluate(installFakeSwitchIpc,{target,fail:true});
+  /* #634: quem confirma é o diálogo nativo do main; em DESK_TEST ele é pulado,
+     então a recusa é dirigida pela resposta do fake IPC ({cancelled:true}). */
+  await ctx.app.evaluate(installFakeSwitchIpc,{target,cancelled:true});
   await page.locator('#settings-menu .nav-trigger').click();await page.locator('#about').click();
   const button=page.locator('#installer-switch');
   await button.waitFor();assert.match(await button.textContent(),new RegExp(label.replace(/[().]/g,'\\$&')));
-  await page.evaluate(installFakeSwitchConfirm,false);await button.click();
-  assert.equal(await ctx.app.evaluate(({ipcMain})=>ipcMain._invokeHandlers.get('test-switch-count')()),0);
-  await page.evaluate(installFakeSwitchConfirm,true);await button.click();
+  await button.click();
+  await page.waitForFunction(()=>document.querySelector('#installer-switch')?.disabled===false);
+  assert.equal(await ctx.app.evaluate(({ipcMain})=>ipcMain._invokeHandlers.get('test-switch-count')()),1,'a recusa do main volta como resultado e o botão reabilita');
+  assert.equal(await page.locator('#about-dialog').isVisible(),true);
+  /* Confirmado (o diálogo é pulado em teste): o fake falha e o erro é tratado sem fechar. */
+  await ctx.app.evaluate(installFakeSwitchIpc,{target,fail:true});
+  await button.click();
   await page.waitForFunction(()=>document.querySelector('#installer-switch')?.disabled===false);
   assert.equal(await ctx.app.evaluate(({ipcMain})=>ipcMain._invokeHandlers.get('test-switch-count')()),1);
-  assert.match(await page.locator('body').getAttribute('data-switch-confirm'),/estudos.*pasta antiga.*dados continuam/s);
   assert.equal(await page.locator('#about-dialog').isVisible(),true);
   const fit=await button.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.getBoundingClientRect().right<=innerWidth);
   assert.equal(fit,true);
@@ -35,8 +40,8 @@ await withArtifacts('about-installer-switch',async ctx=>{
  await page.evaluate(async()=>{const text=await import('./src/ui-text.mjs');await text.setUiLanguage('en');});
  await page.locator('#settings-menu .nav-trigger').click();await page.locator('#about').click();
  await page.waitForFunction(()=>document.querySelector('#installer-switch')?.textContent==='Install the Linux version (AppImage)');
- await page.evaluate(installFakeSwitchConfirm,true);await page.locator('#installer-switch').click();
- assert.match(await page.locator('body').getAttribute('data-switch-confirm'),/studies.*old folder.*data still lives/s);
+ await page.locator('#installer-switch').click();
+ await page.waitForFunction(()=>document.querySelector('#installer-switch')?.disabled===false);
  await reviewShot(page,out,'appimage-en.png');
  await page.locator('#about-dialog .dialog-close').click();
  await ctx.app.evaluate(installFakeSwitchIpc,{target:null});
@@ -44,4 +49,4 @@ await withArtifacts('about-installer-switch',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('#about-installer-switch')?.hidden);
  assert.deepEqual(errors,[]);
 });
-console.log(`about-installer-switch-ui: PASS — oferta por OS, confirmação/cancelamento, erro e inglês; capturas em ${out}`);
+console.log(`about-installer-switch-ui: PASS — oferta por OS, recusa do main, erro e inglês; capturas em ${out}`);

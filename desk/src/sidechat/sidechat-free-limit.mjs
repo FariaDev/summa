@@ -47,10 +47,16 @@ export function createSidechatFreeLimit({state,api,root}){
  /** @type {{container: HTMLElement, chip: HTMLButtonElement, pop: HTMLElement, search: HTMLInputElement, picker: ReturnType<typeof createModelPicker>} | null} */
  let seletor=null;
  const dismissCtl=new AbortController();
+ /** @type {ResizeObserver|null} */
+ let popSegue=null;
 
  function hide(){
   run++;
   note.hide();
+  /* Devolver o popover ao contêiner (#623 item 1): senão ele fica órfão no
+     corpo da página, escondido, com o mesmo id de uma próxima abertura. */
+  pararSeguirChip();
+  portalizarPop(false);
   if(seletor){seletor.pop.hidden=true;seletor.chip.setAttribute('aria-expanded','false');seletor.container.hidden=true;}
  }
 
@@ -76,15 +82,53 @@ export function createSidechatFreeLimit({state,api,root}){
   const catalog=catalogo();
   const escolhido=pair?catalog.find((item)=>item.provider===pair[0]&&item.id===pair[1]):null;
   const nome=escolhido?shortModelName(uiText(escolhido.name||escolhido.id)):(pair?pair[1]:'');
-  paintModelIndicator(seletor.chip,{online:true,status:'',model:nome,level:pair?'':'default',provider:pair?.[0]||'',id:pair?.[1]||''});
+  /* Sem faixa de esforço aqui (`effort:false`): o nível é o padrão, como no
+     tutor do livro — com modelo escolhido a dica é a do par (`hint.pair` do
+     núcleo), a mesma do chat (#623 item 3). */
+  paintModelIndicator(seletor.chip,{online:true,status:'',model:nome,level:'default',provider:pair?.[0]||'',id:pair?.[1]||''});
+ }
+
+ /* O popover mora no corpo da página enquanto aberto (#623 item 1): dentro
+    do aviso, a variação `footer` o prendia à largura da coluna do lateral
+    (~220px a 900px de janela) e o `#sidechat` com `overflow:hidden`
+    cortaria qualquer extensão para a esquerda. Fixo na janela, ele abre
+    para cima a partir do chip com os mesmos 360px do chat principal. */
+ function portalizarPop(aberto){
+  if(!seletor)return;
+  const {pop,chip,container}=seletor;
+  if(pop.classList.contains('sidechat-model-pop')===false)pop.classList.add('sidechat-model-pop');
+  if(aberto){
+   const rect=chip.getBoundingClientRect();
+   pop.ownerDocument.body.append(pop);
+   pop.style.top='auto';pop.style.bottom=`${Math.max(0,window.innerHeight-rect.top+6)}px`;
+   pop.style.left='auto';pop.style.right=`${Math.max(0,window.innerWidth-rect.right)}px`;
+  }else container.append(pop);
+ }
+
+ /* Enquanto aberto, o popover segue o chip (#623 revisão item 2): o layout
+    pode movê-lo sem resize da janela (coluna, divisor, tutor) e o popover
+    fixo ficaria para trás. O chip e o contêiner mudam de tamanho nesses
+    movimentos; cada callback reposiciona pela medida nova do chip. */
+ function seguirChip(){
+  if(popSegue||!seletor||typeof ResizeObserver==='undefined')return;
+  popSegue=new ResizeObserver(()=>portalizarPop(true));
+  popSegue.observe(seletor.chip);
+  popSegue.observe(seletor.container);
+ }
+
+ function pararSeguirChip(){
+  popSegue?.disconnect();
+  popSegue=null;
  }
 
  /** @param {boolean} aberto @param {{foco?: boolean}} [options] */
  function abrir(aberto,{foco=false}={}){
   if(!seletor)return;
+  portalizarPop(aberto);
   seletor.pop.hidden=!aberto;
   seletor.chip.setAttribute('aria-expanded',String(aberto));
-  if(!aberto)return;
+  if(!aberto){pararSeguirChip();return;}
+  seguirChip();
   /* Abrir limpa a busca anterior, como no tutor do livro e no chat: reabrir
      depois de digitar não volta filtrado. */
   seletor.picker.resetSearch();
@@ -102,7 +146,7 @@ export function createSidechatFreeLimit({state,api,root}){
   const parts=mountModelPickerParts(container,{idPrefix:'sidechat-',variant:'footer',effort:false});
   const picker=createModelPicker({root:parts.pop,idPrefix:'sidechat-',defaultField:false,providerHint:false});
   picker.init({pick:({provider,id})=>void applyModel(provider,id)});
-  chip.addEventListener('click',(event)=>abrir(Boolean(parts.pop.hidden),{foco:event.detail===0}));
+  chip.addEventListener('click',(event)=>abrir(Boolean(parts.pop.hidden),{foco:event.detail===0}),{signal:dismissCtl.signal});
   chip.addEventListener('keydown',(event)=>{
    if(event.key!=='ArrowDown')return;
    event.preventDefault();
@@ -130,16 +174,25 @@ export function createSidechatFreeLimit({state,api,root}){
  async function applyModel(provider,id){
   if(!state.id||!provider||!id||!seletor)return;
   if(typeof api()?.sidechatSetModel!=='function'){toast(uiMessage('sidechat.err.bridge'));return;}
-  seletor.picker.setDisabled(true);
+  /* Capturar antes do `await` (#623 item 4): trocar de sessão durante a
+     chamada não pode gravar o modelo na sessão nova nem fechar o aviso
+     dela — a resposta vale só para a sessão que pediu. */
+  const sessao=state.id;
+  const alvo=seletor;
+  alvo.picker.setDisabled(true);
   try{
-   const payload=await api().sidechatSetModel({id:state.id,model:{provider,id}});
-   state.model=String(payload?.model||`${provider}/${id}`);
-   hide();
+   const payload=await api().sidechatSetModel({id:sessao,model:{provider,id}});
+   if(state.id===sessao){
+    state.model=String(payload?.model||`${provider}/${id}`);
+    hide();
+   }
   }catch(error){
-   toast(error.message);
-   pintarChip();
+   if(state.id===sessao){
+    toast(error.message);
+    pintarChip();
+   }
   }finally{
-   seletor.picker.setDisabled(false);
+   alvo.picker.setDisabled(false);
   }
  }
 

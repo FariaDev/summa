@@ -36,7 +36,7 @@ test('extract failure preserves its code and real tar stderr through Setup',asyn
   child.stderr.on('data',chunk=>{stderr+=chunk;});
   return child;
  };
- const host=createOpenCodeInstallHost({ipcMain:{handle(){}},win:()=>null,runtime:os.tmpdir(),
+ const host=createOpenCodeInstallHost({registrar:{handle(){}},win:()=>null,runtime:os.tmpdir(),
   install:options=>installOpenCode({...options,platform:'linux',arch:'x64',...cpu(),fetchImpl,spawnProcess})});
  const result=await host.install();
  assert.equal(result.code,'extract');
@@ -64,7 +64,7 @@ test('um download HTTP 204 sem corpo mostra o erro de rede no Setup',async()=>{
  const fetchWithoutArchive=async requested=>requested===url
   ? new Response(null,{status:204})
   : Response.json({dist:{integrity:'sha512-AAAA',tarball:url}});
- const host=createOpenCodeInstallHost({ipcMain:{handle(){}},win:()=>null,runtime,
+ const host=createOpenCodeInstallHost({registrar:{handle(){}},win:()=>null,runtime,
   install:options=>installOpenCode({...options,platform:'linux',arch:'x64',...cpu(),fetchImpl:fetchWithoutArchive,
    onProgress:progress=>phases.push(progress.phase)})});
  const result=await host.install();

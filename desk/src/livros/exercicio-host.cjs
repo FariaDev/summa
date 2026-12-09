@@ -49,12 +49,12 @@ function registrarNoCaderno(runtime,id,exercicio,estado,errada){
 
 /**
  * Persiste o cartão por número do exercício; uma chamada do tutor por cartão de cada vez.
- * @param {{runtime:string,ipcMain:import('electron').IpcMain,allowSender:Function,language:()=>string,worker:Function,reviewPayload:Function}} deps
+ * @param {{runtime:string,registrar:import('../../types/host-deps').IpcRegistrar,allowSender:Function,language:()=>string,worker:Function,reviewPayload:Function}} deps
  * @example const exercicios=registrarExercicios(deps);
  */
-function registrarExercicios({runtime,ipcMain,allowSender,language,worker,reviewPayload}){
+function registrarExercicios({runtime,registrar,allowSender,language,worker,reviewPayload}){
  const pendentes=new Set(),controller=new AbortController();
- ipcMain.handle('livros-exercicio',async(event,id,exercicioId,acao,tentativa)=>{
+ registrar.handle('livros-exercicio',async(event,id,exercicioId,acao,tentativa)=>{
   if(!allowSender(event)||typeof exercicioId!=='string'||!/^\d+:\d+$/.test(exercicioId))throw Error('livros: exercício inválido');
   const {indice}=await abrirIndiceTutor(runtime,id),exercicio=definirExercicio(indice,exercicioId);
   if(!exercicio)throw Error('livros: exercício não encontrado');
