@@ -132,15 +132,94 @@ def foldChar.latin(c: Char, code: U32) -> String:
       "y\u{0301}"
     case 255:
       "y\u{0308}"
+    case 902:
+      "α\u{0301}"
+    case 904:
+      "ε\u{0301}"
+    case 905:
+      "η\u{0301}"
+    case 906:
+      "ι\u{0301}"
+    case 908:
+      "ο\u{0301}"
+    case 910:
+      "υ\u{0301}"
+    case 911:
+      "ω\u{0301}"
+    case 938:
+      "ι\u{0308}"
+    case 939:
+      "υ\u{0308}"
+    case 940:
+      "α\u{0301}"
+    case 941:
+      "ε\u{0301}"
+    case 942:
+      "η\u{0301}"
+    case 943:
+      "ι\u{0301}"
+    case 944:
+      "υ\u{0301}"
+    case 970:
+      "ι\u{0308}"
+    case 971:
+      "υ\u{0308}"
+    case 972:
+      "ο\u{0301}"
+    case 973:
+      "ι\u{0308}\u{0301}"
+    case 974:
+      "υ\u{0308}\u{0301}"
+    case 976:
+      "ω\u{0301}"
+    case 1028:
+      "е\u{0300}"
+    case 1029:
+      "е\u{0308}"
+    case 1033:
+      "и\u{0300}"
+    case 1039:
+      "у\u{0306}"
+    case 1077:
+      "е\u{0300}"
+    case 1081:
+      "и\u{0300}"
+    case 1105:
+      "е\u{0308}"
+    case 1111:
+      "у\u{0306}"
     case _:
       charStr(c)
 
-def foldChar.if(c: Char, code: U32, upper: Bool) -> String:
+def foldChar.greekUpper(+code: U32) -> Bool:
+  Bool.or(
+    Bool.and(U32.is_ge(code, 913), U32.is_le(code, 929)),
+    Bool.and(U32.is_ge(code, 931), U32.is_le(code, 937))
+  )
+
+def foldChar.cyrillicUpper(+code: U32) -> Bool:
+  Bool.and(U32.is_ge(code, 1040), U32.is_le(code, 1071))
+
+def foldChar.cyrillic(+c: Char, +code: U32, upper: Bool) -> String:
+  match upper:
+    case True{}:
+      charStr(Char.from_u32(U32.add(code, 32)))
+    case False{}:
+      foldChar.latin(c, code)
+
+def foldChar.greek(+c: Char, +code: U32, upper: Bool) -> String:
+  match upper:
+    case True{}:
+      charStr(Char.from_u32(U32.add(code, 32)))
+    case False{}:
+      foldChar.cyrillic(c, code, foldChar.cyrillicUpper(code))
+
+def foldChar.if(+c: Char, +code: U32, upper: Bool) -> String:
   match upper:
     case True{}:
       foldChar.ascii(code)
     case False{}:
-      foldChar.latin(c, code)
+      foldChar.greek(c, code, foldChar.greekUpper(code))
 
 def foldChar.go(c: Char, +code: U32) -> String:
   foldChar.if(c, code, asciiUpper(code))
@@ -170,3 +249,38 @@ def matchesAny.any(+n: String, needles: List<String>) -> Bool:
 
 def matchesAny(name: String, needles: List<String>) -> Bool:
   matchesAny.any(normalize(name), needles)
+
+# Branco é mais que o espaço ASCII do String.trim (#662): o núcleo sozinho
+# lia pergunta só de NBSP/espaços Unicode como texto. O conjunto é o do
+# trim do JavaScript, que as fronteiras JS já aplicam.
+def ehBranco.faixa(+code: U32, +lo: U32, +hi: U32) -> Bool:
+  Bool.and(U32.is_ge(code, lo), U32.is_le(code, hi))
+
+def ehBranco.contiguos(+code: U32) -> Bool:
+  Bool.or(
+    ehBranco.faixa(code, 9, 13),
+    ehBranco.faixa(code, 8192, 8202)
+  )
+
+def ehBranco(+c: Char) -> Bool:
+  +u = Char.to_u32(c)
+  Bool.or(
+    ehBranco.contiguos(u),
+    Bool.or(
+      Bool.or(U32.is_eq(u, 32), U32.is_eq(u, 160)),
+      Bool.or(
+        Bool.or(U32.is_eq(u, 5760), U32.is_eq(u, 8232)),
+        Bool.or(
+          Bool.or(U32.is_eq(u, 8233), U32.is_eq(u, 8239)),
+          Bool.or(U32.is_eq(u, 8287), Bool.or(U32.is_eq(u, 12288), U32.is_eq(u, 65279)))
+        )
+      )
+    )
+  )
+
+def soBrancos(s: String) -> Bool:
+  match s:
+    case SNil{}:
+      True{}
+    case SCon{h, t}:
+      Bool.and(ehBranco(h), soBrancos(t))
