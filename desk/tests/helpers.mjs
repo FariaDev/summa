@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {testEnv} from './electron-env.mjs';
 import {fakeEngineLauncher} from './fake-executable.mjs';
 import {primeHiddenFrames} from './frame-prime.mjs';
-import {closeApp} from './proc-tree.mjs';
+import {closeApp,runAppClose} from './proc-tree.mjs';
 import {appendTimingRow} from './suite-tempos.mjs';
 import {trackTempDir} from './temp-dir.mjs';
 
@@ -309,7 +309,7 @@ function recordLaunchTime(app,startedAt,launchedAt){
  const file=process.env.MESA_LAUNCH_TIMES;
  if(!file)return;
  const row={file:path.basename(process.argv[1]||''),launchMs:launchedAt-startedAt};
- app.firstWindow()
+ app.firstWindow({timeout:30000})
   .then(page=>page.waitForFunction(()=>document.readyState==='complete'&&new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))))
   .then(()=>appendTimingRow(file,{...row,paintMs:Date.now()-startedAt,ts:new Date().toISOString()}))
   .catch(()=>{/* app fechado antes de pintar: sem linha */});
@@ -342,7 +342,13 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
   :await electron.launch({args:[...UNTHROTTLED_SWITCHES,path.join(DESK,'main.cjs')],cwd:DESK,env:fullEnv});
  /* closeApp acha o ledger do serve sem cada teste repetir o runtime (#105). */
  Object.defineProperty(app,'mesaRuntime',{value:runtime,enumerable:false,configurable:true});
- const firstPage=await app.firstWindow();
+ /* O `app.close()` cru não tem prazo e é o `finally` de dezenas de testes: sem
+    ele, um fechamento preso segura o arquivo até o prazo do corredor (#612).
+    Envolvido aqui, o estouro cai no `closeApp`, que força e diz onde parou. */
+ const closeOriginal=app.close.bind(app);
+ app.close=()=>runAppClose(app,{ledgerDir:runtime,close:closeOriginal});
+ /* Sem prazo, janela que nunca abre segura o arquivo mudo até o teto (#612). */
+ const firstPage=await app.firstWindow({timeout:30000}).catch(error=>{throw Error(`a janela da Mesa não abriu em 30 s (runtime ${runtime}; esperado: a primeira janela do app): ${error.message}`);});
  /* Sem esperar o `load`: o teste precisa ver o boot (conectando) como a
     pessoa vê; o aquecimento dos quadros entra quando a página termina. */
  firstPage.waitForLoadState('load').then(()=>primeHiddenFrames(firstPage)).catch(()=>{});
@@ -527,6 +533,13 @@ export async function withArtifacts(block,run){
   throw e;
  }finally{
   try{await closeApp(ctx.app,{ledgerDir:ctx.runtime});}catch(error){closeError=error;}
+  /* O driver do Playwright é filho deste processo e segura os pipes enquanto
+     netos do Chromium tiverem as pontas herdadas abertas: com o app já morto
+     pelo closeApp, o loop não esvazia e o processo não sai com o teste verde
+     (#612). Fechar pelo Playwright com prazo colhe o driver na origem; se ele
+     travar junto, o corredor mata a árvore no prazo dele. O erro é engolido
+     porque o app já fechou e a asserção já foi julgada. */
+  if(ctx.app)await runAppClose(ctx.app,{ledgerDir:ctx.runtime}).catch(()=>{});
   if(closeError){try{await saveArtifacts(ctx);}catch{}}
   else if(ok&&ctx.runtime){try{fs.rmSync(ctx.runtime,{recursive:true,force:true});}catch{}}
  }

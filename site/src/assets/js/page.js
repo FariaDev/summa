@@ -72,6 +72,29 @@ function initDownload(text) {
 }
 
 function initNav() {
+  // Tela estreita (#631): o botão abre as seções em painel sob o cabeçalho; Esc fecha e devolve o foco.
+  const navBtn = $('#nav-btn'), nav = $('#site-nav');
+  const setNav = (on) => { navBtn.setAttribute('aria-expanded', String(on)); nav.classList.toggle('open', on); };
+  const navOpen = () => navBtn.getAttribute('aria-expanded') === 'true';
+  navBtn.addEventListener('click', () => setNav(!navOpen()));
+  // Esc só dentro do cabeçalho: fora dele, quem responde ao Esc é o resto da página.
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !navOpen() || !e.target.closest('.top')) return; setNav(false); navBtn.focus(); });
+  document.addEventListener('click', (e) => { if (navOpen() && !e.target.closest('.top')) setNav(false); });
+  // Link ativado pelo teclado (detail 0): sem o salto nativo da âncora (que derruba o foco no body),
+  // quem rola até a seção é o foco no título dela.
+  for (const a of $$('#site-nav a')) a.addEventListener('click', (e) => {
+    setNav(false);
+    if (e.detail !== 0) return;
+    const heading = $(a.getAttribute('href'))?.querySelector('h1, h2');
+    if (!heading) return;
+    e.preventDefault();
+    // O preventDefault não pode apagar o destino: sem pushState a URL compartilhada aponta
+    // para a seção anterior e o Voltar sai da página.
+    history.pushState(null, '', a.getAttribute('href'));
+    heading.tabIndex = -1;
+    heading.focus();
+  });
+  matchMedia('(max-width:900px)').addEventListener('change', (e) => { if (!e.matches) setNav(false); });
   // Âncoras nativas (com scroll-padding no CSS); o data-os só escolhe a aba de Instalar.
   document.addEventListener('click', (e) => { const a = e.target.closest('a[data-os]'); if (a && a.getAttribute('href') === '#instalar') selectOs(a.dataset.os); });
   for (const section of ['instalar', 'conectar']) initTabs(section);

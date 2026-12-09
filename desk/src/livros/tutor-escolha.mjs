@@ -90,8 +90,11 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
     picker.render({catalog, engine: 'opencode', selected: pair, effort: nivel || 'default'});
     picker.setDisabled(disabled);
     const escolhido = pair ? catalog.find((item) => item.provider === pair[0] && item.id === pair[1]) : null;
-    const nome = escolhido ? shortModelName(text(escolhido.name || escolhido.id)) : (pair ? pair[1] : t('opencode.model.default'));
-    paintModelIndicator(chip, {online: true, status: '', model: nome, level: pair ? (nivel || 'default') : '', provider: pair?.[0] || '', id: pair?.[1] || ''});
+    /* Sem modelo escolhido, o host passa o mesmo fato do chat no automático
+       (`state.mjs#setTutorChoice('', 'default')`): o núcleo imprime
+       "automático" como parte do modelo, curto e sem truncar (#616). */
+    const nome = escolhido ? shortModelName(text(escolhido.name || escolhido.id)) : (pair ? pair[1] : '');
+    paintModelIndicator(chip, {online: true, status: '', model: nome, level: pair ? (nivel || 'default') : 'default', provider: pair?.[0] || '', id: pair?.[1] || ''});
     const niveis = pair ? ['default', ...effortLevelsFor(catalog, model)] : [];
     const temNiveis = niveis.length > 1;
     if (parts.effortField) parts.effortField.hidden = !temNiveis;

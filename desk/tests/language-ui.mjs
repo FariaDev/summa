@@ -38,9 +38,9 @@ const clipped=(page,selector)=>page.evaluate(sel=>{
 
 /* A captura não leva caminho real: a pasta de dados mostra só o nome da última pasta durante a foto. */
 async function maskedShot(page,file){
-  const real=await page.evaluate(()=>[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].map(el=>{const text=el.textContent;if(/[\\/]/.test(text))el.textContent='…/'+text.split(/[\\/]/).filter(Boolean).pop();return text;}));
+  const real=await page.evaluate(()=>[...document.querySelectorAll('#setup-data-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)')].map(el=>{const text=el.textContent;if(/[\\/]/.test(text))el.textContent='…/'+text.split(/[\\/]/).filter(Boolean).pop();return text;}));
   await page.screenshot({path:file});
-  await page.evaluate(texts=>{[...document.querySelectorAll('.setup-path,#setup-chosen-folder,#setup-summary dd')].forEach((el,i)=>{if(texts[i]!==undefined)el.textContent=texts[i];});},real);
+  await page.evaluate(texts=>{[...document.querySelectorAll('#setup-data-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)')].forEach((el,i)=>{if(texts[i]!==undefined)el.textContent=texts[i];});},real);
 }
 
 const htmlLang=page=>page.evaluate(()=>document.documentElement.lang);

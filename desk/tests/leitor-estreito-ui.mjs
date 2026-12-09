@@ -124,8 +124,95 @@ await withArtifacts('leitor-estreito',async ctx=>{
  await page2.locator('#support-restore').click();
  await page2.waitForFunction(()=>[...document.querySelectorAll('#pdf-grid .pdf-panel')].filter(el=>!el.hidden&&el.getClientRects().length).length===2,{timeout:10000});
  await settle(page2);
+
+ /* #613: com a insistência ligada (faixa clicada acima, dois leitores a
+    900px), abrir e FECHAR o chat lateral devolve os dois leitores — o estado
+    escolhido não pode virar faixa ao fechar o lateral. Sem insistência, o
+    fechamento continua devolvendo a faixa (sidechat-layout-ui). A ida e
+    volta da largura com o lateral aberto reaplica o apoio pelo
+    ResizeObserver; esse entremeio não pode apagar a insistência de quem
+    abriu o chat. */
+ await page2.locator('#sidechat-toggle').click();
+ await page2.waitForSelector('.sidechat-head #sidechat-close',{state:'visible',timeout:15000});
+ await settle(page2);
+ await resizeWindow(ctx.app,page2,1400,650,{content:true});
+ await resizeWindow(ctx.app,page2,900,650,{content:true});
+ await settle(page2);
+ await page2.locator('.sidechat-head #sidechat-close').click();
+ await page2.waitForFunction(()=>document.querySelector('#sidechat-toggle')?.getAttribute('aria-pressed')==='false',{timeout:10000});
+ await settle(page2);
+ const depoisLateral=await leitoresVisiveis(page2);
+ assert.equal(depoisLateral.length,2,`fechar o lateral depois de insistir: os dois leitores à vista (medido: ${depoisLateral.join(', ')})`);
+ assert.equal(await page2.locator('#support-restore').isHidden(),true,'fechar o lateral depois de insistir: sem faixa');
+
+ /* #613 cobertura: estreita → alargada SEM clique — os dois voltam sozinhos
+    ao alargar (e recolhem ao estreitar), sem passar pela faixa. */
+ await resizeWindow(ctx.app,page2,1400,650,{content:true});
+ await assertLeitores(page2,'1400px sem clique',2);
+ await resizeWindow(ctx.app,page2,900,650,{content:true});
+ await assertLeitores(page2,'900px sem clique',1);
+ await resizeWindow(ctx.app,page2,1400,650,{content:true});
+ await assertLeitores(page2,'1400px alargada sem clique',2);
+
+ /* #613 cobertura: recolhido manual a 1400px (`open=false` gravado)
+    sobrevive ao reinício — a 1400px segue um leitor só, com a faixa. */
+ await page2.locator('#study-menu .nav-trigger').click();
+ await page2.locator('#reference-toggle').click();
+ await page2.keyboard.press('Escape');
+ await assertLeitores(page2,'1400px recolhido manual antes do reinício',1);
+ await ctx.app.close();ctx.app=null;
+ ctx.app=await launchDesk({runtime});
+ const page3=await ctx.app.firstWindow();page3.on('pageerror',e=>errors.push(e.message));
+ await statusOnline(page3);
+ await page3.waitForSelector('.pdf-panel canvas',{timeout:25000});
+ await freezeMotion(page3);
+ await resizeWindow(ctx.app,page3,1400,650,{content:true});
+ await assertLeitores(page3,'1400px recolhido manual depois do reinício',1);
+ assert.equal(await page3.locator('#support-restore').isVisible(),true,'recolhido manual depois do reinício: a faixa está à vista');
+ await resizeWindow(ctx.app,page3,900,650,{content:true});
+ await assertLeitores(page3,'900px recolhido manual depois do reinício',1);
+
+ /* #613: aplicar o preset Comparar a 900px abre os dois leitores — é o que
+    o preset pede; a faixa recolhida é o estado de quem não insistiu. */
+ await page3.keyboard.press('ControlOrMeta+,');
+ await page3.waitForSelector('#settings-dialog[open]',{timeout:10000});
+ await page3.locator('#settings-tab-leitores').click();
+ await page3.locator('#layout-presets-open').click();
+ await page3.waitForSelector('#layout-presets-dialog[open]');
+ await page3.selectOption('#layout-preset-select','mesa-comparar');
+ await page3.locator('#layout-preset-apply').click();
+ await page3.locator('#layout-presets-close').click();
+ await page3.waitForFunction(()=>!document.querySelector('#layout-presets-dialog').open);
+ await page3.locator('#settings-dialog button[value="cancel"]').last().click();
+ await page3.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
+ await settle(page3);
+ await shotsNosDoisTemas(page3,'comparar-900');
+ const depoisComparar=await leitoresVisiveis(page3);
+ assert.equal(depoisComparar.length,2,`Comparar a 900px: os dois leitores à vista (medido: ${depoisComparar.join(', ')})`);
+ assert.equal(await page3.locator('#support-restore').isHidden(),true,'Comparar a 900px: sem faixa, os dois leitores abertos');
+
+ /* #613: preset com o tutor ABERTO a 900px (Exercícios: grade estreita) —
+    pedir a referência no preset vale a insistência da faixa, senão o
+    preset mostra a faixa recolhida em vez dos dois leitores. */
+ await page3.keyboard.press('ControlOrMeta+,');
+ await page3.waitForSelector('#settings-dialog[open]',{timeout:10000});
+ await page3.locator('#settings-tab-leitores').click();
+ await page3.locator('#layout-presets-open').click();
+ await page3.waitForSelector('#layout-presets-dialog[open]');
+ await page3.selectOption('#layout-preset-select','mesa-exercicios');
+ await page3.locator('#layout-preset-apply').click();
+ await page3.locator('#layout-presets-close').click();
+ await page3.waitForFunction(()=>!document.querySelector('#layout-presets-dialog').open);
+ await page3.locator('#settings-dialog button[value="cancel"]').last().click();
+ await page3.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
+ await settle(page3);
+ await shotsNosDoisTemas(page3,'exercicios-900');
+ const depoisExercicios=await leitoresVisiveis(page3);
+ assert.equal(depoisExercicios.length,2,`preset com tutor aberto a 900px: os dois leitores à vista (medido: ${depoisExercicios.join(', ')})`);
+ assert.equal(await page3.locator('#support-restore').isHidden(),true,'preset com tutor aberto a 900px: sem faixa, os dois leitores abertos');
  assert.deepEqual(errors,[]);
  console.log('PASS: 900px mostra um leitor legível e 1400px devolve os dois');
+ console.log('PASS: Comparar a 900px e fechar o lateral mantêm os dois leitores (#613)');
 });
 
 await withArtifacts('leitor-estreito-um',async ctx=>{
@@ -145,6 +232,59 @@ await withArtifacts('leitor-estreito-um',async ctx=>{
  }
  assert.deepEqual(errors,[]);
  console.log('PASS: um leitor nas Configurações fica um só a 900px e a 1400px');
+});
+
+await withArtifacts('leitor-estreito-duas-materias',async ctx=>{
+ /* #613 (revisão): `beginCourse` limpa o `chatBefore` — fechar o lateral na
+    matéria B não pode restaurar a insistência/aberto guardados na matéria A
+    ao abrir o lateral lá. B fica gravado com o lateral aberto; ao voltar
+    para B ele reabre do estado gravado, sem passar pelo toggle. */
+ const runtime=ctx.runtime=newRuntime('leitor-estreito-duas');
+ const courseA=seedCourse(runtime,'Test'),courseB=seedCourse(runtime,'Outra');
+ for(const course of [courseA,courseB]){
+  fs.writeFileSync(path.join(course,'Limites.pdf'),CORPO);
+  fs.writeFileSync(path.join(course,'Formulario.pdf'),CORPO);
+ }
+ writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Matéria Alfa',path:courseA},{id:'Outra',name:'Matéria Beta',path:courseB}],desk:{pinnedExtensions:false}});
+ ctx.app=await launchDesk({runtime});
+ const page=await ctx.app.firstWindow();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await statusOnline(page);
+ await page.waitForSelector('.pdf-panel canvas',{timeout:25000});
+ await freezeMotion(page);
+ const trocar=async(id,termo)=>{
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.waitForFunction(()=>document.querySelector('#command-palette')?.hidden===false);
+  await page.locator('.palette-input').fill(termo);
+  await page.waitForFunction((esperado)=>[...document.querySelectorAll('#command-palette .palette-item .label')].some((el)=>el.textContent.includes(esperado)),termo==='alfa'?'Alfa':'Beta');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((esperado)=>document.querySelector('#course-tabs button.active')?.dataset.id===esperado,id,{timeout:20000});
+  await resizeWindow(ctx.app,page,900,650,{content:true});
+  await settle(page);
+ };
+ /* B abre o lateral e sai gravado assim (tab=chat, aberto). */
+ await trocar('Outra','beta');
+ await page.locator('#sidechat-toggle').click();
+ await page.waitForSelector('.sidechat-head #sidechat-close',{state:'visible',timeout:15000});
+ await settle(page);
+ /* A insiste pela faixa a 900px e abre o lateral (chatBefore=A, insistido). */
+ await trocar('Test','alfa');
+ await assertLeitores(page,'A 900px antes de insistir',1);
+ await page.locator('#support-restore').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('#pdf-grid .pdf-panel')].filter(el=>!el.hidden&&el.getClientRects().length).length===2,{timeout:10000});
+ await settle(page);
+ await page.locator('#sidechat-toggle').click();
+ await page.waitForSelector('.sidechat-head #sidechat-close',{state:'visible',timeout:15000});
+ await settle(page);
+ /* B reabre o lateral do gravado; fechar não herda a insistência de A. */
+ await trocar('Outra','beta');
+ assert.equal(await page.locator('.sidechat-head #sidechat-close').isVisible(),true,'B: o lateral reabre do estado gravado');
+ await page.locator('.sidechat-head #sidechat-close').click();
+ await page.waitForFunction(()=>document.querySelector('#sidechat-toggle')?.getAttribute('aria-pressed')==='false',{timeout:10000});
+ await settle(page);
+ await assertLeitores(page,'B fechar o lateral herdado',1);
+ assert.equal(await page.locator('#support-restore').isVisible(),true,'B: a faixa volta, sem insistência herdada de A');
+ assert.deepEqual(errors,[]);
+ console.log('PASS: fechar o lateral noutra matéria não herda a insistência (#613)');
 });
 
 console.log('shots em',SHOT_DIR);
