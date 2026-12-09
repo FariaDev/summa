@@ -25,7 +25,14 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
 - **Hunts e janelas:** `npm run hunts` e `npm run ui` aceitam filtro por nome
   (`npm run ui -- composer,calc`), `--jobs N`, `--verbose` e `--shard I/N`.
   Rode só a suíte da área que você mexeu; a rodada cheia fica para o fim,
-  antes de dar por pronto.
+  antes de dar por pronto. O prazo por arquivo é de 300 s (`--timeout` troca;
+  ~1,8× a mediana de 163 s do `first-run-ui` em `windows-ui-seconds.json`):
+  estourou, o relatório diz há quanto tempo o teste calou e mostra as últimas
+  linhas, um artefato `-timeout.txt` fica em `desk/tests/artifacts/` e uma
+  linha no resumo do passo, e o arquivo só é repetido uma vez se a 1ª tentativa
+  já tinha o PASS impresso — repetido aparece na linha de status, na contagem
+  do resumo final e no artefato, nunca verde calado; trava sem PASS é falha
+  de verdade, sem repetição (#612).
 
   | Área | Filtro |
   |---|---|
