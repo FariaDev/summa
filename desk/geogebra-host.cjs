@@ -57,7 +57,7 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
     viva passa do teto ou o destino recusa, ela fica só em memória (#689):
     restaurar o snapshot velho por cima dela perdia o que o aluno desenhou. */
  const SNAPSHOT_MAX_CHARS=400000;
- /** @type {{key:string,data:string}|null} */
+ /** @type {{key:string,seq:number,data:string}|null} */
  let liveSnapshot=null;
  /** @type {Map<string,{started:number,saved:number,pending:number}>} */
  const captures=new Map();
@@ -178,31 +178,38 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
   const contents=liveContents();
   if(snapshotsSuspended||!contents||!ggbVisible)return {saved:false,reason:'unavailable'};
   const target=snapshotTarget();
-  const capture=captures.get(target.key)||{started:0,saved:0,pending:0};
+  const epochAtIssue=restoreEpoch;
+  const capture=captures.get(target.key)||{started:0,pending:0};
   captures.set(target.key,capture);
   const seq=++capture.started;
   capture.pending+=1;
   try{
    const data=await contents.executeJavaScript('(function(){if(!window.__ggbReady)return null;try{return window.ggbApplet&&typeof window.ggbApplet.getBase64==="function"?window.ggbApplet.getBase64():null}catch(e){return null}})()',true);
-   if(captures.get(target.key)!==capture||seq<=capture.saved)return {saved:false,reason:'stale'};
+   /* Só a captura mais nova já emitida assenta (#689 F1/F2): fechamento da aba,
+      `service.run` e `ggb-restore` disputam o mesmo slot, e a velha que resolve
+      por último não pode sobrescrever a cópia nova nem gravar/apagar por cima.
+      O destino também é revalidado (#689 F3): troca de matéria A→B→A volta com
+      a mesma chave, mas a época virou — o dado lido pode ser do documento de B. */
+   if(captures.get(target.key)!==capture||seq<capture.started||restoreEpoch!==epochAtIssue||snapshotTarget().key!==target.key)return {saved:false,reason:'stale'};
    if(typeof data!=='string'||!data)return {saved:false,reason:'unavailable'};
    if(data.length>SNAPSHOT_MAX_CHARS){
-    liveSnapshot={key:target.key,data};
+    liveSnapshot={key:target.key,seq,data};
     appendLog('ggb',`construção não salva: ${data.length} caracteres passam do teto de ${SNAPSHOT_MAX_CHARS}`,{level:'warn',reason:'tooBig',size:data.length,limit:SNAPSHOT_MAX_CHARS});
     noteSaveFailed();
     return {saved:false,reason:'tooBig',size:data.length};
    }
    if(!target.save(data)){
-    liveSnapshot={key:target.key,data};
+    liveSnapshot={key:target.key,seq,data};
     appendLog('ggb',`construção não salva: o destino recusou ${data.length} caracteres`,{level:'warn',reason:'saveRefused',size:data.length});
     noteSaveFailed();
     return {saved:false,reason:'saveRefused',size:data.length};
    }
-   capture.saved=seq;
-   if(liveSnapshot&&liveSnapshot.key===target.key)liveSnapshot=null;
+   if(liveSnapshot&&liveSnapshot.key===target.key&&liveSnapshot.seq<seq)liveSnapshot=null;
    return {saved:true,size:data.length};
   }catch(error){
-   appendLog('ggb',`construção não capturada: ${error&&error.message||error}`,{level:'warn',reason:'unavailable'});
+   /* Debug, não warn (#689 F4): o executeJavaScript lançando em corrida de
+      reload é rotina; warn fica para a perda de salvamento de verdade. */
+   appendLog('ggb',`construção não capturada: ${error&&error.message||error}`,{level:'debug',reason:'unavailable'});
    return {saved:false,reason:'unavailable'};
   }
   finally{if(--capture.pending===0&&captures.get(target.key)===capture)captures.delete(target.key);}

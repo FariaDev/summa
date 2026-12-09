@@ -145,4 +145,43 @@ function fakeSnapshotTarget(state) {
   return () => ({key: 'Calc', save(data) { state.ggbBase64 = data; return true; }});
 }
 
-module.exports = {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget};
+/** Destino de snapshot trocável (#689 F3): a matéria corrente muda no meio da
+ *  captura e cada chave guarda o seu próprio snapshot. */
+function fakeSwitchableSnapshotTarget(initialKey = 'A') {
+  const slots = new Map();
+  let current = initialKey;
+  return {
+    target: () => ({key: current, save(data) { slots.set(current, data); return true; }}),
+    setKey(key) { current = key; },
+    seed(key, data) { slots.set(key, data); },
+    saved(key) { return slots.get(key); },
+  };
+}
+
+/** Prende a próxima leitura de base64 do host (#689 F1/F2): o dado é lido na
+ *  hora (`started` avisa) e só chega à captura quando o teste chama `release`.
+ *  Com `readAtRelease`, a leitura roda só no release (o documento pode ter
+ *  mudado enquanto a captura estava em voo, #689 F3). */
+function gateNextBase64(contents, {readAtRelease = false} = {}) {
+  const execute = contents.executeJavaScript.bind(contents);
+  let releaseGate;
+  const gate = new Promise((resolve) => { releaseGate = resolve; });
+  let startedResolve;
+  const started = new Promise((resolve) => { startedResolve = resolve; });
+  contents.executeJavaScript = async (code, ...args) => {
+    if (!String(code).includes('typeof window.ggbApplet.getBase64')) return execute(code, ...args);
+    contents.executeJavaScript = execute;
+    if (readAtRelease) {
+      startedResolve();
+      await gate;
+      return execute(code, ...args);
+    }
+    const data = await execute(code, ...args);
+    startedResolve();
+    await gate;
+    return data;
+  };
+  return {started, release: () => releaseGate()};
+}
+
+module.exports = {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget, fakeSwitchableSnapshotTarget, gateNextBase64};
