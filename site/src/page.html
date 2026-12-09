@@ -114,8 +114,10 @@
  </div>
  <script type="application/json" id="downloads">{{dl.json}}</script>
 
- <div class="stage-wrap"><div class="stage" id="stage" data-mini="false">
-  <div class="win xpp" role="group" aria-label="{{xpp.label}}">
+ <!-- A réplica é cenário: inert tira as regiões visuais da ordem de foco e da árvore de acessibilidade;
+     operáveis ficam só o caminho roteirizado (perguntar, Conferir, enviar) (#630). -->
+<div class="stage-wrap"><div class="stage" id="stage" data-mini="false">
+  <div class="win xpp" role="group" aria-label="{{xpp.label}}" inert>
    <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span id="xpp-title"></span></div>
    <div class="xpp-tools" role="toolbar" aria-label="{{xpp.tools}}">
     <button class="btn icon-btn" data-tool="pen" aria-label="{{xpp.pen}}" title="{{xpp.pen}}"><svg class="icon"><use href="#i-pen"/></svg></button>
@@ -132,7 +134,7 @@
   </div>
 
   <div class="win app" id="app" data-view="calc1" role="group" aria-label="{{app.label}}">
-   <div class="app-head">
+   <div class="app-head" inert>
     <div class="course-tabs" role="tablist">
      <button role="tab" data-tab="livre" aria-selected="false">{{app.free}}</button>
      <button role="tab" data-tab="calc1" aria-selected="true">{{app.calc1}}</button>
@@ -150,55 +152,55 @@
    </div>
 
    <div class="app-body">
-    <div class="reader">
+    <div class="reader" inert>
      <div class="bar"><span class="doc" id="r1-doc"></span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg><span class="n"></span><svg class="icon find" aria-hidden="true"><use href="#i-search"/></svg></div>
      <div class="pdf"><div class="paper" id="r1-paper"></div></div>
     </div>
-    <div class="reader second">
+    <div class="reader second" inert>
      <div class="bar"><span class="doc" id="r2-doc"></span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg><span class="n"></span><svg class="icon find" aria-hidden="true"><use href="#i-search"/></svg></div>
      <div class="pdf"><div class="paper" id="r2-paper"></div></div>
     </div>
     <div class="tutor">
-     <div class="tbar">
+     <div class="tbar" inert>
       <div class="tbar-text"><div class="tbar-title"><span id="t-title"></span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></div><div class="tbar-sub" id="t-sub"></div></div>
       <button class="btn icon-btn" id="mini-btn" aria-label="{{app.mini}}" aria-pressed="false"><svg class="icon"><use href="#i-pip"/></svg></button>
       <button class="btn icon-btn" id="new-btn" aria-label="{{app.new}}"><svg class="icon"><use href="#i-plus"/></svg></button>
      </div>
-     <div class="thread" id="thread" aria-live="polite"></div>
+     <div class="thread" id="thread" inert></div>
      <div class="composer">
       <div class="c-box">
        <textarea id="ask" placeholder="{{app.ask}}" aria-label="{{app.askLabel}}" rows="1"></textarea>
        <div class="c-actions">
-        <button class="btn icon-btn" id="attach-btn" aria-label="{{app.phone}}"><svg class="icon"><use href="#i-clip"/></svg></button>
+        <button class="btn icon-btn" id="attach-btn" aria-label="{{app.phone}}" inert><svg class="icon"><use href="#i-clip"/></svg></button>
         <button class="btn" id="d-check"><svg class="icon"><use href="#i-tablet"/></svg>{{app.check}}</button>
         <button class="btn icon-btn" id="send" aria-label="{{app.send}}"><svg class="icon"><use href="#i-up"/></svg></button>
        </div>
       </div>
       <div class="c-meta"><span class="vj"><span class="vj-k">{{app.askFile}}</span><span class="vj-file" id="vj-file"></span></span>
-       <button class="model" id="model-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="{{picker.label}}"><span class="provider-mono sm" aria-hidden="true">Z</span><span class="mi-text"><span id="model-name">DeepSeek V4.1 Flash</span><span id="model-level" class="mi-level"></span></span><svg class="icon caret"><use href="#i-chevron"/></svg></button>
+       <button class="model" id="model-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="{{picker.label}}" inert><span class="provider-mono sm" aria-hidden="true">Z</span><span class="mi-text"><span id="model-name">DeepSeek V4.1 Flash</span><span id="model-level" class="mi-level"></span></span><svg class="icon caret"><use href="#i-chevron"/></svg></button>
       </div>
      </div>
-     <label class="calc"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><input id="calc" value="sqrt(16) + sin(pi/2)" spellcheck="false" aria-label="{{app.calc}}"><span>=</span><output id="calc-out">5</output><span>RAD</span></label>
+     <label class="calc" inert><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><input id="calc" value="sqrt(16) + sin(pi/2)" spellcheck="false" aria-label="{{app.calc}}"><span>=</span><output id="calc-out">5</output><span>RAD</span></label>
     </div>
    </div>
 
-   <div class="view view-caderno" id="caderno"></div>
-   <div class="view view-ggb">
+   <div class="view view-caderno" id="caderno" inert></div>
+   <div class="view view-ggb" inert>
     <svg id="ggb" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid meet" role="img" aria-label="{{app.ggbLabel}}"></svg>
     <div class="ggb-read"><span><span class="m">f</span>(<span class="m">x</span>) = <span class="m">x</span>³ − 3<span class="m">x</span>² + 4</span><span>x = <b id="g-x"></b></span><span><span class="m">f′</span>(<span class="m">x</span>) = <b id="g-d"></b></span></div>
    </div>
 
-   <div class="view view-livros" id="livros"></div>
-   <div class="view view-plano" id="plano"></div>
+   <div class="view view-livros" id="livros" inert></div>
+   <div class="view view-plano" id="plano" inert></div>
 
-   <div class="pop settings-pop" id="settings" hidden>
+   <div class="pop settings-pop" id="settings" hidden inert>
     <div class="lbl">{{settings.theme}}</div>
     <div class="seg" data-k="theme"><button data-v="light" aria-pressed="true">{{settings.light}}</button><button data-v="dark" aria-pressed="false">{{settings.dark}}</button></div>
     <div class="lbl">{{settings.accent}}</div>
     <div class="seg" data-k="accent"><button data-v="graphite" aria-pressed="true">{{settings.graphite}}</button><button data-v="violet" aria-pressed="false">{{settings.violet}}</button></div>
    </div>
-   <div class="pop qr-pop" id="qr-pop" hidden><svg id="qr" viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true"></svg><p>{{app.qr}}</p></div>
-   <div class="pop model-pop" id="model-pop" role="dialog" aria-label="{{picker.dialog}}" hidden>
+   <div class="pop qr-pop" id="qr-pop" hidden inert><svg id="qr" viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true"></svg><p>{{app.qr}}</p></div>
+   <div class="pop model-pop" id="model-pop" role="dialog" aria-label="{{picker.dialog}}" hidden inert>
     <div class="model-picker">
      <div class="model-rail" aria-hidden="true"></div>
      <div class="model-main">
@@ -211,7 +213,7 @@
      <button role="radio" data-effort="default" aria-checked="true">{{effort.default}}</button><button role="radio" data-effort="low" aria-checked="false">{{effort.low}}</button><button role="radio" data-effort="medium" aria-checked="false">{{effort.medium}}</button><button role="radio" data-effort="high" aria-checked="false">{{effort.high}}</button>
     </span></div>
    </div>
-   <div class="pop palette" id="palette" hidden>
+   <div class="pop palette" id="palette" hidden inert>
     <input id="palette-in" placeholder="{{palette.search}}" aria-label="{{palette.search}}">
     <ul id="palette-list" role="listbox"></ul>
    </div>

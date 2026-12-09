@@ -51,6 +51,10 @@ async function scenario(browser, base, lang) {
   // Com movimento normal a demo anda no tempo real; espera a resposta terminar.
   const settle = async () => { await page.waitForTimeout(100); await page.waitForFunction(() => !document.querySelector('#d-check').disabled); };
   const calc1 = c.courses.calc1, fis1 = c.courses.fis1;
+  // A réplica visual é inert (#630): o mouse não alcança esses controles, e o clique sintético
+  // dispara o mesmo ouvinte. Conferir/perguntar seguem com clique de verdade, mais abaixo.
+  const tap = (s) => page.evaluate((sel) => document.querySelector(sel).click(), s);
+  const setValue = (s, v) => page.evaluate(([sel, val]) => { const el = document.querySelector(sel); el.value = val; el.dispatchEvent(new Event('input', {bubbles: true})); }, [s, v]);
 
   // Download: o fixture tem AppImage na v1.4.0, e o Chromium sem tela se diz Linux.
   ok((await page.$eval('#get-btn', (e) => e.href)) === 'https://example.test/Summa-1.4.0-x86_64.AppImage', 'botão aponta para o AppImage');
@@ -69,61 +73,61 @@ async function scenario(browser, base, lang) {
   ok((await page.$$eval('#thread .msg-foot', (e, end) => e.filter((x) => x.textContent.includes(end)).length, c.text.demoEnd)) === 1, 'fim da demo aparece uma vez só');
 
   // Física: conversa e folha próprias; o Cálculo fica como estava
-  await page.click('.course-tabs [data-tab=fis1]');
+  await tap('.course-tabs [data-tab=fis1]');
   ok((await count('#thread .reply')) === 0, 'física: conversa vazia');
   ok((await txt('#t-title')) === c.text.newChat, 'física: título novo');
   ok((await txt('#r1-doc')) === c.docs.cine.name, 'física: leitor troca');
   ok((await txt('#xpp-title')).startsWith(fis1.xopp), 'física: folha troca');
   await page.click('#d-check'); await settle();
   ok((await txt('#t-title')) === fis1.replies[0].title, 'física: roteiro próprio');
-  await page.click('.course-tabs [data-tab=calc1]');
+  await tap('.course-tabs [data-tab=calc1]');
   ok((await count('#thread .reply')) === 2, 'cálculo: conversa preservada');
   ok((await count('#ink path')) > 10, 'cálculo: folha preservada');
-  await page.click('.course-tabs [data-tab=livre]');
+  await tap('.course-tabs [data-tab=livre]');
   ok((await txt('#r1-paper')) === c.docs.none.blank, 'livre: leitor vazio');
   await page.click('#d-check'); await settle();
   ok((await lastReply()).includes(c.courses.livre.replies[0].blocks[0].replace(/<[^>]+>/g, '').slice(0, 20)), 'livre: folha em branco');
   ok((await txt('#r2-doc')) === c.docs.quadro.name, 'livre: o Quadro ocupa o segundo leitor');
   ok((await count('#q-stack .q-cell')) === c.quadro.steps[2].stack.length, 'quadro: abre no passo 3 com a pilha dele');
-  await page.fill('#q-range', '3');
+  await setValue('#q-range', '3');
   ok((await count('#q-stack .q-cell')) === c.quadro.steps[3].stack.length, 'quadro: o passo muda a pilha');
   ok((await txt('#q-note')) === c.quadro.steps[3].note, 'quadro: a nota acompanha o passo');
-  await page.click('[data-q=whatif]');
+  await tap('[data-q=whatif]');
   ok((await page.$eval('#ask', (e) => e.value)) === c.quadro.labels.whatIfText(4), 'quadro: E se… começa a mensagem do tutor');
   await page.fill('#ask', '');
 
   // Livros: a cortina cobre o que falta, Revelar descobre um bloco e a pergunta leva só o lido
-  await page.click('.course-tabs [data-tab=livros]');
+  await tap('.course-tabs [data-tab=livros]');
   ok((await page.$eval('#app', (e) => e.dataset.view)) === 'livros', 'livros: a aba abre a tela');
   const covered = () => count('#livros .bk.covered');
   const total = c.book.blocks.length;
   ok((await covered()) === total - 2, 'livros: o que falta fica sob a cortina');
-  await page.click('#bk-reveal');
+  await tap('#bk-reveal');
   ok((await covered()) === total - 3, 'livros: Revelar descobre um bloco');
   ok((await page.$eval('#livros .bk.covered', (e) => e.getAttribute('aria-hidden'))) === 'true', 'livros: o bloco coberto sai da leitura assistida');
-  await page.click('#bk-ask'); await page.waitForTimeout(700);
+  await tap('#bk-ask'); await page.waitForTimeout(700);
   ok((await count('#bk-thread .msg-user')) === 1 && (await count('#bk-thread .reply')) === 1, 'livros: Perguntar aqui põe a pergunta e a resposta');
   ok((await txt('#bk-thread .bk-chip')) === c.book.labels.chip(3), 'livros: o chip diz até onde foi lido');
-  await page.click('.bk-switch');
+  await tap('.bk-switch');
   ok((await covered()) === 0, 'livros: sem leitura ativa, não há cortina');
-  await page.click('.bk-switch');
+  await tap('.bk-switch');
 
   // Plano: marcar atualiza a contagem
-  await page.click('.course-tabs [data-tab=plano]');
+  await tap('.course-tabs [data-tab=plano]');
   const done0 = c.plan.tasks.filter((t) => t.done).length;
   ok((await txt('.pl-count')) === c.plan.labels.count(done0, c.plan.tasks.length), 'plano: a contagem parte das tarefas feitas');
-  await page.check('#plano input[data-i="2"]');
+  await tap('#plano input[data-i="2"]');
   ok((await txt('.pl-count')) === c.plan.labels.count(done0 + 1, c.plan.tasks.length), 'plano: marcar uma tarefa atualiza a contagem');
-  ok((await page.$eval('#plano input[data-i="2"]', (e) => e === document.activeElement)), 'plano: o foco fica na tarefa marcada');
-  await page.click('.course-tabs [data-tab=calc1]');
+  ok((await page.$eval('#plano input[data-i="2"]', (e) => e.checked)), 'plano: a tarefa marcada fica marcada');
+  await tap('.course-tabs [data-tab=calc1]');
 
   // Mini a partir do GeoGebra volta para a matéria
-  await page.click('.course-tabs [data-tab=ggb]');
+  await tap('.course-tabs [data-tab=ggb]');
   ok((await txt('#g-x')).includes(c.decimal), 'GeoGebra usa o separador do idioma');
   ok(!(await page.$eval('#mini-btn', (e) => e.offsetParent !== null)), 'no GeoGebra o botão do mini não aparece');
   await page.click('button.feat[data-go=mini]'); await page.waitForTimeout(300);
   ok((await page.$eval('#app', (e) => e.dataset.view)) === 'calc1', 'mini pelo recurso volta à matéria');
-  await page.click('#mini-btn');
+  await tap('#mini-btn');
   ok((await page.$eval('#stage', (e) => e.dataset.mini)) === 'false', 'sai do mini');
 
   // Marca do topo: o lema começa no S do nome, e a integral passa do topo e da base dele.
@@ -202,14 +206,15 @@ async function scenario(browser, base, lang) {
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200);
 
   // Ferramentas
-  await page.click('#attach-btn');
+  await tap('#attach-btn');
   ok(await page.$eval('#qr-pop', (e) => !e.hidden), 'clipe abre o QR');
   ok((await txt('#palette-kbd')) === 'Ctrl K', 'atalho mostrado como Ctrl K fora do Mac');
   await page.keyboard.press('Control+k');
   ok(await page.$eval('#palette', (e) => !e.hidden), 'Ctrl+K abre a paleta');
-  await page.keyboard.type(lang === 'en' ? 'physics' : 'fisica'); await page.keyboard.press('Enter');
+  await setValue('#palette-in', lang === 'en' ? 'physics' : 'fisica');
+  await page.evaluate(() => document.querySelector('#palette-in').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})));
   ok((await page.$eval('#app', (e) => e.dataset.view)) === 'fis1', 'paleta: ir para Física I');
-  await page.fill('#calc', '1/4');
+  await setValue('#calc', '1/4');
   ok((await txt('#calc-out')) === `0${c.decimal}25`, 'calculadora com o separador do idioma');
 
   // Tema: segue o sistema, alterna e volta depois de recarregar
@@ -220,21 +225,27 @@ async function scenario(browser, base, lang) {
   ok((await page.$eval('.seg[data-k=theme] [data-v=dark]', (e) => e.getAttribute('aria-pressed'))) === 'true', 'Configurações acompanham');
 
   // Xournal++: caneta, cor, desfazer e borracha (em Física I, com a tentativa 1 na folha)
-  const box = await page.$eval('#ink', (e) => { const r = e.getBoundingClientRect(); return {x: r.left, y: r.top}; });
   const users = () => count('#ink path.user');
+  // A folha é inert (#630): o arrasto vai por eventos de ponteiro sintéticos na mesma página.
   const drag = async (pts) => {
-    await page.mouse.move(box.x + pts[0][0], box.y + pts[0][1]); await page.mouse.down();
-    for (const [x, yy] of pts.slice(1)) await page.mouse.move(box.x + x, box.y + yy, {steps: 4});
-    await page.mouse.up();
+    await page.evaluate((points) => {
+      const el = document.querySelector('#xpp-page');
+      el.setPointerCapture = () => {};
+      const r = el.getBoundingClientRect();
+      const fire = (type, [x, y]) => el.dispatchEvent(new PointerEvent(type, {pointerId: 1, buttons: type === 'pointerup' ? 0 : 1, clientX: r.left + x, clientY: r.top + y, bubbles: true}));
+      fire('pointerdown', points[0]);
+      for (const p of points.slice(1)) fire('pointermove', p);
+      fire('pointerup', points.at(-1));
+    }, pts);
   };
   await drag([[60, 250], [120, 270], [180, 250]]);
   ok((await users()) === 1, 'caneta desenha um traço');
-  await page.click('.ink-swatch[data-ink="#c62828"]');
+  await tap('.ink-swatch[data-ink="#c62828"]');
   await drag([[60, 300], [160, 310]]);
   ok((await page.$eval('#ink path.user:last-of-type', (e) => e.style.stroke)).includes('198'), 'cor vermelha no traço novo');
-  await page.click('#undo-btn');
+  await tap('#undo-btn');
   ok((await users()) === 1, 'desfazer tira o último traço');
-  await page.click('[data-tool=eraser]');
+  await tap('[data-tool=eraser]');
   await drag([[50, 260], [200, 260]]);
   ok((await users()) === 0, 'borracha apaga o traço');
   // A Física já foi conferida uma vez, então a última tentativa é a correção, na linha de baixo.
@@ -247,30 +258,31 @@ async function scenario(browser, base, lang) {
   ok((await lastReply()).includes(c.sheet.erased.replace(/<[^>]+>/g, '').slice(0, 15)), 'Conferir nota a tentativa apagada');
   ok((await txt('#t-title')) === fis1.replies[0].title && (await count('#thread .reply')) === 2, 'sem roteiro avançado');
   await page.keyboard.press('Control+z');
-  for (let i = 0; i < 40; i++) await page.click('#undo-btn');
+  for (let i = 0; i < 40; i++) await tap('#undo-btn');
   ok((await lastAttempt()) === before, 'desfazer devolve a tentativa');
   await page.click('#d-check'); await settle();
   ok((await lastReply()).includes(fis1.replies[1].blocks[0].replace(/<[^>]+>/g, '').slice(0, 12)), 'Conferir segue o roteiro depois de desfazer');
-  await page.click('[data-tool=pen]');
+  await tap('[data-tool=pen]');
 
   // Seletor de modelos
-  await page.click('#model-btn');
+  await tap('#model-btn');
   ok(await page.$eval('#model-pop', (e) => !e.hidden), 'nome do modelo abre o seletor');
   ok((await page.$$eval('.model-group-title', (e) => e.map((x) => x.textContent).join())) === `${c.picker.recent},OpenCode Zen`, 'grupos Recentes e OpenCode Zen');
   ok((await txt('.model-group[data-group="1"] .model-row-meta')) === c.picker.policy.zero, 'linha do provedor mostra a política');
-  await page.keyboard.type('glmzzz');
+  await setValue('#model-search', 'glmzzz');
   ok((await txt('#model-list')) === c.picker.none('glmzzz'), 'busca vazia avisa');
-  await page.fill('#model-search', 'mimo'); await page.keyboard.press('Enter');
+  await setValue('#model-search', 'mimo');
+  await page.evaluate(() => document.querySelector('#model-search').dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true})));
   ok((await txt('#model-name')) === 'MiMo V2.6 Flash', 'Enter escolhe e o rótulo troca');
-  await page.click('#model-btn');
+  await tap('#model-btn');
   const glm = '.model-group[data-group="1"] .model-row[data-id="glm-5.3-flash-free"]';
-  await page.hover(glm); await page.click(glm + ' .model-row-star');
+  await tap(glm + ' .model-row-star');
   ok((await page.$$eval('.model-group-title', (e) => e.map((x) => x.textContent).join())) === `${c.picker.recent},${c.picker.favorites},OpenCode Zen`, 'estrela abre Favoritos sem fechar');
-  await page.click('.effort-strip [data-effort=high]');
+  await tap('.effort-strip [data-effort=high]');
   ok((await txt('#model-level')) === `· ${c.picker.effort.high}`, 'esforço no indicador');
   await page.mouse.click(5, 5);
   ok(await page.$eval('#model-pop', (e) => e.hidden), 'clique fora fecha');
-  await page.click('#new-btn');
+  await tap('#new-btn');
   ok((await txt('#t-title')) === c.text.newChat && (await count('#thread .reply')) === 0, 'Nova conversa zera a matéria');
   await page.click('#d-check'); await settle();
   ok((await page.$$eval('#thread .msg-foot', (e) => e.at(-1).textContent)).includes('mimo-v2.6-flash-free'), 'resposta assinada pelo modelo escolhido');
