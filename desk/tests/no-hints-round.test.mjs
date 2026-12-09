@@ -38,7 +38,7 @@ test('captura não libera chave; entrega persiste e uma falha na correção reut
   const requests = [];
   let handle, fail = true, page = 0, captureAvailable = false;
   const deps = {
-    ipcMain:{handle:(_channel, fn) => {handle = fn;}}, runtime, current:() => scope,
+    registrar:{handle:(_channel, fn) => {handle = fn;}}, runtime, current:() => scope,
     capture:async () => ({dataUrl:`fixture capture ${++page}`}), promptImages:images => images.slice(0, 4),
     captureAvailable:() => captureAvailable,
     allowSender:() => true, grant:() => {}, t:key => key, language:() => 'pt-BR',
@@ -96,7 +96,7 @@ test('restaurar em outra raiz preserva o bloqueio e o PDF da sessão da rodada',
   const session = createClaudeConversation({runtime:source,courseId:'calc',engine:'opencode'});
   let handle;
   const hostAt = (runtime, session) => createNoHintsHost({
-    ipcMain:{handle:(_channel, fn) => {handle = fn;}}, runtime,
+    registrar:{handle:(_channel, fn) => {handle = fn;}}, runtime,
     current:() => ({course:{id:'calc',name:'Cálculo',path:runtime}, session}),
     allowSender:() => true, grant:() => {}, t:key => key, language:() => 'pt-BR',
     ask:async () => ['Calcule.'],

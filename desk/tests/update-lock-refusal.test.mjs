@@ -69,7 +69,7 @@ test('update-apply recusado pelo lock escreve a linha no log e não cita o camin
  const logs = [];
  const ipcMain = fakeIpcMain();
  registerUpdateHost({
-  ipcMain, shell: fakeShell(), runtime, deskDir: runtime, logFile: path.join(runtime, 'desk.log'), testMode: false, platform: 'linux', env: {},
+  registrar: ipcMain, shell: fakeShell(), runtime, deskDir: runtime, logFile: path.join(runtime, 'desk.log'), testMode: false, platform: 'linux', env: {},
   app: {isPackaged: true, hasSingleInstanceLock: () => true, getVersion: () => '1.0.0'}, config: () => ({}), win: () => null,
   appendLog: (src, line) => logs.push(`${src}: ${line}`), toolHost: {state: () => ({}), persist: () => {}, isBusy: () => false, hasBridge: () => false, relink: () => {}},
  });

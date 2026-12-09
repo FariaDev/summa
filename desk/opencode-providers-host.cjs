@@ -37,15 +37,15 @@ const states = () => (stateModule ||= import('./src/opencode-providers-state.mjs
 
 /**
  * Cria o host da entrada por provedor.
- * @param {{ipcMain: {handle: Function}, acquire: () => Promise<{baseUrl: string, password: string}>,
+ * @param {{registrar: {handle: Function}, acquire: () => Promise<{baseUrl: string, password: string}>,
  *   binary: () => string, oldVersion?: () => string, platform?: string,
  *   openExternal: (url: string) => Promise<unknown>|unknown,
  *   relinkTutor: () => Promise<{relinked: boolean, busy?: boolean}>,
  *   fetchImpl?: typeof fetch, appendLog?: (area: string, line: string) => void}} deps
- * @example const host = createOpenCodeProvidersHost({ipcMain, acquire: () => owner.acquireAuth(), binary, openExternal, relinkTutor});
+ * @example const host = createOpenCodeProvidersHost({registrar, acquire: () => owner.acquireAuth(), binary, openExternal, relinkTutor});
  */
 function createOpenCodeProvidersHost(deps) {
-  const {ipcMain, acquire, binary, oldVersion = () => '', platform = process.platform,
+  const {registrar, acquire, binary, oldVersion = () => '', platform = process.platform,
     openExternal, relinkTutor, fetchImpl = fetch, appendLog = () => {}} = deps;
   /** @type {Map<string, {integrationID: string, url: string, relinked: boolean, at: number}>} */
   const attempts = new Map();
@@ -279,12 +279,12 @@ function createOpenCodeProvidersHost(deps) {
     return {ok: true};
   }
 
-  ipcMain.handle('opencode-providers', () => providers());
-  ipcMain.handle('opencode-provider-login-start', (_event, request) => start(request));
-  ipcMain.handle('opencode-provider-login-status', (_event, request) => status(request));
-  ipcMain.handle('opencode-provider-login-open', (_event, request) => reopen(request));
-  ipcMain.handle('opencode-provider-login-complete', (_event, request) => complete(request));
-  ipcMain.handle('opencode-provider-login-cancel', (_event, request) => cancel(request));
+  registrar.handle('opencode-providers', () => providers());
+  registrar.handle('opencode-provider-login-start', (_event, request) => start(request));
+  registrar.handle('opencode-provider-login-status', (_event, request) => status(request));
+  registrar.handle('opencode-provider-login-open', (_event, request) => reopen(request));
+  registrar.handle('opencode-provider-login-complete', (_event, request) => complete(request));
+  registrar.handle('opencode-provider-login-cancel', (_event, request) => cancel(request));
 
   return {providers, start, status, reopen, complete, cancel};
 }

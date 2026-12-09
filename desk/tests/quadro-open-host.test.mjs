@@ -37,7 +37,7 @@ function setup() {
     defaultEngine: () => 'opencode', visibleEngines: () => ['opencode'], previewFile: () => '',
     listActivities: conversationId => store.list({conversationId})});
   const ipcMain = fakeIpcMain();
-  const host = createQuadroOpenHost({ipcMain, live, runtime, FREE_ID, store, checkPiece: fakeCheckPiece,
+  const host = createQuadroOpenHost({registrar: ipcMain, live, runtime, FREE_ID, store, checkPiece: fakeCheckPiece,
     withHostNav: fn => fn(), assertIdle: async () => {},
     persist: () => { if (live.courseId === FREE_ID) freeHost.persistFreeSession(); },
     stopBridge: () => { live.activityGeneration += 1; },

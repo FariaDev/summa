@@ -29,23 +29,23 @@ function withTimeout(promise, ms, label) {
 /**
  * Renderer de páginas: uma janela escondida, criada na primeira página e reaproveitada.
  * `readFile` lê o caminho autorizado no main; a janela de render não tem acesso ao disco.
- * @param {{createWindow: () => {loadFile: (html: string) => Promise<void>, webContents: {executeJavaScript: (script: string) => Promise<unknown>}, on?: (event: string, fn: () => void) => void, close?: () => void}, html: string, ipcMain: {handle: (channel: string, fn: (event: {sender: unknown}, file: unknown) => unknown) => void}, readFile?: (file: string) => Buffer, timeoutMs?: number}} deps
+ * @param {{createWindow: () => {loadFile: (html: string) => Promise<void>, webContents: {executeJavaScript: (script: string) => Promise<unknown>}, on?: (event: string, fn: () => void) => void, close?: () => void}, html: string, registrar: import('./types/host-deps').IpcRegistrar, readFile?: (file: string) => Buffer, timeoutMs?: number}} deps
  * @returns {{render: (request: {file: string, page: number, girar?: number, recorte?: import('./pdf-page-view.cjs').Recorte|null, ampliar?: number, marcas?: import('./pdf-page-view.cjs').Marca[]}, options?: {signal?: AbortSignal}) => Promise<string>, close: () => void}}
- * @example const renderer = createPdfPageRenderer({createWindow, html, ipcMain, readFile: fs.readFileSync});
+ * @example const renderer = createPdfPageRenderer({createWindow, html, registrar, readFile: fs.readFileSync});
  */
-function createPdfPageRenderer({createWindow, html, ipcMain, readFile = (file) => fs.readFileSync(file), timeoutMs = 20000}) {
+function createPdfPageRenderer({createWindow, html, registrar, readFile = (file) => fs.readFileSync(file), timeoutMs = 20000}) {
   let current = '';
   /** @type {unknown} webContents da janela de render, a única que pode pedir bytes */
   let renderContents = null;
   /** @type {Promise<{webContents: {executeJavaScript: (script: string) => Promise<unknown>}, close?: () => void}> | null} */
   let windowPromise = null;
   /* Só a janela de render, só o arquivo da chamada em curso: o resto é recusado. */
-  ipcMain.handle(PDF_RENDER_READ_CHANNEL, (event, file) => {
+  registrar.handle(PDF_RENDER_READ_CHANNEL, (event, file) => {
     if (!renderContents || event.sender !== renderContents || typeof file !== 'string' || file === '' || file !== current) {
       throw Error('caminho de PDF não autorizado para render');
     }
     return readFile(file);
-  });
+  }, {allowSender: (event) => !!renderContents && event.sender === renderContents});
 
   function dropWindow() {
     windowPromise = null;

@@ -158,7 +158,7 @@ function guardSidechatChildWindow(child){
  * debounce e ao fechar, e aplica/persiste o "sempre por cima" no desk.json.
  * @param {{webContents: {setWindowOpenHandler: (fn: (details: {url?: string, frameName?: string}) => object) => void, on: (event: string, fn: (...args: any[]) => void) => void}, on: (event: string, fn: () => void) => void, getBackgroundColor?: () => string, getBounds?: () => {x: number, y: number, width: number, height: number}}} win
  * @param {string | (() => string) | {getTheme?: () => string, theme?: string, currentTheme?: string}} [getTheme] tema atual ou leitor (sem, infere do fundo)
- * @param {{screen?: Record<string, any>, loadState?: () => object, saveState?: (patch: Record<string, any>) => void, ipcMain?: {handle: (channel: string, fn: (event: Record<string, any>, payload: Record<string, any>) => unknown) => void}, debounceMs?: number}} [host] telas e acessores do estado (sem eles, só o guarda da fatia 1)
+ * @param {{screen?: Record<string, any>, loadState?: () => object, saveState?: (patch: Record<string, any>) => void, registrar?: import('./types/host-deps').IpcRegistrar, debounceMs?: number}} [host] telas e acessores do estado (sem eles, só o guarda da fatia 1)
  * @returns {void}
  * @example registerSidechatWindowGuard(win) */
 function registerSidechatWindowGuard(win,getTheme,host={}){
@@ -232,7 +232,7 @@ function registerSidechatWindowGuard(win,getTheme,host={}){
   host.screen.on('display-removed',rescueChildren);
   host.screen.on('display-metrics-changed',rescueChildren);
  }
- if(host.ipcMain&&typeof host.ipcMain.handle==='function')host.ipcMain.handle('sidechat-always-on-top',(event,payload)=>{
+ if(host.registrar&&typeof host.registrar.handle==='function')host.registrar.handle('sidechat-always-on-top',(event,payload)=>{
   const sender=event?.sender;
   const fromMain=sender===win.webContents;
   const fromChild=[...children].some(child=>sender===child.webContents);
@@ -241,7 +241,7 @@ function registerSidechatWindowGuard(win,getTheme,host={}){
   for(const child of [...children])try{if(typeof child.setAlwaysOnTop==='function')child.setAlwaysOnTop(payload.on);}catch{}
   savePatch({sidechatAlwaysOnTop:payload.on});
   return payload.on;
- });
+ },{allowSender:event=>event?.sender===win.webContents||[...children].some(child=>event?.sender===child.webContents)});
 }
 
 module.exports={SIDECHAT_WINDOW_NAME,sidechatChildWindowOptions,decideSidechatWindowOpen,resolveSidechatPlacement,guardSidechatChildWindow,registerSidechatWindowGuard};

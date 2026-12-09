@@ -28,7 +28,7 @@ async function harness({clipboard = '', asyncClipboard = false, fake, homeDir = 
   let state = {};
   const keyStore = createKeyStore({dir: runtime, cipher});
   const host = createOpencodeHost({
-    ipcMain: {handle: (name, fn) => handlers.set(name, fn)},
+    registrar: {handle: (name, fn) => handlers.set(name, fn)},
     keyStore,
     state: () => state,
     patchState: (patch) => { seen.patches.push(patch); state = {...state, ...patch}; },

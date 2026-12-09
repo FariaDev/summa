@@ -41,7 +41,7 @@ function bundleOf(clone,remote=OLD){
 function hostWith({runtime,deskDir,win=()=>null}){
  const ipcMain=fakeIpcMain();
  const {scheduleUpdateCheck}=registerUpdateHost({
-  ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,
+  registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,
   app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>'1.2.0',quit:()=>{}},config:()=>({}),win,appendLog:()=>{},
   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},
  });

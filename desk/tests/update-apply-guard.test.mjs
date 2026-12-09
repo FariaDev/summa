@@ -21,7 +21,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-apply-guard-'));
 function hostWith({runtime, installed}) {
  const ipcMain = fakeIpcMain();
  registerUpdateHost({
-  ipcMain, shell: fakeShell(), runtime, deskDir: runtime, logFile: path.join(runtime, 'desk.log'), testMode: false,
+  registrar: ipcMain, shell: fakeShell(), runtime, deskDir: runtime, logFile: path.join(runtime, 'desk.log'), testMode: false,
   app: {isPackaged: true, hasSingleInstanceLock: () => true, getVersion: () => installed}, config: () => ({}), win: () => null,
   appendLog: () => {}, toolHost: {state: () => ({}), persist: () => {}, isBusy: () => false, hasBridge: () => false, relink: () => {}},
  });

@@ -41,7 +41,7 @@ function assertPreviewPayload(payload){
  *   scopeIsCurrent: (scope: import('./types/host-deps').MaterialScope) => boolean,
  *   allowSender?: import('./types/host-deps').AllowSender, contextName?: () => string,
  * }} deps
- * @example createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent}).register(ipcMain);
+ * @example createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent}).register(registrar);
  */
 function createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent, allowSender=()=>true, contextName=()=>''}) {
  let job=null;
@@ -68,9 +68,9 @@ function createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent, all
     columnsLabel:rendered.columnsLabel||'',fit:rendered.fit||null};
   }finally{if(job===current)job=null;}
  }
- function register(ipcMain){
-  ipcMain.handle('material-preview',preview);
-  ipcMain.handle('material-preview-cancel',(event,payload)=>{
+ function register(registrar){
+  registrar.handle('material-preview',preview);
+  registrar.handle('material-preview-cancel',(event,payload)=>{
    if(!allowSender(event))throw Error(message('err.ipc.senderDenied',{channel:'material-preview-cancel'}));
    if(typeof payload?.requestId!=='string'||payload.requestId.length>64)throw previewError('requestId',payload?.requestId,'string(0..64)');
    return {cancelled:cancel(payload.requestId)};

@@ -123,7 +123,7 @@ test('id inválido, id de outra conversa e tamanho acima do teto são recusados'
 test('o canal history-media-read só atende a janela principal e só a conversa aberta', async () => {
   const live = liveFor('/rt/conversations/claude-a.json');
   const ipcMain = fakeIpcMain();
-  const media = registerHistoryMediaIpc({ipcMain, live, trimMessageImages: (messages) => messages});
+  const media = registerHistoryMediaIpc({registrar: ipcMain, live, trimMessageImages: (messages) => messages});
   const marked = media.markerize([{role: 'user', content: [imagePart('canal')]}]);
   const id = marked[0].content[0].historyMedia.id;
   const handler = ipcMain.handlers.get('history-media-read');

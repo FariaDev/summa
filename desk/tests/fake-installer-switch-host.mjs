@@ -25,7 +25,7 @@ export function fakeInstallerSwitchHost({mode='zip',testMode=false,platform='lin
  if(mode==='appimage'){env={APPIMAGE:'/apps/Summa.AppImage',APPDIR:fake.root};}
  if(mode==='exe'){env={LOCALAPPDATA:'C:\\Users\\ana\\AppData\\Local'};deskDir=env.LOCALAPPDATA+'\\Programs\\Summa\\resources\\app';}
  const nativeSwitch={switchTarget,async switchToInstaller(args){calls.push(args);return {ok:true,version:args.installed};}};
- registerUpdateHost({ipcMain,shell:fakeShell(),...input,deskDir,env,platform,arch,testMode,
+ registerUpdateHost({registrar: ipcMain,shell:fakeShell(),...input,deskDir,env,platform,arch,testMode,
   config:()=>input.config,app:{...input.app,isPackaged:true,hasSingleInstanceLock:()=>true,getVersion:()=>input.installed},
   logFile:path.join(input.runtime,'desk.log'),win:()=>null,appendLog:()=>{},nativeSwitch,
   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},

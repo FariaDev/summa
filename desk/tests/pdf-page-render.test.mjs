@@ -72,7 +72,7 @@ test('render lento devolve o texto com imageError dentro do orçamento, sem derr
 
 test('render abandonado sai da fila e a chamada seguinte não espera por ele (#60)', async () => {
   const win = fakePdfWindow({png: PLOT_PNG, renderDelayMs: 250});
-  const renderer = createPdfPageRenderer({createWindow: () => win, html: '/tmp/pdf-render.html', ipcMain: fakeIpc(), timeoutMs: 5000});
+  const renderer = createPdfPageRenderer({createWindow: () => win, html: '/tmp/pdf-render.html', registrar: fakeIpc(), timeoutMs: 5000});
   const readerWithBudget = (readBudgetMs) => createPdfPageReader({
     loadPdfjs: async () => scanPdfjs(3),
     readFile: () => Buffer.from('%PDF'),
@@ -132,7 +132,7 @@ test('o render lê o arquivo só pelo main, só para a janela de render e só na
       return win;
     },
     html: '/tmp/pdf-render.html',
-    ipcMain: ipc,
+    registrar: ipc,
     readFile: (file) => {
       reads.push(file);
       return Buffer.from('%PDF-1.4');
@@ -158,7 +158,7 @@ test('o render lê o arquivo só pelo main, só para a janela de render e só na
       return hidden;
     },
     html: '/tmp/pdf-render.html',
-    ipcMain: fakeIpc(),
+    registrar: fakeIpc(),
     timeoutMs: 40,
   });
   await assert.rejects(() => slow.render({file: '/c/Aula.pdf', page: 1}), /não ficou pronto/);

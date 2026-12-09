@@ -34,7 +34,7 @@ test('download em blocos é medido pelo manifesto; cancelar ou perder a rede lim
   })};
   const win=()=>({isDestroyed:()=>false,webContents:{send:(channel,snapshot)=>events.push({channel,...snapshot})}});
   updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:release.version}});
-  registerUpdateHost({...fake,appImageUpdate,win,ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
+  registerUpdateHost({...fake,appImageUpdate,win,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
   const applying=ipcMain.invoke('update-apply');
   const outcome=applying.catch(error=>error);
   for(let attempt=0;attempt<50&&!events.some(e=>e.declared===bytes.length);attempt++)await delay(10);
@@ -76,7 +76,7 @@ test('assinatura recusada publica motivo curto e conserva o diagnóstico no log'
   ...options,publicKey:release.publicKey,fetchBuffer:release.fetchBuffer,
  });
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:release.version}});
- registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env});
+ registerUpdateHost({...fake,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env});
  await assert.rejects(ipcMain.invoke('update-apply'),/assinatura.*chave pública/);
  assert.equal(parseMessage(ipcMain.invoke('update-progress-state').reason).key,'update.failureSignature');
  assert.ok(fake.calls.some(call=>call.category==='update'&&call.line.includes('chave pública')));
@@ -93,7 +93,7 @@ test('reiniciar recusa AppImage trocado depois de pronto, mesmo com o mesmo tama
   ...options,publicKey:release.publicKey,fetchBuffer:release.fetchBuffer,fetchAppImage:fakeAppImageDownload(bytes),
  });
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:release.version}});
- registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
+ registerUpdateHost({...fake,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
  assert.equal((await ipcMain.invoke('update-apply')).ready,true);
  fs.writeFileSync(path.join(dir,`.${path.basename(release.urls.appImage)}.part`),Buffer.alloc(bytes.length,88));
  await assert.rejects(ipcMain.invoke('update-restart'),/SHA-256/);
@@ -114,7 +114,7 @@ test('sair durante a reconferência do AppImage descarta o pacote e libera o loc
  fake.app.on=(name,listener)=>{if(name==='will-quit')willQuit=listener;};
  fake.appImageUpdate.prepareAppImageUpdate=async()=>({file,verify:()=>verification.promise});
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'1.3.4'}});
- registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
+ registerUpdateHost({...fake,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
  await ipcMain.invoke('update-apply');
  const restarting=ipcMain.invoke('update-restart');
  const lockFile=path.join(runtime,'update.lock');
@@ -141,7 +141,7 @@ test('AppImage que sai antes de pronto rejeita e restaura bytes originais sem fe
  fake.appImageUpdate={...image,prepareAppImageUpdate:async()=>({file,verify:async()=>{}}),
   relaunchAppImage:opts=>image.relaunchAppImage({...opts,spawnFn:process.spawnFn})};
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'1.3.4'}});
- registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
+ registerUpdateHost({...fake,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env:{...env,APPIMAGE:appImage}});
  await ipcMain.invoke('update-apply');
  await assert.rejects(ipcMain.invoke('update-restart'),/appImageStart/);
  assert.equal(fs.readFileSync(appImage,'utf8'),'original');
@@ -170,7 +170,7 @@ test('sem sinal de pronto mata processo no prazo e remove arquivo de handshake',
 test('falha ao restaurar backup registra erro sem pular lock e limpeza nem mascarar erro original',async()=>{
  const runtime=tempDir('summa-restore-failure-'),fake=fakeAppImageHost(image,{restoreFail:true}),ipcMain=fakeIpcMain();
  updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'1.3.4'}});
- registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env});
+ registerUpdateHost({...fake,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env});
  await ipcMain.invoke('update-apply');
  await assert.rejects(ipcMain.invoke('update-restart'),{message:'original startup error'});
  assert.ok(fake.calls.some(call=>call.category==='update'&&call.line.includes('rollback AppImage:')));
@@ -184,7 +184,7 @@ test('rollback substitui sucesso prematuro da nova instância por resultado de f
  const runtime=tempDir('summa-premature-applied-'),cacheFile=path.join(runtime,'update.json');
  const fake=fakeAppImageHost(image,{restoreFail:true,settledCacheFile:cacheFile}),ipcMain=fakeIpcMain();
  updater.writeCache(cacheFile,{release:{at:Date.now(),version:'1.3.4'}});
- registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env});
+ registerUpdateHost({...fake,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env});
  await ipcMain.invoke('update-apply');
  await assert.rejects(ipcMain.invoke('update-restart'),/original startup error/);
  const cache=updater.readCache(cacheFile);
@@ -313,7 +313,7 @@ test('abertura AppImage limpa parcial só com lock, sem pedido pendente; outras 
   fs.writeFileSync(stale,'interrompido');
   for(const name of preserved)fs.writeFileSync(path.join(dir,name),'preservado');
   const fake=fakeAppImageHost(image,{hasLock});
-  registerUpdateHost({...fake,appImageUpdate:image,ipcMain:fakeIpcMain(),shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform,env:{...env,APPIMAGE:path.join(dir,'MySumma.AppImage'),SUMMA_APPIMAGE_READY_FILE:readyFile}});
+  registerUpdateHost({...fake,appImageUpdate:image,registrar:fakeIpcMain(),shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform,env:{...env,APPIMAGE:path.join(dir,'MySumma.AppImage'),SUMMA_APPIMAGE_READY_FILE:readyFile}});
   assert.equal(fs.existsSync(stale),platform!=='linux'||!hasLock);
   assert.equal(fs.existsSync(backup),platform!=='linux'||!hasLock||!!readyFile);
   for(const name of preserved)assert.equal(fs.readFileSync(path.join(dir,name),'utf8'),'preservado');
@@ -384,7 +384,7 @@ test('IPC Linux escolhe AppImage, origem oficial e mantém aberto se download fa
  for(const fail of [false,true]){
   const runtime=tempDir('summa-image-host-'),ipcMain=fakeIpcMain(),fake=fakeAppImageHost(image,{fail});
   updater.writeCache(path.join(runtime,'update.json'),{release:{at:Date.now(),version:'1.3.4'}});
-  registerUpdateHost({...fake,ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env});
+  registerUpdateHost({...fake,registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,platform:'linux',env});
   assert.equal((await ipcMain.invoke('update-origin')).kind,'normal');
   if(fail)await assert.rejects(ipcMain.invoke('update-apply'),/hash recusado/);
   else{

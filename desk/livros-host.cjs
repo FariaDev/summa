@@ -54,10 +54,10 @@ async function publicar(pasta,{temporaria,id,indice,capa}) {
 /**
  * Registra estante e importação. Só o seletor nativo fornece um arquivo local; da
  * janela vem no máximo um texto, que só vira download se for um paper do arXiv.
- * @param {{ipcMain:import('electron').IpcMain,dialog:import('electron').Dialog,win:()=>import('electron').BrowserWindow,runtime:string,allowSender:Function,indexar:Function}} deps
- * @example registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar});
+ * @param {{registrar:import('./types/host-deps').IpcRegistrar,dialog:import('electron').Dialog,win:()=>import('electron').BrowserWindow,runtime:string,allowSender:Function,indexar:Function}} deps
+ * @example registerLivrosHost({registrar,dialog,win,runtime,allowSender,indexar});
  */
-function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
+function registerLivrosHost({registrar,dialog,win,runtime,allowSender,indexar}) {
  const pasta=path.join(runtime,'livros');
  const leitor=criarLeituraHost(pasta,indexar),marcas=criarMarcasHost(leitor);
  let ocupado=false;
@@ -149,7 +149,7 @@ function registerLivrosHost({ipcMain,dialog,win,runtime,allowSender,indexar}) {
  }
 
  function handle(canal,acao) {
-  ipcMain.handle(canal,(event,...args)=>{
+  registrar.handle(canal,(event,...args)=>{
    if(!allowSender(event))throw Error('livros: janela não autorizada');
    return acao(event.sender,...args);
   });
