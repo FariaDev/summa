@@ -38,7 +38,7 @@ async function beatPatient(app, tentativas = 6) {
   for (let i = 1; i <= tentativas; i += 1) {
     const beat = await call(app, () => global.__spike.beatSafe(1500));
     if (typeof beat === 'number') return {beat, tentativas: i};
-    await sleep(400);
+    await sleep(400); // espera fixa: respiro entre as tentativas de leitura do beat
   }
   return {beat: 'TIMEOUT', tentativas};
 }
