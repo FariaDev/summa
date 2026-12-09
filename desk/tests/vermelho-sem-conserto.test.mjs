@@ -4,8 +4,11 @@ import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {classifyFiles, countsAsProof, judgeRegression, nodeTestsOf, parseArgs, restoreProduction, windowTestsOf} from '../scripts/vermelho-sem-conserto.mts';
+import {classifyFiles, countsAsProof, hasEmergencyReason, judgeRegression, nodeTestsOf, parseArgs, restoreHeadProduction, restoreProduction, windowTestsOf} from '../scripts/vermelho-sem-conserto.mts';
+import {analyzeWindowOutput, windowState} from '../scripts/vermelho-sem-conserto-janela.mts';
+import {classifyProofRun} from '../scripts/vermelho-sem-conserto-provas.mts';
 import {parseDiff} from '../scripts/visual-evidence.mts';
+import {formatStatusLine} from './run-suite.mjs';
 import {fakeRegressionGit, fakeRegressionRunner} from './fixtures/fake-regression-check.mjs';
 
 const SCRIPT = path.join(import.meta.dirname, '..', 'scripts', 'vermelho-sem-conserto.mts');
@@ -38,9 +41,13 @@ test('separa teste (desk/tests, core/laws, core/proofs) de produção', () => {
     'A\tdesk/tests/calc.test.mjs',
     'M\tcore/laws/livros.bend',
     'M\tcore/proofs/livros.bend',
+    'M\tcore/PROOF.bend',
     'M\tdesk/tests/fixtures/acervo.mjs',
   ].join('\n')));
+  /* `core/PROOF.bend` é fiação das provas, não produção: restaurá-lo da base
+     apagaria a prova nova da rodada (#682). */
   assert.deepEqual(testFiles, [
+    'core/PROOF.bend',
     'core/laws/livros.bend',
     'core/proofs/livros.bend',
     'desk/tests/calc.test.mjs',
@@ -93,21 +100,142 @@ test('restaura produção que existe na base e remove a que só existe na PR', (
   assert.deepEqual(calls, actions);
 });
 
+test('devolve a produção ao head para a confirmação dos dois lados (#678)', () => {
+  const {git, calls} = fakeRegressionGit({base: ['desk/src/velho.mjs'], head: ['desk/src/novo.mjs']});
+  const actions = restoreHeadProduction(['desk/src/novo.mjs', 'desk/src/velho.mjs'], git);
+  assert.deepEqual(actions, ['restaurou do head desk/src/novo.mjs', 'removeu desk/src/velho.mjs']);
+  assert.deepEqual(calls, actions);
+});
+
+test('classifica a saída do portão de provas pelos textos reais do bend (#682)', () => {
+  assert.equal(classifyProofRun(1, 'SOME PROOFS FAIL\nError:', 1).red, true);
+  assert.equal(classifyProofRun(0, 'ALL PROOFS CHECK', 1).green, true);
+  assert.equal(classifyProofRun(0, 'All terms check.', 1).green, true);
+  /* Bend ausente sai 0 com "provas ignoradas": nunca verde. */
+  const ignorado = classifyProofRun(0, 'bend não encontrado; provas ignoradas (instale: https://bend-lang.com)', 1);
+  assert.equal(ignorado.loadOnly, true);
+  assert.equal(ignorado.green, false);
+  /* Módulo importado que só existe na PR: carga na base, não lei caída. */
+  const semModulo = classifyProofRun(1, 'SOME PROOFS FAIL\n- message  : no such file: /repo/core/mod.bend', 1);
+  assert.equal(semModulo.loadOnly, true);
+  assert.equal(semModulo.red, false);
+});
+
+const CORE_DIFF = 'M\tcore/calc.bend\nA\tcore/laws/calc.bend\nA\tcore/proofs/calc.bend\nM\tcore/PROOF.bend';
+const CORE_PROOF_FILES = ['core/PROOF.bend', 'core/laws/calc.bend', 'core/proofs/calc.bend'];
+
+function coreGit() {
+  return fakeRegressionGit({
+    diff: CORE_DIFF,
+    base: ['core/calc.bend', 'core/PROOF.bend'],
+    head: ['core/calc.bend', 'core/PROOF.bend', 'core/laws/calc.bend', 'core/proofs/calc.bend'],
+  });
+}
+
+test('PR só de núcleo: prova que cai na base e fecha na PR deixa o check vermelho (#682)', () => {
+  const {git, calls: gitCalls} = coreGit();
+  const {runner: node, calls: nodeCalls} = fakeRegressionRunner();
+  const {runner: proof, calls: proofCalls} = fakeRegressionRunner({results: [
+    {code: 1, output: 'SOME PROOFS FAIL\nError:\n- expected : 0\n- observed : 4'},
+    {code: 0, output: 'ALL PROOFS CHECK'},
+  ]});
+  const verdict = judgeRegression({git, runner: node, proofRunner: proof});
+  assert.equal(verdict.state, 'red');
+  assert.equal(verdict.ok, true);
+  assert.deepEqual(verdict.proofFiles, CORE_PROOF_FILES);
+  assert.deepEqual(proofCalls, [CORE_PROOF_FILES, CORE_PROOF_FILES]);
+  assert.deepEqual(nodeCalls, []);
+  assert.ok(gitCalls.includes('restaurou core/calc.bend'));
+  assert.ok(gitCalls.includes('restaurou do head core/calc.bend'));
+  assert.match(verdict.reason, /as provas .*core\/laws\/calc\.bend.*falharam/);
+  assert.match(verdict.reason, /Com a produção da PR, .*passou/);
+  assert.match(verdict.reason, /Provas do núcleo: 3 arquivo\(s\) em \d/);
+});
+
+test('PR só de núcleo: lei que já valia na base reprova o check (#682)', () => {
+  const {git} = coreGit();
+  const {runner: proof, calls: proofCalls} = fakeRegressionRunner({code: 0, output: 'ALL PROOFS CHECK'});
+  const verdict = judgeRegression({git, runner: fakeRegressionRunner().runner, proofRunner: proof});
+  assert.equal(verdict.state, 'green');
+  assert.equal(verdict.ok, false);
+  assert.deepEqual(proofCalls, [CORE_PROOF_FILES]);
+  assert.match(verdict.reason, /VERMELHO SEM O CONSERTO: reprovado/);
+  assert.match(verdict.reason, /core\/laws\/calc\.bend.*verde/);
+});
+
+test('PR só de núcleo sem bend sai como SÓ CARGA, nunca verde calado (#682)', () => {
+  const {git} = coreGit();
+  const {runner: proof} = fakeRegressionRunner({code: 0, output: 'bend não encontrado; provas ignoradas (instale: https://bend-lang.com)'});
+  const verdict = judgeRegression({git, runner: fakeRegressionRunner().runner, proofRunner: proof});
+  assert.equal(verdict.state, 'load-only');
+  assert.equal(verdict.ok, true);
+  assert.match(verdict.reason, /^SÓ CARGA/);
+  assert.match(verdict.reason, /provas do núcleo .* não rodaram sem a produção da PR/);
+});
+
+test('linha de motivo da saída de emergência no corpo da PR (#682)', () => {
+  assert.equal(hasEmergencyReason('Motivo sem-teste-vermelho: tela sem corredor'), true);
+  assert.equal(hasEmergencyReason('texto\n- Motivo sem-teste-vermelho: porque sim\n'), true);
+  assert.equal(hasEmergencyReason('> MOTIVO SEM-TESTE-VERMELHO: x'), true);
+  assert.equal(hasEmergencyReason('sem motivo nenhum'), false);
+  assert.equal(hasEmergencyReason('Motivo sem-teste-vermelho:'), false);
+  assert.equal(hasEmergencyReason('falar do motivo sem-teste-vermelho no meio da frase'), false);
+});
+
+test('CLI confere o motivo da saída de emergência pelo corpo da PR (#682)', () => {
+  const run = (body) => spawnSync(process.execPath, [SCRIPT, '--check-emergency-reason'], {
+    encoding: 'utf8',
+    env: {...process.env, PR_BODY: body},
+  });
+  const comMotivo = run('Motivo sem-teste-vermelho: a tela não tem teste automatizado');
+  assert.equal(comMotivo.status, 0, `${comMotivo.stdout || ''}${comMotivo.stderr || ''}`);
+  assert.match(comMotivo.stdout, /saída de emergência/);
+  const semMotivo = run('corpo sem a linha');
+  assert.equal(semMotivo.status, 1, `${semMotivo.stdout || ''}${semMotivo.stderr || ''}`);
+  assert.match(semMotivo.stderr, /sem motivo no corpo da PR/);
+});
+
 test('teste que falha sem a produção da PR deixa o check vermelho (ok)', () => {
   const {git, calls: gitCalls} = fakeRegressionGit({
     diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/calc.test.mjs',
     base: ['desk/src/calc.mjs'],
     head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
   });
-  const {runner, calls: runnerCalls} = fakeRegressionRunner({code: 1, output: 'not ok 1 - soma'});
+  const {runner, calls: runnerCalls} = fakeRegressionRunner({results: [
+    {code: 1, output: 'not ok 1 - soma'},
+    {code: 0, output: 'ok 1 - soma'},
+  ]});
   const verdict = judgeRegression({git, runner});
   assert.equal(verdict.state, 'red');
   assert.equal(verdict.ok, true);
   assert.deepEqual(verdict.nodeTests, ['desk/tests/calc.test.mjs']);
-  assert.deepEqual(runnerCalls, [['desk/tests/calc.test.mjs']]);
+  /* Os dois lados (#678): falha com a produção da base e passa com a da PR. */
+  assert.deepEqual(runnerCalls, [['desk/tests/calc.test.mjs'], ['desk/tests/calc.test.mjs']]);
   assert.ok(gitCalls.includes('restaurou desk/src/calc.mjs'));
+  assert.ok(gitCalls.includes('restaurou do head desk/src/calc.mjs'));
   assert.match(verdict.reason, /VERMELHO SEM O CONSERTO: ok/);
   assert.match(verdict.reason, /falhou\/falharam \(exit 1\)/);
+  assert.match(verdict.reason, /Com a produção da PR, .*calc\.test\.mjs.*passou/);
+});
+
+test('teste que falha também com a produção da PR não conta como prova (#678)', () => {
+  const {git} = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/calc.test.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
+  });
+  const {runner, calls: runnerCalls} = fakeRegressionRunner({results: [
+    {code: 1, output: 'not ok 1 - soma'},
+    {code: 1, output: 'not ok 1 - soma'},
+  ]});
+  const verdict = judgeRegression({git, runner});
+  assert.equal(verdict.state, 'fails-on-head');
+  assert.equal(verdict.ok, false);
+  assert.deepEqual(runnerCalls, [['desk/tests/calc.test.mjs'], ['desk/tests/calc.test.mjs']]);
+  assert.match(verdict.reason, /VERMELHO SEM O CONSERTO: reprovado/);
+  assert.match(verdict.reason, /falhou\/falharam também com a produção da PR/);
+  assert.match(verdict.reason, /não prova o conserto/);
+  assert.doesNotMatch(verdict.reason, /VERMELHO SEM O CONSERTO: ok\./);
 });
 
 test('teste que nem carrega sem o módulo novo sai como SÓ CARGA, não como ok', () => {
@@ -147,10 +275,10 @@ test('carga quebrada junto com um teste que rodou e falhou continua sendo vermel
     base: ['desk/src/calc.mjs'],
     head: ['desk/src/calc.mjs', 'desk/tests/calc.test.mjs'],
   });
-  const {runner} = fakeRegressionRunner({
-    code: 1,
-    output: 'Error [ERR_MODULE_NOT_FOUND]: Cannot find module ../src/novo.mjs\nnot ok 1 - soma',
-  });
+  const {runner} = fakeRegressionRunner({results: [
+    {code: 1, output: 'Error [ERR_MODULE_NOT_FOUND]: Cannot find module ../src/novo.mjs\nnot ok 1 - soma'},
+    {code: 0, output: 'ok 1 - soma'},
+  ]});
   const verdict = judgeRegression({git, runner});
   assert.equal(verdict.state, 'red');
   assert.equal(verdict.ok, true);
@@ -216,12 +344,80 @@ test('teste de janela que falha sem o conserto deixa o check vermelho (ok)', () 
     base: ['desk/src/calc.mjs'],
     head: ['desk/src/calc.mjs', 'desk/tests/calc-ui.mjs'],
   });
-  const {runner: ui} = fakeRegressionRunner({code: 1, output: windowFail('calc-ui.mjs', 'Error: expect(received).toBeVisible()')});
+  const {runner: ui, calls: uiCalls} = fakeRegressionRunner({results: [
+    {code: 1, output: windowFail('calc-ui.mjs', 'Error: expect(received).toBeVisible()')},
+    {code: 0, output: windowOk(['calc-ui.mjs'])},
+  ]});
   const verdict = judgeRegression({git, runner: fakeRegressionRunner().runner, windowRunner: ui, selection: {ui: ['calc-ui.mjs'], hunts: []}});
   assert.equal(verdict.state, 'red');
   assert.equal(verdict.ok, true);
+  assert.deepEqual(uiCalls, [['calc-ui.mjs'], ['calc-ui.mjs']]);
   assert.match(verdict.reason, /VERMELHO SEM O CONSERTO: ok/);
   assert.match(verdict.reason, /teste\(s\) de janela calc-ui\.mjs falhou\/falharam/);
+  assert.match(verdict.reason, /Com a produção da PR, .*calc-ui\.mjs.*passou/);
+});
+
+test('janela: só o arquivo que passa com a PR confirma o vermelho (#678)', () => {
+  const {git} = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/a-ui.mjs\nA\tdesk/tests/b-ui.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/a-ui.mjs', 'desk/tests/b-ui.mjs'],
+  });
+  const baseFalha = [
+    'FALHA a-ui.mjs (1s)',
+    'FALHA b-ui.mjs (1s)',
+    '',
+    '===== a-ui.mjs =====',
+    'Error: assert a',
+    '',
+    '===== b-ui.mjs =====',
+    'Error: assert b',
+  ].join('\n');
+  const headMisto = [
+    'ok    a-ui.mjs (1s)',
+    'FALHA b-ui.mjs (1s)',
+    '',
+    '===== b-ui.mjs =====',
+    'Error: assert b',
+  ].join('\n');
+  const {runner: ui, calls: uiCalls} = fakeRegressionRunner({results: [
+    {code: 1, output: baseFalha},
+    {code: 1, output: headMisto},
+  ]});
+  const verdict = judgeRegression({git, runner: fakeRegressionRunner().runner, windowRunner: ui, selection: {ui: ['a-ui.mjs', 'b-ui.mjs'], hunts: []}});
+  assert.equal(verdict.state, 'red');
+  assert.equal(verdict.ok, true);
+  assert.deepEqual(uiCalls, [['a-ui.mjs', 'b-ui.mjs'], ['a-ui.mjs', 'b-ui.mjs']]);
+  assert.match(verdict.reason, /Com a produção da PR, .*a-ui\.mjs.*passou/);
+  assert.doesNotMatch(verdict.reason, /Com a produção da PR, .*b-ui\.mjs.*passou/);
+});
+
+test('linhas do corredor com repetição após estouro entram em passed/failed/pulado (#677)', () => {
+  /* Linhas geradas pelo `formatStatusLine` real, não montadas à mão: os dois
+     formatos não podem voltar a divergir em silêncio (#677). */
+  const falha = formatStatusLine({status: 'falha', retried: true, timeoutSeconds: 300}, 'calc-ui.mjs', 310);
+  const ok = formatStatusLine({status: 'ok', retried: true, timeoutSeconds: 300}, 'calc-ui.mjs', 312);
+  const pulado = formatStatusLine({status: 'pulado', retried: true, timeoutSeconds: 300}, 'calc-ui.mjs', 313);
+  const runFalha = analyzeWindowOutput('janelas', ['calc-ui.mjs'], 1, falha);
+  assert.deepEqual(runFalha.failed, ['calc-ui.mjs']);
+  assert.equal(windowState(runFalha), 'red');
+  const runOk = analyzeWindowOutput('janelas', ['calc-ui.mjs'], 0, ok);
+  assert.deepEqual(runOk.passed, ['calc-ui.mjs']);
+  assert.equal(windowState(runOk), 'green');
+  assert.deepEqual(analyzeWindowOutput('janelas', ['calc-ui.mjs'], 77, pulado).skipped, ['calc-ui.mjs']);
+});
+
+test('teste de janela repetido aprovado sem o conserto reprova o check (#677)', () => {
+  const {git} = fakeRegressionGit({
+    diff: 'M\tdesk/src/calc.mjs\nA\tdesk/tests/calc-ui.mjs',
+    base: ['desk/src/calc.mjs'],
+    head: ['desk/src/calc.mjs', 'desk/tests/calc-ui.mjs'],
+  });
+  const linha = formatStatusLine({status: 'ok', retried: true, timeoutSeconds: 300}, 'calc-ui.mjs', 312);
+  const {runner: ui} = fakeRegressionRunner({code: 0, output: linha});
+  const verdict = judgeRegression({git, runner: fakeRegressionRunner().runner, windowRunner: ui, selection: {ui: ['calc-ui.mjs'], hunts: []}});
+  assert.equal(verdict.state, 'green');
+  assert.equal(verdict.ok, false);
 });
 
 test('teste de janela que nem carrega sem o módulo novo sai como SÓ CARGA', () => {
@@ -318,13 +514,16 @@ test('PR que só toca .test.mts sai como SÓ CARGA porque nenhum corredor o exec
   assert.doesNotMatch(verdict.reason, /NÃO APLICÁVEL/);
 });
 
-test('PR sem teste é NÃO APLICÁVEL; PR que só remove teste é SÓ CARGA', () => {
+test('PR de bug sem teste reprova o check; PR que só remove teste é SÓ CARGA (#682)', () => {
   const semTeste = judgeRegression({
     git: fakeRegressionGit({diff: 'M\tdesk/src/calc.mjs', head: ['desk/src/calc.mjs']}).git,
     runner: fakeRegressionRunner().runner,
   });
   assert.equal(semTeste.state, 'not-applicable');
-  assert.equal(semTeste.ok, true);
+  /* Sem teste tocado não há prova: reprova, salvo a saída de emergência com
+     motivo no corpo da PR (label tratada no workflow, #682). */
+  assert.equal(semTeste.ok, false);
+  assert.match(semTeste.reason, /VERMELHO SEM O CONSERTO: reprovado/);
   assert.match(semTeste.reason, /não cria nem altera arquivo de teste/);
   const removeu = judgeRegression({
     git: fakeRegressionGit({diff: 'D\tdesk/tests/velho.test.mjs', base: ['desk/tests/velho.test.mjs'], head: []}).git,
@@ -402,10 +601,12 @@ test('repo git temporário: teste que falha sem o conserto deixa o check vermelh
     const result = runCheck(dir, base);
     assert.equal(result.code, 0, result.output);
     assert.match(result.output, /VERMELHO SEM O CONSERTO: ok/);
+    assert.match(result.output, /Com a produção da PR, .*calc\.test\.mjs.*passou/);
     assert.equal(git(dir, ['show', `${head}:desk/src/calc.mjs`]).replace(/\r\n/g, '\n'), 'export const soma = (a, b) => a + b;');
+    /* A confirmação dos dois lados devolve a árvore ao head da PR (#678). */
     assert.equal(
       fs.readFileSync(path.join(dir, 'desk/src/calc.mjs'), 'utf8').replace(/\r\n/g, '\n'),
-      'export const soma = (a, b) => a - b;\n',
+      'export const soma = (a, b) => a + b;\n',
     );
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
@@ -512,8 +713,9 @@ test('repo git temporário: rename com edição restaura o caminho antigo e remo
     const result = runCheck(dir, base);
     assert.equal(result.code, 0, result.stdout.slice(0, 4000));
     assert.match(result.output, /VERMELHO SEM O CONSERTO: ok/);
-    assert.equal(fs.existsSync(path.join(dir, 'desk/src/legado.mjs')), true);
-    assert.equal(fs.existsSync(path.join(dir, 'desk/src/legado-2.mjs')), false);
+    /* Árvore de volta ao head depois da confirmação (#678). */
+    assert.equal(fs.existsSync(path.join(dir, 'desk/src/legado.mjs')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'desk/src/legado-2.mjs')), true);
     assert.doesNotMatch(result.stderr, /fatal:|exists on disk|Not a valid object name/);
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
@@ -533,7 +735,8 @@ test('repo git temporário: produção apagada volta da base', () => {
     const result = runCheck(dir, base);
     assert.equal(result.code, 0, result.stdout.slice(0, 4000));
     assert.match(result.output, /VERMELHO SEM O CONSERTO: ok/);
-    assert.equal(fs.existsSync(path.join(dir, 'desk/src/obsoleto.mjs')), true);
+    /* Árvore de volta ao head depois da confirmação (#678). */
+    assert.equal(fs.existsSync(path.join(dir, 'desk/src/obsoleto.mjs')), false);
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }
@@ -551,9 +754,10 @@ test('repo git temporário: arquivo em desk/src/generated é produção e volta 
     const result = runCheck(dir, base);
     assert.equal(result.code, 0, result.stdout.slice(0, 4000));
     assert.match(result.output, /VERMELHO SEM O CONSERTO: ok/);
+    /* Árvore de volta ao head depois da confirmação (#678). */
     assert.equal(
       fs.readFileSync(path.join(dir, 'desk/src/generated/calc.core.js'), 'utf8').replace(/\r\n/g, '\n'),
-      'export const soma = (a, b) => a - b;\n',
+      'export const soma = (a, b) => a + b;\n',
     );
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
@@ -588,9 +792,10 @@ test('repo git temporário: saída de 2 MB não estoura o buffer do runner', () 
     write(dir, 'desk/tests/barulho.test.mjs', [
       "import test from 'node:test';",
       "import assert from 'node:assert/strict';",
+      "import {soma} from '../src/calc.mjs';",
       "test('barulho', () => {",
       "  process.stdout.write('x'.repeat(2 * 1024 * 1024) + '\\n');",
-      "  assert.equal(1, 2);",
+      "  assert.equal(soma(2, 2), 4);",
       "});",
       '',
     ].join('\n'));
@@ -598,6 +803,30 @@ test('repo git temporário: saída de 2 MB não estoura o buffer do runner', () 
     const result = runCheck(dir, base);
     assert.equal(result.code, 0, result.stdout.slice(0, 2000));
     assert.match(result.stdout.slice(-4000), /VERMELHO SEM O CONSERTO: ok/);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('repo git temporário: teste que nunca passa reprova o check, mesmo falhando sem o conserto (#678)', () => {
+  const dir = makeRepo();
+  try {
+    write(dir, 'desk/src/calc.mjs', 'export const soma = (a, b) => a - b;\n');
+    const base = commit(dir, 'base com bug');
+    write(dir, 'desk/src/calc.mjs', 'export const soma = (a, b) => a + b;\n');
+    write(dir, 'desk/tests/calc.test.mjs', [
+      "import test from 'node:test';",
+      "import assert from 'node:assert/strict';",
+      "import {soma} from '../src/calc.mjs';",
+      "test('soma', () => assert.equal(soma(2, 2), 999));",
+      '',
+    ].join('\n'));
+    commit(dir, 'conserto com asserção errada');
+    const result = runCheck(dir, base);
+    assert.equal(result.code, 1, result.output.slice(0, 4000));
+    assert.match(result.output, /VERMELHO SEM O CONSERTO: reprovado/);
+    assert.match(result.output, /também com a produção da PR/);
+    assert.doesNotMatch(result.output, /VERMELHO SEM O CONSERTO: ok\./);
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }

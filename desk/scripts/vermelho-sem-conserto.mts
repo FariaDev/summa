@@ -4,29 +4,41 @@
    app quebrado (#523, #530, #539, #542, #543).
 
    O script lê o diff da PR, separa arquivos de teste (`desk/tests/**`,
-   `core/laws/**`, `core/proofs/**`) dos de produção, restaura a produção da
-   base (merge-base da PR) e roda os testes Node e de janela que a PR criou ou
-   alterou:
+   `core/laws/**`, `core/proofs/**`, `core/PROOF.bend`, `core/LAWS.bend`) dos
+   de produção, restaura a produção da base (merge-base da PR) e roda os
+   testes que a PR criou ou alterou:
 
    - Node: `desk/tests/*.test.mjs`, como o `npm test` executa.
    - Janela: o que `tests/suite-files.mjs` entrega a `npm run ui` e a
      `npm run hunts`, chamados com `--files` (nomes exatos) e no máximo
      `MAX_WINDOW_TESTS` arquivos. Os hunts rodam no runner de hunts; os
      `*-ui.mjs` no de janelas. No CI Linux os dois abrem Electron sob xvfb.
+   - Provas do núcleo: o `test:proof` inteiro, quando a PR toca leis/provas
+     (`vermelho-sem-conserto-provas.mts`); sem bend, ele ignora as provas e o
+     check sai como SÓ CARGA, nunca verde calado.
+
+   O veredito é dos dois lados (#678): vermelho só conta quando o teste
+   falha com a produção da base E passa com a produção da PR — a rodada de
+   confirmação roda só o que falhou na base, depois de devolver a produção
+   da PR. Teste que já falhava dos dois lados não prova conserto nenhum.
 
    Teste alterado só conta como prova se ganhou linha de asserção nova
    (`assert.*(`, `assert(...)`, `expect(`, `throw new Error`, `fail(`): mudança
    só de setup passa com e sem o conserto, então o check a trata como SÓ CARGA
-   em vez de reprovar. Arquivo novo conta sempre.
+   em vez de reprovar. Arquivo novo conta sempre. Lei e prova do núcleo
+   contam sempre: são declarativas, a asserção é a própria lei.
 
    As saídas do check são:
    - "VERMELHO SEM O CONSERTO: ok" (exit 0): algum teste falhou sem a produção
-     da PR; é o teste de regressão que o check procura.
-   - "VERMELHO SEM O CONSERTO: reprovado" (exit 1): todos continuaram verdes.
+     da PR e passou com ela; é o teste de regressão que o check procura.
+   - "VERMELHO SEM O CONSERTO: reprovado" (exit 1): todos continuaram verdes
+     sem o conserto, ou falharam também com a produção da PR, ou a PR de bug
+     não tocou arquivo de teste nenhum (#682; a saída é a label
+     `sem-teste-vermelho` com o motivo no corpo da PR, conferida pelo
+     workflow — `--check-emergency-reason`).
    - "SÓ CARGA" (exit 0): nenhum teste rodou; nenhuma asserção nova, teste que
-     nem carrega sem a produção da PR (import de módulo novo), teste pulado ou
-     só remoção de teste. Confira à mão, não é vermelho.
-   - "NÃO APLICÁVEL" (exit 0): a PR não toca arquivo de teste nenhum.
+     nem carrega sem a produção da PR (import de módulo novo), bend ausente,
+     teste pulado ou só remoção de teste. Confira à mão, não é vermelho.
 
    Uso no CI (em `desk/`, com a main já buscada pelo checkout):
      xvfb-run -a node scripts/vermelho-sem-conserto.mts --base origin/main
@@ -36,21 +48,33 @@
    Git e runners entram por parâmetro (`Git`, `Runner`), e os testes usam os
    fakes `tests/fixtures/fake-regression-check.mjs`. O main só liga os dois ao
    `git`, ao `node --test` e aos corredores de janela de verdade. A saída é 0
-   para vermelho, só carga ou não aplicável, 1 quando todos os testes seguem
-   verdes e 2 no uso errado. */
+   para vermelho confirmado ou só carga, 1 quando não há prova (verde sem o
+   conserto, falha dos dois lados, bug sem teste) e 2 no uso errado. */
 
-import {execFileSync, spawnSync} from 'node:child_process';
-import fs from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {LOAD_ERROR, MAX_WINDOW_TESTS, realSelection, realWindowRunner, runWindowSuite, windowState} from './vermelho-sem-conserto-janela.mts';
+import {MAX_WINDOW_TESTS, realSelection, realWindowRunner, runWindowSuite, windowState} from './vermelho-sem-conserto-janela.mts';
 import type {Runner, SuiteSelection, WindowRun} from './vermelho-sem-conserto-janela.mts';
+import {runNode} from './vermelho-sem-conserto-node.mts';
+import type {NodeRun} from './vermelho-sem-conserto-node.mts';
+import {coreProofsOf, runProofSuite} from './vermelho-sem-conserto-provas.mts';
+import type {ProofRun} from './vermelho-sem-conserto-provas.mts';
+import {failsOnHeadReason, greenReason, loadOnlyReason, notApplicableReason, redReason} from './vermelho-sem-conserto-veredito.mts';
+import type {Facts, Verdict} from './vermelho-sem-conserto-veredito.mts';
 import {parseDiff} from './visual-evidence.mts';
 import type {DiffEntry} from './visual-evidence.mts';
+import {realGit} from './vermelho-sem-conserto-git.mts';
+import type {Git} from './vermelho-sem-conserto-git.mts';
+
+export type {Verdict} from './vermelho-sem-conserto-veredito.mts';
+export type {Git} from './vermelho-sem-conserto-git.mts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO = path.resolve(HERE, '..', '..');
-const TEST_PATH = /^(?:desk\/tests\/|core\/laws\/|core\/proofs\/)/;
+/* `core/PROOF.bend` e `core/LAWS.bend` são a fiação das leis/provas, não
+   produção: restaurá-los apagaria a prova nova da rodada (#682). */
+const TEST_PATH = /^(?:desk\/tests\/|core\/laws\/|core\/proofs\/|core\/(?:PROOF|LAWS)\.bend$)/;
 const NODE_TEST = /^desk\/tests\/[^/]+\.test\.mjs$/;
 const DIRECT_TEST = /^desk\/tests\/[^/]+\.mjs$/;
 /* Mudança só de setup num teste que já existia passa com e sem o conserto;
@@ -58,30 +82,6 @@ const DIRECT_TEST = /^desk\/tests\/[^/]+\.mjs$/;
 const ASSERTION = /(?:\bassert[\w.]*\s*\(|\bexpect\s*\(|throw\s+new\s+Error|\bfail\s*\()/;
 const TEST_TIMEOUT_MS = 15 * 60 * 1000;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
-
-/** Operações de git que o check precisa; a base já vem resolvida. */
-export type Git = {
-  changedFiles: () => string;
-  existsAtBase: (rel: string) => boolean;
-  existsAtHead: (rel: string) => boolean;
-  addedLines: (rel: string, previous?: string) => string;
-  restoreFromBase: (rel: string) => void;
-  remove: (rel: string) => void;
-};
-
-export type Verdict = {
-  state: 'red' | 'green' | 'load-only' | 'not-applicable';
-  ok: boolean;
-  testFiles: string[];
-  productionFiles: string[];
-  nodeTests: string[];
-  windowTests: string[];
-  windowDropped: string[];
-  windowRuns: WindowRun[];
-  productionActions: string[];
-  reason: string;
-  output: string;
-};
 
 export type Args = {base: string; head: string; repo: string};
 
@@ -91,6 +91,7 @@ export type JudgeInput = {
   runner: Runner;
   windowRunner?: Runner;
   huntRunner?: Runner;
+  proofRunner?: Runner;
   selection?: SuiteSelection;
   maxWindowTests?: number;
 };
@@ -182,6 +183,25 @@ export function windowTestsOf(testFiles: string[], selection: SuiteSelection): {
   };
 }
 
+/** Leva a produção para um lado (`base` ou `head`): restaura quem existe lá e remove quem só existe do outro lado. */
+function restoreTo(productionFiles: string[], git: Git, side: 'base' | 'head'): string[] {
+  const actions: string[] = [];
+  for (const file of productionFiles) {
+    const exists = side === 'base' ? git.existsAtBase(file) : git.existsAtHead(file);
+    if (!exists) {
+      git.remove(file);
+      actions.push(`removeu ${file}`);
+    } else if (side === 'base') {
+      git.restoreFromBase(file);
+      actions.push(`restaurou ${file}`);
+    } else {
+      git.restoreFromHead(file);
+      actions.push(`restaurou do head ${file}`);
+    }
+  }
+  return actions;
+}
+
 /**
  * Restaura da base cada arquivo de produção que existe nela e remove o que só
  * existe na PR. Devolve as ações para o log, em ordem.
@@ -191,146 +211,43 @@ export function windowTestsOf(testFiles: string[], selection: SuiteSelection): {
  * @example restoreProduction(['desk/src/a.mjs'], git) // ['restaurou desk/src/a.mjs']
  */
 export function restoreProduction(productionFiles: string[], git: Git): string[] {
-  const actions: string[] = [];
-  for (const file of productionFiles) {
-    if (git.existsAtBase(file)) {
-      git.restoreFromBase(file);
-      actions.push(`restaurou ${file}`);
-    } else {
-      git.remove(file);
-      actions.push(`removeu ${file}`);
-    }
-  }
-  return actions;
-}
-
-function notApplicableReason(): string {
-  return 'NÃO APLICÁVEL: a PR não cria nem altera arquivo de teste (desk/tests/**, core/laws/**, core/proofs/**).';
-}
-
-/** Nomes nas linhas de falha do reporter TAP (`not ok`) e do spec (`✖`). */
-function failedTestNames(output: string): string[] {
-  const names: string[] = [];
-  const linePattern = /^(?:not ok \d+ - |✖ )(.+?)(?:\s+\(\d+(?:\.\d+)?ms\))?$/u;
-  for (const line of output.split(/\r?\n/)) {
-    const match = linePattern.exec(line.trim());
-    if (!match) continue;
-    const name = match[1].trim();
-    if (name && name !== 'failing tests:') names.push(name);
-  }
-  return names;
-}
-
-/** Diz se a linha de falha é do arquivo de teste inteiro, não de um teste que rodou. */
-function isTestFileFailure(name: string, nodeTests: string[]): boolean {
-  /* O TAP do Windows escapa a barra invertida (`tests\\calc.test.mjs`); some
-     com a duplicata antes de comparar. */
-  const normalized = name.replace(/\\/g, '/').replace(/\/+/g, '/');
-  return nodeTests.some((file) => {
-    const relative = file.replace(/^desk\//, '');
-    return normalized === file || normalized === relative || normalized === path.posix.basename(file);
-  });
-}
-
-/** Só conta como vermelho quando uma asserção de um teste que rodou falhou. */
-function hasFailedTest(output: string, nodeTests: string[]): boolean {
-  return failedTestNames(output).some((name) => !isTestFileFailure(name, nodeTests));
-}
-
-type NodeRun = {code: number; output: string; ms: number; red: boolean; green: boolean; loadOnly: boolean};
-
-function runNode(runner: Runner, nodeTests: string[]): NodeRun {
-  const started = Date.now();
-  const result = runner(nodeTests);
-  const ms = Date.now() - started;
-  if (result.code === 0) return {...result, ms, red: false, green: true, loadOnly: false};
-  if (LOAD_ERROR.test(result.output) && !hasFailedTest(result.output, nodeTests)) {
-    return {...result, ms, red: false, green: false, loadOnly: true};
-  }
-  return {...result, ms, red: true, green: false, loadOnly: false};
-}
-
-function secondsOf(ms: number): string {
-  return `${(ms / 1000).toFixed(1)}s`;
-}
-
-function timingLines(node: NodeRun | null, nodeCount: number, runs: WindowRun[], dropped: string[], max: number): string[] {
-  const lines: string[] = [];
-  if (node) lines.push(`Testes Node: ${nodeCount} arquivo(s) em ${secondsOf(node.ms)}.`);
-  if (runs.length) {
-    const files = runs.reduce((total, run) => total + run.passed.length + run.failed.length + run.skipped.length, 0);
-    const ms = runs.reduce((total, run) => total + run.ms, 0);
-    lines.push(`Testes de janela: ${files} arquivo(s) em ${secondsOf(ms)}.`);
-  }
-  if (dropped.length) lines.push(`Limite de ${max} testes de janela: ficaram de fora ${dropped.join(', ')}.`);
-  return lines;
-}
-
-type Facts = {
-  nodeTests: string[];
-  node: NodeRun | null;
-  windowRuns: WindowRun[];
-  windowDropped: string[];
-  unrunnable: string[];
-  productionActions: string[];
-  maxWindowTests: number;
-};
-
-function redReason(facts: Facts): string {
-  const parts = ['VERMELHO SEM O CONSERTO: ok.'];
-  if (facts.node?.red) {
-    parts.push(`Sem a produção da PR, o(s) teste(s) ${facts.nodeTests.join(', ')} falhou/falharam (exit ${facts.node.code}).`);
-  }
-  for (const run of facts.windowRuns) {
-    if (!run.failed.length || run.loadOnly) continue;
-    parts.push(`Sem a produção da PR, o(s) teste(s) de janela ${run.failed.join(', ')} falhou/falharam.`);
-  }
-  parts.push('É o teste de regressão que o check procura.');
-  if (facts.productionActions.length) parts.push(`Produção revertida: ${facts.productionActions.join('; ')}.`);
-  parts.push(...timingLines(facts.node, facts.nodeTests.length, facts.windowRuns, facts.windowDropped, facts.maxWindowTests));
-  return parts.join(' ');
-}
-
-function greenReason(facts: Facts): string {
-  const green = [
-    ...(facts.node?.green ? facts.nodeTests : []),
-    ...facts.windowRuns.filter((run) => windowState(run) === 'green').flatMap((run) => run.passed),
-  ];
-  const parts = [
-    'VERMELHO SEM O CONSERTO: reprovado.',
-    `Com a produção restaurada da base, o(s) teste(s) ${green.join(', ') || 'tocados'} continuou/continuaram verde(s).`,
-    'O teste não prova o conserto: escreva uma asserção que falhe sem o comportamento novo.',
-  ];
-  if (facts.productionActions.length) parts.push(`Produção revertida: ${facts.productionActions.join('; ')}.`);
-  parts.push(...timingLines(facts.node, facts.nodeTests.length, facts.windowRuns, facts.windowDropped, facts.maxWindowTests));
-  return parts.join(' ');
-}
-
-function loadOnlyReason(facts: Facts, detail: string): string {
-  const code = facts.node?.loadOnly ? ` (exit ${facts.node.code})` : '';
-  const parts = [`SÓ CARGA: nenhum teste rodou sem o conserto${code}; confira à mão.`];
-  if (detail) parts.push(detail);
-  if (facts.node?.loadOnly) {
-    parts.push(`O(s) teste(s) ${facts.nodeTests.join(', ')} nem carregam sem a produção da PR (import de módulo novo).`);
-  }
-  for (const run of facts.windowRuns) {
-    const total = run.passed.length + run.failed.length + run.skipped.length;
-    if (!total) parts.push(`O corredor de ${run.suite} não rodou arquivo nenhum (exit ${run.code}); confira a saída.`);
-    if (run.loadOnly) parts.push(`O(s) teste(s) de janela ${run.failed.join(', ')} nem carregam sem a produção da PR.`);
-    if (run.skipped.length) parts.push(`Pulado(s): ${run.skipped.join(', ')}.`);
-  }
-  if (facts.productionActions.length) parts.push(`Produção revertida: ${facts.productionActions.join('; ')}.`);
-  parts.push(...timingLines(facts.node, facts.nodeTests.length, facts.windowRuns, facts.windowDropped, facts.maxWindowTests));
-  return parts.join(' ');
+  return restoreTo(productionFiles, git, 'base');
 }
 
 /**
- * Decide o veredito do check: vermelho quando um teste Node ou de janela
- * falha sem a produção da PR, só carga quando nada rodou, reprovado quando
- * todos seguem verdes, não aplicável quando a PR não toca teste nenhum.
+ * Devolve a produção ao head da PR depois da rodada da base: restaura quem
+ * existe no head e remove quem só existe na base. É o outro lado da
+ * confirmação (#678) — e deixa a árvore como a PR a deixou.
+ * @param {string[]} productionFiles caminhos de produção do diff
+ * @param {Git} git operações injetadas
+ * @returns {string[]}
+ * @example restoreHeadProduction(['desk/src/a.mjs'], git) // ['restaurou do head desk/src/a.mjs']
+ */
+export function restoreHeadProduction(productionFiles: string[], git: Git): string[] {
+  return restoreTo(productionFiles, git, 'head');
+}
+
+/**
+ * Diz se o corpo da PR traz a linha de motivo da saída de emergência
+ * (`Motivo sem-teste-vermelho: <texto>`), que a label sozinha não dispensa
+ * (#682). Aceita a linha com `-`, `*` ou `>` na frente.
+ * @param {string} body corpo da PR
+ * @returns {boolean}
+ * @example hasEmergencyReason('Motivo sem-teste-vermelho: tela sem teste de janela') // true
+ */
+export function hasEmergencyReason(body: string): boolean {
+  return /(?:^|\n)[ \t]*(?:>[ \t]*)?(?:[-*][ \t]*)?motivo\s+sem-teste-vermelho\s*:\s*\S+/i.test(body);
+}
+
+/**
+ * Decide o veredito do check, dos dois lados (#678): vermelho quando um
+ * teste Node, de janela ou uma prova do núcleo falha com a produção da base
+ * E passa com a da PR; reprovado quando todos seguem verdes, quando falham
+ * também com a produção da PR, ou quando a PR de bug não toca teste nenhum
+ * (#682); só carga quando nada rodou.
  * @param {JudgeInput} input operações injetadas
  * @returns {Verdict}
- * @example judgeRegression({git, runner}).state // 'red' com o teste falhando na base
+ * @example judgeRegression({git, runner}).state // 'red' com o teste falhando na base e passando na PR
  */
 export function judgeRegression(input: JudgeInput): Verdict {
   const entries = parseDiff(input.git.changedFiles());
@@ -338,51 +255,106 @@ export function judgeRegression(input: JudgeInput): Verdict {
   const presentTests = testFiles.filter((file) => input.git.existsAtHead(file));
   const status = statusByPath(entries);
   const previous = previousPathOf(entries);
-  const proof = presentTests.filter((file) => countsAsProof(status.get(file) ?? 'M', status.get(file) === 'A' ? '' : input.git.addedLines(file, previous.get(file))));
-  const nodeTests = nodeTestsOf(proof);
+  const proofTests = presentTests.filter((file) => countsAsProof(status.get(file) ?? 'M', status.get(file) === 'A' ? '' : input.git.addedLines(file, previous.get(file))));
+  const nodeTests = nodeTestsOf(proofTests);
+  /* Lei e prova do núcleo contam sempre: a asserção é a própria lei, sem
+     linha de `assert` para procurar — a regra do JS não se aplica a .bend. */
+  const proofFiles = coreProofsOf(presentTests);
   const selection = input.selection ?? {ui: [], hunts: []};
-  const windowBySuite = windowTestsOf(proof, selection);
+  const windowBySuite = windowTestsOf(proofTests, selection);
   const windowAll = [...windowBySuite.ui, ...windowBySuite.hunts];
   const maxWindowTests = Math.max(1, input.maxWindowTests ?? MAX_WINDOW_TESTS);
   const windowTests = windowAll.slice(0, maxWindowTests);
   const windowDropped = windowAll.slice(maxWindowTests);
-  const runnable = new Set([...nodeTests, ...windowTests.map((name) => `desk/tests/${name}`)]);
+  const runnable = new Set([
+    ...nodeTests,
+    ...windowTests.map((name) => `desk/tests/${name}`),
+    ...(input.proofRunner ? proofFiles : []),
+  ]);
   const unrunnable = presentTests.filter((file) => !runnable.has(file));
-  const base = {
+  const base: Verdict = {
+    state: 'load-only',
+    ok: true,
+    reason: '',
+    output: '',
     testFiles: presentTests,
     productionFiles,
     nodeTests,
     windowTests,
     windowDropped,
-    windowRuns: [] as WindowRun[],
-    productionActions: [] as string[],
-    output: '',
+    windowRuns: [],
+    proofFiles,
+    proofRun: null,
+    productionActions: [],
   };
+  const factsOf = (node: NodeRun | null, windowRuns: WindowRun[], proofRun: ProofRun | null, productionActions: string[]): Facts => ({
+    nodeTests, node, proofFiles, proofRun, windowRuns, windowDropped, unrunnable, productionActions, maxWindowTests,
+  });
   if (!testFiles.length) {
-    return {...base, state: 'not-applicable', ok: true, reason: notApplicableReason()};
+    /* PR de bug sem teste tocado reprova (#682): sem a label de emergência a
+       saída era verde sem prova nenhuma. Quem trata a label é o workflow. */
+    return {...base, state: 'not-applicable', ok: false, reason: notApplicableReason()};
   }
   if (!presentTests.length) {
     const detail = `A PR só remove teste (${testFiles.join(', ')}); não há teste para rodar sem a produção da PR.`;
-    return {...base, state: 'load-only', ok: true, reason: loadOnlyReason({...base, node: null, unrunnable, maxWindowTests}, detail)};
+    return {...base, state: 'load-only', ok: true, reason: loadOnlyReason(factsOf(null, [], null, []), detail)};
   }
-  if (!nodeTests.length && !windowTests.length) {
+  if (!nodeTests.length && !windowTests.length && !proofFiles.length) {
     const detail = `Os testes tocados não rodam nesta versão ou não ganharam asserção nova: ${presentTests.join(', ')}.`;
-    return {...base, state: 'load-only', ok: true, reason: loadOnlyReason({...base, node: null, unrunnable, maxWindowTests}, detail)};
+    return {...base, state: 'load-only', ok: true, reason: loadOnlyReason(factsOf(null, [], null, []), detail)};
   }
+  const suiteSpecs = [
+    {suite: 'janelas' as const, runner: input.windowRunner, files: windowTests.filter((name) => selection.ui.includes(name))},
+    {suite: 'hunts' as const, runner: input.huntRunner, files: windowTests.filter((name) => selection.hunts.includes(name))},
+  ];
   const productionActions = restoreProduction(productionFiles, input.git);
   const node = nodeTests.length ? runNode(input.runner, nodeTests) : null;
-  const windowRuns = [
-    runWindowSuite('janelas', input.windowRunner, windowTests.filter((name) => selection.ui.includes(name))),
-    runWindowSuite('hunts', input.huntRunner, windowTests.filter((name) => selection.hunts.includes(name))),
-  ].filter((run): run is WindowRun => run !== null);
-  const facts: Facts = {...base, node, windowRuns, unrunnable, productionActions, maxWindowTests};
-  const output = [node?.output, ...windowRuns.map((run) => run.output)].filter(Boolean).join('\n');
-  const red = node?.red || windowRuns.some((run) => windowState(run) === 'red');
-  const green = node?.green || windowRuns.some((run) => windowState(run) === 'green');
-  if (red) return {...base, productionActions, windowRuns, state: 'red', ok: true, reason: redReason(facts), output};
-  if (green) return {...base, productionActions, windowRuns, state: 'green', ok: false, reason: greenReason(facts), output};
-  const detail = facts.unrunnable.length ? `Ficaram sem prova: ${facts.unrunnable.join(', ')}.` : '';
-  return {...base, productionActions, windowRuns, state: 'load-only', ok: true, reason: loadOnlyReason(facts, detail), output};
+  const proofRun = runProofSuite(input.proofRunner, proofFiles);
+  const windowRuns = suiteSpecs
+    .map((spec) => runWindowSuite(spec.suite, spec.runner, spec.files))
+    .filter((run): run is WindowRun => run !== null);
+  const facts = factsOf(node, windowRuns, proofRun, productionActions);
+  const baseOutput = [node?.output, proofRun?.output, ...windowRuns.map((run) => run.output)].filter(Boolean).join('\n');
+  const baseRedFiles = [
+    ...(node?.red ? nodeTests : []),
+    ...(proofRun?.red ? proofFiles : []),
+    ...windowRuns.filter((run) => windowState(run) === 'red').flatMap((run) => run.failed),
+  ];
+  const green = node?.green || proofRun?.green || windowRuns.some((run) => windowState(run) === 'green');
+  if (!baseRedFiles.length) {
+    const done = {...base, productionActions, windowRuns, proofRun};
+    if (green) return {...done, state: 'green', ok: false, reason: greenReason(facts), output: baseOutput};
+    const detail = facts.unrunnable.length ? `Ficaram sem prova: ${facts.unrunnable.join(', ')}.` : '';
+    return {...done, state: 'load-only', ok: true, reason: loadOnlyReason(facts, detail), output: baseOutput};
+  }
+  /* Confirmação dos dois lados (#678): devolve a produção da PR e roda só o
+     que falhou na base. O lote Node verde na PR prova que alguma asserção
+     dele depende do conserto; janela e provas dizem, arquivo a arquivo,
+     quem passou com ela. */
+  restoreHeadProduction(productionFiles, input.git);
+  const headNode = node?.red ? runNode(input.runner, nodeTests) : null;
+  const headProof = proofRun?.red ? runProofSuite(input.proofRunner, proofFiles) : null;
+  const headWindowRuns = suiteSpecs.flatMap((spec) => {
+    const baseRun = windowRuns.find((run) => run.suite === spec.suite && windowState(run) === 'red');
+    if (!baseRun) return [];
+    const headRun = runWindowSuite(spec.suite, spec.runner, baseRun.failed);
+    return headRun ? [headRun] : [];
+  });
+  const confirmedFiles = [
+    ...(headNode?.green ? nodeTests : []),
+    ...(headProof?.green ? proofFiles : []),
+    ...headWindowRuns.flatMap((run) => {
+      const baseFailed = windowRuns.find((item) => item.suite === run.suite)?.failed ?? [];
+      return run.passed.filter((name) => baseFailed.includes(name));
+    }),
+  ];
+  const headOutput = [headNode?.output, headProof?.output, ...headWindowRuns.map((run) => run.output)].filter(Boolean).join('\n');
+  const output = [baseOutput, headOutput ? `[confirmação com a produção da PR]\n${headOutput}` : ''].filter(Boolean).join('\n');
+  const done = {...base, productionActions, windowRuns, proofRun};
+  if (confirmedFiles.length) {
+    return {...done, state: 'red', ok: true, reason: redReason(facts, confirmedFiles), output};
+  }
+  return {...done, state: 'fails-on-head', ok: false, reason: failsOnHeadReason(facts, baseRedFiles), output};
 }
 
 /**
@@ -399,39 +371,6 @@ export function parseArgs(argv: string[]): Args {
   };
   const repo = value('--repo');
   return {base: value('--base'), head: value('--head') || 'HEAD', repo: path.resolve(repo || DEFAULT_REPO)};
-}
-
-function realGit(repo: string, base: string, head: string): Git {
-  const run = (args: string[]): string => String(execFileSync('git', ['-c', 'core.quotePath=false', ...args], {cwd: repo, encoding: 'utf8'}));
-  const mergeBase = run(['merge-base', base, head]).trim();
-  return {
-    changedFiles: () => run(['diff', '--name-status', '-M', `${mergeBase}...${head}`]),
-    existsAtBase: (rel: string) => {
-      try {
-        execFileSync('git', ['-c', 'core.quotePath=false', 'cat-file', '-e', `${mergeBase}:${rel}`], {
-          cwd: repo,
-          stdio: 'ignore',
-        });
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    existsAtHead: (rel: string) => fs.existsSync(path.join(repo, rel)),
-    addedLines: (rel: string, previous?: string) => {
-      const paths = previous ? [previous, rel] : [rel];
-      const diff = run(['diff', '--no-color', '--no-ext-diff', '-M', '-U0', `${mergeBase}...${head}`, '--', ...paths]);
-      return diff
-        .split(/\r?\n/)
-        .filter((line) => line.startsWith('+') && !line.startsWith('+++'))
-        .map((line) => line.slice(1))
-        .join('\n');
-    },
-    restoreFromBase: (rel: string) => {
-      run(['checkout', mergeBase, '--', rel]);
-    },
-    remove: (rel: string) => fs.rmSync(path.join(repo, rel), {force: true}),
-  };
 }
 
 function realRunner(repo: string): Runner {
@@ -455,7 +394,41 @@ function realRunner(repo: string): Runner {
   };
 }
 
+/**
+ * Roda o portão de provas do núcleo (`core/proof.mjs`, o `test:proof`) na
+ * árvore atual. Sem bend no PATH ele sai 0 com "provas ignoradas" — quem lê
+ * a saída (`classifyProofRun`) trata isso como SÓ CARGA, nunca como verde.
+ * @param {string} repo raiz do repositório
+ * @returns {Runner}
+ * @example realProofRunner('/repo')(['core/proofs/livros.bend']).code // 0 com as provas fechando
+ */
+export function realProofRunner(repo: string): Runner {
+  return (): {code: number; output: string} => {
+    const result = spawnSync(process.execPath, ['../core/proof.mjs'], {
+      cwd: path.join(repo, 'desk'),
+      env: {...process.env, BEND_NO_TELEMETRY: '1'},
+      encoding: 'utf8',
+      timeout: TEST_TIMEOUT_MS,
+      maxBuffer: MAX_OUTPUT_BYTES,
+    });
+    if (result.error) throw result.error;
+    if (result.status === null) throw new Error(`test:proof não terminou (${result.signal || 'sem sinal'})`);
+    return {code: result.status, output: `${result.stdout || ''}${result.stderr || ''}`};
+  };
+}
+
 function main(argv: string[]): number {
+  /* Saída de emergência (#682): o workflow confere o motivo no corpo da PR
+     (`PR_BODY`) antes de pular o check; sem a linha de motivo, reprova. */
+  if (argv.includes('--check-emergency-reason')) {
+    if (hasEmergencyReason(process.env.PR_BODY || '')) {
+      console.log('::warning::Label sem-teste-vermelho com motivo no corpo da PR: o check foi pulado.');
+      console.log('NÃO APLICÁVEL: saída de emergência (label sem-teste-vermelho).');
+      return 0;
+    }
+    console.error('vermelho sem o conserto: label sem-teste-vermelho sem motivo no corpo da PR — escreva a linha "Motivo sem-teste-vermelho: <motivo>" no corpo.');
+    return 1;
+  }
   const args = parseArgs(argv);
   if (!args.base) {
     console.error('uso: node scripts/vermelho-sem-conserto.mts --base <sha da base> [--head HEAD] [--repo <worktree>]');
@@ -467,12 +440,11 @@ function main(argv: string[]): number {
       runner: realRunner(args.repo),
       windowRunner: realWindowRunner(args.repo, 'janelas'),
       huntRunner: realWindowRunner(args.repo, 'hunts'),
+      proofRunner: realProofRunner(args.repo),
       selection: realSelection(),
     });
     if (verdict.output) console.log(verdict.output.trimEnd());
-    if (verdict.state === 'not-applicable' && process.env.GITHUB_ACTIONS === 'true') {
-      console.log(`::notice title=Vermelho sem o conserto::${verdict.reason}`);
-    } else if (verdict.state === 'load-only' && process.env.GITHUB_ACTIONS === 'true') {
+    if (verdict.state === 'load-only' && process.env.GITHUB_ACTIONS === 'true') {
       console.log(`::warning title=Vermelho sem o conserto::${verdict.reason}`);
     } else {
       console.log(verdict.reason);
