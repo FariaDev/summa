@@ -294,13 +294,34 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.speech,'Vamos preparar a Summa.');
  assert.equal(f.hScroll,false);
 
+ /* #793: a 1440 o arranjo é o do cartão (como a 900), não o largo transparente:
+    um seletor de idioma só (o do passo), Começar dentro do cartão com
+    moldura visível e a cena à esquerda, sem ocupar a metade direita. */
+ const welcomeWide=await page.evaluate(()=>{
+  const visible=el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden';};
+  const cardEl=document.querySelector('#setup-card');
+  const card=cardEl.getBoundingClientRect();
+  const next=document.querySelector('#setup-next').getBoundingClientRect();
+  const scene=document.querySelector('.setup-scene-column').getBoundingClientRect();
+  return {
+   languages:['#first-run-language','#setup-language'].filter(sel=>visible(document.querySelector(sel))).length,
+   nextInsideCard:next.top>=card.top&&next.bottom<=card.bottom&&next.left>=card.left&&next.right<=card.right,
+   cardBorder:getComputedStyle(cardEl).borderTopColor,
+   sceneLeftOfCard:scene.right<=card.left,
+  };
+ });
+ assert.equal(welcomeWide.languages,1,'#793: um seletor de idioma só nas Boas-vindas a 1440');
+ assert.ok(welcomeWide.nextInsideCard,'#793: o Começar fica dentro do cartão a 1440');
+ assert.notEqual(welcomeWide.cardBorder,'rgba(0, 0, 0, 0)','o cartão tem moldura visível a 1440');
+ assert.ok(welcomeWide.sceneLeftOfCard,'a cena fica à esquerda do cartão, sem ocupar a metade direita');
+
  /* #70: a cor de acento se escolhe no setup e vale na hora (a marca também). */
  /* #88: antes do clique, os rótulos dos dois acentos cabem e não se encostam. */
  await assertAccentLabels(page,'pt-BR');
- await page.locator('#first-run-language [data-language="en"]').click();
+ await page.locator('#setup-language [data-language="en"]').click();
  await page.waitForFunction(()=>document.querySelector('#setup-accent [data-accent="graphite"] [data-i18n]')?.textContent==='Graphite');
  await assertAccentLabels(page,'en');
- await page.locator('#first-run-language [data-language="pt-BR"]').click();
+ await page.locator('#setup-language [data-language="pt-BR"]').click();
  await page.waitForFunction(()=>document.querySelector('#setup-accent [data-accent="graphite"] [data-i18n]')?.textContent==='Grafite');
  await page.locator('#setup-accent [data-accent="violet"]').click();
  const accent=await page.evaluate(()=>({
@@ -343,6 +364,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  await clickNext(page);
  f=await setupFacts(page);
  assert.equal(f.step,'tour');
+ assert.equal(await page.locator('#first-run-language').isVisible(),true,'#793: o seletor do topo volta depois das Boas-vindas');
  samePlace(f.place,'passeio');
  /* Regressão (#64): o cartão sumia a cada troca de passo (o `#setup-card` também tem `data-step`). */
  assert.equal(f.cardShown,true,'quadro 1: o cartão aparece');

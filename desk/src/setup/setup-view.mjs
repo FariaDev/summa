@@ -382,6 +382,13 @@ export function paintSetup(state,facts,actions,install={state:'idle'}){
  paintReady(state,facts,actions);
  paintTools(state);
  paintFoot(state);
+ /* Boas-vindas: o cartão do passo já é o seletor de idioma; o do topo, que
+    fica nos outros passos para trocar a língua a qualquer hora, some aqui
+    para o idioma não aparecer duas vezes na mesma tela (#793). */
+ const barLanguage=$('#first-run-language');
+ if(barLanguage)barLanguage.hidden=id==='welcome';
+ const barSep=document.querySelector('.setup-bar-sep');
+ if(barSep)barSep.hidden=id==='welcome';
  for(const button of document.querySelectorAll('#first-run-language [data-language]'))button.setAttribute('aria-pressed',String(/** @type {HTMLElement} */(button).dataset.language===currentLanguage()));
  for(const button of document.querySelectorAll('#setup-language [data-language]'))button.setAttribute('aria-checked',String(/** @type {HTMLElement} */(button).dataset.language===currentLanguage()));
 }
