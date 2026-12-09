@@ -89,6 +89,28 @@ await withArtifacts('settings-live',async ctx=>{
  await page.locator('#settings-tab-avisos').click();
  f=await footer();
  assert.equal(f.saveVisible,false,'sem mudança pendente, o Salvar some de novo');
+ /* Revisão da #624: valor posto por programa, sem evento de campo (como o
+    `#cfg-vault-browse` e o `BrowseCourse`, que gravam sem sincronizar o
+    rodapé), e troca de seção pela seta do teclado, sem clique — o rodapé
+    tem de recalcular a pendência, não confiar no cache. */
+ const vault=page.locator('#cfg-vault');
+ const vaultOriginal=await vault.inputValue();
+ await vault.evaluate((el,value)=>{el.value=value;},`${vaultOriginal}-outra`);
+ /* Só teclado daqui em diante: foco programático e setas, nenhum clique que
+    sincronize o rodapé por tabela. */
+ await page.locator('#settings-tab-avisos').focus();
+ for(let i=0;i<4;i++)await page.keyboard.press('ArrowLeft');
+ await page.waitForFunction(()=>document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec==='materias');
+ for(let i=0;i<4;i++)await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec==='avisos');
+ f=await footer();
+ assert.equal(f.saveVisible,true,'mudança por programa + seta: o Salvar aparece na seção ao vivo');
+ assert.equal(f.cancelVisible,true,'mudança por programa + seta: o Cancelar aparece junto');
+ await vault.evaluate((el,value)=>{el.value=value;},vaultOriginal);
+ for(let i=0;i<4;i++)await page.keyboard.press('ArrowLeft');
+ for(let i=0;i<4;i++)await page.keyboard.press('ArrowRight');
+ await page.waitForFunction(()=>document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec==='avisos');
+ assert.equal((await footer()).saveVisible,false,'restaurado, o par some de novo');
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
  assert.deepEqual(errors,[],'nenhum erro de página');

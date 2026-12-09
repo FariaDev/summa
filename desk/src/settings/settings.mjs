@@ -19,6 +19,13 @@ let current = settingsCore.firstSection();
 /* Fatos do rodapé (#42): o tutor está respondendo e há mudança pendente. O
    texto e a trava do Salvar são do núcleo (`footerHintFor`/`saveBlocked`). */
 let footer = {busy: false, dirty: false};
+/* Fonte viva do dirty (o main a registra): mutador por programa grava o campo
+   sem evento nenhum — o `BrowseCourse`, o `#cfg-vault-browse` — e o cache de
+   `footer.dirty` ficaria velho até o próximo input/clique (#624 revisão).
+   Cada pintura relê a fonte, então nenhum mutador futuro precisa lembrar de
+   sincronizar o rodapé. */
+/** @type {(() => boolean) | null} */
+let dirtyNow = null;
 
 const HANDLERS = {
   SelectSection: (event) => showSection(event.currentTarget?.dataset?.sec, {focus: true}),
@@ -96,16 +103,22 @@ function resetSearch() {
   paintSearch();
 }
 
+/** A pendência viva, quando o main registrou a fonte; senão, o último fato. */
+function currentDirty() {
+  return dirtyNow ? !!dirtyNow() : footer.dirty;
+}
+
 function paintFooter() {
+  const dirty = currentDirty();
   const hint = $('#settings-hint');
-  if (hint) renderInto(hint, settingsCore.footerHintForNode(current, footer.busy, footer.dirty));
-  const blocked = settingsCore.saveBlocked(footer.busy, footer.dirty);
+  if (hint) renderInto(hint, settingsCore.footerHintForNode(current, footer.busy, dirty));
+  const blocked = settingsCore.saveBlocked(footer.busy, dirty);
   hint?.classList.toggle('waiting', blocked);
   const save = $('#settings-save');
   if (save) save.disabled = blocked;
   /* Seção ao vivo sem mudança pendente (#624): Salvar/Cancelar somem — o
      núcleo decide (`showsSaveActions`); com mudança pendente o par volta. */
-  const showActions = settingsCore.showsSaveActions(current, footer.dirty);
+  const showActions = settingsCore.showsSaveActions(current, dirty);
   const cancel = $('#settings-dialog .settings-actions button[value="cancel"]');
   if (cancel) cancel.hidden = !showActions;
   if (save) save.hidden = !showActions;
@@ -120,7 +133,14 @@ export function setSettingsFooter({busy = footer.busy, dirty = footer.dirty} = {
 }
 
 export function saveBlockedNow() {
-  return settingsCore.saveBlocked(footer.busy, footer.dirty);
+  return settingsCore.saveBlocked(footer.busy, currentDirty());
+}
+
+/* O main registra como reler a pendência viva na hora (comparar o formulário
+   com a base da abertura). Sem fonte, vale o último fato do `setSettingsFooter`. */
+/** @param {() => boolean} fn */
+export function setSettingsDirtyNow(fn) {
+  dirtyNow = typeof fn === 'function' ? fn : null;
 }
 
 /* Erro de salvar (o main recusou) aparece DENTRO do diálogo, ao lado do Salvar
