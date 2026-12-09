@@ -58,7 +58,7 @@ await withArtifacts('composer-pins',async ctx=>{
  const corEstavel=async rotulo=>{
   let anterior=await conferirLook();
   for(let tentativa=0;tentativa<30;tentativa++){
-   await page.waitForTimeout(180);
+   await page.waitForTimeout(180);// espera fixa: intervalo entre leituras da cor em transição de tema
    const atual=await conferirLook();
    if(atual.color===anterior.color)return atual;
    anterior=atual;
