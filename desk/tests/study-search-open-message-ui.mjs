@@ -128,7 +128,7 @@ const freeBubbleState = (page, needle) => page.evaluate(async (text) => {
    (a primeira é alta de propósito e empurra a segunda para fora da vista). */
 function seedFreeSession(runtime) {
   const record = free.ensureWorkspace(runtime, {sessionId: 'livre-busca-mensagem', title: FREE_TITLE});
-  const file = conversations.createClaudeConversation({runtime, courseId: free.freeCourseId(), engine: 'opencode', started: Date.now() - 3600000, preview: 'sessão livre sintética'});
+  const file = conversations.createNativeConversation({runtime, courseId: free.freeCourseId(), engine: 'opencode', started: Date.now() - 3600000, preview: 'sessão livre sintética'});
   const longFirst = ('Trecho longo da primeira fala. '.repeat(115)).trim();
   const second = `${('Fecho da resposta com detalhe. '.repeat(6)).trim()} ${SPECIAL} ${('e continua com o fecho. '.repeat(3)).trim()}`;
   const messages = [
@@ -144,7 +144,7 @@ function seedFreeSession(runtime) {
     messages.push({role: 'user', content: [{type: 'text', text: `Pergunta livre ${n}`}]});
     messages.push({role: 'assistant', content: [{type: 'text', text: `Resposta livre ${n}. ${'Conteúdo para dar altura à conversa. '.repeat(20)}`}]});
   }
-  conversations.updateClaudeConversation(file, {messages}, {runtime});
+  conversations.updateNativeConversation(file, {messages}, {runtime});
   free.setNativePath(runtime, record.id, file);
   return {record, file};
 }
@@ -205,7 +205,7 @@ const sidechatFoundState = (page, needle) => page.evaluate((text) => {
 }, needle);
 
 function seedSidechat(runtime, mainSession) {
-  const native = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  const native = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   const messages = [];
   for (let n = 1; n <= 30; n++) {
     messages.push({role: 'user', content: [{type: 'text', text: `Pergunta lateral ${n}: como sigo daqui?`}]});
@@ -214,7 +214,7 @@ function seedSidechat(runtime, mainSession) {
       : `Resposta lateral ${n}. ${'Conteúdo para dar altura à conversa lateral. '.repeat(6)}`;
     messages.push({role: 'assistant', content: [{type: 'text', text: answer}]});
   }
-  conversations.updateClaudeConversation(native, {messages}, {runtime});
+  conversations.updateNativeConversation(native, {messages}, {runtime});
   const id = `sc-${crypto.randomUUID()}`;
   const dir = path.join(runtime, 'sidechats');
   fs.mkdirSync(dir, {recursive: true});

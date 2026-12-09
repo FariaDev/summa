@@ -83,8 +83,8 @@ test('compactação, medidor e estado passam pelo serviço', async (t) => {
 test('recusa grava a marca no topo na hora, atualiza no aviso e não duplica (#551)', async (t) => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-551-service-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
-  conversations.updateClaudeConversation(file, {nativeSessionId: 'ses551MarcaDoTurnoRecusado000000000000', nativeEstablished: true}, {runtime});
+  const file = conversations.createNativeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  conversations.updateNativeConversation(file, {nativeSessionId: 'ses551MarcaDoTurnoRecusado000000000000', nativeEstablished: true}, {runtime});
   const persistence = nativePersistence({descriptor: file, runtime});
   const written = [];
   const SERVER_ID = 'ses551MarcaDoTurnoRecusado000000000000';
@@ -131,9 +131,9 @@ test('recusa grava a marca no topo na hora, atualiza no aviso e não duplica (#5
 test('recusa com padrão grava a seleção recuperada no descritor e reabrir não recusa de novo (#651)', async (t) => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-651-service-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  const file = conversations.createNativeConversation({runtime, engine: 'opencode', courseId: 'calc'});
   const SERVER_ID = 'ses651SelecaoRecuperadaNoDescritor00';
-  conversations.updateClaudeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true}, {runtime});
+  conversations.updateNativeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true}, {runtime});
   const persistence = nativePersistence({descriptor: file, runtime});
   const selections = [];
   const {serve, adapter, service, events} = await createHarness(t,
@@ -143,7 +143,7 @@ test('recusa com padrão grava a seleção recuperada no descritor e reabrir nã
   serve.sessions.set(SERVER_ID, {id: SERVER_ID, model: {id: 'modelo-que-sumiu', providerID: 'opencode'}, location: null, permissions: null, messages: [], instructions: new Map(), revert: null});
   await service.request('prompt', {message: 'Explique o limite.'});
   await waitFor(events, (item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE', 'aviso da recusa');
-  const record = conversations.readClaudeConversation(file, {runtime});
+  const record = conversations.readNativeConversation(file, {runtime});
   assert.equal(record.model, 'opencode/deepseek-v4.1-flash-free', 'o descritor guarda o padrão aplicado, não o recusado');
   assert.deepEqual(selections.at(-1), {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'a fronteira é a mesma do set_controls');
 
@@ -167,9 +167,9 @@ test('recusa com padrão grava a seleção recuperada no descritor e reabrir nã
 test('sem padrão aplicado o descritor mantém o recusado e cada envio avisa de novo (#651/#652)', async (t) => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-651-652-service-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  const file = conversations.createNativeConversation({runtime, engine: 'opencode', courseId: 'calc'});
   const SERVER_ID = 'ses651652SemPadraoDescritor000000';
-  conversations.updateClaudeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true, model: 'opencode/modelo-que-sumiu', effort: null}, {runtime});
+  conversations.updateNativeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true, model: 'opencode/modelo-que-sumiu', effort: null}, {runtime});
   const persistence = nativePersistence({descriptor: file, runtime});
   const {serve, service, events} = await createHarness(t,
     {refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelStatus: 503},
@@ -179,10 +179,10 @@ test('sem padrão aplicado o descritor mantém o recusado e cada envio avisa de 
   await service.request('prompt', {message: 'Q1'});
   const avisos = () => events.filter((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE');
   await waitFor(events, () => avisos().length >= 1, 'primeiro aviso');
-  assert.equal(conversations.readClaudeConversation(file, {runtime}).model, 'opencode/modelo-que-sumiu', 'o descritor guarda o modelo que a sessão realmente usa');
+  assert.equal(conversations.readNativeConversation(file, {runtime}).model, 'opencode/modelo-que-sumiu', 'o descritor guarda o modelo que a sessão realmente usa');
   await service.request('prompt', {message: 'Q2'});
   await waitFor(events, () => avisos().length >= 2, 'segundo aviso');
-  assert.equal(conversations.readClaudeConversation(file, {runtime}).model, 'opencode/modelo-que-sumiu', 'o reenvio continua honesto no descritor');
+  assert.equal(conversations.readNativeConversation(file, {runtime}).model, 'opencode/modelo-que-sumiu', 'o reenvio continua honesto no descritor');
 });
 
 /* Corrida aviso × troca manual (§657): o `/default` demora, o aluno troca o
@@ -191,9 +191,9 @@ test('sem padrão aplicado o descritor mantém o recusado e cada envio avisa de 
 async function corridaAvisoTrocaManual(t, serveOptions) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-657-corrida-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  const file = conversations.createNativeConversation({runtime, engine: 'opencode', courseId: 'calc'});
   const SERVER_ID = 'ses657CorridaAvisoTrocaManual0000';
-  conversations.updateClaudeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true, model: 'opencode/modelo-que-sumiu', effort: null}, {runtime});
+  conversations.updateNativeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true, model: 'opencode/modelo-que-sumiu', effort: null}, {runtime});
   const persistence = nativePersistence({descriptor: file, runtime});
   const selections = [];
   const harness = await createHarness(t, serveOptions,
@@ -217,7 +217,7 @@ async function trocaManualDurantePadrao(t, serveOptions) {
 test('troca manual durante o /default vence: descritor manual e nenhum aviso velho (com padrão, §657)', async (t) => {
   const {serve, adapter, events, file, runtime, selections, SERVER_ID} = await trocaManualDurantePadrao(t, {refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelDelayMs: 300});
   assert.equal(events.filter((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE').length, 0, 'nenhum aviso velho depois da troca manual');
-  assert.equal(conversations.readClaudeConversation(file, {runtime}).model, 'opencode/big-pickle', 'o descritor fica com a escolha manual');
+  assert.equal(conversations.readNativeConversation(file, {runtime}).model, 'opencode/big-pickle', 'o descritor fica com a escolha manual');
   assert.deepEqual(selections.at(-1), {model: 'opencode/big-pickle', effort: null});
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null});
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'});
@@ -226,7 +226,7 @@ test('troca manual durante o /default vence: descritor manual e nenhum aviso vel
 test('troca manual durante o /default vence: descritor manual e nenhum aviso velho (503 sem padrão, §657)', async (t) => {
   const {serve, adapter, events, file, runtime, selections, SERVER_ID} = await trocaManualDurantePadrao(t, {refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelStatus: 503, defaultModelDelayMs: 300});
   assert.equal(events.filter((item) => item.type === 'desk_warn' && item.code === 'OPENCODE_MODEL_UNAVAILABLE').length, 0, 'nenhum aviso velho depois da troca manual');
-  assert.equal(conversations.readClaudeConversation(file, {runtime}).model, 'opencode/big-pickle', 'o descritor fica com a escolha manual');
+  assert.equal(conversations.readNativeConversation(file, {runtime}).model, 'opencode/big-pickle', 'o descritor fica com a escolha manual');
   assert.deepEqual(selections.at(-1), {model: 'opencode/big-pickle', effort: null});
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/big-pickle', effort: null});
   assert.deepEqual(serve.sessions.get(SERVER_ID).model, {id: 'big-pickle', providerID: 'opencode'});
@@ -235,9 +235,9 @@ test('troca manual durante o /default vence: descritor manual e nenhum aviso vel
 test('/default atrasado: Q2 antes da resposta mantém a marca da Q1 pendente (#551)', async (t) => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-551-q2-'));
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  const file = conversations.createNativeConversation({runtime, engine: 'opencode', courseId: 'calc'});
   const SERVER_ID = 'ses551Q2AntesDoPadrao000000000000000';
-  conversations.updateClaudeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true}, {runtime});
+  conversations.updateNativeConversation(file, {nativeSessionId: SERVER_ID, nativeEstablished: true}, {runtime});
   const persistence = nativePersistence({descriptor: file, runtime});
   const {serve, service, events} = await createHarness(t,
     {refuseModelTurn: 'opencode/modelo-que-sumiu', defaultModelDelayMs: 800},

@@ -28,7 +28,7 @@ const NO_DEFAULT_SESSION = 'ses_528NoDefaultModel000000000000000';
 
 /** Marca a conversa como já estabelecida e com a sessão nativa salva. */
 function reopenable(runtime, file, nativeSessionId) {
-  conversations.updateClaudeConversation(file, {nativeEstablished: true, nativeSessionId}, {runtime});
+  conversations.updateNativeConversation(file, {nativeEstablished: true, nativeSessionId}, {runtime});
   return file;
 }
 

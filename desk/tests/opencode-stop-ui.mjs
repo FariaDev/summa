@@ -20,7 +20,7 @@ await withArtifacts('opencode-stop',async ctx=>{
  const runtime=ctx.runtime=newRuntime('opencode-stop'),folder=seedCourse(runtime,'Calculo');
  const queueLog=path.join(runtime,'queue.jsonl'),pendingFile=path.join(runtime,'mcp-pending');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const session=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const session=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session,courseStates:{Calculo:{session,sessions:[{path:session}]}}});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN,FAKE_OPENCODE_QUEUE_LOG:queueLog,FAKE_OPENCODE_MCP_PENDING_FILE:pendingFile}});

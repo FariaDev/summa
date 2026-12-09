@@ -33,8 +33,8 @@ function wireMessages(messages){
 }
 
 function seedConversation(runtime,courseId,nativeId,messages){
- const file=conversations.createClaudeConversation({runtime,courseId,engine:'opencode'});
- conversations.updateClaudeConversation(file,{nativeSessionId:nativeId,nativeEstablished:true,messages,preview:'Conversa '+nativeId},{runtime});
+ const file=conversations.createNativeConversation({runtime,courseId,engine:'opencode'});
+ conversations.updateNativeConversation(file,{nativeSessionId:nativeId,nativeEstablished:true,messages,preview:'Conversa '+nativeId},{runtime});
  return file;
 }
 

@@ -338,7 +338,7 @@ await withArtifacts('model-picker',async ctx=>{
  assert.equal(await page.locator('#session-title').getAttribute('data-session'),sessionFile,'a troca de provedor não criou sessão nova');
  for(const text of ['pergunta no provedor OpenAI','pergunta no provedor xAI','de volta ao provedor OpenAI'])
   assert.equal(await page.locator('.message.user',{hasText:text}).count(),1,`a fala “${text}” continua na conversa`);
- const descriptor=conversations.readClaudeConversation(sessionFile,{runtime});
+ const descriptor=conversations.readNativeConversation(sessionFile,{runtime});
  assert.match(descriptor.nativeSessionId,/^ses_/,'o servidor cunhou o ses_ da conversa');
  const requests=readServeLog();
  const ourTurns=requests.filter(entry=>entry.method==='POST'&&/^\/api\/session\/[^/]+\/prompt$/.test(String(entry.url))&&['pergunta no provedor OpenAI','pergunta no provedor xAI','de volta ao provedor OpenAI'].some(text=>String(entry.body?.text||'').includes(text)));
@@ -383,7 +383,7 @@ await withArtifacts('model-last',async ctx=>{
  await pollUntil(()=>page.locator('#session-title').getAttribute('data-session'),value=>value&&value!==session,{what:'a sessão nova'});
  await statusOnline(page,{timeout:60000});
  await pollUntil(()=>indicatorText(page),text=>text==='DeepSeek V4.1 Flash Free · alto',{what:'o indicador da sessão nova com o modelo e o esforço lembrados'});
- const descriptor=conversations.readClaudeConversation(await page.locator('#session-title').getAttribute('data-session'),{runtime});
+ const descriptor=conversations.readNativeConversation(await page.locator('#session-title').getAttribute('data-session'),{runtime});
  assert.equal(descriptor.model,'opencode/deepseek-v4.1-flash-free','o descritor da sessão nova guarda o último modelo');
  assert.equal(descriptor.effort,'high','o descritor da sessão nova guarda o último esforço');
  assert.deepEqual(errors,[],'nenhum erro de página');

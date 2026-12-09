@@ -7,8 +7,8 @@ import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launch
 const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
 await withArtifacts('claude-recovery',async ctx=>{
  const runtime=ctx.runtime=newRuntime('claude-recovery'),folder=seedCourse(runtime,'Recovery');
- const file=conversations.createClaudeConversation({runtime,courseId:'Recovery'});
- conversations.updateClaudeConversation(file,{delivery:{id:'in-flight',status:'accepted'},messages:[{role:'user',content:[{type:'text',text:'Artificial question'}]},{role:'assistant',content:[{type:'text',text:'Cached artificial answer'}]}]},{runtime});
+ const file=conversations.createNativeConversation({runtime,courseId:'Recovery',engine:'claude'});
+ conversations.updateNativeConversation(file,{delivery:{id:'in-flight',status:'accepted'},messages:[{role:'user',content:[{type:'text',text:'Artificial question'}]},{role:'assistant',content:[{type:'text',text:'Cached artificial answer'}]}]},{runtime});
  const starts=path.join(runtime,'opencode-starts'),trap=path.join(runtime,'opencode-trap.sh');
  fs.writeFileSync(trap,`#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo \"2.2.4\"; exit 0; fi\nprintf started >> '${starts}'\nexit 1\n`,{mode:0o755});
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Recovery',name:'Recovery',path:folder}]});
@@ -26,7 +26,7 @@ await withArtifacts('claude-recovery',async ctx=>{
  assert.equal(await page.locator('#effort-strip').getAttribute('aria-disabled'),'true','a faixa de esforço também');
  const declined=await page.evaluate(()=>window.desk.prompt({text:'Do not retry',refs:[]}));
  assert.equal(declined.sent,false);assert.equal(declined.retryable,false);
- assert.equal(conversations.readClaudeConversation(file,{runtime}).delivery.status,'uncertain');
+ assert.equal(conversations.readNativeConversation(file,{runtime}).delivery.status,'uncertain');
  assert.equal(fs.existsSync(starts),false,'Claude recovery must never launch OpenCode');
  await app.close();
  const corrupt='{corrupt';fs.writeFileSync(file,corrupt);
@@ -40,8 +40,8 @@ await withArtifacts('claude-recovery',async ctx=>{
  await page.evaluate(()=>window.desk.connect());
  const sent=await page.evaluate(()=>window.desk.prompt({text:'artificial pipeline',refs:[],images:[]}));
  assert.notEqual(sent.sent,false);
- for(let tries=0;tries<100&&conversations.readClaudeConversation(replacement.session,{runtime}).delivery?.status!=='settled';tries++)await new Promise(r=>setTimeout(r,20));
- const final=conversations.readClaudeConversation(replacement.session,{runtime});
+ for(let tries=0;tries<100&&conversations.readNativeConversation(replacement.session,{runtime}).delivery?.status!=='settled';tries++)await new Promise(r=>setTimeout(r,20));
+ const final=conversations.readNativeConversation(replacement.session,{runtime});
  assert.equal(final.delivery.status,'settled','receipt and final result were persisted by the real host');
  assert.equal(final.nativeEstablished,true);
  assert.equal(final.messages[0].role,'user');assert.equal(final.messages[1].role,'assistant');

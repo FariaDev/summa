@@ -44,7 +44,8 @@ test('leitura e anotações: o mesmo verbo do botão na frase, no erro e no avis
   assert.equal(en['attach.readFailed'], "Couldn't read the image.");
   assert.equal(ptBR['err.note.write'], 'Não foi possível guardar a nota.');
   assert.equal(ptBR['layout.status.saveFail'], 'Não foi possível guardar o layout.');
-  assert.equal(ptBR['ggb.bar.note'], 'O tutor pode ver e mexer na construção do GeoGebra.');
+  assert.equal(ptBR['ggb.bar.note'], 'Peça ao tutor para construir e conferir aqui.');
+  assert.equal(en['ggb.bar.note'], 'Ask the tutor to build and check here.');
   assert.equal(en['err.resume.noCourse'], 'No active course to save the record in.');
 });
 

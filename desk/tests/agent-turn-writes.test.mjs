@@ -42,8 +42,8 @@ function turnEnd(adapter, extra = {}) {
 }
 
 function descriptorHarness() {
-  const file = conversations.createClaudeConversation({runtime, courseId: 'calc'});
-  const record = conversations.readClaudeConversation(file, {runtime});
+  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
+  const record = conversations.readNativeConversation(file, {runtime});
   const adapter = fakeAgentAdapter({messages: record.messages});
   /* O adaptador real carrega o caminho do descritor (#119); o fake só ganha o
      mesmo campo para o aceite gravar o arquivo pequeno do turno. */
@@ -124,9 +124,9 @@ test('motor morre no meio do turno: o stop grava a pergunta e o que já chegou',
   const {file, adapter, service} = descriptorHarness();
   await service.request('prompt', {message: 'pergunta'});
   messageEnd(adapter, 'parcial');
-  assert.equal(conversations.readClaudeConversation(file, {runtime}).messages, undefined, 'o aceite não reescreve o descritor (#119)');
+  assert.equal(conversations.readNativeConversation(file, {runtime}).messages, undefined, 'o aceite não reescreve o descritor (#119)');
   service.stop();
-  assert.deepEqual(texts(conversations.readClaudeConversation(file, {runtime}).messages), ['pergunta', 'parcial'],
+  assert.deepEqual(texts(conversations.readNativeConversation(file, {runtime}).messages), ['pergunta', 'parcial'],
     'a queda do motor grava o que já tinha chegado');
 });
 
@@ -140,13 +140,13 @@ test('queda depois do aceite e antes do turn_end reabre com a pergunta e a entre
      emite `delivery`, então o teste chama o mesmo persistidor. */
   const deliveryId = service.messages[0].uuid;
   persistence.persistDelivery({id: deliveryId, status: 'accepted'});
-  assert.equal(conversations.readClaudeConversation(file, {runtime}).messages, undefined,
+  assert.equal(conversations.readNativeConversation(file, {runtime}).messages, undefined,
     'a leitura comum não junta o arquivo pequeno (#119)');
 
-  const recovered = conversations.recoverClaudeConversation(file, {runtime});
+  const recovered = conversations.recoverNativeConversation(file, {runtime});
   assert.deepEqual(texts(recovered.messages), ['pergunta'], 'a fala aceita volta para o descritor');
   assert.deepEqual(recovered.delivery, {id: deliveryId, status: 'uncertain'});
-  assert.deepEqual(texts(conversations.readClaudeConversation(file, {runtime}).messages), ['pergunta'],
+  assert.deepEqual(texts(conversations.readNativeConversation(file, {runtime}).messages), ['pergunta'],
     'a recuperação gravou a pergunta no descritor');
 });
 
@@ -157,8 +157,8 @@ test('gravação sem messages no meio do turno não apaga a pergunta pendente (#
   persistence.persistDelivery({id: deliveryId, status: 'accepted'});
   /* Uma gravação de metadado (aqui a entrega já assentada, como o lateral faz)
      reescreve o descritor sem `messages` e apagava o arquivo pequeno inteiro. */
-  conversations.updateClaudeConversation(file, {delivery: {id: deliveryId, status: 'settled'}}, {runtime});
-  const recovered = conversations.recoverClaudeConversation(file, {runtime});
+  conversations.updateNativeConversation(file, {delivery: {id: deliveryId, status: 'settled'}}, {runtime});
+  const recovered = conversations.recoverNativeConversation(file, {runtime});
   assert.deepEqual(texts(recovered.messages), ['pergunta'], 'a fala aceita sobrevive à gravação de metadado');
 });
 
@@ -168,7 +168,7 @@ test('reabrir depois da gravação completa e antes de apagar o arquivo pequeno 
   const deliveryId = service.messages[0].uuid;
   persistence.persistDelivery({id: deliveryId, status: 'accepted'});
   turnEnd(adapter);
-  assert.deepEqual(texts(conversations.readClaudeConversation(file, {runtime}).messages), ['pergunta']);
+  assert.deepEqual(texts(conversations.readNativeConversation(file, {runtime}).messages), ['pergunta']);
 
   /* Reconstitui o arquivo pequeno como ficaria se o processo morresse entre a
      gravação do descritor e o unlink que o apaga. */
@@ -176,7 +176,7 @@ test('reabrir depois da gravação completa e antes de apagar o arquivo pequeno 
     delivery: {id: deliveryId, status: 'accepted'},
     pendingMessages: [{role: 'user', content: [{type: 'text', text: 'pergunta'}]}],
   });
-  const recovered = conversations.recoverClaudeConversation(file, {runtime});
+  const recovered = conversations.recoverNativeConversation(file, {runtime});
   assert.deepEqual(texts(recovered.messages), ['pergunta'], 'a fala já gravada não entra de novo');
   assert.deepEqual(recovered.delivery, {id: deliveryId, status: 'uncertain'});
 });
@@ -199,7 +199,7 @@ test('stopBridge na troca de sessão grava o pendente antes de soltar a ponte', 
   messageEnd(adapter, 'parcial');
   host.stopBridge();
   assert.equal(live.bridge, null);
-  assert.deepEqual(texts(conversations.readClaudeConversation(file, {runtime}).messages), ['pergunta', 'parcial']);
+  assert.deepEqual(texts(conversations.readNativeConversation(file, {runtime}).messages), ['pergunta', 'parcial']);
 });
 
 test('conversationData no meio do turno grava o pendente antes de ler o descritor', async () => {
@@ -212,11 +212,11 @@ test('conversationData no meio do turno grava o pendente antes de ler o descrito
 
   assert.equal(host.conversationData({messages: false}).messages, undefined);
   assert.equal(saves(), 0, 'metadados não forçam gravação; o aceite também não reescreve (#119)');
-  assert.equal(conversations.readClaudeConversation(file, {runtime}).messages, undefined, 'o descritor ainda está sem o turno');
+  assert.equal(conversations.readNativeConversation(file, {runtime}).messages, undefined, 'o descritor ainda está sem o turno');
 
   const data = host.conversationData();
   assert.deepEqual(texts(data.messages), ['pergunta', 'parcial'], 'a leitura pesada recebe a resposta parcial');
-  assert.deepEqual(texts(conversations.readClaudeConversation(file, {runtime}).messages), ['pergunta', 'parcial']);
+  assert.deepEqual(texts(conversations.readNativeConversation(file, {runtime}).messages), ['pergunta', 'parcial']);
   assert.equal(saves(), 1, 'a leitura grava o pendente uma vez');
 });
 
@@ -238,7 +238,7 @@ test('delivery e uncertain gravados por outro caminho preservam a fronteira e a 
   persistence.persistDelivery({id: 'd-1', status: 'accepted'});
   turnEnd(adapter, {uncertain: true});
   persistence.persistDelivery({id: 'd-1', status: 'uncertain'});
-  const saved = conversations.readClaudeConversation(file, {runtime});
+  const saved = conversations.readNativeConversation(file, {runtime});
   assert.deepEqual(texts(saved.messages), ['pergunta', 'parcial']);
   assert.deepEqual(saved.delivery, {id: 'd-1', status: 'uncertain'});
   assert.equal(saved.importedPrefixLength, 0);
@@ -271,10 +271,10 @@ test('descritor gravado no meio do turno reabre igual, sem linha duplicada', asy
   await service.request('prompt', {message: 'pergunta'});
   messageEnd(adapter, 'bloco 1');
   t.mock.timers.tick(8000);
-  assert.deepEqual(texts(conversations.readClaudeConversation(file, {runtime}).messages), ['pergunta', 'bloco 1'], 'uma queda aqui mantém o que estava na tela');
+  assert.deepEqual(texts(conversations.readNativeConversation(file, {runtime}).messages), ['pergunta', 'bloco 1'], 'uma queda aqui mantém o que estava na tela');
   messageEnd(adapter, 'bloco 2');
   turnEnd(adapter);
-  assert.deepEqual(texts(conversations.readClaudeConversation(file, {runtime}).messages), ['pergunta', 'bloco 1', 'bloco 2']);
+  assert.deepEqual(texts(conversations.readNativeConversation(file, {runtime}).messages), ['pergunta', 'bloco 1', 'bloco 2']);
 });
 
 /* 3ª revisão do release: uma resposta longa num passo só não tem `message_end`

@@ -198,7 +198,7 @@ function writeClaudeTranscript({record, name, dir, newCourseId, written, log, en
   fs.mkdirSync(dir, {recursive: true});
   const staging = fs.mkdtempSync(path.join(dir, '.mesa-transcript-'));
   try {
-    const staged = conversations.createClaudeConversation({runtime: staging, courseId: newCourseId, engine});
+    const staged = conversations.createNativeConversation({runtime: staging, courseId: newCourseId, engine});
     const patch = {};
     if (Number.isFinite(record.started) && record.started >= 0) patch.started = record.started;
     if (typeof record.preview === 'string') patch.preview = record.preview.slice(0, 4000);
@@ -211,15 +211,15 @@ function writeClaudeTranscript({record, name, dir, newCourseId, written, log, en
        que não existem no destino. */
     if (typeof record.importedTranscript === 'string' && record.importedTranscript.length <= 50000) patch.importedTranscript = record.importedTranscript;
     try {
-      conversations.updateClaudeConversation(staged, patch, {runtime: staging});
+      conversations.updateNativeConversation(staged, patch, {runtime: staging});
     } catch (error) {
       /* Mensagens que o módulo normalizador não aceita ficam fora; o descritor
          continua válido e a importação não vira "descritor corrompido". */
       delete patch.messages;
-      conversations.updateClaudeConversation(staged, patch, {runtime: staging});
+      conversations.updateNativeConversation(staged, patch, {runtime: staging});
       log(`importação: conversa Claude ${name} entra sem as mensagens inválidas: ${error.message}`);
     }
-    const descriptor = conversations.readClaudeConversation(staged, {runtime: staging});
+    const descriptor = conversations.readNativeConversation(staged, {runtime: staging});
     if (!descriptor) throw new PackageError(uiMsg('err.pkg.badClaude', {name}));
     if (typeof record.nativeSessionId === 'string' && record.nativeSessionId) descriptor.importedFrom = record.nativeSessionId;
     /* #4: o descritor vira transcrição com os bytes inline; os anexos do

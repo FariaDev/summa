@@ -366,7 +366,7 @@ await withArtifacts('calculator-off',async ctx=>{
  await page.waitForSelector('#expression');
  const before=await page.evaluate(()=>{
   const r=sel=>{const el=document.querySelector(sel);const b=el.getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height};};
-  return {messages:r('#messages'),chat:r('#chat'),sidebar:r('#sidebar')};
+  return {messages:r('#messages'),state:r('#tutor-state'),chat:r('#chat'),sidebar:r('#sidebar')};
  });
  await ctx.app.close();
  fs.rmSync(withCalc,{recursive:true,force:true});
@@ -382,10 +382,12 @@ await withArtifacts('calculator-off',async ctx=>{
  for(const sel of ['#calculator','#calc-divider','#expression','#result','#calc-toggle'])assert.equal(await page.locator(sel).isHidden(),true,`${sel} some com calculator:false`);
  const after=await page.evaluate(()=>{
   const r=sel=>{const el=document.querySelector(sel);const b=el.getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height};};
-  return {messages:r('#messages'),chat:r('#chat'),sidebar:r('#sidebar')};
+  return {messages:r('#messages'),state:r('#tutor-state'),chat:r('#chat'),sidebar:r('#sidebar')};
  });
- const gained=after.messages.height-before.messages.height;
- assert.ok(gained>=BAR-2,`o espaço da linha volta para as mensagens (ganhou ${gained}px)`);
+ /* Com a conversa vazia, o espaço volta para o bloco do convite (#784), não
+    para o #messages — a soma dos dois é a área útil da coluna. */
+ const gained=(after.messages.height+after.state.height)-(before.messages.height+before.state.height);
+ assert.ok(gained>=BAR-2,`o espaço da linha volta para a área da conversa (ganhou ${gained}px)`);
  assert.ok(near(after.chat.bottom,after.sidebar.bottom,1.5),'a conversa desce até o pé da coluna');
  await reviewShot(page,out,'desligada-claro-1440.png');
  await size(ctx.app,page,900,650);

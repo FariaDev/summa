@@ -47,7 +47,7 @@ function seeded(tag){
  fs.mkdirSync(pdfs,{recursive:true});
  fs.writeFileSync(path.join(pdfs,'Limites.pdf'),tinyPdf('Limites',2));
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const session=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const session=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session,courseStates:{Calculo:{session,sessions:[{path:session}]}}});
  return {runtime,folder,pdfs};
 }

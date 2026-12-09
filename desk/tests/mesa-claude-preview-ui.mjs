@@ -18,7 +18,7 @@ const FIXTURE=path.join(DESK,'tests/fixtures/claude-sdk-activity-fake.mjs');
 async function boot(ctx,tag,flow){
  const runtime=ctx.runtime=fs.mkdtempSync(path.join(os.tmpdir(),`mesa-claude-preview-${tag}-`));
  const folder=seedCourse(runtime,'Synthetic');
- const file=conversations.createClaudeConversation({runtime,courseId:'Synthetic'});
+ const file=conversations.createNativeConversation({runtime,courseId:'Synthetic',engine:'claude'});
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Synthetic',name:'Física sintética',path:folder}]});
  writeDeskJson(runtime,{courseId:'Synthetic',session:file,courseStates:{Synthetic:{session:file,sessions:[{path:file}]}}});
  const previewOut=path.join(runtime,'claude-preview.json'),revisionOut=path.join(runtime,'claude-revision.json');

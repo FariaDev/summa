@@ -71,8 +71,8 @@ function createClaudeSideEngine({
   const Adapter = deps.Adapter || ClaudeAdapter;
   const Service = deps.Service || ClaudeService;
   if (typeof prepare !== 'function') throw Error(invalidValue('prepare', prepare, 'function (preparação do Claude no chat lateral)'));
-  conversations.recoverClaudeConversation(descriptor, {runtime});
-  const record = conversations.readClaudeConversation(descriptor, {runtime});
+  conversations.recoverNativeConversation(descriptor, {runtime});
+  const record = conversations.readNativeConversation(descriptor, {runtime});
   if (!record) throw Error(message('err.sidechat.recordMissing'));
   const {cwd, systemPrompt} = prepare(record);
   const deliveryUncertain = record.delivery?.status === 'uncertain';
@@ -99,7 +99,7 @@ function createClaudeSideEngine({
     listMaterials: typeof listMaterials === 'function' ? listMaterials : null,
     showCard: typeof showCard === 'function' ? showCard : null,
     persistDelivery(delivery) {
-      conversations.updateClaudeConversation(descriptor, {
+      conversations.updateNativeConversation(descriptor, {
         delivery,
         ...(delivery.status === 'accepted' ? {nativeEstablished: true} : {}),
       }, {runtime});
@@ -111,18 +111,18 @@ function createClaudeSideEngine({
     messages: record.messages || [],
     resolveImages: parts => attachments.resolveImageParts(parts, {runtime, descriptor}),
     onMessages(messages) {
-      conversations.updateClaudeConversation(descriptor, {
+      conversations.updateNativeConversation(descriptor, {
         messages,
         preview: previewFromMessages(messages, record.preview),
       }, {runtime});
     },
     onSelection(patch) {
-      conversations.updateClaudeConversation(descriptor, patch, {runtime});
+      conversations.updateNativeConversation(descriptor, patch, {runtime});
     },
     onInit(event) {
       const patch = {};
       if (event?.executable && fs.existsSync(event.executable)) patch.pinnedExecutable = fs.realpathSync(event.executable);
-      if (Object.keys(patch).length) conversations.updateClaudeConversation(descriptor, patch, {runtime});
+      if (Object.keys(patch).length) conversations.updateNativeConversation(descriptor, patch, {runtime});
       if (event?.executableNote) log?.('sidechat', event.executableNote);
     },
   });
@@ -196,12 +196,12 @@ function nativeSideChannel({engine, id, service, onEvent, log}) {
  * @param {{id: string, descriptor: string, runtime: string,
  *   connect: (request: {descriptor: string, record: object, id?: string}) => InstanceType<typeof import('./src/agents/service.cjs').NativeService>,
  *   onEvent: (event: object) => void, log: (scope: string, line: string) => void}} options
- * @example createOpenCodeSideEngine({id, descriptor: descriptor.claude, runtime, connect: openCodeTutor.connectSide, onEvent, log})
+ * @example createOpenCodeSideEngine({id, descriptor: descriptor.nativePath, runtime, connect: openCodeTutor.connectSide, onEvent, log})
  */
 function createOpenCodeSideEngine({id, descriptor, runtime, connect, onEvent, log} = /** @type {any} */ ({})) {
   if (typeof connect !== 'function') throw Error(invalidValue('connect', connect, 'function (serviço OpenCode do chat lateral)'));
-  conversations.recoverClaudeConversation(descriptor, {runtime});
-  const record = conversations.readClaudeConversation(descriptor, {runtime});
+  conversations.recoverNativeConversation(descriptor, {runtime});
+  const record = conversations.readNativeConversation(descriptor, {runtime});
   if (!record) throw Error(message('err.sidechat.recordMissing'));
   const service = connect({descriptor, record, id});
   const channel = nativeSideChannel({engine: 'opencode', id, service, onEvent, log});

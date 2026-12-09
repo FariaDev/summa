@@ -10,7 +10,7 @@
  *   node tests/sidechat-claude-ipc-smoke.mjs
  *
  * O wiring do main é exercitado de verdade (`createEngine` → fábrica do canal
- * lateral): com o main antigo (`descriptor` OBJETO em vez de `descriptor.claude`)
+ * lateral): com o main antigo (`descriptor` OBJETO em vez de `descriptor.nativePath`)
  * este arquivo falha no primeiro prompt do lateral, com "registro indisponível".
  * Para a regressão controlada, aponte SIDECHAT_CLAUDE_ENTRY para uma cópia
  * temporária do main com o wiring antigo; o padrão é o main real do app.

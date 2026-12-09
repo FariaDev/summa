@@ -49,6 +49,9 @@
           width:fit.width,height:fit.height,
           showToolBar:true,showAlgebraInput:true,showMenuBar:true,
           showZoomButtons:true,enableShiftDragZoom:true,
+          /* #785: o teclado virtual não abre sozinho ao focar/com carregar; o
+             aluno abre pelo botão de teclado da barra de entrada. */
+          showKeyboardOnFocus:false,
           language:'pt',preventFocus:false,
           appletOnLoad:()=>{
             window.__ggbReady=true;

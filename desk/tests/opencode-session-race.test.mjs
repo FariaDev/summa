@@ -69,8 +69,8 @@ test('host: troca A→B durante o primeiro connect não grava ses_ de A em B', a
   t.after(() => serve.close());
   const runtime = tempDir();
   t.after(() => fs.rmSync(runtime, {recursive: true, force: true}));
-  const descriptorA = conversations.createClaudeConversation({runtime, courseId: 'c', engine: 'opencode'});
-  const descriptorB = conversations.createClaudeConversation({runtime, courseId: 'c', engine: 'opencode'});
+  const descriptorA = conversations.createNativeConversation({runtime, courseId: 'c', engine: 'opencode'});
+  const descriptorB = conversations.createNativeConversation({runtime, courseId: 'c', engine: 'opencode'});
   const live = {session: descriptorA, courseId: 'c', freeSessionId: '', opencodeHost: {keyEnv: () => ({})}};
   live.languageHost = {tutorLanguage: () => 'pt-BR', t: (key) => key === 'opencode.session.title' ? 'Summa' : key};
   live.activityBridge = {grant: () => ({url: 'http://127.0.0.1:1/a', token: 't0'}), revoke: () => {}};
@@ -78,7 +78,7 @@ test('host: troca A→B durante o primeiro connect não grava ses_ de A em B', a
   const host = createOpenCodeTutorHost({live, runtime, ggbBridge: () => '/tmp/ggb.json', appendLog: () => {},
     captureActivityScope: () => ({}),
     prepareOpenCode: () => {
-      const record = conversations.readClaudeConversation(live.session, {runtime});
+      const record = conversations.readNativeConversation(live.session, {runtime});
       return {cwd: runtime, systemPrompt: 'mesa', record};
     },
     openCodeBinary: () => '/fake/opencode', readVersion: fakeReadVersion,
@@ -88,6 +88,6 @@ test('host: troca A→B durante o primeiro connect não grava ses_ de A em B', a
   t.after(() => { try { service.stop(); } catch {} host.release(); });
   live.session = descriptorB;
   try { await service.adapter.connect(); } catch {}
-  const recordB = conversations.readClaudeConversation(descriptorB, {runtime});
+  const recordB = conversations.readNativeConversation(descriptorB, {runtime});
   assert.equal(recordB.nativeSessionId || '', '', `B ficou com o ses_ de A: ${recordB.nativeSessionId}`);
 });

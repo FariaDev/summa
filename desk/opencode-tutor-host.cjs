@@ -134,7 +134,7 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
     /* O ses_ tardio não pode cair no descritor que abriu depois (#r5-C):
        o callback confere o descritor do connect, não o `live` da hora. */
     const descriptorAtConnect = live.session;
-    conversations.recoverClaudeConversation(descriptorAtConnect, {runtime});
+    conversations.recoverNativeConversation(descriptorAtConnect, {runtime});
     const {cwd, systemPrompt, record} = prepareOpenCode();
     const persistence = nativePersistence({descriptor: live.session, runtime, preview: record.preview});
     const activityGrant = grantActivity();
@@ -149,7 +149,7 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
       ...ownerSeat(), persistDelivery: persistence.persistDelivery, log, readVersion,
       /* O servidor cunha o `ses_` na primeira ligação; o descritor o guarda uma vez.
          Devolver `false` ao declinar diz ao adaptador que a gravação continua pendente (#771). */
-      onSessionId: (id) => { if (live.session !== descriptorAtConnect) return false; conversations.updateClaudeConversation(descriptorAtConnect, {nativeSessionId: id}, {runtime}); },
+      onSessionId: (id) => { if (live.session !== descriptorAtConnect) return false; conversations.updateNativeConversation(descriptorAtConnect, {nativeSessionId: id}, {runtime}); },
       mcpConfig: () => mesaMcpConfig({execPath, ggbBridge: ggbBridge(), activityGrant, materialGrant: live.tutorMaterialGrant, cardGrant: activityGrant, tutorLanguage: live.languageHost.tutorLanguage()}),
       /* #55: sem as ferramentas da Mesa, o tutor recebe esta linha no idioma
          dele e diz ao aluno em vez de improvisar `read`/`skill`. */
@@ -172,7 +172,7 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
    * Serviço do chat lateral OpenCode (#74): mesmo servidor da principal,
    * descritor e pasta próprios. O MCP traz só `ler_pdf`: o lateral não publica
    * atividade nem figura. O token é próprio e não substitui o da principal.
-   * @param {{descriptor: string, record: NonNullable<ReturnType<typeof conversations.readClaudeConversation>>, id?: string, bookId?:string}} side
+   * @param {{descriptor: string, record: NonNullable<ReturnType<typeof conversations.readNativeConversation>>, id?: string, bookId?:string}} side
    * @returns {InstanceType<typeof NativeService>}
    */
   function connectSide({descriptor, record, id = '', bookId = ''}) {
@@ -194,7 +194,7 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
       conversationId: descriptor, sessionId: record.nativeSessionId || '', resume: record.nativeEstablished, directory: cwd,
       systemPrompt, selection: {model: record.model || null, effort: record.effort || null}, sessionTitle: sessionTitle(),
       ...ownerSeat(), persistDelivery: persistence.persistDelivery, log, readVersion,
-      onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime}),
+      onSessionId: (id) => conversations.updateNativeConversation(descriptor, {nativeSessionId: id}, {runtime}),
       mcpConfig: () => mesaMcpConfig({execPath, ggbBridge: '', activityGrant, cardGrant, tutorLanguage: live.languageHost.tutorLanguage(), pdfOnly: !bookId, bookOnly: Boolean(bookId)}),
       mcpUnavailableNote: () => live.languageHost.tutorT('opencode.mcp.unavailableTutor'),
     });

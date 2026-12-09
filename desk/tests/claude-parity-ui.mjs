@@ -18,7 +18,7 @@ const lastAnswer=page=>page.locator('#messages .message.assistant .body').last()
 
 await withArtifacts('claude-parity',async ctx=>{
  const runtime=ctx.runtime=newRuntime('claude-parity'),folder=seedCourse(runtime,'Paridade');
- const file=conversations.createClaudeConversation({runtime,courseId:'Paridade'});
+ const file=conversations.createNativeConversation({runtime,courseId:'Paridade',engine:'claude'});
  const starts=path.join(runtime,'opencode-starts'),trap=path.join(runtime,'opencode-trap.sh'),log=path.join(runtime,'claude-prompts.log');
  fs.writeFileSync(trap,`#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then echo \"2.2.4\"; exit 0; fi\nprintf started >> '${starts}'\nexit 1\n`,{mode:0o755});
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Paridade',name:'Paridade',path:folder}]});

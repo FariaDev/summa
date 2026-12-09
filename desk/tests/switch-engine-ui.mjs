@@ -29,7 +29,7 @@ await withArtifacts('switch-engine',async ctx=>{
  const runtime=ctx.runtime=newRuntime('switch-engine');
  const folder=seedCourse(runtime,'Calculo');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const first=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const first=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session:first,courseStates:{Calculo:{session:first,sessions:[{path:first}]}}});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  const app=ctx.app=await launchDesk({runtime,pi:false,env:{
@@ -89,7 +89,7 @@ await withArtifacts('switch-engine',async ctx=>{
  const claudeSession=await currentSession(page);
  assert.match(path.basename(claudeSession),/^claude-[0-9a-f-]{36}\.json$/,'o destino da troca é Claude');
  assert.equal(fs.readFileSync(opencodeSession,'utf8'),opencodeBytes,'o descritor de origem não é reescrito');
- const claudeRecord=conversations.readClaudeConversation(claudeSession,{runtime});
+ const claudeRecord=conversations.readNativeConversation(claudeSession,{runtime});
  assert.match(claudeRecord.importedTranscript,/aluno: Pergunta que precisa atravessar a troca/);
  assert.match(claudeRecord.importedTranscript,/tutor: Resposta do OpenCode falso/);
  assert.deepEqual(claudeRecord.origin,{session:opencodeSession,engine:'opencode'});
@@ -109,7 +109,7 @@ await withArtifacts('switch-engine',async ctx=>{
  await statusOnline(page,{timeout:60000});
  const backSession=await currentSession(page);
  assert.match(path.basename(backSession),/^opencode-[0-9a-f-]{36}\.json$/,'o destino de volta é OpenCode');
- const backRecord=conversations.readClaudeConversation(backSession,{runtime});
+ const backRecord=conversations.readNativeConversation(backSession,{runtime});
  assert.match(backRecord.importedTranscript,/tutor: Resposta de teste do Claude \(fixture\)/);
  assert.deepEqual(backRecord.origin,{session:claudeSession,engine:'claude'});
  assert.ok((await sessionIds(page)).includes(claudeSession),'a conversa Claude continua na lista');

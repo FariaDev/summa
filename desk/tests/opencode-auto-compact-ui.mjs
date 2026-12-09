@@ -26,7 +26,7 @@ await withArtifacts('opencode-auto-compact',async ctx=>{
  const runtime=ctx.runtime=newRuntime('opencode-auto-compact'),folder=seedCourse(runtime,'Calculo');
  const serveLog=path.join(trackTempDir(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-oc-auto-'))),'serve.jsonl');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Calculo',name:'Cálculo',path:folder}]});
- const first=conversations.createClaudeConversation({runtime,courseId:'Calculo',engine:'opencode'});
+ const first=conversations.createNativeConversation({runtime,courseId:'Calculo',engine:'opencode'});
  writeDeskJson(runtime,{courseId:'Calculo',session:first,courseStates:{Calculo:{session:first,sessions:[{path:first}]}}});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  /* O fake compacta sozinho depois do SEGUNDO turno: o primeiro deixa o medidor

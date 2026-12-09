@@ -24,6 +24,8 @@ por exemplo `npx serve site/dist`.
 - Downloads: `lib/downloads.mjs` procura `Summa-X.Y.Z.dmg`, `Summa-Setup-X.Y.Z.exe` e
   `Summa-X.Y.Z-x86_64.AppImage` na Release mais nova que tiver cada um
   (nomes do `docs/agents/release.md`). Sem nenhum, o botão leva à página de Releases.
+- `llms.txt` (PT na raiz, EN em `en/`), `robots.txt` e `sitemap.xml`: o build gera os três
+  das mesmas fontes (`lib/llms.mjs` usa as strings e os downloads escolhidos); o Pages não gera nenhum.
 - Conectar (`connect.*` nos strings) repete o login do app: `releaseNotes.login.*` e
   `opencodeProviders.*` em `desk/src/locales/`. Mudou o fluxo lá, mude aqui.
 - Celular e tablet não recebem instalador: `src/assets/js/os.js` dá `mobile` e

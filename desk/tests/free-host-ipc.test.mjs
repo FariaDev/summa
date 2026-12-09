@@ -153,8 +153,8 @@ test('boot conclui diário committing: publica pasta, recibo e matéria no confi
   const fx = makeRuntime('recover-commit');
   const record = (() => {
     store.ensureWorkspace(fx.runtime, {sessionId: 'rec-commit', title: 'Rec Concluir'});
-    const nativePath = conversations.createClaudeConversation({runtime: fx.runtime, courseId: store.freeCourseId(), engine: 'claude'});
-    conversations.updateClaudeConversation(nativePath, {messages: [{role: 'user', content: [{type: 'text', text: 'histórico preservado'}]}]}, {runtime: fx.runtime});
+    const nativePath = conversations.createNativeConversation({runtime: fx.runtime, courseId: store.freeCourseId(), engine: 'claude'});
+    conversations.updateNativeConversation(nativePath, {messages: [{role: 'user', content: [{type: 'text', text: 'histórico preservado'}]}]}, {runtime: fx.runtime});
     store.setNativePath(fx.runtime, 'rec-commit', nativePath);
     const source = path.join(fx.runtime, 'origem.pdf');
     fs.writeFileSync(source, tinyPdf('material da recuperação final'));
