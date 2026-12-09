@@ -165,6 +165,61 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await page.locator('#sidechat-send').click();
   await page.waitForFunction(() => document.querySelector('#sidechat-messages')?.textContent.includes('Resposta do OpenCode falso'), undefined, {timeout: 60000});
   assert.equal(await page.locator(NOTE).isHidden(), true, 'sem aviso de limite na resposta paga');
+
+  /* 6. Corrida da troca (#623 item 4): uma instância própria com api falsa
+     controlável. Trocar de sessão durante o `await` não pode gravar o
+     modelo na sessão nova nem fechar o aviso dela. */
+  await page.evaluate(async () => {
+    const mod = await import('./src/sidechat/sidechat-free-limit.mjs');
+    document.querySelector('#sidechat-free-limit-note')?.remove();
+    const root = document.createElement('div');
+    root.id = 'corrida-623';
+    /* Perto do pé, como o aviso real (acima do composer): o popover abre
+       para cima a partir do chip e precisa caber na janela. */
+    root.style.cssText = 'position:fixed;left:400px;bottom:120px;width:300px';
+    document.body.append(root);
+    const state = {id: 'sessao-1', model: 'opencode/gpt-5.5', engine: 'opencode'};
+    let falhar = false, resolver = null;
+    const apiFalsa = {
+      sidechatSetModel: ({model}) => falhar
+        ? Promise.reject(new Error('falha simulada 623'))
+        : new Promise((resolve) => { resolver = () => resolve({model: `${model.provider}/${model.id}`}); }),
+    };
+    const livre = mod.createSidechatFreeLimit({state, api: () => apiFalsa, root: () => root});
+    window.__c623 = {state, livre, root, setFalhar: (v) => { falhar = v; }, release: () => resolver?.(), pendente: () => resolver !== null,
+      chip: () => document.querySelector('#corrida-623 .sidechat-free-limit-modelo')};
+    await livre.paint();
+  });
+  /* Os cliques são de verdade (Playwright): o popover fecha no foco, e o
+     clique sintético do `evaluate` não exercita o caminho do usuário. */
+  /* A lista centra a linha escolhida com rolagem e as linhas fora da vista
+     ficam sem caixa (`content-visibility`): o alvo é a linha vizinha da
+     selecionada, já visível — outro modelo qualquer serve para a corrida. */
+  const escolher623 = async () => {
+    const id = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#sidechat-model-pop [data-key]')];
+      const at = rows.findIndex((row) => row.dataset.key === '["opencode","gpt-5.5"]');
+      const row = rows[at + 1] || rows[at - 1] || rows[0];
+      row?.scrollIntoView({block: 'center'});
+      return row ? JSON.parse(row.dataset.key)[1] : '';
+    });
+    await page.waitForTimeout(150);
+    await page.locator(`#sidechat-model-pop [data-key='["opencode","${id}"]']`).first().click({force: true});
+    return id;
+  };
+  await page.locator('#corrida-623 .free-limit-action').click();
+  await page.locator('#sidechat-model-pop:not([hidden])').waitFor({timeout: 5000});
+  const escolhida623 = await escolher623();
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => window.__c623.pendente()), true, `a troca está em voo (a api falsa foi chamada): ${JSON.stringify(await page.evaluate(() => ({
+    popDisabled: document.querySelector('#sidechat-model-pop')?.dataset.disabled,
+    listaDisabled: document.querySelector('#sidechat-model-list')?.getAttribute('aria-disabled'),
+    selecionada: document.querySelector('#sidechat-model-pop [aria-selected="true"]')?.dataset.key,
+  })))}`);
+  await page.evaluate(() => { window.__c623.state.id = 'sessao-2'; window.__c623.release(); });
+  await page.waitForTimeout(120);
+  const modeloNaNovaSessao = await page.evaluate(() => window.__c623.state.model);
+  assert.equal(modeloNaNovaSessao, 'opencode/gpt-5.5', 'a troca que resolve após a sessão mudar não grava na nova (#623 item 4)');
   assert.deepEqual(errors, [], 'sem erro de página');
   await fake.close();
 });

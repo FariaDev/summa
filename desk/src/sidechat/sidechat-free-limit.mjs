@@ -154,16 +154,25 @@ export function createSidechatFreeLimit({state,api,root}){
  async function applyModel(provider,id){
   if(!state.id||!provider||!id||!seletor)return;
   if(typeof api()?.sidechatSetModel!=='function'){toast(uiMessage('sidechat.err.bridge'));return;}
-  seletor.picker.setDisabled(true);
+  /* Capturar antes do `await` (#623 item 4): trocar de sessão durante a
+     chamada não pode gravar o modelo na sessão nova nem fechar o aviso
+     dela — a resposta vale só para a sessão que pediu. */
+  const sessao=state.id;
+  const alvo=seletor;
+  alvo.picker.setDisabled(true);
   try{
-   const payload=await api().sidechatSetModel({id:state.id,model:{provider,id}});
-   state.model=String(payload?.model||`${provider}/${id}`);
-   hide();
+   const payload=await api().sidechatSetModel({id:sessao,model:{provider,id}});
+   if(state.id===sessao){
+    state.model=String(payload?.model||`${provider}/${id}`);
+    hide();
+   }
   }catch(error){
-   toast(error.message);
-   pintarChip();
+   if(state.id===sessao){
+    toast(error.message);
+    pintarChip();
+   }
   }finally{
-   seletor.picker.setDisabled(false);
+   alvo.picker.setDisabled(false);
   }
  }
 
