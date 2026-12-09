@@ -169,7 +169,7 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  assert.equal(await page.locator('#sidechat-prompt').inputValue(),'','o rascunho do chat lateral não vaza na troca de conversa');
 
  /* ---- 7. Referências: estado claro + detalhes ---- */
- assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf, p\.\s?1/,'a linha do contexto lista material e página');
+ assert.match(await page.locator('#context-summary').textContent(),/Limites\.pdf p\.\s?1/,'a linha do contexto lista material e página');
  await page.locator('#include-refs').click();
  assert.equal(await page.locator('#include-refs').getAttribute('aria-pressed'),'false','o alternador mostra o estado desligado');
  assert.doesNotMatch(await page.locator('#context-summary').textContent(),/\.pdf/,'desligar o toggle tira os PDFs da linha do contexto');

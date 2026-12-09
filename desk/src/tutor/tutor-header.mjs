@@ -165,19 +165,13 @@ function modelRoom(model,floor){
  const whole=Math.min(model.scrollWidth,Number.isFinite(cap)?cap:Infinity);
  return model.clientWidth+1>=Math.min(whole,floor);
 }
-/* O resumo do Vai junto (#629): ao encolher, o nome do material tem
-   prioridade sobre o do modelo — um degrau só vale se o resumo couber
-   inteiro; cortado, o indicador desce um degrau (o nome completo segue
-   no `title` da linha e no clique que abre o Contexto). */
-function summaryCut(row){
- const summary=row.querySelector('#context-summary');
- if(!summary||!summary.getClientRects().length)return false;
- if(summary.scrollWidth>summary.clientWidth+1)return true;
- return [...summary.querySelectorAll('.goes-pill-name')].some(name=>name.scrollWidth>name.clientWidth+1);
-}
+/* O nome do modelo tem prioridade sobre o resumo do Vai junto (revisão da
+   #789 sobre #629): ao encolher, quem ganha reticências é o resumo — o nome
+   completo segue no `title` da linha. O indicador só desce de degrau pelo
+   espaço do próprio nome (piso `--mi-model-floor`), então o degrau "icon"
+   só entra mais estreito do que entrava com o resumo barrando a fileira. */
 function rowFits(row,floor){
  if(row.scrollWidth>row.clientWidth+1)return false;
- if(summaryCut(row))return false;
  const model=row.querySelector('#model-indicator .mi-model');
  return !model||modelRoom(model,floor);
 }

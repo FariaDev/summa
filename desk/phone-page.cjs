@@ -88,7 +88,7 @@ const ICON = {
 const SCRIPT = `
 const texts=JSON.parse(document.getElementById('texts').textContent);
 const $=id=>document.getElementById(id);
-const main=document.querySelector('main'),status=$('status'),ready=$('ready'),progress=$('progress'),fillBar=$('bar-fill'),log=$('log'),sent=$('sent'),doneMark=$('done-mark').content;
+const main=document.querySelector('main'),status=$('status'),ready=$('ready'),progress=$('progress'),fillBar=$('bar-fill'),sent=$('sent'),doneMark=$('done-mark').content;
 for(const el of document.querySelectorAll('[data-style]'))for(const rule of el.dataset.style.split(';')){const at=rule.indexOf(':');if(at>0)el.style.setProperty(rule.slice(0,at).trim(),rule.slice(at+1).trim());}
 let sentCount=0;
 const thumbs=new Map();
@@ -110,17 +110,17 @@ function addThumb(item){
  const thumb=document.createElement('figure');thumb.className='thumb pending';
  const img=document.createElement('img');img.alt='';img.src=URL.createObjectURL(item.file);
  const mark=document.createElement('span');mark.className='done';mark.append(doneMark.cloneNode(true));
- thumb.append(img,mark);sent.append(thumb);document.querySelector('.sent-title').hidden=false;
+ thumb.append(img,mark);sent.append(thumb);
  thumbs.set(item,thumb);
 }
 function dropThumb(item){
  const thumb=thumbs.get(item);thumbs.delete(item);
  URL.revokeObjectURL(thumb.querySelector('img').src);thumb.remove();
- if(!sent.children.length)document.querySelector('.sent-title').hidden=true;
+ if(!document.querySelector('#sent .thumb:not(.pending)'))document.querySelector('.sent-title').hidden=true;
 }
 function markSent(item,done,total){
  const thumb=thumbs.get(item);thumb.classList.remove('pending');thumb.querySelector('img').alt=fill(texts.sentAlt,{n:sentCount+=1});
- const entry=document.createElement('li');entry.textContent=fill(texts.sent,{n:done,total});log.prepend(entry);
+ document.querySelector('.sent-title').hidden=false;
 }
 function showPhase(name,{done,total,verdict}){
  if(name==='offline'){progress.classList.remove('busy');setState('offline');return;}
@@ -155,6 +155,35 @@ function offlineHtml(t) {
 <p>${escapeHtml(t('phone.page.networkHelp'))}</p>
 <button id="retry" class="btn primary" type="button">${escapeHtml(t('phone.page.retry'))}</button>
 </section>`;
+}
+
+/**
+ * A página do link vencido: o caminho tinha a forma da página, mas o token não
+ * confere (link de outra sessão, QR antigo). O host a serve com 404; sem a forma
+ * de página, o 404 continua seco e igual ao de caminho que não existe.
+ *
+ * @param {{t: (key: string, args?: Record<string, string|number>) => string, lang: string, nonce: string, lookCss?: string, castCss?: string}} options
+ * @returns {string}
+ * @example phoneGoneHtml({t, lang: 'pt-BR', nonce: 'abc'}).includes('código de novo') // true
+ */
+function phoneGoneHtml({t, lang, nonce, lookCss = '', castCss = ''}) {
+  return `<!doctype html>
+<html lang="${escapeHtml(lang)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>${escapeHtml(t('phone.page.title'))}</title>
+<style nonce="${nonce}">${FONT_CSS}${lookCss}${castCss}</style>
+</head>
+<body>
+<main class="phone-main" data-state="offline">
+${brandHtml()}
+<h1>${escapeHtml(t('phone.page.title'))}</h1>
+<section class="offline" role="alert"><strong>${escapeHtml(t('phone.page.gone'))}</strong></section>
+</main>
+</body>
+</html>`;
 }
 
 /** Os dois botões de foto. */
@@ -202,7 +231,6 @@ ${actionsHtml(t)}
 ${tipsHtml(t)}
 <h2 class="sent-title" hidden>${escapeHtml(t('phone.page.sentTitle'))}</h2>
 <div id="sent" aria-label="${escapeHtml(t('phone.page.sentTitle'))}"></div>
-<ul id="log"></ul>
 <p class="privacy">${ICON.lock}<span>${escapeHtml(t('phone.page.privacy'))}</span></p>
 </main>
 <template id="done-mark">${ICON.done}</template>
@@ -212,4 +240,4 @@ ${tipsHtml(t)}
 </html>`;
 }
 
-module.exports = {phonePageHtml};
+module.exports = {phonePageHtml, phoneGoneHtml};

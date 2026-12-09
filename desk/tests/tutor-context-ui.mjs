@@ -30,19 +30,32 @@ await withArtifacts('tutor-context',async ctx=>{
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.waitForSelector('#composer');
  await page.waitForFunction(()=>document.querySelector('#context-summary')?.textContent.includes('Limites.pdf'));
- await resizeWindow(app,page,1440,900);
+ await resizeWindow(app,page,1400,900);
  await freezeMotion(page);
 
- /* A linha do cabeçalho abre o painel; dois PDFs viram o primeiro + "+1", na
-    página em que o leitor está. A página não é fixa: ela é a do centro do
-    leitor, e na tela menor do runner do Windows o centro cai na página 2 (#316). */
+ /* A linha do cabeçalho abre o painel; com dois PDFs, os dois nomeados com a
+    página (padrão do lateral, #789). A página do primeiro não é fixa: ela é a
+    do centro do leitor, e na tela menor do runner do Windows o centro cai na
+    página 2 (#316); a do segundo é a página aberta do leitor dele. */
  const line=()=>page.evaluate(()=>({
   text:(document.querySelector('#context-summary')?.textContent||'').trim(),
   pager:document.querySelector('.pdf-panel .pager-current')?.textContent.trim()||'',
  }));
- const agrees=({text,pager})=>pager!==''&&new RegExp(`^Limites\\.pdf, p\\.\\s?${pager} \\+1$`).test(text);
+ const agrees=({text,pager})=>pager!==''&&new RegExp(`^Limites\\.pdf p\\.\\s?${pager}, Formulario\\.pdf p\\.\\s?\\d+$`).test(text);
  const shown=await pollUntil(line,agrees,{timeout:10000,interval:100,onTimeout:'return'});
- assert.ok(agrees(shown),`a linha mostra o primeiro PDF, a página do leitor e "+1" (${JSON.stringify(shown)})`);
+ assert.ok(agrees(shown),`a linha nomeia os dois PDFs com as páginas dos leitores (${JSON.stringify(shown)})`);
+ /* Regressão da revisão da #789: a 1400px com os dois leitores, o nome do
+    modelo fica visível — quem cede é o resumo do Vai junto (reticências, com
+    o texto completo no `title` da linha), nunca o rótulo do modelo. */
+ const model=await page.evaluate(()=>{
+  const b=document.querySelector('#model-indicator'),r=document.querySelector('#composer-foot');
+  const m=b.querySelector('.mi-model');
+  return {fit:r?.dataset.fit||'',textShown:getComputedStyle(b.querySelector('.mi-text')).display!=='none',label:m.textContent.trim(),width:m.getBoundingClientRect().width||0,title:document.querySelector('#context-line')?.title||''};
+ });
+ assert.notEqual(model.fit,'icon',`a 1400px com dois leitores o modelo não vira só ícone (${JSON.stringify(model)})`);
+ assert.equal(model.textShown,true,`a 1400px o rótulo do modelo é visível (${JSON.stringify(model)})`);
+ assert.ok(model.label&&model.width>0,`o nome do modelo aparece (${model.label}, ${model.width}px)`);
+ assert.match(model.title,/^Limites\.pdf p\. \d+, Formulario\.pdf p\. \d+$/,`o title da linha guarda os dois nomes completos (${model.title})`);
  await page.locator('#context-line').click();
  await page.waitForSelector('#context-dock:not([hidden])');
  assert.equal(await page.locator('#context-dock #study-context').isVisible(),true,'a edição está à vista');

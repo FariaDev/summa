@@ -157,7 +157,7 @@ await withArtifacts('tutor-header',async ctx=>{
  const contextLine=page.locator('#context-line');
  assert.equal(await contextLine.isVisible(),true,'a linha de contexto aparece quando há PDF');
  const contextText=(await page.locator('#context-summary').textContent()).trim();
- assert.match(contextText,/Limites\.pdf, p\. 1/,'a linha mostra o PDF e a página');
+ assert.match(contextText,/Limites\.pdf p\. 1/,'a linha mostra o PDF e a página');
  assert.doesNotMatch(contextText,/Cálculo|referência/,'a matéria e a contagem de referências saíram da linha');
  assert.equal(await contextLine.getAttribute('aria-controls'),'context-dock','a linha aponta para o painel Contexto');
  assert.equal(await contextLine.getAttribute('aria-expanded'),'false','a linha nasce fechada');

@@ -101,7 +101,7 @@ function initPalette(L, demo) {
   function render() {
     const q = fold(input.value), shown = CMDS.filter((c) => fold(c[0]).includes(q));
     sel = Math.min(sel, Math.max(0, shown.length - 1));
-    list.innerHTML = shown.map((c, i) => `<li role="option" aria-selected="${i === sel}" data-i="${CMDS.indexOf(c)}"><svg class="icon"><use href="#${c[1]}"/></svg>${c[0]}</li>`).join('');
+    list.innerHTML = shown.map((c, i) => `<li role="option" aria-selected="${i === sel}" data-i="${CMDS.indexOf(c)}"><svg class="icon" aria-hidden="true"><use href="#${c[1]}"/></svg>${c[0]}</li>`).join('');
   }
   function open() {
     if ($('#stage').dataset.mini === 'true') demo.setMini(false);

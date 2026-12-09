@@ -1,6 +1,6 @@
 // @ts-check
 const fs=require('node:fs');const crypto=require('node:crypto');
-const {createSideChatManager,conversationList}=require('./sidechat.cjs');
+const {createSideChatManager,conversationList}=require('./sidechat-manager.cjs');
 const {createClaudeSideEngine,createOpenCodeSideEngine}=require('./sidechat-engine.cjs');
 const {buildStudyContext}=require('./studycontext.cjs');
 const {cleanStudy}=require('./study.cjs');
@@ -63,7 +63,7 @@ function createMesaSidechat({runtime,freeId,session,courseId,courses,config,stat
   });
   const lines=mainHistoryLines(12);
   const at=Date.now();
-  /* A primeira linha é o marcador do envelope (sidechat.cjs `CONTEXT_START`), que o código corta
+  /* A primeira linha é o marcador do envelope (sidechat-manager.cjs `CONTEXT_START`), que o código corta
      da exibição e da busca; fica como está nos dois idiomas. */
   const header=`[Contexto do chat lateral]\n${languageHost.tutorT('sidechatctx.main',{session:session()})}\n${languageHost.tutorT('sidechatctx.copied',{at:new Date(at).toISOString()})}`;
   const history=lines.length?`${languageHost.tutorT('sidechatctx.history')}\n${lines.join('\n')}`:'';

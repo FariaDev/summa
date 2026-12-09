@@ -67,10 +67,6 @@ label.btn input{position:absolute;width:1px;height:1px;opacity:0}
 .thumb .done{position:absolute;right:6px;bottom:6px;display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--r-round);background:var(--accent);color:var(--on-accent)}
 .thumb .done .icon{width:12px;height:12px;stroke-width:3.2}
 .thumb.pending .done{display:none}
-#log{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
-#log li{padding:9px 12px;border-radius:var(--r-sm);background:var(--layer);color:var(--muted);font-size:14px}
-#log li:first-child{color:var(--fg)}
-
 /* ---------- rodapé ---------- */
 .privacy{display:flex;align-items:flex-start;gap:10px;margin:auto 0 0;font-size:14px;line-height:1.4}
 .privacy .icon{width:16px;height:16px;margin-top:1px}

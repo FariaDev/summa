@@ -35,9 +35,9 @@ export function createPicker(t) {
       : `<span class="model-row-note">${note}</span>`;
     return `<div class="model-row" role="option" data-id="${md.id}" aria-selected="${md.id === modelId}" title="${md.name}">
   <span class="model-row-text"><span class="model-row-top"><span class="model-row-name">${md.name}</span>${def ? `<span class="model-row-default-badge">${t.defaultBadge}</span>` : ''}</span><span class="model-row-meta">${meta}</span></span>
-  <span class="model-row-check"><svg class="icon"><use href="#i-check"/></svg></span>
-  <span class="model-row-star" role="button" data-star="${md.id}" data-favorite="${fav ? 1 : ''}" title="${fav ? t.unfavorite : t.favorite}"><svg class="icon"><use href="#i-star"/></svg></span>
-  <span class="model-row-default-action" role="button" data-default-id="${md.id}" data-default="${def ? 1 : ''}" title="${def ? t.unsetDefault : t.setDefault}"><svg class="icon"><use href="#i-bookmark"/></svg></span></div>`;
+  <span class="model-row-check"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>
+  <span class="model-row-star" role="button" data-star="${md.id}" data-favorite="${fav ? 1 : ''}" title="${fav ? t.unfavorite : t.favorite}"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span>
+  <span class="model-row-default-action" role="button" data-default-id="${md.id}" data-default="${def ? 1 : ''}" title="${def ? t.unsetDefault : t.setDefault}"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></span></div>`;
   }
   function modelGroups() {
     const q = fold($('#model-search').value), hit = (x) => fold(x.name).includes(q);
@@ -54,7 +54,7 @@ export function createPicker(t) {
       : `<p class="model-empty">${t.none(escapeHtml($('#model-search').value))}</p>`;
     const rail = $('.model-rail');
     rail.hidden = groups.length < 2;
-    rail.innerHTML = groups.map((g, i) => `<span class="model-rail-item${i === 0 ? ' active' : ''}" data-group="${i}" title="${g.title}">${g.mono ? `<span class="provider-mono">${g.mono}</span>` : `<svg class="icon"><use href="${g.icon}"/></svg>`}</span>`).join('');
+    rail.innerHTML = groups.map((g, i) => `<span class="model-rail-item${i === 0 ? ' active' : ''}" data-group="${i}" title="${g.title}">${g.mono ? `<span class="provider-mono">${g.mono}</span>` : `<svg class="icon" aria-hidden="true"><use href="${g.icon}"/></svg>`}</span>`).join('');
   }
   // O trilho acompanha o grupo que está no topo da lista.
   function syncRail() {

@@ -225,9 +225,9 @@ await withArtifacts('model-indicator',async ctx=>{
   if(row.fit==='model')assert.ok(row.shown&&modelWidth>=floor-1,`${tag}: no degrau "model" o nome respeita o piso ${floor}px (${modelWidth}px, ${row.shown})`);
   assert.match(row.label,/^Tutor ligado: (DeepSeek V4\.1 Flash Free|Big Pickle com visão)/,`${tag}: o nome acessível segue completo`);
   if(width===1440)assert.match(row.shown,/^(DeepSeek V4\.1 Flash Free|Big Pickle com visão)/,`${tag}: na coluna padrão o nome do modelo aparece`);
-  /* #629: ao encolher, o material tem prioridade sobre o modelo — a 900px o
-     resumo do Vai junto aparece inteiro (o indicador é quem cede). */
-  if(width===900)assert.equal(row.summaryCut,false,`${tag}: a 900px o resumo do Vai junto não é cortado (degrau "${row.fit}")`);
+  /* Revisão da #789 sobre #629: ao encolher, o nome do modelo tem prioridade
+     — a 900px ele segue visível e quem ganha reticências é o resumo. */
+  if(width===900)assert.notEqual(row.fit,'icon',`${tag}: a 900px o modelo não vira só ícone (o resumo é quem cede)`);
   console.log(`indicador ${tag}: degrau "${row.fit}", texto "${row.shown}"`);
   /* as mensagens começam logo abaixo do cabeçalho (sem faixa no meio) */
   const first=await page.evaluate(()=>{
@@ -260,22 +260,33 @@ await withArtifacts('model-indicator',async ctx=>{
     velho quando a fonte real alargava o texto (rodada 43140194010). */
  await page.evaluate(()=>document.fonts?.ready);
  await layoutStable(page,'#messages');
- /* #629: troca o material pelo de nome comprido — é o resumo dele que a
-    escada mede (o modelo cede antes de o material cortar). */
+ /* Troca o material pelo de nome comprido — é o resumo dele que a escada
+    mede: com o resumo longo, quem cede primeiro é ele, não o modelo (#789). */
  fs.writeFileSync(pdfLongo,tinyPdf('Limites e derivadas'));
  await page.evaluate(async longPath=>{const {S}=await import('./src/state.mjs');S.library.push({name:'Apostila de limites.pdf',path:longPath});for(const p of S.panels)p.populate?.();const sel=document.querySelector('.pdf-panel .pdf-select');sel.value=longPath;sel.dispatchEvent(new Event('change',{bubbles:true}));},pdfLongo);
  await layoutStable(page,'#context-summary');
+ /* Com o esforço no automático o botão não tem o que ceder antes do ícone;
+    o degrau "model" só existe com um nível escolhido — fixa "alto" para a
+    escada exercitar os três degraus. */
+ await pickEffort(page,'high');
+ await page.waitForFunction(()=>document.querySelector('#model-indicator .mi-text').textContent.includes('· alto'),undefined,{timeout:15000});
+ await closeModelPop(page);
+ await layoutStable(page,'#model-indicator');
  const seen=[];
- for(const w of [720,560,500,460,440,430,420,410,400,390,380,370,360,320,280,240,210]){
+ /* A faixa do degrau "model" com o resumo longo é estreita e anda com a
+    fonte da plataforma: a varredura a amostra de 1 em 1 entre 412 e 400px. */
+ for(const w of [720,560,500,460,440,430,420,412,411,410,409,408,407,406,405,404,403,402,401,400,390,380,370,360,320,280,240,210,190,170,150,130]){
   await page.evaluate(px=>{for(const el of [document.querySelector('#composer-box'),document.querySelector('#composer-foot')]){el.style.width=`${px}px`;el.style.maxWidth='none';}},w);
   await layoutStable(page,'#model-indicator');
-  const step=await page.evaluate(()=>{const r=document.querySelector('#composer-foot'),b=document.querySelector('#model-indicator'),m=b.querySelector('.mi-model'),s=document.querySelector('#context-summary');return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,dot:b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect().width>0,cut:m.offsetWidth>0&&m.scrollWidth>m.clientWidth+0.5,room:m.clientWidth,floor:Number.parseFloat(getComputedStyle(b).getPropertyValue('--mi-model-floor'))||0,refsLabel:getComputedStyle(document.querySelector('#include-refs span')||document.body).display!=='none',summaryCut:!!s&&s.getClientRects().length>0&&(s.scrollWidth>s.clientWidth+1||[...s.querySelectorAll('.goes-pill-name')].some(n=>n.scrollWidth>n.clientWidth+1))};});
+  const step=await page.evaluate(()=>{const r=document.querySelector('#composer-foot'),b=document.querySelector('#model-indicator'),m=b.querySelector('.mi-model'),s=document.querySelector('#context-summary');return {fit:r.dataset.fit||'',overflow:r.scrollWidth-r.clientWidth,dot:b.querySelector(b.hasAttribute('data-logo')?'.mi-logo':'#status-dot').getBoundingClientRect().width>0,textShown:getComputedStyle(b.querySelector('.mi-text')).display!=='none',cut:m.offsetWidth>0&&m.scrollWidth>m.clientWidth+0.5,room:m.clientWidth,floor:Number.parseFloat(getComputedStyle(b).getPropertyValue('--mi-model-floor'))||0,refsLabel:getComputedStyle(document.querySelector('#include-refs span')||document.body).display!=='none',summaryCut:!!s&&s.getClientRects().length>0&&(s.scrollWidth>s.clientWidth+1||[...s.querySelectorAll('.goes-pill-name')].some(n=>n.scrollWidth>n.clientWidth+1))};});
   seen.push({w,...step});
   assert.equal(step.dot,true,`caixa ${w}px: o logo (ou o ponto) continua à vista`);
   /* Reticências só no degrau "model" e acima do piso (`modelRoom`): sem a
      moldura do cartão, a caixa de 240px caiu nessa faixa (8627d40). */
   assert.ok(!step.cut||(step.fit==='model'&&step.room+1>=step.floor),`caixa ${w}px: nome inteiro, reticências acima do piso ou só o ícone (${JSON.stringify(step)})`);
-  assert.ok(!step.summaryCut||step.fit==='icon',`caixa ${w}px: o resumo só corta no último degrau, depois do modelo virar ícone (#629) (${JSON.stringify(step)})`);
+  /* Prioridade invertida na revisão da #789: o resumo pode cortar com o nome
+     do modelo visível; o degrau "icon" só entra onde o próprio nome não cabe. */
+  assert.ok(!step.summaryCut||step.fit==='icon'||step.textShown,`caixa ${w}px: resumo cortado só com o rótulo do modelo à vista (#789) (${JSON.stringify(step)})`);
  }
  console.log('degraus da fileira:',seen.map(x=>`${x.w}px→"${x.fit}"`).join(', '));
  const order=seen.map(x=>LADDER.indexOf(x.fit));

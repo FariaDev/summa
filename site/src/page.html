@@ -87,9 +87,9 @@
  </nav>
  <div class="top-actions">
   <span class="lang">{{nav.lang}}</span>
-  <button class="btn icon-btn" id="theme-btn" aria-label="{{nav.theme}}"><svg class="icon"><use href="#i-moon"/></svg></button>
+  <button class="btn icon-btn" id="theme-btn" aria-label="{{nav.theme}}"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
   <a class="btn gh" href="https://github.com/FariaDev/summa">GitHub</a>
-  <a class="btn primary" href="#instalar"><svg class="icon"><use href="#i-download"/></svg>{{nav.download}}</a>
+  <a class="btn primary" href="#instalar" aria-label="{{nav.download}}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>{{nav.download}}</a>
  </div>
 </header>
 
@@ -109,7 +109,7 @@
  </div>
  <p class="pitch">{{hero.pitch}}</p>
  <div class="get">
-  <a class="btn primary big" id="get-btn" href="{{dl.mac.href}}"><svg class="icon"><use href="#i-download"/></svg><span class="os-label">{{hero.download}} macOS (Apple Silicon)</span></a>
+  <a class="btn primary big" id="get-btn" href="{{dl.mac.href}}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span class="os-label">{{hero.download}} macOS (Apple Silicon)</span></a>
   <span class="get-os"></span>
   <span class="get-meta"></span>
  </div>
@@ -123,9 +123,9 @@
   <div class="win xpp" role="group" aria-label="{{xpp.label}}" inert>
    <div class="titlebar"><span class="dots"><i></i><i></i><i></i></span><span id="xpp-title"></span></div>
    <div class="xpp-tools" role="toolbar" aria-label="{{xpp.tools}}">
-    <button class="btn icon-btn" data-tool="pen" aria-label="{{xpp.pen}}" title="{{xpp.pen}}"><svg class="icon"><use href="#i-pen"/></svg></button>
-    <button class="btn icon-btn" data-tool="eraser" aria-label="{{xpp.eraser}}" title="{{xpp.eraser}}"><svg class="icon"><use href="#i-eraser"/></svg></button>
-    <button class="btn icon-btn" id="undo-btn" aria-label="{{xpp.undo}}" title="{{xpp.undo}} (Ctrl+Z)"><svg class="icon"><use href="#i-undo"/></svg></button>
+    <button class="btn icon-btn" data-tool="pen" aria-label="{{xpp.pen}}" title="{{xpp.pen}}"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></button>
+    <button class="btn icon-btn" data-tool="eraser" aria-label="{{xpp.eraser}}" title="{{xpp.eraser}}"><svg class="icon" aria-hidden="true"><use href="#i-eraser"/></svg></button>
+    <button class="btn icon-btn" id="undo-btn" aria-label="{{xpp.undo}}" title="{{xpp.undo}} (Ctrl+Z)"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
     <span class="ink-swatches">
      <button class="ink-swatch" data-ink="#1f3a93" aria-label="{{xpp.blue}}" aria-pressed="true" style="--ink:#1f3a93"></button>
      <button class="ink-swatch" data-ink="#c62828" aria-label="{{xpp.red}}" aria-pressed="false" style="--ink:#c62828"></button>
@@ -144,13 +144,13 @@
      <button role="tab" data-tab="fis1" aria-selected="false">{{app.fis1}}</button>
      <span class="tab-sep"></span>
      <button role="tab" data-tab="caderno" aria-selected="false">{{app.notebook}} <span class="badge" id="cad-count">0</span></button>
-     <button role="tab" class="ggb" data-tab="ggb" aria-selected="false"><svg class="icon"><use href="#i-chart"/></svg>GeoGebra</button>
-     <button role="tab" data-tab="livros" aria-selected="false"><svg class="icon"><use href="#i-library"/></svg>{{app.books}}</button>
-     <button role="tab" data-tab="plano" aria-selected="false"><svg class="icon"><use href="#i-plan"/></svg>{{app.plan}}</button>
+     <button role="tab" class="ggb" data-tab="ggb" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>GeoGebra</button>
+     <button role="tab" data-tab="livros" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg>{{app.books}}</button>
+     <button role="tab" data-tab="plano" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg>{{app.plan}}</button>
     </div>
     <div class="head-actions">
-     <button class="palette-field" id="palette-btn"><svg class="icon"><use href="#i-search"/></svg><span>{{app.search}}</span><kbd id="palette-kbd">⌘K</kbd></button>
-     <button class="btn icon-btn" id="gear-btn" aria-label="{{app.settings}}" aria-expanded="false" inert><svg class="icon"><use href="#i-gear"/></svg></button>
+     <button class="palette-field" id="palette-btn"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>{{app.search}}</span><kbd id="palette-kbd">⌘K</kbd></button>
+     <button class="btn icon-btn" id="gear-btn" aria-label="{{app.settings}}" aria-expanded="false" inert><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
     </div>
    </div>
 
@@ -166,21 +166,21 @@
     <div class="tutor">
      <div class="tbar" inert>
       <div class="tbar-text"><div class="tbar-title"><span id="t-title"></span><svg class="icon chev" aria-hidden="true"><use href="#i-chevron"/></svg></div><div class="tbar-sub" id="t-sub"></div></div>
-      <button class="btn icon-btn" id="mini-btn" aria-label="{{app.mini}}" aria-pressed="false"><svg class="icon"><use href="#i-pip"/></svg></button>
-      <button class="btn icon-btn" id="new-btn" aria-label="{{app.new}}"><svg class="icon"><use href="#i-plus"/></svg></button>
+      <button class="btn icon-btn" id="mini-btn" aria-label="{{app.mini}}" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pip"/></svg></button>
+      <button class="btn icon-btn" id="new-btn" aria-label="{{app.new}}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
      </div>
      <div class="thread" id="thread" aria-live="polite"></div>
      <div class="composer">
       <div class="c-box">
        <textarea id="ask" placeholder="{{app.ask}}" aria-label="{{app.askLabel}}" rows="1"></textarea>
        <div class="c-actions">
-        <button class="btn icon-btn" id="attach-btn" aria-label="{{app.phone}}" inert><svg class="icon"><use href="#i-clip"/></svg></button>
-        <button class="btn" id="d-check"><svg class="icon"><use href="#i-tablet"/></svg>{{app.check}}</button>
-        <button class="btn icon-btn" id="send" aria-label="{{app.send}}"><svg class="icon"><use href="#i-up"/></svg></button>
+        <button class="btn icon-btn" id="attach-btn" aria-label="{{app.phone}}" inert><svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg></button>
+        <button class="btn" id="d-check"><svg class="icon" aria-hidden="true"><use href="#i-tablet"/></svg>{{app.check}}</button>
+        <button class="btn icon-btn" id="send" aria-label="{{app.send}}"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
        </div>
       </div>
       <div class="c-meta"><span class="vj"><span class="vj-k">{{app.askFile}}</span><span class="vj-file" id="vj-file"></span></span>
-       <button class="model" id="model-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="{{picker.label}}" inert><span class="provider-mono sm" aria-hidden="true">Z</span><span class="mi-text"><span id="model-name">DeepSeek V4.1 Flash</span><span id="model-level" class="mi-level"></span></span><svg class="icon caret"><use href="#i-chevron"/></svg></button>
+       <button class="model" id="model-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="{{picker.label}}" inert><span class="provider-mono sm" aria-hidden="true">Z</span><span class="mi-text"><span id="model-name">DeepSeek V4.1 Flash</span><span id="model-level" class="mi-level"></span></span><svg class="icon caret" aria-hidden="true"><use href="#i-chevron"/></svg></button>
       </div>
      </div>
      <label class="calc" inert><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><input id="calc" value="sqrt(16) + sin(pi/2)" spellcheck="false" aria-label="{{app.calc}}"><span>=</span><output id="calc-out">5</output><span>RAD</span></label>
@@ -228,14 +228,14 @@
  <div class="wrap">
   <h2>{{features.title}}</h2>
   <div class="feats">
-   <button class="feat" data-go="ref"><svg class="icon"><use href="#i-book"/></svg><h3>{{features.readers}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.readersText}}</p></button>
-   <button class="feat" data-go="check"><svg class="icon"><use href="#i-camera"/></svg><h3>{{features.check}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.checkText}}</p></button>
-   <button class="feat" data-go="livros"><svg class="icon"><use href="#i-library"/></svg><h3>{{features.books}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.booksText}}</p></button>
-   <div class="feat"><svg class="icon"><use href="#i-file"/></svg><h3>{{features.pdfs}}</h3><p>{{features.pdfsText}}</p></div>
-   <button class="feat" data-go="caderno"><svg class="icon"><use href="#i-notebook"/></svg><h3>{{features.notebook}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.notebookText}}</p></button>
-   <button class="feat" data-go="plano"><svg class="icon"><use href="#i-plan"/></svg><h3>{{features.plan}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.planText}}</p></button>
-   <button class="feat" data-go="ggb"><svg class="icon"><use href="#i-chart"/></svg><h3>{{features.figures}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.figuresText}}</p></button>
-   <button class="feat" data-go="mini"><svg class="icon"><use href="#i-pip"/></svg><h3>{{features.mini}}</h3><span class="go">{{features.see}}<svg class="icon"><use href="#i-arrow"/></svg></span><p>{{features.miniText}}</p></button>
+   <button class="feat" data-go="ref"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><h3>{{features.readers}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.readersText}}</p></button>
+   <button class="feat" data-go="check"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><h3>{{features.check}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.checkText}}</p></button>
+   <button class="feat" data-go="livros"><svg class="icon" aria-hidden="true"><use href="#i-library"/></svg><h3>{{features.books}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.booksText}}</p></button>
+   <div class="feat"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><h3>{{features.pdfs}}</h3><p>{{features.pdfsText}}</p></div>
+   <button class="feat" data-go="caderno"><svg class="icon" aria-hidden="true"><use href="#i-notebook"/></svg><h3>{{features.notebook}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.notebookText}}</p></button>
+   <button class="feat" data-go="plano"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg><h3>{{features.plan}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.planText}}</p></button>
+   <button class="feat" data-go="ggb"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><h3>{{features.figures}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.figuresText}}</p></button>
+   <button class="feat" data-go="mini"><svg class="icon" aria-hidden="true"><use href="#i-pip"/></svg><h3>{{features.mini}}</h3><span class="go">{{features.see}}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></span><p>{{features.miniText}}</p></button>
   </div>
  </div>
 </section>
@@ -253,18 +253,18 @@
   <h2>{{faq.title}}</h2>
   <div class="faq">
    <div>
-    <details open><summary>{{faq.cost}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.costText}}</p></details>
-    <details><summary>{{faq.answer}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.answerText}}</p></details>
-    <details><summary>{{faq.xournal}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.xournalText}}</p></details>
-    <details><summary>{{faq.cloud}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.cloudText}}</p></details>
-    <details><summary>{{faq.plan}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.planText}}</p></details>
+    <details open><summary>{{faq.cost}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.costText}}</p></details>
+    <details><summary>{{faq.answer}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.answerText}}</p></details>
+    <details><summary>{{faq.xournal}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.xournalText}}</p></details>
+    <details><summary>{{faq.cloud}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.cloudText}}</p></details>
+    <details><summary>{{faq.plan}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.planText}}</p></details>
    </div>
    <div>
-    <details><summary>{{faq.os}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.osText}}</p></details>
-    <details><summary>{{faq.offline}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.offlineText}}</p></details>
-    <details><summary>{{faq.warning}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.warningText}}</p></details>
-    <details><summary>{{faq.models}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.modelsText}}</p></details>
-    <details><summary>{{faq.lang}}<svg class="icon"><use href="#i-chevron"/></svg></summary><p>{{faq.langText}}</p></details>
+    <details><summary>{{faq.os}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.osText}}</p></details>
+    <details><summary>{{faq.offline}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.offlineText}}</p></details>
+    <details><summary>{{faq.warning}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.warningText}}</p></details>
+    <details><summary>{{faq.models}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.modelsText}}</p></details>
+    <details><summary>{{faq.lang}}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></summary><p>{{faq.langText}}</p></details>
    </div>
   </div>
  </div>
@@ -299,7 +299,7 @@
     <li><span>{{install.linux2}}</span></li>
     <li><span>{{install.linux3}}</span></li>
    </ol>
-   <div class="code"><button class="btn icon-btn" aria-label="{{install.copy}}" data-copied="{{install.copied}}"><svg class="icon"><use href="#i-copy"/></svg></button>chmod +x ~/Applications/Summa-*.AppImage
+   <div class="code"><button class="btn icon-btn" aria-label="{{install.copy}}" data-copied="{{install.copied}}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>chmod +x ~/Applications/Summa-*.AppImage
 ~/Applications/Summa-*.AppImage</div>
   </div>
  </div>
@@ -354,7 +354,7 @@
   </div>
   <div class="os-panel" data-tab="other" role="tabpanel" hidden>
    <ol class="steps"><li><span>{{connect.other1}}</span></li><li><span>{{connect.other2}}</span></li><li><span>{{connect.other3}}</span></li></ol>
-   <div class="code"><button class="btn icon-btn" aria-label="{{install.copy}}" data-copied="{{install.copied}}"><svg class="icon"><use href="#i-copy"/></svg></button>opencode auth login</div>
+   <div class="code"><button class="btn icon-btn" aria-label="{{install.copy}}" data-copied="{{install.copied}}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>opencode auth login</div>
   </div>
  </div>
 </section>
