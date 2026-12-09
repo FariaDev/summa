@@ -86,7 +86,7 @@ await withArtifacts('composer-context',async ctx=>{
  assert.equal(await page.locator('#context-dock .dock-head strong').textContent(),'Contexto','o painel tem o título Contexto');
  assert.equal(await page.locator('#context-goes').textContent(),'Vai com a mensagem','o grupo nomeia o que vai junto');
  const pdfRow=page.locator('#context-dock-items .ctx-row').first();
- assert.match(await pdfRow.textContent(),/Limites\.pdf, p\. 3 \+1/,'a linha do PDF mostra o primeiro e "+1"');
+ assert.match(await pdfRow.textContent(),/Limites\.pdf p\. 3, Formulario\.pdf p\. 1/,'a linha do PDF nomeia os dois, no formato único do lateral (#789)');
  assert.match(await pdfRow.textContent(),/caminho e página; o PDF não vai/,'a nota do PDF explica que o arquivo não vai');
  assert.equal(await page.locator('#context-dock-items .ctx-row').count(),2,'PDF e captura do Conferir, os dois itens que existem');
  assert.match(await page.locator('#context-dock-items .ctx-row').nth(1).textContent(),/Captura do Xournal\+\+.*imagem, ao usar Conferir/,'a captura vira item com a nota de imagem');

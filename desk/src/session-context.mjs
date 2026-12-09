@@ -8,23 +8,6 @@
 import {t} from './ui-text.mjs';
 
 /**
- * Nome do primeiro PDF com a página ("Limites.pdf, p. 1"), mais "+N" quando
- * há outros PDFs no mesmo envio. Página ausente não vira "p. 0".
- * @param {{name?: string, page?: number}} pdf
- * @param {number} [others] quantidade de PDFs além do primeiro
- * @returns {string}
- * @example pdfGoesName({name: 'Limites.pdf', page: 1}, 1) // 'Limites.pdf, p. 1 +1'
- */
-export function pdfGoesName({name = '', page = 0} = {}, others = 0) {
-  const file = String(name || '').trim();
-  if (!file) return '';
-  const at = Math.max(0, Math.trunc(Number(page) || 0));
-  const extra = Math.max(0, Math.trunc(Number(others) || 0));
-  const where = at > 0 ? `, ${t('session.context.page', {page: at})}` : '';
-  return `${file}${where}${extra > 0 ? ` +${extra}` : ''}`;
-}
-
-/**
  * Lista dos PDFs que vão juntos, um por nome com a página, no mesmo padrão
  * do rodapé do chat lateral ("Limites.pdf p. 1, Formulario.pdf p. 1", #789):
  * cada arquivo nomeado em vez de escondido num "+N". Página ausente não vira
