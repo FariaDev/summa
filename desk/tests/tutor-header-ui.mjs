@@ -9,7 +9,7 @@ import {
  withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,PLOT_PNG,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,toastWait,sendEnabled,
  sessionTitle,currentSession,currentEngine,openSessionList,closeSessionList,sessionRows,openSessionById,
- openSessionLibrary,newSession,openTutorMore,tutorMore,visibleChars,resizeWindow,DESK
+ openSessionLibrary,newSession,openTutorMore,tutorMore,visibleChars,resizeWindow
 } from './helpers.mjs';
 import {layoutStable,nextFrames,pollUntil} from './waits.mjs';
 
