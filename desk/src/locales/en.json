@@ -594,7 +594,7 @@
   "conferir.refresh": "Refresh the list",
   "conferir.returned": "Check went back to {app}.",
   "conferir.sessionLabel": "Check Xournal++",
-  "conferir.unavailable": "Window capture isn't available on this computer.",
+  "conferir.unavailable": "Window capture isn't available on this computer — connect Ambitus to use Check.",
   "conferir.untitled": "Untitled window",
   "conferir.willUse": "Check will use {app}.",
   "controls.noEffort": "Choosing the effort is not available on this engine.",
