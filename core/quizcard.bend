@@ -1,4 +1,5 @@
 import Base
+import fold.bend as F
 
 # ---------------------------------------------------------------------------
 # Cartões `quiz` e `perguntar` da Mesa (#92): o estado que NÃO pode quebrar.
@@ -42,7 +43,7 @@ def alternativasValidas(xs: List<&2, String>) -> Bool:
       True{}
     case Con{+h, +t}:
       Bool.and(
-        Bool.not(String.is_empty(h)),
+        Bool.not(F.soBrancos(h)),
         Bool.and(Bool.not(alternativaRepetida(h, t)), alternativasValidas(t))
       )
 
@@ -64,7 +65,7 @@ def alternativasExatasValidas(xs: List<&2, String>) -> Bool:
       True{}
     case Con{+h, +t}:
       Bool.and(
-        Bool.not(String.is_empty(h)),
+        Bool.not(F.soBrancos(h)),
         Bool.and(Bool.not(alternativaExataRepetida(h, t)), alternativasExatasValidas(t))
       )
 

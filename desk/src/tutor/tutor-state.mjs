@@ -75,7 +75,7 @@ function paintComposerHint(){
  if(prompt.placeholder!==hint)prompt.placeholder=hint;
 }
 
-export function paintTutorState(){
+function paintTutorState(){
  const mount=$('#tutor-state');if(!mount)return;
  /* Conversa antiga: o aviso de leitura e o botão de sessão nova são o único
     caminho; o estado de tutor desligado competiria com ele (#release OpenCode). */

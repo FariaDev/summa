@@ -2,8 +2,9 @@
    host declara as próprias dependências no JSDoc da fábrica; o que se repete
    entre eles mora aqui. */
 import type {IpcMain, IpcMainInvokeEvent, BrowserWindow, Dialog} from 'electron';
+import type {IpcRegistrar} from '../src/ipc-registrar.mts';
 
-export type {IpcMain, IpcMainInvokeEvent, BrowserWindow, Dialog};
+export type {IpcMain, IpcMainInvokeEvent, BrowserWindow, Dialog, IpcRegistrar};
 
 /** O canal só atende a janela principal (`trustedMainSender` do main). */
 export type AllowSender = (event: IpcMainInvokeEvent) => boolean;

@@ -338,7 +338,7 @@ export function openContextDock({focusReturn=null,focus=false}={}){
 /** Alterna o painel; usado pela linha do cabeçalho (ela abre e fecha).
  *  @param {{focusReturn?: HTMLElement | null, focus?: boolean}} [options]
  *  @returns {void} */
-export function toggleContextDock(options={}){
+function toggleContextDock(options={}){
  if(contextDockOpen())closeContextDock({restoreFocus:true});
  else openContextDock(options);
 }

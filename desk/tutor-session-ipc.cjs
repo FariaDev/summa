@@ -31,7 +31,7 @@ const {registerHistoryMediaIpc}=require('./history-media-host.cjs');
 function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative}){
  /* #121: a mídia da conversa aberta sai por marcador no payload; o canal
     `history-media-read` resolve o id no registro em memória desta sessão. */
- const historyMedia=registerHistoryMediaIpc({ipcMain,live,trimMessageImages});
+ const historyMedia=registerHistoryMediaIpc({registrar:ipcMain,live,trimMessageImages});
  /* Chamar o tutor pode ser cancelado (ticket #17): `pi-connect-cancel` marca a
     tentativa em voo e derruba a ponte (`stopBridge` rejeita os pedidos
     pendentes). A tentativa confere a marca entre um pedido e outro — uma ponte

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,statusOnline,currentEngine,pickModel,selectedModelKey,modelRows,fakeEngineLauncher} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,statusOnline,currentEngine,pickModel,selectedModelKey,modelRows,fakeEngineLauncher,resizeWindow,screenshotDirectory,reviewShot} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 import {createFakeOpencode} from './fake-opencode.mjs';
 import {trackTempDir} from './temp-dir.mjs';
@@ -70,6 +70,20 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await page.locator('#sidechat-prompt').fill(ASK);
   await page.locator('#sidechat-send').click();
   await page.locator(`${NOTE}:not([hidden])`).waitFor({timeout: 30000});
+  /* Revisão #714 item 3: repintar sem mudar o idioma não reescreve a frase
+     (região viva reanunciaria); três repintas, nenhuma mutação na frase. */
+  const mutacoes = await page.evaluate(async (noteSel) => {
+    const el = document.querySelector(`${noteSel} .free-limit-text`);
+    let count = 0;
+    const obs = new MutationObserver((records) => { count += records.length; });
+    obs.observe(el, {childList: true, characterData: true, subtree: true});
+    const {LANGUAGE_EVENT} = await import('./src/ui-text.mjs');
+    for (let i = 0; i < 3; i++) window.dispatchEvent(new Event(LANGUAGE_EVENT));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    obs.disconnect();
+    return count;
+  }, NOTE);
+  assert.equal(mutacoes, 0, 'repintar sem mudar o idioma não reescreve a frase do aviso');
   assert.equal(await noteText(page), `${FREE_LINE} Entrar ou usar chave`);
   await page.locator(`${NOTE} .free-limit-action`).click();
   await page.waitForSelector('#free-models-dialog[open]', {timeout: 15000});
@@ -104,14 +118,67 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   /* 4. A troca é do lateral: o seletor do aviso muda o modelo da sessão lateral
      e o indicador do tutor continua no grátis. O seletor é o chip do
      `model-picker` do chat (o mesmo do tutor dos Livros, #548/#616), nunca um
-     `<select>` nativo no aviso (#615). */
+     `<select>` nativo no aviso (#615). A 900px (#623 item 1): o popover do
+     lateral tem a largura do chat principal, sem truncar o nome longo. */
+  const tamanhoOriginal = await page.evaluate(() => ({w: innerWidth, h: innerHeight}));
+  await resizeWindow(app, page, 900, 700);
   await page.locator(`${NOTE} .free-limit-action`).click();
   assert.equal(await page.locator(`${NOTE} select`).count(), 0, 'sem select nativo no aviso do lateral');
   const chip = page.locator(`${NOTE} .sidechat-free-limit-modelo`);
   await chip.waitFor({state: 'visible', timeout: 5000});
   assert.equal((await chip.locator('.mi-text').textContent())?.trim(), 'DeepSeek V4.1 Flash Free', 'o chip mostra o modelo atual do lateral');
+  /* #623 item 3: com modelo escolhido, a dica do chip é a do par (modelo ·
+     nível), a mesma do chat — não só a do modelo. */
+  assert.equal(await chip.getAttribute('data-tip'), await page.locator('#model-indicator').getAttribute('data-tip'),
+    'a dica do chip do lateral é a do par, igual à do chat');
   const pop = page.locator('#sidechat-model-pop');
   await pop.waitFor({state: 'visible', timeout: 5000});
+  /* #623 item 2: a região viva `role=status` é a frase do aviso; o popover
+     (que muda a cada tecla da busca) mora fora dela. */
+  const estrutura = await page.evaluate((noteSel) => {
+    const note = document.querySelector(noteSel);
+    const texto = note?.querySelector('.free-limit-text');
+    const popEl = document.querySelector('#sidechat-model-pop');
+    return {
+      textoRole: texto?.getAttribute('role'),
+      popNaFrase: !!texto?.contains(popEl),
+      popNaRegiaoViva: !!note?.querySelector('[role="status"]')?.contains(popEl),
+    };
+  }, NOTE);
+  assert.equal(estrutura.textoRole, 'status', 'a região viva guarda só a frase do aviso');
+  assert.equal(estrutura.popNaFrase, false, 'o popover não está dentro da frase viva');
+  assert.equal(estrutura.popNaRegiaoViva, false, 'o popover não está dentro de nenhuma região viva');
+  /* #623 item 1: a 900px o popover não trunca (o chat principal usa 360px). */
+  await reviewShot(page, screenshotDirectory('623-popover'), 'popover-lateral-900.png');
+  const popBox = await pop.boundingBox();
+  assert.ok(popBox && popBox.width >= 340, `popover do lateral a 900px: ${popBox?.width}px (esperado >= 340px)`);
+  /* Revisão #714 item 2: com o popover aberto, mover o layout (janela a
+     1100px) reposiciona o popover junto do chip — sem respiro perdido. */
+  await resizeWindow(app, page, 1100, 700);
+  const gapsDoChip = (noteSel) => {
+    const popEl = document.querySelector('#sidechat-model-pop');
+    const chipEl = document.querySelector(`${noteSel} .sidechat-free-limit-modelo`);
+    if (!popEl || popEl.hidden || !chipEl) return null;
+    const popRect = popEl.getBoundingClientRect();
+    const chipRect = chipEl.getBoundingClientRect();
+    return {
+      gapBottom: (innerHeight - popRect.bottom) - (innerHeight - chipRect.top),
+      gapRight: popRect.right - chipRect.right,
+    };
+  };
+  await page.waitForFunction((noteSel) => {
+    const popEl = document.querySelector('#sidechat-model-pop');
+    const chipEl = document.querySelector(`${noteSel} .sidechat-free-limit-modelo`);
+    if (!popEl || popEl.hidden || !chipEl) return false;
+    const popRect = popEl.getBoundingClientRect();
+    const chipRect = chipEl.getBoundingClientRect();
+    return Math.abs((innerHeight - popRect.bottom) - (innerHeight - chipRect.top)) <= 10
+      && Math.abs(popRect.right - chipRect.right) <= 2;
+  }, NOTE, {timeout: 3000});
+  const gaps = await page.evaluate(gapsDoChip, NOTE);
+  assert.ok(gaps && Math.abs(gaps.gapBottom) <= 10, `popover aberto segue o chip na vertical: ${JSON.stringify(gaps)}`);
+  assert.ok(gaps && Math.abs(gaps.gapRight) <= 2, `popover aberto segue o chip na horizontal: ${JSON.stringify(gaps)}`);
+  await resizeWindow(app, page, tamanhoOriginal.w, tamanhoOriginal.h);
   assert.ok((await page.locator('#sidechat-model-list [role="option"][data-key]').count()) >= 3, 'a lista do seletor tem os modelos do catálogo');
   /* Reabrir o seletor limpa a busca, como no chat e no tutor dos Livros:
      digitar, Esc, reabrir pelo aviso volta ao campo vazio e à lista cheia. */
@@ -138,6 +205,89 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await page.locator('#sidechat-send').click();
   await page.waitForFunction(() => document.querySelector('#sidechat-messages')?.textContent.includes('Resposta do OpenCode falso'), undefined, {timeout: 60000});
   assert.equal(await page.locator(NOTE).isHidden(), true, 'sem aviso de limite na resposta paga');
+
+  /* 6. Corrida da troca (#623 item 4): uma instância própria com api falsa
+     controlável. Trocar de sessão durante o `await` não pode gravar o
+     modelo na sessão nova nem fechar o aviso dela. */
+  await page.evaluate(async () => {
+    const mod = await import('./src/sidechat/sidechat-free-limit.mjs');
+    document.querySelector('#sidechat-free-limit-note')?.remove();
+    const root = document.createElement('div');
+    root.id = 'corrida-623';
+    /* Perto do pé, como o aviso real (acima do composer): o popover abre
+       para cima a partir do chip e precisa caber na janela. */
+    root.style.cssText = 'position:fixed;left:400px;bottom:120px;width:300px';
+    document.body.append(root);
+    const state = {id: 'sessao-1', model: 'opencode/gpt-5.5', engine: 'opencode'};
+    let falhar = false, resolver = null, assentou = false;
+    const apiFalsa = {
+      sidechatSetModel: ({model}) => falhar
+        ? Promise.reject(new Error('falha simulada 623'))
+        : new Promise((resolve) => { resolver = () => { assentou = true; resolve({model: `${model.provider}/${model.id}`}); }; }),
+    };
+    const livre = mod.createSidechatFreeLimit({state, api: () => apiFalsa, root: () => root});
+    window.__c623 = {state, livre, root, setFalhar: (v) => { falhar = v; }, release: () => resolver?.(), pendente: () => resolver !== null, assentou: () => assentou};
+    await livre.paint();
+  });
+  /* Os cliques são de verdade (Playwright): o popover fecha no foco, e o
+     clique sintético do `evaluate` não exercita o caminho do usuário. */
+  /* A lista centra a linha escolhida com rolagem e as linhas fora da vista
+     ficam sem caixa (`content-visibility`): o alvo é a linha vizinha da
+     selecionada, já visível — outro modelo qualquer serve para a corrida. */
+  const escolher623 = async () => {
+    const id = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#sidechat-model-pop [data-key]')];
+      const at = rows.findIndex((row) => row.dataset.key === '["opencode","gpt-5.5"]');
+      const row = rows[at + 1] || rows[at - 1] || rows[0];
+      row?.scrollIntoView({block: 'center'});
+      return row ? JSON.parse(row.dataset.key)[1] : '';
+    });
+    await page.waitForFunction((mid) => {
+      const row = document.querySelector(`#sidechat-model-pop [data-key='["opencode","${mid}"]']`);
+      return !!row && row.getBoundingClientRect().height > 0;
+    }, id, {timeout: 3000});
+    await page.locator(`#sidechat-model-pop [data-key='["opencode","${id}"]']`).first().click({force: true});
+    return id;
+  };
+  await page.locator('#corrida-623 .free-limit-action').click();
+  await page.locator('#sidechat-model-pop:not([hidden])').waitFor({timeout: 5000});
+  const escolhida623 = await escolher623();
+  await page.waitForFunction(() => window.__c623.pendente(), undefined, {timeout: 3000});
+  assert.equal(await page.evaluate(() => window.__c623.pendente()), true, `a troca está em voo (a api falsa foi chamada): ${JSON.stringify(await page.evaluate(() => ({
+    popDisabled: document.querySelector('#sidechat-model-pop')?.dataset.disabled,
+    listaDisabled: document.querySelector('#sidechat-model-list')?.getAttribute('aria-disabled'),
+    selecionada: document.querySelector('#sidechat-model-pop [aria-selected="true"]')?.dataset.key,
+  })))}`);
+  await page.evaluate(() => { window.__c623.state.id = 'sessao-2'; window.__c623.release(); });
+  await page.waitForFunction(() => window.__c623.assentou(), undefined, {timeout: 3000});
+  const modeloNaNovaSessao = await page.evaluate(() => window.__c623.state.model);
+  assert.equal(modeloNaNovaSessao, 'opencode/gpt-5.5', 'a troca que resolve após a sessão mudar não grava na nova (#623 item 4)');
+  /* Erro na troca (#623 item 7): aviso, modelo intacto e seletor reabilitado.
+     O `paint` de novo mostra o aviso se o sucesso da corrida o escondeu. */
+  await page.evaluate(() => window.__c623.setFalhar(true));
+  await page.evaluate(async () => { await window.__c623.livre.paint(); });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('#sidechat-model-pop')?.hidden !== false, undefined, {timeout: 3000});
+  await page.locator('#corrida-623 .free-limit-action').click();
+  await page.locator('#sidechat-model-pop:not([hidden])').waitFor({timeout: 5000});
+  await page.evaluate((mid) => {
+    document.querySelector(`#sidechat-model-pop [data-key='["opencode","${mid}"]']`)?.scrollIntoView({block: 'center'});
+  }, escolhida623);
+  await page.waitForFunction((mid) => {
+    const row = document.querySelector(`#sidechat-model-pop [data-key='["opencode","${mid}"]']`);
+    return !!row && row.getBoundingClientRect().height > 0;
+  }, escolhida623, {timeout: 3000});
+  await page.locator(`#sidechat-model-pop [data-key='["opencode","${escolhida623}"]']`).first().click({force: true});
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent?.includes('falha simulada 623') ?? false, undefined, {timeout: 3000});
+  const erro623 = await page.evaluate(() => ({
+    modelo: window.__c623.state.model,
+    toast: document.querySelector('#toast')?.textContent?.includes('falha simulada 623') ?? false,
+    buscaTravada: document.querySelector('#sidechat-model-search')?.disabled ?? null,
+  }));
+  assert.equal(erro623.modelo, 'opencode/gpt-5.5', 'o erro não troca o modelo do lateral (#623 item 7)');
+  assert.equal(erro623.toast, true, 'o erro da troca aparece no toast (#623 item 7)');
+  assert.equal(erro623.buscaTravada, false, 'o seletor volta a funcionar depois do erro (#623 item 7)');
+  await page.evaluate(() => { window.__c623.root.remove(); delete window.__c623; });
   assert.deepEqual(errors, [], 'sem erro de página');
   await fake.close();
 });

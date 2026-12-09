@@ -7,6 +7,7 @@ import {shortModelName} from '../model-picker.mjs';
 import {effortLevelsFor, modelPair} from '../model-select.mjs';
 import {currentLanguage, t, text} from '../ui-text.mjs';
 import {onOfflineChange} from '../offline-state.mjs';
+import {modelRecentsSnapshot, modelFavoritesSnapshot, loadModelRecents, loadModelFavorites} from '../model-picker-ui.mjs';
 
 /* O chip de modelo e esforço no rodapé do campo do Livros (#548): a mesma
    marca do composer e o mesmo popover, com a lista, a busca e a faixa de
@@ -15,13 +16,15 @@ import {onOfflineChange} from '../offline-state.mjs';
    descritor do livro (#521). A variação é `variant: 'footer'`: o popover abre
    acima do campo, sem o campo de padrão e sem a dica de outro provedor. */
 
-/** @typedef {{catalog: Array<import('../model-picker.mjs').CatalogModel>, model: string, effort: string, disabled: boolean}} EstadoDaEscolha estado vivo que o host manda para o chip */
+/** @typedef {{catalog: Array<import('../model-picker.mjs').CatalogModel>, model: string, effort: string, disabled: boolean, online: boolean}} EstadoDaEscolha estado vivo que o host manda para o chip */
 
 /**
  * Monta o chip e o popover do tutor do livro; `pick` e `pickEffort` recebem a
  * troca e chamam o host. `mostrar` pinta o estado; `esconder` some com o chip e
- * o popover (sem catálogo, ou motor sem seletor).
- * @param {{signal: AbortSignal, pick: (pick: {provider: string, id: string}) => void, pickEffort: (level: string) => void}} wiring
+ * o popover (sem catálogo, ou motor sem seletor). Recentes e favoritos são os
+ * do chat (#654): esta instância lê o retrato do seletor do composer ao pintar
+ * e devolve pick/estrela para ele, persistindo pelo `guardar` do host.
+ * @param {{signal: AbortSignal, pick: (pick: {provider: string, id: string}) => (void | Promise<void>), pickEffort: (level: string) => void, guardar?: () => void}} wiring
  * @returns {{box: HTMLElement, mostrar: (state: EstadoDaEscolha) => void, esconder: () => void}}
  * @example
  * const escolha = montarEscolhaDoLivro({
@@ -29,21 +32,37 @@ import {onOfflineChange} from '../offline-state.mjs';
  *   pick: ({provider, id}) => trocar({model: {provider, id}}),
  *   pickEffort: (level) => trocar({level}),
  * });
- * escolha.mostrar({catalog, model: 'opencode/gpt-5.5', effort: 'high', disabled: false});
+ * escolha.mostrar({catalog, model: 'opencode/gpt-5.5', effort: 'high', disabled: false, online: true});
  */
-export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
+export function montarEscolhaDoLivro({signal, pick, pickEffort, guardar}) {
   const box = document.createElement('div');
   box.className = 'livros-tutor-escolha';
   box.hidden = true;
   const chip = createModelChip({id: 'livros-model-indicator', controls: 'livros-model-pop', className: 'livros-tutor-modelo'});
   const parts = mountModelPickerParts(box, {idPrefix: 'livros-', variant: 'footer'});
   const picker = createModelPicker({root: parts.pop, idPrefix: 'livros-', defaultField: false, providerHint: false});
+  /* Sem o popover do chat na página, os retratos seriam de uma instância
+     descartável: sincronizar apagaria os recentes guardados. */
+  const temSeletorDoChat = () => typeof document !== 'undefined' && !!document.querySelector('#model-pop');
+  const sincronizarRecentes = () => { if (temSeletorDoChat()) { loadModelRecents(picker.recentsSnapshot()); guardar?.(); } };
+  const sincronizarFavoritos = () => { if (temSeletorDoChat()) { loadModelFavorites(picker.favoritesSnapshot()); guardar?.(); } };
+  const carregarRetratos = () => {
+    if (!temSeletorDoChat()) return;
+    picker.loadRecents(modelRecentsSnapshot());
+    picker.loadFavorites(modelFavoritesSnapshot());
+  };
   picker.init({
-    pick: ({provider, id}) => pick({provider, id}),
+    /* O host confirma repintando a seleção; só então o pick entra nos
+       recentes compartilhados, como no chat (#654). */
+    pick: async ({provider, id}) => {
+      await pick({provider, id});
+      if (picker.noteModelPicked(provider, id)) sincronizarRecentes();
+    },
+    favoritesChanged: sincronizarFavoritos,
   });
   const effort = createEffortStrip(parts.effortStrip, {pick: pickEffort});
   box.prepend(chip);
-  let visivel = false, /** @type {Array<import('../model-picker.mjs').CatalogModel> | null} */ ultimoCatalogo = null, ultimoModelo = '', ultimoEsforco = '', ultimoTravado = false, ultimoIdioma = '';
+  let visivel = false, /** @type {Array<import('../model-picker.mjs').CatalogModel> | null} */ ultimoCatalogo = null, ultimoModelo = '', ultimoEsforco = '', ultimoTravado = false, ultimoIdioma = '', ultimoOnline = false;
   /** @type {EstadoDaEscolha | null} */
   let ultimoEstado = null;
 
@@ -51,6 +70,12 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
     parts.pop.hidden = !aberto;
     chip.setAttribute('aria-expanded', String(aberto));
     if (!aberto) return;
+    /* Ao abrir, os retratos do chat podem ter mudado desde a última pintura
+       (pick/favorito no composer): recarrega e repinta antes da busca (#654). */
+    if (ultimoEstado) {
+      carregarRetratos();
+      picker.render({catalog: ultimoEstado.catalog, engine: 'opencode', selected: modelPair(ultimoEstado.model), effort: ultimoEstado.effort || 'default'});
+    }
     picker.resetSearch();
     if (foco) parts.search.focus();
   }
@@ -75,9 +100,9 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
    * @param {{forcar?: boolean}} [options] repinta mesmo sem mudança (rede voltou/caiu)
    */
   function mostrar(state, {forcar = false} = {}) {
-    const {catalog, model, effort: nivel, disabled} = state;
+    const {catalog, model, effort: nivel, disabled, online} = state;
     const idioma = currentLanguage();
-    if (!forcar && visivel && catalog === ultimoCatalogo && model === ultimoModelo && nivel === ultimoEsforco && disabled === ultimoTravado && idioma === ultimoIdioma) return;
+    if (!forcar && visivel && catalog === ultimoCatalogo && model === ultimoModelo && nivel === ultimoEsforco && disabled === ultimoTravado && idioma === ultimoIdioma && online === ultimoOnline) return;
     ultimoEstado = state;
     visivel = true;
     box.hidden = false;
@@ -86,7 +111,9 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
     ultimoEsforco = nivel;
     ultimoTravado = disabled;
     ultimoIdioma = idioma;
+    ultimoOnline = online;
     const pair = modelPair(model);
+    carregarRetratos();
     picker.render({catalog, engine: 'opencode', selected: pair, effort: nivel || 'default'});
     picker.setDisabled(disabled);
     const escolhido = pair ? catalog.find((item) => item.provider === pair[0] && item.id === pair[1]) : null;
@@ -94,7 +121,7 @@ export function montarEscolhaDoLivro({signal, pick, pickEffort}) {
        (`state.mjs#setTutorChoice('', 'default')`): o núcleo imprime
        "automático" como parte do modelo, curto e sem truncar (#616). */
     const nome = escolhido ? shortModelName(text(escolhido.name || escolhido.id)) : (pair ? pair[1] : '');
-    paintModelIndicator(chip, {online: true, status: '', model: nome, level: pair ? (nivel || 'default') : 'default', provider: pair?.[0] || '', id: pair?.[1] || ''});
+    paintModelIndicator(chip, {online: !!online, status: '', model: nome, level: pair ? (nivel || 'default') : 'default', provider: pair?.[0] || '', id: pair?.[1] || ''});
     const niveis = pair ? ['default', ...effortLevelsFor(catalog, model)] : [];
     const temNiveis = niveis.length > 1;
     if (parts.effortField) parts.effortField.hidden = !temNiveis;

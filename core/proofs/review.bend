@@ -48,6 +48,9 @@ def Laws.review_keep_question_blank():
 def Laws.review_keep_question_text():
   {==}
 
+def Laws.review_keep_question_unicode():
+  {==}
+
 def Laws.review_keep_item_uses_question():
   {==}
 
@@ -328,6 +331,9 @@ def Laws.review_proposal_note_quoted():
   {==}
 
 def Laws.review_proposal_note_folds_case():
+  {==}
+
+def Laws.review_proposal_note_grego():
   {==}
 
 def Laws.review_proposal_note_invented():

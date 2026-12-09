@@ -577,15 +577,14 @@
         </div>
         <div class="set-group">
           <div class="set-group-label" data-i18n="settings.group.interface">Interface</div>
-          <label><span data-i18n="settings.language">Idioma</span><select id="ui-language"><option value="pt-BR">Português</option><option value="en">English</option></select></label>
-          <label><span data-i18n="settings.tutorLanguage">Idioma do tutor</span><select id="tutor-language" aria-describedby="tutor-language-note"><option value="follow" data-i18n="settings.tutorLanguage.follow">Acompanhar minhas mensagens</option><option value="pt-BR">Português</option><option value="en">English</option></select></label>
-          <p class="fine" id="tutor-language-note" data-i18n="settings.tutorLanguage.note">Vale na próxima vez que o tutor for ligado.</p>
-          <label><span data-i18n="settings.theme">Tema</span><select id="theme-mode"><option value="auto" data-i18n="settings.theme.auto">Sistema</option><option value="light" data-i18n="settings.theme.light">Claro</option><option value="dark" data-i18n="settings.theme.dark">Escuro</option></select></label>
+          <div class="set-row"><span class="set-text"><span id="ui-language-label" data-i18n="settings.language">Idioma</span></span><div id="ui-language" class="effort-strip setup-segmented" role="radiogroup" aria-labelledby="ui-language-label"></div></div>
+          <div class="set-row"><span class="set-text"><span id="tutor-language-label" data-i18n="settings.tutorLanguage">Idioma do tutor</span><p class="fine set-desc" id="tutor-language-note" data-i18n="settings.tutorLanguage.note">Vale na próxima vez que o tutor for ligado.</p></span><div id="tutor-language" class="effort-strip setup-segmented" role="radiogroup" aria-labelledby="tutor-language-label" aria-describedby="tutor-language-note"></div></div>
+          <div class="set-row"><span class="set-text"><span id="theme-mode-label" data-i18n="settings.theme">Tema</span></span><div id="theme-mode" class="effort-strip setup-segmented" role="radiogroup" aria-labelledby="theme-mode-label"></div></div>
           <div id="accent-mode" class="set-group" role="radiogroup" aria-label="Cor de acento" data-i18n-attr="aria-label=settings.accent">
             <span class="set-group-label" data-i18n="settings.accent">Cor de acento</span>
             <div class="accent-options"></div>
           </div>
-          <label><span data-i18n="settings.density">Densidade</span><select id="density-mode"><option value="padrao" data-i18n="settings.density.default">Padrão</option><option value="compacta" data-i18n="settings.density.compact">Compacta</option></select></label>
+          <div class="set-row" id="density-row"><span class="set-text"><span id="density-mode-label" data-i18n="settings.density">Densidade</span></span><div id="density-mode" class="effort-strip setup-segmented" role="radiogroup" aria-labelledby="density-mode-label"></div></div>
         </div>
         <div id="notify-mode" class="set-group" role="group" aria-label="Avisos de conclusão" data-i18n-attr="aria-label=settings.notify">
           <span class="set-group-label" data-i18n="settings.notify">Avisos de conclusão</span>

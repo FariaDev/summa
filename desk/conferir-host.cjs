@@ -66,7 +66,7 @@ function windowFact(raw, selfKeys) {
 
 function createConferirHost(deps) {
   const {
-    ipcMain, platform = process.platform, state, setChoice, selfNames = () => [],
+    registrar, platform = process.platform, state, setChoice, selfNames = () => [],
     listWindows, captureWindow, fixture = null, ambitus = null,
   } = deps;
 
@@ -151,10 +151,10 @@ function createConferirHost(deps) {
   }
 
   function register() {
-    ipcMain.handle('capture-ready', () => ready());
-    ipcMain.handle('capture-windows', () => windows());
-    ipcMain.handle('capture-choose', (_event, input) => choose(input));
-    ipcMain.handle('capture-default', () => reset());
+    registrar.handle('capture-ready', () => ready());
+    registrar.handle('capture-windows', () => windows());
+    registrar.handle('capture-choose', (_event, input) => choose(input));
+    registrar.handle('capture-default', () => reset());
   }
 
   return {register, ready, windows, choose, reset};

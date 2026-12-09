@@ -78,6 +78,19 @@ test('textos de instalação não descrevem a folha antiga nem apresentam o Clau
   assert.doesNotMatch(readmeEn, /Claude/, 'a lista de provedores do README.en não promete Claude');
 });
 
+/* Auditoria da primeira instalação: o SETUP atribuía o comando de terminal
+   do login ao passo Tutor, mas a tela o mostra no Pronto (quando o tutor não
+   está ligado); no Tutor, o login é pelas linhas do provedor. E o "próximos
+   passos" do setup mandava escolher a pasta de dados logo de início, quando
+   a pasta das notas só aparece (sugerida) no último passo do assistente. */
+test('SETUP e o setup descrevem onde o login e a pasta das notas aparecem', () => {
+  assert.doesNotMatch(setup, /o passo mostra o comando de login/, 'o comando de terminal não é do passo Tutor');
+  assert.match(setup, /comando de login[^\n]*no \*\*Pronto\*\*/, 'o SETUP aponta o comando de login no Pronto');
+  const setupScript = fs.readFileSync(path.join(DESK, 'scripts', 'setup.mjs'), 'utf8');
+  assert.doesNotMatch(setupScript, /escolha a pasta de dados e pelo menos uma matéria/, 'a pasta das notas não vem antes da matéria');
+  assert.match(setupScript, /pasta das notas é sugerida no último passo/, 'o setup aponta a pasta das notas no último passo');
+});
+
 test('o piso do Node exclui versões sem type stripping por padrão', async () => {
   const {minimumNode, nodeMeetsMinimum} = await import('../node-runtime.mjs');
   const lock = JSON.parse(fs.readFileSync(path.join(DESK, 'package-lock.json'), 'utf8'));

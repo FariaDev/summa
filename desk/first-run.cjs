@@ -114,13 +114,13 @@ function prepareDataFolder(folder,allowedFolders){
    arrasto chega como `{paths}` montado no preload a partir de `File`
    (`webUtils.getPathForFile`), nunca como string solta. Fora disso, recusa. */
 /**
- * @param {{ipcMain:{handle:Function}, dialog:{showOpenDialog:Function}, win:()=>any,
+ * @param {{registrar:{handle:Function}, dialog:{showOpenDialog:Function}, win:()=>any,
  *   message:(key:string,args?:object)=>string, allowSender:(event:any)=>boolean,
  *   defaults:()=>{dataFolder:string,obsidianVault:string}}} deps
  * @returns {{register:()=>void, rememberDataFolder:(value:unknown)=>void}}
- * @example const firstRunHost=createFirstRunHost({ipcMain,dialog,win:()=>win,message,allowSender:trustedMainSender,defaults}); firstRunHost.register();
+ * @example const firstRunHost=createFirstRunHost({registrar,dialog,win:()=>win,message,allowSender:trustedMainSender,defaults}); firstRunHost.register();
  */
-function createFirstRunHost({ipcMain,dialog,win,message,allowSender,defaults}){
+function createFirstRunHost({registrar,dialog,win,message,allowSender,defaults}){
  const handedDataFolders=new Set();
  /* Fail-closed, no padrão dos outros hosts: sem `allowSender` do main
     (`trustedMainSender`), nenhum handler da primeira abertura responde. */
@@ -135,25 +135,25 @@ function createFirstRunHost({ipcMain,dialog,win,message,allowSender,defaults}){
   return result.canceled?null:(result.filePaths?.[0]||null);
  }
  function register(){
-  ipcMain.handle('first-run-defaults',event=>{
+  registrar.handle('first-run-defaults',event=>{
    guardSender(event);
    const facts=defaults();
    rememberDataFolder(facts?.dataFolder);rememberDataFolder(facts?.obsidianVault);
    return facts;
   });
-  ipcMain.handle('first-run-pick-data-folder',async event=>{
+  registrar.handle('first-run-pick-data-folder',async event=>{
    guardSender(event);
    const chosen=await pickDirectory();
    rememberDataFolder(chosen);
    return chosen;
   });
-  ipcMain.handle('first-run-prepare',(event,folder)=>{guardSender(event);return {path:prepareDataFolder(folder,handedDataFolders)};});
-  ipcMain.handle('first-run-resolve-drop',(event,payload)=>{
+  registrar.handle('first-run-prepare',(event,folder)=>{guardSender(event);return {path:prepareDataFolder(folder,handedDataFolders)};});
+  registrar.handle('first-run-resolve-drop',(event,payload)=>{
    guardSender(event);
    if(!payload||typeof payload!=='object'||Array.isArray(payload)||!Array.isArray(payload.paths))throw Error(message('err.firstrun.dropPdfs'));
    return resolveDrop(payload.paths);
   });
-  ipcMain.handle('first-run-resolve-picked-folder',async event=>{
+  registrar.handle('first-run-resolve-picked-folder',async event=>{
    guardSender(event);
    const chosen=await pickDirectory();
    return chosen?resolveDrop([chosen]):null;

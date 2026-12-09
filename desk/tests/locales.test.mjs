@@ -91,9 +91,9 @@ function scriptKeys() {
   const keys = [];
   const files = scriptFiles();
   /* t('chave'), message('chave') e os apelidos que os módulos usam para fugir de variável local. */
-  const call = /(?:\bt|\bmessage|languageHost\.t|\buiT|\buiMessage|\btranslate)\('([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)'/g;
+  const call = /(?:\bt|\bmessage|languageHost\.t|\buiT|\buiMessage|\btranslate)\((?:'([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)'|`([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)`)/g;
   for (const file of files) {
-    for (const match of read(file).matchAll(call)) keys.push(match[1]);
+    for (const match of read(file).matchAll(call)) keys.push(match[1] ?? match[2]);
   }
   return keys;
 }
@@ -135,6 +135,19 @@ function literalArgNames(text, from) {
   let expectName = true;
   while (i < text.length && depth > 0) {
     const char = text[i];
+    if (depth === 1 && expectName && (char === "'" || char === '"')) {
+      /* Nome citado ({'pagina': x}) conta como nome (#650): sem isto o
+         argumento some da conferência (falso negativo) — e um valor citado
+         logo depois da vírgula não vira nome falso. */
+      let name = '';
+      i++;
+      while (i < text.length && text[i] !== char) { if (text[i] === '\\') i++; if (i < text.length) name += text[i++]; }
+      i++;
+      let end = i;
+      while (end < text.length && /\s/.test(text[end])) end++;
+      if (text[end] === ':') { names.push(name); i = end + 1; expectName = false; }
+      continue;
+    }
     if (char === "'" || char === '"' || char === '`') {
       i++;
       while (i < text.length && text[i] !== char) { if (text[i] === '\\') i++; i++; }
@@ -167,14 +180,14 @@ function literalArgNames(text, from) {
 function scriptMessageCalls() {
   const calls = [];
   const nonLiteral = [];
-  const call = /(?:\bt|\bmessage|languageHost\.t|\buiT|\buiMessage|\btranslate)\(\s*'([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)'/g;
+  const call = /(?:\bt|\bmessage|languageHost\.t|\buiT|\buiMessage|\btranslate)\(\s*(?:'([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)'|`([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)`)/g;
   for (const file of scriptFiles()) {
     const text = read(file);
     for (const match of text.matchAll(call)) {
-      const label = `${path.relative(deskDir, file)}: "${match[1]}"`;
+      const label = `${path.relative(deskDir, file)}: "${match[1] ?? match[2]}"`;
       const names = literalArgNames(text, match.index + match[0].length);
       if (names === null) nonLiteral.push(label);
-      else calls.push({label, key: match[1], names});
+      else calls.push({label, key: match[1] ?? match[2], names});
     }
   }
   return {calls, nonLiteral};
@@ -269,4 +282,44 @@ test('modelo trocado manda enviar de novo e a falha genérica não leva texto cr
   assert.equal(en['opencode.event.providerFailed'].includes('{reason}'), false, 'en: providerFailed sem interpolação de texto cru');
   assert.match(ptBR['opencode.event.providerFailed'], /Envie de novo/, 'pt-BR: o fallback diz o que fazer');
   assert.match(en['opencode.event.providerFailed'], /Send again/, 'en: o fallback diz o que fazer');
+});
+
+/* #650: o arnês confere também chamada em crase literal e nome de argumento
+   citado ({'pagina': x}); valor citado não vira nome falso. */
+test('literalArgNames lê nome citado e não confunde valor citado (#650)', () => {
+  assert.deepEqual(literalArgNames(", {'pagina': x, total: 1}", 0), ['pagina', 'total']);
+  assert.deepEqual(literalArgNames(', {a: "pagina", b: 2}', 0), ['a', 'b']);
+  assert.deepEqual(literalArgNames(', {"pagina": x}', 0), ['pagina']);
+});
+
+/* #650: chave dinâmica de template não entra na conferência de placeholders;
+   o inventário fica fechado (arquivo novo com chamada dinâmica força revisão
+   aqui) e as famílias citadas na issue têm as chaves montáveis nos dois
+   catálogos. t(variável) genérico segue fora — quem repassa a chave é
+   conferido na chamada literal do chamador quando há uma. */
+test('chamadas dinâmicas de template: inventário fechado e famílias citadas (#650)', () => {
+  const dynamic = /(?:\bt|\bmessage|\buiT|\buiMessage)\(`[^`]*\$\{/;
+  const found = scriptFiles().filter((file) => dynamic.test(read(file))).map((file) => path.relative(deskDir, file).split(path.sep).join('/')).sort();
+  assert.deepEqual(found, [
+    'desk-menu.cjs', 'no-hints-host.cjs', 'phone-page.cjs', 'src/claude-questions.mjs',
+    'src/command-palette.mjs', 'src/composer/mentions.mjs', 'src/context-dock.mjs',
+    'src/effort-strip.mjs', 'src/installer-switch.mjs', 'src/main.mjs',
+    'src/setup/setup-options.mjs', 'src/setup/setup-view.mjs', 'src/study/exam-prompts.mjs',
+    'src/study/no-hints-round.mjs', 'src/study/study-search.mjs', 'src/study/study-stats-text.mjs',
+    'src/study/study-stats.mjs',
+  ], 'arquivos com t()/message() de template dinâmico mudaram: revise as famílias abaixo');
+  const fromDesk = (rel) => read(path.join(deskDir, rel));
+  const suffixes = (rel, fn) => [...fromDesk(rel).matchAll(new RegExp(`\\b${fn}\\('([A-Za-z]+)'`, 'g'))].map((m) => m[1]);
+  const readyBase = /const READY_KEY = '([^']+)'/.exec(fromDesk('phone-page.cjs'))?.[1];
+  assert.ok(readyBase, 'READY_KEY de phone-page.cjs deveria ser literal colhível');
+  const families = [
+    ...[...new Set([...suffixes('no-hints-host.cjs', 'error'), ...suffixes('src/study/no-hints-round.mjs', 'msg')])].map((s) => `exam.round.${s}`),
+    `${readyBase}.one`, `${readyBase}.other`,
+    ...['quit', 'undo', 'redo', 'cut', 'copy', 'paste', 'selectAll', 'reload', 'togglefullscreen'].map((role) => `menu.role.${role}`),
+    ...['blocked', 'overage', 'warning'].map((kind) => `claude.limit.fallback.${kind}`),
+    ...[...fromDesk('src/claude-questions.mjs').matchAll(/activityFallback\('([^']+)'\)/g)].map((m) => `claude.activity.${m[1]}`),
+  ];
+  for (const catalog of [ptBR, en]) {
+    for (const key of families) assert.ok(key in catalog, `família dinâmica: "${key}" deveria existir no catálogo`);
+  }
 });

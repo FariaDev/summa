@@ -3,14 +3,14 @@
    conversa entra na lista do `resolveTutorPdf`. A biblioteca não muda. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {tinyPdf} from './helpers.mjs';
 
 const require = createRequire(import.meta.url);
-const {createChatPdfHost} = require('../chat-pdf-host.cjs');
+const {createChatPdfHost, MAX_PAGES} = require('../chat-pdf-host.cjs');
 const {createChatPdfGrants} = require('../chat-pdf-grants.cjs');
 const {resolveTutorPdf, MAX_BYTES} = require('../pdf-read-path.cjs');
 const {message} = require('../src/i18n.mjs');
@@ -210,4 +210,135 @@ test('attach corta erro marcado longo em 300 no detalhe de unreadable', () => wi
     assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: marked.slice(0, 300)}));
     return true;
   });
+}));
+
+test('o construtor recusa dependência que não é função, nomeando a que falta', () => {
+  const pageCount = () => Promise.resolve(1);
+  const grant = () => {};
+  const sources = () => [];
+  for (const [options, missing] of [
+    [{pageCount: null, grant, sources}, 'pageCount'],
+    [{pageCount, grant: 'sim', sources}, 'grant'],
+    [{pageCount, grant, sources: 7}, 'sources'],
+  ]) {
+    assert.throws(() => createChatPdfHost(options), (error) => {
+      assert.equal(error.message, `createChatPdfHost: ${missing} deve ser função.`);
+      return true;
+    });
+  }
+});
+
+test('attach de pasta .pdf propaga o erro de pasta, sem virar notFile', () => withPdf(async ({dir, grants, sources}) => {
+  mkdirSync(join(dir, 'Pasta.pdf'));
+  const host = createChatPdfHost({pageCount: () => Promise.resolve(1), grant: (pdf) => grants.grant(pdf), sources});
+  await assert.rejects(() => host.attach(join(dir, 'Pasta.pdf')), (error) => {
+    assert.equal(error.message, message('err.drop.folder'));
+    return true;
+  });
+}));
+
+test('detalhe sem marca achata as marcas internas do erro comum, também no corte', () => withPdf(async ({file, grants, sources}) => {
+  function fakePageCountDirty() { return Promise.reject(Error('falha \uE000de leitura \uE001aqui')); }
+  const host = createChatPdfHost({pageCount: fakePageCountDirty, grant: (pdf) => grants.grant(pdf), sources});
+  await assert.rejects(() => host.attach(file), (error) => {
+    assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: 'falha de leitura  aqui'}));
+    return true;
+  });
+  const longDirty = `${'x'.repeat(10)}\uE000${'y'.repeat(400)}`;
+  function fakePageCountLongDirty() { return Promise.reject(Error(longDirty)); }
+  const longHost = createChatPdfHost({pageCount: fakePageCountLongDirty, grant: (pdf) => grants.grant(pdf), sources});
+  await assert.rejects(() => longHost.attach(file), (error) => {
+    const detail = `${'x'.repeat(10)}${'y'.repeat(290)}`;
+    assert.equal(detail.length, 300);
+    assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: detail}));
+    return true;
+  });
+}));
+
+test('páginas fora do intervalo recusam com o valor; 1 e o teto passam', () => withPdf(async ({file, grants, sources}) => {
+  for (const pages of [0, -3, 1.5, MAX_PAGES + 1]) {
+    const host = createChatPdfHost({pageCount: () => Promise.resolve(pages), grant: (pdf) => grants.grant(pdf), sources});
+    await assert.rejects(() => host.attach(file), (error) => {
+      assert.equal(error.message, message('err.chatpdf.pages', {pages: JSON.stringify(pages)}));
+      return true;
+    });
+  }
+  for (const pages of [1, MAX_PAGES]) {
+    const host = createChatPdfHost({pageCount: () => Promise.resolve(pages), grant: (pdf) => grants.grant(pdf), sources});
+    assert.equal((await host.attach(file)).pages, pages);
+  }
+}));
+
+test('stat sem arquivo ou sem tamanho numérico vira tooBig com 0 bytes', () => withPdf(async ({file}) => {
+  const granted = [];
+  function fakeGrant(pdf) { granted.push(pdf); return pdf; }
+  for (const fakeStat of [() => null, () => ({}), () => ({size: 'texto'})]) {
+    const host = createChatPdfHost({pageCount: () => Promise.resolve(1), grant: fakeGrant, sources: () => granted, stat: fakeStat});
+    await assert.rejects(() => host.attach(file), (error) => {
+      assert.equal(error.message, message('err.chatpdf.tooBig', {bytes: 0}));
+      return true;
+    });
+  }
+  assert.deepEqual(granted, []);
+}));
+
+test('tamanho exatamente no teto passa no attach', () => withPdf(async ({file, grants, sources}) => {
+  function fakeStatAtCap() { return {size: MAX_BYTES, isFile() { return true; }}; }
+  const host = createChatPdfHost({pageCount: () => Promise.resolve(2), grant: (pdf) => grants.grant(pdf), sources, stat: fakeStatAtCap});
+  assert.equal((await host.attach(file)).pages, 2);
+}));
+
+test('attach reconfere o arquivo ao conceder: falha na segunda leitura não concede', () => withPdf(async ({file, grants, sources}) => {
+  let reads = 0;
+  function fakeStatFlaky() {
+    reads += 1;
+    if (reads > 1) throw Error('falha na segunda leitura');
+    return {size: 10, isFile() { return true; }};
+  }
+  const granted = [];
+  function fakeGrant(pdf) { granted.push(pdf); return grants.grant(pdf); }
+  const host = createChatPdfHost({pageCount: () => Promise.resolve(1), grant: fakeGrant, sources, stat: fakeStatFlaky});
+  await assert.rejects(() => host.attach(file), (error) => {
+    assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: 'falha na segunda leitura'}));
+    return true;
+  });
+  assert.deepEqual(granted, []);
+}));
+
+test('authorize: código não textual do erro de leitura não entra no aviso de sumido', () => withPdf(async ({file, grants, sources}) => {
+  let reads = 0;
+  function fakeStatCoded() {
+    reads += 1;
+    if (reads > 2) {
+      const error = Error('falha EIO');
+      error.code = 42;
+      throw error;
+    }
+    return {size: 10, isFile() { return true; }};
+  }
+  const skipped = [];
+  const host = createChatPdfHost({
+    pageCount: () => Promise.resolve(1),
+    grant: (pdf) => grants.grant(pdf),
+    sources,
+    stat: fakeStatCoded,
+    onSkip: (text) => skipped.push(text),
+  });
+  const attached = await host.attach(file);
+  assert.deepEqual(host.authorize([{name: 'Aula.pdf', path: attached.path, pages: 1}]), []);
+  /* O aviso externo embrulha o unreadable interno que o `measured` já montou. */
+  const inner = message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: 'falha EIO'});
+  assert.deepEqual(skipped, [message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: inner})]);
+}));
+
+test('authorize nomeia como PDF o caminho concedido sem nome próprio', () => withPdf(async () => {
+  const skipped = [];
+  const host = createChatPdfHost({
+    pageCount: () => Promise.resolve(1),
+    grant: () => {},
+    sources: () => ['/'],
+    onSkip: (text) => skipped.push(text),
+  });
+  assert.deepEqual(host.authorize([{name: 'Raiz', path: '/', pages: 1}]), []);
+  assert.deepEqual(skipped, [message('err.chatpdf.unreadable', {name: 'PDF', error: message('err.chatpdf.notFile')})]);
 }));

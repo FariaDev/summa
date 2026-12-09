@@ -26,16 +26,16 @@ function fixtureInstaller(file) {
 /**
  * Registra `opencode-install` e `opencode-install-supported`. A segunda chamada
  * concorrente recebe a MESMA promessa: nada roda duas vezes em paralelo.
- * @param {{ipcMain: import('electron').IpcMain, win: () => import('electron').BrowserWindow|null|undefined,
+ * @param {{registrar: import('./types/host-deps').IpcRegistrar, win: () => import('electron').BrowserWindow|null|undefined,
  *   runtime: string, env?: NodeJS.ProcessEnv, testMode?: boolean,
  *   log?: (area: string, line: string) => void,
  *   install?: (options: object) => Promise<{ok: true, binary: string, version: string}>,
  *   supported?: () => boolean,
  *   detect?: () => Record<string, unknown>}} input
  * @returns {{install: () => Promise<InstallResult>, supported: () => boolean, busy: () => boolean}}
- * @example const host = createOpenCodeInstallHost({ipcMain, runtime: '/r', win: () => win});
+ * @example const host = createOpenCodeInstallHost({registrar, runtime: '/r', win: () => win});
  */
-function createOpenCodeInstallHost({ipcMain, win, runtime, env = process.env, testMode = false, log = () => {}, install, supported, detect = () => ({})}) {
+function createOpenCodeInstallHost({registrar, win, runtime, env = process.env, testMode = false, log = () => {}, install, supported, detect = () => ({})}) {
   const fixture = testMode ? fixtureInstaller(env.LEARNING_DESK_OPENCODE_INSTALL_FIXTURE) : null;
   const runInstall = /** @type {(options: Record<string, any>) => Promise<{ok: true, binary: string, version: string}>} */ (install || fixture || installOpenCode);
   const isSupported = supported || (() => openCodeInstallSupported({platform: process.platform, arch: process.arch}));
@@ -63,8 +63,8 @@ function createOpenCodeInstallHost({ipcMain, win, runtime, env = process.env, te
     return current;
   };
 
-  ipcMain.handle('opencode-install', () => start());
-  ipcMain.handle('opencode-install-supported', () => isSupported());
+  registrar.handle('opencode-install', () => start());
+  registrar.handle('opencode-install-supported', () => isSupported());
   return {install: start, supported: isSupported, busy: () => !!current};
 }
 

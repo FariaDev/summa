@@ -13,7 +13,7 @@ function harness({system = 'en-US', saved = {}, relinkTutor} = {}) {
   const store = {state: {...saved}, changes: []};
   const handlers = new Map();
   const host = createLanguageHost({
-    ipcMain: {handle: (name, fn) => handlers.set(name, fn)},
+    registrar: {handle: (name, fn) => handlers.set(name, fn)},
     state: () => store.state,
     patchState: (patch) => { store.state = {...store.state, ...patch}; },
     systemLocale: () => system,

@@ -88,41 +88,54 @@ test('densidade: valor cru canoniza e a decisão do body.dense é do núcleo', (
   assert.equal(aux.densityDense('padrao'), false);
 });
 
-test('densidade: opções na ordem, selected só no modo corrente e evento do contrato', () => {
-  const sel = aux.densitySelect('compacta');
-  assert.equal(sel.tag, 'select');
-  assert.equal(attrsOf(sel).id, 'density-mode');
-  assert.equal(attrsOf(sel)['on:change'], 'SetDensity');
-  const options = nodes(sel.kids);
-  assert.deepEqual(options.map((o) => o.tag), ['option', 'option']);
-  assert.deepEqual(options.map((o) => attrsOf(o).value), ['padrao', 'compacta']);
-  assert.equal('selected' in attrsOf(options[0]), false);
-  assert.equal(attrsOf(options[1]).selected, '');
+/* Marcação da faixa de densidade: id, papel, opções e tag da linha eram leis
+   do Bend e viraram contrato de JS (ADR 0003); o fallback de valor continua lei. */
+test('densidade: opções na ordem, marca só no modo corrente e evento do contrato', () => {
+  const strip = aux.densityStrip('compacta');
+  assert.equal(strip.tag, 'div');
+  assert.equal(attrsOf(strip).id, 'density-mode');
+  assert.equal(attrsOf(strip).role, 'radiogroup');
+  assert.equal(attrsOf(strip)['aria-labelledby'], 'density-mode-label');
+  assert.equal(attrsOf(strip).class, 'effort-strip setup-segmented');
+  const options = nodes(strip.kids);
+  assert.deepEqual(options.map((o) => o.tag), ['button', 'button']);
+  assert.deepEqual(options.map((o) => attrsOf(o)['data-level']), ['padrao', 'compacta']);
+  assert.deepEqual(options.map((o) => attrsOf(o).role), ['radio', 'radio']);
+  assert.deepEqual(options.map((o) => attrsOf(o)['aria-checked']), ['false', 'true']);
+  assert.deepEqual(options.map((o) => attrsOf(o).tabindex), ['-1', '0']);
+  assert.deepEqual(options.map((o) => attrsOf(o)['on:click']), ['SetDensity', 'SetDensity']);
   assert.deepEqual(options.map((o) => ptText(textsOf(o)[0])), ['Padrão', 'Compacta']);
-  const padrao = nodes(aux.densitySelect('padrao').kids);
-  assert.equal(attrsOf(padrao[0]).selected, '');
-  assert.equal('selected' in attrsOf(padrao[1]), false);
+  const padrao = nodes(aux.densityStrip('padrao').kids);
+  assert.equal(attrsOf(padrao[0])['aria-checked'], 'true');
+  assert.equal(attrsOf(padrao[1])['aria-checked'], 'false');
 });
 
-test('densidade: label com texto + select desenhado pelo núcleo', () => {
-  const label = aux.densityControl('padrao');
-  assert.equal(label.tag, 'label');
-  assert.deepEqual(textsOf(label).map((s) => (s === null ? s : ptText(s))), ['Densidade', null]);
-  assert.equal(nodes(label.kids)[1].tag, 'select');
+test('densidade: linha com rótulo + faixa desenhados pelo núcleo', () => {
+  const linha = aux.densityControl('padrao');
+  assert.equal(linha.tag, 'div');
+  assert.equal(attrsOf(linha).class, 'set-row');
+  const fields = nodes(linha.kids);
+  assert.equal(fields[0].tag, 'span');
+  assert.equal(attrsOf(fields[0]).class, 'set-text');
+  assert.equal(attrsOf(fields[0]).id, 'density-mode-label');
+  assert.equal(ptText(textsOf(fields[0])[0]), 'Densidade');
+  assert.equal(fields[1].tag, 'div');
 
   const box = mount();
   renderChildren(box, aux.densityFields('compacta'), {});
-  assert.equal(box.children[0].tag, '#text');
-  assert.equal(box.children[0].text, 'Densidade');
-  assert.equal(box.children[1].tag, 'select');
+  assert.equal(box.children[0].tag, 'span');
+  assert.equal(box.children[0].getAttribute('id'), 'density-mode-label');
+  assert.equal(box.children[0].children[0].text, 'Densidade');
+  assert.equal(box.children[1].tag, 'div');
   assert.equal(box.children[1].getAttribute('id'), 'density-mode');
-  assert.equal(box.children[1].children[1].getAttribute('selected'), '');
+  assert.equal(box.children[1].getAttribute('aria-labelledby'), 'density-mode-label');
+  assert.equal(box.children[1].children[1].getAttribute('aria-checked'), 'true');
 });
 
-test('densidade: o aplicador liga o change na tabela de handlers', () => {
+test('densidade: o aplicador liga o click na tabela de handlers', () => {
   const handler = () => {};
-  const sel = build(aux.densitySelect('padrao'), {SetDensity: handler});
-  assert.equal(sel.listeners.get('change'), handler);
+  const strip = build(aux.densityStrip('padrao'), {SetDensity: handler});
+  assert.equal(strip.children[0].listeners.get('click'), handler);
 });
 
 test('dica: classes tip/below, hidden de saída e texto', () => {
@@ -187,7 +200,7 @@ test('avisos: aplicador monta as linhas no grupo e liga o change de cada uma', (
 });
 
 test('o artefato exporta as decisões e os construtores esperados', () => {
-  const names = ['densityValue', 'densityDense', 'densityOption', 'densitySelect', 'densityFields', 'densityControl', 'tooltipClasses', 'tooltipView', 'checkRow', 'notifyLegend', 'notifyRows', 'notifyControls', 'notifyGroup'];
+  const names = ['densityValue', 'densityDense', 'densityButton', 'densityOption', 'densityStrip', 'densityFields', 'densityControl', 'tooltipClasses', 'tooltipView', 'checkRow', 'notifyLegend', 'notifyRows', 'notifyControls', 'notifyGroup'];
   for (const name of names) assert.equal(typeof aux[name], 'function', `auxview.${name}`);
   assert.deepEqual(nodes(aux.tooltipClasses(false)).map((c) => [c.name, c.on]), [['tip', true], ['below', false]]);
   assert.deepEqual(nodes(aux.tooltipClasses(true)).map((c) => [c.name, c.on]), [['tip', true], ['below', true]]);

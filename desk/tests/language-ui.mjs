@@ -29,6 +29,10 @@ const clipped=(page,selector)=>page.evaluate(sel=>{
        cabem na linha e o texto inteiro segue no title. */
     const style=getComputedStyle(el);
     if(style.textOverflow==='ellipsis'&&style.overflow==='hidden')continue;
+    /* Texto só para leitor de tela (.visually-hidden, recortado a 1×1) não é
+       corte: o "Calling the tutor" do tutor-state (#627) caiu aqui no Windows
+       da CI da #727 quando a varredura pegou o tutor ainda ligando. */
+    if(style.clip==='rect(0px, 0px, 0px, 0px)'&&el.clientWidth<=1)continue;
     if(el.scrollWidth>el.clientWidth+1&&el.clientWidth>0)out.push(`${el.tagName.toLowerCase()}${el.id?'#'+el.id:''}${typeof el.className==='string'&&el.className?'.'+el.className.split(' ').join('.'):''}: ${(el.textContent||'').trim().slice(0,40)} (${el.scrollWidth}>${el.clientWidth})`);
   }
   const root=document.querySelector(sel).getBoundingClientRect();
@@ -84,7 +88,7 @@ const cancelSettings=async page=>{
 };
 const pickLanguage=async(page,lang)=>{
   await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language',lang);
+  await page.locator(`#ui-language [data-level="${lang}"]`).click();
   await waitLang(page,lang);
 };
 
@@ -115,7 +119,7 @@ await withArtifacts('idioma-troca',async ctx=>{
   await openSettings(page);
   assert.equal(await page.locator('#settings-title').textContent(),en['settings.title']);
   assertNoOtherLanguage('en',await uiTexts(page,'#settings-dialog'),'Configurações');
-  assert.equal(await page.locator('#tutor-language').inputValue(),'follow','tutor acompanha as mensagens por padrão');
+  assert.equal(await page.locator('#tutor-language [aria-checked=\"true\"]').getAttribute('data-level'),'follow','tutor acompanha as mensagens por padrão');
 
   await pickLanguage(page,'pt-BR');
   assert.equal(await page.locator('#settings-title').textContent(),ptBR['settings.title'],'a troca vale na hora, com o diálogo aberto');
@@ -162,7 +166,7 @@ await withArtifacts('idioma-tutor',async ctx=>{
   await openSettings(page);
   await page.locator('#settings-tab-avisos').click();
   for(const choice of ['en','pt-BR','follow']){
-    await page.selectOption('#tutor-language',choice);
+    await page.locator(`#tutor-language [data-level="${choice}"]`).click();
     await pollUntil(()=>readDesk(runtime).tutorLanguage,value=>value===choice,{what:`tutorLanguage "${choice}" em desk.json`});
   }
   /* Com o tutor ligado e ocioso a troca já o religou; sem tutor ligado a nota diz quando vale (o ciclo completo é do tutor-language-ipc-smoke). */

@@ -1,12 +1,15 @@
 // node tests/config-corrompido-ui.mjs — #664: config.json truncado na
 // abertura vira cópia `config.json.corrompido-<data>` com os bytes originais.
-// Dentro da primeira abertura o aviso mora no slot persistente dela
-// (#setup-corrupt-note); fora dela, o toast diz o mesmo. O aviso deriva do
-// disco: sem config nova salva, volta a cada boot.
+// Sem nada legível, a primeira abertura mostra o aviso no slot persistente
+// dela (#setup-corrupt-note) e ele deriva do disco a cada boot. Com
+// LEARNING_VAULT, o ambiente vence e o toast é o de cópia guardada. (O ramo
+// recuperado da #684 — toast "Parte legível restaurada" — não é alcançável
+// aqui: o harness injeta LEARNING_VAULT diante de config que não parseia
+// (#571), e esse ramo cede ao ambiente; quem o cobre é o teste de boot.)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,launchDesk,toastWait,reviewShot,screenshotDirectory} from './helpers.mjs';
+import {withArtifacts,newRuntime,launchDesk,toastWait,reviewShot,screenshotDirectory} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 import {closeApp} from './proc-tree.mjs';
 
@@ -21,10 +24,10 @@ async function confereLog(runtime, backupName) {
 }
 
 await withArtifacts('config-corrompido', async ctx => {
-  /* Dentro da primeira abertura: slot persistente, não toast. */
+  /* Nada legível (truncado dentro da string do cofre): primeira abertura, e o
+     aviso mora no slot persistente dela, não no toast. */
   const runtime = ctx.runtime = newRuntime('config-corrompido');
-  const course = seedCourse(runtime, 'calc');
-  const truncado = truncadoDe(runtime, course);
+  const truncado = `{"vaultPath":"${runtime}/cof`;
   fs.writeFileSync(path.join(runtime, 'config.json'), truncado);
 
   const app = ctx.app = await launchDesk({runtime});

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
-import {fakeIpcMain,fakeShell} from './fake-electron-shell.mjs';
+import {fakeIpcMain, fakeShell, fakeDialogConfirming} from './fake-electron-shell.mjs';
 const require=createRequire(import.meta.url);
 const {registerUpdateHost}=require('../update-host.cjs');
 
@@ -66,7 +66,7 @@ export function fakeDmgHost({runtime,deskDir,fail=''}){
   launchDmgUpdate:record('launch'),waitForDmgReady:record('ready'),settleInstallerUpdate:record('settle'),
  };
  const ipcMain=fakeIpcMain();
- registerUpdateHost({ipcMain,shell:fakeShell(),runtime,deskDir,platform:'darwin',env:{},logFile:path.join(runtime,'desk.log'),testMode:false,dmgUpdate,
+ registerUpdateHost({dialog: fakeDialogConfirming(),registrar: ipcMain,shell:fakeShell(),runtime,deskDir,platform:'darwin',env:{},logFile:path.join(runtime,'desk.log'),testMode:false,dmgUpdate,
   app:{isPackaged:true,hasSingleInstanceLock:()=>true,getVersion(){return '1.4.0';},quit(){quits++;}},config(){return {};},win(){return null;},appendLog(){},
   toolHost:{state(){return {};},persist(){},isBusy(){return false;},hasBridge(){return false;},relink(){}},
  });

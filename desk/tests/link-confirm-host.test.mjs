@@ -58,3 +58,10 @@ test('renderer recarregado ou janela que sumiu fecha o pedido como não', async 
   assert.equal(await gone.host.confirm('https://exemplo.com/a'), false);
   assert.equal(gone.host.pending.size, 0, 'sem janela não fica pedido pendurado');
 });
+
+test('sem allowSender a resposta é recusada (fail-closed, #742)', () => {
+  const host = createLinkConfirmHost({send: () => true, newId: () => 'pedido-1'});
+  const ipcHandlers = new Map();
+  host.register({handle: (channel, fn) => ipcHandlers.set(channel, fn)});
+  assert.throws(() => ipcHandlers.get('link-confirm-respond')({ok: true}, {id: 'pedido-1', ok: true}), /err\.ipc\.senderDenied/);
+});

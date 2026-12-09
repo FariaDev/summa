@@ -26,6 +26,7 @@ export function fakePdfWindow({png = '', ready = true, renderDelayMs = 0, onScri
       win.closed = true;
     },
   };
+  win.webContents.mainFrame = win.webContents;
   return win;
 }
 

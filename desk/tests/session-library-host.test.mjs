@@ -40,7 +40,7 @@ function harness({
   };
   const ipcMain = fakeIpcMain();
   const host = createSessionLibraryHost({
-    ipcMain, live, runtime, FREE_ID, courseStates,
+    registrar: ipcMain, live, runtime, FREE_ID, courseStates,
     courseSessions: () => courseSessions(),
     freeSessionList: () => freeSessions,
     freeRecordForToken: token => records.find(record => record.nativePath === token || token === `free-session:${record.id}`) || null,
