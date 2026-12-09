@@ -8,8 +8,7 @@ const {appendPendingMessage}=require('./conversation-turn.cjs');
 const {injectTurnMarks,saveTurnMark}=require('./turn-marks.mts');
 const {rendererEvent}=require('./agent-service-events.mts');const {persistRecoveredSelection}=require('./recovered-selection.mts');
 const {parseSlashCommand}=require('./opencode-commands.cjs');
-const {message: uiMsg}=require('../i18n.mjs');
-const {invalidValue}=require('../error-detail.mjs');
+const {message: uiMsg}=require('../i18n.mjs');const {invalidValue}=require('../error-detail.mjs');
 const {markedImagesOf, markedImageMessage, markOf}=require('../pdf/marked-pages.mjs');
 const capsCore=require('../generated/agentcaps.core.js').default;
 const deliveryCore=require('../generated/agentdelivery.core.js').default;
@@ -65,10 +64,7 @@ class NativeService extends EventEmitter{
   *   uncertain?: boolean, messages?: import('../../types/agent').AgentMessage[], importedPrefixLength?: number}} options
   */
  constructor({adapter,engine,onEvent,onMessages,onInit,onSelection,lastTurn=null,onTurn=null,resolveImages=null,persistTurnMark=null,readTurnMarks=null,uncertain=false,messages=[],importedPrefixLength=0}){
-  /* Sem motor declarado o serviço não nasce (#721): o padrão antigo
-     `'claude'` reabria o motor invisível para quem esquecesse o campo. */
-  if(typeof engine!=='string'||!engine)throw Error(invalidValue('engine',engine,'string(1..)'));
-  super();this.engine=engine;this.uncertain=uncertain===true;this.adapter=adapter;this.messages=messages;this.onMessages=onMessages;this.onSelection=onSelection;
+  if(typeof engine!=='string'||!engine)throw Error(invalidValue('engine',engine,'string(1..)')); /* #721: sem motor declarado, nada de padrão Claude silencioso */ super();this.engine=engine;this.uncertain=uncertain===true;this.adapter=adapter;this.messages=messages;this.onMessages=onMessages;this.onSelection=onSelection;
   this._readTurn=typeof lastTurn==='function'?lastTurn:null;this._onTurn=typeof onTurn==='function'?onTurn:null;this._resolveImages=typeof resolveImages==='function'?resolveImages:null;
   this._persistTurnMark=typeof persistTurnMark==='function'?persistTurnMark:null;this._readTurnMarks=typeof readTurnMarks==='function'?readTurnMarks:null;
   /* Pacote exato do último envio aceito (#164): o texto montado pelo main e as
@@ -497,8 +493,7 @@ class NativeService extends EventEmitter{
  respond(data){return this.adapter.respond(data);}
   stop(reason){this._stopped=true;try{return this.adapter.stop(reason);}finally{try{this.flush();}finally{clearTimeout(this._flushTimer);this._flushTimer=null;}}}
 }
-/* Nome antigo do serviço do Claude: o sidechat e os testes ainda o usam.
-   O motor é declarado aqui, nunca por padrão silencioso do serviço (#721). */
+/* Nome antigo do serviço do Claude: o sidechat e os testes ainda o usam; declara o motor explicitamente (#721). */
 class ClaudeService extends NativeService{
  /** @param {Omit<ConstructorParameters<typeof NativeService>[0],'engine'>} options */
  constructor(options){super({...options,engine:'claude'});}
