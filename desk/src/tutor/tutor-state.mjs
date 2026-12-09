@@ -136,7 +136,10 @@ function paintTutorState(){
    de ficar acima da caixa, não escondido atrás dela. */
 function revealState(){
  const mount=$('#tutor-state'),chat=$('#chat');
- if(!mount||!chat||mount.hidden)return;
+ /* #784: no estado `none` o bloco é só o convite da conversa vazia — nada a
+    revelar acima da caixa, e rolar a coluna aqui brigava com o fim da
+    conversa longa (context-low-window). */
+ if(!mount||!chat||mount.hidden||mount.dataset.state==='none')return;
  if(chat.scrollHeight>chat.clientHeight+1)chat.scrollTop=chat.scrollHeight;
 }
 

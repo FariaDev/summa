@@ -121,11 +121,6 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 #chat:has(> #messages:empty) > .tutor-state[data-state=off]:not([hidden]){flex:1;justify-content:center;align-items:center;text-align:center;gap:var(--space-6);padding:var(--space-6)}
 #chat:has(> #messages:empty) > .tutor-state[data-state=off] .ts-text{align-items:center;gap:var(--space-3)}
 #chat:has(> #messages:empty) > .tutor-state[data-state=off] .ts-actions{justify-content:center}
-/* #784: ligado e sem mensagens, o bloco `none` carrega o convite centrado
-   (o host o monta em tutor-state.mjs); com mensagens ele some sem repintura. */
-#chat:has(> #tutor-state[data-state=none]:not([hidden])) > #messages:empty{flex:0;min-height:0}
-#chat:not(:has(> #messages:empty)) > .tutor-state[data-state=none]{display:none}
-#chat:has(> #messages:empty) > .tutor-state[data-state=none]:not([hidden]){flex:1;justify-content:center;padding:var(--space-6)}
 /* A mensagem do estado não pode ser cortada: sem clamp, quebra dentro da
    coluna, inclusive em largura estreita (ticket de polimento visual). */
 .ts-text{display:flex;flex-direction:column;gap:var(--space-0);min-width:0}
