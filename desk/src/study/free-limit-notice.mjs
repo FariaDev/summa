@@ -65,10 +65,13 @@ export function createFreeLimitNote(host) {
     el = doc().createElement('div');
     el.id = host.id;
     el.className = 'free-limit-note';
-    el.setAttribute('role', 'status');
     el.hidden = true;
+    /* A região viva é só a frase (#623 item 2): no chat lateral o popover do
+       seletor mora dentro do aviso, e uma região viva no contêiner faria o
+       leitor de tela reanunciar a lista a cada tecla da busca. */
     const text = doc().createElement('p');
     text.className = 'free-limit-text';
+    text.setAttribute('role', 'status');
     const action = doc().createElement('button');
     action.type = 'button';
     action.className = 'free-limit-action';

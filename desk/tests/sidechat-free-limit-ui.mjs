@@ -115,6 +115,21 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   assert.equal((await chip.locator('.mi-text').textContent())?.trim(), 'DeepSeek V4.1 Flash Free', 'o chip mostra o modelo atual do lateral');
   const pop = page.locator('#sidechat-model-pop');
   await pop.waitFor({state: 'visible', timeout: 5000});
+  /* #623 item 2: a região viva `role=status` é a frase do aviso; o popover
+     (que muda a cada tecla da busca) mora fora dela. */
+  const estrutura = await page.evaluate((noteSel) => {
+    const note = document.querySelector(noteSel);
+    const texto = note?.querySelector('.free-limit-text');
+    const popEl = document.querySelector('#sidechat-model-pop');
+    return {
+      textoRole: texto?.getAttribute('role'),
+      popNaFrase: !!texto?.contains(popEl),
+      popNaRegiaoViva: !!note?.querySelector('[role="status"]')?.contains(popEl),
+    };
+  }, NOTE);
+  assert.equal(estrutura.textoRole, 'status', 'a região viva guarda só a frase do aviso');
+  assert.equal(estrutura.popNaFrase, false, 'o popover não está dentro da frase viva');
+  assert.equal(estrutura.popNaRegiaoViva, false, 'o popover não está dentro de nenhuma região viva');
   /* #623 item 1: a 900px o popover não trunca (o chat principal usa 360px). */
   await reviewShot(page, screenshotDirectory('623-popover'), 'popover-lateral-900.png');
   const popBox = await pop.boundingBox();
