@@ -14,7 +14,7 @@ import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launch
 const require=createRequire(import.meta.url);
 const conversations=require('../src/agents/conversations.cjs');
 const FAKE_OPENCODE_BIN=fakeEngineLauncher(path.resolve(import.meta.dirname,'fake-opencode.mjs'));
-const FREE_TIER_LINE='O OpenCode Zen recusou o modelo grátis nesta sessão (403).';
+const FREE_TIER_LINE='O OpenCode Zen recusou o modelo grátis nesta sessão.';
 
 await withArtifacts('opencode-free-tier',async ctx=>{
  const runtime=ctx.runtime=newRuntime('opencode-free-tier'),folder=seedCourse(runtime,'Calculo');
