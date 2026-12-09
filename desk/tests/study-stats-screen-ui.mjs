@@ -142,7 +142,7 @@ await withArtifacts('study-stats-screen',async ctx=>{
    /* Uso do tutor: recolhido, em palavras. */
    assert.equal(await page.locator('#study-stats-usage').evaluate(el=>el.open),false,`${tag}: uso do tutor recolhido`);
    assert.equal((await page.locator('#study-stats-usage summary').textContent()).trim(),'Uso do tutor no período');
-   assert.match(await page.locator('#study-stats-usage-text').textContent(),/^139 mil tokens lidos · 17 mil escritos$/);
+   assert.match(await page.locator('#study-stats-usage-text').textContent(),/^139 mil lidos · 17 mil escritos$/);
    assert.match(await page.locator('.study-stats-foot p').textContent(),/Só neste computador/);
    /* Nada estoura. */
    assert.equal(m.overflowX,0,`${tag}: sem rolagem horizontal`);
