@@ -178,9 +178,9 @@ await withArtifacts('livros-tutor',async ctx=>{
  });
  await chipModelo.click();
  await expect(popLivro).toBeVisible();
- await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toBeVisible();
+ await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first()).toBeVisible();
  await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toHaveCount(2,'grupo de recentes do chat + grupo do provedor');
- await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).click();
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first().click();
  await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5','trocar o modelo zera o esforço');
  await expect(page.locator('#livros-effort-strip')).toBeVisible();
@@ -252,7 +252,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  const novoChip=novoTutor.locator('.livros-tutor-modelo');
  await expect(novoChip.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
  await novoChip.click();
- await expect(novaPagina.locator('#livros-model-list [role="option"][aria-selected="true"]')).toHaveAttribute('data-key',JSON.stringify(['opencode','gpt-5.5']));
+ await expect(novaPagina.locator('#livros-model-list [role="option"][aria-selected="true"]').first()).toHaveAttribute('data-key',JSON.stringify(['opencode','gpt-5.5']));
  await expect(novaPagina.locator('#livros-effort-strip [aria-checked="true"]')).toHaveAttribute('data-level','high');
  await novaPagina.keyboard.press('Escape');
  await expect(novoTutor.getByRole('log')).toContainText('O que acontece na página 6?');
