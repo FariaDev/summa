@@ -32,7 +32,7 @@
      abrirPasta(caminho)           → (open-folder)     abre no Finder/Explorer
      curso()                       → (backup-active-course) {id, name, path} da matéria ativa
 
-   `opções`: {alvo, confirmar, abrirPasta, prefixoCss}. Nada aqui lê/escreve
+   `opções`: {alvo, abrirPasta, prefixoCss}. A confirmação de restaurar mora no diálogo nativo do main (#634); recusada, o `aplicarRestauracao` devolve `{cancelled:true}`. Nada aqui lê/escreve
    arquivo: quem faz isso é o main. */
 
 import {t, text, formatDate, LANGUAGE_EVENT} from './ui-text.mjs';
@@ -284,7 +284,6 @@ const DEFAULT_IPC = {
 export function initBackupPanel(documento, ipc = {}, options = {}) {
   if (!documento) throw Error('initBackupPanel precisa do document');
   const api = /** @type {typeof DEFAULT_IPC} */ ({...DEFAULT_IPC, ...ipc});
-  const confirmar = typeof options.confirmar === 'function' ? options.confirmar : null;
   const target = options.alvo || documento.body;
   const prefix = String(options.prefixoCss || 'mesa-bkp');
   ensureStyles(documento);
@@ -552,24 +551,22 @@ export function initBackupPanel(documento, ipc = {}, options = {}) {
     const planId = state.planId;
     if (!planId) return;
     const remap = !!find('#mesa-bkp-remap')?.checked;
-    const ok = confirmar ? await confirmar(t('backup.msg.confirmRestore')) : true;
-    if (!ok) {
-      state.planId = '';
-      const box = find('[data-bkp-preview]');
-      if (box) {
-        box.textContent = '';
-        box.classList.add('mesa-bkp-hidden');
-      }
-      await api.cancelarRestauracao(planId).catch(() => {});
-      live(t('backup.msg.restoreCancelled'), '');
-      return;
-    }
     live(t('backup.msg.restoring'));
     try {
       const options={materials: remap ? 'remap' : 'auto'};
       if(find('#mesa-bkp-restore-config'))options.restoreConfig=!!find('#mesa-bkp-restore-config').checked;
       const result = await api.aplicarRestauracao(planId, options);
       state.planId = '';
+      if (result?.cancelled) {
+        const box = find('[data-bkp-preview]');
+        if (box) {
+          box.textContent = '';
+          box.classList.add('mesa-bkp-hidden');
+        }
+        await api.cancelarRestauracao(planId).catch(() => {});
+        live(t('backup.msg.restoreCancelled'), '');
+        return;
+      }
       const remapped = Array.isArray(result.materialsRemapped) && result.materialsRemapped.length ? t('backup.msg.remapped', {count: result.materialsRemapped.length}) : '';
       const warnings=Array.isArray(result.restoreWarnings)?result.restoreWarnings.join(' · '):'';
       live(t('backup.msg.restored', {count: result.written, remapped, kept: result.backupOfReplaced ? t('backup.msg.previousKept') : '', warnings: warnings ? ` ${warnings}` : ''}), warnings ? 'warn' : 'ok');

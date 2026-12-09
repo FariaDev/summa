@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {launchDesk, newRuntime, reviewShot, screenshotDirectory, seedCourse, seedNativeSession, writeConfigJson, writeDeskJson} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
+import {pollUntil, readJsonSnapshot} from './waits.mjs';
 
 async function interruptNextHistoryRead(app, file) {
   await app.evaluate(({app}, file) => {
@@ -44,6 +45,14 @@ test('IPC: histórico da sessão reaparece depois de uma falha temporária de le
       const {S} = await import('./src/state.mjs');
       return S.currentSession === file && S.connected && !S.connecting;
     }, file);
+    /* O boot grava o descritor uma vez depois do `connected` do renderer: o
+       `serve` cunha o ses_ na abertura da sessão e o adaptador o persiste
+       (`onSessionId` em opencode-tutor-host.cjs), o que muda o mtime. Sem
+       esperar essa gravação, ela cai entre o carimbo mais abaixo e a
+       releitura e a asserção falha sem defeito nenhum — foi assim nos runs
+       48284614825, 48281489004, 48323756404, 48284924113 e 48277294526.
+       Espera-se a condição (o ses_ no descritor), não um prazo fixo. */
+    await pollUntil(() => readJsonSnapshot(file), record => Boolean(record?.nativeSessionId), {timeout: 30000, what: 'o ses_ nativo gravado no descritor'});
     await interruptNextHistoryRead(app, file);
     const interrupted = await page.evaluate(() => window.desk.init());
     assert.equal(interrupted.session, file);

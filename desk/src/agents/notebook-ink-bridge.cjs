@@ -12,7 +12,6 @@
 const crypto = require('node:crypto');
 const {message, parseMessage} = require('../i18n.mjs');
 const {OpenCodeAdapter} = require('./opencode-adapter.cjs');
-const {ClaudeAdapter} = require('./claude-adapter.cjs');
 const {NativeService} = require('./service.cjs');
 
 /** @typedef {{text: string|null, reason: 'quota'|null}} InkReadResult */
@@ -140,27 +139,4 @@ function createOpenCodeInkBridge({cwd, acquire, selection = null, readVersion, l
   return service;
 }
 
-/**
- * Ponte descartável da tinta no Claude Code: `ClaudeAdapter` temporário, sem
- * ferramenta nenhuma e sem sessão salva.
- * @param {{cwd: string, claudePath?: string|null, detectClaude?: Function|null,
- *   sdkLoader?: Function|null, selection?: {model: string|null, effort: string|null}}} options
- * @returns {InstanceType<typeof NativeService>}
- * @example const bridge = createClaudeInkBridge({cwd: folder, selection: {model: null, effort: null}});
- */
-function createClaudeInkBridge({cwd, claudePath = null, detectClaude = null, sdkLoader = null, selection = null}) {
-  const adapter = new ClaudeAdapter({
-    conversationId: `notebook-ink:${crypto.randomUUID()}`,
-    cwd,
-    systemPrompt: '',
-    claudePath,
-    detectClaude,
-    sdkLoader,
-    selection,
-    noTools: true,
-    persistSession: false,
-  });
-  return new NativeService({adapter, engine: 'claude'});
-}
-
-module.exports = {INK_PROMPTS, inkPrompt, readInk, createOpenCodeInkBridge, createClaudeInkBridge};
+module.exports = {INK_PROMPTS, readInk, createOpenCodeInkBridge};

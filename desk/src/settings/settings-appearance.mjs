@@ -28,6 +28,9 @@ const STRIP_LABEL_KEYS = {
   pdfDark: {invert: 'settings.pdfDark.invert', soft: 'settings.pdfDark.soft'},
 };
 
+/** @type {Record<string, string>} */
+const THEME_LABEL_KEYS = {auto: 'settings.theme.auto', light: 'settings.theme.light', dark: 'settings.theme.dark'};
+
 /** Liga tema, leitura, página do PDF e acessibilidade. Idempotente: o main chama uma vez. */
 export function initAppearanceSettings() {
   wireAccentPicker($('#accent-mode'), {current: () => S.currentAccent, choose: (id) => { applyAccent(id); save(true); }});
@@ -36,7 +39,7 @@ export function initAppearanceSettings() {
   initChoiceStrip($('#theme-mode'), {
     values: [...THEMES],
     value: S.currentTheme || 'auto',
-    labelOf: (theme) => t(`settings.theme.${theme}`),
+    labelOf: (theme) => t(THEME_LABEL_KEYS[theme] ?? theme),
     pick: (theme) => { applyTheme(theme); save(true); },
   });
   /* Leitura e página escura (#106/#107/#206): cada faixa aplica e grava na

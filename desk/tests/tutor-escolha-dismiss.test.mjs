@@ -120,6 +120,37 @@ test('Esc e clique fora fecham só a instância que ainda tem listeners (#548)',
   assert.equal(doc.count('keydown'), 0);
 });
 
+test('guardas do Esc e do clique: prevenido, compondo, escondido e alvo dentro não fecham', () => {
+  const doc = new FakeDocument();
+  const controller = new AbortController();
+  const livro = montar(doc, controller.signal);
+  livro.pop.hidden = false;
+  const prevenido = {...key(), defaultPrevented: true};
+  doc.dispatch('keydown', prevenido);
+  assert.equal(livro.pop.hidden, false, 'Esc já prevenido fica com quem preveniu');
+  doc.dispatch('keydown', {...key(), isComposing: true});
+  assert.equal(livro.pop.hidden, false, 'Esc de IME compondo não fecha');
+  doc.dispatch('keydown', {...key(), key: 'a'});
+  assert.equal(livro.pop.hidden, false, 'outra tecla não fecha');
+  const dentro = new FakeNode();
+  livro.pop.children.push(dentro);
+  doc.dispatch('pointerdown', {target: dentro});
+  assert.equal(livro.pop.hidden, false, 'clique dentro do popover não fecha');
+  const noChip = new FakeNode();
+  livro.chip.children.push(noChip);
+  doc.dispatch('pointerdown', {target: noChip});
+  assert.equal(livro.pop.hidden, false, 'clique no chip não fecha por fora');
+  const focusout = livro.pop.listeners.find((entry) => entry.type === 'focusout').fn;
+  focusout({relatedTarget: dentro});
+  assert.equal(livro.pop.hidden, false, 'foco dentro do popover não fecha');
+  focusout({relatedTarget: null});
+  assert.equal(livro.pop.hidden, false, 'foco sem destino não fecha');
+  livro.pop.hidden = true;
+  doc.dispatch('keydown', key());
+  assert.equal(livro.closed(), 0, 'popover escondido ignora o Esc');
+  controller.abort();
+});
+
 test('Esc com um diálogo aberto por cima não fecha o popover (#548)', () => {
   const doc = new FakeDocument();
   const controller = new AbortController();

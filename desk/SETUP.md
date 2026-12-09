@@ -22,7 +22,7 @@ npm run doctor
 npm start
 ```
 
-`npm run setup` instala as dependências se faltarem, **detecta** o OpenCode sem instalá-lo nem executá-lo, compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.4.6 do npm, confere a integridade SRI e guarda a cópia verificada em `<runtime>/opencode/<versão>/bin` (no clone, `desk/.runtime/opencode/<versão>/bin`), sem mexer no OpenCode que você já tem nem no PATH. A tela mostra o comando de login com o caminho desse binário. Conversas Pi antigas continuam abrindo, só para leitura.
+`npm run setup` instala as dependências se faltarem, **detecta** o OpenCode sem instalá-lo nem executá-lo, compila a integração visual no macOS e copia um `TUTOR.md` / `LEARNER.md` mínimos para `desk/.runtime/starter`. O OpenCode é instalado pela própria Mesa na primeira abertura: baixa o pacote fixado 2.4.6 do npm, confere a integridade SRI e guarda a cópia verificada em `<runtime>/opencode/<versão>/bin` (no clone, `desk/.runtime/opencode/<versão>/bin`), sem mexer no OpenCode que você já tem nem no PATH. O **Pronto** mostra o comando de login com o caminho desse binário quando o tutor não está ligado. Conversas Pi antigas continuam abrindo, só para leitura.
 
 ### GeoGebra offline (opcional)
 
@@ -45,7 +45,7 @@ Na primeira abertura (sem configuração) a Mesa abre um assistente em tela chei
 2. **Como funciona**: passeio em quatro quadros; **Pular a explicação** vai direto ao nome.
 3. **Nome**: campo **Nome da matéria** (com exemplos como Cálculo I). O botão só libera com nome digitado.
 4. **PDFs**: **Solte PDFs ou uma pasta aqui**, ou clique para escolher a pasta; o título é "Onde estão os PDFs de …?" e subpastas contam. A Mesa só aponta para a pasta; não copia nem altera os arquivos.
-5. **Tutor** (opcional): **Chamar o tutor** liga o OpenCode; sem tutor, **Pular por agora** segue. Para entrar com ChatGPT, Grok ou outro provedor, o passo mostra o comando de login com o caminho do binário (`<binário> auth login`) e a conta fica no OpenCode, não na Mesa. Sem o OpenCode, o passo oferece instalá-lo.
+5. **Tutor** (opcional): **Chamar o tutor** liga o OpenCode; sem tutor, **Pular por agora** segue. Para entrar com ChatGPT, Grok ou outro provedor, o passo lista as contas (**Entrar** ou **Usar uma chave de API**) e a conta fica no OpenCode, não na Mesa; quem preferir o terminal encontra o comando de login (`<binário> auth login`, com o caminho do binário) no **Pronto**, quando o tutor não está ligado. Sem o OpenCode, o passo oferece instalá-lo.
 6. **Abas**: "O que você vai usar?" — Caderno, GeoGebra, Livros e Livre marcados por padrão; dá para mudar depois em Configurações.
 7. **Pronto**: resumo de nome, PDFs, pasta das notas, tutor e idioma, o programa do **Conferir** e **Mais opções** recolhido. **Criar a matéria** cria a matéria e a Mesa vai para ela, já com a caixa de mensagem liberada.
 

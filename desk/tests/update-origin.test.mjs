@@ -63,6 +63,13 @@ test('homePathLabel: a pasta pessoal vira ~ e o resto fica absoluto',()=>{
  assert.equal(homePathLabel('/opt/mesa','/home/ana'),path.resolve('/opt/mesa'));
 });
 
+test('homePathLabel: caixa diferente do HOME não vaza o caminho completo (#665-6)',()=>{
+ /* Só onde o FS não diferencia caixa (macOS/Windows); no Linux a caixa é real. */
+ if(process.platform!=='darwin'&&process.platform!=='win32')return;
+ assert.equal(homePathLabel('/users/ana/Documents/Obsidian Vault','/Users/ana'),path.join('~','Documents','Obsidian Vault'));
+ assert.equal(homePathLabel('/USERS/ANA','/Users/ana'),'~');
+});
+
 test('updateOrigin: rodando do código mantém o comportamento de hoje',()=>{
  const desk=tmp();
  assert.deepEqual(updateOrigin({packaged:false,deskDir:desk}),{kind:'source',path:'',worktree:false});
@@ -176,7 +183,7 @@ test('updateOrigin: clone na raiz da instalação também é desenvolvimento',()
 function hostWith({runtime,deskDir,packaged}){
  const ipcMain=fakeIpcMain();
  registerUpdateHost({
-  ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,
+  registrar: ipcMain,shell:fakeShell(),runtime,deskDir,logFile:path.join(runtime,'desk.log'),testMode:false,
   app:{isPackaged:packaged,hasSingleInstanceLock:()=>true,getVersion:()=>'1.1.0'},config:()=>({}),win:()=>null,
   piBinary:()=>'',appendLog:()=>{},toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},
  });

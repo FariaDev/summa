@@ -29,10 +29,10 @@ const {ActivityStoreError}=require('./activity-store.cjs');
  *   draftFor?: ((scope: ActivityScope, previewId: string) => object | null) | null,
  * }} deps
  * @example
- * const host = createActivityHost({store, runtime, captureScope, scopeIsCurrent});
- * host.register(ipcMain);
+ * const host = createActivityHost({store, runtime, captureScope, scopeIsCurrent, allowSender: trustedMainSender});
+ * host.register(registrar);
  */
-function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_label,fn)=>fn(),emit=()=>{},allowSender=()=>true,measure=null,checkPiece=null,inspectPiece=null,resolvePreview=null,draftFor=null}){
+function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_label,fn)=>fn(),emit=()=>{},allowSender,measure=null,checkPiece=null,inspectPiece=null,resolvePreview=null,draftFor=null}){
  let scopeRef='',scope=null;
  /* Largura do texto da resposta na coluna do tutor (#42): o renderer informa;
     é a largura padrão da prévia do tutor. */
@@ -185,12 +185,12 @@ function createActivityHost({store,runtime,captureScope,scopeIsCurrent,mutate=(_
   if(Number.isFinite(width)&&width>=200&&width<=2000)columnWidth=width;
   return {width:columnWidth};
  }
- function register(ipcMain){
+ function register(registrar){
   /** @type {Array<[string,(payload: unknown) => unknown]>} */
   const channels=[['activity-column',setColumn],['activity-scope',activeScope],['activity-list',list],['activity-read',read],['activity-state-get',stateGet],['activity-state-save',stateSave],['activity-publish-preview',publishPreview]];
   for(const [channel,fn] of channels){
-   ipcMain.handle(channel,(event,payload)=>{
-    if(!allowSender(event))throw Error(message('err.ipc.senderDenied',{channel}));
+   registrar.handle(channel,(event,payload)=>{
+    if(typeof allowSender!=='function'||!allowSender(event))throw Error(message('err.ipc.senderDenied',{channel}));
     return fn(payload);
    });
   }

@@ -156,7 +156,9 @@ try {
     await chip.click();
     const pop = page.locator('#livros-model-pop');
     await expect(pop).toBeVisible();
-    const alvo = pop.locator(`[data-key='${JSON.stringify(['fumaca', 'fumaca-2'])}']`);
+    /* Escopado ao grupo do provedor (#654): depois do pick o modelo também
+       aparece no grupo de recentes, e o locator solto cai no strict mode. */
+    const alvo = pop.locator('.model-group[data-kind="provider"]').locator(`[data-key='${JSON.stringify(['fumaca', 'fumaca-2'])}']`);
     await expect(alvo).toBeVisible({timeout: 60000});
     await alvo.click();
     await expect(chip).toContainText('Modelo de fumaça 2', {timeout: 60000});

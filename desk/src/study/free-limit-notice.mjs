@@ -65,10 +65,13 @@ export function createFreeLimitNote(host) {
     el = doc().createElement('div');
     el.id = host.id;
     el.className = 'free-limit-note';
-    el.setAttribute('role', 'status');
     el.hidden = true;
+    /* A região viva é só a frase (#623 item 2): no chat lateral o popover do
+       seletor mora dentro do aviso, e uma região viva no contêiner faria o
+       leitor de tela reanunciar a lista a cada tecla da busca. */
     const text = doc().createElement('p');
     text.className = 'free-limit-text';
+    text.setAttribute('role', 'status');
     const action = doc().createElement('button');
     action.type = 'button';
     action.className = 'free-limit-action';
@@ -88,6 +91,14 @@ export function createFreeLimitNote(host) {
     if (el) el.hidden = true;
   }
 
+  /* Escrever só quando muda, como o `paintRestore` do apoio: a frase mora
+     numa região viva (`role=status`) e reescrevê-la igual a reanuncia a
+     cada `show()`/`repaint()` (#623 revisão). */
+  /** @param {HTMLElement} el @param {string} valor */
+  function escreverSeMudou(el, valor) {
+    if (el.textContent !== valor) el.textContent = valor;
+  }
+
   /** @param {{saved?: boolean}} [facts] */
   function show({saved} = {}) {
     const el = ensureNote();
@@ -96,10 +107,10 @@ export function createFreeLimitNote(host) {
     const label = part(el, '.free-limit-text');
     const action = part(el, '.free-limit-action');
     if (!label || !action) return;
-    label.textContent = t(freeLimitMessageKey({saved: logged}));
+    escreverSeMudou(label, t(freeLimitMessageKey({saved: logged})));
     action.hidden = false;
     if (logged) {
-      action.textContent = t('freeLimit.pickModel');
+      escreverSeMudou(action, t('freeLimit.pickModel'));
       action.onclick = (event) => {
         /* O clique fora fecha os popovers (`tutor-header.mjs`): sem isto, a
            bolha deste clique fecharia o seletor que o gatilho acabou de abrir. */
@@ -110,7 +121,7 @@ export function createFreeLimitNote(host) {
     } else {
       /* O mesmo evento dos `UseFreeModels` da coluna e da primeira abertura:
          o diálogo de login e chave, sem segundo caminho. */
-      action.textContent = t('freeLimit.signIn');
+      escreverSeMudou(action, t('freeLimit.signIn'));
       action.onclick = () => {
         hide();
         window.dispatchEvent(new Event('desk-open-free-models'));

@@ -179,3 +179,12 @@ test('H4: publishPreview grava o rascunho com id sintético e recusa id desconhe
   await assert.rejects(()=>f.host.publishPreview({scopeRef:'scope-de-outra-conversa',previaId:'prv-0123456789ab'}),ptMatches(/sessão mudou/i));
  }finally{f.cleanup();}
 });
+
+test('sem allowSender os canais do activity são recusados (fail-closed, #742)', () => {
+ const f = fixture();
+ try {
+  const handlers = new Map();
+  f.host.register({handle: (channel, fn) => handlers.set(channel, fn)});
+  assert.throws(() => handlers.get('activity-list')({sender: 'quem quer que seja'}), ptMatches(/recusado em activity-list/));
+ } finally { f.cleanup(); }
+});

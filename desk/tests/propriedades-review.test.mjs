@@ -75,7 +75,7 @@ test('pergunta: chega como o modelo mandou, só aparada e cortada no teto (code 
   await propriedadeAsync('pergunta intacta', caso, async (question) => {
     fc.pre(question.trim() !== '');
     const payload = await propor(question);
-    return payload.question === corta(question, QUESTION_MAX);
+    return payload.question === corta(question.normalize('NFC'), QUESTION_MAX);
   }, {numRuns: 80});
 });
 
@@ -131,7 +131,7 @@ test('pergunta: pedido do aluno colado na frente não é subtraído (NFC ou NFD)
   await propriedadeAsync('pedido não sai da pergunta', caso, async ({question, turn}) => {
     fc.pre(question.trim() !== '');
     const payload = await propor(question, {turns: [turn]});
-    return payload.question === corta(question, QUESTION_MAX);
+    return payload.question === corta(question.normalize('NFC'), QUESTION_MAX);
   }, {numRuns: 60});
 });
 
@@ -152,7 +152,7 @@ test('nota citada: volta inteira, com acento em NFC/NFD e caixa mista', async ()
   });
   await propriedadeAsync('nota citada volta inteira', caso, async ({note, turn}) => {
     const payload = await propor('Pergunta?', {attempt: note, difficulty: note, turns: [turn]});
-    return payload.attempt === note && payload.difficulty === note;
+    return payload.attempt === note.normalize('NFC') && payload.difficulty === note.normalize('NFC');
   }, {numRuns: 60});
 });
 
@@ -230,6 +230,23 @@ test('reviewTurns: com mais de cinco turnos, mantém os cinco últimos, em ordem
     const esperado = lista.slice(-5);
     return out.length === 5 && out.every((turn, index) => turn === esperado[index]);
   }, {numRuns: 60});
+});
+
+/* #662: cortes por code points (sem metade alta solta), trim Unicode e NFC
+   na fronteira do normalizeOne (pergunta de NBSP não salva; combining mark
+   no limite não separa da base). */
+test('reviewTurns/normalizeOne: code points, NBSP e combining no limite (#662)', () => {
+  const turno = 'a'.repeat(3999) + '😀' + 'b'.repeat(10);
+  const cortado = reviewTurns([turno])[0];
+  assert.equal(cortado.isWellFormed(), true, 'sem metade alta solta');
+  assert.equal([...cortado].length, 4000);
+  assert.ok(cortado.endsWith('😀'));
+  assert.equal(review.normalizeOne({question: '  ', attempt: 'b', ref: {name: 'x', page: 1, path: '/x'}}), null, 'pergunta só de branco Unicode não salva');
+  const combinante = 'a'.repeat(399) + 'é';
+  const item = review.normalizeOne({question: combinante, attempt: 'b', ref: {name: 'x', page: 1, path: '/x'}});
+  assert.equal([...item.question].length, 400);
+  assert.ok(item.question.endsWith('é'), 'NFC funde base+combining antes do corte');
+  assert.equal(item.question.isWellFormed(), true);
 });
 
 test('normalizeOne: os tetos do schema valem e a página > 1 é preservada', async () => {

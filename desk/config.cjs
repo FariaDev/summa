@@ -1,6 +1,7 @@
 // @ts-check
 const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
 const {linuxXournalPath}=require('./src/xournal-path.mts');
+const {recoverCorruptConfigText}=require('./src/config-salvage.mts');
 const {atomicWrite,renameWithWindowsRetry}=require('./json-file.cjs');
 
 // Núcleos provados: core/library.bend (escolha dos PDFs) e core/config.bend
@@ -145,6 +146,31 @@ function warnInvalidCourseColor(courseId,value){
  console.warn(`config.json: cor da matéria ${courseId||'(sem id)'} ignorada: recebido "${received}"; esperado #rrggbb`);
 }
 
+/* Matéria duplicada descartada pelo normalize (#706-3): o núcleo decide (a
+   primeira ocorrência vence), a fronteira registra em JSON o que caiu e quem
+   venceu. O main liga o setter ao `appendLog`; sem host (CLI/teste), o default
+   avisa no stderr como `warnInvalidCourseColor`. */
+let duplicateCourseLog=line=>console.warn(line);
+function setDuplicateCourseLog(logLine){
+ duplicateCourseLog=typeof logLine==='function'?logLine:line=>console.warn(line);
+}
+
+function logDroppedDuplicateCourses(rawCourses){
+ const kept=[];
+ for(const entry of rawCourses){
+  if(!entry||typeof entry!=='object')continue;
+  const id=rawCourseId(entry);
+  const coursePath=typeof entry.path==='string'?entry.path.trim():'';
+  if(!id||!coursePath)continue;
+  const winner=kept.find(keptCourse=>keptCourse.id===id||keptCourse.path===coursePath);
+  if(winner){
+   duplicateCourseLog(JSON.stringify({event:'config.courseDuplicateDropped',discarded:{id,path:path.basename(coursePath)},kept:{id:winner.id,path:path.basename(winner.path)}}));
+   continue;
+  }
+  kept.push({id,path:coursePath});
+ }
+}
+
 function courseColors(rawCourses){
  const colors=new Map();
  for(const entry of Array.isArray(rawCourses)?rawCourses:[]){
@@ -165,6 +191,7 @@ function normalizeDesk(raw){return fromDesk(configCore.normalizeDesk(deskFacts(r
 
 function normalize(raw={}){
  const rawCourses=Array.isArray(raw.courses)?raw.courses:[];
+ logDroppedDuplicateCourses(rawCourses);
  return fromConfig(configCore.normalize({
   $:'ConfigFacts',
   vaultPath:stringFact(raw.vaultPath),
@@ -247,8 +274,35 @@ function newestCorruptConfigBackup(file){
  let names;
  try{names=fs.readdirSync(path.dirname(file));}catch{return '';}
  const prefix=`${path.basename(file)}.corrompido-`;
- const hits=names.filter(name=>name.startsWith(prefix)).sort();
+ const hits=names.filter(name=>name.startsWith(prefix));
+ /* A mais nova é a de data maior e, no mesmo dia, a de sufixo numérico maior
+    (#743-F2): como texto, `-10` perdia para `-9` — e é desta cópia que o
+    boot recupera o dado, então a escolha errada recuperava o cofre velho. */
+ /** @param {string} name @returns {[string, number]} */
+ const order=name=>{
+  const match=/^(\d{4}-\d{2}-\d{2})(?:-(\d+))?$/.exec(name.slice(prefix.length));
+  return match?[match[1],Number(match[2]||1)]:['',0];
+ };
+ hits.sort((a,b)=>{
+  const [dateA,numberA]=order(a),[dateB,numberB]=order(b);
+  return dateA<dateB?-1:dateA>dateB?1:numberA-numberB;
+ });
  return hits.length?hits[hits.length-1]:'';
+}
+
+/**
+ * Cru recuperável da cópia em quarentena mais nova ao lado do config (#684):
+ * o boot lê da cópia — nunca do arquivo no lugar — então o original fica
+ * intacto até existir a cópia, e reler a mesma cópia dá o mesmo cru.
+ * @param {string} file caminho do config.json
+ * @returns {Record<string, unknown>|null} cru recuperado, ou null sem cópia legível
+ * @example recoverCorruptConfigBackup('/dados/config.json') // {vaultPath:'/cofre'}
+ */
+function recoverCorruptConfigBackup(file){
+ const backup=newestCorruptConfigBackup(file);
+ if(!backup)return null;
+ try{return recoverCorruptConfigText(fs.readFileSync(path.join(path.dirname(file),backup),'utf8'));}
+ catch{return null;}
 }
 
 function homeVaultExists(){return fs.existsSync(path.join(HOME_VAULT,'Courses'));}
@@ -325,4 +379,4 @@ function pickPdfs(library,panels){
  return picked;
 }
 
-module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,parseConfigJson,readConfig,writeConfig,quarantineCorruptConfig,newestCorruptConfigBackup,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};
+module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,setDuplicateCourseLog,parseConfigJson,readConfig,writeConfig,quarantineCorruptConfig,newestCorruptConfigBackup,recoverCorruptConfigText,recoverCorruptConfigBackup,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};

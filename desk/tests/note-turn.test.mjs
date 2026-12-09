@@ -42,7 +42,7 @@ function studyStack() {
   });
   const handlers = new Map();
   const host = createCardHost({
-    ipcMain: {handle: (channel, handler) => handlers.set(channel, handler)},
+    registrar: {handle: (channel, handler) => handlers.set(channel, handler)},
     runtime,
     live: {get session() { return state.conversation; }},
     emit() {},

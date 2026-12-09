@@ -56,17 +56,17 @@ function createConferirGlobalShortcut({globalShortcut, captureAvailable, onTrigg
 /**
  * Canais `conferir-global-get` e `conferir-global-set` sobre o estado salvo.
  * @param {{
- *   ipcMain: {handle:(channel:string, listener:(event:unknown, value?:unknown)=>unknown)=>void},
+ *   registrar: {handle:(channel:string, listener:(event:unknown, value?:unknown)=>unknown)=>void},
  *   shortcut: {apply:(enabled:boolean)=>ConferirGlobalStatus},
  *   saved: () => boolean,
  *   save: (enabled:boolean) => void,
  * }} deps
  * @returns {{start:()=>ConferirGlobalStatus}}
  */
-function registerConferirGlobalHost({ipcMain, shortcut, saved, save}) {
+function registerConferirGlobalHost({registrar, shortcut, saved, save}) {
   let current = {enabled: false, registered: false, captureAvailable: false, accelerator: ACCELERATOR};
-  ipcMain.handle('conferir-global-get', () => current);
-  ipcMain.handle('conferir-global-set', (_event, value) => {
+  registrar.handle('conferir-global-get', () => current);
+  registrar.handle('conferir-global-set', (_event, value) => {
     if (typeof value !== 'boolean') throw new Error(`conferir-global-set: esperava true ou false, recebi ${JSON.stringify(value)}`);
     save(value);
     current = shortcut.apply(value);

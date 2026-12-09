@@ -30,7 +30,7 @@ function harness({suggested = '', obsidianVault = '', allowSender} = {}) {
   const ipcMain = fakeIpcMain();
   const dialog = fakeDialog();
   const host = createFirstRunHost({
-    ipcMain, dialog, win: () => null, message,
+    registrar: ipcMain, dialog, win: () => null, message,
     allowSender: allowSender === undefined ? () => true : allowSender,
     defaults: () => ({dataFolder: suggested, obsidianVault}),
   });
