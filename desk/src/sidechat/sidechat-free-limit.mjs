@@ -24,7 +24,7 @@ import {message as uiMessage} from '../i18n.mjs';
  * Cria o aviso do limite do grátis do chat lateral, com a troca de modelo da
  * própria sessão lateral.
  * @param {{state: {id: string, model: string, engine: string}, api: () => any, root: () => HTMLElement|null}} deps
- * @returns {{hide: () => void, paint: () => Promise<void>, repaint: () => void, destroy: () => void}}
+ * @returns {{hide: () => void, paint: () => Promise<void>, repaint: () => void}}
  * @example const freeLimit = createSidechatFreeLimit({state, api: () => window.desk, root: () => document.querySelector('#sidechat')});
  */
 export function createSidechatFreeLimit({state,api,root}){
@@ -47,12 +47,15 @@ export function createSidechatFreeLimit({state,api,root}){
  /** @type {{container: HTMLElement, chip: HTMLButtonElement, pop: HTMLElement, search: HTMLInputElement, picker: ReturnType<typeof createModelPicker>} | null} */
  let seletor=null;
  const dismissCtl=new AbortController();
+ /** @type {ResizeObserver|null} */
+ let popSegue=null;
 
  function hide(){
   run++;
   note.hide();
   /* Devolver o popover ao contêiner (#623 item 1): senão ele fica órfão no
      corpo da página, escondido, com o mesmo id de uma próxima abertura. */
+  pararSeguirChip();
   portalizarPop(false);
   if(seletor){seletor.pop.hidden=true;seletor.chip.setAttribute('aria-expanded','false');seletor.container.hidden=true;}
  }
@@ -102,13 +105,30 @@ export function createSidechatFreeLimit({state,api,root}){
   }else container.append(pop);
  }
 
+ /* Enquanto aberto, o popover segue o chip (#623 revisão item 2): o layout
+    pode movê-lo sem resize da janela (coluna, divisor, tutor) e o popover
+    fixo ficaria para trás. O chip e o contêiner mudam de tamanho nesses
+    movimentos; cada callback reposiciona pela medida nova do chip. */
+ function seguirChip(){
+  if(popSegue||!seletor||typeof ResizeObserver==='undefined')return;
+  popSegue=new ResizeObserver(()=>portalizarPop(true));
+  popSegue.observe(seletor.chip);
+  popSegue.observe(seletor.container);
+ }
+
+ function pararSeguirChip(){
+  popSegue?.disconnect();
+  popSegue=null;
+ }
+
  /** @param {boolean} aberto @param {{foco?: boolean}} [options] */
  function abrir(aberto,{foco=false}={}){
   if(!seletor)return;
   portalizarPop(aberto);
   seletor.pop.hidden=!aberto;
   seletor.chip.setAttribute('aria-expanded',String(aberto));
-  if(!aberto)return;
+  if(!aberto){pararSeguirChip();return;}
+  seguirChip();
   /* Abrir limpa a busca anterior, como no tutor do livro e no chat: reabrir
      depois de digitar não volta filtrado. */
   seletor.picker.resetSearch();
@@ -176,12 +196,5 @@ export function createSidechatFreeLimit({state,api,root}){
   }
  }
 
- /* Limpeza da instância (#623 item 5): o `signal` leva todos os listeners
-    do seletor (clique do chip inclusive) e o conjunto sai da tela. */
- function destroy(){
-  dismissCtl.abort();
-  if(seletor){seletor.pop.remove();seletor.container.remove();seletor=null;}
- }
-
- return {hide,paint,repaint:()=>note.repaint(),destroy};
+ return {hide,paint,repaint:()=>note.repaint()};
 }

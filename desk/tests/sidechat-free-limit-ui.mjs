@@ -138,6 +138,32 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await reviewShot(page, screenshotDirectory('623-popover'), 'popover-lateral-900.png');
   const popBox = await pop.boundingBox();
   assert.ok(popBox && popBox.width >= 340, `popover do lateral a 900px: ${popBox?.width}px (esperado >= 340px)`);
+  /* Revisão #714 item 2: com o popover aberto, mover o layout (janela a
+     1100px) reposiciona o popover junto do chip — sem respiro perdido. */
+  await resizeWindow(app, page, 1100, 700);
+  const gapsDoChip = (noteSel) => {
+    const popEl = document.querySelector('#sidechat-model-pop');
+    const chipEl = document.querySelector(`${noteSel} .sidechat-free-limit-modelo`);
+    if (!popEl || popEl.hidden || !chipEl) return null;
+    const popRect = popEl.getBoundingClientRect();
+    const chipRect = chipEl.getBoundingClientRect();
+    return {
+      gapBottom: (innerHeight - popRect.bottom) - (innerHeight - chipRect.top),
+      gapRight: popRect.right - chipRect.right,
+    };
+  };
+  await page.waitForFunction((noteSel) => {
+    const popEl = document.querySelector('#sidechat-model-pop');
+    const chipEl = document.querySelector(`${noteSel} .sidechat-free-limit-modelo`);
+    if (!popEl || popEl.hidden || !chipEl) return false;
+    const popRect = popEl.getBoundingClientRect();
+    const chipRect = chipEl.getBoundingClientRect();
+    return Math.abs((innerHeight - popRect.bottom) - (innerHeight - chipRect.top)) <= 10
+      && Math.abs(popRect.right - chipRect.right) <= 2;
+  }, NOTE, {timeout: 3000});
+  const gaps = await page.evaluate(gapsDoChip, NOTE);
+  assert.ok(gaps && Math.abs(gaps.gapBottom) <= 10, `popover aberto segue o chip na vertical: ${JSON.stringify(gaps)}`);
+  assert.ok(gaps && Math.abs(gaps.gapRight) <= 2, `popover aberto segue o chip na horizontal: ${JSON.stringify(gaps)}`);
   await resizeWindow(app, page, tamanhoOriginal.w, tamanhoOriginal.h);
   assert.ok((await page.locator('#sidechat-model-list [role="option"][data-key]').count()) >= 3, 'a lista do seletor tem os modelos do catálogo');
   /* Reabrir o seletor limpa a busca, como no chat e no tutor dos Livros:
@@ -186,8 +212,7 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
         : new Promise((resolve) => { resolver = () => { assentou = true; resolve({model: `${model.provider}/${model.id}`}); }; }),
     };
     const livre = mod.createSidechatFreeLimit({state, api: () => apiFalsa, root: () => root});
-    window.__c623 = {state, livre, root, setFalhar: (v) => { falhar = v; }, release: () => resolver?.(), pendente: () => resolver !== null, assentou: () => assentou,
-      chip: () => document.querySelector('#corrida-623 .sidechat-free-limit-modelo')};
+    window.__c623 = {state, livre, root, setFalhar: (v) => { falhar = v; }, release: () => resolver?.(), pendente: () => resolver !== null, assentou: () => assentou};
     await livre.paint();
   });
   /* Os cliques são de verdade (Playwright): o popover fecha no foco, e o
@@ -248,32 +273,7 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   assert.equal(erro623.modelo, 'opencode/gpt-5.5', 'o erro não troca o modelo do lateral (#623 item 7)');
   assert.equal(erro623.toast, true, 'o erro da troca aparece no toast (#623 item 7)');
   assert.equal(erro623.buscaTravada, false, 'o seletor volta a funcionar depois do erro (#623 item 7)');
-  /* Cleanup (#623 item 5): depois do destroy, o clique no chip não abre nada. */
-  await page.evaluate(() => {
-    const controles = window.__c623;
-    const chipEl = controles.chip();
-    controles.livre.destroy?.();
-    chipEl?.click();
-  });
-  await page.waitForFunction(() => {
-    const popEl = document.querySelector('#sidechat-model-pop');
-    return !popEl || popEl.hidden;
-  }, undefined, {timeout: 3000});
-  const limpeza623 = await page.evaluate(() => {
-    const controles = window.__c623;
-    const popEl = document.querySelector('#sidechat-model-pop');
-    const resultado = {
-      destruiu: typeof controles.livre.destroy === 'function',
-      containerFicou: !!document.querySelector('#corrida-623 .sidechat-free-limit-escolha'),
-      popAberto: !!popEl && !popEl.hidden,
-    };
-    controles.root.remove();
-    delete window.__c623;
-    return resultado;
-  });
-  assert.equal(limpeza623.destruiu, true, 'a instância expõe destroy (#623 item 5)');
-  assert.equal(limpeza623.containerFicou, false, 'o destroy tira o seletor da tela (#623 item 5)');
-  assert.equal(limpeza623.popAberto, false, 'o clique no chip morto não abre o seletor (#623 item 5)');
+  await page.evaluate(() => { window.__c623.root.remove(); delete window.__c623; });
   assert.deepEqual(errors, [], 'sem erro de página');
   await fake.close();
 });
