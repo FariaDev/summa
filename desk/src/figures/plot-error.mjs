@@ -21,18 +21,18 @@ export class PlotError extends Error {
 
 const PHRASES = {
   'pt-BR': {
-    title: 'Não deu para desenhar o gráfico (cerca plot).',
+    title: 'Não deu para desenhar o gráfico.',
     line: 'Linha {line}',
     received: 'veio',
     expected: 'esperado',
-    fix: 'Corrija a cerca e mande de novo.',
+    fix: 'Corrija o gráfico e mande de novo.',
   },
   en: {
-    title: 'The chart could not be drawn (plot fence).',
+    title: 'The chart could not be drawn.',
     line: 'Line {line}',
     received: 'got',
     expected: 'expected',
-    fix: 'Fix the fence and send it again.',
+    fix: 'Fix the chart and send it again.',
   },
 };
 

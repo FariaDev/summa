@@ -89,7 +89,7 @@ test('alvos da F3 medem 24px na cascata real', {skip: NO_DISPLAY ? 'sem DISPLAY 
 <label class="set-check" for="cfg-layout-count-1"><input type="radio" id="cfg-layout-count-1" name="count" value="1">1</label>
 <div id="cfg-layout"><button class="layout-presets-open" type="button">Layouts pessoais…</button></div>
 </div></form></div>
-<div class="op-providers"><div class="op-others"><summary>Outro provedor (navegador ou chave de API)</summary></div></div>
+<div class="op-providers"><div class="op-others"><summary>Outra conta (navegador ou chave de API)</summary></div></div>
 </body></html>`);
   fs.writeFileSync(main, [
     "const {app, BrowserWindow} = require('electron');",

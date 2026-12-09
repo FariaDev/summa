@@ -269,7 +269,7 @@ test('about: origem normal, desenvolvimento, worktree e indisponível (#109)', (
 
   renderAboutOrigin({kind: 'normal'});
   assert.equal(aboutOrigin.hidden, false);
-  assert.equal(aboutOrigin.textContent, 'Release oficial');
+  assert.equal(aboutOrigin.textContent, 'Versão oficial');
   assert.equal(aboutOrigin.querySelector('.about-origin-path'), null, 'origem normal não tem caminho');
 
   renderAboutOrigin({kind: 'development', path: '~/Dev/mesa', worktree: false});

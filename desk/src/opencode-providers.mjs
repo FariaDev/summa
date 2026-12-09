@@ -5,8 +5,8 @@ import {providerIcon} from './provider-icons.mjs';
 import {loginBinary} from './setup/setup-view.mjs';
 import {CURATED,providerLoginAction,providersResult} from './opencode-providers-state.mjs';
 
-/* Entrada por provedor do OpenCode na janela (#login no app): a lista dos que
-   já estão conectados, o botão Entrar de ChatGPT e Grok, e um "Outro provedor"
+/* Entrada por conta do OpenCode na janela (#login no app): a lista dos que
+   já estão conectados, o botão Entrar de ChatGPT e Grok, e uma "Outra conta"
    para OAuth ou chave de API. A mesma casca serve a primeira abertura e
    Configurações → Pastas e programas; a decisão de quem pode entrar por aqui
    é de `opencode-providers-state.mjs`, e o HTTP é do host. Nenhum token chega

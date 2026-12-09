@@ -1,6 +1,6 @@
-/* Entrada por provedor do OpenCode (primeira abertura e Configurações).
+/* Entrada por conta do OpenCode (primeira abertura e Configurações).
    Mesma casca nos dois lugares: uma linha discreta por conta, o progresso
-   dentro da linha e um "Outro provedor" fechado. Sem cartão novo e sem cor
+   dentro da linha e uma "Outra conta" fechada. Sem cartão novo e sem cor
    própria: os tokens de `style.css` mandam. */
 
 .op-title{margin:0;font-size:var(--fs-sm);font-weight:600;color:var(--fg-strong)}
