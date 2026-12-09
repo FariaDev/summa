@@ -120,8 +120,10 @@ export function killTree(root){
    quem nasceu depois do main original e, havendo um pid novo no lugar,
    antes do impostor. */
 function startBefore(a,b){
- if(/^\d+$/.test(a)&&/^\d+$/.test(b))return BigInt(a)<BigInt(b);
- return a<b;
+ if(!/^\d+$/.test(a)||!/^\d+$/.test(b))return a<b;
+ const na=a.replace(/^0+/,'')||'0',nb=b.replace(/^0+/,'')||'0';
+ if(na.length!==nb.length)return na.length<nb.length;
+ return na<nb;
 }
 export function treeSurvivors(root,table,rootStart=''){
  const current=table.find(row=>row.pid===root);
