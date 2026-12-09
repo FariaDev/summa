@@ -79,7 +79,7 @@ export function renderCourseRows(courses) {
   const list = bendList((Array.isArray(courses) ? courses : []).map(courseFacts));
   renderChildren(box, dialogsCore.courseList(list), dialogsHandlers);
   /* Caminho longo no campo (#753): reticências no CSS, completo no title. */
-  for (const input of box.querySelectorAll('.cfg-path'))
+  for (const input of box.querySelectorAll?.('.cfg-path') ?? [])
     input.title = /** @type {HTMLInputElement} */ (input).value || '';
 }
 
