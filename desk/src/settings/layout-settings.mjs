@@ -440,12 +440,16 @@ function readPanel(m, i, basePanel){
     por padrão); o que mudou de verdade grava o digitado. */
  const baseLabel = text(panel.label ?? '');
  const typedLabel = text(m.label[i].value).trim();
- panel.label = typedLabel === displayPanelLabel(baseLabel) ? baseLabel : typedLabel;
+ /* Mostrar o idioma de agora do default não é edição (#667): sem rótulo
+    salvo o campo mostra o default traduzido, e a troca de idioma o
+    reescreve na outra língua — sem isto o formulário nasceria pendente a
+    cada troca (a leitura guardava "Problems" e depois "Enunciado"). */
+ panel.label = typedLabel === displayPanelLabel(baseLabel) || (isKnownLabel(typedLabel, i) && (!baseLabel || isKnownLabel(baseLabel, i))) ? baseLabel : typedLabel;
  panel.prefer = m.rows[i].map((input) => text(input.value).trim()).filter(Boolean);
  if(i === 1){
   const baseToggle = text(panel.toggle ?? '');
   const typedToggle = text(m.toggle?.value).trim();
-  panel.toggle = typedToggle === displayPanelToggle(baseToggle) ? baseToggle : typedToggle;
+  panel.toggle = typedToggle === displayPanelToggle(baseToggle) || (isKnownToggle(typedToggle) && (!baseToggle || isKnownToggle(baseToggle))) ? baseToggle : typedToggle;
  }
  else if(panel.toggle === undefined)panel.toggle = '';
  return panel;
