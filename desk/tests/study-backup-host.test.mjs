@@ -28,7 +28,7 @@ function makeHost({fixture, courses = () => [], external = null, adopt = null, a
   const shell = {openPath: async () => ''};
   const host = registerBackupHost({
     t: ptT,
-    ipcMain,
+    registrar: ipcMain,
     dialog,
     shell,
     win: () => null,
