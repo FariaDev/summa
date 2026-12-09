@@ -22,13 +22,13 @@ export function createBooks(content, hooks) {
     }).join('');
     const total = B.blocks.length;
     box.innerHTML = `<div class="bk-reader">
-      <div class="bk-head"><span class="bk-chap">${B.chapter}<svg class="icon"><use href="#i-chevron"/></svg></span>
+      <div class="bk-head"><span class="bk-chap">${B.chapter}<svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg></span>
         <span class="bk-page">${B.page}</span>
         <label class="bk-switch"><input type="checkbox" role="switch" id="bk-active"${state.active ? ' checked' : ''}><span class="bk-track" aria-hidden="true"></span>${B.labels.active}</label>
-        <button class="btn icon-btn bk-mark" id="bk-keep" aria-label="${B.labels.keep}" aria-pressed="${state.kept}"><svg class="icon"><use href="#i-bookmark"/></svg></button></div>
+        <button class="btn icon-btn bk-mark" id="bk-keep" aria-label="${B.labels.keep}" aria-pressed="${state.kept}"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></button></div>
       <div class="bk-sheet"><div class="bk-paper">${blocks}</div></div>
       <div class="bk-bar"${state.active ? '' : ' hidden'}>
-        <button class="btn" id="bk-reveal"${state.revealed >= total ? ' disabled' : ''}><svg class="icon"><use href="#i-chevron"/></svg>${B.labels.reveal}</button>
+        <button class="btn" id="bk-reveal"${state.revealed >= total ? ' disabled' : ''}><svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>${B.labels.reveal}</button>
         <span class="bk-trail" aria-hidden="true"><i style="width:${Math.round((state.revealed / total) * 100)}%"></i></span>
         <span class="bk-count">${state.revealed} / ${total}</span>
         <button class="btn" id="bk-ask">${B.labels.ask}</button></div></div>

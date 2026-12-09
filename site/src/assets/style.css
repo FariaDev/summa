@@ -16,7 +16,7 @@
  --border:light-dark(#e0e0e0,#393939);--border-strong:light-dark(#8d8d8d,#6f6f6f);
  --raised:light-dark(#ffffff,#393939);--user:light-dark(#f4f4f4,#262626);--code:light-dark(#f4f4f4,#262626);
  --hover:light-dark(#e8e8e8,#333333);--active:light-dark(#d4d4d4,#454545);--selected:light-dark(#dedede,#393939);
- --success:light-dark(#24a148,#42be65);
+ --success:light-dark(#146c2e,#42be65);
  --acc-graphite:light-dark(#303030,#e6e6e6);--acc-violet:light-dark(#8044ca,#8957d0);--acc-violet-text:light-dark(#8044ca,#b89cea);
  --accent-fill:var(--acc-graphite);--accent-text:var(--acc-graphite);--accent-fg:light-dark(#ffffff,#161616);
  --ring:var(--accent-text);
@@ -112,7 +112,7 @@ button,textarea,input{font:inherit;color:inherit}
 }
 .pitch{font-size:var(--fs-2xl);line-height:1.5;margin:var(--space-7) auto 0;max-width:30ch;text-wrap:pretty}
 .get{display:flex;flex-direction:column;align-items:center;gap:var(--space-3);margin-top:var(--space-7)}
-.get-meta{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--faint);display:flex;gap:var(--space-2);flex-wrap:wrap;justify-content:center}
+.get-meta{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted);display:flex;gap:var(--space-2);flex-wrap:wrap;justify-content:center}
 .get-meta a{color:var(--muted);text-decoration:underline dotted;text-underline-offset:2px}
 .get-meta a:hover{color:var(--fg)}
 /* Os outros sistemas são botões secundários como os do topo (.btn), não rodapé miúdo (#632). Vazia (celular), some.
@@ -260,6 +260,8 @@ kbd{display:inline-block;min-width:1.4em;padding:0 var(--space-1);border:1px sol
 .c-box{border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);padding:var(--space-3) var(--space-3) var(--space-1);transition:border-color var(--t-fast) var(--ease-out)}
 .c-box:focus-within{border-color:var(--accent-fill)}
 .composer textarea{width:100%;border:0;background:transparent;resize:none;height:44px;font-size:var(--fs-lg);color:var(--fg);outline:none;padding:var(--space-1) var(--space-1)}
+/* O campo perde o outline global; o foco volta para dentro da caixa (#799). */
+.composer textarea:focus-visible{outline:2px solid var(--ring);outline-offset:-1px}
 .composer textarea::placeholder{color:var(--faint)}
 .c-actions{display:flex;align-items:center;gap:var(--space-1)}
 .c-actions #send{margin-left:auto}
@@ -449,6 +451,7 @@ kbd{display:inline-block;min-width:1.4em;padding:0 var(--space-1);border:1px sol
 .effort-strip button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 .palette{top:56px;left:50%;width:min(420px,90%);transform:translateX(-50%);padding:0;overflow:hidden}
 .palette input{width:100%;height:40px;border:0;border-bottom:1px solid var(--border);background:transparent;padding:0 var(--space-5);font-size:var(--fs-lg);outline:none;color:var(--fg)}
+.palette input:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .palette ul{list-style:none;margin:0;padding:var(--space-1);max-height:220px;overflow:auto}
 .palette li{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);border-radius:var(--r-sm);font-size:var(--fs-md);cursor:pointer}
 .palette li .icon{color:var(--muted)}
@@ -476,6 +479,13 @@ kbd{display:inline-block;min-width:1.4em;padding:0 var(--space-1);border:1px sol
  #model-name,.c-meta .model .caret{display:none}
  .bk-tutor{width:240px}
  .pl-wrap{padding:var(--space-5)}
+ /* Área de toque de 44 px no que a demo opera em tela estreita (#799), sem mudar a caixa
+    visual: o ::before centrado estica o alvo; o cenário inert fica como o app. */
+ .palette-field,#d-check,#send,.msg-foot .icon-btn,.q-actions .btn,.bk-bar .btn,.palette li{position:relative}
+ #d-check::before,.q-actions .btn::before,.bk-bar .btn::before,.palette li::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
+ .palette-field::before,#send::before,.msg-foot .icon-btn::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+ /* O range não tem pseudo-elemento; a altura da caixa é invisível (o trilho não muda). */
+ .q-step input{min-height:44px}
 }
 @container stage (max-width:540px){
  /* No celular a demo ocupava a tela e meia; a folha só precisa da primeira linha e o tutor rola. */
@@ -501,6 +511,9 @@ kbd{display:inline-block;min-width:1.4em;padding:0 var(--space-1);border:1px sol
  .bk-count{display:none}
  .bk-thread{padding:var(--space-3) var(--pad)}
  .bk-field{margin:var(--space-2) var(--pad);padding:var(--space-3)}
+ .bk-switch,.pl-list label{position:relative}
+ .bk-switch::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+ .pl-list label::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
 }
 
 /* ---------- Seções ---------- */
@@ -564,7 +577,7 @@ button.feat:hover .go,button.feat:focus-visible .go{opacity:1}
 .acct-row.on{background:var(--tint)}
 .acct-row i{flex:none;width:26px;height:26px;border-radius:6px;background:var(--code);display:grid;place-items:center;font-size:var(--fs-xs);font-weight:600;font-style:normal}
 .acct-row span{flex:1;line-height:1.3}
-.acct-row small{display:block;font-size:var(--fs-xs);color:var(--faint)}
+.acct-row small{display:block;font-size:var(--fs-xs);color:var(--muted)}
 .acct-row em{font-style:normal;font-size:var(--fs-sm);color:var(--faint)}
 .acct-row em.ok{color:var(--success)}
 .acct-key{display:flex;gap:var(--space-3);padding:var(--space-4) var(--space-6)}
@@ -589,7 +602,8 @@ footer nav a:hover{background:var(--hover);color:var(--fg)}
  .nav-btn{display:inline-flex;margin-left:auto}
  .nav-btn[aria-expanded=true] .icon{transform:rotate(180deg)}
  .tabs.open{display:flex;flex-direction:column;position:absolute;top:100%;left:0;right:0;height:auto;padding:var(--space-1) var(--space-2) var(--space-2);background:var(--bg);border-bottom:1px solid var(--border);box-shadow:var(--shadow-pop)}
- .tabs.open a{height:var(--control-md);padding:0 var(--space-3);border-bottom:0;border-radius:var(--r-sm)}
+ .tabs.open a{position:relative;height:var(--control-md);padding:0 var(--space-3);border-bottom:0;border-radius:var(--r-sm)}
+ .tabs.open a::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
  .tabs.open a.active{background:var(--tint)}
  .feats,.faq,.os-panel{grid-template-columns:1fr}
  section{padding:56px 0}
@@ -598,10 +612,18 @@ footer nav a:hover{background:var(--hover);color:var(--fg)}
  .out{grid-template-columns:1fr}
  .gh{display:none}
  .lang{padding:0 var(--space-1)}
+ /* Em EN o cabeçalho não cabe a 390 px com o rótulo (o tema espremia e a língua quebrava de
+    linha): fica só o ícone, com o nome no aria-label (#799). Em PT o rótulo fica. */
+ :lang(en) .top-actions .btn.primary{font-size:0;gap:0}
  /* A 390 px as abas de Conectar estouravam a faixa e cortavam Grok, Grátis e Outros:
     quebram para a linha de baixo, todas à vista, sem rolagem escondida (#579). */
  .os-tabs{flex-wrap:wrap;height:auto}
  .os-tabs button{height:var(--bar);padding:0 var(--space-3)}
+ /* Área de toque de 44 px sem mudar a caixa visual (#799): o ::before centrado estica o
+    alvo além do que se pinta; as margens e os tamanhos do cabeçalho ficam os de antes. */
+ .mark,.nav-btn,#theme-btn,.lang a,.top-actions .btn.primary,.egg-int,.egg-motto,.btn.big,.get-os .btn,.get-meta a,.os-tabs button,.code .icon-btn,footer nav a{position:relative}
+ .mark::before,.nav-btn::before,.top-actions .btn.primary::before,.egg-motto::before,.btn.big::before,.get-os .btn::before,.get-meta a::before,.os-tabs button::before,footer nav a::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
+ #theme-btn::before,.lang a::before,.egg-int::before,.code .icon-btn::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
 /* Medido no Chromium: "Seções" cabe a 390 e a 360 px; só abaixo disso o botão vira só a seta (#631). */
 @container site (max-width:359px){
@@ -611,12 +633,13 @@ footer nav a:hover{background:var(--hover);color:var(--fg)}
  *{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
  .work-shine::after{display:none}
  .lock-shine{display:none}
+ .thread{scroll-behavior:auto}
 }
 
 /* Âncoras nativas: o cabeçalho de 44px gruda no topo e não cobre o título da seção. */
 html{scroll-padding-top:calc(var(--header) + 8px)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
-.skip{position:absolute;left:-999px;top:8px;z-index:9;background:var(--bg);padding:var(--space-2) var(--space-4);border-radius:var(--r-sm)}
+.skip{position:absolute;left:-999px;top:8px;z-index:9;background:var(--bg);padding:var(--space-2) var(--space-4);border-radius:var(--r-sm);display:inline-flex;align-items:center;min-height:44px}
 .skip:focus{left:8px}
 /* Descrição da demo para leitor de tela: a réplica inert não se anuncia sozinha (#630). */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
