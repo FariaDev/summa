@@ -10,14 +10,30 @@
    Nenhum Electron sobra: no estouro do prazo o teste recebe SIGTERM (a guarda
    dele, `proc-tree.mjs`, mata o que ele subiu e sai) e, 5 s depois, SIGKILL nele
    e em toda a árvore vista. Ao sair, o que o teste deixou vivo morre com
-   SIGKILL e o resumo diz quem foi. */
+   SIGKILL e o resumo diz quem foi. No Windows não há tabela de processos pelo
+   `ps` nem guarda no teste: a árvore morre com `taskkill /T` enquanto o teste
+   ainda está vivo e, no estouro ou na falha, o resto é varrido pela tabela do
+   CIM (#612).
+
+   O arquivo liquida na saída do processo, não no fechamento dos pipes: um neto
+   do Chromium pode herdar o stdout e segurar o `close` para sempre (#612). O
+   prazo por arquivo é de 300 s (`--timeout` troca); estourou, o relatório diz
+   há quantos segundos o teste calou e mostra as últimas linhas, um artefato
+   `.txt` fica em `tests/artifacts/`, e o arquivo é repetido uma vez — só o
+   estouro de prazo, nunca uma falha de asserção, que já disse o defeito. */
 import {spawn} from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {descendants,killRows,killTree} from './proc-tree.mjs';
 import {appendTimingRow,slowest,SUITE_TIMES_FILE,LAUNCH_TIMES_FILE} from './suite-tempos.mjs';
 import {ensureElectronBinary} from '../scripts/electron-binary.mjs';
 
 export const SKIPPED=77;
+const WIN=process.platform==='win32';
+/* Depois que o processo sai, os pipes têm este prazo para fechar sozinhos;
+   passou dele, o arquivo liquida com o que já saiu (#612). */
+const STDIO_DRAIN_MS=2000;
 
 export function parseArgs(argv,{jobs=2}={}){
  const args=[...argv];
@@ -31,43 +47,107 @@ export function parseArgs(argv,{jobs=2}={}){
  return {
   jobs:Math.max(1,Number(take('--jobs',String(jobs)))||jobs),
   block:String(take('--filter','')||''),
-  timeout:Math.max(10,Number(take('--timeout','600'))||600)*1000,
+  timeout:Math.max(10,Number(take('--timeout','300'))||300)*1000,
   verbose:args.includes('--verbose'),
   match:args.find(a=>!a.startsWith('--'))||''
  };
 }
 
-/* Um arquivo de teste como processo próprio: {code, text, orphans}. */
-export function runFile(dir,file,{block='',timeout=600000,grace=5000,env={}}={}){
+/* Um arquivo de teste como processo próprio: {code, text, orphans, timedOut}.
+   Liquida UMA vez, no `close`, na saída+dreno dos pipes ou no prazo+grace —
+   o que vier primeiro. Antes o `exit` desarmava o prazo e o `close` podia
+   nunca vir (neto herdando o stdout no Windows), e a fatia inteira ficava
+   pendurada na promessa (#612). */
+export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={}){
  return new Promise(resolve=>{
   const child=spawn(process.execPath,[path.join(dir,file),...(block?[block]:[])],{cwd:path.dirname(dir),env:{...process.env,...env}});
-  let text='',timedOut=false,orphans=[];
+  let text='',timedOut=false,orphans=[],settled=false,hangSilence=0;
+  let lastOutputAt=Date.now();
   /* A árvore do teste, revista a cada segundo: depois que ele morre os filhos
      são adotados pelo launchd e só dá para achá-los por aqui. Um Electron leva
      segundos para subir, então nenhum escapa; o que vive menos que isso a
-     guarda do próprio teste (`proc-tree.mjs`) já mata na saída. */
+     guarda do próprio teste (`proc-tree.mjs`) já mata na saída. No Windows a
+     tabela é o CIM, caro demais para reler a cada segundo: sem revista, e a
+     varredura do fim lê a tabela na hora (#612). */
   const seen=new Map();
   const look=()=>{for(const row of descendants(child.pid))seen.set(row.pid,row);};
-  const watch=setInterval(look,1000);
-  let force=null;
+  const watch=WIN?null:setInterval(look,1000);
+  const onData=d=>{text+=d;lastOutputAt=Date.now();};
+  child.stdout.on('data',onData);
+  child.stderr.on('data',onData);
+  let force=null,drain=null,hard=null;
   const timer=setTimeout(()=>{
-   timedOut=true;look();
-   child.kill('SIGTERM');
-   force=setTimeout(()=>{look();killTree(child.pid);child.kill('SIGKILL');},grace);
+   timedOut=true;
+   hangSilence=Math.max(0,Math.round((Date.now()-lastOutputAt)/1000));
+   /* No Windows o `taskkill /T` só acha a árvore com o pai vivo; morto, os
+      filhos já não descem dele pelo pai (#612). */
+   if(WIN)killTree(child.pid);
+   try{child.kill('SIGTERM');}catch{/* já saiu */}
+   force=setTimeout(()=>{look();killTree(child.pid);try{child.kill('SIGKILL');}catch{/* já saiu */}},grace);
+   /* Rede final: pipes presos não seguram a fatia além do grace. */
+   hard=setTimeout(()=>settle(1),grace+STDIO_DRAIN_MS+2000);
   },timeout);
-  child.stdout.on('data',d=>text+=d);
-  child.stderr.on('data',d=>text+=d);
-  const stop=()=>{clearTimeout(timer);clearTimeout(force);clearInterval(watch);};
-  child.on('error',err=>{stop();resolve({code:1,text:`${text}\n${err.message}`,orphans});});
-  child.on('exit',()=>{stop();orphans=killRows([...seen.values()]);});
-  child.on('close',code=>{
-   stop();
-   resolve({code:timedOut?1:(code??1),text:timedOut?`${text}\nestourou o prazo de ${Math.round(timeout/1000)}s`:text,orphans});
-  });
+  const sweep=()=>{
+   const rows=new Map(seen);
+   for(const row of descendants(child.pid))rows.set(row.pid,row);
+   return killRows([...rows.values()]);
+  };
+  function settle(code){
+   if(settled)return;
+   settled=true;
+   clearTimeout(timer);clearTimeout(force);clearTimeout(drain);clearTimeout(hard);
+   if(watch)clearInterval(watch);
+   /* Saída limpa no Windows não varre: reler o CIM por arquivo custaria minutos
+      por fatia, e processo que saiu de loop vazio não deixa Electron para trás
+      (o driver do Playwright levaria o loop junto). Estouro e falha varrem. */
+   const abnormal=code!==0&&code!==SKIPPED;
+   if(!WIN||timedOut||abnormal)orphans=sweep();
+   let outText=text;
+   if(timedOut){
+    const lines=text.split('\n').filter(line=>line.trim());
+    const tail=lines.slice(-12).join('\n')||'(sem saída)';
+    outText=`${text}\nestourou o prazo de ${Math.round(timeout/1000)}s em ${file}; última saída há ${hangSilence}s antes do prazo\núltimas linhas da saída:\n${tail}\nse a última linha for o PASS do teste, a trava foi no encerramento ou na saída do processo dele, não na asserção`;
+   }
+   resolve({code:timedOut?1:(code??1),text:outText,orphans,timedOut});
+  }
+  child.on('error',err=>{text+=`\n${err.message}`;settle(1);});
+  /* `exit` não desarma mais nada: só marca o dreno. O `close` continua
+     liquidando na hora quando os pipes fecham, como sempre. */
+  child.on('exit',code=>{drain=setTimeout(()=>settle(code),STDIO_DRAIN_MS);});
+  child.on('close',code=>settle(code));
  });
 }
 
-export async function runSuite({label,dir,files,jobs,block='',timeout=600000,verbose=false,serialFiles=new Set()}){
+/* Uma repetição, só para o estouro do prazo do corredor (#612): os logs do CI
+   mostram o teste imprimindo PASS e travando no encerramento/saída do próprio
+   processo — defeito do arnês em volta dele, não da asserção. Falha de
+   asserção sai rápido com código != 0 e NUNCA é repetida: ela já disse onde
+   está o defeito, e repetir só esconderia o defeito de verdade. */
+export async function runFileWithRetry(dir,file,opts={}){
+ const first=await runFile(dir,file,opts);
+ if(!first.timedOut)return first;
+ const seconds=Math.round((opts.timeout??300000)/1000);
+ const second=await runFile(dir,file,opts);
+ if(second.code===0||second.code===SKIPPED)
+  return {...second,text:`[corredor] a 1ª tentativa estourou o prazo de ${seconds}s (estouro do corredor, sem falha de asserção) e foi repetida uma vez; a repetição ${second.code===0?'passou':'foi pulada'}.\n${second.text}`};
+ return {...second,code:1,text:`[corredor] estourou o prazo de ${seconds}s nas duas tentativas.\n--- 1ª tentativa ---\n${first.text}\n--- 2ª tentativa ---\n${second.text}`};
+}
+
+/* O teste morto pelo prazo não roda o `withArtifacts` dele, então o estado em
+   que parou fica só no log do job. Este `.txt` em `tests/artifacts/` é o
+   artefato que o workflow já sobe na falha (#612). */
+function saveTimeoutArtifact(file,seconds,out){
+ try{
+  const dir=path.join(path.dirname(fileURLToPath(import.meta.url)),'artifacts');
+  fs.mkdirSync(dir,{recursive:true});
+  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+  const name=`${stamp}-${file.replace(/\.mjs$/,'')}-timeout.txt`;
+  fs.writeFileSync(path.join(dir,name),`arquivo: ${file}\nduração: ${seconds}s\nórfãos mortos pelo corredor: ${out.orphans.join(', ')||'nenhum'}\n\n${out.text}`);
+  console.log(`[corredor] artefato do timeout: tests/artifacts/${name}`);
+ }catch{/* o resumo já diz o essencial; artefato é bônus */}
+}
+
+export async function runSuite({label,dir,files,jobs,block='',timeout=300000,verbose=false,serialFiles=new Set()}){
  /* Um download antes de N Electrons em paralelo (Electron 45, relatório do Mac). */
  ensureElectronBinary({electronDir:path.join(dir,'..','node_modules','electron')});
  const started=Date.now();
@@ -75,10 +155,11 @@ export async function runSuite({label,dir,files,jobs,block='',timeout=600000,ver
  const results=[];
  async function runOne(file,concurrency){
   const at=Date.now();
-  const out=await runFile(dir,file,{block,timeout,env:{MESA_LAUNCH_TIMES:LAUNCH_TIMES_FILE}});
+  const out=await runFileWithRetry(dir,file,{block,timeout,env:{MESA_LAUNCH_TIMES:LAUNCH_TIMES_FILE}});
   const ms=Date.now()-at;
   const seconds=Math.round(ms/1000);
   const status=out.code===0?'ok':out.code===SKIPPED?'pulado':'falha';
+  if(out.timedOut)saveTimeoutArtifact(file,seconds,out);
   results.push({file,status,text:out.text,seconds,ms,orphans:out.orphans||[]});
   appendTimingRow(SUITE_TIMES_FILE,{suite:label,file,ms,status,jobs:concurrency,run,ts:new Date().toISOString()});
   console.log(`${{ok:'ok   ',pulado:'pulado',falha:'FALHA'}[status]} ${file} (${seconds}s)`);

@@ -25,7 +25,11 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
 - **Hunts e janelas:** `npm run hunts` e `npm run ui` aceitam filtro por nome
   (`npm run ui -- composer,calc`), `--jobs N`, `--verbose` e `--shard I/N`.
   Rode só a suíte da área que você mexeu; a rodada cheia fica para o fim,
-  antes de dar por pronto.
+  antes de dar por pronto. O prazo por arquivo é de 300 s (`--timeout` troca):
+  estourou, o relatório diz há quanto tempo o teste calou e mostra as últimas
+  linhas, um artefato `-timeout.txt` fica em `desk/tests/artifacts/`, e o
+  arquivo é repetido uma vez — só estouro de prazo, nunca falha de asserção
+  (#612).
 
   | Área | Filtro |
   |---|---|
