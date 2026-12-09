@@ -47,12 +47,12 @@ export function fakeInstallerSwitch({fail='',installed='1.4.0'}={}){
  return {root,calls,input:{installed,runtime,deskDir,configFile,config,app,env:{},home,applications,windowsUpdate,linuxUpdate,macosUpdate,run}};
 }
 
-/** IPC do botão: confirmação e erro sem fechar a janela (#187). */
-export function fakeInstallerSwitchUi({target='appimage',confirm=true,fail=false}={}){
+/** IPC do botão (#187; recusa do diálogo nativo do main desde a #634): erro e recusa sem fechar a janela. */
+export function fakeInstallerSwitchUi({target='appimage',cancelled=false,fail=false}={}){
  const calls=[];
- return {calls,confirm(){calls.push('confirm');return confirm;},desk:{
+ return {calls,desk:{
   async updateSwitchTarget(){return target;},
-  async updateSwitch(){calls.push('switch');if(fail)throw Error('fake switch failed');return {ok:true,version:'1.4.0'};},
+  async updateSwitch(){calls.push('switch');if(fail)throw Error('fake switch failed');return cancelled?{ok:false,cancelled:true}:{ok:true,version:'1.4.0'};},
  }};
 }
 

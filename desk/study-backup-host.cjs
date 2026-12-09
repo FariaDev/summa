@@ -31,7 +31,7 @@ function registerBackupHost({registrar,dialog,shell,t,win,runtime,deskDir,course
     sem o "sim", nada é aplicado e a recusa volta como resultado. */
  registrar.handle('backup-restore-apply',async(_e,payload)=>{
   const plan=backup.readPlan(runtime(),payload?.planId);
-  const confirmed=await confirmDestructive({dialog,win,testMode},{kind:'warning',title:t('backup.restoreNative.title'),detail:t('backup.restoreNative.detail',{date:String(plan.snapshotCreated||'').slice(0,10),snapshot:plan.snapshotId,replaced:Array.isArray(plan.replaced)?plan.replaced.length:0,created:Array.isArray(plan.created)?plan.created.length:0}),confirm:t('backup.restoreNative.confirm'),cancel:t('common.cancel')});
+  const confirmed=await confirmDestructive({dialog,win,testMode},{kind:'warning',title:t('backup.restoreNative.title'),detail:t('backup.restoreNative.detail',{date:String(plan.snapshotCreated||'').slice(0,10),snapshot:plan.snapshotId,replaced:Array.isArray(plan.replaced)?plan.replaced.length:0,created:Array.isArray(plan.created)?plan.created.length:0})+'\n'+t('backup.restoreNative.preRestore'),confirm:t('backup.restoreNative.confirm'),cancel:t('common.cancel')});
   if(!confirmed)return {cancelled:true,applied:false};
   return guarded(()=>withRestore(async()=>{
    stop();
