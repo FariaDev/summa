@@ -459,6 +459,7 @@ const deskApi={
  livrosMarcar:(id,op)=>invoke('livros-marcar',id,op),
  livrosQuizAbrir:(id,pagina)=>invoke('livros-quiz-abrir',id,pagina),
  livrosQuizConcluir:(id,pagina,opcao)=>invoke('livros-quiz-concluir',id,pagina,opcao),
+ livrosQuizDispensar:(id,pagina)=>invoke('livros-quiz-dispensar',id,pagina),
  livrosProvaAbrir:(id,capitulo)=>invoke('livros-prova-abrir',id,capitulo),
  livrosProvaConcluir:(id,capitulo,pergunta,opcao)=>invoke('livros-prova-concluir',id,capitulo,pergunta,opcao),
  livrosExercicio:(id,exercicioId,acao,tentativa)=>invoke('livros-exercicio',id,exercicioId,acao,tentativa),

@@ -104,6 +104,7 @@ async function singleSection(t,worker,indiceFixo){
  t.after(()=>host.close());
  return {open:()=>handlers.get('livros-quiz-abrir')({},id,1),
   finish:choice=>handlers.get('livros-quiz-concluir')({},id,1,choice),
+  dismiss:()=>handlers.get('livros-quiz-dispensar')({},id,1),
   read:()=>review.readItems(runtime,'livro:'+id),log,runtime,courseId:'livro:'+id};
 }
 
@@ -137,7 +138,7 @@ test('Caderno cheio não bloqueia a saída após pular ou errar',async t=>{
    const existing=JSON.stringify({padding:'x'.repeat(1024*1024-14)});
    assert.equal(Buffer.byteLength(existing),1024*1024);
    await fs.writeFile(file,existing);
-   assert.ok(await open());
+   assert.equal((await open())?.question,quiz.question,'a pergunta abriu de verdade, não uma falha qualquer (#660)');
    const result=await finish(choice);
    assert.equal(result.notebookFull,true);
    assert.equal(result.answer,choice===null?'':'No meio');
@@ -221,4 +222,39 @@ test('arquivo de quizzes corrompido vira .bak, avisa e o quiz volta ao reabrir',
  assert.equal(reopened?.question,quiz.question);
  assert.equal(reopened?.recuperado,undefined,'o segundo host não encontra corrupção');
  assert.deepEqual(log,[]);
+});
+
+/* #660: seção dispensada sai do mapa do host; trecho corrigido no índice faz
+   a reabertura gerar de novo em vez de servir o cartão do trecho velho. */
+test('dispensar limpa o cartão e trecho corrigido gera de novo (#660)',async t=>{
+ let attempts=0;
+ const {open,dismiss,runtime}=await singleSection(t,()=>{attempts++;return new FakeQuizWorker();});
+ await open();
+ assert.equal(attempts,1);
+ await open();
+ assert.equal(attempts,1,'reabrir sem mudança reaproveita a geração');
+ await dismiss();
+ await open();
+ assert.equal(attempts,2,'dispensada, a reabertura gera de novo');
+ const file=path.join(runtime,'livros','a'.repeat(64),'indice.json');
+ const indice=JSON.parse(await fs.readFile(file,'utf8'));
+ indice.blocos[0].texto='Texto corrigido da seção';
+ await fs.writeFile(file,JSON.stringify(indice));
+ await open();
+ assert.equal(attempts,3,'trecho corrigido não serve o cartão velho');
+});
+
+/* #662: tetos de pergunta/opção em code points, como no núcleo — emoji não
+   conta duas vezes, e o teto da opção é o próprio (MAX_OPTION_CHARS). */
+test('parseQuiz mede code points nos tetos de pergunta e opção (#662)',()=>{
+ const base={question:'Q',options:[{label:'x'},{label:'y'}],correctAnswer:'x'};
+ const pergunta400='a'.repeat(399)+'😀';
+ assert.equal(quizHost.parseQuiz(JSON.stringify({...base,question:pergunta400})).question,pergunta400);
+ assert.throws(()=>quizHost.parseQuiz(JSON.stringify({...base,question:pergunta400+'a'})),
+  /question has 401 characters; expected at most 400/);
+ const opcao400='b'.repeat(399)+'😀';
+ const card=quizHost.parseQuiz(JSON.stringify({...base,options:[{label:opcao400},{label:'y'}],correctAnswer:'y'}));
+ assert.equal(card.options[0].label,opcao400);
+ assert.throws(()=>quizHost.parseQuiz(JSON.stringify({...base,options:[{label:opcao400+'b'},{label:'y'}],correctAnswer:'y'})),
+  /option has 401 characters; expected at most 400/);
 });
