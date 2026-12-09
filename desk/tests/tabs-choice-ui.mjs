@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
 import {DESK, deskEnv, newRuntime, seedCourse, writeConfigJson, writeDeskJson, resizeWindow, writeUserDataEntry, withArtifacts, reviewShot, screenshotDirectory} from './helpers.mjs';
+import {pollUntil} from './waits.mjs';
 
 const runtime = newRuntime('tabs-choice');
 const course = seedCourse(runtime, 'Calc');
@@ -47,7 +48,12 @@ await withArtifacts('tabs-choice-ui', async (ctx) => {
   await reviewShot(page, shots, 'barra-1440x900.png');
   await resizeWindow(ctx.app, page, 900, 650, {content: true});
   await page.waitForFunction(() => document.querySelector('header').classList.contains('tabs-compact'));
-  assert.deepEqual(await barIds(page), ['mesa-free', 'review', '/livros'], 'na barra compacta a Livre continua à vista, como as outras ferramentas');
+  /* A classe `tabs-compact` chega antes de o layout da barra assentar; ler uma
+     vez só falhou no Windows (CI das PRs #672 e #691). Espera a fileira assentar
+     e mantém a mesma asserção sobre o último valor lido. */
+  const compactIds = ['mesa-free', 'review', '/livros'];
+  const compactBar = await pollUntil(() => barIds(page), (ids) => JSON.stringify(ids) === JSON.stringify(compactIds), {timeout: 5000, what: 'a barra compacta assentar', onTimeout: 'return'});
+  assert.deepEqual(compactBar, compactIds, 'na barra compacta a Livre continua à vista, como as outras ferramentas');
   await reviewShot(page, shots, 'barra-compacta-900x650.png');
   await resizeWindow(ctx.app, page, 1440, 900, {content: true});
 
