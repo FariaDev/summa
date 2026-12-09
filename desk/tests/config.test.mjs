@@ -63,14 +63,10 @@ test('a single panel config hides the second reader preference',()=>{
  assert.equal(picked[0].path,'/1');
 });
 
-test('seedConfig points at the home vault when Courses exists',()=>{
+test('#584: seedConfig nunca adota o cofre do HOME',()=>{
  const seed=seedConfig();
- if(fs.existsSync(path.join(os.homedir(),'Documents','Obsidian Vault','Courses'))){
-  assert.match(seed.vaultPath,/Obsidian Vault$/);
-  assert.ok(seed.courses.length>=1);
- }else{
-  assert.equal(seed.vaultPath,'');
- }
+ assert.equal(seed.vaultPath,'','a pasta de dados só nasce com a escolha da primeira abertura');
+ assert.deepEqual(seed.courses,[]);
 });
 
 test('normalizePanel keeps valid prefer and toggle pairs',()=>{
