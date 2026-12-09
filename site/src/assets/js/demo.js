@@ -116,7 +116,7 @@ export function createDemo(content, ink, picker) {
     add(`<div class="thumb"><svg viewBox="0 0 300 380" preserveAspectRatio="xMinYMin meet">${ink.stillInk()}</svg></div><span class="thumb-cap">${C.xopp}, ${T.page}</span><span>${r.user}</span>`, 'msg-user');
     const work = add(`<div class="work-head"><span class="work-shine"><svg viewBox="155 150 940 940"><use href="#int"/></svg><span>${r.reads}</span></span></div>`, 'work');
     await wait(1500);
-    work.innerHTML = `<div class="work-head"><svg class="icon"><use href="#i-check"/></svg>${T.worked}</div>`;
+    work.innerHTML = `<div class="work-head"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>${T.worked}</div>`;
     const reply = add('', 'reply');
     for (const block of r.blocks) {
       reply.insertAdjacentHTML('beforeend', block);
@@ -124,7 +124,7 @@ export function createDemo(content, ink, picker) {
       thread.scrollTop = thread.scrollHeight;
       await wait(380);
     }
-    add(`<span>${now()} · ${picker.current()}</span><span class="sp"></span><button class="btn icon-btn save-btn" aria-label="${T.save}" aria-pressed="false" data-save="${c}:${st.step}"><svg class="icon"><use href="#i-bookmark"/></svg></button><button class="btn icon-btn retry-btn" aria-label="${T.retry}"><svg class="icon"><use href="#i-retry"/></svg></button>`, 'msg-foot');
+    add(`<span>${now()} · ${picker.current()}</span><span class="sp"></span><button class="btn icon-btn save-btn" aria-label="${T.save}" aria-pressed="false" data-save="${c}:${st.step}"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></button><button class="btn icon-btn retry-btn" aria-label="${T.retry}"><svg class="icon" aria-hidden="true"><use href="#i-retry"/></svg></button>`, 'msg-foot');
     if (!r.repeat) st.step++;
     setBusy(false);
     // O aluno corrige na folha e confere de novo; trocar de aba no meio não perde a escrita.

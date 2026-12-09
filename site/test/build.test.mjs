@@ -224,6 +224,69 @@ test('build --offline aponta todo download para a página de Releases', async ()
   }
 });
 
+test('acessibilidade (#799): contraste AA da versão e das miudezas, foco visível, nomes, alvos e movimento reduzido', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
+  try {
+    await build({out, releases: fixture, offline: false});
+    const pt = await readFile(join(out, 'index.html'), 'utf8');
+    const en = await readFile(join(out, 'en/index.html'), 'utf8');
+    const css = await readFile(join(out, 'assets/style.css'), 'utf8');
+    // Razão de contraste WCAG entre dois hex (AA: 4,5 para texto miúdo).
+    const luminancia = (hex) => {
+      const canal = (i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5);
+    };
+    const ratio = (a, b) => {
+      const [hi, lo] = [luminancia(a), luminancia(b)].sort((x, y) => y - x);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const token = (nome) => {
+      const m = css.match(new RegExp(`--${nome}:light-dark\\(#([0-9a-f]{6}),#([0-9a-f]{6})\\)`, 'i'));
+      assert.ok(m, `o token --${nome} existe nos dois temas`);
+      return {light: `#${m[1]}`, dark: `#${m[2]}`};
+    };
+    // A faixa tingida da linha selecionada: o acento grafite a 11% sobre o fundo claro.
+    const mistura = (fg, bg, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * a + parseInt(bg.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('');
+    const muted = token('muted');
+    const success = token('success');
+    const graphite = token('acc-graphite');
+    const tingida = mistura(graphite.light, '#ffffff', 0.11);
+    assert.match(css, /\.get-meta\{[^}]*color:var\(--muted\)/, 'a linha de versão do hero usa o cinza de corpo, não o desbotado');
+    assert.ok(ratio(muted.light, '#ffffff') >= 4.5, 'a linha de versão passa AA no claro');
+    assert.ok(ratio(muted.dark, '#161616') >= 4.5, 'a linha de versão passa AA no escuro');
+    assert.match(css, /\.acct-row small\{[^}]*color:var\(--muted\)/, 'o provedor miúdo do cartão usa o cinza de corpo');
+    assert.ok(ratio(muted.light, tingida) >= 4.5, 'o provedor miúdo passa AA sobre a faixa tingida');
+    assert.ok(ratio(success.light, '#ffffff') >= 4.5, 'o verde de "Conectado" passa AA no claro');
+    assert.ok(ratio(success.dark, '#161616') >= 4.5, 'o verde de "Conectado" passa AA no escuro');
+    // Foco visível: o contorno global e os campos que tinham outline:none sem substituto.
+    assert.match(css, /:focus-visible\{outline:2px solid var\(--ring\)/, 'todo foco por teclado ganha contorno');
+    assert.match(css, /\.composer textarea:focus-visible\{outline:2px solid var\(--ring\)/, 'o campo de pergunta mantém foco visível dentro da caixa');
+    assert.match(css, /\.palette input:focus-visible\{outline:2px solid var\(--ring\)/, 'a busca da paleta mantém foco visível');
+    assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.thread\{scroll-behavior:auto\}/, 'com movimento reduzido a conversa não rola suave');
+    // Alvos de toque de 44 px a 390 px (os blocos estreitos); a tela larga fica como o app.
+    const bloco560 = css.slice(css.indexOf('@container site (max-width:560px)'), css.indexOf('@container site (max-width:359px)'));
+    assert.match(bloco560, /\.top-actions \.btn\{min-height:44px/, 'os botões do cabeçalho têm 44 px a 390 px');
+    assert.match(bloco560, /\.os-tabs button\{height:44px/, 'as abas têm 44 px a 390 px');
+    assert.match(css, /@container stage \(max-width:760px\)[\s\S]*?\.c-actions \.btn\{height:44px\}/, 'Conferir e Enviar têm 44 px na demo estreita');
+    // Nomes acessíveis: tema e baixar nomeados, idioma marcado, ícone decorativo fora da árvore.
+    const rotulo = (page) => page.match(/id="get-btn"[^>]*>([\s\S]*?)<\/a>/)?.[1].replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim() || '';
+    for (const page of [pt, en]) {
+      assert.match(page, /id="theme-btn"[^>]*aria-label="[^"]+"/, 'o botão de tema tem nome acessível');
+      assert.ok(rotulo(page), 'o botão de baixar tem texto');
+    }
+    assert.match(pt, /<a href="en\/" hreflang="en" lang="en">EN<\/a>/, 'o link para o inglês está marcado lang=en');
+    assert.match(en, /<a href="\.\.\/" hreflang="pt-BR" lang="pt-BR">PT<\/a>/, 'o link para o português está marcado lang=pt-BR');
+    const jsDaDemo = (await Promise.all(['demo.js', 'books.js', 'tools.js', 'picker.js', 'page.js'].map((f) => readFile(join(out, 'assets/js', f), 'utf8')))).join('\n');
+    const semAriaHidden = (html) => [...html.matchAll(/<svg class="icon[^>]*>/g)].filter((m) => !m[0].includes('aria-hidden="true"'));
+    assert.deepEqual([...semAriaHidden(pt), ...semAriaHidden(en), ...semAriaHidden(jsDaDemo)], [], 'ícone decorativo dentro de botão ou link leva aria-hidden');
+  } finally {
+    await rm(out, {recursive: true, force: true});
+  }
+});
+
 test('calculadora da demo: separador do idioma e entrada fora da lista', () => {
   assert.equal(calc('sqrt(16) + sin(pi/2)', ','), '5');
   assert.equal(calc('1/4', ','), '0,25');
