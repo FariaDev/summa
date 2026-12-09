@@ -50,9 +50,21 @@ function staleEvent(e){
  if(e?.stale===true)return true;
  if(retiredToolEvent(e))return true;
  /* Update depois do `message_end` da mensagem: a fala já assentou e um
-    delta reentregue só mutaria a bolha fechada com o pedaço velho. O
-    `message_start` seguinte zera a marca e os updates voltam a valer. */
- if(e?.type==='message_update'&&turnState.messageEnded)return true;
+    delta reentregue só mutaria a bolha fechada com o pedaço velho. Vale
+    só para a MESMA mensagem encerrada (mesmo messageId, ou sem messageId
+    e sem mensagem nova aberta): mensagem nova com identidade própria,
+    chegando sem `message_start` (host que abre direto pelo delta ou pelo
+    fim), é adotada — a marca cai, a identidade vira a dela e os updates
+    seguintes voltam a valer. O `message_start` seguinte segue zerando a
+    marca pelo caminho normal. */
+ if(turnState.messageEnded){
+  const citada=e?.assistantMessageEvent?.messageId??(e?.type==='message_end'?e?.message?.id:null);
+  const encerrada=turnState.assistantId;
+  if(citada!=null&&encerrada!=null&&String(citada)!==String(encerrada)&&(e?.type==='message_update'||e?.type==='message_end')){
+   turnState.messageEnded=false;
+   turnState.assistantId=citada;
+  }else if(e?.type==='message_update')return true;
+ }
  if(turnState.stoppedTurn)return true;
  /* Identidade de OUTRA mensagem: o update (ou o `message_end`) cita um
     `messageId` diferente da mensagem aberta agora. Sem runId/conversationId
