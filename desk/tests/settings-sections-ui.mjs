@@ -80,6 +80,14 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
  };
+ /* #667: com edição pendente o Esc pergunta no `#pi-dialog` antes de
+    descartar; confirmar fecha descartando. */
+ const escapeDiscarding=async()=>{
+  await page.keyboard.press('Escape');
+  await page.locator('#pi-dialog').waitFor({state:'visible'});
+  await page.locator('#pi-dialog #dialog-ok').click();
+  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
+ };
  const tab=id=>page.locator(`#settings-tab-${id}`).click();
  /* Escolher… de um executável (#83): o diálogo do main é trocado pelo arquivo dado; o campo é só leitura. */
  const pickExecutable=async(button,file)=>{
@@ -169,9 +177,9 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  assert.equal(await current(),'materias','reabre em Matérias');
  assert.deepEqual(await values(),original,'Cancelar descartou as edições de todas as seções');
  await dirty();
- await escape();
+ await escapeDiscarding();
  await open();
- assert.deepEqual(await values(),original,'Esc descartou as edições de todas as seções');
+ assert.deepEqual(await values(),original,'Esc confirmado descartou as edições de todas as seções');
  assert.deepEqual(readConfig().courses.map(c=>c.name),['Cálculo','Física']);
  await cancel();
 
@@ -235,8 +243,8 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  assert.equal(await page.locator('#cfg-courses .cfg-error').innerText(),'Já existe outra matéria com este nome.');
  assert.equal(await twin.locator('.cfg-name').getAttribute('aria-invalid'),'true');
  assert.equal(await current(),'materias');
- await escape();
- assert.equal(fs.readFileSync(configFile,'utf8'),configBefore,'Esc depois do erro não grava nada');
+ await escapeDiscarding();
+ assert.equal(fs.readFileSync(configFile,'utf8'),configBefore,'Esc confirmado depois do erro não grava nada');
 
  /* ---- 6. Salvar aplica: cada campo grava o valor de sempre; extras preservados ---- */
  await open();
@@ -464,6 +472,8 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
    await page.mouse.move(2,2);
    await shot(`${tag}-erro.png`);
    // Muitas matérias: só o corpo rola; lateral e rodapé ficam onde estão.
+   /* A linha sem pasta não entra na leitura do formulário (`readSettingsForm`
+      filtra pasta vazia), então não há pendência: o Esc fecha sem perguntar. */
    await escape();
    await open();
    /* 16 linhas (eram 8): o diálogo do protótipo r1 é mais alto (640px contra
@@ -476,6 +486,8 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
    assert.equal(Math.round(scrolled.foot.top),Math.round(before.foot.top),`${tag}: rodapé fixo ao rolar`);
    assert.equal(Math.round(scrolled.nav.top),Math.round(before.nav.top),`${tag}: lateral fixa ao rolar`);
    assert.ok(scrolled.save.bottom<=scrolled.inner.h,`${tag}: Salvar continua à vista`);
+   /* As 16 linhas em branco não contam como pendência (sem nome nem pasta):
+      o Esc fecha sem perguntar (#667 só pergunta com mudança na leitura). */
    await escape();
   }
  }

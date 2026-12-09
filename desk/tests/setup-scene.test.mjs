@@ -33,6 +33,7 @@ test('tutor: ligando pulsa, ligado fica estável, sem motor é fraco', () => {
   assert.equal(sceneOf(at('tutor'), none, {state: 'installing'}).tone, 'installing');
   assert.equal(sceneOf(at('tutor'), none, {state: 'error'}).tone, 'error');
   assert.equal(sceneOf(at('tutor'), none, {state: 'done'}).tone, 'connecting', 'instalou: já pode ligar');
+  assert.equal(sceneOf(at('tutor'), {claudeFound: true, opencodeFound: false}, {state: 'idle'}).tone, 'no-engine', 'sem lista visível, o Claude invisível não conta como motor (#725)');
 });
 
 test('a aba da miniatura espelha o nome, o vazio e o cursor', () => {

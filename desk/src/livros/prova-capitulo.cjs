@@ -73,11 +73,11 @@ function pedidos(secoes){
 }
 
 /**
- * @param {{ipcMain:import('electron').IpcMain,runtime:string,allowSender:Function,language:()=>string,
+ * @param {{registrar:import('../../types/host-deps').IpcRegistrar,runtime:string,allowSender:Function,language:()=>string,
  * worker:Function,reviewPayload:Function,log:Function}} deps
  * @example const prova=registrarProvaCapitulo(deps);
  */
-function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,reviewPayload,log}){
+function registrarProvaCapitulo({registrar,runtime,allowSender,language,worker,reviewPayload,log}){
  const provas=new Map(),controller=new AbortController();
  const arquivo=id=>path.join(runtime,'livros',id,'provas-capitulos.json');
  const chave=(id,capitulo,idioma)=>[id,capitulo,idioma].join(':');
@@ -134,7 +134,7 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   return {indice,cartas,respondidas:new Set(),certas:0,...(faltando?{aviso:{faltando,total:lista.length}}:{})};
  }
  const valido=(id,capitulo)=>typeof id==='string'&&Number.isSafeInteger(capitulo)&&capitulo>=1;
- ipcMain.handle('livros-prova-abrir',async(e,id,capitulo)=>{
+ registrar.handle('livros-prova-abrir',async(e,id,capitulo)=>{
   if(!allowSender(e)||!valido(id,capitulo))throw Error('livros: capítulo inválido');
   const key=chave(id,capitulo,language());
   if(!provas.has(key))provas.set(key,montar(id,capitulo,language()));
@@ -143,7 +143,7 @@ function registrarProvaCapitulo({ipcMain,runtime,allowSender,language,worker,rev
   return {perguntas:prova.cartas.map(({card})=>({question:card.question,options:card.options.map(o=>o.label)})),
    respondidas:[...prova.respondidas],certas:prova.certas,...(prova.aviso?{aviso:prova.aviso}:{})};
  });
- ipcMain.handle('livros-prova-concluir',async(e,id,capitulo,indiceDaPergunta,opcao)=>{
+ registrar.handle('livros-prova-concluir',async(e,id,capitulo,indiceDaPergunta,opcao)=>{
   if(!allowSender(e)||!valido(id,capitulo)||!Number.isSafeInteger(indiceDaPergunta))throw Error('livros: capítulo inválido');
   const key=chave(id,capitulo,language()),prova=await provas.get(key);
   const item=prova?.cartas[indiceDaPergunta];

@@ -122,6 +122,12 @@ def Laws.config_curso_trim():
 def Laws.config_cursos_preserva_ordem_e_filtra():
   {==}
 
+def Laws.config_curso_id_repetido_cai():
+  {==}
+
+def Laws.config_curso_path_repetido_cai():
+  {==}
+
 def Laws.config_normalize_cursos():
   {==}
 

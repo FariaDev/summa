@@ -61,8 +61,8 @@ export function normalizePathRef(caminho: string): string {
 }
 
 /**
- * Um achado casa com o esperado quando o arquivo bate (igual ou sufixo dos
- * dois lados) e alguma palavra de `buscas` aparece no tema+cenário.
+ * Um achado casa com o esperado quando o arquivo bate (igual ou sufixo com
+ * caminho dos dois lados) e alguma palavra de `buscas` aparece no tema.
  * @param {Achado} achado achado do revisor
  * @param {Esperado} esperado achado esperado do caso
  * @returns {boolean}
@@ -72,10 +72,16 @@ export function matchExpected(achado: Achado, esperado: Esperado): boolean {
   const arquivo = normalizePathRef(achado.arquivo);
   const bateArquivo = esperado.arquivos.some((item) => {
     const alvo = normalizePathRef(item);
-    return arquivo === alvo || arquivo.endsWith(`/${alvo}`) || alvo.endsWith(`/${arquivo}`);
+    /* Sufixo só com caminho dos dois lados (#683): nome pelado ("x.mts")
+       casaria com qualquer esperado de mesmo nome de arquivo. */
+    return arquivo === alvo
+      || arquivo.endsWith(`/${alvo}`)
+      || (arquivo.includes('/') && alvo.endsWith(`/${arquivo}`));
   });
   if (!bateArquivo) return false;
-  const texto = normalizeFold(`${achado.tema} ${achado.cenario}`);
+  /* A busca vale no tema (o título do achado), não solta no cenário (#683):
+     palavra citada de passagem no detalhe inflava o placar. */
+  const texto = normalizeFold(achado.tema);
   return esperado.buscas.some((busca) => texto.includes(normalizeFold(busca)));
 }
 

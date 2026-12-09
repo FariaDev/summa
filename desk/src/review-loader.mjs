@@ -62,11 +62,6 @@ export function createReviewLoader(importModule = () => import('./review.mjs')) 
 }
 
 const review = createReviewLoader();
-/** Prepara o Caderno sob demanda sem abrir a aba; resolve quando o módulo importa.
- * @returns {Promise<void>}
- * @example await initReview();
- */
-export const initReview = () => review.init();
 /** Abre a aba do Caderno; a ativação só vale se a pessoa não saiu durante a carga.
  * @param {string} [target]
  * @returns {Promise<void>}

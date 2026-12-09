@@ -246,6 +246,7 @@ function wireSettings() {
   $('#cfg-opencode-remove').onclick = async () => {
     try {
       const result = await window.desk.opencodeKeyRemove();
+      if (!result.ok) { status(text(result.message)); return; }
       if (result.relink?.relinked) reconnectAfterBridgeStop()?.catch(() => {});
       status(t('freeModels.settings.removed'));
       await paintFreeSettings();

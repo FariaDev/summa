@@ -21,7 +21,7 @@ export async function refreshInstallerSwitch(){
   button.id='installer-switch';
   button.textContent=t(`update.switch.${target}`);
   button.addEventListener('click',async()=>{
-   if(busy||!window.confirm(t('update.switch.confirm')))return;
+   if(busy)return;
    busy=true;
    button.disabled=true;
    button.textContent=t('update.switch.busy');

@@ -11,8 +11,8 @@
 import {wrapCopy} from '../chat/chat-assets.mjs';
 import {t} from '../ui-text.mjs';
 
-export const HISTORY_MEDIA_PREFIX = 'mesa-history-media:';
-export const HISTORY_MEDIA_MARGIN = '1200px 0px';
+const HISTORY_MEDIA_PREFIX = 'mesa-history-media:';
+const HISTORY_MEDIA_MARGIN = '1200px 0px';
 const MARKER_ID = /^hm-[0-9a-f]{32}$/;
 const MAX_RESPONSE_CHARS = 12 * 1024 * 1024;
 
@@ -109,7 +109,7 @@ function responseError(hit) {
  * @returns {Promise<{kind: string, dataUrl?: string, text?: string, mime?: string, bytes?: number}>}
  * @example const hit = await readHistoryMedia('hm-…')
  */
-export async function readHistoryMedia(id) {
+async function readHistoryMedia(id) {
   const marker = historyMediaId(id);
   if (!marker) throw Error(`mídia do histórico inválida: recebido ${JSON.stringify(id)}; esperado "hm-<32 hex>"`);
   const hit = await window.desk.historyMediaRead(marker);
@@ -357,7 +357,7 @@ const loader = createHistoryMediaLoader();
  * @returns {void}
  * @example armHistoryMedia(document.querySelector('#messages'), 2)
  */
-export function armHistoryMedia(root, token) {
+function armHistoryMedia(root, token) {
   loader.arm(root, token);
 }
 
@@ -366,18 +366,8 @@ export function armHistoryMedia(root, token) {
  * @returns {void}
  * @example cancelHistoryMedia()
  */
-export function cancelHistoryMedia() {
+function cancelHistoryMedia() {
   loader.cancel();
-}
-
-/**
- * Pinta as mídias já armadas dentro de uma bolha reformatada.
- * @param {ParentNode|null} root
- * @returns {void}
- * @example decorateHistoryMedia(body)
- */
-export function decorateHistoryMedia(root) {
-  loader.decorate(root);
 }
 
 let pageToken = 0;

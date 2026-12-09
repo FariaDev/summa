@@ -241,6 +241,7 @@ El.prototype.closest = function closest(selector) {
 
 function fakeModel({destination = '/tmp/backups', pickedFolder = '/tmp/backups-novo'} = {}) {
   const calls = [];
+  const applyAnswers = [];
   let saved = null;
   const versions = [
     {snapshotId: 'snap-20261007T120000000Z-aaaaaa', created: '2026-10-07T15:00:00.000Z', reason: 'manual', bytes: 2048, entries: 12, valid: true, label: ''},
@@ -282,6 +283,7 @@ function fakeModel({destination = '/tmp/backups', pickedFolder = '/tmp/backups-n
     },
     aplicarRestauracao: async (planId) => {
       calls.push({fn: 'aplicarRestauracao', planId});
+      if (applyAnswers.length) return applyAnswers.shift();
       return {applied: true, planId, written: 12, backupOfReplaced: '/tmp/rt/.backup/pre-restore/plan-123-abcdef'};
     },
     cancelarRestauracao: async (planId) => {
@@ -320,7 +322,7 @@ function fakeModel({destination = '/tmp/backups', pickedFolder = '/tmp/backups-n
     },
     abrirPasta: async () => true,
   };
-  return {calls, ipc, versions};
+  return {calls, ipc, versions, applyAnswers};
 }
 
 /* ---------- helpers de leitura ---------- */
@@ -574,16 +576,8 @@ test('painel: backup, escolher pasta, salvar e exportar batem nos IPCs', async (
 
 test('painel: listar versões, conferir e prévia de restauração antes de aplicar', async () => {
   const document = makeDocument();
-  const {calls, ipc} = fakeModel();
-  let confirmed = 0;
-  let confirmAnswer = false;
-  const panel = initBackupPanel(document, ipc, {
-    alvo: document.body,
-    confirmar: async () => {
-      confirmed++;
-      return confirmAnswer;
-    },
-  });
+  const {calls, ipc, applyAnswers} = fakeModel();
+  const panel = initBackupPanel(document, ipc, {alvo: document.body});
   await panel.abrir('restaurar');
   const dialog = panel.element;
 
@@ -618,24 +612,23 @@ test('painel: listar versões, conferir e prévia de restauração antes de apli
   assert.match(box.textContent, /ficou fora da versão/);
   assert.equal(dialog.querySelector('[data-bkp-act="aplicar"]').textContent, 'Restaurar agora');
 
-  /* Recusar a confirmação CANCELA o plano e não aplica nada. */
+  /* A recusa do diálogo nativo (#634) volta como resultado cancelado: o painel
+     cancela o plano e anuncia o cancelamento, sem aplicar nada. */
+  applyAnswers.push({cancelled: true, applied: false});
   dialog.dispatch('click', {target: dialog.querySelector('[data-bkp-act="aplicar"]')});
   await flush();
-  assert.equal(confirmed, 1);
+  assert.ok(calls.some((call) => call.fn === 'aplicarRestauracao' && call.planId === 'plan-123-abcdef'));
   assert.ok(calls.some((call) => call.fn === 'cancelarRestauracao' && call.planId === 'plan-123-abcdef'));
-  assert.ok(!calls.some((call) => call.fn === 'aplicarRestauracao'));
   assert.equal(dialog.querySelector('[data-bkp-act="aplicar"]'), null, 'um plano descartado não oferece Restaurar agora');
   assert.ok(box.classList.contains('mesa-bkp-hidden'));
   assert.equal(panel.estado.planId, '');
   assert.match(liveText(dialog), /Restauração cancelada/);
 
-  /* Confirmar aplica e anuncia o resultado. */
-  confirmAnswer = true;
+  /* Confirmado no main, aplica e anuncia o resultado. */
   dialog.dispatch('click', {target: dialog.querySelector('[data-bkp-act="previa"]')});
   await flush();
   dialog.dispatch('click', {target: dialog.querySelector('[data-bkp-act="aplicar"]')});
   await flush();
-  assert.equal(confirmed, 2);
   const applied = calls.find((call) => call.fn === 'aplicarRestauracao');
   assert.equal(applied.planId, 'plan-123-abcdef');
   assert.match(liveText(dialog), /Restaurado: 12 arquivos/);

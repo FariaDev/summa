@@ -123,13 +123,13 @@ function parseRequest(payload){
  * Liga o modo mini à janela principal: o canal `mini-mode` (`{on?, alwaysOnTop?}`
  * → `{on, alwaysOnTop}`), o fechar-volta-à-Mesa e o resgate quando a tela some.
  * Tudo entra por parâmetro, então o teste dirige uma janela e uma tela falsas.
- * @param {{win: any, screen?: any, ipcMain?: {handle: (channel: string, fn: (event: any, payload: unknown) => unknown) => void},
+ * @param {{win: any, screen?: any, registrar?: {handle: (channel: string, fn: (event: any, payload: unknown) => unknown) => void},
  *   trusted?: (event: any) => boolean, loadState?: () => {miniBounds?: unknown, miniAlwaysOnTop?: unknown},
  *   saveState?: (patch: object) => void, log?: (line: string, extra?: {miniPlacement: string}) => void, debounceMs?: number, settleMs?: number}} host
  * @returns {{enter: () => Promise<{on: boolean, alwaysOnTop: boolean}>, leave: () => {on: boolean, alwaysOnTop: boolean}, isOn: () => boolean, windowBounds: () => Bounds | null}}
- * @example const mini = registerMiniModeHost({win, screen, ipcMain, trusted, loadState, saveState}); await mini.enter();
+ * @example const mini = registerMiniModeHost({win, screen, registrar, trusted, loadState, saveState}); await mini.enter();
  */
-function registerMiniModeHost({win,screen,ipcMain,trusted=()=>true,loadState=()=>({}),saveState=()=>{},log=()=>{},debounceMs=350,settleMs=SETTLE_MS}){
+function registerMiniModeHost({win,screen,registrar,trusted=()=>true,loadState=()=>({}),saveState=()=>{},log=()=>{},debounceMs=350,settleMs=SETTLE_MS}){
  let on=false,entering=null,closingBounds=null,saveTimer=null;
  /** @type {{bounds: Bounds, maximized: boolean, fullScreen: boolean, onTop: boolean, min: number[], menuBar: boolean} | null} */
  let before=null;
@@ -227,7 +227,7 @@ function registerMiniModeHost({win,screen,ipcMain,trusted=()=>true,loadState=()=
   screen.on('display-removed',reconcile);
   screen.on('display-metrics-changed',reconcile);
  }
- ipcMain?.handle('mini-mode',async(event,payload)=>{
+ registrar?.handle('mini-mode',async(event,payload)=>{
   if(!trusted(event))throw Error('Modo mini: remetente não confiável.');
   const request=parseRequest(payload);
   if(typeof request.alwaysOnTop==='boolean'){

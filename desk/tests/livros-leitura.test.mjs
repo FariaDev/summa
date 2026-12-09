@@ -42,6 +42,19 @@ test('gabarito e fim de livro não abrem capítulo nem quiz (#581)',()=>{
  assert.equal(paginaDoQuiz(secoes[2],secoes),3,'capítulo comum de FAQ continua com quiz');
 });
 
+/* #660: seção de conteúdo de nível ≥2 antes do primeiro capítulo tem
+   capitulo 0 pelo contador, mas não é gabarito — o motivo, não o zero, decide. */
+test('seção antes do primeiro capítulo continua com quiz (#660)',()=>{
+ const secoes=trilha({paginas:3,secoes:[
+  {titulo:'Preface notes',pagina:1,nivel:2},
+  {titulo:'Introduction',pagina:2,nivel:1},
+ ]},[0,5,9,12]);
+ assert.equal(secoes[0].capitulo,0);
+ assert.equal(secoes[0].semQuiz,false,'conteúdo pré-capítulo não é gabarito');
+ assert.equal(paginaDoQuiz(secoes[0],secoes),1,'quiz no fim da seção prévia');
+ assert.equal(paginaDoQuiz(secoes[1],secoes),2);
+});
+
 test('o quiz só pula a capa sintética quando há uma seção real depois (#519)',()=>{
  const semSecoes=trilha({secoes:[],paginas:1},[0,1]);
  assert.equal(semSecoes.length,1);
@@ -137,6 +150,12 @@ test('modo texto: fórmula e texto picado vão como recorte; prosa vai como text
  assert.equal(pareceFormula('β* = ( (√κ − 1) / (√κ + 1) )²'),true);
  assert.equal(corrido('statistically sig- nificant'),'statistically significant','a palavra partida no fim da linha volta inteira, sem o hífen de quebra (#518)');
  assert.equal(corrido('a well- known result'),'a well-known result','prefixo que o idioma escreve com hífen mantém o hífen');
+ /* #660: `ex-` fica na lista de hífen permanente — custo aceito nos dois lados
+    e fixado aqui: composto com ex- preserva, palavra comum partida após ex-
+    (ex-amples) paga o hífen junto. Desempate pela palavra seguinte exigiria
+    dicionário; sem ele, os dois custos são raros e só cosméticos no texto. */
+ assert.equal(corrido('a ex- husband arrived'),'a ex-husband arrived','composto com ex- mantém o hífen');
+ assert.equal(corrido('for ex- amples see'),'for ex-amples see','custo aceito: partida comum após ex- fica com hífen (#660)');
  assert.equal(corrido('A - B'),'A - B');
 });
 

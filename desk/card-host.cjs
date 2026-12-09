@@ -11,7 +11,7 @@ const {message} = require('./src/i18n.mjs');
 
 /**
  * Cria o host dos cartões da conversa ativa.
- * @param {{ipcMain: import('./types/host-deps').IpcMain, runtime: string,
+ * @param {{registrar: import('./types/host-deps').IpcRegistrar, runtime: string,
  *   live: import('./main.cjs').DeskLive,
  *   emit: (payload: object) => void,
  *   sendText: (text: string, target?: string) => Promise<object>,
@@ -26,9 +26,9 @@ const {message} = require('./src/i18n.mjs');
  *   suggestNoteFromGrant: (granted: {courseId?: unknown, session?: unknown, freeSessionId?: unknown}, raw: object) => object,
  *   list: (session?: string) => object[], sendText: (text: string, target?: string) => Promise<object>,
  *   conclude: (id: string) => Promise<object>}}
- * @example const cardHost = createCardHost({ipcMain, runtime, live, emit, sendText, writeNote});
+ * @example const cardHost = createCardHost({registrar, runtime, live, emit, sendText, writeNote});
  */
-function createCardHost({ipcMain, runtime, live, emit, sendText, writeNote = null, noteTurns, scope = null, freeId = '', passivityFacts, appendLog = () => {}}) {
+function createCardHost({registrar, runtime, live, emit, sendText, writeNote = null, noteTurns, scope = null, freeId = '', passivityFacts, appendLog = () => {}}) {
   /* O main passa o MESMO `noteTurns` do `studyServices`: `newStudentTurn` abre
      o turno para a sugestão, e o clique "Guardar" (que também passa por aqui)
      não mexe na conta. */
@@ -59,18 +59,18 @@ function createCardHost({ipcMain, runtime, live, emit, sendText, writeNote = nul
     return suggestNote({conversationId: current.conversation}, raw);
   }
 
-  ipcMain.handle('card-list', () => cards.list());
-  ipcMain.handle('card-draft', (_event, payload) => cards.draft(payload));
-  ipcMain.handle('card-answer', (_event, payload) => cards.answer(payload));
-  ipcMain.handle('card-dismiss', (_event, payload) => cards.dismiss(payload));
-  ipcMain.handle('card-conclude', (_event, payload) => {
+  registrar.handle('card-list', () => cards.list());
+  registrar.handle('card-draft', (_event, payload) => cards.draft(payload));
+  registrar.handle('card-answer', (_event, payload) => cards.answer(payload));
+  registrar.handle('card-dismiss', (_event, payload) => cards.dismiss(payload));
+  registrar.handle('card-conclude', (_event, payload) => {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw Error('cartão inválido; esperado object {id}');
     return cards.conclude(String(payload.id || ''));
   });
   /* O clique "Guardar" da nota (#139): o renderer manda só o id; o main lê o
      texto da sugestão guardada e grava pelo funil de `Notas/` (que valida de
      novo caminho e conteúdo). */
-  ipcMain.handle('note-card-save', (_event, payload) => cards.saveNote(payload));
+  registrar.handle('note-card-save', (_event, payload) => cards.saveNote(payload));
 
   return {show, suggestNote, suggestNoteFromGrant, list: (session) => cards.list(session), sendText, conclude: (id) => cards.conclude(id)};
 }

@@ -134,7 +134,7 @@ async function refresh(){
  }
 }
 
-export function drawReview(){
+function drawReview(){
  paint();
  refresh();
 }

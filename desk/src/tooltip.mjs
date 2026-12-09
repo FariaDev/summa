@@ -32,6 +32,10 @@ let pressed=false;
    nasce com `data-tip` (o indicador do tutor, do núcleo) não ganha `title` na volta:
    ele ficaria parado no idioma de antes da troca (#41 fase 3). */
 const tipFromTitle=new WeakSet();
+/* O `data-tip` que o alvo já tinha quando o `title` entrou (`arm`): na volta
+   ele é recolocado, não apagado. Sem isto, um alvo com os dois atributos
+   perdia o texto do outro módulo no fim do hover (#688). */
+const tipBeforeTitle=new WeakMap();
 /* Observa o alvo só enquanto o balão está aberto (#550): os estados que tiram
    o alvo da tela (`hidden`, `disabled`, `inert`, `display:none`) e a remoção
    dele do DOM precisam fechar o balão mesmo sem um `pointerout`/`focusout`.
@@ -147,7 +151,8 @@ function restoreTitle(el){
  if(!el||!tipFromTitle.has(el))return;
  tipFromTitle.delete(el);
  if(el.isConnected&&!el.hasAttribute('title'))el.setAttribute('title',el.getAttribute('data-tip')||'');
- el.removeAttribute('data-tip');
+ if(tipBeforeTitle.has(el)){el.setAttribute('data-tip',tipBeforeTitle.get(el)||'');tipBeforeTitle.delete(el);}
+ else el.removeAttribute('data-tip');
 }
 
 /* Sai do alvo de vez: esconde e devolve o title (sem sobrescrever um title novo de outro módulo). */
@@ -164,7 +169,11 @@ function arm(el,instant){
  target=el;
  if(el.hasAttribute('title')){
   tipFromTitle.add(el);
-  el.setAttribute('data-tip',el.getAttribute('title')||el.getAttribute('data-tip')||'');
+  const title=el.getAttribute('title')||'';
+  if(title){
+   if(el.hasAttribute('data-tip'))tipBeforeTitle.set(el,el.getAttribute('data-tip')||'');
+   el.setAttribute('data-tip',title);
+  }
   el.removeAttribute('title');
  }
  if(instant)show();
@@ -239,6 +248,9 @@ function onPress(e){
 function onRelease(){
  pressed=false;
 }
+
+/* Exportados para o teste de regressão do `data-tip` preexistente (#688). */
+export {arm,restoreTitle};
 
 export function init(){
  if(started)return;

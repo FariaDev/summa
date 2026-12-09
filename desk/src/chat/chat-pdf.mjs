@@ -2,6 +2,7 @@
 /* Referência de PDF anexado à mensagem. O host guarda caminho, nome e páginas;
    o arquivo fica no disco e o tutor lê com `ler_pdf`. O bloco entra no texto
    do prompt; o histórico o reconhece para desenhar o chip, sem reenviar o PDF. */
+import {flattenMessageText} from '../i18n.mjs';
 
 export const MAX_CHAT_PDFS = 4;
 const MAX_PATH = 4096;
@@ -27,7 +28,7 @@ function baseName(file) {
 }
 
 function oneLine(value) {
-  return String(value ?? '').replace(/[\r\n\u2028\u2029\uE000\uE001\uE002]+/g, ' ').trim();
+  return flattenMessageText(String(value ?? '')).replace(/[\r\n\u2028\u2029]+/g, ' ').trim();
 }
 
 function wholePage(value) {

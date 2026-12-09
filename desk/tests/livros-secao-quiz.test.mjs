@@ -47,14 +47,14 @@ test('quiz em segundo plano: só erro e pulo guardam a resposta no Caderno do li
   paginasRespostas:[2],blocos:[1,2,3,5].map(pagina=>({pagina,texto:pagina===2?'Gabarito':'Texto '+pagina}))};
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
- const handlers=new Map(),ipcMain={handle:(name,fn)=>handlers.set(name,fn)};
+ const handlers=new Map(),registrar={handle:(name,fn)=>handlers.set(name,fn)};
  const call=(op,pagina,choice)=>handlers.get('livros-quiz-'+op)({},id,pagina,choice);
  let generations=0;
  function fakeWorker({systemPrompt}){
   assert.match(systemPrompt,/in English/);generations++;return new FakeQuizWorker();
  }
  const read=()=>review.readItems(runtime,'livro:'+id);
- const host=quizHost.registrarQuizSecao({ipcMain,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,reviewPayload:read,
+ const host=quizHost.registrarQuizSecao({registrar,runtime,allowSender:()=>true,language:()=>'en',worker:fakeWorker,reviewPayload:read,
   log:(_scope,error)=>assert.fail(error)});
  t.after(()=>host.close());
  assert.equal(await call('abrir',2),null);
@@ -98,12 +98,13 @@ async function singleSection(t,worker,indiceFixo){
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indiceFixo||{paginas:1,titulo:'Livro',secoes:[],
   paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
  const handlers=new Map(),log=[];
- const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},
+ const host=quizHost.registrarQuizSecao({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},
   allowSender:()=>true,language:()=>'pt-BR',worker,
   reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
  return {open:()=>handlers.get('livros-quiz-abrir')({},id,1),
   finish:choice=>handlers.get('livros-quiz-concluir')({},id,1,choice),
+  dismiss:()=>handlers.get('livros-quiz-dispensar')({},id,1),
   read:()=>review.readItems(runtime,'livro:'+id),log,runtime,courseId:'livro:'+id};
 }
 
@@ -137,7 +138,7 @@ test('Caderno cheio não bloqueia a saída após pular ou errar',async t=>{
    const existing=JSON.stringify({padding:'x'.repeat(1024*1024-14)});
    assert.equal(Buffer.byteLength(existing),1024*1024);
    await fs.writeFile(file,existing);
-   assert.ok(await open());
+   assert.equal((await open())?.question,quiz.question,'a pergunta abriu de verdade, não uma falha qualquer (#660)');
    const result=await finish(choice);
    assert.equal(result.notebookFull,true);
    assert.equal(result.answer,choice===null?'':'No meio');
@@ -214,11 +215,46 @@ test('arquivo de quizzes corrompido vira .bak, avisa e o quiz volta ao reabrir',
  /* Reabrir o host, como fechar e abrir o livro: o estado vazio deixa o quiz
     funcionar de novo. */
  const handlers=new Map(),log=[];
- const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(n,f)=>handlers.set(n,f)},allowSender:()=>true,
+ const host=quizHost.registrarQuizSecao({runtime,registrar:{handle:(n,f)=>handlers.set(n,f)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeQuizWorker(),reviewPayload:()=>[],log:(_s,e)=>log.push(e)});
  t.after(()=>host.close());
  const reopened=await handlers.get('livros-quiz-abrir')({},'a'.repeat(64),1);
  assert.equal(reopened?.question,quiz.question);
  assert.equal(reopened?.recuperado,undefined,'o segundo host não encontra corrupção');
  assert.deepEqual(log,[]);
+});
+
+/* #660: seção dispensada sai do mapa do host; trecho corrigido no índice faz
+   a reabertura gerar de novo em vez de servir o cartão do trecho velho. */
+test('dispensar limpa o cartão e trecho corrigido gera de novo (#660)',async t=>{
+ let attempts=0;
+ const {open,dismiss,runtime}=await singleSection(t,()=>{attempts++;return new FakeQuizWorker();});
+ await open();
+ assert.equal(attempts,1);
+ await open();
+ assert.equal(attempts,1,'reabrir sem mudança reaproveita a geração');
+ await dismiss();
+ await open();
+ assert.equal(attempts,2,'dispensada, a reabertura gera de novo');
+ const file=path.join(runtime,'livros','a'.repeat(64),'indice.json');
+ const indice=JSON.parse(await fs.readFile(file,'utf8'));
+ indice.blocos[0].texto='Texto corrigido da seção';
+ await fs.writeFile(file,JSON.stringify(indice));
+ await open();
+ assert.equal(attempts,3,'trecho corrigido não serve o cartão velho');
+});
+
+/* #662: tetos de pergunta/opção em code points, como no núcleo — emoji não
+   conta duas vezes, e o teto da opção é o próprio (MAX_OPTION_CHARS). */
+test('parseQuiz mede code points nos tetos de pergunta e opção (#662)',()=>{
+ const base={question:'Q',options:[{label:'x'},{label:'y'}],correctAnswer:'x'};
+ const pergunta400='a'.repeat(399)+'😀';
+ assert.equal(quizHost.parseQuiz(JSON.stringify({...base,question:pergunta400})).question,pergunta400);
+ assert.throws(()=>quizHost.parseQuiz(JSON.stringify({...base,question:pergunta400+'a'})),
+  /question has 401 characters; expected at most 400/);
+ const opcao400='b'.repeat(399)+'😀';
+ const card=quizHost.parseQuiz(JSON.stringify({...base,options:[{label:opcao400},{label:'y'}],correctAnswer:'y'}));
+ assert.equal(card.options[0].label,opcao400);
+ assert.throws(()=>quizHost.parseQuiz(JSON.stringify({...base,options:[{label:opcao400+'b'},{label:'y'}],correctAnswer:'y'})),
+  /option has 401 characters; expected at most 400/);
 });

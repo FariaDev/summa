@@ -1,5 +1,5 @@
 // @ts-check
-import {t,formatNumber} from '../ui-text.mjs';
+import {t,formatNumber,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {toast} from '../state.mjs';
 import {textoDaFalha,podeTentarDeNovo} from './falha-geracao.mjs';
 
@@ -121,5 +121,13 @@ export function montarProvaCapitulo({id,leitor,signal,atualizar,review}){
   if(indice<0)indice=valor.perguntas.length-1;
   pintar();painel.querySelector('button')?.focus();
  }
+ /* #660: trocar o idioma com a prova aberta recarrega no idioma novo (o host
+    devolve certas/respondidas e a prova retoma da primeira sem resposta);
+    já respondida ou gravando, só repinta os rótulos. */
+ window.addEventListener(LANGUAGE_EVENT,()=>{
+  if(estado==='fechada')return;
+  if(resultado||gravando){pintar();return;}
+  void abrir(capitulo,titulo);
+ },{signal});
  return {aberto:()=>!painel.hidden,fechar,abrir};
 }

@@ -15,6 +15,8 @@ export class FakeWebContents extends EventEmitter {
     super();
     /** @type {((details: any) => any) | null} */
     this.windowOpenHandler = null;
+    /* O frame principal de si mesmo, como o `mainFrame` do Electron. */
+    this.mainFrame = this;
   }
   /**
    * Registra o handler de `window.open`, como o Electron faz.

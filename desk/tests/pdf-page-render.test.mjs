@@ -72,7 +72,7 @@ test('render lento devolve o texto com imageError dentro do orçamento, sem derr
 
 test('render abandonado sai da fila e a chamada seguinte não espera por ele (#60)', async () => {
   const win = fakePdfWindow({png: PLOT_PNG, renderDelayMs: 250});
-  const renderer = createPdfPageRenderer({createWindow: () => win, html: '/tmp/pdf-render.html', ipcMain: fakeIpc(), timeoutMs: 5000});
+  const renderer = createPdfPageRenderer({createWindow: () => win, html: '/tmp/pdf-render.html', registrar: fakeIpc(), timeoutMs: 5000});
   const readerWithBudget = (readBudgetMs) => createPdfPageReader({
     loadPdfjs: async () => scanPdfjs(3),
     readFile: () => Buffer.from('%PDF'),
@@ -123,16 +123,17 @@ test('o render lê o arquivo só pelo main, só para a janela de render e só na
         onScript(script) {
           if (!script.startsWith('window.mesaRenderPdfPage(')) return;
           /* Durante a chamada, o preload pede o arquivo pela própria janela de render. */
-          assert.equal(ipc.handler({sender: win.webContents}, '/c/Aula.pdf').toString(), '%PDF-1.4');
+          assert.equal(ipc.handler({sender: win.webContents, senderFrame: win.webContents.mainFrame}, '/c/Aula.pdf').toString(), '%PDF-1.4');
           assert.throws(() => ipc.handler({sender: {}}, '/c/Aula.pdf'), /não autorizado/, 'outra janela não lê');
-          assert.throws(() => ipc.handler({sender: win.webContents}, '/etc/passwd'), /não autorizado/, 'outro arquivo não lê');
+          assert.throws(() => ipc.handler({sender: win.webContents, senderFrame: win.webContents.mainFrame}, '/etc/passwd'), /não autorizado/, 'outro arquivo não lê');
+          assert.throws(() => ipc.handler({sender: win.webContents, senderFrame: {}}, '/c/Aula.pdf'), /não autorizado/, 'frame estranho da própria janela não lê');
           seen.push(script);
         },
       });
       return win;
     },
     html: '/tmp/pdf-render.html',
-    ipcMain: ipc,
+    registrar: ipc,
     readFile: (file) => {
       reads.push(file);
       return Buffer.from('%PDF-1.4');
@@ -143,12 +144,12 @@ test('o render lê o arquivo só pelo main, só para a janela de render e só na
   assert.equal(await renderer.render({file: '/c/Aula.pdf', page: 2}), PLOT_PNG);
   assert.match(seen[0], /mesaRenderPdfPage\("\/c\/Aula\.pdf", 2, \{\s*"girar":0,"recorte":null,"ampliar":1,"marcas":\[\]\s*\}\)/);
   assert.deepEqual(reads, ['/c/Aula.pdf'], 'só o caminho da chamada foi lido');
-  assert.throws(() => ipc.handler({sender: win.webContents}, '/c/Aula.pdf'), /não autorizado/, 'fora da chamada o pedido é recusado');
+  assert.throws(() => ipc.handler({sender: win.webContents, senderFrame: win.webContents.mainFrame}, '/c/Aula.pdf'), /não autorizado/, 'fora da chamada o pedido é recusado');
   const marcas = [{forma: 'seta', x: 0.1, y: 0.2, largura: 0.3, altura: 0.4}];
   assert.equal(await renderer.render({file: '/c/Aula.pdf', page: 3, girar: 90, recorte: {x: 0, y: 0, largura: 0.5, altura: 0.5}, ampliar: 2, marcas}), PLOT_PNG);
   assert.match(seen[1], /mesaRenderPdfPage\("\/c\/Aula\.pdf", 3, \{\s*"girar":90,"recorte":\{"x":0,"y":0,"largura":0\.5,"altura":0\.5\},"ampliar":2,"marcas":\[\{"forma":"seta","x":0\.1,"y":0\.2,"largura":0\.3,"altura":0\.4\}\]\s*\}\)/);
   assert.deepEqual(reads, ['/c/Aula.pdf', '/c/Aula.pdf'], 'as opções não leem outro arquivo');
-  assert.throws(() => ipc.handler({sender: win.webContents}, '/etc/passwd'), /não autorizado/, 'recorte/ampliar/marcas não abrem caminho novo');
+  assert.throws(() => ipc.handler({sender: win.webContents, senderFrame: win.webContents.mainFrame}, '/etc/passwd'), /não autorizado/, 'recorte/ampliar/marcas não abrem caminho novo');
   renderer.close();
 
   let hidden = null;
@@ -158,7 +159,7 @@ test('o render lê o arquivo só pelo main, só para a janela de render e só na
       return hidden;
     },
     html: '/tmp/pdf-render.html',
-    ipcMain: fakeIpc(),
+    registrar: fakeIpc(),
     timeoutMs: 40,
   });
   await assert.rejects(() => slow.render({file: '/c/Aula.pdf', page: 1}), /não ficou pronto/);

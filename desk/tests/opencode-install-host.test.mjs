@@ -22,7 +22,7 @@ test('uma instalação por vez, progresso na janela e detecção refeita', async
  const bus=ipc(),win=windowStub();
  let calls=0;
  createOpenCodeInstallHost({
-  ipcMain:bus,win:()=>win,runtime:'/tmp/mesa-runtime',
+  registrar:bus,win:()=>win,runtime:'/tmp/mesa-runtime',
   install:async({onProgress})=>{
    calls++;
    onProgress({phase:'download',percent:42});
@@ -50,7 +50,7 @@ test('erro volta em uma frase, preserva o código e libera a próxima', async()=
  const logs=[];
  let fail=true;
  createOpenCodeInstallHost({
-  ipcMain:bus,win:()=>null,
+  registrar:bus,win:()=>null,
   install:async()=>{
    if(fail)throw Object.assign(Error('sem rede'),{code:'network'});
    return {ok:true,binary:'/bin/opencode',version:'2.2.7'};

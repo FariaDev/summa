@@ -674,3 +674,14 @@ test('falha depois de marcar a proposta limpa o id pendente e também responde d
   assert.equal(dialog._proposalId, '', 'o id da proposta que falhou não fica guardado');
   assert.equal(dialog.opened, false);
 });
+
+test('sem allowSender o respond é recusado (fail-closed, #742)', () => {
+  const host = createReviewProposalHost({
+    window: () => ({sent: [], webContents: {send() {}}}),
+    scopeIsCurrent: () => true,
+    save: () => [],
+    studentTurns: () => [],
+    timeoutMs: 1000,
+  });
+  assert.throws(() => host.respond({ok: true}, {id: 'x', status: 'discarded'}), /senderDenied|recusado em review-proposal-respond/);
+});

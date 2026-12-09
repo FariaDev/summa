@@ -12,8 +12,8 @@ const {createBadgeImage}=require('./badge-image.cjs');
  *   live: import('./main.cjs').DeskLive, TEST_MODE: boolean, platform?: string,
  *   nativeImage: Pick<typeof import('electron').nativeImage,'createFromBitmap'>,
  *   t: (key:string,args?:Record<string,string|number>)=>string}} options
- * @returns {{setBadge:(value:unknown)=>void, showNotification:(body:string)=>boolean, register:(ipcMain:{handle:Function})=>void}}
- * @example const deskNotifier=createDeskNotifier({app,Notification,live,TEST_MODE,nativeImage,t});deskNotifier.register(ipcMain);
+ * @returns {{setBadge:(value:unknown)=>void, showNotification:(body:string)=>boolean, register:(registrar:{handle:Function})=>void}}
+ * @example const deskNotifier=createDeskNotifier({app,Notification,live,TEST_MODE,nativeImage,t});deskNotifier.register(registrar);
  */
 function createDeskNotifier({app,Notification,live,TEST_MODE,nativeImage,t,platform=process.platform}){
  /* As notificações vivas ficam referenciadas até fechar: sem isso o GC some
@@ -47,15 +47,15 @@ function createDeskNotifier({app,Notification,live,TEST_MODE,nativeImage,t,platf
    return true;
   }catch{return false;}
  }
- function register(ipcMain){
-  ipcMain.handle('notify',(_e,payload)=>{
+ function register(registrar){
+  registrar.handle('notify',(_e,payload)=>{
    if(typeof payload?.body!=='string')throw Error(invalidRequest('notify','body',payload?.body,'string(1..)'));
    const body=payload.body.replace(/\s+/g,' ').trim().slice(0,200);
    if(!body)throw Error(invalidRequest('notify','body',payload.body,'string(1..)'));
    if(TEST_MODE)return false;
    return showNotification(body);
   });
-  ipcMain.handle('badge',(_e,value)=>{
+  registrar.handle('badge',(_e,value)=>{
    if(TEST_MODE)return;
    if(value!=null&&(typeof value!=='number'||!Number.isFinite(value)))throw Error(invalidRequest('badge','value',value,'number|null'));
    setBadge(value);

@@ -35,7 +35,7 @@ let current=-1;
 let searchedQuery='';
 
 /** Descarta a fonte e o destaque da conversa que saiu da tela e fecha a busca. */
-export function resetChatSearch(){
+function resetChatSearch(){
   closeChatSearch();
   clearTimeout(previewTimer);
   previewTimer=0;
