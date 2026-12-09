@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {artifactDir,pickTheme,launchDesk,newRuntime,seedCourse,seedSession,writeDeskJson,writeConfigJson,tinyPdf,toastWait,sendEnabled,statusOnline,moreClick,fillStudyTitle,insideHidden,fakeEngineLauncher} from './helpers.mjs';
+import {artifactDir,pickTheme,launchDesk,newRuntime,seedCourse,seedSession,writeDeskJson,writeConfigJson,tinyPdf,toastWait,sendEnabled,statusOnline,moreClick,fillStudyTitle,insideHidden,fakeEngineLauncher,resizeWindow} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 const readDesk=runtime=>{try{return JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8'));}catch{return null;}};
 
@@ -41,6 +41,11 @@ class Scenario{
   this.page=await this.app.firstWindow();
   this.page.on('pageerror',e=>this.errors.push(String(e.message||e)));
   this.page.on('console',m=>{if(m.type()==='error')this.consoleErrors.push(m.text());});
+  /* #578/#597: na janela padrão a grade recolhe o segundo leitor sozinho
+     (aria-pressed=false de saída) e estes cenários pressupõem os dois à
+     vista — o comportamento estreito mora no leitor-estreito-ui. Alarga
+     como hunt-nav e ui-smoke, que a #597 adaptou e este hunt não. */
+  await resizeWindow(this.app,this.page,1440,900);
   return this.page;
  }
  async step(name,fn){

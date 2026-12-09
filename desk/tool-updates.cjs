@@ -175,8 +175,12 @@ function createToolUpdates(deps){
   if(await isBusy())throw Error(uiMsg('err.update.tutorBusy'));
   const before=(await components.collectTools(toolOpts({cacheOnly:true})))[id];
   if(before.plan.mode!=='run')throw Error(uiMsg('err.update.noCommand',{id,kind:before.installKind||'—'}));
-  const lock=updater.acquireLock(runtime);
-  if(!lock.ok)throw lockedUpdateError({lock,appendLog});
+  /* O relógio injetado (o mesmo dos avisos) vale para o lock também (#674):
+     sem isto, o `now` falso dos testes não chegava ao lock e a idade da
+     recusa saía do relógio real. */
+  const lockAt=now();
+  const lock=updater.acquireLock(runtime,{now:lockAt});
+  if(!lock.ok)throw lockedUpdateError({lock,appendLog,now:lockAt});
   running=id;
   try{
    return await execute(id,before);
