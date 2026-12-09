@@ -55,6 +55,54 @@ function $alternativasValidas(_xs_0) {
 function $cartaoValido(_opcoes_0, _certa_0) {
   return $Bool_and($$alternativasValidas(_opcoes_0), $$alternativaRepetida(_certa_0, _opcoes_0));
 }
+function $alternativaExataRepetida(_x_0, _xs_0) {
+  if (_xs_0.$ === "Nil") {
+    return false;
+  } else {
+    const _h_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    const _x_1 = $$String_eq(_x_0, _h_0);
+    const _x_2 = $$alternativaExataRepetida(_x_0, _t_0);
+    return _x_1 || _x_2;
+  }
+}
+function $alternativasExatasValidas(_xs_0) {
+  if (_xs_0.$ === "Nil") {
+    return true;
+  } else {
+    const _h_0 = _xs_0["head"];
+    const _t_0 = _xs_0["tail"];
+    return $Bool_and($$Bool_not($$String_is_empty(_h_0)), $$Bool_and($$Bool_not($$alternativaExataRepetida(_h_0, _t_0)), $$alternativasExatasValidas(_t_0)));
+  }
+}
+function $mesmoComprimento($0, $1) {
+  for (;; ) {
+    {
+      const _xs_0 = $0;
+      const _ys_0 = $1;
+      if (_xs_0.$ === "Nil") {
+        if (_ys_0.$ === "Nil") {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        const _t_0 = _xs_0["tail"];
+        if (_ys_0.$ === "Con") {
+          const _fs_0 = _ys_0["tail"];
+          $0 = _t_0;
+          $1 = _fs_0;
+          continue;
+        } else {
+          return false;
+        }
+      }
+    }
+  }
+}
+function $cartaoValidoComRotulos(_rotulos_0, _valores_0, _certa_0) {
+  return $Bool_and($$mesmoComprimento(_rotulos_0, _valores_0), $$Bool_and($$alternativasExatasValidas(_rotulos_0), $$Bool_and($$alternativasExatasValidas(_valores_0), $$alternativaExataRepetida(_certa_0, _valores_0))));
+}
 function $newCard() {
   return { $: "Card", answered: false, correct: false, dismissed: false, send: { $: "SendState.NotSent" }, choice: "" };
 }
@@ -295,6 +343,10 @@ var $$String_is_empty = $String_is_empty;
 var $$Bool_not = $Bool_not;
 var $$alternativasValidas = $alternativasValidas;
 var $$Bool_and = $Bool_and;
+var $$String_eq = $String_eq;
+var $$alternativaExataRepetida = $alternativaExataRepetida;
+var $$alternativasExatasValidas = $alternativasExatasValidas;
+var $$mesmoComprimento = $mesmoComprimento;
 var $$String_order = $String_order;
 var $$Char_to_lower = $Char_to_lower;
 var $$Char_is_upper = $Char_is_upper;
@@ -304,6 +356,10 @@ var quizcard_default = {
   alternativaRepetida: run_lib((a0, a1) => run_loop($alternativaRepetida(str_in(a0), a1)), 2),
   alternativasValidas: run_lib((a0) => run_loop($alternativasValidas(a0)), 1),
   cartaoValido: run_lib((a0, a1) => run_loop($cartaoValido(a0, str_in(a1))), 2),
+  alternativaExataRepetida: run_lib((a0, a1) => run_loop($alternativaExataRepetida(str_in(a0), a1)), 2),
+  alternativasExatasValidas: run_lib((a0) => run_loop($alternativasExatasValidas(a0)), 1),
+  mesmoComprimento: run_lib((a0, a1) => run_loop($mesmoComprimento(a0, a1)), 2),
+  cartaoValidoComRotulos: run_lib((a0, a1, a2) => run_loop($cartaoValidoComRotulos(a0, a1, str_in(a2))), 3),
   newCard: run_lib(() => run_loop($newCard()), 0),
   sendIsSent: run_lib((a0) => run_loop($sendIsSent(a0)), 1),
   revealAllowed: run_lib((a0) => run_loop($revealAllowed(a0)), 1),

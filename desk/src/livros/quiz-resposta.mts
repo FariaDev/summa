@@ -9,10 +9,18 @@
    label é só a letra, o texto precisa vir de `text`/`title`/`content` (ou de
    uma `description` que não seja metadado).
 
+   Alternativa gêmea sob a dobra Unicode (NFC + caixa baixa) — no texto
+   visível ou no valor — é o mesmo defeito de texto repetido (#658/#661): a
+   certa voltaria arbitrária entre duas opções iguais para o aluno. Símbolo
+   curto (≤3 grafemas) é exceção: `ΔH`/`δh` e `mL`/`ML` são alternativas
+   legítimas e a chave única (rótulo, valor e certa) compara exata (revisão
+   da #668).
+
    Puro, sem DOM, disco ou IPC: `secao-quiz.cjs` chama esta função antes de
    `normalizeQuiz`, que continua sendo a única validação dos limites. */
 
 import {invalidValue} from '../error-detail.mjs';
+import {chaveDoRotuloDaAlternativa} from '../cards/input.mjs';
 import quizcardCore from '../generated/quizcard.core.js';
 
 const LISTAS = ['options', 'choices', 'alternatives', 'opcoes', 'alternativas'];
@@ -252,8 +260,8 @@ function respostaCerta(raw, options) {
   if (byMarker) return valorDaOpcao(byMarker);
   const exact = unicaPor(options, (option) => option.texto === answer, answer);
   if (exact) return valorDaOpcao(exact);
-  const insensitive = answer.toLocaleLowerCase();
-  const byText = unicaPor(options, (option) => option.texto.toLocaleLowerCase() === insensitive, answer);
+  const pelaChave = chaveDoRotuloDaAlternativa(answer);
+  const byText = unicaPor(options, (option) => chaveDoRotuloDaAlternativa(option.texto) === pelaChave, answer);
   if (byText) return valorDaOpcao(byText);
   /* Sem correspondência, o núcleo recusa: a resposta certa precisa estar
      entre as alternativas. */
@@ -283,7 +291,9 @@ export function normalizarRespostaDoQuiz(value) {
   const options = lerAlternativas(list);
   const correctAnswer = respostaCerta(raw, options);
   const valores = options.map(valorDaOpcao);
-  if (!quizcardCore.cartaoValido(listaBend(valores), correctAnswer)) {
+  const rotulosChave = options.map((option) => chaveDoRotuloDaAlternativa(option.texto));
+  const valoresChave = valores.map(chaveDoRotuloDaAlternativa);
+  if (!quizcardCore.cartaoValidoComRotulos(listaBend(rotulosChave), listaBend(valoresChave), chaveDoRotuloDaAlternativa(correctAnswer))) {
     falhar('quiz', valores, 'alternativas não vazias e distintas, com a resposta certa entre elas');
   }
   return {

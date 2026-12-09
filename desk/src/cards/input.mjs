@@ -45,6 +45,44 @@ function optionalText(label, value, max) {
   return boundedText(label, value, {min: 0, max});
 }
 
+/**
+ * Dobra de texto de alternativa (#658/#661): NFC + caixa baixa Unicode, para
+ * o núcleo comparar `É`/`é` — e a forma decomposta — como a mesma
+ * alternativa. O `to_lower` do Bend é só ASCII (no artefato, `Char_is_upper`
+ * é 65–90), então a dobra mora aqui, na borda do host; o cartão guarda o
+ * texto original do modelo e só a conferência recebe a lista dobrada.
+ * `toLowerCase()` sem locale: determinístico em qualquer sistema (em tr-TR,
+ * `I` viraria `ı` com a versão localizada — revisão da #668).
+ * @param {string} value
+ * @returns {string}
+ * @example dobrarTextoDaAlternativa('Água') // 'água'
+ */
+export function dobrarTextoDaAlternativa(value) {
+  return value.normalize('NFC').toLowerCase().normalize('NFC');
+}
+
+const segmentadorDeGrafemas = new Intl.Segmenter('und', {granularity: 'grapheme'});
+
+/**
+ * Chave única da alternativa (#661, revisões da #668): rótulo, valor e
+ * resposta certa passam todos por ela. Símbolo curto (≤3 grafemas) compara
+ * exato após NFC: nele a caixa é o significado — `x`/`X`, `S`/`s`
+ * (entropia × segundos), `ΔH`/`δh`, `mL`/`ML` são alternativas legítimas e
+ * visivelmente diferentes para o aluno, e a correção também é exata (quem
+ * marcou `X` não acertou `x`). Texto longo (palavra ou frase) dobra inteiro:
+ * `Água`/`água` e `É energia`/`é energia` são gêmeas. Grafemas por
+ * `Intl.Segmenter`, não por unidade de código. Uma fonte só decide a chave.
+ * @param {string} label
+ * @returns {string}
+ * @example chaveDoRotuloDaAlternativa('ΔH') // 'ΔH'
+ * @example chaveDoRotuloDaAlternativa('Água') // 'água'
+ */
+export function chaveDoRotuloDaAlternativa(label) {
+  const nfc = label.normalize('NFC');
+  const grafemas = [...segmentadorDeGrafemas.segment(nfc)].length;
+  return grafemas <= 3 ? nfc : dobrarTextoDaAlternativa(nfc);
+}
+
 /* Lista de opções do quiz: `label` aparece no cartão e `value` é o que a
    resposta certa cita. Valor ausente cai no próprio rótulo (o formato antigo
    já mandava os dois). */
@@ -99,9 +137,10 @@ export function normalizeQuiz(raw) {
   const options = quizOptions(raw.options);
   const multiSelect = raw.multiSelect === true;
   const correctValues = correctValuesOf(raw.correctAnswer, options, multiSelect);
-  const values = options.map((option) => option.value);
+  const rotulos = options.map((option) => chaveDoRotuloDaAlternativa(option.label));
+  const valores = options.map((option) => chaveDoRotuloDaAlternativa(option.value));
   for (const correct of correctValues) {
-    if (!quizcardCore.cartaoValido(listaBend(values), correct)) {
+    if (!quizcardCore.cartaoValidoComRotulos(listaBend(rotulos), listaBend(valores), chaveDoRotuloDaAlternativa(correct))) {
       fail('options', raw.options, 'alternativas não vazias e distintas, com a resposta certa entre elas');
     }
   }
