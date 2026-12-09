@@ -393,12 +393,16 @@ const layoutSettingsReady=(async()=>{
   return null;
  }
 })();
+/* Caminho longo no campo (#753): as reticências são do CSS; o completo fica no title. */
+/** @param {{value: string, title: string}|null|undefined} input */
+const syncPathTitle=(input)=>{if(input)input.title=input.value||'';};
 async function fillSettingsForm(cfg,visibleCourses=cfg.courses){
  $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();fillWebSearchSetting();
  for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;paintTabsPreview();
  $('#cfg-vault').value=cfg.vaultPath||'';
  $('#cfg-claude').value=cfg.claudePath||'';
  $('#cfg-xournal').value=cfg.xournalPath||'';
+ for(const id of ['#cfg-vault','#cfg-claude','#cfg-xournal'])syncPathTitle($(id));
  paintChoiceStrip($('#theme-mode'),S.currentTheme);
  const language=await window.desk.languageGet();
  paintChoiceStrip($('#ui-language'),language.ui);
@@ -450,13 +454,14 @@ function readSettingsForm(){
  if(!$('#settings-dialog').open){$('#settings-dialog').showModal();noticesOpened('settings');}
  if(focus){const field=$(focus);field?.scrollIntoView?.({block:'center'});field?.focus();}
 }
-$('#cfg-vault-browse').onclick=async()=>{const folder=await window.desk.pickFolder();if(folder)$('#cfg-vault').value=folder;};
+$('#cfg-vault-browse').onclick=async()=>{const folder=await window.desk.pickFolder();if(folder){$('#cfg-vault').value=folder;syncPathTitle($('#cfg-vault'));}};
+$('#cfg-vault').addEventListener('input',()=>syncPathTitle($('#cfg-vault')));
 /* #83: o caminho do Claude Code, do Xournal++ e do OpenCode (#102) sai do diálogo do main (`pickExecutable`);
    o campo só mostra o que o main devolveu, e Limpar volta ao automático. O `save-config` recusa o resto. */
-const pickExecutableInto=(kind,id)=>async()=>{const file=await window.desk.pickExecutable(kind);if(file){$(id).value=file;syncSettingsFooter();}};
+const pickExecutableInto=(kind,id)=>async()=>{const file=await window.desk.pickExecutable(kind);if(file){$(id).value=file;syncPathTitle($(id));syncSettingsFooter();}};
 $('#cfg-xournal-browse').onclick=pickExecutableInto('xournal','#cfg-xournal');
 $('#cfg-claude-browse').onclick=pickExecutableInto('claude','#cfg-claude');
-for(const id of ['#cfg-claude','#cfg-xournal'])$(`${id}-clear`).onclick=()=>{$(id).value='';syncSettingsFooter();};
+for(const id of ['#cfg-claude','#cfg-xournal'])$(`${id}-clear`).onclick=()=>{$(id).value='';syncPathTitle($(id));syncSettingsFooter();};
 /* Cor de acento e tema (#9): valem na hora e ficam lembrados,
    sem esperar o Salvar (nem somem ao cancelar) — estado de interface. */
 initAppearanceSettings();

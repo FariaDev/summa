@@ -29,7 +29,10 @@ export const dialogsHandlers = {
     const row = event.currentTarget?.closest?.('.cfg-course');
     if (!row) return;
     const folder = await window.desk.pickFolder();
-    if (folder) row.querySelector('.cfg-path').value = folder;
+    if (folder) {
+      const input = /** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-path'));
+      if (input) { input.value = folder; input.title = folder; }
+    }
   },
   RemoveCourse: (event) => {
     event.currentTarget?.closest?.('.cfg-course')?.remove();
@@ -75,6 +78,9 @@ export function renderCourseRows(courses) {
   if (!box) return;
   const list = bendList((Array.isArray(courses) ? courses : []).map(courseFacts));
   renderChildren(box, dialogsCore.courseList(list), dialogsHandlers);
+  /* Caminho longo no campo (#753): reticências no CSS, completo no title. */
+  for (const input of box.querySelectorAll?.('.cfg-path') ?? [])
+    input.title = /** @type {HTMLInputElement} */ (input).value || '';
 }
 
 /* Trocar o idioma com as Configurações abertas refaz as linhas (rótulos e
@@ -95,6 +101,8 @@ export function appendCourseRow() {
   if (!box) return;
   const row = build(dialogsCore.courseRow(dialogsCore.emptyCourse()), dialogsHandlers);
   box.append(row);
+  const input = /** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-path'));
+  if (input) input.title = input.value || '';
   return row;
 }
 
