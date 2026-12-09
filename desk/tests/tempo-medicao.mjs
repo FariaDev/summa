@@ -31,12 +31,16 @@ import {primeHiddenFrames} from './frame-prime.mjs';
    app. Um teto que dispara por runner lento vira alarme ignorado; o macOS
    continua medindo e reportando (o relatório da CI guarda os números)
    para um teto honesto voltar quando a dispersão entre jobs permitir.
+   O `pdf-grande` do Windows também ficou só medindo: entre jobs a mediana
+   foi de 109 para 409 ms (layout→renderizada de 82 para ~380, com o
+   doc→layout estável) — a pintura em software do runner varia mais que a
+   folga, e o resto das medidas do Windows repetiu dentro de ×1,3.
    `partida-externa` também fica sem teto em toda plataforma: carrega a
    subida do Electron pelo driver de teste (dispersão até 3,28). */
 const TETOS = {
   partida: {linux: 2210, win32: 2980},
   'pdf-pequeno-boot': {linux: 430, win32: 410},
-  'pdf-grande': {linux: 180, win32: 280},
+  'pdf-grande': {linux: 180},
   'curso-troca': {linux: 240, win32: 260},
   'aba-troca': {linux: 210, win32: 200},
 };
