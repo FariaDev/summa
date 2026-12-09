@@ -34,23 +34,37 @@ const onAttr = (event, handler) => attr(`on:${event}`, handler);
 const iconBtnAttrs = (cls, iconName, aria) => [classAttr(`${cls} icon-btn`), ariaAttr('label', aria), dataAttr('icon', iconName)];
 const itemAttrs = (cls, iconName, aria) => [classAttr(`${cls} more-item`), ariaAttr('label', aria), dataAttr('icon', iconName)];
 
-/* ---------- rótulos (mensagem do catálogo, no fio do núcleo) ---------- */
+/* ---------- rótulos (mensagem do catálogo, no fio do núcleo) ----------
+   Cada export devolve a mensagem no fio (`message()`), para o `build`
+   traduzir na hora e a troca de idioma repintar sem remontar o leitor. */
 
+/** @param {string} label nome acessível do `<select>` do material. @example documentAria('Enunciado') */
 export const documentAria = (label) => message('pdf.view.docAria', {label});
+/** @param {string} label nome acessível da busca do leitor (botão e campo). @example findAria('Enunciado') */
 export const findAria = (label) => message('pdf.view.findAria', {label});
+/** @param {string} label nome acessível do botão e do menu "Mais opções". @example moreAria('Enunciado') */
 export const moreAria = (label) => message('pdf.view.moreAria', {label});
+/** @param {string} label nome acessível da faixa do leitor recolhido. @example restoreAria('Enunciado') */
 export const restoreAria = (label) => message('pdf.view.restoreAria', {label});
+/** Posição real do pager e do campo de página, nunca só o rótulo (#90).
+ * @param {number} page @param {number} total @example pageAria(2, 5) // Página 2 de 5 */
 export const pageAria = (page, total) => message('pdf.view.pageAria', {page: String(page), total: String(total)});
+/** @example findButtonLabel() // Buscar */
 export const findButtonLabel = () => message('common.search');
+/** @param {string} label @param {number} rotation orientação corrente do leitor. @example rotateAria('Enunciado', 90) */
 export const rotateAria = (label, rotation) => message('pdf.view.rotateAria', {label, deg: String(rotation)});
+/** @param {number} rotation orientação nova, para o aviso do giro. @example rotateToast(180) // Orientação: 180° */
 export const rotateToast = (rotation) => message('pdf.view.rotateToast', {deg: String(rotation)});
 /* Rótulos do Voltar e do Sumário: as chaves são as do `core/pdfnav.bend`,
    mas por `message()` direto — importar o artefato do pdfnav puxaria o
    grafo de navegação para a partida (`measure-boot.test.mjs`). */
+/** @param {string} label nome acessível do botão Voltar. @example navBackAria('Enunciado') */
 export const navBackAria = (label) => message('pdf.nav.backAria', {label});
+/** @param {string} label nome acessível do item Sumário e favoritos. @example navAria('Enunciado') */
 export const navAria = (label) => message('pdf.nav.ariaOf', {label});
 const navBackTitle = () => message('pdf.nav.backTitle');
 const navButtonTitle = () => message('pdf.nav.button');
+/** @example emptyOptionLabel() // Nenhum material */
 export const emptyOptionLabel = () => message('pdf.view.empty');
 const openOptionLabel = () => message('pdf.view.open');
 const findPlaceholder = () => message('pdf.view.findPlaceholder');
@@ -109,7 +123,7 @@ export const printedFoundText = (text, page) => message('pdf.printed.found', {te
 
 /** Modo do ajuste como frase: rótulos do PDF vencem; senão o sinal do offset.
  * @param {boolean} own @param {{$: string, negative?: boolean, magnitude?: number}} offset
- * @example printedStatusText(false, offsetFacts(-3)) */
+ * @example printedStatusText(false, {$: 'OffsetValue', negative: true, magnitude: 3}) */
 export function printedStatusText(own, offset) {
   if (own) return message('pdf.printed.own');
   if (offset?.$ !== 'OffsetValue') return printedAutoLabel();

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {offsetFacts,offsetFromRecord,labelsList,readDocLabels,normalizeOffset,MAX_PAGE_OFFSET} from '../src/pdf/pdf-labels.mjs';
 import {bindPdfDrop,draggedLooksPdf,isPdfFile} from '../src/pdf/pdf-drop.mjs';
 import pdfPage from '../src/generated/pdfpageview.core.js';
-import {printedStatusText,printedCurrentText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedSavedOffsetText,dropOpenedText,dropInvalidText,printedRowNode,dropHintNode} from '../src/pdf/pdf-page-view.mjs';
+import {printedStatusText,printedCurrentText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedSavedOffsetText,dropOpenedText,dropInvalidText,dropOpeningText,dropUnavailableText,printedRowNode,dropHintNode} from '../src/pdf/pdf-page-view.mjs';
 import {build} from '../src/view-host.mjs';
 import {ptText} from './pt-text.mjs';
 
@@ -148,14 +148,18 @@ const panelStatus = (own, offset, label) => `${ptText(printedStatusText(own, off
 
 test('textos do controle: status, achado e ajuste salvo', () => {
   assert.equal(panelStatus(false, {$: 'OffsetValue', negative: false, magnitude: 2}, '5'), 'Impressa = física + 2 · Impressa: 5');
+  assert.equal(panelStatus(false, {$: 'OffsetValue', negative: true, magnitude: 3}, '5'), 'Impressa = física - 3 · Impressa: 5');
   assert.equal(panelStatus(true, {$: 'OffsetAuto'}, ''), 'Numeração do PDF · Esta página não tem número impresso.');
   assert.equal(ptText(printedFoundText('iv', 7)), 'Impressa iv → página 7.');
   assert.equal(ptText(printedNotFoundText()), 'Rótulo não encontrado neste PDF.');
   assert.equal(ptText(printedBadOffsetText()), 'Use um inteiro entre -1000000 e 1000000.');
   assert.equal(ptText(printedSavedOffsetText({$: 'OffsetAuto'})), 'Numeração impressa no automático.');
   assert.equal(ptText(printedSavedOffsetText({$: 'OffsetValue', negative: true, magnitude: 3})), 'Deslocamento -3 salvo.');
+  assert.equal(ptText(printedSavedOffsetText({$: 'OffsetValue', negative: false, magnitude: 2})), 'Deslocamento +2 salvo.');
   assert.equal(ptText(dropOpenedText('Extra.pdf', 'Formulário')), '“Extra.pdf” aberto em Formulário.');
   assert.equal(ptText(dropInvalidText()), 'Solte um arquivo PDF neste leitor.');
+  assert.equal(ptText(dropOpeningText()), 'Abrindo o PDF…');
+  assert.equal(ptText(dropUnavailableText()), 'Esta versão da Summa ainda não aceita PDF solto no leitor.');
 });
 
 /* ------------------------------------------------------------------ */
