@@ -299,7 +299,7 @@ test('literalArgNames lê nome citado e não confunde valor citado (#650)', () =
    conferido na chamada literal do chamador quando há uma. */
 test('chamadas dinâmicas de template: inventário fechado e famílias citadas (#650)', () => {
   const dynamic = /(?:\bt|\bmessage|\buiT|\buiMessage)\(`[^`]*\$\{/;
-  const found = scriptFiles().filter((file) => dynamic.test(read(file))).map((file) => path.relative(deskDir, file)).sort();
+  const found = scriptFiles().filter((file) => dynamic.test(read(file))).map((file) => path.relative(deskDir, file).split(path.sep).join('/')).sort();
   assert.deepEqual(found, [
     'desk-menu.cjs', 'no-hints-host.cjs', 'phone-page.cjs', 'src/claude-questions.mjs',
     'src/command-palette.mjs', 'src/composer/mentions.mjs', 'src/context-dock.mjs',
