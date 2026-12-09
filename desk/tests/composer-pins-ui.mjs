@@ -65,7 +65,13 @@ await withArtifacts('composer-pins',async ctx=>{
   }
   throw new Error(`cor do Conferir não assentou (${rotulo}): ${JSON.stringify(anterior)}`);
  };
- for(const theme of ['light','dark']){
+ /* O voo de connect do boot escreve `S.captureOk` com o `captureAvailable`
+   do host real (no Windows ele é true) ao resolver; se ele vence depois do
+   `captura(false)` abaixo, o Conferir volta habilitado e a espera do
+   `disabled===true` estoura os 30 s (run 48254782667, tentativa 2; mesmo voo
+   da #708). Assentar o voo antes torna o payload falso a última escrita. */
+await pollUntil(()=>page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return {connected:S.connected,connecting:!!S.connecting};}),v=>v.connected&&!v.connecting,{timeout:30000,what:'o connect do boot assentar (connected sem voo em curso)'});
+for(const theme of ['light','dark']){
   await setTheme(page,theme);
   await captura(true);
   await page.waitForFunction(()=>document.querySelector('#check')?.disabled===false);

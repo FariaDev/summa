@@ -25,7 +25,7 @@ import {claudeActivityNotice,claudeLimitNotice,deskErrorIsFatal} from '../claude
 import * as worklog from '../worklog/worklog.mjs';
 import * as timeline from '../timeline.mjs';
 import {markup,markupInline} from '../markdown.mjs';
-import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,toolResultFor} from './chat-turn.mjs';
+import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,staleSettled,toolResultFor} from './chat-turn.mjs';
 import {activitySlots,assistantAnchors,resetRetiredLedgers,turnState} from './chat-turn-state.mjs';
 import {doCompact,showCompactionFailure} from './chat-compact.mjs';
 import {applyActivityNotice,applyLimitNotice,clearNotices} from './chat-notices.mjs';
@@ -663,7 +663,9 @@ window.desk.onEvent(e=>{
   window.dispatchEvent(new Event('desk-failed'));
   toast(uiMessage('turn.retriesEnded'));
  }
- if(e.type==='agent_settled'){
+ if(e.type==='agent_settled'&&!staleSettled(e)){
+  /* Fecho de outro turno (atrasado): não recolhe o turno aberto nem mexe na
+     fila dele (`staleSettled`, chat-turn.mjs). */
   /* `cancelled`/`isError`/`uncertain` (tradução dos motores novos) NÃO são
      sucesso: sem `desk-idle`, a fila não drena; falha/incerteza também seguram
      a fila e a entrega incerta nunca é repetida sozinha. */
