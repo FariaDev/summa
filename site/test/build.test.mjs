@@ -120,27 +120,50 @@ test('tela estreita: botão Seções abre a navegação em painel (#631)', async
   }
 });
 
-test('réplica da demo: regiões visuais inert, só o roteiro fica focável (#630)', async () => {
+test('réplica da demo: inert só no cenário puro; o roteiro inteiro fica operável (#630)', async () => {
   const out = await mkdtemp(join(tmpdir(), 'summa-site-'));
   try {
     await build({out, releases: fixture, offline: false});
     const pt = await readFile(join(out, 'index.html'), 'utf8');
     const en = await readFile(join(out, 'en/index.html'), 'utf8');
+    // Cenário puro: inert, um por seletor — remover um da lista quebra o teste.
+    const cenario = [
+      ['class="win xpp"', 'janela do Xournal++'],
+      ['class="app-head"', 'cabeçalho de abas'],
+      ['class="tbar"', 'barra do tutor'],
+      ['id="attach-btn"', 'clipe do composer'],
+      ['id="model-btn"', 'seletor de modelo'],
+      ['class="calc"', 'calculadora'],
+      ['id="caderno"', 'tela do Caderno'],
+      ['class="view view-ggb"', 'tela do GeoGebra'],
+      ['id="settings"', 'popover de configurações'],
+      ['id="qr-pop"', 'popover do QR'],
+      ['id="model-pop"', 'popover do modelo'],
+    ];
+    // Roteiro: operável de verdade, com nome acessível próprio.
+    const roteiro = [
+      'id="ask"', 'id="d-check"', 'id="send"',
+      'id="thread"', 'class="reader"', 'class="reader second"',
+      'id="palette"', 'id="livros"', 'id="plano"',
+    ];
+    const tagDe = (stage, marca) => stage.match(new RegExp(`<[^>]*${marca}[^>]*>`))?.[0] || '';
     for (const page of [pt, en]) {
       const stage = page.slice(page.indexOf('id="stage"'), page.indexOf('id="recursos"'));
       assert.ok(stage, 'a página tem a demo');
-      for (const marca of ['class="win xpp"', 'class="app-head"', 'id="thread"', 'class="calc"', 'id="model-btn"', 'id="attach-btn"']) {
-        const tag = stage.match(new RegExp(`<[^>]*${marca}[^>]*>`))?.[0] || '';
-        assert.match(tag, /\binert\b/, `${marca} é cenário: inert fora da ordem de foco e da árvore de acessibilidade`);
+      for (const [marca, nome] of cenario) {
+        assert.match(tagDe(stage, marca), /\binert\b/, `${nome} (${marca}) é cenário: inert`);
       }
-      // O caminho roteirizado continua operável, com nome acessível próprio.
-      for (const id of ['id="ask"', 'id="d-check"', 'id="send"']) {
-        const tag = stage.match(new RegExp(`<[^>]*${id}[^>]*>`))?.[0] || '';
-        assert.ok(tag, `${id} existe na réplica`);
-        assert.doesNotMatch(tag, /\binert\b/, `${id} não é inert`);
+      assert.equal((stage.match(/\binert\b/g) || []).length, cenario.length, 'nenhum inert além da lista de cenário');
+      for (const marca of roteiro) {
+        const tag = tagDe(stage, marca);
+        assert.ok(tag, `${marca} existe na réplica`);
+        assert.doesNotMatch(tag, /\binert\b/, `${marca} é roteiro: não é inert`);
       }
-      assert.ok((stage.match(/\binert\b/g) || []).length >= 15, 'todas as regiões visuais da réplica são inert');
+      assert.match(tagDe(stage, 'id="thread"'), /aria-live="polite"/, 'a conversa volta a anunciar as respostas');
+      assert.match(page, /<p class="sr-only">[^<]{20,}/, 'descrição sr-only da demo fora do inert');
     }
+    const css = await readFile(join(out, 'assets/style.css'), 'utf8');
+    assert.match(css, /\.sr-only\{position:absolute/, 'a classe sr-only existe no CSS');
   } finally {
     await rm(out, {recursive: true, force: true});
   }
