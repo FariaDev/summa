@@ -40,12 +40,20 @@ jobs:
         with:
           node-version: '22.23.5'
 
+      # A imagem 20261207 tirou o `unzip` do Git Bash (run 48357002831) e o
+      # `tar` de lá é GNU tar, que não lê zip (run 48385152252); quem extrai é
+      # o Expand-Archive do próprio Windows, e o DESK sai daqui com barras
+      # para o passo em bash usar sem tradução.
+      - name: Baixar e extrair a versão de partida
+        shell: pwsh
+        run: |
+          curl.exe -fsSL -o antiga.zip "https://codeload.github.com/FariaDev/summa/zip/refs/tags/$env:FROM_TAG"
+          Expand-Archive -Path antiga.zip -DestinationPath instalacao
+          $raiz = (Get-ChildItem instalacao -Directory | Select-Object -First 1).FullName
+          "DESK=$(($raiz -replace '\\', '/'))/desk" >> $env:GITHUB_ENV
+
       - name: Instalar a versão de partida, como quem baixou o zip
         run: |
-          curl -fsSL -o antiga.zip "https://codeload.github.com/FariaDev/summa/zip/refs/tags/${FROM_TAG}"
-          unzip -q antiga.zip -d instalacao
-          DESK="$(cd instalacao/* && pwd -W)/desk"
-          echo "DESK=$DESK" >> "$GITHUB_ENV"
           cd "$DESK"
           npm ci --no-audit --no-fund
           echo '{"ensaio":true}' > config.json
