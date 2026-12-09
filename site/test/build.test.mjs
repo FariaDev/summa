@@ -243,6 +243,11 @@ test('llms.txt (PT e EN), robots.txt e sitemap.xml gerados das strings e das Rel
     assert.ok(llmsPt.includes('[Summa-1.4.0-x86_64.AppImage](https://example.test/Summa-1.4.0-x86_64.AppImage)'), 'download do Linux da fixture');
     assert.match(llmsPt, /^Base URL: https:\/\/fariadev\.github\.io\/summa\/$/m, 'Base URL da raiz');
     assert.match(llmsEn, /^Base URL: https:\/\/fariadev\.github\.io\/summa\/en\/$/m, 'Base URL do inglês');
+    for (const [nome, texto] of [['PT', llmsPt], ['EN', llmsEn]]) {
+      const urls = [...texto.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
+      assert.ok(urls.length > 0, `o llms.txt ${nome} tem links`);
+      assert.deepEqual(urls.filter((u) => !u.startsWith('https://')), [], `todo link do llms.txt ${nome} é absoluto`);
+    }
     for (const url of [
       'https://github.com/FariaDev/summa',
       'https://github.com/FariaDev/summa/releases/latest',
@@ -261,7 +266,7 @@ test('llms.txt (PT e EN), robots.txt e sitemap.xml gerados das strings e das Rel
     const comExtra = {...pt, 'meta.description': 'RESUMO DA FONTE DE TESTE', 'faq.extra': 'Pergunta extra?', 'faq.extraText': 'Resposta extra.'};
     const gerado = llmsTxt({strings: comExtra, downloads: pickDownloads(releases), baseUrl: 'https://fariadev.github.io/summa/', readme: 'README.md', releasesPage: RELEASES_PAGE});
     assert.ok(gerado.includes('> RESUMO DA FONTE DE TESTE'), 'o resumo troca com a string');
-    assert.ok(gerado.includes('[Pergunta extra?](#perguntas): Resposta extra.'), 'pergunta nova ganha linha automaticamente');
+    assert.ok(gerado.includes('[Pergunta extra?](https://fariadev.github.io/summa/#perguntas): Resposta extra.'), 'pergunta nova ganha linha absoluta automaticamente');
   } finally {
     await rm(out, {recursive: true, force: true});
   }

@@ -59,11 +59,12 @@ export function llmsTxt({strings, downloads, baseUrl, readme, releasesPage}) {
     `Base URL: ${baseUrl}`,
     '',
     ...secao(textoPlano(strings['install.title']), linhasDeDownload(strings, downloads, releasesPage)),
+    // Âncoras absolutas contra a Base URL: quem lê o arquivo solto não resolve relativo.
     ...secao(textoPlano(strings['connect.title']), [
-      linha(textoPlano(strings['connect.title']), '#conectar', textoPlano(strings['connect.lead'])),
+      linha(textoPlano(strings['connect.title']), `${baseUrl}#conectar`, textoPlano(strings['connect.lead'])),
     ]),
-    ...secao(textoPlano(strings['features.title']), pares(strings, 'features').map(([titulo, texto]) => linha(titulo, '#recursos', texto))),
-    ...secao(textoPlano(strings['faq.title']), pares(strings, 'faq').map(([titulo, texto]) => linha(titulo, '#perguntas', texto))),
+    ...secao(textoPlano(strings['features.title']), pares(strings, 'features').map(([titulo, texto]) => linha(titulo, `${baseUrl}#recursos`, texto))),
+    ...secao(textoPlano(strings['faq.title']), pares(strings, 'faq').map(([titulo, texto]) => linha(titulo, `${baseUrl}#perguntas`, texto))),
     ...secao(textoPlano(strings['footer.label']), [
       linha('GitHub', repo),
       linha('Releases', releasesPage),
