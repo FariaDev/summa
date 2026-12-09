@@ -15,6 +15,9 @@ const DESK = path.resolve(import.meta.dirname, '..');
 const ROOT = path.resolve(DESK, '..');
 const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/ensaio-windows.yml'), 'utf8');
 const rehearsal = fs.readFileSync(path.join(DESK, 'scripts/update-open-rehearsal.mjs'), 'utf8');
+/* A resposta ao diálogo mora no shared dos ensaios (fonte única com o ensaio
+   nativo de macOS/Linux); o script do Windows a importa e a chama antes do clique. */
+const sharedRehearsal = fs.readFileSync(path.join(DESK, 'scripts/update-rehearsal-shared.mts'), 'utf8');
 
 test('ensaio não depende de unzip no Git Bash do runner', () => {
   assert.equal(/^\s*unzip\b/m.test(workflow), false);
@@ -22,8 +25,9 @@ test('ensaio não depende de unzip no Git Bash do runner', () => {
 });
 
 test('mesa-aberta responde ao diálogo nativo antes de clicar em Atualizar', () => {
-  assert.match(rehearsal, /dialog\.showMessageBox = confirm/);
-  assert.match(rehearsal, /response: 1/);
+  assert.match(sharedRehearsal, /dialog\.showMessageBox = confirm/);
+  assert.match(sharedRehearsal, /response: 1/);
+  assert.match(rehearsal, /answerNativeUpdateConfirm\(app\)/);
   const answeredAt = rehearsal.indexOf('await answerNativeConfirm(app)');
   const clickedAt = rehearsal.indexOf('await clickUpdate(page, target)');
   assert.ok(answeredAt > -1 && clickedAt > answeredAt, `responder (${answeredAt}) antes do clique (${clickedAt})`);
