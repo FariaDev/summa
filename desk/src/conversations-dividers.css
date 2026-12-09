@@ -108,6 +108,12 @@
  .tutor-state .ts-actions{gap:var(--space-1)}
  .tutor-state .ts-actions button{padding:0 var(--space-2)}
 }
+/* #784: ligado e sem mensagens, o bloco `none` carrega o convite centrado
+   (o host o monta em tutor-state.mjs); com mensagens ele some sem repintura.
+   Mora aqui porque o tutor-chat.css está no teto de 500 linhas. */
+#chat:has(> #tutor-state[data-state=none]:not([hidden])) > #messages:empty{flex:0;min-height:0}
+#chat:not(:has(> #messages:empty)) > .tutor-state[data-state=none]{display:none}
+#chat:has(> #messages:empty) > .tutor-state[data-state=none]:not([hidden]){flex:1;justify-content:center;padding:var(--space-6)}
 /* Coluna apertada com a janela ainda alta (calculadora grande, anexos/fila no
    composer): o host liga `body.chat-scroll` (state.mjs#syncChatScrollMode) e a
    conversa entra no mesmo modo da media acima — o #chat vira o scroller e o

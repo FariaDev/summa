@@ -274,7 +274,7 @@ await withArtifacts('tutor-states',async ctx=>{
  await page.locator('#resume-new').click();
  await statusOnline(page,{timeout:30000});
  assert.notEqual(await page.locator('#session-title').getAttribute('data-session'),sessionBefore,'Sessão nova abre outra sessão');
- assert.equal(await page.locator('#tutor-state').evaluate(el=>el.hidden),true,'ligado, com o registro deixado para trás: o bloco some');
+ assert.deepEqual(await page.locator('#tutor-state').evaluate(el=>({state:el.dataset.state,hidden:el.hidden,invite:el.querySelector('.chat-empty')?.textContent.trim()||''})),{state:'none',hidden:false,invite:'Pergunte aqui.'},'ligado, com o registro deixado para trás: o bloco de retomada some e a sessão nova vazia mostra o convite (#784)');
 
  assert.deepEqual(errors,[]);
 });
