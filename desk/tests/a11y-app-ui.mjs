@@ -95,14 +95,14 @@ await withArtifacts('a11y-app',async ctx=>{
 
  /* A7: anel de foco nos campos de busca (modelo e PDF), medido computado. */
  await page.locator('#model-indicator').focus();
- await page.keyboard.press('Enter');await wait(600);
- const modelOutline=await page.evaluate(()=>{const cs=getComputedStyle(document.querySelector('#model-search'));return`${cs.outlineStyle} ${cs.outlineWidth}`;});
- assert.equal(modelOutline,'solid 2px','busca do modelo mostra anel de 2px ao focar pelo teclado');
+ await page.keyboard.press('Enter');
+ /* Espera o estado, não um prazo: em runner carregado o popover abre depois
+    dos 600 ms e a leitura única via o campo ainda sem foco (flake no Windows). */
+ await pollUntil(()=>page.evaluate(()=>{const el=document.querySelector('#model-search');if(!el||document.activeElement!==el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;}),value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do modelo'});
  await page.keyboard.press('Escape');await wait(400);
  await page.locator('.pdf-panel').first().click();
- await page.keyboard.press('ControlOrMeta+f');await wait(500);
- const findOutline=await page.evaluate(()=>{const el=document.querySelector('.pdf-find input');if(!el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;});
- assert.equal(findOutline,'solid 2px','busca do PDF mostra anel de 2px ao focar pelo teclado');
+ await page.keyboard.press('ControlOrMeta+f');
+ await pollUntil(()=>page.evaluate(()=>{const el=document.querySelector('.pdf-find input');if(!el||document.activeElement!==el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;}),value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do PDF'});
  await page.keyboard.press('Escape');await wait(400);
 
  /* Guarda: nenhum controle visível sem nome acessível; contraste AA do rosa
