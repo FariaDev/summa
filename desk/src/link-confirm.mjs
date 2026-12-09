@@ -1,11 +1,13 @@
 // @ts-check
-/* Confirmação antes de abrir um link que veio de atividade (#81). A atividade é
-   gerada pelo modelo, e um "Ver resposta" pode apontar para phishing: o domínio
-   de destino aparece em destaque no `#link-dialog` (do index.html, com o
-   casco do padrão dos diálogos) e o navegador só abre com o botão Abrir.
-   O diálogo é da Mesa, não do quadro: o iframe não desenha por cima nem
-   imita o botão. Os links que a própria Mesa escreve (Sobre, relato, console
-   do OpenCode) não passam por aqui. */
+/* Confirmação antes de abrir um link de view web (#81, applet do GeoGebra):
+   a página pode apontar para phishing, então o domínio de destino aparece em
+   destaque no `#link-dialog` (do index.html, com o casco do padrão dos
+   diálogos) e o navegador só abre com o botão Abrir. O diálogo é da Mesa, não
+   da view: a página não desenha por cima nem imita o botão. Links do tutor e
+   de atividade não passam por aqui desde a #635 — a confirmação deles mora no
+   diálogo nativo do main, que um renderer comprometido não falsifica. Os
+   links que a própria Mesa escreve (Sobre, relato, console do OpenCode)
+   também não passam por aqui. */
 
 /* Caminho mostrado no diálogo: acima de PATH_MAX, sai o meio e fica o começo
    (onde está a página) e o fim (onde costuma estar o arquivo ou o parâmetro). */

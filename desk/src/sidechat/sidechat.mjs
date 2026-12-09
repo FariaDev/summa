@@ -7,7 +7,7 @@ import {message as uiMessage} from '../i18n.mjs';
 import {deskErrorIsFatal} from '../claude-questions.mjs';
 import {freeLimitKey} from '../study/free-limit-notice.mjs';
 import {createSidechatFreeLimit} from './sidechat-free-limit.mjs';
-import {h,sidechatMessageCard,sidechatLiveCard,paintSidechatBody,copySidechatMessage,sendSidechatMessageToMain} from './sidechat-message-view.mjs';
+import {h,sidechatMessageCard,sidechatLiveCard,paintSidechatBody,copySidechatMessage,sendSidechatMessageToMain,normalizeSidechatMessage,indexedSidechatMessages} from './sidechat-message-view.mjs';
 import {createSidechatRequests} from './sidechat-requests.mjs';
 import {createSidechatContext} from './sidechat-context.mjs';
 import {sideCardApi, renderSideCards, handleSideCardEvent} from './sidechat-cards.mjs';
@@ -16,6 +16,7 @@ import {createSidechatDraft} from './sidechat-draft.mjs';
 import {installMessageLinks} from '../chat/message-links.mjs';
 import {revealMessageBubble} from '../chat/reveal-message.mjs';
 import {sidechatAttachParts,bindSidechatAttach} from './sidechat-attach.mjs';
+import {createSidechatTurnMark} from './sidechat-turn-mark.mjs';
 /* ---------------------------------------------------------------------------
    Chat lateral: uma conversa INDEPENDENTE da principal, no espaço da área de
    apoio (segundo leitor). Estado e DOM isolados: nada aqui usa `#messages`,
@@ -32,10 +33,6 @@ import {sidechatAttachParts,bindSidechatAttach} from './sidechat-attach.mjs';
    Sem API no host (build antigo), o painel mostra indisponível e não quebra.
    --------------------------------------------------------------------------- */
 
-/* Só papéis de conversa entram no transcript; `toolResult`/`tool`/`toolCall`
-   são atividade de ferramenta, não resposta do tutor (finding R2 4). */
-const CONVERSATION_ROLES=new Set(['user','assistant','system']);
-
 export function sidechatAvailable(){
  return typeof api()?.sidechatOpen==='function';
 }
@@ -51,7 +48,7 @@ function api(){return bridgeOverride||window.desk;}
    terem mudado — usar o escopo vivo guardaria o rascunho antigo na chave nova.
    Estado/DOM isolados: nada aqui usa `#messages`, `#prompt`, `#pi-dialog` nem a
    fila do composer principal. */
-const state={id:'',engine:'',model:'',scope:null,messages:[],cards:[],draft:'',busy:false,sending:false,sendGen:0,uncertain:false,stopping:false,context:null,requests:new Map(),visible:false,gen:0,opening:null,unavailable:false};
+const state={id:'',engine:'',model:'',runId:'',scope:null,messages:[],cards:[],draft:'',busy:false,sending:false,sendGen:0,uncertain:false,stopping:false,context:null,requests:new Map(),visible:false,gen:0,opening:null,unavailable:false};
 let root=null,promptEl=null,msgsEl=null,activityEl=null,sendEl=null,stopEl=null,ctxPop=null,engineEl=null,morePop=null,scopeTextEl=null;
 let paintTimer=0,liveText='',liveEl=null,sideScroll=null,attach=null;
 /* O aviso do limite do grátis no LATERAL (#144), com a troca de modelo da
@@ -70,7 +67,7 @@ let ackWatch=null;
 const {showRequest,answerRequest,submitFreeAnswer}=createSidechatRequests({state,api:()=>api(),messagesEl:()=>msgsEl,scrollBottom:()=>sideScroll?.scrollBottom()});
 /* Popover de contexto: saiu para sidechat-context.mjs; as funções continuam
    com os mesmos nomes para quem chama (mount, repaint, refresh). */
-const {paintContextPop,toggleContextPop,hideContextPop,refreshContext}=createSidechatContext({state,api:()=>api(),currentRefs,normalizeMessage,paintScope,root:()=>root,pop:()=>ctxPop});
+const {paintContextPop,toggleContextPop,hideContextPop,refreshContext}=createSidechatContext({state,api:()=>api(),currentRefs,normalizeMessage:normalizeSidechatMessage,paintScope,root:()=>root,pop:()=>ctxPop});
 
 /* ---------- DOM ---------- */
 
@@ -331,19 +328,6 @@ function pendingPlaceholder(){
  return {id:'',engine:state.engine||S.engine||'pi',model:state.model||'',messages:[],draft:'',busy:false,uncertain:false,context:null};
 }
 
-/* #183: o índice de cada fala é o MESMO da busca global (`docsFromMessages`):
-   só user/assistant com texto conta, na ordem do descritor. Sem ele o
-   resultado do lateral abria no fim do histórico. */
-function indexedMessages(raw){
- let messageIndex=-1;
- return (Array.isArray(raw)?raw:[]).map(item=>{
-  const message=normalizeMessage(item),spoken=String(message?.text||'').trim();
-  if(!message||(!spoken&&message.role!=='user'))return null;
-  if(spoken&&(message.role==='user'||message.role==='assistant'))/** @type {Record<string, any>} */ (message).messageIndex=++messageIndex;
-  return message;
- }).filter(Boolean);
-}
-
 /** @param {any} payload @param {{scope?: any, useLocal?: boolean}} [options] */ function adopt(payload,{scope=null,useLocal=true}={}){
  payload=payload&&typeof payload==='object'?payload:{};
  state.scope=scope||state.scope||scopeOf();
@@ -351,7 +335,8 @@ function indexedMessages(raw){
  state.id=String(payload.id||'');
  state.engine=String(payload.engine||S.engine||'pi');
  state.model=String(payload.model||'');
- state.messages=indexedMessages(payload.messages);
+ state.runId='';
+ state.messages=indexedSidechatMessages(payload.messages);
  state.cards=(Array.isArray(payload.cards)?payload.cards:[]).filter(card=>card&&typeof card.id==='string');
  state.busy=!!payload.busy;
  state.stopping=false;
@@ -507,27 +492,15 @@ async function stopMessage(){
 
 /* ---------- eventos do motor ---------- */
 
-function normalizeMessage(raw){
- if(!raw)return null;
- if(typeof raw==='string')return {role:'assistant',text:raw,id:''};
- if(typeof raw!=='object')return null;
- const role=String(raw.role||'');
- /* `toolResult`/`tool`/`toolCall` (e qualquer papel desconhecido) são
-    atividade de ferramenta — não viram "assistant" por engano nem aparecem
-    como resposta do tutor. Só papéis de conversa entram. */
- if(!CONVERSATION_ROLES.has(role))return null;
- let text='';
- if(typeof raw.text==='string')text=raw.text;
- else if(typeof raw.content==='string')text=raw.content;
- else if(Array.isArray(raw.content))text=raw.content.filter(part=>part?.type==='text'&&typeof part.text==='string').map(part=>part.text).join('\n');
- return {role,text,id:String(raw.id||''),...(Array.isArray(raw.notebooks)&&raw.notebooks.length?{notebooks:raw.notebooks.slice(0,4).map(item=>({nome:String(item?.nome||''),pagina:Math.max(1,Math.trunc(Number(item?.pagina))||1)})).filter(item=>item.nome)}:{})};
-}
-
-/** @param {any} text @param {{error?: boolean}} [options] */ function noteText(text,{error=false}={}){
+/** @param {any} text @param {{error?: boolean, turnMark?: boolean}} [options] */ function noteText(text,{error=false,turnMark=false}={}){
  if(error)failureNoted=true;
- state.messages.push({role:'assistant',text:String(text||''),id:'',error:!!error});
+ const entry=/** @type {Record<string, any>} */ ({role:'assistant',text:String(text||''),id:'',error:!!error});
+ if(turnMark)entry.turnMark=true;
+ state.messages.push(/** @type {any} */ (entry));
  renderMessages();
 }
+/* #653: a marca de turno recusado ao vivo (módulo próprio, teto de linhas). */
+const turnMark=createSidechatTurnMark({state,noteText,renderMessages,clearLive:()=>{liveText='';liveEl=null;},failureNoted:()=>failureNoted});
 
 function handleEvent(event){
  if(!event||typeof event!=='object')return;
@@ -537,6 +510,7 @@ function handleEvent(event){
  }
  if(type==='agent_start'||type==='turn_start'){
   state.busy=true;state.stopping=false;liveText='';failureNoted=false;
+  if(event.runId)state.runId=String(event.runId);
   freeLimit.hide();
   paintBusy();
   return;
@@ -555,7 +529,7 @@ function handleEvent(event){
   return;
  }
  if(type==='message_end'){
-  const message=normalizeMessage(event.message);
+  const message=normalizeSidechatMessage(event.message);
   /* O backend suprime o eco `role:'user'` do motor (a bolha local já está na
      tela); se um eco escapar, ignorar evita duplicar e mentir a ordem. */
   if(message&&message.role!=='user'&&message.text){
@@ -604,7 +578,12 @@ function handleEvent(event){
   if(event.message)toast(String(event.message));
   return;
  }
- if(type==='desk_warn'){console.warn('Chat lateral:',event.message);return;}
+ if(type==='turn_mark'){turnMark.noteTurnEvent(event);return;}
+ if(type==='desk_warn'){
+  console.warn('Chat lateral:',event.message);
+  if(event.code==='OPENCODE_MODEL_UNAVAILABLE')turnMark.noteModelRecovery(event);
+  return;
+ }
  if(type==='extension_ui_request'||type==='request'){
   if(['select','confirm','input','editor','permission'].includes(String(event.method||'')))showRequest(event);
   else if(event.method==='notify'&&event.message)toast(String(event.message));

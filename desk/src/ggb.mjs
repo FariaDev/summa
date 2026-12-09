@@ -22,7 +22,11 @@ export function deactivateGeogebra(){
  $('#references').classList.remove('ggb');
  $('#ggb-bar').hidden=true;
  hideBoardLoading();
- window.desk.ggbSnapshot().catch(()=>{});
+ /* Ao fechar a aba a barra some: o aviso do host não aparece, então a mesma
+    frase volta pelo `toast` quando o salvamento falha de verdade (#689). */
+ window.desk.ggbSnapshot().then((result)=>{
+  if(result?.reason==='tooBig'||result?.reason==='saveRefused')toast(t('ggb.bar.saveFailed'));
+ }).catch(()=>{});
  window.desk.ggbShow({visible:false}).catch(()=>{});
 }
 /* WebContentsView fica acima do DOM: toda sobreposição de página inteira
@@ -119,13 +123,21 @@ function dataUrlFile(dataUrl,name='geogebra.png'){
    quantas construções ficaram guardadas; o botão só existe com algo a voltar.
    O aviso é discreto e some sozinho (a trilha do que foi guardado é o botão). */
 let noteTimer=0;
+/* Uma frase por vez na barra (#689): com o aviso visível (o do quadro, o
+   "Carregando…" ou a falha), a dica estática some; ela só volta quando o
+   aviso sai de cena — as duas juntas estouravam a altura da barra. */
+function syncGgbHint(){
+ const hint=$('#ggb-hint');
+ if(hint)hint.hidden=!$('#ggb-board-note').hidden;
+}
 function showBoardNote(note){
  const el=$('#ggb-board-note');
  clearTimeout(noteTimer);
  delete el.dataset.i18n;
  el.textContent=note?text(note):'';
  el.hidden=!note;
- if(note)noteTimer=/** @type {any} */ (setTimeout(()=>{el.hidden=true;el.textContent='';},12000));
+ if(note)noteTimer=/** @type {any} */ (setTimeout(()=>{el.hidden=true;el.textContent='';syncGgbHint();},12000));
+ syncGgbHint();
 }
 /* A barra espelha o carregamento do applet (auditoria de UI/UX, rodada 1,
    A4): "Carregando…" desde a abertura até o `ggb-ready` chegar; falha fica à
@@ -140,6 +152,7 @@ function showBoardLoading(){
  el.dataset.i18n='ggb.bar.loading';
  el.textContent=t(el.dataset.i18n);
  el.hidden=false;
+ syncGgbHint();
 }
 function hideBoardLoading(){
  if(!boardLoading&&!boardFailed)return;
@@ -150,6 +163,7 @@ function hideBoardLoading(){
  delete el.dataset.i18n;
  el.textContent='';
  el.hidden=true;
+ syncGgbHint();
 }
 window.desk.onGgbReady?.((status)=>{
  if(status?.ok){hideBoardLoading();return;}
@@ -161,6 +175,7 @@ window.desk.onGgbReady?.((status)=>{
  el.dataset.i18n='ggb.bar.failed';
  el.textContent=t(el.dataset.i18n);
  el.hidden=false;
+ syncGgbHint();
 });
 export function showBoardStatus(status){
  const back=$('#ggb-back');

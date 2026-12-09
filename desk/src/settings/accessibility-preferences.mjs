@@ -14,6 +14,8 @@
    A parte pura (`normalizeAccessibility`) também roda no processo principal
    (desk-state-sanitize.cjs), para o desk.json nunca guardar valor estranho. */
 
+import {paintChoiceStrip} from './choice-strip.mjs';
+
 export const UI_SCALES = /** @type {const} */ ([0.9, 1, 1.1, 1.25, 1.5]);
 
 /** @typedef {{reduceMotion: boolean, uiScale: number, moreContrast: boolean, underlineLinks: boolean}} Accessibility */
@@ -62,8 +64,7 @@ export function applyAccessibility(value, doc = document) {
     const input = /** @type {HTMLInputElement | null} */ (doc.getElementById(id));
     if (input) input.checked = on;
   }
-  const scale = /** @type {HTMLSelectElement | null} */ (doc.getElementById('a11y-scale'));
-  if (scale) scale.value = String(next.uiScale);
+  paintChoiceStrip(doc.getElementById('a11y-scale'), String(next.uiScale));
   return next;
 }
 

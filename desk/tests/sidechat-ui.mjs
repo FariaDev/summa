@@ -214,8 +214,8 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  await page.waitForSelector('#settings-dialog[open]');
  await page.waitForFunction(()=>document.querySelectorAll('#cfg-layout input, #cfg-layout select').length>0,undefined,{timeout:10000});
  await page.locator('#settings-tab-avisos').click();
- assert.equal(await page.locator('#theme-mode').inputValue(),themeBefore,'o select do tema reflete o estado');
- await page.locator('#theme-mode').selectOption('dark');
+ assert.equal(await page.locator('#theme-mode [aria-checked=\"true\"]').getAttribute('data-level'),themeBefore,'o select do tema reflete o estado');
+ await page.locator('#theme-mode [data-level="dark"]').click();
  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark',undefined,{timeout:5000});
  await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
@@ -223,7 +223,7 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  await page.keyboard.press('ControlOrMeta+,');
  await page.waitForSelector('#settings-dialog[open]');
  await page.locator('#settings-tab-avisos').click();
- assert.equal(await page.locator('#theme-mode').inputValue(),'dark','o select reabre refletindo o tema aplicado');
+ assert.equal(await page.locator('#theme-mode [aria-checked=\"true\"]').getAttribute('data-level'),'dark','o select reabre refletindo o tema aplicado');
  await page.keyboard.press('Escape'); /* #624: sem Salvar na seção ao vivo */
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark',undefined,{timeout:5000}).catch(()=>{});

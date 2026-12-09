@@ -52,10 +52,7 @@ console.log('idioma do tutor: três opções no prompt enviado');
    fake regrava `FAKE_OPENCODE_PROMPT_LOG` a cada subida; apagar o arquivo antes da troca
    prova que o prompt novo veio de uma subida nova, não da primeira. */
 const promptText=log=>fs.existsSync(log)?fs.readFileSync(log,'utf8'):'';
-const chooseTutorLanguage=(page,value)=>page.evaluate(choice=>{
- const select=document.querySelector('#tutor-language');
- select.value=choice;select.dispatchEvent(new Event('change',{bubbles:true}));
-},value);
+const chooseTutorLanguage=(page,value)=>page.evaluate(choice=>document.querySelector(`#tutor-language [data-level="${choice}"]`)?.click(),value); /* seção escondida: clique programático, como o select de antes */
 
 async function relinkScenario(name,body){
  const runtime=newRuntime(name);

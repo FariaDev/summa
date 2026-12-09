@@ -15,10 +15,14 @@
 /* O campo já diz o que é (texto de exemplo);
    o rótulo fica só para leitor de tela. */
 .free-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* #619: o título é o título editável do chat (`.session-title`): sem caixa
+   até o hover, e com o fio do acento no foco — nunca um campo com borda. */
 #free-bar input[type="text"]{
- border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--fg);
- font-size:var(--fs-sm);padding:0 6px;min-width:0;
+ border:1px solid transparent;border-radius:var(--r-sm);background:transparent;color:var(--fg);
+ font-size:var(--fs-lg);font-weight:600;padding:0 6px;min-width:0;
 }
+#free-bar input[type="text"]:hover{background:var(--hover)}
+#free-bar input[type="text"]:focus{outline:none;border-color:var(--accent-fill);background:var(--raised)}
 #free-bar .free-bar-spacer{flex:1}
 #free-bar button{font-size:var(--fs-xs);padding:0 9px}
 /* Uma só ação preenchida (PDF pelo tutor); as outras são texto com ícone, sem

@@ -45,7 +45,23 @@ await withArtifacts('livros-tutor',async ctx=>{
  }
  const perguntar=page.getByRole('button',{name:'Perguntar aqui'});
  await expect(perguntar).toBeDisabled();
+ /* #628: desabilitado com o motivo à vista — `aria-disabled` focável, motivo
+    no `title` e no `aria-describedby` (o padrão da prova), sem avançar o passo
+    os dois botões dizem por quê. */
+ const guardar=page.getByRole('button',{name:'Guardar trecho'});
+ for(const [botao,dicaId] of [[perguntar,'livros-perguntar-dica'],[guardar,'livros-guardar-dica']]){
+  await expect(botao).toHaveAttribute('aria-disabled','true');
+  await expect(botao).toHaveAttribute('title','Avance um passo para liberar.');
+  await expect(botao).toHaveAttribute('aria-describedby',dicaId);
+  await expect(page.locator('#'+dicaId)).toHaveText('Avance um passo para liberar.');
+ }
  await page.getByRole('button',{name:'Revelar',exact:true}).click();
+ /* #628: ao avançar um passo os dois liberam e o motivo some dos dois. */
+ for(const botao of [perguntar,guardar]){
+  await expect(botao).toHaveAttribute('aria-disabled','false');
+  await expect(botao).toHaveAttribute('title','');
+  await expect(botao).not.toHaveAttribute('aria-describedby',/.+/);
+ }
  await shot(page,'00-antes-de-anexar');
  await perguntar.click();
  const chip=page.getByRole('button',{name:'p. 6 · passo 1',exact:true});
@@ -61,6 +77,11 @@ await withArtifacts('livros-tutor',async ctx=>{
  await page.keyboard.press('Escape');
  await expect(pop).toBeHidden();
  const tutor=page.getByRole('complementary',{name:'Tutor do livro'}),campo=tutor.getByRole('textbox');
+ /* #628: o campo dos Livros usa o mesmo placeholder do composer principal
+    (`composer.hint.online`), conferido contra o texto vivo do chat. */
+ const dicaPrincipal=await page.evaluate(async()=>{const {t}=await import('./src/ui-text.mjs');return t('composer.hint.online');});
+ assert.equal(dicaPrincipal,'Pergunte…','o placeholder do composer principal é o esperado em pt-BR');
+ await expect(campo).toHaveAttribute('placeholder',dicaPrincipal);
  await expect(chip).toBeFocused();
  /* A conversa nova nasce com o padrão do tutor principal (#521): o modelo
     marcado em `desk.json` e o esforço dele, no mesmo chip do composer (#548). */

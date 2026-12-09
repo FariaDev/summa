@@ -66,7 +66,7 @@ await withArtifacts('readers-language', async (ctx) => {
   const selectNames = () => page.locator('.pdf-panel .pdf-select').evaluateAll((selects) => selects.map((select) => select.getAttribute('aria-label')));
   const switchLanguage = async (language) => {
     await page.locator('#settings-tab-avisos').click();
-    await page.selectOption('#ui-language', language);
+    await page.locator(`#ui-language [data-level="${language}"]`).click();
     await page.waitForFunction((lang) => document.documentElement.lang === lang, language, {timeout: 10000});
   };
 
@@ -158,7 +158,7 @@ await withArtifacts('readers-language', async (ctx) => {
   await page.locator('#settings-tab-leitores').click();
   assert.equal((await readerFields()).label1, 'Lista da Ana', 'em PT, o nome editado aparece como digitado');
   await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language', 'en');
+  await page.locator('#ui-language [data-level="en"]').click();
   await page.waitForFunction(() => document.documentElement.lang === 'en', undefined, {timeout: 10000});
   assert.deepEqual(await barLabels(), ['Lista da Ana', 'Formula sheet & support'], 'nome personalizado fica intacto ao lado do default traduzido');
   assert.equal((await selectNames())[0], 'Document in Lista da Ana', 'nome acessível usa o rótulo personalizado intacto');

@@ -286,6 +286,25 @@ test('OpenCode 1.x é recusado antes de qualquer pedido, com a versão na frase'
   assert.equal(adapter.sessionId, '', 'nenhum ses_ foi cunhado');
 });
 
+test('reconnect relê a versão e só reaproveita com a mesma senha (#641)', async (t) => {
+  const serve = await createFakeOpencodeServe({});
+  t.after(() => serve.close());
+  let reads = 0;
+  let currentPassword = PASSWORD;
+  const {adapter} = createHarness(serve, {
+    readVersion: async () => { reads += 1; return 'opencode v2.2.4'; },
+    acquire: async () => ({baseUrl: serve.url, password: currentPassword, binary: '/fake/opencode'})});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.connect();
+  assert.equal(reads, 2, 'a versão é relida a cada connect; pular a releitura quebra o portão de versão (opencode-stop-ui)');
+  const sessions = () => serve.requests.filter((item) => item.method === 'POST' && item.url === '/api/session').length;
+  assert.equal(sessions(), 1, 'mesma senha: a ligação é reaproveitada sem readmitir a sessão');
+  currentPassword = 'senha-nova';
+  await adapter.connect();
+  assert.equal(sessions(), 2, 'senha trocada no mesmo endereço: a ligação é refeita, não reaproveitada');
+});
+
 test('id de sessão fora do formato ses_ é recusado antes de qualquer escrita', () => {
   assert.throws(() => new OpenCodeAdapter({sessionId: 'b7d1-uuid', acquire: async () => null, directory: '/tmp'}), (error) => keyOf(error) === 'err.opencode.badSession' && error.notSent === true);
 });

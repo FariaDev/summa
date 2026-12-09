@@ -7,6 +7,7 @@
 
 import {$, S, save} from '../state.mjs';
 import {applyAccessibility, UI_SCALES} from './accessibility-preferences.mjs';
+import {initChoiceStrip} from './choice-strip.mjs';
 
 const percent = (/** @type {number} */ scale) => `${Math.round(scale * 100)}%`;
 
@@ -15,9 +16,7 @@ const MARKUP = `
  <span class="set-group-label" id="a11y-label" data-i18n="settings.a11y">Acessibilidade</span>
  <label class="set-check"><input type="checkbox" id="a11y-motion" aria-describedby="a11y-motion-note"><span data-i18n="settings.a11y.motion">Reduzir movimento</span></label>
  <p class="fine" id="a11y-motion-note" data-i18n="settings.a11y.motion.note">Desligado, a Summa segue o sistema.</p>
- <label><span data-i18n="settings.a11y.scale">Tamanho da interface</span>
-  <select id="a11y-scale">${UI_SCALES.map((scale) => `<option value="${scale}">${percent(scale)}</option>`).join('')}</select>
- </label>
+ <div class="set-row"><span class="set-text"><span id="a11y-scale-label" data-i18n="settings.a11y.scale">Tamanho da interface</span></span><div id="a11y-scale" class="effort-strip setup-segmented" role="radiogroup" aria-labelledby="a11y-scale-label"></div></div>
  <label class="set-check"><input type="checkbox" id="a11y-contrast"><span data-i18n="settings.a11y.contrast">Mais contraste</span></label>
  <label class="set-check"><input type="checkbox" id="a11y-underline"><span data-i18n="settings.a11y.underline">Sublinhar links</span></label>
 </div>`;
@@ -46,6 +45,11 @@ export function initAccessibilitySettings() {
   for (const [id, key] of /** @type {const} */ ([['#a11y-motion', 'reduceMotion'], ['#a11y-contrast', 'moreContrast'], ['#a11y-underline', 'underlineLinks']])) {
     $(id)?.addEventListener('change', (event) => choose({[key]: /** @type {HTMLInputElement} */ (event.currentTarget).checked}));
   }
-  $('#a11y-scale')?.addEventListener('change', (event) => choose({uiScale: Number(/** @type {HTMLSelectElement} */ (event.currentTarget).value)}));
+  initChoiceStrip($('#a11y-scale'), {
+    values: UI_SCALES.map(String),
+    value: String(S.a11y?.uiScale ?? 1),
+    labelOf: (scale) => percent(Number(scale)),
+    pick: (scale) => choose({uiScale: Number(scale)}),
+  });
   applyAccessibility(S.a11y);
 }

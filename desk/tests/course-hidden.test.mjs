@@ -218,6 +218,29 @@ test('#663: re-adicionar a pasta ausente com outro id não duplica a matéria sa
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
+test('#665-1: oculta em minúsculas esconde a descoberta com outra caixa (e o config explícito vence)',()=>{
+ const {root,vault,discovered}=fixture();
+ try{
+  const hidden=[{id:'calculus i',path:discovered.toLowerCase()}];
+  assert.deepEqual(mergeCourses(normalize({vaultPath:vault,courses:[],hiddenCourses:hidden}),()=>{},'darwin'),[],'a descoberta dobrada não volta como aba');
+  const explicit=mergeCourses(normalize({vaultPath:vault,courses:[{id:'Calculus I',name:'Calc',path:discovered}],hiddenCourses:hidden}),()=>{},'darwin');
+  assert.deepEqual(explicit.map(c=>c.id),['Calculus I'],'config explícito vence a oculta dobrada');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('#665-1: oculta em NFC esconde a pasta descoberta em NFD',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'desk-oculta-nfd-'));
+ try{
+  const vault=path.join(root,'vault');
+  const folder='Cálculo I'.normalize('NFD');
+  const discovered=path.join(vault,'Courses',folder);
+  fs.mkdirSync(discovered,{recursive:true});
+  fs.writeFileSync(path.join(discovered,'_state.md'),'---\ncourse: Cálculo I\n---\n');
+  const hidden=[{id:'Cálculo I',path:path.join(vault,'Courses','Cálculo I')}];
+  assert.deepEqual(mergeCourses(normalize({vaultPath:vault,courses:[],hiddenCourses:hidden}),()=>{},'darwin'),[],'NFC casa com NFD pela dobra');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
 test('#663: pasta que volta entre abrir as Configurações e salvar não perde a matéria fora do formulário',()=>{
  const {root,vault,manual}=fixture();
  try{
@@ -228,5 +251,39 @@ test('#663: pasta que volta entre abrir as Configurações e salvar não perde a
   const incoming=normalize({vaultPath:vault,courses:[manualEntry(manual)]});
   const saved=normalize(withHiddenCourses(visible,config.hiddenCourses,incoming,()=>{},config.courses));
   assert.deepEqual(saved.courses.map(c=>c.id),['minha-materia','fisica'],'o formulário nunca mostrou a linha; o Salvar não a apaga');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+/* Revisão #706-2: no Linux `bio` e `Bio` são matérias diferentes — a identidade
+   exata vale no merge e na preservação do Salvar; dobrar apagava a salva do
+   config.json em silêncio (classe do #663). Plataforma injetada. */
+test('#706-2 linux: bio salva e Bio descoberta são duas matérias no merge',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'desk-linux-bio-'));
+ try{
+  const vault=path.join(root,'vault');
+  const discovered=path.join(vault,'Courses','Bio');
+  const fora=path.join(root,'fora','bio');
+  fs.mkdirSync(discovered,{recursive:true});
+  fs.mkdirSync(fora,{recursive:true});
+  fs.writeFileSync(path.join(discovered,'_state.md'),'---\ncourse: Bio\n---\n');
+  const merged=mergeCourses(normalize({vaultPath:vault,courses:[{id:'bio',name:'bio',path:fora}]}),()=>{},'linux');
+  assert.deepEqual(merged.map(c=>c.id).sort(),['Bio','bio'],'nenhuma das duas some pela dobra');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('#706-2 linux: Salvar preserva a bio salva que o formulário nunca viu',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'desk-linux-bio-save-'));
+ try{
+  const vault=path.join(root,'vault');
+  const discovered=path.join(vault,'Courses','Bio');
+  const fora=path.join(root,'fora','bio');
+  fs.mkdirSync(discovered,{recursive:true});
+  fs.mkdirSync(fora,{recursive:true});
+  fs.writeFileSync(path.join(discovered,'_state.md'),'---\ncourse: Bio\n---\n');
+  const visible=[{id:'Bio',name:'Bio',path:discovered}];
+  const saved=[{id:'bio',name:'bio',path:fora}];
+  const incoming=normalize({vaultPath:vault,courses:[]});
+  const result=normalize(withHiddenCourses(visible,[],incoming,()=>{},saved,'linux'));
+  assert.deepEqual(result.courses.map(c=>c.id),['bio'],'a salva não sai do config pelo casamento dobrado');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

@@ -150,7 +150,7 @@ const RUNTIME_SCRIPT = `(() => {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
     if (url.hostname === 'invalid.local') return;
     event.preventDefault();
-    if (event.isTrusted) rpc('ui/open-link', {url: url.href}, 'mesa-link-' + (++linkId));
+    if (event.isTrusted) rpc('ui/open-link', {url: url.href, label: (anchor.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200)}, 'mesa-link-' + (++linkId));
   }, true);
   /* O ponteiro sobre o quadro não chega ao documento da Mesa (o quadro roda em
      outro processo): o quadro avisa a entrada e a saída, e o host mostra as

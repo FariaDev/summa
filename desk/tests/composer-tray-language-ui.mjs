@@ -84,7 +84,7 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   await page.keyboard.press('ControlOrMeta+,');
   await page.waitForSelector('#settings-dialog[open]');
   await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language', 'en');
+  await page.locator('#ui-language [data-level="en"]').click();
   await waitLang(page, 'en');
   await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
   await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
@@ -101,8 +101,12 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   /* Foco no composer é preservado durante troca ao vivo de volta para PT-BR. */
   await page.locator('#prompt').focus();
   await page.evaluate(async () => {
+    /* Persiste antes de trocar, como o `chooseLanguage` da Mesa: sem isso o
+       `fillSettingsForm` repintaria a faixa com o idioma guardado (en) e o
+       clique seguinte seria um re-pick ignorado (#625). */
+    const result = await window.desk.languageSet({ui: 'pt-BR'});
     const {setUiLanguage} = await import('./src/ui-text.mjs');
-    await setUiLanguage('pt-BR');
+    await setUiLanguage(result.ui);
   });
   await waitLang(page, 'pt-BR');
   const activeInComposer = await page.evaluate(() => document.activeElement?.id);
@@ -120,7 +124,7 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   await page.keyboard.press('ControlOrMeta+,');
   await page.waitForSelector('#settings-dialog[open]');
   await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language', 'en');
+  await page.locator('#ui-language [data-level="en"]').click();
   await waitLang(page, 'en');
   await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
   await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
@@ -137,8 +141,12 @@ await withArtifacts('composer-tray-language', async (ctx) => {
   const preview = page.getByRole('button', {name: 'Open preview: Attachment: diagram.png'});
   await preview.focus();
   await page.evaluate(async () => {
+    /* Persiste antes de trocar, como o `chooseLanguage` da Mesa: sem isso o
+       `fillSettingsForm` repintaria a faixa com o idioma guardado (en) e o
+       clique seguinte seria um re-pick ignorado (#625). */
+    const result = await window.desk.languageSet({ui: 'pt-BR'});
     const {setUiLanguage} = await import('./src/ui-text.mjs');
-    await setUiLanguage('pt-BR');
+    await setUiLanguage(result.ui);
   });
   const ptPreview = page.getByRole('button', {name: 'Abrir prévia: Anexo: diagram.png'});
   assert.equal(await ptPreview.and(page.locator(':focus')).count(), 1, 'troca o rótulo da prévia sem perder o foco');
