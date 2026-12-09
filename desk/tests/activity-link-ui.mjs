@@ -1,8 +1,10 @@
-/* Link de atividade só abre depois de confirmar (#81), na janela real: a
-   atividade (gerada pelo modelo, aqui pelo Pi sintético) tem um link https; o
-   clique abre o diálogo da Mesa com o domínio de destino, Cancelar não abre e
-   Abrir abre. O navegador do sistema vira um registro no processo principal
-   (`shell.openExternal`), então nada sai da máquina do teste. */
+/* Link de atividade na janela real: a atividade (gerada pelo modelo, aqui
+   pelo Pi sintético) tem um link https; o clique vai ao main sem diálogo da
+   Mesa (#635 — quem confirma é o diálogo nativo do main, que o renderer não
+   falsifica; em modo de teste o main pula o nativo). Cancelar/Abrir do nativo
+   são cobertos pelo teste node de fronteira. O navegador do sistema vira um
+   registro no processo principal (`shell.openExternal`), então nada sai da
+   máquina do teste. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,21 +41,11 @@ await withArtifacts('activity-link-ui',async ctx=>{
   await page.keyboard.press('Enter');
  };
 
- /* Cancelar: o diálogo mostra o destino e nada abre. */
+ /* O clique vai ao main sem diálogo da Mesa (#635); em modo de teste o main
+    abre direto e o stub registra o destino que o nativo confirmaria. */
  await activateLink();
- await dialog.waitFor({state:'visible'});
- assert.equal(await page.locator('#link-host').textContent(),'exemplo.com','domínio de destino em destaque');
- assert.equal(await page.locator('#link-path').textContent(),'/ver/resposta?caso=1','caminho do destino');
- assert.deepEqual(await opened(),[],'antes da confirmação, nada abre');
- await page.locator('#link-dialog button[value="cancel"]').click();
- await page.waitForFunction(()=>!document.querySelector('#link-dialog').open);
- assert.deepEqual(await opened(),[],'cancelar não abre');
-
- /* Abrir: o mesmo endereço que foi mostrado chega ao navegador. */
- await activateLink();
- await dialog.waitFor({state:'visible'});
- await page.locator('#link-dialog button[value="ok"]').click();
- await pollUntil(opened,list=>list.length>0,{what:'o link aberto depois do Abrir'});
- assert.deepEqual(await opened(),['https://exemplo.com/ver/resposta?caso=1'],'abre o destino confirmado');
+ await pollUntil(opened,list=>list.length>0,{what:'o link da atividade entregue ao main'});
+ assert.deepEqual(await opened(),['https://exemplo.com/ver/resposta?caso=1'],'o destino chega ao navegador');
+ assert.equal(await dialog.evaluate(el=>el.open),false,'o diálogo da Mesa não abre neste caminho');
  assert.deepEqual(errors,[],'sem erro na página');
 });
