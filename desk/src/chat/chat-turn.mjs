@@ -50,6 +50,14 @@ function staleEvent(e){
  if(e?.stale===true)return true;
  if(retiredToolEvent(e))return true;
  if(turnState.stoppedTurn)return true;
+ /* Identidade de OUTRA mensagem: o update (ou o `message_end`) cita um
+    `messageId` diferente da mensagem aberta agora. Sem runId/conversationId
+    (caminho Pi) é o único sinal de que o evento é de outro turno — depois
+    da troca de conversa, ele nasceria como bolha estranha na tela nova.
+    Sem mensagem aberta (`assistantId` nulo) o evento segue: é o host que
+    abre direto pelo delta ou pelo fim. */
+ const foreignId=e?.assistantMessageEvent?.messageId??(e?.type==='message_end'?e?.message?.id:null);
+ if(foreignId!=null&&turnState.assistantId!=null&&String(foreignId)!==String(turnState.assistantId))return true;
  const eventRun=e?.runId??e?.hostRun??null;
  if(eventRun!=null&&retiredHostRuns.has(String(eventRun)))return true;
  if(turnState.turnClosed===false)return eventRun!=null&&turnState.turnRunId!=null&&eventRun!==turnState.turnRunId;
