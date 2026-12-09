@@ -105,7 +105,7 @@ new MutationObserver(watchOverlays).observe(document.body,{subtree:true,attribut
 document.addEventListener('toggle',event=>{
  if(event.target instanceof Element&&event.target.id==='update-panel')watchOverlays();
 },true);
-/* O print chega em data URL. O CSP do renderer (`connect-src 'self' file:`)
+/* O print chega em data URL. O CSP do renderer (`connect-src 'self'`)
    barra `fetch(data:...)` — o caminho antigo caía em "Failed to fetch" e o
    anexo nunca entrava. Decodificar o base64 em bytes resolve sem afrouxar o
    CSP; o `addAttachments` do chat usa FileReader e segue lendo o File. */
