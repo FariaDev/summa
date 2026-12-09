@@ -12,7 +12,6 @@
    Os nomes dos assets e as URLs saem de `updater-signature.cjs` — a mesma
    fonte que o updater usa, nunca uma cópia deste script. */
 import {createRequire} from 'node:module';
-import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const signature = require('../updater-signature.cjs') as {
@@ -160,6 +159,13 @@ export function releaseAssetForKind(kind: EnsaioPlatformKind, version: string): 
   return {kind, version: normalized, assetName, urls: signature.updateAssetUrls(normalized)};
 }
 
+/** Junta trechos com `/` (o `fs` real aceita nos três sistemas; `path.join`
+ * trocaria para `\` no Windows e quebraria o disco falso dos testes). */
+function ensaioJoin(dir: string, ...parts: string[]): string {
+  const base = String(dir).replace(/\/+$/, '');
+  return parts.reduce((acc, part) => `${acc}/${part}`, base);
+}
+
 function readJsonFile(fsPort: EnsaioFs, file: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(fsPort.readFileSync(file, 'utf8'));
@@ -176,7 +182,7 @@ function readJsonFile(fsPort: EnsaioFs, file: string): Record<string, unknown> |
  * @example installedPayloadVersion(fs, '/tmp/Summa.app/Contents/Resources/app') // '1.5.1'
  */
 export function installedPayloadVersion(fsPort: EnsaioFs, payloadDir: string): string {
-  const version = readJsonFile(fsPort, path.join(payloadDir, 'package.json'))?.version;
+  const version = readJsonFile(fsPort, ensaioJoin(payloadDir, 'package.json'))?.version;
   return typeof version === 'string' ? version : '';
 }
 
@@ -215,15 +221,15 @@ export function seedEnsaioRuntime(
   target: string,
   nowMs: number,
 ): {sentinel: string} {
-  const course = path.join(runtimeDir, 'learning', 'Courses', 'calc');
+  const course = ensaioJoin(runtimeDir, 'learning', 'Courses', 'calc');
   fsPort.mkdirSync(course, {recursive: true});
   const sentinel = JSON.stringify({
     vaultPath: runtimeDir,
     courses: [{id: 'calc', name: 'Cálculo', path: course}],
   }) + '\n';
-  fsPort.writeFileSync(path.join(runtimeDir, 'config.json'), sentinel);
-  fsPort.writeFileSync(path.join(runtimeDir, 'desk.json'), JSON.stringify({courseId: 'calc'}) + '\n');
-  fsPort.writeFileSync(path.join(runtimeDir, 'update.json'), JSON.stringify({
+  fsPort.writeFileSync(ensaioJoin(runtimeDir, 'config.json'), sentinel);
+  fsPort.writeFileSync(ensaioJoin(runtimeDir, 'desk.json'), JSON.stringify({courseId: 'calc'}) + '\n');
+  fsPort.writeFileSync(ensaioJoin(runtimeDir, 'update.json'), JSON.stringify({
     release: {at: nowMs, version: target, notes: '', url: ''},
   }, null, 2) + '\n');
   return {sentinel};
@@ -236,7 +242,7 @@ export function seedEnsaioRuntime(
  */
 export function assertEnsaioSentinel(fsPort: EnsaioFs, runtimeDir: string, sentinel: string): void {
   let current = '';
-  try { current = fsPort.readFileSync(path.join(runtimeDir, 'config.json'), 'utf8'); } catch { /* vira a recusa abaixo */ }
+  try { current = fsPort.readFileSync(ensaioJoin(runtimeDir, 'config.json'), 'utf8'); } catch { /* vira a recusa abaixo */ }
   if (current !== sentinel) {
     throw Error(`sentinela do runtime alterada: recebido ${JSON.stringify(current)}, esperado o config.json que o ensaio semeou`);
   }
