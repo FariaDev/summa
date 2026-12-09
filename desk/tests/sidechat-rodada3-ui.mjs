@@ -155,7 +155,7 @@ await block('rodada3-escopo-composer',async ctx=>{
  await layoutStable(page,'#sidechat');
  const docked=await scopeAndPrompt(page);
  assert.equal(docked.noteVisible,true,`900×650: a legenda "Só aqui" fica visível (veio "${docked.noteText}")`);
- assert.equal(docked.refreshSpanVisible,false,'900×650: o "Atualizar contexto" vira ícone antes de a legenda sumir');
+ assert.equal(docked.refreshSpanVisible,true,'900×650: o rótulo do "Atualizar contexto" fica visível (#754)');
  const expected=docked.lineHeight*3+docked.paddingTop+docked.paddingBottom;
  assert.ok(near(docked.fieldHeight,expected,1),`900×650: campo preso com ${docked.fieldHeight.toFixed(1)}px; 3 linhas de ${docked.lineHeight}px + respiro = ${expected.toFixed(1)}px`);
 

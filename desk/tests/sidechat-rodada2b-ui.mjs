@@ -63,7 +63,7 @@ await block('lateral-rodada2b-escopo',async ctx=>{
  });
  assert.ok(narrow.composerWidth<300,`o composer estreito tem ${narrow.composerWidth.toFixed(1)}px (esperado <300px)`);
  assert.notEqual(narrow.noteDisplay,'none','entre 200 e 300px a legenda segue visível');
- assert.equal(narrow.refreshSpanDisplay,'none','abaixo de 300px o "Atualizar contexto" vira ícone antes de a legenda sumir');
+ assert.notEqual(narrow.refreshSpanDisplay,'none','abaixo de 300px o rótulo do "Atualizar contexto" segue visível (#754)');
  assert.equal(narrow.lockVisible,true,'o cadeado continua visível na janela estreita');
  assert.equal(narrow.lockLabel,'Fora da sessão principal','o nome acessível do cadeado fica na janela estreita');
 

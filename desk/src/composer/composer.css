@@ -99,19 +99,17 @@
 #sidechat-scope-lock .icon{width:12px;height:12px}
 #sidechat-scope-lock:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
 #sidechat-scope button .icon{width:12px;height:12px}
-/* Coluna estreita (900×650): a ação vira só o ícone, e o texto corta com
-   reticências. O nome acessível (aria-label) e a dica seguem completos. A
-   legenda "Só neste chat" só some abaixo de 200px (rodada 3, achado 3): a
-   prioridade de corte é o rótulo do "Atualizar contexto" antes dela. */
+/* Coluna estreita (900×650): o rótulo do "Atualizar contexto" nunca vira só
+   ícone (#754, sucedendo a rodada 5) — quem trunca é o nome do material, com
+   reticências, e o grupo desce inteiro quando a linha não cabe. A legenda
+   "Só aqui" só some abaixo de 200px (rodada 3, achado 3). */
 #sidechat-composer{container-type:inline-size;container-name:sidechat-composer}
 @container sidechat-composer (max-width:300px){
- /* Coluna mínima: o cadeado, a legenda e o ícone precisam caber na mesma
-    linha do texto de um material curto (os 229,5px de 900×650). O aperto de
-    4px troca respiro por linha única sem tocar no texto nem nos alvos. */
  #sidechat-scope{column-gap:var(--space-1)}
  .sidechat-scope-meta{gap:var(--space-1)}
- #sidechat-scope button{width:24px;padding:0;justify-content:center}
- #sidechat-scope button span{display:none}
+ /* O texto abre a pilha na largura inteira (#754) e o grupo — cadeado,
+    legenda e ação com rótulo — desce junto para a linha de baixo. */
+ #sidechat-scope>#sidechat-scope-text{flex-basis:100%}
 }
 @container sidechat-composer (max-width:200px){
  #sidechat-scope-note{display:none}

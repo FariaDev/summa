@@ -86,7 +86,7 @@ await withArtifacts('rodada4-escopo',async ctx=>{
  assert.ok(docked.text.width>=dockedContent-4,`900×650: o escopo mede ${docked.text.width.toFixed(1)}px; a linha inteira do composer tem ${dockedContent.toFixed(1)}px (esperado ≥ ${(dockedContent-4).toFixed(1)})`);
  assert.ok(docked.text.bottom<=docked.note.top+0.5,`900×650: o escopo fica acima da legenda (texto termina em ${docked.text.bottom.toFixed(1)}, legenda começa em ${docked.note.top.toFixed(1)})`);
  assert.equal(docked.note.visible,true,`900×650: a legenda "Só aqui" segue visível (veio "${docked.note.text}")`);
- assert.equal(docked.refresh.spanVisible,false,'900×650: o "Atualizar contexto" segue só o ícone');
+ assert.equal(docked.refresh.spanVisible,true,'900×650: o rótulo do "Atualizar contexto" fica visível (#754)');
  assert.ok(near(docked.field.height,86,1),`900×650: campo com ${docked.field.height.toFixed(1)}px (esperado 86px ±1)`);
 
  /* Janela solta a 380×800 e 420×1000: o texto usa a linha toda, acima da
