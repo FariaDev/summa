@@ -3,7 +3,7 @@ const {app,BrowserWindow,ipcMain,dialog,shell,Menu,screen,systemPreferences,nati
 const crypto=require('node:crypto');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
 const {rendererEntry,loadRenderer}=require('./renderer-entry.cjs');
-const {promisify}=require('node:util');const {execFile,spawn}=require('node:child_process');const {once}=require('node:events');
+const {promisify}=require('node:util');const {execFile}=require('node:child_process');
 const execFileAsync=promisify(execFile);const {enableDeskCompileCache}=require('./compile-cache.cjs');
 const {electronUserData}=require('./user-data.cjs');
 /* Bytecode da partida na pasta de dados do usuário; sem API/permissão, abre sem cache (#desempenho). */
@@ -74,7 +74,7 @@ function defaultUserData(){
  try{return electronUserData(app);}catch{return path.join(os.homedir(),'.mesa-de-estudos');}
 }
 const bootStart=loadBootState({app,envRuntime,persistConfig,deskDir,freeId:FREE_ID,message,logText:raw=>languageHost.logText(raw),defaultUserData});
-const {configFile,runtime,ggbCache,logFile,appendLog,stateFile,courseStates,pendingDialogs,allowed,allowedXopp,pdfDisk,pdfGrants,deskVersionLabel,primeDeskVersion,takeCorruptNotice}=bootStart;
+const {configFile,runtime,ggbCache,logFile,appendLog,stateFile,courseStates,pendingDialogs,allowed,allowedXopp,pdfDisk,pdfGrants,deskVersionLabel,primeDeskVersion}=bootStart;
 let config=bootStart.config,courses=bootStart.courses,courseId=bootStart.courseId,course=bootStart.course,state=bootStart.state,session=bootStart.session;
 const {cleanNotebookLeftovers,xournalPluginDirs}=require('./notebook-leftovers.cjs');
 const TEST_MODE=process.env.DESK_TEST==='1';
@@ -134,7 +134,7 @@ const live={
 };
 /** O estado vivo que os hosts recebem (#43 fase 3: o tipo deles sai daqui). @typedef {typeof live} DeskLive */
 const bootWiring=wireBootHosts({boot:bootStart,live,registrar,deskDir,freeId:FREE_ID,testMode:TEST_MODE,trustedMainSender,languageHost:()=>languageHost,message,openExternalLink,confirmExternalLink,BrowserWindow,WebContentsView,dialog,nativeImage,sessionFromPartition:partition=>require('electron').session.fromPartition(partition),roundsLocked:()=>rounds.locked(),primeDeskVersion,registerTutorLivro:inner=>require('./src/livros/tutor-host.cjs').registrarTutorLivro({runtime,ipcMain,allowSender:trustedMainSender,...inner})});
-const {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,openCodeDefault,defaultEngine,newSessionPath,resumeSession,visibleEngines,descriptorCache,conversationData,sessionInfo,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile,engineFacts,engineFactsPrime,legacyHistory,historyIdentity,sessionHandoff,readableImage,promptImages,trimMessageImages,openCodeTutor,connect,assertIdle,stopBridge,parkBridge,stopParkedBridges,activityStore,isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse,courseSessions,rememberSession,persist,captureGgbSnapshotTarget,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData,isFree,assertNoFreeMutation,assertNoNav,freeMutate,activityMutate,withHostNav,runFreePromotion,ggb,sidechatManager,tutorMaterialBridge,activityRuntime,linkConfirmHost,reviewProposalHost,activityPreview,figurePreview,pdfPageReader,quizSecaoLivro,provaCapituloLivro,exerciciosLivro,tutorLivro,freeJobs,chatPdfHost,activityHost,activityBridge,materialPreviewHost,validPdf,captureHelper,depsAtividadeLivro,readTutorNotebook,captureAvailable,windowCaptureAvailable,captureAvailabilityPayload,ambitusLinked,setAmbitusLinked,startBootReady,closePdfRenderer}=bootWiring;
+const {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,defaultEngine,newSessionPath,visibleEngines,conversationData,sessionInfo,testClaudeSdkLoader,previewFile,engineFacts,historyIdentity,sessionHandoff,readableImage,promptImages,trimMessageImages,openCodeTutor,connect,assertIdle,stopBridge,parkBridge,stopParkedBridges,activityStore,isPromotedRecord,freeRecordForToken,ensureFreeNativePath,createFreeSession,hydrateFreeRecord,freeSessionList,focusFreeMaterial,applyFreeCourse,courseSessions,rememberSession,persist,applyCourse,reviewPayload,bookmarksPayload,rememberPdfModel,materialContext,initialData,isFree,assertNoFreeMutation,assertNoNav,freeMutate,withHostNav,runFreePromotion,ggb,sidechatManager,tutorMaterialBridge,activityRuntime,linkConfirmHost,reviewProposalHost,activityPreview,figurePreview,pdfPageReader,quizSecaoLivro,provaCapituloLivro,exerciciosLivro,tutorLivro,freeJobs,chatPdfHost,activityHost,activityBridge,materialPreviewHost,validPdf,captureHelper,depsAtividadeLivro,readTutorNotebook,captureAvailable,windowCaptureAvailable,captureAvailabilityPayload,ambitusLinked,setAmbitusLinked,startBootReady,closePdfRenderer}=bootWiring;
 
 
 
