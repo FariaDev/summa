@@ -147,8 +147,9 @@ function createOpenCodeTutorHost({live, runtime, ggbBridge, appendLog, captureAc
       conversationId: live.session, sessionId: record.nativeSessionId, resume: record.nativeEstablished, directory: cwd,
       systemPrompt, selection: {model: record.model || null, effort: record.effort || null}, sessionTitle: sessionTitle(),
       ...ownerSeat(), persistDelivery: persistence.persistDelivery, log, readVersion,
-      /* O servidor cunha o `ses_` na primeira ligação; o descritor o guarda uma vez. */
-      onSessionId: (id) => { if (live.session !== descriptorAtConnect) return; conversations.updateClaudeConversation(descriptorAtConnect, {nativeSessionId: id}, {runtime}); },
+      /* O servidor cunha o `ses_` na primeira ligação; o descritor o guarda uma vez.
+         Devolver `false` ao declinar diz ao adaptador que a gravação continua pendente (#771). */
+      onSessionId: (id) => { if (live.session !== descriptorAtConnect) return false; conversations.updateClaudeConversation(descriptorAtConnect, {nativeSessionId: id}, {runtime}); },
       mcpConfig: () => mesaMcpConfig({execPath, ggbBridge: ggbBridge(), activityGrant, materialGrant: live.tutorMaterialGrant, cardGrant: activityGrant, tutorLanguage: live.languageHost.tutorLanguage()}),
       /* #55: sem as ferramentas da Mesa, o tutor recebe esta linha no idioma
          dele e diz ao aluno em vez de improvisar `read`/`skill`. */
