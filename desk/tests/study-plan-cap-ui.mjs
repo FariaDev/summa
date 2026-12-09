@@ -34,6 +34,8 @@ await withArtifacts('plano-limite',async ctx=>{
  assert.equal(examTreatment.weight,'500','Adicionar prova com o mesmo peso de Nova tarefa');
  assert.ok(examTreatment.plus.includes('+'),`o "+" do Adicionar prova vem do ::before (${examTreatment.plus})`);
  assert.equal(examTreatment.icons,0,'Adicionar prova sem ícone manual de mais');
+ const edges=await page.evaluate(()=>{const left=s=>document.querySelector(s).getBoundingClientRect().left;return {task:left('[data-action="add"]'),exam:left('[data-action="exam-add"]')};});
+ assert.ok(Math.abs(edges.exam-edges.task)<=1,`os dois botões de adicionar começam na mesma borda esquerda (${edges.task} × ${edges.exam})`);
  await last.press('Enter');
  assert.equal(await fields.count(),200,'Enter ainda cria a tarefa 200');
  await last.fill('Questão 200');

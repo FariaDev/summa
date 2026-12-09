@@ -69,6 +69,10 @@
 .study-plan-exam time{color:var(--muted);font-variant-numeric:tabular-nums}
 .study-plan-exam-offers{grid-column:1/-1;padding-inline-start:0;column-gap:var(--space-4)}
 #study-plan-pop .study-plan-exam-offers>button{color:var(--muted);text-align:left}
+/* #815: a borda esquerda do "Adicionar prova" é a mesma do "Nova tarefa" —
+   a seção de provas tem padding lateral próprio (--space-6) e a margem do
+   botão é a mesma nos dois (--space-3), então o botão compensa o padding. */
+#study-plan-pop .study-plan-exams>.study-plan-add{margin-left:calc(var(--space-3) - var(--space-6))}
 .study-plan-exam-form{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-3);padding:var(--space-3);background:var(--code);border-radius:var(--r-sm)}
 .study-plan-exam-form label{display:grid;gap:var(--space-1);font-size:var(--fs-xs);color:var(--muted)}
 .study-plan-exam-form input{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--raised);padding:var(--space-2);font:inherit;color:var(--fg)}
