@@ -130,9 +130,15 @@ function gitCheckout(sourcePath,io={}){
 function homePathLabel(location,home=os.homedir()){
  const full=path.resolve(String(location||''));
  const base=path.resolve(String(home||''));
+ /* macOS e Windows não diferenciam caixa no caminho (#665-6): `/users/ana`
+    é a mesma casa de `/Users/ana`; sem a dobra o `relative` começa com `..`
+    e o caminho completo vazaria para log/erro. */
+ const foldCase=process.platform==='win32'||process.platform==='darwin';
+ const folded=value=>foldCase?value.normalize('NFC').toLowerCase():value;
+ if(folded(full)===folded(base))return '~';
+ if(foldCase&&folded(full).startsWith(`${folded(base)}${path.sep}`))return path.join('~',full.slice(base.length+1));
  const relative=path.relative(base,full);
- const same=process.platform==='win32'?full.toLowerCase()===base.toLowerCase():full===base;
- if(!same&&(relative.startsWith('..')||path.isAbsolute(relative)))return full;
+ if(relative.startsWith('..')||path.isAbsolute(relative))return full;
  if(!relative)return '~';
  return path.join('~',relative);
 }

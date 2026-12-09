@@ -130,15 +130,30 @@ function fallbackConversations(){
 }
 async function renderConversations(){
  const list=$('#conv-list');if(!list)return;
+ /* Falha registrada, não engolida (#706-4): o motivo vai para o desk.log e o
+    desfecho vira aviso; o fallback abaixo continua valendo. */
+ const consultConversations=async()=>{
+  try{
+   if(typeof window.desk.conversations==='function')return{response:await window.desk.conversations(),failed:false};
+  }catch(error){
+   try{window.desk.logError?.(`conversations: ${error?.message||error}`)?.catch?.(()=>{});}catch{}
+  }
+  return{response:null,failed:true};
+ };
  /** @type {unknown} */
  let response;
+ /** @type {boolean} */
+ let failed;
  for(;;){
   const courseId=S.currentCourseId,sessions=S.sessions;
-  response=null;
-  try{if(typeof window.desk.conversations==='function')response=await window.desk.conversations();}catch{}
+  ({response,failed}=await consultConversations());
   if(courseId===S.currentCourseId&&sessions===S.sessions)break;
  }
- const items=Array.isArray(response)&&response.length?response:fallbackConversations();
+ if(failed)toast(t('session.loadFailed'));
+ /* Vazio legítimo ≠ falha (#690-1): o host respondeu sem conversa alguma e a
+    lista mostra o estado vazio; o fallback em memória é só para a falha do IPC
+    (response null), que não pode ressuscitar conversa já apagada. */
+ const items=Array.isArray(response)?response:fallbackConversations();
  list.replaceChildren();
  if(!items.length){const empty=document.createElement('p');empty.className='conv-empty';empty.textContent=t('session.empty');list.append(empty);return;}
  for(const item of items){

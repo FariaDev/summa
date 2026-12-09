@@ -2460,6 +2460,7 @@
   "session.aria": "Session: {name}. Open the course's session list",
   "session.dated": "Session from {when}",
   "session.empty": "No sessions in this course yet.",
+  "session.loadFailed": "Could not load this course's conversations.",
   "session.exported": "Session exported: {file}",
   "session.noPreview": "No messages yet",
   "session.legacy.body": "Old session, read-only.",

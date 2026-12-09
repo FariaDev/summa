@@ -251,6 +251,20 @@ law config_cursos_preserva_ordem_e_filtra:
     C.CourseFacts{Some{"a"}, Some{"A"}, Some{"/a"}, None{}}
   ]) == [C.Course{"b", "b", "/b"}, C.Course{"a", "A", "/a"}] : List<&2, C.Course>}
 
+# Id repetido: a primeira ocorrência vence; a segunda não sombreia nem volta (#665-5).
+law config_curso_id_repetido_cai:
+  {C.normalizeCourses([
+    C.CourseFacts{Some{"a"}, Some{"A"}, Some{"/a"}, Some{"a"}},
+    C.CourseFacts{Some{"a"}, Some{"Outra"}, Some{"/outra"}, Some{"outra"}}
+  ]) == [C.Course{"a", "A", "/a"}] : List<&2, C.Course>}
+
+# Mesmo path com outro id: só a primeira fica (#665-5).
+law config_curso_path_repetido_cai:
+  {C.normalizeCourses([
+    C.CourseFacts{Some{"a"}, Some{"A"}, Some{"/p"}, Some{"p"}},
+    C.CourseFacts{Some{"b"}, Some{"B"}, Some{"/p"}, Some{"p"}}
+  ]) == [C.Course{"a", "A", "/p"}] : List<&2, C.Course>}
+
 # Curso dentro do normalize completo.
 law config_normalize_cursos:
   {coursesOf(C.normalize(C.ConfigFacts{None{}, None{}, None{}, None{}, None{}, None{},

@@ -21,7 +21,7 @@ import {registerLayoutSurface, applyViewLayout, initLayoutPresetsUI} from './lay
  * @example const layoutPresetsUi = initLayoutSurface({readChatCollapsed: () => chatCollapsed, setChatCollapsed});
  */
 export function initLayoutSurface({readChatCollapsed, setChatCollapsed}) {
-  const panels = () => /** @type {{minimized: boolean, toggleMinimized: (value: boolean) => void}[]} */ (S.panels);
+  const panels = () => S.panels;
   const layoutSurface = {
     save: () => save(true),
     panelCount: () => S.panels.length,

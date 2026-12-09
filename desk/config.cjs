@@ -145,6 +145,31 @@ function warnInvalidCourseColor(courseId,value){
  console.warn(`config.json: cor da matéria ${courseId||'(sem id)'} ignorada: recebido "${received}"; esperado #rrggbb`);
 }
 
+/* Matéria duplicada descartada pelo normalize (#706-3): o núcleo decide (a
+   primeira ocorrência vence), a fronteira registra em JSON o que caiu e quem
+   venceu. O main liga o setter ao `appendLog`; sem host (CLI/teste), o default
+   avisa no stderr como `warnInvalidCourseColor`. */
+let duplicateCourseLog=line=>console.warn(line);
+function setDuplicateCourseLog(logLine){
+ duplicateCourseLog=typeof logLine==='function'?logLine:line=>console.warn(line);
+}
+
+function logDroppedDuplicateCourses(rawCourses){
+ const kept=[];
+ for(const entry of rawCourses){
+  if(!entry||typeof entry!=='object')continue;
+  const id=rawCourseId(entry);
+  const coursePath=typeof entry.path==='string'?entry.path.trim():'';
+  if(!id||!coursePath)continue;
+  const winner=kept.find(keptCourse=>keptCourse.id===id||keptCourse.path===coursePath);
+  if(winner){
+   duplicateCourseLog(JSON.stringify({event:'config.courseDuplicateDropped',discarded:{id,path:path.basename(coursePath)},kept:{id:winner.id,path:path.basename(winner.path)}}));
+   continue;
+  }
+  kept.push({id,path:coursePath});
+ }
+}
+
 function courseColors(rawCourses){
  const colors=new Map();
  for(const entry of Array.isArray(rawCourses)?rawCourses:[]){
@@ -165,6 +190,7 @@ function normalizeDesk(raw){return fromDesk(configCore.normalizeDesk(deskFacts(r
 
 function normalize(raw={}){
  const rawCourses=Array.isArray(raw.courses)?raw.courses:[];
+ logDroppedDuplicateCourses(rawCourses);
  return fromConfig(configCore.normalize({
   $:'ConfigFacts',
   vaultPath:stringFact(raw.vaultPath),
@@ -325,4 +351,4 @@ function pickPdfs(library,panels){
  return picked;
 }
 
-module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,parseConfigJson,readConfig,writeConfig,quarantineCorruptConfig,newestCorruptConfigBackup,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};
+module.exports={HOME_VAULT,installRoot,hasSourceTree,legacyCloneRuntime,seedRuntimePath,defaultDesk,normalizeDesk,normalize,setDuplicateCourseLog,parseConfigJson,readConfig,writeConfig,quarantineCorruptConfig,newestCorruptConfigBackup,homeVaultExists,seedConfig,needsSetup,nameMatches,pickPdfs};
