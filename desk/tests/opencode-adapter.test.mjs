@@ -750,6 +750,11 @@ test('padrão aplicado com envio novo durante o POST ainda avisa a seleção apl
   await waitFor(serve.requests, (item) => item.method === 'POST' && item.url.endsWith('/model'), 'POST do padrão em voo');
   await adapter.send({id: 'u2', text: 'de novo'});
   const warning = await waitFor(events, (item) => item.type === 'warning' && item.code === 'OPENCODE_MODEL_UNAVAILABLE' && item.turnId === 'u1', 'aviso do padrão aplicado');
+  /* O aviso tardio sai depois que o u2 virou o run corrente: o runId do
+     evento é o da Q1 recusada, senão o chat carimba a marca no turno errado
+     (§657 re-checagem). */
+  const refusal = events.find((item) => item.type === 'model_refusal');
+  assert.equal(warning.runId, refusal?.turnKey, 'o aviso tardio carrega o runId do turno recusado, não o corrente');
   assert.equal(warning.applied, true, 'o padrão foi aplicado antes do envio novo');
   assert.deepEqual(warning.selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, 'a seleção aplicada viaja para o serviço gravar');
   assert.deepEqual(adapter.controlsSnapshot().selection, {model: 'opencode/deepseek-v4.1-flash-free', effort: null});

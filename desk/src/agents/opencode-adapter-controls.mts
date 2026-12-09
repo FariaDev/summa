@@ -73,6 +73,7 @@ function sameRefusal(adapter, model, turn, epoch, deliveryEpoch) {
  * @param {string} saved
  * @param {string} refusedTurn
  * @param {string} refusedKey
+ * @param {string} refusedRunId
  * @param {number} epoch
  * @param {number} deliveryEpoch
  * @returns {Promise<void>}
@@ -84,13 +85,18 @@ function sameRefusal(adapter, model, turn, epoch, deliveryEpoch) {
  * @param {boolean} applied
  * @param {string} refusedTurn
  * @param {string} refusedKey
+ * @param {string} refusedRunId runId do turno recusado, capturado na recusa
  * @returns {void}
  */
-function emitRecoveryWarning(adapter, applied, refusedTurn, refusedKey) {
+function emitRecoveryWarning(adapter, applied, refusedTurn, refusedKey, refusedRunId) {
   if (!adapter.controls.notice(true, true)) return;
   const view = adapter.controls.view();
   adapter.emitEvent('warning', {
     code: 'OPENCODE_MODEL_UNAVAILABLE',
+    /* O turno DONO do aviso (§657 re-checagem): o carimbo do emitEvent é o
+       run corrente, que um envio novo já trocou — com ele, o chat carimba
+       a marca no turno errado. O payload sobrescreve o carimbo. */
+    ...(refusedRunId ? {runId: refusedRunId} : {}),
     message: message(applied ? 'opencode.controls.savedUnavailableRetry' : 'opencode.controls.savedUnavailablePick'),
     /* Identidade do turno recusado (#551): o chat prende a marca no diário
        desse turno e o serviço a grava no descritor logo depois. `turnKey` é
@@ -107,7 +113,7 @@ function emitRecoveryWarning(adapter, applied, refusedTurn, refusedKey) {
   });
 }
 
-async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, deliveryEpoch) {
+async function recoverSelection(adapter, saved, refusedTurn, refusedKey, refusedRunId, epoch, deliveryEpoch) {
   const savedSelection = {model: saved, effort: adapter.controls.selection.effort || null};
   const fallback = await adapter.controls.defaultSelection();
   if (!sameRefusal(adapter, saved, refusedTurn, epoch, deliveryEpoch)) return;
@@ -122,7 +128,7 @@ async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, 
          chegar ao serviço — senão o descritor volta ao recusado enquanto a
          sessão está no padrão (§657). A troca do aluno, se houve, grava a
          dela logo depois, pela espera que ela faz da recuperação. */
-      if (applied) emitRecoveryWarning(adapter, true, refusedTurn, refusedKey);
+      if (applied) emitRecoveryWarning(adapter, true, refusedTurn, refusedKey, refusedRunId);
       return;
     }
   }
@@ -133,7 +139,7 @@ async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, 
        "automático" — e o próximo turno tenta o padrão de novo (#652). */
     adapter.controls.selection = adapter.controls.resolve({refused: true, fallback, applied: false, saved: savedSelection});
   }
-  emitRecoveryWarning(adapter, applied, refusedTurn, refusedKey);
+  emitRecoveryWarning(adapter, applied, refusedTurn, refusedKey, refusedRunId);
 }
 
 /**
@@ -149,10 +155,11 @@ async function recoverSelection(adapter, saved, refusedTurn, refusedKey, epoch, 
 async function recoverModelChoice(adapter) {
   const refusedTurn = adapter.turn?.id || adapter.lastTurnId || '';
   const refusedKey = String(adapter.runId || refusedTurn || '');
+  const refusedRunId = String(adapter.runId || '');
   const saved = String(adapter.turn?.model || adapter.lastTurnModel || '');
   if (!saved || !refusedTurn || adapter.recoveryTurn === refusedTurn) return;
   adapter.recoveryTurn = refusedTurn;
-  const recovery = recoverSelection(adapter, saved, refusedTurn, refusedKey, adapter.selectionEpoch, adapter.deliveryEpoch);
+  const recovery = recoverSelection(adapter, saved, refusedTurn, refusedKey, refusedRunId, adapter.selectionEpoch, adapter.deliveryEpoch);
   adapter.modelRecovery = recovery;
   try {
     await recovery;
