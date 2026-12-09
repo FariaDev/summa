@@ -9,26 +9,12 @@ import {
  withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,tinyPdf,PLOT_PNG,
  reviewShot,screenshotDirectory,setTheme,freezeMotion,toastWait,sendEnabled,
  sessionTitle,currentSession,currentEngine,openSessionList,closeSessionList,sessionRows,openSessionById,
- openSessionLibrary,openNewSessionMenu,newSession,openTutorMore,tutorMore,visibleChars,resizeWindow,DESK
+ openSessionLibrary,newSession,openTutorMore,tutorMore,visibleChars,resizeWindow,DESK
 } from './helpers.mjs';
 import {layoutStable,nextFrames,pollUntil} from './waits.mjs';
 
 const out=screenshotDirectory('tutor-header');
-const CLAUDE_FIXTURE=path.join(DESK,'tests','fixtures','claude-sdk-fake.mjs');
 
-/* Claude pronto, como no switch-engine-ui: sem o SDK simulado o Claude fica
-   visível mas não pronto, e a passagem com contexto (#87) recusa o destino. */
-function claudeTrap(runtime){
- const file=path.join(runtime,'claude-fake.sh');
- fs.writeFileSync(file,['#!/bin/sh',
-  'case "$1" in',
-  '  --version) echo "2.1.296 (Claude Code)";;',
-  '  auth) echo \'{"loggedIn":true,"authMethod":"oauth","apiProvider":"firstParty"}\';;',
-  '  *) exit 1;;',
-  'esac',''].join('\n'));
- fs.chmodSync(file,0o755);
- return file;
-}
 const size=(app,page,width,height)=>resizeWindow(app,page,width,height);
 const rect=(page,selector)=>page.evaluate(sel=>{const el=document.querySelector(sel);if(!el)return null;const b=el.getBoundingClientRect();return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:b.width,height:b.height};},selector);
 const inside=(box,width,height,note)=>{
@@ -96,8 +82,7 @@ await withArtifacts('tutor-header',async ctx=>{
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
  writeDeskJson(runtime,{courseId:'calc',session:sessionA,courseStates:{calc:{session:sessionA,sessions:[{path:sessionA,started:older},{path:sessionB,started:recent}],pdfs:[{path:pdf,page:1}],study:{title:'Limites',xopp:''}}}});
  // O fake do OpenCode segura o turno por pouco tempo no modo fila.
- const app=ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_QUEUE_LOG:path.join(runtime,'queue.log'),FAKE_OPENCODE_QUEUE_HOLD_MS:'150',
-  LEARNING_DESK_CLAUDE:claudeTrap(runtime),LEARNING_DESK_CLAUDE_SDK_FACTORY:CLAUDE_FIXTURE}});
+ const app=ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_QUEUE_LOG:path.join(runtime,'queue.log'),FAKE_OPENCODE_QUEUE_HOLD_MS:'150'}});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await size(app,page,1440,900);
@@ -245,18 +230,11 @@ await withArtifacts('tutor-header',async ctx=>{
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>!document.querySelector('#chat-library-dialog').open);
 
-  /* ---------- sessão nova: motores prontos, atual primeiro (#87); Esc fecha só o menu ---------- */
-  await openNewSessionMenu(page);
-  assert.deepEqual(await page.locator('#new-session-pop button').allTextContents().then(list=>list.map(text=>text.trim())),['OpenCode (atual)','Claude (experimental)']);
-  assert.equal((await page.locator('#new-session-pop .conv-head strong').textContent()).trim(),'Nova sessão','o menu aberto mostra que nasce uma sessão nova');
-  assert.equal(await page.locator('#new-session-pop .conv-head').getAttribute('aria-hidden'),'true','o cabeçalho repete o nome do grupo, então é decorativo');
-  assert.equal(await page.locator('#new-session-pop').getAttribute('aria-label'),'Nova sessão','o menu diz que nasce uma sessão nova');
- assert.equal(await page.locator('#new-session').getAttribute('aria-expanded'),'true');
- const newSessionItemSize=await page.locator('#new-session-pop button[role="menuitem"]').first().evaluate(el=>getComputedStyle(el).fontSize);
+  /* ---------- sessão nova: com um motor só o "+" cria direto, sem menu (#721 etapa 2) ---------- */
+ await page.locator('#new-session').click({button:'right'});
+ assert.equal(await page.locator('#new-session-pop').isHidden(),true,'com um motor só o clique direito não abre menu');
+ assert.equal(await page.locator('#new-session-pop button').count(),0,'o menu não lista o motor único');
  await reviewShot(page,out,'sessao-nova-1440.png');
- await page.keyboard.press('Escape');
- await page.locator('#new-session-pop').waitFor({state:'hidden'});
- assert.equal(await page.locator('#new-session').getAttribute('aria-expanded'),'false');
  const before=await currentSession(page);
  await newSession(page);
  await page.waitForFunction(id=>document.querySelector('#session-title').dataset.session!==id,before,{timeout:30000});
@@ -400,10 +378,9 @@ await withArtifacts('tutor-header',async ctx=>{
   }
   await reviewShot(page,out,`${tag}-lista.png`);
   await closeSessionList(page);
-  await openNewSessionMenu(page);
-  inside(await rect(page,'#new-session-pop'),viewport.w,viewport.h,`${tag} menu de sessão nova`);
+  await page.locator('#new-session').click({button:'right'});
+  assert.equal(await page.locator('#new-session-pop').isHidden(),true,`${tag}: com um motor só o "+" não abre menu (#721 etapa 2)`);
   await reviewShot(page,out,`${tag}-sessao-nova.png`);
-  await page.keyboard.press('Escape');
   await openTutorMore(page);
   inside(await rect(page,'#chat-more-pop'),viewport.w,viewport.h,`${tag} Mais opções`);
   await reviewShot(page,out,`${tag}-mais-opcoes.png`);
