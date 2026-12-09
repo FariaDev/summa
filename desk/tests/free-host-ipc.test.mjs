@@ -1,6 +1,6 @@
 /* Integração IPC REAL da aba Livre no host (main.cjs/preload.cjs), com Electron
-   de verdade e fake do SDK do Claude — nenhum login, nenhum material/config
-   real. Runtime sintético em /tmp; cada teste fecha o app no finally.
+   de verdade e o OpenCode falso do harness — nenhum login, nenhum
+   material/config real. Runtime sintético em /tmp; cada teste fecha o app no finally.
 
    Cobre: aba virtual `mesa-free` no runtime (nunca no config), workspace por
    conversa A/B + restart, PDFs próprios copiados (original readonly), APIs
@@ -26,7 +26,6 @@ const store = require('../free-workspaces.cjs');
 const journal = require('../free-promotion.cjs');
 const conversations = require('../src/agents/conversations.cjs');
 const DESK = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const CLAUDE_SPY = path.join(DESK, 'tests', 'fixtures', 'claude-sdk-free-spy.mjs');
 
 const runtimes = [];
 after(() => {
@@ -64,10 +63,7 @@ function launch(fx) {
     cwd: DESK,
     env: testEnv({
       LEARNING_DESK_RUNTIME: fx.runtime,
-      LEARNING_DESK_VISIBLE_ENGINES: 'claude',
-      LEARNING_DESK_CLAUDE_SDK_FACTORY: CLAUDE_SPY,
-      FAKE_CLAUDE_STORE: path.join(fx.runtime, 'claude-store'),
-      FAKE_CLAUDE_SYSTEM_LOG: fx.claudeLog,
+      LEARNING_DESK_VISIBLE_ENGINES: 'opencode',
     }),
   });
 }

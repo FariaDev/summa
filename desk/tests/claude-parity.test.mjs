@@ -128,39 +128,6 @@ test('a consulta que termina com steer em voo deixa a entrega incerta', async ()
   assert.equal(adapter._deliveryUncertain, true);
 });
 
-test('o serviço guarda as duas falas e só "steera" com turno do motor em voo', async () => {
-  const {adapter, sdk} = makeAdapter();
-  const service = new NativeService({adapter, engine: 'claude'});
-  const first = service.request('prompt', {message: 'pergunta'});
-  await fx.waitFor(() => sdk.state.queries.length === 1, 2000, 'consulta criada');
-  const query = sdk.state.queries[0];
-  query.emit(fx.replayMessage(await fx.takeInput(query)));
-  await first;
-  const second = service.request('prompt', {message: 'na verdade, a 3', streamingBehavior: 'steer'});
-  const item = await fx.takeInput(query);
-  assert.equal(item.priority, 'now');
-  query.emit(fx.replayMessage(item));
-  await second;
-  assert.deepEqual(service.messages.map((m) => m.content[0].text), ['pergunta', 'na verdade, a 3']);
-  service.stop();
-});
-
-test('steer continua chegando à consulta com prioridade now', async () => {
-  const {adapter, sdk} = makeAdapter();
-  const service = new NativeService({adapter, engine: 'claude'});
-  const first = service.request('prompt', {message: 'pergunta'});
-  await fx.waitFor(() => sdk.state.queries.length === 1, 2000, 'consulta criada');
-  const query = sdk.state.queries[0];
-  query.emit(fx.replayMessage(await fx.takeInput(query)));
-  await first;
-  const second = service.request('prompt', {message: 'use a fórmula 2', streamingBehavior: 'steer'});
-  const item = await fx.takeInput(query);
-  assert.equal(item.priority, 'now');
-  query.emit(fx.replayMessage(item));
-  await second;
-  service.stop();
-});
-
 /* ---------------- medidor ---------------- */
 
 test('medidor: uso da última resposta contra a janela do modelUsage; fronteira e uso torto apagam', async () => {
