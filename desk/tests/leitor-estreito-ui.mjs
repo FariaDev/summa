@@ -302,12 +302,10 @@ await withArtifacts('leitor-estreito-duas-materias',async ctx=>{
 });
 
 await withArtifacts('leitor-estreito-preset-medida',async ctx=>{
- /* #623 comentário (b): a insistência do preset não pode depender de a
-    medição da grade já ter assentado quando `applyReference` roda — se o
-    recolher do tutor virar animado (transição de largura), a medida do
-    instante é a antiga e a insistência se perderia. Aqui a medida é
-    adulterada só durante o `applyLayout` (grade "larga" falsa); a real,
-    estreita, volta logo depois e o `apply` reaplica. */
+ /* #623 comentário (b): a medição da grade no gesto não pode virar
+    insistência se estreitar depois (revisão #714). Aqui a medida é
+    adulterada só durante o `applyLayout` (grade "larga" falsa): gesto
+    largo, e a real, estreita, volta logo depois recolhendo. */
  const runtime=ctx.runtime=newRuntime('leitor-estreito-preset');
  const course=seedCourse(runtime,'Test');
  fs.writeFileSync(path.join(course,'Limites.pdf'),CORPO);
@@ -329,13 +327,22 @@ await withArtifacts('leitor-estreito-preset-medida',async ctx=>{
    presets.applyLayout({chatWidth:390,calcHeight:220,pdfSplit:0.5,chatCollapsed:false,calculatorCollapsed:false,referenceVisible:true,minimized:[false,false]});
   }finally{grid.getBoundingClientRect=original;}
  });
- /* A grade real volta a estreita: o reapply (o que o ResizeObserver faz
-    quando a largura atravessa o piso) decide com a medida certa. */
+ /* A grade real volta a estreita: o reapply decide com a medida certa.
+    Revisão #714: gesto julgado pela medida do instante — larga (a falsa
+    de cima) não pede dois leitores na estreita, então recolhe. */
  await page.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.apply();});
  await settle(page);
- assert.equal((await leitoresVisiveis(page)).length,2,'o preset insistiu mesmo com a medida do instante errada: dois leitores ficam');
+ assert.equal((await leitoresVisiveis(page)).length,1,'medida do instante larga: ao assentar estreita, um leitor fica');
+ /* Revisão #714 item 1: gesto com a grade larga (1400) e estreitar logo
+    depois não vira insistência — um leitor legível, não dois espremidos. */
+ await resizeWindow(ctx.app,page,1400,650,{content:true});
+ await assertLeitores(page,'1400px gesto largo',2);
+ await page.evaluate(async()=>{const mod=await import('./src/support.mjs');mod.mostrarFormulario();});
+ await resizeWindow(ctx.app,page,900,650,{content:true});
+ await settle(page);
+ await assertLeitores(page,'900px estreitou depois do gesto largo',1);
  assert.deepEqual(errors,[]);
- console.log('PASS: preset insiste sem depender da medida assentada (#623)');
+ console.log('PASS: gesto largo não vira insistência na estreita (#623 revisão)');
 });
 
 console.log('shots em',SHOT_DIR);
