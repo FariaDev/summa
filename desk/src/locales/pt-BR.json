@@ -1504,7 +1504,7 @@
   "freeModels.test.ok": "A chave funciona.",
   "freeModels.test.shape": "Isso não parece uma chave do OpenCode: começa com sk-, sem espaços.",
   "freeModels.test.unexpected": "O OpenCode respondeu de um jeito inesperado. Tente de novo mais tarde.",
-  "ggb.bar.note": "O tutor pode ler e comandar o applet pela ferramenta geogebra.",
+  "ggb.bar.note": "Peça ao tutor para construir e conferir aqui.",
   "ggb.bar.loading": "Carregando o GeoGebra…",
   "ggb.bar.failed": "O GeoGebra não carregou. Recarregue a aba.",
   "ggb.bar.saveFailed": "Não deu para salvar a construção; exporte-a antes de fechar o app.",
