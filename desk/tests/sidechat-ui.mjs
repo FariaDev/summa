@@ -217,14 +217,14 @@ await withArtifacts('area-apoio-e-lateral',async ctx=>{
  assert.equal(await page.locator('#theme-mode').inputValue(),themeBefore,'o select do tema reflete o estado');
  await page.locator('#theme-mode').selectOption('dark');
  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark',undefined,{timeout:5000});
- await page.locator('#settings-dialog button[value="cancel"]').last().click();
+ await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
- assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark','o tema vale na hora e Cancelar não o desfaz (estado de interface, como o acento)');
+ assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark','o tema vale na hora e fechar não o desfaz (estado de interface, como o acento)');
  await page.keyboard.press('ControlOrMeta+,');
  await page.waitForSelector('#settings-dialog[open]');
  await page.locator('#settings-tab-avisos').click();
  assert.equal(await page.locator('#theme-mode').inputValue(),'dark','o select reabre refletindo o tema aplicado');
- await page.locator('#settings-save').click();
+ await page.keyboard.press('Escape'); /* #624: sem Salvar na seção ao vivo */
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark',undefined,{timeout:5000}).catch(()=>{});
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'dark','Salvar mantém o tema');
