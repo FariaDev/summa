@@ -134,6 +134,25 @@ await withArtifacts('readers-language', async (ctx) => {
     console.log('captura:', shot);
   }
   assert.equal(afterPrinted, !beforePrinted, 'a ação Página impressa continua funcionando após trocar o idioma');
+  /* #788: o botão fecha o bloco do Leitor 1 (fio embaixo, sublinhado de ação
+     como os demais links da seção) em vez de flutuar como rótulo órfão entre
+     a dica de termos e o "Leitor 2". */
+  const printedGroup = await page.evaluate(() => {
+    const rect = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    const hint = rect('#cfg-layout-prefer-hint-1');
+    const printed = rect('#cfg-layout-printed-1');
+    const nextLegend = document.querySelector('#cfg-layout-panel-2 > legend')?.getBoundingClientRect();
+    const panel = document.querySelector('#cfg-layout-panel-1');
+    return {
+      borderBottomWidth: panel ? getComputedStyle(panel).borderBottomWidth : '',
+      decoration: document.querySelector('#cfg-layout-printed-1') ? getComputedStyle(document.querySelector('#cfg-layout-printed-1')).textDecorationLine : '',
+      before: printed && hint ? printed.top - hint.bottom : -1,
+      after: printed && nextLegend ? nextLegend.top - printed.bottom : -1,
+    };
+  });
+  assert.equal(printedGroup.borderBottomWidth, '1px', 'o bloco do Leitor 1 fecha com um fio depois do Numeração impressa');
+  assert.match(printedGroup.decoration, /underline/, 'Numeração impressa lê como ação (sublinhado), não como rótulo');
+  assert.ok(printedGroup.after > printedGroup.before, `o botão fica colado no grupo dele (antes ${printedGroup.before}px, depois ${printedGroup.after}px)`);
   await page.locator('#cfg-layout-printed-1').click();
   await page.screenshot({path: path.join(OUT, 'd1-ajustes-leitores-pt-light-1440x900.png')});
   await switchLanguage('en');
