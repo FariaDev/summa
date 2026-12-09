@@ -6,8 +6,19 @@ export const eExercicios=titulo=>/^(?:exercises|exerc[ií]cios)\b/i.test(titulo.
    capítulo (e não oferecer prova), o índice usa para `paginasRespostas`. A
    comparação é no título normalizado (sem acento nem caixa), com padrões
    fechados para "References and pointers" e "Index Theory" continuarem
-   capítulos (#581). */
+   capítulos (#581). Palavra ambígua de tema ("answers", "solutions",
+   "respostas") só casa no título inteiro, sozinha ou atrás de prefixo
+   fechado: "Answers and Questions in Physics" e "Respostas imunes" são
+   capítulos, não gabarito (#659). Idioma inequívoco ("gabarito", "answer
+   key") casa como palavra solta. */
 const TITULO_SEM_PROVA=[
+ /^answers?$/,
+ /^solutions?$/,
+ /^respostas$/,
+ /^selected (?:answers?|solutions?)$/,
+ /^appendix\s*(?:[a-z]\s*)?[:.\-]?\s*(?:answers?|solutions?)$/,
+ /^chave de respostas$/,
+ /^folha de respostas$/,
  /\b(?:answers?|solutions?|hints and solutions)\b.*\b(?:exercises?|problems?)\b/,
  /\bsolutions manual\b/,
  /\banswer key\b/,

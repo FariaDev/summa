@@ -8,7 +8,7 @@ import {detectarFiguras} from '../src/livros/indice-figuras.mjs';
 import {atribuirPassos} from '../src/livros/indice-passos.mjs';
 import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../src/livros/indice-sumario.mjs';
 import {identificarExercicios} from '../src/livros/indice-exercicios.mjs';
-import {eSecaoSemProva} from '../src/livros/secao-capitulo.mjs';
+import {derivarSecoes,eSecaoSemProva} from '../src/livros/secao-capitulo.mjs';
 
 const bloco=(tipo,caixa,texto='')=>({tipo,caixa,texto,exercicio:null});
 const item=(str,x,y,width=80,h=11,fontName='normal')=>({str,transform:[h,0,0,h,x,y],width,fontName});
@@ -298,4 +298,18 @@ test('gabarito e fim de livro cobrem as famílias do revisor; falsos positivos f
  for(const titulo of ['Answering questions with data','Index Theory','Credit risk','References and pointers',
   'Respostas a perguntas frequentes','Answer sets','Chapter 1','Appendix A','Exercises','Credit'])
   assert.equal(eSecaoSemProva(titulo),false,titulo);
+});
+
+test('gabarito com título curto não vira capítulo nem perde as páginas de resposta (#659)',()=>{
+ for(const titulo of ['Answers','Respostas','Selected Answers','Solutions','Appendix: Answers',
+  'Chave de respostas','Folha de respostas','Gabarito','Respostas dos exercícios','Answers to Selected Exercises'])
+  assert.equal(eSecaoSemProva(titulo),true,titulo);
+ for(const titulo of ['Respostas imunes','Answers and Questions in Physics'])
+  assert.equal(eSecaoSemProva(titulo),false,titulo);
+ for(const titulo of ['Answers','Respostas','Selected Answers']){
+  const derivado=derivarSecoes({paginas:8,secoes:[{titulo:'Chapter 1',pagina:2,nivel:1},
+   {titulo:'Chapter 2',pagina:4,nivel:1},{titulo,pagina:7,nivel:1}]});
+  assert.equal(derivado.capitulos,2,titulo);
+  assert.deepEqual(derivado.paginasRespostas,[7,8],titulo);
+ }
 });
