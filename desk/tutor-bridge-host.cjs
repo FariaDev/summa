@@ -19,7 +19,7 @@ const {message}=require('./src/i18n.mjs');
  * Cria a ponte do tutor sobre o estado vivo do main.
  * Recebe o `live` (sessão, matéria, ponte, concessões, janela e os serviços
  * criados depois), pastas, o host do GeoGebra, o log e as funções do motor do
- * tutor; devolve connect, assertIdle e stopBridge.
+ * tutor; devolve connect, assertIdle, stopBridge e parkBridge (#641).
  * @param {{live: import('./main.cjs').DeskLive, runtime: string,
  *   ggb: import('./types/main-hosts').GeogebraHost, pendingDialogs: Set<string>,
  *   appendLog: import('./types/host-deps').AppendLog,
@@ -39,8 +39,33 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
      compartilham a mesma montagem em vez de subir duas pontes. A geração
      descarta a montagem que o stopBridge atravessou (#r5-D). */
   let connecting=null;let bridgeSeq=0;
+  /* Pontes OpenCode estacionadas por conversa (#641): a troca de matéria não
+     derruba a ponte ociosa da conversa anterior; ela volta quente (serve,
+     MCP da pasta, sessão, SSE e concessões) e nunca recebe turno da conversa
+     nova — quem pede a ponte é sempre o `live.session` da vez. O teto é
+     pequeno porque cada estacionada segura um SSE e um MCP no serve. */
+  const parkedBridges=new Map();
+  const MAX_PARKED_BRIDGES=3;
+  /** @typedef {{bridge: {engine: string, _stopped?: boolean, stop: (options: {reason: string, keepStarting: boolean}) => unknown, removeAllListeners?: () => void}, activityGrant: {token: string}|null, tutorMaterialGrant: {token: string}|null, activityCalls: ReturnType<typeof import('./src/agents/opencode-activity-calls.cjs').createOpenCodeActivityCalls>|null}} ParkedBridgeEntry */
+  /** @param {ParkedBridgeEntry} entry @param {{reason: string, keepStarting?: boolean}} options */
+  function stopParkedBridge(entry,{reason,keepStarting=true}){
+   if(entry.activityGrant)live.activityBridge.revoke(entry.activityGrant.token);
+   if(entry.tutorMaterialGrant)live.tutorMaterialBridge.revoke(entry.tutorMaterialGrant.token);
+   try{entry.bridge.removeAllListeners?.();}catch{/* ponte já parou */}
+   try{entry.bridge.stop?.({reason,keepStarting});}catch{/* ponte já parou */}
+  }
   function connect(){
    if(live.bridge)return Promise.resolve(live.bridge);
+   const parked=parkedBridges.get(live.session);
+   if(parked){
+    parkedBridges.delete(live.session);
+    if(!parked.bridge._stopped&&parked.bridge.engine==='opencode'){
+     live.bridge=parked.bridge;live.activityGrant=parked.activityGrant;live.tutorMaterialGrant=parked.tutorMaterialGrant;
+     openCodeTutor.rememberActivityCalls(parked.activityCalls);
+     return Promise.resolve(live.bridge);
+    }
+    stopParkedBridge(parked,{reason:'ponte estacionada inutilizável',keepStarting:true});
+   }
    if(!connecting){const own=openBridge(bridgeSeq);connecting=own;own.catch(()=>{}).finally(()=>{if(connecting===own)connecting=null;});}
    return connecting;
   }
@@ -144,8 +169,41 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
   live.bridge?.removeAllListeners();
   live.bridge?.stop({reason,keepStarting});
   live.bridge=null;
+  /* Parar de verdade também derruba as estacionadas (#641): a geração avança
+     e a concessão que elas capturaram deixa de valer. */
+  for(const [descriptor,entry] of parkedBridges){parkedBridges.delete(descriptor);stopParkedBridge(entry,{reason,keepStarting});}
   pendingDialogs.clear();}
- return {connect,assertIdle,stopBridge};
+  /* Estaciona a ponte OpenCode ociosa da conversa corrente (#641): sem turno,
+     sem subida em voo e sem parada, ela fica guardada pela conversa e volta
+     no `connect()` seguinte dela. Fora dessas condições devolve `false` e
+     quem chama usa o `stopBridge` de hoje. A geração NÃO avança: é a que a
+     concessão estacionada capturou, e o `stopBridge` (que avança) descarta
+     as estacionadas. Quem chama já barrou o turno (`assertIdle`).
+   @param {string} reason o motivo, para o log
+   @returns {boolean} `true` quando a ponte ficou estacionada
+   @example if(!parkBridge('troca de matéria para algebra'))stopBridge('troca de matéria para algebra'); */
+  function parkBridge(reason='motivo não informado'){
+   const bridge=live.bridge;
+   if(!bridge||bridge.engine!=='opencode'||bridge._stopped||bridge.adapter?.binding)return false;
+   try{appendLog('tutor',`Ponte do tutor estacionada: ${reason}`);}catch{/* o log não pode impedir o estacionamento */}
+   bridgeSeq+=1;connecting=null;
+   live.reviewProposalHost?.cancelAll('session');
+   live.materialPreviewHost.cancel();
+   live.activityPreview?.clearDrafts?.();
+   live.activityHost.invalidate();
+   live.sidechatManager?.suspend('troca de sessão ou matéria');
+   const descriptor=live.session;
+   parkedBridges.delete(descriptor);
+   parkedBridges.set(descriptor,{bridge,activityGrant:live.activityGrant,tutorMaterialGrant:live.tutorMaterialGrant,activityCalls:openCodeTutor.forgetActivityCalls(bridge)});
+   live.activityGrant=null;live.tutorMaterialGrant=null;
+   while(parkedBridges.size>MAX_PARKED_BRIDGES){
+    const oldest=parkedBridges.keys().next().value;const evicted=parkedBridges.get(oldest);parkedBridges.delete(oldest);
+    if(evicted)stopParkedBridge(evicted,{reason:`ponte estacionada descartada ao estacionar ${descriptor}`,keepStarting:true});
+   }
+   live.bridge=null;
+   pendingDialogs.clear();
+   return true;}
+ return {connect,assertIdle,stopBridge,parkBridge};
 }
 
 module.exports={createTutorBridgeHost};

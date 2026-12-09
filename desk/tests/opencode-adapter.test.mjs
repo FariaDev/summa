@@ -286,6 +286,17 @@ test('OpenCode 1.x é recusado antes de qualquer pedido, com a versão na frase'
   assert.equal(adapter.sessionId, '', 'nenhum ses_ foi cunhado');
 });
 
+test('reconnect no mesmo servidor não relê a versão (#641)', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  t.after(() => serve.close());
+  let reads = 0;
+  const {adapter} = createHarness(serve, {readVersion: async () => { reads += 1; return 'opencode v2.2.4'; }});
+  t.after(() => adapter.stop());
+  await adapter.connect();
+  await adapter.connect();
+  assert.equal(reads, 1, 'servidor já conferido não paga outro spawn de versão');
+});
+
 test('id de sessão fora do formato ses_ é recusado antes de qualquer escrita', () => {
   assert.throws(() => new OpenCodeAdapter({sessionId: 'b7d1-uuid', acquire: async () => null, directory: '/tmp'}), (error) => keyOf(error) === 'err.opencode.badSession' && error.notSent === true);
 });
