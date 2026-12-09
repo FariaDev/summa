@@ -20,7 +20,7 @@ import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {changedPaths, parseDiff} from './visual-evidence.mts';
+import {changedPaths, codeImportSpecifiers, parseDiff} from './visual-evidence.mts';
 import {formatScoreboard} from './mutantes-placar.mts';
 
 export {formatScoreboard};
@@ -29,17 +29,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO = path.resolve(HERE, '..', '..');
 const MUTABLE = /^desk\/(?!tests\/|scripts\/|node_modules\/|\.runtime\/|out\/|dist\/|study-data\/|extensions\/|src\/generated\/)(?:[^/]+\/)*[^/]+\.(?:cjs|mjs|js|mts|ts|cts)$/;
 const TEST_FILE = /^desk\/tests\/[^/]+\.test\.mjs$/;
+const CODE_FILE = /\.(?:cjs|mjs|js|mts|ts|cts)$/;
 const RESOLVE_SUFFIXES = ['', '.cjs', '.mjs', '.js', '.mts', '.ts', '.cts', '/index.cjs', '/index.mjs', '/index.js', '/index.mts', '/index.ts'];
-const IMPORT_PATTERNS = [
-  /\bfrom\s+['"]([^'"]+)['"]/g,
-  /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-  /\bimport\s+['"]([^'"]+)['"]/g,
-  /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-];
 const DEFAULT_BUDGET_LINES = 120;
 const DEFAULT_BUDGET_MINUTES = 10;
 const MIN_RUN_MS = 5_000;
-const MAX_RUN_MS = 5 * 60_000;
+/* #750: arquivo com teste lento mapeado (config-truncado-recuperacao ~19s por
+   rodada de mutante) estourava o teto de 5 min e o relatório se perdia; o teto
+   por arquivo passa a ser o orçamento inteiro — o que não couber o placar diz
+   "não medido (tempo)". */
+const MAX_RUN_MS = 10 * 60_000;
 const MAX_TESTS_PER_FILE = 8;
 
 export type LineRange = {start: number; end: number};
@@ -145,19 +144,15 @@ function countLines(ranges: LineRange[]): number {
 }
 
 /**
- * Lê os imports e requires relativos de um arquivo (teste ou fixture).
+ * Lê os specifiers relativos de código de um arquivo (teste ou fixture) com o
+ * mesmo leitor da evidência visual (#712): `import`/`from`, `import()`,
+ * `require` e `createRequire(...)()` com literal (#750).
  * @param {string} text conteúdo do arquivo
  * @returns {string[]}
- * @example parseImports("require('../src/a.cjs')") // ['../src/a.cjs']
+ * @example parseImports("createRequire(import.meta.url)('../src/a.cjs')") // ['../src/a.cjs']
  */
 export function parseImports(text: string): string[] {
-  const found = new Set<string>();
-  for (const pattern of IMPORT_PATTERNS) {
-    for (const match of String(text || '').matchAll(pattern)) {
-      if (match[1]?.startsWith('.')) found.add(match[1]);
-    }
-  }
-  return [...found].sort();
+  return codeImportSpecifiers(text).filter((specifier) => specifier.startsWith('.'));
 }
 
 /**
@@ -183,8 +178,15 @@ export function resolveRelative(fromFile: string, specifier: string, exists: (re
 
 /**
  * Mapeia cada arquivo de produção para os `desk/tests/*.test.mjs` que o
- * importam diretamente. Teste que não importa o arquivo não entra: a escolha é
- * por arquivo, como a issue pede, e evita rodar a suíte inteira por mutante.
+ * alcançam seguindo `import`, `import()`, `require` e `createRequire(...)()`
+ * com literal a partir do teste, inclusive através de arquivos intermediários
+ * (teste → `desk-boot-config.mts`/`config.cjs` → `config-salvage.mts`, #750):
+ * o teste exercita o arquivo na cadeia, então ele é o teste do mutante. O
+ * corte por arquivo segue em `pickTests`; sem a cadeia, arquivo só exercitado
+ * via intermediário aparecia como "sem teste mapeado" sem ter sido medido.
+ * Cada lista vem ordenada pela distância da cadeia (direto primeiro, depois
+ * alfabético): com dezenas de testes alcançando um arquivo comum, o corte de
+ * `pickTests` precisa ficar com os que o exercitam de perto (#750).
  * @param {{testFiles: string[], targets: Set<string>, read: (rel: string) => string, exists: (rel: string) => boolean}} input
  * @returns {Map<string, string[]>}
  * @example indexTests({...}).get('desk/src/a.cjs') // ['desk/tests/a.test.mjs']
@@ -195,36 +197,53 @@ export function indexTests({testFiles, targets, read, exists}: {
   read: (rel: string) => string;
   exists: (rel: string) => boolean;
 }): Map<string, string[]> {
-  const index = new Map<string, string[]>();
+  const found = new Map<string, Map<string, number>>();
   for (const testFile of testFiles) {
-    let text = '';
-    try { text = read(testFile); } catch { continue; }
-    for (const specifier of parseImports(text)) {
-      const resolved = resolveRelative(testFile, specifier, exists);
-      if (!resolved || !targets.has(resolved)) continue;
-      const list = index.get(resolved) || [];
-      if (!list.includes(testFile)) list.push(testFile);
-      index.set(resolved, list);
+    const visited = new Set([testFile]);
+    const queue: Array<{file: string; depth: number}> = [{file: testFile, depth: 0}];
+    while (queue.length) {
+      const {file: current, depth} = queue.shift() as {file: string; depth: number};
+      let text = '';
+      try { text = read(current); } catch { continue; }
+      for (const specifier of parseImports(text)) {
+        const resolved = resolveRelative(current, specifier, exists);
+        if (!resolved) continue;
+        if (targets.has(resolved)) {
+          const byTest = found.get(resolved) || new Map<string, number>();
+          const known = byTest.get(testFile);
+          if (known === undefined || depth + 1 < known) byTest.set(testFile, depth + 1);
+          found.set(resolved, byTest);
+        }
+        if (!visited.has(resolved) && CODE_FILE.test(resolved) && !resolved.includes('/node_modules/')) {
+          visited.add(resolved);
+          queue.push({file: resolved, depth: depth + 1});
+        }
+      }
     }
   }
-  for (const list of index.values()) list.sort();
+  const index = new Map<string, string[]>();
+  for (const [target, byTest] of found) {
+    index.set(target, [...byTest.entries()]
+      .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+      .map(([test]) => test));
+  }
   return index;
 }
 
 /**
- * Ordena os testes do arquivo com o homônimo primeiro e corta no limite, para
+ * Escolhe os testes do arquivo com o homônimo primeiro e o resto na ordem do
+ * mapa de `indexTests` (distância da cadeia, #750), cortando no limite para
  * um módulo compartilhado não arrastar a suíte inteira para cada mutante.
  * @param {string} file arquivo de produção
- * @param {string[]} tests testes que importam o arquivo
+ * @param {string[]} tests testes que alcançam o arquivo, na ordem do mapa
  * @returns {string[]}
  * @example pickTests('desk/src/a.cjs', []) // []
  */
 export function pickTests(file: string, tests: string[]): string[] {
-  const sorted = [...tests].sort();
-  if (sorted.length <= MAX_TESTS_PER_FILE) return sorted;
+  if (tests.length <= MAX_TESTS_PER_FILE) return [...tests];
   const base = path.posix.basename(file).replace(/\.[^.]+$/, '');
-  const preferred = sorted.filter((test) => path.posix.basename(test).replace(/\.test\.mjs$/, '') === base);
-  const rest = sorted.filter((test) => !preferred.includes(test));
+  const preferred = tests.filter((test) => path.posix.basename(test).replace(/\.test\.mjs$/, '') === base);
+  const rest = tests.filter((test) => !preferred.includes(test));
   return [...preferred, ...rest].slice(0, MAX_TESTS_PER_FILE);
 }
 

@@ -637,3 +637,102 @@ test('new-session com carryFrom leva o digest da sessão antiga e mantém a anti
   fs.rmSync(runtime,{recursive:true,force:true});
  }
 });
+
+/* Caracterização da #719: antes de boot e handlers inline saírem do main.cjs
+   para hosts, estes asserts prendem o payload de `init`/`get-config`, a
+   sequência `switch-course` → `initialData` e a ordem relativa de registro
+   dos canais que a extração move. Nada aqui muda comportamento: só registra
+   o que o main de hoje devolve, para a refatoração provar que não muda. */
+test('caracterização #719: payloads de init/get-config, switch-course e ordem de registro',async()=>{
+ const runtime=fs.mkdtempSync(path.join(os.tmpdir(),'desk-boot-payloads-'));
+ try{
+  const courseA=path.join(runtime,'learning','Courses','A');const courseB=path.join(runtime,'learning','Courses','B');
+  fs.mkdirSync(courseA,{recursive:true});fs.mkdirSync(courseB,{recursive:true});
+  const pdfA=path.join(courseA,'lista.pdf');fs.writeFileSync(pdfA,'pdf');
+  const pdfB=path.join(courseB,'prova.pdf');fs.writeFileSync(pdfB,'pdf');
+  fs.writeFileSync(path.join(runtime,'config.json'),JSON.stringify({vaultPath:runtime,courses:[{id:'A',name:'Matéria A',path:courseA},{id:'B',name:'Matéria B',path:courseB}]}));
+  fs.writeFileSync(path.join(runtime,'desk.json'),JSON.stringify({courseId:'A',theme:'light'}));
+  const {handlers,quit}=loadMainWithMockElectron(runtime);
+  try{
+   const init=await handlers.get('init')({});
+   assert.deepEqual(Object.keys(init).sort(),[
+    'bookmarks','capabilities','caps','captureAvailable','cards','config','conversationStatus','course','courseId','courses',
+    'deskVersion','detectedClaude','detectedOpenCode','detectedOpenCodeOldVersion','engine','historyIdentity','language','library',
+    'messages','needsSetup','pdfDraft','pdfModel','pending','platform','preferred','releaseVersion','resume','review','session',
+    'sessions','state','visibleEngines','workspace'
+   ],'conjunto de chaves do payload de init (#719)');
+   assert.deepEqual(init.messages,[],'sem conversa guardada as mensagens vêm vazias');
+   assert.equal(typeof init.historyIdentity,'string');
+   assert.equal(init.courseId,'A');
+   assert.equal(init.course,'Matéria A');
+   assert.deepEqual(init.courses.map(c=>[c.id,c.name,c.kind]),[
+    ['mesa-free',init.courses[0].name,'free'],['A','Matéria A','course'],['B','Matéria B','course']
+   ],'a aba Livre vem primeiro; matérias na ordem do config');
+   assert.deepEqual(init.workspace,{kind:'course',id:'A'});
+   assert.deepEqual(init.library.map(p=>p.path),[pdfA],'a biblioteca é só a da matéria ativa');
+   assert.equal(init.pdfDraft,null);
+   assert.equal(init.pdfModel,null);
+   assert.deepEqual(init.pending,{items:[],attachments:[],pdfs:[],held:false,live:false});
+   assert.equal(init.resume,null);
+   assert.deepEqual(init.bookmarks,[]);
+   assert.deepEqual(init.review,[]);
+   assert.equal(init.config.vaultPath,runtime);
+   assert.deepEqual(init.config.courses.map(c=>c.id),['A','B']);
+   assert.equal(init.needsSetup,false,'com matérias no config a primeira abertura está feita');
+   assert.equal(init.platform,process.platform);
+   assert.equal(typeof init.captureAvailable,'boolean');
+   assert.deepEqual(Object.keys(init.language).sort(),['chosen','tutor','ui'],'language do init tem só ui/tutor/chosen');
+   assert.equal(init.language.tutor,'follow');
+   assert.equal(init.language.chosen,false);
+   assert.ok(typeof init.deskVersion==='string'&&init.deskVersion.length>0,'deskVersion chega ao renderer');
+   assert.equal(typeof init.releaseVersion,'string');
+   assert.match(init.session,/conversations[\\/]opencode-[^\\/]+\.json$/,'sessão nova de OpenCode no boot');
+   assert.ok(init.sessions.some(s=>s.path===init.session),'a sessão ativa está na lista');
+   assert.deepEqual(init.cards,[]);
+   assert.equal(init.state.theme,'light');
+
+   const cfg=await handlers.get('get-config')({});
+   assert.deepEqual(Object.keys(cfg).sort(),[
+    'ambitusLinked','capabilities','caps','captureAvailable','cards','config','conversationStatus','deskVersion',
+    'detectedClaude','detectedOpenCode','detectedOpenCodeOldVersion','engine','needsSetup','platform','usesSystemNode',
+    'visibleCourses','visibleEngines','windowCaptureAvailable'
+   ],'conjunto de chaves do payload de get-config (#719)');
+   assert.deepEqual(cfg.config,init.config,'get-config devolve a mesma config normalizada do init');
+   assert.deepEqual(cfg.visibleCourses,[{id:'A',name:'Matéria A',path:courseA},{id:'B',name:'Matéria B',path:courseB}],'visibleCourses são só as matérias, sem a aba Livre');
+   assert.deepEqual(cfg.cards,[]);
+   assert.equal(cfg.ambitusLinked,false,'sem ponte Ambitus ligada');
+   assert.equal(typeof cfg.windowCaptureAvailable,'boolean');
+   assert.equal(cfg.captureAvailable,cfg.windowCaptureAvailable||cfg.ambitusLinked,'captureAvailable é a soma das duas fontes');
+   assert.equal(cfg.platform,process.platform);
+   assert.equal(cfg.needsSetup,false);
+   assert.equal(cfg.deskVersion,init.deskVersion);
+   assert.equal(typeof cfg.usesSystemNode,'boolean');
+   assert.equal(typeof cfg.engine,'string');
+
+   const switched=await handlers.get('switch-course')({},'B');
+   assert.equal(switched.courseId,'B','switch-course devolve o initialData da matéria nova');
+   assert.equal(switched.course,'Matéria B');
+   assert.deepEqual(switched.workspace,{kind:'course',id:'B'});
+   assert.deepEqual(switched.library.map(p=>p.path),[pdfB]);
+   assert.deepEqual(switched.state.pdfs,[],'a matéria nova não herda os PDFs da anterior');
+   assert.equal(switched.needsSetup,false);
+   assert.match(switched.session,/conversations[\\/]opencode-[^\\/]+\.json$/);
+   assert.notEqual(switched.session,init.session,'cada matéria abre a sua sessão');
+   assert.ok(switched.sessions.some(s=>s.path===switched.session));
+   assert.equal(JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8')).courseId,'B','a troca persiste o desk.json antes de responder');
+
+   await assert.rejects(async()=>handlers.get('switch-course')({},'ZZZ'),ptMatches(/Matéria não encontrada\./),'matéria desconhecida é recusada com err.course.notFound');
+   await assert.rejects(async()=>handlers.get('switch-course')({},42),ptMatches(/Matéria não encontrada\./),'id que não é texto é recusado do mesmo jeito');
+
+   const back=await handlers.get('switch-course')({},'A');
+   assert.equal(back.courseId,'A');
+   assert.equal(back.course,'Matéria A');
+   assert.deepEqual(back.library.map(p=>p.path),[pdfA]);
+
+   const inline=['init','test-mode','tutor-contract','desk-log','switch-course','chat-attach-pdf','get-config','pick-folder','pick-xopp','save-config','open-xournal'];
+   const registered=[...handlers.keys()];
+   assert.deepEqual(registered.filter(c=>inline.includes(c)),inline,'ordem relativa dos canais inline do main (#719)');
+   assert.ok(registered.indexOf('switch-course')<registered.indexOf('open-pdf')&&registered.indexOf('open-pdf')<registered.indexOf('chat-attach-pdf'),'o pdf-host continua registrado entre switch-course e chat-attach-pdf');
+  }finally{quit();}
+ }finally{fs.rmSync(runtime,{recursive:true,force:true});}
+});

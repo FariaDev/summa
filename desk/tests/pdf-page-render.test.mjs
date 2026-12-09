@@ -168,6 +168,8 @@ test('o render lê o arquivo só pelo main, só para a janela de render e só na
   const preload = fs.readFileSync(path.join(import.meta.dirname, '..', 'pdf-render-preload.cjs'), 'utf8');
   assert.match(preload, new RegExp(`invoke\\('${PDF_RENDER_READ_CHANNEL}'`));
   assert.doesNotMatch(preload, /node:fs|sendSync/);
-  const main = fs.readFileSync(path.join(import.meta.dirname, '..', 'main.cjs'), 'utf8');
-  assert.match(main, /pdf-render-preload\.cjs'\),contextIsolation:true,nodeIntegration:false,sandbox:true/);
+  /* A fiação da janela de render saiu do main.cjs para o boot-host (#719); as
+     garantias de sandbox são as mesmas, agora conferidas lá. */
+  const bootHost = fs.readFileSync(path.join(import.meta.dirname, '..', 'src', 'boot-host.mts'), 'utf8');
+  assert.match(bootHost, /pdf-render-preload\.cjs'\),contextIsolation:true,nodeIntegration:false,sandbox:true/);
 });

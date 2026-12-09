@@ -12,25 +12,24 @@ import {pdfRotationsSnapshot,restorePdfRotations} from './pdf/pdf-rotations.mjs'
 import {deactivateGeogebra} from './ggb.mjs';
 import {initCalculator} from './calc.mjs';
 import {beginCourse as beginSupport,attachPanels as attachSupport,formOpen} from './support.mjs';
-import toastCore from './generated/toastview.core.js';
-import statusCore from './generated/statusview.core.js';
-import tutorHeaderCore from './generated/tutorheader.core.js';
 import deskFlagsCore from './generated/deskflags.core.js';
 import conferirCore from './generated/conferir.core.js';
 import boxCore from './generated/composerbox.core.js';
-import {build} from './view-host.mjs';
 import {applyHelpFlags} from './dialogs.mjs';
 import deliveryCore from './generated/agentdelivery.core.js';
 import {captureViewLayout} from './layout-presets.mjs';
-import {t,text as translate,formatDate,currentLanguage} from './ui-text.mjs';
-import {displayFreeTitle} from './study/free-names.mjs';
+import {t,text as translate,currentLanguage} from './ui-text.mjs';
 import {updateContextDock,contextDockOpen} from './context-dock.mjs';
 import {message} from './i18n.mjs';
-import {applyAttrs,applyAttrsOn,applyView} from './live-view.mjs';
+import {applyAttrsOn} from './live-view.mjs';
 import {updateMeter,renderAutoCompact,refreshMeter,installContextMeter} from './context-meter.mjs';
 export {refreshMeter};
+import {toast,connectionState,activity,activityLive} from './toast-queue.mjs';
+export {toast,connectionState,activity,activityLive};
+import {sessionTitleOf,sessionNameParts,sessionNameOf,paintSessionTitle,fillSessions} from './session-labels.mjs';
+export {sessionTitleOf,sessionNameParts,sessionNameOf,paintSessionTitle,fillSessions};
 import {applyEngineVisibility,setLegacySession} from './visible-engines-ui.mjs';
-import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,sessionEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
+import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
 import {detachConnectFlight,createConnectRunner} from './connect-flight.mjs';
 import {applyDisplayState} from './settings/display-preferences.mjs';import {applyAccessibility,DEFAULT_ACCESSIBILITY} from './settings/accessibility-preferences.mjs';import {paintChoiceStrip} from './settings/choice-strip.mjs';
 import {normalizeComposerPins} from './composer/composer-pins.mjs';
@@ -41,7 +40,7 @@ import {tutorNotebookCount} from './tutor/tutor-notebooks.mjs';
 /* Quem chama sabe o tipo do elemento (input, select, dialog...), por isso `any`. */
 /** @param {string} s @returns {any} */
 export function $(s){return document.querySelector(s);}
-export const S={supportsImages:true,switching:false,modelCatalog:[],library:/** @type {{name: string, path: string, folder?: string}[]} */ ([]),panels:/** @type {import('./pdf/pdf.mjs').PdfPanel[]} */ ([]),pdfDivider:null,connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:[],captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',a11y:{...DEFAULT_ACCESSIBILITY},composerPins:/** @type {string[]} */ ([]),composerAlong:true,webSearch:false,ggbActive:false,currentCourseId:'',workspace:null,autoCompact:false,sendAttemptId:'',bookmarks:/** @type {{name: string, path: string, page: number}[]} */ ([]),reviewItems:[],reviewActive:false,attachments:/** @type {any[]} */ ([]),pdfAttachments:/** @type {any[]} */ ([]),attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
+export const S={supportsImages:true,switching:false,modelCatalog:[],library:/** @type {{name: string, path: string, folder?: string}[]} */ ([]),panels:/** @type {import('./pdf/pdf.mjs').PdfPanel[]} */ ([]),pdfDivider:/** @type {HTMLElement|null} */ (null),connected:false,connecting:null,busy:false,connectCancelled:false,busySince:0,busyStall:0,healthFails:0,refVisible:true,saveTimer:0,currentSession:'',sessions:/** @type {{path: string, label: string, engine: string, preview: string, started: number, origin?: any, handoff?: any}[]} */ ([]),captureOk:false,windowCaptureOk:false,ambitusLink:false,includeRefs:true,appConfig:{},dialogPending:false,activeCourseName:'',currentTheme:'auto',currentAccent:'graphite',readingSize:'normal',readingWidth:'normal',codeSize:'normal',pdfDark:'invert',a11y:{...DEFAULT_ACCESSIBILITY},composerPins:/** @type {string[]} */ ([]),composerAlong:true,webSearch:false,ggbActive:false,currentCourseId:'',workspace:/** @type {{kind: string, id?: string, title?: string}|null} */ (null),autoCompact:false,sendAttemptId:'',bookmarks:/** @type {{name: string, path: string, page: number}[]} */ ([]),reviewItems:[],reviewActive:false,attachments:/** @type {any[]} */ ([]),pdfAttachments:/** @type {any[]} */ ([]),attachGen:0,deskVersion:'',usesSystemNode:true,engine:'opencode',detected:{},capabilities:null,conversationStatus:null,uncertain:false,turnCancelled:false,effortLevels:[],effortLevel:'',visibleEngines:null,legacySession:false};
 /* Fatos do indicador de modelo e esforço (ticket #14): o estado de conexão
    (`state` + rótulo que o host já usa no ponto) e a escolha em uso. Quem mostra
    é o `tutor-header.mjs`; o evento `desk-tutor-link` evita o ciclo de imports.
@@ -49,7 +48,7 @@ export const S={supportsImages:true,switching:false,modelCatalog:[],library:/** 
    #17): quem o diz na coluna é o `tutor-state.mjs`. */
 S.link={state:'',label:'',reason:''};
 S.choice={model:'',level:'',provider:'',id:''};
-function announceLink(){try{window.dispatchEvent(new Event('desk-tutor-link'));}catch{}}
+export function announceLink(){try{window.dispatchEvent(new Event('desk-tutor-link'));}catch{}}
 /* `provider` e `id` só escolhem o logo do indicador (2026-10-21). */
 export function setTutorChoice(model,level,provider='',id=''){S.choice={model:String(model||''),level:String(level||''),provider:String(provider||''),id:String(id||'')};announceLink();}
 /* O motor recusou a escolha no turno: o indicador e a faixa passam a mostrar
@@ -131,80 +130,6 @@ function applyEngineFacts(){
     state ↔ tutor-header. */
  try{window.dispatchEvent(new Event('desk-engine-facts'));}catch{}
 }
-/* Fila de toasts e faixa de atividade desenhadas pelo núcleo provado
-   (`core/toastview.bend` → `toastview.core.js`). O host mantém os elementos
-   vivos e os timers: a saída é uma transição no nó que já está no DOM, e
-   recriá-lo cortaria a animação e o `transitionend`. */
-const toastQueue=[];
-
-function toastNode(item){return toastCore.toastItem(toastItemFact(item));}
-/* Um aviso por vez: quem decide é `toastPush` (núcleo). O host só aplica o
-   resultado — o aviso que estava na tela sai na hora (repetido ou não) e o
-   tempo conta a partir do novo. */
-export function toast(text){
- if(!text||text==='stopped')return;
- const box=$('#toast');if(!box)return;
- const asList=toastQueue.reduceRight((tail,it)=>({$:'Con',head:toastItemFact(it),tail}),{$:'Nil'});
- const next=toastCore.toastPush(asList,translate(String(text)));
- for(const old of toastQueue.splice(0)){clearTimeout(old.timer);old.el.remove();}
- const item={text:next.head.text,closing:next.head.closing};
- toastQueue.push(item);
- const el=item.el=build(toastNode(item));
- box.append(el);
- raiseToast(box);
- const remove=()=>{clearTimeout(item.timer);el.remove();const at=toastQueue.indexOf(item);if(at>=0)toastQueue.splice(at,1);if(!box.childElementCount)lowerToast(box);};
- el.addEventListener('transitionend',remove,{once:true});
- item.timer=setTimeout(()=>{
-  item.closing=true;
-  applyAttrs(el,toastNode(item));
-  item.timer=setTimeout(remove,600);
- },3200);
-}
-function toastItemFact(item){return{$:'Toast',text:item.text,closing:item.closing};}
-/* Nenhum aviso atrás de diálogo aberto (#42): o `#toast` é um popover manual e
-   vai para o topo da camada superior a cada aviso — mostrar de novo o põe
-   acima de um `<dialog>` modal aberto depois dele. Sem aviso, sai da camada. */
-function raiseToast(box){
- if(typeof box.showPopover!=='function')return;
- try{if(box.matches(':popover-open'))box.hidePopover();box.showPopover();}catch{}
-}
-function lowerToast(box){
- try{if(box.matches?.(':popover-open'))box.hidePopover();}catch{}
-}
-/* Diálogo aberto com um aviso já na tela: o aviso volta para cima dele. */
-if(typeof MutationObserver==='function'&&typeof document!=='undefined'){
- new MutationObserver(records=>{
-  if(!records.some(r=>/** @type {HTMLDialogElement} */ (r.target)?.tagName==='DIALOG'&&/** @type {HTMLDialogElement} */ (r.target).open))return;
-  const box=$('#toast');
-  if(box?.childElementCount)raiseToast(box);
- }).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['open']});
-}
-/* O ponto de conexão é árvore do núcleo (`core/statusview.bend` → `statusDot`):
-   classe, `data-tip` e `aria-label` vêm dos fatos. O elemento do index.html
-   continua o mesmo (o tooltip delega por identidade) e o `title` que o
-   tooltip.mjs devolve ao sair do hover não sobrevive à troca de estado. */
-function connStateOf(state){
- if(state==='connecting')return{$:'ConnConnecting'};
- if(state==='online')return{$:'ConnOnline'};
- if(state==='error')return{$:'ConnError'};
- return{$:'ConnOff'};
-}
-/* Sem rótulo, o texto de ligado × desligado vem do núcleo (`tutorheader`
-   → `linkLabel`); o host só passa o que é dele ("Chamando o tutor", "Tutor sem
-   resposta"). O núcleo `statusview` é compartilhado com a Conversa e cairia em
-   "Tutor desconectado" — por isso o rótulo nunca chega vazio. */
-export function connectionState(state,label,reason){
- const dot=$('#status-dot');if(!dot)return;
- const text=String(label||tutorHeaderCore.linkLabel(state==='online'));
- applyAttrs(dot,statusCore.statusDot(connStateOf(state),text),['class','hidden','data-tip','title']);
- /* O ponto mora dentro do indicador de modelo e esforço: o estado e o rótulo
-    seguem para ele pelo evento (o `connect()` e a saúde passam por aqui). */
- S.link={state:String(state||''),label:text,reason:state==='error'?String(reason||''):''};
- announceLink();
-}
-export function activity(text){const box=$('#activity');if(box)applyView(box,toastCore.activityView(translate(String(text||''))));}
-/* Passo ao vivo no lugar da linha simples: ponto pulsante + rótulo curto. */
-export function activityLive(text){const box=$('#activity');if(box)applyView(box,toastCore.activityLiveView(translate(String(text||''))));}
 /* Rolagem: seguir só quando o usuário já está no fim (medido antes da mutação).
    Em janelas baixas (media query `max-height:700px`) o `#chat` vira o scroller
    e o `#messages` cresce com o conteúdo; nos tamanhos normais o `#messages`
@@ -337,77 +262,6 @@ export function relabelFreeCourseName(){
 export function updateWindowTitle(){document.title=[S.appConfig.desk?.title||'Summa',S.activeCourseName,S.panels[0]?.doc?`p. ${S.panels[0].page}`:''].filter(Boolean).join(' — ');}
 /* Medidor de contexto e compactação automática: context-meter.mjs (#43 fase 2). */
 installContextMeter();
-/* O título da sessão no cabeçalho do tutor: o rótulo que o host monta
-   (`courseSessions`) leva o prefixo do motor ("Claude Code · ") quando a sessão
-   é do Claude Code; o cabeçalho mostra só o título e guarda o motor em
-   `data-engine`. Sem rótulo conhecido, cai para "Sessão". */
-const ENGINE_PREFIX=/^(?:Claude Code|OpenCode) · /;
-export function sessionTitleOf(session){
- const label=String(session?.label||'').trim();
- /* O host prefixa o motor no rótulo; o cabeçalho mostra o assunto, não o
-    motor. Sem tirar o do OpenCode, a data e o prefixo viravam "assunto" e o
-    título repetia o motor (#57/#23). */
- const bare=label.replace(ENGINE_PREFIX,'').trim();
- return bare||t('session.untitled');
-}
-/* O nome que o cabeçalho e a lista mostram (#23, #27): o rótulo do host abre com
-   a data ("10/10, 13:27 · assunto"), e a data já mora na linha de meta da lista
-   de sessões. Aqui o rótulo se separa em data e assunto (fatos) e o núcleo
-   (`tutorheader.sessionName`) escolhe o texto: o assunto, ou, sem assunto,
-   "Sessão de <data e hora>" — duas sessões sem assunto não ficam iguais. O
-   rótulo que vai ao disco e à busca de comandos não muda de formato. */
-/* O núcleo `sessions` grava o preview do `/conferir` em português; a exibição traduz (#41). */
-const STORED_CONFERIR_LABEL='Conferir Xournal++';
-const DATE_PREFIX=/^(\d{2}\/\d{2},\s\d{2}:\d{2})(?:\s·\s)?/;
-/** @type {Intl.DateTimeFormatOptions} */
-const WHEN_FORMAT={day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'};
-/* A data da sessão sai de `started` no idioma da interface; o prefixo do rótulo
-   (sempre em português, é o que vai ao disco) só serve quando falta o horário. */
-function sessionWhen(session,prefix){
- const started=Number(session?.started||0);
- return started>0?formatDate(started,WHEN_FORMAT):prefix;
-}
-export function sessionNameParts(session){
- const bare=sessionTitleOf(session);
- const found=DATE_PREFIX.exec(bare);
- const when=found?sessionWhen(session,found[1]):'';
- /* O rótulo do host já limpa o bloco interno do preview (`desk/lib.cjs`
-    passa o preview pelo corte do núcleo antes de montar a nota). Aqui só se
-    separam data e assunto; `displayUserText` não entra porque vale para todo
-    texto do aluno e cortaria um "[Desk context]" no meio da fala. */
- const subject=bare.replace(DATE_PREFIX,'').trim().replace(/\s+/g,' ').trim();
- /* Sem data e sem assunto o título já é "Sessão"; ele próprio vira o assunto. */
- const shown=subject===STORED_CONFERIR_LABEL?t('conferir.sessionLabel'):subject;
- const text=translate(tutorHeaderCore.sessionName(shown||(when?'':t('session.untitled')),when));
- return {name:text,subject:!!subject,when};
-}
-export function sessionNameOf(session){return sessionNameParts(session).name;}
-export function paintSessionTitle(){
- const title=$('#session-title');if(!title)return;
- const current=S.sessions.find(s=>s.path===S.currentSession);
- /* Na aba Livre o campo ao lado já mostra o título da sessão; repetir o padrão
-    "Sessão livre" no cabeçalho gasta a linha com a mesma palavra duas vezes. */
- const named=sessionNameOf(current);
- const text=S.workspace?.kind==='free'&&displayFreeTitle(named)===t('free.title.placeholder')?t('session.untitled'):named;
- title.dataset.session=S.currentSession||'';
- title.dataset.engine=current?.engine||S.engine;
- const span=title.querySelector('.session-title-text');
- if(span)span.textContent=text;
- updateContextSummary();
- title.setAttribute('aria-label',t('session.aria',{name:text}));
-}
-export function fillSessions(data){
- /* Metadados do motor (engine/capabilities) entram ANTES do
-    connect: o título, o menu de sessão nova e os controles gated dependem da
-    sessão que está abrindo. */
- if(data&&typeof data==='object')applyEngineData(data);
- if(!data||typeof data!=='object')return;
- if(Array.isArray(data.sessions))S.sessions=data.sessions.filter(s=>s&&typeof s.path==='string'&&s.path).map(s=>({path:s.path,label:String(s.label||s.path),engine:sessionEngine(s.engine),preview:String(s.preview||''),started:Number(s.started||0),...(s.origin?{origin:s.origin}:{}),...(s.handoff?{handoff:s.handoff}:{})}));
- const previousSession=S.currentSession;
- S.currentSession=data.session||S.currentSession;
- if(previousSession!==S.currentSession)window.dispatchEvent(new Event('desk-conversation-changed'));
- paintSessionTitle();
-}
 export function applyStudy(study={}){$('#exercise-title').value=study.title||'';$('#pick-xopp').dataset.path=study.xopp||'';paintPickXopp();updateContextSummary();}
 /* Sem arquivo o seletor diz o que faz, em --faint; com arquivo, o nome dele
    (#41: o texto padrão segue o idioma). O rótulo é um nó próprio para a seta ›
@@ -652,9 +506,12 @@ function applyDesk(desk){
  return {title,specs,two,flags};
 }
 let courseLoadGeneration=0;
-/** @param {any} data @param {{publishWorkspace?: boolean}} [options] */
-export async function loadCourse(data,{publishWorkspace=true}={}){
- const loadGeneration=++courseLoadGeneration;
+/* Aplica o `initialData` ao `S` de forma síncrona — todas as atribuições de
+   estado da troca de matéria moram aqui, num lugar só (#722). O
+   `loadCourse` é o orquestrador fino: publica o workspace, carrega os
+   leitores e fecha o layout; nada aqui espera rede nem PDF. */
+/** @param {any} data */
+function applyCourseData(data){
  const previousCourseId=S.currentCourseId;
  const previousSession=S.currentSession;
  S.workspace=data.workspace||{kind:data.courseId==='mesa-free'?'free':'course',id:data.courseId||''};
@@ -723,6 +580,12 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
     contexto: o título do cartão leva a matéria, então só depois dos fatos da
     matéria — e nada é enviado aqui. */
  setResumeRecord(data.resume);
+ return desk;
+}
+/** @param {any} data @param {{publishWorkspace?: boolean}} [options] */
+export async function loadCourse(data,{publishWorkspace=true}={}){
+ const loadGeneration=++courseLoadGeneration;
+ const desk=applyCourseData(data);
  /* O chrome da matéria (abas + menus) é do `core/tabsview.bend`, aplicado no
     `renderTabsView`/`renderMenus` do main.mjs: avisar aqui fecha o vão antes do
     carregamento dos PDFs — abas e itens de menu ficam prontos no mesmo tick que
