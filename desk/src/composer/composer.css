@@ -366,10 +366,12 @@ summa-composer .cm-editor .cm-placeholder{color:var(--faint)}
 .free-limit-note .free-limit-text{margin:0;font-size:var(--fs-xs);line-height:1.5;color:var(--muted)}
 .free-limit-note .free-limit-action{height:var(--ctl);padding:0 var(--space-2);margin-left:calc((var(--space-2) + 1px) * -1);border-color:transparent;background:transparent;box-shadow:none;font-size:var(--fs-xs);color:var(--accent-text)}
 .free-limit-note .free-limit-action:hover{background:var(--hover)}
-/* A lista de modelos do chat lateral (#144) abre no próprio aviso: o lateral
-   não tem o popover de modelo da coluna do tutor. */
-#sidechat-free-limit-note .free-limit-models{flex-basis:100%;min-width:0;max-width:100%;height:var(--ctl);margin:var(--space-1) 0 0;padding:0 var(--space-2);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);font-size:var(--fs-xs);color:var(--fg)}
-#sidechat-free-limit-note .free-limit-models[hidden]{display:none}
+/* O seletor de modelo do chat lateral (#144/#615) abre no próprio aviso: o
+   lateral não tem indicador no composer, então o aviso monta o mesmo chip e
+   popover do `model-picker` do tutor dos Livros (variação `footer`). */
+#sidechat-free-limit-note .sidechat-free-limit-escolha{position:relative;flex-basis:100%;min-width:0;margin-top:var(--space-1)}
+#sidechat-free-limit-note .sidechat-free-limit-escolha>.model-indicator{margin-left:0}
+#sidechat-free-limit-note .sidechat-free-limit-escolha[hidden]{display:none}
 /* Campo "Programa de escrita" e a lista de janelas, no ritmo das Configurações. */
 #settings-form .cfg-conferir-wrap{margin:0 0 var(--space-6)}
 #settings-form .cfg-conferir{display:flex;flex-direction:column;align-items:stretch;gap:var(--space-2)}

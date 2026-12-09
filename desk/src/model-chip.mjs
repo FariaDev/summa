@@ -29,6 +29,12 @@ export function createModelChip({id, controls, className = ''}) {
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', controls);
   button.dataset.state = 'on';
+  /* O ponto de estado do composer (`#status-dot` no `index.html`): o chip de
+     uma superfície nova nasce com ele, e o logo do modelo o substitui quando
+     há provedor (`[data-logo]` no CSS), como no chat (#616). */
+  const dot = document.createElement('span');
+  dot.className = 'mi-dot';
+  dot.setAttribute('aria-hidden', 'true');
   const logo = document.createElement('span');
   logo.className = 'mi-logo';
   logo.setAttribute('aria-hidden', 'true');
@@ -41,12 +47,12 @@ export function createModelChip({id, controls, className = ''}) {
   caret.className = 'mi-caret';
   caret.setAttribute('aria-hidden', 'true');
   caret.innerHTML = icon('chevronDown');
-  button.append(logo, text, caret);
+  button.append(dot, logo, text, caret);
   return button;
 }
 
-/* O logo do modelo fica no lugar do ponto verde (ou antes do texto, no chip sem
-   ponto do Livros) enquanto o tutor está ligado; sem logo, o ponto volta. */
+/* O logo do modelo fica no lugar do ponto verde enquanto o tutor está
+   ligado; sem logo, o ponto volta. */
 /** @param {HTMLButtonElement} button @returns {Element} */
 function logoOf(button) {
   let logo = button.querySelector('.mi-logo');

@@ -23,9 +23,31 @@ const {readEntry,readProcessInfo,isAnnotatedServe,killGroup}=require('../src/age
 
 const WIN=process.platform==='win32';
 
-/* Todos os processos: pid, pai, grupo e início. Sem `ps` (Windows), vazio. */
+/* Linhas `pid ppid início` do CIM viram linhas da tabela; o Windows não tem
+   grupo, então cada processo é o seu próprio grupo (`pgid=pid`) e o `descendants`
+   desce só pela cadeia de pais. O início é o FileTime UTC, como o
+   `readWindowsProcessInfo` do produto, para o pid+início valer entre duas leituras. */
+export function parseWindowsProcessTable(out){
+ const rows=[];
+ for(const line of String(out||'').split(/\r?\n/)){
+  const m=line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s*$/);
+  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[1],start:m[3]});
+ }
+ return rows;
+}
+function windowsProcessTable(){
+ try{
+  const script="Get-CimInstance Win32_Process | ForEach-Object { if($_.CreationDate){ \"$($_.ProcessId) $($_.ParentProcessId) $($_.CreationDate.ToFileTimeUtc())\" } }";
+  const out=execFileSync('powershell',['-NoProfile','-Command',script],{encoding:'utf8',timeout:10000,maxBuffer:16*1024*1024,windowsHide:true});
+  return parseWindowsProcessTable(out);
+ }catch{return [];}
+}
+
+/* Todos os processos: pid, pai, grupo e início. No Windows o `ps` não existe:
+   a tabela vem do CIM uma vez por varredura (é cara, então o corredor só a lê
+   no estouro e na falha, nunca a cada segundo — #612). Sem tabela, vazio. */
 export function processTable(){
- if(WIN)return [];
+ if(WIN)return windowsProcessTable();
  let out;
  try{out=execFileSync('ps',['-A','-o','pid=,ppid=,pgid=,lstart='],{encoding:'utf8',maxBuffer:16*1024*1024});}catch{return [];}
  const rows=[];
@@ -82,7 +104,12 @@ export function killTree(root){
 
 /* Guarda do processo de teste: na saída (normal ou por SIGTERM/SIGINT/SIGHUP)
    mata com SIGKILL tudo o que o teste subiu. Os sinais não esperam o
-   fechamento educado do Playwright, que trava quando o app não responde. */
+   fechamento educado do Playwright, que trava quando o app não responde.
+   No Windows ela fica desligada de propósito (#612): outro processo não entrega
+   SIGTERM ao teste (o kill do corredor é TerminateProcess, sem handler), e um
+   `taskkill /T` no próprio pid durante o `exit` trocaria o código de saída de
+   um teste que passou. Quem limpa a árvore no Windows é o corredor, que lê a
+   tabela do CIM no estouro e na falha (`run-suite.mjs`). */
 let guarded=false;
 export function guardChildren(){
  if(guarded||WIN)return;
@@ -190,4 +217,22 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
  try{process.kill(pid,'SIGKILL');}catch{/* já foi */}
  const phases=quitTrace(trace);
  throw Error(`o app não fechou em ${Math.round(timeout/1000)} s; morto com SIGKILL${phases?` (fases do main: ${phases})`:''}`);
+}
+
+/* O `app.close()` cru do Playwright não tem prazo: é o fechamento que os testes
+   chamam no `finally`, e foi onde o `settings-ime-ui` ficou 600 s no CI do
+   Windows (#612). Com prazo: estourou, o `closeApp` força o quit e mata, e o
+   erro diz as duas coisas. O `launchDesk` envolve o `close` de todo app com
+   isto, então teste nenhum precisa lembrar. */
+export async function runAppClose(app,{timeout=15000,ledgerDir='',close=()=>app.close()}={}){
+ const closing=close();
+ let timer=null;
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(`sem resposta em ${Math.round(timeout/1000)} s`)),timeout);});
+ try{await Promise.race([closing,deadline]);}
+ catch(error){
+  clearTimeout(timer);
+  await closeApp(app,{ledgerDir}).catch(()=>{});
+  throw Error(`o app.close() não terminou (${error.message}); fechamento forçado pelo closeApp`);
+ }
+ clearTimeout(timer);
 }
