@@ -15,6 +15,7 @@ import {_electron as electron} from '@playwright/test';
 import {DESK,UNTHROTTLED_SWITCHES,deskEnv,tinyPdf} from './helpers.mjs';
 import {multiPagePdf} from './synthetic-pdf.mjs';
 import {closeApp} from './proc-tree.mjs';
+import {primeHiddenFrames} from './frame-prime.mjs';
 
 /* Teto por plataforma (ms) = mediana da CI × folga. Preenchido com os
    números medidos nas três plataformas antes desta trava valer (ver a
@@ -140,6 +141,12 @@ for (let run = 1; run <= runs; run++) {
     const startedAt = Date.now();
     app = await electron.launch({args: [...UNTHROTTLED_SWITCHES, path.join(DESK, 'main.cjs')], cwd: DESK, env: deskEnv(runtime, {SUMMA_TEMPO: '1', SUMMA_TEMPO_LOG: mainLog})});
     const page = await app.firstWindow({timeout: 30000});
+    /* A janela de teste nasce escondida e, sem quadros, o compositor entrega
+       ~1 BeginFrame/s: o rAF do leitor mediria o ritmo da janela, não o
+       trabalho do PDF (foi o que a 1ª rodada de CI mostrou: ~2 s parados em
+       layout→renderizada). O screencast do CDP alimenta os quadros como nos
+       demais testes de janela (helpers.launchDesk). */
+    await primeHiddenFrames(page).catch(() => {});
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await waitForMark(page, 'summa:interactive', 1);
@@ -206,7 +213,19 @@ for (let run = 1; run <= runs; run++) {
       await clearMarks(page);
       const readyBefore = 0;
       const tabReadyBefore = 0;
-      await page.click(`#course-tabs button[data-id="${targetId}"]`, {timeout: 30000});
+      /* A aba fica desabilitada enquanto o tutor conecta (na CI lenta o
+         clique do Playwright estourava o prazo) e a janela escondida não
+         passa na checagem de visibilidade: espera habilitar e clica por
+         evaluate — a medida começa na marca do clique, não nesta espera. */
+      await page.waitForFunction(id => {
+        const button = document.querySelector(`#course-tabs button[data-id="${CSS.escape(id)}"]`);
+        return !!button && !button.disabled && !button.classList.contains('active');
+      }, targetId, {timeout: 90000, polling: 100});
+      await page.evaluate(id => {
+        const button = document.querySelector(`#course-tabs button[data-id="${CSS.escape(id)}"]`);
+        if (!button) throw new Error(`aba ${id} não encontrada`);
+        button.click();
+      }, targetId);
       try {
         await waitForMark(page, 'summa:course-ready', readyBefore + 1, 30000);
       } catch (error) {
