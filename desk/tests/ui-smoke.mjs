@@ -909,14 +909,12 @@ await withArtifacts('chaos-stream-abort',async ctx=>{
  await page.locator('#send').click();
  await page.waitForFunction(()=>!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('Abra outra sessão'),undefined,{timeout:15000});
   await pollUntil(sentOnce,lines=>lines.filter(text=>text.startsWith('comece a responder e caia no meio')).length===1,{timeout:10000,what:'a fala incerta chega uma vez só ao servidor'});
-  /* Levar a conversa para outra sessão é recusado com entrega incerta (lei do
-     core/sessionhandoff.bend, #87): não copia esse ponto e não cria sessão. */
+  /* Com um motor só não há menu nem passagem com contexto (#721 etapa 2): o
+     "+" abre sessão limpa direto, a saída que o aviso manda usar, e a conversa
+     funciona de novo nela. */
   const beforeRefused=(await page.evaluate(()=>window.desk.conversations())).length;
-  await newSession(page,{opencode:true});
-  await page.waitForFunction(()=>!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('entrega incerta'),undefined,{timeout:15000});
-  assert.equal((await page.evaluate(()=>window.desk.conversations())).length,beforeRefused,'a passagem recusada não cria sessão');
-  /* O "+" abre sessão limpa, a saída que o aviso manda usar, e a conversa funciona de novo. */
   await newSession(page);
+  assert.equal((await page.evaluate(()=>window.desk.conversations())).length,beforeRefused+1,'a sessão limpa nasce sem copiar a entrega incerta');
   await page.waitForFunction(()=>document.querySelectorAll('#messages .message.user').length===0,undefined,{timeout:15000});
   await statusOnline(page);
  await page.locator('#prompt').fill('explique o teorema de Pitágoras');
