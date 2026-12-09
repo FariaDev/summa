@@ -45,22 +45,39 @@ test('IPC: histórico da sessão reaparece depois de uma falha temporária de le
       const {S} = await import('./src/state.mjs');
       return S.currentSession === file && S.connected && !S.connecting;
     }, file);
-    /* O boot grava o descritor uma vez depois do `connected` do renderer: o
-       `serve` cunha o ses_ na abertura da sessão e o adaptador o persiste
-       (`onSessionId` em opencode-tutor-host.cjs), o que muda o mtime. Sem
-       esperar essa gravação, ela cai entre o carimbo mais abaixo e a
-       releitura e a asserção falha sem defeito nenhum — foi assim nos runs
-       48284614825, 48281489004, 48323756404, 48284924113 e 48277294526.
-       Espera-se a condição (o ses_ no descritor), não um prazo fixo. */
-    await pollUntil(() => readJsonSnapshot(file), record => Boolean(record?.nativeSessionId), {timeout: 30000, what: 'o ses_ nativo gravado no descritor'});
     await interruptNextHistoryRead(app, file);
     const interrupted = await page.evaluate(() => window.desk.init());
     assert.equal(interrupted.session, file);
     assert.equal(interrupted.conversationStatus.invalid, true);
+    /* O retry não pode regravar a conversa, mas o mtime sozinho não prova
+       isso: o boot ainda pode persistir o ses_ cunhado pelo serve depois
+       deste ponto (`onSessionId`), mudando o mtime sem tocar nas mensagens
+       — runs 48284614825, 48281489004, 48323756404, 48284924113,
+       48277294526. E esse ses_ também pode nunca chegar ao descritor: se a
+       gravação do `adoptSession` falhar, o adaptador só registra no log e o
+       próximo connect reaproveita a ligação sem tentar de novo (run
+       48343346082, Windows: 30 s de espera com o campo ainda nulo). Por
+       isso a comparação é de conteúdo sem os campos de identidade do boot
+       e o mtime só é cobrado quando eles não mudaram entre as leituras:
+       aí, qualquer regrava apareceria no carimbo. */
+    const readDescriptor = () => pollUntil(() => readJsonSnapshot(file), record => Boolean(record), {timeout: 10000, what: 'o descritor legível'});
+    const withoutBootIdentity = record => {
+      const copy = {...record};
+      delete copy.nativeSessionId;
+      delete copy.nativeEstablished;
+      return copy;
+    };
+    const before = await readDescriptor();
     const stamp = fs.statSync(file).mtimeMs;
 
     const retried = await page.evaluate(() => window.desk.init());
-    assert.equal(fs.statSync(file).mtimeMs, stamp);
+    const after = await readDescriptor();
+    assert.deepEqual(withoutBootIdentity(after), withoutBootIdentity(before));
+    if (after.nativeSessionId === before.nativeSessionId && after.nativeEstablished === before.nativeEstablished) {
+      const again = fs.statSync(file).mtimeMs;
+      const settled = readJsonSnapshot(file);
+      if (settled?.nativeSessionId === before.nativeSessionId && settled?.nativeEstablished === before.nativeEstablished) assert.equal(again, stamp);
+    }
     if (process.env.MESA_REVIEW_SHOTS) {
       await page.evaluate(async data => (await import('./src/state.mjs')).loadCourse(data), retried);
       if (!retried.conversationStatus.invalid) await page.locator('#messages').getByText(answer).waitFor();
