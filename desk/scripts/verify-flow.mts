@@ -38,6 +38,7 @@ export type VerifyHarness = {
   seedNativeSession(runtime: string, messages: unknown[], options: Record<string, unknown>): string;
   writeConfigJson(runtime: string, data: unknown): void;
   writeDeskJson(runtime: string, data: unknown): void;
+  tinyPdf(text: string, repeat?: number): Buffer;
   escolherLivros(app: ElectronApplication, files: string[]): Promise<unknown>;
   gerarLivroPdf(options?: {paginas?: number}): Buffer;
 };
@@ -47,6 +48,8 @@ export type VerifyFlow = {
   name: string;
   description: string;
   env?: NodeJS.ProcessEnv;
+  /* Pasta do `LEARNING_VAULT` desta execução; o padrão é o runtime inteiro. */
+  vault?: (runtime: string) => string;
   prepare?: (runtime: string, harness: VerifyHarness) => void;
   run: (context: VerifyFlowContext) => Promise<void>;
 };
@@ -175,6 +178,38 @@ async function abrirLivro({app, page, runtime, harness}: VerifyFlowContext): Pro
   await page.locator('.livros-folha canvas').waitFor({state: 'visible', timeout: 30000});
 }
 
+/* #584: primeira abertura com um cofre do Obsidian fake no HOME. A sugestão
+   continua sendo ~/Documents/Summa e o cofre aparece como opção. */
+function prepararPrimeiraAbertura(runtime: string, harness: VerifyHarness): void {
+  const obsidian = path.join(runtime, 'Documents', 'Obsidian Vault');
+  fs.mkdirSync(path.join(obsidian, 'Courses', 'Cálculo'), {recursive: true});
+  fs.writeFileSync(path.join(obsidian, 'Courses', 'Cálculo', '_state.md'), '---\ncourse: Cálculo\n---\n');
+  const pdfs = path.join(runtime, 'pdfs');
+  fs.mkdirSync(pdfs, {recursive: true});
+  fs.writeFileSync(path.join(pdfs, 'Lista 1.pdf'), harness.tinyPdf('Lista 1', 2));
+}
+
+async function primeiraAbertura({app, page, runtime}: VerifyFlowContext): Promise<void> {
+  await page.waitForSelector('body[data-first-run="true"]', {timeout: 30000});
+  await page.locator('#setup-next').click();
+  await page.locator('#setup-skip-tour').click();
+  await page.locator('#first-run-name').fill('Cálculo I');
+  await page.locator('#setup-next').click();
+  await app.evaluate(({dialog}, folder) => {
+    dialog.showOpenDialog = async () => ({canceled: false, filePaths: [folder]});
+  }, path.join(runtime, 'pdfs'));
+  await page.locator('#first-run-pick').click();
+  await page.waitForFunction(() => !(document.querySelector('#setup-next') as HTMLButtonElement | null)?.disabled);
+  await page.locator('#setup-next').click();
+  await page.locator('#setup-next').click();
+  await page.locator('#setup-next').click();
+  await page.waitForFunction(() => document.querySelector('#setup-card')?.dataset.step === 'ready');
+  const shown = await page.locator('#setup-data-path').textContent();
+  const wanted = path.join(runtime, 'Documents', 'Summa');
+  if (shown !== wanted) throw new Error(`pasta das notas: recebido "${shown}"; esperado "${wanted}"`);
+  await page.locator('#first-run-data-obsidian').waitFor();
+}
+
 async function mandarMensagem({page, harness}: VerifyFlowContext): Promise<void> {
   await harness.statusOnline(page);
   await page.locator('#prompt').fill('Olá, verificação de fluxo');
@@ -204,9 +239,25 @@ async function esperarTurnoRecusado({page, harness}: VerifyFlowContext, frase: s
   await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
 }
 
-/** Espera o aviso da compactação automática que falhou depois de um turno bom (#577). */
+/** Espera a compactação automática que falhou depois de um turno bom (#577):
+ * a frase fica só na linha do diário e já diz a saída (#599). */
 async function esperarFalhaDeCompactacao({page, harness}: VerifyFlowContext, frase: string): Promise<void> {
   await harness.statusOnline(page);
+  /* O toast some sozinho; o observador guarda cada um para provar que a frase
+     não apareceu lá, mesmo que já tenha saído da tela. */
+  await page.evaluate(() => {
+    const scope = window as unknown as {__flowToasts: string[]};
+    scope.__flowToasts = [];
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node.nodeType === 1 && (node as Element).classList?.contains('toast-item')) {
+            scope.__flowToasts.push((node as Element).textContent || '');
+          }
+        }
+      }
+    }).observe(document.querySelector('#toast') as Element, {childList: true});
+  });
   await page.locator('#prompt').fill('Olá, verificação de fluxo');
   await page.locator('#send').click();
   await page.waitForFunction(
@@ -215,17 +266,29 @@ async function esperarFalhaDeCompactacao({page, harness}: VerifyFlowContext, fra
     {timeout: 60000},
   );
   await page.waitForFunction(
-    (text) => {
-      const toast = document.querySelector('#toast');
-      return !toast?.hidden && toast?.textContent?.includes(text);
-    },
+    (text) => [...document.querySelectorAll('article.work')].some((el) => el.textContent?.includes(text)),
     frase,
     {timeout: 60000},
   );
   await page.waitForFunction(() => document.querySelector('#stop')?.hidden, undefined, {timeout: 60000});
+  const toasts = await page.evaluate(() => (window as unknown as {__flowToasts?: string[]}).__flowToasts || []);
+  if (toasts.some((text: string) => text.includes(frase))) {
+    throw new Error(`a compactação falhou e a frase também foi para o toast: ${JSON.stringify(toasts)}`);
+  }
+  const raw = 'insufficient credits zzz';
+  if ((await page.locator('#messages').innerText()).includes(raw)) {
+    throw new Error(`o texto cru do provedor apareceu no histórico: ${raw}`);
+  }
 }
 
 export const FLOWS: VerifyFlow[] = [
+  {
+    name: 'primeira-abertura',
+    description: 'primeira abertura com a pasta das notas e o cofre do Obsidian como opção',
+    vault: (runtime) => path.join(runtime, 'Documents', 'Summa'),
+    prepare: prepararPrimeiraAbertura,
+    run: primeiraAbertura,
+  },
   {
     name: 'configuracoes',
     description: 'abre a Mesa e as Configurações',
@@ -267,10 +330,10 @@ export const FLOWS: VerifyFlow[] = [
   },
   {
     name: 'compactacao-falha',
-    description: 'compactação automática falhou: frase fixa, sem texto cru do provedor (#577)',
+    description: 'compactação automática falhou: uma linha com a saída, sem toast (#599)',
     prepare: prepararCursoBasico,
     env: {FAKE_OPENCODE_AUTO_COMPACT: 'failed', FAKE_OPENCODE_AUTO_COMPACT_AFTER: '1', FAKE_OPENCODE_AUTO_COMPACT_MESSAGE: 'insufficient credits zzz', FAKE_OPENCODE_REPLY: 'Resposta de verificação de fluxo.'},
-    run: (context) => esperarFalhaDeCompactacao(context, 'O OpenCode não conseguiu compactar o contexto.'),
+    run: (context) => esperarFalhaDeCompactacao(context, 'O OpenCode não conseguiu compactar o contexto. Abra uma sessão nova para continuar.'),
   },
 ];
 
@@ -338,7 +401,7 @@ async function execute(flow: VerifyFlow, base: string, harness: VerifyHarness): 
   let closeFailure: unknown;
   let shots: string[] = [];
   try {
-    app = await harness.launchDesk({runtime, env: {LEARNING_VAULT: runtime, ...flow.env}});
+    app = await harness.launchDesk({runtime, env: {LEARNING_VAULT: flow.vault ? flow.vault(runtime) : runtime, ...flow.env}});
     page = await app.firstWindow();
     await page.waitForLoadState('load', {timeout: 30000}).catch(() => {});
     await harness.resizeWindow(app, page, WINDOW.width, WINDOW.height);

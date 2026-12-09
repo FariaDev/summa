@@ -37,6 +37,9 @@ export function headlineElapsed(log){
  * @example headBase({}, '2s', true) // 'Trabalhou por 2s'
  */
 export function headBase(log,duration,toolish){
+ /* #599: a falha de compactação não interrompeu o turno (a resposta veio);
+    o cartão dela no histórico tem cabeçalho próprio. */
+ if(log.reason==='compaction')return t('work.head.compactionFailed');
  if(!duration){
   if(log.reason==='stopped')return t('work.head.stoppedPlain');
   if(log.reason)return t('work.head.interruptedPlain');

@@ -266,3 +266,34 @@ await withArtifacts('livros-tutor-sem-modelos',async ctx=>{
  await shot(page,'20-sem-modelos');
  console.log('livros-tutor-sem-modelos: catálogo vazio mantém o selo do motor');
 });
+
+/* Sem modelo escolhido (o automático) o chip do Livros é o MESMO do chat:
+   ponto de estado verde, o rótulo curto "automático" do núcleo e o mesmo nome
+   acessível — nunca o texto longo da linha do padrão truncado no rodapé (#616). */
+await withArtifacts('livros-tutor-automatico',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('livros-tutor-automatico'),curso=seedCourse(runtime,'calc');
+ const arquivo=path.join(runtime,'Algorithms in practice.pdf');
+ writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
+ writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
+ fs.writeFileSync(arquivo,gerarLivroPdf());
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime,FAKE_OPENCODE_REPLY:'Resposta do livro.'}});
+ const page=await app.firstWindow();
+ await statusOnline(page);
+ await escolherLivros(app,[arquivo]);
+ await page.locator('#livros-tab').click();
+ await page.getByRole('button',{name:'Adicionar livro'}).click();
+ await page.getByRole('button',{name:/^(Continuar|Começar)$/}).click();
+ const tutor=page.getByRole('complementary',{name:'Tutor do livro'});
+ const chipModelo=tutor.locator('.livros-tutor-modelo');
+ await expect(chipModelo).toBeVisible();
+ const rotuloChat=await page.locator('#model-indicator .mi-text').textContent();
+ const ariaChat=await page.locator('#model-indicator').getAttribute('aria-label');
+ assert.equal(rotuloChat?.trim(),'automático','o chat sem modelo escolhido mostra o automático');
+ assert.equal((await chipModelo.locator('.mi-text').textContent())?.trim(),rotuloChat,'Livros e chat mostram o mesmo rótulo no automático');
+ assert.equal(await chipModelo.getAttribute('aria-label'),ariaChat,'Livros e chat têm o mesmo nome acessível no automático');
+ assert.doesNotMatch(await chipModelo.innerText(),/OpenCode escolhe/,'o texto longo do padrão não vai para o chip');
+ await expect(chipModelo.locator('.mi-dot')).toBeVisible();
+ await expect(chipModelo.locator('.mi-dot')).toHaveCSS('background-color',await page.locator('#model-indicator #status-dot').evaluate(el=>getComputedStyle(el).backgroundColor));
+ await shot(page,'21-automatico');
+ console.log('livros-tutor-automatico: chip igual ao do chat no automático (#616)');
+});

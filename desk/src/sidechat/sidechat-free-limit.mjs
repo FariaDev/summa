@@ -1,16 +1,24 @@
 // @ts-check
 import {S,toast} from '../state.mjs';
 import {createFreeLimitNote} from '../study/free-limit-notice.mjs';
-import {modelOptionGroups,chosenModelKey} from '../model-select.mjs';
+import {mountModelPickerParts} from '../model-picker-parts.mjs';
+import {createModelPicker} from '../model-picker-view.mjs';
+import {createModelChip,paintModelIndicator} from '../model-chip.mjs';
+import {shortModelName} from '../model-picker.mjs';
+import {modelPair} from '../model-select.mjs';
+import {wirePopoverDismiss} from '../livros/tutor-escolha.mjs';
 import {t as uiT,text as uiText} from '../ui-text.mjs';
 import {message as uiMessage} from '../i18n.mjs';
 
 /* O aviso do limite do grátis no chat lateral (#144). O aviso é o MESMO
-   componente do tutor (`free-limit-notice.mjs`); este módulo só monta o dele
-   na área do lateral e dá a saída de quem já tem conta: a lista de modelos do
-   catálogo do motor, aplicada SÓ à sessão lateral (`sidechat-set-model`), sem
-   tocar no modelo do tutor. O estado e o bridge continuam em `sidechat.mjs` e
-   entram por parâmetro, como nos outros módulos do lateral. */
+   componente do tutor (`free-limit-notice.mjs`): mesma frase, mesma ação.
+   Com a chave guardada, o tutor abre o popover do seu indicador; o lateral
+   não tem indicador no composer, então monta o mesmo chip + popover do
+   `model-picker` dentro do aviso — o mesmo caminho do tutor do livro
+   (`livros/tutor-escolha.mjs`, #548) — e aplica a troca SÓ à sessão lateral
+   (`sidechat-set-model`), sem tocar no modelo do tutor. Nada de `<select>`
+   nativo (#615). O estado e o bridge continuam em `sidechat.mjs` e entram
+   por parâmetro, como nos outros módulos do lateral. */
 
 /**
  * Cria o aviso do limite do grátis do chat lateral, com a troca de modelo da
@@ -35,11 +43,15 @@ export function createSidechatFreeLimit({state,api,root}){
   hideOnPick:false
  });
 
+ /* O chip e o popover montados na primeira abertura, como o tutor do livro. */
+ /** @type {{container: HTMLElement, chip: HTMLButtonElement, pop: HTMLElement, search: HTMLInputElement, picker: ReturnType<typeof createModelPicker>} | null} */
+ let seletor=null;
+ const dismissCtl=new AbortController();
+
  function hide(){
   run++;
   note.hide();
-  const select=/** @type {HTMLElement|null} */ (root()?.querySelector('#sidechat-free-limit-note .free-limit-models'));
-  if(select)select.hidden=true;
+  if(seletor){seletor.pop.hidden=true;seletor.chip.setAttribute('aria-expanded','false');seletor.container.hidden=true;}
  }
 
  async function paint(){
@@ -51,46 +63,83 @@ export function createSidechatFreeLimit({state,api,root}){
   note.show({saved});
  }
 
- /* `provider/id` do descritor → a chave `["provider","id"]` do seletor, do
-    mesmo jeito que o tutor do livro (#521). */
- function modelOptions(doc){
-  return modelOptionGroups(doc,Array.isArray(S.modelCatalog)?S.modelCatalog:[],{engine:state.engine||S.engine,label:uiText});
+ /** @returns {Array<import('../model-picker.mjs').CatalogModel>} */
+ function catalogo(){
+  return Array.isArray(S.modelCatalog)?S.modelCatalog:[];
+ }
+
+ /* Pinta o chip com o modelo da sessão lateral, do mesmo jeito que o tutor
+    do livro: nome curto do catálogo, ou o automático do núcleo sem escolha. */
+ function pintarChip(){
+  if(!seletor)return;
+  const pair=modelPair(state.model);
+  const catalog=catalogo();
+  const escolhido=pair?catalog.find((item)=>item.provider===pair[0]&&item.id===pair[1]):null;
+  const nome=escolhido?shortModelName(uiText(escolhido.name||escolhido.id)):(pair?pair[1]:'');
+  paintModelIndicator(seletor.chip,{online:true,status:'',model:nome,level:pair?'':'default',provider:pair?.[0]||'',id:pair?.[1]||''});
+ }
+
+ /** @param {boolean} aberto @param {{foco?: boolean}} [options] */
+ function abrir(aberto,{foco=false}={}){
+  if(!seletor)return;
+  seletor.pop.hidden=!aberto;
+  seletor.chip.setAttribute('aria-expanded',String(aberto));
+  if(!aberto)return;
+  /* Abrir limpa a busca anterior, como no tutor do livro e no chat: reabrir
+     depois de digitar não volta filtrado. */
+  seletor.picker.resetSearch();
+  if(foco)seletor.search.focus();
+ }
+
+ /* Monta o chip e o popover dentro do aviso, uma vez; `pick` aplica a troca
+    à sessão lateral. */
+ function montarSeletor(el){
+  const doc=el.ownerDocument||document;
+  const container=doc.createElement('div');
+  container.className='sidechat-free-limit-escolha';
+  container.hidden=true;
+  const chip=createModelChip({id:'sidechat-model-indicator',controls:'sidechat-model-pop',className:'sidechat-free-limit-modelo'});
+  const parts=mountModelPickerParts(container,{idPrefix:'sidechat-',variant:'footer',effort:false});
+  const picker=createModelPicker({root:parts.pop,idPrefix:'sidechat-',defaultField:false,providerHint:false});
+  picker.init({pick:({provider,id})=>void applyModel(provider,id)});
+  chip.addEventListener('click',(event)=>abrir(Boolean(parts.pop.hidden),{foco:event.detail===0}));
+  chip.addEventListener('keydown',(event)=>{
+   if(event.key!=='ArrowDown')return;
+   event.preventDefault();
+   abrir(true,{foco:true});
+  },{signal:dismissCtl.signal});
+  wirePopoverDismiss({chip,pop:parts.pop,signal:dismissCtl.signal,close:()=>abrir(false),focusChip:()=>chip.focus()});
+  container.prepend(chip);
+  el.append(container);
+  seletor={container,chip,pop:parts.pop,search:parts.search,picker};
  }
 
  function openModelPicker(el){
-  const doc=el.ownerDocument||document;
-  let select=el.querySelector('.free-limit-models');
-  if(!select){
-   select=doc.createElement('select');
-   select.className='free-limit-models';
-   select.setAttribute('aria-label',uiT('freeLimit.pickModel'));
-   select.addEventListener('change',()=>applyModel(select));
-   el.append(select);
-  }
-  const boxes=modelOptions(doc);
-  if(!boxes.length){toast(uiT('sidechat.err.unknown'));return;}
-  select.replaceChildren(...boxes);
-  select.value=chosenModelKey(state.model);
-  select.hidden=false;
-  select.focus();
+  if(!seletor)montarSeletor(el);
+  const atual=seletor;
+  if(!atual||!catalogo().length){toast(uiT('sidechat.err.unknown'));return;}
+  const pair=modelPair(state.model);
+  atual.picker.render({catalog:catalogo(),engine:state.engine||S.engine,selected:pair,effort:''});
+  atual.picker.setDisabled(false);
+  pintarChip();
+  atual.container.hidden=false;
+  abrir(true,{foco:true});
  }
 
- async function applyModel(select){
-  if(!state.id||!select.value)return;
-  let pick;
-  try{pick=JSON.parse(select.value);}catch{return;}
+ /** @param {string} provider @param {string} id */
+ async function applyModel(provider,id){
+  if(!state.id||!provider||!id||!seletor)return;
   if(typeof api()?.sidechatSetModel!=='function'){toast(uiMessage('sidechat.err.bridge'));return;}
-  const [provider,id]=pick;
-  select.disabled=true;
+  seletor.picker.setDisabled(true);
   try{
    const payload=await api().sidechatSetModel({id:state.id,model:{provider,id}});
    state.model=String(payload?.model||`${provider}/${id}`);
    hide();
   }catch(error){
    toast(error.message);
-   select.value=chosenModelKey(state.model);
+   pintarChip();
   }finally{
-   select.disabled=false;
+   seletor.picker.setDisabled(false);
   }
  }
 

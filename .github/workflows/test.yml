@@ -187,10 +187,12 @@ jobs:
 
       # `withArtifacts` grava a falha em `desk/tests/artifacts/<data>-<nome>`
       # (runtime, desk.json e screenshot), mas o corredor não subia a pasta: a
-      # falha intermitente do Windows chegava sem captura (#1). Roda depois de
-      # qualquer passo que falhe.
+      # falha intermitente do Windows chegava sem captura (#1). Roda sempre
+      # (`always()`): o artefato `-timeout.txt` da 1ª tentativa de um arquivo
+      # repetido que passou na 2ª também mora nesta pasta, e sem upload ele
+      # sumiria com um job verde (#612, revisão).
       - name: Capturas da falha
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: capturas-${{ runner.os }}-fatia-${{ matrix.shard }}

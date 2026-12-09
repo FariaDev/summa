@@ -8,7 +8,7 @@ import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySessio
 import {conferir,conferirGeogebra,send,hideQuoteButton,doCompact,openChatSearch,closeChatSearch} from './chat/chat.mjs';
 import {fillPassivitySetting,passivitySettingDirty,saveSettingsFields} from './settings/passivity-settings.mjs';
 import {fillWebSearchSetting,webSearchSettingDirty,saveWebSearchSetting} from './settings/web-search-settings.mjs';
-import {toggleReferencePanel,selectTab as selectSupportTab,supportState,setOpen as setSupportOpen} from './support.mjs';
+import {toggleReferencePanel,mostrarFormulario,selectTab as selectSupportTab,supportState,setOpen as setSupportOpen} from './support.mjs';
 import {openStudyDestination} from './study/study-result-destination.mjs';
 import {studyToolHandlers} from './study/study-tools.mjs';
 import {mountStudySearchBoot,openStudySearch,closeStudySearch} from './study/study-search-loader.mjs';
@@ -66,7 +66,7 @@ function openTutorPdf(seed){return openTutorPdfDialog(seed).catch(error=>toast(e
 /* Configurações (#desempenho): o núcleo `settingsview.core.js` (133 KiB) e o
    aplicador só são necessários quando o diálogo abre. O init (ouvintes da
    lateral e do idioma) roda uma vez, ali; a partida não espera por eles. */
-const settingsModule=createLazyModule({importModule:()=>import('./settings/settings.mjs'),prepare:module=>module.initSettings()}),studyStatsModule=createLazyModule({importModule:()=>import('./study/study-stats.mjs'),prepare:module=>module.initStudyStats({state:S})});
+const settingsModule=createLazyModule({importModule:()=>import('./settings/settings.mjs'),prepare:module=>{module.initSettings();module.setSettingsDirtyNow(()=>settingsDirty());}}),studyStatsModule=createLazyModule({importModule:()=>import('./study/study-stats.mjs'),prepare:module=>module.initStudyStats({state:S})});
 function setSettingsFooter(facts){settingsModule.current()?.setSettingsFooter(facts);}
 function showSaveError(message){settingsModule.current()?.showSaveError(message);}
 /* Primeira abertura (#desempenho): o `firstrun.core.js` (125 KiB) e a tela só
@@ -673,12 +673,10 @@ const layoutSurface={
  setPdfSplit:value=>setPdfSplitPct(value),
  setChatCollapsed:value=>setChatCollapsed(value===true),
  setCalculatorCollapsed:value=>setCalculatorCollapsed(value===true),
- showReference:()=>selectSupportTab('form'),
+ showReference:()=>selectSupportTab('form'), insistReference:()=>mostrarFormulario(),
  hideReference:()=>setSupportOpen(false),
  setMinimized:(index,value)=>S.panels[index]?.toggleMinimized(value===true),
-};
-registerLayoutSurface(layoutSurface);
-layoutPresetsUi=initLayoutPresetsUI({});
+}; registerLayoutSurface(layoutSurface); layoutPresetsUi=initLayoutPresetsUI({});
 /* O root dispara depois de leitores/apoio carregados; sem `layout` é no-op. */
 window.addEventListener('desk-layout-ready',event=>{
  const layout=event?.detail?.layout;

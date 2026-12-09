@@ -16,6 +16,6 @@ export function livroText(dados,language){
  const motivo=dados.motivo==='adiantada'?t('livros.mcp.adiantada',{pagina:dados.pagina,limite:dados.leuAte.pagina}):
   dados.motivo==='resposta'?t('livros.mcp.resposta',{pagina:dados.pagina}):
   dados.motivo?t('livros.mcp.pagina'):dados.texto||t('livros.mcp.semTexto');
- const aviso=dados.formulas&&dados.texto&&!dados.motivo?t('livros.mcp.formulas',{pagina:dados.pagina}):'';
+ const aviso=dados.formulas&&dados.texto&&!dados.motivo?t('livros.mcp.formulas'):'';
  return [motivo,aviso,t('livros.mcp.sumario'),...dados.sumario.map(s=>s.pagina+' · '+s.titulo)].filter(Boolean).join('\n');
 }

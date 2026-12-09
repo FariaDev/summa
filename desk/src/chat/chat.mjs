@@ -16,6 +16,7 @@ import {conferir} from './chat-conferir.mjs';
 import {roundLocked} from '../study/no-hints-round.mjs';
 import {markPassivityRedo,promptWithPassivity,startPassivity,settlePassivity} from './passivity-notice.mjs';
 export {conferir,roundLocked};
+export {doCompact};
 import {showDialog,cancelDialogRequest,installDialogListeners} from './chat-dialogs.mjs';
 import {createCardBoard} from './chat-cards.mjs';
 import {revealMessageBubble} from './reveal-message.mjs';
@@ -26,6 +27,7 @@ import * as timeline from '../timeline.mjs';
 import {markup,markupInline} from '../markdown.mjs';
 import {activityDetailsOf,activitySlotElement,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,toolResultFor} from './chat-turn.mjs';
 import {activitySlots,assistantAnchors,resetRetiredLedgers,turnState} from './chat-turn-state.mjs';
+import {doCompact,showCompactionFailure} from './chat-compact.mjs';
 import {applyActivityNotice,applyLimitNotice,clearNotices} from './chat-notices.mjs';
 import {clearLatestAnswer,markLatestAnswer,message,setMessageModel,setMessageTime,updateMessage} from './chat-message-view.mjs';
 import {freeLimitKey,freeLimitMessageKey,showFreeLimitNote} from '../study/free-limit-notice.mjs';
@@ -265,19 +267,6 @@ function trimHistoryImages(turns){
   if(parts.length)turns[i].assistantImages=assistantImages;
  }
  return turns;
-}
-export async function doCompact(text){
- if(!supportsCapability('compact')){toast(uiMessage('compact.notAvailable'));return;}
- if(S.busy){toast(uiMessage('compact.stopFirst'));return;}
- const instructions=text.replace(/^\/compact\b/i,'').trim();
- /* Tutor desligado: chama pelo mesmo caminho do envio, para a coluna escrever
-    o estado — o `/compact` não repete a falha num aviso (#27). */
- if(!S.connected){try{await connect();}catch(e){toastFailure(e);return;}}
- try{activity(uiMessage('compact.working'));const result=await window.desk.compact(instructions);
-  const before=Number(result?.tokensBefore)||0;
-  toast(before?uiMessage('compact.doneTokens',{tokens:before}):uiMessage('compact.done'));
-  activity('');refreshMeter();
- }catch(e){activity('');toast(e.message);}
 }
 /* Comandos digitados no composer: não são mensagem — o envio os trata à parte
    (e a fila de "tutor desligado" nunca os guarda como fala). */
@@ -726,8 +715,10 @@ window.desk.onEvent(e=>{
   if(e.code==='OPENCODE_MCP_FAILED')toast(e.message);
   else if(e.code==='OPENCODE_MODEL_UNAVAILABLE'){
    /* #551: a recusa no turno vira marca no diário, não toast. O chip do
-      modelo já muda para o padrão (ou some, sem padrão), então a troca
-      continua visível; a marca diz por que a pergunta ficou sem resposta.
+      modelo já muda para a seleção que o aviso carrega — o padrão aplicado
+      ou, sem padrão aplicado, o recusado que continua na sessão (#652) —
+      então a troca continua visível; a marca diz por que a pergunta ficou
+      sem resposta.
       Aviso de catálogo ao abrir (sem `turnId`) não tem turno para marcar e
       segue no toast. */
    applyModelFallback(e.model,e.thinkingLevel||'');
@@ -750,6 +741,9 @@ window.desk.onEvent(e=>{
     fatal de sempre (Pi e falha de transporte). */
  if(e.type==='desk_error'){
   clearNotices();
+  /* #599: compactação que falha tem um lugar só, o cartão do histórico; o
+     toast curto só aparece quando ele não está à vista. */
+  if(e.code==='OPENCODE_COMPACT_FAILED'){showCompactionFailure();return;}
   const fatal=deskErrorIsFatal(e);
   if(fatal)turnState.promptArmed=false;
   /* Limite do grátis (429 FreeUsageLimitError): a frase e a saída dependem de

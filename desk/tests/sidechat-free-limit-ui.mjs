@@ -102,11 +102,29 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   assert.equal(JSON.parse(await selectedModelKey(page))[1], FREE_MODEL, 'o tutor segue no grátis antes da troca');
 
   /* 4. A troca é do lateral: o seletor do aviso muda o modelo da sessão lateral
-     e o indicador do tutor continua no grátis. */
+     e o indicador do tutor continua no grátis. O seletor é o chip do
+     `model-picker` do chat (o mesmo do tutor dos Livros, #548/#616), nunca um
+     `<select>` nativo no aviso (#615). */
   await page.locator(`${NOTE} .free-limit-action`).click();
-  const models = page.locator(`${NOTE} .free-limit-models`);
-  await models.waitFor({state: 'visible', timeout: 5000});
-  await models.selectOption({value: JSON.stringify(['opencode', PAID_MODEL])});
+  assert.equal(await page.locator(`${NOTE} select`).count(), 0, 'sem select nativo no aviso do lateral');
+  const chip = page.locator(`${NOTE} .sidechat-free-limit-modelo`);
+  await chip.waitFor({state: 'visible', timeout: 5000});
+  assert.equal((await chip.locator('.mi-text').textContent())?.trim(), 'DeepSeek V4.1 Flash Free', 'o chip mostra o modelo atual do lateral');
+  const pop = page.locator('#sidechat-model-pop');
+  await pop.waitFor({state: 'visible', timeout: 5000});
+  assert.ok((await page.locator('#sidechat-model-list [role="option"][data-key]').count()) >= 3, 'a lista do seletor tem os modelos do catálogo');
+  /* Reabrir o seletor limpa a busca, como no chat e no tutor dos Livros:
+     digitar, Esc, reabrir pelo aviso volta ao campo vazio e à lista cheia. */
+  const busca = page.locator('#sidechat-model-search');
+  await busca.fill('gpt');
+  assert.equal(await page.locator(`#sidechat-model-list [data-key='${JSON.stringify(['opencode', FREE_MODEL])}']`).count(), 0, 'a busca filtra a lista');
+  await page.keyboard.press('Escape');
+  await pop.waitFor({state: 'hidden', timeout: 5000});
+  await page.locator(`${NOTE} .free-limit-action`).click();
+  await pop.waitFor({state: 'visible', timeout: 5000});
+  assert.equal(await busca.inputValue(), '', 'reabrir limpa o campo de busca');
+  assert.ok((await page.locator('#sidechat-model-list [role="option"][data-key]').count()) >= 3, 'reabrir mostra a lista completa');
+  await page.locator(`#sidechat-model-list [data-key='${JSON.stringify(['opencode', PAID_MODEL])}']`).click();
   await page.waitForFunction((selector) => document.querySelector(selector)?.hidden === true, NOTE, {timeout: 15000});
   const sideModel = await page.evaluate(async () => {
     const mod = await import('./src/sidechat/sidechat.mjs');

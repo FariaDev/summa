@@ -327,12 +327,21 @@ export function addError(log,message,now=Date.now()){
  return log.steps.at(-1);
 }
 
+/* #599: a falha de compactação já tem o cabeçalho do cartão; o rótulo de
+   passo "Erro" só empilharia um terceiro nome para o mesmo fato. */
+export function addCompactionError(log,message,now=Date.now()){
+ const step=addError(log,message,now);
+ step.hideLabel=true;
+ return step;
+}
+
 /** @param {any} log @param {{now?: any, reason?: string}} [options] */ export function finishLog(log,{now=Date.now(),reason=''}={}){
  sync(log,core.finishLog(toCore(log),wholeNat(now),String(reason||'')));
 }
 
 export function liveLabel(step){
  if(!step)return '';
+ if(step.hideLabel)return '';
  switch(step.kind){
   case STEP.THINKING:return t('work.live.thinking');
   case STEP.SEARCH:return step.query?t('work.live.search',{query:step.query}):t('work.live.searchNoQuery');
@@ -345,6 +354,7 @@ export function liveLabel(step){
 }
 
 export function stepLabel(step){
+ if(step?.hideLabel)return '';
  switch(step.kind){
   case STEP.THINKING:return t('work.step.thoughtNoDuration');
   case STEP.SEARCH:return step.query?t('work.step.search',{query:step.query}):t('work.step.searchNoQuery');
