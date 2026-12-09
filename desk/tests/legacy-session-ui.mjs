@@ -43,7 +43,7 @@ await withArtifacts('legacy-session',async ctx=>{
   await page.selectOption('#ui-language','pt-BR');
   await page.waitForFunction(()=>document.documentElement.lang==='pt-BR',{timeout:10000});
   assert.equal(await page.locator('#legacy-continue').textContent(),'Continuar no OpenCode com o contexto');
-  await page.locator('#settings-dialog button[value="cancel"]').last().click();
+  await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
   await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open,undefined,{timeout:15000});
  assert.match(await page.locator('#legacy-continue').getAttribute('class')||'',/\bprimary\b/,'Continuar com o contexto é a ação principal');
  assert.match(await page.locator('#legacy-new-session').getAttribute('class')||'',/\bsecondary\b/,'Nova sessão vazia fica ao lado');
