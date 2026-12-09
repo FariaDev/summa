@@ -106,6 +106,67 @@ test('mensagem codificada com argumentos entra como argumento de outra', () => {
   }
 });
 
+/* #649: mensagem aninhada malformada degrada para a frase com o buraco
+   visível, sem lançar — a pintura do view-host chama text() sem proteção.
+   O t() de topo com argumento faltando continua lançando: é contrato. */
+test('aninhada sem argumento degrada sem lançar em text() e em t(), nos dois idiomas', () => {
+  const expected = {
+    'pt-BR': 'Não foi possível preparar a sugestão: resultado de revisão desconhecido: {tag} Preencha os campos para guardar.',
+    en: 'Could not prepare the suggestion: unknown review result: {tag} Fill in the fields to save.',
+  };
+  for (const language of ['pt-BR', 'en']) {
+    const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
+    const nested = message('review.draft.failed', {reason: message('review.error.unknownResult', {})});
+    assert.equal(i18n.text(nested), expected[language], `${language}: text()`);
+    assert.equal(i18n.t('review.draft.failed', {reason: message('review.error.unknownResult', {})}), expected[language], `${language}: t()`);
+    assert.throws(() => i18n.t('review.error.unknownResult', {}), /pede o argumento "tag"/, `${language}: t() de topo continua lançando`);
+  }
+});
+
+test('mensagem de topo malformada e par ímpar degradam em text() sem lançar, nos dois idiomas', () => {
+  const inner = {'pt-BR': 'resultado de revisão desconhecido: {tag}', en: 'unknown review result: {tag}'};
+  const outer = {
+    'pt-BR': 'Não foi possível preparar a sugestão: resultado de revisão desconhecido: {tag} Preencha os campos para guardar.',
+    en: 'Could not prepare the suggestion: unknown review result: {tag} Fill in the fields to save.',
+  };
+  for (const language of ['pt-BR', 'en']) {
+    const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
+    assert.equal(i18n.text(message('review.error.unknownResult', {})), inner[language], `${language}: topo malformado`);
+    const dangling = message('review.draft.failed', {reason: `${M}review.error.unknownResult${S}tag`});
+    assert.equal(i18n.text(dangling), outer[language], `${language}: par ímpar`);
+  }
+});
+
+test('número inválido em mensagem aninhada degrada para o texto, sem lançar', () => {
+  const custom = {'pt-BR': {'a.wrap': 'Envolto: {reason}', 'a.size': '{n:number} páginas'}, en: {'a.wrap': 'Wrapped: {reason}', 'a.size': '{n:number} pages'}};
+  const i18n = createI18n({catalogs: custom, language: 'pt-BR'});
+  assert.equal(i18n.text(message('a.wrap', {reason: message('a.size', {n: 'abc'})})), 'Envolto: abc páginas');
+  assert.throws(() => i18n.t('a.size', {n: 'abc'}), /deveria ser número/, 't() de topo continua lançando');
+});
+
+/* #649: teto explícito de aninhamento. Até 8 níveis traduz tudo; acima
+   disso a aninhada vira texto comum (sem marcas privadas, sem lançar). */
+test('aninhamento até 8 traduz inteiro; acima do teto o miolo vira texto comum', () => {
+  const buildDeep = (levels) => {
+    let wire = message('review.error.invalid');
+    for (let i = 1; i < levels; i++) wire = message('review.draft.failed', {reason: wire});
+    return wire;
+  };
+  const nestPhrase = (catalog, wraps, center) => {
+    let phrase = center;
+    for (let i = 0; i < wraps; i++) phrase = catalog['review.draft.failed'].replace('{reason}', phrase);
+    return phrase;
+  };
+  for (const [language, catalog] of [['pt-BR', ptBR], ['en', en]]) {
+    const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
+    const atCeiling = i18n.text(buildDeep(8));
+    assert.equal(atCeiling, nestPhrase(catalog, 7, catalog['review.error.invalid']), `${language}: 8 níveis traduzem tudo`);
+    const aboveCeiling = i18n.text(buildDeep(9));
+    assert.equal(aboveCeiling, nestPhrase(catalog, 8, 'review.error.invalid'), `${language}: 9 níveis degradam o miolo`);
+    assert.ok(!aboveCeiling.includes(M) && !aboveCeiling.includes(S) && !aboveCeiling.includes(E), `${language}: sem marcas acima do teto`);
+  }
+});
+
 test('message() recusa chave vazia, nome com marca e argumento com o separador', () => {
   assert.throws(() => message(''), /chave de mensagem deveria ser texto não vazio sem marcas, veio ""/);
   for (const mark of [M, S, E]) {
