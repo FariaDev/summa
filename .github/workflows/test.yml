@@ -64,12 +64,42 @@ jobs:
           git config --global user.name "CI"
           git config --global user.email "ci@mesa.local"
 
-      # O pretest roda sintaxe, tipos e lint e imprime o nome de cada comando.
-      - name: Testes de unidade (Linux, sob xvfb)
+      # Xvfb explícito, uma vez só, com display fixo: o xvfb-run não espera o
+      # servidor aceitar conexão, e os arquivos de teste abrem Electron em
+      # paralelo — lançamentos caíam no meio da suíte com "Missing X server
+      # or $DISPLAY" (electron.launch) mesmo com o servidor vivo antes e
+      # depois (runs 48269083667 e 48237109095, 2026-12-09). O passo espera o
+      # socket aceitar conexão e limita a concorrência a 2 arquivos, como as
+      # fatias de janela do Windows. pretest + runner espelham
+      # desk/package.json porque --test-concurrency depois dos arquivos é
+      # ignorado pelo runner: npm test -- --test-concurrency=2 não limitaria.
+      - name: Testes de unidade (Linux, sob Xvfb)
         if: runner.os == 'Linux'
         env:
           MESA_GATE_CACHE: '0'
-        run: xvfb-run -a npm test
+        run: |
+          set -uo pipefail
+          rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
+          auth="$(mktemp)"
+          xauth -f "$auth" add :99 . "$(mcookie)"
+          Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp -auth "$auth" >/tmp/xvfb.log 2>&1 &
+          xvfb_pid=$!
+          trap 'kill "$xvfb_pid" 2>/dev/null || true; rm -f "$auth"' EXIT
+          pronto=''
+          for _ in $(seq 1 150); do
+            kill -0 "$xvfb_pid" 2>/dev/null || break
+            if [ -S /tmp/.X11-unix/X99 ] && python3 -c 'import socket; s=socket.socket(socket.AF_UNIX); s.settimeout(1); s.connect("/tmp/.X11-unix/X99")' 2>/dev/null; then pronto=1; break; fi
+            sleep 0.2
+          done
+          if [ -z "$pronto" ]; then
+            echo "Xvfb :99 não ficou pronto dentro de 30 s:"
+            cat /tmp/xvfb.log || true
+            ls -la /tmp/.X11-unix/ || true
+            exit 1
+          fi
+          export DISPLAY=:99 XAUTHORITY="$auth"
+          npm run pretest
+          node --test --test-timeout=180000 --test-concurrency=2 tests/*.test.mjs
 
       - name: Testes de unidade (macOS e Windows)
         if: runner.os != 'Linux'
