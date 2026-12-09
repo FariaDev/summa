@@ -8,7 +8,12 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   `@unsafe`, def estrangeira e import por string: a toolchain 2.0.27 aceitava
   prova falsa por um `@unsafe` importado (#47), e a varredura continua como
   segunda camada. O hook `.githooks/pre-push` roda o portão; `npm run setup` o
-  liga. `git push --no-verify` é só a saída de emergência.
+  liga. `git push --no-verify` é só a saída de emergência. O portão roda
+  sob a trava de máquina de `desk/scripts/prepush-lock.sh` (mkdir atômico
+  no git-common-dir, com o PID do dono): worktrees distintas fazem fila em
+  vez de rodarem typecheck + `verify:bend` em paralelo, a trava de dono
+  morto é retomada, e quem espera lê `aguardando trava do pre-push (dono:
+  <pid>)`.
 - **Cache do portão:** `npm test` guarda o resultado do núcleo por conteúdo;
   `MESA_GATE_CACHE=0 npm test` força. Sem a toolchain, `npm test` pula
   `build:bend` e `test:proof` com aviso, e `MESA_REQUIRE_BEND=1` troca o pulo
