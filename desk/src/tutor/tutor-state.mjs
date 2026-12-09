@@ -99,6 +99,18 @@ function paintTutorState(){
  for(const name of mount.getAttributeNames())if(!built.hasAttribute(name))mount.removeAttribute(name);
  for(const attr of built.attributes)mount.setAttribute(attr.name,attr.value);
  preserveFocus(mount,()=>mount.replaceChildren(...built.childNodes));
+ /* Sessão principal vazia com o tutor ligado (#784): o núcleo devolve o bloco
+    escondido (noneView) e a coluna ficava em branco. O host põe aqui o mesmo
+    convite centrado do chat lateral (.chat-empty partilha a regra do
+    .sidechat-empty); o CSS só o mostra com #messages vazio, então a primeira
+    mensagem o esconde sem repintura. */
+ if(mount.dataset.state==='none'){
+  mount.hidden=false;
+  const invite=document.createElement('p');
+  invite.className='chat-empty';
+  invite.textContent=t('chat.empty');
+  mount.append(invite);
+ }
  /* D7=C (#87): o connect falhou e há outro motor visível e pronto. A coluna
     oferece continuar nele com o contexto, em vez de só repetir a falha. */
  if(other){
@@ -124,7 +136,10 @@ function paintTutorState(){
    de ficar acima da caixa, não escondido atrás dela. */
 function revealState(){
  const mount=$('#tutor-state'),chat=$('#chat');
- if(!mount||!chat||mount.hidden)return;
+ /* #784: no estado `none` o bloco é só o convite da conversa vazia — nada a
+    revelar acima da caixa, e rolar a coluna aqui brigava com o fim da
+    conversa longa (context-low-window). */
+ if(!mount||!chat||mount.hidden||mount.dataset.state==='none')return;
  if(chat.scrollHeight>chat.clientHeight+1)chat.scrollTop=chat.scrollHeight;
 }
 

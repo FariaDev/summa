@@ -625,7 +625,7 @@ if(only('encerrar')){
    await p2.waitForFunction(()=>document.querySelector('.page-number')?.value==='1');
    await fillStudyTitle(p2,'outra questão');
    await p2.locator('#resume-go').click();
-   await p2.waitForFunction(()=>document.querySelector('#tutor-state')?.hidden===true,undefined,{timeout:10000});
+   await p2.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='none',undefined,{timeout:10000});
    assert.equal(await p2.locator('#exercise-title').inputValue(),'Lista 2 · 7b','a questão volta');
    assert.equal(await p2.locator('#pick-xopp').getAttribute('data-path'),xopp,'o rascunho .xopp volta');
    await p2.waitForFunction(()=>document.querySelector('.page-number')?.value==='2',undefined,{timeout:30000});
@@ -650,7 +650,7 @@ if(only('encerrar')){
    await p2.waitForFunction(()=>document.querySelector('#tutor-state .ts-lead')?.textContent==='Da última vez você parou em Lista 2 · 7b: agora foi a 5',undefined,{timeout:10000});
    assert.equal(stored().A.next,'revisar a 6','o registro novo é o que fica');
    await p2.locator('#resume-forget').click();
-   await p2.waitForFunction(()=>document.querySelector('#tutor-state')?.hidden===true,undefined,{timeout:10000});
+   await p2.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='none',undefined,{timeout:10000});
    assert.deepEqual(Object.keys(stored()),[],'Esquecer apaga o registro');
    assert.equal(await p2.locator('#exercise-title').inputValue(),'Lista 2 · 7b','Esquecer não mexe no contexto');
   });
