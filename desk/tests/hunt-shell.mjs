@@ -388,7 +388,7 @@ if(only('density')){
   });
 
   await s.step('fechar e reabrir Configurações preserva modo e marcações',async()=>{
-   await page.locator('#settings-dialog button[value="cancel"]').last().click();
+   await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
    await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
    assert.equal(await page.evaluate(()=>document.body.classList.contains('dense')),true);
    await page.locator('#settings-menu .nav-trigger').click();
@@ -873,7 +873,7 @@ if(only('tabs')){
    await page.locator('#settings-tab-avisos').click();
    await page.locator('#density-mode').selectOption('compacta');
    await page.waitForFunction(()=>document.body.classList.contains('dense'));
-   await page.locator('#settings-dialog button[value="cancel"]').last().click();
+   await page.keyboard.press('Escape'); /* #624: seção ao vivo sem Cancelar */
    await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
    await page.evaluate(()=>localStorage.setItem('mesa.keys',JSON.stringify({v:1,overrides:{'pdf-find':'Mod+j'}})));
    await page.evaluate(()=>localStorage.setItem('mesa.notify','both'));

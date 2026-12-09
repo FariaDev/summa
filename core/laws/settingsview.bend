@@ -128,9 +128,10 @@ law settings_dica_do_rodape_abas_espera_o_salvar:
 law settings_dica_do_rodape_pastas_separa_caminhos_do_programa:
   {S.footerHint("pastas") == M.msg("settings.hint.paths") : String}
 
-# Aparência e avisos aplica na hora: o rodapé não diz "depois de salvar".
+# Aparência e avisos aplica na hora: o rodapé não diz nada — nem "depois de
+# salvar", nem a frase ao vivo que contradizia o Salvar visível (#624).
 law settings_dica_do_rodape_aparencia_vale_na_hora:
-  {S.footerHint("avisos") == M.msg("settings.hint.live") : String}
+  {S.footerHint("avisos") == "" : String}
 
 # Seção desconhecida cai em Matérias, e o aviso acompanha.
 law settings_dica_do_rodape_desconhecida:
@@ -166,7 +167,18 @@ law config_rodape_livre_e_o_da_secao:
   {S.footerHintFor("pastas", False{}, True{}) == S.footerHint("pastas") : String}
 
 law config_rodape_respondendo_sem_mudanca:
-  {S.footerHintFor("avisos", True{}, False{}) == M.msg("settings.hint.live") : String}
+  {S.footerHintFor("avisos", True{}, False{}) == "" : String}
+
+# Seção ao vivo sem mudança pendente: o par Salvar/Cancelar some do rodapé.
+law config_rodape_avisos_sem_mudanca_esconde_salvar:
+  {S.showsSaveActions("avisos", False{}) == False{} : Bool}
+
+# Com mudança pendente (de outra seção), o par volta: é ele que salva.
+law config_rodape_avisos_com_mudanca_mostra_salvar:
+  {S.showsSaveActions("avisos", True{}) == True{} : Bool}
+
+law config_rodape_secao_de_formulario_mostra_salvar:
+  {S.showsSaveActions("materias", False{}) == True{} : Bool}
 
 # ---------- validação das matérias ----------
 

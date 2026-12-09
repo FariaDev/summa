@@ -163,9 +163,13 @@ await withArtifacts('chat-model-persist', async (ctx) => {
   assert.equal(await reopenedDiary.getAttribute('data-expanded'), 'true', 'o diário reconstruído abre com o motivo à vista');
   assert.match(await reopenedDiary.locator('.work-step[data-status="error"] .step-text').innerText(), new RegExp(MARK_FALLBACK), 'reabrir mantém a marca do turno recusado');
   assert.equal(await reopenedPage.locator('#messages .message.user').count(), 1, 'e a pergunta continua única');
+  /* #651: a seleção recuperada foi gravada no descritor — reabrir mostra o
+     padrão no chip, não o modelo recusado de volta. */
+  await reopenedPage.waitForFunction(() => document.querySelector('#model-indicator .mi-text')?.textContent.trim() === 'DeepSeek V4.1 Flash Free', undefined, {timeout: 30000});
   await reopenedApp.close(); ctx.app = null;
 
-  /* ---- servidor sem padrão: a escolha some, a marca manda escolher outro e nada é reenviado ---- */
+  /* ---- servidor sem padrão aplicado: o recusado continua visível no chip,
+     a marca manda escolher outro e nada é reenviado sozinho (#652) ---- */
   const noDefault = newRuntime('model-no-default');
   seedConversation(noDefault, NO_DEFAULT_SESSION, 'opencode/modelo-que-sumiu');
   const noDefaultLog = path.join(noDefault, 'fake-opencode.jsonl');
@@ -180,10 +184,11 @@ await withArtifacts('chat-model-persist', async (ctx) => {
     const work = [...document.querySelectorAll('article.work')].at(-1);
     return /Turno interrompido/.test(work?.querySelector('.work-title')?.textContent || '') && work?.textContent?.includes(line);
   }, MARK_PICK, {timeout: 30000});
-  await pollUntil(() => noDefaultPage.evaluate(async () => (await import('./src/state.mjs')).S.choice.model), (model) => model === '', {what: 'a escolha limpa', timeout: 10000});
+  await pollUntil(() => noDefaultPage.evaluate(async () => (await import('./src/state.mjs')).S.choice.model), (model) => /modelo-que-sumiu/.test(model), {what: 'a escolha continua com o recusado', timeout: 10000});
   assert.equal((await noDefaultPage.locator('#toast').textContent()).trim(), '', 'sem padrão também não há toast: a marca no diário é a mensagem');
   assert.doesNotMatch(await noDefaultPage.locator('#messages').innerText(), /usa o padrão do servidor/, 'a marca não promete o padrão');
-  assert.doesNotMatch(await indicatorText(noDefaultPage), /modelo-que-sumiu|DeepSeek/, 'o indicador não mente sobre um modelo que não existe');
+  assert.match(await indicatorText(noDefaultPage), /modelo-que-sumiu/, 'o indicador mostra o modelo que continua na sessão (#652)');
+  assert.doesNotMatch(await indicatorText(noDefaultPage), /DeepSeek/, 'nenhum padrão inventado aparece no indicador');
   const noDefaultSent = prompts(noDefaultLog);
   assert.equal(noDefaultSent.length, 1, 'sem padrão, nenhuma segunda tentativa');
   assert.match(noDefaultSent[0], /^Pergunta sem padrão\./, 'a pergunta original foi enviada');

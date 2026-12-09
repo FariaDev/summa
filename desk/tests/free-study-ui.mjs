@@ -108,6 +108,12 @@ await withArtifacts('free-study-ui',async ctx=>{
  assert.equal(startRow.wrap,'wrap','a linha de botões quebra em largura estreita');
  assert.equal(new Set(startRow.tops).size,1,'em 1440 os três botões ficam na mesma linha');
  assert.equal(await page.locator('#pdf-grid').isHidden(),true,'leitores escondidos no vazio');
+ /* #629: sem captura o Conferir fica desabilitado, mas legível (opacity 1,
+    como no menu Anexar) e com o motivo no `title` — nada de texto fantasma. */
+ const conferirLook=await page.evaluate(()=>{const el=document.querySelector('#check');const cs=getComputedStyle(el);return {disabled:el.disabled,opacity:cs.opacity,title:el.title};});
+ assert.equal(conferirLook.disabled,true,'sem captura o Conferir fica desabilitado');
+ assert.equal(conferirLook.opacity,'1',`o Conferir desabilitado segue legível, sem opacity fantasma (#629): ${JSON.stringify(conferirLook)}`);
+ assert.ok(conferirLook.title.length>0,'o motivo do desligado está no title do Conferir');
  assert.equal(await page.locator('#support-restore').isHidden(),true,'sem faixa de reabrir no vazio');
  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.pdf-panel .pdf-select')].filter(select=>select.value).length),0,'a sessão livre recomeça sem PDF');
  const emptySidebar=await page.locator('#sidebar').evaluate(el=>el.getBoundingClientRect().width);

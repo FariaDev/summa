@@ -5,6 +5,7 @@
   "meta.imageAlt": "∫ Summa: study with your PDFs and a tutor that won’t give you the answer before you do.",
   "meta.locale": "en_US",
   "a11y.skip": "Skip the demo",
+  "a11y.demo": "Interactive demo: two PDF readers, a writing window beside them, and a tutor that checks your attempt when you press Check.",
 
   "nav.label": "Sections",
   "nav.demo": "Try it",

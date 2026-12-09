@@ -509,7 +509,7 @@ function $dotsView() {
   return $view_viewEl("span", { $: "Con", head: $$view_attrClass("ts-dots"), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } }, { $: "Con", head: $$view_viewEl("span", { $: "Nil" }, { $: "Nil" }), tail: { $: "Con", head: $$view_viewEl("span", { $: "Nil" }, { $: "Nil" }), tail: { $: "Con", head: $$view_viewEl("span", { $: "Nil" }, { $: "Nil" }), tail: { $: "Nil" } } } });
 }
 function $connectingView() {
-  return $shell("connecting", { $: "Con", head: $$view_attr("role", "status"), tail: { $: "Nil" } }, $$leadView({ $: "Con", head: $$dotsView(), tail: { $: "Con", head: $$view_viewText($$msg_msg("tutor.connecting")), tail: { $: "Nil" } } }), { $: "Nil" }, { $: "Con", head: $$button("connect-cancel", "ts-secondary", $$msg_msg("tutor.cancel"), $$msg_msg("tutor.cancelTitle"), "Cancel"), tail: { $: "Nil" } });
+  return $shell("connecting", { $: "Con", head: $$view_attr("role", "status"), tail: { $: "Nil" } }, $$leadView({ $: "Con", head: $$dotsView(), tail: { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("visually-hidden"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText($$msg_msg("tutor.link.connecting")), tail: { $: "Nil" } }), tail: { $: "Nil" } } }), { $: "Nil" }, { $: "Con", head: $$button("connect-cancel", "ts-secondary", $$msg_msg("tutor.cancel"), $$msg_msg("tutor.cancelTitle"), "Cancel"), tail: { $: "Nil" } });
 }
 function $failedActions() {
   return { $: "Con", head: $$button("connect", "ts-primary", $$msg_msg("tutor.retry"), $$msg_msg("tutor.retryTitle"), "Connect"), tail: { $: "Con", head: $$button("state-log", "ts-secondary", $$msg_msg("tutor.log"), $$msg_msg("tutor.logTitle"), "OpenLog"), tail: { $: "Nil" } } };

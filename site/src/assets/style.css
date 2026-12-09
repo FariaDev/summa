@@ -609,4 +609,6 @@ html{scroll-padding-top:calc(var(--header) + 8px)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .skip{position:absolute;left:-999px;top:8px;z-index:9;background:var(--bg);padding:var(--space-2) var(--space-4);border-radius:var(--r-sm)}
 .skip:focus{left:8px}
+/* Descrição da demo para leitor de tela: a réplica inert não se anuncia sozinha (#630). */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .os-panel .steps a{text-decoration:underline dotted;text-underline-offset:2px}
