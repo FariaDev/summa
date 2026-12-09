@@ -76,3 +76,24 @@ test('#634: update-switch sem confirmar não troca; confirmando, troca', async (
   assert.equal(calls.length, 1);
   assert.equal(typeof calls[0].appendLog, 'function');
 });
+
+/* Revisão da #735: dois cliques seguidos não abrem dois diálogos — o segundo
+   volta como recusa enquanto o primeiro está aberto. */
+test('#735: dois update-apply seguidos abrem um só diálogo', async () => {
+  const runtime = tmp();
+  updater.writeCache(path.join(runtime, 'update.json'), {release: {at: Date.now(), version: '1.3.4', notes: '', url: ''}});
+  const dialog = fakeDialog();
+  const ipcMain = applyHost({runtime, dialog});
+  let liberar;
+  dialog.showMessageBox = (...args) => {
+    dialog.messageCalls.push(args[args.length - 1]);
+    return new Promise((resolve) => { liberar = resolve; });
+  };
+  const primeiro = ipcMain.invoke('update-apply');
+  const segundo = ipcMain.invoke('update-apply');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(dialog.messageCalls.length, 1, 'o segundo clique não abriu outro diálogo');
+  liberar({response: 0});
+  assert.deepEqual(await primeiro, {ok: false, cancelled: true});
+  assert.deepEqual(await segundo, {ok: false, cancelled: true});
+});

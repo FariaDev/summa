@@ -38,6 +38,12 @@ export async function confirmDestructive({dialog = null, win, testMode = false}:
     defaultId: 0,
     cancelId: 0,
   };
-  const result = target ? await dialog.showMessageBox(target, options) : await dialog.showMessageBox(options);
-  return result?.response === 1;
+  /* Revisão da #735: se o diálogo falha ao abrir (janela destruída, erro do
+     SO), a resposta é a recusa — o chamador devolve `cancelled`, não um erro. */
+  try {
+    const result = target ? await dialog.showMessageBox(target, options) : await dialog.showMessageBox(options);
+    return result?.response === 1;
+  } catch {
+    return false;
+  }
 }

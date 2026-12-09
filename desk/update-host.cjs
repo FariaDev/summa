@@ -29,7 +29,15 @@ const {confirmDestructive}=require('./src/confirm-native.mts');
 function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  const nativeText=(key,args)=>typeof t==='function'?t(key,args):uiMsg(key,args);
- const confirmUpdate=(titleKey,detailKey,args,confirmKey)=>confirmDestructive({dialog,win,testMode:TEST_MODE},{title:nativeText(titleKey),detail:nativeText(detailKey,args),confirm:nativeText(confirmKey),cancel:nativeText('common.cancel')});
+ /* Revisão da #735: um diálogo nativo por vez nos três fluxos — a segunda
+    chamada enquanto um está aberto volta como recusa, sem abrir outro. */
+ let confirmNativoAberto=false;
+ const confirmUpdate=async(titleKey,detailKey,args,confirmKey)=>{
+  if(confirmNativoAberto)return false;
+  confirmNativoAberto=true;
+  try{return await confirmDestructive({dialog,win,testMode:TEST_MODE},{title:nativeText(titleKey),detail:nativeText(detailKey,args),confirm:nativeText(confirmKey),cancel:nativeText('common.cancel')});}
+  finally{confirmNativoAberto=false;}
+ };
  /* ---------- updater por clique + painel de componentes ----------
     Somente GETs públicos (releases do GitHub + registry npm); zero telemetria.
     O updater nunca toca `config.json`, Application Support/%APPDATA%, `.runtime/`

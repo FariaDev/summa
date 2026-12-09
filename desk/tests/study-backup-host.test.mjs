@@ -54,7 +54,7 @@ function makeHost({fixture, courses = () => [], external = null, adopt = null, a
   };
   const pick = (value) => { nextPick = value; };
   const answerDialog = (response) => { dialogResponse = response; };
-  return {host, handlers, call, pick, calls, answerDialog, dialogMessages};
+  return {host, handlers, call, pick, calls, answerDialog, dialogMessages, dialog};
 }
 
 async function configureDestination(call, pick, dest) {
@@ -301,6 +301,34 @@ test('host: backup-restore-apply sem confirmar não aplica; confirmando aplica (
     assert.equal(applied.applied, true);
     assert.equal(calls.afterRestore, 1);
     assert.doesNotMatch(read(fixture.runtime, 'review.json'), /mudou-depois-do-backup/, 'a restauração voltou ao snapshot');
+  } finally {
+    cleanup(fixture.runtime, fixture.materialsDir, dest);
+  }
+});
+
+/* Revisão da #735: dois applies seguidos não abrem dois diálogos — o segundo
+   volta como recusa enquanto o primeiro está aberto. */
+test('host: dois backup-restore-apply seguidos abrem um só diálogo (#735)', async () => {
+  const fixture = seedRuntime();
+  const dest = tempDir('mesa-host-dest');
+  const {call, pick, calls, dialogMessages, dialog} = makeHost({fixture});
+  try {
+    await configureDestination(call, pick, dest);
+    const run = await call('backup-run', {reason: 'manual'});
+    const plan = await call('backup-restore-preview', {snapshotId: run.snapshotId});
+    let liberar;
+    dialog.showMessageBox = (...args) => {
+      dialogMessages.push(args[args.length - 1]);
+      return new Promise((resolve) => { liberar = resolve; });
+    };
+    const primeiro = call('backup-restore-apply', {planId: plan.planId});
+    const segundo = call('backup-restore-apply', {planId: plan.planId});
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(dialogMessages.length, 1, 'o segundo clique não abriu outro diálogo');
+    liberar({response: 0});
+    assert.deepEqual(await primeiro, {cancelled: true, applied: false});
+    assert.deepEqual(await segundo, {cancelled: true, applied: false});
+    assert.equal(calls.afterRestore, 0, 'nada foi aplicado');
   } finally {
     cleanup(fixture.runtime, fixture.materialsDir, dest);
   }

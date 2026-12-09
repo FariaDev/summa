@@ -80,7 +80,15 @@ function createOpencodeHost(deps) {
     fetchImpl = fetch, xdgDataHome = '', baseUrl = DEFAULT_BASE, appendLog = () => {}, dialog = null, win = null, t = message, testMode = false} = deps;
   /* #634: apagar a chave / ler o auth.json só depois do "sim" no diálogo
      nativo do main; a recusa volta como resultado, sem tocar o cofre. */
-  const confirmKeyAction = (titleKey, detail, confirmKey) => confirmDestructive({dialog, win, testMode}, {kind: 'warning', title: t(titleKey), detail, confirm: t(confirmKey), cancel: t('common.cancel')});
+  /* Revisão da #735: um diálogo de chave por vez — a segunda chamada enquanto
+     um está aberto volta como recusa, sem abrir outro. */
+  let confirmKeyAberto = false;
+  const confirmKeyAction = async (titleKey, detail, confirmKey) => {
+    if (confirmKeyAberto) return false;
+    confirmKeyAberto = true;
+    try { return await confirmDestructive({dialog, win, testMode}, {kind: 'warning', title: t(titleKey), detail, confirm: t(confirmKey), cancel: t('common.cancel')}); }
+    finally { confirmKeyAberto = false; }
+  };
   const cancelledKeyResult = () => ({ok: false, outcome: 'cancelled', message: message('freeModels.cancelled')});
   const excluded = policyTable.excluded || {};
   let candidate = '';
@@ -261,8 +269,14 @@ function createOpencodeHost(deps) {
   }
 
   async function remove() {
-    const masked = keyStore.has() ? (core.mask(keyStore.peek() || '') || '••••') : '••••••••';
+    /* Revisão da #735: a máscara é só bullets (nada da chave vaza no diálogo)
+       e o "sim" só apaga a chave que o diálogo mostrou — se o cofre tiver
+       outra chave agora, a remoção é recusada em vez de apagar a nova. */
+    const shownKey = keyStore.has() ? String(keyStore.peek() || '') : null;
+    const masked = '••••••••';
     if (!await confirmKeyAction('freeModels.removeNative.title', t('freeModels.removeNative.detail', {masked}), 'freeModels.removeNative.confirm')) return cancelledKeyResult();
+    const currentKey = keyStore.has() ? String(keyStore.peek() || '') : null;
+    if (currentKey !== shownKey) return cancelledKeyResult();
     keyStore.clear();
     patchState({opencodeModel: ''});
     candidate = '';

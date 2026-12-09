@@ -29,17 +29,24 @@ function registerBackupHost({registrar,dialog,shell,t,win,runtime,deskDir,course
  registrar.handle('backup-restore-cancel',(_e,payload)=>services.cancelRestore(payload?.planId));
  /* #634: a confirmação mora no main (diálogo nativo com o resumo do plano);
     sem o "sim", nada é aplicado e a recusa volta como resultado. */
+ /* Revisão da #735: um diálogo de restauração por vez — a segunda chamada
+    enquanto um está aberto volta como recusa, sem abrir outro. */
+ let restoreConfirming=false;
  registrar.handle('backup-restore-apply',async(_e,payload)=>{
-  const plan=backup.readPlan(runtime(),payload?.planId);
-  const confirmed=await confirmDestructive({dialog,win,testMode},{kind:'warning',title:t('backup.restoreNative.title'),detail:t('backup.restoreNative.detail',{date:String(plan.snapshotCreated||'').slice(0,10),snapshot:plan.snapshotId,replaced:Array.isArray(plan.replaced)?plan.replaced.length:0,created:Array.isArray(plan.created)?plan.created.length:0})+'\n'+t('backup.restoreNative.preRestore'),confirm:t('backup.restoreNative.confirm'),cancel:t('common.cancel')});
-  if(!confirmed)return {cancelled:true,applied:false};
-  return guarded(()=>withRestore(async()=>{
-   stop();
-   const materials=['keep','remap','auto'].includes(payload?.materials)?payload.materials:(payload?.remapMaterials===true?'remap':'auto');
-   const result={...await services.applyRestore(payload?.planId,{materials}),restoreConfig:payload?.restoreConfig===true};
-   const data=await afterRestore(result);
-   return {...result,data};
-  }));
+  if(restoreConfirming)return {cancelled:true,applied:false};
+  restoreConfirming=true;
+  try{
+   const plan=backup.readPlan(runtime(),payload?.planId);
+   const confirmed=await confirmDestructive({dialog,win,testMode},{kind:'warning',title:t('backup.restoreNative.title'),detail:t('backup.restoreNative.detail',{date:String(plan.snapshotCreated||'').slice(0,10),snapshot:plan.snapshotId,replaced:Array.isArray(plan.replaced)?plan.replaced.length:0,created:Array.isArray(plan.created)?plan.created.length:0})+'\n'+t('backup.restoreNative.preRestore'),confirm:t('backup.restoreNative.confirm'),cancel:t('common.cancel')});
+   if(!confirmed)return {cancelled:true,applied:false};
+   return guarded(()=>withRestore(async()=>{
+    stop();
+    const materials=['keep','remap','auto'].includes(payload?.materials)?payload.materials:(payload?.remapMaterials===true?'remap':'auto');
+    const result={...await services.applyRestore(payload?.planId,{materials}),restoreConfig:payload?.restoreConfig===true};
+    const data=await afterRestore(result);
+    return {...result,data};
+   }));
+  }finally{restoreConfirming=false;}
  });
  registrar.handle('backup-active-course',()=>services.courseFor(courseId())||{id:courseId(),name:t('free.tab'),path:''});
  registrar.handle('backup-git-push',()=>guarded(()=>services.gitPush()));

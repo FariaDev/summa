@@ -496,3 +496,62 @@ test('#634: sem confirmar no diálogo nativo, remover e usar o auth.json não ex
     await h.close();
   }
 });
+
+/* Revisão da #735: dois cliques seguidos não abrem dois diálogos de chave. */
+test('#735: dois remove seguidos abrem um só diálogo', async () => {
+  const h = await harness({});
+  try {
+    await h.keyStore.save(KEY);
+    let liberar;
+    h.dialog.showMessageBox = (...args) => {
+      h.dialog.messageCalls.push(args[args.length - 1]);
+      return new Promise((resolve) => { liberar = resolve; });
+    };
+    const primeiro = h.call('opencode-key-remove');
+    const segundo = h.call('opencode-key-remove');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(h.dialog.messageCalls.length, 1, 'o segundo clique não abriu outro diálogo');
+    liberar({response: 0});
+    for (const resultado of [await primeiro, await segundo]) assert.deepEqual([resultado.ok, resultado.outcome], [false, 'cancelled']);
+    assert.equal((await h.call('opencode-status')).saved, true, 'a chave continua no cofre');
+  } finally {
+    await h.close();
+  }
+});
+
+/* Revisão da #735 (TOCTOU): se outra chave entra no cofre enquanto o diálogo
+   está aberto, o "sim" não apaga a chave nova — a remoção é recusada. */
+test('#735: chave trocada durante o diálogo não é apagada pelo "sim"', async () => {
+  const h = await harness({});
+  try {
+    await h.keyStore.save(KEY);
+    const outra = 'sk-outra-chave-trocada-9876';
+    h.dialog.showMessageBox = async (...args) => {
+      h.dialog.messageCalls.push(args[args.length - 1]);
+      await h.keyStore.save(outra);
+      return {response: 1};
+    };
+    const resultado = await h.call('opencode-key-remove');
+    assert.deepEqual([resultado.ok, resultado.outcome], [false, 'cancelled']);
+    assert.equal(h.keyStore.peek(), outra, 'a chave nova ficou no cofre');
+  } finally {
+    await h.close();
+  }
+});
+
+/* Revisão da #735: a máscara do diálogo é só bullets — nem o prefixo nem a
+   cauda da chave aparecem (o `core.mask` guarda os dois). */
+test('#735: máscara do diálogo de remover é só bullets', async () => {
+  const h = await harness({});
+  try {
+    await h.keyStore.save(KEY);
+    h.dialog.messageResponse = 0;
+    await h.call('opencode-key-remove');
+    const detalhe = h.dialog.messageCalls.at(-1).detail;
+    assert.ok(!detalhe.includes(KEY.slice(0, 4)), `o detalhe vazou o começo da chave: ${detalhe}`);
+    assert.ok(!detalhe.includes(KEY.slice(-4)), `o detalhe vazou o fim da chave: ${detalhe}`);
+    assert.match(detalhe, /•{8}/, 'a máscara são oito bullets');
+  } finally {
+    await h.close();
+  }
+});
