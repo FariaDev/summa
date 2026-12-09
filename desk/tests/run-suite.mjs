@@ -17,10 +17,15 @@
 
    O arquivo liquida na saída do processo, não no fechamento dos pipes: um neto
    do Chromium pode herdar o stdout e segurar o `close` para sempre (#612). O
-   prazo por arquivo é de 300 s (`--timeout` troca); estourou, o relatório diz
-   há quantos segundos o teste calou e mostra as últimas linhas, um artefato
-   `.txt` fica em `tests/artifacts/`, e o arquivo é repetido uma vez — só o
-   estouro de prazo, nunca uma falha de asserção, que já disse o defeito. */
+   prazo por arquivo é de 300 s (`--timeout` troca) — cerca de 1,8× a mediana
+   de 163 s do `first-run-ui` em `windows-ui-seconds.json`, o mais lento na
+   ponderação das fatias. Estourou, o relatório diz há quantos segundos o
+   teste calou e mostra as últimas linhas, um artefato `.txt` fica em
+   `tests/artifacts/` e no resumo do passo, e o arquivo só é repetido uma vez
+   se a 1ª tentativa já tinha o teste julgado (PASS/ok impresso antes de
+   calar) — trava sem esse sinal é falha de verdade, e asserção que reprova
+   nunca é repetida. Repetido nunca sai calado: a linha de status, a contagem
+   no resumo final e o artefato da 1ª tentativa ficam mesmo quando a 2ª passa. */
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -118,33 +123,65 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
  });
 }
 
-/* Uma repetição, só para o estouro do prazo do corredor (#612): os logs do CI
-   mostram o teste imprimindo PASS e travando no encerramento/saída do próprio
-   processo — defeito do arnês em volta dele, não da asserção. Falha de
-   asserção sai rápido com código != 0 e NUNCA é repetida: ela já disse onde
-   está o defeito, e repetir só esconderia o defeito de verdade. */
+/* O teste já foi julgado quando a última linha dele antes do silêncio é o
+   PASS/ok que ele imprime ao terminar as asserções. O relatório de estouro do
+   `runFile` vem depois dessa linha, então ele é cortado fora antes de julgar. */
+function testJudged(text){
+ const head=String(text||'').split('\nestourou o prazo de ')[0];
+ const lines=head.split('\n').filter(line=>line.trim());
+ const last=(lines.at(-1)||'').trim();
+ return /\bPASS(ED)?\b/i.test(last)||/:\s*ok\.?\s*$/i.test(last);
+}
+
+/* Uma repetição, só para o estouro do corredor com o teste já julgado (#612,
+   revisão): os logs mostram PASS impresso e trava no encerramento/saída do
+   processo — defeito do arnês em volta dele, não da asserção. Sem o PASS na
+   saída, a trava é falha de verdade e não repete; falha de asserção sai
+   rápido com código != 0 e NUNCA é repetida. Quem repete volta marcado
+   (`retried`, `timeoutSeconds`, `firstText`) para a linha de status, o resumo
+   e o artefato nunca esconderem a repetição. */
 export async function runFileWithRetry(dir,file,opts={}){
  const first=await runFile(dir,file,opts);
- if(!first.timedOut)return first;
+ if(!first.timedOut||!testJudged(first.text))return first;
  const seconds=Math.round((opts.timeout??300000)/1000);
  const second=await runFile(dir,file,opts);
  if(second.code===0||second.code===SKIPPED)
-  return {...second,text:`[corredor] a 1ª tentativa estourou o prazo de ${seconds}s (estouro do corredor, sem falha de asserção) e foi repetida uma vez; a repetição ${second.code===0?'passou':'foi pulada'}.\n${second.text}`};
- return {...second,code:1,text:`[corredor] estourou o prazo de ${seconds}s nas duas tentativas.\n--- 1ª tentativa ---\n${first.text}\n--- 2ª tentativa ---\n${second.text}`};
+  return {...second,retried:true,timeoutSeconds:seconds,firstText:first.text,text:`[corredor] a 1ª tentativa estourou o prazo de ${seconds}s depois de o teste imprimir o PASS (estouro do corredor, sem falha de asserção) e foi repetida uma vez; a repetição ${second.code===0?'passou':'foi pulada'}.\n${second.text}`};
+ return {...second,code:1,retried:true,timeoutSeconds:seconds,firstText:first.text,text:`[corredor] estourou o prazo de ${seconds}s nas duas tentativas.\n--- 1ª tentativa ---\n${first.text}\n--- 2ª tentativa ---\n${second.text}`};
+}
+
+/* A linha de um arquivo no andamento da rodada. Repetido carrega o estouro no
+   nome, para o verde dele não passar calado entre os `ok` (revisão da #612). */
+export function formatStatusLine({status,retried=false,timeoutSeconds=0}={},file,seconds){
+ const word={ok:'ok   ',pulado:'pulado',falha:'FALHA'}[status]||status;
+ const marker=retried?` (repetido após estouro de ${timeoutSeconds}s)`:'';
+ return `${retried?word.trim():word}${marker} ${file} (${seconds}s)`;
 }
 
 /* O teste morto pelo prazo não roda o `withArtifacts` dele, então o estado em
    que parou fica só no log do job. Este `.txt` em `tests/artifacts/` é o
-   artefato que o workflow já sobe na falha (#612). */
+   artefato que o workflow sobe (sempre no Windows, mesmo quando a repetição
+   passa — revisão da #612). Devolve o nome ou null. */
 function saveTimeoutArtifact(file,seconds,out){
  try{
   const dir=path.join(path.dirname(fileURLToPath(import.meta.url)),'artifacts');
   fs.mkdirSync(dir,{recursive:true});
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
   const name=`${stamp}-${file.replace(/\.mjs$/,'')}-timeout.txt`;
-  fs.writeFileSync(path.join(dir,name),`arquivo: ${file}\nduração: ${seconds}s\nórfãos mortos pelo corredor: ${out.orphans.join(', ')||'nenhum'}\n\n${out.text}`);
+  const body=out.firstText?`1ª tentativa (estouro do corredor):\n${out.firstText}\n\nresultado final:\n${out.text}`:out.text;
+  fs.writeFileSync(path.join(dir,name),`arquivo: ${file}\nduração total: ${seconds}s\nrepetido após estouro: ${out.retried?`sim, após ${out.timeoutSeconds}s com o teste já julgado`:'não'}\nórfãos mortos pelo corredor: ${(out.orphans||[]).join(', ')||'nenhum'}\n\n${body}`);
   console.log(`[corredor] artefato do timeout: tests/artifacts/${name}`);
- }catch{/* o resumo já diz o essencial; artefato é bônus */}
+  return name;
+ }catch{/* o resumo já diz o essencial; artefato é bônus */return null;}
+}
+
+/* O resumo do passo no GitHub é onde o verde repetido aparece sem precisar
+   abrir artefato nem log: quem estourou o prazo ganha uma linha nele. */
+function noteStepSummary(file,out,artifactName){
+ const summary=process.env.GITHUB_STEP_SUMMARY;
+ if(!summary)return;
+ const what=out.retried?`estourou ${out.timeoutSeconds}s com o teste já julgado e foi repetido`:'estourou o prazo do corredor sem PASS impresso (sem repetição)';
+ try{fs.appendFileSync(summary,`- \`${file}\`: ${what}${artifactName?` — artefato \`tests/artifacts/${artifactName}\``:''}\n`);}catch{/* resumo é bônus */}
 }
 
 export async function runSuite({label,dir,files,jobs,block='',timeout=300000,verbose=false,serialFiles=new Set()}){
@@ -159,10 +196,10 @@ export async function runSuite({label,dir,files,jobs,block='',timeout=300000,ver
   const ms=Date.now()-at;
   const seconds=Math.round(ms/1000);
   const status=out.code===0?'ok':out.code===SKIPPED?'pulado':'falha';
-  if(out.timedOut)saveTimeoutArtifact(file,seconds,out);
-  results.push({file,status,text:out.text,seconds,ms,orphans:out.orphans||[]});
+  if(out.timedOut||out.retried)noteStepSummary(file,out,saveTimeoutArtifact(file,seconds,out));
+  results.push({file,status,text:out.text,seconds,ms,orphans:out.orphans||[],retried:!!out.retried,timeoutSeconds:out.timeoutSeconds||0});
   appendTimingRow(SUITE_TIMES_FILE,{suite:label,file,ms,status,jobs:concurrency,run,ts:new Date().toISOString()});
-  console.log(`${{ok:'ok   ',pulado:'pulado',falha:'FALHA'}[status]} ${file} (${seconds}s)`);
+  console.log(formatStatusLine({status,retried:out.retried,timeoutSeconds:out.timeoutSeconds},file,seconds));
  }
  for(const file of files)if(serialFiles.has(file))await runOne(file,1);
  const parallel=files.filter(file=>!serialFiles.has(file));
@@ -181,6 +218,8 @@ export async function runSuite({label,dir,files,jobs,block='',timeout=300000,ver
  const skipped=results.filter(r=>r.status==='pulado');
  const ok=results.length-failed.length-skipped.length;
  console.log(`\n==== ${label}: ${ok} ok, ${failed.length} com falha, ${skipped.length} pulados em ${Math.round((Date.now()-started)/1000)}s (${jobs} por vez) ====`);
+ const retriedList=results.filter(r=>r.retried);
+ if(retriedList.length)console.log(`repetidos após estouro do corredor (teste já julgado na 1ª tentativa): ${retriedList.length}\n- ${retriedList.map(r=>`${r.file} (estouro de ${r.timeoutSeconds}s)`).join('\n- ')}`);
  const top=slowest(results.filter(r=>r.status!=='pulado'),10);
  if(top.length)console.log(`\n10 mais lentos:\n${top.map(r=>`  ${(r.ms/1000).toFixed(1).padStart(6)}s  ${r.file}`).join('\n')}`);
  if(failed.length)console.log(`falharam:\n- ${failed.map(r=>r.file).join('\n- ')}`);

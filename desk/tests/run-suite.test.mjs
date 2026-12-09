@@ -76,11 +76,12 @@ test('arquivo preso liquida no prazo com o silêncio e as últimas linhas (#612)
  assert.match(out.text,/últimas linhas da saída:/);
 });
 
-test('estouro do corredor é repetido uma vez e a segunda tentativa vale (#612)',{timeout:30000},async()=>{
+test('trava depois do PASS é repetida uma vez, marcada como repetida, e a segunda tentativa vale (#612)',{timeout:30000},async()=>{
  const marker=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-hang-')),'marcador');
  try{
   const out=await runFileWithRetry(FIXTURES,'hang-exit-test.mjs',{block:'pendura-uma-vez',timeout:1200,grace:500,env:{HANG_MARKER:marker}});
   assert.equal(out.code,0,'a repetição que passou limpa o arquivo');
+  assert.equal(out.retried,true,'a repetição fica marcada para o resumo nunca sair verde calado');
   assert.match(out.text,/foi repetida uma vez; a repetição passou/);
   assert.match(out.text,/segunda vez: ok/);
  }finally{
@@ -88,15 +89,53 @@ test('estouro do corredor é repetido uma vez e a segunda tentativa vale (#612)'
  }
 });
 
-test('estouro nas duas tentativas reprova e junta os dois relatórios (#612)',{timeout:30000},async()=>{
+test('trava sem PASS impresso é falha de verdade: não repete (#612, revisão)',{timeout:30000},async()=>{
+ const counter=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-pendura-')),'contador');
+ try{
+  const started=Date.now();
+  const out=await runFileWithRetry(FIXTURES,'hang-exit-test.mjs',{block:'pendura',timeout:1200,grace:500,env:{CONTADOR:counter}});
+  assert.equal(out.code,1);
+  assert.equal(out.timedOut,true);
+  assert.equal(out.retried,undefined,'sem evidência de teste julgado, não há repetição');
+  assert.equal(fs.readFileSync(counter,'utf8'),'1','o arquivo rodou exatamente uma vez');
+  assert.ok(Date.now()-started<4000,'uma tentativa só de 1,2 s, não duas');
+  assert.doesNotMatch(out.text,/foi repetida/);
+ }finally{
+  fs.rmSync(path.dirname(counter),{recursive:true,force:true});
+ }
+});
+
+test('estouro depois do PASS nas duas tentativas reprova e junta os dois relatórios (#612)',{timeout:30000},async()=>{
  const started=Date.now();
- const out=await runFileWithRetry(FIXTURES,'hang-exit-test.mjs',{block:'pendura',timeout:1200,grace:500});
+ const out=await runFileWithRetry(FIXTURES,'hang-exit-test.mjs',{block:'pendura-apos-pass',timeout:1200,grace:500});
  assert.equal(out.code,1);
  assert.equal(out.timedOut,true);
+ assert.equal(out.retried,true);
  assert.ok(Date.now()-started<20000,'duas tentativas de 1,2 s, não o teto antigo em dobro');
  assert.match(out.text,/estourou o prazo de 1s nas duas tentativas/);
  assert.match(out.text,/1ª tentativa/);
  assert.match(out.text,/2ª tentativa/);
+});
+
+test('falha rápida de asserção não repete: sai com o código dela, uma vez só (#612, revisão)',{timeout:30000},async()=>{
+ const counter=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-falha-')),'contador');
+ try{
+  const out=await runFileWithRetry(FIXTURES,'hang-exit-test.mjs',{block:'falha-rapida',timeout:1200,grace:500,env:{CONTADOR:counter}});
+  assert.equal(out.code,1);
+  assert.equal(out.timedOut,false);
+  assert.equal(out.retried,undefined);
+  assert.equal(fs.readFileSync(counter,'utf8'),'1','o arquivo rodou exatamente uma vez');
+ }finally{
+  fs.rmSync(path.dirname(counter),{recursive:true,force:true});
+ }
+});
+
+test('a linha de status de repetido carrega o estouro; a normal não carrega nada (#612, revisão)',async()=>{
+ const {formatStatusLine}=await import('./run-suite.mjs');
+ assert.equal(typeof formatStatusLine,'function');
+ assert.match(formatStatusLine({status:'ok',retried:true,timeoutSeconds:300},'cards-ui.mjs',312),/^ok \(repetido após estouro de 300s\) cards-ui\.mjs \(312s\)$/);
+ assert.equal(formatStatusLine({status:'ok'},'cards-ui.mjs',12),'ok    cards-ui.mjs (12s)');
+ assert.match(formatStatusLine({status:'falha',retried:true,timeoutSeconds:300},'cards-ui.mjs',605),/^FALHA \(repetido após estouro de 300s\) /);
 });
 
 /** App fake que nunca fecha: o prazo do runAppClose tem de liquidar rápido. */
