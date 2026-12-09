@@ -129,7 +129,7 @@ test('réplica da demo: inert só no cenário puro; o roteiro inteiro fica oper�
     // Cenário puro: inert, um por seletor — remover um da lista quebra o teste.
     const cenario = [
       ['class="win xpp"', 'janela do Xournal++'],
-      ['class="app-head"', 'cabeçalho de abas'],
+      ['class="course-tabs"', 'abas do cabeçalho'],
       ['class="tbar"', 'barra do tutor'],
       ['id="attach-btn"', 'clipe do composer'],
       ['id="model-btn"', 'seletor de modelo'],
@@ -145,6 +145,7 @@ test('réplica da demo: inert só no cenário puro; o roteiro inteiro fica oper�
       'id="ask"', 'id="d-check"', 'id="send"',
       'id="thread"', 'class="reader"', 'class="reader second"',
       'id="palette"', 'id="livros"', 'id="plano"',
+      'id="palette-btn"', 'class="app-head"',
     ];
     const tagDe = (stage, marca) => stage.match(new RegExp(`<[^>]*${marca}[^>]*>`))?.[0] || '';
     for (const page of [pt, en]) {
@@ -164,6 +165,11 @@ test('réplica da demo: inert só no cenário puro; o roteiro inteiro fica oper�
     }
     const css = await readFile(join(out, 'assets/style.css'), 'utf8');
     assert.match(css, /\.sr-only\{position:absolute/, 'a classe sr-only existe no CSS');
+    // A aba Livre sai do inert (está nas abas inertes): a paleta precisa alcançar ela (#630).
+    const tools = await readFile(join(out, 'assets/js/tools.js'), 'utf8');
+    assert.match(tools, /setTab\('livre'\)/, 'a paleta tem comando para a aba Livre');
+    const contentPt = await readFile(join(out, 'assets/js/content-pt.js'), 'utf8');
+    assert.match(contentPt, /livre: 'Ir para a aba Livre'/, 'o comando tem nome nos dois idiomas');
   } finally {
     await rm(out, {recursive: true, force: true});
   }

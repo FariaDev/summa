@@ -211,10 +211,20 @@ async function scenario(browser, base, lang) {
   await tap('#attach-btn');
   ok(await page.$eval('#qr-pop', (e) => !e.hidden), 'clipe abre o QR');
   ok((await txt('#palette-kbd')) === 'Ctrl K', 'atalho mostrado como Ctrl K fora do Mac');
+  await page.click('#palette-btn');
+  ok(await page.$eval('#palette', (e) => !e.hidden), 'botão Buscar real abre a paleta');
+  await page.keyboard.press('Escape');
+  ok(await page.$eval('#palette', (e) => e.hidden), 'Esc fecha a paleta');
   await page.keyboard.press('Control+k');
   ok(await page.$eval('#palette', (e) => !e.hidden), 'Ctrl+K abre a paleta');
   await page.keyboard.type(lang === 'en' ? 'physics' : 'fisica'); await page.keyboard.press('Enter');
   ok((await page.$eval('#app', (e) => e.dataset.view)) === 'fis1', 'paleta: ir para Física I');
+  // A aba Livre está nas abas inertes: a paleta é o caminho real até ela (#630).
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type(lang === 'en' ? 'free' : 'livre'); await page.keyboard.press('Enter');
+  ok((await page.$eval('#app', (e) => e.dataset.view)) === 'livre', 'paleta: ir para a aba Livre');
+  ok((await count('#q-stack .q-cell')) > 0, 'paleta: o Quadro abre na aba Livre');
+  await tap('.course-tabs [data-tab=fis1]');
   await setValue('#calc', '1/4');
   ok((await txt('#calc-out')) === `0${c.decimal}25`, 'calculadora com o separador do idioma');
 
