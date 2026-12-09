@@ -189,6 +189,26 @@ function matchedSpec(match: RegExpMatchArray): string {
   return match.slice(1).find((value) => value !== undefined) ?? '';
 }
 
+function specifiersOf(text: string, patterns: RegExp[]): string[] {
+  const found: string[] = [];
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) found.push(matchedSpec(match));
+  }
+  return found;
+}
+
+/**
+ * Specifiers de código JS/TS (`import`/`import()`/`from`, `require`,
+ * `createRequire(...)()` com literal) — mesmo leitor do grafo (#712),
+ * reusado pelo mapeamento do mutantes do diff (#750).
+ * @param {string} text conteúdo do arquivo
+ * @returns {string[]} specifiers sem repetição, ordenados
+ * @example codeImportSpecifiers("require('../a.cjs')") // ['../a.cjs']
+ */
+export function codeImportSpecifiers(text: string): string[] {
+  return [...new Set(specifiersOf(String(text || ''), [IMPORT, REQUIRE, CREATE_REQUIRE]))].sort();
+}
+
 function cssRefUsable(value: string): boolean {
   // data:, http: e absoluto não são arquivo do repo; relativo sem `./`
   // (`fonts/x.woff2`) é o caso real do fonts.css — #680.
@@ -198,17 +218,9 @@ function cssRefUsable(value: string): boolean {
 function refsOf(rel: string, text: string): string[] {
   if (ASSET_FILE.test(rel)) return [];
   const found: string[] = [];
-  for (const match of text.matchAll(IMPORT)) {
-    const spec = matchedSpec(match);
-    if (spec.startsWith('.')) found.push(spec);
-  }
+  found.push(...specifiersOf(text, [IMPORT]).filter((spec) => spec.startsWith('.')));
   if (/\.(?:mjs|mts|js|cjs)$/i.test(rel)) {
-    for (const pattern of [REQUIRE, CREATE_REQUIRE]) {
-      for (const match of text.matchAll(pattern)) {
-        const spec = matchedSpec(match);
-        if (spec.startsWith('.')) found.push(spec);
-      }
-    }
+    found.push(...specifiersOf(text, [REQUIRE, CREATE_REQUIRE]).filter((spec) => spec.startsWith('.')));
   }
   if (rel.endsWith('.html')) {
     for (const match of text.matchAll(HTML_REF)) {
