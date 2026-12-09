@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  deskJsonDaCena,
   indiceMarkdown,
   LARGURAS,
   nomeDaCaptura,
@@ -104,4 +105,13 @@ test('parse: --out, --help e o -- do npm', () => {
   assert.equal(parseCapturaArgs(['-h']).help, true);
   assert.deepEqual(parseCapturaArgs([]), {out: '', help: false});
   assert.deepEqual(parseCapturaArgs(['--out']), {out: '', help: false});
+});
+
+test('cena: o Plano semeado mora nos dois espelhos que o persist grava', () => {
+  const desk = deskJsonDaCena({runtime: '/tmp/r', curso: '/tmp/r/curso', apostila: '/tmp/r/curso/a.pdf', session: '/tmp/r/sessao.jsonl'});
+  assert.deepEqual(desk.studyPlan, desk.courseStates.calc.studyPlan, 'o espelho do topo (lido no boot) e o da matéria são o mesmo plano');
+  assert.deepEqual(desk.studyPlan.tasks.map((task) => task.text), ['Revisar limites', 'Lista 3']);
+  assert.equal(desk.studyPlan.notes, 'Anotações de captura.');
+  assert.deepEqual(desk.studyPlan.exams, [{id: 'e1', name: 'Prova de Cálculo', date: '2099-08-21'}]);
+  assert.deepEqual(desk.courseStates.calc.pdfs, [{path: '/tmp/r/curso/a.pdf', page: 1, zoom: 1}]);
 });
