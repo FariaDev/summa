@@ -72,6 +72,53 @@ function actionButton(className,label,title,glyph){
  return button;
 }
 
+/* Só papéis de conversa entram no transcript; `toolResult`/`tool`/`toolCall`
+   são atividade de ferramenta, não resposta do tutor (finding R2 4). */
+const CONVERSATION_ROLES=new Set(['user','assistant','system']);
+
+/**
+ * Mensagem crua do histórico/evento → fala do lateral, ou `null` quando não é
+ * conversa. A marca de turno recusado do histórico (`turnMark`, #653) vira o
+ * mesmo cartão de erro que o `desk_error` mostra ao vivo.
+ * @param {unknown} raw
+ * @returns {Record<string, any>|null}
+ * @example normalizeSidechatMessage({role:'assistant',content:[],turnMark:{text:'Modelo indisponível.'}})
+ */
+export function normalizeSidechatMessage(raw){
+ if(!raw)return null;
+ if(typeof raw==='string')return {role:'assistant',text:raw,id:''};
+ if(typeof raw!=='object')return null;
+ const role=String(/** @type {Record<string, any>} */ (raw).role||'');
+ if(!CONVERSATION_ROLES.has(role))return null;
+ const src=/** @type {Record<string, any>} */ (raw);
+ let text='';
+ if(typeof src.text==='string')text=src.text;
+ else if(typeof src.content==='string')text=src.content;
+ else if(Array.isArray(src.content))text=src.content.filter(part=>part?.type==='text'&&typeof part.text==='string').map(part=>part.text).join('\n');
+ if(src.turnMark&&typeof src.turnMark.text==='string'&&src.turnMark.text.trim())return {role:'assistant',text:String(src.turnMark.text),id:'',error:true,turnMark:true};
+ return {role,text,id:String(src.id||''),...(Array.isArray(src.notebooks)&&src.notebooks.length?{notebooks:src.notebooks.slice(0,4).map(item=>({nome:String(item?.nome||''),pagina:Math.max(1,Math.trunc(Number(item?.pagina))||1)})).filter(item=>item.nome)}:{})};
+}
+
+/* #183: o índice de cada fala é o MESMO da busca global (`docsFromMessages`):
+   só user/assistant com texto conta, na ordem do descritor. Sem ele o
+   resultado do lateral abria no fim do histórico. A marca (#653) não é fala:
+   não conta no índice. */
+/**
+ * @param {unknown} raw lista crua do histórico
+ * @returns {Array<Record<string, any>>} falas com `messageIndex` onde a busca conta
+ * @example indexedSidechatMessages([{role:'user',content:[{type:'text',text:'oi'}]}])
+ */
+export function indexedSidechatMessages(raw){
+ let messageIndex=-1;
+ const falas=(Array.isArray(raw)?raw:[]).map(item=>{
+  const message=normalizeSidechatMessage(item),spoken=String(message?.text||'').trim();
+  if(!message||(!spoken&&message.role!=='user'))return null;
+  if(spoken&&(message.role==='user'||message.role==='assistant')&&!message.turnMark)message.messageIndex=++messageIndex;
+  return message;
+ }).filter(Boolean);
+ return /** @type {Array<Record<string, any>>} */ (falas);
+}
+
 /**
  * Cartão de uma mensagem do lateral, com copiar e (resposta do tutor) levar à sessão principal.
  * @param {{role:string,text?:string,error?:boolean}} message
