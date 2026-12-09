@@ -262,6 +262,20 @@ test('normalização recusa quiz/pergunta incompletos e aceita resposta livre', 
   assert.throws(() => normalizeAskAnswer(normalizeAsk({questions: [{question: 'x'}]}), {answers: [{selected: [], text: ''}]}), /um rótulo/);
 });
 
+test('alternativas gêmeas sob dobra Unicode ou pelo rótulo repetido são recusadas (#658/#661)', () => {
+  const gemeas = (options, correctAnswer) => () => normalizeQuiz({question: 'x', options, correctAnswer});
+  assert.throws(gemeas([{label: 'É energia'}, {label: 'é energia'}], 'É energia'), /alternativas não vazias e distintas/);
+  assert.throws(gemeas([{label: 'Água'}, {label: 'água'}], 'Água'), /alternativas não vazias e distintas/);
+  assert.throws(gemeas([{label: 'Mesmo'}, {label: 'mesmo'}], 'Mesmo'), /alternativas não vazias e distintas/);
+  /* Forma decomposta também dobra igual à composta (NFC, #658). */
+  assert.throws(gemeas([{label: 'A\u0301gua', value: 'v1'}, {label: 'água', value: 'v2'}], 'v1'), /alternativas não vazias e distintas/);
+  assert.throws(gemeas([{label: 'A', value: 'v1'}, {label: 'a', value: 'v2'}], 'v2'), /alternativas não vazias e distintas/);
+  assert.throws(gemeas([{label: 'Água', value: 'v1'}, {label: 'água', value: 'v2'}], 'v2'), /alternativas não vazias e distintas/);
+  /* Valor que dobra igual recusa mesmo com rótulos distintos, como `A`/`a` já recusava. */
+  assert.throws(gemeas([{label: 'um', value: 'É'}, {label: 'dois', value: 'é'}], 'É'), /alternativas não vazias e distintas/);
+  assert.equal(normalizeQuiz({question: 'x', options: [{label: 'Água'}, {label: 'Fogo'}], correctAnswer: 'Água'}).correctValues[0], 'Água');
+});
+
 test('a ponte /card devolve shown e encaminha escopo/args; sem host a rota não existe', async () => {
   const calls = [];
   const bridge = createActivityBridge({publish: async () => ({}), card: async (scope, raw, caller) => {

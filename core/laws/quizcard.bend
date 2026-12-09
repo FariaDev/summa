@@ -137,3 +137,18 @@ law qc_cartao_sem_resposta_certa_recusado:
 
 law qc_cartao_com_alternativa_equivalente_recusado:
   {Q.cartaoValido(["A", "a"], "A") == False{} : Bool}
+
+law qc_cartao_com_rotulos_e_valores_aceito:
+  {Q.cartaoValidoComRotulos(["um", "dois"], ["v1", "v2"], "v2") == True{} : Bool}
+
+law qc_cartao_com_rotulos_repetidos_recusado:
+  {Q.cartaoValidoComRotulos(["a", "a"], ["v1", "v2"], "v2") == False{} : Bool}
+
+law qc_cartao_com_valores_repetidos_recusado:
+  {Q.cartaoValidoComRotulos(["um", "dois"], ["v1", "v1"], "v1") == False{} : Bool}
+
+law qc_cartao_com_tamanhos_diferentes_recusado:
+  {Q.cartaoValidoComRotulos(["um"], ["v1", "v2"], "v1") == False{} : Bool}
+
+law qc_cartao_com_rotulos_sem_certa_recusado:
+  {Q.cartaoValidoComRotulos(["um", "dois"], ["v1", "v2"], "v3") == False{} : Bool}

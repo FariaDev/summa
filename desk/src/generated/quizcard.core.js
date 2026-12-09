@@ -55,6 +55,34 @@ function $alternativasValidas(_xs_0) {
 function $cartaoValido(_opcoes_0, _certa_0) {
   return $Bool_and($$alternativasValidas(_opcoes_0), $$alternativaRepetida(_certa_0, _opcoes_0));
 }
+function $mesmoComprimento($0, $1) {
+  for (;; ) {
+    {
+      const _xs_0 = $0;
+      const _ys_0 = $1;
+      if (_xs_0.$ === "Nil") {
+        if (_ys_0.$ === "Nil") {
+          return true;
+        } else {
+          return false;
+        }
+      } else {
+        const _t_0 = _xs_0["tail"];
+        if (_ys_0.$ === "Con") {
+          const _fs_0 = _ys_0["tail"];
+          $0 = _t_0;
+          $1 = _fs_0;
+          continue;
+        } else {
+          return false;
+        }
+      }
+    }
+  }
+}
+function $cartaoValidoComRotulos(_rotulos_0, _valores_0, _certa_0) {
+  return $Bool_and($$mesmoComprimento(_rotulos_0, _valores_0), $$Bool_and($$alternativasValidas(_rotulos_0), $$cartaoValido(_valores_0, _certa_0)));
+}
 function $newCard() {
   return { $: "Card", answered: false, correct: false, dismissed: false, send: { $: "SendState.NotSent" }, choice: "" };
 }
@@ -295,6 +323,8 @@ var $$String_is_empty = $String_is_empty;
 var $$Bool_not = $Bool_not;
 var $$alternativasValidas = $alternativasValidas;
 var $$Bool_and = $Bool_and;
+var $$mesmoComprimento = $mesmoComprimento;
+var $$cartaoValido = $cartaoValido;
 var $$String_order = $String_order;
 var $$Char_to_lower = $Char_to_lower;
 var $$Char_is_upper = $Char_is_upper;
@@ -304,6 +334,8 @@ var quizcard_default = {
   alternativaRepetida: run_lib((a0, a1) => run_loop($alternativaRepetida(str_in(a0), a1)), 2),
   alternativasValidas: run_lib((a0) => run_loop($alternativasValidas(a0)), 1),
   cartaoValido: run_lib((a0, a1) => run_loop($cartaoValido(a0, str_in(a1))), 2),
+  mesmoComprimento: run_lib((a0, a1) => run_loop($mesmoComprimento(a0, a1)), 2),
+  cartaoValidoComRotulos: run_lib((a0, a1, a2) => run_loop($cartaoValidoComRotulos(a0, a1, str_in(a2))), 3),
   newCard: run_lib(() => run_loop($newCard()), 0),
   sendIsSent: run_lib((a0) => run_loop($sendIsSent(a0)), 1),
   revealAllowed: run_lib((a0) => run_loop($revealAllowed(a0)), 1),

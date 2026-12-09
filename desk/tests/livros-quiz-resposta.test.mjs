@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {parseQuiz} from '../src/livros/secao-quiz.cjs';
 import quizHost from '../src/livros/secao-quiz.cjs';
-import {normalizarRespostaDoQuiz} from '../src/livros/quiz-resposta.mts';
+import {normalizarRespostaDoQuiz,QuizDoModeloError} from '../src/livros/quiz-resposta.mts';
 import provaHost from '../src/livros/prova-capitulo.cjs';
 import {textoDaFalha} from '../src/livros/falha-geracao.mjs';
 import review from '../review.cjs';
@@ -142,6 +142,21 @@ test('duas alternativas com o mesmo texto visível são recusadas',()=>{
   /uma única alternativa/);
 });
 
+test('alternativas gêmeas sob dobra Unicode ou com o mesmo texto visível são recusadas (#658/#661)',()=>{
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'É energia'},{label:'B',text:'é energia'}],correctAnswer:'É energia'}),
+  /alternativas não vazias/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'Água'},{label:'B',text:'água'},{label:'C',text:'fogo'}],correctAnswer:'água'}),
+  /alternativas não vazias/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'quatro',value:'x1'},{label:'B',text:'quatro',value:'x2'}],correctAnswer:'x1'}),
+  /alternativas não vazias/);
+ assert.throws(()=>parseQuiz(JSON.stringify({question:'Q?',options:[
+  {label:'A',text:'quatro',value:'x1'},{label:'B',text:'quatro',value:'x2'}],correctAnswer:'x2'})),
+  (error)=>error instanceof QuizDoModeloError && error.code==='formato');
+});
+
 test('o value explícito do contrato do cartão continua sendo a chave da resposta certa',()=>{
  const card=parseQuiz(JSON.stringify({question:'Q?',options:[{label:'texto longo',value:'a'},{label:'No fim'}],correctAnswer:'a'}));
  assert.deepEqual(card.options.map(option=>[option.label,option.value]),[['texto longo','a'],['No fim','No fim']]);
@@ -239,4 +254,9 @@ test('o núcleo do cartão recusa alternativa vazia, repetida ou resposta fora',
  assert.equal(quizcardCore.cartaoValido(lista(['a','a']),'a'),false);
  assert.equal(quizcardCore.cartaoValido(lista(['A','a']),'A'),false);
  assert.equal(quizcardCore.cartaoValido(lista(['a','b']),'c'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v2'),true);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['a','a']),lista(['v1','v2']),'v2'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v1']),'v1'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um']),lista(['v1','v2']),'v1'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v3'),false);
 });

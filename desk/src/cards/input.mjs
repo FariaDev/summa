@@ -45,6 +45,20 @@ function optionalText(label, value, max) {
   return boundedText(label, value, {min: 0, max});
 }
 
+/**
+ * Dobra de texto de alternativa (#658/#661): NFC + caixa baixa Unicode, para
+ * o núcleo comparar `É`/`é` — e a forma decomposta — como a mesma
+ * alternativa. O `to_lower` do Bend é só ASCII (no artefato, `Char_is_upper`
+ * é 65–90), então a dobra mora aqui, na borda do host; o cartão guarda o
+ * texto original do modelo e só a conferência recebe a lista dobrada.
+ * @param {string} value
+ * @returns {string}
+ * @example dobrarTextoDaAlternativa('Água') // 'água'
+ */
+export function dobrarTextoDaAlternativa(value) {
+  return value.normalize('NFC').toLocaleLowerCase().normalize('NFC');
+}
+
 /* Lista de opções do quiz: `label` aparece no cartão e `value` é o que a
    resposta certa cita. Valor ausente cai no próprio rótulo (o formato antigo
    já mandava os dois). */
@@ -99,9 +113,10 @@ export function normalizeQuiz(raw) {
   const options = quizOptions(raw.options);
   const multiSelect = raw.multiSelect === true;
   const correctValues = correctValuesOf(raw.correctAnswer, options, multiSelect);
-  const values = options.map((option) => option.value);
+  const rotulos = options.map((option) => dobrarTextoDaAlternativa(option.label));
+  const valores = options.map((option) => dobrarTextoDaAlternativa(option.value));
   for (const correct of correctValues) {
-    if (!quizcardCore.cartaoValido(listaBend(values), correct)) {
+    if (!quizcardCore.cartaoValidoComRotulos(listaBend(rotulos), listaBend(valores), dobrarTextoDaAlternativa(correct))) {
       fail('options', raw.options, 'alternativas não vazias e distintas, com a resposta certa entre elas');
     }
   }
