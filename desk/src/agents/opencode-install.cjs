@@ -371,7 +371,7 @@ function runScript({file, args, input, env = process.env, timeoutMs, spawnProces
     child.stdout?.on('data', (chunk) => { stdout = (stdout + chunk).slice(-8000); });
     child.stderr?.setEncoding('utf8');
     child.stderr?.on('data', (chunk) => { stderr = (stderr + chunk).slice(-8000); });
-    child.on('error', (error) => { const cause = /** @type {NodeJS.ErrnoException} */ (error); finish(new OpenCodeInstallError('command', 'err.opencode.install.start', {}, error)); });
+    child.on('error', (error) => { const cause = /** @type {NodeJS.ErrnoException} */ (error); finish(new OpenCodeInstallError('command', 'err.opencode.install.start', {}, cause)); });
     child.on('close', (code) => {
       if (code === 0) return finish(null, {stdout, stderr});
       const detail = commandDetail(String(stderr || stdout || '').trim(), args) || `código ${code}`;
