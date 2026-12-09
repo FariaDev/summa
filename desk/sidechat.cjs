@@ -46,6 +46,7 @@ const {createCardSession} = require('./card-session.cjs');
 const {CONTEXT_END_MARKER, CONTEXT_START, CORE_BY_STATUS, ID_RE, MAX_DIALOG_IDS, MAX_MESSAGE_ID, SCHEMA_VERSION, STATUS_BY_CORE, appendMessage, conversationList, descriptorPath, displayMessages, displayUserText, fail, isPlainObject, normalizeRefs, nowMs, readDescriptorRaw, readIndex, saveDescriptor, sidechatsDir, validDescriptor, writeIndex} = require('./sidechat-store.cjs');
 const {imageOnlyPrompt} = require('./src/image-only-send.mjs');
 const attachments = require('./src/agents/conversation-attachments.cjs');
+const {injectTurnMarks} = require('./src/agents/turn-marks.mts');
 
 /* ---------- manager ---------- */
 
@@ -292,7 +293,10 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
     const resolve = (messages) => attachments.resolveMessages(messages || [], {runtime, descriptor: descriptor.claude});
     if (channel && Array.isArray(channel.messages?.())) return displayMessages(resolve(channel.messages()));
     try {
-      return displayMessages(resolve(conversations.readClaudeConversation(descriptor.claude, {runtime})?.messages));
+      /* #653: sem canal vivo, as marcas voltam do topo do descritor — o mesmo
+         `injectTurnMarks` do histórico do tutor principal. */
+      const record = conversations.readClaudeConversation(descriptor.claude, {runtime});
+      return displayMessages(resolve(injectTurnMarks(record?.messages || [], record?.turnMarks || [])));
     } catch {
       return [];
     }
