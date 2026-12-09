@@ -164,6 +164,15 @@ def Laws.config_rodape_livre_e_o_da_secao():
 def Laws.config_rodape_respondendo_sem_mudanca():
   {==}
 
+def Laws.config_rodape_avisos_sem_mudanca_esconde_salvar():
+  {==}
+
+def Laws.config_rodape_avisos_com_mudanca_mostra_salvar():
+  {==}
+
+def Laws.config_rodape_secao_de_formulario_mostra_salvar():
+  {==}
+
 def Laws.settings_rotulo_abas():
   {==}
 

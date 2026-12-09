@@ -149,3 +149,84 @@ test('#516: ocultas inválidas caem e o campo ausente nasce vazio',()=>{
  assert.deepEqual(normalize({}).hiddenCourses,[],'config antigo não ganha ocultas');
  assert.deepEqual(normalize({hiddenCourses:[{id:'',path:''},{id:'  A  ',path:'  /v/A  '}]}).hiddenCourses,[{id:'A',path:'/v/A'}],'trim e registro vazio fora');
 });
+
+/* #663: matéria cadastrada com pasta temporariamente ausente (disco externo
+   desmontado, pasta de nuvem não sincronizada) não está em `visibleCourses`
+   nem nas linhas do formulário. Salvar outra coisa não pode apagá-la do
+   `config.json`: ela fica preservada (nem visível, nem oculta) e volta à tela
+   quando a pasta retorna, com nome e cor personalizados intactos. */
+test('#663: salvar com pasta ausente preserva a matéria no config e ela volta quando a pasta retorna',()=>{
+ const {root,vault,discovered,manual,file}=fixture();
+ try{
+  const absent=path.join(root,'disco-externo','Física I');
+  const absentEntry={id:'fisica',name:'Física',path:absent,color:'#2244aa'};
+  const config=normalize({vaultPath:vault,courses:[manualEntry(manual),absentEntry]});
+  const visible=mergeCourses(config);
+  assert.deepEqual(visible.map(c=>c.id).sort(),['Calculus I','minha-materia'],'a ausente não aparece no formulário');
+  /* O caminho real do Salvar (main.cjs): linhas do formulário + ocultas,
+     normalizado, gravado e relido do disco. */
+  const incoming=normalize({vaultPath:vault,courses:[discoveredEntry(discovered),manualEntry(manual)]});
+  const saved=normalize(withHiddenCourses(visible,config.hiddenCourses,incoming,()=>{},config.courses));
+  writeConfigPreservingExtras(file,saved);
+  const reopened=readConfig(file);
+  assert.deepEqual(reopened.courses,[discoveredEntry(discovered),manualEntry(manual),absentEntry],'a matéria ausente continua no config.json, com nome, path e cor');
+  assert.deepEqual(reopened.hiddenCourses,[],'ela não vira oculta: nunca foi removida');
+  fs.mkdirSync(absent,{recursive:true});
+  assert.deepEqual(mergeCourses(reopened).map(c=>c.id).sort(),['Calculus I','fisica','minha-materia'],'com o disco de volta, ela reaparece na tela');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('#663: matéria visível removida no formulário continua removida, com outra ausente preservada ao lado',()=>{
+ const {root,vault,discovered,manual}=fixture();
+ try{
+  const absent=path.join(root,'disco-externo','Física I');
+  const config=normalize({vaultPath:vault,courses:[manualEntry(manual),{id:'fisica',name:'Física',path:absent}]});
+  const visible=mergeCourses(config);
+  const incoming=normalize({vaultPath:vault,courses:[]});
+  const saved=normalize(withHiddenCourses(visible,config.hiddenCourses,incoming,()=>{},config.courses));
+  assert.deepEqual(saved.courses.map(c=>c.id),['fisica'],'só a ausente (nunca vista) fica; a removida sai');
+  assert.deepEqual(saved.hiddenCourses,[{id:'Calculus I',path:discovered},{id:'minha-materia',path:manual}],'as removidas de propósito viram ocultas');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('#663: salvar duas vezes com a pasta ausente não duplica a matéria preservada',()=>{
+ const {root,vault,manual}=fixture();
+ try{
+  const absent=path.join(root,'disco-externo','Física I');
+  const config=normalize({vaultPath:vault,courses:[manualEntry(manual),{id:'fisica',name:'Física',path:absent}]});
+  const incoming=normalize({vaultPath:vault,courses:[manualEntry(manual)]});
+  const first=normalize(withHiddenCourses(mergeCourses(config),config.hiddenCourses,incoming,()=>{},config.courses));
+  const second=normalize(withHiddenCourses(mergeCourses(first),first.hiddenCourses,incoming,()=>{},first.courses));
+  assert.deepEqual(second.courses.map(c=>c.id),['minha-materia','fisica'],'um Salvar por vez, uma cópia só');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('#663: re-adicionar a pasta ausente com outro id não duplica a matéria salva (casa pelo path)',()=>{
+ const {root,vault,discovered,manual}=fixture();
+ try{
+  const absent=path.join(root,'disco-externo','Física I');
+  const config=normalize({vaultPath:vault,courses:[manualEntry(manual),{id:'fisica',name:'Física',path:absent}]});
+  const visible=mergeCourses(config);
+  /* A pessoa re-adiciona a mesma pasta à mão no formulário: a linha nova ganha
+     id do nome digitado, diferente do salvo. É o ramo "mesmo path, id
+     diferente" do casador — sem ele, a entrada salva voltava duplicada. */
+  const readded={id:'Física',name:'Curso re-adicionado',path:absent};
+  const incoming=normalize({vaultPath:vault,courses:[discoveredEntry(discovered),manualEntry(manual),readded]});
+  const saved=normalize(withHiddenCourses(visible,config.hiddenCourses,incoming,()=>{},config.courses));
+  assert.deepEqual(saved.courses,[discoveredEntry(discovered),manualEntry(manual),readded],'a linha do formulário vence; a salva não entra de novo pelo mesmo path');
+  assert.deepEqual(saved.hiddenCourses,[],'nada vira oculto');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('#663: pasta que volta entre abrir as Configurações e salvar não perde a matéria fora do formulário',()=>{
+ const {root,vault,manual}=fixture();
+ try{
+  const absent=path.join(root,'disco-externo','Física I');
+  const config=normalize({vaultPath:vault,courses:[manualEntry(manual),{id:'fisica',name:'Física',path:absent}]});
+  const visible=mergeCourses(config);
+  fs.mkdirSync(absent,{recursive:true});
+  const incoming=normalize({vaultPath:vault,courses:[manualEntry(manual)]});
+  const saved=normalize(withHiddenCourses(visible,config.hiddenCourses,incoming,()=>{},config.courses));
+  assert.deepEqual(saved.courses.map(c=>c.id),['minha-materia','fisica'],'o formulário nunca mostrou a linha; o Salvar não a apaga');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

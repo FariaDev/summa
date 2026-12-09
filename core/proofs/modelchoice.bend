@@ -14,6 +14,12 @@ def Laws.modelchoice_recusa_usa_padrao():
 def Laws.modelchoice_recusa_sem_padrao():
   {==}
 
+def Laws.modelchoice_recusa_sem_aplicar_mantem():
+  {==}
+
+def Laws.modelchoice_recusa_sem_padrao_sem_aplicar_mantem():
+  {==}
+
 def Laws.modelchoice_aviso_so_na_recusa():
   {==}
 

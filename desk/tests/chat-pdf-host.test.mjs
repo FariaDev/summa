@@ -188,3 +188,26 @@ test('authorize aceita o PDF concedido com o nome em NFC quando o disco guarda N
   assert.notEqual(typed, attached.path);
   assert.deepEqual(host.authorize([{name: 'Lógica.pdf', path: typed, pages: 1}]), [{name: attached.name, path: attached.path, pages: 1}]);
 }));
+
+/* #648: erro já marcado que atravessa o detalhe da falha volta intacto, para o
+   `text()` traduzir na tela; achatá-lo punha a chave crua no unreadable. */
+test('attach mantém erro marcado intacto no detalhe de unreadable', () => withPdf(async ({file, grants, sources}) => {
+  const marked = message('err.claude.controlsTimeout', {ms: 50});
+  function fakePageCountMarked() { return Promise.reject(Error(marked)); }
+  const broken = createChatPdfHost({pageCount: fakePageCountMarked, grant: (pdf) => grants.grant(pdf), sources});
+  await assert.rejects(() => broken.attach(file), (error) => {
+    assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: marked}));
+    return true;
+  });
+}));
+
+/* F655-3 (revisão): a marcada intacta também respeita o corte de 300. */
+test('attach corta erro marcado longo em 300 no detalhe de unreadable', () => withPdf(async ({file, grants, sources}) => {
+  const marked = message('err.claude.controlsTimeout', {ms: '5'.repeat(400)});
+  function fakePageCountLongMarked() { return Promise.reject(Error(marked)); }
+  const broken = createChatPdfHost({pageCount: fakePageCountLongMarked, grant: (pdf) => grants.grant(pdf), sources});
+  await assert.rejects(() => broken.attach(file), (error) => {
+    assert.equal(error.message, message('err.chatpdf.unreadable', {name: 'Aula.pdf', error: marked.slice(0, 300)}));
+    return true;
+  });
+}));

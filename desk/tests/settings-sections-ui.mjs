@@ -185,8 +185,12 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  await page.waitForFunction(t=>document.documentElement.dataset.theme===t,themeNew,{timeout:5000});
  await page.locator('#accent-mode [data-accent="violet"]').click();
  await page.waitForFunction(()=>document.documentElement.dataset.accent==='violet',undefined,{timeout:5000});
- await cancel();
- assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme||'auto'),themeNew,'Cancelar não desfaz o tema');
+ /* #624: na seção ao vivo não há Cancelar para clicar — o Esc fecha e também
+    não desfaz o que já valeu. */
+ assert.equal(await page.locator('#settings-save').isHidden(),true,'seção ao vivo sem mudança pendente: Salvar some (#624)');
+ assert.equal(await page.locator('#settings-dialog button[value="cancel"]').last().isHidden(),true,'seção ao vivo sem mudança pendente: Cancelar some (#624)');
+ await escape();
+ assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme||'auto'),themeNew,'Esc não desfaz o tema');
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.accent),'violet','nem o acento');
  const deskFile=path.join(runtime,'desk.json');
  await pollUntil(()=>{try{return JSON.parse(fs.readFileSync(deskFile,'utf8'));}catch{return null;}},s=>!!s&&s.theme===themeNew&&s.accent==='violet',{timeout:4000,interval:100,what:'tema e acento em desk.json',onTimeout:'return'});
@@ -336,8 +340,9 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
     // rodapé: só diz "depois de salvar" onde isso é verdade
     const hint=(await page.locator('#settings-hint').textContent()).trim();
     if(id==='avisos'){
-     assert.doesNotMatch(hint,/depois de salvar/,`${label}: tema e acento valem na hora, o rodapé não contradiz (${hint})`);
-     assert.match(hint,/mudanças desta seção valem na hora, sem Salvar/i,`${label}: o rodapé diz que a seção inteira vale na hora (${hint})`);
+     assert.equal(hint,'',`${label}: a seção ao vivo não tem frase no rodapé (#624)`);
+     assert.equal(await page.locator('#settings-save').isHidden(),true,`${label}: sem mudança pendente, o Salvar some na seção ao vivo (#624)`);
+     assert.equal(await page.locator('#settings-dialog button[value="cancel"]').last().isHidden(),true,`${label}: sem mudança pendente, o Cancelar some na seção ao vivo (#624)`);
     }else if(id==='pastas'){
      assert.match(hint,/Os caminhos só valem depois de salvar/,`${label}: os caminhos seguem com o aviso de salvar (${hint})`);
      assert.match(hint,/O programa de escrita vale na hora/,`${label}: o programa de escrita vale na hora e o rodapé diz (${hint})`);

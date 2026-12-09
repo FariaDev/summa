@@ -97,7 +97,7 @@ export default {
   },
   commands: {
     check: 'Check the Xournal++ page', caderno: 'Open Notebook', ggb: 'Open GeoGebra',
-    books: 'Open Books', plan: 'Open Plan', calc1: 'Go to Calculus I', fis1: 'Go to Physics I', mini: 'Mini mode',
+    books: 'Open Books', plan: 'Open Plan', livre: 'Go to the Free tab', calc1: 'Go to Calculus I', fis1: 'Go to Physics I', mini: 'Mini mode',
     theme: 'Toggle light and dark theme', violet: 'Violet accent', graphite: 'Graphite accent', reset: 'New session',
   },
   text: {
