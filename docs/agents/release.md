@@ -15,6 +15,14 @@ fica commitada em `desk/update-signing-key.pub` (PEM SPKI); a **privada** mora
 fora do repositório, nunca é commitada nem impressa. Enquanto a pública for o
 marcador `PLACEHOLDER`, o app recusa toda atualização com o motivo.
 
+A checagem (#598) descobre a versão pelo redirecionamento de
+`https://github.com/FariaDev/summa/releases/latest` (`Location` →
+`/releases/tag/vX.Y.Z`), sem o limite de 60 pedidos/hora da API. A API fica só
+como fonte secundária das notas e dos tamanhos dos assets; falhar nela não
+impede ver nem aplicar a versão, que o manifesto assinado confere. Quando o
+limite atinge os dois caminhos, o Sobre diz que o GitHub limitou as consultas
+e mostra a hora de tentar de novo (`x-ratelimit-reset`), nunca o código HTTP.
+
 O updater confere o manifesto assinado (`mesa-manifest-vX.Y.Z.json` +
 `.sig` em base64) com `{version, commit, zipSha256, zipBytes, exeSha256, exeBytes, appImageSha256, appImageBytes, dmgSha256, dmgBytes}`:
 

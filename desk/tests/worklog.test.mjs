@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {message} from '../src/i18n.mjs';
 import {
- STEP,addError,closeThinking,countsLabel,createLog,findToolStep,finishLog,finishTool,formatDuration,
+ STEP,addCompactionError,addError,closeThinking,countsLabel,createLog,findToolStep,finishLog,finishTool,formatDuration,
  headLine,historyTurns,isPdfRead,liveLabel,replaceThinking,runningStep,startTool,stepDetail,stepDuration,stepLabel,stepPreview,thinkingDelta,toolDisplayName,toolKind,toolTarget,
 } from '../src/worklog/worklog.mjs';
 
@@ -92,6 +92,15 @@ test('erro avulso entra como passo e o turno interrompido avisa', () => {
  finishLog(log, {now: 2_500, reason: 'blocked'});
  assert.equal(stepDetail(log.steps[0]), 'Ferramenta bloqueada neste app: bash');
  assert.equal(headLine(log), 'Turno interrompido após 3s');
+});
+
+test('falha de compactação não empilha o rótulo de passo "Erro" (#599)', () => {
+ const log = createLog(0);
+ const step = addCompactionError(log, 'O OpenCode não conseguiu compactar o contexto. Abra uma sessão nova para continuar.', 100);
+ finishLog(log, {now: 0, reason: 'compaction'});
+ assert.equal(stepDetail(step), 'O OpenCode não conseguiu compactar o contexto. Abra uma sessão nova para continuar.');
+ assert.equal(stepLabel(step), '', 'o cabeçalho do cartão já diz o que falhou');
+ assert.equal(headLine(log), 'Compactação falhou');
 });
 
 test('marca de turno recusado reconstrói o diário "Turno interrompido" (#551)', () => {

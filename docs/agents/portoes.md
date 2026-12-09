@@ -94,6 +94,19 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   emergência, com o motivo no corpo da PR. Hoje é informativo; antes de virar
   obrigatório, o workflow precisa rodar o **script da base**, não o da PR,
   porque a PR pode editar o próprio check — isso ainda não vale.
+- **Mutantes do diff (#546):** Stryker só nos arquivos de produção que a PR
+  alterou, nas linhas do diff e com os `desk/tests/*.test.mjs` que importam cada
+  arquivo. O comando é
+  `cd desk && node scripts/mutantes-do-diff.mts --base origin/main`; o Stryker
+  fica atrás de `scripts/stryker-casca.mts` (devDependency) e a parte pura roda
+  com `node --test --test-concurrency=2 tests/mutantes-do-diff.test.mjs`, sem
+  instalar nem abrir Stryker. Teto de 10 min e 120 linhas alteradas por rodada;
+  acima disso as linhas (e os mutantes) entram por amostra determinística e o
+  placar diz. O job `.github/workflows/mutantes-do-diff.yml` é informativo e
+  atualiza um comentário na PR com os sobreviventes em arquivo:linha; vira
+  required só depois da avaliação de 2 semanas, e por enquanto não reprova.
+  **No Mac, o Stryker pesado roda só no CI**; não rode nem um arquivo local.
+
 - **Banco de memória:** quem mudar o leitor de PDF mede com
   `SUMMA_MEMORY_BASELINE=1` (`tests/hunt-memory.mjs`) e baixa o teto da
   plataforma para o valor novo com uns 15% de folga.

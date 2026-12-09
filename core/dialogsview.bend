@@ -499,6 +499,9 @@ type UpdateState is Data:
   UpdateReady{version: String, notes: String, url: String}
   UpdateAvailable{version: String, size: String, url: String}
   UpdateFailed{}
+  # #598: a API do GitHub limitou as consultas; `time` vem do
+  # `x-ratelimit-reset`, para o Sobre dizer quando tentar de novo sem HTTP cru.
+  UpdateRateLimited{time: String}
   # A rede caiu (#142): o Sobre diz "sem internet", não o erro genérico.
   UpdateOffline{}
   # A origem não recebe atualização (pasta sumiu ou não é clone): sem "Atualizada".
@@ -555,6 +558,12 @@ def updateFailedText() -> String:
 
 def updateFailedRest() -> String:
   M.msg("update.failedRest")
+
+def updateRateLimitedText() -> String:
+  M.msg("update.rateLimited")
+
+def updateRateLimitedRest(time: String) -> String:
+  M.msg1("update.rateLimitedRest", "time", time)
 
 def updateOfflineText() -> String:
   M.msg("update.offlineCheck")
@@ -724,6 +733,12 @@ def aboutUpdateChildren(s: UpdateState) -> List<&2, V.ViewNode>:
       [
         updateIcon("warn", "!"),
         updateLine2(updateFailedText(), updateFailedRest()),
+        checkUpdateButton()
+      ]
+    case UpdateRateLimited{time}:
+      [
+        updateIcon("warn", "!"),
+        updateLine2(updateRateLimitedText(), updateRateLimitedRest(time)),
         checkUpdateButton()
       ]
     case UpdateOffline{}:
