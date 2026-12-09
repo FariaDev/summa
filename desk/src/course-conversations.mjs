@@ -138,7 +138,10 @@ async function renderConversations(){
   try{if(typeof window.desk.conversations==='function')response=await window.desk.conversations();}catch{}
   if(courseId===S.currentCourseId&&sessions===S.sessions)break;
  }
- const items=Array.isArray(response)&&response.length?response:fallbackConversations();
+ /* Vazio legítimo ≠ falha (#690-1): o host respondeu sem conversa alguma e a
+    lista mostra o estado vazio; o fallback em memória é só para a falha do IPC
+    (response null), que não pode ressuscitar conversa já apagada. */
+ const items=Array.isArray(response)?response:fallbackConversations();
  list.replaceChildren();
  if(!items.length){const empty=document.createElement('p');empty.className='conv-empty';empty.textContent=t('session.empty');list.append(empty);return;}
  for(const item of items){

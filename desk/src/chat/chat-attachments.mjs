@@ -24,26 +24,31 @@ const ATTACH_TYPES=new Set(['image/png','image/jpeg','image/webp','image/gif']);
    antes. (maxImages é Nat: em JS chega como BigInt.) */
 export const MAX_ATTACH=Number(attachCore.maxImages()),MAX_ATTACH_BYTES=attachCore.maxRawBytes();
 const ATTACH_MAX_EDGE=1568;
+/* Devolve o blob reduzido, ou `null` quando não precisa reduzir (GIF, imagem
+   pequena, redução que não alivia). Falha de canvas na redução LANÇA
+   `image.convertFailed` (#690-2), como os irmãos (`chat-assets`/`chat-quote`):
+   `null` silencioso anexava o original grande como se tivesse sido reduzido.
+   Sem bitmap (imagem ilegível) não reduz e o original segue para o teto. */
 async function prepareAttachment(file){
  const type=file.type||'image/png';
  if(type==='image/gif')return null;
+ const bmp=await createImageBitmap(file).catch(()=>null);
+ if(!bmp)return null;
  try{
-  const bmp=await createImageBitmap(file);
-  try{
-   if(Math.max(bmp.width,bmp.height)<=ATTACH_MAX_EDGE)return null;
-   const scale=ATTACH_MAX_EDGE/Math.max(bmp.width,bmp.height);
-   const canvas=document.createElement('canvas');
-   canvas.width=Math.max(1,Math.round(bmp.width*scale));
-   canvas.height=Math.max(1,Math.round(bmp.height*scale));
-   const ctx=canvas.getContext('2d');
-   if(!ctx)return null;
-   if(type==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);}
-   ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
-   const mime=type==='image/jpeg'?'image/jpeg':(type==='image/webp'?'image/webp':'image/png');
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime));
-   return blob&&blob.size<file.size?blob:null;
-  }finally{bmp.close?.();}
- }catch{return null;}
+  if(Math.max(bmp.width,bmp.height)<=ATTACH_MAX_EDGE)return null;
+  const scale=ATTACH_MAX_EDGE/Math.max(bmp.width,bmp.height);
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bmp.width*scale));
+  canvas.height=Math.max(1,Math.round(bmp.height*scale));
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw Error(t('image.convertFailed'));
+  if(type==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);}
+  ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
+  const mime=type==='image/jpeg'?'image/jpeg':(type==='image/webp'?'image/webp':'image/png');
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime));
+  if(!blob)throw Error(t('image.convertFailed'));
+  return blob.size<file.size?blob:null;
+ }finally{bmp.close?.();}
 }
 function imageFiles(list){return [...(list||[])].filter(file=>file&&ATTACH_TYPES.has(file.type));}
 function pdfFiles(list){return [...(list||[])].filter(file=>file&&isPdfFile(file));}
@@ -118,7 +123,9 @@ export function persistTray(){
 export async function loadImageAttachment(file,stale){
  const name=file.name||'imagem';
  let blob=file,mime=file.type||'image/png';
- const prepared=await prepareAttachment(file);
+ /** @type {Blob|null} */ let prepared=null;
+ try{prepared=await prepareAttachment(file);}
+ catch(e){if(stale())return undefined;toast(/** @type {Error} */ (e)?.message||t('image.convertFailed'));return null;}
  if(stale())return undefined;
  if(prepared){blob=prepared;mime=prepared.type||mime;}
  if(blob.size>MAX_ATTACH_BYTES){toast(t('attach.tooBig',{mb:Math.round(MAX_ATTACH_BYTES/1024/1024),name:file.name||t('attach.imageFallbackName')}));return null;}

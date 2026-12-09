@@ -6,7 +6,11 @@ import {isEscaped,normalizeLineEndings,protectedScan} from './template-protect.m
    Saiu de template.mjs na #43 fase 2. */
 
 function isCurrencyDollar(text, at) {
-  const prefix = text[at - 1] === 'R' || (text[at - 2] === 'U' && text[at - 1] === 'S');
+  /* Caixa não distingue moeda (#690-3): `r$5,00` é preço como `R$5,00`;
+    sem a dobra o cifrão abria fórmula e o preço virava matemática. */
+  const before = text[at - 1], beforeTwo = text[at - 2];
+  const prefix = before === 'R' || before === 'r'
+    || ((beforeTwo === 'U' || beforeTwo === 'u') && (before === 'S' || before === 's'));
   return prefix && /[0-9]/.test(text[at + 1] ?? '');
 }
 
