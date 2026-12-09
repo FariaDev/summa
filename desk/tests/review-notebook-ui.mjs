@@ -78,7 +78,7 @@ await withArtifacts('review-notebook',async ctx=>{
    assert.equal(m.emptyTitle.font,'22px',`${tag}: título do vazio em 22px`);
    assert.match(m.emptyTitle.family,/^"?STIX Two Text/,`${tag}: título na STIX`);
    assert.equal((await page.locator('.review-empty-title').textContent()).trim(),'Nada guardado ainda');
-    assert.equal((await page.locator('.review-empty').textContent()).trim(),'Quando o tutor der uma boa resposta, clique no marcador da resposta para guardar para revisar.');
+    assert.equal((await page.locator('.review-empty').textContent()).trim(),'Quando o tutor der uma boa resposta, clique no marcador dela para revisar.');
     assert.equal(await page.locator('.review-empty-sample,.review-empty-save').count(),0,`${tag}: sem amostra de botão no vazio (A5)`);
    /* Centrado, sem vão: o bloco ocupa o meio da área, não o topo. */
    const centerX=(m.empty.left+m.empty.right)/2,viewX=(m.view.left+m.view.right)/2;

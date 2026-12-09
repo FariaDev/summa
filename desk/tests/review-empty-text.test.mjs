@@ -12,8 +12,9 @@ const readJson = (name) => JSON.parse(fs.readFileSync(path.join(localesDir, name
 test('review.empty.body manda clicar no marcador da resposta (pt-BR e EN)', () => {
  const pt = readJson('pt-BR.json')['review.empty.body'];
  const en = readJson('en.json')['review.empty.body'];
- assert.equal(pt, 'Quando o tutor der uma boa resposta, clique no marcador da resposta para guardar para revisar.');
- assert.equal(en, 'When the tutor gives a good answer, click the bookmark on the answer to save it for review.');
+ assert.equal(pt, 'Quando o tutor der uma boa resposta, clique no marcador dela para revisar.');
+ assert.equal(en, 'When the tutor gives a good answer, click its bookmark to save it for review.');
+ assert.ok(pt.length <= 80 && en.length <= 80, 'as duas frases cabem no teto de 80 de ui-text-length');
  assert.doesNotMatch(pt, /clique em Guardar para revisar/, 'não existe botão com esse nome na resposta');
  assert.doesNotMatch(en, /press “Save for review”/, 'there is no button with that name on the answer');
 });

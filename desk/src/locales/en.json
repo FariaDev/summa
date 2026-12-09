@@ -2300,7 +2300,7 @@
   "review.dueCount.other": "{count:number} to review",
   "review.edit.title": "Edit the Notebook item",
   "review.empty.title": "Nothing saved yet",
-  "review.empty.body": "When the tutor gives a good answer, click the bookmark on the answer to save it for review.",
+  "review.empty.body": "When the tutor gives a good answer, click its bookmark to save it for review.",
   "review.error.cancelled": "Suggestion cancelled.",
   "review.error.failed": "Could not prepare the review.",
   "review.error.fields": "The tutor suggestion must contain a question, an attempt and a difficulty.",

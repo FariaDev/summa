@@ -2300,7 +2300,7 @@
   "review.dueCount.other": "{count:number} para revisar",
   "review.edit.title": "Editar o item do Caderno",
   "review.empty.title": "Nada guardado ainda",
-  "review.empty.body": "Quando o tutor der uma boa resposta, clique no marcador da resposta para guardar para revisar.",
+  "review.empty.body": "Quando o tutor der uma boa resposta, clique no marcador dela para revisar.",
   "review.error.cancelled": "Sugestão cancelada.",
   "review.error.failed": "Falha ao preparar revisão.",
   "review.error.fields": "A sugestão do tutor precisa conter questão, tentativa e dificuldade.",
