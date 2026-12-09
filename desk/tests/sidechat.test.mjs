@@ -12,7 +12,7 @@ import {ptText, ptMatches} from './pt-text.mjs';
 const require = createRequire(import.meta.url);
 const conversations = require('../src/agents/conversations.cjs');
 const {saveDescriptor} = require('../sidechat-store.cjs');
-const {createSideChatManager, conversationList, normalizeRefs, MAX_DRAFT, descriptorPath, sidechatsDir} = require('../sidechat.cjs');
+const {createSideChatManager, conversationList, normalizeRefs, MAX_DRAFT, descriptorPath, sidechatsDir} = require('../sidechat-manager.cjs');
 
 const PDF = '/biblioteca/Limites.pdf';
 const PDF2 = '/biblioteca/Formulario.pdf';

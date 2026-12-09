@@ -11,7 +11,7 @@ import {createRequire} from 'node:module';
 import {ptMatches} from './pt-text.mjs';
 
 const require = createRequire(import.meta.url);
-const {createSideChatManager} = require('../sidechat.cjs');
+const {createSideChatManager} = require('../sidechat-manager.cjs');
 const {displayUserText} = require('../sidechat-store.cjs');
 
 const NOTE = '[Cadernos anexados à mensagem]\n- caderno “Limites”, pág. 2, arquivo /cadernos/Limites.xopp (releia com ler_caderno)';

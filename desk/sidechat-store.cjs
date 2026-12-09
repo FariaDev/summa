@@ -13,7 +13,7 @@ const {isImageOnlyPrompt} = require('./src/image-only-send.mjs');
 /* Chat lateral — limites e estados, envelope de contexto e texto de exibição,
    o store dos descritores (escrita atômica, índice, validação), refs de PDF,
    eventos e a listagem read-only das conversas da matéria.
-   Saiu de sidechat.cjs na #43 fase 2; o gerenciador continua lá. */
+   Saiu de sidechat-manager.cjs na #43 fase 2; o gerenciador continua lá. */
 
 const SCHEMA_VERSION = 1;
 const ID_RE = /^sc-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
