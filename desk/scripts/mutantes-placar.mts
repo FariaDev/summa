@@ -43,9 +43,30 @@ function survivorRow(mutant: Mutant): string {
   return `| ${code(`${mutant.file}:${mutant.line}`)} | ${status} | ${cell(change)} |`;
 }
 
+function isTimeoutError(message: string): boolean {
+  return /ETIMEDOUT|timed?\s*out|tempo esgotado/i.test(String(message || ''));
+}
+
+/* Arquivo que a rodada não mediu, com o motivo (#750): sem teste, erro ou
+   tempo. Sem esta lista, erro e tempo somavam zero e liam como placar medido. */
+function notMeasured(report: MutationReport): string[] {
+  const items: string[] = [];
+  const seen = new Set<string>();
+  const add = (file: string, reason: string): void => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    items.push(`${code(file)} (${reason})`);
+  };
+  for (const file of report.plan.noTest) add(file, 'sem teste mapeado');
+  for (const file of report.skippedByTime) add(file, 'tempo');
+  for (const error of report.errors) add(error.file, isTimeoutError(error.message) ? 'tempo' : 'erro no Stryker');
+  for (const file of report.plan.skipped) add(file, 'fora da amostra');
+  return items;
+}
+
 function notApplicable(plan: MutationPlan): string {
   const reason = plan.noTest.length
-    ? `NÃO APLICÁVEL: os arquivos de produção do diff não têm teste Node mapeado (${plan.noTest.map(code).join(', ')}). O mutante sobreviveria por falta de teste, mas não há suíte para rodar.`
+    ? `NÃO APLICÁVEL: os arquivos de produção do diff não têm teste Node mapeado (${plan.noTest.map(code).join(', ')}) — não medido. O mutante sobreviveria por falta de teste, mas não há suíte para rodar.`
     : 'NÃO APLICÁVEL: a PR não altera arquivo de produção que o Stryker muta (JS/TS em `desk/`, fora de tests/, scripts/, runtime, build, estudo e generated).';
   return [MARKER, '### Mutantes do diff', '', reason].join('\n');
 }
@@ -92,8 +113,12 @@ export function formatScoreboard(report: MutationReport): string {
     lines.push('', `**Amostra:** ${report.plan.selectedLines} de ${report.plan.totalLines} linhas alteradas.` +
       `${outside.length ? ` Fora da rodada: ${outside.map(code).join(', ')}.` : ''}${stopped}`);
   }
+  const unmeasured = notMeasured(report);
+  if (unmeasured.length) {
+    lines.push('', `**Não medido:** ${unmeasured.join(', ')}.`);
+  }
   if (report.plan.noTest.length) {
-    lines.push('', `**Sem teste mapeado:** ${report.plan.noTest.map(code).join(', ')} — nenhum \`desk/tests/*.test.mjs\` importa o arquivo.`);
+    lines.push('', `**Sem teste mapeado:** ${report.plan.noTest.map(code).join(', ')} — nenhum \`desk/tests/*.test.mjs\` alcança o arquivo (import, require, createRequire ou import(), direto ou por intermediário).`);
   }
   if (report.errors.length) {
     lines.push('', '**Erros:**');

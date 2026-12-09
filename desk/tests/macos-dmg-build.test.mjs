@@ -107,7 +107,13 @@ test('marcador independe do destino e recusa ausente, inválido ou outra platafo
  fs.writeFileSync(path.join(deskDir,'release-install.json'),JSON.stringify({kind:'macos-dmg'}));
  assert.equal(isMacosRelease({deskDir,platform:'darwin'}),true);
  assert.equal(isMacosRelease({deskDir,platform:'win32'}),false);
- assert.equal(seedRuntimePath(DESK),path.join(DESK,'.runtime'));
+ /* Fixture de árvore de fonte (#750): hasSourceTree procura desk/package.json
+    no pai do dir, então o caminho real do repo não serve — no sandbox do
+    Stryker desk/ é copiado para uma pasta com outro nome e a busca falhava. */
+ const sourceTree=tempDir('summa-source-tree-'),sourceDesk=path.join(sourceTree,'desk');
+ fs.mkdirSync(sourceDesk,{recursive:true});
+ fs.writeFileSync(path.join(sourceDesk,'package.json'),'{}');
+ assert.equal(seedRuntimePath(sourceDesk),path.join(sourceDesk,'.runtime'));
  assert.equal(userDataDirectory({platform:'darwin',home:'/Users/ana',env:{}}),path.join('/Users/ana','Library','Application Support','Mesa de Estudos'));
 });
 

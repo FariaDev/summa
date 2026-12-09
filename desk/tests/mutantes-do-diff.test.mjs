@@ -66,7 +66,7 @@ test('linhas novas do diff viram faixas; deleção pura e faixa vizinha são tra
   assert.deepEqual(changedRanges('sem diff'), []);
 });
 
-test('mapa arquivo→testes só entra pelo import direto, inclusive sem extensão', () => {
+test('mapa arquivo→testes segue import e require diretos, inclusive sem extensão', () => {
   const project = fakeMutantesProject({files: {
     [TEST_A]: "const {x} = require('../src/a.cjs');\n",
     [TEST_B]: "import {y} from '../src/b.cjs';\n",
@@ -80,6 +80,32 @@ test('mapa arquivo→testes só entra pelo import direto, inclusive sem extensã
   assert.deepEqual(map.get(A), [TEST_A]);
   assert.deepEqual(map.get(B), [TEST_B]);
   assert.deepEqual(map.get('desk/src/sem-extensao.mts'), ['desk/tests/c.test.mjs']);
+});
+
+test('createRequire inline, import() com literal e cadeia por intermediário mapeiam (#750)', () => {
+  /* Espelha a cadeia real: o teste carrega desk-boot-config por
+     createRequire(...)(...) e config.cjs; config.cjs faz require do
+     config-salvage. Sem seguir a cadeia, o salvamento aparecia sem teste. */
+  const project = fakeMutantesProject({files: {
+    'desk/tests/config-truncado-recuperacao.test.mjs':
+      "const {loadBootConfig}=createRequire(import.meta.url)('../src/desk-boot-config.mts');\n" +
+      "const {normalize}=createRequire(import.meta.url)('../config.cjs');\n",
+    'desk/tests/template-import.test.mjs': "const m = await import(`../src/template-alvo.mts`);\n",
+    'desk/tests/distante.test.mjs': "import {loadBootConfig} from '../src/desk-boot-config.mts';\n",
+    'desk/src/desk-boot-config.mts': "import {normalize} from '../config.cjs';\n",
+    'desk/config.cjs': "const {recover}=require('./src/config-salvage.mts');\n",
+    'desk/src/config-salvage.mts': 'export const recover = 1;\n',
+    'desk/src/template-alvo.mts': 'export const t = 1;\n',
+  }});
+  const targets = new Set(['desk/src/config-salvage.mts', 'desk/src/template-alvo.mts']);
+  const map = indexTests({testFiles: project.testFiles, targets, read: project.read, exists: project.exists});
+  /* Distância manda na ordem (#750): truncado chega ao salvamento em 2 saltos
+     (via config.cjs direto); distante, em 3 (via desk-boot-config). */
+  assert.deepEqual(map.get('desk/src/config-salvage.mts'), [
+    'desk/tests/config-truncado-recuperacao.test.mjs',
+    'desk/tests/distante.test.mjs',
+  ]);
+  assert.deepEqual(map.get('desk/src/template-alvo.mts'), ['desk/tests/template-import.test.mjs']);
 });
 
 test('teste homônimo vem primeiro e a lista corta no teto por arquivo', () => {
@@ -199,7 +225,28 @@ test('arquivo sem teste mapeado aparece como não aplicável, não como zero mut
   const markdown = formatScoreboard(reportFor({plan, runs: [], elapsedMs: 0}));
   assert.match(markdown, /NÃO APLICÁVEL/);
   assert.match(markdown, /não têm teste Node mapeado/);
+  assert.match(markdown, /não medido/);
   assert.match(markdown, /`desk\/src\/b\.cjs`/);
+});
+
+test('placar diz "não medido" com motivo para erro, tempo, sem teste e fora da amostra (#750)', () => {
+  const planned = {file: A, ranges: [{start: 5, end: 5}], tests: [TEST_A], testsTotal: 1, changedLines: 1, sampled: false};
+  const plan = {runs: [planned], noTest: [B], noLines: [], skipped: [C], totalLines: 10, selectedLines: 5, sampled: true};
+  const markdown = formatScoreboard(reportFor({
+    plan,
+    runs: [{...planned, mutants: [{file: A, line: 5, column: 1, mutator: 'BooleanLiteral', status: 'Killed'}], durationMs: 10}],
+    errors: [
+      {file: 'desk/src/d.cjs', message: 'Stryker não terminou: spawnSync ETIMEDOUT'},
+      {file: 'desk/src/e.cjs', message: 'Stryker saiu com 1: dry run falhou'},
+    ],
+    skippedByTime: ['desk/src/f.cjs'],
+  }));
+  assert.match(markdown, /\*\*Não medido:\*\*/);
+  assert.match(markdown, /`desk\/src\/b\.cjs` \(sem teste mapeado\)/);
+  assert.match(markdown, /`desk\/src\/f\.cjs` \(tempo\)/);
+  assert.match(markdown, /`desk\/src\/d\.cjs` \(tempo\)/);
+  assert.match(markdown, /`desk\/src\/e\.cjs` \(erro no Stryker\)/);
+  assert.match(markdown, /`desk\/src\/c\.cjs` \(fora da amostra\)/);
 });
 
 test('judgeMutation roda só o arquivo com teste, nas faixas do diff e com o teste mapeado', () => {
