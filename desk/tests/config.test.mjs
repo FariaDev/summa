@@ -30,6 +30,19 @@ test('config names overlay discovered vault courses',()=>{
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
+test('#665-5: normalize descarta id repetido e mesmo path; a primeira fica',()=>{
+ const cfg=normalize({courses:[
+  {id:'a',name:'A',path:'/p/a'},
+  {id:'a',name:'Outra',path:'/p/outra'},
+  {id:'b',name:'B',path:'/p/a'},
+  {id:'c',name:'C',path:'/p/c'}
+ ]});
+ assert.deepEqual(cfg.courses,[
+  {id:'a',name:'A',path:'/p/a'},
+  {id:'c',name:'C',path:'/p/c'}
+ ]);
+});
+
 test('needsSetup is true without vault or courses',()=>{
  assert.equal(needsSetup(normalize({}),[]),true);
  assert.equal(needsSetup(normalize({vaultPath:'/definitely/missing'}),[]),true);
