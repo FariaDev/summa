@@ -19,7 +19,7 @@ await withArtifacts('a11y-app',async ctx=>{
  fs.writeFileSync(path.join(course,'Leitura.pdf'),tinyPdf('texto sintetico para auditoria'));
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Cálculo I',path:course}],desk:{panels:[{label:'Lista',prefer:['Leitura']}],pinnedExtensions:false}});
  writeDeskJson(runtime,{courseId:'Test'});
- const app=ctx.app=await launchDesk({runtime});
+ const app=ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_STREAM:'long',FAKE_OPENCODE_STREAM_DELTAS:'60',FAKE_OPENCODE_STREAM_DELTA_MS:'60'}});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await resizeWindow(app,page,1400,900);
@@ -127,6 +127,48 @@ await withArtifacts('a11y-app',async ctx=>{
   const floor=pair.startsWith('ring/')?3:4.5;
   assert.ok(value>=floor,`${pair} com ${value.toFixed(2)}:1 (esperado ≥ ${floor})`);
  }
+
+ /* A1: streaming — a bolha fica muda durante a resposta e o container
+    anuncia a resposta completa uma vez, ao terminar. */
+ await page.locator('#prompt').fill('stream longo, por favor');
+ await page.waitForFunction(()=>!document.querySelector('#send')?.disabled,null,{timeout:10000});
+ await page.locator('#send').click();
+ const liveSamples=[];
+ for(let i=0;i<80;i++){
+  await wait(200);
+  const s=await page.evaluate(()=>{
+   const b=[...document.querySelectorAll('#messages .message.assistant')].at(-1);
+   const stop=document.querySelector('#stop');
+   return{attr:b?.getAttribute('aria-live')??null,len:b?.querySelector('.body')?.textContent.length||0,streaming:!!(stop&&!stop.hidden)};
+  });
+  if(s.streaming&&s.len>0)liveSamples.push(s);
+  if(!s.streaming&&s.len>0&&i>2)break;
+ }
+ assert.ok(liveSamples.length>=2,`streaming observado por ${liveSamples.length} amostras (esperado ≥ 2)`);
+ assert.ok(liveSamples.every(s=>s.attr==='off'),'bolha muda (aria-live=off) durante todo o stream');
+ const finalBubble=await page.evaluate(()=>{const b=[...document.querySelectorAll('#messages .message.assistant')].at(-1);return{attr:b?.getAttribute('aria-live')??null,len:b?.querySelector('.body')?.textContent.length||0};});
+ assert.equal(finalBubble.attr,null,'ao terminar, a bolha volta a herdar o polite do container');
+ assert.ok(finalBubble.len>40,`resposta final completa (${finalBubble.len} caracteres)`);
+
+ /* A1 (lateral): o cartão vivo nasce mudo; o final é um nó novo, anunciado
+    uma vez pelo container polite. */
+ await page.locator('#sidechat-toggle').click();
+ await page.waitForFunction(()=>{const el=document.querySelector('#sidechat');const p=document.querySelector('#sidechat-prompt');return !!el&&!el.hidden&&!!p&&!p.disabled&&!document.querySelector('#sidechat-messages .sidechat-msg.system');},undefined,{timeout:20000});
+ await page.locator('#sidechat-prompt').fill('stream longo no lateral');
+ await page.locator('#sidechat-prompt').press('Enter');
+ const sideLive=[];
+ for(let i=0;i<60;i++){
+  await wait(200);
+  const s=await page.evaluate(()=>{
+   const live=document.querySelector('#sidechat-messages .sidechat-msg.live');
+   const done=[...document.querySelectorAll('#sidechat-messages .sidechat-msg.assistant')].some(el=>el.querySelector('.sidechat-body')?.textContent.trim().length>0);
+   return{attr:live?.getAttribute('aria-live')??null,present:!!live,done};
+  });
+  if(s.present)sideLive.push(s.attr);
+  if(s.done&&!s.present)break;
+ }
+ assert.ok(sideLive.length>=1,'cartão vivo do lateral observado durante o stream');
+ assert.ok(sideLive.every(a=>a==='off'),'cartão vivo do lateral mudo (aria-live=off)');
 
  /* A2: sessão nova pelo teclado termina com o foco no campo de mensagem. */
  await statusOnline(page).catch(()=>{});
