@@ -131,8 +131,10 @@ jobs:
 
       # A base é a main do repositório, não o SHA do evento (que pode estar
       # velho se a main andou); o script resolve o merge-base com o HEAD e
-      # restaura a produção exatamente do ponto anterior à PR. O xvfb-run cobre
-      # os testes de janela que o script dispara via `npm run ui`/`npm run hunts`.
+      # restaura a produção exatamente do ponto anterior à PR. O
+      # desk/scripts/xvfb-pronto.sh cobre os testes de janela que o script
+      # dispara via `npm run ui`/`npm run hunts`, esperando o servidor Xvfb
+      # aceitar conexão (padrão da #738, em vez do xvfb-run).
       - name: Testa com a produção da base
         if: ${{ !contains(github.event.pull_request.labels.*.name, 'sem-teste-vermelho') }}
         env:
@@ -141,4 +143,4 @@ jobs:
           set -euo pipefail
           export PATH="$HOME/.bend/bin:$HOME/.bun/bin:$PATH"
           git fetch origin main --quiet
-          xvfb-run -a node scripts/vermelho-sem-conserto.mts --base "$BASE_REF"
+          bash scripts/xvfb-pronto.sh node scripts/vermelho-sem-conserto.mts --base "$BASE_REF"
