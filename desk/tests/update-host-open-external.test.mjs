@@ -22,8 +22,9 @@ function harness({messageResponse = 0, openCourseNote = null, allowSender = null
   const shell = fakeShell();
   const dialog = fakeDialog();
   dialog.messageResponse = messageResponse;
+  const fakeT = (key) => ({'link.confirm.title': 'Abrir este link?', 'link.confirm.open': 'Abrir', 'common.cancel': 'Cancelar'})[key] || key;
   registerUpdateHost({
-    ipcMain, shell, dialog, allowSender, runtime, deskDir: runtime,
+    ipcMain, shell, dialog, allowSender, t: fakeT, runtime, deskDir: runtime,
     logFile: path.join(runtime, 'desk.log'), testMode: false,
     app: {hasSingleInstanceLock: () => true, getVersion: () => '0.5.0'},
     config: () => ({}), win: () => null, appendLog: () => {}, toolHost: toolHostStub,
@@ -55,6 +56,33 @@ test('#635: URL https fora da lista sem o "Abrir" nativo não abre', async () =>
     assert.equal(dialog.messageCalls.length, 1, 'a confirmação mora no main');
     assert.match(dialog.messageCalls[0].detail, /exemplo\.com/, 'o domínio aparece no diálogo');
     assert.equal(dialog.messageCalls[0].defaultId, 0, 'Cancelar é o botão inicial');
+    assert.equal(dialog.messageCalls[0].message, 'Abrir este link?', 'o texto do nativo vem resolvido, não a chave marcada');
+    assert.deepEqual(dialog.messageCalls[0].buttons, ['Cancelar', 'Abrir']);
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: payload do tutor/atividade traz o texto do link no detalhe nativo', async () => {
+  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  try {
+    const result = await ipcMain.invoke('open-external', {kind: 'external-link', url: 'https://exemplo.com/guia', label: 'guia da matéria'});
+    assert.equal(result, false, 'cancelar no nativo não abre, mesmo com label');
+    assert.deepEqual(shell.opened, []);
+    assert.match(dialog.messageCalls[0].detail, /exemplo\.com/, 'domínio da URL conferida');
+    assert.match(dialog.messageCalls[0].detail, /guia da matéria/, 'texto do link como contexto');
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+test('#635: destino conhecido via payload external-link abre direto', async () => {
+  const {ipcMain, shell, dialog, runtime} = harness({messageResponse: 0});
+  try {
+    const url = 'https://github.com/FariaDev/summa/releases/tag/v9';
+    await ipcMain.invoke('open-external', {kind: 'external-link', url, label: 'notas'});
+    assert.deepEqual(shell.opened, [url]);
+    assert.deepEqual(dialog.messageCalls, [], 'conhecido não pergunta, com ou sem label');
   } finally {
     fs.rmSync(runtime, {recursive: true, force: true});
   }

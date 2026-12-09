@@ -16,13 +16,16 @@ const block=async(tag,run)=>{
   catch(error){const line=String(error?.message||error).split('\n')[0];failures.push(`${tag}: ${line}`);console.log('FALHOU',tag,line);}
 };
 
-/* ---- L. diálogo de link do corpo da resposta (https) ---- */
+/* ---- L. link do corpo da resposta (https): desde a #635 a confirmação é o
+   diálogo NATIVO do main (fora de teste), então em captura o clique vai ao
+   main e o stub registra; o diálogo da Mesa não abre mais neste caminho. ---- */
 await block('link-dialogo',async ctx=>{
   const runtime=ctx.runtime=newRuntime('aud-link');
   const {pdf}=courseWithPdf(runtime);
   const session=seedNativeSession(runtime,[{role:'user',content:[{type:'text',text:'onde está o guia?'}]},{role:'assistant',content:[{type:'text',text:'Veja o [guia da matéria](https://exemplo.com/guia).'}]}],{courseId:'calc'});
   writeDeskJson(runtime,{courseId:'calc',session,courseStates:{calc:{session,pdfs:[{path:pdf,page:1}],study:{title:'',xopp:''}}}});
   const app=ctx.app=await launchDesk({runtime});
+  await app.evaluate(({shell})=>{globalThis.__openedLinks=[];shell.openExternal=async url=>{globalThis.__openedLinks.push(url);};});
   const page=await app.firstWindow();
   await resizeWindow(app,page,1440,900);
   await statusOnline(page);
@@ -30,7 +33,13 @@ await block('link-dialogo',async ctx=>{
   const link=page.locator('.message.assistant .body a[href="https://exemplo.com/guia"]');
   await link.waitFor({timeout:30000});
   await link.click();
-  await page.waitForSelector('#link-dialog[open]',{timeout:15000});
+  let opened=[];
+  for(let attempt=0;attempt<40;attempt++){
+    opened=await app.evaluate(()=>globalThis.__openedLinks||[]);
+    if(opened.length)break;
+    await page.waitForTimeout(250);
+  }
+  if(JSON.stringify(opened)!==JSON.stringify(['https://exemplo.com/guia']))throw new Error(`destino não chegou ao main: ${JSON.stringify(opened)}`);
   await shots(page,app,'link-dialogo');
 });
 
