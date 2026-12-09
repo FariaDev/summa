@@ -33,6 +33,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {causeText, invalidValue} = require('./src/error-detail.mjs');
+const {atomicWrite} = require('./json-file.cjs');
 
 const DIR = 'free-promotions';
 const VERSION = 1;
@@ -252,7 +253,9 @@ function ensureConfigCourse(journal) {
   const list = Array.isArray(raw.courses) ? raw.courses : [];
   if (list.some((course) => isPlainObject(course) && course.id === journal.courseId)) return false;
   const next = {...raw, courses: [...list, journal.courseEntry]};
-  fs.writeFileSync(journal.configFile, JSON.stringify(next, null, 2) + '\n');
+  /* Atômica (#falhas): disco cheio aqui não pode truncar o config.json —
+     o recover roda de novo no próximo boot e conclui a partir do diário. */
+  atomicWrite(journal.configFile, JSON.stringify(next, null, 2) + '\n');
   return true;
 }
 
@@ -287,7 +290,7 @@ function ensureDeskState(journal) {
     raw.session = journal.activeSession;
     changed = true;
   }
-  if (changed) fs.writeFileSync(journal.deskFile, JSON.stringify(raw));
+  if (changed) atomicWrite(journal.deskFile, JSON.stringify(raw));
   return changed;
 }
 

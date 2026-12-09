@@ -14,6 +14,7 @@ const {deskLayout}=require('./state-adapter.cjs');
 const {sanitizeCourseState}=require('./desk-state-sanitize.cjs');
 const {writeConfigPreservingExtras}=require('./config-write.cjs');
 const {message}=require('./src/i18n.mjs');
+const {atomicWrite}=require('./json-file.cjs');
 
 /* Promoção Livre → matéria (#43 fase 2: saiu do main.cjs): transação com o
    diário externo (`free-promotion.cjs`). Ordem: prepare do store (staging +
@@ -135,7 +136,7 @@ function createFreePromotionHost({live,runtime,configFile,stateFile,persistConfi
    txn.mark('applying');
    if(canWriteConfig)writeConfigPreservingExtras(configFile,{...live.config,courses:[...live.config.courses,courseEntry]});
    if(descriptorFile)conversations.updateNativeConversation(descriptorFile,{courseId},{runtime});
-   fs.writeFileSync(stateFile,deskSnapshotForCourse(courseId,courseState,{...courseStates,[courseId]:courseState}));
+   atomicWrite(stateFile,deskSnapshotForCourse(courseId,courseState,{...courseStates,[courseId]:courseState}));
    txn.mark('committing');
    free.commitPromotion(runtime,record.id,{token:plan.token,courseId,courseName});
    /* Ponto de virada durável: depois do recibo do store a promoção está feita.
