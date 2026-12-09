@@ -582,7 +582,7 @@
   "conferir.refresh": "Atualizar a lista",
   "conferir.returned": "O Conferir voltou ao {app}.",
   "conferir.sessionLabel": "Conferir Xournal++",
-  "conferir.unavailable": "A captura de janela não está disponível neste computador.",
+  "conferir.unavailable": "A captura de janela não está disponível neste computador — conecte o Ambitus para usar o Conferir.",
   "conferir.untitled": "Janela sem título",
   "conferir.willUse": "O Conferir vai usar {app}.",
   "controls.noEffort": "A escolha de esforço não está disponível neste programa do tutor.",
