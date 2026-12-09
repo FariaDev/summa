@@ -14,7 +14,7 @@ import {icon} from '../../icons.mjs';
 import {applyChatScroll,distanceFromEnd} from '../state.mjs';
 import {build,patchTree,preserveFocus} from '../view-host.mjs';
 import core from '../generated/worklogview.core.js';
-import {t} from '../ui-text.mjs';
+import {t,text} from '../ui-text.mjs';
 import {STEP,formatDuration,headLine,isPdfRead,liveLabel as liveLabelBase,runningStep,stepDetail,stepDuration,stepLabel as stepLabelBase,stepPreview,toolTarget} from './worklog.mjs';
 import {hasPieceViewWarning} from '../extensions/mesa-peca/guide.mjs';
 import {shouldStartOpen} from './worklog-head.mjs';
@@ -126,7 +126,10 @@ function stepLabel(step){
 /* Nome acessível do passo: o rótulo curto, sem o JSON/caminho do detalhe
    (#135 F11). */
 function stepAriaLabel(step){
- if(step?.hideLabel)return t('work.error');
+ /* Passo sem rótulo visível (falha de compactação, #599): o nome acessível
+    é a própria falha, não o "Erro" genérico — a cabeça do cartão já diz
+    "Compactação falhou" (#623 item 9). */
+ if(step?.hideLabel)return text(String(step.error||''))||t('work.error');
  return step?.status==='running'?liveLabel(step):stepLabel(step);
 }
 
