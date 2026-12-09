@@ -23,15 +23,22 @@ import {primeHiddenFrames} from './frame-prime.mjs';
    (sozinha ela passava de 2× a mediana em várias medidas), e as subidas
    mornas ficaram apertadas (máx/mediana ≤ 1,31): folga 2 nas medidas com
    essa dispersão morna e 2,5 nas curtas, onde um único soluço frio bateu
-   5,9× a mediana (pdf-grande no Windows). `partida-externa` fica sem teto:
-   ela carrega a subida do Electron pelo driver de teste (dispersão até
-   3,28) e continua só medida, para o contexto não virar alarme. */
+   5,9× a mediana (pdf-grande no Windows). Linux e Windows repetiram a
+   referência na rodada seguinte (partida 1283/1535, dentro dos tetos).
+   O macOS ficou SEM teto de propósito: entre duas rodadas sem mudança de
+   código no app, a mediana da partida foi de 1271 para 2820 ms (×2,2) e
+   todas as medidas acompanharam ~×2 — variância entre runners, não do
+   app. Um teto que dispara por runner lento vira alarme ignorado; o macOS
+   continua medindo e reportando (o relatório da CI guarda os números)
+   para um teto honesto voltar quando a dispersão entre jobs permitir.
+   `partida-externa` também fica sem teto em toda plataforma: carrega a
+   subida do Electron pelo driver de teste (dispersão até 3,28). */
 const TETOS = {
-  partida: {linux: 2210, win32: 2980, darwin: 2550},
-  'pdf-pequeno-boot': {linux: 430, win32: 410, darwin: 510},
-  'pdf-grande': {linux: 180, win32: 280, darwin: 200},
-  'curso-troca': {linux: 240, win32: 260, darwin: 190},
-  'aba-troca': {linux: 210, win32: 200, darwin: 160},
+  partida: {linux: 2210, win32: 2980},
+  'pdf-pequeno-boot': {linux: 430, win32: 410},
+  'pdf-grande': {linux: 180, win32: 280},
+  'curso-troca': {linux: 240, win32: 260},
+  'aba-troca': {linux: 210, win32: 200},
 };
 
 function arg(name, fallback) {
