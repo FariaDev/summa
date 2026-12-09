@@ -277,7 +277,7 @@ const freeJobs=new Set();
 const tutorMaterialBridge=createTutorMaterialBridge({createMaterial:prepareTutorMaterial,suggestNote:(scope,payload)=>live.cardHost.suggestNoteFromGrant(scope,payload),tutorText:raw=>languageHost.tutorText(raw)});
 const activityRuntime=createActivityRuntime({language:()=>languageHost.ui()});
 function captureActivityScope(){return {courseId,conversationId:session,freeSessionId,generation:activityGeneration};}
-function activityScopeIsCurrent(scope){return !quitting&&!navInFlight&&scope.courseId===courseId&&scope.conversationId===session&&scope.freeSessionId===freeSessionId&&scope.generation===activityGeneration;}
+function activityScopeIsCurrent(scope){return !quitting&&!navInFlight&&scope.courseId===courseId&&scope.conversationId===session&&(courseId===FREE_ID?scope.freeSessionId===freeSessionId:true)&&scope.generation===activityGeneration;}/* Fora da Livre freeSessionId é resto da última visita livre (applyCourse não limpa) e não entra na identidade: sem a condição, a concessão estacionada restaurada (#641) nunca casa ao voltar da Livre. */
 function trustedMainSender(event){return !!win&&!win.isDestroyed()&&event.sender===win.webContents&&event.senderFrame===win.webContents.mainFrame;}
 /* Link externo de view web (applet do GeoGebra): a pergunta vai ao renderer, que
    mostra o `#link-dialog` do #81; só o "Abrir" volta como `true`. */
