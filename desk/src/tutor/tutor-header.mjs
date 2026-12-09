@@ -355,10 +355,20 @@ function wire(){
   if(!isOpen('#new-session-pop'))openPop('#new-session-pop');
   focusFirst('#new-session-pop');
  });
- $('#chat-more').addEventListener('click',()=>{
+ $('#chat-more').addEventListener('click',event=>{
   if(isOpen('#chat-more-pop')){closeTutorPops({restoreFocus:true});return;}
   openPop('#chat-more-pop');
+  /* Teclado: o foco entra no menu, como no Anexar; com o mouse, fica no gatilho. */
+  if(event.detail===0)focusFirst('#chat-more-pop');
  });
+ /* Sair com Tab (do gatilho ou de dentro) fecha, sem deixar popover órfão
+    com o foco fora — o mesmo tratamento do popover do modelo acima. */
+ for(const [trigger,pop] of [['#chat-more','#chat-more-pop'],['#session-title','#conversations-pop']]){
+  const popEl=$(pop),triggerEl=$(trigger);
+  const leaves=event=>{const next=event.relatedTarget;return next instanceof Element&&!popEl?.contains(next)&&next!==triggerEl;};
+  popEl?.addEventListener('focusout',event=>{if(leaves(event))closeTutorPops();});
+  triggerEl?.addEventListener('focusout',event=>{if(leaves(event)&&isOpen(pop))closeTutorPops();});
+ }
  /* Menu aberto por teclado: o foco entra no primeiro item. */
  for(const [trigger,pop] of [['#new-session','#new-session-pop'],['#chat-more','#chat-more-pop']]){
   $(trigger).addEventListener('keydown',event=>{

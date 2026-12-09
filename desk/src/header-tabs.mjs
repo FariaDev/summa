@@ -238,6 +238,17 @@ function moveTabFocus(dir){
  if(id&&id!=='geogebra'&&id!==LIVROS_TAB_ID)tabFocusId=id;
  selectTab(id);
 }
+/* Home/End do tablist: a mesma ativação das setas, nas pontas.
+   @example focusEdgeTab('last'); // foca e ativa a última aba */
+function focusEdgeTab(edge){
+ const tabs=[...document.querySelectorAll('#course-tabs button[role="tab"]:not([disabled])')];
+ const next=edge==='last'?tabs.at(-1):tabs[0];
+ if(!next)return;
+ const id=next.dataset.id||'';
+ next.focus();
+ if(id&&id!=='geogebra'&&id!==LIVROS_TAB_ID)tabFocusId=id;
+ selectTab(id);
+}
 /* Abas que valem para ⌘⌥←/→ e ⌘1–9: as matérias e o GeoGebra, as que estão à
    vista (o Caderno tem o próprio atalho; o "+" e o seletor não são abas). A
    Livre abre a fileira (Mesa afinada), mas os números contam só a partir das
@@ -303,4 +314,4 @@ function initHeaderTabs({openSettings,syncPaletteField,menu}){
  initTitleBar({doc:document,desk:/** @type {any} */ (window).desk,label:()=>t('chrome.appMenu'),languageEvent:LANGUAGE_EVENT});
 }
 
-export {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,numberedTabs,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};
+export {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,focusEdgeTab,numberedTabs,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs};
