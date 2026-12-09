@@ -673,13 +673,10 @@ const layoutSurface={
  setPdfSplit:value=>setPdfSplitPct(value),
  setChatCollapsed:value=>setChatCollapsed(value===true),
  setCalculatorCollapsed:value=>setCalculatorCollapsed(value===true),
- showReference:()=>selectSupportTab('form'),
- insistReference:()=>mostrarFormulario(),
+ showReference:()=>selectSupportTab('form'), insistReference:()=>mostrarFormulario(),
  hideReference:()=>setSupportOpen(false),
  setMinimized:(index,value)=>S.panels[index]?.toggleMinimized(value===true),
-};
-registerLayoutSurface(layoutSurface);
-layoutPresetsUi=initLayoutPresetsUI({});
+}; registerLayoutSurface(layoutSurface); layoutPresetsUi=initLayoutPresetsUI({});
 /* O root dispara depois de leitores/apoio carregados; sem `layout` é no-op. */
 window.addEventListener('desk-layout-ready',event=>{
  const layout=event?.detail?.layout;
