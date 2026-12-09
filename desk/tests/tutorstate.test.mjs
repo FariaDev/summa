@@ -56,12 +56,15 @@ test('retomada sem a questão não deixa o "em" solto',()=>{
  assert.equal(lead(root).some(n=>n.tag==='strong'),false);
 });
 
-test('ligando: só os pontos e o Cancelar no corpo; o texto mora no chip (#627)',()=>{
+test('ligando: pontos e Cancelar visíveis; a frase do anúncio mora oculta no corpo (#627 revisão)',()=>{
  for(const has of [false,true]){
   const root=view('connecting','',has);
   assert.equal(attrs(root)['data-state'],'connecting');
   assert.equal(attrs(root).role,'status');
-  assert.equal(text(kids(kids(root)[0])[0]),'','o corpo não repete "Chamando o tutor" do chip do rodapé');
+  const hidden=lead(root).find(n=>attrs(n).class==='visually-hidden');
+  assert.ok(hidden,'a região viva carrega a frase oculta para o leitor de tela');
+  assert.equal(text(hidden),'Chamando o tutor');
+  assert.equal(text(kids(kids(root)[0])[0]),'Chamando o tutor','o texto da região viva é a frase, não só "Cancelar"');
   const buttons=actions(root);
   assert.deepEqual(buttons.map(n=>attrs(n).id),['connect-cancel']);
   assert.deepEqual(buttons.map(text),['Cancelar']);

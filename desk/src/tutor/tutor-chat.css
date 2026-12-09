@@ -125,6 +125,9 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
    coluna, inclusive em largura estreita (ticket de polimento visual). */
 .ts-text{display:flex;flex-direction:column;gap:var(--space-0);min-width:0}
 .ts-lead{margin:0;font-size:var(--fs-xl);line-height:1.4;color:var(--fg-strong);overflow-wrap:anywhere}
+/* Anúncio do ligando só para leitor de tela (#627 revisão): a frase visível
+   mora no chip do rodapé; aqui ela só alimenta a região role=status. */
+.tutor-state .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .ts-lead strong{font-weight:600}
 .tutor-state[data-state=error] .ts-lead{font-weight:600}
 .ts-fine{margin:0;font-size:var(--fs-md);line-height:1.45;color:var(--muted);overflow-wrap:anywhere;white-space:normal}

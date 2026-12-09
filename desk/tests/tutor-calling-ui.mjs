@@ -61,7 +61,7 @@ await withArtifacts('tutor-calling',async ctx=>{
   for(let node=walker.nextNode();node;node=walker.nextNode()){
    if(!node.textContent.includes('Chamando o tutor'))continue;
    const parent=node.parentElement;
-   if(!parent||!parent.offsetParent)continue;
+   if(!parent||!parent.offsetParent||parent.closest('.visually-hidden'))continue;
    hits.push({where:parent.closest('#tutor-state')?'corpo':parent.closest('#model-indicator')?'chip':'outro',text:parent.textContent.trim()});
   }
   return hits;
@@ -76,7 +76,7 @@ await withArtifacts('tutor-calling',async ctx=>{
    await setTheme(page,theme);
    const tag=`${theme}-${width}x${height}`;
    await shot(`chamando-${tag}.png`);
-   seen.push({tag,hits:await calling(),cancel:await page.locator('#connect-cancel').isVisible(),chip:(await page.locator('#model-indicator').textContent()).trim()});
+   seen.push({tag,hits:await calling(),cancel:await page.locator('#connect-cancel').isVisible(),chip:(await page.locator('#model-indicator').textContent()).trim(),live:await page.locator('#tutor-state').textContent()});
   }
  }
  for(const combo of seen){
@@ -84,6 +84,8 @@ await withArtifacts('tutor-calling',async ctx=>{
   assert.equal(combo.hits[0].where,'chip',`${combo.tag}: a fonte única é o chip do rodapé`);
   assert.match(combo.chip,/Chamando o tutor/,`${combo.tag}: o chip diz "Chamando o tutor"`);
   assert.equal(combo.cancel,true,`${combo.tag}: o Cancelar segue acessível no corpo`);
+  assert.match(combo.live,/Chamando o tutor/,`${combo.tag}: a região viva anuncia a frase ao leitor de tela (revisão #627)`);
+  assert.notEqual(combo.live.trim(),'Cancelar',`${combo.tag}: a região viva não anuncia só "Cancelar"`);
  }
  /* Abre o portão antes de fechar: com o invólucro do motor ainda preso no
     portão, o fechamento do app trava no Windows até o prazo de 600 s (o PASS

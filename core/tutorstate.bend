@@ -13,10 +13,13 @@ import resume.bend as R
 # devolve a árvore do bloco `#tutor-state`, que o `desk/src/tutor-state.mjs`
 # monta (`src/view-host.mjs`) logo abaixo das mensagens:
 #
-#   - ligando: os pontos e o Cancelar. O texto "Chamando o tutor" mora só
-#     no chip do rodapé (`#model-indicator`, via `tutor.link.connecting` que
-#     o host passa): repetir a frase aqui duplicava o estado (#627). Vale
-#     mesmo com retomada guardada: chamar o tutor é o que está acontecendo;
+#   - ligando: os pontos e o Cancelar. O texto visível "Chamando o tutor"
+#     mora só no chip do rodapé (`#model-indicator`, via `tutor.link.connecting`
+#     que o host passa): repetir a frase visível aqui duplicava o estado
+#     (#627). A frase também vai num span visualmente oculto dentro desta
+#     região `role="status"` — sem ela, o leitor de tela anunciava só o
+#     "Cancelar" do botão (revisão da #627). Vale mesmo com retomada
+#     guardada: chamar o tutor é o que está acontecendo;
 #   - sem resposta: "O tutor não atendeu." e o motivo devolvido pelo motor em
 #     uma frase, com Chamar de novo, Ver o log e Ajustes do Pi;
 #   - sem resposta porque o Claude Code está fora da faixa aceita (#51): a
@@ -152,7 +155,7 @@ def connectingView() -> V.ViewNode:
   shell(
     "connecting",
     [V.attr("role", "status")],
-    leadView([dotsView()]),
+    leadView([dotsView(), V.viewEl("span", [V.attrClass("visually-hidden")], [V.viewText(M.msg("tutor.link.connecting"))])]),
     Nil{},
     [button("connect-cancel", "ts-secondary", M.msg("tutor.cancel"), M.msg("tutor.cancelTitle"), "Cancel")]
   )
