@@ -207,3 +207,15 @@
  width:auto;max-width:none;
 }
 .chat-pop.model-pop[data-variant="footer"] .model-list{max-height:min(320px,40vh)}
+/* Estreito (footer): a coluna não tem os 360px do chat — a caixa da nota
+   chega a ~133px no Livros a 900px de janela, e a linha única cortava com
+   reticências justamente a privacidade ("Não guarda nem treina") e o preço
+   (#796). Aqui a nota e o nome do "Automático" quebram em quantas linhas
+   precisarem (duas não bastam para os textos mais longos nesta largura); o
+   popover largo do chat principal segue em uma linha, como em D9. */
+.chat-pop.model-pop[data-variant="footer"] .model-row-note{
+ white-space:normal;overflow-wrap:anywhere;text-overflow:clip;
+}
+.chat-pop.model-pop[data-variant="footer"] .model-row-default .model-row-name{
+ white-space:normal;overflow-wrap:anywhere;text-overflow:clip;
+}
