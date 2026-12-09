@@ -93,7 +93,7 @@ function linkedConversationBlock(linked,courseName){
 }
 
 /**
- * @param {{ipcMain: any, live: any, runtime: string, FREE_ID: string, store: any,
+ * @param {{registrar: any, live: any, runtime: string, FREE_ID: string, store: any,
  *   checkPiece: (spec: any, entradas: Record<string, string>) => Promise<number>,
  *   withHostNav: <T>(fn: () => Promise<T>) => Promise<T>, assertIdle: (text: string) => Promise<void>,
  *   persist: () => void, stopBridge: (reason?: string, options?: {keepStarting?: boolean}) => void, createFreeSession: (engine?: string) => any,
@@ -101,7 +101,7 @@ function linkedConversationBlock(linked,courseName){
  * @example createQuadroOpenHost(deps).register()
  */
 function createQuadroOpenHost(deps){
- const {ipcMain,live,runtime,FREE_ID,store,checkPiece,withHostNav,assertIdle,persist,stopBridge,createFreeSession,hydrateFreeRecord,initialData}=deps;
+ const {registrar,live,runtime,FREE_ID,store,checkPiece,withHostNav,assertIdle,persist,stopBridge,createFreeSession,hydrateFreeRecord,initialData}=deps;
 
  /* Peça e estado na conversa da matéria ativa, lidos antes de sair dela. */
  function readCoursePiece(id){
@@ -177,7 +177,7 @@ function createQuadroOpenHost(deps){
   });
  }
 
- function register(){ipcMain.handle('quadro-open-from-course',(_e,payload)=>openFromCourse(payload));}
+ function register(){registrar.handle('quadro-open-from-course',(_e,payload)=>openFromCourse(payload));}
  return {register,openFromCourse};
 }
 

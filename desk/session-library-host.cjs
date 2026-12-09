@@ -19,7 +19,7 @@ const {invalidRequest}=require('./src/error-detail.mjs');
  * Cria o host da biblioteca de conversas e da navegação entre sessões sobre o
  * estado vivo do main. Devolve o registro dos canais e as duas funções que o
  * `study-host` reusa (lista autorizada e abertura dentro da navegação).
- * @param {{ipcMain: {handle: Function}, live: import('./main.cjs').DeskLive,
+ * @param {{registrar: {handle: Function}, live: import('./main.cjs').DeskLive,
  *   runtime: string, FREE_ID: string, courseStates: Record<string, any>,
  *   courseSessions: () => Array<{path: string}>,
  *   freeSessionList: import('./types/main-hosts').FreeSessionHost['freeSessionList'],
@@ -40,9 +40,9 @@ const {invalidRequest}=require('./src/error-detail.mjs');
  *   rememberSession: () => void, allowedXopp: Set<string>,
  *   t: (key: string, args?: Record<string, string | number>) => string}} deps
  * @returns {{register: (rounds?: {eligible: (id: string) => any, start: (exam: any) => void}) => void, libraryAuthorizedChats: () => Array<Record<string, any>>, openSessionWithinNav: (file: string) => Promise<any>}}
- * @example const sessionLibrary=createSessionLibraryHost({ipcMain,live,runtime,...});
+ * @example const sessionLibrary=createSessionLibraryHost({registrar,live,runtime,...});
  */
-function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,courseSessions,freeSessionList,freeRecordForToken,isPromotedRecord,ensureFreeNativePath,hydrateFreeRecord,createFreeSession,sessionInfo,previewFile,visibleEngines,defaultEngine,newSessionPath,sessionHandoff,withHostNav,assertIdle,persist,stopBridge,applyCourse,initialData,rememberSession,allowedXopp,t}){
+function createSessionLibraryHost({registrar,live,runtime,FREE_ID,courseStates,courseSessions,freeSessionList,freeRecordForToken,isPromotedRecord,ensureFreeNativePath,hydrateFreeRecord,createFreeSession,sessionInfo,previewFile,visibleEngines,defaultEngine,newSessionPath,sessionHandoff,withHostNav,assertIdle,persist,stopBridge,applyCourse,initialData,rememberSession,allowedXopp,t}){
  function libraryAuthorizedChats(){
   const rows=[],seen=new Set();
   const add=(item,id,name)=>{
@@ -91,15 +91,15 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
  }
  /** @param {{eligible: (id: string) => any, start: (exam: any) => void}|null} [rounds] */
  function register(rounds=null){
-  ipcMain.handle('library-chats',()=>chatLibrary.list(runtime,libraryAuthorizedChats()));
-  ipcMain.handle('library-chat-update',(_e,payload)=>chatLibrary.update(runtime,payload?.id,payload?.patch,libraryAuthorizedChats()));
-  ipcMain.handle('library-chat-open',async(_e,id)=>withHostNav(async()=>{
+  registrar.handle('library-chats',()=>chatLibrary.list(runtime,libraryAuthorizedChats()));
+  registrar.handle('library-chat-update',(_e,payload)=>chatLibrary.update(runtime,payload?.id,payload?.patch,libraryAuthorizedChats()));
+  registrar.handle('library-chat-open',async(_e,id)=>withHostNav(async()=>{
    const target=chatLibrary.resolve(runtime,id,libraryAuthorizedChats());
    await assertIdle(message('err.idle.switchSession'));
    if(target.courseId!==live.courseId){persist();stopBridge('abrir conversa de outra matéria');applyCourse(target.courseId);}
    return openSessionWithinNav(target.session);
   }));
-  ipcMain.handle('new-session',async(_e,options={})=>withHostNav(async()=>{
+  registrar.handle('new-session',async(_e,options={})=>withHostNav(async()=>{
    if(options.engine!=null&&!['claude','opencode'].includes(options.engine))throw Error(invalidRequest('new-session','engine',options.engine,'"claude"|"opencode"|null'));
    if(options.carryFrom!=null&&(typeof options.carryFrom!=='string'||!options.carryFrom))throw Error(invalidRequest('new-session','carryFrom',options.carryFrom,'string(1..)'));
    await assertIdle(message('err.idle.newSession'));
@@ -118,7 +118,7 @@ function createSessionLibraryHost({ipcMain,live,runtime,FREE_ID,courseStates,cou
    if(round)rounds?.start(round);
    persist();return initialData();
   }));
-  ipcMain.handle('open-session',async(_e,file)=>withHostNav(()=>openSessionWithinNav(file)));
+  registrar.handle('open-session',async(_e,file)=>withHostNav(()=>openSessionWithinNav(file)));
  }
  return {register,libraryAuthorizedChats,openSessionWithinNav};
 }

@@ -112,6 +112,28 @@ test('o prefixo do texto não sequestra a resposta quando a alternativa tem marc
  assert.equal(textoB.correctAnswer,'C');
 });
 
+/* #660: value igual à letra de outra opção não vence o marcador — a resposta
+   em forma de letra nomeia a alternativa pela letra. */
+test('letra da resposta vence value de outra opção (#660)',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Quantos?',options:[
+  {label:'A',text:'quatro',value:'B'},{label:'B',text:'três',value:'A'}],correctAnswer:'B'});
+ assert.equal(card.correctAnswer,'A','a letra B é a alternativa B (value A, texto três)');
+ assert.deepEqual(card.options.map(option=>option.label),['quatro','três']);
+});
+
+/* #662: o prefixo de letra sai do rótulo quando o marcador veio dele — a tela
+   prefixa o índice e mostraria "1. A. três". Marcador explícito mantém o texto. */
+test('prefixo de letra derivado sai do texto da alternativa (#662)',()=>{
+ const strings=normalizarRespostaDoQuiz({question:'Quantos?',options:['A. três','B. quatro'],correctAnswer:'A'});
+ assert.deepEqual(strings.options.map(option=>option.label),['três','quatro']);
+ assert.equal(strings.correctAnswer,'três');
+ const objetos=normalizarRespostaDoQuiz({question:'Quantos?',options:[{text:'A. três'},{text:'B. quatro'}],correctAnswer:'B'});
+ assert.deepEqual(objetos.options.map(option=>option.label),['três','quatro']);
+ assert.equal(objetos.correctAnswer,'quatro');
+ const decimal=normalizarRespostaDoQuiz({question:'Qual massa?',options:['1.5 kg','2 kg'],correctAnswer:'1.5 kg'});
+ assert.equal(decimal.options[0].label,'1.5 kg','número decimal não é prefixo de letra');
+});
+
 test('chave do mapa e letter explícito vencem o texto que é outra letra (#572)',()=>{
  const mapa=normalizarRespostaDoQuiz({question:'Pergunta?',alternatives:{A:'!',B:'A'},correct:'B'});
  assert.deepEqual(mapa.options.map(option=>option.label),['!','A']);
@@ -204,7 +226,7 @@ async function secaoCom(t, raw){
   paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
  const handlers=new Map(),log=[];
- const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+ const host=quizHost.registrarQuizSecao({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeWorker(raw),reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
  return {abrir:()=>handlers.get('livros-quiz-abrir')({},id,1),log};
@@ -236,7 +258,7 @@ test('Teste de capítulo com a resposta real mostra as alternativas e guarda o t
  await fs.writeFile(path.join(dir,'indice.json'),JSON.stringify(indice));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
  const handlers=new Map(),log=[],raw=await fixture('livros-quiz-534-secao.json');
- const host=provaHost.registrarProvaCapitulo({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+ const host=provaHost.registrarProvaCapitulo({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeWorker(raw),
   reviewPayload:()=>review.readItems(runtime,'livro:'+id),log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
@@ -266,7 +288,7 @@ test('prova com todas as perguntas em formato inválido devolve falha tipo forma
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
  const raw=JSON.stringify({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'});
  const handlers=new Map(),log=[];
- const host=provaHost.registrarProvaCapitulo({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+ const host=provaHost.registrarProvaCapitulo({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeWorker(raw),reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
  assert.deepEqual(await handlers.get('livros-prova-abrir')({},id,1),{falha:{tipo:'formato'}});

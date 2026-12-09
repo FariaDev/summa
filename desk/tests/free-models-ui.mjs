@@ -93,8 +93,9 @@ async function toTutorStep(ctx,page,runtime){
  await page.locator('#setup-next').click();
 }
 
-/* Pelo seletor das Configurações (seção escondida): é ele que repinta a janela. */
-const pickLanguage=(page,language)=>page.evaluate(value=>{const select=document.querySelector('#ui-language');select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));},language);
+/* Pela faixa das Configurações (seção escondida, clique programático como o
+   `select.value` de antes): é ela que repinta a janela. */
+const pickLanguage=(page,language)=>page.evaluate(value=>document.querySelector(`#ui-language [data-level="${value}"]`)?.click(),language);
 const regainFocus=page=>page.evaluate(()=>window.dispatchEvent(new Event('focus')));
 const dialogText=page=>page.locator('#free-models-dialog').innerText().then(text=>text.replace(/\s+/g,' ').trim());
 

@@ -69,7 +69,7 @@ test('host: começa pelo valor salvo, grava a escolha e recusa o que não é boo
  const ipcMain=fakeIpcMain(),globalShortcut=fakeGlobalShortcut();
  let stored=false;
  const shortcut=createConferirGlobalShortcut({globalShortcut,captureAvailable:nativeCapture,onTrigger:()=>{}});
- const host=registerConferirGlobalHost({ipcMain,shortcut,saved:()=>stored,save:value=>{stored=value;}});
+ const host=registerConferirGlobalHost({registrar: ipcMain,shortcut,saved:()=>stored,save:value=>{stored=value;}});
  assert.equal(host.start().enabled,false);
  assert.equal((await ipcMain.handlers.get('conferir-global-get')()).enabled,false);
  const on=await ipcMain.handlers.get('conferir-global-set')(null,true);
@@ -83,7 +83,7 @@ test('sem captura, nem a preferência salva nem o IPC tomam o atalho; o Ambitus 
  const ipcMain=fakeIpcMain(),globalShortcut=fakeGlobalShortcut();
  let stored=true,ambitusLinked=false,calls=0;
  const shortcut=createConferirGlobalShortcut({globalShortcut,captureAvailable:()=>ambitusLinked,onTrigger:()=>{calls+=1;}});
- const host=registerConferirGlobalHost({ipcMain,shortcut,saved:()=>stored,save:value=>{stored=value;}});
+ const host=registerConferirGlobalHost({registrar: ipcMain,shortcut,saved:()=>stored,save:value=>{stored=value;}});
  assert.equal(host.start().registered,false);
  assert.equal(globalShortcut.live.size,0);
  assert.equal(ipcMain.handlers.get('conferir-global-set')(null,true).registered,false);

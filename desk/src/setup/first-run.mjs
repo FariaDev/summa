@@ -32,6 +32,12 @@ let kind='setup';
    aba Livre), só volta quando passa de ter matéria a não ter nenhuma. */
 let seenCourses=null;
 let state=initialSetup('setup');
+/* Cópia do config em quarentena (#664): o aviso fica no slot persistente da
+   abertura inteira, não no toast — fechá-la no meio não o gasta, o próximo
+   boot o deriva do disco de novo. `corruptRecovered` (#684) troca o texto
+   quando a parte legível da cópia foi restaurada. */
+let corruptBackup='';
+let corruptRecovered=false;
 /** @type {Record<string, any>} */
 let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0};
 let creating=false;
@@ -66,11 +72,20 @@ const actions={
  OpenOpenCodeHelp:()=>{window.desk.openExternal?.('https://opencode.ai/v2/docs/').catch(()=>{});},
 };
 
+/* O aviso da quarentena (#664) no slot dele: mesmo padrão role=alert do
+   erro de instalação, texto refeito a cada paint (a troca de idioma repinta). */
+function paintCorruptNote(){
+ const note=$('#setup-corrupt-note');
+ if(!note)return;
+ note.hidden=!corruptBackup;
+ if(corruptBackup)note.textContent=t(corruptRecovered?'config.corruptRecovered':'config.corruptBackedUp',{file:corruptBackup});
+}
+
 function paint(){
  if(!active)return;
- /* A lista visível vem da janela (`visibleEngines()`, a mesma que oferece os
-    motores): cópia paralela nos fatos anunciava motor invisível (#725). */
- paintSetup(state,{...facts,visibleEngines:visibleEngines()},actions,install);paintSetupOptions();
+  /* A lista visível vem da janela (`visibleEngines()`, a mesma que oferece os
+     motores): cópia paralela nos fatos anunciava motor invisível (#725). */
+  paintSetup(state,{...facts,visibleEngines:visibleEngines()},actions,install);paintSetupOptions();paintCorruptNote();
  if(stepId(state)==='tutor'&&!state.online&&!state.connecting&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
 }
 
@@ -92,13 +107,22 @@ function scheduleTour(){
  },TOUR_STEP_MS);
 }
 
+/* #619: o foco que nasce no passo não desenha o anel — o anel é do teclado:
+   quem sai e volta com Tab recebe o :focus-visible como em todo botão. Sem
+   isto, o Começar nascia com a moldura dupla (botão + anel da mesma cor). O
+   campo do nome mantém o foco comum, como todo campo de texto. */
+function focusStep(){
+ const target=focusTarget(state);
+ if(target)target.focus(target.id==='setup-next'?{focusVisible:false}:undefined);
+}
+
 /** Troca o estado e repinta; o foco vai para o campo do passo novo. */
 function move(next){
  const changed=next.step!==state.step;
  state=next;
  paint();
  scheduleTour();
- if(changed)focusTarget(state)?.focus();
+ if(changed)focusStep();
 }
 
 /* Matéria de verdade: a aba Livre (`kind: 'free'`) não conta. */
@@ -114,8 +138,8 @@ function entryOf(data){
 
 /* A pasta (escolhida ou solta) passa pelo host: ele diz qual é a pasta da
    matéria, quantos PDFs tem, os primeiros nomes e o que ficou de fora. A
-   escolhida chega como caminho (`firstRunResolveFolder`); a solta, como `File`
-   (`firstRunResolveDrop`). */
+   escolhida nasce do diálogo no main (`firstRunResolvePickedFolder`, #636);
+   a solta, como `File` (`firstRunResolveDrop`). */
 async function takeFolder(out){
  facts={...facts,pdfNames:out.pdfNames||[],elsewhere:out.elsewhere||0};
  state={...state,folder:out.folder,pdfCount:out.pdfCount||0,alert:false};
@@ -126,8 +150,8 @@ async function takeFolder(out){
 async function pickFolder(){
  if(creating)return;
  try{
-  const chosen=await window.desk.pickFolder();
-  if(chosen)await takeFolder(await window.desk.firstRunResolveFolder(chosen));
+  const resolved=await window.desk.firstRunResolvePickedFolder();
+  if(resolved)await takeFolder(resolved);
  }catch(error){toast(error?.message||t('firstrun.error.openFolder'));}
 }
 
@@ -144,7 +168,7 @@ function removeFolder(){
    passa o caminho já conhecido e o "Trocar a pasta" abre o seletor. */
 async function changeDataFolder(folder){
  try{
-  const chosen=folder||await window.desk.pickFolder();
+  const chosen=folder||await window.desk.firstRunPickDataFolder();
   if(!chosen)return;
   facts={...facts,dataFolder:chosen};
   paint();
@@ -199,6 +223,7 @@ function bench(on){
 function leave(){
  if(!active)return;
  active=false;
+ corruptBackup='';corruptRecovered=false;paintCorruptNote();
  stopTour();
  kind='setup';
  delete document.body.dataset.firstRun;
@@ -387,6 +412,7 @@ export async function enterFirstRun(data,nextHooks={}){
  hooks={...hooks,...nextHooks};
  kind=entryOf(data)||'setup';
  seenCourses=hasCourses(data);
+ corruptBackup=String(data?.corruptConfigBackup||'');corruptRecovered=!!data?.corruptConfigRecovered;
  active=true;
  await initOpenCodeProviders();
  wire();
@@ -407,9 +433,8 @@ export async function enterFirstRun(data,nextHooks={}){
  paint();
  scheduleTour();
  announce();
- const target=focusTarget(state);
- target?.focus();
- requestAnimationFrame(()=>{if(active&&!document.querySelector('dialog[open]'))focusTarget(state)?.focus();});
+ focusStep();
+ requestAnimationFrame(()=>{if(active&&!document.querySelector('dialog[open]'))focusStep();});
 }
 
 /* Reconcilia a tela com o que o host diz depois de uma leitura (abertura,
@@ -430,6 +455,7 @@ export async function syncFirstRun(data,nextHooks={}){
  if(!wanted){leave();return;}
  if(active){
   if(wanted!==kind)await enterFirstRun(data,nextHooks);
+  else if(data&&'corruptConfigBackup' in data){corruptBackup=String(data.corruptConfigBackup||'');corruptRecovered=!!data.corruptConfigRecovered;paintCorruptNote();}
   return;
  }
  if(had===null||had===true)await enterFirstRun(data,nextHooks);

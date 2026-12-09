@@ -6,7 +6,7 @@ import {tipoLinha} from '../src/livros/indice-tipos.mjs';
 import {ordemDeLeitura} from '../src/livros/indice-colunas.mjs';
 import {detectarFiguras} from '../src/livros/indice-figuras.mjs';
 import {atribuirPassos} from '../src/livros/indice-passos.mjs';
-import {lerMarcadores,paginasMarcadas,proporSecoes,eRespostas} from '../src/livros/indice-sumario.mjs';
+import {lerMarcadores,lerSumario,paginasMarcadas,proporSecoes,eRespostas,eExercicios,normalizar} from '../src/livros/indice-sumario.mjs';
 import {identificarExercicios} from '../src/livros/indice-exercicios.mjs';
 import {derivarSecoes,eSecaoSemProva} from '../src/livros/secao-capitulo.mjs';
 
@@ -329,4 +329,193 @@ test('título Solutions entre exercícios não quebra a ligação das respostas 
  const ligacoes=identificarExercicios([[q1],[tituloSolutions,q2],[r1,r2]],{
   exercicios:new Set([1,2]),respostas:new Set([3]),secoes});
  assert.deepEqual([...ligacoes],[[q1,r1],[q2,r2]]);
+});
+
+/* Mutantes dos padrões de gabarito (#669): cada família fechada ganha o positivo
+   no singular/plural certo e o negativo que só o padrão inteiro recusa. */
+test('gabarito curto: singular vale, palavra a mais ou a menos não vale',()=>{
+ for(const titulo of ['Answer','Selected Answer','Selected Solution','Appendix Answers',
+  'Appendix A:Answers','Appendix A: Answer','Appendix A: Solution','Appendix:Answers','AppendixAAnswers',
+  'Appendix: Answer','Appendix: Solution','Apêndice Respostas','Apêndice A:Respostas',
+  'Chapter 1 Appendix A: Answers','Chapter 1 Appendix A Answers','Chapter 1 Appendix A:Answers',
+  'Chapter 1 Appendix A: Answer','Chapter 1 Appendix A: Solution','Answer to problems',
+  'Answers to exercise','Answers to problem','Solutions to problem','Solution to problems','References'])
+  assert.equal(eSecaoSemProva(titulo),true,titulo);
+ for(const titulo of ['An Answer','Resposta','Respostas extras','Minhas respostas','Selected Answers extra',
+  'Appendix A1 Answers','Appendix 1 Answers','Appendix1 Answers','Appendix Answers extra','My Appendix: Answers','My Selected Answers','Minha bibliografia',
+  'Apêndice A1 Respostas','Apêndice 1 Respostas','Apêndice Respostas extras','Meu apêndice: respostas',
+  'Chapter 1 Appendix A1: Answers','Chapter 1 Appendix A:1Answers','Chave de respostas extras',
+  'Minha chave de respostas','Chave de resposta','Folha de respostas extras','Minha folha de respostas',
+  'Referencias bibliograficas gerais','Minhas referencias bibliograficas','Referencias gerais','Minhas referencias',
+  'Book references','Book bibliography','Bibliografia extra','Bibliography extra','Book indice remissivo','Indice remissivo extra',
+  'Book credits','Credits extra','Book glossary','Glossary extra','Book glossario','Glossario extra'])
+  assert.equal(eSecaoSemProva(titulo),false,titulo);
+});
+
+test('eExercicios: plural no começo da linha, com ou sem acento',()=>{
+ assert.equal(eExercicios('Exercises'),true);
+ assert.equal(eExercicios('Exercícios'),true);
+ assert.equal(eExercicios('Exercicios'),true);
+ assert.equal(eExercicios('  Exercises  '),true,'espaços nas bordas não escondem o título');
+ assert.equal(eExercicios('Exercise'),false,'singular não é a seção');
+ assert.equal(eExercicios('List of Exercises'),false,'exercises no meio da frase não é a seção');
+ assert.equal(eExercicios('ExercíciosX'),false,'palavra colada não é a seção');
+});
+
+test('normalizar: grego e controle viram espaço; acento, caixa e espaços dobram',()=>{
+ assert.equal(normalizar('LÓGICA  Formal'),'logica formal');
+ assert.equal(normalizar('aαβb'),'a b');
+ assert.equal(normalizar('a\u0000b'),'a b');
+ assert.equal(normalizar('‘Aspas’ “duplas”'),`'aspas' "duplas"`);
+ assert.equal(normalizar('  Múltiplos   Espaços '),'multiplos espacos');
+});
+
+test('paginasMarcadas: fecha na de nível igual ou acima depois, nunca na mais funda nem na mesma página',()=>{
+ const secoes=[{titulo:'Cap 1',pagina:2,nivel:1},{titulo:'Respostas',pagina:4,nivel:1},
+  {titulo:'Sub',pagina:5,nivel:2},{titulo:'Cap 2',pagina:7,nivel:1}];
+ assert.deepEqual([...paginasMarcadas(secoes,8,t=>t==='Respostas')],[4,5,6]);
+ const mesmaPagina=[{titulo:'Respostas',pagina:4,nivel:1},{titulo:'Outra',pagina:4,nivel:1},
+  {titulo:'Cap 2',pagina:7,nivel:1}];
+ assert.deepEqual([...paginasMarcadas(mesmaPagina,8,t=>t==='Respostas')],[4,5,6],
+  'seção seguinte na mesma página não fecha');
+ assert.deepEqual([...paginasMarcadas(secoes,9,t=>t==='Cap 2')],[7,8,9],'a última vai até o fim do livro');
+ assert.deepEqual([...paginasMarcadas(secoes,8,()=>false)],[]);
+});
+
+test('proporSecoes: paper romano e numerado segue a ordem, com subnível e retorno de nível',()=>{
+ const romano=proporSecoes(['I Intro','II Meio','III Fim','IV Extra','V Mais']
+  .map((titulo,i)=>({titulo,pagina:i+1,corpo:10})));
+ assert.deepEqual(romano.map(s=>[s.titulo,s.nivel]),
+  [['I Intro',1],['II Meio',1],['III Fim',1],['IV Extra',1],['V Mais',1]]);
+ const dez=proporSecoes([...Array.from({length:10},(_,i)=>({titulo:`${i+1} Sec`,pagina:i+1,corpo:10})),
+  {titulo:'10.1 Sub',pagina:11,corpo:10}]);
+ assert.deepEqual(dez.at(-1),{titulo:'10.1 Sub',pagina:11,nivel:2},'subseção de dois dígitos entra na sequência');
+ const volta=proporSecoes([{titulo:'1 A',pagina:1,corpo:10},{titulo:'1.1 B',pagina:2,corpo:10},
+  {titulo:'2 C',pagina:3,corpo:10},{titulo:'2.1 D',pagina:4,corpo:10}]);
+ assert.deepEqual(volta.map(s=>s.nivel),[1,2,1,2],'o subnível recomeça a cada seção pai');
+ const espacado=proporSecoes([{titulo:'1 A',pagina:1,corpo:10},{titulo:' 2 B',pagina:2,corpo:10},
+  {titulo:'3 C',pagina:3,corpo:10}]);
+ assert.deepEqual(espacado.map(s=>s.titulo),['1 A','2 B','3 C'],'espaço antes do número não some com a seção');
+});
+
+test('proporSecoes: dois numerados bastam para o caminho de artigo; nomeado não conta como numerado',()=>{
+ const artigo=proporSecoes([{titulo:'1 Um',pagina:1,corpo:10},{titulo:'Abstract',pagina:2,corpo:30},
+  {titulo:'2 Dois',pagina:3,corpo:10}]);
+ assert.deepEqual(artigo.map(s=>[s.titulo,s.nivel]),[['1 Um',1],['Abstract',1],['2 Dois',1]],
+  'com dois numerados, o nível vem da numeração, não do corpo');
+ const peloCorpo=proporSecoes([{titulo:'Abstract',pagina:1,corpo:20},{titulo:'References',pagina:2,corpo:10}]);
+ assert.deepEqual(peloCorpo.map(s=>[s.titulo,s.nivel]),[['Abstract',1],['References',2]],
+  'sem numerado de nível 1, o nível vem do corpo, do maior para o menor');
+ const subnivel=proporSecoes([{titulo:'1 Um',pagina:1,corpo:10},{titulo:'1.1 Sub',pagina:2,corpo:20}]);
+ assert.deepEqual(subnivel.map(s=>[s.titulo,s.nivel]),[['1 Um',2],['1.1 Sub',1]],
+  'numerado de segundo nível não abre o caminho de artigo');
+ assert.deepEqual(proporSecoes([{titulo:'3 Solto',pagina:4,corpo:12}]),
+  [{titulo:'3 Solto',pagina:4,nivel:1}]);
+ assert.deepEqual(proporSecoes([{titulo:'1 Um',pagina:1,corpo:10},{titulo:'X2 Meio',pagina:2,corpo:10},
+  {titulo:'2 Dois',pagina:3,corpo:10}]).map(s=>s.titulo),['1 Um','2 Dois'],
+  'número colado em palavra não é seção numerada');
+});
+
+test('proporSecoes: título qualquer fora da primeira página não vira seção de artigo',()=>{
+ const comPaginaUmDepois=proporSecoes([{titulo:'1 Um',pagina:1,corpo:10},
+  {titulo:'Zebra Qualquer',pagina:1,corpo:10},{titulo:'2 Dois',pagina:3,corpo:10}]);
+ assert.deepEqual(comPaginaUmDepois.map(s=>s.titulo),['1 Um','2 Dois']);
+ const primeiraForaDaPaginaUm=proporSecoes([{titulo:'Zebra Qualquer',pagina:5,corpo:10},
+  {titulo:'1 Um',pagina:6,corpo:10},{titulo:'2 Dois',pagina:7,corpo:10}]);
+ assert.deepEqual(primeiraForaDaPaginaUm.map(s=>s.titulo),['1 Um','2 Dois']);
+});
+
+/* Documento falso mínimo para os marcadores: destino simples por título, sem
+   modo de ajuste (a altura só importa no teste de destinos logo abaixo). */
+function docDeTitulos(titulos){
+ return {numPages:titulos.length+1,
+  getOutline:async()=>titulos.map((title,i)=>({title,dest:[i]})),
+  getPage:async()=>({getViewport:()=>({viewBox:[0,0,540,792],rotation:0,convertToViewportPoint:(x,y)=>[x,792-y]})})};
+}
+
+test('marcador: título seguido de pontuação, ponto final ou número de seção confirma',async()=>{
+ const secoes=await lerMarcadores(docDeTitulos(['Chapter 1','Chapter 2','Chapter 3']),
+  [['Chapter 1: Introdução'],['Chapter 2.'],['Chapter 3 12 texto']]);
+ assert.deepEqual(secoes.map(s=>s.pagina),[1,2,3]);
+});
+
+test('marcador: resto em texto corrido não confirma (o outline cai sem os 3 casamentos)',async()=>{
+ for(const linhaRuim of ['Chapter 1 texto corrido','Chapter 1 abc: texto','Chapter 1 abc123','Chapter 1 texto 12']){
+  const secoes=await lerMarcadores(docDeTitulos(['Chapter 1','Chapter 2','Chapter 3']),
+   [[linhaRuim],['Chapter 2'],['Chapter 3']]);
+  assert.deepEqual(secoes,[],linhaRuim);
+ }
+});
+
+test('marcador: Chapter 1 não casa a linha Chapter 10 (fronteira de palavra)',async()=>{
+ const secoes=await lerMarcadores(docDeTitulos(['Chapter 1','Chapter 2','Chapter 3']),
+  [['Chapter 10'],['Chapter 2'],['Chapter 3']]);
+ assert.deepEqual(secoes,[]);
+});
+
+test('marcador: prefixo na linha anterior e título espaçado (small caps) confirmam',async()=>{
+ const secoes=await lerMarcadores(docDeTitulos(['1 Alpha','2 Beta','3 Gamma']),
+  [['A l p h a'],['Beta'],['Gamma']]);
+ assert.deepEqual(secoes.map(s=>s.pagina),[1,2,3]);
+});
+
+test('marcador: título repartido em duas linhas confirma na janela',async()=>{
+ const secoes=await lerMarcadores(docDeTitulos(['Alpha Beta','Gamma','Delta']),
+  [['Alpha','Beta'],['Gamma'],['Delta']]);
+ assert.deepEqual(secoes.map(s=>s.pagina),[1,2,3]);
+});
+
+test('marcador: casamento só na página vizinha anterior confirma',async()=>{
+ const doc={numPages:4,getOutline:async()=>['Alpha','Beta','Gamma'].map((title,i)=>({title,dest:[i+1],items:[]}))};
+ const secoes=await lerMarcadores(doc,[['Alpha'],['Beta'],['Gamma'],['Delta']]);
+ assert.deepEqual(secoes.map(s=>s.pagina),[2,3,4]);
+});
+
+test('marcador: títulos com ponto literal confirmados nas três páginas',async()=>{
+ const secoes=await lerMarcadores(docDeTitulos(['Sec. 1','Sec. 2','Sec. 3']),
+  [['Sec. 1'],['Sec. 2'],['Sec. 3']]);
+ assert.deepEqual(secoes.map(s=>s.pagina),[1,2,3]);
+});
+
+test('marcador: ponto do título é literal, não qualquer caractere',async()=>{
+ const secoes=await lerMarcadores(docDeTitulos(['Sec. 1','Sec. 2','Sec. 3']),
+  [['Sec. 1'],['SecX 2'],['Sec. 3']]);
+ assert.deepEqual(secoes,[]);
+});
+
+test('destinos: FitR e FitBH têm altura pela esquerda validada; girada sem esquerda fica sem altura',async()=>{
+ const chamadas=[];
+ const doc={numPages:4,
+  getOutline:async()=>[
+   {title:'Alpha',dest:[0,{name:'FitR'},10,20,700,30],items:[]},
+   {title:'Antes',dest:[-1],items:[]},
+   {title:'Beta',dest:[1,{name:'XYZ'},null,500,null],items:[]},
+   {title:'  ',dest:[0],items:[{title:'Filho',dest:[1],items:[]}]},
+   {title:'Gamma',dest:[2,{name:'FitBH'},100],items:[]},
+   {title:'SemDestino',dest:null,items:[{title:'Orfao',dest:[2],items:[]}]},
+   {title:'Fora',dest:[9],items:[{title:'Epsilon',dest:[3],items:[]}]},
+   {title:'Zeta',dest:[3,{name:'FitH'},50],items:[]},
+   {title:'Delta',dest:'quebrado',items:[]}],
+  getDestination:async()=>{throw Error('destino quebrado');},
+  getPage:async pagina=>{
+   if(pagina===4)throw Error('página ilegível');
+   return {getViewport:()=>({viewBox:[0,0,540,792],rotation:pagina===2?90:0,
+    convertToViewportPoint:(x,y)=>{chamadas.push([pagina,x,y]);return[x,792-y];}})};
+  }};
+ const linhas=[['Alpha'],['Beta','Filho'],['Gamma','Orfao'],['Epsilon','Zeta']];
+ const secoes=await lerMarcadores(doc,linhas);
+ assert.deepEqual(secoes.map(s=>[s.titulo,s.pagina,s.nivel,Object.hasOwn(s,'y')?s.y:'sem-y']),
+  [['Alpha',1,1,762],['Beta',2,1,'sem-y'],['Filho',2,2,'sem-y'],['Gamma',3,1,692],
+   ['Orfao',3,1,'sem-y'],['Epsilon',4,1,'sem-y'],['Zeta',4,1,'sem-y']],
+  'título em branco e destino inválido não entram; o filho do inválido fica no nível do pai ausente');
+ assert.deepEqual(chamadas,[[1,10,30],[3,0,100]],
+  'FitR converte pela esquerda do destino; FitBH pela borda do viewBox; girada sem esquerda nem converte');
+});
+
+test('lerSumario: sem outline não recusa; outline sem seção utilizável recusa',async()=>{
+ const semOutline={numPages:1,getOutline:async()=>null,getPage:async()=>({getViewport:()=>({viewBox:[0,0,1,1],rotation:0,convertToViewportPoint:(x,y)=>[x,y]})})};
+ assert.deepEqual(await lerSumario(semOutline,[['Alpha']]),{marcadores:[],marcadoresRecusados:false});
+ const soBranco={numPages:1,getOutline:async()=>[{title:'  ',dest:[0],items:[]}],
+  getPage:async()=>({getViewport:()=>({viewBox:[0,0,1,1],rotation:0,convertToViewportPoint:(x,y)=>[x,y]})})};
+ assert.deepEqual(await lerSumario(soBranco,[['Alpha']]),{marcadores:[],marcadoresRecusados:true});
 });

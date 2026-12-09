@@ -25,22 +25,29 @@ test('calculator keeps small but legit values out of the exact-angle net',()=>{a
 // em processo puro, isolado no runtime temporário.
 function loadMainWithMockElectron(runtime){
  const handlers=new Map();const listeners=new Map();
+ const bootPromises=[];
  const winEvents=new Map(),wcEvents=new Map();
  const record=(map,key,fn)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(fn);};
  const emitFor=map=>(key,...args)=>{for(const fn of map.get(key)||[])fn(...args);};
  const win={
-  isDestroyed:()=>true,setBackgroundColor(){},
+  /* Janela principal viva (#633): o registrador único confere sender+frame
+     contra ela, então o fake precisa ser a janela confiável — destruída, todo
+     canal do main recusaria. */
+  isDestroyed:()=>false,setBackgroundColor(){},
   /* Existe só no Windows (main.cjs chama para a barra de tarefas); o fake
      precisa da função para o boot não quebrar na plataforma do CI. */
   setAppDetails(){},
-  webContents:{on:(name,fn)=>record(wcEvents,name,fn),getURL:()=>'',send(){},setWindowOpenHandler(){},session:{protocol:{handle(){}},webRequest:{onBeforeRequest(){}},setPermissionRequestHandler(){}}},
+  webContents:{mainFrame:{},on:(name,fn)=>record(wcEvents,name,fn),getURL:()=>'',send(){},setWindowOpenHandler(){},session:{protocol:{handle(){}},webRequest:{onBeforeRequest(){}},setPermissionRequestHandler(){}}},
   contentView:{addChildView(){}},
   loadFile:async()=>{},on:(name,fn)=>record(winEvents,name,fn),getBounds:()=>({x:10,y:10,width:1200,height:800})
  };
  const app={
   setName(){},setPath(){},getVersion:()=>'0.4.0',setAboutPanelOptions(){},setAppUserModelId(){},
   dock:{setIcon(){}},getPath:()=>path.join(runtime,'electron'),
-  whenReady:()=>Promise.resolve(),requestSingleInstanceLock:()=>true,hasSingleInstanceLock:()=>true,quit(){},
+  /* O boot do main cria a janela dentro do `whenReady` (#633): o fake segura
+     esta promise até o callback terminar, e o ipcMain de mentira só entrega o
+     evento depois dela — o registrador confere a janela já na primeira chamada. */
+  whenReady:()=>({then:(cb)=>{const promise=Promise.resolve().then(()=>cb());bootPromises.push(promise);return promise;}}),requestSingleInstanceLock:()=>true,hasSingleInstanceLock:()=>true,quit(){},
   on(name,cb){if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(cb);}
  };
  // WebContentsView de mentira: eventos de webContents e scripts executados ficam
@@ -68,7 +75,10 @@ function loadMainWithMockElectron(runtime){
   app,
   protocol:{registerSchemesAsPrivileged(){}},
   BrowserWindow:class{constructor(){return win;}},
-  ipcMain:{handle:(name,fn)=>handlers.set(name,fn),on(){}},
+  /* O ipcMain de mentira entrega o evento da janela principal quando o teste
+     chama o handler só com o payload ({}): é o remetente que o Electron real
+     colocaria — sender e mainFrame da janela fake acima (#633). */
+  ipcMain:{handle:(name,fn)=>handlers.set(name,(event,...args)=>Promise.all(bootPromises).then(()=>fn(event&&event.sender?event:{sender:win.webContents,senderFrame:win.webContents.mainFrame},...args))),on(){}},
   dialog:{showOpenDialog:async()=>({canceled:true,filePaths:[]}),showSaveDialog:async()=>({canceled:true})},
   shell:{openPath:async()=>'',showItemInFolder(){}},
   Menu:{buildFromTemplate:()=>({}),setApplicationMenu(){}},
@@ -423,7 +433,7 @@ test('desk.json corrompido não derruba o init: pdfs/session/bounds viram tipos 
    assert.ok(Array.isArray(desk.courseStates.B.pdfs));
    assert.ok(Array.isArray(desk.courseStates.B.sessions));
    assert.equal(typeof desk.courseStates.B.session,'string');
-   assert.equal(desk.bounds,undefined,'bounds ruim não volta ao arquivo');
+   assert.deepEqual(desk.bounds,{x:10,y:10,width:1200,height:800},'bounds ruim não volta ao arquivo: vale o da janela viva do fake, número a número');
   }finally{quit();}
  }finally{fs.rmSync(runtime,{recursive:true,force:true});}
 });
@@ -460,7 +470,9 @@ test('ggb: reload do applet reaplica o snapshot; reload do renderer esconde a Vi
    assert.equal(view.scripts.filter(script=>script.includes('setBase64')).length,2,'cada documento novo reaplica o snapshot');
    // trabalho ainda não salvo: o resize guarda a construção viva antes do reload
    const live='bm92YSBjb25zdHJ1Y2Fv';
-   view.webContents.executeJavaScript=async script=>{view.scripts.push(script);return script.includes('getBase64')?live:true;};
+   /* A captura (#689/#694) lê {data, epoch} e descarta leitura de outro documento;
+      o fake devolve a época que o próprio script carimba. */
+   view.webContents.executeJavaScript=async script=>{view.scripts.push(script);if(!script.includes('getBase64'))return true;const epoch=Number(/__ggbEpoch=(\d+)/.exec(script)?.[1]);return {data:live,epoch};};
    emitWin('resize');
    await flush();
    view.webContents.emit('did-finish-load');

@@ -5,7 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {launchDesk,withArtifacts,openMore,enterFree,screenshotDirectory,freeMenuClick,resizeWindow} from './helpers.mjs';
-import {nextFrames} from './waits.mjs';
+import {nextFrames,pollUntil} from './waits.mjs';
 /* Capturas só para revisão visual (`MESA_REVIEW_SHOTS=1`); a asserção não depende delas. */
 const out=process.env.MESA_REVIEW_SHOTS?screenshotDirectory('tutor-pdf-ui'):'';
 const markdown='# Teorema de Pitágoras\n\nEm um triângulo retângulo:\n\n$$a^2+b^2=c^2$$\n\n## Exemplo resolvido\n\nPara catetos de 3 cm e 4 cm:\n\n$$c=\\sqrt{3^2+4^2}=\\sqrt{25}=5\\text{ cm}$$\n\n## Pratique\n\n1. Calcule a hipotenusa com catetos de 5 cm e 12 cm.\n2. Explique como identificar a hipotenusa.';
@@ -57,8 +57,15 @@ await withArtifacts('tutor-pdf-ui',async ctx=>{
  assert.equal(await page.locator('#free-pdf-content').inputValue(),markdown);
  assert.equal(await page.evaluate(()=>window.__mesaState.workspace.materials.length),0,'nenhum PDF é salvo antes da revisão');
  assert.equal(await page.locator('#free-pdf-source').isHidden(),true,'PDF do tutor: origem única, o seletor não aparece');
- const titleBox=await page.locator('#free-pdf-title').boundingBox(),textBox=await page.locator('#free-pdf-content').boundingBox();
- assert.ok(titleBox&&textBox&&titleBox.width>=textBox.width-2,'o título fica com a linha inteira');
+ /* A leitura logo após a abertura pegava o diálogo ainda assentando a
+    largura (run 48266336972 na PR #705, só no Windows sob carga): espera a
+    fileira assentar e mantém a mesma asserção sobre o último valor lido —
+    mesmo padrão da #710. */
+ const settledBoxes=await pollUntil(async()=>{
+  const titleBox=await page.locator('#free-pdf-title').boundingBox(),textBox=await page.locator('#free-pdf-content').boundingBox();
+  return {titleBox,textBox};
+ },boxes=>!!boxes.titleBox&&!!boxes.textBox&&boxes.titleBox.width>=boxes.textBox.width-2,{timeout:5000,what:'o título assentar na linha inteira',onTimeout:'return'});
+ assert.ok(settledBoxes.titleBox&&settledBoxes.textBox&&settledBoxes.titleBox.width>=settledBoxes.textBox.width-2,'o título fica com a linha inteira');
  await shot('03-previa-tutor');
  await page.keyboard.press('Escape');
  await page.reload();await enterFree(page);

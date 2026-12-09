@@ -45,7 +45,23 @@ await withArtifacts('livros-tutor',async ctx=>{
  }
  const perguntar=page.getByRole('button',{name:'Perguntar aqui'});
  await expect(perguntar).toBeDisabled();
+ /* #628: desabilitado com o motivo à vista — `aria-disabled` focável, motivo
+    no `title` e no `aria-describedby` (o padrão da prova), sem avançar o passo
+    os dois botões dizem por quê. */
+ const guardar=page.getByRole('button',{name:'Guardar trecho'});
+ for(const [botao,dicaId] of [[perguntar,'livros-perguntar-dica'],[guardar,'livros-guardar-dica']]){
+  await expect(botao).toHaveAttribute('aria-disabled','true');
+  await expect(botao).toHaveAttribute('title','Avance um passo para liberar.');
+  await expect(botao).toHaveAttribute('aria-describedby',dicaId);
+  await expect(page.locator('#'+dicaId)).toHaveText('Avance um passo para liberar.');
+ }
  await page.getByRole('button',{name:'Revelar',exact:true}).click();
+ /* #628: ao avançar um passo os dois liberam e o motivo some dos dois. */
+ for(const botao of [perguntar,guardar]){
+  await expect(botao).toHaveAttribute('aria-disabled','false');
+  await expect(botao).toHaveAttribute('title','');
+  await expect(botao).not.toHaveAttribute('aria-describedby',/.+/);
+ }
  await shot(page,'00-antes-de-anexar');
  await perguntar.click();
  const chip=page.getByRole('button',{name:'p. 6 · passo 1',exact:true});
@@ -61,6 +77,11 @@ await withArtifacts('livros-tutor',async ctx=>{
  await page.keyboard.press('Escape');
  await expect(pop).toBeHidden();
  const tutor=page.getByRole('complementary',{name:'Tutor do livro'}),campo=tutor.getByRole('textbox');
+ /* #628: o campo dos Livros usa o mesmo placeholder do composer principal
+    (`composer.hint.online`), conferido contra o texto vivo do chat. */
+ const dicaPrincipal=await page.evaluate(async()=>{const {t}=await import('./src/ui-text.mjs');return t('composer.hint.online');});
+ assert.equal(dicaPrincipal,'Pergunte…','o placeholder do composer principal é o esperado em pt-BR');
+ await expect(campo).toHaveAttribute('placeholder',dicaPrincipal);
  await expect(chip).toBeFocused();
  /* A conversa nova nasce com o padrão do tutor principal (#521): o modelo
     marcado em `desk.json` e o esforço dele, no mesmo chip do composer (#548). */
@@ -74,6 +95,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  const ariaChat=await page.locator('#model-indicator').getAttribute('aria-label');
  assert.equal(await chipModelo.locator('.mi-text').textContent(),rotuloChat,'Livros e chat mostram o mesmo rótulo para o mesmo modelo');
  assert.equal(await chipModelo.getAttribute('aria-label'),ariaChat,'Livros e chat têm o mesmo nome acessível');
+ assert.equal(await chipModelo.getAttribute('data-tip'),await page.locator('#model-indicator').getAttribute('data-tip'),'Livros e chat têm a mesma dica com modelo escolhido (#623 item 7)');
  /* #548: os rótulos e o nome acessível do popover do Livros usam o mesmo
     `data-i18n`/`data-i18n-attr` do resto do app; trocar o idioma retraduz. */
  await expect(page.locator('#livros-model-search')).toHaveAttribute('aria-label','Modelo');
@@ -171,10 +193,25 @@ await withArtifacts('livros-tutor',async ctx=>{
  const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
  const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
  const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
+ /* #654: recentes do chat aparecem no popover do Livros (mesma fonte). */
+ await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  m.loadModelRecents({opencode:[['opencode','gpt-5.5']]});
+ });
  await chipModelo.click();
  await expect(popLivro).toBeVisible();
- await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toBeVisible();
- await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).click();
+ await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first()).toBeVisible();
+ await expect(lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`)).toHaveCount(2,'grupo de recentes do chat + grupo do provedor');
+ /* A volta prova com um modelo NÃO semeado: pick do Big Pickle entra na
+    frente dos recentes do chat (o semeado fica atrás), senão o assert
+    seguinte testaria o próprio seed. */
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','big-pickle'])}']`).click();
+ await expect.poll(()=>record().model).toBe('opencode/big-pickle');
+ await expect.poll(()=>page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return m.modelRecentsSnapshot().opencode;
+ })).toEqual([['opencode','big-pickle'],['opencode','gpt-5.5']],'pick não semeado entra nos recentes do chat');
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','gpt-5.5'])}']`).first().click();
  await expect.poll(()=>record().model).toBe('opencode/gpt-5.5');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5','trocar o modelo zera o esforço');
  await expect(page.locator('#livros-effort-strip')).toBeVisible();
@@ -182,6 +219,19 @@ await withArtifacts('livros-tutor',async ctx=>{
  await expect.poll(()=>record().effort).toBe('high');
  await expect(chipModelo.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
  assert.equal(record().model,'opencode/gpt-5.5');
+ /* #654: o pick do Livros alimenta os recentes do chat, e a estrela daqui
+    alimenta os favoritos dele — uma fonte só para os dois seletores. */
+ const retratos=await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return {recentes:m.modelRecentsSnapshot(),favoritos:m.modelFavoritesSnapshot()};
+ });
+ assert.deepEqual(retratos.recentes.opencode?.[0],['opencode','gpt-5.5'],'depois do pick do GPT semeado, ele volta à frente');
+ await lista.locator(`[data-key='${JSON.stringify(['opencode','deepseek-v4.1-flash-free'])}'] .model-row-star`).click();
+ const favoritosChat=await page.evaluate(async()=>{
+  const m=await import('./src/model-picker-ui.mjs');
+  return m.modelFavoritesSnapshot();
+ });
+ assert.deepEqual(favoritosChat.opencode?.[0],['opencode','deepseek-v4.1-flash-free'],'estrela do Livros entra nos favoritos do chat');
  await shot(page,'06-modelo-trocado');
  await page.keyboard.press('Escape');
  await expect(popLivro).toBeHidden();
@@ -233,7 +283,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  const novoChip=novoTutor.locator('.livros-tutor-modelo');
  await expect(novoChip.locator('.mi-text')).toHaveText('GPT 5.5 · alto');
  await novoChip.click();
- await expect(novaPagina.locator('#livros-model-list [role="option"][aria-selected="true"]')).toHaveAttribute('data-key',JSON.stringify(['opencode','gpt-5.5']));
+ await expect(novaPagina.locator('#livros-model-list [role="option"][aria-selected="true"]').first()).toHaveAttribute('data-key',JSON.stringify(['opencode','gpt-5.5']));
  await expect(novaPagina.locator('#livros-effort-strip [aria-checked="true"]')).toHaveAttribute('data-level','high');
  await novaPagina.keyboard.press('Escape');
  await expect(novoTutor.getByRole('log')).toContainText('O que acontece na página 6?');
@@ -294,6 +344,15 @@ await withArtifacts('livros-tutor-automatico',async ctx=>{
  assert.doesNotMatch(await chipModelo.innerText(),/OpenCode escolhe/,'o texto longo do padrão não vai para o chip');
  await expect(chipModelo.locator('.mi-dot')).toBeVisible();
  await expect(chipModelo.locator('.mi-dot')).toHaveCSS('background-color',await page.locator('#model-indicator #status-dot').evaluate(el=>getComputedStyle(el).backgroundColor));
+ /* #623 item 7: sem rede, o chip do Livros vira o aviso de internet, como o
+    do composer — e volta ao modelo quando a rede volta. */
+ await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{value:false,configurable:true});window.dispatchEvent(new Event('offline'));});
+ await expect(chipModelo).toHaveAttribute('data-offline','');
+ assert.match(await chipModelo.locator('.mi-text').textContent(),/Sem internet/,'o chip do Livros anuncia a falta de rede');
+ assert.equal(await chipModelo.getAttribute('data-tip'),await page.locator('#model-indicator').getAttribute('data-tip'),'offline: a dica do Livros é a do chat');
+ await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{value:true,configurable:true});window.dispatchEvent(new Event('online'));});
+ await expect.poll(()=>chipModelo.evaluate((el)=>el.hasAttribute('data-offline'))).toBe(false);
+ assert.equal((await chipModelo.locator('.mi-text').textContent())?.trim(),rotuloChat,'a rede voltou: o chip volta ao automático');
  await shot(page,'21-automatico');
  console.log('livros-tutor-automatico: chip igual ao do chat no automático (#616)');
 });

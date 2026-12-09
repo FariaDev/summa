@@ -312,13 +312,31 @@ def keepCourse(c: Course, rest: List<&2, Course>, ok: Bool) -> List<&2, Course>:
     case False{}:
       rest
 
-def normalizeCourses(xs: List<&2, CourseFacts>) -> List<&2, Course>:
+# Mesmo id ou mesmo path que um curso já aceito? A primeira ocorrência vence
+# (#665-5): id repetido sombreava a primeira no merge e o próximo Salvar a
+# descartava em silêncio; a duplicada cai aqui, na fronteira.
+def sameCourseIdentity(h: Course, +c: Course) -> Bool:
+  match h c:
+    case Course{+hid, hname, +hpath} Course{id, name, path}:
+      Bool.or(String.eq(hid, id), String.eq(hpath, path))
+
+def hasCourseIdentity(xs: List<&2, Course>, +c: Course) -> Bool:
   match xs:
     case Nil{}:
-      Nil{}
+      False{}
+    case Con{h, t}:
+      Bool.or(sameCourseIdentity(h, c), hasCourseIdentity(t, c))
+
+def normalizeCourses.go(xs: List<&2, CourseFacts>, +acc: List<&2, Course>) -> List<&2, Course>:
+  match xs:
+    case Nil{}:
+      List.reverse(&2, Course, acc)
     case Con{h, t}:
       +c = courseOf(h)
-      keepCourse(c, normalizeCourses(t), courseOk(c))
+      normalizeCourses.go(t, keepCourse(c, acc, Bool.and(courseOk(c), Bool.not(hasCourseIdentity(acc, c)))))
+
+def normalizeCourses(xs: List<&2, CourseFacts>) -> List<&2, Course>:
+  normalizeCourses.go(xs, Nil{})
 
 # Ocultas (#516): id e path passam por trim; cai o registro com os dois vazios.
 def hiddenOf(+f: HiddenCourseFacts) -> HiddenCourse:

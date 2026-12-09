@@ -27,12 +27,12 @@ const normalizeUi = (value) => core.storedUi(typeof value === 'string' ? value :
 const normalizeTutor = (value) => core.tutor(typeof value === 'string' ? value : '');
 
 /**
- * @param {{ipcMain: {handle: Function}, state: () => any, patchState: (patch: Record<string, any>) => void,
+ * @param {{registrar: {handle: Function}, state: () => any, patchState: (patch: Record<string, any>) => void,
  *   systemLocale: () => string, onChange?: (payload: object) => void,
  *   relinkTutor?: () => Promise<{relinked: boolean, busy?: boolean}>}} deps
  */
 function createLanguageHost(deps) {
-  const {ipcMain, state, patchState, systemLocale, onChange = () => {}, relinkTutor = async () => ({relinked: false})} = deps;
+  const {registrar, state, patchState, systemLocale, onChange = () => {}, relinkTutor = async () => ({relinked: false})} = deps;
   const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}});
   // O log da Mesa fica em português qualquer que seja o idioma da interface (#41).
   const logI18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'});
@@ -67,9 +67,9 @@ function createLanguageHost(deps) {
     return result;
   }
 
-  ipcMain.handle('language-get', () => payload());
-  ipcMain.handle('language-set', (_event, request) => change(request));
-  ipcMain.handle('language-relink', () => relinkTutor());
+  registrar.handle('language-get', () => payload());
+  registrar.handle('language-set', (_event, request) => change(request));
+  registrar.handle('language-relink', () => relinkTutor());
   sync();
 
   return {t: i18n.t, text: i18n.text, logText: (value) => logI18n.text(String(value)), payload, sync, ui, tutor, tutorLanguage, tutorT, tutorText, change};

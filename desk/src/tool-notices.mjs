@@ -55,7 +55,7 @@ async function paintDot(dot) {
 }
 
 /** Aplica o resumo do main: linhas do Sobre + ponto do ⚙. */
-export async function showNotices(summary) {
+async function showNotices(summary) {
   lastNotices = {
     lines: (Array.isArray(summary?.lines) ? summary.lines : []).filter((line) => !ENGINE_COMPONENTS.has(String(line?.id || '')) || visibleEngines().includes(String(line.id))),
     dot: !!summary?.dot,

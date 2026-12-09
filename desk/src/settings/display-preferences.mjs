@@ -8,6 +8,8 @@
    (`state-adapter.cjs`) repete estas listas para sanear o estado;
    `tests/display-preferences.test.mjs` compara as duas cópias. */
 
+import {paintChoiceStrip} from './choice-strip.mjs';
+
 /** Degraus do tamanho do texto, do menor ao maior. `normal` é o padrão. */
 export const READING_SIZES = /** @type {const} */ (['small', 'normal', 'large', 'larger']);
 /** Degraus da largura da coluna de leitura. `normal` é o padrão (720px). */
@@ -77,15 +79,14 @@ export function applyDisplayState(S, value = {}, doc = document) {
   paintAttribute(root, 'readingWidth', next.readingWidth, 'normal');
   paintAttribute(root, 'codeSize', next.codeSize, 'normal');
   paintAttribute(root, 'pdfDark', next.pdfDark, 'invert');
-  const selects = [
+  const strips = [
     ['reading-size', next.readingSize],
     ['reading-width', next.readingWidth],
     ['code-size', next.codeSize],
     ['pdf-dark', next.pdfDark],
   ];
-  for (const [id, chosen] of selects) {
-    const select = /** @type {HTMLSelectElement | null} */ (doc.querySelector(`#${id}`));
-    if (select) select.value = chosen;
+  for (const [id, chosen] of strips) {
+    paintChoiceStrip(doc.querySelector(`#${id}`), chosen);
   }
   return next;
 }

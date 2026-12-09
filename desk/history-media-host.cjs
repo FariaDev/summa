@@ -271,16 +271,19 @@ function historyMediaHostFor({live, trimMessageImages}) {
 /**
  * Registra o canal `history-media-read` e devolve o registro compartilhado.
  * Só aceita pedido da janela principal e só resolve id da conversa aberta.
- * @param {{ipcMain: import('./types/host-deps').IpcMain, live: import('./main.cjs').DeskLive,
+ * @param {{registrar: {handle: (channel: string, fn: (event: any, raw: any) => unknown) => void}, live: import('./main.cjs').DeskLive,
  *   trimMessageImages?: (messages: any[], keep?: number) => any[]}} options
  * @returns {ReturnType<typeof createHistoryMediaHost>}
- * @example const media = registerHistoryMediaIpc({ipcMain, live, trimMessageImages})
+ * @example const media = registerHistoryMediaIpc({registrar, live, trimMessageImages})
  */
-function registerHistoryMediaIpc({ipcMain, live, trimMessageImages}) {
+function registerHistoryMediaIpc({registrar, live, trimMessageImages}) {
   const media = historyMediaHostFor({live, trimMessageImages});
-  ipcMain.handle(CHANNEL, (event, raw) => {
+  registrar.handle(CHANNEL, (event, raw) => {
     const win = live.win;
-    if (!win || win.isDestroyed() || event?.sender !== win.webContents) {
+    /* Sender E frame da janela principal (#633, pendência da #637): o frame
+       certo com o sender errado — ou o sender certo num frame estranho —
+       não lê a mídia de outra conversa. */
+    if (!win || win.isDestroyed() || event?.sender !== win.webContents || event?.senderFrame !== win.webContents.mainFrame) {
       throw Error(`${CHANNEL}: remetente recusado; esperado a janela principal da Mesa`);
     }
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {

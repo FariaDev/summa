@@ -64,7 +64,7 @@ log('Kit inicial: '+starter);
 log('');
 log('Próximos passos:');
 log('  1. npm start');
-log('  2. Na primeira abertura, escolha a pasta de dados e pelo menos uma matéria (nome + pasta de PDFs).');
+log('  2. Na primeira abertura, crie a matéria (nome + pasta de PDFs); a pasta das notas é sugerida no último passo e pode ser trocada lá.');
 log('  3. O motor escolhido pede as credenciais na primeira conexão (ficam nele, não na Mesa).');
 log('  4. Windows: PDFs, calculadora, tutor e Conferir Xournal++ funcionam (captura por PowerShell); o helper visual-check é só macOS.');
 if(process.platform==='darwin')log('  5. Mac (opcional): npm run install-app monta o Summa.app ao lado de desk/.');

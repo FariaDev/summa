@@ -1,7 +1,6 @@
 // @ts-check
 import * as quadro from './activity-view.mjs';
 import {t} from './ui-text.mjs';
-import {confirmOpenLink, openConfirmedLink} from './link-confirm.mjs';
 import {HEIGHT_RESERVED,MAX_ATTEMPT_BYTES,MAX_STATE_BYTES,MAX_STATE_ENVELOPE_BYTES,activityOriginAllowed,buildActivityUrl,jsonSize,parseMessage,parseRpc} from './activity-messages.mjs';
 
 /* Quadro de atividade — o iframe: estado salvo, mensagens com o quadro,
@@ -127,13 +126,16 @@ export function createActivityFrame(ctx) {
   }
   /* `ui/open-link` (#42): o quadro é offline; um link https que o aluno clicou
      abre no navegador do sistema, nunca dentro do quadro. Só clique de verdade
-     (o runtime confere `isTrusted`), com teto por montagem. Antes de abrir, o
-     diálogo da Mesa mostra o destino (#81): o modelo escreveu a atividade. */
+     (o runtime confere `isTrusted`), com teto por montagem. A confirmação mora
+     no main (#635): destino conhecido abre direto; o resto pergunta no diálogo
+     nativo — nada de diálogo da Mesa aqui, porque o modelo escreveu a
+     atividade e um renderer comprometido o falsificaria. O texto do link
+     viaja como `label` para o detalhe do diálogo nativo. */
   function openLink(ctl, message) {
     ctl.links = (ctl.links || 0) + 1;
     if (ctl.links > 20) return;
     if (typeof ctx.desk.openExternal === 'function') {
-      openConfirmedLink(message.payload.url, {confirm: confirmOpenLink, open: (url) => ctx.desk.openExternal(url)}).catch(() => {});
+      ctx.desk.openExternal({kind: 'external-link', url: message.payload.url, label: message.payload.label || ''}).catch(() => {});
     }
     if (message.id !== null) postRaw(ctl, {jsonrpc: '2.0', id: message.id, result: {}});
   }

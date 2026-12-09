@@ -16,14 +16,16 @@ test('Sobre oferece somente formatos reconhecidos pelo host',async()=>{
  }
 });
 
-test('cancelar não inicia; confirmar chama uma vez e reabilita após falhar',async()=>{
- for(const confirm of [false,true]){
-  const fake=fakeInstallerSwitchUi({confirm,fail:true});Object.assign(window.desk,fake.desk);window.confirm=fake.confirm;
+/* #634: quem confirma é o diálogo nativo do main — o renderer só chama o
+   updateSwitch; a recusa volta como resultado e nada troca. */
+test('recusa do main não troca; confirmar chama uma vez e reabilita após falhar',async()=>{
+ for(const cancelled of [true,false]){
+  const fake=fakeInstallerSwitchUi({cancelled,fail:true});Object.assign(window.desk,fake.desk);
   await refreshInstallerSwitch();
   const button=document.querySelector('#about-installer-switch').children[0];
   button.click();
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(fake.calls,confirm?['confirm','switch']:['confirm']);
+  assert.deepEqual(fake.calls,['switch']);
   assert.equal(button.disabled,false);
  }
 });

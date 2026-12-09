@@ -16,7 +16,7 @@ const WINDOW_PNG = 'data:image/png;base64,AAAA';
 function harness({linked = true, choice = null, platform = 'linux', result = {ok: true, png: PNG_B64, caminho: '/c/Limites.xopp', pagina: 2, nome: 'Limites'}} = {}) {
   const calls = {request: 0, list: 0};
   const host = createConferirHost({
-    ipcMain: {handle() {}},
+    registrar: {handle() {}},
     platform,
     state: () => choice,
     setChoice() {},

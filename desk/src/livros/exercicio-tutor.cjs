@@ -34,7 +34,14 @@ async function pedirAoTutorExercicio({runtime,worker,signal,idioma,dicas,context
    const retorno=await collectDraftResponse({bridge,context:{action:conferir?'check':'hint',...contexto,
     ...(pedido?{rejected:'Previous hint contained the answer. Give a different clue without it.'}:{})},
     signal,parse:raw=>lerRetorno(raw,conferir)});
-   const aceita=core.aceitaDica(conferir?0:dicas,comparar(retorno.text),resposta);
+   /* Gabarito de uma letra/dígito (#660): substring de 1 char alfanumérico
+      está em qualquer texto ("faltam 4 passos") e queimava as 3 dicas e o
+      feedback. A fronteira que normaliza dispensa a prova nesses casos — a
+      proteção é o prompt. Símbolo de 1 char (∅) e resposta maior seguem com
+      a guarda do núcleo por substring. */
+   const aceita=/^[\p{L}\p{N}]$/u.test(resposta)
+    ? (conferir||dicas<3)
+    : core.aceitaDica(conferir?0:dicas,comparar(retorno.text),resposta);
    if(conferir)return {...retorno,text:aceita?retorno.text:''};
    if(aceita)return retorno;
   }

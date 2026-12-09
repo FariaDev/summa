@@ -32,7 +32,7 @@ function harness({allowed = new Set(), allowedXopp = new Set()} = {}) {
   const win = {setBackgroundColor: color => calls.push(['background', color])};
   const appIcon = {apply: (target, accent, theme) => calls.push(['icon', target === win ? 'win' : 'outro', accent, theme])};
   createDeskStateHost({
-    ipcMain, live, allowed, allowedXopp,
+    registrar: ipcMain, live, allowed, allowedXopp,
     assertNoFreeMutation: () => calls.push(['guard-free']),
     assertNoNav: () => calls.push(['guard-nav']),
     persist: () => calls.push(['persist']),

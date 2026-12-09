@@ -95,7 +95,7 @@ function refusalText(code) {
  * normal desenha a nova, sem repetir a pergunta.
  * @returns {Promise<void>} ex.: await retryLastAnswer();
  */
-export async function retryLastAnswer() {
+async function retryLastAnswer() {
   if (calling) return;
   calling = true;
   paintAll();

@@ -861,119 +861,511 @@ function $fold_foldChar_ascii(_code_0) {
 function $fold_foldChar_latin(_c_0, _code_0) {
   if (_code_0 == 192) {
     return "à";
-  } else if ((_code_0 & 63) == 0) {
+  } else if (_code_0 == 1216) {
+    return "ӏ";
+  } else if ((_code_0 & 127) == 64) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1024) {
+    return "ѐ";
+  } else if ((_code_0 & 255) == 0) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1152) {
+    return "ҁ";
+  } else if ((_code_0 & 255) == 128) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 224) {
     return "à";
-  } else if ((_code_0 & 63) == 32) {
+  } else if (_code_0 == 1248) {
+    return "ӡ";
+  } else if ((_code_0 & 511) == 224) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 992) {
+    return "ϡ";
+  } else if ((_code_0 & 511) == 480) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1120) {
+    return "ѡ";
+  } else if ((_code_0 & 255) == 96) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1184) {
+    return "ҡ";
+  } else if ((_code_0 & 127) == 32) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 208) {
     return "ð";
-  } else if ((_code_0 & 31) == 16) {
+  } else if (_code_0 == 1232) {
+    return "ӑ";
+  } else if ((_code_0 & 255) == 208) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1104) {
+    return "ѐ";
+  } else if ((_code_0 & 255) == 80) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 912) {
+    return "ΐ";
+  } else if (_code_0 == 1168) {
+    return "ґ";
+  } else if ((_code_0 & 127) == 16) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 880) {
+    return "ͱ";
+  } else if ((_code_0 & 511) == 368) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1136) {
+    return "ѱ";
+  } else if ((_code_0 & 511) == 112) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1264) {
+    return "ӱ";
+  } else if ((_code_0 & 255) == 240) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 944) {
+    return "ΰ";
+  } else if (_code_0 == 1200) {
+    return "ұ";
+  } else if ((_code_0 & 127) == 48) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 200) {
     return "è";
-  } else if ((_code_0 & 63) == 8) {
+  } else if ((_code_0 & 127) == 72) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 904) {
+    return "έ";
+  } else if ((_code_0 & 255) == 136) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1032) {
+    return "ј";
+  } else if ((_code_0 & 255) == 8) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 232) {
     return "è";
-  } else if ((_code_0 & 63) == 40) {
+  } else if (_code_0 == 1256) {
+    return "ө";
+  } else if ((_code_0 & 511) == 232) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1000) {
+    return "ϩ";
+  } else if ((_code_0 & 511) == 488) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1128) {
+    return "ѩ";
+  } else if ((_code_0 & 255) == 104) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1192) {
+    return "ҩ";
+  } else if ((_code_0 & 127) == 40) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 216) {
     return "ø";
-  } else if ((_code_0 & 31) == 24) {
+  } else if (_code_0 == 1240) {
+    return "ә";
+  } else if (_code_0 == 984) {
+    return "ϙ";
+  } else if ((_code_0 & 127) == 88) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1176) {
+    return "ҙ";
+  } else if ((_code_0 & 127) == 24) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1144) {
+    return "ѹ";
+  } else if ((_code_0 & 255) == 120) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1272) {
+    return "ӹ";
+  } else if ((_code_0 & 255) == 248) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1208) {
+    return "ҹ";
+  } else if ((_code_0 & 127) == 56) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 196) {
     return "ä";
-  } else if ((_code_0 & 63) == 4) {
+  } else if ((_code_0 & 127) == 68) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1028) {
+    return "є";
+  } else if ((_code_0 & 127) == 4) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 228) {
     return "ä";
-  } else if ((_code_0 & 63) == 36) {
+  } else if (_code_0 == 1252) {
+    return "ӥ";
+  } else if ((_code_0 & 511) == 228) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 996) {
+    return "ϥ";
+  } else if ((_code_0 & 511) == 484) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1124) {
+    return "ѥ";
+  } else if ((_code_0 & 255) == 100) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1188) {
+    return "ҥ";
+  } else if ((_code_0 & 127) == 36) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 212) {
     return "ô";
-  } else if ((_code_0 & 63) == 20) {
+  } else if (_code_0 == 1236) {
+    return "ӕ";
+  } else if ((_code_0 & 127) == 84) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1172) {
+    return "ҕ";
+  } else if ((_code_0 & 127) == 20) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 244) {
     return "ô";
-  } else if ((_code_0 & 63) == 52) {
+  } else if (_code_0 == 1268) {
+    return "ӵ";
+  } else if ((_code_0 & 511) == 244) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1012) {
+    return "θ";
+  } else if ((_code_0 & 511) == 500) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1140) {
+    return "ѵ";
+  } else if ((_code_0 & 255) == 116) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1204) {
+    return "ҵ";
+  } else if ((_code_0 & 127) == 52) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 204) {
     return "ì";
-  } else if ((_code_0 & 63) == 12) {
+  } else if (_code_0 == 972) {
+    return "ό";
+  } else if ((_code_0 & 127) == 76) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 908) {
+    return "ό";
+  } else if ((_code_0 & 511) == 396) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1164) {
+    return "ҍ";
+  } else if ((_code_0 & 511) == 140) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1036) {
+    return "ќ";
+  } else if ((_code_0 & 255) == 12) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 236) {
     return "ì";
-  } else if ((_code_0 & 63) == 44) {
+  } else if (_code_0 == 1260) {
+    return "ӭ";
+  } else if ((_code_0 & 511) == 236) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1004) {
+    return "ϭ";
+  } else if ((_code_0 & 511) == 492) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1132) {
+    return "ѭ";
+  } else if ((_code_0 & 255) == 108) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 940) {
+    return "ά";
+  } else if (_code_0 == 1196) {
+    return "ҭ";
+  } else if ((_code_0 & 127) == 44) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 220) {
     return "ü";
-  } else if ((_code_0 & 63) == 28) {
+  } else if (_code_0 == 1244) {
+    return "ӝ";
+  } else if ((_code_0 & 511) == 220) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 988) {
+    return "ϝ";
+  } else if ((_code_0 & 511) == 476) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1116) {
+    return "ќ";
+  } else if ((_code_0 & 255) == 92) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1180) {
+    return "ҝ";
+  } else if ((_code_0 & 127) == 28) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 252) {
     return "ü";
-  } else if ((_code_0 & 63) == 60) {
+  } else if (_code_0 == 1276) {
+    return "ӽ";
+  } else if ((_code_0 & 255) == 252) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1148) {
+    return "ѽ";
+  } else if ((_code_0 & 255) == 124) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1212) {
+    return "ҽ";
+  } else if ((_code_0 & 127) == 60) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 194) {
     return "â";
-  } else if ((_code_0 & 63) == 2) {
+  } else if (_code_0 == 1218) {
+    return "ӂ";
+  } else if (_code_0 == 962) {
+    return "σ";
+  } else if ((_code_0 & 127) == 66) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1026) {
+    return "ђ";
+  } else if ((_code_0 & 127) == 2) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 226) {
     return "â";
-  } else if ((_code_0 & 63) == 34) {
+  } else if (_code_0 == 1250) {
+    return "ӣ";
+  } else if ((_code_0 & 511) == 226) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 994) {
+    return "ϣ";
+  } else if ((_code_0 & 511) == 482) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1122) {
+    return "ѣ";
+  } else if ((_code_0 & 255) == 98) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1186) {
+    return "ң";
+  } else if ((_code_0 & 127) == 34) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 210) {
     return "ò";
-  } else if ((_code_0 & 63) == 18) {
+  } else if (_code_0 == 1234) {
+    return "ӓ";
+  } else if ((_code_0 & 127) == 82) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1170) {
+    return "ғ";
+  } else if ((_code_0 & 127) == 18) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 242) {
     return "ò";
-  } else if ((_code_0 & 63) == 50) {
+  } else if (_code_0 == 1266) {
+    return "ӳ";
+  } else if ((_code_0 & 255) == 242) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 882) {
+    return "ͳ";
+  } else if ((_code_0 & 511) == 370) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1138) {
+    return "ѳ";
+  } else if ((_code_0 & 511) == 114) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1202) {
+    return "ҳ";
+  } else if ((_code_0 & 127) == 50) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 202) {
     return "ê";
-  } else if ((_code_0 & 63) == 10) {
+  } else if (_code_0 == 970) {
+    return "ϊ";
+  } else if ((_code_0 & 127) == 74) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 906) {
+    return "ί";
+  } else if ((_code_0 & 511) == 394) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1162) {
+    return "ҋ";
+  } else if ((_code_0 & 511) == 138) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1034) {
+    return "њ";
+  } else if ((_code_0 & 255) == 10) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 234) {
     return "ê";
-  } else if ((_code_0 & 63) == 42) {
+  } else if (_code_0 == 1258) {
+    return "ӫ";
+  } else if ((_code_0 & 511) == 234) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1002) {
+    return "ϫ";
+  } else if ((_code_0 & 511) == 490) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1130) {
+    return "ѫ";
+  } else if ((_code_0 & 255) == 106) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 938) {
+    return "ϊ";
+  } else if (_code_0 == 1194) {
+    return "ҫ";
+  } else if ((_code_0 & 127) == 42) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 218) {
     return "ú";
-  } else if ((_code_0 & 63) == 26) {
+  } else if (_code_0 == 1242) {
+    return "ӛ";
+  } else if (_code_0 == 986) {
+    return "ϛ";
+  } else if ((_code_0 & 127) == 90) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1178) {
+    return "қ";
+  } else if ((_code_0 & 127) == 26) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 250) {
     return "ú";
-  } else if ((_code_0 & 63) == 58) {
+  } else if (_code_0 == 1274) {
+    return "ӻ";
+  } else if ((_code_0 & 511) == 250) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1018) {
+    return "ϻ";
+  } else if ((_code_0 & 511) == 506) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1146) {
+    return "ѻ";
+  } else if ((_code_0 & 255) == 122) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1210) {
+    return "һ";
+  } else if ((_code_0 & 127) == 58) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 198) {
     return "æ";
-  } else if ((_code_0 & 31) == 6) {
+  } else if ((_code_0 & 127) == 70) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 902) {
+    return "ά";
+  } else if ((_code_0 & 255) == 134) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1030) {
+    return "і";
+  } else if ((_code_0 & 255) == 6) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 998) {
+    return "ϧ";
+  } else if ((_code_0 & 511) == 486) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1254) {
+    return "ӧ";
+  } else if ((_code_0 & 511) == 230) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1126) {
+    return "ѧ";
+  } else if ((_code_0 & 255) == 102) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1190) {
+    return "ҧ";
+  } else if ((_code_0 & 127) == 38) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 214) {
     return "ö";
-  } else if ((_code_0 & 63) == 22) {
+  } else if (_code_0 == 1238) {
+    return "ӗ";
+  } else if ((_code_0 & 127) == 86) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1174) {
+    return "җ";
+  } else if ((_code_0 & 127) == 22) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 246) {
     return "ö";
-  } else if ((_code_0 & 63) == 54) {
+  } else if (_code_0 == 1270) {
+    return "ӷ";
+  } else if ((_code_0 & 255) == 246) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 886) {
+    return "ͷ";
+  } else if ((_code_0 & 511) == 374) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1142) {
+    return "ѷ";
+  } else if ((_code_0 & 511) == 118) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1206) {
+    return "ҷ";
+  } else if ((_code_0 & 127) == 54) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 206) {
     return "î";
-  } else if ((_code_0 & 63) == 14) {
+  } else if (_code_0 == 974) {
+    return "ώ";
+  } else if ((_code_0 & 127) == 78) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 910) {
+    return "ύ";
+  } else if ((_code_0 & 511) == 398) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1166) {
+    return "ҏ";
+  } else if ((_code_0 & 511) == 142) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1038) {
+    return "ў";
+  } else if ((_code_0 & 255) == 14) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 238) {
     return "î";
-  } else if ((_code_0 & 63) == 46) {
+  } else if (_code_0 == 1262) {
+    return "ӯ";
+  } else if ((_code_0 & 511) == 238) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1006) {
+    return "ϯ";
+  } else if ((_code_0 & 511) == 494) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1134) {
+    return "ѯ";
+  } else if ((_code_0 & 255) == 110) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 942) {
+    return "ή";
+  } else if (_code_0 == 1198) {
+    return "ү";
+  } else if ((_code_0 & 127) == 46) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 222) {
     return "þ";
-  } else if ((_code_0 & 31) == 30) {
+  } else if (_code_0 == 1246) {
+    return "ӟ";
+  } else if ((_code_0 & 511) == 222) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 990) {
+    return "ϟ";
+  } else if ((_code_0 & 511) == 478) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1118) {
+    return "ў";
+  } else if ((_code_0 & 255) == 94) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1182) {
+    return "ҟ";
+  } else if ((_code_0 & 127) == 30) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1022) {
+    return "ͼ";
+  } else if ((_code_0 & 511) == 510) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1278) {
+    return "ӿ";
+  } else if ((_code_0 & 511) == 254) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1150) {
+    return "ѿ";
+  } else if ((_code_0 & 255) == 126) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1214) {
+    return "ҿ";
+  } else if ((_code_0 & 127) == 62) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 193) {
     return "á";
-  } else if ((_code_0 & 63) == 1) {
+  } else if (_code_0 == 1217) {
+    return "ӂ";
+  } else if ((_code_0 & 127) == 65) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1025) {
+    return "ё";
+  } else if ((_code_0 & 127) == 1) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 225) {
     return "á";
@@ -981,15 +1373,31 @@ function $fold_foldChar_latin(_c_0, _code_0) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 209) {
     return "ñ";
+  } else if (_code_0 == 1233) {
+    return "ӑ";
+  } else if (_code_0 == 1105) {
+    return "ё";
   } else if ((_code_0 & 63) == 17) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 241) {
     return "ñ";
+  } else if (_code_0 == 1265) {
+    return "ӱ";
   } else if ((_code_0 & 63) == 49) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 201) {
     return "é";
-  } else if ((_code_0 & 63) == 9) {
+  } else if (_code_0 == 1225) {
+    return "ӊ";
+  } else if ((_code_0 & 127) == 73) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 905) {
+    return "ή";
+  } else if ((_code_0 & 255) == 137) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1033) {
+    return "љ";
+  } else if ((_code_0 & 255) == 9) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 233) {
     return "é";
@@ -997,18 +1405,38 @@ function $fold_foldChar_latin(_c_0, _code_0) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 217) {
     return "ù";
-  } else if ((_code_0 & 63) == 25) {
+  } else if ((_code_0 & 127) == 89) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1049) {
+    return "й";
+  } else if ((_code_0 & 127) == 25) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 249) {
     return "ù";
-  } else if ((_code_0 & 63) == 57) {
+  } else if (_code_0 == 1273) {
+    return "ӹ";
+  } else if (_code_0 == 1017) {
+    return "ϲ";
+  } else if ((_code_0 & 127) == 121) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1081) {
+    return "й";
+  } else if ((_code_0 & 127) == 57) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 197) {
     return "å";
-  } else if ((_code_0 & 63) == 5) {
+  } else if (_code_0 == 1221) {
+    return "ӆ";
+  } else if ((_code_0 & 127) == 69) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1029) {
+    return "ѕ";
+  } else if ((_code_0 & 127) == 5) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 229) {
     return "å";
+  } else if (_code_0 == 1253) {
+    return "ӥ";
   } else if ((_code_0 & 63) == 37) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 213) {
@@ -1017,50 +1445,102 @@ function $fold_foldChar_latin(_c_0, _code_0) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 245) {
     return "õ";
+  } else if (_code_0 == 1269) {
+    return "ӵ";
   } else if ((_code_0 & 63) == 53) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 205) {
     return "í";
-  } else if ((_code_0 & 63) == 13) {
+  } else if (_code_0 == 1229) {
+    return "ӎ";
+  } else if (_code_0 == 973) {
+    return "ύ";
+  } else if ((_code_0 & 127) == 77) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1037) {
+    return "ѝ";
+  } else if ((_code_0 & 127) == 13) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 237) {
     return "í";
-  } else if ((_code_0 & 63) == 45) {
+  } else if (_code_0 == 1261) {
+    return "ӭ";
+  } else if ((_code_0 & 127) == 109) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 941) {
+    return "έ";
+  } else if ((_code_0 & 127) == 45) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 221) {
     return "ý";
+  } else if (_code_0 == 1245) {
+    return "ӝ";
+  } else if (_code_0 == 1117) {
+    return "ѝ";
   } else if ((_code_0 & 63) == 29) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 253) {
     return "ý";
+  } else if (_code_0 == 1021) {
+    return "ͻ";
   } else if ((_code_0 & 63) == 61) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 195) {
     return "ã";
-  } else if ((_code_0 & 63) == 3) {
+  } else if (_code_0 == 1219) {
+    return "ӄ";
+  } else if ((_code_0 & 127) == 67) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1027) {
+    return "ѓ";
+  } else if ((_code_0 & 127) == 3) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 227) {
     return "ã";
+  } else if (_code_0 == 1251) {
+    return "ӣ";
   } else if ((_code_0 & 63) == 35) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 211) {
     return "ó";
+  } else if (_code_0 == 1235) {
+    return "ӓ";
+  } else if (_code_0 == 1107) {
+    return "ѓ";
   } else if ((_code_0 & 63) == 19) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 243) {
     return "ó";
+  } else if (_code_0 == 1267) {
+    return "ӳ";
   } else if ((_code_0 & 63) == 51) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 203) {
     return "ë";
-  } else if ((_code_0 & 63) == 11) {
+  } else if (_code_0 == 1227) {
+    return "ӌ";
+  } else if (_code_0 == 971) {
+    return "ϋ";
+  } else if ((_code_0 & 127) == 75) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1035) {
+    return "ћ";
+  } else if ((_code_0 & 127) == 11) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 235) {
     return "ë";
-  } else if ((_code_0 & 63) == 43) {
+  } else if (_code_0 == 1259) {
+    return "ӫ";
+  } else if ((_code_0 & 127) == 107) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 939) {
+    return "ϋ";
+  } else if ((_code_0 & 127) == 43) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 219) {
     return "û";
+  } else if (_code_0 == 1243) {
+    return "ӛ";
   } else if ((_code_0 & 63) == 27) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 251) {
@@ -1069,29 +1549,99 @@ function $fold_foldChar_latin(_c_0, _code_0) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 199) {
     return "ç";
+  } else if (_code_0 == 1223) {
+    return "ӈ";
+  } else if ((_code_0 & 127) == 71) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1031) {
+    return "ї";
+  } else if ((_code_0 & 127) == 7) {
+    return $fold_charStr(_c_0);
   } else if (_code_0 == 231) {
     return "ç";
-  } else if ((_code_0 & 15) == 7) {
+  } else if (_code_0 == 1255) {
+    return "ӧ";
+  } else if ((_code_0 & 63) == 39) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1015) {
+    return "ϸ";
+  } else if (_code_0 == 1143) {
+    return "ѷ";
+  } else if ((_code_0 & 63) == 55) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1111) {
+    return "ї";
+  } else if (_code_0 == 1239) {
+    return "ӗ";
+  } else if ((_code_0 & 63) == 23) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 207) {
     return "ï";
-  } else if ((_code_0 & 63) == 15) {
+  } else if (_code_0 == 975) {
+    return "ϗ";
+  } else if ((_code_0 & 127) == 79) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 911) {
+    return "ώ";
+  } else if ((_code_0 & 255) == 143) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1039) {
+    return "џ";
+  } else if ((_code_0 & 255) == 15) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 239) {
     return "ï";
-  } else if ((_code_0 & 63) == 47) {
+  } else if (_code_0 == 1263) {
+    return "ӯ";
+  } else if ((_code_0 & 127) == 111) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 943) {
+    return "ί";
+  } else if ((_code_0 & 127) == 47) {
     return $fold_charStr(_c_0);
   } else if (_code_0 == 255) {
     return "ÿ";
+  } else if (_code_0 == 1023) {
+    return "ͽ";
+  } else if (_code_0 == 895) {
+    return "ϳ";
+  } else if ((_code_0 & 63) == 63) {
+    return $fold_charStr(_c_0);
+  } else if (_code_0 == 1247) {
+    return "ӟ";
   } else {
     return $fold_charStr(_c_0);
+  }
+}
+function $fold_foldChar_greekUpper(_code_0) {
+  const _x_0 = $$Bool_and(_code_0 >= 913, _code_0 <= 929);
+  const _x_1 = $$Bool_and(_code_0 >= 931, _code_0 <= 937);
+  return _x_0 || _x_1;
+}
+function $fold_foldChar_cyrillicUpper(_code_0) {
+  const _x_0 = $$Bool_and(_code_0 >= 1040, _code_0 <= 1048);
+  const _x_1 = $$Bool_and(_code_0 >= 1050, _code_0 <= 1071);
+  return _x_0 || _x_1;
+}
+function $fold_foldChar_cyrillic(_c_0, _code_0, _upper_0) {
+  if (_upper_0) {
+    return $fold_charStr($$Char_from_u32(_code_0 + 32 >>> 0));
+  } else {
+    return $fold_foldChar_latin(_c_0, _code_0);
+  }
+}
+function $fold_foldChar_greek(_c_0, _code_0, _upper_0) {
+  if (_upper_0) {
+    return $fold_charStr($$Char_from_u32(_code_0 + 32 >>> 0));
+  } else {
+    return $fold_foldChar_cyrillic(_c_0, _code_0, $$fold_foldChar_cyrillicUpper(_code_0));
   }
 }
 function $fold_foldChar_if(_c_0, _code_0, _upper_0) {
   if (_upper_0) {
     return $fold_foldChar_ascii(_code_0);
   } else {
-    return $fold_foldChar_latin(_c_0, _code_0);
+    return $fold_foldChar_greek(_c_0, _code_0, $$fold_foldChar_greekUpper(_code_0));
   }
 }
 function $fold_foldChar_go(_c_0, _code_0) {
@@ -1127,6 +1677,45 @@ function $fold_matchesAny_any(_n_0, _needles_0) {
 }
 function $fold_matchesAny(_name_0, _needles_0) {
   return $fold_matchesAny_any($$fold_normalize(_name_0), _needles_0);
+}
+function $fold_ehBranco_faixa(_code_0, _lo_0, _hi_0) {
+  return $Bool_and(_code_0 >= _lo_0, _code_0 <= _hi_0);
+}
+function $fold_ehBranco_contiguos(_code_0) {
+  const _x_0 = $$fold_ehBranco_faixa(_code_0, 9, 13);
+  const _x_1 = $$fold_ehBranco_faixa(_code_0, 8192, 8202);
+  return _x_0 || _x_1;
+}
+function $fold_ehBranco(_c_0) {
+  const _u_0 = $$Char_to_u32(_c_0);
+  const _x_0 = _u_0 === 32;
+  const _x_1 = _u_0 === 160;
+  const _x_2 = _u_0 === 5760;
+  const _x_3 = _u_0 === 8232;
+  const _x_4 = _u_0 === 8233;
+  const _x_5 = _u_0 === 8239;
+  const _x_6 = _u_0 === 12288;
+  const _x_7 = _u_0 === 65279;
+  const _x_8 = _u_0 === 8287;
+  const _x_9 = _x_6 || _x_7;
+  const _x_10 = _x_4 || _x_5;
+  const _x_11 = _x_8 || _x_9;
+  const _x_12 = _x_2 || _x_3;
+  const _x_13 = _x_10 || _x_11;
+  const _x_14 = _x_0 || _x_1;
+  const _x_15 = _x_12 || _x_13;
+  const _x_16 = $$fold_ehBranco_contiguos(_u_0);
+  const _x_17 = _x_14 || _x_15;
+  return _x_16 || _x_17;
+}
+function $fold_soBrancos(_s_0) {
+  if (_s_0 === "") {
+    return true;
+  } else {
+    const _h_0 = _s_0.slice(0, char_len(_s_0));
+    const _t_0 = _s_0.slice(char_len(_s_0));
+    return $Bool_and($$fold_ehBranco(_h_0), $$fold_soBrancos(_t_0));
+  }
 }
 function $maxQuestion() {
   return 400;
@@ -1214,15 +1803,8 @@ function $cardRef(_book_0, _cited_0, _turn_0) {
 function $newItem(_question_0, _attempt_0, _difficulty_0, _name_0, _page_0, _path_0, _errorKind_0) {
   return { $: "ReviewItem", question: $$fitQuestion(_question_0), attempt: $$fitAttempt(_attempt_0), difficulty: $$fitDifficulty(_difficulty_0), ref: $$newRef(_name_0, _page_0, _path_0), errorKind: _errorKind_0 };
 }
-function $keepQuestion_blank(_blank_0) {
-  if (_blank_0) {
-    return false;
-  } else {
-    return true;
-  }
-}
 function $keepQuestion(_question_0) {
-  return $keepQuestion_blank($$String_is_empty($$String_trim(_question_0)));
+  return $Bool_not($$fold_soBrancos(_question_0));
 }
 function $keepItem(_item_0) {
   const _question_0 = _item_0["question"];
@@ -1777,13 +2359,17 @@ function $proposalEnters(_status_0) {
 }
 function $proposalNote_wordChar(_c_0) {
   const _u_0 = $$Char_to_u32(_c_0);
-  const _x_0 = $$Char_is_eq(_c_0, "_");
-  const _x_1 = $$Bool_and(_u_0 >= 768, _u_0 <= 879);
-  const _x_2 = $$Char_is_digit(_c_0);
+  const _x_0 = $$Bool_and(_u_0 >= 880, _u_0 <= 1023);
+  const _x_1 = $$Bool_and(_u_0 >= 1024, _u_0 <= 1279);
+  const _x_2 = $$Bool_and(_u_0 >= 768, _u_0 <= 879);
   const _x_3 = _x_0 || _x_1;
-  const _x_4 = $$Char_is_alpha(_c_0);
+  const _x_4 = $$Char_is_eq(_c_0, "_");
   const _x_5 = _x_2 || _x_3;
-  return _x_4 || _x_5;
+  const _x_6 = $$Char_is_digit(_c_0);
+  const _x_7 = _x_4 || _x_5;
+  const _x_8 = $$Char_is_alpha(_c_0);
+  const _x_9 = _x_6 || _x_7;
+  return _x_8 || _x_9;
 }
 function $proposalNote_mapChar(_h_0, _word_0) {
   if (_word_0) {
@@ -2344,11 +2930,17 @@ var $$reviewschedule_escapeKeyPart = $reviewschedule_escapeKeyPart;
 var $$reviewschedule_escapeKeyParts = $reviewschedule_escapeKeyParts;
 var $$reviewschedule_dayDiff = $reviewschedule_dayDiff;
 var $$Char_from_u32 = $Char_from_u32;
+var $$fold_foldChar_cyrillicUpper = $fold_foldChar_cyrillicUpper;
+var $$fold_foldChar_greekUpper = $fold_foldChar_greekUpper;
 var $$fold_asciiUpper = $fold_asciiUpper;
 var $$fold_foldChar = $fold_foldChar;
 var $$fold_normalize = $fold_normalize;
 var $$fold_matchesAny_hit = $fold_matchesAny_hit;
 var $$fold_matchesAny_any = $fold_matchesAny_any;
+var $$fold_ehBranco_faixa = $fold_ehBranco_faixa;
+var $$fold_ehBranco_contiguos = $fold_ehBranco_contiguos;
+var $$fold_ehBranco = $fold_ehBranco;
+var $$fold_soBrancos = $fold_soBrancos;
 var $$maxQuestion = $maxQuestion;
 var $$maxAttempt = $maxAttempt;
 var $$maxDifficulty = $maxDifficulty;
@@ -2629,6 +3221,10 @@ var review_default = {
   "fold:asciiUpper": run_lib((a0) => run_loop($fold_asciiUpper(a0)), 1),
   "fold:foldChar.ascii": run_lib((a0) => str_out(run_loop($fold_foldChar_ascii(a0))), 1),
   "fold:foldChar.latin": run_lib((a0, a1) => str_out(run_loop($fold_foldChar_latin(str_in(a0), a1))), 2),
+  "fold:foldChar.greekUpper": run_lib((a0) => run_loop($fold_foldChar_greekUpper(a0)), 1),
+  "fold:foldChar.cyrillicUpper": run_lib((a0) => run_loop($fold_foldChar_cyrillicUpper(a0)), 1),
+  "fold:foldChar.cyrillic": run_lib((a0, a1, a2) => str_out(run_loop($fold_foldChar_cyrillic(str_in(a0), a1, a2))), 3),
+  "fold:foldChar.greek": run_lib((a0, a1, a2) => str_out(run_loop($fold_foldChar_greek(str_in(a0), a1, a2))), 3),
   "fold:foldChar.if": run_lib((a0, a1, a2) => str_out(run_loop($fold_foldChar_if(str_in(a0), a1, a2))), 3),
   "fold:foldChar.go": run_lib((a0, a1) => str_out(run_loop($fold_foldChar_go(str_in(a0), a1))), 2),
   "fold:foldChar": run_lib((a0) => str_out(run_loop($fold_foldChar(str_in(a0)))), 1),
@@ -2636,6 +3232,10 @@ var review_default = {
   "fold:matchesAny.hit": run_lib((a0, a1) => run_loop($fold_matchesAny_hit(str_in(a0), str_in(a1))), 2),
   "fold:matchesAny.any": run_lib((a0, a1) => run_loop($fold_matchesAny_any(str_in(a0), a1)), 2),
   "fold:matchesAny": run_lib((a0, a1) => run_loop($fold_matchesAny(str_in(a0), a1)), 2),
+  "fold:ehBranco.faixa": run_lib((a0, a1, a2) => run_loop($fold_ehBranco_faixa(a0, a1, a2)), 3),
+  "fold:ehBranco.contiguos": run_lib((a0) => run_loop($fold_ehBranco_contiguos(a0)), 1),
+  "fold:ehBranco": run_lib((a0) => run_loop($fold_ehBranco(str_in(a0))), 1),
+  "fold:soBrancos": run_lib((a0) => run_loop($fold_soBrancos(str_in(a0))), 1),
   maxQuestion: run_lib(() => run_loop($maxQuestion()), 0),
   maxAttempt: run_lib(() => run_loop($maxAttempt()), 0),
   maxDifficulty: run_lib(() => run_loop($maxDifficulty()), 0),
@@ -2657,7 +3257,6 @@ var review_default = {
   firstRef: run_lib((a0) => run_loop($firstRef(a0)), 1),
   cardRef: run_lib((a0, a1, a2) => run_loop($cardRef(a0, a1, a2)), 3),
   newItem: run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($newItem(str_in(a0), str_in(a1), str_in(a2), str_in(a3), nat_in(a4), str_in(a5), a6)), 7),
-  "keepQuestion.blank": run_lib((a0) => run_loop($keepQuestion_blank(a0)), 1),
   keepQuestion: run_lib((a0) => run_loop($keepQuestion(str_in(a0))), 1),
   keepItem: run_lib((a0) => run_loop($keepItem(a0)), 1),
   sameRef: run_lib((a0, a1) => run_loop($sameRef(a0, a1)), 2),
