@@ -11,15 +11,15 @@ const path=require('node:path');
 function criarIndexador({BrowserWindow,registrar}) {
  /** @type {{janela:import('electron').BrowserWindow,arquivo:string,progresso:Function}|null} */
  let ativo=null;
- const fromIndexWindow=event=>!!ativo&&ativo.janela.webContents===event.sender;
+ const fromIndexWindow=event=>!!ativo&&ativo.janela.webContents===event.sender&&event.senderFrame===ativo.janela.webContents.mainFrame;
  registrar.handle('livros-indice-ler',event=>{
   const atual=ativo;
-  if(!atual||atual.janela.webContents!==event.sender)throw Error('livros: janela não autorizada');
+  if(!atual||atual.janela.webContents!==event.sender||event.senderFrame!==atual.janela.webContents.mainFrame)throw Error('livros: janela não autorizada');
   return fs.readFile(atual.arquivo);
  },{allowSender:fromIndexWindow});
  registrar.on('livros-indice-progresso',(event,pagina,total)=>{
   const atual=ativo;
-  if(atual&&atual.janela.webContents===event.sender&&Number.isInteger(pagina)&&Number.isInteger(total))atual.progresso(pagina,total);
+  if(atual&&atual.janela.webContents===event.sender&&event.senderFrame===atual.janela.webContents.mainFrame&&Number.isInteger(pagina)&&Number.isInteger(total))atual.progresso(pagina,total);
  },{allowSender:fromIndexWindow});
  return async (arquivo,progresso)=>{
   if(ativo)throw Error('livros: indexação já em andamento');

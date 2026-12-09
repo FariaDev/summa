@@ -71,9 +71,11 @@ test('channels() devolve o registro na ordem em que os hosts registraram', () =>
 
 /* ---- inventário gerado do registro -------------------------------------- */
 
-/* Exceções nomeadas (#633): hosts que as PRs abertas #704/#730/#731 ainda
-   tocam; migrar quando elas entrarem. Cada arquivo listado tem de continuar
-   com uso cru — migrou, sai da lista ou este teste reprova. */
+/* Exceções nomeadas (#633): os 7 hosts que as PRs abertas #730/#731 ainda
+   tocam; migrar quando elas entrarem (issue de follow-up aberta na revisão
+   da #742). Cada arquivo listado tem de continuar com o identificador cru —
+   migrou, sai da lista ou este teste reprova. `secao-quiz.cjs` e
+   `review-proposal-host.cjs` migraram quando a #704 entrou na main. */
 const RAW_EXCEPTIONS = new Map([
   ['sidechat-host.cjs', '#730/#731'],
   ['tutor-session-ipc.cjs', '#730 (chama o history-media já migrado passando o ipcMain cru; o canal confere o remetente por dentro)'],
@@ -82,8 +84,6 @@ const RAW_EXCEPTIONS = new Map([
   ['chat-export-host.cjs', '#730'],
   ['ambitus-bridge-wiring.cjs', '#730'],
   ['src/livros/tutor-host.cjs', '#730/#676'],
-  ['src/livros/secao-quiz.cjs', '#704'],
-  ['review-proposal-host.cjs', '#704'],
 ]);
 
 function productionFiles() {
@@ -189,20 +189,117 @@ test('todo canal do registro recusa remetente estranho e aceita o da Mesa', () =
   }
 });
 
-test('nenhum ipcMain.handle/on/removeListener cru fora do registrador e das exceções nomeadas', () => {
-  const rawCall = /ipcMain\??\.(handle|on|removeListener)\s*\(/;
-  const violations = [];
-  for (const rel of productionFiles()) {
-    if (RAW_EXCEPTIONS.has(rel) || rel === 'src/ipc-registrar.mts') continue;
-    const source = fs.readFileSync(path.join(deskDir, rel), 'utf8');
-    source.split('\n').forEach((line, index) => {
-      if (rawCall.test(line)) violations.push(`${rel}:${index + 1}: ${line.trim()}`);
-    });
+/* Ban do identificador (#742, revisão): varrer o literal `ipcMain.handle(`
+   deixava passar alias, destructuring, colchetes, handleOnce/once/
+   removeHandler, bind, require com outro nome e quebra de linha antes do
+   ponto. A regra simples: fora do registrador, do main que o cria e das
+   exceções nomeadas, o identificador `ipcMain` não aparece em código de
+   produção — comentário e string não contam (JSDoc pode citá-lo). */
+
+/* Tira comentários (respeitando strings e regex pela heurística do token
+   anterior) e devolve duas visões: o código com strings trocadas por '' e o
+   código com as strings intactas (para o acesso por colchetes ['ipcMain']). */
+function codeViews(source) {
+  let limpo = '';
+  let comStrings = '';
+  let prev = '';
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    const next = source[i + 1] ?? '';
+    if (ch === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') i++;
+      limpo += '\n'; comStrings += '\n'; continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) { if (source[i] === '\n') { limpo += '\n'; comStrings += '\n'; } i++; }
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      let j = i + 1;
+      while (j < source.length) {
+        if (source[j] === '\\') { j += 2; continue; }
+        if (source[j] === ch) break;
+        j++;
+      }
+      comStrings += source.slice(i, j + 1);
+      limpo += "''";
+      prev = 'x';
+      i = j;
+      continue;
+    }
+    if (ch === '/' && /[({[,;:!&|?+\-*/%=<>~^]/.test(prev)) {
+      let j = i + 1;
+      let inClass = false;
+      while (j < source.length) {
+        if (source[j] === '\\') { j += 2; continue; }
+        if (source[j] === '[') inClass = true;
+        else if (source[j] === ']') inClass = false;
+        else if (source[j] === '/' && !inClass) break;
+        else if (source[j] === '\n') break;
+        j++;
+      }
+      comStrings += source.slice(i, Math.min(j + 1, source.length));
+      limpo += "''";
+      prev = 'x';
+      i = j;
+      continue;
+    }
+    limpo += ch;
+    comStrings += ch;
+    if (!/\s/.test(ch)) prev = ch;
   }
-  assert.deepEqual(violations, []);
+  return {limpo, comStrings};
+}
+
+/* Arquivos (relativos ou absolutos) cujo código menciona o ipcMain cru:
+   o identificador solto no código limpo, ou o acesso por colchetes. */
+function arquivosComIpcMainCru(arquivos) {
+  const offenders = [];
+  for (const arquivo of arquivos) {
+    const source = fs.readFileSync(arquivo, 'utf8');
+    const {limpo, comStrings} = codeViews(source);
+    if (/\bipcMain\b/.test(limpo) || /\[\s*['"`]ipcMain['"`]/.test(comStrings)) offenders.push(arquivo);
+  }
+  return offenders;
+}
+
+test('o identificador ipcMain não aparece em produção fora do registrador, do main e das exceções', () => {
+  const alvo = productionFiles()
+    .filter(rel => !RAW_EXCEPTIONS.has(rel) && rel !== 'src/ipc-registrar.mts' && rel !== 'main.cjs')
+    .map(rel => path.join(deskDir, rel));
+  const offenders = arquivosComIpcMainCru(alvo).map(arquivo => path.relative(deskDir, arquivo).split(path.sep).join('/'));
+  assert.deepEqual(offenders, []);
   for (const rel of RAW_EXCEPTIONS.keys()) {
     const source = fs.readFileSync(path.join(deskDir, rel), 'utf8');
-    assert.ok(rawCall.test(source), `${rel} saiu da lista de exceções: migrou, então tire-a de RAW_EXCEPTIONS`);
+    const {limpo} = codeViews(source);
+    assert.ok(/\bipcMain\b/.test(limpo), `${rel} saiu da lista de exceções: migrou, então tire-a de RAW_EXCEPTIONS`);
+  }
+});
+
+/* Cada forma que o revisor plantou tem de reprovar: arquivo temporário real
+   sob desk/src, varredura de verdade, remoção no fim. */
+test('mutantes plantados (alias, destructuring, colchetes, handleOnce, once, removeHandler, bind, require, quebra de linha) reprovam', () => {
+  const formas = new Map([
+    ['alias', "const canal = ipcMain;\ncanal.handle('x', () => {});\n"],
+    ['destructuring', "const {ipcMain} = require('electron');\nipcMain.handle('x', () => {});\n"],
+    ['colchetes', "electron['ipcMain'].handle('x', () => {});\n"],
+    ['handleOnce', "ipcMain.handleOnce('x', () => {});\n"],
+    ['once', "ipcMain.once('x', () => {});\n"],
+    ['removeHandler', "ipcMain.removeHandler('x');\n"],
+    ['bind', "const h = ipcMain.handle.bind(ipcMain);\n"],
+    ['require outro nome', "const e = require('electron').ipcMain;\ne.handle('x', () => {});\n"],
+    ['quebra de linha', "ipcMain\n  .handle('x', () => {});\n"],
+  ]);
+  for (const [nome, codigo] of formas) {
+    const temporario = path.join(deskDir, 'src', `mutante-ipc-${nome.replaceAll(' ', '-')}.cjs`);
+    fs.writeFileSync(temporario, codigo);
+    try {
+      assert.deepEqual(arquivosComIpcMainCru([temporario]), [temporario], `mutante "${nome}" passou despercebido`);
+    } finally {
+      fs.rmSync(temporario, {force: true});
+    }
   }
 });
 

@@ -226,7 +226,7 @@ async function secaoCom(t, raw){
   paginasRespostas:[],blocos:[{pagina:1,texto:'Texto'}]}));
  await fs.writeFile(path.join(dir,'livro.pdf'),'fixture');
  const handlers=new Map(),log=[];
- const host=quizHost.registrarQuizSecao({runtime,ipcMain:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
+ const host=quizHost.registrarQuizSecao({runtime,registrar:{handle:(name,fn)=>handlers.set(name,fn)},allowSender:()=>true,
   language:()=>'pt-BR',worker:()=>new FakeWorker(raw),reviewPayload:()=>[],log:(_scope,error)=>log.push(error)});
  t.after(()=>host.close());
  return {abrir:()=>handlers.get('livros-quiz-abrir')({},id,1),log};

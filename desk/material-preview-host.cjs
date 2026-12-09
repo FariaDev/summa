@@ -43,7 +43,7 @@ function assertPreviewPayload(payload){
  * }} deps
  * @example createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent}).register(registrar);
  */
-function createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent, allowSender=()=>true, contextName=()=>''}) {
+function createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent, allowSender, contextName=()=>''}) {
  let job=null;
  function cancel(requestId) {
   if(job&&(!requestId||job.requestId===requestId)){
@@ -52,7 +52,7 @@ function createMaterialPreviewHost({renderPdf, captureScope, scopeIsCurrent, all
   return false;
  }
  async function preview(event,payload) {
-  if(!allowSender(event))throw Error(message('err.ipc.senderDenied',{channel:'material-preview'}));
+  if(typeof allowSender!=='function'||!allowSender(event))throw Error(message('err.ipc.senderDenied',{channel:'material-preview'}));
   assertPreviewPayload(payload);
   const {title='',markdown,revision,requestId,model,options}=payload;
   const scope=captureScope();

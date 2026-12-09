@@ -41,11 +41,11 @@ function createPdfPageRenderer({createWindow, html, registrar, readFile = (file)
   let windowPromise = null;
   /* Só a janela de render, só o arquivo da chamada em curso: o resto é recusado. */
   registrar.handle(PDF_RENDER_READ_CHANNEL, (event, file) => {
-    if (!renderContents || event.sender !== renderContents || typeof file !== 'string' || file === '' || file !== current) {
+    if (!renderContents || event.sender !== renderContents || event.senderFrame !== renderContents.mainFrame || typeof file !== 'string' || file === '' || file !== current) {
       throw Error('caminho de PDF não autorizado para render');
     }
     return readFile(file);
-  }, {allowSender: (event) => !!renderContents && event.sender === renderContents});
+  }, {allowSender: (event) => !!renderContents && event.sender === renderContents && event.senderFrame === renderContents.mainFrame});
 
   function dropWindow() {
     windowPromise = null;

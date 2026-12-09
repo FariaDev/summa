@@ -301,7 +301,7 @@ const reviewProposalHost=createReviewProposalHost({
  allowSender:trustedMainSender,
  timeoutMs:Number(process.env.LEARNING_DESK_REVIEW_PROPOSAL_TIMEOUT_MS)||undefined,log:appendLog,
 });
-reviewProposalHost.register(ipcMain);
+reviewProposalHost.register(registrar);
 /* Prévia do tutor (#42): janela escondida, offline, com o mesmo quadro isolado
    da conversa (sessão, protocolo e guardas do runtime). Mede antes de publicar
    e responde à ferramenta de prévia; nada é gravado. */
@@ -354,7 +354,7 @@ const lerLivroTutor=require('./src/livros/tutor-leitura.cjs').criarLeituraTutor(
  runtime,tentativas:(id,exercicioId)=>tentativasExercicio(runtime,id,exercicioId),
 });
 const depsAtividadeLivro={
- ipcMain,registrar,runtime,allowSender:trustedMainSender,language:()=>languageHost.ui(),reviewPayload,log:appendLog,
+ registrar,runtime,allowSender:trustedMainSender,language:()=>languageHost.ui(),reviewPayload,log:appendLog,
  worker:({cwd,systemPrompt})=>defaultEngine()==='claude'
   ?require('./src/agents/claude-review-draft.cjs').createClaudeDraftBridge({cwd,systemPrompt,claudePath:claudeBinary(),
    detectClaude:claudeDetector(),sdkLoader:testClaudeSdkLoader()})

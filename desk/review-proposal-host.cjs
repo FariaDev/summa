@@ -212,7 +212,7 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
   }
 
   function respond(event, payload) {
-    if (typeof allowSender === 'function' && !allowSender(event)) throw new Error(message('err.ipc.senderDenied', {channel: 'review-proposal-respond'}));
+    if (typeof allowSender !== 'function' || !allowSender(event)) throw new Error(message('err.ipc.senderDenied', {channel: 'review-proposal-respond'}));
     const id = typeof payload?.id === 'string' ? payload.id : '';
     const job = pending.get(id);
     if (!job) return {ok: false, stale: true};
@@ -257,8 +257,8 @@ function createReviewProposalHost({window: windowOf, scopeIsCurrent, canReview =
     for (const id of [...pending.keys()]) cancel(id, reason);
   }
 
-  function register(ipcMain) {
-    ipcMain.handle('review-proposal-respond', (event, payload) => respond(event, payload));
+  function register(registrar) {
+    registrar.handle('review-proposal-respond', (event, payload) => respond(event, payload));
   }
 
   return {propose, respond, cancelAll, register, get pending() { return pending; }};

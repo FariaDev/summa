@@ -234,14 +234,14 @@ function registerSidechatWindowGuard(win,getTheme,host={}){
  }
  if(host.registrar&&typeof host.registrar.handle==='function')host.registrar.handle('sidechat-always-on-top',(event,payload)=>{
   const sender=event?.sender;
-  const fromMain=sender===win.webContents;
-  const fromChild=[...children].some(child=>sender===child.webContents);
+  const fromMain=sender===win.webContents&&event?.senderFrame===win.webContents.mainFrame;
+  const fromChild=[...children].some(child=>sender===child.webContents&&event?.senderFrame===child.webContents.mainFrame);
   if(!fromMain&&!fromChild)return;
   if(typeof payload?.on!=='boolean')throw Error(`Sempre por cima inválido: esperado booleano, recebido ${payload?.on===undefined?'ausente':typeof payload.on}`);
   for(const child of [...children])try{if(typeof child.setAlwaysOnTop==='function')child.setAlwaysOnTop(payload.on);}catch{}
   savePatch({sidechatAlwaysOnTop:payload.on});
   return payload.on;
- },{allowSender:event=>event?.sender===win.webContents||[...children].some(child=>event?.sender===child.webContents)});
+ },{allowSender:event=>{const from=(w=>event?.sender===w.webContents&&event?.senderFrame===w.webContents.mainFrame);return from(win)||[...children].some(from);}});
 }
 
 module.exports={SIDECHAT_WINDOW_NAME,sidechatChildWindowOptions,decideSidechatWindowOpen,resolveSidechatPlacement,guardSidechatChildWindow,registerSidechatWindowGuard};

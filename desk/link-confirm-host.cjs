@@ -59,7 +59,7 @@ function createLinkConfirmHost({send, allowSender, newId = () => crypto.randomUU
   }
 
   function respond(event, payload) {
-    if (typeof allowSender === 'function' && !allowSender(event)) {
+    if (typeof allowSender !== 'function' || !allowSender(event)) {
       throw new Error(message('err.ipc.senderDenied', {channel: 'link-confirm-respond'}));
     }
     const id = typeof payload?.id === 'string' ? payload.id : '';

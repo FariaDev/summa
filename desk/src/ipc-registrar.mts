@@ -36,6 +36,23 @@ export type IpcRegistrar = {
  * @param deps `ipcMain` do Electron, a guarda da janela principal e o tradutor de erro
  * @example const registrar = createIpcRegistrar({ipcMain, allowSender: trustedMainSender, message}); registrar.handle('save-config', listener);
  */
+export function electronIpcAvailable(electronModule: any): boolean {
+  return !!electronModule && typeof electronModule === 'object' && !!electronModule.ipcMain && typeof electronModule.ipcMain.handle === 'function';
+}
+
+/**
+ * Registrador a partir do módulo do Electron já carregado, para o código que
+ * não recebe o `ipcMain` do main por parâmetro (a janela de print do
+ * material-pdf, que monta o Electron sozinha). A única menção ao `ipcMain`
+ * cru fica aqui dentro — o arquivo do chamador nem o nomeia.
+ * @param electronModule o objeto devolvido por `require('electron')`
+ * @param message tradutor de erro, como em createIpcRegistrar
+ * @example const registrar = createElectronRegistrar(electron, uiMsg);
+ */
+export function createElectronRegistrar(electronModule: any, message: (key: string, args?: Record<string, unknown>) => string): IpcRegistrar {
+  return createIpcRegistrar({ipcMain: electronModule?.ipcMain, message});
+}
+
 export function createIpcRegistrar({ipcMain, allowSender = null, message}: IpcRegistrarDeps): IpcRegistrar {
   const registered: RegisteredChannel[] = [];
   const guardOf = (options?: RegistrarOptions): SenderGuard | null => options?.allowSender ?? allowSender ?? null;
