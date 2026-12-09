@@ -975,7 +975,7 @@ if(only('flags')){
    await page.waitForFunction(()=>document.querySelector('.pdf-panel .pdf-document')?.children.length>0,undefined,{timeout:30000});
    const summary=await page.locator('#context-summary').textContent();
    assert.equal(await page.locator('#include-refs').getAttribute('aria-pressed'),'true');
-   assert.match(summary,/Limites\.pdf, p\.\s?1 \+1/,'com a flag desligada as referências dos dois painéis continuam no contexto (o segundo vira "+1")');
+   assert.match(summary,/Limites\.pdf p\.\s?1, \S+\.pdf p\.\s?1/,'com a flag desligada as referências dos dois painéis continuam no contexto (os dois nomeados, #789)');
    assert.doesNotMatch(summary,/Enunciado|Lista/,'sem studyContext o título de estudo não entra');
   });
 
