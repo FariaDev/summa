@@ -311,3 +311,143 @@ test('o núcleo do cartão recusa alternativa vazia, repetida ou resposta fora',
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um']),lista(['v1','v2']),'v1'),false);
  assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v3'),false);
 });
+
+/* Cobertura comportamental dos ramos que a suíte acima não exercitava:
+   embrulho em quiz/card, mapa com valores-objeto, itens não-objeto, limites
+   de options/question, multiSelect e as mensagens com recebido/esperado. */
+test('objeto embrulhado em quiz/card é desembrulhado; lista ou texto embrulhado não',()=>{
+ const dentro={question:'Q?',options:[{label:'A',text:'um'},{label:'B',text:'dois'}],correctAnswer:'B'};
+ assert.equal(normalizarRespostaDoQuiz({quiz:dentro}).correctAnswer,'dois');
+ assert.equal(normalizarRespostaDoQuiz({card:dentro}).correctAnswer,'dois');
+ assert.throws(()=>normalizarRespostaDoQuiz({quiz:[dentro]}),
+  /question inválido: recebido undefined; esperado string\(1\.\.4000\)/);
+ assert.throws(()=>normalizarRespostaDoQuiz({quiz:'texto'}),
+  /question inválido: recebido undefined; esperado string\(1\.\.4000\)/);
+});
+
+test('mapa de alternativas com valores-objeto lê o texto; valor nulo é recusado no núcleo',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Q?',alternatives:{A:{text:'um'},B:{text:'dois'}},correct:'B'});
+ assert.deepEqual(card.options.map(option=>option.label),['um','dois']);
+ assert.equal(card.correctAnswer,'dois');
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',alternatives:{A:null,B:'dois'},correct:'B'}),
+  /alternativas não vazias/);
+});
+
+test('alternativa que não é texto nem objeto é recusada citando o índice e o esperado',()=>{
+ for(const item of [42,null,true,['lista']]){
+  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[item,'segunda'],correctAnswer:'segunda'}),
+   (error)=>error instanceof QuizDoModeloError
+    && error.message.includes('options[0] inválido')
+    && error.message.includes('esperado texto ou objeto {label, text} da alternativa'),
+   `item ${JSON.stringify(item)}`);
+ }
+});
+
+test('letter numérico isolado vale como marcador; resposta "2" sem parêntese não resolve',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {letter:'1',text:'um'},{letter:'2',text:'dois'}],correctAnswer:'2)'});
+ assert.equal(card.correctAnswer,'dois');
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {letter:'1',text:'um'},{letter:'2',text:'dois'}],correctAnswer:'2'}),
+  /alternativas não vazias/);
+});
+
+test('prefixo numérico sai do texto e a resposta com parêntese resolve pela letra',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:['1) três','2) quatro'],correctAnswer:'2)'});
+ assert.deepEqual(card.options.map(option=>option.label),['três','quatro']);
+ assert.equal(card.correctAnswer,'quatro');
+});
+
+test('resposta em forma de marcador (Option B, opção b, B), alternativa B) resolve pela letra',()=>{
+ const opcoes=[{label:'A',text:'um'},{label:'B',text:'dois'}];
+ for(const answer of ['B','Option B','opção b','B)','b.','alternativa B']){
+  assert.equal(normalizarRespostaDoQuiz({question:'Q?',options:opcoes,correctAnswer:answer}).correctAnswer,'dois',answer);
+ }
+});
+
+test('correctAnswer nula cai para outra chave; objeto vazio ou lista é recusado citando o recebido',()=>{
+ const base={question:'Q?',options:[{label:'A',text:'um'},{label:'B',text:'dois'}]};
+ assert.equal(normalizarRespostaDoQuiz({...base,correctAnswer:null,answer:'B'}).correctAnswer,'dois');
+ assert.equal(normalizarRespostaDoQuiz({...base,correctAnswer:{text:'dois'}}).correctAnswer,'dois');
+ assert.throws(()=>normalizarRespostaDoQuiz({...base,correctAnswer:{}}),
+  /correctAnswer inválido: recebido \{\}; esperado o texto, o valor ou o marcador de uma das opções/);
+ assert.throws(()=>normalizarRespostaDoQuiz({...base,correctAnswer:['B']}),
+  /correctAnswer inválido: recebido array\(1\); esperado o texto, o valor ou o marcador/);
+ assert.throws(()=>normalizarRespostaDoQuiz({...base}),
+  /correctAnswer inválido: recebido undefined; esperado o texto, o valor ou o marcador/);
+});
+
+test('duas opções com o mesmo marcador tornam a resposta ambígua (mensagem com rótulo)',()=>{
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'um'},{label:'A',text:'dois'}],correctAnswer:'A'}),
+  (error)=>error instanceof QuizDoModeloError
+   && error.message.includes('correctAnswer inválido')
+   && error.message.includes('uma única alternativa com esse texto, valor ou marcador'));
+});
+
+test('multiSelect recusa com código próprio; limites de question e options citam recebido e esperado',()=>{
+ const base={question:'Q?',options:['um','dois'],correctAnswer:'um'};
+ assert.throws(()=>normalizarRespostaDoQuiz({...base,multiSelect:true}),
+  (error)=>error instanceof QuizDoModeloError && error.code==='multiSelect' && /single answer required/.test(error.message));
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:Array.from({length:11},(_,i)=>`opção ${i}`),correctAnswer:'opção 0'}),
+  /options inválido: recebido array\(11\); esperado array\(2\.\.10\) de alternativas/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:'não-lista',correctAnswer:'um'}),
+  /options inválido: recebido "não-lista"; esperado array\(2\.\.10\) de alternativas/);
+ assert.throws(()=>normalizarRespostaDoQuiz({options:['um','dois'],correctAnswer:'um'}),
+  /question inválido: recebido undefined; esperado string\(1\.\.4000\)/);
+});
+
+test('entrada que não é objeto de pergunta é recusada citando o formato esperado',()=>{
+ for(const bruto of [null,42,['lista'],undefined]){
+  assert.throws(()=>normalizarRespostaDoQuiz(bruto),
+   (error)=>error instanceof QuizDoModeloError
+    && error.message.includes('quiz inválido')
+    && error.message.includes('esperado objeto {question, options, correctAnswer}'),
+   `entrada ${JSON.stringify(bruto)}`);
+ }
+});
+
+test('texto sem JSON cita o formato esperado; BOM e cerca sem lang são aceitos',()=>{
+ assert.throws(()=>normalizarRespostaDoQuiz('sem JSON nenhum'),
+  /quiz inválido: recebido "sem JSON nenhum"; esperado JSON \{question, options, correctAnswer\}/);
+ const bom=normalizarRespostaDoQuiz('\uFEFF{"question":"Q?","options":["um","dois"],"correctAnswer":"um"}');
+ assert.equal(bom.correctAnswer,'um');
+ const cercado=normalizarRespostaDoQuiz('antes ```\n{"question":"Q?","options":["um","dois"],"correctAnswer":"dois"}\n``` depois');
+ assert.equal(cercado.correctAnswer,'dois');
+});
+
+test('explanation em texto é preservada na pergunta normalizada',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:['um','dois'],correctAnswer:'um',explanation:'porque sim'});
+ assert.equal(card.explanation,'porque sim');
+});
+
+test('description que é só metadado em português não vira texto visível',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',description:'Opção B'},{label:'B',text:'texto'}],correctAnswer:'A'});
+ assert.equal(card.options[0].label,'A');
+});
+
+test('sinônimos de chave do modelo e JSON embutido sem cerca são aceitos',()=>{
+ const porTitle=normalizarRespostaDoQuiz({pergunta:'Q?',opcoes:[{title:'um'},{content:'dois'}],resposta:'um'});
+ assert.deepEqual(porTitle.options.map(option=>option.label),['um','dois']);
+ assert.equal(porTitle.correctAnswer,'um');
+ const porEnunciado=normalizarRespostaDoQuiz({enunciado:'Q?',alternativas:['um','dois'],solution:'dois'});
+ assert.equal(porEnunciado.correctAnswer,'dois');
+ const porQuestionText=normalizarRespostaDoQuiz({questionText:'Q?',choices:['um','dois'],correct_option:'um'});
+ assert.equal(porQuestionText.correctAnswer,'um');
+ const porCorrectAnswer=normalizarRespostaDoQuiz({prompt:'Q?',options:['um','dois'],correct_answer:'dois'});
+ assert.equal(porCorrectAnswer.correctAnswer,'dois');
+ const embutido=normalizarRespostaDoQuiz('Devolvo: {"question":"Q?","options":["um","dois"],"correctAnswer":"um"} fim.');
+ assert.equal(embutido.correctAnswer,'um');
+});
+
+test('exatamente 10 opções valem; lista no mapa e options no embrulho têm o próprio destino',()=>{
+ const dez=Array.from({length:10},(_,i)=>`opção ${i}`);
+ assert.equal(normalizarRespostaDoQuiz({question:'Q?',options:dez,correctAnswer:'opção 9'}).options.length,10);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',alternatives:{A:['x'],B:'dois'},correct:'B'}),
+  /alternativas não vazias/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',quiz:{options:['um','dois'],correctAnswer:'um'}}),
+  /options inválido: recebido null; esperado array\(2\.\.10\) de alternativas/);
+ assert.throws(()=>normalizarRespostaDoQuiz('[1,2]'),
+  /quiz inválido: recebido array\(2\); esperado objeto \{question, options, correctAnswer\}/);
+});
