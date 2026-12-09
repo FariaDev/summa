@@ -112,3 +112,82 @@ await withArtifacts('settings-course-removal',async ctx=>{
  assert.deepEqual(errors,[]);
  console.log('PASS: remover matéria nas Configurações esconde a descoberta do cofre depois de salvar e reiniciar; re-adicionar a pasta a traz de volta.');
 });
+
+/* #663: matéria com pasta temporariamente ausente (disco externo desmontado)
+   não aparece no formulário, mas salvar outra coisa nas Configurações não
+   pode apagá-la do config.json: ela continua lá, intacta, e volta à tela
+   quando a pasta retorna. É o caminho real do handler `save-config` do main
+   (click em Salvar → IPC → config.json), não a composição das funções. */
+await withArtifacts('settings-missing-course',async ctx=>{
+ const runtime=ctx.runtime=newRuntime('course-missing');
+ const vault=path.join(runtime,'learning');
+ fs.mkdirSync(path.join(vault,'Courses'),{recursive:true});
+ const manual=path.join(runtime,'minha-materia');
+ fs.mkdirSync(manual,{recursive:true});
+ fs.writeFileSync(path.join(manual,'lista.pdf'),tinyPdf('Lista'));
+ const absent=path.join(runtime,'disco-externo','Física I');
+ const absentEntry={id:'fisica',name:'Física',path:absent,color:'#2244aa'};
+ writeConfigJson(runtime,{
+  runtimePath:runtime,
+  vaultPath:vault,
+  courses:[{id:'minha-materia',name:'Minha matéria',path:manual},absentEntry]
+ });
+ const configFile=path.join(runtime,'config.json');
+ const readConfig=()=>JSON.parse(fs.readFileSync(configFile,'utf8'));
+ const entry=writeUserDataEntry(runtime);
+ const env=deskEnv(runtime);
+ delete env.LEARNING_DESK_RUNTIME;
+ const launch=()=>electron.launch({args:[entry],cwd:DESK,env});
+ const ready=page=>page.waitForSelector('.pdf-panel',{timeout:30000});
+ const tabs=page=>page.evaluate(()=>[...document.querySelectorAll('#course-tabs button[role="tab"]')].map(button=>button.dataset.id).filter(Boolean));
+ const open=async page=>{
+  await page.keyboard.press('ControlOrMeta+,');
+  await page.waitForSelector('#settings-dialog[open]');
+ };
+ const rows=page=>page.evaluate(()=>[...document.querySelectorAll('#cfg-courses .cfg-course')]
+  .map(row=>({id:row.dataset.id,name:row.querySelector('.cfg-name').value,path:row.querySelector('.cfg-path').value}))
+  .filter(row=>row.path));
+ const save=async page=>{
+  await page.locator('#settings-save').click();
+  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open,undefined,{timeout:15000});
+  await page.waitForSelector('.pdf-panel',{timeout:15000});
+ };
+
+ ctx.app=await launch();
+ let page=await ctx.app.firstWindow();
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await ready(page);
+ await freezeMotion(page);
+ assert.ok((await tabs(page)).includes('minha-materia'),'a matéria presente abre na barra');
+ assert.ok(!(await tabs(page)).includes('fisica'),'a de pasta ausente não aparece na barra');
+ await open(page);
+ assert.deepEqual(await rows(page).then(list=>list.map(row=>row.id)),['minha-materia'],'a ausente não é linha do formulário');
+
+ /* Salvar outra coisa (renomear a presente) pelo botão Salvar de verdade. */
+ await page.locator('#cfg-courses .cfg-course[data-id="minha-materia"] .cfg-name').fill('Matéria renomeada');
+ await save(page);
+ const saved=readConfig();
+ assert.deepEqual(saved.courses,[
+  {id:'minha-materia',name:'Matéria renomeada',path:manual},
+  absentEntry
+ ],'depois do Salvar real, a matéria de pasta ausente continua no config.json, intacta');
+ assert.deepEqual(saved.hiddenCourses,[],'ela não vira oculta: nunca foi removida');
+
+ /* O disco volta: a matéria reaparece na barra e nas Configurações. */
+ fs.mkdirSync(absent,{recursive:true});
+ await ctx.app.close();
+ ctx.app=await launch();
+ page=await ctx.app.firstWindow();
+ page.on('pageerror',error=>errors.push(error.message));
+ await ready(page);
+ await freezeMotion(page);
+ assert.ok((await tabs(page)).includes('fisica'),'com a pasta de volta, a matéria reaparece na barra');
+ await open(page);
+ assert.deepEqual((await rows(page)).map(row=>row.id).sort(),['fisica','minha-materia'],'e volta a ser linha nas Configurações');
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
+ await ctx.app.close();
+
+ assert.deepEqual(errors,[]);
+ console.log('PASS: salvar nas Configurações preserva matéria de pasta ausente no config.json, e ela volta quando a pasta retorna.');
+});

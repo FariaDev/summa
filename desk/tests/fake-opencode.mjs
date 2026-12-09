@@ -198,7 +198,7 @@ export function fakeReply(text) {
   *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'network'|'model-not-found'|'model-not-found-session-error'|'auth-invalid-grant'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
  *   queueLog?: (entry: object) => void, refusalLog?: (entry: object) => void,
  *   emptyCatalogReads?: number, partialCatalogReads?: number, catalogHiddenModels?: string[], announceModel?: boolean,
- *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number,
+ *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number, modelPostDelayMs?: number,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
  *   autoCompact?: ''|'ended'|'failed', autoCompactAfter?: number, autoCompactDelayMs?: number, autoCompactText?: string, autoCompactMessage?: string, autoCompactDuring?: boolean,
@@ -218,7 +218,7 @@ export async function createFakeOpencodeServe(options = {}) {
   const autoCompactMessage = String(options.autoCompactMessage || '');
   const manualCompact = options.manualCompact === 'failed' ? 'failed' : options.manualCompact === 'ended' ? 'ended' : '';
   const manualCompactMessage = String(options.manualCompactMessage || '');
-  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModelTurn: String(options.refuseModelTurn || ''), defaultModelStatus: Number(options.defaultModelStatus) || 200, defaultModelNull: !!options.defaultModelNull, defaultModelDelay: Math.max(0, Number(options.defaultModelDelayMs) || 0)};
+  const state = {promptStatus: options.promptStatus || 200, instructionsStatus: options.instructionsStatus || 0, instructionMaxBytes: options.instructionMaxBytes || 0, dropAfterAccept: !!options.dropAfterAccept, ask: !!options.ask, permission: options.permission || null, permissionEvent: options.permissionEvent || 'asked', permissionReply: options.permissionReply || 'decision', tool: options.tool || null, steps: options.steps || null, mcpCall: options.mcpCall || null, mcpStatus: options.mcpStatus || 'connected', mcpPendingFile: options.mcpPendingFile || '', mcpReplaceRecovers: !!options.mcpReplaceRecovers, mcpDeleted: false, failTurn: options.failTurn || '', pageSize: options.pageSize || 0, turnDelay: options.turnDelayMs ?? 10, stream: options.stream || null, mcpCalls: Array.isArray(options.mcpCalls) ? [...options.mcpCalls] : null, tokens: options.tokens || {input: 900, output: 100, reasoning: 0, cache: {read: 0, write: 0}}, chaos: new Set(Array.isArray(options.chaos) ? options.chaos : []), refusePrefix: options.refusePrefix || '', revertStatus: options.revertStatus ?? 200, reviewDraft: String(reviewDraft || ''), reviewDelay: reviewDelayMs, mcpBefore: String(mcpBefore || ''), mcpAfter: String(mcpAfter || ''), historyHoldFile: String(options.historyHoldFile || ''), lastMcpResult: '', announceModel: !!options.announceModel, catalogDelay: Math.max(0, Number(options.catalogDelayMs) || 0), refuseModelTurn: String(options.refuseModelTurn || ''), defaultModelStatus: Number(options.defaultModelStatus) || 200, defaultModelNull: !!options.defaultModelNull, defaultModelDelay: Math.max(0, Number(options.defaultModelDelayMs) || 0), modelPostDelay: Math.max(0, Number(options.modelPostDelayMs) || 0)};
   const requests = [];
   const sessions = new Map();
   const mcp = new Map();
@@ -720,9 +720,16 @@ export async function createFakeOpencodeServe(options = {}) {
     if (req.method === 'PATCH' && tail === '') return json(res, 204);
     if (req.method === 'POST' && tail === '/model') {
       /* O 2.3.2/2.4.5 aceitam qualquer ref na escrita; a recusa vem no turno
-         (`provider.no-route`). O fake não inventa validação aqui (#528). */
-      session.model = body?.model;
-      return json(res, 204);
+         (`provider.no-route`). O fake não inventa validação aqui (#528).
+         `modelPostDelayMs` segura a escrita (§657): o envio novo cai entre o
+         pedido e a resposta, como na rede real. */
+      const apply = () => {
+        session.model = body?.model;
+        return json(res, 204);
+      };
+      if (state.modelPostDelay) setTimeout(apply, state.modelPostDelay).unref?.();
+      else apply();
+      return;
     }
     if (req.method === 'GET' && tail.startsWith('/message')) {
       const reply = () => {

@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {parseQuiz} from '../src/livros/secao-quiz.cjs';
 import quizHost from '../src/livros/secao-quiz.cjs';
-import {normalizarRespostaDoQuiz} from '../src/livros/quiz-resposta.mts';
+import {normalizarRespostaDoQuiz,QuizDoModeloError} from '../src/livros/quiz-resposta.mts';
 import provaHost from '../src/livros/prova-capitulo.cjs';
 import {textoDaFalha} from '../src/livros/falha-geracao.mjs';
 import review from '../review.cjs';
@@ -63,8 +63,9 @@ test('alternativa de uma letra é legítima; text presente e vazio é recusado',
  assert.equal(strings.correctAnswer,'B');
  const iguais=normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'A'},{label:'B',text:'B'}],correctAnswer:'A'});
  assert.deepEqual(iguais.options.map(option=>option.label),['A','B']);
- assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:['A','a'],correctAnswer:'A'}),
-  /alternativas não vazias/);
+ /* `A`/`a` sem value: símbolo curto, a caixa é o significado (revisão da #668). */
+ const curtos=normalizarRespostaDoQuiz({question:'Q?',options:['A','a'],correctAnswer:'A'});
+ assert.equal(curtos.correctAnswer,'A');
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:''},{label:'B',text:'texto'}],correctAnswer:'A'}),
   /options\[0\]\.text.*não vazio/);
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[{label:'A',text:'   '},{label:'B',text:'texto'}],correctAnswer:'B'}),
@@ -140,6 +141,47 @@ test('duas alternativas com o mesmo texto visível são recusadas',()=>{
  assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
   {label:'A',text:'um',value:'x'},{label:'B',text:'dois',value:'x'}],correctAnswer:'x'}),
   /uma única alternativa/);
+});
+
+test('alternativas gêmeas sob dobra Unicode ou com o mesmo texto visível são recusadas (#658/#661)',()=>{
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'É energia'},{label:'B',text:'é energia'}],correctAnswer:'É energia'}),
+  /alternativas não vazias/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'Água'},{label:'B',text:'água'},{label:'C',text:'fogo'}],correctAnswer:'água'}),
+  /alternativas não vazias/);
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'quatro',value:'x1'},{label:'B',text:'quatro',value:'x2'}],correctAnswer:'x1'}),
+  /alternativas não vazias/);
+ assert.throws(()=>parseQuiz(JSON.stringify({question:'Q?',options:[
+  {label:'A',text:'quatro',value:'x1'},{label:'B',text:'quatro',value:'x2'}],correctAnswer:'x2'})),
+  (error)=>error instanceof QuizDoModeloError && error.code==='formato');
+});
+
+test('símbolo curto que difere só na caixa é alternativa legítima, com values distintos (revisão #658/#661)',()=>{
+ const simbolos=(texta,textb)=>normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:texta,value:'x1'},{label:'B',text:textb,value:'x2'}],correctAnswer:'x2'});
+ assert.equal(simbolos('ΔH','δh').correctAnswer,'x2');
+ assert.equal(simbolos('mL','ML').correctAnswer,'x2');
+ assert.equal(simbolos('S','s').correctAnswer,'x2');
+ assert.equal(simbolos('x','X').correctAnswer,'x2');
+ assert.deepEqual(parseQuiz(JSON.stringify({question:'Q?',options:[
+  {label:'A',text:'ΔH',value:'x1'},{label:'B',text:'δh',value:'x2'}],correctAnswer:'x1'})).correctValues,['x1']);
+});
+
+test('símbolo curto sem value explícito também é aceito nos Livros, e `X` não casa com `x` (revisão #668)',()=>{
+ assert.equal(normalizarRespostaDoQuiz({question:'Q?',options:['S','s'],correctAnswer:'s'}).correctAnswer,'s');
+ assert.deepEqual(parseQuiz(JSON.stringify({question:'Q?',options:['x','X'],correctAnswer:'X'})).correctValues,['X']);
+ assert.equal(normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'ΔH'},{label:'B',text:'δh'}],correctAnswer:'ΔH'}).correctAnswer,'ΔH');
+ assert.throws(()=>normalizarRespostaDoQuiz({question:'Q?',options:['x','w'],correctAnswer:'X'}),
+  /alternativas não vazias/);
+});
+
+test('correctAnswer que só casa sob dobra resolve para o valor da opção (#658)',()=>{
+ const card=normalizarRespostaDoQuiz({question:'Q?',options:[
+  {label:'A',text:'Água',value:'v1'},{label:'B',text:'Fogo',value:'v2'}],correctAnswer:'ÁGUA'});
+ assert.equal(card.correctAnswer,'v1');
 });
 
 test('o value explícito do contrato do cartão continua sendo a chave da resposta certa',()=>{
@@ -239,4 +281,11 @@ test('o núcleo do cartão recusa alternativa vazia, repetida ou resposta fora',
  assert.equal(quizcardCore.cartaoValido(lista(['a','a']),'a'),false);
  assert.equal(quizcardCore.cartaoValido(lista(['A','a']),'A'),false);
  assert.equal(quizcardCore.cartaoValido(lista(['a','b']),'c'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v2'),true);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['a','a']),lista(['v1','v2']),'v2'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['A','a']),lista(['v1','v2']),'v2'),true);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['A','a']),'a'),true);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v1']),'v1'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um']),lista(['v1','v2']),'v1'),false);
+ assert.equal(quizcardCore.cartaoValidoComRotulos(lista(['um','dois']),lista(['v1','v2']),'v3'),false);
 });

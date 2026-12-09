@@ -10,16 +10,23 @@ import Base
 # escrita do modelo não valida a escolha. O aviso acompanha essa recusa.
 #
 # O valor devolvido é a escolha ATIVA — a mesma que o adaptador aplica à
-# sessão e que o seletor mostra.
+# sessão e que o seletor mostra. Ativa de verdade: só é o padrão quando o
+# padrão foi APLICADO à sessão (`applied`); sem aplicar, a sessão continua
+# com o modelo salvo e a ativa continua sendo ele (#652 — o servidor não
+# aceita limpar o modelo de uma sessão existente, medido no 2.4.6).
 # ---------------------------------------------------------------------------
 
 # `refused`: o motor recusou o modelo salvo no turno (provider.no-route).
 # `saved`: a escolha salva; `fallback`: o padrão do servidor (vazio se
-# desconhecido).
-def activeModel(refused: Bool, saved: String, fallback: String) -> String:
+# desconhecido); `applied`: o padrão foi escrito na sessão e aceito.
+def activeModel(refused: Bool, saved: String, fallback: String, applied: Bool) -> String:
   match refused:
     case True{}:
-      fallback
+      match applied:
+        case True{}:
+          fallback
+        case False{}:
+          saved
     case False{}:
       saved
 

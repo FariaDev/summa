@@ -1,6 +1,8 @@
 {
   "reason": "Módulos de lógica pura: mudança neles não altera pixel. A lista é explícita e revisada; tests/visual-evidence.test.mjs falha se um item tocar DOM de forma óbvia.",
   "files": [
+    "desk/src/cards/input.mjs",
+    "desk/src/generated/quizcard.core.js",
     "desk/src/livros/hifenizacao.mjs",
     "desk/src/livros/indice-caixas.mjs",
     "desk/src/livros/indice-colunas.mjs",

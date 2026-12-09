@@ -139,22 +139,60 @@ function hiddenCoursesAfterSave(previous,nextCourses){
  return fromHidden(core.hiddenAfterSave(toCourses(previousCourses),toCourses(next),toHidden(previousHidden)));
 }
 
+/* Mesma matéria por id ou path, como o `sameCourse` do núcleo: id derivado do
+   basename quando o registro não traz id; path normalizado (barra final fora).
+   Campo vazio nunca casa. */
+const savedCourseId=entry=>{
+ const id=String(entry?.id??'').trim();
+ if(id)return id;
+ const folder=String(entry?.path??'').replace(/[\\/]+$/,'');
+ return folder?path.basename(folder):'';
+};
+function sameSavedCourse(a,b){
+ const aid=savedCourseId(a),bid=savedCourseId(b);
+ if(aid&&bid&&aid===bid)return true;
+ const apath=hiddenPath(a?.path),bpath=hiddenPath(b?.path);
+ return !!(apath&&bpath&&apath===bpath);
+}
+
+/* As linhas do formulário mais as matérias salvas que ele nunca viu (#663):
+   pasta ausente na abertura sai de `mergeCourses` e não vira linha, mas
+   continua em `config.courses` — sem isto o Salvar a apagava do disco. Quem
+   estava visível e foi removido não volta (vira oculta); duplicar não pode. */
+function coursesPreservedAfterSave(savedCourses,visibleCourses,nextCourses){
+ const courses=[...(nextCourses||[])];
+ for(const entry of savedCourses||[]){
+  if(!entry||typeof entry!=='object')continue;
+  if((visibleCourses||[]).some(course=>sameSavedCourse(entry,course)))continue;
+  if(courses.some(course=>sameSavedCourse(entry,course)))continue;
+  courses.push({...entry});
+ }
+ return courses;
+}
+
 /**
  * Prepara a config que o Salvar das Configurações vai adotar (#516): compara as
  * linhas do formulário com o que o usuário via (`previousCourses`, já mesclado
  * com a descoberta do cofre) e recalcula a lista de ocultas. A pasta da
  * removida continua no cofre. O config explícito vence a oculta no merge.
+ * Matéria salva que o formulário nunca viu (pasta temporariamente ausente,
+ * #663) é preservada em `courses`, intacta, em vez de apagada do config.
  * @param {Array<{id: string, name: string, path: string}>} previousCourses matérias visíveis em uso (`mergeCourses(config)`)
  * @param {Array<{id: string, path: string}>} previousHidden `config.hiddenCourses` antes do Salvar
  * @param {Record<string, any>} incoming config normalizada que veio do formulário
  * @param {(area: string, line: string) => void} [log] diário do host (`appendLog`)
- * @returns {Record<string, any>} `incoming` com `hiddenCourses` novo
- * @example withHiddenCourses(mergeCourses(config), config.hiddenCourses, normalize(next), appendLog)
+ * @param {Array<{id: string, name: string, path: string}>} [previousSavedCourses] `config.courses` salvo antes do Salvar; sem ele vale `previousCourses`
+ * @returns {Record<string, any>} `incoming` com `courses` preservadas e `hiddenCourses` novo
+ * @example withHiddenCourses(mergeCourses(config), config.hiddenCourses, normalize(next), appendLog, config.courses)
  */
-function withHiddenCourses(previousCourses,previousHidden,incoming,log=()=>{}){
- const hidden=hiddenCoursesAfterSave({courses:previousCourses,hiddenCourses:previousHidden},incoming?.courses||[]);
+function withHiddenCourses(previousCourses,previousHidden,incoming,log=()=>{},previousSavedCourses=previousCourses){
+ const nextCourses=incoming?.courses||[];
+ const courses=coursesPreservedAfterSave(previousSavedCourses,previousCourses,nextCourses);
+ const hidden=hiddenCoursesAfterSave({courses:previousCourses,hiddenCourses:previousHidden},courses);
  if(JSON.stringify(hidden)!==JSON.stringify(previousHidden||[]))log('config',`matérias ocultas: ${hidden.map(item=>item.id||path.basename(item.path)).join(', ')||'nenhuma'}`);
- return {...incoming,hiddenCourses:hidden};
+ const preserved=courses.slice(nextCourses.length);
+ if(preserved.length)log('config',`matérias com pasta ausente preservadas no config: ${preserved.map(item=>savedCourseId(item)||hiddenPath(item.path)).join(', ')}`);
+ return {...incoming,courses,hiddenCourses:hidden};
 }
 
 module.exports={DEFAULT_LABELS,discoverCourses,courseLibrary,courseDropFolder,pdfFolderOf,withPdfFolders,mergeCourses,hiddenCoursesAfterSave,withHiddenCourses};
