@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   withArtifacts, newRuntime, seedCourse, writeConfigJson, writeDeskJson, launchDesk,
-  statusOnline, tinyPdf, FAKE_OPENCODE, fakeEngineLauncher,
+  statusOnline, resizeWindow, tinyPdf, FAKE_OPENCODE, fakeEngineLauncher,
 } from './helpers.mjs';
 import {pollUntil, nextFrames} from './waits.mjs';
 
@@ -86,7 +86,7 @@ async function launchGated(ctx, ids) {
   page.on('pageerror', error => errors.push(error.message));
   await pollUntil(() => dotClass(page), v => v.split(' ').includes('connecting'),
     {timeout: 30000, what: 'o tutor "ligando" atrás do portão'});
-  return {page, gate: gate.gate, fakeLog, errors};
+  return {page, app: ctx.app, gate: gate.gate, fakeLog, errors};
 }
 
 async function enqueueWhileConnecting(page, marker, viaEnter) {
@@ -136,12 +136,15 @@ await withArtifacts('enviar-antes-connect-enter', async ctx => {
 });
 
 await withArtifacts('enviar-antes-connect-troca', async ctx => {
-  const {page, gate, fakeLog, errors} = await launchGated(ctx, ['calc', 'fis']);
+  const {page, app, gate, fakeLog, errors} = await launchGated(ctx, ['calc', 'fis']);
+  await resizeWindow(app, page, 1400, 900);
   const marker = 'enviar-antes-connect-troca-1';
   await enqueueWhileConnecting(page, marker, false);
-  /* Troca de matéria ainda ligando (atalho real do aluno): a troca espera o
-     connect assentar; a mensagem tem de sair na matéria de origem. */
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+2' : 'Control+2');
+  /* Troca de matéria ainda ligando pelo atalho de dígitos do renderer
+     (⌘/Ctrl+2 = segunda aba; `Meta+2` chega ao renderer nas três plataformas,
+     enquanto `Ctrl+2` no Windows é do menu nativo e abre os Livros): a troca
+     espera o connect assentar; a mensagem sai na matéria de origem. */
+  await page.keyboard.press('Meta+2');
   fs.writeFileSync(gate, '');
   await pollUntil(() => activeCourse(page), v => v === 'fis',
     {timeout: 60000, what: 'a troca concluir para a Física'});
@@ -163,11 +166,14 @@ await withArtifacts('enviar-antes-connect-troca', async ctx => {
     {timeout: 30000, what: 'o envio de teste da Física chegar'});
   const [fis] = promptsWith(fakeLog, fisMarker);
   assert.notEqual(origem.url, fis.url, 'a mensagem guardada foi para a sessão da origem, não a da Física');
-  /* Volta: a bolha está uma vez só na conversa de origem. O atalho de troca é
-     recusado com turno aberto, então ele só vai depois que o turno assenta. */
+  /* Volta pela aba, já com o turno assentado (a troca é recusada com turno
+     aberto): o clique de verdade, como o do tutor-course-switch-ui. */
   await pollUntil(() => page.evaluate(() => document.querySelector('#stop')?.hidden),
     v => v === true, {timeout: 30000, what: 'o turno da Física assentar'});
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+1' : 'Control+1');
+  const backTab = page.locator('#course-tabs button[data-id="calc"]');
+  await backTab.scrollIntoViewIfNeeded();
+  await backTab.waitFor({state: 'visible', timeout: 30000});
+  await backTab.click({timeout: 30000});
   await pollUntil(() => activeCourse(page), v => v === 'calc',
     {timeout: 60000, what: 'voltar para Cálculo'});
   await statusOnline(page, {timeout: 60000});
