@@ -2,7 +2,7 @@
 
 O **OpenCode** é o motor do tutor, visível e padrão (`visible-engines.cjs`). Cada conversa guarda seu modelo; sem escolha, a Mesa usa o padrão do motor. A conta do provedor (ChatGPT, Grok ou outro) fica no OpenCode, não na Mesa. Sessões de motores antigos abrem só para leitura.
 
-A versão atual é a `1.5.1` (`package.json`). Feche a Mesa instalada e execute `npm start` em `desk/` para rodar o código. Implementar e testar não atualiza automaticamente o aplicativo instalado.
+A versão atual é a `1.5.2` (`package.json`). Feche a Mesa instalada e execute `npm start` em `desk/` para rodar o código. Implementar e testar não atualiza automaticamente o aplicativo instalado.
 
 Na primeira abertura sem configuração, a Summa abre em tela cheia, um passo por vez: **Boas-vindas** (idioma, tema Sistema/Claro/Escuro e cor de acento Grafite/Violeta), **Como funciona**, **Nome**, **PDFs**, **Tutor** (opcional), **Abas** ("O que você vai usar?") e **Pronto**. A matéria só é criada em **Criar a matéria**, no último passo; **Estudar sem matéria**, no topo, abre a aba Livre sem criá-la. Veja [`SETUP.md`](SETUP.md).
 
