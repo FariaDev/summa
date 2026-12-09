@@ -1,6 +1,7 @@
 // @ts-check
 import {ateFimDaTela} from './leitura-dados.mjs';
 import {recorteDoPasso} from './tutor-recorte.mjs';
+import {posicoesDosResolvedores} from './posicoes-resolvedores.mjs';
 import {t} from '../ui-text.mjs';
 import {reducedMotion} from '../settings/accessibility-preferences.mjs';
 
@@ -56,23 +57,13 @@ export function montarPagina(pdf,blocos,passo,revelar,resolver,escala=1){
   return {caixa,passo:bloco.passo,botao,centro};
  });
  const resolvedores=caixas.filter(entrada=>entrada.botao).sort((a,b)=>a.centro-b.centro);
- /* Todos os Resolver na mesma coluna da margem; 28px de botão + 4px de folga. */
- const PASSO_RESOLVEDOR=32;
+ /* Todos os Resolver na mesma coluna da margem; o espalhamento e a trava nas
+    bordas da folha moram em posicoes-resolvedores.mjs (#561, #687). */
  function alinharResolvedores(){
   if(!resolvedores.length)return;
   const altura=folha.clientHeight;
   if(!altura)return;
-  const ys=resolvedores.map(({centro})=>centro*altura);
-  /* Exercícios vizinhos dividem a coluna: o grupo reparte o aperto em volta das
-     linhas e, se encostar no grupo de cima, desce só o necessário (#561). */
-  for(let inicio=0;inicio<ys.length;){
-   let fim=inicio+1;
-   while(fim<ys.length&&ys[fim]-ys[fim-1]<PASSO_RESOLVEDOR)fim++;
-   const meio=(ys[inicio]+ys[fim-1])/2;
-   for(let i=inicio;i<fim;i++)ys[i]=meio+(i-(inicio+fim-1)/2)*PASSO_RESOLVEDOR;
-   inicio=fim;
-  }
-  for(let i=1;i<ys.length;i++)if(ys[i]-ys[i-1]<PASSO_RESOLVEDOR)ys[i]=ys[i-1]+PASSO_RESOLVEDOR;
+  const ys=posicoesDosResolvedores(resolvedores.map(({centro})=>centro*altura),altura);
   resolvedores.forEach(({botao},i)=>{botao?.style.setProperty('top',ys[i]+'px');});
  }
  const acento=document.createElement('span');
