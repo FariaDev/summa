@@ -1,7 +1,9 @@
 /* Snapshot que não salva (#689): a construção viva passa do teto de 400 mil,
    o resize captura e falha, o reload restaura a construção viva (não o
    snapshot velho), o desk.log guarda o motivo e a barra avisa o aluno.
-   Applet falso de verdade (`fake-ggb.html`), capturas antes/depois da barra. */
+   Com o aviso visível a dica da barra some (só cabe uma frase) e o botão fica
+   em uma linha só. Applet falso de verdade (`fake-ggb.html`), capturas
+   antes/depois da janela inteira. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,8 +31,15 @@ await withArtifacts('ggb-snapshot-failed', async (ctx) => {
     await setTheme(page, theme);
     await resizeWindow(app, page, w, h);
     await settle(page);
-    await reviewShot(page.locator('#ggb-bar'), barShotDir, shotName(phase, w, h, theme));
+    await reviewShot(page, barShotDir, shotName(phase, w, h, theme));
   };
+  const barMetrics = () => page.evaluate(() => {
+    const bar = document.querySelector('#ggb-bar').getBoundingClientRect();
+    const shot = document.querySelector('#ggb-shot').getBoundingClientRect();
+    const note = document.querySelector('#ggb-board-note').getBoundingClientRect();
+    const hint = document.querySelector('#ggb-bar small[data-i18n="ggb.bar.note"]');
+    return {barH: bar.height, shotH: shot.height, noteH: note.height, hintHidden: hint ? hint.hidden : null};
+  });
   await page.waitForFunction(async () => {
     const {S} = await import('./src/state.mjs');
     return S.currentCourseId === 'calc' && S.connected && !S.connecting && !S.switching;
@@ -40,7 +49,14 @@ await withArtifacts('ggb-snapshot-failed', async (ctx) => {
   await freezeMotion(page);
   assert.equal(await inApplet('window.ggbApplet.evalCommand("Velho=1")'), true);
   assert.equal((await page.evaluate(() => window.desk.ggbSnapshot())).saved, true, 'snapshot pequeno salva');
-  for (const [w, h, theme] of COMBOS) await shoot('antes', w, h, theme);
+  const antesMetrics = [];
+  for (const [w, h, theme] of COMBOS) {
+    await shoot('antes', w, h, theme);
+    const metrics = await barMetrics();
+    console.log(`antes ${w} ${theme}:`, JSON.stringify(metrics));
+    assert.equal(metrics.hintHidden, false, `sem aviso a dica fica visível em ${w} ${theme}`);
+    antesMetrics.push(metrics);
+  }
   /* A construção viva passa do teto; o snapshot salvo continua sendo o do Velho. */
   await inApplet('window.ggbApplet.deleteObject("Velho")');
   assert.equal(await inApplet('window.ggbApplet.evalCommand("Grande="+"x".repeat(320000))'), true);
@@ -51,7 +67,7 @@ await withArtifacts('ggb-snapshot-failed', async (ctx) => {
     const el = document.querySelector('#ggb-board-note');
     return !!el && !el.hidden && (el.textContent || '').startsWith(phrase);
   }, SAVE_FAILED, {timeout: 15000});
-  for (const [w, h, theme] of COMBOS) {
+  for (const [index, [w, h, theme]] of COMBOS.entries()) {
     /* Cada resize novo recaptura (falha de novo) e reacende o aviso na barra. */
     await shoot('depois', w, h, theme);
     const shown = await page.evaluate(() => {
@@ -60,6 +76,12 @@ await withArtifacts('ggb-snapshot-failed', async (ctx) => {
     });
     assert.equal(shown.hidden, false, `aviso visível em ${w} ${theme}`);
     assert.ok(shown.text.startsWith(SAVE_FAILED), `aviso em ${w} ${theme}: "${shown.text}"`);
+    const metrics = await barMetrics();
+    console.log(`depois ${w} ${theme}:`, JSON.stringify(metrics));
+    assert.equal(metrics.hintHidden, true, `com o aviso ativo a dica some em ${w} ${theme}`);
+    assert.ok(metrics.barH <= antesMetrics[index].barH + 2, `barra em altura de uma linha em ${w} ${theme}: ${metrics.barH}px contra ${antesMetrics[index].barH}px sem aviso`);
+    assert.ok(metrics.noteH <= metrics.shotH + 2, `aviso em uma linha em ${w} ${theme}: nota ${metrics.noteH}px, botão ${metrics.shotH}px`);
+    assert.ok(metrics.shotH <= antesMetrics[index].shotH + 2, `botão em uma linha em ${w} ${theme}: ${metrics.shotH}px contra ${antesMetrics[index].shotH}px sem aviso`);
   }
   /* O desk.log guarda o motivo como campo do JSON. */
   await pollUntil(async () => {
