@@ -22,7 +22,7 @@ await withArtifacts('settings-controls', async ctx => {
  const runtime = ctx.runtime = newRuntime('settings-controls');
  const course = seedCourse(runtime, 'calc');
  fs.writeFileSync(path.join(course, 'Limites.pdf'), tinyPdf('Limites', 3));
- writeConfigJson(runtime, {runtimePath: runtime, vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo I', path: course}]});
+ writeConfigJson(runtime, {runtimePath: runtime, vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo I', path: course}], desk: {panels: [{label: 'Enunciado', prefer: ['Limites']}]}});
  writeDeskJson(runtime, {courseId: 'calc'});
  ctx.app = await launchDesk({runtime});
  const page = await ctx.app.firstWindow();
@@ -116,8 +116,12 @@ await withArtifacts('settings-controls', async ctx => {
  assert.equal(await page.evaluate(() => document.activeElement?.id), `cfg-layout-count-${flipped}`, 'o foco acompanha');
  assert.equal(await page.locator('#cfg-layout-panel-2').isVisible(), flipped === '2', 'o segundo leitor acompanha a faixa');
 
- await page.keyboard.press('Escape');
+ /* Enter na faixa salva, como salvava no select/radio: fecha o diálogo e grava. */
+ await page.locator(`#cfg-layout-count-${flipped}`).focus();
+ await page.keyboard.press('Enter');
  await page.waitForFunction(() => !document.querySelector('#settings-dialog').open);
+ const savedPanels = await page.evaluate(() => window.desk.getConfig().then(cfg => cfg.config.desk?.panels?.length));
+ assert.equal(savedPanels, Number(flipped), 'Enter gravou a contagem escolhida na faixa');
  assert.deepEqual(errors, [], 'sem erro de página');
 });
 console.log('settings-controls-ui PASSED');

@@ -88,11 +88,14 @@ test('densidade: valor cru canoniza e a decisão do body.dense é do núcleo', (
   assert.equal(aux.densityDense('padrao'), false);
 });
 
+/* Marcação da faixa de densidade: id, papel, opções e tag da linha eram leis
+   do Bend e viraram contrato de JS (ADR 0003); o fallback de valor continua lei. */
 test('densidade: opções na ordem, marca só no modo corrente e evento do contrato', () => {
   const strip = aux.densityStrip('compacta');
   assert.equal(strip.tag, 'div');
   assert.equal(attrsOf(strip).id, 'density-mode');
   assert.equal(attrsOf(strip).role, 'radiogroup');
+  assert.equal(attrsOf(strip)['aria-labelledby'], 'density-mode-label');
   assert.equal(attrsOf(strip).class, 'effort-strip setup-segmented');
   const options = nodes(strip.kids);
   assert.deepEqual(options.map((o) => o.tag), ['button', 'button']);
@@ -114,15 +117,18 @@ test('densidade: linha com rótulo + faixa desenhados pelo núcleo', () => {
   const fields = nodes(linha.kids);
   assert.equal(fields[0].tag, 'span');
   assert.equal(attrsOf(fields[0]).class, 'set-text');
+  assert.equal(attrsOf(fields[0]).id, 'density-mode-label');
   assert.equal(ptText(textsOf(fields[0])[0]), 'Densidade');
   assert.equal(fields[1].tag, 'div');
 
   const box = mount();
   renderChildren(box, aux.densityFields('compacta'), {});
   assert.equal(box.children[0].tag, 'span');
+  assert.equal(box.children[0].getAttribute('id'), 'density-mode-label');
   assert.equal(box.children[0].children[0].text, 'Densidade');
   assert.equal(box.children[1].tag, 'div');
   assert.equal(box.children[1].getAttribute('id'), 'density-mode');
+  assert.equal(box.children[1].getAttribute('aria-labelledby'), 'density-mode-label');
   assert.equal(box.children[1].children[1].getAttribute('aria-checked'), 'true');
 });
 

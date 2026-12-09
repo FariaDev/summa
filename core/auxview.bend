@@ -64,16 +64,17 @@ def densityOption(value: String, label: String, selected: Bool) -> V.ViewNode:
 def densityStrip(+mode: String) -> V.ViewNode:
   V.viewEl("div", [
     V.attrId("density-mode"), V.attrClass("effort-strip setup-segmented"),
-    V.attr("role", "radiogroup"), V.attrAria("label", M.msg("settings.density"))
+    V.attr("role", "radiogroup"), V.attr("aria-labelledby", "density-mode-label")
   ], [
     densityOption("padrao", M.msg("settings.density.default"), String.eq(mode, "padrao")),
     densityOption("compacta", M.msg("settings.density.compact"), String.eq(mode, "compacta"))
   ])
 
 # O conteúdo da linha existente (rótulo + faixa) e o controle inteiro para o
-# caminho sem markup.
+# caminho sem markup. O rótulo leva o id que o `aria-labelledby` da faixa nomeia,
+# como nas outras faixas das Configurações (#625).
 def densityFields(+mode: String) -> List<&2, V.ViewNode>:
-  [V.viewEl("span", [V.attrClass("set-text")], [V.viewText(M.msg("settings.density"))]), densityStrip(mode)]
+  [V.viewEl("span", [V.attrClass("set-text"), V.attrId("density-mode-label")], [V.viewText(M.msg("settings.density"))]), densityStrip(mode)]
 
 def densityControl(mode: String) -> V.ViewNode:
   V.viewEl("div", [V.attrClass("set-row")], densityFields(mode))

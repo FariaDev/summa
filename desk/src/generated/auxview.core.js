@@ -358,10 +358,10 @@ function $densityOption(_value_0, _label_0, _selected_0) {
   return $densityOption_if(_selected_0, _value_0, _label_0);
 }
 function $densityStrip(_mode_0) {
-  return $view_viewEl("div", { $: "Con", head: $$view_attrId("density-mode"), tail: { $: "Con", head: $$view_attrClass("effort-strip setup-segmented"), tail: { $: "Con", head: $$view_attr("role", "radiogroup"), tail: { $: "Con", head: $$view_attrAria("label", $$msg_msg("settings.density")), tail: { $: "Nil" } } } } }, { $: "Con", head: $$densityOption("padrao", $$msg_msg("settings.density.default"), $$String_eq(_mode_0, "padrao")), tail: { $: "Con", head: $$densityOption("compacta", $$msg_msg("settings.density.compact"), $$String_eq(_mode_0, "compacta")), tail: { $: "Nil" } } });
+  return $view_viewEl("div", { $: "Con", head: $$view_attrId("density-mode"), tail: { $: "Con", head: $$view_attrClass("effort-strip setup-segmented"), tail: { $: "Con", head: $$view_attr("role", "radiogroup"), tail: { $: "Con", head: $$view_attr("aria-labelledby", "density-mode-label"), tail: { $: "Nil" } } } } }, { $: "Con", head: $$densityOption("padrao", $$msg_msg("settings.density.default"), $$String_eq(_mode_0, "padrao")), tail: { $: "Con", head: $$densityOption("compacta", $$msg_msg("settings.density.compact"), $$String_eq(_mode_0, "compacta")), tail: { $: "Nil" } } });
 }
 function $densityFields(_mode_0) {
-  return { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("set-text"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText($$msg_msg("settings.density")), tail: { $: "Nil" } }), tail: { $: "Con", head: $$densityStrip(_mode_0), tail: { $: "Nil" } } };
+  return { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("set-text"), tail: { $: "Con", head: $$view_attrId("density-mode-label"), tail: { $: "Nil" } } }, { $: "Con", head: $$view_viewText($$msg_msg("settings.density")), tail: { $: "Nil" } }), tail: { $: "Con", head: $$densityStrip(_mode_0), tail: { $: "Nil" } } };
 }
 function $densityControl(_mode_0) {
   return $view_viewEl("div", { $: "Con", head: $$view_attrClass("set-row"), tail: { $: "Nil" } }, $$densityFields(_mode_0));
@@ -609,7 +609,6 @@ var $$view_attrId = $view_attrId;
 var $$view_attrClass = $view_attrClass;
 var $$view_attr = $view_attr;
 var $$msg_msg = $msg_msg;
-var $$view_attrAria = $view_attrAria;
 var $$densityOption = $densityOption;
 var $$view_viewEl = $view_viewEl;
 var $$densityStrip = $densityStrip;
@@ -624,6 +623,7 @@ var $$view_attrType = $view_attrType;
 var $$checkRow = $checkRow;
 var $$notifyLegend = $notifyLegend;
 var $$notifyRows = $notifyRows;
+var $$view_attrAria = $view_attrAria;
 var $$notifyControls = $notifyControls;
 var $$String_order = $String_order;
 var $$List_append = $List_append;

@@ -23,19 +23,7 @@ def Laws.aux_density_denso():
 def Laws.aux_density_padrao():
   {==}
 
-def Laws.aux_density_faixa_id():
-  {==}
-
-def Laws.aux_density_faixa_papel():
-  {==}
-
-def Laws.aux_density_opcoes():
-  {==}
-
 def Laws.aux_density_campos():
-  {==}
-
-def Laws.aux_density_controle_linha():
   {==}
 
 def Laws.aux_tip_classes():

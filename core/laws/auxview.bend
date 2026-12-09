@@ -29,27 +29,10 @@ law aux_density_denso:
 law aux_density_padrao:
   {A.densityDense("padrao") == False{} : Bool}
 
-# A faixa mantém id e papel do contrato (o `on:click` vira lookup no aplicador).
-law aux_density_faixa_id:
-  {V.attrGet(V.attrsOf(A.densityStrip("padrao")), "id") == Some{"density-mode"} : Maybe<&2, String>}
-
-law aux_density_faixa_papel:
-  {V.attrGet(V.attrsOf(A.densityStrip("padrao")), "role") == Some{"radiogroup"} : Maybe<&2, String>}
-
-# Só o modo corrente sai marcado e dono do Tab (`aria-checked`/`tabindex` são o fato do host).
-law aux_density_opcoes:
-  {A.densityStrip("compacta") == V.viewEl("div",
-     [V.ViewAttr{"id", "density-mode"}, V.ViewAttr{"class", "effort-strip setup-segmented"}, V.ViewAttr{"role", "radiogroup"}, V.ViewAttr{"aria-label", M.msg("settings.density")}],
-     [ V.viewEl("button", [V.ViewAttr{"type", "button"}, V.ViewAttr{"role", "radio"}, V.ViewAttr{"data-level", "padrao"}, V.ViewAttr{"class", "effort-option"}, V.ViewAttr{"aria-checked", "false"}, V.ViewAttr{"tabindex", "-1"}, V.ViewAttr{"on:click", "SetDensity"}], [V.viewText(M.msg("settings.density.default"))])
-     , V.viewEl("button", [V.ViewAttr{"type", "button"}, V.ViewAttr{"role", "radio"}, V.ViewAttr{"data-level", "compacta"}, V.ViewAttr{"class", "effort-option"}, V.ViewAttr{"aria-checked", "true"}, V.ViewAttr{"tabindex", "0"}, V.ViewAttr{"on:click", "SetDensity"}], [V.viewText(M.msg("settings.density.compact"))])
-     ]
-   ) : V.ViewNode}
-
+# A marcação da faixa (id, papel, opções, tag da linha) é contrato de JS
+# (`desk/tests/auxview.test.mjs`), não lei: repete só a árvore (ADR 0003).
 law aux_density_campos:
   {List.length(&2, V.ViewNode, A.densityFields("padrao")) == 2n : Nat}
-
-law aux_density_controle_linha:
-  {V.tagOf(A.densityControl("compacta")) == "div" : String}
 
 # ---------- balão de dica ----------
 

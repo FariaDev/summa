@@ -605,7 +605,9 @@ window.addEventListener('desk-busy',syncSettingsFooter);
 $('#settings-form').addEventListener('keydown',e=>{
  if(e.key!=='Enter'){if(e.key==='Escape'&&e.isComposing)e.preventDefault();return;}
  const field=e.target;
- if(!field?.matches?.('input,select'))return;
+ /* Faixas `radiogroup` (#625) entram junto: Enter nelas salvava quando eram
+    `<select>`/rádios, e continua salvando. */
+ if(!field?.matches?.('input,select,[role="radiogroup"] [role="radio"]'))return;
  e.preventDefault();
  if(e.isComposing)return;
  saveSettings();
