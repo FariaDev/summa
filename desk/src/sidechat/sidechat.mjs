@@ -435,12 +435,13 @@ async function sendMessage(){
  state.sending=true;
  /* #686: a pergunta nunca some — com o escopo trocado, volta ao rascunho da origem. */
  const restoreToOrigin=()=>restoreOriginDraft(raw,{id,scope:originScope});
+ const sendStale=()=>state.id!==id||state.sendGen!==token;
  /* A fala local aparece ANTES de qualquer evento do motor: com aceite tardio,
    a ordem "user antes de assistant" continua certa. O eco `role:'user'` do
    motor é suprimido pelo backend; a bolha local é a fonte. */
  const attached=await attach?.forSend()||{},watch={terminal:false};
  /* Troca durante o forSend: sem bolha nem prompt ao id antigo; o texto volta à origem (#686). */
- if(state.id!==id||state.sendGen!==token){restoreToOrigin();if(state.sendGen===token)state.sending=false;paintHeader();return;}
+ if(sendStale()){restoreToOrigin();if(state.sendGen===token)state.sending=false;paintHeader();return;}
  const shown=text?(attached.pages||[]):(attached.images||[]); /* #109: sem texto, a bolha mostra a imagem anexada; com texto segue só com as páginas */
  const localUser={role:'user',text,id:'',...(Array.isArray(attached.notebooks)&&attached.notebooks.length?{notebooks:attached.notebooks.slice(0,4).map(({nome,pagina})=>({nome,pagina}))}:{}),...(shown.length?{images:shown.map(({dataUrl})=>dataUrl)}:{})};
  state.messages.push(localUser);
@@ -457,10 +458,10 @@ async function sendMessage(){
  ackWatch=watch;
  try{
   const result=await api().sidechatPrompt({id,text,...attached});
-  /* #686: aceite já foi à origem; recusa volta como rascunho dela, incerto fica na bolha dela — nada vai ao campo novo. */
-  if(state.id!==id){removeLocalMessage(localUser);if(result?.sent===false&&!result.uncertain){restoreToOrigin();toast(result.error||'O chat lateral recusou a mensagem.');}else if(result?.sent===false)toast(result.error||uiMessage('sidechat.err.uncertainDelivery'));return;}
+  /* #686: aceite já foi à origem; recusa ou não-anexado volta como rascunho dela, incerto anexado fica na bolha dela — nada vai ao campo novo. */
+  if(sendStale()){removeLocalMessage(localUser);if(result?.sent===false&&(result.appended===false||!result.uncertain)){restoreToOrigin();toast(result.error||'O chat lateral recusou a mensagem.');}else if(result?.sent===false)toast(result.error||uiMessage('sidechat.err.uncertainDelivery'));return;}
   if(result?.sent===false){
-   if(result.uncertain){
+   if(result.uncertain&&result.appended!==false){
     /* Pode ter chegado: a bolha fica (não reenviamos), com o aviso do cabeçalho. */
     state.uncertain=true;
     attach?.release(attached);
@@ -482,7 +483,7 @@ async function sendMessage(){
   if(state.busy)ensureLive();
   paintHeader();
  }catch(error){
-  if(state.id===id){
+  if(!sendStale()){
    removeLocalMessage(localUser);
    restoreRefusedDraft(raw);
    toast(error.message);

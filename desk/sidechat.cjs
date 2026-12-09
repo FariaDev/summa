@@ -530,10 +530,12 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       /* Vigência do envio, capturada antes do primeiro await: suspend/troca
          durante a espera invalida o envio ANTES de ele anexar a fala, gravar
          `transmitting` ou chamar o motor (#685) — o desfecho tardio de
-         `stillCurrent` (depois do envio ao motor) continua valendo abaixo. */
+         `stillCurrent` (depois do envio ao motor) continua valendo abaixo.
+         `appended` no resultado diz se a fala entrou no descritor: sem ela,
+         a pergunta volta como rascunho; com ela, restaurar duplicaria. */
       const generation = entry.generation;
       const entryAlive = () => entry.generation === generation && active.get(descriptor.id) === entry;
-      const interrupted = () => ({sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.interrupted')});
+      const interrupted = () => ({sent: false, retryable: false, uncertain: true, appended: false, error: uiMsg('err.sidechat.interrupted')});
       /* Anexos da bandeja (imagens e cadernos): conferidos antes de qualquer escrita. */
       const images = attachedImages(input.images);
       /* Só imagem, sem texto, é envio (#109): a frase padrão vai ao motor, a fala visível fica vazia. */
@@ -549,7 +551,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
         return {sent: false, retryable: true, error: uiMsg('err.sidechat.pending')};
       }
       if (isNative(descriptor.engine) && uncertainOf(entry)) {
-        return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.uncertain')};
+        return {sent: false, retryable: false, uncertain: true, appended: false, error: uiMsg('err.sidechat.uncertain')};
       }
       /* As refs persistidas no snapshot podem ter saído da biblioteca desde a
          abertura (configuração/matéria mudou). O snapshot NÃO é trocado em
@@ -567,7 +569,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
       }
       if (!entryAlive() || entry.channel !== channel) return interrupted();
       if (isNative(descriptor.engine) && uncertainOf(entry)) {
-        return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.uncertain')};
+        return {sent: false, retryable: false, uncertain: true, appended: false, error: uiMsg('err.sidechat.uncertain')};
       }
       /* O lateral NÃO tem fila nem follow-up: com o canal ocupado o envio é
          recusado nos DOIS motores (mesma regra `canPrompt`). Sem um turno
@@ -622,7 +624,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
         if (!stillCurrent()) {
           /* Interrompido: o `uncertain` do markInterrupted já está no disco. O
              desfecho tardio não rebaixa nem mexe em histórico/contexto. */
-          return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.interrupted')};
+          return {sent: false, retryable: false, uncertain: true, appended: true, error: uiMsg('err.sidechat.interrupted')};
         }
         const refused = error?.notSent === true;
         if (refused && entry.pendingUser === userMessage) {
@@ -636,7 +638,7 @@ function createSideChatManager({runtime, current, snapshot, validPdf, createEngi
         return {sent: false, retryable: refused, uncertain: !refused, error: String(error?.message || error)};
       }
       if (!stillCurrent()) {
-        return {sent: false, retryable: false, uncertain: true, error: uiMsg('err.sidechat.interrupted')};
+        return {sent: false, retryable: false, uncertain: true, appended: true, error: uiMsg('err.sidechat.interrupted')};
       }
       entry.pendingUser = null;
       const settled = entry.settledTurn?.id === promptId ? entry.settledTurn : null;

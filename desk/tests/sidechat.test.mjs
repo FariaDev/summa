@@ -407,6 +407,7 @@ test('envio durante a criação do canal não atravessa o suspend: órfão é fe
   assert.equal(result.sent, false);
   assert.equal(result.retryable, false);
   assert.equal(result.uncertain, true);
+  assert.equal(result.appended, false, 'interrompido antes do anexo: a pergunta volta como rascunho na UI');
   assert.match(result.error, /interrompido|err\.sidechat\.interrupted/, 'o desfecho é o interrompido existente');
   assert.equal(channel.prompts.length, 0, 'o motor órfão nunca recebe a pergunta');
   assert.equal(channel.closes, 1, 'o canal nascido depois do suspend é fechado na hora');
@@ -461,6 +462,7 @@ test('envio que espera o aquecimento não atravessa o suspend: nenhum motor novo
   const result = await sending;
   assert.equal(result.sent, false);
   assert.equal(result.uncertain, true);
+  assert.equal(result.appended, false, 'interrompido antes do anexo, esperando o aquecimento');
   assert.equal(creations, 1, 'nenhum motor novo sobe para o envio interrompido');
   assert.equal(channel.prompts.length, 0, 'o motor nunca recebe a pergunta depois do suspend');
   assert.equal(channel.closes, 1, 'o canal aquecido é fechado no suspend');
@@ -468,6 +470,26 @@ test('envio que espera o aquecimento não atravessa o suspend: nenhum motor novo
   const descriptor = manager.peek(opened.id);
   assert.equal(descriptor.delivery, null, 'transmitting nunca é gravado pelo envio interrompido');
   assert.equal(descriptor.messages.length, 0, 'a fala não é anexada ao descritor interrompido');
+  fs.rmSync(h.runtime, {recursive: true, force: true});
+});
+
+/* Revisão da #693: interrompido DEPOIS do anexo é o caso oposto — a fala já
+   está no descritor, então o resultado marca `appended:true` e a UI não pode
+   restaurar o texto como rascunho (duplicaria a bolha). */
+test('interrompido depois do anexo devolve appended:true e mantém a fala no descritor', async () => {
+  const h = harness({tag: 'appended-interrupted'});
+  const opened = h.manager.open({});
+  h.behaviors.set(opened.id, 'hang');
+  const pending = h.manager.prompt({id: opened.id, text: 'pergunta anexada'});
+  await waitFor(() => h.manager.peek(opened.id).delivery?.status === 'transmitting');
+  assert.equal(h.manager.suspend('troca de matéria').closed, 1);
+  const result = await pending;
+  assert.equal(result.sent, false);
+  assert.equal(result.uncertain, true);
+  assert.equal(result.appended, true, 'a fala entrou no descritor antes do suspend');
+  const descriptor = h.manager.peek(opened.id);
+  assert.equal(descriptor.messages.length, 1, 'a fala anexada fica no histórico');
+  assert.equal(descriptor.delivery.status, 'uncertain');
   fs.rmSync(h.runtime, {recursive: true, force: true});
 });
 
@@ -698,6 +720,7 @@ test('aceite Claude em voo de execução anterior hidrata uncertain no open/read
     sent: false,
     retryable: false,
     uncertain: true,
+    appended: false,
     error: 'A entrega anterior está incerta; abra um novo chat lateral para continuar sem repetir a mensagem.',
   });
   assert.equal(h.engines.size, 0, 'a recusa não cria canal nenhum');
@@ -799,6 +822,7 @@ test('close que não liquida a promessa: suspend mantém incerto e o ACK tardio 
     sent: false,
     retryable: false,
     uncertain: true,
+    appended: true,
     error: 'O envio foi interrompido antes da confirmação; a mensagem não é repetida automaticamente.',
   });
   const after = h.manager.peek(opened.id);
