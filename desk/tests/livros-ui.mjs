@@ -174,7 +174,7 @@ await withArtifacts('livros',async ctx=>{
  assert.equal(await cartaoEscaneado.locator('.livros-semtexto-dica').count(),1,'o cartão do escaneado traz a dica do próximo passo');
  const textoEscaneado=await cartaoEscaneado.innerText();
  assert.match(textoEscaneado,/Páginas sem texto/,'o cartão nomeia as páginas sem texto');
- assert.match(textoEscaneado,/leia a imagem da página ou recorte um trecho com Perguntar aqui/,'a dica diz o que fazer nas páginas sem texto');
+ assert.match(textoEscaneado,/leia a imagem ou recorte com Perguntar aqui/,'a dica diz o que fazer nas páginas sem texto');
  await shot(page,'06-escaneado-dica');
  await resizeWindow(app,page,900,650);
  await shot(page,'07-escaneado-dica-900');

@@ -2886,7 +2886,7 @@
   "livros.paginas": "Pages",
   "livros.capitulos": "Chapters",
   "livros.semTexto": "Pages without text",
-  "livros.semTextoHint": "These pages have no text for the tutor to read: read the page image or clip a passage with Ask here.",
+  "livros.semTextoHint": "No text for the tutor to read: read the page image or clip with Ask here.",
   "livros.secao": "Ch. {capitulo} · {secao}",
   "livros.inicio": "Start of the book",
   "livros.mcp.adiantada": "Page {pagina} refused: you have read through page {limite}.",
