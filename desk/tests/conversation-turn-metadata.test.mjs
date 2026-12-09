@@ -13,7 +13,7 @@ import {tempDir} from './temp-dir.mjs';
 
 const require = createRequire(import.meta.url);
 const conversations = require('../src/agents/conversations.cjs');
-const {MAX_TURN_METADATA_BYTES} = require('../src/agents/conversation-turn.cjs');
+const {MAX_TURN_METADATA_BYTES, writeJsonAtomic} = require('../src/agents/conversation-turn.cjs');
 
 function createDescriptor(runtime) {
   return conversations.createClaudeConversation({runtime, courseId: 'calculo-1'});
@@ -164,4 +164,31 @@ test('writeTurnMetadata recusa campos fora do contrato sem tocar no arquivo (#11
   assert.throws(() => conversations.writeTurnMetadata(file, {nativeEstablished: 'sim'}), /nativeEstablished/);
   assert.throws(() => conversations.writeTurnMetadata(file, {nativeTurns: [{user: 1, messageId: 'msg_1'}]}), /nativeTurns/);
   assert.equal(fs.existsSync(sidecarOf(file)), false, 'nada inválido chegou ao disco');
+});
+
+/* #772: no Windows o rename do descritor falhava uma vez com EPERM (antivírus
+   ou leitura concorrente segurando o arquivo) e a troca de modelo do Livros
+   se perdia em silêncio no descritor. A escrita repete como a do
+   `json-file.cjs` e só desiste quando o erro não passa. */
+test('writeJsonAtomic repete o rename quando o EPERM do Windows é passageiro (#772)', () => {
+  const runtime = tempDir('mesa-write-json-retry');
+  const file = path.join(runtime, 'conversations', 'opencode-x.json');
+  let calls = 0;
+  const rename = (from, to) => {
+    calls += 1;
+    if (calls <= 2) throw Object.assign(new Error('EPERM: rename'), {code: 'EPERM'});
+    fs.renameSync(from, to);
+  };
+  writeJsonAtomic(file, {model: 'opencode/gpt-5.5'}, {platform: 'win32', rename, wait: () => {}});
+  assert.equal(calls, 3, 'duas recusas passageiras não derrubam a gravação');
+  assert.deepEqual(stored(file), {model: 'opencode/gpt-5.5'});
+});
+
+test('writeJsonAtomic desistindo mantém o arquivo anterior intacto (#772)', () => {
+  const runtime = tempDir('mesa-write-json-giveup');
+  const file = path.join(runtime, 'conversations', 'opencode-x.json');
+  writeJsonAtomic(file, {model: 'opencode/big-pickle'});
+  const stuck = () => { throw Object.assign(new Error('EPERM: rename'), {code: 'EPERM'}); };
+  assert.throws(() => writeJsonAtomic(file, {model: 'opencode/gpt-5.5'}, {platform: 'win32', rename: stuck, wait: () => {}}), {code: 'EPERM'});
+  assert.deepEqual(stored(file), {model: 'opencode/big-pickle'}, 'o descritor antigo fica como estava');
 });
