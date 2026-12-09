@@ -55,9 +55,16 @@ await withArtifacts('hunt-chat-start', async (ctx) => {
   await send({type: 'message_end', runId: 'run-dup', conversationId: conv, message: {role: 'assistant', id: 'm-dup', content: [{type: 'text', text: 'parte-um parte-dois'}]}});
   await send({type: 'agent_settled', runId: 'run-dup', conversationId: conv});
   await pollUntil(bubbles, (list) => list.some((b) => b.includes('parte-um parte-dois')), {what: 'a bolha final do turno repetido aparece', timeout: 15000});
-  /* Espera fixa pela pintura ao vivo (80 ms por bolha): sem ela a leitura
-     pega a bolha órfã ainda vazia e o hunt passa sem enxergar o defeito. */
-  await page.waitForTimeout(300);
+  /* A pintura ao vivo assenta por sondagem (duas leituras iguais a 150 ms):
+     sem ela a leitura pega a bolha órfã ainda vazia e o hunt passa sem
+     enxergar o defeito. */
+  let anterior = null;
+  await pollUntil(async () => {
+    const leitura = JSON.stringify(await bubbles());
+    const estavel = leitura === anterior;
+    anterior = leitura;
+    return estavel;
+  }, (v) => v === true, {what: 'a pintura das bolhas assenta', timeout: 15000, interval: 150});
   all = await bubbles();
   assert.equal(all.filter((b) => b.includes('parte-um parte-dois')).length, 1, `start duplicado não duplica a bolha (${JSON.stringify(all)})`);
   assert.deepEqual(all.filter((b) => b.trim() === 'parte-um'), [], `os deltas de antes do start repetido não ficam órfãos (${JSON.stringify(all)})`);
