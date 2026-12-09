@@ -228,7 +228,7 @@ await withArtifacts('mini-mode',async ctx=>{
  assert.equal(await lastUser.locator('img.shot').getAttribute('title'),'Limites — aula 3 — pág. 2','a página aparece na bolha como imagem, com a dica');
  assert.equal(await lastUser.locator('.message-file.notebook-chip').count(),0,'o chip de texto não fica na bolha com a imagem');
  const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
- const texts=()=>{try{return (conversations.readClaudeConversation(current,{runtime})?.messages||[]).filter(m=>m.role==='user').map(m=>(Array.isArray(m.content)?m.content:[]).map(c=>c.text||'').join(' '));}catch{return [];}};
+ const texts=()=>{try{return (conversations.readNativeConversation(current,{runtime})?.messages||[]).filter(m=>m.role==='user').map(m=>(Array.isArray(m.content)?m.content:[]).map(c=>c.text||'').join(' '));}catch{return [];}};
  const sent=await pollUntil(()=>texts().find(text=>/e se o limite não existir\?/.test(text))||'',text=>!!text,{timeout:20000,interval:200,what:'o envio chegar ao registro da conversa'});
  assert.match(sent,/\[Cadernos anexados à mensagem\][\s\S]*Limites — aula 3\.xopp/,'o motor recebeu o caminho do caderno, escondido');
 

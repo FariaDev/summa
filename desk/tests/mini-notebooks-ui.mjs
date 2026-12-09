@@ -129,7 +129,7 @@ await withArtifacts('mini-notebooks',async ctx=>{
  const enginePrompt=engineEntries.filter(entry=>String(entry?.body?.text||'').includes('e se o limite não existir?')).at(-1);
  assert.equal(enginePrompt.body.files.length,1,'o PNG da página vai em images ao motor');
  const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
- const sent=await pollUntil(()=>{try{return (conversations.readClaudeConversation(current,{runtime})?.messages||[]).filter(m=>m.role==='user').map(m=>(Array.isArray(m.content)?m.content:[]).map(c=>c.text||'').join(' ')).find(text=>/e se o limite não existir\?/.test(text))||'';}catch{return '';}},text=>!!text,{timeout:20000,interval:200,what:'o envio chegar ao registro da conversa'});
+ const sent=await pollUntil(()=>{try{return (conversations.readNativeConversation(current,{runtime})?.messages||[]).filter(m=>m.role==='user').map(m=>(Array.isArray(m.content)?m.content:[]).map(c=>c.text||'').join(' ')).find(text=>/e se o limite não existir\?/.test(text))||'';}catch{return '';}},text=>!!text,{timeout:20000,interval:200,what:'o envio chegar ao registro da conversa'});
  assert.match(sent,/\[Cadernos anexados à mensagem\][\s\S]*Limites — aula 3\.xopp/,'o motor recebeu o caminho do caderno');
 
  /* ---- 5. A imagem da página sobrevive ao reload da conversa (chip de texto não volta) ---- */

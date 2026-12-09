@@ -80,7 +80,7 @@ function createSessionHandoffHost({runtime, live, engine, engineFacts, visibleEn
     /* A passagem lê o FIM do JSONL Pi (as falas mais recentes e o "Último
        ponto" novo); o corte entra no aviso. A prévia mantém o começo. */
     if (!isNative(kind)) return {kind, record: null, messages: legacyHistory(file, stats, {tail: true})};
-    const record = conversations.readClaudeConversation(file, {runtime});
+    const record = conversations.readNativeConversation(file, {runtime});
     if (!record) throw Error(message('err.handoff.sourceMissing', {file: path.basename(file)}));
     return {kind, record, messages: Array.isArray(record.messages) ? record.messages : []};
   }

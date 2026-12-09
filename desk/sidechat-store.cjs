@@ -137,7 +137,8 @@ function validDelivery(raw) {
   if (!STATUSES.has(raw.status)) return null;
   return {id: raw.id, status: raw.status, at: nowMs(raw.at) || Date.now()};
 }
-/* Descritor válido (schema exato). Fora disso é null — nunca se adivinha.
+/* Descritor válido (schema exato, em memória: o caminho nativo é `nativePath`).
+   Fora disso é null — nunca se adivinha.
    `pi` continua aceito para os descritores antigos, que abrem só para leitura. */
 function validDescriptor(raw, id) {
   if (!isPlainObject(raw)) return false;
@@ -153,13 +154,27 @@ function validDescriptor(raw, id) {
   if (typeof raw.contextDeliveredKey !== 'string') return false;
   if (raw.engine === 'pi') {
     if (typeof raw.session !== 'string' || !raw.session) return false;
-    if (raw.claude != null) return false;
+    if (raw.nativePath != null) return false;
   } else {
-    if (typeof raw.claude !== 'string' || !raw.claude) return false;
+    if (typeof raw.nativePath !== 'string' || !raw.nativePath) return false;
     if (raw.session != null) return false;
   }
   if (raw.delivery !== null && raw.delivery !== undefined && !validDelivery(raw.delivery)) return false;
   return true;
+}
+/* O disco guarda o caminho nativo no campo `claude` — o formato gravado pela
+   versão anterior à #717, e ele não muda. Em memória o campo chama-se
+   `nativePath`. A tradução mora só nesta fronteira: quem lê/grava descritor
+   lateral nunca vê os dois nomes. */
+function descriptorFromDisk(raw) {
+  const descriptor = {...raw, nativePath: raw.claude ?? null};
+  delete descriptor.claude;
+  return descriptor;
+}
+function descriptorForDisk(descriptor) {
+  const disk = {...descriptor, claude: descriptor.nativePath ?? null};
+  delete disk.nativePath;
+  return disk;
 }
 function readDescriptorRaw(runtime, id) {
   if (typeof id !== 'string' || !ID_RE.test(id)) return null;
@@ -172,13 +187,15 @@ function readDescriptorRaw(runtime, id) {
   }
   if (!stat.isFile() || stat.size > 20 * 1024 * 1024) return null;
   const raw = readJson(file);
-  if (!validDescriptor(raw, id)) return null;
-  raw.context = validContext(raw.context);
-  raw.delivery = validDelivery(raw.delivery);
-  return raw;
+  if (!isPlainObject(raw)) return null;
+  const descriptor = descriptorFromDisk(raw);
+  if (!validDescriptor(descriptor, id)) return null;
+  descriptor.context = validContext(descriptor.context);
+  descriptor.delivery = validDelivery(descriptor.delivery);
+  return descriptor;
 }
 function saveDescriptor(runtime, descriptor) {
-  writeAtomic(descriptorPath(runtime, descriptor.id), descriptor);
+  writeAtomic(descriptorPath(runtime, descriptor.id), descriptorForDisk(descriptor));
 }
 /* Leitura tolerante para o descritor lido do disco: nunca lança (arquivo
    editado à mão vira "não é descritor", não derruba o IPC). */

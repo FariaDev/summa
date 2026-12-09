@@ -134,7 +134,7 @@ function createFreePromotionHost({live,runtime,configFile,stateFile,persistConfi
    });
    txn.mark('applying');
    if(canWriteConfig)writeConfigPreservingExtras(configFile,{...live.config,courses:[...live.config.courses,courseEntry]});
-   if(descriptorFile)conversations.updateClaudeConversation(descriptorFile,{courseId},{runtime});
+   if(descriptorFile)conversations.updateNativeConversation(descriptorFile,{courseId},{runtime});
    fs.writeFileSync(stateFile,deskSnapshotForCourse(courseId,courseState,{...courseStates,[courseId]:courseState}));
    txn.mark('committing');
    free.commitPromotion(runtime,record.id,{token:plan.token,courseId,courseName});

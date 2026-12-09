@@ -191,7 +191,7 @@ test('erro sem mensagem usa a reserva err.notebook.readFailed, como o ler_pdf', 
 
 test('chat lateral com ler_pdf também recebe ler_caderno', async () => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-sidechat-notebook-'));
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'Calculo I'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'Calculo I', engine: 'claude'});
   const readPdf = async () => ({file: 'A.pdf', total: 1, pages: [{page: 1, text: 'x'}]});
   const readNotebook = async () => ({file: 'notas.xopp', page: 1, total: 1, text: [], latex: [], missingPdf: false, image: ''});
   const instances = [];

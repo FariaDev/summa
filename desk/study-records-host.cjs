@@ -38,11 +38,11 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
  /* Claude Code (#58): adaptador temporário, sem ferramenta e sem sessão salva;
     o modelo e o esforço são os do descritor da conversa, que não é tocada. */
  function nativeDraftSelection(){
-  const record=conversations.readClaudeConversation(live.session,{runtime});
+  const record=conversations.readNativeConversation(live.session,{runtime});
   return {model:record?.model||null,effort:record?.effort||null};
  }
  function claudeDraftWorker(folder){
-  const record=conversations.readClaudeConversation(live.session,{runtime});
+  const record=conversations.readNativeConversation(live.session,{runtime});
   return createClaudeDraftBridge({cwd:folder,systemPrompt:draftPrompt(live.languageHost.tutorLanguage()),claudePath:claudeBinary()||record?.pinnedExecutable||null,
    detectClaude:claudeDetector(),sdkLoader:testClaudeSdkLoader(),selection:nativeDraftSelection()});
  }

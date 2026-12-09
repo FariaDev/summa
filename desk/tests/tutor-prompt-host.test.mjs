@@ -120,7 +120,7 @@ test('pi-prompt no OpenCode manda a referência com o caminho limpo', async () =
   const conversations = require('../src/agents/conversations.cjs');
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-prompt-oc-'));
   try {
-    const session = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+    const session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
     const sent = [];
     const bridge = {uncertain: false, adapter: {snapshot: () => ({busy: true})},
       request: async (method, params) => { sent.push(params); return {}; }};
@@ -159,7 +159,7 @@ test('claude e opencode recebem a referência do PDF; o read nativo não ganha e
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-prompt-pdf-'));
   try {
     for (const engine of ['claude', 'opencode']) {
-      const session = conversations.createClaudeConversation({runtime, courseId: 'calc', engine});
+      const session = conversations.createNativeConversation({runtime, courseId: 'calc', engine});
       const sent = [];
       const bridge = {uncertain: false, adapter: {snapshot: () => ({busy: false})},
         request: async (_method, params) => { sent.push(params); return {}; }};
@@ -187,7 +187,7 @@ test('OpenCode aquece o PDF citado sem colocar o texto na mensagem', async () =>
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-prompt-warm-'));
   const warmed = [];
   try {
-    const session = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+    const session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
     const sent = [];
     const bridge = {uncertain: false, adapter: {snapshot: () => ({busy: false})},
       request: async (_method, params) => { sent.push(params); return {}; }};

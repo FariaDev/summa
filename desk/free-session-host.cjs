@@ -55,7 +55,7 @@ function createFreeSessionHost({live,runtime,FREE_ID,ggb,engine,defaultEngine,vi
  /* Motor da conversa Livre nova: Claude e OpenCode (#57) nascem com descritor;
     o resto cai no motor padrão do release. */
  const freeEngine=engine=>conversations.NATIVE_ENGINES.includes(engine)?engine:defaultEngine();
- function newFreeNativePath(engine,extra={}){return conversations.createClaudeConversation({runtime,courseId:FREE_ID,engine:freeEngine(engine),...extra});}
+ function newFreeNativePath(engine,extra={}){return conversations.createNativeConversation({runtime,courseId:FREE_ID,engine:freeEngine(engine),...extra});}
  function ensureFreeNativePath(record){
   if(record.nativePath)return record;
   const native=newFreeNativePath(defaultEngine());

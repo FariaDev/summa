@@ -19,11 +19,11 @@ const freePromotion=require('./free-promotion.cjs');
  */
 function recoverFreePromotions({runtime,config,log}){
  try{
-  const actions=freePromotion.recover(runtime,{store:free,patchDescriptor:(file,patch)=>conversations.updateClaudeConversation(file,patch,{runtime}),log:line=>log(line)});
+  const actions=freePromotion.recover(runtime,{store:free,patchDescriptor:(file,patch)=>conversations.updateNativeConversation(file,patch,{runtime}),log:line=>log(line)});
   for(const action of actions)if(action.action!=='completed')log(JSON.stringify(action));
   const pending=freePromotion.sessions(runtime);
   for(const record of free.listWorkspaces(runtime)){
-   if(!record.nativePath){try{free.setNativePath(runtime,record.id,conversations.createClaudeConversation({runtime,courseId:free.freeCourseId(),engine:'opencode'}));}catch(error){log(`caminho nativo da sessão Livre não gravado: ${error.message}`);}}
+   if(!record.nativePath){try{free.setNativePath(runtime,record.id,conversations.createNativeConversation({runtime,courseId:free.freeCourseId(),engine:'opencode'}));}catch(error){log(`caminho nativo da sessão Livre não gravado: ${error.message}`);}}
    const plan=record.promotion;
    if(!plan||plan.status==='promoted'||pending.has(record.id))continue;
    if(plan.status==='prepared'){

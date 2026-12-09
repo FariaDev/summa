@@ -39,7 +39,7 @@ function previewOf(messages, fallback) {
 function nativePersistence({descriptor, runtime, preview = ''}) {
   /** @returns {Array<{user: string, messageId: string}>} */
   function turns() {
-    const record = conversations.readClaudeConversation(descriptor, {runtime});
+    const record = conversations.readNativeConversation(descriptor, {runtime});
     return Array.isArray(record?.nativeTurns) ? record.nativeTurns : [];
   }
   return {
@@ -50,10 +50,10 @@ function nativePersistence({descriptor, runtime, preview = ''}) {
       conversations.writeTurnMetadata(descriptor, {delivery, ...(delivery.status === 'accepted' ? {nativeEstablished: true} : {})});
     },
     onMessages(messages, meta) {
-      conversations.updateClaudeConversation(descriptor, {messages, importedPrefixLength: meta.importedPrefixLength, preview: previewOf(messages, preview)}, {runtime});
+      conversations.updateNativeConversation(descriptor, {messages, importedPrefixLength: meta.importedPrefixLength, preview: previewOf(messages, preview)}, {runtime});
     },
     onSelection(patch) {
-      conversations.updateClaudeConversation(descriptor, patch, {runtime});
+      conversations.updateNativeConversation(descriptor, patch, {runtime});
     },
     /* #551: a recusa do modelo é local (o servidor não a grava). O topo do
        descritor guarda uma marca por pergunta; o validador antigo ignora. */
@@ -61,7 +61,7 @@ function nativePersistence({descriptor, runtime, preview = ''}) {
       conversations.appendTurnMark(descriptor, mark, {runtime});
     },
     readTurnMarks() {
-      const record = conversations.readClaudeConversation(descriptor, {runtime});
+      const record = conversations.readNativeConversation(descriptor, {runtime});
       return Array.isArray(record?.turnMarks) ? record.turnMarks : [];
     },
     /* O id do motor da última pergunta (#164). Descritor antigo não tem a

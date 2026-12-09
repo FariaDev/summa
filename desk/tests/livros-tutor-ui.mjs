@@ -192,7 +192,7 @@ await withArtifacts('livros-tutor',async ctx=>{
  const vinculoFile=path.join(runtime,'livros',id,'tutor.json');
  const vinculo=()=>JSON.parse(fs.readFileSync(vinculoFile,'utf8'));
  const alvo=vinculo(),descriptor=conversas.descriptorPath(runtime,alvo.id,alvo.engine);
- const record=()=>conversas.readClaudeConversation(descriptor,{runtime});
+ const record=()=>conversas.readNativeConversation(descriptor,{runtime});
  /* #654: recentes do chat aparecem no popover do Livros (mesma fonte). */
  await page.evaluate(async()=>{
   const m=await import('./src/model-picker-ui.mjs');

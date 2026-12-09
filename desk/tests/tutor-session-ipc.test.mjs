@@ -140,7 +140,7 @@ test('pi-connect lê estado, histórico, catálogo e medidor ao mesmo tempo', as
 test('#117: o corte de imagens para a tela não apaga imagens antigas do descritor', async () => {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-trim-'));
   try {
-    const file = conversations.createClaudeConversation({runtime, courseId: 'c1'});
+    const file = conversations.createNativeConversation({runtime, courseId: 'c1', engine: 'claude'});
     const seeded = Array.from({length: 8}, (_, index) => ({
       role: index % 2 ? 'assistant' : 'user',
       content: [
@@ -148,8 +148,8 @@ test('#117: o corte de imagens para a tela não apaga imagens antigas do descrit
         {type: 'image', data: Buffer.from(`imagem-${index}`).toString('base64'), mimeType: 'image/png'},
       ],
     }));
-    conversations.updateClaudeConversation(file, {messages: seeded}, {runtime});
-    const record = conversations.readClaudeConversation(file, {runtime});
+    conversations.updateNativeConversation(file, {messages: seeded}, {runtime});
+    const record = conversations.readNativeConversation(file, {runtime});
     const adapter = fakeAgentAdapter({messages: record.messages});
     const persistence = nativePersistence({descriptor: file, runtime, preview: record.preview});
     const service = new ClaudeService({adapter, messages: record.messages, importedPrefixLength: record.importedPrefixLength || 0,
@@ -167,7 +167,7 @@ test('#117: o corte de imagens para a tela não apaga imagens antigas do descrit
     assert.equal(screen.messages.filter(message => message.content.some(part => part.type === 'image')).length, 6,
       'a tela recebe no máximo 6 mensagens com imagem');
     await service.request('prompt', {message: 'mensagem nova'});
-    const saved = conversations.readClaudeConversation(file, {runtime});
+    const saved = conversations.readNativeConversation(file, {runtime});
     const images = saved.messages.flatMap(message => message.content).filter(part => part.type === 'image');
     assert.equal(images.length, seeded.length, 'o descritor guarda todas as 8 imagens antigas');
   } finally {

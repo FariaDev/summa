@@ -71,7 +71,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
   }
   async function openBridge(seq){
   if(!live.bridge&&engine()==='claude'){
-   conversations.recoverClaudeConversation(live.session,{runtime});
+   conversations.recoverNativeConversation(live.session,{runtime});
    const {cwd,systemPrompt,record}=prepareClaude();
    const sdkLoader=testClaudeSdkLoader();
    const descriptor=live.session;
@@ -104,7 +104,7 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
     resolveImages,onMessages:persistence.onMessages,onSelection:persistence.onSelection,
     onInit(e){const patch={};
      if(e.executable&&fs.existsSync(e.executable))patch.pinnedExecutable=fs.realpathSync(e.executable);
-     if(Object.keys(patch).length)conversations.updateClaudeConversation(descriptor,patch,{runtime});
+     if(Object.keys(patch).length)conversations.updateNativeConversation(descriptor,patch,{runtime});
      if(e.executableNote)appendLog('claude',e.executableNote);}
    });
   }

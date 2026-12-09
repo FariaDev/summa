@@ -37,12 +37,12 @@ const compactionNotices = (events) => events.filter((event) => event.type === 'd
 test('compactação durante o turno 2 (AFTER=2) não dispara no turno 1', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD, autoCompact: 'ended', autoCompactAfter: 2, autoCompactDuring: true, autoCompactDelayMs: 10});
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-fake-compact-'));
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   const persistence = nativePersistence({descriptor, runtime, preview: ''});
   const adapter = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: '', directory: '/tmp/mesa-ws/conv-1',
     acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}),
     persistDelivery: persistence.persistDelivery, readVersion: fakeReadVersion,
-    onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime})});
+    onSessionId: (id) => conversations.updateNativeConversation(descriptor, {nativeSessionId: id}, {runtime})});
   const service = new NativeService({adapter, engine: 'opencode', onMessages: persistence.onMessages,
     lastTurn: persistence.lastTurn, onTurn: persistence.onTurn});
   const events = [];

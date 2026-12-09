@@ -148,7 +148,7 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   if(!isPlainObject(change))throw Error(invalidRequest('pi-settings','change',change,'object'));
   const b=await connect();let current=await b.request('get_state');
   if(live.bridge.isRunning(current))throw Error(message('err.model.busy'));
-  if(isNative(engine())&&(Object.hasOwn(change,'model')||Object.hasOwn(change,'level'))&&(b.uncertain||conversations.readClaudeConversation(live.session,{runtime})?.delivery?.status==='uncertain'))throw Error(message('err.model.uncertain'));
+  if(isNative(engine())&&(Object.hasOwn(change,'model')||Object.hasOwn(change,'level'))&&(b.uncertain||conversations.readNativeConversation(live.session,{runtime})?.delivery?.status==='uncertain'))throw Error(message('err.model.uncertain'));
   if(engine()==='opencode')return openCodeSettings(b,change);
   if(engine()==='claude'){
    const controls=await b.request('get_controls');

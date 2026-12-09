@@ -8,7 +8,7 @@ import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launch
 const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
 await withArtifacts('sidechat-claude-recoverable',async ctx=>{
  const runtime=ctx.runtime=newRuntime('sidechat-claude-recoverable'),folder=seedCourse(runtime,'Synthetic');
- const file=conversations.createClaudeConversation({runtime,courseId:'Synthetic'});
+ const file=conversations.createNativeConversation({runtime,courseId:'Synthetic',engine:'claude'});
  const release=path.join(runtime,'release-stream'),log=path.join(runtime,'prompts.log');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Synthetic',name:'Synthetic',path:folder}]});
  writeDeskJson(runtime,{courseId:'Synthetic',session:file,courseStates:{Synthetic:{session:file,sessions:[{path:file}]}}});

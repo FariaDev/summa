@@ -6,7 +6,7 @@
  * decidem se o risco de ordem/concorrência compensa.
  *
  * O caminho medido é o real, sem reimplementar nada:
- * - `+1 mensagem`: `nativePersistence.onMessages` → `updateClaudeConversation`,
+ * - `+1 mensagem`: `nativePersistence.onMessages` → `updateNativeConversation`,
  *   a reescrita completa que o serviço dispara no `turn_end`
  *   (`src/agents/service.cjs:108,228-232`; `native-persistence.cjs:50-52`).
  * - `turno completo`: as mesmas gravações que um turno curto faz hoje —
@@ -86,13 +86,13 @@ export function syntheticMessages(count) {
 
 /* A semente usa o caminho real, então os tetos de mensagens/bytes valem aqui. */
 function seedConversation(runtime, messages) {
-  const file = conversations.createClaudeConversation({runtime, courseId: 'medicao', engine: 'claude'});
-  conversations.updateClaudeConversation(file, {messages, preview: previewOf(messages, 'medição')}, {runtime});
+  const file = conversations.createNativeConversation({runtime, courseId: 'medicao', engine: 'claude'});
+  conversations.updateNativeConversation(file, {messages, preview: previewOf(messages, 'medição')}, {runtime});
   return file;
 }
 
 function storedMessages(file, runtime) {
-  return conversations.readClaudeConversation(file, {runtime})?.messages ?? [];
+  return conversations.readNativeConversation(file, {runtime})?.messages ?? [];
 }
 
 /* O tempo síncrono da chamada; é ele que trava o main. */
@@ -189,7 +189,7 @@ function main() {
   console.log(`# CPU: ${cpu}`);
   console.log(`# Carga (1/5/15 min) no início: ${load}`);
   console.log(`# ${WARMUP} aquecimento + ${RUNS} execuções por cenário; mediana e máximo`);
-  console.log('# Tempo síncrono de nativePersistence → updateClaudeConversation');
+  console.log('# Tempo síncrono de nativePersistence → updateNativeConversation');
   console.log('');
   const rows = SIZES.map((size) => measureSize(size));
   printTable(rows);

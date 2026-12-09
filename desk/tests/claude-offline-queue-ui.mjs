@@ -8,7 +8,7 @@ import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launch
 const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
 await withArtifacts('claude-offline-queue',async ctx=>{
  const runtime=ctx.runtime=newRuntime('claude-offline-queue'),folder=seedCourse(runtime,'Synthetic');
- const file=conversations.createClaudeConversation({runtime,courseId:'Synthetic'});
+ const file=conversations.createNativeConversation({runtime,courseId:'Synthetic',engine:'claude'});
  const gate=path.join(runtime,'release-catalog'),log=path.join(runtime,'prompts.log'),fakeHome=path.join(runtime,'empty-home');
  /* PATH mínimo: um Pi instalado na máquina não pode virar o motor da sessão
     nova do "Chamar de novo" (#93); este teste é do Claude offline. */

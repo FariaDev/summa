@@ -157,7 +157,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
     release). */
  function newSessionPath(course,chosen=defaultEngine(),extra={}){
   const pick=visible().includes(chosen)?chosen:defaultEngine();
-  return conversations.createClaudeConversation({runtime,courseId:course,engine:pick,...(pick==='opencode'?openCodeDefault():{}),...extra});
+  return conversations.createNativeConversation({runtime,courseId:course,engine:pick,...(pick==='opencode'?openCodeDefault():{}),...extra});
  }
  /* A conversa salva só volta se o motor dela aparece neste release. Sessões Pi
     e Claude antigas ficam na lista e abrem pela lista (somente leitura); o boot
@@ -167,7 +167,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   const kind=engine(file);
   return visible().includes(kind)&&isNative(kind)?file:newSessionPath(course);
  }
- const descriptorCache=new DescriptorCache({read:file=>conversations.readClaudeConversation(file,{runtime})});
+ const descriptorCache=new DescriptorCache({read:file=>conversations.readNativeConversation(file,{runtime})});
  /* Histórico Pi em somente leitura (#93): sem motor Pi a conversa antiga não
     some; o JSONL é lido, nunca reescrito. Linha ilegível fica de fora; fala de
     aluno ou tutor sem texto aproveitável só soma quando a mídia se perdeu
@@ -211,7 +211,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   if(messages)live.bridge?.flush?.();
   const kind=engine();let record=null;const native=isNative(kind);
   if(native)try{record=descriptorCache.get(live.session,{messages});
-   if(!live.bridge&&['accepted','transmitting'].includes(record?.delivery?.status)){conversations.recoverClaudeConversation(live.session,{runtime});
+   if(!live.bridge&&['accepted','transmitting'].includes(record?.delivery?.status)){conversations.recoverNativeConversation(live.session,{runtime});
     record=descriptorCache.get(live.session,{messages});}}catch{/* registro nulo chega à tela como conversationStatus.invalid */}
   const facts=engineFacts();
   const legacyMessages=kind==='pi'&&messages?legacyHistory(live.session):[];
@@ -241,7 +241,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
  /* Descritor, pasta própria da conversa e transcrição importada (uma vez) —
     o MESMO preparo para Claude e OpenCode; só o prompt muda. */
  function prepareNative(kind){
-  const record=conversations.readClaudeConversation(live.session,{runtime});
+  const record=conversations.readNativeConversation(live.session,{runtime});
   if(!record)throw Error(message(NATIVE_ERRORS[kind].missing));
   if(record.courseId!==live.courseId)throw Error(message(NATIVE_ERRORS[kind].course));
   const cwd=path.join(runtime,`${kind}-workspaces`,record.id);fs.mkdirSync(cwd,{recursive:true});
@@ -249,7 +249,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   if(!record.importedTranscript&&!record.nativeEstablished&&record.messages?.length){
    record.importedTranscript=importedTranscriptFromMessages(record.messages);
    record.importedPrefixLength=record.messages.length;
-   conversations.updateClaudeConversation(live.session,{importedTranscript:record.importedTranscript,importedPrefixLength:record.importedPrefixLength},{runtime});
+   conversations.updateNativeConversation(live.session,{importedTranscript:record.importedTranscript,importedPrefixLength:record.importedPrefixLength},{runtime});
   }
   return {cwd,record};
  }

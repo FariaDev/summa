@@ -31,7 +31,7 @@ function createMesaSidechat({runtime,freeId,session,courseId,courses,config,stat
     /* O contexto do lateral lê o descritor da principal: grava o turno em voo
        antes, senão a resposta parcial já recebida fica de fora (#116). */
     bridge()?.flush?.();
-    const record=(bridge()?descriptorCache.get(session(),{messages:true}):conversations.readClaudeConversation(session(),{runtime}))||null;
+    const record=(bridge()?descriptorCache.get(session(),{messages:true}):conversations.readNativeConversation(session(),{runtime}))||null;
     for(const message of (record?.messages||[]).slice(-limit)){
      const text=(Array.isArray(message?.content)?message.content:[]).filter(p=>p&&p.type==='text').map(p=>p.text||'').join(' ');
      push(roleLabel(message?.role==='user'),text);
@@ -93,9 +93,9 @@ function createMesaSidechat({runtime,freeId,session,courseId,courses,config,stat
   snapshot:({refs})=>sidechatSnapshot(refs),
   validPdf:p=>validPdf(p),
   createEngine:async({engine,id,descriptor,onEvent})=>{
-   if(engine==='opencode')return createOpenCodeSideEngine({id,descriptor:descriptor.claude,runtime,connect:side=>connectOpenCodeSide(side),onEvent,log:(src,line)=>appendLog(src,line)});
+   if(engine==='opencode')return createOpenCodeSideEngine({id,descriptor:descriptor.nativePath,runtime,connect:side=>connectOpenCodeSide(side),onEvent,log:(src,line)=>appendLog(src,line)});
    if(engine==='claude'){
-    return createClaudeSideEngine({id,descriptor:descriptor.claude,runtime,prepare:record=>prepareClaudeSide(record),sdkLoader:testClaudeSdkLoader(),claudePath:claudeBinary(),detectClaude:claudeDetector(),onEvent,log:(src,line)=>appendLog(src,line),readPdf,readNotebook,searchMaterial,listMaterials,showCard:(kind,args)=>manager.showCard(id,{kind,args})});
+    return createClaudeSideEngine({id,descriptor:descriptor.nativePath,runtime,prepare:record=>prepareClaudeSide(record),sdkLoader:testClaudeSdkLoader(),claudePath:claudeBinary(),detectClaude:claudeDetector(),onEvent,log:(src,line)=>appendLog(src,line),readPdf,readNotebook,searchMaterial,listMaterials,showCard:(kind,args)=>manager.showCard(id,{kind,args})});
    }
    throw Error(`chat lateral sem motor para ${JSON.stringify(engine)}; esperado "claude" ou "opencode"`);
   },

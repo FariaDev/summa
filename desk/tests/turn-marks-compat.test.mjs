@@ -25,9 +25,9 @@ function withRuntime(fn) {
 }
 
 function openCodeDescriptor(runtime) {
-  const file = conversations.createClaudeConversation({runtime, engine: 'opencode', courseId: 'calc'});
+  const file = conversations.createNativeConversation({runtime, engine: 'opencode', courseId: 'calc'});
   const id = path.basename(file, '.json').replace(/^opencode-/, '');
-  conversations.updateClaudeConversation(file, {
+  conversations.updateNativeConversation(file, {
     nativeSessionId: 'ses_551Compatibilidade000000000000000',
     nativeEstablished: true,
     messages: [{role: 'user', uuid: 'u1', content: [{type: 'text', text: 'Explique o limite.'}], timestamp: 1}],
@@ -41,7 +41,7 @@ test('descritor com turnMarks no topo continua legível pelo validador de c78145
     const {file, id} = openCodeDescriptor(runtime);
     const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
     assert.equal(validDescriptorC781453(raw, id, 'opencode'), true, 'o validador antigo ignora turnMarks');
-    const read = conversations.readClaudeConversation(file, {runtime});
+    const read = conversations.readNativeConversation(file, {runtime});
     assert.ok(read, 'o app novo lê a mesma conversa');
     assert.deepEqual(read.turnMarks, [{turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 2}]);
     assert.equal(read.messages[0].uuid, 'u1', 'o uuid da pergunta sobrevive no descritor');
@@ -60,7 +60,7 @@ test('marca malformada no topo é descartada sem invalidar o descritor (#551)', 
     ];
     fs.writeFileSync(file, JSON.stringify(raw));
     assert.equal(validDescriptorC781453(JSON.parse(fs.readFileSync(file, 'utf8')), id, 'opencode'), true, 'o validador antigo continua aceitando');
-    const read = conversations.readClaudeConversation(file, {runtime});
+    const read = conversations.readNativeConversation(file, {runtime});
     assert.ok(read, 'o descritor não é descartado por uma marca ruim');
     assert.deepEqual(read.turnMarks, [
       {turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 2},

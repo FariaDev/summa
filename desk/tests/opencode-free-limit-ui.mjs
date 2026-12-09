@@ -46,7 +46,7 @@ await withArtifacts('opencode-free-limit', async (ctx) => {
   const runtime = ctx.runtime = newRuntime('opencode-free-limit');
   const folder = seedCourse(runtime, 'Calculo');
   writeConfigJson(runtime, {vaultPath: runtime, courses: [{id: 'Calculo', name: 'Cálculo', path: folder}]});
-  const first = conversations.createClaudeConversation({runtime, courseId: 'Calculo', engine: 'opencode'});
+  const first = conversations.createNativeConversation({runtime, courseId: 'Calculo', engine: 'opencode'});
   writeDeskJson(runtime, {courseId: 'Calculo', session: first, courseStates: {Calculo: {session: first, sessions: [{path: first}]}}});
   fs.chmodSync(FAKE_OPENCODE_BIN, 0o755);
   const clipboardFile = path.join(tempDir('clip'), 'clipboard.txt');

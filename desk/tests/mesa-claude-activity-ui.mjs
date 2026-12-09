@@ -7,7 +7,7 @@ import {withArtifacts,seedCourse,writeDeskJson,writeConfigJson,launchDesk,status
 const conversations=createRequire(import.meta.url)('../src/agents/conversations.cjs');
 await withArtifacts('mesa-claude-activity',async ctx=>{
  const runtime=ctx.runtime=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-claude-activity-')),folder=seedCourse(runtime,'Synthetic');
- const file=conversations.createClaudeConversation({runtime,courseId:'Synthetic'});
+ const file=conversations.createNativeConversation({runtime,courseId:'Synthetic',engine:'claude'});
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Synthetic',name:'Física sintética',path:folder}]});
  writeDeskJson(runtime,{courseId:'Synthetic',session:file,courseStates:{Synthetic:{session:file,sessions:[{path:file}]}}});
  const previewOut=path.join(runtime,'claude-preview.json');

@@ -9,7 +9,7 @@
    `perf_hooks.monitorEventLoopDelay` no processo principal (instrumentado por
    `app.evaluate`, como em `conversation-write-ui.mjs`), e as long tasks da
    janela por `PerformanceObserver` de `longtask` no renderer. As gravações
-   reais (`updateClaudeConversation` e `writeTurnMetadata`) também são
+   reais (`updateNativeConversation` e `writeTurnMetadata`) também são
    cronometradas para conferir o número do event loop.
 
    O teste imprime os números e só falha se a Mesa quebrar: o turno não
@@ -44,9 +44,9 @@ async function instrumentMain(app) {
     const mainRequire = process.mainModule.require.bind(process.mainModule);
     const {performance, monitorEventLoopDelay} = mainRequire('node:perf_hooks');
     const conversations = mainRequire(mainRequire('node:path').join(process.cwd(), 'src/agents/conversations.cjs'));
-    const original = conversations.updateClaudeConversation;
+    const original = conversations.updateNativeConversation;
     globalThis.__writeSamples = [];
-    conversations.updateClaudeConversation = function patchedWrite(...args) {
+    conversations.updateNativeConversation = function patchedWrite(...args) {
       const started = performance.now();
       try {
         return original.apply(this, args);
@@ -68,7 +68,7 @@ async function instrumentMain(app) {
     const histogram = monitorEventLoopDelay({resolution: 5});
     histogram.enable();
     globalThis.__writeHistogram = histogram;
-    return conversations.updateClaudeConversation !== original && conversations.writeTurnMetadata !== originalTurn;
+    return conversations.updateNativeConversation !== original && conversations.writeTurnMetadata !== originalTurn;
   });
   assert.equal(patched, true, 'o main expôs os caminhos reais de gravação para a medição');
 }
