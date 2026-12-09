@@ -42,6 +42,12 @@ function handleChatEvent(e){
  if(typeof e.conversationId==='string'&&e.conversationId&&S.currentSession&&e.conversationId!==S.currentSession)return;
  if(['agent_start','message_start','message_update','message_end','tool_execution_start','tool_execution_end'].includes(e.type))S.busyStall=0;
  if(e.type==='agent_start'){
+  /* Começo repetido do MESMO turno ainda aberto (transporte que reentrega):
+     os buffers já têm fala em voo — reabrir apagaria o mapa de blocos e os
+     deltas anteriores nasceriam órfãos numa segunda bolha. Turno novo
+     (outro run, ou o mesmo depois de recolhido) segue o caminho normal. */
+  const startRun=e.runId??e.hostRun??null;
+  if(startRun!=null&&turnState.turnClosed===false&&turnState.turnRunId!=null&&String(startRun)===String(turnState.turnRunId))return;
   turnState.stoppedTurn=false;S.turnCancelled=false;
   turnState.turnRunId=e.runId??e.hostRun??null;
   turnState.turnConversation=S.currentSession||null;
