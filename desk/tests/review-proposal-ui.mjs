@@ -49,7 +49,7 @@ await withArtifacts('review-proposal-ui', async (ctx) => {
     difficulty: document.querySelector('#review-difficulty')?.value,
     ref: document.querySelector('#review-ref')?.textContent,
   }));
-  assert.equal(fields.lead, 'O tutor propôs este cartão.');
+  assert.equal(fields.lead, 'O tutor propôs este cartão. Revise e salve, ou descarte.');
   assert.equal(fields.question, QUESTION, 'a pergunta chega como o modelo mandou');
   assert.equal(fields.attempt, '', 'tentativa vazia quando o aluno não escreveu');
   assert.equal(fields.difficulty, '', 'a solução do modelo não entra em "Onde travou"');

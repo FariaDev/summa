@@ -6,7 +6,7 @@ const crypto=require('node:crypto');
 const {boundMessages}=require('./conversations.cjs');
 const {appendPendingMessage}=require('./conversation-turn.cjs');
 const {injectTurnMarks,saveTurnMark}=require('./turn-marks.mts');
-const {rendererEvent}=require('./agent-service-events.mts');
+const {rendererEvent}=require('./agent-service-events.mts');const {persistRecoveredSelection}=require('./recovered-selection.mts');
 const {parseSlashCommand}=require('./opencode-commands.cjs');
 const {message: uiMsg}=require('../i18n.mjs');
 const {markedImagesOf, markedImageMessage, markOf}=require('../pdf/marked-pages.mjs');
@@ -115,7 +115,7 @@ class NativeService extends EventEmitter{
    /* #551: a recusa grava a marca na hora, independente do padrão; o aviso
       atrasado só troca o texto e o estado. Serviço parado não escreve. */
    if(e.type==='model_refusal'||e.type==='provider_auth')saveTurnMark({event:e,state:e.type==='model_refusal'?'pending':'pick',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});
-   if(e.type==='warning'&&e.code==='OPENCODE_MODEL_UNAVAILABLE'&&e.turnId)saveTurnMark({event:e,state:e.model?'fallback':'pick',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});
+   if(e.type==='warning'&&e.code==='OPENCODE_MODEL_UNAVAILABLE'&&e.turnId){saveTurnMark({event:e,state:e.applied===true?'fallback':'pick',stopped:this._stopped,persist:this._persistTurnMark,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});persistRecoveredSelection({event:e,stopped:this._stopped,onSelection:this.onSelection,onError:()=>this.emit('event',{type:'desk_warn',conversationId:e.conversationId,message:this._t('cacheFail')})});}
    onEvent?.(e);const event=rendererEvent(e);if(event)this.emit('event',event);
   });
  }
