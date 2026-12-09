@@ -63,6 +63,13 @@ test('homePathLabel: a pasta pessoal vira ~ e o resto fica absoluto',()=>{
  assert.equal(homePathLabel('/opt/mesa','/home/ana'),path.resolve('/opt/mesa'));
 });
 
+test('homePathLabel: caixa diferente do HOME não vaza o caminho completo (#665-6)',()=>{
+ /* Só onde o FS não diferencia caixa (macOS/Windows); no Linux a caixa é real. */
+ if(process.platform!=='darwin'&&process.platform!=='win32')return;
+ assert.equal(homePathLabel('/users/ana/Documents/Obsidian Vault','/Users/ana'),path.join('~','Documents','Obsidian Vault'));
+ assert.equal(homePathLabel('/USERS/ANA','/Users/ana'),'~');
+});
+
 test('updateOrigin: rodando do código mantém o comportamento de hoje',()=>{
  const desk=tmp();
  assert.deepEqual(updateOrigin({packaged:false,deskDir:desk}),{kind:'source',path:'',worktree:false});
