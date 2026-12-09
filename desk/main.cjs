@@ -65,11 +65,7 @@ const {createOpencodeHost}=require('./opencode-host.cjs');const {toolTestFixture
 const {createOpenCodeProvidersHost}=require('./opencode-providers-host.cjs');const {createTutorRelink}=require('./tutor-relink.cjs');
 const {registerTriageHost}=require('./triage-host.cjs');
 const {createKeyStore,electronCipher}=require('./opencode-key-store.cjs');
-const {message}=require('./src/i18n.mjs');
-const {createIpcRegistrar}=require('./src/ipc-registrar.mts');
-/* Registrador único de IPC (#633): os hosts recebem este objeto no lugar do
-   `ipcMain` cru, e remetente estranho é recusado antes do ouvinte. */
-const registrar=createIpcRegistrar({ipcMain,allowSender:trustedMainSender,message});
+const {message}=require('./src/i18n.mjs');const {createIpcRegistrar}=require('./src/ipc-registrar.mts');/* Registrador único (#633): os hosts recebem este objeto — nunca o ipcMain cru — e remetente estranho é recusado antes do ouvinte. */const registrar=createIpcRegistrar({ipcMain,allowSender:trustedMainSender,message});
 const {createMesaSidechat,registerSidechatIpc}=require('./sidechat-host.cjs');
 const {registerFreeHost}=require('./free-host.cjs');
 const {registerStudyHost}=require('./study-host.cjs');
