@@ -201,6 +201,23 @@ test('#663: salvar duas vezes com a pasta ausente não duplica a matéria preser
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 
+test('#663: re-adicionar a pasta ausente com outro id não duplica a matéria salva (casa pelo path)',()=>{
+ const {root,vault,discovered,manual}=fixture();
+ try{
+  const absent=path.join(root,'disco-externo','Física I');
+  const config=normalize({vaultPath:vault,courses:[manualEntry(manual),{id:'fisica',name:'Física',path:absent}]});
+  const visible=mergeCourses(config);
+  /* A pessoa re-adiciona a mesma pasta à mão no formulário: a linha nova ganha
+     id do nome digitado, diferente do salvo. É o ramo "mesmo path, id
+     diferente" do casador — sem ele, a entrada salva voltava duplicada. */
+  const readded={id:'Física',name:'Curso re-adicionado',path:absent};
+  const incoming=normalize({vaultPath:vault,courses:[discoveredEntry(discovered),manualEntry(manual),readded]});
+  const saved=normalize(withHiddenCourses(visible,config.hiddenCourses,incoming,()=>{},config.courses));
+  assert.deepEqual(saved.courses,[discoveredEntry(discovered),manualEntry(manual),readded],'a linha do formulário vence; a salva não entra de novo pelo mesmo path');
+  assert.deepEqual(saved.hiddenCourses,[],'nada vira oculto');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
 test('#663: pasta que volta entre abrir as Configurações e salvar não perde a matéria fora do formulário',()=>{
  const {root,vault,manual}=fixture();
  try{
