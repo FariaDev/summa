@@ -257,7 +257,7 @@ test('#767: falha na primeira gravação do ses_ é refeita e a reabertura usa a
   const reopened = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: record.nativeSessionId, resume: record.nativeEstablished, directory: '/tmp/mesa-ws/conv-1',
     acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}),
     persistDelivery: persistence.persistDelivery, readVersion: fakeReadVersion,
-    onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime})});
+    onSessionId: (id) => conversations.updateNativeConversation(descriptor, {nativeSessionId: id}, {runtime})});
   t.after(() => reopened.stop());
   await reopened.connect();
   assert.equal(reopened.sessionId, ses, 'a reabertura usa a sessão do primeiro turno');
@@ -299,7 +299,7 @@ test('#767/#771: repetição declinada continua pendente; ao voltar, grava e rea
   const reopened = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: record.nativeSessionId, resume: record.nativeEstablished, directory: '/tmp/mesa-ws/conv-1',
     acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}),
     persistDelivery: persistence.persistDelivery, readVersion: fakeReadVersion,
-    onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime})});
+    onSessionId: (id) => conversations.updateNativeConversation(descriptor, {nativeSessionId: id}, {runtime})});
   t.after(() => reopened.stop());
   await reopened.connect();
   assert.equal(reopened.sessionId, ses, 'a reabertura usa a sessão do primeiro turno');
@@ -313,14 +313,14 @@ test('#767/#771: repetição declinada continua pendente; ao voltar, grava e rea
 test('#767: só a ligação reaproveitada refaz a gravação pendente, sem turno novo', async (t) => {
   const serve = await createFakeOpencodeServe({password: PASSWORD});
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-767-bind-'));
-  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  const descriptor = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   let attempts = 0;
   const adapter = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: '', directory: '/tmp/mesa-ws/conv-1',
     acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}), readVersion: fakeReadVersion,
     onSessionId: (id) => {
       attempts += 1;
       if (attempts === 1) throw Error('EPERM simulado (#767)');
-      return conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime});
+      return conversations.updateNativeConversation(descriptor, {nativeSessionId: id}, {runtime});
     }});
   t.after(async () => { adapter.stop(); await serve.close(); fs.rmSync(runtime, {recursive: true, force: true}); });
   await adapter.connect();

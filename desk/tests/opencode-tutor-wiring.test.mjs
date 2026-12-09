@@ -230,9 +230,9 @@ test('o chat lateral OpenCode herda matéria/Livre no grant para listar_materiai
 test('connectSide (lateral e Livros) persiste a marca da recusa e injeta no histórico (#653)', async () => {
   for (const via of [{label: 'lateral'}, {label: 'livros', id: 'b'.repeat(64), bookId: 'b'.repeat(64)}]) {
     const runtime = tempDir();
-    const descriptor = conversations.createClaudeConversation({runtime, courseId: via.bookId ? 'livro:' + via.bookId : 'c', engine: 'opencode'});
-    conversations.updateClaudeConversation(descriptor, {messages: [{role: 'user', uuid: 'u1', content: [{type: 'text', text: 'pergunta recusada'}]}], model: 'opencode/modelo-que-sumiu'}, {runtime});
-    const record = conversations.readClaudeConversation(descriptor, {runtime});
+    const descriptor = conversations.createNativeConversation({runtime, courseId: via.bookId ? 'livro:' + via.bookId : 'c', engine: 'opencode'});
+    conversations.updateNativeConversation(descriptor, {messages: [{role: 'user', uuid: 'u1', content: [{type: 'text', text: 'pergunta recusada'}]}], model: 'opencode/modelo-que-sumiu'}, {runtime});
+    const record = conversations.readNativeConversation(descriptor, {runtime});
     const host = createOpenCodeTutorHost({runtime,
       live: {courseId: 'c', session: 'principal', freeSessionId: '', opencodeHost: {keyEnv: () => ({})},
         languageHost: {tutorLanguage: () => 'pt-BR'},
@@ -244,10 +244,10 @@ test('connectSide (lateral e Livros) persiste a marca da recusa e injeta no hist
       createOwner: () => ({acquire: () => Promise.reject(Error('sem servidor no teste')), stop: () => {}, sweepAtBoot: () => ({})})});
     const service = host.connectSide({descriptor, record, id: via.id || '', bookId: via.bookId || ''});
     service.adapter.emit('event', {type: 'model_refusal', conversationId: descriptor, runId: 'r1', turnKey: 'u1', message: 'Modelo indisponível.', at: 7});
-    let saved = conversations.readClaudeConversation(descriptor, {runtime});
+    let saved = conversations.readNativeConversation(descriptor, {runtime});
     assert.deepEqual(saved.turnMarks, [{turnKey: 'u1', text: 'Modelo indisponível.', state: 'pending', at: 7}], `${via.label}: a recusa grava a marca no descritor`);
     service.adapter.emit('event', {type: 'warning', conversationId: descriptor, runId: 'r1', code: 'OPENCODE_MODEL_UNAVAILABLE', message: 'Modelo indisponível; troquei para o padrão. Envie de novo.', turnId: 'u1', turnKey: 'u1', applied: true, selection: {model: 'opencode/deepseek-v4.1-flash-free', effort: null}, at: 9});
-    saved = conversations.readClaudeConversation(descriptor, {runtime});
+    saved = conversations.readNativeConversation(descriptor, {runtime});
     assert.deepEqual(saved.turnMarks, [{turnKey: 'u1', text: 'Modelo indisponível; troquei para o padrão. Envie de novo.', state: 'fallback', at: 7}], `${via.label}: o aviso atualiza a marca no mesmo turno`);
     assert.equal(saved.model, 'opencode/deepseek-v4.1-flash-free', `${via.label}: a seleção recuperada (#657) foi gravada`);
     const history = await service.request('get_messages');

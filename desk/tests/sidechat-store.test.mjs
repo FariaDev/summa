@@ -44,7 +44,7 @@ function descritor(over = {}) {
     messages: [],
     context: contexto(),
     contextDeliveredKey: 'chave-1',
-    claude: 'sessao-claude',
+    nativePath: 'sessao-claude',
     session: null,
     delivery: null,
     ...over,
@@ -63,7 +63,7 @@ test('ID_RE aceita o formato sc-… em hex minúsculo e recusa o resto', () => {
 test('validDescriptor aceita claude, opencode e pi (legado) bem-formados', () => {
   assert.equal(store.validDescriptor(descritor(), ID), true);
   assert.equal(store.validDescriptor(descritor({engine: 'opencode'}), ID), true);
-  assert.equal(store.validDescriptor(descritor({engine: 'pi', session: 'sess-pi', claude: null}), ID), true);
+  assert.equal(store.validDescriptor(descritor({engine: 'pi', session: 'sess-pi', nativePath: null}), ID), true);
   assert.equal(store.validDescriptor(descritor({delivery: {id: 'm1', status: 'settled', at: 5}}), ID), true);
   assert.equal(store.validDescriptor(descritor({delivery: undefined}), ID), true, 'delivery ausente é aceito');
 });
@@ -87,11 +87,11 @@ test('validDescriptor recusa cada campo fora do schema, sem adivinhar', () => {
     ['messages não-lista', descritor({messages: {}})],
     ['context nulo', descritor({context: null})],
     ['contextDeliveredKey não-texto', descritor({contextDeliveredKey: 42})],
-    ['pi com claude preenchido', descritor({engine: 'pi', session: 'sess-pi', claude: 'sessao-claude'})],
-    ['pi sem session', descritor({engine: 'pi', session: '', claude: null})],
-    ['pi sem session (nula)', descritor({engine: 'pi', session: null, claude: null})],
-    ['claude sem id', descritor({claude: ''})],
-    ['claude com session do pi', descritor({session: 'sess-pi'})],
+    ['pi com nativePath preenchido', descritor({engine: 'pi', session: 'sess-pi', nativePath: 'sessao-claude'})],
+    ['pi sem session', descritor({engine: 'pi', session: '', nativePath: null})],
+    ['pi sem session (nula)', descritor({engine: 'pi', session: null, nativePath: null})],
+    ['nativePath sem id', descritor({nativePath: ''})],
+    ['nativo com session do pi', descritor({session: 'sess-pi'})],
     ['delivery com status fora do conjunto', descritor({delivery: {id: 'm1', status: 'voando', at: 1}})],
     ['delivery sem id', descritor({delivery: {id: '', status: 'idle', at: 1}})],
     ['delivery com id acima do teto', descritor({delivery: {id: 'x'.repeat(201), status: 'idle', at: 1}})],
@@ -287,8 +287,8 @@ test('fronteiras exatas valem: digest, chave, createdAt zero, duas refs e grupos
   assert.equal(store.validDescriptor(descritor({updatedAt: 'texto'}), ID), false);
   assert.equal(store.validDescriptor(descritor({delivery: {id: 'm1', at: 1}}), ID), false, 'delivery sem status recusa');
   assert.equal(store.validDescriptor(descritor({delivery: ['m1']}), ID), false, 'delivery lista recusa');
-  assert.equal(store.validDescriptor(descritor({engine: 'pi', session: 42, claude: null}), ID), false, 'session do pi não-texto recusa');
-  assert.equal(store.validDescriptor(descritor({claude: 42}), ID), false, 'id do claude não-texto recusa');
+  assert.equal(store.validDescriptor(descritor({engine: 'pi', session: 42, nativePath: null}), ID), false, 'session do pi não-texto recusa');
+  assert.equal(store.validDescriptor(descritor({nativePath: 42}), ID), false, 'id do nativePath não-texto recusa');
 });
 
 test('normalização do contexto converte estudo não-texto; lista mínima tem título e prévia vazios', () => {
