@@ -51,6 +51,9 @@ export function createSidechatFreeLimit({state,api,root}){
  function hide(){
   run++;
   note.hide();
+  /* Devolver o popover ao contêiner (#623 item 1): senão ele fica órfão no
+     corpo da página, escondido, com o mesmo id de uma próxima abertura. */
+  portalizarPop(false);
   if(seletor){seletor.pop.hidden=true;seletor.chip.setAttribute('aria-expanded','false');seletor.container.hidden=true;}
  }
 
@@ -79,9 +82,27 @@ export function createSidechatFreeLimit({state,api,root}){
   paintModelIndicator(seletor.chip,{online:true,status:'',model:nome,level:pair?'':'default',provider:pair?.[0]||'',id:pair?.[1]||''});
  }
 
+ /* O popover mora no corpo da página enquanto aberto (#623 item 1): dentro
+    do aviso, a variação `footer` o prendia à largura da coluna do lateral
+    (~220px a 900px de janela) e o `#sidechat` com `overflow:hidden`
+    cortaria qualquer extensão para a esquerda. Fixo na janela, ele abre
+    para cima a partir do chip com os mesmos 360px do chat principal. */
+ function portalizarPop(aberto){
+  if(!seletor)return;
+  const {pop,chip,container}=seletor;
+  if(pop.classList.contains('sidechat-model-pop')===false)pop.classList.add('sidechat-model-pop');
+  if(aberto){
+   const rect=chip.getBoundingClientRect();
+   pop.ownerDocument.body.append(pop);
+   pop.style.top='auto';pop.style.bottom=`${Math.max(0,window.innerHeight-rect.top+6)}px`;
+   pop.style.left='auto';pop.style.right=`${Math.max(0,window.innerWidth-rect.right)}px`;
+  }else container.append(pop);
+ }
+
  /** @param {boolean} aberto @param {{foco?: boolean}} [options] */
  function abrir(aberto,{foco=false}={}){
   if(!seletor)return;
+  portalizarPop(aberto);
   seletor.pop.hidden=!aberto;
   seletor.chip.setAttribute('aria-expanded',String(aberto));
   if(!aberto)return;

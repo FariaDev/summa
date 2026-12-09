@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,statusOnline,currentEngine,pickModel,selectedModelKey,modelRows,fakeEngineLauncher} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,statusOnline,currentEngine,pickModel,selectedModelKey,modelRows,fakeEngineLauncher,resizeWindow,screenshotDirectory,reviewShot} from './helpers.mjs';
 import {pollUntil} from './waits.mjs';
 import {createFakeOpencode} from './fake-opencode.mjs';
 import {trackTempDir} from './temp-dir.mjs';
@@ -104,7 +104,10 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   /* 4. A troca é do lateral: o seletor do aviso muda o modelo da sessão lateral
      e o indicador do tutor continua no grátis. O seletor é o chip do
      `model-picker` do chat (o mesmo do tutor dos Livros, #548/#616), nunca um
-     `<select>` nativo no aviso (#615). */
+     `<select>` nativo no aviso (#615). A 900px (#623 item 1): o popover do
+     lateral tem a largura do chat principal, sem truncar o nome longo. */
+  const tamanhoOriginal = await page.evaluate(() => ({w: innerWidth, h: innerHeight}));
+  await resizeWindow(app, page, 900, 700);
   await page.locator(`${NOTE} .free-limit-action`).click();
   assert.equal(await page.locator(`${NOTE} select`).count(), 0, 'sem select nativo no aviso do lateral');
   const chip = page.locator(`${NOTE} .sidechat-free-limit-modelo`);
@@ -112,6 +115,11 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   assert.equal((await chip.locator('.mi-text').textContent())?.trim(), 'DeepSeek V4.1 Flash Free', 'o chip mostra o modelo atual do lateral');
   const pop = page.locator('#sidechat-model-pop');
   await pop.waitFor({state: 'visible', timeout: 5000});
+  /* #623 item 1: a 900px o popover não trunca (o chat principal usa 360px). */
+  await reviewShot(page, screenshotDirectory('623-popover'), 'popover-lateral-900.png');
+  const popBox = await pop.boundingBox();
+  assert.ok(popBox && popBox.width >= 340, `popover do lateral a 900px: ${popBox?.width}px (esperado >= 340px)`);
+  await resizeWindow(app, page, tamanhoOriginal.w, tamanhoOriginal.h);
   assert.ok((await page.locator('#sidechat-model-list [role="option"][data-key]').count()) >= 3, 'a lista do seletor tem os modelos do catálogo');
   /* Reabrir o seletor limpa a busca, como no chat e no tutor dos Livros:
      digitar, Esc, reabrir pelo aviso volta ao campo vazio e à lista cheia. */
