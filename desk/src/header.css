@@ -136,12 +136,12 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
    Enviar/Parar porque a margem automática do Parar no `composer.css` (mesma
    especificidade, vem depois) ganhava e soltava o indicador no meio da fileira
    durante a resposta. */
-:is(.composer-actions,.composer-foot,.livros-tutor-escolha) .model-indicator{
+:is(.composer-actions,.composer-foot,.livros-tutor-escolha,.sidechat-free-limit-escolha) .model-indicator{
  --mi-model-floor:72px;
  display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;margin-left:auto;
  padding:0 var(--space-2);text-align:left;color:var(--muted);
 }
-:is(.composer-actions,.composer-foot,.livros-tutor-escolha) .model-indicator:hover{color:var(--fg)}
+:is(.composer-actions,.composer-foot,.livros-tutor-escolha,.sidechat-free-limit-escolha) .model-indicator:hover{color:var(--fg)}
 #composer-box :is(.composer-actions,.composer-foot) .model-indicator~:is(#send,#stop){margin-left:0}
 .model-indicator .icon{flex:none;color:var(--faint)}
 .model-indicator .mi-icon{display:none}
@@ -160,7 +160,7 @@ header.tabs-compact #course-tabs button[role=tab]:not(#review-tab):not(.ggb-tab)
 .model-indicator .mi-logo .icon{width:14px;height:14px}
 .model-indicator .mi-logo .provider-mono{width:16px;height:16px;border-radius:var(--r-sm);font-size:8px}
 .model-indicator .mi-caret .icon{width:12px;height:12px;color:var(--faint)}
-:is(.composer-actions,.composer-foot,.livros-tutor-escolha) .model-indicator[aria-expanded="true"]{background:var(--selected);color:var(--fg-strong)}
+:is(.composer-actions,.composer-foot,.livros-tutor-escolha,.sidechat-free-limit-escolha) .model-indicator[aria-expanded="true"]{background:var(--selected);color:var(--fg-strong)}
 /* O texto é uma linha de duas partes (#27): o nome do modelo e o "· esforço". */
 .model-indicator .mi-text{display:flex;min-width:0;height:18px;line-height:18px;overflow:hidden;white-space:nowrap}
 .model-indicator .mi-model{flex:0 1 auto;min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
