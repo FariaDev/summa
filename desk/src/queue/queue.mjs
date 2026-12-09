@@ -348,10 +348,9 @@ function onPromptKeydown(e){
 
 /** @param {{force?: boolean}} [options] */ async function flushQueue({force=false}={}){
  if(flushing||!queue.length||held||retries.pending)return;
- /* O avanço da fila é a decisão provada do núcleo (`core/agentdelivery.bend`
-    → `mayAdvanceQueue`): turno aberto, permissão pendente, entrega incerta ou
-    cancelamento vetam. `force` é o comando explícito do usuário em "Enviar
-    agora" — aí o envio tenta (e o host recusa, se for o caso), sem auto-retry. */
+ /* Troca em curso (#642): `S.switching` sobe ANTES do IPC de troca — sair agora mandaria o prompt à sessão já trocada no main. Adia (a fila já está no disco). */
+ if(S.switching){setTimeout(()=>flushQueue({force}),150);return;}
+ /* O avanço é a decisão do núcleo (`mayAdvanceQueue`): turno, permissão, incerteza ou cancelamento vetam; `force` (Enviar agora) tenta sem auto-retry. */
  if(!force&&!mayAdvanceQueue())return;
  /* A linha da vez aberta para edição: salva o que está no input antes de enviar
     (o envio troca os nós e o texto digitado se perderia). */
@@ -359,8 +358,7 @@ function onPromptKeydown(e){
   finishEdit(true,true);
   if(!queue.length)return;
  }
- flushing=true;
- const item=queue[0];
+ flushing=true;const item=queue[0];
  sendingId=item.id;
  if(editingId===item.id)editingId='';
  renderQueue();

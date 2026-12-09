@@ -318,6 +318,13 @@ async function scenario(browser, base, lang) {
       const cut = await page.$$eval('#xpp-title, #model-name, #r1-doc, #r2-doc', (els) => els
         .filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth).map((e) => `${e.id} "${e.textContent}" ${e.scrollWidth}/${e.clientWidth}`));
       ok(!cut.length, `largura ${w}${mini ? ' mini' : ''}: sem texto cortado ${cut.join(', ')}`);
+      // Estreito (palco ≤540px): a fileira de abas transborda e rola, então a borda direita leva fade —
+      // sem ele, GeoGebra/Livros/Plano sumiam sem sinal (#756). Larga, todas cabem e o fade some.
+      if (!mini) {
+        const fade = await page.$eval('.course-tabs', (e) => getComputedStyle(e).maskImage);
+        const estreito = await page.$eval('.stage-wrap', (e) => e.getBoundingClientRect().width <= 540);
+        ok(estreito ? fade.includes('linear-gradient') : fade === 'none', `largura ${w}: fade na fileira de abas ${estreito ? 'presente' : 'ausente'} (${fade.slice(0, 40)})`);
+      }
     }
     if (shots && (w === 1440 || w === 390)) await page.screenshot({path: join(shots, `site-${lang}-${w}.png`), fullPage: true});
   }
