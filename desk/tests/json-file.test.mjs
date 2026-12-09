@@ -27,3 +27,27 @@ test('atomicWrite cria a pasta, grava e não deixa temporário', () => {
   assert.deepEqual(readJson(file), {b: 2});
   assert.deepEqual(fs.readdirSync(path.dirname(file)), ['config.json']);
 });
+
+test('atomicWrite cria pastas aninhadas que ainda não existem', () => {
+  const file = path.join(dir, 'a', 'b', 'c', 'config.json');
+  atomicWrite(file, '{"c":3}\n');
+  assert.deepEqual(readJson(file), {c: 3});
+  assert.deepEqual(fs.readdirSync(path.dirname(file)), ['config.json']);
+});
+
+test('atomicWrite com rename falho mantém o arquivo antigo, limpa o temporário e propaga o erro', () => {
+  const file = path.join(dir, 'config.json');
+  atomicWrite(file, '{"v":1}\n');
+  const boom = Object.assign(new Error('EPERM: rename'), {code: 'EPERM'});
+  assert.throws(() => atomicWrite(file, '{"v":2}\n', {rename: () => { throw boom; }}), /EPERM: rename/);
+  assert.deepEqual(readJson(file), {v: 1}, 'o arquivo antigo fica intacto quando o rename falha');
+  assert.deepEqual(fs.readdirSync(dir).filter((name) => name.includes('.tmp-')), [], 'nenhum temporário fica para trás');
+});
+
+test('atomicWrite propaga a falha ao descarregar no disco e preserva o arquivo antigo', (t) => {
+  const file = path.join(dir, 'fsync.json');
+  atomicWrite(file, '{"v":1}\n');
+  t.mock.method(fs, 'fsyncSync', () => { throw new Error('disco cheio'); });
+  assert.throws(() => atomicWrite(file, '{"v":2}\n'), /disco cheio/);
+  assert.deepEqual(readJson(file), {v: 1}, 'sem descarga confirmada, o conteúdo novo não substitui o antigo');
+});
