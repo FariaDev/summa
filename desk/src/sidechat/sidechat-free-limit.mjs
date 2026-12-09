@@ -79,7 +79,10 @@ export function createSidechatFreeLimit({state,api,root}){
   const catalog=catalogo();
   const escolhido=pair?catalog.find((item)=>item.provider===pair[0]&&item.id===pair[1]):null;
   const nome=escolhido?shortModelName(uiText(escolhido.name||escolhido.id)):(pair?pair[1]:'');
-  paintModelIndicator(seletor.chip,{online:true,status:'',model:nome,level:pair?'':'default',provider:pair?.[0]||'',id:pair?.[1]||''});
+  /* Sem faixa de esforço aqui (`effort:false`): o nível é o padrão, como no
+     tutor do livro — com modelo escolhido a dica é a do par (`hint.pair` do
+     núcleo), a mesma do chat (#623 item 3). */
+  paintModelIndicator(seletor.chip,{online:true,status:'',model:nome,level:'default',provider:pair?.[0]||'',id:pair?.[1]||''});
  }
 
  /* O popover mora no corpo da página enquanto aberto (#623 item 1): dentro

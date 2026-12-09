@@ -113,6 +113,10 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   const chip = page.locator(`${NOTE} .sidechat-free-limit-modelo`);
   await chip.waitFor({state: 'visible', timeout: 5000});
   assert.equal((await chip.locator('.mi-text').textContent())?.trim(), 'DeepSeek V4.1 Flash Free', 'o chip mostra o modelo atual do lateral');
+  /* #623 item 3: com modelo escolhido, a dica do chip é a do par (modelo ·
+     nível), a mesma do chat — não só a do modelo. */
+  assert.equal(await chip.getAttribute('data-tip'), await page.locator('#model-indicator').getAttribute('data-tip'),
+    'a dica do chip do lateral é a do par, igual à do chat');
   const pop = page.locator('#sidechat-model-pop');
   await pop.waitFor({state: 'visible', timeout: 5000});
   /* #623 item 2: a região viva `role=status` é a frase do aviso; o popover
