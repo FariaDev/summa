@@ -111,8 +111,8 @@ function defaultUserData(){
 }
 
 const configDir=bootUserData({envRuntime,defaultUserData,appData:()=>app.getPath('appData')});fs.mkdirSync(configDir,{recursive:true});
-const configFile=path.join(configDir,'config.json');let bootCorruptBackup='';/* #664: nome da cópia em quarentena, servido uma vez no init e no desk.log */
-let config=loadBootConfig({configFile,env:process.env,persist:persistConfig,refusal:refuseBoot,corruptNotice:file=>{bootCorruptBackup=file;}});
+const configFile=path.join(configDir,'config.json');let bootCorruptBackup='',bootCorruptRecovered=false;/* #664/#684: cópia em quarentena e se o legível dela foi restaurado, servidos uma vez no init e no desk.log */
+let config=loadBootConfig({configFile,env:process.env,persist:persistConfig,refusal:refuseBoot,corruptNotice:(file,recovered)=>{bootCorruptBackup=file;bootCorruptRecovered=!!recovered;}});
 
 const runtime=bootRuntime({envRuntime,config,configDir,appData:()=>app.getPath('appData')});
 fs.mkdirSync(runtime,{recursive:true});
@@ -126,7 +126,7 @@ const learningRoot=path.join(runtime,'learning');
 const ggbCache=createGgbCache({dir:path.join(runtime,'ggb'),log:(area,line)=>appendLog(area,line)});
 const logFile=path.join(runtime,'desk.log');
 const {cleanNotebookLeftovers,xournalPluginDirs}=require('./notebook-leftovers.cjs');
-const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});if(bootCorruptBackup)appendLog('config',message('config.corruptBackedUp',{file:bootCorruptBackup}));setDuplicateCourseLog(line=>appendLog('config',line));
+const appendLog=createDeskLog({logFile,logText:raw=>languageHost.logText(raw)});if(bootCorruptBackup)appendLog('config',message(bootCorruptRecovered?'config.corruptRecovered':'config.corruptBackedUp',{file:bootCorruptBackup}));setDuplicateCourseLog(line=>appendLog('config',line));
 /* #196: a cópia de código que a troca para o instalador substituiu abre o app
    instalado e sai antes do lock de instância e da janela (`SUMMA_NO_REDIRECT=1` desliga). */
 if(require('./installed-app-redirect.cjs').redirectToInstalledApp({runtime,deskDir,testMode:process.env.DESK_TEST==='1',log:line=>appendLog('update',line)}))process.exit(0);
@@ -513,7 +513,7 @@ app.whenReady().then(async()=>{
 /* Motor e versão em paralelo; o `init` espera esta promessa em voo (#desempenho). */
 let bootReady=null;const startBootReady=()=>bootReady??=Promise.all([engineFactsPrime(),primeDeskVersion()]).then(()=>{}).catch(()=>{});
 const deskNotifier=createDeskNotifier({app,Notification,live,TEST_MODE,nativeImage,t:(key,args)=>languageHost.t(key,args)});
-registrar.handle('init',async()=>{await startBootReady();const data=initialData();if(bootCorruptBackup){const file=bootCorruptBackup;bootCorruptBackup='';Object.assign(data,{corruptConfigBackup:file});}return data;});
+registrar.handle('init',async()=>{await startBootReady();const data=initialData();if(bootCorruptBackup){const file=bootCorruptBackup,recovered=bootCorruptRecovered;bootCorruptBackup='';bootCorruptRecovered=false;Object.assign(data,{corruptConfigBackup:file,...(recovered?{corruptConfigRecovered:true}:{})});}return data;});
 registrar.handle('test-mode',()=>TEST_MODE);
 /* Contrato do tutor (#180): a MESMA resolução do prompt, sem caminho absoluto
    na resposta — o painel Contexto mostra só nome, origem e texto. */

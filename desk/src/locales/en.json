@@ -42,6 +42,7 @@
  "err.update.installerReadyTimeout": "The installer was not ready within {minutes} min.",
  "err.update.installerBusy": "Another Summa installer is already open. Close it and try again.",
  "config.corruptBackedUp": "Config copy in {file}. Folders and sessions intact.",
+ "config.corruptRecovered": "Copy in {file}. Readable part restored.",
   "about.by": "Made by Lucas Faria",
   "about.close": "Close About",
   "about.copyright": "© 2026 Lucas Faria. MIT License.",

@@ -1,7 +1,8 @@
 // #664: o config.json nasce por temporário + rename (leitor concorrente
 // nunca vê o arquivo pela metade) e o ilegível existente vai para a
 // quarentena `config.json.corrompido-<data>` antes de qualquer ressemeadura —
-// nunca é sobrescrito sem cópia, nem em silêncio.
+// nunca é sobrescrito sem cópia, nem em silêncio. #684: da cópia, o prefixo
+// legível do truncado (cofre e matérias completas) volta a semear o boot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -177,24 +178,25 @@ test('#664: quarentena que encontra o arquivo já movido converge sem erro nem c
   assert.deepEqual(fs.readdirSync(root), ['config.json'], 'nenhuma cópia nova nasceu');
 });
 
-test('#664: boot com config truncado guarda a cópia, avisa e não ressemeia por cima', () => {
+test('#684: boot com config truncado guarda a cópia, recupera o cofre legível e avisa a recuperação', () => {
   const root = tempDir('mesa-config-boot-corrompido');
   const file = path.join(root, 'config.json');
   fs.writeFileSync(file, TRUNCADO);
   const notices = [];
-  const config = loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name) => notices.push(name)});
+  const config = loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name, recovered) => notices.push({name, recovered})});
   assert.equal(notices.length, 1, 'o boot avisou uma vez');
-  assert.match(notices[0], /^config\.json\.corrompido-\d{4}-\d{2}-\d{2}$/);
-  assert.equal(fs.readFileSync(path.join(root, notices[0]), 'utf8'), TRUNCADO, 'o original do aluno está na cópia');
-  assert.equal(fs.existsSync(file), false, 'a semente não foi gravada por cima do lugar do ilegível');
-  assert.equal(config.vaultPath, '', 'a semente da #584 nasce sem cofre (a pessoa escolhe de novo)');
-  assert.deepEqual(config.courses, []);
+  assert.match(notices[0].name, /^config\.json\.corrompido-\d{4}-\d{2}-\d{2}$/);
+  assert.equal(notices[0].recovered, true, 'o aviso diz que a parte legível foi restaurada');
+  assert.equal(fs.readFileSync(path.join(root, notices[0].name), 'utf8'), TRUNCADO, 'o original do aluno está na cópia, byte a byte');
+  assert.equal(config.vaultPath, '/cofre-do-aluno', 'o cofre legível do truncado volta sem repetir a escolha');
+  assert.deepEqual(config.courses, [], 'a matéria truncada no meio do path não é inventada');
+  assert.equal(readConfig(file).vaultPath, '/cofre-do-aluno', 'a config recuperada foi gravada válida no lugar');
   const before = fs.readdirSync(root).sort();
-  const again = loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name) => notices.push(name)});
-  assert.equal(notices.length, 2, 'o aviso deriva do disco: sem config nova ele volta no boot seguinte');
-  assert.equal(notices[1], notices[0], 'a cópia avisada é a mesma que está no disco');
-  assert.deepEqual(fs.readdirSync(root).sort(), before, 'o segundo boot não criou arquivo novo');
-  assert.equal(again.vaultPath, '');
+  const again = loadBootConfig({configFile: file, env: {}, persist: true, home: root, corruptNotice: (name, recovered) => notices.push({name, recovered})});
+  assert.equal(notices.length, 1, 'com a config recuperada salva, o aviso para no boot seguinte');
+  assert.deepEqual(fs.readdirSync(root).sort(), before, 'o segundo boot não criou arquivo nem cópia nova');
+  assert.equal(again.vaultPath, '/cofre-do-aluno');
+  assert.equal(fs.readFileSync(path.join(root, notices[0].name), 'utf8'), TRUNCADO, 'a cópia nunca é reescrita');
 });
 
 test('#664: boot com config válido não cria cópia nem reescreve o arquivo', () => {

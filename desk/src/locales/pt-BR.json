@@ -42,6 +42,7 @@
  "err.update.installerReadyTimeout": "O instalador não ficou pronto em {minutes} min.",
  "err.update.installerBusy": "Outro instalador da Summa já está aberto. Feche-o e tente de novo.",
  "config.corruptBackedUp": "Cópia do config em {file}. Pastas e sessões intactas.",
+ "config.corruptRecovered": "Cópia em {file}. Parte legível restaurada.",
   "about.by": "Feita por Lucas Faria",
   "about.close": "Fechar o Sobre",
   "about.copyright": "© 2026 Lucas Faria. Licença MIT.",
