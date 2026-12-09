@@ -479,14 +479,13 @@ kbd{display:inline-block;min-width:1.4em;padding:0 var(--space-1);border:1px sol
  #model-name,.c-meta .model .caret{display:none}
  .bk-tutor{width:240px}
  .pl-wrap{padding:var(--space-5)}
- /* Alvos de 44 px no que a demo opera em tela estreita (#799); o cenário inert fica como o app. */
- .palette-field{min-width:44px;min-height:44px}
- .c-actions .btn{height:44px}
- .c-actions .icon-btn{width:44px}
- .msg-foot .icon-btn{min-width:44px;min-height:44px}
- .q-actions .btn,.bk-bar .btn{min-height:44px}
+ /* Área de toque de 44 px no que a demo opera em tela estreita (#799), sem mudar a caixa
+    visual: o ::before centrado estica o alvo; o cenário inert fica como o app. */
+ .palette-field,#d-check,#send,.msg-foot .icon-btn,.q-actions .btn,.bk-bar .btn,.palette li{position:relative}
+ #d-check::before,.q-actions .btn::before,.bk-bar .btn::before,.palette li::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
+ .palette-field::before,#send::before,.msg-foot .icon-btn::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+ /* O range não tem pseudo-elemento; a altura da caixa é invisível (o trilho não muda). */
  .q-step input{min-height:44px}
- .palette li{min-height:44px}
 }
 @container stage (max-width:540px){
  /* No celular a demo ocupava a tela e meia; a folha só precisa da primeira linha e o tutor rola. */
@@ -512,9 +511,9 @@ kbd{display:inline-block;min-width:1.4em;padding:0 var(--space-1);border:1px sol
  .bk-count{display:none}
  .bk-thread{padding:var(--space-3) var(--pad)}
  .bk-field{margin:var(--space-2) var(--pad);padding:var(--space-3)}
- .bk-switch{min-width:44px;min-height:44px;justify-content:center}
- .pl-list li{min-height:44px}
- .pl-list label{min-height:44px}
+ .bk-switch,.pl-list label{position:relative}
+ .bk-switch::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+ .pl-list label::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
 }
 
 /* ---------- Seções ---------- */
@@ -603,7 +602,8 @@ footer nav a:hover{background:var(--hover);color:var(--fg)}
  .nav-btn{display:inline-flex;margin-left:auto}
  .nav-btn[aria-expanded=true] .icon{transform:rotate(180deg)}
  .tabs.open{display:flex;flex-direction:column;position:absolute;top:100%;left:0;right:0;height:auto;padding:var(--space-1) var(--space-2) var(--space-2);background:var(--bg);border-bottom:1px solid var(--border);box-shadow:var(--shadow-pop)}
- .tabs.open a{height:44px;padding:0 var(--space-3);border-bottom:0;border-radius:var(--r-sm)}
+ .tabs.open a{position:relative;height:var(--control-md);padding:0 var(--space-3);border-bottom:0;border-radius:var(--r-sm)}
+ .tabs.open a::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
  .tabs.open a.active{background:var(--tint)}
  .feats,.faq,.os-panel{grid-template-columns:1fr}
  section{padding:56px 0}
@@ -611,27 +611,19 @@ footer nav a:hover{background:var(--hover);color:var(--fg)}
 @container site (max-width:560px){
  .out{grid-template-columns:1fr}
  .gh{display:none}
- .lang{padding:0;display:inline-flex;align-items:center}
+ .lang{padding:0 var(--space-1)}
+ /* Em EN o cabeçalho não cabe a 390 px com o rótulo (o tema espremia e a língua quebrava de
+    linha): fica só o ícone, com o nome no aria-label (#799). Em PT o rótulo fica. */
+ :lang(en) .top-actions .btn.primary{font-size:0;gap:0}
  /* A 390 px as abas de Conectar estouravam a faixa e cortavam Grok, Grátis e Outros:
     quebram para a linha de baixo, todas à vista, sem rolagem escondida (#579). */
  .os-tabs{flex-wrap:wrap;height:auto}
- .os-tabs button{height:44px;padding:0 var(--space-3)}
- /* Alvos de toque de 44 px a 390 px (#799): os botões do cabeçalho ocupam a altura cheia
-    dos 44 px dele; os respiros laterais encolhem para o conjunto caber na largura. */
- .top{gap:var(--space-1);padding:0 var(--space-1)}
- .mark{min-height:44px;padding-right:var(--space-1)}
- .nav-btn{min-height:44px;padding:0 var(--space-1)}
- .top-actions .btn{min-height:44px;padding:0 var(--space-3)}
- .top-actions .icon-btn{min-width:44px}
- .lang a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
- .get-meta{align-items:center}
- .get-meta a{min-height:44px;display:inline-flex;align-items:center}
- .egg-int{min-width:44px}
- .egg-motto{min-height:44px;display:inline-flex;align-items:center}
- .btn.big{min-height:44px}
- .get-os .btn{min-height:44px}
- .code .icon-btn{min-width:44px;min-height:44px}
- footer nav a{min-height:44px;display:inline-flex;align-items:center}
+ .os-tabs button{height:var(--bar);padding:0 var(--space-3)}
+ /* Área de toque de 44 px sem mudar a caixa visual (#799): o ::before centrado estica o
+    alvo além do que se pinta; as margens e os tamanhos do cabeçalho ficam os de antes. */
+ .mark,.nav-btn,#theme-btn,.lang a,.top-actions .btn.primary,.egg-int,.egg-motto,.btn.big,.get-os .btn,.get-meta a,.os-tabs button,.code .icon-btn,footer nav a{position:relative}
+ .mark::before,.nav-btn::before,.top-actions .btn.primary::before,.egg-motto::before,.btn.big::before,.get-os .btn::before,.get-meta a::before,.os-tabs button::before,footer nav a::before{content:"";position:absolute;left:0;top:50%;width:100%;height:44px;transform:translateY(-50%)}
+ #theme-btn::before,.lang a::before,.egg-int::before,.code .icon-btn::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
 /* Medido no Chromium: "Seções" cabe a 390 e a 360 px; só abaixo disso o botão vira só a seta (#631). */
 @container site (max-width:359px){

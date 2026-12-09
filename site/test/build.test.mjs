@@ -267,10 +267,17 @@ test('acessibilidade (#799): contraste AA da versão e das miudezas, foco visív
     assert.match(css, /\.palette input:focus-visible\{outline:2px solid var\(--ring\)/, 'a busca da paleta mantém foco visível');
     assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.thread\{scroll-behavior:auto\}/, 'com movimento reduzido a conversa não rola suave');
     // Alvos de toque de 44 px a 390 px (os blocos estreitos); a tela larga fica como o app.
+    // Área de toque por ::before: a caixa visual fica a de antes e o pseudo chega a 44 px
+    // (quem mede as duas caixas no Chromium é site/test/a11y-ui.mjs).
     const bloco560 = css.slice(css.indexOf('@container site (max-width:560px)'), css.indexOf('@container site (max-width:359px)'));
-    assert.match(bloco560, /\.top-actions \.btn\{min-height:44px/, 'os botões do cabeçalho têm 44 px a 390 px');
-    assert.match(bloco560, /\.os-tabs button\{height:44px/, 'as abas têm 44 px a 390 px');
-    assert.match(css, /@container stage \(max-width:760px\)[\s\S]*?\.c-actions \.btn\{height:44px\}/, 'Conferir e Enviar têm 44 px na demo estreita');
+    assert.doesNotMatch(bloco560, /min-height:44px/, 'a 390 px nenhum alvo cresce visualmente para 44 px');
+    assert.doesNotMatch(bloco560, /\.top\{/, 'as margens laterais do cabeçalho são as de antes');
+    assert.match(bloco560, /\.top-actions \.btn\.primary::before[^{]*\{content:"";position:absolute;left:0;top:50%;width:100%;height:44px/, 'o Baixar do cabeçalho tem área de toque de 44 px sem mudar a caixa');
+    assert.match(bloco560, /#theme-btn::before[^{]*\{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px/, 'o botão de tema tem área de toque de 44×44');
+    assert.match(bloco560, /\.get-os \.btn::before[^{]*\{[^}]*height:44px/, 'Windows e Linux mantêm a caixa visual e ganham área de toque');
+    assert.match(bloco560, /:lang\(en\) \.top-actions \.btn\.primary\{font-size:0/, 'em EN a 390 px o Baixar vira só ícone para o cabeçalho caber com margens');
+    assert.match(css, /@container stage \(max-width:760px\)[\s\S]*?#send::before[^{]*\{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px/, 'Enviar tem área de toque de 44×44 na demo estreita');
+    assert.doesNotMatch(css, /\.c-actions \.btn\{height:44px\}/, 'Conferir e Enviar voltam à altura visual de antes');
     // Nomes acessíveis: tema e baixar nomeados, idioma marcado, ícone decorativo fora da árvore.
     const rotulo = (page) => page.match(/id="get-btn"[^>]*>([\s\S]*?)<\/a>/)?.[1].replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim() || '';
     for (const page of [pt, en]) {
