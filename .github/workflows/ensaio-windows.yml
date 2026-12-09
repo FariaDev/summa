@@ -43,7 +43,10 @@ jobs:
       - name: Instalar a versão de partida, como quem baixou o zip
         run: |
           curl -fsSL -o antiga.zip "https://codeload.github.com/FariaDev/summa/zip/refs/tags/${FROM_TAG}"
-          unzip -q antiga.zip -d instalacao
+          # A imagem 20261207 tirou o `unzip` do Git Bash (run 48357002831);
+          # `tar` é o bsdtar que o próprio Windows traz e lê o zip direto.
+          mkdir -p instalacao
+          tar -xf antiga.zip -C instalacao
           DESK="$(cd instalacao/* && pwd -W)/desk"
           echo "DESK=$DESK" >> "$GITHUB_ENV"
           cd "$DESK"

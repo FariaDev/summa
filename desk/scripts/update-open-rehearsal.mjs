@@ -222,6 +222,28 @@ async function clickUpdate(page, target) {
   await page.locator('#update-apply').click();
 }
 
+/* Desde a 1.5.2 (#735) o `update-apply` pergunta no diálogo nativo do main
+   ANTES do lock e do download; o Playwright não clica diálogo nativo, então o
+   ensaio travava 120 s com o log parado na linha da ponte do Ambitus (run
+   48357002831) — sem lock gravado e sem download, como se o updater tivesse
+   morrido em silêncio. Quem responde pelo ensaio é o próprio driver, no mesmo
+   ponto dos fakes de teste (`fake-electron-shell.mjs`): `showMessageBox` →
+   `response: 1` (Confirmar). O diálogo em si segue coberto por
+   `update-confirm-native.test.mjs`; o que este ensaio prova continua sendo a
+   espera do worker pelo MCP durante o `npm ci`. */
+async function answerNativeConfirm(app) {
+  const answered = await app.evaluate(({dialog}) => {
+    const confirm = async () => ({response: 1});
+    try { dialog.showMessageBox = confirm; } catch { /* cai no defineProperty */ }
+    if (dialog.showMessageBox !== confirm) {
+      try { Object.defineProperty(dialog, 'showMessageBox', {value: confirm, configurable: true}); } catch { return false; }
+    }
+    return dialog.showMessageBox === confirm;
+  });
+  if (!answered) throw Error('o ensaio não conseguiu responder ao diálogo nativo de confirmação do update');
+  log('diálogo nativo do update: o ensaio responde Confirmar em nome da pessoa');
+}
+
 async function waitForAppExit(app) {
   const child = app.process();
   if (child.exitCode !== null) return;
@@ -293,6 +315,7 @@ async function rehearsal() {
     const before = new Set((await electronProcesses()).map((proc) => proc.pid));
     await openAbout(page);
     watcher = watchNpmCi(mcp);
+    await answerNativeConfirm(app);
     await clickUpdate(page, target);
     await waitForAppExit(app);
     log('Mesa fechou; update em andamento');
