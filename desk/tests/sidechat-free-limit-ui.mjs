@@ -220,6 +220,26 @@ await withArtifacts('sidechat-free-limit', async (ctx) => {
   await page.waitForTimeout(120);
   const modeloNaNovaSessao = await page.evaluate(() => window.__c623.state.model);
   assert.equal(modeloNaNovaSessao, 'opencode/gpt-5.5', 'a troca que resolve após a sessão mudar não grava na nova (#623 item 4)');
+  /* Cleanup (#623 item 5): depois do destroy, o clique no chip não abre nada. */
+  const limpeza623 = await page.evaluate(async () => {
+    const controles = window.__c623;
+    const chipEl = controles.chip();
+    controles.livre.destroy?.();
+    chipEl?.click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const popEl = document.querySelector('#sidechat-model-pop');
+    const resultado = {
+      destruiu: typeof controles.livre.destroy === 'function',
+      containerFicou: !!document.querySelector('#corrida-623 .sidechat-free-limit-escolha'),
+      popAberto: !!popEl && !popEl.hidden,
+    };
+    controles.root.remove();
+    delete window.__c623;
+    return resultado;
+  });
+  assert.equal(limpeza623.destruiu, true, 'a instância expõe destroy (#623 item 5)');
+  assert.equal(limpeza623.containerFicou, false, 'o destroy tira o seletor da tela (#623 item 5)');
+  assert.equal(limpeza623.popAberto, false, 'o clique no chip morto não abre o seletor (#623 item 5)');
   assert.deepEqual(errors, [], 'sem erro de página');
   await fake.close();
 });

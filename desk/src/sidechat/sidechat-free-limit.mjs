@@ -24,7 +24,7 @@ import {message as uiMessage} from '../i18n.mjs';
  * Cria o aviso do limite do grátis do chat lateral, com a troca de modelo da
  * própria sessão lateral.
  * @param {{state: {id: string, model: string, engine: string}, api: () => any, root: () => HTMLElement|null}} deps
- * @returns {{hide: () => void, paint: () => Promise<void>, repaint: () => void}}
+ * @returns {{hide: () => void, paint: () => Promise<void>, repaint: () => void, destroy: () => void}}
  * @example const freeLimit = createSidechatFreeLimit({state, api: () => window.desk, root: () => document.querySelector('#sidechat')});
  */
 export function createSidechatFreeLimit({state,api,root}){
@@ -126,7 +126,7 @@ export function createSidechatFreeLimit({state,api,root}){
   const parts=mountModelPickerParts(container,{idPrefix:'sidechat-',variant:'footer',effort:false});
   const picker=createModelPicker({root:parts.pop,idPrefix:'sidechat-',defaultField:false,providerHint:false});
   picker.init({pick:({provider,id})=>void applyModel(provider,id)});
-  chip.addEventListener('click',(event)=>abrir(Boolean(parts.pop.hidden),{foco:event.detail===0}));
+  chip.addEventListener('click',(event)=>abrir(Boolean(parts.pop.hidden),{foco:event.detail===0}),{signal:dismissCtl.signal});
   chip.addEventListener('keydown',(event)=>{
    if(event.key!=='ArrowDown')return;
    event.preventDefault();
@@ -176,5 +176,12 @@ export function createSidechatFreeLimit({state,api,root}){
   }
  }
 
- return {hide,paint,repaint:()=>note.repaint()};
+ /* Limpeza da instância (#623 item 5): o `signal` leva todos os listeners
+    do seletor (clique do chip inclusive) e o conjunto sai da tela. */
+ function destroy(){
+  dismissCtl.abort();
+  if(seletor){seletor.pop.remove();seletor.container.remove();seletor=null;}
+ }
+
+ return {hide,paint,repaint:()=>note.repaint(),destroy};
 }
