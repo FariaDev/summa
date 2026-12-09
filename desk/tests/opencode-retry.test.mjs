@@ -23,22 +23,35 @@ const PASSWORD = 'senha-de-teste';
 const fakeReadVersion = async () => 'opencode v2.2.4';
 const IMAGE = {type: 'image', data: 'aGVsbG8=', mimeType: 'image/png'};
 
-/** Adaptador real contra o `opencode serve` falso, com descritor de verdade. */
-async function createHarness(t, serveOptions = {}) {
+/** Adaptador real contra o `opencode serve` falso, com descritor de verdade.
+ *  `failFirstSessionWrite`/`failSessionWrites` (#767): as primeiras gravações
+ *  do ses_ no descritor lançam (o EPERM/EBUSY do rename no Windows); as
+ *  seguintes gravam de verdade. `sessionWriteControl.decline` (#771/B1) faz
+ *  o callback devolver `false` sem gravar, como o host principal quando
+ *  `live.session` já é outra conversa. */
+async function createHarness(t, serveOptions = {}, {failFirstSessionWrite = false, failSessionWrites = null} = {}) {
   const serve = await createFakeOpencodeServe({password: PASSWORD, ...serveOptions});
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-retry-'));
   const descriptor = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   const persistence = nativePersistence({descriptor, runtime, preview: ''});
+  const sessionWriteFailures = failSessionWrites ?? (failFirstSessionWrite ? 1 : 0);
+  const sessionWriteControl = {decline: false};
+  let sessionWriteAttempts = 0;
   const adapter = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: '', directory: '/tmp/mesa-ws/conv-1',
     acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}),
     persistDelivery: persistence.persistDelivery, readVersion: fakeReadVersion,
-    onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime})});
+    onSessionId: (id) => {
+      sessionWriteAttempts += 1;
+      if (sessionWriteAttempts <= sessionWriteFailures) throw Error('EPERM simulado (#767)');
+      if (sessionWriteControl.decline) return false;
+      return conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime});
+    }});
   const service = new NativeService({adapter, engine: 'opencode', onMessages: persistence.onMessages,
     lastTurn: persistence.lastTurn, onTurn: persistence.onTurn});
   const events = [];
   service.on('event', (event) => events.push(event));
   t.after(async () => { service.stop(); await serve.close(); fs.rmSync(runtime, {recursive: true, force: true}); });
-  return {serve, runtime, descriptor, adapter, service, events};
+  return {serve, runtime, descriptor, adapter, service, events, sessionWriteAttempts: () => sessionWriteAttempts, sessionWriteControl};
 }
 
 async function waitFor(events, predicate, label) {
@@ -215,4 +228,105 @@ test('o descritor valida e remove nativeTurns sem tocar no resto', (t) => {
   assert.throws(() => conversations.updateClaudeConversation(descriptor, {nativeTurns: [{user: 'u1', messageId: 42}]}, {runtime}), /nativeTurns/);
   conversations.updateClaudeConversation(descriptor, {nativeTurns: null}, {runtime});
   assert.equal(recordOf(descriptor, runtime).nativeTurns, undefined);
+});
+
+/* #767: a primeira gravação do ses_ no descritor falha (EPERM do rename). Sem
+   nova tentativa, o descritor fica com `nativeSessionId: null` e a conversa
+   reaberta cunha OUTRA sessão vazia no servidor — o histórico do motor se
+   perde. A gravação é refeita no próximo ponto natural (aceite e próximo
+   turno), de forma idempotente, sem timer. */
+test('#767: falha na primeira gravação do ses_ é refeita e a reabertura usa a mesma sessão', async (t) => {
+  const {serve, runtime, descriptor, adapter, service, events, sessionWriteAttempts} = await createHarness(t, {}, {failFirstSessionWrite: true});
+  await service.request('prompt', {message: 'primeira pergunta'});
+  await waitFor(events, (event) => event.type === 'agent_settled', 'primeiro turno');
+  const ses = adapter.sessionId;
+  assert.match(ses, /^ses_/, 'o servidor cunhou o ses_ do primeiro turno');
+  assert.equal(serve.sessions.get(ses).messages.length, 2, 'o turno aconteceu na sessão cunhada');
+
+  /* O próximo turno no mesmo adaptador é o ponto natural da nova tentativa. */
+  await service.request('prompt', {message: 'segunda pergunta'});
+  await waitFor(events, () => settledCount(events) >= 2, 'segundo turno');
+  assert.ok(sessionWriteAttempts() >= 2, `a gravação foi refeita (tentativas: ${sessionWriteAttempts()})`);
+  assert.equal(recordOf(descriptor, runtime).nativeSessionId, ses, 'o ses_ chegou ao descritor');
+
+  /* Reabrir como o host faz (`opencode-tutor-host.cjs`): sessão e retomada
+     vêm do descritor. A mesma sessão do servidor tem de vir de volta, com o
+     histórico dos dois turnos — nenhuma sessão nova é cunhada. */
+  const record = recordOf(descriptor, runtime);
+  const persistence = nativePersistence({descriptor, runtime, preview: record.preview});
+  const reopened = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: record.nativeSessionId, resume: record.nativeEstablished, directory: '/tmp/mesa-ws/conv-1',
+    acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}),
+    persistDelivery: persistence.persistDelivery, readVersion: fakeReadVersion,
+    onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime})});
+  t.after(() => reopened.stop());
+  await reopened.connect();
+  assert.equal(reopened.sessionId, ses, 'a reabertura usa a sessão do primeiro turno');
+  assert.equal(serve.sessions.size, 1, 'nenhuma sessão nova foi cunhada na reabertura');
+  const history = await reopened.history();
+  assert.deepEqual(history.filter((item) => item.role === 'user').map((item) => item.content[0].text), ['primeira pergunta', 'segunda pergunta'], 'o histórico do motor volta inteiro');
+});
+
+/* #771/B1: a repetição que o callback DECLINA (o host já trocou de conversa e
+   devolve sem gravar) não pode marcar o ses_ como gravado. Sem isso, ao
+   voltar à conversa original a gravação nunca mais aconteceria e a
+   reabertura cunharia outra sessão. Sequência: falha → declina → volta →
+   grava, com o estado intermediário fixado a cada passo. */
+test('#767/#771: repetição declinada continua pendente; ao voltar, grava e reabre na mesma sessão', async (t) => {
+  const {serve, runtime, descriptor, adapter, service, events, sessionWriteAttempts, sessionWriteControl} = await createHarness(t, {}, {failSessionWrites: 2});
+  sessionWriteControl.decline = true; /* a adoção (#1) e o aceite (#2) ainda lançam EPERM; o resto declina */
+  await service.request('prompt', {message: 'primeira pergunta'});
+  await waitFor(events, (event) => event.type === 'agent_settled', 'primeiro turno');
+  const ses = adapter.sessionId;
+  assert.match(ses, /^ses_/, 'o servidor cunhou o ses_ do primeiro turno');
+  assert.ok(sessionWriteAttempts() >= 3, `houve repetição declinada (tentativas: ${sessionWriteAttempts()})`);
+  assert.equal(recordOf(descriptor, runtime).nativeSessionId, null, 'nada foi gravado enquanto declinava');
+  assert.equal(adapter.sessionIdRecorded, false, 'a repetição declinada não marcou o ses_ como gravado');
+
+  await service.request('prompt', {message: 'segunda pergunta'});
+  await waitFor(events, () => settledCount(events) >= 2, 'segundo turno declinado');
+  assert.equal(recordOf(descriptor, runtime).nativeSessionId, null, 'o segundo turno também declinou sem gravar');
+  assert.equal(adapter.sessionIdRecorded, false, 'continua pendente depois do segundo turno');
+
+  /* De volta à conversa original, a próxima tentativa grava de verdade. */
+  sessionWriteControl.decline = false;
+  await service.request('prompt', {message: 'terceira pergunta'});
+  await waitFor(events, () => settledCount(events) >= 3, 'terceiro turno');
+  assert.equal(recordOf(descriptor, runtime).nativeSessionId, ses, 'o ses_ chegou ao descritor ao voltar');
+  assert.equal(adapter.sessionIdRecorded, true, 'gravado de verdade fecha a flag');
+
+  const record = recordOf(descriptor, runtime);
+  const persistence = nativePersistence({descriptor, runtime, preview: record.preview});
+  const reopened = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: record.nativeSessionId, resume: record.nativeEstablished, directory: '/tmp/mesa-ws/conv-1',
+    acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}),
+    persistDelivery: persistence.persistDelivery, readVersion: fakeReadVersion,
+    onSessionId: (id) => conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime})});
+  t.after(() => reopened.stop());
+  await reopened.connect();
+  assert.equal(reopened.sessionId, ses, 'a reabertura usa a sessão do primeiro turno');
+  assert.equal(serve.sessions.size, 1, 'nenhuma sessão nova foi cunhada na reabertura');
+  const history = await reopened.history();
+  assert.deepEqual(history.filter((item) => item.role === 'user').map((item) => item.content[0].text), ['primeira pergunta', 'segunda pergunta', 'terceira pergunta'], 'o histórico do motor volta inteiro');
+});
+
+/* O bind reaproveitado sozinho (sem turno novo, sem aceite) também é ponto
+   natural de repetição: segundo `connect` na mesma ligação grava o pendente. */
+test('#767: só a ligação reaproveitada refaz a gravação pendente, sem turno novo', async (t) => {
+  const serve = await createFakeOpencodeServe({password: PASSWORD});
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-767-bind-'));
+  const descriptor = conversations.createClaudeConversation({runtime, courseId: 'calc', engine: 'opencode'});
+  let attempts = 0;
+  const adapter = new OpenCodeAdapter({conversationId: 'conv-1', sessionId: '', directory: '/tmp/mesa-ws/conv-1',
+    acquire: async () => ({baseUrl: serve.url, password: PASSWORD, binary: '/fake/opencode'}), readVersion: fakeReadVersion,
+    onSessionId: (id) => {
+      attempts += 1;
+      if (attempts === 1) throw Error('EPERM simulado (#767)');
+      return conversations.updateClaudeConversation(descriptor, {nativeSessionId: id}, {runtime});
+    }});
+  t.after(async () => { adapter.stop(); await serve.close(); fs.rmSync(runtime, {recursive: true, force: true}); });
+  await adapter.connect();
+  assert.equal(adapter.sessionIdRecorded, false, 'a adoção falhou e a gravação ficou pendente');
+  assert.equal(recordOf(descriptor, runtime).nativeSessionId, null, 'nada gravado ainda');
+  await adapter.connect(); /* mesma ligação: bind reaproveitado, nenhum prompt nem delivery */
+  assert.equal(attempts, 2, 'a nova tentativa saiu do bind reaproveitado');
+  assert.equal(recordOf(descriptor, runtime).nativeSessionId, adapter.sessionId, 'o ses_ chegou ao descritor');
 });

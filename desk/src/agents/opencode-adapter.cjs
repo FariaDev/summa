@@ -46,7 +46,7 @@ const {PROMPT_TIMEOUT_MS, admitTurn, failure, inboxUser, redactErrorDetail} = re
 const {trackDelivery, cancel: cancelAdapter, cancelledAcceptance: settleCancelledAcceptance} = require('./opencode-cancel.cjs');
 const {createTurnGuard} = require('./opencode-turn-guard.cjs');
 const {readOpenCodeVersion, oldOpenCode} = require('./opencode-version.cjs');
-const {installPrototypeMethods} = require('../prototype-mixins.cjs'); const {OpenCodeRevert} = require('./opencode-revert.cjs');
+const {installPrototypeMethods} = require('../prototype-mixins.cjs'); const {OpenCodeRevert} = require('./opencode-revert.cjs'); const {adoptSession, recordSessionId} = require('./opencode-session-record.mts');
 const {initializeControls, setControls, applyModel, recoverModelChoice, isModelRefusal} = require('./opencode-adapter-controls.mts');
 const {handleProviderAuth, handleProviderError, logCompactionFailure} = require('./opencode-provider-auth.mts');
 const {ensureMesaMcp} = require('./opencode-mcp-recovery.cjs');
@@ -72,6 +72,7 @@ class OpenCodeAdapter extends EventEmitter {
     this.conversationId = options.conversationId || '';
     /** @type {string} vazio até o servidor cunhar o `ses_` */
     this.sessionId = options.sessionId || '';
+    this.sessionIdRecorded = Boolean(this.sessionId); /* já está no descritor? quem nasce com ele, sim; o cunhado, só após gravar (#767) */
     this.log = options.log || (() => {});
     /** @type {''|'channel'|'prefix'|'none'} vazio até o `bind` publicar o prompt */
     this.instructionMode = '';
@@ -148,7 +149,7 @@ class OpenCodeAdapter extends EventEmitter {
     const old = oldOpenCode(versionText);
     if (old) throw failure('err.opencode.versionUnsupported', {version: old.text}, {notSent: true});
     /* Mesmo servidor E mesma senha: a ligação de pé é reaproveitada (#641). */
-    if (this.lease && lease.baseUrl === this.lease.baseUrl && lease.password === this.lease.password && this.client) return;
+    if (this.lease && lease.baseUrl === this.lease.baseUrl && lease.password === this.lease.password && this.client) { await this.recordSessionId(); return; }
     this.closeStream();
     this.lease = lease;
     this.client = createOpenCodeClient({baseUrl: lease.baseUrl, password: lease.password, fetch: this.options.fetch, log: this.log});
@@ -211,12 +212,10 @@ class OpenCodeAdapter extends EventEmitter {
     throw failure(created.ok ? 'err.opencode.otherSession' : 'err.opencode.sessionRefused', {status: created.status, received: JSON.stringify(id)}, {notSent: true});
   }
 
-  /** O `ses_` que o servidor cunhou passa a ser o desta conversa. @param {string} id */
-  async adoptSession(id) {
-    this.sessionId = id;
-    this.reader.sessionId = id;
-    try { await this.options.onSessionId?.(id); } catch (error) { this.log('opencode', `id da sessão não gravado no descritor: ${error?.message || error}`); }
-  }
+  /* Adoção e gravação do ses_: `opencode-session-record.mts` (#767). */
+  /** @param {string} id */
+  async adoptSession(id) { return adoptSession(this, id); }
+  async recordSessionId() { return recordSessionId(this); }
 
   /* Prompt do tutor: as instruções da Mesa e, quando o MCP `mesa` não entrou
      nesta sessão, a linha curta de indisponibilidade (#55). A frase vem do
@@ -317,6 +316,7 @@ class OpenCodeAdapter extends EventEmitter {
   async delivery(status, id) {
     this.emitEvent('delivery', {status, id});
     try { await this.options.persistDelivery?.({id, status}); } catch (error) { this.log('opencode', `fase da entrega não gravada: ${error?.message || error}`); }
+    await this.recordSessionId();
   }
 
   /** @param {{isError?: boolean, cancelled?: boolean, uncertain?: boolean}} end @param {{force?: boolean}} [options] */
