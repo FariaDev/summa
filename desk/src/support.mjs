@@ -362,15 +362,22 @@ export function selectTab(tab){
  if(changed){persist();save();}
 }
 
-/** Mostrar o Formulário de propósito — clique na faixa (#578) e preset que
-   pede a referência (#613): mede ANTES do selectTab, senão um recolher
-   manual (`open=false`) faria o clique gravar aberto e o apply recolher de
-   novo sem mostrar nada; numa grade estreita a escolha fica insistida nos
-   dois leitores até a grade alargar além do piso.
- * @example mostrarFormulario() // dois leitores à vista mesmo com a grade estreita */
-export function mostrarFormulario(){
+/* A insistência nos dois leitores mora num lugar só (#623 comentário c):
+   faixa/preset via `mostrarFormulario`, menu Estudar e o retorno do chat
+   lateral pedem por aqui. Mede ANTES do `selectTab`, senão um recolher
+   manual (`open=false`) faria o gesto gravar aberto e o `apply` recolher
+   de novo sem mostrar nada; numa grade estreita a escolha fica insistida
+   até a grade alargar além do piso. */
+function exigirDoisLeitores(){
  recolherPelaLargura($('#pdf-grid'));
  if(gradeEstreita)forcarDoisLeitores=true;
+}
+
+/** Mostrar o Formulário de propósito — clique na faixa (#578) e preset que
+   pede a referência (#613).
+ * @example mostrarFormulario() // dois leitores à vista mesmo com a grade estreita */
+export function mostrarFormulario(){
+ exigirDoisLeitores();
  selectTab('form');
 }
 
@@ -388,11 +395,11 @@ export function toggleReferencePanel(){
  if(supportState.tab!=='form'&&isDetachedSidechat())attachSidechat();
  /* Recolhido só pela largura (#578): o clique no menu pede os dois de volta,
     como o clique na faixa — sem alternar um `open` que já está aberto. */
- if(recolherPelaLargura($('#pdf-grid'))){forcarDoisLeitores=true;apply();return;}
+ if(recolherPelaLargura($('#pdf-grid'))){exigirDoisLeitores();apply();return;}
  if(supportState.tab!=='form'){supportState.tab='form';supportState.open=true;}
  else supportState.open=!supportState.open;
  /* Mostrar de propósito numa grade estreita vale a insistência da faixa. */
- if(supportState.open&&supportState.tab==='form'&&gradeEstreita)forcarDoisLeitores=true;
+ if(supportState.open&&supportState.tab==='form')exigirDoisLeitores();
  apply();
  persist();save();
 }
@@ -425,7 +432,7 @@ function closeSidechatPanel(){
  if(supportState.two){
   /* A insistência de quem abriu o lateral volta com ele (#613), mesmo que
      um apply do entremeio a tenha esquecido. */
-  if(before?.forcar)forcarDoisLeitores=true;
+  if(before?.forcar)exigirDoisLeitores();
   selectTab('form');
   if(before&&before.tab==='form'&&before.open===false)setOpen(false);
   return;
