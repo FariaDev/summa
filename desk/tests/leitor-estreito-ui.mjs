@@ -94,11 +94,11 @@ await withArtifacts('leitor-estreito',async ctx=>{
  await resizeWindow(ctx.app,page,1400,650,{content:true});
  await assertLeitores(page,'1400px final',2);
 
- /* Contexto (#578): recolhido só pela largura, o segundo PDF continua
-    contado no "Vai junto" — o que tira é o recolher de propósito. */
+ /* Contexto (#578/#789): recolhido só pela largura, o segundo PDF continua
+    nomeado no "Vai junto" — o que tira é o recolher de propósito. */
  await resizeWindow(ctx.app,page,900,650,{content:true});
  await assertLeitores(page,'900px contexto',1);
- assert.match(await page.locator('#context-summary').textContent(),/\+1/,'900px: o segundo PDF continua contado no "+1"');
+ assert.match(await page.locator('#context-summary').textContent(),/Formulario\.pdf/,'900px: o segundo PDF continua nomeado no "Vai junto"');
 
  /* Reinício a 900px: o recolhimento transitório não virou escolha gravada —
     a 900px recolhe de novo e a 1400px os dois estão de volta. */

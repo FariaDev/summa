@@ -109,7 +109,7 @@ test('com as fontes embutidas, a CSP continua sem unsafe-inline e todo estilo e 
   } finally { host.stop(); }
 });
 
-test('sem token, com token errado ou em caminho que não existe: 404, igual', async () => {
+test('sem forma de página: 404 seco igual; token errado na forma da página: 404 com o link vencido', async () => {
   const {host, photos} = harness();
   const {url} = await host.start();
   try {
@@ -126,8 +126,30 @@ test('sem token, com token errado ou em caminho que não existe: 404, igual', as
       request(base, {method: 'GET', path: `/${token}/photo`}),
     ]);
     assert.deepEqual(answers.map((answer) => answer.status), [404, 404, 404, 404, 404, 404, 404]);
-    assert.equal(new Set(answers.map((answer) => answer.body)).size, 1, 'o 404 é o mesmo: não diz se o token quase acertou');
+    const secos = [answers[0], answers[3], answers[4], answers[5], answers[6]];
+    assert.equal(new Set(secos.map((answer) => answer.body)).size, 1, 'o 404 seco é o mesmo: não diz se o token quase acertou');
+    const vencidos = [answers[1], answers[2]];
+    /* O nonce muda a cada resposta; fora ele, a página do link vencido é a mesma. */
+    const semNonce = (body) => body.replace(/nonce="[^"]+"/g, 'nonce="N"');
+    assert.equal(new Set(vencidos.map((answer) => semNonce(answer.body))).size, 1, 'o link vencido é o mesmo para token errado e truncado');
+    assert.match(vencidos[0].body, /código de novo/, 'diz o que fazer: abrir o código de novo');
+    assert.match(vencidos[0].headers['content-security-policy'] || '', /default-src 'none'/, 'a página de link vencido também vai com CSP');
     assert.equal(photos().length, 0);
+  } finally { host.stop(); }
+});
+
+test('a página servida não repete o envio nem mostra "Enviadas" antes de enviar', async () => {
+  const {host} = harness();
+  const {url} = await host.start();
+  try {
+    const page = await request(url);
+    assert.equal(page.status, 200);
+    assert.doesNotMatch(page.body, /id="log"/, 'sem a lista que repetia o progresso');
+    const addThumb = page.body.match(/function addThumb[\s\S]*?\n\}/)?.[0] || '';
+    const markSent = page.body.match(/function markSent[\s\S]*?\n\}/)?.[0] || '';
+    assert.ok(addThumb && !addThumb.includes('hidden=false'), 'a miniatura pendente não mostra o título de enviadas');
+    assert.ok(markSent.includes('hidden=false'), 'o título aparece quando a primeira foto é enviada');
+    assert.match(page.body, /Tire outra ou escolha uma menor/, 'o erro de tamanho diz o que fazer');
   } finally { host.stop(); }
 });
 

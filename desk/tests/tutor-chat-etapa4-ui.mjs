@@ -97,7 +97,7 @@ await withArtifacts('tutor-chat-etapa4',async ctx=>{
  assert.equal(head.title,'teste','o título mostra a fala, não o bloco `[Desk context]`');
  assert.doesNotMatch(head.title,/Desk context|references open/,'nenhum marcador interno no título');
  assert.equal(head.context.hidden,false,'o Vai junto aparece com os fatos');
- assert.equal(head.context.text,'apostila.pdf, p. 58 +1','o primeiro PDF e "+1"; matéria e contagem de referências saíram (r2)');
+ assert.match(head.context.text,/^apostila\.pdf p\. 58, formulario\.pdf p\. \d+$/,'os dois PDFs nomeados com a página (#789); matéria e contagem de referências saíram (r2)');
  assert.equal(head.context.size,'12px','o contexto usa --fs-sm (r1)');
  assert.equal(head.context.color,head.palette.fg,'o que vai junto usa --fg; o rótulo "Vai junto" fica em --muted (Mesa afinada)');
  await reviewShot(page,OUT,'depois-light-fechado.png');

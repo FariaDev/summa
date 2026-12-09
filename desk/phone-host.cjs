@@ -33,7 +33,7 @@ const core = require('./src/generated/phonedrop.core.js').default;
 const {sniffPhoto, cleanPhoto, MIME} = require('./phone-image.cjs');
 const {lanCandidates} = require('./phone-network.cjs');
 const {qrMatrix} = require('./phone-qr.cjs');
-const {phonePageHtml} = require('./phone-page.cjs');
+const {phonePageHtml, phoneGoneHtml} = require('./phone-page.cjs');
 const {UPLOAD_LIMITS} = require('./phone-upload.cjs');
 
 /** @type {Record<string, import('./types/bend-core').PhoneImageKind>} */
@@ -105,6 +105,7 @@ function reply(res, status, body, headers = {}) {
 }
 
 const notFound = (res) => reply(res, 404, {ok: false});
+const deCsp = (nonce) => `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; font-src data:; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 /**
  * @param {{
@@ -194,13 +195,24 @@ function createPhoneHost(deps) {
   function onRequest(req, res) {
     const {route, token: tokenOk} = readRoute(req, token);
     const door = core.door(up(), tokenOk, route);
-    if (door.$ === 'DoorClosed') { req.resume(); notFound(res); return; }
+    if (door.$ === 'DoorClosed') {
+      req.resume();
+      // A forma é a da página, mas o token não confere (link de outra sessão, QR velho):
+      // a página de link vencido, sem dizer nada sobre o token certo. O resto segue em 404 seco.
+      if (route.$ === 'PageRoute') {
+        const nonce = crypto.randomBytes(12).toString('base64');
+        reply(res, 404, phoneGoneHtml({t, lang: language(), nonce, lookCss: lookCss(), castCss: castCss()}), {'Content-Security-Policy': deCsp(nonce)});
+        return;
+      }
+      notFound(res);
+      return;
+    }
     touch();
     if (door.$ === 'DoorPage') {
       if (!session.seen) { session.seen = true; emitStatus(); }
       const nonce = crypto.randomBytes(12).toString('base64');
       reply(res, 200, phonePageHtml({t, lang: language(), nonce, maxMb: Math.round(core.maxFileBytes() / 1024 / 1024), lookCss: lookCss(), castCss: castCss()}), {
-        'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; font-src data:; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+        'Content-Security-Policy': deCsp(nonce),
       });
       return;
     }

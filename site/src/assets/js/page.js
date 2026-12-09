@@ -137,9 +137,9 @@ function initFeatures(demo) {
 function initCopy(text) {
   for (const btn of $$('.code .icon-btn')) btn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(btn.parentElement.textContent.trim()); } catch { /* sem permissão: o texto continua selecionável */ }
-    btn.innerHTML = '<svg class="icon"><use href="#i-check"/></svg>';
+    btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>';
     btn.setAttribute('aria-label', btn.dataset.copied);
-    setTimeout(() => { btn.innerHTML = '<svg class="icon"><use href="#i-copy"/></svg>'; btn.setAttribute('aria-label', text.copy); }, 1500);
+    setTimeout(() => { btn.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>'; btn.setAttribute('aria-label', text.copy); }, 1500);
   });
 }
 

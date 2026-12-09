@@ -26,7 +26,7 @@ const SPLITS = [
   {portal: 'activity-runtime.cjs', base: 'activity', outside: ['activity-store.cjs'], layers: {
     'activity-protocol.cjs': 'parseActivityUrl', 'activity-lockdown-script.cjs': 'LOCKDOWN_SCRIPT',
     'activity-page-script.cjs': 'RUNTIME_SCRIPT', 'activity-document.cjs': 'buildActivityDocument'}},
-  {portal: 'sidechat.cjs', base: 'sidechat', outside: ['sidechat-host.cjs'], layers: {'sidechat-store.cjs': 'conversationList'}},
+  {portal: 'sidechat-manager.cjs', base: 'sidechat', outside: ['sidechat-host.cjs'], layers: {'sidechat-store.cjs': 'conversationList'}},
   {portal: 'src/study-data/packages.cjs', base: 'package', layers: {
     'package-common.cjs': 'writePackageFile', 'package-transcript.cjs': null, 'package-source.cjs': 'importNoteStore',
     'package-read.cjs': 'openPackage', 'package-import.cjs': 'importPackage'}},
