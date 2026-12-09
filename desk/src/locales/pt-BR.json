@@ -3100,7 +3100,6 @@
   "tutor.engineSettingsTitle": "Abre as Configurações para escolher o programa do tutor e o executável",
   "tutor.connect": "Chamar o tutor",
   "tutor.connectTitle": "Liga o tutor desta sessão",
-  "tutor.connecting": "Chamando o tutor",
   "tutor.error.cancelled": "Chamada ao tutor cancelada.",
   "tutor.error.diary": "Erro do tutor: {reason}",
   "tutor.error.lost": "Conexão perdida: {reason}",

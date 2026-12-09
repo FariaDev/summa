@@ -204,9 +204,13 @@ law tutorstate_apoio_da_retomada:
 law tutorstate_ligando_so_destaque:
   {List.length(&2, V.ViewNode, V.kidsOf(kidAt(T.connectingView(), 0n))) == 1n : Nat}
 
+# O destaque visível do ligando são só os pontos: o texto visível "Chamando o
+# tutor" mora no chip do rodapé, para o estado ter uma fonte visual só (#627).
+# A frase vai também oculta na região viva, para o anúncio ao leitor de tela
+# não ser só o "Cancelar" (revisão da #627).
 law tutorstate_ligando_destaque:
   {V.kidsOf(kidAt(kidAt(T.connectingView(), 0n), 0n))
-    == [T.dotsView(), V.viewText(M.msg("tutor.connecting"))] : List<&2, V.ViewNode>}
+    == [T.dotsView(), V.viewEl("span", [V.attrClass("visually-hidden")], [V.viewText(M.msg("tutor.link.connecting"))])] : List<&2, V.ViewNode>}
 
 # ---------- texto da retomada (resume.bend) ----------
 
