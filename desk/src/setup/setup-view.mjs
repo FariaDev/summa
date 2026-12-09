@@ -23,7 +23,7 @@ import {sceneOf,sceneTabOf,scenePdfLabel,ringFor} from './setup-scene.mjs';
  * @property {string} obsidianVault
  * @property {string[]} pdfNames
  * @property {number} elsewhere
- * @property {string[]} [visibleEngines]
+ * @property {string[]} [visibleEngines] a lista visível da janela, posta pelo controlador a cada pintura (#725); ausente, nenhum motor é anunciado
  */
 
 /** @typedef {{Connect:()=>void, UseFreeModels:()=>void, OpenTutorSettings:()=>void, ChangeDataFolder:(folder?:string)=>void, InstallOpenCode:()=>void, UpdateOpenCode:()=>void, ChooseOpenCode:()=>void, OpenOpenCodeHelp:()=>void}} SetupActions */
@@ -89,7 +89,7 @@ function paintFolder(state,facts){
    tutor; nenhum — a tela oferece a instalação do OpenCode. */
 /** @param {SetupFacts} facts @returns {string} */
 function enginesFoundText(facts){
- const visible=facts.visibleEngines||['claude','opencode'];
+ const visible=facts.visibleEngines||[];
  const names=[
   ...(facts.claudeFound&&visible.includes('claude')?['claude']:[]),
   ...(facts.opencodeFound&&visible.includes('opencode')?['opencode']:[]),
@@ -169,7 +169,7 @@ function paintTutor(state,facts,actions,install){
  setText($('#setup-tutor-title'),t(state.online?'firstrun.tutor.onlineLead':'firstrun.tutor.lead'));
  setText($('#setup-tutor-text'),t(state.online?'firstrun.tutor.onlineFine':'firstrun.tutor.intro'));
  $('#setup-tutor-off').hidden=state.online;
- const visible=facts.visibleEngines||['claude','opencode'];
+ const visible=facts.visibleEngines||[];
  const anyFound=(facts.claudeFound&&visible.includes('claude'))||(facts.opencodeFound&&visible.includes('opencode'));
  /* Um estado só: a chamada em voo, o ligado ou o sem resposta substituem o
     "Encontrado: …" enquanto duram (#576). */

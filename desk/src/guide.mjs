@@ -130,7 +130,7 @@ function paintSearch(hits, query) {
   $('#guide-results').replaceChildren(...hits.map(hitRow));
 }
 
-export function paintGuide() {
+function paintGuide() {
   const dialog = root();
   if (!dialog) return;
   const query = fold(state.query);
