@@ -210,9 +210,25 @@ test('critério real: study-stats-incomplete/range, inspecionar, locales, highli
   for (const file of files) assert.deepEqual(screenFiles(parseDiff(`M\t${file}`), {root: ROOT}), [file], file);
 });
 
-test('critério real: allowlist fica fora e leitura com DOM entra', () => {
-  assert.deepEqual(screenFiles(parseDiff('M\tdesk/src/livros/indice-linhas.mjs'), {root: ROOT}), []);
-  assert.deepEqual(screenFiles(parseDiff('M\tdesk/src/livros/hifenizacao.mjs'), {root: ROOT}), []);
+test('critério real: allowlist vazia na #680 — layout e conteúdo visível contam, leitura com DOM entra', () => {
+  assert.deepEqual(allowlist, [], 'allowlist esvaziada na #680; item novo exige prova de que não alimenta layout nem conteúdo visível');
+  const antesAllowlist = [
+    'desk/src/cards/input.mjs',
+    'desk/src/generated/quizcard.core.js',
+    'desk/src/livros/hifenizacao.mjs',
+    'desk/src/livros/indice-caixas.mjs',
+    'desk/src/livros/indice-colunas.mjs',
+    'desk/src/livros/indice-exercicios.mjs',
+    'desk/src/livros/indice-figuras.mjs',
+    'desk/src/livros/indice-linhas.mjs',
+    'desk/src/livros/indice-paragrafos.mjs',
+    'desk/src/livros/indice-passos.mjs',
+    'desk/src/livros/indice-sumario.mjs',
+    'desk/src/livros/indice-tipos.mjs',
+  ];
+  for (const file of antesAllowlist) {
+    assert.deepEqual(screenFiles(parseDiff(`M\t${file}`), {root: ROOT}), [file], file);
+  }
   assert.deepEqual(screenFiles(parseDiff('M\tdesk/src/livros/leitura-texto.mjs'), {root: ROOT}), ['desk/src/livros/leitura-texto.mjs']);
 });
 
@@ -224,6 +240,82 @@ test('critério: meter-usage só conta se o renderer alcança', () => {
   assert.deepEqual(screen('M\tdesk/src/meter-usage.mjs', {readFile: fakeFiles(base), htmlFiles: [], allowlist: []}), []);
   const reached = {...base, 'desk/renderer.mjs': "import './src/meter-usage.mjs';"};
   assert.deepEqual(screen('M\tdesk/src/meter-usage.mjs', {readFile: fakeFiles(reached), htmlFiles: [], allowlist: []}), ['desk/src/meter-usage.mjs']);
+});
+
+test('#680: cadeia CSS @import -> url() alcança fonte e imagem; data:/http ignorados; órfão fica fora', () => {
+  const files = {
+    'desk/foo.html': '<link href="src/areas.css" rel="stylesheet">',
+    'desk/src/areas.css': [
+      "@import url('fonts.css');",
+      '.x{background:url("img/disco.png")}',
+      '.y{background:url(data:image/svg+xml,abc)}',
+      '.z{background:url(https://exemplo.invalid/x.png)}',
+    ].join('\n'),
+    'desk/src/fonts.css': '@font-face{src:url("fonts/real.woff2") format("woff2")}',
+    'desk/src/fonts/real.woff2': 'woff2-falso',
+    'desk/src/fonts/orfao.woff2': 'woff2-falso',
+    'desk/src/img/disco.png': 'png-falso',
+  };
+  const options = {readFile: fakeFiles(files), htmlFiles: ['desk/foo.html'], allowlist: []};
+  assert.deepEqual(screen('M\tdesk/src/fonts/real.woff2', options), ['desk/src/fonts/real.woff2']);
+  assert.deepEqual(screen('M\tdesk/src/img/disco.png', options), ['desk/src/img/disco.png']);
+  assert.deepEqual(screen('M\tdesk/src/fonts/orfao.woff2', options), []);
+});
+
+test('#680: fonte real referenciada por fonts.css conta na árvore real', () => {
+  const file = 'desk/src/fonts/IBMPlexSans-Regular.woff2';
+  assert.deepEqual(screenFiles(parseDiff(`M\t${file}`), {root: ROOT}), [file]);
+});
+
+test('#680: ícone de marca montado por template conta nas 4 variantes; PNG sem referência não', () => {
+  const options = {readFile: fakeFiles({'desk/renderer.mjs': ''}), htmlFiles: [], allowlist: []};
+  for (const tema of ['light', 'dark']) {
+    for (const tinta of ['graphite', 'violet']) {
+      const file = `desk/assets/app-icon/integral-${tema}-${tinta}-128.png`;
+      assert.deepEqual(screen(`M\t${file}`, options), [file], file);
+    }
+  }
+  assert.deepEqual(screen('M\tdesk/assets/mesa-1024.png', options), []);
+});
+
+test('#680: import dinâmico por template literal estático entra no grafo; interpolado não', () => {
+  const estatico = {
+    'desk/renderer.mjs': 'const carrega = () => import(`./lazy.mjs`);\n',
+    'desk/lazy.mjs': 'export const lazy = true;',
+  };
+  assert.deepEqual(
+    screen('M\tdesk/lazy.mjs', {readFile: fakeFiles(estatico), htmlFiles: [], allowlist: []}),
+    ['desk/lazy.mjs'],
+  );
+  const interpolado = {
+    'desk/renderer.mjs': 'const carrega = (nome) => import(`./${nome}.mjs`);\n',
+    'desk/lazy.mjs': 'export const lazy = true;',
+  };
+  assert.deepEqual(
+    screen('M\tdesk/lazy.mjs', {readFile: fakeFiles(interpolado), htmlFiles: [], allowlist: []}),
+    [],
+  );
+});
+
+test('#680: createRequire em .mjs entra no grafo; sob study-data continua fora', () => {
+  const files = {
+    'desk/renderer.mjs': "import {createRequire} from 'node:module';\nconst req = createRequire(import.meta.url)('./tela.cjs');\n",
+    'desk/tela.cjs': 'module.exports = {};',
+    'desk/src/study-data/x.mjs': "import {createRequire} from 'node:module';\ncreateRequire(import.meta.url)('./y.cjs');\n",
+    'desk/src/study-data/y.cjs': 'module.exports = {};',
+  };
+  const comStudyData = {...files, 'desk/renderer.mjs': `${files['desk/renderer.mjs']}import './src/study-data/x.mjs';\n`};
+  const options = {readFile: fakeFiles(comStudyData), htmlFiles: [], allowlist: []};
+  assert.deepEqual(screen('M\tdesk/tela.cjs', options), ['desk/tela.cjs']);
+  assert.deepEqual(screen('M\tdesk/src/study-data/y.cjs', options), []);
+  assert.deepEqual(screen('M\tdesk/src/study-data/x.mjs', options), []);
+});
+
+test('#680: negativos — núcleo Bend, teste e docs não contam como tela', () => {
+  const options = {readFile: fakeFiles({'desk/renderer.mjs': ''}), htmlFiles: [], allowlist: []};
+  assert.deepEqual(screen('M\tcore/quizcard.bend', options), []);
+  assert.deepEqual(screen('M\tdesk/tests/visual-evidence.test.mjs', options), []);
+  assert.deepEqual(screen('M\tdocs/agents/portoes.md', options), []);
 });
 
 test('R100 não conta como mudança de tela; renomeio com edição olha os dois caminhos', () => {

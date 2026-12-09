@@ -82,7 +82,7 @@ await withArtifacts('setup-opcoes',async ctx=>{
  theme=await themeFacts(page);
  assert.equal(theme.html,'dark','o tema vale na hora');
  assert.deepEqual(theme.checked,['dark']);
- assert.equal(await page.evaluate(()=>document.querySelector('#theme-mode')?.value),'dark','as Configurações mostram o mesmo tema');
+ assert.equal(await page.evaluate(()=>document.querySelector('#theme-mode [aria-checked="true"]')?.dataset.level),'dark','as Configurações mostram o mesmo tema');
  await page.screenshot({path:path.join(SHOT_DIR,'tema-escuro-1440x900.png')});
  /* Setas: de Escuro, → volta a Sistema e o foco acompanha. */
  await page.locator('#setup-theme [data-theme-choice="dark"]').focus();
@@ -189,7 +189,7 @@ await withArtifacts('setup-opcoes',async ctx=>{
  await page.locator('#setup-reading-size').selectOption('large');
  const live=await page.evaluate(()=>({
   size:document.documentElement.dataset.readingSize,
-  settingsSize:document.querySelector('#reading-size')?.value,
+  settingsSize:document.querySelector('#reading-size [aria-checked="true"]')?.dataset.level,
   prefs:Object.keys(localStorage).map(k=>localStorage.getItem(k)).find(v=>/"sound"/.test(v||''))||'',
  }));
  assert.equal(live.size,'large','o tamanho do texto vale na hora');

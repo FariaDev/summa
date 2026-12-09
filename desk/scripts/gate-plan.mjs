@@ -26,6 +26,7 @@ export function bendGatePlan({toolchain, requireBend = false}) {
 
 /**
  * O cache guarda o hash do conteúdo aprovado pela última rodada com toolchain.
+ * `hash: null` (cache fechado por import dinâmico não literal, #681) nunca confere.
  * Sem ela, esse hash ainda prova que os artefatos do checkout são exatamente os
  * que passaram pelo build; se o conteúdo mudou, não há como conferir sem bun —
  * e o portão diz isso em vez de fingir que conferiu.
@@ -34,7 +35,7 @@ export function bendGatePlan({toolchain, requireBend = false}) {
  * artifactFreshness({cached: {hash: 'abc'}, hash: 'abc', count: 68}).known // true
  */
 export function artifactFreshness({cached, hash, count}) {
-  if (cached?.hash === hash) {
+  if (hash !== null && cached?.hash === hash) {
     return {
       known: true,
       line: `artefatos gerados conferem com a última rodada aprovada (${count} arquivos; hash guardado).`,

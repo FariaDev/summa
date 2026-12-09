@@ -84,7 +84,7 @@ const cancelSettings=async page=>{
 };
 const pickLanguage=async(page,lang)=>{
   await page.locator('#settings-tab-avisos').click();
-  await page.selectOption('#ui-language',lang);
+  await page.locator(`#ui-language [data-level="${lang}"]`).click();
   await waitLang(page,lang);
 };
 
@@ -115,7 +115,7 @@ await withArtifacts('idioma-troca',async ctx=>{
   await openSettings(page);
   assert.equal(await page.locator('#settings-title').textContent(),en['settings.title']);
   assertNoOtherLanguage('en',await uiTexts(page,'#settings-dialog'),'Configurações');
-  assert.equal(await page.locator('#tutor-language').inputValue(),'follow','tutor acompanha as mensagens por padrão');
+  assert.equal(await page.locator('#tutor-language [aria-checked=\"true\"]').getAttribute('data-level'),'follow','tutor acompanha as mensagens por padrão');
 
   await pickLanguage(page,'pt-BR');
   assert.equal(await page.locator('#settings-title').textContent(),ptBR['settings.title'],'a troca vale na hora, com o diálogo aberto');
@@ -162,7 +162,7 @@ await withArtifacts('idioma-tutor',async ctx=>{
   await openSettings(page);
   await page.locator('#settings-tab-avisos').click();
   for(const choice of ['en','pt-BR','follow']){
-    await page.selectOption('#tutor-language',choice);
+    await page.locator(`#tutor-language [data-level="${choice}"]`).click();
     await pollUntil(()=>readDesk(runtime).tutorLanguage,value=>value===choice,{what:`tutorLanguage "${choice}" em desk.json`});
   }
   /* Com o tutor ligado e ocioso a troca já o religou; sem tutor ligado a nota diz quando vale (o ciclo completo é do tutor-language-ipc-smoke). */

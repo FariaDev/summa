@@ -45,10 +45,15 @@ await withArtifacts('study-stats-screen',async ctx=>{
  const pdf=path.join(course,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,courses:[{id:'calc',name:'Cálculo I',path:course}]});
  writeDeskJson(runtime,{courseId:'calc',courseStates:{calc:{pdfs:[{path:pdf,page:1}],study:{title:'',xopp:''}}}});
- /* Quatro dias com tempo, três sem (um deles mais longo); uma pergunta e tokens sem cache. */
- const now=Date.now();
+ /* Quatro dias com tempo, três sem (um deles mais longo); uma pergunta e tokens sem cache.
+    Cada dia é semeado no meio-dia civil LOCAL (#643): os batimentos descem até
+    180 s do instante, então "agora menos 24 h" cruzava a meia-noite nos
+    primeiros minutos do dia e um bloco vazava para o dia vizinho (3 vazios
+    viraram 2 às 00:02). O meio-dia tem o mesmo dia civil que a tela lê. */
+ const localNoon=(back)=>{const day=new Date();day.setHours(12,0,0,0);day.setDate(day.getDate()-back);return day.getTime();};
+ const now=localNoon(0);
  for(const back of [0,1,2,4]){
-  const at=now-back*86400000;
+  const at=localNoon(back);
   /* Anteontem rende mais: um dia só se destaca e leva a tinta forte. */
   const beats=back===2?[at-150000,at-120000,at-90000,at-60000,at-30000,at]:[at-60000,at-30000,at];
   statistics.control(runtime,{action:'start',at:beats[0]-30000,courseId:'calc'});
@@ -60,8 +65,8 @@ await withArtifacts('study-stats-screen',async ctx=>{
  for(const n of [1,2,3])statistics.recordPrompt(runtime,{id:`c${n}`,at:now,accepted:true,courseId:'calc',attempt:1,exercise:'Lista 3 · Questão 5'});
  statistics.recordUsage(runtime,{id:'u1',at:now,courseId:'calc',engine:'pi',input:{available:true,count:139400},output:{available:true,count:17000}});
  /* O Caderno no período (rodada 3 de revisão): cinco respostas nesta semana e uma antiga, fora dela. */
- const today=statistics.summary(runtime,{period:'7'}).today;
- const mark=(back,result)=>({day:today-back,result,kind:'none',at:now-back*86400000});
+ const today=statistics.summary(runtime,{period:'7',now}).today;
+ const mark=(back,result)=>({day:today-back,result,kind:'none',at:localNoon(back)});
  const reviewItem=(id,history)=>({id,question:`Questão sintética ${id}`,attempt:'',solution:'',difficulty:'',errorKind:'',ref:{name:'',page:0,path:''},interval:1,reps:history.length,lapses:0,due:today+1,lastResult:history[0].result,history,createdAt:now,updatedAt:now,active:true});
  schedule.writeStore(runtime,{version:1,courses:{calc:{items:[
   reviewItem('q1',[mark(0,'bom'),mark(2,'errei'),mark(40,'errei')]),

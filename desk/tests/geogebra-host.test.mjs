@@ -16,15 +16,16 @@ import en from '../src/locales/en.json' with {type: 'json'};
 const require = createRequire(import.meta.url);
 const {createGeogebraHost} = require('../geogebra-host.cjs');
 const {FakeGgbApplet} = require('./fixtures/fake-ggb-applet.cjs');
-const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget} = require('./fixtures/fake-ggb-electron.cjs');
+const {createFakeViewClass, createFakeWindow, createFakeIpcMain, fakeSnapshotTarget, fakeSwitchableSnapshotTarget, gateNextBase64, gateBase64Queue} = require('./fixtures/fake-ggb-electron.cjs');
 
 const ptTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).t(key, args);
+const ptText = (value) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'pt-BR'}).text(value);
 const enTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, language: 'en'}).t(key, args);
 
 const RECT = {x: 10, y: 40, width: 600, height: 400};
 
 /** O renderer de mentira: ao ouvir `ggb-open` abre a aba (manda o retângulo), como `selectTab('geogebra')`. */
-function setup({answerOpen = true, ready = true, saved = '', ggbPackDir = '', tutorLanguage = 'pt-BR', confirmExternal = async () => true} = {}) {
+function setup({answerOpen = true, ready = true, saved = '', ggbPackDir = '', tutorLanguage = 'pt-BR', confirmExternal = async () => true, saveRefused = false, switchableTarget = false} = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'ggb-host-'));
   const applet = new FakeGgbApplet();
   const readyFlag = {value: ready};
@@ -32,19 +33,21 @@ function setup({answerOpen = true, ready = true, saved = '', ggbPackDir = '', tu
   const state = {ggbBase64: saved};
   const opened = [];
   const confirmed = [];
+  const logs = [];
   const window = createFakeWindow((channel) => {
     if (channel === 'ggb-open' && answerOpen) setTimeout(() => ipcMain.invoke('ggb-view', {visible: true, rect: RECT}), 5);
   });
   const ViewClass = createFakeViewClass(applet, readyFlag);
+  const targetControl = switchableTarget ? fakeSwitchableSnapshotTarget('A') : null;
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
-    snapshotTarget: fakeSnapshotTarget(state), runtime, deskDir: runtime, appendLog() {}, tutorT: tutorLanguage === 'en' ? enTutor : ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: 400, ggbPackDir,
+    snapshotTarget: targetControl ? targetControl.target : saveRefused ? () => ({key: 'Calc', save: () => false}) : fakeSnapshotTarget(state), runtime, deskDir: runtime, appendLog: (area, line, extra) => logs.push({area, line, extra}), tutorT: tutorLanguage === 'en' ? enTutor : ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: 400, ggbPackDir,
     openExternal: (url) => opened.push(url),
     confirmExternal: (url) => { confirmed.push(url); return confirmExternal(url); },
   });
   host.register(ipcMain);
   const cleanup = () => { host.close(); fs.rmSync(runtime, {recursive: true, force: true}); };
-  return {applet, readyFlag, ipcMain, state, window, host, runtime, cleanup, ViewClass, opened, confirmed};
+  return {applet, readyFlag, ipcMain, state, window, host, runtime, cleanup, ViewClass, opened, confirmed, logs, targetControl};
 }
 
 test('a view do GeoGebra não ganha permissão de página e não sai da própria página', async (t) => {
@@ -120,8 +123,221 @@ test('captura antiga não sobrescreve uma captura mais nova da mesma matéria', 
   applet.evalCommand('b=2');
   assert.equal((await ipcMain.invoke('ggb-snapshot')).saved, true);
   old.resolve();
-  assert.deepEqual(await first, {saved: false});
+  assert.deepEqual(await first, {saved: false, reason: 'stale'});
   assert.equal(state.ggbBase64, applet.getBase64());
+});
+
+/** Espera um sinal observável (objeto no applet, log, envio ao renderer). */
+async function waitFor(check, what, timeout = 5000) {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > timeout) throw new Error(`sem sinal: ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+/** Simula o documento novo do resize: applet vazio, janela nova (sem a época
+ *  carimbada, #689 R3) e `did-finish-load` de novo. */
+function reloadDocument(ViewClass, applet) {
+  applet.objects.clear();
+  const contents = ViewClass.instances[0].webContents;
+  if (contents.window) contents.window.__ggbEpoch = undefined;
+  contents.listeners.get('did-finish-load')();
+}
+
+test('construção acima do teto: o resize não volta ao snapshot velho; loga e avisa a barra (#689)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, state, ViewClass, window, host, logs, cleanup} = setup({saved: seed.getBase64()});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  applet.objects.clear();
+  applet.evalCommand(`grande=${'x'.repeat(400000)}`);
+  assert.ok(applet.getBase64().length > 400000, 'a construção viva passa do teto');
+  host.captureConstruction();
+  await waitFor(() => logs.some((log) => log.extra?.reason === 'tooBig'), 'log do motivo tooBig');
+  const failure = logs.find((log) => log.extra?.reason === 'tooBig');
+  assert.equal(failure.area, 'ggb');
+  assert.equal(failure.extra.limit, 400000);
+  assert.equal(failure.extra.size, applet.getBase64().length);
+  const note = window.sent.filter((item) => item.channel === 'ggb-board').at(-1)?.payload;
+  assert.equal(ptText(note?.note), ptBR['ggb.bar.saveFailed'], 'a barra recebe o aviso pelo canal do quadro');
+  assert.equal(state.ggbBase64, seed.getBase64(), 'o snapshot velho continua sendo o salvo em disco');
+  reloadDocument(ViewClass, applet);
+  await waitFor(() => applet.objects.has('grande'), 'construção viva de volta depois do resize');
+  assert.equal(applet.objects.has('velho'), false, 'o snapshot velho não cobriu a construção viva');
+});
+
+test('save() recusado: o resize não volta ao snapshot velho; loga e avisa a barra (#689)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, state, ViewClass, window, host, logs, cleanup} = setup({saved: seed.getBase64(), saveRefused: true});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  applet.objects.clear();
+  applet.evalCommand('viva=9');
+  host.captureConstruction();
+  await waitFor(() => logs.some((log) => log.extra?.reason === 'saveRefused'), 'log do motivo saveRefused');
+  const note = window.sent.filter((item) => item.channel === 'ggb-board').at(-1)?.payload;
+  assert.equal(ptText(note?.note), ptBR['ggb.bar.saveFailed'], 'a barra recebe o aviso pelo canal do quadro');
+  assert.equal(state.ggbBase64, seed.getBase64(), 'o snapshot velho continua sendo o salvo em disco');
+  reloadDocument(ViewClass, applet);
+  await waitFor(() => applet.objects.has('viva'), 'construção viva de volta depois do resize');
+  assert.equal(applet.objects.has('velho'), false, 'o snapshot velho não cobriu a construção viva');
+});
+
+test('exatamente o teto de 400 mil continua salvando; um caractere a mais devolve o motivo (#689)', async (t) => {
+  const {applet, ipcMain, state, logs, cleanup} = setup();
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  applet.getBase64 = () => 'a'.repeat(400000);
+  assert.deepEqual(await ipcMain.invoke('ggb-snapshot'), {saved: true, size: 400000});
+  assert.equal(state.ggbBase64.length, 400000);
+  applet.getBase64 = () => 'a'.repeat(400001);
+  assert.deepEqual(await ipcMain.invoke('ggb-snapshot'), {saved: false, reason: 'tooBig', size: 400001});
+  assert.ok(logs.some((log) => log.extra?.reason === 'tooBig'), 'o que passa do teto deixa log');
+});
+
+test('a frase do aviso de snapshot não salvo é curta em pt e en (#689)', () => {
+  assert.ok(ptBR['ggb.bar.saveFailed'].length <= 80, `pt: ${ptBR['ggb.bar.saveFailed']}`);
+  assert.ok(en['ggb.bar.saveFailed'].length <= 80, `en: ${en['ggb.bar.saveFailed']}`);
+});
+
+test('falha velha resolve depois da nova: não sobrescreve a cópia viva (#689 F1)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, ViewClass, cleanup} = setup({saved: seed.getBase64()});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  const contents = ViewClass.instances[0].webContents;
+  applet.objects.clear();
+  applet.evalCommand(`deltaUm=${'x'.repeat(400000)}`);
+  const gate = gateNextBase64(contents);
+  const first = ipcMain.invoke('ggb-snapshot');
+  await gate.started;
+  applet.objects.clear();
+  applet.evalCommand(`deltaDois=${'y'.repeat(400000)}`);
+  assert.equal((await ipcMain.invoke('ggb-snapshot')).reason, 'tooBig', 'a captura nova falha e guarda a cópia');
+  gate.release();
+  assert.deepEqual(await first, {saved: false, reason: 'stale'}, 'a velha que resolve depois não assenta');
+  reloadDocument(ViewClass, applet);
+  await waitFor(() => applet.objects.has('deltaDois'), 'cópia viva nova restaurada');
+  assert.equal(applet.objects.has('deltaUm'), false, 'a falha velha não cobriu a cópia nova');
+});
+
+test('sucesso velho resolve depois de falha nova: não grava nem apaga a cópia (#689 F2)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, state, ViewClass, cleanup} = setup({saved: seed.getBase64()});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  const contents = ViewClass.instances[0].webContents;
+  applet.objects.clear();
+  applet.evalCommand('pequena=1');
+  const gate = gateNextBase64(contents);
+  const first = ipcMain.invoke('ggb-snapshot');
+  await gate.started;
+  applet.objects.clear();
+  applet.evalCommand(`grande=${'y'.repeat(400000)}`);
+  assert.equal((await ipcMain.invoke('ggb-snapshot')).reason, 'tooBig', 'a falha nova guarda a cópia viva');
+  gate.release();
+  assert.deepEqual(await first, {saved: false, reason: 'stale'}, 'o sucesso velho vira stale');
+  assert.equal(state.ggbBase64, seed.getBase64(), 'o sucesso velho não grava a construção pequena em disco');
+  reloadDocument(ViewClass, applet);
+  await waitFor(() => applet.objects.has('grande'), 'construção viva restaurada');
+  assert.equal(applet.objects.has('pequena'), false, 'a cópia viva não foi apagada pelo sucesso velho');
+});
+
+test('troca de matéria durante a captura (A→B→A): stale, sem salvar nem guardar cópia (#689 F3)', async (t) => {
+  const seedA = new FakeGgbApplet();
+  seedA.evalCommand('original=1');
+  const seedB = new FakeGgbApplet();
+  seedB.evalCommand('deB=2');
+  const {applet, ipcMain, state, ViewClass, host, targetControl, cleanup} = setup({switchableTarget: true});
+  t.after(cleanup);
+  targetControl.seed('A', seedA.getBase64());
+  targetControl.seed('B', seedB.getBase64());
+  state.ggbBase64 = seedA.getBase64();
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('original'), 'matéria A restaurada');
+  const contents = ViewClass.instances[0].webContents;
+  const gate = gateNextBase64(contents, {readAtRelease: true});
+  const pending = ipcMain.invoke('ggb-snapshot');
+  await gate.started;
+  targetControl.setKey('B');
+  host.resetRestored();
+  applet.objects.clear();
+  applet.evalCommand('deB=2');
+  targetControl.setKey('A');
+  host.resetRestored();
+  gate.release();
+  assert.deepEqual(await pending, {saved: false, reason: 'stale'}, 'a captura atravessou trocas de matéria');
+  assert.equal(targetControl.saved('A'), seedA.getBase64(), 'o documento de B não foi gravado em A');
+  assert.equal(targetControl.saved('B'), seedB.getBase64(), 'nada foi gravado em B pela captura velha');
+  assert.equal(state.ggbBase64, seedA.getBase64(), 'o estado continua o snapshot de A');
+});
+
+test('applet que lança na captura: retorno unavailable com log de debug (#689 F4)', async (t) => {
+  const {ipcMain, ViewClass, logs, cleanup} = setup();
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  const contents = ViewClass.instances[0].webContents;
+  const execute = contents.executeJavaScript.bind(contents);
+  contents.executeJavaScript = async (code, ...args) => {
+    if (String(code).includes('typeof window.ggbApplet.getBase64')) throw new Error('documento recarregando');
+    return execute(code, ...args);
+  };
+  assert.deepEqual(await ipcMain.invoke('ggb-snapshot'), {saved: false, reason: 'unavailable'});
+  const failure = logs.find((log) => log.extra?.reason === 'unavailable');
+  assert.ok(failure, 'a falha deixa linha no log');
+  assert.equal(failure.extra.level, 'debug', 'corrida rotina de reload não suja o log como warn');
+});
+
+test('restore em espera não carimba a época velha por cima da nova (#689 R1)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, ViewClass, host, readyFlag, cleanup} = setup({saved: seed.getBase64(), ready: false});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  host.resetRestored();
+  readyFlag.value = true;
+  const contents = ViewClass.instances[0].webContents;
+  await waitFor(() => applet.objects.has('velho'), 'restore aplicado quando o applet acordou');
+  await waitFor(() => contents.window && contents.window.__ggbEpoch === 2, 'janela recarimbada com a época corrente');
+  assert.equal((await ipcMain.invoke('ggb-snapshot')).saved, true, 'a captura seguinte não cai em stale pela época morta');
+});
+
+test('a mais nova não assenta (época), a velha válida assenta e o stale loga em debug (#689 R2)', async (t) => {
+  const seed = new FakeGgbApplet();
+  seed.evalCommand('velho=1');
+  const {applet, ipcMain, state, ViewClass, host, logs, cleanup} = setup({saved: seed.getBase64()});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  await waitFor(() => applet.objects.has('velho'), 'snapshot inicial restaurado');
+  const contents = ViewClass.instances[0].webContents;
+  applet.objects.clear();
+  applet.evalCommand('valida=1');
+  const gates = gateBase64Queue(contents);
+  const firstGate = gates.enqueue();
+  const first = ipcMain.invoke('ggb-snapshot');
+  await firstGate.started;
+  const secondGate = gates.enqueue(true);
+  const second = ipcMain.invoke('ggb-snapshot');
+  await secondGate.started;
+  host.resetRestored();
+  secondGate.release();
+  assert.deepEqual(await second, {saved: false, reason: 'stale'}, 'a mais nova lê a época errada e não assenta nada');
+  firstGate.release();
+  assert.equal((await first).saved, true, 'a velha que leu o documento certo assenta quando a nova não assentou');
+  assert.equal(state.ggbBase64, applet.getBase64(), 'a construção válida foi para o disco');
+  const staleLog = logs.find((log) => log.extra?.reason === 'stale');
+  assert.ok(staleLog, 'o descarte deixa linha no log');
+  assert.equal(staleLog.extra.level, 'debug', 'o stale loga em debug');
 });
 
 test('aba que não abre no prazo: erro em uma frase, sem pendurar', async (t) => {

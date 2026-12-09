@@ -48,9 +48,11 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   | Layout, janela e primeira execução | `npm run ui -- layout,responsive,splitter,topbar,first-run,qol,ui-smoke` e `npm run hunts -- shell,nav` |
 
 - **Evidência visual:** conta como tela todo arquivo alcançado pelo grafo de
-  `desk/renderer.mjs` e dos HTML do app (mais CSS, locales e
-  `generated/*.core.js` alcançados), menos `study-data/**`,
-  `extensions/summa-mcp/**` e a allowlist explícita de lógica pura; critério e
+  `desk/renderer.mjs` e dos HTML do app (mais CSS, assets alcançados via
+  `@import`/`url()` e `src`/`href` — fontes e imagens —, locales e
+  `generated/*.core.js` alcançados; ícones de marca montados por template
+  contam sempre), menos `study-data/**`, `extensions/summa-mcp/**` e a
+  allowlist explícita de lógica pura (vazia desde a #680); critério e
   testes em [`desk/scripts/visual-evidence.mts`](../../desk/scripts/visual-evidence.mts).
   O job roda o script, a allowlist e o grafo da base (checkout em
   `gate-base/`), nunca os da PR (#679): mudar o próprio portão só vale depois
@@ -92,20 +94,27 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
 - **Vermelho sem o conserto (#544):** PR de bug (título `SWF(bug)` ou label
   `bug`) roda `desk/scripts/vermelho-sem-conserto.mts` no CI: a produção volta
   à base (merge-base da PR) e só os testes tocados rodam — os
-  `desk/tests/*.test.mjs` com `node --test` e os de janela que
+  `desk/tests/*.test.mjs` com `node --test`, os de janela que
   `tests/suite-files.mjs` entrega a `npm run ui`/`npm run hunts`, com nomes
-  exatos (`--files`), no máximo 6 arquivos. No CI Linux os testes de janela
+  exatos (`--files`), no máximo 6 arquivos, e o `test:proof` inteiro quando a
+  PR só toca `core/*.bend` com `core/laws/**`/`core/proofs/**` (o job instala
+  a toolchain do bend para isso). No CI Linux os testes de janela
   abrem Electron sob `xvfb-run`, no setup do job `fumaca-opencode`. Teste que
   já existia só conta se ganhou linha de asserção nova (`assert.*(`,
   `assert(...)`, `expect(`, `throw new Error`, `fail(`); mudança só de setup
-  não pode reprovar. O check
-  tem quatro saídas: `VERMELHO SEM O CONSERTO: ok` (algum teste falhou; exit
-  0), `VERMELHO SEM O CONSERTO: reprovado` (todos verdes; exit 1), `SÓ CARGA`
-  (nenhum teste rodou — não carrega, pulou, só removeu teste ou não ganhou
-  asserção; exit 0, confira à mão) e `NÃO APLICÁVEL` (exit 0; a PR não toca
-  teste nenhum). O resumo registra a duração dos testes Node e de janela e
-  quais ficaram fora do limite. A label `sem-teste-vermelho` é a saída de
-  emergência, com o motivo no corpo da PR. Hoje é informativo; antes de virar
+  não pode reprovar — lei e prova do núcleo contam sempre. O veredito é dos
+  dois lados (#678): vermelho só quando o teste falha com a produção da base
+  **e** passa com a da PR (a confirmação roda só o que falhou na base, depois
+  de devolver a produção da PR à árvore). O check tem três saídas:
+  `VERMELHO SEM O CONSERTO: ok` (falhou sem ela e passou com ela; exit 0),
+  `VERMELHO SEM O CONSERTO: reprovado` (todos verdes sem ela, falha também com
+  ela, ou PR de bug sem teste nenhum tocado; exit 1) e `SÓ CARGA` (nenhum
+  teste rodou — não carrega, pulou, só removeu teste, não ganhou asserção ou
+  bend ausente; exit 0, confira à mão). O resumo registra a duração dos testes
+  Node, das provas e de janela e quais ficaram fora do limite. A label
+  `sem-teste-vermelho` é a saída de emergência, mas só com a linha
+  `Motivo sem-teste-vermelho: <texto>` no corpo da PR — o workflow confere o
+  corpo e reprova sem ela (#682). Hoje é informativo; antes de virar
   obrigatório, o workflow precisa rodar o **script da base**, não o da PR,
   porque a PR pode editar o próprio check — isso ainda não vale.
 - **Mutantes do diff (#546):** Stryker só nos arquivos de produção que a PR

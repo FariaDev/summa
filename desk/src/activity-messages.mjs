@@ -62,7 +62,8 @@ function parseRpc(data) {
   if (data.method === 'ui/open-link') {
     const url = typeof params.url === 'string' ? params.url : '';
     if (!/^https:\/\/[^\s]+$/i.test(url) || url.length > 2000) return null;
-    return {type: 'open-link', payload: {url}, id: typeof data.id === 'string' || typeof data.id === 'number' ? data.id : null};
+    const label = typeof params.label === 'string' ? params.label.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    return {type: 'open-link', payload: {url, label}, id: typeof data.id === 'string' || typeof data.id === 'number' ? data.id : null};
   }
   if (data.method === 'notifications/message') return {type: 'log', payload: params};
   if (data.method === 'mesa/notifications/pointer') return {type: 'pointer', payload: {inside: params.inside === true}};
