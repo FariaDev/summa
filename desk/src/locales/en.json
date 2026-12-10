@@ -367,6 +367,7 @@
   "calc.err.invalid": "Invalid expression. Use numbers, operators and the available functions.",
   "calc.err.tooLong": "Expression too long.",
   "calc.err.undefined": "Undefined result or invalid expression.",
+  "desk.save.stuck": "Could not save the Mesa state. Free up disk space or check the folder permission. This notice clears when a save succeeds.",
   "context.along": "Goes along",
   "context.edit": "Edit",
   "context.captureName": "Xournal++ capture",
