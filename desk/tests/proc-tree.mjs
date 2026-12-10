@@ -124,10 +124,11 @@ export function parseListeningPorts(out,{platform,pids=[]}={}){
  const wanted=new Set(pids);
  const found=[];
  for(const line of String(out||'').split(/\r?\n/)){
-  let m=null;
-  if(platform==='win32')m=line.match(/:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$/);
-  else if(platform==='linux')m=line.match(/:(\d+)\s+\S+:\*?\S*\s+users:\(\("[^"]*",pid=(\d+)/);
-  else m=line.match(/\.(\d+)\s+\*\.\*\s+LISTEN\s+(\d+)\s*$/);
+  const m=platform==='win32'
+   ?line.match(/:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$/)
+   :platform==='linux'
+    ?line.match(/:(\d+)\s+\S+:\*?\S*\s+users:\(\("[^"]*",pid=(\d+)/)
+    :line.match(/\.(\d+)\s+\*\.\*\s+LISTEN\s+(\d+)\s*$/);
   if(m&&wanted.has(+m[2]))found.push({port:+m[1],pid:+m[2]});
  }
  return found;
@@ -147,10 +148,10 @@ function listeningPorts(pids){
    diagnóstico que reprova a rodada por não conseguir diagnosticar não serve. */
 export function diagnoseProcessTree(root,{table=null}={}){
  try{
-  const table=processTableDetailed();
-  const rows=treeRows(root,table);
+  const fullTable=table||processTableDetailed();
+  const rows=treeRows(root,fullTable);
   const lines=[];
-  if(!table.length)lines.push(`(sem tabela de processos: nada para mostrar abaixo do pid ${root})`);
+  if(!fullTable.length)lines.push(`(sem tabela de processos: nada para mostrar abaixo do pid ${root})`);
   else if(!rows.length)lines.push(`(nenhum processo vivo desce do pid ${root}, e a raiz já saiu)`);
   else{
    if(!rows.some(row=>row.pid===root))lines.push(`raiz pid ${root} não está mais viva; abaixo, o que a tabela ainda mostra com esse pai:`);

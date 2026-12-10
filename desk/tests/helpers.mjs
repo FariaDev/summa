@@ -328,7 +328,8 @@ function recordLaunchTime(app,startedAt,launchedAt){
  *  @param {{timeoutMs?: number, mensagem?: string}} [options]
  *  @returns {Promise<unknown>}
  *  @example await comPrazo(electron.launch({args:[entry]}),{timeoutMs:60000,mensagem:'a subida do Electron não terminou em 60 s'}); */
-export async function comPrazo(promise,{timeoutMs=60000,mensagem='sem resposta no prazo'}={}){
+export async function comPrazo(promise,options){
+ const {timeoutMs=60000,mensagem='sem resposta no prazo'}=options||{};
  let timer=null;
  const prazo=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(mensagem)),timeoutMs);});
  try{return await Promise.race([promise,prazo]);}finally{clearTimeout(timer);}
@@ -342,8 +343,9 @@ export async function comPrazo(promise,{timeoutMs=60000,mensagem='sem resposta n
  *  @param {string} file
  *  @param {{maxBytes?: number}} [options]
  *  @example teeElectronStdio(app, process.env.MESA_HARNESS_DIAG||''); */
-export function teeElectronStdio(app,file,{maxBytes=1024*1024}={}={}){
+export function teeElectronStdio(app,file,options){
  if(!app||!file)return;
+ const {maxBytes=1024*1024}=options||{};
  let proc;try{proc=app.process();}catch{return;}
  let written=0;
  const grava=chunk=>{
