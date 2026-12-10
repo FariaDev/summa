@@ -1,5 +1,44 @@
 # Novidades da Summa
 
+## 1.5.3
+
+Correções e acabamento da 1.5.2: o PDF abre mais rápido, as gravações não se perdem numa falha de disco e a interface passou por cinco rodadas de revisão visual. Quem tem a 1.5.x recebe pelo **Atualizar**.
+
+### PDF e leitores
+
+- **O PDF pinta antes do layout completo:** as páginas em volta da que você estava aparecem primeiro, e o resto é medido em segundo plano. Trocar de PDF não herda mais a página do documento anterior (#835).
+- **Erro do pdf.js não aparece cru:** um PDF que não abre ou uma página que não renderiza mostram o motivo e o que fazer (#842, #850).
+- **Ajustar à largura** nos Livros aplica na hora do clique (#821).
+
+### Gravação e configurações
+
+- **Falha de disco não perde estado:** o `desk.json` e o `config.json` são gravados de forma atômica, e falhas repetidas viram um aviso que fica na tela (#841, #849, #830).
+- **Configurações:** falha ao salvar fica visível no rodapé, e caminhos longos cortam pelo meio com o caminho completo ao passar o mouse (#871, #753).
+
+### Tutor e chat
+
+- **O tutor usa só o OpenCode.** Sessões antigas do Claude abrem para leitura, e uma conversa antiga com turno em andamento pode continuar no OpenCode (#721, #888, #894).
+- **Turnos mais firmes:** eventos repetidos ou atrasados do motor não partem a resposta em duas bolhas, não reabrem um turno fechado e não pintam na conversa errada (#820, #824, #825, #829, #875).
+- **Resposta parada ganha marca**, e o erro do tutor oferece uma saída (#883, #868).
+- **Recusa no chat lateral** mostra o motivo do catálogo, sem erro cru (#688).
+- **Primeira abertura:** depois de instalar o OpenCode, a Mesa o encontra, e o painel de contas reconsulta e fica com o tutor ligado (#857, #862).
+
+### Tela
+
+- **Estados vazios e de carregamento** em toda a Mesa: chat vazio com convite centrado, caderno vazio que nomeia o marcador da resposta, GeoGebra que volta ao carregando (#869, #784, #787, #884).
+- **Contraste AA** no hover, nas bordas e nos controles desligados; o seletor de modelo ficou legível (#819, #868).
+- **Teclado nos popovers:** o foco entra no popover, e o Esc devolve o foco para onde estava (#826).
+- **900 px:** a primeira abertura cabe inteira em cada passo, o chat lateral mantém o rótulo "Atualizar contexto" e o leitor mantém o total de páginas (#890, #898, #754).
+- **Quadro e GeoGebra:** controle de passos do Quadro fácil de achar, Quadro em tela cheia, e o GeoGebra abre com o teclado recolhido sem repetir a dica (#876, #890, #785).
+- **Em inglês,** a primeira pintura não mostra texto em português (#886). Os textos da interface foram revisados nos dois idiomas (#811, #837).
+- **Sobre** mostra a versão da Summa, um botão de atualizar só e o OpenCode no painel (#872).
+
+### Desenvolvimento
+
+- **CI:** os jobs Linux rodam no Ubuntu 26.04, os testes de janela pararam de falhar ao acaso, e há ensaio de atualização no macOS e no Linux (#812, #821, #818).
+- **Hunts afetados rodam na PR**, a suíte tem teto de tempo para abrir a Mesa e um PDF, e o motor Claude saiu do código (#863, #822, #721).
+- **Segurança:** o inventário de canais internos cobre todo o `desk/` (#633, #637).
+
 ## 1.5.2
 
 Correções da 1.5.1, com foco em segurança e na proteção das suas configurações. Quem tem a 1.5.x recebe pelo **Atualizar**.
