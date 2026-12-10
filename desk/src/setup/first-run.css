@@ -223,7 +223,10 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
    cortando a última linha (Idioma). `flex:none` mantém o resumo inteiro; quem
    rola é o passo, que já tem `overflow:auto`. */
 .setup-summary{display:grid;flex:none;grid-template-columns:96px minmax(0,1fr);margin:4px 0 0;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-sm)}
-.setup-summary dt,.setup-summary dd{margin:0;padding:10px 12px;border-top:1px solid var(--border)}
+/* 6px verticais (eram 10px): o conteúdo do Pronto batia exatamente no teto
+   do cartão a 1440px, então um caminho longo quebrando em duas linhas no
+   resumo fazia o passo rolar e cortava os controles do fim (#584). */
+.setup-summary dt,.setup-summary dd{margin:0;padding:6px 12px;border-top:1px solid var(--border)}
 .setup-summary dt:first-of-type,.setup-summary dd:first-of-type{border-top:0}
 .setup-summary dt{font-size:var(--fs-sm);color:var(--muted)}
 .setup-summary dd{color:var(--fg-strong);overflow-wrap:anywhere}
@@ -252,22 +255,27 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 /* Janela estreita: a cena mora dentro do cartão (`placeSceneColumn` a move
    para cá), abaixo do texto do passo e ocupando o vazio em largura de
    conteúdo até ~360px de altura — os traços do PDF e da escrita da
-   miniatura ficam legíveis. Passo cheio (Boas-vindas) rola por dentro e a
-   cena cede altura (flex, `min-height:0`); passo curto (passeio) deixa a
-   cena crescer até o teto. */
+   miniatura ficam legíveis. Só no passeio, que é texto curto: nos passos
+   com formulário (Boas-vindas, Nome, PDFs, Tutor, Abas e Pronto) a coluna
+   sai de cena e o passo fica com o cartão inteiro — com a cena presente, a
+   altura que sobrava para o passo rolava por dentro e cortava os controles
+   pela metade a 900×650 (Tema e Cor de acento nas Boas-vindas; regressão
+   da cena no cartão, rodada 5, achado 1). A fala vai junto: nesses passos
+   ela só repete o rótulo, a caixa da pasta ou o título. */
 @media (max-width:1100px){
  .setup-stage{flex-direction:column;justify-content:flex-start;gap:12px;padding:12px 16px}
  .setup-card .setup-scene-column{width:100%;flex:0 1 auto;min-height:0;margin-top:14px}
+ .setup-card:not([data-step="tour"]) .setup-scene-column{display:none}
  .setup-card .setup-scene{width:min(100%,624px);flex:0 1 360px;min-height:0}
  .setup-card .setup-scene svg{width:100%;height:100%}
  .setup-card .setup-speech{flex:none;max-width:560px}
  .setup-card{height:auto;min-height:0}
 }
-/* Janela estreita e baixa (900×650): o passo do Tutor não cabia. A cena,
-   dentro do cartão, fica até ~300px de altura (520px de largura) e cede
-   altura quando o passo enche; o cartão ocupa o que sobra do palco e o
-   passo rola por dentro, com o pé ("Voltar", "Pular por agora") sempre à
-   vista (auditoria de UI/UX, rodada 2, D8). */
+/* Janela estreita e baixa (900×650): o passo do Tutor não cabia. A cena do
+   passeio, dentro do cartão, fica até ~300px de altura (520px de largura);
+   nos demais passos a coluna sai (regra acima) e o cartão ocupa o que
+   sobra do palco, com o pé ("Voltar", "Pular por agora") sempre à vista
+   (auditoria de UI/UX, rodada 2, D8). */
 @media (max-width:1100px) and (max-height:760px){
  .setup-stage{gap:8px;padding:8px 16px;overflow:hidden}
  .setup-card .setup-scene{width:min(100%,520px);flex-basis:300px}

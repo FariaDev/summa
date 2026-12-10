@@ -355,10 +355,11 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.scene,'welcome');
  assert.equal(f.cardInside,true,'900×650: o cartão cabe com a cena');
  assert.equal(f.hScroll,false,'900×650: sem rolagem horizontal');
- /* Rodada 4, letra F: no compacto a cena mora dentro do cartão, em largura
-    de conteúdo — legibilidade se mede pela fração do cartão, não por px. */
- assert.equal(f.place.sceneInCard,true,'900×650: a cena mora dentro do cartão, abaixo do texto do passo');
- assert.ok(f.place.sceneW>=0.55*f.place.cardW,`900×650: a cena ocupa ${Math.round(100*f.place.sceneW/f.place.cardW)}% da largura do cartão (${f.place.sceneW}/${f.place.cardW}px)`);
+ /* Rodada 5, achado 1 (Refs #890): no compacto a cena só ocupa o vazio do
+    passeio; nas Boas-vindas, que tem formulário, ela sai de cena e o passo
+    fica com o cartão inteiro (Tema e Cor de acento inteiros). A medida de
+    todos os controles dos sete passos é o first-run-controls-ui. */
+ assert.equal(f.place.sceneW,0,'900×650: a cena sai de cena nas Boas-vindas (passo com formulário)');
  await shot(page,'cena-boas-vindas-900x650.png');
  /* No passeio (texto curto) a cena cresce até o teto do breakpoint baixo e
     ocupa o vazio abaixo da frase em vez de um selo no topo. */
