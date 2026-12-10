@@ -387,7 +387,7 @@ const transportsClosed=new WeakSet();
 async function closePlaywrightTransports(app){
  if(!app||typeof app!=='object'||transportsClosed.has(app))return;
  transportsClosed.add(app);
- const raw=app.mesaRawClose||app.close;
+ const raw=app.summaRawClose||app.close;
  if(typeof raw!=='function')return;
  const closing=Promise.resolve().then(()=>raw.call(app)).catch(()=>{});
  let timer;

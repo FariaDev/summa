@@ -491,7 +491,7 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
  const closeOriginal=app.close.bind(app);
  /* O cru fica guardado para o `closeApp` derrubar os transportes quando ele
     mesmo quitou o app (fechamento direto do teste, sem `app.close()`). */
- Object.defineProperty(app,'mesaRawClose',{value:closeOriginal,enumerable:false,configurable:true});
+ Object.defineProperty(app,'summaRawClose',{value:closeOriginal,enumerable:false,configurable:true});
  app.close=()=>runAppClose(app,{ledgerDir:runtime,close:closeOriginal});
  /* Sem prazo, janela que nunca abre segura o arquivo mudo até o teto (#612). */
  const firstPage=await app.firstWindow({timeout:30000}).catch(error=>{throw Error(`a janela da Mesa não abriu em 30 s (runtime ${runtime}; esperado: a primeira janela do app): ${error.message}`);});

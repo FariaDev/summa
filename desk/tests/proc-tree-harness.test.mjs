@@ -37,7 +37,7 @@ function fakeElectron({pid = 424242, exitCode = null} = {}) {
 
 function fakeApp(proc, {rawClose} = {}) {
   const app = {evaluate: async () => {}, process: () => proc};
-  if (rawClose) app.mesaRawClose = rawClose;
+  if (rawClose) app.summaRawClose = rawClose;
   return app;
 }
 
