@@ -12,7 +12,10 @@ import Base
 #
 #   - `canSwitch`: só troca com origem liquidada, sem entrega incerta, destino
 #     pronto e a MESMA matéria. Trocar no meio de um turno, com entrega incerta
-#     ou entre matérias perderia o ponto de parada;
+#     ou entre matérias perderia o ponto de parada. Exceção (#894): origem de
+#     motor fora da vista nunca vai responder, então a entrega legada incerta
+#     pode passar levando a pergunta pendente marcada como não respondida —
+#     esperar não destrava nada para quem não tem motor vivo do outro lado;
 #   - `handoffSections`: as seções obrigatórias do digest; matéria entra sempre,
 #     questão/materiais/falas quando existem. Nunca se descarta material aberto
 #     que existe;
@@ -42,15 +45,14 @@ def canSwitch(
   sourceSettled: Bool,
   sourceUncertain: Bool,
   targetReady: Bool,
-  sameCourse: Bool
+  sameCourse: Bool,
+  sourceLegacy: Bool
 ) -> Bool:
-  Bool.and(
-    sourceSettled,
-    Bool.and(
-      Bool.not(sourceUncertain),
-      Bool.and(targetReady, sameCourse)
-    )
-  )
+  match sourceUncertain:
+    case False{}:
+      Bool.and(sourceSettled, Bool.and(targetReady, sameCourse))
+    case True{}:
+      Bool.and(sourceLegacy, Bool.and(targetReady, sameCourse))
 
 # ---------- teto ----------
 

@@ -819,6 +819,7 @@
   "err.handoff.target": "O {engine} não está pronto nesta instalação da Summa; escolha um programa instalado.",
   "err.handoff.uncertain": "A sessão antiga tem uma entrega incerta; a Summa não reenvia nem copia esse ponto.",
   "handoff.partial": "Trechos da sessão antiga que não vieram: {count}.",
+  "handoff.unanswered": "Pergunta não respondida na sessão antiga: \"{text}\".",
   "err.idle.openPdf": "Pare a resposta antes de abrir um PDF.",
   "err.idle.openStudy": "Pare a resposta antes de abrir outro estudo.",
   "err.idle.operation": "Pare a resposta antes desta operação.",

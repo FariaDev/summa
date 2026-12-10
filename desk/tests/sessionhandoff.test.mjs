@@ -12,11 +12,18 @@ const names = (list) => {
 };
 
 test('só troca com origem liquidada, sem incerteza, destino pronto e mesma matéria', () => {
-  assert.equal(core.canSwitch(true, false, true, true), true);
-  assert.equal(core.canSwitch(false, false, true, true), false);
-  assert.equal(core.canSwitch(true, true, true, true), false);
-  assert.equal(core.canSwitch(true, false, false, true), false);
-  assert.equal(core.canSwitch(true, false, true, false), false);
+  assert.equal(core.canSwitch(true, false, true, true, false), true);
+  assert.equal(core.canSwitch(false, false, true, true, false), false);
+  assert.equal(core.canSwitch(true, true, true, true, false), false);
+  assert.equal(core.canSwitch(true, false, false, true, false), false);
+  assert.equal(core.canSwitch(true, false, true, false, false), false);
+});
+
+test('incerta de motor fora da vista passa (#894); em voo sem projeção, não', () => {
+  assert.equal(core.canSwitch(false, true, true, true, true), true, 'legada incerta: o motor antigo nunca responde');
+  assert.equal(core.canSwitch(false, true, false, true, true), false, 'destino não pronto barra a legada também');
+  assert.equal(core.canSwitch(false, true, true, false, true), false, 'outra matéria barra a legada também');
+  assert.equal(core.canSwitch(false, false, true, true, true), false, 'em voo no disco, sem a projeção incerta, continua barrado');
 });
 
 test('teto de 50.000 caracteres recusa o que passa e aceita a borda', () => {

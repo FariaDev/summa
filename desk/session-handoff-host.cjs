@@ -74,13 +74,24 @@ function createSessionHandoffHost({runtime, live, engine, engineFacts, visibleEn
   const partialText = (count) => typeof tutorT === 'function'
     ? tutorT('handoff.partial', {count})
     : `Trechos da conversa antiga que não vieram: ${count}.`;
+  /* A marca da pendente legada (#894) vai no idioma do tutor, como o parcial:
+     é ele quem lê que a pergunta ficou sem resposta. */
+  const unansweredText = (text) => typeof tutorT === 'function'
+    ? tutorT('handoff.unanswered', {text})
+    : `Pergunta não respondida na sessão antiga: "${text}".`;
   /** @param {string} file @param {{skipped?: number, skippedLines?: number}} [stats] */
   function sourceRecord(file, stats) {
     const kind = engine(file);
     /* A passagem lê o FIM do JSONL Pi (as falas mais recentes e o "Último
        ponto" novo); o corte entra no aviso. A prévia mantém o começo. */
     if (!isNative(kind)) return {kind, record: null, messages: legacyHistory(file, stats, {tail: true})};
-    const record = conversations.readNativeConversation(file, {runtime});
+    /* Motor fora da vista (#888/#894): a origem vem da projeção em memória de
+       `recoverNativeConversation` (entrega incerta e pendente incluída), nunca
+       do disco — e nada é escrito nos arquivos antigos. Recuperação que
+       escreve é só do motor vivo. */
+    const record = visibleEngines().includes(kind)
+      ? conversations.readNativeConversation(file, {runtime})
+      : conversations.recoverNativeConversation(file, {runtime});
     if (!record) throw Error(message('err.handoff.sourceMissing', {file: path.basename(file)}));
     return {kind, record, messages: Array.isArray(record.messages) ? record.messages : []};
   }
@@ -119,6 +130,17 @@ function createSessionHandoffHost({runtime, live, engine, engineFacts, visibleEn
     return '';
   }
 
+  /** Última fala do aluno: a pendente que a entrega legada incerta carrega (#894).
+   * @param {Record<string, any>[]} messages */
+  function lastQuestionOf(messages) {
+    for (let index = messages.length - 1; index >= 0; index--) {
+      const entry = /** @type {{role?: string}} */ (messages[index]);
+      const text = textOf(entry);
+      if (entry.role === 'user' && text) return clipEnd(text, MAX_POINT_CHARS);
+    }
+    return '';
+  }
+
   function materialsOf() {
     const pdfs = Array.isArray(live.state?.pdfs) ? live.state.pdfs : [];
     return pdfs.filter((pdf) => pdf && typeof pdf.path === 'string' && pdf.path)
@@ -126,8 +148,8 @@ function createSessionHandoffHost({runtime, live, engine, engineFacts, visibleEn
       .join(' · ');
   }
 
-  /** @param {string} course @param {string} exercise @param {string} materials @param {{role: string, text: string}[]} turns @param {string} point @param {number} skipped */
-  function compose(course, exercise, materials, turns, point, skipped) {
+  /** @param {string} course @param {string} exercise @param {string} materials @param {{role: string, text: string}[]} turns @param {string} point @param {number} skipped @param {string} unanswered */
+  function compose(course, exercise, materials, turns, point, skipped, unanswered) {
     const sections = new Set();
     for (let node = core.handoffSections(!!course, !!exercise, !!materials, turns.length > 0); node && node.$ === 'Con'; node = node.tail) sections.add(node.head.$);
     const facts = [];
@@ -135,6 +157,7 @@ function createSessionHandoffHost({runtime, live, engine, engineFacts, visibleEn
     if (sections.has('HandoffSection.Exercise')) facts.push(`Questão: ${exercise}`);
     if (sections.has('HandoffSection.Materials')) facts.push(`PDFs abertos: ${materials}`);
     if (sections.has('HandoffSection.Turns') && point) facts.push(`Último ponto: "${point}"`);
+    if (unanswered) facts.push(unanswered);
     /* O que ficou de fora não some calado: o aviso entra nos fatos fixos, que
        o corte do teto nunca remove (#87). */
     if (skipped > 0) facts.push(partialText(skipped));
@@ -149,10 +172,14 @@ function createSessionHandoffHost({runtime, live, engine, engineFacts, visibleEn
    */
   function digestFor(file) {
     const stats = {skipped: 0, skippedLines: 0};
-    const {kind, messages: sourceMessages} = sourceRecord(file, stats);
+    const {kind, record, messages: sourceMessages} = sourceRecord(file, stats);
     const turns = turnsOf(sourceMessages, stats);
     const skipped = (stats.skipped || 0) + (stats.skippedLines || 0);
-    const {facts, lines} = compose(courseNameOf(file), stringOf(live.state?.study?.title), materialsOf(), turns, pointOf(sourceMessages), skipped);
+    /* Entrega legada incerta (#894): a última pergunta do aluno vai marcada
+       como não respondida nos fatos fixos, que o corte do teto nunca remove. */
+    const legacyUncertain = isNative(kind) && !visibleEngines().includes(kind) && record?.delivery?.status === 'uncertain';
+    const unanswered = legacyUncertain ? lastQuestionOf(sourceMessages) : '';
+    const {facts, lines} = compose(courseNameOf(file), stringOf(live.state?.study?.title), materialsOf(), turns, pointOf(sourceMessages), skipped, unanswered ? unansweredText(unanswered) : '');
     const header = 'Contexto trazido pela Mesa da conversa anterior (sem resumo por modelo).';
     const factText = [header, '', ...facts].join('\n');
     /* Fatos fixos primeiro; as falas mais antigas caem primeiro. */
@@ -190,9 +217,13 @@ function createSessionHandoffHost({runtime, live, engine, engineFacts, visibleEn
     const sourceUncertain = status === 'uncertain' || (from === live.session && !!live.bridge?.uncertain);
     const sourceSettled = !['transmitting', 'accepted', 'uncertain'].includes(status);
     const sameCourse = record ? record.courseId === live.courseId : sourceInCourse(from);
-    if (!core.canSwitch(sourceSettled, sourceUncertain, targetReady, sameCourse)) {
-      if (sourceUncertain) throw Error(message('err.handoff.uncertain'));
-      if (!sourceSettled) throw Error(message('err.handoff.busy'));
+    /* Motor fora da vista (#894): incerto projetado em memória não bloqueia —
+       o núcleo só deixa passar para destino pronto na mesma matéria. */
+    const sourceLegacy = isNative(sourceEngine) && !visibleEngines().includes(sourceEngine);
+    if (!core.canSwitch(sourceSettled, sourceUncertain, targetReady, sameCourse, sourceLegacy)) {
+      const carriedUncertain = sourceLegacy && sourceUncertain;
+      if (sourceUncertain && !carriedUncertain) throw Error(message('err.handoff.uncertain'));
+      if (!sourceSettled && !carriedUncertain) throw Error(message('err.handoff.busy'));
       if (!sameCourse) throw Error(message('err.handoff.course'));
       throw Error(message('err.handoff.target', {engine: targetEngine || '(vazio)'}));
     }

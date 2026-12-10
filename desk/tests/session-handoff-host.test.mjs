@@ -241,6 +241,66 @@ test('o plano preserva a origem e o destino nasce novo', () => {
   assert.deepEqual(conversations.readNativeConversation(dest, {runtime}).origin, {session: file, engine: 'opencode'});
 });
 
+/* Sessão Claude interrompida no meio do turno (#894): o `.turn` ficou em
+   `accepted` com a pergunta pendente só nele. O motor antigo nunca vai
+   responder, então o handoff projeta em memória (incerta + pendente) e
+   segue para o OpenCode com a pendente marcada como não respondida —
+   sem escrever nada nos arquivos antigos. */
+function claudeInterrupted() {
+  const id = '22222222-3333-4444-8555-666666666666';
+  const dir = path.join(runtime, 'conversations');
+  fs.mkdirSync(dir, {recursive: true});
+  const file = path.join(dir, `claude-${id}.json`);
+  fs.writeFileSync(file, JSON.stringify({
+    schemaVersion: 1, engine: 'claude', id, nativeSessionId: id,
+    nativeEstablished: true, courseId: 'calc', started: 1700000000000,
+    preview: 'Como resolvo a lista?',
+    messages: [
+      {role: 'user', content: [{type: 'text', text: 'Como resolvo a lista?'}]},
+      {role: 'assistant', content: [{type: 'text', text: 'Comece isolando o termo.'}]},
+    ],
+  }));
+  const turn = `${file}${conversations.TURN_METADATA_SUFFIX}`;
+  fs.writeFileSync(turn, JSON.stringify({
+    delivery: {id: 'envio-1', status: 'accepted'}, nativeEstablished: true,
+    pendingMessages: [{role: 'user', content: [{type: 'text', text: 'pergunta presa no turno'}]}],
+  }));
+  return {file, turn};
+}
+
+test('sessão Claude interrompida no meio do turno continua no OpenCode com a pendente marcada, sem tocar nos arquivos (#894)', () => {
+  const {file, turn} = claudeInterrupted();
+  const before = [fs.readFileSync(file, 'utf8'), fs.readFileSync(turn, 'utf8')];
+  const live = fakeLive();
+  live.session = file;
+  const host = makeHost({live});
+  const plan = host.planHandoff(file, 'opencode');
+  assert.equal(plan.sourceEngine, 'claude');
+  assert.match(plan.digest.text, /pergunta presa no turno/, 'a pendente entra no contexto');
+  assert.match(plan.digest.text, /não respondida/, 'a pendente vai marcada como não respondida');
+  const carry = host.carryFor(file, 'opencode');
+  const dest = conversations.createNativeConversation({
+    runtime, courseId: 'calc', engine: plan.target,
+    importedTranscript: carry.importedTranscript, origin: carry.origin, handoff: carry.handoff,
+  });
+  assert.notEqual(dest, file, 'o destino é uma sessão OpenCode nova');
+  const destRecord = conversations.readNativeConversation(dest, {runtime});
+  assert.match(destRecord.importedTranscript, /pergunta presa no turno/);
+  assert.deepEqual(destRecord.origin, {session: file, engine: 'claude'});
+  assert.deepEqual([fs.readFileSync(file, 'utf8'), fs.readFileSync(turn, 'utf8')], before,
+    'descritor e .turn ficam byte a byte');
+});
+
+test('OpenCode com entrega em voo continua bloqueado no handoff (#894)', () => {
+  const host = makeHost();
+  for (const status of ['accepted', 'transmitting']) {
+    const file = sourceWithMessages('opencode');
+    conversations.updateNativeConversation(file, {delivery: {id: `envio-${status}`, status}}, {runtime});
+    assert.equal(parseMessage(errorOf(() => host.planHandoff(file, 'opencode')).message).key,
+      'err.handoff.busy', `${status} no OpenCode recusa a troca`);
+  }
+});
+
 test('digest não avisa de linha de ferramenta e raciocínio, que existem em toda conversa (#87)', () => {
   const live = fakeLive();
   const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});

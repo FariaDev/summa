@@ -819,6 +819,7 @@
   "err.handoff.target": "The {engine} engine is not ready in Summa; choose an installed engine.",
   "err.handoff.uncertain": "The old session has an uncertain delivery; Summa will not resend or copy that point.",
   "handoff.partial": "Passages of the old session left out: {count}.",
+  "handoff.unanswered": "Question left unanswered in the old session: \"{text}\".",
   "err.idle.openPdf": "Stop the reply before opening a PDF.",
   "err.idle.openStudy": "Stop the reply before opening another Study.",
   "err.idle.operation": "Stop the reply before this operation.",
