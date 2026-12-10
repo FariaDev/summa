@@ -362,6 +362,91 @@ export function teeElectronStdio(app,file,options){
  for(const stream of [proc?.stdout,proc?.stderr]){try{stream?.on?.('data',grava);}catch{/* stream sem leitor embutido */}}
 }
 
+/* Retrato dos recursos vivos do processo do teste (#821, segunda rodada): na
+   fatia 2/6 o `first-run-ui` travou calado com o processo sozinho (cpu parada,
+   211 handles, nenhuma porta, nenhum órfão) — um handle do próprio teste
+   segurando o loop depois do último PASS. De fora não dá para ver qual; de
+   dentro, `getActiveResourcesInfo()` + `_getActiveHandles()` nomeiam.
+   `resourceSnapshot` é a leitura; o watchdog abaixo despeja quando o teste
+   cala por muito tempo (despeja aos 60 s de silêncio e a cada 60 s; aos
+   `exitMs` de silêncio despeja de novo e sai com o código 86 nomeado, para o
+   corredor registrar falha rápida em vez de esperar os 300 s). Os limiares
+   ficam acima das esperas legítimas mais longas dos testes de janela
+   (120 s) e abaixo do prazo do corredor; `SUMMA_HARNESS_WATCHDOG_EXIT_MS`
+   troca o segundo sem tocar o código. */
+export function resourceSnapshot(){
+ const lines=[];
+ try{
+  const counts={};
+  for(const kind of process.getActiveResourcesInfo())counts[kind]=(counts[kind]||0)+1;
+  lines.push(`recursos por tipo: ${JSON.stringify(counts)}`);
+ }catch(error){lines.push(`getActiveResourcesInfo falhou: ${error?.message||error}`);}
+ try{
+  const handles=process._getActiveHandles();
+  const byKind={};
+  for(const handle of handles){const kind=handle?.constructor?.name||'?';byKind[kind]=(byKind[kind]||0)+1;}
+  lines.push(`handles por tipo: ${JSON.stringify(byKind)}`);
+  let shown=0;
+  for(const handle of handles){
+   if(shown>=60)break;
+   const kind=handle?.constructor?.name||'';
+   if(kind==='Timeout')lines.push(`  Timeout idle=${handle._idleTimeout}ms refed=${typeof handle.hasRef==='function'?handle.hasRef():'?'}`);
+   else if(kind==='Socket')lines.push(`  Socket ${handle.remoteAddress||''}:${handle.remotePort||''}`);
+   else if(kind==='ChildProcess')lines.push(`  ChildProcess pid=${handle.pid} ${handle.spawnfile||''} ${(handle.spawnargs||[]).join(' ').slice(0,160)}`);
+   else if(kind==='Server')lines.push(`  Server ${handle._connectionKey||''}`);
+   else continue;
+   shown++;
+  }
+ }catch(error){lines.push(`_getActiveHandles falhou: ${error?.message||error}`);}
+ try{
+  const requests=process._getActiveRequests();
+  if(requests.length)lines.push(`requests pendentes: ${[...new Set(requests.map(r=>r?.constructor?.name||'?'))].join(', ')}`);
+ }catch{/* _getActiveRequests é interno; sem ele o retrato segue */}
+ return lines;
+}
+
+let watchdogInstalled=false;
+/** Vigia de silêncio do processo do teste (#821): embrulha o console para
+ *  medir o silêncio, despeja `resourceSnapshot()` aos limiares e sai com
+ *  código 86 nomeado no teto. O intervalo é `unref`: ele não segura o loop —
+ *  só fala enquanto outra coisa segura. Devolve `stop()` para testes.
+ *  @param {{dumpMs?: number, exitMs?: number, intervalMs?: number, exit?: (code: number) => never, log?: (...args: unknown[]) => void}} [options]
+ *  @example const stop=installHarnessWatchdog(); // ... stop() devolve o console
+ */
+export function installHarnessWatchdog(options){
+ if(watchdogInstalled)return ()=>{};
+ watchdogInstalled=true;
+ const o=options||{};
+ const dumpMs=o.dumpMs??60000,exitMs=o.exitMs??150000,intervalMs=o.intervalMs??5000;
+ const sair=o.exit||((code)=>process.exit(code));
+ const orig={log:console.log,info:console.info,warn:console.warn,error:console.error};
+ let lastLogAt=Date.now(),lastDumpAt=0;
+ const escreve=(...args)=>{(o.log||orig.log)(...args);};
+ const despeja=(silence,final)=>{
+  const seconds=Math.round(silence/1000);
+  escreve(`[arnês] processo vivo sem saída há ${seconds}s${final?' — saindo com código 86 (ARNÊS_VIVO_SEM_SAÍDA)':''}; recursos ativos:`);
+  for(const line of resourceSnapshot())escreve(`[arnês] ${line}`);
+  lastDumpAt=Date.now();
+ };
+ for(const name of ['log','info','warn','error']){
+  console[name]=(...args)=>{lastLogAt=Date.now();return orig[name](...args);};
+ }
+ const timer=setInterval(()=>{
+  const silence=Date.now()-lastLogAt;
+  if(silence>=exitMs){despeja(silence,true);sair(86);return;}
+  if(silence>=dumpMs&&Date.now()-lastDumpAt>=60000)despeja(silence,false);
+ },intervalMs);
+ timer.unref?.();
+ return ()=>{
+  clearInterval(timer);
+  for(const name of ['log','info','warn','error'])console[name]=orig[name];
+  watchdogInstalled=false;
+ };
+}
+/* Só sob o corredor (ele põe o env em cada arquivo): teste solto e suíte de
+   unidade não ganham vigia nem console embrulhado. */
+if(process.env.SUMMA_HARNESS_DIAG)installHarnessWatchdog({exitMs:Number(process.env.SUMMA_HARNESS_WATCHDOG_EXIT_MS)||undefined});
+
 export const UNTHROTTLED_SWITCHES=[
  '--disable-renderer-backgrounding',
  '--disable-background-timer-throttling',

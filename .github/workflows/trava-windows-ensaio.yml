@@ -1,0 +1,80 @@
+name: Ensaio de trava no Windows (#821)
+
+# TEMPORÁRIO (#821 rodada 2): reproduzir a trava pós-PASS do first-run-ui /
+# ui-smoke COM o despejo interno de recursos do arnês ligado (watchdog do
+# helpers: aos 60 s de silêncio despeja os recursos ativos no próprio
+# stdout do teste; aos 150 s sai com código 86). Cada iteração roda os dois
+# arquivos como no job real (2 por vez). Remover este workflow antes de
+# deixar a PR pronta.
+on:
+  push:
+    branches: [windows-trava]
+  workflow_dispatch:
+    inputs:
+      iteracoes:
+        description: Iterações por fatia (cada uma roda os dois arquivos, 2 por vez)
+        default: '8'
+        required: false
+
+concurrency:
+  group: trava-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  trava:
+    name: trava (windows-latest, fatia ${{ matrix.shard }}/3)
+    runs-on: windows-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: desk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Binário do Electron
+        run: node node_modules/electron/install.js
+
+      - name: Identidade do Git para os testes de backup
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@mesa.local"
+
+      - name: Laço first-run + ui-smoke (2 por vez)
+        shell: bash
+        env:
+          ITERACOES: ${{ inputs.iteracoes || '8' }}
+        run: |
+          falhou=0
+          for i in $(seq 1 "$ITERACOES"); do
+            echo "== iteracao $i/$ITERACOES (fatia ${{ matrix.shard }}/3) =="
+            if ! npm run ui -- --files first-run-ui.mjs,ui-smoke.mjs --jobs 2; then
+              echo "ITERACAO $i FALHOU — despejo de recursos no log/artefato (fatia ${{ matrix.shard }}/3)"
+              falhou=1
+            fi
+          done
+          echo "laco encerrado: falhou=$falhou"
+
+      - name: Diagnósticos das travas
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trava-windows-fatia-${{ matrix.shard }}
+          path: desk/tests/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

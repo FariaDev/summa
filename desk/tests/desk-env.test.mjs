@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import {PassThrough} from 'node:stream';
-import {comPrazo,deskEnv,teeElectronStdio} from './helpers.mjs';
+import {comPrazo,deskEnv,installHarnessWatchdog,resourceSnapshot,teeElectronStdio} from './helpers.mjs';
 
 const RUNTIME = path.join(os.tmpdir(), 'summa-desk-env-teste');
 const DIRETORIOS = [
@@ -59,6 +59,34 @@ test('teeElectronStdio grava stdout/stderr do app fake até o teto (#821)', asyn
 test('teeElectronStdio sem arquivo nem processo é silêncio, não erro (#821)', () => {
   teeElectronStdio(null, '');
   teeElectronStdio({process: () => { throw Error('sem processo'); }}, '/tmp/nao-importa.log');
+});
+
+/* #821 rodada 2: o retrato de fora mostrou handles sem nome; o de dentro
+   (`getActiveResourcesInfo`) nomeia quem segura o loop depois do PASS. */
+test('resourceSnapshot nomeia os recursos vivos do processo (#821)', () => {
+  const timer = setTimeout(() => {}, 60000);
+  try {
+    const lines = resourceSnapshot();
+    assert.ok(lines.some((line) => line.includes('recursos por tipo')), lines.join('\n'));
+    assert.ok(lines.some((line) => line.includes('Timeout')), lines.join('\n'));
+  } finally { clearTimeout(timer); }
+});
+
+test('watchdog despeja no silêncio e sai com o código 86 nomeado (#821)', async () => {
+  const lines = [];
+  let exitCode = null;
+  const stop = installHarnessWatchdog({
+    dumpMs: 30, exitMs: 90, intervalMs: 10,
+    log: (...args) => lines.push(args.join(' ')),
+    exit: (code) => { exitCode = code; },
+  });
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    assert.equal(exitCode, 86, 'silêncio além do teto sai com o código nomeado, sem esperar o corredor');
+    assert.ok(lines.some((line) => line.includes('recursos por tipo')), lines.join('\n'));
+    assert.ok(lines.some((line) => line.includes('código 86')), lines.join('\n'));
+    assert.ok(lines.some((line) => line.includes('handles por tipo')), lines.join('\n'));
+  } finally { stop(); }
 });
 
 test('comPrazo resolve quem chega a tempo e nomeia quem estoura (#821)', async () => {
