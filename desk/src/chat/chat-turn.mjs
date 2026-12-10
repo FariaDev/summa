@@ -15,15 +15,17 @@ import {decorateFailedTurn} from './chat-retry.mjs';
 
 function resetAssistantBuffers(force=false){
  /* Mensagem ABERTA (identidade posta, ainda não encerrada) sobrevive ao
-    reset comum: recolhimento atrasado de outro turno, `agent_start` aceito
-    no meio da fala ou reentrega não podem apagar identidade nem blocos —
-    sem eles o guarda de mensagem estrangeira cega e o `message_end`
-    atrasado pinta na conversa atual (corrida do hunt-chat-troca). Só a
-    remontagem do histórico força o reset (`showHistory`): ali o DOM passa
-    a ser outro; o recolhimento por troca (`switched`) roda antes dela, com
-    o DOM ainda intacto, e forçar ali apagava a identidade com a fala em
-    voo (adoção de sessão do boot no meio do turno). */
- if(!force&&turnState.assistantId!=null&&!turnState.messageEnded)return;
+    reset comum — mas só quando quem recolhe NÃO é fronteira do turno dela:
+    recolhimento atrasado de outro turno, fecho sem motivo de fronteira e o
+    `agent_start` que sucede essa preservação não podem apagar identidade
+    nem blocos, ou o guarda de mensagem estrangeira cega e o `message_end`
+    atrasado pinta na conversa atual (corrida do hunt-chat-troca). Fronteira
+    de turno limpa sempre (forçado): o fecho por Parar/erro (`settleTurn`),
+    o `agent_start` aceito sem preservação pendente e a remontagem do
+    histórico (`showHistory`, DOM novo) — sem isso a fala parada vaza para
+    o turno seguinte (identidade, âncoras e fila solta). */
+ if(!force&&turnState.assistantId!=null&&!turnState.messageEnded){turnState.openPreserved=true;return;}
+ turnState.openPreserved=false;
  turnState.assistant=null;turnState.assistantText='';turnState.assistantId=null;turnState.assistantKey=null;turnState.assistantEnded=false;turnState.messageEnded=false;turnState.thinkingOpenKey=null;turnState.assistantBlocks.clear();assistantAnchors.clear();turnState.assistantLoose=[];
 }
 /* Identidade sintética por sequência de `message_start` (Pi sem id): cada
@@ -375,7 +377,10 @@ function settleTurn({reason=''}={}){
  turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId};
  turnState.turnLog=null;turnState.turnTrack=null;turnState.turnClosed=true;
  turnState.turnPreview=null;turnState.turnPublished=false;
- resetAssistantBuffers();
+ /* Fecho do PRÓPRIO turno por Parar/erro é fronteira: limpa mesmo com a
+    mensagem aberta (o `message_end` dela nunca chega). Fecho sem esse
+    motivo pode ser atraso de outro turno — preserva (ver o reset). */
+ resetAssistantBuffers(reason==='stopped'||reason==='error');
  clearInterval(turnState.liveTick);turnState.liveTick=0;
  clearTimeout(turnState.renderTimer);turnState.renderTimer=0;
 }

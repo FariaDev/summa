@@ -13,6 +13,10 @@ const turnState={
     reflow por mensagem — com um token sem espaço de 20 KB, ~850 ms cada). */
  historyStick:null,
  assistant:null,assistantText:'',assistantId:null,assistantKey:null,assistantEnded:false,messageEnded:false,thinkingOpenKey:null,
+ /* A mensagem aberta foi preservada através de um recolhimento que NÃO era
+    fronteira do seu turno (atraso/settle alheio): o `agent_start` aceito
+    seguinte mantém a preservação em vez de limpar como fronteira. */
+ openPreserved:false,
  /* Blocos de fala por (mensagem, contentIndex): o `*_end` e o `message_end`
     atualizam o bloco certo e um texto DEPOIS de uma ferramenta não reusa a
     bolha de antes (text-tool-text na mesma mensagem). O Pi não manda

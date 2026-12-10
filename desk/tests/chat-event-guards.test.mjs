@@ -183,6 +183,7 @@ test('agent_start reentregue com o turno aberto é atraso, etiquetado ou não', 
   resetGuards();
   turnState.turnClosed = false;
   turnState.turnRunId = 'run1';
+  turnState.assistantId = 'm-aberta';
   assert.equal(staleStart({type: 'agent_start'}), true, 'sem etiqueta: reentrega não reinicia os buffers');
   assert.equal(staleStart({runId: 'run1'}), true, 'mesma corrida');
   assert.equal(staleStart({hostRun: 'run1'}), true, 'mesma corrida pelo hostRun');
@@ -190,6 +191,16 @@ test('agent_start reentregue com o turno aberto é atraso, etiquetado ou não', 
   turnState.turnRunId = null;
   assert.equal(staleStart({runId: 'run2'}), true, 'turno sem corrida: o start não prova ser outro turno');
   assert.equal(staleStart({}), true, 'nem um nem outro: sem prova, não reinicia');
+});
+
+test('turno aberto sem mensagem posta aceita o start: o turno novo não fica descartado para sempre', () => {
+  resetGuards();
+  turnState.turnClosed = false;
+  turnState.turnRunId = null;
+  turnState.assistantId = null;
+  assert.equal(staleStart({type: 'agent_start'}), false, 'sem fala em voo, aceitar não apaga nada e o turno novo abre');
+  turnState.assistantId = 'm-aberta';
+  assert.equal(staleStart({type: 'agent_start'}), true, 'com a fala aberta, o start sem etiqueta é a reentrega do hunt');
 });
 
 test('agent_start com o turno recolhido nunca é reentrega', () => {

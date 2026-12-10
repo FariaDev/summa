@@ -70,6 +70,10 @@ function staleEvent(e){
 function staleStart(e){
  const startRun=e?.runId??e?.hostRun??null;
  if(turnState.turnClosed!==false)return false;
+ /* Sem mensagem posta não há fala em voo para proteger: aceitar o start
+    não apaga nada e um turno novo cujo `agent_end` anterior se perdeu abre
+    na hora, em vez de ficar descartado até o primeiro `message_start`. */
+ if(turnState.assistantId==null)return false;
  if(startRun!=null&&turnState.turnRunId!=null)return String(startRun)===String(turnState.turnRunId);
  return true;
 }

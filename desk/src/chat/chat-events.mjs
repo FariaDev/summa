@@ -50,7 +50,12 @@ function handleChatEvent(e){
   turnState.turnRunId=e.runId??e.hostRun??null;
   turnState.turnConversation=S.currentSession||null;
   turnState.promptArmed=true;
-  resetAssistantBuffers();
+  /* `agent_start` aceito é fronteira de turno e limpa sempre — exceto
+     quando a mensagem aberta foi preservada através de um recolhimento
+     atrasado alheio (`openPreserved`): nesse caso o start é a reentrega do
+     turno corrente logo após o fecho alheio, e limpar apagaria a fala em
+     voo (corrida do hunt-chat-troca). */
+  resetAssistantBuffers(!turnState.openPreserved);
   openTurnLog();
   setBusy(true);paintLive();
  }
