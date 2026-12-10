@@ -9,7 +9,7 @@ import {fakeEngineLauncher} from './fake-executable.mjs';
 import {primeHiddenFrames} from './frame-prime.mjs';
 import {closeApp,runAppClose} from './proc-tree.mjs';
 import {appendTimingRow} from './suite-tempos.mjs';
-import {trackTempDir} from './temp-dir.mjs';
+import {removeDirBounded,trackTempDir} from './temp-dir.mjs';
 
 export {fakeEngineLauncher};
 
@@ -105,7 +105,7 @@ const ARTIFACTS=path.join(DESK,'tests','artifacts');
 const createdRuntimes=new Set();
 process.once('exit',code=>{
  if(code!==0||process.env.MESA_KEEP_RUNTIME==='1')return;
- for(const dir of createdRuntimes){try{fs.rmSync(dir,{recursive:true,force:true});}catch{}}
+ for(const dir of createdRuntimes){try{removeDirBounded(dir);}catch{/* teto do #821: faxina não segura o exit */}}
 });
 
 /* Pasta de evidência com nome fixo: some quando o processo termina com 0
@@ -586,7 +586,9 @@ export async function withArtifacts(block,run){
      porque o app já fechou e a asserção já foi julgada. */
   if(ctx.app)await runAppClose(ctx.app,{ledgerDir:ctx.runtime}).catch(()=>{});
   if(closeError){try{await saveArtifacts(ctx);}catch{}}
-  else if(ok&&ctx.runtime){try{fs.rmSync(ctx.runtime,{recursive:true,force:true});}catch{}}
+  /* Apagação com teto (#821): arquivo ainda ocupado por neto do Chromium não
+     pode prender o teste já verde no `rmSync` sem fim do Windows. */
+  else if(ok&&ctx.runtime){try{removeDirBounded(ctx.runtime);}catch{}}
  }
  /* Fora do finally (lint, #43 fase 3): o teste passou, mas o app não fechou. */
  if(closeError)throw closeError;

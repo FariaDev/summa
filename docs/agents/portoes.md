@@ -38,7 +38,10 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   diagnóstico do corredor (#821): a árvore de processos viva (pid, pai, início
   e linha de comando, lida antes da morte), as portas em escuta dessa árvore e
   a última atividade do Electron (stdout/stderr do main, tee do `launchDesk`
-  via `MESA_HARNESS_DIAG`). O arquivo só é repetido uma vez se a 1ª tentativa
+  via `MESA_HARNESS_DIAG`). Árvore só com a raiz e sem porta é bloqueio
+  síncrono dentro do processo do teste (a ocorrência do `ui-smoke` no laço da
+  #821 parou no `rmSync` do runtime, repetido sem teto em arquivo ocupado);
+  árvore com driver/Electron aponta o encerramento do app. O arquivo só é repetido uma vez se a 1ª tentativa
   já tinha o PASS impresso — repetido aparece na linha de status, na contagem
   do resumo final e no artefato, nunca verde calado; trava sem PASS é falha
   de verdade, sem repetição (#612).
