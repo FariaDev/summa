@@ -94,7 +94,9 @@ test('config.json virar diretório: a falha sobe localizada e a config viva não
   const configFile = path.join(rt, 'config.json');
   fs.mkdirSync(configFile);
   const {save, live, logs} = fakeSaveConfig(rt, {persistConfig: false, configFile});
-  await assert.rejects(() => save({}, nextConfig(rt), {}), /err\.config\.writeFailed:EISDIR/);
+  /* O código é o do `rename` sobre diretório em cada sistema: EISDIR no
+     POSIX, EPERM no Windows (depois das tentativas do `atomicWrite`). */
+  await assert.rejects(() => save({}, nextConfig(rt), {}), /err\.config\.writeFailed:(EISDIR|EPERM|EACCES)/);
   assert.equal(live.config.courses[0].name, 'Cálculo I', 'a config em memória fica como estava');
   assert.ok(logs.some((line) => line.startsWith('config:falha ao salvar')), `a falha fica no log: ${logs.join(', ')}`);
 });
