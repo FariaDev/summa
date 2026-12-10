@@ -37,7 +37,13 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   linha no resumo do passo, e o arquivo só é repetido uma vez se a 1ª tentativa
   já tinha o PASS impresso — repetido aparece na linha de status, na contagem
   do resumo final e no artefato, nunca verde calado; trava sem PASS é falha
-  de verdade, sem repetição (#612).
+  de verdade, sem repetição (#612). Na PR, o job `hunts-na-pr` do
+  `hunts.yml` roda só os hunts que a mudança pode afetar, pela seleção de
+  `desk/scripts/hunts-na-pr.mts`: tocar `locales/`, `chat/` ou `agents/`
+  roda a suíte leve inteira (os de dependência externa pulam sozinhos, como
+  no main), tocar hunt roda só ele por `--files`, e o resto fecha verde sem
+  instalar nada — sem o job, a #837 passou verde com o `hunt-queue` vermelho
+  no main até a #859.
 
   | Área | Filtro |
   |---|---|
