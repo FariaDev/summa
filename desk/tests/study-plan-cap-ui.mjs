@@ -23,10 +23,19 @@ await withArtifacts('plano-limite',async ctx=>{
     .cfg-layout-prefer-add, o "+" do ::before e a cor/peso daquela classe. */
  assert.equal(await add.getAttribute('class'),'study-plan-add cfg-layout-prefer-add','Nova tarefa usa a classe do + Adicionar das Configurações');
  const treatment=await add.evaluate(el=>{const s=getComputedStyle(el),before=getComputedStyle(el,'::before');return {color:s.color,weight:s.fontWeight,plus:before.content};});
- const examColor=await pop.locator('[data-action="exam-add"]').evaluate(el=>getComputedStyle(el).color);
+ const examAdd=pop.locator('[data-action="exam-add"]');
+ const examTreatment=await examAdd.evaluate(el=>{const s=getComputedStyle(el),before=getComputedStyle(el,'::before');return {color:s.color,weight:s.fontWeight,plus:before.content,icons:el.querySelectorAll(':scope > svg').length};});
  assert.ok(treatment.plus.includes('+'),`o "+" vem do ::before da classe compartilhada (${treatment.plus})`);
  assert.equal(treatment.weight,'500','Nova tarefa com o peso do + Adicionar das Configurações');
- assert.notEqual(treatment.color,examColor,'Nova tarefa no acento das Configurações, não no cinza do + Adicionar prova');
+ /* O "Adicionar prova" do mesmo popover usa a mesma classe e o mesmo
+    tratamento — cor, peso, recuo e "+" do ::before, sem ícone manual. */
+ assert.equal(await examAdd.getAttribute('class'),'study-plan-add cfg-layout-prefer-add','Adicionar prova usa a mesma classe do + Adicionar das Configurações');
+ assert.equal(examTreatment.color,treatment.color,'Adicionar prova no mesmo acento de Nova tarefa');
+ assert.equal(examTreatment.weight,'500','Adicionar prova com o mesmo peso de Nova tarefa');
+ assert.ok(examTreatment.plus.includes('+'),`o "+" do Adicionar prova vem do ::before (${examTreatment.plus})`);
+ assert.equal(examTreatment.icons,0,'Adicionar prova sem ícone manual de mais');
+ const edges=await page.evaluate(()=>{const left=s=>document.querySelector(s).getBoundingClientRect().left;return {task:left('[data-action="add"]'),exam:left('[data-action="exam-add"]')};});
+ assert.ok(Math.abs(edges.exam-edges.task)<=1,`os dois botões de adicionar começam na mesma borda esquerda (${edges.task} × ${edges.exam})`);
  await last.press('Enter');
  assert.equal(await fields.count(),200,'Enter ainda cria a tarefa 200');
  await last.fill('Questão 200');
