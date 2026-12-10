@@ -144,12 +144,9 @@ await withArtifacts('model-indicator',async ctx=>{
  /* clique fora fecha; clicar no indicador alterna */
  await openModelPop(page);
  /* o popover abre para cima, sobre o campo (#42): clicar fora é clicar nas mensagens,
-    acima do topo dele (as notas em duas linhas do achado 9 alongaram o popover) */
- const outside=await page.evaluate(()=>{
-  const m=document.querySelector('#messages').getBoundingClientRect(),p=document.querySelector('#model-pop').getBoundingClientRect();
-  return {x:m.left+20,y:Math.max(m.top+5,p.top-12)};
- });
- await page.mouse.click(outside.x,outside.y);
+    3px abaixo do cabeçalho — o topo do popover nunca passa do pé dele (o fitPop
+    corta a altura nisso), então o ponto fica fora dele mesmo se ele crescer depois */
+ await page.locator('#messages').click({position:{x:20,y:3}});
  await page.locator('#model-pop').waitFor({state:'hidden'});
  await openModelPop(page);
  await indicator.click();
