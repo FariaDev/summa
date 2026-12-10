@@ -220,7 +220,7 @@ app.whenReady().then(async()=>{
   if(process.platform==='linux')require('./linux-appimage-update.cjs').signalAppImageReady({app});
  });
  require('./renderer-save-host.cjs').registerRendererSaveHost({win,registrar,quitting:()=>quitting,quit:()=>app.quit()});
- win.on('close',()=>persist());loadRenderer(win,rendererEntry({env:process.env,deskDir:__dirname}));
+ win.on('close',()=>persist());loadRenderer(win,rendererEntry({env:process.env,deskDir:__dirname}),languageHost.ui());
  scheduleUpdateCheck();
 });
 

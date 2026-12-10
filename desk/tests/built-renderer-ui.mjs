@@ -4,6 +4,7 @@
    build, abre a Mesa desse jeito e confere que a página é a do build, que a
    Mesa monta e que nenhum recurso falta (folha, worker, fonte). */
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -15,6 +16,15 @@ assert.equal(build.status,0,`electron-vite build falhou:\n${build.stdout}\n${bui
 for(const dir of ['cmaps','wasm','standard_fonts']){
  assert.ok(fs.existsSync(path.join(DESK,'out','renderer','node_modules','pdfjs-dist',dir)),`dados do pdf.js ausentes: ${dir}`);
 }
+/* O script inline de primeira pintura (#836) precisa sobreviver ao build com
+   o hash batendo na CSP do artefato: se um build futuro reformatar o script,
+   a CSP bloqueia, a classe i18n-pending nunca entra e o flash em PT volta
+   sem a suíte perceber. */
+const builtHtml=fs.readFileSync(path.join(DESK,'out','renderer','index.html'),'utf8');
+const pendingScript=/<script>([^<]*i18n-pending[^<]*)<\/script>/.exec(builtHtml);
+assert.ok(pendingScript,'o build manteve o script inline i18n-pending no index.html');
+const pendingHash=crypto.createHash('sha256').update(pendingScript[1]).digest('base64');
+assert.ok(builtHtml.includes(`sha256-${pendingHash}`),`a CSP do build aceita o script inline pelo hash sha256-${pendingHash}`);
 
 await withArtifacts('built-renderer',async(ctx)=>{
  ctx.runtime=newRuntime('built-renderer');
@@ -26,7 +36,7 @@ await withArtifacts('built-renderer',async(ctx)=>{
  await page.waitForSelector('#messages',{state:'attached',timeout:30000});
  await page.waitForLoadState('load');
  const url=page.url();
- assert.ok(url.replace(/\\/g,'/').endsWith('/out/renderer/index.html'),`a Mesa abriu ${url}, não o build`);
+ assert.ok(url.replace(/\\/g,'/').split('?')[0].endsWith('/out/renderer/index.html'),`a Mesa abriu ${url}, não o build`);
  const look=await page.evaluate(()=>({
   scripts:[...document.querySelectorAll('script[type="module"]')].map(s=>s.getAttribute('src')),
   materials:[...document.querySelectorAll('link[data-material-model]')].filter(l=>l.sheet).length,
