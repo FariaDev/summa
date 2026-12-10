@@ -109,6 +109,14 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
    return ok;
   });
  }
+ /* O documento do applet: pacote offline por `mesa-ggb://`, senão o da web.
+    O mesmo caminho serve à primeira carga e ao "Tentar de novo" da aba. */
+ function loadAppletDocument(){
+  if(!ggbView)return Promise.resolve();
+  const failed=error=>appendLog('ggb',`applet não carregou: ${error.message}`);
+  if(offline)return ggbView.webContents.loadURL(PAGE_URL).catch(failed);
+  return ggbView.webContents.loadFile(ggbPage).catch(failed);
+ }
  function ensureGgbView(){
   if(!ggbView){
    ggbView=new WebContentsView({webPreferences:{partition:'persist:geogebra',sandbox:true,contextIsolation:true,nodeIntegration:false,spellcheck:false}});
@@ -131,19 +139,18 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
     });
     /* Destruída: a sonda para na hora, sem esperar o próximo ciclo. */
     ggbView.webContents.on('destroyed',stopGgbWatch);
-   const failed=error=>appendLog('ggb',`applet não carregou: ${error.message}`);
    offline=!!readInstalledPack(ggbPackDir);
    if(!offline){
     /* Online com filtro: o applet precisa do `geogebra.org` para carregar;
        o resto (sink externo, `file:` fora do app) nem sai da sessão. */
     let blocked=0;
     installOnlineSession(ggbView.webContents.session,{appDir:path.dirname(ggbPage),onBlocked:url=>{if(blocked++<5)appendLog('ggb',`rede recusada no GeoGebra online: ${String(url).slice(0,200)}`);}});
-    ggbView.webContents.loadFile(ggbPage).catch(failed);
+    loadAppletDocument();
    }
    else{
     let blocked=0;
     installOfflineSession(ggbView.webContents.session,{contentDir:contentRoot(ggbPackDir),pageFile:path.join(__dirname,'ggb.html'),onBlocked:url=>{if(blocked++<5)appendLog('ggb',`rede recusada no GeoGebra offline: ${String(url).slice(0,200)}`);}});
-    ggbView.webContents.loadURL(PAGE_URL).catch(failed);
+    loadAppletDocument();
    }
   }
   return ggbView;
@@ -442,6 +449,15 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
        "Carregando…" para sempre). */
     appletReady().then(ready=>{if(ready)announceGgbReady(true);else watchGgbReady();});
    }else hideGgbView();
+  });
+  /* "Tentar de novo" da aba (rodada 3, achado 1): recarrega o documento do
+     applet; o `did-finish-load` religa a sonda que avisa pronto ou nova
+     falha. Sem view, nada a recarregar — a abertura normal cria a view. */
+  registrar.handle('ggb-retry',()=>{
+   if(!ggbView||ggbView.webContents.isDestroyed())return {ok:false};
+   stopGgbWatch();
+   loadAppletDocument();
+   return {ok:true};
   });
   registrar.handle('ggb-freeze',()=>freezeGgbView());
   registrar.handle('ggb-snapshot',()=>captureGgbSnapshot());

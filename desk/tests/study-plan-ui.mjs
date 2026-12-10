@@ -47,6 +47,12 @@ await withArtifacts('plano-estudo',async ctx=>{
 
  /* ---------- 2. criar tarefas: botão, Enter e Backspace em vazio ---------- */
  await openPlan(page);
+ /* Sem tarefas (rodada 3, achado 5): a frase de convite fica acima de
+    "Nova tarefa" e some quando a primeira tarefa nasce. */
+ const convitePlano=page.locator('#study-plan-pop .study-plan-empty');
+ assert.equal((await convitePlano.textContent()).trim(),'Escreva o que você vai estudar agora.','plano sem tarefas: frase de convite');
+ const caixaConvite=await convitePlano.boundingBox(),caixaNovaTarefa=await page.locator('#study-plan-pop [data-action="add"]').boundingBox();
+ assert.ok(caixaConvite&&caixaNovaTarefa&&caixaConvite.y+caixaConvite.height<=caixaNovaTarefa.y+1,'plano sem tarefas: o convite fica acima de Nova tarefa');
  await page.locator('#study-plan-pop [data-action="add"]').click();
  await page.locator('#study-plan-pop .study-plan-text').nth(0).fill('Q1 derivadas');
  await page.locator('#study-plan-pop .study-plan-text').nth(0).dispatchEvent('keydown',{key:'Enter',isComposing:true});
@@ -67,6 +73,7 @@ await withArtifacts('plano-estudo',async ctx=>{
  await page.keyboard.press('Backspace');
  await page.waitForFunction(()=>document.querySelectorAll('.study-plan-text').length===2,undefined,{timeout:5000});
  assert.deepEqual(await taskTexts(page),['Q1 derivadas','Q2 limites'],'Enter criou a segunda; o Backspace em vazio tirou a terceira');
+ assert.equal(await page.locator('#study-plan-pop .study-plan-empty').count(),0,'com tarefas, o convite do plano some');
  assert.equal(await page.evaluate(()=>document.activeElement?.value),'Q2 limites','o foco volta para a tarefa anterior ao apagar');
  assert.equal(await page.locator('#study-plan-pop .study-plan-text').first().evaluate(field=>field.tagName),'TEXTAREA','o texto da tarefa é editado numa área de texto');
  const shortText=page.locator('#study-plan-pop .study-plan-text').nth(1);

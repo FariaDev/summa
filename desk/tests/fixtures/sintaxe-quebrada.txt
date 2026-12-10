@@ -1,0 +1,4 @@
+// Fixture quebrado de propósito: syntax-check-jobs.test.mjs copia este arquivo
+// para tests/fixtures/ com extensão .mjs e confere que o check acusa o erro.
+// A extensão .txt fica fora da coleta do syntax-check para o check normal passar.
+const quebrado = ;
