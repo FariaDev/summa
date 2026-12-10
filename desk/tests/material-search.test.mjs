@@ -4,8 +4,8 @@
  * pdf.js de verdade, como em `study-search.test.mjs`.
  *
  * Cobre: resultado com arquivo e página, escopo entre matérias e sessões
- * Livre, consulta curta, sem resultado, índice ainda montando, a mesma
- * descrição/esquema nos três motores e o chat lateral. */
+ * Livre, consulta curta, sem resultado, índice ainda montando, a
+ * descrição/esquema do guia e o chat lateral. */
 import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,8 +17,6 @@ import {describeReceived} from '../src/error-detail.mjs';
 import {SEARCH_DESCRIPTION, SEARCH_FIELDS, searchText} from '../src/extensions/mesa-search/guide.mjs';
 import {searchArgs, courseOf, tutorSearch} from '../src/study-data/material-search.cjs';
 import {mesaTools, searchTool} from '../src/extensions/summa-mcp/tools.mjs';
-import {createSearchTool, SEARCH_TOOL_NAME} from '../src/agents/search-tool.cjs';
-import {createStudyToolsServer} from '../src/agents/study-tools.cjs';
 import {canonical, canonicalFields} from '../src/extensions/tool-fields.mjs';
 import {estimateTokens} from '../scripts/measure-prompts.mjs';
 
@@ -202,36 +200,16 @@ test('índice ainda montando: avisa e manda usar ler_pdf em vez de concluir que 
   assert.match(searchText(result), /ler_pdf/);
 });
 
-test('os motores mostram a mesma descrição e o mesmo esquema', async () => {
+test('o OpenCode mostra a descrição e o esquema do guia', async () => {
   const opencode = searchTool({grant: {url: 'http://127.0.0.1:9/activity', token: 't'}, search: async () => ({hits: []})});
   assert.equal(opencode.name, 'buscar_material');
   assert.equal(opencode.description, SEARCH_DESCRIPTION);
   assert.deepEqual(canonical(opencode.inputSchema), canonicalFields(SEARCH_FIELDS));
 
-  const claude = await createSearchTool(async () => ({hits: []}));
-  assert.equal(SEARCH_TOOL_NAME, 'mcp__mesa__buscar_material');
-  assert.equal(claude.description, SEARCH_DESCRIPTION);
-  const {z} = await import('zod');
-  const claudeSchema = z.toJSONSchema(z.object(claude.inputSchema), {io: 'input', unrepresentable: 'any'});
-  assert.deepEqual(canonical(claudeSchema), canonicalFields(SEARCH_FIELDS));
   assert.ok(estimateTokens(SEARCH_DESCRIPTION) < 200, `descrição com ${estimateTokens(SEARCH_DESCRIPTION)} tokens`);
 });
 
-test('chat lateral: ler_pdf e buscar_material juntos nos três motores', async () => {
-  const server = await createStudyToolsServer({readPdf: async () => ({}), searchMaterial: async () => ({hits: []})});
-  const {Client} = await import('@modelcontextprotocol/sdk/client/index.js');
-  const {InMemoryTransport} = await import('@modelcontextprotocol/sdk/inMemory.js');
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  const client = new Client({name: 'mesa-search-side', version: '1.0.0'});
-  await server.instance.connect(b);
-  await client.connect(a);
-  try {
-    const names = (await client.listTools()).tools.map((tool) => tool.name).sort();
-    assert.deepEqual(names, ['buscar_material', 'calcular', 'ler_pdf']);
-  } finally {
-    await client.close();
-    await server.instance.close();
-  }
+test('chat lateral: ler_pdf e buscar_material juntos no OpenCode', async () => {
   const grant = JSON.stringify({url: 'http://127.0.0.1:9/activity', token: 't'});
   assert.deepEqual(mesaTools({LEARNING_DESK_ACTIVITY_BRIDGE: grant, LEARNING_DESK_PDF_ONLY: '1'}).map((tool) => tool.name), ['calcular', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
   assert.ok(mesaTools({LEARNING_DESK_ACTIVITY_BRIDGE: grant}).some((tool) => tool.name === 'buscar_material'));

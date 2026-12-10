@@ -251,7 +251,7 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
   /* Nome de modelo vem do provedor (dado, não vocabulário): `#model-list` e o indicador de modelo; "Claude Code" na sessão nova é nome de motor. */
   /* Relatar um problema (#62) nomeia o programa `pi` do terminal, não o tutor. */
   /* A primeira abertura (#93) diz que Codex e Grok exigem o Pi; é escolha de motor, como Configurações. */
-  const skip=['#setup','#settings-dialog','#about-dialog','#triage-dialog','#new-session-claude','#model-list','#model-indicator','#model-pop'];
+  const skip=['#setup','#settings-dialog','#about-dialog','#triage-dialog','#model-list','#model-indicator','#model-pop'];
    const allowed=[/Chat lateral/gi,/chat lateral/gi,/Pi \/ Claude Code/g];
   const found=[];
   const scrub=text=>allowed.reduce((out,re)=>out.replace(re,' '),text);

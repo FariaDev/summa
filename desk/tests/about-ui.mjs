@@ -53,7 +53,6 @@ await withArtifacts('about',async ctx=>{
   ipcMain.handle('update-check',async()=>({status:'current',version:'0.5.0',notes:'',url:'',current:'0.5.0',checkedAt:Date.now()}));
   ipcMain.removeHandler('components');
   ipcMain.handle('components',async()=>({rows:[
-   {id:'claude',label:'Claude Code',version:'2.1.300',state:'outdated',latest:'2.1.302',hint:'Em ~/.local/bin.',canUpdate:true},
    {id:'node',label:'Node (sistema)',version:'24.5.0',state:'ok'},
    {id:'xournal',label:'Xournal++',version:'',state:'unknown',link:'https://github.com/xournalpp/xournalpp/releases/latest',linkLabel:'Abrir o site'}
   ]}));
@@ -80,8 +79,8 @@ await withArtifacts('about',async ctx=>{
   assert.equal(m.refresh,null,`${tag}: um ↻ só (rodada 3): o da faixa confere a Summa e o que ela usa`);
   assert.equal(m.checks,1,`${tag}: um botão de ícone além do ×`);
   assert.equal(m.heading,'O que a Summa usa');
-  assert.deepEqual(m.rows.map(r=>r.id),['claude','node','xournal'],`${tag}: Claude Code, Node, Xournal++`);
-  assert.ok(m.dots.length===3&&m.dots.every(d=>near(d.w,7,0.6)&&near(d.h,7,0.6)),`${tag}: bolinha de 7px`);
+  assert.deepEqual(m.rows.map(r=>r.id),['node','xournal'],`${tag}: Node, Xournal++`);
+  assert.ok(m.dots.length===2&&m.dots.every(d=>near(d.w,7,0.6)&&near(d.h,7,0.6)),`${tag}: bolinha de 7px`);
   assert.ok(m.rows.every(r=>r.overflow<=0),`${tag}: linhas sem rolagem lateral`);
   assert.ok(m.actions.every(h=>near(h,30,0.6)),`${tag}: ações de 30px (${m.actions})`);
   assert.ok(near(m.foot.height,52,1)&&m.foot.border,`${tag}: rodapé de 52px com filete (${m.foot.height})`);

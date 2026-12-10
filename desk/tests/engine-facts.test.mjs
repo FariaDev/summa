@@ -2,7 +2,7 @@
    binário achado, esforço e capacidade padrão, e a ordem do catálogo. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {knownEngine, sessionEngine, isNativeEngine, engineReady, otherEngineDetected, otherReadyVisibleEngine, readyVisibleEngines, defaultEffort, defaultCapability} from '../src/engine-facts.mjs';
+import {knownEngine, sessionEngine, isNativeEngine, engineReady, otherEngineDetected, defaultEffort, defaultCapability} from '../src/engine-facts.mjs';
 
 test('knownEngine: só os três motores conhecidos passam', () => {
   for (const engine of ['pi', 'claude', 'opencode']) assert.equal(knownEngine(engine), engine);
@@ -56,12 +56,3 @@ test('otherEngineDetected: só troca de sessão quando há outro motor instalado
   assert.equal(otherEngineDetected({engine: 'claude', detectedOpenCode: '/bin/opencode'}), true);
 });
 
-test('readyVisibleEngines/otherReadyVisibleEngine recebem a lista visível por parâmetro (#87)', () => {
-  const both = {detectedClaude: '/bin/claude', detectedOpenCode: '/bin/opencode'};
-  assert.deepEqual(readyVisibleEngines(both, ['claude', 'opencode']), ['opencode'], 'o Claude nunca entra pronto (#721 etapa 2)');
-  assert.deepEqual(readyVisibleEngines(both, ['opencode']), ['opencode'], 'produção: só o visível conta');
-  assert.equal(otherReadyVisibleEngine({engine: 'opencode', ...both}, ['claude', 'opencode']), '', 'sem outro motor visível pronto, nada a oferecer');
-  assert.equal(otherReadyVisibleEngine({engine: 'claude', ...both}, ['claude', 'opencode']), 'opencode');
-  assert.equal(otherReadyVisibleEngine({engine: 'opencode', ...both}, ['opencode']), '', 'sem outro visível não há queda');
-  assert.equal(otherReadyVisibleEngine({engine: 'opencode', detectedClaude: '', detectedOpenCode: '/bin/opencode'}, ['claude', 'opencode']), '', 'motor sem binário não entra');
-});

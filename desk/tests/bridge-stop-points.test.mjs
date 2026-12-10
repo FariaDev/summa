@@ -36,7 +36,6 @@ const POINTS = [
   {where: 'chave OpenCode aprovada (startWithKey)', file: 'src/study/free-models.mjs', anchor: 'export async function startWithKey', must: RELINKS},
   {where: 'remover chave OpenCode', file: 'src/study/free-models.mjs', anchor: 'window.desk.opencodeKeyRemove', must: RELINKS},
   {where: 'promoção Livre→matéria (free-promote)', file: 'src/study/free-study.mjs', anchor: 'const leftFree=', must: RELINKS},
-  {where: 'atualização de componente (toolHost.relink)', file: 'src/tool-notices.mjs', anchor: 'window.desk.toolUpdateRun', must: RELINKS},
   {where: 'save-config da primeira abertura', file: 'src/setup/first-run.mjs', anchor: 'window.desk.saveConfig'},
 ];
 

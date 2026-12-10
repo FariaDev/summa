@@ -7,7 +7,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import * as fx from './claude-fixtures.mjs';
 
 const require = createRequire(import.meta.url);
 const reviewCore = require('../src/generated/review.core.js').default;
@@ -21,8 +20,6 @@ const {REVIEW_DESCRIPTION, REVIEW_FIELDS, proposalText} = await import('../src/e
 const {proposeReview} = await import('../src/extensions/mesa-review/client.mjs');
 const {proposalDecision, showProposal} = await import('../src/review-proposal.mjs');
 const {reviewTool, mesaTools} = await import('../src/extensions/summa-mcp/tools.mjs');
-const {createReviewTool, REVIEW_TOOL_NAME} = require('../src/agents/review-tool.cjs');
-const {ClaudeAdapter} = require('../src/agents/claude-adapter.cjs');
 
 const CARD = {question: 'Quanto é a derivada de x²?', attempt: '2x', difficulty: 'a regra'};
 const REF = {name: 'Limites', page: 7, path: '/biblioteca/Limites.pdf'};
@@ -573,69 +570,6 @@ test('OpenCode: propor_revisao usa o esquema do guia e o chat lateral fica com l
   assert.deepEqual(names, ['calcular', 'geogebra', 'previsualizar_atividade', 'criar_atividade', 'criar_peca', 'ver_peca', 'ver_figura', 'propor_revisao', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ver_progresso', 'ler_caderno']);
   assert.deepEqual(mesaTools({LEARNING_DESK_ACTIVITY_BRIDGE: grant, LEARNING_DESK_PDF_ONLY: '1'}).map((entry) => entry.name), ['calcular', 'ler_pdf', 'buscar_material', 'listar_materiais', 'ler_caderno']);
   assert.equal(calls[0].args.question, CARD.question);
-});
-
-async function toolNames(server) {
-  const {Client} = await import('@modelcontextprotocol/sdk/client/index.js');
-  const {InMemoryTransport} = await import('@modelcontextprotocol/sdk/inMemory.js');
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  const client = new Client({name: 'mesa-review-contract', version: '1.0.0'});
-  await server.instance.connect(b);
-  await client.connect(a);
-  try {
-    return (await client.listTools()).tools.map((tool) => tool.name);
-  } finally {
-    await client.close();
-    await server.instance.close();
-  }
-}
-
-test('Claude: a ferramenta devolve a versão final e o erro marcado vira frase', async () => {
-  const tool = await createReviewTool(async (args) => ({proposed: true, status: 'approved', saved: true, item: {question: args.question, attempt: 't', difficulty: 'd', ref: {name: 'A', page: 2, path: '/segredo'}}}));
-  const ok = await tool.handler({question: 'Limite', attempt: 't', difficulty: 'd'}, {});
-  assert.match(ok.content[0].text, /Limite/);
-  assert.equal(ok.content[0].text.includes('/segredo'), false);
-  const failing = await createReviewTool(async () => { throw new Error(message('review.error.free')); }, {language: 'en'});
-  const failed = await failing.handler({question: 'Limite'}, {});
-  assert.equal(failed.isError, true);
-  assert.match(failed.content[0].text, /Explore tab/);
-  assert.equal(failed.content[0].text.includes('\uE000'), false);
-  const {createStudyToolsServer} = require('../src/agents/study-tools.cjs');
-  assert.deepEqual(await toolNames(await createStudyToolsServer({readPdf: async () => ({})})), ['calcular', 'ler_pdf']);
-  assert.deepEqual(await toolNames(await createStudyToolsServer({readPdf: async () => ({}), searchMaterial: async () => ({})})), ['calcular', 'ler_pdf', 'buscar_material']);
-  assert.deepEqual(await toolNames(await createStudyToolsServer({readPdf: async () => ({}), proposeReview: async () => ({})})), ['calcular', 'ler_pdf', 'propor_revisao']);
-  assert.equal(REVIEW_TOOL_NAME, 'mcp__mesa__propor_revisao');
-});
-
-test('Claude: a sessão principal anuncia a ferramenta; o rascunho sem ferramentas não', async () => {
-  const sdk = fx.fakeSdk();
-  const adapter = new ClaudeAdapter({
-    conversationId: 'review-proposal', cwd: process.cwd(), sdkLoader: async () => sdk, timeoutMs: 2000,
-    proposeReview: async () => ({proposed: true, status: 'discarded', saved: false, item: null}),
-  });
-  try {
-    await adapter._ensureQuery();
-    const options = sdk.state.queries[0].options;
-    assert.ok(options.allowedTools.includes('mcp__mesa__*'));
-    assert.equal((await options.canUseTool(REVIEW_TOOL_NAME, {question: 'Q'}, {})).behavior, 'allow');
-    const hook = await options.hooks.PreToolUse[0].hooks[0]({tool_name: REVIEW_TOOL_NAME, tool_input: {question: 'Q'}});
-    assert.equal(hook.continue, true);
-    assert.equal(hook.hookSpecificOutput, undefined);
-  } finally {
-    adapter.close();
-  }
-  const quietSdk = fx.fakeSdk();
-  const quiet = new ClaudeAdapter({
-    conversationId: 'review-draft', cwd: process.cwd(), sdkLoader: async () => quietSdk, timeoutMs: 2000, noTools: true,
-    proposeReview: async () => ({}), readPdf: async () => ({}),
-  });
-  try {
-    await quiet._ensureQuery();
-    assert.deepEqual(quietSdk.state.queries[0].options.mcpServers, {});
-    assert.deepEqual(quietSdk.state.queries[0].options.tools, []);
-  } finally {
-    quiet.close();
-  }
 });
 
 /* Diálogo de mentira: `showModal` marca a abertura, e `querySelector` pode falhar. */

@@ -12,7 +12,6 @@ const require = createRequire(import.meta.url);
 const {openCodePrompt} = require('../src/agents/desk-prompts.cjs');
 const {normalizeHistory} = require('../src/agents/opencode-history.cjs');
 const {visibleHistory, withoutTutorPrompt, markTutorPrompt, OPEN_MARK} = require('../src/agents/tutor-prompt-text.mjs');
-const {normalizeHistory: normalizeClaude} = require('../src/agents/claude-adapter-history.cjs');
 
 const PROMPT = openCodePrompt();
 const STARTED = 1_700_000_000_000;
@@ -70,10 +69,7 @@ test('fim ausente no histórico não vira dias no diário', () => {
   assert.equal(headLine({steps: [thinking], startedAt: old, endedAt: old + 4000}), 'Pensou por 4s');
 });
 
-test('Claude descarta o prompt que vazou numa fala; Pi não o coloca na fala', () => {
-  const only = normalizeClaude([{type: 'user', message: {content: [{type: 'text', text: PROMPT}]}}]);
-  assert.deepEqual(only, []);
-  const kept = normalizeClaude([{type: 'user', message: {content: [{type: 'text', text: `${PROMPT}\n\nquanto vale?`}]}}]);
-  assert.equal(kept[0].content[0].text, 'quanto vale?');
+test('Pi não coloca o prompt na fala', () => {
   assert.equal(displayUserText('quanto vale o limite?'), 'quanto vale o limite?');
 });
+
