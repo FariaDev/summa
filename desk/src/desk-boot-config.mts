@@ -84,8 +84,8 @@ export function loadBootConfig({configFile,env,persist,home=realHome(),refusal,c
     const value=salvaged[field];
     return typeof value==='string'&&value.trim()?value:'';
    };
-   const survived=!!(salvagedText('vaultPath')||salvagedText('piPath')||salvagedText('claudePath')||salvagedText('xournalPath')||salvagedText('opencodePath')||(!envRuntime&&salvagedText('runtimePath'))||merged.courses.length||merged.hiddenCourses.length);
-   if(survived)recoveredConfig=merged;
+   const algoRecuperado=!!(salvagedText('vaultPath')||salvagedText('piPath')||salvagedText('claudePath')||salvagedText('xournalPath')||salvagedText('opencodePath')||(!envRuntime&&salvagedText('runtimePath'))||merged.courses.length||merged.hiddenCourses.length);
+   if(algoRecuperado)recoveredConfig=merged;
   }catch{/* recuperado que o núcleo não sustenta: semente com o aviso antigo */}
  }
  const hasRecovered=!!recoveredConfig;
