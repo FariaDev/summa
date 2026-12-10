@@ -192,14 +192,16 @@ test('app.close() preso liquidado no prazo força o fechamento e diz isso (#612)
  assert.ok(Date.now()-started<10000,'não ficou preso no close cru');
 });
 
-/* #821 rodada 2: com o Electron já saído pelo closeApp, o app.close() do
-   Playwright repetiria o evaluate de quit num main morto — pendurado ali,
-   ele segura os transportes e o loop do teste. Processo saído dispensa. */
-test('app já saído dispensa o app.close() (#821)',async()=>{
+/* #821 rodada 3 reverte a dispensa da rodada 2: dispensar o app.close() com
+   o processo morto deixava a conexão do Playwright aberta segurando o loop
+   do teste depois do PASS. Com o socket morto o evaluate do handler rejeita
+   na hora e o close liquida (sonda no windows-latest: 0-1 ms por ciclo).
+   O close é sempre chamado; quem derruba o preso é o prazo + o closeApp. */
+test('app já saído fecha pelo caminho gracioso (#821)',async()=>{
  let closed=false;
  const app={close:async()=>{closed=true;},process:()=>({pid:999999,exitCode:0,signalCode:null,stdio:[],once(){}}),evaluate:async()=>{}};
  await runAppClose(app,{timeout:1000});
- assert.equal(closed,false,'o close do Playwright nem é chamado com o processo já morto');
+ assert.equal(closed,true,'o close do Playwright é chamado mesmo com o processo já morto');
 });
 
 test('app.close() que responde passa direto, sem forçar nada (#612)',async()=>{

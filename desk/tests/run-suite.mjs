@@ -76,7 +76,7 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
      microssegundos, e o valor só filtra a varredura sem a prova do início. */
   const spawnFileTime=String((Date.now()+11644473600000)*10000);
   const child=spawn(process.execPath,[path.join(dir,file),...(block?[block]:[])],{cwd:path.dirname(dir),env:{...process.env,...env,SUMMA_HARNESS_DIAG:diagPath}});
-  let text='',timedOut=false,orphans=[],settled=false,hangSilence=0,diag='',diagLate='';
+  let text='',timedOut=false,orphans=[],settled=false,hangSilence=0,diag='',diagLate='',exitSignal=null;
   /* Início do processo do teste, lido logo após o spawn: a prova que impede a
      varredura do fim de matar filho do teste vizinho num pid reusado (#775). */
   let childStart='',startTries=0;
@@ -173,13 +173,19 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
       mesma política de repetição do estouro de prazo no `runFileWithRetry`. */
    const watchdogExit=code===86;
    if(watchdogExit)outText+=`\n[corredor] o processo do teste saiu com o código 86 do watchdog do arnês (vivo sem saída, #821); tratado como trava do corredor`;
+   /* O código (e sinal) da saída rápida nomeado (#821 rodada 3): o caso do
+      settings-controls (job 149019963049) foi FALHA em 8 s com o PASS
+      impresso, sem timeout, sem 86 e sem stack em nenhum processo — sem
+      esta linha o relatório não dizia nem o código que reprovou. Fica depois
+      dos marcadores de corte do testJudged, que julgam só o que veio antes. */
+   if(abnormal&&!timedOut&&!watchdogExit)outText+=`\n[corredor] o processo do teste saiu com o código ${code}${exitSignal?` e o sinal ${exitSignal}`:''} antes do prazo`;
    if(timedOut||abnormal)outText+=`\ndiagnóstico do corredor — árvore viva e portas em escuta (raiz pid ${child.pid}):\n${diag||'(sem retrato da árvore)'}${diagLate&&diagLate!==diag?`\nsegundo retrato ao fim da graça (cpu subindo entre os dois = bloqueio síncrono; igual = espera parada):\n${diagLate}`:''}\núltima atividade do Electron (stdout/stderr do main):\n${electronTail||'(o tee do arnês não capturou saída do main)'}`;
    resolve({code:timedOut?1:(code??1),text:outText,orphans,timedOut,watchdogExit});
   }
   child.on('error',err=>{text+=`\n${err.message}`;settle(1);});
   /* `exit` não desarma mais nada: só marca o dreno. O `close` continua
      liquidando na hora quando os pipes fecham, como sempre. */
-  child.on('exit',code=>{drain=setTimeout(()=>settle(code),STDIO_DRAIN_MS);});
+  child.on('exit',(code,signal)=>{exitSignal=signal;drain=setTimeout(()=>settle(code),STDIO_DRAIN_MS);});
   child.on('close',code=>settle(code));
  });
 }
