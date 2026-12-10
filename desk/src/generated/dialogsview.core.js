@@ -1276,8 +1276,15 @@ function $updateIncompleteText(_version_0, _reason_0) {
 function $updateLogLabel() {
   return $msg_msg("update.log");
 }
+function $updateIcon_if(_kind_0, _glyph_0, _isOk_0) {
+  if (_isOk_0) {
+    return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrData("icon", "check"), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } } }, { $: "Nil" });
+  } else {
+    return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } }, { $: "Con", head: $$view_viewText(_glyph_0), tail: { $: "Nil" } });
+  }
+}
 function $updateIcon(_kind_0, _glyph_0) {
-  return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } }, { $: "Con", head: $$view_viewText(_glyph_0), tail: { $: "Nil" } });
+  return $updateIcon_if(_kind_0, _glyph_0, $$String_eq(_kind_0, "ok"));
 }
 function $updateLineNode(_text_0) {
   return $view_viewEl("p", { $: "Con", head: $$view_attrClass("update-text"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("update-main"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_text_0), tail: { $: "Nil" } }), tail: { $: "Nil" } });
@@ -1314,7 +1321,7 @@ function $updateRestartButton() {
 }
 function $aboutUpdateChildren(_s_0) {
   if (_s_0.$ === "UpdateIdle") {
-    return { $: "Con", head: $$updateIcon("idle", "↻"), tail: { $: "Con", head: $$updateLineNode($$updateIdleText()), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
+    return { $: "Con", head: $$updateIcon("idle", ""), tail: { $: "Con", head: $$updateLineNode($$updateIdleText()), tail: { $: "Con", head: $$checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateChecking") {
     return { $: "Con", head: $$updateIcon("busy", "…"), tail: { $: "Con", head: $$updateLineNode($$updateCheckingText()), tail: { $: "Nil" } } };
   } else if (_s_0.$ === "UpdateNone") {
@@ -1377,7 +1384,7 @@ function $aboutUpdateChildren(_s_0) {
   }
 }
 function $componentIds() {
-  return { $: "Con", head: "node", tail: { $: "Con", head: "xournal", tail: { $: "Nil" } } };
+  return { $: "Con", head: "opencode", tail: { $: "Con", head: "node", tail: { $: "Con", head: "xournal", tail: { $: "Nil" } } } };
 }
 function $componentStateText(_s_0) {
   if (_s_0.$ === "CompOk") {
@@ -1467,11 +1474,15 @@ function $componentDescription_node(_isNode_0, _isXournal_0) {
     return $componentDescription_xournal(_isXournal_0);
   }
 }
-function $componentDescription_pick(_isNode_0, _isXournal_0) {
-  return $componentDescription_node(_isNode_0, _isXournal_0);
+function $componentDescription_pick(_isOpencode_0, _isNode_0, _isXournal_0) {
+  if (_isOpencode_0) {
+    return $msg_msg("component.desc.opencode");
+  } else {
+    return $componentDescription_node(_isNode_0, _isXournal_0);
+  }
 }
 function $componentDescription(_id_0) {
-  return $componentDescription_pick($$String_eq(_id_0, "node"), $$String_eq(_id_0, "xournal"));
+  return $componentDescription_pick($$String_eq(_id_0, "opencode"), $$String_eq(_id_0, "node"), $$String_eq(_id_0, "xournal"));
 }
 function $componentHintNode(_parts_0) {
   return $view_viewEl("small", { $: "Con", head: $$view_attrClass("component-hint"), tail: { $: "Nil" } }, _parts_0);
@@ -2409,6 +2420,7 @@ var dialogsview_default = {
   "updateIncompleteText.if": run_lib((a0, a1, a2) => str_out(run_loop($updateIncompleteText_if(str_in(a0), str_in(a1), a2))), 3),
   updateIncompleteText: run_lib((a0, a1) => str_out(run_loop($updateIncompleteText(str_in(a0), str_in(a1)))), 2),
   updateLogLabel: run_lib(() => str_out(run_loop($updateLogLabel())), 0),
+  "updateIcon.if": run_lib((a0, a1, a2) => run_loop($updateIcon_if(str_in(a0), str_in(a1), a2)), 3),
   updateIcon: run_lib((a0, a1) => run_loop($updateIcon(str_in(a0), str_in(a1))), 2),
   updateLineNode: run_lib((a0) => run_loop($updateLineNode(str_in(a0))), 1),
   updateLine2: run_lib((a0, a1) => run_loop($updateLine2(str_in(a0), str_in(a1))), 2),
@@ -2435,7 +2447,7 @@ var dialogsview_default = {
   componentShowsHint: run_lib((a0) => run_loop($componentShowsHint(a0)), 1),
   "componentDescription.xournal": run_lib((a0) => str_out(run_loop($componentDescription_xournal(a0))), 1),
   "componentDescription.node": run_lib((a0, a1) => str_out(run_loop($componentDescription_node(a0, a1))), 2),
-  "componentDescription.pick": run_lib((a0, a1) => str_out(run_loop($componentDescription_pick(a0, a1))), 2),
+  "componentDescription.pick": run_lib((a0, a1, a2) => str_out(run_loop($componentDescription_pick(a0, a1, a2))), 3),
   componentDescription: run_lib((a0) => str_out(run_loop($componentDescription(str_in(a0)))), 1),
   componentHintNode: run_lib((a0) => run_loop($componentHintNode(a0)), 1),
   componentNote: run_lib((a0, a1, a2) => run_loop($componentNote(str_in(a0), str_in(a1), a2)), 3),

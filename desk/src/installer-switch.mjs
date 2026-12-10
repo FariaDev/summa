@@ -3,6 +3,21 @@ import {$,toast} from './state.mjs';
 import {t,LANGUAGE_EVENT} from './ui-text.mjs';
 
 let busy=false;
+/* Com a faixa em "Atualizada." a troca para o instalador não diz nada: a
+   versão empacotada oferecida é a mesma que já está no ar. Quem decide é o
+   resultado da checagem (`about-update.mjs`), não este painel. */
+let suppressed=false;
+
+/**
+ * Esconde (ou libera de novo) a oferta de troca enquanto a Mesa está atualizada.
+ * @param {boolean} value
+ * @example setInstallerSwitchSuppressed(true);
+ */
+export function setInstallerSwitchSuppressed(value){
+ suppressed=!!value;
+ const row=$('#about-installer-switch');
+ if(suppressed&&row)row.hidden=true;
+}
 
 /**
  * Oferece a troca só quando o host reconhece um formato nativo compatível (#187).
@@ -13,6 +28,7 @@ export async function refreshInstallerSwitch(){
  const row=$('#about-installer-switch');
  if(!row||busy)return;
  row.hidden=true;
+ if(suppressed)return;
  try{
   const target=await window.desk.updateSwitchTarget();
   if(!['exe','dmg','appimage'].includes(target||''))return;

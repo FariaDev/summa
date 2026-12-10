@@ -455,8 +455,9 @@ law dlg_upd_icone:
   {D.updateIcon("ok", "✓") == V.viewEl("span", [
     V.attrClass("update-icon"),
     V.ViewAttr{"data-state", "ok"},
+    V.ViewAttr{"data-icon", "check"},
     V.ViewAttr{"aria-hidden", "true"}
-  ], Con{V.viewText("✓"), Nil{}}) : V.ViewNode}
+  ], Nil{}) : V.ViewNode}
 
 law dlg_upd_linha_discreta:
   {D.updateLine2(M.msg("update.none"), M.msg1("update.checked.today", "time", "9:40")) == V.viewEl("p", [V.attrClass("update-text")], Con{
@@ -469,7 +470,7 @@ law dlg_upd_linha_discreta:
 
 law dlg_upd_repouso:
   {D.aboutUpdateChildren(D.UpdateIdle{}) == Con{
-    D.updateIcon("idle", "↻"),
+    D.updateIcon("idle", ""),
     Con{
       D.updateLineNode(D.updateIdleText()),
       Con{D.checkUpdateButton(), Nil{}}
@@ -715,7 +716,7 @@ law dlg_upd_resultado_incompleta:
 # ---------- about: painel "O que a Mesa usa" ----------
 
 law dlg_comp_ids:
-  {D.componentIds() == Con{"node", Con{"xournal", Nil{}}} : List<&2, String>}
+  {D.componentIds() == Con{"opencode", Con{"node", Con{"xournal", Nil{}}}} : List<&2, String>}
 
 law dlg_comp_estados:
   {D.componentStateText(D.CompOk{}) ++ "|" ++ D.componentStateText(D.CompUnknown{}) ++ "|"
@@ -740,9 +741,9 @@ law dlg_comp_bolinha:
     : String}
 
 law dlg_comp_descricao:
-  {D.componentDescription("node") ++ "|" ++ D.componentDescription("xournal") ++ "|"
+  {D.componentDescription("opencode") ++ "|" ++ D.componentDescription("node") ++ "|" ++ D.componentDescription("xournal") ++ "|"
     ++ D.componentDescription("outro")
-    == M.msg("component.desc.node") ++ "|" ++ M.msg("component.desc.xournal") ++ "|" ++ ""
+    == M.msg("component.desc.opencode") ++ "|" ++ M.msg("component.desc.node") ++ "|" ++ M.msg("component.desc.xournal") ++ "|" ++ ""
     : String}
 
 # A dica do host só entra quando o estado pede ação.

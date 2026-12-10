@@ -6,7 +6,7 @@ import {t,text,formatDate} from './ui-text.mjs';
 import {renderAboutLead,renderAboutOrigin,renderAboutUpdate,renderComponentChecking,renderHelpVersion} from './dialogs.mjs';
 import {showRows} from './tool-notices.mjs';
 import {isOffline,onOfflineChange} from './offline-state.mjs';
-import {refreshInstallerSwitch} from './installer-switch.mjs';
+import {refreshInstallerSwitch,setInstallerSwitchSuppressed} from './installer-switch.mjs';
 import {appendAboutUpdateSteps,megabytes,mountUpdatePanel,paintUpdateBar,paintUpdatePanel,pillProgressLabel,updateProgressLabels} from './update-progress-ui.mjs';
 
 /** @type {{status:string,version:string,received?:number,declared?:number,reason?:string}|null} */
@@ -58,6 +58,9 @@ function checkedLabel(at){
  return uiMessage('update.checked.date',{date:formatDate(when,{day:'2-digit',month:'2-digit'}),time:clock});
 }
 function updateStateOf(result){
+ /* "Atualizada." esconde a troca para o instalador (oferece a mesma versão);
+    qualquer outro resultado libera a oferta de novo. */
+ setInstallerSwitchSuppressed(result?.status==='current');
  syncUpdateNotice(result);
  if(result?.status==='update'){
   offlinePainted=false;
@@ -168,6 +171,9 @@ async function refreshMesaUpdate(manual){
   const state=updateStateOf(result);
   if(result?.status==='update')availableState=state;
   if(!hasActiveUpdate()&&!applyInFlight)renderAboutUpdate(state,aboutHandlers);
+  /* A checagem pode ter liberado a troca (não está mais atualizada): repintar
+     a oferta sem esperar reabrir o diálogo. */
+  if(result?.status!=='current')refreshInstallerSwitch();
  }catch(e){if(manual&&!hasActiveUpdate()){renderAboutUpdate(updateStateOf({status:'error'}),aboutHandlers);toast(e.message);}}
 }
 /* O painel de componentes pinta por conta própria, sem esperar a checagem da

@@ -60,6 +60,7 @@ const {registerFreeHost}=require('./free-host.cjs');
 const {registerStudyHost}=require('./study-host.cjs');
 const {registerPdfHost}=require('./pdf-host.cjs');
 const {registerUpdateHost}=require('./update-host.cjs');
+const {readOpenCodeVersionSync}=require('./src/agents/opencode-version.cjs');
 const {registerExecutableHost}=require('./executable-host.cjs');
 const {guardPermissions}=require('./web-guards.cjs');
 const {GGB_SCHEME}=require('./ggb-pack-protocol.cjs');
@@ -433,7 +434,7 @@ const toolHost={
  relink:()=>{persist();stopBridge('relink das ferramentas do tutor');},
 };
 const courseNotes=require('./course-notes-host.cjs').registerCourseNotesHost({registrar,shell,app,allowSender:trustedMainSender,t:key=>languageHost.t(key),current:()=>({courseId,root:courseId===FREE_ID?'':courses.find(entry=>entry.id===courseId)?.path||'',vault:config.vaultPath})});
-const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,dialog,allowSender:trustedMainSender,t:(key,args)=>languageHost.t(key,args),openCourseNote:courseNotes.open});
+const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,dialog,allowSender:trustedMainSender,t:(key,args)=>languageHost.t(key,args),openCourseNote:courseNotes.open,opencodeFacts:()=>{const facts=engineFacts();const foundPath=facts.opencode||'';return {found:!!(foundPath||facts.opencodeOld),version:String(facts.opencodeOld||(foundPath?readOpenCodeVersionSync(foundPath):''))};}});
 ggb.register(registrar);
 
 app.on('window-all-closed',()=>app.quit());

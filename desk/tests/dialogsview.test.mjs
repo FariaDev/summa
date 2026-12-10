@@ -230,6 +230,8 @@ test('settings: lista vazia vira uma linha e o "+" acrescenta', () => {
 test('help: versão como fato e os itens que a flag esconde', () => {
   renderHelpVersion('0.4.0');
   assert.equal(document.querySelector('#help-version').textContent, 'Summa 0.4.0');
+  renderHelpVersion('0.4.0 v0.4.0-63-g9dca5d3');
+  assert.equal(document.querySelector('#help-version').textContent, 'Summa 0.4.0', 'a ajuda também mostra só o número, sem o build');
   renderHelpVersion('');
   assert.equal(document.querySelector('#help-version').textContent, '');
   applyHelpFlags({studyContext: false, endDay: false, refsToggle: false});
@@ -258,8 +260,8 @@ test('about: lead com a versão (sem versão mantém o texto estático)', () => 
   assert.equal(aboutLead.textContent, before, 'sem versão o HTML estático fica');
   renderAboutLead('0.4.0');
   assert.equal(aboutLead.textContent, 'Versão 0.4.0 · licença GPL-3.0');
-  renderAboutLead('0.4.0 9dca5d3');
-  assert.equal(aboutLead.textContent, 'Versão 0.4.0 · 9dca5d3 · licença GPL-3.0', 'número e commit se separam pelo ponto médio');
+  renderAboutLead('0.4.0 v0.4.0-63-g9dca5d3');
+  assert.equal(aboutLead.textContent, 'Versão 0.4.0 · licença GPL-3.0', 'só o número da Summa: sufixo de build (hash) nunca vai para a tela');
 });
 
 test('about: origem normal, desenvolvimento, worktree e indisponível (#109)', () => {
@@ -306,10 +308,13 @@ test('about: a linha de atualização vem do núcleo e liga os handlers', () => 
   const box = aboutUpdate;
   assert.equal(box.children.length, 3, 'repouso: ícone + frase + ícone de verificar');
   assert.equal(box.children[0].attrs.get('class'), 'update-icon');
+  assert.equal(box.children[0].textContent, '', 'em repouso o ícone de estado não repete o ↻ do botão');
   assert.match(box.children[1].textContent, /uma vez por dia/);
   const verificar = box.children[2];
   assert.equal(verificar.attrs.get('id'), 'update-check');
-  assert.equal(verificar.attrs.get('aria-label'), 'Verificar de novo a Summa e o que ela usa', 'verificar é ícone com nome acessível');
+  assert.equal(verificar.attrs.get('aria-label'), 'Procurar atualização', 'verificar é ícone com nome acessível');
+  assert.equal(verificar.attrs.get('title'), 'Procurar atualização', 'e com title, como o Conferir');
+  assert.equal(verificar.textContent, '↻', 'um ↻ só na faixa: o do botão');
   verificar.listeners.get('click')({});
   assert.deepEqual(cliques, ['check']);
 
@@ -320,6 +325,8 @@ test('about: a linha de atualização vem do núcleo e liga os handlers', () => 
   renderAboutUpdate({$: 'UpdateNone', current: '0.4.0', checked: message('update.checked.today', {time: '9:40'})}, handlers);
   assert.match(box.children[1].textContent, /^Atualizada\. Conferido hoje às 9:40\.$/);
   assert.equal(box.children[0].attrs.get('data-state'), 'ok');
+  assert.equal(box.children[0].attrs.get('data-icon'), 'check', 'o selo ok é o ícone de check do app (andaime data-icon), não o glifo ✓ que lê como V');
+  assert.equal(box.children[0].textContent, '', 'sem texto de glifo no selo ok');
   assert.equal(box.children[2].attrs.get('id'), 'update-check', 'mesmo na última o botão fica');
   renderAboutUpdate({$: 'UpdateNone', current: '0.4.0', checked: ''}, handlers);
   assert.match(box.children[1].textContent, /^Atualizada\. Você está na v0\.4\.0\.$/, 'sem hora a frase diz a versão');
@@ -485,7 +492,7 @@ test('about: linha em dia traz só a descrição e nenhuma coluna de ações', (
 test('about: abertura do painel já pinta as linhas em Verificando…', () => {
   renderComponentChecking();
   const rows = componentRows.children;
-  assert.deepEqual(rows.map((r) => r.attrs.get('data-id')), ['node', 'xournal'], 'as 2 linhas nascem logo');
+  assert.deepEqual(rows.map((r) => r.attrs.get('data-id')), ['opencode', 'node', 'xournal'], 'as 3 linhas nascem logo');
   for (const row of rows) {
     assert.equal(row.children[0].children[0].children[3].textContent, 'Verificando…', `${row.attrs.get('data-id')} começa verificando`);
     assert.equal(row.children[0].children[0].children[2].attrs.get('data-state'), 'busy');
@@ -500,7 +507,7 @@ test('about: abertura do painel já pinta as linhas em Verificando…', () => {
 
 test('about: instalador (#148) abre o painel sem a linha do Node', () => {
   renderComponentChecking({systemNode: false});
-  assert.deepEqual(componentRows.children.map((r) => r.attrs.get('data-id')), ['xournal']);
+  assert.deepEqual(componentRows.children.map((r) => r.attrs.get('data-id')), ['opencode', 'xournal']);
 });
 
 test('pi-dialog: título/mensagem passam pelo host e os campos vão para #dialog-fields', () => {

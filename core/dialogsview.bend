@@ -616,13 +616,28 @@ def updateLogLabel() -> String:
   M.msg("update.log")
 
 # Ícone de estado da faixa (ok, new, busy, warn, idle): o glifo é decoração
-# (`aria-hidden`); quem lê o estado é o texto ao lado.
-def updateIcon(kind: String, glyph: String) -> V.ViewNode:
-  V.viewEl("span", [
-    V.attrClass("update-icon"),
-    V.attrData("state", kind),
-    V.attrAria("hidden", "true")
-  ], [V.viewText(glyph)])
+# (`aria-hidden`); quem lê o estado é o texto ao lado. Em repouso o glifo é
+# vazio: o único ↻ da faixa é o botão de verificar à direita. O ok é o ícone
+# de check do app (andaime `data-icon`, o mesmo SVG do popover de modelo):
+# glifo de texto "✓" lê-se como "V" na fonte da faixa.
+def updateIcon.if(kind: String, glyph: String, isOk: Bool) -> V.ViewNode:
+  match isOk:
+    case True{}:
+      V.viewEl("span", [
+        V.attrClass("update-icon"),
+        V.attrData("state", kind),
+        V.attrData("icon", "check"),
+        V.attrAria("hidden", "true")
+      ], Nil{})
+    case False{}:
+      V.viewEl("span", [
+        V.attrClass("update-icon"),
+        V.attrData("state", kind),
+        V.attrAria("hidden", "true")
+      ], [V.viewText(glyph)])
+
+def updateIcon(+kind: String, glyph: String) -> V.ViewNode:
+  updateIcon.if(kind, glyph, String.eq(kind, "ok"))
 
 # Uma frase só (a parte forte); `updateLine2` junta a parte discreta.
 def updateLineNode(text: String) -> V.ViewNode:
@@ -709,7 +724,7 @@ def updateRestartButton() -> V.ViewNode:
 def aboutUpdateChildren(s: UpdateState) -> List<&2, V.ViewNode>:
   match s:
     case UpdateIdle{}:
-      [updateIcon("idle", "↻"), updateLineNode(updateIdleText()), checkUpdateButton()]
+      [updateIcon("idle", ""), updateLineNode(updateIdleText()), checkUpdateButton()]
     case UpdateChecking{}:
       [updateIcon("busy", "…"), updateLineNode(updateCheckingText())]
     case UpdateNone{current, checked}:
@@ -805,7 +820,7 @@ def aboutUpdateChildren(s: UpdateState) -> List<&2, V.ViewNode>:
 
 # ---------- about: painel "Componentes" ----------
 
-# Node e Xournal++ com versão instalada e estado. São informativos
+# OpenCode, Node e Xournal++ com versão instalada e estado. São informativos
 # (dica/link): o app não os toca.
 type ComponentState is Data:
   CompOk{}
@@ -821,11 +836,12 @@ type ComponentState is Data:
 type ComponentRow is Data:
   ComponentRow{id: String, label: String, version: String, state: ComponentState, hint: String, link: String, linkLabel: String, action: U.ToolAction, ahead: Bool, run: U.ToolRun}
 
-# A ordem do painel é decisão do núcleo: Node, Xournal++. A Mesa não é linha:
-# a versão dela já está no cabeçalho e o estado dela na faixa de atualização
-# acima ("O que a Mesa usa" lista o que ela usa, não ela mesma).
+# A ordem do painel é decisão do núcleo: OpenCode (o motor do tutor), Node,
+# Xournal++. A Mesa não é linha: a versão dela já está no cabeçalho e o estado
+# dela na faixa de atualização acima ("O que a Mesa usa" lista o que ela usa,
+# não ela mesma).
 def componentIds() -> List<&2, String>:
-  ["node", "xournal"]
+  ["opencode", "node", "xournal"]
 
 def componentStateText(s: ComponentState) -> String:
   match s:
@@ -921,11 +937,15 @@ def componentDescription.node(isNode: Bool, isXournal: Bool) -> String:
     case False{}:
       componentDescription.xournal(isXournal)
 
-def componentDescription.pick(isNode: Bool, isXournal: Bool) -> String:
-  componentDescription.node(isNode, isXournal)
+def componentDescription.pick(isOpencode: Bool, isNode: Bool, isXournal: Bool) -> String:
+  match isOpencode:
+    case True{}:
+      M.msg("component.desc.opencode")
+    case False{}:
+      componentDescription.node(isNode, isXournal)
 
 def componentDescription(+id: String) -> String:
-  componentDescription.pick(String.eq(id, "node"), String.eq(id, "xournal"))
+  componentDescription.pick(String.eq(id, "opencode"), String.eq(id, "node"), String.eq(id, "xournal"))
 
 def componentHintNode(parts: List<&2, V.ViewNode>) -> V.ViewNode:
   V.viewEl("small", [V.attrClass("component-hint")], parts)

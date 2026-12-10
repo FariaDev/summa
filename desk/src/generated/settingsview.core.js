@@ -1276,8 +1276,15 @@ function $dialogsview_updateIncompleteText(_version_0, _reason_0) {
 function $dialogsview_updateLogLabel() {
   return $msg_msg("update.log");
 }
+function $dialogsview_updateIcon_if(_kind_0, _glyph_0, _isOk_0) {
+  if (_isOk_0) {
+    return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrData("icon", "check"), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } } }, { $: "Nil" });
+  } else {
+    return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } }, { $: "Con", head: $$view_viewText(_glyph_0), tail: { $: "Nil" } });
+  }
+}
 function $dialogsview_updateIcon(_kind_0, _glyph_0) {
-  return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } }, { $: "Con", head: $$view_viewText(_glyph_0), tail: { $: "Nil" } });
+  return $dialogsview_updateIcon_if(_kind_0, _glyph_0, $$String_eq(_kind_0, "ok"));
 }
 function $dialogsview_updateLineNode(_text_0) {
   return $view_viewEl("p", { $: "Con", head: $$view_attrClass("update-text"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("update-main"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_text_0), tail: { $: "Nil" } }), tail: { $: "Nil" } });
@@ -1314,7 +1321,7 @@ function $dialogsview_updateRestartButton() {
 }
 function $dialogsview_aboutUpdateChildren(_s_0) {
   if (_s_0.$ === "UpdateIdle") {
-    return { $: "Con", head: $$dialogsview_updateIcon("idle", "↻"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateIdleText()), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
+    return { $: "Con", head: $$dialogsview_updateIcon("idle", ""), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateIdleText()), tail: { $: "Con", head: $$dialogsview_checkUpdateButton(), tail: { $: "Nil" } } } };
   } else if (_s_0.$ === "UpdateChecking") {
     return { $: "Con", head: $$dialogsview_updateIcon("busy", "…"), tail: { $: "Con", head: $$dialogsview_updateLineNode($$dialogsview_updateCheckingText()), tail: { $: "Nil" } } };
   } else if (_s_0.$ === "UpdateNone") {
@@ -1377,7 +1384,7 @@ function $dialogsview_aboutUpdateChildren(_s_0) {
   }
 }
 function $dialogsview_componentIds() {
-  return { $: "Con", head: "node", tail: { $: "Con", head: "xournal", tail: { $: "Nil" } } };
+  return { $: "Con", head: "opencode", tail: { $: "Con", head: "node", tail: { $: "Con", head: "xournal", tail: { $: "Nil" } } } };
 }
 function $dialogsview_componentStateText(_s_0) {
   if (_s_0.$ === "CompOk") {
@@ -1467,11 +1474,15 @@ function $dialogsview_componentDescription_node(_isNode_0, _isXournal_0) {
     return $dialogsview_componentDescription_xournal(_isXournal_0);
   }
 }
-function $dialogsview_componentDescription_pick(_isNode_0, _isXournal_0) {
-  return $dialogsview_componentDescription_node(_isNode_0, _isXournal_0);
+function $dialogsview_componentDescription_pick(_isOpencode_0, _isNode_0, _isXournal_0) {
+  if (_isOpencode_0) {
+    return $msg_msg("component.desc.opencode");
+  } else {
+    return $dialogsview_componentDescription_node(_isNode_0, _isXournal_0);
+  }
 }
 function $dialogsview_componentDescription(_id_0) {
-  return $dialogsview_componentDescription_pick($$String_eq(_id_0, "node"), $$String_eq(_id_0, "xournal"));
+  return $dialogsview_componentDescription_pick($$String_eq(_id_0, "opencode"), $$String_eq(_id_0, "node"), $$String_eq(_id_0, "xournal"));
 }
 function $dialogsview_componentHintNode(_parts_0) {
   return $view_viewEl("small", { $: "Con", head: $$view_attrClass("component-hint"), tail: { $: "Nil" } }, _parts_0);
@@ -2608,6 +2619,7 @@ var settingsview_default = {
   "dialogsview:updateIncompleteText.if": run_lib((a0, a1, a2) => str_out(run_loop($dialogsview_updateIncompleteText_if(str_in(a0), str_in(a1), a2))), 3),
   "dialogsview:updateIncompleteText": run_lib((a0, a1) => str_out(run_loop($dialogsview_updateIncompleteText(str_in(a0), str_in(a1)))), 2),
   "dialogsview:updateLogLabel": run_lib(() => str_out(run_loop($dialogsview_updateLogLabel())), 0),
+  "dialogsview:updateIcon.if": run_lib((a0, a1, a2) => run_loop($dialogsview_updateIcon_if(str_in(a0), str_in(a1), a2)), 3),
   "dialogsview:updateIcon": run_lib((a0, a1) => run_loop($dialogsview_updateIcon(str_in(a0), str_in(a1))), 2),
   "dialogsview:updateLineNode": run_lib((a0) => run_loop($dialogsview_updateLineNode(str_in(a0))), 1),
   "dialogsview:updateLine2": run_lib((a0, a1) => run_loop($dialogsview_updateLine2(str_in(a0), str_in(a1))), 2),
@@ -2634,7 +2646,7 @@ var settingsview_default = {
   "dialogsview:componentShowsHint": run_lib((a0) => run_loop($dialogsview_componentShowsHint(a0)), 1),
   "dialogsview:componentDescription.xournal": run_lib((a0) => str_out(run_loop($dialogsview_componentDescription_xournal(a0))), 1),
   "dialogsview:componentDescription.node": run_lib((a0, a1) => str_out(run_loop($dialogsview_componentDescription_node(a0, a1))), 2),
-  "dialogsview:componentDescription.pick": run_lib((a0, a1) => str_out(run_loop($dialogsview_componentDescription_pick(a0, a1))), 2),
+  "dialogsview:componentDescription.pick": run_lib((a0, a1, a2) => str_out(run_loop($dialogsview_componentDescription_pick(a0, a1, a2))), 3),
   "dialogsview:componentDescription": run_lib((a0) => str_out(run_loop($dialogsview_componentDescription(str_in(a0)))), 1),
   "dialogsview:componentHintNode": run_lib((a0) => run_loop($dialogsview_componentHintNode(a0)), 1),
   "dialogsview:componentNote": run_lib((a0, a1, a2) => run_loop($dialogsview_componentNote(str_in(a0), str_in(a1), a2)), 3),

@@ -1195,7 +1195,7 @@ await withArtifacts('primeira-abertura',async ctx=>{
 // Updater por clique + painel "Componentes": a rede é falsa (os handlers são
 // sobrescritos; TEST_MODE jamais fala com a rede) e o que se confere é a árvore
 // do núcleo (`core/dialogsview.bend`) colada no Sobre — a linha do update, o
-// corpo da Release e as quatro linhas na ordem de `componentIds`.
+// corpo da Release e as três linhas na ordem de `componentIds`.
 await withArtifacts('atualizacao',async ctx=>{
  const runtime=ctx.runtime=newRuntime('atualizacao');
  seedCourse(runtime,'Upd');
@@ -1211,7 +1211,7 @@ await withArtifacts('atualizacao',async ctx=>{
   ipcMain.handle('update-check',async()=>({status:'update',version:'9.9.9',notes:'Corpo da Release de teste',url:'https://example.com/release-notes',current:'0.4.0'}));
   ipcMain.removeHandler('components');
   ipcMain.handle('components',async()=>({rows:[
-   {id:'claude',label:'Claude Code',version:'2.1.302',state:'ok',hint:'Em ~/.local/bin.',canUpdate:true},
+   {id:'opencode',label:'OpenCode',version:'2.2.4',state:'ok',canUpdate:false},
    {id:'node',label:'Node',version:'22.18.0',state:'warn',note:'abaixo de 22.19 — o motor exige Node 22.19+'},
    {id:'xournal',label:'Xournal++',version:'1.2.5',state:'outdated',latest:'1.2.7',link:'https://github.com/xournalpp/xournalpp/releases/latest',linkLabel:'Abrir o site'},
   ]}));
@@ -1225,10 +1225,10 @@ await withArtifacts('atualizacao',async ctx=>{
  assert.equal(await page.locator('#update-notes').getAttribute('data-url'),'https://example.com/release-notes','O que mudou abre pelo handler OpenLink');
  assert.equal(await page.locator('#update-apply').textContent(),'Atualizar e reiniciar');
  assert.equal(await page.locator('#about-update .update-notes').textContent(),'Corpo da Release de teste','o que mudou é o corpo da Release');
- assert.deepEqual(await page.locator('#component-rows .component-row').evaluateAll(es=>es.map(e=>e.dataset.id)),['claude','node','xournal'],'ordem: Claude Code, Node, Xournal++ (a Mesa não é linha)');
+ assert.deepEqual(await page.locator('#component-rows .component-row').evaluateAll(es=>es.map(e=>e.dataset.id)),['opencode','node','xournal'],'ordem: OpenCode, Node, Xournal++ (a Mesa não é linha)');
  // o painel nasce "Verificando…" e a checagem (falsa) chega no mesmo lugar (C3)
  await page.waitForFunction(()=>![...document.querySelectorAll('#component-rows .component-state')].some(e=>e.textContent==='Verificando…'),undefined,{timeout:8000});
- assert.equal(await page.locator('#component-rows [data-id="claude"] .component-state').textContent(),'em dia');
+ assert.equal(await page.locator('#component-rows [data-id="opencode"] .component-state').textContent(),'em dia');
  assert.equal(await page.locator('#component-rows [data-id="node"] .component-state').textContent(),'abaixo de 22.19 — o motor exige Node 22.19+','aviso de Node antigo vem do núcleo');
  assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-link').textContent(),'Abrir o site');
  assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-update').count(),0,'Xournal++ é só informativo (nunca ganha botão)');
