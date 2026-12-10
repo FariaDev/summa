@@ -278,7 +278,7 @@ function pendingMessagesForRecovery(file, messages) {
   const pending = Array.isArray(metadata?.pendingMessages) ? pendingMessages(metadata.pendingMessages) : [];
   if (!pending.length) return null;
   const current = Array.isArray(messages) ? messages : [];
-  const sidecarDelivery = validateDelivery(metadata?.delivery) ? metadata.delivery : null;
+  const sidecarDelivery = metadata && validateDelivery(metadata.delivery) ? metadata.delivery : null;
   const descriptorDelivery = recordedDelivery(file);
   const identityKnown = sidecarDelivery !== null && descriptorDelivery !== null;
   const sameDelivery = identityKnown && deliveryCore.sameNativeIdentity(sidecarDelivery.id, descriptorDelivery.id);
