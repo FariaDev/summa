@@ -13,7 +13,6 @@
    Motor pelo ambiente: `LEARNING_DESK_OPENCODE` (binário 2.x). Sem nenhum, PULA. */
 
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';

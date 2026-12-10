@@ -81,7 +81,6 @@ await withArtifacts('caminhos-reticencias', async (ctx) => {
   await page.locator('#settings-sec-materias:not([hidden])').waitFor({timeout: 15000});
   await layoutStable(page, '#settings-sec-materias');
   await reviewShot(page, SHOT_DIR, 'antes-depois-materias-escuro-1400.png');
-  const dark = await pathFacts();
 
   assert.equal(courseFacts?.title, deepCourse, `o title guarda a pasta completa da matéria (viu ${JSON.stringify(courseFacts)})`);
   assert.equal(courseFacts?.ellipsis, 'ellipsis', `a pasta corta com reticências (viu ${JSON.stringify(courseFacts)})`);

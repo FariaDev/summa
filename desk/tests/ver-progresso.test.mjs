@@ -10,7 +10,6 @@ import {createRequire} from 'node:module';
 import {progressText} from '../src/extensions/summa-progresso/guide.mjs';
 import {viewProgress} from '../src/extensions/summa-progresso/client.mjs';
 import {progressTool, mesaTools} from '../src/extensions/summa-mcp/tools.mjs';
-import {message} from '../src/i18n.mjs';
 import {createActivityBridge} from '../activity-bridge.cjs';
 import {createStudyServices} from '../src/study-data/services.cjs';
 

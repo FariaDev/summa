@@ -6,7 +6,6 @@ import {gravador} from '../src/quadro/kit-roteiro/gravar.mjs';
 import {inspecionar} from '../src/quadro/kit-roteiro/inspecionar.mjs';
 import {palco} from '../src/quadro/kit-roteiro/palco.mjs';
 import {VIEW_PIECE_DESCRIPTION, VIEW_PIECE_FIELDS, formatarPassosAviso, hasPieceViewWarning, pieceViewText} from '../src/extensions/mesa-peca/guide.mjs';
-import {viewPiece} from '../src/extensions/mesa-activity/client.mjs';
 import {activityTools} from '../src/extensions/summa-mcp/tools.mjs';
 import {specRoteiro} from './fixtures/quadro-roteiros.mjs';
 
