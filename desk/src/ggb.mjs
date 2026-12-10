@@ -193,8 +193,19 @@ function hideBoardLoading(){
  renderGgbState();
 }
 window.desk.onGgbReady?.((status)=>{
- if(status?.ok){hideBoardLoading();if(S.ggbActive)sendGgbRect();return;}
+ /* Só a transição manda o retângulo: o host anuncia de novo a cada `ggb-view`
+    com o applet pronto, e reenviar a cada anúncio viraria um vai-e-vem sem
+    fim — que ainda por cima reabria a view depois de um `visible:false`
+    explícito e deixava a captura do fechamento assentar na frente da
+    atrasada (`ggb-snapshot-course-ui`). */
+ if(status?.ok){
+  const uncover=boardLoading||boardFailed;
+  hideBoardLoading();
+  if(uncover&&S.ggbActive)sendGgbRect();
+  return;
+ }
  if(!S.ggbActive)return;
+ const alreadyFailed=boardFailed;
  boardLoading=false;
  boardFailed=true;
  clearTimeout(noteTimer);
@@ -204,7 +215,7 @@ window.desk.onGgbReady?.((status)=>{
  el.hidden=false;
  syncGgbHint();
  renderGgbState();
- sendGgbRect();
+ if(!alreadyFailed)sendGgbRect();
 });
 export function showBoardStatus(status){
  const back=$('#ggb-back');
