@@ -340,7 +340,7 @@ export function wireBootHosts(deps: WireBootDeps) {
  const quizSecaoLivro=requireLocal('./livros/secao-quiz.cjs').registrarQuizSecao(depsAtividadeLivro);
  const provaCapituloLivro=requireLocal('./livros/prova-capitulo.cjs').registrarProvaCapitulo(depsAtividadeLivro);
  const exerciciosLivro=registrarExercicios(depsAtividadeLivro);
- /* O tutor de livros é exceção nomeada do registrador (#633) e espera o ipcMain cru: quem o entrega é o callback do main, neste mesmo ponto da fiação. */
+ /* O tutor de livros registra pelo registrador único (#633): quem o entrega é o callback do main (`registerTutorLivro`), neste mesmo ponto da fiação. */
  const tutorLivro=deps.registerTutorLivro({
   engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>lang().tutorT(key,args),openCodeDefault,
   emit:(id,state)=>{if(live.win&&!live.win.isDestroyed())live.win.webContents.send('livros-tutor-evento',{id,state});},
