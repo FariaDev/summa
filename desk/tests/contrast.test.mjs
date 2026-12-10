@@ -150,6 +150,41 @@ test('piso de legibilidade: nenhum font-size a 10px no CSS (D2)', () => {
   assert.deepEqual(offenders, [], `texto a 10px: ${JSON.stringify(offenders)}`);
 });
 
+test('no hover, --faint e --success-text passam AA nos dois temas (#819)', () => {
+  /* A9: no claro os dois ficavam a 4,1:1 sobre --hover; o par real de texto
+     sobre o fundo de hover pede os mesmos 4,5:1 do texto comum. */
+  for (const theme of THEMES) {
+    for (const fg of ['faint', 'success-text']) {
+      assertContrast(themeToken(fg)[theme], themeToken('hover')[theme], 4.5, `${theme} --${fg} em --hover`);
+    }
+  }
+});
+
+test('a borda forte passa 3:1 sobre --raised nos dois temas e sobre --hover no escuro (#819)', () => {
+  /* A9: no escuro, 2,3:1 sobre --raised e 2,5:1 sobre --hover — borda de
+     controle pede 3:1 (WCAG 1.4.11) nas superfícies onde ela aparece. */
+  for (const theme of THEMES) {
+    assertContrast(themeToken('border-strong')[theme], themeToken('raised')[theme], 3, `${theme} --border-strong em --raised`);
+  }
+  assertContrast(themeToken('border-strong').dark, themeToken('hover').dark, 3, 'dark --border-strong em --hover');
+});
+
+test('o texto desabilitado segue legível: --fg na opacidade global passa AA sobre --surface (#819)', () => {
+  /* A10: a opacidade antiga (.45) compunha o texto a ~3:1 no claro — um botão
+     de texto desabilitado novo nasceria ilegível. A regra vale para o botão
+     comum; as exceções com opacidade 1 continuam em style.css. */
+  const rule = css.match(/button:disabled\{[^}]*opacity:([\d.]+)/);
+  assert.ok(rule, 'style.css: esperado opacity na regra button:disabled');
+  const opacity = Number(rule[1]);
+  const blend = (/** @type {string} */ fg, /** @type {string} */ bg) => '#' + [1, 3, 5]
+    .map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * opacity + parseInt(bg.slice(i, i + 2), 16) * (1 - opacity)).toString(16).padStart(2, '0'))
+    .join('');
+  for (const theme of THEMES) {
+    const surface = themeToken('surface')[theme];
+    assertContrast(blend(themeToken('fg')[theme], surface), surface, 4.5, `${theme} --fg desabilitado (opacidade ${opacity}) em --surface`);
+  }
+});
+
 /**
  * Valor cru do token de tamanho (sem light-dark).
  * @param {string} name

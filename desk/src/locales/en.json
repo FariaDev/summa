@@ -471,6 +471,7 @@
   "check.unavailableToast": "{label} is not available on this computer.",
   "chrome.courseSwitch": "Switch course",
   "chrome.courses": "Courses",
+  "chrome.skipLink": "Skip to the tutor",
   "chrome.palette.aria": "Search actions",
   "chrome.palette.text": "Search…",
   "chrome.palette.title": "Search for an action by name",

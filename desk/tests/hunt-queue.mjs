@@ -230,7 +230,12 @@ await withArtifacts('hunt-queue',async ctx=>{
  await queueIn(['fica antes','falhar na fila','fica depois']);
  assert.equal(await page.locator('.queue-item .queue-steer-now').count(),3);
  await page.locator('.queue-item .queue-steer-now').nth(1).click();
- await toastWait(page,'OpenCode recusou');
+ /* O texto da recusa é o de `err.opencode.refused` composto com
+    `err.send.refused` ("Nada foi enviado ao tutor: … nada foi escrito …"):
+    o #837 (5ccb5a3a) tirou "O OpenCode recusou" e o HTTP da frase na
+    varredura de textos, então o hunt espera o núcleo que ficou — a recusa
+    provada, nada escrito — em vez do nome do motor (#840). */
+ await toastWait(page,'nada foi escrito');
  await page.waitForFunction(()=>[...document.querySelectorAll('.queue-item span')].map(el=>el.textContent).join('|')==='fica antes|falhar na fila|fica depois',undefined,{timeout:10000});
  const restored=JSON.parse(fs.readFileSync(path.join(runtime,'pending.json'),'utf8'));
  assert.deepEqual(restored[current].items.map(item=>item.text),['fica antes','falhar na fila','fica depois'],'o item recusado voltou ao disco na posição original');
