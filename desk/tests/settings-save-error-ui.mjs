@@ -5,6 +5,18 @@
 // arquivo de volta) conclui. Causa raiz: sob `LEARNING_DESK_RUNTIME` o
 // `save-config` pulava a escrita (`persistConfig=false`) e a exceção nunca
 // nascia; ver `boot-save-config.test.mjs` para o contrato do main.
+//
+// Rodada 5: o mesmo contrato com a pasta do runtime só leitura (0555) na
+// aba Mesa, com edição de verdade — o caso que importa: a pessoa muda o
+// título, o temporário da escrita atômica não nasce (EACCES) e o aviso
+// aparece com o diálogo aberto e a edição preservada. Sem edição, o
+// Salvar só fecha sem escrever (#42: não havia nada a salvar) — era o
+// silêncio que o roteiro do avaliador fotografava como sucesso nas
+// rodadas 4/5. O #882 provou esta pasta só no handler
+// (`boot-save-config`) e esta janela só com o arquivo virar diretório
+// (EISDIR); aqui a pasta fecha na janela. Este cenário já passa na main
+// sem conserto nenhum: é trava, não prova de correção. No Windows,
+// chmod não bloqueia a escrita (mesma ressalva do teste de unidade).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,6 +79,42 @@ await withArtifacts('settings-save-error', async (ctx) => {
  const disk = JSON.parse(fs.readFileSync(configFile, 'utf8'));
  assert.equal(disk.courses[0].name, 'Cálculo I alterado', 'o segundo Salvar grava a config');
  assert.deepEqual(errors, [], 'nenhum erro de página');
+
+ /* Pasta do runtime só leitura (0555), aba Mesa do avaliador com o título
+    editado: o temporário da escrita atômica não nasce (EACCES) — o aviso
+    aparece com o diálogo aberto, o disco fica intacto e, com a pasta
+    gravável de novo, o mesmo Salvar grava o título. */
+ if (process.platform !== 'win32') {
+  const beforeDisk = fs.readFileSync(configFile, 'utf8');
+  await page.keyboard.press('ControlOrMeta+,');
+  await page.waitForSelector('#settings-dialog[open]', {timeout: 15000});
+  await page.locator('#settings-tab-mesa').click();
+  await page.locator('#cfg-title').fill('Mesa alterada');
+  fs.chmodSync(runtime, 0o555);
+  try {
+   await page.locator('#settings-save').click();
+   await page.waitForFunction(() => {
+    const box = document.querySelector('#settings-error');
+    return box && !box.hidden && box.textContent.trim();
+   }, undefined, {timeout: 15000});
+   await reviewShot(page, out, 'falha-gravacao-pasta-claro-1400.png');
+   const state = await page.evaluate(() => ({
+    open: document.querySelector('#settings-dialog')?.open,
+    error: document.querySelector('#settings-error')?.textContent.trim(),
+    title: document.querySelector('#cfg-title')?.value,
+   }));
+   assert.equal(state.open, true, 'com a pasta só leitura, o diálogo continua aberto');
+   assert.ok(state.error?.toLowerCase().includes('não foi possível salvar'), `o aviso diz que não salvou: ${state.error}`);
+   assert.equal(state.title, 'Mesa alterada', 'o título digitado continua no campo');
+   assert.equal(fs.readFileSync(configFile, 'utf8'), beforeDisk, 'nada foi gravado no disco');
+  } finally {
+   fs.chmodSync(runtime, 0o755);
+  }
+  await page.locator('#settings-save').click();
+  await page.waitForFunction(() => !document.querySelector('#settings-dialog')?.open, undefined, {timeout: 15000});
+  assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).desk?.title, 'Mesa alterada', 'com a pasta gravável, o mesmo Salvar grava o título');
+  assert.deepEqual(errors, [], 'nenhum erro de página no cenário da pasta só leitura');
+ }
 });
 
-console.log('settings-save-error-ui: PASS — falha de gravação vira #settings-error visível, diálogo aberto e valor preservado.');
+console.log('settings-save-error-ui: PASS — falha de gravação vira #settings-error visível, diálogo aberto e valor preservado (arquivo-diretório e pasta 0555 na aba Mesa).');
