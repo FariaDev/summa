@@ -80,9 +80,9 @@ function registrarTutorLivro({runtime,registrar,allowSender,engine,connect,emit,
    if(registro(descriptor)?.courseId===nome(id))return descriptor;
   }
   if(!criar)return '';
-  const motor=engine()==='claude'?'claude':'opencode';
+  const motor='opencode';
   const descriptor=conversas.createNativeConversation({runtime,courseId:nome(id),engine:motor,
-   ...(motor==='opencode'?padraoDoMotor():{})});
+   ...padraoDoMotor()});
   const criado=registro(descriptor);
   atomicWrite(file,JSON.stringify({id:criado?.id,engine:motor})+'\n');
   return descriptor;

@@ -746,7 +746,6 @@
   "err.chatlib.labelLimit": "The library reached its limit of labels.",
   "err.chatlib.sizeLimit": "The sessions library reached its limit.",
   "err.chatlib.unreadable": "The sessions library is unreadable. The file was preserved.",
-  "err.claude.recordMissingShort": "The record of this session is unavailable; the file was kept.",
   "err.compaction.controlOpenCode": "OpenCode compacts on its own when needed; there is no automatic compaction control here.",
   "err.conferir.platform": "Check is available on macOS and Windows.",
   "err.conferir.windowGone": "That window is no longer open. Refresh the list and pick again.",

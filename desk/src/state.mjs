@@ -351,8 +351,7 @@ function updateSettings(result){
  updateMeter(result?.contextUsage||result?.state?.contextUsage);
  renderAutoCompact(result?.state);
  updateCheckButton();
- const claudeModel=result?.state?.selection?.model;
- renderModelPicker({catalog:S.modelCatalog,engine:S.engine,selected:S.engine==='claude'&&result?.state?.selection?['anthropic',claudeModel&&claudeModel!=='default'?claudeModel:'']:(current?[current.provider,current.id]:null),effort:result?.state?.thinkingLevel||defaultEffort(S.engine)});
+ renderModelPicker({catalog:S.modelCatalog,engine:S.engine,selected:current?[current.provider,current.id]:null,effort:result?.state?.thinkingLevel||defaultEffort(S.engine)});
   const levels=result?.levels||[];
  const level=result?.state?.thinkingLevel||defaultEffort(S.engine);
  S.effortLevels=levels.length||!isNativeEngine(S.engine)?levels:['default'];
@@ -362,7 +361,7 @@ function updateSettings(result){
     estado da sessão, nunca some do indicador por causa de lista parcial (#528). */
  const shown=picked||current;
  /* O indicador mostra o nome curto: "DeepSeek: DeepSeek V4.1 Flash" vira "DeepSeek V4.1 Flash" (ajustes do indicador). */
- const source=S.engine==='claude'?{provider:'anthropic',id:''}:(shown||{provider:'',id:''});
+ const source=shown||{provider:'',id:''};
  setTutorChoice(shown?shortModelName(translate(shown.name||shown.id)):'',level,source.provider,source.id);
  paintEffortStrip();/* depois da escolha: a frase de um nível só depende de haver modelo */
  setModelPickerDisabled(S.busy||S.uncertain||capabilities().modelSelection!==true);
