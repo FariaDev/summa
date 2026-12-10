@@ -1,5 +1,6 @@
 // @ts-check
 import './composer/composer-field-element.mjs';
+import {tempoMark} from './startup-marks.mjs';
 import {bindPointerDrag} from './pointer-drag.mjs';
 import {xournalMenuAvailable} from './study/xournal-menu.mjs';
 import {icon} from '../icons.mjs';
@@ -775,7 +776,7 @@ syncPaletteField();
    do GeoGebra focado, quando o keydown do renderer não chega. */
 window.desk.onMenuPalette?.(()=>{if(!document.querySelector('dialog[open]'))openPalette();});
 try{
- const data=await window.desk.init(),firstRunReady=firstRunBoot.prepare(data);
+ const data=await window.desk.init(),firstRunReady=firstRunBoot.prepare(data);tempoMark('summa:init-data');
  /* A primeira abertura entra ANTES dos leitores: a aba Livre pinta no
     `loadCourse` e, sem isto, a tela chegava depois dela (corrida que os testes
     de janela viam como clique interceptado). */
@@ -783,7 +784,7 @@ try{
  await layoutPresetsUi.refresh();
  setTabsCourses(localizeFreeCourse(data.courses));
  await loadCourse(data);
- renderTabsView();renderMenus();updateReviewBadge();await applyTabChoice();
+ renderTabsView();renderMenus();updateReviewBadge();await applyTabChoice();tempoMark('summa:interactive',composerField()?'composer-focusable':'composer-missing');requestAnimationFrame(()=>requestAnimationFrame(()=>tempoMark('summa:first-paint')));
  if(!isFirstRun()&&engineReady(data))connect().catch(()=>{});
  showTutorState();if(data.corruptConfigBackup&&!isFirstRun())toast(t(data.corruptConfigRecovered?'config.corruptRecovered':'config.corruptBackedUp',{file:data.corruptConfigBackup}));await showPendingReleaseNotes(data,{firstRun:isFirstRun()});showSwitchNote({firstRun:isFirstRun()});/* #664/#684: na primeira abertura o aviso mora no slot dela (first-run.mjs), não no toast */
 }catch(e){toast(e.message);showTutorState();}
