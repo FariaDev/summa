@@ -83,7 +83,7 @@ const setupFacts=page=>page.evaluate(()=>{
 /* Captura sem caminho real: pasta de dados e pasta escolhida mostram só o
    nome da última pasta durante a foto (o mesmo mascaramento do first-run). */
 async function shot(page,name){
- const selector='#setup-data-path,#setup-chosen-folder,#setup-ready-login,#setup-summary dd:not(.setup-data)';
+ const selector='#setup-data-path,#setup-chosen-folder,#setup-ready-login,#setup-providers code,#setup-summary dd:not(.setup-data)';
  const masked=await page.evaluate(sel=>[...document.querySelectorAll(sel)].map(el=>{const real=el.textContent;el.textContent=real.replace(/\/[^ ·]*\/([^/ ·]+)/g,'…/$1').replace(/\\[^\\ ·]*\\([^\\ ·]+)/g,'…\\$1');return real;}),selector);
  await page.screenshot({path:path.join(SHOTS_DIR,name),animations:'disabled'});
  await page.evaluate(({sel,real})=>{[...document.querySelectorAll(sel)].forEach((el,i)=>{el.textContent=real[i];});},{sel:selector,real:masked});
@@ -274,11 +274,17 @@ await withArtifacts(`primeira-abertura-limpa-${CASO}`,async ctx=>{
  assert.deepEqual(resumo.errosPagina,[],`erros de página recebidos: ${resumo.errosPagina.join(' | ')}`);
  assert.deepEqual(resumo.errosLog,[],`erros no desk.log recebidos: ${resumo.errosLog.join(' | ')}`);
  resumo.msTotal=Date.now()-startedAt;
- /* O resumo vai para evidencias/ na PR: nada de caminho da máquina nele. */
- const resumoLimpo=JSON.stringify(resumo,null,2)
-  .replaceAll(runtime,'<runtime-temporario>')
-  .replaceAll(BINARIO_REAL||'\0','<binario-opencode-fixado>');
- fs.writeFileSync(path.join(SHOTS_DIR,`${OS_TAG}-${CASO}.json`),`${resumoLimpo}\n`);
+ /* O resumo vai para evidencias/ na PR: nada de caminho da máquina nele.
+    A troca é sobre os valores, não sobre o JSON já escapado — no Windows a
+    barra escapada (`\\`) não casa com o caminho cru e o resumo vazava o
+    caminho do runner. */
+ const semCaminhos=value=>{
+  if(typeof value==='string')return value.replaceAll(runtime,'<runtime-temporario>').replaceAll(BINARIO_REAL||'\0','<binario-opencode-fixado>');
+  if(Array.isArray(value))return value.map(semCaminhos);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,semCaminhos(v)]));
+  return value;
+ };
+ fs.writeFileSync(path.join(SHOTS_DIR,`${OS_TAG}-${CASO}.json`),`${JSON.stringify(semCaminhos(resumo),null,2)}\n`);
 });
 console.log('primeira-abertura-limpa-ui: ok');
 
