@@ -5,6 +5,8 @@ name: Capturas do conserto (temporário)
 # ficam commitadas em evidencias/.
 on:
   workflow_dispatch:
+  push:
+    branches: [bug-deteccao-pos-install]
     inputs:
       filtro:
         description: Filtro do npm run ui que gera as capturas
