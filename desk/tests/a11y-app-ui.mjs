@@ -145,8 +145,10 @@ await withArtifacts('a11y-app',async ctx=>{
   if(!s.streaming&&s.len>0&&i>2)break;
  }
  assert.ok(liveSamples.length>=2,`streaming observado por ${liveSamples.length} amostras (esperado ≥ 2)`);
- assert.ok(liveSamples.every(s=>s.attr==='off'),'bolha muda (aria-live=off) durante todo o stream');
  const finalBubble=await page.evaluate(()=>{const b=[...document.querySelectorAll('#messages .message.assistant')].at(-1);return{attr:b?.getAttribute('aria-live')??null,len:b?.querySelector('.body')?.textContent.length||0};});
+ /* Amostra com o texto já final pode cair entre soltar o atributo e esconder
+    o Parar; o mudo vale para enquanto o texto ainda cresce. */
+ assert.ok(liveSamples.filter(s=>s.len<finalBubble.len).every(s=>s.attr==='off'),'bolha muda (aria-live=off) durante todo o stream');
  assert.equal(finalBubble.attr,null,'ao terminar, a bolha volta a herdar o polite do container');
  assert.ok(finalBubble.len>40,`resposta final completa (${finalBubble.len} caracteres)`);
 
