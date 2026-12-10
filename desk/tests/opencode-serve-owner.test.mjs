@@ -290,6 +290,33 @@ test('falha ao subir o servidor prova que nada foi enviado (notSent)', async () 
   await owner.stop();
 });
 
+/* O processo morre na subida (#falhas, cenário 1): a rejeição prova que nada
+   foi enviado e não envenena o dono — o próximo acquire sobe o servidor. */
+test('falha ao subir não envenena o dono: o próximo acquire sobe o servidor', async () => {
+  let attempts = 0;
+  async function fakeStartFailsOnce(options) {
+    attempts += 1;
+    if (attempts === 1) throw Error('O OpenCode não abriu (EACCES).');
+    const server = {baseUrl: 'http://127.0.0.1:4199', password: 'senha-falsa', binary: options.binary, pid: 9100, stops: 0,
+      stop() { server.stops += 1; }, onExit() {}};
+    return server;
+  }
+  const owner = createServeOwner({
+    findBinary: () => '/fake/opencode',
+    keyEnv: () => ({}),
+    baseEnv: () => ({}),
+    cwd: CWD,
+    ledgerDir: LEDGER,
+    start: fakeStartFailsOnce,
+    sweep: () => EMPTY_SWEEP,
+  });
+  await assert.rejects(owner.acquire(), (error) => error.notSent === true);
+  const lease = await owner.acquire();
+  assert.equal(lease.baseUrl, 'http://127.0.0.1:4199');
+  assert.equal(attempts, 2, 'a segunda subida tentou de novo');
+  await owner.stop();
+});
+
 test('sweepAtBoot loga recolhido e não recolhido e não lança quando a recolha falha', () => {
   const {owner, state} = createOwnerHarness();
   state.sweepResult = {
