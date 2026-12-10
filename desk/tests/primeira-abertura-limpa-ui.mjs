@@ -36,7 +36,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
-import {DESK,deskEnv,newRuntime,tinyPdf,withArtifacts,setTheme,freezeMotion,resizeWindow,writeUserDataEntry} from './helpers.mjs';
+import {DESK,deskEnv,newRuntime,tinyPdf,withArtifacts,setTheme,freezeMotion,resizeWindow,writeUserDataEntry,UNTHROTTLED_SWITCHES} from './helpers.mjs';
 
 const OS_TAG={darwin:'macos',win32:'windows',linux:'linux'}[process.platform]||process.platform;
 const CASO=process.env.PRIMEIRA_ABERTURA_CASO||'sem-opencode';
@@ -131,7 +131,10 @@ await withArtifacts(`primeira-abertura-limpa-${CASO}`,async ctx=>{
  },false);
  const resumo={os:OS_TAG,platform:process.platform,caso:CASO,passos:{},errosPagina:[],errosConsole:[],errosLog:[]};
  const startedAt=Date.now();
- ctx.app=await electron.launch({args:[entry],cwd:DESK,env});
+ /* Os mesmos interruptores do `launchDesk`: sem eles, no Linux sob Xvfb a
+    janela escondida não pinta quadros e a primeira captura morre com
+    "Unable to capture screenshot" (no ubuntu-24.04, sempre). */
+ ctx.app=await electron.launch({args:[...UNTHROTTLED_SWITCHES,entry],cwd:DESK,env});
  const page=await ctx.app.firstWindow({timeout:30000});
  page.on('pageerror',e=>resumo.errosPagina.push(e.message));
  page.on('console',msg=>{if(msg.type()==='error')resumo.errosConsole.push(msg.text().slice(0,300));});
