@@ -34,7 +34,19 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   ~1,8× a mediana de 163 s do `first-run-ui` em `windows-ui-seconds.json`):
   estourou, o relatório diz há quanto tempo o teste calou e mostra as últimas
   linhas, um artefato `-timeout.txt` fica em `desk/tests/artifacts/` e uma
-  linha no resumo do passo, e o arquivo só é repetido uma vez se a 1ª tentativa
+  linha no resumo do passo. No estouro e na falha o relatório traz ainda o
+  diagnóstico do corredor (#821): a árvore de processos viva (pid, pai, início
+  e linha de comando, lida antes da morte), as portas em escuta dessa árvore e
+  a última atividade do Electron (stdout/stderr do main, tee do `launchDesk`
+  via `SUMMA_HARNESS_DIAG`), com CPU/handles por processo, um segundo
+  retrato ao fim da graça para separar bloqueio síncrono de espera parada e
+  os órfãos sob os mains mortos registrados no tee (a caminhada pela raiz não
+  os alcança depois que o pai intermediário morre).
+  Árvore só com a raiz e sem porta é bloqueio síncrono dentro do processo do
+  teste (a ocorrência do `ui-smoke` no laço da #821 parou no `rmSync` do
+  runtime, repetido sem teto em arquivo ocupado — o `removeDirBounded` limita
+  por tentativas e por tempo de parede); árvore com driver/Electron aponta o
+  encerramento do app. O arquivo só é repetido uma vez se a 1ª tentativa
   já tinha o PASS impresso — repetido aparece na linha de status, na contagem
   do resumo final e no artefato, nunca verde calado; trava sem PASS é falha
   de verdade, sem repetição (#612). Na PR, o job `hunts-na-pr` do

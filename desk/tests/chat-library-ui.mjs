@@ -1,5 +1,6 @@
 import {reviewShot,screenshotDirectory,resizeWindow} from './helpers.mjs';
 import {closeApp} from './proc-tree.mjs';
+import {removeDirBounded} from './temp-dir.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -85,4 +86,4 @@ try{
  assert.equal(await reopened.evaluate(()=>document.activeElement?.id),'chat-library-query');
  assert.deepEqual(errors,[]);
   console.log('CHAT LIBRARY UI PASSED: conversa de um ano, título/assunto/favoritos, filtros, retomada, rascunhos por conversa, reabertura e 900x650. Provider fake-OpenCode; dados sintéticos.');
-}finally{if(app)await closeApp(app,{ledgerDir:runtime}).catch(()=>{});fs.rmSync(runtime,{recursive:true,force:true});}
+}finally{if(app)await closeApp(app,{ledgerDir:runtime}).catch(()=>{});removeDirBounded(runtime);}

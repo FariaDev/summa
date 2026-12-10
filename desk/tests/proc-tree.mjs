@@ -58,6 +58,138 @@ export function processTable(){
  return rows;
 }
 
+/* Linhas da tabela detalhada do Windows
+   (`pid<TAB>ppid<TAB>início<TAB>nome<TAB>cpu<TAB>handles<TAB>threads<TAB>comando`):
+   o comando vai sem tab/quebra (o PowerShell troca por espaço) para a linha
+   continuar sendo uma linha. CPU em ticks de 100 ns (Kernel+User) e handles/
+   threads entram no retrato para separar bloqueio síncrono (cpu subindo
+   entre dois retratos) de espera parada (#821). */
+export function parseWindowsProcessTableDetailed(out){
+ const rows=[];
+ for(const line of String(out||'').split(/\r?\n/)){
+  const m=line.match(/^\s*(\d+)\t(\d+)\t(\d+)\t([^\t]*)\t(\d+)\t(\d+)\t(\d+)\t(.*)$/);
+  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[1],start:m[3],name:m[4],cpuTicks:+m[5],handles:+m[6],threads:+m[7],command:m[8]});
+ }
+ return rows;
+}
+function windowsProcessTableDetailed(){
+ try{
+  const script="Get-CimInstance Win32_Process | ForEach-Object { if($_.CreationDate){ $cmd=($_.CommandLine -replace \"[`t`r`n]\",' '); $cpu=([long]$_.KernelModeTime+[long]$_.UserModeTime); \"$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.CreationDate.ToFileTimeUtc())`t$($_.Name)`t$cpu`t$([long]$_.HandleCount)`t$([long]$_.ThreadCount)`t$cmd\" } }";
+  const out=execFileSync('powershell',['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000,maxBuffer:32*1024*1024,windowsHide:true});
+  return parseWindowsProcessTableDetailed(out);
+ }catch{return [];}
+}
+
+/* Linhas do `ps -A -o pid=,ppid=,pgid=,lstart=,time=,comm=,command=` viram a
+   mesma tabela detalhada: o `lstart` em locale C tem cinco campos (`Wed Dec
+   9 20:32:00 2026`), depois vêm o tempo de CPU acumulado, o `comm` e o
+   comando inteiro. */
+export function parsePosixProcessTableDetailed(out){
+ const rows=[];
+ for(const line of String(out||'').split('\n')){
+  const m=line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+([A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9]\d \d\d:\d\d:\d\d \d{4})\s+(\S+)\s+(\S+)\s+([\s\S]*)$/);
+  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[3],start:m[4],cpuTime:m[5],name:m[6],command:m[7]});
+ }
+ return rows;
+}
+function posixProcessTableDetailed(){
+ try{
+  const out=execFileSync('ps',['-A','-o','pid=,ppid=,pgid=,lstart=,time=,comm=,command='],{encoding:'utf8',timeout:10000,maxBuffer:32*1024*1024,env:{...process.env,LC_ALL:'C'}});
+  return parsePosixProcessTableDetailed(out);
+ }catch{return [];}
+}
+
+/* A tabela com nome e linha de comando, para o diagnóstico do corredor dizer
+   QUEM está vivo (driver do Playwright, Electron, neto do Chromium, serve),
+   não só pids. */
+export function processTableDetailed(){
+ return WIN?windowsProcessTableDetailed():posixProcessTableDetailed();
+}
+
+/* Da raiz para baixo, raiz inclusa quando ainda está viva: o relatório do
+   estouro precisa mostrar a raiz sumida com filhos presentes (órfão) tanto
+   quanto a árvore inteira viva atrás do teste preso. */
+export function treeRows(root,table){
+ const rows=[];
+ const rootRow=table.find(row=>row.pid===root);
+ if(rootRow)rows.push(rootRow);
+ return [...rows,...descendants(root,table)];
+}
+
+export function formatProcessRow(row){
+ const command=String(row.command||row.name||'').replace(/\s+/g,' ').trim().slice(0,260);
+ const extras=[];
+ if(Number.isFinite(row.cpuTicks))extras.push(`cpu ${(row.cpuTicks/1e7).toFixed(1)}s`);
+ else if(row.cpuTime)extras.push(`cpu ${row.cpuTime}`);
+ if(Number.isFinite(row.handles))extras.push(`handles ${row.handles} threads ${row.threads}`);
+ return `pid ${row.pid} (pai ${row.ppid})${row.name?` ${row.name}`:''} — início ${row.start}${extras.length?` — ${extras.join(' ')}`:''} — ${command}`;
+}
+
+/* Linhas de escuta viram `{port,pid}`: o formato muda por ferramenta
+   (`netstat -ano` no Windows, `ss -tlnp` no Linux, `netstat -anv` no macOS),
+   o par porta/pid é o mesmo. Só entram pids pedidos. */
+export function parseListeningPorts(out,{platform,pids=[]}={}){
+ const wanted=new Set(pids);
+ const found=[];
+ for(const line of String(out||'').split(/\r?\n/)){
+  const m=platform==='win32'
+   ?line.match(/:(\d+)\s+\S+\s+LISTENING\s+(\d+)\s*$/)
+   :platform==='linux'
+    ?line.match(/:(\d+)\s+\S+:\*?\S*\s+users:\(\("[^"]*",pid=(\d+)/)
+    :line.match(/\.(\d+)\s+\*\.\*\s+LISTEN\s+(\d+)\s*$/);
+  if(m&&wanted.has(+m[2]))found.push({port:+m[1],pid:+m[2]});
+ }
+ return found;
+}
+function listeningPorts(pids){
+ try{
+  if(WIN)return parseListeningPorts(execFileSync('netstat',['-ano','-p','TCP'],{encoding:'utf8',timeout:10000,windowsHide:true}),{platform:'win32',pids});
+  if(process.platform==='linux')return parseListeningPorts(execFileSync('ss',['-tlnp'],{encoding:'utf8',timeout:10000}),{platform:'linux',pids});
+  return parseListeningPorts(execFileSync('netstat',['-anv','-p','tcp'],{encoding:'utf8',timeout:10000}),{platform:process.platform,pids});
+ }catch{return [];}
+}
+
+/* O retrato do teste preso (#821): a árvore viva com comando, as portas em
+   escuta dos processos dela e a raiz ausente quando já morreu. O corredor
+   imprime isto no estouro e na falha, antes de matar qualquer coisa — é a
+   evidência da próxima trava, em vez de "sem saída" outra vez. Nunca lança:
+   diagnóstico que reprova a rodada por não conseguir diagnosticar não serve. */
+export function diagnoseProcessTree(root,{table=null,extraRoots=[]}={}){
+ try{
+  const fullTable=table||processTableDetailed();
+  const rows=treeRows(root,fullTable);
+  const lines=[];
+  const listed=new Set(rows.map(row=>row.pid));
+  if(!fullTable.length)lines.push(`(sem tabela de processos: nada para mostrar abaixo do pid ${root})`);
+  else if(!rows.length)lines.push(`(nenhum processo vivo desce do pid ${root}, e a raiz já saiu)`);
+  else{
+   if(!rows.some(row=>row.pid===root))lines.push(`raiz pid ${root} não está mais viva; abaixo, o que a tabela ainda mostra com esse pai:`);
+   for(const row of rows)lines.push(formatProcessRow(row));
+  }
+  const ports=listeningPorts(rows.map(row=>row.pid));
+  lines.push(ports.length?`portas em escuta da árvore:\n${ports.map(p=>`  porta ${p.port} (pid ${p.pid})`).join('\n')}`:'(nenhuma porta em escuta dos processos da árvore)');
+  /* Órfãos dos mains já mortos (#821): a caminhada pela raiz não os alcança
+     (o pai intermediário saiu da tabela), mas eles seguem encontráveis pelo
+     pid do main que o tee do teste registrou — é a seção que faltava quando o
+     retrato mostrava só a raiz com cpu parada. */
+  for(const extra of [...new Set(extraRoots)].filter(pid=>pid&&pid!==root)){
+   const orphans=treeRows(extra,fullTable).filter(row=>row.pid!==extra&&!listed.has(row.pid));
+   lines.push(orphans.length
+    ?`órfãos sob o main ${extra} (invisíveis pela raiz — o pai intermediário já morreu):\n${orphans.map(formatProcessRow).join('\n')}`
+    :`órfãos sob o main ${extra}: (nenhum)`);
+   for(const row of orphans)listed.add(row.pid);
+  }
+  return lines.join('\n');
+ }catch(error){return `(diagnóstico indisponível: ${error?.message||error})`;}
+}
+
+/* Hora de início de um pid vivo, na mesma grafia da tabela (`start`): é a
+   prova que separa o processo nosso do pid reusado pelo vizinho (#775). */
+export function processStartTime(pid){
+ if(!pid)return '';
+ try{return readProcessInfo(pid)?.startTime||'';}catch{return '';}
+}
+
 /* Descendentes de `root` (sem ele), mais os membros dos grupos que algum
    descendente lidera — o Electron do Playwright é líder do próprio grupo. */
 export function descendants(root,table=processTable()){
@@ -96,9 +228,25 @@ function pidAlive(pid){
  try{process.kill(pid,0);return true;}catch(error){return error?.code==='EPERM';}
 }
 
-/* Mata a árvore inteira abaixo de `root` (no Windows, `taskkill /T`). */
-export function killTree(root){
+/* A árvore sob `root` é nossa para matar? No Windows o pid sozinho não
+   prova nada: o main pode ter saído e o pid sido reusado pelo teste vizinho
+   (2 por vez) entre a leitura do início e o `taskkill` (#775, #821) — matar
+   ali derruba a árvore do vizinho em silêncio. Com a prova, a hora de início
+   relida tem de ser a mesma que foi lida antes do quit; sem prova lida, não
+   mata (a varredura do corredor recolhe o órfão pela cadeia de pais). No
+   POSIX o pid reusado na janela do fechamento não é o cenário observado e a
+   guarda de saída já mata a própria árvore: nada muda. */
+export function shouldKillTree(rootStart,nowStart,{win=WIN}={}){
+ if(!win)return true;
+ return Boolean(rootStart)&&nowStart===rootStart;
+}
+
+/* Mata a árvore inteira abaixo de `root` (no Windows, `taskkill /T`).
+   Devolve se a árvore era nossa e foi ao `taskkill` — quem chama só dá o
+   SIGKILL direto no pid quando isto é verdade. */
+export function killTree(root,{expectedStart=''}={}){
  if(WIN){
+  if(expectedStart&&!shouldKillTree(expectedStart,processStartTime(root)))return false;
   /* `/T /F` pode pendurar num filho de console preso; o killGroup do produto
      já usa prazo, e o fechamento do teste não pode ficar 600 s nele (#165).
      Um `taskkill` só não basta: sob carga o prazo de 2 s mata o próprio
@@ -107,9 +255,10 @@ export function killTree(root){
   for(let attempt=0;attempt<4&&pidAlive(root);attempt++){
    try{execFileSync('taskkill',['/PID',String(root),'/T','/F'],{stdio:'ignore',timeout:2000,killSignal:'SIGKILL'});}catch{/* sem filhos ou já saiu */}
   }
-  return [];
+  return true;
  }
- return killRows(descendants(root));
+ killRows(descendants(root));
+ return true;
 }
 
 /* Quem ainda desce de `root` numa tabela já lida, com o pid protegido contra
@@ -119,18 +268,21 @@ export function killTree(root){
    teste vizinho, os filhos dele também aparecem com esse pai. Só é nosso
    quem nasceu depois do main original e, havendo um pid novo no lugar,
    antes do impostor. */
-function startBefore(a,b){
+export function startBefore(a,b){
  if(!/^\d+$/.test(a)||!/^\d+$/.test(b))return a<b;
  const na=a.replace(/^0+/,'')||'0',nb=b.replace(/^0+/,'')||'0';
  if(na.length!==nb.length)return na.length<nb.length;
  return na<nb;
 }
-export function treeSurvivors(root,table,rootStart=''){
+export function treeSurvivors(root,table,rootStart='',bornBefore=''){
  const current=table.find(row=>row.pid===root);
  const impostor=current&&rootStart&&current.start!==rootStart?current:null;
  return descendants(root,table).filter(row=>
   (!rootStart||!startBefore(row.start,rootStart))&&
-  (!impostor||startBefore(row.start,impostor.start)));
+  (!impostor||startBefore(row.start,impostor.start))&&
+  /* Sem a hora do main, a hora da morte dele separa: órfão nosso nasceu antes
+     do `exit`; filho de um pid reusado depois dele nasceu depois (#821). */
+  (!bornBefore||startBefore(row.start,bornBefore)));
 }
 
 /* Faxina pós-quit no Windows (#772): neto do Chromium que sobrevive ao main
@@ -138,13 +290,15 @@ export function treeSurvivors(root,table,rootStart=''){
    processo de teste fica vivo para sempre com as asserções já verdes. Uma
    varredura do CIM acha os órfãos pelo pid do main e o `killRows` confere
    pid + início antes do SIGKILL. */
-function sweepTreeSurvivors(pid,rootStart=''){
- /* Sem o início da raiz não há como separar órfão nosso de filho de pid
-    reusado: prefere não varrer a matar o vizinho (#775). */
- if(!WIN||!pid||!rootStart)return;
+function sweepTreeSurvivors(pid,rootStart='',bornBefore=''){
+ /* Sem o início da raiz nem a hora da morte não há como separar órfão nosso
+    de filho de pid reusado: prefere não varrer a matar o vizinho (#775). Com
+    a hora da morte (`bornBefore`, #821) a separação volta a ser por tempo:
+    órfão nasceu antes do `exit`, filho do impostor, depois. */
+ if(!WIN||!pid||(!rootStart&&!bornBefore))return;
  try{
   const table=windowsProcessTable();
-  killRows(treeSurvivors(pid,table,rootStart),table);
+  killRows(treeSurvivors(pid,table,rootStart,bornBefore),table);
  }catch{/* faxina: o que sobrar o corredor recolhe no estouro */}
 }
 
@@ -230,18 +384,29 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
  try{proc=app.process();}catch{await killLedgerServer(runtime);return;}
  const pid=proc?.pid;
  /* Início do main antes do quit (#775): é a prova que separa o órfão nosso do
-    filho de um pid que o Windows reusou para o teste vizinho (2 por vez). */
- const rootStart=WIN&&pid?(readProcessInfo(pid)?.startTime||''):'';
+    filho de um pid que o Windows reusou para o teste vizinho (2 por vez).
+    Leitura com repetição curta (#821): sob carga o CIM passa dos 2 s uma vez
+    e, sem a prova, a faxina abaixo ficava desligada — o órfão segurando os
+    pipes deixava o teste verde pendurado com o loop cheio e cpu parada. */
+ let rootStart=WIN&&pid?(readProcessInfo(pid)?.startTime||''):'';
+ for(let attempt=0;WIN&&pid&&!rootStart&&attempt<3;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,200));
+  rootStart=processStartTime(pid);
+ }
  /* O `app.close()` do Playwright espera o `BrowserContext.close` responder; no
     Windows os filhos do Chromium herdam o stdio e podem segurar o pipe depois
     do exit do main (rodada 43128169284: as fases mostram `process exit 0` e o
     teste ainda estourava os 15 s). Pede o quit pelo próprio app, que é o
     caminho que o usuário percorre, e mede o `exit` do processo; os pipes do
     Playwright são soltos em seguida para a conexão pendente não segurar o teste. */
+ /* Hora do `exit` em FileTime: é o `bornBefore` da faxina quando a prova do
+    início falhou — órfão nosso nasceu antes da morte do main, filho de pid
+    reusado nasceu depois (#821). */
+ let exitedAt=0;
  const exited=new Promise(resolve=>{
   if(!proc)return resolve(false);
-  if(proc.exitCode!==null||proc.signalCode!==null)return resolve(true);
-  proc.once('exit',()=>resolve(true));
+  if(proc.exitCode!==null||proc.signalCode!==null){exitedAt=Date.now();return resolve(true);}
+  proc.once('exit',()=>{exitedAt=Date.now();resolve(true);});
  });
  let quitTimer=null;
  const quitSent=Promise.race([
@@ -260,17 +425,23 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
     processo de teste vivo para sempre (#165, rodada 43364514387). */
  if(ok)for(const stream of proc?.stdio||[])try{stream?.destroy?.();}catch{/* já fechado */}
  await killLedgerServer(runtime);
- sweepTreeSurvivors(pid,rootStart);
+ sweepTreeSurvivors(pid,rootStart,rootStart?'':String(((exitedAt||Date.now())+11644473600000)*10000));
  if(ok||!pid){if(trace)try{fs.rmSync(trace,{force:true});}catch{}return;}
- killTree(pid);
+ /* A morte forçada só com prova (#775/#821): entre o `exited` estourar e este
+    ponto passaram ledger e faxina, e o Windows pode ter reusado o pid do main
+    para o teste vizinho. Sem a mesma hora de início relida, matar o pid é
+    matar a árvore alheia — o app fica para a varredura do corredor, que o
+    acha pela cadeia de pais com a prova guardada no spawn. */
+ const provado=shouldKillTree(rootStart,WIN?processStartTime(pid):rootStart);
+ const tried=provado?killTree(pid,{expectedStart:rootStart}):false;
  if(!WIN){try{process.kill(-pid,'SIGKILL');}catch{/* grupo já foi */}}
- try{process.kill(pid,'SIGKILL');}catch{/* já foi */}
+ if(tried){try{process.kill(pid,'SIGKILL');}catch{/* já foi */}}
  /* Mesmo com o processo morto à força, os pipes ficam abertos do nosso lado
     enquanto neto nenhum fechar a ponta herdada: soltar aqui também, senão o
     teste reprovado vira timeout calado (#772). */
  for(const stream of proc?.stdio||[])try{stream?.destroy?.();}catch{/* já fechado */}
  const phases=quitTrace(trace);
- throw Error(`o app não fechou em ${Math.round(timeout/1000)} s; morto com SIGKILL${phases?` (fases do main: ${phases})`:''}`);
+ throw Error(`o app não fechou em ${Math.round(timeout/1000)} s; ${tried?'morto com SIGKILL':'não morto (pid sem prova de início para matar com segurança)'}${phases?` (fases do main: ${phases})`:''}`);
 }
 
 /* O `app.close()` cru do Playwright não tem prazo: é o fechamento que os testes
@@ -279,13 +450,23 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
    erro diz as duas coisas. O `launchDesk` envolve o `close` de todo app com
    isto, então teste nenhum precisa lembrar. */
 export async function runAppClose(app,{timeout=15000,ledgerDir='',close=()=>app.close()}={}){
+ /* Electron já saído dispensa o `app.close()` (#821 rodada 2): o handler de
+    fechamento do servidor do Playwright faz um segundo `evaluate(app.quit)`
+    num main que já está saindo/morto e fica pendurado esperando a resposta
+    dele — pendurado, segura os transportes (WS do inspetor/DevTools) e o
+    loop do processo do teste depois do PASS. Quem chamou já derrubou o app
+    (closeApp antes, no withArtifacts): os transportes fecham com o processo
+    morto e não há o que colher. Processo vivo segue o caminho de sempre. */
+ let proc=null;
+ try{proc=app.process();}catch{/* app fake/já desmontado: segue para o close */}
+ if(proc&&(proc.exitCode!=null||proc.signalCode!=null))return;
  const closing=close();
  let timer=null;
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(`sem resposta em ${Math.round(timeout/1000)} s`)),timeout);});
  try{await Promise.race([closing,deadline]);}
  catch(error){
   clearTimeout(timer);
-  await closeApp(app,{ledgerDir}).catch(()=>{});
+  await closeApp(app,{ledgerDir,timeout}).catch(()=>{});
   throw Error(`o app.close() não terminou (${error.message}); fechamento forçado pelo closeApp`);
  }
  clearTimeout(timer);
