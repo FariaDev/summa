@@ -22,7 +22,7 @@ import {createFakeOpencodeServe} from './fake-opencode.mjs';
 
 const require = createRequire(import.meta.url);
 const {createActivityStore} = require('../activity-store.cjs');
-const {NativeService, ClaudeService} = require('../src/agents/service.cjs');
+const {NativeService} = require('../src/agents/service.cjs');
 const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
 const {ClaudeAdapter} = require('../src/agents/claude-adapter.cjs');
 
@@ -115,7 +115,7 @@ test('Claude: quadro publicado volta ao reabrir, com estado, kind e heights', as
   ];
   const adapter = new ClaudeAdapter({conversationId, sessionId: fx.UUID.session, cwd: runtime, sdkLoader: async () => sdk, timeoutMs: 2000});
   t.after(() => adapter.close());
-  const service = new ClaudeService({adapter});
+  const service = new NativeService({adapter, engine: 'claude'});
   const {messages} = await service.request('get_messages');
   assertBoardBack(boardsAfterReopen(store, conversationId, messages), published, 'claude');
 });

@@ -9,6 +9,7 @@ import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
 const {createTutorBridgeHost} = require('../tutor-bridge-host.cjs');
+const {parseMessage} = require('../src/i18n.mjs');
 
 const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-bridge-'));
 after(() => fs.rmSync(runtime, {recursive: true, force: true}));
@@ -46,11 +47,10 @@ function fakeOpenCodeTutor(calls = [], live = null) {
     rememberActivityCalls: (remembered) => calls.push(['remember', remembered ? remembered.for : null])};
 }
 function bridgeHost(live, engineName = 'claude', logs = [], tutor = null, engineFn = null) {
-  return createTutorBridgeHost({live, runtime, ggb: {bridgeFile: '/tmp/ggb.json'},
+  return createTutorBridgeHost({live, runtime,
     pendingDialogs: new Set(['x']), appendLog: (area, line) => logs.push(`${area}: ${line}`), captureActivityScope: () => ({generation: live.activityGeneration}),
-    prepareTutorMaterial: async () => ({}), engine: engineFn || (() => engineName), prepareClaude: () => { throw Error('sem Claude'); },
-    testClaudeSdkLoader: () => undefined, claudeBinary: () => '', claudeDetector: () => undefined,
-    isNative: kind => kind === 'claude' || kind === 'opencode', openCodeTutor: tutor || fakeOpenCodeTutor([], live)});
+    engine: engineFn || (() => engineName),
+    openCodeTutor: tutor || fakeOpenCodeTutor([], live)});
 }
 
 test('assertIdle passa sem ponte e recusa com turno do Claude em curso', async () => {
@@ -190,7 +190,7 @@ test('connect não restaura estacionada quando o motor já não é OpenCode (#64
   const bridgeA = await host.connect();
   assert.equal(host.parkBridge('troca'), true);
   engineName = 'claude';
-  await assert.rejects(host.connect(), /sem Claude/, 'o motor novo manda: nada de restaurar a ponte OpenCode');
+  await assert.rejects(host.connect(), (error) => parseMessage(error.message)?.key === 'tutor.error.legacyReadOnly', 'o motor novo manda: nada de restaurar a ponte OpenCode; sessão antiga é só leitura (#721 etapa 2)');
   assert.equal(bridgeA.stops.length, 1, 'a estacionada imprópria é parada, não esquecida aberta');
   assert.equal(tutor.created.length, 1);
 });

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
-import {DESK,deskEnv,withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme,openModelPop,openSessionList,openSessionById,openNewSessionMenu,openStudyContext,captureFixtureEnv,openMore,tinyPdf,FAKE_OPENCODE,syntheticFigurePng,showSidechat,fakeEngineLauncher} from './helpers.mjs';
+import {DESK,deskEnv,withArtifacts,newRuntime,seedCourse,seedNativeSession,writeConfigJson,writeDeskJson,launchDesk,statusOnline,freezeMotion,resizeWindow,setTheme,openModelPop,openSessionList,openSessionById,openStudyContext,captureFixtureEnv,openMore,tinyPdf,FAKE_OPENCODE,syntheticFigurePng,showSidechat,fakeEngineLauncher} from './helpers.mjs';
 import {nextFrames,layoutStable} from './waits.mjs';
 import {specFor} from './fixtures/activity-specs.mjs';
 import {OUT,SIZES,THEMES,shots,courseWithPdf,bootCourse,send,readState,RICH} from './capture-auditoria-ui-kit.mjs';
@@ -88,7 +88,8 @@ await block('biblioteca',async ctx=>{
   await page.waitForSelector('#chat-library-dialog[open]');
   await shots(page,app,'biblioteca-todas');
   await page.keyboard.press('Escape');
-  await openNewSessionMenu(page);
+  await page.locator('#new-session').click({button:'right'});
+  // Com um motor só o "+" não abre menu (#721 etapa 2): a captura é do cabeçalho limpo.
   await shots(page,app,'sessao-nova-menu');
 });
 

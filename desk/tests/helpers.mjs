@@ -683,10 +683,18 @@ export async function openNewSessionMenu(page){
 }
 export async function newSession(page,{claude=false,opencode=false}={}){
  /* Sem motor explícito o "+" cria na hora com o motor atual; o menu (clique
-    direito) só serve para escolher outro motor. */
+    direito) só serve para escolher outro motor. Com um motor só (produção,
+    #721 etapa 2) pedir o OpenCode é o mesmo clique esquerdo. */
  if(!claude&&!opencode){await page.locator('#new-session').click();return;}
- await openNewSessionMenu(page);
- await page.locator(opencode?'#new-session-opencode':'#new-session-claude').click();
+ await page.locator('#new-session').click({button:'right'});
+ const pop=page.locator('#new-session-pop');
+ const opened=await pop.waitFor({state:'visible',timeout:1500}).then(()=>true).catch(()=>false);
+ if(opened){
+  await page.locator(opencode?'#new-session-opencode':'#new-session-claude').click();
+  return;
+ }
+ if(!opencode)await pop.waitFor({state:'visible',timeout:5000});
+ await page.locator('#new-session').click();
 }
 export async function openTutorMore(page){
  const pop=page.locator('#chat-more-pop');

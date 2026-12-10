@@ -1,7 +1,7 @@
-/* Mesa sem Pi (#93): abre e o tutor conversa com o Claude Code ou o OpenCode
-   que já existem. O Pi saiu do código e fica FORA do alcance na janela (PATH
-   mínimo, HOME do runtime): cada cenário usa o fake com nome do motor, a
-   fixture do SDK do Claude e o `fake-opencode.mjs`. Nada de motor real. */
+/* Mesa sem Pi (#93, #721 etapa 2): abre e o tutor conversa com o OpenCode que
+   já existe. O Pi saiu do código e fica FORA do alcance na janela (PATH
+   mínimo, HOME do runtime): cada cenário usa o `fake-opencode.mjs`. Nada de
+   motor real. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,8 +11,6 @@ import {closeApp} from './proc-tree.mjs';
 
 const FAKE_OPENCODE_SOURCE=path.resolve(import.meta.dirname,'fake-opencode.mjs');
 const FAKE_OPENCODE_BIN=fakeEngineLauncher(FAKE_OPENCODE_SOURCE);
-const CLAUDE_FIXTURE=path.join(DESK,'tests','fixtures','claude-sdk-fake.mjs');
-const CLAUDE_TEXT='Resposta de teste do Claude (fixture)';
 const OPENCODE_TEXT='Resposta do OpenCode falso';
 /* Só o Node que roda o fake entra no PATH; `~/.local/bin` (pi e claude reais)
    fica de fora de propósito. */
@@ -53,18 +51,6 @@ async function assertNoPiTexts(page){
  await page.waitForFunction(()=>!document.querySelector('#about-dialog').open);
 }
 
-function claudeTrap(runtime){
- const file=path.join(runtime,'claude-fake.sh');
- fs.writeFileSync(file,['#!/bin/sh',
-  'case "$1" in',
-  '  --version) echo "2.1.296 (Claude Code)";;',
-  '  auth) echo \'{"loggedIn":true,"authMethod":"oauth","apiProvider":"firstParty"}\';;',
-  '  *) exit 1;;',
-  'esac',''].join('\n'));
- fs.chmodSync(file,0o755);
- return file;
-}
-
 async function scenario(ctx,tag,engine,extraEnv,answerText){
  const runtime=ctx.runtime=newRuntime(`pi-opcional-${tag}`);
  const folder=seedCourse(runtime,'Calculo');
@@ -72,9 +58,7 @@ async function scenario(ctx,tag,engine,extraEnv,answerText){
  /* Sem `session`: o boot precisa escolher o motor instalado (#93). */
  writeDeskJson(runtime,{courseId:'Calculo'});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
- const engineEnv=engine==='claude'
-  ? {LEARNING_DESK_CLAUDE:claudeTrap(runtime),LEARNING_DESK_CLAUDE_SDK_FACTORY:CLAUDE_FIXTURE}
-  : {LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN};
+ const engineEnv={LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN};
  const app=ctx.app=await launchDesk({runtime,opencode:false,env:{
   HOME:runtime,USERPROFILE:runtime,PATH:NO_PI_PATH,LEARNING_DESK_CLAUDE_HOME:'',
   ...engineEnv,...extraEnv,
@@ -96,8 +80,7 @@ async function scenario(ctx,tag,engine,extraEnv,answerText){
  assert.equal(await page.locator('#cfg-pi, #about-credit-pi').count(),0,'sem Pi, a linha das Configurações e o crédito não existem');
  await assertNoPiTexts(page);
  const session=await page.evaluate(()=>document.querySelector('#session-title').dataset.session);
- if(engine==='claude')assert.match(path.basename(session),/^claude-[0-9a-f-]{36}\.json$/,'conversa nova nasceu com descritor Claude');
- else assert.match(path.basename(session),/^opencode-[0-9a-f-]{36}\.json$/,'conversa nova nasceu com descritor OpenCode');
+ assert.match(path.basename(session),/^opencode-[0-9a-f-]{36}\.json$/,'conversa nova nasceu com descritor OpenCode');
  /* Compactação automática é do motor, não da Mesa: o item some do menu; o
     "Resumir agora" (manual) continua. */
  await openTutorMore(page);
@@ -163,7 +146,6 @@ async function lateEngine(ctx,tag,via){
 }
 
 await withArtifacts('pi-opcional',async ctx=>{
- await scenario(ctx,'claude','claude',{},CLAUDE_TEXT);
  await scenario(ctx,'opencode','opencode',{},OPENCODE_TEXT);
  await lateEngine(ctx,'opencode-depois-plus','plus');
  await lateEngine(ctx,'opencode-depois-retry','connect');

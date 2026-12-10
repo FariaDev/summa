@@ -339,7 +339,7 @@ function wire(){
   /* O "+" usa o motor da sessão aberta enquanto ele existe e está na vista; se
      o motor sumiu (ou a sessão é de um motor antigo), manda sem motor para o
      host escolher o visível agora. Com um motor só, abre direto (#release OpenCode). */
-  const ready=visibleEngines().includes(S.engine)&&engineReady({engine:S.engine,detectedClaude:S.detected?.claude,detectedOpenCode:S.detected?.opencode});
+  const ready=visibleEngines().includes(S.engine)&&engineReady({engine:S.engine,detectedOpenCode:S.detected?.opencode});
   host.newSession(ready?(S.engine||'opencode'):null);
  });
  $('#new-session').addEventListener('contextmenu',event=>{

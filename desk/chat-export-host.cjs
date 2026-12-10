@@ -7,27 +7,24 @@ const conversations=require('./src/agents/conversations.cjs');
 const attachments=require('./src/agents/conversation-attachments.cjs');
 const history=require('./src/agents/history.cjs');
 const {exportConversationMarkdown}=history;
-const {mergePriorHistory}=require('./src/agents/claude-adapter-history.cjs');
-const {readNativeHistory}=require('./src/agents/native-history.cjs');
 const {message}=require('./src/i18n.mjs');
 const {isImageOnlyPrompt}=require('./src/image-only-send.mjs');
 
 /* Exportação da conversa ativa para Markdown (#43 fase 2: saiu do main.cjs).
-   Pi lê o JSONL da sessão; Claude lê o registro da conversa e, quando há
-   sessão nativa, o histórico do SDK. Vai para o cofre (`vaultPath`) ou para
-   `runtime/exported`; fora do runtime de teste, pergunta onde salvar. */
+   Pi lê o JSONL da sessão; os nativos leem o registro da conversa. Vai para
+   o cofre (`vaultPath`) ou para `runtime/exported`; fora do runtime de
+   teste, pergunta onde salvar. */
 
 /**
  * Registra o handler `export-chat`.
  * Recebe o `ipcMain`, o `live` do main, o runtime (e o de teste, que salva sem diálogo),
  * o diálogo e o shell do Electron e as funções do host do tutor.
  * @param {{ipcMain: import('./types/host-deps').IpcMain, live: import('./main.cjs').DeskLive, runtime: string, envRuntime?: string, dialog: import('./types/host-deps').Dialog,
- *   shell: typeof import('electron').shell, appendLog: import('./types/host-deps').AppendLog, engine: import('./types/main-hosts').TutorEngineHost['engine'],
- *   testClaudeSdkLoader: import('./types/main-hosts').TutorEngineHost['testClaudeSdkLoader']}} options
+ *   shell: typeof import('electron').shell, appendLog: import('./types/host-deps').AppendLog, engine: import('./types/main-hosts').TutorEngineHost['engine']}} options
  * @returns {void}
- * @example registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine,testClaudeSdkLoader});
+ * @example registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine});
  */
-function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine,testClaudeSdkLoader}){
+function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine}){
  /* Rótulos do arquivo exportado no idioma da interface (#41). */
  const exportLabels=()=>({
   you:live.languageHost.t('export.you'),
@@ -63,17 +60,8 @@ function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,ap
    if(!record)throw Error(message(kind==='claude'?'err.claude.recordMissingShort':'err.opencode.recordMissing'));
    /* #4: a exportação precisa dos bytes; o descritor guarda só a referência. */
    const stored=attachments.resolveMessages(record.messages||[],{runtime,descriptor:live.session});
-   let messages=stored;
-   /* OpenCode (#57): o descritor já guarda as mensagens que o serviço viu. */
-   if(kind==='claude'&&record.nativeEstablished){
-    const dir=path.join(runtime,'claude-workspaces',record.id);
-    /* O SDK do Claude não vai mais no app instalado (licença): sem ele o histórico nativo não abre e a exportação leva só o que o descritor guardou. */
-    const native=await readNativeHistory({sessionId:record.nativeSessionId,dir,sdkLoader:testClaudeSdkLoader()||(()=>import('@anthropic-ai/claude-agent-sdk'))}).catch(()=>[]);
-    /* O histórico nativo não tem a página marcada (#113): o descritor é o
-       prefixo que sobrevive, e o merge não repete o que os dois já têm. */
-    if(native.length)messages=mergePriorHistory(stored,history.normalizeClaudeMessages(native));
-   }
-   body=exportConversationMarkdown({courseName,engine:kind,messages,turnMarks:record.turnMarks||[],translate:raw=>live.languageHost.text(String(raw)),labels});
+   /* O descritor já guarda as mensagens que o serviço viu (#57). */
+   body=exportConversationMarkdown({courseName,engine:kind,messages:stored,turnMarks:record.turnMarks||[],translate:raw=>live.languageHost.text(String(raw)),labels});
   }
   const safe=courseName.replace(/[\\/:*?"<>|]+/g,'-').replace(/^[\s.]+|[\s.]+$/g,'').trim()||live.languageHost.t('export.fallbackName');
   const now=new Date(),pad=n=>String(n).padStart(2,'0');
