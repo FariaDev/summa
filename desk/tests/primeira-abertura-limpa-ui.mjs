@@ -70,6 +70,7 @@ const setupFacts=page=>page.evaluate(()=>{
   install:btn('#setup-tutor-actions #install-opencode'),
   installDone:text('#setup-install-done'),
   providers:[...document.querySelectorAll('#setup-providers button')].map(b=>({text:b.textContent.replace(/\s+/g,' ').trim(),disabled:!!b.disabled,shown:shown(b)})).slice(0,12),
+  providersText:text('#setup-providers'),
   loginHint:text('#setup-ready-login'),
   summaryDt:[...document.querySelectorAll('#setup-summary dt')].map(el=>el.textContent.trim()),
   summaryDd:[...document.querySelectorAll('#setup-summary dd')].map(el=>(el.querySelector('#setup-data-path')?.textContent||el.textContent).replace(/\s+/g,' ').trim()),
@@ -82,7 +83,7 @@ const setupFacts=page=>page.evaluate(()=>{
 /* Captura sem caminho real: pasta de dados e pasta escolhida mostram só o
    nome da última pasta durante a foto (o mesmo mascaramento do first-run). */
 async function shot(page,name){
- const selector='#setup-data-path,#setup-chosen-folder,#setup-summary dd:not(.setup-data)';
+ const selector='#setup-data-path,#setup-chosen-folder,#setup-ready-login,#setup-summary dd:not(.setup-data)';
  const masked=await page.evaluate(sel=>[...document.querySelectorAll(sel)].map(el=>{const real=el.textContent;el.textContent=real.replace(/\/[^ ·]*\/([^/ ·]+)/g,'…/$1').replace(/\\[^\\ ·]*\\([^\\ ·]+)/g,'…\\$1');return real;}),selector);
  await page.screenshot({path:path.join(SHOTS_DIR,name),animations:'disabled'});
  await page.evaluate(({sel,real})=>{[...document.querySelectorAll(sel)].forEach((el,i)=>{el.textContent=real[i];});},{sel:selector,real:masked});
@@ -197,6 +198,17 @@ await withArtifacts(`primeira-abertura-limpa-${CASO}`,async ctx=>{
  }
  await shot(page,`${OS_TAG}-${CASO}-tutor-claro.png`);
 
+ if(CASO==='com-opencode'){
+  /* Sem conta, ainda desligado: a lista de contas/provedores tem de sair do
+     "Conferindo…" para ações reais (Entrar, chave de API, copiar comando) —
+     é a saída que o passo documenta antes de chamar o tutor. */
+  await page.waitForFunction(()=>document.querySelectorAll('#setup-providers [data-action]').length>0,undefined,{timeout:60000});
+  f=await setupFacts(page);
+  resumo.passos.tutorProvedores=f;
+  assert.ok(f.providers.some(p=>p.shown&&!p.disabled),`sem conta, o passo lista ações de conta utilizáveis; recebido ${JSON.stringify(f.providers)}`);
+  await shot(page,`${OS_TAG}-${CASO}-tutor-provedores-claro.png`);
+ }
+
  /* Pronto antes de mexer no tutor: é onde o comando de login aparece (só
     com o OpenCode achado e ainda desligado) — caminho deste sistema, PT. */
  await walkTo(page,'ready');
@@ -235,7 +247,6 @@ await withArtifacts(`primeira-abertura-limpa-${CASO}`,async ctx=>{
   await page.waitForFunction(()=>document.querySelector('#setup-pi')?.dataset.pi==='connecting',undefined,{timeout:15000});
   await page.waitForFunction(()=>document.querySelector('#setup-pi')?.textContent.trim()==='Tutor ligado',undefined,{timeout:120000});
   resumo.msChamarTutorLigado=Date.now()-connectingAt;
-  await page.waitForFunction(()=>document.querySelectorAll('#setup-providers button').length>0,undefined,{timeout:20000}).catch(()=>{/* sem conta, a lista pode vir vazia: o resumo registra, a decisão é do produto */});
   f=await setupFacts(page);
   resumo.passos.tutorLigado=f;
   assert.equal(f.pi,'found','ligado: o ponto do estado volta a encontrado');

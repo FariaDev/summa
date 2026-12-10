@@ -99,6 +99,7 @@ jobs:
           "$BIN" --version
 
       - name: Primeira abertura limpa (${{ matrix.os }}, ${{ matrix.caso }})
+        shell: bash
         env:
           SUMMA_AGENT: '1'
           PRIMEIRA_ABERTURA_CASO: ${{ matrix.caso }}
