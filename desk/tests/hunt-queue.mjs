@@ -180,6 +180,14 @@ await withArtifacts('hunt-queue',async ctx=>{
  await page.locator('#prompt').fill('base do item');
  await page.locator('#prompt').press('Enter');
  await busy();
+ /* Como no bloco 4c: o clique só é steer com o turno do motor já admitido
+    (host ocupado e sem envio nosso pendente — `agentdelivery_steer_enviando`
+    e `agentdelivery_steer_sem_turno` em core/laws/agentdelivery.bend, fato do
+    gate desde o commit de importação 1af88a80). Sem esta espera, sob carga o
+    clique cai na janela de connect/MCP, o host recusa o steer como ocupado e
+    o item sai depois, como followUp do flush — o hunt media a conexão, não o
+    steer (#840). Espera a base chegar ao fake antes de enfileirar/clicar. */
+ await waitLog('base do item');
  await page.locator('#prompt').fill('item com anexo');
  await page.setInputFiles('#attach-input',seedPlot(runtime,'Calc'));
  await page.waitForSelector('#attachments .attachment',{timeout:15000});
@@ -203,6 +211,7 @@ await withArtifacts('hunt-queue',async ctx=>{
  const rowSteer=entries().find(entry=>String(entry.message).split('\n')[0]==='item com anexo');
  log('[fila] steer da linha:',JSON.stringify(rowSteer));
  assert.equal(rowSteer.streamingBehavior,'steer','o item da fila saiu como steer');
+ assert.equal(rowSteer.inFlight,true,'o steer da linha saiu com o turno em curso');
  assert.equal(rowSteer.images,1,'o anexo do snapshot do enqueue foi junto');
  assert.equal(entries().filter(entry=>String(entry.message).split('\n')[0]==='item com anexo').length,1,'o item saiu uma vez só');
  await settle();
