@@ -188,6 +188,10 @@ function repintarEstante(){
 
 function restaurarEstante({livros:lista,pendente}) {
  if(ocupado||confirmacao)return;
+ /* #878: a listagem boa apaga o alerta da falha de abertura — só esse,
+    porque erroLeitor e os de importação têm dono próprio e a volta do
+    leitor chama esta listagem em seguida. */
+ if(falha==='livros.erroEstante')falha='';
  livros=lista;
  if(pendente){
   confirmacao=pendente;
