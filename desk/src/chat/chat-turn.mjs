@@ -1,7 +1,7 @@
 // @ts-check
 import * as worklog from '../worklog/worklog.mjs';
 import * as timeline from '../timeline.mjs';
-import {$,S,activity,activityLive} from '../state.mjs';
+import {$,activity,activityLive} from '../state.mjs';
 import {t as uiT} from '../ui-text.mjs';
 import {createWorkLogView} from '../worklog/worklog-view.mjs';
 import {activitySlots,assistantAnchors,turnState} from './chat-turn-state.mjs';
