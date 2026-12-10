@@ -64,3 +64,42 @@ test('atomicWrite com ENOSPC ao descarregar não deixa temporário para trás', 
   assert.deepEqual(readJson(file), {v: 1}, 'o arquivo antigo fica intacto');
   assert.deepEqual(fs.readdirSync(dir).filter((name) => name.includes('enospc.json.tmp-')), [], 'o temporário da tentativa falha sai');
 });
+
+/* Mutantes (#546): o descritor aberto é fechado nos dois caminhos — no
+   sucesso antes do rename e na falha antes de soltar o temporário; sem
+   fechar, no Windows o rename seguinte fica preso no arquivo aberto. */
+test('atomicWrite fecha o descritor no sucesso e na falha de descarga', (t) => {
+  const file = path.join(dir, 'fecha-fd.json');
+  const realCloseSync = fs.closeSync;
+  let closes = 0;
+  t.mock.method(fs, 'closeSync', (fd) => { closes += 1; return realCloseSync(fd); });
+  atomicWrite(file, '{"v":1}\n');
+  assert.equal(closes, process.platform === 'win32' ? 1 : 2, 'fecha o temporário e o diretório (onde há fsync de pasta)');
+  closes = 0;
+  t.mock.method(fs, 'fsyncSync', fakeEnospcFsyncSync);
+  assert.throws(() => atomicWrite(file, '{"v":2}\n'), {code: 'ENOSPC'});
+  assert.equal(closes, 1, 'na falha, o descritor do temporário é fechado antes de propagar');
+});
+
+/* Mutantes (#546): a descarga do diretório depois do rename é o que torna a
+   troca durável na queda de energia (#664); sem ela só o arquivo descarrega. */
+test('atomicWrite descarrega o arquivo e o diretório no caminho feliz', (t) => {
+  const file = path.join(dir, 'fsync-dir.json');
+  const realFsyncSync = fs.fsyncSync;
+  let syncs = 0;
+  t.mock.method(fs, 'fsyncSync', (fd) => { syncs += 1; return realFsyncSync(fd); });
+  atomicWrite(file, '{"v":1}\n');
+  assert.equal(syncs, process.platform === 'win32' ? 1 : 2, 'um fsync do arquivo e um do diretório');
+});
+
+/* Mutantes (#546): a espera padrão entre tentativas do rename no Windows é
+   bloqueio real (50ms crescentes); sem ela as 8 tentativas passam num sopro. */
+test('renameWithWindowsRetry espera de verdade entre as tentativas', () => {
+  const {renameWithWindowsRetry: renameRetry} = require('../json-file.cjs');
+  const started = Date.now();
+  assert.throws(() => renameRetry('a.tmp', 'a', {
+    platform: 'win32',
+    rename: () => { throw Object.assign(new Error('EPERM: rename'), {code: 'EPERM'}); },
+  }), {code: 'EPERM'});
+  assert.ok(Date.now() - started >= 1000, 'as esperas somam mais de um segundo');
+});
