@@ -5,7 +5,7 @@
 // sidecar (queda entre writeDescriptorAtomic e clearTurnMetadata, reconstituída
 // com writeJsonAtomic real sem o unlink), e reabrir (recoverNativeConversation).
 // Invariantes: nenhuma fala do aluno duplicada no descritor; fala aceita nunca perdida.
-import { assert, choice, host, knownBug, test, type Choice } from "@anomaly/tear/mbt";
+import { assert, choice, host, test, type Choice } from "@anomaly/tear/mbt";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -108,9 +108,8 @@ export default test<Act, State, { conv: typeof conv }>({
     const { texts, pending } = w.snapshots.conv;
     for (const label of w.state.appended) {
       const n = texts.filter((t) => t === label).length;
-      // Bug real do #904: fala duplicada após a queda. Mascarado até a #904
-      // mesclar — aí este knownBug sai e o assert abaixo reprova de vez.
-      if (n > 1) knownBug("recovery-duplicates-stale-sidecar");
+      // O #904 (fala duplicada após a queda) foi achado por este invariante
+      // e corrigido na #906; daqui em diante uma duplicata reprova.
       assert(n <= 1, "no-duplicate-user-message", `${label} aparece ${n}x no descritor: ${texts.join(",")}`);
     }
     for (const label of w.state.appended) {

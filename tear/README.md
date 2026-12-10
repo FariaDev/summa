@@ -14,8 +14,7 @@ do `npm test` do desk — o porquê está em `docs/agents/portoes.md`.
 curl -fsSL https://bun.sh/install | BUN_INSTALL=/tmp/tear-bun bash -s "bun-v1.4.5"
 cd tear && /tmp/tear-bun/bin/bun install --frozen-lockfile
 PATH=/tmp/tear-bun/bin:$PATH npx tear test fila.tear.ts --runs 200 --seed 424242
-PATH=/tmp/tear-bun/bin:$PATH npx tear test turno.tear.ts --runs 200 --seed 424242          # mascara o #904
-PATH=/tmp/tear-bun/bin:$PATH npx tear test turno.tear.ts --runs 200 --masks run            # expõe o #904
+PATH=/tmp/tear-bun/bin:$PATH npx tear test turno.tear.ts --runs 200 --seed 424242
 ```
 
 Replay de falha: o Tear imprime o caso mínimo encolhido e um token `tpbt1_…`
@@ -31,10 +30,9 @@ sidecar `.turn` em diretório temporário por trial). Ações: `append`
 reconstituída com `writeJsonAtomic` real sem o clear), `reopen`
 (`recoverNativeConversation`). Concorrência 2.
 
-Invariantes: `no-duplicate-user-message` (com `knownBug` para o bug real
-abaixo) e `accepted-not-lost`.
+Invariantes: `no-duplicate-user-message` e `accepted-not-lost`.
 
-- Limpo: `PASS (masked)` 200/200, 1307 passos, ~1,7 s; o bug conhecido foi
+- Antes da #906: `PASS (masked)` 200/200, 1307 passos, ~1,7 s; o bug foi
   atingido 154 vezes nos 200 trials.
 - Bug real achado (mínimo encolhido pelo Tear, replay conferido com `--twice`):
   `append q0 → completeCrash → [append q1 | completeClean]` duplica `q0`.
@@ -47,9 +45,9 @@ abaixo) e `accepted-not-lost`.
   depois da pergunta, a cauda difere e a pergunta entra de novo. Os testes
   atuais não pegam: `agent-turn-writes.test.mjs` reconstitui a queda com o
   descritor terminando na pergunta (sem a resposta), e
-  `conversation-turn.test.mjs` fixa a semântica de cauda. A correção é a
-  #904, em outra frente: aqui o bug fica mascarado pelo `knownBug` em
-  `turno.tear.ts`, que sai quando a #904 mesclar.
+  `conversation-turn.test.mjs` fixava a semântica de cauda. Corrigido na
+  #906 (#904); o `knownBug` que o mascarava saiu, e o modelo agora reprova
+  duplicata.
 - Plantado (revertido): `pendingMessagesForRecovery` devolver `current`
   sempre → `assert:accepted-not-lost` em 2 passos
   (`q0 sumiu do descritor e do sidecar`).
