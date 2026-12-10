@@ -36,21 +36,23 @@ test('extract failure preserves its code and real tar stderr through Setup',asyn
   child.stderr.on('data',chunk=>{stderr+=chunk;});
   return child;
  };
- const host=createOpenCodeInstallHost({registrar:{handle(){}},win:()=>null,runtime:os.tmpdir(),
+ const logged=[];
+ const host=createOpenCodeInstallHost({registrar:{handle(){}},win:()=>null,runtime:os.tmpdir(),log:(area,line)=>logged.push(line),
   install:options=>installOpenCode({...options,platform:'linux',arch:'x64',...cpu(),fetchImpl,spawnProcess})});
  const result=await host.install();
  assert.equal(result.code,'extract');
  const detail=stderr.trim().split('\n').filter(Boolean).at(-1).trim();
  assert.ok(detail,'real tar emitted stderr');
- assert.ok(ptText(result.message).includes(detail));
- assert.ok(installErrorText(result.code,result.message).body.includes(detail));
+ assert.equal(ptText(result.message),ptBR['err.opencode.install.extract'],'a frase na tela é a do aluno, sem o stderr do tar');
+ assert.ok(logged.join('\n').includes(detail),'o stderr do tar fica no log');
+ assert.equal(installErrorText(result.code,result.message).body,ptBR['err.opencode.install.extract']);
 });
 
-test('Setup extract detail is decoded; empty and unrelated errors stay human',async()=>{
+test('Setup extract mostra a frase do aluno; vazio e erro alheio ficam humanos',async()=>{
  const {installErrorText}=await import('../src/setup/setup-view.mjs');
- const {message}=await import('../src/i18n.mjs');
  const detail='tar: broken archive <script>';
- assert.ok(installErrorText('extract',message('err.opencode.install.extract',{cause:detail})).body.includes(detail));
+ assert.equal(installErrorText('extract',ptBR['err.opencode.install.extract']).body,ptBR['err.opencode.install.extract']);
+ assert.doesNotMatch(installErrorText('extract',ptBR['err.opencode.install.extract']).body,/broken archive/,'o detalhe cru não vai para a tela');
  assert.ok(installErrorText('extract','').body);
  assert.doesNotMatch(installErrorText('network',detail).body,/broken archive/);
 });
@@ -64,12 +66,14 @@ test('um download HTTP 204 sem corpo mostra o erro de rede no Setup',async()=>{
  const fetchWithoutArchive=async requested=>requested===url
   ? new Response(null,{status:204})
   : Response.json({dist:{integrity:'sha512-AAAA',tarball:url}});
- const host=createOpenCodeInstallHost({registrar:{handle(){}},win:()=>null,runtime,
+ const logged=[];
+ const host=createOpenCodeInstallHost({registrar:{handle(){}},win:()=>null,runtime,log:(area,line)=>logged.push(line),
   install:options=>installOpenCode({...options,platform:'linux',arch:'x64',...cpu(),fetchImpl:fetchWithoutArchive,
    onProgress:progress=>phases.push(progress.phase)})});
  const result=await host.install();
  assert.equal(result.code,'network',result.message);
- assert.match(ptText(result.message),/HTTP 204/);
+ assert.equal(ptText(result.message),ptBR['err.opencode.install.download'],'a frase na tela não mostra o código HTTP');
+ assert.ok(logged.join('\n').includes('HTTP 204'),'o código HTTP fica no log');
  assert.deepEqual(installErrorText(result.code,result.message),{
   title:ptBR['firstrun.install.error.network.title'],body:ptBR['firstrun.install.error.network.body'],
  });
@@ -85,12 +89,14 @@ test('command error detail hides home, archive, temporary directory and secrets'
   const output=`tar: ${process.platform==='win32'?personal.toUpperCase():personal}: ${archive}: ${directory}: Cannot open; token=private-value`;
   const error=await runCommand(process.execPath,['-e','process.stderr.write(process.argv[1]);process.exit(2)',output,archive,directory]).catch(reason=>reason);
   const detail=ptText(error.message);
+  const loggedCause=String(error.cause || '');
   assert.equal(error.code,'command');
-  assert.ok(!detail.toLowerCase().includes(personal.toLowerCase()));
-  assert.ok(!detail.includes(directory));
-  assert.ok(!detail.includes(archive));
-  assert.doesNotMatch(detail,/private-value/);
-  assert.match(detail,/Cannot open/);
+  assert.equal(detail,ptBR['err.opencode.install.command'],'a frase na tela é a do aluno, sem o stderr');
+  assert.ok(!loggedCause.toLowerCase().includes(personal.toLowerCase()));
+  assert.ok(!loggedCause.includes(directory));
+  assert.ok(!loggedCause.includes(archive));
+  assert.doesNotMatch(loggedCause,/private-value/);
+  assert.match(loggedCause,/Cannot open/,'o stderr mascarado fica guardado para o log');
  }
 });
 

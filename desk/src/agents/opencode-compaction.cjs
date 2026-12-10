@@ -140,8 +140,8 @@ async function runCompaction(port, input = {}) {
   if (response.status === 200 && wireItem(response.payload).type === 'compaction') return settledResult(await waiter.promise, id);
   port.compactions.abandon(waiter);
   const action = 'opencode.action.compact';
-  if (isRefusal(response.status)) throw failure('err.opencode.refused', {action, status: response.status}, {notSent: true, status: response.status});
-  throw failure('err.opencode.unconfirmed', {action, status: response.status}, {uncertain: true, notSent: false, status: response.status});
+  if (isRefusal(response.status)) throw failure('err.opencode.refused', {action}, {notSent: true, status: response.status});
+  throw failure('err.opencode.unconfirmed', {action}, {uncertain: true, notSent: false, status: response.status});
 }
 
 module.exports = {COMPACT_TIMEOUT_MS, CompactionTracker, autoCompactionNotice, runCompaction};

@@ -119,7 +119,7 @@ await withArtifacts('cartoes-sem-tutor',async ctx=>{
  assert.equal(await page.locator('.quiz-pending').count(),0,'não fica preso em Enviando');
  const refusal=await page.locator('.quiz-error').textContent();
  assert.doesNotMatch(refusal,/err\.opencode|\uE000|\uE001/,'o motivo do motor chega traduzido, sem chave crua');
- assert.match(refusal,/OpenCode/,'o motivo diz qual motor não abriu');
+ assert.match(refusal,/programa do tutor não abriu/,'o motivo chega na voz do aluno');
  assert.equal(await page.locator('.quiz-skip').isVisible(),true,'há uma saída visível (Dispensar)');
  await page.reload();
  await page.waitForSelector('.quiz-card',{timeout:30000});

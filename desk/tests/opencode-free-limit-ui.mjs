@@ -94,7 +94,7 @@ await withArtifacts('opencode-free-limit', async (ctx) => {
   assert.ok(shown.gap >= 8, `aviso encostado na lateral (${shown.gap}px)`);
   await page.locator('#free-limit-note .free-limit-action').click();
   await page.waitForSelector('#free-models-dialog[open]', {timeout: 15000});
-  assert.ok((await dialogText(page)).includes('Os modelos grátis vêm do OpenCode Zen'), 'abre o diálogo de login e chave que já existe');
+  assert.ok((await dialogText(page)).includes('Você precisa de uma conta no OpenCode'), 'abre o diálogo de login e chave que já existe');
 
   /* 3. Entrar com a chave (console falso): testa só a lista, guarda e religa. */
   await page.locator('#free-models-open-site').click();

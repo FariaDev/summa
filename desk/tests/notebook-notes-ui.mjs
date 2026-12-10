@@ -174,7 +174,7 @@ await withArtifacts('notebook-notes',async ctx=>{
  fs.writeFileSync(countingFile,original);
  fs.utimesSync(countingFile,later,later);
  await editor.fill('This must not overwrite the outside change.');
- await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('.notebook-note-done').click();
  await page.locator('#toast').getByText(/changed outside Summa/).waitFor({timeout:5000});
  assert.equal(fs.readFileSync(countingFile,'utf8'),original,'the outside change is kept');
  page.once('dialog',dialog=>dialog.accept());
@@ -200,7 +200,7 @@ await withArtifacts('notebook-notes',async ctx=>{
  await editor.waitFor({timeout:5000});
  assert.equal(await editor.inputValue(),recovered,'Cancel restores the draft to the editor');
  assert.equal(fs.readFileSync(countingFile,'utf8'),original,'reopening does not save the draft');
- await page.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('.notebook-note-done').click();
  await page.locator('.notebook-note-markdown').getByText('Keep this draft after reopening the Notebook.').waitFor();
  assert.equal(fs.readFileSync(countingFile,'utf8'),recovered);
  await page.getByRole('button',{name:'Edit',exact:true}).click();
