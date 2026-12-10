@@ -389,7 +389,12 @@ export function abrirLeitor(painel,id,{pagina:referencia=0,voltar,erro}){
   };
   c.inverter.onclick=()=>{pop(null);c.mais.focus();invertida=!invertida;pintar();salvar();};
   // A página é redesenhada na nova escala: o texto miúdo de um artigo em duas colunas fica nítido.
-  c.largura.onclick=()=>{pop(null);c.mais.focus();larga=!larga;salvar();void navegar(pagina,false);};
+  /* Iguala ao texto/inverter: o estado pinta na hora do clique; o `navegar`
+     redesenha a página na escala nova quando o render termina. Sem o
+     `pintar()` aqui, a classe `pagina-larga` só nascia no fim do render
+     assíncrono — corrida que o `livros-menu-ui` perdeu no macOS (run
+     48503179129: `pagina-larga` false logo após o clique). */
+  c.largura.onclick=()=>{pop(null);c.mais.focus();larga=!larga;pintar();salvar();void navegar(pagina,false);};
   /* Texto e página são vistas do mesmo índice: trocar mantém página, passo e zoom (no texto, o zoom é o tamanho da letra). */
   c.comoTexto.onclick=()=>{pop(null);c.mais.focus();emTexto=!emTexto;pintar();salvar();void navegar(pagina,false);};
   c.menos.onclick=()=>ampliar(passoDe(-1));c.zoomMais.onclick=()=>ampliar(passoDe(1));

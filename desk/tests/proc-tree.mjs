@@ -373,6 +373,27 @@ function quitTrace(file){
   return lines.slice(-12).join(' | ');
  }catch{return '';}
 }
+/* Transportes do Playwright já derrubados: o `closeApp` chamado direto pelo
+   teste (sem o `app.close()` gracioso de ninguém) quitava o Electron e soltava
+   os pipes, mas a conexão com o driver ficava aberta segurando o loop do
+   processo do teste depois do PASS — `config-corrompido-ui` travou assim na
+   PR #890 (run 48594084963, watchdog 86 com `Socket 127.0.0.1` vivo e os três
+   mains já saídos com código 0) e `chat-assets.test.mjs` na #885 (subteste ok
+   em 35,8 s, arquivo cancelado aos 180 s). Quem fecha os transportes é o
+   `close()` cru do Playwright; aqui ele roda best-effort com prazo curto,
+   UMA vez por app, e só quando o próprio `closeApp` quitou o processo (app
+   já saído na entrada foi fechado pelo `runAppClose`, dono dos transportes). */
+const transportsClosed=new WeakSet();
+async function closePlaywrightTransports(app){
+ if(!app||typeof app!=='object'||transportsClosed.has(app))return;
+ transportsClosed.add(app);
+ const raw=app.mesaRawClose||app.close;
+ if(typeof raw!=='function')return;
+ const closing=Promise.resolve().then(()=>raw.call(app)).catch(()=>{});
+ let timer;
+ await Promise.race([closing,new Promise(resolve=>{timer=setTimeout(resolve,3000);})]);
+ clearTimeout(timer);
+}
 export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>app.evaluate(({app})=>app.quit())}={}){
  if(!app)return;
  const runtime=ledgerDir||app.mesaRuntime||'';
@@ -430,7 +451,11 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
  if(ok)for(const stream of proc?.stdio||[])try{stream?.destroy?.();}catch{/* já fechado */}
  await killLedgerServer(runtime);
  sweepTreeSurvivors(pid,rootStart,rootStart?'':String(((exitedAt||Date.now())+11644473600000)*10000));
- if(ok||!pid){if(trace)try{fs.rmSync(trace,{force:true});}catch{}return;}
+ if(ok||!pid){
+  if(trace)try{fs.rmSync(trace,{force:true});}catch{}
+  if(!exitedNow)await closePlaywrightTransports(app);
+  return;
+ }
  /* A morte forçada só com prova (#775/#821): entre o `exited` estourar e este
     ponto passaram ledger e faxina, e o Windows pode ter reusado o pid do main
     para o teste vizinho. Sem a mesma hora de início relida, matar o pid é
@@ -454,6 +479,7 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
     teste reprovado vira timeout calado (#772). */
  for(const stream of proc?.stdio||[])try{stream?.destroy?.();}catch{/* já fechado */}
  const phases=quitTrace(trace);
+ await closePlaywrightTransports(app);
  throw Error(`o app não fechou em ${Math.round(timeout/1000)} s; ${tried?'morto com SIGKILL':'não morto (pid sem prova de início para matar com segurança)'}${phases?` (fases do main: ${phases})`:''}`);
 }
 

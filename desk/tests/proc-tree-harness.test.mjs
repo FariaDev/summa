@@ -35,14 +35,50 @@ function fakeElectron({pid = 424242, exitCode = null} = {}) {
   return proc;
 }
 
-function fakeApp(proc) {
-  return {evaluate: async () => {}, process: () => proc};
+function fakeApp(proc, {rawClose} = {}) {
+  const app = {evaluate: async () => {}, process: () => proc};
+  if (rawClose) app.mesaRawClose = rawClose;
+  return app;
 }
 
 test('closeApp solta os pipes quando o app sai no prazo', async () => {
   const proc = fakeElectron({exitCode: 0});
   await closeApp(fakeApp(proc), {ledgerDir: '', requestQuit: async () => {}});
   assert.ok(proc.stdio.every((stream) => stream.destroyed), 'os cinco pipes são soltos');
+});
+
+/* #821, PRs #890/#885: fechar direto pelo `closeApp` (sem `app.close()`)
+   quitava o Electron, mas os transportes do Playwright ficavam abertos
+   segurando o loop do teste depois do PASS (watchdog 86 no
+   `config-corrompido-ui`; arquivo cancelado aos 180 s no `chat-assets`).
+   O `closeApp` derruba o close cru uma vez, depois que o processo saiu. */
+test('closeApp derruba os transportes do Playwright quando ele mesmo quitou o app (#821)', async () => {
+  const proc = fakeElectron();
+  let fechamentos = 0;
+  const app = fakeApp(proc, {rawClose: async () => { fechamentos++; }});
+  await closeApp(app, {ledgerDir: '', requestQuit: async () => { proc.exitCode = 0; proc.emit('exit', 0, null); }});
+  assert.equal(fechamentos, 1, 'o close cru roda uma vez, para fechar socket/pipes do driver');
+  await closeApp(app, {ledgerDir: '', requestQuit: async () => {}});
+  assert.equal(fechamentos, 1, 'segunda chamada não derruba de novo');
+});
+
+test('closeApp não mexe nos transportes de app que já saiu (#821)', async () => {
+  /* App já saído na entrada: quem fechou foi o `runAppClose` (dono dos
+     transportes); chamar o cru de novo penduraria o fechamento à toa. */
+  const proc = fakeElectron({exitCode: 0});
+  let fechamentos = 0;
+  await closeApp(fakeApp(proc, {rawClose: async () => { fechamentos++; }}), {ledgerDir: '', requestQuit: async () => {}});
+  assert.equal(fechamentos, 0, 'transportes já eram do runAppClose');
+});
+
+test('closeApp derruba os transportes mesmo quando precisa matar o app (#821)', async () => {
+  const proc = fakeElectron();
+  let fechamentos = 0;
+  await assert.rejects(
+    closeApp(fakeApp(proc, {rawClose: async () => { fechamentos++; }}), {timeout: 60, ledgerDir: '', requestQuit: async () => {}}),
+    /não fechou em 0 s/,
+  );
+  assert.equal(fechamentos, 1, 'app morto à força também solta a conexão com o driver');
 });
 
 /* #775: o Windows reusou o pid do main morto para o Electron do teste

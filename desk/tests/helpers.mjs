@@ -396,8 +396,11 @@ export function resourceSnapshot(){
    if(shown>=60)break;
    const kind=handle?.constructor?.name||'';
    if(kind==='Timeout')lines.push(`  Timeout idle=${handle._idleTimeout}ms refed=${typeof handle.hasRef==='function'?handle.hasRef():'?'}`);
-   else if(kind==='Socket')lines.push(`  Socket ${handle.remoteAddress||''}:${handle.remotePort||''}`);
-   else if(kind==='ChildProcess')lines.push(`  ChildProcess pid=${handle.pid} ${handle.spawnfile||''} ${(handle.spawnargs||[]).join(' ').slice(0,160)}`);
+   /* Local e destruído juntos (#821, PR #890): o retrato antigo dizia só o
+      remoto — sem a porta local não dava para separar o socket CDP de cada
+      subida, e sem `destroyed` um socket já morto parecia o culpado vivo. */
+   else if(kind==='Socket')lines.push(`  Socket ${handle.localAddress||''}:${handle.localPort||''} -> ${handle.remoteAddress||''}:${handle.remotePort||''} destroyed=${handle.destroyed}`);
+   else if(kind==='ChildProcess')lines.push(`  ChildProcess pid=${handle.pid} exit=${handle.exitCode} signal=${handle.signalCode} killed=${handle.killed} ${handle.spawnfile||''} ${(handle.spawnargs||[]).join(' ').slice(0,160)}`);
    else if(kind==='Server')lines.push(`  Server ${handle._connectionKey||''}`);
    else continue;
    shown++;
@@ -486,6 +489,9 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
     ele, um fechamento preso segura o arquivo até o prazo do corredor (#612).
     Envolvido aqui, o estouro cai no `closeApp`, que força e diz onde parou. */
  const closeOriginal=app.close.bind(app);
+ /* O cru fica guardado para o `closeApp` derrubar os transportes quando ele
+    mesmo quitou o app (fechamento direto do teste, sem `app.close()`). */
+ Object.defineProperty(app,'mesaRawClose',{value:closeOriginal,enumerable:false,configurable:true});
  app.close=()=>runAppClose(app,{ledgerDir:runtime,close:closeOriginal});
  /* Sem prazo, janela que nunca abre segura o arquivo mudo até o teto (#612). */
  const firstPage=await app.firstWindow({timeout:30000}).catch(error=>{throw Error(`a janela da Mesa não abriu em 30 s (runtime ${runtime}; esperado: a primeira janela do app): ${error.message}`);});

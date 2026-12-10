@@ -12,6 +12,21 @@ const {createPageBroker} = require('../ambitus-page-broker.cjs');
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/* Espera por condição, nunca por relógio (#821): os `wait(35)`/`wait(150)`
+   fixos corriam contra os timers do broker (hold 20 ms + folga 50 ms) e,
+   sob a carga do macOS da CI, perdiam por microssegundos — o teste
+   "passada a folga" falhou com `changes=[true]` aos 152,9 ms nos runs
+   48536284935 e 48596664575. Aqui o prazo de 5 s é só o teto da falha; quem
+   manda é a condição, conferida a cada 2 ms (bem dentro da folga). */
+async function ateCondicao(quando, recebido, esperado) {
+  const fim = Date.now() + 5000;
+  while (Date.now() < fim) {
+    if (quando()) return;
+    await wait(2);
+  }
+  assert.fail(`esperado ${esperado}; recebido ${recebido()}`);
+}
+
 /* Um long-poll do Ambitus: guarda o que a Summa respondeu e deixa o teste fechar o socket. */
 function fakePoll() {
   const poll = {replies: [], closeHandlers: []};
@@ -39,7 +54,7 @@ test('o long-poll sem pedido termina em 204 após o tempo de espera', async (t) 
   const poll = fakePoll();
   broker.poll(poll.handle);
   assert.equal(broker.connected(), true);
-  await wait(100);
+  await ateCondicao(() => poll.replies.length === 1, () => JSON.stringify(poll.replies), 'o long-poll terminar em 204');
   assert.deepEqual(poll.replies, [{code: 204, payload: undefined}]);
 });
 
@@ -96,7 +111,7 @@ test('entre dois long-polls ainda conta como conectado; o pedido espera o próxi
   const {broker} = brokerWith(t, {holdMs: 20});
   const first = fakePoll();
   broker.poll(first.handle);
-  await wait(35);
+  await ateCondicao(() => first.replies[0]?.code === 204, () => JSON.stringify(first.replies), 'o long-poll terminar em 204');
   assert.equal(first.replies[0].code, 204);
   assert.equal(broker.connected(), true, 'dentro da folga');
   const asking = broker.request();
@@ -110,7 +125,10 @@ test('entre dois long-polls ainda conta como conectado; o pedido espera o próxi
 test('no vão, sem long-poll novo a tempo, o pedido falha com not-connected', async (t) => {
   const {broker} = brokerWith(t, {holdMs: 20});
   broker.poll(fakePoll().handle);
-  await wait(35);
+  /* Passada a folga de verdade (`connected()` lê o relógio do broker), não
+     um sono fixo: com sono, sob carga o pedido ainda caía na espera do
+     próximo long-poll em vez do caminho sem conexão. */
+  await ateCondicao(() => !broker.connected(), () => broker.connected(), 'a folga expirar (connected=false)');
   assert.deepEqual(await broker.request(), {ok: false, reason: 'not-connected'});
 });
 
@@ -118,7 +136,7 @@ test('passada a folga sem Ambitus, deixa de estar conectado e avisa a mudança',
   const {broker, changes} = brokerWith(t, {holdMs: 20});
   broker.poll(fakePoll().handle);
   assert.deepEqual(changes, [true]);
-  await wait(150);
+  await ateCondicao(() => changes.length === 2, () => JSON.stringify(changes), 'o aviso de desconexão (changes=[true,false])');
   assert.equal(broker.connected(), false);
   assert.deepEqual(changes, [true, false]);
 });
