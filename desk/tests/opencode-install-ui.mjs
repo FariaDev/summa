@@ -141,6 +141,13 @@ await withArtifacts('opencode-install-ui',async ctx=>{
  assert.equal(await page.locator('#setup-install-done').textContent(),`OpenCode ${testedVersions.opencode} instalado.`);
  assert.equal(await page.locator('#setup-tutor-actions #connect').textContent(),'Chamar o tutor');
  assert.equal(await page.locator('#setup-tutor-actions #install-opencode').count(),0,'depois de instalar, o botão de instalar sai');
+ /* Regressão da primeira abertura limpa: instalado, o painel de contas
+    reconsulta a detecção e acha a cópia da Mesa no runtime — nada do estado
+    faltante ("Não achei o tutor…") com o comando genérico logo abaixo do
+    "OpenCode 2.4.6 instalado.". */
+ await page.waitForFunction(()=>{const t=document.querySelector('#setup-providers')?.textContent||'';return t.trim()!==''&&!t.includes('Conferindo');},undefined,{timeout:30000});
+ const panelAfterInstall=await page.locator('#setup-providers').innerText();
+ assert.ok(!panelAfterInstall.includes('Não achei o tutor'),`depois de instalar, o painel de contas não diz que o OpenCode sumiu (recebido: ${panelAfterInstall})`);
  await shot(page,'instalado-claro-1440x900.png');
  await setTheme(page,'dark');
  await shot(page,'instalado-escuro-1440x900.png');
@@ -152,7 +159,7 @@ await withArtifacts('opencode-install-ui',async ctx=>{
  await page.locator('#setup-next').click();
  await page.waitForSelector('#setup-card[data-step="ready"]');
  const login=await page.locator('#setup-ready-login code').textContent();
- const installed=path.join(runtime,'opencode',testedVersions.opencode,'bin','opencode');
+ const installed=path.join(runtime,'opencode',testedVersions.opencode,'bin',process.platform==='win32'?'opencode.exe':'opencode');
  assert.ok(login.endsWith(`${loginBinary(installed,process.platform)} auth login`),`o comando de login mostra o caminho completo do binário da Mesa (${login})`);
  await shot(page,'pronto-sem-conta-claro-1440x900.png');
  await setTheme(page,'dark');

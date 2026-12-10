@@ -3,11 +3,25 @@
    prazo e um URL só de http(s); e a frase de erro perde chave/token. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {integrationList, loginPlan, providerLoginAction, normalizeAttempt, normalizeAttemptStatus, providerView, providersResult, safeReason} from '../src/opencode-providers-state.mjs';
+import {integrationList, loginPlan, providerLoginAction, normalizeAttempt, normalizeAttemptStatus, providerView, providersResult, providersSettled, safeReason} from '../src/opencode-providers-state.mjs';
 
 const integration = (id, extra = {}) => ({id, name: id.toUpperCase(), methods: [], connections: [], ...extra});
 const keyMethod = (id = '') => ({...(id ? {id} : {}), type: 'key', label: 'API key'});
 const oauthMethod = (id, label = 'Browser') => ({id, type: 'oauth', label});
+
+test('lista pronta só com linhas-reserva (catálogo frio) ainda não é a carregada', () => {
+ const ready = (list) => providersResult({state: 'ready', binary: '/bin/opencode', ...providerView(list)});
+ const cold = ready({data: []});
+ assert.equal(cold.state, 'ready');
+ assert.equal(providersSettled(cold), false, 'serve recém-subido devolve lista vazia: o painel não pode travar nela');
+ const warm = ready({data: [integration('openai', {methods: [oauthMethod('chatgpt-token-sharing')]})]});
+ assert.equal(providersSettled(warm), true, 'com métodos de verdade, o resultado trava como carregado');
+ const othersOnly = ready({data: [integration('anthropic', {methods: [keyMethod()]})]});
+ assert.equal(providersSettled(othersOnly), true, 'outros serviços na lista também contam como catálogo assentado');
+ assert.equal(providersSettled({state: 'loading', providers: [], others: []}), false);
+ assert.equal(providersSettled({state: 'missing', providers: [], others: []}), false);
+ assert.equal(providersSettled(null), false);
+});
 
 test('lista crua e envelope {data} viram as mesmas integrações', () => {
   const data = [integration('openai', {methods: [oauthMethod('chatgpt-token-sharing')]})];

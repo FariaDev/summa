@@ -168,7 +168,9 @@ function installProgress(install){
 function paintTutor(state,facts,actions,install){
  setText($('#setup-tutor-title'),t(state.online?'firstrun.tutor.onlineLead':'firstrun.tutor.lead'));
  setText($('#setup-tutor-text'),t(state.online?'firstrun.tutor.onlineFine':'firstrun.tutor.intro'));
- $('#setup-tutor-off').hidden=state.online;
+ /* Ligado e sem nenhum provedor conectado, o painel de contas fica: quem
+    chamou o tutor antes de entrar ainda precisa do caminho do login aqui. */
+ $('#setup-tutor-off').hidden=state.online&&!!facts.providersConnected;
  const visible=facts.visibleEngines||[];
  const anyFound=(facts.claudeFound&&visible.includes('claude'))||(facts.opencodeFound&&visible.includes('opencode'));
  /* Um estado só: a chamada em voo, o ligado ou o sem resposta substituem o
@@ -177,7 +179,7 @@ function paintTutor(state,facts,actions,install){
  const link=state.connecting?'connecting':state.online?'online':state.linkError?'error':'';
  status.dataset.pi=link==='online'?'found':link||(anyFound?'found':'missing');
  setText(status,state.connecting?t('tutor.link.connecting'):state.online?t('tutor.link.on'):state.linkError?t('tutor.link.error'):enginesFoundText(facts));
- const key=JSON.stringify([facts.claudeFound,facts.opencodeFound,facts.opencodeBinary,facts.opencodeOldVersion,facts.installSupported,facts.platform,visible,install.state,install.phase,install.percent,install.errorCode,install.error,state.connecting,state.linkError,currentLanguage()]);
+ const key=JSON.stringify([facts.claudeFound,facts.opencodeFound,facts.opencodeBinary,facts.opencodeOldVersion,facts.installSupported,facts.platform,visible,install.state,install.phase,install.percent,install.errorCode,install.error,state.connecting,state.linkError,!!facts.providersConnected,currentLanguage()]);
  const box=$('#setup-tutor-actions');
  if(box.dataset.painted===key)return;
  box.dataset.painted=key;
@@ -209,7 +211,9 @@ function paintTutor(state,facts,actions,install){
   return;
  }
  const parts=[];
- if(anyFound&&install.state!=='error')parts.push(connect);
+ /* Já ligado, nada de "Chamar o tutor" de novo — o painel de contas abaixo
+    é o que fica para quem ainda não entrou. */
+ if(anyFound&&install.state!=='error'&&!state.online)parts.push(connect);
  if(install.state==='done')parts.push(make('p',{class:'setup-install-done',id:'setup-install-done'},t('firstrun.install.done',{version:install.version||''})));
  if(install.state==='error'){
   const copy=installErrorText(install.errorCode||'',install.error||'');

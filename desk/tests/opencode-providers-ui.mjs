@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
-import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,statusOnline,tinyPdf,fakeEngineLauncher} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeDeskJson,writeConfigJson,launchDesk,statusOnline,tinyPdf,fakeEngineLauncher,screenshotDirectory,setTheme,freezeMotion,resizeWindow} from './helpers.mjs';
 
 const require=createRequire(import.meta.url);
 const conversations=require('../src/agents/conversations.cjs');
@@ -134,6 +134,65 @@ await withArtifacts('opencode-providers-ui',async ctx=>{
  assert.ok(!failed.includes(KEY),'o erro não ecoa a chave');
  assert.ok(!fs.readFileSync(path.join(rejected.runtime,'desk.log'),'utf8').includes(KEY),'a chave recusada não vai para o log');
  assert.deepEqual(rejectedErrors,[],'erro de login sem erro de página');
+ await app.close();ctx.app=null;
+
+ /* 4. Primeira abertura com o catálogo frio: a primeira lista vem vazia
+    (serve recém-subido), o painel mostra as linhas-reserva com o comando de
+    terminal — e NÃO pode travar aí. Quando a lista assentar, as mesmas
+    linhas ganham Entrar e chave de API, como nas Configurações. */
+ const SHOT_DIR=screenshotDirectory('provedores-primeira-abertura');
+ const shot=async(page,name)=>{await page.screenshot({path:path.join(SHOT_DIR,name),animations:'disabled'});};
+ const cold=ctx.runtime=newRuntime('opencode-providers-frio');
+ const coldHome=path.join(cold,'home'),coldPdfs=path.join(cold,'pdfs','Calculo');
+ fs.mkdirSync(coldHome,{recursive:true});fs.mkdirSync(coldPdfs,{recursive:true});
+ fs.writeFileSync(path.join(coldPdfs,'Limites.pdf'),tinyPdf('Limites',2));
+ writeConfigJson(cold,{runtimePath:cold,courses:[]});
+ app=ctx.app=await launchDesk({runtime:cold,pi:false,env:{HOME:coldHome,USERPROFILE:coldHome,LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN,FAKE_OPENCODE_EMPTY_INTEGRATION_READS:'1'}});
+ page=await app.firstWindow();
+ const coldErrors=[];page.on('pageerror',error=>coldErrors.push(error.message));
+ await page.waitForSelector('body[data-first-run="true"]',{timeout:30000});
+ await toTutor(page,app,coldPdfs);
+ await freezeMotion(page);
+ await resizeWindow(app,page,1440,900);
+ await page.waitForSelector('#setup-providers .op-provider[data-provider="openai"] [data-action="copy"]',{state:'visible',timeout:30000});
+ assert.equal(await page.locator('#setup-providers .op-provider[data-provider="openai"] [data-action="login"]').count(),0,'com o catálogo frio, ainda não há Entrar — só a linha-reserva');
+ await shot(page,'tutor-catalogo-frio-claro.png');
+ await page.waitForSelector('#setup-providers .op-provider[data-provider="openai"] [data-action="login"]',{state:'visible',timeout:90000});
+ assert.equal(await page.locator('#setup-providers .op-provider[data-provider="openai"] [data-action="login"]').textContent(),'Entrar','quando a lista assenta, o ChatGPT ganha o Entrar da primeira abertura');
+ assert.ok(await page.locator('#setup-providers .op-provider[data-provider="openai"] [data-action="key"]').isVisible(),'e a chave de API como alternativa, igual às Configurações');
+ assert.equal(await page.locator('#setup-providers .op-provider[data-provider="openai"] [data-action="copy"]').count(),0,'o comando de terminal sai de cena quando o Entrar chega');
+ await shot(page,'tutor-catalogo-quente-claro.png');
+ await setTheme(page,'dark');
+ await shot(page,'tutor-catalogo-quente-escuro.png');
+ await setTheme(page,'light');
+ assert.deepEqual(coldErrors,[],'primeira abertura com catálogo frio sem erro de página');
+ await app.close();ctx.app=null;
+
+ /* 5. Tutor ligado sem conta: o painel “Entrar com uma conta” continua
+    visível com Entrar utilizável — quem ligou o tutor antes de entrar não
+    fica sem caminho no passo. */
+ const online=ctx.runtime=newRuntime('opencode-providers-ligado');
+ const onlineHome=path.join(online,'home'),onlinePdfs=path.join(online,'pdfs','Calculo');
+ fs.mkdirSync(onlineHome,{recursive:true});fs.mkdirSync(onlinePdfs,{recursive:true});
+ fs.writeFileSync(path.join(onlinePdfs,'Limites.pdf'),tinyPdf('Limites',2));
+ writeConfigJson(online,{runtimePath:online,courses:[]});
+ app=ctx.app=await launchDesk({runtime:online,pi:false,env:{HOME:onlineHome,USERPROFILE:onlineHome,LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN}});
+ page=await app.firstWindow();
+ const onlineErrors=[];page.on('pageerror',error=>onlineErrors.push(error.message));
+ await page.waitForSelector('body[data-first-run="true"]',{timeout:30000});
+ await toTutor(page,app,onlinePdfs);
+ await freezeMotion(page);
+ await resizeWindow(app,page,1440,900);
+ await page.waitForSelector('#setup-providers .op-provider[data-provider="openai"] [data-action="login"]',{state:'visible',timeout:30000});
+ await page.locator('#setup-tutor-actions #connect').click();
+ await page.waitForFunction(()=>document.querySelector('#setup-pi')?.textContent.trim()==='Tutor ligado',undefined,{timeout:60000});
+ await page.locator('#setup-providers').waitFor({state:'visible',timeout:15000});
+ assert.ok(await page.locator('#setup-providers .op-provider[data-provider="openai"] [data-action="login"]').isVisible(),'com o tutor ligado e sem conta, o Entrar continua visível no passo');
+ await shot(page,'tutor-ligado-com-contas-claro.png');
+ await setTheme(page,'dark');
+ await shot(page,'tutor-ligado-com-contas-escuro.png');
+ await setTheme(page,'light');
+ assert.deepEqual(onlineErrors,[],'tutor ligado sem conta sem erro de página');
  await app.close();ctx.app=null;
 });
 console.log('ok opencode-providers-ui');
