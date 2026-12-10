@@ -4,7 +4,7 @@ import path from 'node:path';
 import {expect} from '@playwright/test';
 import {gerarArtigoDuasColunas} from './fixtures/acervo-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
-import {DESK,withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline} from './helpers.mjs';
+import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,writeDeskJson,statusOnline} from './helpers.mjs';
 
 /* Artigo em duas colunas, sem marcadores, com listas numeradas (#517–#520): o
    caso que o livro sintético comportado nunca exercitou. Tudo na janela real. */
@@ -16,8 +16,7 @@ await withArtifacts('livros-artigo',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarArtigoDuasColunas());
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-fake.mjs')}});
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime}});
  const page=await app.firstWindow();
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);
