@@ -2,6 +2,7 @@
    devidos no Caderno, um livro na Estante e uma peça no Quadro, nos formatos
    reais de disco — para contraste, foco e nome acessível serem medidos ao
    vivo nessas telas, não só por leitura. */
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -68,17 +69,26 @@ export async function openPieceOnBoard(page,runtime,conversationId) {
  const activities=store.createActivityStore({runtime});
  const toolCallId='fixture-a11y-quadro';
  const item=await activities.publish({conversationId,spec,toolCallId,recordPiece:async()=>29});
- await page.evaluate(id=>{
+ const addSlot=()=>page.evaluate(id=>{
   const slot=document.createElement('div');
   slot.className='activity-slot';
   slot.dataset.activityCall=id;
   slot.dataset.status='completed';
   document.getElementById('messages').append(slot);
  },toolCallId);
+ await addSlot();
  const card=page.locator('#messages .activity-card').filter({hasText:spec.title});
- await card.getByRole('button',{name:'Abrir no quadro'}).waitFor();
- await card.locator('[data-act="open"]').click();
- await page.waitForSelector('#free-bar:not([hidden])');
+ await card.locator('[data-act="open"]').waitFor();
+ /* Como no quadro-abrir-ui: abrir o cartão inline e só então Enter no
+    "Abrir no quadro" leva à Livre; a recarga do histórico pode apagar o slot
+    posto à mão (#334), então o slot volta a cada tentativa. */
+ for(let attempt=0;;attempt++){
+  if(!await page.locator(`#messages [data-activity-call="${toolCallId}"]`).count())await addSlot();
+  const pressed=await card.getByRole('button',{name:'Abrir no quadro'}).press('Enter',{timeout:3000}).then(()=>true,()=>false);
+  if(!pressed){assert.ok(attempt<10,'o botão Abrir no quadro não ficou na matéria');continue;}
+  try{await page.waitForSelector('#free-bar:not([hidden])',{timeout:10000});break;}
+  catch{if(attempt>=2)throw new Error('Abrir no quadro não abriu a Livre');}
+ }
  const tab=page.getByRole('tab',{name:spec.title});
  await pollUntil(()=>tab.getAttribute('aria-selected'),value=>value==='true',{what:'selecionar a aba da peça'});
  await page.locator('#quadro-piece').frameLocator('iframe').locator('.qr-head h1').filter({hasText:spec.title}).waitFor();
