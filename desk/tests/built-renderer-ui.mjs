@@ -26,7 +26,7 @@ await withArtifacts('built-renderer',async(ctx)=>{
  await page.waitForSelector('#messages',{state:'attached',timeout:30000});
  await page.waitForLoadState('load');
  const url=page.url();
- assert.ok(url.replace(/\\/g,'/').endsWith('/out/renderer/index.html'),`a Mesa abriu ${url}, não o build`);
+ assert.ok(url.replace(/\\/g,'/').split('?')[0].endsWith('/out/renderer/index.html'),`a Mesa abriu ${url}, não o build`);
  const look=await page.evaluate(()=>({
   scripts:[...document.querySelectorAll('script[type="module"]')].map(s=>s.getAttribute('src')),
   materials:[...document.querySelectorAll('link[data-material-model]')].filter(l=>l.sheet).length,

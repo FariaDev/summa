@@ -35,3 +35,24 @@ test('loadRenderer chama loadURL ou loadFile conforme a escolha', async () => {
   await loadRenderer(win, {kind: 'file', file: BUILT});
   assert.deepEqual(calls, [['url', 'http://localhost:5173'], ['file', BUILT]]);
 });
+
+test('loadRenderer põe o idioma resolvido na URL (?lang=) para a primeira pintura (#836)', async () => {
+  const calls = [];
+  const win = {loadURL: async (url) => calls.push(['url', url]), loadFile: async (file, options) => calls.push(['file', file, options])};
+  await loadRenderer(win, {kind: 'url', url: 'http://localhost:5173'}, 'en');
+  await loadRenderer(win, {kind: 'url', url: 'http://localhost:5173/?origem=dev'}, 'pt-BR');
+  await loadRenderer(win, {kind: 'file', file: BUILT}, 'en');
+  assert.deepEqual(calls, [
+    ['url', 'http://localhost:5173?lang=en'],
+    ['url', 'http://localhost:5173/?origem=dev&lang=pt-BR'],
+    ['file', BUILT, {search: 'lang=en'}],
+  ]);
+});
+
+test('loadRenderer ignora idioma fora de pt-BR/en (nunca vira parâmetro)', async () => {
+  const calls = [];
+  const win = {loadURL: async (url) => calls.push(['url', url]), loadFile: async (file, options) => calls.push(['file', file, options])};
+  await loadRenderer(win, {kind: 'url', url: 'http://localhost:5173'}, 'fr');
+  await loadRenderer(win, {kind: 'file', file: BUILT}, '');
+  assert.deepEqual(calls, [['url', 'http://localhost:5173'], ['file', BUILT, undefined]]);
+});
