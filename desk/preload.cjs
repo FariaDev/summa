@@ -384,6 +384,8 @@ const deskApi={
  studyNotesUndo:payload=>invoke('study-notes-undo',asPlain(payload,'Não foi possível desfazer.')),
  /* Idioma da interface (#41): o main passa o idioma já resolvido na abertura da janela (sem piscar em outro idioma); a troca vai por `languageSet`. */
  initialLanguage:(process.argv.find(arg=>arg.startsWith('--mesa-language='))||'').slice('--mesa-language='.length),
+ /* Medição de tempo (#teto-tempo): o main passa `--summa-tempo=1` quando `SUMMA_TEMPO=1`; só então o renderer escreve as marcas no console, uma linha JSON por marca. */
+ tempoEnabled:process.argv.includes('--summa-tempo=1'),
  /* Barra de título própria no Windows e no Linux (title-bar-host.cjs): o main diz na abertura se ela vale. */
  titleBarMode:(process.argv.find(arg=>arg.startsWith('--mesa-titlebar='))||'').slice('--mesa-titlebar='.length),
  titleBarOverlay:overlay=>invoke('title-bar-overlay',asPlain(overlay,'Barra de título inválida.')),

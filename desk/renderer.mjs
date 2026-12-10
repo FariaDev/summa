@@ -1,4 +1,6 @@
 // @ts-check
+/* Primeiro de propósito (#teto-tempo): a marca de nascimento do renderer sai antes dos módulos pesados. */
+import './src/startup-marks.mjs';
 import './src/chat/chat.mjs';
 import './src/pdf/pdf.mjs';
 import './src/ggb.mjs';

@@ -15,6 +15,7 @@ import {setChatFull} from './chat/chat-full.mjs';
 import {translatedPanelToggle} from './settings/layout-settings.mjs';
 import {courseTabsOnly,tabShown,toolTabsFacts} from './tab-choice.mjs';
 import {FREE_COURSE_ID} from './study/free-names.mjs';
+import {tempoMark} from './startup-marks.mjs';
 
 /* Abas de matéria e menus Estudar/Ajustes (#43 fase 2: saiu do main.mjs). As
    ações dos itens moram no main e entram por `initHeaderTabs`. */
@@ -158,7 +159,7 @@ function renderMenus(){
 /* A aba some da barra e também dos atalhos e links que a abririam (#326). */
 function tabVisible(id){return tabShown(S.appConfig.desk,id,courseTabsOnly(tabsCourses).length>0);}
 function selectTab(id,target=''){
- if(!id||!tabVisible(id))return;
+ if(!id||!tabVisible(id))return;tempoMark('summa:tab-request',String(id));
  if(id===LIVROS_TAB_ID){
   if(!estanteAberta()){deactivateReview();deactivateGeogebra();abrirEstante();markCourseTab(id);}
   return;
@@ -215,6 +216,7 @@ function focusTabWhenReady(id){
 }
 async function selectCourse(id){
  await switchCourse(id);
+ tempoMark('summa:tab-ready',String(id));
  renderTabsView();
  /* A troca recria as abas; devolve o foco à ativa quando a seta o moveu. */
  if(tabFocusId){

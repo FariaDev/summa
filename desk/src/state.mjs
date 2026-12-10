@@ -36,6 +36,7 @@ import {normalizeComposerPins} from './composer/composer-pins.mjs';
 import {loadStudyPlan,studyPlanSnapshot} from './study/study-plan.mjs';
 import {applyComposerHeight} from './composer/composer-resize.mjs';import {composerField,composerText,setComposerText} from './composer/composer-field.mjs';
 import {tutorNotebookCount} from './tutor/tutor-notebooks.mjs';
+import {tempoMark} from './startup-marks.mjs';
 
 /* Quem chama sabe o tipo do elemento (input, select, dialog...), por isso `any`. */
 /** @param {string} s @returns {any} */
@@ -584,6 +585,7 @@ function applyCourseData(data){
 }
 /** @param {any} data @param {{publishWorkspace?: boolean}} [options] */
 export async function loadCourse(data,{publishWorkspace=true}={}){
+ tempoMark('summa:loadcourse-start',String(data?.courseId||''));
  const loadGeneration=++courseLoadGeneration;
  const desk=applyCourseData(data);
  /* O chrome da matéria (abas + menus) é do `core/tabsview.bend`, aplicado no
@@ -609,7 +611,7 @@ export async function loadCourse(data,{publishWorkspace=true}={}){
     — o estado do leitor vive no painel, nenhum PDF recarrega por causa disso. */
  beginSupport({courseId:S.currentCourseId,two:desk.two,formLabel:desk.specs[1]?.label,referenceVisible:S.refVisible,sidechatDetached:data.state?.sidechatDetached===true,sidechatAlwaysOnTop:data.state?.sidechatAlwaysOnTop===true});
  attachSupport(S.panels,S.pdfDivider);
- await Promise.all(loads);
+ await Promise.all(loads);tempoMark('summa:loadcourse-pdfs-done',String(data?.courseId||''));
  if(loadGeneration!==courseLoadGeneration)return false;
  updateContextSummary();
  document.documentElement.style.setProperty('--chat',(data.state.chatWidth||390)+'px');
@@ -627,7 +629,7 @@ async function waitIdle(){for(let i=0;i<80;i++){if(!S.busy&&!S.connecting&&!prom
    tutor sozinha quando o motor não foi encontrado (o aviso da coluna já diz). */
 /** @param {any} id @param {{connect?: boolean, load?: () => Promise<any>}} [options] `load` troca por outro IPC que também navega (#228) */
 export async function switchCourse(id,{connect:autoConnect=true,load}={}){
- if(S.switching)return;
+ if(S.switching)return;tempoMark('summa:course-request',String(id));
  /* Com o turno aberto a troca é recusada pelo host; avisar antes do `waitIdle`
     evita 12 s de silêncio no atalho (⌘2) até o toast de recusa. */
  if(S.busy){toast(message('course.stopFirst'));return;}
@@ -650,7 +652,7 @@ export async function switchCourse(id,{connect:autoConnect=true,load}={}){
   updateCourseFacts(data);
   markCourseTab(id);
   renderModelPicker({catalog:[],selected:null});S.effortLevels=[];S.effortLevel='';setTutorChoice('','');paintEffortStrip();
-  setBusy(false);await loadCourse(data);if(autoConnect)connect().catch(()=>{});
+  setBusy(false);await loadCourse(data);tempoMark('summa:course-ready',String(id));if(autoConnect)connect().catch(()=>{});
  }catch(e){toast(e.message);}finally{S.switching=false;setTabsDisabled(S.busy||!!S.connecting);}
 }
 function deskLogError(line){try{window.desk.logError(String(line??'').slice(0,4000)).catch(()=>{});}catch{}}
