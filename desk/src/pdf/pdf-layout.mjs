@@ -97,22 +97,59 @@ export function createPdfMeasurer({doc, available, rotation, zoom, isCurrent}) {
 }
 
 /**
+ * Estimativas de um re-render (zoom, giro, redimensionamento) a partir do
+ * que o render anterior já tinha: alturas aplicadas escaladas pela razão
+ * entre o viewport novo e o anterior da página atual — a tela pousa no
+ * mesmo lugar em vez de reestimar tudo pela página atual e cair no lugar
+ * errado até o preenchimento reancorar. Onde não havia medida, vale o
+ * viewport atual.
+ * @param {number[] | undefined} prevHeights alturas aplicadas no render anterior, por página
+ * @param {Array<PdfViewport | undefined>} prevViewports viewports medidos no render anterior, por página
+ * @param {number} currentPage página atual (1-based)
+ * @param {PdfViewport} currentViewport viewport novo da página atual
+ * @param {number} totalPages total do documento
+ * @returns {PdfViewport[]} estimativa por página
+ * @example reestimate([100, 200], [{width: 50, height: 100}, {width: 60, height: 200}], 2, {width: 120, height: 400}, 2) // [{width: 100, height: 200}, {width: 120, height: 400}]
+ */
+export function reestimate(prevHeights, prevViewports, currentPage, currentViewport, totalPages) {
+  const heights = prevHeights ?? [];
+  const current = Math.min(Math.max(1, Math.trunc(currentPage) || 1), Math.max(1, totalPages));
+  const prevH = heights[current - 1] || 0;
+  const scaleH = prevH > 0 ? currentViewport.height / prevH : 1;
+  const prevCur = prevViewports[current - 1];
+  const scaleW = prevCur?.width ? currentViewport.width / prevCur.width : scaleH;
+  /** @type {PdfViewport[]} */
+  const estimates = [];
+  for (let n = 1; n <= totalPages; n++) {
+    const prevVp = prevViewports[n - 1];
+    const prevHeight = heights[n - 1];
+    estimates.push({
+      width: prevVp ? prevVp.width * scaleW : currentViewport.width,
+      height: prevHeight ? prevHeight * scaleH : currentViewport.height,
+    });
+  }
+  return estimates;
+}
+
+/**
  * Caixas da primeira pintura: tamanho real onde já mediu e a estimativa (a
- * página atual) no resto; alturas numéricas para a âncora de rolagem do
- * preenchimento (`pdf-scroll.mjs`).
+ * página atual, ou a por página de um re-render — `reestimate`) no resto;
+ * alturas numéricas para a âncora de rolagem do preenchimento
+ * (`pdf-scroll.mjs`).
  * @param {PdfMeasurer} measurer medidor do render
  * @param {number} totalPages total do documento
  * @param {PdfViewport} estimate tamanho estimado das páginas ainda não medidas
+ * @param {PdfViewport[]} [estimates] estimativa por página, quando há render anterior do mesmo documento
  * @returns {{boxes: {n: number, width: string, height: string}[], heights: number[]}}
  * @example pageBoxes(measurer, 3, {width: 612, height: 792}).heights // [792, 792, 792]
  */
-export function pageBoxes(measurer, totalPages, estimate) {
+export function pageBoxes(measurer, totalPages, estimate, estimates) {
   /** @type {{n: number, width: string, height: string}[]} */
   const boxes = [];
   /** @type {number[]} */
   const heights = [];
   for (let n = 1; n <= totalPages; n++) {
-    const viewport = measurer.viewportOf(n) ?? estimate;
+    const viewport = measurer.viewportOf(n) ?? estimates?.[n - 1] ?? estimate;
     boxes.push({n, width: `${viewport.width}px`, height: `${viewport.height}px`});
     heights.push(viewport.height);
   }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {applyMeasuredSizes, createPdfMeasurer, fillPdfLayout, firstPaintPages, measuredViewport, pageBoxes, viewportForPage} from '../src/pdf/pdf-layout.mjs';
+import {applyMeasuredSizes, createPdfMeasurer, fillPdfLayout, firstPaintPages, measuredViewport, pageBoxes, reestimate, viewportForPage} from '../src/pdf/pdf-layout.mjs';
 
 /* Fakes com nome do pdf.js: documentoizinho com páginas de tamanhos
    conhecidos, `getPage` contado, com falha e com porteira por página. */
@@ -260,4 +260,29 @@ test('measuredViewport: sem layout ou com layout de outro documento devolve null
   host.doc = new FakePdfDoc([{width: 100, height: 200}]);
   assert.equal(await measuredViewport(host, 1), null);
   assert.deepEqual(doc.calls, [], 'nunca chamou getPage');
+});
+
+test('reestimate: alturas anteriores escaladas pela página atual, com o viewport atual na página atual', () => {
+  const estimates = reestimate([100, 200, 400], [{width: 50, height: 100}, undefined, {width: 100, height: 400}], 2, {width: 80, height: 160}, 4);
+  assert.deepEqual(estimates, [
+    {width: 40, height: 80},
+    {width: 80, height: 160},
+    {width: 80, height: 320},
+    {width: 80, height: 160},
+  ]);
+});
+
+test('reestimate: com viewport anterior da página atual, larguras escalam pela largura', () => {
+  const estimates = reestimate([100, 200], [{width: 50, height: 100}, {width: 60, height: 200}], 2, {width: 120, height: 400}, 2);
+  assert.deepEqual(estimates, [{width: 100, height: 200}, {width: 120, height: 400}]);
+});
+
+test('pageBoxes: estimativa por página onde há, estimativa única no resto', async () => {
+  const doc = new FakePdfDoc([{width: 100, height: 200}, {width: 100, height: 300}, {width: 100, height: 400}]);
+  const measurer = createPdfMeasurer({doc, available: 100, rotation: 0, zoom: 1, isCurrent: () => true});
+  await measurer.measure(2);
+  const estimates = reestimate([100, 300, 300], [{width: 10, height: 100}, undefined, {width: 10, height: 300}], 2, {width: 100, height: 300}, 3);
+  const {boxes, heights} = pageBoxes(measurer, 3, {width: 999, height: 999}, estimates);
+  assert.deepEqual(heights, [100, 300, 300]);
+  assert.deepEqual(boxes.map((b) => b.width), ['10px', '100px', '10px']);
 });

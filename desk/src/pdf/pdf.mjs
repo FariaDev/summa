@@ -2,7 +2,7 @@
 import {bindPointerDrag} from '../pointer-drag.mjs';
 import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from './pdfjs-loader.mjs';
 import {nearestPageIndex} from './pdf-scroll.mjs';
-import {createPdfMeasurer,fillPdfLayout,firstPaintPages,measuredViewport,pageBoxes} from './pdf-layout.mjs';
+import {createPdfMeasurer,fillPdfLayout,firstPaintPages,measuredViewport,pageBoxes,reestimate} from './pdf-layout.mjs';
 import {icon} from '../../icons.mjs';
 import {$,S,toast,save,updateContextSummary,updateWindowTitle,layoutSnapshot,loadCourse,deskLogError} from '../state.mjs';
 import {addAttachments,hideQuoteButton,MAX_ATTACH,MAX_ATTACH_BYTES} from '../chat/chat.mjs';
@@ -702,10 +702,10 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
  // `transform` CSS na página.
  async render(retry=false){if(!this.doc||!this.el.offsetWidth)return;const seq=++this._renderSeq,doc=this.doc,box=this.q('.pdf-viewport');this.cancelRenders();
   const width=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-width}px`);const style=getComputedStyle(box),available=width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
-  const layout=createPdfMeasurer({doc,available,rotation:this.rotation,zoom:this.zoom,isCurrent:()=>seq===this._renderSeq&&doc===this.doc});this._layout=layout;
+  const prevLayout=this._layout;const layout=createPdfMeasurer({doc,available,rotation:this.rotation,zoom:this.zoom,isCurrent:()=>seq===this._renderSeq&&doc===this.doc});this._layout=layout;
   try{const first=firstPaintPages(this.page,doc.numPages);for(const n of first){await layout.measure(n);if(seq!==this._renderSeq||doc!==this.doc)return;}
    const estimate=layout.viewportOf(first[0]);if(!estimate)return;
-   const {boxes,heights}=pageBoxes(layout,doc.numPages,estimate);this._layingOut=true;const frame=viewportNode({$:'PdfReady'},boxes);
+   const prevEstimates=prevLayout&&prevLayout.doc===doc?reestimate(this._pageH,this.pageEls.map(el=>el._viewport),this.page,estimate,doc.numPages):undefined;const {boxes,heights}=pageBoxes(layout,doc.numPages,estimate,prevEstimates);this._layingOut=true;const frame=viewportNode({$:'PdfReady'},boxes);
    if(frame){for(const el of this.pageEls)this.releasePageCanvas(el);renderInto(box,frame);}this.pageEls=[...box.querySelectorAll('.pdf-page')];for(let i=0;i<this.pageEls.length;i++){const vp=layout.viewportOf(i+1);if(vp)this.pageEls[i]._viewport=vp;}
    this._pageH=heights;const docEl=box.querySelector('.pdf-document');this._pageGap=docEl?parseFloat(getComputedStyle(docEl).rowGap)||0:0;box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;const target=this.pageEls[this.page-1];if(target){const top=target.offsetTop,bottom=target.offsetTop+target.offsetHeight;if(box.scrollTop<top-1||box.scrollTop>bottom){box.scrollTop=top;this.scrollY=box.scrollTop;}}
    this.updatePageUI();tempoMark('summa:pdf-layout');this._shown=true;this.renderVisible();requestAnimationFrame(()=>{this._layingOut=false;this.updateCurrentPage();});
