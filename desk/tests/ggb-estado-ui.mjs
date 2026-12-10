@@ -7,7 +7,7 @@
    processo principal no lugar dos handlers do host. */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {withArtifacts, newRuntime, seedCourse, writeConfigJson, writeDeskJson, launchDesk, statusOnline, freezeMotion, resizeWindow, tinyPdf, reviewShot, screenshotDirectory} from './helpers.mjs';
+import {withArtifacts, newRuntime, seedCourse, writeConfigJson, writeDeskJson, launchDesk, statusOnline, freezeMotion, resizeWindow, setTheme, tinyPdf, reviewShot, screenshotDirectory} from './helpers.mjs';
 import {instalarGeogebraQueFalha} from './fake-geogebra-falha.mjs';
 
 await withArtifacts('ggb-estado', async (ctx) => {
@@ -70,5 +70,19 @@ await withArtifacts('ggb-estado', async (ctx) => {
   await estado.waitFor({state: 'hidden', timeout: 10000});
   assert.equal(await page.locator('#ggb-board-note').isHidden(), true, 'pronto: a barra limpa o carregando');
   assert.equal(await ctx.app.evaluate(() => globalThis.__fakeGeogebraFalha.tentativas), 1, 'o retry chamou a recarga do host uma vez');
+
+  /* Rodada 4 (letra L): o reload do documento (o resize recarrega o applet)
+     volta ao carregando no escuro a 900px — o host anuncia a carga de novo e
+     o miolo fica nela até o pronto deste documento, sem panel em branco. */
+  await setTheme(page, 'dark');
+  await ctx.app.evaluate(() => globalThis.__fakeGeogebraFalha.recarregar());
+  await estado.waitFor({state: 'visible', timeout: 10000});
+  assert.equal((await page.locator('#ggb-state-title').textContent()).trim(), 'Carregando o GeoGebra…', 'reload no escuro a 900px: o carregando volta a aparecer');
+  assert.equal(await page.locator('#ggb-state-retry').isHidden(), true, 'reload: ainda sem botão de tentar de novo');
+  assert.equal(await page.locator('#ggb-state-title').evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 255)', 'reload no escuro: o título lê claro sobre o fundo escuro');
+  if (process.env.MESA_REVIEW_SHOTS) await reviewShot(estado, screenshotDirectory('ggb-estado-reload'), 'reload-escuro-900.png');
+  await ctx.app.evaluate(() => globalThis.__fakeGeogebraFalha.ficarPronto());
+  await estado.waitFor({state: 'hidden', timeout: 10000});
+  assert.equal(await page.locator('#ggb-board-note').isHidden(), true, 'pronto do reload: a barra limpa o carregando');
   console.log('GGB ESTADO UI PASSED: carregando, falha com tentar de novo e pronto pelo sinal real.');
 });

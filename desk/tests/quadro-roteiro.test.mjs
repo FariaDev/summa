@@ -32,6 +32,40 @@ test('grava 12 passos da busca binária e 29 da árvore; a raiz não se move ao 
   assert.equal(insercao.filter(i => i.cls === 'est-cursor').length, 1);
 });
 
+test('aresta para na borda do círculo e a pintura vai aresta < nó < rótulo', () => {
+  /* Rodada 4 (letra L): o fill do nó "caminho" é translúcido no escuro
+     (`--mesa-hover`), então a aresta centro a centro aparecia através do
+     círculo, por cima dos dígitos. A aresta agora termina na circunferência
+     dos dois nós, e as camadas do palco mantêm a ordem de pintura. */
+  const arvore = gravar(roteiros[1], entradas(roteiros[1]));
+  const itens = stage.itensDoPasso(arvore.frames.at(-1), arvore);
+  const centro = new Map(), camadaDe = new Map();
+  for (const it of itens) {
+    const id = it.k.split(':').at(-1);
+    if (it.tag === 'circle' && it.cls.startsWith('est-no')) {
+      const [, x, y] = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(it.s.transform).map(Number);
+      centro.set(id, {x, y, r: it.a.r});
+    }
+    camadaDe.set(`${it.k.split(':')[1]}:${id}`, it.camada);
+  }
+  assert.ok(centro.size >= 3, 'a árvore do fim tem nós para conferir');
+  for (const id of centro.keys()) {
+    assert.equal(camadaDe.get(`n:${id}`), 1, `nó ${id} na camada 1`);
+    assert.equal(camadaDe.get(`t:${id}`), 2, `rótulo ${id} na camada 2, sobre o círculo`);
+    if (camadaDe.has(`e:${id}`)) assert.equal(camadaDe.get(`e:${id}`), 0, `aresta de ${id} na camada 0, sob o nó`);
+  }
+  for (const it of itens.filter(i => i.tag === 'path' && i.cls.startsWith('est-aresta'))) {
+    const [, sx, sy, ex, ey] = /path\("M(-?[\d.]+) (-?[\d.]+)L(-?[\d.]+) (-?[\d.]+)"\)/.exec(it.s.d).map(Number);
+    for (const [x, y] of [[sx, sy], [ex, ey]]) for (const c of centro.values()) {
+      const dist = Math.hypot(x - c.x, y - c.y);
+      assert.ok(dist >= c.r - 0.01, `${it.k}: ponta a ${dist.toFixed(2)} do centro, dentro do círculo de raio ${c.r}`);
+    }
+  }
+  const marca = documento.markupRoteiro(documento.textosRoteiro('en'), s => s);
+  const ordem = ['0', '1', '2'].map(c => marca.indexOf(`data-camada="${c}"`));
+  assert.ok(ordem.every(i => i >= 0) && ordem[0] < ordem[1] && ordem[1] < ordem[2], 'os grupos do SVG nascem na ordem aresta < nó < rótulo');
+});
+
 test('grava eventos determinísticos, clona variáveis e restaura Math.random e Date mesmo com erro', () => {
   const random = Math.random, date = Date;
   const roteiro = def(k => {

@@ -12,6 +12,7 @@ installDom();
 
 const shows = [];
 let readyCb = null;
+let loadingCb = null;
 let boardCalls = 0;
 let retryCalls = 0;
 let retryError = null;
@@ -19,6 +20,7 @@ let overlayOpen = false;
 let boardStatus = null;
 const deskBase = {
   onGgbReady: (cb) => { readyCb = cb; },
+  onGgbLoading: (cb) => { loadingCb = cb; },
   onGgbBoard: () => {},
   ggbBoard: async () => { boardCalls += 1; return boardStatus; },
   ggbShow: async (arg) => { shows.push(arg); return {ok: true}; },
@@ -184,6 +186,30 @@ test('anúncio nulo do host vale como falha', async () => {
   readyCb(null);
   assert.equal(titleEl().textContent, 'O GeoGebra não carregou');
   assert.equal(retryEl().hidden, false);
+});
+
+test('documento novo (reload) volta ao carregando até o pronto deste documento', async () => {
+  reset();
+  ggb.activateGeogebra();
+  readyCb({ok: true});
+  assert.equal(stateEl().hidden, true, 'pronto antes do reload');
+  const antes = shows.length;
+  loadingCb();
+  assert.equal(stateEl().hidden, false, 'reload: o miolo volta a mostrar o carregando');
+  assert.equal(titleEl().textContent, 'Carregando o GeoGebra…');
+  assert.equal(retryEl().hidden, true, 'carregando de novo, sem botão de retry');
+  assert.equal(shows.length, antes + 1, 'o reload manda o retângulo coberto na hora');
+  assert.equal(shows.at(-1).covered, true, 'reload: a view fica coberta até o applet ficar pronto');
+  readyCb({ok: true});
+  assert.equal(stateEl().hidden, true, 'o pronto do documento novo limpa o carregando');
+  assert.equal(shows.at(-1).covered, false, 'pronto de novo: a view descobre');
+});
+
+test('aviso de carga sem a aba aberta não acorda o miolo', async () => {
+  reset();
+  loadingCb();
+  assert.equal(stateEl().hidden, true, 'fechada, a carga de fundo não mostra o estado');
+  assert.equal(shows.length, 0);
 });
 
 test('quadro do tutor: voltar aparece com a contagem e o aviso toma a barra', async () => {

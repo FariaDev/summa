@@ -18,6 +18,12 @@ export function instalarGeogebraQueFalha({ipcMain, BrowserWindow}) {
     },
     falhar() { this.avisar(false); },
     ficarPronto() { this.avisar(true); },
+    /* Documento novo no applet (o reload que o resize dispara no `ggb.html`):
+       o host real anuncia `ggb-loading` no `did-finish-load` com a aba aberta. */
+    recarregar() {
+      const win = BrowserWindow.getAllWindows().find((janela) => !janela.isDestroyed());
+      win?.webContents.send('ggb-loading');
+    },
   };
   globalThis.__fakeGeogebraFalha = estado;
   ipcMain.removeHandler('ggb-view');

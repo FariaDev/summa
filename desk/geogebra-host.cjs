@@ -132,6 +132,12 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
     ggbDocumentLoaded=true;
     ggbRestored=false;
     restoreEpoch+=1;
+    /* Documento novo (primeira carga, reload no resize do `ggb.html`,
+       "Tentar de novo"): o applet ainda não está pronto, então o renderer
+       volta ao carregando e cobre a view. Sem este aviso, o reload no meio
+       do uso deixava a view descoberta sobre a página em branco do applet
+       até a sonda confirmar o pronto (rodada 4, letra L). */
+    if(ggbVisible)announceGgbLoading();
     if(ggbVisible)restoreGgbConstruction();
     /* A barra espelha o carregamento (auditoria de UI/UX, rodada 1, A4): um
        aviso por documento, pronto ou falho, até o prazo da abertura. */
@@ -310,6 +316,13 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
    if(!owner||owner.isDestroyed())return;
    try{owner.webContents.send('ggb-ready',{ok:ok===true});}catch{/* janela fechando: sem aviso */}
   }
+  /* Carga de um documento novo (`did-finish-load`): o renderer volta ao
+     estado de carregando até a sonda deste documento anunciar o pronto. */
+  function announceGgbLoading(){
+   const owner=win();
+   if(!owner||owner.isDestroyed())return;
+   try{owner.webContents.send('ggb-loading');}catch{/* janela fechando: sem aviso */}
+  }
   /* Depois do prazo a sonda continua em baixa frequência até a view sumir: um
      applet lento ainda manda o `ok:true` tardio, que limpa o estado de falha
      no renderer. Nenhum intervalo fica vivo depois de a view sumir ou ser
@@ -446,8 +459,14 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
     /* Reabertura com o applet quente: sem recarga não há `did-finish-load`;
        o pronto chega na hora e a barra não fica no "Carregando…". Sem applet
        pronto, a sonda recomeça (senão a reabertura no meio deixaria o
-       "Carregando…" para sempre). */
-    appletReady().then(ready=>{if(ready)announceGgbReady(true);else watchGgbReady();});
+       "Carregando…" para sempre). A época é a do documento sondado: se um
+       reload trocou o documento enquanto a sonda voava, o pronto do
+       documento velho não descobre a view do novo (rodada 4, letra L). */
+    const epochAtProbe=restoreEpoch;
+    appletReady().then(ready=>{
+     if(epochAtProbe!==restoreEpoch){if(ggbVisible)watchGgbReady();return;}
+     if(ready)announceGgbReady(true);else watchGgbReady();
+    });
    }else hideGgbView();
   });
   /* "Tentar de novo" da aba (rodada 3, achado 1): recarrega o documento do

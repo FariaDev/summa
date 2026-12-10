@@ -89,7 +89,16 @@ export function palco() {
     for (const no of e.nos) {
       const [x, y] = xy(no.id), pai = no.pai && porId.get(no.pai);
       const [px, py] = pai ? xy(pai.id) : [x, y], de = pai ? em(px, py) : null;
-      if (pai) out.push({k: `${chave}:e:${no.id}`, camada: 0, tag: 'path', cls: `est-aresta${aceso(pai) && (aceso(no) || no.estado === 'novo') ? ' caminho' : ''}`, s: {d: `path("M${px} ${py}L${x} ${y}")`}, de: {d: `path("M${px} ${py}L${px} ${py}")`}});
+      if (pai) {
+        /* A aresta para nas bordas dos círculos, não nos centros: o fill do
+           nó "caminho" é translúcido no escuro (`--mesa-hover` =
+           `rgb(255 255 255/.05)`), então a linha centro a centro aparecia
+           através do círculo, por cima dos dígitos (rodada 4, letra L). */
+        const dist = Math.hypot(x - px, y - py) || 1;
+        const [sx, sy] = [px + (x - px) / dist * r, py + (y - py) / dist * r];
+        const [ex, ey] = [x - (x - px) / dist * r, y - (y - py) / dist * r];
+        out.push({k: `${chave}:e:${no.id}`, camada: 0, tag: 'path', cls: `est-aresta${aceso(pai) && (aceso(no) || no.estado === 'novo') ? ' caminho' : ''}`, s: {d: `path("M${sx} ${sy}L${ex} ${ey}")`}, de: {d: `path("M${sx} ${sy}L${sx} ${sy}")`}});
+      }
       out.push({k: `${chave}:n:${no.id}`, camada: 1, tag: 'circle', cls: `est-no ${no.estado}`, a: {r}, s: em(x, y), de});
       out.push({k: `${chave}:t:${no.id}`, camada: 2, tag: 'text', cls: `est-no-t ${no.estado}`, a: {y: 4.5, 'text-anchor': 'middle'}, s: em(x, y), de, t: String(no.v)});
     }
