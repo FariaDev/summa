@@ -29,3 +29,56 @@ export function nearestPageIndex(pages, center) {
   }
   return low;
 }
+
+/**
+ * `offsetTop` de cada página a partir das alturas aplicadas e do vão entre
+ * elas: a âncora de rolagem do preenchimento progressivo (#835) sai daqui,
+ * sem reler o layout a cada lote medido.
+ * @param {number[]} heights altura aplicada de cada página, em ordem
+ * @param {number} gap vão entre páginas em px
+ * @returns {number[]} offsetTop de cada página
+ * @example pageOffsets([100, 50], 8) // [0, 108]
+ */
+export function pageOffsets(heights, gap) {
+  /** @type {number[]} */
+  const offsets = [];
+  let top = 0;
+  for (const height of heights) {
+    offsets.push(top);
+    top += height + gap;
+  }
+  return offsets;
+}
+
+/**
+ * Âncora de rolagem: a página sob o topo do palco e quanto do `scrollTop`
+ * está dentro dela. Correção de altura acima da âncora desloca o topo junto;
+ * abaixo, não muda nada — é o que mantém a leitura parada durante o
+ * preenchimento (#835).
+ * @param {number[]} offsets offsetTop por página (`pageOffsets`)
+ * @param {number} scrollTop topo corrente do palco
+ * @returns {{index: number, delta: number}} página 0-based e deslocamento nela
+ * @example scrollAnchorAt([0, 108], 130) // {index: 1, delta: 22}
+ */
+export function scrollAnchorAt(offsets, scrollTop) {
+  let low = 0;
+  let high = offsets.length - 1;
+  while (low < high) {
+    const half = (low + high + 1) >> 1;
+    if (offsets[half] <= scrollTop) low = half;
+    else high = half - 1;
+  }
+  const index = offsets.length ? low : 0;
+  return {index, delta: scrollTop - (offsets[index] ?? 0)};
+}
+
+/**
+ * `scrollTop` que repõe a âncora depois que as alturas mudaram.
+ * @param {number[]} offsets novos offsetTop por página (`pageOffsets`)
+ * @param {{index: number, delta: number}} anchor âncora anterior (`scrollAnchorAt`)
+ * @returns {number}
+ * @example anchoredScrollTop([0, 208], {index: 1, delta: 22}) // 230
+ */
+export function anchoredScrollTop(offsets, anchor) {
+  return (offsets[anchor.index] ?? 0) + anchor.delta;
+}

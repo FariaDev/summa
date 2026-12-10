@@ -2,6 +2,7 @@
 import {bindPointerDrag} from '../pointer-drag.mjs';
 import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from './pdfjs-loader.mjs';
 import {nearestPageIndex} from './pdf-scroll.mjs';
+import {createPdfMeasurer,fillPdfLayout,firstPaintPages,measuredViewport,pageBoxes,reestimate} from './pdf-layout.mjs';
 import {icon} from '../../icons.mjs';
 import {$,S,toast,save,updateContextSummary,updateWindowTitle,layoutSnapshot,loadCourse,deskLogError} from '../state.mjs';
 import {addAttachments,hideQuoteButton,MAX_ATTACH,MAX_ATTACH_BYTES} from '../chat/chat.mjs';
@@ -133,7 +134,9 @@ export class PdfPanel {
   /** @type {number} */ this._renderSeq=0;
   this._findRevision=0;
   /** @type {Map<any, any>} */ this.docMemo=new Map();
-  Object.assign(this,{page:1,zoom:1,scrollX:0,scrollY:0,invert:false,minimized:false,findOpen:false,loading:false,path:null,doc:null,rotation:0,pageEls:[],findTerm:'',findPages:[],findTotal:0,findActive:0,findOcc:null,textDoc:null,textPages:null,pageLabels:[],pageOffset:null,printedOpen:false,dropHint:null,printedRow:null,_shown:false,_dropping:false,_dropOver:false,_drop:null});
+  /** @type {import('./pdf-layout.mjs').PdfMeasurer|null} */ this._layout=null;
+  /** @type {import('./pdf-layout.mjs').PdfPageEl[]} */ this.pageEls=[];
+  Object.assign(this,{page:1,zoom:1,scrollX:0,scrollY:0,invert:false,minimized:false,findOpen:false,loading:false,path:null,doc:null,rotation:0,findTerm:'',findPages:[],findTotal:0,findActive:0,findOcc:null,textDoc:null,textPages:null,pageLabels:[],pageOffset:null,printedOpen:false,dropHint:null,printedRow:null,_shown:false,_dropping:false,_dropOver:false,_drop:null,_pageH:[],_pageGap:0,_gotoPending:null,_scrollWitness:null});
   this.handlers={
    // A última opção do seletor é "Abrir PDF…": ela abre o arquivo e devolve a
    // seleção ao documento atual (o `<select>` não fica preso na sentinela).
@@ -239,7 +242,7 @@ export class PdfPanel {
   /* Escondido (tela inteira do tutor, painel minimizado) o navegador zera a
      rolagem do viewport: isso não é a pessoa rolando e não pode sobrescrever a
      posição gravada (#98). */
-  box.addEventListener('scroll',()=>{if(this._layingOut)return;if(!box.offsetWidth){this._hidden=true;return;}rememberPdfReader(this);this.scrollX=box.scrollLeft;this.scrollY=box.scrollTop;this.updateCurrentPage();this.renderVisible();hideQuoteButton();save();},{passive:true});
+  box.addEventListener('scroll',()=>{if(this._scrollWitness!=null&&Math.abs(this._scrollWitness-box.scrollTop)<1)this._scrollWitness=null;else this._gotoPending=null;if(this._layingOut)return;if(!box.offsetWidth){this._hidden=true;return;}rememberPdfReader(this);this.scrollX=box.scrollLeft;this.scrollY=box.scrollTop;this.updateCurrentPage();this.renderVisible();hideQuoteButton();save();},{passive:true});
   box.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();this.nudgeZoom(e.deltaY>0?-.2:.2);}},{passive:false});
   /* Sem largura o painel está fora do layout (tela inteira do tutor, painel
      minimizado): não redimensiona nem grava rolagem 0 — só marca que voltou, e
@@ -491,7 +494,7 @@ export class PdfPanel {
   }catch(e){toast(e.message);}finally{if(canvas){canvas.width=0;canvas.height=0;}}
  }
  /** A página `n` em 2× para o tutor (#252); quem chama zera. @param {number} n @returns {Promise<HTMLCanvasElement|null>} */
- async exportCanvas(n){const doc=this.doc,viewport=this.pageEls[n-1]?._viewport;return doc&&viewport?exportPageCanvas(await doc.getPage(n),viewport,window.devicePixelRatio||1):null;}
+ async exportCanvas(n){const doc=this.doc;if(!doc)return null;const viewport=this.pageEls[n-1]?._viewport||await measuredViewport(this,n).catch(()=>null);return viewport&&this.doc===doc?exportPageCanvas(await doc.getPage(n),viewport,window.devicePixelRatio||1):null;}
  fitWidth(){const ratio=1/this.zoom;this.zoom=1;this.scrollY*=ratio;this.render();save(true);}
  async find(e){
   e.preventDefault();
@@ -597,7 +600,7 @@ export class PdfPanel {
    orientação. O mapa só decide quando o snapshot é legado (sem o campo). */
 const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation');this.loading=true;this.failReason='';this.path=path;
   if(this.index===0&&inFreeSpace())window.dispatchEvent(new Event('desk-free-reader'));
-  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:pdfRotationFor(path));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this._shown=false;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();tempoMark('summa:pdf-loaded',String(this.index));this.loading=false;updateWindowTitle();save();return true;}catch(e){
+  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:pdfRotationFor(path));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this._gotoPending=null;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this._shown=false;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();tempoMark('summa:pdf-loaded',String(this.index));this.loading=false;updateWindowTitle();save();return true;}catch(e){
    /* Falha ao ler/abrir: o leitor sai do estado de carregamento e mostra o
       motivo no próprio painel (#90). A base só trocava o rodapé; sem ele, o
       toast sozinho deixava o miolo em "carregando" para sempre. */
@@ -640,7 +643,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   this._outlineDoc=doc;this._outline=out;
   return out;
  }
- goto(n){if(!this.doc)return;const page=Math.max(1,Math.min(this.doc.numPages,Math.trunc(n)||1));this.page=page;const target=this.pageEls[page-1];if(target&&target.isConnected&&target.offsetParent){const box=this.q('.pdf-viewport');box.scrollTo({top:target.offsetTop,left:0,behavior:'auto'});this.scrollY=box.scrollTop;this.updatePageUI(true);this.renderVisible();save(true);return;}this.updatePageUI(true);this.renderVisible();save(true);}
+ goto(n){if(!this.doc)return;const page=Math.max(1,Math.min(this.doc.numPages,Math.trunc(n)||1));this.page=page;const target=this.pageEls[page-1];if(target&&target._viewport&&target.isConnected&&target.offsetParent){this._gotoPending=null;const box=this.q('.pdf-viewport');box.scrollTo({top:target.offsetTop,left:0,behavior:'auto'});this.scrollY=box.scrollTop;this.updatePageUI(true);this.renderVisible();save(true);return;}this.updatePageUI(true);this.renderVisible();save(true);if(target){this._gotoPending=page;measuredViewport(this,page).then(viewport=>{if(!viewport){if(this._gotoPending===page)this._gotoPending=null;return;}if(this.doc&&this._gotoPending===page){this._gotoPending=null;this.page=page;const now=this.pageEls[page-1],box=this.q('.pdf-viewport');if(now&&box&&box.offsetWidth){box.scrollTo({top:now.offsetTop,left:0,behavior:'auto'});this.scrollY=box.scrollTop;this.updatePageUI(true);this.renderVisible();save(true);}}}).catch(()=>{if(this._gotoPending===page)this._gotoPending=null;});}}
  cancelRenders(){for(const task of this.renderTasks.values())try{task.cancel();}catch{}this.renderTasks.clear();}
  updatePageUI(force=false){
   if(!this.doc)return;
@@ -690,11 +693,24 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   for(const mark of this.el.querySelectorAll('.pdf-hl'))mark.replaceWith(mark.textContent??'');
   this.updateFindCount();
  }
- updateCurrentPage(){if(!this.pageEls.length||!this.el.isConnected)return;const box=this.q('.pdf-viewport');const center=box.scrollTop+box.clientHeight/2;const page=nearestPageIndex(this.pageEls,center)+1;if(page!==this.page){this.page=page;this.updatePageUI();}}
- // Mede todas as páginas de uma vez. A rotação efetiva é nativa do PDF mais a
- // volta do usuário: entra na base (fit), no viewport final e na chave de
- // render — o PDF.js cuida da geometria; nada de `transform` CSS na página.
- async render(retry=false){if(!this.doc||!this.el.offsetWidth)return;const seq=++this._renderSeq,doc=this.doc,box=this.q('.pdf-viewport');this.cancelRenders();const width=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-width}px`);const style=getComputedStyle(box);const available=width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);const boxes=[],viewports=[];try{for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);if(seq!==this._renderSeq||doc!==this.doc)return;const rotation=(page.rotate+this.rotation)%360;const base=page.getViewport({scale:1,rotation});const scale=Math.max(.1,available/base.width)*this.zoom;const viewport=page.getViewport({scale,rotation});viewports.push(viewport);boxes.push({$:'PdfPageBox',n:toNat(n),width:`${viewport.width}px`,height:`${viewport.height}px`});}if(seq!==this._renderSeq)return;this._layingOut=true;const frame=viewportNode({$:'PdfReady'},boxes);if(frame){for(const el of this.pageEls)this.releasePageCanvas(el);renderInto(box,frame);}this.pageEls=[...box.querySelectorAll('.pdf-page')];for(let i=0;i<this.pageEls.length;i++)this.pageEls[i]._viewport=viewports[i];box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;const target=this.pageEls[this.page-1];if(target){const top=target.offsetTop,bottom=target.offsetTop+target.offsetHeight;if(box.scrollTop<top-1||box.scrollTop>bottom){box.scrollTop=top;this.scrollY=box.scrollTop;}}this.updatePageUI();tempoMark('summa:pdf-layout');this._shown=true;this.renderVisible();requestAnimationFrame(()=>{this._layingOut=false;this.updateCurrentPage();});}catch(e){this._layingOut=false;const text=prepareFailText(e);if(text&&seq===this._renderSeq&&doc===this.doc){deskLogError(`PDF não preparou: ${causeText(e)}`);if(this._shown){/* Documento já mostrado (resize/zoom): mantém o que está na tela, tenta de novo uma vez e só então avisa no balão; o painel é só da abertura, sem documento utilizável. */if(!retry)await this.render(true);else toast(text);}else{/* Mesmo estado da falha de abertura (#842): a frase mora no painel com o Abrir outro; sem balão duplicando. */this.loading=false;this.failReason=text;this.paintViewport();this.paintPrinted();updateContextSummary();}}}} releasePageCanvas(el){
+ updateCurrentPage(){if(this.loading||this._gotoPending!=null||!this.pageEls.length||!this.el.isConnected)return;const box=this.q('.pdf-viewport');const center=box.scrollTop+box.clientHeight/2;const page=nearestPageIndex(this.pageEls,center)+1;if(page!==this.page){this.page=page;this.updatePageUI();}}
+ // Primeira pintura progressiva (#835): mede só o lote em volta da página
+ // atual e monta todas as caixas (reais no lote, estimadas no resto); o
+ // resto é medido em segundo plano (`pdf-layout.mjs`). A rotação efetiva é
+ // nativa do PDF mais a volta do usuário: entra na base (fit), no viewport
+ // final e na chave de render — o PDF.js cuida da geometria; nada de
+ // `transform` CSS na página.
+ async render(retry=false){if(!this.doc||!this.el.offsetWidth)return;const seq=++this._renderSeq,doc=this.doc,box=this.q('.pdf-viewport');this.cancelRenders();
+  const width=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-width}px`);const style=getComputedStyle(box),available=width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+  const prevLayout=this._layout;const layout=createPdfMeasurer({doc,available,rotation:this.rotation,zoom:this.zoom,isCurrent:()=>seq===this._renderSeq&&doc===this.doc});this._layout=layout;
+  try{const first=firstPaintPages(this.page,doc.numPages);for(const n of first){await layout.measure(n);if(seq!==this._renderSeq||doc!==this.doc)return;}
+   const estimate=layout.viewportOf(first[0]);if(!estimate)return;
+   const prevEstimates=prevLayout&&prevLayout.doc===doc?reestimate(this._pageH,this.pageEls.map(el=>el._viewport),this.page,estimate,doc.numPages):undefined;const {boxes,heights}=pageBoxes(layout,doc.numPages,estimate,prevEstimates);this._layingOut=true;const frame=viewportNode({$:'PdfReady'},boxes);
+   if(frame){for(const el of this.pageEls)this.releasePageCanvas(el);renderInto(box,frame);}this.pageEls=[...box.querySelectorAll('.pdf-page')];for(let i=0;i<this.pageEls.length;i++){const vp=layout.viewportOf(i+1);if(vp)this.pageEls[i]._viewport=vp;}
+   this._pageH=heights;const docEl=box.querySelector('.pdf-document');this._pageGap=docEl?parseFloat(getComputedStyle(docEl).rowGap)||0:0;box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;const target=this.pageEls[this.page-1];if(target){const top=target.offsetTop,bottom=target.offsetTop+target.offsetHeight;if(box.scrollTop<top-1||box.scrollTop>bottom){box.scrollTop=top;this.scrollY=box.scrollTop;}}
+   this.updatePageUI();tempoMark('summa:pdf-layout');this._shown=true;this.renderVisible();requestAnimationFrame(()=>{this._layingOut=false;this.updateCurrentPage();});
+   fillPdfLayout(this,layout,seq,doc,(n,e)=>deskLogError(`PDF não mediu a página ${n}: ${causeText(e)}`),()=>{tempoMark('summa:pdf-layout-completo');this.updateCurrentPage();});
+  }catch(e){this._layingOut=false;const text=prepareFailText(e);if(text&&seq===this._renderSeq&&doc===this.doc){deskLogError(`PDF não preparou: ${causeText(e)}`);if(this._shown){/* Documento já mostrado (resize/zoom): mantém o que está na tela, tenta de novo uma vez e só então avisa no balão; o painel é só da abertura, sem documento utilizável. */if(!retry)await this.render(true);else toast(text);}else{/* Mesmo estado da falha de abertura (#842): a frase mora no painel com o Abrir outro; sem balão duplicando. */this.loading=false;this.failReason=text;this.paintViewport();this.paintPrinted();updateContextSummary();}}}} releasePageCanvas(el){
   // Zera o backing store antes de soltar o canvas (a memória sai agora, não no
   // GC) e sobe a geração: render em voo não instala canvas atrasado na página.
   el._renderGen=(el._renderGen||0)+1;
@@ -745,6 +761,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   el.dataset.rendering=key;
   let canvas=null,task=null,installed=false;
   try{
+   if(!el._viewport){await measuredViewport(this,n);if(stale())return;}
    const page=await doc.getPage(n);
    if(stale())return;
    const viewport=el._viewport,drawn=pageCanvas(viewport,window.devicePixelRatio||1);canvas=drawn.canvas;// escala da tela (#252)
