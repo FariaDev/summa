@@ -92,7 +92,16 @@ npm run update:keygen -- --private-key ~/mesa-update-signing.pem
    `update-check` e o `update-apply`, conferindo que o Electron acompanhou. **No
    Windows, dispare o workflow `Ensaio no Windows`** depois de publicar: ele atualiza
    uma 1.0.2 de verdade num runner e abre a Mesa. Nenhum teste percorre a interface
-   lá ainda (#108);
+   lá ainda (#108). **No macOS e no Linux, dispare o workflow
+   `Ensaio no macOS e no Linux`**: ele instala o DMG/AppImage da versão anterior
+   num runner (`macos-latest`; `ubuntu-24.04` fixo, porque o 26.04 não tem
+   `libfuse2t64` nem `x11-utils`), deixa o updater dela baixar, conferir e trocar
+   pela release nova e confere versão, marcador e reabertura. No macOS o runner
+   não tem assinatura Developer ID nem notarização (o DMG publicado é ad-hoc):
+   o ensaio prova baixar, verificar, trocar e reabrir, mas não a primeira
+   abertura de app baixado da internet (quarentena/Gatekeeper) — nada ali
+   desliga o Gatekeeper; o detalhe está no cabeçalho do workflow e de
+   `desk/scripts/update-native-rehearsal.mts`;
 
    Antes de assinar, baixe o instalador que o workflow `Instalador do Windows` gerou
    e provou a partir da tag (artefato `instalador-windows`):
