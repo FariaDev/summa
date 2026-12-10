@@ -94,6 +94,12 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
   const seen=new Map();
   const look=()=>{for(const row of descendants(child.pid))seen.set(row.pid,row);};
   const watch=WIN?null:setInterval(look,1000);
+  /* Pids dos mains que o tee registrou (#821): são as raízes dos órfãos que a
+     caminhada pela raiz do teste não alcança depois que o main morreu. */
+  const electronPids=()=>{
+   try{return [...new Set([...fs.readFileSync(diagPath,'utf8').matchAll(/electron-main pid=(\d+)/g)].map(m=>+m[1]))].filter(pid=>pid&&pid!==child.pid).slice(-50);}
+   catch{return [];}
+  };
   const onData=d=>{text+=d;lastOutputAt=Date.now();};
   child.stdout.on('data',onData);
   child.stderr.on('data',onData);
@@ -103,7 +109,7 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
    hangSilence=Math.max(0,Math.round((Date.now()-lastOutputAt)/1000));
    /* O retrato antes da morte (#821): depois do `taskkill` a árvore já era;
     só o exame do que estava vivo diz quem segurava o arquivo. */
-   try{diag=diagnoseProcessTree(child.pid);}catch{diag='';}
+   try{diag=diagnoseProcessTree(child.pid,{extraRoots:electronPids()});}catch{diag='';}
    /* No Windows o `taskkill /T` só acha a árvore com o pai vivo; morto, os
       filhos já não descem dele pelo pai (#612). */
    if(WIN)killTree(child.pid,{expectedStart:childStart});
@@ -111,7 +117,7 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
    force=setTimeout(()=>{
     /* Segundo retrato, já no grace (#821): a cpu da raiz entre os dois
        retratos separa bloqueio síncrono (subindo) de espera parada. */
-    try{diagLate=diagnoseProcessTree(child.pid);}catch{diagLate='';}
+    try{diagLate=diagnoseProcessTree(child.pid,{extraRoots:electronPids()});}catch{diagLate='';}
     look();killTree(child.pid,{expectedStart:childStart});try{child.kill('SIGKILL');}catch{/* já saiu */}
    },grace);
    /* Rede final: pipes presos não seguram a fatia além do grace. */
@@ -150,7 +156,7 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
      const detailed=processTableDetailed(),have=new Set(detailed.map(row=>row.pid));
      table=[...detailed,...[...seen.values()].filter(row=>!have.has(row.pid))];
     }
-    try{diag=diagnoseProcessTree(child.pid,{table});}catch{diag='';}
+    try{diag=diagnoseProcessTree(child.pid,{table,extraRoots:electronPids()});}catch{diag='';}
    }
    if(!WIN||timedOut||abnormal)orphans=sweep();
    let electronTail='';

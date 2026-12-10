@@ -38,8 +38,10 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   diagnóstico do corredor (#821): a árvore de processos viva (pid, pai, início
   e linha de comando, lida antes da morte), as portas em escuta dessa árvore e
   a última atividade do Electron (stdout/stderr do main, tee do `launchDesk`
-  via `SUMMA_HARNESS_DIAG`), com CPU/handles por processo e um segundo
-  retrato ao fim da graça para separar bloqueio síncrono de espera parada.
+  via `SUMMA_HARNESS_DIAG`), com CPU/handles por processo, um segundo
+  retrato ao fim da graça para separar bloqueio síncrono de espera parada e
+  os órfãos sob os mains mortos registrados no tee (a caminhada pela raiz não
+  os alcança depois que o pai intermediário morre).
   Árvore só com a raiz e sem porta é bloqueio síncrono dentro do processo do
   teste (a ocorrência do `ui-smoke` no laço da #821 parou no `rmSync` do
   runtime, repetido sem teto em arquivo ocupado — o `removeDirBounded` limita

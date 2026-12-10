@@ -117,6 +117,35 @@ test('shouldKillTree só mata com a mesma hora de início relida no Windows (#82
   assert.equal(shouldKillTree('', '', {win: false}), true, 'POSIX mantém o comportamento de hoje');
 });
 
+/* #821: sem a hora do main, a hora do `exit` separa órfão de filho de pid
+   reusado — o retrato da fatia 3/6 mostrou cpu parada com handles presos, que
+   é o órfão segurando o pipe depois que a prova do início falhou na leitura. */
+test('treeSurvivors com bornBefore acha o órfão e poupa o filho do impostor (#821)', () => {
+  const table = parseWindowsProcessTableDetailed([
+    '100\t1\t2000\telectron.exe\t0\t1\t1\tmain do vizinho (pid reusado)',
+    '101\t100\t1100\telectron.exe\t0\t1\t1\tórfão nosso (antes do exit em 1500)',
+    '201\t100\t2100\telectron.exe\t0\t1\t1\trenderer do vizinho (depois do exit)',
+  ].join('\n'));
+  assert.deepEqual(treeSurvivors(100, table, '', '1500').map((row) => row.pid), [101],
+    'só quem nasceu antes da morte do main entra na faxina');
+  assert.deepEqual(treeSurvivors(100, table, '', '').map((row) => row.pid), [101, 201],
+    'sem nenhuma prova, volta o comportamento aberto antigo (só para leitura)');
+});
+
+test('diagnoseProcessTree lista órfãos sob main morto registrado no tee (#821)', () => {
+  const table = parseWindowsProcessTableDetailed([
+    '500\t4\t1000\tnode.exe\t10000000\t211\t14\tnode teste.mjs',
+    '600\t500\t1100\telectron.exe\t0\t1\t1\tmain já morto não aparece (só os filhos)',
+    '601\t600\t1200\tchrome.exe\t0\t1\t1\trenderer órfão',
+    '602\t601\t1300\tchrome.exe\t0\t1\t1\tneto órfão',
+  ].join('\n'));
+  const diag = diagnoseProcessTree(500, {table: table.filter((row) => row.pid !== 600), extraRoots: [600]});
+  assert.match(diag, /órfãos sob o main 600/);
+  assert.match(diag, /pid 601/);
+  assert.match(diag, /pid 602/);
+  assert.match(diag, /cpu 1\.0s handles 211 threads 14/, 'a raiz traz cpu/handles para o segundo retrato comparar');
+});
+
 test('diagnoseProcessTree lê a tabela real e nomeia a própria raiz (#821)', {timeout: 30000}, () => {
   const diag = diagnoseProcessTree(process.pid);
   assert.match(diag, new RegExp(`pid ${process.pid} \\(pai \\d+\\)`), `a raiz aparece no retrato: ${diag}`);

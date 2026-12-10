@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {testEnv} from './electron-env.mjs';
 import {fakeEngineLauncher} from './fake-executable.mjs';
 import {primeHiddenFrames} from './frame-prime.mjs';
-import {closeApp,runAppClose} from './proc-tree.mjs';
+import {closeApp,processStartTime,runAppClose} from './proc-tree.mjs';
 import {appendTimingRow} from './suite-tempos.mjs';
 import {removeDirBounded,trackTempDir} from './temp-dir.mjs';
 
@@ -347,6 +347,9 @@ export function teeElectronStdio(app,file,options){
  if(!app||!file)return;
  const {maxBytes=1024*1024}=options||{};
  let proc;try{proc=app.process();}catch{return;}
+ /* Cabeçalho com o pid do main (#821): é por ele que o corredor acha os órfãos
+    do Chromium depois que o main morreu e sumiu da caminhada pela raiz. */
+ if(Number.isInteger(proc?.pid))try{fs.appendFileSync(file,`electron-main pid=${proc.pid} start=${processStartTime(proc.pid)}\n`);}catch{/* diagnóstico é bônus */}
  let written=0;
  const grava=chunk=>{
   const room=maxBytes-written;

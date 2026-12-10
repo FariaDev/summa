@@ -43,12 +43,13 @@ test('teeElectronStdio grava stdout/stderr do app fake até o teto (#821)', asyn
   try {
     const file = path.join(dir, 'electron-stdio.log');
     const stdout = new PassThrough(), stderr = new PassThrough();
-    teeElectronStdio({process: () => ({stdout, stderr})}, file, {maxBytes: 26});
+    teeElectronStdio({process: () => ({pid: 424242, stdout, stderr})}, file, {maxBytes: 26});
     stdout.write('linha stdout\n');
     stderr.write('linha stderr\n');
     stdout.write('depois do teto\n');
     await new Promise((resolve) => setTimeout(resolve, 50));
     const text = fs.readFileSync(file, 'utf8');
+    assert.match(text, /electron-main pid=424242 start=/, 'o cabeçalho registra o pid do main para o corredor achar órfãos (#821)');
     assert.match(text, /linha stdout/);
     assert.match(text, /linha stderr/);
     assert.doesNotMatch(text, /depois do teto/, 'para no teto de bytes');
