@@ -143,7 +143,8 @@ export function createBootIpcHost(deps: BootIpcDeps) {
         } catch (error: any) {
           const code = String(error?.code || error?.name || 'Error');
           deps.appendLog('config', `falha ao salvar configurações: ${code}`);
-          throw Error(deps.message('err.config.writeFailed', {code}));
+          /* O código vai para o log, nunca para a tela do aluno. */
+          throw Error(deps.message('err.config.writeFailed'));
         }
         deps.appendLog('config', 'configurações salvas');
       }

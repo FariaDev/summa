@@ -94,9 +94,15 @@ test('config.json virar diretório: a falha sobe localizada e a config viva não
   const configFile = path.join(rt, 'config.json');
   fs.mkdirSync(configFile);
   const {save, live, logs} = fakeSaveConfig(rt, {persistConfig: false, configFile});
-  /* O código é o do `rename` sobre diretório em cada sistema: EISDIR no
-     POSIX, EPERM no Windows (depois das tentativas do `atomicWrite`). */
-  await assert.rejects(() => save({}, nextConfig(rt), {}), /err\.config\.writeFailed:(EISDIR|EPERM|EACCES)/);
+  /* O erro que sobe é a frase sem código nenhum (o código é diagnóstico):
+     o texto da tela é o dos locales, conferido logo abaixo. */
+  await assert.rejects(() => save({}, nextConfig(rt), {}), /err\.config\.writeFailed$/);
   assert.equal(live.config.courses[0].name, 'Cálculo I', 'a config em memória fica como estava');
-  assert.ok(logs.some((line) => line.startsWith('config:falha ao salvar')), `a falha fica no log: ${logs.join(', ')}`);
+  /* O código do `rename` sobre diretório fica no log: EISDIR no POSIX,
+     EPERM no Windows (depois das tentativas do `atomicWrite`). */
+  assert.ok(logs.some((line) => /config:falha ao salvar configurações: (EISDIR|EPERM|EACCES)/.test(line)), `a falha com código fica no log: ${logs.join(', ')}`);
+  const pt = JSON.parse(fs.readFileSync(new URL('../src/locales/pt-BR.json', import.meta.url), 'utf8'));
+  assert.equal(pt['err.config.writeFailed'], 'Não foi possível salvar as configurações. Confira as permissões da pasta e tente de novo; nada foi salvo.');
+  const en = JSON.parse(fs.readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
+  assert.equal(en['err.config.writeFailed'], 'Could not save the settings. Check the folder permissions and try again; nothing was saved.');
 });
