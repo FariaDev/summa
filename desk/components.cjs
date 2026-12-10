@@ -1,6 +1,6 @@
 // @ts-check
-/* Painel "Componentes" do Sobre: versão instalada e estado de Node e
-   Xournal++. As decisões de texto/estrutura são do núcleo
+/* Painel "Componentes" do Sobre: versão instalada e estado do OpenCode
+   (o motor do tutor), de Node e de Xournal++. As decisões de texto/estrutura são do núcleo
    (`core/dialogsview.bend` → `dialogsview.core.js`); aqui são os fatos de host.
 
    - Mesa: `app.getVersion()` (ou o que o chamador passar) comparado com a
@@ -15,6 +15,10 @@
    - Xournal++: macOS lê `CFBundleShortVersionString`, Windows roda o `.exe
      --version`; a comparação com `xournalpp/xournalpp/releases/latest` é só
      informativa (com link) — o app não atualiza o Xournal++.
+   - OpenCode: a versão vem da detecção que o app já tem (o prime do boot
+     lê `opencode --version` e grava no cache por mtime); o painel só lê
+     esse fato injetado, sem comando novo na abertura. Abaixo da 2.x o
+     turno do tutor não roda (o mesmo corte de `oldOpenCode`).
 
    Cache de 24 h em runtime/update.json (compartilhado com o updater); checagem
    automática 1×/dia cobre a Mesa; Node e Xournal++ só sob demanda no painel.
@@ -99,12 +103,15 @@ function rowState(entry,{latest='',offline=false}={}){
  return {$:'CompOk'};
 }
 
-/* Linhas na ordem do núcleo (`componentIds`): node, xournal (a Mesa fica fora da lista). */
+const OPENCODE_SITE_URL='https://opencode.ai';
+
+/* Linhas na ordem do núcleo (`componentIds`): opencode, node, xournal (a Mesa fica fora da lista). */
 async function collect(opts={}){
  const {
   config={},cacheFile='',version='',manual=false,testMode=false,
   fetchJson=updater.defaultFetchJson,fetchPage=updater.defaultFetchPage,run=defaultRun,now=Date.now(),
   platform=process.platform,nodeVersion,nodeSource,systemNode=true,
+  opencodeVersion='',opencodeFound,
  }=opts;
  const fetchNet=testMode?async()=>{throw Error('modo de teste');}:fetchJson;
  const fetchPageNet=testMode?async()=>{throw Error('modo de teste');}:fetchPage;
@@ -120,6 +127,22 @@ async function collect(opts={}){
   byId.mesa={id:'mesa',label:'Mesa',version:String(version||''),
    state:state.$==='CompOutdated'?'outdated':state.$==='CompOk'?'ok':'unknown',
    latest:String(release&&release.version||''),note:'',hint:'',link:'',linkLabel:'',canUpdate:false};
+ }
+
+ /* OpenCode: o motor do tutor, sempre no painel. A versão é o fato injetado
+    da detecção do app (cache do prime do boot); 1.x conhecida avisa como o
+    Node antigo avisa — sem comparar com release nenhuma. */
+ {
+  const installed=parseVersion(opencodeVersion);
+  const major=Number(String(installed||'').split('.')[0])||0;
+  const state=!installed?{$:'CompUnknown'}:(major<2?{$:'CompWarn',note:message('component.opencodeTooOld')}:{$:'CompOk'});
+  byId.opencode={
+   id:'opencode',label:'OpenCode',version:installed,
+   state:state.$==='CompWarn'?'warn':state.$==='CompOk'?'ok':'unknown',
+   latest:'',note:state.$==='CompWarn'?String(state.note||''):'',
+   hint:installed||opencodeFound?'':message('component.hint.opencodeUnset'),
+   link:OPENCODE_SITE_URL,linkLabel:message('component.openSite'),canUpdate:false,
+  };
  }
 
  /* Node: B3 — mede o node do SISTEMA (o que o worker/setup usam); o corte
@@ -156,4 +179,4 @@ async function collect(opts={}){
  return {rows};
 }
 
-module.exports={systemNodeVersion,xournalVersion,xournalTarget,collect};
+module.exports={systemNodeVersion,xournalVersion,xournalTarget,collect,OPENCODE_SITE_URL};

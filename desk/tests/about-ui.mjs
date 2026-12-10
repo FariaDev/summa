@@ -53,6 +53,7 @@ await withArtifacts('about',async ctx=>{
   ipcMain.handle('update-check',async()=>({status:'current',version:'0.5.0',notes:'',url:'',current:'0.5.0',checkedAt:Date.now()}));
   ipcMain.removeHandler('components');
   ipcMain.handle('components',async()=>({rows:[
+   {id:'opencode',label:'OpenCode',version:'2.2.4',state:'ok'},
    {id:'node',label:'Node (sistema)',version:'24.5.0',state:'ok'},
    {id:'xournal',label:'Xournal++',version:'',state:'unknown',link:'https://github.com/xournalpp/xournalpp/releases/latest',linkLabel:'Abrir o site'}
   ]}));
@@ -79,8 +80,8 @@ await withArtifacts('about',async ctx=>{
   assert.equal(m.refresh,null,`${tag}: um ↻ só (rodada 3): o da faixa confere a Summa e o que ela usa`);
   assert.equal(m.checks,1,`${tag}: um botão de ícone além do ×`);
   assert.equal(m.heading,'O que a Summa usa');
-  assert.deepEqual(m.rows.map(r=>r.id),['node','xournal'],`${tag}: Node, Xournal++`);
-  assert.ok(m.dots.length===2&&m.dots.every(d=>near(d.w,7,0.6)&&near(d.h,7,0.6)),`${tag}: bolinha de 7px`);
+  assert.deepEqual(m.rows.map(r=>r.id),['opencode','node','xournal'],`${tag}: OpenCode, Node, Xournal++`);
+  assert.ok(m.dots.length===3&&m.dots.every(d=>near(d.w,7,0.6)&&near(d.h,7,0.6)),`${tag}: bolinha de 7px`);
   assert.ok(m.rows.every(r=>r.overflow<=0),`${tag}: linhas sem rolagem lateral`);
   assert.ok(m.actions.every(h=>near(h,30,0.6)),`${tag}: ações de 30px (${m.actions})`);
   assert.ok(near(m.foot.height,52,1)&&m.foot.border,`${tag}: rodapé de 52px com filete (${m.foot.height})`);
@@ -96,7 +97,13 @@ await withArtifacts('about',async ctx=>{
    await setTheme(page,theme);
    const tag=`${theme} ${width}×${height}`;
    check(await measure(page),tag,theme);
-   assert.match((await page.locator('#about-lead').textContent()).trim(),/^Versão \d.*licença GPL-3\.0$/,`${tag}: linha de versão`);
+   assert.match((await page.locator('#about-lead').textContent()).trim(),/^Versão \d+\.\d+\.\d+ · licença GPL-3\.0$/,`${tag}: linha de versão só com o número da Summa (sem Electron, sem hash)`);
+   assert.equal(await page.locator('#update-check').getAttribute('aria-label'),'Procurar atualização',`${tag}: ↻ com nome acessível`);
+   assert.equal(await page.locator('#update-check').getAttribute('title'),'Procurar atualização',`${tag}: ↻ com title`);
+   /* O tooltip próprio do app guarda o title em data-tip enquanto o × está sob o mouse/foco (tooltip.mjs). */
+   assert.equal((await page.locator('#about-dialog .dialog-close').getAttribute('title'))||(await page.locator('#about-dialog .dialog-close').getAttribute('data-tip')),'Fechar o Sobre',`${tag}: × com title`);
+   assert.equal(((await page.locator('#about-update').innerText()).match(/↻/g)||[]).length,1,`${tag}: um ↻ só na faixa`);
+   assert.equal(await page.locator('#component-rows [data-id="opencode"] .component-state').textContent(),'em dia',`${tag}: linha do OpenCode com estado`);
    assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-state').textContent(),'não dá para conferir daqui');
    assert.equal((await page.locator('#component-rows [data-id="xournal"] .component-hint').textContent()).trim(),'Atualiza pelo site oficial.');
    await reviewShot(page,out,`sobre-atualizada-${theme}-${width}.png`);

@@ -19,9 +19,24 @@ const execFileAsync=promisify(execFile);
  */
 export function createDeskVersionLabel({app,deskDir}:{app:{getVersion:()=>string},deskDir:string}){
  let deskVersionMemo:string|null=null,priming:Promise<string>|null=null;
+ function packageVersion(){
+  /* A versão da Summa é a do package.json do desk/: em lançamento sem
+     pacote ao lado do ponto de entrada, `app.getVersion()` devolve a
+     versão do ELECTRON (45.x), que não é a da Summa. */
+  try{
+   const parsed=JSON.parse(fs.readFileSync(path.join(deskDir,'package.json'),'utf8')) as {version?:unknown};
+   const version=typeof parsed.version==='string'?parsed.version:'';
+   return /^\d+\.\d+\.\d+/.test(version)?version:'';
+  }catch{return '';}
+ }
  function baseVersion(){
-  let version='';
-  try{version=app.getVersion()||'';}catch{/* sem versão do app: cai no package.json */}
+  let version=packageVersion();
+  if(!version){
+   try{version=app.getVersion()||'';}catch{/* sem versão do app: cai no require abaixo */}
+   /* Sem package.json legível, a versão do próprio Electron continua não
+      servindo: é a do runtime, não a da Summa. */
+   if(version&&version===process.versions.electron)version='';
+  }
   if(!version){try{version=(require('../package.json') as typeof import('../package.json')).version||'';}catch{/* sem versão: o rótulo fica vazio */}}
   return version;
  }

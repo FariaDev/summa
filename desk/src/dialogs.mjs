@@ -108,11 +108,16 @@ export function appendCourseRow() {
 
 /* ---------- help-dialog / about-dialog (main.mjs) ---------- */
 
+/* A versão que o aluno vê é só o número da Summa: o rótulo completo traz o
+   sufixo de build (`git describe`), que fica no uso interno (backup, estado),
+   nunca na tela. */
+const summaVersionOf = (version) => String(version ?? '').trim().split(/\s+/)[0] || '';
+
 /* `#help-version`: "Mesa de Estudos X.Y.Z" ou vazio. */
 export function renderHelpVersion(version) {
   const el = $('#help-version');
   if (!el) return;
-  renderInto(el, dialogsCore.helpVersionNode(String(version ?? '')));
+  renderInto(el, dialogsCore.helpVersionNode(summaVersionOf(version)));
 }
 
 /* Fatos de flag (do `desk` normalizado): esconde os itens do texto da ajuda.
@@ -164,9 +169,10 @@ export function renderAboutOrigin(origin) {
 export function renderAboutLead(version) {
   /* O primeiro `.help-lead` do corpo é o da versão (o outro é o do link). */
   const el = $('#about-lead');
-  /* A versão chega como "0.5.0 9dca5d3" (número + commit); a linha separa
-     os dois com o mesmo ponto médio do resto. */
-  const text = String(version ?? '').trim().replace(/\s+/g, ' · ');
+  /* A versão chega como rótulo completo ("0.5.0 v0.5.0-63-g9dca5d3"); a linha
+     mostra só o número da Summa — build é detalhe de diagnóstico, não texto
+     para o aluno. */
+  const text = summaVersionOf(version);
   const lead = dialogsCore.aboutLead(text);
   if (el && lead) renderInto(el, dialogsCore.aboutLeadNode(text));
   /* Troca de idioma: o main chama de novo, e a origem guardada acompanha. */
@@ -230,12 +236,13 @@ function componentStateFacts(row = {}) {
  */
 export function renderComponentChecking({systemNode = true} = {}) {
   renderComponentRows([
+    {id: 'opencode', label: 'OpenCode', version: '', state: 'checking'},
     ...(systemNode ? [{id: 'node', label: 'Node (sistema)', version: '', state: 'checking'}] : []),
     {id: 'xournal', label: 'Xournal++', version: '', state: 'checking'},
   ]);
 }
 
-/* Painel "Componentes": Node e Xournal++ (a ordem é do núcleo). `context` traz o que não vem do host de arquivos: tutor ocupado. */
+/* Painel "Componentes": OpenCode, Node e Xournal++ (a ordem é do núcleo). `context` traz o que não vem do host de arquivos: tutor ocupado. */
 export function renderComponentRows(rows, handlers = {}, context = {}) {
   const box = $('#component-rows');
   if (!box) return;

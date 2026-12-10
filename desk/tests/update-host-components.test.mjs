@@ -35,6 +35,21 @@ for(const mode of MODES){
   });
   assert.equal(host.usesSystemNode,mode.systemNode);
   const {rows}=await ipcMain.invoke('components',{manual:false});
-  assert.deepEqual(rows.map(row=>row.id),mode.systemNode?['node','xournal']:['xournal']);
+  assert.deepEqual(rows.map(row=>row.id),mode.systemNode?['opencode','node','xournal']:['opencode','xournal']);
  });
 }
+
+test('componentes do Sobre: o OpenCode vem do fato injetado da detecção do motor', async () => {
+  const ipcMain = fakeIpcMain(), runtime = tempDir('summa-components-opencode-');
+  registerUpdateHost({
+    registrar: ipcMain, shell: fakeShell(), runtime, deskDir: path.resolve(import.meta.dirname, '..'),
+    logFile: path.join(runtime, 'desk.log'), testMode: true, platform: 'linux', env: {},
+    app: { isPackaged: false, getVersion: () => '1.5.2' },
+    config: () => ({ xournalPath: '' }), win: () => null, appendLog: () => {},
+    opencodeFacts: () => ({ found: true, version: '2.2.4' }),
+  });
+  const { rows } = await ipcMain.invoke('components', { manual: false });
+  const opencode = rows.find((row) => row.id === 'opencode');
+  assert.equal(opencode.version, '2.2.4');
+  assert.equal(opencode.state, 'ok');
+});

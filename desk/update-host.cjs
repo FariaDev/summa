@@ -24,7 +24,7 @@ const {confirmDestructive}=require('./src/confirm-native.mts');
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
-function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
+function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,opencodeFacts=/** @type {((() => {found:boolean,version:string})|null)} */ (null),dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  const nativeText=(key,args)=>typeof t==='function'?t(key,args):uiMsg(key,args);
  /* Revisão da #735: um diálogo nativo por vez nos três fluxos — a segunda
@@ -395,8 +395,13 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  });
- registrar.handle('components',(_e,opts)=>components.collect({deskDir,config:config(),cacheFile:updateCacheFile,version:app.getVersion(),manual:!!opts?.manual,testMode:TEST_MODE,
-  systemNode:usesSystemNode}));
+ /* OpenCode do painel: o fato vem da detecção do motor que o main já tem
+    (prime do boot + cache por mtime) — abrir o Sobre não roda comando novo. */
+ registrar.handle('components',(_e,opts)=>{
+  const oc=typeof opencodeFacts==='function'?opencodeFacts():null;
+  return components.collect({deskDir,config:config(),cacheFile:updateCacheFile,version:app.getVersion(),manual:!!opts?.manual,testMode:TEST_MODE,
+   systemNode:usesSystemNode,opencodeVersion:String(oc?.version||''),opencodeFound:oc?!!oc.found:undefined});
+ });
  /* Resultado REAL da última atualização (C1): gravado pelo worker em
     update.json; o Sobre mostra na reabertura (atualizada/recuperada/incompleta). */
  /* #196: na primeira abertura do app instalado depois da troca, `switchNote`

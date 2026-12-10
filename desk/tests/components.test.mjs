@@ -8,8 +8,9 @@ import {tempDir} from './temp-dir.mjs';
 import {fakeRedirectResponse} from './fake-github-release.mjs';
 
 /* Painel "Componentes" com tudo injetado (fetch e comandos falsos, sem rede):
-   aviso de Node antigo (decisão do núcleo), Xournal++ só informativo e a ordem
-   das linhas vinda de `dialogsCore.componentIds()`. */
+   aviso de Node antigo (decisão do núcleo), Xournal++ só informativo, o
+   OpenCode do tutor pela versão injetada da detecção e a ordem das linhas
+   vinda de `dialogsCore.componentIds()`. */
 const require = createRequire(import.meta.url);
 const components = require('../components.cjs');
 const updater = require('../updater.cjs');
@@ -26,9 +27,15 @@ test('collect: linhas na ordem do núcleo, Mesa pelo cache do updater', async ()
     deskDir, config: {}, cacheFile, version: '0.4.0', manual: true, fetchPage, run,
     platform: 'linux', nodeVersion: '22.19.0', envPath: '',
   });
-  assert.deepEqual(rows.map((r) => r.id), ['node', 'xournal'], 'ordem: Node, Xournal++ (a Mesa não é linha)');
+  assert.deepEqual(rows.map((r) => r.id), ['opencode', 'node', 'xournal'], 'ordem: OpenCode, Node, Xournal++ (a Mesa não é linha)');
 
-  const [node, xournal] = rows;
+  const [opencode, node, xournal] = rows;
+  assert.equal(opencode.label, 'OpenCode', 'o motor do tutor abre o painel');
+  assert.equal(opencode.version, '', 'sem o fato injetado, a versão é desconhecida');
+  assert.equal(opencode.state, 'unknown');
+  assert.equal(ptText(opencode.hint), 'Não está instalado.');
+  assert.equal(opencode.link, components.OPENCODE_SITE_URL);
+  assert.equal(opencode.canUpdate, false, 'o app não atualiza o OpenCode');
   assert.equal(node.state, 'ok');
   assert.equal(node.version, '22.19.0');
   assert.equal(ptText(node.label), 'Node (sistema)', 'o Node do painel é o do sistema (fato injetado aqui)');
@@ -69,8 +76,27 @@ test('collect: sem Node do sistema (instalador, #148) a linha some e nada roda n
   const comandos = [];
   const run = async (cmd) => { comandos.push(cmd); return {stdout: ''}; };
   const {rows} = await components.collect({deskDir: tmp(), config: {}, cacheFile: '', version: '1.4.0', testMode: true, run, platform: 'linux', envPath: '', systemNode: false});
-  assert.deepEqual(rows.map((r) => r.id), ['xournal']);
+  assert.deepEqual(rows.map((r) => r.id), ['opencode', 'xournal'], 'sem Node do sistema o OpenCode continua no painel');
   assert.equal(comandos.includes('node'), false, 'o instalador não mede um Node que não usa');
+});
+
+test('collect: OpenCode com versão conhecida fica em dia; 1.x avisa o corte da 2.x', async () => {
+  const base = {deskDir: tmp(), config: {}, cacheFile: '', version: '0.4.0', testMode: true, run: async () => ({stdout: ''}), platform: 'linux', envPath: ''};
+  const novo = await components.collect({...base, opencodeVersion: 'opencode v2.2.4', opencodeFound: true});
+  const novoRow = novo.rows.find((row) => row.id === 'opencode');
+  assert.equal(novoRow.version, '2.2.4', 'a versão vem do fato da detecção, sem o prefixo do comando');
+  assert.equal(novoRow.state, 'ok');
+  assert.equal(novoRow.hint, '');
+
+  const velho = await components.collect({...base, opencodeVersion: '1.19.5', opencodeFound: true});
+  const velhoRow = velho.rows.find((row) => row.id === 'opencode');
+  assert.equal(velhoRow.state, 'warn', 'a 1.x não roda o turno do tutor');
+  assert.match(ptText(velhoRow.note), /2\.x/);
+
+  const semLeitura = await components.collect({...base, opencodeVersion: '', opencodeFound: true});
+  const semRow = semLeitura.rows.find((row) => row.id === 'opencode');
+  assert.equal(semRow.state, 'unknown');
+  assert.equal(semRow.hint, '', 'achado mas ilegível não finge ausência');
 });
 
 test('collect: Node abaixo de 22.19 avisa (o corte é do núcleo)', async () => {

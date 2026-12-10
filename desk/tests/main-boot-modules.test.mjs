@@ -76,6 +76,13 @@ test('createDeskVersionLabel memoriza e cai no package.json sem versão do app',
   assert.equal(calls, 1);
 });
 
+test('createDeskVersionLabel nunca toma a versão do Electron como a da Summa', async () => {
+  const deskDir = tempDir('ver-pkg');
+  fs.writeFileSync(path.join(deskDir, 'package.json'), JSON.stringify({version: '9.9.9'}));
+  const {label} = createDeskVersionLabel({app: {getVersion: () => '45.6.1'}, deskDir});
+  assert.equal(label(), '9.9.9', 'sem pacote ao lado do entrypoint, app.getVersion() devolve o Electron; a da Summa é a do package.json do desk');
+});
+
 test('main liga o cache de compilação antes dos módulos do app (#desempenho)', () => {
   const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'main.cjs'), 'utf8');
   const enabled = source.indexOf('enableDeskCompileCache({');
