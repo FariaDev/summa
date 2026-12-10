@@ -207,9 +207,25 @@ function pidAlive(pid){
  try{process.kill(pid,0);return true;}catch(error){return error?.code==='EPERM';}
 }
 
-/* Mata a árvore inteira abaixo de `root` (no Windows, `taskkill /T`). */
-export function killTree(root){
+/* A árvore sob `root` é nossa para matar? No Windows o pid sozinho não
+   prova nada: o main pode ter saído e o pid sido reusado pelo teste vizinho
+   (2 por vez) entre a leitura do início e o `taskkill` (#775, #821) — matar
+   ali derruba a árvore do vizinho em silêncio. Com a prova, a hora de início
+   relida tem de ser a mesma que foi lida antes do quit; sem prova lida, não
+   mata (a varredura do corredor recolhe o órfão pela cadeia de pais). No
+   POSIX o pid reusado na janela do fechamento não é o cenário observado e a
+   guarda de saída já mata a própria árvore: nada muda. */
+export function shouldKillTree(rootStart,nowStart,{win=WIN}={}){
+ if(!win)return true;
+ return Boolean(rootStart)&&nowStart===rootStart;
+}
+
+/* Mata a árvore inteira abaixo de `root` (no Windows, `taskkill /T`).
+   Devolve se a árvore era nossa e foi ao `taskkill` — quem chama só dá o
+   SIGKILL direto no pid quando isto é verdade. */
+export function killTree(root,{expectedStart=''}={}){
  if(WIN){
+  if(expectedStart&&!shouldKillTree(expectedStart,processStartTime(root)))return false;
   /* `/T /F` pode pendurar num filho de console preso; o killGroup do produto
      já usa prazo, e o fechamento do teste não pode ficar 600 s nele (#165).
      Um `taskkill` só não basta: sob carga o prazo de 2 s mata o próprio
@@ -218,9 +234,10 @@ export function killTree(root){
   for(let attempt=0;attempt<4&&pidAlive(root);attempt++){
    try{execFileSync('taskkill',['/PID',String(root),'/T','/F'],{stdio:'ignore',timeout:2000,killSignal:'SIGKILL'});}catch{/* sem filhos ou já saiu */}
   }
-  return [];
+  return true;
  }
- return killRows(descendants(root));
+ killRows(descendants(root));
+ return true;
 }
 
 /* Quem ainda desce de `root` numa tabela já lida, com o pid protegido contra
@@ -373,15 +390,21 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
  await killLedgerServer(runtime);
  sweepTreeSurvivors(pid,rootStart);
  if(ok||!pid){if(trace)try{fs.rmSync(trace,{force:true});}catch{}return;}
- killTree(pid);
+ /* A morte forçada só com prova (#775/#821): entre o `exited` estourar e este
+    ponto passaram ledger e faxina, e o Windows pode ter reusado o pid do main
+    para o teste vizinho. Sem a mesma hora de início relida, matar o pid é
+    matar a árvore alheia — o app fica para a varredura do corredor, que o
+    acha pela cadeia de pais com a prova guardada no spawn. */
+ const provado=shouldKillTree(rootStart,WIN?processStartTime(pid):rootStart);
+ const tried=provado?killTree(pid,{expectedStart:rootStart}):false;
  if(!WIN){try{process.kill(-pid,'SIGKILL');}catch{/* grupo já foi */}}
- try{process.kill(pid,'SIGKILL');}catch{/* já foi */}
+ if(tried){try{process.kill(pid,'SIGKILL');}catch{/* já foi */}}
  /* Mesmo com o processo morto à força, os pipes ficam abertos do nosso lado
     enquanto neto nenhum fechar a ponta herdada: soltar aqui também, senão o
     teste reprovado vira timeout calado (#772). */
  for(const stream of proc?.stdio||[])try{stream?.destroy?.();}catch{/* já fechado */}
  const phases=quitTrace(trace);
- throw Error(`o app não fechou em ${Math.round(timeout/1000)} s; morto com SIGKILL${phases?` (fases do main: ${phases})`:''}`);
+ throw Error(`o app não fechou em ${Math.round(timeout/1000)} s; ${tried?'morto com SIGKILL':'não morto (pid sem prova de início para matar com segurança)'}${phases?` (fases do main: ${phases})`:''}`);
 }
 
 /* O `app.close()` cru do Playwright não tem prazo: é o fechamento que os testes

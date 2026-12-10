@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {closeApp, diagnoseProcessTree, parseListeningPorts, parsePosixProcessTableDetailed, parseWindowsProcessTable, parseWindowsProcessTableDetailed, treeRows, treeSurvivors} from './proc-tree.mjs';
+import {closeApp, diagnoseProcessTree, parseListeningPorts, parsePosixProcessTableDetailed, parseWindowsProcessTable, parseWindowsProcessTableDetailed, shouldKillTree, treeRows, treeSurvivors} from './proc-tree.mjs';
 
 test('treeSurvivors acha o neto órfão pelo pid do main já morto (#772)', () => {
   const comMain = parseWindowsProcessTable([
@@ -103,6 +103,18 @@ test('parseListeningPorts acha a escuta da árvore nos três formatos (#821)', (
   assert.deepEqual(parseListeningPorts(linux, {platform: 'linux', pids: [4242]}), [{port: 51234, pid: 4242}]);
   const mac = 'tcp4   0      0   127.0.0.1.51234        *.*                    LISTEN    4242\n';
   assert.deepEqual(parseListeningPorts(mac, {platform: 'darwin', pids: [4242]}), [{port: 51234, pid: 4242}]);
+});
+
+/* #821: a morte forçada do `closeApp` mirava o pid do main sem reler a prova —
+   main já saído e pid reusado pelo teste vizinho (2 por vez) levavam o
+   `taskkill /T` para a árvore alheia, que morria muda. A guarda exige a mesma
+   hora de início relida; sem prova lida, não mata. */
+test('shouldKillTree só mata com a mesma hora de início relida no Windows (#821)', () => {
+  assert.equal(shouldKillTree('1000', '1000', {win: true}), true, 'mesmo processo: mata');
+  assert.equal(shouldKillTree('1000', '2000', {win: true}), false, 'pid reusado pelo vizinho: não mata');
+  assert.equal(shouldKillTree('1000', '', {win: true}), false, 'main já saiu: não mata o que herdou o pid');
+  assert.equal(shouldKillTree('', '1000', {win: true}), false, 'sem prova guardada: não mata');
+  assert.equal(shouldKillTree('', '', {win: false}), true, 'POSIX mantém o comportamento de hoje');
 });
 
 test('diagnoseProcessTree lê a tabela real e nomeia a própria raiz (#821)', {timeout: 30000}, () => {

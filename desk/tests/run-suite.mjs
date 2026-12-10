@@ -103,9 +103,9 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
    try{diag=diagnoseProcessTree(child.pid);}catch{diag='';}
    /* No Windows o `taskkill /T` só acha a árvore com o pai vivo; morto, os
       filhos já não descem dele pelo pai (#612). */
-   if(WIN)killTree(child.pid);
+   if(WIN)killTree(child.pid,{expectedStart:childStart});
    try{child.kill('SIGTERM');}catch{/* já saiu */}
-   force=setTimeout(()=>{look();killTree(child.pid);try{child.kill('SIGKILL');}catch{/* já saiu */}},grace);
+   force=setTimeout(()=>{look();killTree(child.pid,{expectedStart:childStart});try{child.kill('SIGKILL');}catch{/* já saiu */}},grace);
    /* Rede final: pipes presos não seguram a fatia além do grace. */
    hard=setTimeout(()=>settle(1),grace+STDIO_DRAIN_MS+2000);
   },timeout);
