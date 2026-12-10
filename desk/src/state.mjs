@@ -655,6 +655,6 @@ export async function switchCourse(id,{connect:autoConnect=true,load}={}){
   setBusy(false);await loadCourse(data);tempoMark('summa:course-ready',String(id));if(autoConnect)connect().catch(()=>{});
  }catch(e){toast(e.message);}finally{S.switching=false;setTabsDisabled(S.busy||!!S.connecting);}
 }
-function deskLogError(line){try{window.desk.logError(String(line??'').slice(0,4000)).catch(()=>{});}catch{}}
+export function deskLogError(line){try{window.desk.logError(String(line??'').slice(0,4000)).catch(()=>{});}catch{}}
 window.addEventListener('error',e=>deskLogError(e?.error?.stack||e?.message||e));
 window.addEventListener('unhandledrejection',e=>{const reason=e?.reason;deskLogError(reason&&(reason.stack||reason.message)||reason||'rejeição sem motivo');});

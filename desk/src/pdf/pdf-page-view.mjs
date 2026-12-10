@@ -17,7 +17,7 @@
      span > i.pdf-hl (destaque da busca) */
 import pdfView from '../generated/pdfview.core.js';
 import readerSheet from '../generated/readersheet.core.js';
-import {message} from '../i18n.mjs';
+import {message, parseMessage} from '../i18n.mjs';
 import {childrenOf} from '../view-host.mjs';
 
 /* ---------- nós crus no formato do view-host (`build`/`renderChildren`) ---------- */
@@ -92,8 +92,35 @@ export function failReason(reason) {
 }
 
 /** Frase do erro de abertura com o motivo curto (cabe em 80 caracteres).
+ * Motivo já classificado (mensagem do catálogo) passa adiante como está;
+ * texto comum segue o embrulho antigo.
  * @param {string} reason */
-export const failText = (reason) => message('pdf.view.failed', {reason: failReason(reason)});
+export const failText = (reason) => (parseMessage(String(reason ?? '')) ? reason : message('pdf.view.failed', {reason: failReason(reason)}));
+
+/** Classe da falha de abertura pelo nome/mensagem do erro (#falhas, cenário 4):
+ * senha, arquivo que sumiu (ENOENT do IPC de leitura), PDF inválido ou vazio
+ * do pdf.js, ou o resto. O cru nunca é a classe: ele vai para o log.
+ * @param {unknown} error
+ * @returns {'password' | 'missing' | 'invalid' | 'unknown'}
+ * @example pdfFailKind(new Error("ENOENT: … stat '/x/a.pdf'")) // 'missing' */
+export function pdfFailKind(error) {
+  const name = String(/** @type {{name?: unknown}} */ (error)?.name ?? '');
+  const msg = error instanceof Error ? error.message : String(error ?? '');
+  if (name === 'PasswordException' || /password/i.test(msg)) return 'password';
+  if (/ENOENT|no such file/i.test(msg)) return 'missing';
+  if (/InvalidPDF|MissingPDF/i.test(name) || /invalid pdf|pdf header/i.test(msg)) return 'invalid';
+  return 'unknown';
+}
+
+const FAIL_KIND_KEY = {password: 'pdf.view.failedPassword', missing: 'pdf.view.failedMissing', invalid: 'pdf.view.failedInvalid', unknown: 'pdf.view.failedGeneric'};
+
+/** Frase do catálogo para a falha de abertura: o que aconteceu e o que fazer
+ * (abrir outro material), sem o erro cru do pdf.js/Node na tela.
+ * @param {unknown} error
+ * @example ptText(pdfFailText(new Error('No password given'))) // 'PDF protegido por senha. …' */
+export function pdfFailText(error) {
+  return message(FAIL_KIND_KEY[pdfFailKind(error)]);
+}
 const failOpenText = () => message('pdf.view.failedOpen');
 const failOpenAria = () => message('pdf.view.failedOpenAria');
 
