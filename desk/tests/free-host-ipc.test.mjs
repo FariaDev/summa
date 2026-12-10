@@ -1,6 +1,6 @@
 /* Integração IPC REAL da aba Livre no host (main.cjs/preload.cjs), com Electron
-   de verdade e fake do SDK do Claude — nenhum login, nenhum material/config
-   real. Runtime sintético em /tmp; cada teste fecha o app no finally.
+   de verdade e o OpenCode falso do harness — nenhum login, nenhum
+   material/config real. Runtime sintético em /tmp; cada teste fecha o app no finally.
 
    Cobre: aba virtual `mesa-free` no runtime (nunca no config), workspace por
    conversa A/B + restart, PDFs próprios copiados (original readonly), APIs
@@ -26,7 +26,6 @@ const store = require('../free-workspaces.cjs');
 const journal = require('../free-promotion.cjs');
 const conversations = require('../src/agents/conversations.cjs');
 const DESK = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const CLAUDE_SPY = path.join(DESK, 'tests', 'fixtures', 'claude-sdk-free-spy.mjs');
 
 const runtimes = [];
 after(() => {
@@ -64,10 +63,7 @@ function launch(fx) {
     cwd: DESK,
     env: testEnv({
       LEARNING_DESK_RUNTIME: fx.runtime,
-      LEARNING_DESK_VISIBLE_ENGINES: 'claude',
-      LEARNING_DESK_CLAUDE_SDK_FACTORY: CLAUDE_SPY,
-      FAKE_CLAUDE_STORE: path.join(fx.runtime, 'claude-store'),
-      FAKE_CLAUDE_SYSTEM_LOG: fx.claudeLog,
+      LEARNING_DESK_VISIBLE_ENGINES: 'opencode',
     }),
   });
 }
@@ -122,7 +118,7 @@ test('boot recupera diário applying: restaura config byte a byte e remove stagi
   const txn = journal.begin(fx.runtime, {
     token: plan.token, freeSessionId: 'rec-apply', courseId: 'curso-recuperado', courseName: 'Recuperada',
     folderPath: plan.folderPath, folderName: plan.folderName, stagingPath: plan.stagingPath, parentDir: plan.parentDir,
-    nativePath: record.nativePath, engine: 'claude', configFile: fx.configFile, deskFile: fx.deskFile,
+    nativePath: record.nativePath, engine: 'opencode', configFile: fx.configFile, deskFile: fx.deskFile,
     courseEntry: {id: 'curso-recuperado', name: 'Recuperada', path: plan.folderPath},
     courseState: {session: record.nativePath},
     files: [{label: 'config', file: fx.configFile}, {label: 'desk', file: fx.deskFile}],
@@ -153,7 +149,7 @@ test('boot conclui diário committing: publica pasta, recibo e matéria no confi
   const fx = makeRuntime('recover-commit');
   const record = (() => {
     store.ensureWorkspace(fx.runtime, {sessionId: 'rec-commit', title: 'Rec Concluir'});
-    const nativePath = conversations.createNativeConversation({runtime: fx.runtime, courseId: store.freeCourseId(), engine: 'claude'});
+    const nativePath = conversations.createNativeConversation({runtime: fx.runtime, courseId: store.freeCourseId(), engine: 'opencode'});
     conversations.updateNativeConversation(nativePath, {messages: [{role: 'user', content: [{type: 'text', text: 'histórico preservado'}]}]}, {runtime: fx.runtime});
     store.setNativePath(fx.runtime, 'rec-commit', nativePath);
     const source = path.join(fx.runtime, 'origem.pdf');
@@ -167,7 +163,7 @@ test('boot conclui diário committing: publica pasta, recibo e matéria no confi
   const txn = journal.begin(fx.runtime, {
     token: plan.token, freeSessionId: 'rec-commit', courseId: 'curso-concluido', courseName: 'Concluída',
     folderPath: plan.folderPath, folderName: plan.folderName, stagingPath: plan.stagingPath, parentDir: plan.parentDir,
-    nativePath: record.nativePath, engine: 'claude', configFile: fx.configFile, deskFile: fx.deskFile,
+    nativePath: record.nativePath, engine: 'opencode', configFile: fx.configFile, deskFile: fx.deskFile,
     activeCourseId: 'curso-concluido', activeSession: record.nativePath,
     courseEntry: {id: 'curso-concluido', name: 'Concluída', path: plan.folderPath},
     courseState: {session: record.nativePath, pdfs: []},

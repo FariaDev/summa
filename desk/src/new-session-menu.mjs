@@ -8,20 +8,20 @@ import {t} from './ui-text.mjs';
    motores visíveis E prontos ele lista os motores e a escolha cria a sessão
    nova COM passagem; com um motor só o "+" cria direto e não há menu. */
 
-/** Chave de rótulo de cada motor no menu. */
-const ENGINE_MENU_LABEL = {claude: 'engine.claudeExperimental', opencode: 'engine.opencode'};
+/** Chave de rótulo do motor no menu. */
+const ENGINE_MENU_LABEL = {opencode: 'engine.opencode'};
 
 /**
  * Os motores que entram no menu: visíveis neste release e prontos (instalados)
  * agora; o atual vem primeiro. Pura para o teste cobrir sem janela.
  * @param {{state: {engine?: string, detected?: {claude?: string, opencode?: string}}, visibleEngines: () => string[], engineReady: (facts: Record<string, any>) => boolean}} deps
  * @returns {{engine: string, label: string, current: boolean}[]}
- * @example sessionChoices({state: {engine: 'opencode'}, visibleEngines: () => ['claude', 'opencode'], engineReady: () => true});
+ * @example sessionChoices({state: {engine: 'opencode'}, visibleEngines: () => ['opencode'], engineReady: () => true});
  */
 export function sessionChoices({state, visibleEngines, engineReady}) {
-  const facts = {engine: state.engine, detectedClaude: state.detected?.claude, detectedOpenCode: state.detected?.opencode};
+  const facts = {engine: state.engine, detectedOpenCode: state.detected?.opencode};
   return visibleEngines()
-    .filter((engine) => engine === 'claude' || engine === 'opencode')
+    .filter((engine) => engine === 'opencode')
     .filter((engine) => engineReady({...facts, engine}))
     .map((engine) => ({engine, label: t(ENGINE_MENU_LABEL[engine]), current: engine === state.engine}))
     .sort((a, b) => Number(b.current) - Number(a.current));

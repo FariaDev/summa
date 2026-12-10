@@ -12,7 +12,7 @@ import {t} from './ui-text.mjs';
  * @example visibleEngines() // ['opencode']
  */
 export function visibleEngines() {
-  return Array.isArray(S.visibleEngines) && S.visibleEngines.length ? S.visibleEngines : ['claude', 'opencode'];
+  return Array.isArray(S.visibleEngines) && S.visibleEngines.length ? S.visibleEngines : ['opencode'];
 }
 
 /* Claude fora da vista: a linha some de Configurações. */

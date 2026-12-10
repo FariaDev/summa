@@ -30,13 +30,13 @@ test('as seis fatias do Windows cobrem a descoberta uma vez, com os motores pesa
  const shards=Array.from({length:6},(_,i)=>windowsUiShard(picked,{index:i+1,count:6}));
  assert.ok(shards.every(shard=>shard.length>0));
  assert.deepEqual(shards.flat().sort(),picked);
- const engines=['i18n-en-leaks-ui.mjs','pi-opcional-ui.mjs','stream-motion-ui.mjs','switch-engine-ui.mjs'];
+ const engines=['i18n-en-leaks-ui.mjs','pi-opcional-ui.mjs','stream-motion-ui.mjs'];
  assert.ok(engines.every(file=>shards[0].includes(file)&&windowsSerialUiFiles.has(file)));
  assert.ok(windowsSerialUiFiles.has('model-picker-catalog-ui.mjs'));
 });
 
 test('o rateio ponderado reserva a fatia serial e ordena os maiores antes dos menores',()=>{
- const engine='switch-engine-ui.mjs';
+ const engine='pi-opcional-ui.mjs';
  const picked=['a','b','c','d',engine];
  const weights={a:1,b:2,c:3,d:10,[engine]:4};
  assert.deepEqual(windowsUiShard(picked,{index:1,count:2},weights),[engine,'c','b','a']);

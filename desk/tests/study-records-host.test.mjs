@@ -9,7 +9,6 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {EventEmitter} from 'node:events';
 import {fakeIpcMain} from './fake-electron-shell.mjs';
-import * as fx from './claude-fixtures.mjs';
 
 const require = createRequire(import.meta.url);
 const {registerStudyRecordsHost} = require('../study-records-host.cjs');
@@ -20,7 +19,7 @@ const review = require('../review.cjs');
 const dirs = [];
 after(() => { for (const dir of dirs) fs.rmSync(dir, {recursive: true, force: true}); });
 
-function studyRecordsHost({engine = 'pi', sdk = null, openCodeDraft = null} = {}) {
+function studyRecordsHost({engine = 'pi', openCodeDraft = null} = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-records-'));
   dirs.push(runtime);
   const ipcMain = fakeIpcMain();
@@ -28,7 +27,7 @@ function studyRecordsHost({engine = 'pi', sdk = null, openCodeDraft = null} = {}
   const guards = [];
   const live = {courseId: 'calc', session: path.join(runtime, 's.jsonl'), bridge: null, languageHost: {tutorLanguage: () => 'pt-BR'}, opencodeHost: {keyEnv: () => ({})}};
   const host = registerStudyRecordsHost({ipcMain, live, runtime, allowed, allowedXopp: new Set(['/x/q.xopp']), appendLog: () => {},
-    engine: () => engine, piBinary: () => '', claudeBinary: () => null, claudeDetector: () => null, testClaudeSdkLoader: () => (sdk ? async () => sdk : null), openCodeDraft, bookmarksPayload: () => bookmarks.readBookmarks(runtime, live.courseId).filter(item => allowed.has(item.path)),
+    engine: () => engine, openCodeDraft, bookmarksPayload: () => bookmarks.readBookmarks(runtime, live.courseId).filter(item => allowed.has(item.path)),
     reviewPayload: () => [], assertNoFreeMutation: () => guards.push('free'), assertNoNav: () => guards.push('nav')});
   return {host, ipcMain, runtime, guards};
 }
@@ -56,23 +55,6 @@ test('bookmarks-save adiciona, remove e devolve a lista filtrada', async () => {
   assert.deepEqual(await ipcMain.invoke('bookmarks-save', {mode: 'remove', item: added[0]}), []);
 });
 
-test('review-draft no Claude roda numa consulta temporária, sem ferramenta, e apaga a pasta (#58)', async () => {
-  const sdk = fx.fakeSdk();
-  const {ipcMain, runtime} = studyRecordsHost({engine: 'claude', sdk});
-  const draft = ipcMain.invoke('review-draft', {id: 'r1', question: 'Quanto é 2 + 2?', attempt: '', answer: 'É 4.'});
-  await fx.waitFor(() => sdk.state.queries.length === 1, 2000, 'consulta temporária');
-  const query = sdk.state.queries[0];
-  assert.deepEqual(query.options.tools, []);
-  assert.equal(query.options.persistSession, false);
-  assert.match(path.basename(query.options.cwd), /^\.review-draft-/);
-  const item = await fx.takeInput(query);
-  query.emit(fx.replayMessage(item));
-  query.emit(fx.assistantMessage({text: '{"question":"Quanto é 2 + 2?","attempt":"","difficulty":"Conta simples"}'}));
-  query.emit(fx.resultMessage({userMessageUuid: item.uuid}));
-  assert.equal((await draft).difficulty, 'Conta simples');
-  assert.deepEqual(fs.readdirSync(runtime).filter((name) => name.startsWith('.review-draft-')), [], 'a pasta temporária sai');
-});
-
 test('review-draft no OpenCode usa a ponte descartável, sem ferramentas (#93)', async () => {
  let captured = null;
  class DraftBridge extends EventEmitter {
@@ -92,7 +74,7 @@ test('review-draft no OpenCode usa a ponte descartável, sem ferramentas (#93)',
 });
 
 test('review-draft sem resposta selecionada recusa; review-save passa pelas guardas', async () => {
-  const {ipcMain, guards, host} = studyRecordsHost({engine: 'claude'});
+  const {ipcMain, guards, host} = studyRecordsHost({engine: 'opencode'});
   await assert.rejects(async () => ipcMain.invoke('review-draft', {id: 'r1'}));
   await assert.rejects(async () => ipcMain.invoke('review-save', {mode: 'add', item: {}}));
   assert.deepEqual(guards, ['free', 'nav']);

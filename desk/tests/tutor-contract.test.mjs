@@ -91,7 +91,7 @@ test('no limite de 64 KiB o arquivo entra',()=>{
  ]);
 });
 
-test('claudeProfile continua devolvendo o mesmo {name,text}',()=>{
+test('studyProfile continua devolvendo o mesmo {name,text} (#721 etapa 2)',()=>{
  const f=fixture();
  f.write(f.course,'TUTOR.md','curso TUTOR');
  f.write(f.vault,'LEARNER.md','vault LEARNER');
@@ -103,11 +103,11 @@ test('claudeProfile continua devolvendo o mesmo {name,text}',()=>{
  const host=createTutorEngineHost({live,runtime,deskDir:f.deskDir,TEST_MODE:false,FREE_ID:'mesa-free'});
  const expected=resolveTutorContract({courseId:'calc',course:f.course,vaultPath:f.vault,deskDir:f.deskDir,freeId:'mesa-free'})
   .map(entry=>({name:entry.name,text:entry.text}));
- assert.deepEqual(host.claudeProfile(),expected);
- assert.deepEqual(host.claudeProfile(),[
+ assert.deepEqual(host.studyProfile(),expected);
+ assert.deepEqual(host.studyProfile(),[
   {name:'TUTOR.md',text:'curso TUTOR'},
   {name:'LEARNER.md',text:'vault LEARNER'},
  ]);
  live.courseId='mesa-free';
- assert.deepEqual(host.claudeProfile(),[]);
+ assert.deepEqual(host.studyProfile(),[]);
 });

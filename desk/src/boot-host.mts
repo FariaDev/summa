@@ -220,12 +220,12 @@ export function wireBootHosts(deps: WireBootDeps) {
  const ggb=createGeogebraHost({WebContentsView:deps.WebContentsView,openExternal:deps.openExternalLink,confirmExternal:deps.confirmExternalLink,win:()=>live.win,deskState:()=>live.state,courseKey:()=>live.courseId===freeId?`free-${live.freeSessionId}`:live.courseId,snapshotTarget:()=>captureGgbSnapshotTarget(),runtime,appendLog,tutorT:(key,args)=>lang().tutorT(key,args),ggbPage:testMode&&process.env.LEARNING_DESK_GGB_PAGE||undefined,
   /* Teste: só o pacote que o teste aponta (um `setup` de verdade na máquina de quem testa não pode mudar o resultado). */
   ggbPackDir:testMode?process.env.LEARNING_DESK_GGB_PACK||'':hasSourceTree()?packDirFor(installRoot()):path.join(runtime,'geogebra')});
- const {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,openCodeDefault,defaultEngine,newSessionPath,resumeSession,visibleEngines,descriptorCache,conversationData,sessionInfo,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile,engineFacts,engineFactsPrime,legacyHistory}=createTutorEngineHost({live,runtime,deskDir:bootDeskDir,TEST_MODE:testMode,FREE_ID:freeId});
+ const {engine,isNative,openCodeBinary,openCodeDefault,defaultEngine,newSessionPath,resumeSession,visibleEngines,descriptorCache,conversationData,sessionInfo,prepareOpenCode,prepareOpenCodeSide,previewFile,engineFacts,engineFactsPrime,legacyHistory}=createTutorEngineHost({live,runtime,deskDir:bootDeskDir,TEST_MODE:testMode,FREE_ID:freeId});
  const sessionHandoff=createSessionHandoffHost({runtime,live,engine,engineFacts,visibleEngines,legacyHistory,sourceInCourse:file=>{try{return courseSessions().some(s=>s.path===file);}catch{return false;}},freeId,tutorT:(key,args)=>lang().tutorT(key,args)});
  live.session=resumeSession(live.session,live.courseId);
  const {readableImage,promptImages,trimMessageImages}=createPromptImages({runtime,deskDir:bootDeskDir,learningRoot,nativeImage});
  const openCodeTutor=createOpenCodeTutorHost({live,runtime,ggbBridge:()=>ggb.bridgeFile,appendLog,captureActivityScope,prepareOpenCode,prepareOpenCodeSide,openCodeBinary});createOpenCodeInstallHost({registrar,win:()=>live.win,runtime,env:process.env,testMode:testMode,log:appendLog,detect:()=>({detectedOpenCode:openCodeBinary()})});
- const {connect,assertIdle,stopBridge,parkBridge,stopParkedBridges}=createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captureActivityScope,prepareTutorMaterial,engine,prepareClaude,testClaudeSdkLoader,claudeBinary,claudeDetector,isNative,openCodeTutor});
+ const {connect,assertIdle,stopBridge,parkBridge,stopParkedBridges}=createTutorBridgeHost({live,pendingDialogs,appendLog,engine,openCodeTutor});
  const activityStore=createActivityStore({runtime});
  const {isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse}=createFreeSessionHost({live,runtime,FREE_ID:freeId,ggb,engine,defaultEngine,visibleEngines,previewFile,listActivities:conversationId=>activityStore.list({conversationId})});
  const {courseSessions,rememberSession,persist,captureGgbSnapshotTarget,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData}=createCourseStateHost({live,runtime,FREE_ID:freeId,stateFile,courseStates,allowed,pdfGrants,allowedXopp,ggb,ggbCache,appendLog,previewFile,sessionInfo,conversationData,historyIdentity,trimMessageImages,resumeSession,freeSessionList,persistFreeSession,applyFreeCourse,freeWorkspacePayload,captureAvailable,deskVersionLabel});
@@ -247,7 +247,7 @@ export function wireBootHosts(deps: WireBootDeps) {
  function validPdf(p){if(typeof p!=='string'||!allowed.has(p))throw Error(message('err.pdf.pick'));return p;}
  /* chat lateral: o gerenciador mora em sidechat-host.cjs; o main entrega o que
     lê do principal por acessores (as variáveis são reatribuídas aqui). */
- const sidechatManager=createMesaSidechat({runtime,roundRefusal:()=>deps.roundsLocked()?lang().t('exam.round.noHints'):'',activityBridge:()=>activityBridge,freeId:freeId,session:()=>live.session,courseId:()=>live.courseId,courses:()=>live.courses,config:()=>live.config,state:()=>live.state,bridge:()=>live.bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,prepareClaudeSide,connectOpenCodeSide:side=>openCodeTutor.connectSide(side),testClaudeSdkLoader,claudeBinary,claudeDetector,win:()=>live.win,appendLog,languageHost:{tutorT:(key: string,args?: any)=>lang().tutorT(key,args),tutorLanguage:()=>lang().tutorLanguage()},readPdf:raw=>live.readTutorPdf(raw),readNotebook:raw=>live.readTutorNotebook(raw),searchMaterial:raw=>live.studyServices.materialSearch(null,raw),listMaterials:()=>live.studyServices.materialList(null)});
+ const sidechatManager=createMesaSidechat({runtime,roundRefusal:()=>deps.roundsLocked()?lang().t('exam.round.noHints'):'',activityBridge:()=>activityBridge,freeId:freeId,session:()=>live.session,courseId:()=>live.courseId,courses:()=>live.courses,config:()=>live.config,state:()=>live.state,bridge:()=>live.bridge,engine,validPdf,allowedXopp,promptImages,descriptorCache,connectOpenCodeSide:side=>openCodeTutor.connectSide(side),win:()=>live.win,appendLog,languageHost:{tutorT:(key: string,args?: any)=>lang().tutorT(key,args),tutorLanguage:()=>lang().tutorLanguage()}});
  /* ---------- aba Livre (workspace virtual `mesa-free`) ----------
     Cada conversa Livre tem workspace próprio no store (`free-workspaces.cjs`):
     título/rascunho/materiais/nativePath ficam lá; layout, estudo e rotações
@@ -335,10 +335,7 @@ export function wireBootHosts(deps: WireBootDeps) {
  });
  const depsAtividadeLivro={
   registrar,runtime,allowSender:trustedMainSender,language:()=>lang().ui(),reviewPayload,log:appendLog,
-  worker:({cwd,systemPrompt})=>defaultEngine()==='claude'
-   ?requireLocal('./agents/claude-review-draft.cjs').createClaudeDraftBridge({cwd,systemPrompt,claudePath:claudeBinary(),
-    detectClaude:claudeDetector(),sdkLoader:testClaudeSdkLoader()})
-   :openCodeTutor.draft({cwd,systemPrompt}),
+  worker:({cwd,systemPrompt})=>openCodeTutor.draft({cwd,systemPrompt}),
  };
  const quizSecaoLivro=requireLocal('./livros/secao-quiz.cjs').registrarQuizSecao(depsAtividadeLivro);
  const provaCapituloLivro=requireLocal('./livros/prova-capitulo.cjs').registrarProvaCapitulo(depsAtividadeLivro);
@@ -348,11 +345,10 @@ export function wireBootHosts(deps: WireBootDeps) {
   engine:defaultEngine,promptImages,ler:lerLivroTutor,t:(key,args)=>lang().tutorT(key,args),openCodeDefault,
   emit:(id,state)=>{if(live.win&&!live.win.isDestroyed())live.win.webContents.send('livros-tutor-evento',{id,state});},
   connect:({id,descriptor,engine,onEvent})=>{
-   const {createClaudeSideEngine,createOpenCodeSideEngine}=requireLocal('../sidechat-engine.cjs');
+   const {createOpenCodeSideEngine}=requireLocal('../sidechat-engine.cjs');
    const options={id,descriptor,runtime,onEvent,log:appendLog};
-   if(engine==='opencode')return createOpenCodeSideEngine({...options,connect:side=>openCodeTutor.connectSide({...side,bookId:id})});
-   return createClaudeSideEngine({...options,prepare:record=>prepareClaudeSide(record,id),sdkLoader:testClaudeSdkLoader(),claudePath:claudeBinary(),
-    detectClaude:claudeDetector(),readBook:args=>lerLivroTutor(id,args),viewFigure:raw=>figurePreview.preview(raw),tutorLanguage:()=>lang().tutorLanguage()});
+   if(engine!=='opencode')throw Error(`tutor do livro sem motor para ${JSON.stringify(engine)}; esperado "opencode"`);
+   return createOpenCodeSideEngine({...options,connect:side=>openCodeTutor.connectSide({...side,bookId:id})});
   },
  });
  /* Leitura do tutor: a pasta irmã vale só para a biblioteca; avulso (aberto,
@@ -419,5 +415,5 @@ export function wireBootHosts(deps: WireBootDeps) {
  let bootReady: Promise<void> | null = null;
  const startBootReady = () => bootReady ??= Promise.all([engineFactsPrime(), primeDeskVersion()]).then(() => {}).catch(() => {});
  const closePdfRenderer = () => { pdfRenderer?.close(); };
- return {ggb,engine,isNative,openCodeBinary,claudeBinary,claudeDetector,openCodeDefault,defaultEngine,newSessionPath,resumeSession,visibleEngines,descriptorCache,conversationData,sessionInfo,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile,engineFacts,engineFactsPrime,legacyHistory,historyIdentity,sessionHandoff,readableImage,promptImages,trimMessageImages,openCodeTutor,connect,assertIdle,stopBridge,parkBridge,stopParkedBridges,activityStore,isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse,courseSessions,rememberSession,persist,captureGgbSnapshotTarget,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData,isFree,assertNoFreeMutation,assertNoNav,freeMutate,activityMutate,withHostNav,runFreePromotion,sidechatManager,tutorMaterialBridge,activityRuntime,captureActivityScope,activityScopeIsCurrent,linkConfirmHost,reviewProposalHost,activityPreview,figurePreview,pdfPageReader,quizSecaoLivro,provaCapituloLivro,exerciciosLivro,tutorLivro,chatPdfHost,activityHost,activityBridge,materialPreviewHost,validPdf,freeJobs,captureHelper,depsAtividadeLivro,readTutorNotebook,captureAvailable,windowCaptureAvailable,captureAvailabilityPayload,ambitusLinked,setAmbitusLinked,startBootReady,closePdfRenderer};
+ return {ggb,engine,isNative,openCodeBinary,openCodeDefault,defaultEngine,newSessionPath,resumeSession,visibleEngines,descriptorCache,conversationData,sessionInfo,prepareOpenCode,prepareOpenCodeSide,previewFile,engineFacts,engineFactsPrime,legacyHistory,historyIdentity,sessionHandoff,readableImage,promptImages,trimMessageImages,openCodeTutor,connect,assertIdle,stopBridge,parkBridge,stopParkedBridges,activityStore,isPromotedRecord,freeRecordForToken,ensureFreeNativePath,ensureFreeRecord,createFreeSession,freeEntryOf,hydrateFreeRecord,persistFreeSession,freeSessionList,freeWorkspacePayload,focusFreeMaterial,applyFreeCourse,courseSessions,rememberSession,persist,captureGgbSnapshotTarget,applyCourse,reviewPayload,bookmarksPayload,lastPdfModel,rememberPdfModel,materialContext,initialData,isFree,assertNoFreeMutation,assertNoNav,freeMutate,activityMutate,withHostNav,runFreePromotion,sidechatManager,tutorMaterialBridge,activityRuntime,captureActivityScope,activityScopeIsCurrent,linkConfirmHost,reviewProposalHost,activityPreview,figurePreview,pdfPageReader,quizSecaoLivro,provaCapituloLivro,exerciciosLivro,tutorLivro,chatPdfHost,activityHost,activityBridge,materialPreviewHost,validPdf,freeJobs,captureHelper,depsAtividadeLivro,readTutorNotebook,captureAvailable,windowCaptureAvailable,captureAvailabilityPayload,ambitusLinked,setAmbitusLinked,startBootReady,closePdfRenderer};
 }

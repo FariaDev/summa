@@ -18,20 +18,18 @@ const PENDING_MESSAGES_FLUSH_MS=8000;
 /* Marcas de Parar guardadas para prompts que ainda vão chegar: o renderer tem
    no máximo um envio em preparação, então poucas bastam (review r5-A). */
 const MAX_CANCELLED_ATTEMPTS=8;
-/* Caps por motor (#57): Claude e OpenCode têm os seus; qualquer outro nome
-   (inclusive o histórico Pi) fica com `unknownCaps` (tudo fechado). Com os
-   controles lidos do motor, Claude e OpenCode ganham modelo/esforço. */
-const STRUCTURAL_CAPS={claude:()=>capsCore.claudeCaps(),opencode:()=>capsCore.opencodeCaps()};
-const CONTROL_CAPS={claude:(model,effort)=>capsCore.claudeControlCaps(model,effort),opencode:(model,effort)=>capsCore.opencodeControlCaps(model,effort)};
+/* Caps do OpenCode (#721 etapa 2: uma tabela só, a do motor que a produção
+   usa); qualquer outro nome (inclusive o histórico Pi e o descritor Claude
+   antigo) fica com `unknownCaps` (tudo fechado). Com os controles lidos do
+   servidor, modelo/esforço entram pelos caps de controle. */
 function capabilities(engine,controls=null){
- const own=(table)=>typeof engine==='string'&&Object.hasOwn(table,engine)?table[engine]:null;
- const controlled=controls?own(CONTROL_CAPS):null;
- const structural=own(STRUCTURAL_CAPS)||(()=>capsCore.unknownCaps());
- const chosen=controlled?controlled(controls.modelSelection===true,controls.effort===true):structural();
+ const isOpenCode=engine==='opencode';
+ const chosen=isOpenCode
+  ?(controls?capsCore.opencodeControlCaps(controls.modelSelection===true,controls.effort===true):capsCore.opencodeCaps())
+  :capsCore.unknownCaps();
  /* `retryLastTurn` (#164) é do transporte, não do catálogo de modelos: só o
-    OpenCode tem o revert por fronteira que refaz sem duplicar a pergunta. O
-    Claude fica com false e o serviço recusa com a frase do catálogo. */
- const {$,...caps}=chosen;return {...caps,retryLastTurn:engine==='opencode'};
+    OpenCode tem o revert por fronteira que refaz sem duplicar a pergunta. */
+ const {$,...caps}=chosen;return {...caps,retryLastTurn:isOpenCode};
 }
 function metadata(engine,controls=null){const caps=capabilities(engine,controls);return {engine,caps,capabilities:caps};}
 /* Mesma parte na mensagem repetida (#66): a chamada casa pelo id, o resultado
@@ -46,11 +44,11 @@ function samePart(left,right){
  if(left.type==='image')return String(left.source??left.data??left.attachment??'')===String(right.source??right.data??right.attachment??'');
  return false;
 }
-/* Serviço de motor nativo (Claude e OpenCode; #57): o MESMO conjunto de tipos
-   de request para os dois. O que um motor não tem (steer, comandos, medidor,
-   compactação) sai dos caps do núcleo e dos métodos opcionais do adaptador —
-   a #58 liga no Claude sem mudar o serviço. As regras de entrega (canBegin,
-   canSteer, outcome, mayRetry) são as de `agentdelivery.bend`. */
+/* Serviço de motor nativo (OpenCode; #57, #721 etapa 2): o conjunto de tipos
+   de request do tutor. O que o servidor não tem (steer, comandos, medidor,
+   compactação) sai dos caps do núcleo e dos métodos opcionais do adaptador.
+   As regras de entrega (canBegin, canSteer, outcome, mayRetry) são as de
+   `agentdelivery.bend`. */
 class NativeService extends EventEmitter{
  /**
   * @param {{adapter: import('../../types/agent').EngineAdapter, engine: string, onEvent?: (event: Record<string, any>) => void,
@@ -140,8 +138,8 @@ class NativeService extends EventEmitter{
   }
   if(changed){current.content=content;this._deferMessages();}
  }
- /** Texto do catálogo com o nome do motor (`claude.svc.busy`, `opencode.svc.busy`…). @param {string} key */
- _t(key){return uiMsg(this.engine==='opencode'?`opencode.svc.${key}`:`claude.svc.${key}`);}
+ /** Texto do catálogo do serviço (`opencode.svc.busy`…). @param {string} key */
+ _t(key){return uiMsg(`opencode.svc.${key}`);}
  /* A mensagem da página marcada entra DEPOIS da chamada (#113): no Claude ela
     já está em `messages`; no OpenCode o `message_end` do passo chega depois do
     `tool_end`, então a imagem espera. */
@@ -297,9 +295,7 @@ class NativeService extends EventEmitter{
    const list=await this.adapter.history().catch(()=>[]);if(list.length&&(!this.messages.length||(this.adapter.historyComplete!==false&&list.length>=this.messages.length))){this.messages=list;this._saveMessages();}return {messages:this.markedMessages()};
   }
   if(type==='get_available_models'){
-   const controls=this.adapter.controlsSnapshot?.();const models=controls?.models||[];
-   if(this.engine!=='claude')return {models};
-   return {models:controls?.modelSelection&&!models.some(m=>m.id==='')?[{provider:'anthropic',id:'',name:uiMsg('claude.model.default')},...models]:models};
+   const controls=this.adapter.controlsSnapshot?.();return {models:controls?.models||[]};
   }
   if(type==='get_controls')return this.adapter.controlsSnapshot?.()||{models:[],levels:[],selection:{model:null,effort:null},modelSelection:false,effort:false};
   if(type==='get_commands')return {commands:await this._commands()};
@@ -493,9 +489,4 @@ class NativeService extends EventEmitter{
  respond(data){return this.adapter.respond(data);}
   stop(reason){this._stopped=true;try{return this.adapter.stop(reason);}finally{try{this.flush();}finally{clearTimeout(this._flushTimer);this._flushTimer=null;}}}
 }
-/* Nome antigo do serviço do Claude: o sidechat e os testes ainda o usam; declara o motor explicitamente (#721). */
-class ClaudeService extends NativeService{
- /** @param {Omit<ConstructorParameters<typeof NativeService>[0],'engine'>} options */
- constructor(options){super({...options,engine:'claude'});}
-}
-module.exports={NativeService,ClaudeService,capabilities,metadata,rendererEvent};
+module.exports={NativeService,capabilities,metadata,rendererEvent};

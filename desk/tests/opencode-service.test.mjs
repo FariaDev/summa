@@ -12,7 +12,7 @@ import {createFakeOpencodeServe} from './fake-opencode.mjs';
 import {parseMessage} from '../src/i18n.mjs';
 
 const require = createRequire(import.meta.url);
-const {NativeService, ClaudeService} = require('../src/agents/service.cjs');
+const {NativeService} = require('../src/agents/service.cjs');
 const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
 const {nativePersistence} = require('../src/agents/native-persistence.cjs');
 const conversations = require('../src/agents/conversations.cjs');
@@ -327,7 +327,7 @@ test('falha de conta grava marca do turno e chega à tela como turn_mark (#577)'
   assert.equal(events.some((event) => event.type === 'desk_error'), false);
 });
 
-test('motor desconhecido continua sem steer, comandos e medidor; o Claude agora pergunta ao adaptador (#58)', async () => {
+test('motor desconhecido continua sem steer, comandos e medidor; com caps, o serviço pergunta ao adaptador (#58, #721 etapa 2)', async () => {
   /* Adaptador nomeado mínimo: com os caps fechados, o serviço nem pergunta. */
   const {EventEmitter} = await import('node:events');
   class SilentAdapter extends EventEmitter {
@@ -339,14 +339,14 @@ test('motor desconhecido continua sem steer, comandos e medidor; o Claude agora 
   const unknown = new NativeService({adapter: new SilentAdapter(), engine: 'outro'});
   assert.deepEqual(await unknown.request('get_commands'), {commands: []});
   assert.deepEqual(await unknown.request('get_session_stats'), {});
-  await assert.rejects(unknown.request('prompt', {message: 'x', streamingBehavior: 'steer'}), (error) => keyOf(error) === 'claude.svc.noSteer');
-  class AskedClaudeAdapter extends SilentAdapter {
+  await assert.rejects(unknown.request('prompt', {message: 'x', streamingBehavior: 'steer'}), (error) => keyOf(error) === 'opencode.svc.noSteer');
+  class AskedAdapter extends SilentAdapter {
     async commands() { return [{name: 'review', description: 'Revisa'}]; }
     async sessionUsage() { return {tokens: 10, contextWindow: 1000, percent: 1}; }
   }
-  const claude = new ClaudeService({adapter: new AskedClaudeAdapter()});
-  assert.deepEqual(await claude.request('get_commands'), {commands: [{name: 'review', description: 'Revisa'}]});
-  assert.deepEqual(await claude.request('get_session_stats'), {contextUsage: {tokens: 10, contextWindow: 1000, percent: 1}});
+  const known = new NativeService({adapter: new AskedAdapter(), engine: 'opencode'});
+  assert.deepEqual(await known.request('get_commands'), {commands: [{name: 'review', description: 'Revisa'}]});
+  assert.deepEqual(await known.request('get_session_stats'), {contextUsage: {tokens: 10, contextWindow: 1000, percent: 1}});
 });
 
 /* Bloco 9 do hunt antigo (`state-fail`): a leitura de estado logo depois de

@@ -27,7 +27,7 @@ const {
   normalizePriorMessages,
   mergePriorHistory,
 } = require('../src/agents/claude-adapter.cjs');
-const {ClaudeService} = require('../src/agents/service.cjs');
+const {NativeService} = require('../src/agents/service.cjs');
 const conversations = require('../src/agents/conversations.cjs');
 
 const CONV = 'conv-claude-uso-historico';
@@ -281,7 +281,7 @@ test('cache no limite mantém a fronteira importada em saves e leituras repetida
     sdk.state.history = [fx.historyEntry({role: 'assistant', text: 'nativa 1'})];
     adapter = new ClaudeAdapter({conversationId: file, sessionId: record.nativeSessionId, cwd: runtime, sdkLoader: async () => sdk,
       priorMessages: record.messages, importedPrefixLength: record.importedPrefixLength, timeoutMs: 2000});
-    const service = new ClaudeService({adapter, messages: record.messages, importedPrefixLength: record.importedPrefixLength,
+    const service = new NativeService({engine: 'claude', adapter, messages: record.messages, importedPrefixLength: record.importedPrefixLength,
       onMessages(messages, meta) { conversations.updateNativeConversation(file, {messages, importedPrefixLength: meta.importedPrefixLength}, {runtime}); }});
     for (let round = 0; round < 3; round++) {
       const result = await service.request('get_messages');
@@ -323,7 +323,7 @@ test('get_messages preserva o prefixo importado no descritor mesmo quando o nati
       priorMessages: record.messages,
       timeoutMs: 2000,
     });
-    const service = new ClaudeService({
+    const service = new NativeService({engine: 'claude',
       adapter,
       messages: record.messages || [],
       onMessages(messages) {

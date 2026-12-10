@@ -2,7 +2,7 @@ import seconds from './windows-ui-seconds.json' with {type:'json'};
 
 export const serialUiFiles=new Set(['model-picker-catalog-ui.mjs']);
 const heavyEngines=new Set([
- 'i18n-en-leaks-ui.mjs','pi-opcional-ui.mjs','stream-motion-ui.mjs','switch-engine-ui.mjs',
+ 'i18n-en-leaks-ui.mjs','pi-opcional-ui.mjs','stream-motion-ui.mjs',
 ]);
 export const windowsSerialUiFiles=new Set([...serialUiFiles,...heavyEngines]);
 const measured=Object.values(seconds).sort((a,b)=>a-b);

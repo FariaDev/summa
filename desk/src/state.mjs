@@ -92,8 +92,8 @@ export function mayAdvanceQueue(){return deliveryCore.mayAdvanceQueue(!!S.busy,!
    compatibilidade com o serviço em transição. */
 export function applyEngineData(data){
  if(!data||typeof data!=='object'||!knownEngine(data.engine))return false;S.engine=data.engine;if(!S.detected)S.detected={};
- /* Presença de cada motor vem no mesmo payload (initialData e connect); o connect não repete `detectedClaude`, então o anterior fica. */
- if(typeof data.detectedClaude==='string')S.detected.claude=data.detectedClaude;if(typeof data.detectedOpenCode==='string')S.detected.opencode=data.detectedOpenCode;
+ /* Presença do OpenCode vem no mesmo payload (initialData e connect); o connect não repete `detectedOpenCode`, então o anterior fica. */
+ if(typeof data.detectedOpenCode==='string')S.detected.opencode=data.detectedOpenCode;
  /* Claude fora da vista some de Configurações e dos créditos. */
  applyEngineVisibility();
  /* O motor da sessão aberta fica num atributo do título (sem texto visível). */
