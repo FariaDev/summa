@@ -40,10 +40,10 @@ jobs:
             runs-on: windows-latest
             caso: com-opencode
           - os: linux
-            runs-on: ubuntu-latest
+            runs-on: ubuntu-24.04
             caso: sem-opencode
           - os: linux
-            runs-on: ubuntu-latest
+            runs-on: ubuntu-24.04
             caso: com-opencode
     defaults:
       run:
