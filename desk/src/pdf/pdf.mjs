@@ -242,7 +242,7 @@ export class PdfPanel {
   /* Escondido (tela inteira do tutor, painel minimizado) o navegador zera a
      rolagem do viewport: isso não é a pessoa rolando e não pode sobrescrever a
      posição gravada (#98). */
-  box.addEventListener('scroll',()=>{if(this._layingOut)return;if(this._scrollWitness!=null&&Math.abs(this._scrollWitness-box.scrollTop)<1)this._scrollWitness=null;else this._gotoPending=null;if(!box.offsetWidth){this._hidden=true;return;}rememberPdfReader(this);this.scrollX=box.scrollLeft;this.scrollY=box.scrollTop;this.updateCurrentPage();this.renderVisible();hideQuoteButton();save();},{passive:true});
+  box.addEventListener('scroll',()=>{if(this._scrollWitness!=null&&Math.abs(this._scrollWitness-box.scrollTop)<1)this._scrollWitness=null;else this._gotoPending=null;if(this._layingOut)return;if(!box.offsetWidth){this._hidden=true;return;}rememberPdfReader(this);this.scrollX=box.scrollLeft;this.scrollY=box.scrollTop;this.updateCurrentPage();this.renderVisible();hideQuoteButton();save();},{passive:true});
   box.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();this.nudgeZoom(e.deltaY>0?-.2:.2);}},{passive:false});
   /* Sem largura o painel está fora do layout (tela inteira do tutor, painel
      minimizado): não redimensiona nem grava rolagem 0 — só marca que voltou, e

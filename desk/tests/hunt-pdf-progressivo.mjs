@@ -85,7 +85,11 @@ await withArtifacts('pdf-progressivo', async ctx => {
     ok => ok === true,
     {what: 'a página 150 pintada', timeout: 30000},
   );
-  await page.waitForFunction(() => window.__waitingGate === true, undefined, {timeout: 30000});
+  await pollUntil(
+    () => page.evaluate(() => window.__waitingGate === true),
+    ok => ok === true,
+    {what: 'a porteira do getPage segurando o preenchimento', timeout: 30000},
+  );
   const gated = await page.evaluate(() => {
     const panel = window.__progressivoPanel;
     return {viewport30: panel.pageEls[29]._viewport ?? null, canvas30: !!panel.pageEls[29].querySelector('canvas'), page: panel.page, els: panel.pageEls.length};
@@ -136,7 +140,38 @@ await withArtifacts('pdf-progressivo', async ctx => {
     v => v === 65,
     {what: 'goto 65 pendente na medida presa', timeout: 30000},
   );
+  await page.evaluate(() => {
+    window.__origRaf = window.requestAnimationFrame;
+    window.__rafQueue = [];
+    window.requestAnimationFrame = cb => {
+      window.__rafQueue.push(cb);
+      return window.__rafQueue.length;
+    };
+  });
   await page.evaluate(() => window.__releaseGate());
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel._layingOut),
+    ok => ok === true,
+    {what: 'preenchimento aplicando com _layingOut aceso', timeout: 30000},
+  );
+  const pendingDuringFill = await page.evaluate(() => {
+    const panel = window.__progressivoPanel;
+    const box = panel.q('.pdf-viewport');
+    panel._scrollWitness = null;
+    box.dispatchEvent(new Event('scroll'));
+    return panel._gotoPending;
+  });
+  assert.equal(pendingDuringFill, null, 'rolagem da pessoa no meio do preenchimento cancela o goto');
+  await page.evaluate(() => {
+    window.requestAnimationFrame = window.__origRaf;
+    for (const cb of window.__rafQueue.splice(0)) cb();
+    window.__progressivoPanel.goto(65);
+  });
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel._gotoPending),
+    v => v === 65,
+    {what: 'goto 65 pendente de novo após a rolagem cancelada', timeout: 30000},
+  );
   await pollUntil(
     () => page.evaluate(() => {
       const panel = window.__progressivoPanel;
@@ -201,7 +236,6 @@ await withArtifacts('pdf-progressivo', async ctx => {
     {what: 'goto superseded liberado e layout refeito após o zoom', timeout: 60000},
   );
   const scrollAfterZoom = await page.evaluate(() => {
-    const panel = window.__progressivoPanel;
     return window.__scrollTos.filter(entry => entry.seq === window.__seqAfterZoom && Math.abs(entry.top - window.__top65Before) <= 2);
   });
   assert.deepEqual(scrollAfterZoom, [], 'goto superseded não rola depois do zoom');
@@ -218,7 +252,11 @@ await withArtifacts('pdf-progressivo', async ctx => {
   );
 
   /* 5) Preenchimento completo: marca registrada e toda caixa medida. */
-  await page.waitForFunction(() => performance.getEntriesByType('mark').some(m => m.name === 'summa:pdf-layout-completo'), undefined, {timeout: 60000});
+  await pollUntil(
+    () => page.evaluate(() => performance.getEntriesByType('mark').some(m => m.name === 'summa:pdf-layout-completo')),
+    ok => ok === true,
+    {what: 'a marca de layout completo', timeout: 60000},
+  );
   const complete = await page.evaluate(() => {
     const panel = window.__progressivoPanel;
     return {measured: panel.pageEls.filter(el => el._viewport).length};
@@ -250,7 +288,11 @@ await withArtifacts('pdf-progressivo', async ctx => {
       return result;
     };
   }, outro);
-  await page.waitForFunction(() => document.querySelectorAll('.pdf-page').length === 120 && window.__progressivoPanel.doc.numPages === 120, undefined, {timeout: 30000});
+  await pollUntil(
+    () => page.evaluate(() => document.querySelectorAll('.pdf-page').length === 120 && window.__progressivoPanel.doc.numPages === 120),
+    ok => ok === true,
+    {what: 'o outro PDF montado com 120 páginas', timeout: 30000},
+  );
   await pollUntil(
     () => page.evaluate(() => !!document.querySelector('.pdf-page[data-page="1"][data-rendered] canvas')),
     ok => ok === true,
@@ -263,8 +305,16 @@ await withArtifacts('pdf-progressivo', async ctx => {
     select.dispatchEvent(new Event('change', {bubbles: true}));
     window.__releaseOutro();
   }, file);
-  await page.waitForFunction(() => window.__progressivoPanel.doc?.numPages === 400, undefined, {timeout: 30000});
-  await page.waitForFunction(() => document.querySelector('.pdf-page[data-rendered] canvas'), undefined, {timeout: 30000});
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel.doc?.numPages === 400),
+    ok => ok === true,
+    {what: 'o primeiro PDF de volta', timeout: 30000},
+  );
+  await pollUntil(
+    () => page.evaluate(() => !!document.querySelector('.pdf-page[data-rendered] canvas')),
+    ok => ok === true,
+    {what: 'página pintada após a volta', timeout: 30000},
+  );
   const swapped = await page.evaluate(() => ({pages: window.__progressivoPanel.pageEls.length, numPages: window.__progressivoPanel.doc.numPages}));
   assert.equal(swapped.pages, 400, 'o primeiro PDF refez as próprias caixas');
   assert.equal(swapped.numPages, 400);
