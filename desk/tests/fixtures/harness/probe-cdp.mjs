@@ -7,7 +7,8 @@
    ensaio): SUMMA_HARNESS_WATCHDOG=off, SUMMA_HARNESS_TEE=off,
    SUMMA_HARNESS_CLOSE_SKIP=off. Sai do repo quando o laço terminar. */
 import path from 'node:path';
-import {launchDesk,newRuntime,removeDirBounded,resourceSnapshot,seedCourse,writeConfigJson} from '../../helpers.mjs';
+import {launchDesk,newRuntime,resourceSnapshot,seedCourse,writeConfigJson} from '../../helpers.mjs';
+import {removeDirBounded} from '../../temp-dir.mjs';
 import {closeApp,runAppClose} from '../../proc-tree.mjs';
 
 const ciclos=15;
