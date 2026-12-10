@@ -4,6 +4,10 @@ name: Evidência visual
 # antes/depois no corpo. Job leve, só em pull_request; `edited` faz o portão
 # rodar de novo quando alguém completa a seção "## Evidência" na PR aberta.
 #
+# #901: o mesmo job barra arquivo novo ou modificado sob `evidencias/` no
+# diff (passo leve com o script da base, sem check novo): captura de PR mora
+# no branch órfão `evidencias` e entra no corpo pelo link raw por SHA.
+#
 # #679: o script, a allowlist e o grafo de imports vêm do checkout da BASE
 # (base.sha) em gate-base/, nunca da PR. Antes o job rodava o script da
 # própria PR, e esvaziar a allowlist no diff aprovava a PR sem evidência.
@@ -41,6 +45,23 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22.23.5'
+
+      # #901: captura nova ou modificada sob evidencias/ reprova aqui, com o
+      # script da base (gate-base/), nunca o da PR. Enquanto a base não tem o
+      # script (a PR que o introduz), o passo só avisa: ela vale da mesclagem.
+      - name: Barra captura nova em evidencias/ no main (#901)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [ ! -f gate-base/desk/scripts/guarda-evidencias.mts ]; then
+            echo "guarda-evidencias ainda não está na base (#901): vale a partir da mesclagem"
+            exit 0
+          fi
+          git -c core.quotePath=false diff --name-status -M "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/alterados-evidencias.txt"
+          node gate-base/desk/scripts/guarda-evidencias.mts \
+            --diff-file "$RUNNER_TEMP/alterados-evidencias.txt"
 
       # O corpo é passado por ambiente, nunca interpolado no shell; os arquivos
       # vão por arquivo para o script não depender de quoting do GitHub. O script
