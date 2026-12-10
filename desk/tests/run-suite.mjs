@@ -188,7 +188,10 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
    PASS/ok que ele imprime ao terminar as asserções. O relatório de estouro do
    `runFile` vem depois dessa linha, então ele é cortado fora antes de julgar. */
 function testJudged(text){
- const head=String(text||'').split(/\n(?:estourou o prazo de |\[corredor\] o processo do teste saiu com o código 86)/)[0];
+ /* O despejo do watchdog sai no stdout DEPOIS do PASS (#821 rodada 3, visto
+    na CI da PR do 86): o corte tem de parar antes dele, senão a última linha
+    é `Socket ...` e o teste julgado parece não julgado — sem repetição. */
+ const head=String(text||'').split(/\n(?:estourou o prazo de |\[corredor\] o processo do teste saiu com o código 86|\[arnês\] processo vivo sem saída)/)[0];
  const lines=head.split('\n').filter(line=>line.trim());
  const last=(lines.at(-1)||'').trim();
  return /\bPASS(ED)?\b/i.test(last)||/:\s*ok\.?\s*$/i.test(last);

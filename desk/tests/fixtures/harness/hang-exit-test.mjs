@@ -57,6 +57,8 @@ if(mode==='watchdog-86'){
  if(marker&&fs.existsSync(marker)){console.log('segunda vez: ok');process.exit(0);}
  if(marker)fs.writeFileSync(marker,'x');
  console.log('fake-ui: ok');
+ console.log('[arnês] processo vivo sem saída há 61s; recursos ativos:');
+ console.log('[arnês]   Socket 127.0.0.1:57268');
  process.exit(86);
 }
 if(mode==='sai-86'){
