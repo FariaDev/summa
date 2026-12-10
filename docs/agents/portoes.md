@@ -188,8 +188,7 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   --runs 200 --seed 424242` (passo a passo em `tear/README.md`). Falha
   imprime o caso mínimo e um token `tpbt1_…`: o replay de um caso é o
   comando `--replay <token>` impresso; o da busca inteira é repetir com a
-  `--seed N` da rodada. O `knownBug` do turno mascara o bug real do #904 e
-  sai quando a #904 mesclar.
+  `--seed N` da rodada.
 - **Banco de memória:** quem mudar o leitor de PDF mede com
   `SUMMA_MEMORY_BASELINE=1` (`tests/hunt-memory.mjs`) e baixa o teto da
   plataforma para o valor novo com uns 15% de folga.
