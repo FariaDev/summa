@@ -16,7 +16,6 @@ const GO_SIGNUP_URL = 'https://opencode.ai/console';
 const PLANS = Object.freeze([
   {id: 'go', provider: 'opencode-go', name: 'releaseNotes.login.go', hint: 'releaseNotes.login.goHint', commands: ['{binary} auth login opencode-go'], badge: 'releaseNotes.login.goBadge', signup: GO_SIGNUP_URL},
   {id: 'chatgpt', provider: 'openai', name: 'releaseNotes.login.chatgpt', hint: 'releaseNotes.login.chatgptHint', commands: ['{binary} auth login openai']},
-  {id: 'claude', provider: 'anthropic', name: 'releaseNotes.login.claude', hint: 'releaseNotes.login.claudeHint', commands: ['claude auth login', '{binary} auth login claude-agent']},
   {id: 'grok', provider: 'xai', name: 'releaseNotes.login.grok', hint: 'releaseNotes.login.grokHint', commands: ['{binary} auth login xai']},
   {id: 'others', icon: 'plug', name: 'releaseNotes.login.others', hint: 'releaseNotes.login.othersHint', commands: ['{binary} auth login']},
 ]);

@@ -194,7 +194,6 @@
     "src/agents/descriptor-cache.cjs",
     "src/agents/desk-prompts.cjs",
     "src/agents/history.cjs",
-    "src/agents/native-history.cjs",
     "src/agents/native-identity.cjs",
     "src/agents/native-persistence.cjs",
     "src/agents/native-turns.cjs",
