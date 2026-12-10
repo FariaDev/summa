@@ -191,7 +191,8 @@ test('pasta solta junto do PDF de dentro dela não conta nada de fora', () => {
   assert.equal(resolved.elsewhere, 0, 'o PDF de dentro não é de outra pasta');
 });
 
-test('pasta e PDF do vizinho de caixa diferente contam como fora no POSIX', () => {
+test('pasta e PDF do vizinho de caixa diferente contam como fora no POSIX', (t) => {
+  if (process.platform === 'win32') { t.skip('no Windows caixa não distingue caminho'); return; }
   const inside = make('Pasta', 'a.pdf');
   const lower = path.join(root, 'pasta');
   fs.mkdirSync(lower, {recursive: true});

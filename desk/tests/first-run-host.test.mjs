@@ -139,7 +139,7 @@ test('#546: pasta lembrada só vale absoluta entregue pelo main', async () => {
   host.rememberDataFolder(42);
   host.rememberDataFolder(null);
   const target = path.join(root, 'lembrada', 'Summa');
-  host.rememberDataFolder(path.relative(process.cwd(), target));
+  host.rememberDataFolder('relativo/lembrada');
   await assert.rejects(async () => { await ipcMain.invoke('first-run-prepare', target); }, ptMatches(/pasta de dados válida/));
   assert.equal(fs.existsSync(target), false, 'relativa lembrada não vira concessão');
   host.rememberDataFolder(target);
