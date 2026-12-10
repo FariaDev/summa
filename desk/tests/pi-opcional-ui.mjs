@@ -60,7 +60,7 @@ async function scenario(ctx,tag,engine,extraEnv,answerText){
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  const engineEnv={LEARNING_DESK_OPENCODE:FAKE_OPENCODE_BIN};
  const app=ctx.app=await launchDesk({runtime,opencode:false,env:{
-  HOME:runtime,USERPROFILE:runtime,PATH:NO_PI_PATH,LEARNING_DESK_CLAUDE_HOME:'',
+  HOME:runtime,USERPROFILE:runtime,PATH:NO_PI_PATH,
   ...engineEnv,...extraEnv,
  }});
  const page=await app.firstWindow();
@@ -106,7 +106,7 @@ async function lateEngine(ctx,tag,via){
  writeDeskJson(runtime,{courseId:'Calculo'});
  fs.chmodSync(FAKE_OPENCODE_BIN,0o755);
  const late=path.join(runtime,'opencode-instalado-depois.mjs');
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{HOME:runtime,USERPROFILE:runtime,PATH:NO_PI_PATH,LEARNING_DESK_CLAUDE_HOME:'',LEARNING_DESK_OPENCODE:fakeEngineLauncher(late,{write:false})}});
+ const app=ctx.app=await launchDesk({runtime,opencode:false,env:{HOME:runtime,USERPROFILE:runtime,PATH:NO_PI_PATH,LEARNING_DESK_OPENCODE:fakeEngineLauncher(late,{write:false})}});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='off',undefined,{timeout:60000});

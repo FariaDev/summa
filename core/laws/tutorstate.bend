@@ -273,7 +273,7 @@ law tutorstate_opencode_ausente_ajustes_secundario:
     == T.button("state-tutor-settings", "ts-secondary", M.msg("tutor.engineSettings"), M.msg("tutor.engineSettingsTitle"), "OpenTutorSettings") : V.ViewNode}
 
 law tutorstate_opencode_ausente_escolhe_view:
-  {V.tagOf(T.errorView(True{}, "", M.msg("err.opencode.notFound"))) == "div" : String}
+  {V.tagOf(T.errorView(M.msg("err.opencode.notFound"))) == "div" : String}
 
 # ---------- texto da caixa por estado (#27) ----------
 
@@ -292,51 +292,15 @@ law tutorstate_dica_ligando:
 law tutorstate_dica_sem_resposta:
   {T.composerHint("error") == M.msg("composer.hint.calling") : String}
 
-# ---------- Claude Code fora da faixa (#51) ----------
+# ---------- erro vence a retomada ----------
 
-# O motivo de exemplo é a mensagem do catálogo como o host a recebe (chave +
-# argumentos); o núcleo a entrega inteira, sem corte.
-def foraDaFaixa() -> String:
-  M.msg3("claude.version.below", "found", "2.1.246", "minimum", "2.1.296", "series", "2.1.x")
-
-# Sem conserto, `stateViewFix` é exatamente o `stateView` de sempre.
-law tutorstate_sem_conserto_e_o_erro_de_sempre:
-  {T.stateViewFix("error", "Pi não encontrado.", "", False{}, "", "", "")
-    == T.stateView("error", "Pi não encontrado.", False{}, "", "", "") : V.ViewNode}
-
-law tutorstate_conserto_vale_so_no_erro:
-  {T.stateViewFix("connecting", foraDaFaixa(), "update", False{}, "", "", "")
+# Ligando, o motivo e a retomada não aparecem: vale o bloco de conexão.
+law tutorstate_ligando_sem_motivo:
+  {T.stateView("connecting", "O tutor não atendeu.", False{}, "", "", "")
     == T.connectingView() : V.ViewNode}
 
-law tutorstate_conserto_vence_a_retomada:
-  {T.stateViewFix("error", foraDaFaixa(), "update", True{}, "Lista 2", "travei na 3", "fazer a 4")
-    == T.claudeFixView("update", foraDaFaixa()) : V.ViewNode}
-
-law tutorstate_claude_estado_error:
-  {attrOf(T.claudeFixView("update", foraDaFaixa()), "data-state") == Some{"error"} : Maybe<&2, String>}
-
-law tutorstate_claude_marca_o_conserto:
-  {attrOf(T.claudeFixView("about", foraDaFaixa()), "data-fix") == Some{"about"} : Maybe<&2, String>}
-
-law tutorstate_claude_motivo_inteiro:
-  {V.kidsOf(kidAt(kidAt(T.claudeFixView("update", foraDaFaixa()), 0n), 1n))
-    == [V.viewText(foraDaFaixa())] : List<&2, V.ViewNode>}
-
-law tutorstate_claude_tres_acoes:
-  {List.length(&2, V.ViewNode, V.kidsOf(kidAt(T.claudeFixView("update", foraDaFaixa()), 1n))) == 3n : Nat}
-
-law tutorstate_claude_atualizar_na_frente:
-  {at(V.kidsOf(kidAt(T.claudeFixView("update", foraDaFaixa()), 1n)), 0n)
-    == T.button("state-claude-update", "ts-primary", M.msg("tutor.claude.update"), M.msg("tutor.claude.updateTitle"), "UpdateClaude") : V.ViewNode}
-
-law tutorstate_claude_serie_nova_abre_o_sobre:
-  {at(V.kidsOf(kidAt(T.claudeFixView("about", foraDaFaixa()), 1n)), 0n)
-    == T.button("state-claude-about", "ts-primary", M.msg("tutor.claude.about"), M.msg("tutor.claude.aboutTitle"), "OpenAbout") : V.ViewNode}
-
-law tutorstate_claude_chamar_de_novo:
-  {at(V.kidsOf(kidAt(T.claudeFixView("update", foraDaFaixa()), 1n)), 1n)
-    == T.button("connect", "ts-secondary", M.msg("tutor.retry"), M.msg("tutor.retryTitle"), "Connect") : V.ViewNode}
-
-law tutorstate_claude_ver_log:
-  {at(V.kidsOf(kidAt(T.claudeFixView("update", foraDaFaixa()), 1n)), 2n)
-    == T.button("state-log", "ts-ghost", M.msg("tutor.log"), M.msg("tutor.logTitle"), "OpenLog") : V.ViewNode}
+# Com erro, a retomada guardada não compete: o bloco é o do erro, com o
+# motivo inteiro na linha fina.
+law tutorstate_erro_vence_a_retomada:
+  {T.stateView("error", "O tutor não atendeu.", True{}, "Lista 2", "travei na 3", "fazer a 4")
+    == T.failedView("O tutor não atendeu.") : V.ViewNode}

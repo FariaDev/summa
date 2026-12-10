@@ -9,8 +9,6 @@ const updater=require('./updater.cjs');
 const components=require('./components.cjs');
 const {readInstallSource,updateOrigin,isOldRepositoryInstall}=require('./update-origin.cjs');
 const {reopenInstalled}=require('./install-location.cjs');
-const {createToolUpdates}=require('./tool-updates.cjs');
-const {visibleEngines}=require('./visible-engines.cjs');
 const {isAppBundle}=require('./legacy-bundle.cjs');
 const windowsInstallerUpdate=require('./windows-installer-update.cjs');
 const linuxAppImageUpdate=require('./linux-appimage-update.cjs');
@@ -26,7 +24,7 @@ const {confirmDestructive}=require('./src/confirm-native.mts');
 
 /* Updater por clique, painel de componentes e acesso ao log. Recebe do main só o
    que usa: `config` e `win` são acessores porque o main os reatribui. */
-function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,toolHost,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
+function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',logFile,testMode,config,win,appendLog,dialog=/** @type {{showMessageBox?: (...args:any[])=>Promise<{response:number}>}|null} */ (null),allowSender=/** @type {((event:any)=>boolean)|null} */ (null),t=/** @type {((key:string,args?:any)=>string)|null} */ (null),openCourseNote=/** @type {((event:any, request:any)=>Promise<void>)|null} */ (null),platform=process.platform,arch=process.arch,env=process.env,installerUpdate=windowsInstallerUpdate,appImageUpdate=linuxAppImageUpdate,dmgUpdate=macosDmgUpdate,nativeSwitch=installerSwitch}){
  const TEST_MODE=testMode;
  const nativeText=(key,args)=>typeof t==='function'?t(key,args):uiMsg(key,args);
  /* Revisão da #735: um diálogo nativo por vez nos três fluxos — a segunda
@@ -397,25 +395,8 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
   setTimeout(()=>app.quit(),400);
   return {ok:true,version:target};
  });
- /* Claude Code (#45): avisos, memória do "visto"/"ignorar"/"lembrar depois"
-    e o "Atualizar" com confirmação. Os fixtures de teste entram por
-    `toolHost.fixtures` (só no modo de teste). */
- const fixtures=testMode?(toolHost.fixtures||{}):{};
- const tools=createToolUpdates({
-  runtime,deskDir,config,testMode,appendLog,
-  state:toolHost.state,persist:toolHost.persist,isBusy:toolHost.isBusy,hasBridge:toolHost.hasBridge,relink:toolHost.relink,
-  send:(channel,payload)=>{const target=win();if(target&&!target.isDestroyed())target.webContents.send(channel,payload);},
-  visibleEngines:()=>visibleEngines({testMode:TEST_MODE,env:process.env}),
-  ...fixtures,
- });
- const toolFixtures=fixtures;
  registrar.handle('components',(_e,opts)=>components.collect({deskDir,config:config(),cacheFile:updateCacheFile,version:app.getVersion(),manual:!!opts?.manual,testMode:TEST_MODE,
-  latestOverride:toolFixtures.latestOverride,claudeLauncher:toolFixtures.claudeLauncher,systemNode:usesSystemNode}));
- registrar.handle('tool-notices',()=>tools.notices());
- registrar.handle('tool-notices-opened',()=>tools.opened());
- registrar.handle('tool-notice-postpone',(_e,id)=>tools.postpone(id));
- registrar.handle('tool-notice-ignore',(_e,id)=>tools.ignore(id));
- registrar.handle('tool-update-run',(_e,id)=>tools.run(id));
+  systemNode:usesSystemNode}));
  /* Resultado REAL da última atualização (C1): gravado pelo worker em
     update.json; o Sobre mostra na reabertura (atualizada/recuperada/incompleta). */
  /* #196: na primeira abertura do app instalado depois da troca, `switchNote`
@@ -445,7 +426,7 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
     destinos, remetente fail-closed e diálogo nativo); aqui ele só recebe as
     dependências que o main já entrega a este host. */
  createOpenExternalHost({registrar,shell,dialog,win,allowSender,t,message:uiMsg,testMode:TEST_MODE,openCourseNote}).register();
- /* Checagem automática 1×/dia (Mesa + Claude Code): silenciosa, não bloqueante, cache no
+ /* Checagem automática 1×/dia (Mesa): silenciosa, não bloqueante, cache no
     runtime. O aviso fica no cabeçalho em toda abertura enquanto houver atualização. */
  function scheduleUpdateCheck(){
   if(TEST_MODE)return;
@@ -453,16 +434,13 @@ function registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile='',l
    try{
     const target=win();
     /* #109: sem origem válida não há "vX disponível" no cabeçalho — a
-       atualização não poderia ser aplicada. Pi/Claude seguem normais. */
+       atualização não poderia ser aplicada. */
     if(originFacts().kind!=='unavailable'){
      const r=classifyUpdate(await updater.checkForUpdates({current:app.getVersion(),manual:false,cacheFile:updateCacheFile}));
      if((r.status==='update'||r.status==='legacy-origin')&&r.version&&target&&!target.isDestroyed()){
       target.webContents.send('update-available',{version:r.version,status:r.status});
      }
     }
-    await updater.claudeLatest({cacheFile:updateCacheFile});
-    const summary=await tools.notices();
-    if(target&&!target.isDestroyed())target.webContents.send('tool-notices',summary);
    }catch{/* checagem em segundo plano é best-effort (offline é normal); o Sobre refaz sob demanda */}
   },5000);
  }

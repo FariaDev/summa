@@ -9,7 +9,6 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {ptMatches} from './pt-text.mjs';
-import {createNoteTool} from '../src/agents/note-tool.cjs';
 import {noteTool} from '../src/extensions/summa-mcp/tools.mjs';
 import {noteText} from '../src/extensions/mesa-notes/guide.mjs';
 
@@ -151,20 +150,6 @@ test('a nota descartada não pode ser guardada depois', async () => {
   } finally {
     stack.done();
   }
-});
-
-test('a ferramenta do Claude devolve "sugerida", não "salva"', async () => {
-  const calls = [];
-  const tool = await createNoteTool(async (args) => {
-    calls.push(args);
-    return {suggested: true, id: 'card-22222222-2222-4222-8222-222222222222', title: 'Limites'};
-  });
-  const result = await tool.handler({titulo: 'Limites', conteudo: '# a'}, {});
-  assert.deepEqual(calls, [{titulo: 'Limites', conteudo: '# a'}]);
-  const shown = result.content[0].text;
-  assert.match(shown, /sugerida ao aluno/);
-  assert.match(shown, /clicar em Guardar/);
-  assert.doesNotMatch(shown, /salva em Notas\//);
 });
 
 test('a ferramenta do OpenCode (MCP) também só sugere', async () => {

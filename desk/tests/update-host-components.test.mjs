@@ -31,10 +31,10 @@ for(const mode of MODES){
    registrar: ipcMain,shell:fakeShell(),runtime,deskDir:mode.deskDir,logFile:path.join(runtime,'desk.log'),testMode:true,platform:mode.platform,env:mode.env,
    app:{isPackaged:mode.platform!=='linux'||!!mode.env.APPIMAGE,getVersion:()=>'1.4.0'},
    config:()=>({xournalPath:''}),win:()=>null,appendLog:()=>{},
-   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{},fixtures:{claudeLauncher:''}},
+   toolHost:{state:()=>({}),persist:()=>{},isBusy:()=>false,hasBridge:()=>false,relink:()=>{}},
   });
   assert.equal(host.usesSystemNode,mode.systemNode);
   const {rows}=await ipcMain.invoke('components',{manual:false});
-  assert.deepEqual(rows.map(row=>row.id),mode.systemNode?['claude','node','xournal']:['claude','xournal']);
+  assert.deepEqual(rows.map(row=>row.id),mode.systemNode?['node','xournal']:['xournal']);
  });
 }

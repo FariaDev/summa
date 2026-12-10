@@ -5,7 +5,7 @@
    manuscrito de uma página com o modelo de visão DO USUÁRIO, escondida do
    tutor. Mesmo desenho do rascunho de revisão (#93/#58): um adaptador
    TEMPORÁRIO atrás de um `NativeService`, uma consulta só, sessão descartável
-   (`deleteSessionOnStop` no OpenCode, `persistSession:false` no Claude), sem
+   (`deleteSessionOnStop`), sem
    MCP e sem ferramenta nativa. O texto lido volta para o chamador — nunca é
    logado nem escrito em descritor de conversa. */
 
@@ -27,12 +27,10 @@ const INK_PROMPTS = {
 const inkPrompt = (language = 'pt-BR') => INK_PROMPTS[language] || INK_PROMPTS['pt-BR'];
 
 /* Quota do grátis: o erro marcado pelo `providerFailureMessage`
-   (`opencode-events.cjs`) chega como `desk_error` com a chave no texto.
-   No Claude, o `rate_limit` do assistente sai com código próprio. */
+   (`opencode-events.cjs`) chega como `desk_error` com a chave no texto. */
 const QUOTA_KEYS = new Set(['opencode.event.freeTier', 'opencode.event.freeLimit']);
 function isQuotaError(event) {
   if (!event || typeof event !== 'object') return false;
-  if (event.code === 'CLAUDE_RATE_LIMITED') return true;
   return QUOTA_KEYS.has(parseMessage(typeof event.message === 'string' ? event.message : '')?.key ?? '');
 }
 
@@ -72,7 +70,7 @@ async function readInk({bridge, png, language = 'pt-BR', signal = null, timeoutM
       clearTimeout(timer); signal?.removeEventListener('abort', abort);
       bridge.removeListener('event', event);
       /* Parar também apaga a sessão temporária do OpenCode (#93) e fecha a
-         consulta do Claude: a ponte é do host, a sessão é descartável. */
+         consulta avulsa: a ponte é do host, a sessão é descartável. */
       Promise.resolve(bridge.stop()).then(() => { error ? reject(error) : resolve(value); }, () => { error ? reject(error) : resolve(value); });
     };
     const abort = () => finish(Error(message('notebook.ink.error.cancelled')));

@@ -142,23 +142,11 @@ npm run update:keygen -- --private-key ~/mesa-update-signing.pem
    O corpo da Release é o "o que mudou" mostrado no app. Reenvio usa
    `--clobber`, mas o manifesto tem de ser reassinado se o zip mudar.
 
-**Antes do passo 1, confira a faixa testada do Claude Code** (#51). A Mesa usa
-sempre o Claude Code que a pessoa instalou e não leva binário de reserva: ela
-aceita uma faixa, lida de `desk/src/tested-versions.json` — de `claudeMinimum`
-até a série (`major.minor`) do `claude` testado. Mais nova na série conecta e o
-Sobre avisa; série nova recusa. O release confere a faixa, não uma versão exata:
-
-- os portões (`npm test`, `npm run ui` e, no macOS, `npm run test:packaged`, que
-  monta o `.app` numa pasta temporária) passam com a tabela que vai sair; o
-  `npm run test:claude-ui` volta ao checklist quando o Claude Code voltar à
-  vista (#154);
-- subir o `claude` testado (por exemplo, depois de atualizar o SDK) é trocar o
-  número na tabela e rodar os portões; ele continua sendo a referência da série;
-- subir o `claudeMinimum` só com motivo de protocolo (o que o SDK passou a
-  exigir do CLI), registrado no relatório do ticket;
-- uma série nova (`2.2.x`) só entra depois de revisar o protocolo do SDK
-  (changelog do SDK e do Claude Code, `sdk.d.ts`) e trocar mínimo e testada
-  juntos — a regra mora em `core/claudeversion.bend`.
+**Antes do passo 1, confira a versão testada do OpenCode.** A Mesa instala e
+usa o binário fixado em `desk/src/tested-versions.json` (chave `opencode`);
+subir essa versão é trocar o número na tabela e rodar os portões com a tabela
+que vai sair (`npm test`, `npm run ui` e, no macOS, `npm run test:packaged`,
+que monta o `.app` numa pasta temporária).
 
 Quem prefere terminal (ou recuperação) usa `npm run update` em `desk/`:
 checa, aplica (git/bundle/zip), roda `npm ci` só se o lock mudou, re-sincroniza

@@ -18,7 +18,6 @@ test('endereços de release e registro são os contratos atuais', () => {
   assert.equal(core.RELEASES_URL, 'https://api.github.com/repos/FariaDev/summa/releases/latest');
   assert.equal(core.LATEST_RELEASE_URL, 'https://github.com/FariaDev/summa/releases/latest');
   assert.equal(core.TAGS_URL, 'https://api.github.com/repos/FariaDev/summa/tags');
-  assert.equal(core.CLAUDE_REGISTRY_URL, 'https://registry.npmjs.org/@anthropic-ai/claude-code/latest');
   assert.equal(core.XOURNAL_RELEASES_URL, 'https://api.github.com/repos/xournalpp/xournalpp/releases/latest');
   assert.equal(core.XOURNAL_SITE_URL, 'https://github.com/xournalpp/xournalpp/releases/latest');
   assert.equal(core.CHECK_TTL, 24 * 60 * 60 * 1000);

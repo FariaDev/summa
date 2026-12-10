@@ -16,9 +16,6 @@ const updater = require('../updater.cjs');
 
 const tmp = () => tempDir('mesa-components-test');
 
-/* Nenhum teste enxerga o claude nem o binário do SDK DESTA máquina. */
-const NO_CLAUDE = {claudeLauncher: ''};
-
 test('collect: linhas na ordem do núcleo, Mesa pelo cache do updater', async () => {
   const deskDir = tmp();
   const cacheFile = path.join(deskDir, 'update.json');
@@ -27,15 +24,11 @@ test('collect: linhas na ordem do núcleo, Mesa pelo cache do updater', async ()
   const run = async () => ({stdout: ''});
   const {rows} = await components.collect({
     deskDir, config: {}, cacheFile, version: '0.4.0', manual: true, fetchPage, run,
-    platform: 'linux', nodeVersion: '22.19.0', envPath: '', ...NO_CLAUDE,
+    platform: 'linux', nodeVersion: '22.19.0', envPath: '',
   });
-  assert.deepEqual(rows.map((r) => r.id), ['claude', 'node', 'xournal'], 'ordem: Claude Code, Node, Xournal++ (a Mesa não é linha)');
+  assert.deepEqual(rows.map((r) => r.id), ['node', 'xournal'], 'ordem: Node, Xournal++ (a Mesa não é linha)');
 
-  const [claude, node, xournal] = rows;
-  assert.equal(claude.version, '', 'sem launcher não há versão');
-  assert.equal(claude.state, 'unknown');
-  assert.match(ptText(claude.hint), /Não encontrado/);
-
+  const [node, xournal] = rows;
   assert.equal(node.state, 'ok');
   assert.equal(node.version, '22.19.0');
   assert.equal(ptText(node.label), 'Node (sistema)', 'o Node do painel é o do sistema (fato injetado aqui)');
@@ -61,7 +54,7 @@ test('collect: Node do SISTEMA é medido de verdade; sem node cai no embutido, r
   assert.equal(embutido.version, String(process.versions.node));
 
   /* E o painel rotula os dois: */
-  const base = {deskDir: tmp(), config: {}, cacheFile: '', version: '0.4.0', testMode: true, run: async () => ({stdout: ''}), platform: 'linux', envPath: '', ...NO_CLAUDE};
+  const base = {deskDir: tmp(), config: {}, cacheFile: '', version: '0.4.0', testMode: true, run: async () => ({stdout: ''}), platform: 'linux', envPath: ''};
   const comSistema = await components.collect({...base, nodeVersion: '24.4.0', nodeSource: 'system'});
   const comNode = comSistema.rows.find((row) => row.id === 'node');
   assert.equal(comSistema.rows.some((row) => row.id === 'pi'), false, 'a linha do Pi não existe mais');
@@ -75,13 +68,13 @@ test('collect: Node do SISTEMA é medido de verdade; sem node cai no embutido, r
 test('collect: sem Node do sistema (instalador, #148) a linha some e nada roda node', async () => {
   const comandos = [];
   const run = async (cmd) => { comandos.push(cmd); return {stdout: ''}; };
-  const {rows} = await components.collect({deskDir: tmp(), config: {}, cacheFile: '', version: '1.4.0', testMode: true, run, platform: 'linux', envPath: '', systemNode: false, ...NO_CLAUDE});
-  assert.deepEqual(rows.map((r) => r.id), ['claude', 'xournal']);
+  const {rows} = await components.collect({deskDir: tmp(), config: {}, cacheFile: '', version: '1.4.0', testMode: true, run, platform: 'linux', envPath: '', systemNode: false});
+  assert.deepEqual(rows.map((r) => r.id), ['xournal']);
   assert.equal(comandos.includes('node'), false, 'o instalador não mede um Node que não usa');
 });
 
 test('collect: Node abaixo de 22.19 avisa (o corte é do núcleo)', async () => {
-  const base = {deskDir: tmp(), config: {}, cacheFile: '', version: '0.4.0', testMode: true, run: async () => ({stdout: ''}), platform: 'linux', envPath: '', ...NO_CLAUDE};
+  const base = {deskDir: tmp(), config: {}, cacheFile: '', version: '0.4.0', testMode: true, run: async () => ({stdout: ''}), platform: 'linux', envPath: ''};
   const antigo = await components.collect({...base, nodeVersion: '22.18.0'});
   const antigoNode = antigo.rows.find((row) => row.id === 'node');
   assert.equal(antigoNode.state, 'warn');
@@ -107,7 +100,7 @@ test('collect: Xournal++ no macOS lê o CFBundleShortVersionString e compara (s�
   const {rows} = await components.collect({
     deskDir, config: {xournalPath: app}, cacheFile, version: '0.4.0', manual: true,
     fetchPage: async () => fakeRedirectResponse('/xournalpp/xournalpp/releases/tag/v1.2.7'),
-    run, platform: 'darwin', nodeVersion: '22.19.0', envPath: '', ...NO_CLAUDE,
+    run, platform: 'darwin', nodeVersion: '22.19.0', envPath: '',
   });
   assert.ok(chamadas.some(([cmd]) => cmd.endsWith('PlistBuddy')), 'a versão vem do plist');
   const xournal = rows.find((row) => row.id === 'xournal');
@@ -116,32 +109,6 @@ test('collect: Xournal++ no macOS lê o CFBundleShortVersionString e compara (s�
   assert.equal(xournal.latest, '1.2.7');
   assert.equal(xournal.canUpdate, false, 'informativo: o app não mexe no Xournal++');
   assert.equal(xournal.link, updater.XOURNAL_SITE_URL);
-});
-
-/* #51: a Mesa usa só o Claude Code instalado. A linha diz a faixa quando a
-   versão dele fica fora, avisa "mais nova que a testada" sem bloquear e não
-   fala mais em reserva. */
-test('linha do Claude Code: fora da faixa diz a faixa; mais nova só avisa; sem reserva', async () => {
-  const tested = require('../src/tested-versions.json');
-  const row = async (version) => {
-    const run = async (file, args) => (file === '/x/claude' && args[0] === '--version' ? {stdout: `${version} (Claude Code)\n`} : {stdout: ''});
-    const {rows} = await components.collect({
-      deskDir: tmp(), config: {}, cacheFile: '', version: '0.4.0', testMode: true, run,
-      platform: 'linux', nodeVersion: '22.19.0', envPath: '', claudeLauncher: '/x/claude', latestOverride: {claude: version},
-    });
-    return rows.find((r) => r.id === 'claude');
-  };
-  const old = await row('2.1.250');
-  assert.equal(old.version, '2.1.250');
-  assert.equal(ptText(old.hint), `Atualize o Claude Code: a versão 2.1.250 é anterior à faixa que a Summa aceita (${tested.claudeMinimum} a 2.1.x).`);
-  const ahead = await row('2.1.400');
-  assert.equal(ahead.hint, '');
-  assert.equal(ahead.ahead, true);
-  assert.match(ptText(ahead.warning), /mais nova que a testada/);
-  const atTested = await row(tested.claude);
-  assert.equal(atTested.hint, '');
-  assert.equal(atTested.ahead, false);
-  for (const r of [old, ahead, atTested]) assert.doesNotMatch(JSON.stringify(r), /[Rr]eserva/);
 });
 
 test('xournalTarget: destino único do Xournal++ (darwin padrão, fora dele vazio)', () => {

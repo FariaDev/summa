@@ -715,7 +715,7 @@ law dlg_upd_resultado_incompleta:
 # ---------- about: painel "O que a Mesa usa" ----------
 
 law dlg_comp_ids:
-  {D.componentIds() == Con{"claude", Con{"node", Con{"xournal", Nil{}}}} : List<&2, String>}
+  {D.componentIds() == Con{"node", Con{"xournal", Nil{}}} : List<&2, String>}
 
 law dlg_comp_estados:
   {D.componentStateText(D.CompOk{}) ++ "|" ++ D.componentStateText(D.CompUnknown{}) ++ "|"
@@ -741,19 +741,19 @@ law dlg_comp_bolinha:
 
 law dlg_comp_descricao:
   {D.componentDescription("node") ++ "|" ++ D.componentDescription("xournal") ++ "|"
-    ++ D.componentDescription("outro") ++ "|" ++ D.componentDescription("claude")
-    == M.msg("component.desc.node") ++ "|" ++ M.msg("component.desc.xournal") ++ "|" ++ "" ++ "|" ++ M.msg("component.desc.claude")
+    ++ D.componentDescription("outro")
+    == M.msg("component.desc.node") ++ "|" ++ M.msg("component.desc.xournal") ++ "|" ++ ""
     : String}
 
 # A dica do host só entra quando o estado pede ação.
 law dlg_comp_nota_em_dia:
-  {D.componentNote(M.msg("component.desc.claude"), "Instalado pelo usuário.", D.componentShowsHint(D.CompOk{}))
-    == Con{V.viewText(M.msg("component.desc.claude")), Nil{}}
+  {D.componentNote(M.msg("component.desc.node"), "Instalado pelo usuário.", D.componentShowsHint(D.CompOk{}))
+    == Con{V.viewText(M.msg("component.desc.node")), Nil{}}
     : List<&2, V.ViewNode>}
 
 law dlg_comp_nota_com_acao:
-  {D.componentNote(M.msg("component.desc.claude"), "Instalado pelo usuário.", D.componentShowsHint(D.CompOutdated{"1"}))
-    == Con{V.viewText(M.msg("component.desc.claude")), Con{V.viewText(" "), Con{V.viewText("Instalado pelo usuário."), Nil{}}}}
+  {D.componentNote(M.msg("component.desc.node"), "Instalado pelo usuário.", D.componentShowsHint(D.CompOutdated{"1"}))
+    == Con{V.viewText(M.msg("component.desc.node")), Con{V.viewText(" "), Con{V.viewText("Instalado pelo usuário."), Nil{}}}}
     : List<&2, V.ViewNode>}
 
 law dlg_comp_nota_so_dica:
@@ -772,17 +772,17 @@ law dlg_comp_node_novo:
   {D.nodeState(24, 5) == D.CompOk{} : D.ComponentState}
 
 law dlg_comp_linha_cheia:
-  {D.componentRowNode(D.ComponentRow{"claude", "Claude Code", "2.1.296", D.CompOutdated{"2.1.301"}, "Instalado pelo usuário.", "https://y", "", U.ToolAsk{"claude update"}, False{}, U.RunNone{}})
-    == V.viewEl("div", [V.attrClass("component-row"), V.attrData("id", "claude")], Con{
+  {D.componentRowNode(D.ComponentRow{"node", "Node", "24.5.0", D.CompOutdated{"2.1.301"}, "Instalado pelo usuário.", "https://y", "", U.ToolAsk{"node update"}, False{}, U.RunNone{}})
+    == V.viewEl("div", [V.attrClass("component-row"), V.attrData("id", "node")], Con{
       V.viewEl("div", [V.attrClass("component-main")], Con{
-        D.componentHead("Claude Code", "2.1.296", D.CompOutdated{"2.1.301"}, False{}),
+        D.componentHead("Node", "24.5.0", D.CompOutdated{"2.1.301"}, False{}),
         Con{
-          D.componentHintNode(Con{V.viewText(M.msg("component.desc.claude")), Con{V.viewText(" "), Con{V.viewText("Instalado pelo usuário."), Nil{}}}}),
+          D.componentHintNode(Con{V.viewText(M.msg("component.desc.node")), Con{V.viewText(" "), Con{V.viewText("Instalado pelo usuário."), Nil{}}}}),
           Nil{}
         }
       }),
       Con{
-        D.componentActions("https://y", "", U.ToolAsk{"claude update"}),
+        D.componentActions("https://y", "", U.ToolAsk{"node update"}),
         Nil{}
       }
     }) : V.ViewNode}
@@ -807,7 +807,7 @@ law dlg_comp_cabeca:
   }) : V.ViewNode}
 
 law dlg_comp_acoes:
-  {D.componentActions("https://y", M.msg("component.openSite"), U.ToolAsk{"claude update"}) == V.viewEl("div", [V.attrClass("component-actions")], Con{
+  {D.componentActions("https://y", M.msg("component.openSite"), U.ToolAsk{"node update"}) == V.viewEl("div", [V.attrClass("component-actions")], Con{
     V.viewEl("button", [
       V.attrClass("component-link"),
       V.attrType("button"),
@@ -818,7 +818,7 @@ law dlg_comp_acoes:
       V.viewEl("button", [
         V.attrType("button"),
         V.attrClass("component-update tool-ask"),
-        V.ViewAttr{"data-command", "claude update"},
+        V.ViewAttr{"data-command", "node update"},
         V.ViewAttr{"on:click", "AskUpdate"}
       ], Con{V.viewText(M.msg("update.update")), Nil{}}),
       Nil{}
@@ -839,16 +839,16 @@ law dlg_comp_linha_minima:
 law dlg_comp_linhas:
   {D.componentRows(Con{
     D.ComponentRow{"node", "Node", "24.5.0", D.CompOk{}, "", "", "", U.ToolNone{}, False{}, U.RunNone{}},
-    Con{D.ComponentRow{"claude", "Claude Code", "", D.CompUnknown{}, "", "", "", U.ToolNone{}, False{}, U.RunNone{}}, Nil{}}
+    Con{D.ComponentRow{"node", "Node", "", D.CompUnknown{}, "", "", "", U.ToolNone{}, False{}, U.RunNone{}}, Nil{}}
   }) == Con{
     D.componentRowNode(D.ComponentRow{"node", "Node", "24.5.0", D.CompOk{}, "", "", "", U.ToolNone{}, False{}, U.RunNone{}}),
     Con{
-      D.componentRowNode(D.ComponentRow{"claude", "Claude Code", "", D.CompUnknown{}, "", "", "", U.ToolNone{}, False{}, U.RunNone{}}),
+      D.componentRowNode(D.ComponentRow{"node", "Node", "", D.CompUnknown{}, "", "", "", U.ToolNone{}, False{}, U.RunNone{}}),
       Nil{}
     }
   } : List<&2, V.ViewNode>}
 
-# ---------- #45: Claude Code, sem rede, "mais nova que a testada" ----------
+# ---------- #45: sem rede, "mais nova que a testada" ----------
 
 law dlg_comp_sem_rede_texto:
   {D.componentStateText(D.CompOffline{}) == M.msg("update.offline") : String}
@@ -858,8 +858,8 @@ law dlg_comp_sem_rede_dica:
   {D.componentShowsHint(D.CompOffline{}) == True{} : Bool}
 
 law dlg_comp_cabeca_mais_nova_que_a_testada:
-  {D.componentHead("Claude Code", "2.1.302", D.CompOk{}, True{}) == V.viewEl("div", [V.attrClass("component-head")], Con{
-    V.viewEl("span", [V.attrClass("component-name")], Con{V.viewText("Claude Code"), Nil{}}),
+  {D.componentHead("Node", "2.1.302", D.CompOk{}, True{}) == V.viewEl("div", [V.attrClass("component-head")], Con{
+    V.viewEl("span", [V.attrClass("component-name")], Con{V.viewText("Node"), Nil{}}),
     Con{
       V.viewEl("span", [V.attrClass("component-version")], Con{V.viewText("2.1.302"), Nil{}}),
       Con{
@@ -882,15 +882,15 @@ law dlg_comp_cabeca_mais_nova_que_a_testada:
 # Com a ação "Atualizar" e uma confirmação aberta, o painel da execução é o
 # último filho da linha, depois das ações.
 law dlg_comp_linha_com_confirmacao:
-  {D.componentRowNode(D.ComponentRow{"claude", "Claude Code", "2.1.296", D.CompOutdated{"2.1.301"}, "", "", "",
-      U.ToolAsk{"claude update"}, False{}, U.RunConfirm{"claude update", ""}})
-    == V.viewEl("div", [V.attrClass("component-row"), V.attrData("id", "claude")], Con{
+  {D.componentRowNode(D.ComponentRow{"node", "Node", "24.5.0", D.CompOutdated{"2.1.301"}, "", "", "",
+      U.ToolAsk{"node update"}, False{}, U.RunConfirm{"node update", ""}})
+    == V.viewEl("div", [V.attrClass("component-row"), V.attrData("id", "node")], Con{
       V.viewEl("div", [V.attrClass("component-main")], Con{
-        D.componentHead("Claude Code", "2.1.296", D.CompOutdated{"2.1.301"}, False{}),
-        Con{D.componentHintNode(Con{V.viewText(M.msg("component.desc.claude")), Nil{}}), Nil{}}
+        D.componentHead("Node", "24.5.0", D.CompOutdated{"2.1.301"}, False{}),
+        Con{D.componentHintNode(Con{V.viewText(M.msg("component.desc.node")), Nil{}}), Nil{}}
       }),
       Con{
-        D.componentActions("", "", U.ToolAsk{"claude update"}),
-        Con{U.confirmNodes("claude update", ""), Nil{}}
+        D.componentActions("", "", U.ToolAsk{"node update"}),
+        Con{U.confirmNodes("node update", ""), Nil{}}
       }
     }) : V.ViewNode}

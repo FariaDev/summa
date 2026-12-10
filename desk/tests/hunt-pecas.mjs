@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Banco de peças entre modelos (#229, estudo 221 §9): os seis pedidos fixos de
-   `pecas-bench.mjs` em Claude (Sonnet) e no grátis padrão do OpenCode
+   `pecas-bench.mjs` no OpenCode
    (`free-models.json`), cada um numa Mesa nova, na Livre, como o aluno pede.
 
    Para cada peça final confere as quatro regras de `julgarPeca` com a mesma
@@ -10,12 +10,9 @@
    `resultado.md`. Reprova se alguma peça falhar.
 
    Gasta tokens: sem `SUMMA_HUNT_PECAS=1`, PULA (77), e o `npm run hunts` segue.
-   Motores pelo ambiente, um ou os dois: `LEARNING_DESK_CLAUDE` (o `claude`
-   logado; o login vem de `CLAUDE_CONFIG_DIR`, padrão `~/.claude`) e
-   `LEARNING_DESK_OPENCODE` (binário 2.x). Sem nenhum, PULA. */
+   Motor pelo ambiente: `LEARNING_DESK_OPENCODE` (binário 2.x). Sem nenhum, PULA. */
 
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
@@ -41,13 +38,6 @@ function skip(reason) {
 /** Motores achados no ambiente, cada um com o env da Mesa e o modelo do banco. */
 function motoresDoAmbiente(env = process.env) {
   const motores = [];
-  if (env.LEARNING_DESK_CLAUDE && fs.existsSync(env.LEARNING_DESK_CLAUDE)) {
-    motores.push({motor: 'claude', modelo: 'sonnet', desk: {}, env: {
-      LEARNING_DESK_CLAUDE: env.LEARNING_DESK_CLAUDE, LEARNING_DESK_CLAUDE_HOME: '', LEARNING_DESK_CLAUDE_DETECT: '1',
-      LEARNING_DESK_VISIBLE_ENGINES: 'claude', ANTHROPIC_MODEL: 'sonnet',
-      CLAUDE_CONFIG_DIR: env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'),
-    }});
-  }
   if (env.LEARNING_DESK_OPENCODE && fs.existsSync(env.LEARNING_DESK_OPENCODE)) {
     const [modelo] = preferredDefaults();
     motores.push({motor: 'opencode', modelo, desk: {modelDefault: {provider: 'opencode', id: modelo}}, env: {
@@ -115,7 +105,7 @@ function guardar(pasta, nome, {spec, review, veredito}) {
 
 if (process.env.SUMMA_HUNT_PECAS !== '1') skip('banco de peças gasta tokens; rode com SUMMA_HUNT_PECAS=1');
 const motores = motoresDoAmbiente();
-if (!motores.length) skip('nenhum motor: aponte LEARNING_DESK_CLAUDE e/ou LEARNING_DESK_OPENCODE (2.x)');
+if (!motores.length) skip('nenhum motor: aponte LEARNING_DESK_OPENCODE (2.x)');
 
 const pasta = process.env.SUMMA_HUNT_PECAS_OUT || path.join(DESK, '.runtime', 'hunt-pecas', new Date().toISOString().replace(/[:.]/g, '-'));
 fs.mkdirSync(pasta, {recursive: true});

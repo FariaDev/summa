@@ -78,7 +78,7 @@ export function causeText(error) {
  * num argumento comum e a marca solta vazaria crua na tela.
  * @param {unknown} error
  * @returns {string}
- * @example message('err.claude.persistFailed', {cause: causeArg(error)})
+ * @example message('err.opencode.notFound')
  */
 export function causeArg(error) {
   const text = causeText(error);
@@ -97,4 +97,17 @@ export function causeArg(error) {
  */
 export function invalidRequest(channel, field, value, expected) {
   return message('err.ipc.invalid', {channel, field, received: describeReceived(value), expected});
+}
+
+/**
+ * `desk_error` nativo pode vir com `fatal:false` quando a consulta continua
+ * utilizável (retry/result nativos à frente): o erro fica visível, mas
+ * conexão, busy e fila NÃO mudam — quem encerra o turno é o `agent_settled`.
+ * Ausente/true (transporte, erro fatal) preserva o tratamento de queda.
+ * @param {{fatal?: unknown}|null|undefined} event
+ * @returns {boolean}
+ * @example deskErrorIsFatal({fatal: false}) // false
+ */
+export function deskErrorIsFatal(event) {
+  return !event || event.fatal !== false;
 }

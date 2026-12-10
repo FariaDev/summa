@@ -48,7 +48,6 @@ import {initTutorHeader,closeTutorPops,syncTutorMenus} from './tutor/tutor-heade
 import {initPhonePhoto,closePhonePop} from './phone/phone-photo.mjs';
 import {initChatFull,setChatFull} from './chat/chat-full.mjs';import {initMiniMode,isMiniMode,toggleMiniMode} from './mini-mode.mjs';import {attachTutorNotebook,setTutorNotebookThumb} from './tutor/tutor-notebooks.mjs';
 import {relabelCourseRows,clearEndDay,renderAboutLead,renderCourseRows,renderEndDay,renderHelpVersion} from './dialogs.mjs';
-import {initToolNotices,noticesOpened} from './tool-notices.mjs';
 import * as slash from './composer/slash.mjs';
 import * as mentions from './composer/mentions.mjs';
 import * as queue from './queue/queue.mjs';
@@ -297,11 +296,8 @@ async function exportSession(){try{const r=await window.desk.exportChat();if(r?.
    abertura (#64) usam o mesmo. */
 initTutorState({
  newSession:()=>newSession().catch(()=>{}),
- continueSession:engine=>continueSession(engine).catch(()=>{}),
  openLog:async()=>{try{await window.desk.openLog();}catch(err){toast(err.message);}},
  openReleaseNotes:()=>openReleaseNotes().catch(err=>toast(err.message)),
- /* Claude Code fora da faixa (#51): o Sobre, já na confirmação do comando que o atualiza. */
- updateClaude:()=>openAbout({ask:'claude'}).catch(err=>toast(err.message)),
  openAbout:()=>openAbout().catch(err=>toast(err.message))
 });
 initTutorHeader({
@@ -380,7 +376,6 @@ const reviewBar=$('#review-bar');
 if(reviewBar)new MutationObserver(updateReviewBadge).observe(reviewBar,{childList:true,subtree:true,characterData:true});
 window.desk.onMenuHelp(openHelp);
 window.desk.onMenuAbout(openAbout);
-initToolNotices(aboutHandlers);
 /* "Ver no Sobre" da linha nas Configurações (#52): o Sobre abre por cima, sem fechar nem descartar o que a pessoa editou. */
 aboutHandlers.OpenAboutFromNotice=()=>openAbout().catch(err=>toast(err.message));
 initUpdateProgress();
@@ -409,9 +404,8 @@ async function fillSettingsForm(cfg,visibleCourses=cfg.courses){
  $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();fillWebSearchSetting();
  for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;paintTabsPreview();
  $('#cfg-vault').value=cfg.vaultPath||'';
- $('#cfg-claude').value=cfg.claudePath||'';
  $('#cfg-xournal').value=cfg.xournalPath||'';
- for(const id of ['#cfg-vault','#cfg-claude','#cfg-xournal'])syncPathTitle($(id));
+ for(const id of ['#cfg-vault','#cfg-xournal'])syncPathTitle($(id));
  paintChoiceStrip($('#theme-mode'),S.currentTheme);
  const language=await window.desk.languageGet();
  paintChoiceStrip($('#ui-language'),language.ui);
@@ -443,7 +437,7 @@ function readSettingsForm(){
  for(const key of DESK_SETTINGS)desk[key]=$('#cfg-desk-'+key).checked;
  /* `opencodePath` não tem campo nas Configurações: a escolha manual é do passo
     do tutor (#102) e precisa sobreviver ao Salvar das outras seções. */
- return {vaultPath:$('#cfg-vault').value.trim(),runtimePath:S.appConfig.runtimePath||'',piPath:String(S.appConfig.piPath||''),claudePath:$('#cfg-claude').value.trim(),xournalPath:$('#cfg-xournal').value.trim(),opencodePath:S.appConfig.opencodePath||'',courses,desk};
+ return {vaultPath:$('#cfg-vault').value.trim(),runtimePath:S.appConfig.runtimePath||'',piPath:String(S.appConfig.piPath||''),claudePath:String(S.appConfig.claudePath||''),xournalPath:$('#cfg-xournal').value.trim(),opencodePath:S.appConfig.opencodePath||'',courses,desk};
 }
 /* `section`/`focus` levam o diálogo a um campo (o "Ajustes do tutor" abre em
    Pastas e programas com o campo do motor focado); sem eles abre em Matérias. */
@@ -456,21 +450,16 @@ function readSettingsForm(){
  settings.prepareSettings({section});
  void inkSettings.refresh();
  settings.setSettingsFooter({busy:!!S.busy,dirty:false});
- /* Dica do campo Claude: o caminho detectado quando o host manda um; senão o
-    placeholder padrão continua. Nada de login/credencial na UI. */
- const claudeField=$('#cfg-claude');
- if(claudeField)claudeField.placeholder=info.detectedClaude||t('settings.detectAuto');
- if(!$('#settings-dialog').open){$('#settings-dialog').showModal();noticesOpened('settings');}
+ if(!$('#settings-dialog').open)$('#settings-dialog').showModal();
  if(focus){const field=$(focus);field?.scrollIntoView?.({block:'center'});field?.focus();}
 }
 $('#cfg-vault-browse').onclick=async()=>{const folder=await window.desk.pickFolder();if(folder){$('#cfg-vault').value=folder;syncPathTitle($('#cfg-vault'));}};
 $('#cfg-vault').addEventListener('input',()=>syncPathTitle($('#cfg-vault')));
-/* #83: o caminho do Claude Code, do Xournal++ e do OpenCode (#102) sai do diálogo do main (`pickExecutable`);
+/* #83: o caminho do Xournal++ sai do diálogo do main (`pickExecutable`);
    o campo só mostra o que o main devolveu, e Limpar volta ao automático. O `save-config` recusa o resto. */
 const pickExecutableInto=(kind,id)=>async()=>{const file=await window.desk.pickExecutable(kind);if(file){$(id).value=file;syncPathTitle($(id));syncSettingsFooter();}};
 $('#cfg-xournal-browse').onclick=pickExecutableInto('xournal','#cfg-xournal');
-$('#cfg-claude-browse').onclick=pickExecutableInto('claude','#cfg-claude');
-for(const id of ['#cfg-claude','#cfg-xournal'])$(`${id}-clear`).onclick=()=>{$(id).value='';syncPathTitle($(id));syncSettingsFooter();};
+for(const id of ['#cfg-xournal'])$(`${id}-clear`).onclick=()=>{$(id).value='';syncPathTitle($(id));syncSettingsFooter();};
 /* Cor de acento e tema (#9): valem na hora e ficam lembrados,
    sem esperar o Salvar (nem somem ao cancelar) — estado de interface. */
 initAppearanceSettings();
@@ -735,10 +724,8 @@ function paletteAvailableActions(){
  command('density',t('palette.density'),'unfold',{kbd:paletteKey('density','⌘⇧D'),search:t('palette.density.search'),run:()=>toggleDensityMode()});
  command('settings',t('menu.settings'),'settings',{kbd:paletteKey('settings','⌘,'),run:()=>openSettings()});
  /* Uma ação só para sessão nova: o host escolhe o motor instalado e a sessão
-    atual fica salva. A de motor forçado (Claude experimental) segue separada
-    porque muda o motor, não só o rótulo. */
+    atual fica salva. */
  command('new-session',t('palette.newSession'),'plus',{search:t('palette.newSession.search'),disabled:busy,reason:waitReply,run:()=>newSession()});
- if(visibleEngines().includes('claude'))command('new-session-claude',t('palette.newSessionClaude'),'plus',{search:t('palette.newSessionClaude.search'),disabled:busy,reason:waitReply,run:()=>newSession('claude')});
  command('export-chat',t('palette.exportSession'),'download',{search:t('palette.exportSession.search'),run:()=>exportSession()});
  command('session-library',t('palette.sessionLibrary'),'search',{search:t('palette.sessionLibrary.search'),run:()=>conversationLibrary.open().catch(error=>toast(error.message))});
  command('chat-toggle',t(chatCollapsed?'palette.tutor.show':'palette.tutor.hide'),'columns',{kbd:paletteKey('chat-toggle','⌘\\'),run:()=>toggleChat()});

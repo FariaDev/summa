@@ -6,7 +6,7 @@ const {execFileSync}=require('node:child_process');
 
 /* A seleção inclui dependências e peers exigidos, além dos opcionais presentes.
    Preserva a localização de versões aninhadas em vez de achatá-las no bundle. */
-function runtimePackages(nodeModules,roots,{externalClaude=false,omitOptional=[]}={}){
+function runtimePackages(nodeModules,roots,{omitOptional=[]}={}){
  const base=path.resolve(nodeModules),omitted=new Set(omitOptional);
  const queue=[],seen=new Set(),out=[];
  function locate(name,from){
@@ -34,10 +34,6 @@ function runtimePackages(nodeModules,roots,{externalClaude=false,omitOptional=[]
   for(const name of Object.keys(pkg.dependencies||{}))add(name,entry.source,Object.hasOwn(pkg.optionalDependencies||{},name));
   for(const name of Object.keys(pkg.peerDependencies||{}))add(name,entry.source,pkg.peerDependenciesMeta?.[name]?.optional===true);
   for(const name of Object.keys(pkg.optionalDependencies||{})){
-   // A Mesa resolve e valida o Claude original antes de criar uma Query e
-   // passa pathToClaudeCodeExecutable. O CLI opcional do SDK é redundante;
-   // os peers e os demais opcionais (inclusive codecs do PDF.js) continuam.
-   if(externalClaude&&pkg.name==='@anthropic-ai/claude-agent-sdk'&&/^@anthropic-ai\/claude-agent-sdk-(?:darwin-(?:arm64|x64)|linux-(?:arm64|x64)(?:-musl)?|win32-(?:arm64|x64))$/.test(name))continue;
    /* O pdf.js só usa `@napi-rs/canvas` no `NodeCanvasFactory`; a Mesa lê texto
       sem canvas e desenha a página no Chromium (`pdf-render.html`). Fora do
       payload, o canvas e a plataforma dele saem (#132). */

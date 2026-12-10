@@ -16,7 +16,6 @@ const require = createRequire(import.meta.url);
 const {NativeService} = require('../src/agents/service.cjs');
 const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
 const {OpenCodeEventReader} = require('../src/agents/opencode-events.cjs');
-const {ClaudeAdapter} = require('../src/agents/claude-adapter.cjs');
 const {exportConversationMarkdown, normalizeClaudeMessages} = require('../src/agents/history.cjs');
 const {normalizeHistory} = require('../src/agents/opencode-history.cjs');
 const conversations = require('../src/agents/conversations.cjs');
@@ -65,18 +64,6 @@ test('#113: o leitor do OpenCode leva a imagem e os argumentos no tool_end', () 
   assert.deepEqual(end.images, [{data: 'QUJD', mimeType: 'image/png'}]);
   assert.deepEqual(end.args.marcas, MARKS);
   assert.equal(end.args.pagina, 2);
-});
-
-test('#113: o adaptador do Claude também leva a imagem e os argumentos no tool_end', () => {
-  const adapter = new ClaudeAdapter({conversationId: 'conv', cwd: '/tmp', sdkLoader: async () => ({})});
-  const events = [];
-  adapter.on('event', (event) => events.push(event));
-  adapter._toolNames.set('t1', 'mcp__mesa__ler_pdf');
-  adapter._toolInputs.set('t1', {caminho: PDF, pagina: 2, marcas: MARKS});
-  adapter._handleUser({message: {role: 'user', content: [{type: 'tool_result', tool_use_id: 't1', content: [{type: 'text', text: 'ok'}, {type: 'image', source: {type: 'base64', media_type: 'image/png', data: 'QUJD'}}]}]}});
-  const end = events.find((event) => event.type === 'tool_end');
-  assert.deepEqual(end.images, [{data: 'QUJD', mimeType: 'image/png'}]);
-  assert.deepEqual(end.args.marcas, MARKS);
 });
 
 test('#113: ler_pdf com marcas vira imagem visível do turno, viva e no histórico', () => {

@@ -86,7 +86,7 @@ export function syntheticMessages(count) {
 
 /* A semente usa o caminho real, então os tetos de mensagens/bytes valem aqui. */
 function seedConversation(runtime, messages) {
-  const file = conversations.createNativeConversation({runtime, courseId: 'medicao', engine: 'claude'});
+  const file = conversations.createNativeConversation({runtime, courseId: 'medicao', engine: 'opencode'});
   conversations.updateNativeConversation(file, {messages, preview: previewOf(messages, 'medição')}, {runtime});
   return file;
 }

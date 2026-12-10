@@ -4,7 +4,7 @@ import {openGuide} from './guide-loader.mjs';
 import {message as uiMessage} from './i18n.mjs';
 import {t,text,formatDate} from './ui-text.mjs';
 import {renderAboutLead,renderAboutOrigin,renderAboutUpdate,renderComponentChecking,renderHelpVersion} from './dialogs.mjs';
-import {noticesOpened,showRows,askUpdate} from './tool-notices.mjs';
+import {showRows} from './tool-notices.mjs';
 import {isOffline,onOfflineChange} from './offline-state.mjs';
 import {refreshInstallerSwitch} from './installer-switch.mjs';
 import {appendAboutUpdateSteps,megabytes,mountUpdatePanel,paintUpdateBar,paintUpdatePanel,pillProgressLabel,updateProgressLabels} from './update-progress-ui.mjs';
@@ -151,7 +151,7 @@ const aboutHandlers={
    primeiro (com a checagem de rede deles, que tem prazo), linha do update
    depois. */
 async function refreshComponents(manual){
- try{showRows((await window.desk.components({manual:!!manual}))?.rows||[]);}
+ try{showRows((await window.desk.components({manual:!!manual}))?.rows||[],aboutHandlers);}
  catch(e){if(manual)toast(e.message);}
 }
 async function refreshMesaUpdate(manual){
@@ -178,26 +178,19 @@ function refreshAbout(manual){
  refreshMesaUpdate(manual);
  return rows;
 }
-/* `ask`: a linha cuja confirmação de "Atualizar" já abre (#51: "Atualizar
-   Claude Code" na coluna do tutor). Menus e cliques chamam sem opção. */
-async function openAbout(options){
- const ask=typeof options?.ask==='string'?options.ask:'';
- if($('#about-dialog').open){if(ask)askUpdate(ask);return;}
+async function openAbout(){
+ if($('#about-dialog').open)return;
  renderAboutLead(S.deskVersion);
  /* C3: as linhas nascem já com "Verificando…" (Mesa com a versão local); a
     checagem chega em seguida sem abrir vão. */
  renderComponentChecking({systemNode:S.usesSystemNode});
  $('#about-dialog').showModal();
- noticesOpened();
  await readOrigin();
  try{
   const result=await window.desk.updateResult();
   if(!hasActiveUpdate()&&!applyInFlight)renderAboutUpdate(resultStateOf(result),aboutHandlers);
  }catch{if(!hasActiveUpdate()&&!applyInFlight)renderAboutUpdate({$:'UpdateIdle'},aboutHandlers);}
- const rows=refreshAbout(false);
- if(!ask)return;
- await rows;
- askUpdate(ask);
+ refreshAbout(false);
 }
 function syncUpdateNotice(result){
  const button=$('#update-notice');

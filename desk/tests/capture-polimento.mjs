@@ -71,7 +71,7 @@ await withArtifacts('captura-estados',async ctx=>{
  const pdf=path.join(course,'Limites.pdf');fs.writeFileSync(pdf,tinyPdf('Limites'));
  baseConfig(runtime,course);
  writeDeskJson(runtime,{courseId:'calc',pdfs:[{path:pdf,page:1}],study:{title:'Lista 2 · 7b',xopp:''}});
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_DESK_VISIBLE_ENGINES:'opencode',LEARNING_DESK_OPENCODE:'',LEARNING_DESK_CLAUDE_HOME:''}});
+ const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_DESK_OPENCODE:''}});
  const page=await app.firstWindow();
  await resizeWindow(app,page,1440,900);
  await scale2(page);

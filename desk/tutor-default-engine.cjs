@@ -14,8 +14,8 @@ const {oldOpenCode, readOpenCodeVersionSync} = require('./src/agents/opencode-ve
 const {openCodeRuntimeBinary} = require('./src/agents/opencode-binary.cjs');
 
 /** Ordem de preferência do release. */
-const ENGINE_ORDER = Object.freeze(['opencode', 'claude']);
-const ENGINE_NAMES = Object.freeze({claude: 'Claude Code', opencode: 'OpenCode'});
+const ENGINE_ORDER = Object.freeze(['opencode']);
+const ENGINE_NAMES = Object.freeze({opencode: 'OpenCode'});
 
 /** @param {unknown} file @returns {string} */
 function existingFile(file) {
@@ -25,12 +25,12 @@ function existingFile(file) {
 
 /**
  * O primeiro motor instalado, na ordem de preferência; sem nenhum, `opencode`.
- * @param {{claude?: string, opencode?: string}} detected
- * @returns {'claude'|'opencode'}
- * @example defaultEngineFrom({claude: '/bin/claude'}) // 'claude'
+ * @param {{opencode?: string}} detected
+ * @returns {'opencode'}
+ * @example defaultEngineFrom({opencode: '/bin/opencode'}) // 'opencode'
  */
 function defaultEngineFrom(detected = {}) {
-  return /** @type {'claude'|'opencode'} */ (ENGINE_ORDER.find((engine) => !!detected[engine]) || 'opencode');
+  return /** @type {'opencode'} */ (ENGINE_ORDER.find((engine) => !!detected[engine]) || 'opencode');
 }
 
 /**
@@ -39,7 +39,7 @@ function defaultEngineFrom(detected = {}) {
  * runtime temporário do teste — o binário real do
  * usuário nunca decide o motor de uma janela de teste (#93). Fora dos testes,
  * caminhos configurados, instaladores usuais e PATH valem como sempre.
- * @param {{config?: {claudePath?: string, opencodePath?: string, runtimePath?: string}, deskDir?: string,
+ * @param {{config?: {opencodePath?: string, runtimePath?: string}, deskDir?: string,
  *   runtime?: string, env?: NodeJS.ProcessEnv, home?: string, platform?: NodeJS.Platform,
  *   testMode?: boolean}} [options]
  * @returns {{opencode: string, opencodeOld?: string}}
@@ -64,10 +64,10 @@ function detectTutorEngines({config = {}, env = process.env, home = '', platform
 
 /**
  * O motor padrão de uma Mesa com esta configuração e este ambiente.
- * @param {{config?: {claudePath?: string, opencodePath?: string, runtimePath?: string}, deskDir?: string,
+ * @param {{config?: {opencodePath?: string, runtimePath?: string}, deskDir?: string,
  *   runtime?: string, env?: NodeJS.ProcessEnv, home?: string, platform?: NodeJS.Platform,
  *   testMode?: boolean}} [options]
- * @returns {'claude'|'opencode'}
+ * @returns {'opencode'}
  * @example defaultTutorEngine({config: {}, env: {LEARNING_DESK_OPENCODE: '/bin/opencode'}}) // 'opencode'
  */
 function defaultTutorEngine(options = {}) {
@@ -76,9 +76,9 @@ function defaultTutorEngine(options = {}) {
 
 /**
  * Os nomes legíveis dos motores achados, para a primeira abertura e o setup.
- * @param {{claude?: string, opencode?: string}} detected
+ * @param {{opencode?: string}} detected
  * @returns {string[]}
- * @example engineNames({claude: '/bin/claude'}) // ['Claude Code']
+ * @example engineNames({opencode: '/bin/opencode'}) // ['OpenCode']
  */
 function engineNames(detected = {}) {
   return ENGINE_ORDER.filter((engine) => !!detected[engine]).map((engine) => ENGINE_NAMES[engine]);

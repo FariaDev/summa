@@ -3,12 +3,12 @@ import msg.bend as M
 import view.bend as V
 
 # ---------------------------------------------------------------------------
-# Avisos de atualização do Claude Code (ticket #45).
+# Avisos e ações de atualização de ferramentas (ticket #45).
 #
-# O host entrega FATOS — as versões já lidas (`claude --version`, o registry),
+# O host entrega FATOS — as versões já lidas (comando `--version`, registro),
 # a tabela "testada com esta Mesa", a memória do `desk.json` e
 # o dia de hoje — e o núcleo decide o que aparece:
-#   - a linha no topo do Sobre ("Claude Code 2.1.301 disponível");
+#   - a linha no topo do Sobre ("<ferramenta> X.Y.Z disponível");
 #   - o ponto no ⚙ da barra superior;
 #   - o "mais nova que a testada";
 #   - o que "Lembrar depois" e "Ignorar esta versão" passam a lembrar.

@@ -6,7 +6,6 @@ const layoutPolicy=require('./layout-presets.cjs');
 const materialModel=require('./material-model.cjs');
 const {normalizeChoice:normalizeConferirChoice}=require('./conferir-host.cjs');
 const {normalizeUi:normalizeUiLanguage,normalizeTutor:normalizeTutorLanguage}=require('./language-host.cjs');
-const {sanitizeNotices}=require('./tool-updates.cjs');
 const pdfPageCore=require('./src/generated/pdfpageview.core.js').default;
 const {toNat}=require('./src/bend-nat.mjs');
 const {normalizeRecents,normalizeFavorites}=require('./src/model-picker.mjs');
@@ -109,7 +108,6 @@ function sanitizeState(value){
   /* Modelos grátis (#44): o id do modelo do Zen que a pessoa escolheu (a Mesa lança o Pi com ele) e se o aviso de modelo pago já foi aceito. A chave NÃO mora aqui (`opencode-key-store.cjs`). */
   opencodeModel:asString(source.opencodeModel).slice(0,120),
   opencodePaidOk:source.opencodePaidOk===true,
-  toolNotices:sanitizeNotices(source.toolNotices),
   pdfModels:materialModel.sanitizeMemory(source.pdfModels),
   quadro:sanitizeQuadro(source.quadro),
   /* Recentes do seletor de modelo (#59): por motor, estado de interface, fora do `config.json`. */

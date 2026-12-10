@@ -19,7 +19,7 @@ const EFFORT_LEVELS = ['default', 'off', 'minimal', 'low', 'medium', 'high', 'xh
 /* O nível `default` deixa o MOTOR escolher; no OpenCode ele é "Automático" (#58: no
    OpenCode a faixa dizia "Padrão do Claude"). Motor sem nome próprio fica com
    o "Padrão" neutro. */
-const DEFAULT_EFFORT_KEYS = {claude: 'effort.defaultClaude', opencode: 'effort.defaultOpenCode'};
+const DEFAULT_EFFORT_KEYS = {opencode: 'effort.defaultOpenCode'};
 
 /**
  * Texto de um nível de esforço no idioma da tela; nível desconhecido volta cru.

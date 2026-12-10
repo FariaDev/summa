@@ -19,16 +19,14 @@ function fakeBin(dir,name){
  return file;
 }
 
-test('defaultEngineFrom: OpenCode primeiro; sem ele, Claude; sem os dois, OpenCode', () => {
- assert.deepEqual(ENGINE_ORDER,['opencode','claude']);
- assert.equal(defaultEngineFrom({claude:'/c',opencode:'/o'}),'opencode');
- assert.equal(defaultEngineFrom({claude:'/c'}),'claude');
+test('defaultEngineFrom: o OpenCode é o único motor; sem ele também', () => {
+ assert.deepEqual(ENGINE_ORDER,['opencode']);
  assert.equal(defaultEngineFrom({opencode:'/o'}),'opencode');
  assert.equal(defaultEngineFrom({}),'opencode','sem motor o padrão é OpenCode');
 });
 
 test('engineNames devolve os nomes legíveis na ordem de preferência', () => {
- assert.deepEqual(engineNames({opencode:'/o',claude:'/c'}),['OpenCode','Claude Code']);
+ assert.deepEqual(engineNames({opencode:'/o'}),['OpenCode']);
  assert.deepEqual(engineNames({}),[]);
 });
 

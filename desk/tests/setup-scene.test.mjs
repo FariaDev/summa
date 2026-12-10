@@ -8,8 +8,8 @@ import {SCENE_MODES, SCENE_TONES, SCENE_SVG, SCENE_BOX, sceneOf, sceneTabOf, sce
    desenha e encolhe; a Mesa em miniatura acende uma região por vez; o tutor
    sem motor, instalando ou com falha fica com contorno fraco e estável. */
 const at = (id, extra = {}) => ({...goToStep(initialSetup('setup'), id), ...extra});
-const found = {claudeFound: true, visibleEngines: ['claude', 'opencode']};
-const none = {claudeFound: false, opencodeFound: false, visibleEngines: ['claude', 'opencode']};
+const found = {opencodeFound: true, visibleEngines: ['opencode']};
+const none = {opencodeFound: false, visibleEngines: ['opencode']};
 
 test('cada passo e quadro destaca a região da cena nova', () => {
   assert.deepEqual(sceneOf(initialSetup('setup')), {mode: 'welcome', region: '', tone: 'idle'});
@@ -33,7 +33,7 @@ test('tutor: ligando pulsa, ligado fica estável, sem motor é fraco', () => {
   assert.equal(sceneOf(at('tutor'), none, {state: 'installing'}).tone, 'installing');
   assert.equal(sceneOf(at('tutor'), none, {state: 'error'}).tone, 'error');
   assert.equal(sceneOf(at('tutor'), none, {state: 'done'}).tone, 'connecting', 'instalou: já pode ligar');
-  assert.equal(sceneOf(at('tutor'), {claudeFound: true, opencodeFound: false}, {state: 'idle'}).tone, 'no-engine', 'sem lista visível, o Claude invisível não conta como motor (#725)');
+  assert.equal(sceneOf(at('tutor'), {opencodeFound: true}, {state: 'idle'}).tone, 'no-engine', 'sem lista visível, nenhum motor conta (#725)');
 });
 
 test('a aba da miniatura espelha o nome, o vazio e o cursor', () => {

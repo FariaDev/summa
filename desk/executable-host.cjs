@@ -1,15 +1,17 @@
 // @ts-check
-/* Executáveis das Configurações (#83): o caminho do Claude Code, do Xournal++ e
-   do OpenCode (#102) muda só por um diálogo aberto pelo main (`pick-executable`).
+/* Executáveis das Configurações (#83): o caminho do Xournal++ e do OpenCode
+   (#102) muda só por um diálogo aberto pelo main (`pick-executable`).
    O `save-config` chega do renderer, então nesses campos ele aceita só: o valor
    salvo, vazio (volta ao automático) ou um caminho que o main entregou nesta
    sessão. O resto é ignorado e o salvo continua. O `config.json` segue editável
    à mão: é lido na partida, e quem grava é o `save-config` com o que ele já aceitou. */
 
-const KINDS = Object.freeze({claude: 'claudePath', xournal: 'xournalPath', opencode: 'opencodePath'});
-const FIELDS = Object.freeze(Object.values(KINDS));
+const KINDS = Object.freeze({xournal: 'xournalPath', opencode: 'opencodePath'});
+/* `claudePath` segue validado sem campo na tela (#721 etapa 3): quem já tem o
+   caminho no config.json mantém o valor, e save-config continua recusando
+   troca fora do diálogo — só não há mais diálogo para ele. */
+const FIELDS = Object.freeze(['claudePath', ...Object.values(KINDS)]);
 const TITLE_KEYS = Object.freeze({
-  claude: 'settings.pickExecutable.claude',
   xournal: 'settings.pickExecutable.xournal',
   opencode: 'settings.pickExecutable.opencode',
 });

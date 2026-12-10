@@ -805,10 +805,8 @@ def aboutUpdateChildren(s: UpdateState) -> List<&2, V.ViewNode>:
 
 # ---------- about: painel "Componentes" ----------
 
-# Claude Code, Node e Xournal++ com versão instalada e estado. A ação da
-# linha é do `updatenotice.bend` (#45): o Claude Code abre a confirmação com o
-# comando exato; instalação não reconhecida só mostra o comando com "Copiar". Node e
-# Xournal++ são informativos (dica/link), o app não os toca.
+# Node e Xournal++ com versão instalada e estado. São informativos
+# (dica/link): o app não os toca.
 type ComponentState is Data:
   CompOk{}
   CompUnknown{}
@@ -823,11 +821,11 @@ type ComponentState is Data:
 type ComponentRow is Data:
   ComponentRow{id: String, label: String, version: String, state: ComponentState, hint: String, link: String, linkLabel: String, action: U.ToolAction, ahead: Bool, run: U.ToolRun}
 
-# A ordem do painel é decisão do núcleo: Claude Code, Node, Xournal++. A
-# Mesa não é linha: a versão dela já está no cabeçalho e o estado dela na faixa
-# de atualização acima ("O que a Mesa usa" lista o que ela usa, não ela mesma).
+# A ordem do painel é decisão do núcleo: Node, Xournal++. A Mesa não é linha:
+# a versão dela já está no cabeçalho e o estado dela na faixa de atualização
+# acima ("O que a Mesa usa" lista o que ela usa, não ela mesma).
 def componentIds() -> List<&2, String>:
-  ["claude", "node", "xournal"]
+  ["node", "xournal"]
 
 def componentStateText(s: ComponentState) -> String:
   match s:
@@ -923,18 +921,11 @@ def componentDescription.node(isNode: Bool, isXournal: Bool) -> String:
     case False{}:
       componentDescription.xournal(isXournal)
 
-def componentDescription.claude(isClaude: Bool, isNode: Bool, isXournal: Bool) -> String:
-  match isClaude:
-    case True{}:
-      M.msg("component.desc.claude")
-    case False{}:
-      componentDescription.node(isNode, isXournal)
-
-def componentDescription.pick(isClaude: Bool, isNode: Bool, isXournal: Bool) -> String:
-  componentDescription.claude(isClaude, isNode, isXournal)
+def componentDescription.pick(isNode: Bool, isXournal: Bool) -> String:
+  componentDescription.node(isNode, isXournal)
 
 def componentDescription(+id: String) -> String:
-  componentDescription.pick(String.eq(id, "claude"), String.eq(id, "node"), String.eq(id, "xournal"))
+  componentDescription.pick(String.eq(id, "node"), String.eq(id, "xournal"))
 
 def componentHintNode(parts: List<&2, V.ViewNode>) -> V.ViewNode:
   V.viewEl("small", [V.attrClass("component-hint")], parts)

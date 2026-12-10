@@ -1,4 +1,4 @@
-/* Quadro publicado volta ao reabrir a conversa, nos três motores.
+/* Quadro publicado volta ao reabrir a conversa, no Pi legado e no OpenCode.
  *
  * O renderer só hidrata um quadro se o histórico reaberto tiver a chamada da
  * ferramenta (`historyTurns` → parte `artifact` com o `toolCallId`) e o store
@@ -17,14 +17,12 @@ import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {historyTurns} from '../src/worklog/worklog.mjs';
-import * as fx from './claude-fixtures.mjs';
 import {createFakeOpencodeServe} from './fake-opencode.mjs';
 
 const require = createRequire(import.meta.url);
 const {createActivityStore} = require('../activity-store.cjs');
 const {NativeService} = require('../src/agents/service.cjs');
 const {OpenCodeAdapter} = require('../src/agents/opencode-adapter.cjs');
-const {ClaudeAdapter} = require('../src/agents/claude-adapter.cjs');
 
 /* Visualização com controles (h e x₀) sobre uma função inventada. */
 const SPEC = {
@@ -96,28 +94,6 @@ test('Pi legado: quadro publicado volta ao reabrir, com estado, kind e heights',
   ];
   writeFileSync(session, rows.map((message) => JSON.stringify({type: 'message', message})).join('\n') + '\n');
   assertBoardBack(boardsAfterReopen(store, session, legacyPiMessages(session)), published, 'pi-legado');
-});
-
-/* ---------------- Claude: histórico nativo pelo SDK fake ---------------- */
-
-test('Claude: quadro publicado volta ao reabrir, com estado, kind e heights', async (t) => {
-  const runtime = tempRuntime(t);
-  const conversationId = join(runtime, 'claude-1.json');
-  const store = createActivityStore({runtime});
-  /* O gate registra o `tool_use_id` do PreToolUse: é o id do bloco. */
-  const published = await publishWithState(store, conversationId, 'toolu_reabrir_1');
-  const sdk = fx.fakeSdk();
-  sdk.state.history = [
-    fx.historyEntry({role: 'user', text: 'Mostre a secante.'}),
-    fx.historyEntry({role: 'assistant', content: [{type: 'tool_use', id: 'toolu_reabrir_1', name: 'mcp__mesa__criar_atividade', input: SPEC}]}),
-    fx.historyEntry({role: 'user', content: [{type: 'tool_result', tool_use_id: 'toolu_reabrir_1', content: 'publicada'}]}),
-    fx.historyEntry({role: 'assistant', text: 'Arraste h para perto de zero.'}),
-  ];
-  const adapter = new ClaudeAdapter({conversationId, sessionId: fx.UUID.session, cwd: runtime, sdkLoader: async () => sdk, timeoutMs: 2000});
-  t.after(() => adapter.close());
-  const service = new NativeService({adapter, engine: 'claude'});
-  const {messages} = await service.request('get_messages');
-  assertBoardBack(boardsAfterReopen(store, conversationId, messages), published, 'claude');
 });
 
 /* ---------------- OpenCode: turno real contra o serve falso ---------------- */

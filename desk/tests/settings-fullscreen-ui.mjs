@@ -152,7 +152,7 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'um título de grupo ("Programas do tutor") é resultado da busca');
   assert.equal(await page.locator('#cfg-free-models').isVisible(), true, 'o grupo "Programas do tutor" fica à vista');
   assert.equal(await page.locator('#cfg-vault').isHidden(), true, 'os outros grupos da seção somem');
-  assert.equal(await page.locator('#settings-sec-pastas .set-group').first().isHidden(), true, 'o grupo Caminhos inteiro some mesmo contendo o controle oculto do Claude Code');
+  assert.equal(await page.locator('#settings-sec-pastas .set-group').first().isHidden(), true, 'o grupo Caminhos inteiro some');
   for (const [term, id, other] of [
     ['GeoGebra', '#cfg-desk-geogebraTab', '#cfg-desk-booksTab'],
     ['Livros', '#cfg-desk-booksTab', '#cfg-desk-geogebraTab'],
@@ -167,14 +167,14 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   await page.locator('#settings-search').fill('');
   await page.locator('#settings-tab-materias').click();
   await page.locator('#settings-search').fill('Claude Code');
-  assert.equal(await page.locator('#settings-search-empty').isVisible(), true, 'controle oculto por política (Claude Code) não gera resultado na busca');
-  assert.equal(await page.locator('#settings-tab-pastas').isHidden(), true, 'controle oculto não mantém Pastas e programas na lateral');
-  assert.equal(await page.locator('#settings-body > [data-sec]:visible').count(), 0, 'controle oculto não abre seção vazia');
+  assert.equal(await page.locator('#settings-search-empty').isVisible(), true, 'termo sem campo correspondente não gera resultado na busca');
+  assert.equal(await page.locator('#settings-tab-pastas').isHidden(), true, 'sem resultado, Pastas e programas não fica na lateral');
+  assert.equal(await page.locator('#settings-body > [data-sec]:visible').count(), 0, 'sem resultado, nenhuma seção abre vazia');
   await page.locator('#settings-search').fill('Pasta do vault');
   await page.waitForFunction(() => document.querySelector('#settings-tabs [aria-current="page"]')?.dataset.sec === 'pastas');
   assert.equal(await page.locator('#settings-search-empty').isHidden(), true, 'seção inativa continua casando pelos controles visíveis');
   assert.equal(await page.locator('#cfg-vault').isVisible(), true, 'a linha visível (Pasta do vault) aparece ao buscar de outra seção');
-  assert.equal(await page.locator('#cfg-claude').isHidden(), true, 'a linha do Claude Code segue oculta');
+  assert.equal(await page.locator('#cfg-claude').count(), 0, 'o campo do executável do Claude não existe mais');
   await page.locator('#settings-search').fill('');
   await page.locator('#settings-tab-mesa').click();
 

@@ -1,13 +1,13 @@
 /* "Tentar de novo" na última resposta do tutor (#164), na janela real com o
-   `opencode serve` falso: o botão só existe na última resposta, some quando o
-   motor não refaz (Claude), fica desabilitado enquanto o tutor responde, e o
+   `opencode serve` falso: o botão só existe na última resposta, some na
+   conversa antiga legada, fica desabilitado enquanto o tutor responde, e o
    refazer troca a resposta sem duplicar a pergunta. Capturas com
    MESA_REVIEW_SHOTS. */
 import assert from 'node:assert/strict';
 import {
   withArtifacts, newRuntime, seedCourse, seedNativeSession, writeConfigJson, writeDeskJson,
   launchDesk, statusOnline, sendEnabled, resizeWindow, setTheme, freezeMotion, reviewShot,
-  screenshotDirectory, toastWait,
+  screenshotDirectory, toastWait, openSessionById,
 } from './helpers.mjs';
 
 const OUT = screenshotDirectory('retry-last-turn');
@@ -157,29 +157,31 @@ await withArtifacts('retry-last-turn', async ctx => {
   ctx.app = null;
 });
 
-/* ---------- 6. no motor Claude a capacidade é falsa e o botão não aparece ---------- */
+/* ---------- 6. conversa antiga de outro motor: legada, sem refazer ---------- */
 await withArtifacts('retry-last-turn-claude', async ctx => {
   const runtime = ctx.runtime = newRuntime('retry-last-turn-claude');
   const course = seedCourse(runtime, 'calc');
   const now = Date.now() - 60_000;
+  const current = seedNativeSession(runtime, [
+    {role: 'assistant', content: [{type: 'text', text: 'Sessão atual.'}]},
+  ], {courseId: 'calc', started: now, preview: 'Sessão atual.'});
   const session = seedNativeSession(runtime, [
     {role: 'user', content: [{type: 'text', text: 'Pergunta no Claude'}], timestamp: now},
     {role: 'assistant', content: [{type: 'text', text: 'Resposta no Claude'}], timestamp: now + 1_000, model: 'anthropic/sonnet-5'},
   ], {engine: 'claude', courseId: 'calc', started: now, preview: 'Pergunta no Claude'});
   writeConfigJson(runtime, {runtimePath: runtime, vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo I', path: course}]});
-  writeDeskJson(runtime, {courseId: 'calc', session, courseStates: {calc: {session, sessions: [{path: session, started: now, preview: 'Pergunta no Claude'}], pdfs: [], study: {title: '', xopp: ''}}}});
+  writeDeskJson(runtime, {courseId: 'calc', session: current, courseStates: {calc: {session: current, sessions: [{path: current, started: now, preview: 'Sessão atual.'}, {path: session, started: now, preview: 'Pergunta no Claude'}], pdfs: [], study: {title: '', xopp: ''}}}});
 
-  const app = ctx.app = await launchDesk({runtime, opencode: false});
+  const app = ctx.app = await launchDesk({runtime});
   const page = await app.firstWindow();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  await statusOnline(page);
+  await openSessionById(page, session);
   await page.waitForFunction(() => document.querySelectorAll('#messages .message.assistant').length === 1, undefined, {timeout: 30000});
-  assert.equal(await page.locator('#messages .msg-retry').count(), 0, 'Claude não tem o refazer: o botão não aparece');
-  const caps = await page.evaluate(async () => {
-    const {S} = await import('./src/state.mjs');
-    return {engine: S.engine, retry: S.capabilities?.retryLastTurn};
-  });
-  assert.deepEqual(caps, {engine: 'claude', retry: false}, 'a capacidade do transporte é false no Claude');
+  assert.equal(await page.locator('#messages .msg-retry').count(), 0, 'conversa antiga não tem o refazer: o botão não aparece');
+  assert.equal(await page.locator('#legacy-session').isHidden(), false, 'a conversa antiga abre somente leitura');
+  assert.equal(await page.locator('#composer-box').isHidden(), true, 'o composer sai da conversa antiga');
   assert.deepEqual(errors, [], 'sem erro de página');
   await app.close();
   ctx.app = null;

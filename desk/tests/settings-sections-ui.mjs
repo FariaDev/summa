@@ -29,7 +29,7 @@ const INVENTORY={
  abas:TAB_FLAGS.map(key=>'#cfg-desk-'+key),
  mesa:['#cfg-title',...FLAGS.map(key=>'#cfg-desk-'+key),'#cfg-passivity-notice','#cfg-web-search','#cfg-ambitus-ink','#cfg-composer-along','#cfg-composer-pin-attach-file','#cfg-composer-pin-phone-photo','#cfg-composer-pin-check'],
  avisos:['#ui-language','#tutor-language','#theme-mode','#accent-mode','#density-mode','#reading-size','#reading-width','#code-size','#pdf-dark','#a11y-motion','#a11y-scale','#a11y-contrast','#a11y-underline','#notify-sound','#notify-desktop','#notify-focused'],
- pastas:['#cfg-vault','#cfg-vault-browse','#cfg-claude','#cfg-claude-browse','#cfg-claude-clear','#cfg-xournal','#cfg-xournal-browse','#cfg-xournal-clear','#cfg-opencode-key','#cfg-opencode-save','#cfg-opencode-create','#cfg-opencode-provider-select','#cfg-conferir-global']
+ pastas:['#cfg-vault','#cfg-vault-browse','#cfg-xournal','#cfg-xournal-browse','#cfg-xournal-clear','#cfg-opencode-key','#cfg-opencode-save','#cfg-opencode-create','#cfg-opencode-provider-select','#cfg-conferir-global']
 };
 
 const rgb=text=>{
@@ -118,7 +118,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
   title:document.querySelector('#cfg-title').value,
   flags:Object.fromEntries(['endDay','studyContext','calculator','xournal','conferir','refsToggle'].map(k=>[k,document.querySelector('#cfg-desk-'+k).checked])),
   vault:document.querySelector('#cfg-vault').value,
-  claude:document.querySelector('#cfg-claude').value,xournal:document.querySelector('#cfg-xournal').value
+  xournal:document.querySelector('#cfg-xournal').value
  }));
 
  /* ---- 1. Abre em Matérias, com as seis seções na lateral ---- */
@@ -151,7 +151,7 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
   .filter(el=>!el.closest('#cfg-courses,#cfg-layout'))
   .map(el=>el.id));
  for(const id of stray)assert.ok(known.has(id),`campo ${id} está no inventário`);
- for(const id of ['cfg-title','cfg-vault','cfg-claude','cfg-xournal','notify-sound','notify-desktop','notify-focused',...[...FLAGS,...TAB_FLAGS].map(k=>'cfg-desk-'+k)]){ /* #625: tema e densidade viraram faixas radiogroup, fora da lista de campos */
+ for(const id of ['cfg-title','cfg-vault','cfg-xournal','notify-sound','notify-desktop','notify-focused',...[...FLAGS,...TAB_FLAGS].map(k=>'cfg-desk-'+k)]){ /* #625: tema e densidade viraram faixas radiogroup, fora da lista de campos */
   assert.ok(stray.includes(id),`campo ${id} continua existindo`);
  }
 
@@ -261,14 +261,12 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  await page.locator('#cfg-desk-conferir').uncheck();
  await page.locator('#cfg-desk-refsToggle').uncheck();
  await tab('pastas');
- await pickExecutable('#cfg-claude-browse','/tmp/claude-secoes');
  await pickExecutable('#cfg-xournal-browse','/tmp/xournal-secoes');
  await save();
  const saved=readConfig();
  assert.deepEqual(saved.courses.map(c=>[c.id,c.name,c.path]),[['A','Cálculo I',courseA],['B','Física',courseB],['Química','Química',courseC]],'matérias gravadas como antes');
  assert.equal(saved.desk.title,'Mesa nova');
  for(const key of [...FLAGS,...TAB_FLAGS])assert.equal(saved.desk[key],!['conferir','refsToggle'].includes(key),`flag ${key}`);
- assert.equal(saved.claudePath,'/tmp/claude-secoes');
  assert.equal(saved.xournalPath,'/tmp/xournal-secoes');
  assert.equal(saved.vaultPath,runtime,'a pasta de dados segue igual');
  assert.equal(saved.desk.panels[0].label,'Prova','o editor de leitores gravou o rótulo');
@@ -289,7 +287,6 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
  assert.equal(after.title,'Mesa nova');
  /* O campo do Pi mostra o executável em uso (o teste injeta o Pi falso por
     ambiente); o que foi gravado segue no arquivo. */
- assert.equal(after.claude,'/tmp/claude-secoes');
  assert.equal(after.xournal,'/tmp/xournal-secoes');
  assert.equal(after.label1,'Prova');
  assert.equal(await page.evaluate(()=>document.documentElement.dataset.accent),'violet','o acento volta na abertura seguinte');

@@ -1,20 +1,9 @@
 // @ts-check
-import {jsonSchemaOf,zodShape} from '../tool-fields.mjs';
+import {jsonSchemaOf} from '../tool-fields.mjs';
 import {LIVRO_DESCRIPTION,LIVRO_FIELDS,livroText} from './guide.mjs';
 
 /** @param {string} text @returns {import('../summa-mcp/protocol.mjs').ToolResult} */
 const content=text=>({content:[{type:'text',text}]});
-
-/**
- * Cria a ferramenta no servidor MCP embutido do Claude.
- * @param {(args:any)=>Promise<any>} ler @param {string} [language]
- * @example await claudeLivroTool(ler,'pt-BR');
- */
-export async function claudeLivroTool(ler,language){
- const [{tool},{z}]=await Promise.all([import('@anthropic-ai/claude-agent-sdk'),import('zod')]);
- return tool('ler_livro',LIVRO_DESCRIPTION,zodShape(z,LIVRO_FIELDS),async args=>({content:[{type:'text',text:livroText(await ler(args),language)}]}),
-  {annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false},alwaysLoad:true});
-}
 
 /**
  * Cria a mesma ferramenta no MCP externo do OpenCode.

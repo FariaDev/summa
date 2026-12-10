@@ -13,7 +13,6 @@ import {sceneOf,sceneTabOf,scenePdfLabel,ringFor} from './setup-scene.mjs';
 /**
  * @typedef {Record<string, any>} SetupFacts
  * @property {string} kind "setup" ou "empty"
- * @property {boolean} claudeFound
  * @property {boolean} opencodeFound
  * @property {string} opencodeBinary
  * @property {string} opencodeOldVersion
@@ -91,7 +90,6 @@ function paintFolder(state,facts){
 function enginesFoundText(facts){
  const visible=facts.visibleEngines||[];
  const names=[
-  ...(facts.claudeFound&&visible.includes('claude')?['claude']:[]),
   ...(facts.opencodeFound&&visible.includes('opencode')?['opencode']:[]),
  ].map(name=>t(`firstrun.engine.${name}`));
  const old=facts.opencodeOldVersion?t('firstrun.tutor.opencodeOld',{version:facts.opencodeOldVersion}):'';
@@ -172,14 +170,14 @@ function paintTutor(state,facts,actions,install){
     chamou o tutor antes de entrar ainda precisa do caminho do login aqui. */
  $('#setup-tutor-off').hidden=state.online&&!!facts.providersConnected;
  const visible=facts.visibleEngines||[];
- const anyFound=(facts.claudeFound&&visible.includes('claude'))||(facts.opencodeFound&&visible.includes('opencode'));
+ const anyFound=facts.opencodeFound&&visible.includes('opencode');
  /* Um estado só: a chamada em voo, o ligado ou o sem resposta substituem o
     "Encontrado: …" enquanto duram (#576). */
  const status=$('#setup-pi');
  const link=state.connecting?'connecting':state.online?'online':state.linkError?'error':'';
  status.dataset.pi=link==='online'?'found':link||(anyFound?'found':'missing');
  setText(status,state.connecting?t('tutor.link.connecting'):state.online?t('tutor.link.on'):state.linkError?t('tutor.link.error'):enginesFoundText(facts));
- const key=JSON.stringify([facts.claudeFound,facts.opencodeFound,facts.opencodeBinary,facts.opencodeOldVersion,facts.installSupported,facts.platform,visible,install.state,install.phase,install.percent,install.errorCode,install.error,state.connecting,state.linkError,!!facts.providersConnected,currentLanguage()]);
+ const key=JSON.stringify([facts.opencodeFound,facts.opencodeBinary,facts.opencodeOldVersion,facts.installSupported,facts.platform,visible,install.state,install.phase,install.percent,install.errorCode,install.error,state.connecting,state.linkError,!!facts.providersConnected,currentLanguage()]);
  const box=$('#setup-tutor-actions');
  if(box.dataset.painted===key)return;
  box.dataset.painted=key;

@@ -141,7 +141,6 @@ test('update-check: versão nova no clone antigo vira legado; no summa segue upd
 test('checagem programada anuncia ao cabeçalho que a atualização é legada',async t=>{
  t.mock.timers.enable({apis:['setTimeout']});
  t.mock.method(updater,'checkForUpdates',async()=>({status:'update',version:'1.3.0'}));
- t.mock.method(updater,'claudeLatest',async()=>{throw Error('sem checagem de ferramentas neste teste');});
  const clone=gitClone(path.join(tmp(),'mesa-de-estudos'),OLD);
  const events=[];
  const win=()=>({isDestroyed:()=>false,webContents:{send:(...args)=>events.push(args)}});

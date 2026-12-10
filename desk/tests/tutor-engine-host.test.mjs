@@ -32,7 +32,7 @@ test('o motor padrão do release é OpenCode sem consultar a configuração dos 
 });
 
 test('o motor padrão em teste é sempre o OpenCode, mesmo com Claude visível (#721 etapa 2)', () => {
-  const env = {LEARNING_DESK_VISIBLE_ENGINES: 'claude,opencode', LEARNING_DESK_CLAUDE: path.join(deskDir, 'tests', 'fixtures', 'claude-sdk-fake.mjs')};
+  const env = {LEARNING_DESK_VISIBLE_ENGINES: 'claude,opencode'};
   const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, env);
   try {
@@ -243,7 +243,7 @@ test('newSessionPath grava a passagem no destino e sessionInfo devolve origin', 
 });
 
 /* #76: a sessão OpenCode nova prefere o padrão marcado, depois o último modelo
-   e esforço usados; sem os dois, deixa o padrão do OpenCode. O Claude não muda. */
+   e esforço usados; sem os dois, deixa o padrão do OpenCode. */
 test('sessão nova OpenCode usa o último modelo e esforço quando não há padrão (#76)', () => {
   const conversations = require('../src/agents/conversations.cjs');
   const live = fakeLive({state: {modelLast: {provider: 'opencode', id: 'deepseek-v4.1-flash-free', effort: 'high'}}});
@@ -261,15 +261,11 @@ test('sessão nova OpenCode usa o último modelo e esforço quando não há padr
   const plain = conversations.readNativeConversation(host.newSessionPath('calc', 'opencode'), {runtime});
   assert.equal('model' in plain, false, 'sem padrão nem último, a sessão abre no padrão do OpenCode');
   live.state = {modelLast: {provider: 'opencode', id: 'deepseek-v4.1-flash-free', effort: 'high'}};
-  const beforeVisible = process.env.LEARNING_DESK_VISIBLE_ENGINES;
-  try {
-    process.env.LEARNING_DESK_VISIBLE_ENGINES = 'claude,opencode';
-    const claude = conversations.readNativeConversation(host.newSessionPath('calc', 'claude'), {runtime});
-    assert.equal(claude.engine, 'claude');
-    assert.equal('model' in claude, false, 'o Claude Code não herda o último modelo do OpenCode');
-  } finally {
-    if (beforeVisible === undefined) delete process.env.LEARNING_DESK_VISIBLE_ENGINES; else process.env.LEARNING_DESK_VISIBLE_ENGINES = beforeVisible;
-  }
+  /* Motor pedido fora da vista cai no padrão visível (OpenCode), herdando o
+     último modelo dele como qualquer sessão nova do OpenCode. */
+  const fallen = conversations.readNativeConversation(host.newSessionPath('calc', 'claude'), {runtime});
+  assert.equal(fallen.engine, 'opencode');
+  assert.equal(fallen.model, 'opencode/deepseek-v4.1-flash-free');
 });
 
 /* Corte do tail exatamente no início de uma linha: nenhuma linha se perde e

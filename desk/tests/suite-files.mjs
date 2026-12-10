@@ -4,7 +4,6 @@
    `npm run ui`: os `*-ui.mjs` (menos `hunt-*`, que são do `npm run hunts`), os
    `*-ipc-smoke.mjs`, o `ui-smoke.mjs` e os poucos arquivos nomeados abaixo.
    Ficam de fora, por motivo declarado:
-   - `claude-*` e afins: têm corredor próprio (`npm run test:claude-ui`);
    - os que usam o Pi REAL ou o app instalado (`subjects-ui`, `session-switch`,
      `app-smoke`, `performance-smoke`, `smoke-x3`): são opt-in,
      cada um com o seu `npm run test:*`;
@@ -18,8 +17,8 @@ import {fileURLToPath} from 'node:url';
 
 const here=path.dirname(fileURLToPath(import.meta.url));
 
-const OWN_RUNNER=new Set(['claude-ui-smoke.mjs','claude-controls-ui.mjs','claude-lifecycle-ui.mjs','claude-host-recovery.mjs','claude-offline-queue-ui.mjs','sidechat-claude-recoverable-ui.mjs','mesa-claude-activity-ui.mjs','claude-executable-upgrade-ui.mjs','claude-version-range-ui.mjs']);
-const OPT_IN=new Set(['packaged-app-ui.mjs','subjects-ui.mjs','app-smoke.mjs','performance-smoke.mjs','smoke-x3.mjs','session-switch.mjs','run-ui.mjs','run-claude-ui.mjs','capture-auditoria-ui.mjs']);
+/** @type {Set<string>} */ const OWN_RUNNER=new Set([]);
+const OPT_IN=new Set(['packaged-app-ui.mjs','subjects-ui.mjs','app-smoke.mjs','performance-smoke.mjs','smoke-x3.mjs','session-switch.mjs','run-ui.mjs','capture-auditoria-ui.mjs']);
 const NAMED=new Set(['study-backup-e2e.mjs','sidechat-draft-reload.mjs','sidechat-ui-races.mjs','pdf-rotation.mjs']);
 /* Pelo nome: baixa um binário de ~100 MB (o OpenCode real da fumaça e, no
    caso "com-opencode" da primeira abertura limpa, o mesmo binário fixado) e

@@ -28,7 +28,7 @@ import {toast,connectionState,activity,activityLive} from './toast-queue.mjs';
 export {toast,connectionState,activity,activityLive};
 import {sessionTitleOf,sessionNameParts,sessionNameOf,paintSessionTitle,fillSessions} from './session-labels.mjs';
 export {sessionTitleOf,sessionNameParts,sessionNameOf,paintSessionTitle,fillSessions};
-import {applyEngineVisibility,setLegacySession} from './visible-engines-ui.mjs';
+import {setLegacySession} from './visible-engines-ui.mjs';
 import {loadReleaseNotesSeen,releaseNotesSeen} from './release-notes.mjs';import {loadMaterialFolders,materialFoldersSnapshot} from './material-picker-ui.mjs';import {shortModelName} from './model-picker.mjs';import {renderModelPicker,setModelPickerDisabled,loadModelRecents,modelRecentsSnapshot,loadModelFavorites,modelFavoritesSnapshot,loadModelDefault,modelDefaultSnapshot,loadModelLast,modelLastSnapshot} from './model-picker-ui.mjs';import {renderEffortStrip,setEffortStripDisabled,effortLevelText} from './effort-strip.mjs';import {knownEngine,isNativeEngine,defaultEffort,defaultCapability} from './engine-facts.mjs';
 import {detachConnectFlight,createConnectRunner} from './connect-flight.mjs';
 import {applyDisplayState} from './settings/display-preferences.mjs';import {applyAccessibility,DEFAULT_ACCESSIBILITY} from './settings/accessibility-preferences.mjs';import {paintChoiceStrip} from './settings/choice-strip.mjs';
@@ -95,7 +95,6 @@ export function applyEngineData(data){
  /* Presença do OpenCode vem no mesmo payload (initialData e connect); o connect não repete `detectedOpenCode`, então o anterior fica. */
  if(typeof data.detectedOpenCode==='string')S.detected.opencode=data.detectedOpenCode;
  /* Claude fora da vista some de Configurações e dos créditos. */
- applyEngineVisibility();
  /* O motor da sessão aberta fica num atributo do título (sem texto visível). */
  const engineMark=$('#session-title');if(engineMark)engineMark.dataset.engine=S.engine;
  S.capabilities=normalizeCapabilities(data.capabilities||data.caps,S.engine);

@@ -15,7 +15,6 @@ const {createCardSession} = require('../card-session.cjs');
 const cardStore = require('../card-store.cjs');
 const quizCore = require('../src/generated/quizcard.core.js').default;
 const {createActivityBridge} = require('../activity-bridge.cjs');
-const {createCardTools} = require('../src/agents/card-tools.cjs');
 const {registerTutorPromptHost} = require('../tutor-prompt-host.cjs');
 const {mesaTools} = await import('../src/extensions/summa-mcp/tools.mjs');
 const {showCard} = await import('../src/cards/client.mjs');
@@ -394,16 +393,7 @@ test('o cliente showCard manda kind/args para /card e recusa antes da rede', asy
   await assert.rejects(() => showCard({url: 'http://127.0.0.1:9/activity', token: 't'}, 'quiz', {question: 'x'}, {fetchImpl: fake}), /options/);
 });
 
-test('Claude e OpenCode registram quiz/perguntar e devolvem o cartão sem esperar', async () => {
-  const shown = [];
-  const claude = await createCardTools(async (kind, args) => { shown.push({kind, args}); return {id: `card-${kind}`}; });
-  const quizCall = await claude[0].handler({...quiz()}, {});
-  assert.equal(quizCall.isError, undefined);
-  assert.match(quizCall.content[0].text, /Mostrado ao aluno/);
-  assert.deepEqual(quizCall.details, {cardId: 'card-quiz'});
-  assert.equal(shown[0].kind, 'quiz');
-  const ask = await claude[1].handler({questions: [{question: 'Como?'}]}, {});
-  assert.equal(ask.details.cardId, 'card-ask');
+test('OpenCode registra quiz/perguntar e devolve o cartão sem esperar', async () => {
 
   const fetched = [];
   const fake = async (url, options) => { fetched.push(JSON.parse(options.body)); return {ok: true, json: async () => ({shown: true, id: 'card-oc'})}; };

@@ -3,7 +3,7 @@ import test from 'node:test';
 import {inkReasonKey, initInkSettings, mountInkSettings} from '../src/settings/settings-ink.mjs';
 
 /* Interruptor da escrita à mão nas Configurações (ponte com o Ambitus): vale na
-   hora, e a recusa do main (modelo sem visão, gratuito, motor Claude) volta a
+   hora, e a recusa do main (modelo sem visão, gratuito) volta a
    caixa e diz o motivo na linha de erro. */
 
 function fakeDoc() {
@@ -16,7 +16,6 @@ function fakeDoc() {
 }
 
 test('cada motivo de recusa tem o seu aviso', () => {
-  assert.equal(inkReasonKey('claude-unavailable'), 'settings.ambitusInk.claude');
   assert.equal(inkReasonKey('no-vision'), 'settings.ambitusInk.noVision');
   assert.equal(inkReasonKey('free'), 'settings.ambitusInk.noVision');
   assert.equal(inkReasonKey('no-model'), 'settings.ambitusInk.noModel');

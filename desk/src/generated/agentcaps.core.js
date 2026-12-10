@@ -11,16 +11,6 @@ function run_lib(f, n) {
 }
 var $0eff = Object.create(null);
 var io_file_append = new Set;
-function $claudeCaps() {
-  return { $: "Caps", images: true, permissions: true, steer: true, compact: true, autoCompaction: false, modelSelection: false, effort: false, reviewDraft: true, commands: true, geogebra: true, quiz: true, contextUsage: true };
-}
-function $claudeControlCaps(_catalogReady_0, _effortSupported_0) {
-  if (!_catalogReady_0) {
-    return $claudeCaps();
-  } else {
-    return { $: "Caps", images: true, permissions: true, steer: true, compact: true, autoCompaction: false, modelSelection: true, effort: _effortSupported_0, reviewDraft: true, commands: true, geogebra: true, quiz: true, contextUsage: true };
-  }
-}
 function $opencodeCaps() {
   return { $: "Caps", images: true, permissions: true, steer: true, compact: true, autoCompaction: false, modelSelection: false, effort: false, reviewDraft: true, commands: true, geogebra: true, quiz: true, contextUsage: true };
 }
@@ -107,8 +97,6 @@ function $Bool_not(_b_0) {
 var $$imagesAllowed = $imagesAllowed;
 var $$Bool_not = $Bool_not;
 var agentcaps_default = {
-  claudeCaps: run_lib(() => run_loop($claudeCaps()), 0),
-  claudeControlCaps: run_lib((a0, a1) => run_loop($claudeControlCaps(a0, a1)), 2),
   opencodeCaps: run_lib(() => run_loop($opencodeCaps()), 0),
   opencodeControlCaps: run_lib((a0, a1) => run_loop($opencodeControlCaps(a0, a1)), 2),
   unknownCaps: run_lib(() => run_loop($unknownCaps()), 0),

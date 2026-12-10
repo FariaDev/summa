@@ -32,8 +32,6 @@ const MEDIUM_FILES = new Set([
   'sidechat-manager.cjs',
   'preload.cjs',
   'activity-store.cjs',
-  'src/agents/claude-adapter.cjs',
-  'src/agents/claude-turn-policy.cjs',
   'src/backup-panel.mjs',
   'src/keys.mjs',
   'src/layout-presets.mjs',

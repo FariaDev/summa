@@ -1,4 +1,4 @@
-/* Caminho de Pi, Claude Code e Xournal++ nas Configurações (#83), na janela real
+/* Caminho do Xournal++ nas Configurações (#83), na janela real
    e com o `save-config` de verdade: o renderer não troca esses caminhos por
    mensagem própria (um `saveConfig` com xournalPath arbitrário é ignorado); só o
    diálogo do main (`pickExecutable`) e o Limpar do campo mudam o valor, e o
@@ -19,7 +19,7 @@ await withArtifacts('configuracoes-executaveis',async ctx=>{
  const course=seedCourse(runtime,'A');
  const bin=path.join(runtime,'bin');fs.mkdirSync(bin,{recursive:true});
  const fakeExecutable=name=>{const file=path.join(bin,name);fs.writeFileSync(file,'#!/bin/sh\nexit 0\n');fs.chmodSync(file,0o755);return file;};
- const claudeChosen=fakeExecutable('claude-escolhido'),xournalChosen=fakeExecutable('xournalpp-escolhido');
+ const xournalChosen=fakeExecutable('xournalpp-escolhido');
  writeConfigJson(runtime,{runtimePath:runtime,vaultPath:runtime,claudePath:'/opt/claude-salvo',xournalPath:'/opt/xournal-salvo',courses:[{id:'A',name:'Cálculo',path:course}]});
  const configFile=path.join(runtime,'config.json');
  const readConfig=()=>JSON.parse(fs.readFileSync(configFile,'utf8'));
@@ -39,9 +39,8 @@ await withArtifacts('configuracoes-executaveis',async ctx=>{
  const save=config=>page.evaluate(next=>window.desk.saveConfig(next),config);
 
  /* A regressão: o renderer manda um caminho que ninguém escolheu. */
- await save({...await current(),xournalPath:'/tmp/evil-xournal',claudePath:'/tmp/evil-claude'});
+ await save({...await current(),xournalPath:'/tmp/evil-xournal'});
  assert.equal(readConfig().xournalPath,'/opt/xournal-salvo','save-config com xournalPath arbitrário não altera o caminho');
- assert.equal(readConfig().claudePath,'/opt/claude-salvo','nem o do Claude Code');
 
  /* O canal de diálogo: cancelar não muda; escolher muda, pelo Salvar. */
  await stubDialog(ctx.app,{canceled:true,filePaths:[]});
@@ -51,17 +50,17 @@ await withArtifacts('configuracoes-executaveis',async ctx=>{
  await save({...await current(),xournalPath:xournalChosen});
  assert.equal(readConfig().xournalPath,xournalChosen,'o caminho escolhido no diálogo é gravado');
 
- /* Pelas Configurações: Escolher… no Claude Code, Salvar. */
+ /* Pelas Configurações: Escolher… no Xournal++, Salvar. */
  await page.keyboard.press('ControlOrMeta+,');
  await page.waitForSelector('#settings-dialog[open]');
  await page.locator('#settings-tab-pastas').click();
- assert.notEqual(await page.locator('#cfg-claude').getAttribute('readonly'),null,'o campo não aceita digitação');
- await stubDialog(ctx.app,{canceled:false,filePaths:[claudeChosen]});
- await page.locator('#cfg-claude-browse').click();
- assert.equal(await page.locator('#cfg-claude').inputValue(),claudeChosen,'o campo mostra o escolhido');
+ assert.notEqual(await page.locator('#cfg-xournal').getAttribute('readonly'),null,'o campo não aceita digitação');
+ await stubDialog(ctx.app,{canceled:false,filePaths:[xournalChosen]});
+ await page.locator('#cfg-xournal-browse').click();
+ assert.equal(await page.locator('#cfg-xournal').inputValue(),xournalChosen,'o campo mostra o escolhido');
  await page.locator('#settings-save').click();
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
- assert.equal(readConfig().claudePath,claudeChosen,'Salvar grava o Claude Code escolhido');
+ assert.equal(readConfig().xournalPath,xournalChosen,'Salvar grava o Xournal++ escolhido');
 
  /* Limpar: volta ao automático (vazio), e o Salvar aceita o vazio. */
  await page.keyboard.press('ControlOrMeta+,');
