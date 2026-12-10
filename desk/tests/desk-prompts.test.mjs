@@ -19,9 +19,6 @@ const profile = [{name: 'TUTOR.md', text: '# Contrato\nregra do tutor'}, {name: 
 
 /* Toda combinação de motor e sessão que a Mesa monta. */
 const variants = {
-  'Claude principal': prompts.claudePrompt({profile, tools: true}),
-  'Claude Livre': prompts.claudePrompt({tools: true, review: false}),
-  'Claude chat lateral': prompts.claudePrompt({profile}),
   'OpenCode principal': prompts.openCodePrompt({profile}),
   'OpenCode Livre': prompts.openCodePrompt({profile, review: false}),
   'OpenCode chat lateral': prompts.openCodePrompt({profile, sidechat: true}),
@@ -30,9 +27,6 @@ const variants = {
 /* Ferramentas que cada modo REALMENTE tem: cada oferta no texto precisa citar
    uma delas. O chat lateral só lê e busca nos PDFs; a Livre não tem caderno para revisão. */
 const MODE_TOOLS = {
-  'Claude principal': ['geogebra', 'ver_figura', 'criar_atividade', 'criar_pdf', 'propor_revisao', 'quiz', 'perguntar', 'calcular', 'listar_materiais', 'salvar_nota'],
-  'Claude Livre': ['geogebra', 'ver_figura', 'criar_atividade', 'criar_pdf', 'quiz', 'perguntar', 'calcular', 'listar_materiais', 'salvar_nota'],
-  'Claude chat lateral': ['quiz', 'perguntar', 'calcular', 'listar_materiais'],
   'OpenCode principal': ['geogebra', 'ver_figura', 'criar_atividade', 'criar_pdf', 'propor_revisao', 'quiz', 'perguntar', 'calcular', 'listar_materiais', 'salvar_nota'],
   'OpenCode Livre': ['geogebra', 'ver_figura', 'criar_atividade', 'criar_pdf', 'quiz', 'perguntar', 'calcular', 'listar_materiais', 'salvar_nota'],
   'OpenCode chat lateral': ['quiz', 'perguntar', 'calcular', 'listar_materiais'],
@@ -53,30 +47,29 @@ function sentences(text) {
   return text.split(/(?<=[.;:])\s+/).map((part) => part.trim()).filter((part) => part.length >= 40);
 }
 
-test('paridade: a base comum abre o prompt dos dois motores, igual, uma vez só', () => {
+test('paridade: a base comum abre o prompt do OpenCode, igual, uma vez só', () => {
   for (const [name, text] of Object.entries(variants)) {
     assert.ok(text.startsWith(prompts.DESK_BASE_PROMPT + '\n\n'), `${name} não começa pela base`);
     assert.equal(text.split(prompts.DESK_BASE_PROMPT).length, 2, `${name} repete a base`);
   }
-  assert.equal(prompts.CLAUDE_DESK_PROMPT, prompts.DESK_BASE_PROMPT + '\n\n' + prompts.CLAUDE_ENGINE_PROMPT);
+  assert.equal(prompts.OPENCODE_DESK_PROMPT, prompts.DESK_BASE_PROMPT + '\n\n' + prompts.OPENCODE_ENGINE_PROMPT);
 });
 
 test('cada motor fala só do que tem', () => {
   const piOnly = [/PI_LEARNING_ASSET_DIR/, /subagente/i, /outros aplicativos/];
-  for (const name of ['Claude principal', 'Claude Livre', 'Claude chat lateral']) {
+  for (const name of Object.keys(variants)) {
     for (const pattern of piOnly) assert.doesNotMatch(variants[name], pattern, `${name}: ${pattern}`);
   }
 });
 
 test('a busca no material vem antes de varrer a aula, com o nome do motor (A2)', () => {
-  for (const name of ['Claude principal', 'Claude Livre', 'Claude chat lateral']) assert.match(variants[name], /mcp__mesa__buscar_material antes de varrer a aula com mcp__mesa__ler_pdf/, name);
   assert.match(variants['OpenCode principal'], /mesa_buscar_material antes de varrer a aula com mesa_ler_pdf/);
 });
 
-test('o GeoGebra abre sozinho: os dois motores o oferecem na sessão principal e nenhum pede a aba aberta (#53)', () => {
-  assert.match(variants['Claude principal'], /ferramenta geogebra/);
-  assert.doesNotMatch(variants['Claude principal'], /aba GeoGebra aberta/);
-  assert.doesNotMatch(variants['Claude chat lateral'], /ferramenta geogebra/);
+test('o GeoGebra abre sozinho: a sessão principal o oferece e o lateral não, sem pedir a aba aberta (#53)', () => {
+  assert.match(variants['OpenCode principal'], /ferramenta geogebra/);
+  assert.doesNotMatch(variants['OpenCode principal'], /aba GeoGebra aberta/);
+  assert.doesNotMatch(variants['OpenCode chat lateral'], /ferramenta geogebra/);
 });
 
 test('nenhuma frase se repete dentro de um prompt', () => {
@@ -96,17 +89,17 @@ test('sem ênfase solta: nada de CAPS nem NUNCA/SEMPRE', () => {
   }
 });
 
-test('Claude: o fixo vem antes do variável (base, sessão principal, perfil da matéria, transcrição)', () => {
-  const text = prompts.claudePrompt({profile, transcript: 'user: oi', tools: true});
+test('OpenCode: o fixo vem antes do variável (base, sessão principal, perfil da matéria, transcrição)', () => {
+  const text = prompts.openCodePrompt({profile, transcript: 'user: oi'});
   const at = (needle) => text.indexOf(needle);
-  assert.equal(at(prompts.CLAUDE_DESK_PROMPT), 0);
+  assert.equal(at(prompts.OPENCODE_DESK_PROMPT), 0);
   assert.ok(at(prompts.CITATION_PROMPT) > 0);
   assert.ok(at('TUTOR.md\n# Contrato') > at('Guardar para revisar'));
   assert.ok(at('LEARNER.md\n# Perfil') > at('TUTOR.md'));
   assert.ok(at('Transcrição importada') > at('LEARNER.md'));
   /* Duas matérias diferentes dividem o mesmo começo até o perfil. */
-  const other = prompts.claudePrompt({profile: [{name: 'TUTOR.md', text: 'outra'}], tools: true});
-  const shared = prompts.CLAUDE_DESK_PROMPT + '\n\n' + prompts.mainSessionPrompt();
+  const other = prompts.openCodePrompt({profile: [{name: 'TUTOR.md', text: 'outra'}]});
+  const shared = prompts.OPENCODE_DESK_PROMPT + '\n\n' + prompts.mainSessionPrompt();
   assert.ok(text.startsWith(shared) && other.startsWith(shared));
 });
 
@@ -120,20 +113,20 @@ test('A4/B2: cada oferta cita ferramenta que existe no modo; lateral e Livre nã
   assert.equal(side.includes(prompts.mainSessionPrompt()), false, 'o lateral não leva as ofertas da principal');
   assert.equal(side.includes(prompts.CITATION_PROMPT), false, 'o lateral não ensina a citação com link');
   assert.ok(side.includes(prompts.OPENCODE_SIDECHAT_PROMPT));
-  for (const name of ['Claude Livre', 'OpenCode Livre']) {
+  for (const name of ['OpenCode Livre']) {
     assert.equal(variants[name].includes('propor_revisao'), false, `${name}: sem caderno, sem oferta de revisão`);
   }
-  for (const name of ['Claude principal', 'OpenCode principal']) {
+  for (const name of ['OpenCode principal']) {
     assert.match(variants[name], /propor_revisao/, `${name}: a matéria oferece revisão`);
   }
 });
 
-test('Claude: Livre sem perfil; chat lateral sem ferramentas nem citação com link', () => {
-  const free = variants['Claude Livre'];
+test('OpenCode: Livre sem perfil; chat lateral sem ferramentas nem citação com link', () => {
+  const free = prompts.openCodePrompt({review: false});
   /* Nem o nome: `free-host-ipc.test.mjs` confere o prompt da Livre assim. */
   assert.equal(free.includes('TUTOR'), false);
   assert.equal(free.includes('LEARNER'), false);
-  const side = variants['Claude chat lateral'];
+  const side = variants['OpenCode chat lateral'];
   assert.equal(side.includes(prompts.mainSessionPrompt()), false);
   assert.equal(side.includes(prompts.CITATION_PROMPT), false);
   assert.ok(side.includes('regra do tutor'));
@@ -155,13 +148,10 @@ test('figuras: margem, rótulo e cores do tema saem da mesma fonte em todo motor
 
 test('o que oferecer: quadro, PDF, quiz/pergunta e Guardar para revisar', () => {
   const pi = prompts.offerPrompt();
-  const claude = prompts.offerPrompt();
   for (const pattern of [/o GeoGebra/, /cerca `plot`[\s\S]*SVG simples[\s\S]*GeoGebra/, /ver_figura/, /um quadro/, /kind "visualizacao"[\s\S]*kind "atividade"/, /um PDF/, /propor_revisao/, /nunca em toda resposta/, /"Guardar para revisar"/, /- calcular/, /listar_materiais/, /salvar_nota/]) {
     assert.match(pi, pattern);
-    assert.match(claude, pattern);
   }
   assert.match(pi, /quiz/);
-  assert.match(claude, /quiz/);
   assert.doesNotMatch(prompts.offerPrompt({review: false}), /propor_revisao/);
   /* O "quando usar" é curto: o texto antigo (760 e 900 caracteres; o GeoGebra entrou na #53 com 70) repetia a
      ferramenta com outras palavras, o que a busca de frase não pega. A #60 acrescentou a linha da figura
@@ -211,7 +201,6 @@ test('a regra da busca na web entra na sessão principal do OpenCode, com o nome
   assert.match(on, /Cite a URL e diga que veio de fora do material/);
   assert.equal(prompts.openCodePrompt({web: true, sidechat: true}), prompts.openCodePrompt({sidechat: true}), 'o chat lateral nunca recebe');
   assert.equal(on.startsWith(off), true);
-  assert.doesNotMatch(prompts.claudePrompt({tools: true, web: true}), /busca na web/i, 'o Claude não tem a busca');
 });
 
 test('o diagnóstico de tópico novo é curto, uma pergunta por vez, não rotula o aluno e cede ao pedido dele', () => {
@@ -237,9 +226,6 @@ const TUTOR_LANGUAGES = ['follow', 'pt-BR', 'en'];
 
 function everySession(tutorLanguage) {
   return {
-    'Claude principal': prompts.claudePrompt({profile, tools: true, tutorLanguage}),
-    'Claude Livre': prompts.claudePrompt({tools: true, review: false, tutorLanguage}),
-    'Claude chat lateral': prompts.claudePrompt({profile, tutorLanguage}),
     'OpenCode principal': prompts.openCodePrompt({profile, tutorLanguage}),
     'OpenCode oferta Livre': prompts.openCodePrompt({profile, review: false, tutorLanguage}),
     'OpenCode chat lateral': prompts.openCodePrompt({profile, sidechat: true, tutorLanguage}),
@@ -261,15 +247,15 @@ test('idioma do tutor: cada opção leva a própria frase, na base, em toda sess
 
 test('idioma do tutor: sem opção o prompt é o de acompanhar as mensagens, e valor estranho também', () => {
   assert.equal(prompts.DESK_BASE_PROMPT, prompts.deskBasePrompt('follow'));
-  assert.equal(prompts.claudePrompt({tools: true}), prompts.claudePrompt({tools: true, tutorLanguage: 'follow'}));
-  assert.equal(prompts.claudePrompt({tools: true, tutorLanguage: 'klingon'}), prompts.claudePrompt({tools: true}));
+  assert.equal(prompts.openCodePrompt({}), prompts.openCodePrompt({tutorLanguage: 'follow'}));
+  assert.equal(prompts.openCodePrompt({tutorLanguage: 'klingon'}), prompts.openCodePrompt({}));
   assert.match(prompts.tutorLanguageLine('follow'), /última mensagem do aluno/);
   assert.match(prompts.tutorLanguageLine('pt-BR'), /português do Brasil/);
   assert.match(prompts.tutorLanguageLine('en'), /em inglês/);
 });
 
 test('idioma do tutor: só a frase muda, o resto do prompt é igual nas três opções', () => {
-  const [follow, ptBR, english] = TUTOR_LANGUAGES.map((value) => prompts.claudePrompt({tools: true, tutorLanguage: value}));
+  const [follow, ptBR, english] = TUTOR_LANGUAGES.map((value) => prompts.openCodePrompt({tutorLanguage: value}));
   const strip = (text, value) => text.replace(prompts.TUTOR_LANGUAGE_LINES[value], '');
   assert.equal(strip(follow, 'follow'), strip(ptBR, 'pt-BR'));
   assert.equal(strip(follow, 'follow'), strip(english, 'en'));
@@ -289,10 +275,10 @@ test('idioma do tutor: no estilo das R1 a R3, curta e sem ênfase solta', () => 
 test('programa de escrita: sem escolha a base é genérica; com escolha, cita o nome, nos dois motores', () => {
   const generic = prompts.deskBasePrompt();
   assert.match(generic, /resolve à mão no caderno digital, ao lado\./);
-  for (const text of [generic, prompts.claudePrompt({tools: true})]) {
+  for (const text of [generic, prompts.openCodePrompt({})]) {
     assert.equal(text.includes('Xournal'), false, 'sem escolha nenhum programa é citado');
   }
-  for (const text of [prompts.claudePrompt({tools: true, writingApp: 'GoodNotes'})]) {
+  for (const text of [prompts.openCodePrompt({writingApp: 'GoodNotes'})]) {
     assert.match(text, /resolve à mão no GoodNotes, ao lado\./);
     assert.equal(text.includes('caderno digital'), false);
   }
@@ -347,7 +333,7 @@ test('OpenCode (#57): base, motor, sessão principal com PDF e o perfil por últ
    pedido. O digest da passagem #87 entra pelo mesmo `importedTranscript`, então
    vale o mesmo par. O texto hostil não fecha o bloco: o fechamento vira citação. */
 test('a transcrição importada vai entre marcadores e o texto hostil não fecha o bloco', () => {
-  for (const build of [(transcript) => prompts.claudePrompt({tools: true, transcript}), (transcript) => prompts.openCodePrompt({transcript})]) {
+  for (const build of [(transcript) => prompts.openCodePrompt({transcript})]) {
     const clean = build('user: oi');
     assert.ok(clean.includes(prompts.TRANSCRIPT_OPEN), 'abre o bloco');
     assert.ok(clean.endsWith(prompts.TRANSCRIPT_CLOSE), 'fecha o bloco no fim');

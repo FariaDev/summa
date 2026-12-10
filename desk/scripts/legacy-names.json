@@ -35,7 +35,6 @@
     "LEARNING_DESK_OPENCODE_SHELL",
     "LEARNING_DESK_PDF_ONLY",
     "LEARNING_DESK_PHONE_HOST",
-    "LEARNING_DESK_PI",
     "LEARNING_DESK_RELEASE_VERSION",
     "LEARNING_DESK_REVIEW_PROPOSAL_TIMEOUT_MS",
     "LEARNING_DESK_RUNTIME",
@@ -160,7 +159,6 @@
     "src/generated/mesaqolpalette.core.js",
     "tests/mesa-activity-host.test.mjs",
     "tests/mesa-claude-activity-ui.mjs",
-    "tests/mesa-claude-preview-ui.mjs",
     "tests/mesa-interactive-ui.mjs"
   ]
 }

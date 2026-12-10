@@ -28,11 +28,12 @@ const path=require('node:path');
 const updater=require('./updater.cjs');
 const os=require('node:os');
 const toolFacts=require('./tool-facts.cjs');
-const claudeEnvironment=require('./src/agents/claude-environment.cjs');
+const versionCore=require('./src/generated/claudeversion.core.js').default;
 const noticeCore=require('./src/generated/updatenotice.core.js').default;
 const TESTED_VERSIONS=require('./src/tested-versions.json');
 const dialogsCore=require('./src/generated/dialogsview.core.js').default;
-const {message}=require('./src/i18n.mjs');
+const {message,createI18n}=require('./src/i18n.mjs');
+const ptCatalog=require('./src/locales/pt-BR.json');
 
 function coreListToArray(node){
  const out=[];
@@ -108,8 +109,43 @@ function rowState(entry,{latest='',offline=false}={}){
  return {$:'CompOk'};
 }
 
+/* Fatos do Claude Code que o painel lê (#721 etapa 2): moravam em
+   `claude-environment.cjs`, mas a produção não pode mais exigir `claude-*`;
+   a etapa 3 apaga este bloco junto com a linha do Claude. A faixa aceita vem
+   da mesma tabela testada (#51). */
+const CLAUDE_RANGE=Object.freeze({minimum:String(TESTED_VERSIONS.claudeMinimum||''),tested:String(TESTED_VERSIONS.claude||'')});
+const ptText=createI18n({catalogs:{'pt-BR':ptCatalog,en:ptCatalog}}).text;
+function expandHome(candidate,home){
+ if(typeof candidate!=='string'||!candidate)return null;
+ let value=candidate;
+ if(value==='~')value=home;
+ else if(value.startsWith('~/')||value.startsWith('~\\'))value=path.join(home,value.slice(2));
+ return path.resolve(value);
+}
+/** @param {{configuredPath?: string, home?: string, platform?: string}} [options] */
+function findClaudeLauncher({configuredPath,home=os.homedir(),platform=process.platform}={}){
+ const out=[];
+ const configured=expandHome(configuredPath,home);
+ if(configured)out.push(configured);
+ if(platform==='win32')out.push(path.resolve(home,'.local','bin','claude.exe'));
+ out.push(path.resolve(home,'.local','bin','claude'));
+ return [...new Set(out)].find(file=>{try{return fs.statSync(file).isFile();}catch{return false;}})||'';
+}
 /* Versão do texto → registro `Ver` do núcleo (estrita: só X.Y.Z). */
-const verOf=claudeEnvironment.versionRecord;
+function versionRecord(text){
+ const match=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(text??'').trim());
+ if(!match)return {$:'NoVer'};
+ return {$:'Ver',major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3])};
+}
+const verOf=versionRecord;
+/* Onde a versão cai na faixa aceita: a decisão é do núcleo `claudeversion`. */
+function claudeFit(version,range=CLAUDE_RANGE){
+ const minimum=versionRecord(range.minimum);
+ const tested=versionRecord(range.tested);
+ const fit=versionCore.fitOf(versionRecord(version),minimum,tested);
+ const notice=versionCore.refusal(fit,version||'?',minimum,tested);
+ return {accepted:versionCore.accepted(fit),ahead:versionCore.ahead(fit),notice,message:notice?ptText(notice):''};
+}
 
 /* A versão em jogo (a oferecida, ou a instalada em dia) passa da testada com
    esta Mesa? É a mesma conta do núcleo, sem memória. */
@@ -138,7 +174,7 @@ async function collectTools(opts={}){
   claudeLauncher:launcherOpt,latestOverride,home=os.homedir(),
  }=opts;
  const fetchNet=testMode?async()=>{throw Error('modo de teste');}:fetchJson;
- const launcher=launcherOpt!==undefined?launcherOpt:claudeEnvironment.findClaudeLauncher({configuredPath:config.claudePath,home});
+ const launcher=launcherOpt!==undefined?launcherOpt:findClaudeLauncher({configuredPath:config.claudePath,home});
  const latestOpts={override:latestOverride,cacheFile,fetchJson:fetchNet,now,manual,cacheOnly};
  const [claudeInstalled,claudeLatest]=await Promise.all([
   toolFacts.claudeInstalledVersion({launcher,run}),
@@ -203,7 +239,7 @@ async function collect(opts={}){
   const fact=tools.claude;
   const state=rowState({version:fact.installed},{latest:fact.latest,offline:true});
   const outdated=state.$==='CompOutdated';
-  const fit=fact.installed?claudeEnvironment.claudeFit(fact.installed):null;
+  const fit=fact.installed?claudeFit(fact.installed):null;
   byId.claude={
    id:'claude',label:'Claude Code',version:fact.installed,
    state:stateCode(state),latest:fact.latest,note:'',
@@ -247,4 +283,4 @@ async function collect(opts={}){
  return {rows};
 }
 
-module.exports={systemNodeVersion,xournalVersion,xournalTarget,collectTools,aheadOf,verOf,collect};
+module.exports={systemNodeVersion,xournalVersion,xournalTarget,collectTools,aheadOf,verOf,claudeFit,collect};

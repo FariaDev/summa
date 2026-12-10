@@ -3,7 +3,7 @@ import path from 'node:path';
 import {expect} from '@playwright/test';
 import {gerarLivroPdf} from './fixtures/livros-pdf.mjs';
 import {escolherLivros} from './fixtures/fake-livros-picker.mjs';
-import {DESK,launchDesk,newRuntime,seedCourse,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
+import {launchDesk,newRuntime,seedCourse,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
 const evidence=process.env.LIVROS_BORDAS_EVIDENCE;
 const shot=async(page,alvo,nome)=>{
@@ -18,8 +18,7 @@ await withArtifacts('livros-exercicio-bordas',async ctx=>{
  writeConfigJson(runtime,{vaultPath:runtime,runtimePath:runtime,language:{ui:'pt-BR',tutor:'pt-BR'},courses:[{id:'calc',name:'Cálculo',path:curso}]});
  writeDeskJson(runtime,{courseId:'calc',theme:'light',accent:'violet',bounds:{width:1120,height:820}});
  fs.writeFileSync(arquivo,gerarLivroPdf({bordas:true}));
- const app=ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-fake.mjs')}});
+ const app=ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime}});
  const page=await app.firstWindow(),botao=name=>page.getByRole('button',{name,exact:true});
  await statusOnline(page);
  await escolherLivros(app,[arquivo]);

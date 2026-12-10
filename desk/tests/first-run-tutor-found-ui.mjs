@@ -54,7 +54,7 @@ await withArtifacts('primeira-abertura-encontrado',async ctx=>{
   const {S}=await import('./src/state.mjs');
   return {detectedClaude:S.detected?.claude||'',visibleEngines:S.visibleEngines};
  });
- assert.match(boot.detectedClaude,/claude-home[/\\]\.local[/\\]bin[/\\]claude$/,'o Claude falso é o detectado no boot');
+ assert.equal(boot.detectedClaude,'','o boot não detecta mais o Claude (#721 etapa 2)');
  assert.deepEqual(boot.visibleEngines,['opencode'],'produção: só o OpenCode é visível');
 
  /* Payload sem a lista visível e com os dois motores detectados — o caminho

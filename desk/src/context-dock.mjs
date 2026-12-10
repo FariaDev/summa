@@ -35,8 +35,29 @@ const exams=createExamContextNotice({paint:paintNotices,close:closeContextDock,o
  void openReviewToday();
 }});
 
+/* Falha repetida ao salvar o desk.json (#falhas item 1): o aviso mora na
+   mesma vaga dos outros; ao nascer, abre o painel sem roubar o foco para a
+   pessoa ver — e sai sozinho quando uma gravação der certo. */
+let deskSaveStuck=false;
+function deskSaveNotices(){
+ return deskSaveStuck?[{id:'desk-save',text:t('desk.save.stuck'),actions:[]}]:[];
+}
+
+/**
+ * Mostra ou limpa o aviso persistente de falha ao salvar.
+ * @param {boolean} stuck
+ * @example setDeskSaveStuck(true) // abre o painel com o aviso, sem focar
+ */
+export function setDeskSaveStuck(stuck){
+ const next=stuck===true;
+ const changed=next!==deskSaveStuck;
+ deskSaveStuck=next;
+ paintNotices();
+ if(next&&changed)openContextDock({focus:false});
+}
+
 function paintNotices(){
- notice?.paint([...exams.notices(),...passivityNotices()]);
+ notice?.paint([...exams.notices(),...passivityNotices(),...deskSaveNotices()]);
 }
 
 /** @type {{courseId: string, files: TutorContractFile[], signature: string} | null} */
@@ -424,6 +445,7 @@ function wire(){
  ui.contractBack.addEventListener('click',()=>closeContractRead({restoreFocus:true}));
  ui.summarize.addEventListener('click',()=>hostCompactNow?.());
  window.addEventListener('desk-context-notice',paintNotices);
+ window.desk?.onDeskSaveStuck?.((stuck)=>setDeskSaveStuck(stuck));
  for(const event of ['desk-study-plan-changed','desk-review-summary','focus']){
   window.addEventListener(event,()=>{if(contextDockOpen())exams.refresh();});
  }

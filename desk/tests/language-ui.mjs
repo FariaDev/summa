@@ -266,7 +266,8 @@ const TUTOR_POPUPS=[
   ['model-indicator','#model-pop'],
   ['session-title','#conversations-pop'],
   ['chat-more','#chat-more-pop'],
-  ['new-session','#new-session-pop'],
+  /* '#new-session-pop' fica fora (#721 etapa 2): com um motor só o menu de
+     sessão nova não abre. */
 ];
 const closePopups=page=>page.keyboard.press('Escape');
 

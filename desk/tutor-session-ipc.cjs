@@ -3,7 +3,6 @@
 
 const conversations=require('./src/agents/conversations.cjs');
 const attachments=require('./src/agents/conversation-attachments.cjs');
-const {EFFORT_LEVELS:CLAUDE_EFFORT_LEVELS}=require('./src/agents/claude-controls.cjs');
 const {selectionFromChange}=require('./src/agents/opencode-controls.cjs');
 const {isPlainObject}=require('./desk-state-sanitize.cjs');
 const {message,parseMessage}=require('./src/i18n.mjs');
@@ -150,29 +149,6 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   if(live.bridge.isRunning(current))throw Error(message('err.model.busy'));
   if(isNative(engine())&&(Object.hasOwn(change,'model')||Object.hasOwn(change,'level'))&&(b.uncertain||conversations.readNativeConversation(live.session,{runtime})?.delivery?.status==='uncertain'))throw Error(message('err.model.uncertain'));
   if(engine()==='opencode')return openCodeSettings(b,change);
-  if(engine()==='claude'){
-   const controls=await b.request('get_controls');
-   const selection={model:controls.selection?.model||null,effort:controls.selection?.effort||null};
-   const hasModel=Object.hasOwn(change,'model'),hasLevel=Object.hasOwn(change,'level');
-   if(hasModel){
-    if(!isPlainObject(change.model)||change.model.provider!=='anthropic'||typeof change.model.id!=='string')throw Error(message('err.model.notInClaude'));
-    const wantedId=change.model.id;
-    const catalog=await b.request('get_available_models');
-    if(!catalog.models.some(m=>m.provider==='anthropic'&&m.id===wantedId))throw Error(message('err.model.notInClaude'));
-    selection.model=wantedId||null;selection.effort=null;
-   }
-   if(hasLevel){
-    // A combined patch targets the NEW model: the adapter validates its native
-    // catalog atomically before applying either value. Old levels only govern
-    // effort-only patches, never a simultaneous model change.
-    if(typeof change.level!=='string'||!['default',...CLAUDE_EFFORT_LEVELS].includes(change.level)||(!hasModel&&change.level!=='default'&&!controls.levels?.includes(change.level)))throw Error(message('err.model.effort'));
-    selection.effort=change.level==='default'?null:change.level;
-   }
-   if(hasModel||hasLevel)await b.request('set_controls',{selection});
-   current=await b.request('get_state');
-   const next=await b.request('get_controls'),catalog=await b.request('get_available_models');
-   return {state:current,models:catalog.models,levels:next.effort?['default',...(next.levels||[])]:[],...conversationData({messages:false}),contextUsage:await statsUsage()};
-  }
   throw Error(message('err.model.notInTutor'));
  });
 

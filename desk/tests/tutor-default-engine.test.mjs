@@ -81,11 +81,11 @@ test('em testMode só os fakes do ambiente contam', () => {
  try{
   const claude=fakeBin(dir,'claude'),opencode=fakeBin(dir,'opencode');
   const opencodeOnly=detectTutorEngines({env:{LEARNING_DESK_OPENCODE:opencode},testMode:true,deskDir:dir,config:{},home:dir});
-  assert.deepEqual(opencodeOnly,{claude:'',opencode});
+  assert.deepEqual(opencodeOnly,{opencode});
   assert.equal(defaultTutorEngine({env:{LEARNING_DESK_OPENCODE:opencode},testMode:true,deskDir:dir,config:{},home:dir}),'opencode');
   const claudeOnly=detectTutorEngines({env:{LEARNING_DESK_CLAUDE:claude,LEARNING_DESK_CLAUDE_HOME:dir},testMode:true,deskDir:dir,config:{claudePath:claude},home:dir});
-  assert.equal(claudeOnly.claude,claude);
-  assert.equal(defaultEngineFrom(claudeOnly),'claude');
-  assert.deepEqual(detectTutorEngines({env:{},testMode:true,deskDir:dir,config:{},home:dir}),{claude:'',opencode:''});
+  assert.deepEqual(claudeOnly,{opencode:''},'a detecção não procura mais o Claude (#721 etapa 2)');
+  assert.equal(defaultEngineFrom(claudeOnly),'opencode');
+  assert.deepEqual(detectTutorEngines({env:{},testMode:true,deskDir:dir,config:{},home:dir}),{opencode:''});
  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
