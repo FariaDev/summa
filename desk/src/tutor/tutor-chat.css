@@ -49,7 +49,7 @@
  width:max-content;min-width:min(240px,calc(100% - var(--space-5)));max-width:calc(100% - var(--space-5));padding:var(--space-1);
  border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--raised);box-shadow:var(--shadow-pop);
 }
-.chat-pop[hidden]{display:none}
+.chat-pop[hidden]{display:none;visibility:hidden}
 /* "Nova sessão com…" respira abaixo do + e o título alinha com o texto dos
    itens (ícone + respiro), com peso mais leve que o dos menus antigos. */
 #new-session-pop{top:calc(var(--bar) + var(--space-2))}
@@ -484,7 +484,7 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 }
 .chat-find[hidden]{display:none}
 .chat-find:focus-within{border-color:var(--border-strong)}
-.chat-find input{min-width:0;flex:1;background:transparent;border:0;font-size:var(--fs-sm);color:var(--fg);outline:none}
+.chat-find input{min-width:0;flex:1;background:transparent;border:0;font-size:var(--fs-sm);color:var(--fg);outline:none}.chat-find input:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .chat-find input::placeholder{color:var(--faint)}
 .chat-find button{
  width:var(--ctl);height:var(--ctl);padding:0;font-size:var(--fs-sm);

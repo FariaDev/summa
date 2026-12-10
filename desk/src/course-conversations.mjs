@@ -10,7 +10,7 @@ import {closeTutorPops} from './tutor/tutor-header.mjs';
 import {sessionEngine} from './engine-facts.mjs';
 import {createSessionSwitch,leftBehind} from './session-switch.mjs';
 import {displayUserText} from '../text.mjs';
-import {composerText,setComposerText} from './composer/composer-field.mjs';
+import {composerField,composerText,setComposerText} from './composer/composer-field.mjs';
 
 /* Uma troca de sessão por vez (#87): dois cliques rápidos criam um destino
    só; o segundo avisa e não cria outro. */
@@ -72,6 +72,8 @@ async function newSession(options){
  if(!outcome.value)return;
  if(stayedBehind.length)toast(`${t('session.started')} ${t('session.carryLeftBehind')}`);
  else toast(t('session.started'));
+ /* Quem abriu pelo teclado não pode recomeçar do topo da ordem de Tab. */
+ if(document.activeElement===document.body)composerField()?.focus();
  return true;
 }
 /* Continuar a conversa aberta em outro motor (#87): a sessão nova leva o

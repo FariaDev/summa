@@ -380,6 +380,7 @@ body.dense .pdf-nav-pop{padding:var(--space-2);gap:var(--space-2)}
 }
 .pdf-find:focus-within{border-color:var(--border-strong)}
 .pdf-find input{min-width:0;flex:1;background:transparent;border:0;font-size:var(--fs-sm);color:var(--fg);outline:none}
+.pdf-find input:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 .pdf-find input::placeholder{color:var(--faint)}
 .pdf-find button{font-size:var(--fs-sm);height:var(--ctl);padding:0 var(--space-3)}
 .find-count{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
