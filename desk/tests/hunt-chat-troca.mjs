@@ -90,10 +90,11 @@ await withArtifacts('hunt-chat-troca', async (ctx) => {
   await send({type: 'message_start', message: {role: 'assistant', id: 'm-nova-2'}});
   await send({type: 'message_update', assistantMessageEvent: {type: 'text_delta', messageId: 'm-nova-2', contentIndex: 0, delta: 'segunda-resposta'}});
   /* Ordem adversária (corrida real do CI, jobs 149002338930/149002675693):
-     o `agent_start` do turno chega de novo, sem etiqueta, com a mensagem
-     nova aberta. Reentrega não pode reiniciar os buffers — apagar a
-     identidade da mensagem aberta cega o guarda que descartaria o
-     `message_end` velho logo abaixo. */
+     o fecho atrasado do turno anterior e o `agent_start` do turno de novo,
+     sem etiqueta, com a mensagem nova aberta. Nem recolhimento nem reentrega
+     podem apagar a identidade da mensagem aberta — sem ela o guarda perde
+     o `message_end` velho logo abaixo e os blocos se partem em duas bolhas. */
+  await send({type: 'agent_settled'});
   await send({type: 'agent_start'});
   await send({type: 'message_end', message: {role: 'assistant', id: 'm-velha', content: [{type: 'text', text: 'texto-velho'}]}});
   await send({type: 'message_end', message: {role: 'assistant', id: 'm-nova-2', content: [{type: 'text', text: 'segunda-resposta'}]}});

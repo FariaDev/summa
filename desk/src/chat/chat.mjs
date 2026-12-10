@@ -94,7 +94,7 @@ export function showHistory(messages,cards=[],identity=null){
  /* O histórico foi remontado: o ledger local do turno anterior não vale mais
     para o escopo novo (uma identidade nativa pode reaparecer legitimamente). */
  resetRetiredLedgers();
- resetAssistantBuffers();
+ resetAssistantBuffers(true);
  activitySlots.clear();
  turnState.turnActivityCalls=new Set();
  /* O corte das imagens roda no compute do cache (#120): a entrada guardada já

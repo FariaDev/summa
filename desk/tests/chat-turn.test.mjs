@@ -84,6 +84,22 @@ test('resetAssistantBuffers zera fala, identidade e marcas', () => {
   assert.deepEqual(turnState.assistantLoose, []);
 });
 
+test('reset comum preserva a mensagem aberta; forçado zera tudo', () => {
+  resetTurn();
+  turnState.assistant = {tag: 'fake'};
+  turnState.assistantText = 'falando';
+  turnState.assistantId = 'm-aberta';
+  turnState.assistantKey = 'm-aberta#0';
+  turnState.messageEnded = false;
+  turnState.assistantBlocks.set('m-aberta#0', {el: {}, text: 'falando', key: 'm-aberta#0'});
+  resetAssistantBuffers();
+  assert.equal(turnState.assistantId, 'm-aberta', 'a identidade aberta sobrevive ao reset comum');
+  assert.equal(turnState.assistantBlocks.size, 1, 'os blocos da fala em voo ficam');
+  resetAssistantBuffers(true);
+  assert.equal(turnState.assistantId, null, 'o reset forçado (troca de conversa) zera');
+  assert.equal(turnState.assistantBlocks.size, 0);
+});
+
 test('a âncora depois da fala é a ferramenta conectada de índice logo maior', () => {
   resetTurn();
   const at2 = {isConnected: true};

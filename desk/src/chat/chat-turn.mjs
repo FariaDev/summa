@@ -13,7 +13,16 @@ import {decorateFailedTurn} from './chat-retry.mjs';
    diário de trabalho, ferramentas, slots de atividade e o recolhimento.
    Saiu de chat.mjs na #43 fase 2. */
 
-function resetAssistantBuffers(){
+function resetAssistantBuffers(force=false){
+ /* Mensagem ABERTA (identidade posta, ainda não encerrada) sobrevive ao
+    reset comum: recolhimento atrasado de outro turno, `agent_start` aceito
+    no meio da fala ou reentrega não podem apagar identidade nem blocos —
+    sem eles o guarda de mensagem estrangeira cega e o `message_end`
+    atrasado pinta na conversa atual (corrida do hunt-chat-troca). Troca de
+    conversa força o reset: o DOM passa a ser outro e a próxima mensagem
+    (outra identidade, no `message_start`) limpa os blocos pelo caminho
+    normal quando o turno recolhe encerrado. */
+ if(!force&&turnState.assistantId!=null&&!turnState.messageEnded)return;
  turnState.assistant=null;turnState.assistantText='';turnState.assistantId=null;turnState.assistantKey=null;turnState.assistantEnded=false;turnState.messageEnded=false;turnState.thinkingOpenKey=null;turnState.assistantBlocks.clear();assistantAnchors.clear();turnState.assistantLoose=[];
 }
 /* Identidade sintética por sequência de `message_start` (Pi sem id): cada
@@ -365,7 +374,7 @@ function settleTurn({reason=''}={}){
  turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId};
  turnState.turnLog=null;turnState.turnTrack=null;turnState.turnClosed=true;
  turnState.turnPreview=null;turnState.turnPublished=false;
- resetAssistantBuffers();
+ resetAssistantBuffers(reason==='switched');
  clearInterval(turnState.liveTick);turnState.liveTick=0;
  clearTimeout(turnState.renderTimer);turnState.renderTimer=0;
 }
