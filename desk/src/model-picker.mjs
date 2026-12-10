@@ -10,7 +10,7 @@
 /** @typedef {{context: number, vision: boolean, reasoning: boolean, price: null | {input: number, output: number}}} ModelFacts o que o catálogo diz do modelo, para a segunda linha */
 /** @typedef {{key: string, provider: string, id: string, name: string, vendor: string, short: string, providerName: string, free: boolean, zenPaid: boolean, favorite: boolean, notes: string[], facts: ModelFacts}} PickerItem */
 /** @typedef {{vendor: string, items: PickerItem[]}} PickerSection subgrupo por fabricante de um provedor grande */
-/** @typedef {{kind: 'favorite' | 'recent' | 'provider' | 'flat', provider: string, title: string, items: PickerItem[], sections?: PickerSection[]}} PickerGroup */
+/** @typedef {{kind: 'favorite' | 'recent' | 'provider', provider: string, title: string, items: PickerItem[], sections?: PickerSection[]}} PickerGroup */
 /** @typedef {Record<string, Array<[string, string]>>} ModelPairs pares `[provedor, id]` por motor */
 /** @typedef {ModelPairs} ModelRecents recentes por motor, do mais novo ao mais velho */
 /** @typedef {ModelPairs} ModelFavorites favoritos por motor, na ordem em que foram marcados */
@@ -231,8 +231,7 @@ function livePairs(items, pairs, limit) {
 
 /**
  * Os grupos da lista, na ordem em que aparecem: Favoritos, Recentes e um por
- * provedor (por nome, A–Z; dentro dele, a ordem do catálogo). O Claude
- * usa uma lista só, sem grupos, recentes nem favoritos. Com busca, Favoritos e
+ * provedor (por nome, A–Z; dentro dele, a ordem do catálogo). Com busca, Favoritos e
  * Recentes saem (as linhas já estão nos outros grupos) e grupos sem resultado
  * somem. Toda linha de um modelo favorito leva `favorite: true`, para a estrela.
  * @param {CatalogModel[]} catalog
@@ -240,11 +239,10 @@ function livePairs(items, pairs, limit) {
  * @returns {PickerGroup[]}
  * @example groupModels([{id: 'a', provider: 'xai'}], {engine: 'pi'}).map((g) => g.title) // ['xAI']
  */
-export function groupModels(catalog, {engine = 'pi', query = '', recents = [], favorites = [], label = (raw) => raw} = {}) {
+export function groupModels(catalog, {query = '', recents = [], favorites = [], label = (raw) => raw} = {}) {
   const starred = new Set(favorites.map(([provider, id]) => modelKey(provider, id)));
-  const all = catalog.map((model) => ({...itemOf(model, label), favorite: engine !== 'claude' && starred.has(modelKey(model.provider, model.id))}));
+  const all = catalog.map((model) => ({...itemOf(model, label), favorite: starred.has(modelKey(model.provider, model.id))}));
   const shown = all.filter((item) => matchesQuery(item, query));
-  if (engine === 'claude') return shown.length ? [{kind: 'flat', provider: '', title: '', items: shown}] : [];
   const groups = [];
   const searching = query.trim() !== '';
   const favorite = searching ? [] : livePairs(all, favorites, FAVORITE_LIMIT);
@@ -308,15 +306,15 @@ export function sectionsOf(rows) {
 
 /**
  * As entradas do trilho de provedores ao lado da lista (como o seletor do T3
- * Code): uma por grupo, para pular até ele. Lista plana (Claude) ou um grupo só
- * não precisam de trilho. O desenho escolhe o ícone: o logo do `provider`, ou a
+ * Code): uma por grupo, para pular até ele. Um grupo só não precisa de trilho.
+ * O desenho escolhe o ícone: o logo do `provider`, ou a
  * estrela e o relógio de Favoritos e Recentes.
  * `railEntries(groupModels(catalog, {engine: 'pi'}))` → `[{group: 0, kind: 'provider', title: 'xAI', provider: 'xai'}]`
  * @param {PickerGroup[]} groups
  * @returns {Array<{group: number, kind: PickerGroup['kind'], title: string, provider: string}>}
  */
 export function railEntries(groups) {
-  if (groups.length < 2 || groups.some((group) => group.kind === 'flat')) return [];
+  if (groups.length < 2) return [];
   return groups.map((group, at) => ({group: at, kind: group.kind, title: group.title, provider: group.provider}));
 }
 

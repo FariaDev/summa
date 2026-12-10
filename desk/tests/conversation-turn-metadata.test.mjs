@@ -15,8 +15,8 @@ const require = createRequire(import.meta.url);
 const conversations = require('../src/agents/conversations.cjs');
 const {MAX_TURN_METADATA_BYTES, writeJsonAtomic} = require('../src/agents/conversation-turn.cjs');
 
-function createDescriptor(runtime) {
-  return conversations.createNativeConversation({runtime, courseId: 'calculo-1', engine: 'claude'});
+function createDescriptor(runtime, engine = 'claude') {
+  return conversations.createNativeConversation({runtime, courseId: 'calculo-1', engine});
 }
 
 function sidecarOf(file) {
@@ -67,7 +67,9 @@ test('a gravação completa leva o turno para o descritor e apaga o arquivo pequ
 
 test('reabrir com entrega em voo no arquivo do turno vira incerta e preserva o resto (#119)', () => {
   const runtime = tempDir('mesa-turn-meta-recover');
-  const file = createDescriptor(runtime);
+  /* Motor vivo: a recuperação persiste no descritor. A projeção em memória
+     para motor fora da vista vive em atualizacao-152.test.mjs (#888). */
+  const file = createDescriptor(runtime, 'opencode');
   conversations.writeTurnMetadata(file, {
     delivery: {id: 'envio-1', status: 'accepted'},
     nativeEstablished: true,
@@ -91,7 +93,7 @@ test('reabrir com entrega em voo no arquivo do turno vira incerta e preserva o r
 
 test('arquivo do turno com estado terminal também entra no descritor na abertura (#119)', () => {
   const runtime = tempDir('mesa-turn-meta-settled');
-  const file = createDescriptor(runtime);
+  const file = createDescriptor(runtime, 'opencode');
   conversations.writeTurnMetadata(file, {delivery: {id: 'envio-2', status: 'settled'}});
 
   const recovered = conversations.recoverNativeConversation(file, {runtime});
@@ -102,7 +104,7 @@ test('arquivo do turno com estado terminal também entra no descritor na abertur
 
 test('a fala aceita fica no arquivo pequeno e só a reabertura a leva ao descritor (#119)', () => {
   const runtime = tempDir('mesa-turn-meta-pending');
-  const file = createDescriptor(runtime);
+  const file = createDescriptor(runtime, 'opencode');
   const fala = {role: 'user', content: [{type: 'text', text: 'pergunta'}]};
   conversations.writeTurnMetadata(file, {delivery: {id: 'envio-3', status: 'accepted'}, pendingMessages: [fala]});
 

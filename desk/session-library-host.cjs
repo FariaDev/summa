@@ -100,7 +100,7 @@ function createSessionLibraryHost({registrar,live,runtime,FREE_ID,courseStates,c
    return openSessionWithinNav(target.session);
   }));
   registrar.handle('new-session',async(_e,options={})=>withHostNav(async()=>{
-   if(options.engine!=null&&!['claude','opencode'].includes(options.engine))throw Error(invalidRequest('new-session','engine',options.engine,'"claude"|"opencode"|null'));
+   if(options.engine!=null&&!visibleEngines().includes(options.engine))throw Error(invalidRequest('new-session','engine',options.engine,'"opencode"|null'));
    if(options.carryFrom!=null&&(typeof options.carryFrom!=='string'||!options.carryFrom))throw Error(invalidRequest('new-session','carryFrom',options.carryFrom,'string(1..)'));
    await assertIdle(message('err.idle.newSession'));
    const round=options.roundExamId!=null?rounds?.eligible(options.roundExamId):null;
