@@ -17,11 +17,19 @@ html[data-display="fullscreen"]:has(.qr){align-content:start}
 .qr-transporte{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .qr-transporte button{flex:none;padding-inline:8px}
 .qr-transporte [data-r="play"]{min-width:62px}
-/* #629: 4px de margem dos dois lados — o pino (8px, translateX(-50%)) nos
-   extremos fica na margem e não passa por baixo do botão → nem do "1 / 12". */
-.qr-scrub{position:relative;display:flex;align-items:center;gap:2px;flex:1 1 140px;min-width:140px;height:30px;margin-inline:4px;cursor:ew-resize;touch-action:none}
-.qr-marco{height:6px;flex-basis:0;border-radius:var(--r-round);background:var(--mesa-input)}
-.qr-pino{position:absolute;inset-inline-start:var(--qr-progresso,0%);width:8px;height:14px;border-radius:var(--r-round);background:var(--mesa-accent);transform:translateX(-50%);pointer-events:none}
+/* Rodada 3 (achado 11): o trilho era uma barra cinza espessa de marcos com um
+   pino minúsculo na ponta — o aluno não percebia que ali se avança passo a
+   passo. Agora o progresso anda no acento sobre o trilho restante dos marcos
+   (cada marco segue com a sua dica) e o pino é um botão redondo de 18px, como
+   o botão do controle deslizante padrão. #629: 10px de margem dos dois lados
+   — o raio do pino (9px) nos extremos fica na margem e não passa por baixo do
+   botão → nem do "1 / 12" (respiro ≥ 4px coberto pelo quadro-roteiro-ui). */
+.qr-scrub{position:relative;display:flex;align-items:center;gap:2px;flex:1 1 140px;min-width:140px;height:30px;margin-inline:10px;cursor:ew-resize;touch-action:none}
+.qr-scrub::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:var(--qr-progresso,0%);height:4px;border-radius:var(--r-round);background:var(--mesa-accent);transform:translateY(-50%)}
+.qr-scrub:focus-visible{outline:2px solid var(--mesa-accent);outline-offset:2px}
+.qr-marco{height:4px;flex-basis:0;border-radius:var(--r-round);background:var(--mesa-input)}
+.qr-pino{position:absolute;z-index:1;top:50%;inset-inline-start:var(--qr-progresso,0%);box-sizing:border-box;width:18px;height:18px;border-radius:50%;background:var(--mesa-accent);border:2px solid var(--mesa-card);box-shadow:0 1px 3px rgb(0 0 0/.3);transform:translate(-50%,-50%);pointer-events:none}
+.qr-scrub:hover .qr-pino{transform:translate(-50%,-50%) scale(1.15)}
 .qr-ask{margin-left:auto}
 .qr-read{white-space:nowrap;color:var(--mesa-muted);font:var(--qr-text-small) var(--mesa-font-mono)}
 /* #327: o código fica na largura das linhas dele e o palco leva o resto; sem

@@ -120,6 +120,23 @@ await withArtifacts('quadro-roteiro-ui', async ctx => {
   await timeline.press('ArrowRight');
   assert.equal(await timeline.getAttribute('aria-valuemax'), '29');
   assert.equal(await tree.locator('.qr-marco').count(), 7);
+  /* Rodada 3 (achado 11): o progresso anda no acento sobre o trilho restante
+     dos marcos e o pino é um botão redondo de 18px. Antes o pino media 8x14 e
+     o trilho era cinza sem preenchimento — o aluno não descobria o controle. */
+  const pinoBox = await tree.locator('.qr-pino').boundingBox();
+  assert.ok(pinoBox.width >= 16 && pinoBox.height >= 16, `pino deve ser um botão visível (recebi ${pinoBox.width}x${pinoBox.height})`);
+  const tons = await timeline.evaluate(node => ({
+    pino: getComputedStyle(node.querySelector('.qr-pino')).backgroundColor,
+    marco: getComputedStyle(node.querySelector('.qr-marco')).backgroundColor,
+    preenchido: getComputedStyle(node, '::before').backgroundColor,
+    larguraPreenchida: parseFloat(getComputedStyle(node, '::before').width),
+    larguraTrilho: node.getBoundingClientRect().width,
+  }));
+  assert.notEqual(tons.pino, tons.marco, 'pino e trilho restante têm tons diferentes');
+  assert.equal(tons.preenchido, tons.pino, 'o progresso anda no mesmo acento do pino');
+  /* Passo 3 de 29: o preenchimento cobre (3-1)/(29-1) do trilho. */
+  assert.ok(Math.abs(tons.larguraPreenchida - tons.larguraTrilho * 2 / 28) <= 2,
+    `preenchimento deve acompanhar o passo (recebi ${tons.larguraPreenchida}px de ${tons.larguraTrilho}px)`);
   assert.equal(await tree.locator('.est-no').count(), 2);
   assert.equal(await tree.locator('.est-no').first().evaluate(node => node.style.transform), original);
   assert.equal(await tree.locator('.est-no.novo').count(), 1);
