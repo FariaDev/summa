@@ -405,4 +405,4 @@ function markRefusedTurn({runId=null,text=''}={}){
 }
 
 export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn,markRefusedTurn};
-export {staleEvent,staleSettled} from './chat-event-guards.mjs';
+export {staleEvent,staleStart,staleSettled} from './chat-event-guards.mjs';
