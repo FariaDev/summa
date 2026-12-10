@@ -670,14 +670,19 @@ export async function withArtifacts(block,run){
   try{await saveArtifacts(ctx);}catch{}
   throw e;
  }finally{
-  try{await closeApp(ctx.app,{ledgerDir:ctx.runtime});}catch(error){closeError=error;}
-  /* O driver do Playwright é filho deste processo e segura os pipes enquanto
-     netos do Chromium tiverem as pontas herdadas abertas: com o app já morto
-     pelo closeApp, o loop não esvazia e o processo não sai com o teste verde
-     (#612). Fechar pelo Playwright com prazo colhe o driver na origem; se ele
-     travar junto, o corredor mata a árvore no prazo dele. O erro é engolido
-     porque o app já fechou e a asserção já foi julgada. */
-  if(ctx.app)await runAppClose(ctx.app,{ledgerDir:ctx.runtime}).catch(()=>{});
+  /* Gracioso primeiro, força depois (#821 rodada 3): com o Electron vivo, o
+     `app.close()` do Playwright recebe a resposta do evaluate de quit, fecha
+     os transportes WS (inspetor/DevTools) e espera a saída do processo — é
+     ele quem colhe a conexão na origem (#612). Na ordem contrária (closeApp
+     derrubando antes), o evaluate de quit do handler ia para um main já
+     saindo, nunca voltava, e os sockets CDP ficavam abertos segurando o loop
+     do teste depois do PASS. O closeApp em seguida é faxina/backstop:
+     processo já saído cai no caminho rápido dele (ledger, varredura),
+     processo preso é morto com a guarda de pid. */
+  if(ctx.app){
+   try{await runAppClose(ctx.app,{ledgerDir:ctx.runtime});}catch{/* o closeApp abaixo força com o prazo dele */}
+   try{await closeApp(ctx.app,{ledgerDir:ctx.runtime});}catch(error){closeError=error;}
+  }
   if(closeError){try{await saveArtifacts(ctx);}catch{}}
   /* Apagação com teto (#821): arquivo ainda ocupado por neto do Chromium não
      pode prender o teste já verde no `rmSync` sem fim do Windows. */
