@@ -105,7 +105,7 @@ const ARTIFACTS=path.join(DESK,'tests','artifacts');
 const createdRuntimes=new Set();
 process.once('exit',code=>{
  if(code!==0||process.env.MESA_KEEP_RUNTIME==='1')return;
- for(const dir of createdRuntimes){try{removeDirBounded(dir);}catch{/* teto do #821: faxina não segura o exit */}}
+ for(const dir of createdRuntimes){try{removeDirBounded(dir,{deadlineMs:2000});}catch{/* teto do #821: faxina não segura o exit */}}
 });
 
 /* Pasta de evidência com nome fixo: some quando o processo termina com 0

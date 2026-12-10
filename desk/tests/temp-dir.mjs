@@ -28,14 +28,19 @@ function dormeSync(ms) {
 const RETENTAVEIS = new Set(['EBUSY', 'EPERM', 'EACCES', 'ENOTEMPTY', 'EMFILE', 'ENFILE']);
 
 /**
- * Remove a pasta com repetições limitadas em arquivo ocupado.
+ * Remove a pasta com repetições limitadas em arquivo ocupado — por contagem e
+ * por tempo: no Windows cada tentativa pode custar segundos (árvore grande
+ * sob varredura do antivírus), e 12 tentativas lentas passaram dos 300 s no
+ * `first-run-ui` mesmo com o teto por contagem (#821). O prazo é de parede,
+ * conferido entre tentativas; a última dormida não passa dele.
  * @param {string} dir caminho da pasta
- * @param {{tries?: number, delayMs?: number, rm?: typeof fs.rmSync, sleep?: (ms: number) => void}} [options]
+ * @param {{tries?: number, deadlineMs?: number, delayMs?: number, rm?: typeof fs.rmSync, sleep?: (ms: number) => void}} [options]
  * @returns {void}
  * @example removeDirBounded(runtime) // lança o último erro se continuar ocupado
  */
-export function removeDirBounded(dir, {tries = 12, delayMs = 100, rm = fs.rmSync, sleep = dormeSync} = {}) {
+export function removeDirBounded(dir, {tries = 12, deadlineMs = 10000, delayMs = 100, rm = fs.rmSync, sleep = dormeSync} = {}) {
   let lastError;
+  const end = Date.now() + deadlineMs;
   for (let attempt = 0; attempt < tries; attempt++) {
     try {
       rm(dir, {recursive: true, force: true, maxRetries: 2, retryDelay: 50});
@@ -43,7 +48,9 @@ export function removeDirBounded(dir, {tries = 12, delayMs = 100, rm = fs.rmSync
     } catch (error) {
       lastError = error;
       if (!RETENTAVEIS.has(error?.code)) throw error;
-      if (attempt + 1 < tries) sleep(delayMs);
+      const room = end - Date.now();
+      if (attempt + 1 >= tries || room <= 0) break;
+      sleep(Math.min(delayMs, room));
     }
   }
   throw lastError;
@@ -52,7 +59,10 @@ export function removeDirBounded(dir, {tries = 12, delayMs = 100, rm = fs.rmSync
 function sweep() {
   if (process.env.MESA_KEEP_RUNTIME === '1') return;
   for (const dir of tracked) {
-    try { removeDirBounded(dir); } catch { /* melhor esforço */ }
+    /* Faxina de saída com prazo curto por pasta: o exit não espera apagar o
+       mundo (#821) — o que sobrar ocupado o próximo teste não sente (runtime
+       é pasta nova sempre) e o sistema limpa o temporário. */
+    try { removeDirBounded(dir, {deadlineMs: 2000}); } catch { /* melhor esforço */ }
   }
   tracked.clear();
 }

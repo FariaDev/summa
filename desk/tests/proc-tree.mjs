@@ -58,39 +58,43 @@ export function processTable(){
  return rows;
 }
 
-/* Linhas da tabela detalhada do Windows (`pid<TAB>ppid<TAB>início<TAB>nome<TAB>comando`):
+/* Linhas da tabela detalhada do Windows
+   (`pid<TAB>ppid<TAB>início<TAB>nome<TAB>cpu<TAB>handles<TAB>threads<TAB>comando`):
    o comando vai sem tab/quebra (o PowerShell troca por espaço) para a linha
-   continuar sendo uma linha. */
+   continuar sendo uma linha. CPU em ticks de 100 ns (Kernel+User) e handles/
+   threads entram no retrato para separar bloqueio síncrono (cpu subindo
+   entre dois retratos) de espera parada (#821). */
 export function parseWindowsProcessTableDetailed(out){
  const rows=[];
  for(const line of String(out||'').split(/\r?\n/)){
-  const m=line.match(/^\s*(\d+)\t(\d+)\t(\d+)\t([^\t]*)\t(.*)$/);
-  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[1],start:m[3],name:m[4],command:m[5]});
+  const m=line.match(/^\s*(\d+)\t(\d+)\t(\d+)\t([^\t]*)\t(\d+)\t(\d+)\t(\d+)\t(.*)$/);
+  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[1],start:m[3],name:m[4],cpuTicks:+m[5],handles:+m[6],threads:+m[7],command:m[8]});
  }
  return rows;
 }
 function windowsProcessTableDetailed(){
  try{
-  const script="Get-CimInstance Win32_Process | ForEach-Object { if($_.CreationDate){ $cmd=($_.CommandLine -replace \"[`t`r`n]\",' '); \"$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.CreationDate.ToFileTimeUtc())`t$($_.Name)`t$cmd\" } }";
+  const script="Get-CimInstance Win32_Process | ForEach-Object { if($_.CreationDate){ $cmd=($_.CommandLine -replace \"[`t`r`n]\",' '); $cpu=([long]$_.KernelModeTime+[long]$_.UserModeTime); \"$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.CreationDate.ToFileTimeUtc())`t$($_.Name)`t$cpu`t$([long]$_.HandleCount)`t$([long]$_.ThreadCount)`t$cmd\" } }";
   const out=execFileSync('powershell',['-NoProfile','-Command',script],{encoding:'utf8',timeout:15000,maxBuffer:32*1024*1024,windowsHide:true});
   return parseWindowsProcessTableDetailed(out);
  }catch{return [];}
 }
 
-/* Linhas do `ps -A -o pid=,ppid=,pgid=,lstart=,comm=,command=` viram a mesma
-   tabela detalhada: o `lstart` em locale C tem cinco campos (`Wed Dec  9
-   20:32:00 2026`), depois vêm o `comm` e o comando inteiro. */
+/* Linhas do `ps -A -o pid=,ppid=,pgid=,lstart=,time=,comm=,command=` viram a
+   mesma tabela detalhada: o `lstart` em locale C tem cinco campos (`Wed Dec
+   9 20:32:00 2026`), depois vêm o tempo de CPU acumulado, o `comm` e o
+   comando inteiro. */
 export function parsePosixProcessTableDetailed(out){
  const rows=[];
  for(const line of String(out||'').split('\n')){
-  const m=line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+([A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9]\d \d\d:\d\d:\d\d \d{4})\s+(\S+)\s+([\s\S]*)$/);
-  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[3],start:m[4],name:m[5],command:m[6]});
+  const m=line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+([A-Z][a-z]{2} [A-Z][a-z]{2} [ 0-9]\d \d\d:\d\d:\d\d \d{4})\s+(\S+)\s+(\S+)\s+([\s\S]*)$/);
+  if(m)rows.push({pid:+m[1],ppid:+m[2],pgid:+m[3],start:m[4],cpuTime:m[5],name:m[6],command:m[7]});
  }
  return rows;
 }
 function posixProcessTableDetailed(){
  try{
-  const out=execFileSync('ps',['-A','-o','pid=,ppid=,pgid=,lstart=,comm=,command='],{encoding:'utf8',timeout:10000,maxBuffer:32*1024*1024,env:{...process.env,LC_ALL:'C'}});
+  const out=execFileSync('ps',['-A','-o','pid=,ppid=,pgid=,lstart=,time=,comm=,command='],{encoding:'utf8',timeout:10000,maxBuffer:32*1024*1024,env:{...process.env,LC_ALL:'C'}});
   return parsePosixProcessTableDetailed(out);
  }catch{return [];}
 }
@@ -114,7 +118,11 @@ export function treeRows(root,table){
 
 export function formatProcessRow(row){
  const command=String(row.command||row.name||'').replace(/\s+/g,' ').trim().slice(0,260);
- return `pid ${row.pid} (pai ${row.ppid})${row.name?` ${row.name}`:''} — início ${row.start} — ${command}`;
+ const extras=[];
+ if(Number.isFinite(row.cpuTicks))extras.push(`cpu ${(row.cpuTicks/1e7).toFixed(1)}s`);
+ else if(row.cpuTime)extras.push(`cpu ${row.cpuTime}`);
+ if(Number.isFinite(row.handles))extras.push(`handles ${row.handles} threads ${row.threads}`);
+ return `pid ${row.pid} (pai ${row.ppid})${row.name?` ${row.name}`:''} — início ${row.start}${extras.length?` — ${extras.join(' ')}`:''} — ${command}`;
 }
 
 /* Linhas de escuta viram `{port,pid}`: o formato muda por ferramenta

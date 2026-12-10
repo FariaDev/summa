@@ -76,7 +76,7 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
      microssegundos, e o valor só filtra a varredura sem a prova do início. */
   const spawnFileTime=String((Date.now()+11644473600000)*10000);
   const child=spawn(process.execPath,[path.join(dir,file),...(block?[block]:[])],{cwd:path.dirname(dir),env:{...process.env,...env,SUMMA_HARNESS_DIAG:diagPath}});
-  let text='',timedOut=false,orphans=[],settled=false,hangSilence=0,diag='';
+  let text='',timedOut=false,orphans=[],settled=false,hangSilence=0,diag='',diagLate='';
   /* Início do processo do teste, lido logo após o spawn: a prova que impede a
      varredura do fim de matar filho do teste vizinho num pid reusado (#775). */
   let childStart='',startTries=0;
@@ -108,7 +108,12 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
       filhos já não descem dele pelo pai (#612). */
    if(WIN)killTree(child.pid,{expectedStart:childStart});
    try{child.kill('SIGTERM');}catch{/* já saiu */}
-   force=setTimeout(()=>{look();killTree(child.pid,{expectedStart:childStart});try{child.kill('SIGKILL');}catch{/* já saiu */}},grace);
+   force=setTimeout(()=>{
+    /* Segundo retrato, já no grace (#821): a cpu da raiz entre os dois
+       retratos separa bloqueio síncrono (subindo) de espera parada. */
+    try{diagLate=diagnoseProcessTree(child.pid);}catch{diagLate='';}
+    look();killTree(child.pid,{expectedStart:childStart});try{child.kill('SIGKILL');}catch{/* já saiu */}
+   },grace);
    /* Rede final: pipes presos não seguram a fatia além do grace. */
    hard=setTimeout(()=>settle(1),grace+STDIO_DRAIN_MS+2000);
   },timeout);
@@ -157,7 +162,7 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
     const tail=lines.slice(-12).join('\n')||'(sem saída)';
     outText=`${text}\nestourou o prazo de ${Math.round(timeout/1000)}s em ${file}; última saída há ${hangSilence}s antes do prazo\núltimas linhas da saída:\n${tail}\nse a última linha for o PASS do teste, a trava foi no encerramento ou na saída do processo dele, não na asserção`;
    }
-   if(timedOut||abnormal)outText+=`\ndiagnóstico do corredor — árvore viva e portas em escuta (raiz pid ${child.pid}):\n${diag||'(sem retrato da árvore)'}\núltima atividade do Electron (stdout/stderr do main):\n${electronTail||'(o tee do arnês não capturou saída do main)'}`;
+   if(timedOut||abnormal)outText+=`\ndiagnóstico do corredor — árvore viva e portas em escuta (raiz pid ${child.pid}):\n${diag||'(sem retrato da árvore)'}${diagLate&&diagLate!==diag?`\nsegundo retrato ao fim da graça (cpu subindo entre os dois = bloqueio síncrono; igual = espera parada):\n${diagLate}`:''}\núltima atividade do Electron (stdout/stderr do main):\n${electronTail||'(o tee do arnês não capturou saída do main)'}`;
    resolve({code:timedOut?1:(code??1),text:outText,orphans,timedOut});
   }
   child.on('error',err=>{text+=`\n${err.message}`;settle(1);});

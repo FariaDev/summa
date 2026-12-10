@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
-import {DESK,deskEnv,newRuntime,seedCourse,tinyPdf,writeConfigJson,withArtifacts,screenshotDirectory,setTheme,freezeMotion,toastWait,launchDesk,statusOnline,resizeWindow,writeUserDataEntry} from './helpers.mjs';
+import {DESK,comPrazo,deskEnv,newRuntime,seedCourse,tinyPdf,writeConfigJson,withArtifacts,screenshotDirectory,setTheme,freezeMotion,toastWait,launchDesk,statusOnline,resizeWindow,writeUserDataEntry} from './helpers.mjs';
 import {settle} from './layout-measure.mjs';
 import testedVersions from '../src/tested-versions.json' with {type: 'json'};
 
@@ -39,7 +39,11 @@ function scenario(tag){
  const entry=writeUserDataEntry(runtime);
  const launch=()=>{
   const env=deskEnv(runtime,{HOME:home,USERPROFILE:home});delete env.LEARNING_DESK_RUNTIME;
-  return electron.launch({args:[entry],cwd:DESK,env});
+  /* Subida com prazo (#821), como no launchDesk: launch cru mudo virava
+     silêncio até os 300 s do corredor; a promessa atrasada é colhida. */
+  const subindo=electron.launch({args:[entry],cwd:DESK,env});
+  return comPrazo(subindo,{timeoutMs:60000,mensagem:`a subida do Electron não terminou em 60 s (runtime ${runtime}); esperado: o driver do Playwright entregar o app`})
+   .catch(error=>{subindo.then(novo=>novo.close().catch(()=>{})).catch(()=>{});throw error;});
  };
  const configFile=path.join(runtime,'config.json');
  /* Sem matérias e sem vault: `needsSetup` segue verdadeiro. O `runtimePath`

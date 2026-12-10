@@ -75,23 +75,23 @@ test('treeSurvivors sem reuso continua achando os órfãos do main morto (#775)'
 /* #821: o retrato do corredor precisa das três leituras crus (CIM detalhado e
    `ps` detalhado virando a mesma tabela; escuta por ferramenta) e da árvore
    com a raiz inclusa — sem isto o log volta a dizer só "sem saída". */
-test('a tabela detalhada do Windows guarda nome e comando por processo (#821)', () => {
-  const out = '100\t4\t133900000000000000\tnode.exe\tnode.exe C:\\Summa\\hang-exit-test.mjs pendura\r\n200\t100\t133900000000000001\telectron.exe\telectron.exe --remote-debugging-port=0 main.cjs\n';
+test('a tabela detalhada do Windows guarda nome, cpu, handles e comando (#821)', () => {
+  const out = '100\t4\t133900000000000000\tnode.exe\t15000000\t312\t9\tnode.exe C:\\Summa\\hang-exit-test.mjs pendura\r\n200\t100\t133900000000000001\telectron.exe\t20000000\t900\t21\telectron.exe --remote-debugging-port=0 main.cjs\n';
   assert.deepEqual(parseWindowsProcessTableDetailed(out), [
-    {pid: 100, ppid: 4, pgid: 100, start: '133900000000000000', name: 'node.exe', command: 'node.exe C:\\Summa\\hang-exit-test.mjs pendura'},
-    {pid: 200, ppid: 100, pgid: 200, start: '133900000000000001', name: 'electron.exe', command: 'electron.exe --remote-debugging-port=0 main.cjs'},
+    {pid: 100, ppid: 4, pgid: 100, start: '133900000000000000', name: 'node.exe', cpuTicks: 15000000, handles: 312, threads: 9, command: 'node.exe C:\\Summa\\hang-exit-test.mjs pendura'},
+    {pid: 200, ppid: 100, pgid: 200, start: '133900000000000001', name: 'electron.exe', cpuTicks: 20000000, handles: 900, threads: 21, command: 'electron.exe --remote-debugging-port=0 main.cjs'},
   ]);
 });
 
-test('a tabela detalhada POSIX lê pid/pai/início/nome/comando do ps (#821)', () => {
-  const out = ' 4242  4200  4242 Wed Dec  9 20:32:00 2026 node         node /Summa/hang-exit-test.mjs pendura\n';
+test('a tabela detalhada POSIX lê pid/pai/início/cpu/nome/comando do ps (#821)', () => {
+  const out = ' 4242  4200  4242 Wed Dec  9 20:32:00 2026 1:23.45 node         node /Summa/hang-exit-test.mjs pendura\n';
   assert.deepEqual(parsePosixProcessTableDetailed(out), [
-    {pid: 4242, ppid: 4200, pgid: 4242, start: 'Wed Dec  9 20:32:00 2026', name: 'node', command: 'node /Summa/hang-exit-test.mjs pendura'},
+    {pid: 4242, ppid: 4200, pgid: 4242, start: 'Wed Dec  9 20:32:00 2026', cpuTime: '1:23.45', name: 'node', command: 'node /Summa/hang-exit-test.mjs pendura'},
   ]);
 });
 
 test('treeRows inclui a raiz viva e desce a cadeia de pais (#821)', () => {
-  const table = parseWindowsProcessTableDetailed('100\t4\t10\tnode.exe\tnode teste.mjs\n200\t100\t11\telectron.exe\telectron main.cjs\n900\t4\t12\toutro.exe\toutro\n');
+  const table = parseWindowsProcessTableDetailed('100\t4\t10\tnode.exe\t0\t1\t1\tnode teste.mjs\n200\t100\t11\telectron.exe\t0\t1\t1\telectron main.cjs\n900\t4\t12\toutro.exe\t0\t1\t1\toutro\n');
   assert.deepEqual(treeRows(100, table).map((row) => row.pid), [100, 200]);
   assert.deepEqual(treeRows(999, table), [], 'raiz morta sem filhos: árvore vazia, não erro');
 });

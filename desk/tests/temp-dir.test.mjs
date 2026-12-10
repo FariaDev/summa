@@ -60,6 +60,26 @@ test('removeDirBounded passa maxRetries ao Node em toda tentativa (#821)', () =>
   }
 });
 
+/* Cada tentativa lenta no Windows (árvore sob antivírus) passava dos 300 s
+   mesmo com o teto por contagem (`first-run-ui` na CI da PR, #821): o prazo
+   de parede corta por tempo, não só por número de tentativas. */
+test('removeDirBounded para no prazo de parede com tentativas lentas (#821)', () => {
+  let calls = 0;
+  const started = Date.now();
+  assert.throws(
+    () => removeDirBounded('/runtime/fake', {
+      tries: 100,
+      deadlineMs: 80,
+      delayMs: 30,
+      rm: () => { calls++; throw busyError(); },
+    }),
+    /busy: EBUSY/,
+  );
+  const elapsed = Date.now() - started;
+  assert.ok(calls < 100, `parou pelo prazo, não pelas ${calls} tentativas`);
+  assert.ok(elapsed < 2000, `o teto de parede segurou a rodada em ${elapsed} ms`);
+});
+
 test('erro que não é arquivo ocupado lança na primeira, sem repetir (#821)', () => {
   let calls = 0;
   assert.throws(
