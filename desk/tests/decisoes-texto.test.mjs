@@ -6,12 +6,16 @@ import assert from 'node:assert/strict';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
 
-test('medidor e estatísticas: porcentagem simples na tela, tokens só no detalhe', () => {
+test('medidor: porcentagem na tela; dica e aria com o número exato simples', () => {
   assert.equal(ptBR['context.usage'], 'Contexto: {n}% usado');
   assert.equal(en['context.usage'], 'Context: {n}% used');
-  assert.equal(ptBR['meter.tip'], 'Contexto: {pct}% usado · /compact compacta');
-  assert.equal(ptBR['meter.aria'], 'Contexto do modelo: {pct}% · {used} de {window} tokens usados');
-  assert.equal(en['meter.aria'], 'Model context: {pct}% · {used} of {window} tokens used');
+  assert.equal(ptBR['meter.tip'], '{used} de {window} tokens');
+  assert.equal(en['meter.tip'], '{used} of {window} tokens');
+  assert.equal(ptBR['meter.aria'], '{used} de {window} tokens');
+  assert.equal(en['meter.aria'], '{used} of {window} tokens');
+  for (const key of ['meter.tip', 'meter.aria']) {
+    assert.doesNotMatch(ptBR[key] + en[key], /compact|%|Contexto|Context/, `${key} repete o visível ou cita o comando`);
+  }
   assert.equal(ptBR['stats.usage.cache'], '{amount} reaproveitados');
   assert.equal(en['stats.usage.cache'], '{amount} reused');
   assert.equal(ptBR['modelPicker.meta.price'], '{input}/{output} por milhão de tokens');
@@ -48,14 +52,18 @@ test('subtítulos repetidos saíram do catálogo junto com o elemento', () => {
 });
 
 test('paleta, backup e editor: nome curto, envio simples, verbo único', () => {
-  assert.equal(ptBR['palette.newSessionOpenCode'], 'Sessão nova');
-  assert.equal(en['palette.newSessionOpenCode'], 'New session');
+  assert.equal(ptBR['palette.newSession'], 'Sessão nova');
+  assert.equal(en['palette.newSession'], 'New session');
+  for (const key of ['palette.newSessionOpenCode', 'palette.newSessionOpenCode.search']) {
+    assert.equal(key in ptBR, false, `${key} voltou: a paleta teria duas sessões novas iguais`);
+    assert.equal(key in en, false, `${key} voltou ao catálogo EN`);
+  }
   assert.equal(ptBR['backup.msg.pushOk'], 'Backup enviado: {root} → {remote}{branch}.');
   assert.equal(ptBR['backup.msg.pushing'], 'Enviando o backup…');
   assert.match(ptBR['backup.restoreNative.preRestore'], /cópia de antes de restaurar/);
   assert.doesNotMatch(ptBR['backup.restoreNative.preRestore'] + ptBR['backup.msg.previousKept'], /pré-restore|push/i);
-  assert.equal(ptBR['notebook.save'], 'Salvo');
-  assert.equal(en['notebook.save'], 'Saved');
+  assert.equal(ptBR['notebook.save'], 'Salvar');
+  assert.equal(en['notebook.save'], 'Save');
 });
 
 test('literais fora do catálogo entraram nos dois idiomas', () => {

@@ -725,8 +725,11 @@ function paletteAvailableActions(){
  }
  command('density',t('palette.density'),'unfold',{kbd:paletteKey('density','⌘⇧D'),search:t('palette.density.search'),run:()=>toggleDensityMode()});
  command('settings',t('menu.settings'),'settings',{kbd:paletteKey('settings','⌘,'),run:()=>openSettings()});
- command('new-session',t('header.newSession'),'plus',{search:t('palette.newSession.search'),disabled:busy,reason:waitReply,run:()=>newSession()});
- const shown=visibleEngines();if(shown.includes('claude'))command('new-session-claude',t('palette.newSessionClaude'),'plus',{search:t('palette.newSessionClaude.search'),disabled:busy,reason:waitReply,run:()=>newSession('claude')});if(shown.includes('opencode'))command('new-session-opencode',t('palette.newSessionOpenCode'),'plus',{search:t('palette.newSessionOpenCode.search'),disabled:busy,reason:waitReply,run:()=>newSession('opencode')});
+ /* Uma ação só para sessão nova: o host escolhe o motor instalado e a sessão
+    atual fica salva. A de motor forçado (Claude experimental) segue separada
+    porque muda o motor, não só o rótulo. */
+ command('new-session',t('palette.newSession'),'plus',{search:t('palette.newSession.search'),disabled:busy,reason:waitReply,run:()=>newSession()});
+ if(visibleEngines().includes('claude'))command('new-session-claude',t('palette.newSessionClaude'),'plus',{search:t('palette.newSessionClaude.search'),disabled:busy,reason:waitReply,run:()=>newSession('claude')});
  command('export-chat',t('palette.exportSession'),'download',{search:t('palette.exportSession.search'),run:()=>exportSession()});
  command('session-library',t('palette.sessionLibrary'),'search',{search:t('palette.sessionLibrary.search'),run:()=>conversationLibrary.open().catch(error=>toast(error.message))});
  command('chat-toggle',t(chatCollapsed?'palette.tutor.show':'palette.tutor.hide'),'columns',{kbd:paletteKey('chat-toggle','⌘\\'),run:()=>toggleChat()});

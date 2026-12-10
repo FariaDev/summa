@@ -180,8 +180,10 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.locator('#ctx-meter').hover();
  await page.waitForFunction(()=>{const tip=document.querySelector('#ctx-tip'),meter=document.querySelector('#ctx-meter');return !!tip&&!tip.hidden&&!!meter._tipText&&tip.textContent===meter._tipText;},{timeout:5000});
  const meterTip=await page.evaluate(()=>{const m=document.querySelector('#ctx-meter');return {text:document.querySelector('#ctx-tip').textContent,noTip:m.hasAttribute('data-no-tip'),title:m.title,aria:m.getAttribute('aria-description')};});
- assert.match(meterTip.text,/^Contexto: \d+% usado · \/compact compacta$/,'o balão do medidor mostra só a porcentagem em linguagem simples');
- assert.match(meterTip.title,/^Contexto do modelo: \d+% · .+ de .+ tokens usados$/,'o número exato de tokens fica no title do medidor');
+ assert.match(meterTip.text,/^[\d.,]+ de [\d.,]+ \w+ tokens$/,'o balão do medidor mostra o número exato em linguagem simples');
+ assert.doesNotMatch(meterTip.text,/%|\/compact/,'o balão não repete a porcentagem visível nem cita o comando');
+ assert.match(meterTip.title,/^[\d.,]+ de [\d.,]+ \w+ tokens$/,'o número exato de tokens fica no title do medidor');
+ assert.doesNotMatch(meterTip.title,/%|\/compact/,'o title não repete a porcentagem visível nem cita o comando');
  assert.equal(meterTip.aria,meterTip.title,'a descrição acessível do medidor repete o número exato');
  assert.equal(meterTip.noTip,true,'o medidor fica fora da delegação do tooltip (balão próprio)');
  assert.notEqual(await page.locator('#ctx-tip').boundingBox(),null,'o host posiciona o balão');

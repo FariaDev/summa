@@ -39,10 +39,11 @@ export function updateMeter(usage){
  if(!visible)return;
  const bar=meter.querySelector('i');if(bar)bar.setAttribute('style',statusCore.meterFill(nat));
  const em=meter.querySelector('em');if(em)em.textContent=statusCore.meterText(nat);
- /* O balão mostra só a porcentagem em linguagem simples; o número exato de
-    tokens fica no title/aria-description do medidor. */
- const tip=t('meter.tip',{pct});
- const exact=t('meter.aria',{pct,used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
+ /* Balão e aria-description trazem o que a tela não mostra: o número exato
+    em linguagem simples ("2.140 de 200 mil tokens"). Nada de repetir a
+    porcentagem visível nem de citar o /compact — o botão Resumir está ao lado. */
+ const tip=t('meter.tip',{used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
+ const exact=t('meter.aria',{used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
  meter.title=exact;
  meter.setAttribute('aria-description',exact);
  setMeterTip(tip);
