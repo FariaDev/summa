@@ -142,8 +142,9 @@ export function applyMeasuredSizes(host, entries) {
     const el = host.pageEls[n - 1];
     if (!el) continue;
     el._viewport = viewport;
-    el.style.width = `${viewport.width}px`;
-    el.style.height = `${viewport.height}px`;
+    // Mesmo formato do atributo da caixa (`pageNode`): o smoke pina
+    // `width:Npx;height:Npx` sem espaços; `el.style.width` serializaria outro.
+    el.setAttribute('style', `width:${viewport.width}px;height:${viewport.height}px`);
     host._pageH[n - 1] = viewport.height;
   }
   if (visible && anchor) {

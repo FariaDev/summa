@@ -57,7 +57,7 @@ function fakePanelHost(doc, measurer) {
     doc,
     _renderSeq: 1,
     _layout: measurer,
-    pageEls: Array.from({length: doc.numPages}, () => ({style: {}})),
+    pageEls: Array.from({length: doc.numPages}, () => ({attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }})),
     _pageH: [],
     _pageGap: 0,
     _layingOut: false,
@@ -205,7 +205,7 @@ test('applyMeasuredSizes: correção acima do topo desloca a rolagem junto; abai
   assert.equal(host.box.scrollTop, 350, 'página 1 cresceu 200 acima do topo: o topo acompanha');
   assert.equal(host._scrollWitness, 350, 'a escrita é marcada como programática para o handler de scroll');
   assert.equal(host.scrollY, 350);
-  assert.equal(host.pageEls[0].style.height, '300px');
+  assert.equal(host.pageEls[0].attrs.style, 'width:100px;height:300px');
   assert.deepEqual(host.pageEls[0]._viewport, {width: 100, height: 300});
   applyMeasuredSizes(host, [[3, {width: 100, height: 500}]]);
   assert.equal(host.box.scrollTop, 350, 'correção abaixo do topo não move a leitura');
@@ -223,7 +223,7 @@ test('applyMeasuredSizes: painel escondido aplica o tamanho sem tocar a rolagem 
   host.box.offsetWidth = 0;
   const updates = host.updates;
   applyMeasuredSizes(host, [[1, {width: 100, height: 300}]]);
-  assert.equal(host.pageEls[0].style.height, '300px', 'o tamanho é aplicado');
+  assert.equal(host.pageEls[0].attrs.style, 'width:100px;height:300px', 'o tamanho é aplicado');
   assert.equal(host.box.scrollTop, 777, 'a rolagem salva fica intacta');
   assert.equal(host.scrollY, 777);
   assert.equal(host.updates, updates, 'a página corrente não é recalculada escondido');
@@ -236,7 +236,7 @@ test('measuredViewport: mede e aplica sob demanda; superseded devolve null sem a
   host._pageH = [200, 200];
   const viewport = await measuredViewport(host, 2);
   assert.deepEqual(viewport, {width: 100, height: 300});
-  assert.equal(host.pageEls[1].style.height, '300px');
+  assert.equal(host.pageEls[1].attrs.style, 'width:100px;height:300px');
   assert.deepEqual(doc.calls, [2]);
   assert.deepEqual(await measuredViewport(host, 2), {width: 100, height: 300});
   assert.deepEqual(doc.calls, [2], 'já medida: sem novo getPage');
