@@ -1,7 +1,7 @@
 // @ts-check
 
 /** @typedef {{id: string, text: string, actions: {text: string, run: () => void}[]}} Notice */
-const PRIORITY = ['exam', 'passivity'];
+const PRIORITY = ['exam', 'passivity', 'desk-save'];
 
 /**
  * Select the single highest-priority notice.

@@ -23,6 +23,12 @@ const {historyMediaHostFor}=require('./history-media-host.cjs');
 const {atomicWrite}=require('./json-file.cjs');
 const {causeText}=require('./src/error-detail.mjs');
 
+/* Falhas seguidas ao gravar o desk.json antes de avisar (#falhas item 1):
+   três separa o bloqueio passageiro (antivírus/indexador segurando o arquivo
+   recém-escrito, comum no Windows) da falha persistente (disco cheio,
+   permissão), que é quando a pessoa precisa agir. */
+const DESK_SAVE_FAILURES_BEFORE_NOTICE=3;
+
 /* Matéria ativa e estado da mesa (#43 fase 2: saiu do main.cjs): troca de
    matéria, persistência do desk.json, sessões da matéria, registros de
    retomada/favoritos/caderno e o payload inicial do renderer. O estado vivo
@@ -38,6 +44,7 @@ const {causeText}=require('./src/error-detail.mjs');
  *   allowed: Set<string>, pdfGrants: import('./pdf-grants.cjs').PdfGrants, allowedXopp: Set<string>,
  *   ggb: import('./types/main-hosts').GeogebraHost, ggbCache: import('./types/main-hosts').GgbCache,
  *   appendLog: import('./types/host-deps').AppendLog,
+ *   onDeskSaveStuck?: (stuck: boolean) => void,
  *   previewFile: import('./types/main-hosts').TutorEngineHost['previewFile'],
  *   sessionInfo: import('./types/main-hosts').TutorEngineHost['sessionInfo'],
  *   conversationData: import('./types/main-hosts').TutorEngineHost['conversationData'],
@@ -51,7 +58,7 @@ const {causeText}=require('./src/error-detail.mjs');
  *   captureAvailable: () => boolean, deskVersionLabel: () => string}} options
  * @example const {persist,applyCourse,initialData}=createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,...});
  */
-function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allowed,pdfGrants,allowedXopp,ggb,ggbCache,appendLog,previewFile,sessionInfo,conversationData,historyIdentity,trimMessageImages,resumeSession,freeSessionList,persistFreeSession,applyFreeCourse,freeWorkspacePayload,captureAvailable,deskVersionLabel}){
+function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allowed,pdfGrants,allowedXopp,ggb,ggbCache,appendLog,onDeskSaveStuck=()=>{},previewFile,sessionInfo,conversationData,historyIdentity,trimMessageImages,resumeSession,freeSessionList,persistFreeSession,applyFreeCourse,freeWorkspacePayload,captureAvailable,deskVersionLabel}){
  function sessionStudy(file=live.session){return cleanStudy(courseStates[live.courseId]?.sessionStudies?.[file]||{});}
  function courseSessions(){
   if(live.courseId===FREE_ID)return freeSessionList();
@@ -87,6 +94,8 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
   }
   persistDeskPayload();
  }
+ let deskSaveFailures=0;
+ let deskSaveStuckWarned=false;
  function persistDeskPayload(){
   const payload=deskPayload();
   if(payload===live.lastPersist)return;
@@ -94,10 +103,18 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
      config — disco cheio no meio nunca trunca o desk.json. O payload só é
      marcado como gravado depois do sucesso: se a escrita falha (disco cheio,
      runtime removido), o próximo persist tenta de novo em vez de perder
-     aquela versão do estado em silêncio; a falha fica no log do host. */
+     aquela versão do estado em silêncio; a falha fica no log do host.
+     Repetição seguida vira UM aviso persistente (item 1), limpo no sucesso. */
   try{atomicWrite(stateFile,payload);}
-  catch(error){appendLog('desk',`desk.json não gravado: ${causeText(error)}`);return;}
+  catch(error){
+   appendLog('desk',`desk.json não gravado: ${causeText(error)}`);
+   deskSaveFailures+=1;
+   if(deskSaveFailures>=DESK_SAVE_FAILURES_BEFORE_NOTICE&&!deskSaveStuckWarned){deskSaveStuckWarned=true;onDeskSaveStuck(true);}
+   return;
+  }
   live.lastPersist=payload;
+  deskSaveFailures=0;
+  if(deskSaveStuckWarned){deskSaveStuckWarned=false;onDeskSaveStuck(false);}
  }
  /**
   * Fixa o destino da captura antes de consultar o applet.

@@ -24,7 +24,7 @@ function memoryGgbCache() {
   return {saved, persist: (id, value) => saved.set(id, value), read: id => saved.get(id) || '', remember: (id, value) => saved.set(id, value)};
 }
 
-function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liveOverrides = {}, resumeSession = (file) => file, conversationData = () => ({}), trimMessageImages, historyIdentity: identityOf, allowedXopp = new Set(), appendLog = () => {}} = {}) {
+function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liveOverrides = {}, resumeSession = (file) => file, conversationData = () => ({}), trimMessageImages, historyIdentity: identityOf, allowedXopp = new Set(), appendLog = () => {}, onDeskSaveStuck = () => {}} = {}) {
   const runtime = runtimeOverride || fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-course-state-'));
   dirs.push(runtime);
   const live = {config: {courses: []}, courses: [{id: 'calc', name: 'Cálculo', path: path.join(runtime, 'calc')}, {id: 'fis', name: 'Física', path: ''}],
@@ -34,7 +34,7 @@ function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liv
   const calls = [];
   const allowed = new Set();
   const host = createCourseStateHost({live, runtime, FREE_ID: '__free__', stateFile: path.join(runtime, 'desk.json'), courseStates,
-    allowed, pdfGrants: createPdfGrants({allowed}), allowedXopp, ggb: {resetRestored: () => calls.push('ggb-reset')}, ggbCache, appendLog,
+    allowed, pdfGrants: createPdfGrants({allowed}), allowedXopp, ggb: {resetRestored: () => calls.push('ggb-reset')}, ggbCache, appendLog, onDeskSaveStuck,
     previewFile: () => '', sessionInfo: () => ({}), conversationData, piBinary: () => '', newSessionPath: (courseId) => path.join(runtime, `pi-${courseId}.jsonl`), resumeSession, freeSessionList: () => [],
     ...(trimMessageImages ? {trimMessageImages} : {}), ...(identityOf ? {historyIdentity: identityOf} : {}),
     persistFreeSession: () => calls.push('free-persist'), applyFreeCourse: () => calls.push('free-apply'), freeWorkspacePayload: () => null,
@@ -259,4 +259,32 @@ test('runtime removido com o app aberto é recriado no próximo persist', () => 
   const recreated = JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8'));
   assert.equal(recreated.courseId, 'calc', 'o estado volta a gravar na pasta recriada');
   assert.equal(recreated.theme, 'light');
+});
+
+/* Aviso persistente de falha repetida ao salvar (#falhas item 1): abaixo de
+   3 falhas seguidas só há log e nova tentativa; na terceira, um aviso só;
+   falhas seguintes não repetem; o primeiro sucesso limpa. Três separa o
+   bloqueio passageiro (antivírus segurando o arquivo) da falha persistente
+   (disco cheio, permissão) sem avisar por susto curto. */
+test('aviso de salvamento nasce na terceira falha seguida e some no sucesso', () => {
+  const stuckCalls = [];
+  const {host, live, runtime} = courseStateHost({onDeskSaveStuck: (stuck) => stuckCalls.push(stuck)});
+  host.persist();
+  const stateFile = path.join(runtime, 'desk.json');
+  fs.unlinkSync(stateFile);
+  fs.mkdirSync(stateFile);
+  live.state.theme = 'light';
+  host.persist();
+  host.persist();
+  assert.deepEqual(stuckCalls, [], 'duas falhas seguidas ainda não avisam');
+  host.persist();
+  assert.deepEqual(stuckCalls, [true], 'a terceira falha seguida mostra o aviso uma vez');
+  host.persist();
+  host.persist();
+  assert.deepEqual(stuckCalls, [true], 'falhas seguintes não repetem o aviso');
+  fs.rmSync(stateFile, {recursive: true});
+  host.persist();
+  assert.deepEqual(stuckCalls, [true, false], 'a gravação bem-sucedida limpa o aviso');
+  host.persist();
+  assert.deepEqual(stuckCalls, [true, false], 'persist sem mudança não volta a avisar');
 });
