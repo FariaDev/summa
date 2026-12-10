@@ -79,7 +79,7 @@ test('fora de locales/chat/agents e de hunt-*.mjs, nenhum hunt roda', () => {
   }
 });
 
-test('o workflow tem o job hunts-na-pr na PR, em ubuntu-24.04, usando o critério', () => {
+test('o workflow tem o job hunts-na-pr na PR, em ubuntu-26.04, usando o critério', () => {
   const text = fs.readFileSync(WORKFLOW, 'utf8');
   assert.match(text, /^\s+pull_request:\s*$/m,
     'hunts.yml sem o gatilho pull_request: o job hunts-na-pr nunca roda na PR');
@@ -88,8 +88,8 @@ test('o workflow tem o job hunts-na-pr na PR, em ubuntu-24.04, usando o critéri
   assert.ok(job, `job hunts-na-pr ausente em ${WORKFLOW}; esperado um job por PR com a seleção de hunts`);
   assert.match(job, /if:\s*github\.event_name == 'pull_request'/,
     `job hunts-na-pr sem a guarda de PR; recebido (trecho): ${job.split('\n').slice(0, 3).join(' | ')}`);
-  assert.match(job, /runs-on:\s*ubuntu-24\.04\b/,
-    'job hunts-na-pr fora do ubuntu-24.04 fixado (o latest é a imagem 26.04 sem libfuse2t64/x11-utils)');
+  assert.match(job, /runs-on:\s*ubuntu-26\.04\b/,
+    'job hunts-na-pr fora do ubuntu-26.04 fixado (#812; apt nunca em ubuntu-latest, ver ci-ubuntu-pin)');
   assert.match(job, /apt-get install/,
     'job hunts-na-pr sem as dependências do Electron por apt: hunt sob Xvfb não sobe');
   assert.match(job, /hunts-na-pr\.mts/,

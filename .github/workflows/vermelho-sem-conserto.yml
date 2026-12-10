@@ -30,10 +30,7 @@ jobs:
     if: >-
       startsWith(github.event.pull_request.title, 'SWF(bug)') ||
       contains(github.event.pull_request.labels.*.name, 'bug')
-    # ubuntu-24.04 fixado: o ubuntu-latest de hoje é a imagem 26.04
-    # (ubuntu26/20261207.23), sem libfuse2t64/x11-utils nas fontes dela.
-    # Migração ao 26.04: #812. https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # Testes de janela abrem Electron: o job leva mais que a versão só Node.
     timeout-minutes: 45
     defaults:
@@ -108,7 +105,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            xvfb libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 \
             libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
             libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libxtst6 poppler-utils
 

@@ -23,10 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # ubuntu-24.04 fixado: o ubuntu-latest de hoje é a imagem 26.04
-        # (ubuntu26/20261207.23), sem libfuse2t64/x11-utils nas fontes dela.
-        # Migração ao 26.04: #812. https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: [ubuntu-26.04, windows-latest, macos-latest]
     defaults:
       run:
         working-directory: desk
@@ -44,7 +41,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            xvfb libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 \
             libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
             libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libxtst6
 
@@ -97,10 +94,7 @@ jobs:
   # passo do binário reprova o job quando o download falha, sem pular calado.
   fumaca-opencode:
     name: fumaça (linux, OpenCode real)
-    # ubuntu-24.04 fixado: o ubuntu-latest de hoje é a imagem 26.04
-    # (ubuntu26/20261207.23), sem libfuse2t64/x11-utils nas fontes dela.
-    # Migração ao 26.04: #812. https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     defaults:
       run:
@@ -118,7 +112,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            xvfb libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 \
             libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
             libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libxtst6 poppler-utils
 

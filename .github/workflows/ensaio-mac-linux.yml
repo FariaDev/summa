@@ -18,9 +18,8 @@ name: Ensaio no macOS e no Linux
 # sobre a cópia temporária dele, como no caminho real. Detalhe no cabeçalho
 # de desk/scripts/update-native-rehearsal.mts.
 #
-# Linux fixo em ubuntu-24.04: a imagem 26.04 não tem libfuse2t64 nem x11-utils,
-# e o AppImage precisa do FUSE para montar (a instalação oficial do
-# instalador-linux.yml também roda sob xvfb por isso).
+# Linux em ubuntu-26.04 (#812): o AppImage precisa do FUSE para montar (a
+# instalação oficial do instalador-linux.yml também roda sob xvfb por isso).
 on:
   workflow_dispatch:
     inputs:
@@ -45,7 +44,7 @@ jobs:
           - platform: darwin
             runs-on: macos-latest
           - platform: linux
-            runs-on: ubuntu-24.04
+            runs-on: ubuntu-26.04
     runs-on: ${{ matrix.runs-on }}
     timeout-minutes: 60
     env:
@@ -68,7 +67,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libfuse2t64 xvfb x11-utils libgtk-3-0 libnss3 libasound2t64
+          sudo apt-get install -y libfuse2t64 xvfb x11-utils libgtk-3-0t64 libnss3 libasound2t64
 
       - name: Ensaio de atualização no macOS (DMG publicado)
         if: matrix.platform == 'darwin'
