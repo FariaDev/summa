@@ -1377,7 +1377,7 @@ function $aboutUpdateChildren(_s_0) {
   }
 }
 function $componentIds() {
-  return { $: "Con", head: "claude", tail: { $: "Con", head: "node", tail: { $: "Con", head: "xournal", tail: { $: "Nil" } } } };
+  return { $: "Con", head: "node", tail: { $: "Con", head: "xournal", tail: { $: "Nil" } } };
 }
 function $componentStateText(_s_0) {
   if (_s_0.$ === "CompOk") {
@@ -1467,18 +1467,11 @@ function $componentDescription_node(_isNode_0, _isXournal_0) {
     return $componentDescription_xournal(_isXournal_0);
   }
 }
-function $componentDescription_claude(_isClaude_0, _isNode_0, _isXournal_0) {
-  if (_isClaude_0) {
-    return $msg_msg("component.desc.claude");
-  } else {
-    return $componentDescription_node(_isNode_0, _isXournal_0);
-  }
-}
-function $componentDescription_pick(_isClaude_0, _isNode_0, _isXournal_0) {
-  return $componentDescription_claude(_isClaude_0, _isNode_0, _isXournal_0);
+function $componentDescription_pick(_isNode_0, _isXournal_0) {
+  return $componentDescription_node(_isNode_0, _isXournal_0);
 }
 function $componentDescription(_id_0) {
-  return $componentDescription_pick($$String_eq(_id_0, "claude"), $$String_eq(_id_0, "node"), $$String_eq(_id_0, "xournal"));
+  return $componentDescription_pick($$String_eq(_id_0, "node"), $$String_eq(_id_0, "xournal"));
 }
 function $componentHintNode(_parts_0) {
   return $view_viewEl("small", { $: "Con", head: $$view_attrClass("component-hint"), tail: { $: "Nil" } }, _parts_0);
@@ -2442,8 +2435,7 @@ var dialogsview_default = {
   componentShowsHint: run_lib((a0) => run_loop($componentShowsHint(a0)), 1),
   "componentDescription.xournal": run_lib((a0) => str_out(run_loop($componentDescription_xournal(a0))), 1),
   "componentDescription.node": run_lib((a0, a1) => str_out(run_loop($componentDescription_node(a0, a1))), 2),
-  "componentDescription.claude": run_lib((a0, a1, a2) => str_out(run_loop($componentDescription_claude(a0, a1, a2))), 3),
-  "componentDescription.pick": run_lib((a0, a1, a2) => str_out(run_loop($componentDescription_pick(a0, a1, a2))), 3),
+  "componentDescription.pick": run_lib((a0, a1) => str_out(run_loop($componentDescription_pick(a0, a1))), 2),
   componentDescription: run_lib((a0) => str_out(run_loop($componentDescription(str_in(a0)))), 1),
   componentHintNode: run_lib((a0) => run_loop($componentHintNode(a0)), 1),
   componentNote: run_lib((a0, a1, a2) => run_loop($componentNote(str_in(a0), str_in(a1), a2)), 3),

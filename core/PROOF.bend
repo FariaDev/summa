@@ -83,6 +83,5 @@ import ./proofs/guideview.bend as GuideView
 import ./proofs/activityview.bend as ActivityView
 import ./proofs/msg.bend as Msg
 import ./proofs/language.bend as Language
-import ./proofs/claudeversion.bend as ClaudeVersion
 import ./proofs/freemodels.bend as FreeModels
 import ./proofs/phonedrop.bend as PhoneDrop

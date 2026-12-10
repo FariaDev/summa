@@ -4,7 +4,7 @@ import ../updatenotice.bend as U
 import ../view.bend as V
 
 # ---------------------------------------------------------------------------
-# Contrato dos avisos de atualização do Claude Code (ticket #45).
+# Contrato dos avisos e ações de atualização de ferramentas (ticket #45).
 # Prefixo `upd_`.
 #
 # O que se garante, nesta ordem:

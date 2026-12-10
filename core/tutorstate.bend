@@ -22,9 +22,6 @@ import resume.bend as R
 #     guardada: chamar o tutor é o que está acontecendo;
 #   - sem resposta: "O tutor não atendeu." e o motivo devolvido pelo motor em
 #     uma frase, com Chamar de novo, Ver o log e Ajustes do Pi;
-#   - sem resposta porque o Claude Code está fora da faixa aceita (#51): a
-#     frase do catálogo (versão encontrada e faixa) e o conserto na frente —
-#     Atualizar Claude Code ou Abrir o Sobre —, com Chamar de novo e Ver o log;
 #   - desligado COM retomada guardada: onde a pessoa parou (linha em destaque)
 #     e o próximo passo (linha menor e apagada), com Retomar, Sessão nova e
 #     Esquecer. Ligado e com retomada guardada, o MESMO bloco segue à vista
@@ -191,32 +188,6 @@ def failedView(+reason: String) -> V.ViewNode:
     failedActions()
   )
 
-# ---------- Claude Code fora da faixa (#51) ----------
-
-# O conserto vem do núcleo `claudeversion.bend` (`fixFor`): "update" para
-# versão anterior ao mínimo ou ilegível, "about" para série nova. O motivo
-# chega como mensagem do catálogo (o host traduz) e entra inteiro: sem o corte
-# de `reasonLine`, que partiria os argumentos.
-def claudeFixButton(about: Bool) -> V.ViewNode:
-  match about:
-    case True{}:
-      button("state-claude-about", "ts-primary", M.msg("tutor.claude.about"), M.msg("tutor.claude.aboutTitle"), "OpenAbout")
-    case False{}:
-      button("state-claude-update", "ts-primary", M.msg("tutor.claude.update"), M.msg("tutor.claude.updateTitle"), "UpdateClaude")
-
-def claudeFixView(+fix: String, reason: String) -> V.ViewNode:
-  shell(
-    "error",
-    [V.attrData("fix", fix)],
-    leadView(say(M.msg("tutor.failed.lead"))),
-    [fineView(reason)],
-    [
-      claudeFixButton(String.eq(fix, "about")),
-      button("connect", "ts-secondary", M.msg("tutor.retry"), M.msg("tutor.retryTitle"), "Connect"),
-      button("state-log", "ts-ghost", M.msg("tutor.log"), M.msg("tutor.logTitle"), "OpenLog")
-    ]
-  )
-
 def failedBody(missing: Bool, +reason: String) -> V.ViewNode:
   match missing:
     case True{}:
@@ -224,12 +195,8 @@ def failedBody(missing: Bool, +reason: String) -> V.ViewNode:
     case False{}:
       failedView(reason)
 
-def errorView(noFix: Bool, +fix: String, +reason: String) -> V.ViewNode:
-  match noFix:
-    case True{}:
-      failedBody(opencodeMissing(reason), reason)
-    case False{}:
-      claudeFixView(fix, reason)
+def errorView(+reason: String) -> V.ViewNode:
+  failedBody(opencodeMissing(reason), reason)
 
 def resumeView(exercise: String, stopped: String, next: String) -> V.ViewNode:
   shell(
@@ -309,19 +276,19 @@ def idleView(online: Bool, hasRecord: Bool, exercise: String, stopped: String, n
     case False{}:
       offView(hasRecord, exercise, stopped, next)
 
-def stateView.failed(failed: Bool, online: Bool, reason: String, +fix: String, hasRecord: Bool, exercise: String, stopped: String, next: String) -> V.ViewNode:
+def stateView.failed(failed: Bool, online: Bool, reason: String, hasRecord: Bool, exercise: String, stopped: String, next: String) -> V.ViewNode:
   match failed:
     case True{}:
-      errorView(String.is_empty(fix), fix, reason)
+      errorView(reason)
     case False{}:
       idleView(online, hasRecord, exercise, stopped, next)
 
-def stateView.connecting(connecting: Bool, failed: Bool, online: Bool, reason: String, fix: String, hasRecord: Bool, exercise: String, stopped: String, next: String) -> V.ViewNode:
+def stateView.connecting(connecting: Bool, failed: Bool, online: Bool, reason: String, hasRecord: Bool, exercise: String, stopped: String, next: String) -> V.ViewNode:
   match connecting:
     case True{}:
       connectingView()
     case False{}:
-      stateView.failed(failed, online, reason, fix, hasRecord, exercise, stopped, next)
+      stateView.failed(failed, online, reason, hasRecord, exercise, stopped, next)
 
 # O bloco da coluna para os fatos do host: o estado do ponto de conexão
 # (`off`, `connecting`, `error` ou `online`; qualquer outro vale `off`), o
@@ -332,16 +299,5 @@ def stateView(+link: String, reason: String, hasRecord: Bool, exercise: String, 
     String.eq(link, "connecting"),
     String.eq(link, "error"),
     String.eq(link, "online"),
-    reason, "", hasRecord, exercise, stopped, next
-  )
-
-# O mesmo bloco quando o motivo do erro tem conserto (`fix`, de
-# `claudeversion.fixFor`: "update", "about" ou "" para nenhum). Vazio é
-# exatamente `stateView`.
-def stateViewFix(+link: String, reason: String, fix: String, hasRecord: Bool, exercise: String, stopped: String, next: String) -> V.ViewNode:
-  stateView.connecting(
-    String.eq(link, "connecting"),
-    String.eq(link, "error"),
-    String.eq(link, "online"),
-    reason, fix, hasRecord, exercise, stopped, next
+    reason, hasRecord, exercise, stopped, next
   )

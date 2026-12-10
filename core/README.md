@@ -100,9 +100,9 @@ A revisão humana leve olha os enunciados e as fronteiras, não o JS gerado.
 
 ## Módulos
 
-Hoje o `PROOF.bend` importa 70 módulos de prova (70 arquivos de leis, 3.072
-declarações `law`) e o build gera 68 saídas, todas em `desk/src/generated` (a Conversa e os
-14 módulos só dela saíram na #50; `claudeversion` entrou na #51; `overlay`, na #52;
+Hoje o `PROOF.bend` importa 75 módulos de prova (77 arquivos de leis, 3.082
+declarações `law`) e o build gera 75 saídas, todas em `desk/src/generated` (a Conversa e os
+14 módulos só dela saíram na #50; `claudeversion` entrou na #51 e saiu na #721; `overlay`, na #52;
 `ggbboard` e `toolmentions`, na #53; `freemodels`, na #44; `phonedrop`, na #36).
 
 - **`phonedrop.bend`** — a Foto do celular (#36): o fluxo do site local
@@ -118,7 +118,7 @@ declarações `law`) e o build gera 68 saídas, todas em `desk/src/generated` (a
   link, grava com `O_EXCL` e não sobrescreve. O tutor só escreve dentro da
   matéria (ou do workspace da Livre); o invariante não depende do motor.
 
-- **`updatenotice.bend`** — avisos de atualização do Claude Code: a
+- **`updatenotice.bend`** — avisos e ações de atualização de ferramentas: a
   decisão (linha do Sobre, ponto do ⚙, "mais nova que a testada", sem rede não
   é erro), a memória de "visto", "ignorar esta versão" e "lembrar depois", as
   frases do resultado e os nós de ação, confirmação e saída. O host só lê as
@@ -129,12 +129,6 @@ declarações `law`) e o build gera 68 saídas, todas em `desk/src/generated` (a
   sobreposições de página inteira (#52): aba inativa fica fora, ativa sem
   sobreposição aparece, com qualquer uma se esconde sem fechar (volta no mesmo
   lugar e com a mesma construção). O host só conta as sobreposições.
-
-- **`claudeversion.bend`** — a faixa de versões do Claude Code que a Mesa
-  aceita (#51): do mínimo até a série da testada (`tested-versions.json`),
-  mais nova na série só avisa, série nova/abaixo do mínimo/ilegível recusa; a
-  frase da recusa (chave do catálogo) e o conserto que a coluna do tutor
-  oferece. O host só lê `--version`.
 
 - **`conferir.bend`** — qual janela o Conferir captura (Xournal++ ou o
   programa escolhido; várias janelas → a da frente; app ausente → nunca outra
