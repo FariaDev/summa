@@ -69,7 +69,7 @@ const {
   validateDelivery, writeJsonAtomic: writeDescriptorAtomic, writeTurnMetadata,
   turnMetadataPatch, turnMetadataExists, clearTurnMetadata, pendingMessagesForRecovery, pendingMessagesOf,
 } = require('./conversation-turn.cjs');
-const {isPlainObject} = require('../plain-object.mts');
+const {engineVisible} = require('../../visible-engines.cjs'); const {isPlainObject} = require('../plain-object.mts');
 const {MAX_PATH, MAX_HANDOFF_BYTES, HANDOFF_KINDS, ORIGIN_ENGINES, validateOrigin, validateHandoff, validateHandoffOptions, sameValue} = require('./conversation-handoff.cjs');
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value));
 const isUuid = (value) => typeof value === 'string' && UUID_RE.test(value);
@@ -453,8 +453,7 @@ function startedFromPiPath(file) {
    vira `uncertain` — pode ter chegado e NUNCA é reenviada sozinha. Estados
    terminais (settled/refused) e conversas sem entrega ficam como estão.
    Se o app morreu antes da gravação do turno (#119), o arquivo pequeno é
-   levado para o descritor nesta abertura, uma vez só: a leitura comum nunca
-   o leva, só a recuperação. */
+   levado para o descritor nesta abertura, uma vez só; a leitura comum nunca o leva. */
 /** @param {any} file @param {{runtime?: any}} [options] */ function recoverNativeConversation(file, {runtime} = {}) {
   const current = readNativeConversation(file, {runtime});
   if (!current) {
@@ -464,6 +463,8 @@ function startedFromPiPath(file) {
   const status = current.delivery?.status;
   const uncertain = status === 'transmitting' || status === 'accepted';
   const messages = pendingMessagesForRecovery(file, current.messages);
+  /* Motor fora da vista (#888): mesma projeção em memória, sem escrever. */
+  if (!engineVisible(managedEngine(file) || current.engine)) return {...current, ...(messages ? {messages} : {}), ...(uncertain ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {})};
   if (uncertain || messages) {
     return updateNativeConversation(file, {
       ...(uncertain ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {}),

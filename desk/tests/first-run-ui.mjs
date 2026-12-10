@@ -215,9 +215,12 @@ const setupFacts=page=>page.evaluate(()=>{
   scenePdfs:[...document.querySelectorAll('#setup-scene [data-pdf]')].map(el=>el.textContent).filter(Boolean),
   sceneBrand:document.querySelector('#setup-scene .layer.brand')?getComputedStyle(document.querySelector('#setup-scene .layer.brand')).opacity:null,
   sceneApp:document.querySelector('#setup-scene .layer.app')?getComputedStyle(document.querySelector('#setup-scene .layer.app')).opacity:null,
-  /* Onde a cena, a fala e o título ficam: iguais em todo passo. */
+  /* Onde a cena, a fala e o título ficam: iguais em todo passo. A cena dentro
+     do cartão (compacto) e o tamanho dela sobre o cartão medem a legibilidade
+     (rodada 4, letra F), não um número solto de px. */
   place:(()=>{const top=sel=>{const el=document.querySelector(sel);return el&&shown(el)?Math.round(el.getBoundingClientRect().top):null;};
-   return {scene:top('#setup-scene'),speech:top('#setup-speech'),title:top(`#setup-card [data-step="${card.dataset.step}"] h1`),sceneH:Math.round(document.querySelector('#setup-scene')?.getBoundingClientRect().height||0)};})(),
+   const sceneR=document.querySelector('#setup-scene')?.getBoundingClientRect();
+   return {scene:top('#setup-scene'),speech:top('#setup-speech'),title:top(`#setup-card [data-step="${card.dataset.step}"] h1`),sceneH:Math.round(sceneR?.height||0),sceneW:Math.round(sceneR?.width||0),cardW:Math.round(cardBox.width),cardH:Math.round(cardBox.height),sceneInCard:!!(sceneR&&sceneR.top>=cardBox.top&&sceneR.bottom<=cardBox.bottom&&sceneR.left>=cardBox.left&&sceneR.right<=cardBox.right+1)};})(),
   cardInside:cardBox.left>=0&&cardBox.right<=innerWidth+1&&cardBox.bottom<=innerHeight+1,
   hScroll:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
   deskInert:!!document.querySelector('body > main')?.inert||!!document.querySelector('body > header')?.inert,
@@ -352,7 +355,20 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.scene,'welcome');
  assert.equal(f.cardInside,true,'900×650: o cartão cabe com a cena');
  assert.equal(f.hScroll,false,'900×650: sem rolagem horizontal');
+ /* Rodada 4, letra F: no compacto a cena mora dentro do cartão, em largura
+    de conteúdo — legibilidade se mede pela fração do cartão, não por px. */
+ assert.equal(f.place.sceneInCard,true,'900×650: a cena mora dentro do cartão, abaixo do texto do passo');
+ assert.ok(f.place.sceneW>=0.55*f.place.cardW,`900×650: a cena ocupa ${Math.round(100*f.place.sceneW/f.place.cardW)}% da largura do cartão (${f.place.sceneW}/${f.place.cardW}px)`);
  await shot(page,'cena-boas-vindas-900x650.png');
+ /* No passeio (texto curto) a cena cresce até o teto do breakpoint baixo e
+    ocupa o vazio abaixo da frase em vez de um selo no topo. */
+ await clickNext(page);
+ await page.waitForFunction(()=>document.querySelector('#setup-card')?.dataset.step==='tour',undefined,{timeout:10000});
+ f=await setupFacts(page);
+ assert.equal(f.place.sceneInCard,true,'passeio 900×650: a cena mora dentro do cartão');
+ assert.ok(f.place.sceneH>=0.4*f.place.cardH,`passeio 900×650: a cena ocupa ${Math.round(100*f.place.sceneH/f.place.cardH)}% da altura do cartão (${f.place.sceneH}/${f.place.cardH}px) — desenho legível, não selo`);
+ await page.locator('#setup-back').click();
+ await page.waitForFunction(()=>document.querySelector('#setup-card')?.dataset.step==='welcome',undefined,{timeout:10000});
  await setSize(ctx.app,page,WIDE);
  const welcomePlace=(await setupFacts(page)).place;
  const samePlace=(place,step)=>{

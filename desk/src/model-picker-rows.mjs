@@ -125,8 +125,7 @@ export function waitingRow(idPrefix = '') {
 }
 
 /* Duas camadas: o nome em cima; embaixo, os fatos do
-   modelo ou o provedor, conforme o grupo, e a política de dados do grátis. A
-   estrela fica fora da lista plana do Claude, que não tem favoritos. */
+   modelo ou o provedor, conforme o grupo, e a política de dados do grátis. */
 /** @param {PickerItem} item @param {RowContext} context @param {number} at */
 export function itemRow(item, context, at) {
   const notes = item.notes.map(text);
@@ -143,7 +142,6 @@ export function itemRow(item, context, at) {
   const tip = [context.short ? item.name : '', facts ? meta.textContent || '' : notes.join(' · ')].filter(Boolean).join('\n');
   if (tip) row.title = tip;
   row.querySelector('.model-row-text')?.append(meta);
-  if (context.kind === 'flat') return row;
   const defaultKey = context.defaultKey || '';
   const isDefault = !!defaultKey && item.key === defaultKey;
   if (isDefault) {

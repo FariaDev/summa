@@ -331,9 +331,14 @@ test('tela cheia de conteúdo misto: coluna de leitura e gráfico com a proporç
   const html = buildActivityDocument(SPEC, {id: 'act-abc12345', version: 1, hash: 'sha256:x', theme: 'light'});
   assert.match(html, /rememberChartRatios/, 'o quadro guarda a proporção dos gráficos fora da tela cheia');
   const rules = html.split('\n').filter((line) => line.includes(':not([data-figure=on])'));
-  assert.equal(rules.length, 3, `regras da tela cheia mista presentes (${rules.length})`);
+  assert.ok(rules.length >= 12, `regras da tela cheia mista presentes (${rules.length})`);
   assert.ok(rules.every((line) => line.startsWith(':where(')), `especificidade zero (${rules.find((l) => !l.startsWith(':where('))})`);
-  assert.ok(rules.some((line) => /#mesa-activity-root\)\{[^}]*width:min\(100%,760px\);margin-inline:auto/.test(line)), 'largura de leitura centralizada');
+  assert.ok(rules.some((line) => /#mesa-activity-root\)\{[^}]*width:min\(100%,940px\);margin-inline:auto/.test(line)), 'coluna alargada e centralizada (rodada 4)');
   assert.ok(rules.some((line) => /\[data-mesa-ratio\]\)\{[^}]*aspect-ratio:var\(--mesa-ratio\)/.test(line)), 'gráfico com a proporção que tinha');
-  assert.ok(!rules.some((line) => /font-size|zoom|scale\(/.test(line)), 'texto e controles não escalam');
+  /* Rodada 4, achado 6: em tela cheia a folha de base cresce (o miúdo a
+     1400px); o roteiro segue de fora, com a escala própria dele. */
+  assert.ok(rules.some((line) => /body\)\{font-size:16px;line-height:1\.55/.test(line)), 'a base cresce em tela cheia');
+  assert.ok(rules.some((line) => /button\)\{height:38px/.test(line)), 'os controles crescem em tela cheia');
+  const escala = rules.filter((line) => /font-size:(16|21|19|14)px|height:(38|32)px|min-height:80px|padding:9px 12px/.test(line));
+  assert.ok(escala.length >= 5 && escala.every((line) => line.includes(':not(:has(.qr))')), 'a escala exclui o roteiro, que já tem a sua (--qr-escala)');
 });

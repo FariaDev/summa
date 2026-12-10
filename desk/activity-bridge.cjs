@@ -463,7 +463,7 @@ function paramsHashOfToolInput(input, piece = false) {
     } catch { /* evento é observabilidade; a publicação já está no disco */ }
     return result;
   };
-  /* Caminho Claude: o handler só tem o campo reservado; a identidade real vem
+  /* Caminho do registry: o handler só tem o campo reservado; a identidade real vem
      do registry (hook PreToolUse). `callRef` do modelo sem registro não passa. */
   const publishFromTool = async (args) => {
     const {spec, paramsHash, activityId} = pickPayload(args);
@@ -477,7 +477,7 @@ function paramsHashOfToolInput(input, piece = false) {
       toolCallId: resolved.toolCallId,
       callRef,
       paramsHash,
-      engine: 'claude',
+      engine,
     });
   };
   /* Leitura pelo renderer: o item sai do store e garante que o runtime possa

@@ -79,7 +79,7 @@ function registerTutorPromptHost({registrar,live,runtime,FREE_ID,allowedXopp,ggb
   /* PDFs anexados: o host do chat já os validou ao soltar, mas o envio valida de
      novo (a fila e a bandeja podem vir do disco) e autoriza o caminho na conversa. */
   const pdfs=typeof authorizePdfs==='function'?authorizePdfs(payload.pdfs):[];
-  const pdfTool=kind==='claude'?'mcp__mesa__ler_pdf':'mesa_ler_pdf';
+  const pdfTool='mesa_ler_pdf';
   const pdfBlock=buildPdfAttachments({pdfs,language:live.languageHost.tutorLanguage(),tool:pdfTool});
   const studyContextOff=live.config.desk?.studyContext===false;
   const study=studyContextOff?{title:'',xopp:''}:cleanStudy(live.state.study);
@@ -168,7 +168,7 @@ function registerTutorPromptHost({registrar,live,runtime,FREE_ID,allowedXopp,ggb
    const record=conversations.readNativeConversation(live.session,{runtime});
    /* Motor/registro ausente: NADA foi escrito, então o cartão pode reenviar
       (antes ficava preso em "Enviando…"). */
-   if(!record)return {sent:false,retryable:true,error:kind==='claude'?'O registro desta sessão Claude está indisponível. Comece uma nova sessão; o arquivo existente foi preservado.':message('err.opencode.recordMissing')};
+   if(!record)return {sent:false,retryable:true,error:message('err.opencode.recordMissing')};
    const recovered=!live.bridge?conversations.recoverNativeConversation(live.session,{runtime}):record;
    if(recovered.delivery?.status==='uncertain'||live.bridge?.uncertain)return {sent:false,retryable:false,uncertain:true,error:'O envio anterior ficou incerto. Abra outra sessão para continuar sem repetir a mensagem.'};
    const imageList=promptImages(images);

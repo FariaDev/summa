@@ -175,7 +175,9 @@ test('apagar a conversa apaga só a pasta dela; anexo de outra (mesmo sem refer�
 
 test('a fala pendente do turno com imagem entra no descritor como anexo na recuperação', () => {
   withRuntime((runtime) => {
-    const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
+    /* Motor vivo: a recuperação persiste e externaliza o anexo; sessão antiga
+       projeta em memória sem escrever (#888). */
+    const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
     conversations.writeTurnMetadata(file, {pendingMessages: [{role: 'user', content: [IMAGE_A]}]});
     const recovered = conversations.recoverNativeConversation(file, {runtime});
     const image = imagesOf(recovered.messages)[0];

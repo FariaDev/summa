@@ -70,16 +70,14 @@ function systemLabel(run,platform){
 }
 
 /**
- * Claude Agent SDK e OpenCode, com a versão de quem está instalado.
+ * OpenCode, com a versão de quem está instalado.
  * @param {{run: RunCommand, env: NodeJS.ProcessEnv, home: string, config: any, runtime: string}} options
  * @returns {{engines: TriageEngine[], opencodeBin: string}}
  */
 function engineVersions({run,env,home,config,runtime}){
  const missing='não instalado';
- const sdk=packageVersion(path.join(deskDir,'node_modules','@anthropic-ai','claude-agent-sdk','package.json'));
  const opencodeBin=findOpenCodeLauncher({envPath:env.LEARNING_DESK_OPENCODE||'',configuredPath:config.opencodePath||'',runtime,home,env});
  return {opencodeBin,engines:[
-  {name:'Claude Agent SDK',version:sdk||missing},
   {name:'OpenCode',version:opencodeBin?(firstLine(run,opencodeBin,['--version'])||'não respondeu'):missing},
  ]};
 }

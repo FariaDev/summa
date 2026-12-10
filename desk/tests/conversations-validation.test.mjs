@@ -357,7 +357,9 @@ test('a entrega do arquivo do turno aparece na leitura comum mesclada', () => {
 });
 
 test('recuperação leva a pendente ao descritor mesmo sem entrega em voo, e dobra metadado órfão', () => {
-  const {runtime, file} = setup();
+  /* Motor vivo: só ele persiste a recuperação; sessão antiga projeta em
+     memória (#888, em atualizacao-152.test.mjs). */
+  const {runtime, file} = setup({engine: 'opencode'});
   turn.writeTurnMetadata(file, {pendingMessages: [fala('pergunta')]});
   const recovered = conversations.recoverNativeConversation(file, {runtime});
   assert.deepEqual(recovered.messages, [fala('pergunta')]);

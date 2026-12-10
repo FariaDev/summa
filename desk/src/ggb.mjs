@@ -158,8 +158,11 @@ function syncGgbHint(){
  const hint=$('#ggb-hint'),note=$('#ggb-board-note');
  if(!hint||!note)return;
  /* Com o estado do miolo visível (rodada 3, ajuste de revisão), a barra não
-    repete o carregando/a falha: ela volta à dica normal até ficar pronto. */
- if(boardLoading||boardFailed){note.hidden=true;hint.hidden=false;return;}
+    repete o carregando/a falha. No carregamento o miolo já mostra a dica da
+    barra (`ggb.bar.note`), então ela some dali para não repetir a frase na
+    tela (rodada 4); na falha o miolo diz outra coisa e a dica volta. */
+ if(boardLoading){note.hidden=true;hint.hidden=true;return;}
+ if(boardFailed){note.hidden=true;hint.hidden=false;return;}
  hint.hidden=!note.hidden;
 }
 function showBoardNote(note){
