@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nearestPageIndex} from '../src/pdf/pdf-scroll.mjs';
+import {anchoredScrollTop, nearestPageIndex, pageOffsets, scrollAnchorAt} from '../src/pdf/pdf-scroll.mjs';
 
 /* A varredura antiga, como referência de comportamento. */
 function reference(pages, center) {
@@ -44,4 +44,30 @@ test('empate fica com a página de cima, como antes', () => {
 
 test('sem páginas devolve 0', () => {
   assert.equal(nearestPageIndex([], 42), 0);
+});
+
+test('pageOffsets soma alturas e vão', () => {
+  assert.deepEqual(pageOffsets([100, 50, 200], 8), [0, 108, 166]);
+  assert.deepEqual(pageOffsets([], 8), []);
+  assert.deepEqual(pageOffsets([792], 8), [0]);
+});
+
+test('scrollAnchorAt acha a página sob o topo e o deslocamento nela', () => {
+  const offsets = pageOffsets([100, 100, 100], 8); // [0, 108, 216]
+  assert.deepEqual(scrollAnchorAt(offsets, 0), {index: 0, delta: 0});
+  assert.deepEqual(scrollAnchorAt(offsets, 107), {index: 0, delta: 107});
+  assert.deepEqual(scrollAnchorAt(offsets, 108), {index: 1, delta: 0});
+  assert.deepEqual(scrollAnchorAt(offsets, 130), {index: 1, delta: 22});
+  assert.deepEqual(scrollAnchorAt(offsets, 9999), {index: 2, delta: 9999 - 216});
+  assert.deepEqual(scrollAnchorAt([], 42), {index: 0, delta: 42});
+});
+
+test('anchoredScrollTop repõe a âncora depois da correção de alturas', () => {
+  const before = pageOffsets([100, 100, 100], 8);
+  const anchor = scrollAnchorAt(before, 130); // página 2, 22px dentro
+  const grewAbove = pageOffsets([300, 100, 100], 8);
+  assert.equal(anchoredScrollTop(grewAbove, anchor), 130 + 200, 'página acima cresceu: o topo acompanha');
+  const grewBelow = pageOffsets([100, 100, 500], 8);
+  assert.equal(anchoredScrollTop(grewBelow, anchor), 130, 'página abaixo cresceu: nada muda');
+  assert.equal(anchoredScrollTop([], anchor), 22, 'sem páginas: só o deslocamento');
 });

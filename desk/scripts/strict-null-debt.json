@@ -102,7 +102,7 @@
   "src/notify.mjs": 6,
   "src/offline-state.mjs": 8,
   "src/pdf/pdf-notes.mjs": 52,
-  "src/pdf/pdf.mjs": 32,
+  "src/pdf/pdf.mjs": 28,
   "src/phone/phone-photo.mjs": 8,
   "src/proc-tree.cjs": 3,
   "src/prototype-mixins.cjs": 1,
