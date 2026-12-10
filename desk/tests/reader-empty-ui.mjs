@@ -420,4 +420,38 @@ await withArtifacts('leitor-falha-pagina',async ctx=>{
  assert.deepEqual(errors,[],'sem erros na página');
 });
 
+/* Falha de prepare com o documento já na tela (#falhas, cenário 4): um
+   resize/zoom que quebra não troca o leitor pelo painel. O documento
+   continua visível, o prepare tenta de novo uma vez e o aviso sai no
+   balão, classificado. O painel com Abrir outro é só da abertura
+   (cenário acima), quando ainda não há documento utilizável. */
+await withArtifacts('leitor-falha-prepare-resize',async ctx=>{
+ const {page,errors,runtime}=await openDesk(ctx,'leitor-falha-prepare-resize',{two:false});
+ const good=path.join(runtime,'Bom.pdf');fs.writeFileSync(good,tinyPdf('Bom pagina 1'));
+ await ctx.app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},good);
+ await reader(page,0).locator('.reader-sheet .sheet-link').first().click();
+ await reader(page,0).locator('canvas').first().waitFor({timeout:20000});
+ /* A falha entra só no prepare, com o documento já mostrado: fake nomeado
+    (a janela não importa de tests/, por isso ele é definido aqui). */
+ await page.evaluate(async()=>{
+  const {S}=await import('./src/state.mjs');
+  function fakeQuebraGetPage(doc){doc.__prepareQuebradoChamadas=0;doc.getPage=async()=>{doc.__prepareQuebradoChamadas++;throw new Error('Page dictionary kid reference points to wrong type of object.');};}
+  fakeQuebraGetPage(S.panels[0].doc);
+ });
+ /* resizeWindow sem o settle do setSize: aqui o layout NÃO assenta de
+    propósito — o prepare quebrado mantém o documento no tamanho anterior. */
+ await resizeWindow(ctx.app,page,1100,800);
+ await page.waitForFunction(()=>{const el=document.querySelector('#toast');return el&&!el.hidden&&el.textContent.includes('preparar este PDF');},undefined,{timeout:20000});
+ assert.equal(await reader(page,0).locator('.pdf-failed').count(),0,'sem o painel de falha: o documento já estava na tela');
+ assert.ok(await reader(page,0).locator('.pdf-page').count()>=1,'a página continua visível');
+ assert.ok(await reader(page,0).locator('canvas').count()>=1,'o desenho da página continua na tela');
+ const chamadas=await page.evaluate(async()=>{const {S}=await import('./src/state.mjs');return S.panels[0].doc.__prepareQuebradoChamadas;});
+ assert.ok(chamadas>=2,`tentou de novo uma vez antes do balão (${chamadas} chamadas ao getPage)`);
+ const balao=await page.evaluate(()=>document.querySelector('#toast').textContent.trim());
+ assert.equal(balao,'Não consegui preparar este PDF: abra outro material.','o balão diz a frase do catálogo');
+ assert.ok(!balao.includes('Page dictionary'),'o erro cru do pdf.js não aparece na tela');
+ await shot(page,'falha-pdf-prepare-resize.png');
+ assert.deepEqual(errors,[],'sem erros na página');
+});
+
 console.log('READER EMPTY UI PASSED: zona de soltar, atalhos, arrasto e ações, nos dois temas, 1440×900 e 900×650.');
