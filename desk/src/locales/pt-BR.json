@@ -367,7 +367,7 @@
   "calc.err.invalid": "Expressão inválida. Use números, operadores e funções disponíveis.",
   "calc.err.tooLong": "Expressão muito longa.",
   "calc.err.undefined": "Resultado indefinido ou expressão inválida.",
-  "desk.save.stuck": "Não consegui salvar o estado da Mesa. Libere espaço no disco ou confira a permissão da pasta. Quando der certo, este aviso some.",
+  "desk.save.stuck": "Não salvei o estado da Mesa. Libere espaço ou confira a pasta.",
   "context.along": "Vai junto",
   "context.edit": "Editar",
   "context.captureName": "Captura do Xournal++",
