@@ -62,6 +62,9 @@ await withArtifacts('hunt-chat-delta-nova', async (ctx) => {
   await send({type: 'message_update', assistantMessageEvent: {type: 'text_delta', messageId: 'm-a1', contentIndex: 0, delta: 'primeira-fala'}});
   await send({type: 'message_end', message: {role: 'assistant', id: 'm-a1', content: [{type: 'text', text: 'primeira-fala'}]}});
   assert.equal((await state()).messageEnded, true, 'A: a marca de encerrada sobe no message_end');
+  /* Porteira de boot: a conexão de fundo pode remontar o histórico e
+     limpar a tela uma vez; daqui em diante a primeira fala já assentou. */
+  await pollUntil(bubbles, (list) => list.some((b) => b.includes('primeira-fala')), {what: 'a primeira fala assenta antes da segunda', timeout: 15000});
   await send({type: 'message_update', assistantMessageEvent: {type: 'text_delta', messageId: 'm-a2', contentIndex: 0, delta: 'segunda-fala'}});
   await send({type: 'message_update', assistantMessageEvent: {type: 'text_delta', messageId: 'm-a2', contentIndex: 0, delta: ' continua'}});
   await send({type: 'message_end', message: {role: 'assistant', id: 'm-a2', content: [{type: 'text', text: 'segunda-fala continua'}]}});
