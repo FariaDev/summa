@@ -97,23 +97,13 @@ function createPanel(root,variant){
  let keyFor='';
  let keyHint='';
  let genericId='';
- let timer=0;
- let fallbackTimer=0;
- /** @type {boolean|null} */
- let lastConnected=null;
+ let timer=0,fallbackTimer=0;
 
  /** @param {string} messageKey */
  const fail=(messageKey)=>{login={.../** @type {LoginState} */(login),phase:'failed',message:messageKey};clearTimer();repaint();};
  const clearTimer=()=>{if(timer)window.clearTimeout(timer);timer=0;};
- const clearFallbackRetry=()=>{if(fallbackTimer)window.clearTimeout(fallbackTimer);fallbackTimer=0;};
- /* Lista pronta só com linhas-reserva = catálogo frio do serve recém-subido:
-    reconsulta sozinho até os métodos assentarem, sem travar no Copiar. */
- function scheduleFallbackRetry(){
-  clearFallbackRetry();
-  if(result.state!=='ready'||providersSettled(result))return;
-  if(login&&['starting','waiting','code','finishing'].includes(login.phase))return;
-  fallbackTimer=window.setTimeout(()=>{fallbackTimer=0;if(root.isConnected)refresh({force:true}).catch(()=>{});},15000);
- }
+ /* Lista só com linhas-reserva = catálogo frio do serve: reconsulta sozinho até assentar, sem travar no Copiar. */
+ function scheduleFallbackRetry(){if(fallbackTimer)window.clearTimeout(fallbackTimer);fallbackTimer=result.state==='ready'&&!providersSettled(result)&&!(login&&['starting','waiting','code','finishing'].includes(login.phase))?window.setTimeout(()=>{fallbackTimer=0;if(root.isConnected)refresh({force:true}).catch(()=>{});},15000):0;}
 
  function schedule(){
   clearTimer();
@@ -169,7 +159,6 @@ function createPanel(root,variant){
  }
 
  async function startOAuth(providerId,methodID){
-  clearFallbackRetry();
   if(!methodID){fail('opencodeProviders.failed');return;}
   if(login&&login.phase!=='complete'&&login.phase!=='failed'&&login.phase!=='cancelled')await cancelLogin({quiet:true});
   keyFor='';keyHint='';login={phase:'starting',kind:'oauth',provider:providerId,methodID,attemptID:'',url:'',instructions:'',mode:'auto',browser:true,deadline:0,busy:false,message:'',needCode:false};
@@ -416,12 +405,8 @@ function createPanel(root,variant){
    nodes.push(list,genericBlock());
   }
   root.replaceChildren(...nodes);
-  /* A primeira abertura lê este sinal para manter o painel visível com o
-     tutor ligado enquanto nenhum provedor estiver conectado. */
-  if(result.state==='ready'){
-   const anyConnected=result.providers.some(provider=>provider.status==='connected')||result.others.some(provider=>provider.status==='connected');
-   if(anyConnected!==lastConnected){lastConnected=anyConnected;window.dispatchEvent(new CustomEvent('desk-providers-result',{detail:{anyConnected}}));}
-  }
+  /* A primeira abertura lê este sinal para manter o painel visível com o tutor ligado enquanto nada estiver conectado. */
+  if(result.state==='ready'){const anyConnected=String(result.providers.some(p=>p.status==='connected')||result.others.some(p=>p.status==='connected'));if(root.dataset.connected!==anyConnected){root.dataset.connected=anyConnected;window.dispatchEvent(new CustomEvent('desk-providers-result',{detail:{anyConnected:anyConnected==='true'}}));}}
  }
 
  async function refresh({force=false}={}){
@@ -430,7 +415,6 @@ function createPanel(root,variant){
   if(!force&&loaded&&result.state==='ready'){repaint();return;}
   if(!force&&Date.now()-lastAttempt<3000){repaint();return;}
   lastAttempt=Date.now();
-  clearFallbackRetry();
   result={...result,state:'loading'};
   repaint();
   loading=(async()=>{
