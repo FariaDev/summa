@@ -3,12 +3,12 @@ import {bindPointerDrag} from '../pointer-drag.mjs';
 import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from './pdfjs-loader.mjs';
 import {nearestPageIndex} from './pdf-scroll.mjs';
 import {icon} from '../../icons.mjs';
-import {$,S,toast,save,updateContextSummary,updateWindowTitle,layoutSnapshot,loadCourse} from '../state.mjs';
+import {$,S,toast,save,updateContextSummary,updateWindowTitle,layoutSnapshot,loadCourse,deskLogError} from '../state.mjs';
 import {addAttachments,hideQuoteButton,MAX_ATTACH,MAX_ATTACH_BYTES} from '../chat/chat.mjs';
 import findCore from '../generated/find.core.js';
 import pdfView from '../generated/pdfview.core.js';
 import pdfPage from '../generated/pdfpageview.core.js';
-import {panelShellNode,printedRowNode,dropHintNode,viewportNode,dividerNode,rotateBtnNode,collapseBtnNode,optionNodes,pageAria,findButtonLabel,rotateToast,printedStatusText,printedCurrentText,printedOwnHint,printedOffsetTitle,printedInvalidText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedNoApiHint,printedSavedOffsetText,dropInvalidText,dropUnavailableText,dropOpenedText} from './pdf-page-view.mjs';
+import {panelShellNode,printedRowNode,dropHintNode,viewportNode,dividerNode,rotateBtnNode,collapseBtnNode,optionNodes,pageAria,findButtonLabel,rotateToast,printedStatusText,printedCurrentText,printedOwnHint,printedOffsetTitle,printedInvalidText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedNoApiHint,printedSavedOffsetText,dropInvalidText,dropUnavailableText,dropOpenedText,pdfFailText} from './pdf-page-view.mjs';
 import readerSheet from '../generated/readersheet.core.js';
 import {applyIcons,build,renderInto,renderChildren} from '../view-host.mjs';
 import {navBack,toggleNav} from '../nav-loader.mjs';
@@ -20,7 +20,7 @@ import {createMaterialPicker} from '../material-picker-ui.mjs';
 import {text as uiText,t as uiT} from '../ui-text.mjs';
 import {message as uiMessage,parseMessage} from '../i18n.mjs';
 import {roundNat, toNat} from '../bend-nat.mjs';
-import {causeArg} from '../error-detail.mjs';
+import {causeText} from '../error-detail.mjs';
 import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
 import {centerFindMark,findAnchorPage,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
@@ -602,11 +602,14 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
    if(id!==this.version)return false;
    this.loading=false;
    this.doc=null;
-   this.failReason=causeArg(e)||uiT('pdf.view.failedUnknown');
+   /* A tela mostra a frase classificada do catálogo (#falhas, cenário 4);
+      o erro cru (pdf.js/Node) fica no log, sem caminho pessoal. */
+   this.failReason=pdfFailText(e);
+   deskLogError(`PDF não abriu: ${causeText(e)}`);
    this.paintViewport();
    this.paintPrinted();
    updateWindowTitle();
-   toast(e?.message||uiMessage('pdf.view.failed',{reason:this.failReason}));
+   toast(pdfFailText(e));
    return false;
   }}
  // Sumário do documento (pdf.js `getOutline` com o destino resolvido): lista
