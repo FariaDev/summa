@@ -42,6 +42,28 @@ const openOverlays=()=>document.querySelectorAll(OVERLAY_SELECTOR).length;
    captura parada (`ggbFreeze` no host) e o retângulo só vai uma vez, no fim. */
 /** @type {{frozen: boolean, shot: HTMLImageElement | null, freezing: Promise<any>}} */
 const ggbDrag={frozen:false,shot:null,freezing:Promise.resolve()};
+/* Carga do applet (rodada 3, achado 1): enquanto carrega ou depois da falha, o
+   miolo mostra o estado no padrão do vazio do Caderno em vez do branco da view
+   nativa — para isso a view fica coberta (ver `sendGgbRect`). */
+let boardLoading=false;
+let boardFailed=false;
+function renderGgbState(){
+ const state=$('#ggb-state');
+ if(!state)return;
+ state.hidden=!boardLoading&&!boardFailed;
+ if(state.hidden)return;
+ $('#references').style.setProperty('--ggb-bar-h',`${ggbArea().top}px`);
+ const title=$('#ggb-state-title'),body=$('#ggb-state-body'),retry=$('#ggb-state-retry');
+ if(boardFailed){
+  title.textContent=t('ggb.state.failed.title');
+  body.textContent=t('ggb.state.failed.body');
+  retry.hidden=false;
+ }else{
+  title.textContent=t('ggb.bar.loading');
+  body.textContent=t('ggb.bar.note');
+  retry.hidden=true;
+ }
+}
 function ggbArea(){
  const ref=$('#references').getBoundingClientRect(),bar=$('#ggb-bar');
  return {x:Math.round(ref.left),y:Math.round(ref.top+bar.offsetHeight),width:Math.round(ref.width),height:Math.round(Math.max(0,ref.height-bar.offsetHeight)),top:bar.offsetHeight};
@@ -76,6 +98,7 @@ export async function thawGgbView(){
 }
 export function sendGgbRect(){
  if(ggbDrag.frozen)return Promise.resolve();
+ if(boardLoading||boardFailed)renderGgbState();
  const state=overlayCore.viewState(!!S.ggbActive,openOverlays()).$;
  if(state==='ViewOff')return Promise.resolve();
  const {x,y,width,height}=ggbArea();
@@ -83,7 +106,11 @@ export function sendGgbRect(){
     (0×0) faria o host encostar a view em 1×1 e o applet recarregaria (#98).
     Sem área, a view só se cobre e guarda o último retângulo para a volta. */
  const rect=width>0&&height>0?{x,y,width,height}:null;
- return window.desk.ggbShow({visible:true,covered:state==='ViewCovered'||!rect,...(rect?{rect}:{})}).catch(()=>{});
+ /* Carregando ou falho: a view fica coberta e o miolo mostra o estado do DOM
+    por baixo — a view nativa por cima dele apagaria o aviso (o branco da
+    captura da rodada 3). Coberta, a sonda do host segue e o `ggb-ready`
+    tardio descobre a view no mesmo retângulo. */
+ return window.desk.ggbShow({visible:true,covered:state==='ViewCovered'||!rect||boardLoading||boardFailed,...(rect?{rect}:{})}).catch(()=>{});
 }
 window.addEventListener('resize',()=>{if(S.ggbActive)sendGgbRect();});
 /* A coluna das referências muda de largura sem `resize` da janela (divisor pelo
@@ -142,8 +169,6 @@ function showBoardNote(note){
 /* A barra espelha o carregamento do applet (auditoria de UI/UX, rodada 1,
    A4): "Carregando…" desde a abertura até o `ggb-ready` chegar; falha fica à
    vista (sem o temporizador do aviso de uso) até a aba fechar ou reabrir. */
-let boardLoading=false;
-let boardFailed=false;
 function showBoardLoading(){
  boardLoading=true;
  boardFailed=false;
@@ -153,6 +178,7 @@ function showBoardLoading(){
  el.textContent=t(el.dataset.i18n);
  el.hidden=false;
  syncGgbHint();
+ renderGgbState();
 }
 function hideBoardLoading(){
  if(!boardLoading&&!boardFailed)return;
@@ -164,9 +190,10 @@ function hideBoardLoading(){
  el.textContent='';
  el.hidden=true;
  syncGgbHint();
+ renderGgbState();
 }
 window.desk.onGgbReady?.((status)=>{
- if(status?.ok){hideBoardLoading();return;}
+ if(status?.ok){hideBoardLoading();if(S.ggbActive)sendGgbRect();return;}
  if(!S.ggbActive)return;
  boardLoading=false;
  boardFailed=true;
@@ -176,6 +203,8 @@ window.desk.onGgbReady?.((status)=>{
  el.textContent=t(el.dataset.i18n);
  el.hidden=false;
  syncGgbHint();
+ renderGgbState();
+ sendGgbRect();
 });
 export function showBoardStatus(status){
  const back=$('#ggb-back');
@@ -187,7 +216,15 @@ export function showBoardStatus(status){
 }
 window.desk.onGgbBoard?.(showBoardStatus);
 window.desk.ggbBoard?.().then(showBoardStatus).catch(()=>{});
-window.addEventListener('desk-language',()=>window.desk.ggbBoard?.().then(showBoardStatus).catch(()=>{}));
+window.addEventListener('desk-language',()=>{renderGgbState();window.desk.ggbBoard?.().then(showBoardStatus).catch(()=>{});});
+/* Tentar de novo (rodada 3, achado 1): o host recarrega o documento do applet
+   e o `ggb-ready` do documento novo é o sinal real de pronto ou de nova
+   falha — sem timer no renderer. */
+$('#ggb-state-retry').onclick=async()=>{
+ showBoardLoading();
+ sendGgbRect();
+ try{await window.desk.ggbRetry?.();}catch(e){toast(e.message);}
+};
 $('#ggb-back').onclick=async()=>{
  try{
   const result=await window.desk.ggbRestore();

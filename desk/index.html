@@ -74,6 +74,16 @@
       <small id="ggb-board-note" class="ggb-board-note" role="status" aria-live="polite" hidden></small>
       <small id="ggb-hint" data-i18n="ggb.bar.note">Peça ao tutor para construir e conferir aqui.</small>
     </div>
+    <!-- Estado do applet (carregando/falha) no padrão do vazio do Caderno: a view
+         nativa fica coberta enquanto ele não está pronto, então o miolo nunca
+         é um branco sem explicação (rodada 3 de UI/UX, achado 1). -->
+    <div id="ggb-state" hidden>
+      <div class="review-empty-block ggb-state-block">
+        <h2 class="review-empty-title" id="ggb-state-title"></h2>
+        <p class="review-empty" id="ggb-state-body"></p>
+        <button type="button" id="ggb-state-retry" data-i18n="talk.retry" hidden>Tentar de novo</button>
+      </div>
+    </div>
     <div id="review-bar" hidden></div>
     <div id="review-view" hidden></div>
     <!-- Sessão livre (aba Livre, src/study/free-study.mjs): cabeçalho da sessão e o

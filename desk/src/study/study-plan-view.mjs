@@ -155,6 +155,9 @@ function renderPop() {
   const nowId = plan.currentTaskId(cur);
   const canLink = !!visiblePageRef();
   const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes'), value: cur.notes});
+  /* Sem tarefas, uma frase de convite no padrão do vazio do Caderno/Livre
+     diz o que escrever em "Nova tarefa" (rodada 3, achado 5). */
+  const emptyInvite = cur.tasks.length ? null : make('p', {class: 'study-plan-empty review-empty'}, [t('plan.empty')]);
   pop.replaceChildren(
     make('div', {class: 'study-plan-head'}, [
       make('span', {}, [t('plan.title')]),
@@ -162,6 +165,7 @@ function renderPop() {
       atTaskLimit ? make('p', {id: 'study-plan-task-limit'}, [t('plan.taskLimit', {max: plan.PLAN_LIMITS.tasks})]) : null,
     ]),
     make('div', {class: 'study-plan-list'}, cur.tasks.map((task, index) => taskRow(task, nowId, index, cur.tasks.length, canLink))),
+    ...(emptyInvite ? [emptyInvite] : []),
     make('button', {type: 'button', class: 'study-plan-add cfg-layout-prefer-add', 'data-action': 'add', ...(atTaskLimit ? {disabled: '', 'aria-describedby': 'study-plan-task-limit'} : {})}, [t('plan.add')]),
     make('div', {class: 'study-plan-notes'}, [make('label', {class: 'study-plan-label', for: 'study-plan-notes'}, [t('plan.notes')]), notes]),
     examSection(cur.exams ?? []),

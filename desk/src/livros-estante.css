@@ -39,6 +39,10 @@ main:has(>#livros-shelf:not([hidden]))>:not(#livros-shelf){display:none!importan
 .livros-adicionar:hover:enabled{background:var(--hover);border-color:var(--accent-fill)}
 .livros-adicionar .icon{width:23px;height:23px;color:var(--muted)}
 .livros-erro{grid-column:1/-1;margin:0;padding:12px;color:var(--danger-text)}
+/* Vazio da estante (rodada 3, achado 4): o bloco do Caderno (`.review-empty-*`)
+   atravessa a grade e fica centrado, com o cartão de adicionar abaixo dele. */
+.livros-vazio{grid-column:1/-1}
+.livros-novo-vazio{grid-column:1/-1;justify-self:center;width:min(260px,100%)}
 .livros-arxiv{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-sm)}
 .livros-arxiv label{color:var(--muted)}
 .livros-arxiv-linha{display:flex;gap:6px;min-width:0}
