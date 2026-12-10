@@ -67,14 +67,17 @@ await withArtifacts('livros-estante-abrir-falha',async ctx=>{
  const erro=page.locator('.livros-erro');
  await erro.first().waitFor({state:'visible',timeout:30000});
  assert.equal(await erro.count(),1,'um só aviso: dentro do cartão, nunca duplicado na grade');
- assert.equal((await erro.textContent()).trim(),'Não consegui abrir este livro. O arquivo pode estar corrompido; adicione de novo ou escolha outro.','o aviso diz o que fazer, sem código cru');
+ assert.equal((await erro.textContent()).trim(),'Não consegui abrir este livro. Adicione de novo ou escolha outro.','o aviso diz o que fazer, sem código cru');
  assert.equal(await page.locator('.livros-card .livros-erro').count(),1,'o aviso mora no cartão do livro');
  const [caixaCartao,caixaErro]=await Promise.all([cartao.boundingBox(),erro.boundingBox()]);
  assert.ok(caixaCartao&&caixaErro,'cartão e aviso têm caixa');
  assert.ok(caixaErro.x>=caixaCartao.x&&caixaErro.x+caixaErro.width<=caixaCartao.x+caixaCartao.width,'o aviso fica na coluna do cartão');
  /* A 900 px o aviso segue à vista sem rolar a longa estante. */
  await resizeWindow(app,page,900,650);
- await page.waitForTimeout(400);
+ await page.waitForFunction(()=>{
+  const el=document.querySelector('.livros-erro');if(!el)return false;
+  const r=el.getBoundingClientRect();return r.y>=0&&r.bottom<=innerHeight;
+ },undefined,{timeout:10000});
  const caixa900=await erro.boundingBox();
  assert.ok(caixa900&&caixa900.y>=0&&caixa900.y+caixa900.height<=650,`a 900 px o aviso está na tela (y=${caixa900?.y}, altura=${caixa900?.height})`);
 });
