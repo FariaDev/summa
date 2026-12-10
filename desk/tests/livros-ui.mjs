@@ -71,6 +71,8 @@ await withArtifacts('livros',async ctx=>{
  assert.match(await vazioTitulo.evaluate(el=>getComputedStyle(el).fontFamily),/STIX/,'estante vazia: título na serifada do Caderno');
  const caixaVazio=await vazioTitulo.boundingBox(),caixaCartao=await adicionar.boundingBox();
  assert.ok(caixaVazio&&caixaCartao&&caixaCartao.y>caixaVazio.y,'estante vazia: o cartão fica abaixo do título');
+ const caixaBloco=await page.locator('.livros-vazio').boundingBox();
+ assert.ok(caixaBloco&&caixaCartao&&Math.abs(caixaBloco.x-caixaCartao.x)<=2,'estante vazia: título e cartão partilham a borda esquerda');
  assert.equal(await page.locator('#livros-arxiv-link').isVisible(),true,'estante vazia: o campo do arXiv segue como ação');
  await shot(page,'02-estante-vazia');
  await barraCompacta(app,page);

@@ -33,6 +33,8 @@ await withArtifacts('ggb-estado', async (ctx) => {
   assert.equal((await page.locator('#ggb-state-title').textContent()).trim(), 'Carregando o GeoGebra…', 'carregando: título serifado do estado');
   assert.equal((await page.locator('#ggb-state-body').textContent()).trim(), 'Peça ao tutor para construir e conferir aqui.', 'carregando: a frase do vazio orienta enquanto sobe');
   assert.equal(await page.locator('#ggb-state-retry').isHidden(), true, 'carregando: ainda sem botão de tentar de novo');
+  assert.equal(await page.locator('#ggb-board-note').isHidden(), true, 'carregando: a barra não repete o miolo');
+  assert.equal((await page.locator('#ggb-hint').textContent()).trim(), 'Peça ao tutor para construir e conferir aqui.', 'carregando: a barra volta à dica normal');
   assert.match(await page.locator('#ggb-state-title').evaluate((el) => getComputedStyle(el).fontFamily), /STIX/, 'carregando: título na serifada do vazio do Caderno');
   if (process.env.MESA_REVIEW_SHOTS) await reviewShot(estado, screenshotDirectory('ggb-estado-carregando'), 'carregando.png');
 
@@ -42,7 +44,8 @@ await withArtifacts('ggb-estado', async (ctx) => {
   assert.equal((await page.locator('#ggb-state-body').textContent()).trim(), 'Tente de novo. Se continuar assim, feche e reabra a aba GeoGebra.', 'falha: a frase diz o que houve e o próximo passo');
   assert.equal(await page.locator('#ggb-state-retry').isVisible(), true, 'falha: o botão de tentar de novo aparece');
   assert.equal((await page.locator('#ggb-state-retry').textContent()).trim(), 'Tentar de novo', 'falha: o botão reaproveita o rótulo existente');
-  assert.match((await page.locator('#ggb-board-note').textContent()) || '', /^O GeoGebra não carregou\./, 'falha: a barra conta a mesma falha');
+  assert.equal(await page.locator('#ggb-board-note').isHidden(), true, 'falha: a barra não repete o miolo nem contradiz o botão');
+  assert.equal((await page.locator('#ggb-hint').textContent()).trim(), 'Peça ao tutor para construir e conferir aqui.', 'falha: a barra volta à dica normal');
   if (process.env.MESA_REVIEW_SHOTS) await reviewShot(estado, screenshotDirectory('ggb-estado-falha'), 'falha.png');
 
   /* A 900px o estado começa abaixo da barra, mesmo com a barra em duas linhas. */

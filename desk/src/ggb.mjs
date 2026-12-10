@@ -63,6 +63,7 @@ function renderGgbState(){
   body.textContent=t('ggb.bar.note');
   retry.hidden=true;
  }
+ syncGgbHint();
 }
 function ggbArea(){
  const ref=$('#references').getBoundingClientRect(),bar=$('#ggb-bar');
@@ -154,8 +155,12 @@ let noteTimer=0;
    "Carregando…" ou a falha), a dica estática some; ela só volta quando o
    aviso sai de cena — as duas juntas estouravam a altura da barra. */
 function syncGgbHint(){
- const hint=$('#ggb-hint');
- if(hint)hint.hidden=!$('#ggb-board-note').hidden;
+ const hint=$('#ggb-hint'),note=$('#ggb-board-note');
+ if(!hint||!note)return;
+ /* Com o estado do miolo visível (rodada 3, ajuste de revisão), a barra não
+    repete o carregando/a falha: ela volta à dica normal até ficar pronto. */
+ if(boardLoading||boardFailed){note.hidden=true;hint.hidden=false;return;}
+ hint.hidden=!note.hidden;
 }
 function showBoardNote(note){
  const el=$('#ggb-board-note');
