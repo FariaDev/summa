@@ -215,12 +215,14 @@ export function createDemo(content, ink, picker) {
     e.target.value = '';
   });
   renderCaderno();
-  // A tentativa só começa a se escrever quando a demo aparece; fora da tela, as animações param.
+  // A tentativa começa a se escrever assim que o palco entra na tela: esperar um quarto
+  // dele visível deixava a primeira vista como imagem parada (rodada 3, achado 10);
+  // fora da tela, as animações param.
   let started = false;
   new IntersectionObserver(([entry]) => {
     stage.dataset.offscreen = String(!entry.isIntersecting);
     if (entry.isIntersecting && !started) { started = true; loadCourse('calc1'); }
-  }, {threshold: .25}).observe(stage);
+  }, {threshold: 0}).observe(stage);
 
   return {
     conferir, setTab, setMini, resetChat, highlight,

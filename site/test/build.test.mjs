@@ -86,7 +86,9 @@ test('site não oferece instalar o Claude Code e o macOS diz Apple Silicon (#579
       assert.match(page, /Apple Silicon/, 'o download do macOS avisa a arquitetura');
     }
     const css = await readFile(join(out, 'assets/style.css'), 'utf8');
-    assert.match(css, /@container site \(max-width:560px\)[\s\S]*?flex-wrap:wrap/, 'a 390 px as abas quebram para a linha de baixo, todas à vista');
+    const bloco560 = css.slice(css.indexOf('@container site (max-width:560px)'), css.indexOf('@container site (max-width:359px)'));
+    assert.match(bloco560, /\.os-tabs\{[^}]*mask-image:linear-gradient/, 'a 390 px as abas de Conectar rolam em fileira única, com véu na borda (rodada 3, achado 12)');
+    assert.doesNotMatch(bloco560, /\.os-tabs\{[^}]*flex-wrap/, 'a 390 px as abas não quebram em duas fileiras');
   } finally {
     await rm(out, {recursive: true, force: true});
   }
