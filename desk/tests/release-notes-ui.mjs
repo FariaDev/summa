@@ -30,13 +30,13 @@ await withArtifacts('release-notes',async ctx=>{
  assert.equal(await page.locator(`${DIALOG} #release-notes-title`).textContent(),'Novidades');
  assert.match(await page.locator(`${DIALOG} .release-note h2`).first().textContent(),/OpenCode/);
  const logins=await page.locator(`${DIALOG} [data-login]`).evaluateAll(rows=>rows.map(row=>row.dataset.login));
- assert.deepEqual(logins,['go','chatgpt','claude','grok','others'],'os provedores que a janela ensina');
+ assert.deepEqual(logins,['go','chatgpt','grok','others'],'os provedores que a janela ensina');
  const commands=await page.locator(`${DIALOG} .release-command code`).allTextContents();
  assert.ok(commands.some(line=>/auth login opencode-go$/.test(line)),'OpenCode Go');
  assert.equal(await page.locator(`${DIALOG} [data-login="go"] .release-signup`).count(),1,'o Go tem onde assinar');
  assert.equal(await page.locator(`${DIALOG} .release-card`).count(),5,'a parte de baixo são cartões curtos');
  assert.ok(commands.some(line=>/auth login openai$/.test(line)),'ChatGPT');
- assert.ok(commands.includes('claude auth login')&&commands.some(line=>/auth login claude-agent$/.test(line)),'Claude: conta e ligação');
+ assert.ok(!commands.some(line=>/claude/i.test(line)),'sem comando do Claude: o login é só do OpenCode');
  assert.ok(commands.some(line=>/auth login xai$/.test(line)),'Grok');
  assert.equal(await page.locator(`${DIALOG} .release-body`).evaluate(body=>body.scrollWidth<=body.clientWidth),true,'sem rolagem lateral');
  for(const theme of ['light','dark']){
