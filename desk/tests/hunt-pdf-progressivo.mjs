@@ -154,14 +154,19 @@ await withArtifacts('pdf-progressivo', async ctx => {
     ok => ok === true,
     {what: 'preenchimento aplicando com _layingOut aceso', timeout: 30000},
   );
-  const pendingDuringFill = await page.evaluate(() => {
-    const panel = window.__progressivoPanel;
-    const box = panel.q('.pdf-viewport');
-    panel._scrollWitness = null;
-    box.dispatchEvent(new Event('scroll'));
-    return panel._gotoPending;
+  // Rolagem da pessoa de verdade (escrita no scrollTop, sem evento sintético
+  // nem zerar a testemunha na mão): o evento real cancela o goto mesmo com
+  // `_layingOut` aceso — e esperá-lo aqui garante que nenhum evento de
+  // compensação atrasado caia depois do próximo goto.
+  await page.evaluate(() => {
+    const box = window.__progressivoPanel.q('.pdf-viewport');
+    box.scrollTop += 500;
   });
-  assert.equal(pendingDuringFill, null, 'rolagem da pessoa no meio do preenchimento cancela o goto');
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel._gotoPending),
+    v => v === null,
+    {what: 'rolagem da pessoa no meio do preenchimento cancela o goto', timeout: 30000},
+  );
   await page.evaluate(() => {
     window.requestAnimationFrame = window.__origRaf;
     for (const cb of window.__rafQueue.splice(0)) cb();
