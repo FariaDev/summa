@@ -460,15 +460,16 @@ function startedFromPiPath(file) {
     if (managedUuid(file) && fs.existsSync(file)) throw corruptError(file);
     return null;
   }
-  const status = current.delivery?.status;
-  const uncertain = status === 'transmitting' || status === 'accepted';
+  const uncertain = ['transmitting', 'accepted'].includes(current.delivery?.status);
   const messages = pendingMessagesForRecovery(file, current.messages);
+  /* #904: já gravada, a pendente entra na fold com as mensagens atuais; sem isso o ramo que a preserva a reescreve e ela duplica. */
+  const recorded = messages === null && pendingMessagesOf(file) !== null;
   /* Motor fora da vista (#888): mesma projeção em memória, sem escrever. */
   if (!engineVisible(managedEngine(file) || current.engine)) return {...current, ...(messages ? {messages} : {}), ...(uncertain ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {})};
-  if (uncertain || messages) {
+  if (uncertain || messages || recorded) {
     return updateNativeConversation(file, {
       ...(uncertain ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {}),
-      ...(messages ? {messages} : {}),
+      ...((messages || (recorded && current.messages)) ? {messages: messages || current.messages} : {}),
     }, {runtime});
   }
   if (turnMetadataExists(file)) return updateNativeConversation(file, {}, {runtime});

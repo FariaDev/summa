@@ -55,6 +55,21 @@ function $sameNativeIdentity(_existing_0, _requested_0) {
 function $canChangeControls(_busy_0, _hasTurn_0, _permissionPending_0, _uncertain_0) {
   return $Bool_and($$canBegin(_busy_0, _uncertain_0), $$Bool_and($$Bool_not(_hasTurn_0), $$Bool_not(_permissionPending_0)));
 }
+function $pendingRecorded(_identityKnown_0, _sameDelivery_0, _terminal_0, _contentMatches_0) {
+  if (!_identityKnown_0) {
+    return _contentMatches_0;
+  } else {
+    if (!_sameDelivery_0) {
+      return false;
+    } else {
+      if (_terminal_0) {
+        return true;
+      } else {
+        return _contentMatches_0;
+      }
+    }
+  }
+}
 function $canSteer(_turnInFlight_0, _sending_0, _configuring_0, _uncertain_0) {
   return $Bool_and(_turnInFlight_0, $$Bool_and($$Bool_not(_sending_0), $$Bool_and($$Bool_not(_configuring_0), $$Bool_not(_uncertain_0))));
 }
@@ -139,6 +154,7 @@ var agentdelivery_default = {
   canBegin: run_lib((a0, a1) => run_loop($canBegin(a0, a1)), 2),
   sameNativeIdentity: run_lib((a0, a1) => run_loop($sameNativeIdentity(str_in(a0), str_in(a1))), 2),
   canChangeControls: run_lib((a0, a1, a2, a3) => run_loop($canChangeControls(a0, a1, a2, a3)), 4),
+  pendingRecorded: run_lib((a0, a1, a2, a3) => run_loop($pendingRecorded(a0, a1, a2, a3)), 4),
   canSteer: run_lib((a0, a1, a2, a3) => run_loop($canSteer(a0, a1, a2, a3)), 4)
 };
 export {

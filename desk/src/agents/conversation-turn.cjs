@@ -16,9 +16,14 @@ const {isPlainObject} = require('../plain-object.mts');
 const {validateNativeTurns, patchNativeTurns} = require('./native-turns.cjs');
 const history = require('./history.cjs');
 const {renameWithWindowsRetry} = require('../../json-file.cjs');
+/* A decisão de reabertura (já gravada ou recuperar) é do núcleo `agentdelivery`
+   (#904); este arquivo só mede os fatos nos dois arquivos. */
+const deliveryCore = require('../generated/agentdelivery.core.js').default;
 
 const PATCH_ERROR_CODE = 'CLAUDE_DESCRIPTOR_PATCH';
 const DELIVERY_STATUSES = Object.freeze(['transmitting', 'accepted', 'settled', 'uncertain', 'refused']);
+/* Fases em que a gravação completa já levou a fala ao descritor (#904). */
+const DELIVERY_TERMINAL_STATUSES = Object.freeze(['settled', 'refused']);
 const MAX_DELIVERY_ID = 200;
 /* O sufixo não termina em `.json` para não ser lido como descritor pela busca,
    pelo pacote nem pelo backup — que filtram esse nome. */
@@ -227,23 +232,58 @@ function pendingMessagesOf(file) {
 
 const shown = (message) => JSON.stringify({role: message?.role, content: message?.content});
 
+/* Entrega gravada no próprio descritor, sem mesclar o sidecar: é a ponta que
+   diz se a gravação completa já levou a entrega do arquivo pequeno (#904).
+   Arquivo ilegível ou entrega fora do contrato é identidade desconhecida. */
+function recordedDelivery(file) {
+  try {
+    const descriptor = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return validateDelivery(descriptor?.delivery)
+      ? {id: descriptor.delivery.id, status: descriptor.delivery.status}
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/* A pendente já foi levada ao descritor? Sem identidade conhecida vale a
+   cauda exata (#119). Com as duas entregas, conta só a fala do aluno: na
+   gravação completa a resposta entra depois dela, mas nenhuma fala nova. */
+function pendingContentMatches(pending, current, identityKnown) {
+  if (!identityKnown) {
+    if (pending.length > current.length) return false;
+    const tail = current.slice(-pending.length).map(shown);
+    return pending.map(shown).every((value, index) => value === tail[index]);
+  }
+  const recordedUsers = current.filter((message) => message?.role === 'user');
+  if (pending.length > recordedUsers.length) return false;
+  const lastUsers = recordedUsers.slice(-pending.length);
+  return pending.every((message, index) => shown(message) === shown(lastUsers[index]));
+}
+
 /**
  * Mensagens que a reabertura precisa acrescentar ao descritor (#119). Devolve
- * `null` quando não há fala pendente ou quando ela já é o fim do descritor
- * (o app morreu depois da gravação completa e antes de apagar o arquivo).
+ * `null` quando não há fala pendente ou quando ela já está gravada: o app
+ * morreu depois da gravação completa e antes de apagar o arquivo, e aí quem
+ * reconhece a gravação é a entrega do descritor, não a cauda — a resposta já
+ * entrou depois da pergunta (#904). A decisão é `pendingRecorded` do núcleo
+ * `agentdelivery`; aqui só se medem os fatos nos dois arquivos.
  * @param {string} file caminho do descritor
  * @param {Array<{role: string, content: Record<string, any>[]}>|undefined} messages mensagens já gravadas
  * @returns {Array<{role: string, content: Record<string, any>[]}>|null}
  * @example const messages = pendingMessagesForRecovery(file, record.messages);
  */
 function pendingMessagesForRecovery(file, messages) {
-  const pending = pendingMessagesOf(file);
-  if (!pending) return null;
+  const metadata = readTurnMetadata(file);
+  const pending = Array.isArray(metadata?.pendingMessages) ? pendingMessages(metadata.pendingMessages) : [];
+  if (!pending.length) return null;
   const current = Array.isArray(messages) ? messages : [];
-  if (pending.length <= current.length) {
-    const tail = current.slice(-pending.length).map(shown);
-    if (pending.map(shown).every((value, index) => value === tail[index])) return null;
-  }
+  const sidecarDelivery = validateDelivery(metadata?.delivery) ? metadata.delivery : null;
+  const descriptorDelivery = recordedDelivery(file);
+  const identityKnown = sidecarDelivery !== null && descriptorDelivery !== null;
+  const sameDelivery = identityKnown && deliveryCore.sameNativeIdentity(sidecarDelivery.id, descriptorDelivery.id);
+  const terminal = descriptorDelivery !== null && DELIVERY_TERMINAL_STATUSES.includes(descriptorDelivery.status);
+  if (deliveryCore.pendingRecorded(identityKnown, sameDelivery, terminal, pendingContentMatches(pending, current, identityKnown))) return null;
   return [...current, ...pending];
 }
 
