@@ -141,6 +141,13 @@ await withArtifacts('opencode-install-ui',async ctx=>{
  assert.equal(await page.locator('#setup-install-done').textContent(),`OpenCode ${testedVersions.opencode} instalado.`);
  assert.equal(await page.locator('#setup-tutor-actions #connect').textContent(),'Chamar o tutor');
  assert.equal(await page.locator('#setup-tutor-actions #install-opencode').count(),0,'depois de instalar, o botão de instalar sai');
+ /* Regressão da primeira abertura limpa: instalado, o painel de contas
+    reconsulta a detecção e acha a cópia da Mesa no runtime — nada de
+    "OpenCode não encontrado" com o comando genérico logo abaixo do
+    "OpenCode 2.4.6 instalado.". */
+ await page.waitForFunction(()=>{const t=document.querySelector('#setup-providers')?.textContent||'';return t.trim()!==''&&!t.includes('Conferindo');},undefined,{timeout:30000});
+ const panelAfterInstall=await page.locator('#setup-providers').innerText();
+ assert.ok(!panelAfterInstall.includes('não encontrado'),`depois de instalar, o painel de contas não diz que o OpenCode sumiu (recebido: ${panelAfterInstall})`);
  await shot(page,'instalado-claro-1440x900.png');
  await setTheme(page,'dark');
  await shot(page,'instalado-escuro-1440x900.png');
