@@ -12,7 +12,7 @@ import {createFakeOpencode} from './fake-opencode.mjs';
    chave fica) → o site abre no navegador do sistema → a Mesa volta ao foco, lê
    a área de transferência SÓ ali e pergunta "Usar esta chave?" com a chave
    mascarada → testa só a lista de modelos → guarda a chave → "Começar sessão
-   OpenCode" abre uma sessão OpenCode, o servidor da Mesa sobe com a chave no
+   nova" abre uma sessão nova no OpenCode, o servidor da Mesa sobe com a chave no
    ambiente e o seletor traz os grátis primeiro, com a política de cada um.
    Depois: aviso único de modelo pago, bloco das Configurações com "Como evitar
    cobrança", os dois idiomas e a varredura que prova que a chave não está em
@@ -178,14 +178,14 @@ await withArtifacts('modelos-gratis',async ctx=>{
  assert.equal((await page.locator('#free-models-masked').textContent()).trim(),'sk-••••4444');
  await page.locator('#free-models-clip-yes').click();
  await page.waitForSelector('#free-models-done:not(:empty)',{timeout:30000});
- assert.equal((await page.locator('#free-models-done').textContent()).trim(),'A chave foi guardada. Comece uma sessão OpenCode para estudar.');
+ assert.equal((await page.locator('#free-models-done').textContent()).trim(),'A chave foi guardada. Comece uma sessão nova para estudar.');
  for(const request of fake.requests)assert.deepEqual([request.method,request.path],['GET','/inference/v1/models'],'só a lista de modelos; nenhuma inferência');
  assert.ok(fake.requests.some(request=>request.bearer&&request.valid),'a chave foi testada de verdade');
- assert.equal(await page.locator('#free-models-start').isVisible(),true,'o passo final convida para a sessão OpenCode');
+ assert.equal(await page.locator('#free-models-start').isVisible(),true,'o passo final convida para a sessão nova');
  await reviewShot(page,SHOT_DIR,'pronto.png');
 
  step(7);
- /* 7. "Começar sessão OpenCode": sessão nova no motor OpenCode e o seletor com os grátis primeiro. */
+ /* 7. "Começar sessão nova": sessão nova no motor OpenCode e o seletor com os grátis primeiro. */
  await page.locator('#free-models-start').click();
  await page.waitForFunction(()=>!document.querySelector('#free-models-dialog').open);
  await page.waitForSelector('#session-title[data-engine="opencode"]',{timeout:30000});

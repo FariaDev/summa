@@ -8,7 +8,6 @@ const resume=require('./resume.cjs');
 const bookmarks=require('./bookmarks.cjs');
 const review=require('./review.cjs');
 const {draftPrompt,draftContext,generateReviewDraft}=require('./review-draft.cjs');
-const {createClaudeDraftBridge}=require('./src/agents/claude-review-draft.cjs');
 const conversations=require('./src/agents/conversations.cjs');
 const {isPlainObject,asString}=require('./desk-state-sanitize.cjs');
 const {message}=require('./src/i18n.mjs');
@@ -16,8 +15,8 @@ const {invalidRequest}=require('./src/error-detail.mjs');
 
 /* Registros de estudo da matéria ativa (#43 fase 2: saíram do main.cjs): fila
    e bandeja guardadas, o "Encerrar por hoje", favoritos e o caderno de
-   revisão (rascunho numa consulta temporária do Claude Code ou do OpenCode;
-   #58/#93). O host só aceita o que a matéria autoriza (biblioteca aberta e
+   revisão (rascunho numa consulta temporária do OpenCode
+   (#93)). O host só aceita o que a matéria autoriza (biblioteca aberta e
    `.xopp` liberado). */
 
 /**
@@ -26,25 +25,18 @@ const {invalidRequest}=require('./src/error-detail.mjs');
  * e as funções do main que montam os payloads e as guardas de mutação.
  * @param {{ipcMain: import('./types/host-deps').IpcMain, live: import('./main.cjs').DeskLive, runtime: string, allowed: Set<string>, allowedXopp: Set<string>,
  *   engine: import('./types/main-hosts').TutorEngineHost['engine'],
- *   claudeBinary: import('./types/main-hosts').TutorEngineHost['claudeBinary'], claudeDetector: import('./types/main-hosts').TutorEngineHost['claudeDetector'],
- *   testClaudeSdkLoader: import('./types/main-hosts').TutorEngineHost['testClaudeSdkLoader'],
  *   openCodeDraft: import('./types/main-hosts').OpenCodeTutorHost['draft'],
  *   bookmarksPayload: import('./types/main-hosts').CourseStateHost['bookmarksPayload'], reviewPayload: import('./types/main-hosts').CourseStateHost['reviewPayload'],
  *   assertNoFreeMutation: import('./types/main-hosts').DeskGuards['assertNoFreeMutation'], assertNoNav: import('./types/main-hosts').DeskGuards['assertNoNav']}} options
  * @returns {{cancelReviewDraft:()=>Promise<void>|null}} aborta e espera o rascunho de revisão em curso (o app chama ao encerrar)
- * @example const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,claudeBinary,claudeDetector,testClaudeSdkLoader,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
+ * @example const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
  */
-function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,claudeBinary,claudeDetector,testClaudeSdkLoader,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav}){
- /* Claude Code (#58): adaptador temporário, sem ferramenta e sem sessão salva;
+function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav}){
+ /* OpenCode (#93): consulta temporária sem ferramenta e sem sessão salva;
     o modelo e o esforço são os do descritor da conversa, que não é tocada. */
  function nativeDraftSelection(){
   const record=conversations.readNativeConversation(live.session,{runtime});
   return {model:record?.model||null,effort:record?.effort||null};
- }
- function claudeDraftWorker(folder){
-  const record=conversations.readNativeConversation(live.session,{runtime});
-  return createClaudeDraftBridge({cwd:folder,systemPrompt:draftPrompt(live.languageHost.tutorLanguage()),claudePath:claudeBinary()||record?.pinnedExecutable||null,
-   detectClaude:claudeDetector(),sdkLoader:testClaudeSdkLoader(),selection:nativeDraftSelection()});
  }
  let activeReviewDraft=null;
  /* Fila e bandeja guardadas (`desk/pending.cjs`, núcleo `core/pending.bend`): o
@@ -101,7 +93,6 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
   try{
    fs.mkdirSync(runtime,{recursive:true});folder=fs.mkdtempSync(path.join(runtime,'.review-draft-'));
    const source=review.normalizeOne({question:context.question||'Revisão',ref:raw.ref});
-   if(engine()==='claude'){worker=claudeDraftWorker(folder);return await generateReviewDraft({bridge:worker,context,ref:source.ref,signal:controller.signal});}
    /* OpenCode (#93): consulta temporária no mesmo servidor, sem MCP nem
       ferramenta nativa; o modelo e o esforço são os da conversa aberta. */
    if(engine()==='opencode'){worker=openCodeDraft({cwd:folder,systemPrompt:draftPrompt(live.languageHost.tutorLanguage()),selection:nativeDraftSelection()});return await generateReviewDraft({bridge:worker,context,ref:source.ref,signal:controller.signal});}

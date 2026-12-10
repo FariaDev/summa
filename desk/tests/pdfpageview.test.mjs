@@ -1,10 +1,10 @@
 import test from 'node:test';
-import {ptText} from './pt-text.mjs';
+import {ptText, enText} from './pt-text.mjs';
 import assert from 'node:assert/strict';
 import pdfPage from '../src/generated/pdfpageview.core.js';
 import {
   panelShellNode, rotateBtnNode, dividerNode, viewportNode, highlightSegmentNodes,
-  failReason, failText, pageAria, rotateToast,
+  failReason, failText, pdfFailKind, pdfFailText, pageAria, rotateToast,
 } from '../src/pdf/pdf-page-view.mjs';
 import {build, childrenOf, renderChildren, renderInto} from '../src/view-host.mjs';
 
@@ -249,6 +249,44 @@ test('erro de abertura: motivo curto e mensagem dentro de 80 caracteres', () => 
   const message = ptText(failText('x'.repeat(200)));
   assert.ok([...message].length <= 80, `mensagem com ${[...message].length} caracteres`);
   assert.match(message, /^Não foi possível abrir: /);
+});
+
+/* Falha de abertura classificada (#falhas, cenário 4): a tela mostra a frase
+   do catálogo com a saída (abrir outro material), nunca o erro cru do
+   pdf.js/Node — senha, arquivo sumido, PDF inválido ou vazio, e o resto. */
+test('pdfFailKind classifica senha, arquivo sumido, inválido e desconhecido', () => {
+  const named = (name, message) => Object.assign(new Error(message), {name});
+  assert.equal(pdfFailKind(named('PasswordException', 'No password given')), 'password');
+  assert.equal(pdfFailKind(new Error('Incorrect password')), 'password');
+  assert.equal(pdfFailKind(new Error("ENOENT: no such file or directory, stat '/Users/ana/curso/a.pdf'")), 'missing');
+  assert.equal(pdfFailKind(named('InvalidPDFException', 'Invalid PDF structure.')), 'invalid');
+  assert.equal(pdfFailKind(new Error('Missing PDF header.')), 'invalid');
+  assert.equal(pdfFailKind(new Error('something else entirely')), 'unknown');
+  assert.equal(pdfFailKind(null), 'unknown');
+});
+
+test('pdfFailText diz o que aconteceu e o que fazer, em PT e EN, sem o erro cru', () => {
+  const senha = new Error('No password given');
+  assert.match(ptText(pdfFailText(senha)), /senha/, 'PT nomeia a senha');
+  assert.match(enText(pdfFailText(senha)), /password/i, 'EN nomeia a senha');
+  assert.doesNotMatch(ptText(pdfFailText(senha)), /No password given/, 'o cru não aparece');
+  const sumido = new Error("ENOENT: no such file or directory, stat '/Users/ana/curso/a.pdf'");
+  assert.match(ptText(pdfFailText(sumido)), /Não encontrei/, 'PT diz que sumiu');
+  assert.match(enText(pdfFailText(sumido)), /not found/i, 'EN diz que sumiu');
+  assert.doesNotMatch(ptText(pdfFailText(sumido)), /ENOENT|\/Users/, 'sem código cru nem caminho');
+  const invalido = Object.assign(new Error('Invalid PDF structure.'), {name: 'InvalidPDFException'});
+  assert.match(ptText(pdfFailText(invalido)), /não é um PDF válido/, 'PT diz que não é PDF válido');
+  assert.match(ptText(pdfFailText(invalido)), /abra outro material/, 'PT diz o que fazer');
+  assert.doesNotMatch(ptText(pdfFailText(invalido)), /Invalid PDF structure/, 'o cru do pdf.js não aparece');
+  const outro = new Error('boom inesperado');
+  assert.match(ptText(pdfFailText(outro)), /abra outro material/, 'o genérico também orienta');
+  assert.doesNotMatch(ptText(pdfFailText(outro)), /boom inesperado/, 'o cru fica no log, não na tela');
+});
+
+test('failText passa adiante a mensagem já classificada', () => {
+  const classified = pdfFailText(new Error('No password given'));
+  assert.equal(failText(classified), classified, 'a view não embrulha a frase pronta de novo');
+  assert.match(ptText(failText(classified)), /senha/);
 });
 
 test('pageAria: o pager e o campo dizem a página real, não o rótulo', () => {

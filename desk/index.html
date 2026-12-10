@@ -109,7 +109,7 @@
          recolhido. -->
     <div id="pdf-grid"></div>
   </section>
-  <div id="divider" role="separator" aria-label="Redimensionar o tutor" title="Arraste para redimensionar o tutor" data-i18n-attr="aria-label=layout.tutorResize;title=layout.tutorResizeTitle" tabindex="0"></div>
+  <div id="divider" role="separator" aria-orientation="vertical" aria-valuemin="310" aria-valuemax="650" aria-valuenow="390" aria-label="Redimensionar o tutor" title="Arraste para redimensionar o tutor" data-i18n-attr="aria-label=layout.tutorResize;title=layout.tutorResizeTitle" tabindex="0"></div>
   <aside id="sidebar">
     <section id="chat">
       <!-- Cabeçalho do tutor (tickets #13, #14 e #42): uma linha de --bar. O
@@ -163,7 +163,7 @@
         <div id="legacy-session" role="status" hidden>
           <p data-i18n="session.legacy.body">Conversa antiga, só para leitura.</p>
           <span class="legacy-actions">
-            <button id="legacy-continue" type="button" class="primary">Continuar no OpenCode com o contexto</button>
+            <button id="legacy-continue" type="button" class="primary">Continuar com o contexto</button>
             <button id="legacy-new-session" type="button" class="secondary" data-i18n="session.legacy.action">Nova sessão</button>
           </span>
         </div>
@@ -221,7 +221,7 @@
         <input id="attach-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf" multiple hidden>
       </div>
     </section>
-    <div id="calc-divider" role="separator" aria-label="Redimensionar calculadora" title="Arraste para redimensionar a calculadora" data-i18n-attr="aria-label=layout.calcResize;title=layout.calcResizeTitle" tabindex="0"></div>
+    <div id="calc-divider" role="separator" aria-orientation="horizontal" aria-valuemin="72" aria-valuemax="700" aria-valuenow="220" aria-label="Redimensionar calculadora" title="Arraste para redimensionar a calculadora" data-i18n-attr="aria-label=layout.calcResize;title=layout.calcResizeTitle" tabindex="0"></div>
     <!-- Calculadora (ticket #16). Recolhida é UMA linha de --bar no pé da coluna:
          ícone, campo, "=", resultado, unidade e o controle de expandir. O corpo
          (ângulo, histórico e guia) só aparece expandida. A árvore vem do
@@ -389,7 +389,7 @@
               </section>
               <section class="guide-topic" id="help-phone-li" data-search>
                 <h4 data-i18n="phone.guide.title">Foto do celular</h4>
-                <p data-i18n="phone.guide.body">O botão Foto do celular, ao lado de Anexar, mostra um QR code. Abra-o com a câmera do celular, na mesma rede Wi-Fi, e use Tirar foto ou Escolher da galeria: cada foto entra na bandeja de anexos, sem GPS nem outros metadados, e nada sai até você escrever e enviar. O site só existe enquanto o popover está aberto e desliga sozinho depois de 10 minutos sem uso. Em rede de campus (eduroam), ligue o hotspot do celular e conecte o computador nele.</p>
+                <p data-i18n="phone.guide.body">O botão Foto do celular, ao lado de Anexar, mostra um QR code. Abra-o com a câmera do celular, na mesma rede Wi-Fi, e use Tirar foto ou Escolher da galeria: cada foto entra na bandeja de anexos, sem GPS nem outros metadados, e nada sai até você escrever e enviar. O site só existe enquanto esta janela ficar aberta e desliga sozinho depois de 10 minutos sem uso. Em rede de campus (eduroam), ligue o hotspot do celular e conecte o computador nele.</p>
               </section>
               <section class="guide-topic" data-search>
                 <h4 data-i18n="guide.tutor.t5.title">Citar um trecho</h4>
@@ -768,7 +768,6 @@
   <form method="dialog" id="free-models-form">
     <h2 id="free-models-title" data-i18n="freeModels.card.title">Usar modelos grátis</h2>
     <section data-step="card">
-      <p data-i18n="freeModels.card.lead">Os modelos grátis vêm do OpenCode Zen. Antes de abrir o site, saiba o que esperar:</p>
       <ul class="free-points">
         <li data-i18n="freeModels.card.account">Você precisa de uma conta no OpenCode. A Mesa não cria conta por você.</li>
         <li data-i18n="freeModels.card.billing">O site pode pedir um cartão ou um saldo para liberar a chave.</li>
@@ -805,7 +804,7 @@
       <button type="button" id="free-models-open-site" class="primary" data-show="card" data-i18n="freeModels.card.openSite">Abrir o site do OpenCode</button>
       <button type="button" id="free-models-key-use" class="primary" data-show="key" data-i18n="freeModels.key.use" hidden>Testar e usar</button>
       <button type="button" id="free-models-paid-yes" class="primary" data-show="paid" data-i18n="freeModels.paid.yes" hidden>Usar mesmo assim</button>
-      <button id="free-models-close" value="ok" data-show="done" data-i18n="freeModels.flow.close" hidden>Fechar</button> <button type="button" id="free-models-start" class="primary" data-show="done" data-i18n="freeModels.done.start" hidden>Começar sessão OpenCode</button>
+      <button id="free-models-close" value="ok" data-show="done" data-i18n="freeModels.flow.close" hidden>Fechar</button> <button type="button" id="free-models-start" class="primary" data-show="done" data-i18n="freeModels.done.start" hidden>Começar sessão nova</button>
     </div>
   </form>
 </dialog>

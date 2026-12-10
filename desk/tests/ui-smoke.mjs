@@ -173,14 +173,18 @@ assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','co
  await page.waitForSelector('#ctx-meter:not([hidden])',{state:'attached'});
  await openTutorMore(page);
  await page.locator('#more-context').click();
- assert.match(await page.locator('#context-usage-text').textContent(),/Contexto em uso: \d+%/,'com medição, o "sem medição ainda" some');
+ assert.match(await page.locator('#context-usage-text').textContent(),/Contexto: \d+% usado/,'com medição, o "sem medição ainda" some');
  assert.match(await page.locator('#ctx-meter em').textContent(),/%$/);
  // o balão do medidor é a view do Bend (`core/statusview.bend` → ctxTip): texto e
  // hidden vêm do núcleo; medir/posicionar e os eventos são do host
  await page.locator('#ctx-meter').hover();
  await page.waitForFunction(()=>{const tip=document.querySelector('#ctx-tip'),meter=document.querySelector('#ctx-meter');return !!tip&&!tip.hidden&&!!meter._tipText&&tip.textContent===meter._tipText;},{timeout:5000});
- const meterTip=await page.evaluate(()=>({text:document.querySelector('#ctx-tip').textContent,noTip:document.querySelector('#ctx-meter').hasAttribute('data-no-tip')}));
- assert.match(meterTip.text,/^Contexto do modelo: \d+% · .+ de .+ tokens usados · \/compact compacta$/,'o balão do medidor mostra o texto do fato');
+ const meterTip=await page.evaluate(()=>{const m=document.querySelector('#ctx-meter');return {text:document.querySelector('#ctx-tip').textContent,noTip:m.hasAttribute('data-no-tip'),title:m.title,aria:m.getAttribute('aria-description')};});
+ assert.match(meterTip.text,/^[\d.,]+ de [\d.,]+ \w+ tokens$/,'o balão do medidor mostra o número exato em linguagem simples');
+ assert.doesNotMatch(meterTip.text,/%|\/compact/,'o balão não repete a porcentagem visível nem cita o comando');
+ assert.match(meterTip.title,/^[\d.,]+ de [\d.,]+ \w+ tokens$/,'o número exato de tokens fica no title do medidor');
+ assert.doesNotMatch(meterTip.title,/%|\/compact/,'o title não repete a porcentagem visível nem cita o comando');
+ assert.equal(meterTip.aria,meterTip.title,'a descrição acessível do medidor repete o número exato');
  assert.equal(meterTip.noTip,true,'o medidor fica fora da delegação do tooltip (balão próprio)');
  assert.notEqual(await page.locator('#ctx-tip').boundingBox(),null,'o host posiciona o balão');
  const tipBox=await page.locator('#ctx-tip').boundingBox();
@@ -727,7 +731,7 @@ await withArtifacts('tabs',async ctx=>{
  // abas e menus vêm da view do Bend (core/tabsview.bend): ids/ordem e andaime limpo
  assert.equal(await page.locator('#new-tab').getAttribute('title'),'Nova matéria (abre as Configurações)','o "+" é o nó da view');
  assert.deepEqual(await page.locator('#study-pop button[role="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['study-search-open','study-review-today','study-notes-open','study-stats-open','study-backup-open','study-share-open','study-tutor-pdf','xournal','reference-toggle'],'itens do menu Estudar na ordem (o Encerrar mora no Mais opções do tutor)');
-  assert.deepEqual(await page.locator('#new-session-pop button[role="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['new-session-opencode','new-session-claude'],'itens da sessão nova: o motor atual primeiro (#87), sem Pi');
+  assert.deepEqual(await page.locator('#new-session-pop button[role="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),[],'com um motor só o menu de sessão nova não lista itens (#721 etapa 2)');
  assert.deepEqual(await page.locator('#chat-more-pop [role^="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['more-context','chat-full','chat-mini-menu','end-day','export-chat','chat-collapse'],'itens do Mais opções do tutor na ordem, sem sanfona');
  assert.deepEqual(await page.locator('#settings-pop button[role="menuitem"]').evaluateAll(es=>es.map(e=>e.id)),['settings','help','shortcuts','release-notes','report-problem','about'],'itens do menu Ajustes na ordem');
  assert.equal(await page.locator('#course-tabs [data-icon],#study-pop [data-icon],#settings-pop [data-icon],#new-session-pop [data-icon],#chat-more-pop [data-icon]').count(),0,'o andaime data-icon sai do DOM');
@@ -909,14 +913,12 @@ await withArtifacts('chaos-stream-abort',async ctx=>{
  await page.locator('#send').click();
  await page.waitForFunction(()=>!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('Abra outra sessão'),undefined,{timeout:15000});
   await pollUntil(sentOnce,lines=>lines.filter(text=>text.startsWith('comece a responder e caia no meio')).length===1,{timeout:10000,what:'a fala incerta chega uma vez só ao servidor'});
-  /* Levar a conversa para outra sessão é recusado com entrega incerta (lei do
-     core/sessionhandoff.bend, #87): não copia esse ponto e não cria sessão. */
+  /* Com um motor só não há menu nem passagem com contexto (#721 etapa 2): o
+     "+" abre sessão limpa direto, a saída que o aviso manda usar, e a conversa
+     funciona de novo nela. */
   const beforeRefused=(await page.evaluate(()=>window.desk.conversations())).length;
-  await newSession(page,{opencode:true});
-  await page.waitForFunction(()=>!document.querySelector('#toast').hidden&&document.querySelector('#toast').textContent.includes('entrega incerta'),undefined,{timeout:15000});
-  assert.equal((await page.evaluate(()=>window.desk.conversations())).length,beforeRefused,'a passagem recusada não cria sessão');
-  /* O "+" abre sessão limpa, a saída que o aviso manda usar, e a conversa funciona de novo. */
   await newSession(page);
+  assert.equal((await page.evaluate(()=>window.desk.conversations())).length,beforeRefused+1,'a sessão limpa nasce sem copiar a entrega incerta');
   await page.waitForFunction(()=>document.querySelectorAll('#messages .message.user').length===0,undefined,{timeout:15000});
   await statusOnline(page);
  await page.locator('#prompt').fill('explique o teorema de Pitágoras');

@@ -28,7 +28,6 @@ export function initConversationLibrary({resume}){
   dialog=node('dialog','','study-dialog chat-library-dialog');dialog.id='chat-library-dialog';
   dialog.setAttribute('aria-labelledby','chat-library-title');
   const title=node('h2',t('chatlib.ui.title'));title.id='chat-library-title';
-  const hint=node('p',t('chatlib.ui.hint'),'study-muted');
   const filters=node('div','','chat-library-filters');
   const query=node('input');query.id='chat-library-query';query.type='search';query.placeholder=t('chatlib.ui.search');query.setAttribute('aria-label',t('chatlib.ui.searchAria'));
   const courses=node('select');courses.id='chat-library-course';courses.setAttribute('aria-label',t('chatlib.ui.filterCourse'));
@@ -41,7 +40,7 @@ export function initConversationLibrary({resume}){
   const editor=node('div','','study-card');editor.id='chat-library-editor';editor.hidden=true;
   const close=node('button','×','icon-btn dialog-close');close.type='button';close.title=t('common.close');close.setAttribute('aria-label',t('common.close'));close.onclick=()=>dialog.close();
   const head=node('div','','study-head');head.append(title,close);
-  dialog.append(head,hint,filters,status,list,editor);document.body.append(dialog);
+  dialog.append(head,filters,status,list,editor);document.body.append(dialog);
   for(const input of [query,courses,topics,favorites])input.addEventListener(input===query?'input':'change',draw);
   dialog.addEventListener('close',()=>{editor.hidden=true;});
  }

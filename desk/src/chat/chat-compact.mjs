@@ -42,9 +42,8 @@ export async function doCompact(text){
  /* Tutor desligado: chama pelo mesmo caminho do envio, para a coluna escrever
     o estado — o `/compact` não repete a falha num aviso (#27). */
  if(!S.connected){try{await connect();}catch(e){toastFailure(e);return;}}
- try{activity(uiMessage('compact.working'));const result=await window.desk.compact(instructions);
-  const before=Number(result?.tokensBefore)||0;
-  toast(before?uiMessage('compact.doneTokens',{tokens:before}):uiMessage('compact.done'));
+ try{activity(uiMessage('compact.working'));await window.desk.compact(instructions);
+  toast(uiMessage('compact.done'));
   activity('');refreshMeter();
  }catch(e){
   activity('');

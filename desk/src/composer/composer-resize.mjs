@@ -58,11 +58,18 @@ export function initComposerResize({field, grip, column, save}) {
   const current = () => field.getBoundingClientRect().height;
   let startHeight = 0;
   let startY = 0;
-  const set = (value) => applyComposerHeight(field, column, value);
+  const syncGrip = () => {
+    const limits = composerHeightLimits(composerHeightFacts(field, column));
+    if (Number.isFinite(limits.min)) grip.setAttribute('aria-valuemin', String(Math.round(limits.min)));
+    if (Number.isFinite(limits.max)) grip.setAttribute('aria-valuemax', String(Math.round(limits.max)));
+    grip.setAttribute('aria-valuenow', String(Math.round(current())));
+  };
+  const set = (value) => { const applied = applyComposerHeight(field, column, value); syncGrip(); return applied; };
   const reset = () => {
     const facts = composerHeightFacts(field, column);
     field.style.height = `${composerHeightForLines(COMPOSER_DEFAULT_LINES, facts.lineHeight)}px`;
     save();
+    syncGrip();
   };
   grip.addEventListener('pointerdown', (event) => {
     startHeight = current();
@@ -88,5 +95,6 @@ export function initComposerResize({field, grip, column, save}) {
       if (height > limits.max + 0.5 || height < limits.min - 0.5) set(height);
     }).observe(column);
   }
+  syncGrip();
   return {reset, set};
 }

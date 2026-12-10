@@ -42,13 +42,14 @@ export function isNativeEngine(engine) {
 
 /**
  * O binário do motor da conversa foi achado? Só então a Mesa chama o tutor sozinha.
- * @param {{engine?: unknown, detectedClaude?: unknown, detectedOpenCode?: unknown}|null|undefined} data
+ * O único motor que chama é o OpenCode (#721 etapa 2); sessão Claude antiga
+ * abre só-leitura e nunca fica pronta.
+ * @param {{engine?: unknown, detectedOpenCode?: unknown}|null|undefined} data
  * @returns {boolean}
  * @example engineReady({engine: 'opencode', detectedOpenCode: '/bin/opencode'}) // true
  */
 export function engineReady(data) {
   if (!data) return false;
-  if (data.engine === 'claude') return !!data.detectedClaude;
   if (data.engine === 'opencode') return !!data.detectedOpenCode;
   return false;
 }
@@ -57,24 +58,24 @@ export function engineReady(data) {
  * Os motores visíveis que estão prontos (binário achado), na ordem da vista.
  * A lista visível entra por parâmetro para o teste passar os fakes sem mudar
  * a produção (#87).
- * @param {{detectedClaude?: unknown, detectedOpenCode?: unknown}} data
+ * @param {{detectedOpenCode?: unknown}} data
  * @param {unknown} visible
- * @returns {Array<'claude'|'opencode'>}
+ * @returns {Array<'opencode'>}
  * @example readyVisibleEngines({detectedOpenCode: '/bin/opencode'}, ['opencode']) // ['opencode']
  */
 export function readyVisibleEngines(data, visible) {
   const list = Array.isArray(visible) ? visible : [];
-  return list.filter((engine) => (engine === 'claude' || engine === 'opencode') && engineReady({engine, detectedClaude: data?.detectedClaude, detectedOpenCode: data?.detectedOpenCode}));
+  return list.filter((engine) => engine === 'opencode' && engineReady({engine, detectedOpenCode: data?.detectedOpenCode}));
 }
 
 /**
  * O outro motor visível e pronto, além do motor da conversa. É a saída de D7=C
  * quando o connect falha: a coluna oferece continuar no motor que já existe,
  * com passagem (#87).
- * @param {{engine?: unknown, detectedClaude?: unknown, detectedOpenCode?: unknown}} data
+ * @param {{engine?: unknown, detectedOpenCode?: unknown}} data
  * @param {unknown} visible
- * @returns {'claude'|'opencode'|''}
- * @example otherReadyVisibleEngine({engine: 'opencode', detectedClaude: '/bin/claude'}, ['claude','opencode']) // 'claude'
+ * @returns {'opencode'|''}
+ * @example otherReadyVisibleEngine({engine: 'pi', detectedOpenCode: '/bin/opencode'}, ['opencode']) // 'opencode'
  */
 export function otherReadyVisibleEngine(data, visible) {
   return readyVisibleEngines(data, visible).find((engine) => engine !== data?.engine) || '';
@@ -84,14 +85,13 @@ export function otherReadyVisibleEngine(data, visible) {
  * Existe outro motor instalado além do motor da conversa? É o caso de trocar
  * de sessão ao chamar o tutor quando o motor dela sumiu: sem nenhum outro, a
  * chamada continua e mostra o erro do motor que falta (#93).
- * @param {{engine?: unknown, detectedClaude?: unknown, detectedOpenCode?: unknown}|null|undefined} data
+ * @param {{engine?: unknown, detectedOpenCode?: unknown}|null|undefined} data
  * @returns {boolean}
  * @example otherEngineDetected({engine: 'claude', detectedOpenCode: '/bin/opencode'}) // true
  */
 export function otherEngineDetected(data) {
   if (!data) return false;
-  const found = {claude: !!data.detectedClaude, opencode: !!data.detectedOpenCode};
-  return Object.entries(found).some(([engine, ready]) => ready && engine !== data.engine);
+  return !!data.detectedOpenCode && data.engine !== 'opencode';
 }
 
 /**

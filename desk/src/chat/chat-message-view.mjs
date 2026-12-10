@@ -118,7 +118,8 @@ function lazyShell(el,text,images,parent,imageSources,notebooks){
   /* A região `#messages` é `aria-live=polite`: formatar a casca troca os nós e
      o leitor anunciaria a conversa inteira em massa (#118). A bolha em casca
      desliga o anúncio (descendente sobrepõe a região) e mantém isso depois de
-     formatada; mensagem nova (envio e stream) continua anunciada. */
+     formatada; mensagem nova continua anunciada — a do stream, uma vez ao
+     terminar (#819). */
   el.setAttribute('aria-live','off');
   el._pendingImages=Array.isArray(images)?images:[];
   if(Array.isArray(imageSources))el._imageSources=imageSources;
@@ -193,7 +194,14 @@ function paintNotebookFacts(body,notebooks){
 }
 function updateMessage(el,text,images,live){
  if(text!=null)el._raw=text;
- if(!live){clearTimeout(el._tick);el._tick=0;paintMessage(el,text,images);return;}
+ if(!live){
+  clearTimeout(el._tick);el._tick=0;
+  /* Soltar o mudo antes da repintura final: o `#messages` (polite) anuncia a
+     resposta completa uma vez, em vez de cada pedaço do stream (#819). */
+  if(el._streamingLive){el._streamingLive=false;el.removeAttribute('aria-live');}
+  paintMessage(el,text,images);return;
+ }
+ if(!el._streamingLive){el._streamingLive=true;el.setAttribute('aria-live','off');}
  el._live=text;if(el._tick)return;el._tick=setTimeout(()=>{el._tick=0;if(selectionInsideMessages())return;paintMessage(el,el._live,[],true);},80);
 }
 

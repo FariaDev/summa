@@ -1,40 +1,26 @@
 // @ts-check
 'use strict';
 
-const fs=require('node:fs');
-const conversations=require('./src/agents/conversations.cjs');
-const attachments=require('./src/agents/conversation-attachments.cjs');
 const pendingCore=require('./src/generated/pending.core.js').default;
-const {ClaudeService}=require('./src/agents/service.cjs');
-const {ClaudeAdapter}=require('./src/agents/claude-adapter.cjs');
-const {nativePersistence}=require('./src/agents/native-persistence.cjs');
 const {createUsageEvents}=require('./src/study-data/usage-events.cjs');
 const {message}=require('./src/i18n.mjs');
 
 /* Ponte do tutor da conversa ativa (#43 fase 2: saiu do main.cjs): liga o
-   Claude Code ou o OpenCode (adaptador + serviço; #57), repassa os eventos para
-   a janela e desfaz tudo na troca. Sessões Pi antigas são só leitura. */
+   OpenCode (#57), repassa os eventos para a janela e desfaz tudo na troca.
+   Sessões antigas (Pi ou Claude) são só leitura (#721 etapa 2). */
 
 /**
  * Cria a ponte do tutor sobre o estado vivo do main.
  * Recebe o `live` (sessão, matéria, ponte, concessões, janela e os serviços
- * criados depois), pastas, o host do GeoGebra, o log e as funções do motor do
- * tutor; devolve connect, assertIdle, stopBridge, parkBridge e stopParkedBridges (#641).
- * @param {{live: import('./main.cjs').DeskLive, runtime: string,
- *   ggb: import('./types/main-hosts').GeogebraHost, pendingDialogs: Set<string>,
+ * criados depois), o log e as funções do motor do tutor; devolve connect, assertIdle, stopBridge, parkBridge e stopParkedBridges (#641).
+ * @param {{live: import('./main.cjs').DeskLive,
+ *   pendingDialogs: Set<string>,
  *   appendLog: import('./types/host-deps').AppendLog,
- *   captureActivityScope: () => import('./activity-host.cjs').ActivityScope,
- *   prepareTutorMaterial: (scope: import('./types/host-deps').MaterialScope, payload: object) => Promise<unknown>,
  *   engine: import('./types/main-hosts').TutorEngineHost['engine'],
- *   prepareClaude: import('./types/main-hosts').TutorEngineHost['prepareClaude'],
- *   testClaudeSdkLoader: import('./types/main-hosts').TutorEngineHost['testClaudeSdkLoader'],
- *   claudeBinary: import('./types/main-hosts').TutorEngineHost['claudeBinary'],
- *   claudeDetector: import('./types/main-hosts').TutorEngineHost['claudeDetector'],
- *   isNative: import('./types/main-hosts').TutorEngineHost['isNative'],
  *   openCodeTutor: ReturnType<typeof import('./opencode-tutor-host.cjs').createOpenCodeTutorHost>}} options
- * @example const {connect,stopBridge}=createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,...});
+ * @example const {connect,stopBridge}=createTutorBridgeHost({live,pendingDialogs,appendLog,...});
  */
-function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captureActivityScope,prepareTutorMaterial,engine,prepareClaude,testClaudeSdkLoader,claudeBinary,claudeDetector,isNative,openCodeTutor}){
+function createTutorBridgeHost({live,pendingDialogs,appendLog,engine,openCodeTutor}){
   /* O cofre lê a chave de forma assíncrona: duas conexões pedidas juntas
      compartilham a mesma montagem em vez de subir duas pontes. A geração
      descarta a montagem que o stopBridge atravessou (#r5-D). */
@@ -70,50 +56,10 @@ function createTutorBridgeHost({live,runtime,ggb,pendingDialogs,appendLog,captur
    return connecting;
   }
   async function openBridge(seq){
-  if(!live.bridge&&engine()==='claude'){
-   conversations.recoverNativeConversation(live.session,{runtime});
-   const {cwd,systemPrompt,record}=prepareClaude();
-   const sdkLoader=testClaudeSdkLoader();
-   const descriptor=live.session;
-   const materialScope={courseId:live.courseId,session:live.session,freeSessionId:live.freeSessionId};
-   const activityScope=captureActivityScope();
-   const persistence=nativePersistence({descriptor,runtime,preview:record.preview});
-   const resolveImages=parts=>attachments.resolveImageParts(parts,{runtime,descriptor});
-   // The launcher follows the user's current CLI; nativeSessionId owns resume.
-   // pinnedExecutable is the last observed binary, a fallback without launcher.
-   const adapter=new ClaudeAdapter({conversationId:descriptor,sessionId:record.nativeSessionId,resume:record.nativeEstablished,cwd,claudePath:claudeBinary()||record.pinnedExecutable,detectClaude:claudeDetector(),systemPrompt,sdkLoader,deliveryUncertain:record.delivery?.status==='uncertain',selection:{model:record.model||null,effort:record.effort||null},
-    priorMessages:record.messages||[],importedPrefixLength:record.importedPrefixLength||0,
-    createMaterial:payload=>prepareTutorMaterial(materialScope,payload),
-    createActivity:payload=>live.activityHost.publish(activityScope,payload,{toolCallId:payload.toolCallId,callRef:payload.callRef}),
-    /* #62: prévia sem erro publica no ponto da chamada; o resultado leva o
-       `activity` e o texto do guia diz que o aluno já vê o quadro. */
-    previewActivity:async payload=>live.activityHost.publishPreviewResult(activityScope,await live.activityPreview.preview(payload,{theme:payload?.theme,width:payload?.width,scope:activityScope})),
-    viewPiece:payload=>live.activityHost.viewPiece(activityScope,payload),
-    viewFigure:payload=>live.figurePreview.preview(payload),
-    geogebra:ggb.service,readPdf:typeof live.readTutorPdf==='function'?raw=>live.readTutorPdf(raw):null,readNotebook:typeof live.readTutorNotebook==='function'?raw=>live.readTutorNotebook(raw):null,
-    searchMaterial:typeof live.studyServices?.materialSearch==='function'?raw=>live.studyServices.materialSearch(null,raw):null,
-    listMaterials:typeof live.studyServices?.materialList==='function'?()=>live.studyServices.materialList(null):null,
-    viewProgress:typeof live.studyServices?.progressSummary==='function'?()=>live.studyServices.progressSummary(null):null,
-    suggestNote:typeof live.cardHost?.suggestNote==='function'?raw=>live.cardHost.suggestNote({conversationId:descriptor},raw):null,
-    showCard:live.cardHost?(kind,args)=>live.cardHost.show({conversationId:descriptor},{kind,args}):null,
-    proposeReview:(payload,options)=>live.reviewProposalHost.propose(activityScope,payload,options),
-    tutorLanguage:()=>live.languageHost.tutorLanguage(),
-    persistDelivery:persistence.persistDelivery
-   });
-   live.bridge=new ClaudeService({adapter,uncertain:record.delivery?.status==='uncertain',messages:record.messages||[],importedPrefixLength:record.importedPrefixLength||0,
-    resolveImages,onMessages:persistence.onMessages,onSelection:persistence.onSelection,
-    onInit(e){const patch={};
-     if(e.executable&&fs.existsSync(e.executable))patch.pinnedExecutable=fs.realpathSync(e.executable);
-     if(Object.keys(patch).length)conversations.updateNativeConversation(descriptor,patch,{runtime});
-     if(e.executableNote)appendLog('claude',e.executableNote);}
-   });
-  }
   /* OpenCode (#57): servidor da Mesa, MCP `mesa` e serviço nativo. */
   if(!live.bridge&&engine()==='opencode')live.bridge=openCodeTutor.connect();
-  if(!live.bridge){
-   /* Sessão Pi antiga é só leitura: não há motor para ligar. */
-   if(!isNative(engine()))throw Error(message('tutor.error.legacyReadOnly'));
-  }
+  /* Sessão antiga (Pi ou Claude) é só leitura: não há motor para ligar. */
+  if(!live.bridge)throw Error(message('tutor.error.legacyReadOnly'));
   if(!live.bridge._mesaBound){
    live.bridge._mesaBound=true;const sourceSession=live.session;
    const usageEvents=createUsageEvents({session:sourceSession,engine:()=>engine(),record:payload=>live.studyServices.usage(payload)});

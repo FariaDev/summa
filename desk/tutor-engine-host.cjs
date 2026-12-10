@@ -8,9 +8,8 @@ const attachments=require('./src/agents/conversation-attachments.cjs');
 const history=require('./src/agents/history.cjs');
 const {metadata:agentMetadata}=require('./src/agents/service.cjs');
 const {DescriptorCache}=require('./src/agents/descriptor-cache.cjs');
-const {claudePrompt,openCodePrompt}=require('./src/agents/desk-prompts.cjs');
+const {openCodePrompt}=require('./src/agents/desk-prompts.cjs');
 const {importedTranscriptFromMessages}=require('./src/agents/conversation-transcript.cjs');
-const {findClaudeLauncher,detectClaude}=require('./src/agents/claude-environment.cjs');
 const {findOpenCodeLauncher,findOpenCodeLauncherAsync}=require('./src/agents/opencode-process.cjs');
 const {findOpenCodeInLoginShell,findOpenCodeInLoginShellAsync}=require('./src/agents/opencode-shell.cjs');
 const {sessionPreviewFromJsonl}=require('./lib.cjs');
@@ -22,11 +21,10 @@ const {injectTurnMarks}=require('./src/agents/turn-marks.mts');
 const {oldOpenCode,readOpenCodeVersion,readOpenCodeVersionSync}=require('./src/agents/opencode-version.cjs');
 const {message}=require('./src/i18n.mjs');
 
-/* Motor do tutor da conversa ativa (#43 fase 2: saiu do main.cjs): Claude
-   Code ou OpenCode (#57), descritores nativos, metadados para a tela e o
-   preparo do Claude (perfil de estudo, workspace, prompt) do principal e do
-   chat lateral. O preparo do OpenCode mora em `opencode-tutor-host.cjs`.
-   Sessões Pi antigas (JSONL) continuam legíveis, sem motor. */
+/* Motor do tutor da conversa ativa (#43 fase 2: saiu do main.cjs): OpenCode
+   (#57), descritores nativos, metadados para a tela e o preparo do principal
+   e do chat lateral. O preparo do OpenCode mora em `opencode-tutor-host.cjs`.
+   Sessões Pi e Claude antigas continuam legíveis, sem motor (#721 etapa 2). */
 
  const MANAGED_DESCRIPTOR_RE=/^(claude|opencode)-[0-9a-f-]{36}\.json$/;
  /** @param {string} kind */
@@ -69,42 +67,21 @@ const {message}=require('./src/i18n.mjs');
 
 /**
  * Cria o motor do tutor sobre o estado vivo do main.
- * Devolve engine, isNative, openCodeBinary, claudeBinary, claudeDetector, openCodeDefault, defaultEngine,
- * newSessionPath, resumeSession, engineFacts, engineFactsPrime, descriptorCache, conversationData, sessionInfo, claudeProfile,
- * prepareClaude, prepareOpenCode, prepareClaudeSide, prepareOpenCodeSide, testClaudeSdkLoader e previewFile.
+ * Devolve engine, isNative, openCodeBinary, openCodeDefault, defaultEngine,
+ * newSessionPath, resumeSession, engineFacts, engineFactsPrime, descriptorCache, conversationData, sessionInfo, studyProfile,
+ * prepareOpenCode, prepareOpenCodeSide e previewFile.
  * @param {{live: import('./main.cjs').DeskLive, runtime: string, deskDir: string, TEST_MODE: boolean, FREE_ID: string}} options
  *   `live` traz config, sessão, matéria, ponte, estado e idioma do main
- * @example const {engine,prepareClaude}=createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID});
+ * @example const {engine,prepareOpenCode}=createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID});
  */
 function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
  function engine(file=live.session){
   // A missing/corrupt managed descriptor keeps its engine for display and is
-  // blocked by prepareClaude/prepareOpenCode. It must never start another
+  // blocked by prepareOpenCode. It must never start another
   // engine as a recovery fallback.
   const managed=MANAGED_DESCRIPTOR_RE.exec(path.basename(file||''));
   if(managed)return managed[1];
   return conversations.conversationEngine(file,{runtime});
- }
- /* Nos testes de janela a casa onde se procura o `~/.local/bin/claude` vem de
-    LEARNING_DESK_CLAUDE_HOME (só com DESK_TEST): o `tests/electron-env.mjs` a
-    aponta para um Claude de guarda (0.0.0, fora da faixa), para nenhum teste
-    chegar ao Claude Code real — que, dentro da faixa (#51), passaria do
-    `--version` ao `auth status`. */
- const testClaudeHome=()=>TEST_MODE&&process.env.LEARNING_DESK_CLAUDE_HOME?process.env.LEARNING_DESK_CLAUDE_HOME:undefined;
- function claudeBinary(){
-  const home=testClaudeHome();
-  return findClaudeLauncher({configuredPath:live.config.claudePath,...(home?{home}:{})});
- }
- /* A escolha do executável (sempre o Claude Code do usuário, dentro da faixa
-    aceita — #51) é uma função só, `detectClaude`, chamada pelo adaptador do
-    principal e do chat lateral. Fora dos testes vale a do adaptador. Com o SDK
-    simulado dos testes o adaptador pula a detecção; só
-    LEARNING_DESK_CLAUDE_DETECT=1 a força. */
- function claudeDetector(){
-  if(!TEST_MODE)return undefined;
-  if(testClaudeSdkLoader()&&process.env.LEARNING_DESK_CLAUDE_DETECT!=='1')return undefined;
-  const home=testClaudeHome();
-  return options=>detectClaude({...options,...(home?{home}:{})});
  }
  /* Nos testes de janela só valem o fake apontado por LEARNING_DESK_OPENCODE,
     o caminho escolhido pelo próprio teste (`opencodePath`) e o shell de login
@@ -152,9 +129,8 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   const choice=sessionModelChoice({modelDefault:live.state?.modelDefault,modelLast:live.state?.modelLast});
   return choice?{model:`${choice.provider}/${choice.id}`,...(choice.effort?{effort:String(choice.effort)}:{})}:{};
  }
- /* Caminho de conversa nova no motor escolhido: sempre um descritor nativo
-    (Claude ou OpenCode). `chosen` fora da vista cai no padrão (OpenCode neste
-    release). */
+ /* Caminho de conversa nova no motor escolhido: sempre um descritor nativo.
+    `chosen` fora da vista cai no padrão. */
  function newSessionPath(course,chosen=defaultEngine(),extra={}){
   const pick=visible().includes(chosen)?chosen:defaultEngine();
   return conversations.createNativeConversation({runtime,courseId:course,engine:pick,...(pick==='opencode'?openCodeDefault():{}),...extra});
@@ -220,31 +196,28 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   /* #551: a marca de turno recusado vive no topo do descritor; a abertura
      (inclusive offline) pinta o mesmo histórico do connect. */
   const markedMessages=native&&messages?injectTurnMarks(nativeMessages,/** @type {any} */ (record)?.turnMarks||[]):nativeMessages;
-  return {...agentMetadata(kind,native?live.bridge?.adapter?.controlsSnapshot?.():null),conversationStatus:native?{uncertain:record?.delivery?.status==='uncertain'||!!live.bridge?.uncertain,invalid:!record}:null,detectedClaude:claudeBinary(),detectedOpenCode:openCodeBinary(),detectedOpenCodeOldVersion:facts.opencodeOld||'',visibleEngines:visible(),...(native&&messages?{messages:markedMessages}:{}),...(legacyMessages.length?{messages:legacyMessages}:{}),cards:live.cardHost?live.cardHost.list(live.session):[]};
+  return {...agentMetadata(kind,native?live.bridge?.adapter?.controlsSnapshot?.():null),conversationStatus:native?{uncertain:record?.delivery?.status==='uncertain'||!!live.bridge?.uncertain,invalid:!record}:null,detectedOpenCode:openCodeBinary(),detectedOpenCodeOldVersion:facts.opencodeOld||'',visibleEngines:visible(),...(native&&messages?{messages:markedMessages}:{}),...(legacyMessages.length?{messages:legacyMessages}:{}),cards:live.cardHost?live.cardHost.list(live.session):[]};
  }
  function sessionInfo(file){
   const kind=engine(file);
   const record=isNative(kind)?descriptorCache.get(file):null;
   return record?{engine:kind,started:record.started,preview:record.preview,...(typeof record.model==='string'&&record.model?{model:record.model}:{}),...(record.origin?{origin:record.origin}:{}),...(record.handoff?{handoff:record.handoff}:{})}:{engine:kind,...(isNative(kind)?{preview:'Sessão indisponível — arquivo preservado'}:{})};
  }
- /* Perfil de estudo do Claude selecionado explicitamente (TUTOR/LEARNER da
-    matéria, do vault ou dos templates): principal e chat lateral usam o MESMO
-    texto. A escolha mora em `tutor-contract.cjs` (#180) para o painel Contexto
-    mostrar exatamente o que vai ao modelo; a montagem do prompt de sistema
-    mora em `src/agents/desk-prompts.cjs`. */
- function claudeProfile(){
+ /* Perfil de estudo selecionado explicitamente (TUTOR/LEARNER da matéria,
+   do vault ou dos templates): principal e chat lateral usam o MESMO texto.
+   A escolha mora em `tutor-contract.cjs` (#180) para o painel Contexto
+   mostrar exatamente o que vai ao modelo; a montagem do prompt de sistema
+   mora em `src/agents/desk-prompts.cjs`. */
+ function studyProfile(){
   return resolveTutorContract({courseId:live.courseId,course:live.course,vaultPath:live.config.vaultPath,deskDir,freeId:FREE_ID})
    .map(entry=>({name:entry.name,text:entry.text}));
  }
- /* Mensagens de cada motor nativo: o aluno vê o nome do motor certo. */
- const NATIVE_ERRORS={claude:{missing:'err.claude.recordMissing',course:'err.claude.wrongCourse'},opencode:{missing:'err.opencode.recordMissing',course:'err.opencode.wrongCourse'}};
- /* Descritor, pasta própria da conversa e transcrição importada (uma vez) —
-    o MESMO preparo para Claude e OpenCode; só o prompt muda. */
- function prepareNative(kind){
+ /* Descritor, pasta própria da conversa e transcrição importada (uma vez). */
+ function prepareNative(){
   const record=conversations.readNativeConversation(live.session,{runtime});
-  if(!record)throw Error(message(NATIVE_ERRORS[kind].missing));
-  if(record.courseId!==live.courseId)throw Error(message(NATIVE_ERRORS[kind].course));
-  const cwd=path.join(runtime,`${kind}-workspaces`,record.id);fs.mkdirSync(cwd,{recursive:true});
+  if(!record)throw Error(message('err.opencode.recordMissing'));
+  if(record.courseId!==live.courseId)throw Error(message('err.opencode.wrongCourse'));
+  const cwd=path.join(runtime,'opencode-workspaces',record.id);fs.mkdirSync(cwd,{recursive:true});
   // Context is selected explicitly; no vault symlink or inherited profile.
   if(!record.importedTranscript&&!record.nativeEstablished&&record.messages?.length){
    record.importedTranscript=importedTranscriptFromMessages(record.messages);
@@ -253,48 +226,33 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   }
   return {cwd,record};
  }
- function prepareClaude(){
-  const {cwd,record}=prepareNative('claude');
-  /* B2: a aba Livre não tem caderno de revisão, então não oferece propor_revisao. */
-  return {cwd,systemPrompt:claudePrompt({profile:claudeProfile(),transcript:record.importedTranscript||'',tools:true,review:live.courseId!==FREE_ID,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app}),record};
- }
  /* OpenCode (#57): mesma pasta por conversa (`opencode-workspaces/<id>`), que
-    vira o `location.directory` da sessão; o prompt vai no canal de instruções. */
+   vira o `location.directory` da sessão; o prompt vai no canal de instruções. */
  function prepareOpenCode(){
-  const {cwd,record}=prepareNative('opencode');
-  const promptOptions={profile:claudeProfile(),transcript:record.importedTranscript||'',review:live.courseId!==FREE_ID,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app};
+  const {cwd,record}=prepareNative();
+  const promptOptions={profile:studyProfile(),transcript:record.importedTranscript||'',review:live.courseId!==FREE_ID,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app};
   return {cwd,systemPrompt:()=>openCodePrompt({...promptOptions,web:live.state?.webSearch===true}),record};
  }
- /* Preparação do chat lateral Claude: workspace PRÓPRIO (record.id do descritor
+ /* Preparação do chat lateral: workspace PRÓPRIO (record.id do descritor
     lateral), mesmo perfil de estudo e mesma recusa de matéria — nunca inicia
     outro motor como fallback. */
- function prepareSide(kind,record,bookId=''){
-  if(!record||record.courseId!==(bookId?'livro:'+bookId:live.courseId))throw Error(message(NATIVE_ERRORS[kind].course));
-  const cwd=path.join(runtime,`${kind}-workspaces`,record.id);fs.mkdirSync(cwd,{recursive:true});
+ function prepareSide(record,bookId=''){
+  if(!record||record.courseId!==(bookId?'livro:'+bookId:live.courseId))throw Error(message('err.opencode.wrongCourse'));
+  const cwd=path.join(runtime,'opencode-workspaces',record.id);fs.mkdirSync(cwd,{recursive:true});
   return cwd;
  }
- function prepareClaudeSide(record,bookId=''){
-  const cwd=prepareSide('claude',record,bookId);
-  return {cwd,systemPrompt:claudePrompt({profile:claudeProfile(),tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app})};
- }
  /* O lateral OpenCode (#74): o mesmo preparo, com o prompt do OpenCode.
-    `sidechat` troca as ofertas da sessão principal pelo texto lateral: o MCP
-    desse chat é `pdfOnly` e só tem ler_pdf e buscar_material (A4). */
+   `sidechat` troca as ofertas da sessão principal pelo texto lateral: o MCP
+   desse chat é `pdfOnly` e só tem ler_pdf e buscar_material (A4). */
  function prepareOpenCodeSide(record,bookId=''){
-  const cwd=prepareSide('opencode',record,bookId);
-  return {cwd,systemPrompt:openCodePrompt({profile:claudeProfile(),sidechat:true,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app})};
- }
- function testClaudeSdkLoader(){
-  if(!TEST_MODE||!process.env.LEARNING_DESK_CLAUDE_SDK_FACTORY)return undefined;
-  const fixture=process.env.LEARNING_DESK_CLAUDE_SDK_FACTORY;
-  if(!fs.realpathSync(fixture).startsWith(path.join(deskDir,'tests','fixtures')+path.sep))throw Error(`SDK simulado fora dos fixtures: ${path.basename(fixture)} não está em tests/fixtures.`);
-  return ()=>import(require('node:url').pathToFileURL(fixture).href);
+  const cwd=prepareSide(record,bookId);
+  return {cwd,systemPrompt:openCodePrompt({profile:studyProfile(),sidechat:true,tutorLanguage:live.languageHost.tutor(),writingApp:live.state?.conferirApp?.app})};
  }
  function previewFile(file){
   if(isNative(engine(file)))return descriptorCache.get(file)?.preview||'';
   try{return sessionPreviewFromJsonl(fs.readFileSync(file,'utf8').slice(0,200000));}catch{return '';}
  }
- return {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,openCodeDefault,defaultEngine,newSessionPath,resumeSession,engineFacts,engineFactsPrime,visibleEngines:visible,descriptorCache,conversationData,legacyHistory,sessionInfo,claudeProfile,prepareClaude,prepareOpenCode,prepareClaudeSide,prepareOpenCodeSide,testClaudeSdkLoader,previewFile};
+ return {engine,isNative,openCodeBinary,openCodeDefault,defaultEngine,newSessionPath,resumeSession,engineFacts,engineFactsPrime,visibleEngines:visible,descriptorCache,conversationData,legacyHistory,sessionInfo,studyProfile,prepareOpenCode,prepareOpenCodeSide,previewFile};
 }
 
 module.exports={createTutorEngineHost};

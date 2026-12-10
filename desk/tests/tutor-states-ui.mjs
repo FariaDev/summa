@@ -295,7 +295,7 @@ await withArtifacts('tutor-states-error',async ctx=>{
  assert.equal(view.lead,'O tutor não atendeu.');
  assert.equal(view.fine,'Fechou sozinho antes de responder. Chame de novo; se repetir, veja o log.','o motivo em português, sem o código de saída (o número fica no log, #27)');
  assert.equal(/\d/.test(view.fine),false,'nenhum número na frase');
- assert.deepEqual(view.buttons.map(b=>b.text),['Chamar de novo','Ver o log','Continuar no Claude (experimental)'],'sem resposta com o outro motor pronto: a saída D7=C (#87, rótulo curto B2)');
+ assert.deepEqual(view.buttons.map(b=>b.text),['Chamar de novo','Ver o log'],'sem resposta no único motor: nenhuma oferta de continuar em outro (#721 etapa 2)');
  assert.equal(view.activityText,'','o erro não vai também para a linha de atividade');
  assert.equal(await page.locator('#composer-field').getAttribute('placeholder'),'Pode ir escrevendo: vai assim que ele atender…','sem resposta: a mensagem fica guardada e vai quando ele atender (#27)');
  assert.equal(await page.locator('#toast > *').count(),0,'sem aviso flutuante repetindo o erro que a coluna já escreve (#23)');
@@ -325,7 +325,8 @@ await withArtifacts('tutor-states-error',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='error',undefined,{timeout:20000});
  assert.equal((await read(page)).fine,'Fechou sozinho antes de responder. Chame de novo; se repetir, veja o log.');
  const log=fs.readFileSync(path.join(runtime,'desk.log'),'utf8');
- assert.match(log,/Chamada ao tutor falhou: .*O OpenCode saiu \(código 7\)/,'o código de saída fica no log da Mesa');
+ assert.match(log,/Chamada ao tutor falhou: O programa do tutor parou/,'a chamada registra o motivo na voz do aluno');
+ assert.match(log,/saiu com código 7/,'o código de saída fica no log da Mesa');
 
  /* #27 item 1: com o Pi falhando, nenhum caminho repete o erro num aviso
     flutuante — a coluna já o escreve. Sessão nova, abrir uma sessão da lista,

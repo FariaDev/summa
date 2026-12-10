@@ -3,12 +3,12 @@ import {bindPointerDrag} from '../pointer-drag.mjs';
 import {loadPdfjs,pdfjsDataUrls,sharedPdfWorker} from './pdfjs-loader.mjs';
 import {nearestPageIndex} from './pdf-scroll.mjs';
 import {icon} from '../../icons.mjs';
-import {$,S,toast,save,updateContextSummary,updateWindowTitle,layoutSnapshot,loadCourse} from '../state.mjs';
+import {$,S,toast,save,updateContextSummary,updateWindowTitle,layoutSnapshot,loadCourse,deskLogError} from '../state.mjs';
 import {addAttachments,hideQuoteButton,MAX_ATTACH,MAX_ATTACH_BYTES} from '../chat/chat.mjs';
 import findCore from '../generated/find.core.js';
 import pdfView from '../generated/pdfview.core.js';
 import pdfPage from '../generated/pdfpageview.core.js';
-import {panelShellNode,printedRowNode,dropHintNode,viewportNode,dividerNode,rotateBtnNode,collapseBtnNode,optionNodes,pageAria,findButtonLabel,rotateToast,printedStatusText,printedCurrentText,printedOwnHint,printedOffsetTitle,printedInvalidText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedNoApiHint,printedSavedOffsetText,dropInvalidText,dropUnavailableText,dropOpenedText} from './pdf-page-view.mjs';
+import {panelShellNode,printedRowNode,dropHintNode,viewportNode,dividerNode,rotateBtnNode,collapseBtnNode,optionNodes,pageAria,findButtonLabel,rotateToast,printedStatusText,printedCurrentText,printedOwnHint,printedOffsetTitle,printedInvalidText,printedFoundText,printedNotFoundText,printedBadOffsetText,printedNoApiHint,printedSavedOffsetText,dropInvalidText,dropUnavailableText,dropOpenedText,pdfFailText} from './pdf-page-view.mjs';
 import readerSheet from '../generated/readersheet.core.js';
 import {applyIcons,build,renderInto,renderChildren} from '../view-host.mjs';
 import {navBack,toggleNav} from '../nav-loader.mjs';
@@ -20,12 +20,13 @@ import {createMaterialPicker} from '../material-picker-ui.mjs';
 import {text as uiText,t as uiT} from '../ui-text.mjs';
 import {message as uiMessage,parseMessage} from '../i18n.mjs';
 import {roundNat, toNat} from '../bend-nat.mjs';
-import {causeArg} from '../error-detail.mjs';
+import {causeText} from '../error-detail.mjs';
 import {translatedPanelLabel} from '../settings/layout-settings.mjs';
 import {paintPdfDropHint} from './pdf-reader-labels.mjs';
 import {centerFindMark,findAnchorPage,findFacts,findOccurrence,findPattern,findTermFor,highlightLayer,indexedPageText,makeTextLayer,markActiveHit,pageHitsList} from './pdf-find.mjs';
 import {pageCanvas,exportPageCanvas} from './page-canvas.mjs';
 import {normalizeRotation,pdfRotationFor,rememberPdfRotation} from './pdf-rotations.mjs';
+import {tempoMark} from '../startup-marks.mjs';
 // A moldura do leitor é do aplicador (`pdf-page-view.mjs`, #720/ADR 0003) e o
 // chrome (classes do painel, placeholder, rótulos de página/zoom) do
 // `core/pdfview.bend`; do `core/pdfpageview.bend` ficam as regras de domínio
@@ -39,13 +40,14 @@ async function cachedPdf(file){
  const job=(async()=>{
   /* Os bytes e o pdf.js sobem juntos: o IPC de leitura e a avaliação do módulo
      não dependem um do outro, e a página só nasce depois dos dois. */
-  const [bytes,pdfjs]=await Promise.all([window.desk.readPDF(file),loadPdfjs()]);
+  /* Medição (#teto-tempo): os `.then` só nomeiam quando cada metade ficou pronta; o `Promise.all` e a ordem continuam os mesmos. */
+  const [bytes,pdfjs]=await Promise.all([window.desk.readPDF(file).then(value=>{tempoMark('summa:pdf-bytes');return value;}),loadPdfjs().then(module=>{tempoMark('summa:pdfjs');return module;})]);
   // JBIG2/JPEG 2000 e perfis ICC precisam dos decodificadores locais. Sem
   // wasmUrl o PDF.js pode concluir a página omitindo partes da imagem.
   // As pastas partem da base do documento: Vite reescreve `new URL` literal
   // junto de `import.meta.url` e, no build, elas ficam fora do bundle.
   const loading=pdfjs.getDocument({data:bytes,...pdfjsDataUrls(document.baseURI),cMapPacked:true,worker:sharedPdfWorker(pdfjs)});
-  const doc=await loading.promise;
+  const doc=await loading.promise;tempoMark('summa:pdf-doc');
   const hit={doc,loading};
   pdfCache.set(file,hit);
   if(pdfCache.size>4){
@@ -589,24 +591,27 @@ export class PdfPanel {
  }
  nudgeZoom(delta){this.rememberScroll();const before=this.zoom;this.zoom=Math.max(.5,Math.min(4,+(this.zoom+delta).toFixed(2)));this.scrollY*=this.zoom/before;this.q('.zoom-label').textContent=`${Math.round(this.zoom*100)}%`;save(true);clearTimeout(this.zoomTimer);this.zoomTimer=setTimeout(()=>this.render(),50);}
  rememberScroll(){const box=this.q('.pdf-viewport');if(!box)return;this.scrollX=box.scrollLeft;this.scrollY=box.scrollTop;}
- async load(path,settings={}){if(!path)return;if(this.path&&this.doc)this.docMemo.set(this.path,{page:this.page,zoom:this.zoom,scrollX:this.scrollX,scrollY:this.scrollY,rotation:this.rotation});const id=++this.version;this.cancelRenders();this.textDoc=null;this.textPages=null;this.pageLabels=[];this.pageOffset=null;const memo=Object.prototype.hasOwnProperty.call(settings,'zoom')||Object.prototype.hasOwnProperty.call(settings,'page')?null:this.docMemo.get(path);const use=memo||settings;/* Prioridade da orientação: memo do painel > rotação explícita do snapshot
+ async load(path,settings={}){if(!path)return;tempoMark('summa:pdf-request',String(this.index));if(this.path&&this.doc)this.docMemo.set(this.path,{page:this.page,zoom:this.zoom,scrollX:this.scrollX,scrollY:this.scrollY,rotation:this.rotation});const id=++this.version;this.cancelRenders();this.textDoc=null;this.textPages=null;this.pageLabels=[];this.pageOffset=null;const memo=Object.prototype.hasOwnProperty.call(settings,'zoom')||Object.prototype.hasOwnProperty.call(settings,'page')?null:this.docMemo.get(path);const use=memo||settings;/* Prioridade da orientação: memo do painel > rotação explícita do snapshot
    (0 incluído) > mapa por caminho. O mapa é compartilhado entre leitores; o
    snapshot é de cada painel — com o mesmo PDF nos dois, cada um volta na sua
    orientação. O mapa só decide quando o snapshot é legado (sem o campo). */
 const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation');this.loading=true;this.failReason='';this.path=path;
   if(this.index===0&&inFreeSpace())window.dispatchEvent(new Event('desk-free-reader'));
-  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:pdfRotationFor(path));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();this.loading=false;updateWindowTitle();save();return true;}catch(e){
+  this.page=Math.max(1,use.page||1);this.zoom=use.zoom||1;this.rotation=normalizeRotation(memo?memo.rotation:explicitRotation?settings.rotation:pdfRotationFor(path));this.scrollX=use.scrollX||0;this.scrollY=use.scrollY||0;/* Página escura (#42) é do leitor, não do documento: trocar de material mantém; só a restauração do estado (que traz `invert`) a define. */this.invert=Object.prototype.hasOwnProperty.call(settings,'invert')?!!settings.invert:!!this.invert;this.findTerm='';this.findPages=[];this.findTotal=0;this.findActive=0;this.findOcc=null;this._revealHit=false;this.q('.pdf-select').value=path;this.titleSelect();this.updateFindCount();this.q('.pdf-viewport').classList.toggle('inverted',this.invert);this.q('.invert').setAttribute('aria-pressed',String(this.invert));this.paintInvertState();this.paintRotationBtn();this.paintPrinted();this.paintViewport();this.loadPageOffset(path,id);try{const {doc}=await cachedPdf(path);if(id!==this.version)return false;this.doc=doc;this.failReason='';this.page=Math.max(1,Math.min(doc.numPages,this.page));this.capturePageLabels(doc,id);await this.render();tempoMark('summa:pdf-loaded',String(this.index));this.loading=false;updateWindowTitle();save();return true;}catch(e){
    /* Falha ao ler/abrir: o leitor sai do estado de carregamento e mostra o
       motivo no próprio painel (#90). A base só trocava o rodapé; sem ele, o
       toast sozinho deixava o miolo em "carregando" para sempre. */
    if(id!==this.version)return false;
    this.loading=false;
    this.doc=null;
-   this.failReason=causeArg(e)||uiT('pdf.view.failedUnknown');
+   /* A tela mostra a frase classificada do catálogo (#falhas, cenário 4);
+      o erro cru (pdf.js/Node) fica no log, sem caminho pessoal. */
+   this.failReason=pdfFailText(e);
+   deskLogError(`PDF não abriu: ${causeText(e)}`);
    this.paintViewport();
    this.paintPrinted();
    updateWindowTitle();
-   toast(e?.message||uiMessage('pdf.view.failed',{reason:this.failReason}));
+   toast(pdfFailText(e));
    return false;
   }}
  // Sumário do documento (pdf.js `getOutline` com o destino resolvido): lista
@@ -686,7 +691,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
  // Mede todas as páginas de uma vez. A rotação efetiva é nativa do PDF mais a
  // volta do usuário: entra na base (fit), no viewport final e na chave de
  // render — o PDF.js cuida da geometria; nada de `transform` CSS na página.
- async render(){if(!this.doc||!this.el.offsetWidth)return;const seq=++this._renderSeq,doc=this.doc,box=this.q('.pdf-viewport');this.cancelRenders();const width=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-width}px`);const style=getComputedStyle(box);const available=width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);const boxes=[],viewports=[];try{for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);if(seq!==this._renderSeq||doc!==this.doc)return;const rotation=(page.rotate+this.rotation)%360;const base=page.getViewport({scale:1,rotation});const scale=Math.max(.1,available/base.width)*this.zoom;const viewport=page.getViewport({scale,rotation});viewports.push(viewport);boxes.push({$:'PdfPageBox',n:toNat(n),width:`${viewport.width}px`,height:`${viewport.height}px`});}if(seq!==this._renderSeq)return;this._layingOut=true;const frame=viewportNode({$:'PdfReady'},boxes);if(frame){for(const el of this.pageEls)this.releasePageCanvas(el);renderInto(box,frame);}this.pageEls=[...box.querySelectorAll('.pdf-page')];for(let i=0;i<this.pageEls.length;i++)this.pageEls[i]._viewport=viewports[i];box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;const target=this.pageEls[this.page-1];if(target){const top=target.offsetTop,bottom=target.offsetTop+target.offsetHeight;if(box.scrollTop<top-1||box.scrollTop>bottom){box.scrollTop=top;this.scrollY=box.scrollTop;}}this.updatePageUI();this.renderVisible();requestAnimationFrame(()=>{this._layingOut=false;this.updateCurrentPage();});}catch(e){this._layingOut=false;if(e.name!=='RenderingCancelledException')toast(uiMessage('pdf.err.prepare',{reason:e.message}));}}
+ async render(){if(!this.doc||!this.el.offsetWidth)return;const seq=++this._renderSeq,doc=this.doc,box=this.q('.pdf-viewport');this.cancelRenders();const width=box.clientWidth;box.style.setProperty('--gutter',`${box.offsetWidth-width}px`);const style=getComputedStyle(box);const available=width-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);const boxes=[],viewports=[];try{for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n);if(seq!==this._renderSeq||doc!==this.doc)return;const rotation=(page.rotate+this.rotation)%360;const base=page.getViewport({scale:1,rotation});const scale=Math.max(.1,available/base.width)*this.zoom;const viewport=page.getViewport({scale,rotation});viewports.push(viewport);boxes.push({$:'PdfPageBox',n:toNat(n),width:`${viewport.width}px`,height:`${viewport.height}px`});}if(seq!==this._renderSeq)return;this._layingOut=true;const frame=viewportNode({$:'PdfReady'},boxes);if(frame){for(const el of this.pageEls)this.releasePageCanvas(el);renderInto(box,frame);}this.pageEls=[...box.querySelectorAll('.pdf-page')];for(let i=0;i<this.pageEls.length;i++)this.pageEls[i]._viewport=viewports[i];box.scrollLeft=this.scrollX;box.scrollTop=this.scrollY;const target=this.pageEls[this.page-1];if(target){const top=target.offsetTop,bottom=target.offsetTop+target.offsetHeight;if(box.scrollTop<top-1||box.scrollTop>bottom){box.scrollTop=top;this.scrollY=box.scrollTop;}}this.updatePageUI();tempoMark('summa:pdf-layout');this.renderVisible();requestAnimationFrame(()=>{this._layingOut=false;this.updateCurrentPage();});}catch(e){this._layingOut=false;if(e.name!=='RenderingCancelledException')toast(uiMessage('pdf.err.prepare',{reason:e.message}));}}
  releasePageCanvas(el){
   // Zera o backing store antes de soltar o canvas (a memória sai agora, não no
   // GC) e sobe a geração: render em voo não instala canvas atrasado na página.
@@ -755,7 +760,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
     el.append(textView.layer);
     if(this.findOcc?.page===n)this.paintActiveHit();
    }
-   el.dataset.rendered=key;
+   el.dataset.rendered=key;tempoMark('summa:pdf-page-rendered',String(n));
   }catch(e){if(!stale()&&e.name!=='RenderingCancelledException')toast(uiMessage('pdf.err.render',{page:n,reason:e.message}));}
   finally{
    if(task&&this.renderTasks.get(n)===task)this.renderTasks.delete(n);

@@ -2,6 +2,15 @@
 const {app,BrowserWindow,ipcMain,dialog,shell,Menu,screen,systemPreferences,nativeImage,nativeTheme,WebContentsView,Notification,powerMonitor,protocol,safeStorage,clipboard,globalShortcut}=require('electron');const {createConferirGlobalShortcut,registerConferirGlobalHost}=require('./conferir-global-shortcut.cjs');
 const crypto=require('node:crypto');
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');
+const {performance:mainTempoClock}=require('node:perf_hooks');
+/* Medição de tempo (#teto-tempo): com `SUMMA_TEMPO_LOG=<arquivo>`, cada marca do main vira uma linha JSON nesse arquivo; sem a variável fica só a marca na timeline. */
+const tempoLogPath=process.env.SUMMA_TEMPO_LOG||'';
+function tempoMarkMain(name){
+ try{mainTempoClock.mark(name);}catch{}
+ if(!tempoLogPath)return;
+ try{fs.appendFileSync(tempoLogPath,JSON.stringify({proc:'main',name,epochMs:Date.now(),relMs:Math.round(mainTempoClock.now()*100)/100})+'\n');}catch{}
+}
+tempoMarkMain('summa:main-boot');
 const {rendererEntry,loadRenderer}=require('./renderer-entry.cjs');
 const {promisify}=require('node:util');const {execFile}=require('node:child_process');
 const execFileAsync=promisify(execFile);const {enableDeskCompileCache}=require('./compile-cache.cjs');
@@ -134,7 +143,7 @@ const live={
 };
 /** O estado vivo que os hosts recebem (#43 fase 3: o tipo deles sai daqui). @typedef {typeof live} DeskLive */
 const bootWiring=wireBootHosts({boot:bootStart,live,registrar,deskDir,freeId:FREE_ID,testMode:TEST_MODE,trustedMainSender,languageHost:()=>languageHost,message,openExternalLink,confirmExternalLink,BrowserWindow,WebContentsView,dialog,nativeImage,sessionFromPartition:partition=>require('electron').session.fromPartition(partition),roundsLocked:()=>rounds.locked(),primeDeskVersion,registerTutorLivro:inner=>require('./src/livros/tutor-host.cjs').registrarTutorLivro({runtime,ipcMain,allowSender:trustedMainSender,...inner})});
-const {engine,isNative,openCodeBinary,claudeBinary,claudeDetector,defaultEngine,newSessionPath,visibleEngines,conversationData,sessionInfo,testClaudeSdkLoader,previewFile,engineFacts,historyIdentity,sessionHandoff,readableImage,promptImages,trimMessageImages,openCodeTutor,connect,assertIdle,stopBridge,parkBridge,stopParkedBridges,activityStore,isPromotedRecord,freeRecordForToken,ensureFreeNativePath,createFreeSession,hydrateFreeRecord,freeSessionList,focusFreeMaterial,applyFreeCourse,courseSessions,rememberSession,persist,applyCourse,reviewPayload,bookmarksPayload,rememberPdfModel,materialContext,initialData,isFree,assertNoFreeMutation,assertNoNav,freeMutate,withHostNav,runFreePromotion,ggb,sidechatManager,tutorMaterialBridge,activityRuntime,linkConfirmHost,reviewProposalHost,activityPreview,figurePreview,pdfPageReader,quizSecaoLivro,provaCapituloLivro,exerciciosLivro,tutorLivro,freeJobs,chatPdfHost,activityHost,activityBridge,materialPreviewHost,validPdf,captureHelper,depsAtividadeLivro,readTutorNotebook,captureAvailable,windowCaptureAvailable,captureAvailabilityPayload,ambitusLinked,setAmbitusLinked,startBootReady,closePdfRenderer}=bootWiring;
+const {engine,isNative,openCodeBinary,defaultEngine,newSessionPath,visibleEngines,conversationData,sessionInfo,previewFile,engineFacts,historyIdentity,sessionHandoff,readableImage,promptImages,trimMessageImages,openCodeTutor,connect,assertIdle,stopBridge,parkBridge,stopParkedBridges,activityStore,isPromotedRecord,freeRecordForToken,ensureFreeNativePath,createFreeSession,hydrateFreeRecord,freeSessionList,focusFreeMaterial,applyFreeCourse,courseSessions,rememberSession,persist,applyCourse,reviewPayload,bookmarksPayload,rememberPdfModel,materialContext,initialData,isFree,assertNoFreeMutation,assertNoNav,freeMutate,withHostNav,runFreePromotion,ggb,sidechatManager,tutorMaterialBridge,activityRuntime,linkConfirmHost,reviewProposalHost,activityPreview,figurePreview,pdfPageReader,quizSecaoLivro,provaCapituloLivro,exerciciosLivro,tutorLivro,freeJobs,chatPdfHost,activityHost,activityBridge,materialPreviewHost,validPdf,captureHelper,depsAtividadeLivro,readTutorNotebook,captureAvailable,windowCaptureAvailable,captureAvailabilityPayload,ambitusLinked,setAmbitusLinked,startBootReady,closePdfRenderer}=bootWiring;
 
 
 
@@ -146,6 +155,7 @@ registerTitleBar({registrar,getWin:()=>win,Menu,enabled:usesOverlayTitleBar(proc
 const {buildMenu}=deskMenu;
 
 app.whenReady().then(async()=>{
+ tempoMarkMain('summa:app-ready');
  openCodeTutor.sweepAtBoot();
  await tutorMaterialBridge.start().catch(error=>appendLog('tutor-pdf',error.message));
  await activityBridge.start().catch(error=>appendLog('activity',error.message));
@@ -167,7 +177,7 @@ app.whenReady().then(async()=>{
  app.setAboutPanelOptions({applicationName:'Summa',applicationVersion:app.getVersion(),copyright:languageHost.t('about.copyright'),iconPath:path.join(__dirname,'assets','mesa-1024.png')});
  const displays=screen.getAllDisplays();
  const placed=placeWindow(displays,screen.getPrimaryDisplay().id,state.bounds);
- win=new BrowserWindow({width:placed.width,height:placed.height,...(placed.x!=null?{x:placed.x,y:placed.y}:{}),minWidth:900,minHeight:650,title:'Summa',...mainWindowMenuBar(process.platform),...titleBarOptions(process.platform,process.env),icon:startupWindowIcon(path.join(__dirname,'assets'),process.platform),backgroundColor:state.theme==='dark'?'#191919':'#f7f7f7',show:!TEST_MODE,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,spellcheck:false,additionalArguments:[`--mesa-language=${languageHost.ui()}`,`--mesa-titlebar=${usesOverlayTitleBar(process.platform,process.env)?'overlay':'system'}`]}});
+ win=new BrowserWindow({width:placed.width,height:placed.height,...(placed.x!=null?{x:placed.x,y:placed.y}:{}),minWidth:900,minHeight:650,title:'Summa',...mainWindowMenuBar(process.platform),...titleBarOptions(process.platform,process.env),icon:startupWindowIcon(path.join(__dirname,'assets'),process.platform),backgroundColor:state.theme==='dark'?'#191919':'#f7f7f7',show:!TEST_MODE,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,spellcheck:false,additionalArguments:[`--mesa-language=${languageHost.ui()}`,`--mesa-titlebar=${usesOverlayTitleBar(process.platform,process.env)?'overlay':'system'}`,...(process.env.SUMMA_TEMPO==='1'?['--summa-tempo=1']:[])]}});tempoMarkMain('summa:window-created');
  keepWindowOnDisplays({screenLike:screen,window:win,log:line=>appendLog('janela',line),skip:()=>miniMode?.isOn()===true});
  startBootReady();
  for(const event of ['hide','minimize'])win.on(event,()=>studyServices.lifecycle('hide'));
@@ -179,6 +189,7 @@ app.whenReady().then(async()=>{
  };
  win.webContents.on('did-start-loading',rendererGone);
  win.webContents.on('destroyed',()=>linkConfirmHost.cancelAll());
+ win.webContents.on('did-finish-load',()=>tempoMarkMain('summa:renderer-loaded'));
  win.on('closed',()=>phoneHost.stop());
  for(const event of ['show','restore'])win.on(event,()=>studyServices.lifecycle('show'));
  if(process.platform==='win32'){
@@ -204,6 +215,7 @@ app.whenReady().then(async()=>{
     isso a view fica presa por cima de uma Mesa que nem sabe que ela existe. */
  win.webContents.on('did-start-navigation',(_e,_url,_isInPlace,isMainFrame)=>{if(isMainFrame)ggb.hideView();});
  win.on('ready-to-show',()=>{
+  tempoMarkMain('summa:ready-to-show');
   if(process.platform==='linux')require('./linux-appimage-update.cjs').signalAppImageReady({app});
  });
  require('./renderer-save-host.cjs').registerRendererSaveHost({win,registrar,quitting:()=>quitting,quit:()=>app.quit()});
@@ -218,8 +230,8 @@ bootIpc.registerEarly();
 registerPdfHost({registrar,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({ipcMain,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(app.isReady())conferirGlobalHost.start();if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});setAmbitusLinked(ambitusBridge.linked);
 bootIpc.registerChatAttach();
 createDeskStateHost({registrar,live,allowed,allowedXopp,courseStates,freeId:FREE_ID,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
-const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,claudeBinary,claudeDetector,testClaudeSdkLoader,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
-registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine,testClaudeSdkLoader});
+const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
+registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine});
 bootIpc.registerConfigReaders();
 /* Primeira abertura dentro do app (ticket #21). O que a pessoa soltou na folha
    vira a pasta da matéria (`first-run.cjs`); a pasta de dados sugerida só é

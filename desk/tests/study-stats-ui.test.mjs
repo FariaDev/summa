@@ -190,7 +190,7 @@ test('abrir o painel pede o resumo e escreve a manchete em linguagem de gente', 
   assert.deepEqual(host.calls[0], ['summary', {period: '7', courseId: ''}]);
   assert.equal(panel.headline.textContent, '1 h 30 min de estudo em 2 blocos');
   assert.equal(panel.support.textContent, '3 perguntas ao tutor · melhor dia: sexta, 60 min');
-  assert.match(panel.usageText.textContent, /^120 tokens lidos · 30 escritos$/, 'cache indisponível some do texto');
+  assert.match(panel.usageText.textContent, /^120 lidos · 30 escritos$/, 'cache indisponível some do texto');
   assert.match(panel.dialog.textContent, /Só neste computador/);
   assert.match(panel.dialog.textContent, /Uso do tutor no período/);
 });

@@ -175,6 +175,15 @@ export function fakeReply(text) {
   if (process.env.FAKE_OPENCODE_QUIZ === 'invalido') return '{"question":"Pergunta sintética sem alternativas"}';
   try {
     const context = JSON.parse(raw);
+    /* Exercício de livro (#721 etapa 2, como na fixture do SDK): dica e
+       conferência voltam em JSON, com a mesma regra de gabarito. */
+    if (context && (context.action === 'hint' || context.action === 'check') && typeof context.answer === 'string') {
+      if (context.action === 'check') return JSON.stringify(context.attempt === 'Uma tabela'
+        ? {correct: true, text: 'Certo. Essa estrutura registra os próximos elementos.'}
+        : {correct: false, text: 'Ainda não. Pense em como organizar os elementos.'});
+      if (!context.hints?.length && !context.rejected) return JSON.stringify({text: context.answer});
+      return JSON.stringify({text: ['Compare as opções de organização.', 'Escreva os primeiros elementos.', 'Observe como cada entrada aponta para a seguinte.'][context.hints.length] || 'Observe como cada entrada aponta para a seguinte.'});
+    }
     if (context && typeof context.section === 'string' && typeof context.text === 'string') {
       return JSON.stringify({
         question: `Pergunta sintética sobre ${context.section}`,

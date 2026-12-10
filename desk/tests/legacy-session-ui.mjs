@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
-import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,freezeMotion,resizeWindow,setTheme,reviewShot,screenshotDirectory,currentSession,openSessionById,openSessionLibrary,sessionIds,fakeEngineLauncher} from './helpers.mjs';
+import {withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,freezeMotion,resizeWindow,setTheme,reviewShot,screenshotDirectory,currentSession,openSessionById,openSessionLibrary,sessionIds,fakeEngineLauncher,seedNativeSession,statusOnline} from './helpers.mjs';
 import {nextFrames} from './waits.mjs';
 
 const out=screenshotDirectory('legacy-session');
@@ -19,8 +19,15 @@ await withArtifacts('legacy-session',async ctx=>{
   {type:'message',message:{role:'assistant',content:[{type:'text',text:'Comece isolando o termo.'}]}}
  ].map(line=>JSON.stringify(line)).join('\n')+'\n');
  const oldBytes=fs.readFileSync(old,'utf8');
+ /* Sessão Claude antiga sintética (#721 etapa 2): o botão Continuar tem de
+    abrir sessão OpenCode nova com o contexto dela. */
+ const claudeOld=seedNativeSession(runtime,[
+  {role:'user',content:[{type:'text',text:'Pergunta sintética do Claude antigo'}]},
+  {role:'assistant',content:[{type:'text',text:'Resposta sintética do Claude antigo'}]},
+ ],{engine:'claude',courseId:'calc',started:1700000001000,preview:'Pergunta sintética do Claude antigo'});
+ const claudeBytes=fs.readFileSync(claudeOld,'utf8');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
- writeDeskJson(runtime,{courseId:'calc',session:old,courseStates:{calc:{session:old,sessions:[{path:old,started:1700000000000,preview:'Como resolvo a lista?'}]}}});
+ writeDeskJson(runtime,{courseId:'calc',session:old,courseStates:{calc:{session:old,sessions:[{path:old,started:1700000000000,preview:'Como resolvo a lista?'},{path:claudeOld,started:1700000001000,preview:'Pergunta sintética do Claude antigo'}]}}});
  const app=ctx.app=await launchDesk({runtime,pi:false,env:{LEARNING_DESK_VISIBLE_ENGINES:'opencode',LEARNING_DESK_OPENCODE:fakeEngineLauncher(path.resolve(import.meta.dirname,'fake-opencode.mjs'))}});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -120,6 +127,31 @@ await withArtifacts('legacy-session',async ctx=>{
  assert.deepEqual(continuedRecord.origin,{session:old,engine:'pi'});
  assert.equal(fs.readFileSync(old,'utf8'),oldBytes,'o JSONL antigo segue intocado');
  assert.ok((await sessionIds(page)).includes(old),'a conversa antiga continua na lista');
+
+ /* Continuar da sessão Claude antiga (#721 etapa 2): o botão da faixa abre
+    sessão OpenCode nova com o contexto, e a antiga segue na lista intocada. */
+ await openFromLibrary('Pergunta sintética do Claude antigo');
+ await page.waitForFunction(()=>!document.querySelector('#legacy-session')?.hidden,undefined,{timeout:30000});
+ assert.equal(await page.locator('#composer-box').isHidden(),true,'a sessão Claude antiga abre só-leitura');
+ assert.equal(await page.locator('#legacy-continue').textContent(),'Continuar no OpenCode com o contexto');
+ assert.match(await currentSession(page),/claude-[0-9a-f-]{36}\.json$/,'a sessão atual é o descritor Claude');
+ const beforeClaudeContinue=await currentSession(page);
+ await page.locator('#legacy-continue').click();
+ await page.waitForFunction(id=>document.querySelector('#session-title')?.dataset.session!==id,beforeClaudeContinue,{timeout:30000});
+ await page.waitForFunction(()=>document.querySelector('#legacy-session')?.hidden&&!document.querySelector('#composer-box')?.hidden,undefined,{timeout:30000});
+ const continuedClaude=await currentSession(page);
+ assert.match(continuedClaude,/conversations[\\/]opencode-[^\\/]+\.json$/,'Continuar do Claude cria a sessão OpenCode');
+ const continuedClaudeRecord=conversations.readNativeConversation(continuedClaude,{runtime});
+ assert.match(continuedClaudeRecord.importedTranscript,/aluno: Pergunta sintética do Claude antigo/);
+ assert.match(continuedClaudeRecord.importedTranscript,/tutor: Resposta sintética do Claude antigo/);
+ assert.deepEqual(continuedClaudeRecord.origin,{session:claudeOld,engine:'claude'});
+ assert.equal(fs.readFileSync(claudeOld,'utf8'),claudeBytes,'o descritor Claude antigo segue intocado');
+ assert.ok((await sessionIds(page)).includes(claudeOld),'a sessão Claude antiga continua na lista');
+ await statusOnline(page,{timeout:60000});
+ await page.locator('#prompt').fill('Continuando da antiga');
+ await page.locator('#send').click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.message.assistant .body')].some(el=>el.textContent?.includes('Resposta do OpenCode falso')),undefined,{timeout:30000});
+ assert.equal(await page.locator('#legacy-continue').isHidden(),true,'a sessão nova não mostra a faixa da antiga');
 
  /* Um motor só: o "+" cria direto e não abre o menu de escolha. */
  const current=await currentSession(page);

@@ -657,7 +657,7 @@ test('caracterização #719: payloads de init/get-config, switch-course e ordem 
    const init=await handlers.get('init')({});
    assert.deepEqual(Object.keys(init).sort(),[
     'bookmarks','capabilities','caps','captureAvailable','cards','config','conversationStatus','course','courseId','courses',
-    'deskVersion','detectedClaude','detectedOpenCode','detectedOpenCodeOldVersion','engine','historyIdentity','language','library',
+    'deskVersion','detectedOpenCode','detectedOpenCodeOldVersion','engine','historyIdentity','language','library',
     'messages','needsSetup','pdfDraft','pdfModel','pending','platform','preferred','releaseVersion','resume','review','session',
     'sessions','state','visibleEngines','workspace'
    ],'conjunto de chaves do payload de init (#719)');
@@ -694,7 +694,7 @@ test('caracterização #719: payloads de init/get-config, switch-course e ordem 
    const cfg=await handlers.get('get-config')({});
    assert.deepEqual(Object.keys(cfg).sort(),[
     'ambitusLinked','capabilities','caps','captureAvailable','cards','config','conversationStatus','deskVersion',
-    'detectedClaude','detectedOpenCode','detectedOpenCodeOldVersion','engine','needsSetup','platform','usesSystemNode',
+    'detectedOpenCode','detectedOpenCodeOldVersion','engine','needsSetup','platform','usesSystemNode',
     'visibleCourses','visibleEngines','windowCaptureAvailable'
    ],'conjunto de chaves do payload de get-config (#719)');
    assert.deepEqual(cfg.config,init.config,'get-config devolve a mesma config normalizada do init');

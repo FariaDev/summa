@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {DESK,launchDesk,newRuntime,seedCourse,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
+import {launchDesk,newRuntime,seedCourse,statusOnline,withArtifacts,writeConfigJson,writeDeskJson} from './helpers.mjs';
 
 /* Busca na web do tutor: desligada por padrão, ligada em Configurações → Recursos
    da mesa, gravada fora do config.json e lembrada ao reabrir. */
@@ -10,8 +10,7 @@ await withArtifacts('web-search',async ctx=>{
  const course=seedCourse(runtime,'calc');
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'calc',name:'Cálculo',path:course}]});
  writeDeskJson(runtime,{courseId:'calc'});
- ctx.app=await launchDesk({runtime,opencode:false,env:{LEARNING_VAULT:runtime,
-  LEARNING_DESK_CLAUDE_SDK_FACTORY:path.join(DESK,'tests/fixtures/claude-sdk-fake.mjs')}});
+ ctx.app=await launchDesk({runtime,env:{LEARNING_VAULT:runtime}});
  const page=await ctx.app.firstWindow();
  await statusOnline(page);
  const disk=()=>JSON.parse(fs.readFileSync(path.join(runtime,'desk.json'),'utf8'));

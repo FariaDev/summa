@@ -23,6 +23,13 @@ import {spawn, execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {_electron as electron} from '@playwright/test';
+import {
+  answerNativeUpdateConfirm,
+  ensaioIsNewer,
+  ensaioSleep,
+  latestPublishedVersion,
+  waitForEnsaio,
+} from './update-rehearsal-shared.mts';
 
 const require = createRequire(import.meta.url);
 const {listElectronProcesses} = require('../updater-npm-ci.cjs');
@@ -32,12 +39,13 @@ const ELECTRON = process.env.ELECTRON_BIN || path.join(DESK, 'node_modules', 'el
 const RUNTIME = path.resolve(process.env.ENSAIO_RUNTIME || path.join(DESK, '.runtime-mesa-aberta'));
 const LOG = path.join(RUNTIME, 'desk.log');
 const SENTINEL = path.join(DESK, 'node_modules', '.ensaio-mesa-aberta');
-const RELEASE_API = 'https://api.github.com/repos/FariaDev/summa/releases/latest';
 const MCP_GRACE_MS = 6000;
 const UPDATE_TIMEOUT_MS = 15 * 60 * 1000;
 
 const log = (line) => console.log(`mesa-aberta: ${line}`);
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/* Espera e polling vêm do shared dos ensaios (`update-rehearsal-shared.mts`),
+   a mesma fonte do ensaio nativo de macOS/Linux. */
+const wait = ensaioSleep;
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
@@ -52,27 +60,12 @@ function logTail() {
   return lines.slice(-40).join('\n') || '(sem desk.log)';
 }
 
-function semver(value) {
-  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(value || '').trim());
-  return match ? match.slice(1, 4).map(Number) : null;
-}
-
-function isNewer(next, current) {
-  const left = semver(next), right = semver(current);
-  if (!left || !right) return false;
-  const at = left.findIndex((part, index) => part !== right[index]);
-  return at >= 0 && left[at] > right[at];
-}
+/* Comparação de versões e latest vêm do shared dos ensaios. */
+const isNewer = ensaioIsNewer;
 
 /** Release assinada mais recente do repositório que ainda publica os assets. */
 async function latestVersion() {
-  const headers = {'User-Agent': 'summa-ensaio-windows'};
-  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const response = await fetch(RELEASE_API, {headers});
-  if (!response.ok) throw Error(`GitHub respondeu ${response.status} em ${RELEASE_API}`);
-  const version = String((await response.json()).tag_name || '').replace(/^v/, '');
-  if (!semver(version)) throw Error(`release sem versão X.Y.Z: recebido ${JSON.stringify(version)}`);
-  return version;
+  return latestPublishedVersion({token: process.env.GITHUB_TOKEN});
 }
 
 /* Configuração mínima para a Mesa abrir sem o primeiro uso (vaultPath existe e
@@ -162,15 +155,8 @@ async function killElectronProcesses() {
   for (const proc of await electronProcesses()) killPid(proc.pid);
 }
 
-async function waitFor(check, timeoutMs, what) {
-  const started = Date.now();
-  for (;;) {
-    const value = await check();
-    if (value) return value;
-    if (Date.now() - started > timeoutMs) throw Error(`tempo esgotado esperando ${what}`);
-    await wait(1000);
-  }
-}
+/* O polling vem do shared dos ensaios (`waitForEnsaio`). */
+const waitFor = waitForEnsaio;
 
 /* A primeira abertura mostra as novidades por cima da Mesa; o ensaio quer o
    caminho do Sobre, não a janela de novidades. */
@@ -223,24 +209,13 @@ async function clickUpdate(page, target) {
 }
 
 /* Desde a 1.5.2 (#735) o `update-apply` pergunta no diálogo nativo do main
-   ANTES do lock e do download; o Playwright não clica diálogo nativo, então o
-   ensaio travava 120 s com o log parado na linha da ponte do Ambitus (run
-   48357002831) — sem lock gravado e sem download, como se o updater tivesse
-   morrido em silêncio. Quem responde pelo ensaio é o próprio driver, no mesmo
-   ponto dos fakes de teste (`fake-electron-shell.mjs`): `showMessageBox` →
-   `response: 1` (Confirmar). O diálogo em si segue coberto por
-   `update-confirm-native.test.mjs`; o que este ensaio prova continua sendo a
-   espera do worker pelo MCP durante o `npm ci`. */
+   ANTES do lock e do download, e o Playwright não clica diálogo nativo — quem
+   responde Confirmar em nome da pessoa é `answerNativeUpdateConfirm` do
+   shared dos ensaios (a história do travamento de 120 s está lá). O diálogo
+   em si segue coberto por `update-confirm-native.test.mjs`; o que este ensaio
+   prova continua sendo a espera do worker pelo MCP durante o `npm ci`. */
 async function answerNativeConfirm(app) {
-  const answered = await app.evaluate(({dialog}) => {
-    const confirm = async () => ({response: 1});
-    try { dialog.showMessageBox = confirm; } catch { /* cai no defineProperty */ }
-    if (dialog.showMessageBox !== confirm) {
-      try { Object.defineProperty(dialog, 'showMessageBox', {value: confirm, configurable: true}); } catch { return false; }
-    }
-    return dialog.showMessageBox === confirm;
-  });
-  if (!answered) throw Error('o ensaio não conseguiu responder ao diálogo nativo de confirmação do update');
+  await answerNativeUpdateConfirm(app);
   log('diálogo nativo do update: o ensaio responde Confirmar em nome da pessoa');
 }
 

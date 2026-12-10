@@ -126,21 +126,21 @@ async function resolvePackage({target, version, fetchImpl, timeoutMs}) {
     try {
       response = await fetchImpl(registryUrl(name, version), {headers: {accept: 'application/json'}, signal: controller.signal, redirect: 'follow'});
     } catch (error) {
-      throw new OpenCodeInstallError('network', 'err.opencode.install.network', {cause: String(error?.message || error)}, error);
+      throw new OpenCodeInstallError('network', 'err.opencode.install.network', {}, error);
     } finally { clearTimeout(timer); }
     lastStatus = response.status;
     if (response.status === 404) continue;
-    if (!response.ok) throw new OpenCodeInstallError('network', 'err.opencode.install.network', {cause: `HTTP ${response.status}`});
+    if (!response.ok) throw new OpenCodeInstallError('network', 'err.opencode.install.network', {}, `HTTP ${response.status}`);
     let metadata;
-    try { metadata = await response.json(); } catch { throw new OpenCodeInstallError('integrity', 'err.opencode.install.noIntegrity', {package: name}); }
+    try { metadata = await response.json(); } catch { throw new OpenCodeInstallError('integrity', 'err.opencode.install.noIntegrity', {}, name); }
     const integrity = String(metadata?.dist?.integrity || '');
     const tarball = String(metadata?.dist?.tarball || '');
     if (!/^sha(256|384|512)-[A-Za-z0-9+/=]+$/.test(integrity) || !tarball) {
-      throw new OpenCodeInstallError('integrity', 'err.opencode.install.noIntegrity', {package: name});
+      throw new OpenCodeInstallError('integrity', 'err.opencode.install.noIntegrity', {}, name);
     }
     return {name, tarball, integrity};
   }
-  throw new OpenCodeInstallError('version', 'err.opencode.install.versionMissing', {version, target, status: lastStatus});
+  throw new OpenCodeInstallError('version', 'err.opencode.install.versionMissing', {}, `${version} para ${target} (HTTP ${lastStatus})`);
 }
 
 /**
@@ -160,9 +160,9 @@ async function downloadVerified({url, integrity, file, fetchImpl, onProgress, ti
     try {
       response = await fetchImpl(url, {signal: controller.signal, redirect: 'follow'});
     } catch (error) {
-      throw new OpenCodeInstallError('network', 'err.opencode.install.download', {cause: String(error?.message || error)}, error);
+      throw new OpenCodeInstallError('network', 'err.opencode.install.download', {}, error);
     }
-    if (!response.ok || !response.body) throw new OpenCodeInstallError('network', 'err.opencode.install.download', {cause: `HTTP ${response.status}`});
+    if (!response.ok || !response.body) throw new OpenCodeInstallError('network', 'err.opencode.install.download', {}, `HTTP ${response.status}`);
     const total = Number(response.headers?.get?.('content-length')) || 0;
     const hash = crypto.createHash(algorithm);
     const output = fs.createWriteStream(file);
@@ -185,7 +185,7 @@ async function downloadVerified({url, integrity, file, fetchImpl, onProgress, ti
     await new Promise((resolve, reject) => { output.end(resolve); output.once('error', reject); });
     stream = null;
     const actual = `${algorithm}-${hash.digest('base64')}`;
-    if (actual !== integrity) throw new OpenCodeInstallError('integrity', 'err.opencode.install.integrity', {expected, received: actual});
+    if (actual !== integrity) throw new OpenCodeInstallError('integrity', 'err.opencode.install.integrity', {}, `esperado ${expected}, veio ${actual}`);
   } finally {
     clearTimeout(timer);
     if (stream) { try { stream.destroy(); } catch { /* já fechou */ } }
@@ -205,11 +205,13 @@ async function extractPackage({archive, directory, platform, env, runCommand}) {
   try {
     await runCommand(tar, ['-xzf', archive, '-C', directory]);
   } catch (error) {
+    if (error instanceof OpenCodeInstallError && error.code === 'command')
+      throw new OpenCodeInstallError('extract', 'err.opencode.install.extract', {}, error.cause ?? error);
     if (error instanceof OpenCodeInstallError) {
       error.code = 'extract';
       throw error;
     }
-    throw new OpenCodeInstallError('extract', 'err.opencode.install.extract', {cause: String(error?.message || error)}, error);
+    throw new OpenCodeInstallError('extract', 'err.opencode.install.extract', {}, error);
   }
 }
 
@@ -293,7 +295,7 @@ async function placeBinary({binary, home = '', binDirectory = '', platform, mkdi
 function placeError(error) {
   const cause = String(/** @type {NodeJS.ErrnoException} */ (error)?.code || 'erro');
   const code = cause === 'ENOSPC' ? 'space' : cause === 'EACCES' || cause === 'EPERM' ? 'permission' : 'place';
-  return new OpenCodeInstallError(code, 'err.opencode.install.place', {cause});
+  return new OpenCodeInstallError(code, 'err.opencode.install.place', {}, cause);
 }
 
 /**
@@ -363,17 +365,17 @@ function runScript({file, args, input, env = process.env, timeoutMs, spawnProces
     };
     const timer = setTimeout(() => {
       try { child.kill(); } catch { /* já saiu */ }
-      finish(new OpenCodeInstallError('timeout', 'err.opencode.install.timeout', {seconds: Math.round(timeoutMs / 1000)}));
+      finish(new OpenCodeInstallError('timeout', 'err.opencode.install.timeout', {}, `${Math.round(timeoutMs / 1000)}s`));
     }, timeoutMs);
     child.stdout?.setEncoding('utf8');
     child.stdout?.on('data', (chunk) => { stdout = (stdout + chunk).slice(-8000); });
     child.stderr?.setEncoding('utf8');
     child.stderr?.on('data', (chunk) => { stderr = (stderr + chunk).slice(-8000); });
-    child.on('error', (error) => { const cause = /** @type {NodeJS.ErrnoException} */ (error); finish(new OpenCodeInstallError('command', 'err.opencode.install.start', {cause: cause.code || cause.message}, error)); });
+    child.on('error', (error) => { const cause = /** @type {NodeJS.ErrnoException} */ (error); finish(new OpenCodeInstallError('command', 'err.opencode.install.start', {}, cause)); });
     child.on('close', (code) => {
       if (code === 0) return finish(null, {stdout, stderr});
       const detail = commandDetail(String(stderr || stdout || '').trim(), args) || `código ${code}`;
-      finish(new OpenCodeInstallError('command', 'err.opencode.install.command', {code: String(code), detail: detail.slice(0, 300)}));
+      finish(new OpenCodeInstallError('command', 'err.opencode.install.command', {}, `exit ${code}: ${detail.slice(0, 300)}`));
     });
     /* O comando pode sair sem ler stdin: o EPIPE chega como evento e, sem ouvinte,
        viraria exceção não tratada no processo principal. */
@@ -427,9 +429,9 @@ async function installOpenCode({
   realpath = fsp.realpath, unlink = fsp.unlink, spawnProcess = spawn,
   downloadTimeoutMs = DOWNLOAD_TIMEOUT_MS, installTimeoutMs = INSTALL_TIMEOUT_MS,
 }) {
-  if (typeof fetchImpl !== 'function') throw new OpenCodeInstallError('network', 'err.opencode.install.network', {cause: 'fetch indisponível'});
+  if (typeof fetchImpl !== 'function') throw new OpenCodeInstallError('network', 'err.opencode.install.network', {}, 'fetch indisponível');
   const target = openCodeTarget({platform, arch, readFile, runSync});
-  if (!target) throw new OpenCodeInstallError('unsupported', 'err.opencode.install.unsupported', {platform, arch});
+  if (!target) throw new OpenCodeInstallError('unsupported', 'err.opencode.install.unsupported', {}, `${platform}/${arch}`);
   const installed = openCodeRuntimeBinary({runtime, version, platform});
   onProgress({phase: 'prepare'});
   const packageInfo = await resolvePackage({target, version, fetchImpl, timeoutMs: 30000});
@@ -449,7 +451,7 @@ async function installOpenCode({
     const reported = await installedVersion(installed, {spawnProcess});
     const parsed = versionOf(reported);
     if (!parsed || parsed.text !== version) {
-      throw new OpenCodeInstallError('version', 'err.opencode.install.version', {received: reported || 'sem resposta', expected: version});
+      throw new OpenCodeInstallError('version', 'err.opencode.install.version', {}, `${reported || 'sem resposta'} != ${version}`);
     }
     onProgress({phase: 'done', percent: 100});
     return {ok: true, binary: installed, version: parsed.text};

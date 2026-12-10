@@ -352,22 +352,23 @@ await withArtifacts('leitor-falha',async ctx=>{
   return {text:box.querySelector('.pdf-failed-text').textContent,role:box.getAttribute('role'),retry:box.querySelector('.pdf-failed-open').textContent.trim(),aria:box.querySelector('.pdf-failed-open').getAttribute('aria-label'),sheet:!!panel.querySelector('.reader-sheet')};
  });
  assert.equal(failed.role,'alert','a falha é anunciada no painel');
- assert.match(failed.text,/^Não foi possível abrir: /,'o painel diz o motivo da falha');
+ assert.match(failed.text,/^Este arquivo não é um PDF válido ou está vazio: abra outro material\.$/,'o painel diz a classe da falha e a saída, sem o erro cru do pdf.js (#falhas)');
  assert.ok([...failed.text].length<=80,`a mensagem cabe em 80 caracteres (${[...failed.text].length})`);
  assert.equal(failed.retry,'Abrir outro','o painel oferece uma saída');
  assert.equal(failed.aria,'Abrir outro PDF','a saída tem nome acessível');
  assert.equal(failed.sheet,false,'a folha deu lugar à falha');
  await shot(page,'falha-pdf-invalido.png');
 
- /* Arquivo removido: o motivo continua curto e sem caminho pessoal. */
+ /* Arquivo removido: o painel diz que não encontrou, curto e sem caminho pessoal nem ENOENT cru. */
  const removedPath=path.join(runtime,'Sumido.pdf');fs.writeFileSync(removedPath,tinyPdf('Sumido pagina 1'));
  await ctx.app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},removedPath);
  const opened=await page.evaluate(()=>window.desk.openPDF());
  assert.equal(opened.path,removedPath,'o seletor devolve o PDF que será removido');
  fs.unlinkSync(removedPath);
  await page.evaluate(async file=>{const {S}=await import('./src/state.mjs');S.panels[0].load(file);},removedPath);
- await page.waitForFunction(()=>{const el=document.querySelector('.pdf-viewport .pdf-failed-text');return el&&/ENOENT|no such file/i.test(el.textContent);},undefined,{timeout:10000});
+ await page.waitForFunction(()=>{const el=document.querySelector('.pdf-viewport .pdf-failed-text');return el&&/Não encontrei o arquivo/.test(el.textContent);},undefined,{timeout:10000});
  const removed=await reader(page,0).locator('.pdf-failed-text').textContent();
+ assert.match(removed,/^Não encontrei o arquivo\. Ele pode ter sido movido ou apagado: abra outro\.$/,'o painel diz que o arquivo sumiu e o que fazer (#falhas)');
  assert.ok([...removed].length<=80,`o motivo do arquivo removido cabe em 80 caracteres (${[...removed].length})`);
  assert.ok(!removed.includes(runtime),`o caminho pessoal não vaza (${removed})`);
 

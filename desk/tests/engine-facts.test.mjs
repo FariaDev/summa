@@ -21,9 +21,9 @@ test('isNativeEngine: true só para Claude e OpenCode', () => {
   for (const engine of ['pi', 'x', undefined]) assert.equal(isNativeEngine(engine), false);
 });
 
-test('engineReady: cada motor olha o próprio binário', () => {
+test('engineReady: só o OpenCode fica pronto; Claude antigo nunca (#721 etapa 2)', () => {
   assert.equal(engineReady({engine: 'pi', detectedPi: '/bin/pi'}), false, 'Pi antigo não tem motor para ligar');
-  assert.equal(engineReady({engine: 'claude', detectedClaude: '/bin/claude'}), true);
+  assert.equal(engineReady({engine: 'claude', detectedClaude: '/bin/claude'}), false, 'sessão Claude antiga abre só-leitura');
   assert.equal(engineReady({engine: 'opencode', detectedOpenCode: '/bin/opencode'}), true);
 });
 
@@ -58,9 +58,9 @@ test('otherEngineDetected: só troca de sessão quando há outro motor instalado
 
 test('readyVisibleEngines/otherReadyVisibleEngine recebem a lista visível por parâmetro (#87)', () => {
   const both = {detectedClaude: '/bin/claude', detectedOpenCode: '/bin/opencode'};
-  assert.deepEqual(readyVisibleEngines(both, ['claude', 'opencode']), ['claude', 'opencode']);
+  assert.deepEqual(readyVisibleEngines(both, ['claude', 'opencode']), ['opencode'], 'o Claude nunca entra pronto (#721 etapa 2)');
   assert.deepEqual(readyVisibleEngines(both, ['opencode']), ['opencode'], 'produção: só o visível conta');
-  assert.equal(otherReadyVisibleEngine({engine: 'opencode', ...both}, ['claude', 'opencode']), 'claude');
+  assert.equal(otherReadyVisibleEngine({engine: 'opencode', ...both}, ['claude', 'opencode']), '', 'sem outro motor visível pronto, nada a oferecer');
   assert.equal(otherReadyVisibleEngine({engine: 'claude', ...both}, ['claude', 'opencode']), 'opencode');
   assert.equal(otherReadyVisibleEngine({engine: 'opencode', ...both}, ['opencode']), '', 'sem outro visível não há queda');
   assert.equal(otherReadyVisibleEngine({engine: 'opencode', detectedClaude: '', detectedOpenCode: '/bin/opencode'}, ['claude', 'opencode']), '', 'motor sem binário não entra');

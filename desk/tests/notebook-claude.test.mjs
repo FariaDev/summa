@@ -11,7 +11,6 @@ import os from 'node:os';
 import path from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
-import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
@@ -25,9 +24,6 @@ import {authorizedXopp} from './xopp-authorized.mjs';
 const require = createRequire(import.meta.url);
 const {ClaudeAdapter} = require('../src/agents/claude-adapter.cjs');
 const {createStudyToolsServer} = require('../src/agents/study-tools.cjs');
-const {createClaudeSideEngine} = require('../sidechat-engine.cjs');
-const {ClaudeService} = require('../src/agents/service.cjs');
-const conversations = require('../src/agents/conversations.cjs');
 
 const FAKE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fake-xournalpp.mjs');
 
@@ -187,43 +183,4 @@ test('erro sem mensagem usa a reserva err.notebook.readFailed, como o ler_pdf', 
   });
   assert.equal(result.isError, true);
   assert.equal(result.content[0].text, 'Não foi possível ler o caderno. Confira o caminho e tente de novo.');
-});
-
-test('chat lateral com ler_pdf também recebe ler_caderno', async () => {
-  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-sidechat-notebook-'));
-  const descriptor = conversations.createNativeConversation({runtime, courseId: 'Calculo I', engine: 'claude'});
-  const readPdf = async () => ({file: 'A.pdf', total: 1, pages: [{page: 1, text: 'x'}]});
-  const readNotebook = async () => ({file: 'notas.xopp', page: 1, total: 1, text: [], latex: [], missingPdf: false, image: ''});
-  const instances = [];
-  class FakeAdapter extends EventEmitter {
-    constructor(options) {
-      super();
-      this.options = options;
-      instances.push(this);
-    }
-    async connect() {}
-    async initializeControls() { return {}; }
-    controlsSnapshot() { return {}; }
-    async history() { return []; }
-    async send() { return {}; }
-    async cancel() { return {}; }
-    respond() { return {}; }
-    stop() {}
-  }
-  try {
-    const engine = createClaudeSideEngine({
-      id: 'sc-lateral',
-      descriptor,
-      runtime,
-      prepare: () => ({cwd: runtime, systemPrompt: 'prompt'}),
-      readPdf,
-      readNotebook,
-      deps: {Adapter: FakeAdapter, Service: ClaudeService},
-    });
-    assert.equal(instances.at(-1).options.readPdf, readPdf);
-    assert.equal(instances.at(-1).options.readNotebook, readNotebook, 'ler_caderno chega ao adaptador do lateral');
-    engine.close();
-  } finally {
-    fs.rmSync(runtime, {recursive: true, force: true});
-  }
 });

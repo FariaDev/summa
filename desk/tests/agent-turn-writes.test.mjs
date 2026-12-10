@@ -11,7 +11,7 @@ import {createRequire} from 'node:module';
 import {fakeAgentAdapter} from './fake-agent-adapter.mjs';
 
 const require = createRequire(import.meta.url);
-const {ClaudeService} = require('../src/agents/service.cjs');
+const {NativeService} = require('../src/agents/service.cjs');
 const conversations = require('../src/agents/conversations.cjs');
 const {nativePersistence} = require('../src/agents/native-persistence.cjs');
 const {createTutorEngineHost} = require('../tutor-engine-host.cjs');
@@ -25,7 +25,7 @@ const texts = messages => messages.map(message => message.content?.[0]?.text ?? 
 function harness({messages = []} = {}) {
   const adapter = fakeAgentAdapter({messages});
   const saves = [];
-  const service = new ClaudeService({
+  const service = new NativeService({engine: 'opencode', 
     adapter,
     messages,
     onMessages: (list, meta) => saves.push({messages: texts(list), meta}),
@@ -50,7 +50,7 @@ function descriptorHarness() {
   adapter.conversationId = file;
   const persistence = nativePersistence({descriptor: file, runtime});
   let saves = 0;
-  const service = new ClaudeService({
+  const service = new NativeService({engine: 'opencode', 
     adapter,
     messages: record.messages,
     importedPrefixLength: record.importedPrefixLength || 0,
@@ -189,10 +189,9 @@ test('stopBridge na troca de sessão grava o pendente antes de soltar a ponte', 
     activityBridge: {grant: () => ({token: 'a'}), revoke() {}},
     tutorMaterialBridge: {grant: () => ({token: 'm'}), revoke() {}},
     sidechatManager: {suspend() {}}, languageHost: {tutor: () => 'pt-BR', tutorLanguage: () => 'pt-BR'}};
-  const host = createTutorBridgeHost({live, runtime, ggb: {bridgeFile: '/tmp/ggb.json'}, pendingDialogs: new Set(),
-    appendLog() {}, captureActivityScope: () => ({generation: 1}), prepareTutorMaterial: async () => ({}),
-    engine: () => 'claude', prepareClaude: () => { throw Error('sem Claude'); }, testClaudeSdkLoader: () => undefined,
-    claudeBinary: () => '', claudeDetector: () => undefined, isNative: kind => kind === 'claude',
+  const host = createTutorBridgeHost({live, runtime, pendingDialogs: new Set(),
+    appendLog() {}, captureActivityScope: () => ({generation: 1}),
+    engine: () => 'opencode',
     openCodeTutor: {connect: () => null, release() {}}});
 
   await service.request('prompt', {message: 'pergunta'});
@@ -316,7 +315,7 @@ test('falha de gravação no teto tenta de novo no intervalo seguinte e avisa um
   const adapter = fakeAgentAdapter({messages: []});
   const saved = [];
   let failing = true;
-  const service = new ClaudeService({adapter, messages: [], onMessages: (list) => {
+  const service = new NativeService({engine: 'opencode', adapter, messages: [], onMessages: (list) => {
     if (failing) throw Error('disco cheio');
     saved.push(texts(list));
   }});
@@ -339,7 +338,7 @@ test('falha de gravação direta rearma o teto e o stop parado não escreve depo
   let failing = true;
   let calls = 0;
   const saved = [];
-  const service = new ClaudeService({adapter, messages: [], onMessages: (list) => { calls += 1; if (failing) throw Error('disco cheio'); saved.push(texts(list)); }});
+  const service = new NativeService({engine: 'opencode', adapter, messages: [], onMessages: (list) => { calls += 1; if (failing) throw Error('disco cheio'); saved.push(texts(list)); }});
   const warnings = [];
   service.on('event', (event) => { if (event.type === 'desk_warn') warnings.push(event); });
   await service.request('prompt', {message: 'pergunta'});

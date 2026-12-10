@@ -31,13 +31,13 @@ test('o motor padrão do release é OpenCode sem consultar a configuração dos 
   assert.match(path.basename(host.resumeSession('', 'calc')), /^opencode-/);
 });
 
-test('o motor padrão em teste respeita o Claude visível e detectado', () => {
+test('o motor padrão em teste é sempre o OpenCode, mesmo com Claude visível (#721 etapa 2)', () => {
   const env = {LEARNING_DESK_VISIBLE_ENGINES: 'claude,opencode', LEARNING_DESK_CLAUDE: path.join(deskDir, 'tests', 'fixtures', 'claude-sdk-fake.mjs')};
   const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, env);
   try {
     const host = createTutorEngineHost({live: fakeLive(), runtime, deskDir, TEST_MODE: true, FREE_ID: 'mesa-free'});
-    assert.equal(host.defaultEngine(), 'claude');
+    assert.equal(host.defaultEngine(), 'opencode', 'a detecção não procura mais o Claude');
     process.env.LEARNING_DESK_VISIBLE_ENGINES = 'opencode';
     assert.equal(host.defaultEngine(), 'opencode');
   } finally {
@@ -53,27 +53,12 @@ test('engine trata descritor Claude gerenciado como Claude mesmo sem o arquivo',
   assert.equal(host.engine(), 'pi');
 });
 
-test('claudeProfile fica vazio na aba Livre e usa os templates numa matéria', () => {
+test('studyProfile fica vazio na aba Livre e usa os templates numa matéria (#721 etapa 2)', () => {
   const live = fakeLive({courseId: 'mesa-free'});
   const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
-  assert.deepEqual(host.claudeProfile(), []);
+  assert.deepEqual(host.studyProfile(), []);
   live.courseId = 'calc';
-  assert.deepEqual(host.claudeProfile().map((entry) => entry.name), ['TUTOR.md', 'LEARNER.md']);
-});
-
-test('prepareClaudeSide recusa descritor de outra matéria e cria o workspace do próprio', () => {
-  const host = createTutorEngineHost({live: fakeLive(), runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
-  assert.throws(() => host.prepareClaudeSide({id: 'x', courseId: 'outra'}), /wrongCourse|Claude/);
-  const prepared = host.prepareClaudeSide({id: 'lado', courseId: 'calc'});
-  assert.equal(prepared.cwd, path.join(runtime, 'claude-workspaces', 'lado'));
-  assert.ok(fs.statSync(prepared.cwd).isDirectory());
-  assert.equal(typeof prepared.systemPrompt, 'string');
-});
-
-test('fora dos testes não há SDK simulado nem detector injetado', () => {
-  const host = createTutorEngineHost({live: fakeLive(), runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
-  assert.equal(host.testClaudeSdkLoader(), undefined);
-  assert.equal(host.claudeDetector(), undefined);
+  assert.deepEqual(host.studyProfile().map((entry) => entry.name), ['TUTOR.md', 'LEARNER.md']);
 });
 
 test('OpenCode (#57): o nome gerenciado diz o motor e o preparo usa a pasta e o prompt próprios', () => {
@@ -147,7 +132,7 @@ test('a próxima mensagem do mesmo OpenCode recebe a regra atual da busca na web
   assert.equal(servers.length, 3);
 });
 
-test('A4/B2: o lateral OpenCode não leva ofertas; a Livre não oferece propor_revisao nos dois motores nativos', () => {
+test('A4/B2: o lateral OpenCode não leva ofertas; a Livre não oferece propor_revisao (#721 etapa 2)', () => {
   const conversations = require('../src/agents/conversations.cjs');
   const live = fakeLive({courseId: 'mesa-free'});
   const host = createTutorEngineHost({live, runtime, deskDir, TEST_MODE: false, FREE_ID: 'mesa-free'});
@@ -161,12 +146,6 @@ test('A4/B2: o lateral OpenCode não leva ofertas; a Livre não oferece propor_r
   live.courseId = 'calc';
   live.session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'opencode'});
   assert.match(host.prepareOpenCode().systemPrompt(), /propor_revisao/, 'matéria: revisão continua oferecida');
-  live.courseId = 'mesa-free';
-  live.session = conversations.createNativeConversation({runtime, courseId: 'mesa-free', engine: 'claude'});
-  assert.doesNotMatch(host.prepareClaude().systemPrompt, /propor_revisao/);
-  live.courseId = 'calc';
-  live.session = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
-  assert.match(host.prepareClaude().systemPrompt, /propor_revisao/);
 });
 
 test('resumeSession no release só OpenCode começa uma sessão nova, sem tocar o Pi antigo (#release OpenCode)', () => {

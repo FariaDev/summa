@@ -87,7 +87,7 @@ await withArtifacts('study-stats-usage', async (ctx) => {
           /* Clique abre e mostra o texto; de novo, fecha. */
           await page.locator('#study-stats-usage summary').click();
           await page.waitForFunction(() => document.querySelector('#study-stats-usage').open === true);
-          assert.match(await page.locator('#study-stats-usage-text').textContent(), /token|Token/, `${tag}: abrir mostra o uso`);
+          assert.match(await page.locator('#study-stats-usage-text').textContent(), /não informou o uso|did not report usage/, `${tag}: abrir mostra o uso`);
           await page.locator('#study-stats-usage summary').click();
           await page.waitForFunction(() => document.querySelector('#study-stats-usage').open === false);
           /* Teclado: foco + Enter abre. */

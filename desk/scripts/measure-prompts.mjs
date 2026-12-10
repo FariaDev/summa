@@ -153,10 +153,6 @@ export async function measure() {
   const tools = await claudeTools();
   out.claude.tools = Object.fromEntries(tools.map((tool) => [tool.name, toolSize(tool)]));
   out.claude.toolsTotal = sum(Object.values(out.claude.tools));
-  out.claude.systemCourse = size(prompts.claudePrompt({profile, tools: true}));
-  out.claude.systemFree = size(prompts.claudePrompt({tools: true}));
-  out.claude.systemSidechat = size(prompts.claudePrompt({profile}));
-  out.claude.prefixCourse = sum([out.claude.systemCourse, out.claude.toolsTotal]);
   out.claude.toolPrompts = size(prompts.mainSessionPrompt());
 
   const openCode = await openCodeTools();
@@ -183,12 +179,8 @@ function row(label, value) {
 
 function markdown(data) {
   const lines = ['| Parte | Caracteres | Tokens (aprox.) |', '|---|---:|---:|'];
-  lines.push(row('**Claude** — sistema, matéria (base + TUTOR/LEARNER + ferramentas)', data.claude.systemCourse));
-  lines.push(row('Claude — sistema, aba Livre', data.claude.systemFree));
-  lines.push(row('Claude — sistema, chat lateral', data.claude.systemSidechat));
-  lines.push(row('Claude — sessão principal no sistema (citação e o que oferecer)', data.claude.toolPrompts));
+  lines.push(row('Sessão principal no sistema (citação e o que oferecer)', data.claude.toolPrompts));
   for (const [name, value] of Object.entries(data.claude.tools)) lines.push(row(`Claude — ferramenta ${name}`, value));
-  lines.push(row('**Claude — prefixo da Mesa (sistema + ferramentas mesa)**', data.claude.prefixCourse));
   if (data.opencode) {
     for (const [name, value] of Object.entries(data.opencode.tools)) lines.push(row(`**OpenCode** — ferramenta ${name}`, value));
     lines.push(row('OpenCode — ferramentas da sessão principal', data.opencode.toolsTotal));

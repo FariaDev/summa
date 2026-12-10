@@ -113,9 +113,9 @@ await withArtifacts('tutor-contract',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('#course-tabs button[data-id="fis"]')?.classList.contains('active'));
  await statusOnline(page);
  await openPanel(page);
- await waitContractRow(page,'TUTOR.md','vault');
+ await waitContractRow(page,'TUTOR.md','cofre');
  const vaultRows=await contractRows(page);
- assert.ok(vaultRows.some(row=>row.name==='TUTOR.md'&&row.meta==='vault'),`a origem vault aparece embaixo (${JSON.stringify(vaultRows)})`);
+ assert.ok(vaultRows.some(row=>row.name==='TUTOR.md'&&row.meta==='cofre'),`a origem cofre aparece embaixo (${JSON.stringify(vaultRows)})`);
 
  /* ---------- sem vault, o padrão da Summa ---------- */
  await page.keyboard.press('Escape');
