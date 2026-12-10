@@ -693,7 +693,7 @@ const explicitRotation=Object.prototype.hasOwnProperty.call(settings,'rotation')
   for(const mark of this.el.querySelectorAll('.pdf-hl'))mark.replaceWith(mark.textContent??'');
   this.updateFindCount();
  }
- updateCurrentPage(){if(this._gotoPending!=null||!this.pageEls.length||!this.el.isConnected)return;const box=this.q('.pdf-viewport');const center=box.scrollTop+box.clientHeight/2;const page=nearestPageIndex(this.pageEls,center)+1;if(page!==this.page){this.page=page;this.updatePageUI();}}
+ updateCurrentPage(){if(this.loading||this._gotoPending!=null||!this.pageEls.length||!this.el.isConnected)return;const box=this.q('.pdf-viewport');const center=box.scrollTop+box.clientHeight/2;const page=nearestPageIndex(this.pageEls,center)+1;if(page!==this.page){this.page=page;this.updatePageUI();}}
  // Primeira pintura progressiva (#835): mede só o lote em volta da página
  // atual e monta todas as caixas (reais no lote, estimadas no resto); o
  // resto é medido em segundo plano (`pdf-layout.mjs`). A rotação efetiva é
