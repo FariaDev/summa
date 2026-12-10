@@ -46,7 +46,15 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   teste (a ocorrência do `ui-smoke` no laço da #821 parou no `rmSync` do
   runtime, repetido sem teto em arquivo ocupado — o `removeDirBounded` limita
   por tentativas e por tempo de parede); árvore com driver/Electron aponta o
-  encerramento do app. O arquivo só é repetido uma vez se a 1ª tentativa
+  encerramento do app. Dentro do teste, um watchdog despeja os recursos
+  ativos do próprio node após 60 s de silêncio e sai com o código 86 após
+  150 s; o corredor trata o 86 como trava (mesma repetição do estouro) e o
+  corte do PASS aceita o despejo do watchdog. `SUMMA_HARNESS_WATCHDOG=off` e
+  `SUMMA_HARNESS_TEE=off` isolam watchdog e tee no laço de reprodução. O
+  encerramento do bloco é gracioso primeiro (`app.close()` com o Electron
+  vivo, que fecha os transportes) e força depois (`closeApp`, com a prova de
+  início relida com repetição curta antes de matar árvore de pid reusável).
+  O arquivo só é repetido uma vez se a 1ª tentativa
   já tinha o PASS impresso — repetido aparece na linha de status, na contagem
   do resumo final e no artefato, nunca verde calado; trava sem PASS é falha
   de verdade, sem repetição (#612). Na PR, o job `hunts-na-pr` do

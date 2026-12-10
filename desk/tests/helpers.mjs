@@ -344,7 +344,7 @@ export async function comPrazo(promise,options){
  *  @param {{maxBytes?: number}} [options]
  *  @example teeElectronStdio(app, process.env.SUMMA_HARNESS_DIAG||''); */
 export function teeElectronStdio(app,file,options){
- if(!app||!file)return;
+ if(!app||!file||process.env.SUMMA_HARNESS_TEE==='off')return;
  const {maxBytes=1024*1024}=options||{};
  let proc;try{proc=app.process();}catch{return;}
  /* Cabeçalho com o pid do main (#821): é por ele que o corredor acha os órfãos
@@ -360,6 +360,11 @@ export function teeElectronStdio(app,file,options){
   try{fs.appendFileSync(file,piece);}catch{/* diagnóstico é bônus */}
  };
  for(const stream of [proc?.stdout,proc?.stderr]){try{stream?.on?.('data',grava);}catch{/* stream sem leitor embutido */}}
+ /* Código de saída do main no mesmo tee (#821 rodada 3): o caso do
+    settings-controls (job 149019963049) saiu ≠0 depois do PASS sem stack em
+    nenhum dos dois processos; sem esta linha o relatório não diz se o main
+    saiu 1 (rejeição no encerramento) ou se o ≠0 nasceu no processo do teste. */
+ try{proc?.once?.('exit',(code,signal)=>grava(`\nelectron-main exit code=${code} signal=${signal||''}\n`));}catch{/* diagnóstico é bônus */}
 }
 
 /* Retrato dos recursos vivos do processo do teste (#821, segunda rodada): na
@@ -445,7 +450,7 @@ export function installHarnessWatchdog(options){
 }
 /* Só sob o corredor (ele põe o env em cada arquivo): teste solto e suíte de
    unidade não ganham vigia nem console embrulhado. */
-if(process.env.SUMMA_HARNESS_DIAG)installHarnessWatchdog({exitMs:Number(process.env.SUMMA_HARNESS_WATCHDOG_EXIT_MS)||undefined});
+if(process.env.SUMMA_HARNESS_DIAG&&process.env.SUMMA_HARNESS_WATCHDOG!=='off')installHarnessWatchdog({exitMs:Number(process.env.SUMMA_HARNESS_WATCHDOG_EXIT_MS)||undefined});
 
 export const UNTHROTTLED_SWITCHES=[
  '--disable-renderer-backgrounding',
@@ -670,14 +675,19 @@ export async function withArtifacts(block,run){
   try{await saveArtifacts(ctx);}catch{}
   throw e;
  }finally{
-  try{await closeApp(ctx.app,{ledgerDir:ctx.runtime});}catch(error){closeError=error;}
-  /* O driver do Playwright é filho deste processo e segura os pipes enquanto
-     netos do Chromium tiverem as pontas herdadas abertas: com o app já morto
-     pelo closeApp, o loop não esvazia e o processo não sai com o teste verde
-     (#612). Fechar pelo Playwright com prazo colhe o driver na origem; se ele
-     travar junto, o corredor mata a árvore no prazo dele. O erro é engolido
-     porque o app já fechou e a asserção já foi julgada. */
-  if(ctx.app)await runAppClose(ctx.app,{ledgerDir:ctx.runtime}).catch(()=>{});
+  /* Gracioso primeiro, força depois (#821 rodada 3): com o Electron vivo, o
+     `app.close()` do Playwright recebe a resposta do evaluate de quit, fecha
+     os transportes WS (inspetor/DevTools) e espera a saída do processo — é
+     ele quem colhe a conexão na origem (#612). Na ordem contrária (closeApp
+     derrubando antes), o evaluate de quit do handler ia para um main já
+     saindo, nunca voltava, e os sockets CDP ficavam abertos segurando o loop
+     do teste depois do PASS. O closeApp em seguida é faxina/backstop:
+     processo já saído cai no caminho rápido dele (ledger, varredura),
+     processo preso é morto com a guarda de pid. */
+  if(ctx.app){
+   try{await runAppClose(ctx.app,{ledgerDir:ctx.runtime});}catch{/* o closeApp abaixo força com o prazo dele */}
+   try{await closeApp(ctx.app,{ledgerDir:ctx.runtime});}catch(error){closeError=error;}
+  }
   if(closeError){try{await saveArtifacts(ctx);}catch{}}
   /* Apagação com teto (#821): arquivo ainda ocupado por neto do Chromium não
      pode prender o teste já verde no `rmSync` sem fim do Windows. */

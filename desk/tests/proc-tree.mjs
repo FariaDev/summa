@@ -388,7 +388,11 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
     Leitura com repetição curta (#821): sob carga o CIM passa dos 2 s uma vez
     e, sem a prova, a faxina abaixo ficava desligada — o órfão segurando os
     pipes deixava o teste verde pendurado com o loop cheio e cpu parada. */
- let rootStart=WIN&&pid?(readProcessInfo(pid)?.startTime||''):'';
+ /* Processo já saído dispensa a prova de início (#821 rodada 3): o pid não
+    existe mais e a leitura só gastaria as repetições; a faxina usa o
+    bornBefore da hora da saída, que ela já sabe computar. */
+ const exitedNow=proc&&(proc.exitCode!=null||proc.signalCode!=null);
+ let rootStart=WIN&&pid&&!exitedNow?(readProcessInfo(pid)?.startTime||''):'';
  for(let attempt=0;WIN&&pid&&!rootStart&&attempt<3;attempt++){
   await new Promise(resolve=>setTimeout(resolve,200));
   rootStart=processStartTime(pid);
@@ -432,7 +436,16 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
     para o teste vizinho. Sem a mesma hora de início relida, matar o pid é
     matar a árvore alheia — o app fica para a varredura do corredor, que o
     acha pela cadeia de pais com a prova guardada no spawn. */
- const provado=shouldKillTree(rootStart,WIN?processStartTime(pid):rootStart);
+ /* A releitura também repete (#821 rodada 3): sob carga o CIM devolve null
+    uma vez, e recusar a força por isso prendia o main em "esperando o
+    depurador sair" com o close gracioso pendurado junto. A prova continua
+    sendo hora igual à do spawn — repetição só tenta de novo, nunca aceita
+    pid reusado. */
+ let provado=shouldKillTree(rootStart,WIN?processStartTime(pid):rootStart);
+ for(let attempt=0;WIN&&pid&&rootStart&&!provado&&attempt<3;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,200));
+  provado=shouldKillTree(rootStart,processStartTime(pid));
+ }
  const tried=provado?killTree(pid,{expectedStart:rootStart}):false;
  if(!WIN){try{process.kill(-pid,'SIGKILL');}catch{/* grupo já foi */}}
  if(tried){try{process.kill(pid,'SIGKILL');}catch{/* já foi */}}
@@ -450,16 +463,13 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
    erro diz as duas coisas. O `launchDesk` envolve o `close` de todo app com
    isto, então teste nenhum precisa lembrar. */
 export async function runAppClose(app,{timeout=15000,ledgerDir='',close=()=>app.close()}={}){
- /* Electron já saído dispensa o `app.close()` (#821 rodada 2): o handler de
-    fechamento do servidor do Playwright faz um segundo `evaluate(app.quit)`
-    num main que já está saindo/morto e fica pendurado esperando a resposta
-    dele — pendurado, segura os transportes (WS do inspetor/DevTools) e o
-    loop do processo do teste depois do PASS. Quem chamou já derrubou o app
-    (closeApp antes, no withArtifacts): os transportes fecham com o processo
-    morto e não há o que colher. Processo vivo segue o caminho de sempre. */
- let proc=null;
- try{proc=app.process();}catch{/* app fake/já desmontado: segue para o close */}
- if(proc&&(proc.exitCode!=null||proc.signalCode!=null))return;
+ /* O `app.close()` é sempre chamado, vivo ou saído (#821 rodada 3): é ele
+    quem fecha os transportes WS do inspetor/DevTools e a conexão do
+    Playwright. Com o processo já morto, o evaluate de quit do handler
+    rejeita na hora (socket morto) e o fechamento liquida em ms — dispensar
+    o close, como a rodada 2 fez, deixava a conexão aberta segurando o loop
+    do teste depois do PASS. Quem trava aqui é o prazo abaixo + o closeApp
+    do catch. */
  const closing=close();
  let timer=null;
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(`sem resposta em ${Math.round(timeout/1000)} s`)),timeout);});
