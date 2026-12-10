@@ -16,8 +16,8 @@ export function recoverCorruptConfigText(text: unknown): Record<string, unknown>
  try{
   const parsed = JSON.parse(source);
   if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return null;
-  const saneado=sanitizeRecovered(parsed);
-  return Object.keys(saneado).length?saneado:null;
+  const clean=sanitizeRecovered(parsed);
+  return Object.keys(clean).length?clean:null;
  }catch{/* truncado ou ilegível: segue para o prefixo legível */}
  let i=skipSalvageWhitespace(source,0);
  if(source[i]!=='{')return null;
@@ -53,8 +53,8 @@ export function recoverCorruptConfigText(text: unknown): Record<string, unknown>
   if(end<0)break;
   i=end;
  }
- const saneado=sanitizeRecovered(recovered);
- return Object.keys(saneado).length?saneado:null;
+ const clean=sanitizeRecovered(recovered);
+ return Object.keys(clean).length?clean:null;
 }
 
 /* Só string entra, e matéria só com id/path (e nome, quando vem) em string
