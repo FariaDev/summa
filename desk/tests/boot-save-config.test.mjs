@@ -108,6 +108,40 @@ test('config.json virar diretório: a falha sobe localizada e a config viva não
   assert.equal(en['err.config.writeFailed'], 'Could not save the settings. Check the folder permissions and try again; nothing was saved.');
 });
 
+/* Rodada 4 (auditoria UI/UX, letra K): o avaliador deixou o config.json
+   0444 e o diálogo fechou sem aviso. Com pasta gravável, a escrita atômica
+   (temporário + rename) substitui o arquivo só leitura sem erro — o disco
+   recebe o valor novo, então o silêncio é o correto. */
+test('config.json 0444 com pasta gravável: o Salvar grava por cima e o disco tem o nome novo', {skip: process.platform === 'win32' && 'chmod não bloqueia escrita no Windows'}, async () => {
+  const rt = tempDir('arquivo-ro');
+  const configFile = path.join(rt, 'config.json');
+  fs.writeFileSync(configFile, JSON.stringify({vaultPath: rt, courses: [{id: 'calc', name: 'Cálculo I', path: rt}]}));
+  fs.chmodSync(configFile, 0o444);
+  try {
+    const {save, logs} = fakeSaveConfig(rt, {persistConfig: false, configFile});
+    await save({}, nextConfig(rt), {});
+    assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).courses[0].name, 'Cálculo I alterado', 'o rename substitui o arquivo só leitura');
+    assert.ok(logs.includes('config:configurações salvas'), 'o sucesso é registrado');
+  } finally { fs.chmodSync(configFile, 0o644); }
+});
+
+/* Rodada 4 (letra K): com a pasta só leitura o temporário não nasce, a
+   escrita falha e o erro sobe localizado — o disco relido mantém o nome
+   antigo (é esse estado que o #settings-error mostra na tela). */
+test('pasta só leitura: a falha sobe localizada e o disco mantém o nome antigo', {skip: process.platform === 'win32' && 'chmod não bloqueia escrita no Windows'}, async () => {
+  const rt = tempDir('pasta-ro');
+  const configFile = path.join(rt, 'config.json');
+  fs.writeFileSync(configFile, JSON.stringify({vaultPath: rt, courses: [{id: 'calc', name: 'Cálculo I', path: rt}]}));
+  fs.chmodSync(rt, 0o555);
+  try {
+    const {save, live, logs} = fakeSaveConfig(rt, {persistConfig: false, configFile});
+    await assert.rejects(() => save({}, nextConfig(rt), {}), /err\.config\.writeFailed$/);
+    assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).courses[0].name, 'Cálculo I', 'nada foi salvo no disco');
+    assert.equal(live.config.courses[0].name, 'Cálculo I', 'a config em memória fica como estava');
+    assert.ok(logs.some((line) => /config:falha ao salvar configurações: EACCES/.test(line)), `a falha com código fica no log: ${logs.join(', ')}`);
+  } finally { fs.chmodSync(rt, 0o755); }
+});
+
 test('com persistConfig, a falha de escrita também sobe localizada e nada é registrado como salvo', async () => {
   const rt = tempDir('diretorio-persist');
   const configFile = path.join(rt, 'config.json');

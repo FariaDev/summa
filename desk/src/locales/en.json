@@ -2920,7 +2920,7 @@
   "livros.paginaTitulo": "Page {n} of {total}",
   "livros.passoTitulo": "Step {n} of {total} in this section",
   "livros.leuAte": "Read through page {n}, step {passo}",
-  "livros.erroLeitor": "Could not open the book or save reading progress.",
+  "livros.erroLeitor": "Could not open this book. The file may be corrupted; add it again or choose another.",
   "livros.marcas": "Bookmarks",
   "livros.marcas.marcar": "Bookmark this page",
   "livros.marcas.desmarcar": "Remove this page's bookmark",

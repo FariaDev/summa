@@ -85,6 +85,9 @@ await withArtifacts('consistencia-619-curso',async ctx=>{
   const notes=await styleOf(page,'#study-plan-notes');
   assert.equal(notes.background,colors.surface,`${theme}: Observações no fundo --surface`);
   assert.notEqual(notes.background,colors.code,`${theme}: Observações fora do cinza --code`);
+  /* Rodada 4 (letra K): a borda é a forte dos campos das Configurações — no
+     escuro a --border é a cor do fundo do popover e o campo lia sem borda. */
+  assert.equal(notes.borderColor,colors.borderStrong,`${theme}: Observações com a borda de campo --border-strong`);
  }
  await page.keyboard.press('Escape');
 
