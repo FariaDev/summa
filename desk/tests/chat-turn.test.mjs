@@ -11,11 +11,11 @@ const {turnState, assistantAnchors, activitySlots} = await import('../src/chat/c
 const {
   toolResultFor, activityDetailsOf, nextAssistantId, ensureAssistantId,
   resetAssistantBuffers, assistantAnchorAfter, activitySlotElement,
-  ensureActivitySlot, removeActivitySlot,
+  ensureActivitySlot, removeActivitySlot, settleTurn, openTurnLog,
 } = await import('../src/chat/chat-turn.mjs');
 
 function resetTurn() {
-  resetAssistantBuffers();
+  resetAssistantBuffers(true);
   turnState.assistantSeq = 0;
   turnState.turnActivityCalls = new Set();
   activitySlots.clear();
@@ -82,6 +82,62 @@ test('resetAssistantBuffers zera fala, identidade e marcas', () => {
   assert.equal(turnState.assistantBlocks.size, 0);
   assert.equal(assistantAnchors.size, 0);
   assert.deepEqual(turnState.assistantLoose, []);
+});
+
+test('reset comum preserva a mensagem aberta; forçado zera tudo', () => {
+  resetTurn();
+  turnState.assistant = {tag: 'fake'};
+  turnState.assistantText = 'falando';
+  turnState.assistantId = 'm-aberta';
+  turnState.assistantKey = 'm-aberta#0';
+  turnState.messageEnded = false;
+  turnState.assistantBlocks.set('m-aberta#0', {el: {}, text: 'falando', key: 'm-aberta#0'});
+  resetAssistantBuffers();
+  assert.equal(turnState.assistantId, 'm-aberta', 'a identidade aberta sobrevive ao reset comum');
+  assert.equal(turnState.assistantBlocks.size, 1, 'os blocos da fala em voo ficam');
+  resetAssistantBuffers(true);
+  assert.equal(turnState.assistantId, null, 'o reset forçado (troca de conversa) zera');
+  assert.equal(turnState.assistantBlocks.size, 0);
+});
+
+/* Revisão da #875: o reset não forçado preserva a mensagem aberta — certo
+   para recolhimento atrasado de OUTRO turno, errado para o fecho do PRÓPRIO
+   turno (Parar no meio da fala, sem `message_end`). Fronteira de turno limpa
+   sempre; preservação é só para atraso alheio. */
+function turnoParadoAberto() {
+  resetTurn();
+  clearInterval(turnState.liveTick);
+  turnState.liveTick = 0;
+  turnState.turnLog = null;
+  turnState.turnTrack = null;
+  openTurnLog();
+  turnState.assistantId = 'm-parada';
+  turnState.messageEnded = false;
+  turnState.assistantText = 'parte da fala';
+  turnState.assistantBlocks.set('m-parada#0', {el: {isConnected: true}, text: 'parte da fala', key: 'm-parada#0'});
+}
+
+test('(a) Parar no meio da fala: o fecho limpa a identidade para o turno novo sem id', () => {
+  turnoParadoAberto();
+  settleTurn({reason: 'stopped'});
+  assert.equal(turnState.assistantId, null, 'a identidade parada não vaza: o message_start sem id do turno novo abre a próxima');
+  assert.equal(turnState.assistantBlocks.size, 0, 'o bloco da bolha parada não recebe os deltas do turno novo');
+});
+
+test('(b) Parar no meio da fala: o fecho limpa âncoras e a fila solta do turno parado', () => {
+  turnoParadoAberto();
+  assistantAnchors.set('tool-parada', {index: 0, el: {isConnected: true}});
+  turnState.assistantLoose = [{el: {isConnected: true}, text: 'solto', key: null}];
+  settleTurn({reason: 'stopped'});
+  assert.equal(assistantAnchors.size, 0, 'âncora de ferramenta do turno parado não sobrevive ao fecho');
+  assert.deepEqual(turnState.assistantLoose, [], 'a fila solta do turno parado não é adotada pelo turno novo');
+});
+
+test('fecho atrasado de outro turno preserva a mensagem aberta do turno corrente', () => {
+  turnoParadoAberto();
+  settleTurn({});
+  assert.equal(turnState.assistantId, 'm-parada', 'sem motivo de fronteira, o atraso alheio não apaga a fala em voo');
+  assert.equal(turnState.assistantBlocks.size, 1);
 });
 
 test('a âncora depois da fala é a ferramenta conectada de índice logo maior', () => {

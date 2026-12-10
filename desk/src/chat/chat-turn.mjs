@@ -13,7 +13,19 @@ import {decorateFailedTurn} from './chat-retry.mjs';
    diário de trabalho, ferramentas, slots de atividade e o recolhimento.
    Saiu de chat.mjs na #43 fase 2. */
 
-function resetAssistantBuffers(){
+function resetAssistantBuffers(force=false){
+ /* Mensagem ABERTA (identidade posta, ainda não encerrada) sobrevive ao
+    reset comum — mas só quando quem recolhe NÃO é fronteira do turno dela:
+    recolhimento atrasado de outro turno, fecho sem motivo de fronteira e o
+    `agent_start` que sucede essa preservação não podem apagar identidade
+    nem blocos, ou o guarda de mensagem estrangeira cega e o `message_end`
+    atrasado pinta na conversa atual (corrida do hunt-chat-troca). Fronteira
+    de turno limpa sempre (forçado): o fecho por Parar/erro (`settleTurn`),
+    o `agent_start` aceito sem preservação pendente e a remontagem do
+    histórico (`showHistory`, DOM novo) — sem isso a fala parada vaza para
+    o turno seguinte (identidade, âncoras e fila solta). */
+ if(!force&&turnState.assistantId!=null&&!turnState.messageEnded){turnState.openPreserved=true;return;}
+ turnState.openPreserved=false;
  turnState.assistant=null;turnState.assistantText='';turnState.assistantId=null;turnState.assistantKey=null;turnState.assistantEnded=false;turnState.messageEnded=false;turnState.thinkingOpenKey=null;turnState.assistantBlocks.clear();assistantAnchors.clear();turnState.assistantLoose=[];
 }
 /* Identidade sintética por sequência de `message_start` (Pi sem id): cada
@@ -365,7 +377,10 @@ function settleTurn({reason=''}={}){
  turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId};
  turnState.turnLog=null;turnState.turnTrack=null;turnState.turnClosed=true;
  turnState.turnPreview=null;turnState.turnPublished=false;
- resetAssistantBuffers();
+ /* Fecho do PRÓPRIO turno por Parar/erro é fronteira: limpa mesmo com a
+    mensagem aberta (o `message_end` dela nunca chega). Fecho sem esse
+    motivo pode ser atraso de outro turno — preserva (ver o reset). */
+ resetAssistantBuffers(reason==='stopped'||reason==='error');
  clearInterval(turnState.liveTick);turnState.liveTick=0;
  clearTimeout(turnState.renderTimer);turnState.renderTimer=0;
 }
@@ -405,4 +420,4 @@ function markRefusedTurn({runId=null,text=''}={}){
 }
 
 export {resetAssistantBuffers,nextAssistantId,ensureAssistantId,toolResultFor,resetAssistantBlock,appendAssistantDelta,settleAssistantBlock,rememberToolAnchors,assistantAnchorAfter,openTurnLog,openSegment,renderSegment,declareTool,ensureActivitySlot,removeActivitySlot,activitySlotElement,activityDetailsOf,paintLive,paintMarkedPageImages,renderTurn,closeSegment,scheduleTurn,settleTurn,markRefusedTurn};
-export {staleEvent,staleSettled} from './chat-event-guards.mjs';
+export {staleEvent,staleStart,staleSettled} from './chat-event-guards.mjs';

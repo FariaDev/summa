@@ -8,7 +8,7 @@ import {installDom} from './dom-shim.mjs';
 installDom();
 const {S} = await import('../src/state.mjs');
 const {turnState, retiredHostRuns, retiredTurnTools} = await import('../src/chat/chat-turn-state.mjs');
-const {staleEvent, staleSettled, retireTurnTools, retireHostRun} = await import('../src/chat/chat-event-guards.mjs');
+const {staleEvent, staleStart, staleSettled, retireTurnTools, retireHostRun} = await import('../src/chat/chat-event-guards.mjs');
 const {settleTurn} = await import('../src/chat/chat-turn.mjs');
 
 function resetGuards() {
@@ -177,6 +177,38 @@ test('agent_settled de outro turno com o turno aberto é atraso', () => {
   assert.equal(staleSettled({hostRun: 'r2'}), true, 'outro turno pelo hostRun');
   assert.equal(staleSettled({runId: 'r1'}), false, 'o próprio turno');
   assert.equal(staleSettled({}), false, 'sem carimbo');
+});
+
+test('agent_start reentregue com o turno aberto é atraso, etiquetado ou não', () => {
+  resetGuards();
+  turnState.turnClosed = false;
+  turnState.turnRunId = 'run1';
+  turnState.assistantId = 'm-aberta';
+  assert.equal(staleStart({type: 'agent_start'}), true, 'sem etiqueta: reentrega não reinicia os buffers');
+  assert.equal(staleStart({runId: 'run1'}), true, 'mesma corrida');
+  assert.equal(staleStart({hostRun: 'run1'}), true, 'mesma corrida pelo hostRun');
+  assert.equal(staleStart({runId: 'run2'}), false, 'outra corrida é turno novo (steer)');
+  turnState.turnRunId = null;
+  assert.equal(staleStart({runId: 'run2'}), true, 'turno sem corrida: o start não prova ser outro turno');
+  assert.equal(staleStart({}), true, 'nem um nem outro: sem prova, não reinicia');
+});
+
+test('turno aberto sem mensagem posta aceita o start: o turno novo não fica descartado para sempre', () => {
+  resetGuards();
+  turnState.turnClosed = false;
+  turnState.turnRunId = null;
+  turnState.assistantId = null;
+  assert.equal(staleStart({type: 'agent_start'}), false, 'sem fala em voo, aceitar não apaga nada e o turno novo abre');
+  turnState.assistantId = 'm-aberta';
+  assert.equal(staleStart({type: 'agent_start'}), true, 'com a fala aberta, o start sem etiqueta é a reentrega do hunt');
+});
+
+test('agent_start com o turno recolhido nunca é reentrega', () => {
+  resetGuards();
+  assert.equal(turnState.turnClosed, true);
+  assert.equal(staleStart({type: 'agent_start'}), false, 'sem etiqueta abre turno novo');
+  turnState.turnRunId = 'run1';
+  assert.equal(staleStart({runId: 'run1'}), false, 'mesma corrida depois de recolhida é turno novo');
 });
 
 test('recolher aposenta as ferramentas do diário e das chamadas do turno', () => {

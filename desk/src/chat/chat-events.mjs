@@ -8,7 +8,7 @@ import {cardToolKind} from '../cards/toolnames.mjs';
 import {deskErrorIsFatal} from '../error-detail.mjs';
 import * as worklog from '../worklog/worklog.mjs';
 import * as timeline from '../timeline.mjs';
-import {activityDetailsOf,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,staleSettled,toolResultFor} from './chat-turn.mjs';
+import {activityDetailsOf,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,staleStart,staleSettled,toolResultFor} from './chat-turn.mjs';
 import {assistantAnchors,turnState} from './chat-turn-state.mjs';
 import {clearLatestAnswer,markLatestAnswer,message,setMessageModel,setMessageTime,updateMessage} from './chat-message-view.mjs';
 import {freeLimitKey} from '../study/free-limit-notice.mjs';
@@ -45,13 +45,17 @@ function handleChatEvent(e){
      os buffers já têm fala em voo — reabrir apagaria o mapa de blocos e os
      deltas anteriores nasceriam órfãos numa segunda bolha. Turno novo
      (outro run, ou o mesmo depois de recolhido) segue o caminho normal. */
-  const startRun=e.runId??e.hostRun??null;
-  if(startRun!=null&&turnState.turnClosed===false&&turnState.turnRunId!=null&&String(startRun)===String(turnState.turnRunId))return;
+  if(staleStart(e))return;
   turnState.stoppedTurn=false;S.turnCancelled=false;
   turnState.turnRunId=e.runId??e.hostRun??null;
   turnState.turnConversation=S.currentSession||null;
   turnState.promptArmed=true;
-  resetAssistantBuffers();
+  /* `agent_start` aceito é fronteira de turno e limpa sempre — exceto
+     quando a mensagem aberta foi preservada através de um recolhimento
+     atrasado alheio (`openPreserved`): nesse caso o start é a reentrega do
+     turno corrente logo após o fecho alheio, e limpar apagaria a fala em
+     voo (corrida do hunt-chat-troca). */
+  resetAssistantBuffers(!turnState.openPreserved);
   openTurnLog();
   setBusy(true);paintLive();
  }

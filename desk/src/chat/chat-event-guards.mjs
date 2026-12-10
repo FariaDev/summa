@@ -59,6 +59,24 @@ function staleEvent(e){
  if(opensTurn(e))openTurnLog();
  return false;
 }
+/* `agent_start` reentregue no meio do turno aberto: transporte que repete o
+   começo (reconexão/replay) não pode reiniciar os buffers com a fala em
+   voo — apagar a identidade da mensagem aberta cega o guarda de mensagem
+   estrangeira e o `message_end` atrasado de outro turno pinta na conversa
+   atual (corrida do hunt-chat-troca no CI). Sem corrida citada de um dos
+   lados não há prova de turno novo: sem etiqueta (caminho Pi) a reentrega é
+   indistinguível do começo, e começar de novo custaria a fala em voo.
+   Corrida citada e diferente é turno novo de verdade (steer): reinicia. */
+function staleStart(e){
+ const startRun=e?.runId??e?.hostRun??null;
+ if(turnState.turnClosed!==false)return false;
+ /* Sem mensagem posta não há fala em voo para proteger: aceitar o start
+    não apaga nada e um turno novo cujo `agent_end` anterior se perdeu abre
+    na hora, em vez de ficar descartado até o primeiro `message_start`. */
+ if(turnState.assistantId==null)return false;
+ if(startRun!=null&&turnState.turnRunId!=null)return String(startRun)===String(turnState.turnRunId);
+ return true;
+}
 /* `agent_settled` de OUTRO turno: o fecho atrasado do turno cancelado pode
    chegar depois do `agent_start` do seguinte (o Parar acorda o prompt antes
    de o evento atravessar o host) e não pode recolher o turno novo — busy,
@@ -113,4 +131,4 @@ function retireHostRun(){
  while(retiredHostRuns.size>64)retiredHostRuns.delete(retiredHostRuns.values().next().value);
 }
 
-export {staleEvent,staleSettled,retireTurnTools,retireHostRun};
+export {staleEvent,staleStart,staleSettled,retireTurnTools,retireHostRun};
