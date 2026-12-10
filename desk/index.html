@@ -31,6 +31,8 @@
   <link rel="stylesheet" href="src/livros/leitor.css">
 </head>
 <body>
+<!-- Link de salto (#819/A11): 1º Tab, invisível até o foco; Enter foca #chat (tabindex=-1); o inert do setup o cobre na 1ª abertura. -->
+<a class="skip-link" href="#chat" data-i18n="chrome.skipLink">Pular para a conversa</a>
 <!-- Primeira abertura em tela cheia (#64, docs/design/setup-guia-r1/Setup-passos.dc.html):
      um passo por vez, a cena da marca à esquerda e o cartão com a trilha à
      direita. Só aparece com `body[data-first-run]` (src/setup/first-run.mjs); o
@@ -111,7 +113,7 @@
   </section>
   <div id="divider" role="separator" aria-orientation="vertical" aria-valuemin="310" aria-valuemax="650" aria-valuenow="390" aria-label="Redimensionar o tutor" title="Arraste para redimensionar o tutor" data-i18n-attr="aria-label=layout.tutorResize;title=layout.tutorResizeTitle" tabindex="0"></div>
   <aside id="sidebar">
-    <section id="chat">
+    <section id="chat" tabindex="-1">
       <!-- Cabeçalho do tutor (tickets #13, #14 e #42): uma linha de --bar. O
            título da sessão abre a lista da matéria; os três botões à direita
            abrem o chat lateral, o menu de sessão nova e o de mais opções (com

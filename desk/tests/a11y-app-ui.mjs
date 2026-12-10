@@ -7,7 +7,7 @@ import {layoutStable,pollUntil} from './waits.mjs';
 /* Acessibilidade do app: teclado e foco nos popovers/menus, retorno de foco
    no Esc, Home/End nas abas, indicador de foco dos campos de busca, nomes
    acessíveis e contraste AA medido (rosa do erro incluso). Cada seção é a
-   regressão de um achado da auditoria (A2–A7). Com A11Y_CAPTURE_DIR, salva
+   regressão de um achado da auditoria (A2–A7, A11). Com A11Y_CAPTURE_DIR, salva
    as capturas do estado focado (antes/depois do anel) nesse diretório. */
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms)); // espera fixa: pausa entre a tecla e a leitura do foco
@@ -47,6 +47,24 @@ await withArtifacts('a11y-app',async ctx=>{
   await setTheme(page,'light');await wait(300);
  };
  await capture();
+
+ /* A11 (#819): link de salto — invisível sem foco, primeiro Tab o mostra e o
+    Enter leva o foco à conversa. */
+ await page.evaluate(()=>document.activeElement?.blur());
+ const skip=await page.evaluate(()=>{
+  const el=document.querySelector('.skip-link'),target=el?document.querySelector(el.getAttribute('href')):null,r=el?.getBoundingClientRect();
+  return{texto:el?.textContent.trim()||'',alvo:target?.id||'',tabindex:target?.getAttribute('tabindex')||'',foraDaVista:!r||r.bottom<=0};
+ });
+ assert.equal(skip.texto,'Pular para a conversa','link de salto com nome acessível');
+ assert.equal(skip.alvo,'chat','link de salto aponta para a conversa');
+ assert.equal(skip.tabindex,'-1','alvo do salto recebe foco programático');
+ assert.equal(skip.foraDaVista,true,'link de salto fora da vista sem foco');
+ await page.keyboard.press('Tab');
+ await pollUntil(()=>page.evaluate(()=>document.activeElement?.classList.contains('skip-link')||''),value=>value===true,{timeout:8000,interval:100,what:'o link de salto focado no primeiro Tab'});
+ const skipVisivel=await page.evaluate(()=>{const r=document.querySelector('.skip-link').getBoundingClientRect();return r.top>=0&&r.height>0;});
+ assert.equal(skipVisivel,true,'link de salto visível no foco');
+ await page.keyboard.press('Enter');await wait(400);
+ assert.equal(await page.evaluate(()=>document.activeElement?.id||''),'chat','Enter no link de salto leva o foco à conversa');
 
  /* A3: Mais opções do tutor — teclado entra no menu; Esc volta ao gatilho. */
  await page.locator('#chat-more').focus();
