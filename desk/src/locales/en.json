@@ -3291,7 +3291,7 @@
   "settings.layout.printedAria": "Printed numbering for reader {n}",
   "settings.layout.printedOpen": "Printed numbering opened in reader {n}.",
   "settings.layout.printedClosed": "Printed numbering closed in reader {n}.",
-  "tutor.error.legacyReadOnly": "This session is from an old engine (Pi) and opens read-only. Start a new session to continue.",
+  "tutor.error.legacyReadOnly": "This old session opens read-only. Start a new session to continue.",
   "opencodeProviders.title": "Sign in with an account",
   "opencodeProviders.lead": "Accounts stay in OpenCode, never in Summa.",
   "opencodeProviders.checking": "Checking OpenCode services…",

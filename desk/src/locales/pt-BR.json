@@ -3291,7 +3291,7 @@
   "settings.layout.printedAria": "Numeração impressa do leitor {n}",
   "settings.layout.printedOpen": "Numeração impressa aberta no leitor {n}.",
   "settings.layout.printedClosed": "Numeração impressa fechada no leitor {n}.",
-  "tutor.error.legacyReadOnly": "Esta sessão é de um programa antigo (Pi) e abre só para leitura. Abra uma sessão nova para continuar.",
+  "tutor.error.legacyReadOnly": "Esta sessão antiga abre só para leitura. Abra uma sessão nova para continuar.",
   "opencodeProviders.title": "Entrar com uma conta",
   "opencodeProviders.lead": "As contas ficam no OpenCode, nunca na Summa.",
   "opencodeProviders.checking": "Conferindo os serviços do OpenCode…",

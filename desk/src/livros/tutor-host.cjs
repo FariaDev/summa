@@ -54,8 +54,10 @@ function registrarTutorLivro({runtime,registrar,allowSender,engine,connect,emit,
   }
   return respondeu?'':marca;
  }
- const estado=(file,canal)=>{
-  const record=registro(file);
+ const estado=(file,canal,recuperado)=>{
+  /* `recuperado` é a projeção em memória da reabertura: para sessão de motor
+     fora da vista ela não está no disco (pendentes juntas só aqui). */
+  const record=recuperado||registro(file);
   /* #653: com canal, as mensagens já vêm com as marcas injetadas (a fonte é o
      serviço, como no lateral); sem canal, do topo do descritor. */
   const lista=canal?.messages()??injectTurnMarks(record?.messages??[],record?.turnMarks||[]);
@@ -137,8 +139,8 @@ function registrarTutorLivro({runtime,registrar,allowSender,engine,connect,emit,
    return estado(file,null);
   }
   const file=vinculo(id,false);
-  if(file&&!canal)conversas.recoverNativeConversation(file,{runtime});
-  if(file)return estado(file,canal);
+  const recuperado=file&&!canal?conversas.recoverNativeConversation(file,{runtime}):null;
+  if(file)return estado(file,canal,recuperado);
   /* Sem conversa ainda, o painel mostra o padrão que a próxima vai receber;
      a conversa nasce no primeiro envio (ou na primeira troca de modelo). */
   const inicial=padraoDoMotor();

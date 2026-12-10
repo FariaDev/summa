@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import {fakeIpcMain} from './fake-electron-shell.mjs';
 
 const require = createRequire(import.meta.url);
 const config = require('../config.cjs');
@@ -18,6 +19,9 @@ const conversations = require('../src/agents/conversations.cjs');
 const sidechatStore = require('../sidechat-store.cjs');
 const freePromotion = require('../free-promotion.cjs');
 const {engineLabelPrefix} = require('../lib.cjs');
+const {createTutorEngineHost} = require('../tutor-engine-host.cjs');
+const {registerChatExportHost} = require('../chat-export-host.cjs');
+const {registrarTutorLivro} = require('../src/livros/tutor-host.cjs');
 
 const UUID = '11111111-2222-4333-8444-555555555555';
 const SC_ID = `sc-${UUID}`;
@@ -121,5 +125,95 @@ test('diário de promoção com engine claude é resolvido no boot, sem apagar o
     assert.deepEqual(actions.map((a) => a.action), ['rolled-back']);
     assert.equal(fs.existsSync(journalDir), false, 'o diário transitório sai ao desfazer');
     assert.equal(fs.readFileSync(file, 'utf8'), before, 'o descritor do usuário fica byte a byte');
+  } finally { fs.rmSync(runtime, {recursive: true, force: true}); }
+});
+
+/* Queda no meio do turno Claude (#888 revisão): a 1.5.2 morria com o sidecar
+   `.turn` em `accepted` e a pergunta pendente só nele. Abrir, exportar e
+   abrir o tutor do livro mostram a pendente em memória, mas o descritor e o
+   sidecar ficam byte a byte — recuperação que escreve é só para motor vivo. */
+const PENDING_TEXT = 'pergunta presa no turno';
+
+function writeClaudeWithTurn(runtime, courseId = 'calc') {
+  const {file} = writeClaude152(runtime);
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  raw.courseId = courseId;
+  fs.writeFileSync(file, JSON.stringify(raw));
+  const turn = `${file}${conversations.TURN_METADATA_SUFFIX}`;
+  fs.writeFileSync(turn, JSON.stringify({
+    delivery: {id: 'd1', status: 'accepted'}, nativeEstablished: true,
+    pendingMessages: [{role: 'user', content: [{type: 'text', text: PENDING_TEXT}]}],
+  }));
+  const readOrNull = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return null; } };
+  return {
+    file, turn,
+    bytes: () => [readOrNull(file), readOrNull(turn)],
+  };
+}
+
+const messageTexts = (messages) => (messages || []).map((m) =>
+  (m.content || []).filter((p) => p.type === 'text').map((p) => p.text).join('\n'));
+
+test('sessão Claude com turno em voo: abrir mostra a pendente e nada muda no disco', () => {
+  const runtime = tempRuntime();
+  try {
+    const {file, bytes} = writeClaudeWithTurn(runtime);
+    const before = bytes();
+    const live = {config: {}, session: file, courseId: 'calc', course: '', bridge: null, state: {}};
+    const host = createTutorEngineHost({live, runtime, deskDir: path.resolve(import.meta.dirname, '..'), TEST_MODE: false, FREE_ID: 'mesa-free'});
+    const data = host.conversationData();
+    assert.ok(messageTexts(data.messages).includes(PENDING_TEXT), 'a pergunta pendente aparece na tela');
+    assert.deepEqual(bytes(), before, 'descritor e sidecar byte a byte depois de abrir');
+  } finally { fs.rmSync(runtime, {recursive: true, force: true}); }
+});
+
+test('sessão Claude com turno em voo: exportar mostra a pendente e nada muda no disco', async () => {
+  const runtime = tempRuntime();
+  try {
+    const {file, bytes} = writeClaudeWithTurn(runtime);
+    const before = bytes();
+    const ipcMain = fakeIpcMain();
+    const labels = {'export.you': 'Você', 'export.imageAttached': '[imagem]', 'export.exportedOn': 'em {date}'};
+    const live = {config: {}, courses: [{id: 'calc', name: 'Cálculo'}], courseId: 'calc', session: file, bridge: null, win: null,
+      languageHost: {t: (key, args) => (labels[key] || key).replace('{date}', args?.date || '')}};
+    registerChatExportHost({registrar: ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'claude'});
+    const result = await ipcMain.invoke('export-chat');
+    assert.equal(result.saved, true);
+    assert.match(fs.readFileSync(result.file, 'utf8'), new RegExp(PENDING_TEXT), 'a pergunta pendente entra na exportação');
+    assert.deepEqual(bytes(), before, 'descritor e sidecar byte a byte depois de exportar');
+  } finally { fs.rmSync(runtime, {recursive: true, force: true}); }
+});
+
+test('sessão Claude com turno em voo: tutor do livro mostra a pendente e nada muda no disco', async () => {
+  const runtime = tempRuntime();
+  const LIVRO = 'd'.repeat(64);
+  try {
+    const {turn, bytes} = writeClaudeWithTurn(runtime, `livro:${LIVRO}`);
+    const before = bytes();
+    const dir = path.join(runtime, 'livros', LIVRO);
+    fs.mkdirSync(dir, {recursive: true});
+    fs.writeFileSync(path.join(dir, 'indice.json'), JSON.stringify({
+      versao: 5, paginas: 4, secoes: [], origemSumario: null, semTexto: [],
+      blocos: [{pagina: 2, passo: 1, tipo: 'texto', caixa: [0, 0, 10, 10], texto: 'Trecho'}],
+      paginasRespostas: [], respostas: {}, capitulos: 0, figuras: 0,
+      leituraBase: {revisao: 'teste', pagina: 1, leuAte: {pagina: 2, passo: 1}, inverter: false, largura: false, zoom: 1, texto: false, ativa: true},
+    }) + '\n');
+    fs.writeFileSync(path.join(dir, 'tutor.json'), JSON.stringify({id: UUID, engine: 'claude'}) + '\n');
+    const handlers = new Map();
+    registrarTutorLivro({
+      runtime,
+      registrar: {handle: (name, fn) => handlers.set(name, fn)},
+      allowSender: () => true,
+      engine: () => 'opencode',
+      connect: () => { throw Error('livro legado não liga canal'); },
+      emit: () => {},
+      promptImages: () => [],
+      ler: async () => ({texto: 'Trecho'}),
+      t: (key) => key,
+    });
+    const estado = await handlers.get('livros-tutor-abrir')({sender: {}}, LIVRO, {});
+    assert.ok(estado.mensagens.map((m) => m.text).includes(PENDING_TEXT), 'a pergunta pendente aparece no painel do livro');
+    assert.deepEqual(bytes(), before, 'descritor e sidecar byte a byte depois de abrir o livro');
+    assert.ok(fs.existsSync(turn), 'o sidecar continua no disco');
   } finally { fs.rmSync(runtime, {recursive: true, force: true}); }
 });
