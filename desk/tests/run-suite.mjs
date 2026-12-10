@@ -168,8 +168,13 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
     const tail=lines.slice(-12).join('\n')||'(sem saída)';
     outText=`${text}\nestourou o prazo de ${Math.round(timeout/1000)}s em ${file}; última saída há ${hangSilence}s antes do prazo\núltimas linhas da saída:\n${tail}\nse a última linha for o PASS do teste, a trava foi no encerramento ou na saída do processo dele, não na asserção`;
    }
+   /* Código 86 é a saída nomeada do watchdog interno (#821): o teste estava
+      vivo sem saída e o próprio arnês o derrubou — trava do corredor, com a
+      mesma política de repetição do estouro de prazo no `runFileWithRetry`. */
+   const watchdogExit=code===86;
+   if(watchdogExit)outText+=`\n[corredor] o processo do teste saiu com o código 86 do watchdog do arnês (vivo sem saída, #821); tratado como trava do corredor`;
    if(timedOut||abnormal)outText+=`\ndiagnóstico do corredor — árvore viva e portas em escuta (raiz pid ${child.pid}):\n${diag||'(sem retrato da árvore)'}${diagLate&&diagLate!==diag?`\nsegundo retrato ao fim da graça (cpu subindo entre os dois = bloqueio síncrono; igual = espera parada):\n${diagLate}`:''}\núltima atividade do Electron (stdout/stderr do main):\n${electronTail||'(o tee do arnês não capturou saída do main)'}`;
-   resolve({code:timedOut?1:(code??1),text:outText,orphans,timedOut});
+   resolve({code:timedOut?1:(code??1),text:outText,orphans,timedOut,watchdogExit});
   }
   child.on('error',err=>{text+=`\n${err.message}`;settle(1);});
   /* `exit` não desarma mais nada: só marca o dreno. O `close` continua
@@ -183,7 +188,7 @@ export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={})
    PASS/ok que ele imprime ao terminar as asserções. O relatório de estouro do
    `runFile` vem depois dessa linha, então ele é cortado fora antes de julgar. */
 function testJudged(text){
- const head=String(text||'').split('\nestourou o prazo de ')[0];
+ const head=String(text||'').split(/\n(?:estourou o prazo de |\[corredor\] o processo do teste saiu com o código 86)/)[0];
  const lines=head.split('\n').filter(line=>line.trim());
  const last=(lines.at(-1)||'').trim();
  return /\bPASS(ED)?\b/i.test(last)||/:\s*ok\.?\s*$/i.test(last);
@@ -198,19 +203,24 @@ function testJudged(text){
    e o artefato nunca esconderem a repetição. */
 export async function runFileWithRetry(dir,file,opts={}){
  const first=await runFile(dir,file,opts);
- if(!first.timedOut||!testJudged(first.text))return first;
+ /* Trava do corredor = estouro de prazo OU saída 86 do watchdog (#821): nos
+    dois o processo morre sem veredito depois de julgado — defeito do arnês
+    em volta do teste, repetível; sem o PASS, falha de verdade nas duas. */
+ if(!(first.timedOut||first.watchdogExit)||!testJudged(first.text))return first;
  const seconds=Math.round((opts.timeout??300000)/1000);
+ const motive=first.watchdogExit?'saiu com o código 86 do watchdog (processo vivo sem saída)':`estourou o prazo de ${seconds}s`;
+ const marks=first.watchdogExit?{watchdogExit:true}:{timeoutSeconds:seconds};
  const second=await runFile(dir,file,opts);
  if(second.code===0||second.code===SKIPPED)
-  return {...second,retried:true,timeoutSeconds:seconds,firstText:first.text,text:`[corredor] a 1ª tentativa estourou o prazo de ${seconds}s depois de o teste imprimir o PASS (estouro do corredor, sem falha de asserção) e foi repetida uma vez; a repetição ${second.code===0?'passou':'foi pulada'}.\n${second.text}`};
- return {...second,code:1,retried:true,timeoutSeconds:seconds,firstText:first.text,text:`[corredor] estourou o prazo de ${seconds}s nas duas tentativas.\n--- 1ª tentativa ---\n${first.text}\n--- 2ª tentativa ---\n${second.text}`};
+  return {...second,...marks,retried:true,firstText:first.text,text:`[corredor] a 1ª tentativa ${motive} depois de o teste imprimir o PASS (trava do corredor, sem falha de asserção) e foi repetida uma vez; a repetição ${second.code===0?'passou':'foi pulada'}.\n${second.text}`};
+ return {...second,...marks,code:1,retried:true,firstText:first.text,text:`[corredor] ${motive} nas duas tentativas.\n--- 1ª tentativa ---\n${first.text}\n--- 2ª tentativa ---\n${second.text}`};
 }
 
 /* A linha de um arquivo no andamento da rodada. Repetido carrega o estouro no
    nome, para o verde dele não passar calado entre os `ok` (revisão da #612). */
-export function formatStatusLine({status,retried=false,timeoutSeconds=0}={},file,seconds){
+export function formatStatusLine({status,retried=false,timeoutSeconds=0,watchdogExit=false}={},file,seconds){
  const word={ok:'ok   ',pulado:'pulado',falha:'FALHA'}[status]||status;
- const marker=retried?` (repetido após estouro de ${timeoutSeconds}s)`:'';
+ const marker=retried?(watchdogExit?' (repetido após watchdog de 86)':` (repetido após estouro de ${timeoutSeconds}s)`):'';
  return `${retried?word.trim():word}${marker} ${file} (${seconds}s)`;
 }
 
@@ -224,8 +234,9 @@ function saveTimeoutArtifact(file,seconds,out){
   fs.mkdirSync(dir,{recursive:true});
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
   const name=`${stamp}-${file.replace(/\.mjs$/,'')}-timeout.txt`;
-  const body=out.firstText?`1ª tentativa (estouro do corredor):\n${out.firstText}\n\nresultado final:\n${out.text}`:out.text;
-  fs.writeFileSync(path.join(dir,name),`arquivo: ${file}\nduração total: ${seconds}s\nrepetido após estouro: ${out.retried?`sim, após ${out.timeoutSeconds}s com o teste já julgado`:'não'}\nórfãos mortos pelo corredor: ${(out.orphans||[]).join(', ')||'nenhum'}\n\n${body}`);
+  const body=out.firstText?`1ª tentativa (trava do corredor):\n${out.firstText}\n\nresultado final:\n${out.text}`:out.text;
+  const repetido=out.watchdogExit?'sim, após código 86 do watchdog com o teste já julgado':`sim, após ${out.timeoutSeconds}s com o teste já julgado`;
+  fs.writeFileSync(path.join(dir,name),`arquivo: ${file}\nduração total: ${seconds}s\nrepetido após estouro: ${out.retried?repetido:'não'}\nórfãos mortos pelo corredor: ${(out.orphans||[]).join(', ')||'nenhum'}\n\n${body}`);
   console.log(`[corredor] artefato do timeout: tests/artifacts/${name}`);
   return name;
  }catch{/* o resumo já diz o essencial; artefato é bônus */return null;}
@@ -236,7 +247,9 @@ function saveTimeoutArtifact(file,seconds,out){
 function noteStepSummary(file,out,artifactName){
  const summary=process.env.GITHUB_STEP_SUMMARY;
  if(!summary)return;
- const what=out.retried?`estourou ${out.timeoutSeconds}s com o teste já julgado e foi repetido`:'estourou o prazo do corredor sem PASS impresso (sem repetição)';
+ const what=out.watchdogExit
+  ?(out.retried?'saiu com o código 86 do watchdog com o teste já julgado e foi repetido':'saiu com o código 86 do watchdog sem PASS impresso (sem repetição)')
+  :out.retried?`estourou ${out.timeoutSeconds}s com o teste já julgado e foi repetido`:'estourou o prazo do corredor sem PASS impresso (sem repetição)';
  try{fs.appendFileSync(summary,`- \`${file}\`: ${what}${artifactName?` — artefato \`tests/artifacts/${artifactName}\``:''}\n`);}catch{/* resumo é bônus */}
 }
 
@@ -252,10 +265,10 @@ export async function runSuite({label,dir,files,jobs,block='',timeout=300000,ver
   const ms=Date.now()-at;
   const seconds=Math.round(ms/1000);
   const status=out.code===0?'ok':out.code===SKIPPED?'pulado':'falha';
-  if(out.timedOut||out.retried)noteStepSummary(file,out,saveTimeoutArtifact(file,seconds,out));
-  results.push({file,status,text:out.text,seconds,ms,orphans:out.orphans||[],retried:!!out.retried,timeoutSeconds:out.timeoutSeconds||0});
+  if(out.timedOut||out.watchdogExit||out.retried)noteStepSummary(file,out,saveTimeoutArtifact(file,seconds,out));
+  results.push({file,status,text:out.text,seconds,ms,orphans:out.orphans||[],retried:!!out.retried,timeoutSeconds:out.timeoutSeconds||0,watchdogExit:!!out.watchdogExit});
   appendTimingRow(SUITE_TIMES_FILE,{suite:label,file,ms,status,jobs:concurrency,run,ts:new Date().toISOString()});
-  console.log(formatStatusLine({status,retried:out.retried,timeoutSeconds:out.timeoutSeconds},file,seconds));
+  console.log(formatStatusLine({status,retried:out.retried,timeoutSeconds:out.timeoutSeconds,watchdogExit:out.watchdogExit},file,seconds));
  }
  for(const file of files)if(serialFiles.has(file))await runOne(file,1);
  const parallel=files.filter(file=>!serialFiles.has(file));
@@ -275,7 +288,7 @@ export async function runSuite({label,dir,files,jobs,block='',timeout=300000,ver
  const ok=results.length-failed.length-skipped.length;
  console.log(`\n==== ${label}: ${ok} ok, ${failed.length} com falha, ${skipped.length} pulados em ${Math.round((Date.now()-started)/1000)}s (${jobs} por vez) ====`);
  const retriedList=results.filter(r=>r.retried);
- if(retriedList.length)console.log(`repetidos após estouro do corredor (teste já julgado na 1ª tentativa): ${retriedList.length}\n- ${retriedList.map(r=>`${r.file} (estouro de ${r.timeoutSeconds}s)`).join('\n- ')}`);
+ if(retriedList.length)console.log(`repetidos após estouro do corredor (teste já julgado na 1ª tentativa): ${retriedList.length}\n- ${retriedList.map(r=>`${r.file} (${r.watchdogExit?'watchdog de 86':`estouro de ${r.timeoutSeconds}s`})`).join('\n- ')}`);
  const top=slowest(results.filter(r=>r.status!=='pulado'),10);
  if(top.length)console.log(`\n10 mais lentos:\n${top.map(r=>`  ${(r.ms/1000).toFixed(1).padStart(6)}s  ${r.file}`).join('\n')}`);
  if(failed.length)console.log(`falharam:\n- ${failed.map(r=>r.file).join('\n- ')}`);

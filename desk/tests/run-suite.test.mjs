@@ -129,6 +129,32 @@ test('estouro depois do PASS nas duas tentativas reprova e junta os dois relató
  assert.match(out.text,/2ª tentativa/);
 });
 
+/* #821 rodada 3: o watchdog derruba o teste vivo sem saída com código 86 —
+   para o corredor é a mesma trava do estouro de prazo: julgado, repete uma
+   vez; sem PASS, falha de verdade na hora, sem esperar os 300 s. */
+test('código 86 depois do PASS é repetido uma vez como trava do corredor (#821)',{timeout:30000},async()=>{
+ const marker=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-hang86-')),'marcador');
+ try{
+  const out=await runFileWithRetry(FIXTURES,'hang-exit-test.mjs',{block:'watchdog-86',timeout:1200,grace:500,env:{HANG_MARKER:marker}});
+  assert.equal(out.code,0,'a repetição que passou limpa o arquivo');
+  assert.equal(out.retried,true);
+  assert.equal(out.watchdogExit,true,'a repetição carrega a marca do watchdog para a linha de status');
+  assert.match(out.text,/código 86 do watchdog .*foi repetida uma vez; a repetição passou/);
+ }finally{
+  fs.rmSync(path.dirname(marker),{recursive:true,force:true});
+ }
+});
+
+test('código 86 sem PASS não repete: falha nomeada na hora (#821)',{timeout:30000},async()=>{
+ const started=Date.now();
+ const out=await runFileWithRetry(FIXTURES,'hang-exit-test.mjs',{block:'sai-86',timeout:1200,grace:500});
+ assert.equal(out.code,86);
+ assert.equal(out.watchdogExit,true);
+ assert.equal(out.retried,undefined,'sem evidência de teste julgado, não há repetição');
+ assert.match(out.text,/código 86 do watchdog do arnês/);
+ assert.ok(Date.now()-started<4000,'sai na hora do 86, sem esperar o prazo do corredor');
+});
+
 test('falha rápida de asserção não repete: sai com o código dela, uma vez só (#612, revisão)',{timeout:30000},async()=>{
  const counter=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'mesa-falha-')),'contador');
  try{
@@ -148,6 +174,7 @@ test('a linha de status de repetido carrega o estouro; a normal não carrega nad
  assert.match(formatStatusLine({status:'ok',retried:true,timeoutSeconds:300},'cards-ui.mjs',312),/^ok \(repetido após estouro de 300s\) cards-ui\.mjs \(312s\)$/);
  assert.equal(formatStatusLine({status:'ok'},'cards-ui.mjs',12),'ok    cards-ui.mjs (12s)');
  assert.match(formatStatusLine({status:'falha',retried:true,timeoutSeconds:300},'cards-ui.mjs',605),/^FALHA \(repetido após estouro de 300s\) /);
+ assert.match(formatStatusLine({status:'ok',retried:true,watchdogExit:true},'ui-smoke.mjs',285),/^ok \(repetido após watchdog de 86\) ui-smoke\.mjs \(285s\)$/);
 });
 
 /** App fake que nunca fecha nem sai: o prazo do runAppClose tem de liquidar rápido. */
