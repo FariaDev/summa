@@ -60,8 +60,9 @@ for (let round = 0; round < Number(roundsArg); round++) {
      arquivo com o leitor e cai no retry com espera: 60 rodadas passaram dos
      180 s do arquivo na CI da #732. 15 rodadas ainda sobrepõem leitura e escrita
      (reads >= 20 abaixo), e o prazo mata o escritor com mensagem em vez de
-     travar a suíte. */
-  const rounds = 15;
+     travar a suíte. Sob o Stryker (#750) o teste roda a cada mutante: 4 rodadas
+     bastam para o leitor sobrepor a escrita e o custo por mutante cai de ~15 s. */
+  const rounds = process.env.SUMMA_MUTANTES ? 4 : 15;
   const deadline = Date.now() + 90_000;
   const child = spawn(process.execPath, [script, deskDir, file, String(rounds)], {stdio: ['ignore', 'pipe', 'pipe']});
   let stderr = '';
@@ -88,7 +89,7 @@ for (let round = 0; round < Number(roundsArg); round++) {
     await new Promise((resolve) => setImmediate(resolve));
   }
   assert.equal(exitCode, 0, `o escritor terminou com erro: ${stderr.slice(0, 400)}`);
-  assert.ok(reads >= 20, `o leitor sobrepôs a escrita (${reads} leituras); recebido poucas demais para valer`);
+  assert.ok(reads >= (rounds === 15 ? 20 : 8), `o leitor sobrepôs a escrita (${reads} leituras); recebido poucas demais para valer`);
   assert.deepEqual(failureSamples, [], 'leitor concorrente viu o config.json parcial durante a escrita');
 });
 

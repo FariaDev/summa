@@ -10,6 +10,7 @@ import {
   judgeMutation,
   mutableProductionFiles,
   parseArgs,
+  parseImports,
   pickTests,
   planMutation,
   sampleRanges,
@@ -137,6 +138,15 @@ test('apelido de createRequire liga quem carrega o main; referência de tipo nã
     'desk/tests/dinamico.test.mjs',
     'desk/tests/core.test.mjs',
   ]);
+});
+
+/* #750: string cujo conteúdo é código de fixture (o teste do mapeador cita
+   os arquivos dos casos em literais) não carrega módulo em runtime. Sem
+   isto, este arquivo virava teste de `desk-boot-config.mts` no mapa real —
+   aresta fantasma que o sandbox reprovava e que custava tempo de mutante. */
+test('string com código de fixture não cria aresta; require de verdade cria (#750)', () => {
+  const texto = `const fixture = "const {x}=createRequire(import.meta.url)('../src/alvo.cjs');\\n";\nconst real = require('../src/real.cjs');\n`;
+  assert.deepEqual(parseImports(texto), ['../src/real.cjs']);
 });
 
 test('teste homônimo vem primeiro e a lista corta no teto por arquivo', () => {
@@ -393,13 +403,16 @@ test('ignorePatterns do Stryker ficam ancorados na raiz de desk/', () => {
   assert.equal(matchesIgnorePattern('/*.log', 'src/x.log'), false);
 });
 
-test('nenhum arquivo rastreado de desk/src casa os ignorePatterns do config gerado', () => {
+test('nenhum arquivo rastreado de desk/src casa os ignorePatterns do config gerado', (t) => {
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const tracked = execFileSync('git', ['ls-files', 'desk/src'], {cwd: repo, encoding: 'utf8'})
     .split('\n')
     .filter(Boolean)
     .map((file) => file.replace(/^desk\//, ''));
-  assert.ok(tracked.length > 0, 'git ls-files desk/src devia listar o código de produção');
+  /* No sandbox do Stryker não há clone: a árvore copiada não é o repo e o
+     ls-files volta vazio (#750). Fora de um clone a checagem não roda,
+     como nos testes de zip do agents-md. */
+  if (!tracked.length) return t.skip('sem arquivos rastreados: fora de um clone (sandbox do Stryker)');
   const patterns = generatedIgnorePatterns();
   const offenders = tracked.filter((file) => patterns.some((pattern) => matchesIgnorePattern(pattern, file)));
   assert.deepEqual(offenders, []);
