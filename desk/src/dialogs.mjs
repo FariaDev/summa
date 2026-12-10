@@ -1,6 +1,7 @@
 // @ts-check
 import dialogsCore from './generated/dialogsview.core.js';
 import {build, htmlNode, renderChildren, renderInto} from './view-host.mjs';
+import {paintPathField, paintPathFields, pathFieldValue, setPathFieldValue} from './settings/path-fields.mjs';
 
 /* Aplicadores dos diálogos da Mesa (o núcleo é `core/dialogsview.bend`).
    O casco estático (`<dialog>`/`<form method=dialog>`, inputs de caminho,
@@ -31,7 +32,7 @@ export const dialogsHandlers = {
     const folder = await window.desk.pickFolder();
     if (folder) {
       const input = /** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-path'));
-      if (input) { input.value = folder; input.title = folder; }
+      if (input) setPathFieldValue(input, folder);
     }
   },
   RemoveCourse: (event) => {
@@ -78,9 +79,10 @@ export function renderCourseRows(courses) {
   if (!box) return;
   const list = bendList((Array.isArray(courses) ? courses : []).map(courseFacts));
   renderChildren(box, dialogsCore.courseList(list), dialogsHandlers);
-  /* Caminho longo no campo (#753): reticências no CSS, completo no title. */
-  for (const input of box.querySelectorAll?.('.cfg-path') ?? [])
-    input.title = /** @type {HTMLInputElement} */ (input).value || '';
+  /* Caminho longo no campo (#753, rodada 3): sem foco, o meio cortado na
+     largura do campo; o completo no title e no nome acessível, e inteiro
+     de volta quando o campo ganha o foco (`settings/path-fields.mjs`). */
+  paintPathFields(box);
 }
 
 /* Trocar o idioma com as Configurações abertas refaz as linhas (rótulos e
@@ -91,7 +93,9 @@ export function relabelCourseRows() {
   renderCourseRows(rows.map((row) => ({
     id: row.dataset.id,
     name: /** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-name'))?.value,
-    path: /** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-path'))?.value,
+    /* O campo pode estar mostrando o meio cortado: a linha nova nasce do
+       caminho inteiro, senão o Save grava as reticências como pasta. */
+    path: pathFieldValue(/** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-path'))),
   })));
 }
 
@@ -102,7 +106,7 @@ export function appendCourseRow() {
   const row = build(dialogsCore.courseRow(dialogsCore.emptyCourse()), dialogsHandlers);
   box.append(row);
   const input = /** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-path'));
-  if (input) input.title = input.value || '';
+  if (input) paintPathField(input);
   return row;
 }
 

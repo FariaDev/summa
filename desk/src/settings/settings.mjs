@@ -4,6 +4,7 @@ import {appendCourseRow, renderPiDialog} from '../dialogs.mjs';
 import {build, childrenOf, preserveFocus, renderChildren, renderInto} from '../view-host.mjs';
 import {LANGUAGE_EVENT, t} from '../ui-text.mjs';
 import {mountSettingsChrome} from './settings-chrome.mjs';
+import {initPathFields, paintPathFields, pathFieldValue} from './path-fields.mjs';
 import {clearSettingsFilter, filterSettingsSection, matchingSettingsSections} from './settings-search.mjs';
 
 /* Aplicador das Configurações com seções na lateral (ticket #20). O núcleo é
@@ -50,6 +51,9 @@ export function showSection(id, {focus = false} = {}) {
       pane.hidden = pane.dataset.sec !== current;
     }
     body.scrollTop = 0;
+    /* A seção recém-visível tem largura de novo: repinta os caminhos nela
+       (encurtado quando não cabe) já no tamanho certo. */
+    paintPathFields(body);
   }
   renderNav(focus);
   paintFooter();
@@ -175,7 +179,9 @@ function rowFacts(rows) {
     $: 'SettingsRow',
     id: String(row.dataset.id ?? ''),
     name: row.querySelector('.cfg-name')?.value ?? '',
-    path: row.querySelector('.cfg-path')?.value ?? '',
+    /* O campo pode estar mostrando o meio cortado: os fatos são o caminho
+       inteiro (`pathFieldValue`), senão a validação julga as reticências. */
+    path: pathFieldValue(/** @type {HTMLInputElement|null} */ (row.querySelector('.cfg-path'))),
   })));
 }
 
@@ -228,6 +234,7 @@ export function validateSettings() {
 /* ---------- ligação ---------- */
 
 export function initSettings() {
+  initPathFields();
   mountSettingsChrome(document);
   $('#settings-search')?.addEventListener('input', paintSearch);
   $('#cfg-add-course')?.addEventListener('click', () => {
@@ -256,7 +263,11 @@ export function initSettings() {
   /* A Densidade redesenha o próprio `label` quando o diálogo abre; vestir de
      novo aqui garante que a linha e o seletor continuem no formato do r2. */
   $('#settings-dialog')?.addEventListener('toggle', (event) => {
-    if (/** @type {HTMLDialogElement} */ (event.target).open) mountSettingsChrome(document);
+    if (/** @type {HTMLDialogElement} */ (event.target).open) {
+      mountSettingsChrome(document);
+      /* Abrir dá largura aos campos: repinta os caminhos no tamanho real. */
+      paintPathFields(document);
+    }
   });
   const tabs = $('#settings-tabs');
   tabs?.addEventListener('keydown', (event) => {
@@ -284,7 +295,7 @@ export function initSettings() {
     const row = event.target?.closest?.('.cfg-course');
     if (row) clearRowError(row);
     const pathInput = /** @type {HTMLInputElement|null} */ (event.target?.closest?.('.cfg-path'));
-    if (pathInput) pathInput.title = pathInput.value || '';
+    if (pathInput) pathInput.title = pathFieldValue(pathInput);
   });
   courses?.addEventListener('click', (event) => {
     if (event.target?.closest?.('button')) clearErrors();

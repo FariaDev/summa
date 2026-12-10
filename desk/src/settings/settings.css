@@ -261,8 +261,10 @@
 #settings-form .path-row>button{height:40px}
 #settings-form .set-row .path-row>input{height:40px;padding:0 var(--space-5);border:0;border-radius:var(--r-sm);background:var(--code);color:var(--fg)}
 #settings-form .set-row .path-row>input:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
-/* Caminho longo no campo (#753): corta com reticências, como o
-   .about-origin-path; o caminho inteiro fica no title (main/dialogs). */
+/* Caminho longo no campo (#753, rodada 3): sem foco, `path-fields.mjs`
+   corta o meio na largura do campo (começo e fim visíveis; o completo no
+   title e no nome acessível). Com foco, o caminho inteiro aparece e esta
+   reticência só corta o que rola para fora enquanto se edita. */
 #settings-form .path-row>input[type="text"],#settings-dialog .cfg-course input.cfg-path{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #cfg-free-models{margin-top:var(--space-5)}
 #cfg-opencode-providers{margin-top:var(--space-5)}
