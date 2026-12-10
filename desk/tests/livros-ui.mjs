@@ -62,6 +62,18 @@ await withArtifacts('livros',async ctx=>{
  await page.locator('#livros-tab').click();
  const adicionar=page.getByRole('button',{name:'Adicionar livro'}),cartao=page.locator('.livros-card');
  await adicionar.waitFor();
+ /* Estante vazia (rodada 3, achado 4): título serifado e frase do Caderno
+    abrem a página, com o cartão e o campo do arXiv como ações abaixo. */
+ const vazioTitulo=page.locator('.livros-vazio .review-empty-title');
+ await vazioTitulo.waitFor();
+ assert.equal((await vazioTitulo.textContent()).trim(),'Nenhum livro ainda','estante vazia: título do vazio');
+ assert.equal((await page.locator('.livros-vazio .review-empty').textContent()).trim(),'Adicione um PDF do computador ou baixe um paper do arXiv para começar a ler.','estante vazia: frase de convite');
+ assert.match(await vazioTitulo.evaluate(el=>getComputedStyle(el).fontFamily),/STIX/,'estante vazia: título na serifada do Caderno');
+ const caixaVazio=await vazioTitulo.boundingBox(),caixaCartao=await adicionar.boundingBox();
+ assert.ok(caixaVazio&&caixaCartao&&caixaCartao.y>caixaVazio.y,'estante vazia: o cartão fica abaixo do título');
+ const caixaBloco=await page.locator('.livros-vazio').boundingBox();
+ assert.ok(caixaBloco&&caixaCartao&&Math.abs(caixaBloco.x-caixaCartao.x)<=2,'estante vazia: título e cartão partilham a borda esquerda');
+ assert.equal(await page.locator('#livros-arxiv-link').isVisible(),true,'estante vazia: o campo do arXiv segue como ação');
  await shot(page,'02-estante-vazia');
  await barraCompacta(app,page);
  if(evidence)await resizeWindow(app,page,1200,820);
@@ -81,6 +93,7 @@ await withArtifacts('livros',async ctx=>{
  assert.ok(caixaMontagem.width>caixaAdicionar.width*2,'card de montagem ocupa duas colunas');
  await shot(page,'03-montagem');
  await page.getByRole('heading',{name:'Algorithms in practice'}).and(page.locator('.livros-card:not(.livros-montagem) h2')).waitFor({timeout:45000});
+ assert.equal(await page.locator('.livros-vazio').count(),0,'com livro na estante, o bloco vazio some');
  console.log('livros-ui: importação de 250 páginas em '+((performance.now()-iniciado)/1000).toFixed(2)+' s');
  await shot(page,'04-importacao-concluida');
  const indice=lerResultado(runtime,livro);

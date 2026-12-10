@@ -568,3 +568,27 @@ test('a barra espelha o carregamento: pronto avisa ok, travado avisa falha', asy
   const failed = await waitGgbReady(stuck.window.sent, 5000, 'o applet travado');
   assert.deepEqual(failed.map((s) => s.payload), [{ok: false}], 'o travado chega como {ok:false}');
 });
+
+test('ggb-retry recarrega o documento do applet (rodada 3, achado 1)', async (t) => {
+  const live = setup({ready: false});
+  t.after(live.cleanup);
+  /* Sem view criada, não há o que recarregar: devolve ok:false sem criar. */
+  assert.deepEqual(await live.ipcMain.invoke('ggb-retry'), {ok: false});
+  assert.equal(live.ViewClass.instances.length, 0, 'retry sem aba aberta não cria a view');
+  await live.ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  const view = live.ViewClass.instances[0];
+  assert.deepEqual(view.webContents.loads, ['/ggb-falso.html'], 'a abertura carrega o documento uma vez');
+  /* Espera o documento terminar de carregar (o `did-finish-load` do fake é
+     assíncrono) antes do retry: o aviso de falha prova que a sonda subiu, e
+     o segundo aviso prova o mesmo para o documento recarregado — sem isto o
+     cleanup pararia a sonda velha e a nova ficaria viva atrás do teste. */
+  await waitGgbReady(live.window.sent, 5000, 'a primeira carga travada');
+  assert.deepEqual(await live.ipcMain.invoke('ggb-retry'), {ok: true});
+  assert.deepEqual(view.webContents.loads, ['/ggb-falso.html', '/ggb-falso.html'], 'o retry recarrega o mesmo documento');
+  const inicio = Date.now();
+  for (;;) {
+    if (live.window.sent.filter((s) => s.channel === 'ggb-ready').length >= 2) break;
+    if (Date.now() - inicio > 5000) throw new Error('sem ggb-ready da recarga');
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+});
