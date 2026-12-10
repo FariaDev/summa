@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 import core from '../src/generated/worklogview.core.js';
+import * as worklog from '../src/worklog/worklog.mjs';
 import {VIEW_KIND_CORE,VIEW_STATUS_CORE} from '../src/worklog/worklog-tags.mjs';
 import {build,childrenOf} from '../src/view-host.mjs';
 
@@ -185,4 +188,88 @@ test('cabeça e toggle têm key (foco sobrevive ao tick do turno vivo)',()=>{
 test('mapa de tags do host fecha com o artefato (rename não vira error silencioso)',()=>{
  for(const [kind,tag] of Object.entries(VIEW_KIND_CORE))assert.equal(core.kindName(tag),kind);
  for(const [status,tag] of Object.entries(VIEW_STATUS_CORE))assert.equal(core.statusName(tag),status);
+});
+
+/* O decorador do anfitrião no diário (#868, rodada 3): a cada pintura do
+   turno fechado, a visão chama `decorate` com o log, o estado vivo e a marca
+   do limite do grátis — é por aí que as ações do turno falhado sobrevivem ao
+   repinte sem sumir quando o diário dobra. A árvore do núcleo é a real; o DOM
+   é um fake mínimo porque a pintura completa é coberta na janela
+   (`worklog-error-ui.mjs`). O fonte roda em VM com fakes nomeados, como
+   `ggb-state.test.mjs`. */
+function fakeDiaryEl() {
+  return {
+    dataset: {},
+    children: [],
+    isConnected: false,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    remove() {},
+  };
+}
+function diaryHarness() {
+  const source = fs.readFileSync(new URL('../src/worklog/worklog-view.mjs', import.meta.url), 'utf8')
+    .replace(/^import .*;?\n/gm, '')
+    .replace(/^export /gm, '');
+  const timers = [];
+  const context = vm.createContext({
+    console,
+    core,
+    ...worklog,
+    liveLabelBase: worklog.liveLabel,
+    stepLabelBase: worklog.stepLabel,
+    URL,
+    VIEW_KIND_CORE, VIEW_STATUS_CORE,
+    icon: () => '',
+    thinkingMarkMarkup: () => '',
+    hasPieceViewWarning: () => false,
+    shouldStartOpen: () => true,
+    t: (key) => key,
+    text: (value) => String(value),
+    applyChatScroll: () => {},
+    distanceFromEnd: () => 0,
+    build: () => fakeDiaryEl(),
+    patchTree: () => {},
+    preserveFocus: (_root, fn) => fn(),
+    document: {querySelector: () => null, activeElement: null},
+    CSS: {escape: (s) => String(s)},
+    setInterval: (fn) => { timers.push(fn); return timers.length; },
+    clearInterval: () => {},
+    Date, Map, Set, Array, Object, String, Number, Boolean, Math, JSON,
+  });
+  vm.runInContext(`${source}\n;globalThis.__createWorkLogView = createWorkLogView;`, context);
+  return {createWorkLogView: context.__createWorkLogView, timers};
+}
+function closedLog() {
+  const log = worklog.createLog(0);
+  worklog.thinkingDelta(log, 'vou pensar', 0);
+  worklog.closeThinking(log, 1000);
+  worklog.finishLog(log, {now: 2000, reason: 'error'});
+  return log;
+}
+
+test('decorate é chamado a cada pintura com log, vivo e o limite do grátis', () => {
+  const calls = [];
+  const {createWorkLogView} = diaryHarness();
+  const view = createWorkLogView({decorate: (root, log, live, options) => calls.push({root, log, live, options})});
+  const log = closedLog();
+  view.render(log, {live: false});
+  assert.equal(calls.length, 1, 'a pintura chama o decorador uma vez');
+  assert.equal(calls[0].root, view.el, 'o decorador recebe a âncora do diário');
+  assert.equal(calls[0].log, log, 'o decorador recebe o log do turno');
+  assert.equal(calls[0].live, false);
+  assert.deepEqual({...calls[0].options}, {isFreeLimit: false});
+  view.render(log, {live: false, isFreeLimit: true});
+  assert.equal(calls.length, 2, 'repintar chama de novo (dobrar o diário não apaga a saída)');
+  assert.deepEqual({...calls[1].options}, {isFreeLimit: true}, 'o limite do grátis atravessa até o decorador');
+});
+
+test('turno vivo: decorate recebe live=true; sem decorate, nada quebra', () => {
+  const calls = [];
+  const {createWorkLogView} = diaryHarness();
+  const view = createWorkLogView({decorate: (root, log, live, options) => calls.push({live, options})});
+  view.render(closedLog(), {live: true});
+  assert.equal(calls[0].live, true);
+  createWorkLogView().render(closedLog(), {live: false});
+  createWorkLogView({}).render(closedLog(), {live: false});
 });

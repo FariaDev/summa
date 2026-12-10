@@ -12,6 +12,7 @@ installDom();
 const {resultStateOf, updateStateOf, refreshMesaUpdate, aboutHandlers} = await import('../src/about-update.mjs');
 const {updateProgressLabels} = await import('../src/update-progress-ui.mjs');
 const {renderAboutUpdate} = await import('../src/dialogs.mjs');
+const {setInstallerSwitchSuppressed} = await import('../src/installer-switch.mjs');
 
 function renderedText(node){
   return [node.textContent,...node.children.map(renderedText)].join(' ');
@@ -148,4 +149,39 @@ test('#598: limite da API vira UpdateRateLimited com hora, sem HTTP cru', () => 
     {$: 'UpdateFailed'},
     'hora de reset no passado não aparece; cai na frase genérica',
   );
+});
+
+/* Troca para o instalador (#872): com a Mesa "Atualizada.", a faixa some e a
+   checagem nem consulta o host; qualquer outro resultado libera a oferta de
+   novo na mesma checagem, sem esperar reabrir o diálogo. */
+test('checar atualizada esconde a troca; outro resultado a repinta na hora', async () => {
+  const row = document.querySelector('#about-installer-switch');
+  const fakeCheck = (result) => {
+    const calls = {check: 0, target: 0};
+    Object.assign(window.desk, {
+      updateResult: async () => null,
+      updateOrigin: async () => ({kind: 'normal'}),
+      updateCheck: async () => { calls.check += 1; return result; },
+      updateSwitchTarget: async () => { calls.target += 1; return 'appimage'; },
+    });
+    return calls;
+  };
+
+  row.hidden = false;
+  updateStateOf({status: 'current', current: '1.5.2'});
+  assert.equal(row.hidden, true, '"Atualizada." esconde a troca na hora');
+
+  const atual = fakeCheck({status: 'current', current: '1.5.2'});
+  row.hidden = false;
+  await refreshMesaUpdate(false);
+  assert.equal(atual.check, 1);
+  assert.equal(atual.target, 0, 'atualizada: nem consulta o formato da troca');
+  assert.equal(row.hidden, true);
+
+  const nova = fakeCheck({status: 'update', version: '1.3.3'});
+  await refreshMesaUpdate(false);
+  assert.equal(nova.target, 1, 'outro resultado libera a oferta na mesma checagem');
+  assert.equal(row.hidden, false, 'a faixa volta com o formato válido');
+
+  setInstallerSwitchSuppressed(false);
 });

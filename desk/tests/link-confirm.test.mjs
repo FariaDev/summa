@@ -3,7 +3,7 @@
    de decisão e o encurtamento do destino, sem Electron. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {confirmOpenLink, linkParts, openConfirmedLink} from '../src/link-confirm.mjs';
+import {confirmOpenLink, linkParts, openConfirmedLink, shortenPath} from '../src/link-confirm.mjs';
 import {fakeDialogElement, fakeDocumentWith, fakeLinkDialog} from './fake-link-dialog.mjs';
 import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 import en from '../src/locales/en.json' with {type: 'json'};
@@ -105,6 +105,17 @@ test('sem o <dialog> no HTML, recusa: na dúvida, não abre', async () => {
 
 /* #81: o texto fixo do diálogo entra no teto de 80 caracteres dos dois
    idiomas (o mesmo da `ui-text-length` do #90). */
+/* O corte do meio é o mesmo que os campos de caminho reaproveitam como
+   ponto de partida (`shortenPath` virou exportado na #871): até 60 fica
+   inteiro; acima, começo 36 e fim 18 com a reticência no meio. */
+test('shortenPath: até 60 inteiro, acima sai o meio (36…18)', () => {
+  assert.equal(shortenPath('a'.repeat(60)), 'a'.repeat(60));
+  assert.equal(shortenPath('a'.repeat(61)), `${'a'.repeat(36)}…${'a'.repeat(18)}`);
+  assert.equal(shortenPath('/uma/pasta/curta/aquivo.pdf'), '/uma/pasta/curta/aquivo.pdf');
+  const longo = `/pasta/${'b'.repeat(50)}/arquivo-final.pdf`;
+  assert.equal(shortenPath(longo), `${longo.slice(0, 36)}…${longo.slice(-18)}`);
+});
+
 test('textos do diálogo de link cabem em 80 caracteres nos dois idiomas', () => {
   for (const key of ['link.confirm.title', 'link.confirm.lead', 'link.confirm.open']) {
     for (const [language, catalog] of [['pt-BR', ptBR], ['en', en]]) {

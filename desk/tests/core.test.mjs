@@ -544,6 +544,41 @@ test('preload: erro de pacote marcado chega traduzível ao renderer',async()=>{
  }
 });
 
+test('preload: os canais do GeoGebra ligam cada gesto da aba ao host certo (#869)',async()=>{
+ const {desk,onInvoke,emit}=loadPreloadWithMockElectron();
+ const calls=[];
+ onInvoke((channel,payload)=>{calls.push([channel,payload]);return Promise.resolve({ok:true});});
+ assert.deepEqual(await desk.ggbShow({visible:true,rect:{x:1}}),{ok:true});
+ assert.deepEqual(await desk.ggbFreeze(),{ok:true});
+ assert.deepEqual(await desk.ggbShot(),{ok:true});
+ assert.deepEqual(await desk.ggbSnapshot(),{ok:true});
+ assert.deepEqual(await desk.ggbBoard(),{ok:true});
+ assert.deepEqual(await desk.ggbRestore(),{ok:true});
+ assert.deepEqual(await desk.ggbRetry(),{ok:true},'o resultado do host volta para a aba');
+ assert.deepEqual(calls,[
+  ['ggb-view',{visible:true,rect:{x:1}}],
+  ['ggb-freeze',undefined],
+  ['ggb-shot',undefined],
+  ['ggb-snapshot',undefined],
+  ['ggb-board',undefined],
+  ['ggb-restore',undefined],
+  ['ggb-retry',undefined],
+ ],'cada gesto invoca o canal dele, com o payload certo');
+ const ready=[],board=[];
+ desk.onGgbReady(status=>ready.push(status));
+ desk.onGgbBoard(status=>board.push(status));
+ emit('ggb-ready',{ok:true});
+ emit('ggb-board',{canGoBack:true});
+ assert.deepEqual(ready,[{ok:true}],'o anúncio de pronto chega sem o evento cru do Electron');
+ assert.deepEqual(board,[{canGoBack:true}],'o quadro do tutor chega idem');
+ const opens=[];
+ desk.onGgbOpen(event=>opens.push(event));
+ emit('ggb-open',{source:'menu'});
+ assert.equal(opens.length,1,'abrir a aba pelo menu chega ao renderer');
+ assert.deepEqual(await desk.save({x:1}),{ok:true});
+ assert.deepEqual(calls.at(-1),['save-state',{x:1}],'salvar o estado continua no canal dele');
+});
+
 test('preload: invoke perde o boilerplate do Electron e a conexão que falha gera um aviso só',async()=>{
  const {desk,onInvoke,emit}=loadPreloadWithMockElectron();
  const events=[];desk.onEvent(event=>events.push(event));

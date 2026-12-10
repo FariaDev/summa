@@ -34,6 +34,7 @@ class FakeNode {
   setAttribute(name, value) {
     const key = String(name), val = String(value);
     if (key === 'id') this.id = val;
+    if (key === 'value') this.value = val;
     this.attrs.set(key, val);
   }
   replaceChildren(...nodes) {
@@ -52,6 +53,7 @@ class FakeNode {
     return {contains: (name) => names.includes(name)};
   }
   matches(part) {
+    if (part.includes(',')) return part.split(',').some((piece) => this.matches(piece.trim()));
     const p = part.replace(/:first-of-type/g, '');
     if (p.startsWith('#')) return this.id === p.slice(1);
     if (p.startsWith('.')) return this.classList.contains(p.slice(1));
@@ -64,6 +66,9 @@ class FakeNode {
   }
   querySelector(selector) {
     return find(this, selector)[0] || null;
+  }
+  querySelectorAll(selector) {
+    return find(this, selector);
   }
   get textContent() {
     if (this.tag === '#text') return this.text;
@@ -134,11 +139,12 @@ globalThis.document = {
   createTextNode: (text) => Object.assign(new FakeNode('#text'), {text: String(text)}),
   createDocumentFragment: () => new FakeNode('#frag'),
   querySelector: (selector) => find(doc, selector)[0] || null,
+  querySelectorAll: (selector) => find(doc, selector),
 };
 globalThis.window = {desk: {pickFolder: async () => '/tmp/escolhida'}};
 
 const dialogsCore = (await import('../src/generated/dialogsview.core.js')).default;
-const {dialogsHandlers, renderEndDay, clearEndDay, renderCourseRows, appendCourseRow, renderHelpVersion, applyHelpFlags, renderAboutLead, renderAboutOrigin, renderAboutUpdate, renderComponentRows, renderComponentChecking, renderPiDialog, renderImageChrome} = await import('../src/dialogs.mjs');
+const {dialogsHandlers, renderEndDay, clearEndDay, renderCourseRows, appendCourseRow, relabelCourseRows, renderHelpVersion, applyHelpFlags, renderAboutLead, renderAboutOrigin, renderAboutUpdate, renderComponentRows, renderComponentChecking, renderPiDialog, renderImageChrome} = await import('../src/dialogs.mjs');
 
 const list = (...xs) => xs.reduceRight((tail, head) => ({$: 'Con', head, tail}), {$: 'Nil'});
 const kids = (node) => {
@@ -201,6 +207,7 @@ test('settings: linhas de matéria com valores, data-id e handlers', async () =>
   assert.equal(name.attrs.get('value'), 'Cálculo');
   assert.equal(name.attrs.get('placeholder'), 'Nome');
   assert.equal(folder.attrs.get('value'), '/pdfs/calc');
+  assert.equal(folder.title, '/pdfs/calc', 'ao pintar a linha, o campo de caminho ganha o title completo (#871)');
   assert.equal(folder.attrs.get('spellcheck'), 'false');
   assert.equal(rows[0].children[2].attrs.get('class'), 'cfg-browse');
   assert.equal(rows[0].children[3].attrs.get('class'), 'cfg-remove icon-btn');
@@ -211,6 +218,7 @@ test('settings: linhas de matéria com valores, data-id e handlers', async () =>
   assert.equal(typeof rows[0].children[3].listeners.get('click'), 'function', 'o botão remover tem handler');
   await dialogsHandlers.BrowseCourse({currentTarget: rows[0].children[2]});
   assert.equal(rows[0].children[1].value, '/tmp/escolhida', 'Pasta preenche o campo do caminho');
+  assert.equal(rows[0].children[1].title, '/tmp/escolhida', 'a pasta escolhida vai também para o title');
   dialogsHandlers.RemoveCourse({currentTarget: rows[0].children[3]});
   assert.equal(box.children.filter((k) => k.attrs.get('class') === 'cfg-course').length, 1, 'Remover tira a linha');
 });
@@ -493,9 +501,11 @@ test('about: abertura do painel já pinta as linhas em Verificando…', () => {
   renderComponentChecking();
   const rows = componentRows.children;
   assert.deepEqual(rows.map((r) => r.attrs.get('data-id')), ['opencode', 'node', 'xournal'], 'as 3 linhas nascem logo');
+  const rotulos = {opencode: 'OpenCode', node: 'Node (sistema)', xournal: 'Xournal++'};
   for (const row of rows) {
     assert.equal(row.children[0].children[0].children[3].textContent, 'Verificando…', `${row.attrs.get('data-id')} começa verificando`);
     assert.equal(row.children[0].children[0].children[2].attrs.get('data-state'), 'busy');
+    assert.ok(row.textContent.includes(rotulos[row.attrs.get('data-id')]), `${row.attrs.get('data-id')} nasce com o rótulo certo`);
   }
   /* E a checagem real substitui no mesmo lugar: */
   renderComponentRows([
@@ -555,4 +565,43 @@ test('image-dialog: título pelo arquivo, ações e o caminho no dataset', () =>
   actions = imageActions;
   assert.equal(actions.children[1].attrs.get('hidden'), '', 'sem arquivo o Abrir no Pré-Visualização some');
   assert.equal(actions.children.length, 2, 'só Copiar e Abrir: o fechar é o × do cabeçalho');
+});
+
+/* Rodada 3 (#871/#872): o campo pode estar mostrando o meio cortado na tela —
+   o relabel lê o caminho inteiro guardado, senão o Save gravaria as
+   reticências como pasta. */
+test('settings: relabel nasce do caminho inteiro mesmo com o campo encurtado', () => {
+  renderCourseRows([{id: 'm1', name: 'Cálculo', path: '/pdfs/calc'}]);
+  const rowOf = () => courseBox.children.find((k) => k.attrs.get('class') === 'cfg-course');
+  const folder = rowOf().children[1];
+  folder.dataset.fullPath = '/pdfs/calc-completo';
+  folder.dataset.shownPath = '/pdfs…calc';
+  folder.value = '/pdfs…calc';
+  relabelCourseRows();
+  assert.equal(rowOf().children[1].value, '/pdfs/calc-completo', 'a linha nova nasce do caminho inteiro, não do encurtado visível');
+  assert.equal(rowOf().children[1].title, '/pdfs/calc-completo');
+});
+
+test('help: versão nula, numérica ou com espaços mostra só o número da Summa', () => {
+  const el = document.querySelector('#help-version');
+  renderHelpVersion(null);
+  assert.equal(el.textContent, '', 'sem versão, a linha fica vazia');
+  renderHelpVersion(123);
+  assert.equal(el.textContent, 'Summa 123', 'número vira texto antes de cortar o sufixo');
+  renderHelpVersion('  1.2.3  build-x');
+  assert.equal(el.textContent, 'Summa 1.2.3', 'espaços e sufixo de build ficam fora da tela');
+});
+
+test('about: lead sem o elemento não lança e redesenha a origem guardada', () => {
+  renderAboutOrigin({kind: 'unavailable', path: '~/sumiu'});
+  assert.match(aboutOrigin.textContent, /Origem indisponível/);
+  aboutOrigin.replaceChildren();
+  renderAboutLead('1.2.3');
+  assert.match(aboutOrigin.textContent, /Origem indisponível/, 'o lead repinta a origem guardada a cada chamada');
+  aboutLead.remove();
+  try {
+    renderAboutLead('1.2.3');
+  } finally {
+    doc.append(aboutLead);
+  }
 });

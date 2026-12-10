@@ -34,7 +34,11 @@ test('collect: linhas na ordem do núcleo, Mesa pelo cache do updater', async ()
   assert.equal(opencode.version, '', 'sem o fato injetado, a versão é desconhecida');
   assert.equal(opencode.state, 'unknown');
   assert.equal(ptText(opencode.hint), 'Não está instalado.');
-  assert.equal(opencode.link, components.OPENCODE_SITE_URL);
+  assert.equal(opencode.link, 'https://opencode.ai', 'o link do OpenCode é o site oficial, não uma constante qualquer');
+  assert.equal(components.OPENCODE_SITE_URL, 'https://opencode.ai');
+  assert.equal(ptText(opencode.linkLabel), 'Abrir o site');
+  assert.equal(opencode.note, '', 'desconhecido não carrega nota');
+  assert.equal(opencode.latest, '', 'sem comparação com release nenhuma');
   assert.equal(opencode.canUpdate, false, 'o app não atualiza o OpenCode');
   assert.equal(node.state, 'ok');
   assert.equal(node.version, '22.19.0');
@@ -97,6 +101,16 @@ test('collect: OpenCode com versão conhecida fica em dia; 1.x avisa o corte da 
   const semRow = semLeitura.rows.find((row) => row.id === 'opencode');
   assert.equal(semRow.state, 'unknown');
   assert.equal(semRow.hint, '', 'achado mas ilegível não finge ausência');
+
+  assert.equal(novoRow.note, '', 'em dia não carrega nota de corte');
+  const corte = await components.collect({...base, opencodeVersion: '2.0.0', opencodeFound: true});
+  assert.equal(corte.rows.find((row) => row.id === 'opencode').state, 'ok', 'a 2.0.0 é o corte exato: roda o turno');
+  const zero = await components.collect({...base, opencodeVersion: '0.9.9', opencodeFound: true});
+  assert.equal(zero.rows.find((row) => row.id === 'opencode').state, 'warn', 'abaixo da 2.x avisa');
+  const comV = await components.collect({...base, opencodeVersion: 'v1.2.3', opencodeFound: true});
+  const comVRow = comV.rows.find((row) => row.id === 'opencode');
+  assert.equal(comVRow.version, '1.2.3', 'a saída do comando perde o prefixo v');
+  assert.equal(comVRow.state, 'warn');
 });
 
 test('collect: Node abaixo de 22.19 avisa (o corte é do núcleo)', async () => {
@@ -135,6 +149,22 @@ test('collect: Xournal++ no macOS lê o CFBundleShortVersionString e compara (s�
   assert.equal(xournal.latest, '1.2.7');
   assert.equal(xournal.canUpdate, false, 'informativo: o app não mexe no Xournal++');
   assert.equal(xournal.link, updater.XOURNAL_SITE_URL);
+});
+
+test('collect: sem clique manual, a versão conhecida do Xournal++ vem do cache sem rede', async () => {
+  const deskDir = tmp();
+  const cacheFile = path.join(deskDir, 'update.json');
+  updater.writeCache(cacheFile, {xournal: {version: '1.2.5', at: Date.now()}});
+  let buscou = 0;
+  const {rows} = await components.collect({
+    deskDir, config: {}, cacheFile, version: '0.4.0', manual: false,
+    fetchPage: async () => { buscou += 1; return fakeRedirectResponse('/xournalpp/xournalpp/releases/tag/v1.2.7'); },
+    run: async () => ({stdout: ''}), platform: 'linux', nodeVersion: '22.19.0', envPath: '',
+  });
+  const xournal = rows.find((row) => row.id === 'xournal');
+  assert.equal(buscou, 0, 'abrir o Sobre não rede sem clique: vale o cache');
+  assert.equal(xournal.version, '', 'sem o executável no fake, a instalada segue desconhecida');
+  assert.equal(xournal.latest, '1.2.5', 'a última conhecida vem do cache, sem buscar');
 });
 
 test('xournalTarget: destino único do Xournal++ (darwin padrão, fora dele vazio)', () => {

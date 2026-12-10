@@ -214,6 +214,7 @@ for (const name of ['HTMLInputElement', 'HTMLTextAreaElement', 'SVGElement']) {
 
 const {fakeSidechatBridge} = await import('./fake-sidechat-bridge.mjs');
 const sidechat = await import('../src/sidechat/sidechat.mjs');
+const {S} = await import('../src/state.mjs');
 
 function freshMount({uncertain = false} = {}) {
   /* O estado do módulo é único: cada cenário começa do zero (sem id, sem
@@ -313,4 +314,30 @@ test('incerto: Enter responde com o aviso em vez de ficar em silêncio', async (
   prompt.value = 'tentativa por Enter';
   await Promise.allSettled(fireEnter(prompt));
   assert.match(toastText(), /incerta/i, `esperava o aviso de entrega incerta no toast, veio "${toastText()}"`);
+});
+
+/* Rótulo do motor no cabeçalho (#870): só OpenCode e Tutor têm nome; motor
+   antigo ou desconhecido deixa o selo escondido em vez de inventar texto. */
+test('rótulo do motor: OpenCode e Tutor aparecem, o resto fica escondido', () => {
+  const engineOf = (engine, fallback) => {
+    const {root} = freshMount();
+    const state = sidechat.sidechatState();
+    const salvoEngine = S.engine;
+    state.engine = engine;
+    S.engine = fallback;
+    try {
+      sidechat.resetSidechat();
+      const el = root.querySelector('#sidechat-engine');
+      return {hidden: el.hidden, text: el.textContent};
+    } finally {
+      state.engine = '';
+      S.engine = salvoEngine;
+    }
+  };
+  assert.deepEqual(engineOf('opencode', 'pi'), {hidden: false, text: 'OpenCode'});
+  assert.deepEqual(engineOf('pi', 'opencode'), {hidden: false, text: 'Tutor'});
+  assert.deepEqual(engineOf('claude', 'opencode'), {hidden: true, text: ''}, 'motor antigo não ganha rótulo');
+  assert.deepEqual(engineOf('motor-desconhecido', 'opencode'), {hidden: true, text: ''});
+  assert.deepEqual(engineOf('', 'pi'), {hidden: false, text: 'Tutor'}, 'sem motor na sessão, vale o da Mesa');
+  assert.deepEqual(engineOf('', 'opencode'), {hidden: false, text: 'OpenCode'});
 });

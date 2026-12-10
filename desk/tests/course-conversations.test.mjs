@@ -133,4 +133,24 @@ test('metadados: data só com carimbo, motor só quando não é o padrão, model
   assert.equal(rowParts(bare).meta.hidden, true, 'sem data, sem modelo e motor padrão: faixa vazia some');
   assert.equal(rowParts(full).meta.hidden, false, 'com carimbo a faixa aparece');
   assert.match(rowParts(full).meta.textContent, /meu-modelo/, 'modelo fora do catálogo é mostrado pelo id');
+  assert.doesNotMatch(rowParts(full).meta.textContent, /Claude|Pi \(antigo\)/, 'sessão de motor antigo sem rótulo: o título fica limpo (#870)');
+});
+
+/* Rótulo de linhagem (#57, mapa sem Claude desde a #870): a origem conhecida
+   aparece como "continua de …"; o OpenCode padrão não vira ruído na própria
+   linha, e motor sem mapa não inventa rótulo. */
+test('metadados: linhagem nomeia a origem conhecida e respeita o motor sem rótulo', async () => {
+  primeConversations(async () => [
+    {id: '/pi.jsonl', title: 'Veio do Pi', preview: 'oi', at: 0, engine: 'opencode', origin: {engine: 'pi'}},
+    {id: '/oc.jsonl', title: 'Veio do OpenCode', preview: 'oi', at: 0, engine: 'opencode', origin: {engine: 'opencode'}},
+    {id: '/claude.jsonl', title: 'Veio de motor antigo', preview: 'oi', at: 0, engine: 'opencode', origin: {engine: 'claude'}},
+    {id: '/pi-linha.jsonl', title: 'Sessão do Pi antigo', preview: 'oi', at: 0, engine: 'pi'},
+  ]);
+  await renderConversations();
+  const metas = elFor('#conv-list').children.map((row) => rowParts(row).meta.textContent);
+  assert.match(metas[0], /continua de Pi \(antigo\)/, 'a origem Pi é nomeada na linhagem');
+  assert.match(metas[1], /continua de OpenCode/, 'a origem OpenCode também tem rótulo no mapa');
+  assert.doesNotMatch(metas[2], /continua de/, 'motor fora do mapa não ganha linhagem');
+  assert.match(metas[3], /Pi \(antigo\)/, 'a sessão do Pi antigo leva o rótulo na própria linha');
+  assert.doesNotMatch(metas[3], /continua de/, 'sem origem, não há linhagem');
 });

@@ -83,6 +83,43 @@ test('createDeskVersionLabel nunca toma a versão do Electron como a da Summa', 
   assert.equal(label(), '9.9.9', 'sem pacote ao lado do entrypoint, app.getVersion() devolve o Electron; a da Summa é a do package.json do desk');
 });
 
+/* Fronteiras do rótulo (#872): só aceita `número.número.número…` do
+   package.json do desk; formato torto, tipo errado ou a versão do runtime
+   Electron caem para a versão do app — e, sem ela, para o package.json do
+   próprio desk. */
+test('createDeskVersionLabel: pacote inválido cai para o app; formato bom vence', () => {
+  const rotulo = (pkg, appVersion = '7.7.7') => {
+    const deskDir = tempDir('ver-fronteira');
+    if (pkg !== null) fs.writeFileSync(path.join(deskDir, 'package.json'), typeof pkg === 'string' ? pkg : JSON.stringify(pkg));
+    return createDeskVersionLabel({app: {getVersion: () => appVersion}, deskDir}).label();
+  };
+  assert.equal(rotulo({version: 'abc'}), '7.7.7', 'texto sem formato volta para o app');
+  assert.equal(rotulo({version: '1.2'}), '7.7.7', 'curto demais volta para o app');
+  assert.equal(rotulo({version: 123}), '7.7.7', 'número não é versão');
+  assert.equal(rotulo({version: ['9.9.9']}), '7.7.7', 'lista não é versão, mesmo com o texto dentro');
+  assert.equal(rotulo({}), '7.7.7', 'sem campo version volta para o app');
+  assert.equal(rotulo('{quebrado'), '7.7.7', 'package.json ilegível volta para o app');
+  assert.equal(rotulo({version: 'x1.2.3'}), '7.7.7', 'o formato tem de começar no número');
+  assert.equal(rotulo({version: '12.3.4'}), '12.3.4', 'dois dígitos no major valem');
+  assert.equal(rotulo({version: '1.22.3'}), '1.22.3', 'dois dígitos no minor valem');
+  assert.equal(rotulo(null), '7.7.7', 'sem package.json ao lado, vale a versão do app');
+});
+
+test('createDeskVersionLabel: versão igual à do Electron é rejeitada mesmo sem pacote', () => {
+  const repoVersion = require('../package.json').version;
+  const salvo = process.versions.electron;
+  process.versions.electron = '45.6.1';
+  try {
+    const {label} = createDeskVersionLabel({app: {getVersion: () => '45.6.1'}, deskDir: tempDir('ver-electron')});
+    assert.equal(label(), repoVersion, 'a versão do runtime não vira rótulo da Summa');
+    const outro = createDeskVersionLabel({app: {getVersion: () => '7.7.7'}, deskDir: tempDir('ver-electron2')});
+    assert.equal(outro.label(), '7.7.7', 'versão do app diferente da do Electron fica');
+  } finally {
+    if (salvo === undefined) delete process.versions.electron;
+    else process.versions.electron = salvo;
+  }
+});
+
 test('main liga o cache de compilação antes dos módulos do app (#desempenho)', () => {
   const source = fs.readFileSync(path.join(import.meta.dirname, '..', 'main.cjs'), 'utf8');
   const enabled = source.indexOf('enableDeskCompileCache({');

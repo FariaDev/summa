@@ -65,9 +65,10 @@ test('sem persistConfig, o config.json semeado é gravado na hora do Salvar', as
   const rt = tempDir('existe');
   const configFile = path.join(rt, 'config.json');
   fs.writeFileSync(configFile, JSON.stringify({vaultPath: rt, courses: [{id: 'calc', name: 'Cálculo I', path: rt}]}));
-  const {save, live} = fakeSaveConfig(rt, {persistConfig: false, configFile});
+  const {save, live, logs} = fakeSaveConfig(rt, {persistConfig: false, configFile});
   const data = await save({}, nextConfig(rt), {});
   assert.deepEqual(data, {ok: true});
+  assert.deepEqual(logs.filter((line) => line === 'config:configurações salvas'), ['config:configurações salvas'], 'o sucesso é registrado uma vez, depois da escrita');
   const disk = JSON.parse(fs.readFileSync(configFile, 'utf8'));
   assert.equal(disk.courses[0].name, 'Cálculo I alterado', 'o disco recebe o nome novo');
   assert.equal(live.config.courses[0].name, 'Cálculo I alterado');
@@ -105,4 +106,15 @@ test('config.json virar diretório: a falha sobe localizada e a config viva não
   assert.equal(pt['err.config.writeFailed'], 'Não foi possível salvar as configurações. Confira as permissões da pasta e tente de novo; nada foi salvo.');
   const en = JSON.parse(fs.readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
   assert.equal(en['err.config.writeFailed'], 'Could not save the settings. Check the folder permissions and try again; nothing was saved.');
+});
+
+test('com persistConfig, a falha de escrita também sobe localizada e nada é registrado como salvo', async () => {
+  const rt = tempDir('diretorio-persist');
+  const configFile = path.join(rt, 'config.json');
+  fs.mkdirSync(configFile);
+  const {save, live, logs} = fakeSaveConfig(rt, {persistConfig: true, configFile});
+  await assert.rejects(() => save({}, nextConfig(rt), {}), /err\.config\.writeFailed$/);
+  assert.equal(live.config.courses[0].name, 'Cálculo I', 'a config em memória fica como estava');
+  assert.ok(!logs.includes('config:configurações salvas'), 'falha não se registra como salva');
+  assert.ok(logs.some((line) => line.startsWith('config:falha ao salvar configurações: ')), `a falha com código fica no log: ${logs.join(', ')}`);
 });
