@@ -74,7 +74,7 @@ test('atomicWrite fecha o descritor no sucesso e na falha de descarga', (t) => {
   let closes = 0;
   t.mock.method(fs, 'closeSync', (fd) => { closes += 1; return realCloseSync(fd); });
   atomicWrite(file, '{"v":1}\n');
-  assert.equal(closes, process.platform === 'win32' ? 1 : 2, 'fecha o temporário e o diretório (onde há fsync de pasta)');
+  assert.equal(closes, 2, 'fecha o temporário e o diretório');
   closes = 0;
   t.mock.method(fs, 'fsyncSync', fakeEnospcFsyncSync);
   assert.throws(() => atomicWrite(file, '{"v":2}\n'), {code: 'ENOSPC'});
@@ -89,7 +89,7 @@ test('atomicWrite descarrega o arquivo e o diretório no caminho feliz', (t) => 
   let syncs = 0;
   t.mock.method(fs, 'fsyncSync', (fd) => { syncs += 1; return realFsyncSync(fd); });
   atomicWrite(file, '{"v":1}\n');
-  assert.equal(syncs, process.platform === 'win32' ? 1 : 2, 'um fsync do arquivo e um do diretório');
+  assert.equal(syncs, 2, 'um fsync do arquivo e um do diretório');
 });
 
 /* Mutantes (#546): a espera padrão entre tentativas do rename no Windows é
