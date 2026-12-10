@@ -352,6 +352,7 @@ await withArtifacts('primeira-abertura-estado',async ctx=>{
  assert.equal(f.scene,'welcome');
  assert.equal(f.cardInside,true,'900×650: o cartão cabe com a cena');
  assert.equal(f.hScroll,false,'900×650: sem rolagem horizontal');
+ assert.ok(f.place.sceneH>=88,`900×650: a cena lê como desenho, não como selo (${f.place.sceneH}px de altura; rodada 4)`);
  await shot(page,'cena-boas-vindas-900x650.png');
  await setSize(ctx.app,page,WIDE);
  const welcomePlace=(await setupFacts(page)).place;

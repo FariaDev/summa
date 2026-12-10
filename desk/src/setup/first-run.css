@@ -244,20 +244,21 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 @media (max-width:1100px){
  .setup-stage{flex-direction:column;justify-content:flex-start;gap:12px;padding:12px 16px}
  .setup-scene-column{width:auto;flex-direction:row;align-items:center;gap:14px}
- .setup-scene{width:116px}
- .setup-scene svg{width:116px}
+ .setup-scene{width:168px}
+ .setup-scene svg{width:168px}
  .setup-speech{max-width:430px;text-align:left}
  .setup-card{height:auto;min-height:0}
 }
 /* Janela estreita e baixa (900×650): o passo do Tutor não cabia. A cena fica
-   numa faixa de 111px e o cartão aperta o respiro de cima e de baixo. O palco
-   não rola: o cartão ocupa o que sobra e o passo rola por dentro, com o pé
-   ("Voltar", "Pular por agora") sempre à vista (auditoria de UI/UX, rodada
-   2, D8). */
+   numa faixa de ~97px de altura (168px de largura, rodada 4: a 92px a
+   miniatura virava selo ilegível) e o cartão aperta o respiro de cima e de
+   baixo. O palco não rola: o cartão ocupa o que sobra e o passo rola por
+   dentro, com o pé ("Voltar", "Pular por agora") sempre à vista (auditoria
+   de UI/UX, rodada 2, D8). */
 @media (max-width:1100px) and (max-height:760px){
  .setup-stage{gap:8px;padding:8px 16px;overflow:hidden}
- .setup-scene{width:92px}
- .setup-scene svg{width:92px}
+ .setup-scene{width:168px}
+ .setup-scene svg{width:168px}
  .setup-speech{font-size:var(--fs-md)}
  .setup-card{padding-top:16px;padding-bottom:16px;flex:1 1 auto;min-height:0}
  .setup-step{gap:8px}
