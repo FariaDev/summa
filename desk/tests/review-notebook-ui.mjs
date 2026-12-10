@@ -28,7 +28,7 @@ const measureBoard=page=>page.evaluate(()=>{
   view:box('#review-view'),main:box('.review-main'),aside:box('#review-list'),asideHead:box('.review-all-head'),
   card:box('.review-card'),question:box('.review-question'),progress:box('.review-progress'),track:box('.review-bar-track'),
   grades:all('.review-grade'),gradesBlock:box('.review-grades'),rows:all('.review-row'),
-  actions:all('.review-actions button'),empty:box('.review-empty-block'),emptyTitle:box('.review-empty-title'),
+  actions:all('.review-actions button'),empty:box('#review-view .review-empty-block'),emptyTitle:box('#review-view .review-empty-title'),
   overflowX:document.documentElement.scrollWidth-document.documentElement.clientWidth
  };
 });
@@ -66,7 +66,7 @@ await withArtifacts('review-notebook',async ctx=>{
   for(const theme of ['light','dark']){
    await setTheme(page,theme);
    const tag=`vazio ${theme} ${width}×${height}`;
-   await page.waitForSelector('.review-empty-block');
+   await page.waitForSelector('#review-view .review-empty-block');
    const m=await measureBoard(page);
    assert.ok(near(m.bar.height,40,0.6),`${tag}: barra de 40px (${m.bar.height})`);
    assert.equal((await page.locator('#review-bar h2').textContent()).trim(),'Caderno de revisão',`${tag}: título`);
@@ -77,8 +77,8 @@ await withArtifacts('review-notebook',async ctx=>{
    assert.equal(await page.locator('.review-close').getAttribute('aria-label'),'Fechar o Caderno');
    assert.equal(m.emptyTitle.font,'22px',`${tag}: título do vazio em 22px`);
    assert.match(m.emptyTitle.family,/^"?STIX Two Text/,`${tag}: título na STIX`);
-   assert.equal((await page.locator('.review-empty-title').textContent()).trim(),'Nada guardado ainda');
-    assert.equal((await page.locator('.review-empty').textContent()).trim(),'Quando o tutor der uma boa resposta, clique no marcador dela para revisar.');
+   assert.equal((await page.locator('#review-view .review-empty-title').textContent()).trim(),'Nada guardado ainda');
+    assert.equal((await page.locator('#review-view .review-empty').textContent()).trim(),'Quando o tutor der uma boa resposta, clique no marcador dela para revisar.');
     assert.equal(await page.locator('.review-empty-sample,.review-empty-save').count(),0,`${tag}: sem amostra de botão no vazio (A5)`);
    /* Centrado, sem vão: o bloco ocupa o meio da área, não o topo. */
    const centerX=(m.empty.left+m.empty.right)/2,viewX=(m.view.left+m.view.right)/2;

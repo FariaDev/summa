@@ -151,7 +151,7 @@ function renderPop() {
   const nowId = plan.currentTaskId(cur);
   const canLink = !!visiblePageRef();
   const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes'), value: cur.notes});
-  const emptyInvite = cur.tasks.length ? null : make('p', {class: 'study-plan-empty review-empty'}, [t('plan.empty')]); // sem tarefas, o convite do vazio diz o que escrever (rodada 3, achado 5)
+  const emptyInvite = cur.tasks.length ? null : make('p', {class: 'study-plan-empty'}, [t('plan.empty')]); // sem tarefas, o convite do vazio diz o que escrever (rodada 3, achado 5)
   pop.replaceChildren(
     make('div', {class: 'study-plan-head'}, [
       make('span', {}, [t('plan.title')]),
