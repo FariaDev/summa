@@ -113,9 +113,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # 22.23.5 como no job fechado: o script importa o shared dos ensaios em
+      # .mts (`update-rehearsal-shared.mts`), que exige o type stripping estável.
       - uses: actions/setup-node@v5
         with:
-          node-version: '22.19.0'
+          node-version: '22.23.5'
 
       - name: Preparar a partida com o updater do PR
         run: |
