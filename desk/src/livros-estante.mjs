@@ -3,7 +3,7 @@ import {icon} from '../icons.mjs';
 import {t,formatNumber,LANGUAGE_EVENT} from './ui-text.mjs';
 import {abrirLeitor} from './livros/leitor.mjs';
 
-let livros=[],ocupado=false,falha='',link='';
+let livros=[],ocupado=false,falha='',falhaLivro='',link='';
 /** @type {{titulo:string,pagina:number,total:number}|null} */
 let montagem=null;
 /** @type {{id:string,titulo:string,secoes:Array<{titulo:string,pagina:number,nivel:number}>,marcadoresRecusados:boolean}|null} */
@@ -34,7 +34,7 @@ function ler(id,pagina=0){
  if(!(painel instanceof HTMLElement)||!(box instanceof HTMLElement)||fecharLeitor)return;
  box.hidden=true;
  fecharLeitor=abrirLeitor(painel,id,{pagina,voltar:()=>voltarEstante(id),erro:()=>{
-  falha='livros.erroLeitor';pintar();voltarEstante(id);
+  falha='livros.erroLeitor';falhaLivro=id;pintar();voltarEstante(id);
  }});
 }
 
@@ -69,6 +69,15 @@ function achados(livro) {
  return lista;
 }
 
+/* Aviso reutilizável da estante (a faixa das Configurações): nasce no cartão
+   do livro que falhou ao abrir; nas demais falhas, na célula da grade. */
+function alertaEstante() {
+ if(!falha)return null;
+ const alerta=elemento('p','livros-erro',t(falha));
+ alerta.setAttribute('role','alert');
+ return alerta;
+}
+
 function cartao(livro) {
  const card=elemento('article','livros-card'),capa=elemento('img','livros-capa');
  capa.src=livro.capa;
@@ -78,7 +87,10 @@ function cartao(livro) {
  const local=livro.secao?(livro.capitulo?t('livros.secao',{capitulo:formatNumber(livro.capitulo),secao:livro.secao}):livro.secao):t('livros.inicio');
  progresso.append(elemento('span','',local),
   elemento('span','',formatNumber(livro.progresso,{style:'percent'})));
- corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),achados(livro));
+ /* Rodada 4 (estante): a falha ao abrir mora no cartão do livro, logo abaixo
+    do progresso — perto do Continuar e à vista a 900 px, não solta sob a grade. */
+ const erroLeitor=falha==='livros.erroLeitor'&&falhaLivro===livro.id?alertaEstante():null;
+ corpo.append(elemento('h2','',livro.titulo),progresso,barra('livros.leitura',livro.progresso,1),...(erroLeitor?[erroLeitor]:[]),achados(livro));
  /* #629: "Páginas sem texto" sozinho é jargão — a dica diz o que fazer nelas. */
  if(livro.semTexto)corpo.append(elemento('p','livros-semtexto-dica',t('livros.semTextoHint')));
  const rodape=elemento('div','livros-card-rodape');
@@ -125,11 +137,11 @@ function pintar() {
  if(!box)return;
  box.replaceChildren(...(!livros.length&&!montagem&&!confirmacao?[vazioEstante()]:[]),...livros.map(cartao));
  if(montagem)box.append(cartaoMontagem(montagem));
- if(falha){
-  const alerta=elemento('p','livros-erro',t(falha));
-  alerta.setAttribute('role','alert');
-  box.append(alerta);
- }
+ /* A falha ao abrir já mora no cartão (acima); só as demais nascem na grade,
+    e só quando o livro da falha não está mais na listagem. */
+ const erroNoCartao=falha==='livros.erroLeitor'&&livros.some((livro)=>livro.id===falhaLivro);
+ const alerta=erroNoCartao?null:alertaEstante();
+ if(alerta)box.append(alerta);
  /* Com a estante vazia, o bloco `1/-1` ocupa as colunas todas e o auto-fit não
     fecha as vazias: o cartão ganha a classe que o centra na fileira dele. */
  const novo=elemento('div',!livros.length&&!montagem&&!confirmacao?'livros-novo livros-novo-vazio':'livros-novo');
@@ -191,7 +203,7 @@ function restaurarEstante({livros:lista,pendente}) {
  /* #878: a listagem boa apaga o alerta da falha de abertura — só esse,
     porque erroLeitor e os de importação têm dono próprio e a volta do
     leitor chama esta listagem em seguida. */
- if(falha==='livros.erroEstante')falha='';
+ if(falha==='livros.erroEstante'){falha='';falhaLivro='';}
  livros=lista;
  if(pendente){
   confirmacao=pendente;
@@ -201,13 +213,13 @@ function restaurarEstante({livros:lista,pendente}) {
 }
 
 function atualizarEstante(){
- return window.desk.livrosListar().then(restaurarEstante).catch(()=>{falha='livros.erroEstante';repintarEstante();});
+ return window.desk.livrosListar().then(restaurarEstante).catch(()=>{falha='livros.erroEstante';falhaLivro='';repintarEstante();});
 }
 
 async function comImportacao(acao,erro='livros.erroImportacao') {
  if(ocupado)return;
  ocupado=true;
- falha='';
+ falha='';falhaLivro='';
  pintar();
  try{aplicarResultado(await acao());}
  catch{montagem=null;confirmacao=null;falha=erro;}

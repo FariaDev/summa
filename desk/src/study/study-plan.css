@@ -61,8 +61,10 @@
 #study-plan-pop .study-plan-add.cfg-layout-prefer-add{color:var(--accent-text);font-size:var(--fs-md);font-weight:500}
 .study-plan-notes{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-5) var(--space-6) var(--space-6);border-top:1px solid var(--border)}
 .study-plan-notes .study-plan-label{font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
-/* #619: campo comum do app (o dos diálogos): fundo --surface com borda, não o cinza de bloco de código. */
-.study-plan-notes textarea{width:100%;box-sizing:border-box;min-height:60px;resize:vertical;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);padding:var(--space-3);font:inherit;font-size:var(--fs-sm);line-height:1.5;color:var(--fg)}
+/* #619: campo comum do app (o dos diálogos): fundo --surface com borda, não o cinza de bloco de código.
+   A borda é a forte dos campos das Configurações (--border-strong): no escuro a
+   --border é a cor do fundo do popover e o campo lia como bloco preto sem borda. */
+.study-plan-notes textarea{width:100%;box-sizing:border-box;min-height:60px;resize:vertical;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);padding:var(--space-3);font:inherit;font-size:var(--fs-sm);line-height:1.5;color:var(--fg)}
 .study-plan-notes textarea:focus{outline:none;border-color:var(--accent-fill);background:var(--raised)}
 .study-plan-exams{display:grid;gap:var(--space-2);padding:var(--space-5) var(--space-6);border-top:1px solid var(--border)}
 .study-plan-exams h3{margin:0;font-size:var(--fs-xs);font-weight:500;color:var(--muted)}
