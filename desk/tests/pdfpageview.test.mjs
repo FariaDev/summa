@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import pdfPage from '../src/generated/pdfpageview.core.js';
 import {
   panelShellNode, rotateBtnNode, dividerNode, viewportNode, highlightSegmentNodes, highlightNode,
-  failReason, failText, pdfFailKind, pdfFailText, pageAria, rotateToast,
+  failReason, failText, pdfFailKind, pdfFailText, prepareFailText, renderFailText, pageAria, rotateToast,
   printedStatusText, printedSavedOffsetText, printedCurrentText, printedRowNode,
   printedOwnHint, printedNoApiHint, printedInvalidText, printedNotFoundText, printedBadOffsetText, printedFoundText,
   dropHintText, dropOpeningText, dropOpenedText, dropUnavailableText, dropInvalidText,
@@ -291,6 +291,26 @@ test('failText passa adiante a mensagem já classificada', () => {
   const classified = pdfFailText(new Error('No password given'));
   assert.equal(failText(classified), classified, 'a view não embrulha a frase pronta de novo');
   assert.match(ptText(failText(classified)), /senha/);
+});
+
+/* Erro ao preparar/renderizar página (#falhas item 3): mesma regra da abertura
+   — frase do catálogo com a saída, cru só no log; cancelamento segue mudo. */
+test('prepareFailText e renderFailText dizem a saída sem o cru, em PT e EN', () => {
+  const boom = new Error("Page dictionary kid reference points to wrong type of object. '/Users/ana/x.pdf'");
+  assert.match(ptText(prepareFailText(boom)), /preparar este PDF/, 'PT orienta a abrir outro');
+  assert.match(enText(prepareFailText(boom)), /prepare this PDF/i, 'EN orienta a abrir outro');
+  assert.doesNotMatch(ptText(prepareFailText(boom)), /Page dictionary|\/Users/, 'o cru não aparece');
+  const rendered = ptText(renderFailText(boom, 12));
+  assert.match(rendered, /página 12/, 'PT nomeia a página');
+  assert.match(rendered, /outra página|outro material/, 'PT dá a saída');
+  assert.match(enText(renderFailText(boom, 12)), /page 12/i, 'EN nomeia a página');
+  assert.doesNotMatch(rendered, /Page dictionary/, 'o cru fica no log');
+});
+
+test('cancelamento de renderização continua mudo nos dois helpers', () => {
+  const cancelled = Object.assign(new Error('Rendering cancelled'), {name: 'RenderingCancelledException'});
+  assert.equal(prepareFailText(cancelled), null);
+  assert.equal(renderFailText(cancelled, 3), null);
 });
 
 test('pageAria: o pager e o campo dizem a página real, não o rótulo', () => {

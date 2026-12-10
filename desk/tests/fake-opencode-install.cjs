@@ -22,7 +22,7 @@ exports.install = async ({runtime, onProgress = () => {}}) => {
   }
   onProgress({phase: 'install'});
   const version = require('../src/tested-versions.json').opencode;
-  const binary = path.join(runtime, 'opencode', version, 'bin', 'opencode');
+  const binary = path.join(runtime, 'opencode', version, 'bin', process.platform === 'win32' ? 'opencode.exe' : 'opencode');
   fs.mkdirSync(path.dirname(binary), {recursive: true});
   fs.writeFileSync(binary, '#!/bin/sh\nexit 0\n');
   fs.chmodSync(binary, 0o755);

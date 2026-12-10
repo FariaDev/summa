@@ -76,6 +76,19 @@ test('a cópia da Mesa no runtime conta como motor e o opencodePath vence (#94)'
  } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
 
+test('em testMode a cópia da Mesa no runtime também conta como instalada', () => {
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-default-engine-testmode-runtime-'));
+ try{
+  const version=require('../src/tested-versions.json').opencode;
+  const own=fakeBin(path.join(dir,'runtime','opencode',version,'bin'),process.platform==='win32'?'opencode.exe':'opencode');
+  const found=detectTutorEngines({env:{},testMode:true,deskDir:dir,config:{},home:dir,runtime:path.join(dir,'runtime'),platform:process.platform});
+  assert.equal(found.opencode,own,'a cópia instalada pela Mesa na primeira abertura é achada também sob DESK_TEST');
+  const envBin=fakeBin(dir,'opencode-do-ambiente');
+  const envWins=detectTutorEngines({env:{LEARNING_DESK_OPENCODE:envBin},testMode:true,deskDir:dir,config:{},home:dir,runtime:path.join(dir,'runtime'),platform:process.platform});
+  assert.equal(envWins.opencode,envBin,'o binário apontado pelo teste continua vencendo a cópia do runtime');
+ } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+});
+
 test('em testMode só os fakes do ambiente contam', () => {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mesa-default-engine-'));
  try{

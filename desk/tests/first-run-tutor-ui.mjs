@@ -110,6 +110,7 @@ await withArtifacts('primeira-abertura-tutor-estado',async ctx=>{
  assert.equal(f.pi,'found','ligado: o ponto verde do estado');
  assert.equal(f.title,'O tutor está ligado.','o passo diz o estado final');
  assert.equal(f.next,'Continuar','o pé passa a Continuar');
- assert.equal(f.offHidden,true,'o painel de chamar sai quando o tutor está ligado');
+ assert.equal(f.offHidden,false,'ligado e sem conta, o bloco do tutor continua visível para o painel de contas');
+ assert.equal(await page.locator('#setup-tutor-actions #connect').count(),0,'o botão de chamar sai quando o tutor está ligado');
 });
 console.log('first-run-tutor-ui: ok');

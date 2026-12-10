@@ -256,6 +256,23 @@ export function providersResult(raw) {
 }
 
 /**
+ * O resultado pode travar como “carregado” no painel: pronto e com catálogo
+ * de verdade (algum provedor em destaque com métodos, ou outros serviços na
+ * lista). Um serve recém-subido devolve a lista vazia enquanto o catálogo
+ * assenta; aí só as linhas-reserva aparecem e o painel não pode travar nelas,
+ * senão o Entrar nunca chega na primeira abertura.
+ * @param {{state?: string, providers?: Array<{methods?: unknown}>, others?: unknown[]} | null} result
+ * @returns {boolean}
+ * @example providersSettled(providersResult({state:'ready', list:{data:[]}})) // false
+ */
+export function providersSettled(result) {
+  if (!result || result.state !== 'ready') return false;
+  if (Array.isArray(result.others) && result.others.length > 0) return true;
+  const rows = Array.isArray(result.providers) ? result.providers : [];
+  return rows.some((row) => Array.isArray(row?.methods) && row.methods.length > 0);
+}
+
+/**
  * O começo de um login OAuth do servidor, sem o URL no log.
  * @param {unknown} payload
  * @param {number} [now]
