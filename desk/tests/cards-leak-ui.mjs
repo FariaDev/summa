@@ -63,9 +63,9 @@ await withArtifacts('p1-histórico-claude',async ctx=>{
  seed(runtime);
  const session=conversations.createNativeConversation({runtime,courseId:'Calculus I',engine:'claude'});
  conversations.updateNativeConversation(session,{messages:[message('mcp__mesa__quiz'),result]},{runtime});
- writeDeskJson(runtime,{session,courseId:'Calculus I'});
- const app=ctx.app=await launchDesk({runtime});
- const page=await app.firstWindow();
+ /* O descritor do Claude é conversa antiga: abre pela lista, somente leitura. */
+ const page=await bootWithLegacyHistory(ctx,session);
+ await openSessionById(page,session);
  await assertHidden(page,'Claude');
 });
 
