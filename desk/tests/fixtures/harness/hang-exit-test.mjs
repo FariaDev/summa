@@ -9,7 +9,7 @@
                          pendura; com o marcador já escrito, sai com 0
      falha-rapida      — conta a vez no arquivo do env CONTADOR e sai com 1
                          na hora, como uma asserção que reprova
-     pendura-com-diag  — grava uma linha no arquivo do `MESA_HARNESS_DIAG`
+     pendura-com-diag  — grava uma linha no arquivo do `SUMMA_HARNESS_DIAG`
                          (a cauda do Electron do corredor, #821) e trava */
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
@@ -44,7 +44,7 @@ if(mode==='pendura-uma-vez'){
  setInterval(()=>{},1e6);
 }
 if(mode==='pendura-com-diag'){
- const diag=process.env.MESA_HARNESS_DIAG||'';
+ const diag=process.env.SUMMA_HARNESS_DIAG||'';
  if(diag)fs.appendFileSync(diag,'electron fake: linha do stderr do main\n');
  console.log('PENDURA com diag antes da trava');
  setInterval(()=>{},1e6);

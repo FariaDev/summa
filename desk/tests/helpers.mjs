@@ -342,7 +342,7 @@ export async function comPrazo(promise,options){
  *  @param {import('@playwright/test').ElectronApplication} app
  *  @param {string} file
  *  @param {{maxBytes?: number}} [options]
- *  @example teeElectronStdio(app, process.env.MESA_HARNESS_DIAG||''); */
+ *  @example teeElectronStdio(app, process.env.SUMMA_HARNESS_DIAG||''); */
 export function teeElectronStdio(app,file,options){
  if(!app||!file)return;
  const {maxBytes=1024*1024}=options||{};
@@ -388,7 +388,7 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
  /* closeApp acha o ledger do serve sem cada teste repetir o runtime (#105). */
  Object.defineProperty(app,'mesaRuntime',{value:runtime,enumerable:false,configurable:true});
  /* Cauda do main para o diagnóstico do corredor (#821). */
- teeElectronStdio(app,process.env.MESA_HARNESS_DIAG||'');
+ teeElectronStdio(app,process.env.SUMMA_HARNESS_DIAG||'');
  /* O `app.close()` cru não tem prazo e é o `finally` de dezenas de testes: sem
     ele, um fechamento preso segura o arquivo até o prazo do corredor (#612).
     Envolvido aqui, o estouro cai no `closeApp`, que força e diz onde parou. */

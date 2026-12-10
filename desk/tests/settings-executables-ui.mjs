@@ -31,7 +31,7 @@ await withArtifacts('configuracoes-executaveis',async ctx=>{
  const subindo=electron.launch({args:[entry],cwd:DESK,env});
  ctx.app=await comPrazo(subindo,{timeoutMs:60000,mensagem:`a subida do Electron não terminou em 60 s (runtime ${runtime}); esperado: o driver do Playwright entregar o app`})
   .catch(error=>{subindo.then(novo=>novo.close().catch(()=>{})).catch(()=>{});throw error;});
- teeElectronStdio(ctx.app,process.env.MESA_HARNESS_DIAG||'');
+ teeElectronStdio(ctx.app,process.env.SUMMA_HARNESS_DIAG||'');
  const page=await ctx.app.firstWindow({timeout:30000});
  await page.waitForFunction(()=>window.desk&&typeof window.desk.pickExecutable==='function');
  await page.waitForSelector('#status-dot.online',{state:'attached',timeout:30000});

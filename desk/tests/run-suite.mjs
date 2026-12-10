@@ -66,13 +66,16 @@ export function parseArgs(argv,{jobs=2}={}){
 export function runFile(dir,file,{block='',timeout=300000,grace=5000,env={}}={}){
  return new Promise(resolve=>{
   /* Cauda do stdout/stderr do Electron (#821): o `launchDesk` grava nela via
-     `MESA_HARNESS_DIAG` e o relatório do estouro/falha imprime o fim. Some na
+     `SUMMA_HARNESS_DIAG` e o relatório do estouro/falha imprime o fim. Some na
      liquidação — o texto do relatório é a cópia que fica (artefato incluído). */
   const diagDir=path.join(dir,'artifacts');
   const diagPath=path.join(diagDir,`.harness-${Date.now()}-${file.replace(/[^\w.-]/g,'_')}.log`);
   try{fs.mkdirSync(diagDir,{recursive:true});}catch{/* o tee do teste é best-effort */}
-  const spawnFileTime=String((BigInt(Date.now())+11644473600000n)*10000n);
-  const child=spawn(process.execPath,[path.join(dir,file),...(block?[block]:[])],{cwd:path.dirname(dir),env:{...process.env,...env,MESA_HARNESS_DIAG:diagPath}});
+  /* FileTime do spawn em número comum (o teste do núcleo recusa BigInt fora da
+     casca, #49): a perda de precisão do double nessa magnitude é de
+     microssegundos, e o valor só filtra a varredura sem a prova do início. */
+  const spawnFileTime=String((Date.now()+11644473600000)*10000);
+  const child=spawn(process.execPath,[path.join(dir,file),...(block?[block]:[])],{cwd:path.dirname(dir),env:{...process.env,...env,SUMMA_HARNESS_DIAG:diagPath}});
   let text='',timedOut=false,orphans=[],settled=false,hangSilence=0,diag='';
   /* Início do processo do teste, lido logo após o spawn: a prova que impede a
      varredura do fim de matar filho do teste vizinho num pid reusado (#775). */
