@@ -61,6 +61,19 @@ test('falha ao listar vira alerta visível sem esconder o vazio', async () => {
   assert.equal(alertas[0].textContent, 'Não foi possível abrir a estante.');
 });
 
+/* Regressão #878: a listagem boa seguinte apaga o alerta da falha — sem
+   isso, o resto de `falha` fica na página até a próxima importação. */
+test('listagem boa depois da falha apaga o alerta da estante (#878)', async () => {
+  listarImpl = async () => { throw new Error('host caiu'); };
+  abrirEstante();
+  await tick();
+  assert.equal(byClass('livros-erro').length, 1, 'a listagem que falha mostra o alerta');
+  listarImpl = async () => ({livros: [], pendente: null});
+  abrirEstante();
+  await tick();
+  assert.equal(byClass('livros-erro').length, 0, 'a listagem boa seguinte apaga o alerta');
+});
+
 test('estante vazia: bloco do vazio abre a página e o cartão de adicionar fica centrado', async () => {
   listarImpl = async () => ({livros: [], pendente: null});
   abrirEstante();
