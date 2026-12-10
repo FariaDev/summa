@@ -27,14 +27,21 @@ function rendererEntry({env, deskDir, exists = fs.existsSync}) {
 }
 
 /**
- * Carrega o renderer escolhido em `rendererEntry` na janela.
- * @param {{loadURL: (url: string) => Promise<unknown>, loadFile: (file: string) => Promise<unknown>}} win
+ * Carrega o renderer escolhido em `rendererEntry` na janela. O idioma que o
+ * main já resolveu vai na URL (`?lang=`): é o único dado que o script inline
+ * do <head> lê antes do primeiro desenho para marcar `i18n-pending` quando a
+ * interface abre em inglês (#836) — o preload só expõe o idioma depois de os
+ * scripts da página rodarem.
+ * @param {{loadURL: (url: string) => Promise<unknown>, loadFile: (file: string, options?: {search?: string}) => Promise<unknown>}} win
  * @param {{kind: 'url', url: string} | {kind: 'file', file: string}} entry
+ * @param {string} [language] "pt-BR" ou "en"; outro valor não entra na URL
  * @returns {Promise<unknown>}
- * @example loadRenderer(win, rendererEntry({env: process.env, deskDir: __dirname}));
+ * @example loadRenderer(win, rendererEntry({env: process.env, deskDir: __dirname}), 'en');
  */
-function loadRenderer(win, entry) {
-  return entry.kind === 'url' ? win.loadURL(entry.url) : win.loadFile(entry.file);
+function loadRenderer(win, entry, language) {
+  const search = language === 'pt-BR' || language === 'en' ? `lang=${language}` : '';
+  if (entry.kind === 'url') return win.loadURL(search ? `${entry.url}${entry.url.includes('?') ? '&' : '?'}${search}` : entry.url);
+  return win.loadFile(entry.file, search ? {search} : undefined);
 }
 
 module.exports = {BUILT_INDEX, rendererEntry, loadRenderer};

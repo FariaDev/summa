@@ -8,6 +8,17 @@ import {createLocaleLoader} from './locale-loader.mjs';
 
 export const LANGUAGE_EVENT = 'desk-language';
 
+/* Primeira pintura em inglês (#836): o script inline do <head> do index.html
+   põe esta classe no <html> quando a URL abre com `?lang=en` (o main monta a
+   URL com o idioma já resolvido antes de criar a janela; o preload só expõe
+   o idioma depois dos scripts da página), e o CSS deixa o texto dos
+   fallbacks em PT transparente até o catálogo aplicar. Quem tira a classe
+   é o `applyLanguage` logo abaixo, no mesmo turno em que o texto estático é
+   reescrito; o script inline tem um prazo de segurança para tirá-la se o
+   renderer morrer antes. Em pt-BR a classe nunca entra: o fallback já é o
+   idioma certo. */
+export const I18N_PENDING_CLASS = 'i18n-pending';
+
 /* O main resolve o idioma antes de abrir a janela e o preload o entrega: o
    catálogo ATIVO entra antes do primeiro desenho; o outro fica fora da partida
    e é importado na troca (#desempenho). No Node (testes e hosts CJS, onde
@@ -125,6 +136,7 @@ function applyLanguage(next) {
   i18n.setLanguage(next);
   document.documentElement.lang = next;
   applyStaticText(document);
+  document.documentElement.classList?.remove(I18N_PENDING_CLASS);
   window.dispatchEvent(new CustomEvent(LANGUAGE_EVENT, {detail: {language: next}}));
 }
 
