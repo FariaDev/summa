@@ -455,8 +455,9 @@ law dlg_upd_icone:
   {D.updateIcon("ok", "✓") == V.viewEl("span", [
     V.attrClass("update-icon"),
     V.ViewAttr{"data-state", "ok"},
+    V.ViewAttr{"data-icon", "check"},
     V.ViewAttr{"aria-hidden", "true"}
-  ], Con{V.viewText("✓"), Nil{}}) : V.ViewNode}
+  ], Nil{}) : V.ViewNode}
 
 law dlg_upd_linha_discreta:
   {D.updateLine2(M.msg("update.none"), M.msg1("update.checked.today", "time", "9:40")) == V.viewEl("p", [V.attrClass("update-text")], Con{

@@ -104,6 +104,9 @@ await withArtifacts('about',async ctx=>{
    assert.equal((await page.locator('#about-dialog .dialog-close').getAttribute('title'))||(await page.locator('#about-dialog .dialog-close').getAttribute('data-tip')),'Fechar o Sobre',`${tag}: × com title`);
    assert.equal(((await page.locator('#about-update').innerText()).match(/↻/g)||[]).length,1,`${tag}: um ↻ só na faixa`);
    assert.equal(await page.locator('#component-rows [data-id="opencode"] .component-state').textContent(),'em dia',`${tag}: linha do OpenCode com estado`);
+   assert.equal(await page.locator('#about-update .update-icon svg.icon').count(),1,`${tag}: selo do Atualizada é o SVG de check, não glifo`);
+   assert.equal(await page.locator('#about-update .update-icon').innerText(),'',`${tag}: selo sem letra`);
+   assert.equal(await page.locator('#about-installer-switch').isHidden(),true,`${tag}: com a Mesa atualizada a troca para o instalador não aparece`);
    assert.equal(await page.locator('#component-rows [data-id="xournal"] .component-state').textContent(),'não dá para conferir daqui');
    assert.equal((await page.locator('#component-rows [data-id="xournal"] .component-hint').textContent()).trim(),'Atualiza pelo site oficial.');
    await reviewShot(page,out,`sobre-atualizada-${theme}-${width}.png`);

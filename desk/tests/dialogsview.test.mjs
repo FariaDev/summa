@@ -325,6 +325,8 @@ test('about: a linha de atualização vem do núcleo e liga os handlers', () => 
   renderAboutUpdate({$: 'UpdateNone', current: '0.4.0', checked: message('update.checked.today', {time: '9:40'})}, handlers);
   assert.match(box.children[1].textContent, /^Atualizada\. Conferido hoje às 9:40\.$/);
   assert.equal(box.children[0].attrs.get('data-state'), 'ok');
+  assert.equal(box.children[0].attrs.get('data-icon'), 'check', 'o selo ok é o ícone de check do app (andaime data-icon), não o glifo ✓ que lê como V');
+  assert.equal(box.children[0].textContent, '', 'sem texto de glifo no selo ok');
   assert.equal(box.children[2].attrs.get('id'), 'update-check', 'mesmo na última o botão fica');
   renderAboutUpdate({$: 'UpdateNone', current: '0.4.0', checked: ''}, handlers);
   assert.match(box.children[1].textContent, /^Atualizada\. Você está na v0\.4\.0\.$/, 'sem hora a frase diz a versão');

@@ -1276,8 +1276,15 @@ function $dialogsview_updateIncompleteText(_version_0, _reason_0) {
 function $dialogsview_updateLogLabel() {
   return $msg_msg("update.log");
 }
+function $dialogsview_updateIcon_if(_kind_0, _glyph_0, _isOk_0) {
+  if (_isOk_0) {
+    return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrData("icon", "check"), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } } }, { $: "Nil" });
+  } else {
+    return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } }, { $: "Con", head: $$view_viewText(_glyph_0), tail: { $: "Nil" } });
+  }
+}
 function $dialogsview_updateIcon(_kind_0, _glyph_0) {
-  return $view_viewEl("span", { $: "Con", head: $$view_attrClass("update-icon"), tail: { $: "Con", head: $$view_attrData("state", _kind_0), tail: { $: "Con", head: $$view_attrAria("hidden", "true"), tail: { $: "Nil" } } } }, { $: "Con", head: $$view_viewText(_glyph_0), tail: { $: "Nil" } });
+  return $dialogsview_updateIcon_if(_kind_0, _glyph_0, $$String_eq(_kind_0, "ok"));
 }
 function $dialogsview_updateLineNode(_text_0) {
   return $view_viewEl("p", { $: "Con", head: $$view_attrClass("update-text"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewEl("span", { $: "Con", head: $$view_attrClass("update-main"), tail: { $: "Nil" } }, { $: "Con", head: $$view_viewText(_text_0), tail: { $: "Nil" } }), tail: { $: "Nil" } });
@@ -2486,6 +2493,7 @@ var firstrun_default = {
   "dialogsview:updateIncompleteText.if": run_lib((a0, a1, a2) => str_out(run_loop($dialogsview_updateIncompleteText_if(str_in(a0), str_in(a1), a2))), 3),
   "dialogsview:updateIncompleteText": run_lib((a0, a1) => str_out(run_loop($dialogsview_updateIncompleteText(str_in(a0), str_in(a1)))), 2),
   "dialogsview:updateLogLabel": run_lib(() => str_out(run_loop($dialogsview_updateLogLabel())), 0),
+  "dialogsview:updateIcon.if": run_lib((a0, a1, a2) => run_loop($dialogsview_updateIcon_if(str_in(a0), str_in(a1), a2)), 3),
   "dialogsview:updateIcon": run_lib((a0, a1) => run_loop($dialogsview_updateIcon(str_in(a0), str_in(a1))), 2),
   "dialogsview:updateLineNode": run_lib((a0) => run_loop($dialogsview_updateLineNode(str_in(a0))), 1),
   "dialogsview:updateLine2": run_lib((a0, a1) => run_loop($dialogsview_updateLine2(str_in(a0), str_in(a1))), 2),

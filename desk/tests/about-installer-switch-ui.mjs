@@ -44,6 +44,22 @@ await withArtifacts('about-installer-switch',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('#installer-switch')?.disabled===false);
  await reviewShot(page,out,'appimage-en.png');
  await page.locator('#about-dialog .dialog-close').click();
+ /* "Atualizada." esconde a troca para o instalador (a versão empacotada é a mesma);
+    um resultado diferente libera a oferta de novo, sem reabrir o diálogo. */
+ await page.evaluate(async()=>{const text=await import('./src/ui-text.mjs');await text.setUiLanguage('pt-BR');});
+ await ctx.app.evaluate(installFakeSwitchIpc,{target:'dmg'});
+ await ctx.app.evaluate(({ipcMain})=>{ipcMain.removeHandler('update-check');ipcMain.handle('update-check',async()=>({status:'current',version:'1.5.2',notes:'',url:'',current:'1.5.2',checkedAt:Date.now()}));});
+ await page.locator('#settings-menu .nav-trigger').click();await page.locator('#about').click();
+ await page.waitForFunction(()=>document.querySelector('#about-update .update-text')?.textContent.includes('Atualizada.'));
+ await page.waitForFunction(()=>document.querySelector('#about-installer-switch')?.hidden===true);
+ assert.equal(await page.locator('#installer-switch').isHidden(),true,'atualizada: sem oferta de troca visível');
+ await ctx.app.evaluate(({ipcMain})=>{ipcMain.removeHandler('update-check');ipcMain.handle('update-check',async()=>({status:'error'}));});
+ await page.locator('#update-check').click();
+ await page.waitForFunction(()=>document.querySelector('#about-update .update-text')?.textContent.includes('Não foi possível verificar agora.'));
+ await page.locator('#installer-switch').waitFor();
+ assert.match(await page.locator('#installer-switch').textContent(),/macOS \(DMG\)/,'outro resultado libera a troca de novo');
+ await reviewShot(page,out,'dmg-verificar-erro.png');
+ await page.locator('#about-dialog .dialog-close').click();
  await ctx.app.evaluate(installFakeSwitchIpc,{target:null});
  await page.locator('#settings-menu .nav-trigger').click();await page.locator('#about').click();
  await page.waitForFunction(()=>document.querySelector('#about-installer-switch')?.hidden);

@@ -131,6 +131,7 @@
 .about-update{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:44px;padding:6px 20px;box-sizing:border-box;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--code);flex:none}
 .update-icon{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:var(--r-round);font-size:var(--fs-sm);font-weight:700;line-height:1;background:var(--selected);color:var(--muted)}
 .update-icon[data-state="ok"]{background:color-mix(in oklab,var(--success) 22%,transparent);color:var(--success-text)}
+.update-icon .icon{width:12px;height:12px;display:block}
 .update-icon[data-state="new"]{background:var(--accent-fill);color:var(--accent-fg)}
 .update-icon[data-state="warn"]{background:color-mix(in oklab,var(--warn) 22%,transparent);color:var(--warn-text)}
 .about-update .update-text{flex:1;min-width:0;margin:0;font-size:var(--fs-sm)}

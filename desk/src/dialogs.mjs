@@ -1,6 +1,7 @@
 // @ts-check
 import dialogsCore from './generated/dialogsview.core.js';
-import {build, htmlNode, renderChildren, renderInto} from './view-host.mjs';
+import {icon} from '../icons.mjs';
+import {applyIcons, build, htmlNode, renderChildren, renderInto} from './view-host.mjs';
 
 /* Aplicadores dos diálogos da Mesa (o núcleo é `core/dialogsview.bend`).
    O casco estático (`<dialog>`/`<form method=dialog>`, inputs de caminho,
@@ -189,6 +190,8 @@ export function renderAboutUpdate(state, handlers = {}) {
   if (!box) return;
   delete box.dataset.updatePhase;
   renderChildren(box, dialogsCore.aboutUpdateChildren(state || {$: 'UpdateIdle'}), handlers);
+  /* O selo "ok" vem do núcleo como andaime `data-icon`; aqui vira o SVG de check do app. */
+  if (box.querySelector('[data-icon]')) applyIcons(box, icon);
   box.querySelector('#update-cancel')?.classList.add('btn-layer');
 }
 

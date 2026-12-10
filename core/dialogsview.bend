@@ -617,13 +617,27 @@ def updateLogLabel() -> String:
 
 # Ícone de estado da faixa (ok, new, busy, warn, idle): o glifo é decoração
 # (`aria-hidden`); quem lê o estado é o texto ao lado. Em repouso o glifo é
-# vazio: o único ↻ da faixa é o botão de verificar à direita.
-def updateIcon(kind: String, glyph: String) -> V.ViewNode:
-  V.viewEl("span", [
-    V.attrClass("update-icon"),
-    V.attrData("state", kind),
-    V.attrAria("hidden", "true")
-  ], [V.viewText(glyph)])
+# vazio: o único ↻ da faixa é o botão de verificar à direita. O ok é o ícone
+# de check do app (andaime `data-icon`, o mesmo SVG do popover de modelo):
+# glifo de texto "✓" lê-se como "V" na fonte da faixa.
+def updateIcon.if(kind: String, glyph: String, isOk: Bool) -> V.ViewNode:
+  match isOk:
+    case True{}:
+      V.viewEl("span", [
+        V.attrClass("update-icon"),
+        V.attrData("state", kind),
+        V.attrData("icon", "check"),
+        V.attrAria("hidden", "true")
+      ], Nil{})
+    case False{}:
+      V.viewEl("span", [
+        V.attrClass("update-icon"),
+        V.attrData("state", kind),
+        V.attrAria("hidden", "true")
+      ], [V.viewText(glyph)])
+
+def updateIcon(+kind: String, glyph: String) -> V.ViewNode:
+  updateIcon.if(kind, glyph, String.eq(kind, "ok"))
 
 # Uma frase só (a parte forte); `updateLine2` junta a parte discreta.
 def updateLineNode(text: String) -> V.ViewNode:
