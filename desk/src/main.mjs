@@ -55,7 +55,7 @@ import * as queue from './queue/queue.mjs';
 import {toggleDensity} from './settings/density.mjs';import {mountTabsSettings,paintTabsPreview} from './settings/tabs-settings.mjs';
 import {openEditor as openShortcuts} from './keys.mjs';
 import {closeMenus,initNavMenus} from './nav-menus.mjs';
-import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
+import {applyTabChoice,menuHandlers,renderTabsView,renderMenus,selectTab,openReviewToday,moveTabFocus,focusEdgeTab,digitTab,cycleToTab,getTabsCourses,setTabsCourses,refreshTabsOnReviewCount,initHeaderTabs,closeLivrosTab} from './header-tabs.mjs';
 import {aboutHandlers,initUpdateProgress,openAbout,openHelp,paintUpdateNotice,syncUpdateNotice} from './about-update.mjs';
 import {installComposerAlign} from './composer/composer-align.mjs';
 import {initComposerResize} from './composer/composer-resize.mjs';
@@ -157,10 +157,18 @@ $('#include-refs').onclick=()=>{S.includeRefs=!S.includeRefs;$('#include-refs').
    reabrir a calculadora. */
 initCalculator();
 initComposerResize({field:composerField(),grip:$('#composer-grip'),column:$('#chat'),save});
-bindPointerDrag($('#divider'),e=>{document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,innerWidth-e.clientX))+'px');},()=>{save();thawGgbView();},freezeGgbView);
-$('#divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,w+(e.key==='ArrowLeft'?20:-20)))+'px');save();}};
-bindPointerDrag($('#calc-divider'),e=>{const side=$('#sidebar').getBoundingClientRect();const height=Math.max(72,Math.min(side.height*0.7,side.bottom-e.clientY));document.documentElement.style.setProperty('--calc',Math.round(height)+'px');},save);
-$('#calc-divider').onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){const h=calcHeightPx();document.documentElement.style.setProperty('--calc',Math.max(72,Math.min(700,h+(e.key==='ArrowUp'?20:-20)))+'px');save();}};
+/* Divisor focável anuncia o valor: limites no markup, `now` sincronizado
+   na seta, no arrasto e na abertura (#819). */
+const syncDividers=()=>{
+ const chat=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));
+ if(Number.isFinite(chat))$('#divider')?.setAttribute('aria-valuenow',String(chat));
+ $('#calc-divider')?.setAttribute('aria-valuenow',String(Math.round(calcHeightPx())));
+};
+bindPointerDrag($('#divider'),e=>{document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,innerWidth-e.clientX))+'px');syncDividers();},()=>{save();thawGgbView();syncDividers();},freezeGgbView);
+$('#divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,w+(e.key==='ArrowLeft'?20:-20)))+'px');save();syncDividers();}};
+bindPointerDrag($('#calc-divider'),e=>{const side=$('#sidebar').getBoundingClientRect();const height=Math.max(72,Math.min(side.height*0.7,side.bottom-e.clientY));document.documentElement.style.setProperty('--calc',Math.round(height)+'px');syncDividers();},()=>{save();syncDividers();});
+$('#calc-divider').onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){const h=calcHeightPx();document.documentElement.style.setProperty('--calc',Math.max(72,Math.min(700,h+(e.key==='ArrowUp'?20:-20)))+'px');save();syncDividers();}};
+syncDividers();
 let chatCollapsed=false,lastChatToggle=0;
 function setChatCollapsed(value){
  chatCollapsed=!!value;if(chatCollapsed)setChatFull(false);/* #98: a tela inteira exige a coluna à vista */
@@ -245,7 +253,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='\\'){e.preventDefault();toggleChat();return;}
   if(/^[1-9]$/.test(e.key)){e.preventDefault();const tab=digitTab(Number(e.key));if(tab)selectTab(tab.dataset.id);return;}
  }
- if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&/** @type {HTMLElement|null} */ (e.target)?.closest?.('#course-tabs')){e.preventDefault();moveTabFocus(e.key==='ArrowRight'?1:-1);return;}
+ if((e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='Home'||e.key==='End')&&/** @type {HTMLElement|null} */ (e.target)?.closest?.('#course-tabs')){e.preventDefault();if(e.key==='Home'||e.key==='End')focusEdgeTab(e.key==='End'?'last':'first');else moveTabFocus(e.key==='ArrowRight'?1:-1);return;}
  if(typingTarget(e.target)||e.target===document.getElementById('divider')||e.target===document.getElementById('calc-divider')||(e.target instanceof Element&&(e.target.classList.contains('pdf-divider')||e.target.closest('[role="dialog"],:popover-open'))))return;
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const panel=document.activeElement?.closest?.('.pdf-panel')||S.panels[0]?.el;const inst=S.panels.find(p=>p.el===panel);if(!inst)return;e.preventDefault();inst.goto(inst.page+(e.key==='ArrowRight'?1:-1));}
 });
