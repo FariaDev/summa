@@ -16,19 +16,28 @@ const MOVE_HINT = 'Mova o detalhe para docs/agents/ (release/updater em release.
   + 'exemplos em customizar.md, portões em portoes.md) e deixe no AGENTS.md só uma linha com o '
   + 'ponteiro. Se uma checagem automática dá conta da regra, apague a prosa.';
 
-const text = fs.readFileSync(AGENTS, 'utf8');
+/* Zip e sandbox do Stryker não carregam o AGENTS.md da raiz (#750): sem ele
+   não há o que conferir, como nos testes de docs/ abaixo. */
+const text = fs.existsSync(AGENTS) ? fs.readFileSync(AGENTS, 'utf8') : null;
+const semAgentsMd = (t) => {
+  if (text === null) t.skip('sem AGENTS.md nesta árvore (zip ou sandbox do Stryker)');
+  return text === null;
+};
 
-test('AGENTS.md cabe em 150 linhas', () => {
+test('AGENTS.md cabe em 150 linhas', (t) => {
+  if (semAgentsMd(t)) return;
   const lines = text.replace(/\n$/, '').split('\n').length;
   assert.ok(lines <= MAX_LINES, `AGENTS.md tem ${lines} linhas; o teto é ${MAX_LINES}. ${MOVE_HINT}`);
 });
 
-test('AGENTS.md cabe em 2 mil tokens', () => {
+test('AGENTS.md cabe em 2 mil tokens', (t) => {
+  if (semAgentsMd(t)) return;
   const tokens = estimateTokens(text);
   assert.ok(tokens <= MAX_TOKENS, `AGENTS.md tem ~${tokens} tokens; o teto é ${MAX_TOKENS}. ${MOVE_HINT}`);
 });
 
-test('as regras invioláveis seguem no AGENTS.md', () => {
+test('as regras invioláveis seguem no AGENTS.md', (t) => {
+  if (semAgentsMd(t)) return;
   const required = [
     ['defaults de `desk/config.cjs`', 'não alterar os defaults da mesa do autor'],
     ['PDFs nem materiais de curso', 'não alterar PDFs nem materiais'],
@@ -51,6 +60,7 @@ test('as regras invioláveis seguem no AGENTS.md', () => {
 });
 
 test('os ponteiros de docs/agents/ do AGENTS.md existem', (t) => {
+  if (semAgentsMd(t)) return;
   // Instalação por zip não carrega docs/: só confere num clone.
   if (!fs.existsSync(path.join(ROOT, 'docs'))) return t.skip('sem docs/ nesta instalação');
   const refs = [...text.matchAll(/docs\/agents\/[\w.-]+\.md/g)].map((m) => m[0]);
