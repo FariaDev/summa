@@ -1,0 +1,120 @@
+name: Primeira abertura limpa
+
+# Prova da primeira abertura de um usuário novo, num computador limpo, nos
+# três sistemas: runner novo (sem config.json, sem vault, sem runtime da
+# Mesa), em dois casos — sem o OpenCode instalado (o passo do tutor oferece
+# instalar a cópia verificada e o teste clica) e com o OpenCode real fixado
+# instalado mas sem conta (HOME/XDG vazios; "Chamar o tutor" sobe o serve de
+# verdade). O padrão é o da fumaça do OpenCode real (#529) e do ensaio de
+# atualização (#818): job próprio, binário baixado pelo instalador da Mesa.
+#
+# Os testes de janela de verdade rodam aqui sob o harness dos testes
+# (`DESK_TEST`), como em todo `npm run ui`: não prova o instalador/.app/
+# AppImage nem o Gatekeeper da primeira abertura de app baixado — isso é o
+# ensaio de instalação de cada sistema. Roda à mão (`workflow_dispatch`).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  primeira-abertura:
+    name: primeira abertura (${{ matrix.os }}, ${{ matrix.caso }})
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos
+            runs-on: macos-latest
+            caso: sem-opencode
+          - os: macos
+            runs-on: macos-latest
+            caso: com-opencode
+          - os: windows
+            runs-on: windows-latest
+            caso: sem-opencode
+          - os: windows
+            runs-on: windows-latest
+            caso: com-opencode
+          - os: linux
+            runs-on: ubuntu-24.04
+            caso: sem-opencode
+          - os: linux
+            runs-on: ubuntu-24.04
+            caso: com-opencode
+    defaults:
+      run:
+        working-directory: desk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+
+      - name: Dependências do Electron e do PDF (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+            libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libxtst6 poppler-utils
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Binário do Electron
+        run: node node_modules/electron/install.js
+
+      - name: Sandbox do Electron (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+
+      # Só o caso "com OpenCode": o binário fixado, baixado e conferido pelo
+      # instalador da Mesa (o mesmo da fumaça), guardado no cache do Actions.
+      - name: Cache do binário do OpenCode
+        if: matrix.caso == 'com-opencode'
+        uses: actions/cache@v5
+        with:
+          path: desk/.runtime/opencode-fumaca
+          key: opencode-fumaca-${{ runner.os }}-${{ hashFiles('desk/src/tested-versions.json') }}
+
+      - name: Binário do OpenCode (falha o job se não baixar)
+        if: matrix.caso == 'com-opencode'
+        shell: bash
+        run: |
+          BIN="$(node scripts/opencode-fumaca-binario.mts | tail -n 1)"
+          echo "PRIMEIRA_ABERTURA_OPENCODE_BIN=$BIN" >> "$GITHUB_ENV"
+          "$BIN" --version
+
+      - name: Primeira abertura limpa (${{ matrix.os }}, ${{ matrix.caso }})
+        shell: bash
+        env:
+          SUMMA_AGENT: '1'
+          PRIMEIRA_ABERTURA_CASO: ${{ matrix.caso }}
+          PRIMEIRA_ABERTURA_SHOTS: ${{ github.workspace }}/desk/tests/artifacts/primeira-abertura-limpa/${{ matrix.os }}-${{ matrix.caso }}
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            bash scripts/xvfb-pronto.sh npm run ui -- primeira-abertura-limpa --jobs 1 --timeout 900
+          else
+            npm run ui -- primeira-abertura-limpa --jobs 1 --timeout 900
+          fi
+
+      # As capturas e o resumo JSON são a evidência do ensaio (vão para
+      # evidencias/primeira-abertura/ na PR); artifacts/ traz o resto.
+      - name: Capturas e resumo da primeira abertura
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: primeira-abertura-${{ matrix.os }}-${{ matrix.caso }}
+          path: desk/tests/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

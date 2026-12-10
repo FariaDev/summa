@@ -21,9 +21,10 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const OWN_RUNNER=new Set(['claude-ui-smoke.mjs','claude-controls-ui.mjs','claude-lifecycle-ui.mjs','claude-host-recovery.mjs','claude-offline-queue-ui.mjs','sidechat-claude-recoverable-ui.mjs','mesa-claude-activity-ui.mjs','claude-executable-upgrade-ui.mjs','claude-version-range-ui.mjs']);
 const OPT_IN=new Set(['packaged-app-ui.mjs','subjects-ui.mjs','app-smoke.mjs','performance-smoke.mjs','smoke-x3.mjs','session-switch.mjs','run-ui.mjs','run-claude-ui.mjs','capture-auditoria-ui.mjs']);
 const NAMED=new Set(['study-backup-e2e.mjs','sidechat-draft-reload.mjs','sidechat-ui-races.mjs','pdf-rotation.mjs']);
-/* Pelo nome: baixa um binário de ~100 MB e roda num job próprio do CI Linux,
-   não na suíte cheia nem nas fatias do Windows. */
-const BY_NAME=new Set(['fumaca-opencode-real-ui.mjs']);
+/* Pelo nome: baixa um binário de ~100 MB (o OpenCode real da fumaça e, no
+   caso "com-opencode" da primeira abertura limpa, o mesmo binário fixado) e
+   roda em job próprio do CI, não na suíte cheia nem nas fatias do Windows. */
+const BY_NAME=new Set(['fumaca-opencode-real-ui.mjs','primeira-abertura-limpa-ui.mjs']);
 
 const uiPicks=f=>!f.startsWith('hunt-')&&(/(-ui|-ipc-smoke)\.mjs$/.test(f)||f==='ui-smoke.mjs'||NAMED.has(f));
 const matches=(file,match)=>match.split(',').some(m=>file.includes(m));
