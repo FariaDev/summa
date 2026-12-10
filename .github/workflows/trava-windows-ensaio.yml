@@ -1,19 +1,20 @@
 name: Ensaio de trava no Windows (#821)
 
-# TEMPORÁRIO (#821 rodada 2): reproduzir a trava pós-PASS do first-run-ui /
-# ui-smoke COM o despejo interno de recursos do arnês ligado (watchdog do
-# helpers: aos 60 s de silêncio despeja os recursos ativos no próprio
-# stdout do teste; aos 150 s sai com código 86). Cada iteração roda os dois
-# arquivos como no job real (2 por vez). Remover este workflow antes de
-# deixar a PR pronta.
+# TEMPORÁRIO (#821 rodada 2): reproduzir a trava pós-PASS do first-run-ui COM
+# o despejo interno de recursos do arnês ligado (watchdog do helpers: aos
+# 60 s de silêncio despeja os recursos ativos no próprio stdout do teste; aos
+# 150 s sai com código 86). O laço roda a FATIA 2/6 inteira repetida — foi
+# nela, duas vezes, que o first-run-ui travou no contexto real (runs
+# 48458467933 e a CI anterior); isolado ele passou 24/25. Remover este
+# workflow antes de deixar a PR pronta.
 on:
   push:
     branches: [windows-trava]
   workflow_dispatch:
     inputs:
       iteracoes:
-        description: Iterações por fatia (cada uma roda os dois arquivos, 2 por vez)
-        default: '8'
+        description: Rodadas da fatia 2/6 por réplica
+        default: '3'
         required: false
 
 concurrency:
@@ -55,16 +56,16 @@ jobs:
           git config --global user.name "CI"
           git config --global user.email "ci@mesa.local"
 
-      - name: Laço first-run + ui-smoke (2 por vez)
+      - name: Laço da fatia 2/6 completa (2 por vez)
         shell: bash
         env:
-          ITERACOES: ${{ inputs.iteracoes || '8' }}
+          ITERACOES: ${{ inputs.iteracoes || '3' }}
         run: |
           falhou=0
           for i in $(seq 1 "$ITERACOES"); do
-            echo "== iteracao $i/$ITERACOES (fatia ${{ matrix.shard }}/3) =="
-            if ! npm run ui -- --files first-run-ui.mjs,ui-smoke.mjs --jobs 2; then
-              echo "ITERACAO $i FALHOU — despejo de recursos no log/artefato (fatia ${{ matrix.shard }}/3)"
+            echo "== iteracao $i/$ITERACOES (replica ${{ matrix.shard }}/3, fatia 2/6) =="
+            if ! npm run ui -- --windows-ci --shard 2/6; then
+              echo "ITERACAO $i FALHOU — despejo de recursos no log/artefato (replica ${{ matrix.shard }}/3)"
               falhou=1
             fi
           done
