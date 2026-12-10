@@ -67,10 +67,10 @@ test('a CSP do index.html aceita o script inline pelo hash', () => {
   assert.match(csp, new RegExp(`script-src [^;]*'sha256-${hash.replace(/[+/]/g, '\\$&')}'`));
 });
 
-test('com idioma inicial en, o script marca o <html> e acerta o lang antes do JS do app', () => {
+test('com idioma inicial en, o script marca o <html> sem tocar no lang (o applyLanguage acerta depois)', () => {
   const {documentElement} = runPendingScript('en');
   assert.ok(documentElement.classList.contains('i18n-pending'), 'a classe i18n-pending entra no <html>');
-  assert.equal(documentElement.lang, 'en');
+  assert.equal(documentElement.lang, 'pt-BR', 'o lang segue o do HTML até o catálogo aplicar — sem pronúncia de EN sobre texto em PT');
 });
 
 test('com idioma inicial pt-BR ou sem o parâmetro na URL, o script não toca em nada', () => {
