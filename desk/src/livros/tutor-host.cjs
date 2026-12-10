@@ -28,13 +28,13 @@ function falas(list,options){
  * mesmo do tutor principal); a troca chega por `livros-tutor-selecao` e fica
  * no descritor da conversa, como no chat lateral. Reabrir o livro relê o
  * descritor, então a escolha volta.
- * @param {{runtime:string,ipcMain:import('electron').IpcMain,allowSender:(e:any)=>boolean,engine:()=>string,
+ * @param {{runtime:string,registrar:import('../../types/host-deps').IpcRegistrar,allowSender:(e:any)=>boolean,engine:()=>string,
  * connect:(options:any)=>any,emit:(id:string,state:any)=>void,promptImages:(images:any)=>any,
  * ler:(id:string,args:{pagina?:number})=>Promise<any>,t:(key:string,args?:any)=>string,
  * openCodeDefault?:()=>{model?:string,effort?:string}}} deps
  * @example const tutor=registrarTutorLivro(deps);
  */
-function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,promptImages,ler,t,openCodeDefault=()=>({})}){
+function registrarTutorLivro({runtime,registrar,allowSender,engine,connect,emit,promptImages,ler,t,openCodeDefault=()=>({})}){
  const canais=new Map();
  const enviando=new Map();
  /** Erro do último turno por descritor: o painel mostra a causa, não só o
@@ -120,7 +120,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   return canal;
  }
  function handle(name,fn){
-  ipcMain.handle(name,async(e,id,payload)=>{
+  registrar.handle(name,async(e,id,payload)=>{
    if(!allowSender(e))throw Error(message('livros.tutor.erro'));
    return fn(id,await abrirIndiceTutor(runtime,id),payload);
   });
@@ -173,7 +173,7 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   }
   return estado(file,canal);
  }
- ipcMain.handle('livros-tutor-enviar',async(e,id,payload)=>{
+ registrar.handle('livros-tutor-enviar',async(e,id,payload)=>{
   if(!allowSender(e))throw Error(message('livros.tutor.erro'));
   if(enviando.has(id))throw Error(message('livros.tutor.ocupado'));
   const envio={cancelado:false,canal:null};
@@ -206,12 +206,12 @@ function registrarTutorLivro({runtime,ipcMain,allowSender,engine,connect,emit,pr
   emit(id,novo);
   return novo;
  }
- ipcMain.handle('livros-tutor-selecao',async(e,id,payload)=>{
+ registrar.handle('livros-tutor-selecao',async(e,id,payload)=>{
   if(!allowSender(e))throw Error(message('livros.tutor.erro'));
   await abrirIndiceTutor(runtime,id);
   return selecionar(id,payload);
  });
- ipcMain.handle('livros-tutor-parar',(e,id)=>{
+ registrar.handle('livros-tutor-parar',(e,id)=>{
   if(!allowSender(e))throw Error(message('livros.tutor.erro'));
   const envio=enviando.get(id);
   if(!envio)return canais.get(id)?.abort();

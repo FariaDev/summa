@@ -15,9 +15,9 @@ const {registerHistoryMediaIpc}=require('./history-media-host.cjs');
 
 /**
  * Registra os handlers `pi-*` da sessão do tutor (menos `pi-prompt`).
- * Recebe o `ipcMain`, o `live` do main, os diálogos pendentes e as funções dos
+ * Recebe o `registrar`, o `live` do main, os diálogos pendentes e as funções dos
  * hosts do tutor e do estado que as respostas montam.
- * @param {{ipcMain: import('./types/host-deps').IpcMain, live: import('./main.cjs').DeskLive, runtime: string, pendingDialogs: Set<string>,
+ * @param {{registrar: import('./types/host-deps').IpcRegistrar, live: import('./main.cjs').DeskLive, runtime: string, pendingDialogs: Set<string>,
  *   appendLog: import('./types/host-deps').AppendLog, engine: import('./types/main-hosts').TutorEngineHost['engine'], connect: import('./types/main-hosts').TutorBridgeHost['connect'], stopBridge: import('./types/main-hosts').TutorBridgeHost['stopBridge'],
  *   assertIdle: import('./types/main-hosts').TutorBridgeHost['assertIdle'], persist: import('./types/main-hosts').CourseStateHost['persist'], courseSessions: import('./types/main-hosts').CourseStateHost['courseSessions'],
  *   conversationData: import('./types/main-hosts').TutorEngineHost['conversationData'], captureAvailable: () => boolean,
@@ -25,12 +25,12 @@ const {registerHistoryMediaIpc}=require('./history-media-host.cjs');
  *   trimMessageImages: import('./types/main-hosts').PromptImages['trimMessageImages'],
  *   isNative: import('./types/main-hosts').TutorEngineHost['isNative']}} options
  * @returns {void}
- * @example registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,trimMessageImages,isNative});
+ * @example registerTutorSessionIpc({registrar,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,trimMessageImages,isNative});
  */
-function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative}){
+function registerTutorSessionIpc({registrar,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative}){
  /* #121: a mídia da conversa aberta sai por marcador no payload; o canal
     `history-media-read` resolve o id no registro em memória desta sessão. */
- const historyMedia=registerHistoryMediaIpc({registrar:ipcMain,live,trimMessageImages});
+ const historyMedia=registerHistoryMediaIpc({registrar,live,trimMessageImages});
  /* Chamar o tutor pode ser cancelado (ticket #17): `pi-connect-cancel` marca a
     tentativa em voo e derruba a ponte (`stopBridge` rejeita os pedidos
     pendentes). A tentativa confere a marca entre um pedido e outro — uma ponte
@@ -48,7 +48,7 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   if(parseMessage(error?.message)?.key==='err.opencode.startExit')return Error(message('tutor.reason.exit'));
   return error;
  }
-  ipcMain.handle('pi-connect',async(_event,request)=>{
+  registrar.handle('pi-connect',async(_event,request)=>{
    persist();
    const attempt={cancelled:false};connectAttempt=attempt;
    /* A navegação (troca de sessão/matéria, save-config → stopBridge) cancela a
@@ -104,7 +104,7 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
     throw tutorFacingError(error);
   }finally{if(connectAttempt===attempt)connectAttempt=null;}
  });
- ipcMain.handle('pi-connect-cancel',()=>{
+ registrar.handle('pi-connect-cancel',()=>{
   const attempt=connectAttempt;
   if(!attempt)return false;
   attempt.cancelled=true;
@@ -112,7 +112,7 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   stopBridge('pessoa cancelou a chamada ao tutor',{keepStarting:false});
   return true;
  });
- ipcMain.handle('pi-commands',async()=>{
+ registrar.handle('pi-commands',async()=>{
   try{
    const result=await (await connect()).request('get_commands');
    const list=Array.isArray(result?.commands)?result.commands:[];
@@ -132,9 +132,9 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   }catch{/* sem estatística: o medidor fica sem valor */}
   return null;
  }
- ipcMain.handle('pi-health',async()=>{const state=await (await connect()).request('get_state',{},20000);
+ registrar.handle('pi-health',async()=>{const state=await (await connect()).request('get_state',{},20000);
   return {...conversationData({messages:false}),ok:true,isRunning:live.bridge.isRunning(state),isCompacting:!!state?.isCompacting,isStreaming:!!state?.isStreaming,pendingMessageCount:Number(state?.pendingMessageCount)||0,contextUsage:await statsUsage()};});
- ipcMain.handle('pi-compact',async(_e,instructions)=>{
+ registrar.handle('pi-compact',async(_e,instructions)=>{
   /* Claude (#58) e OpenCode (#57): a compactação manual é do motor; o fim chega
      pelo `compact_result` do stream ou pelo SSE. */
   await assertIdle(message('err.idle.compact'));
@@ -142,8 +142,8 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   const result=await b.request('compact',{customInstructions:typeof instructions==='string'&&instructions.trim()?instructions.trim().slice(0,2000):undefined},240000);
   return {summary:typeof result?.summary==='string'?result.summary.slice(0,300):'',tokensBefore:Number(result?.tokensBefore)||0};
  });
- ipcMain.handle('pi-auto-compaction',async()=>{throw Error(message(engine()==='claude'?'err.compaction.controlClaude':'err.compaction.controlOpenCode'));});
- ipcMain.handle('pi-settings',async(_e,change={})=>{
+ registrar.handle('pi-auto-compaction',async()=>{throw Error(message(engine()==='claude'?'err.compaction.controlClaude':'err.compaction.controlOpenCode'));});
+ registrar.handle('pi-settings',async(_e,change={})=>{
   if(!isPlainObject(change))throw Error(invalidRequest('pi-settings','change',change,'object'));
   const b=await connect();let current=await b.request('get_state');
   if(live.bridge.isRunning(current))throw Error(message('err.model.busy'));
@@ -165,11 +165,11 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
   return {state,models:live.opencodeHost.annotate(next.models||[],{keepFree:true}),levels:next.effort?['default',...(next.levels||[])]:[],...conversationData({messages:false}),contextUsage:await statsUsage()};
  }
 
- ipcMain.handle('pi-abort',async(_e,payload)=>{if(live.bridge){await live.bridge.request('clear_queue');await live.bridge.request('abort',typeof payload?.attemptId==='string'?{attemptId:payload.attemptId}:{});}});
+ registrar.handle('pi-abort',async(_e,payload)=>{if(live.bridge){await live.bridge.request('clear_queue');await live.bridge.request('abort',typeof payload?.attemptId==='string'?{attemptId:payload.attemptId}:{});}});
  /* "Tentar de novo" na última resposta (#164): o serviço recusa com o tutor
     respondendo, sem turno, sem o id do motor ou num motor sem revert; o
     histórico do motor fica com uma pergunta e uma resposta. */
- ipcMain.handle('pi-retry-last-turn',async()=>{
+ registrar.handle('pi-retry-last-turn',async()=>{
   try{const b=await connect();return b.retryLastTurn();}
   catch(error){
    /* O `code` do serviço (`RETRY_*`) não atravessa o `invoke` do Electron
@@ -179,7 +179,7 @@ function registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,
    throw error;
   }
  });
- ipcMain.handle('pi-response',async(_e,data)=>{
+ registrar.handle('pi-response',async(_e,data)=>{
   const id=typeof data?.id==='string'?data.id:'';
   if(!id||!pendingDialogs.has(id))throw Error(message('err.dialog.noPending',{received:describeReceived(data?.id)}));
   const payload={id};
