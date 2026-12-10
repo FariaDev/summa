@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import {fakeEnospcWriteFileSync} from './fake-enospc-fs.mjs';
 
 const require = createRequire(import.meta.url);
 const store = require('../free-workspaces.cjs');
@@ -217,4 +218,39 @@ test('sessions() lista a sessão com diário e recover ignora diário inválido'
   assert.equal(actions.length, 1, 'o diário válido em prepared foi desfeito');
   assert.equal(actions[0].action, 'rolled-back');
   assert.equal(fs.existsSync(bogus), true, 'diário ilegível é preservado');
+});
+
+/* Disco cheio ao concluir a promoção para frente (#falhas, cenário 3): o
+   recover grava config/desk sem a matéria; se o disco falha no meio, os dois
+   arquivos continuam JSON legível (o antigo intacto ou o novo inteiro),
+   nunca truncados pela escrita direta. */
+test('recover em "committing" com disco cheio nunca deixa config/desk truncados', (t) => {
+  const runtime = makeRuntime('recover-enospc');
+  const record = seedWorkspace(runtime);
+  const {plan} = specFor(runtime, record);
+  const configFile = path.join(runtime, 'config.json');
+  const deskFile = path.join(runtime, 'desk.json');
+  fs.writeFileSync(configFile, '{"vaultPath":"/x","courses":[]}\n');
+  fs.writeFileSync(deskFile, '{"courseId":"mesa-free","courseStates":{}}');
+  const txn = journal.begin(runtime, {
+    token: plan.token, freeSessionId: record.id, courseId: 'curso-6', courseName: 'Matéria Nova',
+    folderPath: plan.folderPath, folderName: plan.folderName, stagingPath: plan.stagingPath, parentDir: plan.parentDir,
+    nativePath: record.nativePath, engine: 'pi', configFile, deskFile,
+    activeCourseId: 'curso-6', activeSession: record.nativePath,
+    courseEntry: {id: 'curso-6', name: 'Matéria Nova', path: plan.folderPath},
+    courseState: {session: record.nativePath, pdfs: []},
+    files: [{label: 'config', file: configFile}, {label: 'desk', file: deskFile}],
+  });
+  txn.mark('applying');
+  txn.mark('committing');
+  const diretos = new Set([configFile, deskFile]);
+  t.mock.method(fs, 'writeFileSync', fakeEnospcWriteFileSync(fs.writeFileSync, (target) => diretos.has(target)));
+  journal.recover(runtime, {store});
+  t.mock.restoreAll();
+  const configRaw = fs.readFileSync(configFile, 'utf8');
+  const deskRaw = fs.readFileSync(deskFile, 'utf8');
+  assert.notEqual(configRaw, 'PARCIAL', 'o config não fica truncado');
+  assert.notEqual(deskRaw, 'PARCIAL', 'o desk.json não fica truncado');
+  assert.doesNotThrow(() => JSON.parse(configRaw), 'o config continua legível');
+  assert.doesNotThrow(() => JSON.parse(deskRaw), 'o desk.json continua legível');
 });

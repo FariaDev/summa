@@ -92,7 +92,10 @@ test('runFreePromotion desfaz o destino novo quando a gravação falha antes do 
   fs.mkdirSync(parent);
   const record = store.ensureWorkspace(rt, {sessionId: 's', title: 'Física'});
   const live = fakeLive();
-  const {host} = promotionHost(rt, live, {stateFile: path.join(rt, 'nao-existe', 'desk.json')});
+  /* A pasta do desk.json está bloqueada por um arquivo: a gravação atômica
+     não cria pasta nenhuma por cima dele e a promoção desfaz (#falhas). */
+  fs.writeFileSync(path.join(rt, 'bloqueio'), 'não é pasta');
+  const {host} = promotionHost(rt, live, {stateFile: path.join(rt, 'bloqueio', 'desk.json')});
   await assert.rejects(host.runFreePromotion({record, parentDir: parent, name: 'Física'}));
   assert.deepEqual(fs.readdirSync(parent), []);
   assert.deepEqual(live.config.courses, []);
