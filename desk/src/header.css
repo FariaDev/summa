@@ -96,6 +96,14 @@ header.tabs-compact.free-current #course-tabs [data-id="mesa-free"]{display:none
    se a coluna estreitar. */
 #references.ggb{position:relative}
 #references .ggb-freeze{position:absolute;left:0;z-index:3;max-width:none;pointer-events:none;user-select:none}
+/* Estado do applet no miolo (rodada 3, achado 1): o bloco reaproveita o vazio
+   do Caderno (`.review-empty-*`); aqui só o lugar — abaixo da barra até o fim
+   da área, centrado. O `--ggb-bar-h` vem do `ggb.mjs` (altura real da barra,
+   que quebra em duas linhas a 900px). `display:flex` do id venceria o
+   `[hidden]` do navegador, como na `#ggb-bar`. */
+#ggb-state{position:absolute;left:0;right:0;bottom:0;top:var(--ggb-bar-h,0px);display:flex;align-items:center;justify-content:center;padding:var(--space-5);z-index:2}
+#ggb-state[hidden]{display:none}
+#ggb-state .ggb-state-block{grid-column:auto;justify-self:auto;align-self:auto}
 
 .nav-menu{position:relative}
 .nav-pop{
