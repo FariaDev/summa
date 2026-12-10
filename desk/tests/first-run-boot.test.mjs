@@ -13,6 +13,15 @@ test('a regra da primeira abertura é a mesma do host', () => {
   assert.equal(wantsFirstRunScreen(configured), false);
 });
 
+/* Mutantes (#546): dado ausente ou matéria nula não derrubam a decisão. */
+test('sem dado nenhum ou com matéria nula, a primeira abertura vale', () => {
+  assert.equal(wantsFirstRunScreen(null), true);
+  assert.equal(wantsFirstRunScreen(undefined), true);
+  assert.equal(wantsFirstRunScreen({courses: [null]}), true);
+  assert.equal(wantsFirstRunScreen({courses: [null, {kind: 'course'}]}), false, 'matéria de verdade depois da nula decide');
+  assert.equal(wantsFirstRunScreen({courses: 'não é lista'}), true, 'lista inválida vale como nenhuma matéria');
+});
+
 test('quem tem matéria não importa nem monta a primeira abertura', async () => {
   let imports = 0;
   let syncs = 0;

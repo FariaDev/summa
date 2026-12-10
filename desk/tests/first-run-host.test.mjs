@@ -102,3 +102,53 @@ test('sem allowSender ou negando, os handlers de first-run recusam', async () =>
     assert.deepEqual(dialog.calls, [], 'sem remetente, nem o diálogo abre');
   }
 });
+
+/* Mutantes (#546): o diálogo abre só para escolher pasta, e resposta sem
+   caminho vale como cancelado. */
+test('#546: o diálogo nativo abre só para pasta e resposta sem caminho é cancelada', async () => {
+  const {ipcMain, dialog} = harness();
+  dialog.answer = {canceled: false};
+  assert.equal(await ipcMain.invoke('first-run-pick-data-folder'), null, 'sem filePaths ninguém escolhe nada');
+  assert.deepEqual(dialog.calls[0].options, {properties: ['openDirectory']});
+  dialog.answer = {canceled: false, filePaths: []};
+  assert.equal(await ipcMain.invoke('first-run-pick-data-folder'), null, 'lista vazia também é cancelado');
+});
+
+test('#546: padrões nulos do main não derrubam first-run-defaults', async () => {
+  const ipcMain = fakeIpcMain();
+  const host = createFirstRunHost({registrar: ipcMain, dialog: fakeDialog(), win: () => null, message, allowSender: () => true, defaults: () => null});
+  host.register();
+  assert.equal(await ipcMain.invoke('first-run-defaults'), null);
+});
+
+test('#546: a recusa do remetente nomeia o canal na mensagem', async () => {
+  const ipcMain = fakeIpcMain();
+  const host = createFirstRunHost({
+    registrar: ipcMain, dialog: fakeDialog(), win: () => null,
+    message: (key, args) => `${key}|${args?.channel ?? ''}`, allowSender: () => false,
+    defaults: () => ({}),
+  });
+  host.register();
+  await assert.rejects(async () => { await ipcMain.invoke('first-run-defaults'); }, /err\.ipc\.senderDenied\|first-run/);
+});
+
+test('#546: pasta lembrada só vale absoluta entregue pelo main', async () => {
+  const ipcMain = fakeIpcMain();
+  const host = createFirstRunHost({registrar: ipcMain, dialog: fakeDialog(), win: () => null, message, allowSender: () => true, defaults: () => ({})});
+  host.register();
+  host.rememberDataFolder(42);
+  host.rememberDataFolder(null);
+  const target = path.join(root, 'lembrada', 'Summa');
+  host.rememberDataFolder('relativo/lembrada');
+  await assert.rejects(async () => { await ipcMain.invoke('first-run-prepare', target); }, ptMatches(/pasta de dados válida/));
+  assert.equal(fs.existsSync(target), false, 'relativa lembrada não vira concessão');
+  host.rememberDataFolder(target);
+  assert.deepEqual(await ipcMain.invoke('first-run-prepare', target), {path: target});
+});
+
+test('#546: payload do arrasto fora da forma recusa com a frase da soltura', async () => {
+  const {ipcMain} = harness();
+  for (const payload of [null, 'texto', 42, {paths: 'não-lista'}, {semPaths: []}]) {
+    await assert.rejects(async () => { await ipcMain.invoke('first-run-resolve-drop', payload); }, ptMatches(/Solte PDFs ou uma pasta/), JSON.stringify(payload));
+  }
+});

@@ -52,3 +52,85 @@ test('#690-1: resposta com itens é a lista mostrada', async () => {
   assert.match(rows[0].className, /^conv-row/);
   assert.equal(rows[0].dataset?.id, '/nova.jsonl');
 });
+
+/* Mutantes (#546): a lista consultada durante uma troca não pode pintar na
+   matéria nova — a consulta se repete até o par matéria/sessões estabilizar. */
+test('troca de matéria durante a consulta repete a consulta', async () => {
+  let calls = 0;
+  primeConversations(async () => {
+    calls += 1;
+    if (calls === 1) {
+      S.currentCourseId = 'curso-y';
+      return [{id: '/velha.jsonl', title: 'Conversa velha', preview: 'oi', at: 1, engine: 'opencode'}];
+    }
+    return [{id: '/nova.jsonl', title: 'Conversa nova', preview: 'oi', at: 2, engine: 'opencode'}];
+  });
+  await renderConversations();
+  assert.equal(calls, 2, 'a resposta da matéria antiga é descartada e a consulta se repete');
+  assert.equal(elFor('#conv-list').children[0].dataset?.id, '/nova.jsonl');
+});
+
+test('troca das sessões em memória durante a consulta repete a consulta', async () => {
+  let calls = 0;
+  primeConversations(async () => {
+    calls += 1;
+    if (calls === 1) {
+      S.sessions = [{path: '/outra.jsonl', label: 'Outra', preview: '', started: 3, engine: 'opencode'}];
+      return [{id: '/velha.jsonl', title: 'Conversa velha', preview: 'oi', at: 1, engine: 'opencode'}];
+    }
+    return [{id: '/nova.jsonl', title: 'Conversa nova', preview: 'oi', at: 2, engine: 'opencode'}];
+  });
+  await renderConversations();
+  assert.equal(calls, 2);
+  assert.equal(elFor('#conv-list').children[0].dataset?.id, '/nova.jsonl');
+});
+
+test('resposta nula do host usa o fallback em memória sem toast de falha', async () => {
+  primeConversations(async () => null);
+  await renderConversations();
+  const rows = elFor('#conv-list').children;
+  assert.equal(rows.length, 1, 'a sessão em memória é a mostrada');
+  assert.equal(rows[0].dataset?.id, '/velha.jsonl');
+  assert.equal(elFor('#toast').children.length, 0, 'nula não é falha do IPC');
+  assert.deepEqual(loggedLines, [], 'nada vai para o log');
+});
+
+function rowParts(row) {
+  const line = row.children[0];
+  const meta = row.children[1];
+  const preview = row.children[2] || null;
+  return {line, meta, preview};
+}
+
+test('a conversa atual ganha a classe current e a etiqueta na primeira linha', async () => {
+  primeConversations(async () => [{id: '/atual.jsonl', title: 'Estudando limites', preview: 'quero revisar', at: 2, engine: 'opencode'}]);
+  await renderConversations();
+  const row = elFor('#conv-list').children[0];
+  assert.equal(row.className, 'conv-row current');
+  const tags = rowParts(row).line.children.filter((child) => child.className === 'conv-tag');
+  assert.equal(tags.length, 1, 'a etiqueta de atual aparece uma vez');
+});
+
+test('prévia que só repete o título não vira segunda linha', async () => {
+  primeConversations(async () => [
+    {id: '/a.jsonl', title: 'Estudando limites', preview: 'Estudando limites e mais um pouco', at: 2, engine: 'opencode'},
+    {id: '/b.jsonl', title: 'Estudando derivadas', preview: 'quero revisar derivadas', at: 2, engine: 'opencode'},
+  ]);
+  await renderConversations();
+  const [first, second] = elFor('#conv-list').children;
+  assert.equal(rowParts(first).preview, null, 'o começo da prévia já é o título');
+  assert.equal(rowParts(second).preview.className, 'conv-preview', 'prévia nova aparece');
+  assert.equal(rowParts(second).preview.textContent, 'quero revisar derivadas');
+});
+
+test('metadados: data só com carimbo, motor só quando não é o padrão, modelo fora do catálogo', async () => {
+  primeConversations(async () => [
+    {id: '/a.jsonl', title: 'Sem data', preview: 'Sem data', at: 0, engine: 'opencode'},
+    {id: '/b.jsonl', title: 'Com tudo', preview: 'Com tudo', at: Date.now(), engine: 'claude', model: 'prov/meu-modelo'},
+  ]);
+  await renderConversations();
+  const [bare, full] = elFor('#conv-list').children;
+  assert.equal(rowParts(bare).meta.hidden, true, 'sem data, sem modelo e motor padrão: faixa vazia some');
+  assert.equal(rowParts(full).meta.hidden, false, 'com carimbo a faixa aparece');
+  assert.match(rowParts(full).meta.textContent, /meu-modelo/, 'modelo fora do catálogo é mostrado pelo id');
+});
