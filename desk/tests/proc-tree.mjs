@@ -450,13 +450,23 @@ export async function closeApp(app,{timeout=15000,ledgerDir='',requestQuit=()=>a
    erro diz as duas coisas. O `launchDesk` envolve o `close` de todo app com
    isto, então teste nenhum precisa lembrar. */
 export async function runAppClose(app,{timeout=15000,ledgerDir='',close=()=>app.close()}={}){
+ /* Electron já saído dispensa o `app.close()` (#821 rodada 2): o handler de
+    fechamento do servidor do Playwright faz um segundo `evaluate(app.quit)`
+    num main que já está saindo/morto e fica pendurado esperando a resposta
+    dele — pendurado, segura os transportes (WS do inspetor/DevTools) e o
+    loop do processo do teste depois do PASS. Quem chamou já derrubou o app
+    (closeApp antes, no withArtifacts): os transportes fecham com o processo
+    morto e não há o que colher. Processo vivo segue o caminho de sempre. */
+ let proc=null;
+ try{proc=app.process();}catch{/* app fake/já desmontado: segue para o close */}
+ if(proc&&(proc.exitCode!=null||proc.signalCode!=null))return;
  const closing=close();
  let timer=null;
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(`sem resposta em ${Math.round(timeout/1000)} s`)),timeout);});
  try{await Promise.race([closing,deadline]);}
  catch(error){
   clearTimeout(timer);
-  await closeApp(app,{ledgerDir}).catch(()=>{});
+  await closeApp(app,{ledgerDir,timeout}).catch(()=>{});
   throw Error(`o app.close() não terminou (${error.message}); fechamento forçado pelo closeApp`);
  }
  clearTimeout(timer);

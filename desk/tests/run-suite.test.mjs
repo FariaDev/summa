@@ -150,11 +150,11 @@ test('a linha de status de repetido carrega o estouro; a normal não carrega nad
  assert.match(formatStatusLine({status:'falha',retried:true,timeoutSeconds:300},'cards-ui.mjs',605),/^FALHA \(repetido após estouro de 300s\) /);
 });
 
-/** App fake que nunca fecha: o prazo do runAppClose tem de liquidar rápido. */
+/** App fake que nunca fecha nem sai: o prazo do runAppClose tem de liquidar rápido. */
 function hangingApp(){
  return {
   close:()=>new Promise(()=>{}),
-  process:()=>({pid:999999,exitCode:1,signalCode:null,stdio:[],once(){}}),
+  process:()=>({pid:999999,exitCode:null,signalCode:null,stdio:[],once(){}}),
   evaluate:async()=>{},
  };
 }
@@ -163,6 +163,16 @@ test('app.close() preso liquidado no prazo força o fechamento e diz isso (#612)
  const started=Date.now();
  await assert.rejects(runAppClose(hangingApp(),{timeout:150}),/o app\.close\(\) não terminou.*fechamento forçado pelo closeApp/);
  assert.ok(Date.now()-started<10000,'não ficou preso no close cru');
+});
+
+/* #821 rodada 2: com o Electron já saído pelo closeApp, o app.close() do
+   Playwright repetiria o evaluate de quit num main morto — pendurado ali,
+   ele segura os transportes e o loop do teste. Processo saído dispensa. */
+test('app já saído dispensa o app.close() (#821)',async()=>{
+ let closed=false;
+ const app={close:async()=>{closed=true;},process:()=>({pid:999999,exitCode:0,signalCode:null,stdio:[],once(){}}),evaluate:async()=>{}};
+ await runAppClose(app,{timeout:1000});
+ assert.equal(closed,false,'o close do Playwright nem é chamado com o processo já morto');
 });
 
 test('app.close() que responde passa direto, sem forçar nada (#612)',async()=>{
