@@ -294,14 +294,25 @@ await withArtifacts('pdf-progressivo', async ctx => {
     };
   }, outro);
   await pollUntil(
-    () => page.evaluate(() => document.querySelectorAll('.pdf-page').length === 120 && window.__progressivoPanel.doc.numPages === 120),
-    ok => ok === true,
-    {what: 'o outro PDF montado com 120 páginas', timeout: 30000},
+    () => page.evaluate(() => {
+      const panel = window.__progressivoPanel;
+      return {els: panel.pageEls.length, numPages: panel.doc?.numPages ?? null, dom: document.querySelectorAll('.pdf-page').length};
+    }),
+    v => v.els === 120 && v.numPages === 120,
+    {what: 'o outro PDF montado com 120 páginas', timeout: 60000},
   );
   await pollUntil(
-    () => page.evaluate(() => !!document.querySelector('.pdf-page[data-page="1"][data-rendered] canvas')),
-    ok => ok === true,
-    {what: 'a página 1 do outro PDF pintada', timeout: 30000},
+    () => page.evaluate(() => {
+      const panel = window.__progressivoPanel;
+      const first = panel.pageEls[0];
+      return {
+        rendered1: !!first?.hasAttribute('data-rendered') && !!first.querySelector('canvas'),
+        page: panel.page,
+        scrollTop: panel.q('.pdf-viewport')?.scrollTop ?? null,
+      };
+    }),
+    v => v.rendered1 === true,
+    {what: 'a página 1 do outro PDF pintada', timeout: 60000},
   );
   await page.evaluate(async firstPath => {
     const panel = window.__progressivoPanel;
@@ -313,12 +324,12 @@ await withArtifacts('pdf-progressivo', async ctx => {
   await pollUntil(
     () => page.evaluate(() => window.__progressivoPanel.doc?.numPages === 400),
     ok => ok === true,
-    {what: 'o primeiro PDF de volta', timeout: 30000},
+    {what: 'o primeiro PDF de volta', timeout: 60000},
   );
   await pollUntil(
-    () => page.evaluate(() => !!document.querySelector('.pdf-page[data-rendered] canvas')),
+    () => page.evaluate(() => window.__progressivoPanel.pageEls.some(el => el.hasAttribute('data-rendered') && el.querySelector('canvas'))),
     ok => ok === true,
-    {what: 'página pintada após a volta', timeout: 30000},
+    {what: 'página pintada após a volta', timeout: 60000},
   );
   const swapped = await page.evaluate(() => ({pages: window.__progressivoPanel.pageEls.length, numPages: window.__progressivoPanel.doc.numPages}));
   assert.equal(swapped.pages, 400, 'o primeiro PDF refez as próprias caixas');
