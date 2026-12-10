@@ -3,7 +3,7 @@ import {S,connect,reconnectAfterBridgeStop,toast} from './state.mjs';
 import {t,LANGUAGE_EVENT} from './ui-text.mjs';
 import {providerIcon} from './provider-icons.mjs';
 import {loginBinary} from './setup/setup-view.mjs';
-import {CURATED,providerLoginAction,providersResult} from './opencode-providers-state.mjs';
+import {CURATED,providerLoginAction,providersResult,providersSettled} from './opencode-providers-state.mjs';
 
 /* Entrada por conta do OpenCode na janela (#login no app): a lista dos que
    já estão conectados, o botão Entrar de ChatGPT e Grok, e um "Outro serviço"
@@ -97,11 +97,13 @@ function createPanel(root,variant){
  let keyFor='';
  let keyHint='';
  let genericId='';
- let timer=0;
+ let timer=0,fallbackTimer=0;
 
  /** @param {string} messageKey */
  const fail=(messageKey)=>{login={.../** @type {LoginState} */(login),phase:'failed',message:messageKey};clearTimer();repaint();};
  const clearTimer=()=>{if(timer)window.clearTimeout(timer);timer=0;};
+ /* Lista só com linhas-reserva = catálogo frio do serve: reconsulta sozinho até assentar, sem travar no Copiar. */
+ function scheduleFallbackRetry(){if(fallbackTimer)window.clearTimeout(fallbackTimer);fallbackTimer=result.state==='ready'&&!providersSettled(result)&&!(login&&['starting','waiting','code','finishing'].includes(login.phase))?window.setTimeout(()=>{fallbackTimer=0;if(root.isConnected)refresh({force:true}).catch(()=>{});},15000):0;}
 
  function schedule(){
   clearTimer();
@@ -144,7 +146,7 @@ function createPanel(root,variant){
   if(result.state!=='ready')return;
   try{
    const next=providersResult(await window.desk.opencodeProviders());
-   if(next.state==='ready'){result=next;loaded=true;repaint();}
+   if(next.state==='ready'){result=next;loaded=providersSettled(result);repaint();scheduleFallbackRetry();}
   }catch{/* o login já deu certo; a próxima abertura confere de novo */}
  }
 
@@ -403,6 +405,8 @@ function createPanel(root,variant){
    nodes.push(list,genericBlock());
   }
   root.replaceChildren(...nodes);
+  /* A primeira abertura lê este sinal para manter o painel visível com o tutor ligado enquanto nada estiver conectado. */
+  if(result.state==='ready'){const anyConnected=String(result.providers.some(p=>p.status==='connected')||result.others.some(p=>p.status==='connected'));if(root.dataset.connected!==anyConnected){root.dataset.connected=anyConnected;window.dispatchEvent(new CustomEvent('desk-providers-result',{detail:{anyConnected:anyConnected==='true'}}));}}
  }
 
  async function refresh({force=false}={}){
@@ -414,9 +418,9 @@ function createPanel(root,variant){
   result={...result,state:'loading'};
   repaint();
   loading=(async()=>{
-   try{result=providersResult(await window.desk.opencodeProviders());loaded=result.state==='ready';}
-   catch{result={...result,state:'unreachable'};loaded=false;}
-   finally{loading=null;repaint();}
+   try{result=providersResult(await window.desk.opencodeProviders());}
+   catch{result={...result,state:'unreachable'};}
+   finally{loading=null;loaded=providersSettled(result);repaint();scheduleFallbackRetry();}
   })();
   return loading;
  }
