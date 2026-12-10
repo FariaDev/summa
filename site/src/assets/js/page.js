@@ -35,6 +35,9 @@ function moveTab(section, e) {
   e.preventDefault();
   selectTab(section, tabs[next].dataset.tab);
   tabs[next].focus();
+  // O foco sozinho não rola a fileira quando a aba só espreita alguns pixels (EN a 390 px):
+  // revela a aba inteira sem mexer no resto da página (rodada 3, achado 12).
+  tabs[next].scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 
 // Liga cada aba ao seu painel por id, para o leitor de tela anunciar o par.

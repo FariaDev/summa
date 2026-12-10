@@ -58,6 +58,15 @@ async function scenario(browser, base, lang) {
   const tap = (s) => page.evaluate((sel) => document.querySelector(sel).click(), s);
   const setValue = (s, v) => page.evaluate(([sel, val]) => { const el = document.querySelector(sel); el.value = val; el.dispatchEvent(new Event('input', {bubbles: true})); }, [s, v]);
 
+  // Experimente (rodada 3, achado 10): o item do menu rola até a demo e ela acorda ao
+  // aparecer — a tentativa se escreve sozinha e o Conferir ganha o ponto de convite.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.click('.tabs a[href="#demo"]');
+  await page.waitForFunction(() => document.querySelectorAll('#ink g[data-n]').length > 0, null, {timeout: 15000});
+  ok(true, 'Experimente: a demo acorda ao chegar, sem clique na moldura');
+  await page.waitForFunction(() => document.querySelector('#d-check').classList.contains('coach'), null, {timeout: 15000});
+  ok(true, 'Experimente: o Conferir acende o convite sozinho');
+
   // Download: o fixture tem AppImage na v1.4.0, e o Chromium sem tela se diz Linux.
   ok((await page.$eval('#get-btn', (e) => e.href)) === 'https://example.test/Summa-1.4.0-x86_64.AppImage', 'botão aponta para o AppImage');
   ok((await txt('.os-label')) === `${c.text.downloadFor} Linux`, 'rótulo do sistema');
@@ -324,6 +333,31 @@ async function scenario(browser, base, lang) {
         const fade = await page.$eval('.course-tabs', (e) => getComputedStyle(e).maskImage);
         const estreito = await page.$eval('.stage-wrap', (e) => e.getBoundingClientRect().width <= 540);
         ok(estreito ? fade.includes('linear-gradient') : fade === 'none', `largura ${w}: fade na fileira de abas ${estreito ? 'presente' : 'ausente'} (${fade.slice(0, 40)})`);
+        if (w === 390) {
+          // Conectar em 390 (rodada 3, achado 12): fileira única que rola, com véu na borda;
+          // End pelo teclado leva o foco — e a fileira — até a última aba.
+          const row = await page.evaluate(() => {
+            const box = document.querySelector('#conectar .os-tabs');
+            const tops = [...box.querySelectorAll('button')].map((t) => t.offsetTop);
+            return {oneRow: tops.every((t) => t === tops[0]), scrollable: box.scrollWidth > box.clientWidth,
+              fade: getComputedStyle(box).maskImage.includes('linear-gradient')};
+          });
+          ok(row.oneRow && row.scrollable && row.fade, `largura 390: abas de Conectar em fileira única que rola, com véu (${JSON.stringify(row)})`);
+          await page.focus('#conectar [role=tab][data-tab=go]');
+          await page.keyboard.press('End');
+          // A rolagem da fileira ao focar pode andar junto da rolagem da página: espera assentar.
+          await page.waitForFunction(() => {
+            const box = document.querySelector('#conectar .os-tabs'), last = box.querySelector('[data-tab=other]');
+            const b = box.getBoundingClientRect(), t = last.getBoundingClientRect();
+            return document.activeElement === last && box.scrollLeft > 0 && t.left >= b.left - 1 && t.right <= b.right + 1;
+          }, null, {timeout: 5000}).catch(() => {});
+          const vis = await page.evaluate(() => {
+            const box = document.querySelector('#conectar .os-tabs'), last = box.querySelector('[data-tab=other]');
+            const b = box.getBoundingClientRect(), t = last.getBoundingClientRect();
+            return {focused: document.activeElement === last, inside: t.left >= b.left - 1 && t.right <= b.right + 1, scrollLeft: box.scrollLeft};
+          });
+          ok(vis.focused && vis.inside && vis.scrollLeft > 0, `largura 390: End foca a última aba e a fileira rola até ela (${JSON.stringify(vis)})`);
+        }
       }
     }
     if (shots && (w === 1440 || w === 390)) await page.screenshot({path: join(shots, `site-${lang}-${w}.png`), fullPage: true});

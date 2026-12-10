@@ -615,9 +615,10 @@ footer nav a:hover{background:var(--hover);color:var(--fg)}
  /* Em EN o cabeçalho não cabe a 390 px com o rótulo (o tema espremia e a língua quebrava de
     linha): fica só o ícone, com o nome no aria-label (#799). Em PT o rótulo fica. */
  :lang(en) .top-actions .btn.primary{font-size:0;gap:0}
- /* A 390 px as abas de Conectar estouravam a faixa e cortavam Grok, Grátis e Outros:
-    quebram para a linha de baixo, todas à vista, sem rolagem escondida (#579). */
- .os-tabs{flex-wrap:wrap;height:auto}
+ /* A 390 px as cinco abas não cabem: em vez de quebrar em duas fileiras (que parecia duas
+    barras de abas), a fileira rola como a de matérias da demo, com o véu na borda direita
+    dizendo que continua (#756, rodada 3 achado 12; substitui a quebra da #579). */
+ .os-tabs{mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-7)),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--space-7)),transparent)}
  .os-tabs button{height:var(--bar);padding:0 var(--space-3)}
  /* Área de toque de 44 px sem mudar a caixa visual (#799): o ::before centrado estica o
     alvo além do que se pinta; as margens e os tamanhos do cabeçalho ficam os de antes. */
