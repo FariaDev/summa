@@ -94,7 +94,9 @@ await withArtifacts('ggb-note-language', async (ctx) => {
   });
   await page.locator('#course-tabs [data-id="geogebra"]').click();
   const note = page.locator('#ggb-board-note');
-  await note.waitFor();
+  /* No carregando a nota fica oculta (o estado do miolo é quem fala); o texto
+     dela segue existindo e trocando de idioma por baixo. */
+  await note.waitFor({state: 'attached'});
   const win = await pageWindow(app, page);
   await win.evaluate(function failGeoGebraView(window) {
     window.webContents.send('ggb-ready', {ok: false});
