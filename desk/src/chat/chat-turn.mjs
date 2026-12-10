@@ -7,6 +7,7 @@ import {createWorkLogView} from '../worklog/worklog-view.mjs';
 import {activitySlots,assistantAnchors,turnState} from './chat-turn-state.mjs';
 import {retireHostRun,retireTurnTools} from './chat-event-guards.mjs';
 import {message,updateMessage} from './chat-message-view.mjs';
+import {decorateFailedTurn} from './chat-retry.mjs';
 
 /* Coluna do tutor — o turno ao vivo: blocos de fala por mensagem e índice,
    diário de trabalho, ferramentas, slots de atividade e o recolhimento.
@@ -172,7 +173,7 @@ function openSegment(){
  openTurnLog();
  const {seg,created}=timeline.openSegment(turnState.turnTrack,{at:(turnState.turnLog?.steps||[]).length,now:Date.now()});
  if(created){
-  seg.view=createWorkLogView();
+  seg.view=createWorkLogView({decorate:decorateFailedTurn});
   $('#messages').append(seg.view.el);
   renderSegment(seg,{live:true});
   paintLive();

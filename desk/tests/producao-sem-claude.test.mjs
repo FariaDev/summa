@@ -1,4 +1,4 @@
-/* Produção sem o Claude (#721 etapas 2 e 3): trava do estado final.
+/* Produção sem o Claude (#721 etapas 2, 3 e 4): trava do estado final.
    1. Nenhum arquivo de produção exige/importa `claude-*` nem o SDK
       `@anthropic-ai/claude-agent-sdk` (equivalente a:
       rg "require\\(.*claude-|import\\(.*claude-|claude-agent-sdk" desk core
@@ -42,14 +42,20 @@ test('produção não exige nem importa claude-* nem o SDK do Claude', () => {
   assert.deepEqual(offenders, [], `dependência de Claude em produção: ${offenders.join(', ')}`);
 });
 
+test('catálogos: o erro de tipo de executável lista só os tipos do diálogo', () => {
+  for (const locale of ['pt-BR', 'en']) {
+    const text = JSON.parse(read(`desk/src/locales/${locale}.json`))['err.executable.kind'];
+    assert.match(text, /xournal/, `${locale}: cita xournal`);
+    assert.match(text, /opencode/, `${locale}: cita opencode`);
+    assert.doesNotMatch(text, /\b(pi|claude)\b/i, `${locale}: não cita tipo sem diálogo`);
+  }
+});
+
 test('catálogos: só as chaves legadas com claude', () => {
   const allowed = new Set([
-    'engine.claudeExperimental',
     'err.claude.recordMissingShort',
     'err.pkg.badClaude',
     'err.pkg.unreadableClaude',
-    'releaseNotes.login.claude',
-    'releaseNotes.login.claudeHint',
   ]);
   for (const locale of ['pt-BR', 'en']) {
     const keys = Object.keys(JSON.parse(read(`desk/src/locales/${locale}.json`)))
@@ -156,11 +162,9 @@ const LEFTOVERS = {
   'desk/src/pdf/marked-pages.mjs': 'comentário histórico, sem dependência funcional',
   'desk/src/prototype-mixins.cjs': 'comentário histórico, sem dependência funcional',
   'desk/src/provider-icons.mjs': 'provedor/modelos claude-agent do catálogo do OpenCode',
-  'desk/src/release-notes-ui.mjs': 'provedor/modelos claude-agent do catálogo do OpenCode',
   'desk/src/session-labels.mjs': 'rótulos/reconhecimento de sessões antigas',
   'desk/src/settings/settings-search.mjs': 'comentário histórico, sem dependência funcional',
   'desk/src/setup/first-run.mjs': 'comentário histórico, sem dependência funcional',
-  'desk/src/sidechat/sidechat.mjs': 'leitura de sessões/pacotes antigos (engine claude)',
   'desk/src/state.mjs': 'comentário histórico, sem dependência funcional',
   'desk/src/study-data/README.md': 'pacotes/backup antigos com conversas do Claude',
   'desk/src/study-data/adopt-package.cjs': 'pacotes/backup antigos com conversas do Claude',

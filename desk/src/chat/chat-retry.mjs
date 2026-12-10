@@ -7,13 +7,17 @@ import { UNKNOWN_RETRY_KEY, retryFailureKey } from '../retry-text.mjs';
 /* "Tentar de novo" na linha de metadados da ÚLTIMA resposta do tutor (#164).
    O botão nasce só no último balão do tutor e se muda para o novo quando a
    resposta seguinte termina; durante o turno fica desabilitado, não some.
-   A recusa vem por código do serviço e a frase sai do catálogo de idioma. */
+   A recusa vem por código do serviço e a frase sai do catálogo de idioma.
+   O turno que falhou sem resposta ganha o mesmo botão no diário (achado 2 da
+   rodada 3 de UI/UX): o clique refaz a última pergunta — reenvio manual, por
+   decisão do Lucas, nunca automático — e, quando a falha é a recusa do
+   modelo, um atalho abre o popover de modelo que já existe. */
 
 const RETRY_CLASS = 'msg-retry';
 let calling = false;
 
 function retryButtons() {
-  return [...document.querySelectorAll(`#messages .message-actions .${RETRY_CLASS}`)];
+  return [...document.querySelectorAll(`#messages .${RETRY_CLASS}`)];
 }
 
 function paintRetry(button) {
@@ -54,6 +58,10 @@ export function markRetryAnswer(el) {
     clearRetryAnswer();
     return null;
   }
+  /* O turno falhado mais novo já tem o refazer no diário: ele manda no botão
+     único até uma resposta nova nascer depois dele. */
+  const errorRetry = document.querySelector('#messages .work-error-actions .msg-retry');
+  if (errorRetry && (el.compareDocumentPosition(errorRetry) & Node.DOCUMENT_POSITION_FOLLOWING)) return null;
   const actions = el.querySelector?.('.message-actions');
   if (!actions) return null;
   for (const other of retryButtons()) if (other.parentElement !== actions) other.remove();
@@ -69,6 +77,70 @@ export function markRetryAnswer(el) {
 /** Tira o botão do DOM (troca de motor, conversa recarregada ou turno refeito). */
 export function clearRetryAnswer() {
   for (const button of retryButtons()) button.remove();
+}
+
+/* Atalho para o popover de modelo que já existe: clica o indicador, como a
+   dica do seletor faz (#128); já aberto, não fecha por engano. O rótulo é o
+   nome acessível do próprio popover (`composer.modelPopAria`). */
+function makeModelButton() {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'model-connect work-model-action';
+  button.textContent = t('composer.modelPopAria');
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    const pop = $('#model-pop');
+    if (pop && !pop.hidden) return;
+    (/** @type {HTMLElement|null} */ (document.querySelector('#model-indicator')))?.click();
+  });
+  return button;
+}
+
+/** As classes de erro que já existem no chat, sem texto novo por erro: o
+ * turno fechado em `error` (ou a ferramenta que falhou sem motivo no log) e,
+ * dentro dele, a recusa do modelo — a marca `marca-modelo` do turno vivo ou
+ * o passo que o histórico reconstruiu da `turnMark` (`modelRefusal`).
+ * @param {any} log log do segmento já fechado
+ * @returns {{failed: boolean, modelRefusal: boolean}}
+ * @example errorKindOf({reason:'error',steps:[{id:'marca-modelo',status:'error'}]}) // {failed:true, modelRefusal:true}
+ */
+export function errorKindOf(log) {
+  const steps = Array.isArray(log?.steps) ? log.steps : [];
+  const reason = String(log?.reason || '');
+  const failed = reason === 'error' || (!reason && steps.some(step => step?.status === 'error'));
+  const modelRefusal = failed && steps.some(step => step?.id === 'marca-modelo' || step?.modelRefusal === true);
+  return {failed, modelRefusal};
+}
+
+/**
+ * Decora o diário de um turno falhado com a saída do aluno (achado 2 da
+ * rodada 3 de UI/UX): o MESMO `msg-retry` das respostas — o clique refaz a
+ * última pergunta, sem reenvio automático — e, quando a falha é a recusa do
+ * modelo, o atalho que abre o popover de modelo. Um botão só por conversa:
+ * o refazer do erro tira o da resposta anterior, e uma resposta nova tira o
+ * do erro (`markRetryAnswer`). Chamado pela visão do diário a cada pintura
+ * de turno fechado; o limite do grátis fica fora (já tem o aviso dele).
+ * @param {HTMLElement} root o `article.work` do turno
+ * @param {any} log log do segmento
+ * @param {boolean} live turno ainda aberto não ganha ação
+ * @param {{isFreeLimit?: boolean}} [options]
+ * @returns {void}
+ * @example decorateFailedTurn(workEl, {reason:'error', steps:[{id:'marca-modelo', status:'error'}]}, false);
+ */
+export function decorateFailedTurn(root, log, live, {isFreeLimit = false} = {}) {
+  root.querySelector('.work-error-actions')?.remove();
+  if (live || isFreeLimit) return;
+  const {failed, modelRefusal} = errorKindOf(log);
+  if (!failed) return;
+  const canRetry = capabilities().retryLastTurn === true;
+  const hasModelButton = modelRefusal && !!document.querySelector('#model-indicator');
+  if (!canRetry && !hasModelButton) return;
+  for (const other of retryButtons()) if (!root.contains(other)) other.remove();
+  const actions = document.createElement('div');
+  actions.className = 'work-error-actions';
+  if (canRetry) actions.append(makeRetryButton());
+  if (hasModelButton) actions.append(makeModelButton());
+  root.append(actions);
 }
 
 /* O que pertence ao último turno: a resposta, o diário de leituras e os quadros

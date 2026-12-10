@@ -30,7 +30,6 @@ export const EXCEPTIONS = new Map([
   ['releaseNotes.login.goHint', 'janela de novidades: preço, modelos e como conectar em uma frase só'],
   ['releaseNotes.todo.loginFoot', 'janela de novidades: frase inteira que explica a mudança do Pi para o OpenCode'],
   ['releaseNotes.todo.loginHint', 'janela de novidades: frase inteira que explica a mudança do Pi para o OpenCode'],
-  ['releaseNotes.login.claudeHint', 'janela de novidades: frase inteira que explica a mudança do Pi para o OpenCode'],
   ['releaseNotes.login.grokHint', 'janela de novidades: frase inteira que explica a mudança do Pi para o OpenCode'],
   ['releaseNotes.opencode.lead', 'janela de novidades: frase inteira que explica a mudança do Pi para o OpenCode'],
   ['about.credit.chartjs', 'crédito legal (licença do Chart.js)'],

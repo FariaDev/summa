@@ -365,7 +365,8 @@ function fillIcons(root,log,live){
  else delete root.dataset.failed;
 }
 
-export function createWorkLogView(){
+/** @param {{decorate?: ((root: HTMLElement, log: any, live: boolean, options: {isFreeLimit?: boolean}) => void)|null}} [deps] */
+export function createWorkLogView({decorate=null}={}){
  /* A âncora (`article.work[data-live][data-expanded]`) é o nó do próprio
     `core/worklogview.bend`: o host não repete a forma (classe/data-*) — só
     troca os filhos a cada render. Os SVG de `icons.mjs` seguem sendo asset do
@@ -373,7 +374,7 @@ export function createWorkLogView(){
  const root=build(core.workLog(workRowFrom({steps:[]},{live:true,expanded:true})));
 
  const openIds=new Set();
- let log=null,live=false,timer=0,touched=false,expanded=true,note='',stepSeeded=false;
+ let log=null,live=false,timer=0,touched=false,expanded=true,note='',stepSeeded=false,freeLimit=false;
 
  const handlers={
   toggleWork(){
@@ -400,6 +401,9 @@ export function createWorkLogView(){
   fillIcons(fresh,log,live);
   preserveFocus(root,()=>patchTree(root,fresh,sameIconSlot));
   for(const s of log?.steps||[])if(s.resultMarker)root.querySelector(`.work-step[data-key="${CSS.escape(s.id)}"]`)?.setAttribute('data-history-media-output',s.resultMarker.id);
+  /* O decorador do anfitrião (ações do turno falhado) roda depois do patch,
+     a cada pintura: dobrar o diário repinta e não pode apagar a saída. */
+  decorate?.(root,log,live,{isFreeLimit:freeLimit});
   if(connected)applyChatScroll('stream',null,distance);
  }
 
@@ -425,6 +429,7 @@ export function createWorkLogView(){
   log=nextLog;
   const wasLive=live;
   live=!!isLive;
+  freeLimit=!!isFreeLimit;
   note=nextNote;
   if(live){
    if(!wasLive&&!touched)expanded=true;

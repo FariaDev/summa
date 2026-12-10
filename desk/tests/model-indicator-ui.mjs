@@ -143,8 +143,10 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'model-indicator','o foco volta ao indicador');
  /* clique fora fecha; clicar no indicador alterna */
  await openModelPop(page);
- /* o popover abre para cima, sobre o campo (#42): clicar fora é clicar nas mensagens */
- await page.locator('#messages').click({position:{x:20,y:20}});
+ /* o popover abre para cima, sobre o campo (#42): clicar fora é clicar nas mensagens,
+    3px abaixo do cabeçalho — o topo do popover nunca passa do pé dele (o fitPop
+    corta a altura nisso), então o ponto fica fora dele mesmo se ele crescer depois */
+ await page.locator('#messages').click({position:{x:20,y:3}});
  await page.locator('#model-pop').waitFor({state:'hidden'});
  await openModelPop(page);
  await indicator.click();
