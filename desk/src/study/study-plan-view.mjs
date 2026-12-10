@@ -1,10 +1,7 @@
 // @ts-check
-/* Plano de estudo na barra de cima (#110): o gatilho "Plano · agora: …" ao lado
-   de Caderno e GeoGebra, e a lista suspensa da matéria aberta (tarefas editáveis
-   no lugar e o bloco de Anotações). As regras estão em `study-plan.mjs`; aqui
-   só o DOM e os eventos. O gatilho e a lista são o `#study-plan-menu` do
-   index.html: o clique fora e o fechamento com os outros menus são do
-   `nav-menus.mjs`. */
+/* Plano de estudo na barra de cima (#110): o gatilho "Plano · agora: …" ao lado de Caderno e GeoGebra e a lista suspensa da matéria
+   aberta (tarefas editáveis no lugar e o bloco de Anotações). As regras estão em `study-plan.mjs`; aqui só o DOM e os eventos. O
+   gatilho e a lista são o `#study-plan-menu` do index.html: o clique fora e o fechamento com os outros menus são do `nav-menus.mjs`. */
 import {$, S, save, visiblePageRef, toast} from '../state.mjs';
 import {setMenuOpen} from '../nav-menus.mjs';
 import {openRef} from '../nav-loader.mjs';
@@ -38,8 +35,7 @@ function planAvailable(workspace) {
 }
 
 /**
- * Cria um elemento. Texto entra como nó de texto; `value` e `checked` são
- * propriedades (o valor do usuário nunca vira HTML).
+ * Cria um elemento. Texto entra como nó de texto; `value`/`checked` são propriedades (o valor do usuário nunca vira HTML).
  * @param {string} tag
  * @param {Record<string, string | boolean | number>} [props]
  * @param {Array<Node | string | null | undefined | false>} [children]
@@ -155,9 +151,7 @@ function renderPop() {
   const nowId = plan.currentTaskId(cur);
   const canLink = !!visiblePageRef();
   const notes = make('textarea', {id: 'study-plan-notes', 'data-action': 'notes', rows: '2', maxlength: String(plan.PLAN_LIMITS.notes), 'aria-label': t('plan.notes'), value: cur.notes});
-  /* Sem tarefas, uma frase de convite no padrão do vazio do Caderno/Livre
-     diz o que escrever em "Nova tarefa" (rodada 3, achado 5). */
-  const emptyInvite = cur.tasks.length ? null : make('p', {class: 'study-plan-empty review-empty'}, [t('plan.empty')]);
+  const emptyInvite = cur.tasks.length ? null : make('p', {class: 'study-plan-empty review-empty'}, [t('plan.empty')]); // sem tarefas, o convite do vazio diz o que escrever (rodada 3, achado 5)
   pop.replaceChildren(
     make('div', {class: 'study-plan-head'}, [
       make('span', {}, [t('plan.title')]),
