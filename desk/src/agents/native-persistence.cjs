@@ -13,15 +13,18 @@ const {MAX_NATIVE_TURNS} = require('./native-turns.cjs');
  */
 
 /**
- * A primeira fala do aluno, cortada para a lista de sessões.
- * @param {AgentMessage[]} messages @param {string} fallback
+ * A prévia guardada é o título da sessão e manda; sem ela, a primeira fala do
+ * aluno, cortada para a lista de sessões. Regravar a prévia a partir das
+ * mensagens apagava o título na reabertura (#904).
+ * @param {AgentMessage[]} messages @param {string} fallback prévia já guardada
  * @returns {string}
  * @example previewOf([{role: 'user', content: [{type: 'text', text: 'oi'}]}], '') // 'oi'
  */
 function previewOf(messages, fallback) {
+  if (fallback) return fallback;
   const first = messages.find((item) => item.role === 'user');
   const text = first?.content?.find((part) => part.type === 'text');
-  return (text && 'text' in text ? String(text.text).slice(0, 160) : '') || fallback;
+  return text && 'text' in text ? String(text.text).slice(0, 160) : '';
 }
 
 /**

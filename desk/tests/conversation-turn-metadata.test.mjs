@@ -139,6 +139,9 @@ test('queda depois da gravação completa não duplica a pergunta ao reabrir (#9
 
   const recovered = conversations.recoverNativeConversation(file, {runtime});
   assert.deepEqual(recovered.messages, [pergunta, resposta], 'a pergunta não volta de novo');
+  assert.deepEqual(recovered.delivery, {id: 'envio-1', status: 'settled'},
+    'o turno terminou e está no descritor: o sidecar velho não vira entrega incerta');
+  assert.deepEqual(stored(file).delivery, {id: 'envio-1', status: 'settled'}, 'o descritor continua settled');
   assert.equal(fs.existsSync(sidecarOf(file)), false, 'o sidecar velho foi descartado na reabertura');
 
   const before = fs.readFileSync(file, 'utf8');

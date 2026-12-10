@@ -67,7 +67,7 @@ const {validNativeId, nextNativeId} = require('./native-identity.cjs');
 const {
   PATCH_ERROR_CODE, DELIVERY_STATUSES, MAX_DELIVERY_ID, TURN_METADATA_SUFFIX,
   validateDelivery, writeJsonAtomic: writeDescriptorAtomic, writeTurnMetadata,
-  turnMetadataPatch, turnMetadataExists, clearTurnMetadata, pendingMessagesForRecovery, pendingMessagesOf,
+  turnMetadataPatch, turnMetadataExists, clearTurnMetadata, pendingMessagesForRecovery, pendingMessagesOf, recordedTerminalDelivery,
 } = require('./conversation-turn.cjs');
 const {engineVisible} = require('../../visible-engines.cjs'); const {isPlainObject} = require('../plain-object.mts');
 const {MAX_PATH, MAX_HANDOFF_BYTES, HANDOFF_KINDS, ORIGIN_ENGINES, validateOrigin, validateHandoff, validateHandoffOptions, sameValue} = require('./conversation-handoff.cjs');
@@ -462,13 +462,13 @@ function startedFromPiPath(file) {
   }
   const uncertain = ['transmitting', 'accepted'].includes(current.delivery?.status);
   const messages = pendingMessagesForRecovery(file, current.messages);
-  /* #904: já gravada, a pendente entra na fold com as mensagens atuais; sem isso o ramo que a preserva a reescreve e ela duplica. */
-  const recorded = messages === null && pendingMessagesOf(file) !== null;
+  const recorded = messages === null && pendingMessagesOf(file) !== null; /* #904: já gravada entra na fold com as mensagens; sem isso o ramo que a preserva a reescreve e ela duplica. */
+  const recordedTerminal = recorded ? recordedTerminalDelivery(file) : null;
   /* Motor fora da vista (#888): mesma projeção em memória, sem escrever. */
-  if (!engineVisible(managedEngine(file) || current.engine)) return {...current, ...(messages ? {messages} : {}), ...(uncertain ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {})};
+  if (!engineVisible(managedEngine(file) || current.engine)) return {...current, ...(messages ? {messages} : {}), ...((uncertain && !recordedTerminal) ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {})};
   if (uncertain || messages || recorded) {
     return updateNativeConversation(file, {
-      ...(uncertain ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : {}),
+      ...((uncertain && !recordedTerminal) ? {delivery: {id: current.delivery.id, status: 'uncertain'}} : (recordedTerminal ? {delivery: recordedTerminal} : {})),
       ...((messages || (recorded && current.messages)) ? {messages: messages || current.messages} : {}),
     }, {runtime});
   }

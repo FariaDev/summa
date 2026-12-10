@@ -246,6 +246,14 @@ function recordedDelivery(file) {
   }
 }
 
+/* A entrega do descritor, quando terminal (settled/refused): a gravação
+   completa encerrou a entrega, então a pendente velha ao lado não a deixa
+   incerta — a reabertura regrava esta entrega em vez da mesclada do sidecar. */
+function recordedTerminalDelivery(file) {
+  const delivery = recordedDelivery(file);
+  return delivery && DELIVERY_TERMINAL_STATUSES.includes(delivery.status) ? delivery : null;
+}
+
 /* A pendente já foi levada ao descritor? Sem identidade conhecida vale a
    cauda exata (#119). Com as duas entregas, conta só a fala do aluno: na
    gravação completa a resposta entra depois dela, mas nenhuma fala nova. */
@@ -303,4 +311,5 @@ module.exports = {
   appendPendingMessage,
   pendingMessagesOf,
   pendingMessagesForRecovery,
+  recordedTerminalDelivery,
 };
