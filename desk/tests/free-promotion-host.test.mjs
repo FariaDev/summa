@@ -115,3 +115,27 @@ test('writeConfigPreservingExtras cria a pasta quando a config ainda não existe
   writeConfigPreservingExtras(file, normalize({courses: []}));
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).courses, []);
 });
+
+/** `fsyncSync` falso de disco cheio: a descarga no disco falha com ENOSPC. */
+function fakeEnospcFsyncSync() {
+  const error = new Error('ENOSPC: no space left on device, fsync');
+  error.code = 'ENOSPC';
+  throw error;
+}
+
+/* Disco cheio ao gravar o config (#falhas, cenário 3): o arquivo antigo fica
+   intacto byte a byte e a nova tentativa grava o novo conteúdo preservando
+   os extras do usuário. */
+test('disco cheio ao gravar o config preserva o antigo e a nova tentativa grava com os extras', (t) => {
+  const file = path.join(tempDir('config-enospc'), 'config.json');
+  fs.writeFileSync(file, JSON.stringify({minhaChave: 1, courses: [{id: 'a', name: 'A', path: '/a'}]}) + '\n');
+  const before = fs.readFileSync(file, 'utf8');
+  t.mock.method(fs, 'fsyncSync', fakeEnospcFsyncSync);
+  assert.throws(() => writeConfigPreservingExtras(file, normalize({courses: [{id: 'a', name: 'A2', path: '/a'}]})), {code: 'ENOSPC'});
+  t.mock.restoreAll();
+  assert.equal(fs.readFileSync(file, 'utf8'), before, 'o config antigo fica intacto quando a descarga falha');
+  writeConfigPreservingExtras(file, normalize({courses: [{id: 'a', name: 'A2', path: '/a'}]}));
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(saved.minhaChave, 1, 'os extras do usuário sobrevivem à nova tentativa');
+  assert.equal(saved.courses[0].name, 'A2');
+});
