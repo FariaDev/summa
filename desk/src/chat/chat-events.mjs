@@ -5,12 +5,11 @@ import tutorStateCore from '../generated/tutorstate.core.js';
 import {t as uiT,text as uiText} from '../ui-text.mjs';
 import {message as uiMessage} from '../i18n.mjs';
 import {cardToolKind} from '../cards/toolnames.mjs';
-import {claudeActivityNotice,claudeLimitNotice,deskErrorIsFatal} from '../claude-questions.mjs';
+import {deskErrorIsFatal} from '../error-detail.mjs';
 import * as worklog from '../worklog/worklog.mjs';
 import * as timeline from '../timeline.mjs';
 import {activityDetailsOf,appendAssistantDelta,assistantAnchorAfter,closeSegment,declareTool,ensureActivitySlot,ensureAssistantId,markRefusedTurn,nextAssistantId,openSegment,openTurnLog,paintLive,paintMarkedPageImages,rememberToolAnchors,renderSegment,renderTurn,resetAssistantBlock,resetAssistantBuffers,scheduleTurn,settleAssistantBlock,settleTurn,staleEvent,staleSettled,toolResultFor} from './chat-turn.mjs';
 import {assistantAnchors,turnState} from './chat-turn-state.mjs';
-import {applyActivityNotice,applyLimitNotice,clearNotices} from './chat-notices.mjs';
 import {clearLatestAnswer,markLatestAnswer,message,setMessageModel,setMessageTime,updateMessage} from './chat-message-view.mjs';
 import {freeLimitKey} from '../study/free-limit-notice.mjs';
 import {showUnpublishedPreview} from './chat-preview-fallback.mjs';
@@ -239,7 +238,6 @@ function handleChatEvent(e){
   /* `cancelled`/`isError`/`uncertain` (tradução dos motores novos) NÃO são
      sucesso: sem `desk-idle`, a fila não drena; falha/incerteza também seguram
      a fila e a entrega incerta nunca é repetida sozinha. */
-  clearNotices();
   const aborted=turnState.stoppedTurn;turnState.stoppedTurn=false;
   const cancelled=e.cancelled===true||aborted;
   /* Cancelamento não é falha: o `desk-stop` já segurou a fila e avisou; tratar
@@ -268,14 +266,10 @@ function handleChatEvent(e){
  }
  /* Linha ilegível do Pi (`desk_warn`): a ponte segue viva e o turno também, então
     nada de estado de conexão — o log fica no desk.log (main.cjs) e o console
-    guarda o rastro da Conversa (mesmo tratamento de `pi_warning`).
-    Aviso NATIVO de limite de uso do Claude (`code`/`rateLimit` no evento) ganha
-    também faixa de atividade e toast, por janela/reset. Avisos nativos de
-    retry/overload/recusa/fallback (`claudeActivityNotice`) ganham faixa e toast
-    concisos, deduplicados por aviso. É só visibilidade — nada aqui mexe em
-    busy, conexão, fila nem reenvia; o console genérico (inclusive Pi) continua
-    igual para o que não for reconhecido.
-    As ferramentas da Summa fora da conversa (#55) viram toast. A recusa do
+    guarda o rastro. É só visibilidade — nada aqui mexe em busy, conexão, fila
+    nem reenvia; o console genérico continua igual para o que não for
+    reconhecido. As ferramentas da Summa fora da conversa (#55) viram toast.
+    A recusa do
     modelo no turno (#528) é a outra exceção, mas agora PERSISTENTE (#551): a
     frase curta entra no diário do turno recusado, no mesmo bloco "Turno
     interrompido" das outras falhas, e sobrevive a reabrir. O adaptador já
@@ -301,14 +295,6 @@ function handleChatEvent(e){
    else toast(e.message);
   }
   else if(e.code==='OPENCODE_COMPACTED'){toast(e.message);refreshMeter();} // #77: aviso discreto + medidor relido, como o "Resumir agora"
-  else{
-   const limit=claudeLimitNotice(e);
-   if(limit)applyLimitNotice(limit,e);
-   else{
-    const notice=claudeActivityNotice(e);
-    if(notice)applyActivityNotice(notice,e);
-   }
-  }
  }
  /* `fatal:false` nativo = a consulta continua utilizável (retry/result à
     frente): o erro fica visível no diário/faixa/toast, mas conexão, busy e
@@ -316,7 +302,6 @@ function handleChatEvent(e){
     quem encerra o turno e segura a fila. Ausente/true preserva o tratamento
     fatal de sempre (Pi e falha de transporte). */
  if(e.type==='desk_error'){
-  clearNotices();
   /* #599: compactação que falha tem um lugar só, o cartão do histórico; o
      toast curto só aparece quando ele não está à vista. */
   if(e.code==='OPENCODE_COMPACT_FAILED'){showCompactionFailure();return;}

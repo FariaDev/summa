@@ -226,18 +226,16 @@ function componentStateFacts(row = {}) {
  * "Verificando…" e a checagem real substitui no mesmo lugar. Sem `systemNode`
  * (instalador .exe, AppImage, DMG; #148) a linha do Node não nasce.
  * @param {{systemNode?: boolean}} [facts]
- * @example renderComponentChecking({systemNode: false}) // Claude Code e Xournal++
+ * @example renderComponentChecking({systemNode: false}) // só Xournal++
  */
 export function renderComponentChecking({systemNode = true} = {}) {
   renderComponentRows([
-    {id: 'claude', label: 'Claude Code', version: '', state: 'checking'},
     ...(systemNode ? [{id: 'node', label: 'Node (sistema)', version: '', state: 'checking'}] : []),
     {id: 'xournal', label: 'Xournal++', version: '', state: 'checking'},
   ]);
 }
 
-/* Painel "Componentes": Claude Code, Node e Xournal++ (a ordem é do núcleo). `context` traz o que não vem do host de arquivos: tutor ocupado e a
-   execução em curso de cada ferramenta. */
+/* Painel "Componentes": Node e Xournal++ (a ordem é do núcleo). `context` traz o que não vem do host de arquivos: tutor ocupado. */
 export function renderComponentRows(rows, handlers = {}, context = {}) {
   const box = $('#component-rows');
   if (!box) return;

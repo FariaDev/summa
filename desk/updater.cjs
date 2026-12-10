@@ -61,10 +61,10 @@ const ptCatalog=require('./src/locales/pt-BR.json');
 /* Motivo em texto puro, como os demais `reason` do updater: o worker só leva
    o catálogo pt-BR (`WORKER_FILES`), então os dois idiomas apontam para ele. */
 const REFUSED=createI18n({catalogs:{'pt-BR':ptCatalog,en:ptCatalog},language:'pt-BR'}).t;
-const {CHECK_TTL,CLAUDE_REGISTRY_URL,LATEST_RELEASE_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,appendLog,cacheWrite,fresh,isNewer,markToasted,readCache,semverCompare,semverParse,writeCache}=require('./updater-core.cjs');
+const {CHECK_TTL,LATEST_RELEASE_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,appendLog,cacheWrite,fresh,isNewer,markToasted,readCache,semverCompare,semverParse,writeCache}=require('./updater-core.cjs');
 const {LOCK_STALE_MS,acquireLock,defaultRun,doReopen,lockFileOf,needsShell,pidAlive,releaseLock,resolveNode,spawnReopen,spawnWorker,stageWorkerFiles,WORKER_FILES,waitForHandshake,waitForPid,workerEnv,writeHandshake}=require('./updater-worker.cjs');
 const {applyZip,assertRealTarget,assertSafeEntries,isProtected,isReplaceable,manifestFile,normalizeRel,readManifest,readZip,removeOrphans,restoreTree,snapshotTree,stripCommonRoot,writeManifest}=require('./updater-files.cjs');
-const {checkForUpdates,claudeLatest,defaultFetchBuffer,defaultFetchJson,defaultFetchPage,latestReleaseFromPage,releaseFromGithub,releaseFromRedirect,releaseFromTags,sharedFetchJson,timedFetch,xournalLatest}=require('./updater-check.cjs');
+const {checkForUpdates,defaultFetchBuffer,defaultFetchJson,defaultFetchPage,latestReleaseFromPage,releaseFromGithub,releaseFromRedirect,releaseFromTags,sharedFetchJson,timedFetch,xournalLatest}=require('./updater-check.cjs');
 const {defaultSleep,listElectronProcesses:defaultListElectronProcesses,npmCiWithRetry,waitForElectronProcesses}=require('./updater-npm-ci.cjs');
 const {MANIFEST_MAX_BYTES,SIGNATURE_MAX_BYTES,ZIP_MAX_BYTES,assertAppliedCommitMatches,assertTagCommitMatches,loadSignedRelease,normalizeVersion,readUpdatePublicKey,tagMissingError}=require('./updater-signature.cjs');
 
@@ -462,10 +462,10 @@ if(require.main===module&&process.argv[2]==='--apply'){
 }
 
 module.exports={
- RELEASES_URL,LATEST_RELEASE_URL,TAGS_URL,CLAUDE_REGISTRY_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,
+ RELEASES_URL,LATEST_RELEASE_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,CHECK_TTL,
  semverParse,semverCompare,isNewer,readCache,writeCache,cacheWrite,fresh,markToasted,
  defaultFetchJson,defaultFetchBuffer,defaultFetchPage,timedFetch,sharedFetchJson,releaseFromGithub,releaseFromTags,releaseFromRedirect,latestReleaseFromPage,
- checkForUpdates,claudeLatest,xournalLatest,
+ checkForUpdates,xournalLatest,
  normalizeRel,isProtected,isReplaceable,readZip,assertSafeEntries,stripCommonRoot,applyZip,
  assertRealTarget,manifestFile,readManifest,writeManifest,removeOrphans,
  snapshotTree,restoreTree,discardUpdateBackup,readFileSafe,lockChangedSince,installedVersion,defaultRun,needsShell,

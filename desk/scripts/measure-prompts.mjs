@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-/* Mede o que a Mesa manda aos dois motores, sem inferência, login nem rede.
+/* Mede o que a Mesa manda ao motor, sem inferência, login nem rede.
  *
  * Monta o pedido de forma determinística com o mesmo código do app
- * (`src/agents/desk-prompts.cjs`, as ferramentas do Claude e do OpenCode) e
+ * (`src/agents/desk-prompts.cjs`, as ferramentas do OpenCode) e
  * conta caracteres e tokens com um estimador local.
  *
  *   node scripts/measure-prompts.mjs          # tabela em Markdown
  *   node scripts/measure-prompts.mjs --json   # números para comparar
  *
- * O estimador não é o tokenizador do Claude: corta palavras em pedaços de até
+ * O estimador não é um tokenizador real: corta palavras em pedaços de até
  * 4 bytes UTF-8 e conta pontuação e quebras de linha à parte. Serve para
  * comparar antes e depois com a mesma régua; o valor absoluto erra ~15%. */
 import fs from 'node:fs';
@@ -16,8 +16,6 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
-import {Client} from '@modelcontextprotocol/sdk/client/index.js';
-import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
 
 const desk = path.resolve(import.meta.dirname, '..');
 const require = createRequire(path.join(desk, 'package.json'));
@@ -28,8 +26,6 @@ const {buildStudyContext} = require('./studycontext.cjs');
 const FAKE_GRANT = {url: 'http://127.0.0.1:9/activity', token: 'medicao'};
 const FAKE_CARD_GRANT = {url: 'http://127.0.0.1:9/activity', token: 'medicao'};
 
-/* `deskDir` aponta para outra cópia do desk; as dependências vêm sempre deste. */
-const fromDesk = (deskDir, rel) => require(path.join(deskDir, rel));
 
 export function estimateTokens(text) {
   let tokens = 0;
@@ -50,31 +46,6 @@ export function templateProfile(deskDir = desk) {
   return ['TUTOR.md', 'LEARNER.md'].map((name) => ({name, text: fs.readFileSync(path.join(deskDir, 'templates', name), 'utf8')}));
 }
 const profile = templateProfile();
-
-/* ---------- Claude: o que o SDK recebe ----------
-   A lista sai do MESMO servidor MCP que a sessão monta (`createStudyToolsServer`),
-   pelo protocolo MCP em memória: uma ferramenta nova entra no medidor sozinha
-   (auditoria M5). Sem rede, login ou modelo. */
-export async function claudeTools(deskDir = desk) {
-  const {createStudyToolsServer} = fromDesk(deskDir, 'src/agents/study-tools.cjs');
-  const noop = async () => ({});
-  const server = await createStudyToolsServer({
-    createMaterial: noop, createActivity: noop, previewActivity: noop, viewPiece: noop, viewFigure: noop,
-    geogebra: {run: noop, state: noop, screenshot: noop}, readPdf: noop, readNotebook: noop, searchMaterial: noop, proposeReview: noop,
-    listMaterials: noop, viewProgress: noop, suggestNote: noop, showCard: noop,
-  });
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  const client = new Client({name: 'mesa-measure', version: '1.0.0'});
-  await server.instance.connect(b);
-  await client.connect(a);
-  try {
-    const listed = (await client.listTools()).tools;
-    return listed.map((tool) => ({name: `mcp__mesa__${tool.name}`, description: tool.description, input_schema: tool.inputSchema}));
-  } finally {
-    await client.close();
-    await server.instance.close();
-  }
-}
 
 /* ---------- OpenCode: o que o MCP `mesa` registra ---------- */
 /**
@@ -106,7 +77,7 @@ const PDF_RESULT = {
 };
 const ACTIVITY_ITEM = {
   id: 'act-0a1b2c3d4e', version: 1, hash: 'sha256:' + 'b'.repeat(64),
-  conversationId: '/Users/aluno/Library/Application Support/Mesa de Estudos/runtime/claude/2026-10-15T12-00-00-000Z_0a1b2c3d.json',
+  conversationId: '/Users/aluno/Library/Application Support/Mesa de Estudos/runtime/conversations/opencode-2026-10-15T12-00-00-000Z_0a1b2c3d.json',
   generation: 1, toolCallId: 'toolu_01ABCDEFGHIJKLMNOPQRSTUV', callRef: '3f2c9d1e-7b4a-4c1e-9f0a-1b2c3d4e5f60', kind: 'activity',
   title: 'Queda livre: posição × tempo', objective: 'Prever a posição depois de 2 s e conferir no gráfico.', createdAt: 1760529600000,
   bytes: 9421, katex: false, view: 'visualizacao',
@@ -115,18 +86,12 @@ const ACTIVITY_ITEM = {
 };
 
 async function toolResults() {
-  const {createTutorPdfTool} = require('./src/agents/tutor-pdf.cjs');
-  const {createActivityTool} = require('./src/agents/activity-tools.cjs');
   const pdfGuide = await import(pathToFileURL(path.join(desk, 'src', 'extensions', 'tutor-pdf', 'guide.mjs')));
   const activityGuide = await import(pathToFileURL(path.join(desk, 'src', 'extensions', 'mesa-activity', 'guide.mjs')));
-  const claudePdf = await (await createTutorPdfTool(async () => PDF_RESULT)).handler({title: PDF_RESULT.title, markdown: '1. x'}, {});
-  const claudeActivity = await (await createActivityTool(async () => ACTIVITY_ITEM)).handler({title: 't', objective: 'o', alternativeMarkdown: 'a', kind: 'visualizacao'}, {});
   const bridgeReply = {published: true, id: ACTIVITY_ITEM.id, version: 1, hash: ACTIVITY_ITEM.hash, kind: 'activity', title: ACTIVITY_ITEM.title, reused: false, reviewRequired: false};
   const openCodeActivity = activityGuide.publishedText(bridgeReply, 'visualizacao');
   return {
-    'PDF preparado — Claude': claudePdf.content[0].text,
     'PDF preparado — OpenCode': pdfGuide.resultText(PDF_RESULT),
-    'Quadro mostrado — Claude': claudeActivity.content[0].text,
     'Quadro mostrado — OpenCode': openCodeActivity,
   };
 }
@@ -149,11 +114,7 @@ const sum = (items) => items.reduce((acc, item) => ({chars: acc.chars + item.cha
 const toolSize = (tool) => size(JSON.stringify(tool));
 
 export async function measure() {
-  const out = {claude: {}, opencode: {}, results: {}, context: {}};
-  const tools = await claudeTools();
-  out.claude.tools = Object.fromEntries(tools.map((tool) => [tool.name, toolSize(tool)]));
-  out.claude.toolsTotal = sum(Object.values(out.claude.tools));
-  out.claude.toolPrompts = size(prompts.mainSessionPrompt());
+  const out = {opencode: {}, results: {}, context: {}};
 
   const openCode = await openCodeTools();
   if (openCode) {
@@ -179,8 +140,6 @@ function row(label, value) {
 
 function markdown(data) {
   const lines = ['| Parte | Caracteres | Tokens (aprox.) |', '|---|---:|---:|'];
-  lines.push(row('Sessão principal no sistema (citação e o que oferecer)', data.claude.toolPrompts));
-  for (const [name, value] of Object.entries(data.claude.tools)) lines.push(row(`Claude — ferramenta ${name}`, value));
   if (data.opencode) {
     for (const [name, value] of Object.entries(data.opencode.tools)) lines.push(row(`**OpenCode** — ferramenta ${name}`, value));
     lines.push(row('OpenCode — ferramentas da sessão principal', data.opencode.toolsTotal));

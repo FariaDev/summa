@@ -50,7 +50,7 @@ const {createLanguageHost}=require('./language-host.cjs');
 const {ensureLinuxDesktopEntry}=require('./linux-desktop.cjs');
 const {createAppIcon,startupWindowIcon,systemIconTheme}=require('./app-icon-host.cjs');const {WINDOWS_APP_ID,ensureStartMenuShortcut}=require('./windows-shortcut.cjs');
 const {removeLegacyBundle}=require('./legacy-bundle.cjs');
-const {createOpencodeHost}=require('./opencode-host.cjs');const {toolTestFixtures}=require('./tool-test-fixtures.cjs');
+const {createOpencodeHost}=require('./opencode-host.cjs');
 const {createOpenCodeProvidersHost}=require('./opencode-providers-host.cjs');const {createTutorRelink}=require('./tutor-relink.cjs');
 const {registerTriageHost}=require('./triage-host.cjs');
 const {createKeyStore,electronCipher}=require('./opencode-key-store.cjs');
@@ -431,10 +431,9 @@ const toolHost={
  isBusy:async()=>{try{await assertIdle('ocupado');return false;}catch{return true;}},
  hasBridge:()=>!!bridge,
  relink:()=>{persist();stopBridge('relink das ferramentas do tutor');},
- fixtures:toolTestFixtures(TEST_MODE),
 };
 const courseNotes=require('./course-notes-host.cjs').registerCourseNotesHost({registrar,shell,app,allowSender:trustedMainSender,t:key=>languageHost.t(key),current:()=>({courseId,root:courseId===FREE_ID?'':courses.find(entry=>entry.id===courseId)?.path||'',vault:config.vaultPath})});
-const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,toolHost,dialog,allowSender:trustedMainSender,t:(key,args)=>languageHost.t(key,args),openCourseNote:courseNotes.open});
+const {scheduleUpdateCheck,usesSystemNode}=registerUpdateHost({registrar,app,shell,runtime,deskDir,configFile,logFile,testMode:TEST_MODE,config:()=>config,win:()=>win,appendLog,dialog,allowSender:trustedMainSender,t:(key,args)=>languageHost.t(key,args),openCourseNote:courseNotes.open});
 ggb.register(registrar);
 
 app.on('window-all-closed',()=>app.quit());

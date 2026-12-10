@@ -17,7 +17,6 @@ const INK_CONTROLS = `
 
 /** Chave do aviso para o motivo de não ligar. @param {string|null|undefined} reason @returns {string} */
 export function inkReasonKey(reason) {
-  if (reason === 'claude-unavailable') return 'settings.ambitusInk.claude';
   if (reason === 'no-vision' || reason === 'free') return 'settings.ambitusInk.noVision';
   if (reason === 'no-model') return 'settings.ambitusInk.noModel';
   return 'settings.ambitusInk.failed';

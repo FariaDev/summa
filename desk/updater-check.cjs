@@ -1,11 +1,11 @@
 // @ts-check
 'use strict';
 
-const {CLAUDE_REGISTRY_URL,LATEST_RELEASE_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,cacheWrite,fresh,isNewer,readCache,semverCompare,semverParse}=require('./updater-core.cjs');
+const {LATEST_RELEASE_URL,RELEASES_URL,TAGS_URL,XOURNAL_RELEASES_URL,XOURNAL_SITE_URL,cacheWrite,fresh,isNewer,readCache,semverCompare,semverParse}=require('./updater-core.cjs');
 const {causeText,invalidValue}=require('./src/error-detail.mjs');
 
 /* Atualização — consulta: GETs públicos com prazo (injetáveis nos testes),
-   notas da versão e as versões mais novas da Mesa e do Claude Code e
+   notas da versão e a versão mais nova da Mesa e
    do Xournal++.
    Saiu de updater.cjs na #43 fase 2; o worker copia este arquivo junto
    (`WORKER_FILES`). */
@@ -250,24 +250,6 @@ async function checkForUpdates({current='',manual=false,cacheFile='',fetchJson=d
  if(cacheFile)await cacheWrite(cacheFile,prev=>({...prev,release:{...release,at:now}}));
  return {status:isNewer(release.version,current)?'update':'current',...release,current,cached:false,checkedAt:now};
 }
-/** @param {any} key @param {any} url @param {{cacheFile?: string, fetchJson?: any, now?: any, manual?: boolean, cacheOnly?: boolean}} [options] */
-async function registryLatest(key,url,{cacheFile='',fetchJson=defaultFetchJson,now=Date.now(),manual=false,cacheOnly=false}={}){
- const cache=cacheFile?readCache(cacheFile):{};
- if(!manual&&fresh(cache[key],now))return {version:String(cache[key].version||''),known:!!cache[key].version};
- /* `cacheOnly`: quem só quer saber o que já se sabe (o ponto do ⚙ ao abrir a
-    Mesa) não dispara rede; o cache velho vale, a checagem diária refaz. */
- if(cacheOnly)return {version:String(cache[key]?.version||''),known:!!cache[key]?.version};
- try{
-  const json=await sharedFetchJson(url,fetchJson);
-  const version=String(json&&json.version||'').trim();
-  if(!semverParse(version))throw Error(invalidValue('version da resposta',json&&json.version,'semver x.y.z'));
-  if(cacheFile)await cacheWrite(cacheFile,prev=>({...prev,[key]:{at:now,version}}));
-  return {version,known:true};
- }catch{return {version:'',known:false};}
-}
-/* Claude Code (#45): o pacote npm `@anthropic-ai/claude-code`, na checagem
-   diária. Só lê a versão; sem resposta = desconhecido. */
-function claudeLatest(options={}){return registryLatest('claude',CLAUDE_REGISTRY_URL,options);}
 /* Xournal++ é só informativo (o app não o atualiza): o painel pede sob demanda.
    #598: o mesmo redirecionamento simples de `releases/latest` evita a API;
    a API fica como reserva. */
@@ -288,4 +270,4 @@ async function xournalLatest({cacheFile='',fetchJson=defaultFetchJson,fetchPage=
  }catch{return {version:'',known:false};}
 }
 
-module.exports={timedFetch,defaultFetchJson,defaultFetchBuffer,defaultFetchPage,sharedFetchJson,releaseFromGithub,releaseFromTags,releaseFromRedirect,latestReleaseFromPage,checkForUpdates,claudeLatest,xournalLatest};
+module.exports={timedFetch,defaultFetchJson,defaultFetchBuffer,defaultFetchPage,sharedFetchJson,releaseFromGithub,releaseFromTags,releaseFromRedirect,latestReleaseFromPage,checkForUpdates,xournalLatest};

@@ -4,8 +4,7 @@ import {t} from './ui-text.mjs';
 
 /* A vista deste release na janela (#release OpenCode): o host manda
    `visibleEngines` em todo payload. Sem a lista (renderer de teste aberto
-   direto), valem os motores do código para não esconder um fake que o teste
-   acabou de instalar. */
+   direto), vale o OpenCode. */
 
 /**
  * @returns {string[]}
@@ -15,17 +14,9 @@ export function visibleEngines() {
   return Array.isArray(S.visibleEngines) && S.visibleEngines.length ? S.visibleEngines : ['opencode'];
 }
 
-/* Claude fora da vista: a linha some de Configurações. */
-export function applyEngineVisibility() {
-  const showClaude = visibleEngines().includes('claude');
-  const claudeSetting = document.querySelector('#cfg-claude')?.closest('label');
-  if (claudeSetting) claudeSetting.hidden = !showClaude;
-}
-
 /* O motor visível que recebe a continuidade de uma sessão antiga (#87). */
 export function legacyContinueEngine() {
-  const visible = visibleEngines();
-  return visible.includes('opencode') ? 'opencode' : (visible[0] || '');
+  return 'opencode';
 }
 
 /* O botão "Continuar…" é escrito à mão (o motor entra por parâmetro), então o
@@ -33,11 +24,10 @@ export function legacyContinueEngine() {
    idioma no main (#87). */
 /** @returns {void} */
 export function relabelLegacySession() {
-  const target = legacyContinueEngine();
   const continueButton = /** @type {HTMLButtonElement | null} */ (document.querySelector('#legacy-continue'));
   if (continueButton) {
-    continueButton.hidden = !target;
-    if (target) continueButton.textContent = t('session.legacy.continue', {engine: t(target === 'claude' ? 'engine.claudeExperimental' : 'engine.opencode')});
+    continueButton.hidden = false;
+    continueButton.textContent = t('session.legacy.continue', {engine: t('engine.opencode')});
   }
 }
 

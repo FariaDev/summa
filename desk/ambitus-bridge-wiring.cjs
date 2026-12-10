@@ -130,7 +130,6 @@ function registerAmbitusBridge(deps) {
   const {registrar, runtime, state, patchState, persist, log} = deps;
   /** @type {any[]} */
   let catalog = [];
-  const isClaude = () => { try { return String(deps.engine()) === 'claude'; } catch { return false; } };
 
   /* O catálogo é lido sob demanda (ligar ou consultar), nunca na partida: o
      servidor do tutor não sobe por causa de uma leitura desligada. */
@@ -143,7 +142,6 @@ function registerAmbitusBridge(deps) {
 
   /** @returns {{model: string|null, effort: string|null, reason: string|null}} */
   function pickModel() {
-    if (isClaude()) return {model: null, effort: null, reason: 'claude-unavailable'};
     try { return selectInkModel(currentSelection({session: deps.session, runtime, state}), catalog); }
     catch { return {model: null, effort: null, reason: 'no-model'}; }
   }
@@ -162,15 +160,14 @@ function registerAmbitusBridge(deps) {
 
   const sendPage = (page) => sendPageToSidechat(page, {allowedXopp: deps.allowedXopp, win: deps.win, readNotebook: deps.readNotebook || null, log: deps.log});
   const pageBroker = createPageBroker({onLinkChange: (connected) => { log(`ambitus: ${connected ? 'conectado' : 'desconectado'}`); (deps.onLinkChange || (() => {}))(connected); }});
-  const host = createAmbitusBridgeHost({runtime, deskState: () => ({inkReading: !isClaude() && inkReadingEnabled(state())}), readText, pickModel, sendPage, pageBroker, log});
+  const host = createAmbitusBridgeHost({runtime, deskState: () => ({inkReading: inkReadingEnabled(state())}), readText, pickModel, sendPage, pageBroker, log});
   /* Opt-in já salvo: o catálogo vem fora do caminho síncrono da partida. */
-  if (inkReadingEnabled(state()) && !isClaude()) setImmediate(() => { void refreshCatalog(); });
+  if (inkReadingEnabled(state())) setImmediate(() => { void refreshCatalog(); });
   void host.start().catch((error) => log(`ambitus: a ponte não subiu: ${error?.message || error}`));
 
   /** O estado do interruptor e, ligado, o motivo de não poder ler agora. */
   async function inkStatus() {
     const enabled = inkReadingEnabled(state());
-    if (isClaude()) return {enabled, reason: 'claude-unavailable'};
     if (!enabled) return {enabled, reason: null};
     if (!catalog.length) await refreshCatalog();
     return {enabled, reason: pickModel().reason};
@@ -178,7 +175,7 @@ function registerAmbitusBridge(deps) {
 
   /**
    * Liga ou desliga a leitura. Ligar confere antes o modelo contra o catálogo:
-   * sem modelo pago com visão (ou com o Claude), não grava e devolve o motivo.
+   * sem modelo pago com visão, não grava e devolve o motivo.
    * @param {unknown} payload `{on: boolean}`
    * @returns {Promise<{ok: true}|{ok: false, reason: string}>}
    */
@@ -188,7 +185,6 @@ function registerAmbitusBridge(deps) {
       throw Error(`ambitus-ink-set: recebido ${String(JSON.stringify(payload)).slice(0, 80)}; esperado {on: boolean}`);
     }
     if (on) {
-      if (isClaude()) return {ok: false, reason: 'claude-unavailable'};
       await refreshCatalog();
       const pick = pickModel();
       if (!pick.model) return {ok: false, reason: pick.reason || 'no-model'};

@@ -39,7 +39,7 @@ let state=initialSetup('setup');
 let corruptBackup='';
 let corruptRecovered=false;
 /** @type {Record<string, any>} */
-let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0};
+let facts={kind:'setup',opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0};
 let creating=false;
 let wired=false;
 /* O painel de provedores avisa quando algum provedor conecta: com o tutor
@@ -412,9 +412,9 @@ function wire(){
 }
 
 /* Entra na primeira abertura: o host já carregou o estado (Livre) e disse que
-   falta configuração ou matéria. `detectedClaude`,
-   `detectedOpenCode` e `detectedOpenCodeOldVersion` são o que o host achou de
-   cada motor; a 1.x do OpenCode aparece com a versão e não conta como pronta.
+   falta configuração ou matéria. `detectedOpenCode` e
+   `detectedOpenCodeOldVersion` são o que o host achou do motor; a 1.x aparece
+   com a versão e não conta como pronta.
    Sem `needsSetup` o núcleo lê "tem configuração e nenhuma matéria" e vale o
    "empty" (começa no Nome, sem **Mudar**); quem quer a abertura completa passa
    `needsSetup: true`, como o host e o first-run-ui. */
@@ -435,7 +435,7 @@ export async function enterFirstRun(data,nextHooks={}){
  let installSupported=false;
  try{installSupported=!!(await window.desk.openCodeInstallSupported?.());}catch{/* a tela oferece o link oficial */}
  install={state:'idle',phase:'',percent:-1,errorCode:'',error:'',version:''};
- facts={kind,claudeFound:!!data?.detectedClaude,opencodeFound:!!data?.detectedOpenCode,opencodeBinary:String(data?.detectedOpenCode||''),opencodeOldVersion:String(data?.detectedOpenCodeOldVersion||''),installSupported,platform:String(data?.platform||''),dataFolder,obsidianVault,pdfNames:[],elsewhere:0};
+ facts={kind,opencodeFound:!!data?.detectedOpenCode,opencodeBinary:String(data?.detectedOpenCode||''),opencodeOldVersion:String(data?.detectedOpenCodeOldVersion||''),installSupported,platform:String(data?.platform||''),dataFolder,obsidianVault,pdfNames:[],elsewhere:0};
  state={...initialSetup(kind),online:String(S.link?.state||'')==='online',connecting:String(S.link?.state||'')==='connecting',linkError:String(S.link?.state||'')==='error'};
  $('#first-run-name').value='';
  document.body.dataset.firstRun='true';
