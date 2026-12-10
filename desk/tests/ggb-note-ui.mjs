@@ -54,6 +54,9 @@ await withArtifacts('ggb-note', async (ctx) => {
   await page.waitForSelector('.pdf-panel canvas', {timeout: 30000});
   await page.locator('#course-tabs [data-id="geogebra"]').click();
   await page.waitForSelector('#ggb-bar:not([hidden])', {timeout: 15000});
+  /* Rodada 4: carregando, a barra não mostra frase nenhuma (o miolo fala);
+     a frase visível da barra é a dica depois do pronto — é ela que se mede. */
+  await page.waitForFunction(() => document.querySelector('#ggb-state')?.hidden, undefined, {timeout: 30000});
   await settle(page);
   const ref = {};
   for (const [width, height] of [[1440, 900], [900, 650]]) {
@@ -62,9 +65,11 @@ await withArtifacts('ggb-note', async (ctx) => {
     const tag = `${width}x${height}`;
     const note = await page.evaluate(() => {
       const el = document.querySelector('#ggb-bar small:not([hidden])');
+      if (!el) return {text: '', cut: false, overflow: 'sem frase visível na barra', shot: document.querySelector('#ggb-shot').getBoundingClientRect().toJSON()};
       const cs = getComputedStyle(el);
       return {text: (el.textContent || '').replace(/\s+/g, ' ').trim(), cut: el.scrollWidth > el.clientWidth + 1, overflow: `${cs.overflow} / ${cs.textOverflow} / ${cs.whiteSpace}`, shot: document.querySelector('#ggb-shot').getBoundingClientRect().toJSON()};
     });
+    assert.notEqual(note.text, '', `${tag}: depois do pronto a barra mostra a dica (mede-se a frase visível)`);
     assert.equal(note.cut, false, `${tag}: aviso do GeoGebra cortado ("${note.text}", ${note.overflow})`);
     if (width === 1440) Object.assign(ref, {shotW: note.shot.width, shotH: note.shot.height});
     else {

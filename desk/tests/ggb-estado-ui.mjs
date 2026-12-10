@@ -34,7 +34,7 @@ await withArtifacts('ggb-estado', async (ctx) => {
   assert.equal((await page.locator('#ggb-state-body').textContent()).trim(), 'Peça ao tutor para construir e conferir aqui.', 'carregando: a frase do vazio orienta enquanto sobe');
   assert.equal(await page.locator('#ggb-state-retry').isHidden(), true, 'carregando: ainda sem botão de tentar de novo');
   assert.equal(await page.locator('#ggb-board-note').isHidden(), true, 'carregando: a barra não repete o miolo');
-  assert.equal((await page.locator('#ggb-hint').textContent()).trim(), 'Peça ao tutor para construir e conferir aqui.', 'carregando: a barra volta à dica normal');
+  assert.equal(await page.locator('#ggb-hint').isHidden(), true, 'carregando: a barra não repete a frase que o miolo já mostra (rodada 4)');
   assert.match(await page.locator('#ggb-state-title').evaluate((el) => getComputedStyle(el).fontFamily), /STIX/, 'carregando: título na serifada do vazio do Caderno');
   if (process.env.MESA_REVIEW_SHOTS) await reviewShot(estado, screenshotDirectory('ggb-estado-carregando'), 'carregando.png');
 
@@ -45,6 +45,7 @@ await withArtifacts('ggb-estado', async (ctx) => {
   assert.equal(await page.locator('#ggb-state-retry').isVisible(), true, 'falha: o botão de tentar de novo aparece');
   assert.equal((await page.locator('#ggb-state-retry').textContent()).trim(), 'Tentar de novo', 'falha: o botão reaproveita o rótulo existente');
   assert.equal(await page.locator('#ggb-board-note').isHidden(), true, 'falha: a barra não repete o miolo nem contradiz o botão');
+  assert.equal(await page.locator('#ggb-hint').isVisible(), true, 'falha: o miolo diz outra frase, então a dica volta à barra');
   assert.equal((await page.locator('#ggb-hint').textContent()).trim(), 'Peça ao tutor para construir e conferir aqui.', 'falha: a barra volta à dica normal');
   if (process.env.MESA_REVIEW_SHOTS) await reviewShot(estado, screenshotDirectory('ggb-estado-falha'), 'falha.png');
 
@@ -78,6 +79,7 @@ await withArtifacts('ggb-estado', async (ctx) => {
   await ctx.app.evaluate(() => globalThis.__fakeGeogebraFalha.recarregar());
   await estado.waitFor({state: 'visible', timeout: 10000});
   assert.equal((await page.locator('#ggb-state-title').textContent()).trim(), 'Carregando o GeoGebra…', 'reload no escuro a 900px: o carregando volta a aparecer');
+  assert.equal(await page.locator('#ggb-hint').isHidden(), true, 'reload no carregamento: a barra não repete a frase do miolo');
   assert.equal(await page.locator('#ggb-state-retry').isHidden(), true, 'reload: ainda sem botão de tentar de novo');
   assert.equal(await page.locator('#ggb-state-title').evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 255)', 'reload no escuro: o título lê claro sobre o fundo escuro');
   if (process.env.MESA_REVIEW_SHOTS) await reviewShot(estado, screenshotDirectory('ggb-estado-reload'), 'reload-escuro-900.png');
