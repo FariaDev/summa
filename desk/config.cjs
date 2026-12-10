@@ -155,25 +155,19 @@ function setDuplicateCourseLog(logLine){
  duplicateCourseLog=typeof logLine==='function'?logLine:line=>console.warn(line);
 }
 
-/* Índice por id e por path (#750): a busca linear anterior era O(n²) nesta
-   varredura. O vencedor continua sendo o primeiro da lista: entre o dono
-   do id e o dono do path, quem entrou antes vence. */
 function logDroppedDuplicateCourses(rawCourses){
- const porId=new Map(),porPath=new Map();
- let ordem=0;
+ const kept=[];
  for(const entry of rawCourses){
   if(!entry||typeof entry!=='object')continue;
   const id=rawCourseId(entry);
   const coursePath=typeof entry.path==='string'?entry.path.trim():'';
   if(!id||!coursePath)continue;
-  const candidatos=[porId.get(id),porPath.get(coursePath)].filter(Boolean).sort((a,b)=>a.ordem-b.ordem);
-  const winner=candidatos[0];
+  const winner=kept.find(keptCourse=>keptCourse.id===id||keptCourse.path===coursePath);
   if(winner){
    duplicateCourseLog(JSON.stringify({event:'config.courseDuplicateDropped',discarded:{id,path:path.basename(coursePath)},kept:{id:winner.id,path:path.basename(winner.path)}}));
    continue;
   }
-  const kept={id,path:coursePath,ordem:ordem++};
-  porId.set(id,kept);porPath.set(coursePath,kept);
+  kept.push({id,path:coursePath});
  }
 }
 
