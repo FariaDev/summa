@@ -111,17 +111,28 @@ function cartaoMontagem(montagem) {
  return card;
 }
 
+/* Estante vazia (rodada 3, achado 4): o título serifado e a frase do vazio do
+   Caderno abrem a página; o cartão de adicionar e o campo do arXiv seguem
+   como as ações logo abaixo. */
+function vazioEstante() {
+ const bloco=elemento('div','review-empty-block livros-vazio');
+ bloco.append(elemento('h2','review-empty-title',t('livros.vazio.titulo')),elemento('p','review-empty',t('livros.vazio.corpo')));
+ return bloco;
+}
+
 function pintar() {
  const box=grid();
  if(!box)return;
- box.replaceChildren(...livros.map(cartao));
+ box.replaceChildren(...(!livros.length&&!montagem&&!confirmacao?[vazioEstante()]:[]),...livros.map(cartao));
  if(montagem)box.append(cartaoMontagem(montagem));
  if(falha){
   const alerta=elemento('p','livros-erro',t(falha));
   alerta.setAttribute('role','alert');
   box.append(alerta);
  }
- const novo=elemento('div','livros-novo');
+ /* Com a estante vazia, o bloco `1/-1` ocupa as colunas todas e o auto-fit não
+    fecha as vazias: o cartão ganha a classe que o centra na fileira dele. */
+ const novo=elemento('div',!livros.length&&!montagem&&!confirmacao?'livros-novo livros-novo-vazio':'livros-novo');
  const add=botao(t('livros.adicionar'),importar,'livros-adicionar');
  add.insertAdjacentHTML('afterbegin',icon('plus'));
  add.disabled=ocupado||!!confirmacao;

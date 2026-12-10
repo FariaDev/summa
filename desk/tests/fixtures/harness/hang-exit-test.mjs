@@ -10,7 +10,10 @@
      falha-rapida      — conta a vez no arquivo do env CONTADOR e sai com 1
                          na hora, como uma asserção que reprova
      pendura-com-diag  — grava uma linha no arquivo do `SUMMA_HARNESS_DIAG`
-                         (a cauda do Electron do corredor, #821) e trava */
+                         (a cauda do Electron do corredor, #821) e trava
+     watchdog-86       — imprime o PASS e sai com 86 (o watchdog do arnês);
+                         com o marcador (HANG_MARKER) já escrito, sai com 0
+     sai-86            — imprime sem PASS e sai com 86, sem repetir */
 import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 
@@ -48,6 +51,19 @@ if(mode==='pendura-com-diag'){
  if(diag)fs.appendFileSync(diag,'electron fake: linha do stderr do main\n');
  console.log('PENDURA com diag antes da trava');
  setInterval(()=>{},1e6);
+}
+if(mode==='watchdog-86'){
+ const marker=process.env.HANG_MARKER||'';
+ if(marker&&fs.existsSync(marker)){console.log('segunda vez: ok');process.exit(0);}
+ if(marker)fs.writeFileSync(marker,'x');
+ console.log('fake-ui: ok');
+ console.log('[arnês] processo vivo sem saída há 61s; recursos ativos:');
+ console.log('[arnês]   Socket 127.0.0.1:57268');
+ process.exit(86);
+}
+if(mode==='sai-86'){
+ console.log('PENDURA antes da trava');
+ process.exit(86);
 }
 if(mode==='falha-rapida'){
  const counter=process.env.CONTADOR||'';

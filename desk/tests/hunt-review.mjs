@@ -224,9 +224,9 @@ if(only('caderno')){
   await s.step('remover pede confirmação, limpa a linha e o arquivo',async()=>{
    page.once('dialog',dialog=>dialog.accept());
    await page.locator('.review-remove').click();
-   await page.waitForSelector('.review-empty');
+   await page.waitForSelector('#review-view .review-empty');
    assert.equal(await page.locator('.review-item').count(),0);
-   assert.equal((await page.locator('.review-empty-title').textContent()).trim(),'Nada guardado ainda');
+   assert.equal((await page.locator('#review-view .review-empty-title').textContent()).trim(),'Nada guardado ainda');
    assert.equal((await page.locator('.review-count').textContent()).trim(),'','caderno vazio: a aba já diz 0');
    assert.deepEqual(itemsOf(),[]);
   });

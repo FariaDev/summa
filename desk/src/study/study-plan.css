@@ -21,6 +21,9 @@
 .study-plan-head:has(#study-plan-task-limit){position:sticky;top:0;z-index:1;flex-wrap:wrap;gap:var(--space-2);background:var(--raised);border-bottom:1px solid var(--border)}
 #study-plan-task-limit{flex-basis:100%;margin:0;color:var(--muted);font-size:var(--fs-sm);font-weight:400}
 .study-plan-count{padding:var(--space-0) var(--space-2);border-radius:var(--r-sm);background:var(--code);font-size:var(--fs-xs);font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+/* Convite sem tarefas (rodada 3, achado 5): a frase de direção no tom do
+   vazio do Caderno/Livre, no tamanho do popover, acima de "Nova tarefa". */
+.study-plan-empty{margin:0;padding:var(--space-2) var(--space-6) 0;font-size:var(--fs-md);line-height:1.45;color:var(--muted)}
 .study-plan-list{display:flex;flex-direction:column;gap:var(--space-1);padding:0 var(--space-3)}
 .study-plan-row{position:relative;display:flex;align-items:flex-start;gap:var(--space-2);padding:var(--space-3);border-radius:var(--r-sm)}
 .study-plan-row:hover,.study-plan-row:focus-within{background:var(--hover-row)}
