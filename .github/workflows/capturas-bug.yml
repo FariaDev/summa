@@ -69,7 +69,7 @@ jobs:
         env:
           SUMMA_AGENT: '1'
           MESA_REVIEW_SHOTS: ${{ runner.temp }}/shots
-          FILTRO: ${{ inputs.filtro }}
+          FILTRO: ${{ inputs.filtro || 'opencode-install' }}
         run: |
           if [ "${{ runner.os }}" = "Linux" ]; then
             bash scripts/xvfb-pronto.sh npm run ui -- "$FILTRO" --jobs 1 --timeout 900
