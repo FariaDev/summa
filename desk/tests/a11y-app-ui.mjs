@@ -19,7 +19,7 @@ await withArtifacts('a11y-app',async ctx=>{
  fs.writeFileSync(path.join(course,'Leitura.pdf'),tinyPdf('texto sintetico para auditoria'));
  writeConfigJson(runtime,{vaultPath:runtime,courses:[{id:'Test',name:'Cálculo I',path:course}],desk:{panels:[{label:'Lista',prefer:['Leitura']}],pinnedExtensions:false}});
  writeDeskJson(runtime,{courseId:'Test'});
- const app=ctx.app=await launchDesk({runtime});
+ const app=ctx.app=await launchDesk({runtime,env:{FAKE_OPENCODE_STREAM:'long',FAKE_OPENCODE_STREAM_DELTAS:'60',FAKE_OPENCODE_STREAM_DELTA_MS:'60'}});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await resizeWindow(app,page,1400,900);
@@ -127,6 +127,64 @@ await withArtifacts('a11y-app',async ctx=>{
   const floor=pair.startsWith('ring/')?3:4.5;
   assert.ok(value>=floor,`${pair} com ${value.toFixed(2)}:1 (esperado ≥ ${floor})`);
  }
+
+ /* A8: divisores focáveis anunciam orientação, limites e valor; a seta
+    sincroniza o valor anunciado. */
+ const sepAttrs=await page.evaluate(()=>['#divider','#calc-divider','#composer-grip'].map(s=>{const el=document.querySelector(s);return{sel:s,orient:el.getAttribute('aria-orientation'),min:el.getAttribute('aria-valuemin'),max:el.getAttribute('aria-valuemax'),now:el.getAttribute('aria-valuenow')};}));
+ assert.equal(sepAttrs[0].orient,'vertical','divisor do tutor é vertical');
+ for(const a of sepAttrs)assert.ok(a.min&&a.max&&a.now,`${a.sel} com min/max/now (${a.min}/${a.max}/${a.now})`);
+ await page.locator('#divider').focus();
+ const chatBefore=Number(await page.evaluate(()=>document.querySelector('#divider').getAttribute('aria-valuenow')));
+ await page.keyboard.press('ArrowLeft');await wait(200);
+ assert.equal(Number(await page.evaluate(()=>document.querySelector('#divider').getAttribute('aria-valuenow'))),chatBefore+20,'seta no divisor sincroniza o aria-valuenow');
+ await page.locator('#composer-grip').focus();
+ const gripBefore=Number(await page.evaluate(()=>document.querySelector('#composer-grip').getAttribute('aria-valuenow')));
+ await page.keyboard.press('ArrowUp');await wait(200);
+ assert.ok(Number(await page.evaluate(()=>document.querySelector('#composer-grip').getAttribute('aria-valuenow')))>gripBefore,'seta para cima na alça aumenta o valor anunciado');
+
+ /* A1: streaming — a bolha fica muda durante a resposta e o container
+    anuncia a resposta completa uma vez, ao terminar. */
+ await page.locator('#prompt').fill('stream longo, por favor');
+ await page.waitForFunction(()=>!document.querySelector('#send')?.disabled,null,{timeout:10000});
+ await page.locator('#send').click();
+ const liveSamples=[];
+ for(let i=0;i<80;i++){
+  await wait(200);
+  const s=await page.evaluate(()=>{
+   const b=[...document.querySelectorAll('#messages .message.assistant')].at(-1);
+   const stop=document.querySelector('#stop');
+   return{attr:b?.getAttribute('aria-live')??null,len:b?.querySelector('.body')?.textContent.length||0,streaming:!!(stop&&!stop.hidden)};
+  });
+  if(s.streaming&&s.len>0)liveSamples.push(s);
+  if(!s.streaming&&s.len>0&&i>2)break;
+ }
+ assert.ok(liveSamples.length>=2,`streaming observado por ${liveSamples.length} amostras (esperado ≥ 2)`);
+ const finalBubble=await page.evaluate(()=>{const b=[...document.querySelectorAll('#messages .message.assistant')].at(-1);return{attr:b?.getAttribute('aria-live')??null,len:b?.querySelector('.body')?.textContent.length||0};});
+ /* Amostra com o texto já final pode cair entre soltar o atributo e esconder
+    o Parar; o mudo vale para enquanto o texto ainda cresce. */
+ assert.ok(liveSamples.filter(s=>s.len<finalBubble.len).every(s=>s.attr==='off'),'bolha muda (aria-live=off) durante todo o stream');
+ assert.equal(finalBubble.attr,null,'ao terminar, a bolha volta a herdar o polite do container');
+ assert.ok(finalBubble.len>40,`resposta final completa (${finalBubble.len} caracteres)`);
+
+ /* A1 (lateral): o cartão vivo nasce mudo; o final é um nó novo, anunciado
+    uma vez pelo container polite. */
+ await page.locator('#sidechat-toggle').click();
+ await page.waitForFunction(()=>{const el=document.querySelector('#sidechat');const p=document.querySelector('#sidechat-prompt');return !!el&&!el.hidden&&!!p&&!p.disabled&&!document.querySelector('#sidechat-messages .sidechat-msg.system');},undefined,{timeout:20000});
+ await page.locator('#sidechat-prompt').fill('stream longo no lateral');
+ await page.locator('#sidechat-prompt').press('Enter');
+ const sideLive=[];
+ for(let i=0;i<60;i++){
+  await wait(200);
+  const s=await page.evaluate(()=>{
+   const live=document.querySelector('#sidechat-messages .sidechat-msg.live');
+   const done=[...document.querySelectorAll('#sidechat-messages .sidechat-msg.assistant')].some(el=>el.querySelector('.sidechat-body')?.textContent.trim().length>0);
+   return{attr:live?.getAttribute('aria-live')??null,present:!!live,done};
+  });
+  if(s.present)sideLive.push(s.attr);
+  if(s.done&&!s.present)break;
+ }
+ assert.ok(sideLive.length>=1,'cartão vivo do lateral observado durante o stream');
+ assert.ok(sideLive.every(a=>a==='off'),'cartão vivo do lateral mudo (aria-live=off)');
 
  /* A2: sessão nova pelo teclado termina com o foco no campo de mensagem. */
  await statusOnline(page).catch(()=>{});

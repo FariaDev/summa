@@ -616,7 +616,11 @@ function finishTurn(event){
 function ensureLive(){
  if(!msgsEl)return;
  if(!liveEl||!liveEl.isConnected){
-  liveEl=sidechatLiveCard(engineLabel());
+  /* O cartão vivo nasce mudo: repintar a cada pedaço no `polite` anunciaria
+     tudo de novo; o cartão final é um nó novo e é anunciado uma vez (#819). */
+  const card=sidechatLiveCard(engineLabel());
+  card.setAttribute('aria-live','off');
+  liveEl=card;
   msgsEl.append(liveEl);
  }
 }
