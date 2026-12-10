@@ -1,8 +1,8 @@
 // Primeira pintura progressiva (#835): com o `getPage` das páginas 20-40
 // preso numa porteira, o leitor restaurou a página 150, pintou e ancorou
-// nela; o `goto(30)` esperou a medida (e só rolou depois do release), o
-// preenchimento completou o layout, e trocar de PDF no meio do
-// preenchimento não deixou resíduo do documento anterior.
+// nela; goto sob demanda espera a medida, zoom no meio da medida libera o
+// goto (null do medidor velho), o preenchimento completa o layout, e
+// trocar de PDF no meio do preenchimento não deixa resíduo do anterior.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -80,7 +80,11 @@ await withArtifacts('pdf-progressivo', async ctx => {
 
   /* 1) Primeira pintura sem esperar as 400: página 150 pintada com a
      porteira ainda fechada, e a página 30 ainda estimada (sem _viewport). */
-  await page.waitForFunction(() => document.querySelector('.pdf-page[data-page="150"][data-rendered] canvas'), undefined, {timeout: 30000});
+  await pollUntil(
+    () => page.evaluate(() => !!document.querySelector('.pdf-page[data-page="150"][data-rendered] canvas')),
+    ok => ok === true,
+    {what: 'a página 150 pintada', timeout: 30000},
+  );
   await page.waitForFunction(() => window.__waitingGate === true, undefined, {timeout: 30000});
   const gated = await page.evaluate(() => {
     const panel = window.__progressivoPanel;
@@ -105,28 +109,115 @@ await withArtifacts('pdf-progressivo', async ctx => {
     {what: 'a página 150 ancorada após corrigir as alturas acima', timeout: 30000},
   );
 
-  /* 3) goto para página ainda estimada: não rola enquanto a medida está
-     presa; depois do release, mede, rola e pinta. */
-  await page.evaluate(() => window.__progressivoPanel.goto(30));
-  const beforeRelease = await page.evaluate(() => {
+  /* 3) Segunda porteira (60-70) e goto sob demanda: com a porteira 20-40
+     ainda fechada, o goto(65) fica pendente na medida; abrindo a 20-40, o
+     preenchimento avança e trava na 60-70, e o goto(58) — medido mas ainda
+     não aplicado — mede, rola e pinta. */
+  await page.evaluate(() => {
     const panel = window.__progressivoPanel;
-    return {page: panel.page, top: panel.q('.pdf-viewport').scrollTop, top30: panel.pageEls[29].offsetTop};
+    const original = panel.doc.getPage.bind(panel.doc);
+    let release;
+    const gate = new Promise(resolve => {
+      release = resolve;
+    });
+    window.__releaseGate65 = () => {
+      window.__gate65Open = true;
+      release();
+    };
+    panel.doc.getPage = async n => {
+      const result = await original(n);
+      if (n >= 60 && n <= 70 && !window.__gate65Open) await gate;
+      return result;
+    };
+    panel.goto(65);
   });
-  assert.equal(beforeRelease.page, 30);
-  assert.ok(Math.abs(beforeRelease.top - beforeRelease.top30) > 100, `goto não rolou com a medida presa (topo ${beforeRelease.top}, página 30 estimada em ${beforeRelease.top30})`);
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel._gotoPending),
+    v => v === 65,
+    {what: 'goto 65 pendente na medida presa', timeout: 30000},
+  );
   await page.evaluate(() => window.__releaseGate());
-  await page.waitForFunction(() => document.querySelector('.pdf-page[data-page="30"][data-rendered] canvas'), undefined, {timeout: 30000});
+  await pollUntil(
+    () => page.evaluate(() => {
+      const panel = window.__progressivoPanel;
+      return {measured56: !!panel.pageEls[55]._viewport, pending: panel._gotoPending};
+    }),
+    v => v.measured56 && v.pending === 65,
+    {what: 'preenchimento até a página 56 com o goto 65 ainda pendente', timeout: 30000},
+  );
+  await page.evaluate(() => window.__progressivoPanel.goto(58));
+  await pollUntil(
+    () => page.evaluate(() => !!document.querySelector('.pdf-page[data-page="58"][data-rendered] canvas')),
+    ok => ok === true,
+    {what: 'a página 58 pintada', timeout: 30000},
+  );
   await pollUntil(
     () => page.evaluate(() => {
       const panel = window.__progressivoPanel;
       const box = panel.q('.pdf-viewport');
-      return Math.abs(box.scrollTop - panel.pageEls[29].offsetTop) <= 2 && panel.page === 30;
+      return Math.abs(box.scrollTop - panel.pageEls[57].offsetTop) <= 2 && panel.page === 58;
     }),
     ok => ok === true,
-    {what: 'o goto concluído na página 30 depois do release', timeout: 30000},
+    {what: 'o goto 58 concluído sob demanda', timeout: 30000},
   );
 
-  /* 4) Preenchimento completo: marca registrada e toda caixa medida. */
+  /* 4) Zoom no meio da medida de um goto: o medidor velho devolve null e o
+     goto não rola nem fica pendente para sempre; a rolagem manual volta a
+     valer depois (achado da revisão da #891). */
+  await page.evaluate(() => {
+    const panel = window.__progressivoPanel;
+    window.__oldLayout = panel._layout;
+    window.__top65Before = panel.pageEls[64].offsetTop;
+    window.__scrollTos = [];
+    const box = panel.q('.pdf-viewport');
+    const originalScrollTo = box.scrollTo.bind(box);
+    box.scrollTo = (...args) => {
+      window.__scrollTos.push({seq: panel._renderSeq, top: args[0]?.top});
+      return originalScrollTo(...args);
+    };
+    panel.goto(65);
+  });
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel._gotoPending),
+    v => v === 65,
+    {what: 'goto 65 pendente de novo', timeout: 30000},
+  );
+  await page.evaluate(() => window.__progressivoPanel.nudgeZoom(0.2));
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel._layout !== window.__oldLayout),
+    ok => ok === true,
+    {what: 'o render do zoom instalado', timeout: 30000},
+  );
+  await page.evaluate(() => {
+    window.__seqAfterZoom = window.__progressivoPanel._renderSeq;
+  });
+  await page.evaluate(() => window.__releaseGate65());
+  await pollUntil(
+    () => page.evaluate(() => {
+      const panel = window.__progressivoPanel;
+      return {pending: panel._gotoPending, measured: panel.pageEls.filter(el => el._viewport).length};
+    }),
+    v => v.pending === null && v.measured === 400,
+    {what: 'goto superseded liberado e layout refeito após o zoom', timeout: 60000},
+  );
+  const scrollAfterZoom = await page.evaluate(() => {
+    const panel = window.__progressivoPanel;
+    return window.__scrollTos.filter(entry => entry.seq === window.__seqAfterZoom && Math.abs(entry.top - window.__top65Before) <= 2);
+  });
+  assert.deepEqual(scrollAfterZoom, [], 'goto superseded não rola depois do zoom');
+  await page.evaluate(() => {
+    const panel = window.__progressivoPanel;
+    const box = panel.q('.pdf-viewport');
+    box.scrollTop = panel.pageEls[9].offsetTop;
+    box.dispatchEvent(new Event('scroll'));
+  });
+  await pollUntil(
+    () => page.evaluate(() => window.__progressivoPanel.page),
+    v => v === 10,
+    {what: 'página recalculada da rolagem manual', timeout: 30000},
+  );
+
+  /* 5) Preenchimento completo: marca registrada e toda caixa medida. */
   await page.waitForFunction(() => performance.getEntriesByType('mark').some(m => m.name === 'summa:pdf-layout-completo'), undefined, {timeout: 60000});
   const complete = await page.evaluate(() => {
     const panel = window.__progressivoPanel;
@@ -134,7 +225,7 @@ await withArtifacts('pdf-progressivo', async ctx => {
   });
   assert.equal(complete.measured, 400, 'todas as páginas medidas ao fim do preenchimento');
 
-  /* 5) Trocar de PDF no meio do preenchimento: outro doc de 120 páginas com
+  /* 6) Trocar de PDF no meio do preenchimento: outro doc de 120 páginas com
      porteira nas páginas >= 10; voltar ao primeiro não herda nada dele. */
   await page.evaluate(async outroPath => {
     const panel = window.__progressivoPanel;
@@ -160,7 +251,11 @@ await withArtifacts('pdf-progressivo', async ctx => {
     };
   }, outro);
   await page.waitForFunction(() => document.querySelectorAll('.pdf-page').length === 120 && window.__progressivoPanel.doc.numPages === 120, undefined, {timeout: 30000});
-  await page.waitForFunction(() => document.querySelector('.pdf-page[data-page="1"][data-rendered] canvas'), undefined, {timeout: 30000});
+  await pollUntil(
+    () => page.evaluate(() => !!document.querySelector('.pdf-page[data-page="1"][data-rendered] canvas')),
+    ok => ok === true,
+    {what: 'a página 1 do outro PDF pintada', timeout: 30000},
+  );
   await page.evaluate(async firstPath => {
     const panel = window.__progressivoPanel;
     const select = panel.q('.pdf-select');

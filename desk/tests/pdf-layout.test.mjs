@@ -57,7 +57,7 @@ function fakePanelHost(doc, measurer) {
     doc,
     _renderSeq: 1,
     _layout: measurer,
-    pageEls: Array.from({length: doc.numPages}, () => ({attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }})),
+    pageEls: Array.from({length: doc.numPages}, () => ({attrs: {}, applies: 0, setAttribute(k, v) { this.applies += 1; this.attrs[k] = v; }})),
     _pageH: [],
     _pageGap: 0,
     _layingOut: false,
@@ -285,4 +285,27 @@ test('pageBoxes: estimativa por página onde há, estimativa única no resto', a
   const {boxes, heights} = pageBoxes(measurer, 3, {width: 999, height: 999}, estimates);
   assert.deepEqual(heights, [100, 300, 300]);
   assert.deepEqual(boxes.map((b) => b.width), ['10px', '100px', '10px']);
+});
+
+test('measuredViewport: medida em cache ainda não aplicada é aplicada na hora', async () => {
+  const doc = new FakePdfDoc([{width: 100, height: 200}, {width: 100, height: 300}]);
+  const measurer = createPdfMeasurer({doc, available: 100, rotation: 0, zoom: 1, isCurrent: () => true});
+  const host = fakePanelHost(doc, measurer);
+  host._pageH = [200, 200];
+  await measurer.measure(2);
+  assert.equal(host.pageEls[1].attrs.style, undefined, 'medir pelo medidor não aplica na caixa');
+  const viewport = await measuredViewport(host, 2);
+  assert.deepEqual(viewport, {width: 100, height: 300});
+  assert.equal(host.pageEls[1].attrs.style, 'width:100px;height:300px', 'a caixa estimada vira a medida');
+});
+
+test('applyMeasuredSizes: aplicar o mesmo viewport duas vezes é no-op na segunda', () => {
+  const doc = new FakePdfDoc([{width: 100, height: 100}]);
+  const measurer = createPdfMeasurer({doc, available: 100, rotation: 0, zoom: 1, isCurrent: () => true});
+  const host = fakePanelHost(doc, measurer);
+  host._pageH = [100];
+  const viewport = {width: 100, height: 300};
+  applyMeasuredSizes(host, [[1, viewport]]);
+  applyMeasuredSizes(host, [[1, viewport]]);
+  assert.equal(host.pageEls[0].applies, 1);
 });

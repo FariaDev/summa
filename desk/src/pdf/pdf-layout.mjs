@@ -167,7 +167,8 @@ export function pageBoxes(measurer, totalPages, estimate, estimates) {
  * @example applyMeasuredSizes(panel, [[3, {width: 612, height: 792}]])
  */
 export function applyMeasuredSizes(host, entries) {
-  if (!entries.length) return;
+  const pending = entries.filter(([n, viewport]) => host.pageEls[n - 1]?._viewport !== viewport);
+  if (!pending.length) return;
   const box = host.q('.pdf-viewport');
   if (!box) return;
   // Painel escondido (tela inteira do tutor, minimizado): offsets são zero e
@@ -175,7 +176,7 @@ export function applyMeasuredSizes(host, entries) {
   const visible = box.offsetWidth > 0;
   const anchor = visible ? scrollAnchorAt(pageOffsets(host._pageH, host._pageGap), box.scrollTop) : null;
   host._layingOut = true;
-  for (const [n, viewport] of entries) {
+  for (const [n, viewport] of pending) {
     const el = host.pageEls[n - 1];
     if (!el) continue;
     el._viewport = viewport;
@@ -216,7 +217,12 @@ export async function measuredViewport(host, n) {
   const doc = host.doc;
   if (!layout || !doc || layout.doc !== doc) return null;
   const known = layout.viewportOf(n);
-  if (known) return known;
+  if (known) {
+    // Cache do medidor não é caixa aplicada: o preenchimento pode ter
+    // medido a página num lote ainda não aplicado (chunk travado adiante).
+    applyMeasuredSizes(host, [[n, known]]);
+    return known;
+  }
   const viewport = await layout.measure(n);
   if (host._layout !== layout || host.doc !== doc) return null;
   applyMeasuredSizes(host, [[n, viewport]]);
