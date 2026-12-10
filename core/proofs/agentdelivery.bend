@@ -108,3 +108,26 @@ def Laws.agentdelivery_steer_configurando():
 
 def Laws.agentdelivery_steer_incerto():
   {==}
+
+# ---------- reabertura depois de queda (#904) ----------
+
+def Laws.agentdelivery_pending_settled_same():
+  {==}
+
+def Laws.agentdelivery_pending_accepted_same_matches():
+  {==}
+
+def Laws.agentdelivery_pending_accepted_same_new():
+  {==}
+
+def Laws.agentdelivery_pending_other_delivery_matches():
+  {==}
+
+def Laws.agentdelivery_pending_other_delivery_new():
+  {==}
+
+def Laws.agentdelivery_pending_unknown_matches():
+  {==}
+
+def Laws.agentdelivery_pending_unknown_terminal_new():
+  {==}

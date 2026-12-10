@@ -187,6 +187,51 @@ test('recuperação não duplica a fala que já é o fim do descritor, nem confu
     'sem mensagens gravadas, a pendente é a lista inteira');
 });
 
+/* #904: a gravação completa levou pergunta e resposta para o descritor e o app
+   morreu antes de apagar o sidecar; a cauda agora é a resposta, então quem diz
+   que a pendente já está gravada é a entrega do descritor, lida do arquivo sem
+   mesclar o sidecar. */
+test('recuperação reconhece a pendente já gravada pela entrega, mesmo com a resposta depois dela (#904)', () => {
+  const dir = tempDir('mesa-turn-unit-recovery-delivery');
+  const file = path.join(dir, 'claude-x.json');
+  const resposta = {role: 'assistant', content: [{type: 'text', text: 'resposta'}]};
+  fs.writeFileSync(file, JSON.stringify({delivery: {id: 'envio-1', status: 'settled'}}));
+  turn.writeTurnMetadata(file, {delivery: {id: 'envio-1', status: 'accepted'}, pendingMessages: [fala('pergunta')]});
+  assert.equal(turn.pendingMessagesForRecovery(file, [fala('pergunta'), resposta]), null,
+    'mesma entrega settled no descritor: a pergunta já está gravada, só a resposta estava depois dela');
+
+  /* A fase settled pode não ter chegado ao sidecar antes da gravação: mesma
+     entrega accepted nas duas pontas e a pergunta é a última fala do aluno. */
+  fs.writeFileSync(file, JSON.stringify({delivery: {id: 'envio-1', status: 'accepted'}}));
+  assert.equal(turn.pendingMessagesForRecovery(file, [fala('pergunta'), resposta]), null,
+    'mesma entrega accepted nas duas pontas e a pergunta já é a última fala gravada');
+});
+
+test('entrega nova não é engolida nem pela cauda igual (#904)', () => {
+  const dir = tempDir('mesa-turn-unit-recovery-new-delivery');
+  const file = path.join(dir, 'claude-x.json');
+  const resposta = {role: 'assistant', content: [{type: 'text', text: 'resposta'}]};
+  fs.writeFileSync(file, JSON.stringify({delivery: {id: 'envio-1', status: 'settled'}}));
+  turn.writeTurnMetadata(file, {delivery: {id: 'envio-2', status: 'accepted'}, pendingMessages: [fala('oi?')]});
+  assert.deepEqual(turn.pendingMessagesForRecovery(file, [fala('oi?'), resposta]),
+    [fala('oi?'), resposta, fala('oi?')],
+    'pergunta repetida de propósito, com outra entrega: volta inteira');
+  assert.deepEqual(turn.pendingMessagesForRecovery(file, [resposta, fala('oi?')]),
+    [resposta, fala('oi?'), fala('oi?')],
+    'mesmo sendo a última fala do descritor, a entrega diferente manda anexar');
+});
+
+test('mesma entrega ainda em voo sem a fala no descritor recupera a pendente (#904)', () => {
+  const dir = tempDir('mesa-turn-unit-recovery-inflight');
+  const file = path.join(dir, 'claude-x.json');
+  const resposta = {role: 'assistant', content: [{type: 'text', text: 'resposta'}]};
+  fs.writeFileSync(file, JSON.stringify({delivery: {id: 'envio-1', status: 'accepted'}}));
+  turn.writeTurnMetadata(file, {delivery: {id: 'envio-1', status: 'accepted'}, pendingMessages: [fala('pergunta nova')]});
+  assert.deepEqual(turn.pendingMessagesForRecovery(file, [fala('antiga'), resposta]),
+    [fala('antiga'), resposta, fala('pergunta nova')],
+    'uma gravação sem messages levou a entrega ao descritor, mas a fala não: ela volta');
+});
+
 function textMessage(fill, length) {
   return {role: 'user', content: [{type: 'text', text: fill.repeat(length)}]};
 }

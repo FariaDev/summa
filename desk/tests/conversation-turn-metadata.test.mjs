@@ -13,7 +13,7 @@ import {tempDir} from './temp-dir.mjs';
 
 const require = createRequire(import.meta.url);
 const conversations = require('../src/agents/conversations.cjs');
-const {MAX_TURN_METADATA_BYTES, writeJsonAtomic} = require('../src/agents/conversation-turn.cjs');
+const {MAX_TURN_METADATA_BYTES, writeJsonAtomic, appendPendingMessage} = require('../src/agents/conversation-turn.cjs');
 
 function createDescriptor(runtime, engine = 'claude') {
   return conversations.createNativeConversation({runtime, courseId: 'calculo-1', engine});
@@ -121,6 +121,48 @@ test('a fala aceita fica no arquivo pequeno e só a reabertura a leva ao descrit
      rename e o unlink): reabrir de novo não pode duplicar. */
   conversations.writeTurnMetadata(file, {pendingMessages: [fala]});
   assert.deepEqual(conversations.recoverNativeConversation(file, {runtime}).messages, [fala]);
+});
+
+/* #904: sequência do modelo Tear — aceite no sidecar, gravação completa do
+   descritor (pergunta + resposta, entrega settled) e queda antes do unlink do
+   sidecar, reconstituída com a escrita real sem o clearTurnMetadata. Reabrir
+   não pode duplicar a pergunta, e o sidecar velho sai na primeira reabertura. */
+test('queda depois da gravação completa não duplica a pergunta ao reabrir (#904)', () => {
+  const runtime = tempDir('mesa-turn-meta-complete-crash');
+  const file = createDescriptor(runtime, 'opencode');
+  const pergunta = {role: 'user', content: [{type: 'text', text: 'pergunta'}]};
+  const resposta = {role: 'assistant', content: [{type: 'text', text: 'resposta'}]};
+  conversations.writeTurnMetadata(file, {delivery: {id: 'envio-1', status: 'accepted'}});
+  appendPendingMessage(file, pergunta);
+
+  writeJsonAtomic(file, {...stored(file), messages: [pergunta, resposta], delivery: {id: 'envio-1', status: 'settled'}});
+
+  const recovered = conversations.recoverNativeConversation(file, {runtime});
+  assert.deepEqual(recovered.messages, [pergunta, resposta], 'a pergunta não volta de novo');
+  assert.deepEqual(recovered.delivery, {id: 'envio-1', status: 'settled'},
+    'o turno terminou e está no descritor: o sidecar velho não vira entrega incerta');
+  assert.deepEqual(stored(file).delivery, {id: 'envio-1', status: 'settled'}, 'o descritor continua settled');
+  assert.equal(fs.existsSync(sidecarOf(file)), false, 'o sidecar velho foi descartado na reabertura');
+
+  const before = fs.readFileSync(file, 'utf8');
+  assert.deepEqual(conversations.recoverNativeConversation(file, {runtime}).messages, [pergunta, resposta]);
+  assert.equal(fs.readFileSync(file, 'utf8'), before, 'a segunda reabertura não reescreve nem duplica');
+});
+
+test('pendente de entrega nova volta mesmo com o texto repetido (#904, #119)', () => {
+  const runtime = tempDir('mesa-turn-meta-new-pending');
+  const file = createDescriptor(runtime, 'opencode');
+  const repetida = {role: 'user', content: [{type: 'text', text: 'oi?'}]};
+  const resposta = {role: 'assistant', content: [{type: 'text', text: 'resposta'}]};
+  conversations.updateNativeConversation(file, {messages: [repetida, resposta], delivery: {id: 'envio-1', status: 'settled'}}, {runtime});
+  conversations.writeTurnMetadata(file, {delivery: {id: 'envio-2', status: 'accepted'}});
+  appendPendingMessage(file, repetida);
+
+  const recovered = conversations.recoverNativeConversation(file, {runtime});
+  assert.deepEqual(recovered.messages, [repetida, resposta, repetida],
+    'a mesma pergunta feita de novo é outra fala: a entrega nova a recupera');
+  assert.deepEqual(recovered.delivery, {id: 'envio-2', status: 'uncertain'});
+  assert.equal(fs.existsSync(sidecarOf(file)), false);
 });
 
 test('pergunta grande demais perde a imagem antes do texto (#119)', () => {

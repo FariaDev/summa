@@ -29,14 +29,15 @@ after(() => {
   for (const dir of temps) fs.rmSync(dir, {recursive: true, force: true});
 });
 
-test('previewOf usa a primeira fala do aluno, corta em 160 e cai no fallback sem texto', () => {
+test('previewOf prefere a prévia já guardada; sem ela, usa a primeira fala do aluno cortada em 160', () => {
   const long = 'a'.repeat(200);
   const messages = [
     {role: 'assistant', content: [{type: 'text', text: 'resposta'}]},
     {role: 'user', content: [{type: 'thinking', thinking: 'pensar'}, {type: 'text', text: long}]},
     {role: 'user', content: [{type: 'text', text: 'segunda fala'}]},
   ];
-  assert.equal(previewOf(messages, 'fallback'), 'a'.repeat(160));
+  assert.equal(previewOf(messages, 'fallback'), 'fallback', 'a prévia guardada é o título da sessão e manda');
+  assert.equal(previewOf(messages, ''), 'a'.repeat(160));
   assert.equal(previewOf([{role: 'user', content: [{type: 'thinking', thinking: 'pensar'}]}], 'sem texto'), 'sem texto');
   assert.equal(previewOf([], 'sem fala'), 'sem fala');
 });
@@ -60,7 +61,7 @@ test('nativePersistence grava entrega aceita, mensagens, prefixo e modelo no des
   record = conversations.readNativeConversation(descriptor, {runtime});
   assert.deepEqual(record.messages, messages);
   assert.equal(record.importedPrefixLength, 2);
-  assert.equal(record.preview, 'primeira fala');
+  assert.equal(record.preview, 'prévia da lista', 'onMessages não reescreve a prévia guardada pela primeira fala');
 
   persistence.onSelection({model: 'opencode/big-pickle'});
   record = conversations.readNativeConversation(descriptor, {runtime});

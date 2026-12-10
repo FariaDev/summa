@@ -120,3 +120,33 @@ law agentdelivery_steer_configurando:
 # Entrega incerta fecha o steer: nada é reenviado sozinho.
 law agentdelivery_steer_incerto:
   {D.canSteer(True{}, False{}, False{}, True{}) == False{} : Bool}
+
+# ---------- reabertura depois de queda (#904) ----------
+
+# Mesma entrega terminal no descritor: a gravação completa já levou a fala,
+# mesmo com a resposta depois dela e sem o conteúdo casar.
+law agentdelivery_pending_settled_same:
+  {D.pendingRecorded(True{}, True{}, True{}, False{}) == True{} : Bool}
+
+# Mesma entrega ainda em voo: a última fala do aluno gravada é a pendente.
+law agentdelivery_pending_accepted_same_matches:
+  {D.pendingRecorded(True{}, True{}, False{}, True{}) == True{} : Bool}
+
+# Mesma entrega em voo, mas a fala não está no descritor: ela volta.
+law agentdelivery_pending_accepted_same_new:
+  {D.pendingRecorded(True{}, True{}, False{}, False{}) == False{} : Bool}
+
+# Outra entrega: nem o conteúdo igual engole a fala aceita nova.
+law agentdelivery_pending_other_delivery_matches:
+  {D.pendingRecorded(True{}, False{}, True{}, True{}) == False{} : Bool}
+
+law agentdelivery_pending_other_delivery_new:
+  {D.pendingRecorded(True{}, False{}, False{}, False{}) == False{} : Bool}
+
+# Sem identidade conhecida, só a cauda exata descarta.
+law agentdelivery_pending_unknown_matches:
+  {D.pendingRecorded(False{}, False{}, False{}, True{}) == True{} : Bool}
+
+# Sem identidade, a entrega terminal antiga não apaga a pendente nova.
+law agentdelivery_pending_unknown_terminal_new:
+  {D.pendingRecorded(False{}, False{}, True{}, False{}) == False{} : Bool}

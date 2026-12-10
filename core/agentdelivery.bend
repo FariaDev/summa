@@ -73,6 +73,29 @@ def sameNativeIdentity(existing: String, requested: String) -> Bool:
 def canChangeControls(busy: Bool, hasTurn: Bool, permissionPending: Bool, uncertain: Bool) -> Bool:
   Bool.and(canBegin(busy, uncertain), Bool.and(Bool.not(hasTurn), Bool.not(permissionPending)))
 
+# Reabertura depois de queda (#904): a pendente do arquivo do turno já foi
+# levada pela gravação completa ou ainda não? O host mede os fatos — as duas
+# entregas existem (`identityKnown`), são a mesma (`sameDelivery`), a do
+# descritor é terminal (`terminal`: settled/refused) e o conteúdo casa
+# (`contentMatches`). Mesma entrega terminal descarta sem exigir o conteúdo
+# (a resposta entrou depois da fala, e a imagem pode mudar de forma no
+# descritor); entrega diferente nunca descarta — pergunta repetida de propósito
+# é outra fala. Sem identidade conhecida, só o conteúdo decide.
+def pendingRecorded(identityKnown: Bool, sameDelivery: Bool, terminal: Bool, contentMatches: Bool) -> Bool:
+  match identityKnown:
+    case False{}:
+      contentMatches
+    case True{}:
+      match sameDelivery:
+        case False{}:
+          False{}
+        case True{}:
+          match terminal:
+            case True{}:
+              True{}
+            case False{}:
+              contentMatches
+
 # Steer (#57): a mensagem nova interrompe o turno do motor e é tratada agora.
 # Só existe com um TURNO em voo; um envio nosso ainda sem veredito, uma troca
 # de controles ou uma entrega incerta fecham a porta (a incerta nunca é
