@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {createRequire} from 'node:module';
 import {ptMatches} from './pt-text.mjs';
+import {parseMessage} from '../src/i18n.mjs';
+/* Identidade do erro de controles travados (#837): o texto do catálogo mudou,
+   a chave `opencode.svc.waitTurn` não. */
+const waitTurnKey=(error)=>parseMessage(error?.message)?.key==='opencode.svc.waitTurn';
 const {NativeService,metadata,rendererEvent}=createRequire(import.meta.url)('../src/agents/service.cjs');
 
 test('persisted uncertainty locks controls before initialization and before native mutation',async()=>{
@@ -11,8 +15,8 @@ test('persisted uncertainty locks controls before initialization and before nati
  adapter.snapshot=()=>({busy:false});adapter.connect=async()=>{};
  adapter.initializeControls=async()=>{initializations++;};adapter.setControls=async()=>{mutations++;};
  const service=new NativeService({engine:'opencode',adapter,uncertain:true});
- await assert.rejects(()=>service.request('initialize_controls'),ptMatches(/Aguarde/));
- await assert.rejects(()=>service.request('set_controls',{selection:{model:'synthetic',effort:'max'}}),ptMatches(/Aguarde/));
+ await assert.rejects(()=>service.request('initialize_controls'),waitTurnKey);
+ await assert.rejects(()=>service.request('set_controls',{selection:{model:'synthetic',effort:'max'}}),waitTurnKey);
  await assert.rejects(()=>service.request('prompt',{message:'never resend'}),ptMatches(/incerta/));
  assert.equal(mutations,0);assert.equal(initializations,0);
 });
@@ -58,11 +62,11 @@ test('catalog controls are dynamic and changing settings blocks concurrent sendi
  await new Promise(r=>setImmediate(r));
  assert.equal(svc.isRunning(),true);
  await assert.rejects(svc.request('prompt',{message:'concurrent'}),e=>e.notSent===true);
- await assert.rejects(svc.request('set_controls',{selection}),ptMatches(/Aguarde/));
+ await assert.rejects(svc.request('set_controls',{selection}),waitTurnKey);
  release();await pending;assert.deepEqual(saved,selection);
  assert.equal(svc.isRunning(),false);assert.equal(adapter.last,undefined);
  svc.uncertain=true;
- await assert.rejects(svc.request('set_controls',{selection}),ptMatches(/Aguarde/));
+ await assert.rejects(svc.request('set_controls',{selection}),waitTurnKey);
 });
 test('connecting/configuring is not a turn for navigation',async()=>{
  const adapter=new Fake();let release;
