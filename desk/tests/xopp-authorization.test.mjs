@@ -98,7 +98,7 @@ test('caderno restaurado atrás de symlink aparece no prompt, no sidechat, no en
     fs.writeFileSync(path.join(runtime, 's.jsonl'), '');
     // Descritor nativo não existe para engine pi; o bloqueio é o de estudo.
     registerTutorPromptHost({
-      ipcMain: tutorIpc, live, runtime, FREE_ID: '__free__', allowedXopp,
+      registrar: tutorIpc, live, runtime, FREE_ID: '__free__', allowedXopp,
       ggb: {newRequest() {}}, appendLog: () => {},
       engine: () => 'pi', connect: () => bridge, promptImages: () => [],
       validPdf: (file) => file,

@@ -20,7 +20,7 @@ function tutorPromptHost({engine = 'pi', runtime = '/rt', session = '/s.jsonl', 
   const live = {config: {desk: {}}, state: {study: {title: 'Lista 2'}}, courseId: 'calc', courses: [{id: 'calc', name: 'Cálculo'}], session,
     bridge, lastContextKey: '', languageHost: {tutorLanguage: () => 'pt-BR', tutor: () => 'pt-BR', ui: () => 'pt-BR', tutorT: key => ptBR[key]},
     studyServices: {accepted: entry => accepted.push(entry.engine)}};
-  registerTutorPromptHost({ipcMain, live, runtime, FREE_ID: '__free__', allowedXopp: new Set(), ggb: {newRequest() {}}, appendLog: () => {},
+  registerTutorPromptHost({registrar: ipcMain, live, runtime, FREE_ID: '__free__', allowedXopp: new Set(), ggb: {newRequest() {}}, appendLog: () => {},
     engine: () => engine, connect: () => bridge, promptImages: () => [], validPdf: file => file, authorizePdfs, assertNoFreeMutation() {}, assertNoNav() {}, warmPdf});
   return {ipcMain, bridge, live, accepted};
 }
@@ -216,7 +216,7 @@ test('pi-prompt aceito abre turno novo; resultado de cartão não abre', async (
     languageHost: {tutorLanguage: () => 'pt-BR', tutor: () => 'pt-BR', ui: () => 'pt-BR'},
     studyServices: {accepted() {}, newStudentTurnCalls: 0, newStudentTurn() { this.newStudentTurnCalls += 1; }}};
   live.bridge.request = async () => ({});
-  const api = registerTutorPromptHost({ipcMain, live, runtime: '/rt', FREE_ID: '__free__', allowedXopp: new Set(), ggb: {newRequest() {}}, appendLog: () => {},
+  const api = registerTutorPromptHost({registrar: ipcMain, live, runtime: '/rt', FREE_ID: '__free__', allowedXopp: new Set(), ggb: {newRequest() {}}, appendLog: () => {},
     engine: () => 'pi', connect: () => live.bridge, promptImages: () => [], validPdf: (file) => file, assertNoFreeMutation() {}, assertNoNav() {}});
   await ipcMain.invoke('pi-prompt', {text: 'oi'});
   assert.equal(live.studyServices.newStudentTurnCalls, 1, 'mensagem do aluno abre turno novo');

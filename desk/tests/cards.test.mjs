@@ -233,7 +233,7 @@ test('registro nativo ausente e troca de conversa são recusa comprovada (pode r
   const ipcMain = {handle: () => {}};
   const live = {session: path.join(dir, 'conversations', 'claude-11111111-1111-4111-8111-111111111111.json'), bridge: null, languageHost: {t: (key) => key === 'quiz.wrongConversation' ? 'A sessão mudou; o resultado do cartão não foi enviado.' : key}};
   const host = registerTutorPromptHost({
-    ipcMain, live, runtime: dir, FREE_ID: 'mesa-free', allowedXopp: new Set(),
+    registrar: ipcMain, live, runtime: dir, FREE_ID: 'mesa-free', allowedXopp: new Set(),
     ggb: {newRequest() {}}, appendLog: () => {}, engine: () => 'claude',
     connect: async () => { throw Error('não deveria conectar sem registro'); },
     promptImages: () => [], validPdf: () => '', authorizePdfs: () => [],
@@ -255,7 +255,7 @@ test('troca de sessão em voo segura o resultado do cartão para reenviar', asyn
   let blocked = true;
   const live = {session: path.join(dir, 'conversations', 'claude-11111111-1111-4111-8111-111111111111.json'), bridge: null, languageHost: {t: (key) => key}};
   const host = registerTutorPromptHost({
-    ipcMain, live, runtime: dir, FREE_ID: 'mesa-free', allowedXopp: new Set(),
+    registrar: ipcMain, live, runtime: dir, FREE_ID: 'mesa-free', allowedXopp: new Set(),
     ggb: {newRequest() {}}, appendLog: () => {}, engine: () => 'claude',
     connect: async () => { throw Error('não deveria conectar durante a troca'); },
     promptImages: () => [], validPdf: () => '', authorizePdfs: () => [],
