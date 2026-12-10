@@ -55,7 +55,7 @@ await withArtifacts('a11y-app',async ctx=>{
   const el=document.querySelector('.skip-link'),target=el?document.querySelector(el.getAttribute('href')):null,r=el?.getBoundingClientRect();
   return{texto:el?.textContent.trim()||'',alvo:target?.id||'',tabindex:target?.getAttribute('tabindex')||'',foraDaVista:!r||r.bottom<=0};
  });
- assert.equal(skip.texto,'Pular para a conversa','link de salto com nome acessível');
+ assert.equal(skip.texto,'Pular para o tutor','link de salto com nome acessível');
  assert.equal(skip.alvo,'chat','link de salto aponta para a conversa');
  assert.equal(skip.tabindex,'-1','alvo do salto recebe foco programático');
  assert.equal(skip.foraDaVista,true,'link de salto fora da vista sem foco');
@@ -65,6 +65,9 @@ await withArtifacts('a11y-app',async ctx=>{
  assert.equal(skipVisivel,true,'link de salto visível no foco');
  await page.keyboard.press('Enter');await wait(400);
  assert.equal(await page.evaluate(()=>document.activeElement?.id||''),'chat','Enter no link de salto leva o foco à conversa');
+ /* Limpa o hash e o foco na seção: o resto da auditoria parte do estado normal. */
+ await page.evaluate(()=>{history.replaceState(null,'',location.pathname);});
+ await page.locator('#prompt').focus();
 
  /* A3: Mais opções do tutor — teclado entra no menu; Esc volta ao gatilho. */
  await page.locator('#chat-more').focus();
