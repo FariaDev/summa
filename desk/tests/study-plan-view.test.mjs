@@ -93,6 +93,36 @@ test('reabrir o Plano devolve a prova digitada e não salva', () => {
   editExam('');
   assert.equal(examField(root, 'name').value, 'Midterm', 'Add exam again keeps the draft');
 });
+function walkPlan(node, visit) {
+  if (!(node instanceof PlanNode)) return;
+  visit(node);
+  for (const kid of node.children) walkPlan(kid, visit);
+}
+function emptyInvite(root) {
+  const found = [];
+  walkPlan(root, (node) => { if (node.attrs.class === 'study-plan-empty') found.push(node); });
+  return found;
+}
+
+test('plano sem tarefas convida a escrever a primeira; com tarefas, o convite some', () => {
+  const vazio = harness(0);
+  vazio.open();
+  const convites = emptyInvite(vazio.root);
+  assert.equal(convites.length, 1, 'sem tarefas, o convite do vazio aparece uma vez');
+  assert.equal(convites[0].tag, 'p');
+  assert.deepEqual(convites[0].children, ['plan.empty'], 'o convite diz o que escrever');
+
+  const comTarefas = harness(2);
+  comTarefas.open();
+  assert.equal(emptyInvite(comTarefas.root).length, 0, 'com tarefas, nada de convite');
+  let pop = null;
+  walkPlan(comTarefas.root, (node) => {
+    if (node.children.some((kid) => kid instanceof PlanNode && kid.attrs['data-action'] === 'add')) pop = node;
+  });
+  assert.ok(pop, 'o popover pintou');
+  assert.ok(pop.children.every((kid) => kid instanceof PlanNode), 'filho direto do popover é elemento, nunca texto solto');
+});
+
 test('o rascunho da prova não passa para outra matéria', () => {
   const {root, open, editExam, setCourse} = harness(0);
   editExam('');

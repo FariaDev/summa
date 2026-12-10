@@ -53,3 +53,42 @@ test('componentes do Sobre: o OpenCode vem do fato injetado da detecção do mot
   assert.equal(opencode.version, '2.2.4');
   assert.equal(opencode.state, 'ok');
 });
+
+test('componentes do Sobre: sem o fato do OpenCode, a linha fica desconhecida com o aviso', async () => {
+  const ipcMain = fakeIpcMain(), runtime = tempDir('summa-components-opencode-sem-');
+  registerUpdateHost({
+    registrar: ipcMain, shell: fakeShell(), runtime, deskDir: path.resolve(import.meta.dirname, '..'),
+    logFile: path.join(runtime, 'desk.log'), testMode: true, platform: 'linux', env: {},
+    app: { isPackaged: false, getVersion: () => '1.5.2' },
+    config: () => ({ xournalPath: '' }), win: () => null, appendLog: () => {},
+  });
+  const { rows } = await ipcMain.invoke('components', { manual: false });
+  const opencode = rows.find((row) => row.id === 'opencode');
+  assert.equal(opencode.version, '');
+  assert.equal(opencode.state, 'unknown');
+  assert.ok(opencode.hint, 'não achado: o painel diz onde instalar');
+});
+
+test('componentes do Sobre: fato presente sem leitura não finge ausência; não-função é ignorada', async () => {
+  const busca = async (opencodeFacts) => {
+    const ipcMain = fakeIpcMain(), runtime = tempDir('summa-components-opencode-fato-');
+    registerUpdateHost({
+      registrar: ipcMain, shell: fakeShell(), runtime, deskDir: path.resolve(import.meta.dirname, '..'),
+      logFile: path.join(runtime, 'desk.log'), testMode: true, platform: 'linux', env: {},
+      app: { isPackaged: false, getVersion: () => '1.5.2' },
+      config: () => ({ xournalPath: '' }), win: () => null, appendLog: () => {},
+      opencodeFacts,
+    });
+    const { rows } = await ipcMain.invoke('components', { manual: false });
+    return rows.find((row) => row.id === 'opencode');
+  };
+  const achadoSemLeitura = await busca(() => ({found: true}));
+  assert.equal(achadoSemLeitura.version, '', 'versão ilegível continua vazia, sem texto inventado');
+  assert.equal(achadoSemLeitura.state, 'unknown');
+  assert.equal(achadoSemLeitura.hint, '', 'achado mas ilegível não finge ausência');
+  const naoAchado = await busca(() => ({found: false, version: ''}));
+  assert.ok(naoAchado.hint, 'não achado: o aviso de instalação aparece');
+  const ignorado = await busca({found: true, version: '2.2.4'});
+  assert.equal(ignorado.version, '', 'fato que não é função não é chamado');
+  assert.equal(ignorado.state, 'unknown');
+});

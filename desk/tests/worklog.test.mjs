@@ -115,6 +115,14 @@ test('marca de turno recusado reconstrói o diário "Turno interrompido" (#551)'
  assert.equal(turn.reason, 'error', 'o cabeçalho do turno é o interrompido');
  assert.equal(turn.steps.length, 1);
  assert.equal(turn.steps[0].kind, STEP.ERROR);
+ assert.equal(turn.steps[0].id, 'erro-1', 'o passo de erro nasce com id sequencial do turno');
+ assert.equal(turn.steps[0].status, 'error');
+ assert.equal(turn.steps[0].text, '');
+ assert.deepEqual(turn.steps[0].results, []);
+ assert.equal(turn.steps[0].resultText, '');
+ assert.equal(turn.steps[0].startedAt, 6_000);
+ assert.equal(turn.steps[0].endedAt, 6_000);
+ assert.equal(turn.steps[0].modelRefusal, true, 'a marca reconstrói a recusa do modelo para a saída do turno (#868)');
  assert.equal(stepDetail(turn.steps[0]), 'Modelo indisponível; troquei para o padrão. Envie de novo.');
  assert.equal(headLine(turn), 'Turno interrompido após 5s');
 });

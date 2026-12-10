@@ -592,3 +592,46 @@ test('ggb-retry recarrega o documento do applet (rodada 3, achado 1)', async (t)
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
 });
+
+test('ggb-retry com o pacote offline recarrega o mesa-ggb://, não o arquivo da web', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ggb-host-retry-pack-'));
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const {ipcMain, ViewClass, cleanup} = setup({ggbPackDir: seedInstalledPack(root)});
+  t.after(cleanup);
+  await ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  const view = ViewClass.instances[0];
+  assert.deepEqual(await ipcMain.invoke('ggb-retry'), {ok: true});
+  assert.deepEqual(view.webContents.urls, ['mesa-ggb://app/ggb.html', 'mesa-ggb://app/ggb.html'], 'o retry usa o mesmo documento da abertura');
+  assert.deepEqual(view.webContents.loads, []);
+});
+
+test('ggb-retry com a view destruída devolve ok:false e não carrega nada', async (t) => {
+  const live = setup({ready: false});
+  t.after(live.cleanup);
+  await live.ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  const view = live.ViewClass.instances[0];
+  view.webContents.destroyed = true;
+  assert.deepEqual(await live.ipcMain.invoke('ggb-retry'), {ok: false});
+  assert.deepEqual(view.webContents.loads, ['/ggb-falso.html'], 'nada novo foi carregado na view morta');
+});
+
+test('ggb-retry cuja recarga falha registra a falha no log do host', async (t) => {
+  const live = setup({ready: false});
+  t.after(live.cleanup);
+  await live.ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+  const view = live.ViewClass.instances[0];
+  const loadFileOriginal = view.webContents.loadFile;
+  view.webContents.loadFile = async () => { throw Error('disco sumiu'); };
+  assert.deepEqual(await live.ipcMain.invoke('ggb-retry'), {ok: true});
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(
+    live.logs.some((entry) => entry.area === 'ggb' && entry.line === 'applet não carregou: disco sumiu'),
+    `a falha da recarga vai para o log com área e motivo: ${JSON.stringify(live.logs)}`,
+  );
+  /* Recarregar de verdade ao fim, senão o ciclo de vida fica pendurado no
+     meio (did-finish-load nunca chega) e o processo não sai sem forçar. */
+  view.webContents.loadFile = loadFileOriginal;
+  assert.deepEqual(await live.ipcMain.invoke('ggb-retry'), {ok: true});
+  await new Promise((resolve) => setTimeout(resolve, 50));
+});

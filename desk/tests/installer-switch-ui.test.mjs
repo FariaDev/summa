@@ -4,7 +4,7 @@ import {installDom} from './dom-shim.mjs';
 import {fakeInstallerSwitchUi} from './fake-installer-switch.mjs';
 installDom();
 document.querySelector('#about-installer-switch').replaceChildren=function(...children){this.children=children;};
-const {refreshInstallerSwitch}=await import('../src/installer-switch.mjs');
+const {refreshInstallerSwitch,setInstallerSwitchSuppressed}=await import('../src/installer-switch.mjs');
 
 test('Sobre oferece somente formatos reconhecidos pelo host',async()=>{
  const row=document.querySelector('#about-installer-switch');
@@ -41,6 +41,29 @@ test('aviso da troca aparece só com switchNote',async()=>{
   const text=(box.children||[]).map(item=>(item.children||[]).map(node=>node.textContent||'').join(' ')).join(' ');
   assert.equal(/atalho antigo/.test(text),shown);
  }
+});
+
+/* Com a Mesa "Atualizada." a oferta de troca some (#872): suprimida, a faixa
+   se esconde na hora e o host nem é consultado; liberada, só a próxima
+   checagem repinta — liberar sozinho não mostra nada. */
+test('suprimida, a faixa se esconde e não nasce; liberada, a checagem repinta',async()=>{
+ const row=document.querySelector('#about-installer-switch');
+ const fake=fakeInstallerSwitchUi({target:'appimage'});Object.assign(window.desk,fake.desk);
+ try{
+  row.hidden=false;
+  setInstallerSwitchSuppressed(true);
+  assert.equal(row.hidden,true,'suprimir esconde a faixa na hora');
+  await refreshInstallerSwitch();
+  assert.equal(row.hidden,true,'suprimida, o formato válido não faz a faixa nascer');
+  setInstallerSwitchSuppressed(false);
+  assert.equal(row.hidden,true,'liberar sozinho não mostra: quem repinta é a checagem');
+  row.hidden=false;
+  setInstallerSwitchSuppressed(false);
+  assert.equal(row.hidden,false,'liberar com a faixa visível não a esconde de novo');
+  await refreshInstallerSwitch();
+  assert.equal(row.hidden,false,'liberada, a checagem repinta a oferta');
+  assert.ok(row.children[0].textContent.length>0);
+ }finally{setInstallerSwitchSuppressed(false);}
 });
 
 /* Na primeira abertura o aviso cobria o botão principal do setup: espera a próxima abertura sem gastar o aviso. */
