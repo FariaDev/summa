@@ -71,19 +71,15 @@ test('channels() devolve o registro na ordem em que os hosts registraram', () =>
 
 /* ---- inventário gerado do registro -------------------------------------- */
 
-/* Exceções nomeadas (#633): os hosts que a #745 ainda vai migrar (follow-up
-   aberto na revisão da #742; #730/#731 já entraram). Cada arquivo listado tem
-   de continuar com o identificador cru — migrou, sai da lista ou este teste
-   reprova. `tutor-prompt-host.cjs` e `chat-export-host.cjs` migraram na
-   fatia 1 da #745; `secao-quiz.cjs` e `review-proposal-host.cjs` migraram
-   quando a #704 entrou na main. */
-const RAW_EXCEPTIONS = new Map([
-  ['sidechat-host.cjs', '#745'],
-  ['tutor-session-ipc.cjs', '#745 (chama o history-media já migrado passando o ipcMain cru; o canal confere o remetente por dentro)'],
-  ['study-records-host.cjs', '#745'],
-  ['ambitus-bridge-wiring.cjs', '#745'],
-  ['src/livros/tutor-host.cjs', '#745'],
-]);
+/* Exceções nomeadas (#633): nenhuma — os 7 hosts diferidos pela #742
+   migraram nas três fatias da #745 (`tutor-prompt-host.cjs` e
+   `chat-export-host.cjs` na 1; `study-records-host.cjs` e `sidechat-host.cjs`
+   na 2; `tutor-session-ipc.cjs`, `ambitus-bridge-wiring.cjs` e
+   `src/livros/tutor-host.cjs` na 3), e `secao-quiz.cjs` /
+   `review-proposal-host.cjs` migraram quando a #704 entrou na main. O mapa
+   fica vazio de propósito: arquivo novo com `ipcMain` cru reprova no ban
+   abaixo sem precisar de lista. */
+const RAW_EXCEPTIONS = new Map();
 
 function productionFiles() {
   const files = [];

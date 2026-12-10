@@ -73,7 +73,7 @@ async function montar() {
   const handlers = new Map(), canais = [], estados = [];
   const host = registrarTutorLivro({
     runtime,
-    ipcMain: {handle: (name, fn) => handlers.set(name, fn)},
+    registrar: {handle: (name, fn) => handlers.set(name, fn)},
     allowSender: () => true,
     engine: () => 'opencode',
     openCodeDefault: () => DEFAULT_SELECTION,

@@ -107,20 +107,20 @@ function createMesaSidechat({runtime,freeId,session,courseId,courses,config,stat
    O manager valida escopo (conversa principal + matéria) e limites; o preload
    já corta o que é obviamente inválido. A listagem é SÓ leitura do que o main
    já tem em memória (`courseSessions`), sem iniciar agente nem escrever nada. */
-function registerSidechatIpc({ipcMain,sidechatManager,courseSessions}){
- ipcMain.handle('sidechat-open',(_e,payload)=>sidechatManager.open(payload||{}));
- ipcMain.handle('sidechat-read',(_e,payload)=>sidechatManager.read(payload||{}));
- ipcMain.handle('sidechat-prompt',(_e,payload)=>sidechatManager.prompt(payload||{}));
- ipcMain.handle('sidechat-warm',(_e,payload)=>sidechatManager.warm(payload||{}));
- ipcMain.handle('sidechat-abort',(_e,payload)=>sidechatManager.abort(payload||{}));
- ipcMain.handle('sidechat-save',(_e,payload)=>sidechatManager.save(payload||{}));
- ipcMain.handle('sidechat-set-model',(_e,payload)=>sidechatManager.setModel(payload||{}));
- ipcMain.handle('sidechat-context',(_e,payload)=>sidechatManager.context(payload||{}));
- ipcMain.handle('sidechat-card-draft',(_e,payload)=>sidechatManager.cardDraft(payload||{}));
- ipcMain.handle('sidechat-card-answer',(_e,payload)=>sidechatManager.cardAnswer(payload||{}));
- ipcMain.handle('sidechat-card-dismiss',(_e,payload)=>sidechatManager.cardDismiss(payload||{}));
- ipcMain.handle('sidechat-card-conclude',(_e,payload)=>sidechatManager.cardConclude(payload||{}));
- ipcMain.handle('sidechat-respond',(_e,payload)=>sidechatManager.respond(payload||{}));
- ipcMain.handle('conversation-list',()=>conversationList(courseSessions()));
+function registerSidechatIpc({registrar,sidechatManager,courseSessions}){
+ registrar.handle('sidechat-open',(_e,payload)=>sidechatManager.open(payload||{}));
+ registrar.handle('sidechat-read',(_e,payload)=>sidechatManager.read(payload||{}));
+ registrar.handle('sidechat-prompt',(_e,payload)=>sidechatManager.prompt(payload||{}));
+ registrar.handle('sidechat-warm',(_e,payload)=>sidechatManager.warm(payload||{}));
+ registrar.handle('sidechat-abort',(_e,payload)=>sidechatManager.abort(payload||{}));
+ registrar.handle('sidechat-save',(_e,payload)=>sidechatManager.save(payload||{}));
+ registrar.handle('sidechat-set-model',(_e,payload)=>sidechatManager.setModel(payload||{}));
+ registrar.handle('sidechat-context',(_e,payload)=>sidechatManager.context(payload||{}));
+ registrar.handle('sidechat-card-draft',(_e,payload)=>sidechatManager.cardDraft(payload||{}));
+ registrar.handle('sidechat-card-answer',(_e,payload)=>sidechatManager.cardAnswer(payload||{}));
+ registrar.handle('sidechat-card-dismiss',(_e,payload)=>sidechatManager.cardDismiss(payload||{}));
+ registrar.handle('sidechat-card-conclude',(_e,payload)=>sidechatManager.cardConclude(payload||{}));
+ registrar.handle('sidechat-respond',(_e,payload)=>sidechatManager.respond(payload||{}));
+ registrar.handle('conversation-list',()=>conversationList(courseSessions()));
 }
 module.exports={createMesaSidechat,registerSidechatIpc};

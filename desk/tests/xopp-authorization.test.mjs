@@ -153,7 +153,7 @@ test('caderno restaurado atrás de symlink aparece no prompt, no sidechat, no en
       const recordsLive = {courseId: 'calc', session: path.join(runtime, 's.jsonl'), bridge: null, languageHost: {tutorLanguage: () => 'pt-BR'}, opencodeHost: {keyEnv: () => ({})}};
       const allowedPdf = new Set();
       registerStudyRecordsHost({
-        ipcMain: recordsIpc, live: recordsLive, runtime: recordsRuntime,
+        registrar: recordsIpc, live: recordsLive, runtime: recordsRuntime,
         allowed: allowedPdf, allowedXopp,
         engine: () => 'pi', claudeBinary: () => null, claudeDetector: () => null,
         testClaudeSdkLoader: () => null, openCodeDraft: null,

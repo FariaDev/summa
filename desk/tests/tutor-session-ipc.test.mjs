@@ -24,7 +24,7 @@ function tutorSessionIpc(script = {}, engine = 'claude') {
   const pendingDialogs = new Set();
   const live = {session: '/s.jsonl', bridge, levelsMod: {getSupportedThinkingLevels: () => ['off', 'high']}, languageHost: {logText: text => text},
     opencodeHost: {liveReady: async () => {}, annotate: models => models, rememberModel: () => {}}};
-  registerTutorSessionIpc({ipcMain, live, runtime: '/rt', deskDir: '/desk', pendingDialogs, appendLog: (scope, text) => calls.push(`log:${text}`),
+  registerTutorSessionIpc({registrar: ipcMain, live, runtime: '/rt', deskDir: '/desk', pendingDialogs, appendLog: (scope, text) => calls.push(`log:${text}`),
     engine: () => engine, connect: () => bridge, stopBridge: () => calls.push('stop'), assertIdle: async () => {}, persist: () => calls.push('persist'),
     courseSessions: () => [], conversationData: () => ({engine: 'claude'}), captureAvailable: () => false, trimMessageImages: messages => messages,
     isNative: kind => kind === 'claude' || kind === 'opencode'});
@@ -122,7 +122,7 @@ test('pi-connect lê estado, histórico, catálogo e medidor ao mesmo tempo', as
   const ipcMain = fakeIpcMain();
   const live = {session: '/s.jsonl', bridge, levelsMod: {getSupportedThinkingLevels: () => ['off', 'high']}, languageHost: {logText: (text) => text},
     opencodeHost: {liveReady: async () => { await new Promise((resolve) => setTimeout(resolve, 30)); }, annotate: (models) => models, rememberModel: () => {}}};
-  registerTutorSessionIpc({ipcMain, live, runtime: '/rt', deskDir: '/desk', pendingDialogs: new Set(), appendLog: () => {},
+  registerTutorSessionIpc({registrar: ipcMain, live, runtime: '/rt', deskDir: '/desk', pendingDialogs: new Set(), appendLog: () => {},
     engine: () => 'claude', connect: () => bridge, stopBridge: () => {}, assertIdle: async () => {}, persist: () => {},
     courseSessions: () => [], conversationData: () => ({engine: 'claude'}), captureAvailable: () => false, trimMessageImages: (messages) => messages,
     isNative: (kind) => kind === 'claude' || kind === 'opencode'});
@@ -159,7 +159,7 @@ test('#117: o corte de imagens para a tela não apaga imagens antigas do descrit
     const ipcMain = fakeIpcMain();
     const live = {session: file, bridge: service, levelsMod: {getSupportedThinkingLevels: () => []}, languageHost: {logText: text => text},
       opencodeHost: {liveReady: async () => {}, annotate: models => models}};
-    registerTutorSessionIpc({ipcMain, live, runtime, deskDir: path.resolve(import.meta.dirname, '..'), pendingDialogs: new Set(), appendLog: () => {},
+    registerTutorSessionIpc({registrar: ipcMain, live, runtime, deskDir: path.resolve(import.meta.dirname, '..'), pendingDialogs: new Set(), appendLog: () => {},
       engine: () => 'opencode', connect: () => service, stopBridge: () => {}, assertIdle: async () => {}, persist: () => {},
       courseSessions: () => [], conversationData: () => ({engine: 'opencode'}), captureAvailable: () => false, trimMessageImages,
       isNative: kind => kind === 'claude' || kind === 'opencode'});
