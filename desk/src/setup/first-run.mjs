@@ -6,7 +6,7 @@ import {icon} from '../../icons.mjs';
 import firstRun from '../generated/firstrun.core.js';
 import {t,setUiLanguage,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {initialSetup,nextSetup,backSetup,goToStep,stepId,clearFolder,advanceTour,tourRuns,goToTourFrame,tourKeyFrame,toggleSetupTool} from './setup-flow.mjs';
-import {paintSetup,focusTarget} from './setup-view.mjs';
+import {paintSetup,focusTarget,placeSceneColumn} from './setup-view.mjs';
 import {visibleEngines} from '../visible-engines-ui.mjs';
 import {initSetupOptions,paintSetupOptions} from './setup-options.mjs';
 import {initOpenCodeProviders,refreshOpenCodeProviders,cancelOpenCodeProviderLogin} from '../opencode-providers-loader.mjs';
@@ -327,6 +327,12 @@ function wireDrop(setup){
 function wire(){
  if(wired)return;
  wired=true;
+ /* A cena mora no palco (largo) ou dentro do cartão (compacto); quem escolhe
+    é a largura da janela, e a troca não repinta o passo. */
+ const cenaCompacta=window.matchMedia('(max-width: 1100px)');
+ const pelaCena=()=>placeSceneColumn(cenaCompacta.matches);
+ cenaCompacta.addEventListener?.('change',pelaCena);
+ pelaCena();
  const setup=$('#setup');
  const input=$('#first-run-name');
  input.addEventListener('input',typing);

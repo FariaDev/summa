@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
 import {
-  DESK, deskEnv, freezeMotion, newRuntime, reviewShot, screenshotDirectory,
+  DESK, deskEnv, freezeMotion, newRuntime, resizeWindow, reviewShot, screenshotDirectory,
   seedCourse, setTheme, statusOnline, tinyPdf, withArtifacts, writeConfigJson,
   writeUserDataEntry,
 } from './helpers.mjs';
@@ -89,6 +89,19 @@ await withArtifacts('settings-fullscreen', async (ctx) => {
   assert.equal(await page.locator('#settings-dialog .settings-lead').count(), 0, 'nenhuma seção abre com frase');
   assert.equal(await page.locator('#settings-dialog .settings-brand').count(), 0, 'sem marca acima de "Configurações"');
   assert.equal(await page.locator('#settings-sec-mesa .set-group-label').count(), 0, 'Recursos da mesa sem os grupos "Mesa" e "Recursos"');
+  /* Rodada 4, achado 12: a 1400px a coluna de 720px deixava o terço direito
+     do painel vazio; em janela larga ela cresce até 940px. A 900px segue
+     ocupando o painel sem estourar. */
+  await page.locator('#settings-tab-mesa').click();
+  await resizeWindow(ctx.app, page, 1400, 900);
+  await layoutStable(page, '#settings-dialog');
+  const secLarga = await box(page, '#settings-sec-mesa');
+  assert.ok(secLarga.width >= 900, `1400px: a coluna do formulário alarga (${Math.round(secLarga.width)}px, esperado ≥900)`);
+  await resizeWindow(ctx.app, page, 900, 650);
+  await layoutStable(page, '#settings-dialog');
+  const secEstreita = await box(page, '#settings-sec-mesa');
+  assert.ok(secEstreita.width <= 612 && secEstreita.right <= 900, `900px: a coluna cabe no painel (${Math.round(secEstreita.width)}px)`);
+  await resizeWindow(ctx.app, page, 1440, 900);
 
   /* ---- 1b. Rodapé e rótulo de grupo do r2 (2026-11-11) ---- */
   await page.locator('#settings-tab-avisos').click();

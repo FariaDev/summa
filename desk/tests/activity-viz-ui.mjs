@@ -197,9 +197,10 @@ await withArtifacts('activity-viz-ui',async ctx=>{
  }
 
  /* ---- tela cheia de conteúdo misto (gráfico + controles + texto) ----
-    Coluna de leitura centralizada, gráfico com a proporção que tinha no
-    quadro, texto e controles no tamanho de sempre, fundo da coluna; sai pelo
-    botão e pelo Esc. A captura vem antes das asserções (serve de "antes"). */
+    Coluna de leitura centralizada (940px), gráfico com a proporção que tinha
+    no quadro, texto e controles crescidos (rodada 4, achado 6), fundo da
+    coluna; sai pelo botão e pelo Esc. A captura vem antes das asserções
+    (serve de "antes"). */
  await size(ctx.app,page,1440,900);
  await send('Mostre a secante.');
  const mixed=page.locator('.activity-slot[data-activity-call="integrated-call-3"]');
@@ -233,11 +234,14 @@ await withArtifacts('activity-viz-ui',async ctx=>{
    const stage=await page.evaluate(()=>({bg:getComputedStyle(document.querySelector('.activity-slot[data-activity-call="integrated-call-3"] .activity-stage')).backgroundColor,column:getComputedStyle(document.querySelector('#sidebar')).backgroundColor}));
    await reviewShot(page,out,`misto-tela-cheia-${w}x${h}-${theme}.png`);
    const ratio=b=>b.width/b.height;
-   assert.ok(after.root.width<=760.5,`${tag}: largura de leitura (${after.root.width})`);
+   /* Rodada 4, achado 6: a coluna de leitura alarga para 940px e a base
+      cresce em tela cheia (antes valia o tamanho do chat). */
+   assert.ok(Math.abs(after.root.width-Math.min(940,after.vw))<=1.5,`${tag}: largura de leitura (${after.root.width} de ${after.vw}px)`);
    assert.ok(Math.abs(after.root.left-(after.vw-after.root.right))<=1,`${tag}: centralizado (${JSON.stringify(after.root)} em ${after.vw})`);
    assert.ok(Math.abs(ratio(after.box)/ratio(before.box)-1)<=0.03,`${tag}: gráfico com a proporção do quadro (${ratio(before.box).toFixed(3)} → ${ratio(after.box).toFixed(3)})`);
    assert.ok(after.box.bottom<=after.vh,`${tag}: gráfico inteiro na tela (${after.box.bottom} > ${after.vh})`);
-   assert.deepEqual([after.text,after.label,after.range],[before.text,before.label,before.range],`${tag}: texto e controles no tamanho normal`);
+   assert.deepEqual([before.text,before.label,before.range],['13px','12px',24],`${tag}: no quadro, texto e controles no tamanho do chat`);
+   assert.deepEqual([after.text,after.label,after.range],['16px','14px',32],`${tag}: em tela cheia, texto e controles crescem (rodada 4)`);
    assert.equal(after.bg,stage.column,`${tag}: fundo do quadro é o da coluna`);
    assert.equal(stage.bg,stage.column,`${tag}: margem da tela cheia no fundo da coluna`);
    assert.ok(full.root.top>=0,`${tag}: nada cortado em cima (${full.root.top})`);
