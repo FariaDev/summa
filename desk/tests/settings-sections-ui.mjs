@@ -112,14 +112,19 @@ await withArtifacts('configuracoes-secoes',async ctx=>{
   await page.screenshot({path:path.join(SHOT_DIR,name)});
   await page.evaluate(items=>{const inputs=[...document.querySelectorAll('#settings-form input')];for(const [,index,real] of items)inputs[index].value=real;},masked);
  };
- const values=()=>page.evaluate(()=>({
-  rows:[...document.querySelectorAll('#cfg-courses .cfg-course')].map(r=>[r.querySelector('.cfg-name').value,r.querySelector('.cfg-path').value]),
+ /* Campo de caminho sem foco mostra o meio cortado (rodada 3): o valor que
+    vale é o completo guardado, o mesmo que `pathFieldValue` lê no app. */
+ const values=()=>page.evaluate(()=>{
+  const fullPath=el=>el.dataset.shownPath===el.value&&el.dataset.fullPath?el.dataset.fullPath:el.value;
+  return {
+  rows:[...document.querySelectorAll('#cfg-courses .cfg-course')].map(r=>[r.querySelector('.cfg-name').value,fullPath(r.querySelector('.cfg-path'))]),
   label1:document.querySelector('#cfg-layout-label-1')?.value??null,
   title:document.querySelector('#cfg-title').value,
   flags:Object.fromEntries(['endDay','studyContext','calculator','xournal','conferir','refsToggle'].map(k=>[k,document.querySelector('#cfg-desk-'+k).checked])),
-  vault:document.querySelector('#cfg-vault').value,
-  xournal:document.querySelector('#cfg-xournal').value
- }));
+  vault:fullPath(document.querySelector('#cfg-vault')),
+  xournal:fullPath(document.querySelector('#cfg-xournal'))
+ };
+});
 
  /* ---- 1. Abre em Matérias, com as seis seções na lateral ---- */
  assert.deepEqual(await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(el=>el.id);return ids.filter((id,i)=>ids.indexOf(id)!==i);}),[],'IDs únicos');

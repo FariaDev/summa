@@ -8,6 +8,7 @@ import {$,S,toast,toastFailure,conferirAppName,updateCheckButton,applyCaptureAva
 import {visibleEngines,setLegacySession,legacyContinueEngine,relabelLegacySession} from './visible-engines-ui.mjs';
 import {conferir,conferirGeogebra,send,hideQuoteButton,doCompact,openChatSearch,closeChatSearch} from './chat/chat.mjs';
 import {fillPassivitySetting,passivitySettingDirty,saveSettingsFields} from './settings/passivity-settings.mjs';
+import {pathFieldValue,syncPathTitle} from './settings/path-fields.mjs';
 import {fillWebSearchSetting,webSearchSettingDirty,saveWebSearchSetting} from './settings/web-search-settings.mjs';
 import {toggleReferencePanel,supportState} from './support.mjs';
 import {openStudyDestination} from './study/study-result-destination.mjs';
@@ -397,9 +398,7 @@ const layoutSettingsReady=(async()=>{
   return null;
  }
 })();
-/* Caminho longo no campo (#753): as reticências são do CSS; o completo fica no title. */
-/** @param {{value: string, title: string}|null|undefined} input */
-const syncPathTitle=(input)=>{if(input)input.title=input.value||'';};
+/* Caminho longo no campo (#753, rodada 3): ver `settings/path-fields.mjs`. */
 async function fillSettingsForm(cfg,visibleCourses=cfg.courses){
  $('#cfg-title').value=cfg.desk?.title||'';fillPassivitySetting();fillWebSearchSetting();
  for(const key of DESK_SETTINGS)$('#cfg-desk-'+key).checked=cfg.desk?.[key]!==false;paintTabsPreview();
@@ -422,7 +421,7 @@ async function fillSettingsForm(cfg,visibleCourses=cfg.courses){
 function readSettingsForm(){
  const courses=[...$('#cfg-courses').querySelectorAll('.cfg-course')].map(row=>{
   const name=row.querySelector('.cfg-name').value.trim();
-  const folder=row.querySelector('.cfg-path').value.trim();
+  const folder=pathFieldValue(row.querySelector('.cfg-path')).trim();/* o campo pode mostrar o meio cortado: lê o caminho inteiro */
   if(!folder)return null;
   const id=row.dataset.id||name||folder.split(/[/\\]/).filter(Boolean).at(-1);
   /* A cor não tem campo nas Configurações (#166): ela vem do config.json e
@@ -437,7 +436,7 @@ function readSettingsForm(){
  for(const key of DESK_SETTINGS)desk[key]=$('#cfg-desk-'+key).checked;
  /* `opencodePath` não tem campo nas Configurações: a escolha manual é do passo
     do tutor (#102) e precisa sobreviver ao Salvar das outras seções. */
- return {vaultPath:$('#cfg-vault').value.trim(),runtimePath:S.appConfig.runtimePath||'',piPath:String(S.appConfig.piPath||''),claudePath:String(S.appConfig.claudePath||''),xournalPath:$('#cfg-xournal').value.trim(),opencodePath:S.appConfig.opencodePath||'',courses,desk};
+ return {vaultPath:pathFieldValue($('#cfg-vault')).trim(),runtimePath:S.appConfig.runtimePath||'',piPath:String(S.appConfig.piPath||''),claudePath:String(S.appConfig.claudePath||''),xournalPath:pathFieldValue($('#cfg-xournal')).trim(),opencodePath:S.appConfig.opencodePath||'',courses,desk};
 }
 /* `section`/`focus` levam o diálogo a um campo (o "Ajustes do tutor" abre em
    Pastas e programas com o campo do motor focado); sem eles abre em Matérias. */

@@ -57,7 +57,11 @@ await withArtifacts('configuracoes-executaveis',async ctx=>{
  assert.notEqual(await page.locator('#cfg-xournal').getAttribute('readonly'),null,'o campo não aceita digitação');
  await stubDialog(ctx.app,{canceled:false,filePaths:[xournalChosen]});
  await page.locator('#cfg-xournal-browse').click();
- assert.equal(await page.locator('#cfg-xournal').inputValue(),xournalChosen,'o campo mostra o escolhido');
+ /* Sem foco o campo mostra o meio cortado (rodada 3): o escolhido inteiro
+    é o que o campo guarda e o que vai no title. */
+ const xournalShown=await page.locator('#cfg-xournal').evaluate(el=>({full:el.dataset.fullPath||el.value,title:el.title}));
+ assert.equal(xournalShown.full,xournalChosen,'o campo guarda o caminho escolhido inteiro');
+ assert.equal(xournalShown.title,xournalChosen,'o completo fica no title');
  await page.locator('#settings-save').click();
  await page.waitForFunction(()=>!document.querySelector('#settings-dialog').open);
  assert.equal(readConfig().xournalPath,xournalChosen,'Salvar grava o Xournal++ escolhido');
