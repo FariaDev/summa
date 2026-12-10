@@ -154,3 +154,103 @@ test('preparar a pasta de dados cria só ela e recusa o que não é caminho abso
   const file = make('arquivo.pdf');
   assert.throws(() => prepareDataFolder(file, [file]), /Error|pasta/);
 });
+
+/* Mutantes (#546): o filtro do arrasto rejeita tipo errado sem derrubar a leitura. */
+test('itens que não são caminho são ignorados, não derrubam o arrasto', () => {
+  const pdf = make('filtro', 'a.pdf');
+  const resolved = resolveDrop([42, null, {}, '', pdf]);
+  assert.equal(resolved.kind, 'pdfs');
+  assert.equal(resolved.pdfCount, 1);
+  assert.deepEqual(resolved.pdfNames, ['a.pdf']);
+});
+
+test('caminho relativo existente é ignorado: só soltura absoluta conta', () => {
+  const relativeName = 'm154-relativo-drop.pdf';
+  const created = path.join(process.cwd(), relativeName);
+  fs.writeFileSync(created, '%PDF-1.4\n');
+  try {
+    assert.throws(() => resolveDrop([relativeName]), ptMatches(/Solte PDFs ou uma pasta/));
+  } finally {
+    fs.rmSync(created, {force: true});
+  }
+});
+
+test('arquivo que não é PDF não abre matéria; PDF maiúsculo abre', () => {
+  assert.throws(() => resolveDrop([make('soltos', 'notas.txt')]), ptMatches(/Solte PDFs ou uma pasta/));
+  assert.throws(() => resolveDrop([make('soltos', 'notaspdf')]), ptMatches(/Solte PDFs ou uma pasta/), 'sem o ponto não é PDF');
+  const upper = resolveDrop([make('soltos', 'CAPA.PDF')]);
+  assert.equal(upper.kind, 'pdfs');
+  assert.deepEqual(upper.pdfNames, ['CAPA.PDF']);
+});
+
+test('pasta solta junto do PDF de dentro dela não conta nada de fora', () => {
+  const folder = path.join(root, 'materia-dentro');
+  const inside = make('materia-dentro', 'a.pdf');
+  const resolved = resolveDrop([folder, inside]);
+  assert.equal(resolved.kind, 'folder');
+  assert.equal(resolved.elsewhere, 0, 'o PDF de dentro não é de outra pasta');
+});
+
+test('pasta e PDF do vizinho de caixa diferente contam como fora no POSIX', () => {
+  const inside = make('Pasta', 'a.pdf');
+  const lower = path.join(root, 'pasta');
+  fs.mkdirSync(lower, {recursive: true});
+  const resolved = resolveDrop([lower, inside]);
+  assert.equal(resolved.elsewhere, 1, 'caixa diferente é outra pasta');
+});
+
+test('PDFs soltos: nomes na ordem natural e só os quatro primeiros', () => {
+  const loose = ['a10.pdf', 'a2.pdf', 'b.pdf', 'c.pdf', 'd.pdf'].map((name) => make('loose', name));
+  const resolved = resolveDrop(loose);
+  assert.equal(resolved.pdfCount, 5);
+  assert.deepEqual(resolved.pdfNames, ['a2.pdf', 'a10.pdf', 'b.pdf', 'c.pdf']);
+});
+
+test('a soltura lê no máximo 200 caminhos', () => {
+  const dirs = [];
+  for (let index = 0; index <= 200; index += 1) {
+    const dir = path.join(root, `cap-${index}`);
+    fs.mkdirSync(dir, {recursive: true});
+    dirs.push(dir);
+  }
+  const resolved = resolveDrop(dirs);
+  assert.equal(resolved.folder, dirs[0]);
+  assert.equal(resolved.elsewhere, 199, 'o 201º caminho nunca é lido');
+});
+
+/* Mutantes (#546): bordas da sugestão da pasta de dados. */
+test('sugestão: vault só de espaços, não-texto ou ausente cai para Documentos', () => {
+  const home = path.join(path.sep, 'home', 'ana');
+  const docs = path.join(home, 'Documentos');
+  assert.equal(suggestedDataFolder({vaultPath: '   '}, home, docs, '/elsewhere'), path.join(docs, 'Summa'));
+  assert.equal(suggestedDataFolder({vaultPath: 42}, home, docs, '/elsewhere'), path.join(docs, 'Summa'));
+  assert.equal(suggestedDataFolder({}, home, docs, '/elsewhere'), path.join(docs, 'Summa'));
+});
+
+test('sugestão: home do Electron inválido não quebra nem rebaseia', () => {
+  const home = path.join(path.sep, 'home', 'ana');
+  const docs = path.join(home, 'Documentos');
+  assert.equal(suggestedDataFolder(null, home, docs, 42), path.join(docs, 'Summa'));
+  assert.equal(suggestedDataFolder(null, home, docs, 'relativo'), path.join(docs, 'Summa'));
+});
+
+test('sugestão: Documents no pai do home do Electron ou igual a ele', () => {
+  const home = path.join(path.sep, 'home', 'ana');
+  const electronHome = path.join(path.sep, 'electron', 'home');
+  const parent = path.sep + 'electron';
+  assert.equal(suggestedDataFolder(null, home, parent, electronHome), path.join(parent, 'Summa'), 'pai fica como está');
+  assert.equal(suggestedDataFolder(null, home, electronHome, electronHome), path.join(home, 'Documents', 'Summa'), 'igual ao home do Electron volta ao HOME');
+  const sibling = path.join(path.sep, 'eh', '..foo');
+  assert.equal(suggestedDataFolder(null, home, sibling, path.sep + 'eh'), path.join(home, '..foo', 'Summa'), 'vizinho de um nível rebaseia para o HOME');
+});
+
+/* Mutantes (#546): guarda da pasta de dados com a mensagem certa em cada recusa. */
+test('prepareDataFolder recusa tipo errado com a frase do aviso, sem criar', () => {
+  const target = path.join(root, 'guarda', 'Summa');
+  assert.throws(() => prepareDataFolder(42, [target]), ptMatches(/pasta de dados válida/));
+  assert.throws(() => prepareDataFolder(target, 42), ptMatches(/pasta de dados válida/));
+  assert.throws(() => prepareDataFolder(target, [42]), ptMatches(/pasta de dados válida/), 'item não-texto na lista não concede');
+  assert.throws(() => prepareDataFolder(target, [null]), ptMatches(/pasta de dados válida/));
+  assert.throws(() => prepareDataFolder(target, [path.join(root, 'outro')]), ptMatches(/pasta de dados válida/));
+  assert.equal(fs.existsSync(target), false, 'nenhuma recusa cria a pasta');
+});

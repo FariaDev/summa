@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decideEscape, stopsTutor, collectEscapeFacts} from '../src/escape-policy.mjs';
+import {decideEscape, stopsTutor, collectEscapeFacts, ESCAPE_ACTIONS, ESCAPE_LAYERS} from '../src/escape-policy.mjs';
 
 /* Política do Esc: o núcleo Bend decide a PRIMEIRA camada aberta, na ordem
    modal → paleta → menu → popover → citação → busca → tutor. As leis do
@@ -215,4 +215,36 @@ test('a decisão sobre os fatos lidos é a mesma do núcleo', () => {
   const doc = fakeDoc(['menu']);
   const facts = collectEscapeFacts(doc, {busy: true, panels: []});
   assert.equal(decideEscape(facts), 'menu');
+});
+
+/* Mutantes (#546): as constantes são o contrato do handler de Esc no main. */
+test('as ações e as camadas do Esc são exatamente as do contrato, congeladas', () => {
+  assert.deepEqual([...ESCAPE_ACTIONS], ['modal', 'palette', 'menu', 'popover', 'citation', 'search', 'tutor', 'none']);
+  assert.deepEqual([...ESCAPE_LAYERS], ['dialog', 'palette', 'menu', 'popover', 'citation', 'search', 'tutor']);
+  assert.ok(Object.isFrozen(ESCAPE_ACTIONS));
+  assert.ok(Object.isFrozen(ESCAPE_LAYERS));
+  assert.equal(stopsTutor(undefined), false, 'sem ação lida, o turno não para');
+  assert.equal(stopsTutor(null), false);
+  assert.equal(stopsTutor(''), false);
+});
+
+test('fatos que não são objeto valem tudo fechado', () => {
+  assert.equal(decideEscape(null), 'none');
+  assert.equal(decideEscape('menu'), 'none');
+  assert.equal(decideEscape(42), 'none');
+  const fn = () => {};
+  fn.dialog = true;
+  assert.equal(decideEscape(fn), 'none', 'função com propriedade não é objeto de fatos');
+});
+
+test('estado nulo no collector não derruba a leitura dos fatos', () => {
+  const facts = collectEscapeFacts(fakeDoc(['menu']), null);
+  assert.equal(facts.menu, true, 'a camada aberta continua lida no documento');
+  assert.equal(facts.tutor, false, 'sem estado, o tutor não está ocupado');
+  const fromPanels = collectEscapeFacts(fakeDoc(), {panels: [null, {findTerm: 'integral'}]});
+  assert.equal(fromPanels.search, true, 'painel nulo não derruba o termo do outro leitor');
+  const noTerm = collectEscapeFacts(fakeDoc(), {panels: [null, {}, {findTerm: ''}]});
+  assert.equal(noTerm.search, false, 'termo vazio não conta como busca aberta');
+  const weirdPanels = collectEscapeFacts(fakeDoc(), {panels: 'não é lista'});
+  assert.equal(weirdPanels.search, false, 'painéis que não são lista valem como nenhum');
 });
