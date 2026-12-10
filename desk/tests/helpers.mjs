@@ -344,7 +344,7 @@ export async function comPrazo(promise,options){
  *  @param {{maxBytes?: number}} [options]
  *  @example teeElectronStdio(app, process.env.SUMMA_HARNESS_DIAG||''); */
 export function teeElectronStdio(app,file,options){
- if(!app||!file)return;
+ if(!app||!file||process.env.SUMMA_HARNESS_TEE==='off')return;
  const {maxBytes=1024*1024}=options||{};
  let proc;try{proc=app.process();}catch{return;}
  /* Cabeçalho com o pid do main (#821): é por ele que o corredor acha os órfãos
@@ -445,7 +445,7 @@ export function installHarnessWatchdog(options){
 }
 /* Só sob o corredor (ele põe o env em cada arquivo): teste solto e suíte de
    unidade não ganham vigia nem console embrulhado. */
-if(process.env.SUMMA_HARNESS_DIAG)installHarnessWatchdog({exitMs:Number(process.env.SUMMA_HARNESS_WATCHDOG_EXIT_MS)||undefined});
+if(process.env.SUMMA_HARNESS_DIAG&&process.env.SUMMA_HARNESS_WATCHDOG!=='off')installHarnessWatchdog({exitMs:Number(process.env.SUMMA_HARNESS_WATCHDOG_EXIT_MS)||undefined});
 
 export const UNTHROTTLED_SWITCHES=[
  '--disable-renderer-backgrounding',

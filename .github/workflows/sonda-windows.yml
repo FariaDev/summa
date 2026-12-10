@@ -1,0 +1,60 @@
+name: Sonda CDP no Windows (#821)
+
+# TEMPORÁRIO (#821 rodada 3): sonda de vazamento de socket CDP por ciclo de
+# launch/close, nas variantes base / watchdog-off / tee-off / dispensa-off.
+# Remover junto com o workflow do laço antes da PR da causa raiz ficar pronta.
+on:
+  push:
+    branches: [windows-trava2]
+
+concurrency:
+  group: sonda-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sonda:
+    name: sonda (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desk
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: desk/package-lock.json
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Binário do Electron
+        run: node node_modules/electron/install.js
+
+      - name: Identidade do Git para os testes de backup
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@mesa.local"
+
+      - name: Sonda nas quatro variantes
+        shell: bash
+        run: |
+          set +e
+          for v in base watchdog-off tee-off close-skip-off; do
+            echo "== variante $v =="
+            export SUMMA_HARNESS_DIAG="$PWD/sonda-diag.log"
+            export SUMMA_HARNESS_WATCHDOG="" SUMMA_HARNESS_TEE="" SUMMA_HARNESS_CLOSE_SKIP=""
+            case "$v" in
+              watchdog-off) export SUMMA_HARNESS_WATCHDOG=off ;;
+              tee-off) export SUMMA_HARNESS_TEE=off ;;
+              close-skip-off) export SUMMA_HARNESS_CLOSE_SKIP=off ;;
+            esac
+            node tests/fixtures/harness/probe-cdp.mjs
+            echo "variante $v exit=$?"
+          done

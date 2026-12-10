@@ -459,7 +459,7 @@ export async function runAppClose(app,{timeout=15000,ledgerDir='',close=()=>app.
     morto e não há o que colher. Processo vivo segue o caminho de sempre. */
  let proc=null;
  try{proc=app.process();}catch{/* app fake/já desmontado: segue para o close */}
- if(proc&&(proc.exitCode!=null||proc.signalCode!=null))return;
+ if(proc&&(proc.exitCode!=null||proc.signalCode!=null)&&process.env.SUMMA_HARNESS_CLOSE_SKIP!=='off')return;
  const closing=close();
  let timer=null;
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(`sem resposta em ${Math.round(timeout/1000)} s`)),timeout);});
