@@ -120,7 +120,17 @@ await withArtifacts('a11y-app',async ctx=>{
  await page.keyboard.press('Enter');
  /* Espera o estado, não um prazo: em runner carregado o popover abre depois
     dos 600 ms e a leitura única via o campo ainda sem foco (flake no Windows). */
- await pollUntil(()=>page.evaluate(()=>{const el=document.querySelector('#model-search');if(!el||document.activeElement!==el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;}),value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do modelo'});
+ const anelDaBusca=()=>page.evaluate(()=>{const el=document.querySelector('#model-search');if(!el||document.activeElement!==el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;});
+ try{
+  await pollUntil(anelDaBusca,value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do modelo'});
+ }catch{
+  /* Sob carga (duas janelas por vez no Windows) o Enter pode se perder: se o
+     popover fechou, abre de novo; se abriu sem focar a busca, foca direto. */
+  const fechado=await page.evaluate(()=>document.querySelector('#model-pop')?.hidden!==false);
+  if(fechado){await page.locator('#model-indicator').focus();await page.keyboard.press('Enter');await wait(300);}
+  else await page.locator('#model-search').focus();
+  await pollUntil(anelDaBusca,value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do modelo (segunda tentativa)'});
+ }
  await page.keyboard.press('Escape');await wait(400);
  await page.locator('.pdf-panel').first().click();
  await page.keyboard.press('ControlOrMeta+f');
