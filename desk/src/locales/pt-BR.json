@@ -1011,7 +1011,7 @@
   "err.opencode.install.version": "A versão instalada do OpenCode não é a esperada. Baixe de novo.",
   "err.opencode.install.failed": "Não foi possível instalar o OpenCode.",
   "err.opencode.otherSession": "Esta conversa é de outra sessão. Comece uma conversa nova.",
-  "err.opencode.refused": "Não deu para {action} agora; nada foi escrito e dá para tentar de novo.",
+  "err.opencode.refused": "Não deu para {action} agora; nada foi escrito e pode tentar de novo.",
   "err.opencode.sessionRefused": "Não deu para criar a conversa agora. Tente de novo mais tarde.",
   "err.opencode.spawnFailed": "O programa do tutor não abriu. Confira a instalação em Configurações → Pastas e programas.",
   "err.opencode.startExit": "O programa do tutor parou antes de ficar pronto. Tente de novo; se continuar, confira a instalação em Configurações → Pastas e programas.",
