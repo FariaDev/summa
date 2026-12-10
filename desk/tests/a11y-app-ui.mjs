@@ -94,6 +94,7 @@ await withArtifacts('a11y-app',async ctx=>{
  await wait(600);
 
  /* A7: anel de foco nos campos de busca (modelo e PDF), medido computado. */
+ await pollUntil(()=>page.evaluate(()=>!document.querySelector('#model-indicator')?.disabled),value=>value===true,{timeout:15000,interval:100,what:'o indicador habilitado depois das trocas de aba'});
  await page.locator('#model-indicator').focus();
  await page.keyboard.press('Enter');
  /* Espera o estado, não um prazo: em runner carregado o popover abre depois
@@ -104,6 +105,18 @@ await withArtifacts('a11y-app',async ctx=>{
  await page.keyboard.press('ControlOrMeta+f');
  await pollUntil(()=>page.evaluate(()=>{const el=document.querySelector('.pdf-find input');if(!el||document.activeElement!==el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;}),value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do PDF'});
  await page.keyboard.press('Escape');await wait(400);
+
+ /* [hidden] de verdade: fechado, o popover sai da vista já — sem esperar a
+    transição discreta de display terminar (com a janela sem produzir
+    quadros ela trava renderizada, e o `waitFor hidden` do fumaça estoura). */
+ await page.locator('#model-indicator').focus();
+ await page.keyboard.press('Enter');
+ await pollUntil(()=>page.evaluate(()=>document.activeElement?.id||''),id=>id==='model-search',{timeout:8000,interval:100,what:'a busca do modelo focada para o teste do [hidden]'});
+ await page.keyboard.press('Escape');await wait(60);
+ const closedPop=await page.evaluate(()=>{const el=document.querySelector('#model-pop');return{attr:el.hidden,visibility:getComputedStyle(el).visibility};});
+ assert.equal(closedPop.attr,true,'Esc põe o [hidden] no popover do modelo');
+ assert.equal(closedPop.visibility,'hidden','popover fechado está invisível já, sem esperar a transição de saída');
+ assert.equal(await page.locator('#model-pop').isVisible(),false,'o popover fechado conta como oculto de imediato');
 
  /* Guarda: nenhum controle visível sem nome acessível; contraste AA do rosa
     do erro e dos textos nos fundos que flutuam, nos dois temas (medido). */
