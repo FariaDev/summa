@@ -174,6 +174,22 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   required só depois da avaliação de 2 semanas, e por enquanto não reprova.
   **No Mac, o Stryker pesado roda só no CI**; não rode nem um arquivo local.
 
+- **Modelos Tear:** invariantes sobre o código real (`tear/turno.tear.ts` —
+  entrega/recuperação do turno; `tear/fila.tear.ts` — fila do chat lateral)
+  rodam no CI no job separado `modelos Tear` (`.github/workflows/tear.yml`,
+  ubuntu-26.04, Bun 1.4.5 pelo `oven-sh/setup-bun` fixado por SHA,
+  `@anomaly/tear` 0.3.0 exato no `tear/package.json` com `bun.lock`). Ficam
+  fora do `npm test` do desk (o `npm ci` dele não exige Bun) e fora dos
+  checks obrigatórios da main: o vermelho aparece na PR para leitura, sem
+  travar a mesclagem — por isso o job não usa `continue-on-error`. Cada
+  rodada roda os dois modelos com a seed fixa 424242 e de novo com uma seed
+  aleatória sorteada no passo e registrada no log. Local, com Bun isolado:
+  `cd tear && bun install --frozen-lockfile && npx tear test fila.tear.ts
+  --runs 200 --seed 424242` (passo a passo em `tear/README.md`). Falha
+  imprime o caso mínimo e um token `tpbt1_…`: o replay de um caso é o
+  comando `--replay <token>` impresso; o da busca inteira é repetir com a
+  `--seed N` da rodada. O `knownBug` do turno mascara o bug real do #904 e
+  sai quando a #904 mesclar.
 - **Banco de memória:** quem mudar o leitor de PDF mede com
   `SUMMA_MEMORY_BASELINE=1` (`tests/hunt-memory.mjs`) e baixa o teto da
   plataforma para o valor novo com uns 15% de folga.
