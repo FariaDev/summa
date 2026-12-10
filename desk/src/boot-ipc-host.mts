@@ -4,6 +4,7 @@
    acontece em etapas (`registerEarly`, `registerChatAttach`…) porque o main
    intercala outros hosts entre estes canais — a ordem de registro é a mesma
    de antes da extração, e os payloads não mudam. */
+import fs from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -129,7 +130,24 @@ export function createBootIpcHost(deps: BootIpcDeps) {
       if (saved.runtimePath && path.resolve(saved.runtimePath) !== path.resolve(deps.runtime)) {
         throw Error(deps.message('err.runtime.cannotChange'));
       }
-      if (deps.persistConfig) {writeConfigPreservingExtras(deps.configFile, saved); deps.appendLog('config', 'configurações salvas');}
+      /* Mesmo critério da promoção Livre (`persistConfig || existe`): com
+         `LEARNING_DESK_RUNTIME` (teste/portátil) o `config.json` semeado
+         naquela pasta É a config da vez — pular a escrita fazia o Salvar
+         explícito fechar como sucesso sem nunca tocar o disco, e uma
+         falha real (arquivo virar diretório, pasta sem permissão) jamais
+         nascia para chegar ao `#settings-error`. Sem arquivo e sem
+         persistência, segue sem escrever, como antes. */
+      if (deps.persistConfig || fs.existsSync(deps.configFile)) {
+        try {
+          writeConfigPreservingExtras(deps.configFile, saved);
+        } catch (error: any) {
+          const code = String(error?.code || error?.name || 'Error');
+          deps.appendLog('config', `falha ao salvar configurações: ${code}`);
+          /* O código vai para o log, nunca para a tela do aluno. */
+          throw Error(deps.message('err.config.writeFailed'));
+        }
+        deps.appendLog('config', 'configurações salvas');
+      }
       live.config = saved;
       live.courses = mergeCourses(live.config, deps.appendLog);
       deps.persist(); deps.stopBridge('configuração salva', {keepStarting: options?.keepStarting === true});/* #576: a criação da primeira matéria preserva a subida do serve em voo */

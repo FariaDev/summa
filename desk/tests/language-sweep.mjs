@@ -34,8 +34,10 @@ export const uiTexts=(page,selector='body',exclude='')=>page.evaluate(({sel,excl
     if(text)texts.push(text);
   }
   /* O title dos campos de caminho (#753) é o valor — dado do usuário, não
-     frase: um segmento "Courses" do caminho não é inglês sobrando. */
-  for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]'))texts.push(...['placeholder','aria-label','title'].map(a=>a==='title'&&el.matches('#cfg-vault,#cfg-xournal,.cfg-path')?null:el.getAttribute(a)).filter(Boolean));
+     frase: um segmento "Courses" do caminho não é inglês sobrando. O nome
+     acessível carrega o mesmo caminho quando o campo mostra o meio cortado
+     (rodada 3), pela mesma razão. */
+  for(const el of root.querySelectorAll('[placeholder],[aria-label],[title]'))texts.push(...['placeholder','aria-label','title'].map(a=>(a!=='placeholder'&&el.matches('#cfg-vault,#cfg-xournal,.cfg-path'))?null:el.getAttribute(a)).filter(Boolean));
   /* Os rótulos padrão dos leitores vêm de `config.cjs` e ficam como estão (dado, não frase da interface).
      "Made with GeoGebra®" é a atribuição que a licença do GeoGebra pede, em inglês nos dois idiomas (#55). */
   return texts.map(text=>text.replaceAll('Formulário & apoio','').replaceAll('Formulário','').replaceAll('Enunciado','').replaceAll('Khan Academy and other contributors','').replaceAll('Marijn Haverbeke and others','').replaceAll('Made with GeoGebra®','').trim()).filter(Boolean);

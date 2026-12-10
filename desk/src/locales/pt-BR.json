@@ -829,6 +829,7 @@
   "err.idle.openStudy": "Pare a resposta antes de abrir outro estudo.",
   "err.idle.operation": "Pare a resposta antes desta operação.",
   "err.idle.settings": "Pare a resposta antes de mudar as configurações.",
+  "err.config.writeFailed": "Não foi possível salvar as configurações. Confira as permissões da pasta e tente de novo; nada foi salvo.",
   "err.idle.switchCourse": "Pare a resposta antes de trocar de matéria.",
   "err.idle.switchSession": "Pare a resposta antes de trocar de sessão.",
   "err.quadro.openInvalid": "Peça inválida: recebi {received}; esperado act-… .",
