@@ -23,14 +23,14 @@ const ptTutor = (key, args) => createI18n({catalogs: {'pt-BR': ptBR, en}, langua
 const RECT = {x: 10, y: 40, width: 600, height: 400};
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function setup({ready = false, deadline = 120} = {}) {
+function setup({ready = false, deadline = 120, gateProbes = false} = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'ggb-late-'));
   const applet = new FakeGgbApplet();
   const readyFlag = {value: ready};
   const ipcMain = createFakeIpcMain();
   const state = {ggbBase64: ''};
   const window = createFakeWindow(() => {});
-  const ViewClass = createFakeViewClass(applet, readyFlag);
+  const ViewClass = createFakeViewClass(applet, readyFlag, {gateProbes});
   const host = createGeogebraHost({
     WebContentsView: ViewClass, win: () => window, deskState: () => state, courseKey: () => 'Calc',
     snapshotTarget: fakeSnapshotTarget(state), runtime, deskDir: runtime, appendLog() {}, tutorT: ptTutor, ggbPage: '/ggb-falso.html', openDeadlineMs: deadline,
@@ -94,6 +94,44 @@ test('view destruída não deixa intervalo vivo', async () => {
     const count = ctx.readySends().length;
     await sleep(300);
     assert.equal(ctx.readySends().length, count, 'sem aviso depois de destruída');
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test('documento novo com a aba aberta anuncia ggb-loading antes do pronto', async () => {
+  const ctx = setup({ready: false, deadline: 60000});
+  try {
+    ctx.ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+    await waitForSends(() => ctx.window.sent.filter((e) => e.channel === 'ggb-loading'), 1, 'o aviso de carga do documento');
+    assert.deepEqual(ctx.readySends(), [], 'carregando: nenhum pronto ainda');
+    ctx.readyFlag.value = true;
+    assert.deepEqual(await waitForSends(ctx.readySends, 1, 'o pronto depois da carga'), [true]);
+    const ordem = ctx.window.sent.map((e) => e.channel);
+    assert.ok(ordem.indexOf('ggb-loading') < ordem.indexOf('ggb-ready'), 'a carga é anunciada antes do pronto');
+  } finally {
+    ctx.cleanup();
+  }
+});
+
+test('sonda do documento velho não anuncia pronto no documento novo (reload)', async () => {
+  const ctx = setup({ready: true, deadline: 60000, gateProbes: true});
+  try {
+    ctx.ipcMain.invoke('ggb-view', {visible: true, rect: RECT});
+    await sleep(30); /* did-finish-load do 1º documento: sonda presa no gate */
+    await ctx.ipcMain.invoke('ggb-retry');
+    await sleep(30); /* did-finish-load do documento novo: carga anunciada, sonda nova presa */
+    const contents = ctx.ViewClass.instances[0].webContents;
+    contents.releaseProbe(); /* a sonda do ggb-view, com o pronto do documento velho */
+    await sleep(30);
+    assert.deepEqual(ctx.readySends(), [], 'o pronto do documento velho não descobre o novo');
+    for (let i = 0; i < 10 && contents.pendingProbes.length; i++) {
+      contents.releaseProbe();
+      await sleep(10);
+    }
+    assert.deepEqual(await waitForSends(ctx.readySends, 1, 'o pronto do documento novo'), [true]);
+    const ordem = ctx.window.sent.map((e) => e.channel);
+    assert.ok(ordem.lastIndexOf('ggb-loading') < ordem.indexOf('ggb-ready'), 'a carga do documento novo vem antes do pronto dele');
   } finally {
     ctx.cleanup();
   }

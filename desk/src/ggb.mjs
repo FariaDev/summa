@@ -222,6 +222,15 @@ window.desk.onGgbReady?.((status)=>{
  renderGgbState();
  if(!alreadyFailed)sendGgbRect();
 });
+/* Documento novo do applet (reload no resize, primeira carga com a aba
+   aberta): o host avisa a carga outra vez e o miolo volta ao carregando até
+   o `ggb-ready` deste documento — sem isto, o reload descobria a view nativa
+   em branco no meio da carga (rodada 4, letra L). */
+window.desk.onGgbLoading?.(()=>{
+ if(!S.ggbActive)return;
+ showBoardLoading();
+ sendGgbRect();
+});
 export function showBoardStatus(status){
  const back=$('#ggb-back');
  const kept=Math.max(0,Number(status?.kept)||0);

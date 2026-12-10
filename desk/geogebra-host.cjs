@@ -132,7 +132,9 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
     ggbDocumentLoaded=true;
     ggbRestored=false;
     restoreEpoch+=1;
-    if(ggbVisible)restoreGgbConstruction();
+    /* Documento novo: volta ao carregando coberto até o pronto; sem o aviso
+       o reload no meio do uso descobria a view em branco (rodada 4, L). */
+    if(ggbVisible){announceGgbLoading();restoreGgbConstruction();}
     /* A barra espelha o carregamento (auditoria de UI/UX, rodada 1, A4): um
        aviso por documento, pronto ou falho, até o prazo da abertura. */
      watchGgbReady();
@@ -302,13 +304,18 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
   }
   return true;
  }
-  /* Avisa a barra quando o applet responde (ou não): só fala com a janela
-     viva; o renderer mostra "Carregando…" até o `ok` chegar e o texto de
-     falha no `ok:false`. */
+  /* Avisa a barra quando o applet responde (ou não) e quando um documento
+     novo começa a carregar: só fala com a janela viva; o renderer mostra
+     "Carregando…" até o `ok` chegar e o texto de falha no `ok:false`. */
   function announceGgbReady(ok){
    const owner=win();
    if(!owner||owner.isDestroyed())return;
    try{owner.webContents.send('ggb-ready',{ok:ok===true});}catch{/* janela fechando: sem aviso */}
+  }
+  function announceGgbLoading(){
+   const owner=win();
+   if(!owner||owner.isDestroyed())return;
+   try{owner.webContents.send('ggb-loading');}catch{/* janela fechando: sem aviso */}
   }
   /* Depois do prazo a sonda continua em baixa frequência até a view sumir: um
      applet lento ainda manda o `ok:true` tardio, que limpa o estado de falha
@@ -443,11 +450,14 @@ function createGeogebraHost({WebContentsView,win,deskState,courseKey=()=>'',snap
        construção, e a ponte do tutor continua valendo; ao fechar volta igual. */
     const view=ensureGgbView();placeGgbView();view.setVisible(payload.covered!==true);ggbVisible=true;
     restoreGgbConstruction();
-    /* Reabertura com o applet quente: sem recarga não há `did-finish-load`;
-       o pronto chega na hora e a barra não fica no "Carregando…". Sem applet
-       pronto, a sonda recomeça (senão a reabertura no meio deixaria o
-       "Carregando…" para sempre). */
-    appletReady().then(ready=>{if(ready)announceGgbReady(true);else watchGgbReady();});
+    /* Reabertura com o applet quente: sem recarga não há `did-finish-load`, o
+       pronto chega na hora; sem applet pronto, a sonda recomeça. A época é a
+       do documento sondado: pronto de época velha não descobre o novo. */
+    const epochAtProbe=restoreEpoch;
+    appletReady().then(ready=>{
+     if(epochAtProbe!==restoreEpoch){if(ggbVisible)watchGgbReady();return;}
+     if(ready)announceGgbReady(true);else watchGgbReady();
+    });
    }else hideGgbView();
   });
   /* "Tentar de novo" da aba (rodada 3, achado 1): recarrega o documento do
