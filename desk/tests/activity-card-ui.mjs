@@ -94,10 +94,29 @@ await withArtifacts('activity-card-ui',async ctx=>{
   const stage=await page.evaluate(()=>{const r=document.querySelector('.activity-slot .activity-stage').getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:innerWidth,h:innerHeight};});
   assert.ok(stage.l<=0.5&&stage.t<=0.5&&stage.r>=stage.w-0.5&&stage.b>=stage.h-0.5,`${theme}: tela cheia cobre a janela (${JSON.stringify(stage)})`);
   assert.equal(await frame.locator('#s').textContent()!=='',true,'o quadro segue vivo');
+  /* Rodada 4, achado 6: a 1440 o conteúdo não pode ficar miúdo — a base do
+     quadro cresce e a coluna alarga para 940px. */
+  const full=await frame.evaluate(measureFrame);
+  assert.equal(full.font,'16px',`${theme}: tela cheia, a base cresce de 13px para 16px`);
+  assert.equal(full.heading,'19px',`${theme}: tela cheia, o título cresce de 15px para 19px`);
+  assert.equal(full.button,38,`${theme}: tela cheia, o botão cresce de 30px para 38px`);
+  assert.equal(full.input,38,`${theme}: tela cheia, o campo cresce de 30px para 38px`);
+  const rootLarga=await frame.evaluate(()=>{const r=document.querySelector('#mesa-activity-root').getBoundingClientRect();return {w:Math.round(r.width),view:innerWidth};});
+  assert.ok(rootLarga.w>=900&&rootLarga.w<=rootLarga.view,`${theme}: tela cheia a 1440, a coluna alarga (${rootLarga.w}px de ${rootLarga.view}px)`);
   await page.screenshot({path:path.join(shots,`tela-cheia-${theme}.png`)});
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('.activity-card.activity-fullscreen'));
  }
+ /* Tela cheia a 900px: a base cresce igual e a coluna cabe no palco. */
+ await resizeWindow(ctx.app,page,900,650,{content:true});
+ await slot.locator('.activity-stage').hover();
+ await slot.locator('[data-act="expand"]').click();
+ await layoutStable(page,'.activity-slot .activity-stage');
+ const rootEstreita=await frame.evaluate(()=>{const r=document.querySelector('#mesa-activity-root').getBoundingClientRect();return {w:Math.round(r.width),view:innerWidth,font:getComputedStyle(document.body).fontSize};});
+ assert.equal(rootEstreita.font,'16px','tela cheia a 900px: a base cresce também');
+ assert.ok(rootEstreita.w<=rootEstreita.view,`tela cheia a 900px: a coluna cabe no palco (${rootEstreita.w}px de ${rootEstreita.view}px)`);
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('.activity-card.activity-fullscreen'));
  /* "Levar ao tutor" anexa, nunca envia. */
  await page.locator('#prompt').fill('');
  await slot.locator('[data-act="draft"]').click();

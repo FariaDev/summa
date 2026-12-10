@@ -299,7 +299,7 @@ body{margin:0;padding:0;background:transparent;display:flow-root}
 :where(html[data-figure=on][data-display=fullscreen] [data-figure-media]){flex:1 1 0;min-height:0;width:100%;max-width:100%;height:auto;object-fit:contain}
 :where(html[data-figure=on][data-display=fullscreen] [data-figure-caption]){flex:none;margin:0;max-width:100%;text-align:center;font-size:14px;overflow-wrap:anywhere}
 :where(html[data-display=fullscreen]:not([data-figure=on])){display:grid;align-content:safe center;min-height:100vh}
-:where(html[data-display=fullscreen]:not([data-figure=on]) #mesa-activity-root){box-sizing:border-box;width:min(100%,760px);margin-inline:auto;padding-block:16px}
+:where(html[data-display=fullscreen]:not([data-figure=on]) #mesa-activity-root){box-sizing:border-box;width:min(100%,940px);margin-inline:auto;padding-block:24px}
 :where(html[data-display=fullscreen]:not([data-figure=on]) [data-mesa-ratio]){height:auto!important;aspect-ratio:var(--mesa-ratio);width:min(100%,calc(60vh * var(--mesa-ratio)))!important;margin-inline:auto!important}
 :where(a){color:var(--mesa-accent-text)}
 :where(code,kbd,samp,output){font:12px/1.4 var(--mesa-font-mono)}
@@ -325,6 +325,26 @@ body{margin:0;padding:0;background:transparent;display:flow-root}
 :where(th){font-weight:600;color:var(--mesa-muted)}
 :where(details){margin:0 0 8px}
 :where(summary){cursor:pointer;color:var(--mesa-muted)}
+/* Tela cheia (rodada 4, achado 6): a folha de base nasce para a coluna do
+   chat (13px, controles de 30px) e a 1400px o conteúdo ficava miúdo num
+   campo enorme. Em tela cheia a base cresce (~1,25x) e a coluna alarga
+   (regra acima, 940px). O roteiro fica de fora: ele já escala o palco por
+   --qr-escala (#327). Depois das regras de base para vencer a cascata com
+   a mesma especificidade; o CSS do modelo segue vencendo tudo (:where). */
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) body){font-size:16px;line-height:1.55}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) h1){font-size:21px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) h2){font-size:19px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) h3),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) h4){font-size:16px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) small),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) figcaption),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) .muted){font-size:14px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) code),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) kbd),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) samp),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) output){font-size:14px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) label){font-size:14px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) button){height:38px;padding:0 16px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) input[type=text]),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) input[type=number]),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) input[type=search]),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) input[type=email]),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) input:not([type])),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) select){height:38px;padding:0 14px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) textarea){min-height:80px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) input[type=range]){height:32px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) table){font-size:14px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) th),:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) td){padding:9px 12px}
+:where(html[data-display=fullscreen]:not([data-figure=on]):not(:has(.qr)) pre){padding:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}}`;
 /* O Chart.js embutido nasce com as cores e a fonte dos tokens e as relê a cada
    troca de tema ou acento (\`mesa-theme\`): texto, grade e fonte seguem a
