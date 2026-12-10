@@ -128,6 +128,20 @@ await withArtifacts('a11y-app',async ctx=>{
   assert.ok(value>=floor,`${pair} com ${value.toFixed(2)}:1 (esperado ≥ ${floor})`);
  }
 
+ /* A8: divisores focáveis anunciam orientação, limites e valor; a seta
+    sincroniza o valor anunciado. */
+ const sepAttrs=await page.evaluate(()=>['#divider','#calc-divider','#composer-grip'].map(s=>{const el=document.querySelector(s);return{sel:s,orient:el.getAttribute('aria-orientation'),min:el.getAttribute('aria-valuemin'),max:el.getAttribute('aria-valuemax'),now:el.getAttribute('aria-valuenow')};}));
+ assert.equal(sepAttrs[0].orient,'vertical','divisor do tutor é vertical');
+ for(const a of sepAttrs)assert.ok(a.min&&a.max&&a.now,`${a.sel} com min/max/now (${a.min}/${a.max}/${a.now})`);
+ await page.locator('#divider').focus();
+ const chatBefore=Number(await page.evaluate(()=>document.querySelector('#divider').getAttribute('aria-valuenow')));
+ await page.keyboard.press('ArrowLeft');await wait(200);
+ assert.equal(Number(await page.evaluate(()=>document.querySelector('#divider').getAttribute('aria-valuenow'))),chatBefore+20,'seta no divisor sincroniza o aria-valuenow');
+ await page.locator('#composer-grip').focus();
+ const gripBefore=Number(await page.evaluate(()=>document.querySelector('#composer-grip').getAttribute('aria-valuenow')));
+ await page.keyboard.press('ArrowUp');await wait(200);
+ assert.ok(Number(await page.evaluate(()=>document.querySelector('#composer-grip').getAttribute('aria-valuenow')))>gripBefore,'seta para cima na alça aumenta o valor anunciado');
+
  /* A1: streaming — a bolha fica muda durante a resposta e o container
     anuncia a resposta completa uma vez, ao terminar. */
  await page.locator('#prompt').fill('stream longo, por favor');

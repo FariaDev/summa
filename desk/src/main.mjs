@@ -156,10 +156,18 @@ $('#include-refs').onclick=()=>{S.includeRefs=!S.includeRefs;$('#include-refs').
    reabrir a calculadora. */
 initCalculator();
 initComposerResize({field:composerField(),grip:$('#composer-grip'),column:$('#chat'),save});
-bindPointerDrag($('#divider'),e=>{document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,innerWidth-e.clientX))+'px');},()=>{save();thawGgbView();},freezeGgbView);
-$('#divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,w+(e.key==='ArrowLeft'?20:-20)))+'px');save();}};
-bindPointerDrag($('#calc-divider'),e=>{const side=$('#sidebar').getBoundingClientRect();const height=Math.max(72,Math.min(side.height*0.7,side.bottom-e.clientY));document.documentElement.style.setProperty('--calc',Math.round(height)+'px');},save);
-$('#calc-divider').onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){const h=calcHeightPx();document.documentElement.style.setProperty('--calc',Math.max(72,Math.min(700,h+(e.key==='ArrowUp'?20:-20)))+'px');save();}};
+/* Divisor focável anuncia o valor: limites no markup, `now` sincronizado
+   na seta, no arrasto e na abertura (#819). */
+const syncDividers=()=>{
+ const chat=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));
+ if(Number.isFinite(chat))$('#divider')?.setAttribute('aria-valuenow',String(chat));
+ $('#calc-divider')?.setAttribute('aria-valuenow',String(Math.round(calcHeightPx())));
+};
+bindPointerDrag($('#divider'),e=>{document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,innerWidth-e.clientX))+'px');syncDividers();},()=>{save();thawGgbView();syncDividers();},freezeGgbView);
+$('#divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){const w=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--chat'));document.documentElement.style.setProperty('--chat',Math.max(310,Math.min(650,w+(e.key==='ArrowLeft'?20:-20)))+'px');save();syncDividers();}};
+bindPointerDrag($('#calc-divider'),e=>{const side=$('#sidebar').getBoundingClientRect();const height=Math.max(72,Math.min(side.height*0.7,side.bottom-e.clientY));document.documentElement.style.setProperty('--calc',Math.round(height)+'px');syncDividers();},()=>{save();syncDividers();});
+$('#calc-divider').onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){const h=calcHeightPx();document.documentElement.style.setProperty('--calc',Math.max(72,Math.min(700,h+(e.key==='ArrowUp'?20:-20)))+'px');save();syncDividers();}};
+syncDividers();
 let chatCollapsed=false,lastChatToggle=0;
 function setChatCollapsed(value){
  chatCollapsed=!!value;if(chatCollapsed)setChatFull(false);/* #98: a tela inteira exige a coluna à vista */
