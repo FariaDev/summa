@@ -81,24 +81,29 @@ test('channels() devolve o registro na ordem em que os hosts registraram', () =>
    abaixo sem precisar de lista. */
 const RAW_EXCEPTIONS = new Map();
 
+/* Varredura do desk/ inteiro, não só de `src/` e dos `.cjs` da raiz: host novo
+   em pasta nova (ou `.mjs` solto na raiz) não pode nascer fora do inventário.
+   Fora ficam testes, scripts (ferramenta fora do runtime do app: bancada e
+   `measure-*` têm ipcMain próprio), artefato gerado, assets e templates. */
+const CODIGO_FORA_DO_RUNTIME = new Set(['tests', 'node_modules', 'generated', '.runtime', 'assets', 'templates', 'scripts']);
+
 function productionFiles() {
   const files = [];
-  const walk = dir => {
+  const walk = (dir, relDir) => {
     for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
-      const full = path.join(dir, entry.name);
+      const rel = relDir ? `${relDir}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
-        if (entry.name !== 'generated') walk(full);
-      } else if (/\.(cjs|mjs|mts)$/.test(entry.name)) files.push(path.relative(deskDir, full).split(path.sep).join('/'));
+        if (!CODIGO_FORA_DO_RUNTIME.has(entry.name)) walk(path.join(dir, entry.name), rel);
+      } else if (/\.(cjs|mjs|mts)$/.test(entry.name)) files.push(rel);
     }
   };
-  for (const entry of fs.readdirSync(deskDir, {withFileTypes: true})) {
-    if (entry.isFile() && entry.name.endsWith('.cjs')) files.push(entry.name);
-  }
-  walk(path.join(deskDir, 'src'));
+  walk(deskDir, '');
   return files.sort();
 }
 
-const CALL = /registrar\??\.(handle|on)\(\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))/g;
+/* Canal em template (`canal-${x}`) não entra no inventário: o grupo backtick
+   é recolhido só para reprovar em `unresolved`, nunca para liberar. */
+const CALL = /registrar\??\.(handle|on)\(\s*(?:'([^']+)'|"([^"]+)"|`([^`]*)`|([A-Za-z_$][\w$]*))/g;
 const CONST_STRING = /const\s+([A-Za-z_$][\w$]*)\s*=\s*'([^']+)'/g;
 
 function channelsFromFile(source, rel) {
@@ -131,12 +136,42 @@ function channelsFromFile(source, rel) {
     for (const pair of definition[1].matchAll(/\[\s*'([^']+)'\s*,/g)) note(pair[1], kind);
   }
   for (const match of source.matchAll(CALL)) {
-    const [, kind, single, double, ident] = match;
-    if (single || double) note(single ?? double, kind);
+    const [, kind, single, double, template, ident] = match;
+    if (template !== undefined) unresolved.push(`${rel}: ${match[0]}`);
+    else if (single || double) note(single ?? double, kind);
     else if (constants.has(ident)) note(constants.get(ident), kind);
     else if (helperParams.has(ident)) { /* as chamadas do helper já recolhidas acima */ }
     else if ([...loopArrays.keys()].includes(ident)) { /* idem */ }
     else if (source.includes(ident)) unresolved.push(`${rel}: ${match[0]}`);
+  }
+  /* Alias e desestruturação do registrador (`const r = registrar`,
+     `const {handle} = registrar`): o canal segue guardado em runtime, mas
+     tem de entrar no inventário como qualquer `registrar.handle`. */
+  const escapeNome = nome => nome.replaceAll('$', '\\$');
+  const aliases = new Set([...source.matchAll(/\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*(?:[A-Za-z_$][\w$]*\.)?registrar\b/g)].map(match => match[1]));
+  for (const alias of aliases) {
+    if (alias === 'registrar') continue;
+    for (const match of source.matchAll(new RegExp(`\\b${escapeNome(alias)}\\??\\.(handle|on)\\(\\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\\w$]*))`, 'g'))) {
+      const [, kind, single, double, ident] = match;
+      if (single || double) note(single ?? double, kind);
+      else if (constants.has(ident)) note(constants.get(ident), kind);
+      else if (source.includes(ident)) unresolved.push(`${rel}: ${match[0]}`);
+    }
+  }
+  const destructured = new Map();
+  for (const match of source.matchAll(/\bconst\s*\{([^}]*)\}\s*=\s*(?:[A-Za-z_$][\w$]*\.)?registrar\b/g)) {
+    for (const member of match[1].split(',')) {
+      const parsed = /^\s*(handle|on)(?:\s*:\s*([A-Za-z_$][\w$]*))?\s*$/.exec(member);
+      if (parsed) destructured.set(parsed[2] ?? parsed[1], parsed[1]);
+    }
+  }
+  for (const [bare, kind] of destructured) {
+    for (const match of source.matchAll(new RegExp(`\\b${escapeNome(bare)}\\(\\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\\w$]*))`, 'g'))) {
+      const [, single, double, ident] = match;
+      if (single || double) note(single ?? double, kind);
+      else if (constants.has(ident)) note(constants.get(ident), kind);
+      else if (source.includes(ident)) unresolved.push(`${rel}: ${match[0]}`);
+    }
   }
   return {found, unresolved};
 }
@@ -295,6 +330,29 @@ test('mutantes plantados (alias, destructuring, colchetes, handleOnce, once, rem
     } finally {
       fs.rmSync(temporario, {force: true});
     }
+  }
+});
+
+/* Buracos do inventário que a revisão achou depois (#633): canal em template
+   reprova em vez de sumir, alias/desestruturação do registrador entram no
+   inventário, e arquivo em pasta nova do desk/ é varrido como produção. */
+test('mutantes de inventário (template, alias, desestruturação, pasta nova) não escapam', () => {
+  const template = channelsFromFile("registrar.handle(`canal-${sufixo}`, () => {});", 'mutante-template.cjs');
+  assert.ok(template.unresolved.length > 0, 'canal em template escapou do inventário');
+  assert.equal(template.found.size, 0, 'canal em template entrou no inventário como se fosse literal');
+  const alias = channelsFromFile("function f(registrar) { const r = registrar; r.handle('canal-alias', () => {}); }", 'mutante-alias.cjs');
+  assert.equal(alias.found.get('canal-alias'), 'handle');
+  const destr = channelsFromFile("function f(registrar) { const {handle} = registrar; handle('canal-destr', () => {}); }", 'mutante-destr.cjs');
+  assert.equal(destr.found.get('canal-destr'), 'handle');
+  const pasta = path.join(deskDir, 'mutante-pasta-nova');
+  const temporario = path.join(pasta, 'host.cjs');
+  fs.mkdirSync(pasta, {recursive: true});
+  fs.writeFileSync(temporario, "const {ipcMain} = require('electron');\nipcMain.handle('x', () => {});\n");
+  try {
+    assert.ok(productionFiles().includes('mutante-pasta-nova/host.cjs'), 'pasta nova do desk/ ficou fora da varredura');
+    assert.deepEqual(arquivosComIpcMainCru([temporario]), [temporario], 'ipcMain cru em pasta nova passou despercebido');
+  } finally {
+    fs.rmSync(pasta, {recursive: true, force: true});
   }
 });
 
