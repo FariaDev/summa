@@ -18,9 +18,11 @@ import {shortenPath} from '../link-confirm.mjs';
 const PATH_SELECTOR = '#cfg-vault,#cfg-xournal,.cfg-path';
 const ELLIPSIS = '…';
 
+/* Duck-typing no `matches`, sem `instanceof HTMLInputElement`: os testes
+   dos aplicadores rodam em Node com um DOM falso que não tem a classe. */
 /** @param {any} el @returns {el is HTMLInputElement} */
 export function isPathField(el) {
-  return el instanceof HTMLInputElement && el.matches(PATH_SELECTOR);
+  return !!el && typeof el.matches === 'function' && el.matches(PATH_SELECTOR);
 }
 
 /** @param {HTMLInputElement} input */
@@ -149,13 +151,15 @@ function showFull(input) {
  */
 export function paintPathField(input) {
   if (!isPathField(input)) return;
-  if (document.activeElement === input) {
+  /* Sem `document` (aplicadores sob o DOM falso dos testes em Node), o
+     campo só ganha o title: foco e largura são coisas da janela real. */
+  if (typeof document !== 'undefined' && document.activeElement === input) {
     showFull(input);
     return;
   }
   const full = pathFieldValue(input);
   input.title = full;
-  if (!full || !input.clientWidth) return;
+  if (!full || typeof document === 'undefined' || !input.clientWidth) return;
   const shown = fitPathDisplay(full, measurerFor(input), availableWidth(input));
   if (shown === full) {
     showFull(input);
