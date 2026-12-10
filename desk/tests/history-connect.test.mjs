@@ -20,7 +20,7 @@ function connectIpc() {
   const ipcMain = fakeIpcMain();
   const live = {session: '/rt/opencode-a.json', bridge, levelsMod: {getSupportedThinkingLevels: () => []}, languageHost: {logText: text => text},
     opencodeHost: {liveReady: async () => {}, annotate: models => models, rememberModel: () => {}}};
-  registerTutorSessionIpc({ipcMain, live, runtime: '/rt', pendingDialogs: new Set(), appendLog: () => {},
+  registerTutorSessionIpc({registrar: ipcMain, live, runtime: '/rt', pendingDialogs: new Set(), appendLog: () => {},
     engine: () => 'claude', connect: () => bridge, stopBridge: () => {}, assertIdle: async () => {}, persist: () => {},
     courseSessions: () => [], conversationData: () => ({engine: 'claude', cards: []}), captureAvailable: () => false,
     historyIdentity, trimMessageImages: list => list, isNative: kind => kind === 'claude' || kind === 'opencode'});
