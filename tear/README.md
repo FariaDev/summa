@@ -48,6 +48,17 @@ Invariantes: `no-duplicate-user-message` e `accepted-not-lost`.
   `conversation-turn.test.mjs` fixava a semântica de cauda. Corrigido na
   #906 (#904); o `knownBug` que o mascarava saiu, e o modelo agora reprova
   duplicata.
+- Caso mínimo da rodada que tirou o `knownBug` (run 48650181370):
+  `append q0 → [completeCrash | completeClean]` duplicava `q0`
+  (`q0,a0,q0,a1`). Veredito: artefato do modelo, não bug — em produção duas
+  gravações completas da mesma entrega não ocorrem: o `flush` é idempotente
+  (`service.cjs:265`), o assentamento duplicado não emite segundo `turn_end`
+  (`opencode-adapter.cjs:322`), há uma ponte viva por descritor
+  (`tutor-bridge-host.cjs:44`, parada em `stopBridge` na troca) e o sidecar
+  carrega a entrega aceita/assentada (`opencode-adapter.cjs:315`, `:333`),
+  que é o que a recuperação da #906 reconhece. O host agora espelha isso
+  (entrega no sidecar, completa idempotente, pós-queda só reabre); o replay
+  do caso passa e as seeds 424242/777001/31337 ficam 200/200.
 - Plantado (revertido): `pendingMessagesForRecovery` devolver `current`
   sempre → `assert:accepted-not-lost` em 2 passos
   (`q0 sumiu do descritor e do sidecar`).
