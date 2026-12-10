@@ -151,14 +151,14 @@ test('pi-prompt manda o PDF anexado como referência e nomeia mesa_ler_pdf', asy
   assert.doesNotMatch(sent.message, /mcp__mesa__ler_pdf/);
 });
 
-test('claude e opencode recebem a referência do PDF; o read nativo não ganha esse caminho', async () => {
+test('opencode recebe a referência do PDF; o read nativo não ganha esse caminho', async () => {
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
   const conversations = require('../src/agents/conversations.cjs');
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-prompt-pdf-'));
   try {
-    for (const engine of ['claude', 'opencode']) {
+    for (const engine of ['opencode']) {
       const session = conversations.createNativeConversation({runtime, courseId: 'calc', engine});
       const sent = [];
       const bridge = {uncertain: false, adapter: {snapshot: () => ({busy: false})},
@@ -167,13 +167,36 @@ test('claude e opencode recebem a referência do PDF; o read nativo não ganha e
       await ipcMain.invoke('pi-prompt', {text: 'lê', refs: [{path: '/lib/Livro.pdf', page: 2}], pdfs: [attachedPdf]});
       assert.match(sent.at(-1).message, /\/tmp\/fora\/Aula\.pdf/);
       assert.doesNotMatch(sent.at(-1).message, /%PDF/);
-      if (engine === 'claude') {
-        assert.match(sent.at(-1).message, /mcp__mesa__ler_pdf/);
-      } else {
-        assert.match(sent.at(-1).message, /mesa_ler_pdf/);
-        assert.match(sent.at(-1).message, /\/lib\/Livro\.pdf \(p\. 2\)/);
-      }
+      assert.match(sent.at(-1).message, /mesa_ler_pdf/);
+      assert.doesNotMatch(sent.at(-1).message, /mcp__mesa__ler_pdf/);
+      assert.match(sent.at(-1).message, /\/lib\/Livro\.pdf \(p\. 2\)/);
     }
+  } finally {
+    fs.rmSync(runtime, {recursive: true, force: true});
+  }
+});
+
+/* Sessão legada sem registro (atualização da 1.5.2): o envio não liga motor
+   nenhum e a recusa é a mensagem única de registro ausente, retryable. */
+test('sessão antiga sem registro não envia e responde retryable', async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-prompt-legado-'));
+  try {
+    const session = path.join(runtime, 'conversations', 'claude-11111111-2222-4333-8444-555555555555.json');
+    let requested = false;
+    const bridge = {uncertain: false, adapter: {snapshot: () => ({busy: false})},
+      request: async () => { requested = true; return {}; }};
+    const {ipcMain} = tutorPromptHost({engine: 'claude', runtime, session, bridge});
+    const out = await ipcMain.invoke('pi-prompt', {text: 'continua? '});
+    assert.equal(out.sent, false);
+    assert.equal(out.retryable, true);
+    const {message} = require('../src/i18n.mjs');
+    assert.equal(out.error, message('err.opencode.recordMissing'), 'a mesma mensagem de registro ausente do OpenCode');
+    assert.match(ptBR['err.opencode.recordMissing'], /registro desta sessão está indisponível/);
+    assert.equal(requested, false, 'nada foi ao motor');
+    assert.equal(fs.existsSync(session), false, 'nenhum arquivo foi criado no lugar');
   } finally {
     fs.rmSync(runtime, {recursive: true, force: true});
   }

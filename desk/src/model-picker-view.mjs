@@ -375,8 +375,7 @@ export function createModelPicker({root, idPrefix = '', defaultField = true, pro
     if (waiting) fragment.append(waitingRow(idPrefix));
     if (fallback) fragment.append(defaultRow(picker.selectedKey === '', idPrefix));
     groups.forEach((group, groupAt) => {
-      if (group.kind !== 'flat') { fragment.append(groupNode(group, groupAt, rowOf, picker.selectedKey, {engine: picker.engine, defaultKey, idPrefix})); return; }
-      for (const item of group.items) fragment.append(rowOf(item, {selectedKey: picker.selectedKey, short: false, kind: 'flat'}));
+      fragment.append(groupNode(group, groupAt, rowOf, picker.selectedKey, {engine: picker.engine, defaultKey, idPrefix}));
     });
     list.replaceChildren(fragment);
     paintPalette();

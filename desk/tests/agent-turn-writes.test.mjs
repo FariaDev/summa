@@ -41,8 +41,8 @@ function turnEnd(adapter, extra = {}) {
   adapter.emit('event', {type: 'turn_end', cancelled: false, isError: false, uncertain: false, ...extra});
 }
 
-function descriptorHarness() {
-  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine: 'claude'});
+function descriptorHarness(engine = 'claude') {
+  const file = conversations.createNativeConversation({runtime, courseId: 'calc', engine});
   const record = conversations.readNativeConversation(file, {runtime});
   const adapter = fakeAgentAdapter({messages: record.messages});
   /* O adaptador real carrega o caminho do descritor (#119); o fake só ganha o
@@ -134,7 +134,8 @@ test('motor morre no meio do turno: o stop grava a pergunta e o que já chegou',
    pergunta fica só na memória. Se o app morrer entre o aceite e o `turn_end`
    (ou antes do teto de 8 s), a reabertura não podia perder a fala do aluno. */
 test('queda depois do aceite e antes do turn_end reabre com a pergunta e a entrega incerta (#119)', async () => {
-  const {file, service, persistence} = descriptorHarness();
+  /* Descritor do motor vivo: a reabertura persiste a recuperação (#888). */
+  const {file, service, persistence} = descriptorHarness('opencode');
   await service.request('prompt', {message: 'pergunta'});
   /* O adaptador real grava a fase no arquivo pequeno ao aceitar; o fake não
      emite `delivery`, então o teste chama o mesmo persistidor. */
