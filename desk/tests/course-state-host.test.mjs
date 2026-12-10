@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {spawnFakeXournalpp} from './fake-xournalpp-spawn.mjs';
+import {fakeEnospcWriteFileSync} from './fake-enospc-fs.mjs';
 
 const require = createRequire(import.meta.url);
 const {createCourseStateHost} = require('../course-state-host.cjs');
@@ -23,7 +24,7 @@ function memoryGgbCache() {
   return {saved, persist: (id, value) => saved.set(id, value), read: id => saved.get(id) || '', remember: (id, value) => saved.set(id, value)};
 }
 
-function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liveOverrides = {}, resumeSession = (file) => file, conversationData = () => ({}), trimMessageImages, historyIdentity: identityOf, allowedXopp = new Set()} = {}) {
+function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liveOverrides = {}, resumeSession = (file) => file, conversationData = () => ({}), trimMessageImages, historyIdentity: identityOf, allowedXopp = new Set(), appendLog = () => {}} = {}) {
   const runtime = runtimeOverride || fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-course-state-'));
   dirs.push(runtime);
   const live = {config: {courses: []}, courses: [{id: 'calc', name: 'Cálculo', path: path.join(runtime, 'calc')}, {id: 'fis', name: 'Física', path: ''}],
@@ -33,7 +34,7 @@ function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liv
   const calls = [];
   const allowed = new Set();
   const host = createCourseStateHost({live, runtime, FREE_ID: '__free__', stateFile: path.join(runtime, 'desk.json'), courseStates,
-    allowed, pdfGrants: createPdfGrants({allowed}), allowedXopp, ggb: {resetRestored: () => calls.push('ggb-reset')}, ggbCache, appendLog: () => {},
+    allowed, pdfGrants: createPdfGrants({allowed}), allowedXopp, ggb: {resetRestored: () => calls.push('ggb-reset')}, ggbCache, appendLog,
     previewFile: () => '', sessionInfo: () => ({}), conversationData, piBinary: () => '', newSessionPath: (courseId) => path.join(runtime, `pi-${courseId}.jsonl`), resumeSession, freeSessionList: () => [],
     ...(trimMessageImages ? {trimMessageImages} : {}), ...(identityOf ? {historyIdentity: identityOf} : {}),
     persistFreeSession: () => calls.push('free-persist'), applyFreeCourse: () => calls.push('free-apply'), freeWorkspacePayload: () => null,
@@ -202,4 +203,60 @@ test('resumePayload guarda o canônico do .xopp atrás de symlink', async () => 
     assert.equal(ok.page, 1);
   } finally {
   }
+});
+
+/* Falha de disco ao gravar o desk.json (#falhas, cenário 3/5): a escrita falha
+   (o caminho virou uma pasta), o payload NÃO é marcado como gravado, o erro
+   entra no log do host e o próximo persist grava o estado de verdade. Antes,
+   o writeFileSync direto marcava `lastPersist` antes de tentar e o erro ia
+   para o console: a versão daquele estado se perdia em silêncio. */
+test('falha ao gravar o desk.json avisa no log, não marca o payload e tenta de novo', () => {
+  const logs = [];
+  const {host, live, runtime} = courseStateHost({appendLog: (area, line) => logs.push(`${area}: ${line}`)});
+  host.persist();
+  const stateFile = path.join(runtime, 'desk.json');
+  const before = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.equal(before.theme, 'dark');
+  fs.unlinkSync(stateFile);
+  fs.mkdirSync(stateFile);
+  fs.writeFileSync(path.join(stateFile, 'marcador.txt'), 'não apagar');
+  live.state.theme = 'light';
+  host.persist();
+  assert.equal(fs.readFileSync(path.join(stateFile, 'marcador.txt'), 'utf8'), 'não apagar', 'a falha não destrói o que já estava no caminho');
+  assert.ok(logs.some((line) => line.includes('desk.json')), `o log do host registra a falha: ${logs.join(' | ')}`);
+  fs.rmSync(stateFile, {recursive: true});
+  host.persist();
+  const retried = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  assert.equal(retried.theme, 'light', 'a nova tentativa grava o estado que falhou antes');
+});
+
+/* Disco cheio no meio da escrita direta (#falhas, cenário 3): o arquivo nunca
+   fica truncado — ou o conteúdo novo inteiro entra, ou o antigo fica intacto
+   e legível. */
+test('disco cheio no meio da gravação do desk.json nunca deixa JSON truncado', (t) => {
+  const {host, live, runtime} = courseStateHost();
+  host.persist();
+  const stateFile = path.join(runtime, 'desk.json');
+  live.state.theme = 'light';
+  t.mock.method(fs, 'writeFileSync', fakeEnospcWriteFileSync(fs.writeFileSync, (target) => target === stateFile));
+  host.persist();
+  t.mock.restoreAll();
+  const raw = fs.readFileSync(stateFile, 'utf8');
+  assert.notEqual(raw, 'PARCIAL', 'a escrita parcial do disco cheio não vira o desk.json');
+  const parsed = JSON.parse(raw);
+  assert.ok(parsed.theme === 'dark' || parsed.theme === 'light', `o desk.json fica legível (veio ${parsed.theme})`);
+  assert.deepEqual(fs.readdirSync(runtime).filter((name) => name.includes('.tmp-')), [], 'nenhum temporário fica para trás');
+});
+
+/* Runtime removido com o app aberto (#falhas, cenário 5): o próximo persist
+   recria a pasta e grava o estado, em vez de perder a sessão em silêncio. */
+test('runtime removido com o app aberto é recriado no próximo persist', () => {
+  const {host, live, runtime} = courseStateHost();
+  host.persist();
+  fs.rmSync(runtime, {recursive: true, force: true});
+  live.state.theme = 'light';
+  host.persist();
+  const recreated = JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8'));
+  assert.equal(recreated.courseId, 'calc', 'o estado volta a gravar na pasta recriada');
+  assert.equal(recreated.theme, 'light');
 });

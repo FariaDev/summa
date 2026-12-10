@@ -41,12 +41,19 @@ function atomicWrite(file, data, deps = {}) {
      temporário — a primeira terminava em ENOENT e perdia o conteúdo. */
   const tmp = `${file}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
   fs.mkdirSync(path.dirname(file), {recursive: true});
-  const fd = fs.openSync(tmp, 'w');
+  let fd;
   try {
+    fd = fs.openSync(tmp, 'w');
     fs.writeFileSync(fd, data);
     fs.fsyncSync(fd);
-  } finally {
     fs.closeSync(fd);
+    fd = undefined;
+  } catch (error) {
+    /* Falha de disco no meio (#falhas): o temporário sai junto — a nova
+       tentativa não acumula lixo ao lado do arquivo, que fica intacto. */
+    if (fd !== undefined) try { fs.closeSync(fd); } catch { /* já fechado */ }
+    try { fs.unlinkSync(tmp); } catch { /* o próximo run reconhece o temporário velho */ }
+    throw error;
   }
   try {
     renameWithWindowsRetry(tmp, file, deps);
