@@ -821,6 +821,7 @@
   "err.idle.openStudy": "Stop the reply before opening another Study.",
   "err.idle.operation": "Stop the reply before this operation.",
   "err.idle.settings": "Stop the reply before changing the settings.",
+  "err.config.writeFailed": "Could not save the settings. Check the folder permissions and try again; nothing was saved.",
   "err.idle.switchCourse": "Stop the reply before switching course.",
   "err.idle.switchSession": "Stop the reply before switching session.",
   "err.quadro.openInvalid": "Invalid piece: received {received}; expected act-… .",

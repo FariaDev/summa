@@ -1,0 +1,72 @@
+// Falha de gravação nas Configurações (achado 3 da rodada 3): com o
+// `config.json` substituído por um diretório, o Salvar explícito não pode
+// fechar o diálogo em silêncio — o erro aparece no `#settings-error` com o
+// diálogo aberto e o valor digitado preservado, e um segundo Salvar (com o
+// arquivo de volta) conclui. Causa raiz: sob `LEARNING_DESK_RUNTIME` o
+// `save-config` pulava a escrita (`persistConfig=false`) e a exceção nunca
+// nascia; ver `boot-save-config.test.mjs` para o contrato do main.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+ withArtifacts,newRuntime,seedCourse,writeConfigJson,writeDeskJson,launchDesk,tinyPdf,
+ screenshotDirectory,reviewShot,freezeMotion,resizeWindow
+} from './helpers.mjs';
+
+const out = screenshotDirectory('falha-gravacao');
+
+await withArtifacts('settings-save-error', async (ctx) => {
+ const runtime = ctx.runtime = newRuntime('settings-save-error');
+ const course = seedCourse(runtime, 'calc');
+ fs.writeFileSync(path.join(course, 'Limites.pdf'), tinyPdf('Limites'));
+ writeConfigJson(runtime, {vaultPath: runtime, courses: [{id: 'calc', name: 'Cálculo I', path: course}]});
+ writeDeskJson(runtime, {courseId: 'calc'});
+ ctx.app = await launchDesk({runtime});
+ const page = await ctx.app.firstWindow();
+ const errors = [];
+ page.on('pageerror', (e) => errors.push(e.message));
+ await resizeWindow(ctx.app, page, 1400, 900);
+ await page.waitForSelector('.pdf-panel', {timeout: 30000});
+ await freezeMotion(page);
+
+ await page.keyboard.press('ControlOrMeta+,');
+ await page.waitForSelector('#settings-dialog[open]', {timeout: 15000});
+ const nameField = page.locator('#cfg-courses .cfg-course').first().locator('.cfg-name');
+ await nameField.fill('Cálculo I alterado');
+
+ /* O arquivo real sai e um diretório toma o lugar: toda escrita atômica
+    (temporário + rename) falha com EISDIR. */
+ const configFile = path.join(runtime, 'config.json');
+ fs.renameSync(configFile, `${configFile}.bak`);
+ fs.mkdirSync(configFile);
+ try {
+  await page.locator('#settings-save').click();
+  await page.waitForFunction(() => {
+   const box = document.querySelector('#settings-error');
+   return box && !box.hidden && box.textContent.trim();
+  }, undefined, {timeout: 15000});
+  await reviewShot(page, out, 'falha-gravacao-claro-1400.png');
+  const state = await page.evaluate(() => ({
+   open: document.querySelector('#settings-dialog')?.open,
+   error: document.querySelector('#settings-error')?.textContent.trim(),
+   errorHidden: document.querySelector('#settings-error')?.hidden,
+   name: document.querySelector('#cfg-courses .cfg-course .cfg-name')?.value,
+  }));
+  assert.equal(state.open, true, 'com a gravação falhando, o diálogo continua aberto');
+  assert.equal(state.errorHidden, false, 'o #settings-error fica visível');
+  assert.ok(state.error, 'o #settings-error tem texto');
+  assert.equal(state.name, 'Cálculo I alterado', 'o valor digitado continua no campo');
+ } finally {
+  fs.rmdirSync(configFile);
+  fs.renameSync(`${configFile}.bak`, configFile);
+ }
+
+ /* Arquivo de volta: o mesmo Salvar conclui e grava o nome novo. */
+ await page.locator('#settings-save').click();
+ await page.waitForFunction(() => !document.querySelector('#settings-dialog')?.open, undefined, {timeout: 15000});
+ const disk = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+ assert.equal(disk.courses[0].name, 'Cálculo I alterado', 'o segundo Salvar grava a config');
+ assert.deepEqual(errors, [], 'nenhum erro de página');
+});
+
+console.log('settings-save-error-ui: PASS — falha de gravação vira #settings-error visível, diálogo aberto e valor preservado.');

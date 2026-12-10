@@ -16,7 +16,7 @@ const PATH_HEAD = 36;
 const PATH_TAIL = 18;
 
 /** @param {string} path */
-function shortenPath(path) {
+export function shortenPath(path) {
   if (path.length <= PATH_MAX) return path;
   return `${path.slice(0, PATH_HEAD)}…${path.slice(-PATH_TAIL)}`;
 }
