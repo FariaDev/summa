@@ -310,7 +310,7 @@ function recordLaunchTime(app,startedAt,launchedAt){
  if(!file)return;
  const row={file:path.basename(process.argv[1]||''),launchMs:launchedAt-startedAt};
  app.firstWindow({timeout:30000})
-  .then(page=>page.waitForFunction(()=>document.readyState==='complete'&&new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))))
+  .then(page=>page.waitForFunction(()=>document.readyState==='complete'&&new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))),undefined,{timeout:30000}))
   .then(()=>appendTimingRow(file,{...row,paintMs:Date.now()-startedAt,ts:new Date().toISOString()}))
   .catch(()=>{/* app fechado antes de pintar: sem linha */});
 }
@@ -486,7 +486,10 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
  const firstPage=await app.firstWindow({timeout:30000}).catch(error=>{throw Error(`a janela da Mesa não abriu em 30 s (runtime ${runtime}; esperado: a primeira janela do app): ${error.message}`);});
  /* Sem esperar o `load`: o teste precisa ver o boot (conectando) como a
     pessoa vê; o aquecimento dos quadros entra quando a página termina. */
- firstPage.waitForLoadState('load').then(()=>primeHiddenFrames(firstPage)).catch(()=>{});
+ /* Com prazo (#821 rodada 2): sem ele, uma página que nunca carrega (app morto
+    no meio do boot, `close` perdido) deixava este floater pendurado segurando
+    callback de protocolo depois do PASS do teste. */
+ firstPage.waitForLoadState('load',{timeout:30000}).then(()=>primeHiddenFrames(firstPage)).catch(()=>{});
  recordLaunchTime(app,startedAt,Date.now());
  return app;
 }
