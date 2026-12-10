@@ -33,11 +33,8 @@ jobs:
   # janelas do macOS seguem no push para a main, na madrugada e sob demanda.
   hunts:
     if: github.event_name != 'pull_request'
-    name: hunts (ubuntu-24.04)
-    # ubuntu-24.04 fixado: o ubuntu-latest de hoje é a imagem 26.04
-    # (ubuntu26/20261207.23), sem libfuse2t64/x11-utils nas fontes dela.
-    # Migração ao 26.04: #812. https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
-    runs-on: ubuntu-24.04
+    name: hunts (ubuntu-26.04)
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     defaults:
       run:
@@ -55,7 +52,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            xvfb libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 \
             libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
             libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libxtst6
 
@@ -149,11 +146,8 @@ jobs:
   # check obrigatório é decisão do mantenedor, pelo tempo medido da rodada.
   hunts-na-pr:
     if: github.event_name == 'pull_request'
-    name: hunts na PR (ubuntu-24.04)
-    # ubuntu-24.04 fixado: o ubuntu-latest de hoje é a imagem 26.04
-    # (ubuntu26/20261207.23), sem libfuse2t64/x11-utils nas fontes dela.
-    # Migração ao 26.04: #812. https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261207.23
-    runs-on: ubuntu-24.04
+    name: hunts na PR (ubuntu-26.04)
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     defaults:
       run:
@@ -184,7 +178,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
+            xvfb libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libcups2t64 libdrm2 \
             libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
             libgbm1 libasound2t64 libpango-1.0-0 libcairo2 libxtst6
 

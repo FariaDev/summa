@@ -94,8 +94,8 @@ npm run update:keygen -- --private-key ~/mesa-update-signing.pem
    uma 1.0.2 de verdade num runner e abre a Mesa. Nenhum teste percorre a interface
    lá ainda (#108). **No macOS e no Linux, dispare o workflow
    `Ensaio no macOS e no Linux`**: ele instala o DMG/AppImage da versão anterior
-   num runner (`macos-latest`; `ubuntu-24.04` fixo, porque o 26.04 não tem
-   `libfuse2t64` nem `x11-utils`), deixa o updater dela baixar, conferir e trocar
+   num runner (`macos-latest`; `ubuntu-26.04`, #812), deixa o updater dela
+   baixar, conferir e trocar
    pela release nova e confere versão, marcador e reabertura. No macOS o runner
    não tem assinatura Developer ID nem notarização (o DMG publicado é ad-hoc):
    o ensaio prova baixar, verificar, trocar e reabrir, mas não a primeira

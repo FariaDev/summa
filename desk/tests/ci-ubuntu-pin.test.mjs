@@ -4,10 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /* Trava de CI: job que instala pacote por apt nao pode morar no
-   `ubuntu-latest`. O latest migrou para a imagem 26.04
-   (ubuntu26/20261207.23), onde o job appimage perdeu libfuse2t64/x11-utils
-   nas fontes da imagem e quebrou no lote 7. Job com apt fica em
-   ubuntu-24.04 ate a migracao para o 26.04 (issue de acompanhamento). */
+   `ubuntu-latest` — o latest anda sozinho e o job appimage ja quebrou
+   nele no lote 7 (imagem 26.04 inicial sem libfuse2t64/x11-utils nas
+   fontes). Job com apt fica fixado em ubuntu-26.04 (#812): o diagnostico
+   no runner 26.04.1 confirmou `main universe restricted multiverse`
+   habilitados, libfuse2t64/x11-utils com candidato e os pacotes do
+   Electron nos nomes `t64` (libgtk-3-0t64, libcups2t64, libatk1.0-0t64,
+   libatk-bridge2.0-0t64). */
 const WORKFLOWS = path.resolve(import.meta.dirname, '../..', '.github/workflows');
 
 /** Blocos de job de um workflow: texto entre uma chave de dois espacos e a proxima. */
@@ -38,7 +41,7 @@ function runsOnUbuntuLatest(blockText) {
     || /^\s*-\s*ubuntu-latest\s*$/m.test(blockText);
 }
 
-test('workflow com apt-get install nao usa ubuntu-latest (fixado em ubuntu-24.04)', () => {
+test('workflow com apt-get install nao usa ubuntu-latest (fixado em ubuntu-26.04)', () => {
   const violations = [];
   let aptJobs = 0;
   for (const file of fs.readdirSync(WORKFLOWS).filter((name) => /\.ya?ml$/.test(name)).sort()) {
@@ -50,5 +53,5 @@ test('workflow com apt-get install nao usa ubuntu-latest (fixado em ubuntu-24.04
     }
   }
   assert.ok(aptJobs > 0, `nenhum job com apt encontrado em ${WORKFLOWS}; o parser de jobs parou de enxergar os workflows`);
-  assert.deepEqual(violations, [], `job com apt-get install em ubuntu-latest (recebido); esperado ubuntu-24.04 — o latest virou a imagem 26.04 sem libfuse2t64/x11-utils: ${violations.join('; ')}`);
+  assert.deepEqual(violations, [], `job com apt-get install em ubuntu-latest (recebido); esperado ubuntu-26.04 fixado — o latest anda sozinho e ja quebrou o appimage no lote 7: ${violations.join('; ')}`);
 });
