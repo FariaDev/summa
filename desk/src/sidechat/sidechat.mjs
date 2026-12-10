@@ -446,7 +446,7 @@ async function sendMessage(){
  try{
   const result=await api().sidechatPrompt({id,text,...attached});
   /* #686: aceite já foi à origem; recusa ou não-anexado volta como rascunho dela, incerto anexado fica na bolha dela — nada vai ao campo novo. */
-  if(sendStale()){removeLocalMessage(localUser);if(result?.sent===false&&(result.appended===false||!result.uncertain)){restoreToOrigin();toast(result.error||'O chat lateral recusou a mensagem.');}else if(result?.sent===false)toast(result.error||uiMessage('sidechat.err.uncertainDelivery'));return;}
+  if(sendStale()){removeLocalMessage(localUser);if(result?.sent===false&&(result.appended===false||!result.uncertain)){restoreToOrigin();toast(result.error||uiMessage('sidechat.err.refused'));}else if(result?.sent===false)toast(result.error||uiMessage('sidechat.err.uncertainDelivery'));return;}
   if(result?.sent===false){
    if(result.uncertain&&result.appended!==false){
     /* Pode ter chegado: a bolha fica (não reenviamos), com o aviso do cabeçalho. */
@@ -456,7 +456,7 @@ async function sendMessage(){
    }else{
     removeLocalMessage(localUser);
     restoreRefusedDraft(raw);
-    toast(result.error||'O chat lateral recusou a mensagem.');
+    toast(result.error||uiMessage('sidechat.err.refused'));
    }
    renderAll();
    return;

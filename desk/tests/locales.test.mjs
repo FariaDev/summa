@@ -321,3 +321,14 @@ test('chamadas dinâmicas de template: inventário fechado e famílias citadas (
     for (const key of families) assert.ok(key in catalog, `família dinâmica: "${key}" deveria existir no catálogo`);
   }
 });
+
+/* A recusa do canal lateral sem `error` (#688): a frase mora no catálogo
+   (`sidechat.err.refused`) nos dois idiomas. O literal em português solto no
+   código aparecia cru na interface em inglês. */
+test('a recusa do lateral sem erro vem do catálogo, sem literal solto (#688)', () => {
+  assert.equal(en['sidechat.err.refused'], 'The side chat refused the message.');
+  assert.equal(ptBR['sidechat.err.refused'], 'O chat lateral recusou a mensagem.');
+  const sidechatSource = read(path.join(deskDir, 'src', 'sidechat', 'sidechat.mjs'));
+  assert.ok(!sidechatSource.includes("toast(result.error||'"), 'o fallback da recusa não pode ser literal: use uiMessage(sidechat.err.refused)');
+  assert.ok(sidechatSource.includes("uiMessage('sidechat.err.refused')"), 'os caminhos de recusa usam a chave do catálogo');
+});
