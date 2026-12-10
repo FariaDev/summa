@@ -110,10 +110,10 @@ async function admitTurn(port, {id, route, body, accepts, action, onRefused, ste
   if (verdict === 'DeliveryOutcome.Refused') {
     onRefused?.();
     await port.delivery('refused', id);
-    throw failure('err.opencode.refused', {action, status: response.status}, {notSent: true, status: response.status});
+    throw failure('err.opencode.refused', {action}, {notSent: true, status: response.status});
   }
   if (!token?.cancelled) await port.delivery('uncertain', id);
-  throw failure('err.opencode.unconfirmed', {action, status: response.status}, {uncertain: true, notSent: false, status: response.status});
+  throw failure('err.opencode.unconfirmed', {action}, {uncertain: true, notSent: false, status: response.status});
 }
 
 /* O detalhe cru que vai ao desk.log não pode levar segredo nem caminho

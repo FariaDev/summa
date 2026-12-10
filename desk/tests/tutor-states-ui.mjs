@@ -325,7 +325,8 @@ await withArtifacts('tutor-states-error',async ctx=>{
  await page.waitForFunction(()=>document.querySelector('#tutor-state')?.dataset.state==='error',undefined,{timeout:20000});
  assert.equal((await read(page)).fine,'Fechou sozinho antes de responder. Chame de novo; se repetir, veja o log.');
  const log=fs.readFileSync(path.join(runtime,'desk.log'),'utf8');
- assert.match(log,/Chamada ao tutor falhou: .*O OpenCode saiu \(código 7\)/,'o código de saída fica no log da Mesa');
+ assert.match(log,/Chamada ao tutor falhou: O programa do tutor parou/,'a chamada registra o motivo na voz do aluno');
+ assert.match(log,/saiu com código 7/,'o código de saída fica no log da Mesa');
 
  /* #27 item 1: com o Pi falhando, nenhum caminho repete o erro num aviso
     flutuante — a coluna já o escreve. Sessão nova, abrir uma sessão da lista,

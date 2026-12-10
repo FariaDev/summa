@@ -119,7 +119,7 @@ if(only('estatisticas locais')){
    assert.match(headline,/^(1 min|menos de 1 min|1 min 30 s|2 min).* de estudo em 1 bloco$|^.* de estudo em 1 bloco$/,'a manchete soma os batimentos semeados e conta a sessão encerrada');
    assert.match(await page.locator('#study-stats-support').textContent(),/^1 pergunta ao tutor · melhor dia: .+, \d+ min$/);
    await page.locator('#study-stats-usage summary').click();
-   assert.equal((await page.locator('#study-stats-usage-text').textContent()).trim(),'12 tokens lidos · 3 escritos','cache não informado some do texto, não vira zero');
+   assert.equal((await page.locator('#study-stats-usage-text').textContent()).trim(),'12 lidos · 3 escritos','cache não informado some do texto, não vira zero');
    assert.equal(await page.locator('.study-stats-chart .study-stats-bar').count(),7,'a janela de 7 dias tem sete barras');
    assert.match(await page.locator('.study-stats-courses').textContent(),/Matéria[\s\S]*Tempo[\s\S]*Blocos[\s\S]*Perguntas[\s\S]*A/,'a matéria aparece na tabela');
   });

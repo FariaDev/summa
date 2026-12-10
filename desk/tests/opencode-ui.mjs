@@ -1,7 +1,7 @@
 /* Motor OpenCode na janela real (#57), contra o `fake-opencode.mjs` no lugar
    do `opencode serve` (LEARNING_DESK_OPENCODE): nenhum modelo é chamado.
 
-   Prova, de ponta a ponta: o item "Sessão nova com OpenCode" cria a conversa
+   Prova, de ponta a ponta: o item "Sessão nova" (OpenCode) cria a conversa
    no motor certo; o tutor liga pelo servidor que a Mesa é dona (127.0.0.1,
    senha só no ambiente, registro no ledger do runtime); a sessão nasce com a
    pasta da conversa e sem permissões de ferramenta (o config desliga as
@@ -97,7 +97,7 @@ await withArtifacts('opencode-motor',async ctx=>{
  await sendEnabled(page,{timeout:30000});
 
  step(4);
- /* 4. Sessão nova com OpenCode pelo menu: outra conversa, outro `ses_`, mesmo servidor. */
+ /* 4. Sessão nova do OpenCode pelo menu: outra conversa, outro `ses_`, mesmo servidor. */
  await newSession(page,{opencode:true});
  await pollUntil(()=>page.locator('#session-title').getAttribute('data-session'),value=>value&&value!==first,{what:'a sessão nova'});
  assert.equal(await currentEngine(page),'opencode');

@@ -57,7 +57,7 @@ await withArtifacts('study-features-ui',async ctx=>{
  const schedule=JSON.parse(fs.readFileSync(path.join(runtime,'review-schedule.json'),'utf8'));assert.ok(schedule.courses.calc.items.some(item=>item.lastResult==='bom'));
  await page.locator('#study-menu .nav-trigger').click();await page.locator('#study-menu #study-stats-open').click();await page.waitForSelector('#study-stats-dialog[open]');
  await page.waitForFunction(()=>/não informou/.test(document.querySelector('#study-stats-usage-text')?.textContent||''));
- assert.match(await page.locator('#study-stats-usage-text').textContent(),/não informou o uso de tokens/,'sem tokens do motor, a tela diz que não foi informado em vez de mostrar zero');
+ assert.match(await page.locator('#study-stats-usage-text').textContent(),/não informou o uso neste período/,'sem uso do motor, a tela diz que não foi informado em vez de mostrar zero');
  assert.equal(await page.locator('#study-stats-course option').count(),3);
  await reviewShot(page,out,'05-estatisticas.png');
  await page.getByRole('button',{name:'Fechar as estatísticas'}).click();
