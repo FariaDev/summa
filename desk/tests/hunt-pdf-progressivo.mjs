@@ -143,7 +143,7 @@ await withArtifacts('pdf-progressivo', async ctx => {
     select.dispatchEvent(new Event('change', {bubbles: true}));
     // Porteira no doc novo, instalada na primeira leitura dele.
     const started = Date.now();
-    while (panel.doc?.numPages !== 120 && Date.now() - started < 20000) await new Promise(r => setTimeout(r, 5));
+    while (panel.doc?.numPages !== 120 && Date.now() - started < 20000) await new Promise(r => setTimeout(r, 5)); // espera fixa: sondagem curta até o load trocar o documento
     const original = panel.doc.getPage.bind(panel.doc);
     let release;
     const gate = new Promise(resolve => {
