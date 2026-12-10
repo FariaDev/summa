@@ -412,6 +412,7 @@ await withArtifacts('leitor-falha-pagina',async ctx=>{
  assert.ok(!aviso.includes(runtime),'o caminho pessoal não vaza');
  assert.equal((await page.locator('.pdf-failed-open').innerText()).trim(),'Abrir outro','o painel oferece trocar o material');
  assert.equal(await page.locator('.pdf-failed-open').getAttribute('aria-label'),'Abrir outro PDF');
+ /* espera fixa: um balão duplicado nasceria junto do erro; 800ms bastam para ele aparecer antes de afirmar que não veio. */
  await page.waitForTimeout(800);
  const balao=await page.evaluate(()=>{const el=document.querySelector('#toast');return el.hidden?'':el.textContent;});
  assert.ok(!balao.includes('preparar este PDF'),'sem balão duplicando a frase do painel');
