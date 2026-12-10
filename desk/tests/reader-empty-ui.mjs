@@ -382,4 +382,36 @@ await withArtifacts('leitor-falha',async ctx=>{
  assert.deepEqual(errors,[],'sem erros na página');
 });
 
+/* Página quebrada (#falhas item 3): o documento abre pelo /Count, mas o
+   getPage da página 1 quebra no pdf.js. O aviso diz a saída do catálogo,
+   sem o erro cru ("Page dictionary…") na tela. */
+function brokenPagePdf(){
+ const objects=[
+  '<</Type/Catalog/Pages 2 0 R>>',
+  '<</Type/Pages/Kids[99 0 R]/Count 1>>',
+  '<</Length 30>>\nstream\nBT /F1 16 Tf 72 720 Td (Oi) Tj ET\nendstream',
+ ];
+ let out='%PDF-1.4\n';const offsets=[];
+ objects.forEach((body,index)=>{offsets.push(out.length);out+=`${index+1} 0 obj\n${body}\nendobj\n`;});
+ const xrefAt=out.length;
+ out+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+ for(const off of offsets)out+=`${String(off).padStart(10,'0')} 00000 n \n`;
+ out+=`trailer\n<</Size ${objects.length+1}/Root 1 0 R>>\nstartxref\n${xrefAt}\n%%EOF\n`;
+ return Buffer.from(out,'latin1');
+}
+
+await withArtifacts('leitor-falha-pagina',async ctx=>{
+ const {page,errors,runtime}=await openDesk(ctx,'leitor-falha-pagina',{two:false});
+ const broken=path.join(runtime,'PaginaQuebrada.pdf');fs.writeFileSync(broken,brokenPagePdf());
+ await ctx.app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},broken);
+ await reader(page,0).locator('.reader-sheet .sheet-link').first().click();
+ await page.waitForFunction(()=>{const el=document.querySelector('#toast');return !el.hidden&&el.textContent.includes('preparar este PDF');},undefined,{timeout:20000});
+ const aviso=(await page.locator('#toast').innerText()).trim();
+ assert.equal(aviso,'Não consegui preparar este PDF: abra outro material.','o aviso de preparar diz a saída do catálogo (#falhas item 3)');
+ assert.ok(!aviso.includes('Page dictionary'),'o erro cru do pdf.js não aparece na tela');
+ assert.ok(!aviso.includes(runtime),'o caminho pessoal não vaza');
+ await shot(page,'falha-pdf-pagina.png');
+ assert.deepEqual(errors,[],'sem erros na página');
+});
+
 console.log('READER EMPTY UI PASSED: zona de soltar, atalhos, arrasto e ações, nos dois temas, 1440×900 e 900×650.');
