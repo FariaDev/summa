@@ -18,9 +18,14 @@
  --fg:light-dark(#161616,#f4f4f4);
  --fg-strong:light-dark(#0e0e0e,#ffffff);
  --muted:light-dark(#525252,#c6c6c6);
- --faint:light-dark(#6f6f6f,#a8a8a8);
+ /* #819 (A9): no claro, --faint e --success-text ficavam a 4,1:1 sobre
+    --hover; os degraus abaixo passam AA também no hover (4,83 e 5,18),
+    medido em tests/contrast.test.mjs. */
+ --faint:light-dark(#646464,#a8a8a8);
  --border:light-dark(#e0e0e0,#393939);
- --border-strong:light-dark(#8d8d8d,#6f6f6f);
+ /* #819 (A9): no escuro a borda forte ficava a 2,3:1 sobre --raised e 2,5:1
+    sobre --hover; #8a8a8a passa 3:1 nos dois (3,35 e 3,66). */
+ --border-strong:light-dark(#8d8d8d,#8a8a8a);
  --raised:light-dark(#ffffff,#393939);
  /* Acento (ticket #9): duas opções, cada uma com tom próprio no claro e no
     escuro. `--accent-fill` pinta a ação principal e o alternador; `--accent-text`
@@ -66,7 +71,7 @@
     --side; tests/contrast.test.mjs confere. O erro é o rosa aprovado do
     Carbon r2 (docs/design/DECISOES.md, 2026-11-11). */
  --danger-text:light-dark(#bd1c67,#e78eaa);
- --success-text:light-dark(#1a7f37,#42be65);
+ --success-text:light-dark(#166e31,#42be65);
  --warn-text:light-dark(#9a5508,#fbbf24);
  --user:light-dark(#f4f4f4,#262626);
  --code:light-dark(#f4f4f4,#262626);
@@ -232,7 +237,10 @@ button{
 }
 button:hover{background:var(--hover)}
 button:active{background:var(--active)}
-button:disabled{cursor:default;opacity:.45;box-shadow:none}
+/* #819 (A10): a .45 o texto de um botão desabilitado comum compunha a ~3:1
+   sobre a superfície e sumia; a .65 o --fg composto passa AA nos dois temas
+   (5,57 claro, 7,43 escuro) e o botão segue visivelmente apagado. */
+button:disabled{cursor:default;opacity:.65;box-shadow:none}
 /* Botão de camada (Carbon r2, 2026-11-11): ação secundária sem fio, no fundo da
    camada, texto --fg. É o Cancelar das Configurações e o que mais usar a classe. */
 .btn-layer{background:var(--code);border:0;color:var(--fg)}
@@ -240,6 +248,10 @@ button:disabled{cursor:default;opacity:.45;box-shadow:none}
 .btn-layer:active{background:var(--active)}
 /* Só para leitor de tela (o status "N resultados" dos Cadernos). */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+/* Link de salto (#819, A11): fora da vista até o foco; no foco aparece sobre o
+   cabeçalho com a superfície raised e o anel global (:focus-visible). */
+.skip-link{position:fixed;top:-64px;left:var(--space-3);z-index:81;padding:var(--space-2) var(--space-4);background:var(--raised);color:var(--fg);border:1px solid var(--border-strong);border-radius:var(--r-sm);text-decoration:none}
+.skip-link:focus{top:var(--space-3)}
 /* Travado durante a resposta (#42): as abas de matéria e o Conferir não apagam —
    o rótulo fica em --muted, sem opacidade, e a dica (do núcleo) diz por quê. */
 #course-tabs button[role="tab"]:disabled,#course-pop button:disabled,.composer-actions #check.waiting:disabled{opacity:1}
