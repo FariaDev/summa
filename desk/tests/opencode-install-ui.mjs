@@ -159,7 +159,7 @@ await withArtifacts('opencode-install-ui',async ctx=>{
  await page.locator('#setup-next').click();
  await page.waitForSelector('#setup-card[data-step="ready"]');
  const login=await page.locator('#setup-ready-login code').textContent();
- const installed=path.join(runtime,'opencode',testedVersions.opencode,'bin','opencode');
+ const installed=path.join(runtime,'opencode',testedVersions.opencode,'bin',process.platform==='win32'?'opencode.exe':'opencode');
  assert.ok(login.endsWith(`${loginBinary(installed,process.platform)} auth login`),`o comando de login mostra o caminho completo do binário da Mesa (${login})`);
  await shot(page,'pronto-sem-conta-claro-1440x900.png');
  await setTheme(page,'dark');
