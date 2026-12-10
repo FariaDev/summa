@@ -308,7 +308,12 @@ test('#684: as duas frases do aviso cabem em 80 caracteres nos dois idiomas', ()
 /* Revisão da PR #743: F1 — o normalize do probe/merge estoura a pilha com
    matérias demais (o núcleo recursa por matéria) e o erro subia pelo boot:
    a Mesa não abria em nenhum boot, com a cópia sempre lá. */
-test('#743-F1: config com matérias demais semeia sem crash e com o aviso antigo', () => {
+/* Sob o Stryker (#750) este teste pula: o estouro real custa ~23 s por
+   rodada (a varredura de identidade do núcleo é quadrática até a pilha
+   estourar) e o mutante roda a suíte inteira a cada troca — era o
+   ETIMEDOUT do desk-boot-config. A suíte normal mantém o teste cheio. */
+test('#743-F1: config com matérias demais semeia sem crash e com o aviso antigo', (t) => {
+  if (process.env.SUMMA_MUTANTES) return t.skip('custo quadrático do estouro real não cabe por mutante (#750)');
   const root = tempDir('mesa-684-f1-estouro');
   const file = path.join(root, 'config.json');
   const conteudo = JSON.stringify({

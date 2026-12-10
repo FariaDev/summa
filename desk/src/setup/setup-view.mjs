@@ -395,6 +395,23 @@ export function paintSetup(state,facts,actions,install={state:'idle'}){
  for(const button of document.querySelectorAll('#setup-language [data-language]'))button.setAttribute('aria-checked',String(/** @type {HTMLElement} */(button).dataset.language===currentLanguage()));
 }
 
+/* No compacto a coluna da cena mora dentro do cartão, abaixo do texto do
+   passo (rodada 4, letra F): fora dali ela disputava a faixa de cima com o
+   cartão e sobrava ilegível a 900px, com o miolo do cartão vazio embaixo da
+   frase. No largo ela volta para o palco, à esquerda do cartão (#793). A
+   coluna não tem controles nem ouvintes — só a cena, a fala e a nota. */
+/** @param {boolean} compact */
+export function placeSceneColumn(compact){
+ const column=document.querySelector('.setup-scene-column');
+ const card=$('#setup-card');
+ if(!column||!card)return;
+ if(compact){
+  if(column.parentElement!==card)card.insertBefore(column,card.querySelector('.setup-foot'));
+ }else if(column.parentElement!==$('#setup-stage')){
+  $('#setup-stage').insertBefore(column,card);
+ }
+}
+
 /** O primeiro campo do passo para o foco (o nome; senão o botão principal). @param {import('./setup-flow.mjs').SetupState} state */
 export function focusTarget(state){
  return stepId(state)==='name'?$('#first-run-name'):$('#setup-next');

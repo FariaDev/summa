@@ -37,12 +37,7 @@ function registerTutorSessionIpc({registrar,live,runtime,pendingDialogs,appendLo
     parada religa sozinha em `request()`, e a chamada cancelada não pode
     ressuscitar o processo que a pessoa acabou de interromper. */
  let connectAttempt=null;
- /* Claude Code fora da faixa (#51): a coluna do tutor recebe a mensagem do
-    catálogo (versão encontrada + faixa) e a traduz no idioma da interface; o
-    log fica com a frase em português. Os outros erros seguem como vieram. */
  function tutorFacingError(error){
-  const notice=error?.code==='CLAUDE_VERSION_UNSUPPORTED'?error.detail?.notice:'';
-  if(typeof notice==='string'&&notice)return Error(notice);
   /* O código de saída do `opencode serve` fica no log (#27): a coluna diz o
      que aconteceu sem number técnico no lugar da frase. */
   if(parseMessage(error?.message)?.key==='err.opencode.startExit')return Error(message('tutor.reason.exit'));

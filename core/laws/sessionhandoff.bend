@@ -6,7 +6,9 @@ import ../sessionhandoff.bend as H
 #
 # As leis fixam o que custaria estudo ao aluno:
 #   1. nunca trocar sem origem liquidada, com entrega incerta, sem destino
-#      pronto ou entre matérias diferentes;
+#      pronto ou entre matérias diferentes — com uma exceção: a entrega
+#      incerta de motor fora da vista pode passar (#894), porque esse motor
+#      nunca vai responder e a pendente vai marcada como não respondida;
 #   2. nunca criar destino sem matéria e nunca descartar questão, materiais ou
 #      falas quando existem;
 #   3. recusar acima do teto de 50.000 caracteres;
@@ -22,19 +24,35 @@ import ../sessionhandoff.bend as H
 # ---------- elegibilidade ----------
 
 law handoff_switch_ok:
-  {H.canSwitch(True{}, False{}, True{}, True{}) == True{} : Bool}
+  {H.canSwitch(True{}, False{}, True{}, True{}, False{}) == True{} : Bool}
 
 law handoff_source_not_settled:
-  {H.canSwitch(False{}, False{}, True{}, True{}) == False{} : Bool}
+  {H.canSwitch(False{}, False{}, True{}, True{}, False{}) == False{} : Bool}
 
 law handoff_source_uncertain:
-  {H.canSwitch(True{}, True{}, True{}, True{}) == False{} : Bool}
+  {H.canSwitch(True{}, True{}, True{}, True{}, False{}) == False{} : Bool}
 
 law handoff_target_not_ready:
-  {H.canSwitch(True{}, False{}, False{}, True{}) == False{} : Bool}
+  {H.canSwitch(True{}, False{}, False{}, True{}, False{}) == False{} : Bool}
 
 law handoff_other_course:
-  {H.canSwitch(True{}, False{}, True{}, False{}) == False{} : Bool}
+  {H.canSwitch(True{}, False{}, True{}, False{}, False{}) == False{} : Bool}
+
+# Motor fora da vista nunca responde (#894): a incerta legada passa com
+# destino pronto e mesma matéria, levando a pendente como não respondida.
+law handoff_legacy_uncertain_switch_ok:
+  {H.canSwitch(False{}, True{}, True{}, True{}, True{}) == True{} : Bool}
+
+law handoff_legacy_uncertain_target_not_ready:
+  {H.canSwitch(False{}, True{}, False{}, True{}, True{}) == False{} : Bool}
+
+law handoff_legacy_uncertain_other_course:
+  {H.canSwitch(False{}, True{}, True{}, False{}, True{}) == False{} : Bool}
+
+# Sem a projeção do host, um legado ainda "em voo" no disco não passa: a
+# exceção é só para a incerta já projetada em memória.
+law handoff_legacy_inflight_blocked:
+  {H.canSwitch(False{}, False{}, True{}, True{}, True{}) == False{} : Bool}
 
 # ---------- teto ----------
 

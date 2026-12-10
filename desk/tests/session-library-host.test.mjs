@@ -143,9 +143,12 @@ test('open-session de conversa promovida leva para a matéria de destino', async
 test('new-session na aba Livre cria workspace e limpa rascunho, estudo e autorizações', async () => {
   const allowedXopp = new Set(['/x/a.xopp']);
   const {ipcMain, live, calls} = harness({courseId: FREE_ID, allowedXopp});
-  const result = await ipcMain.invoke('new-session', {engine: 'claude'});
-  assert.deepEqual(calls.find(([name]) => name === 'create-free'), ['create-free', 'opencode', {from: undefined, engine: 'claude', mode: 'digest'}],
-    'motor fora da vista cai no padrão, com a passagem explícita');
+  /* Motor que não está à vista (ex.: o `claude` de uma configuração antiga)
+     não cria sessão nova em silêncio: o contrato recusa com o valor recebido. */
+  await assert.rejects(ipcMain.invoke('new-session', {engine: 'claude'}), ptMatches(/new-session: engine recebeu "claude"/));
+  const result = await ipcMain.invoke('new-session', {engine: 'opencode'});
+  assert.deepEqual(calls.find(([name]) => name === 'create-free'), ['create-free', 'opencode', {from: undefined, engine: 'opencode', mode: 'digest'}],
+    'com a passagem, o motor pedido é o da sessão nova');
   assert.equal(allowedXopp.size, 0);
   assert.equal(live.lastContextKey, '');
   assert.deepEqual(live.state.study, {title: '', xopp: ''});

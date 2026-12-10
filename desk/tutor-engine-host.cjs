@@ -195,8 +195,10 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   if(messages)live.bridge?.flush?.();
   const kind=engine();let record=null;const native=isNative(kind);
   if(native)try{record=descriptorCache.get(live.session,{messages});
-   if(!live.bridge&&['accepted','transmitting'].includes(record?.delivery?.status)){conversations.recoverNativeConversation(live.session,{runtime});
-    record=descriptorCache.get(live.session,{messages});}}catch{/* registro nulo chega à tela como conversationStatus.invalid */}
+   if(!live.bridge&&['accepted','transmitting'].includes(record?.delivery?.status)){
+    /* O retorno é a projeção da recuperação: para sessão antiga ela vive só
+       em memória (pendentes juntas), então reler do disco a perderia. */
+    record=conversations.recoverNativeConversation(live.session,{runtime})||record;}}catch{/* registro nulo chega à tela como conversationStatus.invalid */}
   const facts=engineFacts();
   const legacyMessages=kind==='pi'&&messages?legacyHistory(live.session):[];
   /* #4: o descritor guarda a referência; a tela/exportação precisa dos bytes. */

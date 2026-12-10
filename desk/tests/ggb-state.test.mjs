@@ -79,7 +79,7 @@ test('abrir a aba: miolo em carregando, view coberta, barra sem repetir o aviso'
   assert.equal(bodyEl().textContent, 'Peça ao tutor para construir e conferir aqui.');
   assert.equal(retryEl().hidden, true, 'carregando não oferece retry');
   assert.equal(noteEl().hidden, true, 'a barra não repete o carregando');
-  assert.equal(hintEl().hidden, false);
+  assert.equal(hintEl().hidden, true, 'carregando: a barra não repete a frase que o miolo já mostra');
   await ggb.sendGgbRect();
   const show = shows.at(-1);
   assert.equal(show.visible, true);
@@ -113,6 +113,7 @@ test('falha com a aba aberta: aviso com retry, view coberta e um envio só', asy
   assert.equal(bodyEl().textContent, 'Tente de novo. Se continuar assim, feche e reabra a aba GeoGebra.');
   assert.equal(retryEl().hidden, false, 'falho oferece Tentar de novo');
   assert.equal(noteEl().hidden, true, 'a barra volta à dica em vez de repetir a falha');
+  assert.equal(hintEl().hidden, false, 'falha: o miolo diz outra frase, então a dica volta à barra');
   assert.equal(shows.length, antes + 1);
   assert.equal(shows.at(-1).covered, true);
   readyCb({ok: false});

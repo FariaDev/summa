@@ -704,6 +704,7 @@ test('aceite Claude em voo de execução anterior hidrata uncertain no open/read
   /* O histórico exibido do Claude vem do descritor NATIVO (cache do adaptador). */
   native.messages = [{role: 'user', content: [{type: 'text', text: 'fala anterior'}]}];
   fs.writeFileSync(side.nativePath, JSON.stringify(native));
+  const nativeBytes = fs.readFileSync(side.nativePath, 'utf8');
   h.manager.suspend('queda simulada');
   const restarted = createSideChatManager(h.deps);
   const resumed = restarted.open({});
@@ -715,7 +716,9 @@ test('aceite Claude em voo de execução anterior hidrata uncertain no open/read
   assert.deepEqual(resumed.messages.map((message) => message.content[0].text), ['fala anterior'], 'o histórico é preservado');
   assert.equal(h.engines.size, 0, 'hidratar incerteza NÃO inicia processo');
   assert.equal(JSON.parse(fs.readFileSync(descriptorPath(h.runtime, opened.id), 'utf8')).delivery.status, 'uncertain');
-  assert.equal(JSON.parse(fs.readFileSync(side.nativePath, 'utf8')).delivery.status, 'uncertain', 'o nativo também fica incerto');
+  /* O nativo é de motor fora da vista: a incerteza vale em memória e no
+     ledger do lateral, mas o arquivo dele fica byte a byte (#888). */
+  assert.equal(fs.readFileSync(side.nativePath, 'utf8'), nativeBytes, 'o nativo legado não é reescrito na hidratação');
   const blocked = await restarted.prompt({id: opened.id, text: 'nova mensagem'});
   assert.deepEqual({...blocked, error: ptText(blocked.error)}, {
     sent: false,

@@ -140,13 +140,15 @@ test('o nome da linha passa pelo rótulo (idioma da tela) e a busca acha o texto
   assert.equal(group.items[0].name, 'Soneto 5');
 });
 
-test('Claude: uma lista só, sem grupos nem recentes, na ordem do catálogo', () => {
-  const claude = [{name: 'Padrão do Claude', id: '', provider: 'anthropic'}, {name: 'Sonnet', id: 'sonnet', provider: 'anthropic'}];
-  const groups = groupModels(claude, {engine: 'claude', recents: [['anthropic', 'sonnet']]});
-  assert.equal(groups.length, 1);
-  assert.equal(groups[0].kind, 'flat');
-  assert.deepEqual(groups[0].items.map((item) => item.id), ['', 'sonnet']);
-  assert.deepEqual(groupModels(claude, {engine: 'claude', query: 'zzz'}), []);
+/* O ramo de lista plana do motor antigo saiu (#721): o nome do motor não
+   muda mais o agrupamento — um catálogo de um provedor só vira um grupo. */
+test('grupo por provedor vale para qualquer motor', () => {
+  const catalogo = [{name: 'Sonnet', id: 'sonnet', provider: 'anthropic'}];
+  const groups = groupModels(catalogo, {engine: 'claude', recents: [['anthropic', 'sonnet']]});
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].kind, 'recent');
+  assert.equal(groups[1].kind, 'provider');
+  assert.deepEqual(groupModels(catalogo, {engine: 'claude', query: 'zzz'}), []);
 });
 
 test('catálogo vazio dá lista vazia', () => {
@@ -230,7 +232,7 @@ test('railEntries: uma entrada por grupo, com o provedor para o logo; Claude e g
   assert.deepEqual(providers.filter((entry) => ['Anthropic', 'xAI', 'meu-provedor'].includes(entry.title)).map((entry) => [entry.title, entry.provider]), [['Anthropic', 'anthropic'], ['meu-provedor', 'meu-provedor'], ['xAI', 'xai']]);
   assert.equal(rail.find((entry) => entry.kind === 'recent')?.provider, '', 'Recentes usa ícone da Mesa, não logo');
   assert.equal(rail.some((entry) => 'mark' in entry), false, 'sem letra no trilho');
-  assert.deepEqual(railEntries(groupModels(catalog, {engine: 'claude'})), []);
+  assert.deepEqual(railEntries(groupModels(catalog, {engine: 'claude'})).length > 0, true, 'sem lista plana, o trilho segue os grupos');
   assert.deepEqual(railEntries(groupModels(catalog, {engine: 'pi', query: 'grok'})), [], 'um grupo só: sem trilho');
 });
 
@@ -244,14 +246,14 @@ test('groupModels: Favoritos no topo, acima dos Recentes, e a estrela em toda li
   assert.equal(flattenGroups(groups).find((item) => item.id === 'grok-4')?.favorite, false);
 });
 
-test('groupModels: favorito que saiu do catálogo não aparece; busca tira o grupo; Claude não tem favoritos', () => {
+test('groupModels: favorito que saiu do catálogo não aparece; busca tira o grupo', () => {
   const gone = groupModels(catalog, {engine: 'pi', favorites: [['xai', 'grok-3'], ['openai', 'sumiu']]});
   assert.equal(gone.some((group) => group.kind === 'favorite'), false);
   const searching = groupModels(catalog, {engine: 'pi', query: 'grok', favorites: [['xai', 'grok-4']]});
   assert.deepEqual(titles(searching), ['xAI']);
   assert.equal(flattenGroups(searching)[0].favorite, true, 'na busca a estrela segue acesa');
   const claude = groupModels(catalog, {engine: 'claude', favorites: [['anthropic', 'sonnet-5']]});
-  assert.equal(flattenGroups(claude).some((item) => item.favorite), false);
+  assert.equal(flattenGroups(claude).some((item) => item.favorite), true, 'favorito vale para qualquer motor');
 });
 
 test('toggleFavorite: liga no fim, desliga, separa por motor e não muda o recebido', () => {

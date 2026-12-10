@@ -193,13 +193,18 @@ function aliasRequireSpecifiers(text: string): string[] {
  * `require` e `createRequire(...)()` com literal (#750), mais o apelido de
  * `createRequire(import.meta.url)` chamado com literal (#770). Referência de
  * tipo — JSDoc `import('...')`, `import type`, `type X = import(...)` — não
- * cria aresta (#770): só código que carrega o módulo em runtime.
+ * cria aresta (#770), nem string com código de fixture (#750): só código que carrega o módulo em runtime.
  * @param {string} text conteúdo do arquivo
  * @returns {string[]}
  * @example parseImports("createRequire(import.meta.url)('../src/a.cjs')") // ['../src/a.cjs']
  */
+/* String com código de fixture não carrega módulo: sem tirar o literal, o teste do mapeador virava teste de todo arquivo citado (#750). */
+function semStringDeCodigo(text: string): string {
+  return text.replace(/"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g, (literal: string): string => /\b(?:import|require|createRequire)\s*\(|\bfrom\s+['"`]|\bimport\s+['"`{]/.test(literal) ? '' : literal);
+}
+
 export function parseImports(text: string): string[] {
-  const source = String(text || '');
+  const source = semStringDeCodigo(String(text || ''));
   const found = new Set(codeImportSpecifiers(semImportDeTipo(source)).filter((specifier) => specifier.startsWith('.')));
   for (const specifier of aliasRequireSpecifiers(source)) {
     if (specifier.startsWith('.')) found.add(specifier);
