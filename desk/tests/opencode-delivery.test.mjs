@@ -43,9 +43,9 @@ test('refresh_token/access_token/token/password/secret são mascarados', () => {
 });
 
 test('caminho absoluto de home vira ~ no detalhe', () => {
-  const out = redactErrorDetail('falhou em /Users/would/Developer/summa/desk/x.log ao salvar');
-  assert.equal(out.includes('/Users/would'), false, out);
-  assert.equal(out.includes('~/Developer/summa/desk/x.log'), true, out);
+  const out = redactErrorDetail('falhou em /Users/aluno/Documentos/Summa/desk/x.log ao salvar');
+  assert.equal(out.includes('/Users/aluno'), false, out);
+  assert.equal(out.includes('~/Documentos/Summa/desk/x.log'), true, out);
 });
 
 /* #654: home do Windows e atribuição genérica key= também não vazam. */
