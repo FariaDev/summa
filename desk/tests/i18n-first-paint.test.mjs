@@ -95,6 +95,14 @@ test('o prazo de segurança do script tira a classe se o renderer morrer antes',
   assert.ok(!documentElement.classList.contains('i18n-pending'), 'o prazo revelou os fallbacks em vez de deixar a tela sem texto');
 });
 
+test('o fallback do Anexar e do Referências nasce dentro de <span>, como o labelBtn monta', () => {
+  /* O CSS dos dois botões é só ícone: esconde o rótulo que está no <span>
+     (composer.css). Com o texto solto no botão, ele vazava da caixa de 32px e
+     um botão pintava sobre o outro na primeira pintura. */
+  assert.match(html, /id="attach"[^>]*><span>Anexar<\/span><\/button>/, 'o fallback do Anexar está num <span>');
+  assert.match(html, /id="include-refs"[^>]*><span>Referências<\/span><\/button>/, 'o fallback do Referências está num <span>');
+});
+
 test('o CSS esconde só o glifo sob i18n-pending (texto e placeholder transparentes)', () => {
   assert.match(css, /html\.i18n-pending[^{]*\{[^}]*color:transparent!important/, 'a regra de cor transparente existe');
   assert.match(css, /html\.i18n-pending \*::placeholder\{[^}]*color:transparent!important/, 'o placeholder some (color e -webkit-text-fill-color)');
