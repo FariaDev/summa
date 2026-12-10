@@ -92,6 +92,17 @@ código não diz. O que o CI roda está nos comentários de `.github/workflows/`
   evidência antes/depois é a única saída, como para qualquer tela. Na PR que
   introduz este portão (e em qualquer PR enquanto a base tiver o script
   antigo), a nota não aparece, porque quem roda é o script da base.
+- **Capturas moram no branch órfão `evidencias` (#901):** captura de PR nunca
+  vai para `evidencias/` no main — o mesmo job `evidência visual` reprova
+  arquivo novo ou modificado ali (`desk/scripts/guarda-evidencias.mts`, da
+  base). Commita sem trocar de branch na worktree do main:
+  `git worktree add /tmp/evidencias-<tema> origin/evidencias`, copie as
+  capturas para `/tmp/evidencias-<tema>/evidencias/<tema>/`, depois
+  `git -C /tmp/evidencias-<tema> add evidencias/<tema>`,
+  `git -C /tmp/evidencias-<tema> commit -m "..."` e
+  `git -C /tmp/evidencias-<tema> push origin HEAD:evidencias`; por fim
+  `git worktree remove /tmp/evidencias-<tema>`. Linka no corpo da PR por
+  `https://raw.githubusercontent.com/FariaDev/summa/<sha-de-40-hex>/evidencias/<tema>/<arquivo>.png`.
 - **Evidência de fluxo:** `npm run verify:flow -- <fluxo>` (em `desk/`) abre o
   app real com `LEARNING_DESK_RUNTIME` e `LEARNING_VAULT` temporários e o OpenCode falso, roda o
   fluxo nomeado, tira capturas no claro e no escuro em 900×650 e imprime os

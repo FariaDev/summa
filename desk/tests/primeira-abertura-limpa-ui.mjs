@@ -277,7 +277,8 @@ await withArtifacts(`primeira-abertura-limpa-${CASO}`,async ctx=>{
  assert.deepEqual(resumo.errosPagina,[],`erros de página recebidos: ${resumo.errosPagina.join(' | ')}`);
  assert.deepEqual(resumo.errosLog,[],`erros no desk.log recebidos: ${resumo.errosLog.join(' | ')}`);
  resumo.msTotal=Date.now()-startedAt;
- /* O resumo vai para evidencias/ na PR: nada de caminho da máquina nele.
+ /* O resumo vai como artefato do ensaio (captura de PR mora no branch
+    órfão evidencias, #901): nada de caminho da máquina nele.
     A troca é sobre os valores, não sobre o JSON já escapado — no Windows a
     barra escapada (`\\`) não casa com o caminho cru e o resumo vazava o
     caminho do runner. */

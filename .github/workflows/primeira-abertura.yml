@@ -108,8 +108,9 @@ jobs:
             npm run ui -- primeira-abertura-limpa --jobs 1 --timeout 900
           fi
 
-      # As capturas e o resumo JSON são a evidência do ensaio (vão para
-      # evidencias/primeira-abertura/ na PR); artifacts/ traz o resto.
+      # As capturas e o resumo JSON são a evidência do ensaio (artefato do
+      # job; captura que for para uma PR mora no branch órfão evidencias,
+      # #901); artifacts/ traz o resto.
       - name: Capturas e resumo da primeira abertura
         if: always()
         uses: actions/upload-artifact@v6
