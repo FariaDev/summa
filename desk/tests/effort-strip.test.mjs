@@ -30,7 +30,7 @@ test('effortKeyTarget: outra tecla ou faixa vazia não anda', () => {
 });
 
 test('effortLevelText: o nível padrão diz o motor certo; motor sem nome fica neutro (#58)', () => {
-  assert.equal(effortLevelText('default', 'claude', t), 'Padrão do Claude');
+  assert.equal(effortLevelText('default', 'claude', t), 'Padrão', 'motor antigo de sessão legada fica neutro');
   assert.equal(effortLevelText('default', 'opencode', t), 'Automático', 'no OpenCode o motor escolhe, e não diz Claude');
   assert.equal(effortLevelText('default', 'pi', t), 'Padrão');
   assert.equal(effortLevelText('high', 'opencode', t), t('effort.high'));

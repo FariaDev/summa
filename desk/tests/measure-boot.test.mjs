@@ -45,13 +45,12 @@ test('navegação, avisos, paleta e provedores OpenCode ficam fora do grafo est�
   for (const file of [
     'src/nav.mjs',
     'src/generated/pdfnav.core.js',
-    'src/generated/updatenotice.core.js',
     'src/command-palette.mjs',
     'src/opencode-providers.mjs',
   ]) {
     assert.ok(!report.moduleFiles.includes(file), `${file} voltou ao caminho de partida`);
   }
-  for (const file of ['src/nav.mjs', 'src/generated/updatenotice.core.js', 'src/command-palette.mjs', 'src/opencode-providers.mjs']) {
+  for (const file of ['src/nav.mjs', 'src/command-palette.mjs', 'src/opencode-providers.mjs']) {
     assert.ok(dynamicFiles.includes(file), `${file} não está acessível pelo carregamento dinâmico`);
   }
 });
@@ -102,7 +101,6 @@ test('KaTeX, diálogos de primeiro uso e atalhos ficam fora da partida (PR-4)', 
     'src/generated/chatlibraryview.core.js',
     'src/triage.mjs',
     'src/activity.mjs',
-    'src/generated/claudeversion.core.js',
     'src/generated/shortcutview.core.js',
   ]) {
     assert.ok(!report.moduleFiles.includes(file), `${file} voltou ao caminho de partida`);
@@ -117,7 +115,6 @@ test('KaTeX, diálogos de primeiro uso e atalhos ficam fora da partida (PR-4)', 
     'src/conversation-library.mjs',
     'src/triage.mjs',
     'src/activity.mjs',
-    'src/tutor/tutor-reason.mjs',
     'src/generated/shortcutview.core.js',
   ]) {
     assert.ok(dynamicFiles.includes(file), `${file} não está acessível pelo carregamento dinâmico`);

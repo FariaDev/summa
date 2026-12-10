@@ -62,7 +62,7 @@ async function scenario(tag,mode){
  fs.mkdirSync(home,{recursive:true});fs.mkdirSync(pdfs,{recursive:true});
  fs.writeFileSync(path.join(pdfs,'Limites.pdf'),tinyPdf('Limites',2));
  writeConfigJson(runtime,{runtimePath:runtime,courses:[]});
- const app=await launchDesk({runtime,opencode:false,env:{HOME:home,USERPROFILE:home,PATH:NO_PI_PATH,LEARNING_DESK_CLAUDE_HOME:'',LEARNING_DESK_OPENCODE_INSTALL_FIXTURE:FIXTURE,LEARNING_DESK_OPENCODE_INSTALL_MODE:mode}});
+ const app=await launchDesk({runtime,opencode:false,env:{HOME:home,USERPROFILE:home,PATH:NO_PI_PATH,LEARNING_DESK_OPENCODE_INSTALL_FIXTURE:FIXTURE,LEARNING_DESK_OPENCODE_INSTALL_MODE:mode}});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.waitForSelector('body[data-first-run="true"]',{timeout:30000});
@@ -81,7 +81,7 @@ async function bunScenario(){
  writeConfigJson(runtime,{runtimePath:runtime,courses:[]});
  /* Finder: PATH mínimo, sem LEARNING_DESK_OPENCODE. O shell de login falso é
     quem põe o opencode "instalado por bun" no PATH (#102). */
- const app=await launchDesk({runtime,opencode:false,env:{HOME:home,USERPROFILE:home,PATH:NO_PI_PATH,LEARNING_DESK_CLAUDE_HOME:'',LEARNING_DESK_OPENCODE:'',LEARNING_DESK_OPENCODE_SHELL:FAKE_SHELL}});
+ const app=await launchDesk({runtime,opencode:false,env:{HOME:home,USERPROFILE:home,PATH:NO_PI_PATH,LEARNING_DESK_OPENCODE:'',LEARNING_DESK_OPENCODE_SHELL:FAKE_SHELL}});
  const page=await app.firstWindow();
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.waitForSelector('body[data-first-run="true"]',{timeout:30000});

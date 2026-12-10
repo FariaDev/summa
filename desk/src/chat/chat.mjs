@@ -25,7 +25,6 @@ import {activitySlotElement,openSegment,renderSegment,resetAssistantBuffers,sett
 import {activitySlots,resetRetiredLedgers,turnState} from './chat-turn-state.mjs';
 import {doCompact} from './chat-compact.mjs';
 import {createChatEvents} from './chat-events.mjs';
-import {clearNotices} from './chat-notices.mjs';
 import {markLatestAnswer,message} from './chat-message-view.mjs';
 import {decorateFailedTurn} from './chat-retry.mjs';
 import {freeLimitMessageKey,showFreeLimitNote} from '../study/free-limit-notice.mjs';
@@ -89,7 +88,6 @@ export function showHistory(messages,cards=[],identity=null){
  if(historyId&&historyId===shownHistory.current()&&((Array.isArray(messages)&&messages.length)||(Array.isArray(cards)&&cards.length)))return;
  const slotsGeneration=++historySlotsGeneration;
  const sessionAtRender=S.currentSession;
- clearNotices();
  if(turnState.turnLog)settleTurn({reason:'switched'});
  turnState.lastSettledTurn=null;
  turnState.turnClosed=true;turnState.turnRunId=null;turnState.promptArmed=false;
@@ -425,7 +423,6 @@ window.addEventListener('desk-conversation-changed',()=>{
  if(S.currentSession&&S.currentSession!==turnState.turnConversation)settleTurn({reason:'switched'});
 });
 
-window.addEventListener('desk-conversation-changed',clearNotices);
 
 /* Limite do grátis no turno: diário, faixa e aviso com a frase da conta de
    agora, e a saída logo abaixo da faixa. `saved` é o `opencodeStatus().saved`

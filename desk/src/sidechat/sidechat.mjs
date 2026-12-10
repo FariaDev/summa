@@ -4,7 +4,7 @@ import {icon} from '../../icons.mjs';
 import sidechatCore from '../generated/sidechat.core.js';
 import {t as uiT,text as uiText,LANGUAGE_EVENT} from '../ui-text.mjs';
 import {message as uiMessage} from '../i18n.mjs';
-import {deskErrorIsFatal} from '../claude-questions.mjs';
+import {deskErrorIsFatal} from '../error-detail.mjs';
 import {freeLimitKey} from '../study/free-limit-notice.mjs';
 import {createSidechatFreeLimit} from './sidechat-free-limit.mjs';
 import {h,sidechatMessageCard,sidechatLiveCard,paintSidechatBody,copySidechatMessage,sendSidechatMessageToMain,normalizeSidechatMessage,indexedSidechatMessages} from './sidechat-message-view.mjs';

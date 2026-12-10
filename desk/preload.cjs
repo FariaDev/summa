@@ -525,19 +525,6 @@ const deskApi={
   if(typeof response.value==='string')clean.value=asString(response.value,uiMsg('err.preload.response'),4000);
   if(response.confirmed===true)clean.confirmed=true;
   if(response.cancelled===true)clean.cancelled=true;
-  if(response.answers!==undefined){
-   const answers=asPlain(response.answers,uiMsg('err.preload.response'));
-   const entries=Object.entries(answers);
-   if(entries.length>16)fail(uiMsg('err.preload.response'));
-   const out=Object.create(null);
-   for(const [question,item] of entries){
-    if(!question||question.length>4000)fail(uiMsg('err.preload.response'));
-    if(typeof item==='string')out[question]=asString(item,uiMsg('err.preload.response'),4000);
-    else if(Array.isArray(item)&&item.length<=32&&item.every(entry=>typeof entry==='string'&&entry.length<=4000))out[question]=item;
-    else fail(uiMsg('err.preload.response'));
-   }
-   clean.answers=out;
-  }
   return invoke('sidechat-respond',{...value,response:clean});
  },
  onAmbitusPage:fn=>ipcRenderer.on('ambitus-page',(_e,data)=>{if(typeof fn==='function')fn(data);}),
@@ -594,7 +581,7 @@ const deskApi={
   return ()=>ipcRenderer.removeListener('link-confirm',listener);
  },
  updateSwitchTarget:()=>invoke('update-switch-target'),updateSwitch:()=>invoke('update-switch'),
- updateCheck:o=>invoke('update-check',o),updateOrigin:()=>invoke('update-origin'),updateApply:()=>invoke('update-apply'),updateResult:()=>invoke('update-result'),components:o=>invoke('components',o),toolNotices:()=>invoke('tool-notices'),toolNoticesOpened:()=>invoke('tool-notices-opened'),toolNoticePostpone:id=>invoke('tool-notice-postpone',id),toolNoticeIgnore:id=>invoke('tool-notice-ignore',id),toolUpdateRun:id=>invoke('tool-update-run',id),openExternal:url=>invoke('open-external',url),openLog:()=>invoke('open-log'),
+ updateCheck:o=>invoke('update-check',o),updateOrigin:()=>invoke('update-origin'),updateApply:()=>invoke('update-apply'),updateResult:()=>invoke('update-result'),components:o=>invoke('components',o),openExternal:url=>invoke('open-external',url),openLog:()=>invoke('open-log'),
  testMode:()=>invoke('test-mode'),
  conversations:()=>invoke('conversation-list'),
  libraryChats:()=>invoke('library-chats'),
@@ -636,8 +623,6 @@ const deskApi={
  updateProgressState:()=>invoke('update-progress-state'),
  updateCancel:()=>invoke('update-cancel'),
  updateRestart:()=>invoke('update-restart'),
- onToolNotices:fn=>ipcRenderer.on('tool-notices',(_e,data)=>{if(typeof fn==='function')fn(data);}),
- onToolRunOutput:fn=>ipcRenderer.on('tool-run-output',(_e,data)=>{if(typeof fn==='function')fn(data);})
 };
 /** @typedef {typeof deskApi} DeskApi */
 contextBridge.exposeInMainWorld('desk',deskApi);

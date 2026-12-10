@@ -53,7 +53,7 @@ function checkSetup(rows,env,config,home,runtime){
  const shown=visibleEngines({testMode:false,env});
  const engines=Object.fromEntries(Object.entries(all).filter(([id])=>shown.includes(id)));
  const labels=engineNames(engines);
- check('Tutor instalado',labels.length>0,labels.length?`${labels.join(', ')} (padrão: ${ENGINE_NAMES[defaultEngineFrom(engines)]})`:'instale o OpenCode na primeira abertura (ou use o Claude Code que já existe)');
+ check('Tutor instalado',labels.length>0,labels.length?`${labels.join(', ')} (padrão: ${ENGINE_NAMES[defaultEngineFrom(engines)]})`:'instale o OpenCode na primeira abertura');
 }
 
 /** @param {DoctorRow[]} rows @param {DoctorContext} context */

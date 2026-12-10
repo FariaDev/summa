@@ -93,7 +93,7 @@ await withArtifacts('release-notes',async ctx=>{
   const otherCourse=seedCourse(other,'calc');
   writeConfigJson(other,{vaultPath:other,courses:[{id:'calc',name:'Cálculo',path:otherCourse}]});
   writeDeskJson(other,{courseId:'calc',releaseNotesSeen:'1.0.2'});
-  app=ctx.app=await launchDesk({runtime:other,opencode:false,env:{HOME:home,USERPROFILE:home,PATH:NO_PI_PATH,LEARNING_DESK_CLAUDE_HOME:'',LEARNING_DESK_OPENCODE_INSTALL_FIXTURE:FIXTURE,LEARNING_DESK_OPENCODE_INSTALL_MODE:mode,LEARNING_DESK_RELEASE_VERSION:'1.1.0'}});
+  app=ctx.app=await launchDesk({runtime:other,opencode:false,env:{HOME:home,USERPROFILE:home,PATH:NO_PI_PATH,LEARNING_DESK_OPENCODE_INSTALL_FIXTURE:FIXTURE,LEARNING_DESK_OPENCODE_INSTALL_MODE:mode,LEARNING_DESK_RELEASE_VERSION:'1.1.0'}});
   page=await app.firstWindow();
   page.on('pageerror',error=>errors.push(error.message));
   await page.waitForSelector(`${DIALOG}[open]`,{timeout:30000});

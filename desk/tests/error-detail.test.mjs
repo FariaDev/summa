@@ -41,20 +41,20 @@ test('causeText tira a parte pessoal do caminho e mantém o resto', () => {
 });
 
 /* #648: causa já marcada volta intacta do causeArg. Achatá-la punha a chave
-   crua na tela ("err.claude.controlsTimeout ms 50") nos dois idiomas. */
+   crua na tela nos dois idiomas. */
 test('causeArg mantém causa marcada intacta e a frase final sai traduzida, sem chave crua nem marcas', () => {
-  const marked = message('err.claude.controlsTimeout', {ms: 50});
+  const marked = message('err.activity.previewTimeout', {ms: 50});
   assert.equal(causeText(new Error(marked)), marked);
   assert.equal(causeArg(new Error(marked)), marked);
   const expected = {
-    'pt-BR': 'Não deu para registrar o envio iniciado; nada foi enviado (Tempo esgotado (50 ms).).',
-    en: "Couldn't record the started send; nothing was sent (Timed out (50 ms).).",
+    'pt-BR': 'Não foi possível abrir o Xournal++ (O documento não ficou pronto em 50 ms: o quadro não mandou ready.). O caminho nas Configurações deve apontar para o executável do Xournal++; recebido fumaca.',
+    en: 'Could not start Xournal++ (The document was not ready within 50 ms: the board never sent ready.). The path in Settings must point to the Xournal++ executable; received fumaca.',
   };
   for (const language of ['pt-BR', 'en']) {
     const i18n = createI18n({catalogs: {'pt-BR': ptBR, en}, language});
-    const phrase = i18n.text(message('err.claude.persistFailed', {cause: causeArg(new Error(marked))}));
+    const phrase = i18n.text(message('err.xournal.launchFailed', {cause: causeArg(new Error(marked)), received: 'fumaca'}));
     assert.equal(phrase, expected[language], language);
-    assert.ok(!phrase.includes('err.claude.controlsTimeout'), `${language}: sem chave crua`);
+    assert.ok(!phrase.includes('err.activity.previewTimeout'), `${language}: sem chave crua`);
     assert.doesNotMatch(phrase, /[\uE000\uE001\uE002]/, `${language}: sem marcas`);
   }
 });

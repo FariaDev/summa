@@ -69,7 +69,7 @@ const BUILD = [
   {entry: "tutorheader.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "toastview.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   {entry: "talkview.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
-  /* Avisos de atualização do Claude Code (ticket #45): só a Mesa. */
+  /* Avisos e ações de atualização de ferramentas (ticket #45): só a Mesa. */
   {entry: "updatenotice.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   /* View nativa do GeoGebra diante das sobreposições (ticket #52): só a Mesa. */
   {entry: "overlay.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
@@ -107,8 +107,6 @@ const BUILD = [
   {entry: "msg.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   /* Idioma da interface e do tutor (#41): só a Mesa. */
   {entry: "language.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
-  /* Faixa de versões do Claude Code (#51): só a Mesa. */
-  {entry: "claudeversion.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   /* Modelos grátis do OpenCode Zen (#44): só a Mesa. */
   {entry: "freemodels.bend", out: join(import.meta.dir, "..", "desk", "src", "generated")},
   /* Foto do celular: fluxo e porta do site local (#36): só a Mesa. */

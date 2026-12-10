@@ -1,7 +1,6 @@
 // @ts-check
-/* A frase do motivo que a coluna do tutor mostra (#23), sem o núcleo da faixa
-   do Claude Code: a partida pinta a coluna e não precisa do
-   `claudeversion.core.js` (52 KiB) para uma mensagem comum (#desempenho). */
+/* A frase do motivo que a coluna do tutor mostra (#23): texto puro, sem
+   carregar núcleo gerado na partida (#desempenho). */
 
 /* O motivo é uma frase: a primeira do que o motor devolveu (o texto inteiro
    fica no log da Mesa). Quando a frase seguinte é uma instrução do motor
@@ -19,8 +18,8 @@ const sentenceEnd=text=>text.search(/[.!?](?=\s+\p{Lu})/u);
  */
 export function reasonText(message){
  const first=String(message??'').split(/\r?\n/).map(line=>line.trim()).find(Boolean)||'';
- /* O nome da classe do erro ("ClaudeAdapterError: …") não é frase para quem
-    estuda (#51: a coluna mostrava "ClaudeAdapterError: Versão do Claude Code…"). */
+ /* O nome da classe do erro ("AdapterError: …") não é frase para quem
+    estuda (#51: a coluna mostrava o nome da classe antes da frase). */
  const clean=first.replace(/^[A-Za-z]*Error:\s*/i,'');
  const end=sentenceEnd(clean);
  if(end<=0)return clean;

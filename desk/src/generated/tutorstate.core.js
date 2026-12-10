@@ -523,16 +523,6 @@ function $opencodeMissingView(_reason_0) {
 function $failedView(_reason_0) {
   return $shell("error", { $: "Nil" }, $$leadView($$say($$msg_msg("tutor.failed.lead"))), { $: "Con", head: $$fineView($$reasonLine(_reason_0)), tail: { $: "Nil" } }, $$failedActions());
 }
-function $claudeFixButton(_about_0) {
-  if (_about_0) {
-    return $button("state-claude-about", "ts-primary", $$msg_msg("tutor.claude.about"), $$msg_msg("tutor.claude.aboutTitle"), "OpenAbout");
-  } else {
-    return $button("state-claude-update", "ts-primary", $$msg_msg("tutor.claude.update"), $$msg_msg("tutor.claude.updateTitle"), "UpdateClaude");
-  }
-}
-function $claudeFixView(_fix_0, _reason_0) {
-  return $shell("error", { $: "Con", head: $$view_attrData("fix", _fix_0), tail: { $: "Nil" } }, $$leadView($$say($$msg_msg("tutor.failed.lead"))), { $: "Con", head: $$fineView(_reason_0), tail: { $: "Nil" } }, { $: "Con", head: $$claudeFixButton($$String_eq(_fix_0, "about")), tail: { $: "Con", head: $$button("connect", "ts-secondary", $$msg_msg("tutor.retry"), $$msg_msg("tutor.retryTitle"), "Connect"), tail: { $: "Con", head: $$button("state-log", "ts-ghost", $$msg_msg("tutor.log"), $$msg_msg("tutor.logTitle"), "OpenLog"), tail: { $: "Nil" } } } });
-}
 function $failedBody(_missing_0, _reason_0) {
   if (_missing_0) {
     return $opencodeMissingView(_reason_0);
@@ -540,12 +530,8 @@ function $failedBody(_missing_0, _reason_0) {
     return $failedView(_reason_0);
   }
 }
-function $errorView(_noFix_0, _fix_0, _reason_0) {
-  if (_noFix_0) {
-    return $failedBody($$opencodeMissing(_reason_0), _reason_0);
-  } else {
-    return $claudeFixView(_fix_0, _reason_0);
-  }
+function $errorView(_reason_0) {
+  return $failedBody($$opencodeMissing(_reason_0), _reason_0);
 }
 function $resumeView(_exercise_0, _stopped_0, _next_0) {
   return $shell("resume", { $: "Nil" }, $$leadView($$resume_resumeLeadKids(_exercise_0, _stopped_0)), { $: "Con", head: $$fineView($$resume_resumeNextLabel(_next_0)), tail: { $: "Nil" } }, { $: "Con", head: $$button("resume-go", "ts-primary", $$resume_resumeGoLabel(), $$resume_resumeGoTitle(), "Resume"), tail: { $: "Con", head: $$button("resume-new", "ts-secondary", $$resume_resumeNewLabel(), $$resume_resumeNewTitle(), "NewSession"), tail: { $: "Con", head: $$button("resume-forget", "ts-ghost", $$resume_resumeForgetLabel(), $$resume_resumeForgetTitle(), "Forget"), tail: { $: "Nil" } } } });
@@ -602,25 +588,22 @@ function $idleView(_online_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0) {
     return $offView(_hasRecord_0, _exercise_0, _stopped_0, _next_0);
   }
 }
-function $stateView_failed(_failed_0, _online_0, _reason_0, _fix_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0) {
+function $stateView_failed(_failed_0, _online_0, _reason_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0) {
   if (_failed_0) {
-    return $errorView($$String_is_empty(_fix_0), _fix_0, _reason_0);
+    return $errorView(_reason_0);
   } else {
     return $idleView(_online_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0);
   }
 }
-function $stateView_connecting(_connecting_0, _failed_0, _online_0, _reason_0, _fix_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0) {
+function $stateView_connecting(_connecting_0, _failed_0, _online_0, _reason_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0) {
   if (_connecting_0) {
     return $connectingView();
   } else {
-    return $stateView_failed(_failed_0, _online_0, _reason_0, _fix_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0);
+    return $stateView_failed(_failed_0, _online_0, _reason_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0);
   }
 }
 function $stateView(_link_0, _reason_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0) {
-  return $stateView_connecting($$String_eq(_link_0, "connecting"), $$String_eq(_link_0, "error"), $$String_eq(_link_0, "online"), _reason_0, "", _hasRecord_0, _exercise_0, _stopped_0, _next_0);
-}
-function $stateViewFix(_link_0, _reason_0, _fix_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0) {
-  return $stateView_connecting($$String_eq(_link_0, "connecting"), $$String_eq(_link_0, "error"), $$String_eq(_link_0, "online"), _reason_0, _fix_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0);
+  return $stateView_connecting($$String_eq(_link_0, "connecting"), $$String_eq(_link_0, "error"), $$String_eq(_link_0, "online"), _reason_0, _hasRecord_0, _exercise_0, _stopped_0, _next_0);
 }
 function $Char_to_u32(_c_0) {
   const _x_0 = char_code(_c_0);
@@ -964,7 +947,6 @@ var $$dotsView = $dotsView;
 var $$reasonLine = $reasonLine;
 var $$opencodeActions = $opencodeActions;
 var $$failedActions = $failedActions;
-var $$claudeFixButton = $claudeFixButton;
 var $$opencodeMissing = $opencodeMissing;
 var $$resume_resumeLeadKids = $resume_resumeLeadKids;
 var $$resume_resumeNextLabel = $resume_resumeNextLabel;
@@ -1096,10 +1078,8 @@ var tutorstate_default = {
   opencodeActions: run_lib(() => run_loop($opencodeActions()), 0),
   opencodeMissingView: run_lib((a0) => run_loop($opencodeMissingView(str_in(a0))), 1),
   failedView: run_lib((a0) => run_loop($failedView(str_in(a0))), 1),
-  claudeFixButton: run_lib((a0) => run_loop($claudeFixButton(a0)), 1),
-  claudeFixView: run_lib((a0, a1) => run_loop($claudeFixView(str_in(a0), str_in(a1))), 2),
   failedBody: run_lib((a0, a1) => run_loop($failedBody(a0, str_in(a1))), 2),
-  errorView: run_lib((a0, a1, a2) => run_loop($errorView(a0, str_in(a1), str_in(a2))), 3),
+  errorView: run_lib((a0) => run_loop($errorView(str_in(a0))), 1),
   resumeView: run_lib((a0, a1, a2) => run_loop($resumeView(str_in(a0), str_in(a1), str_in(a2))), 3),
   noneView: run_lib(() => run_loop($noneView()), 0),
   hintOnline: run_lib(() => str_out(run_loop($hintOnline())), 0),
@@ -1111,10 +1091,9 @@ var tutorstate_default = {
   offView: run_lib((a0, a1, a2, a3) => run_loop($offView(a0, str_in(a1), str_in(a2), str_in(a3))), 4),
   onlineView: run_lib((a0, a1, a2, a3) => run_loop($onlineView(a0, str_in(a1), str_in(a2), str_in(a3))), 4),
   idleView: run_lib((a0, a1, a2, a3, a4) => run_loop($idleView(a0, a1, str_in(a2), str_in(a3), str_in(a4))), 5),
-  "stateView.failed": run_lib((a0, a1, a2, a3, a4, a5, a6, a7) => run_loop($stateView_failed(a0, a1, str_in(a2), str_in(a3), a4, str_in(a5), str_in(a6), str_in(a7))), 8),
-  "stateView.connecting": run_lib((a0, a1, a2, a3, a4, a5, a6, a7, a8) => run_loop($stateView_connecting(a0, a1, a2, str_in(a3), str_in(a4), a5, str_in(a6), str_in(a7), str_in(a8))), 9),
-  stateView: run_lib((a0, a1, a2, a3, a4, a5) => run_loop($stateView(str_in(a0), str_in(a1), a2, str_in(a3), str_in(a4), str_in(a5))), 6),
-  stateViewFix: run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($stateViewFix(str_in(a0), str_in(a1), str_in(a2), a3, str_in(a4), str_in(a5), str_in(a6))), 7)
+  "stateView.failed": run_lib((a0, a1, a2, a3, a4, a5, a6) => run_loop($stateView_failed(a0, a1, str_in(a2), a3, str_in(a4), str_in(a5), str_in(a6))), 7),
+  "stateView.connecting": run_lib((a0, a1, a2, a3, a4, a5, a6, a7) => run_loop($stateView_connecting(a0, a1, a2, str_in(a3), a4, str_in(a5), str_in(a6), str_in(a7))), 8),
+  stateView: run_lib((a0, a1, a2, a3, a4, a5) => run_loop($stateView(str_in(a0), str_in(a1), a2, str_in(a3), str_in(a4), str_in(a5))), 6)
 };
 export {
   tutorstate_default as default

@@ -32,9 +32,7 @@
     "setup": "node scripts/setup.mjs",
     "geogebra:offline": "node scripts/geogebra-offline.mjs",
     "doctor": "node scripts/doctor.mjs",
-    "doctor:claude": "node scripts/claude-doctor.mjs",
     "triage": "node scripts/triage.mjs",
-    "test:claude-ui": "node tests/run-claude-ui.mjs",
     "install-app": "node scripts/install-app.mjs",
     "appimage:linux": "node scripts/build-linux-appimage.mjs",
     "installer:windows": "node scripts/build-windows-installer.mjs",
@@ -62,7 +60,6 @@
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.330",
     "@eslint/js": "10.0.1",
     "@playwright/test": "^1.65.2",
     "@stryker-mutator/core": "10.1.1",

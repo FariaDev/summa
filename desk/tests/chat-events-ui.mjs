@@ -51,8 +51,6 @@ await withArtifacts('chat-events', async (ctx) => {
         assistantId: turnState.assistantId, assistantText: turnState.assistantText,
         assistantEnded: turnState.assistantEnded, messageEnded: turnState.messageEnded,
         thinkingOpenKey: turnState.thinkingOpenKey, steps, lastRun: turnState.lastSettledTurn?.runId ?? null,
-        limitEntries: turnState.limitEntries.length, limitShown: turnState.limitShown,
-        activityNotice: turnState.activityNotice?.message ?? null,
         turnFreeLimit: turnState.turnFreeLimit, turnHadAnswer: turnState.turnHadAnswer,
         bubbles, toasts: [...document.querySelectorAll('#toast > *')].map((el) => String(el.textContent || '')),
         events: [...window.__caracEvents], win: [...window.__caracWindow],
@@ -196,12 +194,6 @@ await withArtifacts('chat-events', async (ctx) => {
   st = await state();
   assert.ok(st.toasts.some((t) => t.includes('modelo indisponível aqui')), 'recusa de modelo sem turnId vai para o toast');
   assert.equal(st.busy, true, 'desk_warn não mexe no busy');
-  await send({type: 'desk_warn', code: 'CLAUDE_RATE_LIMITED', message: 'limite de uso atingido', rateLimit: {type: 'five_hour', resetsAt: new Date(Date.now() + 3600000).toISOString()}});
-  st = await state();
-  assert.deepEqual([st.limitEntries >= 1, st.limitShown !== ''], [true, true], 'limite do Claude entra na faixa guardada por janela');
-  await send({type: 'desk_warn', code: 'CLAUDE_OVERLOADED', message: 'serviço sobrecarregado'});
-  st = await state();
-  assert.ok(String(st.activityNotice).includes('sobrecarregado'), 'aviso de atividade do Claude é guardado e toastado');
   const toastsAntes = (await state()).toasts;
   await send({type: 'desk_warn', code: 'CODIGO_DESCONHECIDO', message: 'só console'});
   st = await state();
@@ -209,8 +201,7 @@ await withArtifacts('chat-events', async (ctx) => {
   assert.deepEqual([st.busy, st.hasLog], [true, true], 'desk_warn nunca fecha turno');
   await send({type: 'agent_settled', runId: 'run-4', conversationId: conv});
   st = await state();
-  assert.deepEqual([st.limitEntries, st.activityNotice, idleCount(st)], [0, null, 3],
-    'o fecho do turno limpa os avisos e emite desk-idle');
+  assert.equal(idleCount(st), 3, 'o fecho do turno emite desk-idle');
 
   /* Fase E — desk_error: o não-fatal entra no diário sem derrubar nada; o de
      compactação ganha cartão próprio e sai cedo; o do limite grátis escreve
@@ -345,7 +336,7 @@ await withArtifacts('chat-events', async (ctx) => {
     'agent_start', 'message_start', 'agent_settled', 'message_start', 'agent_settled',
     'agent_start', 'auto_retry_start', 'auto_retry_end', 'agent_settled',
     'agent_start', 'turn_mark',
-    'desk_warn', 'desk_warn', 'desk_warn', 'desk_warn', 'desk_warn', 'desk_warn',
+    'desk_warn', 'desk_warn', 'desk_warn', 'desk_warn',
     'agent_settled',
     'agent_start', 'desk_error', 'desk_error', 'desk_error', 'desk_error', 'agent_settled',
     'agent_start', 'extension_ui_request', 'extension_ui_request', 'extension_ui_request',

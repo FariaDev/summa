@@ -301,7 +301,7 @@ test('chamadas dinâmicas de template: inventário fechado e famílias citadas (
   const dynamic = /(?:\bt|\bmessage|\buiT|\buiMessage)\(`[^`]*\$\{/;
   const found = scriptFiles().filter((file) => dynamic.test(read(file))).map((file) => path.relative(deskDir, file).split(path.sep).join('/')).sort();
   assert.deepEqual(found, [
-    'desk-menu.cjs', 'no-hints-host.cjs', 'phone-page.cjs', 'src/claude-questions.mjs',
+    'desk-menu.cjs', 'no-hints-host.cjs', 'phone-page.cjs',
     'src/command-palette.mjs', 'src/composer/mentions.mjs', 'src/context-dock.mjs',
     'src/effort-strip.mjs', 'src/installer-switch.mjs', 'src/main.mjs',
     'src/setup/setup-options.mjs', 'src/setup/setup-view.mjs', 'src/study/exam-prompts.mjs',
@@ -316,8 +316,6 @@ test('chamadas dinâmicas de template: inventário fechado e famílias citadas (
     ...[...new Set([...suffixes('no-hints-host.cjs', 'error'), ...suffixes('src/study/no-hints-round.mjs', 'msg')])].map((s) => `exam.round.${s}`),
     `${readyBase}.one`, `${readyBase}.other`,
     ...['quit', 'undo', 'redo', 'cut', 'copy', 'paste', 'selectAll', 'reload', 'togglefullscreen'].map((role) => `menu.role.${role}`),
-    ...['blocked', 'overage', 'warning'].map((kind) => `claude.limit.fallback.${kind}`),
-    ...[...fromDesk('src/claude-questions.mjs').matchAll(/activityFallback\('([^']+)'\)/g)].map((m) => `claude.activity.${m[1]}`),
   ];
   for (const catalog of [ptBR, en]) {
     for (const key of families) assert.ok(key in catalog, `família dinâmica: "${key}" deveria existir no catálogo`);

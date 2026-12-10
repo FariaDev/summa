@@ -375,30 +375,26 @@ test('about: a linha de atualização vem do núcleo e liga os handlers', () => 
 test('about: "O que a Mesa usa" — ordem do núcleo, bolinha, nota e Atualizar', () => {
   const asked = [];
   renderComponentRows([
-    {id: 'claude', label: 'Claude Code', version: '2.1.296', state: 'outdated', latest: '2.1.302', hint: 'Instalado pelo npm.', command: 'claude update', canUpdate: true},
-    {id: 'node', label: 'Node', version: '22.18.0', state: 'warn', note: 'abaixo de 22.19 — atualize o Node'},
+    {id: 'node', label: 'Node', version: '2.1.296', state: 'outdated', latest: '2.1.302', hint: 'Instalado pelo npm.', command: 'node update', canUpdate: true},
     {id: 'xournal', label: 'Xournal++', version: '', state: 'unknown', link: 'https://github.com/xournalpp/xournalpp/releases/latest', linkLabel: 'Abrir o site'},
   ], {AskUpdate: () => asked.push('ask')});
   const rows = componentRows.children;
-  assert.deepEqual(rows.map((r) => r.attrs.get('data-id')), ['claude', 'node', 'xournal'], 'ordem: Claude Code, Node, Xournal++ (a Mesa não é linha)');
+  assert.deepEqual(rows.map((r) => r.attrs.get('data-id')), ['node', 'xournal'], 'ordem: Node, Xournal++ (a Mesa não é linha)');
   const head = (row) => row.children[0].children[0];
-  const claudeRow = rows[0];
-  assert.equal(head(claudeRow).children[0].textContent, 'Claude Code');
-  assert.equal(head(claudeRow).children[1].textContent, '2.1.296');
-  assert.equal(head(claudeRow).children[2].attrs.get('data-state'), 'new', 'bolinha de versão nova');
-  assert.equal(head(claudeRow).children[3].textContent, '→ v2.1.302 disponível');
-  assert.equal(claudeRow.children[0].children[1].attrs.get('class'), 'component-hint');
-  assert.equal(claudeRow.children[0].children[1].textContent, 'O outro programa do tutor (opcional). Instalado pelo npm.');
-  const atualizar = claudeRow.children[1].children[0];
+  const nodeRow = rows[0];
+  assert.equal(head(nodeRow).children[0].textContent, 'Node');
+  assert.equal(head(nodeRow).children[1].textContent, '2.1.296');
+  assert.equal(head(nodeRow).children[2].attrs.get('data-state'), 'new', 'bolinha de versão nova');
+  assert.equal(head(nodeRow).children[3].textContent, '→ v2.1.302 disponível');
+  assert.equal(nodeRow.children[0].children[1].attrs.get('class'), 'component-hint');
+  assert.equal(nodeRow.children[0].children[1].textContent, 'Roda as atualizações da Summa. Instalado pelo npm.');
+  const atualizar = nodeRow.children[1].children[0];
   assert.equal(atualizar.attrs.get('class'), 'component-update tool-ask');
   assert.equal(atualizar.textContent, 'Atualizar');
   atualizar.listeners.get('click')({});
   assert.deepEqual(asked, ['ask'], 'o clique só PEDE a confirmação');
 
-  assert.equal(head(rows[1]).children[3].textContent, 'abaixo de 22.19 — atualize o Node', 'aviso do Node vem do núcleo');
-  assert.equal(head(rows[1]).children[2].attrs.get('data-state'), 'warn');
-
-  const xournal = rows[2];
+  const xournal = rows[1];
   assert.equal(head(xournal).children[1].textContent, '—', 'sem versão vira —');
   assert.equal(head(xournal).children[3].textContent, 'não dá para conferir daqui');
   assert.equal(xournal.children[0].children[1].textContent, 'Atualiza pelo site oficial.');
@@ -489,23 +485,22 @@ test('about: linha em dia traz só a descrição e nenhuma coluna de ações', (
 test('about: abertura do painel já pinta as linhas em Verificando…', () => {
   renderComponentChecking();
   const rows = componentRows.children;
-  assert.deepEqual(rows.map((r) => r.attrs.get('data-id')), ['claude', 'node', 'xournal'], 'as 3 linhas nascem logo');
+  assert.deepEqual(rows.map((r) => r.attrs.get('data-id')), ['node', 'xournal'], 'as 2 linhas nascem logo');
   for (const row of rows) {
     assert.equal(row.children[0].children[0].children[3].textContent, 'Verificando…', `${row.attrs.get('data-id')} começa verificando`);
     assert.equal(row.children[0].children[0].children[2].attrs.get('data-state'), 'busy');
   }
   /* E a checagem real substitui no mesmo lugar: */
   renderComponentRows([
-    {id: 'claude', label: 'Claude Code', version: '2.1.296', state: 'ok'},
     {id: 'node', label: 'Node (sistema)', version: '22.19.0', state: 'ok'},
     {id: 'xournal', label: 'Xournal++', version: '1.2.5', state: 'outdated', latest: '1.2.7'},
   ]);
-  assert.equal(componentRows.children[2].children[0].children[0].children[3].textContent, '→ v1.2.7 disponível');
+  assert.equal(componentRows.children[1].children[0].children[0].children[3].textContent, '→ v1.2.7 disponível');
 });
 
 test('about: instalador (#148) abre o painel sem a linha do Node', () => {
   renderComponentChecking({systemNode: false});
-  assert.deepEqual(componentRows.children.map((r) => r.attrs.get('data-id')), ['claude', 'xournal']);
+  assert.deepEqual(componentRows.children.map((r) => r.attrs.get('data-id')), ['xournal']);
 });
 
 test('pi-dialog: título/mensagem passam pelo host e os campos vão para #dialog-fields', () => {

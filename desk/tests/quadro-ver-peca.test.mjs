@@ -6,7 +6,6 @@ import {gravador} from '../src/quadro/kit-roteiro/gravar.mjs';
 import {inspecionar} from '../src/quadro/kit-roteiro/inspecionar.mjs';
 import {palco} from '../src/quadro/kit-roteiro/palco.mjs';
 import {VIEW_PIECE_DESCRIPTION, VIEW_PIECE_FIELDS, formatarPassosAviso, hasPieceViewWarning, pieceViewText} from '../src/extensions/mesa-peca/guide.mjs';
-import {viewPiece} from '../src/extensions/mesa-activity/client.mjs';
 import {activityTools} from '../src/extensions/summa-mcp/tools.mjs';
 import {specRoteiro} from './fixtures/quadro-roteiros.mjs';
 
@@ -14,7 +13,6 @@ const require = createRequire(import.meta.url);
 const {textosRoteiro} = require('../src/quadro/kit-roteiro/documento.cjs');
 const {pickPieceViewPayload} = require('../activity-piece.cjs');
 const {createActivityBridge} = require('../activity-bridge.cjs');
-const {createPieceViewTool, VIEW_PIECE_TOOL_NAME} = require('../src/agents/activity-tools.cjs');
 
 function makeKit() {
   const textos = textosRoteiro('pt-BR');
@@ -179,8 +177,7 @@ test('pickPieceViewPayload aceita pecaId ou peça inline com entradas diferentes
   assert.throws(() => pickPieceViewPayload({pecaId: 'act-busca1', entradas: {alvo: 123}}), /entradas\.alvo/);
 });
 
-test('ver_peca nos dois motores (Claude e OpenCode) e rota /ver-peca da ponte', async () => {
-  assert.equal(VIEW_PIECE_TOOL_NAME, 'mcp__mesa__ver_peca');
+test('ver_peca no OpenCode e rota /ver-peca da ponte', async () => {
   assert.match(VIEW_PIECE_DESCRIPTION, /6 quadros-chave/);
   assert.ok(VIEW_PIECE_FIELDS.entradas);
 
@@ -209,14 +206,6 @@ test('ver_peca nos dois motores (Claude e OpenCode) e rota /ver-peca da ponte', 
     assert.match(ocRes.content[1].text, /Avisos \(1\):/);
     assert.equal(seen[0].raw.entradas.alvo, '40');
 
-    const claudeTool = await createPieceViewTool(args => viewPiece(grant, args));
-    const claudeRes = await claudeTool.handler({pecaId: 'act-abc', entradas: {alvo: '99'}}, {});
-    assert.equal(claudeRes.content[0].type, 'image');
-    assert.match(claudeRes.content[1].text, /passo sem nota · passo 2/);
-    assert.equal(seen[1].raw.entradas.alvo, '99');
-
-    const bad = await claudeTool.handler({pecaId: 'invalido'}, {});
-    assert.equal(bad.isError, true);
   } finally {
     await bridge.close();
   }

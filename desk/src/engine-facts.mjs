@@ -55,33 +55,6 @@ export function engineReady(data) {
 }
 
 /**
- * Os motores visíveis que estão prontos (binário achado), na ordem da vista.
- * A lista visível entra por parâmetro para o teste passar os fakes sem mudar
- * a produção (#87).
- * @param {{detectedOpenCode?: unknown}} data
- * @param {unknown} visible
- * @returns {Array<'opencode'>}
- * @example readyVisibleEngines({detectedOpenCode: '/bin/opencode'}, ['opencode']) // ['opencode']
- */
-export function readyVisibleEngines(data, visible) {
-  const list = Array.isArray(visible) ? visible : [];
-  return list.filter((engine) => engine === 'opencode' && engineReady({engine, detectedOpenCode: data?.detectedOpenCode}));
-}
-
-/**
- * O outro motor visível e pronto, além do motor da conversa. É a saída de D7=C
- * quando o connect falha: a coluna oferece continuar no motor que já existe,
- * com passagem (#87).
- * @param {{engine?: unknown, detectedOpenCode?: unknown}} data
- * @param {unknown} visible
- * @returns {'opencode'|''}
- * @example otherReadyVisibleEngine({engine: 'pi', detectedOpenCode: '/bin/opencode'}, ['opencode']) // 'opencode'
- */
-export function otherReadyVisibleEngine(data, visible) {
-  return readyVisibleEngines(data, visible).find((engine) => engine !== data?.engine) || '';
-}
-
-/**
  * Existe outro motor instalado além do motor da conversa? É o caso de trocar
  * de sessão ao chamar o tutor quando o motor dela sumiu: sem nenhum outro, a
  * chamada continua e mostra o erro do motor que falta (#93).

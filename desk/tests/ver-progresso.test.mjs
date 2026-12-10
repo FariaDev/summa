@@ -7,12 +7,9 @@ import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
-import {Client} from '@modelcontextprotocol/sdk/client/index.js';
-import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
 import {progressText} from '../src/extensions/summa-progresso/guide.mjs';
 import {viewProgress} from '../src/extensions/summa-progresso/client.mjs';
 import {progressTool, mesaTools} from '../src/extensions/summa-mcp/tools.mjs';
-import {message} from '../src/i18n.mjs';
 import {createActivityBridge} from '../activity-bridge.cjs';
 import {createStudyServices} from '../src/study-data/services.cjs';
 
@@ -97,24 +94,3 @@ test('MCP do OpenCode: ver_progresso lê pela ponte, erra sem ponte e some do ch
   assert.equal(side.some((entry) => entry.name === 'ver_progresso'), false);
 });
 
-test('MCP do Claude: ver_progresso chama o serviço da sessão e só entra com o callback', async () => {
-  const {createStudyToolsServer} = require('../src/agents/study-tools.cjs');
-  async function run(viewProgress, call) {
-    const server = await createStudyToolsServer({viewProgress});
-    const [a, b] = InMemoryTransport.createLinkedPair();
-    const client = new Client({name: 'teste', version: '1.0.0'});
-    await server.instance.connect(b);
-    await client.connect(a);
-    try { return await call(client); } finally { await client.close(); await server.instance.close(); }
-  }
-  const names = await run(null, async (client) => (await client.listTools()).tools.map((tool) => tool.name));
-  assert.equal(names.includes('ver_progresso'), false);
-  const result = await run(async () => ({due: 3, active: 4, inactive: 0, items: []}), async (client) => {
-    assert.equal((await client.listTools()).tools.find((tool) => tool.name === 'ver_progresso').annotations.readOnlyHint, true);
-    return client.callTool({name: 'ver_progresso', arguments: {}});
-  });
-  assert.match(result.content[0].text, /Caderno: 3 para revisar agora, 4 ativos/);
-  const failed = await run(async () => { throw Error(message('err.progress.sessionChanged')); }, (client) => client.callTool({name: 'ver_progresso', arguments: {}}));
-  assert.equal(failed.isError, true);
-  assert.match(failed.content[0].text, /sessão mudou/);
-});

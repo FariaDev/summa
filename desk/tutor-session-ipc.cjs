@@ -135,14 +135,14 @@ function registerTutorSessionIpc({registrar,live,runtime,pendingDialogs,appendLo
  registrar.handle('pi-health',async()=>{const state=await (await connect()).request('get_state',{},20000);
   return {...conversationData({messages:false}),ok:true,isRunning:live.bridge.isRunning(state),isCompacting:!!state?.isCompacting,isStreaming:!!state?.isStreaming,pendingMessageCount:Number(state?.pendingMessageCount)||0,contextUsage:await statsUsage()};});
  registrar.handle('pi-compact',async(_e,instructions)=>{
-  /* Claude (#58) e OpenCode (#57): a compactação manual é do motor; o fim chega
-     pelo `compact_result` do stream ou pelo SSE. */
+  /* A compactação manual é do motor; o fim chega pelo `compact_result` do
+     stream ou pelo SSE. */
   await assertIdle(message('err.idle.compact'));
   const b=await connect();
   const result=await b.request('compact',{customInstructions:typeof instructions==='string'&&instructions.trim()?instructions.trim().slice(0,2000):undefined},240000);
   return {summary:typeof result?.summary==='string'?result.summary.slice(0,300):'',tokensBefore:Number(result?.tokensBefore)||0};
  });
- registrar.handle('pi-auto-compaction',async()=>{throw Error(message(engine()==='claude'?'err.compaction.controlClaude':'err.compaction.controlOpenCode'));});
+ registrar.handle('pi-auto-compaction',async()=>{throw Error(message('err.compaction.controlOpenCode'));});
  registrar.handle('pi-settings',async(_e,change={})=>{
   if(!isPlainObject(change))throw Error(invalidRequest('pi-settings','change',change,'object'));
   const b=await connect();let current=await b.request('get_state');
@@ -186,17 +186,6 @@ function registerTutorSessionIpc({registrar,live,runtime,pendingDialogs,appendLo
   if(typeof data.value==='string')payload.value=data.value;
   if(data.confirmed===true)payload.confirmed=true;
   if(data.cancelled===true)payload.cancelled=true;
-  if(engine()==='claude'&&data.answers!==undefined){
-   if(!isPlainObject(data.answers)||Object.keys(data.answers).length>16)throw Error(invalidRequest('pi-response','answers',data.answers,'object(0..16)'));
-   const answers=Object.create(null);
-   for(const [question,value] of Object.entries(data.answers)){
-    if(!question||question.length>4000)throw Error(invalidRequest('pi-response','answers[question]',question,'string(1..4000)'));
-    if(typeof value==='string'&&value.length<=4000)answers[question]=value;
-    else if(Array.isArray(value)&&value.length<=32&&value.every(v=>typeof v==='string'&&v.length<=4000))answers[question]=value;
-    else throw Error(invalidRequest('pi-response',`answers[${describeReceived(question)}]`,value,'string(0..4000)|array(0..32)'));
-   }
-   payload.answers=answers;
-  }
   const result=await (await connect()).respond(payload);
   if(isNative(engine())&&result?.ok===false)throw Error(message('err.dialog.notAccepted'));
   pendingDialogs.delete(id);

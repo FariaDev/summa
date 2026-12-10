@@ -57,16 +57,16 @@ test('o diálogo do OpenCode usa o título próprio e o salvar aceita esse camin
 
 test('cancelar o diálogo devolve null e não muda nada', async () => {
   const {ipcMain, executables} = await hostWith({canceled: true, filePaths: []});
-  assert.equal(await ipcMain.invoke('pick-executable', 'claude'), null);
-  assert.equal(executables.keepSaved({...saved, claudePath: '/tmp/outro'}, saved).claudePath, saved.claudePath);
+  assert.equal(await ipcMain.invoke('pick-executable', 'xournal'), null);
+  assert.equal(executables.keepSaved({...saved, xournalPath: '/tmp/outro'}, saved).xournalPath, saved.xournalPath);
 });
 
 test('um caminho entregue para um campo não vale para outro', async () => {
-  const {ipcMain, executables} = await hostWith({canceled: false, filePaths: ['/opt/claude-novo']});
-  await ipcMain.invoke('pick-executable', 'claude');
-  const kept = executables.keepSaved({...saved, xournalPath: '/opt/claude-novo'}, saved);
-  assert.equal(kept.xournalPath, saved.xournalPath, 'o Claude escolhido não entra no campo do Xournal++');
-  assert.equal(executables.keepSaved({...saved, claudePath: '/opt/claude-novo'}, saved).claudePath, '/opt/claude-novo');
+  const {ipcMain, executables} = await hostWith({canceled: false, filePaths: ['/opt/xournal-novo']});
+  await ipcMain.invoke('pick-executable', 'xournal');
+  const kept = executables.keepSaved({...saved, opencodePath: '/opt/xournal-novo'}, saved);
+  assert.equal(kept.opencodePath, saved.opencodePath, 'o Xournal++ escolhido não entra no campo do OpenCode');
+  assert.equal(executables.keepSaved({...saved, xournalPath: '/opt/xournal-novo'}, saved).xournalPath, '/opt/xournal-novo');
 });
 
 test('vazio volta ao automático, e o renderer pode mandá-lo sem diálogo', async () => {

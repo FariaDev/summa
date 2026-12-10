@@ -47,19 +47,6 @@ const turnState={
     (`turnFreeLimit`, que já tem aviso próprio). Nascem no `openTurnLog` e o
     `settleTurn` os lê antes de recolher. */
  turnHadAnswer:false,turnFreeLimit:false,
- /* Avisos visíveis desta conversa (o adaptador avisa por `warning`→`desk_warn`;
-    o serviço repassa `code`/`rateLimit`/`detail`). O limite é guardado POR
-    JANELA (tipo + reset) num passo puro (`limitNoticeState`): `allowed`/
-    CLAUDE_RATE_LIMIT_RESUMED limpa só a janela liberada e o aviso mais grave
-    que restar volta à faixa — uma janela liberada nunca esconde outra janela
-    rejeitada. A faixa fica com a mensagem nativa e o toast sai quando o aviso
-    visível MUDA. Aviso nenhum marca idle/desconexão nem reenvia: o turno segue
-    como o adaptador decretar. O fim do turno, erro fatal e troca de conversa
-    (o `showHistory` da carga) zeram tudo. */
- limitEntries:[],
- limitShown:'',
- limitBandText:'',
- activityNotice:null,
 };
 /* Posição lógica das ferramentas JÁ declaradas nesta mensagem (id → {index,el}):
    um texto que só chega no `message_end` e pertence a um índice ANTERIOR nasce

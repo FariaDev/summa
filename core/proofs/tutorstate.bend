@@ -194,35 +194,8 @@ def Laws.tutorstate_dica_ligando():
 def Laws.tutorstate_dica_sem_resposta():
   {==}
 
-def Laws.tutorstate_sem_conserto_e_o_erro_de_sempre():
+def Laws.tutorstate_ligando_sem_motivo():
   {==}
 
-def Laws.tutorstate_conserto_vale_so_no_erro():
-  {==}
-
-def Laws.tutorstate_conserto_vence_a_retomada():
-  {==}
-
-def Laws.tutorstate_claude_estado_error():
-  {==}
-
-def Laws.tutorstate_claude_marca_o_conserto():
-  {==}
-
-def Laws.tutorstate_claude_motivo_inteiro():
-  {==}
-
-def Laws.tutorstate_claude_tres_acoes():
-  {==}
-
-def Laws.tutorstate_claude_atualizar_na_frente():
-  {==}
-
-def Laws.tutorstate_claude_serie_nova_abre_o_sobre():
-  {==}
-
-def Laws.tutorstate_claude_chamar_de_novo():
-  {==}
-
-def Laws.tutorstate_claude_ver_log():
+def Laws.tutorstate_erro_vence_a_retomada():
   {==}
