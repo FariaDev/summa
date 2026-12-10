@@ -29,8 +29,12 @@ function run_lib(f, n) {
 }
 var $0eff = Object.create(null);
 var io_file_append = new Set;
-function $canSwitch(_sourceSettled_0, _sourceUncertain_0, _targetReady_0, _sameCourse_0) {
-  return $Bool_and(_sourceSettled_0, $$Bool_and($$Bool_not(_sourceUncertain_0), $$Bool_and(_targetReady_0, _sameCourse_0)));
+function $canSwitch(_sourceSettled_0, _sourceUncertain_0, _targetReady_0, _sameCourse_0, _sourceLegacy_0) {
+  if (!_sourceUncertain_0) {
+    return $Bool_and(_sourceSettled_0, $$Bool_and(_targetReady_0, _sameCourse_0));
+  } else {
+    return $Bool_and(_sourceLegacy_0, $$Bool_and(_targetReady_0, _sameCourse_0));
+  }
 }
 function $handoffCap() {
   return 50000;
@@ -158,17 +162,17 @@ function $String_order_go($0, $1, $2) {
     }
   }
 }
-var $$Bool_not = $Bool_not;
 var $$Bool_and = $Bool_and;
 var $$handoffCap = $handoffCap;
 var $$Nat_is_gt = $Nat_is_gt;
 var $$add = $add;
 var $$String_eq = $String_eq;
 var $$knownEngine = $knownEngine;
+var $$Bool_not = $Bool_not;
 var $$List_append = $List_append;
 var $$String_order = $String_order;
 var sessionhandoff_default = {
-  canSwitch: run_lib((a0, a1, a2, a3) => run_loop($canSwitch(a0, a1, a2, a3)), 4),
+  canSwitch: run_lib((a0, a1, a2, a3, a4) => run_loop($canSwitch(a0, a1, a2, a3, a4)), 5),
   handoffCap: run_lib(() => run_loop($handoffCap()), 0),
   withinCap: run_lib((a0) => run_loop($withinCap(nat_in(a0))), 1),
   add: run_lib((a0, a1, a2) => run_loop($add(a0, a1, a2)), 3),

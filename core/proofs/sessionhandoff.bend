@@ -19,6 +19,18 @@ def Laws.handoff_target_not_ready():
 def Laws.handoff_other_course():
   {==}
 
+def Laws.handoff_legacy_uncertain_switch_ok():
+  {==}
+
+def Laws.handoff_legacy_uncertain_target_not_ready():
+  {==}
+
+def Laws.handoff_legacy_uncertain_other_course():
+  {==}
+
+def Laws.handoff_legacy_inflight_blocked():
+  {==}
+
 def Laws.handoff_cap():
   {==}
 
