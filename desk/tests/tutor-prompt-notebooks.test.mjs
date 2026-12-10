@@ -23,7 +23,7 @@ function setup({allowed = [NOTEBOOK], language = 'pt-BR'} = {}) {
   const tutorT = (key, args = {}) => (key === 'sidechatctx.notebookHead' ? (language === 'en' ? '[Notebooks attached to the message]' : '[Cadernos anexados à mensagem]') : `- caderno “${args.name}”, pág. ${args.page}, arquivo ${args.path}`);
   const live = {config: {desk: {}}, state: {study: {title: ''}}, courseId: 'calc', courses: [{id: 'calc', name: 'Cálculo'}], session: '/s.jsonl', bridge, lastContextKey: '',
     languageHost: {tutorLanguage: () => language, tutor: () => language, ui: () => 'pt-BR', tutorT}, studyServices: {accepted() {}}};
-  registerTutorPromptHost({ipcMain, live, runtime: '/rt', FREE_ID: '__free__', allowedXopp: new Set(allowed), ggb: {newRequest() {}}, appendLog: () => {},
+  registerTutorPromptHost({registrar: ipcMain, live, runtime: '/rt', FREE_ID: '__free__', allowedXopp: new Set(allowed), ggb: {newRequest() {}}, appendLog: () => {},
     engine: () => 'pi', connect: () => bridge, promptImages: () => [], validPdf: (file) => file, assertNoFreeMutation() {}, assertNoNav() {}});
   return {ipcMain, sent};
 }

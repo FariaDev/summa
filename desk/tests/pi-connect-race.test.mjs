@@ -30,7 +30,7 @@ function sessionIpc({session, bridge, connectImpl}) {
   const ipcMain = fakeIpcMain();
   const live = {session, bridge, languageHost: {logText: (text) => text},
     opencodeHost: {liveReady: async () => {}, annotate: (models) => models}};
-  registerTutorSessionIpc({ipcMain, live, runtime: '/rt', pendingDialogs: new Set(), appendLog: () => {},
+  registerTutorSessionIpc({registrar: ipcMain, live, runtime: '/rt', pendingDialogs: new Set(), appendLog: () => {},
     engine: () => 'opencode', connect: connectImpl || (async () => live.bridge), stopBridge: () => { live.bridge = null; },
     assertIdle: async () => {}, persist: () => {}, courseSessions: () => [],
     conversationData: () => ({}), captureAvailable: () => false,

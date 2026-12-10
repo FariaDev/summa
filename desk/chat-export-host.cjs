@@ -17,14 +17,14 @@ const {isImageOnlyPrompt}=require('./src/image-only-send.mjs');
 
 /**
  * Registra o handler `export-chat`.
- * Recebe o `ipcMain`, o `live` do main, o runtime (e o de teste, que salva sem diálogo),
+ * Recebe o `registrar`, o `live` do main, o runtime (e o de teste, que salva sem diálogo),
  * o diálogo e o shell do Electron e as funções do host do tutor.
- * @param {{ipcMain: import('./types/host-deps').IpcMain, live: import('./main.cjs').DeskLive, runtime: string, envRuntime?: string, dialog: import('./types/host-deps').Dialog,
+ * @param {{registrar: import('./types/host-deps').IpcRegistrar, live: import('./main.cjs').DeskLive, runtime: string, envRuntime?: string, dialog: import('./types/host-deps').Dialog,
  *   shell: typeof import('electron').shell, appendLog: import('./types/host-deps').AppendLog, engine: import('./types/main-hosts').TutorEngineHost['engine']}} options
  * @returns {void}
- * @example registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine});
+ * @example registerChatExportHost({registrar,live,runtime,envRuntime,dialog,shell,appendLog,engine});
  */
-function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine}){
+function registerChatExportHost({registrar,live,runtime,envRuntime,dialog,shell,appendLog,engine}){
  /* Rótulos do arquivo exportado no idioma da interface (#41). */
  const exportLabels=()=>({
   you:live.languageHost.t('export.you'),
@@ -32,7 +32,7 @@ function registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,ap
   imageMarkedPage:(page,file)=>live.languageHost.t(file?'talk.imageMarkedPageFile':'talk.imageMarkedPage',{page,file}),
   exportedOn:(iso)=>live.languageHost.t('export.exportedOn',{date:iso}),
  });
- ipcMain.handle('export-chat',async()=>{ const courseName=live.courses.find(c=>c.id===live.courseId)?.name||live.courseId||live.languageHost.t('export.fallbackCourse');
+ registrar.handle('export-chat',async()=>{ const courseName=live.courses.find(c=>c.id===live.courseId)?.name||live.courseId||live.languageHost.t('export.fallbackCourse');
   let records=[];
   try{
    records=fs.readFileSync(live.session,'utf8').split('\n').filter(Boolean).map(line=>{try{return JSON.parse(line);}catch{return null;}}).filter(Boolean);

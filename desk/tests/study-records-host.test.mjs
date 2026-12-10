@@ -26,7 +26,7 @@ function studyRecordsHost({engine = 'pi', openCodeDraft = null} = {}) {
   const allowed = new Set(['/p/Limites.pdf']);
   const guards = [];
   const live = {courseId: 'calc', session: path.join(runtime, 's.jsonl'), bridge: null, languageHost: {tutorLanguage: () => 'pt-BR'}, opencodeHost: {keyEnv: () => ({})}};
-  const host = registerStudyRecordsHost({ipcMain, live, runtime, allowed, allowedXopp: new Set(['/x/q.xopp']), appendLog: () => {},
+  const host = registerStudyRecordsHost({registrar: ipcMain, live, runtime, allowed, allowedXopp: new Set(['/x/q.xopp']), appendLog: () => {},
     engine: () => engine, openCodeDraft, bookmarksPayload: () => bookmarks.readBookmarks(runtime, live.courseId).filter(item => allowed.has(item.path)),
     reviewPayload: () => [], assertNoFreeMutation: () => guards.push('free'), assertNoNav: () => guards.push('nav')});
   return {host, ipcMain, runtime, guards};

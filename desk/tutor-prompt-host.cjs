@@ -25,9 +25,9 @@ const {rememberStudentTurn}=require('./src/student-turn.mts');
 
 /**
  * Registra o handler `pi-prompt`.
- * Recebe o `ipcMain`, o `live` do main e as funções do tutor, das guardas e da
+ * Recebe o `registrar`, o `live` do main e as funções do tutor, das guardas e da
  * autorização de PDF que o envio usa.
- * @param {{ipcMain: import('./types/host-deps').IpcMain, live: import('./main.cjs').DeskLive, runtime: string, FREE_ID: string, allowedXopp: Set<string>,
+ * @param {{registrar: import('./types/host-deps').IpcRegistrar, live: import('./main.cjs').DeskLive, runtime: string, FREE_ID: string, allowedXopp: Set<string>,
  *   ggb: import('./types/main-hosts').GeogebraHost, appendLog: import('./types/host-deps').AppendLog,
  *   engine: import('./types/main-hosts').TutorEngineHost['engine'], connect: import('./types/main-hosts').TutorBridgeHost['connect'],
  *   promptImages: import('./types/main-hosts').PromptImages['promptImages'], validPdf: (path: string) => string,
@@ -37,9 +37,9 @@ const {rememberStudentTurn}=require('./src/student-turn.mts');
  *   passivityFacts?: (redo: boolean) => {mtime: number|null, limit: number}|null,
  *   roundLocked?: () => boolean}} options
  * @returns {{sendText: (text: string, options?: {conversationId?: string}) => Promise<any>}}
- * @example registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav});
+ * @example registerTutorPromptHost({registrar,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav});
  */
-function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav,warmPdf,passivityFacts=(_redo)=>null,roundLocked=()=>false}){
+function registerTutorPromptHost({registrar,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs,assertNoFreeMutation,assertNoNav,warmPdf,passivityFacts=(_redo)=>null,roundLocked=()=>false}){
  /* Último aviso de conversa ligada aceito pelo motor (#228): vai uma vez por sessão. */
  let sentLinked='';
  /* OpenCode: o texto do PDF citado sai do caminho do envio. O timer deixa o
@@ -57,11 +57,11 @@ function registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,a
    }
   },0);
  }
- ipcMain.handle('tutor-warm',async(_e,payload)=>{
+ registrar.handle('tutor-warm',async(_e,payload)=>{
   warmListedPdfs(Array.isArray(payload)?payload:payload?.refs);
   return {warmed:engine()==='opencode'};
  });
- ipcMain.handle('pi-prompt',async(_e,payload)=>{
+ registrar.handle('pi-prompt',async(_e,payload)=>{
   assertNoFreeMutation();assertNoNav();
   if(roundLocked())throw Error(live.languageHost.t('exam.round.noHints'));
   if(typeof payload?.text!=='string'||payload.text.length>MAX_DRAFT)throw Error(invalidRequest('pi-prompt','text',payload?.text,`string(0..${MAX_DRAFT})`));
