@@ -2155,7 +2155,7 @@
   "pdf.view.failedOpenAria": "Abrir outro PDF",
   "pdf.view.failedGeneric": "Não foi possível abrir este PDF: abra outro material.",
   "pdf.view.failedInvalid": "Este arquivo não é um PDF válido ou está vazio: abra outro material.",
-  "pdf.view.failedMissing": "Não encontrei este arquivo. Ele pode ter sido movido ou apagado: abra outro material.",
+  "pdf.view.failedMissing": "Não encontrei o arquivo. Ele pode ter sido movido ou apagado: abra outro.",
   "pdf.view.failedPassword": "PDF protegido por senha. A Mesa não abre PDFs com senha: abra outro material.",
   "pdf.view.findAria": "Buscar em {label}",
   "pdf.view.findPlaceholder": "Buscar neste PDF…",
