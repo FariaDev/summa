@@ -392,15 +392,14 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 /* A integral no "pensando" (opção K de docs/design/marca/movimento.html,
    2026-11-11): parada ao lado do texto, e um brilho só atravessa as duas como
    uma peça. O host agrupa marca e título em `.work-shine`; a máscara percorre
-   a linha inteira em 1,8 s. A tinta segue o tema e o acento: grafite no claro e
-   no escuro, violeta só no acento violeta. */
+   a linha inteira em 1,8 s, com piso de 75% (a 30% lia 1,96:1 — achado 6). */
 .work[data-live=true] .work-head{min-height:28px}
 .work[data-live=true] .work-mark{color:var(--fg)}
 .work-mark[data-lamp="thinking"]{color:var(--fg)}
 :root[data-accent=violet] .work-mark[data-lamp="thinking"]{color:var(--acc-violet-text)}
 .work-mark[data-lamp="thinking"] .thinking-mark,.work-mark[data-lamp="thinking"] .thinking-mark svg{display:block;width:18px;height:18px}
 .work-mark .thinking-mark-base{fill:currentColor}
-.work-shine{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;-webkit-mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:work-shine calc(var(--t-loop) * 1.5) linear infinite}
+.work-shine{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;-webkit-mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 75%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 75%,transparent) 60% 100%);mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 75%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 75%,transparent) 60% 100%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:work-shine calc(var(--t-loop) * 1.5) linear infinite}
 @keyframes work-shine{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
 @media (prefers-reduced-motion:reduce){.work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}}
 :root[data-motion=reduce] .work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}

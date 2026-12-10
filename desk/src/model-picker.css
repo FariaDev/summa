@@ -119,7 +119,10 @@
    6+6 dá os mesmos 48px da desenhada, e alinhar o topo ao abrir não erra. */
 .model-row[data-row]{content-visibility:auto;contain-intrinsic-size:auto 36px}
 .model-row.active{background:var(--hover-row)}
-.model-row[aria-selected="true"]{background:var(--selected)}
+/* No escuro o --selected (#393939) é o mesmo tom do --raised do popover e a
+   linha em uso sumia (achado 9 da rodada 3 de UI/UX): lá vale o --active,
+   que se destaca do fundo. No claro a seleção segue o --selected de sempre. */
+.model-row[aria-selected="true"]{background:light-dark(var(--selected),var(--active))}
 .model-row-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--space-0)}
 .model-row-top{display:flex;align-items:center;gap:var(--space-2);min-width:0}
 .model-row-name{min-width:0;font-size:var(--fs-lg);line-height:18px;font-weight:500;color:var(--fg-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -131,11 +134,12 @@
 .model-row-logo,.model-section-logo{display:inline-flex;flex:none;color:var(--faint)}
 .model-row-logo .icon,.model-section-logo .icon{width:12px;height:12px}
 .model-row-provider{flex:none;white-space:nowrap}
-/* Uma linha só com o que couber (auditoria de UI/UX, rodada 2, D9): duas linhas
-   foram medidas e quebram a densidade — 6 linhas inteiras à vista em 1440×900
-   contra 7+ do contrato —, então a nota segue cortando com reticências e o
-   texto cheio fica no title (B1). */
-.model-row-note{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A nota quebra em até duas linhas (achado 9 da rodada 3 de UI/UX): numa
+   linha só o fim cortava justamente o preço ("US$ 1,25/10 por milh…") e a
+   privacidade, que são o que a pessoa compara. A rodada 2 (D9) preferiu uma
+   linha pela densidade; o achado 9 reverteu para o popover largo — o texto
+   cheio continua no title. */
+.model-row-note{min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .model-row-provider+.model-row-note::before{content:"·";margin-right:5px}
 .model-row-check{display:inline-flex;flex:none;width:14px;color:var(--fg-strong);opacity:0}
 .model-row-check .icon{width:14px;height:14px}
@@ -212,9 +216,9 @@
    reticências justamente a privacidade ("Não guarda nem treina") e o preço
    (#796). Aqui a nota e o nome do "Automático" quebram em quantas linhas
    precisarem (duas não bastam para os textos mais longos nesta largura); o
-   popover largo do chat principal segue em uma linha, como em D9. */
+   popover largo do chat principal quebra em até duas linhas (achado 9). */
 .chat-pop.model-pop[data-variant="footer"] .model-row-note{
- white-space:normal;overflow-wrap:anywhere;text-overflow:clip;
+ white-space:normal;overflow-wrap:anywhere;text-overflow:clip;display:block;-webkit-line-clamp:none;
 }
 .chat-pop.model-pop[data-variant="footer"] .model-row-default .model-row-name{
  white-space:normal;overflow-wrap:anywhere;text-overflow:clip;

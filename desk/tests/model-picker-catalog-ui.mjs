@@ -169,8 +169,11 @@ await withArtifacts('model-picker-catalog',async ctx=>{
    return {whole:rows.filter(r=>r.top>=box.top-0.5&&r.bottom<=box.bottom+0.5).length,height:Math.min(...rows.slice(0,20).map(r=>r.height))};
   });
   assert.ok(density.height>=24,`${tag}: alvo de clique de pelo menos 24px (${density.height}px)`);
-  /* 48px por linha (o autor pediu folga, 2026-10-21): uns 9 à vista. */
-  if(width===1440)assert.ok(density.whole>=7,`${tag}: cabem uns 8 modelos à vista, com o Padrão (${density.whole})`);
+  /* 48px por linha (o autor pediu folga, 2026-10-21): uns 9 à vista. As notas
+     de preço/privacidade agora quebram em duas linhas (achado 9 da rodada 3,
+     revertendo o D9): a linha ocupada vai a ~64px e cabem 6 inteiras à vista
+     a 1440×900 — o preço legível vale a densidade. */
+  if(width===1440)assert.ok(density.whole>=6,`${tag}: cabem 6 modelos inteiros à vista, com o Padrão (${density.whole})`);
   assert.ok(density.height>=46,`${tag}: linha com folga, não grudada (${density.height}px)`);
   await reviewShot(page,out,`${tag}-lista.png`);
   /* Os subgrupos do OpenRouter à vista, para a revisão dos logos dos fabricantes. */

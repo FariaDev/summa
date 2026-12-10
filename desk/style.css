@@ -92,8 +92,12 @@
  --selected:light-dark(#dedede,#393939);
  /* Linha sob o mouse fica MAIS CLARA que a selecionada nos dois temas
     (seletor de modelos, ticket de polimento visual). No escuro, mais branco é
-    mais claro: o --hover comum (.06) ficaria abaixo da seleção (.09). */
- --hover-row:light-dark(#f4f4f4,#454545);
+    mais claro: o --hover comum (.06) ficaria abaixo da seleção (.09). E a
+    selecionada do popover de modelo é o --active no escuro (achado 9 da
+    rodada 3: o --selected #393939 é o mesmo tom do --raised dele), então o
+    degrau do mouse sobe para #4d4d4d e a escada no escuro fica
+    raised #393939 < seleção (#454545) < mouse (#4d4d4d). */
+ --hover-row:light-dark(#f4f4f4,#4d4d4d);
  --tint:color-mix(in oklab,var(--primary) 11%,transparent);
  --mark:color-mix(in oklab,var(--fg) 16%,transparent);
  --selection:color-mix(in oklab,var(--ring) 26%,transparent);
@@ -106,7 +110,6 @@
  --highlight:color-mix(in oklch,var(--accent-fill) 18%,var(--raised));
  /* Papéis fixos fora do par claro/escuro: a página branca do PDF, a seleção
     dela e a cena da primeira abertura não seguem o tema. */
- --pdf-page-num:#525252;
  /* Chevron do seletor de documento do leitor (desenho do Lucide, em máscara:
     a cor vem de --muted, então acompanha os dois temas). */
  --reader-caret:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");

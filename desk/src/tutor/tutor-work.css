@@ -1,0 +1,13 @@
+/* Saída do turno falhado (achado 2 da rodada 3 de UI/UX): o mesmo botão de
+   refazer das respostas e o atalho para o popover de modelo, sempre à vista —
+   fora do miolo recolhível, para valer também com o diário dobrado. Mora aqui
+   porque o tutor-chat.css está no teto de 500 linhas (tests/file-size). */
+.work-error-actions{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-2);padding-inline:var(--space-2);font-size:var(--fs-sm)}
+.work-error-actions .msg-retry{
+ display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;
+ border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--muted);
+}
+.work-error-actions .msg-retry:hover{background:var(--hover);color:var(--fg)}
+.work-error-actions .msg-retry:disabled{opacity:.4;pointer-events:none}
+.work-error-actions .msg-retry .icon{width:14px;height:14px}
+.work-error-actions .work-model-action{color:var(--accent-text)}

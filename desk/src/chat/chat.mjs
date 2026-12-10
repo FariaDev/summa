@@ -26,6 +26,7 @@ import {activitySlots,resetRetiredLedgers,turnState} from './chat-turn-state.mjs
 import {doCompact} from './chat-compact.mjs';
 import {createChatEvents} from './chat-events.mjs';
 import {markLatestAnswer,message} from './chat-message-view.mjs';
+import {decorateFailedTurn} from './chat-retry.mjs';
 import {freeLimitMessageKey,showFreeLimitNote} from '../study/free-limit-notice.mjs';
 /* O renderer Markdown+LaTeX vive em `markdown.mjs` (compartilhado com o chat
    lateral); o realce de código e o pipeline do antigo `chat.mjs` são os mesmos.
@@ -139,7 +140,7 @@ export function showHistory(messages,cards=[],identity=null){
     for(const part of parts){
      if(part.type==='work'){
       if(!part.steps?.length)continue;
-      const view=createWorkLogView();
+      const view=createWorkLogView(turn===turns.at(-1)?{decorate:decorateFailedTurn}:undefined);
       frag.append(view.el);
       view.render({steps:part.steps,startedAt:part.startedAt,endedAt:part.endedAt,reason:turnReason,text:''},{live:false,hasAnswer:turnAnswer});
      }else if(part.type==='artifact'){
@@ -161,7 +162,7 @@ export function showHistory(messages,cards=[],identity=null){
     }
    }else{
     if(turn.steps.length){
-     const view=createWorkLogView();
+     const view=createWorkLogView(turn===turns.at(-1)?{decorate:decorateFailedTurn}:undefined);
      frag.append(view.el);
      view.render({steps:turn.steps,startedAt:turn.startedAt,endedAt:turn.endedAt,reason:turnReason,text:turn.text},{live:false,hasAnswer:turnAnswer});
     }

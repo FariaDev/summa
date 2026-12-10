@@ -2,7 +2,8 @@
 // modelo (#796): nos 900 px, a linha de detalhe do Livros e a do aviso do
 // chat lateral não podem cortar justamente a privacidade ("Não guarda nem
 // treina") e o preço ("US$ … por mi"), nem o nome do "Automático (o OpenCode
-// escolhe)". O popover largo do chat principal segue em uma linha só. Mede o
+// escolhe)". O popover largo do chat principal quebra a nota em até duas
+// linhas (achado 9 da rodada 3). Mede o
 // retângulo do trecho dentro da caixa: cortado, o fim do trecho passa da
 // caixa; quebrado em duas linhas, fica dentro dela.
 import assert from 'node:assert/strict';
@@ -69,13 +70,14 @@ await withArtifacts('model-picker-narrow-livros',async ctx=>{
  await statusOnline(page);
  await freezeMotion(page);
 
- /* Largo do chat: a nota segue em uma linha só, como sempre foi. (O trecho
-    inteiro nela depende da fonte da plataforma — no Linux o Sonnet passa por
-    5px —, então o largo se guarda pela quebra, não pelo corte.) */
+ /* Largo do chat: a nota quebra em até duas linhas (achado 9 da rodada 3 de
+    UI/UX reverteu o D9: o preço cortava em "por milh…"). O trecho inteiro
+    nela depende da fonte da plataforma — no Linux o Sonnet passa por 5px —,
+    então o largo se guarda pela quebra em duas linhas, não pelo corte. */
  await openModelPop(page);
  const sonnetNote=page.locator(`${linha('#model-list','["anthropic","sonnet-5"]')} .model-row-note`);
- assert.equal(await sonnetNote.evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap','chat principal: a nota não quebra (o largo não muda)');
- assert.ok(await sonnetNote.evaluate(el=>el.getBoundingClientRect().height)<=20,'chat principal: a nota do Sonnet segue em uma linha');
+ assert.notEqual(await sonnetNote.evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap','chat principal: a nota quebra (o largo mudou no achado 9)');
+ assert.ok(await sonnetNote.evaluate(el=>el.getBoundingClientRect().height)<=36,'chat principal: a nota do Sonnet fica em no máximo duas linhas');
  await closeModelPop(page);
 
  /* Livros a 900 px: a coluna do tutor tem uns 275 px e o popover mora nela. */
@@ -92,7 +94,7 @@ await withArtifacts('model-picker-narrow-livros',async ctx=>{
  await exigirTudo(page,'Livros escuro a 900 px');
  await setTheme(page,'light');
  assert.deepEqual(errors,[],'nenhum erro de página');
- console.log('MODEL PICKER NARROW LIVROS PASSED: privacidade, preço e Automático inteiros a 900 px no Livros; o largo do chat segue em uma linha (#796).');
+ console.log('MODEL PICKER NARROW LIVROS PASSED: privacidade, preço e Automático inteiros a 900 px no Livros; o largo do chat quebra a nota em até duas linhas (achado 9 da rodada 3).');
 });
 
 async function exigirTudo(page,surface){
