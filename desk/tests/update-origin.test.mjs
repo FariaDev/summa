@@ -75,7 +75,7 @@ test('updateOrigin: rodando do código mantém o comportamento de hoje',()=>{
  assert.deepEqual(updateOrigin({packaged:false,deskDir:desk}),{kind:'source',path:'',worktree:false});
 });
 
-test('updateOrigin: instalação sem clone é a Release oficial',()=>{
+test('updateOrigin: instalação sem clone é a versão oficial',()=>{
  const root=tmp(),desk=path.join(root,'app','desk');
  fs.mkdirSync(desk,{recursive:true});
  assert.deepEqual(updateOrigin({packaged:true,deskDir:desk,home:root}),{kind:'normal',path:'',worktree:false});
@@ -89,7 +89,7 @@ test('updateOrigin: bundle ligado a um clone é pasta de desenvolvimento',()=>{
 
 /* O jeito normal de instalar é clonar o repositório público: dizer "pasta de
    desenvolvimento" ali seria falso para todo usuário, inclusive o autor. */
-test('updateOrigin: clone do repositório público é a Release oficial; fork e privado, não',()=>{
+test('updateOrigin: clone do repositório público é a versão oficial; fork e privado, não',()=>{
  const root=tmp();
  const cases=[
   ['https://github.com/FariaDev/summa.git','normal'],

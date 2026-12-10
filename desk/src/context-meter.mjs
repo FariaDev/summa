@@ -39,8 +39,13 @@ export function updateMeter(usage){
  if(!visible)return;
  const bar=meter.querySelector('i');if(bar)bar.setAttribute('style',statusCore.meterFill(nat));
  const em=meter.querySelector('em');if(em)em.textContent=statusCore.meterText(nat);
- const tip=t('meter.tip',{pct,used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
- meter.title=tip;
+ /* Balão e aria-description trazem o que a tela não mostra: o número exato
+    em linguagem simples ("2.140 de 200 mil tokens"). Nada de repetir a
+    porcentagem visível nem de citar o /compact — o botão Resumir está ao lado. */
+ const tip=t('meter.tip',{used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
+ const exact=t('meter.aria',{used:compactCount(usage.tokens),window:compactCount(usage.contextWindow)});
+ meter.title=exact;
+ meter.setAttribute('aria-description',exact);
  setMeterTip(tip);
 }
 /* O balão do medidor é árvore do núcleo (`core/statusview.bend` → `ctxTip`):

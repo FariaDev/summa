@@ -10,7 +10,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import fsModule, {existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
@@ -267,5 +267,35 @@ test('cartão de trecho: o recorte vai ao disco e volta na bandeja e na fila; um
     const other = {...excerpt, recorte: {x: 0, y: 0, largura: 595, altura: 286}};
     pending.saveTray(runtime, session, [], [], [excerpt, other, excerpt]);
     assert.deepEqual(pending.readPending(runtime, session).notebooks, [excerpt, other], 'dois trechos da mesma página ficam; o repetido sai');
+  });
+});
+
+/** `renameSync` falso que falha a primeira vez (EPERM do Windows) e delega nas demais. */
+function fakeRenameFailsOnce() {
+  let failures = 1;
+  return function renameFailsOnce(from, to) {
+    if (failures > 0) {
+      failures -= 1;
+      const error = new Error('EPERM: operation not permitted, rename');
+      error.code = 'EPERM';
+      throw error;
+    }
+    return renameSync(from, to);
+  };
+}
+
+/* Falha ao gravar a fila (#falhas, cenário 3): o erro sobe para quem chamou,
+   o arquivo anterior (inexistente aqui) não aparece pela metade e o payload
+   não é marcado como gravado — a nova tentativa grava a fila inteira. */
+test('falha na gravação da fila não marca o payload: a nova tentativa grava', (t) => {
+  withRuntime((runtime) => {
+    const session = join(runtime, SESSION);
+    const items = [{text: 'não me perde', refs: [], images: []}];
+    t.mock.method(fsModule, 'renameSync', fakeRenameFailsOnce());
+    assert.throws(() => pending.saveQueue(runtime, session, items, false), {code: 'EPERM'});
+    assert.equal(existsSync(fileOf(runtime)), false, 'sem rename, o arquivo da fila não nasce pela metade');
+    t.mock.restoreAll();
+    pending.saveQueue(runtime, session, items, false);
+    assert.deepEqual(readStore(runtime)[session].items.map((item) => item.text), ['não me perde'], 'a nova tentativa grava a fila');
   });
 });

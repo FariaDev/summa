@@ -20,7 +20,7 @@ const resize=async(ctx,page,width,height)=>{
  await layoutStable(page,'main');
 };
 const ORDER=['Começar','O tutor','Leitores de PDF','Chat lateral','Revisão','Calculadora','Atalhos'];
-const TITLES=['Summa ao lado, caderno do outro','Falar com o tutor','Ler e citar o material','Uma pergunta à parte','Voltar no que errou','Conta rápida, sem gastar tokens','Atalhos'];
+const TITLES=['Summa ao lado, caderno do outro','Falar com o tutor','Ler e citar o material','Uma pergunta à parte','Voltar no que errou','Conta rápida, sem gastar nada','Atalhos'];
 const current=page=>page.locator('.guide-nav-item[aria-current="page"]').textContent().then(t=>t.trim());
 const nav=page=>page.locator('.guide-nav-item').allTextContents().then(xs=>xs.map(x=>x.trim()));
 const measure=page=>page.evaluate(()=>{

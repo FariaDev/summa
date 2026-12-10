@@ -20,6 +20,8 @@ const {authorizeXopp}=require('./xopp-authorization.cjs');
 const {deskLayout}=require('./state-adapter.cjs');
 const {sanitizeCourseState}=require('./desk-state-sanitize.cjs');
 const {historyMediaHostFor}=require('./history-media-host.cjs');
+const {atomicWrite}=require('./json-file.cjs');
+const {causeText}=require('./src/error-detail.mjs');
 
 /* Matéria ativa e estado da mesa (#43 fase 2: saiu do main.cjs): troca de
    matéria, persistência do desk.json, sessões da matéria, registros de
@@ -88,8 +90,14 @@ function createCourseStateHost({live,runtime,FREE_ID,stateFile,courseStates,allo
  function persistDeskPayload(){
   const payload=deskPayload();
   if(payload===live.lastPersist)return;
+  /* Escrita atômica (#falhas, cenário 3/5): temporário + rename, como o
+     config — disco cheio no meio nunca trunca o desk.json. O payload só é
+     marcado como gravado depois do sucesso: se a escrita falha (disco cheio,
+     runtime removido), o próximo persist tenta de novo em vez de perder
+     aquela versão do estado em silêncio; a falha fica no log do host. */
+  try{atomicWrite(stateFile,payload);}
+  catch(error){appendLog('desk',`desk.json não gravado: ${causeText(error)}`);return;}
   live.lastPersist=payload;
-  try{fs.writeFileSync(stateFile,payload);}catch(e){console.error(e);}
  }
  /**
   * Fixa o destino da captura antes de consultar o applet.

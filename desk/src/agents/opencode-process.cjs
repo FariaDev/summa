@@ -415,7 +415,7 @@ function startOpenCodeServer({binary = '', cwd = '', env = process.env, timeoutM
       if (error) { stop(); reject(error); } else resolve(value);
     };
     const onAbort = () => finish(Error(message('tutor.error.cancelled')));
-    const timer = setTimeout(() => finish(Error(message('err.opencode.startTimeout', {seconds: Math.round(timeoutMs / 1000)}))), timeoutMs);
+    const timer = setTimeout(() => { log('opencode', `sem anúncio de porta em ${Math.round(timeoutMs / 1000)}s; saída: ${output.slice(-300)}`); finish(Error(message('err.opencode.startTimeout'))); }, timeoutMs);
     signal?.addEventListener('abort', onAbort, {once: true});
     child.stdout?.setEncoding('utf8');
     child.stdout?.on('data', (chunk) => {
@@ -427,12 +427,13 @@ function startOpenCodeServer({binary = '', cwd = '', env = process.env, timeoutM
     const stderrLogger = createStderrLogger({log, secrets});
     child.stderr?.setEncoding('utf8');
     child.stderr?.on('data', (chunk) => stderrLogger.push(chunk));
-    child.on('error', (/** @type {NodeJS.ErrnoException} */ error) => finish(Error(message('err.opencode.spawnFailed', {cause: error.code || error.message}))));
+    child.on('error', (/** @type {NodeJS.ErrnoException} */ error) => { log('opencode', `falha ao abrir: ${error.code || error.message}`); finish(Error(message('err.opencode.spawnFailed'))); });
     child.on('exit', (code) => {
       exited = true;
       stderrLogger.flush();
       clearLedger();
-      finish(Error(message('err.opencode.startExit', {code: String(code)})));
+      log('opencode', `saiu com código ${code} antes da porta; saída: ${output.slice(-300)}`);
+      finish(Error(message('err.opencode.startExit')));
       for (const fn of exitListeners) { try { fn(code); } catch { /* quem escuta não derruba o processo */ } }
     });
     /* O stdio fecha depois do `exit`: o que chegou nesse meio-tempo também

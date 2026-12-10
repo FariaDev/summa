@@ -229,7 +229,7 @@ export function createNotebookNotes({course, api, ask, review, error}) {
   /** @type {HTMLElement|null} */ (reader.querySelector('.notebook-note-edit'))?.focus();
  }
 
- /** Esc e Pronto salvam e voltam à leitura, como no Obsidian; se gravar
+ /** Esc e Salvar salvam e voltam à leitura, como no Obsidian; se gravar
      falhar (a nota mudou fora), o Esc pergunta se descarta. @param {{courseId:string,rel:string}} request @param {boolean} [leaving] */
  async function saveEdit(request, leaving = false) {
   const note = documentNote, content = editor?.value ?? '';

@@ -26,10 +26,10 @@ test('contagem para ler: mil, milhão com uma casa, e o limite onde 999,5 mil vi
 
 test('o uso do tutor: tudo, sem cache e nada informado', () => {
   assert.equal(usageLine({input: token(139400), output: token(17000), cache: token(573200)}, pt),
-    '139 mil tokens lidos · 17 mil escritos · 573 mil reaproveitados do cache');
-  assert.equal(usageLine({input: token(120), output: token(30), cache: missing}, pt), '120 tokens lidos · 30 escritos');
-  assert.equal(usageLine({input: missing, output: missing, cache: missing}, pt), 'O programa do tutor não informou o uso de tokens neste período.');
-  assert.equal(usageLine({input: token(120), output: token(30), cache: missing}, english), '120 tokens read · 30 written');
+    '139 mil lidos · 17 mil escritos · 573 mil reaproveitados');
+  assert.equal(usageLine({input: token(120), output: token(30), cache: missing}, pt), '120 lidos · 30 escritos');
+  assert.equal(usageLine({input: missing, output: missing, cache: missing}, pt), 'O programa do tutor não informou o uso neste período.');
+  assert.equal(usageLine({input: token(120), output: token(30), cache: missing}, english), '120 read · 30 written');
 });
 
 test('a frase do período: com sessões, uma sessão, sem sessão fechada e nada', () => {
