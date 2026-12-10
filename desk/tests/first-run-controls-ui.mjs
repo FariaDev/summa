@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {_electron as electron} from '@playwright/test';
 import {DESK,comPrazo,deskEnv,tinyPdf,withArtifacts,freezeMotion,resizeWindow} from './helpers.mjs';
@@ -22,11 +21,15 @@ const MIN_CONTROLS={welcome:7,tour:0,name:5,folder:2,tutor:4,tools:4,ready:3};
 /* Runtime em caminho curto de propósito: o resumo do Pronto imprime os
    caminhos da pasta e das notas, e caminho longo quebra linha e empurra os
    controles do fim para fora do painel — a medida passaria a depender do
-   checkout, não do layout. O entry mora na árvore do desk (só assim o
-   `require('electron')` resolve) e aponta appData/userData para cá. */
+   checkout, não do layout. No Windows o tmpdir do runner é longo demais
+   para isso, então o runtime mora na pasta de teste do desk (curta e
+   ignorada pelo git); no POSIX, /tmp/h-fr. O entry fica nessa mesma pasta
+   (só dentro da árvore do desk o `require('electron')` resolve) e aponta
+   appData/userData para o runtime. */
 function scenario(tag){
- const base=process.platform==='win32'?path.join(os.tmpdir(),'h-fr'):'/tmp/h-fr';
- const runtime=path.join(base,tag);
+ const runtime=process.platform==='win32'
+  ?path.join(DESK,'.test-runtime-fr',tag)
+  :path.join('/tmp/h-fr',tag);
  fs.rmSync(runtime,{recursive:true,force:true});
  const home=path.join(runtime,'home');
  fs.mkdirSync(home,{recursive:true});

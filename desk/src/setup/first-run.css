@@ -256,16 +256,18 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
    para cá), abaixo do texto do passo e ocupando o vazio em largura de
    conteúdo até ~360px de altura — os traços do PDF e da escrita da
    miniatura ficam legíveis. Só no passeio, que é texto curto: nos passos
-   com formulário (Boas-vindas, Nome, PDFs, Tutor, Abas e Pronto) a coluna
-   sai de cena e o passo fica com o cartão inteiro — com a cena presente, a
+   com formulário (Boas-vindas, Nome, PDFs, Tutor, Abas e Pronto) a cena e
+   a fala saem e o passo fica com o cartão inteiro — com a cena presente, a
    altura que sobrava para o passo rolava por dentro e cortava os controles
    pela metade a 900×650 (Tema e Cor de acento nas Boas-vindas; regressão
    da cena no cartão, rodada 5, achado 1). A fala vai junto: nesses passos
-   ela só repete o rótulo, a caixa da pasta ou o título. */
+   ela só repete o rótulo, a caixa da pasta ou o título. O aviso do config
+   corrompido mora na mesma coluna e fica: é persistente (#664), não
+   decoração — escondê-lo calaria o aviso no compacto. */
 @media (max-width:1100px){
  .setup-stage{flex-direction:column;justify-content:flex-start;gap:12px;padding:12px 16px}
  .setup-card .setup-scene-column{width:100%;flex:0 1 auto;min-height:0;margin-top:14px}
- .setup-card:not([data-step="tour"]) .setup-scene-column{display:none}
+ .setup-card:not([data-step="tour"]) .setup-scene,.setup-card:not([data-step="tour"]) .setup-speech{display:none}
  .setup-card .setup-scene{width:min(100%,624px);flex:0 1 360px;min-height:0}
  .setup-card .setup-scene svg{width:100%;height:100%}
  .setup-card .setup-speech{flex:none;max-width:560px}
