@@ -33,9 +33,8 @@
    instalado (o dos atalhos), reabrir com sinal de janela+lock e ler a
    versão nova do payload trocado. Não prova: integração desktop de uma
    instalação feita pela mão da pessoa (o smoke do `instalador-linux.yml`
-   cobre), FUSE em distros sem ele (o runner é ubuntu-24.04 de propósito:
-   o 26.04 não tem `libfuse2t64` nem `x11-utils`) nem Wayland (aqui é X11
-   sob xvfb).
+   cobre), FUSE em distros sem ele (o runner é ubuntu-26.04, #812) nem
+   Wayland (aqui é X11 sob xvfb).
 
    Uso (só no `ensaio-mac-linux.yml`): FROM_TAG=v1.5.1 TO_VERSION=v1.5.2
    node scripts/update-native-rehearsal.mts */
