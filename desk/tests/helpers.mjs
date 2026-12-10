@@ -360,6 +360,11 @@ export function teeElectronStdio(app,file,options){
   try{fs.appendFileSync(file,piece);}catch{/* diagnóstico é bônus */}
  };
  for(const stream of [proc?.stdout,proc?.stderr]){try{stream?.on?.('data',grava);}catch{/* stream sem leitor embutido */}}
+ /* Código de saída do main no mesmo tee (#821 rodada 3): o caso do
+    settings-controls (job 149019963049) saiu ≠0 depois do PASS sem stack em
+    nenhum dos dois processos; sem esta linha o relatório não diz se o main
+    saiu 1 (rejeição no encerramento) ou se o ≠0 nasceu no processo do teste. */
+ try{proc?.once?.('exit',(code,signal)=>grava(`\nelectron-main exit code=${code} signal=${signal||''}\n`));}catch{/* diagnóstico é bônus */}
 }
 
 /* Retrato dos recursos vivos do processo do teste (#821, segunda rodada): na
