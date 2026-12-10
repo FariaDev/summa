@@ -18,10 +18,11 @@ function resetAssistantBuffers(force=false){
     reset comum: recolhimento atrasado de outro turno, `agent_start` aceito
     no meio da fala ou reentrega não podem apagar identidade nem blocos —
     sem eles o guarda de mensagem estrangeira cega e o `message_end`
-    atrasado pinta na conversa atual (corrida do hunt-chat-troca). Troca de
-    conversa força o reset: o DOM passa a ser outro e a próxima mensagem
-    (outra identidade, no `message_start`) limpa os blocos pelo caminho
-    normal quando o turno recolhe encerrado. */
+    atrasado pinta na conversa atual (corrida do hunt-chat-troca). Só a
+    remontagem do histórico força o reset (`showHistory`): ali o DOM passa
+    a ser outro; o recolhimento por troca (`switched`) roda antes dela, com
+    o DOM ainda intacto, e forçar ali apagava a identidade com a fala em
+    voo (adoção de sessão do boot no meio do turno). */
  if(!force&&turnState.assistantId!=null&&!turnState.messageEnded)return;
  turnState.assistant=null;turnState.assistantText='';turnState.assistantId=null;turnState.assistantKey=null;turnState.assistantEnded=false;turnState.messageEnded=false;turnState.thinkingOpenKey=null;turnState.assistantBlocks.clear();assistantAnchors.clear();turnState.assistantLoose=[];
 }
@@ -374,7 +375,7 @@ function settleTurn({reason=''}={}){
  turnState.lastSettledTurn={log:turnState.turnLog,segs,runId:turnState.turnRunId};
  turnState.turnLog=null;turnState.turnTrack=null;turnState.turnClosed=true;
  turnState.turnPreview=null;turnState.turnPublished=false;
- resetAssistantBuffers(reason==='switched');
+ resetAssistantBuffers();
  clearInterval(turnState.liveTick);turnState.liveTick=0;
  clearTimeout(turnState.renderTimer);turnState.renderTimer=0;
 }
