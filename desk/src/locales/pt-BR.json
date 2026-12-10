@@ -2658,6 +2658,7 @@
   "sidechat.err.notAccepted": "A resposta não foi aceita. Confira as opções e tente de novo.",
   "sidechat.err.open": "Não foi possível abrir o chat lateral: {reason}",
   "sidechat.err.respond": "Não foi possível responder. Tente de novo.",
+  "sidechat.err.refused": "O chat lateral recusou a mensagem.",
   "sidechat.err.uncertainDelivery": "A entrega desta mensagem está incerta.",
   "sidechat.err.unknown": "falha desconhecida",
   "sidechat.moreAria": "Mais opções do chat lateral",
