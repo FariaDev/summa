@@ -36,11 +36,14 @@ await withArtifacts('smoke',async ctx=>{
 assert.deepEqual(shell.menu,['page-shot','more-zoom','invert','rotate','nav','collapse'],'Mais opções na ordem da moldura do leitor');
  assert.equal(shell.scaffold,0,'o andaime data-icon sai do DOM');
  assert.equal(shell.cls,'pdf-document');assert.equal(shell.pageCls,'pdf-page');assert.equal(shell.first,'1');
- assert.match(shell.style,/^width:\d+(\.\d+)?px;height:\d+(\.\d+)?px$/,'a página é a âncora medida (style do Bend)');
+ /* O Chromium serializa o `style` com espaço e `;` final quando o CSSOM
+    tocou a caixa (`width: 515px; height: 666.471px;`, run 48588177953 da
+    #891); o contrato é a âncora medida, não a grafia da serialização. */
+ assert.match(shell.style,/^width:\s*\d+(\.\d+)?px;\s*height:\s*\d+(\.\d+)?px;?$/,'a página é a âncora medida (style do Bend)');
  assert.ok(shell.count>=2,'o documento lista todas as páginas');
  const anchors=await page.evaluate(()=>[...document.querySelector('.pdf-panel .pdf-document').children].map(el=>({page:el.dataset.page,style:el.getAttribute('style')})));
  assert.deepEqual(anchors.map(a=>a.page),anchors.map((_,i)=>String(i+1)),'âncoras das páginas em ordem (data-page)');
- assert.ok(anchors.every(a=>/^width:[\d.]+px;height:[\d.]+px$/.test(a.style)),'cada página guarda a caixa medida pelo host (style do Bend)');
+ assert.ok(anchors.every(a=>/^width:\s*[\d.]+px;\s*height:\s*[\d.]+px;?$/.test(a.style)),'cada página guarda a caixa medida pelo host (style do Bend)');
  await page.locator('.pdf-panel').first().locator('.pdf-viewport').click({position:{x:30,y:30}});await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.page-number').value==='2');
  assert.match(await page.title(),/p\. 2/,'window title carries the open page');
  assert.equal(await page.locator('.page-number').nth(1).inputValue(),'1');

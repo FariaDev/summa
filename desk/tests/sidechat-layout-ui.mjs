@@ -71,7 +71,37 @@ const style=(page,selector,prop)=>page.locator(selector).evaluate((el,name)=>get
    o mesmo campo e o mesmo botão. Compara os estilos calculados dos dois no
    mesmo estado: com o campo vazio o lateral desliga o Enviar (#157, rodada 2),
    então o texto igual nos dois campos deixa os botões na forma ativa. */
+/* Pronto para digitar = condição, não prazo (#821): o `fill` cru estourou
+   30 s "waiting for element to be visible, enabled and editable" no Windows
+   (run 48591105277 da #891) com o elemento resolvido e `contenteditable=
+   "true"` — o log não dizia caixa, editor nem ancestral. A espera nomeia a
+   condição (caixa com tamanho, CM montado, editável) e, ao estourar, o erro
+   carrega o retrato da cadeia para a próxima ocorrência se diagnosticar. */
+async function promptPronto(page){
+ const pronto=()=>{const el=document.querySelector('#prompt');if(!el)return false;
+  const r=el.getBoundingClientRect();
+  return r.width>0&&r.height>0&&el.contentEditable==='true'&&!!el.closest('.cm-editor');};
+ /* Foco primeiro: editor ainda não medido tem caixa 0 até o CM medir no
+    foco — esperar a caixa sem focar esperaria para sempre. */
+ await page.locator('#prompt').evaluate(el=>el.focus()).catch(()=>{});
+ try{
+  await page.waitForFunction(pronto,undefined,{timeout:30000});
+ }catch(error){
+  const retrato=await page.evaluate(()=>{
+   const el=document.querySelector('#prompt');
+   if(!el)return 'sem #prompt';
+   const r=el.getBoundingClientRect(),cadeia=[];
+   for(let no=el;no&&cadeia.length<8;no=no.parentElement){
+    const cs=getComputedStyle(no),b=no.getBoundingClientRect();
+    cadeia.push(`${no.tagName.toLowerCase()}${no.id?`#${no.id}`:''}${no.className&&typeof no.className==='string'?`.${no.className.trim().split(/\s+/).join('.')}`:''} hidden=${no.hidden} inert=${no.inert} display=${cs.display} visibility=${cs.visibility} ${Math.round(b.width)}x${Math.round(b.height)}`);
+   }
+   return `prompt ${Math.round(r.width)}x${Math.round(r.height)} contentEditable=${el.contentEditable} cm-editor=${!!el.closest('.cm-editor')} body=${document.body.className} | ${cadeia.join(' <- ')}`;
+  }).catch(()=>'(retrato indisponível)');
+  throw Error(`o prompt do tutor não ficou pronto em 30 s (${retrato}); esperado: caixa >0, contenteditable=true e .cm-editor montado: ${error.message}`);
+ }
+}
 async function assertSameBox(page,label){
+ await promptPronto(page);
  await page.locator('#prompt').fill('texto da casa');
  await page.locator('#sidechat-prompt').fill('texto da casa');
  const pairs=[
