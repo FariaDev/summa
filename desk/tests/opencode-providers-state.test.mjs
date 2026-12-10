@@ -10,12 +10,13 @@ const keyMethod = (id = '') => ({...(id ? {id} : {}), type: 'key', label: 'API k
 const oauthMethod = (id, label = 'Browser') => ({id, type: 'oauth', label});
 
 test('lista pronta só com linhas-reserva (catálogo frio) ainda não é a carregada', () => {
- const cold = providersResult({state: 'ready', binary: '/bin/opencode', list: {data: []}});
+ const ready = (list) => providersResult({state: 'ready', binary: '/bin/opencode', ...providerView(list)});
+ const cold = ready({data: []});
  assert.equal(cold.state, 'ready');
  assert.equal(providersSettled(cold), false, 'serve recém-subido devolve lista vazia: o painel não pode travar nela');
- const warm = providersResult({state: 'ready', binary: '/bin/opencode', list: {data: [integration('openai', {methods: [oauthMethod('chatgpt-token-sharing')]})]}});
+ const warm = ready({data: [integration('openai', {methods: [oauthMethod('chatgpt-token-sharing')]})]});
  assert.equal(providersSettled(warm), true, 'com métodos de verdade, o resultado trava como carregado');
- const othersOnly = providersResult({state: 'ready', binary: '/bin/opencode', list: {data: [integration('anthropic', {methods: [keyMethod()]})]}});
+ const othersOnly = ready({data: [integration('anthropic', {methods: [keyMethod()]})]});
  assert.equal(providersSettled(othersOnly), true, 'outros serviços na lista também contam como catálogo assentado');
  assert.equal(providersSettled({state: 'loading', providers: [], others: []}), false);
  assert.equal(providersSettled({state: 'missing', providers: [], others: []}), false);
