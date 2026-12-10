@@ -199,6 +199,14 @@ body[data-first-run] #setup{
 :root[data-pdf-dark=soft]{--pdf-dark-filter:invert(.85) hue-rotate(180deg) brightness(.92);--pdf-dark-paper:#232323}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
+/* Primeira pintura (#836): com o idioma inicial em inglês, o script inline do
+   <head> põe `i18n-pending` no <html> e o texto dos fallbacks em PT fica
+   transparente até o catálogo aplicar (a classe sai em ui-text.mjs). Só o
+   glifo some: fundo, borda, ícone e a caixa do layout ficam, então nada
+   desloca. O texto do composer é light DOM e cai na mesma regra. */
+html.i18n-pending body,html.i18n-pending body *{color:transparent!important;text-shadow:none!important;caret-color:transparent}
+html.i18n-pending *::placeholder{color:transparent!important;-webkit-text-fill-color:transparent}
+html.i18n-pending svg text{fill:transparent}
 /* Acessibilidade (src/settings/accessibility-preferences.mjs). Mais contraste:
    o texto secundário e as bordas sobem um degrau na escala de cinzas (texto
    secundário ≥ 7:1, borda ≥ 3:1 sobre a superfície). Sublinhar links: tudo o
