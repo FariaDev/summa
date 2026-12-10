@@ -47,8 +47,10 @@ function deskRelative(rel: string): string {
 }
 
 function testCommand(tests: string[]): string {
+  /* SUMMA_MUTANTES reduz só aqui o teste de estresse do #664 (#750): ele roda
+     a cada mutante e custava ~15 s por rodada na suíte inteira. */
   const args = [process.execPath, '--test', '--test-concurrency=2', '--test-timeout=180000', ...tests.map(deskRelative)];
-  return args.map(quote).join(' ');
+  return `SUMMA_MUTANTES=1 ${args.map(quote).join(' ')}`;
 }
 
 /**
