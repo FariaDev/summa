@@ -1,0 +1,280 @@
+{
+  "os": "linux",
+  "platform": "linux",
+  "caso": "sem-opencode",
+  "passos": {
+    "welcome": {
+      "step": "welcome",
+      "title": "Boas-vindas à Summa.",
+      "speech": "Vamos preparar a Summa.",
+      "next": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Começar"
+      },
+      "back": {
+        "exists": true,
+        "shown": false,
+        "disabled": false,
+        "text": "Voltar"
+      },
+      "pi": null,
+      "piText": null,
+      "tutorTitle": null,
+      "tutorText": null,
+      "connect": {
+        "exists": false,
+        "shown": false,
+        "disabled": null,
+        "text": null
+      },
+      "install": {
+        "exists": false,
+        "shown": false,
+        "disabled": null,
+        "text": null
+      },
+      "installDone": null,
+      "providers": [],
+      "providersText": null,
+      "loginHint": null,
+      "summaryDt": [
+        "Matéria",
+        "PDFs",
+        "Notas",
+        "Tutor",
+        "Idioma"
+      ],
+      "summaryDd": [
+        "",
+        "· 0 PDFs",
+        "<runtime-temporario>/home/Documents/Summa",
+        "Desligado",
+        "Português"
+      ],
+      "dataPath": null,
+      "free": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Estudar sem matéria"
+      },
+      "help": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Como a Summa funciona"
+      },
+      "visibleText": "Summa Estudar sem matéria Como a Summa funciona Nova matéria Livre Vamos preparar a Summa. 1 Boas-vindas 2 Como funciona 3 Nome 4 PDFs 5 Tutor 6 Abas 7 Pronto Boas-vindas à Summa. Idioma da Summa Português do Brasil English Tema Sistema Claro Escuro Cor de acento Grafite Violeta Começar"
+    },
+    "tutor": {
+      "step": "tutor",
+      "title": "Oi. Eu sou o tutor.",
+      "speech": null,
+      "next": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Pular por agora"
+      },
+      "back": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Voltar"
+      },
+      "pi": "missing",
+      "piText": "Nenhum tutor instalado. Instale o OpenCode para começar.",
+      "tutorTitle": "Oi. Eu sou o tutor.",
+      "tutorText": "Opcional. Roda no seu computador. A conta fica no OpenCode.",
+      "connect": {
+        "exists": false,
+        "shown": false,
+        "disabled": null,
+        "text": null
+      },
+      "install": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Instalar o OpenCode"
+      },
+      "installDone": null,
+      "providers": [],
+      "providersText": "",
+      "loginHint": null,
+      "summaryDt": [
+        "Matéria",
+        "PDFs",
+        "Notas",
+        "Tutor",
+        "Idioma"
+      ],
+      "summaryDd": [
+        "Cálculo I",
+        "<runtime-temporario>/pdfs/Calculo · 1 PDF",
+        "<runtime-temporario>/home/Documents/Summa",
+        "Desligado",
+        "Português"
+      ],
+      "dataPath": null,
+      "free": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Estudar sem matéria"
+      },
+      "help": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Como a Summa funciona"
+      },
+      "visibleText": "Summa Português · English Estudar sem matéria Como a Summa funciona Cálculo I Livre Limites.pdf Boas-vindas Como funciona Nome PDFs 5 Tutor 6 Abas 7 Pronto Oi. Eu sou o tutor. Opcional. Roda no seu computador. A conta fica no OpenCode. Nenhum tutor instalado. Instale o OpenCode para começar. Instalar o OpenCode Escolher manualmente… Configurações do tutor Voltar Pular por agora"
+    },
+    "ready": {
+      "step": "ready",
+      "title": "A mesa de Cálculo I está pronta.",
+      "speech": "Tudo pronto. Crie a matéria para começar.",
+      "next": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Criar a matéria"
+      },
+      "back": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Voltar"
+      },
+      "pi": "missing",
+      "piText": null,
+      "tutorTitle": null,
+      "tutorText": null,
+      "connect": {
+        "exists": false,
+        "shown": false,
+        "disabled": null,
+        "text": null
+      },
+      "install": {
+        "exists": true,
+        "shown": false,
+        "disabled": false,
+        "text": "Instalar o OpenCode"
+      },
+      "installDone": null,
+      "providers": [],
+      "providersText": null,
+      "loginHint": null,
+      "summaryDt": [
+        "Matéria",
+        "PDFs",
+        "Notas",
+        "Tutor",
+        "Idioma"
+      ],
+      "summaryDd": [
+        "Cálculo I",
+        "<runtime-temporario>/pdfs/Calculo · 1 PDF",
+        "<runtime-temporario>/home/Documents/Summa",
+        "Desligado",
+        "Português"
+      ],
+      "dataPath": "<runtime-temporario>/home/Documents/Summa",
+      "free": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Estudar sem matéria"
+      },
+      "help": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Como a Summa funciona"
+      },
+      "visibleText": "Summa Português · English Estudar sem matéria Como a Summa funciona Cálculo I Livre Limites.pdf Tudo pronto. Crie a matéria para começar. Boas-vindas Como funciona Nome PDFs Tutor Abas 7 Pronto A mesa de Cálculo I está pronta. Matéria Cálculo I PDFs <runtime-temporario>/pdfs/Calculo · 1 PDF Notas <runtime-temporario>/home/Documents/Summa Trocar a pasta Tutor Desligado Idioma Português Conferir O Conferir vai usar Xournal++. Mais opções Voltar Criar a matéria"
+    },
+    "tutorInstalado": {
+      "step": "tutor",
+      "title": "Oi. Eu sou o tutor.",
+      "speech": null,
+      "next": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Pular por agora"
+      },
+      "back": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Voltar"
+      },
+      "pi": "found",
+      "piText": "Encontrado: OpenCode",
+      "tutorTitle": "Oi. Eu sou o tutor.",
+      "tutorText": "Opcional. Roda no seu computador. A conta fica no OpenCode.",
+      "connect": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Chamar o tutor"
+      },
+      "install": {
+        "exists": false,
+        "shown": false,
+        "disabled": null,
+        "text": null
+      },
+      "installDone": "OpenCode 2.4.6 instalado.",
+      "providers": [
+        {
+          "text": "Copiar",
+          "disabled": false,
+          "shown": true
+        }
+      ],
+      "providersText": "Entrar com uma contaOpenCode não encontrado. Instale na primeira abertura ou aponte o executável.opencode auth loginCopiar",
+      "loginHint": null,
+      "summaryDt": [
+        "Matéria",
+        "PDFs",
+        "Notas",
+        "Tutor",
+        "Idioma"
+      ],
+      "summaryDd": [
+        "Cálculo I",
+        "<runtime-temporario>/pdfs/Calculo · 1 PDF",
+        "<runtime-temporario>/home/Documents/Summa",
+        "Desligado",
+        "Português"
+      ],
+      "dataPath": null,
+      "free": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Estudar sem matéria"
+      },
+      "help": {
+        "exists": true,
+        "shown": true,
+        "disabled": false,
+        "text": "Como a Summa funciona"
+      },
+      "visibleText": "Summa Português · English Estudar sem matéria Como a Summa funciona Cálculo I Livre Limites.pdf Boas-vindas Como funciona Nome PDFs 5 Tutor 6 Abas 7 Pronto Oi. Eu sou o tutor. Opcional. Roda no seu computador. A conta fica no OpenCode. Encontrado: OpenCode Chamar o tutor OpenCode 2.4.6 instalado. Configurações do tutor Entrar com uma conta OpenCode não encontrado. Instale na primeira abertura ou aponte o executável. opencode auth login Copiar Voltar Pular por agora"
+    }
+  },
+  "errosPagina": [],
+  "errosConsole": [],
+  "errosLog": [],
+  "msPrimeiraTelaUsavel": 1430,
+  "msAtePassoTutor": 2587,
+  "msInstalarOpenCode": 4825,
+  "msTotal": 7707
+}

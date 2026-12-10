@@ -11,12 +11,9 @@ name: Primeira abertura limpa
 # Os testes de janela de verdade rodam aqui sob o harness dos testes
 # (`DESK_TEST`), como em todo `npm run ui`: não prova o instalador/.app/
 # AppImage nem o Gatekeeper da primeira abertura de app baixado — isso é o
-# ensaio de instalação de cada sistema. Roda à mão (`workflow_dispatch`);
-# o gatilho de `push` da branch do ensaio é temporário e sai antes do merge.
+# ensaio de instalação de cada sistema. Roda à mão (`workflow_dispatch`).
 on:
   workflow_dispatch:
-  push:
-    branches: [primeira-abertura]
 
 permissions:
   contents: read
