@@ -259,7 +259,9 @@ const {onDraftInput,saveDraftNow,clearLocalDraft,restoreDraft,mirrorDraft,restor
 /* ---------- ciclo de vida ---------- */
 
 function currentRefs(){
- return (S.panels||[]).filter(panel=>panel.path).map(panel=>({path:panel.path,page:panel.page||1}));
+ /* Leitor que invalidou o PDF fica fora do escopo, como no "Vai junto" do
+    tutor (refs() em state.mjs; rodada 4, achado 7). */
+ return (S.panels||[]).filter(panel=>panel.path&&!panel.failReason).map(panel=>({path:panel.path,page:panel.page||1}));
 }
 
 export function setSidechatVisible(visible){

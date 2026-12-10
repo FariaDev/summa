@@ -357,6 +357,15 @@ await withArtifacts('leitor-falha',async ctx=>{
  assert.equal(failed.retry,'Abrir outro','o painel oferece uma saída');
  assert.equal(failed.aria,'Abrir outro PDF','a saída tem nome acessível');
  assert.equal(failed.sheet,false,'a folha deu lugar à falha');
+ /* Rodada 4, achado 7: o PDF invalidado sai do "Vai junto" na origem — a
+    linha do composer não promete mais o Quebrado.pdf e refs() (a fonte do
+    envio) não o entrega ao tutor. */
+ const along=await page.evaluate(async()=>{
+  const {refs}=await import('./src/state.mjs');
+  return {summary:document.querySelector('#context-summary')?.textContent||'',refs:refs().map(ref=>ref.path.split('/').at(-1))};
+ });
+ assert.ok(!along.summary.includes('Quebrado.pdf'),`o "Vai junto" não promete o PDF quebrado (${along.summary})`);
+ assert.deepEqual(along.refs,[],'refs() exclui o leitor que invalidou o PDF');
  await shot(page,'falha-pdf-invalido.png');
 
  /* Arquivo removido: o painel diz que não encontrou, curto e sem caminho pessoal nem ENOENT cru. */

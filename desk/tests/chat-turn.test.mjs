@@ -133,6 +133,35 @@ test('(b) Parar no meio da fala: o fecho limpa âncoras e a fila solta do turno 
   assert.deepEqual(turnState.assistantLoose, [], 'a fila solta do turno parado não é adotada pelo turno novo');
 });
 
+/* Rodada 4, achado 3: Parar no meio da fala sem segmento vivo (o do stream
+   de texto nasce vazio e é destruído) deixava a resposta cortada sem marca.
+   O fecho parado põe a cabeça "Você parou…" sob a resposta; sem resposta
+   parcial ou com segmento vivo, nada nasce. */
+test('Parar com fala parcial e sem segmento vivo: a marca entra sob a resposta', () => {
+ turnoParadoAberto();
+ turnState.turnHadAnswer = true;
+ const box = document.querySelector('#messages');
+ const before = box.children.length;
+ const tailBefore = box.children.at(-1);
+ settleTurn({reason: 'stopped'});
+ assert.equal(box.children.length, before + 1, 'a marca entra no fim da conversa');
+ assert.notEqual(box.children.at(-1), tailBefore, 'o último nó é a marca nova, não o segmento destruído');
+ assert.equal(turnState.assistantId, null, 'a fronteira do Parar segue limpa');
+});
+
+test('Parar sem fala parcial não ganha marca; fecho comum com fala também não', () => {
+ turnoParadoAberto();
+ const box = document.querySelector('#messages');
+ const before = box.children.length;
+ settleTurn({reason: 'stopped'});
+ assert.equal(box.children.length, before, 'sem resposta parada, nenhuma marca nasce');
+ turnoParadoAberto();
+ turnState.turnHadAnswer = true;
+ const beforeCommon = box.children.length;
+ settleTurn({});
+ assert.equal(box.children.length, beforeCommon, 'só o Parar marca a resposta cortada');
+});
+
 test('fecho atrasado de outro turno preserva a mensagem aberta do turno corrente', () => {
   turnoParadoAberto();
   settleTurn({});
