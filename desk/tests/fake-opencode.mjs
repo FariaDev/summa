@@ -207,6 +207,7 @@ export function fakeReply(text) {
   *   tokens?: object, failTurn?: 'free-tier'|'free-limit'|'network'|'model-not-found'|'model-not-found-session-error'|'auth-invalid-grant'|'desk-error', turnDelayMs?: number, stream?: {deltas?: number, delayMs?: number}, log?: (entry: object) => void,
  *   queueLog?: (entry: object) => void, refusalLog?: (entry: object) => void,
  *   emptyCatalogReads?: number, partialCatalogReads?: number, catalogHiddenModels?: string[], announceModel?: boolean,
+ *   emptyIntegrationReads?: number,
  *   catalogDelayMs?: number, refuseModelTurn?: string, defaultModelStatus?: number, defaultModelNull?: boolean, defaultModelDelayMs?: number, modelPostDelayMs?: number,
  *   promptLog?: (value: string) => void, chaos?: string[], reviewDraft?: string, reviewDelayMs?: number,
  *   mcpBefore?: string, mcpAfter?: string, historyHoldFile?: string, mcpReplaceRecovers?: boolean,
@@ -243,6 +244,7 @@ export async function createFakeOpencodeServe(options = {}) {
   /* O `/api/model` real pode vir vazio ou parcial antes de os plugins de
      provedor assentarem (#528). O teste escolhe quantas leituras iniciais são
      vazias e quantas omitem `catalogHiddenModels`. */
+  let integrationEmptyReads = Math.max(0, Number(options.emptyIntegrationReads) || 0);
   const warmup = {
     emptyReads: Math.max(0, Number(options.emptyCatalogReads) || 0),
     partialReads: Math.max(0, Number(options.partialCatalogReads) || 0),
@@ -935,6 +937,9 @@ export async function createFakeOpencodeServe(options = {}) {
 
   function integrationRoute(req, res, body, bare) {
     if (req.method === 'GET' && bare === '/api/integration') {
+      /* O serve real recém-subido devolve a lista vazia até o catálogo
+         assentar; o teste escolhe quantas leituras iniciais são vazias. */
+      if (integrationEmptyReads > 0) { integrationEmptyReads--; return json(res, 200, {location: {directory: process.cwd()}, data: []}); }
       return json(res, 200, {location: {directory: process.cwd()}, data: integrations.map((item) => ({...item, connections: connections[item.id] || []}))});
     }
     const key = /^\/api\/integration\/([^/]+)\/connect\/key$/.exec(bare);
@@ -1170,6 +1175,7 @@ async function runAsBinary(argv) {
     loginModels: process.env.FAKE_OPENCODE_LOGIN_MODELS ? JSON.parse(process.env.FAKE_OPENCODE_LOGIN_MODELS) : [],
     ...(process.env.FAKE_OPENCODE_EMPTY_MODELS === '1' ? {models: []} : process.env.FAKE_OPENCODE_MANY_MODELS || process.env.FAKE_OPENCODE_SECOND_MODEL || process.env.FAKE_OPENCODE_TEXT_ONLY || process.env.FAKE_OPENCODE_FAIL ? {models: modelsFromEnv()} : {}),
     emptyCatalogReads: Number(process.env.FAKE_OPENCODE_EMPTY_CATALOG_READS || 0),
+    emptyIntegrationReads: Number(process.env.FAKE_OPENCODE_EMPTY_INTEGRATION_READS || 0),
     partialCatalogReads: Number(process.env.FAKE_OPENCODE_PARTIAL_CATALOG_READS || 0),
     catalogHiddenModels: String(process.env.FAKE_OPENCODE_CATALOG_HIDE || '').split(',').map((item) => item.trim()).filter(Boolean),
     announceModel: process.env.FAKE_OPENCODE_ANNOUNCE_MODEL === '1',
