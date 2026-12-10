@@ -20,6 +20,7 @@ const {visibleEngines,defaultVisibleEngine}=require('./visible-engines.cjs');
 const {sessionModelChoice}=require('./src/model-last.mjs');
 const {injectTurnMarks}=require('./src/agents/turn-marks.mts');
 const {oldOpenCode,readOpenCodeVersion,readOpenCodeVersionSync}=require('./src/agents/opencode-version.cjs');
+const {openCodeRuntimeBinary}=require('./src/agents/opencode-binary.cjs');
 const {message}=require('./src/i18n.mjs');
 
 /* Motor do tutor da conversa ativa (#43 fase 2: saiu do main.cjs): Claude
@@ -107,14 +108,21 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   return options=>detectClaude({...options,...(home?{home}:{})});
  }
  /* Nos testes de janela só valem o fake apontado por LEARNING_DESK_OPENCODE,
-    o caminho escolhido pelo próprio teste (`opencodePath`) e o shell de login
-    falso (`LEARNING_DESK_OPENCODE_SHELL`, #102): nenhum teste sobe o OpenCode
+    o caminho escolhido pelo próprio teste (`opencodePath`), a cópia da Mesa
+    no runtime (a mesma candidata de produção, #94 — sem ela a detecção não
+    enxerga o OpenCode que a primeira abertura acabou de instalar no runtime
+    temporário do teste) e o shell de login falso
+    (`LEARNING_DESK_OPENCODE_SHELL`, #102): nenhum teste sobe o OpenCode
     real do usuário (#57). */
+ function testModeLocalBinary(){
+  const candidates=[process.env.LEARNING_DESK_OPENCODE||'',live.config.opencodePath||'',openCodeRuntimeBinary({runtime})];
+  return [...new Set(candidates)].map(file=>{try{return fs.statSync(file).isFile()?file:'';}catch{return '';}}).find(Boolean)||'';
+ }
  function openCodeBinary(){
   const envPath=process.env.LEARNING_DESK_OPENCODE||'';
   const configuredPath=live.config.opencodePath||'';
   const testShell=TEST_MODE?(process.env.LEARNING_DESK_OPENCODE_SHELL||''):'';
-  const local=TEST_MODE?[...new Set([envPath,configuredPath])].map(file=>{try{return fs.statSync(file).isFile()?file:'';}catch{return '';}}).find(Boolean)||'':'';
+  const local=TEST_MODE?testModeLocalBinary():'';
   const found=TEST_MODE?local||(testShell?findOpenCodeInLoginShell({shellPath:testShell, env:process.env}):''):findOpenCodeLauncher({envPath,configuredPath,runtime});
   return found&&!oldOpenCode(readOpenCodeVersionSync(found))?found:'';
  }
@@ -128,7 +136,7 @@ function createTutorEngineHost({live,runtime,deskDir,TEST_MODE,FREE_ID}){
   const envPath=process.env.LEARNING_DESK_OPENCODE||'';
   const configuredPath=live.config.opencodePath||'';
   const testShell=TEST_MODE?(process.env.LEARNING_DESK_OPENCODE_SHELL||''):'';
-  const local=TEST_MODE?[...new Set([envPath,configuredPath])].map(file=>{try{return fs.statSync(file).isFile()?file:'';}catch{return '';}}).find(Boolean)||'':'';
+  const local=TEST_MODE?testModeLocalBinary():'';
   const find=TEST_MODE
    ?Promise.resolve(local||(testShell?findOpenCodeInLoginShellAsync({shellPath:testShell,env:process.env}):''))
    :findOpenCodeLauncherAsync({envPath,configuredPath,runtime});

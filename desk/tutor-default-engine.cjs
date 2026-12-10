@@ -13,6 +13,7 @@ const {findClaudeLauncher} = require('./src/agents/claude-environment.cjs');
 const {findOpenCodeLauncher} = require('./src/agents/opencode-process.cjs');
 const {findOpenCodeInLoginShell} = require('./src/agents/opencode-shell.cjs');
 const {oldOpenCode, readOpenCodeVersionSync} = require('./src/agents/opencode-version.cjs');
+const {openCodeRuntimeBinary} = require('./src/agents/opencode-binary.cjs');
 
 /** Ordem de preferência do release. */
 const ENGINE_ORDER = Object.freeze(['opencode', 'claude']);
@@ -36,7 +37,8 @@ function defaultEngineFrom(detected = {}) {
 
 /**
  * Detecta os motores instalados sem executá-los nem pedir login.
- * Em `testMode` só contam os fakes apontados pelo teste — o binário real do
+ * Em `testMode` só contam os fakes apontados pelo teste e a cópia da Mesa no
+ * runtime temporário do teste — o binário real do
  * usuário nunca decide o motor de uma janela de teste (#93). Fora dos testes,
  * caminhos configurados, instaladores usuais e PATH valem como sempre.
  * @param {{config?: {claudePath?: string, opencodePath?: string, runtimePath?: string}, deskDir?: string,
@@ -57,6 +59,9 @@ function detectTutorEngines({config = {}, env = process.env, home = '', platform
     : findClaudeLauncher({configuredPath: config.claudePath || '', ...(home ? {home} : {}), platform});
   const opencodePath = testMode
     ? existingFile(env.LEARNING_DESK_OPENCODE) || existingFile(config.opencodePath)
+    /* A cópia da Mesa no runtime também conta em testMode, como em produção
+       (#94): sem ela, quem instala na primeira abertura some da detecção. */
+    || (runtimeDir ? existingFile(openCodeRuntimeBinary({runtime: runtimeDir, platform})) : '')
     || (env.LEARNING_DESK_OPENCODE_SHELL ? findOpenCodeInLoginShell({shellPath: env.LEARNING_DESK_OPENCODE_SHELL, env, platform}) : '')
     : findOpenCodeLauncher({envPath: env.LEARNING_DESK_OPENCODE || '', configuredPath: config.opencodePath || '', ...(runtimeDir ? {runtime: runtimeDir} : {}), ...(home ? {home} : {}), env, platform});
   /* A 1.x tem o `serve` v2 incompleto: não conta como motor pronto (#93).
