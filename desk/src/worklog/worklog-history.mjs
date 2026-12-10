@@ -69,7 +69,7 @@ export function historyTurns(messages){
     if(line){
      const owner=/** @type {any} */ (turn);
      owner.reason='error';
-     pushStep({id:`erro-${owner.steps.length+1}`,kind:STEP.ERROR,status:'error',startedAt:at,endedAt:at,text:'',error:translate(line),results:[],resultText:''});
+     pushStep({id:`erro-${owner.steps.length+1}`,kind:STEP.ERROR,status:'error',startedAt:at,endedAt:at,text:'',error:translate(line),results:[],resultText:'',modelRefusal:true});
     }
     if(at){turn.time=at;turn.endedAt=Math.max(turn.endedAt,at);}
     continue;

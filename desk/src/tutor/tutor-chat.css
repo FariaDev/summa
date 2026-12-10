@@ -393,14 +393,17 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
    2026-11-11): parada ao lado do texto, e um brilho só atravessa as duas como
    uma peça. O host agrupa marca e título em `.work-shine`; a máscara percorre
    a linha inteira em 1,8 s. A tinta segue o tema e o acento: grafite no claro e
-   no escuro, violeta só no acento violeta. */
+   no escuro, violeta só no acento violeta. O piso da máscara é 75%: abaixo
+   disso o texto fora da faixa do brilho apagava (achado 6 da rodada 3 de
+   UI/UX — no piso antigo de 30% o "pensando" lia a 1,96:1); a 75% o pior
+   caso lê a 8,06:1 no claro e 9,53:1 no escuro (tests/uiux-r3b-css.test.mjs). */
 .work[data-live=true] .work-head{min-height:28px}
 .work[data-live=true] .work-mark{color:var(--fg)}
 .work-mark[data-lamp="thinking"]{color:var(--fg)}
 :root[data-accent=violet] .work-mark[data-lamp="thinking"]{color:var(--acc-violet-text)}
 .work-mark[data-lamp="thinking"] .thinking-mark,.work-mark[data-lamp="thinking"] .thinking-mark svg{display:block;width:18px;height:18px}
 .work-mark .thinking-mark-base{fill:currentColor}
-.work-shine{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;-webkit-mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 30%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 30%,transparent) 60% 100%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:work-shine calc(var(--t-loop) * 1.5) linear infinite}
+.work-shine{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;-webkit-mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 75%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 75%,transparent) 60% 100%);mask-image:linear-gradient(90deg,color-mix(in srgb,var(--mix-black) 75%,transparent) 0 40%,var(--mix-black) 50%,color-mix(in srgb,var(--mix-black) 75%,transparent) 60% 100%);-webkit-mask-size:300% 100%;mask-size:300% 100%;animation:work-shine calc(var(--t-loop) * 1.5) linear infinite}
 @keyframes work-shine{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
 @media (prefers-reduced-motion:reduce){.work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}}
 :root[data-motion=reduce] .work-shine{animation:work-breathe calc(var(--t-loop) * 5 / 3) var(--ease-move) infinite;-webkit-mask-image:none;mask-image:none}
@@ -419,6 +422,18 @@ h2{font-size:var(--fs-lg);font-weight:600;letter-spacing:-.01em;margin:0}
 .work-head[aria-expanded=true] .work-chevron .icon{transform:rotate(180deg)}
 .work-steps{display:flex;flex-direction:column;margin:0;padding:0}
 .work[data-expanded=false] .work-steps{display:none}
+/* Saída do turno falhado (achado 2 da rodada 3): o mesmo botão de refazer das
+   respostas e o atalho para o popover de modelo, sempre à vista — fora do
+   miolo recolhível, para valer também com o diário dobrado. */
+.work-error-actions{display:flex;align-items:center;gap:var(--space-2);margin-top:var(--space-2);padding-inline:var(--space-2);font-size:var(--fs-sm)}
+.work-error-actions .msg-retry{
+ display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;
+ border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--muted);
+}
+.work-error-actions .msg-retry:hover{background:var(--hover);color:var(--fg)}
+.work-error-actions .msg-retry:disabled{opacity:.4;pointer-events:none}
+.work-error-actions .msg-retry .icon{width:14px;height:14px}
+.work-error-actions .work-model-action{color:var(--accent-text)}
 /* Linha de leitura/ferramenta: ✓ (sucesso) · nome em mono · alvo em --muted ·
    duração à direita em mono. O alvo fica à vista mesmo com o passo aberto. */
 .work-step[data-row=tool] .step-toggle{align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2)}

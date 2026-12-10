@@ -143,8 +143,13 @@ await withArtifacts('model-indicator',async ctx=>{
  assert.equal(await page.evaluate(()=>document.activeElement?.id),'model-indicator','o foco volta ao indicador');
  /* clique fora fecha; clicar no indicador alterna */
  await openModelPop(page);
- /* o popover abre para cima, sobre o campo (#42): clicar fora é clicar nas mensagens */
- await page.locator('#messages').click({position:{x:20,y:20}});
+ /* o popover abre para cima, sobre o campo (#42): clicar fora é clicar nas mensagens,
+    acima do topo dele (as notas em duas linhas do achado 9 alongaram o popover) */
+ const outside=await page.evaluate(()=>{
+  const m=document.querySelector('#messages').getBoundingClientRect(),p=document.querySelector('#model-pop').getBoundingClientRect();
+  return {x:m.left+20,y:Math.max(m.top+5,p.top-12)};
+ });
+ await page.mouse.click(outside.x,outside.y);
  await page.locator('#model-pop').waitFor({state:'hidden'});
  await openModelPop(page);
  await indicator.click();
