@@ -77,7 +77,7 @@
 .calc-hist-head h3{margin:0;font-size:var(--fs-xs);font-weight:600;color:var(--muted)}
 #calc-clear{height:24px;padding:0 var(--space-2);border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;font-size:var(--fs-xs);color:var(--muted)}
 #calc-clear:hover:not(:disabled){background:var(--hover);color:var(--fg)}
-#calc-clear:disabled{opacity:.45;cursor:default}
+#calc-clear:disabled{cursor:default}
 .calc-hist-empty{margin:0;padding:var(--space-1) 0;font-size:var(--fs-xs);color:var(--faint)}
 /* Três linhas de 28px cabem; mais que isso rola dentro da lista. */
 #calc-history{max-height:84px;overflow:auto;font-size:var(--fs-xs)}
