@@ -104,15 +104,16 @@ function openPop(selector){
    com a borda direita alinhada à dele, sem sair da caixa; os menus do
    cabeçalho seguem presos à borda de cima. No Campo o indicador fica embaixo
    da caixa: o popover nasce acima da caixa, para não cobrir o campo nem o
-   Enviar; em janela baixa, onde ele não cabe ali, nasce acima da fileira da
-   caixa (cobre o campo, como antes do Campo, mas nunca o Enviar). */
+   Enviar; em janela baixa, onde não há pelo menos 400px acima da caixa
+   (o fitPop corta a altura e a lista rola), nasce acima da fileira da caixa
+   (cobre o campo, como antes do Campo, mas nunca o Enviar). */
 function anchorPop(el,trigger){
  const host=el.offsetParent||el.parentElement;if(!host||!trigger)return;
  const field=trigger.closest('#composer-foot')?$('#composer-box'):null;
  const ceiling=$('#chat .chat-head')?.getBoundingClientRect().bottom??0;
  el.style.maxHeight='';
  const row=field?.querySelector('.composer-actions');
- const base=field?(field.getBoundingClientRect().top-ceiling-12>=el.offsetHeight?field:row||trigger):trigger;
+ const base=field?(field.getBoundingClientRect().top-ceiling-12>=400?field:row||trigger):trigger;
  const box=host.getBoundingClientRect(),at=trigger.getBoundingClientRect(),gutter=8;
  el.style.top='auto';el.style.right='auto';
  el.style.bottom=`${Math.round(box.bottom-base.getBoundingClientRect().top+4)}px`;
