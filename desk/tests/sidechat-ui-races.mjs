@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {withArtifacts,launchDesk,newRuntime,seedCourse,writeConfigJson,tinyPdf,statusOnline} from './helpers.mjs';
+import ptBR from '../src/locales/pt-BR.json' with {type: 'json'};
 
 /* Chat lateral — corridas do frontend (finding R2 1–5) com bridge CONTROLADO:
    nada de IPC real aqui; o `setSidechatBridge` do módulo recebe um fake que
@@ -155,6 +156,14 @@ await withArtifacts('lateral-corridas',async ctx=>{
  await page.evaluate(()=>window.__sc.resolve({sent:false,retryable:true,error:'recusado de novo'}));
  await page.waitForFunction(()=>window.__sc.state().then(s=>!s.sending));
  assert.equal(await page.locator('#sidechat-prompt').inputValue(),'E','a recusa não sobrescreve o texto novo do usuário');
+ /* Recusa sem `error` (#688): o aviso é a frase do catálogo, não um literal. */
+ await page.locator('#sidechat-prompt').fill('G');
+ await page.locator('#sidechat-send').click();
+ await page.evaluate(()=>window.__sc.resolve({sent:false,retryable:true}));
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('recusou a mensagem'));
+ const toastText=(await page.locator('#toast').textContent()).replace(/\s+/g,' ').trim();
+ assert.equal(toastText,ptBR['sidechat.err.refused'],'sem error, o toast é a frase do catálogo');
+ assert.equal(await page.locator('#sidechat-prompt').inputValue(),'G','a recusa sem erro devolve o texto ao campo');
 
  /* ---- 4. Entrega incerta: bolha fica, o estado marca uncertain e só o Novo sai ---- */
  await page.locator('#sidechat-prompt').fill('F');

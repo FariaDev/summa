@@ -2659,6 +2659,7 @@
   "sidechat.err.notAccepted": "The answer was not accepted. Check the options and try again.",
   "sidechat.err.open": "Could not open the side chat: {reason}",
   "sidechat.err.respond": "Could not answer. Try again.",
+  "sidechat.err.refused": "The side chat refused the message.",
   "sidechat.err.uncertainDelivery": "The delivery of this message is uncertain.",
   "sidechat.err.unknown": "unknown failure",
   "sidechat.moreAria": "More side chat options",
