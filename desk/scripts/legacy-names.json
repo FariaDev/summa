@@ -151,7 +151,6 @@
     "src/generated/mesaqollayout.core.js",
     "src/generated/mesaqolpalette.core.js",
     "tests/mesa-activity-host.test.mjs",
-    "tests/mesa-claude-activity-ui.mjs",
     "tests/mesa-interactive-ui.mjs"
   ]
 }
