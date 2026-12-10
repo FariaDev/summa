@@ -74,6 +74,18 @@ test('arquivo preso liquida no prazo com o silêncio e as últimas linhas (#612)
  assert.match(out.text,/estourou o prazo de 1s em hang-exit-test\.mjs; última saída há \d+s antes do prazo/);
  assert.match(out.text,/PENDURA antes da trava/);
  assert.match(out.text,/últimas linhas da saída:/);
+ /* #821: o relatório do estouro traz o retrato da árvore viva (raiz com o
+    comando dela) e declara as portas, em vez de só o silêncio. */
+ assert.match(out.text,/diagnóstico do corredor — árvore viva e portas em escuta \(raiz pid \d+\):/);
+ assert.match(out.text,/hang-exit-test\.mjs/);
+ assert.match(out.text,/portas em escuta da árvore|nenhuma porta em escuta/);
+ assert.match(out.text,/última atividade do Electron \(stdout\/stderr do main\):/);
+});
+
+test('a cauda do Electron entra no relatório do estouro (#821)',{timeout:20000},async()=>{
+ const out=await runFile(FIXTURES,'hang-exit-test.mjs',{block:'pendura-com-diag',timeout:1200,grace:500});
+ assert.equal(out.timedOut,true);
+ assert.match(out.text,/electron fake: linha do stderr do main/);
 });
 
 test('trava depois do PASS é repetida uma vez, marcada como repetida, e a segunda tentativa vale (#612)',{timeout:30000},async()=>{
@@ -138,11 +150,11 @@ test('a linha de status de repetido carrega o estouro; a normal não carrega nad
  assert.match(formatStatusLine({status:'falha',retried:true,timeoutSeconds:300},'cards-ui.mjs',605),/^FALHA \(repetido após estouro de 300s\) /);
 });
 
-/** App fake que nunca fecha: o prazo do runAppClose tem de liquidar rápido. */
+/** App fake que nunca fecha nem sai: o prazo do runAppClose tem de liquidar rápido. */
 function hangingApp(){
  return {
   close:()=>new Promise(()=>{}),
-  process:()=>({pid:999999,exitCode:1,signalCode:null,stdio:[],once(){}}),
+  process:()=>({pid:999999,exitCode:null,signalCode:null,stdio:[],once(){}}),
   evaluate:async()=>{},
  };
 }
@@ -151,6 +163,16 @@ test('app.close() preso liquidado no prazo força o fechamento e diz isso (#612)
  const started=Date.now();
  await assert.rejects(runAppClose(hangingApp(),{timeout:150}),/o app\.close\(\) não terminou.*fechamento forçado pelo closeApp/);
  assert.ok(Date.now()-started<10000,'não ficou preso no close cru');
+});
+
+/* #821 rodada 2: com o Electron já saído pelo closeApp, o app.close() do
+   Playwright repetiria o evaluate de quit num main morto — pendurado ali,
+   ele segura os transportes e o loop do teste. Processo saído dispensa. */
+test('app já saído dispensa o app.close() (#821)',async()=>{
+ let closed=false;
+ const app={close:async()=>{closed=true;},process:()=>({pid:999999,exitCode:0,signalCode:null,stdio:[],once(){}}),evaluate:async()=>{}};
+ await runAppClose(app,{timeout:1000});
+ assert.equal(closed,false,'o close do Playwright nem é chamado com o processo já morto');
 });
 
 test('app.close() que responde passa direto, sem forçar nada (#612)',async()=>{

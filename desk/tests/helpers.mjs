@@ -7,9 +7,9 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {testEnv} from './electron-env.mjs';
 import {fakeEngineLauncher} from './fake-executable.mjs';
 import {primeHiddenFrames} from './frame-prime.mjs';
-import {closeApp,runAppClose} from './proc-tree.mjs';
+import {closeApp,processStartTime,runAppClose} from './proc-tree.mjs';
 import {appendTimingRow} from './suite-tempos.mjs';
-import {trackTempDir} from './temp-dir.mjs';
+import {removeDirBounded,trackTempDir} from './temp-dir.mjs';
 
 export {fakeEngineLauncher};
 
@@ -105,7 +105,7 @@ const ARTIFACTS=path.join(DESK,'tests','artifacts');
 const createdRuntimes=new Set();
 process.once('exit',code=>{
  if(code!==0||process.env.MESA_KEEP_RUNTIME==='1')return;
- for(const dir of createdRuntimes){try{fs.rmSync(dir,{recursive:true,force:true});}catch{}}
+ for(const dir of createdRuntimes){try{removeDirBounded(dir,{deadlineMs:2000});}catch{/* teto do #821: faxina não segura o exit */}}
 });
 
 /* Pasta de evidência com nome fixo: some quando o processo termina com 0
@@ -310,7 +310,7 @@ function recordLaunchTime(app,startedAt,launchedAt){
  if(!file)return;
  const row={file:path.basename(process.argv[1]||''),launchMs:launchedAt-startedAt};
  app.firstWindow({timeout:30000})
-  .then(page=>page.waitForFunction(()=>document.readyState==='complete'&&new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))))
+  .then(page=>page.waitForFunction(()=>document.readyState==='complete'&&new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)))),undefined,{timeout:30000}))
   .then(()=>appendTimingRow(file,{...row,paintMs:Date.now()-startedAt,ts:new Date().toISOString()}))
   .catch(()=>{/* app fechado antes de pintar: sem linha */});
 }
@@ -320,6 +320,133 @@ function recordLaunchTime(app,startedAt,launchedAt){
    o rAF cai para 1 Hz e a rolagem chega 1–3 s depois da tecla (#151). Os
    testes não precisam da GPU; o renderizador de software mantém os 60 fps
    com o monitor desligado. */
+/** Espera uma promessa com prazo: estourou, rejeita com `mensagem` (valor
+ *  recebido e formato esperado na própria mensagem). Quem embrulha uma subida
+ *  de Electron precisa colher a promessa atrasada por fora — ela continua e o
+ *  app pode aparecer depois do estouro.
+ *  @param {Promise<unknown>} promise
+ *  @param {{timeoutMs?: number, mensagem?: string}} [options]
+ *  @returns {Promise<unknown>}
+ *  @example await comPrazo(electron.launch({args:[entry]}),{timeoutMs:60000,mensagem:'a subida do Electron não terminou em 60 s'}); */
+export async function comPrazo(promise,options){
+ const {timeoutMs=60000,mensagem='sem resposta no prazo'}=options||{};
+ let timer=null;
+ const prazo=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(mensagem)),timeoutMs);});
+ try{return await Promise.race([promise,prazo]);}finally{clearTimeout(timer);}
+}
+
+/** Grava o stdout/stderr do Electron (processo principal) num arquivo de cauda
+ *  para o diagnóstico do corredor mostrar a última atividade do main quando o
+ *  teste trava mudo (#821). Para no teto de bytes; arquivo ruim é silêncio,
+ *  nunca falha do teste.
+ *  @param {import('@playwright/test').ElectronApplication} app
+ *  @param {string} file
+ *  @param {{maxBytes?: number}} [options]
+ *  @example teeElectronStdio(app, process.env.SUMMA_HARNESS_DIAG||''); */
+export function teeElectronStdio(app,file,options){
+ if(!app||!file)return;
+ const {maxBytes=1024*1024}=options||{};
+ let proc;try{proc=app.process();}catch{return;}
+ /* Cabeçalho com o pid do main (#821): é por ele que o corredor acha os órfãos
+    do Chromium depois que o main morreu e sumiu da caminhada pela raiz. */
+ if(Number.isInteger(proc?.pid))try{fs.appendFileSync(file,`electron-main pid=${proc.pid} start=${processStartTime(proc.pid)}\n`);}catch{/* diagnóstico é bônus */}
+ let written=0;
+ const grava=chunk=>{
+  const room=maxBytes-written;
+  if(room<=0)return;
+  const text=Buffer.isBuffer(chunk)?chunk.toString('utf8'):String(chunk);
+  const piece=text.slice(0,room);
+  written+=piece.length;
+  try{fs.appendFileSync(file,piece);}catch{/* diagnóstico é bônus */}
+ };
+ for(const stream of [proc?.stdout,proc?.stderr]){try{stream?.on?.('data',grava);}catch{/* stream sem leitor embutido */}}
+}
+
+/* Retrato dos recursos vivos do processo do teste (#821, segunda rodada): na
+   fatia 2/6 o `first-run-ui` travou calado com o processo sozinho (cpu parada,
+   211 handles, nenhuma porta, nenhum órfão) — um handle do próprio teste
+   segurando o loop depois do último PASS. De fora não dá para ver qual; de
+   dentro, `getActiveResourcesInfo()` + `_getActiveHandles()` nomeiam.
+   `resourceSnapshot` é a leitura; o watchdog abaixo despeja quando o teste
+   cala por muito tempo (despeja aos 60 s de silêncio e a cada 60 s; aos
+   `exitMs` de silêncio despeja de novo e sai com o código 86 nomeado, para o
+   corredor registrar falha rápida em vez de esperar os 300 s). Os limiares
+   ficam acima das esperas legítimas mais longas dos testes de janela
+   (120 s) e abaixo do prazo do corredor; `SUMMA_HARNESS_WATCHDOG_EXIT_MS`
+   troca o segundo sem tocar o código. */
+export function resourceSnapshot(){
+ const lines=[];
+ try{
+  const counts={};
+  for(const kind of process.getActiveResourcesInfo())counts[kind]=(counts[kind]||0)+1;
+  lines.push(`recursos por tipo: ${JSON.stringify(counts)}`);
+ }catch(error){lines.push(`getActiveResourcesInfo falhou: ${error?.message||error}`);}
+ try{
+  const handles=process._getActiveHandles();
+  const byKind={};
+  for(const handle of handles){const kind=handle?.constructor?.name||'?';byKind[kind]=(byKind[kind]||0)+1;}
+  lines.push(`handles por tipo: ${JSON.stringify(byKind)}`);
+  let shown=0;
+  for(const handle of handles){
+   if(shown>=60)break;
+   const kind=handle?.constructor?.name||'';
+   if(kind==='Timeout')lines.push(`  Timeout idle=${handle._idleTimeout}ms refed=${typeof handle.hasRef==='function'?handle.hasRef():'?'}`);
+   else if(kind==='Socket')lines.push(`  Socket ${handle.remoteAddress||''}:${handle.remotePort||''}`);
+   else if(kind==='ChildProcess')lines.push(`  ChildProcess pid=${handle.pid} ${handle.spawnfile||''} ${(handle.spawnargs||[]).join(' ').slice(0,160)}`);
+   else if(kind==='Server')lines.push(`  Server ${handle._connectionKey||''}`);
+   else continue;
+   shown++;
+  }
+ }catch(error){lines.push(`_getActiveHandles falhou: ${error?.message||error}`);}
+ try{
+  const requests=process._getActiveRequests();
+  if(requests.length)lines.push(`requests pendentes: ${[...new Set(requests.map(r=>r?.constructor?.name||'?'))].join(', ')}`);
+ }catch{/* _getActiveRequests é interno; sem ele o retrato segue */}
+ return lines;
+}
+
+let watchdogInstalled=false;
+/** Vigia de silêncio do processo do teste (#821): embrulha o console para
+ *  medir o silêncio, despeja `resourceSnapshot()` aos limiares e sai com
+ *  código 86 nomeado no teto. O intervalo é `unref`: ele não segura o loop —
+ *  só fala enquanto outra coisa segura. Devolve `stop()` para testes.
+ *  @param {{dumpMs?: number, exitMs?: number, intervalMs?: number, exit?: (code: number) => never, log?: (...args: unknown[]) => void}} [options]
+ *  @example const stop=installHarnessWatchdog(); // ... stop() devolve o console
+ */
+export function installHarnessWatchdog(options){
+ if(watchdogInstalled)return ()=>{};
+ watchdogInstalled=true;
+ const o=options||{};
+ const dumpMs=o.dumpMs??60000,exitMs=o.exitMs??150000,intervalMs=o.intervalMs??5000;
+ const sair=o.exit||((code)=>process.exit(code));
+ const orig={log:console.log,info:console.info,warn:console.warn,error:console.error};
+ let lastLogAt=Date.now(),lastDumpAt=0;
+ const escreve=(...args)=>{(o.log||orig.log)(...args);};
+ const despeja=(silence,final)=>{
+  const seconds=Math.round(silence/1000);
+  escreve(`[arnês] processo vivo sem saída há ${seconds}s${final?' — saindo com código 86 (ARNÊS_VIVO_SEM_SAÍDA)':''}; recursos ativos:`);
+  for(const line of resourceSnapshot())escreve(`[arnês] ${line}`);
+  lastDumpAt=Date.now();
+ };
+ for(const name of ['log','info','warn','error']){
+  console[name]=(...args)=>{lastLogAt=Date.now();return orig[name](...args);};
+ }
+ const timer=setInterval(()=>{
+  const silence=Date.now()-lastLogAt;
+  if(silence>=exitMs){despeja(silence,true);sair(86);return;}
+  if(silence>=dumpMs&&Date.now()-lastDumpAt>=60000)despeja(silence,false);
+ },intervalMs);
+ timer.unref?.();
+ return ()=>{
+  clearInterval(timer);
+  for(const name of ['log','info','warn','error'])console[name]=orig[name];
+  watchdogInstalled=false;
+ };
+}
+/* Só sob o corredor (ele põe o env em cada arquivo): teste solto e suíte de
+   unidade não ganham vigia nem console embrulhado. */
+if(process.env.SUMMA_HARNESS_DIAG)installHarnessWatchdog({exitMs:Number(process.env.SUMMA_HARNESS_WATCHDOG_EXIT_MS)||undefined});
+
 export const UNTHROTTLED_SWITCHES=[
  '--disable-renderer-backgrounding',
  '--disable-background-timer-throttling',
@@ -337,11 +464,19 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
  if(!fullEnv.LEARNING_VAULT&&!hasConfig)fullEnv.LEARNING_VAULT=path.join(runtime,'vault-vazio');
  const bin=execPath||process.env.DESK_ELECTRON_BIN||'';
  const startedAt=Date.now();
- const app=bin
-  ?await electron.launch({executablePath:bin,args:[...UNTHROTTLED_SWITCHES],cwd:DESK,env:fullEnv})
-  :await electron.launch({args:[...UNTHROTTLED_SWITCHES,path.join(DESK,'main.cjs')],cwd:DESK,env:fullEnv});
+ /* Subida com prazo (#821): o `electron.launch` cru espera o driver fechar o
+    handshake sem teto — Electron morto/mudo na subida virava silêncio até os
+    300 s do corredor. Estourou, a promessa atrasada é colhida: o que ela
+    trouxer depois é fechado na hora, nunca fica órfão. */
+ const subindo=bin
+  ?electron.launch({executablePath:bin,args:[...UNTHROTTLED_SWITCHES],cwd:DESK,env:fullEnv})
+  :electron.launch({args:[...UNTHROTTLED_SWITCHES,path.join(DESK,'main.cjs')],cwd:DESK,env:fullEnv});
+ const app=await comPrazo(subindo,{timeoutMs:60000,mensagem:`a subida do Electron não terminou em 60 s (runtime ${runtime}); esperado: o driver do Playwright entregar o app`})
+  .catch(error=>{subindo.then(novo=>novo.close().catch(()=>{})).catch(()=>{});throw error;});
  /* closeApp acha o ledger do serve sem cada teste repetir o runtime (#105). */
  Object.defineProperty(app,'mesaRuntime',{value:runtime,enumerable:false,configurable:true});
+ /* Cauda do main para o diagnóstico do corredor (#821). */
+ teeElectronStdio(app,process.env.SUMMA_HARNESS_DIAG||'');
  /* O `app.close()` cru não tem prazo e é o `finally` de dezenas de testes: sem
     ele, um fechamento preso segura o arquivo até o prazo do corredor (#612).
     Envolvido aqui, o estouro cai no `closeApp`, que força e diz onde parou. */
@@ -351,7 +486,10 @@ export async function launchDesk({runtime,env={},opencode=true,execPath=''}={}){
  const firstPage=await app.firstWindow({timeout:30000}).catch(error=>{throw Error(`a janela da Mesa não abriu em 30 s (runtime ${runtime}; esperado: a primeira janela do app): ${error.message}`);});
  /* Sem esperar o `load`: o teste precisa ver o boot (conectando) como a
     pessoa vê; o aquecimento dos quadros entra quando a página termina. */
- firstPage.waitForLoadState('load').then(()=>primeHiddenFrames(firstPage)).catch(()=>{});
+ /* Com prazo (#821 rodada 2): sem ele, uma página que nunca carrega (app morto
+    no meio do boot, `close` perdido) deixava este floater pendurado segurando
+    callback de protocolo depois do PASS do teste. */
+ firstPage.waitForLoadState('load',{timeout:30000}).then(()=>primeHiddenFrames(firstPage)).catch(()=>{});
  recordLaunchTime(app,startedAt,Date.now());
  return app;
 }
@@ -512,7 +650,7 @@ export async function saveArtifacts(ctx){
  }
  const pages=ctx.app?.windows?.()||[];
  let index=0;
- for(const page of pages){try{await page.screenshot({path:path.join(dir,`page-${++index}.png`)});}catch{}}
+ for(const page of pages){try{await page.screenshot({path:path.join(dir,`page-${++index}.png`),timeout:10000});}catch{}}
  console.error(`[artefatos] falha registrada em: ${dir}`);
  return dir;
 }
@@ -541,7 +679,9 @@ export async function withArtifacts(block,run){
      porque o app já fechou e a asserção já foi julgada. */
   if(ctx.app)await runAppClose(ctx.app,{ledgerDir:ctx.runtime}).catch(()=>{});
   if(closeError){try{await saveArtifacts(ctx);}catch{}}
-  else if(ok&&ctx.runtime){try{fs.rmSync(ctx.runtime,{recursive:true,force:true});}catch{}}
+  /* Apagação com teto (#821): arquivo ainda ocupado por neto do Chromium não
+     pode prender o teste já verde no `rmSync` sem fim do Windows. */
+  else if(ok&&ctx.runtime){try{removeDirBounded(ctx.runtime);}catch{}}
  }
  /* Fora do finally (lint, #43 fase 3): o teste passou, mas o app não fechou. */
  if(closeError)throw closeError;

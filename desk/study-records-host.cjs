@@ -21,17 +21,17 @@ const {invalidRequest}=require('./src/error-detail.mjs');
 
 /**
  * Registra os handlers de fila, bandeja, encerramento, favoritos e revisão.
- * Recebe o `ipcMain`, o `live` do main, o runtime, os conjuntos de autorização
+ * Recebe o `registrar`, o `live` do main, o runtime, os conjuntos de autorização
  * e as funções do main que montam os payloads e as guardas de mutação.
- * @param {{ipcMain: import('./types/host-deps').IpcMain, live: import('./main.cjs').DeskLive, runtime: string, allowed: Set<string>, allowedXopp: Set<string>,
+ * @param {{registrar: import('./types/host-deps').IpcRegistrar, live: import('./main.cjs').DeskLive, runtime: string, allowed: Set<string>, allowedXopp: Set<string>,
  *   engine: import('./types/main-hosts').TutorEngineHost['engine'],
  *   openCodeDraft: import('./types/main-hosts').OpenCodeTutorHost['draft'],
  *   bookmarksPayload: import('./types/main-hosts').CourseStateHost['bookmarksPayload'], reviewPayload: import('./types/main-hosts').CourseStateHost['reviewPayload'],
  *   assertNoFreeMutation: import('./types/main-hosts').DeskGuards['assertNoFreeMutation'], assertNoNav: import('./types/main-hosts').DeskGuards['assertNoNav']}} options
  * @returns {{cancelReviewDraft:()=>Promise<void>|null}} aborta e espera o rascunho de revisão em curso (o app chama ao encerrar)
- * @example const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
+ * @example const {cancelReviewDraft}=registerStudyRecordsHost({registrar,live,runtime,allowed,allowedXopp,engine,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
  */
-function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav}){
+function registerStudyRecordsHost({registrar,live,runtime,allowed,allowedXopp,engine,openCodeDraft,bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav}){
  /* OpenCode (#93): consulta temporária sem ferramenta e sem sessão salva;
     o modelo e o esforço são os do descritor da conversa, que não é tocada. */
  function nativeDraftSelection(){
@@ -43,12 +43,12 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
     renderer manda o que tem — e o `held` da fila — e recebe de volta o que foi
     guardado; os cortes do teto de disco voltam como `dropped`/`trayDropped` para
     a faixa avisar. */
- ipcMain.handle('pending-save',(_e,payload)=>{
+ registrar.handle('pending-save',(_e,payload)=>{
   const items=payload?.items;
   if(!Array.isArray(items)||items.length>200)throw Error(invalidRequest('pending-save','items',items,'array(0..200)'));
   return pending.saveQueue(runtime,live.session,items,payload?.held===true);
  });
- ipcMain.handle('tray-save',(_e,payload)=>{
+ registrar.handle('tray-save',(_e,payload)=>{
   const images=payload?.images;
   if(!Array.isArray(images)||images.length>16)throw Error(invalidRequest('tray-save','images',images,'array(0..16)'));
   const pdfs=payload?.pdfs===undefined?[]:payload.pdfs;
@@ -61,20 +61,20 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
     o host só aceita o que é da matéria: páginas da biblioteca aberta e `.xopp`
     já autorizado, como no `save-state`. Erro de IO sobe — o renderer mantém o
     diálogo aberto com o texto. */
- ipcMain.handle('end-day-save',(_e,payload)=>{
+ registrar.handle('end-day-save',(_e,payload)=>{
   const raw=payload?.record;
   if(!isPlainObject(raw))throw Error(invalidRequest('end-day-save','record',raw,'object'));
   const pages=(Array.isArray(raw.pages)?raw.pages:[]).filter(ref=>isPlainObject(ref)&&typeof ref.path==='string'&&allowed.has(ref.path));
   const xopp=typeof raw.xopp==='string'&&raw.xopp&&allowedXopp.has(raw.xopp)?raw.xopp:'';
   return resume.saveResume(runtime,live.courseId,{...raw,pages,xopp});
  });
- ipcMain.handle('resume-clear',()=>resume.clearResume(runtime,live.courseId));
+ registrar.handle('resume-clear',()=>resume.clearResume(runtime,live.courseId));
  /* Favorito guardado ou removido no popover do leitor. `mode` diz o que fazer:
     `add` recebe o item do diálogo, `remove` recebe o REGISTRO clicado (a
     identidade — o host acha o favorito onde ele estiver). A resposta é a mesma
     lista FILTRADA que o `init` manda: o renderer guarda o que vê, e um favorito
     de PDF fora da biblioteca não reaparece na tela depois de um save. */
- ipcMain.handle('bookmarks-save',(_e,payload)=>{
+ registrar.handle('bookmarks-save',(_e,payload)=>{
   const raw=isPlainObject(payload)?payload:{};
   if(raw.mode==='remove')bookmarks.removeBookmark(runtime,live.courseId,raw.item);
   else bookmarks.addBookmark(runtime,live.courseId,raw.item);
@@ -82,7 +82,7 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
  });
  /* `add` e `edit` recebem o item do diálogo; `remove` usa a identidade.
     A resposta preserva todas as questões e informa o estado da referência. */
- ipcMain.handle('review-draft',async(_e,payload)=>{
+ registrar.handle('review-draft',async(_e,payload)=>{
   const raw=isPlainObject(payload)?payload:{};
   if(typeof raw.id!=='string'||!raw.id||raw.id.length>80)throw Error(message('review.error.request'));
   const context=draftContext(raw);
@@ -103,8 +103,8 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
    task.settle();
   }
  });
- ipcMain.handle('review-draft-cancel',(_e,id)=>activeReviewDraft?.id===id?cancelReviewDraft():null);
- ipcMain.handle('review-save',(_e,payload)=>{
+ registrar.handle('review-draft-cancel',(_e,id)=>activeReviewDraft?.id===id?cancelReviewDraft():null);
+ registrar.handle('review-save',(_e,payload)=>{
   const raw=isPlainObject(payload)?payload:{};
   const bookRef=(raw.key||raw.item)?.ref?.path;
   /* O cartão manual sobre um exercício do Livros também entra no caderno do
@@ -127,7 +127,7 @@ function registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engi
   review.reviewSave(runtime,{...raw,...(book&&raw.mode!=='add'?{item:{...raw.item,ref:keyRef}}:{}),courseId});
   return reviewPayload();
  });
- ipcMain.handle('review-undo',(_e,payload)=>{
+ registrar.handle('review-undo',(_e,payload)=>{
   const book=review.isBookKey(payload?.courseId);
   if(!book)assertNoFreeMutation();
   assertNoNav();

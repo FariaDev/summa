@@ -117,17 +117,17 @@ async function requestAmbitusPage(broker, {allowedXopp, isFile = (file) => { try
  * interruptor da leitura (`ambitus-ink-status`, `ambitus-ink-set`) e devolve
  * o `close` para o `before-quit`, `requestPage` (o Conferir pela ponte) e
  * `linked` (há um Ambitus pendurado agora; `onLinkChange` avisa quando muda).
- * @param {{ipcMain: {handle: (channel: string, fn: Function) => void}, runtime: string,
+ * @param {{registrar: import('./types/host-deps').IpcRegistrar, runtime: string,
  *   state: () => any, patchState: (patch: object) => void, persist: () => void, session: () => string,
  *   engine: () => string, openCodeTutor: {inkBridge: Function, inkCatalog: () => Promise<any[]>},
  *   language: () => 'pt-BR'|'en', allowSender: (event: any) => boolean, log: (line: string) => void,
  *   allowedXopp: Set<string>, win: () => any, readNotebook?: (raw: {caminho: string, pagina: number}) => Promise<{image?: string}>, readInkImpl?: typeof readInk,
  *   onLinkChange?: (connected: boolean) => void}} deps
  * @returns {{requestPage: () => ReturnType<typeof requestAmbitusPage>, linked: () => boolean, close: () => Promise<void>, setInkReading: (payload: unknown) => Promise<{ok: true}|{ok: false, reason: string}>, inkStatus: () => Promise<{enabled: boolean, reason: string|null}>}}
- * @example const ambitus = registerAmbitusBridge({ipcMain, runtime, state: () => state, patchState, persist, session: () => session, engine, openCodeTutor, language, allowSender: trustedMainSender, log});
+ * @example const ambitus = registerAmbitusBridge({registrar, runtime, state: () => state, patchState, persist, session: () => session, engine, openCodeTutor, language, allowSender: trustedMainSender, log});
  */
 function registerAmbitusBridge(deps) {
-  const {ipcMain, runtime, state, patchState, persist, log} = deps;
+  const {registrar, runtime, state, patchState, persist, log} = deps;
   /** @type {any[]} */
   let catalog = [];
   const isClaude = () => { try { return String(deps.engine()) === 'claude'; } catch { return false; } };
@@ -198,10 +198,12 @@ function registerAmbitusBridge(deps) {
     return {ok: true};
   }
 
-  const guarded = (channel, fn) => ipcMain.handle(channel, (event, payload) => {
-    if (!deps.allowSender(event)) throw Error(message('err.ipc.senderDenied', {channel}));
-    return fn(payload);
-  });
+  function guarded(channel, fn) {
+    registrar.handle(channel, (event, payload) => {
+      if (!deps.allowSender(event)) throw Error(message('err.ipc.senderDenied', {channel}));
+      return fn(payload);
+    });
+  }
   guarded('ambitus-ink-status', () => inkStatus());
   guarded('ambitus-ink-set', (payload) => setInkReading(payload));
   /* O PNG de uma página de caderno para o envio do cartão: o mesmo leitor do

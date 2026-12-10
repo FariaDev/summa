@@ -80,3 +80,14 @@ test('a vaga escolhe um aviso, com prova tendo prioridade sobre passividade',()=
  assert.equal(pickContextNotice([passivity]),passivity);
  assert.equal(pickContextNotice([passivity,exam]),exam);
 });
+
+/* O aviso de falha ao salvar (#falhas item 1) mora na mesma vaga: aparece
+   sozinho e cede para prova e passividade, que têm prazo. */
+test('o aviso de salvamento entra na vaga e cede para prova e passividade',()=>{
+ const deskSave={id:'desk-save',text:'…',actions:[]};
+ const passivity={id:'passivity',text:'…',actions:[]};
+ const exam={id:'exam',text:'…',actions:[]};
+ assert.equal(pickContextNotice([deskSave]),deskSave);
+ assert.equal(pickContextNotice([deskSave,passivity]),passivity);
+ assert.equal(pickContextNotice([deskSave,exam]),exam);
+});

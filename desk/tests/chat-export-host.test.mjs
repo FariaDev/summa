@@ -28,7 +28,7 @@ test('export-chat grava o Markdown da sessão Pi em runtime/exported', async () 
   const labels = {'export.you': 'Você', 'export.imageAttached': '[imagem]', 'export.exportedOn': 'em {date}'};
   const live = {config: {}, courses: [{id: 'calc', name: 'Cálculo/1'}], courseId: 'calc', session, bridge: null, win: null,
     languageHost: {t: (key, args) => (labels[key] || key).replace('{date}', args?.date || '')}};
-  registerChatExportHost({ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'pi'});
+  registerChatExportHost({registrar: ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'pi'});
   const result = await ipcMain.invoke('export-chat');
   assert.equal(result.saved, true);
   assert.equal(path.dirname(result.file), path.join(runtime, 'exported'));
@@ -55,7 +55,7 @@ test('export-chat do descritor nativo continua lendo o conteúdo completo (#121)
   const labels = {'export.you': 'Você', 'export.imageAttached': '[imagem]', 'export.exportedOn': 'em {date}'};
   const live = {config: {}, courses: [{id: 'calc', name: 'Cálculo'}], courseId: 'calc', session, bridge: null, win: null,
     languageHost: {t: (key, args) => (labels[key] || key).replace('{date}', args?.date || '')}};
-  registerChatExportHost({ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'claude'});
+  registerChatExportHost({registrar: ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'claude'});
   const result = await ipcMain.invoke('export-chat');
   const body = fs.readFileSync(result.file, 'utf8');
   assert.match(body, /Resposta inteira com detalhe;/, 'o texto do assistente sai inteiro');
@@ -76,7 +76,7 @@ test('export-chat do Pi não mostra a marca nem a frase do envio só com imagem 
   const labels = {'export.you': 'Você', 'export.imageAttached': '[imagem]', 'export.exportedOn': 'em {date}'};
   const live = {config: {}, courses: [{id: 'calc', name: 'Cálculo'}], courseId: 'calc', session, bridge: null, win: null,
     languageHost: {t: (key, args) => (labels[key] || key).replace('{date}', args?.date || '')}};
-  registerChatExportHost({ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'pi'});
+  registerChatExportHost({registrar: ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'pi'});
   const result = await ipcMain.invoke('export-chat');
   const body = fs.readFileSync(result.file, 'utf8');
   assert.match(body, /## Você\n\n\[imagem\]\n/, 'a bolha do envio só com imagem leva só a imagem');

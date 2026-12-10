@@ -7,7 +7,7 @@ import {layoutStable,pollUntil} from './waits.mjs';
 /* Acessibilidade do app: teclado e foco nos popovers/menus, retorno de foco
    no Esc, Home/End nas abas, indicador de foco dos campos de busca, nomes
    acessíveis e contraste AA medido (rosa do erro incluso). Cada seção é a
-   regressão de um achado da auditoria (A2–A7). Com A11Y_CAPTURE_DIR, salva
+   regressão de um achado da auditoria (A2–A7, A11). Com A11Y_CAPTURE_DIR, salva
    as capturas do estado focado (antes/depois do anel) nesse diretório. */
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms)); // espera fixa: pausa entre a tecla e a leitura do foco
@@ -47,6 +47,27 @@ await withArtifacts('a11y-app',async ctx=>{
   await setTheme(page,'light');await wait(300);
  };
  await capture();
+
+ /* A11 (#819): link de salto — invisível sem foco, primeiro Tab o mostra e o
+    Enter leva o foco à conversa. */
+ await page.evaluate(()=>document.activeElement?.blur());
+ const skip=await page.evaluate(()=>{
+  const el=document.querySelector('.skip-link'),target=el?document.querySelector(el.getAttribute('href')):null,r=el?.getBoundingClientRect();
+  return{texto:el?.textContent.trim()||'',alvo:target?.id||'',tabindex:target?.getAttribute('tabindex')||'',foraDaVista:!r||r.bottom<=0};
+ });
+ assert.equal(skip.texto,'Pular para o tutor','link de salto com nome acessível');
+ assert.equal(skip.alvo,'chat','link de salto aponta para a conversa');
+ assert.equal(skip.tabindex,'-1','alvo do salto recebe foco programático');
+ assert.equal(skip.foraDaVista,true,'link de salto fora da vista sem foco');
+ await page.keyboard.press('Tab');
+ await pollUntil(()=>page.evaluate(()=>document.activeElement?.classList.contains('skip-link')||''),value=>value===true,{timeout:8000,interval:100,what:'o link de salto focado no primeiro Tab'});
+ const skipVisivel=await page.evaluate(()=>{const r=document.querySelector('.skip-link').getBoundingClientRect();return r.top>=0&&r.height>0;});
+ assert.equal(skipVisivel,true,'link de salto visível no foco');
+ await page.keyboard.press('Enter');await wait(400);
+ assert.equal(await page.evaluate(()=>document.activeElement?.id||''),'chat','Enter no link de salto leva o foco à conversa');
+ /* Limpa o hash e o foco na seção: o resto da auditoria parte do estado normal. */
+ await page.evaluate(()=>{history.replaceState(null,'',location.pathname);});
+ await page.locator('#prompt').focus();
 
  /* A3: Mais opções do tutor — teclado entra no menu; Esc volta ao gatilho. */
  await page.locator('#chat-more').focus();
@@ -99,7 +120,17 @@ await withArtifacts('a11y-app',async ctx=>{
  await page.keyboard.press('Enter');
  /* Espera o estado, não um prazo: em runner carregado o popover abre depois
     dos 600 ms e a leitura única via o campo ainda sem foco (flake no Windows). */
- await pollUntil(()=>page.evaluate(()=>{const el=document.querySelector('#model-search');if(!el||document.activeElement!==el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;}),value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do modelo'});
+ const anelDaBusca=()=>page.evaluate(()=>{const el=document.querySelector('#model-search');if(!el||document.activeElement!==el)return null;const cs=getComputedStyle(el);return`${cs.outlineStyle} ${cs.outlineWidth}`;});
+ try{
+  await pollUntil(anelDaBusca,value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do modelo'});
+ }catch{
+  /* Sob carga (duas janelas por vez no Windows) o Enter pode se perder: se o
+     popover fechou, abre de novo; se abriu sem focar a busca, foca direto. */
+  const fechado=await page.evaluate(()=>document.querySelector('#model-pop')?.hidden!==false);
+  if(fechado){await page.locator('#model-indicator').focus();await page.keyboard.press('Enter');await wait(300);}
+  else await page.locator('#model-search').focus();
+  await pollUntil(anelDaBusca,value=>value==='solid 2px',{timeout:8000,interval:100,what:'o anel de foco da busca do modelo (segunda tentativa)'});
+ }
  await page.keyboard.press('Escape');await wait(400);
  await page.locator('.pdf-panel').first().click();
  await page.keyboard.press('ControlOrMeta+f');

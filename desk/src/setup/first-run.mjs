@@ -42,6 +42,9 @@ let corruptRecovered=false;
 let facts={kind:'setup',claudeFound:false,opencodeFound:false,opencodeBinary:'',opencodeOldVersion:'',installSupported:false,platform:'',dataFolder:'',obsidianVault:'',pdfNames:[],elsewhere:0};
 let creating=false;
 let wired=false;
+/* O painel de provedores avisa quando algum provedor conecta: com o tutor
+   ligado e essa leitura quente, o painel sai de cena; sem conexão, fica. */
+let providersConnected=false;
 /** @type {{createCourse: (course: Record<string, any>) => Promise<unknown>}} */
 let hooks={createCourse:async()=>{}};
 /** @type {HTMLElement[]} */
@@ -85,8 +88,8 @@ function paint(){
  if(!active)return;
   /* A lista visível vem da janela (`visibleEngines()`, a mesma que oferece os
      motores): cópia paralela nos fatos anunciava motor invisível (#725). */
-  paintSetup(state,{...facts,visibleEngines:visibleEngines()},actions,install);paintSetupOptions();paintCorruptNote();
- if(stepId(state)==='tutor'&&!state.online&&!state.connecting&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
+  paintSetup(state,{...facts,visibleEngines:visibleEngines(),providersConnected},actions,install);paintSetupOptions();paintCorruptNote();
+ if(stepId(state)==='tutor'&&!state.connecting&&(!state.online||!providersConnected)&&(facts.opencodeFound||facts.opencodeOldVersion))refreshOpenCodeProviders('setup');
 }
 
 function stopTour(){
@@ -397,6 +400,13 @@ function wire(){
   const next={online:link==='online',connecting:link==='connecting',linkError:link==='error'};
   if(!active||(next.online===state.online&&next.connecting===state.connecting&&next.linkError===state.linkError))return;
   state={...state,...next};paint();
+ });
+ /* O painel de contas avisa quando um provedor conecta (ou deixa de
+    estar): com o tutor ligado, é isso que decide se o painel fica visível. */
+ window.addEventListener('desk-providers-result',event=>{
+  const connected=!!(/** @type {CustomEvent<{anyConnected?: boolean}>} */ (event)).detail?.anyConnected;
+  if(!active||connected===providersConnected)return;
+  providersConnected=connected;paint();
  });
  applyIcons(setup,icon);
 }

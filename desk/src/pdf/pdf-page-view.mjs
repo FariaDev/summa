@@ -121,6 +121,28 @@ const FAIL_KIND_KEY = {password: 'pdf.view.failedPassword', missing: 'pdf.view.f
 export function pdfFailText(error) {
   return message(FAIL_KIND_KEY[pdfFailKind(error)]);
 }
+
+/** Renderização cancelada (página trocada, zoom) não é erro: segue muda.
+ * @param {unknown} error */
+function isRenderCancelled(error) {
+  return String(/** @type {{name?: unknown}} */ (error)?.name ?? '') === 'RenderingCancelledException';
+}
+
+/** Frase do catálogo para a falha ao preparar o documento (#falhas item 3):
+ * a saída sem o erro cru; `null` quando a renderização foi cancelada.
+ * @param {unknown} error
+ * @example ptText(prepareFailText(new Error('Page dictionary…'))) // 'Não consegui preparar…' */
+export function prepareFailText(error) {
+  return isRenderCancelled(error) ? null : message('pdf.err.prepare');
+}
+
+/** Frase do catálogo para a falha ao renderizar uma página (#falhas item 3).
+ * @param {unknown} error
+ * @param {number} page página 1-based que quebrou
+ * @example ptText(renderFailText(new Error('boom'), 12)) // 'Não consegui mostrar a página 12…' */
+export function renderFailText(error, page) {
+  return isRenderCancelled(error) ? null : message('pdf.err.render', {page: String(page)});
+}
 const failOpenText = () => message('pdf.view.failedOpen');
 const failOpenAria = () => message('pdf.view.failedOpenAria');
 

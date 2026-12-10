@@ -24,7 +24,7 @@ function memoryGgbCache() {
   return {saved, persist: (id, value) => saved.set(id, value), read: id => saved.get(id) || '', remember: (id, value) => saved.set(id, value)};
 }
 
-function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liveOverrides = {}, resumeSession = (file) => file, conversationData = () => ({}), trimMessageImages, historyIdentity: identityOf, allowedXopp = new Set(), appendLog = () => {}} = {}) {
+function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liveOverrides = {}, resumeSession = (file) => file, conversationData = () => ({}), trimMessageImages, historyIdentity: identityOf, allowedXopp = new Set(), appendLog = () => {}, onDeskSaveStuck = () => {}, persistFreeSession, freeSessionList, freeWorkspacePayload, sessionInfo, previewFile} = {}) {
   const runtime = runtimeOverride || fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-course-state-'));
   dirs.push(runtime);
   const live = {config: {courses: []}, courses: [{id: 'calc', name: 'Cálculo', path: path.join(runtime, 'calc')}, {id: 'fis', name: 'Física', path: ''}],
@@ -34,12 +34,12 @@ function courseStateHost({runtime: runtimeOverride, courseStates = {}, live: liv
   const calls = [];
   const allowed = new Set();
   const host = createCourseStateHost({live, runtime, FREE_ID: '__free__', stateFile: path.join(runtime, 'desk.json'), courseStates,
-    allowed, pdfGrants: createPdfGrants({allowed}), allowedXopp, ggb: {resetRestored: () => calls.push('ggb-reset')}, ggbCache, appendLog,
-    previewFile: () => '', sessionInfo: () => ({}), conversationData, piBinary: () => '', newSessionPath: (courseId) => path.join(runtime, `pi-${courseId}.jsonl`), resumeSession, freeSessionList: () => [],
+    allowed, pdfGrants: createPdfGrants({allowed}), allowedXopp, ggb: {resetRestored: () => calls.push('ggb-reset')}, ggbCache, appendLog, onDeskSaveStuck,
+    previewFile: previewFile || (() => ''), sessionInfo: sessionInfo || (() => ({})), conversationData, piBinary: () => '', newSessionPath: (courseId) => path.join(runtime, `pi-${courseId}.jsonl`), resumeSession, freeSessionList: freeSessionList || (() => []),
     ...(trimMessageImages ? {trimMessageImages} : {}), ...(identityOf ? {historyIdentity: identityOf} : {}),
-    persistFreeSession: () => calls.push('free-persist'), applyFreeCourse: () => calls.push('free-apply'), freeWorkspacePayload: () => null,
+    persistFreeSession: persistFreeSession || (() => calls.push('free-persist')), applyFreeCourse: () => calls.push('free-apply'), freeWorkspacePayload: freeWorkspacePayload || (() => null),
     captureAvailable: () => false, deskVersionLabel: () => 'v-teste'});
-  return {host, live, runtime, courseStates, ggbCache, calls, allowedXopp};
+  return {host, live, runtime, courseStates, ggbCache, calls, allowedXopp, allowed};
 }
 
 test('persist grava o desk.json da matéria e guarda o último payload', () => {
@@ -259,4 +259,250 @@ test('runtime removido com o app aberto é recriado no próximo persist', () => 
   const recreated = JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8'));
   assert.equal(recreated.courseId, 'calc', 'o estado volta a gravar na pasta recriada');
   assert.equal(recreated.theme, 'light');
+});
+
+/* Aviso persistente de falha repetida ao salvar (#falhas item 1): abaixo de
+   3 falhas seguidas só há log e nova tentativa; na terceira, um aviso só;
+   falhas seguintes não repetem; o primeiro sucesso limpa. Três separa o
+   bloqueio passageiro (antivírus segurando o arquivo) da falha persistente
+   (disco cheio, permissão) sem avisar por susto curto. */
+test('aviso de salvamento nasce na terceira falha seguida e some no sucesso', () => {
+  const stuckCalls = [];
+  const {host, live, runtime} = courseStateHost({onDeskSaveStuck: (stuck) => stuckCalls.push(stuck)});
+  host.persist();
+  const stateFile = path.join(runtime, 'desk.json');
+  fs.unlinkSync(stateFile);
+  fs.mkdirSync(stateFile);
+  live.state.theme = 'light';
+  host.persist();
+  host.persist();
+  assert.deepEqual(stuckCalls, [], 'duas falhas seguidas ainda não avisam');
+  host.persist();
+  assert.deepEqual(stuckCalls, [true], 'a terceira falha seguida mostra o aviso uma vez');
+  host.persist();
+  host.persist();
+  assert.deepEqual(stuckCalls, [true], 'falhas seguintes não repetem o aviso');
+  fs.rmSync(stateFile, {recursive: true});
+  host.persist();
+  assert.deepEqual(stuckCalls, [true, false], 'a gravação bem-sucedida limpa o aviso');
+  host.persist();
+  assert.deepEqual(stuckCalls, [true, false], 'persist sem mudança não volta a avisar');
+});
+
+/* Mutantes (#546): sessões da matéria, captura atrasada do GeoGebra, payload
+   do desk.json e concessões do caderno de retomada. */
+const {cleanStudy} = require('../study.cjs');
+const bookmarks = require('../bookmarks.cjs');
+
+test('sessionStudy volta o estudo guardado da sessão e o vazio para sessão desconhecida', () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-csh-study-'));
+  dirs.push(runtime);
+  const xopp = path.join(runtime, 'caderno.xopp');
+  fs.writeFileSync(xopp, 'caderno');
+  const courseStates = {calc: {sessionStudies: {'/s1.jsonl': {title: 'Limites', xopp}}}};
+  const {host} = courseStateHost({runtime, courseStates, live: {session: '/s1.jsonl'}});
+  assert.equal(host.sessionStudy().title, 'Limites', 'sem argumento vale a sessão viva');
+  assert.equal(host.sessionStudy('/s1.jsonl').xopp, xopp, 'caderno existente é conservado');
+  assert.deepEqual(host.sessionStudy('/sumiu.jsonl'), cleanStudy({}), 'sessão sem registro volta ao estudo vazio');
+});
+
+test('courseSessions descarta caminho sumido, funde a sessão viva e ordena da mais nova', () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-csh-sessions-'));
+  dirs.push(runtime);
+  const f1 = path.join(runtime, 'a.jsonl');
+  const f2 = path.join(runtime, 'b.jsonl');
+  const viva = path.join(runtime, 'c.jsonl');
+  for (const file of [f1, f2, viva]) fs.writeFileSync(file, '{}\n');
+  const missing = path.join(runtime, 'sumiu.jsonl');
+  const courseStates = {calc: {sessions: [
+    {path: f1, started: 100, preview: 'pre-a'},
+    {path: missing, started: 9999, preview: 'pre-x'},
+    {path: f2, started: 300, preview: 'pre-b'},
+  ]}};
+  const {host} = courseStateHost({runtime, courseStates, live: {session: viva},
+    previewFile: (file) => (file === viva ? 'pre-viva' : ''),
+    sessionInfo: () => ({engine: 'claude'})});
+  const sessions = host.courseSessions();
+  assert.deepEqual(sessions.map((s) => s.path).sort(), [f1, f2, viva].sort(), 'a sumida não aparece');
+  const startedList = sessions.map((s) => s.started || 0);
+  assert.deepEqual(startedList, [...startedList].sort((a, b) => b - a), 'da mais nova para a mais antiga');
+  const byPath = new Map(sessions.map((s) => [s.path, s]));
+  assert.equal(byPath.get(f1).preview, 'pre-a', 'prévia guardada fica');
+  assert.equal(byPath.get(viva).preview, 'pre-viva', 'sessão viva sem prévia guardada ganha a do arquivo');
+  assert.ok(sessions.every((s) => s.engine === 'claude'), 'o sessionInfo funde em todas');
+  assert.ok(sessions.every((s) => typeof s.label === 'string' && s.label.length > 0), 'toda sessão tem rótulo');
+});
+
+test('courseSessions na Livre é a lista do host da aba Livre', () => {
+  const freeList = [{path: '/livre.jsonl', label: 'Livre'}];
+  const {host} = courseStateHost({live: {courseId: '__free__'}, freeSessionList: () => freeList});
+  assert.equal(host.courseSessions(), freeList);
+});
+
+test('rememberSession guarda a viva no fim, sem duplicar e sem caminho sumido', () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-csh-remember-'));
+  dirs.push(runtime);
+  const f1 = path.join(runtime, 'a.jsonl');
+  const f2 = path.join(runtime, 'b.jsonl');
+  fs.writeFileSync(f1, '{}\n');
+  fs.writeFileSync(f2, '{}\n');
+  const missing = path.join(runtime, 'sumiu.jsonl');
+  const courseStates = {calc: {sessions: [
+    {path: f1, started: 1, preview: 'velha'},
+    {path: missing, started: 2, preview: 'sumida'},
+    {path: f2, started: 3, preview: 'pre-b'},
+  ]}};
+  const {host} = courseStateHost({runtime, courseStates, live: {session: f1}, previewFile: () => 'pre-nova'});
+  host.rememberSession();
+  const saved = courseStates.calc.sessions;
+  assert.deepEqual(saved.map((s) => s.path), [f2, f1], 'a viva vai para o fim, a sumida sai');
+  assert.equal(saved[1].preview, 'pre-nova', 'a prévia é a do arquivo agora');
+  assert.ok(saved[1].started > 3, 'o carimbo é o da sessão');
+});
+
+test('rememberSession sem sessão viva não toca no estado', () => {
+  const courseStates = {};
+  const {host} = courseStateHost({courseStates, live: {session: ''}});
+  host.rememberSession();
+  assert.deepEqual(courseStates, {});
+});
+
+test('persist da Livre que falha avisa no log e o desk.json continua gravando', () => {
+  const logs = [];
+  const {host, runtime} = courseStateHost({
+    live: {courseId: '__free__'},
+    persistFreeSession: () => { throw new Error('store da Livre quebrou'); },
+    appendLog: (area, line) => logs.push(`${area}: ${line}`),
+  });
+  host.persist();
+  assert.ok(logs.some((line) => line.startsWith('free:') && line.includes('store da Livre quebrou')), `o log guarda a falha: ${logs.join(' | ')}`);
+  const saved = JSON.parse(fs.readFileSync(path.join(runtime, 'desk.json'), 'utf8'));
+  assert.equal(saved.courseId, '__free__', 'o estado do app não é derrubado pela Livre');
+});
+
+test('payload já gravado não é escrito de novo; mudando o estado, grava', () => {
+  const logs = [];
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-csh-dedup-'));
+  dirs.push(runtime);
+  const sessionPath = path.join(runtime, 'a.jsonl');
+  fs.writeFileSync(sessionPath, '{}\n');
+  const courseStates = {calc: {sessions: [{path: sessionPath, started: 42, preview: 'pre-a'}]}};
+  const {host, live} = courseStateHost({runtime, courseStates, live: {session: sessionPath}, appendLog: (area, line) => logs.push(`${area}: ${line}`)});
+  host.persist();
+  const stateFile = path.join(runtime, 'desk.json');
+  fs.unlinkSync(stateFile);
+  fs.mkdirSync(stateFile);
+  host.persist();
+  assert.deepEqual(logs, [], 'sem mudança o caminho quebrado nem é tentado');
+  live.state.theme = 'light';
+  host.persist();
+  assert.equal(logs.length, 1, 'com mudança a escrita é tentada e a falha logged');
+  assert.match(logs[0], /desk\.json/);
+});
+
+test('captura atrasada do GeoGebra guarda na matéria de origem depois da troca', () => {
+  const {host, live, ggbCache} = courseStateHost();
+  const target = host.captureGgbSnapshotTarget();
+  assert.equal(target.key, JSON.stringify(['calc', '']));
+  live.courseId = 'fis';
+  assert.equal(target.save('DATA-FIS'), true);
+  assert.equal(ggbCache.read('calc'), 'DATA-FIS', 'o desenho volta para o caderno de onde saiu');
+  assert.notEqual(live.state.ggbBase64, 'DATA-FIS', 'a matéria nova não recebe o desenho alheio');
+});
+
+test('captura do GeoGebra sem matéria ou sem sessão Livre é recusada', () => {
+  const {host, live} = courseStateHost({live: {courseId: ''}});
+  assert.equal(host.captureGgbSnapshotTarget().save('X'), false, 'sem matéria nada guarda');
+  const free = courseStateHost({live: {courseId: '__free__', freeSessionId: ''}});
+  assert.equal(free.host.captureGgbSnapshotTarget().save('X'), false, 'Livre sem sessão nada guarda');
+  assert.equal(live.courseId, '');
+});
+
+test('captura na Livre com mutação em curso só marca o adiamento', () => {
+  const {host, live, runtime} = courseStateHost({live: {courseId: '__free__', freeSessionId: 's1', freeMutation: true,
+    state: {theme: 'dark', study: {}, pdfs: [], free: {sessions: {'s1': {}}}}}});
+  assert.equal(host.captureGgbSnapshotTarget().save('G2'), true);
+  assert.equal(live.state.ggbBase64, 'G2', 'sessão corrente recebe no estado vivo');
+  assert.equal(live.deferredPersist, true, 'fica adiado para o save da Livre');
+  assert.equal(fs.existsSync(path.join(runtime, 'desk.json')), false, 'nada é escrito durante a mutação');
+});
+
+test('deskPayload deixa o GeoGebra fora e resolve a moldura pela precedência', () => {
+  const {host, live} = courseStateHost({live: {state: {theme: 'dark', study: {}, pdfs: [], ggbBase64: 'SEGREDO', bounds: {x: 9}}}});
+  const plain = JSON.parse(host.deskPayload());
+  assert.equal('ggbBase64' in plain, false, 'o desenho não vai no desk.json');
+  assert.deepEqual(plain.bounds, {x: 9}, 'sem janela vale a moldura guardada');
+  live.win = {isDestroyed: () => false, getBounds: () => ({x: 1, y: 2, width: 3, height: 4})};
+  assert.deepEqual(JSON.parse(host.deskPayload()).bounds, {x: 1, y: 2, width: 3, height: 4}, 'janela viva manda');
+  live.win.isDestroyed = () => true;
+  assert.deepEqual(JSON.parse(host.deskPayload()).bounds, {x: 9}, 'janela destruída volta à guardada');
+  live.miniMode = {windowBounds: () => ({x: 5})};
+  assert.deepEqual(JSON.parse(host.deskPayload()).bounds, {x: 5}, 'miniatura manda sobre a janela');
+  assert.deepEqual(JSON.parse(host.deskPayload({calc: {tema: 'x'}})).courseStates, {calc: {tema: 'x'}}, 'estados explícitos valem para a promoção');
+});
+
+test('applyCourse para a Livre delega e para matéria sumida limpa sem ressuscitar sessão', () => {
+  const resumeCalls = [];
+  const {host, live, calls} = courseStateHost({resumeSession: (file, courseId) => { resumeCalls.push([file, courseId]); return file; }});
+  host.applyCourse('__free__');
+  assert.ok(calls.includes('free-apply'), 'Livre vai para o host da aba Livre');
+  host.applyCourse('sumiu');
+  assert.equal(live.courseId, '');
+  assert.equal(live.course, '');
+  assert.deepEqual(resumeCalls, [], 'sem matéria não há sessão para retomar');
+  assert.deepEqual(live.state.pdfs, []);
+  assert.ok(calls.includes('ggb-reset'), 'o applet é recolhido na troca');
+});
+
+test('allCourses e materialContext nomeiam Livre e matéria, e somem no resto', () => {
+  const {host, live} = courseStateHost();
+  const all = host.allCourses();
+  assert.equal(all[0].id, '__free__');
+  assert.equal(all[0].kind, 'free');
+  assert.equal(typeof all[0].name, 'string');
+  assert.deepEqual(all.slice(1), [{id: 'calc', name: 'Cálculo', kind: 'course'}, {id: 'fis', name: 'Física', kind: 'course'}]);
+  assert.equal(host.materialContext(), 'Cálculo');
+  live.courseId = '__free__';
+  assert.equal(host.materialContext(), '', 'Livre não tem nome de matéria');
+  live.courseId = 'sumiu';
+  assert.equal(host.materialContext(), '');
+  assert.equal(host.pdfModelKey(), 'course:sumiu');
+  live.courseId = '__free__';
+  live.freeSessionId = 's9';
+  assert.equal(host.pdfModelKey(), 'free:s9');
+  live.freeSessionId = '';
+  assert.equal(host.pdfModelKey(), 'free:');
+});
+
+test('resumePayload: caderno dentro da pasta da matéria vale, o vizinho prefixado não', () => {
+  const runtime = fs.mkdtempSync(path.join(os.tmpdir(), 'mesa-csh-xopp-'));
+  dirs.push(runtime);
+  const courseDir = path.join(runtime, 'calc');
+  const inside = path.join(courseDir, 'sub', 'nota.xopp');
+  const sibling = path.join(runtime, 'calc-mal', 'nota.xopp');
+  fs.mkdirSync(path.dirname(inside), {recursive: true});
+  fs.mkdirSync(path.dirname(sibling), {recursive: true});
+  fs.writeFileSync(inside, 'caderno');
+  fs.writeFileSync(sibling, 'caderno');
+  const {host, allowedXopp} = courseStateHost({runtime, live: {course: courseDir}});
+  resume.saveResume(runtime, 'calc', {stopped: 'parei', next: 'próximo passo', xopp: inside});
+  assert.equal(host.resumePayload().xopp, inside, 'dentro da pasta ativa é concessão');
+  assert.ok(allowedXopp.has(inside));
+  resume.saveResume(runtime, 'calc', {stopped: 'parei', next: 'próximo passo', xopp: sibling});
+  assert.equal(host.resumePayload().xopp, '', 'irmão com o mesmo prefixo não é a pasta');
+});
+
+test('bookmarksPayload só devolve favorito de documento autorizado', () => {
+  const {host, runtime, allowed} = courseStateHost();
+  const kept = path.join(runtime, 'kept.pdf');
+  const dropped = path.join(runtime, 'dropped.pdf');
+  bookmarks.saveBookmarks(runtime, 'calc', [
+    {name: 'Fica', path: kept, page: 3},
+    {name: 'Sai', path: dropped, page: 1},
+  ]);
+  allowed.add(kept);
+  const payload = host.bookmarksPayload();
+  assert.equal(payload.length, 1);
+  assert.equal(payload[0].path, kept);
+  assert.equal(payload[0].page, 3);
 });

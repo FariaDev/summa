@@ -3,8 +3,12 @@ import {ptText, enText} from './pt-text.mjs';
 import assert from 'node:assert/strict';
 import pdfPage from '../src/generated/pdfpageview.core.js';
 import {
-  panelShellNode, rotateBtnNode, dividerNode, viewportNode, highlightSegmentNodes,
-  failReason, failText, pdfFailKind, pdfFailText, pageAria, rotateToast,
+  panelShellNode, rotateBtnNode, dividerNode, viewportNode, highlightSegmentNodes, highlightNode,
+  failReason, failText, pdfFailKind, pdfFailText, prepareFailText, renderFailText, pageAria, rotateToast,
+  printedStatusText, printedSavedOffsetText, printedCurrentText, printedRowNode,
+  printedOwnHint, printedNoApiHint, printedInvalidText, printedNotFoundText, printedBadOffsetText, printedFoundText,
+  dropHintText, dropOpeningText, dropOpenedText, dropUnavailableText, dropInvalidText,
+  optionNodes, collapseBtnNode,
 } from '../src/pdf/pdf-page-view.mjs';
 import {build, childrenOf, renderChildren, renderInto} from '../src/view-host.mjs';
 
@@ -289,6 +293,26 @@ test('failText passa adiante a mensagem já classificada', () => {
   assert.match(ptText(failText(classified)), /senha/);
 });
 
+/* Erro ao preparar/renderizar página (#falhas item 3): mesma regra da abertura
+   — frase do catálogo com a saída, cru só no log; cancelamento segue mudo. */
+test('prepareFailText e renderFailText dizem a saída sem o cru, em PT e EN', () => {
+  const boom = new Error("Page dictionary kid reference points to wrong type of object. '/Users/ana/x.pdf'");
+  assert.match(ptText(prepareFailText(boom)), /preparar este PDF/, 'PT orienta a abrir outro');
+  assert.match(enText(prepareFailText(boom)), /prepare this PDF/i, 'EN orienta a abrir outro');
+  assert.doesNotMatch(ptText(prepareFailText(boom)), /Page dictionary|\/Users/, 'o cru não aparece');
+  const rendered = ptText(renderFailText(boom, 12));
+  assert.match(rendered, /página 12/, 'PT nomeia a página');
+  assert.match(rendered, /outra página|outro material/, 'PT dá a saída');
+  assert.match(enText(renderFailText(boom, 12)), /page 12/i, 'EN nomeia a página');
+  assert.doesNotMatch(rendered, /Page dictionary/, 'o cru fica no log');
+});
+
+test('cancelamento de renderização continua mudo nos dois helpers', () => {
+  const cancelled = Object.assign(new Error('Rendering cancelled'), {name: 'RenderingCancelledException'});
+  assert.equal(prepareFailText(cancelled), null);
+  assert.equal(renderFailText(cancelled, 3), null);
+});
+
 test('pageAria: o pager e o campo dizem a página real, não o rótulo', () => {
   assert.equal(ptText(pageAria(2, 5)), 'Página 2 de 5');
 });
@@ -368,4 +392,181 @@ test('os handlers do painel vêm ligados na árvore (tabela do host)', () => {
   assert.equal(menu.children[5].listeners.get('click'), handlers.ToggleCollapse);
   assert.equal(strip.listeners.get('click'), handlers.ToggleCollapse);
   assert.equal(form.listeners.get('submit'), handlers.Find);
+});
+
+/* Mutantes (#546): fronteiras do corte do motivo. */
+test('failReason corta em 56 pontos de código, contando o emoji como um', () => {
+  assert.equal(failReason('x'.repeat(55)).length, 55);
+  assert.equal(failReason('x'.repeat(56)).length, 56);
+  assert.equal(failReason('x'.repeat(57)), 'x'.repeat(56));
+  const withEmoji = failReason(`${'a'.repeat(55)}😀bcdef`);
+  assert.equal(withEmoji, `${'a'.repeat(55)}😀`, 'o code point 56 é o emoji inteiro');
+  assert.equal(failReason(null), '');
+  assert.equal(failReason(undefined), '');
+  assert.equal(failReason(42), '42');
+});
+
+/* Mutantes (#546): a precedência da classe e as entradas que não são Error. */
+test('pdfFailKind: senha vence sumiço, nome sozinho não classifica, texto cru classifica', () => {
+  const named = (name, message) => Object.assign(new Error(message), {name});
+  assert.equal(pdfFailKind(new Error('ENOENT: password protected')), 'password', 'senha é lida antes do sumiço');
+  assert.equal(pdfFailKind(named('ENOENT', 'falhou ao abrir')), 'unknown', 'o nome não é lido para sumiço');
+  assert.equal(pdfFailKind(named('MissingPDFException', 'estrutura')), 'invalid', 'MissingPDF pelo nome');
+  assert.equal(pdfFailKind('ENOENT: no such file'), 'missing', 'string crua também classifica');
+  assert.equal(pdfFailKind(undefined), 'unknown');
+  assert.equal(pdfFailKind(42), 'unknown');
+  assert.equal(pdfFailKind({name: 'PasswordException'}), 'password', 'objeto com nome de senha');
+});
+
+/* Mutantes (#546): os três modos do ajuste de numeração impressa. */
+test('printedStatusText: rótulo do PDF vence, sinal do offset formata, resto é automático', () => {
+  assert.equal(ptText(printedStatusText(true, {$: 'OffsetValue', negative: true, magnitude: 3})), 'Numeração do PDF');
+  assert.equal(ptText(printedStatusText(false, {$: 'OffsetValue', negative: true, magnitude: 3})), 'Impressa = física - 3');
+  assert.equal(ptText(printedStatusText(false, {$: 'OffsetValue', negative: false, magnitude: 2})), 'Impressa = física + 2');
+  assert.equal(ptText(printedStatusText(false, {$: 'OffsetAuto'})), 'Sem ajuste (impressa = física)');
+  assert.equal(ptText(printedStatusText(false, null)), 'Sem ajuste (impressa = física)');
+  assert.equal(ptText(printedStatusText(false, undefined)), 'Sem ajuste (impressa = física)');
+});
+
+test('printedSavedOffsetText e printedCurrentText nomeiam o que foi salvo e a página', () => {
+  assert.equal(ptText(printedSavedOffsetText({$: 'OffsetValue', negative: true, magnitude: 4})), 'Deslocamento -4 salvo.');
+  assert.equal(ptText(printedSavedOffsetText({$: 'OffsetValue', negative: false, magnitude: 4})), 'Deslocamento +4 salvo.');
+  assert.equal(ptText(printedSavedOffsetText({$: 'OffsetAuto'})), 'Numeração impressa no automático.');
+  assert.equal(ptText(printedSavedOffsetText(null)), 'Numeração impressa no automático.');
+  assert.equal(ptText(printedCurrentText('7')), 'Impressa: 7');
+  assert.equal(ptText(printedCurrentText('')), 'Esta página não tem número impresso.');
+});
+
+/* Mutantes (#546): o miolo por estado, fora dos caminhos já pinados. */
+test('viewportNode: estado desconhecido ou nulo é null; pronta monta as caixas', () => {
+  assert.equal(viewportNode({$: 'OutraCoisa'}), null);
+  assert.equal(viewportNode(null), null);
+  assert.equal(viewportNode(undefined), null);
+  const ready = viewportNode({$: 'PdfReady'}, [{n: 1, width: '612px', height: '792px'}, {n: 2, width: '612px', height: '792px'}]);
+  const pages = kidsOf(ready);
+  assert.equal(pages.length, 2);
+  assert.equal(rawAttr(pages[0], 'data-page'), '1');
+  assert.equal(rawAttr(pages[0], 'style'), 'width:612px;height:792px');
+  assert.equal(rawAttr(pages[1], 'data-page'), '2');
+  const noBoxes = viewportNode({$: 'PdfReady'}, null);
+  assert.equal(kidsOf(noBoxes).length, 0, 'sem caixas a pronta é documento vazio');
+  const failed = build(viewportNode({$: 'PdfFailed', reason: 'Invalid PDF structure.'}));
+  assert.equal(attr(failed, 'role'), 'alert');
+  assert.equal(failed.children[0].attrs.get('class'), 'pdf-failed-text');
+});
+
+/* Mutantes (#546): segmento vira nó nos dois formatos do núcleo. */
+test('highlightNode e isHitSeg: hit booleano ou True do núcleo vira <i>, o resto é texto', () => {
+  const hit = highlightNode('termo', true);
+  assert.equal(hit.$, 'ViewEl');
+  assert.equal(hit.tag, 'i');
+  assert.equal(rawAttr(hit, 'class'), 'pdf-hl');
+  const plain = highlightNode('termo', false);
+  assert.equal(plain.$, 'ViewText');
+  assert.equal(plain.text, 'termo');
+  const nodes = highlightSegmentNodes({$: 'Con', head: {text: 'a', hit: true}, tail: {$:'Con', head: {text: 'b', hit: {$: 'True'}}, tail: { $: 'Con', head: {text: 'c', hit: {$: 'False'}}, tail: {$: 'Nil'}}}});
+  assert.deepEqual(nodes.map((node) => node.$), ['ViewEl', 'ViewEl', 'ViewText']);
+});
+
+/* Mutantes (#546): opções da biblioteca sem lista e com seleção. */
+test('optionNodes: sem biblioteca ficam a vazia e o Abrir no fim; seleção marca só a corrente', () => {
+  const bare = optionNodes(null, '/x');
+  assert.equal(bare.length, 2, 'vazia + abrir, nada no meio');
+  const nodes = optionNodes([{name: 'A.pdf', path: '/a.pdf'}, {name: 'B.pdf', path: '/b.pdf'}], '/b.pdf');
+  assert.equal(nodes.length, 4);
+  assert.equal(rawAttr(nodes[1], 'selected'), undefined, 'A não é a corrente');
+  assert.equal(rawAttr(nodes[2], 'selected'), '', 'B é a corrente');
+  assert.equal(rawAttr(nodes[3], 'value'), '__open__', 'o Abrir fecha a lista');
+  assert.equal(ptText(kidsOf(nodes[3])[0].text), 'Abrir PDF…');
+});
+
+test('collapseBtnNode: minimizado troca ícone e aria-pressed', () => {
+  const open = collapseBtnNode(false);
+  assert.equal(rawAttr(open, 'data-icon'), 'chevronDown');
+  assert.equal(rawAttr(open, 'aria-pressed'), 'false');
+  const shut = collapseBtnNode(true);
+  assert.equal(rawAttr(shut, 'data-icon'), 'chevronUp');
+  assert.equal(rawAttr(shut, 'aria-pressed'), 'true');
+});
+
+test('printedRowNode nasce escondida e aberta perde o hidden', () => {
+  assert.equal(rawAttr(printedRowNode('Enunciado', false), 'hidden'), '');
+  assert.equal(rawAttr(printedRowNode('Enunciado', true), 'hidden'), undefined);
+});
+
+/* Mutantes (#546): motivo ausente embrulha com o motivo vazio, sem texto inventado. */
+test('failText sem motivo embrulha o vazio, nunca um texto substituto', () => {
+  for (const missing of [null, undefined]) {
+    const text = ptText(failText(missing));
+    assert.match(text, /^Não foi possível abrir: /);
+    assert.doesNotMatch(text, /Stryker/);
+  }
+});
+
+/* Mutantes (#546): os avisos do controle de numeração e da soltura, um a um. */
+test('rótulos da numeração impressa e da soltura são os do catálogo', () => {
+  assert.equal(ptText(printedOwnHint()), 'Este PDF traz a própria numeração; o ajuste fica desligado.');
+  assert.equal(ptText(printedNoApiHint()), 'Esta versão da Summa não guarda ajuste de numeração.');
+  assert.equal(ptText(printedInvalidText()), 'Digite um rótulo ou número impresso.');
+  assert.equal(ptText(printedNotFoundText()), 'Rótulo não encontrado neste PDF.');
+  assert.equal(ptText(printedBadOffsetText()), 'Use um inteiro entre -1000000 e 1000000.');
+  assert.equal(ptText(dropHintText('Enunciado')), 'Solte para abrir em Enunciado');
+  assert.equal(ptText(dropOpeningText()), 'Abrindo o PDF…');
+  assert.equal(ptText(dropOpenedText('Aula.pdf', 'Enunciado')), '“Aula.pdf” aberto em Enunciado.');
+  assert.equal(ptText(dropUnavailableText()), 'Esta versão da Summa ainda não aceita PDF solto no leitor.');
+  assert.equal(ptText(dropInvalidText()), 'Solte um arquivo PDF neste leitor.');
+});
+
+/* Mutantes (#546): opção sem nome nasce com texto vazio; não selecionada não ganha atributo. */
+test('optionNodes: nome ausente é texto vazio e não selecionada só tem value', () => {
+  const nodes = optionNodes([{path: '/x.pdf'}], '/outro.pdf');
+  const option = nodes[1];
+  assert.equal(kidsOf(option)[0].text, '', 'sem nome o texto é vazio');
+  let attrCount = 0;
+  for (let cur = option.attrs; cur && cur.$ === 'Con'; cur = cur.tail) attrCount += 1;
+  assert.equal(attrCount, 1, 'só o value, nenhum selected inventado');
+});
+
+/* Mutantes (#546): as classes da moldura que a caracterização não conferia. */
+test('moldura: barra, palco, busca e menu com as classes do contrato', () => {
+  const panel = build(panelShellNode(shell({findOpen: true})));
+  const [title, stage, form, menu] = panel.children;
+  assert.equal(attr(title, 'class'), 'pdf-title');
+  assert.equal(attr(stage, 'class'), 'pdf-stage');
+  assert.equal(attr(stage.children[0], 'class'), 'pdf-viewport');
+  assert.equal(attr(form, 'class'), 'pdf-find');
+  assert.equal(attr(menu, 'class'), 'pdf-more-pop');
+  assert.equal(attr(menu, 'role'), 'group');
+  const zoom = menu.children[1];
+  assert.equal(attr(zoom, 'class'), 'more-zoom');
+  assert.equal(attr(zoom.children[0], 'class'), 'more-zoom-title');
+  const pager = title.children[3];
+  assert.equal(attr(pager.children[0], 'class'), 'pager-current');
+  assert.equal(attr(pager.children[1], 'class'), 'page-total');
+});
+
+/* Mutantes (#546): a frase do achado, o divisor focável e os estados sem dado. */
+test('printedFoundText nomeia o rótulo e a página física', () => {
+  assert.equal(ptText(printedFoundText('7', 42)), 'Impressa 7 → página 42.');
+});
+
+test('dividerNode é separador focável com tabindex 0', () => {
+  const divider = dividerNode();
+  assert.equal(rawAttr(divider, 'tabindex'), '0');
+  assert.equal(rawAttr(divider, 'role'), 'separator');
+  assert.equal(rawAttr(divider, 'class'), 'pdf-divider');
+});
+
+test('viewportNode sem caixas, sem matéria e sem motivo nasce vazio de cada um', () => {
+  assert.equal(kidsOf(viewportNode({$: 'PdfReady'})).length, 0, 'sem o argumento, nenhuma página');
+  assert.doesNotMatch(JSON.stringify(viewportNode({$: 'PdfSheet'})), /Stryker/, 'matéria ausente não vira nome inventado');
+  assert.doesNotMatch(JSON.stringify(viewportNode({$: 'PdfFailed'})), /Stryker/, 'motivo ausente não vira motivo inventado');
+});
+
+/* Mutantes (#546): segmento sem hit, sem texto ou nulo vira texto, nada quebra. */
+test('highlightSegmentNodes tolera segmento sem hit, sem texto e nulo', () => {
+  const list = (head, tail) => ({$: 'Con', head, tail});
+  const nodes = highlightSegmentNodes(list({text: 'sem hit'}, list({}, list(null, {$: 'Nil'}))));
+  assert.deepEqual(nodes.map((node) => node.$), ['ViewText', 'ViewText', 'ViewText']);
+  assert.deepEqual(nodes.map((node) => node.text), ['sem hit', '', '']);
 });

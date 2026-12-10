@@ -150,7 +150,7 @@ test('pi-connect manda marcadores e o mesmo canal devolve os bytes completos', a
   const ipcMain = fakeIpcMain();
   const live = {...liveFor('/rt/conversations/claude-a.json'), bridge, levelsMod: {getSupportedThinkingLevels: () => []},
     languageHost: {logText: (text) => text}, opencodeHost: {liveReady: async () => {}, annotate: (models) => models}};
-  registerTutorSessionIpc({ipcMain, live, runtime, pendingDialogs: new Set(), appendLog: () => {}, engine: () => 'claude',
+  registerTutorSessionIpc({registrar: ipcMain, live, runtime, pendingDialogs: new Set(), appendLog: () => {}, engine: () => 'claude',
     connect: () => bridge, stopBridge: () => {}, assertIdle: async () => {}, persist: () => {}, courseSessions: () => [],
     conversationData: () => ({engine: 'claude', cards: []}), captureAvailable: () => false, historyIdentity: () => 'id-1',
     trimMessageImages: (list) => list, isNative: () => true});

@@ -142,7 +142,7 @@ const live={
  get miniMode(){return miniMode;},
 };
 /** O estado vivo que os hosts recebem (#43 fase 3: o tipo deles sai daqui). @typedef {typeof live} DeskLive */
-const bootWiring=wireBootHosts({boot:bootStart,live,registrar,deskDir,freeId:FREE_ID,testMode:TEST_MODE,trustedMainSender,languageHost:()=>languageHost,message,openExternalLink,confirmExternalLink,BrowserWindow,WebContentsView,dialog,nativeImage,sessionFromPartition:partition=>require('electron').session.fromPartition(partition),roundsLocked:()=>rounds.locked(),primeDeskVersion,registerTutorLivro:inner=>require('./src/livros/tutor-host.cjs').registrarTutorLivro({runtime,ipcMain,allowSender:trustedMainSender,...inner})});
+const bootWiring=wireBootHosts({boot:bootStart,live,registrar,deskDir,freeId:FREE_ID,testMode:TEST_MODE,trustedMainSender,languageHost:()=>languageHost,message,openExternalLink,confirmExternalLink,BrowserWindow,WebContentsView,dialog,nativeImage,sessionFromPartition:partition=>require('electron').session.fromPartition(partition),roundsLocked:()=>rounds.locked(),primeDeskVersion,registerTutorLivro:inner=>require('./src/livros/tutor-host.cjs').registrarTutorLivro({runtime,registrar,allowSender:trustedMainSender,...inner})});
 const {engine,isNative,openCodeBinary,defaultEngine,newSessionPath,visibleEngines,conversationData,sessionInfo,previewFile,engineFacts,historyIdentity,sessionHandoff,readableImage,promptImages,trimMessageImages,openCodeTutor,connect,assertIdle,stopBridge,parkBridge,stopParkedBridges,activityStore,isPromotedRecord,freeRecordForToken,ensureFreeNativePath,createFreeSession,hydrateFreeRecord,freeSessionList,focusFreeMaterial,applyFreeCourse,courseSessions,rememberSession,persist,applyCourse,reviewPayload,bookmarksPayload,rememberPdfModel,materialContext,initialData,isFree,assertNoFreeMutation,assertNoNav,freeMutate,withHostNav,runFreePromotion,ggb,sidechatManager,tutorMaterialBridge,activityRuntime,linkConfirmHost,reviewProposalHost,activityPreview,figurePreview,pdfPageReader,quizSecaoLivro,provaCapituloLivro,exerciciosLivro,tutorLivro,freeJobs,chatPdfHost,activityHost,activityBridge,materialPreviewHost,validPdf,captureHelper,depsAtividadeLivro,readTutorNotebook,captureAvailable,windowCaptureAvailable,captureAvailabilityPayload,ambitusLinked,setAmbitusLinked,startBootReady,closePdfRenderer}=bootWiring;
 
 
@@ -227,11 +227,11 @@ app.whenReady().then(async()=>{
 const bootIpc=createBootIpcHost({registrar,live,testMode:TEST_MODE,freeId:FREE_ID,deskDir,message,app,Notification,nativeImage,startBootReady,initialData,takeCorruptNotice:()=>bootStart.takeCorruptNotice(),appendLog,withHostNav,assertIdle,persist,parkBridge,stopBridge,applyCourse,applyFreeCourse,conversationData,captureAvailable,windowCaptureAvailable,ambitusLinked,deskVersionLabel,usesSystemNode:()=>usesSystemNode,dialog,win:()=>win,allowedXopp,chatPdfHost,assertNoNav,buildMenu,executables:()=>executables,runtime,configFile,persistConfig,shell,languageHost:()=>languageHost});
 bootIpc.registerEarly();
 /* PDFs e imagens da mesa (open-pdf … open-image): pdf-host.cjs, mesma posição de registro. */
-registerPdfHost({registrar,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({ipcMain,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(app.isReady())conferirGlobalHost.start();if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});setAmbitusLinked(ambitusBridge.linked);
+registerPdfHost({registrar,dialog,shell,win:()=>win,runtime,freeId:FREE_ID,pdfGrants,pdfDisk,course:()=>course,courseId:()=>courseId,config:()=>config,state:()=>state,freeSessionId:()=>freeSessionId,isPlainObject,isFree,validPdf,readableImage,assertNoFreeMutation,assertNoNav,assertIdle,freeMutate,focusFreeMaterial,persist,initialData});const ambitusBridge=require('./ambitus-bridge-wiring.cjs').registerAmbitusBridge({registrar,runtime,state:()=>state,patchState:patch=>{state={...state,...patch};},persist,session:()=>session,engine,openCodeTutor,language:()=>languageHost.tutorLanguage()==='en'?'en':'pt-BR',allowSender:trustedMainSender,allowedXopp,win:()=>win,readNotebook:raw=>readTutorNotebook(raw),log:line=>appendLog('ambitus',line),onLinkChange:()=>{if(app.isReady())conferirGlobalHost.start();if(win&&!win.isDestroyed()){buildMenu();win.webContents.send('capture-availability',captureAvailabilityPayload());}}});setAmbitusLinked(ambitusBridge.linked);
 bootIpc.registerChatAttach();
 createDeskStateHost({registrar,live,allowed,allowedXopp,courseStates,freeId:FREE_ID,assertNoFreeMutation,assertNoNav,persist,win:()=>win,appIcon:()=>appIcon}).register();
-const {cancelReviewDraft}=registerStudyRecordsHost({ipcMain,live,runtime,allowed,allowedXopp,engine,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
-registerChatExportHost({ipcMain,live,runtime,envRuntime,dialog,shell,appendLog,engine});
+const {cancelReviewDraft}=registerStudyRecordsHost({registrar,live,runtime,allowed,allowedXopp,engine,openCodeDraft:options=>openCodeTutor.draft(options),bookmarksPayload,reviewPayload,assertNoFreeMutation,assertNoNav});
+registerChatExportHost({registrar,live,runtime,envRuntime,dialog,shell,appendLog,engine});
 bootIpc.registerConfigReaders();
 /* Primeira abertura dentro do app (ticket #21). O que a pessoa soltou na folha
    vira a pasta da matéria (`first-run.cjs`); a pasta de dados sugerida só é
@@ -249,14 +249,14 @@ bootIpc.registerPickXopp();
 const executables=registerExecutableHost({registrar,dialog,win:()=>win,message,t:key=>languageHost.t(key),log:(area,line)=>appendLog(area,line)});
 bootIpc.registerSaveConfig();
 require('./calculator-host.cjs').registerCalculatorHost({registrar,current:()=>config,save:next=>{if(persistConfig)writeConfigPreservingExtras(configFile,next);config=next;}});
-registerTutorSessionIpc({ipcMain,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
+registerTutorSessionIpc({registrar,live,runtime,pendingDialogs,appendLog,engine,connect,stopBridge,assertIdle,persist,courseSessions,conversationData,captureAvailable,historyIdentity,trimMessageImages,isNative});
 const passivityFacts=createPassivityFacts({live,courseStates,freeId:FREE_ID,allowedXopp});
 const rounds=require('./no-hints-host.cjs').createNoHintsHost({registrar,runtime,
  current:()=>({course:courses.find(entry=>entry.id===courseId),session,plan:state.studyPlan}),capture:()=>conferirHost.ready(),
  promptImages,captureAvailable,worker:depsAtividadeLivro.worker,allowSender:trustedMainSender,
  grant:file=>pdfGrants.addLibrary([file]),openPdf:async file=>{const error=await shell.openPath(validPdf(file));if(error)throw Error(languageHost.t('exam.round.unavailable'));},
  t:(key,args)=>languageHost.t(key,args),language:()=>languageHost.tutorLanguage()});
-const promptHost=registerTutorPromptHost({ipcMain,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts,roundLocked:rounds.locked});
+const promptHost=registerTutorPromptHost({registrar,live,runtime,FREE_ID,allowedXopp,ggb,appendLog,engine,connect,promptImages,validPdf,authorizePdfs:raw=>chatPdfHost.authorize(raw),assertNoFreeMutation,assertNoNav,warmPdf:request=>pdfPageReader.warm(request),passivityFacts,roundLocked:rounds.locked});
 /* Teto de SUGESTÕES de nota (#139): cartões contam, `newStudentTurn` abre o turno; a MESMA época nos dois. */
 const noteTurns=createNoteTurnCap();
 cardHost=createCardHost({registrar,runtime,live,appendLog,noteTurns,scope:()=>({courseId,conversation:session,freeSessionId}),freeId:FREE_ID,sendText:(text,target)=>promptHost.sendText(text,{conversationId:target}),writeNote:payload=>live.studyServices.noteSave(null,payload),passivityFacts,emit:payload=>{if(win&&!win.isDestroyed())win.webContents.send('desk-card',payload);}});
@@ -264,7 +264,7 @@ cardHost=createCardHost({registrar,runtime,live,appendLog,noteTurns,scope:()=>({
    O manager valida escopo (conversa principal + matéria) e limites; o preload
    já corta o que é obviamente inválido. A listagem é SÓ leitura do que o main
    já tem em memória (`courseSessions`), sem iniciar agente nem escrever nada. */
-registerSidechatIpc({ipcMain,sidechatManager,courseSessions});
+registerSidechatIpc({registrar,sidechatManager,courseSessions});
 const studyServices=createStudyServices({runtime:()=>runtime,courses:()=>[{id:FREE_ID,name:'Livre'},...courses],scope:()=>({courseId,conversation:session,freeSessionId:courseId===FREE_ID?freeSessionId:''}),allowed:()=>allowed,persist,log:appendLog,noteTurns});
 const backupHost=registerBackupHost({registrar,dialog,shell,t:(key,args)=>languageHost.t(key,args),win:()=>win,testMode:TEST_MODE,runtime:()=>runtime,deskDir,courses:()=>courses,courseId:()=>courseId,persist:()=>persist(true),idle:async reason=>{if(sidechatManager.isBusy())throw Error(message('err.sidechat.busy'));
   await assertIdle(reason);},mutate:freeMutate,stop:()=>stopBridge('restauração de backup',{keepStarting:false}),withRestore:ggb.withoutSnapshots,log:appendLog,

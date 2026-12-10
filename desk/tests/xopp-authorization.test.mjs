@@ -98,7 +98,7 @@ test('caderno restaurado atrás de symlink aparece no prompt, no sidechat, no en
     fs.writeFileSync(path.join(runtime, 's.jsonl'), '');
     // Descritor nativo não existe para engine pi; o bloqueio é o de estudo.
     registerTutorPromptHost({
-      ipcMain: tutorIpc, live, runtime, FREE_ID: '__free__', allowedXopp,
+      registrar: tutorIpc, live, runtime, FREE_ID: '__free__', allowedXopp,
       ggb: {newRequest() {}}, appendLog: () => {},
       engine: () => 'pi', connect: () => bridge, promptImages: () => [],
       validPdf: (file) => file,
@@ -153,7 +153,7 @@ test('caderno restaurado atrás de symlink aparece no prompt, no sidechat, no en
       const recordsLive = {courseId: 'calc', session: path.join(runtime, 's.jsonl'), bridge: null, languageHost: {tutorLanguage: () => 'pt-BR'}, opencodeHost: {keyEnv: () => ({})}};
       const allowedPdf = new Set();
       registerStudyRecordsHost({
-        ipcMain: recordsIpc, live: recordsLive, runtime: recordsRuntime,
+        registrar: recordsIpc, live: recordsLive, runtime: recordsRuntime,
         allowed: allowedPdf, allowedXopp,
         engine: () => 'pi', claudeBinary: () => null, claudeDetector: () => null,
         testClaudeSdkLoader: () => null, openCodeDraft: null,

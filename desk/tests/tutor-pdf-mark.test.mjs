@@ -240,7 +240,7 @@ test('#113: exportar conversa Claude com histórico nativo leva a página marcad
     const ipcMain = fakeIpcMain();
     const live = {config: {}, courses: [{id: 'calc', name: 'Cálculo'}], courseId: 'calc', session, bridge: null, win: null,
       languageHost: {t: (key, args = {}) => String(labels[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(args[name] ?? ''))}};
-    registerChatExportHost({ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'claude',
+    registerChatExportHost({registrar: ipcMain, live, runtime, envRuntime: runtime, dialog: null, shell: null, appendLog: () => {}, engine: () => 'claude',
       testClaudeSdkLoader: () => async () => ({getSessionMessages: async (id, options = {}) => (options.offset ? [] : nativeRows)})});
     const result = await ipcMain.invoke('export-chat');
     assert.equal(result.saved, true);
