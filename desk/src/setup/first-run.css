@@ -125,6 +125,10 @@ body[data-first-run] #setup[data-dragging] .setup-card{outline-color:var(--accen
 .setup-trail li[data-status="current"] .setup-trail-mark{background:rgba(255,255,255,.22);color:inherit}
 
 .setup-step{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;--motion-from:var(--from-rise);animation:mesa-in var(--t-base) var(--ease-out)}
+/* Filho do passo não encolhe: passo apertado rola, não espreme o controle
+   (o campo do Nome media 23px em vez de 40px a 900×650 com a cena no
+   cartão — pego pelo target-size-ui). */
+.setup-step>*{flex:none}
 .setup-step[hidden]{display:none}
 .setup-step h1{margin:0;font:500 var(--fs-display)/1.15 var(--serif,serif);color:var(--fg-strong)}
 .setup-step[data-step="welcome"]{gap:12px}
