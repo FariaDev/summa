@@ -1,0 +1,77 @@
+name: Tear
+
+# Modelos de invariantes do Tear sobre o código real (tear/*.tear.ts):
+# entrega/recuperação do turno do tutor e fila do chat lateral. Job
+# separado e não-bloqueante: ele não está na lista de checks obrigatórios
+# da main (branch protection), então não usamos continue-on-error — um
+# vermelho fica visível na PR para leitura, mas não trava a mesclagem.
+# Cada rodada roda os dois modelos com a seed fixa e de novo com uma seed
+# aleatória sorteada no passo e registrada no log, para replay da busca.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  modelos:
+    name: modelos Tear
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tear
+    steps:
+      - uses: actions/checkout@v5
+
+      # A CLI do tear é um script node; os hosts dos modelos são processos
+      # Bun. Node na versão do resto do CI, Bun 1.4.5 exato (a mesma que
+      # gerou o bun.lock) pela action fixada por SHA.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Dependências do Tear (lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Confere as versões fixadas
+        run: |
+          bun --version
+          npx tear --version
+
+      - name: Modelos com seed fixa
+        env:
+          SEED_FIXA: "424242"
+        shell: bash
+        run: |
+          set -euo pipefail
+          for modelo in turno fila; do
+            echo "== $modelo.tear.ts (seed fixa $SEED_FIXA) =="
+            npx tear test "$modelo.tear.ts" --runs 200 --seed "$SEED_FIXA"
+          done
+
+      # A seed sai no log e no resumo do workflow: repetir o comando com
+      # --seed <n> reproduz a busca inteira desta rodada; o caso mínimo de
+      # uma falha volta pelo token tpbt1_ que o próprio Tear imprime.
+      - name: Modelos com seed aleatória (registrada para replay)
+        shell: bash
+        run: |
+          set -euo pipefail
+          seed=$((RANDOM * 32768 + RANDOM))
+          echo "::notice title=Seed aleatória desta rodada::seed=$seed"
+          echo "Seed aleatória desta rodada: $seed (replay: repetir com --seed $seed)" >> "$GITHUB_STEP_SUMMARY"
+          for modelo in turno fila; do
+            echo "== $modelo.tear.ts (seed aleatória $seed) =="
+            npx tear test "$modelo.tear.ts" --runs 200 --seed "$seed"
+          done

@@ -1,0 +1,9 @@
+{
+  "name": "summa-tear",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Modelos Tear sobre o código real — fora do npm test do desk; ver README.md e docs/agents/portoes.md",
+  "devDependencies": {
+    "@anomaly/tear": "0.3.0"
+  }
+}
