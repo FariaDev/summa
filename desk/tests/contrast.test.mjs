@@ -185,6 +185,23 @@ test('o texto desabilitado segue legível: --fg na opacidade global passa AA sob
   }
 });
 
+test('o convite do chat vazio usa o texto secundário em opacidade cheia (rodada 4, achado 5)', () => {
+ /* "Pergunte aqui." em --faint lia apagado nos dois temas; o token de texto
+    secundário dos rótulos (--muted), sem opacidade, sobe a leitura sem texto
+    novo: claro 5,92:1 → 7,81:1, escuro 7,61:1 → 10,59:1 sobre --side. */
+ const sheet = fs.readFileSync(path.join(desk, 'src', 'support-sidechat.css'), 'utf8');
+ const rule = sheet.match(/:is\(\.sidechat-empty,\.chat-empty\)\{[^}]*\}/);
+ assert.ok(rule, 'support-sidechat.css: esperado a regra do convite vazio');
+ assert.match(rule[0], /color:var\(--muted\)/, `o convite usa --muted (${rule[0]})`);
+ assert.doesNotMatch(rule[0], /opacity/, `o convite não volta a atenuar com opacidade (${rule[0]})`);
+ for (const theme of THEMES) {
+  const side = themeToken('side')[theme];
+  const muted = contrastRatio(themeToken('muted')[theme], side);
+  const faint = contrastRatio(themeToken('faint')[theme], side);
+  assert.ok(muted > faint, `${theme} --muted (${muted.toFixed(2)}:1) precisa ler mais forte que --faint (${faint.toFixed(2)}:1) em --side`);
+ }
+});
+
 /**
  * Valor cru do token de tamanho (sem light-dark).
  * @param {string} name

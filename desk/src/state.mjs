@@ -247,8 +247,11 @@ export function paintComposerSend(){
 const layoutSaver=createLayoutSaver({state:S,desk:window.desk,snapshot:layoutSnapshot,onError:e=>toast(e.message)});
 export function save(immediate=false){paintComposerSend();layoutSaver.save(immediate);}
 /* O 2º leitor recolhido só pela largura (#578) continua aberto para o tutor:
-   o que tira da contexto é o recolher de propósito, não o transitório. */
-export function refs(){return S.includeRefs?S.panels.filter((p,i)=>p.path&&(i===0||formOpen())).map(p=>({path:p.path,page:p.page})):[];}
+   o que tira da contexto é o recolher de propósito, não o transitório. O
+   leitor que invalidou o PDF (failReason) também sai: o painel já diz a
+   falha e o "Vai junto" não pode continuar prometendo o arquivo quebrado
+   (auditoria rodada 4, achado 7). */
+export function refs(){return S.includeRefs?S.panels.filter((p,i)=>p.path&&!p.failReason&&(i===0||formOpen())).map(p=>({path:p.path,page:p.page})):[];}
 /* A linha de baixo do cabeçalho (r2): o PDF e a página que vão com a mensagem,
    mais a questão ativa. O desenho e o painel Contexto moram em
    `context-dock.mjs`; aqui só se pede a repintura nos fatos que mudam. */

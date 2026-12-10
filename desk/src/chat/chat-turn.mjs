@@ -355,6 +355,23 @@ function scheduleTurn(){
  if(turnState.renderTimer)return;
  turnState.renderTimer=/** @type {any} */ (setTimeout(()=>{turnState.renderTimer=0;if(turnState.turnLog)renderTurn();},90));
 }
+/* Parar no meio da fala (auditoria rodada 4, achado 3): o segmento do stream
+   de texto nasce vazio e é destruído ao abrir a fala, então o fecho parado
+   não deixava nenhuma marca — a resposta cortada parecia falha do tutor.
+   Sem segmento vivo para dizer "Você parou…", a mesma cabeça `article.work`
+   do turno parado entra no fim da conversa, sob a resposta parcial. Com
+   segmento vivo, a cabeça dele já diz e a segunda repetiria. */
+function markStoppedTurn(segs){
+ if(!turnState.turnHadAnswer)return;
+ if((segs||[]).some(seg=>!timeline.segmentEmpty(seg)))return;
+ const box=$('#messages');
+ if(!box)return;
+ const view=createWorkLogView({decorate:decorateFailedTurn});
+ box.append(view.el);
+ if(!view.el.isConnected)return;
+ const log=/** @type {any} */ (turnState.turnLog);
+ view.render({startedAt:log?.startedAt||0,endedAt:log?.endedAt||Date.now(),reason:'stopped',text:'',steps:[]},{live:false,hasAnswer:true});
+}
 /** @param {{reason?: string}} [options] */
 function settleTurn({reason=''}={}){
  turnState.promptArmed=false;
@@ -371,6 +388,7 @@ function settleTurn({reason=''}={}){
   if(timeline.segmentEmpty(seg)){seg.view?.destroy();continue;}
   renderSegment(seg,{live:false});
  }
+ if(reason==='stopped')markStoppedTurn(segs);
  finishActivitySlots(reason);
  /* #551: a recusa do modelo chega depois deste fecho; o log e as visões ficam
     por um turno para a marca entrar no MESMO diário. */
