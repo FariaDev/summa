@@ -82,7 +82,7 @@ function continueSession(engine){
  return newSession({engine,carryFrom:S.currentSession});
 }
 /* Sessões da matéria: o título do cabeçalho abre a lista com título, data,
-   trecho e motor (só o Claude Code leva o nome do motor). A escolha salva e
+   trecho e a linhagem quando há. A escolha salva e
    restaura rascunho, fila e anexos como sempre, e nada é enviado sozinho.
    Leitura pura: a lista não renomeia nem apaga (a biblioteca, no rodapé, faz). */
 async function openConversation(file){
@@ -114,9 +114,10 @@ function conversationWhen(value){
  const sameDay=date.toDateString()===today.toDateString();
  return formatDate(date,sameDay?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 }
-/* Rótulo do motor na lista (#57): os nativos e o Pi antigo, só para a
-   linhagem ("continua de Pi"). O título da sessão fica limpo. */
-const ENGINE_LABEL_KEYS={claude:'engine.claudeExperimental',opencode:'engine.opencode',pi:'engine.legacyPi'};
+/* Rótulo do motor na lista (#57): o OpenCode e o Pi antigo, só para a
+   linhagem ("continua de Pi"). Sessão de motor antigo sem rótulo: o título
+   fica limpo. */
+const ENGINE_LABEL_KEYS={opencode:'engine.opencode',pi:'engine.legacyPi'};
 function conversationEngineLabel(engine){return Object.hasOwn(ENGINE_LABEL_KEYS,engine)?t(ENGINE_LABEL_KEYS[engine]):'';}
 /* O modelo da sessão pelo nome curto do catálogo ("GPT-5 mini"); fora do
    catálogo, o id depois do provedor. "default" e vazio não dizem nada. */

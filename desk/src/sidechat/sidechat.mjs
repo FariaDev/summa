@@ -640,13 +640,13 @@ function schedulePaint(){
 
 function engineLabel(){
  const engine=state.engine||S.engine||'pi';
- return engine==='claude'?`Claude (experimental)`:(engine==='opencode'?'OpenCode':(engine==='pi'?'Tutor':String(engine)));
+ return engine==='opencode'?'OpenCode':(engine==='pi'?'Tutor':'');
 }
 function renderEngine(){
  if(!engineEl)return;
- const engine=state.engine||S.engine||'';
- engineEl.hidden=!engine;
- engineEl.textContent=engine?engineLabel():'';
+ const label=engineLabel();
+ engineEl.hidden=!label;
+ engineEl.textContent=label;
 }
 function renderUnavailable(){
  freeLimit.hide();
