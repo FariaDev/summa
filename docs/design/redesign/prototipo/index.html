@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Visualizador do protótipo: lê os .dc.html do canvas sem depender dele. Uso no README.md da pasta de cima. -->
+<meta charset=utf-8><link rel=stylesheet href="r12.css"><title>Protótipo do redesign</title><body style="margin:0"><div id=r></div><script>
+class DCLogic{constructor(p){this.props=p;this.state=this.state||{}}setState(o,cb){const a={...this.state};const n=typeof o=='function'?o(this.state):o;this.state={...this.state,...n};this.pinta();this.componentDidUpdate&&this.componentDidUpdate({},a)}}
+const val=(p,s)=>{p=p.trim();if(p==='true')return true;if(p==='false')return false;return p.split('.').reduce((o,k)=>o==null?o:o[k],s)};
+function mk(n,s,out){ if(n.nodeType==3){out.append(n.textContent.replace(/\{\{(.+?)\}\}/g,(_,p)=>{const v=val(p,s);if(v===undefined)(window.faltas||=new Set).add(p);return v??''}));return}
+ if(n.nodeType!=1)return; const t=n.localName;
+ if(t=='sc-if'){const m=n.getAttribute('value').match(/\{\{(.+?)\}\}/)[1];if(val(m,s))n.childNodes.forEach(c=>mk(c,s,out));return}
+ if(t=='sc-for'){const l=val(n.getAttribute('list').match(/\{\{(.+?)\}\}/)[1],s)||[];l.forEach(i=>n.childNodes.forEach(c=>mk(c,{...s,[n.getAttribute('as')]:i},out)));return}
+ if(t=='dc-import'){const d=document.createElement('div');out.append(d);const pr={};for(const a of n.attributes)pr[a.name]=a.value.replace(/\{\{(.+?)\}\}/g,(_,p)=>val(p,s)??'');abre(pr.name,d,pr);return}
+ const e=document.createElementNS(n.namespaceURI,t);for(const a of n.attributes){const w=a.value.match(/^\{\{(.+?)\}\}$/);if(w){const v=val(w[1],s);if(v===undefined)(window.faltas||=new Set).add(w[1]);if(a.name=='ref'){v.current=e}else if(a.name.startsWith('on')){const ev=a.name.slice(2);e.addEventListener(ev=='change'?'input':ev,v)}else if(a.name=='disabled'){if(v)e.disabled=true}else {e.setAttribute(a.name,v);if(a.name=='value'&&t=='textarea')e.textContent=v}}else e.setAttribute(a.name,a.value.replace(/\{\{(.+?)\}\}/g,(_,p)=>val(p,s)??''))}
+ n.childNodes.forEach(c=>mk(c,s,e));out.append(e)}
+async function abre(nome,el,props){const h=await(await fetch(nome+'.dc.html?'+Date.now())).text();const d=new DOMParser().parseFromString(h,'text/html');const x=d.querySelector('x-dc');x.querySelectorAll('helmet link').forEach(l=>document.head.append(l.cloneNode()));x.querySelector('helmet').remove();const C=new Function('DCLogic',d.querySelector('script[data-dc-script]').textContent+';return Component')(DCLogic);const c=new C(props);c.props=props;c.pinta=()=>{const f=document.createDocumentFragment();const v=c.renderVals();x.childNodes.forEach(n=>mk(n,v,f));el.replaceChildren(f)};c.pinta();c.componentDidMount&&c.componentDidMount();window.c=c}
+const q=new URLSearchParams(location.search);abre(q.get('n')||'Mesa10',document.getElementById('r'),Object.fromEntries(q));
+</script>

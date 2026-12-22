@@ -1,0 +1,49 @@
+/* Valores finais do redesign com os nomes que o desk/style.css já usa.
+   Medidos no protótipo (rodada 10). Os que não estão aqui ficam como hoje. */
+:root{
+ /* superfícies: fundo, lateral, folha do PDF, o que flutua */
+ --bg:light-dark(#ffffff,#161616);
+ --side:var(--bg);
+ --nav:light-dark(#f5f5f5,#1d1d1d);            /* novo: a lateral */
+ --surface:light-dark(#ffffff,#212121);
+ --raised:light-dark(#f1f1f1,#2a2a2a);
+ --hover:light-dark(#ebebeb,#292929);
+ --selected:light-dark(#dfdfdf,#3a3a3a);
+ --border:light-dark(#dcdcdc,#343434);
+ --border-strong:light-dark(#808080,#7f7f7f);
+ --fg:light-dark(#161616,#f4f4f4);
+ --muted:light-dark(#565656,#b0b0b0);
+
+ /* cor da matéria: entra em `--subject` por atributo na raiz.
+    Texto sobre ela é sempre #161616. Ela nunca é cor de texto. */
+ --sub-calc:light-dark(#8f7ddb,#a596e6);
+ --sub-fis:light-dark(#b98518,#d9ab45);
+ --sub-alg:light-dark(#3f9573,#62ac8d);
+ --sub-comp:light-dark(#3a93a8,#5bacbf);
+ --sub-geo:light-dark(#3f84c2,#6fa8dc);
+ --sub-est:light-dark(#b365a1,#cf8bc0);
+ --sub-qui:light-dark(#79871e,#a9b84f);
+ --sub-none:light-dark(#8c8c8c,#c4c4c4);       /* Livre e quem escolhe Grafite */
+ --subject:var(--sub-none);
+ --subject-fg:#161616;
+
+ /* notas da revisão: texto; o fundo é a mesma cor a ~13% */
+ --grade-again:light-dark(#ad1f2d,#f29a9c);
+ --grade-hard:light-dark(#7d5200,#e9bd62);
+ --grade-good:light-dark(#1a6b46,#84cba6);
+ --grade-easy:light-dark(#1c5a9e,#8dbcf0);
+
+ /* gráficos: passos próprios, validados para daltonismo nos dois temas.
+    As cores de matéria reprovam como série de gráfico; não troque uma pela outra. */
+ --chart-calc:#8f7ddb;--chart-fis:#b98518;--chart-alg:#2f9a70;
+
+ /* cantos: controle, folha e cartão, menu e diálogo, caixa de mensagem */
+ --r-sm:10px;--r-md:12px;--r-lg:14px;--r-xl:22px;--r-round:999px;
+
+ /* texto */
+ --font-sans:"Wix Madefor Text","Segoe UI",system-ui,sans-serif;  /* aprovada em 2026-12-22 */
+ --fs-ui:14px;--fs-nota:13px;--reading-size:15px;
+
+ /* movimento: resposta, painel, figura */
+ --t-fast:90ms;--t-base:200ms;--t-slow:600ms;--ease-out:cubic-bezier(.2,0,.1,1);
+}

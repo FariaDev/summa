@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Janela pequena</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./r12.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Text:wght@400;500;600&family=Nanum+Pen+Script&family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="y cena cla"><div class="papel" aria-hidden="true"><header><span class="luz"><span></span><span></span><span></span></span>lista3.xopp, Xournal++</header><pre>2)  g(x) = e<sup>x</sup> cos x
+
+f = e<sup>x</sup>        f' = e<sup>x</sup>
+g = cos x     g' = sen x</pre></div>
+<section class="{{cls}}" aria-label="Tutor"><div class="cb"><span class="luz" aria-hidden="true"><span></span><span></span><span></span></span><strong>Regra do produto</strong><button class="q" aria-label="Sempre por cima" title="Sempre por cima" aria-pressed="{{fixo}}" onClick="{{pin}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H15L14 10L17.500 13.500H6.500L10 10ZM12 13.500V20"></path></svg></button><button class="q" aria-label="Recolher a conversa" title="Recolher a conversa"  onClick="{{some}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9L12 15L18 9"></path></svg></button><button class="q" aria-label="Voltar à mesa" title="Voltar à mesa, ⌘⇧M"  onClick="{{nada}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"></path></svg></button></div>
+<sc-if value="{{aberto}}" hint-placeholder-val="{{ true }}"><div class="fala" aria-live="polite"><sc-if value="{{mandou}}" hint-placeholder-val="{{ true }}"><p class="eu ap"><span class="vh">Você: </span>Página do Xournal++</p></sc-if><sc-if value="{{lendo}}" hint-placeholder-val="{{ false }}"><p class="ap tes lig" role="status"><svg class="pensa" viewBox="0 0 38 20" aria-hidden="true"><g><rect x="2" y="7" width="16.500" height="12"></rect><rect x="19.500" y="7" width="16.500" height="12"></rect></g><g><rect x="2" y="12" width="7.750" height="7"></rect><rect x="10.750" y="5" width="7.750" height="14"></rect><rect x="19.500" y="5" width="7.750" height="14"></rect><rect x="28.250" y="12" width="7.750" height="7"></rect></g><g><path d="M2 19C8 19 10 3 19 3S30 19 36 19Z" style="fill: var(--sum); stroke: none"></path></g><path d="M2 19C8 19 10 3 19 3S30 19 36 19"></path></svg>Pensando…</p></sc-if><sc-if value="{{viu}}" hint-placeholder-val="{{ true }}"><p class="ap"><i>f</i> ′ está certa. Em <i>g</i> ′ o sinal trocou. Qual é a derivada do cosseno?</p></sc-if></div></sc-if>
+<div class="comp"><label class="vh" for="mm">Mensagem para o tutor</label><textarea id="mm" rows="1" placeholder="Pergunte ao tutor…"></textarea><div class="pe"><button class="q" aria-label="Anexar" title="Anexar"  onClick="{{nada}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 4.800 4.800L9.500 17a1.700 1.700 0 0 1-2.400-2.400L15 7"></path></svg></button><button class="conf" title="Lê a página aberta no Xournal++, ⌘⇧C" onClick="{{confere}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8.500 12l2.500 2.500 4.500-5"></path></svg>Conferir</button><button class="q env" aria-label="Enviar" title="Enviar" onClick="{{nada}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button></div></div></section></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema": {"editor": "enum", "options": ["escuro", "claro"], "default": "escuro"}, "$preview": {"width": 1000, "height": 900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { ab: true, fx: true, q: 2 }; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const s = this.state;
+    return { cls: 'jp m-calc ' + (this.props.tema === 'claro' ? 'cla' : 'esc') + (s.ab ? '' : ' so'), aberto: s.ab, fixo: String(s.fx), pin: () => this.setState({ fx: !s.fx }), some: () => this.setState({ ab: !s.ab }), nada: () => {}, mandou: s.q > 0, lendo: s.q === 1, viu: s.q === 2, confere: () => { clearTimeout(this.t); this.setState({ q: 1, ab: true }); this.t = setTimeout(() => this.setState({ q: 2 }), 2200); } };
+  }
+}
+</script>
+</body>
+</html>
