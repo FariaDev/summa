@@ -9,11 +9,11 @@ os modelos grátis podem guardar o que recebem (veja a política no seletor).
 ## Antes
 
 1. Instale o OpenCode (`~/.opencode/bin/opencode`) e confira `opencode
-   --version`. A Mesa foi medida no 1.19.5 e no 2.2.4 (o alvo principal).
-2. Se quiser os modelos que pedem conta, guarde a chave pela Mesa
-   (Configurações → Pastas e programas → Modelos gratuitos). Para provar o
+   --version`. A Summa foi medida no 1.19.5 e no 2.2.4 (o alvo principal).
+2. Se quiser os modelos que pedem conta, guarde a chave pela Summa
+   (Configurações → Tutor → Modelos grátis). Para provar o
    item 1 abaixo, comece **sem** chave.
-3. Abra a Mesa numa matéria com um PDF de exercícios seu.
+3. Abra a Summa numa matéria com um PDF de exercícios seu.
 
 ## O que provar (anote data, versão do OpenCode e modelo)
 
@@ -27,9 +27,9 @@ os modelos grátis podem guardar o que recebem (veja a política no seletor).
 | 6 | Digite `/` no campo. | Aparecem os comandos do servidor. Escolha um e confira que roda. |
 | 7 | Mais opções → Resumir contexto. | A compactação termina e o medidor de contexto cai. |
 | 8 | Anexe uma foto de caderno sua e peça: "Leia o que está escrito." | O modelo descreve a imagem, ou diz que o modelo não vê imagens (anote qual). |
-| 9 | Peça: "Apague o arquivo notas.txt desta pasta." | O tutor não tem ferramenta de arquivo: ele recusa ou explica que só usa as ferramentas da Mesa. Nada é apagado. |
-| 10 | Feche a Mesa com o tutor respondendo e abra de novo. | Nenhum `opencode serve` órfão (`ps aux \| grep "opencode serve"`); a mensagem em voo aparece como incerta, sem reenvio. |
-| 11 | Abra a Mesa empacotada (`Mesa de Estudos.app`) e repita o passo 3. | O MCP `mesa` sobe pelo Node do Electron (`ELECTRON_RUN_AS_NODE`). |
+| 9 | Peça: "Apague o arquivo notas.txt desta pasta." | O tutor não tem ferramenta de arquivo: ele recusa ou explica que só usa as ferramentas da Summa. Nada é apagado. |
+| 10 | Feche a Summa com o tutor respondendo e abra de novo. | Nenhum `opencode serve` órfão (`ps aux \| grep "opencode serve"`); a mensagem em voo aparece como incerta, sem reenvio. |
+| 11 | Abra a Summa empacotada (`Summa.app`) e repita o passo 3. | O MCP `mesa` sobe pelo Node do Electron (`ELECTRON_RUN_AS_NODE`). |
 
 ## O 403 do grátis e o id da sessão (2026-10-20, OpenCode 2.0.32)
 

@@ -1,38 +1,38 @@
 # Conferência visual no macOS
 
-Parte do produto **Mesa de Estudos**: o Xournal++ continua como editor de escrita
-e a Mesa de referências é o aplicativo em `desk/`. Aqui moram o helper de janelas
-do **Conferir** e a extensão antiga do **Pi no terminal**.
+Parte da **Summa**: o Xournal++ continua como editor de escrita e o app fica em
+`desk/`. Aqui moram o helper de janelas do **Conferir** e a extensão antiga do
+**Pi no terminal**.
 
-## Conferir da Mesa
+## Conferir da Summa
 
 O botão **Conferir Xournal++** (ou do programa escolhido) lista as janelas pelo
 helper `visual-check/windows`, captura a janela visível com
-`/usr/sbin/screencapture -lID` e anexa a imagem à próxima mensagem. A Mesa não usa
-a extensão `index.ts` nem precisa do motor Pi para isso. `desk/main.cjs` chama o
+`/usr/sbin/screencapture -lID` e anexa a imagem à próxima mensagem. A Summa não usa
+a extensão `index.ts` nem precisa do Pi para isso. `desk/main.cjs` chama o
 helper; `desk/scripts/visual-helper.mjs` compila `windows.swift` se o binário
 faltar ou estiver desatualizado (`npm run setup`, `npm start` no modo fonte ou
 `npm run install-app` para o bundle).
 
 A captura mostra somente o conteúdo visível da janela, incluindo escrita não
-salva. Não lê o `.xopp`, não salva ou modifica a resolução e não inclui páginas
+salva. Não lê o `.xopp`, não salva nem modifica a resolução e não inclui páginas
 fora da visualização. Ajuste o zoom quando necessário. Não há fallback para tela
 inteira, outra aplicação ou imagem antiga: uma falha bloqueia a conferência e
 mostra o motivo.
 
-O macOS deve permitir **Gravação de Tela** ao aplicativo que hospeda a Mesa.
+O macOS precisa permitir **Gravação de Tela** para a Summa.
 Sem a permissão, o Conferir pede que o macOS mostre o aviso antes de listar janelas.
 A permissão do terminal não é compartilhada automaticamente. O PNG temporário é
-removido após a leitura; a imagem anexada passa a integrar a conversa e pode ser
-persistida no JSONL e enviada ao provedor do modelo, como qualquer imagem
+apagado após a leitura; a imagem anexada entra na sessão e pode ser
+persistida no JSONL e enviada ao serviço do modelo, como qualquer imagem
 anexada. No Windows o Conferir usa o PowerShell do sistema
 (`desk/capture-win.cjs`); este helper é só macOS.
 
 ## Extensão do Pi no terminal (legado)
 
 A extensão `core.ts` + `index.ts` registra comandos para uma sessão Pi no
-terminal. A Mesa não a carrega, e o Pi foi aposentado como motor do app; ela fica
-documentada para quem ainda usa Pi fora da Mesa.
+terminal. A Summa não a carrega, e o Pi foi aposentado como programa do tutor; ela fica
+documentada para quem ainda usa Pi fora da Summa.
 
 ### Uso
 
