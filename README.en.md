@@ -9,7 +9,7 @@
 
 # Summa
 
-Study with your PDFs and a tutor that reads what you write. Summa is a local Electron app for macOS, Windows and Linux: the problem set and the formula sheet stay open side by side, the tutor cites the page of your material, and you keep working by hand in [Xournal++](https://xournalpp.github.io/), in Ambitus (its version made for Summa), in another writing app or on paper. Summa has no ink canvas and never changes your PDFs.
+Study with your PDFs and a tutor that reads what you write. Summa is a local Electron app for macOS, Windows, and Linux: your problem set and formula sheet stay open side by side, the tutor cites the page in your PDFs, and you keep working by hand in [Xournal++](https://xournalpp.github.io/), in Ambitus (its Summa-ready build), in another writing app, or on paper. Summa has no ink canvas and never edits your PDFs.
 
 ```
 Summa                                   Xournal++, Ambitus or paper
@@ -51,11 +51,11 @@ Up to macOS 14, right-clicking **Summa** and choosing **Open** also works.
 
 **Windows** (blue “Windows protected your PC” screen, from SmartScreen): click **More info**, then **Run anyway**.
 
-On first launch, Summa opens full-screen, one step at a time: **Welcome** (language, System/Light/Dark theme and accent color), **How it works**, **Name**, **PDFs** (the folder, or PDFs dragged onto the screen; subfolders count), **Tutor** (optional), **Tabs** (which features appear) and **Ready**. The course is only created at **Create the course**, the last step — or tap **Study without a course** at the top to open the Explore tab without creating one. The provider account (ChatGPT, Grok or another) stays in OpenCode, not in Summa.
+On first launch, Summa opens full-screen, one step at a time: **Welcome** (language, System/Light/Dark theme and accent color), **How it works**, **Name**, **PDFs** (the folder, or PDFs dragged onto the screen; subfolders count), **Tutor** (optional), **Tabs** (which features appear) and **Ready**. The course is only created at **Create the course**, the last step. You can also tap **Study without a course** at the top to open the Explore tab without creating one. Your account (ChatGPT, Grok, or another service) stays in OpenCode, not in Summa.
 
 ### Linux (AppImage)
 
-Download `Summa-X.Y.Z-x86_64.AppImage`, keep it in a folder of yours (for example `~/Applications`) and run:
+Download `Summa-X.Y.Z-x86_64.AppImage`, save it in a folder on your computer (for example `~/Applications`), and run:
 
 ```sh
 chmod +x ~/Applications/Summa-*.AppImage
@@ -68,14 +68,14 @@ On Ubuntu 22.04+, install `libfuse2` (or `libfuse2t64` on recent releases). With
 
 ## What it does
 
-**At the desk**
+**Day to day**
 
-- **Two independent PDF readers** with search, outline and bookmarks. The tutor cites “File.pdf, p. N”, and a click opens the page.
-- **A tutor** that points to the mistake and cites your material. Ask for a hint, the next step or the full solution; it only holds the answer back in practice exams, quizzes and book exercises.
-- **Check** captures the window of your writing app and sends it to the tutor; with Ambitus, the open page goes. **Phone photo** shows a QR code that opens a page on the same network, and photos arrive in the order you sent them. Attached images can be rotated, cropped and enhanced before sending.
-- **Goes along:** the line under the message box shows what goes with your message (the open page of each reader, attachments), with the tutor’s model next to it. Messages written while the tutor answers wait in a queue.
-- **Sessions** per course, in a searchable list; a **side chat** for a separate question, **full screen** and **mini mode** (the tutor in a small window, always on top of Xournal++).
-- **Figures, charts and interactive activities** in the chat, all working offline. GeoGebra when you need it, with an optional offline pack, and a numeric calculator.
+- **Two independent PDF readers** with search, outline, and bookmarks. The tutor cites “File.pdf, p. N”, and clicking opens the page.
+- **A tutor** that points to the mistake and cites your PDFs. Ask for a hint, the next step, or the full solution; it only holds the answer back in practice exams, quizzes, and book exercises.
+- **Check** captures your writing app window and sends it to the tutor; with Ambitus, it sends the open page directly. **Phone photo** shows a QR code that opens a page on the same network, and photos arrive in the order you send them. Attached images can be rotated, cropped, and enhanced before sending.
+- **Included:** the line under the message box shows what goes with your message (the open page of each reader and attachments), with the tutor model next to it. Messages written while the tutor replies wait in a queue.
+- **Sessions** per course, in a searchable list; a **side chat** for a separate question, **full screen**, and **mini mode** (the tutor in a small window, always on top of Xournal++).
+- **Figures, charts, and interactive activities** in the session, working offline. GeoGebra when you need it, with an optional offline pack, and a numeric calculator.
 
 **Across the week**
 
@@ -83,18 +83,18 @@ On Ubuntu 22.04+, install `libfuse2` (or `libfuse2t64` on recent releases). With
 - **Notebook:** what you saved comes back in **Review today**; notes are editable in place.
 - A study **Plan**, with tasks linked to a PDF page, and **Annotations** per course.
 - **Statistics:** study time and blocks, the Notebook over the period and Check attempts per exercise.
-- **PDF from the tutor:** problem set, handout, summary, practice exam and formula sheet, with an A4 preview and a review step before saving.
+- **PDF from the tutor:** problem set, course notes, summary, practice exam, and formula sheet, with an A4 preview and a review step before saving.
 - An **Explore** tab for studying without a course; **Create a course** moves the session and its PDFs into a new tab.
 
-**Also:** **Search actions** (⌘K / Ctrl+K), the **Summa guide** (⌘/ / Ctrl+/), Accessibility in Settings, interface and tutor in **English or Portuguese**, light or dark theme, and two accent colors (Graphite and Violet).
+**Also:** **Search** (⌘K / Ctrl+K), the **Summa guide** (⌘/ / Ctrl+/), Accessibility in Settings, interface and tutor in **English or Portuguese**, light or dark theme, and accent colors.
 
 **Not included:** ink canvas, PDF editing, telemetry, cloud account. The OpenCode Zen free-model key, when used, is encrypted with the system keychain.
 
 ## Tutor and models
 
-Summa runs the tutor on **OpenCode** and downloads its own copy on first launch if none is installed. OpenCode Zen’s free models work without a card. ChatGPT, Grok, OpenCode Go and other providers sign in with the account you already have, in **Settings → Folders and programs**. The steps for each are on the [website](https://fariadev.github.io/summa/en/#conectar).
+Summa runs the tutor on **OpenCode** and downloads its own copy on first launch if none is installed. OpenCode Zen’s free models work without a card. ChatGPT, Grok, OpenCode Go, and other services sign in with the account you already have, under **Settings → Tutor**. The steps for each are on the [website](https://fariadev.github.io/summa/en/#conectar).
 
-To answer, the tutor reads the pages it needs and sends that excerpt to the model you chose, as any AI chat does. Your PDFs, sessions and Notebook stay in a folder of yours.
+To answer, the tutor reads the pages it needs and sends that excerpt to the model you chose. Your PDFs, sessions, and Notebook stay in a folder on your computer.
 
 ## From source
 
@@ -130,7 +130,7 @@ If you cloned the old repository (`mesa-de-estudos`), reinstall once from Summa;
 
 ## Problems
 
-**Report a problem** (in the gear menu, in **Search actions** or in the guide footer) or `npm run triage` builds a clean report, with no keys, sessions, course names or PDF names, plus a ready prompt for an agent and a prefilled issue in the public repository [`FariaDev/summa`](https://github.com/FariaDev/summa), for you to review before sending. The app log opens from About.
+**Report a problem** (in the gear menu, in **Search**, or in the guide footer) or `npm run triage` builds a clean report with no keys, sessions, course names, or PDF names, plus a ready prompt for an agent and a prefilled issue in the public repository [`FariaDev/summa`](https://github.com/FariaDev/summa) for you to review before submitting. The app log opens from About.
 
 ## Development
 

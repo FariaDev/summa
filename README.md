@@ -51,7 +51,7 @@ Até o macOS 14, também funciona clicar com o botão direito em **Summa** e esc
 
 **Windows** (tela azul “O Windows protegeu o computador”, do SmartScreen): clique em **Mais informações** e em **Executar assim mesmo**.
 
-Na primeira abertura, a Summa abre em tela cheia, um passo por vez: **Boas-vindas** (idioma, tema Sistema/Claro/Escuro e cor de acento), **Como funciona**, **Nome**, **PDFs** (a pasta ou PDFs arrastados para a tela; subpastas contam), **Tutor** (opcional), **Abas** (quais recursos aparecem) e **Pronto**, que mostra a pasta das notas sugerida e deixa trocá-la; um cofre do Obsidian com `Courses/` aparece como opção, nunca como padrão. A matéria só é criada em **Criar a matéria**, no último passo — ou toque em **Estudar sem matéria** no topo para abrir a aba Livre sem criá-la. A conta do provedor (ChatGPT, Grok ou outro) fica no OpenCode, não na Summa.
+Na primeira abertura, a Summa abre em tela cheia, um passo por vez: **Boas-vindas** (idioma, tema Sistema/Claro/Escuro e cor de acento), **Como funciona**, **Nome**, **PDFs** (a pasta ou PDFs arrastados para a tela; subpastas contam), **Tutor** (opcional), **Abas** (quais recursos aparecem) e **Pronto**, que mostra a pasta das notas sugerida e deixa trocá-la; um cofre do Obsidian com `Courses/` aparece como opção, nunca como padrão. A matéria só é criada em **Criar a matéria**, no último passo. Você também pode tocar em **Estudar sem matéria** no topo para abrir a aba Livre sem criá-la. A conta do serviço (ChatGPT, Grok ou outro) fica no OpenCode, não na Summa.
 
 ### Linux (AppImage)
 
@@ -68,14 +68,14 @@ No Ubuntu 22.04+, instale `libfuse2` (ou `libfuse2t64` nas versões recentes). S
 
 ## O que tem
 
-**Na mesa**
+**No dia a dia**
 
 - **Dois leitores de PDF** independentes, com busca, sumário e favoritos. O tutor cita “Arquivo.pdf, p. N” e o clique abre a página.
 - **Tutor** que aponta onde está o erro e cita o seu material. Peça uma dica, o próximo passo ou a resolução inteira; ele só guarda a resposta no simulado, no quiz e nos exercícios de livro.
 - **Conferir:** captura a janela do programa de escrita e manda ao tutor; com o Ambitus, vai a página aberta. **Foto do celular:** um QR code abre uma página na mesma rede, e as fotos entram na ordem de envio. Imagens anexadas podem ser giradas, recortadas e realçadas antes de enviar.
-- **Vai junto:** a linha embaixo da caixa mostra o que segue com a mensagem (a página aberta de cada leitor, anexos), com o modelo do tutor ao lado. Mensagens escritas enquanto o tutor responde entram numa fila.
-- **Sessões** por matéria, numa lista com busca; **chat lateral** para uma pergunta à parte, **tela inteira** e **modo mini** (o tutor numa janela pequena, sempre por cima do Xournal++).
-- **Figuras, gráficos e atividades interativas** no chat, que funcionam offline. GeoGebra quando precisar, com pacote offline opcional, e calculadora numérica.
+- **Vai junto:** a linha embaixo da caixa mostra o que segue com a mensagem (a página aberta de cada leitor e os anexos), com o modelo do tutor ao lado. Mensagens escritas enquanto o tutor responde entram numa fila.
+- **Sessões** por matéria, numa lista com busca; **conversa à parte** para uma pergunta separada, **tela inteira** e **modo mini** (o tutor numa janela pequena, sempre por cima do Xournal++).
+- **Figuras, gráficos e atividades interativas** na sessão, que funcionam offline. GeoGebra quando precisar, com pacote offline opcional, e calculadora numérica.
 
 **Para estudar ao longo da semana**
 
@@ -86,15 +86,15 @@ No Ubuntu 22.04+, instale `libfuse2` (ou `libfuse2t64` nas versões recentes). S
 - **PDF pelo tutor:** lista, apostila, resumo, simulado e formulário, com prévia em A4 e revisão antes de salvar.
 - **Aba Livre** para estudo avulso, sem criar matéria; **Criar matéria** leva a sessão e os PDFs para uma aba nova.
 
-**E também:** **Buscar ações** (⌘K / Ctrl+K), **Guia da Summa** (⌘/ / Ctrl+/), Acessibilidade nas Configurações, interface e tutor em **português ou inglês**, tema claro ou escuro e duas cores de acento (Grafite e Violeta).
+**E também:** **Buscar** (⌘K / Ctrl+K), **Guia da Summa** (⌘/ / Ctrl+/), Acessibilidade nas Configurações, interface e tutor em **português ou inglês**, tema claro ou escuro e cores de destaque.
 
 **Não entra:** canvas de tinta, edição de PDF, telemetria, conta na nuvem. A chave dos modelos grátis do OpenCode Zen, quando usada, fica cifrada no cofre do sistema.
 
 ## Tutor e modelos
 
-A Summa usa o **OpenCode** como programa do tutor e baixa a própria cópia na primeira abertura, se não houver uma instalada. Os modelos grátis do OpenCode Zen funcionam sem cartão. ChatGPT, Grok, OpenCode Go e outros provedores entram com a conta que você já tem, em **Configurações → Pastas e programas**. O passo a passo de cada um está no [site](https://fariadev.github.io/summa/#conectar).
+A Summa usa o **OpenCode** como programa do tutor e baixa a própria cópia na primeira abertura, se não houver uma instalada. Os modelos grátis do OpenCode Zen funcionam sem cartão. ChatGPT, Grok, OpenCode Go e outros serviços entram com a conta que você já tem, em **Configurações → Tutor**. O passo a passo de cada um está no [site](https://fariadev.github.io/summa/#conectar).
 
-Para responder, o tutor lê as páginas de que precisa e manda esse trecho ao modelo escolhido, como em qualquer chat de IA. Os PDFs, as sessões e o Caderno ficam numa pasta sua.
+Para responder, o tutor lê as páginas de que precisa e manda esse trecho ao modelo escolhido. Os PDFs, as sessões e o Caderno ficam no seu computador.
 
 ## A partir do código
 
@@ -130,7 +130,7 @@ Quem clonou o repositório antigo (`mesa-de-estudos`) precisa reinstalar uma vez
 
 ## Problemas
 
-**Relatar um problema** (no menu da engrenagem, em **Buscar ações** ou no rodapé do Guia) ou `npm run triage` monta um relatório limpo, sem chaves, sessões, nomes de matéria nem de PDF, com um prompt pronto para um agente e a issue já preenchida no repositório público [`FariaDev/summa`](https://github.com/FariaDev/summa), para você revisar antes de enviar. O log do app abre no Sobre.
+**Relatar um problema** (no menu da engrenagem, em **Buscar** ou no rodapé do Guia) ou `npm run triage` monta um relatório limpo, sem chaves, sessões, nomes de matéria nem de PDF, com um prompt pronto para um agente e a issue já preenchida no repositório público [`FariaDev/summa`](https://github.com/FariaDev/summa), para você revisar antes de enviar. O log do app abre no Sobre.
 
 ## Desenvolvimento
 
